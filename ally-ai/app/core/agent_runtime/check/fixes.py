@@ -20,6 +20,7 @@ from app.core.agent_runtime.check.text import (
     in_a_persons_words,
     looks_factual,
     mentions_sources,
+    promises_file,
     repeated_crisis_wording,
     unsupported_details,
     without_details,
@@ -485,10 +486,17 @@ def _trim_pass_on_promises(verdict: Verdict, ctx: CheckContext) -> None:
     request on, so the reply never promises to (chunk 6b). The sentence is trimmed;
     a reply that then gives no way to reach the team gets the owner's contact and
     is sent back once to say how to reach the team from the information."""
-    if ctx.can_pass_on or not passes_on(verdict.answer):
+
+    # MM1: "I've sent a map below" is about a file that went, not a request passed on.
+    def promised(sentence: str) -> bool:
+        return passes_on(sentence) and not (ctx.sent_file and promises_file(sentence))
+
+    if ctx.can_pass_on or not any(
+        promised(s) for s in SENTENCE_END.split(verdict.answer or "")
+    ):
         return
     logger.info("Reply promises to pass something on, with nothing to do it")
-    verdict.answer = without_sentences(verdict.answer, lambda s: not passes_on(s))
+    verdict.answer = without_sentences(verdict.answer, lambda s: not promised(s))
     if contact_details(verdict.answer):
         return
     contact = decline_contact(ctx)

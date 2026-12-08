@@ -24,11 +24,19 @@ export const STAGED_FIELDS = [
   'ownerNotes',
   // GR1: the owner's changes to the pack's rules (Settings → Safety rules).
   'packRules',
+  // CP1: the chat page's look (Share → Chat page → Look). Not safety-relevant: no check, no cost.
+  'pageLook',
 ] as const;
 export type StagedField = (typeof STAGED_FIELDS)[number];
 
 /** The pseudo-field for documents and addresses added to a live chatbot, waiting for Apply. */
 export const SOURCES_FIELD = 'sources';
+
+/**
+ * MM1: the pseudo-field for the media library's changes ("What it can send"), waiting for Apply.
+ * Not safety-relevant: a file is never offered with a safety reply, and its line is data.
+ */
+export const MEDIA_FIELD = 'media';
 
 /**
  * "Apply and AI cost": only these change what the assistant may say or how, so only they run the
@@ -74,6 +82,7 @@ export const fieldVersion = (value: unknown): string => versionOf(value);
 export function workingValue(config: BotDraft, field: StagedField): unknown {
   // GR1: read as the engine reads it, so "no changes" and an empty state are the same value.
   if (field === 'packRules') return packRulesOf(config.packRules);
+  if (field === 'pageLook') return config.pageLook ?? null;
   const value = config[field];
   if (typeof value === 'string') return value.trim();
   if (Array.isArray(value)) return [...value];
@@ -105,7 +114,7 @@ export function settingsHash(
 
 /** One row of the pending diff. */
 export interface PendingChange {
-  field: StagedField | typeof SOURCES_FIELD;
+  field: StagedField | typeof SOURCES_FIELD | typeof MEDIA_FIELD;
   live: unknown;
   working: unknown;
   liveVersion: string;

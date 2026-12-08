@@ -185,6 +185,15 @@ export const en = {
   embed: {
     close: "Close",
   },
+  // CP1 (TEXTS-CP1 §4, approved 7 Dec): the welcome's picture or sound, and the chips' group.
+  look: {
+    playWelcome: "Play welcome message",
+    pauseWelcome: "Pause",
+    enlarge: "Enlarge picture",
+    closeImage: "Close",
+    suggested: "Suggested questions",
+    audioFailed: "Couldn't play this. Try again.",
+  },
   errors: {
     BOT_PAGE_NOT_FOUND: "This chat link isn't available. It may have been turned off.",
     BOT_PAGE_BOT_CHECK_FAILED: "We couldn't confirm you're a person. Please try again.",

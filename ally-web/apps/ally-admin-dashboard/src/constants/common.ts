@@ -1237,6 +1237,14 @@ export const ApiEndpoints = {
     IMAGES: (id: string) => `/v1/chatbots/${id}/images`,
     IMAGE: (id: string, imageId: string) => `/v1/chatbots/${id}/images/${imageId}`,
     IMAGE_RESTORE: (id: string, imageId: string) => `/v1/chatbots/${id}/images/${imageId}/restore`,
+    // MM1: the media library ("What it can send").
+    MEDIA: (id: string) => `/v1/chatbots/${id}/media`,
+    MEDIA_FROM_DOCUMENT: (id: string) => `/v1/chatbots/${id}/media/from-document`,
+    MEDIA_DOCUMENTS: (id: string) => `/v1/chatbots/${id}/media/documents`,
+    MEDIA_ITEM: (id: string, mediaId: string) => `/v1/chatbots/${id}/media/${mediaId}`,
+    MEDIA_RESTORE: (id: string, mediaId: string) => `/v1/chatbots/${id}/media/${mediaId}/restore`,
+    MEDIA_LINKS: (id: string, mediaId: string) => `/v1/chatbots/${id}/media/${mediaId}/links`,
+    MEDIA_TRY: (id: string, mediaId: string) => `/v1/chatbots/${id}/media/${mediaId}/try`,
     CONNECTOR_BIND: (id: string) => `/v1/connectors/${id}/chatbot`,
     CHECKUP: (id: string) => `/v1/chatbots/${id}/checkup`,
     CHANGES: (id: string) => `/v1/chatbots/${id}/changes`,
@@ -1324,9 +1332,7 @@ export const ApiEndpoints = {
   },
   /** Ally admin → Custom logins (CR1 Part B): the Assistant owner role. */
   CUSTOM_LOGINS: {
-    LIST: "/v1/custom-logins",
     CREATE: "/v1/custom-logins/users",
-    ONE: (userId: number) => `/v1/custom-logins/${userId}`,
   },
   INBOX: {
     CONVERSATIONS: "/v1/inbox/conversations",

@@ -27,6 +27,8 @@
  * | GET  v1/chatbots/:id/audience                           | ChatbotController.listAudience            | conversations | Customers' phone numbers |
  * | POST v1/chatbots/:id/restore                            | ChatbotController.restore                 | deny          | Changes the chatbot |
  * | GET  v1/chatbots/:id/images                             | BotImageController.list                   | setup         | Page images |
+ * | GET  v1/chatbots/:id/media                              | MediaLibraryController.list               | setup         | MM1: the media library |
+ * | GET  v1/chatbots/:id/media/:mediaId/links              | MediaLibraryController.links              | setup         | MM1: a library file's short-lived links |
  * | GET  v1/chatbots/:id/page                               | BotPageAdminController.get                | setup         | Bot page settings |
  * | GET  v1/chatbots/:id/page/access                        | BotPageAdminController.listAccess         | conversations | Customers' emails and phones |
  * | GET  v1/inbox/chatbots/:chatbotId/conversations/:id     | InboxController.thread                    | conversations | A conversation (never marked read by staff) |
@@ -121,6 +123,9 @@ export const STAFF_ACCESS_MATRIX: Readonly<Record<string, StaffMatrixEntry>> = {
   'ChatbotController.listAudience': { policy: C, what: 'WhatsApp audience' },
   'ChatbotController.restore': { policy: D, what: 'Restore' },
   'BotImageController.list': { policy: S, what: 'Page images' },
+  // MM1: the media library (What it can send) is setup data, like the page's images.
+  'MediaLibraryController.list': { policy: S, what: 'The media library' },
+  'MediaLibraryController.links': { policy: S, what: "A library file's links" },
   'BotPageAdminController.get': { policy: S, what: 'Bot page settings' },
   'BotPageAdminController.listAccess': {
     policy: C,

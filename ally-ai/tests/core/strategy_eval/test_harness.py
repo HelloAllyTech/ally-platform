@@ -37,6 +37,7 @@ TOOLS_TS = REPO / "ally-be/src/strategy-agent/tools/strategy-tools.service.ts"
 
 # A valid input for every read tool, used to exercise the fake against the contract.
 SAMPLE_INPUTS = {
+    "strategy_context": {"part": "writer"},
     "manual_search": {"query": "practice"},
     "manual_read": {"slug": "{slug}"},
     "code_search": {"query": "offline"},
@@ -94,6 +95,11 @@ def test_contract_covers_every_in_process_read_tool():
         "apply_answer_changes",
         "supersede_questions",
         "add_followups",
+        "strategy_context",
+        "apply_revision",
+        "record_review",
+        "renew_token",
+        "ask_code_question",
     }
     assert names == set(contract.tool_names("read")) - gateway_only
 

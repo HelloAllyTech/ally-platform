@@ -5,11 +5,10 @@ import { ButtonVariant } from "@components/types";
 import { ChatbotStatus } from "@types";
 import type { BotPageLimits, PrechatField } from "@types";
 
-import { LookAndFeelSection } from "../../WhatsAppBot/LookAndFeel";
 import { fill, HOME } from "../copy";
 import { CHANNELS_COPY } from "../copy/channels";
 import { UX3_COPY, awayMessage } from "../copy/ux3";
-import { Group, SectionHead, TextField, useDraftList } from "../fields";
+import { Group, TextField, useDraftList } from "../fields";
 import { HomeField, useHomeField } from "../useHomeField";
 
 import type { SectionProps } from "./props";
@@ -251,26 +250,15 @@ const LimitsEditor: React.FC<{ field: HomeField<BotPageLimits>; disabled: boolea
 };
 
 /**
- * The assistant's page (chunk 20d): its name at the top, how it looks (Look and feel, with the live
- * phone), the questions it asks before a chat, and its limits.
+ * The page's state and the business's name (CP1: Share → Chat page → Link and QR). One switch, the
+ * assistant's, in Overview: this says where the page stands and why.
  */
-export const PageSection: React.FC<SectionProps> = ({ bot, home, canEdit, go }) => {
+export const PageStatusGroups: React.FC<SectionProps> = ({ bot, home, canEdit, go }) => {
   const f = home.fields;
-  const failed = HOME.saving.failed;
-  const name = useHomeField(bot.id, "name", f.name, failed);
-  const prechat = useHomeField(bot.id, "prechat", f.prechat, failed);
-  const limits = useHomeField(bot.id, "pageLimits", f.pageLimits, failed);
-  const busy = useHomeField(bot.id, "busyText", f.busyText, failed);
+  const name = useHomeField(bot.id, "name", f.name, HOME.saving.failed);
   const on = f.pageStatus.value === "on";
   return (
     <>
-      <SectionHead
-        title={HOME.sections.page}
-        subtitle={HOME.subtitles.page}
-        help={HOME.help.page}
-      />
-
-      {/* One switch (the assistant's, in Overview): this says where the page stands and why. */}
       <Group testId="page-status">
         <div className="ally-home__row">
           <div>
@@ -301,19 +289,29 @@ export const PageSection: React.FC<SectionProps> = ({ bot, home, canEdit, go }) 
           maxLength={80}
         />
       </Group>
-
-      <div className="ally-home__look">
-        <LookAndFeelSection bot={bot} canEdit={canEdit} />
-      </div>
-
-      <Group title={t.prechat} hint={t.prechatHint} testId="page-prechat">
-        <PrechatEditor field={prechat} disabled={!canEdit} />
-      </Group>
-
-      <Group title={t.limits} testId="page-limits">
-        <LimitsEditor field={limits} disabled={!canEdit} />
-        <TextField label={t.busy} field={busy} disabled={!canEdit} multiline maxLength={500} />
-      </Group>
     </>
+  );
+};
+
+/** The questions before a chat (CP1: Share → Chat page → Before the chat). */
+export const PagePrechatGroup: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
+  const prechat = useHomeField(bot.id, "prechat", home.fields.prechat, HOME.saving.failed);
+  return (
+    <Group title={t.prechat} hint={t.prechatHint} testId="page-prechat">
+      <PrechatEditor field={prechat} disabled={!canEdit} />
+    </Group>
+  );
+};
+
+/** The page's limits and its busy message (CP1: Share → Chat page → Limits). */
+export const PageLimitsGroup: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
+  const f = home.fields;
+  const limits = useHomeField(bot.id, "pageLimits", f.pageLimits, HOME.saving.failed);
+  const busy = useHomeField(bot.id, "busyText", f.busyText, HOME.saving.failed);
+  return (
+    <Group title={t.limits} testId="page-limits">
+      <LimitsEditor field={limits} disabled={!canEdit} />
+      <TextField label={t.busy} field={busy} disabled={!canEdit} multiline maxLength={500} />
+    </Group>
   );
 };

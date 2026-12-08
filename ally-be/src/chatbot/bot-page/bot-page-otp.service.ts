@@ -1,3 +1,4 @@
+import { darkenForWhiteText } from '../../tenant/util/brand-colour.util';
 import { Injectable } from '@nestjs/common';
 import { createHmac, randomInt, timingSafeEqual } from 'crypto';
 import { AppConfigService } from '../../config/config.service';
@@ -60,7 +61,10 @@ export class BotPageOtpService {
         code,
         pageTitle: page.title,
         logoUrl: page.logoUrl,
-        accentColour: page.accentColour,
+        // CP1: a page's colour may now carry dark text; the email's button text is white.
+        accentColour: page.accentColour
+          ? darkenForWhiteText(page.accentColour)
+          : page.accentColour,
         minutes: BOT_PAGE_OTP.ttlSeconds / 60,
       });
       return 'sent';

@@ -280,6 +280,17 @@ export interface AgentRunRequest extends KnowledgeAnswerRequest {
    * only for the bot page's and Try it's streamed runs; WhatsApp never asks for them.
    */
   activity?: boolean;
+  /**
+   * MM1: the library items this run may attach with `send_media`, at most 20, each by a short
+   * reference (`m` and 4+ hex digits, so never a memory line's `m2`), its kind, title and "Send this
+   * when…" line. Present only with the `send_media` tool in the gateway; never file contents or links.
+   */
+  media_items?: {
+    ref: string;
+    kind: string;
+    title: string;
+    send_when: string;
+  }[];
 }
 
 /** SS1 S1: one passage of an always-read document (`kb_document_chunks`). */

@@ -15,7 +15,6 @@ import { DictationButton } from "@pages/Roadmap/components/DictationButton";
 import { homeCopy as c } from "../copy";
 import { useHubSignedIn } from "../useHubSignedIn";
 import { IdeaActions, IdeaFacts, SimilarIdeas } from "./IdeaParts";
-import { MyLists } from "./MyLists";
 
 interface Turn {
   words: string;
@@ -32,7 +31,7 @@ const UnderstoodCard: React.FC<{ turn: Turn; onIdea: (idea: HubIdea) => void }> 
   return (
     <article
       data-testid="understood-card"
-      className="flex max-w-full flex-col gap-3.5 border border-border-light bg-white p-4 md:max-w-[86%] md:p-5"
+      className="flex max-w-full flex-col gap-3.5 border border-border-light bg-white p-4"
     >
       <div className="text-xs font-semibold uppercase tracking-wide text-typography-700">
         {c.understoodTitle}
@@ -50,10 +49,12 @@ const UnderstoodCard: React.FC<{ turn: Turn; onIdea: (idea: HubIdea) => void }> 
 };
 
 /**
- * Hub Home (chunk 04; canvas "Home" and "Home · phone"). Type or speak; the words are saved as an
- * idea at once, then the Hub says what it understood. The conversation lives on this page only;
- * every capture is in My ideas, Not started until its interview starts. Blank input is ignored [FP-3138], and a failed send
- * keeps the words in the box.
+ * Hub Home, the right pane of the Ideas workspace (chunk 04). Type or speak; the words are saved as
+ * an idea at once, then the Hub says what it understood. The box sits at the top, so it is the
+ * first thing in reach, and what was understood appears right under it, newest first. The
+ * conversation lives on this page only; every capture is in My ideas beside it, Not started until
+ * its interview starts. Blank input is ignored [FP-3138], and a failed send keeps the words in the
+ * box.
  */
 export const HubHome: React.FC = () => {
   const { name } = useHubSignedIn();
@@ -94,31 +95,17 @@ export const HubHome: React.FC = () => {
   return (
     <main
       data-testid="product-hub-home"
-      className="mx-auto flex w-full max-w-[1240px] flex-col gap-8 px-4 pb-0 pt-6 md:flex-row md:items-start md:px-8 md:py-10"
+      className="flex w-full max-w-[920px] flex-col gap-4 px-4 py-5 md:px-6"
     >
-      <section aria-label={c.hub} className="flex min-w-0 flex-1 flex-col gap-4 md:gap-5">
+      <section aria-label={c.hub} className="flex min-w-0 flex-col gap-4">
         <div>
-          <h1 className="m-0 text-2xl font-light text-typography-900 md:text-4xl">
-            {c.greeting(name)}
-          </h1>
-          <p className="m-0 mt-1.5 text-sm text-typography-700 md:text-lg">{c.prompt}</p>
+          <h1 className="m-0 text-2xl font-light text-typography-900">{c.greeting(name)}</h1>
+          <p className="m-0 mt-1 text-sm text-typography-700">{c.prompt}</p>
         </div>
-
-        <ol className="m-0 flex list-none flex-col gap-4 p-0" aria-live="polite">
-          {turns.map((turn, index) => (
-            <li key={turn.result.idea.id} className="flex flex-col gap-4">
-              <div className="max-w-[85%] self-end whitespace-pre-wrap bg-primary-500 px-4 py-3 text-[15px] leading-normal text-white md:max-w-[78%]">
-                <span className="sr-only">{c.you}: </span>
-                {turn.words}
-              </div>
-              <UnderstoodCard turn={turn} onIdea={replaceIdea(index)} />
-            </li>
-          ))}
-        </ol>
 
         <form
           onSubmit={send}
-          className="sticky bottom-0 z-10 -mx-4 flex items-end gap-1 border-t border-border-light bg-white p-2 md:static md:mx-0 md:mt-2 md:border-0 md:border-b-2 md:border-primary-500"
+          className="flex items-end gap-1 border border-border-light border-b-primary-500 bg-white p-2 [border-bottom-width:2px]"
         >
           <label htmlFor="hub-capture" className="sr-only">
             {c.inputLabel}
@@ -126,7 +113,7 @@ export const HubHome: React.FC = () => {
           <textarea
             id="hub-capture"
             ref={boxRef}
-            rows={2}
+            rows={3}
             value={text}
             disabled={isLoading}
             placeholder={c.placeholder}
@@ -140,7 +127,7 @@ export const HubHome: React.FC = () => {
                 void send();
               }
             }}
-            className="min-h-11 min-w-0 flex-1 resize-none border-0 bg-transparent p-2 text-[15px] text-typography-900 outline-none"
+            className="min-h-11 min-w-0 flex-1 resize-y border-0 bg-transparent p-2 text-[15px] text-typography-900 outline-none"
           />
           <DictationButton
             onText={onSpoken}
@@ -173,9 +160,23 @@ export const HubHome: React.FC = () => {
             {c.sending}
           </p>
         )}
-      </section>
 
-      <MyLists />
+        {/* Newest first, right under the box. */}
+        <ol className="m-0 flex list-none flex-col gap-4 p-0" aria-live="polite">
+          {turns
+            .map((turn, index) => ({ turn, index }))
+            .reverse()
+            .map(({ turn, index }) => (
+              <li key={turn.result.idea.id} className="flex flex-col gap-3">
+                <div className="max-w-[85%] self-end whitespace-pre-wrap bg-primary-500 px-4 py-3 text-[15px] leading-normal text-white">
+                  <span className="sr-only">{c.you}: </span>
+                  {turn.words}
+                </div>
+                <UnderstoodCard turn={turn} onIdea={replaceIdea(index)} />
+              </li>
+            ))}
+        </ol>
+      </section>
     </main>
   );
 };

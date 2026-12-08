@@ -1,0 +1,81 @@
+{
+  "name": "submit_evidence",
+  "description": "Submit what you found. Call once, at the end.",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "evidence": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "sourceType": {
+              "type": "string",
+              "enum": [
+                "manual",
+                "code",
+                "analytics",
+                "ux",
+                "roadmap",
+                "interviews",
+                "business",
+                "context_library",
+                "roleplay_themes",
+                "web"
+              ]
+            },
+            "sourceRef": {
+              "type": "string"
+            },
+            "claim": {
+              "type": "string"
+            },
+            "excerpt": {
+              "type": "string"
+            },
+            "confidence": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "staleAfterDays": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "sourceType",
+            "claim",
+            "confidence"
+          ]
+        }
+      },
+      "answers": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "question": {
+              "type": "string"
+            },
+            "answer": {
+              "type": "string"
+            },
+            "evidenceIndexes": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            }
+          },
+          "required": [
+            "question",
+            "answer"
+          ]
+        }
+      }
+    },
+    "required": [
+      "evidence"
+    ]
+  }
+}

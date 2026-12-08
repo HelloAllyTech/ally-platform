@@ -88,6 +88,7 @@ async def agent_step(
             bot.get("gateway_definitions"), prompts, bot.get("channel")
         ),
         history_lead=history_lead(bot),
+        media_items=bot.get("media_items"),
         can_book=offers_create(bot.get("gateway_definitions")),
         takes_details=takes_details(bot.get("gateway_definitions")),
         channel=bot.get("channel"),

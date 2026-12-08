@@ -25,9 +25,11 @@ def gateway_tool(
     risk: Risk,
     ends_run: bool = False,
     prepare: Optional[Callable[[BaseModel], Dict]] = None,
+    summarize: Optional[Callable[[Dict], Optional[str]]] = None,
 ) -> Tool:
     """A Tool whose handler calls ally-be. `prepare` turns the validated input into
-    the body's `input` (by default, the model's fields)."""
+    the body's `input` (by default, the model's fields). `summarize` (MM1) turns
+    ally-be's answer into the line the agent reads; None or "" keeps the default."""
 
     async def handler(args: BaseModel, ctx: ToolContext) -> ToolResult:
         if ctx.gateway is None or ctx.run_id is None or ctx.step is None:
@@ -42,8 +44,13 @@ def gateway_tool(
         record = {"tool": name, "kind": "gateway", "ok": ok}
         if not ok:
             record["error"] = str(outcome.get("error") or "failed")
+        default = f"{name}: ok" if ok else f"{name}: error {record['error']}"
+        said = summarize(outcome) if summarize else None
+        if said:
+            # The next step reads it with the tool's line (`format_searches`).
+            record["said"] = said
         return ToolResult(
-            summary=f"{name}: ok" if ok else f"{name}: error {record['error']}",
+            summary=f"{name}: {said}" if said else default,
             record=record,
         )
 

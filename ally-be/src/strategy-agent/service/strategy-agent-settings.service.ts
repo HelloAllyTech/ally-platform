@@ -28,8 +28,12 @@ export interface StrategySettingsPatch {
   engines?: Record<string, string>;
 }
 
-/** The run kinds the LangGraph engine can run so far (port chunk 15: the fast pass). */
-export const STRATEGY_AI_ENGINE_KINDS: readonly string[] = ['fast'];
+/** The run kinds the LangGraph engine can run so far (chunk 15: fast; chunk 16: deep, discovery). */
+export const STRATEGY_AI_ENGINE_KINDS: readonly string[] = [
+  'fast',
+  'deep',
+  'discovery',
+];
 
 const ROLES = new Set<string>(Object.values(StrategyModelRole));
 

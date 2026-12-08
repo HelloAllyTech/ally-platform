@@ -1,4 +1,6 @@
+import { CrisisInfo } from "./Access";
 import { ErrorText, Footer, LogoMark, PrimaryButton, ScreenHeading } from "../components/parts";
+import { WelcomeMediaView } from "../look/LazyWelcomeMedia";
 
 import type { BotPageCopy } from "../copy";
 import type { PublicBotPage } from "../types";
@@ -47,12 +49,23 @@ export function Cover({
   return (
     <div className="bp-screen bp-pad">
       <div className="bp-cover-image ally-rise">
-        {/* Stage 7: no cover image; the orb in the brand colour. */}
-        <span
-          className="ally-orb ally-breathe"
-          aria-hidden="true"
-          style={{ width: 96, height: 96 }}
-        />
+        {/* CP1: the owner's cover (no words on it), or the orb in the brand colour. */}
+        {branding.look?.cover ? (
+          <img
+            className="bp-cover-photo"
+            src={branding.look.cover.src}
+            srcSet={branding.look.cover.srcset || undefined}
+            sizes="(max-width: 640px) 100vw, 640px"
+            alt={branding.look.cover.alt}
+            data-testid="bp-cover-photo"
+          />
+        ) : (
+          <span
+            className="ally-orb ally-breathe"
+            aria-hidden="true"
+            style={{ width: 96, height: 96 }}
+          />
+        )}
         <span className="bp-logo-tile">
           <LogoMark branding={branding} />
         </span>
@@ -64,11 +77,16 @@ export function Cover({
             {branding.welcome}
           </p>
         )}
+        {branding.look?.welcomeMedia && (
+          <WelcomeMediaView media={branding.look.welcomeMedia} copy={copy} />
+        )}
         {note && (
           <p className="bp-small" style={{ margin: 0 }}>
             {note}
           </p>
         )}
+        {/* CP1: crisis information on the first screen too, in its fixed style. */}
+        <CrisisInfo copy={copy} crisis={page.crisis} invited={false} />
         {turnstile}
       </div>
       <div className="bp-stack" style={{ paddingTop: 24 }}>

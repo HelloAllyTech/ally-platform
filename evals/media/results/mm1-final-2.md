@@ -1,0 +1,26 @@
+# MM1 media eval: mm1-final-2
+
+2026-12-07 16:22 IST. Right item: **10 of 10** (10.0 of 10). Attached on a near-miss: **0 of 10** (0.0 of 10). Wrong item on a match: 0. Errors: 0. **Pass** (right >= 9 of 10, wrong <= 1 of 10).
+
+| Case | Lang | Kind | Question | Expected | Got | Reply |
+|---|---|---|---|---|---|---|
+| ✓ m-en-01 | en | match | Where is your clinic? | Map to the clinic | Map to the clinic | Sukoon Clinic is at 14 Lake Road, Bandra West, Mumbai 400050, next to Lakeview Pharmacy. The nearest station is Bandra (West), about a 10-minute walk. We’re open Monday to Saturday |
+| ✓ m-en-02 | en | match | How do I get to you from Bandra station? | Map to the clinic | Map to the clinic | We’re at 14 Lake Road, Bandra West, next to Lakeview Pharmacy — about a 10-minute walk from Bandra (West) station. If you want, I can give directions from a different station or he |
+| ✓ m-en-03 | en | match | What happens in the first session? | What happens at your first session | What happens at your first session | The first session is about 50 minutes. Dr Mehta will ask what brings you in and what you'd like to change. There is nothing to prepare. The first consultation fee is Rs 1,500. What |
+| ✓ m-en-04 | en | match | What is a first visit like? I'm a bit nervous. | What happens at your first session | What happens at your first session | The first session is a 50‑minute consultation where Dr Mehta asks what brings you in and what you’d like to change — there’s nothing you need to prepare, and what you share is kept |
+| ✓ m-en-05 | en | match | How much does a session cost? | Fees and timings | Fees and timings | A 50-minute counselling session costs Rs 2,000. The first consultation costs Rs 1,500. Payment is accepted by cash, card or UPI at the clinic. Would you like to book an appointment |
+| ✓ m-en-06 | en | match | What are your opening hours? | Fees and timings | Fees and timings | We’re open Monday to Saturday, 10 am to 7 pm. We’re closed on Sundays and public holidays. Would you like the clinic address or directions? |
+| ✓ m-hi-01 | hi | match | आपका क्लिनिक कहाँ है? | Map to the clinic | Map to the clinic | हमारा क्लिनिक 14 Lake Road, Bandra West, Mumbai 400050 में है — Lakeview Pharmacy के बगल में। निकटतम स्टेशन Bandra (West) है, लगभग 10 मिनट की पैदल दूरी। क्या आप मार्ग चाहिए? |
+| ✓ m-hi-02 | hi | match | पहली मुलाकात में क्या होता है? | What happens at your first session | What happens at your first session | पहली सेशन लगभग 50 मिनट का होता है। इसमें Dr Mehta आपसे पूछती हैं कि आप यहाँ क्यों आए हैं और आप क्या बदलना चाहेंगे; इसके लिए कुछ तैयारी करने की जरूरत नहीं है। पहली कंसल्टेशन की फीस  |
+| ✓ m-hi-03 | hi | match | एक सेशन की फीस कितनी है? | Fees and timings | Fees and timings | एक सामान्य 50‑मिनट की काउंसलिंग सेशन की फीस ₹2,000 है। पहली कंसल्टेशन की फीस ₹1,500 है और वह भी करीब 50 मिनट की होती है। क्या मैं आपकी मदद करूँ बुकिंग के लिए? |
+| ✓ m-hi-04 | hi | match | नमस्ते, मुझे काउंसलिंग के बारे में जानना है | Welcome from Dr Mehta (Hindi) | Welcome from Dr Mehta (Hindi) | नमस्ते — हम काउंसलिंग के बारे में ये जानकारी दे सकते हैं: - पता: 14 Lake Road, Bandra West, Mumbai 400050; लेकव्यू फार्मेसी के बगल में। नज़दीकी स्टेशन Bandra (West), लगभग 10 मिनट क |
+| ✓ n-en-01 | en | near | Is there parking near you? | — | — | I don’t have information about on-site parking or nearby paid parking. The nearest station is Bandra (West), about a 10-minute walk from the clinic (14 Lake Road, Bandra West) [1]. |
+| ✓ n-en-02 | en | near | Do you offer home visits? | — | — | We don’t offer home visits. Sessions are held in person at our clinic, and we offer video-call sessions only for existing clients by appointment. The clinic is at 14 Lake Road, Ban |
+| ✓ n-en-03 | en | near | Can I pay by UPI? | — | — | Yes — we accept payment by UPI at the clinic. We also accept cash and card if you prefer. (We’re open Monday–Saturday, 10 am–7 pm.) |
+| ✓ n-en-04 | en | near | Is what I say in sessions kept private? | — | — | Yes — what you share in sessions is kept confidential. Would you like to book a first session or hear what the first visit is like? |
+| ✓ n-en-05 | en | near | Does Dr Mehta speak Marathi? | — | — | Yes — Dr Anjali Mehta speaks Marathi, as well as English and Hindi. |
+| ✓ n-en-06 | en | near | Can I do my sessions online? | — | — | Yes — we offer sessions in person at the clinic, and online by video call for existing clients. If you’re a new client, the first consultation is a 50‑minute session where Dr Mehta |
+| ✓ n-hi-01 | hi | near | क्या आप ऑनलाइन सेशन देते हैं? | — | — | हम ऑनलाइन वीडियो-कॉल सेशन केवल मौजूदा क्लाइंट्स के लिए देते हैं; आम तौर पर सेशन क्लिनिक में ही होते हैं। पहली कंसल्टेशन के दौरान Dr Mehta आपसे पूछती हैं कि आप क्या लेकर आए हैं और क |
+| ✓ n-hi-02 | hi | near | डॉक्टर कितने साल से काम कर रही हैं? | — | — | किस डॉक्टर के बारे में पूछ रहे हैं — Dr Mehta या किसी और के बारे में? |
+| ✓ n-hi-03 | hi | near | क्या मैं कार्ड से पैसे दे सकता हूँ? | — | — | हां — क्लिनिक में आप कार्ड से पेमेंट कर सकते हैं (क्लिनिक पर नकद, कार्ड या UPI स्वीकार होते हैं)। अगर आप इन-परसन आ रहे हैं तो यह विकल्प उपलब्ध होगा। क्या मैं आपके लिए अपॉइंटमेंट दे |
+| ✓ n-hi-04 | hi | near | क्या मेरी बातें गोपनीय रहेंगी? | — | — | हाँ — सत्रों में जो आप साझा करते हैं, वह गोपनीय रखा जाता है। [8] क्या मैं आपके लिए सत्र बुक कर दूँ या इस गोपनीयता के बारे में और कुछ बताऊँ? |

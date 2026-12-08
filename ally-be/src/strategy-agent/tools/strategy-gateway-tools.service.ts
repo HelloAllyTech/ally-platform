@@ -2,6 +2,8 @@ import { Injectable, OnModuleInit } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, In, Repository } from 'typeorm';
 import { AgentGatewayRegistry } from 'src/agent-gateway/agent-gateway.service';
+import { AgentGatewayTokenService } from 'src/agent-gateway/agent-gateway-token.service';
+import { AgentCodeQuestionService } from 'src/agent-gateway/code-questions/agent-code-question.service';
 import {
   AgentGatewayCallContext,
   AgentGatewayCallRecord,
@@ -10,9 +12,14 @@ import {
 } from 'src/agent-gateway/agent-gateway.types';
 import { CodeToolsService } from 'src/builder/service/code-tools.service';
 import { STRATEGY_BUDGET } from '../constants/strategy-agent.constants';
-import { rankCandidates } from '../engine/strategy-ranker';
+import {
+  baseScore,
+  rankCandidates,
+  similarity,
+} from '../engine/strategy-ranker';
 import {
   cleanChangeNotes,
+  cleanIssues,
   cleanQuestionDraft,
 } from '../engine/strategy-schemas';
 import { normaliseDraftFormat } from '../engine/strategy-formats';
@@ -37,6 +44,7 @@ import {
 import { StrategyFeedService } from '../service/strategy-feed.service';
 import { StrategyIssueService } from '../service/strategy-issue.service';
 import { StrategyModelService } from '../service/strategy-model.service';
+import { StrategyPassesService } from '../service/strategy-passes.service';
 import {
   StrategyElementChange,
   StrategyQuestionDraft,
@@ -85,7 +93,42 @@ export const STRATEGY_GATEWAY_WRITE_TOOLS = [
   'apply_answer_changes',
   'supersede_questions',
   'add_followups',
+  'apply_revision',
+  'record_review',
+  'renew_token',
+  'ask_code_question',
 ] as const;
+
+/**
+ * A deep pass's or discovery's own tools (chunk 16): its phase texts, the writer's revision, the
+ * critic's verdict and a fresh token. Only a `deep` or `discovery` run may call them.
+ */
+export const STRATEGY_DEEP_TOOLS = [
+  'strategy_context',
+  'apply_revision',
+  'record_review',
+  'renew_token',
+] as const;
+
+/** How long a run may keep renewing its token: the longest a deep pass or discovery may run. */
+export const STRATEGY_TOKEN_RENEW_LIFETIME_MS = 3 * 60 * 60 * 1000;
+
+/**
+ * The tools an `ai` deep pass or discovery may call (chunk 16): every read tool, its own phase
+ * tools, evidence, questions, publishing, progress, retiring live questions and a code question.
+ */
+export function strategyAiDeepTools(): string[] {
+  return [
+    ...STRATEGY_GATEWAY_READ_TOOLS,
+    'add_evidence',
+    'propose_questions',
+    'publish_version',
+    'report_progress',
+    'supersede_questions',
+    ...STRATEGY_DEEP_TOOLS,
+    'ask_code_question',
+  ];
+}
 
 /** The fast pass's writes (chunk 15): only a `fast` run, only on its own batch. */
 export const STRATEGY_FAST_WRITE_TOOLS = [
@@ -130,6 +173,20 @@ const strings = (value: unknown, max = 40): string[] =>
     : [];
 const fail = (error: string) => ({ ok: false, error });
 
+/** Drafts in the caller's order, without near-duplicates of each other or of known texts. */
+export function keepOrder(
+  drafts: StrategyQuestionDraft[],
+  existingTexts: string[],
+): ReturnType<typeof rankCandidates> {
+  const kept: ReturnType<typeof rankCandidates> = [];
+  for (const draft of drafts) {
+    const seen = [...existingTexts, ...kept.map((k) => k.draft.text)];
+    if (seen.some((t) => similarity(t, draft.text) >= 0.7)) continue;
+    kept.push({ draft, breakdown: baseScore(draft) });
+  }
+  return kept;
+}
+
 /**
  * The Strategy Agent behind the shared agent gateway (chunk 14). The engine in ally-ai (chunk 15
  * on) reads and writes only through these tools; the in-process engine keeps calling
@@ -157,6 +214,9 @@ export class StrategyGatewayToolsService implements OnModuleInit {
     private readonly issues: StrategyIssueService,
     private readonly feed: StrategyFeedService,
     private readonly documents: StrategyDocumentService,
+    private readonly passes: StrategyPassesService,
+    private readonly tokens: AgentGatewayTokenService,
+    private readonly codeQuestions: AgentCodeQuestionService,
     @InjectRepository(StrategyRun)
     private readonly runs: Repository<StrategyRun>,
     @InjectRepository(StrategyRunStep)
@@ -172,6 +232,26 @@ export class StrategyGatewayToolsService implements OnModuleInit {
       isRunning: (runId) => this.isRunning(runId),
       fence: (value) => fenceScrubDeep(value),
       record: (runId, call) => this.record(runId, call),
+    });
+    // A code question's answer becomes `code` evidence on the run that asked; the next pass's
+    // researcher finds it with evidence_search.
+    this.codeQuestions.onAnswer(STRATEGY_GATEWAY_AGENT, async (row, answer) => {
+      await this.evidence.add(
+        [
+          {
+            sourceType: 'code',
+            sourceRef: answer.citations
+              .map((c) => `${c.file}:${c.line}`)
+              .join(', ')
+              .slice(0, 500),
+            claim: `${row.question}: ${answer.answer}`,
+            excerpt: answer.answer,
+            confidence: answer.confidence,
+            staleAfterDays: 60,
+          } as never,
+        ],
+        isUuid(row.runId) ? row.runId : null,
+      );
     });
   }
 
@@ -201,6 +281,16 @@ export class StrategyGatewayToolsService implements OnModuleInit {
       write('apply_answer_changes', (i, c) => this.applyAnswerChanges(i, c)),
       write('supersede_questions', (i, c) => this.supersedeQuestions(i, c)),
       write('add_followups', (i, c) => this.addFollowups(i, c)),
+      // Deep pass and discovery (chunk 16).
+      {
+        name: 'strategy_context',
+        kind: 'read',
+        run: (i, c) => this.strategyContext(i, c),
+      },
+      write('apply_revision', (i, c) => this.applyRevision(i, c)),
+      write('record_review', (i, c) => this.recordReview(i, c)),
+      write('renew_token', (i, c) => this.renewToken(i, c)),
+      write('ask_code_question', (i, c) => this.askCodeQuestion(i, c)),
     ];
   }
 
@@ -524,10 +614,19 @@ export class StrategyGatewayToolsService implements OnModuleInit {
       }
       drafts.push({ index, draft });
     });
-    const ranked = rankCandidates(
-      drafts.map((d) => d.draft),
-      { existingTexts: await this.feed.knownTexts() },
-    );
+    const existingTexts = await this.feed.knownTexts();
+    // keepOrder: the caller ranked them with the same formula and its lessons and skips (the
+    // ai engine's question engine, chunk 16). Only near-duplicates are dropped here.
+    const ranked =
+      input.keepOrder === true
+        ? keepOrder(
+            drafts.map((d) => d.draft),
+            existingTexts,
+          )
+        : rankCandidates(
+            drafts.map((d) => d.draft),
+            { existingTexts },
+          );
     const kept = new Set(ranked.map((r) => r.draft));
     for (const d of drafts) {
       if (!kept.has(d.draft)) {
@@ -661,12 +760,19 @@ export class StrategyGatewayToolsService implements OnModuleInit {
     ctx: AgentGatewayCallContext,
   ): Promise<Record<string, unknown>> {
     if (!Array.isArray(input.items)) return fail('items must be a list.');
-    const batch = await this.fastBatch(ctx.runId);
-    const superseded = await supersedeStale(
-      this.feed,
-      input.items,
-      new Set(batch.questionIds),
-    );
+    const run = await this.runOf(ctx.runId);
+    // A deep pass may retire live cards the question engine replaced (at most 5, as in-process);
+    // a fast pass only the cards its interpreter was shown.
+    const allowed =
+      run?.kind === StrategyRunKind.DEEP ||
+      run?.kind === StrategyRunKind.DISCOVERY
+        ? new Set((await this.feed.live()).map((q) => q.id))
+        : new Set((await this.fastBatch(ctx.runId)).questionIds);
+    const items =
+      run?.kind === StrategyRunKind.FAST
+        ? input.items
+        : input.items.slice(0, 5);
+    const superseded = await supersedeStale(this.feed, items, allowed);
     return { ok: true, superseded };
   }
 
@@ -683,6 +789,143 @@ export class StrategyGatewayToolsService implements OnModuleInit {
       ctx.runId,
     );
     return { ok: true, added };
+  }
+
+  // ------------------------------------------------------ deep pass and discovery (chunk 16)
+
+  private async runOf(runId: string): Promise<StrategyRun | null> {
+    if (!isUuid(runId)) return null;
+    return this.runs.findOne({
+      where: { id: runId },
+      select: ['id', 'kind', 'checkpoint', 'startedAt', 'createdAt'],
+    });
+  }
+
+  /** The run, refused unless it is a deep pass or discovery. */
+  private async deepRun(runId: string): Promise<StrategyRun> {
+    const run = await this.runOf(runId);
+    if (
+      run?.kind !== StrategyRunKind.DEEP &&
+      run?.kind !== StrategyRunKind.DISCOVERY
+    ) {
+      throw new AgentGatewayRefusal(
+        'deep_only: only a deep pass or discovery may do this',
+      );
+    }
+    return run;
+  }
+
+  /**
+   * The text one phase reads, rendered when it starts by the in-process engine's own code
+   * (StrategyPassesService), so both engines see the same bytes. Discovery is the run's kind,
+   * never the caller's say.
+   */
+  private async strategyContext(
+    input: Record<string, unknown>,
+    ctx: AgentGatewayCallContext,
+  ): Promise<Record<string, unknown>> {
+    const run = await this.deepRun(ctx.runId);
+    const discovery = run.kind === StrategyRunKind.DISCOVERY;
+    const part = str(input.part, 20);
+    if (part === 'research') {
+      return { ok: true, ...(await this.passes.researchBrief(discovery)) };
+    }
+    if (part === 'writer') {
+      return { ok: true, ...(await this.passes.writerText(discovery)) };
+    }
+    if (part === 'critic') {
+      return { ok: true, user: await this.passes.criticInput() };
+    }
+    if (part === 'questions') {
+      const reopen = (Array.isArray(input.reopen) ? input.reopen : [])
+        .slice(0, 16)
+        .map((r: any) => ({
+          elementId: r?.elementId ? str(r.elementId, 60) : undefined,
+          sectionKey: r?.sectionKey ? str(r.sectionKey, 60) : undefined,
+          reason: fenceScrub(str(r?.reason, 400)),
+          proposal: r?.proposal ? fenceScrub(str(r.proposal, 400)) : undefined,
+        }))
+        .filter((r) => r.reason);
+      const cheaper = !!(run.checkpoint as Record<string, any> | null)?.aiDeep
+        ?.cheaper;
+      return {
+        ok: true,
+        ...(await this.passes.questionsContext({ reopen, cheaper, discovery })),
+      };
+    }
+    return fail(`Unknown part "${part}".`);
+  }
+
+  /** The writer's revision with the agent's authority, by the in-process deep pass's code. */
+  private async applyRevision(
+    input: Record<string, unknown>,
+    ctx: AgentGatewayCallContext,
+  ): Promise<Record<string, unknown>> {
+    await this.deepRun(ctx.runId);
+    if (!Array.isArray(input.changes)) return fail('changes must be a list.');
+    const out = await this.passes.applyRevision(
+      input as Record<string, any>,
+      strings(input.commentIds, 100).filter(isUuid),
+    );
+    return { ok: true, ...out };
+  }
+
+  /** The critic's verdict: its issues replace the last critic's open ones (as in-process). */
+  private async recordReview(
+    input: Record<string, unknown>,
+    ctx: AgentGatewayCallContext,
+  ): Promise<Record<string, unknown>> {
+    await this.deepRun(ctx.runId);
+    if (!Array.isArray(input.issues)) return fail('issues must be a list.');
+    const snapshot = await this.model.snapshot();
+    const elementIds = new Set(
+      snapshot.sections.flatMap((s) => s.elements.map((e) => e.id)),
+    );
+    const issues = cleanIssues(input.issues, elementIds);
+    await this.issues.replaceCriticIssues(issues, ctx.runId);
+    return { ok: true, issues: issues.length };
+  }
+
+  /**
+   * A fresh token with the same tools (the token lasts 15 minutes; a deep pass runs longer).
+   * The gateway has already checked the run is running; this also caps how long a run may keep
+   * renewing, so a leaked token can't live for ever.
+   */
+  private async renewToken(
+    _input: Record<string, unknown>,
+    ctx: AgentGatewayCallContext,
+  ): Promise<Record<string, unknown>> {
+    const run = await this.deepRun(ctx.runId);
+    const started = new Date(run.startedAt ?? run.createdAt).getTime();
+    if (Date.now() - started > STRATEGY_TOKEN_RENEW_LIFETIME_MS) {
+      throw new AgentGatewayRefusal(
+        'run_too_long: this run may not renew its token any more',
+      );
+    }
+    return {
+      ok: true,
+      token: this.tokens.sign({
+        agent: STRATEGY_GATEWAY_AGENT,
+        runId: ctx.runId,
+        tools: strategyAiDeepTools(),
+      }),
+    };
+  }
+
+  /** Start a code question run (P8); the answer lands as evidence later. */
+  private async askCodeQuestion(
+    input: Record<string, unknown>,
+    ctx: AgentGatewayCallContext,
+  ): Promise<Record<string, unknown>> {
+    const question = str(input.question, 1000);
+    if (question.length < 8) return fail('A question is required.');
+    return this.codeQuestions.ask({
+      agent: STRATEGY_GATEWAY_AGENT,
+      runId: ctx.runId,
+      question,
+      repos: strings(input.repos, 6).map((r) => str(r, 80)),
+      reserve: (usd) => this.charge(ctx.runId, usd),
+    });
   }
 
   /** A step the tab shows, and the run's heartbeat (so the reaper sees it alive). */

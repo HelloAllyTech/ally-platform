@@ -1,3 +1,19 @@
+import {
+  MediaDeliveryService,
+  PAGE_MEDIA,
+  type PublicMedia,
+} from '../media/media-delivery.service';
+import { lookOf } from './page-look-value';
+import type { WelcomeMedia } from './welcome-media';
+import type { PublicImage } from '../bot-image/urls';
+import {
+  ON_DARK,
+  PRESET_DEFAULTS,
+  textOnColour,
+  type PageFont,
+  type PagePreset,
+  type PageTheme,
+} from '../type/page-look';
 import { packHasCheck } from '../../bot-draft/safety-pack/pack-rules';
 import { LedgerService } from 'src/billing/service/ledger.service';
 import { careTeamCheck } from '../care-team/care-team';
@@ -165,6 +181,41 @@ export interface PublicBotPage {
   whatsapp?: { signIn: boolean; chatLink: string | null };
 }
 
+/** CP1: the dark bubble. */
+const BUBBLE_INK = '#17171C';
+
+/** CP1: the public look of a page, from its settings and resolved images. */
+function lookFor(
+  settings: AvailableBotPage['settings'],
+  paint: string,
+  images: AvailableBotPage['brandImages'] | undefined,
+): PublicLook {
+  const look = lookOf(settings);
+  const media = images?.welcomeMedia ?? null;
+  return {
+    accent: paint,
+    onAccent: textOnColour(paint) ?? ON_DARK,
+    logo: images?.logo ?? null,
+    preset: look.preset,
+    font: look.font ?? PRESET_DEFAULTS[look.preset].font,
+    theme: look.theme,
+    cover: images?.cover ?? null,
+    avatar: images?.avatar ?? null,
+    welcomeMedia: media
+      ? {
+          kind: media.kind,
+          title: media.title,
+          url: media.url,
+          alt: media.alt,
+          caption: media.caption,
+          durationSec: media.durationSec,
+          width: media.width,
+          height: media.height,
+        }
+      : null,
+  };
+}
+
 /** "Contact your local emergency number (or services)" becomes "call 112", for India. */
 export function indiaEmergencyWording(text: string): string {
   return text.replace(
@@ -206,7 +257,27 @@ export interface PublicBranding {
   /** One short welcome line; empty when the owner set none. */
   welcome: string;
   /** Image URLs on the public image route; no ids. */
-  look: { accent: string; logo: AvailableBotPage['brandImages']['logo'] };
+  look: PublicLook;
+}
+
+/**
+ * CP1: how the page looks. The web app holds each preset's colours; this names the preset and the
+ * owner's controls. A page saved before CP1 is Minimal, light, with its own colour and logo.
+ */
+export interface PublicLook {
+  /** The colour to paint fills with (buttons, the person's messages). Never used for text. */
+  accent: string;
+  /** The text colour on `accent`: white or near-black, whichever reads at 4.5:1. */
+  onAccent: string;
+  logo: AvailableBotPage['brandImages']['logo'];
+  preset: PagePreset;
+  /** The owner's font, or the preset's. */
+  font: PageFont;
+  theme: PageTheme;
+  cover: AvailableBotPage['brandImages']['cover'];
+  avatar: PublicImage | null;
+  /** The welcome's picture or sound, with a link signed for an hour. */
+  welcomeMedia: Omit<WelcomeMedia, 'id'> | null;
 }
 
 type SessionState = 'ready' | 'needs_email' | 'needs_code';
@@ -267,6 +338,8 @@ export interface PublicMessage {
   createdAt: string;
   /** Whether "Was this helpful?" shows under it (chunk Q2a): never on a crisis reply. */
   rateable: boolean;
+  /** CP1: a crisis reply, shown in the fixed crisis style (no picture, no media, no look). */
+  crisis?: true;
   /**
    * TF1 round 2 (Sahyog N-11): the card and parts the reply showed when it was sent, kept with it
    * (`retrieval_meta.page_card`) so a reload draws them again. Only the latest reply's buttons
@@ -274,6 +347,8 @@ export interface PublicMessage {
    */
   confirmation?: PublicConfirmation;
   parts?: ReplyParts;
+  /** MM1: the library file this reply carried, with links signed again for this load. */
+  media?: PublicMedia;
 }
 
 /** What a reply showed beside its text, kept on its stored message for a reload (N-11). */
@@ -290,6 +365,8 @@ export interface PublicFinal {
   conversationId: string;
   /** Whether "Was this helpful?" shows under it (chunk Q2a). */
   rateable: boolean;
+  /** CP1: a crisis reply, shown in the fixed crisis style. */
+  crisis?: true;
   /** A team member has this chat (chunk 11a): no reply now; theirs comes on the visitor stream. */
   held?: boolean;
   /**
@@ -301,6 +378,8 @@ export interface PublicFinal {
   confirmation?: PublicConfirmation;
   /** BT1: chips and cards built from what the run's tools did; each button carries its token. */
   parts?: ReplyParts;
+  /** MM1: the library file that goes with this reply (a photo, video, recording or PDF). */
+  media?: PublicMedia;
   /**
    * Stage 6: the turn was blocked and `reply` is the fixed notification (no model call), or on a
    * crisis keyword the crisis reply. The page shows it with the crisis information.
@@ -373,6 +452,7 @@ export const WEB_CHANNEL: ChatChannel = {
     streaming: true,
     showsSources: true,
     maxReplyChars: BOT_PAGE_BOUNDS.maxReplyChars,
+    media: true,
   },
 };
 
@@ -446,6 +526,8 @@ export class BotPagePublicService {
     @Optional() private readonly waSignIn?: WaSignInService,
     // CR4: an invited person's own share, shown on the page. Optional for older wiring.
     @Optional() private readonly ledger?: LedgerService,
+    // MM1: a reply's library file. Optional for older wiring.
+    @Optional() private readonly mediaDelivery?: MediaDeliveryService,
   ) {}
 
   async page(slug: string): Promise<AvailableBotPage> {
@@ -484,7 +566,7 @@ export class BotPagePublicService {
         accent: settings.brand?.accent ?? paint,
         accentContrast: paint,
         welcome: settings.branding.welcome ?? '',
-        look: { accent: paint, logo: available.brandImages?.logo ?? null },
+        look: lookFor(settings, paint, available.brandImages),
       },
       suggestedQuestions: settings.suggestedQuestions,
       ...(speaksEnglishAndHindi(available.chatbot)
@@ -773,38 +855,56 @@ export class BotPagePublicService {
       current.id,
       BOT_PAGE_BOUNDS.resumeMessages,
     );
-    return {
-      conversationId: current.id,
-      name,
-      messages: rows
-        .filter((row) => row.text?.trim())
-        .map((row) => ({
-          id: row.id,
-          role:
-            row.role === ConversationMessageRole.USER
-              ? 'user'
-              : row.role === ConversationMessageRole.AGENT_HUMAN
-                ? 'agent_human'
-                : 'assistant',
-          ...(row.role === ConversationMessageRole.AGENT_HUMAN
-            ? { sender: String(row.retrievalMeta?.sender_label ?? '') }
-            : {}),
-          text: row.text,
-          citations: publicCitations(row.citations, {
-            pages: careTeamCheck(
-              available.chatbot.safetyPack,
-              'page.citation_pages',
-            ),
-          }),
-          createdAt: row.createdAt.toISOString(),
-          rateable:
-            row.role !== ConversationMessageRole.USER &&
-            RATEABLE.has(row.handledBy ?? ''),
-          ...(row.role === ConversationMessageRole.ASSISTANT
-            ? pageCardOf(row.retrievalMeta)
-            : {}),
-        })),
-    };
+    const messages: PublicMessage[] = rows
+      .filter((row) => row.text?.trim())
+      .map((row) => ({
+        id: row.id,
+        role:
+          row.role === ConversationMessageRole.USER
+            ? 'user'
+            : row.role === ConversationMessageRole.AGENT_HUMAN
+              ? 'agent_human'
+              : 'assistant',
+        ...(row.role === ConversationMessageRole.AGENT_HUMAN
+          ? { sender: String(row.retrievalMeta?.sender_label ?? '') }
+          : {}),
+        text: row.text,
+        citations: publicCitations(row.citations, {
+          pages: careTeamCheck(
+            available.chatbot.safetyPack,
+            'page.citation_pages',
+          ),
+        }),
+        createdAt: row.createdAt.toISOString(),
+        rateable:
+          row.role !== ConversationMessageRole.USER &&
+          RATEABLE.has(row.handledBy ?? ''),
+        ...(row.role === ConversationMessageRole.ASSISTANT &&
+        row.handledBy === WaHandledBy.CRISIS
+          ? { crisis: true as const }
+          : {}),
+        ...(row.role === ConversationMessageRole.ASSISTANT
+          ? pageCardOf(row.retrievalMeta)
+          : {}),
+      }));
+    // MM1: each reply's file, with links signed again for this load.
+    if (this.mediaDelivery) {
+      const byId = new Map(rows.map((row) => [row.id, row]));
+      await Promise.all(
+        messages.map(async (message) => {
+          const stored = byId.get(message.id)?.retrievalMeta?.[PAGE_MEDIA] as
+            | { id?: string; title?: string }
+            | undefined;
+          if (message.role !== 'assistant' || !stored?.id) return;
+          const media = await this.mediaDelivery!.storedView(
+            available.chatbot.id,
+            stored,
+          );
+          if (media) message.media = media;
+        }),
+      );
+    }
+    return { conversationId: current.id, name, messages };
   }
 
   /**
@@ -1262,16 +1362,36 @@ export class BotPagePublicService {
         .filter((m) => m.role === 'user')
         .map((m) => m.content),
     });
+    // MM1: the library file the run chose, if this reply may carry one.
+    const chosen = fixed
+      ? null
+      : await this.mediaDelivery?.forReply({
+          chatbotId: chatbot.id,
+          conversationId: conversation.id,
+          contactId: contact.id,
+          decision,
+          question: text,
+          channel: 'page',
+        });
+    const media = chosen ? await this.mediaDelivery!.publicView(chosen) : null;
+    if (chosen) await this.mediaDelivery!.attachToMessage(outbound.id, chosen);
     // TF1 round 2 (Sahyog N-11): the card goes with the stored reply, so a reload shows it again.
-    if (confirmation || (parts && Object.keys(parts).length)) {
+    if (confirmation || (parts && Object.keys(parts).length) || media) {
       await this.conversations
         .updateMessage(outbound.id, {
           retrievalMeta: {
             ...(decision.retrievalMeta ?? {}),
-            [PAGE_CARD]: {
-              ...(confirmation ? { confirmation } : {}),
-              ...(parts && Object.keys(parts).length ? { parts } : {}),
-            },
+            ...(confirmation || (parts && Object.keys(parts).length)
+              ? {
+                  [PAGE_CARD]: {
+                    ...(confirmation ? { confirmation } : {}),
+                    ...(parts && Object.keys(parts).length ? { parts } : {}),
+                  },
+                }
+              : {}),
+            ...(media
+              ? { [PAGE_MEDIA]: { id: media.id, title: media.title } }
+              : {}),
           },
         })
         .catch(() => undefined);
@@ -1284,9 +1404,13 @@ export class BotPagePublicService {
       messageId: outbound.id,
       conversationId: conversation.id,
       rateable: RATEABLE.has(decision.handledBy),
+      ...(decision.handledBy === WaHandledBy.CRISIS
+        ? { crisis: true as const }
+        : {}),
       ...(steps.length ? { steps } : {}),
       ...(confirmation ? { confirmation } : {}),
       ...(parts && Object.keys(parts).length ? { parts } : {}),
+      ...(media ? { media } : {}),
       ...(decision.blocked === 'OUT_OF_CREDITS' ||
       decision.blocked === 'REMOVED_FROM_LIST'
         ? { blocked: decision.blocked }
@@ -1478,7 +1602,11 @@ export class BotPagePublicService {
       label: settings.widget.label,
       autoOpenSeconds: settings.widget.autoOpenSeconds,
       showOnPhones: settings.widget.showOnPhones,
-      accent: settings.branding.accentColour,
+      // CP1: the bubble is the brand colour, or dark.
+      accent:
+        lookOf(settings).bubbleColour === 'ink'
+          ? BUBBLE_INK
+          : settings.branding.accentColour,
       logo: available.brandImages?.logo?.src ?? settings.branding.logoUrl,
       title: settings.branding.title,
       pageUrl: this.pages.link(available.page.publicId),

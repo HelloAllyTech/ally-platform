@@ -4,7 +4,7 @@ Read this file, then `spec.md`, then the current chunk brief, before any Strateg
 
 Chunks 01 to 11 were built together, except chunk 04's eval harness; see `docs/strategy-agent/notes/CHUNK-01-11-NOTES.md`. Chunk 12 (target organisations, `chunks/chunk-12.md`) was added on the owner's request; see `docs/strategy-agent/notes/CHUNK-12-NOTES.md`. Chunk 19 (every question also teaches the owner something, `chunks/chunk-19.md`) was added on the owner's request on 2026-12-07, alongside the port; see `docs/strategy-agent/notes/CHUNK-19-NOTES.md`. The port carries it: chunk 16's question engine drafts each card's insight.
 
-**Current chunk: 16** (`chunks/chunk-16.md`). Chunk 15, the ally-ai runtime and the fast pass behind the engine switch (off by default), is done: `notes/CHUNK-15-NOTES.md`. Chunks 13 to 18 move the engine to LangGraph in ally-ai and build the parts the Product Hub will reuse; read `port-langgraph.md` before any of them. Behaviour, tables, API and tab stay as `spec.md` says.
+**Current chunk: 17** (`chunks/chunk-17.md`). Chunk 16 (the shared researcher, question engine and critic, code questions, and the deep pass and discovery graphs) is built: `notes/CHUNK-16-NOTES.md`. Its graph doesn't meet the eval bars yet, so `deep` and `discovery` stay on `be`; the notes list what to tune before they're flipped. Chunks 13 to 18 move the engine to LangGraph in ally-ai and build the parts the Product Hub will reuse; read `port-langgraph.md` before any of them. Behaviour, tables, API and tab stay as `spec.md` says.
 
 ## What we are building
 

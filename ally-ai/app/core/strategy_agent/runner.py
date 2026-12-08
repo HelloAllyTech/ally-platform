@@ -18,6 +18,7 @@ from typing import Any, Callable, Dict, Optional
 from langgraph.graph.state import CompiledStateGraph
 from langsmith.run_helpers import tracing_context
 
+from app.core.strategy_agent.deep_pass import DeepContext
 from app.core.strategy_agent.fast_pass import FastContext
 from app.core.strategy_agent.gateway import HttpStrategyGateway, StrategyGateway
 from app.core.strategy_agent.guard import RunGuard, default_models_factory
@@ -53,7 +54,7 @@ async def run_strategy(
 ) -> Dict[str, Any]:
     config = {
         "configurable": {"thread_id": req.run_id},
-        "recursion_limit": 20,
+        "recursion_limit": 40,
         "run_name": f"strategy_{req.kind}",
         "metadata": {"run_id": req.run_id},
     }
@@ -66,7 +67,8 @@ async def run_strategy(
     )
     own_gateway = gateway is None
     gw = gateway or HttpStrategyGateway(req.gateway_url, req.token)
-    ctx = FastContext(
+    context_cls = FastContext if req.kind == "fast" else DeepContext
+    ctx = context_cls(
         request=req,
         # The cap ally-be sends is what is left of the run; an earlier attempt's
         # spend was not booked by ally-be yet, so it still counts here.

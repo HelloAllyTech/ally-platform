@@ -402,19 +402,34 @@ export class StrategyRunService {
           Number(fresh.externalSpentUsd),
       ),
     );
+    // External spend is written as an increment, never an absolute value: the agent gateway
+    // charges the same column atomically while an `ai` run calls its read tools (chunk 16), and
+    // an absolute write from this ledger would erase those charges.
+    let externalBooked = 0;
+    const externalDelta = () => {
+      const delta = Math.max(0, ledger.external - externalBooked);
+      externalBooked += delta;
+      return delta;
+    };
     const heartbeat = setInterval(() => {
+      const delta = externalDelta();
       void this.runs
         .update(
           { id: run.id, status: StrategyRunStatus.RUNNING },
           {
             heartbeatAt: new Date(),
             spentUsd: (Number(fresh.spentUsd) + ledger.modelSpent).toFixed(4),
-            externalSpentUsd: (
-              Number(fresh.externalSpentUsd) + ledger.external
-            ).toFixed(4),
+            ...(delta > 0
+              ? {
+                  externalSpentUsd: () =>
+                    `"externalSpentUsd" + ${delta.toFixed(4)}`,
+                }
+              : {}),
           },
         )
-        .catch(() => undefined);
+        .catch(() => {
+          externalBooked -= delta;
+        });
     }, 30_000);
     const ctx: StrategyRunContext = {
       run: fresh,
@@ -494,28 +509,31 @@ export class StrategyRunService {
       run.id,
       status,
       Number(fresh.spentUsd) + ledger.modelSpent,
-      Number(fresh.externalSpentUsd) + ledger.external,
+      externalDelta(),
       error,
     );
     return fresh;
   }
 
+  /** `externalDelta`: external spend not written yet, added to what the column holds. */
   private async finish(
     runId: string,
     status: StrategyRunStatus,
     spentUsd: number,
-    externalUsd: number,
+    externalDelta: number,
     error: string | null,
   ): Promise<void> {
+    const delta = externalDelta.toFixed(4);
     await this.runs.update(
       { id: runId },
       {
         status,
         finishedAt: new Date(),
         spentUsd: spentUsd.toFixed(4),
-        externalSpentUsd: externalUsd.toFixed(4),
+        externalSpentUsd: () => `"externalSpentUsd" + ${delta}`,
         // Nothing stays reserved once a run ends.
-        reservedUsd: (spentUsd + externalUsd).toFixed(4),
+        reservedUsd: () =>
+          `${spentUsd.toFixed(4)} + "externalSpentUsd" + ${delta}`,
         error,
       },
     );

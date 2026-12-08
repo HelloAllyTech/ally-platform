@@ -15,7 +15,7 @@ PURPOSE_MESSAGE = (
     "Based on what I learned, here's what I'd suggest. You can pick something else, "
     "and change it later."
 )
-CUSTOM_PROMPT = "What should your assistant help with? A sentence or two is plenty."
+CUSTOM_PROMPT = "What should your good bot help with? A sentence or two is plenty."
 RECOMMENDED = "Recommended for you"
 
 

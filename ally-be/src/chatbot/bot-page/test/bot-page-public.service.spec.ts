@@ -1450,8 +1450,15 @@ describe('BotPagePublicService', () => {
       expect(view.branding.welcome).toBe('Hi, ask about our hours.');
       expect(view.publicId).toBe('k7m2p9qa');
       expect(JSON.stringify(view)).not.toMatch(
-        /Old subtitle|Old disclaimer|Privacy|headingStyle|theme|cover/,
+        /Old subtitle|Old disclaimer|Privacy|headingStyle/,
       );
+      // CP1 brought the theme and cover back (approved 7 Dec): a page saved before CP1 is
+      // Minimal, light, with no cover, whatever it stored before stage 7.
+      expect(view.branding.look).toMatchObject({
+        preset: 'minimal',
+        theme: 'light',
+        cover: null,
+      });
     });
   });
 });

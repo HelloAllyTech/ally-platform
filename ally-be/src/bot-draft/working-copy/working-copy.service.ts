@@ -1,4 +1,12 @@
 import {
+  pendingMedia,
+  publishMedia,
+} from '../../chatbot/media/media-library.service';
+import {
+  PageLookInvalid,
+  parsePageLook,
+} from '../../chatbot/bot-page/page-look-value';
+import {
   BadRequestException,
   ConflictException,
   Inject,
@@ -72,6 +80,7 @@ import {
   SAFETY_RELEVANT,
   settingsHash,
   SOURCES_FIELD,
+  MEDIA_FIELD,
   STAGED_FIELDS,
   workingValues,
   type PendingChange,
@@ -206,6 +215,8 @@ export class WorkingCopyService {
       extraNever: [...(chatbot.rules?.never ?? [])],
       packRules: packRulesOf(chatbot.rules?.packRules),
       ownerNotes: (await this.liveNotes(draft)).trim(),
+      // CP1: the published look (the page view computes it; null for a view without one).
+      pageLook: view.look ?? null,
     };
   }
 
@@ -329,6 +340,22 @@ export class WorkingCopyService {
         liveVersion: fieldVersion(null),
         workingVersion: fieldVersion(rows.map((r) => r.id)),
         safetyRelevant: true,
+        liveChangedElsewhere: false,
+      });
+    }
+    // MM1: the media library's changes, one line per file (TEXTS-MM1 §1e).
+    const media = await pendingMedia(
+      this.chatbotDocuments.manager,
+      draft.chatbotId ?? '',
+    ).catch(() => []);
+    if (media.length) {
+      changes.push({
+        field: MEDIA_FIELD,
+        live: null,
+        working: media,
+        liveVersion: fieldVersion(null),
+        workingVersion: fieldVersion(media),
+        safetyRelevant: false,
         liveChangedElsewhere: false,
       });
     }
@@ -671,6 +698,21 @@ export class WorkingCopyService {
 
     // 1. Parse everything first.
     for (const change of changes) {
+      if (change.field === 'pageLook') {
+        try {
+          parsePageLook(change.working);
+        } catch (error) {
+          if (error instanceof PageLookInvalid) {
+            throw new BadRequestException({
+              errorCode: 'invalid_value',
+              message: error.message,
+              details: { field: change.field },
+            });
+          }
+          throw error;
+        }
+        continue;
+      }
       const name = HOME_WRITES[change.field as StagedField];
       if (!name) continue;
       try {
@@ -760,7 +802,7 @@ export class WorkingCopyService {
     const after = await this.liveValues(freshChatbot, draft);
     const base = { ...(draft.liveBase ?? {}) };
     for (const field of applied) {
-      if (field !== SOURCES_FIELD) {
+      if (field !== SOURCES_FIELD && field !== MEDIA_FIELD) {
         base[field] = fieldVersion(after[field as StagedField]);
       }
     }
@@ -845,6 +887,11 @@ export class WorkingCopyService {
       }
       return;
     }
+    if (field === 'pageLook') {
+      // CP1: the same checks as saving the look directly (readable colour, images, media).
+      await this.pages.saveLook(chatbot, parsePageLook(change.working));
+      return;
+    }
     if (field === 'extraNever') {
       const fresh =
         (await this.chatbots.findOne({ where: { id: chatbot.id } })) ?? chatbot;
@@ -874,6 +921,10 @@ export class WorkingCopyService {
           source: { ...fresh.source, ownerNotesDocumentId: id },
         });
       }
+      return;
+    }
+    if (field === MEDIA_FIELD) {
+      await publishMedia(this.chatbotDocuments.manager, chatbot.id);
       return;
     }
     if (field === SOURCES_FIELD) {

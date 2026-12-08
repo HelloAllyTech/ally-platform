@@ -21,7 +21,7 @@ import json
 import math
 import time
 from dataclasses import dataclass, field
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage
@@ -165,8 +165,12 @@ class RunGuard:
         prices: Dict[str, ModelPrice],
         models_factory: ModelsFactory = default_models_factory,
         spent_usd: float = 0.0,
+        usage_task: str = LLMTask.STRATEGY_AGENT.value,
+        feature: str = "strategy-agent",
     ) -> None:
         self.run_id = run_id
+        self.usage_task = usage_task
+        self.feature = feature
         self.cap_usd = max(0.0, cap_usd)
         self.prices = prices
         self.models_factory = models_factory
@@ -176,15 +180,71 @@ class RunGuard:
     def remaining_usd(self) -> float:
         return max(0.0, self.cap_usd - self.spent_usd)
 
-    async def structured(
-        self, role_name: str, role: RoleSpec, user: str
-    ) -> GuardResult:
+    def charge(self, usd: float) -> bool:
+        """A flat cost (a provider's per-search fee): reserved and spent at once."""
+        if usd > self.remaining_usd:
+            return False
+        self.spent_usd += usd
+        return True
+
+    def models_for(self, role: RoleSpec) -> List[Tuple[str, BaseChatModel]]:
+        """The role's priced models that can run here, circuit order first."""
         order: List[str] = []
         for name in models_to_try(role.model, role.backup_model):
             if name and name not in order and name in self.prices:
                 order.append(name)
         built = [(n, self.models_factory(n, role.max_tokens)) for n in order]
-        built = [(n, m) for n, m in built if m is not None]
+        return [(n, m) for n, m in built if m is not None]
+
+    def can_start(self, names: List[str], input_chars: int, max_tokens: int) -> bool:
+        """Reserve before spend: the worst case of every model in the order fits."""
+        worst = max(
+            estimate_call_max_usd(n, input_chars, max_tokens, self.prices)
+            for n in names
+        )
+        return worst <= self.remaining_usd
+
+    def book(
+        self, role_name: str, role: RoleSpec, raw: Any, names: List[str], ms: int
+    ) -> Dict[str, Any]:
+        """Price one finished call, count it against the cap, emit its `llm_usage`."""
+        used = _used_model(raw, names)
+        if used != names[0]:
+            record_model_failure(names[0])
+        record_model_success(used)
+        tokens = _usage(raw)
+        cost = actual_call_usd(
+            used, tokens["input"], tokens["output"], tokens["cached"], self.prices
+        )
+        self.spent_usd += cost
+        emit_llm_usage(
+            infer_provider_from_model(used),
+            used,
+            self.usage_task,
+            (tokens["input"], tokens["output"], tokens["total"]),
+            cached_tokens=tokens["cached"] or None,
+            metadata={
+                "feature": self.feature,
+                "aiTaskId": role.task_id,
+                "promptCode": role.prompt_code,
+                "runId": self.run_id,
+                "role": role_name,
+                "engine": "ai",
+            },
+        )
+        return {
+            "model": used,
+            "inputTokens": tokens["input"],
+            "outputTokens": tokens["output"],
+            "cachedTokens": tokens["cached"],
+            "costUsd": cost,
+            "ms": ms,
+        }
+
+    async def structured(
+        self, role_name: str, role: RoleSpec, user: str
+    ) -> GuardResult:
+        built = self.models_for(role)
         if not built:
             return GuardResult(
                 "failed", error="No priced model of this role can run here."
@@ -214,11 +274,7 @@ class RunGuard:
                 + sum(len(str(m.content)) for m in messages[1:])
                 + len(json.dumps(schema))
             )
-            worst = max(
-                estimate_call_max_usd(n, input_chars, role.max_tokens, self.prices)
-                for n in names
-            )
-            if worst > self.remaining_usd:
+            if not self.can_start(names, input_chars, role.max_tokens):
                 result.status = "budget"
                 result.error = "The run reached its budget cap."
                 return result
@@ -232,42 +288,12 @@ class RunGuard:
                 result.error = f"{type(e).__name__}: {e}"[:500]
                 return result
             raw = out.get("raw") if isinstance(out, dict) else None
-            used = _used_model(raw, names)
-            if used != names[0]:
-                record_model_failure(names[0])
-            record_model_success(used)
-            tokens = _usage(raw)
-            cost = actual_call_usd(
-                used, tokens["input"], tokens["output"], tokens["cached"], self.prices
+            call = self.book(
+                role_name, role, raw, names, int((time.monotonic() - started) * 1000)
             )
-            self.spent_usd += cost
-            result.cost_usd += cost
-            result.model = used
-            result.calls.append(
-                {
-                    "model": used,
-                    "inputTokens": tokens["input"],
-                    "outputTokens": tokens["output"],
-                    "cachedTokens": tokens["cached"],
-                    "costUsd": cost,
-                    "ms": int((time.monotonic() - started) * 1000),
-                }
-            )
-            emit_llm_usage(
-                infer_provider_from_model(used),
-                used,
-                LLMTask.STRATEGY_AGENT.value,
-                (tokens["input"], tokens["output"], tokens["total"]),
-                cached_tokens=tokens["cached"] or None,
-                metadata={
-                    "feature": "strategy-agent",
-                    "aiTaskId": role.task_id,
-                    "promptCode": role.prompt_code,
-                    "runId": self.run_id,
-                    "role": role_name,
-                    "engine": "ai",
-                },
-            )
+            result.cost_usd += call["costUsd"]
+            result.model = call["model"]
+            result.calls.append(call)
             parsed = out.get("parsed") if isinstance(out, dict) else None
             stop = (getattr(raw, "response_metadata", None) or {}).get("finish_reason")
             problem: Optional[str] = None

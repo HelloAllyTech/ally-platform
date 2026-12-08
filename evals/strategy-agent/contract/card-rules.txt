@@ -1,0 +1,16 @@
+Card rules: text at most 200 characters, option labels at most 80, every option with a one-line consequence. Formats:
+- pick_one (2–6 options): Choose a single option; each option has a one-line consequence.
+- pick_several (3–6 options): Choose every option that applies (formatConfig.maxPicks optional).
+- rank (3–6 options): Put every option in order, most important first.
+- this_vs_that (2–2 options): A head-to-head trade-off between exactly two options, plus how sure (0–1).
+- scale (0–0 options): A value on a scale (formatConfig: min, max, minLabel, maxLabel). No options.
+- allocate (2–6 options): Spread 100 points across the options to show relative weight.
+- yes_no (2–2 options): Two options: yes and no, each with its consequence.
+
+Insight rules: every card also teaches the owner one thing, in `insight`. Each question is a chance for them to learn.
+- kind: the one that fits best: ai, technology, product, ux, strategy, principle (a best practice or principle), ally, users (Ally's users) or market.
+- It helps the owner think about this question. It never says or hints which option to pick, and it does not restate "why".
+- Write for a smart founder who is not a specialist in the topic: plain words, and explain any term you use.
+- An insight about Ally, its users or its market is built on evidence and cites its ids in insight.evidenceIds. Without evidence, teach a general idea instead.
+- Never invent figures, names, quotes or citations. Give a percentage only from cited evidence.
+- Teach something not already in <taught>, and vary the kinds across cards.

@@ -136,7 +136,7 @@ describe('settings: engines', () => {
     expect(await s.engineFor('fast')).toBe('ai');
     expect(await s.engineFor('deep')).toBe('be');
     await expect(
-      s.update({ engines: { deep: 'ai' } } as any, 1),
+      s.update({ engines: { drift: 'ai' } } as any, 1),
     ).rejects.toThrow(/can't use the ai engine/);
     await s.update({ engines: { fast: 'be' } } as any, 1).catch(() => s);
     expect(row.engines).toEqual({});
@@ -179,6 +179,7 @@ describe('the ai fast pass', () => {
         loadPrompt: async () => 'SYSTEM',
       } as any,
       passes as any,
+      { definitions: () => [] } as any,
       { find: async () => answers } as any,
     );
     const ledger = new StrategyRunLedger(0.5);
@@ -280,5 +281,139 @@ describe('the ai fast pass', () => {
     expect(t.checkpoint).not.toHaveBeenCalled();
     expect(post.mock.calls[post.mock.calls.length - 1][1].run_id).toBe('run-1');
     expect(t.passes.finishAnswers).toHaveBeenCalledWith(answers, 90);
+  });
+});
+
+describe('the ai deep pass (chunk 16)', () => {
+  function build(checkpoint: Record<string, unknown> = {}) {
+    const saved: any[] = [];
+    const settingsPatch = jest.fn(async () => undefined);
+    const passes = { postponeAskedRechecks: jest.fn(async () => undefined) };
+    const feed = { refill: jest.fn(async () => undefined) };
+    const tokens = {
+      sign: jest.fn(() => 'TOKEN'),
+      gatewayUrl: () =>
+        'https://api.example.test/api/v1/internal/agent-gateway',
+    };
+    const resolveTarget = jest.fn(async (input: any) =>
+      input.role === 'critic'
+        ? { provider: 'google', model: 'gemini-2.5-flash' }
+        : { provider: 'openai', model: 'gpt-4.1-mini' },
+    );
+    const service = new StrategyAiEngineService(
+      { ai: { apiUrl: 'http://ai', outboundApiKey: 'k' } } as any,
+      tokens as any,
+      {
+        get: async () => ({ models: {}, recheckDays: 90 }),
+        patchInternal: settingsPatch,
+      } as any,
+      feed as any,
+      { snapshot: async () => ({}) } as any,
+      {
+        resolveTarget,
+        webResearchTarget: () => null,
+        loadPrompt: async (code: string) => `SYSTEM:${code}`,
+      } as any,
+      passes as any,
+      {
+        definitions: () => [
+          { name: 'manual_search', description: 'd', input_schema: {} },
+        ],
+      } as any,
+      { find: async () => [] } as any,
+    );
+    const ledger = new StrategyRunLedger(0.6);
+    const ctx: any = {
+      run: { id: 'run-9', checkpoint },
+      ledger,
+      level: 'normal',
+      step: async (_n: string, fn: any) => fn(() => undefined),
+      checkpoint: jest.fn(async (v: any) => saved.push(v)),
+    };
+    return {
+      service,
+      ctx,
+      passes,
+      feed,
+      tokens,
+      settingsPatch,
+      resolveTarget,
+      saved,
+      ledger,
+    };
+  }
+
+  beforeEach(() => post.mockReset());
+
+  it('sends roles with the critic on another provider and a deep token, then refills', async () => {
+    const t = build();
+    post.mockResolvedValue({
+      data: {
+        status: 'finished',
+        steps: [],
+        refusals: [],
+        estimated_cost_usd: 0.2,
+      },
+    });
+    await t.service.deepPass(t.ctx, { discovery: false });
+    expect(t.settingsPatch).toHaveBeenCalledWith({ answersSinceDeepPass: 0 });
+    expect(t.saved[0]).toEqual({ engine: 'ai', aiDeep: { cheaper: false } });
+    const critic = t.resolveTarget.mock.calls.find(
+      (c: any) => c[0].role === 'critic',
+    )![0];
+    expect(critic.avoidProvider).toBe('openai');
+    const [, body, opts] = post.mock.calls[0];
+    expect(body.kind).toBe('deep');
+    expect(Object.keys(body.roles).sort()).toEqual([
+      'critic',
+      'researcher',
+      'selector',
+      'writer',
+    ]);
+    expect(body.roles.writer.system).toBe('SYSTEM:strategy_agent_writer');
+    expect(body.deep.research_tools[0].name).toBe('manual_search');
+    expect(opts.timeout).toBeGreaterThan(15 * 60 * 1000);
+    expect((t.tokens.sign.mock.calls as any)[0][0].tools).toEqual(
+      expect.arrayContaining([
+        'strategy_context',
+        'apply_revision',
+        'record_review',
+        'renew_token',
+        'ask_code_question',
+      ]),
+    );
+    expect(t.ledger.modelSpent).toBe(0.2);
+    expect(t.feed.refill).toHaveBeenCalled();
+    expect(t.passes.postponeAskedRechecks).toHaveBeenCalledWith('run-9');
+  });
+
+  it('marks discovery done only on discovery, and never when the run failed', async () => {
+    const t = build();
+    post.mockResolvedValueOnce({ data: { status: 'failed', error: 'boom' } });
+    await expect(
+      t.service.deepPass(t.ctx, { discovery: true }),
+    ).rejects.toThrow(/boom/);
+    expect(t.settingsPatch).not.toHaveBeenCalled();
+    post.mockResolvedValueOnce({
+      data: { status: 'finished', steps: [], estimated_cost_usd: 0 },
+    });
+    await t.service.deepPass(t.ctx, { discovery: true });
+    expect(post.mock.calls[1][1].kind).toBe('discovery');
+    expect(t.settingsPatch).toHaveBeenCalledWith(
+      expect.objectContaining({ discoveryCompletedAt: expect.any(Date) }),
+    );
+  });
+
+  it('a resumed run keeps its model tier and does not reset the counter again', async () => {
+    const t = build({ aiDeep: { cheaper: true } });
+    post.mockResolvedValue({
+      data: { status: 'budget_spent', estimated_cost_usd: 0 },
+    });
+    await expect(
+      t.service.deepPass(t.ctx, { discovery: false }),
+    ).rejects.toBeInstanceOf(StrategyBudgetStop);
+    expect(t.settingsPatch).not.toHaveBeenCalled();
+    expect(t.resolveTarget.mock.calls[0][0].cheaper).toBe(true);
+    expect(t.feed.refill).not.toHaveBeenCalled();
   });
 });

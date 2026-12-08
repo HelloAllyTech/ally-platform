@@ -37,6 +37,7 @@ from app.core.agent_runtime.tools.lists import (
     offers_change,
     takes_details,
 )
+from app.core.agent_runtime.tools.send_media import sent_media
 from app.core.agent_runtime.trace import Node, traced
 from app.core.knowledge_agent.agent import KnowledgeAgentService
 from app.core.knowledge_agent.schemas import is_general
@@ -159,6 +160,8 @@ def make_agent_check_node(service: KnowledgeAgentService) -> Node:
             books=books_into(state["bot"].get("gateway_definitions")),
             can_change=offers_change(state["bot"].get("gateway_definitions")),
             looks_up=looks_up_records(state["bot"].get("gateway_definitions")),
+            # MM1: a file goes with it only if ally-be accepted a send this run.
+            sent_file=sent_media(state.get("tool_calls") or []),
             found_nothing=any(
                 call.get("nearest") or not (call.get("added") or call.get("aggregate"))
                 for call in finds

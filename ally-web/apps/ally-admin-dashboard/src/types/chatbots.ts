@@ -1,5 +1,5 @@
 import type { WaBotSettings, WaHandledBy, WaOrgSettings } from "./whatsappBot";
-import type { PublicConfirmation, ReplyParts } from "../botPage/types";
+import type { PublicConfirmation, PublicMedia, ReplyParts } from "../botPage/types";
 
 export enum ChatbotStatus {
   DRAFT = "draft",
@@ -300,4 +300,6 @@ export interface TestChatbotResponse {
   confirmation?: PublicConfirmation & { testOnly?: string };
   /** BT1: what the tap stood for. */
   tapped?: string;
+  /** MM1: a file from the library sent with the reply, shown under it as on the page. */
+  media?: PublicMedia;
 }

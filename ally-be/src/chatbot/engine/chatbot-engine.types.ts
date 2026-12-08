@@ -50,6 +50,11 @@ export interface ChannelCapabilities {
    * reply text leaves out the plain-text "Sources:" footer WhatsApp needs. Off everywhere else.
    */
   showsSources?: boolean;
+  /**
+   * MM1: the channel can send a library item (photo, video, recording, PDF) with a reply: the bot
+   * page, WhatsApp and Try it. The run is offered `send_media` only on such a channel.
+   */
+  media?: boolean;
 }
 
 export interface ChatChannel {
@@ -61,7 +66,7 @@ export interface ChatChannel {
 /** The test console: the one channel that streams today. */
 export const PREVIEW_CHANNEL: ChatChannel = {
   type: 'test',
-  capabilities: { streaming: true },
+  capabilities: { streaming: true, media: true },
 };
 
 /**

@@ -18,8 +18,6 @@ import { canReadPrefs } from "./canReadPrefs";
 export function useAssistantOnly(): {
   ready: boolean;
   assistantOnly: boolean;
-  /** Their first page outside Assistants: where the assistants area's top bar leads back to. */
-  adminHome: string | null;
 } {
   const permissions = useGetPermissionsQuery();
   const features = useGetFeatureTogglesQuery();
@@ -34,7 +32,7 @@ export function useAssistantOnly(): {
     !permissions.isError &&
     !features.isError &&
     !preferences.isLoading;
-  if (!ready) return { ready, assistantOnly: false, adminHome: null };
+  if (!ready) return { ready, assistantOnly: false };
   const items = deriveNavigationItems({
     permissions: permissions.data ?? [],
     features: features.data ?? [],
@@ -44,6 +42,5 @@ export function useAssistantOnly(): {
   return {
     ready,
     assistantOnly: items.every(item => item.id === SIDEBAR_ITEMS.WHATSAPP_BOT),
-    adminHome: items.find(item => item.id !== SIDEBAR_ITEMS.WHATSAPP_BOT)?.path ?? null,
   };
 }

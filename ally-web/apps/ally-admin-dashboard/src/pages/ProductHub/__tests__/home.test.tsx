@@ -1,7 +1,7 @@
 import React from "react";
 
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // Reads return what the test sets; writes are recorded.
@@ -84,6 +84,7 @@ const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock("sonner", () => ({ toast }));
 
 const { HubHome } = await import("../home/HubHome");
+const { HubWorkspace } = await import("../home/HubWorkspace");
 
 const resolved = (value: unknown) => ({ unwrap: () => Promise.resolve(value) });
 const rejected = (error: unknown) => ({ unwrap: () => Promise.reject(error) });
@@ -110,10 +111,15 @@ const understood = {
   area: true,
 };
 
+// Home as the Hub shows it: the Ideas workspace, My ideas beside the capture box.
 const renderHome = () =>
   render(
-    <MemoryRouter>
-      <HubHome />
+    <MemoryRouter initialEntries={["/product-hub"]}>
+      <Routes>
+        <Route path="/product-hub" element={<HubWorkspace />}>
+          <Route index element={<HubHome />} />
+        </Route>
+      </Routes>
     </MemoryRouter>,
   );
 

@@ -177,6 +177,10 @@ export const CONFIG_FIELDS: ConfigFieldDef[] = [
   }),
   wc('prechat', 'Questions before the chat', 'channels'),
   wc('branding', 'Branding', 'channels'),
+  // CP1: changed on Share → Chat page → Look, with its live preview; never by the copilot.
+  wc('pageLook', 'Chat page look', 'channels', {
+    readOnly: 'The chat page look is changed on Share → Chat page → Look.',
+  }),
   wc('design', 'Look and feel', 'channels'),
 
   // ── home fields (live row and page) ──

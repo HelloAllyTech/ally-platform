@@ -3,7 +3,8 @@
  * in the private audio bucket under `wa-media/`, and goes with the conversation's retention.
  * Audio is never sent to a model; only its transcript is.
  */
-export type WaAttachmentKind = 'audio' | 'image' | 'document';
+/** MM1 adds `video`: a library file the assistant sent. */
+export type WaAttachmentKind = 'audio' | 'image' | 'document' | 'video';
 
 export interface WaAttachment {
   kind: WaAttachmentKind;
@@ -23,6 +24,14 @@ export interface WaAttachment {
   transcriptError?: string | null;
   /** Meta's media id, for the record. */
   mediaId?: string | null;
+  /**
+   * MM1: a file from the assistant's library: its title ("Sent: {title}" in the Inbox) and id. Its
+   * key is under `assistant-media/`, so a chat's retention never deletes the library's file.
+   */
+  libraryTitle?: string | null;
+  libraryId?: string | null;
+  /** The bucket, when it isn't the audio bucket (a `send_source_file` document, MM1). */
+  bucket?: string | null;
 }
 
 export const WA_MEDIA_PREFIX = 'wa-media/';
@@ -43,7 +52,9 @@ export function waAttachmentsOf(value: unknown): WaAttachment[] {
     (a): a is WaAttachment =>
       Boolean(a) &&
       typeof a === 'object' &&
-      ['audio', 'image', 'document'].includes((a as WaAttachment).kind),
+      ['audio', 'image', 'document', 'video'].includes(
+        (a as WaAttachment).kind,
+      ),
   );
 }
 

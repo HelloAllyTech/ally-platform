@@ -326,6 +326,58 @@ Response, always 200 once the run starts (503 only when ally-ai's checkpoints ar
   (resolving issues, postponing rechecks, marking processed, the bench refill, rule 7), with the same
   code as the in-process engine. It books `estimated_cost_usd` to the run.
 
+### Deep pass and discovery on the `ai` engine (port chunk 16)
+
+Same endpoint, `kind: 'deep' | 'discovery'`. Off until `strategy_agent_settings.engines` puts the
+kind on `ai`. Differences from the fast pass:
+
+```ts
+{
+  kind: 'deep' | 'discovery';
+  token: string;   // strategyAiDeepTools(): every read tool, add_evidence, propose_questions,
+                   // publish_version, report_progress, supersede_questions, strategy_context,
+                   // apply_revision, record_review, renew_token, ask_code_question
+  roles: Record<'researcher' | 'writer' | 'critic' | 'selector' | 'web_researcher', RoleSpec>;
+                   // web_researcher only when an Anthropic researcher model is configured;
+                   // the critic resolved on a different provider from the writer (rule 10)
+  deep: {
+    research_tools: Array<{ name: string; description: string; input_schema: object }>;
+    research_allowed: boolean;          // budget level allows research
+    researcher_max_steps: number;       // 8, 14 in discovery
+    precheck_max_steps: number;         // 6
+    precheck_top: number;               // 6
+    web_searches: number;               // 5, charged up front
+    web_search_usd: number;
+  };
+}
+```
+
+- **Phase texts come from ally-be.** Each phase calls the read tool `strategy_context { part:
+  'research' | 'writer' | 'critic' | 'questions', reopen? }`, rendered by the in-process engine's own
+  code when the phase starts, so both engines read the same text.
+- **Deep-only writes** (refused to other run kinds): `apply_revision` (the writer's revision through
+  the in-process code; decided elements become reopen proposals, rule 3), `record_review` (the critic's
+  issues replace the last critic's), `renew_token` (a fresh 15-minute token, for at most 3 hours from
+  the run's start). Call ids: `{run}:ev:*`, `:revision`, `:review`, `:publish`, `:retire`, `:bench`.
+- **`propose_questions { keepOrder: true, replaceBench: true }`** benches the drafts in the graph's
+  rank order (near-duplicates dropped); drafts research answered are refused (rule 4).
+- **ally-be keeps** the answers counter (`answersSinceDeepPass = 0` for a deep pass), the bench
+  refill, postponing re-checks the new bench asks about, and `discoveryCompletedAt`.
+
+### Code questions (P8, shared by any agent on the gateway)
+
+`ask_code_question { question, repos? }` (write) reserves $0.50 from the run, records a row in
+`agent_code_questions` and dispatches `.github/workflows/agent-code-question.yml` (read-only opencode
+on master; at most 2 a run). The runner calls back with the service key:
+
+- `GET /v1/agent-gateway/code-questions/:id/prompt` → `{ id, question, repos }` (running rows only)
+- `POST /v1/agent-gateway/code-questions/:id/answer` `{ answer, citations: ['path:line'], confidence }`
+- `POST /v1/agent-gateway/code-questions/:id/failed` `{ error }`
+- `POST /v1/agent-gateway/code-questions/:id/cost` (opencode-usage.py output) → one `llm_usage` row
+
+The answer is stored on the row and handed to the asking agent's handler; the Strategy Agent stores
+it as `code` evidence, which a later pass finds with `evidence_search`.
+
 ## Socket
 
 The namespace is `/strategy-agent` (Socket.IO, the same auth as the other admin sockets). Events carry ids only; refetch over REST.

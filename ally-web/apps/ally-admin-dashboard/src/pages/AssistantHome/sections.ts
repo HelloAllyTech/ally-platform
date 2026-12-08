@@ -17,7 +17,8 @@ export type SectionId = (typeof SECTION_IDS)[number];
 export const PARTS = {
   // How it answers (setup answers), Fine-tune (the builder beside Try it), Test it.
   build: ["personality", "tune", "checkup"],
-  knowledge: ["knows", "lists"],
+  // MM1: What it can send, the assistant's media library.
+  knowledge: ["knows", "lists", "media"],
   // WA-B: Channels' WhatsApp templates and contacts, beside where people find the assistant.
   // WA-C: campaigns, next to them.
   channels: ["reach", "templates", "contacts", "campaigns"],
