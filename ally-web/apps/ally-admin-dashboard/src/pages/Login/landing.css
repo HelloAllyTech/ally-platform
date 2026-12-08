@@ -1,0 +1,506 @@
+/* The signed-out Good Bots landing page. Good Bots tokens only (.ally-v2.ally-gb); the cards and
+   search reuse step 1's (.ally-flow__card, .ally-flow__search). */
+
+.ally-landing {
+  min-height: 100dvh;
+}
+
+/* A sticky bar: the wordmark on the left, Log in on the right. */
+.ally-landing__top {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: var(--ally-bg);
+  justify-content: space-between;
+}
+/* Hero: the headline, then an example chat beside the selling points, a ruled list. */
+.ally-landing__hero {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 72px 24px 56px;
+}
+.ally-landing__pitch {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 760px;
+}
+.ally-landing__title {
+  font-family: var(--ally-font-display);
+  font-size: clamp(34px, 4.6vw, 52px);
+  line-height: 1.08;
+  font-weight: 400;
+  margin: 0;
+  color: var(--ally-ink);
+}
+.ally-landing__lede {
+  font-size: 18px;
+  line-height: 1.55;
+  color: var(--ally-muted);
+  margin: 0;
+}
+.ally-landing__lede--small {
+  font-size: 16px;
+}
+/* What a good bot gives you: a ruled, numbered list. Square, no boxes, no icons. */
+.ally-landing__show {
+  display: grid;
+  grid-template-columns: minmax(0, 440px) minmax(0, 1fr);
+  gap: 48px;
+  align-items: start;
+  margin-top: 32px;
+}
+.ally-landing__features {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px 32px;
+  counter-reset: feature;
+}
+.ally-landing__feature {
+  counter-increment: feature;
+  padding-top: 10px;
+  border-top: 1px solid var(--ally-ink);
+}
+.ally-landing__feature::before {
+  content: counter(feature, decimal-leading-zero);
+  display: block;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: var(--ally-accent);
+}
+.ally-landing__feature-title {
+  display: block;
+  margin-top: 2px;
+  font-size: 19px;
+  font-weight: 400;
+  line-height: 1.25;
+  color: var(--ally-ink);
+}
+.ally-landing__feature-line {
+  display: block;
+  margin-top: 4px;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--ally-muted);
+}
+
+/* The example chat: a quiet card, the visitor on the right, the good bot on the left. */
+.ally-landing__chat {
+  margin: 0;
+  border: 1px solid var(--ally-line-strong);
+  background: var(--ally-surface);
+  overflow: hidden;
+}
+/* The examples sit side by side in a track; the track slides to bring the next one into the frame. */
+.ally-landing__track {
+  display: flex;
+  transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.ally-landing__slide {
+  flex: 0 0 100%;
+  min-width: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+}
+.ally-landing__slide .ally-landing__chat-body {
+  flex: 1;
+}
+/* On its turn, the example's messages arrive one after another. */
+.ally-landing__slide[data-active="true"] .ally-landing__bubble {
+  animation: landing-bubble-in 0.4s ease-out backwards;
+  animation-delay: calc(0.6s + var(--landing-n, 0) * 1.2s);
+}
+@keyframes landing-bubble-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.ally-landing__chat-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+}
+.ally-landing__chat-tag {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ally-muted);
+}
+.ally-landing__dots {
+  display: flex;
+}
+/* Each bar picks an example; the current one fills up as its time runs out, then the next slides in. */
+.ally-landing__dot {
+  position: relative;
+  width: 36px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.ally-landing__dot::before,
+.ally-landing__dot-fill {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  top: 10px;
+  height: 3px;
+}
+.ally-landing__dot::before {
+  content: "";
+  background: var(--ally-line-strong);
+}
+.ally-landing__dot:hover::before {
+  background: var(--ally-muted);
+}
+.ally-landing__dot-fill {
+  background: var(--ally-accent);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+.ally-landing__dot[aria-current="true"] .ally-landing__dot-fill {
+  animation: landing-fill var(--landing-dwell, 9s) linear forwards;
+}
+.ally-landing__chats[data-playing="false"] .ally-landing__dot-fill {
+  animation-play-state: paused;
+}
+@keyframes landing-fill {
+  to {
+    transform: scaleX(1);
+  }
+}
+.ally-landing__dot:focus-visible,
+.ally-landing__pause:focus-visible {
+  outline: 2px solid var(--ally-accent);
+  outline-offset: 1px;
+}
+.ally-landing__pause {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--ally-line-strong);
+  background: transparent;
+  color: var(--ally-ink);
+  cursor: pointer;
+}
+.ally-landing__pause:hover {
+  background: var(--ally-surface-2);
+}
+/* With reduced motion nothing moves by itself: no sliding, no arriving messages, no timer. */
+@media (prefers-reduced-motion: reduce) {
+  .ally-landing__track {
+    transition: none;
+  }
+  .ally-landing__slide[data-active="true"] .ally-landing__bubble {
+    animation: none;
+  }
+  .ally-landing__dot[aria-current="true"] .ally-landing__dot-fill {
+    animation: none;
+    transform: scaleX(1);
+  }
+  .ally-landing__pause {
+    display: none;
+  }
+}
+.ally-landing__chat-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--ally-line);
+  background: var(--ally-surface-2);
+}
+.ally-landing__chat-head strong {
+  display: block;
+  font-size: 15px;
+}
+.ally-landing__chat-status {
+  display: block;
+  font-size: 12px;
+  color: var(--ally-muted);
+}
+.ally-landing__chat-dot {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--ally-clay);
+  color: var(--ally-on-accent);
+  font-weight: 600;
+}
+.ally-landing__chat-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 20px 16px 24px;
+}
+.ally-landing__bubble {
+  max-width: 85%;
+  margin: 0;
+  padding: 10px 14px;
+  font-size: 15px;
+  line-height: 1.45;
+  border-radius: var(--ally-radius-md);
+}
+/* WhatsApp's own colours for the visitor's side, so the example reads as WhatsApp at a glance. */
+.ally-landing__chat {
+  --landing-wa-sent: #d9fdd3;
+  --landing-wa-wall: #efeae2;
+}
+.ally-landing__chat .ally-landing__chat-body {
+  background: var(--landing-wa-wall);
+}
+.ally-landing__bubble--them {
+  align-self: flex-end;
+  background: var(--landing-wa-sent);
+  color: var(--ally-ink);
+  border-bottom-right-radius: 4px;
+}
+.ally-landing__bubble--bot {
+  align-self: flex-start;
+  background: var(--ally-surface);
+  color: var(--ally-ink);
+  border-bottom-left-radius: 4px;
+}
+
+/* Templates: a heading, search, the use-case tabs with the sort beside them, then the cards. */
+.ally-landing__gallery {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 24px 24px 96px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ally-landing__h2 {
+  font-family: var(--ally-font-display);
+  font-size: 32px;
+  line-height: 1.15;
+  font-weight: 400;
+  margin: 0;
+  /* Clear the sticky bar when "See the templates" scrolls here. */
+  scroll-margin-top: 88px;
+}
+.ally-landing__h2:focus {
+  outline: none;
+}
+.ally-landing__browse {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 16px;
+}
+/* Search and the sort, side by side. */
+.ally-landing__find {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.ally-landing__search {
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  font-size: 16px;
+}
+.ally-landing__bar {
+  border-bottom: 1px solid var(--ally-line);
+}
+.ally-landing__tabs {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  min-width: 0;
+}
+.ally-landing__tab {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px 12px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  background: none;
+  font: inherit;
+  font-size: 15px;
+  color: var(--ally-muted);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.ally-landing__tab:hover {
+  color: var(--ally-ink);
+}
+.ally-landing__tab[aria-selected="true"] {
+  color: var(--ally-ink);
+  border-bottom-color: var(--ally-accent);
+  font-weight: 600;
+}
+.ally-landing__tab:focus-visible {
+  outline: 2px solid var(--ally-accent);
+  outline-offset: -2px;
+}
+.ally-landing__count {
+  font-size: 12px;
+  font-weight: 400;
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--ally-surface-2);
+  color: var(--ally-muted);
+  text-align: center;
+}
+.ally-landing__tab[aria-selected="true"] .ally-landing__count {
+  background: var(--ally-accent-soft);
+  color: var(--ally-accent);
+}
+
+/* The sort: Carbon's inline dropdown, in the page's type. */
+.ally-landing__sort {
+  flex: none;
+}
+.ally-landing__sort .cds--dropdown__wrapper--inline,
+.ally-landing__sort .cds--label,
+.ally-landing__sort .cds--list-box,
+.ally-landing__sort .cds--list-box__label,
+.ally-landing__sort .cds--list-box__menu-item__option {
+  font-family: var(--ally-font-ui);
+}
+.ally-landing__sort .cds--label {
+  color: var(--ally-muted);
+  font-size: 14px;
+}
+.ally-landing__sort .cds--list-box__label {
+  color: var(--ally-ink);
+  font-size: 15px;
+}
+
+.ally-landing__cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 8px;
+}
+.ally-v2 .ally-landing__cards .ally-flow__card {
+  min-height: 200px;
+  padding: 20px;
+}
+.ally-v2 .ally-landing__cards .ally-flow__card .ally-flow__card-line {
+  flex: 1;
+}
+/* The button at the foot of each card: use this template, or start blank. */
+.ally-landing__use {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 6px 12px;
+  border: 1px solid var(--ally-line-strong);
+  color: var(--ally-accent);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.ally-landing__use svg {
+  flex: none;
+  transition: transform 0.15s ease;
+}
+.ally-flow__card:hover .ally-landing__use,
+.ally-flow__card:focus-visible .ally-landing__use {
+  background: var(--ally-accent);
+  border-color: var(--ally-accent);
+  color: var(--ally-on-accent);
+}
+.ally-flow__card:hover .ally-landing__use svg {
+  transform: translateX(2px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ally-landing__use svg {
+    transition: none;
+  }
+  .ally-flow__card:hover .ally-landing__use svg {
+    transform: none;
+  }
+}
+.ally-v2 .ally-landing__cards .ally-flow__card .ally-flow__card-title {
+  font-size: 17px;
+  line-height: 1.3;
+}
+/* Start from scratch: the other way in. Same card, a dashed clay border on a clay tint. */
+.ally-v2 .ally-landing__cards .ally-landing__scratch {
+  border: 1.5px dashed var(--ally-accent);
+  background: var(--ally-accent-soft);
+}
+.ally-v2 .ally-landing__cards .ally-landing__scratch:hover,
+.ally-v2 .ally-landing__cards .ally-landing__scratch:active {
+  background: color-mix(in srgb, var(--ally-accent) 15%, transparent);
+}
+.ally-v2 .ally-landing__cards .ally-landing__scratch .ally-flow__card-title {
+  color: var(--ally-accent);
+}
+.ally-landing__none {
+  margin: 16px 0 0;
+  color: var(--ally-muted);
+}
+.ally-landing__more {
+  display: flex;
+  margin: 28px auto 0;
+}
+
+@media (max-width: 1023px) {
+  .ally-landing__hero {
+    padding-top: 48px;
+  }
+  .ally-landing__show {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+  .ally-landing__chats {
+    max-width: 520px;
+  }
+  .ally-landing__cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 640px) {
+  .ally-landing__top {
+    padding: 10px 16px;
+  }
+  .ally-landing__hero {
+    padding: 32px 16px 40px;
+  }
+  .ally-landing__features {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ally-landing__gallery {
+    padding: 16px 16px 72px;
+  }
+  .ally-landing__find {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+  .ally-landing__sort {
+    align-self: flex-end;
+  }
+  .ally-landing__cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ally-v2 .ally-landing__cards .ally-flow__card {
+    min-height: 0;
+  }
+}

@@ -1,35 +1,36 @@
 import React from "react";
 
+import { GoodBotsWordmark } from "@components/brand";
 import { Button } from "@components/button";
 import { ButtonVariant } from "@components/types";
 
+import { ExampleChats } from "./ExampleChats";
 import { LANDING } from "./heroCopy";
-import { FLOW_COPY } from "../Onboarding/flow/copy";
-import { StartGrid } from "../Onboarding/flow/StartGrid";
+import { TemplateGallery } from "./TemplateGallery";
 import { STATIC_TILES } from "../Onboarding/flow/staticTiles";
 
 import "../../components/v2/core/tokens.css";
 import "../Onboarding/flow/flow.css";
+import "./landing.css";
+
+const GALLERY_ID = "templates";
 
 /**
- * The signed-out page for assistants: step 1 of New assistant as it looks inside the app, ready to
- * start. Nothing explains the product; picking a card opens sign-in and, once in, carries on with
- * that card. Log in (top right) signs in and goes to the usual first screen.
+ * The signed-out page for good bots: a landing page that starts the journey. A sticky bar (the
+ * wordmark, Log in), what Ally Good Bots is (an example chat and a ruled list of selling points), then every template to start
+ * from. Picking a card opens sign-in and, once in, carries on with that choice. Log in (top right)
+ * signs in and goes to the usual first screen.
  */
 export const LandingStart: React.FC<{
-  onChoose: (group: string) => void;
+  onChoose: (id: string) => void;
   onLogIn: () => void;
 }> = ({ onChoose, onLogIn }) => {
-  const C = FLOW_COPY.helpWith;
+  const H = LANDING.hero;
+  const G = LANDING.gallery;
   return (
-    <div className="ally-v2 ally-gb ally-flow" data-testid="assistants-landing">
-      <header className="ally-flow__top">
-        <span className="ally-flow__brand" data-testid="assistants-login-wordmark">
-          {FLOW_COPY.brand} <span className="ally-flow__step">Good Bots</span>
-        </span>
-        <span className="ally-flow__step">
-          {FLOW_COPY.step.replace("{n}", "1")} · {FLOW_COPY.steps[0]}
-        </span>
+    <div className="ally-v2 ally-gb ally-flow ally-landing" data-testid="assistants-landing">
+      <header className="ally-flow__top ally-landing__top">
+        <GoodBotsWordmark data-testid="assistants-login-wordmark" />
         <Button
           variant={ButtonVariant.SECONDARY}
           size="sm"
@@ -41,21 +42,43 @@ export const LandingStart: React.FC<{
           {LANDING.logIn}
         </Button>
       </header>
-      <div className="ally-flow__progress" aria-hidden="true">
-        <i style={{ width: `${(1 / 7) * 100}%` }} />
-      </div>
-      <div className="ally-flow__layout">
-        <div className="ally-flow__stage">
-          <div className="ally-flow__col">
-            <section className="ally-flow__screen" data-testid="landing-start">
-              <p className="ally-flow__eyebrow">{FLOW_COPY.step.replace("{n}", "1")}</p>
-              <h1 className="ally-flow__title">{C.title}</h1>
-              <p className="ally-flow__lede">{C.lede}</p>
-              <StartGrid tiles={STATIC_TILES} onChoose={onChoose} />
-            </section>
+
+      <main>
+        <section className="ally-landing__hero" data-testid="landing-hero">
+          <div className="ally-landing__pitch">
+            <p className="ally-flow__eyebrow">{H.eyebrow}</p>
+            <h1 className="ally-landing__title">{H.title}</h1>
           </div>
-        </div>
-      </div>
+          <div className="ally-landing__show">
+            <ExampleChats />
+            <ul className="ally-landing__features" data-testid="landing-features">
+              {H.features.map(feature => (
+                <li
+                  key={feature.title}
+                  className="ally-landing__feature"
+                  data-testid="landing-feature"
+                >
+                  <strong className="ally-landing__feature-title">{feature.title}</strong>
+                  <span className="ally-landing__feature-line">{feature.line}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        <section
+          id={GALLERY_ID}
+          className="ally-landing__gallery"
+          aria-labelledby={`${GALLERY_ID}-title`}
+          data-testid="landing-start"
+        >
+          <h2 id={`${GALLERY_ID}-title`} className="ally-landing__h2" tabIndex={-1}>
+            {G.title}
+          </h2>
+          <p className="ally-landing__lede ally-landing__lede--small">{G.lede}</p>
+          <TemplateGallery tiles={STATIC_TILES} onChoose={onChoose} />
+        </section>
+      </main>
     </div>
   );
 };

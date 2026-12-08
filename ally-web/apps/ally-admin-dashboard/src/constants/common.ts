@@ -23,6 +23,7 @@ export const ApiEndpoints = {
     GENERATE_OTP: "/v2/auth/generate-otp",
     VERIFY_OTP: "/v2/auth/verify-otp",
     MAGIC_LINK_VERIFY: "/v1/auth/magic-link/verify",
+    ACCOUNT_REQUESTS: "/v1/account-requests",
     REFRESH: "/v1/auth/refresh",
     PROFILE_IMAGE_URL: "/v1/users/profile-image-url",
     PROFILE_IMAGE: "/v1/users/profile-image",

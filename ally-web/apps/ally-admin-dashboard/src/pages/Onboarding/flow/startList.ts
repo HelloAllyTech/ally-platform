@@ -1,5 +1,6 @@
 import type { TemplateCard, TemplateCatalogue } from "@types";
 
+import { groupIcon, hasOwnIcon } from "./CardIcon";
 import { GROUPS } from "./groups";
 
 /** One tile on screen 1. */
@@ -67,10 +68,11 @@ export const tileOf = (t: TemplateCard): StartTile => ({
 export const groupOf = (templateId: string): string =>
   GROUPS.find(g => (g.templates as readonly string[]).includes(templateId))?.id ?? "more";
 
-/** The icon a tile wears: its group's, or the plain template one. */
+/** The icon a tile wears: its own, else its group's, else the plain template one. */
 export const iconOf = (templateId: string): string => {
+  if (hasOwnIcon(templateId)) return templateId;
   const group = groupOf(templateId);
-  return group === "more" ? "template" : group;
+  return group === "more" ? "template" : groupIcon(group);
 };
 
 /** Search: every word typed is somewhere in the name or the line. */

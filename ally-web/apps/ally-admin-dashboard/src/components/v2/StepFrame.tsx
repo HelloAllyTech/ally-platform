@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from "react";
 
+import { GoodBotsWordmark } from "@components/brand";
 import { absoluteAppUrl } from "@utils/absoluteAppUrl";
 
 import { Button, ProgressBar } from "./core";
@@ -83,10 +84,7 @@ export const StepFrame: React.FC<{
                 onLeave();
               }}
             >
-              <span className="ally-frame__tile" aria-hidden="true">
-                A
-              </span>
-              Ally
+              <GoodBotsWordmark size="sm" />
             </a>
             {breadcrumb && <span className="ally-frame__crumb">/ {breadcrumb}</span>}
           </div>

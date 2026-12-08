@@ -7,6 +7,7 @@ import "@constants";
 
 import type { TemplateCatalogue } from "@types";
 
+import { hasOwnIcon } from "../CardIcon";
 import { GROUPS, SCRATCH } from "../groups";
 import { Actions } from "../parts";
 import { ReadingLine } from "../ReadingLine";
@@ -89,8 +90,13 @@ describe("startTemplates", () => {
     expect(groupOf("handbook")).toBe("team");
     expect(groupOf("ssi_values")).toBe("support");
     expect(groupOf("zz_new")).toBe("more");
-    expect(iconOf("helpline")).toBe("support");
+    expect(iconOf("helpline")).toBe("helpline");
     expect(iconOf("zz_new")).toBe("template");
+  });
+
+  it("gives every landing-page template its own icon", () => {
+    for (const t of STATIC_TILES) expect(iconOf(t.id)).toBe(t.id);
+    expect(hasOwnIcon(SCRATCH)).toBe(true);
   });
 
   it("search wants every word, in the name or the line", () => {
