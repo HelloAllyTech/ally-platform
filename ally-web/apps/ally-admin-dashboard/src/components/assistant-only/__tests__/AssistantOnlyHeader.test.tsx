@@ -31,10 +31,10 @@ const Where: React.FC = () => {
   return <span data-testid="where">{pathname + search}</span>;
 };
 
-const renderAt = (path: string, adminHome?: string) =>
+const renderAt = (path: string) =>
   render(
     <MemoryRouter initialEntries={[path]}>
-      <AssistantOnlyHeader adminHome={adminHome} />
+      <AssistantOnlyHeader />
       <Where />
     </MemoryRouter>,
   );
@@ -228,26 +228,11 @@ describe("AssistantOnlyHeader", () => {
     );
   });
 
-  it("gives someone with other Ally admin pages the way back to them", () => {
-    renderAt("/assistants/3ca28ccf-31aa-4969-bdf5-b1437f42e9e6", "/simulation-studio");
-    expect(screen.getByRole("link", { name: "Back to Ally admin" })).toHaveAttribute(
-      "href",
-      "/simulation-studio",
-    );
-    openMenu();
-    expect(screen.getByRole("tab", { name: "Credits" })).toBeInTheDocument();
-  });
-
   it("is sticky and holds a slot where a page can draw its own title and action", () => {
     renderAt("/assistants");
     const header = screen.getByTestId("assistant-only-header");
     expect(header.className).toContain("sticky");
     expect(header.querySelector(`#${ASSISTANT_HEADER_SLOT_ID}`)).not.toBeNull();
-  });
-
-  it("offers no way back to someone who has only their assistants", () => {
-    renderAt("/assistants");
-    expect(screen.queryByRole("link", { name: "Back to Ally admin" })).not.toBeInTheDocument();
   });
 
   it("treats the old Plan and usage address as any other page: no way back link (CR4)", () => {
