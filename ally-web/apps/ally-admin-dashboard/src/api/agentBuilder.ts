@@ -185,6 +185,11 @@ export interface AgentBuilderState {
 export interface GenerateAgentBuilderFieldResponse {
   field: AgentBuilderField;
   value: unknown;
+  /**
+   * The server's check of the value (Roleplay Pilot phase 1): `complete` false names what is
+   * still wrong after its one repair call (over the limit, ends mid-sentence, too few items).
+   */
+  check?: { complete: boolean; problems: string[]; repaired: boolean };
 }
 
 const agentBuilderAPI = baseAPI.injectEndpoints({

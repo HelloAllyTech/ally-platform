@@ -50,10 +50,13 @@ const mocks = vi.hoisted(() => {
     responses: Record<string, unknown>;
     failing: Set<string>;
     holds: Record<string, Promise<void>>;
+    /** The server's field check, per field (Roleplay Pilot phase 1). */
+    checks: Record<string, unknown>;
   } = {
     responses: {},
     failing: new Set<string>(),
     holds: {},
+    checks: {},
   };
   const requests: Array<Record<string, unknown>> = [];
   const aborts = vi.fn();
@@ -66,7 +69,10 @@ const mocks = vi.hoisted(() => {
         (state.holds[field] ?? Promise.resolve()).then(() =>
           state.failing.has(field)
             ? Promise.reject({ data: { message: "boom" } })
-            : { value: state.responses[field] },
+            : {
+                value: state.responses[field],
+                ...(state.checks[field] ? { check: state.checks[field] } : {}),
+              },
         ),
     };
   });
@@ -198,6 +204,7 @@ beforeEach(() => {
   trigger.mockClear();
   state.failing = new Set();
   state.holds = {};
+  state.checks = {};
   state.responses = {
     role_instruction: "Be guarded.",
     title: "A tired daughter-in-law",
@@ -331,6 +338,30 @@ describe("useAgentBuilderGeneration", () => {
 
     expect(result.current.tasks.find(t => t.field === "title")?.status).toBe("error");
     expect(store.linguisticStyleSamples).toBeDefined();
+  });
+
+  it("shows what the server's check still found, and names what is missing at the end", async () => {
+    state.checks = {
+      role_instruction: { complete: false, problems: ["ends mid-sentence"], repaired: true },
+    };
+    const { form } = makeForm();
+    const { result } = renderHook(() => useAgentBuilderGeneration(form));
+
+    act(() => result.current.start(INPUTS));
+    await waitFor(() => expect(result.current.phase).toBe("done"));
+
+    const row = result.current.tasks.find(t => t.field === "role_instruction");
+    expect(row?.status).toBe("done");
+    expect(row?.problems).toEqual(["ends mid-sentence"]);
+    // The canned answers are short: one opening line and one style sample, two filler words.
+    expect(result.current.missing).toEqual([
+      "Opening dialogues (English (India)): 1 of 3",
+      "Style samples (English (India)): 1 of 3",
+      "Filler words (English (India)): 2 of 3",
+      "Opening dialogues (Hindi (India)): 1 of 3",
+      "Style samples (Hindi (India)): 1 of 3",
+      "Filler words (Hindi (India)): 2 of 3",
+    ]);
   });
 
   it("generates nothing per-language when detection returns no languages", async () => {

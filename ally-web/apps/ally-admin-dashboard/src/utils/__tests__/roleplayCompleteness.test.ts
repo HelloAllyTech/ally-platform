@@ -1,0 +1,92 @@
+import { describe, expect, it } from "vitest";
+
+import { roleplayCompletenessProblems } from "../roleplayCompleteness";
+
+const sentence = "She keeps her eyes down and answers in short sentences.";
+
+const complete = () => ({
+  title: "Meera after the layoff",
+  description: `<p>${sentence}</p>`,
+  prompt: sentence,
+  characterProfileText: sentence,
+  name: "Meera",
+  age: 34,
+  gender: "female",
+  knowledgeSources: [{ title: "Job", content: "Engineer" }],
+  states: [
+    { name: "Guarded", guidelines: "g" },
+    { name: "Opening up", guidelines: "o" },
+    { name: "Ready to end", guidelines: "r" },
+  ],
+  reminders: "Reflect feelings",
+  languageVoices: { "1": "v1", "2": "v2" },
+  openingStatements: "Hi\nHello\nHey",
+  translationOpeningStatements: { "2": ["नमस्ते", "हाँ", "जी"] },
+  linguisticStyleSamples: { "1": ["a", "b", "c"], "2": ["a", "b", "c"] },
+  allowedFillerWords: { "1": ["um", "uh", "like"], "2": ["अ", "हम्म", "मतलब"] },
+});
+
+const languages = [
+  { languageId: "1", label: "English" },
+  { languageId: "2", label: "Hindi" },
+];
+
+const check = (values: Record<string, unknown>, over: Record<string, unknown> = {}) =>
+  roleplayCompletenessProblems({
+    values,
+    languages,
+    primaryLanguageId: 1,
+    expectStates: true,
+    approvedOpening: false,
+    ...over,
+  });
+
+describe("roleplayCompletenessProblems", () => {
+  it("finds nothing wrong with a complete roleplay", () => {
+    expect(check(complete())).toEqual([]);
+  });
+
+  it("names empty, cut-off and missing fields", () => {
+    const values = {
+      ...complete(),
+      title: "",
+      prompt: "She looks at the",
+      gender: "",
+      knowledgeSources: [],
+    };
+    expect(check(values)).toEqual([
+      "Title: empty",
+      "Role instruction: ends mid-sentence",
+      "Character: missing gender",
+      "Knowledge sources: none",
+    ]);
+  });
+
+  it("checks every language: voice, opening lines, samples and fillers", () => {
+    const values = {
+      ...complete(),
+      languageVoices: { "1": "v1" },
+      translationOpeningStatements: { "2": ["नमस्ते"] },
+      linguisticStyleSamples: { "1": ["a", "b", "c"] },
+    };
+    expect(check(values)).toEqual([
+      "Voice (Hindi): none",
+      "Opening dialogues (Hindi): 1 of 3",
+      "Style samples (Hindi): 0 of 3",
+    ]);
+  });
+
+  it("asks one opening line when the plan's line is the only one, and skips what is off", () => {
+    const values = {
+      ...complete(),
+      openingStatements: "Hi",
+      translationOpeningStatements: { "2": ["नमस्ते"] },
+      states: [],
+      reminders: "",
+      remindersEnabled: false,
+      fillerEnabled: false,
+      allowedFillerWords: {},
+    };
+    expect(check(values, { approvedOpening: true, expectStates: false })).toEqual([]);
+  });
+});

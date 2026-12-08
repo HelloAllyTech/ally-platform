@@ -28,6 +28,7 @@ import { useIsPlaceholderUsed, useResolvedPrimaryLanguageId } from "@hooks";
 // that renders this hook (its own test included, where the store initializes
 // against a mocked `@api` and deadlocks).
 import { applyAgentBuilderField, readEstablishedContext } from "@utils/agentBuilderApply";
+import { roleplayCompletenessProblems } from "@utils/roleplayCompleteness";
 import {
   describeVoicePicks,
   pickVoicesForLanguages,
@@ -92,6 +93,8 @@ export interface GenerationTask {
   label: string;
   status: GenerationTaskStatus;
   error?: string;
+  /** What the server's check still found wrong with the applied value, in words. */
+  problems?: string[];
 }
 
 export type GenerationPhase = "idle" | "running" | "done" | "aborted";
@@ -300,6 +303,8 @@ export const useAgentBuilderGeneration = (formMethods: UseFormReturn<any>) => {
   const [tasks, setTasks] = useState<GenerationTask[]>([]);
   // What the post-batch check changed, in words, for the feed.
   const [checks, setChecks] = useState<string[]>([]);
+  // What is still missing or cut off once the batch is in (Roleplay Pilot phase 1), one line each.
+  const [missing, setMissing] = useState<string[]>([]);
 
   // Include `states` in the fan-out only when the currently-selected main-agent
   // prompt uses states — mirrors the StatesEditor's own visibility gate so we
@@ -360,6 +365,7 @@ export const useAgentBuilderGeneration = (formMethods: UseFormReturn<any>) => {
       runningRef.current = true;
       abortedRef.current = false;
       setChecks([]);
+      setMissing([]);
       const plan = (
         inputs.includeStates && !fieldPlan.some(t => t.field === STATES_FIELD.field)
           ? [...BASE_FIELD_PLAN, STATES_FIELD, SPOKEN_LANGUAGES_FIELD]
@@ -443,7 +449,12 @@ export const useAgentBuilderGeneration = (formMethods: UseFormReturn<any>) => {
               languageId: task.languageId,
               primaryLanguageId: primaryLanguageIdRef.current,
             });
-            patchTask(task.key, { status: applied ? "done" : "empty" });
+            const problems =
+              applied && res.check && !res.check.complete ? res.check.problems : undefined;
+            patchTask(task.key, {
+              status: applied ? "done" : "empty",
+              ...(problems?.length ? { problems } : {}),
+            });
             return undefined;
           })
           .catch(err => {
@@ -886,6 +897,20 @@ export const useAgentBuilderGeneration = (formMethods: UseFormReturn<any>) => {
         }
         setPhase("done");
         if (inputs.roleplayMode) setChecks(checkAgainstMode(formMethods));
+        setMissing(
+          roleplayCompletenessProblems({
+            values: formMethods.getValues(),
+            languages: batchLanguages.map(l => ({
+              languageId: String(l.languageId),
+              label: l.label,
+            })),
+            primaryLanguageId: primaryLanguageIdRef.current,
+            expectStates: Boolean(
+              inputs.statesOnForm || plan.some(t => t.field === STATES_FIELD.field),
+            ),
+            approvedOpening: Boolean(inputs.approvedPlan?.openingLine?.trim()),
+          }),
+        );
         // Validate once now the batch is applied, so mandatory-field state and
         // the parent autosave settle from the final values (not per keystroke).
         void formMethods.trigger();
@@ -932,6 +957,7 @@ export const useAgentBuilderGeneration = (formMethods: UseFormReturn<any>) => {
     handlesRef.current = [];
     setTasks([]);
     setChecks([]);
+    setMissing([]);
     setPhase("idle");
   }, []);
 
@@ -953,5 +979,5 @@ export const useAgentBuilderGeneration = (formMethods: UseFormReturn<any>) => {
   const doneCount = tasks.filter(t => t.status !== "active" && t.status !== "waiting").length;
   const appliedCount = tasks.filter(t => t.status === "done").length;
 
-  return { phase, tasks, start, abort, reset, doneCount, appliedCount, checks };
+  return { phase, tasks, start, abort, reset, doneCount, appliedCount, checks, missing };
 };

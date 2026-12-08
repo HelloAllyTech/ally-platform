@@ -280,6 +280,11 @@ interface SharedFieldInputs {
   competency?: string;
   agentTestCases?: string;
   approvedPlan?: ApprovedPlanDto;
+  /**
+   * What each field's check (Roleplay Pilot phase 1) still found after its repair call, in
+   * words, collected across the run for the result's `checks`.
+   */
+  fieldProblems?: string[];
 }
 
 interface FieldCall {
@@ -445,6 +450,7 @@ export class AgentBuilderChainService {
       ...(input.moments?.some((m) => m?.trim())
         ? { approvedPlan: { moments: input.moments } }
         : {}),
+      fieldProblems: [],
     };
 
     // ── Stage 1 ─────────────────────────────────────────────────────────
@@ -608,7 +614,10 @@ export class AgentBuilderChainService {
       character,
     });
 
-    const checks = await this.applyDesign(dto, input, shared, ctx);
+    const checks = [
+      ...(await this.applyDesign(dto, input, shared, ctx)),
+      ...(shared.fieldProblems ?? []),
+    ];
 
     const [scenario] = await this.scenarioService.createScenarios(
       { scenarios: [dto] },
@@ -785,11 +794,18 @@ export class AgentBuilderChainService {
     let problem = 'no attempt was made';
     for (let attempt = 1; attempt <= FIELD_ATTEMPTS; attempt++) {
       try {
-        const { value } = await this.scenarioService.generateAgentBuilderField(
-          dto,
-          { usageMetadata },
-        );
-        if (policy.usable(value)) return value as T;
+        const { value, check } =
+          await this.scenarioService.generateAgentBuilderField(dto, {
+            usageMetadata,
+          });
+        if (policy.usable(value)) {
+          if (check && !check.complete && check.problems.length) {
+            shared.fieldProblems?.push(
+              `${label.replace(/_/g, ' ')}: ${check.problems.join('; ')}`,
+            );
+          }
+          return value as T;
+        }
         problem = 'the model returned nothing usable';
       } catch (error) {
         problem = (error as Error)?.message ?? String(error);

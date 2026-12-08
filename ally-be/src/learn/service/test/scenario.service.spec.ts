@@ -1,3 +1,4 @@
+import { agentBuilderLimitNote } from '../../util/agent-builder-field-check.util';
 import { CohortVisibilityService } from 'src/cohort/service/cohort-visibility.service';
 import { permissiveContentAccessProvider } from 'src/authorization/service/test/content-access.fixtures';
 import { TenantFeatureService } from 'src/authorization/service/tenant-feature.service';
@@ -7533,7 +7534,10 @@ describe('ScenarioService', () => {
         establishedContext,
       });
 
-      expect(renderedBrief()).toBe(brief);
+      // Only the field's length note (Roleplay Pilot phase 1) is added.
+      expect(renderedBrief()).toBe(
+        [brief, agentBuilderLimitNote(field)].filter(Boolean).join('\n\n'),
+      );
     });
 
     it('ignores the context for spoken_languages', async () => {
@@ -7575,7 +7579,110 @@ describe('ScenarioService', () => {
         establishedContext: { challengeDescription: '<p> </p>', persona: {} },
       });
 
-      expect(renderedBrief()).toBe(brief);
+      expect(renderedBrief()).toBe(
+        `${brief}\n\n${agentBuilderLimitNote(AgentBuilderField.ROLE_INSTRUCTION)}`,
+      );
+    });
+  });
+
+  describe('generateAgentBuilderField — Roleplay Pilot field check', () => {
+    const brief = 'A 34-year-old engineer struggling after a layoff.';
+    const complete = `You are Priya. ${'You speak slowly and keep your eyes down. '.repeat(10).trim()}`;
+    const briefOf = (call: number): string =>
+      autofillService.generateContentFromPrompt.mock.calls[call][1]
+        .actorDescription;
+
+    it('repairs a cut-off answer once, telling the writer what was wrong', async () => {
+      autofillService.generateContentFromPrompt
+        .mockResolvedValueOnce(`${complete} Then she looks at the`)
+        .mockResolvedValueOnce(complete);
+
+      const result = await service.generateAgentBuilderField({
+        field: AgentBuilderField.ROLE_INSTRUCTION,
+        actorDescription: brief,
+      });
+
+      expect(autofillService.generateContentFromPrompt).toHaveBeenCalledTimes(
+        2,
+      );
+      expect(briefOf(1)).toContain(
+        'Your previous answer for this field was rejected: ends mid-sentence',
+      );
+      expect(result.value).toBe(complete);
+      expect(result.check).toEqual({
+        complete: true,
+        problems: [],
+        repaired: true,
+      });
+    });
+
+    it('makes no second call for a complete answer', async () => {
+      autofillService.generateContentFromPrompt.mockResolvedValue(complete);
+
+      const result = await service.generateAgentBuilderField({
+        field: AgentBuilderField.ROLE_INSTRUCTION,
+        actorDescription: brief,
+      });
+
+      expect(autofillService.generateContentFromPrompt).toHaveBeenCalledTimes(
+        1,
+      );
+      expect(result.check?.complete).toBe(true);
+    });
+
+    it('shortens text still over its limit at a sentence end and says so', async () => {
+      const long = 'She does not sleep. '.repeat(160).trim();
+      autofillService.generateContentFromPrompt.mockResolvedValue(long);
+
+      const result = await service.generateAgentBuilderField({
+        field: AgentBuilderField.BACKSTORY,
+        actorDescription: brief,
+      });
+
+      expect((result.value as string).length).toBeLessThanOrEqual(2500);
+      expect(result.value as string).toMatch(/sleep\.$/);
+      expect(result.check).toEqual({
+        complete: false,
+        problems: [
+          'shortened to fit 2500 characters; check that nothing important was lost',
+        ],
+        repaired: true,
+      });
+    });
+
+    it('gives the role instruction a budget that leaves room for the plan moments', async () => {
+      autofillService.generateContentFromPrompt.mockResolvedValue(complete);
+
+      await service.generateAgentBuilderField({
+        field: AgentBuilderField.ROLE_INSTRUCTION,
+        actorDescription: brief,
+        approvedPlan: {
+          moments: ['She admits she has not slept for a week'],
+          temptations: ['Jump to advice about sleep hygiene'],
+        },
+      } as any);
+
+      const limit = Number(/at most (\d+) characters/.exec(briefOf(0))?.[1]);
+      expect(limit).toBeGreaterThan(675);
+      expect(limit).toBeLessThan(1500);
+    });
+
+    it('does not check the approved opening line', async () => {
+      (
+        scenarioVoiceRepository.getLanguagesWithVoices as jest.Mock
+      ).mockResolvedValue([
+        { language_id: 1, value: 'en-IN', label: 'English', voices: [] },
+      ]);
+
+      const result = await service.generateAgentBuilderField({
+        field: AgentBuilderField.OPENING_STATEMENTS,
+        actorDescription: brief,
+        languageId: '1',
+        approvedPlan: { openingLine: "I don't know why I came." },
+      } as any);
+
+      expect(result.check).toBeUndefined();
+      expect(autofillService.generateContentFromPrompt).not.toHaveBeenCalled();
     });
   });
 

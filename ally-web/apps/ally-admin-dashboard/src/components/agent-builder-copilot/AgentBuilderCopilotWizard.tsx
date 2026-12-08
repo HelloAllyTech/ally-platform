@@ -298,6 +298,7 @@ const TaskStatusIcon = ({ status }: { status: GenerationTaskStatus }) => {
 
 const taskNote = (task: GenerationTask): string | null => {
   if (task.status === "error") return task.error || "generation failed";
+  if (task.problems?.length) return `needs a look: ${task.problems.join("; ")}`;
   if (task.status === "empty") return "no content generated";
   if (task.status === "aborted") return "cancelled";
   if (task.status === "waiting") return "waits for description and persona";
@@ -381,8 +382,17 @@ export const AgentBuilderCopilotWizard: React.FC<AgentBuilderCopilotWizardProps>
   // this account, or none exist yet) the wizard goes on without them rather than stopping here.
   const canSkipGoals = !isLoadingGoals && (goalsFailed || goalOptions.length === 0);
 
-  const { phase, tasks, start, abort, reset, doneCount, appliedCount, checks } =
-    useAgentBuilderGeneration(formMethods);
+  const {
+    phase,
+    tasks,
+    start,
+    abort,
+    reset,
+    doneCount,
+    appliedCount,
+    checks,
+    missing = [],
+  } = useAgentBuilderGeneration(formMethods);
   const {
     revisions,
     revise,
@@ -1041,11 +1051,13 @@ export const AgentBuilderCopilotWizard: React.FC<AgentBuilderCopilotWizardProps>
                         className={
                           task.status === "error"
                             ? "text-[#FE6F64]"
-                            : task.status === "empty" ||
-                                task.status === "aborted" ||
-                                task.status === "waiting"
-                              ? "text-typography-500"
-                              : "text-typography-800"
+                            : task.problems?.length
+                              ? "text-amber-700"
+                              : task.status === "empty" ||
+                                  task.status === "aborted" ||
+                                  task.status === "waiting"
+                                ? "text-typography-500"
+                                : "text-typography-800"
                         }
                       >
                         {task.label}
@@ -1058,10 +1070,28 @@ export const AgentBuilderCopilotWizard: React.FC<AgentBuilderCopilotWizardProps>
             </div>
 
             {/* Terminal banner. */}
-            {phase === "done" && (
+            {phase === "done" && missing.length === 0 && (
               <div className="rounded-md border border-success-200 bg-success-50 p-3 text-sm text-typography-900">
-                Filled {appliedCount} of {tasks.length} fields — review them in Basic Settings on
-                the left, then Save or Publish.
+                Filled {appliedCount} of {tasks.length} fields, and every field the agent writes is
+                complete — review them in Basic Settings on the left, then Save or Publish.
+              </div>
+            )}
+            {phase === "done" && missing.length > 0 && (
+              <div
+                className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-typography-900"
+                data-testid="completeness-check"
+              >
+                <p className="font-medium">
+                  Filled {appliedCount} of {tasks.length} fields. Still missing or incomplete:
+                </p>
+                <ul className="mt-1 list-disc pl-5 text-typography-800">
+                  {missing.map(line => (
+                    <li key={line}>{line}</li>
+                  ))}
+                </ul>
+                <p className="mt-1 text-typography-700">
+                  Fill these in Basic Settings on the left, or ask me to fix them below.
+                </p>
               </div>
             )}
             {phase === "done" && design && (!design.states || checks.length > 0) && (

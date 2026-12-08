@@ -124,6 +124,9 @@ const CTX = {
   usageMetadata: { courseCopilotSessionId: 'session-1', jobId: 'job-1' },
 };
 
+/** A role instruction that passes its check: long enough, ends on a sentence. */
+const COMPLETE_ROLE_INSTRUCTION = `You are a client. ${'You speak slowly and keep your eyes down. '.repeat(10).trim()}`;
+
 describe('AgentBuilderChainService', () => {
   let log: string[];
   let attempts: Map<string, number>;
@@ -827,7 +830,7 @@ describe('ScenarioService.generateAgentBuilderField usage metadata', () => {
 
   beforeEach(() => {
     complete = jest.fn().mockResolvedValue({
-      text: 'You are a client.',
+      text: COMPLETE_ROLE_INSTRUCTION,
       provider: 'openai',
       model: 'gpt-5-mini',
       source: 'tier',
@@ -843,6 +846,7 @@ describe('ScenarioService.generateAgentBuilderField usage metadata', () => {
     );
     scenarioService = Object.create(ScenarioService.prototype);
     (scenarioService as any).autofillService = autofill;
+    (scenarioService as any).logger = { warn: jest.fn() };
   });
 
   it('records the wizard call exactly as before when no options are given', async () => {
@@ -855,7 +859,8 @@ describe('ScenarioService.generateAgentBuilderField usage metadata', () => {
 
     expect(result).toEqual({
       field: AgentBuilderField.ROLE_INSTRUCTION,
-      value: 'You are a client.',
+      value: COMPLETE_ROLE_INSTRUCTION,
+      check: { complete: true, problems: [], repaired: false },
     });
     // Same six arguments the controller path always sent.
     expect(spy.mock.calls[0]).toHaveLength(6);
@@ -864,7 +869,10 @@ describe('ScenarioService.generateAgentBuilderField usage metadata', () => {
         taskId: 'autofill-agent-field',
         task: LlmTask.AUTOFILL_AGENT_FIELD,
         promptCode: 'agent_builder_role_instruction',
-        prompt: 'Brief: A tired nurse.',
+        // The brief, then the field's length note (Roleplay Pilot phase 1).
+        prompt: expect.stringMatching(
+          /^Brief: A tired nurse\.\n\nLength: at most 1500 characters/,
+        ),
       }),
     );
     expect(complete.mock.calls[0][0].usageMetadata).toBeUndefined();

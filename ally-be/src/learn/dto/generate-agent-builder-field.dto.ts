@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
   IsArray,
@@ -322,4 +322,12 @@ export class GenerateAgentBuilderFieldResponseDto {
       'language_voices.',
   })
   value!: unknown;
+
+  @ApiPropertyOptional({
+    description:
+      'Roleplay Pilot check of the value: `complete` false lists `problems` in words ' +
+      '(over its limit, ends mid-sentence, too few items); `repaired` when a second call was ' +
+      'made. Absent for a field that is not checked (the approved opening line).',
+  })
+  check?: { complete: boolean; problems: string[]; repaired: boolean };
 }

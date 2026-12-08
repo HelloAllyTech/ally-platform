@@ -55,8 +55,19 @@ import {
 } from '../util/roleplay-design.util';
 import {
   approvedOpeningLine,
+  roleInstructionBodyBudget,
+  shortenAtSentence,
   withPlanMoments,
 } from '../util/approved-plan.util';
+import {
+  AgentBuilderFieldCheck,
+  AgentBuilderFieldCheckContext,
+  agentBuilderFieldLimit,
+  agentBuilderLimitNote,
+  agentBuilderRepairNote,
+  betterAgentBuilderAnswer,
+  checkAgentBuilderField,
+} from '../util/agent-builder-field-check.util';
 import { acquireGlobalScenarioTenantLock } from '../util/global-scenario-tenant-lock.util';
 
 import { LlmModelService } from 'src/llm/service/llm-model.service';
@@ -4181,6 +4192,117 @@ export class ScenarioService {
     dto: GenerateAgentBuilderFieldDto,
     options?: { usageMetadata?: Record<string, any> },
   ): Promise<GenerateAgentBuilderFieldResponseDto> {
+    const field = dto.field;
+    // Roleplay Pilot phase 1: every field is checked against its contract (length, size, a
+    // finished last sentence, counts). A failing answer gets one repair call told what was
+    // wrong; what is still wrong is returned as `check.problems`, never dropped silently.
+    const ctx = this.agentBuilderCheckContext(dto);
+    // The approved opening line is the only opening dialogue by design: nothing to check.
+    const checked = !(
+      field === AgentBuilderField.OPENING_STATEMENTS &&
+      dto.approvedPlan?.openingLine?.trim()
+    );
+    const limitNote = agentBuilderLimitNote(field, ctx);
+    const first = await this.generateAgentBuilderFieldOnce(
+      dto,
+      options,
+      limitNote,
+    );
+    if (!checked) return first;
+    const firstProblems = checkAgentBuilderField(field, first.value, ctx);
+    if (!firstProblems.length) {
+      return {
+        ...first,
+        check: { complete: true, problems: [], repaired: false },
+      };
+    }
+    this.logger.warn(
+      `[AGENT_BUILDER_CHECK] ${field} failed its check (${firstProblems.join('; ')}); repairing once`,
+    );
+    const second = await this.generateAgentBuilderFieldOnce(
+      dto,
+      options,
+      [limitNote, agentBuilderRepairNote(field, firstProblems, ctx)]
+        .filter(Boolean)
+        .join('\n'),
+    ).catch((error) => {
+      this.logger.warn(
+        `[AGENT_BUILDER_CHECK] ${field} repair call failed: ${(error as Error)?.message}`,
+      );
+      return undefined;
+    });
+    const best = betterAgentBuilderAnswer(
+      { value: first.value, problems: firstProblems },
+      second
+        ? {
+            value: second.value,
+            problems: checkAgentBuilderField(field, second.value, ctx),
+          }
+        : undefined,
+    );
+    const fitted = this.fitAgentBuilderText(field, best, ctx);
+    const check: AgentBuilderFieldCheck = {
+      complete: fitted.problems.length === 0,
+      problems: fitted.problems,
+      repaired: true,
+    };
+    return { field, value: fitted.value as any, check };
+  }
+
+  /**
+   * What a field is held to. The role instruction's budget leaves room for the approved plan's
+   * moments and temptations, which are added after it, so the writer's text is never cut for them.
+   */
+  private agentBuilderCheckContext(
+    dto: GenerateAgentBuilderFieldDto,
+  ): AgentBuilderFieldCheckContext {
+    if (dto.field === AgentBuilderField.ROLE_INSTRUCTION) {
+      const plan = dto.approvedPlan;
+      return plan
+        ? {
+            maxChars: roleInstructionBodyBudget(plan.moments, plan.temptations),
+          }
+        : {};
+    }
+    if (dto.field === AgentBuilderField.KNOWLEDGE_SOURCES) {
+      return { numKnowledgeSources: dto.numKnowledgeSources ?? 3 };
+    }
+    return {};
+  }
+
+  /**
+   * Last resort for text still over its limit after the repair: shortened at a sentence end
+   * here (not cut mid-word by the form), and the problem is kept so the trainer sees it.
+   */
+  private fitAgentBuilderText(
+    field: AgentBuilderField,
+    answer: { value: unknown; problems: string[] },
+    ctx: AgentBuilderFieldCheckContext,
+  ): { value: unknown; problems: string[] } {
+    const limit = agentBuilderFieldLimit(field, ctx);
+    if (
+      limit === undefined ||
+      typeof answer.value !== 'string' ||
+      answer.value.length <= limit ||
+      field === AgentBuilderField.CHALLENGE_DESCRIPTION
+    ) {
+      return answer;
+    }
+    return {
+      value: shortenAtSentence(answer.value, limit),
+      problems: [
+        ...answer.problems.filter((p) => !p.includes('-character limit')),
+        `shortened to fit ${limit} characters; check that nothing important was lost`,
+      ],
+    };
+  }
+
+  /** One call for one field. `note` is added to the brief (its limit, or a repair request). */
+  private async generateAgentBuilderFieldOnce(
+    dto: GenerateAgentBuilderFieldDto,
+    options?: { usageMetadata?: Record<string, any> },
+    note?: string,
+  ): Promise<GenerateAgentBuilderFieldResponseDto> {
     const { field, actorDescription, competency, agentTestCases, model } = dto;
 
     const numKnowledgeSources = dto.numKnowledgeSources ?? 3;
@@ -4192,10 +4314,11 @@ export class ScenarioService {
     const established = ignoresEstablishedContext(field)
       ? ''
       : this.formatEstablishedContext(dto.establishedContext);
+    const brief = established
+      ? `${actorDescription ?? ''}\n\n${established}`
+      : (actorDescription ?? '');
     const variables: Record<string, string> = {
-      actorDescription: established
-        ? `${actorDescription ?? ''}\n\n${established}`
-        : (actorDescription ?? ''),
+      actorDescription: note?.trim() ? `${brief}\n\n${note.trim()}` : brief,
       competency: competency ?? '',
       agentTestCases: agentTestCases ?? '',
       numKnowledgeSources: String(numKnowledgeSources),
