@@ -1,0 +1,121 @@
+import React, { useMemo } from "react";
+
+import { BotPagePreview } from "../../../botPage/BotPagePreview";
+import { PRESETS } from "../../../botPage/look/presets";
+import { textOnColour } from "../../../botPage/look/style";
+
+import type { PublicBotPage, PublicImage, WelcomeMedia } from "../../../botPage/types";
+import type { PageLook } from "../../../types/botPage";
+
+export type PreviewScreen = "start" | "chat" | "bubble";
+export type PreviewDevice = "phone" | "desktop";
+
+const image = (src: string | null | undefined, alt = ""): PublicImage | null =>
+  src ? { src, srcset: "", width: 768, height: 768, alt } : null;
+
+/**
+ * CP1: the chat page as people will see it with this look, drawn by the real page screens
+ * (`BotPagePreview`, which is inert and hidden from assistive technology: a picture of the page).
+ * The bubble view puts the launcher and its open panel on a plain website.
+ */
+export const LookPreview: React.FC<{
+  look: PageLook;
+  name: string;
+  assistantName: string;
+  questions: string[];
+  logoSrc: string | null;
+  coverSrc: string | null;
+  avatarSrc: string | null;
+  welcomeMedia: WelcomeMedia | null;
+  helpline: boolean;
+  access: "public" | "organisation" | "invite";
+  screen: PreviewScreen;
+  device: PreviewDevice;
+  label: string;
+}> = props => {
+  const { look, screen, device, label } = props;
+  const page = useMemo<PublicBotPage>(() => {
+    const accent = look.accent ?? PRESETS[look.preset].accent;
+    return {
+      slug: "preview",
+      access: props.access,
+      branding: {
+        logoUrl: props.logoSrc,
+        accentColour: accent,
+        title: props.name,
+        assistantName: props.assistantName || props.name,
+        welcome: look.welcome,
+        look: {
+          accent,
+          onAccent: textOnColour(accent) ?? "#FFFFFF",
+          logo: image(props.logoSrc),
+          preset: look.preset,
+          font: look.font ?? PRESETS[look.preset].font,
+          theme: look.theme,
+          cover: image(props.coverSrc),
+          avatar: image(props.avatarSrc),
+          welcomeMedia: props.welcomeMedia,
+        },
+      },
+      suggestedQuestions: props.questions.filter(q => q.trim()),
+      prechat: [],
+      maxMessageChars: 1000,
+      language: "auto",
+      turnstileSiteKey: null,
+      crisis: { compact: !props.helpline },
+    };
+  }, [look, props]);
+
+  const drawn = (
+    <BotPagePreview
+      page={page}
+      screen={screen === "start" ? "cover" : "chat"}
+      sampleReply={look.welcome}
+      empty
+    />
+  );
+
+  const body =
+    screen === "bubble" ? (
+      <div className="cp1-site" aria-hidden="true">
+        <div className="cp1-site__text">
+          <span className="cp1-site__bar" />
+          <span className="cp1-site__bar cp1-site__bar--short" />
+        </div>
+        <div className={`cp1-site__panel cp1-site__panel--${look.bubblePosition}`}>{drawn}</div>
+        <span
+          className={`cp1-site__launcher cp1-site__launcher--${look.bubblePosition}`}
+          style={{
+            background: look.bubbleColour === "ink" ? "#17171C" : page.branding.accentColour,
+            color:
+              textOnColour(look.bubbleColour === "ink" ? "#17171C" : page.branding.accentColour) ??
+              "#FFFFFF",
+          }}
+        >
+          <span className="cp1-site__mark" />
+          {look.bubbleLabel}
+        </span>
+      </div>
+    ) : (
+      drawn
+    );
+
+  return device === "desktop" ? (
+    <figure className="cp1-browser" aria-label={label}>
+      <div className="cp1-browser__bar" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+      </div>
+      <div className="cp1-browser__screen" data-testid="look-preview">
+        {body}
+      </div>
+    </figure>
+  ) : (
+    <figure className="ally-phone" aria-label={label} style={{ margin: 0 }}>
+      <div className="ally-phone__screen" data-testid="look-preview">
+        {body}
+      </div>
+    </figure>
+  );
+};

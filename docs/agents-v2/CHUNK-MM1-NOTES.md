@@ -173,6 +173,7 @@ These are decisions made during the build. The ones taken at the stops are in `M
 - **The file-promise check needs a file word.** "I've sent…" or "here's…" is removed only when the sentence also names a file (photo, video, map, PDF, file…) or says below/attached. Otherwise "I've sent your request to the team" would be removed. This narrows the approved patterns in TEXTS §6d.
 - **No separate length limit for recordings.** The approved "too long" line only names videos, and 16 MB at 96 kbps is over 20 minutes, so `too_big_after` covers it.
 - **The language list matches the mock.** Only English, Hindi and Marathi.
+- **The chat page's file viewer loads on demand (after CP1 merged).** CP1 and MM1 together put the public page at 70.9 KB of its 70 KB JS budget. `MediaView` is now its own chunk behind `LazyMediaView` (CP1's pattern for welcome media), and its words (TEXTS §4, en and hi) moved from `copy/en.ts` and `copy/hi.ts` into `components/mediaCopy.ts` beside it. The page is 69.9 KB. The text is unchanged.
 
 ## Mismatches with the documents
 

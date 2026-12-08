@@ -19,8 +19,7 @@ import { limitNewAdmin } from './limit-new-admin';
  * account is an ordinary Ally admin (PLATFORM_ADMIN) whose feature toggles are what Ally ticked,
  * so "Assistants only" is just every other toggle off. Because a toggle only narrows the routes
  * that check one, the new admin is also restricted to their own organisation (an `admin_tenants`
- * row), so they can't reach other organisations' data. Accounts made under the old
- * ASSISTANT_OWNER role are moved over by `npm run custom-logins:to-admins`.
+ * row), so they can't reach other organisations' data.
  */
 @Injectable()
 export class CustomLoginService {
@@ -63,7 +62,7 @@ export class CustomLoginService {
     return { data, count: data.length };
   }
 
-  /** Make an existing user a custom login. Refused for a platform admin: move them with the script. */
+  /** Make an existing user a custom login. Refused for a platform admin. */
   async assign(userId: number, actingUserId: number) {
     const user = await this.users.findOne({ where: { id: userId } });
     if (!user) throw new NotFoundException('User not found');

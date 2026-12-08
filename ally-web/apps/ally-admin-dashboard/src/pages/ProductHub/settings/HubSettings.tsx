@@ -27,8 +27,8 @@ export const ReadOnlyNotice: React.FC = () => (
 );
 
 /**
- * Hub Settings (design canvas boards "SettingsPeople" and "SettingsCriteria"): the section menu
- * on the left, the section on the right. One read of `GET /v1/product-hub/settings` feeds all of
+ * Hub Settings (design canvas boards "SettingsPeople" and "SettingsCriteria"): the sections as
+ * tabs under the Hub header, the chosen section under them at full width. One read of `GET /v1/product-hub/settings` feeds all of
  * them; `canEdit` decides whether anything can be changed.
  */
 export const HubSettings: React.FC = () => {
@@ -67,32 +67,29 @@ export const HubSettings: React.FC = () => {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-[1320px] flex-wrap items-start gap-6 px-4 py-6 md:px-8 md:py-8">
+    <div className="flex min-h-full flex-col">
+      {/* The sections as tabs across the top, so each section gets the page's full width. */}
       <nav
         aria-label={s.nav}
-        className="flex w-full flex-col md:w-auto md:max-w-[240px] md:flex-[1_1_200px]"
+        className="flex shrink-0 overflow-x-auto whitespace-nowrap border-b border-border-light bg-white px-2 md:px-4"
       >
-        <h1 className="m-0 mb-4 text-2xl font-light">{s.title}</h1>
-        {/* A row that scrolls sideways on a phone, a column from md up. */}
-        <div className="flex overflow-x-auto whitespace-nowrap md:flex-col md:overflow-visible">
-          {HUB_SETTINGS_SECTIONS.map(section => (
-            <NavLink
-              key={section.key}
-              to={hubPath.settings(section.key)}
-              className={({ isActive }) =>
-                `shrink-0 px-3 py-2.5 text-sm text-typography-900 no-underline ${
-                  isActive
-                    ? "bg-gray-200 font-medium shadow-[inset_0_-3px_0_#0f62fe] md:shadow-[inset_3px_0_0_#0f62fe]"
-                    : "hover:bg-gray-100"
-                }`
-              }
-            >
-              {section.label}
-            </NavLink>
-          ))}
-        </div>
+        {HUB_SETTINGS_SECTIONS.map(section => (
+          <NavLink
+            key={section.key}
+            to={hubPath.settings(section.key)}
+            className={({ isActive }) =>
+              `relative shrink-0 px-3 py-3 text-sm no-underline ${
+                isActive
+                  ? "font-medium text-typography-900 shadow-[inset_0_-2px_0_#264D8E]"
+                  : "text-typography-700 hover:text-typography-900"
+              }`
+            }
+          >
+            {section.label}
+          </NavLink>
+        ))}
       </nav>
-      <div className="flex min-w-0 flex-[999_1_760px] flex-col gap-4">{body}</div>
+      <div className="flex min-w-0 flex-col gap-4 px-4 py-5 md:px-6">{body}</div>
     </div>
   );
 };

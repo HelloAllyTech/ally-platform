@@ -1,0 +1,250 @@
+/*
+ * CP1: the chat page's look. The preset's colours, font and corners arrive as inline variables
+ * (`look/style.ts`); this file draws the top bar per preset, the corners, the assistant's picture,
+ * the welcome media, and the fixed style of crisis information and the AI notice.
+ *
+ * Crisis information, crisis replies and the AI notice read only `--bp-crisis-*` and
+ * `--bp-notice-*` (one set for light, one for dark): no preset, owner colour, font or cover.
+ */
+
+/* Crisis information's own font: always declared, so it never waits on the owner's choice. */
+@import "@fontsource/noto-sans/400.css";
+@import "@fontsource/noto-sans/600.css";
+/* Minimal's heading font (Classic): every page saved before CP1 is Minimal, so it is declared up
+   front, never late. Declarations only: the files download only when a page draws them. */
+@import "@fontsource/noto-serif/400.css";
+@import "@fontsource/noto-serif/600.css";
+@import "@fontsource/noto-serif-devanagari/400.css";
+@import "@fontsource/noto-serif-devanagari/600.css";
+
+.bp-root {
+  background: var(--brand-bg);
+  color: var(--brand-ink);
+  font-family: var(--ally-font-ui);
+}
+.bp-root :focus-visible {
+  outline: 3px solid var(--bp-focus, #2a2aa8);
+  outline-offset: 2px;
+}
+.bp-root .bp-heading,
+.bp-root .ally-display {
+  font-family: var(--brand-heading);
+  font-weight: var(--brand-heading-weight, 600);
+}
+
+/* ── The top bar, per preset ── */
+.bp-root[data-head="line"] .bp-header {
+  background: var(--brand-surface);
+  border-bottom: 2px solid var(--brand-ink);
+}
+.bp-root[data-head="tinted"] .bp-header {
+  background: var(--brand-tint);
+}
+.bp-root[data-head="tinted"] .bp-header__name,
+.bp-root[data-head="tinted"] .bp-header__status {
+  color: var(--brand-tint-ink);
+}
+.bp-root[data-head="solid"] .bp-header {
+  background: var(--brand-accent);
+  color: var(--brand-on-accent);
+  border-bottom: 0;
+}
+.bp-root[data-head="ink"] .bp-header {
+  background: var(--brand-ink);
+  color: var(--brand-bg);
+  border-bottom: 0;
+}
+.bp-root[data-head="solid"] .bp-header__name,
+.bp-root[data-head="solid"] .bp-header__status,
+.bp-root[data-head="ink"] .bp-header__name,
+.bp-root[data-head="ink"] .bp-header__status,
+.bp-root .bp-header--cover .bp-header__name,
+.bp-root .bp-header--cover .bp-header__status {
+  color: inherit;
+}
+.bp-root[data-head="solid"] .bp-header .bp-pill,
+.bp-root[data-head="ink"] .bp-header .bp-pill,
+.bp-root[data-head="solid"] .bp-header .bp-close,
+.bp-root[data-head="ink"] .bp-header .bp-close,
+.bp-root .bp-header--cover .bp-pill,
+.bp-root .bp-header--cover .bp-close {
+  background: transparent;
+  color: inherit;
+  border-color: currentColor;
+}
+
+/* The cover as a band behind the top bar: always under the same dark layer. */
+.bp-root .bp-header.bp-header--cover {
+  position: sticky;
+  background-size: cover;
+  background-position: center;
+  color: #ffffff;
+  border-bottom: 0;
+  isolation: isolate;
+}
+.bp-root .bp-header.bp-header--cover::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: rgba(0, 0, 0, 0.58);
+}
+
+/* ── Corners ── */
+.bp-root .bp-bubble {
+  border-radius: var(--bp-radius, 24px);
+}
+.bp-root .bp-bubble--user {
+  border-bottom-right-radius: calc(var(--bp-radius, 24px) * 0.3);
+}
+.bp-root .bp-reply-row .bp-bubble--assistant {
+  border-bottom-left-radius: calc(var(--bp-radius, 24px) * 0.3);
+}
+.bp-root .bp-cover-image {
+  border-radius: calc(var(--bp-radius, 24px) * 1.2);
+}
+.bp-root .bp-cta .ally-btn,
+.bp-root .bp-composer__box {
+  border-radius: calc(var(--bp-radius, 16px) * 0.9);
+}
+
+/* ── The assistant's picture beside its replies ── */
+.bp-reply-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  max-width: 92%;
+}
+.bp-reply-row .bp-bubble {
+  max-width: 100%;
+}
+.bp-avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--brand-tint);
+  color: var(--brand-tint-ink);
+  font: 700 11px/1 var(--ally-font-ui);
+}
+.bp-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ── The welcome's picture or sound ── */
+.bp-welcome-media {
+  margin: 0;
+  max-width: 100%;
+  border: 1px solid var(--brand-line);
+  border-radius: var(--bp-radius, 16px);
+  overflow: hidden;
+  background: var(--brand-surface);
+}
+.bp-welcome-media__open {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+}
+.bp-welcome-media img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 280px;
+  object-fit: cover;
+}
+.bp-welcome-media figcaption {
+  padding: 8px 12px;
+  font-size: 14px;
+  color: var(--brand-muted);
+}
+.bp-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.85);
+}
+.bp-lightbox img {
+  max-width: 100%;
+  max-height: 80vh;
+  object-fit: contain;
+}
+.bp-welcome-audio {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--brand-line);
+  border-radius: var(--bp-radius, 16px);
+  background: var(--brand-surface);
+  color: var(--brand-ink);
+}
+.bp-welcome-audio__play {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 0;
+  display: grid;
+  place-items: center;
+  background: var(--brand-accent);
+  color: var(--brand-on-accent);
+  cursor: pointer;
+}
+.bp-welcome-audio__text p {
+  margin: 0;
+}
+.bp-welcome-audio__text .bp-small {
+  color: var(--brand-muted);
+}
+
+/* ── Fixed: crisis information, crisis replies and the AI notice ── */
+.bp-root .bp-crisis,
+.bp-root .bp-bubble--crisis {
+  font-family: var(--bp-crisis-font);
+  background: var(--bp-crisis-bg);
+  color: var(--bp-crisis-ink);
+  border: 2px solid var(--bp-crisis-border);
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.bp-root .bp-bubble--crisis {
+  max-width: 100%;
+  align-self: stretch;
+}
+.bp-root .bp-crisis .ally-body,
+.bp-root .bp-crisis .bp-small,
+.bp-root .bp-crisis .bp-muted,
+.bp-root .bp-crisis summary,
+.bp-root .bp-crisis a {
+  font-family: inherit;
+  color: var(--bp-crisis-ink);
+}
+.bp-root .bp-crisis a {
+  text-decoration: underline;
+  font-weight: 600;
+}
+.bp-root #bp-crisis-title,
+.bp-root .bp-crisis-line strong {
+  color: var(--bp-crisis-title);
+}
+.bp-root .bp-safety {
+  font-family: var(--bp-crisis-font);
+  background: var(--bp-notice-bg);
+  color: var(--bp-notice-ink);
+  border: 1px solid var(--bp-notice-line);
+  border-radius: 10px;
+}

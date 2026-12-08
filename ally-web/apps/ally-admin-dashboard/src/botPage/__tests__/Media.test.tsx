@@ -204,7 +204,7 @@ describe("MediaView", () => {
 });
 
 describe("media in the chat", () => {
-  it("draws the file under the bubble, before the sources", () => {
+  it("draws the file under the bubble, before the sources", async () => {
     const { container } = render(
       <Chat
         page={PAGE}
@@ -223,9 +223,13 @@ describe("media in the chat", () => {
         onNewChat={() => undefined}
       />,
     );
+    await screen.findByTestId("bp-media");
     const li = container.querySelector(".bp-msg")!;
     const kids = Array.from(li.children);
-    const bubble = kids.findIndex(k => k.classList.contains("bp-bubble"));
+    // CP1: the reply bubble sits in a row with the assistant's picture.
+    const bubble = kids.findIndex(
+      k => k.classList.contains("bp-bubble") || !!k.querySelector(".bp-bubble"),
+    );
     const media = kids.findIndex(k => k.getAttribute("data-testid") === "bp-media");
     const sources = kids.findIndex(k => k.querySelector(".bp-sources"));
     expect(bubble).toBeGreaterThanOrEqual(0);

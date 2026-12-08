@@ -165,10 +165,12 @@
 }
 
 /* Hindi text uses Noto Sans Devanagari (Geist has no Devanagari). Its @font-face carries a
-   Devanagari unicode-range, so the browser only downloads it when such text is on screen. */
+   Devanagari unicode-range, so the browser only downloads it when such text is on screen.
+   CP1: not on the chat page (`.bp-root`), whose font stacks each carry a Devanagari face, so a
+   Hindi page keeps the owner's font. */
 .ally-v2 :lang(hi),
-.brand-surface :lang(hi),
-.brand-surface:lang(hi) {
+.brand-surface:not(.bp-root) :lang(hi),
+.brand-surface:not(.bp-root):lang(hi) {
   font-family: "Noto Sans Devanagari", var(--ally-font-ui);
 }
 

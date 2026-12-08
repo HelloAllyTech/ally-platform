@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { fill, type BotPageCopy } from "../copy";
+import { MEDIA_COPY, type MediaCopy } from "./mediaCopy";
 
 import type { PublicMedia } from "../types";
 
@@ -22,7 +23,7 @@ const withLength = (text: string, seconds: number | null): string =>
  * with no link says it's no longer here.
  */
 export function MediaView({ media, copy }: { media: PublicMedia; copy: BotPageCopy }) {
-  const t = copy.media;
+  const t: MediaCopy = copy.lang === "hi" ? MEDIA_COPY.hi : MEDIA_COPY.en;
   const [failed, setFailed] = useState(false);
   // Bumped by "Try again": a new element asks for the file again.
   const [attempt, setAttempt] = useState(0);

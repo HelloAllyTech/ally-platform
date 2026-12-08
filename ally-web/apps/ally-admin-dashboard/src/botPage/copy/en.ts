@@ -181,19 +181,18 @@ export const en = {
     REMOVED_FROM_LIST: "This assistant is available by invitation only.",
     crisisLead: "If you need support now, you can find a helpline near you at",
   },
-  /** MM1: a file under a reply (TEXTS-MM1 §4, approved). `{size}` comes worded from ally-be. */
-  media: {
-    enlarge: "Open the photo larger",
-    close: "Close",
-    pdf: "PDF",
-    open: "Open",
-    pdfLabel: "{title}, PDF, {size}. Open",
-    gone: "This file is no longer available here.",
-    failed: "Couldn't load this file. Try again",
-  },
   /** The website widget (copy §22, chunk 13). */
   embed: {
     close: "Close",
+  },
+  // CP1 (TEXTS-CP1 §4, approved 7 Dec): the welcome's picture or sound, and the chips' group.
+  look: {
+    playWelcome: "Play welcome message",
+    pauseWelcome: "Pause",
+    enlarge: "Enlarge picture",
+    closeImage: "Close",
+    suggested: "Suggested questions",
+    audioFailed: "Couldn't play this. Try again.",
   },
   errors: {
     BOT_PAGE_NOT_FOUND: "This chat link isn't available. It may have been turned off.",

@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useRef, useState } from "react";
 
-import { ChevronDown, Settings as SettingsIcon } from "@carbon/icons-react";
+import { ChevronDown } from "@carbon/icons-react";
 import { Link, useLocation } from "react-router-dom";
 
 import { FeatureToggleKey, Permissions, ROUTES } from "@constants";
@@ -9,7 +9,6 @@ import { hasFeature, hasPermissions } from "@utils";
 
 import { hubCopy } from "./copy";
 import { HubTab, hubPath, hubTabFor } from "./hubRoutes";
-import { useHubSignedIn } from "./useHubSignedIn";
 
 const c = hubCopy.header;
 
@@ -70,7 +69,7 @@ const ToolsMenu: React.FC<{ links: ReturnType<typeof hubToolLinks> }> = ({ links
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
         onClick={() => setOpen(v => !v)}
-        className="inline-flex h-10 items-center gap-1 px-3 text-sm text-white hover:bg-gray-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+        className="inline-flex h-9 items-center gap-1 px-3 text-sm text-white hover:bg-gray-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
       >
         {c.tools}
         <ChevronDown size={16} aria-hidden />
@@ -101,28 +100,22 @@ const ToolsMenu: React.FC<{ links: ReturnType<typeof hubToolLinks> }> = ({ links
 };
 
 /**
- * The Product Hub's header, the same on every Hub page (design canvas board "HubNav"): the name,
- * Home · Needs you (with its count) · Roadmap, then Tools (the old Roadmap's tools while the Hub
- * takes over), Settings and the signed-in person. It scrolls sideways on a narrow screen instead of
- * wrapping.
+ * The Product Hub's header, the same on every Hub page: the name, then Ideas · Needs you (with its
+ * count) · Roadmap · Settings as one row of tabs, and Tools (the old Roadmap's tools while the Hub
+ * takes over) on the right. One slim row: the admin sidebar already shows who is signed in. It
+ * scrolls sideways on a narrow screen instead of wrapping.
  */
 export const HubHeader: React.FC<{ needsYouCount?: number }> = ({ needsYouCount = 0 }) => {
   const { pathname } = useLocation();
   const active = hubTabFor(pathname);
   const { permissions, features } = useRoadmapAccess();
   const tools = hubToolLinks(permissions, features);
-  const me = useHubSignedIn();
 
-  const tab = (
-    key: Exclude<HubTab, "settings">,
-    label: string,
-    to: string,
-    extra?: React.ReactNode,
-  ) => (
+  const tab = (key: HubTab, label: string, to: string, extra?: React.ReactNode) => (
     <Link
       to={to}
       aria-current={active === key ? "page" : undefined}
-      className={`relative flex shrink-0 items-center gap-2 px-4 text-sm no-underline ${
+      className={`relative flex shrink-0 items-center gap-2 px-3 text-sm no-underline md:px-4 ${
         active === key ? "text-white" : "text-gray-300 hover:text-white"
       }`}
     >
@@ -137,10 +130,10 @@ export const HubHeader: React.FC<{ needsYouCount?: number }> = ({ needsYouCount 
   return (
     <header
       data-testid="product-hub-header"
-      className="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-6 overflow-x-auto whitespace-nowrap bg-gray-900 px-4 text-white md:px-6"
+      className="sticky top-0 z-10 flex h-12 shrink-0 items-center gap-4 overflow-x-auto whitespace-nowrap bg-gray-900 px-4 text-white md:gap-6"
     >
       <span className="shrink-0 text-sm font-semibold">{c.nav}</span>
-      <nav aria-label={c.nav} className="flex h-14 shrink-0 items-stretch">
+      <nav aria-label={c.nav} className="flex h-12 shrink-0 items-stretch">
         {tab("home", c.home, hubPath.home())}
         {tab(
           "needsYou",
@@ -156,31 +149,10 @@ export const HubHeader: React.FC<{ needsYouCount?: number }> = ({ needsYouCount 
           </span>,
         )}
         {tab("roadmap", c.roadmap, hubPath.roadmap())}
+        {tab("settings", c.settings, hubPath.settings())}
       </nav>
       <span className="flex-1" />
       {tools.length > 0 && <ToolsMenu links={tools} />}
-      <Link
-        to={hubPath.settings()}
-        aria-label={c.settings}
-        aria-current={active === "settings" ? "page" : undefined}
-        title={c.settings}
-        className={`relative flex h-11 w-11 shrink-0 items-center justify-center text-white hover:bg-gray-800 ${
-          active === "settings" ? "bg-gray-800" : ""
-        }`}
-      >
-        <SettingsIcon size={20} aria-hidden />
-        {active === "settings" && (
-          <span className="absolute inset-x-0 bottom-0 h-[3px] bg-[#78a9ff]" aria-hidden />
-        )}
-      </Link>
-      <span
-        role="img"
-        aria-label={c.signedInAs(me.name || c.you)}
-        title={me.name || undefined}
-        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#8a3ffc] text-[13px] font-semibold text-white"
-      >
-        {me.initials}
-      </span>
     </header>
   );
 };

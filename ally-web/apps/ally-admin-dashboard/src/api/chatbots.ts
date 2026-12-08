@@ -470,7 +470,12 @@ export const chatbotsApi = baseAPI.injectEndpoints({
 
     updateBotPageBrand: builder.mutation<
       BotPageView,
-      { id: string } & Partial<Omit<BotPageBrand, "accentContrast">> & { welcome?: string }
+      { id: string } & Partial<Omit<BotPageBrand, "accentContrast">> & {
+          welcome?: string;
+          /** CP1: the website bubble's position and words. */
+          bubblePosition?: "left" | "right";
+          bubbleLabel?: string;
+        }
     >({
       query: ({ id, ...body }) => ({
         url: ApiEndpoints.CHATBOTS.PAGE_BRAND(id),

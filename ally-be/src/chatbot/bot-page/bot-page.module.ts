@@ -33,6 +33,7 @@ import { BotPageRateLimitService } from './bot-page-rate-limit.service';
 import { BotPageVisitorService } from './bot-page-visitor.service';
 import { BotPageService } from './bot-page.service';
 import { TurnstileService } from './turnstile.service';
+import { NoWelcomeMedia, WELCOME_MEDIA_SOURCE } from './welcome-media';
 
 /**
  * The bot page (Agents v2, chunk 12b): a bot's branded chat link, the Bot page tab behind it, and
@@ -69,6 +70,8 @@ import { TurnstileService } from './turnstile.service';
   ],
   providers: [
     BotPageService,
+    // CP1: the welcome's picture or sound. MM1's library backs it once merged; none until then.
+    { provide: WELCOME_MEDIA_SOURCE, useClass: NoWelcomeMedia },
     BotPageAccessService,
     BotPageRateLimitService,
     BotPageVisitorService,

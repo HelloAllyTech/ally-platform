@@ -66,7 +66,8 @@ export function CrisisInfo({
   );
   return (
     <aside
-      className="bp-stack"
+      // CP1: one fixed style on every look; no preset, colour, font or cover reads into it.
+      className="bp-stack bp-crisis"
       aria-label={copy.crisis.title}
       data-testid="bp-crisis-info"
       data-compact={compact ? "true" : undefined}

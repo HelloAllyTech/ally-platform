@@ -11,7 +11,12 @@ export const SITE = "http://customer.test";
 export const LOCAL_NETWORK_OFF =
   "--disable-features=LocalNetworkAccessChecks,BlockInsecurePrivateNetworkRequests,PrivateNetworkAccessSendPreflights";
 
-export async function mockSite(page: Page, allowed = true): Promise<void> {
+export async function mockSite(
+  page: Page,
+  allowed = true,
+  // CP1: the bubble's colour, position and words.
+  config: Record<string, unknown> = {},
+): Promise<void> {
   const base = test.info().project.use.baseURL ?? "http://localhost:8081";
   await page.route(`${SITE}/**`, route =>
     route.fulfill({
@@ -39,6 +44,7 @@ export async function mockSite(page: Page, allowed = true): Promise<void> {
             logo: null,
             title: "Sunrise Mind",
             pageUrl: `${base}/b/sunrise-mind`,
+            ...config,
           }),
         })
       : route.fulfill({ status: 403, contentType: "application/json", body: "{}" }),

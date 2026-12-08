@@ -11,9 +11,10 @@ import { IdeaActions, IdeaFacts, IdeaLink, IdeaStatusChip, SimilarIdeas } from "
 import { IdeaPieces } from "./IdeaPieces";
 
 /**
- * One captured idea (`/product-hub/ideas/:id`): its state, the person's own words, what was
- * understood (editable), its pieces and their evidence (chunk 05), what's linked as evidence, ideas
- * that look similar, and the same action as Home.
+ * One captured idea (`/product-hub/ideas/:id`), in the right pane beside My ideas: its state, what
+ * was understood (editable) and the same action as Home, its pieces and their evidence (chunk 05)
+ * and the person's own words; on a wide screen, what's linked as evidence and ideas that look
+ * similar sit in a column beside them rather than at the bottom.
  * Only its owner can open it; anyone else gets "We couldn't find that idea."
  */
 export const IdeaPage: React.FC = () => {
@@ -23,11 +24,12 @@ export const IdeaPage: React.FC = () => {
   const frame = (children: React.ReactNode) => (
     <main
       data-testid="product-hub-idea"
-      className="mx-auto flex w-full max-w-[880px] flex-col gap-5 px-4 py-6 md:px-8 md:py-10"
+      className="flex w-full max-w-[1280px] flex-col gap-4 px-4 py-5 md:px-6"
     >
+      {/* My ideas is beside the idea from md up; a phone shows the idea alone. */}
       <Link
         to={hubPath.home()}
-        className="self-start text-sm text-primary-500 no-underline hover:underline"
+        className="self-start text-sm text-primary-500 no-underline hover:underline md:hidden"
       >
         ← {c.back}
       </Link>
@@ -62,48 +64,57 @@ export const IdeaPage: React.FC = () => {
         <IdeaStatusChip idea={idea} />
         <span>{c.captured(shortDate(idea.createdAt) ?? "")}</span>
       </div>
-      <section className="flex flex-col gap-4 border border-border-light bg-white p-4 md:p-6">
-        <IdeaFacts idea={idea} />
-        <IdeaActions idea={idea} />
-      </section>
-      <IdeaPieces ideaId={idea.id} />
-      <section className="flex flex-col gap-2">
-        <h2 className="m-0 text-base font-semibold text-typography-900">{c.theirWords}</h2>
-        <blockquote className="m-0 whitespace-pre-wrap border-l-4 border-primary-500 bg-white px-4 py-3 text-[15px] leading-relaxed text-typography-900">
-          {idea.words}
-        </blockquote>
-        {idea.source === "spoken" && (
-          <p className="m-0 text-xs text-typography-700">{c.spokenNote}</p>
-        )}
-      </section>
-      <section className="flex flex-col gap-2">
-        <h2 className="m-0 text-base font-semibold text-typography-900">{c.evidence}</h2>
-        {links.length ? (
-          <ul className="m-0 flex list-none flex-col gap-1 p-0">
-            {links.map(l => (
-              <li key={l.id} className="truncate text-sm">
-                <IdeaLink
-                  idea={{ id: l.id, title: l.title } as never}
-                  className="text-primary-500 no-underline hover:underline"
-                >
-                  {l.title}
-                </IdeaLink>
-                <span className="text-typography-700"> · {l.ownerName ?? homeCopy.someone}</span>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="m-0 text-sm text-typography-700">{c.noEvidence}</p>
-        )}
-      </section>
-      <section className="flex flex-col gap-2">
-        <h2 className="m-0 text-base font-semibold text-typography-900">{c.similar}</h2>
-        {similar.length ? (
-          <SimilarIdeas ideaId={idea.id} similar={similar} />
-        ) : (
-          <p className="m-0 text-sm text-typography-700">{c.noSimilar}</p>
-        )}
-      </section>
+      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="flex min-w-0 flex-col gap-4">
+          <section className="flex flex-col gap-4 border border-border-light bg-white p-4 md:p-5">
+            <IdeaFacts idea={idea} />
+            <IdeaActions idea={idea} />
+          </section>
+          <IdeaPieces ideaId={idea.id} />
+          <section className="flex flex-col gap-2">
+            <h2 className="m-0 text-base font-semibold text-typography-900">{c.theirWords}</h2>
+            <blockquote className="m-0 whitespace-pre-wrap border-l-4 border-primary-500 bg-white px-4 py-3 text-[15px] leading-relaxed text-typography-900">
+              {idea.words}
+            </blockquote>
+            {idea.source === "spoken" && (
+              <p className="m-0 text-xs text-typography-700">{c.spokenNote}</p>
+            )}
+          </section>
+        </div>
+        <aside className="flex min-w-0 flex-col gap-4">
+          <section className="flex flex-col gap-2 border border-border-light bg-white p-4">
+            <h2 className="m-0 text-sm font-semibold text-typography-900">{c.evidence}</h2>
+            {links.length ? (
+              <ul className="m-0 flex list-none flex-col gap-1 p-0">
+                {links.map(l => (
+                  <li key={l.id} className="truncate text-sm">
+                    <IdeaLink
+                      idea={{ id: l.id, title: l.title } as never}
+                      className="text-primary-500 no-underline hover:underline"
+                    >
+                      {l.title}
+                    </IdeaLink>
+                    <span className="text-typography-700">
+                      {" "}
+                      · {l.ownerName ?? homeCopy.someone}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="m-0 text-sm text-typography-700">{c.noEvidence}</p>
+            )}
+          </section>
+          <section className="flex flex-col gap-2 border border-border-light bg-white p-4">
+            <h2 className="m-0 text-sm font-semibold text-typography-900">{c.similar}</h2>
+            {similar.length ? (
+              <SimilarIdeas ideaId={idea.id} similar={similar} />
+            ) : (
+              <p className="m-0 text-sm text-typography-700">{c.noSimilar}</p>
+            )}
+          </section>
+        </aside>
+      </div>
     </>,
   );
 };

@@ -8,6 +8,8 @@ export enum BotImageKind {
   SHARE = 'share',
   LANDING = 'landing',
   PERSON = 'person',
+  /** CP1: the assistant's picture beside its replies on the chat page. */
+  AVATAR = 'avatar',
 }
 
 export enum BotImageStatus {

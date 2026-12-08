@@ -51,6 +51,11 @@ export interface BotDraft {
    * they added, staged like every other answer-shaping field (`safety-pack/owner-rules.ts`).
    */
   packRules?: import('../safety-pack/owner-rules').PackRulesState;
+  /**
+   * CP1: the chat page's look, staged like the other answer-shaping fields once the assistant has
+   * gone live (published by Publish changes). Absent until the working copy first syncs with live.
+   */
+  pageLook?: import('../../chatbot/bot-page/page-look-value').PageLook;
   branding: BotPageBranding;
   access: {
     mode: BotDraftAccessMode;
