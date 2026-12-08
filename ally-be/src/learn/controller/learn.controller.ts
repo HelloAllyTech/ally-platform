@@ -123,6 +123,8 @@ import { EndScenarioSessionRequestBodyDto } from '../dto/end-scenario-session-re
 import { StartV2VTestSessionDto } from '../dto/start-v2v-test-session.dto';
 import { RequireFeatureToggle } from 'src/auth/decorators/feature-toggle.decorator';
 import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
+import { FeatureToggleService } from 'src/authorization/service/feature-toggle.service';
+import { AgentBuilderField } from '../enum/agent-builder-field.enum';
 
 @ApiTags('Learn')
 @ApiBearerAuth()
@@ -138,6 +140,7 @@ export class LearnController {
     private readonly ttsCatalogService: TtsCatalogService,
     private readonly videoActorCatalogService: VideoActorCatalogService,
     private readonly scenarioService: ScenarioService,
+    private readonly featureToggleService: FeatureToggleService,
     private readonly scenarioSessionService: ScenarioSessionService,
     private readonly scenarioTenantService: ScenarioTenantService,
     private readonly triggerWarningService: TriggerWarningsService,
@@ -518,8 +521,19 @@ export class LearnController {
   @AuthPermissions([PERMISSIONS.EDIT_SCENARIO])
   @Post('agent-builder/generate-field')
   async generateAgentBuilderField(
+    @CurrentUser() tokenUser: TokenUser,
     @Body() dto: GenerateAgentBuilderFieldDto,
   ): Promise<GenerateAgentBuilderFieldResponseDto> {
+    // Only the assessment field changes a library (it may add behaviours to the competency):
+    // a shared competency's library needs the Competencies toggle, as the Competencies tab does.
+    if (dto.field === AgentBuilderField.ASSESSMENT) {
+      const mayChangeSharedCompetency = await this.featureToggleService
+        .hasToggle(tokenUser.id, FeatureToggleKey.COMPETENCIES)
+        .catch(() => false);
+      return this.scenarioService.generateAgentBuilderField(dto, {
+        mayChangeSharedCompetency,
+      });
+    }
     return this.scenarioService.generateAgentBuilderField(dto);
   }
 

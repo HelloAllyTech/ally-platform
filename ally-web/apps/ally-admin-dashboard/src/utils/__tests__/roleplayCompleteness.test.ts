@@ -76,6 +76,32 @@ describe("roleplayCompletenessProblems", () => {
     ]);
   });
 
+  it("expects both kinds of scored behaviour and the timer when the plan set them", () => {
+    const values = {
+      ...complete(),
+      behaviorInstructions: [{ category: "SHOULD_DO", behaviors: [{ id: "b1" }] }],
+      timerMode: false,
+    };
+    expect(check(values, { expectScoring: true, expectTimer: true })).toEqual([
+      "Scoring: no should-not-do behaviour",
+      "Timer: not set",
+    ]);
+    expect(
+      check(
+        {
+          ...values,
+          behaviorInstructions: [
+            { category: "SHOULD_DO", behaviors: [{ id: "b1" }] },
+            { category: "SHOULD_NOT_DO", behaviors: [{ id: "b2" }] },
+          ],
+          timerMode: true,
+          maxTimeValue: "00:12:00",
+        },
+        { expectScoring: true, expectTimer: true },
+      ),
+    ).toEqual([]);
+  });
+
   it("asks one opening line when the plan's line is the only one, and skips what is off", () => {
     const values = {
       ...complete(),

@@ -6,6 +6,7 @@ import { toast } from "sonner";
 
 import { AutoExpandableTextarea } from "@ally-ui-mono/ui-shared";
 import {
+  AgentBuilderAssessment,
   AgentBuilderCharacterSuggestions,
   ROLEPLAY_MODES,
   RoleplayDesign,
@@ -21,6 +22,7 @@ import {
 } from "@api";
 import { en, FORM_FIELD_IDS, NEW_SIMULATION_MAIN_AGENT_PROMPT_CODE } from "@constants";
 import { RoleplayInterviewGeneration } from "@types";
+import { timerForDuration } from "@utils/agentBuilderAssessment";
 import {
   ModeRecommendation,
   recommendMode,
@@ -185,6 +187,11 @@ interface AgentBuilderCopilotWizardProps {
   onShowForm?: () => void;
   /** Called as generation starts, so the page can bring the form in to fill live. */
   onGenerationStart?: () => void;
+  /**
+   * The library events the build's Assessment Designer picked for an approved plan. Events are
+   * not form fields (the editor keeps them on the event map), so the editor puts them there.
+   */
+  onAssessmentEvents?: (events: AgentBuilderAssessment["events"]) => void;
   /** The roleplay being edited, once saved: the interview is kept with it. */
   scenarioId?: number | null;
   /** Where the tab starts: the interview (default) or the six quick steps. */
@@ -310,6 +317,7 @@ export const AgentBuilderCopilotWizard: React.FC<AgentBuilderCopilotWizardProps>
   layout = "split",
   onShowForm,
   onGenerationStart,
+  onAssessmentEvents,
   scenarioId,
   defaultFlow = "interview",
 }) => {
@@ -811,6 +819,19 @@ export const AgentBuilderCopilotWizard: React.FC<AgentBuilderCopilotWizardProps>
         /* a new character is written from the description instead */
       }
     }
+    // The plan's length sets the timer, a little over it so the last exchange is not cut off;
+    // the voice agent ends the session when it runs out.
+    const timer = timerForDuration(generation.lengthMinutes);
+    if (timer) {
+      formMethods.setValue(FORM_FIELD_IDS.TIMER_MODE, true, {
+        shouldDirty: true,
+        shouldValidate: false,
+      });
+      formMethods.setValue(FORM_FIELD_IDS.MAX_TIME_VALUE, timer, {
+        shouldDirty: true,
+        shouldValidate: false,
+      });
+    }
     const states =
       picked?.states === false ? [] : layOutPlanStates(generation.states, generation.mode);
     if (states.length) {
@@ -859,7 +880,14 @@ export const AgentBuilderCopilotWizard: React.FC<AgentBuilderCopilotWizardProps>
         ...(generation.persona && !libraryCharacter ? { persona: generation.persona } : {}),
         ...(generation.moments?.length ? { moments: generation.moments } : {}),
         ...(generation.temptations?.length ? { temptations: generation.temptations } : {}),
+        ...(generation.passCriteria ? { passCriteria: generation.passCriteria } : {}),
+        ...(generation.learningMoments?.length
+          ? { learningMoments: generation.learningMoments }
+          : {}),
       },
+      ...(generation.competencyId ? { competencyId: generation.competencyId } : {}),
+      ...(onAssessmentEvents ? { onAssessmentEvents } : {}),
+      ...(timer ? { timerFromPlan: true } : {}),
     });
   };
 

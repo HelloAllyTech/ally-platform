@@ -116,6 +116,15 @@ export interface RoleplayInterviewGeneration {
   persona?: { name?: string; age?: number; gender?: string };
   moments?: string[];
   temptations?: string[];
+  /** The plan's pass criteria, scored as behaviours by the build's Assessment Designer. */
+  passCriteria?: { helpful: string[]; unhelpful: string[] };
+  /** The plan's moments, structured. */
+  learningMoments?: {
+    opening: string;
+    targetBehaviour?: string;
+    temptation?: string;
+    state?: string;
+  }[];
 }
 
 /** A persisted transcript row, as GET sessions/:id returns it. */

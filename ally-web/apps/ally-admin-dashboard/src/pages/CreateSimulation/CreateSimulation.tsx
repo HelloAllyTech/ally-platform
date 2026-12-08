@@ -16,7 +16,9 @@ import {
   useUpdateScenarioVersionMutation,
   usePublishScenarioVersionMutation,
   useGetScenarioVersionsQuery,
+  useMapScenarioEventsMutation,
 } from "@api";
+import type { AgentBuilderAssessment } from "@api";
 import { ArrowDown, DoubleArrowRight, WarningAlt } from "@assets";
 import {
   ActionConfirmationPopup,
@@ -80,6 +82,7 @@ import {
   isNonEmptyArray,
   validateTimeRange,
 } from "@utils";
+import { assessmentEventEntries, mergeMappedEvents } from "@utils/agentBuilderAssessment";
 
 import { useIsMappingMemories } from "../../components/memories/memoriesMappingStatus";
 
@@ -994,6 +997,43 @@ export const CreateSimulation: FC<CreateSimulationProps> = ({ viewMode = false }
   // Debounced version to prevent duplicate simulation creation (500ms delay)
   const saveSimulationChanges = useDebounce(saveSimulationChangesCore, 500);
 
+  // Roleplay Pilot phase 2: the library events the build's Assessment Designer picked go on the
+  // event map. A draft version keeps its events on its config (the event table's version mode);
+  // a live roleplay maps them on the server; a roleplay not saved yet holds them until it is.
+  const [mapScenarioEvents] = useMapScenarioEventsMutation();
+  const pendingAssessmentEventsRef = useRef<AgentBuilderAssessment["events"] | null>(null);
+  const placeAssessmentEvents = useCallback(
+    (events: AgentBuilderAssessment["events"]): boolean => {
+      const entries = assessmentEventEntries(events);
+      if (!entries.length) return true;
+      if (activeVersionId) {
+        const merged = mergeMappedEvents(draftMappedEventsRef.current ?? versionEvents, entries);
+        draftMappedEventsRef.current = merged;
+        setVersionEvents(merged);
+        saveSimulationChanges(SimulationStatus.DRAFT, { silent: true });
+        return true;
+      }
+      if (simulationId) {
+        mapScenarioEvents({ scenarioId: Number(simulationId), events: entries })
+          .unwrap()
+          .catch(() => toast.error(en.simulation.agentBuilderEventsFailed));
+        return true;
+      }
+      return false;
+    },
+    [activeVersionId, versionEvents, simulationId, mapScenarioEvents, saveSimulationChanges],
+  );
+  const handleAssessmentEvents = useCallback(
+    (events: AgentBuilderAssessment["events"]) => {
+      if (!placeAssessmentEvents(events)) pendingAssessmentEventsRef.current = events;
+    },
+    [placeAssessmentEvents],
+  );
+  useEffect(() => {
+    const pending = pendingAssessmentEventsRef.current;
+    if (pending && placeAssessmentEvents(pending)) pendingAssessmentEventsRef.current = null;
+  }, [placeAssessmentEvents]);
+
   // Persist the current draft/live edits before switching versions. Autosave
   // only runs on a 10s interval, so without this a quick switch would discard
   // any field changes (e.g. Skill version) made since the last tick when the
@@ -1364,6 +1404,7 @@ export const CreateSimulation: FC<CreateSimulationProps> = ({ viewMode = false }
                     layout={copilotFocus ? "focus" : "split"}
                     onShowForm={() => setShowCopilotForm(true)}
                     onGenerationStart={handleAgentBuilderBuildStart}
+                    onAssessmentEvents={handleAssessmentEvents}
                     scenarioId={simulationId ? Number(simulationId) : null}
                   />
                 </div>

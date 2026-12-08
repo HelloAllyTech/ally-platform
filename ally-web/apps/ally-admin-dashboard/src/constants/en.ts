@@ -532,6 +532,8 @@ export const en = {
     takeOfflineTitleItalic: "offline?",
     takeOfflineDescription:
       "Saving it as a draft takes it offline for learners until you publish it again. To keep it live, use Publish instead.",
+    agentBuilderEventsFailed:
+      "The agent picked events for this roleplay but couldn't add them. Add them in Advanced Settings.",
     saveAsDraft: "Save as draft",
     keepEditing: "Keep editing",
     versions: {

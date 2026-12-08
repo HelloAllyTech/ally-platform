@@ -4,6 +4,7 @@ import { UseFormReturn } from "react-hook-form";
 
 import {
   AgentBuilderApprovedPlan,
+  AgentBuilderAssessment,
   AgentBuilderEstablishedContext,
   AgentBuilderField,
   AgentBuilderSpokenLanguage,
@@ -28,12 +29,13 @@ import { useIsPlaceholderUsed, useResolvedPrimaryLanguageId } from "@hooks";
 // that renders this hook (its own test included, where the store initializes
 // against a mocked `@api` and deadlocks).
 import { applyAgentBuilderField, readEstablishedContext } from "@utils/agentBuilderApply";
-import { roleplayCompletenessProblems } from "@utils/roleplayCompleteness";
+import { assessmentSummary } from "@utils/agentBuilderAssessment";
 import {
   describeVoicePicks,
   pickVoicesForLanguages,
   toCastPicks,
 } from "@utils/agentBuilderVoicePick";
+import { roleplayCompletenessProblems } from "@utils/roleplayCompleteness";
 
 import { coverUrlOf, generateRoleplayCover } from "./roleplayCover";
 
@@ -145,7 +147,18 @@ export interface GenerationInputs {
    * this roleplay (only a cover the trainer put on stays), and their cast sheet keeps the face.
    */
   libraryCover?: { characterId: string; coverImageUrl?: string | null };
+  /**
+   * The roleplay's competency. With an approved plan's pass criteria, the Assessment Designer
+   * turns them into scored behaviours from this competency's library and picks library events.
+   */
+  competencyId?: string;
+  /** Receives the library events the Assessment Designer picked, to put on the event map. */
+  onAssessmentEvents?: (events: AgentBuilderAssessment["events"]) => void;
+  /** The timer was set from the plan's length: the completeness check expects it. */
+  timerFromPlan?: boolean;
 }
+
+const ASSESSMENT_TASK = { key: "assessment", label: "Scoring: behaviours and events" };
 
 /** The challenge description's other language tabs, translated once the batch is in. */
 const TRANSLATE_TASK = {
@@ -378,12 +391,28 @@ export const useAgentBuilderGeneration = (formMethods: UseFormReturn<any>) => {
         applyAgentBuilderField("title", inputs.title, formMethods, { validate: false });
       }
       const withCover = inputs.generateCover !== false;
+      // The Assessment Designer needs the plan's pass criteria and a competency; it depends on
+      // no other field, so it runs from the start.
+      const withAssessment = Boolean(
+        inputs.competencyId &&
+        ((inputs.approvedPlan?.passCriteria?.helpful.length ?? 0) > 0 ||
+          (inputs.approvedPlan?.passCriteria?.unhelpful.length ?? 0) > 0),
+      );
       setTasks([
         ...plan.map(t => ({
           ...t,
           key: t.field,
           status: (isStageOne(t.field) ? "active" : "waiting") as GenerationTaskStatus,
         })),
+        ...(withAssessment
+          ? [
+              {
+                ...ASSESSMENT_TASK,
+                field: "assessment" as AgentBuilderField,
+                status: "active" as GenerationTaskStatus,
+              },
+            ]
+          : []),
         ...(withCover ? [{ ...COVER_TASK, status: "waiting" as GenerationTaskStatus }] : []),
       ]);
       setPhase("running");
@@ -424,6 +453,9 @@ export const useAgentBuilderGeneration = (formMethods: UseFormReturn<any>) => {
           ...(task.field === "knowledge_sources"
             ? { numKnowledgeSources: DEFAULT_KNOWLEDGE_SOURCES }
             : {}),
+          ...(task.field === "assessment" && inputs.competencyId
+            ? { competencyId: inputs.competencyId }
+            : {}),
           ...(task.field === "states" && inputs.roleplayMode
             ? { roleplayMode: inputs.roleplayMode }
             : {}),
@@ -451,8 +483,12 @@ export const useAgentBuilderGeneration = (formMethods: UseFormReturn<any>) => {
             });
             const problems =
               applied && res.check && !res.check.complete ? res.check.problems : undefined;
+            const assessment =
+              task.field === "assessment" && applied ? (res.value as AgentBuilderAssessment) : null;
+            if (assessment?.events.length) inputs.onAssessmentEvents?.(assessment.events);
             patchTask(task.key, {
               status: applied ? "done" : "empty",
+              ...(assessment ? { label: assessmentSummary(assessment) } : {}),
               ...(problems?.length ? { problems } : {}),
             });
             return undefined;
@@ -652,6 +688,10 @@ export const useAgentBuilderGeneration = (formMethods: UseFormReturn<any>) => {
       foundation = Promise.allSettled([personaRun, challengeDescRun]).then(() =>
         abortedRef.current ? undefined : readEstablishedContext(formMethods),
       );
+
+      if (withAssessment) {
+        runsByField.set("assessment", runTask({ key: ASSESSMENT_TASK.key, field: "assessment" }));
+      }
 
       for (const { field } of plan.filter(t => !isStageOne(t.field))) {
         runsByField.set(field, runAfterFoundation({ key: field, field }));
@@ -909,6 +949,8 @@ export const useAgentBuilderGeneration = (formMethods: UseFormReturn<any>) => {
               inputs.statesOnForm || plan.some(t => t.field === STATES_FIELD.field),
             ),
             approvedOpening: Boolean(inputs.approvedPlan?.openingLine?.trim()),
+            expectScoring: withAssessment,
+            expectTimer: Boolean(inputs.timerFromPlan),
           }),
         );
         // Validate once now the batch is applied, so mandatory-field state and

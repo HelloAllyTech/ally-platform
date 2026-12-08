@@ -163,6 +163,7 @@ describe('ScenarioService', () => {
     const mockSessionEventSharedService = {
       findByIds: jest.fn(),
       findSessionEventById: jest.fn(),
+      listForAssessmentDesign: jest.fn().mockResolvedValue([]),
     };
 
     const mockSessionEventTranslationService = {
@@ -330,6 +331,8 @@ describe('ScenarioService', () => {
       getCompetency: jest.fn(),
       getCompetencies: jest.fn(),
       createCompetency: jest.fn(),
+      ensureBehavioursByName: jest.fn().mockResolvedValue(new Map()),
+      addBehavioursToCompetency: jest.fn().mockResolvedValue(undefined),
     };
 
     const mockAutofillService = {
@@ -7582,6 +7585,138 @@ describe('ScenarioService', () => {
       expect(renderedBrief()).toBe(
         `${brief}\n\n${agentBuilderLimitNote(AgentBuilderField.ROLE_INSTRUCTION)}`,
       );
+    });
+  });
+
+  describe('generateAgentBuilderField — Assessment Designer (Roleplay Pilot phase 2)', () => {
+    const competencyId = '11111111-1111-4111-8111-111111111111';
+    const plan = {
+      passCriteria: { helpful: ['Asks directly'], unhelpful: ['Reassures'] },
+      learningMoments: [
+        { opening: 'She jokes about not waking up', state: 'Guarded' },
+      ],
+    };
+    let competencies: Record<string, jest.Mock>;
+
+    beforeEach(() => {
+      competencies = (service as any).competencyService;
+      competencies.getCompetencyBehaviours.mockResolvedValue({
+        helpful: [{ id: 'h1', name: 'Reflects feelings' }],
+        unhelpful: [],
+      });
+      sessionEventSharedService.listForAssessmentDesign.mockResolvedValue([
+        { id: 'e1', name: 'Risk disclosure', description: 'risk' } as any,
+      ]);
+      competencies.ensureBehavioursByName.mockResolvedValue(
+        new Map([
+          ['asks directly about suicide', 'n1'],
+          ['offers quick reassurance', 'n2'],
+        ]),
+      );
+    });
+
+    const answer = {
+      shouldDo: [
+        { behaviour: 'Reflects feelings', moment: 'She jokes', score: 10 },
+        { behaviour: 'Asks directly about suicide', moment: 'She jokes' },
+      ],
+      shouldNotDo: [
+        { behaviour: 'Offers quick reassurance', moment: 'She jokes' },
+      ],
+      events: [{ id: 'e1', reason: 'disclosure' }],
+    };
+
+    it('reuses library behaviours, creates the rest and adds them to a custom competency', async () => {
+      autofillService.generateContentFromPrompt.mockResolvedValue(
+        answer as any,
+      );
+      competencies.getCompetency.mockResolvedValue({ isCustom: true });
+
+      const result = await service.generateAgentBuilderField({
+        field: AgentBuilderField.ASSESSMENT,
+        actorDescription: 'Meera',
+        competencyId,
+        approvedPlan: plan,
+      });
+
+      const variables =
+        autofillService.generateContentFromPrompt.mock.calls[0][1];
+      expect(variables.passCriteria).toContain('helpful: Asks directly');
+      expect(variables.libraryBehaviours).toBe('HELPFUL | Reflects feelings');
+      expect(variables.libraryEvents).toContain('e1 | Risk disclosure');
+      expect(competencies.ensureBehavioursByName).toHaveBeenCalledWith([
+        'Asks directly about suicide',
+        'Offers quick reassurance',
+      ]);
+      expect(competencies.addBehavioursToCompetency).toHaveBeenCalledWith(
+        competencyId,
+        [
+          { behaviorId: 'n1', type: 'HELPFUL' },
+          { behaviorId: 'n2', type: 'UNHELPFUL' },
+        ],
+      );
+      expect(result.value).toEqual({
+        behaviours: [
+          expect.objectContaining({ id: 'h1', created: false, score: 10 }),
+          expect.objectContaining({ id: 'n1', created: true }),
+          expect.objectContaining({
+            id: 'n2',
+            category: 'SHOULD_NOT_DO',
+            score: -10,
+          }),
+        ],
+        events: [{ id: 'e1', name: 'Risk disclosure', reason: 'disclosure' }],
+        linkedToCompetency: true,
+      });
+      expect(result.check).toEqual({
+        complete: true,
+        problems: [],
+        repaired: false,
+      });
+    });
+
+    it('leaves a shared competency alone without the Competencies toggle', async () => {
+      autofillService.generateContentFromPrompt.mockResolvedValue(
+        answer as any,
+      );
+      competencies.getCompetency.mockResolvedValue({ isCustom: false });
+
+      const result = await service.generateAgentBuilderField({
+        field: AgentBuilderField.ASSESSMENT,
+        actorDescription: 'Meera',
+        competencyId,
+        approvedPlan: plan,
+      });
+
+      expect(competencies.addBehavioursToCompetency).not.toHaveBeenCalled();
+      expect((result.value as any).linkedToCompetency).toBe(false);
+      expect((result.value as any).behaviours).toHaveLength(3);
+    });
+
+    it('repairs once when a kind of behaviour is missing, then names what is still wrong', async () => {
+      autofillService.generateContentFromPrompt.mockResolvedValue({
+        shouldDo: [{ behaviour: 'Reflects feelings', moment: 'She jokes' }],
+      } as any);
+
+      const result = await service.generateAgentBuilderField({
+        field: AgentBuilderField.ASSESSMENT,
+        actorDescription: 'Meera',
+        competencyId,
+        approvedPlan: plan,
+      });
+
+      expect(autofillService.generateContentFromPrompt).toHaveBeenCalledTimes(
+        2,
+      );
+      expect(
+        autofillService.generateContentFromPrompt.mock.calls[1][1]
+          .actorDescription,
+      ).toContain('rejected: no should-not-do behaviour');
+      expect(result.check).toEqual({
+        complete: false,
+        problems: ['no should-not-do behaviour'],
+        repaired: true,
+      });
     });
   });
 

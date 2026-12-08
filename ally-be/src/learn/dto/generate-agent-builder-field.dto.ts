@@ -9,6 +9,7 @@ import {
   IsNumber,
   IsOptional,
   IsString,
+  IsUUID,
   Max,
   MaxLength,
   Min,
@@ -107,6 +108,47 @@ export class EstablishedContextDto {
  * with the approved line (translated into the language being written), and the role instruction
  * always lists the moments and temptations the character must create.
  */
+/** A learning moment of the approved plan (the roleplay agent's plan). */
+export class ApprovedPlanMomentDto {
+  @ApiProperty({ description: 'What the character says or does' })
+  @IsString()
+  @MaxLength(1000)
+  opening!: string;
+
+  @ApiPropertyOptional({ description: 'The behaviour the moment calls for' })
+  @IsString()
+  @MaxLength(500)
+  @IsOptional()
+  targetBehaviour?: string;
+
+  @ApiPropertyOptional({ description: 'The unhelpful response it invites' })
+  @IsString()
+  @MaxLength(500)
+  @IsOptional()
+  temptation?: string;
+
+  @ApiPropertyOptional({ description: 'The state where it becomes available' })
+  @IsString()
+  @MaxLength(200)
+  @IsOptional()
+  state?: string;
+}
+
+/** The approved plan's pass criteria: what a helpful and an unhelpful learner does. */
+export class ApprovedPlanPassCriteriaDto {
+  @ApiProperty({ type: [String] })
+  @IsArray()
+  @IsString({ each: true })
+  @MaxLength(500, { each: true })
+  helpful!: string[];
+
+  @ApiProperty({ type: [String] })
+  @IsArray()
+  @IsString({ each: true })
+  @MaxLength(500, { each: true })
+  unhelpful!: string[];
+}
+
 export class ApprovedPlanDto {
   @ApiProperty({ required: false })
   @IsString()
@@ -133,6 +175,26 @@ export class ApprovedPlanDto {
   @MaxLength(1000, { each: true })
   @IsOptional()
   temptations?: string[];
+
+  @ApiPropertyOptional({
+    type: ApprovedPlanPassCriteriaDto,
+    description: 'The assessment field turns these into scored behaviour rows',
+  })
+  @ValidateNested()
+  @Type(() => ApprovedPlanPassCriteriaDto)
+  @IsOptional()
+  passCriteria?: ApprovedPlanPassCriteriaDto;
+
+  @ApiPropertyOptional({
+    type: [ApprovedPlanMomentDto],
+    description:
+      'The learning moments, structured (the assessment field ties each behaviour to one)',
+  })
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => ApprovedPlanMomentDto)
+  @IsOptional()
+  learningMoments?: ApprovedPlanMomentDto[];
 }
 
 export class GenerateAgentBuilderFieldDto {
@@ -271,6 +333,15 @@ export class GenerateAgentBuilderFieldDto {
   @IsOptional()
   approvedPlan?: ApprovedPlanDto;
 
+  @ApiPropertyOptional({
+    description:
+      "The roleplay's competency (the assessment field reads its behaviour library, and links " +
+      'a behaviour it had to create, where the caller may change that competency).',
+  })
+  @IsUUID()
+  @IsOptional()
+  competencyId?: string;
+
   @ApiProperty({
     description: 'Model override for generation',
     required: false,
@@ -319,7 +390,8 @@ export class GenerateAgentBuilderFieldResponseDto {
       '(written in the requested `languageId`, which the frontend keys them ' +
       'under); [{languageId,label,code}] for spoken_languages; ' +
       '[{languageId,languageLabel,voiceId,voiceName,voiceGender}] for ' +
-      'language_voices.',
+      'language_voices; {behaviours:[{id,name,category,score,moment,created}], ' +
+      'events:[{id,name,reason}], linkedToCompetency} for assessment.',
   })
   value!: unknown;
 

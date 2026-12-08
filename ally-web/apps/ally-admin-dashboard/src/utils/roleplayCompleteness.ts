@@ -29,6 +29,10 @@ export interface CompletenessInputs {
   expectStates: boolean;
   /** The approved plan's opening line is the only opening dialogue, by design. */
   approvedOpening: boolean;
+  /** The Assessment Designer ran: the rubric needs a should-do and a should-not-do behaviour. */
+  expectScoring?: boolean;
+  /** The timer was set from the plan's length: it must be on with a value. */
+  expectTimer?: boolean;
 }
 
 const plain = (value: unknown): string =>
@@ -59,6 +63,8 @@ export const roleplayCompletenessProblems = ({
   primaryLanguageId,
   expectStates,
   approvedOpening,
+  expectScoring = false,
+  expectTimer = false,
 }: CompletenessInputs): string[] => {
   const problems: string[] = [];
   const text = (key: string, label: string, sentence: boolean) => {
@@ -103,6 +109,26 @@ export const roleplayCompletenessProblems = ({
 
   if (values.remindersEnabled !== false && lineCount(values[FORM_FIELD_IDS.REMINDERS]) === 0) {
     problems.push("Reminders: none");
+  }
+
+  if (expectScoring) {
+    const rows = Array.isArray(values[FORM_FIELD_IDS.BEHAVIOR_INSTRUCTIONS])
+      ? (values[FORM_FIELD_IDS.BEHAVIOR_INSTRUCTIONS] as {
+          category?: string;
+          behaviors?: unknown[];
+        }[])
+      : [];
+    const scored = (category: string) =>
+      rows.some(r => r?.category === category && (r.behaviors ?? []).length > 0);
+    if (!scored("SHOULD_DO")) problems.push("Scoring: no should-do behaviour");
+    if (!scored("SHOULD_NOT_DO")) problems.push("Scoring: no should-not-do behaviour");
+  }
+
+  if (
+    expectTimer &&
+    !(values[FORM_FIELD_IDS.TIMER_MODE] === true && plain(values[FORM_FIELD_IDS.MAX_TIME_VALUE]))
+  ) {
+    problems.push("Timer: not set");
   }
 
   const voices = (values.languageVoices ?? {}) as Record<string, unknown>;

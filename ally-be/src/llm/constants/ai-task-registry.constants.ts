@@ -1844,7 +1844,11 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
       'spoken languages costs three sets of those. Two further calls are ' +
       'sequenced rather than parallel: `spoken_languages` decides which ' +
       'languages to fan out over, and `language_voices` then casts a voice ' +
-      'per language from the voice catalog. Also invoked server-side by ' +
+      'per language from the voice catalog (narrowed in code to voices of ' +
+      "the character's gender). With an approved roleplay plan, `assessment` " +
+      '(the Assessment Designer) turns its pass criteria and moments into ' +
+      'scored behaviours and picks library events, with one repair call. ' +
+      'Also invoked server-side by ' +
       'Course Copilot (AgentBuilderChainService) for each new roleplay a ' +
       'course needs — the same chain, tagged with courseCopilotSessionId.',
     kind: AiTaskKind.COMPLETION,

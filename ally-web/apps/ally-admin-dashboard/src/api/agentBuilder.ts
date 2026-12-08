@@ -16,7 +16,8 @@ export type AgentBuilderField =
   | "linguistic_style_samples"
   | "allowed_filler_words"
   | "spoken_languages"
-  | "language_voices";
+  | "language_voices"
+  | "assessment";
 
 /** Mirrors the server's EstablishedContextDto. */
 export interface AgentBuilderApprovedPlan {
@@ -24,6 +25,35 @@ export interface AgentBuilderApprovedPlan {
   persona?: { name?: string; age?: number; gender?: string };
   moments?: string[];
   temptations?: string[];
+  /** The plan's pass criteria: the `assessment` field scores them as behaviours. */
+  passCriteria?: { helpful: string[]; unhelpful: string[] };
+  /** The plan's moments, structured: `assessment` ties each behaviour to one. */
+  learningMoments?: AgentBuilderPlanMoment[];
+}
+
+export interface AgentBuilderPlanMoment {
+  opening: string;
+  targetBehaviour?: string;
+  temptation?: string;
+  state?: string;
+}
+
+/** The `assessment` field's value (Roleplay Pilot phase 2, the Assessment Designer). */
+export interface AgentBuilderAssessment {
+  behaviours: {
+    /** A behaviour-library id. */
+    id: string;
+    name: string;
+    category: "SHOULD_DO" | "SHOULD_NOT_DO";
+    score: number;
+    /** The plan's moment it is scored at. */
+    moment: string;
+    /** New to the competency's library, written for this roleplay. */
+    created: boolean;
+  }[];
+  events: { id: string; name: string; reason: string }[];
+  /** The new behaviours were also added to the competency's library. */
+  linkedToCompetency: boolean;
 }
 
 export interface AgentBuilderEstablishedContext {
@@ -109,6 +139,8 @@ export interface GenerateAgentBuilderFieldRequest {
    * role instruction lists the moments and temptations.
    */
   approvedPlan?: AgentBuilderApprovedPlan;
+  /** `assessment` only: the roleplay's competency, whose behaviour library it reads. */
+  competencyId?: string;
   /**
    * `states` only: the roleplay mode picked in the wizard. The server lays the states out for it
    * (a rupture state below 0, then bands sized for the mode).

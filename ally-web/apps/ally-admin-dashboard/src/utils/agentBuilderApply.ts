@@ -7,6 +7,7 @@ import type {
   AgentBuilderPersona,
   AgentBuilderState,
 } from "@api";
+import type { AgentBuilderAssessment } from "@api";
 import {
   ALLOWED_FILLER_WORDS_FIELD,
   ALLOWED_FILLER_WORDS_MAX,
@@ -15,6 +16,8 @@ import {
   uniqueFillerNamesPreserveOrder,
 } from "@components/linguistic-style-samples/scenarioLanguageUtils";
 import { DEFAULT_LANGUAGE, FORM_FIELD_IDS, GENDER_OPTIONS } from "@constants";
+
+import { assessmentBehaviourRows } from "./agentBuilderAssessment";
 
 /**
  * Applies ONE Agent Builder Copilot field result to the shared react-hook-form
@@ -244,6 +247,20 @@ export const applyAgentBuilderField = (
     // per-language fan-out and never applies it.
     case "spoken_languages":
       return null;
+
+    // The Assessment Designer's behaviours replace the scoring rubric. Written without marking
+    // the field dirty: the Competency picker reads a dirty table that differs from the
+    // competency as a hand edit and forks a custom competency; clean, it takes these rows as
+    // the new baseline. (The form is dirty anyway from the other fields, so it still saves.)
+    case "assessment": {
+      const rows = assessmentBehaviourRows(value as AgentBuilderAssessment);
+      if (rows.length === 0) return null;
+      formMethods.setValue(FORM_FIELD_IDS.BEHAVIOR_INSTRUCTIONS, rows, {
+        shouldDirty: false,
+        shouldValidate: validate,
+      });
+      return "Scoring rubric";
+    }
 
     default:
       return null;

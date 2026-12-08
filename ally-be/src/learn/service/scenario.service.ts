@@ -54,6 +54,17 @@ import {
   STATE_AWARE_MAIN_PROMPTS,
 } from '../util/roleplay-design.util';
 import {
+  AgentBuilderAssessment,
+  AssessmentDesign,
+  AssessmentLibrary,
+  assessmentMomentCount,
+  assessmentPromptInputs,
+  checkAssessmentDesign,
+  parseAssessmentDesign,
+} from '../util/agent-builder-assessment.util';
+import { CompetencyBehaviorType } from '../enum/competency-behavior.enum';
+import { voicesMatchingGender } from '../util/voice-casting.util';
+import {
   approvedOpeningLine,
   roleInstructionBodyBudget,
   shortenAtSentence,
@@ -4191,9 +4202,16 @@ export class ScenarioService {
    */
   async generateAgentBuilderField(
     dto: GenerateAgentBuilderFieldDto,
-    options?: { usageMetadata?: Record<string, any> },
+    options?: {
+      usageMetadata?: Record<string, any>;
+      /** The caller may change a shared competency's library (the Competencies toggle). */
+      mayChangeSharedCompetency?: boolean;
+    },
   ): Promise<GenerateAgentBuilderFieldResponseDto> {
     const field = dto.field;
+    if (field === AgentBuilderField.ASSESSMENT) {
+      return this.designAgentBuilderAssessment(dto, options);
+    }
     // Roleplay Pilot phase 1: every field is checked against its contract (length, size, a
     // finished last sentence, counts). A failing answer gets one repair call told what was
     // wrong; what is still wrong is returned as `check.problems`, never dropped silently.
@@ -4251,6 +4269,148 @@ export class ScenarioService {
       repaired: true,
     };
     return { field, value: fitted.value as any, check };
+  }
+
+  /**
+   * Roleplay Pilot phase 2, the Assessment Designer: the approved plan's pass criteria and moments
+   * become scored behaviours (library names reused, missing ones created) and the event library's
+   * matching events are picked. Checked in code like every field: one repair call when a kind of
+   * behaviour is missing or behaviours are not tied to moments, then named problems.
+   */
+  private async designAgentBuilderAssessment(
+    dto: GenerateAgentBuilderFieldDto,
+    options?: {
+      usageMetadata?: Record<string, any>;
+      mayChangeSharedCompetency?: boolean;
+    },
+  ): Promise<GenerateAgentBuilderFieldResponseDto> {
+    const field = AgentBuilderField.ASSESSMENT;
+    const plan = dto.approvedPlan ?? {};
+    const empty: AssessmentLibrary = { helpful: [], unhelpful: [] };
+    const library: AssessmentLibrary = dto.competencyId
+      ? await this.competencyService
+          .getCompetencyBehaviours(dto.competencyId)
+          .catch(() => empty)
+      : empty;
+    const events = await this.sessionEventSharedService
+      .listForAssessmentDesign()
+      .catch(() => []);
+    const inputs = assessmentPromptInputs(plan, library, events);
+    const promptCode = toPromptCode('agent_builder', field);
+    const design = async (note?: string): Promise<AssessmentDesign> => {
+      const variables = {
+        actorDescription: note
+          ? `${dto.actorDescription}\n\n${note}`
+          : dto.actorDescription,
+        competency: dto.competency ?? '',
+        ...inputs,
+      };
+      const raw = options?.usageMetadata
+        ? await this.autofillService.generateContentFromPrompt(
+            promptCode,
+            variables,
+            true,
+            dto.model,
+            dto.temperature,
+            dto.provider,
+            LlmTask.AUTOFILL_AGENT_FIELD,
+            { usageMetadata: { ...options.usageMetadata, field } },
+          )
+        : await this.autofillService.generateContentFromPrompt(
+            promptCode,
+            variables,
+            true,
+            dto.model,
+            dto.temperature,
+            dto.provider,
+          );
+      return parseAssessmentDesign(raw, library, events);
+    };
+
+    const moments = assessmentMomentCount(plan);
+    let best = await design();
+    let problems = checkAssessmentDesign(best, moments);
+    let repaired = false;
+    if (problems.length) {
+      this.logger.warn(
+        `[AGENT_BUILDER_CHECK] assessment failed its check (${problems.join('; ')}); repairing once`,
+      );
+      repaired = true;
+      const second = await design(
+        `Your previous answer was rejected: ${problems.join('; ')}. Write it again, complete: ` +
+          'at least one should-do and one should-not-do, each tied to a moment.',
+      ).catch((error) => {
+        this.logger.warn(
+          `[AGENT_BUILDER_CHECK] assessment repair call failed: ${(error as Error)?.message}`,
+        );
+        return undefined;
+      });
+      if (second) {
+        const secondProblems = checkAssessmentDesign(second, moments);
+        if (secondProblems.length < problems.length) {
+          best = second;
+          problems = secondProblems;
+        }
+      }
+    }
+
+    // Names the library lacks become library behaviours (they need ids to be scored). They are
+    // added to the competency too when the caller may change it: a custom competency always, a
+    // shared one only with the Competencies toggle, as the Competencies tab requires.
+    const newNames = best.behaviours
+      .filter((b) => !b.libraryId)
+      .map((b) => b.name);
+    const ids = newNames.length
+      ? await this.competencyService.ensureBehavioursByName(newNames)
+      : new Map<string, string>();
+    const behaviours = best.behaviours.flatMap((b) => {
+      const id = b.libraryId ?? ids.get(b.name.toLowerCase());
+      return id
+        ? [
+            {
+              id,
+              name: b.name,
+              category: b.category,
+              score: b.score,
+              moment: b.moment,
+              created: !b.libraryId,
+            },
+          ]
+        : [];
+    });
+    let linkedToCompetency = false;
+    const created = behaviours.filter((b) => b.created);
+    if (dto.competencyId && created.length) {
+      const competency = await this.competencyService
+        .getCompetency(dto.competencyId)
+        .catch(() => null);
+      if (
+        competency &&
+        (competency.isCustom || options?.mayChangeSharedCompetency)
+      ) {
+        await this.competencyService.addBehavioursToCompetency(
+          dto.competencyId,
+          created.map((b) => ({
+            behaviorId: b.id,
+            type:
+              b.category === 'SHOULD_DO'
+                ? CompetencyBehaviorType.HELPFUL
+                : CompetencyBehaviorType.UNHELPFUL,
+          })),
+        );
+        linkedToCompetency = true;
+      }
+    }
+    const value: AgentBuilderAssessment = {
+      behaviours,
+      events: best.events,
+      linkedToCompetency,
+    };
+    return {
+      field,
+      value,
+      check: { complete: problems.length === 0, problems, repaired },
+    };
   }
 
   /**
@@ -4366,7 +4526,10 @@ export class ScenarioService {
         )
         .join('\n');
     } else if (field === AgentBuilderField.LANGUAGE_VOICES) {
-      catalog = this.voiceCastingCatalog(catalog, dto.languageIds);
+      catalog = voicesMatchingGender(
+        this.voiceCastingCatalog(catalog, dto.languageIds),
+        dto.personaGender,
+      );
       variables.voiceCandidates = this.formatVoiceCandidates(catalog);
       variables.personaGender = dto.personaGender?.trim() ?? '';
       variables.personaAge =

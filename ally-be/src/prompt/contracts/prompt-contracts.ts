@@ -56,6 +56,20 @@ export const AGENT_BUILDER_KNOWLEDGE_SOURCES = definePrompt(
   { output: 'structured' },
 );
 
+/** src/prompts/agent_builder/assessment.txt (Roleplay Pilot phase 2: the Assessment Designer) */
+export const AGENT_BUILDER_ASSESSMENT = definePrompt(
+  'agent_builder_assessment',
+  {
+    actorDescription: 'required',
+    competency: 'optional',
+    passCriteria: 'required',
+    learningMoments: 'optional',
+    libraryBehaviours: 'optional',
+    libraryEvents: 'optional',
+  },
+  { output: 'structured' },
+);
+
 /** src/prompts/agent_builder/language_voices.txt */
 export const AGENT_BUILDER_LANGUAGE_VOICES = definePrompt(
   'agent_builder_language_voices',

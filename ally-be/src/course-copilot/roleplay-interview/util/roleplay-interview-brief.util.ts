@@ -565,6 +565,13 @@ export function composeGeneration(
     ...(learning.temptations.length
       ? { temptations: learning.temptations }
       : {}),
+    passCriteria: {
+      helpful: plan.passCriteria?.helpful ?? [],
+      unhelpful: plan.passCriteria?.unhelpful ?? [],
+    },
+    ...(plan.learningMoments?.length
+      ? { learningMoments: plan.learningMoments }
+      : {}),
   };
 }
 
