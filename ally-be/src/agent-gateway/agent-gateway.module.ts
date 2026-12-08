@@ -5,6 +5,7 @@ import {
   AgentGatewayRegistry,
   AgentGatewayService,
 } from './agent-gateway.service';
+import { AgentGatewayCallStore } from './agent-gateway-call-store.service';
 import { AgentGatewayTokenService } from './agent-gateway-token.service';
 
 /**
@@ -19,6 +20,7 @@ import { AgentGatewayTokenService } from './agent-gateway-token.service';
     AgentGatewayTokenService,
     AgentGatewayRegistry,
     AgentGatewayService,
+    AgentGatewayCallStore,
   ],
   exports: [AgentGatewayTokenService, AgentGatewayRegistry],
 })

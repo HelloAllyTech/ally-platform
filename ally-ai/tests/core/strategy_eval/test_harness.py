@@ -89,7 +89,12 @@ def test_contract_covers_every_in_process_read_tool():
     names |= {"principles_search", "principles_get"}  # STRATEGY_PRINCIPLE_TOOLS
     tools = contract.load_contract()["tools"]
     gateway_only = {n for n, t in tools.items() if t.get("gatewayOnly")}
-    assert gateway_only == {"code_knowledge"}
+    assert gateway_only == {
+        "code_knowledge",
+        "apply_answer_changes",
+        "supersede_questions",
+        "add_followups",
+    }
     assert names == set(contract.tool_names("read")) - gateway_only
 
 

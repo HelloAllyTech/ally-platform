@@ -16,6 +16,7 @@ import { StrategyModelService } from '../service/strategy-model.service';
 import {
   STRATEGY_GATEWAY_AGENT,
   STRATEGY_GATEWAY_READ_TOOLS,
+  STRATEGY_FAST_WRITE_TOOLS,
   STRATEGY_GATEWAY_WRITE_TOOLS,
   StrategyGatewayToolsService,
 } from '../tools/strategy-gateway-tools.service';
@@ -243,6 +244,7 @@ function sources() {
 function writes(
   opts: {
     runKind?: StrategyRunKind;
+    checkpoint?: Record<string, unknown>;
     elements?: Array<{
       id: string;
       status: StrategyElementStatus;
@@ -294,6 +296,7 @@ function writes(
     byIds: jest.fn(async (ids: string[]) =>
       ids.filter((id) => id === EV1).map((id) => ({ id })),
     ),
+    recent: jest.fn(async () => [{ id: EV1 }]),
   };
   const issues = {
     add: jest.fn(async (items: any[]) =>
@@ -323,6 +326,7 @@ function writes(
     findOne: jest.fn(async () => ({
       id: RUN,
       kind: opts.runKind ?? StrategyRunKind.DEEP,
+      checkpoint: opts.checkpoint ?? null,
     })),
     update: jest.fn(async () => ({ affected: 1 })),
   };
@@ -408,15 +412,16 @@ contractDescribe(
         expect([name, contract.tools[name].kind]).toEqual([name, 'write']);
     });
 
-    it('marks gateway-only exactly the read tools the in-process engine does not have', () => {
+    it('marks gateway-only exactly the read tools the in-process engine does not have, and the fast-pass writes', () => {
       const { tools } = build();
       const inProcess = new Set(tools.definitions().map((d) => d.name));
       const gatewayOnly = Object.entries(loadContract().tools)
         .filter(([, t]) => t.gatewayOnly)
         .map(([n]) => n);
-      expect(gatewayOnly).toEqual(
-        STRATEGY_GATEWAY_READ_TOOLS.filter((n) => !inProcess.has(n)),
-      );
+      expect(gatewayOnly).toEqual([
+        ...STRATEGY_GATEWAY_READ_TOOLS.filter((n) => !inProcess.has(n)),
+        ...STRATEGY_FAST_WRITE_TOOLS,
+      ]);
     });
 
     it('has a valid sample input for every read tool', () => {
@@ -877,5 +882,105 @@ describe('rule 1: the data fence, behind the gateway', () => {
         });
       }
     }
+  });
+});
+
+describe('the fast-pass writes (chunk 15)', () => {
+  const Q_SHOWN = 'cccccccc-0000-4000-8000-000000000001';
+  const Q_OTHER = 'cccccccc-0000-4000-8000-000000000002';
+  const fast = (answerIds: string[] = [A_NEW]) =>
+    build({
+      runKind: StrategyRunKind.FAST,
+      checkpoint: { aiFast: { answerIds, questionIds: [Q_SHOWN] } },
+    });
+
+  it('applies the changes with the owner authority of this run’s answers only', async () => {
+    const { call, saved } = fast();
+    const out = await call('apply_answer_changes', {
+      changes: [
+        {
+          op: 'add',
+          sectionKey: 'focus',
+          statement: 'Helplines first.',
+          status: 'decided',
+          confidence: 0.8,
+          addSources: { answerIds: [A_OLD] }, // not in the batch: dropped
+          reason: 'picked',
+        },
+        {
+          op: 'add',
+          sectionKey: 'focus',
+          statement: 'Universities later.',
+          status: 'decided',
+          reason: 'picked',
+        },
+      ],
+    });
+    expect(validateResult('apply_answer_changes', out)).toEqual([]);
+    expect(out).toMatchObject({ ok: true, blocked: 0 });
+    expect(
+      saved.map((e) => [e.statement, e.status, e.sources.answerIds]),
+    ).toEqual([
+      ['Helplines first.', 'decided', []],
+      ['Universities later.', 'decided', [A_NEW]],
+    ]);
+  });
+
+  it('refuses a run that is not a fast pass, or has no answers', async () => {
+    const deep = build({ runKind: StrategyRunKind.DEEP });
+    expect(await deep.call('apply_answer_changes', { changes: [] })).toEqual({
+      refused: 'fast_only: only a fast pass may do this',
+    });
+    expect(
+      await fast([]).call('apply_answer_changes', { changes: [] }),
+    ).toEqual({
+      refused: 'no_answers: this run has no owner answers to apply',
+    });
+  });
+
+  it('retires only cards the run was shown', async () => {
+    const { call, feed } = fast();
+    const out = await call('supersede_questions', {
+      items: [
+        { questionId: Q_SHOWN, reason: 'ruled out' },
+        { questionId: Q_OTHER, reason: 'not shown' },
+      ],
+    });
+    expect(out).toEqual({ ok: true, superseded: 1 });
+    expect(feed.supersede.mock.calls).toEqual([[[Q_SHOWN], 'ruled out']]);
+  });
+
+  it('benches at most two follow-ups', async () => {
+    const { call, feed } = fast();
+    const draft = {
+      text: 'Which helpline size should we serve first?',
+      why: 'Narrows the first buyer.',
+      topic: 'focus',
+      affects: ['focus'],
+      format: 'single_choice',
+      options: [
+        { id: 'a', label: 'Small', consequence: 'x' },
+        { id: 'b', label: 'Large', consequence: 'y' },
+      ],
+      origin: { kind: 'unknown' },
+      impact: 0.5,
+      ownerOnly: 0.9,
+      readiness: 0.5,
+      effort: 0.2,
+    };
+    const out = await call('add_followups', {
+      drafts: [
+        draft,
+        { ...draft, text: 'Which helpline region first?' },
+        draft,
+      ],
+    });
+    expect(validateResult('add_followups', out)).toEqual([]);
+    expect(out).toEqual({ ok: true, added: 2 });
+    const ranked = feed.addToBench.mock.calls[0][0] as any[];
+    expect(ranked.map((r) => r.draft.origin.kind)).toEqual([
+      'not_sure_followup',
+      'not_sure_followup',
+    ]);
   });
 });

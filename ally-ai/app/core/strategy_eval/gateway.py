@@ -83,6 +83,10 @@ class FakeGateway:
         self.progress: List[Dict[str, Any]] = []
         self.reopen_proposals: List[Dict[str, Any]] = []
         self._seq = 0
+        # The fast run in progress (ally-be stores both on the run): its answers,
+        # and the cards it was shown.
+        self.batch_answer_ids: List[str] = []
+        self.batch_question_ids: List[str] = []
         # One handler per contract tool, named here rather than looked up by string,
         # so a tool the contract adds or drops fails at construction, not mid-run.
         self._handlers: Dict[str, Callable[[Dict[str, Any]], Dict[str, Any]]] = {
@@ -91,6 +95,7 @@ class FakeGateway:
             "code_search": self._t_code_search,
             "code_read": self._t_code_read,
             "code_tree": self._t_code_tree,
+            "code_knowledge": self._t_code_knowledge,
             "wiki_search": self._t_wiki_search,
             "wiki_read": self._t_wiki_read,
             "analytics_ask": self._t_analytics_ask,
@@ -110,6 +115,9 @@ class FakeGateway:
             "propose_questions": self._t_propose_questions,
             "publish_version": self._t_publish_version,
             "report_progress": self._t_report_progress,
+            "apply_answer_changes": self._t_apply_answer_changes,
+            "supersede_questions": self._t_supersede_questions,
+            "add_followups": self._t_add_followups,
         }
         missing = set(contract.tool_names()) - set(self._handlers)
         extra = set(self._handlers) - set(contract.tool_names())
@@ -526,6 +534,92 @@ class FakeGateway:
     def _t_report_progress(self, i: Dict[str, Any]) -> Dict[str, Any]:
         self.progress.append(i)
         return {"ok": True}
+
+    # ------------------------------------------- fast-pass writes (chunk 15)
+    def _t_apply_answer_changes(self, i: Dict[str, Any]) -> Dict[str, Any]:
+        """As ally-be: owner authority from this batch's answers only; a change
+        citing no batch answer cites them all."""
+        batch = list(self.batch_answer_ids)
+        applied, keys, blocked = [], [], 0
+        for c in i["changes"]:
+            cited = [
+                a
+                for a in ((c.get("addSources") or {}).get("answerIds") or [])
+                if a in batch
+            ] or batch
+            key = c.get("elementId") or ""
+            current = self.elements.get(key) if key else None
+            if c["op"] in ("update", "retire") and current is None:
+                continue
+            if c["op"] == "retire":
+                if current["status"] == "decided" and not [
+                    a for a in cited if a not in current["sources"].get("answerIds", [])
+                ]:
+                    blocked += 1
+                    continue
+                current["status"] = "unknown"
+                keys.append(key)
+                applied.append(
+                    {
+                        "sectionKey": c["sectionKey"],
+                        "summary": c.get("reason") or "Retired.",
+                    }
+                )
+                continue
+            out = self._t_propose_element_change(
+                {
+                    **({"elementKey": key} if current else {}),
+                    "sectionKey": c["sectionKey"],
+                    "statement": c.get("statement")
+                    or (current or {}).get("statement", ""),
+                    "status": c.get("status")
+                    or (current or {}).get("status", "proposed"),
+                    "confidence": c.get(
+                        "confidence", (current or {}).get("confidence", 0.5)
+                    ),
+                    "sources": {
+                        "answerIds": cited,
+                        "evidenceIds": (c.get("addSources") or {}).get("evidenceIds")
+                        or [],
+                    },
+                }
+            )
+            if out.get("ok"):
+                keys.append(out["elementKey"])
+                applied.append(
+                    {
+                        "sectionKey": c["sectionKey"],
+                        "summary": c.get("reason") or "Revised.",
+                    }
+                )
+            elif "refused" in out:
+                blocked += 1
+        return {"ok": True, "applied": applied, "blocked": blocked, "elementKeys": keys}
+
+    def _t_supersede_questions(self, i: Dict[str, Any]) -> Dict[str, Any]:
+        shown = set(self.batch_question_ids)
+        ids = {x["questionId"] for x in i["items"] if x["questionId"] in shown}
+        before = len(self.bench)
+        self.bench = [c for c in self.bench if c["questionId"] not in ids]
+        return {"ok": True, "superseded": before - len(self.bench)}
+
+    def _t_add_followups(self, i: Dict[str, Any]) -> Dict[str, Any]:
+        drafts = [
+            {
+                "question": d.get("text") or d.get("question") or "",
+                "why": d.get("why") or "",
+                "affects": d.get("affects") or [],
+                "format": d.get("format") or "single_choice",
+                "options": d.get("options") or [],
+                **(
+                    {"formatConfig": d["formatConfig"]} if d.get("formatConfig") else {}
+                ),
+                "source": ((d.get("origin") or {}).get("kind")) or "not_sure_followup",
+            }
+            for d in i["drafts"][:2]
+        ]
+        out = self._t_propose_questions({"questions": drafts})
+        return {"ok": True, "added": len(out["accepted"])}
 
     # ------------------------------------------- the harness's side (ally-be)
 
