@@ -8,7 +8,9 @@ import {
   AssessmentVerdict,
   BUILDING_OR_LATER_PLAN_STAGES,
   BUILT_LANDING_REASONS,
+  CLOSED_LANDING_REASONS,
   END_PERSON_SOURCES,
+  LEGACY_NOTE_LANDING,
   OLD_ROADMAP_LIMITS,
   OldRoadmapLanding,
   OldRoadmapLandingReason,
@@ -59,11 +61,14 @@ export function isThinAndStale(facts: LandingFacts, now: Date): boolean {
   return thin && facts.lastTouchedAt.getTime() < staleBefore;
 }
 
+const quietGroup = (l: OldRoadmapLanding) =>
+  l === 'closed' || l === 'not_started' ? 'quiet' : l;
+
 /** The brief's four rules, in order; the first match wins. */
 export function decideLanding(facts: LandingFacts, now: Date): LandingDecision {
   const matches: Array<[OldRoadmapLanding, OldRoadmapLandingReason]> = [];
-  if (facts.stage === 'archived') matches.push(['note', 'archived']);
-  if (facts.reviewState === 'declined') matches.push(['note', 'declined']);
+  if (facts.stage === 'archived') matches.push(['closed', 'archived']);
+  if (facts.reviewState === 'declined') matches.push(['closed', 'declined']);
   if (facts.stage === 'released') matches.push(['opportunity', 'released']);
   if (
     facts.planStage &&
@@ -71,7 +76,9 @@ export function decideLanding(facts: LandingFacts, now: Date): LandingDecision {
   ) {
     matches.push(['opportunity', 'building_or_later']);
   }
-  if (isThinAndStale(facts, now)) matches.push(['note', 'thin_and_stale']);
+  if (isThinAndStale(facts, now)) {
+    matches.push(['not_started', 'thin_and_stale']);
+  }
   matches.push(['idea', 'everything_else']);
 
   const [landing, reason] = matches[0];
@@ -79,11 +86,42 @@ export function decideLanding(facts: LandingFacts, now: Date): LandingDecision {
     landing,
     reason,
     // A later rule landing the item the same way is no conflict; only report different landings.
+    // Closed and Not started are both ideas nobody pursues (they were one landing before HP10),
+    // so an archived item that is also stale is no conflict either.
     alsoMatched: matches
       .slice(1, -1)
-      .filter(([other]) => other !== landing)
+      .filter(([other]) => quietGroup(other) !== quietGroup(landing))
       .map(([, r]) => r),
   };
+}
+
+/**
+ * A stored landing as the Hub names it now (HP10). Runs from before HP10 stored `note`: archived or
+ * declined items read as Closed ideas, the rest (thin and stale, or an owner's override) as Not
+ * started ideas. Nothing is re-run or rewritten.
+ */
+export function publicLanding(
+  stored: string | null,
+  reason: string,
+): OldRoadmapLanding | null {
+  if (stored == null) return null;
+  if (stored !== LEGACY_NOTE_LANDING) return stored as OldRoadmapLanding;
+  return CLOSED_LANDING_REASONS.includes(reason) ? 'closed' : 'not_started';
+}
+
+/** The same renaming for a stored skip reason. */
+export function publicSkipReason(
+  stored: string | null,
+  reason: string,
+): AssessmentSkipReason | null {
+  if (stored !== LEGACY_NOTE_LANDING) return stored as AssessmentSkipReason;
+  return CLOSED_LANDING_REASONS.includes(reason) ? 'closed' : 'not_started';
+}
+
+/** `publicLanding` in SQL, for filters and counts over stored rows. */
+export function publicLandingSql(column: string): string {
+  const closed = CLOSED_LANDING_REASONS.map((r) => `'${r}'`).join(', ');
+  return `CASE WHEN ${column} = '${LEGACY_NOTE_LANDING}' THEN (CASE WHEN "landingReason" IN (${closed}) THEN 'closed' ELSE 'not_started' END) ELSE ${column} END`;
 }
 
 /** Why an item is not sent to the model, or null when it is graded. */
@@ -91,7 +129,8 @@ export function skipReason(
   decision: Pick<LandingDecision, 'landing' | 'reason'>,
   source: string | null,
 ): AssessmentSkipReason | null {
-  if (decision.landing === 'note') return 'note';
+  if (decision.landing === 'closed') return 'closed';
+  if (decision.landing === 'not_started') return 'not_started';
   if (BUILT_LANDING_REASONS.includes(decision.reason)) return 'built';
   if (source && END_PERSON_SOURCES.includes(source)) return 'end_person_text';
   return null;

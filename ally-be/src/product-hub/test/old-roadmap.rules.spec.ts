@@ -14,8 +14,13 @@ import {
   ruleMet,
   skipReason,
   verifyQuote,
+  publicLanding,
+  publicSkipReason,
 } from '../old-roadmap/old-roadmap.rules';
-import type { OldRoadmapLandingReason } from '../old-roadmap/old-roadmap.constants';
+import type {
+  OldRoadmapLanding,
+  OldRoadmapLandingReason,
+} from '../old-roadmap/old-roadmap.constants';
 
 const NOW = new Date('2026-12-07T00:00:00Z');
 const DAY = 24 * 60 * 60 * 1000;
@@ -50,14 +55,14 @@ const material = (over: Partial<OldItemMaterial> = {}): OldItemMaterial => ({
 });
 
 describe('Old Roadmap landing rules', () => {
-  it('archived or declined → note, before anything else', () => {
+  it('archived or declined → a Closed idea, before anything else (HP10)', () => {
     expect(decideLanding(facts({ stage: 'archived' }), NOW)).toMatchObject({
-      landing: 'note',
+      landing: 'closed',
       reason: 'archived',
     });
     expect(
       decideLanding(facts({ reviewState: 'declined' }), NOW),
-    ).toMatchObject({ landing: 'note', reason: 'declined' });
+    ).toMatchObject({ landing: 'closed', reason: 'declined' });
   });
 
   it('released, or a plan stage of building or later → Opportunity', () => {
@@ -82,10 +87,10 @@ describe('Old Roadmap landing rules', () => {
     );
   });
 
-  it('description-only and untouched for 90+ days → note; touched recently → idea', () => {
+  it('description-only and untouched for 90+ days → a Not started idea; touched recently → idea', () => {
     const old = new Date(NOW.getTime() - 91 * DAY);
     expect(decideLanding(facts({ lastTouchedAt: old }), NOW)).toMatchObject({
-      landing: 'note',
+      landing: 'not_started',
       reason: 'thin_and_stale',
     });
     expect(decideLanding(facts(), NOW)).toMatchObject({
@@ -111,11 +116,11 @@ describe('Old Roadmap landing rules', () => {
       NOW,
     );
     expect(decision).toEqual({
-      landing: 'note',
+      landing: 'closed',
       reason: 'declined',
       alsoMatched: ['released'],
     });
-    // Archived and stale both say note: no conflict.
+    // Archived (Closed) and stale (Not started): neither is pursued, so no conflict.
     expect(
       decideLanding(
         facts({
@@ -127,12 +132,15 @@ describe('Old Roadmap landing rules', () => {
     ).toEqual([]);
   });
 
-  it('never grades notes, built or released work, or end-person text', () => {
+  it('never grades Closed or Not started ideas, built or released work, or end-person text', () => {
     const d = (
-      landing: 'note' | 'idea' | 'opportunity',
+      landing: OldRoadmapLanding,
       reason: OldRoadmapLandingReason,
     ) => ({ landing, reason });
-    expect(skipReason(d('note', 'archived'), 'staff')).toBe('note');
+    expect(skipReason(d('closed', 'archived'), 'staff')).toBe('closed');
+    expect(skipReason(d('not_started', 'thin_and_stale'), 'staff')).toBe(
+      'not_started',
+    );
     expect(skipReason(d('idea', 'everything_else'), 'consumer')).toBe(
       'end_person_text',
     );
@@ -410,7 +418,13 @@ describe('Old Roadmap evidence rules (code, not the model)', () => {
       ),
     ).toEqual([]);
     expect(
-      pendingQuestions('note', pieces, { ...requirements }, verdicts, owner),
+      pendingQuestions(
+        'not_started',
+        pieces,
+        { ...requirements },
+        verdicts,
+        owner,
+      ),
     ).toEqual([]);
     expect(
       piecesToGrade(pieces, {
@@ -430,5 +444,21 @@ describe('Old Roadmap evidence rules (code, not the model)', () => {
     ).toEqual([
       { criterion: 'a.b', verdict: 'missing', evidence: [], reason: 'r' },
     ]);
+  });
+});
+
+describe('stored runs from before HP10 read under the new names', () => {
+  it('a stored note landing is a Closed idea when archived or declined, else Not started', () => {
+    expect(publicLanding('note', 'archived')).toBe('closed');
+    expect(publicLanding('note', 'declined')).toBe('closed');
+    expect(publicLanding('note', 'thin_and_stale')).toBe('not_started');
+    // An owner's override to note on an item the rules made an idea.
+    expect(publicLanding('note', 'everything_else')).toBe('not_started');
+    expect(publicLanding('idea', 'everything_else')).toBe('idea');
+    expect(publicLanding(null, 'archived')).toBeNull();
+    expect(publicSkipReason('note', 'declined')).toBe('closed');
+    expect(publicSkipReason('note', 'thin_and_stale')).toBe('not_started');
+    expect(publicSkipReason('built', 'released')).toBe('built');
+    expect(publicSkipReason(null, 'everything_else')).toBeNull();
   });
 });

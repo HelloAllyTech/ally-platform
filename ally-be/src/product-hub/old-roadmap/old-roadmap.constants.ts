@@ -3,14 +3,34 @@
  * migration 1994530000000-CreateProductHubAssessment also names lives here once.
  */
 
-/** Where an old Roadmap item would land in the Hub. */
-export const OLD_ROADMAP_LANDINGS = ['note', 'opportunity', 'idea'] as const;
+/**
+ * Where an old Roadmap item would land in the Hub. Ideas only (plan.md HP10): archived or declined
+ * work becomes a Closed idea, thin and stale work a Not started idea.
+ */
+export const OLD_ROADMAP_LANDINGS = [
+  'closed',
+  'not_started',
+  'opportunity',
+  'idea',
+] as const;
 export type OldRoadmapLanding = (typeof OLD_ROADMAP_LANDINGS)[number];
 
 /**
+ * Before HP10, `closed` and `not_started` were one landing, `note`. Runs stored then keep it;
+ * reads name it by the item's landing reason (`publicLanding`), and nothing writes it any more.
+ */
+export const LEGACY_NOTE_LANDING = 'note';
+
+/** Landing reasons that make a Closed idea; the other legacy `note` reason is thin and stale. */
+export const CLOSED_LANDING_REASONS: readonly string[] = [
+  'archived',
+  'declined',
+];
+
+/**
  * Why the landing rules picked a landing, in rule order. The first match wins (brief §2):
- * archived or declined → note; built or released → Opportunity; thin and stale → note; the rest
- * → idea.
+ * archived or declined → Closed idea; built or released → Opportunity; thin and stale → Not
+ * started idea; the rest → idea.
  */
 export const OLD_ROADMAP_LANDING_REASONS = [
   'archived',
@@ -51,7 +71,10 @@ export type AssessmentVerdict = (typeof ASSESSMENT_VERDICTS)[number];
 
 /** Why an item was not sent to the model. */
 export const ASSESSMENT_SKIP_REASONS = [
-  /** Notes are not graded (brief §6). */
+  /** Closed and Not started ideas are not graded (brief §6; plan.md HP10). */
+  'closed',
+  'not_started',
+  /** Before HP10: one of the two above. Read through `publicSkipReason`; never written now. */
   'note',
   /**
    * Built or released: the landing rule makes it an Opportunity and nothing it raises changes
@@ -85,7 +108,7 @@ export const OLD_ROADMAP_LIMITS = {
    * before the call that would pass it. Not a Setting on purpose.
    */
   RUN_CAP_USD: 10,
-  /** Untouched for this many days, with only a description, lands as a note. */
+  /** Untouched for this many days, with only a description, lands as a Not started idea. */
   STALE_DAYS: 90,
   /** Items graded at once. Small: the run is a one-off and must not crowd shared traffic. */
   CONCURRENCY: 3,

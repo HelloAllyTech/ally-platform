@@ -1,12 +1,27 @@
 /**
- * Ideas, notes and capture (chunk 04). Every value is defined once here; the migration's CHECKs
- * repeat the enums.
+ * Ideas and capture (chunk 04; ideas only since plan.md HP10). Every value is defined once here;
+ * the migrations' CHECKs repeat the enums.
  */
 
+/**
+ * An idea's state (HP10): Not started (captured, quiet, asks nothing), In interview, Opportunity,
+ * Closed (declined or archived, kept for reference). Captures start Not started.
+ */
+export const IDEA_STATES = [
+  'not_started',
+  'in_interview',
+  'opportunity',
+  'closed',
+] as const;
+export type IdeaState = (typeof IDEA_STATES)[number];
+
+/**
+ * Before HP10 a capture was an idea or a note, and an idea was `new` or `ready_for_interview`.
+ * Both columns stay on the table, no longer written after insert, until a later cleanup drops them
+ * (CHUNK-05-NOTES "Ideas only"). Reads use `state`.
+ */
 export const CAPTURE_KINDS = ['idea', 'note'] as const;
 export type CaptureKind = (typeof CAPTURE_KINDS)[number];
-
-/** An idea's progress. Notes carry `null`. Chunk 05 adds the interview's own states. */
 export const IDEA_STATUSES = ['new', 'ready_for_interview'] as const;
 export type IdeaStatus = (typeof IDEA_STATUSES)[number];
 
@@ -29,13 +44,13 @@ export const CAPTURE_LIMITS = {
   UNDERSTAND_INPUT_CHARS: 4000,
   UNDERSTAND_MAX_TOKENS: 300,
   UNDERSTAND_TIMEOUT_MS: 20_000,
-  /** Similar notes: how many earlier rows are scanned, and how many come back. */
+  /** Similar ideas: how many earlier rows are scanned, and how many come back. */
   SIMILAR_SCAN: 400,
   SIMILAR_MAX: 3,
   /** Dice overlap of content words, and at least this many shared words. */
   SIMILAR_MIN_SCORE: 0.25,
   SIMILAR_MIN_SHARED: 2,
-  /** My ideas / My notes page size. */
+  /** My ideas page size. */
   LIST_MAX: 100,
   /** Areas offered as suggestions. */
   AREAS_MAX: 50,

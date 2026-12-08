@@ -17,6 +17,7 @@ import { ProductHubAccessService } from '../service/product-hub-access.service';
 import {
   AssessmentRunStatus,
   BUILT_LANDING_REASONS,
+  LEGACY_NOTE_LANDING,
   OLD_ROADMAP_LANDINGS,
   OLD_ROADMAP_LIMITS,
   OldRoadmapLanding,
@@ -36,6 +37,9 @@ import {
   pendingQuestions,
   PieceDef,
   piecesToGrade,
+  publicLanding,
+  publicLandingSql,
+  publicSkipReason,
   skipReason,
   sourcesForPiece,
 } from './old-roadmap.rules';
@@ -539,7 +543,7 @@ export class OldRoadmapRunService {
     );
     if (!run) throw new NotFoundException('That check was not found.');
     const counts = await this.query(
-      `SELECT COALESCE("overrideLanding", "landing") AS "landing",
+      `SELECT ${publicLandingSql('COALESCE("overrideLanding", "landing")')} AS "landing",
               count(*)::int AS "items",
               count(*) FILTER (WHERE "leftOut")::int AS "leftOut",
               count(*) FILTER (WHERE "graded")::int AS "graded",
@@ -610,7 +614,8 @@ export class OldRoadmapRunService {
               jsonb_array_length("verdicts")::int AS "criteria",
               count(*) OVER ()::int AS "total"
          FROM "product_hub_assessment_items"
-        WHERE "runId" = $1 AND ($2::text IS NULL OR COALESCE("overrideLanding", "landing") = $2)
+        WHERE "runId" = $1
+          AND ($2::text IS NULL OR ${publicLandingSql('COALESCE("overrideLanding", "landing")')} = $2)
         ORDER BY "code" ASC
         LIMIT $3 OFFSET $4`,
       [runId, landing, OLD_ROADMAP_LIMITS.PAGE_SIZE, offset],
@@ -622,7 +627,13 @@ export class OldRoadmapRunService {
         void total;
         return {
           ...r,
-          effectiveLanding: r.overrideLanding ?? r.landing,
+          landing: publicLanding(r.landing, r.landingReason),
+          overrideLanding: publicLanding(r.overrideLanding, r.landingReason),
+          effectiveLanding: publicLanding(
+            r.overrideLanding ?? r.landing,
+            r.landingReason,
+          ),
+          skipReason: publicSkipReason(r.skipReason, r.landingReason),
         };
       }),
     };
@@ -657,13 +668,16 @@ export class OldRoadmapRunService {
         ? { userId: row.ownerUserId, name: names.get(row.ownerUserId) ?? null }
         : null,
       typeKey: row.typeKey,
-      landing: row.landing,
-      overrideLanding: row.overrideLanding,
-      effectiveLanding: row.overrideLanding ?? row.landing,
+      landing: publicLanding(row.landing, row.landingReason),
+      overrideLanding: publicLanding(row.overrideLanding, row.landingReason),
+      effectiveLanding: publicLanding(
+        row.overrideLanding ?? row.landing,
+        row.landingReason,
+      ),
       landingReason: row.landingReason,
       alsoMatched: row.alsoMatched ?? [],
       graded: row.graded,
-      skipReason: row.skipReason,
+      skipReason: publicSkipReason(row.skipReason, row.landingReason),
       leftOut: row.leftOut,
       looksRight: row.looksRight,
       costUsd: num(row.costUsd),
@@ -700,7 +714,7 @@ export class OldRoadmapRunService {
     itemId: string,
     actor: number,
     input: {
-      landsAs?: OldRoadmapLanding | null;
+      landsAs?: OldRoadmapLanding | typeof LEGACY_NOTE_LANDING | null;
       leftOut?: boolean;
       looksRight?: boolean;
     },
@@ -708,15 +722,16 @@ export class OldRoadmapRunService {
     await this.access.assertEdit(actor);
     if (
       input.landsAs != null &&
+      input.landsAs !== LEGACY_NOTE_LANDING &&
       !OLD_ROADMAP_LANDINGS.includes(input.landsAs)
     ) {
       throw new BadRequestException(
-        'Lands as must be a note, an Opportunity or an idea.',
+        'Lands as must be an idea, a Not started idea, a Closed idea or an Opportunity.',
       );
     }
     const updated = await this.query(
       `UPDATE "product_hub_assessment_items"
-          SET "overrideLanding" = CASE WHEN $3::boolean THEN $4::varchar ELSE "overrideLanding" END,
+          SET "overrideLanding" = CASE WHEN $3::boolean THEN ${publicLandingSql('$4::varchar')} ELSE "overrideLanding" END,
               "leftOut" = COALESCE($5::boolean, "leftOut"),
               "looksRight" = COALESCE($6::boolean, "looksRight"),
               "reviewedBy" = $7, "reviewedAt" = now(), "updatedAt" = now()

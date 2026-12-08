@@ -385,11 +385,14 @@ describe('Old Roadmap dry run', () => {
 
     const by = Object.fromEntries(db.items.map((i) => [i.opportunityId, i]));
     expect(by.a).toMatchObject({
-      landing: 'note',
+      landing: 'closed',
       landingReason: 'archived',
-      skipReason: 'note',
+      skipReason: 'closed',
     });
-    expect(by.b).toMatchObject({ landing: 'note', landingReason: 'declined' });
+    expect(by.b).toMatchObject({
+      landing: 'closed',
+      landingReason: 'declined',
+    });
     expect(by.c).toMatchObject({
       landing: 'opportunity',
       landingReason: 'released',
@@ -404,8 +407,9 @@ describe('Old Roadmap dry run', () => {
       graded: false,
     });
     expect(by.e).toMatchObject({
-      landing: 'note',
+      landing: 'not_started',
       landingReason: 'thin_and_stale',
+      skipReason: 'not_started',
     });
     expect(by.f).toMatchObject({ landing: 'idea', graded: true });
     expect(by.g).toMatchObject({
@@ -461,7 +465,10 @@ describe('Old Roadmap dry run', () => {
     const db = fakeDb(FIXTURES);
     const svc = service(db, grader());
     await runToEnd(svc, db);
-    await svc.review('run-1', 'item-f', 1, { landsAs: 'note', leftOut: true });
+    await svc.review('run-1', 'item-f', 1, {
+      landsAs: 'closed',
+      leftOut: true,
+    });
     await svc.stopRun('run-1', 1).catch(() => undefined);
 
     const writes = db.statements.filter(
