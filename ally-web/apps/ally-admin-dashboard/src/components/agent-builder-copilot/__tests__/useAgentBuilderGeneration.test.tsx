@@ -314,6 +314,23 @@ describe("useAgentBuilderGeneration", () => {
       "Language–Voice mapping: English (India) → Anushka, " +
         "Hindi (India) → Raju (no female voice, default pick)",
     );
+    // The other-gender voice is flagged for the trainer, not just named.
+    expect(voiceTask?.problems).toEqual([
+      "no female voice for Hindi (India); listen to it in Preview or choose another",
+    ]);
+  });
+
+  it("says the voices were kept when every language already has one", async () => {
+    const { form, store } = makeForm({ languageVoices: { "1": "lib-en", "2": "lib-hi" } });
+    const { result } = renderHook(() => useAgentBuilderGeneration(form));
+
+    act(() => result.current.start(INPUTS));
+    await waitFor(() => expect(result.current.phase).toBe("done"));
+
+    expect(store.languageVoices).toEqual({ "1": "lib-en", "2": "lib-hi" });
+    const voiceTask = result.current.tasks.find(t => t.key === "language_voices");
+    expect(voiceTask?.status).toBe("done");
+    expect(voiceTask?.label).toBe("Language–Voice mapping: kept the voices already set");
   });
 
   it("never moves a voice the trainer already chose", async () => {

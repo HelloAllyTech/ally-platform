@@ -3,6 +3,7 @@ import {
   parseReviewProblems,
   parseTriggerWarningIds,
   reviewRepairNote,
+  reviewedRoleplayFromScenario,
   roleplayForReview,
 } from '../agent-builder-review.util';
 import { normaliseRoleplayPlanFindings } from 'src/course-copilot/service/specialists/roleplay-plan-critic.specialist';
@@ -101,5 +102,58 @@ describe('agent-builder-review.util (Roleplay Pilot phase 3)', () => {
       fix: 'Do b',
     });
     expect(findings).toHaveLength(6);
+  });
+});
+
+describe('the roleplay the reviewers read', () => {
+  it('marks the starting state: the one whose range holds 0', () => {
+    const read = JSON.parse(
+      roleplayForReview({
+        states: [
+          { name: 'Rupture', guidelines: 'g', scoreLower: -100, scoreUpper: 0 },
+          { name: 'Hinting', guidelines: 'g', scoreLower: 0, scoreUpper: 50 },
+        ],
+      }),
+    );
+    expect(read.states).toEqual([
+      {
+        name: 'Rupture',
+        guidelines: 'g',
+        scoreRange: [-100, 0],
+        starting: false,
+      },
+      { name: 'Hinting', guidelines: 'g', scoreRange: [0, 50], starting: true },
+    ]);
+  });
+
+  it('reads a create payload or a saved roleplay, behaviour names included', () => {
+    const roleplay = reviewedRoleplayFromScenario(
+      {
+        title: 'Arjun',
+        prompt: 'You are Arjun.',
+        reminders: ['Ask directly', 'Stay calm'],
+        behaviorInstructions: [
+          { category: 'SHOULD_DO', score: 10, behaviors: ['b1'] },
+        ],
+        triggerWarnings: [{ id: 'tw-1' }],
+        triggerWarningIds: ['tw-1', 'tw-2'],
+        optGuardrails: false,
+      },
+      new Map([['b1', 'Asks directly about suicide']]),
+    );
+    expect(roleplay).toMatchObject({
+      title: 'Arjun',
+      roleInstruction: 'You are Arjun.',
+      reminders: 'Ask directly\nStay calm',
+      scoring: [
+        {
+          name: 'Asks directly about suicide',
+          category: 'SHOULD_DO',
+          score: 10,
+        },
+      ],
+      triggerWarningIds: ['tw-1', 'tw-2'],
+      guardrailsOn: false,
+    });
   });
 });

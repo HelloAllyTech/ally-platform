@@ -4226,7 +4226,29 @@ export class ScenarioService {
       field === AgentBuilderField.OPENING_STATEMENTS &&
       dto.approvedPlan?.openingLine?.trim()
     );
-    const limitNote = agentBuilderLimitNote(field, ctx);
+    // The plan's moments are listed after the role instruction in code (withApprovedPlanSection):
+    // written into the text as well, they come out twice and squeeze the text past its limit.
+    const planMoments =
+      field === AgentBuilderField.ROLE_INSTRUCTION &&
+      (dto.approvedPlan?.moments?.length ||
+        dto.approvedPlan?.temptations?.length)
+        ? "The approved plan's moments and temptations are added after your text as a list. " +
+          'Do not list, number or quote them yourself; write who the character is, how they ' +
+          'talk and behave, and what they hold back.'
+        : '';
+    // The actor plays the client and never learns what the learner is assessed on.
+    const clientSideOnly =
+      field === AgentBuilderField.ROLE_INSTRUCTION
+        ? "Write only the client's side: do not name the competency or say what the helper " +
+          'should practise or be assessed on.'
+        : '';
+    const limitNote = [
+      agentBuilderLimitNote(field, ctx),
+      planMoments,
+      clientSideOnly,
+    ]
+      .filter(Boolean)
+      .join(' ');
     // Roleplay Pilot phase 3: a field the build reviewers named is written again with their notes.
     const reviewNote = reviewRepairNote(dto.reviewNotes ?? []);
     const first = await this.generateAgentBuilderFieldOnce(

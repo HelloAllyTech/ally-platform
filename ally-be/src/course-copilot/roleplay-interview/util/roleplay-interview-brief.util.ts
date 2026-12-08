@@ -422,6 +422,13 @@ export function validatePlan(
       temptation: need(m.temptation, `moments[${index}].temptation`),
       state: need(m.state, `moments[${index}].state`, 80),
     };
+    // The role instruction lists every opening whole, so each is one short line.
+    const rawOpening = typeof m.opening === 'string' ? m.opening.trim() : '';
+    if (rawOpening.length > MOMENT_OPENING_MAX_CHARS) {
+      errors.push(
+        `moments[${index}].opening is ${rawOpening.length} characters: keep it to one short line of at most ${MOMENT_OPENING_MAX_CHARS} (what the client says or does)`,
+      );
+    }
     if (/^(practi[sc]es?|skills?|goal|learners?)\b\s*:/i.test(moment.opening)) {
       errors.push(
         `moments[${index}].opening is a summary, not a moment: it is something the client says or does in the conversation`,
@@ -815,6 +822,9 @@ export function withCompetencyChoices(
   }
   return { ...question, options: [...picks, ...COMPETENCY_CARD_FIXED_OPTIONS] };
 }
+
+/** A learning moment's opening, at most: the role instruction lists all of them whole. */
+export const MOMENT_OPENING_MAX_CHARS = 110;
 
 /**
  * A plan's moments as the role instruction lists them. A learning moment carries its state and the

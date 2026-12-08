@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { LoggerService } from 'src/logger/logger.service';
 import { LlmTask } from '../enum/llm-task.enum';
 import { TriggerWarningsRepository } from '../repository/trigger-warnings.repository';
@@ -8,11 +8,14 @@ import {
   parseReviewProblems,
   parseTriggerWarningIds,
   ReviewedRoleplay,
+  reviewedRoleplayFromScenario,
   ReviewProblem,
+  reviewProblemText,
   roleplayForReview,
   ReviewTriggerWarning,
 } from '../util/agent-builder-review.util';
 import { AutofillService } from './autofill.service';
+import { ScenarioSharedService } from './scenario-shared.service';
 
 const CONSISTENCY_PROMPT = 'agent_builder_consistency_review';
 const SAFETY_PROMPT = 'agent_builder_safety_review';
@@ -41,7 +44,30 @@ export class AgentBuilderReviewService {
   constructor(
     private readonly autofillService: AutofillService,
     private readonly triggerWarningsRepository: TriggerWarningsRepository,
+    @Optional()
+    private readonly scenarioSharedService?: ScenarioSharedService,
   ) {}
+
+  /**
+   * The safety problems a saved roleplay still has (Course Copilot's publish gate: the build
+   * flagged it, the trainer may have fixed it since). Null when it could not be checked, so the
+   * caller keeps what the build found rather than taking silence for a pass.
+   */
+  async blockingForSavedScenario(scenarioId: number): Promise<string[] | null> {
+    const saved = await this.scenarioSharedService
+      ?.getAdminScenario(scenarioId)
+      .catch(() => null);
+    if (!saved) return null;
+    const flat = { ...((saved as any).metadata ?? {}), ...(saved as any) };
+    const result = await this.review({
+      roleplay: reviewedRoleplayFromScenario(flat),
+      consistency: false,
+    }).catch(() => null);
+    if (!result || result.incomplete) return null;
+    return result.problems
+      .filter((p) => p.severity === 'blocking')
+      .map(reviewProblemText);
+  }
 
   async review(input: {
     plan?: Record<string, any>;
@@ -120,7 +146,11 @@ export class AgentBuilderReviewService {
       }),
       ...(safetyRaw ? parseReviewProblems(safetyRaw, 'safety') : []),
       ...(consistencyRaw
-        ? parseReviewProblems(consistencyRaw, 'consistency')
+        ? parseReviewProblems(consistencyRaw, 'consistency').filter(
+            // A roleplay without states stays on the default main prompt by design (Course
+            // Copilot builds them when no states were planned): missing states are not a gap.
+            (p) => p.field !== 'states' || Boolean(roleplay.states?.length),
+          )
         : []),
     ].sort((a, b) =>
       a.severity === b.severity ? 0 : a.severity === 'blocking' ? -1 : 1,

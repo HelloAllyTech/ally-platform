@@ -70,10 +70,19 @@ describe("agentBuilderReview (Roleplay Pilot phase 3)", () => {
         { reviewer: "safety", severity: "blocking", field: "backstory", problem: "B" },
         { reviewer: "consistency", severity: "warning", field: "states", problem: "C" },
         { reviewer: "consistency", severity: "warning", field: "title", problem: "D" },
+        {
+          reviewer: "consistency",
+          severity: "warning",
+          field: "knowledge_sources",
+          problem: "The shed contradicts the backstory",
+        },
       ],
-      new Set(["backstory", "states"]),
+      new Set(["backstory", "states", "knowledge_sources"]),
     );
-    expect([...rewrites]).toEqual([["backstory", ["A (fix: a)", "B"]]]);
+    expect([...rewrites]).toEqual([
+      ["backstory", ["A (fix: a)", "B"]],
+      ["knowledge_sources", ["The shed contradicts the backstory"]],
+    ]);
   });
 
   it("drops the problems code fixes, and sums up what is left", () => {

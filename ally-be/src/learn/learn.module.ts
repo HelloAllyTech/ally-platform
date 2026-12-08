@@ -351,6 +351,7 @@ import { SettingsModule } from 'src/settings/settings.module';
     // Exported for CourseCopilotModule, which builds each new roleplay a
     // course needs through the Agent Builder field chain, server-side.
     AgentBuilderChainService,
+    AgentBuilderReviewService,
     // Exported for CourseCopilotModule: the interview grounds outcomes and
     // annotation labels in each competency's helpful/unhelpful behaviours.
     CompetencyService,

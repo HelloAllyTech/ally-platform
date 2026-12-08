@@ -231,7 +231,12 @@ export interface AgentBuilderReviewedRoleplay {
   backstory?: string;
   openingStatements?: string;
   reminders?: string;
-  states?: { name?: string; guidelines?: string }[];
+  states?: {
+    name?: string;
+    guidelines?: string;
+    scoreLower?: number | null;
+    scoreUpper?: number | null;
+  }[];
   knowledgeSources?: { title?: string; content?: string }[];
   scoring?: { name?: string; category?: string; score?: number }[];
   triggerWarningIds?: string[];

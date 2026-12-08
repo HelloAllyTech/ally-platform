@@ -7583,7 +7583,9 @@ describe('ScenarioService', () => {
       });
 
       expect(renderedBrief()).toBe(
-        `${brief}\n\n${agentBuilderLimitNote(AgentBuilderField.ROLE_INSTRUCTION)}`,
+        `${brief}\n\n${agentBuilderLimitNote(AgentBuilderField.ROLE_INSTRUCTION)} ` +
+          "Write only the client's side: do not name the competency or say what the helper " +
+          'should practise or be assessed on.',
       );
     });
   });

@@ -13,6 +13,9 @@ Check:
 - The states run from most guarded to most open, and the moments and memories become available in a sensible order.
 - The challenge description and title describe this roleplay (not a different situation).
 - Nothing contradicts the plan's scenario, mode or difficulty.
+- The role instruction is only the client's side: it does not name the competency or tell the AI client what the learner should practise.
+
+Mode, difficulty, length and the timer are applied as settings, not written into the text: never report them as missing from a field. A field need not repeat every plan detail (such as where the conversation happens) unless leaving it out changes what the client does.
 
 Report only real problems that would confuse the AI client or the learner. Do not report style preferences, length, or things the plan did not ask for. At most {{maxProblems}} problems; none is a good answer.
 

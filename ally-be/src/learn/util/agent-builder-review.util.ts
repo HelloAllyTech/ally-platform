@@ -64,7 +64,12 @@ export interface ReviewedRoleplay {
   backstory?: string;
   openingStatements?: string;
   reminders?: string;
-  states?: { name?: string; guidelines?: string }[];
+  states?: {
+    name?: string;
+    guidelines?: string;
+    scoreLower?: number | null;
+    scoreUpper?: number | null;
+  }[];
   knowledgeSources?: { title?: string; content?: string }[];
   scoring?: { name?: string; category?: string; score?: number }[];
   triggerWarningIds?: string[];
@@ -135,9 +140,16 @@ export function roleplayForReview(roleplay: ReviewedRoleplay): string {
     backstory: cap(roleplay.backstory),
     opening_statements: cap(roleplay.openingStatements),
     reminders: cap(roleplay.reminders),
+    // The starting state is not flagged on a roleplay: it is the one whose range holds 0.
     states: (roleplay.states ?? []).map((s) => ({
       name: cap(s.name),
       guidelines: cap(s.guidelines),
+      ...(typeof s.scoreLower === 'number' && typeof s.scoreUpper === 'number'
+        ? {
+            scoreRange: [s.scoreLower, s.scoreUpper],
+            starting: s.scoreLower <= 0 && 0 < s.scoreUpper,
+          }
+        : {}),
     })),
     knowledge_sources: (roleplay.knowledgeSources ?? []).map((k) => ({
       title: cap(k.title),
@@ -282,3 +294,68 @@ export function reviewRepairNote(notes: string[]): string {
     lines.map((l) => `- ${l}`).join('\n')
   );
 }
+
+/**
+ * A roleplay as the reviewers read it, from a create payload or a saved scenario (Course
+ * Copilot's chain and its publish check). Behaviour ids carry no names, so the caller may pass
+ * them; trigger warnings come as ids or as the saved relation.
+ */
+export function reviewedRoleplayFromScenario(
+  source: Record<string, any>,
+  behaviourNames: ReadonlyMap<string, string> = new Map(),
+): ReviewedRoleplay {
+  const lines = (v: unknown): string =>
+    Array.isArray(v)
+      ? v.filter((line) => typeof line === 'string').join('\n')
+      : typeof v === 'string'
+        ? v
+        : '';
+  const list = (v: unknown): any[] => (Array.isArray(v) ? v : []);
+  const triggerWarningIds = [
+    ...list(source.triggerWarningIds),
+    ...list(source.triggerWarnings).map((w) => w?.id),
+  ].filter((id): id is string => typeof id === 'string' && id.length > 0);
+  return {
+    title: source.title ?? '',
+    challengeDescription: source.description ?? '',
+    persona: {
+      name: source.name ?? '',
+      age: source.age,
+      gender: source.gender ?? '',
+      profession: source.profession ?? '',
+      currentLocation: source.currentLocation ?? '',
+    },
+    roleInstruction: source.prompt ?? '',
+    backstory: source.characterProfileText ?? '',
+    openingStatements: lines(source.openingStatements),
+    reminders: lines(source.reminders),
+    states: list(source.states).map((s) => ({
+      name: s?.name ?? '',
+      guidelines: s?.guidelines ?? '',
+      scoreLower: typeof s?.scoreLower === 'number' ? s.scoreLower : null,
+      scoreUpper: typeof s?.scoreUpper === 'number' ? s.scoreUpper : null,
+    })),
+    knowledgeSources: list(source.knowledgeSources).map((k) => ({
+      title: k?.title ?? '',
+      content: k?.content ?? k?.text ?? '',
+    })),
+    scoring: list(source.behaviorInstructions).map((b) => {
+      const first = list(b?.behaviors)[0];
+      const id = typeof first === 'string' ? first : first?.id;
+      return {
+        name:
+          (typeof first === 'object' && first?.name) ||
+          (id ? behaviourNames.get(id) : undefined) ||
+          '',
+        category: b?.category,
+        score: b?.score,
+      };
+    }),
+    triggerWarningIds: [...new Set(triggerWarningIds)],
+    guardrailsOn: source.optGuardrails !== false,
+  };
+}
+
+/** A review problem as one line of a check list or a blocking box. */
+export const reviewProblemText = (p: ReviewProblem): string =>
+  `${p.reviewer === 'safety' ? 'Safety' : 'Consistency'} — ${p.field.replace(/_/g, ' ')}: ${p.problem}`;

@@ -611,7 +611,11 @@ export const useAgentBuilderGeneration = (formMethods: UseFormReturn<any>) => {
           language => !existingLanguageVoices[String(language.languageId)],
         );
         if (unmapped.length === 0) {
-          patchTask(LANGUAGE_VOICES_TASK.key, { status: "empty" });
+          // A library character (or the trainer) already set every language's voice: kept.
+          patchTask(LANGUAGE_VOICES_TASK.key, {
+            status: "done",
+            label: `${LANGUAGE_VOICES_TASK.label}: kept the voices already set`,
+          });
           return;
         }
 
@@ -661,7 +665,12 @@ export const useAgentBuilderGeneration = (formMethods: UseFormReturn<any>) => {
           }),
         ];
         if (picks.length === 0) {
-          patchTask(LANGUAGE_VOICES_TASK.key, { status: "empty" });
+          patchTask(LANGUAGE_VOICES_TASK.key, {
+            status: "done",
+            problems: [
+              `no voice available for ${unmapped.map(l => l.label).join(", ")}: choose one under Language–Voice mapping`,
+            ],
+          });
           return;
         }
         formMethods.setValue(
@@ -672,9 +681,20 @@ export const useAgentBuilderGeneration = (formMethods: UseFormReturn<any>) => {
           },
           { shouldDirty: true, shouldValidate: false },
         );
+        // A voice of the other gender is a fallback the trainer should hear before publishing.
+        const mismatched = picks.filter(pick => !pick.genderMatched);
         patchTask(LANGUAGE_VOICES_TASK.key, {
           status: "done",
           label: `${LANGUAGE_VOICES_TASK.label}: ${describeVoicePicks(picks, personaGender)}`,
+          ...(mismatched.length && personaGender
+            ? {
+                problems: [
+                  `no ${String(personaGender).toLowerCase()} voice for ${mismatched
+                    .map(pick => pick.languageLabel)
+                    .join(", ")}; listen to it in Preview or choose another`,
+                ],
+              }
+            : {}),
         });
       };
 

@@ -282,7 +282,8 @@ const PROPOSE_PLAN: AgentToolDefinition = {
           properties: {
             opening: {
               type: 'string',
-              description: 'What the character says or does.',
+              description:
+                'What the character says or does: one short line, at most 110 characters.',
             },
             targetBehaviour: { type: 'string' },
             temptation: { type: 'string' },

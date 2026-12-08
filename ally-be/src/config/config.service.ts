@@ -835,12 +835,17 @@ export class AppConfigService {
       imageModel: (() => {
         const model = this.configService.get<string>(
           'OPENAI_IMAGE_MODEL',
-          'gpt-image-1.5',
+          'gpt-image-2',
         );
         // OpenAI retired these on the Images API ('model does not exist'), so
         // a stale env value must not bring image generation down with it.
-        const retired = ['gpt-image-1', 'dall-e-2', 'dall-e-3'];
-        return retired.includes(model) ? 'gpt-image-1.5' : model;
+        const retired = [
+          'gpt-image-1',
+          'gpt-image-1.5',
+          'dall-e-2',
+          'dall-e-3',
+        ];
+        return retired.includes(model) ? 'gpt-image-2' : model;
       })(),
     };
   }

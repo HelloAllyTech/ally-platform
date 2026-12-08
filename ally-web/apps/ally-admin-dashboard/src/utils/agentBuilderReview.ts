@@ -15,8 +15,9 @@ import { FORM_FIELD_IDS } from "@constants";
  */
 
 /**
- * Fields the wizard writes again when a reviewer names them. States and knowledge sources are
- * left to the trainer: rewriting them after the build would undo the memory sorting.
+ * Fields the wizard writes again when a reviewer names them. Knowledge sources are included:
+ * the memory sorting reads them after the review, so a rewrite reaches the memories. States are
+ * left to the trainer: knowledge-source locks and scoring events point at them.
  */
 export const REVIEW_REWRITE_FIELDS: ReadonlySet<AgentBuilderReviewField> = new Set([
   "title",
@@ -25,6 +26,7 @@ export const REVIEW_REWRITE_FIELDS: ReadonlySet<AgentBuilderReviewField> = new S
   "backstory",
   "opening_statements",
   "reminders",
+  "knowledge_sources",
 ]);
 
 /** Fixed in code from the review's answer, so they never reach a writer. */
@@ -74,9 +76,12 @@ export const reviewedRoleplay = (values: Record<string, any>): AgentBuilderRevie
   backstory: str(values[FORM_FIELD_IDS.CHARACTER_PROFILE_TEXT]),
   openingStatements: str(values[FORM_FIELD_IDS.OPENING_STATEMENTS]),
   reminders: str(values[FORM_FIELD_IDS.REMINDERS]),
+  // With their ranges: the starting state is the one whose range holds 0, not a flag.
   states: (Array.isArray(values.states) ? values.states : []).map((s: any) => ({
     name: str(s?.name),
     guidelines: str(s?.guidelines),
+    scoreLower: typeof s?.scoreLower === "number" ? s.scoreLower : null,
+    scoreUpper: typeof s?.scoreUpper === "number" ? s.scoreUpper : null,
   })),
   knowledgeSources: (Array.isArray(values[FORM_FIELD_IDS.KNOWLEDGE_SOURCE])
     ? values[FORM_FIELD_IDS.KNOWLEDGE_SOURCE]
