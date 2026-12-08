@@ -191,7 +191,11 @@ export function agentBuilderLimitNote(
   if (limit === undefined || field === AgentBuilderField.TITLE) return '';
   return (
     `Length: at most ${limit} characters in all (about ${Math.floor(limit / 6)} words). ` +
-    'Plan the text to fit and finish on a complete sentence; anything over the limit is rejected.'
+    'Plan the text to fit and finish on a complete sentence; anything over the limit is rejected.' +
+    (field === AgentBuilderField.CHALLENGE_DESCRIPTION
+      ? ' HTML tags count toward the limit, so keep the visible text to about ' +
+        `${Math.round(limit * 0.8)} characters.`
+      : '')
   );
 }
 

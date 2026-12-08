@@ -144,6 +144,53 @@ export function shortenAtSentence(text: string, max: number): string {
   return (end > max / 2 ? cut.slice(0, end + 1) : cut).trim();
 }
 
+/**
+ * Shortens HTML (the challenge description) to at most `max` characters at the end of a whole
+ * block (paragraph, heading, quote or list item, closing the list), so no tag is left open.
+ * Prefers the last cut whose text ends on a finished sentence, so it never ends on a heading.
+ * Text with no blocks falls back to shortenAtSentence.
+ */
+export function shortenHtmlAtBlock(html: string, max: number): string {
+  if (html.length <= max) return html;
+  const visible = (h: string) =>
+    h
+      .replace(/<[^>]*>/g, ' ')
+      .replace(/&nbsp;/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  const sentenceEnd = /[.!?…]["'”’)\]]*$/;
+  const stack: string[] = [];
+  const cuts: string[] = [];
+  const tags = /<(\/?)(p|ul|ol|li|h[1-6]|blockquote)\b[^>]*>/gi;
+  let m: RegExpExecArray | null;
+  while ((m = tags.exec(html)) !== null) {
+    const name = m[2].toLowerCase();
+    if (!m[1]) {
+      stack.push(name);
+      continue;
+    }
+    const at = stack.lastIndexOf(name);
+    if (at >= 0) stack.splice(at);
+    const pos = m.index + m[0].length;
+    const lists = stack.filter((t) => t === 'ul' || t === 'ol');
+    // Only cut at a top-level block, or at a list item directly inside top-level lists.
+    if (stack.some((t) => t !== 'ul' && t !== 'ol' && t !== 'li')) continue;
+    if (stack.length && name !== 'li') continue;
+    const cut =
+      html.slice(0, pos) +
+      lists
+        .reverse()
+        .map((t) => `</${t}>`)
+        .join('');
+    if (cut.length > max) break;
+    cuts.push(cut);
+  }
+  const best =
+    [...cuts].reverse().find((c) => sentenceEnd.test(visible(c))) ??
+    cuts[cuts.length - 1];
+  return best ? best.trim() : shortenAtSentence(html, max);
+}
+
 /** The approved opening line as an opening dialogue: one line, without wrapping quotes. */
 export function approvedOpeningLine(line: string): string {
   return String(line ?? '')

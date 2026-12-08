@@ -8,6 +8,7 @@ import {
 } from '../agent-builder-field-check.util';
 import {
   roleInstructionBodyBudget,
+  shortenHtmlAtBlock,
   withPlanMoments,
 } from '../approved-plan.util';
 
@@ -145,5 +146,35 @@ describe('roleInstructionBodyBudget', () => {
 
   it('is the whole limit with no plan', () => {
     expect(roleInstructionBodyBudget([], [])).toBe(1500);
+  });
+});
+
+describe('shortenHtmlAtBlock', () => {
+  it('cuts the description at the last whole block that fits', () => {
+    const html =
+      `<p>${sentence(300)}</p><p><strong>What makes it hard</strong></p>` +
+      `<ul><li>${sentence(200)}</li><li>${sentence(600)}</li></ul>`;
+    const out = shortenHtmlAtBlock(html, 1000);
+    expect(out.length).toBeLessThanOrEqual(1000);
+    // Keeps the heading with the item that fits, and closes the list.
+    expect(out.endsWith('</li></ul>')).toBe(true);
+    expect(out.match(/<li>/g)).toHaveLength(1);
+    expect(
+      checkAgentBuilderField(AgentBuilderField.CHALLENGE_DESCRIPTION, out),
+    ).toEqual([]);
+  });
+
+  it('never ends on a heading', () => {
+    const html =
+      `<p>${sentence(300)}</p><p><strong>What makes it hard</strong></p>` +
+      `<ul><li>${sentence(900)}</li></ul>`;
+    expect(shortenHtmlAtBlock(html, 1000)).toBe(`<p>${sentence(300)}</p>`);
+  });
+
+  it('leaves short HTML alone and falls back to sentences without blocks', () => {
+    expect(shortenHtmlAtBlock('<p>Short.</p>', 1000)).toBe('<p>Short.</p>');
+    expect(
+      shortenHtmlAtBlock(`${sentence(300)} ${sentence(300)}`, 400),
+    ).toMatch(/\.$/);
   });
 });

@@ -57,6 +57,7 @@ import {
   approvedOpeningLine,
   roleInstructionBodyBudget,
   shortenAtSentence,
+  shortenHtmlAtBlock,
   withPlanMoments,
 } from '../util/approved-plan.util';
 import {
@@ -4283,13 +4284,15 @@ export class ScenarioService {
     if (
       limit === undefined ||
       typeof answer.value !== 'string' ||
-      answer.value.length <= limit ||
-      field === AgentBuilderField.CHALLENGE_DESCRIPTION
+      answer.value.length <= limit
     ) {
       return answer;
     }
     return {
-      value: shortenAtSentence(answer.value, limit),
+      value:
+        field === AgentBuilderField.CHALLENGE_DESCRIPTION
+          ? shortenHtmlAtBlock(answer.value, limit)
+          : shortenAtSentence(answer.value, limit),
       problems: [
         ...answer.problems.filter((p) => !p.includes('-character limit')),
         `shortened to fit ${limit} characters; check that nothing important was lost`,
