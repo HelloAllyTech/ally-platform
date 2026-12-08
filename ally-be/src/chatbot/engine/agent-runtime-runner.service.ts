@@ -7,6 +7,7 @@ import { Repository } from 'typeorm';
 import { randomUUID } from 'crypto';
 import type {
   AgentRetrievalMeta,
+  AgentSessionBlock,
   AgentRunResponse,
   AgentRunRequest,
   KnowledgeAnswerRequest,
@@ -46,6 +47,12 @@ import {
 import { businessFacts } from './business-facts';
 import { factSourceContext, withFactSources } from './fact-sources';
 import { AGENT_KEY_FACTS_ON, keyFactsFor } from './key-facts';
+import { pinnedPassagesFor } from '../sessions/always-read';
+import {
+  minorsSessionOnly,
+  withoutContactTools,
+} from '../sessions/session-minors';
+import { sessionsEnabled } from '../safety/switches';
 import { buildAgentRunRequest, NO_DOCUMENTS } from './knowledge-request';
 import { contactFromSources } from './run-failed-reply';
 
@@ -60,7 +67,7 @@ const IN_FLIGHT_WAIT_MS = 2_000;
 
 /** The agent's reply, without the run fields (v1's response shape, which v2 extends). */
 export type EngineAnswer = KnowledgeAnswerResponse &
-  Pick<AgentRunResponse, 'turn_type' | 'handover'>;
+  Pick<AgentRunResponse, 'turn_type' | 'handover' | 'session'>;
 
 /** The agent's answer, with the run behind it. */
 export interface Answered {
@@ -202,6 +209,8 @@ export class AgentRuntimeRunner {
       signal?: AbortSignal;
       /** WA-C: the campaign a reply may be about (never with a mood or a crisis). */
       campaign?: { sentOn: string; text: string } | null;
+      /** SS1 S4: the guided session this turn is in (session assistants only). */
+      session?: AgentSessionBlock | null;
     } = {},
   ): Promise<Answered> {
     // Preview has no provider id: reuse the run id its usage context already named (CR1), so the
@@ -235,6 +244,8 @@ export class AgentRuntimeRunner {
         }),
       );
       let firstToken = false;
+      // SS1: only a session assistant's turn has one; every other request is unchanged.
+      if (options.session) body.session = options.session;
       if (options.mood) {
         body.mood = options.mood;
         // Q4 G7: only the numbers the owner confirmed for crisis replies.
@@ -386,27 +397,37 @@ export class AgentRuntimeRunner {
   ): Promise<AgentRunRequest> {
     // What it knows about the person (chunk 8a): their lines with memory on, this chat's summary
     // and their name, each only when there is one. Nothing: exactly today's request.
-    const [knowledgeTopics, memory, facts, keyFacts] = await Promise.all([
-      this.knowledgeTopics(knowledge),
-      this.memory
-        ? this.memory.forRun(
-            turn.chatbot,
-            turn.contactId,
-            run.conversationId,
-            assistantZone({
-              timeZone: turn.chatbot.settings?.timeZone,
-              handover: handoverOf(turn.settings),
-            }),
-          )
-        : Promise.resolve({ fields: {}, refs: {} }),
-      // How to reach the business, from its sources (Q3-fast Part 2): a decline gives it
-      // when the owner's decline wording has no contact of its own.
-      businessFacts(this.documentRepository.manager, turn.chatbot.id),
-      // Q4 G3: the facts it must always know, in every run's passages.
-      AGENT_KEY_FACTS_ON()
-        ? keyFactsFor(this.documentRepository.manager, turn.chatbot.id)
-        : Promise.resolve(null),
-    ]);
+    const [knowledgeTopics, memory, facts, keyFacts, pinned] =
+      await Promise.all([
+        this.knowledgeTopics(knowledge),
+        this.memory
+          ? this.memory.forRun(
+              turn.chatbot,
+              turn.contactId,
+              run.conversationId,
+              assistantZone({
+                timeZone: turn.chatbot.settings?.timeZone,
+                handover: handoverOf(turn.settings),
+              }),
+            )
+          : Promise.resolve({ fields: {}, refs: {} }),
+        // How to reach the business, from its sources (Q3-fast Part 2): a decline gives it
+        // when the owner's decline wording has no contact of its own.
+        businessFacts(this.documentRepository.manager, turn.chatbot.id),
+        // Q4 G3: the facts it must always know, in every run's passages.
+        AGENT_KEY_FACTS_ON()
+          ? keyFactsFor(this.documentRepository.manager, turn.chatbot.id)
+          : Promise.resolve(null),
+        // SS1 S1: the documents its owner marked "always read", with guided sessions on. None marked
+        // (every assistant today): nothing is read and the request is unchanged.
+        sessionsEnabled() && turn.chatbot.settings?.alwaysRead?.length
+          ? pinnedPassagesFor(
+              this.documentRepository.manager,
+              turn.chatbot.id,
+              turn.chatbot.settings.alwaysRead,
+            )
+          : Promise.resolve(null),
+      ]);
     const contact = contactFromSources(facts, crisisHelplines(turn.settings));
     if (shown) shown.refs = memory.refs;
     const body: AgentRunRequest = {
@@ -420,13 +441,26 @@ export class AgentRuntimeRunner {
       ...memory.fields,
       ...(contact ? { business_contact: contact.slice(0, 200) } : {}),
       ...(keyFacts ? { key_facts: keyFacts } : {}),
+      ...(pinned?.length ? { pinned_passages: pinned } : {}),
       run_timeout_s: run.capS ?? AGENT_RUN_LIMITS.streamedCapS,
     };
     if (run.withGateway === false) return body;
     // The tools this bot has on, from its OWN stored settings (chunk 3b), and its list tools
     // (chunk 6). None: exactly today's request, with no token signed.
     const contactId = turn.contactId ?? null;
-    const lists = await this.listToolsFor(turn, run.conversationId, contactId);
+    const offered = await this.listToolsFor(
+      turn,
+      run.conversationId,
+      contactId,
+    );
+    // SS1 S7: a session assistant for people under 18 never takes contact details.
+    const lists = minorsSessionOnly(
+      turn.chatbot.purpose,
+      turn.chatbot.settings,
+      sessionsEnabled(),
+    )
+      ? { ...offered, definitions: withoutContactTools(offered.definitions) }
+      : offered;
     const tools = [
       ...this.tools.servedFor(turn.chatbot.settings),
       ...lists.definitions.map((def) => def.name),

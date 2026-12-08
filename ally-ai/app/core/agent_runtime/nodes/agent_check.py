@@ -26,8 +26,8 @@ from app.core.agent_runtime.check import (
     organisation_of,
     rejection_feedback,
 )
-from app.core.agent_runtime.key_facts import key_fact_passages
 from app.core.agent_runtime.memory import personal_context
+from app.core.agent_runtime.nodes.agent import seeded_passages
 from app.core.agent_runtime.state import AgentState, json_safe
 from app.core.agent_runtime.tools import gateway_tools
 from app.core.agent_runtime.tools.lists import (
@@ -147,9 +147,9 @@ def make_agent_check_node(service: KnowledgeAgentService) -> Node:
             personal=_personal(state),
             looked_up=bool(finds),
             can_pass_on=can_pass_on(state["bot"]),
-            # Carried entries and key facts (Q4 G3): citable, not found by this run.
-            carried=len(state.get("carried_records") or [])
-            + len(key_fact_passages(state["bot"])),
+            # Carried entries, key facts (Q4 G3) and always-read passages (SS1):
+            # citable, not found by this run.
+            carried=len(seeded_passages(state)),
             refused=refused,
             business_contact=state["bot"].get("business_contact") or "",
             memory_on="memory" in state["bot"],

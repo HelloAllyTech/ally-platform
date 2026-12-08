@@ -1244,6 +1244,9 @@ export class ChatbotService {
         Boolean(decision.blocked) ||
         Boolean(decision.off),
       answered: false,
+      ...(decision.sessionChoices
+        ? { sessionChoices: decision.sessionChoices }
+        : {}),
     });
     if (parts && Object.keys(parts).length) result.parts = parts;
     if (decision.tapDone) {

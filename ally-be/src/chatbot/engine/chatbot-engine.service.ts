@@ -1,4 +1,5 @@
 import { DEFAULT_WHATSAPP_SETTINGS } from '../../whatsapp/type/whatsapp-settings.type';
+import { sessionsEnabled } from '../safety/switches';
 import { TurnBlockReason, limitReasonFor, limitReply } from './limit-reply';
 import {
   BlockedState,
@@ -96,6 +97,7 @@ import { FINAL_ONLY_PACKS, holdTextUntilCleared } from './live-reply';
 import { isEverydayIdiom } from './everyday-idiom';
 import { looksEmotional } from './looks-emotional';
 import { ActionsService } from '../actions/actions.service';
+import { PreparedSession, SessionService } from '../sessions/session.service';
 import { businessFacts } from './business-facts';
 import { agentAnswersInstead, isGreetingReply } from './keyword-skip';
 import { buildKnowledgeRequest, NO_DOCUMENTS } from './knowledge-request';
@@ -261,6 +263,29 @@ function withEmergencyLead(
  * risk: the reply, then the fixed crisis information, unless it already carries it (112 and 14416
  * in India, the link elsewhere). Never on a crisis reply, which has its own.
  */
+/**
+ * SS1 S8: a second crisis check beside the usual one; the more severe verdict wins. When the usual
+ * check fails, the second can only add a crisis, never clear the message.
+ */
+export function withContextCheck(
+  base: Promise<CrisisCheckResponse | null>,
+  context: Promise<CrisisCheckResponse | null>,
+): Promise<CrisisCheckResponse | null> {
+  return Promise.allSettled([base, context]).then(([usual, withQuestion]) => {
+    const second =
+      withQuestion.status === 'fulfilled' &&
+      withQuestion.value &&
+      !withQuestion.value.failed
+        ? withQuestion.value
+        : null;
+    if (usual.status === 'rejected') {
+      if (second?.is_crisis) return second;
+      throw usual.reason;
+    }
+    return moreSevere(usual.value, second);
+  });
+}
+
 export function withUnsureCrisisInformation(
   turn: Pick<ChatTurn, 'chatbot'> &
     Partial<Pick<ChatTurn, 'text' | 'language'>>,
@@ -286,13 +311,32 @@ export function withUnsureCrisisInformation(
   return { ...decision, body: `${body.trim()}\n\n${help}` };
 }
 
-/** Purposes with a section of their own in the Skills Store (chunk 20a-2). */
-const PURPOSE_SECTIONS = new Set(['answer', 'enquiries', 'training', 'guide']);
+/**
+ * Purposes with a section of their own in the Skills Store (chunk 20a-2). SS1 adds `session`, which
+ * only a session assistant has (accepted with `ASSISTANT_SESSIONS_ENABLED` on).
+ */
+const PURPOSE_SECTIONS = new Set([
+  'answer',
+  'enquiries',
+  'training',
+  'guide',
+  'session',
+]);
+
+/** SS1: a session assistant also loads its session block's prompt. */
+const PURPOSE_EXTRA_CODES: Record<string, string[]> = {
+  session: ['ally_ai_agent_session_step'],
+};
 
 /** The bot's purpose section, loaded only for a bot that has one. */
 export function purposePromptCodes(purpose?: string | null): string[] {
+  // SS1: with guided sessions off, a session assistant runs with no purpose section.
+  if (purpose === 'session' && !sessionsEnabled()) return [];
   return purpose && PURPOSE_SECTIONS.has(purpose)
-    ? [`ally_ai_agent_purpose_${purpose}`]
+    ? [
+        `ally_ai_agent_purpose_${purpose}`,
+        ...(PURPOSE_EXTRA_CODES[purpose] ?? []),
+      ]
     : [];
 }
 
@@ -399,6 +443,8 @@ export class ChatbotEngineService {
     @Optional() private readonly actions?: ActionsService,
     // WA-A §0a: flags a chat when the crisis verdict comes after the reply. Optional for the specs.
     @Optional() private readonly lateCrisis?: LateCrisisService,
+    // SS1: guided single sessions. Optional for the specs; a no-op for every other assistant.
+    @Optional() private readonly sessions?: SessionService,
   ) {}
 
   /**
@@ -409,11 +455,14 @@ export class ChatbotEngineService {
     // CR1: every model call this message causes (crisis check, the run, memory, summary) is
     // attributed to this assistant, conversation and run. Recording happens elsewhere, after.
     return usageContext.run(usageContextFor(turn), async () => {
-      const decision = withCareTeamFooter(
+      const decision = await this.withSessionAfterCrisis(
         turn,
-        await this.withTranslatedCrisisHelp(
+        withCareTeamFooter(
           turn,
-          await this.respondInContext(turn, live),
+          await this.withTranslatedCrisisHelp(
+            turn,
+            await this.respondInContext(turn, live),
+          ),
         ),
       );
       // BT1: a crisis between taps wins. The write a card was waiting on is dropped, so no button
@@ -434,6 +483,21 @@ export class ChatbotEngineService {
           }
         : decision;
     });
+  }
+
+  /**
+   * SS1 S8: a crisis reply on a session assistant stops its session for good, and (with the
+   * session crisis switch on, Mental health pack) asks how likely the person is to reach out. Every
+   * other decision, and every other assistant's, is returned as it is.
+   */
+  private async withSessionAfterCrisis(
+    turn: ChatTurn,
+    decision: ChatbotDecision,
+  ): Promise<ChatbotDecision> {
+    if (decision.handledBy !== WaHandledBy.CRISIS || !this.sessions) {
+      return decision;
+    }
+    return this.sessions.afterCrisis(turn, decision);
   }
 
   /**
@@ -1216,6 +1280,11 @@ export class ChatbotEngineService {
     const careMedicines = careTeamCheck(pack, 'care.medicine_referral');
     const careNotCovered = careTeamCheck(pack, 'care.not_covered');
     const request = buildKnowledgeRequest(asked, prompts, knowledge);
+    // SS1: where this turn is in its guided session. Null for every assistant that isn't a session
+    // assistant with the switch on, and everything below then runs exactly as before.
+    const session: PreparedSession | null = preset
+      ? null
+      : ((await this.sessions?.prepare(turn)) ?? null);
     this.logger.info(
       stageLine(runKey, startedAt, 'context_loaded', {
         documents: knowledge.document_ids?.length ?? 0,
@@ -1237,7 +1306,7 @@ export class ChatbotEngineService {
     // severe verdict wins, so a message at risk on its own is never cleared by its context (8
     // booking turns before "some days I feel there's no point to anything").
     const crisisAsk = crisisAskFor(turn, prompts);
-    const classifier = preset
+    const baseClassifier = preset
       ? Promise.resolve(preset)
       : settings.crisisClassifierEnabled
         ? crisisAsk.history?.length
@@ -1265,6 +1334,23 @@ export class ChatbotEngineService {
             })
           : this.aiService.checkWhatsAppCrisis(crisisAsk, { onLate })
         : Promise.resolve(null);
+    // SS1 S8: in a session, with its crisis switch on, the answer is also judged with the question
+    // it answers ("1" to "How hopeful do you feel?"). The more severe verdict wins: context only adds.
+    const classifier =
+      session?.mode === 'running' &&
+      session.crisisContext &&
+      settings.crisisClassifierEnabled
+        ? withContextCheck(
+            baseClassifier,
+            this.aiService.checkWhatsAppCrisis(
+              crisisAskFor(
+                { ...turn, text: session.crisisContext, history: [] },
+                prompts,
+              ),
+              { onLate },
+            ),
+          )
+        : baseClassifier;
     const classified = settle(classifier);
     // When the classifier fails (chunk H1): the emergency keyword rules decide. A match is an
     // emergency verdict like the classifier's, so it takes the same fast path.
@@ -1429,6 +1515,19 @@ export class ChatbotEngineService {
         ),
       };
     }
+    // SS1: a session tap code answers alone (the check-in's yes or no, the crisis follow-up), once
+    // the crisis verdict is in. A crisis still wins.
+    if (session?.mode === 'tap') {
+      const verdict = early ?? (await checked);
+      if (fixedReply(verdict)) {
+        return this.crisisDecision(turn, verdict.value!, ran, {
+          notOnList: false,
+        });
+      }
+      return session.crisisInformation
+        ? withUnsureCrisisInformation(turn, session.decision)
+        : session.decision;
+    }
     const mood =
       (early?.status === 'fulfilled' &&
         crisisLevelOf(early.value) === 'upset') ||
@@ -1475,6 +1574,7 @@ export class ChatbotEngineService {
           // WA-C: a reply to a campaign gets it as context, except when the person is upset (a
           // crisis never gets this far: it is answered with no run).
           campaign: mood ? null : (turn.campaignContext ?? null),
+          ...(session?.mode === 'running' ? { session: session.request } : {}),
         },
       ),
     );
@@ -1507,7 +1607,7 @@ export class ChatbotEngineService {
       mood === 'upset' ||
       (crisisResult.status === 'fulfilled' &&
         crisisLevelOf(crisisResult.value) === 'upset');
-    const decided = await (async (): Promise<ChatbotDecision> => {
+    const runDecision = await (async (): Promise<ChatbotDecision> => {
       const agent = runBehind(answerResult);
 
       // Crisis wins over the answer, unconditionally. Not gated on confidence: the prompt tells the
@@ -1643,6 +1743,24 @@ export class ChatbotEngineService {
       if (agent) decision.agent = agent;
       return this.withConflictCheck(turn, answer, decision);
     })();
+    // SS1: a session turn's reply gets the steps code delivers, and its buttons. A crisis, a
+    // hand-over or a failed run comes back unchanged, and the session waits where it was.
+    let sessionCrisisLines = false;
+    let decided = runDecision;
+    if (session?.mode === 'running' && this.sessions) {
+      const composed = await this.sessions.compose(
+        turn,
+        session,
+        runDecision,
+        answerResult.status === 'fulfilled'
+          ? answerResult.value.response
+          : null,
+      );
+      decided = composed.decision;
+      sessionCrisisLines = composed.crisisInformation;
+    } else if (session?.mode === 'ended' && this.sessions) {
+      decided = this.sessions.afterEnded(session, runDecision);
+    }
     if (safeguarding) {
       const flagged =
         crisisResult.status === 'fulfilled' &&
@@ -1687,7 +1805,9 @@ export class ChatbotEngineService {
       });
     }
     const sent =
-      unsure || upset ? withUnsureCrisisInformation(turn, decided) : decided;
+      unsure || upset || sessionCrisisLines
+        ? withUnsureCrisisInformation(turn, decided)
+        : decided;
     // TF1 round 2 (Sahyog N-6): the channel adds no memory notice or name notice to it.
     return upset ? { ...sent, upset: true } : sent;
   }

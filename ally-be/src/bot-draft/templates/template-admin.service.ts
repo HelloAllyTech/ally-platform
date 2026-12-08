@@ -7,6 +7,7 @@ import {
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
 import { ExecutionManager } from '../../common/execution/execution-manager';
+import { sessionsEnabled } from '../../chatbot/safety/switches';
 import { READY_MADE } from '../../chatbot/lists/ready-made-lists';
 import { TEMPLATE_LISTS } from '../../chatbot/templates/template-lists';
 import {
@@ -266,6 +267,10 @@ export class TemplateAdminService {
         { id: PurposeId.ENQUIRIES, name: 'Takes enquiries' },
         { id: PurposeId.TRAINING, name: 'Trains a team' },
         { id: PurposeId.GUIDE, name: 'Guides people' },
+        // SS1: offered only while guided sessions are on.
+        ...(sessionsEnabled()
+          ? [{ id: PurposeId.SESSION, name: 'Runs a guided session' }]
+          : []),
         { id: PurposeId.CUSTOM, name: 'Something else' },
       ],
       groups: TEMPLATE_GROUPS.filter((g) => g.id !== 'care_teams'),

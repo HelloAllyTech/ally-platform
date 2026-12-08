@@ -1,4 +1,11 @@
 import { careTeamSettingsRefusal } from '../care-team/care-team';
+import {
+  normaliseSessionSettings,
+  notOwnDocuments,
+  sessionSettingsRefusal,
+} from '../sessions/session-settings';
+import { alwaysReadIds } from '../sessions/always-read';
+import { sessionsEnabled } from '../safety/switches';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import {
   CHATBOT_ACTIVITY,
@@ -180,6 +187,37 @@ export class ChatbotSettingsService {
         `abilities maps each tool to one of: ${ABILITY_VALUES.join(', ')}`,
       );
     }
+    // SS1: a guided session's script and the always-read documents, checked like any setting.
+    const session = sessionSettingsRefusal(
+      chatbot.settings,
+      overrides,
+      sessionsEnabled(),
+    );
+    if (session) throw new BadRequestException(session);
+    const pinned = alwaysReadIds(overrides?.alwaysRead);
+    if (pinned.length && !same(pinned, chatbot.settings?.alwaysRead)) {
+      const own: { document_id: string }[] = await this.chatbotRepository
+        .query(
+          `SELECT document_id FROM chatbot_documents WHERE chatbot_id = $1`,
+          [chatbot.id],
+        )
+        .catch(() => []);
+      const strangers = notOwnDocuments(
+        pinned,
+        own.map((r) => r.document_id),
+      );
+      if (strangers.length) {
+        throw new BadRequestException({
+          errorCode: 'always_read_invalid',
+          message:
+            "Only this assistant's own documents can be read on every answer.",
+          details: { field: 'alwaysRead', documentIds: strangers },
+        });
+      }
+    }
+    if (overrides?.session || overrides?.alwaysRead) {
+      overrides = normaliseSessionSettings(overrides);
+    }
     const invalid =
       validateSafetySettings(overrides) ??
       validateHumanContact(
@@ -235,7 +273,17 @@ export class ChatbotSettingsService {
     // WA-B: so do the automatic WhatsApp messages (`outbound`), set on Channels → WhatsApp.
     const kept = options.byOwner
       ? Object.fromEntries(
-          (['abilities', 'memory', 'timeZone', 'outbound'] as const)
+          (
+            [
+              'abilities',
+              'memory',
+              'timeZone',
+              'outbound',
+              // SS1: set on their own screens (the session editor, Knowledge).
+              'session',
+              'alwaysRead',
+            ] as const
+          )
             .filter((k) => rest[k] === undefined && chatbot.settings?.[k])
             .map((k) => [k, chatbot.settings![k]]),
         )
@@ -509,3 +557,6 @@ export function cleanOverride(
   }
   return out as ChatbotSettingsOverride;
 }
+
+const same = (a: unknown, b: unknown): boolean =>
+  JSON.stringify(a ?? null) === JSON.stringify(b ?? null);

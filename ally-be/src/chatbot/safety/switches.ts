@@ -68,6 +68,29 @@ export const OPT_IN_SWITCHES = {
    * set up with it keep working when it is turned off.
    */
   careTeam: 'ASSISTANT_CARE_TEAM_ENABLED',
+  /**
+   * SS1: guided single sessions. The Session purpose, always-read documents, session scripts and
+   * their buttons, the plan safety check, session templates v2 and v3 and their upgrade, the
+   * session editor and the Self-help sessions group in setup. Off: every assistant runs exactly as
+   * before, the session templates are served at version 1, and the copilot never offers these.
+   */
+  sessions: 'ASSISTANT_SESSIONS_ENABLED',
+  /**
+   * SS1 S8: the session-aware crisis check and the improved crisis reply for Mental health pack
+   * assistants. Off until the session crisis suite shows no missed crisis in English, Hindi and
+   * Hinglish.
+   */
+  sessionCrisis: 'ASSISTANT_SESSION_CRISIS_ENABLED',
+  /**
+   * SS1 S9: anonymous session results (counts only, shown for 10 or more sessions). Off until a
+   * privacy review approves what is kept and the disclosure line.
+   */
+  sessionResults: 'ASSISTANT_SESSION_RESULTS_ENABLED',
+  /**
+   * SS1 S10: the one check-in a person may ask for at the end of a session. Off until Meta approves
+   * the check-in message template; each assistant also opts in, and every template leaves it off.
+   */
+  sessionCheckIn: 'ASSISTANT_SESSION_CHECKIN_ENABLED',
 } as const;
 
 export function optInSwitchOn(
@@ -78,4 +101,22 @@ export function optInSwitchOn(
   if (raw === undefined || raw === null || raw === '') return false;
   const text = String(raw).trim().toLowerCase();
   return text === 'true' || text === '1' || text === 'on';
+}
+
+/**
+ * An opt-in switch read straight from the environment, for code that runs where no ConfigService is
+ * injected (static validation, pure builders). Same rule as `optInSwitchOn`.
+ */
+export function optInSwitchFromEnv(
+  name: (typeof OPT_IN_SWITCHES)[keyof typeof OPT_IN_SWITCHES],
+  env: Record<string, string | undefined> = process.env,
+): boolean {
+  return optInSwitchOn({ get: (key: string) => env[key] } as never, name);
+}
+
+/** SS1: whether guided single sessions are switched on for this platform. */
+export function sessionsEnabled(
+  env: Record<string, string | undefined> = process.env,
+): boolean {
+  return optInSwitchFromEnv(OPT_IN_SWITCHES.sessions, env);
 }

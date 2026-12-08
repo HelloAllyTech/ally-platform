@@ -1,4 +1,5 @@
 import { PurposeId, SafetyPackId } from '../../bot-draft/enum/bot-draft.enum';
+import { sessionsEnabled } from '../safety/switches';
 import { HEALTH_PACKS } from '../lists/ready-made-lists';
 import { listDefinition } from './template-lists';
 import { planInstall, type SetupAnswers } from './template-plan';
@@ -123,6 +124,9 @@ export function validateTemplate(manifest: unknown): TemplateIssue[] {
   }
   if (!Object.values(PurposeId).includes(t.purpose as PurposeId)) {
     err('purpose', 'Choose what the assistant is for.');
+  } else if (t.purpose === PurposeId.SESSION && !sessionsEnabled()) {
+    // SS1: a session template only while guided sessions are on.
+    err('purpose', 'Guided sessions are not switched on yet.');
   }
   if (
     t.pack !== null &&

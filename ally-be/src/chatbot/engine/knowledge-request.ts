@@ -1,4 +1,5 @@
 import { safetySettingsOf } from '../safety/safety-settings';
+import { sessionsEnabled } from '../safety/switches';
 import { packRulesBlock } from '../../bot-draft/safety-pack/safety-packs';
 import { packOverride } from '../../bot-draft/safety-pack/live-packs';
 import type {
@@ -206,7 +207,11 @@ function personaRequest(turn: ChatTurn): KnowledgeAnswerRequest['persona'] {
       ? turn.chatbot.rules.avoid
       : undefined,
     // What it's for (chunk 20a-2): a section after the instructions, before the safety rules.
-    purpose: turn.chatbot.purpose || undefined,
+    // SS1: `session` is sent only with guided sessions on; off, the assistant has no purpose section.
+    purpose:
+      turn.chatbot.purpose === 'session' && !sessionsEnabled()
+        ? undefined
+        : turn.chatbot.purpose || undefined,
     purpose_note: turn.chatbot.purposeNote?.trim() || undefined,
   };
   return Object.values(out).some(Boolean) ? out : undefined;

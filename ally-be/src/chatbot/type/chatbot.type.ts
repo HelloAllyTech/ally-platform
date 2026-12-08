@@ -161,6 +161,16 @@ export type ChatbotSettingsOverride = Partial<
    * Saving a changed number confirms it too.
    */
   helplineConfirm?: boolean;
+  /**
+   * SS1 S1: documents read in full on every answer (`kb_documents` ids, at most 3), in order.
+   * Read only with `ASSISTANT_SESSIONS_ENABLED` on. Per bot only.
+   */
+  alwaysRead?: string[];
+  /**
+   * SS1 S4: a session assistant's guided session (`chatbot/sessions/session-script.ts`). Run only
+   * for the Session purpose with `ASSISTANT_SESSIONS_ENABLED` on. Per bot only.
+   */
+  session?: import('../sessions/session-script').SessionScript;
 };
 
 export interface ChatbotSettingsView {

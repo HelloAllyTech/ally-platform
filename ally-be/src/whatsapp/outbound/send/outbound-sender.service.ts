@@ -4,7 +4,12 @@ import { DataSource } from 'typeorm';
 import { LoggerService } from 'src/logger/logger.service';
 import { assistantZone } from 'src/chatbot/agent-tools/list-tools';
 import { whatsappWindowOpen } from 'src/chatbot/handover/handover';
-import { SWITCHES, switchOn } from 'src/chatbot/safety/switches';
+import {
+  OPT_IN_SWITCHES,
+  optInSwitchOn,
+  SWITCHES,
+  switchOn,
+} from 'src/chatbot/safety/switches';
 import {
   CREDITS_STATE,
   CreditsStateProvider,
@@ -347,6 +352,13 @@ export class OutboundSenderService implements OutboundSender {
       !(await this.entryLive(row))
     ) {
       return { kind: 'skip', reason: 'entry_changed' };
+    }
+    // SS1 S10: a session check-in goes only while its switch is on.
+    if (
+      row.purpose === 'check_in' &&
+      !optInSwitchOn(this.config, OPT_IN_SWITCHES.sessionCheckIn)
+    ) {
+      return { kind: 'skip', reason: 'switch_off' };
     }
     const recipient = await this.recipient(row, number);
     if (!recipient) return { kind: 'skip', reason: 'no_whatsapp_address' };

@@ -1121,6 +1121,45 @@ class AgentPurposeGuideInputs(PromptInputs):
     )
 
 
+class AgentPurposeSessionInputs(PromptInputs):
+    """`agent/purpose_session.txt`."""
+
+    prompt = PromptInfo(
+        code="ally_ai_agent_purpose_session",
+        name="Chatbot Agent: Purpose, Guided Session",
+        description=(
+            'How an assistant whose owner chose "Guide a short session" (SS1) '
+            "behaves: warm and brief, self-help not therapy, and never writes a "
+            "session step itself, because code sends each step as written. Placed "
+            "after the owner's instructions and before the safety rules."
+        ),
+    )
+
+
+class AgentSessionStepInputs(PromptInputs):
+    """`agent/session_step.txt`."""
+
+    prompt = PromptInfo(
+        code="ally_ai_agent_session_step",
+        name="Chatbot Agent: Session Step",
+        description=(
+            "Only while a guided session runs (SS1): the step the person is "
+            "answering, and how the reply reports their answer (`session_move`, a "
+            "rating, a plan's parts). Code sends every step's text after the reply, "
+            "so the reply only acknowledges. Placed at the end of the agent prompt."
+        ),
+    )
+
+    #: The session's title, as the owner wrote it.
+    title: str
+    #: Where the person is: the step they're answering (kind, text, buttons, plan
+    #: parts, position), or that the session starts with this message.
+    situation: str
+    #: When the person writes in another language than the script's: the text to
+    #: put in `next_text`, translated. Otherwise empty.
+    render: str = ""
+
+
 class CheckupQuestionsInputs(PromptInputs):
     """`checkup/questions.txt`."""
 

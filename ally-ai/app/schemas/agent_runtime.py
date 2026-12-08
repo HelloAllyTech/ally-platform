@@ -124,6 +124,67 @@ class KeyFacts(BaseModel):
         return [(f or "").strip()[:400] for f in facts]
 
 
+class PinnedPassage(BaseModel):
+    """SS1 S1: one passage of a document the owner marked "always read"."""
+
+    chunk_id: str = Field(..., min_length=1, max_length=64)
+    document_id: str = Field(..., max_length=64)
+    document_title: str = Field("", max_length=200)
+    chunk_index: int = Field(0, ge=0)
+    text: str = Field(..., max_length=6000)
+
+
+class SessionStep(BaseModel):
+    """SS1 S4: the step a guided session is waiting on. Code delivers every step."""
+
+    id: str = Field(..., min_length=1, max_length=32)
+    kind: Literal["say", "ask", "rating", "plan", "safety"]
+    text: str = Field(..., max_length=900)
+    choices: List[str] = Field(default_factory=list, max_length=10)
+    fields: List[Literal["what", "when", "where"]] = Field(
+        default_factory=list, max_length=3
+    )
+
+
+class SessionPosition(BaseModel):
+    index: int = Field(0, ge=0, le=20)
+    total: int = Field(0, ge=0, le=20)
+
+
+class SessionBlock(BaseModel):
+    """SS1 S4: the guided session this conversation is in, from ally-be. The run only
+    acknowledges and says how the person answered; code sends the steps."""
+
+    title: str = Field(..., max_length=80)
+    #: The language the steps are written in.
+    language: str = Field("en", max_length=16)
+    #: The session begins with this message; code sends the opening after the reply.
+    starting: bool = False
+    #: The step the person's message answers; None when starting.
+    step: Optional[SessionStep] = None
+    position: SessionPosition = Field(default_factory=SessionPosition)
+    #: What code sends next if they answered, for `render_in`.
+    upcoming_text: Optional[str] = Field(None, max_length=2000)
+    #: The person's language, when it isn't the script's.
+    render_in: Optional[str] = Field(None, max_length=16)
+
+
+class SessionPlan(BaseModel):
+    what: Optional[str] = None
+    when: Optional[str] = None
+    where: Optional[str] = None
+
+
+class SessionResult(BaseModel):
+    """SS1 S4: how the person answered the session's waiting step, as the run read
+    it. ally-be applies it in code (and checks a plan, S6)."""
+
+    move: Literal["answered", "skip", "stay", "stop"]
+    rating: Optional[int] = None
+    plan: Optional[SessionPlan] = None
+    next_text: Optional[str] = None
+
+
 class AgentRunRequest(KnowledgeAnswerRequest):
     conversation_id: str = Field(
         ...,
@@ -254,6 +315,22 @@ class AgentRunRequest(KnowledgeAnswerRequest):
             "fees, what the organisation does and where."
         ),
     )
+    pinned_passages: List[PinnedPassage] = Field(
+        default_factory=list,
+        max_length=60,
+        description=(
+            'SS1 S1: the passages of the documents the owner marked "always read", '
+            "in every run's passages from the first step, like key facts. Absent: "
+            "the run is exactly as before."
+        ),
+    )
+    session: Optional[SessionBlock] = Field(
+        None,
+        description=(
+            "SS1 S4: the guided session this conversation is in. Absent for every "
+            "assistant that isn't a session assistant: the run is exactly as before."
+        ),
+    )
 
     def to_bot(self) -> BotConfig:
         """The `bot` block of the run's state. It names the gateway's tools but
@@ -322,6 +399,11 @@ class AgentRunRequest(KnowledgeAnswerRequest):
             }
         if self.key_facts and self.key_facts.facts:
             bot["key_facts"] = self.key_facts.model_dump()
+        # SS1: each only when sent, so every other run is today's.
+        if self.pinned_passages:
+            bot["pinned_passages"] = [p.model_dump() for p in self.pinned_passages]
+        if self.session is not None:
+            bot["session"] = self.session.model_dump(mode="json")
         return bot
 
     @field_validator("knowledge_topics")
@@ -406,6 +488,14 @@ class AgentRunResponse(KnowledgeAnswerResponse):
         ),
     )
 
+    session: Optional[SessionResult] = Field(
+        None,
+        description=(
+            "SS1 S4: how the person answered the session's waiting step. Sent only "
+            "for a session run."
+        ),
+    )
+
     activity: List[Dict[str, Any]] = Field(
         default_factory=list,
         description=(
@@ -428,6 +518,8 @@ class AgentRunResponse(KnowledgeAnswerResponse):
             data.pop("handover", None)
         if not data.get("activity"):
             data.pop("activity", None)
+        if data.get("session") is None:
+            data.pop("session", None)
         if not data.get("memory_writes"):
             data.pop("memory_writes", None)
         else:

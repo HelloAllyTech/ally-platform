@@ -61,6 +61,8 @@ export interface ReplyParts {
 /** How many chips a lookup shows (BT1 §1); WhatsApp's list takes 10. */
 export const MAX_CHOICES = 8;
 export const MAX_SUGGESTIONS = 3;
+/** SS1 S5: a session step's buttons; WhatsApp's list takes 10 (the numbered text beyond). */
+export const MAX_SESSION_CHOICES = 10;
 
 interface ToolRunRow {
   tool: string;
@@ -92,6 +94,12 @@ export interface PartsInput {
   /** The page's starter questions, and what this chat has asked already. */
   starters?: string[];
   asked?: string[];
+  /**
+   * SS1 S5: a guided session's buttons, decided in code (`ChatbotDecision.sessionChoices`). Each is
+   * a tap that sends its words. Built before anything else; `crisis` is the S8 follow-up, the one
+   * crisis reply that carries buttons. Absent for every other assistant.
+   */
+  sessionChoices?: { label: string; options: string[]; crisis?: boolean };
 }
 
 /**
@@ -115,6 +123,11 @@ export class ActionPartsService {
   ) {}
 
   async partsFor(input: PartsInput): Promise<ReplyParts> {
+    if (input.sessionChoices?.options.length) {
+      // A session's own buttons; a crisis reply carries only the S8 follow-up's.
+      if (input.suppressed && !input.sessionChoices.crisis) return {};
+      return this.sessionPart(input, input.sessionChoices);
+    }
     if (input.suppressed) return {};
     try {
       const rows = input.runId ? await this.toolRuns(input.runId) : [];
@@ -186,6 +199,31 @@ export class ActionPartsService {
       // Parts are extra: a failure leaves the reply as it was.
       this.logger.warn(
         `Could not build reply parts: ${error instanceof Error ? error.message : 'unknown'}`,
+      );
+      return {};
+    }
+  }
+
+  /** SS1 S5: a session step's buttons, each a tap that sends its words. */
+  private async sessionPart(
+    input: PartsInput,
+    choices: { label: string; options: string[] },
+  ): Promise<ReplyParts> {
+    try {
+      const options: TapButton[] = [];
+      for (const option of choices.options.slice(0, MAX_SESSION_CHOICES)) {
+        const b = await this.button(input, option, {
+          kind: 'choose',
+          text: option,
+        });
+        if (b) options.push(b);
+      }
+      return options.length
+        ? { choices: { list: choices.label, options } }
+        : {};
+    } catch (error) {
+      this.logger.warn(
+        `Could not build session buttons: ${error instanceof Error ? error.message : 'unknown'}`,
       );
       return {};
     }

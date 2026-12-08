@@ -69,16 +69,16 @@ class PersonaSelector(BaseModel):
             "sent (an older ally-be), it chooses them by the pack id as before."
         ),
     )
-    purpose: Optional[Literal["answer", "enquiries", "training", "guide", "custom"]] = (
-        Field(
-            None,
-            description=(
-                "What the owner chose the assistant for (chunk 20a-2). Adds a "
-                "short section after the instructions and before the safety rules; "
-                "it changes how the assistant uses what it knows, never what it "
-                "knows."
-            ),
-        )
+    purpose: Optional[
+        Literal["answer", "enquiries", "training", "guide", "custom", "session"]
+    ] = Field(
+        None,
+        description=(
+            "What the owner chose the assistant for (chunk 20a-2). Adds a "
+            "short section after the instructions and before the safety rules; "
+            "it changes how the assistant uses what it knows, never what it "
+            "knows. `session` (SS1) guides one short structured self-help session."
+        ),
     )
     purpose_note: Optional[str] = Field(
         None,

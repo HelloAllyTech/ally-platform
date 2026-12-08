@@ -16,6 +16,7 @@ from typing import Any, Dict, Literal
 from app.core.agent_runtime.greeting import is_greeting_or_intro
 from app.core.agent_runtime.nodes.agent import first_step_keys
 from app.core.agent_runtime.nodes.tools import make_tools_node
+from app.core.agent_runtime.session import asks_something, session_running
 from app.core.agent_runtime.state import AgentState
 from app.core.agent_runtime.tools import search_tools
 from app.core.agent_runtime.tools.confirmed import is_plain_yes
@@ -76,6 +77,11 @@ def presearch_wanted(state: AgentState) -> bool:
     # decline threshold, so the agent saw no passages and said it didn't know (8 of
     # the 17 non-English misses at the Q4 baseline). The agent writes the query.
     if mostly_non_latin(question) or looks_hinglish(question):
+        return False
+    # SS1: while a guided session runs, a message mostly answers its step ("I'd call
+    # my sister"); passages found for it would make the check treat the
+    # acknowledgement as an uncited answer. A question is still searched first.
+    if session_running(state["bot"]) and not asks_something(question):
         return False
     return any(tool.name == SEARCH for tool in search_tools(state["bot"]))
 
