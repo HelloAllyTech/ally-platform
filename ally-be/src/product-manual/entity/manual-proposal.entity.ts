@@ -52,6 +52,21 @@ export class ManualProposal {
   @Column({ name: 'resolved_at', type: 'timestamptz', nullable: true })
   resolvedAt?: Date | null;
 
+  /**
+   * Why the agent dismissed it: its basis (`already_on_page` / `contradicted_by_code`), its reason and
+   * the quote or files behind it. Null when it is open, applied, or dismissed by an admin.
+   */
+  @Column({ name: 'resolution_note', type: 'text', nullable: true })
+  resolutionNote?: string | null;
+
+  /** How many times the agent worked it and left it open. */
+  @Column({ type: 'int', default: 0 })
+  attempts!: number;
+
+  /** When the agent last worked it and left it open: it waits a few days before the next try. */
+  @Column({ name: 'last_attempt_at', type: 'timestamptz', nullable: true })
+  lastAttemptAt?: Date | null;
+
   @Column({ name: 'created_at', type: 'timestamptz', default: () => 'now()' })
   createdAt!: Date;
 }
