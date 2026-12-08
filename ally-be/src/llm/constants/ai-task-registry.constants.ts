@@ -4219,6 +4219,24 @@ const COURSE_COPILOT_TASKS: AiTaskEntry[] = [
     promptOverride: 'agent_builder_consistency_review',
   },
   {
+    id: 'roleplay-scoring-session-judge',
+    task: LlmTask.ROLEPLAY_SCORING_SESSION_JUDGE,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.REASONING,
+    trigger:
+      'A learner roleplay session has ended and settled (scoring v2 drain, ROLEPLAY_SCORING_V2=shadow), or a Scenario Report run is re-scored',
+    detail:
+      "Reads the whole conversation once with the roleplay's rubric and decides each behaviour " +
+      'once (good practice shown, poor practice done, steps left undone), citing lines. Code ' +
+      'turns the verdicts into the v2 score. Shadow mode: stored in roleplay_score_judgments ' +
+      'beside scenario_sessions.score, which it never changes. One call per session. JSON mode.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-5-mini',
+    configuredBy: 'LLM_REASONING_MODEL',
+    promptOverride: 'roleplay_scoring_session_judge',
+  },
+  {
     id: 'agent-builder-safety-review',
     task: LlmTask.AGENT_BUILDER_SAFETY_REVIEW,
     runtime: LlmRuntime.ALLY_BE,

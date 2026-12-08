@@ -1027,6 +1027,18 @@ export class AppConfigService {
    * seeing it, and live for tenants switched on in the Console; `off` stops
    * new runs everywhere — an emergency stop, not a rollback.
    */
+  /**
+   * Roleplay scoring v2 (Roleplay Pilot phase 4). `shadow` (default): every ended session is
+   * judged once more over its whole conversation and the v2 score stored in
+   * roleplay_score_judgments beside the learner's score, which it never changes. `off` stops
+   * the drain. One reasoning-tier call per session.
+   */
+  get roleplayScoringV2Mode(): 'off' | 'shadow' {
+    return this.configService.get<string>('ROLEPLAY_SCORING_V2') === 'off'
+      ? 'off'
+      : 'shadow';
+  }
+
   get debriefAgentMode(): 'off' | 'shadow' {
     return this.configService.get<string>('DEBRIEF_AGENT_MODE') === 'off'
       ? 'off'

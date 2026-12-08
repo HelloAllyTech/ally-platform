@@ -884,6 +884,20 @@ export const AGENT_BUILDER_WIZARD_REVISE_PLAN = definePrompt(
   },
 );
 
+/** src/prompts/roleplay_scoring/session_judge.txt (Roleplay Pilot phase 4: scoring v2) */
+export const ROLEPLAY_SCORING_SESSION_JUDGE = definePrompt(
+  'roleplay_scoring_session_judge',
+  { scenario: 'required', transcript: 'required', behaviours: 'required' },
+  {
+    name: 'Roleplay Scoring v2 — Session Judge',
+    description:
+      "Reads a whole ended roleplay conversation once and decides, for each behaviour in the roleplay's rubric, whether the helper showed it (good practice) or did it (poor practice, including steps left undone), citing the lines. Scoring v2 counts each behaviour once. Shadow mode: stored beside the learner's score, never replacing it. JSON mode.",
+    category: 'evaluation',
+    runtimes: ['ally-be'],
+    output: 'structured',
+  },
+);
+
 /** src/prompts/course_copilot/roleplay_plan_critic.txt (Roleplay Pilot phase 3) */
 export const COURSE_COPILOT_ROLEPLAY_PLAN_CRITIC = definePrompt(
   'course_copilot_roleplay_plan_critic',

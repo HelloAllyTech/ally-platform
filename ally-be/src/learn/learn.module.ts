@@ -18,6 +18,8 @@ import { ScenarioEvents } from './entity/scenario-events.entity';
 import { SessionEventModule } from 'src/session-event/session-event.module';
 import { AiModule } from 'src/ai/ai.module';
 import { ScenarioSessionMessages } from './entity/scenario-session-messages.entity';
+import { RoleplayScoreJudgment } from './entity/roleplay-score-judgment.entity';
+import { RoleplayScoreJudgeService } from './service/roleplay-score-judge.service';
 import { LearnMessageAndEventConsumer } from './consumer/learn-message-and-event.consumer';
 import { LearnMessageProcessor } from './processor/learn-message.processor';
 import { LearnEventProcessor } from './processor/learn-event.processor';
@@ -171,6 +173,7 @@ import { SettingsModule } from 'src/settings/settings.module';
       ScenarioSessionFeedbacks,
       ScenarioSessionLifecycleEvent,
       ScenarioSessionMessages,
+      RoleplayScoreJudgment,
       ScenarioSessionEvents,
       ScenarioVoices,
       SimulationCredits,
@@ -318,6 +321,7 @@ import { SettingsModule } from 'src/settings/settings.module';
     ScenarioBehaviorInstructionTranslationService,
     AutofillService,
     AgentBuilderReviewService,
+    RoleplayScoreJudgeService,
     AgentBuilderChainService,
     ScenarioSessionRecordingRepository,
     ScenarioSessionRecordingService,
@@ -352,6 +356,7 @@ import { SettingsModule } from 'src/settings/settings.module';
     // course needs through the Agent Builder field chain, server-side.
     AgentBuilderChainService,
     AgentBuilderReviewService,
+    RoleplayScoreJudgeService,
     // Exported for CourseCopilotModule: the interview grounds outcomes and
     // annotation labels in each competency's helpful/unhelpful behaviours.
     CompetencyService,
