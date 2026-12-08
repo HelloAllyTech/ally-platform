@@ -18,7 +18,7 @@ does not lean on a gateway more lenient than the real one:
 from __future__ import annotations
 
 import re
-from typing import Any, Dict, Iterable, List, Optional
+from typing import Any, Callable, Dict, Iterable, List, Optional
 
 from app.core.strategy_eval import contract
 from app.core.strategy_eval.fixtures import SECTION_KEYS
@@ -83,6 +83,41 @@ class FakeGateway:
         self.progress: List[Dict[str, Any]] = []
         self.reopen_proposals: List[Dict[str, Any]] = []
         self._seq = 0
+        # One handler per contract tool, named here rather than looked up by string,
+        # so a tool the contract adds or drops fails at construction, not mid-run.
+        self._handlers: Dict[str, Callable[[Dict[str, Any]], Dict[str, Any]]] = {
+            "manual_search": self._t_manual_search,
+            "manual_read": self._t_manual_read,
+            "code_search": self._t_code_search,
+            "code_read": self._t_code_read,
+            "code_tree": self._t_code_tree,
+            "wiki_search": self._t_wiki_search,
+            "wiki_read": self._t_wiki_read,
+            "analytics_ask": self._t_analytics_ask,
+            "ux_friction": self._t_ux_friction,
+            "known_bugs": self._t_known_bugs,
+            "roadmap_search": self._t_roadmap_search,
+            "interview_summaries": self._t_interview_summaries,
+            "business_numbers": self._t_business_numbers,
+            "principles_search": self._t_principles_search,
+            "principles_get": self._t_principles_get,
+            "roleplay_themes": self._t_roleplay_themes,
+            "evidence_search": self._t_evidence_search,
+            "target_orgs": self._t_target_orgs,
+            "add_evidence": self._t_add_evidence,
+            "propose_element_change": self._t_propose_element_change,
+            "raise_issue": self._t_raise_issue,
+            "propose_questions": self._t_propose_questions,
+            "publish_version": self._t_publish_version,
+            "report_progress": self._t_report_progress,
+        }
+        missing = set(contract.tool_names()) - set(self._handlers)
+        extra = set(self._handlers) - set(contract.tool_names())
+        if missing or extra:
+            raise ContractDrift(
+                f"gateway handlers differ from the contract: "
+                f"missing {sorted(missing)}, not in contract {sorted(extra)}"
+            )
 
     # ------------------------------------------------------------------ calls
 
@@ -111,8 +146,7 @@ class FakeGateway:
         problems = contract.validate_input(name, tool_input)
         if problems:
             return {"ok": False, "error": f"Bad input: {'; '.join(problems)[:300]}"}
-        handler = getattr(self, f"_t_{name}")
-        return handler(tool_input)
+        return self._handlers[name](tool_input)
 
     def _next(self, prefix: str) -> str:
         self._seq += 1
