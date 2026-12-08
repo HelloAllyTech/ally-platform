@@ -17,6 +17,14 @@ Manual: none — the Hub is Dark and owner-only (`PRODUCT_HUB`, no default, no r
 without the toggle sees anything new. The Roadmap's own mic is unchanged (pinned by a test). Propose a
 Manual page for the Hub at cut-over (chunk 10).
 
+## Ideas only (HP10, 2026-12-08)
+
+Notes are gone (`plan.md` HP10): every capture is an idea with a state, saved Not started. "Keep as a
+note" became "Save it for later", "Make it an idea" went, similar notes are similar ideas, and My
+notes merged into My ideas with a state filter. `kind` and `status` below are kept on the table but
+no longer read; `state` replaced them. What changed, the migration and the compatibility shapes:
+`CHUNK-05-NOTES.md` "Ideas only (HP10)". The rest of this file describes chunk 04 as it landed.
+
 ## With the toggle off, nothing changes (the owner's rule)
 
 - **Every new route is behind `PRODUCT_HUB`** (class-level `@RequireFeatureToggle` on

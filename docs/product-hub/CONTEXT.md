@@ -4,8 +4,9 @@ Read this file, then `plan.md`, then the current chunk brief, before any Product
 
 <!-- docs-path-lint: planned -->
 **Current chunk: 06, not started** (`chunks/chunk-06.md`). Chunks 01–05 are on `master`; read their
-notes in `notes/` for the API, the Hub shell, the Old Roadmap dry run, capture (ideas and notes) and
-piece state and locking. Chunk 05 is complete apart from the grading judge, which binds in chunk 06
+notes in `notes/` for the API, the Hub shell, the Old Roadmap dry run, capture and
+piece state and locking. **Ideas only (plan.md HP10, 2026-12-08):** there are no notes; every idea has a
+state (Not started, In interview, Opportunity, Closed), and what were notes are Not started ideas. Chunk 05 is complete apart from the grading judge, which binds in chunk 06
 once Strategy port chunks 15–16 are on `master` (CHUNK-05-NOTES, "When port 16 lands").
 
 ## What we are building

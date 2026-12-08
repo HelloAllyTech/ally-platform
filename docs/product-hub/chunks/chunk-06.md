@@ -5,9 +5,9 @@ shared researcher, question engine and critic). Don't start until both are there
 parts, never a copy (HP6).
 
 **Read first:** `docs/product-hub/CONTEXT.md` (rules 2–6, 8 and 9 above all); `docs/product-hub/plan.md`
-(HP3, HP4, HP6, HP9); `docs/product-hub/notes/CHUNK-05-NOTES.md` <!-- docs-path-lint: planned -->
+(HP3, HP4, HP6, HP9, HP10); `docs/product-hub/notes/CHUNK-05-NOTES.md` <!-- docs-path-lint: planned -->
 (pieces, evidence, the lock rule, reopen, and "When port 16 lands"); `CHUNK-04-NOTES.md`
-<!-- docs-path-lint: planned --> ("Start the interview", linked notes); `docs/strategy-agent/port-langgraph.md`
+<!-- docs-path-lint: planned --> ("Start the interview", linked ideas, "Ideas only (HP10)"); `docs/strategy-agent/port-langgraph.md`
 §3 and the port's chunk 14–16 notes (the gateway, run tokens, the question engine, the critic, the run
 guard). Design canvas: the question card boards.
 
@@ -26,7 +26,7 @@ the interview for it ends.
    AI task registry row, an `llm_usage` label starting `product_hub_`, a spend cap, and a fake in
    tests.
 2. **Hub tools on the gateway**, allowlisted for the Idea agent only (rule 2): read the idea, its
-   linked notes and its pinned criteria with verdicts; record evidence (code-checked, chunk 05's
+   linked ideas and its pinned criteria with verdicts; record evidence (code-checked, chunk 05's
    path); submit grades; propose reopening; write question drafts. No tool reopens a piece, reads
    learner or end-person data, or writes outside `product_hub_*`.
 3. **Interview state in ally-be tables (HP4):** interview runs and questions (asked, answered, Not
