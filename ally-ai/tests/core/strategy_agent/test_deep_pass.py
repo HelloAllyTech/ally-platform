@@ -385,3 +385,24 @@ async def test_http_gateway_renews_an_old_token():
         "/gw/tools/manual_search Bearer fresh",
     ]
     await gw.aclose()
+
+
+def test_proposal_drops_an_unusable_insight_not_the_question():
+    from app.core.strategy_agent.deep_pass import _as_proposal
+
+    out = _as_proposal(
+        {
+            "draft": {
+                "text": "Which segment first?",
+                "options": ["Clinics", {"label": "Retail"}, {"x": 1}],
+                "insight": {"kind": "psychology", "takeaway": "t"},
+            }
+        }
+    )
+    assert out["question"] == "Which segment first?"
+    assert out["options"] == [{"label": "Clinics"}, {"label": "Retail"}]
+    assert "insight" not in out
+    ok = _as_proposal(
+        {"draft": {"text": "Q here?", "insight": {"kind": "market", "takeaway": "t"}}}
+    )
+    assert ok["insight"] == {"kind": "market", "takeaway": "t"}

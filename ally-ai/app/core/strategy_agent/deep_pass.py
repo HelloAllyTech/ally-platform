@@ -466,6 +466,46 @@ def _clean_candidate(raw: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     return {**raw, "text": text}
 
 
+INSIGHT_KINDS = {
+    "ai",
+    "technology",
+    "product",
+    "ux",
+    "strategy",
+    "principle",
+    "ally",
+    "users",
+    "market",
+}
+
+
+def _clean_insight(raw: Any) -> Optional[Dict[str, Any]]:
+    """An insight in the contract's shape, or None (dropped, never the question)."""
+    if not isinstance(raw, dict) or raw.get("kind") not in INSIGHT_KINDS:
+        return None
+    takeaway = str(raw.get("takeaway") or "").strip()
+    if not takeaway:
+        return None
+    out: Dict[str, Any] = {"kind": raw["kind"], "takeaway": takeaway}
+    for key in ("detail", "concept"):
+        if isinstance(raw.get(key), str) and raw[key].strip():
+            out[key] = raw[key].strip()
+    ids = [i for i in raw.get("evidenceIds") or [] if isinstance(i, str)]
+    if ids:
+        out["evidenceIds"] = ids
+    return out
+
+
+def _clean_options(raw: Any) -> List[Dict[str, Any]]:
+    out: List[Dict[str, Any]] = []
+    for o in raw if isinstance(raw, list) else []:
+        if isinstance(o, str) and o.strip():
+            out.append({"label": o.strip()})
+        elif isinstance(o, dict) and str(o.get("label") or "").strip():
+            out.append(o)
+    return out
+
+
 def _as_proposal(entry: Dict[str, Any]) -> Dict[str, Any]:
     """A ranked draft as `propose_questions` takes it (the contract's shape)."""
     d = entry["draft"]
@@ -476,7 +516,7 @@ def _as_proposal(entry: Dict[str, Any]) -> Dict[str, Any]:
         "topic": d.get("topic") or "",
         "affects": d.get("affects") or [],
         "format": d.get("format") or "pick_one",
-        "options": d.get("options") or [],
+        "options": _clean_options(d.get("options")),
         "source": origin.get("kind") or "unknown_element",
         "evidenceIds": d.get("evidenceIds") or [],
         "researchCheck": d.get("researchCheck") or {"checked": False},
@@ -488,9 +528,12 @@ def _as_proposal(entry: Dict[str, Any]) -> Dict[str, Any]:
     }
     if origin.get("refId"):
         out["originRef"] = origin["refId"]
-    for key in ("formatConfig", "insight", "researchQuery"):
+    for key in ("formatConfig", "researchQuery"):
         if d.get(key):
             out[key] = d[key]
+    insight = _clean_insight(d.get("insight"))
+    if insight:
+        out["insight"] = insight
     return out
 
 
@@ -606,6 +649,8 @@ async def questions_node(
         log["rejected"] = (
             (out.get("rejected") or [])[:20] if isinstance(out, dict) else []
         )
+        if isinstance(out, dict) and out.get("ok") is False:
+            log["error"] = str(out.get("error") or "")[:500]
     steps.append(_step("bench", "done", started, log=[log]))
     budget = any(p.get("budget") for p in result.get("prechecks") or [])
     return {
