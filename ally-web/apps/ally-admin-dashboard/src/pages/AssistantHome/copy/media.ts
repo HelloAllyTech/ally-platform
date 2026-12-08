@@ -7,7 +7,7 @@ export const MEDIA = {
   part: "What it can send",
   library: {
     intro:
-      "Photos, videos, recordings and PDFs your assistant can send with a reply. It sends one only when the conversation matches its “Send this when…” line, and never with a safety reply.",
+      "Photos, videos, recordings and PDFs your good bot can send with a reply. It sends one only when the conversation matches its “Send this when…” line, and never with a safety reply.",
     storage: "{used} of 200 MB used",
     add: "Add a file",
     fromDocs: "Choose from your documents",
@@ -26,7 +26,7 @@ export const MEDIA = {
       off: "Off",
     },
     footnote: "Changes reach people when you publish them.",
-    viewerNote: "You can see what your assistant sends. Editors and owners can change it.",
+    viewerNote: "You can see what your good bot sends. Editors and owners can change it.",
   },
   mismatch: {
     several: "Sent {n} times when it may not have fitted.",
@@ -38,7 +38,7 @@ export const MEDIA = {
   },
   empty: {
     title: "Nothing to send yet",
-    body: "Add a file and say when to send it. Your assistant picks the right moment. For example:",
+    body: "Add a file and say when to send it. Your good bot picks the right moment. For example:",
     examples: [
       "A map of how to find you, sent when someone asks where you are",
       "A welcome recording in Hindi, sent when someone first writes in Hindi",
@@ -75,7 +75,7 @@ export const MEDIA = {
   },
   pick: {
     title: "Choose from your documents",
-    sub: "PDFs your assistant already reads from. It will send the file itself.",
+    sub: "PDFs your good bot already reads from. It will send the file itself.",
     add: "Add to what it can send",
     already: "Already added",
     notPdf: "Only PDFs can be sent",
@@ -102,11 +102,11 @@ export const MEDIA = {
       alt: ["Describe the photo", "For people who can't see it. Required for photos."],
       languages: [
         "Languages it suits",
-        "Your assistant only sends it in a conversation in these languages.",
+        "Your good bot only sends it in a conversation in these languages.",
       ],
       on: ["Send it", "Turn off to keep it without sending it."],
     },
-    requiredSendWhen: "Say when to send it, so your assistant knows the right moment.",
+    requiredSendWhen: "Say when to send it, so your good bot knows the right moment.",
     requiredAlt: "Describe the photo, so everyone can follow your reply.",
     try: {
       title: "Try it",
@@ -117,7 +117,7 @@ export const MEDIA = {
       yes: "Attached: {title}",
       no: "Not attached",
       noHint:
-        "Your assistant didn't think this fitted. Try making “Send this when…” closer to how people ask.",
+        "Your good bot didn't think this fitted. Try making “Send this when…” closer to how people ask.",
       other:
         "It attached “{other}” instead. If that's wrong, make the two “Send this when…” lines more different.",
     },

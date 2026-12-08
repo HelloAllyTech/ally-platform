@@ -20,14 +20,14 @@ Source of §1–§4: the approved mock's `T` object (`mm1/mock/media.html`, Stop
 
 | Key | Text | OK / change |
 |---|---|---|
-| Knowledge subtitle (replaces today's) | What your assistant learned, where it came from, your own lists, and what it can send. | |
+| Knowledge subtitle (replaces today's) | What your good bot learned, where it came from, your own lists, and what it can send. | |
 | Part tab | What it can send | |
 
 ### 1b. The library
 
 | Key | Text | OK / change |
 |---|---|---|
-| Intro | Photos, videos, recordings and PDFs your assistant can send with a reply. It sends one only when the conversation matches its "Send this when…" line, and never with a safety reply. | |
+| Intro | Photos, videos, recordings and PDFs your good bot can send with a reply. It sends one only when the conversation matches its "Send this when…" line, and never with a safety reply. | |
 | Storage | {used} of 200 MB used | |
 | Add button | Add a file | |
 | Pick button | Choose from your documents | |
@@ -42,7 +42,7 @@ Source of §1–§4: the approved mock's `T` object (`mm1/mock/media.html`, Stop
 | Status: removed | Removed when you publish | |
 | Status: off | Off | |
 | Footnote | Changes reach people when you publish them. | |
-| Viewer note | You can see what your assistant sends. Editors and owners can change it. | |
+| Viewer note | You can see what your good bot sends. Editors and owners can change it. | |
 | Switch, screen-reader label | On: {title} | |
 
 ### 1c. "May not have fitted" note (decision 4)
@@ -63,7 +63,7 @@ The note shows the last 5 examples from the past 30 days. It goes away when the 
 | Key | Text | OK / change |
 |---|---|---|
 | Title | Nothing to send yet | |
-| Body | Add a file and say when to send it. Your assistant picks the right moment. For example: | |
+| Body | Add a file and say when to send it. Your good bot picks the right moment. For example: | |
 | Example 1 | A map of how to find you, sent when someone asks where you are | |
 | Example 2 | A welcome recording in Hindi, sent when someone first writes in Hindi | |
 | Example 3 | Your price list as a PDF, sent when someone asks about fees | |
@@ -107,7 +107,7 @@ The server answers with `{ code, values }`. The screen shows the heading in bold
 | `disguised` | This file isn't what its name says. | "{name}" isn't a photo, video, recording or PDF, so we didn't keep it. | |
 | `too_big` | This file is too big. | {kind} can be up to {limit}. This one is {size}. | |
 | `too_long` | This video is too long. | Videos can be up to 3 minutes, so they fit on WhatsApp. This one is {length}. | |
-| `over_cap` | There's no room for this file. | Your assistant has {left} left of its 200 MB. Remove a file you no longer need, then try again. | |
+| `over_cap` | There's no room for this file. | Your good bot has {left} left of its 200 MB. Remove a file you no longer need, then try again. | |
 | `too_big_after` *(new)* | This file is too big to send. | After preparing it for phones it's {size}, over WhatsApp's {limit}. Try a shorter or smaller file. | |
 | `not_readable` *(new)* | We couldn't open this file. | It may be damaged. Try saving it again, or choose another file. | |
 | `empty` *(new)* | This file is empty. | Choose another file. | |
@@ -125,7 +125,7 @@ Notes:
 | Key | Text | OK / change |
 |---|---|---|
 | Title | Choose from your documents | |
-| Sub | PDFs your assistant already reads from. It will send the file itself. | |
+| Sub | PDFs your good bot already reads from. It will send the file itself. | |
 | Button | Add to what it can send | |
 | Disabled: already added | Already added | |
 | Disabled: not a PDF | Only PDFs can be sent | |
@@ -145,9 +145,9 @@ Notes:
 | Caption: label / hint | Caption / Shown with it. Optional. | |
 | Caption on a recording: hint | Shown with it on your page. WhatsApp doesn't show captions on recordings, so there it goes in the reply instead. Optional. | |
 | Photo description: label / hint | Describe the photo / For people who can't see it. Required for photos. | |
-| Languages: label / hint | Languages it suits / Your assistant only sends it in a conversation in these languages. | |
+| Languages: label / hint | Languages it suits / Your good bot only sends it in a conversation in these languages. | |
 | On/off: label / hint | Send it / Turn off to keep it without sending it. | |
-| Missing "Send this when…" | Say when to send it, so your assistant knows the right moment. | |
+| Missing "Send this when…" | Say when to send it, so your good bot knows the right moment. | |
 | Missing photo description | Describe the photo, so everyone can follow your reply. | |
 | Try it: title | Try it | |
 | Try it: sub | Ask something that should send this. Uses your unpublished changes. | |
@@ -155,7 +155,7 @@ Notes:
 | Try it: button | Try it | |
 | Try it: attached | Attached: {title} | |
 | Try it: not attached | Not attached | |
-| Try it: advice when not attached | Your assistant didn't think this fitted. Try making "Send this when…" closer to how people ask. | |
+| Try it: advice when not attached | Your good bot didn't think this fitted. Try making "Send this when…" closer to how people ask. | |
 | Try it: another item attached *(new)* | It attached "{other}" instead. If that's wrong, make the two "Send this when…" lines more different. | |
 | Remove | Remove from what it can send | |
 | Remove note | People stop getting it when you publish. You can undo until then. | |
@@ -163,7 +163,7 @@ Notes:
 
 ## 4. Chat page and website bubble (visitors)
 
-The reply's own text is the assistant's. The caption and photo description are the owner's. Only these labels are new.
+The reply's own text is the bot's. The caption and photo description are the owner's. Only these labels are new.
 
 | Key | English | Hindi (draft) | OK / change |
 |---|---|---|---|
@@ -188,7 +188,7 @@ The Inbox (team only):
 
 | Key | Text | OK / change |
 |---|---|---|
-| A file the assistant sent, above the file | Sent: {title} | |
+| A file the bot sent, above the file | Sent: {title} | |
 | A `send_source_file` document (now with its file) | Sent: {title} | |
 | Failed send, outside the 24-hour window | Not sent: it's been more than 24 hours since their last message. | |
 | Failed send, the item was removed or turned off before it went | Not sent: this file was removed or turned off. | |

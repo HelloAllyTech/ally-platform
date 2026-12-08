@@ -25,7 +25,7 @@ export const MEDIA_REFUSALS: Record<MediaRefusal, [string, string]> = {
   ],
   over_cap: [
     "There's no room for this file.",
-    'Your assistant has {left} left of its 200 MB. Remove a file you no longer need, then try again.',
+    'Your good bot has {left} left of its 200 MB. Remove a file you no longer need, then try again.',
   ],
   too_big_after: [
     'This file is too big to send.',
