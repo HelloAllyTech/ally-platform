@@ -1,3 +1,4 @@
+import { FACT_CORRECTION_KIND } from './change-event.service';
 import {
   ExactAnswersInvalid,
   parseExactAnswers,
@@ -370,6 +371,9 @@ export class ConfigRegistryService {
     userId: number,
   ): Promise<ConfigWriteResult> {
     const event = await this.changes.get(chatbotId, eventId);
+    if (event.detail?.kind === FACT_CORRECTION_KIND) {
+      return this.undoFactCorrection(chatbotId, event, userId);
+    }
     if (event.area === ChangeArea.KNOWLEDGE) {
       return this.undoKnowledge(chatbotId, event, userId);
     }
@@ -408,6 +412,47 @@ export class ConfigRegistryService {
     });
     await this.changes.markUndone(event.id, result.event.id);
     return result;
+  }
+
+  /** OX1: a fact correction's page sentence, detail and notes line, put back from the History. */
+  private async undoFactCorrection(
+    chatbotId: string,
+    event: AssistantChangeEvent,
+    userId: number,
+  ): Promise<ConfigWriteResult> {
+    if (event.undoneBy || event.undoes) {
+      throw new ConflictException({
+        errorCode: 'already_undone',
+        message: 'That change was already undone.',
+      });
+    }
+    await this.home.undoFactCorrection(chatbotId, event.detail as never);
+    const undo = await this.changes.record({
+      chatbotId,
+      area: ChangeArea.KNOWLEDGE,
+      origin: ChangeOrigin.FORM,
+      actor: ChangeActor.PERSON,
+      userId,
+      field: 'fact',
+      label: event.label ?? 'Detail',
+      before: event.after,
+      after: event.before,
+      summary: `Undid: ${event.summary}`,
+      undoes: event.id,
+      detail: { kind: 'fact_correction_undone' },
+    });
+    await this.changes.markUndone(event.id, undo.id);
+    return {
+      event: undo,
+      field: 'fact',
+      label: event.label ?? 'Detail',
+      before: event.after,
+      after: event.before,
+      version: '',
+      staged: false,
+      costNote: null,
+      tryIt: true,
+    };
   }
 
   /**

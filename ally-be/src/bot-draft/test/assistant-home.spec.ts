@@ -783,6 +783,52 @@ describe('AssistantHomeService', () => {
       );
     });
 
+    it('OX1: Undo from the History puts the page sentence, the detail and the notes back', async () => {
+      const h = withPage();
+      await h.service.correctFact('bot-1', 'f1', {
+        text: 'Sessions cost ₹2,500.',
+        version: versionOf('Sessions cost ₹2,000.'),
+      });
+      const previousFact = { ...h.drafts.row().learned.facts[0] };
+      previousFact.text = 'Sessions cost ₹2,000.';
+      delete (previousFact as { correction?: unknown }).correction;
+      delete (previousFact as { byOwner?: unknown }).byOwner;
+      h.knowledge.getForChatbot.mockResolvedValueOnce({
+        rawText: 'Welcome to Sunrise Mind. Sessions cost ₹2,500.',
+      });
+      await h.service.undoFactCorrection('bot-1', {
+        factId: 'f1',
+        appliedTo: 'page',
+        documentId: 'doc-1',
+        previousFact: previousFact as never,
+        notesLine: 'Sessions cost ₹2,500.',
+      });
+      expect(h.knowledge.updateForChatbot).toHaveBeenLastCalledWith(
+        'bot-1',
+        'doc-1',
+        { text: 'Welcome to Sunrise Mind. Sessions cost ₹2,000.' },
+      );
+      expect(h.drafts.row().learned.facts[0].text).toBe(
+        'Sessions cost ₹2,000.',
+      );
+      expect(h.drafts.row().draftConfig.ownerNotes).not.toContain('₹2,500');
+    });
+
+    it('OX1: Undo is refused when the detail changed again since', async () => {
+      const h = withPage();
+      await expect(
+        h.service.undoFactCorrection('bot-1', {
+          factId: 'f1',
+          appliedTo: 'page',
+          documentId: 'doc-1',
+          previousFact: h.drafts.row().learned.facts[0] as never,
+          notesLine: 'Something else.',
+        }),
+      ).rejects.toMatchObject({
+        response: expect.objectContaining({ errorCode: 'not_newest' }),
+      });
+    });
+
     it('refuses a stale correction and an unknown fact', async () => {
       const h = withPage();
       await expect(

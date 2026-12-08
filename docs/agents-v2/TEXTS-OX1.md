@@ -180,6 +180,9 @@ These reuse the existing field labels from the config registry, unchanged. New l
 | H10 | Saved. {n} change(s) waiting to publish. [Undo] | Toast, live |
 | H11 | Only an Author can make this less strict. | Help under the four D6 safety fields, for Editors |
 | H12 | This changed while you were editing. Here is what it says now. | Existing (`stale_field`), kept |
+| H13 | This changes the page straight away, even before you publish. You can undo it from History. | Under the Correct box on a learned detail, live good bot (checkpoint answer 1). Before go-live: "This changes the page straight away. You can undo it from History." |
+| H14 | Corrected a detail · Undid: Corrected a detail | History rows (existing wording); Undo on the first |
+| H15 | This detail changed since. Correct it again to put the old words back. | Undo refused, the detail was corrected again |
 
 ## 5. Exact answers
 

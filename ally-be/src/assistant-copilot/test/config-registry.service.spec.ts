@@ -67,6 +67,7 @@ function setup(
     changePack: jest.fn(async (_id, dto) => {
       chatbot.safetyPack = dto.pack;
     }),
+    undoFactCorrection: jest.fn(async () => undefined),
   };
   const chatbots = {
     update: jest.fn(async (_id, patch) => Object.assign(chatbot, patch)),
@@ -127,6 +128,7 @@ function setup(
     settings,
     changes,
     events,
+    home,
   };
 }
 
@@ -139,6 +141,32 @@ const copilot = {
 };
 
 describe('ConfigRegistryService', () => {
+  it('OX1: undoes a fact correction from the History, once', async () => {
+    const t = setup();
+    const correction = await t.changes.record({
+      chatbotId: 'bot',
+      area: ChangeArea.KNOWLEDGE,
+      field: 'fact',
+      label: 'Detail',
+      before: 'Sessions cost ₹2,000.',
+      after: 'Sessions cost ₹2,500.',
+      summary: 'Corrected a detail',
+      detail: { kind: 'fact_correction', factId: 'f1' },
+    });
+    const result = await t.service.undo('bot', correction.id, 5);
+    expect(t.home.undoFactCorrection).toHaveBeenCalledWith(
+      'bot',
+      expect.objectContaining({ factId: 'f1' }),
+    );
+    expect(result.after).toBe('Sessions cost ₹2,000.');
+    expect(t.events[0].undoneBy).toBe(result.event.id);
+    await expect(t.service.undo('bot', correction.id, 5)).rejects.toMatchObject(
+      {
+        response: expect.objectContaining({ errorCode: 'already_undone' }),
+      },
+    );
+  });
+
   it('OX1 propose-first: the copilot proposes a change card and writes nothing until it is approved', async () => {
     const t = setup();
     await expect(

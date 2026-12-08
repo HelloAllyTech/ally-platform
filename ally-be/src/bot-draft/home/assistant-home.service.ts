@@ -1,3 +1,4 @@
+import { FACT_CORRECTION_KIND } from '../../assistant-copilot/service/change-event.service';
 import { isLiveDraft } from '../working-copy/staged-fields';
 import { syncDraftPack } from '../safety-pack/sync-draft-pack';
 import { LedgerService } from '../../billing/service/ledger.service';
@@ -27,6 +28,7 @@ import {
   ChangeActor,
   ChangeArea,
   ChangeOrigin,
+  ChangeState,
 } from '../../assistant-copilot/enum/assistant-copilot.enum';
 import { configField } from '../../assistant-copilot/config/config-fields';
 import {
@@ -778,11 +780,116 @@ export class AssistantHomeService {
       },
       [event],
     );
+    // OX1: the page sentence changed at once, so the History offers an Undo for it.
+    this.emitter?.emit(ASSISTANT_CHANGE, {
+      chatbotId,
+      area: ChangeArea.KNOWLEDGE,
+      origin: ChangeOrigin.FORM,
+      actor: ChangeActor.PERSON,
+      userId: userId(),
+      field: 'fact',
+      label: 'Detail',
+      before: fact.text,
+      after: text,
+      summary: 'Corrected a detail',
+      state: ChangeState.LIVE,
+      detail: {
+        kind: FACT_CORRECTION_KIND,
+        factId,
+        appliedTo,
+        documentId: appliedTo === 'page' ? documentId : null,
+        previousFact: fact,
+        notesLine: text,
+      },
+    } satisfies AssistantChangeInput);
     return {
       fact: { ...corrected, version: versionOf(text) },
       appliedTo,
       staged,
     };
+  }
+
+  /**
+   * OX1: Undo of a fact correction, from the History. Puts the page's sentence back, the detail
+   * back as it was, and takes the correction's line out of the notes (staged once live, as the
+   * correction was). Refused when the detail changed again since.
+   */
+  async undoFactCorrection(
+    chatbotId: string,
+    detail: {
+      factId: string;
+      appliedTo: 'page' | 'notes';
+      documentId: string | null;
+      previousFact: LearnedFact;
+      notesLine: string;
+    },
+  ): Promise<void> {
+    const { chatbot } = await this.access.assert(
+      chatbotId,
+      ChatbotMemberRole.EDITOR,
+    );
+    const draft = await this.drafts.findByChatbot(chatbotId);
+    const index =
+      draft?.learned.facts.findIndex((f) => f.id === detail.factId) ?? -1;
+    if (!draft || index < 0) throw new NotFoundException('Detail not found');
+    const current = draft.learned.facts[index] as LearnedFact;
+    if (current.text !== detail.notesLine) {
+      throw new ConflictException({
+        errorCode: 'not_newest',
+        message:
+          'This detail changed since. Correct it again to put the old words back.',
+      });
+    }
+    if (detail.appliedTo === 'page' && detail.documentId) {
+      const document = await this.knowledge.getForChatbot(detail.documentId);
+      const restored = replaceSource(
+        document.rawText ?? '',
+        detail.notesLine,
+        detail.previousFact.text,
+      );
+      if (restored !== null) {
+        await this.knowledge.updateForChatbot(chatbotId, detail.documentId, {
+          text: restored,
+        });
+      }
+    }
+    const lines = (draft.draftConfig.ownerNotes ?? '').split('\n');
+    const at = lines.lastIndexOf(detail.notesLine);
+    if (at >= 0) lines.splice(at, 1);
+    const ownerNotes = lines.join('\n');
+    const staged = isLiveDraft(draft, chatbot);
+    const notesDocumentId = staged
+      ? (draft.source?.ownerNotesDocumentId ?? null)
+      : await this.publisher.ownerNotes(draft, { ownerNotes });
+    const facts = draft.learned.facts.map((f, n) =>
+      n === index ? detail.previousFact : f,
+    );
+    await this.drafts.update(
+      draft,
+      {
+        learned: { ...draft.learned, facts },
+        draftConfig: { ...draft.draftConfig, ownerNotes },
+        source: { ...draft.source, ownerNotesDocumentId: notesDocumentId },
+      },
+      [
+        {
+          id: randomUUID(),
+          at: new Date().toISOString(),
+          actor: BotDraftActor.OWNER,
+          kind: 'patch',
+          target: 'learned',
+          ops: [
+            {
+              op: 'replace',
+              path: `/facts/${index}`,
+              value: detail.previousFact,
+            },
+          ],
+          inverse: [{ op: 'replace', path: `/facts/${index}`, value: current }],
+          summary: 'Undid a correction',
+        },
+      ],
+    );
   }
 
   // ── helpers ───────────────────────────────────────────────────────────
