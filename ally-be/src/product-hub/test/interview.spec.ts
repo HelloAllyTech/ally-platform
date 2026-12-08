@@ -688,6 +688,66 @@ describe('Opportunity case interview (chunk 06)', () => {
   });
 
   describe('state in ally-be (HP4)', () => {
+    it('keeps each step log, compacted, so an empty bench can be traced from the run row', async () => {
+      ai.run = async (req) => {
+        ai.requests.push(req);
+        return {
+          status: 'finished',
+          estimated_cost_usd: 0.0004,
+          steps: [
+            {
+              name: 'questions',
+              status: 'done',
+              ms: 7200,
+              cost_usd: 0.0004,
+              log: [
+                {
+                  status: 'ok',
+                  raw: 6,
+                  candidates: 0,
+                  calls: [{ model: 'gpt-4o-mini', outputTokens: 380 }],
+                },
+                { status: 'ok', redraft: true, raw: 2, candidates: 2 },
+              ],
+            },
+            {
+              name: 'research',
+              status: 'done',
+              ms: 1,
+              cost_usd: 0,
+              log: [{ status: 'ok', activity: ['a', 'b', 'c'], recorded: 2 }],
+            },
+            {
+              name: 'ask',
+              status: 'nothing',
+              ms: 1,
+              cost_usd: 0,
+              log: [{ refusals: [{ tool: 'hub_ask_question', reason: 'x' }] }],
+            },
+          ],
+        };
+      };
+      await make().start(ME, IDEA);
+      await flush();
+      const steps = (lastRun() as unknown as { steps: { log: unknown }[] })
+        .steps;
+      expect(steps[0].log).toEqual([
+        {
+          status: 'ok',
+          raw: 6,
+          candidates: 0,
+          calls: [{ model: 'gpt-4o-mini', outputTokens: 380 }],
+        },
+        { status: 'ok', redraft: true, raw: 2, candidates: 2 },
+      ]);
+      expect(steps[1].log).toEqual([
+        { status: 'ok', activity: 3, recorded: 2 },
+      ]);
+      expect(steps[2].log).toEqual([
+        { refusals: [{ tool: 'hub_ask_question', reason: 'x' }] },
+      ]);
+    });
+
     it('a card waits across a restart, and the answer starts a fast pass on the same tables', async () => {
       await make().start(ME, IDEA);
       expect(ai.requests[0]).toMatchObject({

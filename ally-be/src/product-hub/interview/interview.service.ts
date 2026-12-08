@@ -57,6 +57,7 @@ import {
 } from './interview.schemas';
 import {
   askedEnough,
+  compactStepLog,
   cardsOf,
   heldByConflict,
   isReady,
@@ -612,6 +613,7 @@ export class InterviewService {
           costUsd: s.cost_usd,
           model: s.model,
           error: s.error ?? null,
+          log: compactStepLog(s.log),
         })),
         outcome: res?.outcome ?? null,
         error: (error ?? res?.error ?? null)?.slice(0, 1000) ?? null,

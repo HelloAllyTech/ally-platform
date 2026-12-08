@@ -589,3 +589,43 @@ export function passedOut(questions: QuestionFacts[]): string[] {
     ),
   ];
 }
+
+/**
+ * A run step's `log`, as kept on `product_hub_interview_runs.steps`: enough to tell from prod data
+ * which filter emptied a bench (raw and kept candidate counts, a redraft, ranked bench size, ask
+ * refusals) without storing research activity or model call lists in full. Scalars are kept
+ * (strings cut to 200 characters); a list of small objects keeps its first five, scalars only; any
+ * other list or object becomes its length.
+ */
+export function compactStepLog(log: unknown): Record<string, unknown>[] {
+  const scalar = (v: unknown): unknown =>
+    typeof v === 'string'
+      ? v.slice(0, 200)
+      : typeof v === 'number' || typeof v === 'boolean' || v === null
+        ? v
+        : undefined;
+  const flat = (o: unknown): Record<string, unknown> => {
+    const out: Record<string, unknown> = {};
+    if (!o || typeof o !== 'object' || Array.isArray(o)) return out;
+    for (const [k, v] of Object.entries(o as Record<string, unknown>)) {
+      const s = scalar(v);
+      if (s !== undefined) out[k] = s;
+    }
+    return out;
+  };
+  return (Array.isArray(log) ? log : []).slice(0, 4).map((entry) => {
+    const out: Record<string, unknown> = {};
+    if (!entry || typeof entry !== 'object') return out;
+    for (const [k, v] of Object.entries(entry as Record<string, unknown>)) {
+      const s = scalar(v);
+      if (s !== undefined) out[k] = s;
+      else if (Array.isArray(v)) {
+        out[k] =
+          k === 'refusals' || k === 'calls'
+            ? v.slice(0, 5).map(flat)
+            : v.length;
+      }
+    }
+    return out;
+  });
+}
