@@ -112,7 +112,7 @@ const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock("sonner", () => ({ toast }));
 
 const { HubHome } = await import("../home/HubHome");
-const { HubWorkspace } = await import("../home/HubWorkspace");
+const { MyLists } = await import("../home/MyLists");
 const { sinceCopy } = await import("../copy");
 
 const resolved = (value: unknown) => ({ unwrap: () => Promise.resolve(value) });
@@ -140,14 +140,13 @@ const understood = {
   area: true,
 };
 
-// Home as the Hub shows it: the Ideas workspace, My ideas beside the capture box.
+// Home as the Hub shows it: My ideas (the left panel's middle) beside the capture box.
 const renderHome = () =>
   render(
     <MemoryRouter initialEntries={["/product-hub"]}>
+      <MyLists />
       <Routes>
-        <Route path="/product-hub" element={<HubWorkspace />}>
-          <Route index element={<HubHome />} />
-        </Route>
+        <Route path="/product-hub" element={<HubHome />} />
       </Routes>
     </MemoryRouter>,
   );
@@ -497,11 +496,11 @@ describe("Hub Home", () => {
     const filter = within(ideas).getByLabelText("Show ideas by state") as HTMLSelectElement;
     expect(filter.value).toBe("");
     expect([...filter.options].map(o => o.textContent)).toEqual([
-      "All (3)",
-      "Not started (1)",
-      "In interview (1)",
-      "Opportunity (0)",
-      "Closed (1)",
+      "All · 3",
+      "Not started · 1",
+      "In interview · 1",
+      "Opportunity · 0",
+      "Closed · 1",
     ]);
     fireEvent.change(filter, { target: { value: "not_started" } });
     expect(api.listCalls.at(-1)).toBe("not_started");

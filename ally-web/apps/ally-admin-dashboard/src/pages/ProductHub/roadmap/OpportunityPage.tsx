@@ -17,18 +17,31 @@ import {
 } from "./OpportunityParts";
 
 /**
- * An Opportunity's own page (chunk 08, design board "Opportunity"): the summary and its evidence,
- * the documents, the decision log; beside them the leader and who it thanks.
+ * An Opportunity's own page (chunk 08, design board "Opportunity"): back to the Roadmap, then the
+ * Opportunity itself.
  */
 export const OpportunityPage: React.FC = () => {
   const { code = "" } = useParams();
+  return <OpportunityView code={code} back />;
+};
+
+/**
+ * One Opportunity as the canvas draws it on the Roadmap and on its own page: the summary and its
+ * evidence, the documents, the decision log; beside them the leader and who it thanks.
+ */
+export const OpportunityView: React.FC<{ code: string; back?: boolean }> = ({ code, back }) => {
   const { data: o, isLoading, isError, refetch } = useGetHubOpportunityQuery(code, { skip: !code });
 
   return (
     <div className="flex w-full flex-col gap-4 px-6 pb-8 pt-4" data-testid="opportunity-page">
-      <Link to={hubPath.roadmap()} className="self-start text-sm text-primary-500">
-        ← {c.back}
-      </Link>
+      {back && (
+        <Link
+          to={hubPath.roadmap()}
+          className="self-start text-[13px] text-primary-500 no-underline"
+        >
+          ← {c.back}
+        </Link>
+      )}
       {isLoading && <p className="m-0 text-sm text-typography-700">{c.loading}</p>}
       {isError && (
         <div className="flex items-center gap-3 text-sm" role="alert">

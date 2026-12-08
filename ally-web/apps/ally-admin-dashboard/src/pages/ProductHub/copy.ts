@@ -14,6 +14,26 @@ import type {
  */
 export const hubCopy = {
   title: "Product Hub",
+  /** The left panel on every Hub page (canvas: IdeasPane). */
+  panel: {
+    label: "Product Hub",
+    newIdea: "New idea",
+    needsYou: "Needs you",
+    roadmap: "Roadmap",
+    settings: "Settings",
+    openMenu: "Open the menu",
+    closeMenu: "Close the menu",
+    somethingWaits: "Something is waiting on you",
+    needsSummary: (n: number) => (n === 1 ? "1 only you can answer" : `${n} only you can answer`),
+    needsTabs: { all: "All", questions: "Questions", decisions: "Decisions", updates: "Updates" },
+    needsNone: {
+      all: "Nothing is waiting on you.",
+      questions: "No questions are waiting on you.",
+      decisions: "No decisions are waiting on you.",
+      updates: "No updates yet.",
+    },
+    roadmapSearch: "Search the Roadmap",
+  },
   header: {
     nav: "Product Hub",
     home: "Ideas",
@@ -905,6 +925,22 @@ export const roadmapCopy = {
   failed: "The Roadmap didn't load.",
   retry: "Try again",
   oldRoadmap: "Open the old Roadmap",
+  /** The Opportunities list in the left panel. */
+  panel: {
+    title: "Opportunities",
+    noLeader: "no leader yet",
+    pieces: (locked: number, needed: number) => `${locked}/${needed} pieces locked`,
+    none: "No Opportunities yet. An idea becomes one once every piece its type needs is agreed.",
+  },
+  toolbar: {
+    show: "Show",
+    filters: "Filters",
+    mine: "Mine",
+    anyone: "Anyone's",
+    ledByMe: "Led by me",
+    area: "Area",
+    anyArea: "Any area",
+  },
   filters: {
     active: "Active",
     needsLeader: "Needs a leader",

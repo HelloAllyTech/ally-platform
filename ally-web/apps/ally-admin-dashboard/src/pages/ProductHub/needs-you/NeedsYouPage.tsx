@@ -1,21 +1,18 @@
-import React, { useEffect, useId, useRef, useState } from "react";
+import React, { useId, useRef, useState } from "react";
 
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 
 import { InlineLoading } from "@ally-ui-mono/ui-shared";
 import { hubErrorMessage } from "@api/productHub";
 import {
   type HubNeedsYouItem,
-  type HubUpdate,
   useAnswerHeldQuestionMutation,
   useGetHubNeedsYouQuery,
   useNotSureHeldQuestionMutation,
-  useReadHubUpdatesMutation,
 } from "@api/productHubNeedsYou";
 
 import { needsYouCopy as c } from "../copy";
-import { hubPath } from "../hubRoutes";
 import { linkButton, PassPanel, primaryButton, quietButton, SendBackPanel } from "./PassPanels";
 
 const initials = (name: string | null | undefined) =>
@@ -78,13 +75,6 @@ export const NeedsYouPage: React.FC = () => {
       data-testid="product-hub-needs-you"
       className="flex min-h-full flex-wrap-reverse md:flex-nowrap"
     >
-      <Queue
-        items={items}
-        openId={open?.id ?? null}
-        onPick={pick}
-        updates={data.updates}
-        unread={data.unread}
-      />
       <main className="flex min-w-0 flex-[999_1_560px] flex-col gap-4 px-4 py-4 md:px-6">
         {open ? (
           <Question
@@ -390,119 +380,3 @@ const CardSoFar: React.FC<{ item: HubNeedsYouItem }> = ({ item }) => (
     )}
   </aside>
 );
-
-const Queue: React.FC<{
-  items: HubNeedsYouItem[];
-  openId: string | null;
-  onPick: (id: string) => void;
-  updates: HubUpdate[];
-  unread: number;
-}> = ({ items, openId, onPick, updates, unread }) => {
-  const [read, reading] = useReadHubUpdatesMutation();
-  // Seen once the page has been open a moment: the unread dot clears next time.
-  const marked = useRef(false);
-  useEffect(() => {
-    if (unread > 0 && !marked.current) {
-      marked.current = true;
-      const t = setTimeout(
-        () =>
-          void read()
-            .unwrap()
-            .catch(() => undefined),
-        3000,
-      );
-      return () => clearTimeout(t);
-    }
-    return undefined;
-  }, [unread, read]);
-  return (
-    <aside
-      aria-label={c.title}
-      className="flex w-full flex-col border-r border-border-light bg-white md:w-[380px] md:max-w-[400px] md:shrink-0"
-    >
-      <div className="flex items-baseline gap-2 px-4 pb-2 pt-3">
-        <h2 className="m-0 flex-1 text-base font-semibold text-typography-900">{c.title}</h2>
-        {items.length > 0 && (
-          <span className="text-xs text-typography-700">
-            {c.of(items.length, items.length).replace(/^\d+ of /, "")}
-          </span>
-        )}
-      </div>
-      <ul className="m-0 list-none border-t border-border-light p-0 py-1">
-        {items.map(i => (
-          <li key={i.id}>
-            <button
-              type="button"
-              onClick={() => onPick(i.id)}
-              aria-current={i.id === openId ? "true" : undefined}
-              className={`flex w-full items-start gap-2.5 border-0 border-l-[3px] py-2.5 pl-[13px] pr-4 text-left ${
-                i.id === openId ? "border-primary-500 bg-[#edf5ff]" : "border-transparent bg-white"
-              }`}
-            >
-              <Avatar name={i.from.name} />
-              <div className="min-w-0 flex-1">
-                <div className="truncate text-sm font-semibold text-typography-900">
-                  {i.question.text}
-                </div>
-                <div className="truncate text-xs text-typography-700">
-                  {i.sentBack ? `${c.sentBackBadge} · ` : ""}
-                  {i.chain.filter(Boolean).join(" → ")} · {i.ideaTitle}
-                </div>
-              </div>
-              <span className="whitespace-nowrap text-xs text-[#6f6f6f]">
-                {c.ago(i.heldSince).replace(" ago", "")}
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
-      <section className="flex flex-col border-t border-border-light">
-        <div className="flex items-baseline gap-2 px-4 pb-1 pt-3">
-          <h2 className="m-0 flex-1 text-sm font-semibold text-typography-700">{c.updates}</h2>
-          {unread > 0 && (
-            <button
-              type="button"
-              className={linkButton}
-              disabled={reading.isLoading}
-              onClick={() => read()}
-            >
-              {c.markRead}
-            </button>
-          )}
-        </div>
-        {updates.length === 0 ? (
-          <p className="m-0 px-4 pb-3 text-[13px] text-typography-700">{c.noUpdates}</p>
-        ) : (
-          <ul className="m-0 list-none p-0">
-            {updates.map(u => (
-              <li key={u.id} className="flex items-center gap-3 px-4 py-2 text-[13px]">
-                <span
-                  aria-hidden
-                  className={`size-2 shrink-0 rounded-full ${u.unread ? "bg-primary-500" : "bg-[#c6c6c6]"}`}
-                />
-                {u.ideaId ? (
-                  <Link
-                    to={hubPath.idea(u.ideaId)}
-                    className={`min-w-0 flex-1 truncate no-underline ${
-                      u.unread ? "font-medium text-typography-900" : "text-typography-700"
-                    }`}
-                  >
-                    {u.text}
-                  </Link>
-                ) : (
-                  <span className="min-w-0 flex-1 truncate">{u.text}</span>
-                )}
-                <span className="whitespace-nowrap text-xs text-[#6f6f6f]">
-                  {c.ago(u.createdAt).replace(" ago", "")}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-      <p className="m-0 mt-auto border-t border-border-light px-4 py-2.5 text-xs text-typography-700">
-        {c.dailyEmail}
-      </p>
-    </aside>
-  );
-};

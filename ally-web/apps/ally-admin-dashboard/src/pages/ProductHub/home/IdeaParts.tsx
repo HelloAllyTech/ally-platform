@@ -269,15 +269,15 @@ export const useStartIdea = () => {
 const stateTone: Record<string, string> = {
   not_started: "bg-[#f4f4f4] text-[#525252]",
   in_interview: "bg-[#edf5ff] text-[#0043ce]",
-  opportunity: "bg-[#e8daff] text-[#6929c4]",
-  closed: "border border-[#c6c6c6] bg-white text-[#6f6f6f]",
+  opportunity: "bg-[#defbe6] text-[#0e6027]",
+  closed: "bg-[#f4f4f4] text-[#6f6f6f]",
 };
 
 /** An idea's state (Not started, In interview, Opportunity, Closed) on My ideas and its page. */
 export const IdeaStatusChip: React.FC<{ idea: Pick<HubIdea, "state"> }> = ({ idea }) => (
   <span
     data-testid="idea-state-chip"
-    className={`whitespace-nowrap px-2 py-0.5 text-xs ${stateTone[idea.state] ?? stateTone.not_started}`}
+    className={`whitespace-nowrap px-1.5 py-px text-xs ${stateTone[idea.state] ?? stateTone.not_started}`}
   >
     {c.state[idea.state] ?? idea.state}
   </span>

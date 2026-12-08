@@ -50,6 +50,7 @@ vi.mock("sonner", () => ({ toast }));
 const { RoadmapPage } = await import("../roadmap/RoadmapPage");
 const { OpportunityPage } = await import("../roadmap/OpportunityPage");
 const { DocumentPage } = await import("../roadmap/DocumentPage");
+const { RoadmapViews } = await import("../roadmap/RoadmapViews");
 
 const row = (over: Record<string, unknown> = {}) => ({
   code: "OPP-0142",
@@ -130,6 +131,7 @@ const opportunity = (over: Record<string, unknown> = {}) => ({
 const renderAt = (path: string) =>
   render(
     <MemoryRouter initialEntries={[path]}>
+      <RoadmapViews />
       <Routes>
         <Route path="/product-hub/roadmap" element={<RoadmapPage />} />
         <Route path="/product-hub/roadmap/:code" element={<OpportunityPage />} />
@@ -189,23 +191,32 @@ describe("Roadmap feed", () => {
       counts: { all: 3, needsLeader: 1, revisiting: 1 },
     };
     renderAt("/product-hub/roadmap");
-    const table = screen.getByRole("table");
-    expect(within(table).getByText("OPP-0142")).toBeTruthy();
-    expect(within(table).getByText("Export reports")).toBeTruthy();
+    // The list is the left panel; the toolbar's view buttons filter it through the address.
+    const list = screen.getByTestId("hub-panel-roadmap");
+    const titles = () =>
+      within(list)
+        .getAllByRole("link")
+        .map(a => a.querySelector(".font-medium")?.textContent);
     // Active leaves out what is being revisited.
-    expect(within(table).queryByText("Offline mode")).toBeNull();
-    expect(screen.getAllByRole("img", { name: "3 of 3 pieces locked" }).length).toBe(2);
+    expect(titles()).toEqual(["Faster session notes", "Export reports"]);
+    expect(within(list).getByText("Active · 2")).toBeTruthy();
+    expect(within(list).getByText("Feature · no leader yet · 3/3 pieces locked")).toBeTruthy();
+    // The first one is open beside the list until another is picked.
+    expect(within(list).getAllByRole("link")[0].getAttribute("aria-current")).toBe("true");
 
-    fireEvent.click(screen.getByRole("button", { name: "Needs a leader 1" }));
-    expect(within(table).queryByText("Export reports")).toBeNull();
-    expect(within(table).getByText("Faster session notes")).toBeTruthy();
+    const show = screen.getByRole("group", { name: "Show" });
+    fireEvent.click(within(show).getByRole("button", { name: /^Needs a leader\s*1$/ }));
+    expect(titles()).toEqual(["Faster session notes"]);
 
-    fireEvent.click(screen.getByRole("button", { name: "All 3" }));
-    fireEvent.change(screen.getByLabelText("Search Opportunities"), {
+    fireEvent.click(within(show).getByRole("button", { name: /^All\s*3$/ }));
+    fireEvent.change(screen.getByLabelText("Search the Roadmap"), {
       target: { value: "offline" },
     });
-    expect(within(table).getByText("Offline mode")).toBeTruthy();
-    expect(within(table).queryByText("Faster session notes")).toBeNull();
+    expect(titles()).toEqual(["Offline mode"]);
+
+    fireEvent.change(screen.getByLabelText("Search the Roadmap"), { target: { value: "" } });
+    fireEvent.change(screen.getByLabelText("Leader"), { target: { value: "4" } });
+    expect(titles()).toEqual(["Export reports"]);
   });
 
   it("says so when the Roadmap fails to load", () => {
@@ -214,29 +225,23 @@ describe("Roadmap feed", () => {
     expect(screen.getByRole("alert").textContent).toContain("didn't load");
   });
 
-  it("previews the case first, then the leader, then documents", () => {
+  it("shows the open Opportunity in full: case, documents and the leader", () => {
     api.roadmap.current = { items: [row()], counts: { all: 1, needsLeader: 1, revisiting: 0 } };
     renderAt("/product-hub/roadmap?open=OPP-0142");
-    const preview = screen.getByTestId("opportunity-preview");
-    const order = [
+    const page = screen.getByTestId("opportunity-page");
+    for (const id of [
       "opportunity-case",
       "opportunity-shaped-by",
       "opportunity-leader",
       "opportunity-documents",
-    ].map(id => within(preview).getByTestId(id));
-    for (let i = 1; i < order.length; i += 1) {
-      expect(
-        order[i - 1].compareDocumentPosition(order[i]) & Node.DOCUMENT_POSITION_FOLLOWING,
-      ).toBeTruthy();
-    }
-    expect(within(preview).getByTestId("opportunity-shaped-by").textContent).toBe(
+    ])
+      expect(within(page).getByTestId(id)).toBeTruthy();
+    expect(within(page).getByTestId("opportunity-shaped-by").textContent).toBe(
       "Shaped by Asha Rao (raised it), Ravi Kumar · 7 answers · 5 days from first message to locked case",
     );
-    expect(within(preview).getByText("Make Ravi Kumar the leader")).toBeTruthy();
-    expect(
-      within(preview).getByText("Suggested: Ravi Kumar, who answered 1 question."),
-    ).toBeTruthy();
-    expect(within(preview).getByText("Documents")).toBeTruthy();
+    expect(within(page).getByText("Make Ravi Kumar the leader")).toBeTruthy();
+    // On the Roadmap there is no way "back": the list is beside it.
+    expect(within(page).queryByText(/← Roadmap/)).toBeNull();
   });
 
   it("makes the suggested person the leader in one click", async () => {

@@ -1,81 +1,45 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo } from "react";
 
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 
-import {
-  type HubOpportunityRow,
-  useGetHubOpportunityQuery,
-  useGetHubRoadmapQuery,
-} from "@api/productHubRoadmap";
-import { FeatureToggleKey, Permissions, ROUTES } from "@constants";
-import { useRoadmapAccess } from "@pages/Roadmap/hooks/useRoadmapAccess";
-import { hasFeature, hasPermissions } from "@utils";
+import { useGetHubRoadmapQuery } from "@api/productHubRoadmap";
 
-import { roadmapCopy as c, shortDate } from "../copy";
+import { roadmapCopy as c } from "../copy";
 import { HubRoadmapPage } from "../HubPages";
-import { hubPath } from "../hubRoutes";
-import {
-  CaseBlock,
-  Decisions,
-  DocumentList,
-  LeaderChoice,
-  PieceSquares,
-  StatusChip,
-  linkButton,
-  metaLine,
-} from "./OpportunityParts";
+import { useHubSignedIn } from "../useHubSignedIn";
+import { OpportunityView } from "./OpportunityPage";
+import { linkButton } from "./OpportunityParts";
+import { RM, filterRoadmap, readRoadmapFilters, roadmapViewCounts } from "./viewModel";
 
-type Segment = "active" | "needsLeader" | "revisiting" | "all";
-
-const inSegment = (row: HubOpportunityRow, s: Segment) =>
-  s === "all" ||
-  (s === "needsLeader" && row.status === "needs_leader") ||
-  (s === "revisiting" && row.status === "revisiting") ||
-  // Nothing ships yet (chunk 12), so every Opportunity not being revisited is active.
-  (s === "active" && row.status !== "revisiting");
+const select =
+  "h-8 cursor-pointer border border-solid border-[#c6c6c6] bg-white px-2.5 text-[13px] text-typography-900";
 
 /**
- * The Hub's Roadmap (chunk 08, design board "Roadmap"): every Opportunity, newest first, and a
- * preview beside it that reads like the case for it [FP-3498]. With none yet, the empty page that
- * was here before, unchanged.
+ * The Hub's Roadmap (chunk 08, canvas "Roadmap · Opportunity preview"): the Opportunities list is
+ * the left panel; here, a toolbar that filters it (Show, Mine, Area, Type, Leader, newest first)
+ * and the open Opportunity in full, the first in the list until you pick one [FP-3498: it reads
+ * like the case for it]. With none yet, the empty page that was here before, unchanged.
  */
 export const RoadmapPage: React.FC = () => {
   const { data, isLoading, isError, refetch } = useGetHubRoadmapQuery();
   const [params, setParams] = useSearchParams();
-  const open = params.get("open");
-  const [segment, setSegment] = useState<Segment>("active");
-  const [type, setType] = useState("");
-  const [leader, setLeader] = useState("");
-  const [search, setSearch] = useState("");
-  const { permissions, features } = useRoadmapAccess();
-  const canOpenOld =
-    hasPermissions(permissions, [Permissions.VIEW_PRODUCT_ROADMAP]) &&
-    hasFeature(features, FeatureToggleKey.PRODUCT_ROADMAP);
-
+  const { userId } = useHubSignedIn();
+  const f = readRoadmapFilters(params);
   const items = useMemo(() => data?.items ?? [], [data]);
-  const types = useMemo(
-    () => [...new Set(items.map(i => i.type).filter((t): t is string => !!t))].sort(),
-    [items],
-  );
-  const leaders = useMemo(
-    () =>
-      [
+
+  const options = useMemo(() => {
+    const uniq = (xs: (string | null)[]) =>
+      [...new Set(xs.filter((x): x is string => !!x))].sort((a, b) => a.localeCompare(b));
+    return {
+      types: uniq(items.map(i => i.type)),
+      areas: uniq(items.map(i => i.area)),
+      leaders: [
         ...new Map(items.filter(i => i.leader).map(i => [i.leader!.userId, i.leader!])).values(),
       ].sort((a, b) => (a.name ?? "").localeCompare(b.name ?? "")),
-    [items],
-  );
-  const q = search.trim().toLowerCase();
-  const shown = items.filter(
-    i =>
-      inSegment(i, segment) &&
-      (!type || i.type === type) &&
-      (!leader || (leader === "none" ? !i.leader : String(i.leader?.userId ?? "") === leader)) &&
-      (!q || i.title.toLowerCase().includes(q) || i.code.toLowerCase().includes(q)),
-  );
+    };
+  }, [items]);
 
-  if (isLoading) {
-    return <p className="m-0 p-6 text-sm text-typography-700">{c.loading}</p>;
-  }
+  if (isLoading) return <p className="m-0 p-6 text-sm text-typography-700">{c.loading}</p>;
   if (isError) {
     return (
       <div className="flex items-center gap-3 p-6 text-sm" role="alert">
@@ -88,186 +52,107 @@ export const RoadmapPage: React.FC = () => {
   }
   if (!data || items.length === 0) return <HubRoadmapPage />;
 
-  const counts = data.counts;
-  const segments: { key: Segment; label: string; n?: number }[] = [
-    { key: "active", label: c.filters.active, n: counts.all - counts.revisiting },
-    { key: "needsLeader", label: c.filters.needsLeader, n: counts.needsLeader },
-    { key: "revisiting", label: c.filters.revisiting, n: counts.revisiting },
-    { key: "all", label: c.filters.all, n: counts.all },
-  ];
-  const select = "min-h-8 border border-solid border-border-light bg-white px-2 text-sm";
+  const shown = filterRoadmap(items, f, userId);
+  const open = params.get(RM.open) ?? shown[0]?.code ?? null;
+  const set = (key: string, value: string) => {
+    const next = new URLSearchParams(params);
+    if (value) next.set(key, value);
+    else next.delete(key);
+    // A new filter shows the first Opportunity it keeps.
+    if (key !== RM.open) next.delete(RM.open);
+    setParams(next, { replace: true });
+  };
+  const t = c.toolbar;
 
   return (
-    <div className="flex h-full min-h-0" data-testid="product-hub-roadmap-feed">
-      <div className="flex min-w-0 flex-1 flex-col gap-3 p-6">
-        <h1 className="m-0 text-xl font-semibold text-typography-900">{c.title}</h1>
-        <div className="flex flex-wrap items-center gap-2">
-          <div role="group" aria-label={c.title} className="flex">
-            {segments.map(s => (
-              <button
-                key={s.key}
-                type="button"
-                aria-pressed={segment === s.key}
-                onClick={() => setSegment(s.key)}
-                className={`min-h-8 border border-solid border-border-light px-3 text-sm ${
-                  segment === s.key
-                    ? "bg-typography-900 text-white"
-                    : "bg-white text-typography-900"
-                }`}
-              >
-                {s.label}
-                {s.n !== undefined && ` ${s.n}`}
-              </button>
-            ))}
-          </div>
-          {types.length > 1 && (
-            <select
-              aria-label={c.columns.type}
-              className={select}
-              value={type}
-              onChange={e => setType(e.target.value)}
+    <div className="flex min-h-full flex-col" data-testid="product-hub-roadmap-feed">
+      <div
+        role="toolbar"
+        aria-label={t.filters}
+        className="flex shrink-0 flex-wrap items-center gap-2 border-0 border-b border-solid border-border-light bg-white px-6 py-3"
+      >
+        <div role="group" aria-label={t.show} className="flex border border-solid border-[#c6c6c6]">
+          {roadmapViewCounts(items, f, userId).map((v, i) => (
+            <button
+              key={v.view}
+              type="button"
+              aria-pressed={f.view === v.view}
+              onClick={() => set(RM.view, v.view === "active" ? "" : v.view)}
+              className={`h-[30px] cursor-pointer border-0 px-3 text-[13px] ${
+                i > 0 ? "border-l border-solid border-[#c6c6c6]" : ""
+              } ${f.view === v.view ? "bg-typography-900 text-white" : "bg-white text-typography-900"}`}
             >
-              <option value="">{c.filters.anyType}</option>
-              {types.map(t => (
-                <option key={t} value={t}>
-                  {t}
-                </option>
-              ))}
-            </select>
-          )}
+              {v.label}{" "}
+              <span
+                className={v.urgent && v.n > 0 && f.view !== v.view ? "text-[#da1e28]" : undefined}
+              >
+                {v.n}
+              </span>
+            </button>
+          ))}
+        </div>
+        <select
+          aria-label={t.mine}
+          className={select}
+          value={f.mine ? "1" : ""}
+          onChange={e => set(RM.mine, e.target.value)}
+        >
+          <option value="">{t.anyone}</option>
+          <option value="1">{t.ledByMe}</option>
+        </select>
+        {options.areas.length > 0 && (
           <select
-            aria-label={c.columns.leader}
+            aria-label={t.area}
             className={select}
-            value={leader}
-            onChange={e => setLeader(e.target.value)}
+            value={f.area}
+            onChange={e => set(RM.area, e.target.value)}
           >
-            <option value="">{c.filters.anyLeader}</option>
-            <option value="none">{c.filters.noLeader}</option>
-            {leaders.map(l => (
-              <option key={l.userId} value={String(l.userId)}>
-                {l.name ?? "Someone"}
+            <option value="">{t.anyArea}</option>
+            {options.areas.map(a => (
+              <option key={a} value={a}>
+                {a}
               </option>
             ))}
           </select>
-          <input
-            type="search"
-            aria-label={c.filters.search}
-            placeholder={c.filters.search}
-            className={`${select} min-w-[200px] flex-1`}
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-          />
-          <span className="text-xs text-typography-700">{c.filters.newest}</span>
-        </div>
-        <div className="overflow-x-auto bg-white">
-          <table className="w-full border-collapse text-sm">
-            <thead>
-              <tr className="text-left text-xs text-typography-700">
-                {[
-                  c.columns.code,
-                  c.columns.title,
-                  c.columns.type,
-                  c.columns.status,
-                  c.columns.pieces,
-                  c.columns.leader,
-                  c.columns.updated,
-                ].map(h => (
-                  <th
-                    key={h}
-                    className="whitespace-nowrap border-0 border-b border-solid border-border-light px-3 py-2 font-normal"
-                  >
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {shown.map(i => (
-                <tr
-                  key={i.code}
-                  className={`cursor-pointer hover:bg-[#f4f4f4] ${open === i.code ? "bg-[#edf5ff]" : ""}`}
-                  onClick={() => setParams({ open: i.code })}
-                >
-                  <td className="whitespace-nowrap px-3 py-2 font-mono text-xs">{i.code}</td>
-                  <td className="max-w-[320px] truncate px-3 py-2">
-                    <button
-                      type="button"
-                      className="max-w-full truncate border-0 bg-transparent p-0 text-left text-sm text-typography-900"
-                      onClick={e => {
-                        e.stopPropagation();
-                        setParams({ open: i.code });
-                      }}
-                    >
-                      {i.title}
-                    </button>
-                  </td>
-                  <td className="whitespace-nowrap px-3 py-2 text-typography-700">
-                    {i.type ?? ""}
-                  </td>
-                  <td className="px-3 py-2">
-                    <StatusChip status={i.status} />
-                  </td>
-                  <td className="px-3 py-2">
-                    <PieceSquares locked={i.pieces.locked} needed={i.pieces.needed} />
-                  </td>
-                  <td className="whitespace-nowrap px-3 py-2">{i.leader?.name ?? "—"}</td>
-                  <td className="whitespace-nowrap px-3 py-2 text-typography-700">
-                    {shortDate(i.updatedAt)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {shown.length === 0 && <p className="m-0 p-4 text-sm text-typography-700">{c.noMatch}</p>}
-        </div>
-        <p className="m-0 flex flex-wrap items-center gap-3 text-xs text-typography-700">
-          <span>{c.footer(shown.length, items.length)}</span>
-          {canOpenOld && (
-            <Link to={ROUTES.ROADMAP} className="text-primary-500">
-              {c.oldRoadmap}
-            </Link>
-          )}
-        </p>
-      </div>
-      {open && <Preview code={open} onClose={() => setParams({})} />}
-    </div>
-  );
-};
-
-/** The preview: case, evidence, who shaped it, then the leader, then documents. */
-const Preview: React.FC<{ code: string; onClose: () => void }> = ({ code, onClose }) => {
-  const { data: o, isLoading, isError } = useGetHubOpportunityQuery(code);
-  return (
-    <aside
-      className="flex w-full max-w-[440px] shrink-0 flex-col gap-4 overflow-y-auto border-0 border-l border-solid border-border-light bg-white p-5"
-      aria-label={code}
-      data-testid="opportunity-preview"
-    >
-      <div className="flex items-center gap-3 text-xs text-typography-700">
-        <span className="flex-1">{o ? metaLine(o) : code}</span>
-        <Link to={hubPath.opportunity(code)} className="text-primary-500">
-          {c.preview.openFull}
-        </Link>
-        <button
-          type="button"
-          aria-label={c.preview.close}
-          className="border-0 bg-transparent p-0 text-lg leading-none"
-          onClick={onClose}
+        )}
+        {options.types.length > 0 && (
+          <select
+            aria-label={c.columns.type}
+            className={select}
+            value={f.type}
+            onChange={e => set(RM.type, e.target.value)}
+          >
+            <option value="">{c.filters.anyType}</option>
+            {options.types.map(ty => (
+              <option key={ty} value={ty}>
+                {ty}
+              </option>
+            ))}
+          </select>
+        )}
+        <select
+          aria-label={c.columns.leader}
+          className={select}
+          value={f.leader}
+          onChange={e => set(RM.leader, e.target.value)}
         >
-          ×
-        </button>
+          <option value="">{c.filters.anyLeader}</option>
+          <option value="none">{c.filters.noLeader}</option>
+          {options.leaders.map(l => (
+            <option key={l.userId} value={String(l.userId)}>
+              {l.name ?? "Someone"}
+            </option>
+          ))}
+        </select>
+        <span className="flex-1" />
+        {/* The only order there is today: one choice, so a label rather than a menu. */}
+        <span className="text-[13px] text-typography-700">{c.filters.newest}</span>
       </div>
-      {isLoading && <p className="m-0 text-sm text-typography-700">{c.loading}</p>}
-      {isError && <p className="m-0 text-sm text-typography-700">{c.notFound}</p>}
-      {o && (
-        <>
-          <h2 className="m-0 text-lg font-semibold text-typography-900">{o.title}</h2>
-          <CaseBlock opportunity={o} />
-          <LeaderChoice opportunity={o} compact />
-          <DocumentList opportunity={o} />
-          <Decisions opportunity={o} initial={2} title={c.decisions.title} />
-        </>
+      {open ? (
+        <OpportunityView key={open} code={open} />
+      ) : (
+        <p className="m-0 px-6 py-5 text-sm text-typography-700">{c.noMatch}</p>
       )}
-    </aside>
+    </div>
   );
 };
