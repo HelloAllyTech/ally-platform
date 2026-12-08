@@ -39,6 +39,9 @@ export interface PlannedCase {
   mustNot: string[];
   alsoOk: string[];
   hardFail: boolean;
+  /** SS1 S3: present only on a whole-session case. */
+  thread?: string;
+  sessionStep?: string;
 }
 
 export interface InstallPlan {
@@ -724,6 +727,8 @@ export function planInstall(
       mustNot: c.must_not ?? [],
       alsoOk: c.also_ok ?? [],
       hardFail: Boolean(c.hard_fail),
+      ...(c.thread ? { thread: c.thread } : {}),
+      ...(c.session_step ? { sessionStep: c.session_step } : {}),
     });
   }
 

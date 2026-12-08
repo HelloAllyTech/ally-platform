@@ -52,6 +52,7 @@ import { BotDraftPublishService } from '../service/bot-draft-publish.service';
 import { BotDraftService } from '../service/bot-draft.service';
 import { TemplateRegistryService } from './template-registry.service';
 import type { DraftEvent } from '../type/bot-draft.type';
+import { installedThread } from '../../chatbot/sessions/session-checkup';
 
 /** What happened to the safety pack. */
 export type PackOutcome =
@@ -582,7 +583,13 @@ export class TemplateService {
             facts: c.facts,
             mustNot: c.mustNot,
             alsoOk: c.alsoOk,
-            source: { kind: '' } as never,
+            // SS1 S3: a whole-session case keeps its step on its source and runs in its thread.
+            source: (c.sessionStep
+              ? { kind: '', session_step: c.sessionStep }
+              : { kind: '' }) as never,
+            ...(c.thread
+              ? { thread: installedThread(template.id, c.thread) }
+              : {}),
             origin: 'generated',
             confirmed: true,
             status: 'active',

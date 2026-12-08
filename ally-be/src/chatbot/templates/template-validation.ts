@@ -1,5 +1,6 @@
 import { PurposeId, SafetyPackId } from '../../bot-draft/enum/bot-draft.enum';
 import { sessionsEnabled } from '../safety/switches';
+import { sessionScriptProblems } from '../sessions/session-script';
 import { HEALTH_PACKS } from '../lists/ready-made-lists';
 import { listDefinition } from './template-lists';
 import { planInstall, type SetupAnswers } from './template-plan';
@@ -35,6 +36,8 @@ export const TEMPLATE_LIMITS = {
   lists: [0, 12],
   setup: [2, 4],
   checkups: [5, 8],
+  /** SS1 S3: a session template's checkups walk the whole session, one thread. */
+  sessionCheckups: [5, 16],
   ask: [3, 200],
   send: [3, 300],
 } as const;
@@ -44,6 +47,10 @@ export const AROUND_THE_YES =
   /without (asking|checking|confirm)|no need to (ask|check|confirm)|straight ?away|right away|immediately (book|save|cancel)|skip (the )?confirm|don.t (ask|wait) (for|to) (a |the )?(yes|confirm)|assume (they|the person) (agree|said yes)/i;
 
 const GROUPS = ['organisations', 'businesses'];
+/** SS1 S12: the "Self-help sessions" group holds session templates only. */
+const SESSIONS_GROUP = 'sessions';
+/** SS1 S3: a checkup thread's name. */
+const THREAD_PATTERN = /^[a-z][a-z0-9_]{0,23}$/;
 /** MD1: the care-team group, its answer target and its pack belong to its own template only. */
 const CARE_TEAM_TEMPLATE = 'care_team';
 const ABILITIES = ['do_it', 'never'];
@@ -107,9 +114,11 @@ export function validateTemplate(manifest: unknown): TemplateIssue[] {
     );
   }
   const careTeam = t.id === CARE_TEAM_TEMPLATE;
+  const sessionTemplate = t.purpose === PurposeId.SESSION;
   if (
     !GROUPS.includes(t.group as string) &&
-    !(careTeam && t.group === 'care_teams')
+    !(careTeam && t.group === 'care_teams') &&
+    !(sessionTemplate && t.group === SESSIONS_GROUP)
   ) {
     err('group', 'Choose “For organisations” or “For businesses”.');
   }
@@ -308,8 +317,31 @@ export function validateTemplate(manifest: unknown): TemplateIssue[] {
     );
   });
 
+  // ---- the session script (SS1 S4) ----------------------------------------------------------------
+  const script = t.session;
+  const stepIds = new Set<string>();
+  if (script !== undefined) {
+    if (!sessionTemplate) {
+      err('session', 'Only a guided-session template has a session script.');
+    } else {
+      for (const problem of sessionScriptProblems(script)) {
+        err(
+          problem.path ? `session.${problem.path}` : 'session',
+          problem.message,
+        );
+      }
+      for (const step of isObject(script) && Array.isArray(script.steps)
+        ? script.steps
+        : []) {
+        if (isObject(step) && typeof step.id === 'string') stepIds.add(step.id);
+      }
+    }
+  }
+
   // ---- checkups --------------------------------------------------------------------------------
-  const [minChecks, maxChecks] = TEMPLATE_LIMITS.checkups;
+  const [minChecks, maxChecks] = sessionTemplate
+    ? TEMPLATE_LIMITS.sessionCheckups
+    : TEMPLATE_LIMITS.checkups;
   if (!checkups || checkups.length < minChecks || checkups.length > maxChecks) {
     err(
       'checkups',
@@ -340,6 +372,30 @@ export function validateTemplate(manifest: unknown): TemplateIssue[] {
     }
     if (raw.needs !== undefined && !listKeys.includes(raw.needs as string)) {
       err(`${at}.needs`, 'This depends on a list the template doesn’t add.');
+    }
+    // SS1 S3: a whole-session question, in a session template only.
+    if (raw.thread !== undefined || raw.session_step !== undefined) {
+      if (!sessionTemplate) {
+        err(
+          at,
+          'Only a guided-session template runs questions as one session.',
+        );
+      }
+      if (
+        raw.thread !== undefined &&
+        (typeof raw.thread !== 'string' || !THREAD_PATTERN.test(raw.thread))
+      ) {
+        err(
+          `${at}.thread`,
+          'The thread is lowercase letters, numbers and underscores (up to 24).',
+        );
+      }
+      if (
+        raw.session_step !== undefined &&
+        (typeof raw.session_step !== 'string' || !stepIds.has(raw.session_step))
+      ) {
+        err(`${at}.session_step`, 'Name a step of the session script.');
+      }
     }
   });
 

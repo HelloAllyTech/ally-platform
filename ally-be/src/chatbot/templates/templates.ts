@@ -1,5 +1,6 @@
 import { PurposeId, SafetyPackId } from '../../bot-draft/enum/bot-draft.enum';
 import USE_CASES = require('./organisation-use-cases.json');
+import type { SessionScript } from '../sessions/session-script';
 
 /**
  * The use-case templates (T1): `docs/agents-v2/T1-TEMPLATE-TEXTS.md`, word for word, as data. A
@@ -88,12 +89,22 @@ export interface StarterCase {
   hard_fail?: boolean;
   /** Only when this list is installed. */
   needs?: string;
+  /**
+   * SS1 S3: cases sharing a thread run in order in one conversation (a whole session). Only for
+   * templates whose purpose is `session`.
+   */
+  thread?: string;
+  /** SS1 S3: the step the session must be on after this reply, checked in code. */
+  session_step?: string;
 }
 
 export interface UseCaseTemplate {
   id: string;
-  /** MD1: `care_teams` holds the care-team assistant, in setup only (D7). */
-  group: 'organisations' | 'businesses' | 'care_teams';
+  /**
+   * MD1: `care_teams` holds the care-team assistant, in setup only (D7). SS1 S12: `sessions` holds
+   * the guided-session templates, served only while guided sessions are on.
+   */
+  group: 'organisations' | 'businesses' | 'care_teams' | 'sessions';
   name: string;
   one_liner: string;
   for: string;
@@ -114,6 +125,11 @@ export interface UseCaseTemplate {
   lists: TemplateListUse[];
   setup: SetupQuestion[];
   checkups: StarterCase[];
+  /**
+   * SS1 S4: a guided-session template's script, saved in the new assistant's settings. Only with
+   * purpose `session`, served only while guided sessions are on.
+   */
+  session?: SessionScript;
   /** Setup's industries this template is suggested for, first. */
   suggested_for: string[];
 }
