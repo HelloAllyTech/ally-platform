@@ -5,8 +5,8 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
  * `avatar`. Widens `CHK_bot_images_kind` to allow it. Additive only (expand-contract safe): every
  * existing row still passes, and older code never writes the new kind.
  */
-export class AllowAvatarBotImages1994580000000 implements MigrationInterface {
-  name = 'AllowAvatarBotImages1994580000000';
+export class AllowAvatarBotImages1994620000000 implements MigrationInterface {
+  name = 'AllowAvatarBotImages1994620000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(
