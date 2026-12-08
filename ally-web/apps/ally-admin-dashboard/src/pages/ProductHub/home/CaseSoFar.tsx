@@ -91,7 +91,18 @@ export const CaseSoFar: React.FC<{ ideaId: string; data: HubInterview | undefine
 }) => {
   const pieces = useGetHubIdeaPiecesQuery(ideaId, { skip: !data?.piece });
   const piece = pieces.data?.pieces.find(x => x.id === data?.piece?.id);
-  if (!data?.piece || !piece) return null;
+  if (!data?.piece || !piece)
+    // The column stays, so the page doesn't jump when the interview starts (canvas: Interview).
+    return (
+      <aside
+        aria-label={c.caseTitle}
+        data-testid="case-so-far-empty"
+        className="flex flex-col gap-1 border border-border-light bg-white px-4 py-3.5"
+      >
+        <h2 className="m-0 text-sm font-semibold text-typography-900">{c.caseTitle}</h2>
+        <p className="m-0 text-xs text-typography-700">{c.caseNotYet}</p>
+      </aside>
+    );
 
   const asking = new Set(data.current?.checks.map(k => k.key) ?? []);
   const withWhom = new Map(

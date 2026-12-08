@@ -815,6 +815,7 @@ export const interviewCopy = {
   needsType: "Pick a type for this idea, and I'll start looking into it.",
   /** The side panel: what the product owner will read. */
   caseTitle: "The case so far",
+  caseNotYet: "What the product owner will read. Its checks appear once the interview starts.",
   pieceTitle: (piece: string) => `${piece} so far`,
   pieceIntro: (n: number) => `It locks by itself when all ${n} are settled.`,
   afterLock: (pieces: string[]) =>
