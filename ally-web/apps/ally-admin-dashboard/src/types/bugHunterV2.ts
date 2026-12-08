@@ -33,6 +33,10 @@ export interface BugHunterV2Verdict {
 
 export interface BugHunterV2ReportDetail extends Omit<BugHunterV2ReportItem, "verdict"> {
   runId: string | null;
+  /** False for a run Bug Hunter closed itself (no bug, duplicate): read-only, no verdict. */
+  judgeable?: boolean;
+  /** That run's own "No bug" reasoning, when it wrote one. */
+  noBugReason?: string | null;
   stopReason: string | null;
   rootCause: string | null;
   finding: {

@@ -16,6 +16,26 @@ export const JUDGEABLE_STATUSES = [
   'awaiting_human',
 ];
 
+/**
+ * Reports a person may open: the judgeable ones, plus runs Bug Hunter closed itself
+ * (no bug, duplicate). Those open read-only, so a closed staff report can still be read
+ * in full; they take no verdict.
+ */
+export const VIEWABLE_STATUSES = [
+  ...JUDGEABLE_STATUSES,
+  'closed_not_bug',
+  'closed_duplicate',
+];
+
+/** The run's own "**No bug:** …" paragraph from report.md, up to the next section. */
+export function noBugReasonOf(
+  bodyMd: string | null | undefined,
+): string | null {
+  const m = /\*\*No bug:\*\*\s*([\s\S]*?)(?=\n## |$)/.exec(bodyMd ?? '');
+  const text = m?.[1]?.trim();
+  return text ? text : null;
+}
+
 export interface ReportListItem {
   id: number;
   createdAt: string;
@@ -93,7 +113,7 @@ export class BugHunterApprovalsService {
     const ds = await this.db.get();
     const [report] = await ds.query(
       `SELECT * FROM bughunter.reports WHERE id = $1 AND status = ANY($2)`,
-      [id, JUDGEABLE_STATUSES],
+      [id, VIEWABLE_STATUSES],
     );
     if (!report) throw new NotFoundException('No such Bug Hunter report.');
     const verdicts = await ds.query(
@@ -110,6 +130,8 @@ export class BugHunterApprovalsService {
       app: report.app,
       source: report.source,
       status: report.status,
+      judgeable: JUDGEABLE_STATUSES.includes(report.status),
+      noBugReason: noBugReasonOf(report.body_md),
       title: report.title,
       severity: report.severity ?? null,
       confidence: report.confidence ?? null,
