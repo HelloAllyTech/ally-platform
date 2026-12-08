@@ -161,8 +161,8 @@ const AddEvidence: React.FC<{
   ideaId: string;
   piece: HubIdeaPiece;
   criterion: HubCriterionState;
-  linkedNotes: HubIdeaPieces["linkedNotes"];
-}> = ({ ideaId, piece, criterion, linkedNotes }) => {
+  linkedIdeas: HubIdeaPieces["linkedIdeas"];
+}> = ({ ideaId, piece, criterion, linkedIdeas }) => {
   const [record, { isLoading }] = useRecordHubEvidenceMutation();
   const [open, setOpen] = useState(false);
   const [kind, setKind] = useState<HubEvidenceKind>(
@@ -174,7 +174,7 @@ const AddEvidence: React.FC<{
   const [quote, setQuote] = useState("");
   const [sourceRef, setSourceRef] = useState("");
   const [sourceLabel, setSourceLabel] = useState("");
-  const [noteId, setNoteId] = useState(linkedNotes[0]?.id ?? "");
+  const [noteId, setNoteId] = useState(linkedIdeas[0]?.id ?? "");
   const [grade, setGrade] = useState<HubGrade>("met");
   const ids = { quote: useId(), ref: useId(), label: useId(), note: useId(), grade: useId() };
 
@@ -248,7 +248,7 @@ const AddEvidence: React.FC<{
           </label>
         ))}
       </fieldset>
-      {kind === "source" && linkedNotes.length > 0 && (
+      {kind === "source" && linkedIdeas.length > 0 && (
         <fieldset className="m-0 flex flex-wrap gap-4 border-0 p-0 text-sm">
           {[false, true].map(n => (
             <label key={String(n)} className="flex items-center gap-1.5">
@@ -272,7 +272,7 @@ const AddEvidence: React.FC<{
             value={noteId}
             onChange={e => setNoteId(e.target.value)}
           >
-            {linkedNotes.map(n => (
+            {linkedIdeas.map(n => (
               <option key={n.id} value={n.id}>
                 {n.title}
               </option>
@@ -343,8 +343,8 @@ const Criterion: React.FC<{
   ideaId: string;
   piece: HubIdeaPiece;
   criterion: HubCriterionState;
-  linkedNotes: HubIdeaPieces["linkedNotes"];
-}> = ({ ideaId, piece, criterion, linkedNotes }) => {
+  linkedIdeas: HubIdeaPieces["linkedIdeas"];
+}> = ({ ideaId, piece, criterion, linkedIdeas }) => {
   const [showWithdrawn, setShowWithdrawn] = useState(false);
   const active = criterion.evidence.filter(e => !e.withdrawn);
   const withdrawn = criterion.evidence.filter(e => e.withdrawn);
@@ -391,7 +391,7 @@ const Criterion: React.FC<{
           )}
         </>
       )}
-      <AddEvidence ideaId={ideaId} piece={piece} criterion={criterion} linkedNotes={linkedNotes} />
+      <AddEvidence ideaId={ideaId} piece={piece} criterion={criterion} linkedIdeas={linkedIdeas} />
     </li>
   );
 };
@@ -643,7 +643,7 @@ const PieceCard: React.FC<{ ideaId: string; piece: HubIdeaPiece; data: HubIdeaPi
                 ideaId={ideaId}
                 piece={piece}
                 criterion={cr}
-                linkedNotes={data.linkedNotes}
+                linkedIdeas={data.linkedIdeas}
               />
             ))}
           </ul>

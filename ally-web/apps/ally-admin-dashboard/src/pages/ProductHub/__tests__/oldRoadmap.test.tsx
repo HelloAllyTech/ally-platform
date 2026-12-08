@@ -28,7 +28,7 @@ vi.mock("@api/productHub", () => ({
     e?.data?.message ?? fallback,
 }));
 vi.mock("@api/productHubOldRoadmap", () => ({
-  OLD_ROADMAP_LANDINGS: ["idea", "opportunity", "note"],
+  OLD_ROADMAP_LANDINGS: ["idea", "opportunity", "not_started", "closed"],
   useGetOldRoadmapRunsQuery: (arg: unknown, opts: unknown) => {
     api.runsArgs(arg, opts);
     return {
@@ -79,7 +79,8 @@ const run = (over: Record<string, unknown> = {}) => ({
   byLanding: {
     idea: { items: 2, leftOut: 0, graded: 2 },
     opportunity: { items: 1, leftOut: 0, graded: 1 },
-    note: { items: 2, leftOut: 1, graded: 0 },
+    not_started: { items: 1, leftOut: 0, graded: 0 },
+    closed: { items: 1, leftOut: 1, graded: 0 },
   },
   thinAndStale: 1,
   resumedFrom: null,
@@ -264,6 +265,25 @@ describe("Old Roadmap: a finished check", () => {
     expect(screen.getByText("Comes in the cut-over")).toBeInTheDocument();
   });
 
+  it("counts and filters Not started and Closed ideas, with no notes (HP10)", () => {
+    withRun();
+    render(<OldRoadmap canEdit />);
+    const counts = screen.getByTestId("old-roadmap-counts");
+    expect(within(counts).getByText("become Not started ideas: kept, nothing asked")).toBeTruthy();
+    expect(within(counts).getByText("become Closed ideas: kept for reference")).toBeTruthy();
+    expect(screen.queryByText(/note/i)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Closed 1" }));
+    expect(api.itemsArgs).toHaveBeenLastCalledWith(
+      { runId: "run-1", landing: "closed", offset: 0 },
+      { pollingInterval: 0 },
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Not started 1" }));
+    expect(api.itemsArgs).toHaveBeenLastCalledWith(
+      { runId: "run-1", landing: "not_started", offset: 0 },
+      { pollingInterval: 0 },
+    );
+  });
+
   it("filters the list by landing", () => {
     withRun();
     render(<OldRoadmap canEdit />);
@@ -280,13 +300,13 @@ describe("Old Roadmap: a finished check", () => {
     render(<OldRoadmap canEdit />);
 
     fireEvent.change(screen.getByRole("combobox", { name: "Lands as" }), {
-      target: { value: "note" },
+      target: { value: "not_started" },
     });
     await waitFor(() =>
       expect(api.review.fn).toHaveBeenLastCalledWith({
         runId: "run-1",
         itemId: "item-1",
-        landsAs: "note",
+        landsAs: "not_started",
       }),
     );
     fireEvent.click(screen.getByRole("button", { name: "Leave this one out" }));
@@ -336,19 +356,19 @@ describe("Old Roadmap: built or released work", () => {
       skipReason: "built",
     };
     withRun(run(), [listItem(built)], detail({ ...built, pieces: [], pendingQuestions: [] }));
-    api.review.fn.mockReturnValue(resolved(detail({ ...built, overrideLanding: "note" })));
+    api.review.fn.mockReturnValue(resolved(detail({ ...built, overrideLanding: "closed" })));
     render(<OldRoadmap canEdit />);
     expect(screen.getByText(/not checked: built work isn't graded/)).toBeInTheDocument();
     expect(screen.getByText(/already built or released/)).toBeInTheDocument();
     expect(screen.queryByTestId("old-roadmap-piece-case")).toBeNull();
     fireEvent.change(screen.getByRole("combobox", { name: "Lands as" }), {
-      target: { value: "note" },
+      target: { value: "closed" },
     });
     await waitFor(() =>
       expect(api.review.fn).toHaveBeenLastCalledWith({
         runId: "run-1",
         itemId: "item-1",
-        landsAs: "note",
+        landsAs: "closed",
       }),
     );
   });
@@ -416,18 +436,20 @@ describe("Old Roadmap: helpers", () => {
       listDetail(
         listItem({
           graded: false,
-          skipReason: "note",
+          skipReason: "closed",
           oldStage: "archived",
           oldReviewState: "declined",
         }) as never,
       ),
-    ).toBe("was Archived · Declined · not checked: notes aren't graded");
+    ).toBe("was Archived · Declined · not checked: Closed ideas aren't graded");
     expect(listDetail(listItem({ oldStage: "released", oldPlanStage: "measuring" }) as never)).toBe(
       "was Released · Measuring · 2 questions to ask",
     );
     // Moved off "idea" by the owner: it would ask nobody anything.
     expect(
-      listDetail(listItem({ effectiveLanding: "note", overrideLanding: "note" }) as never),
+      listDetail(
+        listItem({ effectiveLanding: "not_started", overrideLanding: "not_started" }) as never,
+      ),
     ).toBe("was Prioritised · 1 of 3 met");
   });
 

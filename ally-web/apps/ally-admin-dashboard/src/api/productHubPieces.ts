@@ -97,10 +97,11 @@ export interface HubIdeaPiece {
 export interface HubIdeaPieces {
   ideaId: string;
   pinned: boolean;
-  /** Why there are no pieces yet: a note, not started, no type, or not set up. */
-  waitingFor: "note" | "start" | "type" | "setup" | null;
+  /** Why there are no pieces yet: closed, not started, no type, or not set up. */
+  waitingFor: "closed" | "start" | "type" | "setup" | null;
   summary: { pinned: number; needed: number; locked: number };
-  linkedNotes: { id: string; title: string }[];
+  /** Earlier ideas linked to this one as evidence. */
+  linkedIdeas: { id: string; title: string }[];
   pieces: HubIdeaPiece[];
 }
 

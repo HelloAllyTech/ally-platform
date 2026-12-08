@@ -11,7 +11,8 @@ import type { HubEvidenceRule, HubPersonRef, HubRequirement } from "./productHub
  * tables: the old Roadmap is only read. Value lists mirror ally-be `old-roadmap.constants.ts`.
  */
 
-export type OldRoadmapLanding = "note" | "opportunity" | "idea";
+/** Ideas only (plan HP10): archived or declined work is a Closed idea, thin and stale a Not started one. */
+export type OldRoadmapLanding = "closed" | "not_started" | "opportunity" | "idea";
 export type OldRoadmapLandingReason =
   | "archived"
   | "declined"
@@ -28,13 +29,19 @@ export type OldRoadmapRunStatus =
   | "failed";
 export type OldRoadmapVerdict = "met" | "partly_met" | "missing";
 export type OldRoadmapSkipReason =
-  | "note"
+  | "closed"
+  | "not_started"
   | "built"
   | "end_person_text"
   | "not_reached"
   | "grading_failed";
 
-export const OLD_ROADMAP_LANDINGS: OldRoadmapLanding[] = ["idea", "opportunity", "note"];
+export const OLD_ROADMAP_LANDINGS: OldRoadmapLanding[] = [
+  "idea",
+  "opportunity",
+  "not_started",
+  "closed",
+];
 
 export interface OldRoadmapRun {
   id: string;

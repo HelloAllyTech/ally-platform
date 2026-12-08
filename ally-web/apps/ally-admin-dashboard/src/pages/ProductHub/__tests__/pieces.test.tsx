@@ -108,7 +108,7 @@ const view = (over: Record<string, unknown> = {}, pieces = [piece()]) => ({
   pinned: true,
   waitingFor: null,
   summary: { pinned: pieces.length, needed: pieces.length, locked: 0 },
-  linkedNotes: [],
+  linkedIdeas: [],
   pieces,
   ...over,
 });

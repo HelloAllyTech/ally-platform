@@ -3,14 +3,19 @@ import { ApiEndpoints, HttpMethod, TAG_TYPES } from "@constants";
 import { baseAPI } from "./baseApi";
 
 /**
- * Ideas, notes and capture on Hub Home (docs/product-hub/chunks/chunk-04.md; CHUNK-04-NOTES.md
- * "API"). ally-be `src/product-hub/capture`, `/v1/product-hub/ideas/*`. Every route needs the
- * per-user `product_hub` toggle and touches only the caller's own captures. Value lists mirror
- * ally-be `capture.constants.ts`.
+ * Ideas and capture on Hub Home (docs/product-hub/chunks/chunk-04.md; CHUNK-04-NOTES.md "API").
+ * ally-be `src/product-hub/capture`, `/v1/product-hub/ideas/*`. Every route needs the per-user
+ * `product_hub` toggle and touches only the caller's own ideas. Ideas only (plan HP10): every idea
+ * has a state. Value lists mirror ally-be `capture.constants.ts`.
  */
 
-export type HubCaptureKind = "idea" | "note";
-export type HubIdeaStatus = "new" | "ready_for_interview";
+export type HubIdeaState = "not_started" | "in_interview" | "opportunity" | "closed";
+export const HUB_IDEA_STATES: HubIdeaState[] = [
+  "not_started",
+  "in_interview",
+  "opportunity",
+  "closed",
+];
 export type HubCaptureSource = "typed" | "spoken";
 
 export interface HubTypeOption {
@@ -21,8 +26,7 @@ export interface HubTypeOption {
 
 export interface HubIdea {
   id: string;
-  kind: HubCaptureKind;
-  status: HubIdeaStatus | null;
+  state: HubIdeaState;
   title: string;
   words: string;
   source: HubCaptureSource;
@@ -35,7 +39,7 @@ export interface HubIdea {
 
 export interface HubSimilar {
   id: string;
-  kind: HubCaptureKind;
+  state: HubIdeaState;
   title: string;
   ownerName: string | null;
   mine: boolean;
@@ -61,7 +65,7 @@ export interface HubIdeaDetail {
   idea: HubIdea;
   links: {
     id: string;
-    kind: HubCaptureKind;
+    state: HubIdeaState;
     title: string;
     ownerName: string | null;
     linkedAt: string;
@@ -83,11 +87,12 @@ const onSuccess = (_r: unknown, error: unknown) => (error ? [] : all);
 
 export const productHubIdeasApi = baseAPI.injectEndpoints({
   endpoints: builder => ({
-    getHubIdeas: builder.query<HubIdea[], HubCaptureKind>({
-      query: kind => ({
+    /** My ideas, newest first: every state (null) or one. */
+    getHubIdeas: builder.query<HubIdea[], HubIdeaState | null>({
+      query: state => ({
         url: ApiEndpoints.PRODUCT_HUB.IDEAS,
         method: HttpMethod.GET,
-        params: { kind },
+        params: state ? { state } : {},
       }),
       providesTags: all,
     }),
@@ -99,7 +104,7 @@ export const productHubIdeasApi = baseAPI.injectEndpoints({
       query: () => ({ url: ApiEndpoints.PRODUCT_HUB.IDEAS_OPTIONS, method: HttpMethod.GET }),
       providesTags: all,
     }),
-    /** Saves the words as an idea first, then says what was understood. */
+    /** Saves the words as a Not started idea first, then says what was understood. */
     captureHubIdea: builder.mutation<HubCaptureResult, { words: string; source: HubCaptureSource }>(
       {
         query: body => ({ url: ApiEndpoints.PRODUCT_HUB.IDEAS, method: HttpMethod.POST, body }),
@@ -114,10 +119,8 @@ export const productHubIdeasApi = baseAPI.injectEndpoints({
       }),
       invalidatesTags: onSuccess,
     }),
-    hubIdeaAction: builder.mutation<
-      HubIdea,
-      { id: string; action: "keep-as-note" | "make-idea" | "start-interview" }
-    >({
+    /** Not started → In interview. */
+    hubIdeaAction: builder.mutation<HubIdea, { id: string; action: "start-interview" }>({
       query: ({ id, action }) => ({
         url: ApiEndpoints.PRODUCT_HUB.IDEA_ACTION(id, action),
         method: HttpMethod.POST,

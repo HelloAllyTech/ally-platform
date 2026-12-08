@@ -164,8 +164,8 @@ export const IdeaFacts: React.FC<{ idea: HubIdea; onChange?: (idea: HubIdea) => 
   );
 };
 
-/** Earlier notes that look similar, each with "Link it as evidence" and "Not related". */
-export const SimilarNotes: React.FC<{ ideaId: string; similar: HubSimilar[] }> = ({
+/** Earlier ideas that look similar, each with "Link it as evidence" and "Not related". */
+export const SimilarIdeas: React.FC<{ ideaId: string; similar: HubSimilar[] }> = ({
   ideaId,
   similar,
 }) => {
@@ -197,7 +197,7 @@ export const SimilarNotes: React.FC<{ ideaId: string; similar: HubSimilar[] }> =
   };
 
   return (
-    <ul className="m-0 flex list-none flex-col gap-2 p-0" data-testid="similar-notes">
+    <ul className="m-0 flex list-none flex-col gap-2 p-0" data-testid="similar-ideas">
       {shown.map(s => {
         const who = s.mine ? c.similarYou : (s.ownerName ?? c.someone);
         const isLinked = linked.has(s.id);
@@ -236,62 +236,67 @@ export const SimilarNotes: React.FC<{ ideaId: string; similar: HubSimilar[] }> =
 };
 
 /**
- * "Start the interview" or "Keep as a note" for an idea; "Make it an idea" for a note. Starting
- * an interview only marks the idea ready until interviews arrive, and says so.
+ * A Not started idea's one action: "Start the interview" (plan HP10: there are no notes; an idea
+ * left alone stays Not started and asks nothing). On the capture card it reads "Start the interview
+ * now", with "Save it for later", which only confirms: the words were saved when they were sent.
+ * Starting only moves the idea to In interview until interviews arrive, and says so.
  */
 export const IdeaActions: React.FC<{
   idea: HubIdea;
   onChange?: (idea: HubIdea) => void;
   showLead?: boolean;
-}> = ({ idea, onChange, showLead = true }) => {
+  /** The capture card's wording, with "Save it for later". */
+  justCaptured?: boolean;
+}> = ({ idea, onChange, showLead = true, justCaptured = false }) => {
   const [act, { isLoading }] = useHubIdeaActionMutation();
-  const run = async (action: "keep-as-note" | "make-idea" | "start-interview") => {
+  const [savedForLater, setSavedForLater] = useState(false);
+  const start = async () => {
     try {
-      onChange?.(await act({ id: idea.id, action }).unwrap());
+      onChange?.(await act({ id: idea.id, action: "start-interview" }).unwrap());
     } catch (error) {
       toast.error(hubErrorMessage(error, c.actionFailed));
     }
   };
-  const ready = idea.kind === "idea" && idea.status === "ready_for_interview";
 
-  return (
-    <div className="flex flex-col gap-2.5 border-t border-border-light pt-3.5">
-      {ready ? (
+  if (idea.state === "in_interview") {
+    return (
+      <div className="border-t border-border-light pt-3.5">
         <p role="status" className="m-0 bg-[#defbe6] px-3.5 py-3 text-sm text-[#0e6027]">
           {c.interviewsSoon}
         </p>
-      ) : (
-        showLead &&
-        idea.kind === "idea" && <p className="m-0 text-sm text-typography-700">{c.interviewLead}</p>
-      )}
+      </div>
+    );
+  }
+  if (idea.state !== "not_started") return null;
+  if (savedForLater) {
+    return (
+      <div className="border-t border-border-light pt-3.5">
+        <p role="status" className="m-0 text-sm text-typography-700">
+          {c.savedForLater}
+        </p>
+      </div>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-2.5 border-t border-border-light pt-3.5">
+      {showLead && <p className="m-0 text-sm text-typography-700">{c.interviewLead}</p>}
       <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-        {!ready && (
+        <button
+          type="button"
+          disabled={isLoading}
+          onClick={() => void start()}
+          className="min-h-11 border-0 bg-primary-500 px-5 text-sm text-white hover:bg-primary-600 disabled:opacity-50"
+        >
+          {justCaptured ? c.startInterviewNow : c.startInterview}
+        </button>
+        {justCaptured && (
           <button
             type="button"
             disabled={isLoading}
-            onClick={() => void run("start-interview")}
-            className="min-h-11 border-0 bg-primary-500 px-5 text-sm text-white hover:bg-primary-600 disabled:opacity-50"
-          >
-            {c.startInterview}
-          </button>
-        )}
-        {idea.kind === "idea" ? (
-          <button
-            type="button"
-            disabled={isLoading}
-            onClick={() => void run("keep-as-note")}
+            onClick={() => setSavedForLater(true)}
             className="min-h-11 border border-primary-500 bg-white px-5 text-sm text-primary-500 hover:bg-primary-50 disabled:opacity-50"
           >
-            {c.keepAsNote}
-          </button>
-        ) : (
-          <button
-            type="button"
-            disabled={isLoading}
-            onClick={() => void run("make-idea")}
-            className="min-h-11 border border-primary-500 bg-white px-5 text-sm text-primary-500 hover:bg-primary-50 disabled:opacity-50"
-          >
-            {c.makeIdea}
+            {c.saveForLater}
           </button>
         )}
       </div>
@@ -299,17 +304,22 @@ export const IdeaActions: React.FC<{
   );
 };
 
-/** The status chip on My ideas and an idea's page. */
-export const IdeaStatusChip: React.FC<{ idea: HubIdea }> = ({ idea }) =>
-  idea.status === "ready_for_interview" ? (
-    <span className="whitespace-nowrap bg-[#defbe6] px-2 py-0.5 text-xs text-[#0e6027]">
-      {c.readyForInterview}
-    </span>
-  ) : (
-    <span className="whitespace-nowrap bg-[#edf5ff] px-2 py-0.5 text-xs text-[#0043ce]">
-      {c.newIdea}
-    </span>
-  );
+const stateTone: Record<string, string> = {
+  not_started: "bg-[#f4f4f4] text-[#525252]",
+  in_interview: "bg-[#edf5ff] text-[#0043ce]",
+  opportunity: "bg-[#e8daff] text-[#6929c4]",
+  closed: "border border-[#c6c6c6] bg-white text-[#6f6f6f]",
+};
+
+/** An idea's state (Not started, In interview, Opportunity, Closed) on My ideas and its page. */
+export const IdeaStatusChip: React.FC<{ idea: Pick<HubIdea, "state"> }> = ({ idea }) => (
+  <span
+    data-testid="idea-state-chip"
+    className={`whitespace-nowrap px-2 py-0.5 text-xs ${stateTone[idea.state] ?? stateTone.not_started}`}
+  >
+    {c.state[idea.state] ?? idea.state}
+  </span>
+);
 
 export const IdeaLink: React.FC<{
   idea: HubIdea;
