@@ -5,6 +5,10 @@ import { EXACT_ANSWERS_MATCH, renderPrompt } from 'src/prompt/contracts';
 import { PromptSharedService } from 'src/prompt/service/prompt-shared.service';
 import { LlmCompletionService } from 'src/llm-agent/service/llm-completion.service';
 import { LlmTask } from 'src/learn/enum/llm-task.enum';
+import { ChatbotReplyService } from '../service/chatbot-reply.service';
+import { crisisByKeywords } from '../engine/emergency-keywords';
+import { isEverydayIdiom } from '../engine/everyday-idiom';
+import { WaTemplateKind } from '../../whatsapp/enum/whatsapp.enum';
 import { ExactAnswer, matchStep, parseExactAnswers } from './exact-answer';
 
 /** The model check is a yes/no on a short message: a slow one is a "no". */
@@ -29,7 +33,32 @@ export class ChatbotExactAnswersService {
     @InjectDataSource() private readonly dataSource: DataSource,
     @Optional() private readonly prompts?: PromptSharedService,
     @Optional() private readonly llm?: LlmCompletionService,
+    @Optional() private readonly replies?: ChatbotReplyService,
   ) {}
+
+  /**
+   * E16: the first of these questions that a real message would get the fixed crisis reply for,
+   * or null. The same keyword rules and crisis templates as a real message (read only): such a
+   * message always gets the crisis reply, so it can't be an exact answer.
+   */
+  async crisisQuestion(
+    chatbot: { id: string; safetyPack?: string | null },
+    texts: string[],
+  ): Promise<string | null> {
+    for (const text of texts) {
+      if (crisisByKeywords(text, chatbot.safetyPack ?? null)) return text;
+      const template = await this.replies
+        ?.match(text, null, chatbot.id)
+        .catch(() => null);
+      if (
+        template?.template.kind === WaTemplateKind.CRISIS &&
+        !isEverydayIdiom(text)
+      ) {
+        return text;
+      }
+    }
+    return null;
+  }
 
   /** The live list (empty when the good bot has none). A broken row reads as none. */
   async live(chatbotId: string): Promise<ExactAnswer[]> {

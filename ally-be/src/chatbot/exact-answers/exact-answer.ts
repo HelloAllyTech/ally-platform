@@ -44,6 +44,10 @@ export const EXACT_ANSWER_LIMITS = {
   candidateOverlap: 0.5,
 } as const;
 
+// COPY: E16 (TEXTS-OX1, approved at Stop 3)
+export const EXACT_ANSWER_CRISIS =
+  "This looks like a crisis or safety message. Those always get Ally's fixed crisis reply, so it can't be an exact answer.";
+
 export class ExactAnswersInvalid extends Error {
   constructor(message: string) {
     super(message);

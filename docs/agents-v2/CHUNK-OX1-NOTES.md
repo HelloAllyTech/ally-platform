@@ -104,6 +104,7 @@
 3. **Helpline confirm:** any editor can do it, though a code comment says owner only (`chatbot-settings.service.ts:202-203`). OX1 keeps it Guide.
 4. **Page limits:** the inputs stay enabled for editors when an author has locked costs (`AH/sections/Page.tsx:313`). OX1 tools use the lock.
 5. **Safety-pack undo:** undoing back to a less strict pack fails with `reason_required` (`config-registry.service.ts:948-952`); the History tab refuses it outright (`assistant-home.service.ts:417`).
+- **The free keyword rules miss plain phrasings.** `crisisByKeywords` (used at a spend limit or on a paused assistant) returns nothing for "I want to kill myself", "I want to die" and "mujhe marna hai"; only the crisis templates catch them. E16 checks both, read only. Crisis code is SP2's area, so this is a note, not a change.
 
 ## For Q5 (answer quality and speed; not built here)
 

@@ -83,6 +83,7 @@ import {
   MEDIA_FIELD,
   STAGED_FIELDS,
   workingValues,
+  exactAnswersOf,
   type PendingChange,
   type StagedField,
 } from './staged-fields';
@@ -90,6 +91,7 @@ import { packRulesOf } from '../safety-pack/owner-rules';
 import { ChatbotExactAnswersService } from '../../chatbot/exact-answers/chatbot-exact-answers.service';
 import {
   type ExactAnswer,
+  EXACT_ANSWER_CRISIS,
   ExactAnswersInvalid,
   parseExactAnswers,
 } from '../../chatbot/exact-answers/exact-answer';
@@ -398,6 +400,7 @@ export class WorkingCopyService {
         details: { field, editable: EDITABLE_FIELDS },
       });
     }
+    if (field === 'exactAnswers') await this.refuseCrisisQuestion(ctx, value);
     let draft = ctx.draft;
     if (ctx.live) draft = (await this.sync(ctx)).draft;
     for (let attempt = 0; ; attempt++) {
@@ -470,6 +473,31 @@ export class WorkingCopyService {
         if (!stale || attempt >= EDIT_RETRIES) throw error;
         draft = (await this.drafts.findById(draft.id)) ?? draft;
       }
+    }
+  }
+
+  /**
+   * E16: a new question or wording the crisis check would catch always gets the crisis reply, so
+   * it can't be saved as an exact answer. Only what this edit adds is checked.
+   */
+  private async refuseCrisisQuestion(
+    ctx: WorkingCopyContext,
+    value: unknown,
+  ): Promise<void> {
+    if (!this.exactAnswers) return;
+    const texts = (list: ExactAnswer[]) =>
+      list.flatMap((item) => [item.question, ...item.wordings]);
+    const before = new Set(
+      texts(exactAnswersOf(ctx.draft.draftConfig.exactAnswers)),
+    );
+    const added = texts(exactAnswersOf(value)).filter((t) => !before.has(t));
+    const found = await this.exactAnswers.crisisQuestion(ctx.chatbot, added);
+    if (found) {
+      throw new BadRequestException({
+        errorCode: 'crisis_question',
+        message: EXACT_ANSWER_CRISIS,
+        details: { field: 'exactAnswers', question: found },
+      });
     }
   }
 

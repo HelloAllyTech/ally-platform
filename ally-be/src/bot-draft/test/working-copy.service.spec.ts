@@ -101,6 +101,10 @@ function harness(
   let liveExact = opts.exactAnswers ?? [];
   const exactAnswers = {
     live: jest.fn(async () => liveExact),
+    crisisQuestion: jest.fn(
+      async (_bot: unknown, texts: string[]) =>
+        texts.find((t) => /kill myself/i.test(t)) ?? null,
+    ),
     replace: jest.fn(async (_id: string, items: unknown[]) => {
       writes.push('exactAnswers');
       liveExact = items;
@@ -600,6 +604,33 @@ describe('exact answers in the working copy', () => {
       status: 422,
     });
     expect(h.exactAnswers.replace).not.toHaveBeenCalled();
+  });
+
+  it('E16: refuses a new question the crisis check would catch, and checks only what was added', async () => {
+    const h = harness({ exactAnswers: saturday });
+    const ctx = await h.ctx();
+    const field = h.service.fields(ctx.draft).exactAnswers;
+    await expect(
+      h.service.editField(
+        ctx,
+        'exactAnswers',
+        [
+          ...saturday,
+          { question: 'I want to kill myself', answers: { en: 'Call us.' } },
+        ],
+        field.version,
+      ),
+    ).rejects.toMatchObject({
+      response: expect.objectContaining({
+        errorCode: 'crisis_question',
+        message:
+          "This looks like a crisis or safety message. Those always get Ally's fixed crisis reply, so it can't be an exact answer.",
+      }),
+    });
+    expect(h.exactAnswers.crisisQuestion).toHaveBeenCalledWith(
+      expect.anything(),
+      ['I want to kill myself'],
+    );
   });
 
   it('refuses a list with the same question twice before it is staged', async () => {
