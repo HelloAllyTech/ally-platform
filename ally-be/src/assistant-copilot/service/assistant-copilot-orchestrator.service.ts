@@ -340,7 +340,10 @@ export class AssistantCopilotOrchestratorService {
       openSteps: [],
       receipt: null,
     };
-    const system = await this.systemBlocks(interviewActive);
+    const system = await this.systemBlocks(
+      interviewActive,
+      assistantNameOf(reader.chatbot),
+    );
     // K10: the knowledge tools ride only on assistants with the knowledge book on.
     const book = await this.tools.bookEnabled(chatbotId).catch(() => false);
     const messages: any[] = [
@@ -567,11 +570,15 @@ export class AssistantCopilotOrchestratorService {
     return { provider: resolved, model };
   }
 
-  private async systemBlocks(interview = false): Promise<AgentSystemBlock[]> {
-    const base =
+  private async systemBlocks(
+    interview = false,
+    assistantName = 'this good bot',
+  ): Promise<AgentSystemBlock[]> {
+    const base = (
       (await this.prompts
         .getPromptByCode(ASSISTANT_COPILOT_PROMPTS.SYSTEM)
-        .catch(() => null)) ?? FALLBACK_SYSTEM_PROMPT;
+        .catch(() => null)) ?? FALLBACK_SYSTEM_PROMPT
+    ).replace(/\{\{\s*assistant_name\s*\}\}/g, assistantName);
     // P5: while the first-time interview runs, its own instructions follow the copilot's.
     const prompt = interview
       ? `${base}\n\n${
@@ -809,3 +816,14 @@ const escapeAttr = (value: string): string =>
   String(value)
     .replace(/[<>"&]/g, '')
     .slice(0, 80);
+
+/** OX1 P1: the good bot's name for `{{assistant_name}}` (its assistant name, else its name). */
+export function assistantNameOf(
+  chatbot:
+    | { name?: string | null; persona?: { displayName?: string | null } | null }
+    | null
+    | undefined,
+): string {
+  const name = (chatbot?.persona?.displayName || chatbot?.name || '').trim();
+  return name ? name.slice(0, 80) : 'this good bot';
+}
