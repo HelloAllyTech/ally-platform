@@ -604,6 +604,10 @@ export class AssistantCopilotToolsService {
               done: i.done,
               message: i.message,
             })),
+            // SS1 S11: what doesn't block going live, only when there is something.
+            ...(check.warnings?.length
+              ? { warnings: check.warnings.map((w) => w.message) }
+              : {}),
           },
           summary: 'Read the go-live checklist',
         };

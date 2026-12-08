@@ -67,6 +67,8 @@ export const WS = {
     clinical_approval: "Clinical lead's approval",
     organisation_only: "Only your staff",
     pack_checks: "Must-pass questions",
+    // SS1 S7. COPY: needs approval
+    session_consent: "Consent for people under 18",
   } as Record<string, string>,
   head: {
     // stories C7

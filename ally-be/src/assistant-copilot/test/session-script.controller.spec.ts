@@ -1,6 +1,10 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { sampleScript } from '../../chatbot/sessions/test/session-fixtures';
-import { ChangeActor, ChangeOrigin } from '../enum/assistant-copilot.enum';
+import {
+  ChangeActor,
+  ChangeArea,
+  ChangeOrigin,
+} from '../enum/assistant-copilot.enum';
 import { SessionScriptController } from '../session/session-script.controller';
 
 const KEY = 'ASSISTANT_SESSIONS_ENABLED';
@@ -13,7 +17,12 @@ afterAll(() => {
   else process.env[KEY] = before;
 });
 
-function build(stored: unknown = sampleScript()) {
+const consentItem = { item: 'session_consent', done: false, message: 'm' };
+
+function build(
+  stored: unknown = sampleScript(),
+  items: { item: string; done: boolean; message: string }[] = [consentItem],
+) {
   const registry = {
     read: jest.fn(async () => ({ value: stored, version: 'v1' })),
     write: jest.fn(async () => ({
@@ -25,12 +34,19 @@ function build(stored: unknown = sampleScript()) {
   };
   const changes = {
     namesOf: jest.fn(async () => new Map([[7, 'Asha']])),
+    record: jest.fn(async () => ({ id: 'e2' })),
   };
+  const gate = {
+    checklist: jest.fn(async () => ({ ok: false, items })),
+  };
+  const dataSource = { query: jest.fn(async () => []) };
   const controller = new SessionScriptController(
     registry as never,
     changes as never,
+    gate as never,
+    dataSource as never,
   );
-  return { controller, registry };
+  return { controller, registry, changes, gate, dataSource };
 }
 const user = { id: 7, username: 'asha@example.org', tenantId: 't' };
 
@@ -53,6 +69,9 @@ describe('SessionScriptController (SS1 S11)', () => {
       NotFoundException,
     );
     await expect(controller.signOff('bot', {}, user)).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    await expect(controller.confirmConsent('bot', user)).rejects.toBeInstanceOf(
       NotFoundException,
     );
     expect(registry.write).not.toHaveBeenCalled();
@@ -85,5 +104,44 @@ describe('SessionScriptController (SS1 S11)', () => {
       ConflictException,
     );
     expect(registry.write).not.toHaveBeenCalled();
+  });
+});
+
+describe('SessionScriptController: consent for people under 18 (SS1 S7)', () => {
+  it('stores who confirmed and when, without touching other settings, and records it in the History', async () => {
+    const { controller, dataSource, changes, gate } = build();
+    await controller.confirmConsent('bot', user);
+    const [sql, params] = dataSource.query.mock.calls[0] as unknown as [
+      string,
+      [string, string],
+    ];
+    expect(sql).toContain(
+      "jsonb_set(COALESCE(settings, '{}'::jsonb), '{sessionConsent}'",
+    );
+    expect(params[0]).toBe('bot');
+    const consent = JSON.parse(params[1]) as Record<string, unknown>;
+    expect(consent).toMatchObject({ by: 'Asha', byUserId: 7 });
+    expect(Date.parse(consent.at as string)).not.toBeNaN();
+    expect(changes.record).toHaveBeenCalledWith(
+      expect.objectContaining({
+        chatbotId: 'bot',
+        area: ChangeArea.ACTIVITY,
+        actor: ChangeActor.PERSON,
+        field: 'sessionConsent',
+        userId: 7,
+      }),
+    );
+    // The checklist before (to see the step is needed) and after (returned).
+    expect(gate.checklist).toHaveBeenCalledTimes(2);
+  });
+
+  it('refuses when the checklist has no consent step (adults, or not a session)', async () => {
+    const { controller, dataSource } = build(sampleScript(), [
+      { item: 'audience_age', done: true, message: 'm' },
+    ]);
+    await expect(controller.confirmConsent('bot', user)).rejects.toBeInstanceOf(
+      ConflictException,
+    );
+    expect(dataSource.query).not.toHaveBeenCalled();
   });
 });

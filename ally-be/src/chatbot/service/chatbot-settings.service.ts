@@ -289,16 +289,26 @@ export class ChatbotSettingsService {
         )
       : {};
     // MD1: `careTeam` is written only by the care-team routes; a settings save keeps what's stored.
-    const { careTeam: _sent, ...sent } = rest as typeof rest & {
+    // SS1 S7: so is `sessionConsent`, written only by the owner's confirm at go-live.
+    const {
+      careTeam: _sent,
+      sessionConsent: _consent,
+      ...sent
+    } = rest as typeof rest & {
       careTeam?: unknown;
+      sessionConsent?: unknown;
     };
     void _sent;
+    void _consent;
     const settings = cleanOverride({
       ...kept,
       ...sent,
       ...helpline,
       ...(chatbot.settings?.careTeam
         ? { careTeam: chatbot.settings.careTeam }
+        : {}),
+      ...(chatbot.settings?.sessionConsent
+        ? { sessionConsent: chatbot.settings.sessionConsent }
         : {}),
     });
     await this.chatbotRepository.update(

@@ -12,6 +12,7 @@ const h = vi.hoisted(() => ({
   publish: null as unknown as Fn,
   list: undefined as unknown,
   checklist: undefined as unknown,
+  confirmConsent: vi.fn(),
 }));
 
 vi.mock("@api", async importOriginal => ({
@@ -23,6 +24,10 @@ vi.mock("@api", async importOriginal => ({
   useGetChatbotSettingsQuery: () => ({ data: { overrides: {} }, isError: false }),
   useUpdateChatbotSettingsMutation: () => [vi.fn(), { isLoading: false }],
   useAcceptSafetyTermsMutation: () => [vi.fn(), { isLoading: false }],
+  useConfirmSessionConsentMutation: () => [
+    (args: unknown) => ({ unwrap: () => h.confirmConsent(args) }),
+    { isLoading: false },
+  ],
   useRunCrisisCheckMutation: () => [h.runCheck, { isLoading: false }],
   usePublishBotDraftMutation: () => [
     (args: unknown) => ({ unwrap: () => h.publish(args) }),
@@ -208,5 +213,65 @@ describe("GoLiveSection", () => {
     await waitFor(() =>
       expect(h.publish).toHaveBeenCalledWith({ id: "draft-1", access: "invite" }),
     );
+  });
+});
+
+// SS1 S7, S11: a guided session's own go-live step and warning.
+describe("GoLiveSection: guided sessions", () => {
+  beforeEach(() => {
+    h.publish = vi.fn().mockResolvedValue({ link: "https://ally.example/b/x" });
+    h.list = [];
+    h.confirmConsent = vi.fn().mockResolvedValue({});
+  });
+
+  it("asks an owner to confirm consent for people under 18, then refreshes the checklist", async () => {
+    h.checklist = {
+      ...green,
+      ok: false,
+      items: [
+        ...green.items,
+        { item: "session_consent", done: false, message: "Confirm your consent arrangements." },
+      ],
+    };
+    renderSection();
+    expect(screen.getByTestId("golive-item-session_consent").textContent).toContain(
+      "Confirm your consent arrangements.",
+    );
+    fireEvent.click(screen.getByRole("button", { name: BUILD_COPY.goLive.consent.confirm }));
+    await waitFor(() => expect(h.confirmConsent).toHaveBeenCalledWith({ chatbotId: "bot-1" }));
+  });
+
+  it("says when only an owner can confirm", async () => {
+    h.checklist = {
+      ...green,
+      ok: false,
+      items: [{ item: "session_consent", done: false, message: "m" }],
+    };
+    h.confirmConsent = vi.fn().mockRejectedValue({ status: 403, data: {} });
+    renderSection();
+    fireEvent.click(screen.getByRole("button", { name: BUILD_COPY.goLive.consent.confirm }));
+    expect(await screen.findByText(BUILD_COPY.goLive.consent.ownerOnly)).toBeTruthy();
+  });
+
+  it("shows a warning that doesn't block turning it on", () => {
+    h.checklist = {
+      ...green,
+      warnings: [
+        { item: "session_review", message: "No owner has reviewed the guided session yet." },
+      ],
+    };
+    renderSection();
+    expect(screen.getByTestId("golive-warning-session_review").textContent).toContain(
+      "No owner has reviewed",
+    );
+    expect(screen.getByText(BUILD_COPY.goLive.ready)).toBeTruthy();
+    expect(screen.queryByTestId("session-consent")).toBeNull();
+  });
+
+  it("shows neither for any other assistant", () => {
+    h.checklist = green;
+    renderSection();
+    expect(screen.queryByTestId("golive-warnings")).toBeNull();
+    expect(screen.queryByTestId("session-consent")).toBeNull();
   });
 });

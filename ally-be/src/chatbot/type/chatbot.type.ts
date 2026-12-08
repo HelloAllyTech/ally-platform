@@ -171,6 +171,12 @@ export type ChatbotSettingsOverride = Partial<
    * for the Session purpose with `ASSISTANT_SESSIONS_ENABLED` on. Per bot only.
    */
   session?: import('../sessions/session-script').SessionScript;
+  /**
+   * SS1 S7: an owner confirmed, at go-live, the consent arrangements for people under 18 using
+   * the session (`sessions/session-minors.ts`). Written only by its own route
+   * (`POST v1/chatbots/:id/session/consent`); a settings save never changes it.
+   */
+  sessionConsent?: import('../sessions/session-minors').SessionConsent | null;
 };
 
 export interface ChatbotSettingsView {

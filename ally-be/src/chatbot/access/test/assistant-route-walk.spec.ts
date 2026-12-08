@@ -285,6 +285,9 @@ describe('Assistant routes: owners only (A1 route walk)', () => {
       'POST v1/chatbots/:id/knowledge/:documentId/approve',
       // Stage 4: accepting the safety terms before go-live.
       'POST v1/chatbots/:id/safety-terms',
+      // SS1: an owner signs off a guided session, and confirms consent for people under 18.
+      'POST v1/chatbots/:id/session/consent',
+      'POST v1/chatbots/:id/session/sign-off',
       'POST v1/chatbots/:id/staff-access',
       // T1: a template can raise the safety pack and turn hand-over on, both owners' switches.
       'POST v1/chatbots/:id/templates/:templateId',

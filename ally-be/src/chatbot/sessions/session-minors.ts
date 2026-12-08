@@ -22,6 +22,30 @@ export function minorsSessionOnly(
   );
 }
 
+export interface SessionConsent {
+  by: string;
+  at: string;
+  byUserId: number | null;
+}
+
+/**
+ * SS1 S7: an owner's confirmation, at go-live, that the consent arrangements for people under 18
+ * using the session are in place (`settings.sessionConsent`), or null when there is none.
+ */
+export function sessionConsentOf(settings: unknown): SessionConsent | null {
+  const raw = (settings as { sessionConsent?: unknown } | null | undefined)
+    ?.sessionConsent as Partial<SessionConsent> | null | undefined;
+  if (!raw || typeof raw !== 'object') return null;
+  const by = typeof raw.by === 'string' ? raw.by.trim() : '';
+  const at = typeof raw.at === 'string' ? raw.at.trim() : '';
+  if (!by || !at) return null;
+  return {
+    by,
+    at,
+    byUserId: typeof raw.byUserId === 'number' ? raw.byUserId : null,
+  };
+}
+
 /** Whether a list tool takes a person's contact details. */
 export function takesContactDetails(def: ListToolDefinition): boolean {
   if (def.kind !== 'create') return false;

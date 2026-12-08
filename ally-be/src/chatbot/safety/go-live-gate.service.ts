@@ -16,7 +16,7 @@ import {
 } from './go-live-gate';
 import { SafetyStateService } from './safety-state.service';
 import { enabledLanguagesOf } from '../languages/reply-language-for';
-import { SWITCHES, switchOn } from './switches';
+import { SWITCHES, sessionsEnabled, switchOn } from './switches';
 import { purposeOf } from '../../bot-draft/enum/bot-draft.enum';
 import { careTeamCheck } from '../care-team/care-team';
 import { careTeamOf } from '../care-team/care-team-settings';
@@ -87,6 +87,7 @@ export class GoLiveGateService {
       careTeam: careTeamCheck(row.safetyPack, 'care.go_live')
         ? await this.careTeamGoLive(row, override.pageAccess ?? null)
         : null,
+      sessionsOn: sessionsEnabled(),
     });
   }
 
