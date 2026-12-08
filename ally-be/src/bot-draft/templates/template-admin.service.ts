@@ -273,7 +273,11 @@ export class TemplateAdminService {
           : []),
         { id: PurposeId.CUSTOM, name: 'Something else' },
       ],
-      groups: TEMPLATE_GROUPS.filter((g) => g.id !== 'care_teams'),
+      // SS1 S12: Self-help sessions only while guided sessions are on.
+      groups: TEMPLATE_GROUPS.filter(
+        (g) =>
+          g.id !== 'care_teams' && (g.id !== 'sessions' || sessionsEnabled()),
+      ),
       limits: TEMPLATE_LIMITS,
       key_pattern: TEMPLATE_KEY_PATTERN.source,
     };

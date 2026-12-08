@@ -3814,6 +3814,8 @@ export const TEMPLATES: UseCaseTemplate[] = [
 
 export const TEMPLATE_GROUPS = [
   { id: 'organisations', name: 'For organisations' },
+  // SS1 S12: only while guided sessions are on (no template is in it otherwise). COPY: needs approval
+  { id: 'sessions', name: 'Self-help sessions' },
   { id: 'businesses', name: 'For businesses' },
   // MD1: setup only, never the sign-in page (D7). COPY: TEXTS-MD1.md, approved 4 Dec 2026.
   { id: 'care_teams', name: 'For care teams' },

@@ -18,6 +18,8 @@ import {
 import { TEMPLATES } from '../templates';
 import { validateTemplate } from '../template-validation';
 import { planInstall } from '../template-plan';
+import { TemplateService } from '../../../bot-draft/templates/template.service';
+import { builtInTemplates } from '../../../bot-draft/templates/template-registry.service';
 
 const ON = process.env.ASSISTANT_SESSIONS_ENABLED;
 beforeAll(() => {
@@ -109,5 +111,48 @@ describe('session templates v3 (SS1)', () => {
     expect(
       sessionVersionOf(TEMPLATES.find((t) => t.id === 'services')!),
     ).toBeNull();
+  });
+});
+
+describe('the template catalogue’s Self-help sessions group (SS1 S12)', () => {
+  const catalogue = async () =>
+    new TemplateService(
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      { all: jest.fn().mockResolvedValue(builtInTemplates()) } as never,
+    ).catalogue();
+
+  it('puts every guided-session template in its own group while sessions are on', async () => {
+    const { groups } = await catalogue();
+    const ids = groups.map((g) => g.id);
+    expect(ids.slice(0, 2)).toEqual(['organisations', 'sessions']);
+    const group = groups.find((g) => g.id === 'sessions')!;
+    expect(group.name).toBe('Self-help sessions');
+    expect(group.templates.map((t) => t.id).sort()).toEqual(
+      [...SESSION_TEMPLATE_IDS].sort(),
+    );
+    expect(
+      groups
+        .find((g) => g.id === 'organisations')!
+        .templates.some((t) => t.id.startsWith('ssi_')),
+    ).toBe(false);
+  });
+
+  it('has no such group while sessions are off: the single-session templates stay where they were', async () => {
+    delete process.env.ASSISTANT_SESSIONS_ENABLED;
+    try {
+      const { groups } = await catalogue();
+      expect(groups.map((g) => g.id)).not.toContain('sessions');
+      const organisations = groups.find((g) => g.id === 'organisations')!;
+      expect(
+        organisations.templates.filter((t) => t.id.startsWith('ssi_')),
+      ).toHaveLength(8);
+    } finally {
+      process.env.ASSISTANT_SESSIONS_ENABLED = 'true';
+    }
   });
 });

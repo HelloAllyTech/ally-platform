@@ -1,7 +1,8 @@
 /** Use-case templates (Agents v2, T1), as ally-be's `TemplateService` sends them. */
 
 /** MD1: `care_teams` holds the care-team assistant, in setup only. */
-export type TemplateGroupId = "organisations" | "businesses" | "care_teams";
+// SS1 S12: `sessions` only while guided sessions are on.
+export type TemplateGroupId = "organisations" | "businesses" | "care_teams" | "sessions";
 
 export interface TemplateSetupQuestion {
   key: string;
