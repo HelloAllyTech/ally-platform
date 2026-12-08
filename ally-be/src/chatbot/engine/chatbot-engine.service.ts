@@ -1,5 +1,5 @@
 import { ChatbotExactAnswersService } from '../exact-answers/chatbot-exact-answers.service';
-import { answerFor } from '../exact-answers/exact-answer';
+import { answerFor, exactAnswerLanguage } from '../exact-answers/exact-answer';
 import { DEFAULT_WHATSAPP_SETTINGS } from '../../whatsapp/type/whatsapp-settings.type';
 import { TurnBlockReason, limitReasonFor, limitReply } from './limit-reply';
 import {
@@ -425,7 +425,10 @@ export class ChatbotEngineService {
       if (!found) return null;
       const { text, language } = answerFor(
         found.item,
-        replyLanguageOf(turn.text, turn.language),
+        exactAnswerLanguage(
+          turn.text,
+          replyLanguageOf(turn.text, turn.language),
+        ),
       );
       return {
         handledBy: WaHandledBy.TEMPLATE,

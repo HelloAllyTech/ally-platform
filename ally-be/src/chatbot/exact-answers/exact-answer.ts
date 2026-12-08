@@ -126,6 +126,69 @@ export function answerFor(
     : { text: item.answers.en, language: 'en' };
 }
 
+/**
+ * Checkpoint answer 4 (8 Dec): common Hindi words written in Roman letters. Used only to choose an
+ * exact answer's language, where the shared detector (`replyLanguageOf`, left for Q5) reads short
+ * Hinglish like "Saturday ko kitne baje tak khule ho?" as English.
+ */
+const HINGLISH_HINTS = new Set([
+  'ko',
+  'kya',
+  'hai',
+  'hain',
+  'ho',
+  'kitne',
+  'kitna',
+  'kitni',
+  'kab',
+  'kahan',
+  'kaha',
+  'kaise',
+  'kyun',
+  'aap',
+  'mujhe',
+  'mera',
+  'meri',
+  'nahi',
+  'nahin',
+  'baje',
+  'khule',
+  'khula',
+  'milega',
+  'milegi',
+  'chahiye',
+  'karna',
+  'karte',
+  'sakte',
+  'sakta',
+  'wala',
+  'wali',
+  'kal',
+  'aaj',
+  'tak',
+  'se',
+  'ka',
+  'ki',
+  'ke',
+  'mein',
+  'bhi',
+]);
+
+/**
+ * The language to answer an exact question in: the detector's, except that a Roman-letter
+ * message with at least two common Hindi words is Hinglish. `answerFor` still falls back to the
+ * English answer when the owner saved no Hinglish one.
+ */
+export function exactAnswerLanguage(
+  message: string,
+  detected: string | null | undefined,
+): string | null | undefined {
+  if (detected !== 'en' || /[\u0900-\u097F]/u.test(message)) return detected;
+  const words = message.toLowerCase().match(/[a-z]+/g) ?? [];
+  const hints = words.filter((word) => HINGLISH_HINTS.has(word)).length;
+  return hints >= 2 ? 'hi-latn' : detected;
+}
+
 // ── normalising ─────────────────────────────────────────────────────────
 
 const DEVANAGARI_DIGITS = '०१२३४५६७८९';

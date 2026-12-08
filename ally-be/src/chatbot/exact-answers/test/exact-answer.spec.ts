@@ -1,5 +1,6 @@
 import {
   answerFor,
+  exactAnswerLanguage,
   ExactAnswer,
   ExactAnswersInvalid,
   factsDiffer,
@@ -152,6 +153,22 @@ describe('exact answers (OX1 §3)', () => {
         language: 'hi',
       });
       expect(answerFor(items[0], 'hi-latn').language).toBe('hi-latn');
+    });
+
+    it('reads Roman Hindi as Hinglish, only to choose the answer (checkpoint answer 4)', () => {
+      expect(
+        exactAnswerLanguage('Saturday ko kitne baje tak khule ho?', 'en'),
+      ).toBe('hi-latn');
+      expect(exactAnswerLanguage('Are you open on Saturday?', 'en')).toBe('en');
+      // One Hindi-looking word is not enough.
+      expect(
+        exactAnswerLanguage('Is the session at ko-working space?', 'en'),
+      ).toBe('en');
+      // Devanagari and other detected languages are left alone.
+      expect(exactAnswerLanguage('शनिवार को खुले हैं?', 'hi')).toBe('hi');
+      expect(exactAnswerLanguage('kya aap khule ho', 'hi-latn')).toBe(
+        'hi-latn',
+      );
     });
 
     it('falls back to the English answer, never a translation', () => {

@@ -25,7 +25,7 @@ const LIVE = parseExactAnswers([
     question: 'What are your Saturday timings?',
     wordings: [
       'Are you open on Saturday?',
-      'Saturday ko aap kitne baje tak khule ho?',
+      'Saturday ko kitne baje tak khule ho?',
     ],
     answers: {
       en: "We're open on Saturdays from 10 am to 2 pm.",
@@ -103,7 +103,7 @@ describe('exact answers, through the engine (OX1 §3)', () => {
   it('answers in the visitor’s language when the owner saved it', async () => {
     const { engine, turn } = setup(none);
     const decision = await engine.respond(
-      turn('Saturday ko aap kitne baje tak khule ho?'),
+      turn('Saturday ko kitne baje tak khule ho?'),
     );
     expect(decision.body).toBe(
       'Saturday ko hum 10 baje se 2 baje tak khule hain.',

@@ -116,9 +116,17 @@
 5. **Safety-pack undo:** undoing back to a less strict pack fails with `reason_required` (`config-registry.service.ts:948-952`); the History tab refuses it outright (`assistant-home.service.ts:417`).
 - **The free keyword rules miss plain phrasings.** `crisisByKeywords` (used at a spend limit or on a paused assistant) returns nothing for "I want to kill myself", "I want to die" and "mujhe marna hai"; only the crisis templates catch them. E16 checks both, read only. Crisis code is SP2's area, so this is a note, not a change.
 
+## Checkpoint answers (8 Dec 2026)
+
+1. **Fact corrections:** not staged in OX1. H13 says the page changes at once; History has an Undo (see Built, D4).
+2. **Migration:** notes are not split at "?". `npm run exact-answers:dry-run` reports each live good bot's count and first questions, from the same plan the migration writes. The command is in PR-OX1.md (Deploy, step 1).
+3. **Approved:** the "information, never instructions" line in P2–P4, and P5 as `exact_answers_match` in ally-be. Registered per `ally-be/docs/adding-a-prompt.md`: contract plus a registry row with `promptOverride`; sync created the four new prompts in the local store. P1 (`assistant_copilot_system`) already existed, so its new text is pushed as a version after deploy (PR-OX1.md, Deploy, step 3).
+4. **Hinglish:** the global detector stays for Q5; only the exact answer's language prefers Hinglish (`exactAnswerLanguage`).
+5. **Crisis keyword gap:** written up in `CRISIS-KEYWORDS-GAP.md`, not fixed here.
+
 ## For Q5 (answer quality and speed; not built here)
 
 - **An owner's answer only works after indexing.** The hours typed in Create step 3 went into a document waiting for indexing, so Try it said "I don't have that information" (`OX1-STEP0.md` A20). Exact answers fix this for exact questions; retrieval timing is Q5's.
 - **The 20a-2 change prompt (`ally_ai_builder_change`) drops facts.** "Open 9 am to 6 pm on Saturdays" became "state the hours as provided" (A7). That path is retired by the new tools, but keep the case as an eval.
 - **First-question search latency** on a new assistant.
-- **Short Hinglish questions are read as English.** `replyLanguageOf` needs two words from its Hinglish list, so "Saturday ko kitne baje tak khule ho?" is `en` ("ko", "kitne", "baje" and "khule" aren't on it). An exact answer then goes out in English even when the owner saved a Hinglish one. The detector is shared by every reply, so it isn't tuned here.
+- **Short Hinglish questions are read as English.** `replyLanguageOf` needs two words from its Hinglish list, so "Saturday ko kitne baje tak khule ho?" is `en` ("ko", "kitne", "baje" and "khule" aren't on it). An exact answer then goes out in English even when the owner saved a Hinglish one. The detector is shared by every reply, so it isn't tuned here. Decided 8 Dec: the global detector stays for Q5. Only for choosing an exact answer's language, a Roman-letter message with two or more common Hindi words gets the owner's Hinglish answer if one is saved (`exactAnswerLanguage`).
