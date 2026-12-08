@@ -12,8 +12,8 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
  * Additive only: one nullable column and its index on a Hub table. No `roadmap_*` table and
  * nothing outside the Hub is touched. `down` drops the index and the column.
  */
-export class AddProductHubNotificationOpportunity1994730000000 implements MigrationInterface {
-  name = 'AddProductHubNotificationOpportunity1994730000000';
+export class AddProductHubNotificationOpportunity1994810000000 implements MigrationInterface {
+  name = 'AddProductHubNotificationOpportunity1994810000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`
