@@ -3,12 +3,14 @@
 Read this file, then `plan.md`, then the current chunk brief, before any Product Hub work.
 
 <!-- docs-path-lint: planned -->
-**Current chunk: 09, not started** (`chunks/chunk-09.md`). Chunks 01–08 are on `master`; read their
+**Current chunk: 10, waiting for Gopi's go** (`chunks/chunk-10.md`: the cut-over). Chunks 01–09 are on
+`master`; read their
 notes in `notes/` for the API, the Hub shell, the Old Roadmap dry run, capture, piece state and
 locking, the Opportunity case interview (chunk 06: the Idea agent, question cards, the grading judge
 on the shared critic, the eval harness), passing questions (chunk 07: Needs you, who may answer,
 reminders and the daily email), and Opportunities (chunk 08: generated on lock with an `OPP-` code,
-the Roadmap feed, documents, choosing a leader). **Ideas only (plan.md HP10, 2026-12-08):** there are no
+the Roadmap feed, documents, choosing a leader), and Strategy fit and PRD interviews (chunk 09: pieces
+take turns, conflicts with a decided strategy statement go to the strategy owner). **Ideas only (plan.md HP10, 2026-12-08):** there are no
 notes; every idea has a state (Not started, In interview, Opportunity, Closed), and what were notes are
 Not started ideas.
 
