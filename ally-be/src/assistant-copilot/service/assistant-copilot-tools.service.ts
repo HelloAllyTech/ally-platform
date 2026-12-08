@@ -26,7 +26,14 @@ import {
   ChangeOrigin,
   DecisionNoteSource,
 } from '../enum/assistant-copilot.enum';
-import { CONFIG_FIELDS } from '../config/config-fields';
+import { availableConfigFields } from '../config/config-fields';
+import {
+  builderFeatures,
+  explainBuilder,
+  fieldAbout,
+  TOPIC_IDS,
+} from '../config/capability-guide';
+import { sessionScriptProblems } from 'src/chatbot/sessions/session-script';
 import {
   ASSISTANT_COPILOT_FINISH_WHEN,
   ASSISTANT_COPILOT_TURN_VOCABULARY,
@@ -87,9 +94,11 @@ export interface PendingConfirmation {
   at: string;
 }
 
-const FIELD_NAMES = CONFIG_FIELDS.map((field) => field.name);
+/** SS1: the fields offered on this platform (a field waiting for a switch is left out). */
+const fieldNames = (): string[] =>
+  availableConfigFields().map((field) => field.name);
 
-const READ_CONFIG: AgentToolDefinition = {
+const readConfigTool = (): AgentToolDefinition => ({
   name: 'read_config',
   description:
     "Read the assistant's settings as they are now: value, whether a change waits for Apply " +
@@ -98,10 +107,10 @@ const READ_CONFIG: AgentToolDefinition = {
   input_schema: {
     type: 'object',
     properties: {
-      fields: { type: 'array', items: { type: 'string', enum: FIELD_NAMES } },
+      fields: { type: 'array', items: { type: 'string', enum: fieldNames() } },
     },
   },
-};
+});
 
 const LIST_KNOWLEDGE: AgentToolDefinition = {
   name: 'list_knowledge',
@@ -164,7 +173,7 @@ const CATCH_UP: AgentToolDefinition = {
   input_schema: { type: 'object', properties: {} },
 };
 
-const CHANGE_SETTING: AgentToolDefinition = {
+const changeSettingTool = (): AgentToolDefinition => ({
   name: 'change_setting',
   description:
     'Change one setting. Before go-live it applies at once with an Undo; after go-live a ' +
@@ -174,7 +183,7 @@ const CHANGE_SETTING: AgentToolDefinition = {
   input_schema: {
     type: 'object',
     properties: {
-      field: { type: 'string', enum: FIELD_NAMES },
+      field: { type: 'string', enum: fieldNames() },
       value: {
         description:
           'The new value, in the shape read_config shows (text, list or object).',
@@ -186,7 +195,7 @@ const CHANGE_SETTING: AgentToolDefinition = {
     },
     required: ['field', 'value'],
   },
-};
+});
 
 const RECORD_DECISION: AgentToolDefinition = {
   name: 'record_decision',
@@ -203,7 +212,7 @@ const RECORD_DECISION: AgentToolDefinition = {
   },
 };
 
-const OFFER_TRY_IT: AgentToolDefinition = {
+const offerTryItTool = (): AgentToolDefinition => ({
   name: 'offer_try_it',
   description:
     'After a change that affects answers (tone, a rule, the instructions), offer one fitting ' +
@@ -213,9 +222,47 @@ const OFFER_TRY_IT: AgentToolDefinition = {
     type: 'object',
     properties: {
       question: { type: 'string' },
-      field: { type: 'string', enum: FIELD_NAMES },
+      field: { type: 'string', enum: fieldNames() },
     },
     required: ['question'],
+  },
+});
+
+/** SS1: the builder, explained (`config/capability-guide.ts`). */
+const EXPLAIN_BUILDER: AgentToolDefinition = {
+  name: 'explain_builder',
+  description:
+    'Explain any part of the builder in full: a topic (how it fits together, purposes, ' +
+    'templates, knowledge, lists and tools, safety, channels, people, testing, going live, ' +
+    'sessions, results, what you can do, what is switched on), a setting by its field name ' +
+    '(what it does, when to use it, an example), or both. Use it before suggesting a control ' +
+    'you have not used in this chat. Free.',
+  input_schema: {
+    type: 'object',
+    properties: {
+      topic: { type: 'string', enum: TOPIC_IDS },
+      field: { type: 'string' },
+    },
+  },
+};
+
+/** SS1: a session script checked without saving it. Offered only while sessions are on. */
+const CHECK_SESSION: AgentToolDefinition = {
+  name: 'check_session',
+  description:
+    'Check a guided session script before saving it: lists every problem in plain words ' +
+    '(empty when it can be saved with change_setting field "session"). Read explain_builder ' +
+    'topic "sessions" first. Free; saves nothing.',
+  input_schema: {
+    type: 'object',
+    properties: {
+      session: {
+        type: 'object',
+        description:
+          '{ key, title, language, steps: [{ id, kind, text, choices?, fields?, measure?, important? }], takeaway? }',
+      },
+    },
+    required: ['session'],
   },
 };
 
@@ -412,9 +459,10 @@ export class AssistantCopilotToolsService {
           ARCHIVE_SOURCE,
         ]
       : [];
+    const features = builderFeatures();
     return [
       ...(options.interview && this.interview ? [MARK_ANSWERED] : []),
-      READ_CONFIG,
+      readConfigTool(),
       LIST_KNOWLEDGE,
       READ_KNOWLEDGE,
       RESEARCH_KNOWLEDGE,
@@ -422,10 +470,12 @@ export class AssistantCopilotToolsService {
       READ_GO_LIVE,
       READ_HISTORY,
       CATCH_UP,
-      CHANGE_SETTING,
+      changeSettingTool(),
       RECORD_DECISION,
-      OFFER_TRY_IT,
+      offerTryItTool(),
       OPEN_GO_LIVE_STEP,
+      EXPLAIN_BUILDER,
+      ...(features.sessions ? [CHECK_SESSION] : []),
       ...knowledge,
       withValidatedAsk(ASK_AUTHOR, ASSISTANT_COPILOT_TURN_VOCABULARY),
       closingToolDefinition(
@@ -443,6 +493,34 @@ export class AssistantCopilotToolsService {
     switch (name) {
       case 'read_config':
         return this.readConfig(input, ctx);
+      case 'explain_builder': {
+        const explained = explainBuilder(input, builderFeatures());
+        return {
+          modelResult: explained,
+          summary: explained.ok
+            ? `Read the builder guide${input.topic ? ` on ${String(input.topic)}` : ''}${input.field ? ` for ${String(input.field)}` : ''}`
+            : 'Nothing to explain for that',
+        };
+      }
+      case 'check_session': {
+        if (!builderFeatures().sessions) {
+          return {
+            modelResult: {
+              ok: false,
+              error: 'unavailable',
+              message: 'Guided sessions are not switched on yet.',
+            },
+            summary: 'Sessions are not switched on',
+          };
+        }
+        const problems = sessionScriptProblems(input.session);
+        return {
+          modelResult: { ok: problems.length === 0, problems },
+          summary: problems.length
+            ? `Checked the session: ${problems.length} problem(s)`
+            : 'Checked the session: ready to save',
+        };
+      }
       case 'list_knowledge': {
         const sources = await this.knowledge.outline(ctx.chatbotId);
         return {
@@ -684,6 +762,8 @@ export class AssistantCopilotToolsService {
         field: f.name,
         label: f.label,
         value: compact(f.value),
+        // SS1: what the setting does, in one line (explain_builder has the rest).
+        ...(fieldAbout(f.name) ? { about: fieldAbout(f.name) } : {}),
         ...(f.staged ? { waitsForApply: true } : {}),
         ...(f.confirm ? { needsConfirm: true } : {}),
         ...(f.readOnly ? { readOnly: f.readOnly } : {}),
