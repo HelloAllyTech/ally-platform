@@ -11,9 +11,9 @@ implementation. Nothing calls the gateway yet. The in-process engine still runs 
 | Commit | What | Release / migration |
 |---|---|---|
 | `b60a8e73b` | One set of code tools (`CodeToolsService`); Builder interview, Roadmap copilot (and the PM lanes through it), Product Manual agent and Strategy Agent point at it | ally-be release; no migration |
-| `06fd58b30` | Fence fix: keep uuids and dates (see Decisions: it changes what the in-process tools hand the model in two cases) | ally-be release; no migration |
-| `9c05011b5` | Shared gateway module, Strategy registration (19 read + 6 write tools), contract + harness update, DATA_SCHEMA, concept card, capability line | ally-be release; no migration. The ally-ai change is the eval harness only (not imported by the service) |
-| this commit | These notes, chunk 15 brief, `CONTEXT.md` current chunk | docs only |
+| `c7d3c0f0f` | Fence fix: keep uuids and dates (see Decisions: it changes what the in-process tools hand the model in two cases) | ally-be release; no migration |
+| `f78156a88` | Shared gateway module, Strategy registration (19 read + 6 write tools), contract + harness update, DATA_SCHEMA, concept card, capability line | ally-be release; no migration. The ally-ai change is the eval harness only (not imported by the service) |
+| `1b1e6f21d` | These notes, chunk 15 brief, `CONTEXT.md` current chunk | docs only |
 
 ## Code map
 
@@ -109,7 +109,7 @@ externalSpentUsd >= cost`. When the cap can't take it, the answer is exactly the
   critic pass can't silently close the agent's proposal. Only the gateway creates them, so today's
   engine is unaffected. New entity fields: none. `DATA_SCHEMA.md` §3.29 documents the new
   criterion and step names.
-- **The fence fix (`06fd58b30`).** The contract tests caught two existing bugs in
+- **The fence fix (`c7d3c0f0f`).** The contract tests caught two existing bugs in
   `strategy-fence.util.ts`, which the in-process tools have today:
   1. `fenceScrubDeep` turned every `Date` into `{}`, so interview dates, roleplay theme windows and
      evidence dates reached the model empty. Dates are now ISO strings.
@@ -137,7 +137,7 @@ From `ally-ai/`: `poetry run pytest tests/core/strategy_eval -v`. On the build m
 broken (its base Python is gone), so this was run as
 `uv run --python 3.12 --no-project --with pytest --with pytest-asyncio==0.23.8 --with pydantic python -m pytest tests/core/strategy_eval --noconftest`
 (42 passed). For the same reason the `pytest-ally-ai` pre-commit hook was skipped
-(`SKIP=pytest-ally-ai`) on `9c05011b5`. gitleaks, black, isort and flake8 ran and passed. ally-ai
+(`SKIP=pytest-ally-ai`) on `f78156a88`. gitleaks, black, isort and flake8 ran and passed. ally-ai
 CI runs the full suite on push.
 
 Manually, against a local ally-be with a running Strategy run:
@@ -148,7 +148,7 @@ curl -s -X POST localhost:8001/api/v1/internal/agent-gateway/tools/manual_search
   -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' -d '{"query":"roleplay"}'
 ```
 
-The full ally-be suite ran once in one process before the gateway push (result in the final report).
+The full ally-be suite ran once in one process before the push: 1557 suites passed, 4 failed (10 tests in `bot-draft` assistant-home, onboarding-copy, safety-packs and `chatbot/handover`). The same 10 fail on `origin/master` (`be38ea35d`) alone, so they are not from this chunk.
 
 ## How the Product Hub registers its tools
 
