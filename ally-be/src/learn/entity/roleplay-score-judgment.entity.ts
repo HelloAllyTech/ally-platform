@@ -95,6 +95,10 @@ export class RoleplayScoreJudgment extends BaseWithoutTenantEntity {
   @Column({ type: 'int', default: 1 })
   attempts!: number;
 
+  /** Judge runs that answered and were voted together (ROLEPLAY_SCORING_V2_RUNS asks for them). */
+  @Column({ type: 'int', default: 1 })
+  judgeRuns!: number;
+
   @Column({ type: 'text', nullable: true })
   error?: string | null;
 

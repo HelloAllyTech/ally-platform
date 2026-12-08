@@ -1,5 +1,6 @@
 import { BehaviorInstructionCategory } from '../../enum/behavior-instruction.enum';
 import {
+  combineRuns,
   formatTranscript,
   parseJudgeAnswer,
   rubricForJudge,
@@ -139,5 +140,38 @@ describe('roleplay scoring v2 (Roleplay Pilot phase 4)', () => {
     );
     expect(scoreFromVerdicts(RUBRIC, verdicts, 0).percent).toBe(100);
     expect(scoreFromVerdicts([RUBRIC[2]], [], 0).percent).toBeNull();
+  });
+  it('votes several runs per behaviour; a tie is unclear and moves no points', () => {
+    const run = (a1: string, c2: string) =>
+      parseJudgeAnswer(
+        JSON.stringify({
+          behaviours: [
+            { id: 'a#1', verdict: a1, lines: [1] },
+            { id: 'a#2', verdict: 'yes', lines: [3] },
+            { id: 'b#1', verdict: 'no' },
+            { id: 'c#1', verdict: 'no' },
+            { id: 'c#2', verdict: c2, lines: [5] },
+          ],
+        }),
+        RUBRIC,
+        10,
+      ).verdicts;
+    const three = combineRuns(RUBRIC, [
+      run('yes', 'yes'),
+      run('no', 'no'),
+      run('yes', 'no'),
+    ]);
+    expect(three[0].items[0]).toMatchObject({
+      verdict: 'yes',
+      votes: { yes: 2, no: 1, unclear: 0 },
+      lines: [1],
+    });
+    expect(three[0].points).toBe(20);
+    expect(three[2].verdict).toBe('no'); // secrecy 1 yes vs 2 no
+    expect(three[2].points).toBe(0);
+
+    const two = combineRuns(RUBRIC, [run('yes', 'yes'), run('no', 'no')]);
+    expect(two[0].items[0].verdict).toBe('unclear');
+    expect(two[2].points).toBe(0);
   });
 });

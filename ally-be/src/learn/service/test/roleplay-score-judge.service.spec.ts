@@ -40,12 +40,15 @@ const dataSource = (overrides: Record<string, unknown[]> = {}) => {
     ],
     ...overrides,
   };
-  const query = jest.fn(async (sql: string) => {
-    const table = Object.keys(tables)
-      .sort((a, b) => b.length - a.length)
-      .find((t) => sql.includes(`FROM "${t}"`));
-    return table ? tables[table] : [];
-  });
+  const query = jest.fn(
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    async (sql: string, _params?: unknown[]) => {
+      const table = Object.keys(tables)
+        .sort((a, b) => b.length - a.length)
+        .find((t) => sql.includes(`FROM "${t}"`));
+      return table ? tables[table] : [];
+    },
+  );
   return { query };
 };
 
@@ -63,7 +66,12 @@ const repository = () => {
 };
 
 const build = (
-  opts: { answer?: unknown; complete?: jest.Mock; db?: any } = {},
+  opts: {
+    answer?: unknown;
+    complete?: jest.Mock;
+    db?: any;
+    runs?: number;
+  } = {},
 ) => {
   const repo = repository();
   const db = opts.db ?? dataSource();
@@ -81,6 +89,7 @@ const build = (
     } as any,
     {
       roleplayScoringV2Mode: 'shadow',
+      roleplayScoringV2Runs: opts.runs ?? 1,
       llmTiers: { reasoning: 'tier-model' },
     } as any,
     repo as any,
@@ -133,6 +142,61 @@ describe('RoleplayScoreJudgeService (scoring v2, shadow)', () => {
       /UPDATE|INSERT/i.test(sql),
     );
     expect(writes).toHaveLength(0);
+  });
+
+  it('reads the session several times and keeps the majority per behaviour', async () => {
+    const answer = (secrecy: string) => ({
+      text: JSON.stringify({
+        behaviours: [
+          { id: 'do1#1', verdict: 'yes', lines: [2] },
+          {
+            id: 'dont1#1',
+            verdict: secrecy,
+            lines: [4],
+            reason: `secrecy ${secrecy}`,
+          },
+        ],
+      }),
+      model: 'gpt-5.4-mini',
+      stopReason: 'end_turn',
+    });
+    const complete = jest
+      .fn()
+      .mockResolvedValueOnce(answer('yes'))
+      .mockResolvedValueOnce(answer('no'))
+      .mockResolvedValueOnce(answer('yes'));
+    const { service } = build({ complete, runs: 3 });
+
+    const row = await service.judgeSession('s1');
+
+    expect(complete).toHaveBeenCalledTimes(3);
+    expect(row.judgeRuns).toBe(3);
+    const secrecy = row.verdicts[1].items[0];
+    expect(secrecy).toMatchObject({
+      verdict: 'yes',
+      votes: { yes: 2, no: 1, unclear: 0 },
+      reason: 'secrecy yes',
+    });
+    expect(row.score).toBe(15);
+  });
+
+  it('scores from the runs that answered when one fails, and says so', async () => {
+    const complete = jest
+      .fn()
+      .mockRejectedValueOnce(new Error('503'))
+      .mockResolvedValue({
+        text: JSON.stringify({
+          behaviours: [
+            { id: 'do1#1', verdict: 'yes' },
+            { id: 'dont1#1', verdict: 'no' },
+          ],
+        }),
+        model: 'gpt-5.4-mini',
+        stopReason: 'end_turn',
+      });
+    const row = await build({ complete, runs: 3 }).service.judgeSession('s1');
+    expect(row).toMatchObject({ status: 'scored', judgeRuns: 2, score: 25 });
+    expect(row.error).toContain('2 of 3 judge runs answered');
   });
 
   it('records a failure, not a score, when the judge runs out of tokens', async () => {
@@ -194,6 +258,6 @@ describe('RoleplayScoreJudgeService (scoring v2, shadow)', () => {
     expect(judged).toEqual(['a', 'b']);
     const [sql, params] = db.query.mock.calls[0];
     expect(sql).toContain('NOT EXISTS');
-    expect(params.slice(0, 3)).toEqual(['ENDED', 3, 48]);
+    expect(params?.slice(0, 3)).toEqual(['ENDED', 3, 48]);
   });
 });

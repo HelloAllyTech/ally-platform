@@ -30,6 +30,7 @@ export class CreateRoleplayScoreJudgments1995000000000 implements MigrationInter
         "helperLines" integer NOT NULL DEFAULT 0,
         "judgeModel" character varying NOT NULL DEFAULT '',
         "attempts" integer NOT NULL DEFAULT 1,
+        "judgeRuns" integer NOT NULL DEFAULT 1,
         "error" text,
         "occurredAt" TIMESTAMP,
         CONSTRAINT "PK_roleplay_score_judgments_id" PRIMARY KEY ("id"),

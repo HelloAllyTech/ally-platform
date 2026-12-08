@@ -33,6 +33,8 @@ export type BehaviourVerdictValue = 'yes' | 'no' | 'unclear';
 export interface BehaviourItemVerdict {
   name: string;
   verdict: BehaviourVerdictValue;
+  /** With several judge runs: how each run answered (absent for a single run). */
+  votes?: { yes: number; no: number; unclear: number };
   /** Transcript line numbers the judge cited. */
   lines: number[];
   reason: string;
@@ -206,30 +208,77 @@ export function parseJudgeAnswer(
             : '',
       };
     });
-    const yes = items.filter((it) => it.verdict === 'yes');
-    const decided = items.filter((it) => it.verdict !== 'unclear');
-    const points =
-      b.category === BehaviorInstructionCategory.SHOULD_DO
-        ? Math.round((b.points * yes.length) / Math.max(1, items.length))
-        : yes.length
-          ? b.points
-          : 0;
-    return {
-      id: b.id,
-      category: b.category,
-      names: b.names,
-      verdict: yes.length ? 'yes' : decided.length ? 'no' : 'unclear',
-      lines: [...new Set(yes.flatMap((it) => it.lines))].sort((x, y) => x - y),
-      reason: (yes.length ? yes : items)
-        .map((it) => it.reason)
-        .filter(Boolean)
-        .slice(0, 3)
-        .join(' '),
-      items,
-      points,
-    };
+    return rowFromItems(b, items);
   });
   return { verdicts, answered, asked };
+}
+
+/** A rubric row decided from its behaviours' verdicts (shared by one run and the vote). */
+function rowFromItems(
+  b: ScoringBehaviour,
+  items: BehaviourItemVerdict[],
+): BehaviourVerdict {
+  const yes = items.filter((it) => it.verdict === 'yes');
+  const decided = items.filter((it) => it.verdict !== 'unclear');
+  const points =
+    b.category === BehaviorInstructionCategory.SHOULD_DO
+      ? Math.round((b.points * yes.length) / Math.max(1, items.length))
+      : yes.length
+        ? b.points
+        : 0;
+  return {
+    id: b.id,
+    category: b.category,
+    names: b.names,
+    verdict: yes.length ? 'yes' : decided.length ? 'no' : 'unclear',
+    lines: [...new Set(yes.flatMap((it) => it.lines))].sort((x, y) => x - y),
+    reason: (yes.length ? yes : items)
+      .map((it) => it.reason)
+      .filter(Boolean)
+      .slice(0, 3)
+      .join(' '),
+    items,
+    points,
+  };
+}
+
+/**
+ * Several judge runs on the same conversation, combined per behaviour by majority: one run's
+ * flip on a heavy row moved a score by a third, and a vote is what keeps a learner's score from
+ * depending on which run they got. A tie (or a majority of "unclear") is "unclear", which moves
+ * no points. Lines and reason come from the runs on the winning side.
+ */
+export function combineRuns(
+  behaviours: ScoringBehaviour[],
+  runs: BehaviourVerdict[][],
+): BehaviourVerdict[] {
+  if (runs.length === 1) return runs[0];
+  return behaviours.map((b) => {
+    const items = b.names.map((name, i): BehaviourItemVerdict => {
+      const answers = runs
+        .map((run) => run.find((r) => r.id === b.id)?.items[i])
+        .filter((it): it is BehaviourItemVerdict => Boolean(it));
+      const votes = { yes: 0, no: 0, unclear: 0 };
+      for (const it of answers) votes[it.verdict] += 1;
+      const verdict: BehaviourVerdictValue =
+        votes.yes > votes.no && votes.yes > votes.unclear
+          ? 'yes'
+          : votes.no > votes.yes && votes.no > votes.unclear
+            ? 'no'
+            : 'unclear';
+      const winners = answers.filter((it) => it.verdict === verdict);
+      return {
+        name,
+        verdict,
+        votes,
+        lines: [...new Set(winners.flatMap((it) => it.lines))].sort(
+          (x, y) => x - y,
+        ),
+        reason: winners.find((it) => it.reason)?.reason ?? '',
+      };
+    });
+    return rowFromItems(b, items);
+  });
 }
 
 /** The v2 score from the verdicts: each behaviour once, plus events as v1 scored them. */

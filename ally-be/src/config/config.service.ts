@@ -1039,6 +1039,18 @@ export class AppConfigService {
       : 'shadow';
   }
 
+  /**
+   * How many times the scoring v2 judge reads each session (majority per behaviour). One run
+   * agreed with a repeat on 96% of verdicts, but a single flip on a heavy row moved a score by a
+   * third; three runs vote that away at three times the cost. 1–5, default 3.
+   */
+  get roleplayScoringV2Runs(): number {
+    const n = Number(
+      this.configService.get<string>('ROLEPLAY_SCORING_V2_RUNS'),
+    );
+    return Number.isInteger(n) && n >= 1 && n <= 5 ? n : 3;
+  }
+
   get debriefAgentMode(): 'off' | 'shadow' {
     return this.configService.get<string>('DEBRIEF_AGENT_MODE') === 'off'
       ? 'off'

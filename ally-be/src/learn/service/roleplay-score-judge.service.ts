@@ -16,6 +16,7 @@ import { LlmTask } from '../enum/llm-task.enum';
 import { ScenarioSessionStatus } from '../enum/scenario-session-status.enum';
 import { resolveBehaviorInstructionScore } from '../util/scenario-behavior-instructions.util';
 import {
+  combineRuns,
   formatTranscript,
   parseJudgeAnswer,
   rubricForJudge,
@@ -251,19 +252,74 @@ export class RoleplayScoreJudgeService implements OnApplicationBootstrap {
         percent: null,
         verdicts: [],
       });
-    let raw: string;
+    const template = await this.prompts.getPromptByCode(JUDGE_PROMPT);
+    if (!template) return failed(`prompt ${JUDGE_PROMPT} not found`);
+    const prompt = renderTemplate(template, {
+      scenario: await this.scenarioContext(subject.scenarioId),
+      transcript: transcript.text,
+      behaviours: rubricForJudge(behaviours),
+    });
+    const runs = this.config.roleplayScoringV2Runs;
+    // The runs are independent reads of the same conversation, side by side; the vote below
+    // keeps one run's flip on a heavy row from moving the learner's score.
+    const answers = await Promise.all(
+      Array.from({ length: runs }, () => this.oneRun(prompt, subject)),
+    );
+    const usable = answers
+      .filter((a): a is { model: string; raw: string } => 'raw' in a)
+      .map((a) => ({
+        model: a.model,
+        ...parseJudgeAnswer(a.raw, behaviours, transcript.lines),
+      }))
+      .filter((a) => a.answered > 0);
+    judgeModel =
+      usable[0]?.model || answers.find((a) => a.model)?.model || judgeModel;
+    if (!usable.length) {
+      const errors = answers
+        .map((a) =>
+          'error' in a ? a.error : 'the judge answered no rubric behaviour',
+        )
+        .filter(Boolean);
+      return failed(errors[0] ?? 'the judge answered nothing usable');
+    }
+
+    const verdicts = combineRuns(
+      behaviours,
+      usable.map((u) => u.verdicts),
+    );
+    const v2 = scoreFromVerdicts(behaviours, verdicts, subject.eventsScore);
+    const notes = [
+      usable.length < runs
+        ? `${usable.length} of ${runs} judge runs answered`
+        : '',
+      usable.some((u) => u.answered < u.asked)
+        ? 'a judge run left behaviours unanswered (they move no points)'
+        : '',
+    ].filter(Boolean);
+    return this.save({
+      ...base,
+      status: RoleplayScoreJudgmentStatus.SCORED,
+      judgeModel,
+      judgeRuns: usable.length,
+      error: notes.length ? notes.join('; ') : null,
+      ...v2,
+      verdicts,
+    });
+  }
+
+  /** One judge call. Never throws: a failure comes back as its reason. */
+  private async oneRun(
+    prompt: string,
+    subject: Subject,
+  ): Promise<
+    { model: string; raw: string } | { model?: string; error: string }
+  > {
     try {
-      const template = await this.prompts.getPromptByCode(JUDGE_PROMPT);
-      if (!template) return failed(`prompt ${JUDGE_PROMPT} not found`);
       const response = await this.completion.complete({
         taskId: TASK_ID,
         task: LlmTask.ROLEPLAY_SCORING_SESSION_JUDGE,
         promptCode: JUDGE_PROMPT,
-        prompt: renderTemplate(template, {
-          scenario: await this.scenarioContext(subject.scenarioId),
-          transcript: transcript.text,
-          behaviours: rubricForJudge(behaviours),
-        }),
+        prompt,
         maxTokens: JUDGE_MAX_TOKENS,
         jsonMode: true,
         timeoutMs: JUDGE_TIMEOUT_MS,
@@ -276,36 +332,18 @@ export class RoleplayScoreJudgeService implements OnApplicationBootstrap {
           ? { scenarioSessionId: subject.scenarioSessionId }
           : {}),
       });
-      judgeModel = response.model || judgeModel;
       if (response.stopReason === 'max_tokens') {
-        return failed(
-          `the judge ran out of output tokens (${JUDGE_MAX_TOKENS}) before answering`,
-        );
+        return {
+          model: response.model,
+          error: `the judge ran out of output tokens (${JUDGE_MAX_TOKENS}) before answering`,
+        };
       }
-      raw = response.text;
+      return { model: response.model, raw: response.text };
     } catch (error) {
-      return failed(`judge call failed: ${(error as Error)?.message ?? error}`);
+      return {
+        error: `judge call failed: ${(error as Error)?.message ?? error}`,
+      };
     }
-
-    const { verdicts, answered, asked } = parseJudgeAnswer(
-      raw,
-      behaviours,
-      transcript.lines,
-    );
-    if (!answered) return failed('the judge answered no rubric behaviour');
-    const v2 = scoreFromVerdicts(behaviours, verdicts, subject.eventsScore);
-    return this.save({
-      ...base,
-      status: RoleplayScoreJudgmentStatus.SCORED,
-      judgeModel,
-      // A partial answer still scores (unanswered behaviours move no points); say so.
-      error:
-        answered < asked
-          ? `the judge left ${asked - answered} of ${asked} behaviours unanswered`
-          : null,
-      ...v2,
-      verdicts,
-    });
   }
 
   /** Insert, or overwrite this subject's row for the same judge model (a retry). */

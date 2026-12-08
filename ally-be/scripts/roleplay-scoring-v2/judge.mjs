@@ -15,7 +15,10 @@ import { writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 const require = createRequire(import.meta.url);
-const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
+const root = path.resolve(
+  path.dirname(new URL(import.meta.url).pathname),
+  '../..',
+);
 process.chdir(root);
 require('dotenv').config();
 const { NestFactory } = require('@nestjs/core');
@@ -52,17 +55,21 @@ if (args.includes('--report-pairs')) {
     if (!latest.has(key)) latest.set(key, r);
   }
   const scenarios = new Set(
-    [...latest.values()].map((r) => r.scenarioId).filter(
-      (id) => latest.has(`${id}:good`) && latest.has(`${id}:poor`),
-    ),
+    [...latest.values()]
+      .map((r) => r.scenarioId)
+      .filter((id) => latest.has(`${id}:good`) && latest.has(`${id}:poor`)),
   );
   subjects = [...latest.values()]
     .filter((r) => scenarios.has(r.scenarioId))
     .map((r) => ({ type: 'report', id: r.id, kind: r.kind }));
 } else if (flag('--reports')) {
-  subjects = flag('--reports').split(',').map((id) => ({ type: 'report', id }));
+  subjects = flag('--reports')
+    .split(',')
+    .map((id) => ({ type: 'report', id }));
 } else if (flag('--sessions')) {
-  subjects = flag('--sessions').split(',').map((id) => ({ type: 'session', id }));
+  subjects = flag('--sessions')
+    .split(',')
+    .map((id) => ({ type: 'session', id }));
 } else {
   console.error('Pass --report-pairs, --reports <ids> or --sessions <ids>.');
   await app.close();
@@ -77,12 +84,18 @@ for (const s of subjects) {
       s.type === 'report'
         ? await judge.judgeReport(s.id)
         : await judge.judgeSession(s.id);
-    results.push({ ...s, seconds: Math.round((Date.now() - started) / 1000), row });
+    results.push({
+      ...s,
+      seconds: Math.round((Date.now() - started) / 1000),
+      row,
+    });
     const bad = row.verdicts
       .filter((v) => v.category === 'SHOULD_NOT_DO' && v.verdict === 'yes')
       .map((v) => v.names.join(' / '));
     console.log(
-      `${s.type} ${s.id.slice(0, 8)} scenario ${row.scenarioId} ${s.kind ?? ''}`.padEnd(42) +
+      `${s.type} ${s.id.slice(0, 8)} scenario ${row.scenarioId} ${s.kind ?? ''}`.padEnd(
+        42,
+      ) +
         ` v1=${row.v1Score ?? '-'} v2=${row.score ?? '-'} (${row.percent ?? '-'}%) ${row.status}` +
         (bad.length ? ` | poor practice: ${bad.join('; ')}` : '') +
         (row.error ? ` | ${row.error}` : ''),
@@ -112,6 +125,7 @@ if (args.includes('--report-pairs')) {
     `\nGood scored above poor: v1 ${v1Separated}/${byScenario.size}, v2 ${v2Separated}/${byScenario.size}`,
   );
 }
-if (process.env.OUT) writeFileSync(process.env.OUT, JSON.stringify(results, null, 2));
+if (process.env.OUT)
+  writeFileSync(process.env.OUT, JSON.stringify(results, null, 2));
 await app.close();
 process.exit(0);
