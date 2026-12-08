@@ -72,6 +72,7 @@ import {
   withPlanMoments,
 } from '../util/approved-plan.util';
 import {
+  AGENT_BUILDER_FIELD_NAMES,
   AgentBuilderFieldCheck,
   AgentBuilderFieldCheckContext,
   agentBuilderFieldLimit,
@@ -79,6 +80,9 @@ import {
   agentBuilderRepairNote,
   betterAgentBuilderAnswer,
   checkAgentBuilderField,
+  cleanCondensedText,
+  condenseTarget,
+  isOverLimitProblem,
 } from '../util/agent-builder-field-check.util';
 import { acquireGlobalScenarioTenantLock } from '../util/global-scenario-tenant-lock.util';
 
@@ -4231,29 +4235,36 @@ export class ScenarioService {
     const firstProblems = checkAgentBuilderField(field, first.value, ctx);
     if (!firstProblems.length) {
       return {
-        ...first,
+        field,
+        value: this.withApprovedPlanSection(field, first.value, dto) as any,
         check: { complete: true, problems: [], repaired: false },
       };
     }
+    // Too long and nothing else wrong: writing it again overshoots again, so the text itself is
+    // tightened instead (below). Anything else wrong gets one repair call.
+    const onlyTooLong = firstProblems.every(isOverLimitProblem);
     this.logger.warn(
-      `[AGENT_BUILDER_CHECK] ${field} failed its check (${firstProblems.join('; ')}); repairing once`,
+      `[AGENT_BUILDER_CHECK] ${field} failed its check (${firstProblems.join('; ')}); ` +
+        (onlyTooLong ? 'condensing' : 'repairing once'),
     );
-    const second = await this.generateAgentBuilderFieldOnce(
-      dto,
-      options,
-      [
-        limitNote,
-        agentBuilderRepairNote(field, firstProblems, ctx, first.value),
-      ]
-        .filter(Boolean)
-        .join('\n'),
-    ).catch((error) => {
-      this.logger.warn(
-        `[AGENT_BUILDER_CHECK] ${field} repair call failed: ${(error as Error)?.message}`,
-      );
-      return undefined;
-    });
-    const best = betterAgentBuilderAnswer(
+    const second = onlyTooLong
+      ? undefined
+      : await this.generateAgentBuilderFieldOnce(
+          dto,
+          options,
+          [
+            limitNote,
+            agentBuilderRepairNote(field, firstProblems, ctx, first.value),
+          ]
+            .filter(Boolean)
+            .join('\n'),
+        ).catch((error) => {
+          this.logger.warn(
+            `[AGENT_BUILDER_CHECK] ${field} repair call failed: ${(error as Error)?.message}`,
+          );
+          return undefined;
+        });
+    let best = betterAgentBuilderAnswer(
       { value: first.value, problems: firstProblems },
       second
         ? {
@@ -4262,13 +4273,111 @@ export class ScenarioService {
           }
         : undefined,
     );
+    if (best.problems.some(isOverLimitProblem)) {
+      const condensed = await this.condenseAgentBuilderText(
+        field,
+        best.value,
+        ctx,
+        dto,
+        options,
+      );
+      if (condensed !== undefined) {
+        best = betterAgentBuilderAnswer(best, {
+          value: condensed,
+          problems: checkAgentBuilderField(field, condensed, ctx),
+        });
+      }
+    }
     const fitted = this.fitAgentBuilderText(field, best, ctx);
     const check: AgentBuilderFieldCheck = {
       complete: fitted.problems.length === 0,
       problems: fitted.problems,
       repaired: true,
     };
-    return { field, value: fitted.value as any, check };
+    return {
+      field,
+      value: this.withApprovedPlanSection(field, fitted.value, dto) as any,
+      check,
+    };
+  }
+
+  /**
+   * The role instruction with the approved plan's moments and temptations listed at its end.
+   * Added after the check, so the writer's text is measured against its own budget (the limit
+   * less this section) and never cut to make room for it, nor the section cut off with it.
+   */
+  private withApprovedPlanSection(
+    field: AgentBuilderField,
+    value: unknown,
+    dto: GenerateAgentBuilderFieldDto,
+  ): unknown {
+    const plan = dto.approvedPlan;
+    if (
+      field !== AgentBuilderField.ROLE_INSTRUCTION ||
+      !plan ||
+      typeof value !== 'string'
+    ) {
+      return value;
+    }
+    return withPlanMoments(value, plan.moments, plan.temptations);
+  }
+
+  /**
+   * One call that tightens a text still over its limit, given the text itself: the writer keeps
+   * overshooting a length when it writes from the brief, and cuts far more reliably than it
+   * plans. Undefined when the call fails or returns nothing.
+   */
+  private async condenseAgentBuilderText(
+    field: AgentBuilderField,
+    value: unknown,
+    ctx: AgentBuilderFieldCheckContext,
+    dto: GenerateAgentBuilderFieldDto,
+    options?: { usageMetadata?: Record<string, any> },
+  ): Promise<string | undefined> {
+    const limit = agentBuilderFieldLimit(field, ctx);
+    if (limit === undefined || typeof value !== 'string') return undefined;
+    const variables = {
+      fieldName: AGENT_BUILDER_FIELD_NAMES[field] ?? field,
+      text: value.trim(),
+      length: String(value.trim().length),
+      limit: String(limit),
+      target: String(condenseTarget(limit)),
+    };
+    const promptCode = toPromptCode('agent_builder', 'condense');
+    try {
+      const raw = options?.usageMetadata
+        ? await this.autofillService.generateContentFromPrompt(
+            promptCode,
+            variables,
+            false,
+            dto.model,
+            dto.temperature,
+            dto.provider,
+            LlmTask.AUTOFILL_AGENT_FIELD,
+            {
+              usageMetadata: {
+                ...options.usageMetadata,
+                field,
+                step: 'condense',
+              },
+            },
+          )
+        : await this.autofillService.generateContentFromPrompt(
+            promptCode,
+            variables,
+            false,
+            dto.model,
+            dto.temperature,
+            dto.provider,
+          );
+      const text = cleanCondensedText(raw);
+      return text || undefined;
+    } catch (error) {
+      this.logger.warn(
+        `[AGENT_BUILDER_CHECK] ${field} condense call failed: ${(error as Error)?.message}`,
+      );
+      return undefined;
+    }
   }
 
   /**
@@ -4648,12 +4757,7 @@ export class ScenarioService {
         ...fixed,
       };
     }
-    if (
-      field === AgentBuilderField.ROLE_INSTRUCTION &&
-      typeof value === 'string'
-    ) {
-      return withPlanMoments(value, plan.moments, plan.temptations);
-    }
+    // The role instruction's moments section is added after its check (withApprovedPlanSection).
     return value;
   }
 

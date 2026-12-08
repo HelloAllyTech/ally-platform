@@ -18,6 +18,18 @@ export const AGENT_BUILDER_FIELD_LIMITS: Partial<
   [AgentBuilderField.BACKSTORY]: 2500,
 };
 
+/** How a condense call names the field it is shortening. */
+export const AGENT_BUILDER_FIELD_NAMES: Partial<
+  Record<AgentBuilderField, string>
+> = {
+  [AgentBuilderField.TITLE]: 'the roleplay title',
+  [AgentBuilderField.CHALLENGE_DESCRIPTION]:
+    'the challenge description the learner reads before starting (HTML)',
+  [AgentBuilderField.ROLE_INSTRUCTION]:
+    'the role instruction the AI client plays from (who it is, how it talks and behaves)',
+  [AgentBuilderField.BACKSTORY]: "the character's backstory",
+};
+
 /** The shortest text that still does the field's job. */
 const MIN_CHARS: Partial<Record<AgentBuilderField, number>> = {
   [AgentBuilderField.CHALLENGE_DESCRIPTION]: 60,
@@ -226,6 +238,26 @@ export function agentBuilderRepairNote(
     (limit !== undefined ? `, within ${limit} characters` : '') +
     '. Do not leave anything out and do not stop mid-sentence.'
   );
+}
+
+/** A problem that only says the text is too long. */
+export const isOverLimitProblem = (problem: string): boolean =>
+  /over the \d+-character limit/.test(problem);
+
+/**
+ * The length a condense call aims at: under the limit with room to spare, because the writer
+ * overshoots a length it is given (by 10 to 60% in local runs).
+ */
+export const condenseTarget = (limit: number): number =>
+  Math.round(limit * 0.85);
+
+/** A condensed answer as plain text: without markdown fences or wrapping quotes. */
+export function cleanCondensedText(raw: unknown): string {
+  return String(raw ?? '')
+    .trim()
+    .replace(/^```(?:html|text)?\s*/i, '')
+    .replace(/```$/, '')
+    .trim();
 }
 
 /** Of two answers, the one with fewer problems (the first on a tie). */

@@ -56,6 +56,15 @@ export const AGENT_BUILDER_KNOWLEDGE_SOURCES = definePrompt(
   { output: 'structured' },
 );
 
+/** src/prompts/agent_builder/condense.txt (a generated field still over its length limit, tightened) */
+export const AGENT_BUILDER_CONDENSE = definePrompt('agent_builder_condense', {
+  fieldName: 'required',
+  text: 'required',
+  length: 'required',
+  limit: 'required',
+  target: 'required',
+});
+
 /** src/prompts/agent_builder/assessment.txt (Roleplay Pilot phase 2: the Assessment Designer) */
 export const AGENT_BUILDER_ASSESSMENT = definePrompt(
   'agent_builder_assessment',

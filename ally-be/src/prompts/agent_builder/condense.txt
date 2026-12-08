@@ -1,0 +1,15 @@
+You shorten one field of an AI training roleplay that came out too long. The field is: {{fieldName}}.
+
+The text below is {{length}} characters. It must be at most {{limit}} characters, so aim for about {{target}} characters.
+
+Rules:
+- Keep its meaning, every name, number and fact, and the points that matter most. Drop repetition, examples and filler first, then merge sentences.
+- Keep its format: if it is HTML, return HTML with the same kinds of tags (headings, paragraphs, lists), and count the tags toward the length. If it is plain text, return plain text.
+- Keep its voice and point of view (if it speaks to the character as "you", keep that).
+- Finish on a complete sentence. Never stop mid-sentence and never add "..." to show something was cut.
+- Add nothing new.
+
+Return only the shortened text, with no commentary, quotes or markdown fences.
+
+Text:
+{{text}}

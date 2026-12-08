@@ -1848,6 +1848,8 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
       "the character's gender). With an approved roleplay plan, `assessment` " +
       '(the Assessment Designer) turns its pass criteria and moments into ' +
       'scored behaviours and picks library events, with one repair call. ' +
+      'A text field still over its length limit gets one `agent_builder_condense` ' +
+      'call that tightens the text itself rather than writing it again. ' +
       'Also invoked server-side by ' +
       'Course Copilot (AgentBuilderChainService) for each new roleplay a ' +
       'course needs — the same chain, tagged with courseCopilotSessionId.',

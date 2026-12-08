@@ -7785,6 +7785,61 @@ describe('ScenarioService', () => {
       });
     });
 
+    it('condenses an answer that is only too long instead of writing it again', async () => {
+      const long = 'She does not sleep. '.repeat(160).trim();
+      const short = 'She does not sleep. '.repeat(100).trim();
+      autofillService.generateContentFromPrompt
+        .mockResolvedValueOnce(long)
+        .mockResolvedValueOnce(`\`\`\`\n${short}\n\`\`\``);
+
+      const result = await service.generateAgentBuilderField({
+        field: AgentBuilderField.BACKSTORY,
+        actorDescription: brief,
+      });
+
+      const [promptCode, variables] =
+        autofillService.generateContentFromPrompt.mock.calls[1];
+      expect(promptCode).toBe('agent_builder_condense');
+      expect(variables).toMatchObject({
+        text: long,
+        length: String(long.length),
+        limit: '2500',
+        target: '2125',
+      });
+      expect(result.value).toBe(short);
+      expect(result.check).toEqual({
+        complete: true,
+        problems: [],
+        repaired: true,
+      });
+    });
+
+    it('checks the role instruction without the plan section, then adds the section whole', async () => {
+      const approvedPlan = {
+        moments: ['She admits she has not slept for a week'],
+        temptations: ['Jump to advice about sleep hygiene'],
+      };
+      const body = `You are Priya. ${'You speak slowly and keep your eyes down. '.repeat(28).trim()}`;
+      autofillService.generateContentFromPrompt.mockResolvedValue(body);
+
+      const result = await service.generateAgentBuilderField({
+        field: AgentBuilderField.ROLE_INSTRUCTION,
+        actorDescription: brief,
+        approvedPlan,
+      } as any);
+
+      const limit = Number(/at most (\d+) characters/.exec(briefOf(0))?.[1]);
+      expect(body.length).toBeLessThan(limit);
+      expect(autofillService.generateContentFromPrompt).toHaveBeenCalledTimes(
+        1,
+      );
+      expect(result.check?.complete).toBe(true);
+      expect(result.value as string).toContain(body);
+      expect(result.value as string).toContain(
+        '- Jump to advice about sleep hygiene',
+      );
+    });
+
     it('gives the role instruction a budget that leaves room for the plan moments', async () => {
       autofillService.generateContentFromPrompt.mockResolvedValue(complete);
 
