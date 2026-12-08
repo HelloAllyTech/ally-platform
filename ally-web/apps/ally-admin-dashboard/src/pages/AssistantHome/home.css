@@ -421,6 +421,11 @@
 }
 
 /* SS1 S10: the template upgrade, each part beside its new text. */
+.ally-home__upgrade-choice {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+}
 .ally-home__upgrade {
   list-style: none;
   margin: 12px 0;

@@ -137,6 +137,11 @@ export const FIELD_GUIDE: Record<string, FieldGuide> = {
     about: 'Look and feel of the chat page.',
     when: 'Cosmetic; no effect on answers.',
   },
+  pageLook: {
+    about:
+      'The chat page look: a preset (Calm, Warm, Clinic, Bold, Minimal), brand colour, fonts, cover, light or dark, and the website bubble. Read-only to the copilot.',
+    when: 'Cosmetic; no effect on answers. Point the author to Share → Chat page → Look, which has a live preview. Crisis information keeps its own fixed style whatever the look.',
+  },
   disclaimer: {
     about: 'The start notice: that an AI and people may read the chat.',
     when: 'Must keep that meaning; the author confirms changes.',

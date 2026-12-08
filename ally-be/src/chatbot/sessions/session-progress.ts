@@ -1,6 +1,5 @@
 import {
   choicesOf,
-  RATING_CHOICES,
   SessionScript,
   SessionStep,
   takeawayOf,
@@ -331,5 +330,3 @@ export function upcomingTexts(
   if (isEnded(state)) return [];
   return advanceSession(script, state, 'answered').deliver.map((s) => s.text);
 }
-
-export { RATING_CHOICES };
