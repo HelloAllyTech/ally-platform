@@ -18,7 +18,7 @@ from app.schemas.builder import Industry, LearnedSection
 # --- Copy §2, §3, §6, §7, §8 --------------------------------------------------
 
 OPENING_MESSAGE = (
-    "Hi, I'm here to set up your assistant with you. Paste your website and I'll "
+    "Hi, I'm here to set up your good bot with you. Paste your website and I'll "
     "start reading. You can watch what I find on the right."
 )
 OPENING_CHIPS = ["Use my website", "Upload documents", "Describe it instead"]
@@ -47,7 +47,7 @@ GAP_MESSAGE = "One thing I couldn't find: {item}. {why}"
 GAP_CHIPS = ["Add it now", "Skip for now", "We don't offer this"]
 PROGRESS_NOTE = "{n} quick questions left"
 
-AUDIENCE_QUESTION = "Who will mostly talk to your assistant?"
+AUDIENCE_QUESTION = "Who will mostly talk to your good bot?"
 AUDIENCE_CHIPS = ["Clients or customers", "My team", "Both"]
 LANGUAGE_QUESTION = "Which languages should it reply in?"
 LANGUAGE_CHIPS = ["English", "Hindi", "Marathi", "Tamil", "Other"]
@@ -63,7 +63,7 @@ DECLINE_CHIPS = [
 ]
 
 BUILT_MESSAGE = (
-    "Your assistant is ready. Choose who can use it, and I'll create your link."
+    "Your good bot is ready. Choose who can use it, and I'll create your link."
 )
 
 #: The language chips as BCP-47 tags.
