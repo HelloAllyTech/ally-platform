@@ -103,6 +103,8 @@
 - **Still live at once:** a fact correction still rewrites the sentence in its page document at once. That is a document edit, the same class as OX1-CAPABILITIES §3 (document adds and removals), and the working copy has no staged document text. **Open question for you.**
 - **The Owner notes textarea** is a screen, so it moves to PR (b).
 
+**Moving owner answers (E17).** `1994680000000-MoveOwnerAnswersToExactAnswers` turns each good bot's owner-confirmed checkup questions (question plus the owner's answer) into exact answers, in the working copy and live alike, so nothing shows as waiting. Notes lines are not split at "?": on real data many are answers to setup questions ("When can people call? 9920805299"), which would become wrong exact answers. The notes are left as they are and keep working through search. Questions the crisis keyword rules catch are skipped. Only good bots with no list yet; `down` removes lists made only of migrated items. Tested on `ally_ox1`: 2 good bots, up, down and up again.
+
 ## For FX3 (logged per D6; not fixed in OX1)
 
 1. **Safety terms:** the screen shows the button to editors, but the server is owner-only (`AH/sections/Settings.tsx:76`; `go-live.controller.ts:100`).
