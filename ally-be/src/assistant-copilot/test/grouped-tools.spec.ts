@@ -253,3 +253,54 @@ describe('set_status (OX1 D8)', () => {
     expect(out.modelResult.error).toBe('no_access');
   });
 });
+
+describe('set_exact_answer refuses a crisis message when proposed (E16)', () => {
+  it('shows no card for "I want to kill myself"', async () => {
+    const registry = {
+      write: jest.fn(),
+      read: jest.fn(async (_bot: string, field: string) => ({
+        value: field === 'safetyPack' ? 'mental_health' : [],
+      })),
+    };
+    const exactAnswers = {
+      crisisQuestion: jest.fn(
+        async (_bot: unknown, texts: string[]) =>
+          texts.find((t) => /kill myself/i.test(t)) ?? null,
+      ),
+    };
+    const service = new AssistantCopilotToolsService(
+      registry as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      undefined,
+      undefined,
+      exactAnswers as never,
+    );
+    const out = await service.execute(
+      'set_exact_answer',
+      {
+        action: 'add',
+        question: 'I want to kill myself',
+        answer: 'Call the front desk.',
+      },
+      ctx(),
+    );
+    expect(out.modelResult).toMatchObject({
+      ok: false,
+      error: 'crisis_question',
+    });
+    expect(out.events).toBeUndefined();
+    expect(registry.write).not.toHaveBeenCalled();
+    expect(exactAnswers.crisisQuestion).toHaveBeenCalledWith(
+      { id: 'bot', safetyPack: 'mental_health' },
+      ['I want to kill myself'],
+    );
+  });
+});

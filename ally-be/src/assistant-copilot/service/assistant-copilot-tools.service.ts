@@ -1,4 +1,5 @@
 import {
+  EXACT_ANSWER_CRISIS,
   EXACT_ANSWER_LIMITS,
   type ExactAnswer,
 } from '../../chatbot/exact-answers/exact-answer';
@@ -17,6 +18,7 @@ import {
 } from '../config/refusals-and-guides';
 import { HttpException, Injectable, Optional } from '@nestjs/common';
 import { KbBookService } from 'src/knowledge-base/book/kb-book.service';
+import { ChatbotExactAnswersService } from 'src/chatbot/exact-answers/chatbot-exact-answers.service';
 import { randomUUID } from 'crypto';
 import { GoLiveGateService } from 'src/chatbot/safety/go-live-gate.service';
 import { LlmCompletionService } from 'src/llm-agent/service/llm-completion.service';
@@ -559,6 +561,8 @@ export class AssistantCopilotToolsService {
     private readonly prompts: PromptSharedService,
     @Optional() private readonly book?: KbBookService,
     @Optional() private readonly interview?: AssistantCopilotInterviewService,
+    // OX1 E16: a crisis message is refused when proposed, not only when approved.
+    @Optional() private readonly exactAnswers?: ChatbotExactAnswersService,
   ) {}
 
   /** Whether this assistant has the knowledge book on (the K10 tools are offered only then). */
@@ -1020,6 +1024,19 @@ export class AssistantCopilotToolsService {
           .map((w: unknown) => text(w, EXACT_ANSWER_LIMITS.questionChars))
           .filter(Boolean)
       : undefined;
+    if ((action === 'add' || action === 'change') && this.exactAnswers) {
+      const pack = await this.registry
+        .read(ctx.chatbotId, 'safetyPack')
+        .then((read) => (typeof read.value === 'string' ? read.value : null))
+        .catch(() => null);
+      const crisis = await this.exactAnswers.crisisQuestion(
+        { id: ctx.chatbotId, safetyPack: pack },
+        [question, ...(wordings ?? [])].filter(Boolean),
+      );
+      if (crisis) {
+        return fail('crisis_question', EXACT_ANSWER_CRISIS);
+      }
+    }
     let next: ExactAnswer[];
     if (action === 'add') {
       if (!question || !answer) {
