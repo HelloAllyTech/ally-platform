@@ -45,7 +45,7 @@ export const IMAGE_ERRORS: Record<
   too_many_pixels:
     'That image is over 5 MB. Try a smaller one, or export it at a lower size.',
   too_many:
-    'This assistant has 50 images, the most it can hold. Remove one to add another.',
+    'This good bot has 50 images, the most it can hold. Remove one to add another.',
   failed: "That upload didn't finish. Try again.",
 };
 
@@ -323,7 +323,7 @@ export class BotImageService implements OnModuleInit {
     });
     if (found !== unique.length) {
       throw new BadRequestException(
-        'That image is no longer on this assistant.',
+        'That image is no longer on this good bot.',
       );
     }
   }

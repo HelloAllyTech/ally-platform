@@ -186,7 +186,7 @@ const DevOnboardingFlow: React.FC = () => {
       rows: [],
       note: null,
       sending: drafting,
-      working: drafting ? "Writing your assistant" : null,
+      working: drafting ? "Writing your good bot" : null,
       streaming: "",
       error: null,
       questionsLeft: view.conversation.questionsLeft,
@@ -207,7 +207,7 @@ const DevOnboardingFlow: React.FC = () => {
         stage === "share" && params.get("gate") === "below"
           ? {
               message:
-                "8 of 14 questions need a fix: your assistant answered 38% of its questions well, and we suggest at least 70% before you publish. Publish anyway?",
+                "8 of 14 questions need a fix: your good bot answered 38% of its questions well, and we suggest at least 70% before you publish. Publish anyway?",
               questions: [],
               access: "invite",
               emails: ["asha@example.com"],

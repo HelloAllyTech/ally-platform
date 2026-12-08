@@ -62,7 +62,7 @@ export const HOME = {
     },
     disclaimer: {
       value:
-        "This is an automated assistant. It is not a crisis service or medical advice: in an emergency, contact your local emergency number.",
+        "This is an automated bot. It is not a crisis service or medical advice: in an emergency, contact your local emergency number.",
       version: v(7),
     },
     crisisText: { value: "", version: v(8) },

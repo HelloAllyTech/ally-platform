@@ -24,23 +24,23 @@ which the copy tests check against.
 | the same, its link (when there are chats) | | See all {n} chats / See the 1 chat |
 | browser notification | {business}: someone needs a person | {business}: someone is waiting for you |
 
-## Assistant home, section names (P3, glossary)
+## Good bot home, section names (P3, glossary)
 
 | Where | Was | Now |
 |---|---|---|
 | Home's section list | Overview · Build · Conversations · Channels · Knowledge · Settings | Home · Edit · Inbox · Share · What it knows · Settings |
 | Edit's two parts | Personality · Check-up | How it answers · Test it |
 | What it knows, first part | What it knows | What it learned |
-| Section subtitles | "…your chatbot…" | "…your assistant…" (Edit: "How your assistant introduces itself and answers, and a test that it answers well."; Share: "Where people reach your assistant, and who can use it."; What it knows: "What your assistant learned, where it came from, and your own lists.") |
-| Settings → archived | What an archived chatbot says / This chatbot is no longer available. | What an archived assistant says / This assistant is no longer available. |
+| Section subtitles | "…your chatbot…" | "…your good bot…" (Edit: "How your good bot introduces itself and answers, and a test that it answers well."; Share: "Where people reach your good bot, and who can use it."; What it knows: "What your good bot learned, where it came from, and your own lists.") |
+| Settings → archived | What an archived chatbot says / This chatbot is no longer available. | What an archived good bot says / This bot is no longer available. |
 
 ## Making it: start, builder, Tell Ally (P1, P8, glossary)
 
 | Where | Was | Now |
 |---|---|---|
-| New assistant page title | New chatbot | New assistant |
+| New bot page title | New chatbot | New bot |
 | Start | Start from template / Start from scratch | Start from an example / Start with my own information |
-| Start | A ready chatbot for a common use… | A ready assistant for a common use… |
+| Start | A ready chatbot for a common use… | A ready good bot for a common use… |
 | Start, "Answer a few questions" hint | Copilot asks, you answer. | Ally asks, you answer. |
 | Examples list | Use this template / All templates / Loading templates… | Use this example / All examples / Loading examples… |
 | After an example is set up | Set up from the {name} template. | Set up from the {name} example. |
@@ -52,7 +52,7 @@ which the copy tests check against.
 | The draft bar | 1 change waits for Apply. Your test chatbot already uses it; customers don't yet. | 1 change is saved as a draft. Try it uses it; people don't yet. |
 | The draft bar, button | Apply / Checking and applying… / Applied. Customers get these changes now. | Publish changes / Checking and publishing… / Published. People get these changes now. |
 | Out of credits | This needs AI credits / Testing, Copilot and new sources use AI. Contact Ally… | Your free credits have run out / Trying it, Tell Ally in your words and reading new things use credits. Ask your Ally contact for more. You can still change the name and greeting. |
-| Tell Ally | Message Copilot / Hi! I'll help you build this chatbot… | Message Ally / I'll help you set up your assistant. Paste your website, attach documents, or tell me about your organisation. |
+| Tell Ally | Message Copilot / Hi! I'll help you build this chatbot… | Message Ally / I'll help you set up your good bot. Paste your website, attach documents, or tell me about your organisation. |
 | Tell Ally, a change | Here's the change / Apply / Discard | Here's what I'd change / Make this change / Don't change |
 | Tell Ally, done | Done. The form and your test chatbot use it now. | Done. The form and Try it use it now. |
 
@@ -88,8 +88,8 @@ which the copy tests check against.
 | List column | Kind | How they sign in |
 | A phone already on the list | Phone | Phone · WhatsApp only |
 | Status, not signed in yet | Invited | Can chat · send them the link |
-| Under the list (pointer to the team) | | To let someone help run this assistant, go to Settings → People who help run this assistant. |
-| WhatsApp note | …through this chatbot's own WhatsApp number. Connect one under Channels if you haven't. | …through this assistant's own WhatsApp number. |
+| Under the list (pointer to the team) | | To let someone help run this good bot, go to Settings → People who help run this good bot. |
+| WhatsApp note | …through this chatbot's own WhatsApp number. Connect one under Channels if you haven't. | …through this good bot's own WhatsApp number. |
 
 ## Plan and places (P16, §6b)
 
@@ -98,7 +98,7 @@ Places are shown only while they are checked (see the notes: with credit enforce
 | Where | Was | Now |
 |---|---|---|
 | ☰ menu tab, credits page link | Seats and plan | Plan and usage |
-| Settings section title | People and seats | People who help run this assistant |
+| Settings section title | People and seats | People who help run this good bot |
 | Plan and usage, intro | Your plan, your seats and this month's use. Ally sets plans and seats for now. | Your plan and this month's use. Ally sets plans and places for now. |
 | Ask Ally to upgrade, the note | Plans and seats are set by Ally for now. To upgrade or add seats, ask your contact at Ally. | To add places, ask your Ally contact. |
 | Block title | Seats | Places for invited people |
@@ -111,31 +111,31 @@ Places are shown only while they are checked (see the notes: with credit enforce
 | Someone without one | No seat · Give them a seat | Can't chat yet: no place left · Give them a place (or Ask Ally for more) |
 | Adding would use the last place | | This uses your last place. To add more, ask your Ally contact. |
 | All used | | All your places are used. To add more, ask your Ally contact. |
-| Under the block | Only the assistant's authors can give or move seats. | To add places, ask your Ally contact. (authors) / Only the assistant's authors can give or move places. (others) |
-| No places yet | No seats yet. They're added when the assistant is published. | No places yet. They're added when the assistant is turned on. |
+| Under the block | Only the assistant's authors can give or move seats. | To add places, ask your Ally contact. (authors) / Only the good bot's authors can give or move places. (others) |
+| No places yet | No seats yet. They're added when the assistant is published. | No places yet. They're added when the good bot is turned on. |
 
-## People who help run this assistant (P17, §6b)
+## People who help run this good bot (P17, §6b)
 
 | Where | Was | Now |
 |---|---|---|
-| Panel title and hint | Team · People who can change this assistant. | People who help run this assistant · To let people chat with it, go to Share → Who can use it. |
+| Panel title and hint | Team · People who can change this assistant. | People who help run this good bot · To let people chat with it, go to Share → Who can use it. |
 | Roles | four checkboxes, any mix | one choice (radio buttons), most to least access, the chosen one explained under it |
-| Author | Manages the team, channels and removal. | Runs everything, including the team and removing the assistant. |
+| Author | Manages the team, channels and removal. | Runs everything, including the team and removing the good bot. |
 | Responder | Reads conversations and replies to people. | Reads chats and replies to people. |
 | Viewer | Looks at it and tries it. Changes nothing. | Can look and try it. Changes nothing. |
 | A new invite | Viewer ticked | Nothing chosen; Send invite waits. "Choose what they can do, then send the invite." |
-| Your own row | × and "Leave this chatbot" | no ×; one action: Leave this assistant |
+| Your own row | × and "Leave this chatbot" | no ×; one action: Leave this good bot |
 | You're the only author | (Leave, then refused) | You're the only author. Make someone else the author before you leave. |
-| Chip | Created this chatbot | Made this assistant |
+| Chip | Created this chatbot | Made this good bot |
 | Hand over | Hand over authorship · You created this chatbot. Choose who takes it over… · Who takes over · Hand over · Handed over to {name}. | Make someone else the author · They'll be able to change everything, including removing you. · Who becomes the author · Make them the author · {name} is now the author. |
-| Refusals | …Make someone else an author first. / You created this chatbot. Hand it over to another author… / They're already on this chatbot's team. | …Make someone else the author first. / You made this assistant. Make someone else the author before you leave. / They already help run this assistant. |
+| Refusals | …Make someone else an author first. / You created this chatbot. Hand it over to another author… / They're already on this chatbot's team. | …Make someone else the author first. / You made this good bot. Make someone else the author before you leave. / They already help run this good bot. |
 
 ## Checking a file for private details (P15, §4)
 
 | Where | Was | Now |
 |---|---|---|
 | Panel title | Sources to review | Check before use |
-| Panel hint | These may contain personal details, so they are held back until an author approves them. | These may have private details in them, so your assistant doesn't use them until you check. |
+| Panel hint | These may contain personal details, so they are held back until an author approves them. | These may have private details in them, so your good bot doesn't use them until you check. |
 | Nothing held | Nothing is waiting for review. | Nothing to check. |
 | What was found | Found: phone (1) 98********10 | We found a phone number: **98000 11223** + the sentence it's in, e.g. "Desk volunteer Meera: call 98000 11223 (10 am to 2 pm) to sign up." |
 | Kinds | phone / email / id_number / name | a phone number / an email address / an ID number / a person's name |
@@ -162,7 +162,7 @@ Places are shown only while they are checked (see the notes: with credit enforce
 
 ## Read first, then ask only what's missing (Shehbaz, 27 Nov)
 
-All new: shown after an example is chosen in New assistant.
+All new: shown after an example is chosen in New bot.
 
 | Where | Now |
 |---|---|
@@ -185,13 +185,13 @@ All new: shown after an example is chosen in New assistant.
 |---|---|---|
 | Example questions, under an empty one (Tools → Add from a template) | We'll add examples you can replace later. | Leave it blank and we'll put in a sample you replace before turning it on. (also changed in `T1-TEMPLATE-TEXTS.md`) |
 
-## The New assistant screen's frame (glossary)
+## The New bot screen's frame (glossary)
 
 | Where | Was | Now |
 |---|---|---|
-| Top bar, the way back | Back to Ally Chatbots | Assistants |
-| Rename button | Rename this chatbot | Rename this assistant |
-| Left half's heading | Configure your chatbot | Set up your assistant |
+| Top bar, the way back | Back to Ally Chatbots | Good Bots |
+| Rename button | Rename this chatbot | Rename this good bot |
+| Left half's heading | Configure your chatbot | Set up your good bot |
 | Right half's heading | Try your chatbot | Try it |
 | How it looks | Bot page · WhatsApp · Widget | Chat page · WhatsApp · Chat bubble |
 | Test button | Run 10 likely questions / Checking likely questions… / Likely questions | Test with 10 common questions / Asking common questions… / Common questions |
@@ -211,7 +211,7 @@ All new: shown after an example is chosen in New assistant.
 
 | Where | Was | Now |
 |---|---|---|
-| Home section title / subtitle | Overview / How your assistant is doing, and what needs you. | Home / What to do next, and how your assistant is doing. |
+| Home section title / subtitle | Overview / How your assistant is doing, and what needs you. | Home / What to do next, and how your good bot is doing. |
 | Status pill | Live / Not live yet | On / Not on yet |
 | Home, the live line | Your assistant is live for the people on its Who may chat list. · Open Channels | It's on. Only people you add can use it. · Who can use it |
 | Home, nobody listed | Nobody can chat yet: add people under Who may chat in Channels. | Nobody can chat yet: add people under Share → Who can use it. |
@@ -228,7 +228,7 @@ All new: shown after an example is chosen in New assistant.
 | A row | {title} · Web page / Document · Ready / Reading… / Check before use / Couldn't read / Partly read / Not used any more · {n} facts |
 | Couldn't read | {the reason ally-be gives} Try a Word file, or paste the important parts into your notes. |
 | Partly read (it failed but its facts were used) | Its facts were taken, but it can't be searched. Try adding it again. |
-| Check before use | Check it below before your assistant uses it. |
+| Check before use | Check it below before your good bot uses it. |
 | Opened | Open the page ↗ · the facts taken from it / No facts taken yet |
 
 ## Your answers (§3, P5)
@@ -263,19 +263,19 @@ Behaviour: every language it will reply in (the working copy's, as ticked) is li
 | Where | Was | Now |
 |---|---|---|
 | Admin login, an unknown email | No account found associated with this email | We don't have an account for this email. Ask your Ally contact to add you. (admin dashboard only; the helpline and mobile apps keep theirs) |
-| The assistants list's title | Your Ally Chatbots | Assistants |
-| Its button | Create new chatbot | New assistant (on a phone: New assistant · on a computer, not the main action) |
-| Nothing yet, can build | No Ally Chatbots here 😮 · Create your first Ally chatbot and change the world 🚀 | You don't have any assistants yet. · An assistant answers people's questions from your own documents and website. · Make your first assistant |
-| Nothing yet, can't build | You haven't been added to a chatbot yet. Ask its author to add you. | Ask your Ally contact to let you make assistants. |
-| Tapping New assistant on a phone | Open this on a laptop to create a chatbot. Creating a chatbot needs a wider screen… | Making an assistant needs a computer. Open Ally on a laptop or desktop to make one. Everything else works here, on your phone. |
-| Others | Show chatbots / Back to your chatbots / Could not load your chatbots. | Show assistants / Back to your assistants / Could not load your assistants. |
-| Page search and + Create (for people who can build) | | New assistant (search also finds Assistants by "chatbot", "bot", "WhatsApp") |
+| The good bots list's title | Your Ally Chatbots | Good Bots |
+| Its button | Create new chatbot | New bot (on a phone: New bot · on a computer, not the main action) |
+| Nothing yet, can build | No Ally Chatbots here 😮 · Create your first Ally chatbot and change the world 🚀 | You don't have any good bots yet. · A good bot answers people's questions from your own documents and website. · Make your first bot |
+| Nothing yet, can't build | You haven't been added to a chatbot yet. Ask its author to add you. | Ask your Ally contact to let you make good bots. |
+| Tapping New bot on a phone | Open this on a laptop to create a chatbot. Creating a chatbot needs a wider screen… | Making a bot needs a computer. Open Ally on a laptop or desktop to make one. Everything else works here, on your phone. |
+| Others | Show chatbots / Back to your chatbots / Could not load your chatbots. | Show good bots / Back to your good bots / Could not load your good bots. |
+| Page search and + Create (for people who can build) | | New bot (search also finds good bots by "chatbot", "bot", "WhatsApp") |
 
-Order: newest assistant first.
+Order: newest good bot first.
 
 ## The home's face (§7)
 
-The home's header shows the assistant's initial in the organisation's colour, its name and its greeting ("Namaste! …"), on a band lightly tinted with that colour. On a phone the checklist starts folded ("12 of 13 done · Next: its lists · Show the checklist").
+The home's header shows the good bot's initial in the organisation's colour, its name and its greeting ("Namaste! …"), on a band lightly tinted with that colour. On a phone the checklist starts folded ("12 of 13 done · Next: its lists · Show the checklist").
 
 ## The Inbox tab and WhatsApp's chats (§6, P13)
 
@@ -302,17 +302,17 @@ The home's header shows the assistant's initial in the organisation's colour, it
 | Where | Was | Now |
 |---|---|---|
 | Suggested question when it found what you offer | What do you offer, and what does it cost? | What do you offer, and how do I get it? |
-| Share → link note | Ally gives every assistant its own short address. It can't be changed, and old links still open it. | This is your assistant's own address. It stays the same, so links you've shared keep working. |
+| Share → link note | Ally gives every assistant its own short address. It can't be changed, and old links still open it. | This is your good bot's own address. It stays the same, so links you've shared keep working. |
 | Done line, a sign-up with no time (en) | Done: you're registered for Rohit Deshmukh. | Done: you're signed up as {name}. |
 | …(hi) | | हो गया: आप {name} के नाम से जुड़ गए हैं। |
 | …(Hinglish) | | Ho gaya: aap {name} ke naam se jud gaye hain. |
-| Change your assistant, suggestions for organisations' assistants | Make it more formal · Add Hindi · Don't discuss prices · Add our new branch | Make it warmer · Add Hindi · Use simpler words · Shorten the greeting |
+| Change your good bot, suggestions for organisations' good bots | Make it more formal · Add Hindi · Don't discuss prices · Add our new branch | Make it warmer · Add Hindi · Use simpler words · Shorten the greeting |
 | Sign-in refusal (no admin access) | This account does not have the required role | This email can't sign in here. If you should have access, ask your Ally contact. |
 | Go live, Safety step: the alerts field's heading | Alerts when someone may be at risk | Who gets alerts |
 
 ## Crisis line on the chat page (stop 2, approved 28 Nov)
 
-Assistants without the Mental health pack, on the sign-in screens. Helplines and every error screen keep the full block unchanged.
+Good bots without the Mental health pack, on the sign-in screens. Helplines and every error screen keep the full block unchanged.
 
 | Where | en | hi |
 |---|---|---|
@@ -356,7 +356,7 @@ Under Your answers, for an answer that describes shifts, slots, tables or classe
 
 ## Moment of proof in Try it (§7), added after the 29 Nov approval
 
-Shown once per assistant, the first time Try it answers from the owner's own sources.
+Shown once per good bot, the first time Try it answers from the owner's own sources.
 
 | Where | Text |
 |---|---|
@@ -370,18 +370,18 @@ Replacements from the review's own glossary (UX-REVIEW-CREATE §4).
 
 | Where | Was | Now |
 |---|---|---|
-| Assistant card link | Knowledge, lists and settings | Open |
-| What it knows → Lists, hint | Everything your assistant can use: your pages, its memory, your team, and your own lists. | Lists your assistant reads from and adds to. |
-| Settings → Safety and privacy, hint | Who uses this chatbot, … | Who uses this assistant, … |
-| What it knows → copy documents | Copy from another chatbot | Copy from another assistant |
-| Credits | Kept for your customers' conversations, chatbot by chatbot. | Kept for people's conversations, assistant by assistant. |
-| Settings → Budget | Credits you set aside pay for your customers' conversations with this chatbot. | Credits you set aside pay for people's conversations with this assistant. |
+| Good bot card link | Knowledge, lists and settings | Open |
+| What it knows → Lists, hint | Everything your assistant can use: your pages, its memory, your team, and your own lists. | Lists your good bot reads from and adds to. |
+| Settings → Safety and privacy, hint | Who uses this chatbot, … | Who uses this good bot, … |
+| What it knows → copy documents | Copy from another chatbot | Copy from another good bot |
+| Credits | Kept for your customers' conversations, chatbot by chatbot. | Kept for people's conversations, good bot by good bot. |
+| Settings → Budget | Credits you set aside pay for your customers' conversations with this chatbot. | Credits you set aside pay for people's conversations with this good bot. |
 
-Removed later: "Back to Ally admin" is gone from every assistant builder page, for Ally staff too. The builder links nowhere else in Ally admin.
-Assistants named before UX2 ("Your new Ally Chatbot 2711263") keep their stored name; new ones are "Untitled assistant".
+Removed later: "Back to Ally admin" is gone from every good bot builder page, for Ally staff too. The builder links nowhere else in Ally admin.
+Good bots named before UX2 ("Your new Ally Chatbot 2711263") keep their stored name; new ones are "Untitled bot".
 | Share → your page | Turn it on or pause it from Overview. · Go to Overview | Turn it on or pause it from Home. · Go to Home |
-| What it knows → copy documents | Only chatbots you can edit are listed. · Choose a chatbot | Only assistants you can edit are listed. · Choose an assistant |
-| Settings → Budget | people who message this chatbot see … | people who message this assistant see … |
+| What it knows → copy documents | Only chatbots you can edit are listed. · Choose a chatbot | Only good bots you can edit are listed. · Choose a good bot |
+| Settings → Budget | people who message this chatbot see … | people who message this good bot see … |
 | Settings → Turn off replies | Unpublishing it from Overview does the same. | Pausing it from Home does the same. |
-| What it knows → library | Each one is copied to this chatbot. | Each one is copied to this assistant. |
-| Settings → limit per person | … of this chatbot's budget. … | … of this assistant's budget. … |
+| What it knows → library | Each one is copied to this chatbot. | Each one is copied to this good bot. |
+| Settings → limit per person | … of this chatbot's budget. … | … of this good bot's budget. … |

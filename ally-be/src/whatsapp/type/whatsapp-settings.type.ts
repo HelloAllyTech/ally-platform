@@ -210,10 +210,10 @@ export const DEFAULT_WHATSAPP_SETTINGS: WhatsAppBotSettings = {
   provider: 'meta',
   consentRequired: true,
   disclaimerText:
-    'This is an automated assistant that answers from our reference material. It is not ' +
+    'This is an automated bot that answers from our reference material. It is not ' +
     'medical advice and not a crisis service. Reply STOP to opt out.',
   crisisEscalationText:
-    'It sounds like this may be urgent. This assistant cannot help with a crisis. Please ' +
+    'It sounds like this may be urgent. This bot cannot help with a crisis. Please ' +
     'contact a supervisor or a crisis line now: {helpline_numbers}',
   // Chunk H1 Part D: the current run-failed reply, not the old error text.
   fallbackText: "Sorry, I couldn't answer that just now. Please try again.",

@@ -43,7 +43,7 @@ describe('ChatbotService and Agent mode', () => {
       // Stage 4: the fixed start notice (an AI and people may read this chat) comes first.
       expect(result.reply).toBe(
         // TF1 P3: no "Reply STOP" in Try it's notice.
-        `Hi there!\n\nYou are chatting with an AI assistant. The AI and people at Ally FAQ may read this chat.\n${withoutStopLine(DEFAULT_WHATSAPP_SETTINGS.disclaimerText)}`,
+        `Hi there!\n\nYou are chatting with an AI bot. The AI and people at Ally FAQ may read this chat.\n${withoutStopLine(DEFAULT_WHATSAPP_SETTINGS.disclaimerText)}`,
       );
       expect(respond.mock.calls[0][0].isFirstMessage).toBe(true);
     });

@@ -374,7 +374,7 @@ export class ChatbotSettingsService {
     // anyone who can edit the WhatsApp settings. Nothing reads it from here anyway.
     if (patch && Object.prototype.hasOwnProperty.call(patch, 'abilities')) {
       throw new BadRequestException(
-        "abilities is set per assistant, in that assistant's settings",
+        "abilities is set per good bot, in that good bot's settings",
       );
     }
     const userId = Number(ExecutionManager.getUserId() ?? 0);

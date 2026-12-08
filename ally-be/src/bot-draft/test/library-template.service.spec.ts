@@ -392,8 +392,8 @@ describe('Ally template chatbots', () => {
       for (const t of SSI) {
         expect(t.base.startsWith('ssi_')).toBe(true);
         expect(t.pack).toBe(templateById(t.base)!.pack);
-        expect(t.persona.greeting).toMatch(/automated assistant/);
-        expect(t.persona.instructions).toMatch(/automated assistant/);
+        expect(t.persona.greeting).toMatch(/automated bot/);
+        expect(t.persona.instructions).toMatch(/automated bot/);
         expect(t.persona.instructions).toMatch(/one step at a time/);
         expect(t.persona.greeting.length).toBeLessThanOrEqual(600);
         expect(t.rules).toEqual(
@@ -510,7 +510,7 @@ describe('Ally template chatbots', () => {
         result.draft as unknown as { draftConfig: Record<string, unknown> }
       ).draftConfig;
       expect(String(config.instructions)).toContain('Saathi Collective');
-      expect(String(config.introduction)).toMatch(/automated assistant/);
+      expect(String(config.introduction)).toMatch(/automated bot/);
       expect(h.knowledge.createForChatbot).toHaveBeenCalledTimes(3);
       const texts = (
         h.knowledge.createForChatbot.mock.calls as unknown[][]

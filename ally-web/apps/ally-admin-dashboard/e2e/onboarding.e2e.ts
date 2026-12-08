@@ -82,7 +82,7 @@ test("keyboard only: start to published without a mouse", async ({ page }) => {
   await expect(page.getByRole("heading", { name: /couldn't find: your fees/ })).toBeVisible();
   await page.keyboard.press("b");
   await expect(
-    page.getByRole("heading", { name: "Who will mostly talk to your assistant?" }),
+    page.getByRole("heading", { name: "Who will mostly talk to your good bot?" }),
   ).toBeVisible();
   await page.keyboard.press("a");
   await expect(

@@ -128,7 +128,7 @@ export class BotDraftPublishService {
     ) {
       throw new ConflictException({
         errorCode: 'not_ready',
-        message: 'Finish building your assistant before you publish it.',
+        message: 'Finish building your good bot before you publish it.',
       });
     }
     if (draft.status === BotDraftStatus.ABANDONED || !draft.chatbotId) {
@@ -407,10 +407,7 @@ export class BotDraftPublishService {
   ): Promise<Chatbot> {
     const pack = packFor(config.safetyPackId);
     // Q4 N1: never a placeholder ("unchanged") as the assistant's name.
-    const name = realName(
-      config.name,
-      realName(chatbot.name, 'Your assistant'),
-    );
+    const name = realName(config.name, realName(chatbot.name, 'Your good bot'));
     const patch: Partial<Chatbot> = {
       name,
       persona: {
@@ -538,7 +535,7 @@ export class BotDraftPublishService {
  */
 export function publishableConfig(
   config: Partial<BotDraft> | null | undefined,
-  fallbackName = 'Your assistant',
+  fallbackName = 'Your good bot',
 ): BotDraft {
   const c = (config ?? {}) as Partial<BotDraft>;
   const base = BotDraftService.defaultDraft(

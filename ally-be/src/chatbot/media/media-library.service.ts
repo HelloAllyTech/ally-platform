@@ -908,7 +908,7 @@ export function cleanPatch(patch: MediaPatch, kind: MediaKind): MediaPatch {
     if (!line) {
       throw bad(
         'sendWhen',
-        'Say when to send it, so your assistant knows the right moment.',
+        'Say when to send it, so your good bot knows the right moment.',
       );
     }
     if (line.length > 160) throw bad('sendWhen', 'Up to 160 characters.');

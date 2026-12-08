@@ -158,7 +158,7 @@ export class KnowledgeReviewService {
           KbDocumentStatus.NEEDS_REVIEW,
           JSON.stringify({ findings, scannedAt: new Date().toISOString() }),
           // COPY: needs approval
-          'This source may contain personal details. Review it before your assistant can use it.',
+          'This source may contain personal details. Review it before your good bot can use it.',
         ],
       );
       this.logger.info(
@@ -196,7 +196,7 @@ export class KnowledgeReviewService {
         taskId: PII_NAMES_TASK_ID,
         task: null,
         system:
-          'You check documents a business uploads for its customer assistant. List the full names of private individuals ' +
+          'You check documents a business uploads for its customer bot. List the full names of private individuals ' +
           '(customers, patients, students, staff personal details) that appear in the text. Do NOT list the organisation, ' +
           'its brands, public figures, authors of cited works, or staff named only in a public role (e.g. "Dr Rao, our dentist", ' +
           '"write to the centre manager, Ms. Kavita Meena"). ' +

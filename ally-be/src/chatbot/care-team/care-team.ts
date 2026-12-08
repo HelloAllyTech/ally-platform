@@ -51,7 +51,7 @@ export function careTeamSettingsRefusal(
     return {
       errorCode: 'care_team_memory_off',
       message:
-        'A care team assistant never remembers people, so memory stays off.',
+        'A care team good bot never remembers people, so memory stays off.',
     };
   }
   if (
@@ -61,7 +61,7 @@ export function careTeamSettingsRefusal(
   ) {
     return {
       errorCode: 'care_team_retention',
-      message: `A care team assistant keeps chats for ${CARE_TEAM_MAX_RETENTION_DAYS} days at most.`,
+      message: `A care team good bot keeps chats for ${CARE_TEAM_MAX_RETENTION_DAYS} days at most.`,
     };
   }
   return null;

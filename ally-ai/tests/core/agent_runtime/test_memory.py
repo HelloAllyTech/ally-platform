@@ -585,7 +585,7 @@ class TestSystemChannel:
     it's exactly what it was, and nothing else in the prompt changes."""
 
     BEFORE = (
-        "You are the assistant described above, chatting with someone over WhatsApp "
+        "You are the bot described above, chatting with someone over WhatsApp "
         "on behalf of the organisation that runs you."
     )
 

@@ -67,7 +67,7 @@ export const hi: BotPageCopy = {
       left: "आपके हिस्से का {pct}% बाकी है",
       underOne: "आपके हिस्से का 1% से कम बाकी है",
       usedUp:
-        "आपने इस सहायक के लिए अपना हिस्सा पूरा इस्तेमाल कर लिया है। कृपया और जोड़ने के लिए {organisation} से कहें।",
+        "आपने इस बॉट के लिए अपना हिस्सा पूरा इस्तेमाल कर लिया है। कृपया और जोड़ने के लिए {organisation} से कहें।",
     },
     /** TF1 round 2 (Saathi B-2). COPY: needs approval. */
     yourName: "आपका नाम: {name}",
@@ -83,7 +83,7 @@ export const hi: BotPageCopy = {
     // needs review: drafted in chunk 11a, not yet checked by a Hindi speaker.
     talkToPerson: "किसी व्यक्ति से बात करें",
     joined: "{sender} चैट में शामिल हुए हैं।",
-    backToAssistant: "अब आप फिर से सहायक से बात कर रहे हैं।",
+    backToAssistant: "अब आप फिर से बॉट से बात कर रहे हैं।",
     // needs review: drafted in chunk Q2a, not yet checked by a Hindi speaker.
     feedback: {
       question: "क्या यह मददगार था?",
@@ -125,8 +125,8 @@ export const hi: BotPageCopy = {
   },
   blocked: {
     // FX2 M10 (TEXTS-FX2 T41)
-    OUT_OF_CREDITS: "यह सहायक अभी उपलब्ध नहीं है।",
-    REMOVED_FROM_LIST: "यह सहायक केवल आमंत्रण से उपलब्ध है।",
+    OUT_OF_CREDITS: "यह बॉट अभी उपलब्ध नहीं है।",
+    REMOVED_FROM_LIST: "यह बॉट केवल आमंत्रण से उपलब्ध है।",
     crisisLead: "अगर आपको अभी सहायता चाहिए, तो अपने पास की हेल्पलाइन यहाँ खोजें:",
   },
   /** The website widget (copy §22, chunk 13). */

@@ -1,6 +1,6 @@
-# Assistants cutover runbook
+# Good bots cutover runbook
 
-Stage 10 of the Assistants build plan. Read the whole page before starting. Rehearse it end to end on a
+Stage 10 of the Good bots build plan. Read the whole page before starting. Rehearse it end to end on a
 copy of real data before it is run for real; nothing here has been run against production.
 
 Principles: reversible things first, irreversible things last and only after verification; every step
@@ -18,7 +18,7 @@ fill in. Nothing in angle brackets is decided yet.
    `production-release-frontends.yaml`, with one shared tag `frontend-v<x.y.z>`. The workspace
    `CLAUDE.md` still says `admin-v*` / `helpline-v*`: the workflow file is the truth, check it on the day.
 3. ally-ai and ally-ai-learn only if their diffs changed (`ai-v*`, `learn-v*`).
-4. Master is not live until tagged. The mobile app has no assistants code and is not part of this.
+4. Master is not live until tagged. The mobile app has no good bots code and is not part of this.
 5. A deploy drops requests for a short window; do it outside the busy hours and after the announcement.
 6. Never release the dashboard before the backend: the new screens call routes that do not exist yet.
 

@@ -450,9 +450,7 @@ describe("parseSse", () => {
         screen.queryByText("Asha from Sunrise Mind has joined the chat."),
       ).not.toBeInTheDocument();
       act(() => push!({ type: "state", by: "assistant" }));
-      expect(
-        await screen.findByText("You're chatting with the assistant again."),
-      ).toBeInTheDocument();
+      expect(await screen.findByText("You're chatting with the bot again.")).toBeInTheDocument();
     });
   });
 

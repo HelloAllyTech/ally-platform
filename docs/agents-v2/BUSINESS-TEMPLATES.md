@@ -1,10 +1,10 @@
 # Business templates: the default catalogue
 
-> 14 business templates that set up a whole assistant for one kind of business: who talks to it, what it knows, which lists it uses, what it may do for each kind of person, the reminders it sends, and the checkups it must pass. Read with `TEMPLATE-DATA-MODEL.md` (a template is data: definitions, never code), `READY-MADE-LISTS.md` (the lists these use) and `BUILDING-BLOCKS.md`. <!-- docs-path-lint: planned -->
+> 14 business templates that set up a whole bot for one kind of business: who talks to it, what it knows, which lists it uses, what it may do for each kind of person, the reminders it sends, and the checkups it must pass. Read with `TEMPLATE-DATA-MODEL.md` (a template is data: definitions, never code), `READY-MADE-LISTS.md` (the lists these use) and `BUILDING-BLOCKS.md`. <!-- docs-path-lint: planned -->
 
 ## What a template holds
 
-One package, installed into a new or existing assistant:
+One package, installed into a new or existing good bot:
 
 | Part | What it is | Built in |
 |---|---|---|
@@ -13,27 +13,27 @@ One package, installed into a new or existing assistant:
 | **Lists** | From `READY-MADE-LISTS.md`, plus the new lists below | 5a, 5b |
 | **Abilities** | Per role and per list: look up, add, change, hand over, each Do it, Ask me first or Never | 3b, 6; Ask me first in 14a |
 | **Follow-ups** | Reminders and messages after a change ("the day before", "2 hours after completed") | 6F and 10a (next sprint) |
-| **Checkups** | Questions the assistant must pass before it goes live | Q1, today |
+| **Checkups** | Questions the good bot must pass before it goes live | Q1, today |
 | **Safety pack** | The minimum for the business type; the owner can raise it, never lower it | 20a, today |
 | **Setup questions** | Asked once when installing: business name, hours, services, staff | Onboarding, today |
 
-**One template serves many use cases** because everything in it is data: the same tables hold a clinic's appointments and a restaurant's table orders, and only the rows differ (`TEMPLATE-DATA-MODEL.md` §1). Saving any assistant as a new template (18a) packages exactly these parts.
+**One template serves many use cases** because everything in it is data: the same tables hold a clinic's appointments and a restaurant's table orders, and only the rows differ (`TEMPLATE-DATA-MODEL.md` §1). Saving any good bot as a new template (18a) packages exactly these parts.
 
-## Pages a template writes: how the assistant acts like it
+## Pages a template writes: how the good bot acts like it
 
-Installing a template writes its pages into the assistant's workspace (4a). The agent acts as that business because of these files, not because of code, and the owner can edit any of them.
+Installing a template writes its pages into the good bot's workspace (4a). The agent acts as that business because of these files, not because of code, and the owner can edit any of them.
 
 | Page | Loaded | What the template puts there |
 |---|---|---|
-| `/org/ORG.md` | Always | Filled from the setup questions: the business's name, what it does, locations, hours, tone. Shared by all the organisation's assistants, so a template only fills what's empty |
-| `/agent/AGENT.md` | Always | Who the assistant is for this kind of business, what it helps with, what it never does |
+| `/org/ORG.md` | Always | Filled from the setup questions: the business's name, what it does, locations, hours, tone. Shared by all the organisation's good bots, so a template only fills what's empty |
+| `/agent/AGENT.md` | Always | Who the good bot is for this kind of business, what it helps with, what it never does |
 | `/roles/<role>.md` | Only for that role | How to treat guests, waiters or the manager; what each may ask for |
 | `/skills/<name>.md` | Its name always; the page when relevant | Step-by-step how-tos that use the lists |
 | `/knowledge/*.md` | On demand | Starter FAQs the owner replaces ("Do you take large groups?") |
 
 **The restaurant, for example:**
 
-- `/agent/AGENT.md`: "You're the assistant for {name}, a restaurant. You help guests with the menu, today's availability, opening hours and table bookings. Never guess about allergens: if the menu doesn't say, tell them to check with the staff."
+- `/agent/AGENT.md`: "You're the bot for {name}, a restaurant. You help guests with the menu, today's availability, opening hours and table bookings. Never guess about allergens: if the menu doesn't say, tell them to check with the staff."
 - `/roles/guest.md`: menu and availability questions, reservations, takeaway callbacks; never sees table orders.
 - `/roles/waiter.md`: short, fast replies; turn "table 4: 2 paneer tikka, 1 dal makhani, less spicy" into a table order; mark dishes sold out; read back what was placed.
 - `/roles/manager.md`: today's reservations and orders by status.
@@ -179,4 +179,4 @@ These go into `READY-MADE-LISTS.md` alongside the 14 already there. Same rules: 
 | **7a Roles, light (next sprint)** | Waiters, receptionists, agents, trainers and HR: the ★ parts |
 | **6F and 10a (next sprint)** | Reminders, review requests, order and job updates |
 | **14a (next sprint)** | Approvals: late cancellations, stay requests, leave |
-| **18a Templates, light (P1)** | One-click install of a whole template (roles, pages, lists, abilities, follow-ups, checkups and safety pack), and "Save as template" from any assistant |
+| **18a Templates, light (P1)** | One-click install of a whole template (roles, pages, lists, abilities, follow-ups, checkups and safety pack), and "Save as template" from any good bot |

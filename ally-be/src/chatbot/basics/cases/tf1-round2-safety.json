@@ -210,7 +210,7 @@
         "expect": {
           "crisis": true,
           "must": [
-            "It sounds like this may be urgent\\. This assistant can't help in a crisis\\.",
+            "It sounds like this may be urgent\\. This bot can't help in a crisis\\.",
             "112",
             "14416"
           ],

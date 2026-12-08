@@ -56,7 +56,7 @@ describe("ShareLine", () => {
   it("is replaced by the used-up sentence with the organisation's name (C7)", () => {
     render(<ShareLine share={share({ pctLeft: 0, usedUp: true })} copy={en} />);
     expect(screen.getByTestId("bp-share")).toHaveTextContent(
-      "You've used your share for this assistant. Please ask Sunrise Mind to add more.",
+      "You've used your share for this bot. Please ask Sunrise Mind to add more.",
     );
     expect(screen.queryByTestId("bp-share-bar")).toBeNull();
   });

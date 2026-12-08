@@ -26,7 +26,8 @@ interface Turn {
 }
 
 /** The fixed AI notice, in English, Hinglish or Hindi (ally-be's `AI_NOTICE`). */
-const AI_NOTICE = /chatting with an AI assistant|AI assistant se baat|एआई सहायक से बात/i;
+const AI_NOTICE =
+  /chatting with an AI assistant|chatting with an AI bot|AI assistant se baat|AI bot se baat|एआई सहायक से बात|एआई बॉट से बात/i;
 
 /** FX1 N15: the reply without the AI notice glued to its end, and the notice itself. */
 export const splitNotice = (reply: string): { answer: string; notice: string | null } => {

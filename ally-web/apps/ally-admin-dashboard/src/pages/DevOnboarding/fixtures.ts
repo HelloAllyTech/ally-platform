@@ -14,7 +14,7 @@ const say = (id: string, role: TranscriptEntry["role"], text: string, chips?: st
 });
 
 export const SAFETY_LINE =
-  "You work in mental health, so I've turned on **Mental health safety**. Your assistant will never diagnose, give medication advice or act as a crisis line. If someone may be at risk, it shares crisis contacts straight away and lets you know.";
+  "You work in mental health, so I've turned on **Mental health safety**. Your good bot will never diagnose, give medication advice or act as a crisis line. If someone may be at risk, it shares crisis contacts straight away and lets you know.";
 
 /** The builder's question for each question screen, in order. */
 export const QUESTIONS: { text: string; chips: string[] }[] = [
@@ -23,7 +23,7 @@ export const QUESTIONS: { text: string; chips: string[] }[] = [
     chips: ["Add it now", "Skip for now", "We don't offer this"],
   },
   {
-    text: "Who will mostly talk to your assistant?",
+    text: "Who will mostly talk to your good bot?",
     chips: ["Clients or customers", "My team", "Both"],
   },
   {
@@ -93,7 +93,7 @@ export const baseView = (): BotDraftView => ({
     name: "Mental health safety",
     industryLabel: "mental health practices",
     always: [
-      "Explains it's an assistant, not a therapist.",
+      "Explains it's a bot, not a therapist.",
       "Shares crisis contacts straight away if someone may be at risk.",
     ],
     never: [
@@ -182,8 +182,7 @@ export const baseView = (): BotDraftView => ({
   draft: {
     name: "Sunrise Mind Clinic",
     assistantName: "Sunrise Mind",
-    introduction:
-      "Hi, I'm the Sunrise Mind assistant. I can help with fees, timings and our therapists.",
+    introduction: "Hi, I'm the Sunrise Mind bot. I can help with fees, timings and our therapists.",
     instructions: "",
     tone: "professional",
     languages: ["en"],
@@ -198,13 +197,13 @@ export const baseView = (): BotDraftView => ({
       accentColour: "#C4512D",
       title: "Sunrise Mind Clinic",
       disclaimer:
-        "An assistant, not a therapist. Not a crisis service: if you might be in danger, call 112.",
+        "A bot, not a therapist. Not a crisis service: if you might be in danger, call 112.",
       assistantName: "Sunrise Mind",
     },
     access: { mode: "invite", emails: [] },
     design: null,
   },
-  transcript: [say("t0", "builder", "Hi, I'm here to set up your assistant with you.")],
+  transcript: [say("t0", "builder", "Hi, I'm here to set up your good bot with you.")],
   changes: [],
 });
 

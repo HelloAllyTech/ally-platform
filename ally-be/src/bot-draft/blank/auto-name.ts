@@ -11,7 +11,7 @@ export const AUTO_NAME_PREFIX = 'Your new Ally Chatbot';
  * dated name, and it showed in Try it's replies; "Untitled assistant" says plainly that a name is
  * still to come. Older drafts keep their auto names, which still count as defaults.
  */
-export const UNTITLED_NAME = 'Untitled assistant';
+export const UNTITLED_NAME = 'Untitled good bot';
 
 /** DDMMYY, on the server's UTC calendar (the API has no timezone for the builder). */
 export const autoNameDay = (now: Date): string => {

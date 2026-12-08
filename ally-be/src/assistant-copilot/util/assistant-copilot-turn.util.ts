@@ -17,7 +17,7 @@ import { configField } from '../config/config-fields';
 
 export const ASSISTANT_COPILOT_TURN_VOCABULARY: ValidatedEndingVocabulary = {
   userNoun: 'author',
-  changeNoun: "the assistant's settings, knowledge or decision notes",
+  changeNoun: "the good bot's settings, knowledge or decision notes",
   askingTool: 'ask_author',
   closingTool: 'finish_turn',
   unchangedField: 'unchangedBecause',
@@ -32,7 +32,7 @@ export const ASSISTANT_COPILOT_TURN_RULES = [
   'Read a setting with `read_config` before you change it or say what it is.',
   'A change that `change_setting` reports as needing a confirm is NOT made: say you have put ' +
     'it in front of them to confirm, never that it is done.',
-  'Never go live and never say the assistant is live because of you: only the author presses ' +
+  'Never go live and never say the good bot is live because of you: only the author presses ' +
     'Go live. You may open a go-live step with `open_go_live_step`.',
   'After a change that affects answers, offer one fitting test question with `offer_try_it`.',
   'New words for a passage, deleting passages and archiving a source are confirm cards ' +
@@ -166,7 +166,7 @@ export function claimsAssistantChange(
 
 /** Prose that says the assistant went live, or that the copilot will put it live. */
 const CLAIMS_GO_LIVE =
-  /\b(I'?ve|I have|I'?ll|I will|I)\s+(just\s+)?(publish(ed)?|put (it|your assistant) live|made (it|your assistant) live|go(ne)? live|launch(ed)?)\b/i;
+  /\b(I'?ve|I have|I'?ll|I will|I)\s+(just\s+)?(publish(ed)?|put (it|your (?:good bot|assistant)) live|made (it|your (?:good bot|assistant)) live|go(ne)? live|launch(ed)?)\b/i;
 
 export function claimsWentLive(text: string | null | undefined): boolean {
   return CLAIMS_GO_LIVE.test(String(text ?? ''));
@@ -211,10 +211,10 @@ export function assistantCopilotVoiceProblems(ending: {
     problems.push({
       key: 'claims_go_live',
       toModel:
-        'You cannot publish or put the assistant live. Only the author presses Go live. Say ' +
+        'You cannot publish or put the good bot live. Only the author presses Go live. Say ' +
         'what is left on the go-live list, or offer to open a step.',
       toUser:
-        'The copilot talked as if it could put the assistant live; only you can.',
+        'The copilot talked as if it could put the good bot live; only you can.',
     });
   }
 

@@ -295,7 +295,7 @@ describe('BotPagePublicService', () => {
 
   describe('safety notices on the page (never removable)', () => {
     const HEALTH =
-      'This is an automated assistant. It is not a crisis service or medical advice: in an emergency, contact your local emergency number.';
+      'This is an automated bot. It is not a crisis service or medical advice: in an emergency, contact your local emergency number.';
     // What a visitor sees from an assistant in India (no time zone set): "call 112".
     const SHOWN = indiaEmergencyWording(HEALTH);
 
@@ -312,7 +312,7 @@ describe('BotPagePublicService', () => {
       const { service, available } = packed(null);
       const view = service.view(available as never);
       expect(view.notice).toContain(
-        'You are chatting with an AI assistant. The AI and people at Sunrise Mind may read this chat.',
+        'You are chatting with an AI bot. The AI and people at Sunrise Mind may read this chat.',
       );
       // No pack: the retired free-text disclaimer stays hidden.
       expect(view.disclaimer).toBeNull();
@@ -639,7 +639,7 @@ describe('BotPagePublicService', () => {
       const h = harness(BotPageAccess.PUBLIC);
       h.engine.respond.mockResolvedValueOnce({
         handledBy: WaHandledBy.RATE_LIMITED,
-        body: 'This assistant is not available right now.',
+        body: 'This bot is not available right now.',
         limited: 'out_of_credits',
         blocked: 'OUT_OF_CREDITS',
       });

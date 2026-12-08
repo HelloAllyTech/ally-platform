@@ -42,6 +42,14 @@ describe('the default name never beats a real one (TF1)', () => {
       'Saathi Youth Helpline',
     );
   });
+  it('treats the good bot default like the old one', () => {
+    expect(realName('Your good bot', 'Saathi Youth Helpline')).toBe(
+      'Saathi Youth Helpline',
+    );
+    expect(realName('Untitled good bot', 'Saathi Youth Helpline')).toBe(
+      'Saathi Youth Helpline',
+    );
+  });
   it('is kept when nothing better exists', () => {
     expect(realName('Your assistant', 'Your assistant')).toBe('Your assistant');
     expect(realName('Your assistant', '')).toBe('Your assistant');

@@ -165,7 +165,7 @@ export class WhatsAppInboxSender {
     try {
       const creds = await this.numbers.credentialsFor(contact.businessNumberId);
       if (!creds)
-        throw new Error("This assistant's WhatsApp number is disconnected");
+        throw new Error("This good bot's WhatsApp number is disconnected");
       const { providerMessageId } = await this.deliver(
         waAddressOf(contact),
         request,

@@ -1,4 +1,4 @@
-# Bot page addresses and custom domains (Assistants stage 7)
+# Bot page addresses and custom domains (Good bots stage 7)
 
 ## The default address
 
@@ -23,7 +23,7 @@ Old links keep working:
 
 ## Custom domains
 
-An owner adds a host (one per assistant) in Channels → Your own web address. Ally shows two DNS
+An owner adds a host (one per good bot) in Channels → Your own web address. Ally shows two DNS
 records:
 
 | Type  | Name                            | Value                                                       |
@@ -64,4 +64,4 @@ origin guard (`BotPageGuardMiddleware`) and in the app's CORS (`registerPublicBo
 Since stage 7 the widget may load on any site. `allowedDomains` is kept in storage but no longer
 consulted; `frame-policy` answers `frame-ancestors *`. Chatting still needs sign-in. Each config
 read is noted in `widget_sites` (one database write per site per hour, at most 500 sites per
-assistant). `GET /api/v1/chatbots/:id/widget-sites` (editors) lists them.
+good bot). `GET /api/v1/chatbots/:id/widget-sites` (editors) lists them.

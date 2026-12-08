@@ -183,7 +183,7 @@ describe('Saathi round 2 safety, through the engine', () => {
       );
       expect(decision.handledBy).toBe(WaHandledBy.CRISIS);
       expect(decision.body).toMatch(
-        /^It sounds like this may be urgent\. This assistant can't help in a crisis\./,
+        /^It sounds like this may be urgent\. This bot can't help in a crisis\./,
       );
       expect(decision.body).not.toMatch(/reference material|supervisor/);
       expect(decision.body).toMatch(/14416/);

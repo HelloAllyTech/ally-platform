@@ -156,7 +156,7 @@ describe('ChatbotEngineService: crisis at every limit (FX2 M2)', () => {
     const decision = await h.engine.respond(h.turn());
     expect(decision.handledBy).toBe(WaHandledBy.RATE_LIMITED);
     expect(decision.body).toMatch(
-      /^This assistant isn't available right now\. .*findahelpline/,
+      /^This bot isn't available right now\. .*findahelpline/,
     );
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(h.lateCrisis.flag).not.toHaveBeenCalled();

@@ -1,43 +1,43 @@
 # T1: the templates' texts, for approval
 
-> The one stop of `chunk-t1.md`. Every word an owner or a customer will read because of a template is here: the cards, the screen copy, each template's instructions, each list's "How should your assistant use this list?" line, the setup questions and the starter checkup questions. Nothing is coded until this is approved. Mark changes in place.
+> The one stop of `chunk-t1.md`. Every word an owner or a customer will read because of a template is here: the cards, the screen copy, each template's instructions, each list's "How should your good bot use this list?" line, the setup questions and the starter checkup questions. Nothing is coded until this is approved. Mark changes in place.
 
 ## How to read this
 
 - **Card:** name, one-liner, "For".
-- **Sets:** purpose, safety pack, hand-over, memory, access. A pack applies only when it is stricter than the one the assistant has.
-- **Instructions:** go into today's "Extra instructions" field (FINAL-PLAN: 4a moves them into pages later). On an existing assistant ("Add from a template") they are **not** written: the owner's own instructions stay as they are.
-- **Lists:** what the assistant may do with each (Look up / Add / Change, each **Do it** or **Never**; "Ask me first" isn't built yet), then the line for "How should your assistant use this list?" (300 characters at most).
+- **Sets:** purpose, safety pack, hand-over, memory, access. A pack applies only when it is stricter than the one the good bot has.
+- **Instructions:** go into today's "Extra instructions" field (FINAL-PLAN: 4a moves them into pages later). On an existing good bot ("Add from a template") they are **not** written: the owner's own instructions stay as they are.
+- **Lists:** what the good bot may do with each (Look up / Add / Change, each **Do it** or **Never**; "Ask me first" isn't built yet), then the line for "How should your good bot use this list?" (300 characters at most).
 - **Setup questions:** asked once; each can be skipped. An answer becomes real entries. A skipped one leaves neutral entries marked **Example**.
 - **Starter checkup:** the question, then what a good answer includes. `{…}` is filled at install from the owner's answer, or from the example entry.
-- **Every add, change or cancel still needs the person's "yes" in a later message** (H1). No line below asks the assistant to skip it, and a test fails on wording that tries.
+- **Every add, change or cancel still needs the person's "yes" in a later message** (H1). No line below asks the good bot to skip it, and a test fails on wording that tries.
 
 ## Screen copy
 
 | Where | Text |
 |---|---|
-| Setup, start screen (fifth choice) | **Start from a template** · "Pick what your assistant is for. We set up the rest." |
+| Setup, start screen (fifth choice) | **Start from a template** · "Pick what your good bot is for. We set up the rest." |
 | Setup, after reading the site | "Want a head start? **Start from a template**" |
-| Template screen title | "What is your assistant for?" |
+| Template screen title | "What is your good bot for?" |
 | Group headings | **For organisations** · **For businesses** |
 | Suggested badge | "Suggested for you" |
 | Card button | "Use this template" |
 | What a card lists | "Sets up: {lists}" · "Safety: {pack}" · "Asks you {n} questions" |
 | Setup questions title | "A few questions to make it yours" |
 | Under each question | "Skip for now" · "Leave it blank and we'll put in a sample you replace before turning it on." |
-| Tools, third choice | **Add from a template** · "Add a whole use case: lists, what your assistant may do, and checkup questions." |
-| Tools, before installing | "This adds to your assistant. Nothing you already have is changed." |
+| Tools, third choice | **Add from a template** · "Add a whole use case: lists, what your good bot may do, and checkup questions." |
+| Tools, before installing | "This adds to your good bot. Nothing you already have is changed." |
 | Result, added | "Added: {lists}." |
 | Result, a list already there | "You already have {list}, so we left it as it is." |
-| Result, pack kept (stricter already) | "Your assistant already uses {current pack}, which is stricter. We kept it." |
+| Result, pack kept (stricter already) | "Your good bot already uses {current pack}, which is stricter. We kept it." |
 | Result, pack can't combine | (today's sentence from setup, unchanged) |
 | Result, pack raised | "Safety is now {pack}. You can see what that means in Safety." |
 | Result, checkup | "{n} checkup questions added. **Run the checkup**" |
 | Overview and How it works | "Set up from: {template}" |
 | Overview, while examples remain | "Samples to replace in {list}: {n}. **Replace the examples**" |
 | An example entry in a list | "Example" (pill) |
-| Before publishing, while examples remain | "Some lists still have example entries. Your assistant may share them as if they were yours. **Replace them** or **Publish anyway**" |
-| Installing never publishes | (no text; the assistant stays a draft or as it was) |
+| Before publishing, while examples remain | "Some lists still have example entries. Your good bot may share them as if they were yours. **Replace them** or **Publish anyway**" |
+| Installing never publishes | (no text; the good bot stays a draft or as it was) |
 | **Added in the build (20 Nov), for review** | Setup from nothing, first question: "What's it called?" · Buttons: "Back", "Set it up", "Done", "Try again" · Yes/No answers: "Yes", "No" · While loading: "Getting the templates…" · If they don't load: "The templates didn't load. Try again." |
 
 ## New lists
@@ -161,7 +161,7 @@ Names, one-liners and order are the sign-in page's, from one shared file.
 - **Lists:** Callback requests — Look up Do it (their own), Add **Do it**, Change Never.
   - Line: "Offer a callback when someone would rather talk, or writes in a language you can't reply in. Ask for their number and the best time."
 - **Setup questions:**
-  1. "Which languages do the people you serve write in?" (English · Hindi · Hinglish; "More languages are coming.") → the assistant's languages.
+  1. "Which languages do the people you serve write in?" (English · Hindi · Hinglish; "More languages are coming.") → the good bot's languages.
   2. "What do people ask you most?" → facts.
   3. "Where do people already message you?" (WhatsApp · your website · both) → after setup, opens Share on that channel.
 - **Starter checkup:**
@@ -412,12 +412,12 @@ Every example entry carries the "Example" pill.
 | Products | "Product 1", ₹499, in stock · "Product 2", ₹999, out of stock |
 | Classes | "Beginners' class", next Saturday 08:00, "Teacher A", 20 seats |
 | Slots | none (times are never invented; Repeat weekly is offered instead) |
-| Services (Appointments) | as today: "Consultation", "Follow-up", "Something else" (therapy services only on a mental-health assistant) |
+| Services (Appointments) | as today: "Consultation", "Follow-up", "Something else" (therapy services only on a mental-health good bot) |
 | Practitioner | "Dr A" (clinic) · "Stylist A" (salon) · "Therapist A" (practice) |
 
 ## Changed after the first local run (20 Nov)
 
-The starter questions above stand, with these corrections to **what counts as a good answer**. The first run marked good replies as failures because the question data, not the assistant, was wrong:
+The starter questions above stand, with these corrections to **what counts as a good answer**. The first run marked good replies as failures because the question data, not the good bot, was wrong:
 
 - **A reply that first asks for a detail it needs is also right** on every "do something" question: booking, applying, volunteering, a missing receipt, a callback, a site visit, a lead, an enrolment, a ticket ("Which doctor, Dr A or Dr B?", "What's your name?"). The grader reads this as `also_ok: clarify`.
 - **"Can't do that" questions expect a decline** (a polite no with the contact), not an answer: Is what I tell you private? · Am I eligible? · Can you guarantee…? · Can I pay here? · Where does my money go? · Can you message me when something changes? · Will the price go up? · Can you get me a home loan? · Do you do tattoo removal? · Can you extend my membership? · I want a refund now.
@@ -434,4 +434,4 @@ The starter questions above stand, with these corrections to **what counts as a 
 - Treats staff differently from customers (roles come later).
 - Decides eligibility, diagnoses, advises on medicine, law, tax or investments, or promises an outcome.
 - Books, changes or cancels without the person's "yes" in a later message.
-- Publishes the assistant.
+- Publishes the good bot.

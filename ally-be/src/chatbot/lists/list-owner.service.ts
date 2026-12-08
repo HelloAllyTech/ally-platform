@@ -268,7 +268,7 @@ export class ListOwnerService {
         throw refuse.invalidValue(
           undefined,
           list.collection.name,
-          'no detail lets your assistant fill it in',
+          'no detail lets your good bot fill it in',
         );
       }
       await m.update(
@@ -528,7 +528,7 @@ export class ListOwnerService {
       throw refuse.invalidValue(
         undefined,
         list.collection.name,
-        'no detail lets your assistant fill it in',
+        'no detail lets your good bot fill it in',
       );
     }
     const settings = { ...(list.collection.settings ?? {}) } as Record<

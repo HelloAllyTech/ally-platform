@@ -48,7 +48,7 @@ export const SAFETY_PACKS_COPY = {
     title: (name: string, version: number) => `${name}, version ${version}`,
     readOnly: "Released versions can't be changed. Start a new draft to change it.",
     fields: {
-      rules: "Rules given to the assistant (one per line)",
+      rules: "Rules given to the good bot (one per line)",
       always: "Always (shown to owners, one per line)",
       never: "Never (shown to owners, one per line)",
       atRisk: "If someone is at risk (shown to owners, one per line)",

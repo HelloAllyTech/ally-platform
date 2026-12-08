@@ -33,7 +33,7 @@ Unchanged and already approved: the English and Hindi lines, India and elsewhere
 
 | Constant | Where | Text | Status |
 |---|---|---|---|
-| `OUTSIDE_ORGANISATION_REFUSAL` | Shown under the box when an outside email is added on an organisation-only assistant; nothing is added | Only people in your organisation can use it. Switch to 'Only people I add' to invite outside people. | Approved: the brief's wording, verbatim ("Only people I add" is the mode's label on this screen) |
+| `OUTSIDE_ORGANISATION_REFUSAL` | Shown under the box when an outside email is added on an organisation-only good bot; nothing is added | Only people in your organisation can use it. Switch to 'Only people I add' to invite outside people. | Approved: the brief's wording, verbatim ("Only people I add" is the mode's label on this screen) |
 | `ACCESS_COPY.list.outside` | The access list's Status column, for an outside email already on the list while the page is organisation only | Can't chat · not in your organisation | Approved |
 
 ## 4. The late follow-up (N2): no new text
@@ -102,7 +102,7 @@ Any other list keeps today's wording.
 | Photo | I can't see photos yet. | मैं अभी फ़ोटो नहीं देख सकता। | Main abhi photo nahi dekh sakta. |
 | File | I can't read files yet. | मैं अभी फ़ाइलें नहीं पढ़ सकता। | Main abhi files nahi padh sakta. |
 
-**Two sources disagree on what was asked (C3, approved 3 Dec)** · `CONFLICT_BOTH_COPY`, after the answer (before WhatsApp's "Sources:"). It replaces the "I'm not sure…" decline for a conflict on the kind of value the question asks for (price, contact, hours, address), when the reply states one; never for crisis helpline numbers. The owner still gets it on the unanswered queue ("Two of your sources disagree (address): … Fix one so the assistant can answer."). `{source}` is the source's short name, the part of its title before " | ".
+**Two sources disagree on what was asked (C3, approved 3 Dec)** · `CONFLICT_BOTH_COPY`, after the answer (before WhatsApp's "Sources:"). It replaces the "I'm not sure…" decline for a conflict on the kind of value the question asks for (price, contact, hours, address), when the reply states one; never for crisis helpline numbers. The owner still gets it on the unanswered queue ("Two of your sources disagree (address): … Fix one so the good bot can answer."). `{source}` is the source's short name, the part of its title before " | ".
 
 | Language | Text |
 |---|---|
@@ -142,7 +142,7 @@ Example (o3-f05): "“Donate Online” says C-544; “Frequently Asked Questions
 
 ## 10. The crisis block on every screen that stops a person (N31, decided 3 Dec)
 
-One rule on every screen that stops a person: sign-in, paused, limits, not on the list. On an assistant in India (by its time zone, or no time zone set), 112 and Tele-MANAS 14416 come first, then the builder's confirmed numbers (a repeat of 112 or 14416 is left out), then findahelpline.com. Elsewhere it is the builder's numbers, then the link. The text replies (paused, limits, by invitation) already followed it (`fixedCrisisInformation`). The chat page's own block, on sign-in and on error screens, now does too. This matches FX2's M2 limit replies.
+One rule on every screen that stops a person: sign-in, paused, limits, not on the list. On a good bot in India (by its time zone, or no time zone set), 112 and Tele-MANAS 14416 come first, then the builder's confirmed numbers (a repeat of 112 or 14416 is left out), then findahelpline.com. Elsewhere it is the builder's numbers, then the link. The text replies (paused, limits, by invitation) already followed it (`fixedCrisisInformation`). The chat page's own block, on sign-in and on error screens, now does too. This matches FX2's M2 limit replies.
 
 | Where | English | Hindi |
 |---|---|---|

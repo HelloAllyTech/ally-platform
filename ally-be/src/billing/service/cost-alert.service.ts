@@ -150,7 +150,7 @@ export class CostAlertService implements OnModuleInit, OnApplicationBootstrap {
         CostAlertKind.CONVERSATION_COST,
         row.conversationId,
         now,
-        `One conversation has cost ${usd(row.cost)} (assistant ${row.chatbotId}, conversation ${row.conversationId}).`,
+        `One conversation has cost ${usd(row.cost)} (good bot ${row.chatbotId}, conversation ${row.conversationId}).`,
         {
           conversationId: row.conversationId,
           chatbotId: row.chatbotId,

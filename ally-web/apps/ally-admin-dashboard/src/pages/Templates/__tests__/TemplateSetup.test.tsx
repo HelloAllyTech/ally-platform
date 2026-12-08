@@ -159,7 +159,7 @@ describe("TemplateResult", () => {
     );
     expect(
       screen.getByText(
-        "Your assistant already uses Mental health safety, which is stricter. We kept it.",
+        "Your good bot already uses Mental health safety, which is stricter. We kept it.",
       ),
     ).toBeTruthy();
   });

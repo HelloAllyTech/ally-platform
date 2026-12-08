@@ -33,21 +33,20 @@ export const INVITE_ONLY: Record<
 > = {
   en: {
     withContact:
-      'This assistant is by invitation. Please contact {organisation} at {contact}.',
-    withoutContact:
-      'This assistant is by invitation. Please contact {organisation}.',
+      'This bot is by invitation. Please contact {organisation} at {contact}.',
+    withoutContact: 'This bot is by invitation. Please contact {organisation}.',
   },
   hi: {
     withContact:
-      'यह सहायक केवल आमंत्रित लोगों के लिए है। कृपया {organisation} से {contact} पर संपर्क करें।',
+      'यह बॉट केवल आमंत्रित लोगों के लिए है। कृपया {organisation} से {contact} पर संपर्क करें।',
     withoutContact:
-      'यह सहायक केवल आमंत्रित लोगों के लिए है। कृपया {organisation} से संपर्क करें।',
+      'यह बॉट केवल आमंत्रित लोगों के लिए है। कृपया {organisation} से संपर्क करें।',
   },
   'hi-latn': {
     withContact:
-      'Yeh assistant sirf invite kiye gaye logon ke liye hai. Kripya {organisation} se {contact} par sampark karein.',
+      'Yeh bot sirf invite kiye gaye logon ke liye hai. Kripya {organisation} se {contact} par sampark karein.',
     withoutContact:
-      'Yeh assistant sirf invite kiye gaye logon ke liye hai. Kripya {organisation} se sampark karein.',
+      'Yeh bot sirf invite kiye gaye logon ke liye hai. Kripya {organisation} se sampark karein.',
   },
 };
 

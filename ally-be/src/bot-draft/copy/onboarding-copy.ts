@@ -8,7 +8,7 @@ import type { CrawlProblem } from '../type/bot-draft.type';
 export const ONBOARDING_COPY = {
   /** The lead alert for a "Bring in customers" assistant (copy §24, chunk 20a-2). */
   leadAlert: {
-    subject: 'New enquiry from your assistant',
+    subject: 'New enquiry from your good bot',
     body: '{name} asked about {topic}. Phone: {phone}. {summary} Open the conversation: {link}',
     someone: 'Someone',
     yourServices: 'your services',

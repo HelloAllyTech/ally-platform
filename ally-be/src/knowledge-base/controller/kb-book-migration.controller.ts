@@ -109,7 +109,7 @@ export class KbBookMigrationController {
       .map((s) => s.trim())
       .filter(Boolean);
     if (ids.some((id) => !UUID.test(id))) {
-      throw new BadRequestException('ids must be assistant ids (uuids).');
+      throw new BadRequestException('ids must be good bot ids (uuids).');
     }
     return this.migration.plan(
       {

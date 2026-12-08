@@ -50,9 +50,9 @@ export const RESPONDER_AGREEMENT_VERSION = 'v2-interim';
 // COPY: needs approval (TF1 round 2, Saathi B-10). Interim terms until Sandeep approves the final
 // text; replace them, and bump the version, when he does.
 export const RESPONDER_AGREEMENT_TEXT = `Interim terms, until the final version is approved.
-When you reply to people through this assistant, you agree to:
+When you reply to people through this good bot, you agree to:
 - reply kindly and plainly, and say you are a person from the team when you take over;
 - never give medical, legal or financial advice, or a diagnosis;
-- pass on anyone who may be at risk at once, following the assistant's crisis guidance, and tell them to call 112 if they are in danger;
+- pass on anyone who may be at risk at once, following the good bot's crisis guidance, and tell them to call 112 if they are in danger;
 - keep every chat confidential: never share what people tell you outside the team;
-- hand the chat back to the assistant when you are done.`;
+- hand the chat back to the good bot when you are done.`;

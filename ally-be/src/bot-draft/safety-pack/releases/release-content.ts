@@ -311,7 +311,7 @@ export function noticeText(input: {
   if (ruleChanges.added.length || ruleChanges.removed.length) {
     // COPY: needs approval
     lines.push(
-      `Rules given to your assistant: ${ruleChanges.added.length} added, ${ruleChanges.removed.length} removed.`,
+      `Rules given to your good bot: ${ruleChanges.added.length} added, ${ruleChanges.removed.length} removed.`,
     );
   }
   // GR1 (TEXTS-GR1.md, added.staff.notice, approved 4 Dec).

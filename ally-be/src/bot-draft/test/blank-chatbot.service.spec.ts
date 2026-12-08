@@ -92,7 +92,7 @@ describe('BlankChatbotService', () => {
       );
     });
 
-    it("names it 'Untitled assistant' until it is named (UX2)", async () => {
+    it("names it 'Untitled good bot' until it is named (UX2)", async () => {
       // Was "Your new Ally Chatbot DDMMYY" and a count: the same name on every owner's draft, and
       // in Try it's replies.
       const h = harness({
@@ -100,7 +100,7 @@ describe('BlankChatbotService', () => {
       });
       await h.service.createOrReuse();
       expect(h.drafts.create).toHaveBeenCalledWith({
-        name: 'Untitled assistant',
+        name: 'Untitled good bot',
         blank: true,
       });
     });

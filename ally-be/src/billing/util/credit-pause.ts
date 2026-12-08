@@ -62,7 +62,7 @@ export const OWNER_CREDITS_MESSAGES: Record<CreditPauseKind, string> = {
   feed_off:
     'Usage tracking is temporarily unavailable, so this cannot run right now. Try again in a few minutes.',
   no_payer:
-    'This assistant has no billing account yet, so this cannot run. Ally will set one up.',
+    'This good bot has no billing account yet, so this cannot run. Ally will set one up.',
   ledger_unavailable:
     'Credits could not be checked just now. Try again in a few minutes.',
 };

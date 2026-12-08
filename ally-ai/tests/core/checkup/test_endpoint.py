@@ -66,5 +66,5 @@ def test_grade_reads_each_cited_passage_once(client):
     assert graded.call_args.kwargs["sources"] == [
         *["[Fees] First consultation: Rs. 1,800."] * 3,
         "[When it doesn't know] Please call +91 20 0000 4400.",
-        "[The assistant's own setup] You cover services, fees and booking.",
+        "[The good bot's own setup] You cover services, fees and booking.",
     ]

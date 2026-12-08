@@ -50,12 +50,12 @@ export const BUILDER_CAPABILITIES: BuilderCapability[] = [
     id: 'billing',
     name: 'Costs, tokens, plans and seats',
     whatItIs:
-      'What every assistant costs Ally (each AI call and WhatsApp message priced from a versioned ' +
+      'What every good bot costs Ally (each AI call and WhatsApp message priced from a versioned ' +
       'model list), token allowances for custom logins, and plans, seats and monthly limits for ' +
       'chatbot creators, checked before each run with crisis replies always going out.',
     reuseWhen:
       'Something needs to know what an AI call or a WhatsApp message cost, to meter or cap usage ' +
-      'per customer or per assistant, to add a plan, a seat type or a limit, or to price a new model.',
+      'per customer or per good bot, to add a plan, a seat type or a limit, or to price a new model.',
     extendVia:
       'A new metered call: send it inside a usage context (billing/context/usage-context.ts) and map ' +
       'its ally-ai endpoint in ENDPOINT_USAGE_KIND. A new limit: a counter subject in LimitsService.',
@@ -715,15 +715,15 @@ export const BUILDER_CAPABILITIES: BuilderCapability[] = [
     id: 'assistant-copilot',
     name: 'Assistant copilot (saved copilot, interview and book of knowledge)',
     whatItIs:
-      'One saved copilot per assistant that runs the setup interview for a new assistant, edits its ' +
+      'One saved copilot per good bot that runs the setup interview for a new good bot, edits its ' +
       'settings through the same field list the build form uses, adds and tidies its knowledge ' +
       '(chapters and passages), and records every change with Undo. Dark until switched on.',
     reuseWhen:
-      'A request wants AI help building or changing one assistant, a guided setup interview, a ' +
-      "change history with Undo for an assistant, or a way to organise an assistant's knowledge " +
+      'A request wants AI help building or changing one good bot, a guided setup interview, a ' +
+      "change history with Undo for a good bot, or a way to organise a good bot's knowledge " +
       'into chapters.',
     extendVia:
-      'A new assistant setting: add it to the config field list (config-fields.ts) so the form and ' +
+      'A new good bot setting: add it to the config field list (config-fields.ts) so the form and ' +
       'the copilot share it. A new copilot tool: add it to the tools service and its registry row.',
     modules: [
       'ally-be:src/assistant-copilot',
@@ -742,13 +742,13 @@ export const BUILDER_CAPABILITIES: BuilderCapability[] = [
   },
   {
     id: 'assistant-onboarding',
-    name: 'New assistant setup (onboarding)',
+    name: 'New good bot setup (onboarding)',
     whatItIs:
       'A guided setup that reads a business website or documents, shows what it learned with ' +
-      'sources, turns on a safety pack, asks only about gaps, offers designs, builds the assistant ' +
+      'sources, turns on a safety pack, asks only about gaps, offers designs, builds the good bot ' +
       'and publishes its bot page. A builder in ally-ai proposes changes; the draft service applies them.',
     reuseWhen:
-      'A request wants to create an assistant from a website, or a guided, step-by-step way for a ' +
+      'A request wants to create a good bot from a website, or a guided, step-by-step way for a ' +
       'business owner to set one up.',
     extendVia:
       'The draft step machine and BotDraftService (later steps are added, not forked).',
