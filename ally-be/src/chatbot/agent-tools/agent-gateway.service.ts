@@ -17,6 +17,7 @@ import { ToolRunStatus } from '../entity/tool-run.entity';
 import type { ChatbotSettingsOverride } from '../type/chatbot.type';
 import { AgentRunTokenService } from './agent-run-token.service';
 import { abilityFor } from './list-tools';
+import { SEND_MEDIA } from './send-media.tool';
 import type { WriteOffer } from './list-consent';
 import { ListToolsService } from './list-tools.service';
 import {
@@ -97,6 +98,9 @@ export class AgentGatewayService {
       throw new ForbiddenException(`This run may not call ${name}`);
     }
     if (
+      // MM1: `send_media` is on while the library has published, active items, not by `abilities`.
+      // The token names it only then, and the tool itself refuses anything not offerable.
+      name !== SEND_MEDIA &&
       abilityFor(await this.storedSettings(claims.chatbotId), name) !==
         'do_it' &&
       // TF1 B4: a request's withdraw-only change, allowed while Change is Never.

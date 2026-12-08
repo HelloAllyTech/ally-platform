@@ -60,7 +60,8 @@ export interface InboundWhatsAppMedia {
  * `whatsappMediaProblem` checks Meta's limits before anything is sent.
  */
 export interface WhatsAppMedia {
-  kind: 'image' | 'document';
+  /** MM1 adds video and audio (the assistant's media library). Audio carries no caption. */
+  kind: 'image' | 'document' | 'video' | 'audio';
   link: string;
   mimeType: string;
   sizeBytes: number;
@@ -82,6 +83,21 @@ export const WHATSAPP_MEDIA_LIMITS = {
   image: {
     maxBytes: 5 * 1024 * 1024,
     mimeTypes: ['image/jpeg', 'image/png'],
+  },
+  // MM1: the library stores MP4 (H.264 + AAC) and M4A, which both routes take, up to 16 MB.
+  video: {
+    maxBytes: 16 * 1024 * 1024,
+    mimeTypes: ['video/mp4', 'video/3gpp'],
+  },
+  audio: {
+    maxBytes: 16 * 1024 * 1024,
+    mimeTypes: [
+      'audio/mp4',
+      'audio/aac',
+      'audio/mpeg',
+      'audio/amr',
+      'audio/ogg',
+    ],
   },
   document: {
     maxBytes: WHATSAPP_DOCUMENT_MAX_BYTES,
@@ -113,6 +129,9 @@ export function whatsappMediaProblem(media: WhatsAppMedia): string | null {
   }
   if ((media.caption ?? '').length > WHATSAPP_MEDIA_LIMITS.caption) {
     return 'caption too long';
+  }
+  if (media.kind === 'audio' && media.caption?.trim()) {
+    return 'audio takes no caption';
   }
   if ((media.filename ?? '').length > WHATSAPP_MEDIA_LIMITS.filename) {
     return 'filename too long';

@@ -1,3 +1,6 @@
+import { MediaDeliveryService } from '../../chatbot/media/media-delivery.service';
+import type { SendableMedia } from '../../chatbot/media/media-library.service';
+import { MEDIA_NOT_SENT } from '../../chatbot/media/media-copy';
 import { usageContext } from 'src/billing/context/usage-context';
 import { ConsentLedgerService } from '../outbound/contacts/consent-ledger.service';
 import {
@@ -224,6 +227,8 @@ export class WhatsAppInboundService {
     @Optional() private readonly answerConflict?: AnswerConflictService,
     // BT1: taps (list rows, reply buttons, typed numbers) and a reply's chips and cards.
     @Optional() private readonly actions?: ActionsService,
+    // MM1: a reply's library file. Optional so older wiring still builds the service.
+    @Optional() private readonly mediaDelivery?: MediaDeliveryService,
     @Optional() private readonly parts?: ActionPartsService,
     // WA-A: voice notes, images and documents. Optional for the specs: without it, as before.
     @Optional() private readonly media?: WaMediaService,
@@ -639,7 +644,7 @@ export class WhatsAppInboundService {
         },
         channel: {
           type: 'whatsapp',
-          capabilities: { maxReplyChars: 4096, streaming: false },
+          capabilities: { maxReplyChars: 4096, streaming: false, media: true },
         },
         // The Agents v2 run's thread and the message its run id is derived from.
         conversationId: conversation.id,
@@ -749,9 +754,27 @@ export class WhatsAppInboundService {
         text: inbound.text,
         language: contact.locale,
       });
+      // MM1: the library file the run chose, if this reply may carry one. Chosen before the reply
+      // goes, since a recording's caption (WhatsApp shows none on audio) ends the reply's text.
+      const libraryFile =
+        this.mediaDelivery && decision.agent?.runId
+          ? await this.mediaDelivery.forReply({
+              chatbotId: chatbot.id,
+              conversationId: conversation.id,
+              contactId: sharedContactId ?? null,
+              decision,
+              question: said,
+              channel: 'whatsapp',
+              record: false,
+            })
+          : null;
+      const audioCaption =
+        libraryFile?.kind === 'audio' && libraryFile.caption?.trim()
+          ? `\n_${libraryFile.caption.trim().replace(/_/g, ' ')}_`
+          : '';
       // The name is still kept on the first reply; only its notice waits (FX1 N26).
       const body = [
-        firstBody,
+        audioCaption ? `${firstBody}${audioCaption}` : firstBody,
         firstReply ? null : nameNotice?.notice,
         consentQuestion,
       ]
@@ -818,6 +841,19 @@ export class WhatsAppInboundService {
           inboundId,
           number.creds,
         );
+      }
+      // MM1: then the library file, as its own native message (the reply text always goes first).
+      if (libraryFile) {
+        await this.sendLibraryFile(libraryFile, {
+          chatbotId: chatbot.id,
+          contact,
+          conversation,
+          inReplyToId: inboundId,
+          creds: number.creds,
+          runId: decision.agent?.runId ?? null,
+          question: said,
+          reply: body,
+        });
       }
       // Stage 5: two sources disagreed; the owner gets a question naming them. The generic gap
       // row below is then ignored (one row per message).
@@ -902,6 +938,10 @@ export class WhatsAppInboundService {
           { id: row.id },
           { providerMessageId, status: WaMessageStatus.SENT },
         );
+        // MM1: the Inbox shows the document itself, titled ("Sent: {title}").
+        if (await this.sharedStore?.sync([row.id]).catch(() => false)) {
+          await this.media.attachSourceFile(row.id, doc);
+        }
       } catch (error) {
         const reason = error instanceof Error ? error.message : 'unknown error';
         this.logger.warn(`Source file not sent: ${reason}`);
@@ -915,6 +955,78 @@ export class WhatsAppInboundService {
         }
       } finally {
         if (rowId) void this.sharedStore?.sync([rowId]);
+      }
+    }
+  }
+
+  /**
+   * MM1: one library file after the reply, saved as its own message like any other reply (so the
+   * Inbox shows it, titled, with ticks) and recorded as sent only once it went. Never throws: the
+   * reply has gone; a file that can't go is recorded as failed on its row.
+   */
+  private async sendLibraryFile(
+    item: SendableMedia,
+    ctx: {
+      chatbotId: string;
+      contact: WaContact;
+      conversation: WaConversation;
+      inReplyToId: string;
+      creds: WaNumberCredentials | undefined;
+      runId: string | null;
+      question: string;
+      reply: string;
+    },
+  ): Promise<void> {
+    if (!this.media || !this.mediaDelivery) return;
+    let rowId: string | undefined;
+    try {
+      const row = await this.messageRepository.save(
+        this.messageRepository.create({
+          conversationId: ctx.conversation.id,
+          contactId: ctx.contact.id,
+          direction: WaMessageDirection.OUTBOUND,
+          body: item.title,
+          handledBy: WaHandledBy.MEDIA,
+          status: WaMessageStatus.QUEUED,
+          inReplyToId: ctx.inReplyToId,
+        }),
+      );
+      rowId = row.id;
+      const { providerMessageId } = await this.media.sendLibraryMedia(
+        waAddressOf(ctx.contact),
+        item,
+        ctx.creds,
+      );
+      await this.messageRepository.update(
+        { id: row.id },
+        { providerMessageId, status: WaMessageStatus.SENT },
+      );
+      await this.mediaDelivery.recordSent(item, {
+        chatbotId: ctx.chatbotId,
+        conversationId: ctx.conversation.id,
+        runId: ctx.runId,
+        channel: 'whatsapp',
+        question: ctx.question,
+        reply: ctx.reply,
+      });
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : 'unknown error';
+      this.logger.warn(`Library file not sent: ${reason}`);
+      if (rowId) {
+        await this.messageRepository
+          .update(
+            { id: rowId },
+            {
+              status: WaMessageStatus.FAILED,
+              errorMessage: MEDIA_NOT_SENT.refused,
+            },
+          )
+          .catch(() => undefined);
+      }
+    } finally {
+      if (rowId) {
+        const copied = await this.sharedStore?.sync([rowId]).catch(() => false);
+        if (copied !== false) await this.media.attachLibraryFile(rowId, item);
       }
     }
   }

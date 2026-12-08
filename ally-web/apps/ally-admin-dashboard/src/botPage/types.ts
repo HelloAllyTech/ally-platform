@@ -157,6 +157,30 @@ export interface PublicCitation {
   pages?: string;
 }
 
+/**
+ * MM1: a file the assistant sent with a reply, from the owner's library. Its links are signed for
+ * an hour; the caption and photo description are the owner's words.
+ */
+export interface PublicMedia {
+  id: string;
+  kind: "image" | "video" | "audio" | "document";
+  title: string;
+  caption: string | null;
+  alt: string | null;
+  /** The main file (image: JPEG; video: MP4; audio: M4A; a PDF). */
+  url: string;
+  /** Images: a WebP 1600 px wide, to show on the page. */
+  pageUrl: string | null;
+  /** Videos: the poster, a WebP. */
+  posterUrl: string | null;
+  fileName: string;
+  /** Already worded for the person, e.g. "240 KB". */
+  size: string;
+  durationSec: number | null;
+  width: number | null;
+  height: number | null;
+}
+
 export interface PublicMessage {
   id: string;
   /** `agent_human`: a team member replying from the inbox (chunk 11a). */
@@ -173,6 +197,8 @@ export interface PublicMessage {
   /** TF1 round 2 (Sahyog N-11): the card and parts the reply showed, drawn again after a reload. */
   confirmation?: PublicConfirmation;
   parts?: ReplyParts;
+  /** MM1: the file sent with an assistant's reply. */
+  media?: PublicMedia;
 }
 
 export interface PublicFinal {
@@ -202,6 +228,8 @@ export interface PublicFinal {
   /** UX2 (§8): the memory consent question, as its own card with two buttons. */
   /** FX1 N27: `yes` and `no` only on a question; a notice that memory is on has neither. */
   consent?: { messageId: string; text: string; yes?: string; no?: string };
+  /** MM1: a file from the owner's library, shown under the reply. */
+  media?: PublicMedia;
 }
 
 /**

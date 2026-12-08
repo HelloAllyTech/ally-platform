@@ -1,3 +1,4 @@
+import type { SendableMedia } from '../../chatbot/media/media-library.service';
 import { Inject, Injectable, Optional } from '@nestjs/common';
 import { usageContext } from 'src/billing/context/usage-context';
 import { UsageChannel, UsageKind } from 'src/billing/enum/billing.enum';
@@ -250,6 +251,91 @@ export class WaMediaService {
         filename: (doc.fileName ?? `${doc.title}.pdf`).slice(0, 240),
       },
       creds,
+    );
+  }
+
+  /**
+   * MM1: one library file to the person, as a native image, video, audio or document message, by
+   * a 10-minute signed link (a fresh link each send, so Meta's 10-minute cache never serves an old
+   * file). Throws like `sendMedia`; the caller records a failure on the message.
+   */
+  async sendLibraryMedia(
+    to: string,
+    item: SendableMedia,
+    creds: WaNumberCredentials | undefined,
+  ): Promise<{ providerMessageId: string }> {
+    if (!this.provider.sendMedia || !this.s3) {
+      throw new Error('Files cannot be sent from this environment');
+    }
+    const link = await this.s3.generatePresignedUrl({
+      bucket: item.bucket,
+      key: item.keys.main,
+      operation: 'get',
+      expiresIn: WA_MEDIA_SIGNED_SECONDS,
+    });
+    return this.provider.sendMedia(
+      to,
+      {
+        kind: item.kind,
+        link,
+        mimeType: item.mimeType,
+        sizeBytes: item.mainBytes,
+        ...(item.kind !== 'audio' && item.caption?.trim()
+          ? { caption: item.caption.trim().slice(0, 1024) }
+          : {}),
+        ...(item.kind === 'document'
+          ? { filename: (item.fileName || `${item.title}.pdf`).slice(0, 240) }
+          : {}),
+      },
+      creds,
+    );
+  }
+
+  /** MM1: a sent source document on its message's shared copy, so the Inbox shows the file. */
+  async attachSourceFile(
+    messageId: string,
+    doc: {
+      title: string;
+      bucket: string;
+      key: string;
+      fileName: string | null;
+      contentType: string;
+      sizeBytes: number;
+    },
+  ): Promise<void> {
+    await this.attach(
+      { inboundId: messageId, copied: Promise.resolve(true) },
+      {
+        kind: 'document',
+        key: doc.key,
+        bucket: doc.bucket,
+        mimeType: doc.contentType,
+        sizeBytes: doc.sizeBytes,
+        filename: doc.fileName,
+        libraryTitle: doc.title,
+      },
+    );
+  }
+
+  /** MM1: the library file on its sent message's shared copy, so the Inbox shows it. */
+  async attachLibraryFile(
+    messageId: string,
+    item: SendableMedia,
+  ): Promise<void> {
+    const attachment: WaAttachment = {
+      kind: item.kind,
+      key: item.keys.main,
+      mimeType: item.mimeType,
+      sizeBytes: item.mainBytes,
+      filename: item.kind === 'document' ? item.fileName || null : null,
+      caption: item.caption ?? null,
+      durationSec: item.durationSec ?? null,
+      libraryTitle: item.title,
+      libraryId: item.id,
+    };
+    await this.attach(
+      { inboundId: messageId, copied: Promise.resolve(true) },
+      attachment,
     );
   }
 

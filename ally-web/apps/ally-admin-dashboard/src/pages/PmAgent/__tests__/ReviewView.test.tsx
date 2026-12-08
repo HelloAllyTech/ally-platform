@@ -23,7 +23,11 @@ const h = vi.hoisted(() => {
     toastFn,
     cards: { current: [] as unknown[] },
     cardsError: { current: false },
-    accept: ok({ undoUntil: new Date(Date.now() + 10_000).toISOString() }),
+    // The deadline is made when accept is called, not when this file loads: on a slow machine
+    // the file can take over 9 s to reach the test, and the undo window was clamped to 1 s.
+    accept: vi.fn(() => ({
+      unwrap: () => Promise.resolve({ undoUntil: new Date(Date.now() + 10_000).toISOString() }),
+    })),
     undo: ok(),
     reject: ok(),
     reason: ok(),
