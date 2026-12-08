@@ -1,0 +1,78 @@
+# Chunk OX1 notes: a professional builder (redesigned workspace, copilot, exact answers)
+
+> In progress. Started from master `01cd7057c` on 8 Dec 2026, branch `feat/agents-v2-ox1`.
+> - Step 0: `OX1-STEP0.md`.
+> - Capability map: `OX1-CAPABILITIES.md`.
+> - Teardown: `OX1-TEARDOWN.md`.
+> - Directions and mock: `OX1-DIRECTIONS.md` and `ox1/mock/`.
+>
+> The code map, how to test, and "For MG1" are written at the end.
+
+## Decisions
+
+### Stop 1 (8 Dec 2026, Shehbaz)
+
+- **D1: the capability map.** Approved with changes:
+  - **Scope.** The copilot covers the five owner jobs only (set up, fix an answer, add something new, check safety, see how it's doing). That is 13 tools.
+  - **Moved to Guide** (MG1 can revisit):
+    - list entries;
+    - campaign test sends, sends, pause and cancel;
+    - contact opt-outs;
+    - WhatsApp template submits;
+    - budget moves and top-ups;
+    - Ally support access;
+    - removing, archiving or leaving the assistant;
+    - custom domain removal;
+    - the crisis reply wording (the copilot never writes it).
+  - **Moved to plain Change:**
+    - routine list rules and settings;
+    - chat page settings;
+    - anything staged and undoable.
+  - **Change+confirm only for:**
+    - going live or resuming, and pausing;
+    - who can chat (page and WhatsApp);
+    - removing a source or document;
+    - team invites, roles and removals;
+    - cost-raising settings (model, retrieval);
+    - the safety pack and privacy-and-risk settings (loosening is owner-only).
+  - **Final counts:**
+
+    | Group | Settings |
+    |---|---|
+    | Change | 85 |
+    | Change+confirm | 25 |
+    | Guide | 62 |
+    | Never | 9 |
+    | Not a setting | 3 |
+
+  - Open points O1–O4 are in `OX1-CAPABILITIES.md`.
+- **D2: Create.** With the copilot off, Create keeps the current wizard and lands in the new workspace after it. With the copilot on, Create is copilot-led, and `?classic` is kept for one release. The no-credits and paused-indexing states are designed as part of Create: no endless "Thinking…".
+- **D3: ship with the flag off.** The new workspace ships with the navigator, Edit by hand, the test column, Exact answers, gaps and Used chips. Only the copilot column waits for `ASSISTANT_COPILOT_ENABLED`.
+- **D4: the six answer paths.** All six live owner-answer paths go through the staged store, with a "1 change waiting · Publish" toast.
+  - An assistant that isn't live yet needs no Publish step.
+  - A responder's correction waits for an editor to publish, and the toast says so.
+- **D5: crisis numbers.** A registry for each number's source and last-checked date, plus a CI parity test. National numbers stay in code.
+- **D6: first commit after Stop 2.**
+  - Loosening `audienceAge`, `retentionDays`, `alertPolicy`, `crisisResumeRule` and `waitBeforeNoOneAvailableMinutes` is owner-only, enforced on the server.
+  - The copilot stops writing the crisis reply text.
+  - The four screen/server permission mismatches and the safety-pack undo bug are logged for FX3 (below). A tool that touches one of them uses the stricter rule.
+- **D7: per-person copilot threads.**
+- **D8: pausing.** Pause and go live stay editor-level. Pausing uses a light confirm; going live and resuming keep the stronger confirm and the go-live checks.
+- **D9: two PRs, neither merged without review.**
+  - (a) the D6 fix, exact answers, the propose → approve → compare loop, tools and evals;
+  - (b) the screens, gaps, Used chips and crisis dates.
+- **D10: the ease test.** Shehbaz names the tester before the end; plan for one colleague who has never seen Ally, with Shehbaz as second.
+
+## For FX3 (logged per D6; not fixed in OX1)
+
+1. **Safety terms:** the screen shows the button to editors, but the server is owner-only (`AH/sections/Settings.tsx:76`; `go-live.controller.ts:100`).
+2. **GR1 "switch back on":** the screen requires Owner, the server allows Editor (`safety-rules.service.ts:52-56`). OX1 tools use Owner.
+3. **Helpline confirm:** any editor can do it, though a code comment says owner only (`chatbot-settings.service.ts:202-203`). OX1 keeps it Guide.
+4. **Page limits:** the inputs stay enabled for editors when an author has locked costs (`AH/sections/Page.tsx:313`). OX1 tools use the lock.
+5. **Safety-pack undo:** undoing back to a less strict pack fails with `reason_required` (`config-registry.service.ts:948-952`); the History tab refuses it outright (`assistant-home.service.ts:417`).
+
+## For Q5 (answer quality and speed; not built here)
+
+- **An owner's answer only works after indexing.** The hours typed in Create step 3 went into a document waiting for indexing, so Try it said "I don't have that information" (`OX1-STEP0.md` A20). Exact answers fix this for exact questions; retrieval timing is Q5's.
+- **The 20a-2 change prompt (`ally_ai_builder_change`) drops facts.** "Open 9 am to 6 pm on Saturdays" became "state the hours as provided" (A7). That path is retired by the new tools, but keep the case as an eval.
+- **First-question search latency** on a new assistant.

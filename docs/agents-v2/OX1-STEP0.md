@@ -311,6 +311,8 @@ They run in CI against a recorded model, and nightly live. Plus API tests for ac
 
 ## 10. Decisions for Shehbaz
 
+> **Answered at Stop 1 (8 Dec).** All ten were approved, D1 with changes. The answers are in `CHUNK-OX1-NOTES.md` → Decisions, and the regrouped map is in `OX1-CAPABILITIES.md` (13 tools: Change 85, Change+confirm 25, Guide 62, Never 9). The table below is kept as asked.
+
 | # | Question | Recommendation |
 |---|---|---|
 | D1 | Approve the capability grouping in `OX1-CAPABILITIES.md`? In particular, 60 "stronger confirm" rows is a lot. | Approve, moving routine list and page edits down to Change; keep stronger confirm for pause/resume, access, sends, removals, team, budget |
