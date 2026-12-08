@@ -40,6 +40,7 @@ export const TEMPLATE_LIMITS = {
   sessionCheckups: [5, 16],
   ask: [3, 200],
   send: [3, 300],
+  sessionSend: [1, 300],
 } as const;
 
 /** Wording that would talk the assistant round the customer's "yes" (H1). */
@@ -359,7 +360,15 @@ export function validateTemplate(manifest: unknown): TemplateIssue[] {
       err(`${at}.id`, 'Two checkup questions share this id.');
     }
     checkIds.push(id);
-    text(`${at}.send`, raw.send, TEMPLATE_LIMITS.send, 'The question');
+    // SS1 S3: a whole-session step can be answered with a tap ("2") or a "Hi".
+    text(
+      `${at}.send`,
+      raw.send,
+      raw.session_step !== undefined && sessionTemplate
+        ? TEMPLATE_LIMITS.sessionSend
+        : TEMPLATE_LIMITS.send,
+      'The question',
+    );
     if (!EXPECTS.includes(raw.expect as string)) {
       err(`${at}.expect`, 'Choose what a good reply does.');
     }

@@ -9,7 +9,11 @@ import {
   Optional,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { OPT_IN_SWITCHES, optInSwitchOn } from '../../chatbot/safety/switches';
+import {
+  OPT_IN_SWITCHES,
+  optInSwitchOn,
+  sessionsEnabled,
+} from '../../chatbot/safety/switches';
 import { randomUUID } from 'crypto';
 import { DataSource, EntityManager } from 'typeorm';
 import { ExecutionManager } from '../../common/execution/execution-manager';
@@ -53,6 +57,7 @@ import { BotDraftService } from '../service/bot-draft.service';
 import { TemplateRegistryService } from './template-registry.service';
 import type { DraftEvent } from '../type/bot-draft.type';
 import { installedThread } from '../../chatbot/sessions/session-checkup';
+import { scriptWithName } from '../../chatbot/templates/session-templates';
 
 /** What happened to the safety pack. */
 export type PackOutcome =
@@ -345,6 +350,7 @@ export class TemplateService {
         setup: true,
         draftPack: draft.safetyPack ? draft.draftConfig.safetyPackId : null,
         version,
+        name: realName(draft.draftConfig.name, 'the organisation'),
       },
     );
 
@@ -408,11 +414,14 @@ export class TemplateService {
       setup,
       draftPack = null,
       version = null,
+      name = null,
     }: {
       setup: boolean;
       draftPack?: SafetyPackId | null;
       /** The managed template's version, so an install records which wording it started from. */
       version?: number | null;
+      /** SS1: the organisation's name, for a session script's `{name}` (setup only). */
+      name?: string | null;
     },
   ): Promise<{ result: InstallResult; plan: InstallPlan }> {
     const chatbot = await this.dataSource
@@ -521,6 +530,13 @@ export class TemplateService {
         template.pack === SafetyPackId.CARE_TEAM_INTERNAL
       ) {
         Object.assign(settings, careTeamSettings(settings, plan.careTeam));
+      }
+      // SS1 S4: a session template's script, on a new assistant only, while sessions are on.
+      if (setup && template.session && sessionsEnabled()) {
+        settings.session = scriptWithName(
+          template.session,
+          name ?? 'the organisation',
+        );
       }
       if (plan.helpline && (setup || !settings.helplineNumbers?.trim())) {
         settings.helplineNumbers = plan.helpline;
