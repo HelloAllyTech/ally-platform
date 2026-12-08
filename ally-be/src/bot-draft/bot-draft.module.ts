@@ -161,6 +161,8 @@ import { BotDraftService } from './service/bot-draft.service';
     SiteCrawlService,
     AssistantHomeService,
     WorkingCopyService,
+    // SS1 S10: the template upgrade runs the checkup again.
+    CheckupService,
   ],
 })
 export class BotDraftModule {}

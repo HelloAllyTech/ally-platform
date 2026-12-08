@@ -27,7 +27,7 @@ import {
  */
 
 /** Documents that only described the steps, which the script now holds. */
-const STEP_GUIDE = /^(Session guide|Preparation guide)\b/;
+export const STEP_GUIDE = /^(Session guide|Preparation guide)\b/;
 
 /** The session version of a library template, or null when its base has none. */
 export function librarySessionVersionOf(

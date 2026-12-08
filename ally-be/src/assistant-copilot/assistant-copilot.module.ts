@@ -34,6 +34,8 @@ import { AssistantCopilotStatusController } from './controller/assistant-copilot
 import { AssistantCopilotInterviewController } from './controller/assistant-copilot-interview.controller';
 import { AssistantCopilotInterviewService } from './service/assistant-copilot-interview.service';
 import { AssistantCopilotFirstWinService } from './service/assistant-copilot-first-win.service';
+import { TemplateUpgradeController } from './upgrade/template-upgrade.controller';
+import { TemplateUpgradeService } from './upgrade/template-upgrade.service';
 
 /**
  * The assistant copilot (assistant book plan, P4): one saved copilot per assistant, the config
@@ -65,6 +67,8 @@ import { AssistantCopilotFirstWinService } from './service/assistant-copilot-fir
     AssistantCopilotSupportController,
     AssistantCopilotStatusController,
     AssistantCopilotInterviewController,
+    // SS1 S10: the upgrade from a single-session template to its guided-session version.
+    TemplateUpgradeController,
   ],
   providers: [
     AssistantCopilotSessionRepository,
@@ -81,6 +85,7 @@ import { AssistantCopilotFirstWinService } from './service/assistant-copilot-fir
     AssistantCopilotConfirmService,
     AssistantCopilotInterviewService,
     AssistantCopilotFirstWinService,
+    TemplateUpgradeService,
   ],
   exports: [ChangeEventService, ConfigRegistryService],
 })

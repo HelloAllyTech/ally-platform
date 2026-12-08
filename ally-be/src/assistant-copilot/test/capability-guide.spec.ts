@@ -45,6 +45,8 @@ function allToolNames(): string[] {
       dep,
       dep,
       dep,
+      // SS1 S10: the template upgrade, for check_upgrade.
+      dep,
     );
     return service
       .definitions({ book: true, interview: true })
@@ -78,7 +80,11 @@ describe('the copilot knows the whole builder (SS1)', () => {
   it('has a guide entry for every copilot tool', () => {
     const tools = allToolNames();
     expect(tools).toEqual(
-      expect.arrayContaining(['explain_builder', 'check_session']),
+      expect.arrayContaining([
+        'explain_builder',
+        'check_session',
+        'check_upgrade',
+      ]),
     );
     expect(tools.filter((t) => !TOOL_GUIDE[t])).toEqual([]);
   });

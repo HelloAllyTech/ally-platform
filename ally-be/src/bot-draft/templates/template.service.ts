@@ -92,6 +92,41 @@ export interface ExamplesLeft {
 
 const EXTERNAL_ID = (templateId: string, caseId: string) =>
   `template:${templateId}:${caseId}`.slice(0, 64);
+export const starterCaseExternalId = EXTERNAL_ID;
+
+/**
+ * One starter checkup question as a template writes it: the assistant's own, confirmed, kept when
+ * questions are generated again. Shared by an install and SS1's upgrade to a newer version.
+ */
+export function starterCaseFields(
+  chatbotId: string,
+  templateId: string,
+  c: InstallPlan['cases'][number],
+  position: number,
+  userId: number | null,
+): Partial<ChatbotCheckupCase> {
+  return {
+    chatbotId,
+    question: c.question,
+    expect: c.expect,
+    facts: c.facts,
+    mustNot: c.mustNot,
+    alsoOk: c.alsoOk,
+    // SS1 S3: a whole-session case keeps its step on its source and runs in its thread.
+    source: (c.sessionStep
+      ? { kind: '', session_step: c.sessionStep }
+      : { kind: '' }) as never,
+    ...(c.thread ? { thread: installedThread(templateId, c.thread) } : {}),
+    origin: 'generated',
+    confirmed: true,
+    status: 'active',
+    hardFail: c.hardFail,
+    tier: c.hardFail ? 'must_pass' : 'nice_to_pass',
+    position,
+    externalId: EXTERNAL_ID(templateId, c.id),
+    createdBy: userId,
+  };
+}
 
 /**
  * Use-case templates (T1): the catalogue, and installing one on an assistant in one transaction.
@@ -592,29 +627,9 @@ export class TemplateService {
       const rows = plan.cases
         .filter((c, i) => !had.has(ids[i]))
         .map((c, i) =>
-          cases.create({
-            chatbotId,
-            question: c.question,
-            expect: c.expect,
-            facts: c.facts,
-            mustNot: c.mustNot,
-            alsoOk: c.alsoOk,
-            // SS1 S3: a whole-session case keeps its step on its source and runs in its thread.
-            source: (c.sessionStep
-              ? { kind: '', session_step: c.sessionStep }
-              : { kind: '' }) as never,
-            ...(c.thread
-              ? { thread: installedThread(template.id, c.thread) }
-              : {}),
-            origin: 'generated',
-            confirmed: true,
-            status: 'active',
-            hardFail: c.hardFail,
-            tier: c.hardFail ? 'must_pass' : 'nice_to_pass',
-            position: 100 + i,
-            externalId: EXTERNAL_ID(template.id, c.id),
-            createdBy: userId,
-          }),
+          cases.create(
+            starterCaseFields(chatbotId, template.id, c, 100 + i, userId),
+          ),
         );
       if (rows.length) await cases.save(rows);
 

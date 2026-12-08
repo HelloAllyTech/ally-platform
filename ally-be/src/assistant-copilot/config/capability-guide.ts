@@ -388,6 +388,7 @@ export const TOPIC_GUIDE: Record<string, TopicGuide> = {
       `${SESSION_LIMITS.minSteps} to ${SESSION_LIMITS.maxSteps} steps, each up to ${SESSION_LIMITS.textChars} characters. Mark key messages important: a person who stops early still gets them, then the safety step.`,
       'People can type stop or skip, or tap Start again when it ends. A crisis reply stops the session for good. The step text is shown in the person’s language when it differs from the script’s.',
       'To build one: draft the steps with the author, check them with check_session, save with change_setting field "session", mark the session guide always read, and add checkups in one thread that walk through the steps.',
+      'An assistant set up from a single-session template before sessions existed can be upgraded to its guided-session version: check_upgrade shows what would change; the owner applies it from Upgrade on the Overview, choosing for each part they edited. Every part can be undone in History.',
     ].join('\n'),
   },
   results: {
@@ -396,7 +397,7 @@ export const TOPIC_GUIDE: Record<string, TopicGuide> = {
   },
   copilot_tools: {
     title: 'What the copilot can do',
-    text: 'Read and change settings (change_setting, through the same checks as the form), read and fix knowledge, keep decisions, catch up, suggest a Try it question, open a go-live step, explain the builder, and (with sessions on) check a session script. It can only do what the person asking could do by hand; safety and access changes always go to the author as a confirm card.',
+    text: 'Read and change settings (change_setting, through the same checks as the form), read and fix knowledge, keep decisions, catch up, suggest a Try it question, open a go-live step, explain the builder, and (with sessions on) check a session script or whether a template upgrade is waiting. It can only do what the person asking could do by hand; safety and access changes always go to the author as a confirm card.',
   },
   switches: {
     title: 'What is switched on here',
@@ -430,6 +431,8 @@ export const TOOL_GUIDE: Record<string, string> = {
   explain_builder: 'Explain any part of the builder or any setting in full.',
   check_session:
     'Check a session script and list its problems, without saving it.',
+  check_upgrade:
+    'See whether a newer version of its template is waiting, and what it would change.',
 };
 
 const available = (

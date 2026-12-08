@@ -44,6 +44,7 @@ import {
   ConfirmRequired,
 } from './config-registry.service';
 import { ChangeEventService } from './change-event.service';
+import { TemplateUpgradeService } from '../upgrade/template-upgrade.service';
 import { AssistantCopilotKnowledgeService } from './assistant-copilot-knowledge.service';
 import { AssistantCopilotThreadService } from './assistant-copilot-thread.service';
 import { AssistantCopilotMeteringService } from './assistant-copilot-metering.service';
@@ -266,6 +267,17 @@ const CHECK_SESSION: AgentToolDefinition = {
   },
 };
 
+/** SS1 S10: whether a newer version of the assistant's template is waiting. Read only. */
+const CHECK_UPGRADE: AgentToolDefinition = {
+  name: 'check_upgrade',
+  description:
+    'Whether the assistant was set up from a single-session template that now has a guided-session ' +
+    'version, and what upgrading would change (each part beside its new text; edited parts are the ' +
+    "owner's choice). You never upgrade: tell the person to open Upgrade on the Overview, where " +
+    'they choose and apply it (each part can be undone in History). Free; changes nothing.',
+  input_schema: { type: 'object', properties: {} },
+};
+
 const OPEN_GO_LIVE_STEP: AgentToolDefinition = {
   name: 'open_go_live_step',
   description:
@@ -433,6 +445,7 @@ export class AssistantCopilotToolsService {
     private readonly prompts: PromptSharedService,
     @Optional() private readonly book?: KbBookService,
     @Optional() private readonly interview?: AssistantCopilotInterviewService,
+    @Optional() private readonly upgrades?: TemplateUpgradeService,
   ) {}
 
   /** Whether this assistant has the knowledge book on (the K10 tools are offered only then). */
@@ -476,6 +489,7 @@ export class AssistantCopilotToolsService {
       OPEN_GO_LIVE_STEP,
       EXPLAIN_BUILDER,
       ...(features.sessions ? [CHECK_SESSION] : []),
+      ...(features.sessions && this.upgrades ? [CHECK_UPGRADE] : []),
       ...knowledge,
       withValidatedAsk(ASK_AUTHOR, ASSISTANT_COPILOT_TURN_VOCABULARY),
       closingToolDefinition(
@@ -519,6 +533,25 @@ export class AssistantCopilotToolsService {
           summary: problems.length
             ? `Checked the session: ${problems.length} problem(s)`
             : 'Checked the session: ready to save',
+        };
+      }
+      case 'check_upgrade': {
+        if (!builderFeatures().sessions || !this.upgrades) {
+          return {
+            modelResult: {
+              ok: false,
+              error: 'unavailable',
+              message: 'Guided sessions are not switched on yet.',
+            },
+            summary: 'Sessions are not switched on',
+          };
+        }
+        const view = await this.upgrades.view(ctx.chatbotId, ctx.userId);
+        return {
+          modelResult: { ok: true, ...view },
+          summary: view.available
+            ? `An upgrade is available: ${view.changes.length} part(s) would change`
+            : 'No upgrade waiting',
         };
       }
       case 'list_knowledge': {
