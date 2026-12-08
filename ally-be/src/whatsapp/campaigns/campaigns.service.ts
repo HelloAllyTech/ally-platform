@@ -400,7 +400,7 @@ export class CampaignsService {
     if (!contact) {
       throw new BadRequestException({
         errorCode: 'no_whatsapp_number',
-        message: 'This assistant has no WhatsApp number connected.',
+        message: 'This good bot has no WhatsApp number connected.',
       });
     }
     const state = await this.ledger.stateFor(

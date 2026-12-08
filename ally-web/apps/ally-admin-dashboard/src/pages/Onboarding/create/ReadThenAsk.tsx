@@ -19,7 +19,8 @@ import type { BotDraftView } from "../types";
 import "./readFirst.css";
 
 /** A name that is still a placeholder, so the organisation's name is asked. */
-const DEFAULT_NAME = /^(untitled assistant|your assistant|your new ally chatbot \d{7,})?$/i;
+const DEFAULT_NAME =
+  /^(untitled assistant|untitled good bot|your assistant|your good bot|your new ally chatbot \d{7,})?$/i;
 
 const empty = (value: TemplateAnswers[string] | undefined) =>
   value === undefined || value === "" || (Array.isArray(value) && value.length === 0);

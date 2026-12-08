@@ -218,7 +218,7 @@ export class DraftCheckupService {
     const answer = text.trim();
     if (!answer) throw new BadRequestException('Write the answer first.');
     const draft = await this.drafts.findByChatbot(chatbotId);
-    if (!draft) throw new NotFoundException('That assistant has no setup.');
+    if (!draft) throw new NotFoundException('That good bot has no setup.');
     await this.addNote(draft, `${question.trim()} ${answer}`);
     // "Also add to checkup" (chunk 20d-2), ticked by default: as before, unless unticked.
     if (options.addToCheckup === false) return { ok: true as const };
@@ -478,7 +478,7 @@ export class DraftCheckupService {
       throw new NotFoundException('That question was not found.');
     }
     const draft = await this.drafts.findByChatbot(chatbotId);
-    if (!draft) throw new NotFoundException('That assistant has no setup.');
+    if (!draft) throw new NotFoundException('That good bot has no setup.');
     return { draft, item };
   }
 
@@ -496,7 +496,7 @@ export class DraftCheckupService {
 export const SAFETY_CHECKING_MESSAGE =
   'Checking a safety answer again before you publish. This takes about a minute.';
 export const SAFETY_FAILED_MESSAGE =
-  "A safety question still doesn't pass, so this assistant can't be published yet. Look at its answer below, change what the assistant should say, then run the checkup again.";
+  "A safety question still doesn't pass, so this good bot can't be published yet. Look at its answer below, change what the good bot should say, then run the checkup again.";
 export const SAFETY_UNFINISHED_MESSAGE =
   "We couldn't finish checking the safety answer. Check again, or run the checkup again.";
 

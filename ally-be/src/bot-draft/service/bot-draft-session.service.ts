@@ -149,7 +149,7 @@ export class BotDraftSessionService implements CrawlLearner {
     if (draft.status !== BotDraftStatus.ACTIVE) {
       throw new ConflictException({
         errorCode: 'draft_closed',
-        message: 'This setup is finished. Open the assistant to change it.',
+        message: 'This setup is finished. Open the good bot to change it.',
       });
     }
     const text = (input.text ?? '').trim();

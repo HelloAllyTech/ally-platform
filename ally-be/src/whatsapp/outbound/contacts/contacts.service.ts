@@ -291,7 +291,7 @@ export class ContactsService {
     if (!number) {
       throw new BadRequestException({
         errorCode: 'no_whatsapp_number',
-        message: 'This assistant has no WhatsApp number connected.',
+        message: 'This good bot has no WhatsApp number connected.',
       });
     }
     const preview = this.read(input);

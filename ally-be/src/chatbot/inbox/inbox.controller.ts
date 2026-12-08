@@ -105,7 +105,7 @@ export class MemoryLineDto {
 
 /** Why an edited line was refused, as the owner reads it (copy deck §28). */
 export const MEMORY_NEVER_STORE_MESSAGE =
-  "That's on the list of things your assistant never remembers.";
+  "That's on the list of things your good bot never remembers.";
 export const MEMORY_INVALID_MESSAGE = 'Write it in 1 to 200 characters.';
 
 export class InboxReplyDto {

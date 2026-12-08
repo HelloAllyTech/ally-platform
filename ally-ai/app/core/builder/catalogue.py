@@ -18,7 +18,7 @@ from app.schemas.builder import Industry, LearnedSection
 # --- Copy §2, §3, §6, §7, §8 --------------------------------------------------
 
 OPENING_MESSAGE = (
-    "Hi, I'm here to set up your assistant with you. Paste your website and I'll "
+    "Hi, I'm here to set up your good bot with you. Paste your website and I'll "
     "start reading. You can watch what I find on the right."
 )
 OPENING_CHIPS = ["Use my website", "Upload documents", "Describe it instead"]
@@ -47,7 +47,7 @@ GAP_MESSAGE = "One thing I couldn't find: {item}. {why}"
 GAP_CHIPS = ["Add it now", "Skip for now", "We don't offer this"]
 PROGRESS_NOTE = "{n} quick questions left"
 
-AUDIENCE_QUESTION = "Who will mostly talk to your assistant?"
+AUDIENCE_QUESTION = "Who will mostly talk to your good bot?"
 AUDIENCE_CHIPS = ["Clients or customers", "My team", "Both"]
 LANGUAGE_QUESTION = "Which languages should it reply in?"
 LANGUAGE_CHIPS = ["English", "Hindi", "Marathi", "Tamil", "Other"]
@@ -63,7 +63,7 @@ DECLINE_CHIPS = [
 ]
 
 BUILT_MESSAGE = (
-    "Your assistant is ready. Choose who can use it, and I'll create your link."
+    "Your good bot is ready. Choose who can use it, and I'll create your link."
 )
 
 #: The language chips as BCP-47 tags.
@@ -114,7 +114,7 @@ _HOURS = GapCheck(
 _CONTACT = GapCheck(
     "contact",
     "how to reach you",
-    "People need a number or email when the assistant can't help.",
+    "People need a number or email when the good bot can't help.",
     (LearnedSection.LOCATION,),
 )
 _FEES = GapCheck(
@@ -138,7 +138,7 @@ GAP_CHECKLISTS: Dict[Industry, List[GapCheck]] = {
         GapCheck(
             "crisis_contacts",
             "the crisis contacts you want shared",
-            "Your assistant shares them straight away if someone may be at risk.",
+            "Your good bot shares them straight away if someone may be at risk.",
             (LearnedSection.POLICIES, LearnedSection.LOCATION),
         ),
         GapCheck(
@@ -155,7 +155,7 @@ GAP_CHECKLISTS: Dict[Industry, List[GapCheck]] = {
         GapCheck(
             "emergency",
             "what to do in an emergency or after hours",
-            "Your assistant points urgent symptoms there.",
+            "Your good bot points urgent symptoms there.",
             (LearnedSection.POLICIES, LearnedSection.LOCATION),
         ),
         _FEES,
@@ -195,7 +195,7 @@ GAP_CHECKLISTS: Dict[Industry, List[GapCheck]] = {
         GapCheck(
             "prescriptions",
             "how people should send a prescription",
-            "Your assistant can't take orders yet, so it must say where to send it.",
+            "Your good bot can't take orders yet, so it must say where to send it.",
             (LearnedSection.POLICIES, LearnedSection.SERVICES),
         ),
         _CONTACT,
@@ -247,7 +247,7 @@ GAP_CHECKLISTS: Dict[Industry, List[GapCheck]] = {
         GapCheck(
             "site_visits",
             "how people can arrange a site visit",
-            "Your assistant can collect details and pass them on.",
+            "Your good bot can collect details and pass them on.",
             (LearnedSection.SERVICES, LearnedSection.POLICIES),
         ),
         GapCheck(
@@ -278,7 +278,7 @@ GAP_CHECKLISTS: Dict[Industry, List[GapCheck]] = {
         GapCheck(
             "reservations",
             "how people can reserve a table",
-            "Your assistant can't book yet, so it needs to say how.",
+            "Your good bot can't book yet, so it needs to say how.",
             (LearnedSection.POLICIES, LearnedSection.SERVICES),
         ),
         GapCheck(
@@ -342,7 +342,8 @@ def overpromises(text: str) -> bool:
 #: The assistant itself booking, ordering or taking payment ("I can book a session for
 #: you"): a sentence like this is dropped from what the builder drafts.
 _DOES_BOOKING = re.compile(
-    r"\b(?:i|you|it|we|the assistant)\s+(?:can|will|could)\s+(?:also\s+)?"
+    r"\b(?:i|you|it|we|the assistant|the bot|the good bot)\s+"
+    r"(?:can|will|could)\s+(?:also\s+)?"
     r"(?:book|schedule|reserve|take|place|process|accept)\s+(?:an?\s+|the\s+|your\s+)?"
     r"(?:appointments?|sessions?|consultations?|slots?|tables?|orders?|payments?|"
     r"bookings?)\b|\b(?:book|schedule|reserve)\s+(?:it|one|a \w+)\s+for you\b",

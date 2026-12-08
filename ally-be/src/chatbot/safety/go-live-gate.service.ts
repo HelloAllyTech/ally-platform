@@ -72,7 +72,7 @@ export class GoLiveGateService {
       `SELECT id, purpose, settings, persona, safety_pack AS "safetyPack" FROM chatbots WHERE id = $1`,
       [chatbotId],
     )) as GateChatbotRow[];
-    if (!row) throw new NotFoundException('That assistant was not found.');
+    if (!row) throw new NotFoundException('That good bot was not found.');
     const state = await this.state.get(chatbotId);
     return evaluateGoLive({
       chatbot: {

@@ -126,7 +126,7 @@ English only (admin dashboard). Nothing here is sent to people on WhatsApp. Word
 | `errors.gupshup_own_wrong_key` | Gupshup didn't accept that. Check you copied all of it, from the account that has this app. | Approved |
 | `errors.gupshup_own_wrong_app` | Gupshup doesn't know that App ID on this account. Check it on the app's Settings page. | Approved |
 | `errors.gupshup_own_unreachable` | We couldn't reach Gupshup just now. Try again in a few minutes. | Approved |
-| `errors.gupshup_own_taken` | That number is already connected to an assistant in Ally. | Approved |
+| `errors.gupshup_own_taken` | That number is already connected to a good bot in Ally. | Approved |
 | `errors.gupshup_own_confirm` | Tick the box once nothing else answers this number. | Approved |
 | `errors.gupshup_own_expiry` | Enter the date Gupshup shows for when the secret expires. | Approved |
 
@@ -147,7 +147,7 @@ English only (admin dashboard). Nothing here is sent to people on WhatsApp. Word
 
 | Constant | Text | Status |
 |---|---|---|
-| `WA_G2_COPY.secretExpiring` | WhatsApp: the Gupshup Customer Secret for "{assistant}" ({number}) expires on {date}. Ask the owner to replace it: the assistant → Share → WhatsApp → Replace the Gupshup key. | Approved |
+| `WA_G2_COPY.secretExpiring` | WhatsApp: the Gupshup Customer Secret for "{assistant}" ({number}) expires on {date}. Ask the owner to replace it: the good bot → Share → WhatsApp → Replace the Gupshup key. | Approved |
 | `WA_G2_COPY.secretExpired` | WhatsApp: the Gupshup Customer Secret for "{assistant}" ({number}) expired on {date}. The number has stopped answering until the owner replaces it. | Approved |
 
 ## 12. Changes at approval (4 Dec 2026)

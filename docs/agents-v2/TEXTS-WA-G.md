@@ -27,7 +27,7 @@ Not here: Meta's and WA-A's failure reasons (unchanged), and WA-B's template scr
 |---|---|---|
 | `start.eyebrow` | WhatsApp | Approved |
 | `start.title` | Answer people on WhatsApp | Approved |
-| `start.body` | Connect your organisation's WhatsApp number, and this assistant answers the people who message it. | Approved |
+| `start.body` | Connect your organisation's WhatsApp number, and this good bot answers the people who message it. | Approved |
 | `start.honest` | Most of the time is Meta checking your business and name: plan on 1 to 3 days, mostly waiting. You can leave at any point; we keep your place and email you when something needs you. | Approved |
 | `start.action` | Start | Approved |
 
@@ -39,7 +39,7 @@ Not here: Meta's and WA-A's failure reasons (unchanged), and WA-B's template scr
 | `q1.title` | Do you already use this number on WhatsApp? | Approved |
 | `q1.sub` | The number people will message. Choose the closest. | Approved |
 | `q1.options.business_app.title` | Yes, in the WhatsApp Business app | Approved |
-| `q1.options.business_app.body` | You can keep using the app on your phone. You and the assistant both see the chats. | Approved |
+| `q1.options.business_app.body` | You can keep using the app on your phone. You and the good bot both see the chats. | Approved |
 | `q1.options.business_app.more[1]` | Update the app first: it must be version 2.24.17 or later. | Approved |
 | `q1.options.business_app.more[2]` | Open the WhatsApp Business app at least once every 13 days, or the connection stops. | Approved |
 | `q1.options.business_app.more[3]` | Afterwards the number can't get a green tick. | Approved |
@@ -47,7 +47,7 @@ Not here: Meta's and WA-A's failure reasons (unchanged), and WA-B's template scr
 | `q1.options.personal_app.title` | Yes, in the ordinary WhatsApp app | Approved |
 | `q1.options.personal_app.body` | The number has to leave WhatsApp on that phone first. Its chats won't move across. | Approved |
 | `q1.options.personal_app.more[1]` | On the phone: WhatsApp → Settings → Account → Delete my account. Then come back here. | Approved |
-| `q1.options.personal_app.more[2]` | If you would rather keep it, use a different number for the assistant. | Approved |
+| `q1.options.personal_app.more[2]` | If you would rather keep it, use a different number for the good bot. | Approved |
 | `q1.options.new_number.title` | No, it isn't on WhatsApp yet | Approved |
 | `q1.options.new_number.body` | The simplest. Keep the phone nearby: Meta sends a code to it by text or call. | Approved |
 | `q1.options.no_number.title` | I don't have a number for this yet | Approved |
@@ -148,7 +148,7 @@ Not here: Meta's and WA-A's failure reasons (unchanged), and WA-B's template scr
 | `checklist.steps.number.time` | A few minutes, once you've signed up | Approved |
 | `checklist.steps.display_name.label` | Display name approved | Approved |
 | `checklist.steps.display_name.time` | Usually 1 to 2 days | Approved |
-| `checklist.steps.assistant.label` | Connected to this assistant | Approved |
+| `checklist.steps.assistant.label` | Connected to this good bot | Approved |
 | `checklist.steps.assistant.time` | As soon as your first message arrives | Approved |
 | `checklist.steps.templates.label` | First message templates approved | Approved |
 | `checklist.steps.templates.time` | Minutes to a day | Approved |
@@ -161,7 +161,7 @@ Not here: Meta's and WA-A's failure reasons (unchanged), and WA-B's template scr
 | `checklist.reasons.meta_display_name` | Meta hasn't approved the display name yet. This usually takes a day. We'll update this when it changes. | Approved |
 | `checklist.reasons.display_name_rejected` | Meta didn't approve the display name ({detail}). Choose a name that matches your organisation's own name, and ask again. | Approved |
 | `checklist.reasons.test_message` | Send a message to your number from your phone. | Approved |
-| `checklist.reasons.templates_none` | Add a message template, so the assistant can send reminders. | Approved |
+| `checklist.reasons.templates_none` | Add a message template, so the good bot can send reminders. | Approved |
 | `checklist.reasons.meta_templates` | Meta is reviewing your templates. Usually minutes, sometimes a day. | Approved |
 | `checklist.reasons.template_rejected` | Meta rejected a template ({detail}). Change it in WhatsApp templates and send it again. | Approved |
 | `checklist.reasons.not_needed_now` | Not needed now. | Approved |
@@ -186,11 +186,11 @@ Not here: Meta's and WA-A's failure reasons (unchanged), and WA-B's template scr
 |---|---|---|
 | `test.eyebrow` | Test it | Approved |
 | `test.title` | Send a message to your number | Approved |
-| `test.sub` | From your own phone, send any message to the number below. The assistant replies, and this step ticks. | Approved |
+| `test.sub` | From your own phone, send any message to the number below. The good bot replies, and this step ticks. | Approved |
 | `test.scan` | Or scan this with your phone to open the chat. | Approved |
 | `test.waiting` | Waiting for your message… | Approved |
-| `test.got` | Got it. Your message arrived and the assistant replied. | Approved |
-| `test.notArriving` | Nothing after a few minutes? Check you sent it to {number}, not to the assistant's test page. | Approved |
+| `test.got` | Got it. Your message arrived and the good bot replied. | Approved |
+| `test.notArriving` | Nothing after a few minutes? Check you sent it to {number}, not to the good bot's test page. | Approved |
 
 ## 10. It's connected
 
@@ -198,7 +198,7 @@ Not here: Meta's and WA-A's failure reasons (unchanged), and WA-B's template scr
 |---|---|---|
 | `done.eyebrow` | It's connected | Approved |
 | `done.title` | It's connected | Approved |
-| `done.sub` | People can message {number} on WhatsApp, and this assistant answers. | Approved |
+| `done.sub` | People can message {number} on WhatsApp, and this good bot answers. | Approved |
 | `done.link` | Chat link | Approved |
 | `done.copyLink` | Copy link | Approved |
 | `done.downloadQr` | Download QR code | Approved |
@@ -248,7 +248,7 @@ The screens needed these beyond the mock. `screens` are the guided setup's state
 | `admin.setupsHint` | Every number being connected, and what each is waiting for. | Draft |
 | `admin.empty` | No setups in progress. | Draft |
 | `admin.loadFailed` | Couldn't load the setups. | Draft |
-| `admin.columns.assistant` | Assistant | Draft |
+| `admin.columns.assistant` | Good bot | Draft |
 | `admin.columns.route` | Route | Draft |
 | `admin.columns.waitingOn` | Waiting for | Draft |
 | `admin.columns.since` | Since | Draft |

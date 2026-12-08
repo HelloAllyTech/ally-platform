@@ -67,10 +67,10 @@ export const REGROUP_COPY = {
   locked:
     'Your knowledge is being reorganised. Changes are paused until you switch to the new version or keep the old one.',
   liveOff:
-    'Reorganising is not available yet for an assistant that is live. It will be switched on soon.',
+    'Reorganising is not available yet for a good bot that is live. It will be switched on soon.',
   busy: (title: string) =>
     `“${title}” is still being read. Reorganise once it is ready.`,
-  running: 'A reorganise is already under way for this assistant.',
+  running: 'A reorganise is already under way for this good bot.',
   notReady: 'The new version is not ready to switch to yet.',
   outOfDate:
     'Your knowledge changed while it was being reorganised, so the new version is out of date. Keep the old version, then reorganise again.',
@@ -1266,7 +1266,7 @@ export class KbBookRegroupService implements OnApplicationBootstrap {
     )) as BotRow[];
     if (!row?.knowledge_book) {
       throw new NotFoundException(
-        'The knowledge book is not switched on for this assistant.',
+        'The knowledge book is not switched on for this good bot.',
       );
     }
     return row;

@@ -129,7 +129,7 @@ export class LibraryTemplateService {
       throw new ConflictException({
         errorCode: 'not_blank',
         message:
-          'A template can only be used on a new, empty assistant. Create a new one to start from a template.',
+          'A template can only be used on a new, empty good bot. Create a new one to start from a template.',
       });
     }
     const name =

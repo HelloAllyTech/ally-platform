@@ -43,28 +43,28 @@ export function limitReasonFor(
  */
 const TEXT: Record<LimitReason, Record<ReplyLanguage, string>> = {
   customers: {
-    en: "This assistant isn't available right now. Please contact {business}: {contact}.",
-    hi: 'यह सहायक अभी उपलब्ध नहीं है। कृपया {business} से संपर्क करें: {contact}।',
+    en: "This bot isn't available right now. Please contact {business}: {contact}.",
+    hi: 'यह बॉट अभी उपलब्ध नहीं है। कृपया {business} से संपर्क करें: {contact}।',
     'hi-latn':
-      'Yeh assistant abhi available nahi hai. Please {business} se contact karein: {contact}.',
+      'Yeh bot abhi available nahi hai. Please {business} se contact karein: {contact}.',
   },
   share_used: {
-    en: "You've used your share for this assistant. Please ask {business} to add more.",
-    hi: 'आपने इस सहायक के लिए अपना हिस्सा पूरा इस्तेमाल कर लिया है। कृपया और जोड़ने के लिए {business} से कहें।',
+    en: "You've used your share for this bot. Please ask {business} to add more.",
+    hi: 'आपने इस बॉट के लिए अपना हिस्सा पूरा इस्तेमाल कर लिया है। कृपया और जोड़ने के लिए {business} से कहें।',
     'hi-latn':
-      'Aapne is assistant ke liye apna hissa poora use kar liya hai. Please aur add karne ke liye {business} se kahein.',
+      'Aapne is bot ke liye apna hissa poora use kar liya hai. Please aur add karne ke liye {business} se kahein.',
   },
   visitor_day: {
-    en: "You've reached today's limit for this assistant. Please try again tomorrow, or contact {business}: {contact}.",
-    hi: 'आप आज के लिए इस सहायक की सीमा तक पहुँच गए हैं। कृपया कल फिर कोशिश करें, या {business} से संपर्क करें: {contact}।',
+    en: "You've reached today's limit for this bot. Please try again tomorrow, or contact {business}: {contact}.",
+    hi: 'आप आज के लिए इस बॉट की सीमा तक पहुँच गए हैं। कृपया कल फिर कोशिश करें, या {business} से संपर्क करें: {contact}।',
     'hi-latn':
-      'Aap aaj ke liye is assistant ki limit tak pahunch gaye hain. Please kal phir try karein, ya {business} se contact karein: {contact}.',
+      'Aap aaj ke liye is bot ki limit tak pahunch gaye hain. Please kal phir try karein, ya {business} se contact karein: {contact}.',
   },
   visitor_month: {
-    en: "You've reached this month's limit for this assistant. Please try again next month, or contact {business}: {contact}.",
-    hi: 'आप इस महीने के लिए इस सहायक की सीमा तक पहुँच गए हैं। कृपया अगले महीने फिर कोशिश करें, या {business} से संपर्क करें: {contact}।',
+    en: "You've reached this month's limit for this bot. Please try again next month, or contact {business}: {contact}.",
+    hi: 'आप इस महीने के लिए इस बॉट की सीमा तक पहुँच गए हैं। कृपया अगले महीने फिर कोशिश करें, या {business} से संपर्क करें: {contact}।',
     'hi-latn':
-      'Aap is mahine ke liye is assistant ki limit tak pahunch gaye hain. Please agle mahine phir try karein, ya {business} se contact karein: {contact}.',
+      'Aap is mahine ke liye is bot ki limit tak pahunch gaye hain. Please agle mahine phir try karein, ya {business} se contact karein: {contact}.',
   },
 };
 
@@ -74,25 +74,25 @@ const VISITOR_NO_CONTACT: Record<
   Record<ReplyLanguage, string>
 > = {
   visitor_day: {
-    en: "You've reached today's limit for this assistant. Please try again tomorrow, or contact {business} directly.",
-    hi: 'आप आज के लिए इस सहायक की सीमा तक पहुँच गए हैं। कृपया कल फिर कोशिश करें, या सीधे {business} से संपर्क करें।',
+    en: "You've reached today's limit for this bot. Please try again tomorrow, or contact {business} directly.",
+    hi: 'आप आज के लिए इस बॉट की सीमा तक पहुँच गए हैं। कृपया कल फिर कोशिश करें, या सीधे {business} से संपर्क करें।',
     'hi-latn':
-      'Aap aaj ke liye is assistant ki limit tak pahunch gaye hain. Please kal phir try karein, ya seedhe {business} se contact karein.',
+      'Aap aaj ke liye is bot ki limit tak pahunch gaye hain. Please kal phir try karein, ya seedhe {business} se contact karein.',
   },
   visitor_month: {
-    en: "You've reached this month's limit for this assistant. Please try again next month, or contact {business} directly.",
-    hi: 'आप इस महीने के लिए इस सहायक की सीमा तक पहुँच गए हैं। कृपया अगले महीने फिर कोशिश करें, या सीधे {business} से संपर्क करें।',
+    en: "You've reached this month's limit for this bot. Please try again next month, or contact {business} directly.",
+    hi: 'आप इस महीने के लिए इस बॉट की सीमा तक पहुँच गए हैं। कृपया अगले महीने फिर कोशिश करें, या सीधे {business} से संपर्क करें।',
     'hi-latn':
-      'Aap is mahine ke liye is assistant ki limit tak pahunch gaye hain. Please agle mahine phir try karein, ya seedhe {business} se contact karein.',
+      'Aap is mahine ke liye is bot ki limit tak pahunch gaye hain. Please agle mahine phir try karein, ya seedhe {business} se contact karein.',
   },
 };
 
 /** The customer reply with no contact in the sources: no dangling colon. */
 const CUSTOMERS_NO_CONTACT: Record<ReplyLanguage, string> = {
-  en: "This assistant isn't available right now. Please contact {business} directly.",
-  hi: 'यह सहायक अभी उपलब्ध नहीं है। कृपया सीधे {business} से संपर्क करें।',
+  en: "This bot isn't available right now. Please contact {business} directly.",
+  hi: 'यह बॉट अभी उपलब्ध नहीं है। कृपया सीधे {business} से संपर्क करें।',
   'hi-latn':
-    'Yeh assistant abhi available nahi hai. Please seedhe {business} se contact karein.',
+    'Yeh bot abhi available nahi hai. Please seedhe {business} se contact karein.',
 };
 
 export function limitReply(

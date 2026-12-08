@@ -13,7 +13,7 @@ export const PAGE = {
     assistantName: "Sunrise Mind",
     avatarUrl: null,
     disclaimer:
-      "An assistant, not a therapist. Not a crisis service: if you might be in danger, call 112.",
+      "A bot, not a therapist. Not a crisis service: if you might be in danger, call 112.",
     footerLink: null,
     look: { headingStyle: "classic", theme: "light", accent: "#B5431F", logo: null, cover: null },
   },

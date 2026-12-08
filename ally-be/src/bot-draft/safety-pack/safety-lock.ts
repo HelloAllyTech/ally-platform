@@ -15,7 +15,7 @@ export class SafetyLockedError extends Error {
 
 /** MD1 (P17): the care-team pack is never put on, or taken off, an assistant after its setup. */
 export const CARE_TEAM_PACK_FIXED_MESSAGE =
-  'Care team safety is set when a care team assistant is created and can’t be changed. Create a new assistant instead.';
+  'Care team safety is set when a care team good bot is created and can’t be changed. Create a new good bot instead.';
 
 export function changesCareTeamPack(
   from: string | null | undefined,

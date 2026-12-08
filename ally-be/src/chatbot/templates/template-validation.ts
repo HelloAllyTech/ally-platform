@@ -113,7 +113,7 @@ export function validateTemplate(manifest: unknown): TemplateIssue[] {
     err('group', 'Choose “For organisations” or “For businesses”.');
   }
   if (t.pack === SafetyPackId.CARE_TEAM_INTERNAL && !careTeam) {
-    err('pack', 'Care team safety belongs to the care team assistant only.');
+    err('pack', 'Care team safety belongs to the care team good bot only.');
   }
   text('name', t.name, TEMPLATE_LIMITS.name, 'The name');
   text('one_liner', t.one_liner, TEMPLATE_LIMITS.one_liner, 'The one-liner');
@@ -122,7 +122,7 @@ export function validateTemplate(manifest: unknown): TemplateIssue[] {
     err('icon', 'Pick an icon (an emoji, up to 40 characters).');
   }
   if (!Object.values(PurposeId).includes(t.purpose as PurposeId)) {
-    err('purpose', 'Choose what the assistant is for.');
+    err('purpose', 'Choose what the good bot is for.');
   }
   if (
     t.pack !== null &&
@@ -193,7 +193,7 @@ export function validateTemplate(manifest: unknown): TemplateIssue[] {
     if ((raw.create === 'do_it' || raw.update === 'do_it') && !writable) {
       err(
         at,
-        `The assistant has nothing it can fill in on “${def.name}”, so it can’t add or change entries there.`,
+        `The good bot has nothing it can fill in on “${def.name}”, so it can’t add or change entries there.`,
       );
     }
     const line = text(
@@ -253,7 +253,7 @@ export function validateTemplate(manifest: unknown): TemplateIssue[] {
         if (f.privacy?.never_store && f.agent_write) {
           err(
             at,
-            `With a health safety pack, the assistant may not write “${f.label}” on “${def.name}”.`,
+            `With a health safety pack, the good bot may not write “${f.label}” on “${def.name}”.`,
           );
         }
       }

@@ -14,7 +14,7 @@ import { careTeamOf, type CareTeamSettings } from './care-team-settings';
 
 /** MD1: TEXTS-MD1.md, approved 4 Dec 2026. */
 export const CARE_TEAM_ROUTE_COPY = {
-  notCareTeam: 'This isn’t a care team assistant.',
+  notCareTeam: 'This isn’t a care team good bot.',
   nameNeeded: 'Write the clinical lead’s name.',
   noDocuments:
     'Add your documents first, then ask your clinical lead to approve them.',
@@ -102,7 +102,7 @@ export class CareTeamService {
       `SELECT settings, safety_pack AS "safetyPack" FROM chatbots WHERE id = $1`,
       [chatbotId],
     )) as { settings: unknown; safetyPack: string | null }[];
-    if (!row) throw new NotFoundException('That assistant was not found.');
+    if (!row) throw new NotFoundException('That good bot was not found.');
     if (!careTeamCheck(row.safetyPack, 'care.approved_documents')) {
       throw new ForbiddenException({
         errorCode: 'not_care_team',

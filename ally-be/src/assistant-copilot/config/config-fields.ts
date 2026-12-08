@@ -194,7 +194,7 @@ export const CONFIG_FIELDS: ConfigFieldDef[] = [
   home('language', 'Main language', 'answering', { affectsAnswers: true }),
   home('pageStatus', 'Chat page on or off', 'channels', {
     readOnly:
-      'Turning the page on makes the assistant live. Only you can do that, with Go live.',
+      'Turning the page on makes the good bot live. Only you can do that, with Go live.',
   }),
   home('pageAccess', 'Who can open the chat page', 'channels', {
     confirm: true,
@@ -290,7 +290,7 @@ export const CONFIG_FIELDS: ConfigFieldDef[] = [
     affectsAnswers: true,
   }),
   setting('abilities', 'What it may do', 'settings', {
-    readOnly: 'Only Ally can change what an assistant may do.',
+    readOnly: 'Only Ally can change what a good bot may do.',
   }),
 
   // CR4: per-person dollar limits are gone (the budget is shared equally among invited people);
@@ -410,7 +410,7 @@ export function costNoteFor(
         typeof after === 'object' &&
         Object.values(after as Record<string, unknown>).some((v) => v === null);
       return now > was || removed
-        ? 'Higher limits let each person use more, so the assistant can spend more of your credit.'
+        ? 'Higher limits let each person use more, so the good bot can spend more of your credit.'
         : null;
     }
     default:

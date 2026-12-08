@@ -882,7 +882,7 @@ export class WhatsAppBusinessNumberService {
       const text = (
         expired ? WA_G2_COPY.secretExpired : WA_G2_COPY.secretExpiring
       )
-        .replace('{assistant}', row.chatbot_name ?? 'an assistant')
+        .replace('{assistant}', row.chatbot_name ?? 'a good bot')
         .replace('{number}', row.display_phone_number ?? row.id)
         .replace(
           '{date}',

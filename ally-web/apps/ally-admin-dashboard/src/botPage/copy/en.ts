@@ -64,7 +64,7 @@ export const en = {
     share: {
       left: "{pct}% of your share left",
       underOne: "Less than 1% of your share left",
-      usedUp: "You've used your share for this assistant. Please ask {organisation} to add more.",
+      usedUp: "You've used your share for this bot. Please ask {organisation} to add more.",
     },
     /** TF1 round 2 (Saathi B-2). COPY: needs approval. */
     yourName: "Your name: {name}",
@@ -78,7 +78,7 @@ export const en = {
     /** A person stepping in (copy §23, chunk 11a). */
     talkToPerson: "Talk to a person",
     joined: "{sender} has joined the chat.",
-    backToAssistant: "You're chatting with the assistant again.",
+    backToAssistant: "You're chatting with the bot again.",
     /** "Was this helpful?" under an answer (copy §21, chunk Q2a). */
     feedback: {
       question: "Was this helpful?",
@@ -177,8 +177,8 @@ export const en = {
   },
   blocked: {
     // FX2 M10 (TEXTS-FX2 T41): the paused page's words.
-    OUT_OF_CREDITS: "This assistant isn't available right now.",
-    REMOVED_FROM_LIST: "This assistant is available by invitation only.",
+    OUT_OF_CREDITS: "This bot isn't available right now.",
+    REMOVED_FROM_LIST: "This bot is available by invitation only.",
     crisisLead: "If you need support now, you can find a helpline near you at",
   },
   /** The website widget (copy §22, chunk 13). */

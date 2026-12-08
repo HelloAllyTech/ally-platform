@@ -1,13 +1,13 @@
 ---
-title: Assistants — Credits, Budgets, Access, Roles
-tags: [platform, assistants, billing, credits, access, roles, auth]
+title: Good Bots — Credits, Budgets, Access, Roles
+tags: [platform, good-bots, assistants, billing, credits, access, roles, auth]
 summary: The credits ledger and per-chatbot budgets, the blocked state and its kill switch, invite-only access and sign-in, roles as a set, and the responder agreement.
 last_reconciled: 2026-11-23
 ---
 
-# Assistants — Credits, Budgets, Access, Roles
+# Good Bots — Credits, Budgets, Access, Roles
 
-Part of the Assistants build; see [Builder home and Create](assistants-build.md). Code: `ally-be/src/billing/`,
+Part of the Good Bots build; see [Builder home and Create](assistants-build.md). Code: `ally-be/src/billing/`,
 `ally-be/src/chatbot/members/`, `ally-be/src/chatbot/access/`.
 
 ## Credits and budgets

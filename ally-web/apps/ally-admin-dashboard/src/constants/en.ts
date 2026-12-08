@@ -1026,7 +1026,7 @@ export const en = {
     edit: "Edit what they can use",
     editTitle: "What can {name} use?",
     intro:
-      "An Ally admin who can use only what you tick, for their own organisation. Tick just Assistants to give someone the assistant builder and nothing else.",
+      "An Ally admin who can use only what you tick, for their own organisation. Tick just Good Bots to give someone the good bot builder and nothing else.",
     name: "Name",
     email: "Email",
     organisation: "Organisation",
@@ -1037,7 +1037,7 @@ export const en = {
     whatCanTheyUse: "What can they use?",
     chatbots: "Good Bots",
     chatbotsHint:
-      "Their own assistants, and ones they're added to. They land there after logging in.",
+      "Their own good bots, and ones they're added to. They land there after logging in.",
     save: "Add admin",
     saveEdit: "Save",
     cancel: "Cancel",
@@ -1054,11 +1054,11 @@ export const en = {
     // CR1 Part B: Users → Custom logins, the Assistant owner role.
     tabLabel: "Custom logins",
     listIntro:
-      "People who sign in to use their own assistants and nothing else. Open one to change what they can use, their tokens and their plan.",
+      "People who sign in to use their own good bots and nothing else. Open one to change what they can use, their tokens and their plan.",
     search: "Search custom logins...",
     loadingList: "Loading custom logins…",
     empty: "No custom logins yet",
-    emptySubtitle: "Create one to give someone their own assistants.",
+    emptySubtitle: "Create one to give someone their own good bots.",
     columns: {
       name: "Name",
       email: "Email",
@@ -1074,7 +1074,7 @@ export const en = {
     remove: "Remove custom login",
     removeTitle: "Remove custom login",
     removeBody: (name: string) =>
-      `${name} can no longer sign in to the admin dashboard. Their assistants stay.`,
+      `${name} can no longer sign in to the admin dashboard. Their good bots stay.`,
     removed: "Custom login removed.",
     removeFailed: "Couldn't remove the custom login.",
     toggleFailed: "Failed to update access",
@@ -1837,10 +1837,10 @@ export const en = {
     },
   },
   assistantsShell: {
-    noAccess: "You don't have access to this assistant. Ask its owner to add you.",
+    noAccess: "You don't have access to this good bot. Ask its owner to add you.",
     /** Someone who only has their assistant (chunk 6b): the one thing in its frame. */
     logOut: "Log out",
-    toYourAssistants: "Back to Your Ally Assistants",
+    toYourAssistants: "Back to your good bots",
     /** Someone with other Ally admin pages, inside the assistants area (no Sidebar there). */
     toAllyAdmin: "Back to Ally admin",
     /** The corner menu (stage 2). // COPY: needs approval */
@@ -1857,21 +1857,21 @@ export const en = {
       /** The Change log tab: the public change log, narrowed to Ally Assistants. */
       changeLogPanel: {
         intro:
-          "Every release for Ally Assistants, newest first. This list fills in by itself as updates go live: it is the public change log, filtered to this product.",
+          "Every release for Ally Good Bots, newest first. This list fills in by itself as updates go live: it is the public change log, filtered to this product.",
         loading: "Loading updates…",
         loadFailed: "Could not load the change log.",
         retry: "Try again",
-        empty: "No updates yet. New releases for Ally Assistants will appear here as they go live.",
+        empty: "No updates yet. New releases for Ally Good Bots will appear here as they go live.",
         more: "Show more",
         kinds: { new: "New", improved: "Improved", fixed: "Fixed" } as Record<string, string>,
         shown: (shown: number, total: number) => `Showing ${shown} of ${total}`,
       },
       /** The About tab: what Ally Assistants is, how it works and who does what. */
       aboutPanel: {
-        eyebrow: "Ally Assistants",
-        title: "An assistant your community can trust, built without code.",
+        eyebrow: "Ally Good Bots",
+        title: "A good bot your community can trust, built without code.",
         intro:
-          "Ally Assistants lets your organisation set up an assistant that answers people from your own pages, on WhatsApp or your website, and hands over to your team when a person is needed.",
+          "Ally Good Bots lets your organisation set up a good bot that answers people from your own pages, on WhatsApp or your website, and hands over to your team when a person is needed.",
         stepsHeading: "How it works",
         steps: [
           {
@@ -1904,7 +1904,7 @@ export const en = {
           {
             title: "Editor",
             blurb:
-              "Changes what the assistant knows and how it answers, and can take over conversations.",
+              "Changes what the good bot knows and how it answers, and can take over conversations.",
           },
           {
             title: "Responder",
@@ -1915,7 +1915,7 @@ export const en = {
     },
     /** The login screen a signed-out visitor sees on any /assistants page (its own wording and layout). */
     login: {
-      headline: "An assistant your community can trust, ",
+      headline: "A good bot your community can trust, ",
       headlineEmphasis: "built without code.",
       /** The wordmark at the top left: "Ally" and, in the block beside it, "assistants". */
       sendCode: "Send code",
@@ -1977,15 +1977,14 @@ export const en = {
       nextCases: "Next use cases",
       whatItDoes: "What it does",
       exampleHeading: "Example conversation",
-      exampleNote:
-        "An illustration of the kind of answer an assistant can give from your own pages.",
+      exampleNote: "An illustration of the kind of answer a good bot can give from your own pages.",
       startBuilding: "Log in to build yours",
       useCases: [
         {
           ...organisationUseCase("helpline"),
           detail: {
             intro:
-              "People often reach out late at night, or when no one is free to pick up. Your assistant answers calmly and consistently from the guidance you've published, and points people to your team.",
+              "People often reach out late at night, or when no one is free to pick up. Your good bot answers calmly and consistently from the guidance you've published, and points people to your team.",
             points: [
               "Shares your helpline numbers and opening hours",
               "Gives clear next steps from your own safety and referral pages",
@@ -2002,7 +2001,7 @@ export const en = {
           ...organisationUseCase("services"),
           detail: {
             intro:
-              "The same questions arrive every day: am I eligible, what do I bring, where do I go. Your assistant answers them from your own programme pages, so your staff can focus on people who need them most.",
+              "The same questions arrive every day: am I eligible, what do I bring, where do I go. Your good bot answers them from your own programme pages, so your staff can focus on people who need them most.",
             points: [
               "Explains eligibility and the documents to bring",
               "Gives hours, locations and the steps to apply",
@@ -2019,7 +2018,7 @@ export const en = {
           ...organisationUseCase("supporters"),
           detail: {
             intro:
-              "Supporters want quick answers about how to give or help. Your assistant handles the everyday questions at any time, so no offer of help waits days for a reply.",
+              "Supporters want quick answers about how to give or help. Your good bot handles the everyday questions at any time, so no offer of help waits days for a reply.",
             points: [
               "Explains ways to donate and how receipts work",
               "Describes volunteer roles, shifts and how to sign up",
@@ -2036,7 +2035,7 @@ export const en = {
           ...organisationUseCase("training"),
           detail: {
             intro:
-              "New staff and volunteers have a hundred small questions in their first weeks. Your assistant answers from your own handbooks and policies, so they get a consistent answer without waiting for a senior colleague.",
+              "New staff and volunteers have a hundred small questions in their first weeks. Your good bot answers from your own handbooks and policies, so they get a consistent answer without waiting for a senior colleague.",
             points: [
               "Answers from your policies, guides and checklists",
               "Keeps everyone working from the same, current information",
@@ -2053,7 +2052,7 @@ export const en = {
           ...organisationUseCase("languages"),
           detail: {
             intro:
-              "Information is only useful if people can read it. Your assistant can answer in many languages, on channels like WhatsApp that your community already uses, so language is not a barrier to getting help.",
+              "Information is only useful if people can read it. Your good bot can answer in many languages, on channels like WhatsApp that your community already uses, so language is not a barrier to getting help.",
             points: [
               "Answers in the language the person writes in",
               "Works on WhatsApp, your website and your page",
@@ -2070,7 +2069,7 @@ export const en = {
           ...organisationUseCase("updates"),
           detail: {
             intro:
-              "When a camp moves, a deadline shifts or an emergency unfolds, people need the latest answer immediately. Update your pages once and your assistant gives everyone the same current information.",
+              "When a camp moves, a deadline shifts or an emergency unfolds, people need the latest answer immediately. Update your pages once and your good bot gives everyone the same current information.",
             points: [
               "Answers from your latest published pages",
               "Handles a surge of questions without extra staff",
@@ -2085,7 +2084,7 @@ export const en = {
         },
       ],
       wordmarkName: "Ally",
-      wordmarkProduct: "assistants",
+      wordmarkProduct: "Good Bots",
       /** A visitor whose email has no account: the product is invite-only, so there is no request form. */
       noAccount: {
         message:
@@ -2100,14 +2099,14 @@ export const en = {
     title: "Good Bots",
     // Chunk 20d-2: the list page in the owner's words (deck §25): assistants, not chatbots.
     subtitle:
-      "Your assistants answer people's questions from your own pages, on your page, your website and WhatsApp.",
+      "Your good bots answer people's questions from your own pages, on your page, your website and WhatsApp.",
     bots: {
-      listEmpty: "No assistants yet",
-      listEmptyMember: "You haven't been added to an assistant yet",
+      listEmpty: "No good bots yet",
+      listEmptyMember: "You haven't been added to a good bot yet",
       listEmptyHint: "Give us your website and we'll set one up with you in about ten minutes.",
-      listEmptyMemberHint: "Ask the assistant's owner to add you to its team.",
+      listEmptyMemberHint: "Ask the good bot's owner to add you to its team.",
       create: "Make a bot",
-      loadFailed: "Could not load the assistants.",
+      loadFailed: "Could not load the good bots.",
       homeTabs: {
         bots: "Good Bots",
         inbox: "Inbox",
@@ -2119,9 +2118,9 @@ export const en = {
       /** Removed assistants: read-only, kept so their conversations can still be read. */
       archived: {
         empty: "Nothing archived",
-        emptyHint: "Good Bots you remove appear here, with their conversations.",
+        emptyHint: "Good bots you remove appear here, with their conversations.",
         removed: "Removed {date}",
-        loadFailed: "Could not load the archived assistants.",
+        loadFailed: "Could not load the archived good bots.",
       },
       status: { draft: "Not live yet", live: "Live", paused: "Paused" },
       role: { viewer: "Viewer", responder: "Responder", editor: "Editor", owner: "Author" },
@@ -2129,7 +2128,7 @@ export const en = {
       cardMessages: "{count} messages, last 30 days",
       cardPeople: "{count} people",
       cardDocs: "{count} documents",
-      back: "All assistants",
+      back: "All good bots",
       agent: {
         answersTitle: "How it answers",
         answersIntro: "Where its answers can come from, and which AI model writes them.",
@@ -2150,42 +2149,42 @@ export const en = {
       },
       connectors: {
         title: "Channels",
-        intro: "Where people reach this assistant. A channel serves one assistant at a time.",
+        intro: "Where people reach this good bot. A channel serves one good bot at a time.",
         freeTitle: "Add a channel that's already connected",
-        assign: "Use for this assistant",
+        assign: "Use for this good bot",
         assigned: "Channel moved.",
-        unassign: "Remove from assistant",
+        unassign: "Remove from good bot",
         unassignTitle: "Remove this channel?",
         unassignAction: "Remove channel",
         unassignConfirm:
-          "Remove this channel from its assistant? It stops answering until you add it to an assistant.",
-        unassigned: "Channel removed from its assistant.",
+          "Remove this channel from its good bot? It stops answering until you add it to a good bot.",
+        unassigned: "Channel removed from its good bot.",
         failed: "Could not change the channel.",
         allTitle: "All channels",
         allIntro:
-          "Every connected channel and the assistant it serves. Move a channel to another assistant here.",
+          "Every connected channel and the good bot it serves. Move a channel to another good bot here.",
         bot: "Good bot",
-        none: "— No assistant —",
+        none: "— No good bot —",
         newWhatsApp: "Connect a WhatsApp number",
-        ownerOnlyHint: "Ask the assistant's owner to connect a number.",
+        ownerOnlyHint: "Ask the good bot's owner to connect a number.",
       },
       defaults: {
         intro:
-          "Defaults are the starting point for every assistant. Change something here and every assistant that hasn't changed it picks it up on its next message.",
+          "Defaults are the starting point for every good bot. Change something here and every good bot that hasn't changed it picks it up on its next message.",
         sectionSettings: "Settings",
         sectionReplies: "Quick replies",
         repliesIntro:
-          "Fixed replies that answer before the AI does, checked from top to bottom. Each assistant can reword them or add its own. Crisis, STOP and HELP can't be switched off.",
+          "Fixed replies that answer before the AI does, checked from top to bottom. Each good bot can reword them or add its own. Crisis, STOP and HELP can't be switched off.",
         switchesTitle: "Safety switches",
-        switchesIntro: "Apply to every assistant at once.",
+        switchesIntro: "Apply to every good bot at once.",
         enabledLabel: "Good Bots can reply",
         enabledHelp:
-          "Turn off to stop every assistant replying at once, for example during an incident. Messages are still recorded.",
+          "Turn off to stop every good bot replying at once, for example during an incident. Messages are still recorded.",
         crisisCheckLabel: "Extra AI crisis check",
         crisisCheckHelp:
           "Keyword replies catch messages that say it outright. This also catches ones that don't, like “I can't keep doing this”. Good Bots can't turn it off.",
         safetyTitle: "Crisis and safety",
-        safetyIntro: "What assistants send when someone may be in danger, and what they say first.",
+        safetyIntro: "What good bots send when someone may be in danger, and what they say first.",
         helplineLabel: "Helpline numbers",
         helplineHelp: "Put into the crisis reply wherever it says {helpline_numbers}.",
         crisisReplyLabel: "Crisis reply",
@@ -2193,11 +2192,11 @@ export const en = {
         disclaimerLabel: "First-message notice",
         disclaimerHelp:
           "Added after the welcome message the first time someone says hello. Keep it to what people must know: not medical advice, not a crisis service, reply STOP to opt out.",
-        cantHelpTitle: "When an assistant can't help",
+        cantHelpTitle: "When a good bot can't help",
         cantHelpIntro: "Each message below is sent in one situation only.",
         declineLabel: "It doesn't know the answer",
         fallbackLabel: "Something went wrong on our side",
-        notListedLabel: "The person isn't allowed to use the assistant",
+        notListedLabel: "The person isn't allowed to use the good bot",
         notListedHelp: "Say how to get access, e.g. ask their admin to add their number.",
         mediaLabel: "They sent a photo, voice note or file",
         tooManyLabel: "They sent too many messages too quickly",
@@ -2208,18 +2207,18 @@ export const en = {
         perDay: "Messages per day",
         perPersonHelp: "Per person. 0 means no limit.",
         idleLabel: "Start a new conversation after (minutes)",
-        idleHelp: "After this long without a message, the assistant forgets the earlier exchange.",
+        idleHelp: "After this long without a message, the good bot forgets the earlier exchange.",
         retentionLabel: "Delete message text after (days)",
         retentionHelp: "Counts are kept for Analytics. 0 keeps messages forever.",
         advancedTitle: "Advanced: how answers are found",
         advancedIntro:
-          "Tuning for how assistants search their knowledge. The defaults work well; change them only if answers are often missed or wrong.",
+          "Tuning for how good bots search their knowledge. The defaults work well; change them only if answers are often missed or wrong.",
         topKLabel: "Passages to search",
         maxPassagesLabel: "Passages to use in an answer",
         floorLabel: "Ignore passages below this match (0–1)",
         thresholdLabel: "Decline below this match (0–1)",
         thresholdHelp:
-          "If the best passage scores lower than this, the assistant says it doesn't know instead of answering. Keep it higher than the number above.",
+          "If the best passage scores lower than this, the good bot says it doesn't know instead of answering. Keep it higher than the number above.",
         thresholdWarning:
           "The first number is higher than the second, so every question would be declined.",
         translateLabel: "Translate questions to English before searching",
@@ -2230,7 +2229,7 @@ export const en = {
         replyLengthHelp: "1,600 is safe for WhatsApp.",
         sourcesLabel: "Sources listed under an answer",
         agentNote:
-          "Each assistant's instructions are on its Instructions tab, and its model is under Settings › Agent.",
+          "Each good bot's instructions are on its Instructions tab, and its model is under Settings › Agent.",
         on: "On",
         off: "Off",
         retentionOffWarning:
@@ -2257,20 +2256,20 @@ export const en = {
         cancel: "Cancel",
         connectedToast: "WhatsApp number connected and working.",
         newFreeIntro:
-          "Connect a number from your Meta app. You'll add it to an assistant afterwards.",
+          "Connect a number from your Meta app. You'll add it to a good bot afterwards.",
         agentEmpty: "No channels yet",
-        agentEmptyHint: "Connect a WhatsApp number so people can message this assistant.",
-        noAgentsTitle: "Create an assistant first",
+        agentEmptyHint: "Connect a WhatsApp number so people can message this good bot.",
+        noAgentsTitle: "Create a good bot first",
         noAgentsHint:
-          "A channel is how people reach an assistant. Create your first assistant, then connect its WhatsApp number from the assistant's Settings › Channels.",
+          "A channel is how people reach a good bot. Create your first good bot, then connect its WhatsApp number from the good bot's Settings › Channels.",
         allEmpty: "No channels connected",
-        allEmptyHint: "Connect a WhatsApp number here, or from an assistant's Settings › Channels.",
+        allEmptyHint: "Connect a WhatsApp number here, or from a good bot's Settings › Channels.",
       },
     },
     number: {
       newHeading: "Connect a WhatsApp number",
       newIntro:
-        "People message the number and this assistant answers. Use a number that isn't on another assistant.",
+        "People message the number and this good bot answers. Use a number that isn't on another good bot.",
       step1: "Get your details",
       step2: "Connect",
       step3: "Let Meta reach Ally",
@@ -2297,22 +2296,22 @@ export const en = {
     orgSettings: {
       heading: "Settings for {org}",
       intro:
-        "Everything starts from the defaults every assistant shares. Change only what should be different for this assistant.",
+        "Everything starts from the defaults every good bot shares. Change only what should be different for this good bot.",
       customised: "Customised",
       usingDefault: "Using default",
       customise: "Customise",
       reset: "Reset to default",
       defaultLabel: "Default",
       groupBasics: "Basics",
-      groupMessages: "What the assistant says",
+      groupMessages: "What the good bot says",
       groupSafety: "Safety and limits",
       groupAdvanced: "Advanced",
       advancedHint: "Rarely needed. Ask Ally before changing these.",
       enabledLabel: "Answer messages",
-      enabledHelp: "Turn off to stop this assistant replying. Pausing it from Home does the same.",
+      enabledHelp: "Turn off to stop this good bot replying. Pausing it from Home does the same.",
       showTypingLabel: "Show typing on WhatsApp",
       showTypingHelp:
-        "Shows the typing dots while the assistant works on a reply. WhatsApp also marks the person's message as read (blue ticks). Only Ally admins can change this.",
+        "Shows the typing dots while the good bot works on a reply. WhatsApp also marks the person's message as read (blue ticks). Only Ally admins can change this.",
       helplineHelp: "Shown in the crisis reply wherever it says {helpline_numbers}.",
       // Q4 G7: a number a template or setup wrote waits for the owner's say-so.
       helplineUnconfirmed: (from: string) =>
@@ -2335,7 +2334,7 @@ export const en = {
       saving: "Saving…",
       saved: "Settings saved for {org}.",
       saveFailed: "Could not save the settings.",
-      loadFailed: "Could not load this assistant's settings.",
+      loadFailed: "Could not load this good bot's settings.",
     },
     connection: {
       phoneNumberIdLabel: "Phone number ID",
@@ -2371,19 +2370,19 @@ export const en = {
     },
     templates: {
       orgIntro:
-        "Replies every assistant shares, plus any this assistant changed or added. Crisis, STOP and HELP replies can be reworded but never switched off.",
+        "Replies every good bot shares, plus any this good bot changed or added. Crisis, STOP and HELP replies can be reworded but never switched off.",
       stateDefault: "Default",
       stateCustomised: "Customised",
       stateOff: "Off",
-      stateOwn: "Only this assistant",
-      turnOff: "Turn off for this assistant",
+      stateOwn: "Only this good bot",
+      turnOff: "Turn off for this good bot",
       turnOn: "Turn back on",
       resetToDefault: "Reset to default",
-      turnedOff: "Turned off for this assistant.",
+      turnedOff: "Turned off for this good bot.",
       turnedOn: "Turned back on.",
       resetDone: "Back to the default reply.",
       subtitle:
-        "Fixed replies that fire before the assistant searches its knowledge. They are evaluated in the order shown, and the first match wins.",
+        "Fixed replies that fire before the good bot searches its knowledge. They are evaluated in the order shown, and the first match wins.",
       create: "Add reply",
       edit: "Edit reply",
       columnName: "Reply",
@@ -2409,7 +2408,7 @@ export const en = {
         "This is a required safety reply. You can change its wording, but it cannot be switched off or removed.",
       cannotDeactivate: "Required safety replies cannot be switched off.",
       crisisWarning:
-        "A crisis reply is sent as-is and stops everything else — the assistant will not search its knowledge or call a model for a matching message.",
+        "A crisis reply is sent as-is and stops everything else — the good bot will not search its knowledge or call a model for a matching message.",
       nameLabel: "Name",
       kindLabel: "Kind",
       matchTypeLabel: "Match",
@@ -2428,14 +2427,14 @@ export const en = {
       moveUp: "Move earlier",
       moveDown: "Move later",
       empty: "No keyword replies yet",
-      emptySubtitle: "Add one, or let the assistant answer everything from its knowledge.",
+      emptySubtitle: "Add one, or let the good bot answer everything from its knowledge.",
       created: "Reply added",
       updated: "Reply updated",
       archived: "Reply removed",
       remove: "Remove",
       removeConfirmTitle: "Remove “{name}”?",
       removeConfirmBody:
-        "The assistant will stop using this reply. Messages that matched it will be answered from its knowledge instead.",
+        "The good bot will stop using this reply. Messages that matched it will be answered from its knowledge instead.",
       saveFailed: "Could not save the reply",
       loadFailed: "Could not load the replies",
       validationName: "A name is required",
@@ -2454,7 +2453,7 @@ export const en = {
     phoneMappings: {
       tabLabel: "WhatsApp Numbers",
       subtitle:
-        "Which organisation a phone number belongs to. The assistant answers a worker only from their own organisation's documents, so a number it cannot place gets no answer at all.",
+        "Which organisation a phone number belongs to. The good bot answers a worker only from their own organisation's documents, so a number it cannot place gets no answer at all.",
       searchPlaceholder: "Search a number or a name",
       add: "Add number",
       edit: "Edit number",
@@ -2466,7 +2465,7 @@ export const en = {
       remove: "Remove",
       removeConfirmTitle: "Remove this number?",
       removeConfirmDescription:
-        "The assistant will stop recognising it, unless the number is also on someone's Ally profile. You can add it again at any time.",
+        "The good bot will stop recognising it, unless the number is also on someone's Ally profile. You can add it again at any time.",
       removed: "Number removed",
       created: "Number added",
       updated: "Number updated",
@@ -2487,7 +2486,7 @@ export const en = {
         `This number is on an Ally profile in ${organisation}. This mapping wins — the bot will use the organisation set here.`,
       empty: "No numbers mapped yet",
       emptySubtitle:
-        "Add the numbers your workers message from, so the assistant knows whose documents to answer from.",
+        "Add the numbers your workers message from, so the good bot knows whose documents to answer from.",
       emptyFiltered: "No numbers match that search",
       emptyFilteredSubtitle: "Try a different number or name.",
       listError: "Could not load the numbers.",
@@ -2526,7 +2525,7 @@ export const en = {
     },
     corpus: {
       subtitle:
-        "Documents the assistant answers from. Each is split into passages so an answer can cite a page.",
+        "Documents the good bot answers from. Each is split into passages so an answer can cite a page.",
       searchPlaceholder: "Search titles and document text",
       create: "Add document",
       edit: "Edit document",
@@ -2560,17 +2559,17 @@ export const en = {
       reindexQueued: "Queued for re-indexing",
       textLoading: "Loading the document's text…",
       textEditHelp:
-        "Saving changed text re-indexes the document, so the assistant answers from the new version.",
+        "Saving changed text re-indexes the document, so the good bot answers from the new version.",
       extractedTextLabel: "Extracted text",
       extractedTextHelp:
-        "What the assistant reads from this file or page. To change it, replace the file or fix the page, then re-index.",
+        "What the good bot reads from this file or page. To change it, replace the file or fix the page, then re-index.",
       extractedTextEmpty: "No text yet — it appears once the document is indexed.",
       archive: "Archive",
       unarchive: "Unarchive",
       archivedBadge: "Archived",
       archiveConfirmTitle: "Archive this document?",
       archiveConfirmDescription:
-        "The assistant will stop using it immediately. Its passages are kept, so answers already sent keep their sources. You can unarchive it later.",
+        "The good bot will stop using it immediately. Its passages are kept, so answers already sent keep their sources. You can unarchive it later.",
       archiveSuccess: "Document archived",
       unarchiveSuccess: "Document unarchived — re-indexing",
       titleLabel: "Title",
@@ -2616,7 +2615,7 @@ export const en = {
       validationTitle: "A title is required",
       validationBody: "Add some text, a file, or a URL",
       empty: "No documents yet",
-      emptySubtitle: "Add the reference material the assistant should answer from.",
+      emptySubtitle: "Add the reference material the good bot should answer from.",
       emptyFiltered: "No documents match those filters",
       emptyFilteredSubtitle: "Try a different search term or clear the filters.",
       listError: "Could not load its knowledge.",

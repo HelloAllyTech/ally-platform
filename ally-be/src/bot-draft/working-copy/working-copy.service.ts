@@ -154,7 +154,7 @@ export class WorkingCopyService {
   ): Promise<WorkingCopyContext> {
     const draft = await this.drafts.findById(draftId);
     if (!draft?.chatbotId || draft.status === BotDraftStatus.ABANDONED) {
-      throw new NotFoundException('That assistant was not found.');
+      throw new NotFoundException('That good bot was not found.');
     }
     const { chatbot } = await this.access.assert(draft.chatbotId, role);
     return { draft, chatbot, live: WorkingCopyService.isLive(draft, chatbot) };
@@ -651,7 +651,7 @@ export class WorkingCopyService {
       throw new ConflictException({
         errorCode: 'not_live',
         message:
-          'This assistant isn’t live yet, so your changes already apply as you make them.',
+          'This good bot isn’t live yet, so your changes already apply as you make them.',
       });
     }
     const synced = await this.sync(ctx);

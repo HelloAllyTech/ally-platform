@@ -307,7 +307,7 @@ describe('a draft can never store a packRules value the levels do not allow', ()
       safetyPackId: 'medical',
       branding: {
         disclaimer:
-          'This is an automated assistant. It is not a crisis service or medical advice: in an emergency, contact your local emergency number.',
+          'This is an automated bot. It is not a crisis service or medical advice: in an emergency, contact your local emergency number.',
       },
       packRules,
     }) as never;

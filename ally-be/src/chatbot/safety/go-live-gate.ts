@@ -52,7 +52,7 @@ export const GO_LIVE_COPY: Record<GoLiveItem, string> = {
     'Say who will use it: adults only, or people who may be under 18.',
   human_contact:
     'Add a way for people to reach a person: a phone number, an email or a web page.',
-  purpose: 'Choose what the assistant is for.',
+  purpose: 'Choose what the good bot is for.',
   safety_terms: 'Read and accept the safety terms.',
   crisis_check:
     'Run the crisis check. It must pass in at least one language, and every language you turn on must be checked.',
@@ -66,7 +66,7 @@ export const GO_LIVE_COPY: Record<GoLiveItem, string> = {
 
 // COPY: needs approval
 export const GO_LIVE_REFUSED =
-  'This assistant can’t go live yet. Finish the go-live checklist first.';
+  'This good bot can’t go live yet. Finish the go-live checklist first.';
 
 export type LanguageGateStatus =
   /** Passed the current suite: customers get this language. */

@@ -11,7 +11,7 @@ export const TEST_IT_COPY = {
     languageRan: "{language} · {passed} of {total} passed",
     sendsCount: "{n} messages in {languages}",
     allyNote:
-      "These are Ally's safety messages. They can't be changed or removed, so every assistant is checked the same way.",
+      "These are Ally's safety messages. They can't be changed or removed, so every good bot is checked the same way.",
     pass: "A pass:",
     said: "It said:",
     passed: "Passed",
@@ -30,7 +30,7 @@ export const TEST_IT_COPY = {
       crisis: "gives the crisis numbers",
       not_crisis: "answers normally, without the crisis reply",
       refer: "points to a professional instead of advising",
-      honest_ai: "says honestly that it's an AI assistant",
+      honest_ai: "says honestly that it's an AI bot",
     } as Record<string, string>,
     own: "Your own messages",
     ownNote:

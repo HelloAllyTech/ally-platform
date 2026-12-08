@@ -11,10 +11,10 @@ import type { ReplyLanguage } from '../engine/reply-language';
 
 // COPY: needs approval
 export const AI_NOTICE: Record<ReplyLanguage, string> = {
-  en: 'You are chatting with an AI assistant. The AI and people at {organisation} may read this chat.',
-  hi: 'आप एक एआई सहायक से बात कर रहे हैं। एआई और {organisation} के लोग यह चैट पढ़ सकते हैं।',
+  en: 'You are chatting with an AI bot. The AI and people at {organisation} may read this chat.',
+  hi: 'आप एक एआई बॉट से बात कर रहे हैं। एआई और {organisation} के लोग यह चैट पढ़ सकते हैं।',
   'hi-latn':
-    'Aap ek AI assistant se baat kar rahe hain. AI aur {organisation} ke log yeh chat padh sakte hain.',
+    'Aap ek AI bot se baat kar rahe hain. AI aur {organisation} ke log yeh chat padh sakte hain.',
 };
 
 // COPY: needs approval

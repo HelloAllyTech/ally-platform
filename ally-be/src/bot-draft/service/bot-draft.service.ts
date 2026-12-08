@@ -188,7 +188,7 @@ export class BotDraftService {
   ) {}
 
   static defaultDraft(name: string): BotDraft {
-    const clean = name.trim().slice(0, 120) || 'Your assistant';
+    const clean = name.trim().slice(0, 120) || 'Your good bot';
     return {
       name: clean,
       assistantName: clean.slice(0, 60),
@@ -345,7 +345,7 @@ export class BotDraftService {
       : draft.status !== BotDraftStatus.ACTIVE;
     if (closed && actor !== BotDraftActor.SYSTEM) {
       throw new ConflictException(
-        'This setup is finished. Change the assistant from its own page.',
+        'This setup is finished. Change the good bot from its own page.',
       );
     }
     if (
@@ -1251,8 +1251,8 @@ function markOwnerEdits(ops: PatchOp[]): PatchOp[] {
 
 /** What an owner's edit changed, as the chat says it (copy §15: "Updated your hours"). */
 const FIELD_LABELS: Record<string, string> = {
-  name: "your assistant's name",
-  assistantName: "your assistant's name",
+  name: "your good bot's name",
+  assistantName: "your good bot's name",
   introduction: 'its introduction',
   instructions: 'its instructions',
   tone: 'its tone',
@@ -1294,9 +1294,7 @@ export function summarise(
             : (op.value as LearnedFact | undefined);
           return SECTION_LABELS[fact?.section ?? ''] ?? SECTION_LABELS.about;
         })
-      : ops.map(
-          (op) => FIELD_LABELS[op.path.split('/')[1]] ?? 'your assistant',
-        );
+      : ops.map((op) => FIELD_LABELS[op.path.split('/')[1]] ?? 'your good bot');
   const unique = [...new Set(labels)];
   return `Updated ${unique.slice(0, 2).join(' and ')}`;
 }

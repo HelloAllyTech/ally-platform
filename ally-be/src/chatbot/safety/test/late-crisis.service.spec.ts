@@ -91,7 +91,7 @@ describe('LateCrisisService (WA-A §0a)', () => {
 
   describe('FX1 N2: the late follow-up', () => {
     const FIXED =
-      "It sounds like this may be urgent. This assistant can't help in a crisis. If you're in danger, call 112 now.";
+      "It sounds like this may be urgent. This bot can't help in a crisis. If you're in danger, call 112 now.";
     const messageAt = new Date('2026-12-03T10:00:00Z');
     const at = (seconds: number) =>
       new Date(messageAt.getTime() + seconds * 1000);

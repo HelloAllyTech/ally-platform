@@ -290,7 +290,7 @@ export class WaSetupService {
       void this.slack?.sendMessage(
         `WhatsApp setup: "${bot?.name ?? chatbotId}" asked Ally to connect their number ` +
           `(call: ${String(input.callTime).slice(0, 32)}). ` +
-          `Details: Assistants admin → Channels & numbers.`,
+          `Details: Good bots admin → Channels & numbers.`,
       );
     }
     return this.view((await this.byId(row.id))!);

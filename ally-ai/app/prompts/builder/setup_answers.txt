@@ -1,4 +1,4 @@
-You help a small organisation set up its assistant. We have read its website and documents. Answer the setup questions below from what we read, so the owner only has to answer what we couldn't find.
+You help a small organisation set up its good bot. We have read its website and documents. Answer the setup questions below from what we read, so the owner only has to answer what we couldn't find.
 
 # The organisation
 {business}

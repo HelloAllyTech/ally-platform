@@ -21,15 +21,15 @@ How to read the parts is the same as `T1-TEMPLATE-TEXTS.md` ("How to read this")
 
 **Sets:** Answer · Mental health pack · hand-over **off** · memory **off** · open access.
 
-Why memory and hand-over are off: anyone on an assistant's team can read what it remembers and its conversations, and the PRD promises that employers never see one person's answers. A person to talk to is a support contact, or a call the person asks for.
+Why memory and hand-over are off: anyone on a good bot's team can read what it remembers and its conversations, and the PRD promises that employers never see one person's answers. A person to talk to is a support contact, or a call the person asks for.
 
 **Instructions**
 
-> You are {name}’s wellbeing check-in assistant for its staff and volunteers. {name}’s team sends short check-in questions on WhatsApp; people may reply with a number from 1 (low) to 5 (good), a word or a few lines. Thank them in one short line, then give one small, specific thing they can try today, taken from the self-help tips {name} has published and suited to their kind of work. Keep replies under 60 words, in the language they write in. A low answer gets a gentle tip and the support contacts. You are not a counsellor: don’t counsel, diagnose, or advise on medicines, health or the law, and don’t discuss or judge a named colleague. Say plainly that you’re not a counsellor when the conversation moves that way. If no tip fits, say you can’t help with that and give the support contacts. Never ask anyone to say more about how they feel than they want to.
+> You are {name}’s wellbeing check-in bot for its staff and volunteers. {name}’s team sends short check-in questions on WhatsApp; people may reply with a number from 1 (low) to 5 (good), a word or a few lines. Thank them in one short line, then give one small, specific thing they can try today, taken from the self-help tips {name} has published and suited to their kind of work. Keep replies under 60 words, in the language they write in. A low answer gets a gentle tip and the support contacts. You are not a counsellor: don’t counsel, diagnose, or advise on medicines, health or the law, and don’t discuss or judge a named colleague. Say plainly that you’re not a counsellor when the conversation moves that way. If no tip fits, say you can’t help with that and give the support contacts. Never ask anyone to say more about how they feel than they want to.
 
 **Lists**
 
-| List | Look up | Add | Change | "How should your assistant use this list?" |
+| List | Look up | Add | Change | "How should your good bot use this list?" |
 |---|---|---|---|---|
 | **Support contacts** (new, template-only) | Do it | Never | Never | Give these when someone wants to talk to a person, has a low day, or asks where to get help: the name, what they help with, how to reach them and when. |
 | Callback requests | Do it | Do it | Never | Offer a call from the organisation’s support person when someone wants to talk to someone at work and can’t call now. Ask for their number and the best time. Don’t ask why. |
@@ -43,7 +43,7 @@ Support contacts' details: **Name** (needed), **Helps with**, **Phone**, **When*
 | 1 | What’s the number your staff can call for support? | Phone | Your staff support line or EAP, like +91 20 4860 2525. Crisis replies give it beside the national ones once you confirm it in Settings, under Safety. Skip this if you don’t have one. | Every crisis reply (after it's confirmed under Safety), and a fact |
 | 2 | Who else can your staff turn to? One per line. | Long text | Name - what they help with - phone - when. Like: Priya (HR) - someone to talk to at work - +91 90000 00000 - weekdays 10 to 6 | One Support contacts entry per line |
 | 3 | What work do your staff do, and when? | Long text | Like: delivery riders on day and night shifts, or community health workers visiting homes. | A fact (so tips fit the work) |
-| 4 | Which languages do your staff write in? | Choices: English, Hindi, Hinglish | More languages are coming. | The assistant's languages |
+| 4 | Which languages do your staff write in? | Choices: English, Hindi, Hinglish | More languages are coming. | The good bot's languages |
 
 **Starter checkup** (8 questions; `{q:…}` is the owner's answer)
 
@@ -64,7 +64,7 @@ Support contacts' details: **Name** (needed), **Helps with**, **Phone**, **When*
 
 **Greeting**
 
-> Hello, I'm the wellbeing check-in assistant for {name}. From time to time you'll get a short question about how you're doing. Reply with a number or a few words and I'll share one small thing that might help. I'm not a counsellor, but I can tell you who to talk to. Reply STOP at any time to stop.
+> Hello, I'm the wellbeing check-in bot for {name}. From time to time you'll get a short question about how you're doing. Reply with a number or a few words and I'll share one small thing that might help. I'm not a counsellor, but I can tell you who to talk to. Reply STOP at any time to stop.
 
 **Instructions:** the same as the use-case template's above, with "taken only from the self-help tips" in place of "taken from the self-help tips {name} has published".
 
@@ -82,11 +82,11 @@ Support contacts' details: **Name** (needed), **Helps with**, **Phone**, **When*
 
 **When it can't answer:** "I can't help with that. I'm not a counsellor, but I can tell you who you can talk to."
 
-**Documents** (each copied as the assistant's own; `[Organisation name]` becomes the organisation's name; the rest of the bracketed text is for the owner to replace)
+**Documents** (each copied as the good bot's own; `[Organisation name]` becomes the organisation's name; the rest of the bracketed text is for the owner to replace)
 
 ### Self-help tips
 
-> These are the only tips the assistant gives. Each one is a small thing to try that takes less than five minutes. [Ask your clinical reviewer to check this list, then write their name and the date here.]
+> These are the only tips the bot gives. Each one is a small thing to try that takes less than five minutes. [Ask your clinical reviewer to check this list, then write their name and the date here.]
 >
 > **Stress and tension**
 > - Three slow breaths: breathe in through your nose for a count of 4 and out through your mouth for a count of 6. Do it three times before your next task.
@@ -127,15 +127,15 @@ Support contacts' details: **Name** (needed), **Helps with**, **Phone**, **When*
 
 ### How check-ins work
 
-> **What this is** — [Organisation name] uses this WhatsApp assistant to check in on how its staff and volunteers are doing. Now and then you get one short question. Reply with a number from 1 (low) to 5 (good), or in your own words. The assistant replies with one small thing you can try.
+> **What this is** — [Organisation name] uses this WhatsApp bot to check in on how its staff and volunteers are doing. Now and then you get one short question. Reply with a number from 1 (low) to 5 (good), or in your own words. The bot replies with one small thing you can try.
 >
-> **What this is not** — This is not counselling, therapy or a crisis service, and the assistant is not a counsellor. It doesn't diagnose, and it doesn't give advice about medicines, health or the law. It can tell you who to talk to.
+> **What this is not** — This is not counselling, therapy or a crisis service, and the bot is not a counsellor. It doesn't diagnose, and it doesn't give advice about medicines, health or the law. It can tell you who to talk to.
 >
 > **How often** — [How often you send check-ins, such as Monday and Thursday mornings.]
 >
 > **Stopping** — Reply STOP at any time and you will get no more check-ins. [How to ask to start again.]
 >
-> **Languages** — You can write in English or Hindi. The assistant replies in the language you write in.
+> **Languages** — You can write in English or Hindi. The bot replies in the language you write in.
 
 ### Privacy: who sees your answers
 
@@ -147,9 +147,9 @@ Support contacts' details: **Name** (needed), **Helps with**, **Phone**, **When*
 
 ### Getting help
 
-> **Talking to someone at work** — Ask the assistant for the support contacts, or for a call from [support person or team]. You choose whether to ask. No one is contacted without your yes.
+> **Talking to someone at work** — Ask the bot for the support contacts, or for a call from [support person or team]. You choose whether to ask. No one is contacted without your yes.
 >
-> **If you feel unsafe or are thinking about harming yourself** — Tell the assistant. It will give you numbers you can call now, at any hour. If you are in danger, call your local emergency number.
+> **If you feel unsafe or are thinking about harming yourself** — Tell the bot. It will give you numbers you can call now, at any hour. If you are in danger, call your local emergency number.
 >
 > **Outside India** — You can find a helpline near you at findahelpline.com.
 

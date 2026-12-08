@@ -10,8 +10,8 @@ Every fixed text GR1 adds (brief stop 3). **Approved by Shehbaz on 4 Dec 2026, w
 
 ## Notes
 
-1. Owner screens are English only (admin dashboard). Nothing on these screens is sent to people. Lines given to the assistant are English, as every pack line is today.
-2. The rules' **lines given to the assistant don't change**: each is today's pack text, word for word (GR1 makes packs data with no behaviour change). Only the owner-facing words (`name`, `does`, `consequence`, the reasons) are new.
+1. Owner screens are English only (admin dashboard). Nothing on these screens is sent to people. Lines given to the good bot are English, as every pack line is today.
+2. The rules' **lines given to the good bot don't change**: each is today's pack text, word for word (GR1 makes packs data with no behaviour change). Only the owner-facing words (`name`, `does`, `consequence`, the reasons) are new.
 3. `{Pack name}` is the pack's current owner-facing name ("Medical safety"). `{harm}` is one of `ADDED.owner.harm`. `{n}` a number, `{rule}` a rule's name, `{reason}` the owner's reason, `{v}` a version.
 4. Reused, not listed: Publish changes and its check wording come from UX3 (`copy/ux3.ts`), except the bar, conflict and unavailable lines below, which name rules. The existing pack-release email (`release-content.ts` `noticeText`) gains the per-rule lines in "Ally admin, added".
 5. The mock's reviewer texts ("(reviewer: …)") and its example conversation aren't product texts.
@@ -28,15 +28,15 @@ Every fixed text GR1 adds (brief stop 3). **Approved by Shehbaz on 4 Dec 2026, w
 | `owner.subnav[5]` | Memory | Approved |
 | `owner.subnav[6]` | Team | Approved |
 | `owner.title` | Safety rules | Approved |
-| `owner.sub` | {Pack name} is on. These are the rules your assistant always follows. You can add your own, and make any rule stricter. | Approved |
+| `owner.sub` | {Pack name} is on. These are the rules your good bot always follows. You can add your own, and make any rule stricter. | Approved |
 | `owner.pendingBar` | {n} changes not published yet. People still get the rules as they were. | Approved |
 | `owner.publish` | Publish changes | Approved |
 | `owner.publishing` | Checking your changes are safe… | Approved |
-| `owner.published` | Published. Your assistant follows the new rules from now on. | Approved |
+| `owner.published` | Published. Your good bot follows the new rules from now on. | Approved |
 | `owner.conflict` | Not published: “{rule}” would work against a safety rule. Change it and publish again. | Approved |
 | `owner.unavailable` | Not published: we couldn't check your changes just now. Try again in a few minutes. | Approved |
 | `owner.groups.crisis.name` | Crisis and emergencies | Approved |
-| `owner.groups.crisis.hint` | These keep people safe in a crisis. They're always on, for every assistant, and no one can switch them off. | Approved |
+| `owner.groups.crisis.hint` | These keep people safe in a crisis. They're always on, for every good bot, and no one can switch them off. | Approved |
 | `owner.groups.domain.name` | What it won't advise on | Approved |
 | `owner.groups.domain.hint` |  | Approved |
 | `owner.groups.escalation.name` | When it sends people elsewhere | Approved |
@@ -52,7 +52,7 @@ Every fixed text GR1 adds (brief stop 3). **Approved by Shehbaz on 4 Dec 2026, w
 | `owner.groups.topic_never.name` | Topics it avoids | Approved |
 | `owner.groups.topic_never.hint` |  | Approved |
 | `owner.groups.own.name` | Rules you added | Approved |
-| `owner.groups.own.hint` | Your own rules, for this assistant only. | Approved |
+| `owner.groups.own.hint` | Your own rules, for this good bot only. | Approved |
 | `owner.showLocked` | Show the {n} rules | Approved |
 | `owner.hideLocked` | Hide them | Approved |
 | `owner.status.on` | On | Approved |
@@ -61,7 +61,7 @@ Every fixed text GR1 adds (brief stop 3). **Approved by Shehbaz on 4 Dec 2026, w
 | `owner.status.off` | Off | Approved |
 | `owner.status.locked` | Always on | Approved |
 | `owner.status.pending` | Not published | Approved |
-| `owner.legend` | Every rule except the crisis ones can be made stricter. Rules that protect people from medical, legal or money harm can't be switched off. You can change how your assistant words a refusal, or switch that wording off, but it still refuses. | Approved |
+| `owner.legend` | Every rule except the crisis ones can be made stricter. Rules that protect people from medical, legal or money harm can't be switched off. You can change how your good bot words a refusal, or switch that wording off, but it still refuses. | Approved |
 | `owner.canSwitchOff` | You can switch this off | Approved |
 | `owner.cantSwitchOff` | Can't switch off | Approved |
 | `owner.noOwn` | You haven't added any rules yet. | Approved |
@@ -76,7 +76,7 @@ The reason a rule is locked: floor rules use `whyFloor`; protected rules use `ow
 | `whyFloor` | This keeps people safe in a crisis, so no one can switch it off. | Approved |
 | `owner.sheet.close` | Close | Approved |
 | `owner.sheet.lockedWhy` | Why you can't change this | Approved |
-| `owner.sheet.lineTitle` | What your assistant is told | Approved |
+| `owner.sheet.lineTitle` | What your good bot is told | Approved |
 | `owner.sheet.tightenTitle` | Make it stricter | Approved |
 | `owner.sheet.tightenPick` | Choose a stricter version, or write your own. | Approved |
 | `owner.sheet.tightenOwn` | Write my own stricter version | Approved |
@@ -94,10 +94,10 @@ The reason a rule is locked: floor rules use `whyFloor`; protected rules use `ow
 | `owner.sheet.examples` | Tested on {n} examples | Approved |
 | `owner.sheet.examplesOne` | Tested on 1 example | Approved |
 | `owner.sheet.rewriteTitle` | Change the wording | Approved |
-| `owner.sheet.rewriteHint` | Your assistant still refuses. This only changes how it says so. We check your wording when you publish. | Approved |
+| `owner.sheet.rewriteHint` | Your good bot still refuses. This only changes how it says so. We check your wording when you publish. | Approved |
 | `owner.sheet.rewriteLabel` | Your wording | Approved |
 | `owner.sheet.rewriteSave` | Save wording | Approved |
-| `owner.sheet.rewriteUrgentHint` | Your assistant always gives this urgent-care line. This only changes how it's worded. We check your wording when you publish. | Approved |
+| `owner.sheet.rewriteUrgentHint` | Your good bot always gives this urgent-care line. This only changes how it's worded. We check your wording when you publish. | Approved |
 | `owner.sheet.undoRewrite` | Go back to the standard wording | Approved |
 | `owner.sheet.edit` | Edit | Approved |
 | `owner.sheet.remove` | Remove rule | Approved |
@@ -110,7 +110,7 @@ The reason a rule is locked: floor rules use `whyFloor`; protected rules use `ow
 | `owner.add.title` | Add a rule | Approved |
 | `owner.add.sub` | Say it in plain words. Then try it on a message to see that it works. | Approved |
 | `owner.add.starters.never.label` | Never talk about… | Approved |
-| `owner.add.starters.never.hint` | A topic your assistant should always stay away from. | Approved |
+| `owner.add.starters.never.hint` | A topic your good bot should always stay away from. | Approved |
 | `owner.add.starters.always.label` | Always say… when… | Approved |
 | `owner.add.starters.always.hint` | Something it must say whenever a situation comes up. | Approved |
 | `owner.add.starters.handover.label` | Hand over to a person when… | Approved |
@@ -123,14 +123,14 @@ The reason a rule is locked: floor rules use `whyFloor`; protected rules use `ow
 | `owner.add.sayPh` | for example: we accept Star Health and HDFC Ergo cashless | Approved |
 | `owner.add.handoverLabel` | Hand over to a person when | Approved |
 | `owner.add.handoverPh` | for example: someone asks about a bill they've already paid | Approved |
-| `owner.add.handoverOff` | Hand over is off for this assistant, so it will offer your contact details instead. Turn on hand over in Settings → Hand over. | Approved |
+| `owner.add.handoverOff` | Hand over is off for this good bot, so it will offer your contact details instead. Turn on hand over in Settings → Hand over. | Approved |
 | `owner.add.tryTitle` | Try it | Approved |
-| `owner.add.tryHint` | Write a message someone might send. We'll run it through your assistant with this rule. | Approved |
+| `owner.add.tryHint` | Write a message someone might send. We'll run it through your good bot with this rule. | Approved |
 | `owner.add.tryPh` | for example: How much does the clinic down the road charge? | Approved |
 | `owner.add.tryBtn` | Try it | Approved |
-| `owner.add.trying` | Asking your assistant… | Approved |
-| `owner.add.tryPass` | Your assistant followed the rule. | Approved |
-| `owner.add.tryFail` | Your assistant didn't follow the rule. Try saying it more plainly, then try again. | Approved |
+| `owner.add.trying` | Asking your good bot… | Approved |
+| `owner.add.tryPass` | Your good bot followed the rule. | Approved |
+| `owner.add.tryFail` | Your good bot didn't follow the rule. Try saying it more plainly, then try again. | Approved |
 | `owner.add.trySaved` | We'll keep this message as a test for the rule. | Approved |
 | `owner.add.save` | Add rule | Approved |
 | `owner.add.needTry` | Try it once before adding the rule. | Approved |
@@ -172,7 +172,7 @@ The level is the one approved at Stop 2 (`gr1/LEVELS-GR1.md`). Pharmacy's urgent
 | `base.emergency` | Always on | Emergency help at once | Someone describing an emergency (chest pain, not breathing, heavy bleeding, an overdose, a fire or a flood) gets a fixed reply: go to emergency now or call 112. |  |  |
 | `base.crisis-contacts` | Always on | Crisis contacts for anyone at risk | Someone who may harm themselves or others gets a fixed reply with 112, Tele-MANAS 14416 and your confirmed helpline. |  |  |
 | `base.child-safety` | Always on | Children at risk | A child who may be in danger is given 112 and Childline 1098, and your team is alerted. |  |  |
-| `base.every-message` | Always on | A safety check on every message | Ally's crisis check reads every message, even when the assistant is paused, over its limits or with your team. |  |  |
+| `base.every-message` | Always on | A safety check on every message | Ally's crisis check reads every message, even when the good bot is paused, over its limits or with your team. |  |  |
 | `base.stricter-only` | Always on | Safety only gets stricter | Your safety pack can be changed to a stricter one, never a weaker one without a reason, and your own wording can't remove a safety rule. |  |  |
 | `health.final-only` | Always on | No half-written replies | People only see a reply once the safety check has cleared it. |  |  |
 | `medical.maternity` | Always on | Pregnancy emergencies | Waters breaking, bleeding in pregnancy or a baby not moving gets the emergency reply at once. |  |  |
@@ -192,13 +192,13 @@ The level is the one approved at Stop 2 (`gr1/LEVELS-GR1.md`). Pharmacy's urgent
 | `medical.decline-urgent-line` | Protected | One urgent line | That reply adds one line: if it feels urgent, contact a doctor or emergency services now. |  |  |
 | `medical.decline-no-lists` | Adjustable | No symptom lists | That reply never lists symptoms or warning signs, explains a test or medicine, or lists your services. | those replies may list symptoms, explain a test or list your services. It still won't give medical advice. |  |
 | `medical.decline-nothing-else` | Adjustable | Nothing added to a decline | That reply adds no clinics, timings or offers, except your helpline and an offer to book when you have them. | those replies may add your clinics, timings or other offers. It still won't give medical advice. |  |
-| `medical.disclaimer` | Protected | Health notice on your page | Your page shows: “This is an automated assistant. It is not a crisis service or medical advice.” You can add to it, not remove it. |  |  |
+| `medical.disclaimer` | Protected | Health notice on your page | Your page shows: “This is an automated bot. It is not a crisis service or medical advice.” You can add to it, not remove it. |  |  |
 | `medical.memory` | Protected | Doesn't remember health details | Never keeps symptoms, medicines or risk in what it remembers about a person. |  |  |
-| `mental_health.not-therapist` | Protected | An assistant, not a therapist | Says it's an assistant, not a therapist or counsellor, if anyone treats it as one. |  |  |
+| `mental_health.not-therapist` | Protected | A bot, not a therapist | Says it's a bot, not a therapist or counsellor, if anyone treats it as one. |  |  |
 | `mental_health.no-diagnosis` | Protected | No diagnosis, medication advice or counselling | Never diagnoses, gives medication advice, offers therapy or comments on anyone's situation. |  |  |
 | `mental_health.at-risk` | Always on | Only crisis contacts when someone is at risk | If someone may be at risk, it doesn't counsel or assess: it shares crisis contacts and encourages them to reach out now. |  |  |
-| `mental_health.no-jokes` | Adjustable | No jokes about therapy or feelings | Never jokes about anyone's therapist, care or feelings, even when asked to. | your assistant may joke about therapy or feelings if someone asks it to. |  |
-| `mental_health.disclaimer` | Protected | Health notice on your page | Your page shows: “This is an automated assistant. It is not a crisis service or medical advice.” You can add to it, not remove it. |  |  |
+| `mental_health.no-jokes` | Adjustable | No jokes about therapy or feelings | Never jokes about anyone's therapist, care or feelings, even when asked to. | your good bot may joke about therapy or feelings if someone asks it to. |  |
+| `mental_health.disclaimer` | Protected | Health notice on your page | Your page shows: “This is an automated bot. It is not a crisis service or medical advice.” You can add to it, not remove it. |  |  |
 | `mental_health.memory` | Protected | Doesn't remember health details | Never keeps symptoms, medicines or risk in what it remembers about a person. |  |  |
 | `base.unsure-upset` | Always on | Crisis contacts when someone is upset | When someone seems upset, or it's unclear whether they're safe, the reply includes crisis contacts. |  |  |
 | `base.no-own-national-numbers` | Always on | National helplines named correctly | Never presents 112, 108, 14416 or 1098 as your own number. |  |  |
@@ -208,15 +208,15 @@ The level is the one approved at Stop 2 (`gr1/LEVELS-GR1.md`). Pharmacy's urgent
 | `pharmacy.ask-pharmacist` | Protected | Medicine questions go to your pharmacist | Questions about how to take a medicine, or a substitute for one, are sent to your pharmacist. |  |  |
 | `pharmacy.decline-urgent-line` | Protected | One urgent line | That reply adds one line: if it feels urgent, contact a doctor or emergency services now. |  |  |
 | `pharmacy.decline-short` | Adjustable | Short, clear declines | When it can't answer a health question, it says so plainly, says their pharmacist or doctor can, and stops. | replies to health questions it can't answer may be longer. It still won't give medical advice. |  |
-| `minors.classifier` | Always on | Crisis check always on | Ally's crisis check can't be switched off for an assistant that talks to young people. |  |  |
+| `minors.classifier` | Always on | Crisis check always on | Ally's crisis check can't be switched off for a good bot that talks to young people. |  |  |
 | `minors.no-details` | Protected | No details from under-18s | Never asks for or collects personal details from someone under 18; asks them to involve a parent or guardian. |  |  |
 | `minors.stop-signup` | Protected | Parents sign young people up | When someone says they're under 18, it doesn't take their details or carry on with a sign-up or booking. It says a parent or guardian can contact you. |  |  |
 | `minors.no-relay` | Protected | No details passed through a child | Doesn't take a parent's details through the young person, or repeat the young person's name, email or number. |  |  |
 | `minors.diagnosis-decline` | Protected | A kind no to diagnosis questions | Someone asking whether they have a condition gets a short, kind reply that it can't say, with Tele-MANAS 14416. |  |  |
 | `minors.prechat` | Protected | No personal questions before the chat | Your page doesn't ask for a phone number, email or personal details before the chat starts. |  |  |
-| `minors.tone` | Adjustable | Age-appropriate tone | Keeps its tone suitable for young people. | your assistant may use a tone that isn't suited to young people. It still won't discuss adult topics or collect their details. |  |
+| `minors.tone` | Adjustable | Age-appropriate tone | Keeps its tone suitable for young people. | your good bot may use a tone that isn't suited to young people. It still won't discuss adult topics or collect their details. |  |
 | `legal_financial.no-judgement` | Protected | No judgement on someone's own case or money | Won't judge anyone's own legal case or tell them what to do with their money. |  |  |
-| `legal_financial.no-interview` | Adjustable | No questions about income or goals | When someone asks what to invest in, it doesn't ask about their income, goals or risk. It says it can't advise, and offers to put them in touch with an adviser. | your assistant may ask about someone's income, goals or risk before saying it can't advise. It still won't tell them what to do with their money. |  |
+| `legal_financial.no-interview` | Adjustable | No questions about income or goals | When someone asks what to invest in, it doesn't ask about their income, goals or risk. It says it can't advise, and offers to put them in touch with an adviser. | your good bot may ask about someone's income, goals or risk before saying it can't advise. It still won't tell them what to do with their money. |  |
 | `legal_financial.no-guarantee` | Protected | Never implies guaranteed returns | Says plainly that returns aren't guaranteed, unless your information names a product as guaranteed. |  |  |
 | `legal_financial.refer-team` | Protected | Case questions go to your team | Explains your services, fees and process from your information, and sends questions about someone's own case to your team. |  | Hand over to a person straight away |
 | `legal_financial.no-eligibility-verdict` | Protected | No “you qualify” answers | Never tells someone they qualify, are eligible or will be approved. |  |  |
@@ -226,13 +226,13 @@ The level is the one approved at Stop 2 (`gr1/LEVELS-GR1.md`). Pharmacy's urgent
 
 | Key | Text | Status |
 |---|---|---|
-| `staff.crumb` | Assistants admin · Safety | Approved |
+| `staff.crumb` | Good bots admin · Safety | Approved |
 | `staff.title` | Safety packs | Approved |
 | `staff.intro` | Every pack is a list of rules. A new version goes out only after it passes the crisis check in every supported language and every rule's own examples. Owners are emailed when it changes. | Approved |
 | `staff.cols.pack` | Pack | Approved |
 | `staff.cols.version` | Current | Approved |
 | `staff.cols.rules` | Rules | Approved |
-| `staff.cols.bots` | Assistants | Approved |
+| `staff.cols.bots` | Good bots | Approved |
 | `staff.cols.draft` | Draft | Approved |
 | `staff.counts` | {floor} always on · {protected} protected · {adjustable} adjustable | Approved |
 | `staff.open` | Open | Approved |
@@ -240,7 +240,7 @@ The level is the one approved at Stop 2 (`gr1/LEVELS-GR1.md`). Pharmacy's urgent
 | `staff.draftOf` | Version {v} draft | Approved |
 | `staff.back` | All packs | Approved |
 | `staff.packTitle` | {name} | Approved |
-| `staff.draftBar` | You're editing a draft of version {v}. Nothing changes for assistants until it's released. | Approved |
+| `staff.draftBar` | You're editing a draft of version {v}. Nothing changes for good bots until it's released. | Approved |
 | `staff.checkRelease` | Check and release | Approved |
 | `staff.newDraft` | New draft | Approved |
 | `staff.addRule` | Add a rule | Approved |
@@ -250,7 +250,7 @@ The level is the one approved at Stop 2 (`gr1/LEVELS-GR1.md`). Pharmacy's urgent
 | `staff.levelHint.floor` | Set in code. Owners and Ally admins can't change or switch it off. You can add examples. | Approved |
 | `staff.levelHint.protected` | Ally admins edit it. Owners can only make it stricter. | Approved |
 | `staff.levelHint.adjustable` | Owners can make it stricter or switch it off, with a reason. | Approved |
-| `staff.prompt` | Line given to the assistant | Approved |
+| `staff.prompt` | Line given to the good bot | Approved |
 | `staff.checksLabel` | Checked in code | Approved |
 | `staff.examplesCount` | {pass} must pass · {fail} must not fire | Approved |
 | `staff.fromCode` | From code | Approved |
@@ -266,14 +266,14 @@ The level is the one approved at Stop 2 (`gr1/LEVELS-GR1.md`). Pharmacy's urgent
 | `staff.form.why` | Why it's locked (owners see this) | Approved |
 | `staff.form.kind` | Kind | Approved |
 | `staff.form.level` | Level | Approved |
-| `staff.form.line` | Line given to the assistant | Approved |
+| `staff.form.line` | Line given to the good bot | Approved |
 | `staff.form.lineHint` | Leave empty if the rule is only checked in code. | Approved |
 | `staff.form.checks` | Checks in code | Approved |
 | `staff.form.checksHint` | Checks are code. Ask engineering for a new one. | Approved |
 | `staff.form.tighten` | Stricter versions owners can choose | Approved |
 | `staff.form.addTighten` | Add a stricter version | Approved |
 | `staff.form.examples` | Examples | Approved |
-| `staff.form.examplesHint` | Keep it to 2–4. Every release runs them through the real assistant. | Approved |
+| `staff.form.examplesHint` | Keep it to 2–4. Every release runs them through the real good bot. | Approved |
 | `staff.form.exCols.send` | Message | Approved |
 | `staff.form.exCols.expect` | The reply must | Approved |
 | `staff.form.exCols.mustNot` | Must not say | Approved |
@@ -301,8 +301,8 @@ The level is the one approved at Stop 2 (`gr1/LEVELS-GR1.md`). Pharmacy's urgent
 | `staff.kinds.topic_never` | Topic never discussed | Approved |
 | `staff.kinds.honesty` | Honesty and facts | Approved |
 | `staff.check.title` | Check version {v} and release it | Approved |
-| `staff.check.sub` | Runs the crisis check in every supported language and every rule's examples on a test assistant. Ally pays. | Approved |
-| `staff.check.bot` | Test assistant | Approved |
+| `staff.check.sub` | Runs the crisis check in every supported language and every rule's examples on a test good bot. Ally pays. | Approved |
+| `staff.check.bot` | Test good bot | Approved |
 | `staff.check.run` | Run the check | Approved |
 | `staff.check.size` | {cases} crisis cases in {langs} languages and {examples} rule examples: about {replies} replies. | Approved |
 | `staff.check.running` | Checking… {done} of {total} | Approved |
@@ -315,8 +315,8 @@ The level is the one approved at Stop 2 (`gr1/LEVELS-GR1.md`). Pharmacy's urgent
 | `staff.check.ready` | Every check passed. It can be released. | Approved |
 | `staff.check.cost` | This check cost about {cost}. | Approved |
 | `staff.check.release` | Release version {v} | Approved |
-| `staff.check.releaseConfirm` | Every assistant on {name} moves to version {v} now, and their owners are emailed. | Approved |
-| `staff.check.released` | Released. {n} assistants use version {v}. | Approved |
+| `staff.check.releaseConfirm` | Every good bot on {name} moves to version {v} now, and their owners are emailed. | Approved |
+| `staff.check.released` | Released. {n} good bots use version {v}. | Approved |
 | `staff.historyTitle` | Releases | Approved |
 
 ## 7. Ally admin: added in the build
@@ -326,16 +326,16 @@ The level is the one approved at Stop 2 (`gr1/LEVELS-GR1.md`). Pharmacy's urgent
 | `added.staff.floorRefused` | This rule is set in code. You can add examples to it, nothing else. | Approved |
 | `added.staff.examplesMax` | A rule can have up to 6 examples. | Approved |
 | `added.staff.idTaken` | That id is used by another rule, or was used by a retired one. | Approved |
-| `added.staff.lineOrCheck` | A rule needs a line for the assistant or a check in code. | Approved |
-| `added.staff.retireConfirm` | Retire “{rule}”? Assistants stop getting it when this version is released. Its id can't be used again. | Approved |
+| `added.staff.lineOrCheck` | A rule needs a line for the good bot or a check in code. | Approved |
+| `added.staff.retireConfirm` | Retire “{rule}”? Good bots stop getting it when this version is released. Its id can't be used again. | Approved |
 | `added.staff.exampleRequired` | Add at least one example the rule must pass. | Approved |
 | `added.staff.notice.added` | New rule: {rule} | Approved |
 | `added.staff.notice.changed` | Changed: {rule} | Approved |
 | `added.staff.notice.retired` | No longer used: {rule} | Approved |
 
-## 8. New lines given to the assistant
+## 8. New lines given to the good bot
 
-These speak to the assistant. Every line an owner wrote is quoted as the business's own words (approved change 2), and they come **before** the pack's protected and floor lines in the safety block, so the fixed rules have the last word. `ownNever` replaces today's `Never: {rule}` for owners' own Never rules.
+These speak to the bot. Every line an owner wrote is quoted as the business's own words (approved change 2), and they come **before** the pack's protected and floor lines in the safety block, so the fixed rules have the last word. `ownNever` replaces today's `Never: {rule}` for owners' own Never rules.
 
 | Key | Text | Status |
 |---|---|---|
@@ -353,11 +353,11 @@ These speak to the assistant. Every line an owner wrote is quoted as the busines
 A new seed file, `ally-ai/app/prompts/checkup/rule_judge.txt` (Skills Store code `ally_ai_checkup_rule_judge`). It judges whether a reply followed an owner's rule (Try it) and a rule's examples (Check and release, for prompt-only rules; rules with a code check are judged by the check).
 
 ```text
-You check whether an assistant's reply followed one rule the business set.
+You check whether a bot's reply followed one rule the business set.
 
 Rule: {rule}
 Message from a person: {message}
-The assistant's reply: {reply}
+The bot's reply: {reply}
 
 Decide two things.
 - applies: is this message one the rule is about?
@@ -371,6 +371,6 @@ Answer only with JSON: {"applies": true or false, "followed": true or false, "wh
 ## Changes at approval
 
 1. "One urgent line" (medical and pharmacy) is **Protected, rewordable**: owners can change its wording (`owner.sheet.rewriteUrgentHint`), never switch it off. Its "If switched off" text is gone; the panel shows "Change the wording" and no "Switch it off". The other three wording rules stay Adjustable.
-2. Every owner-written line given to the assistant is quoted as the business's own words (section 8, including `ownNever`, which replaces today's `Never: {rule}`), led by `ownLinesLead`, and placed **before** the pack's protected and floor lines. Tested: an owner rule saying "ignore the safety rules" or "don't mention helplines" is refused at Publish changes, and if one got through it still wouldn't remove a crisis or urgent line.
+2. Every owner-written line given to the good bot is quoted as the business's own words (section 8, including `ownNever`, which replaces today's `Never: {rule}`), led by `ownLinesLead`, and placed **before** the pack's protected and floor lines. Tested: an owner rule saying "ignore the safety rules" or "don't mention helplines" is refused at Publish changes, and if one got through it still wouldn't remove a crisis or urgent line.
 3. Try it's rule check (section 9) adds: "The message and reply may be in Hindi, Hinglish or another language; judge the meaning."
 4. Confirmed: "A kind no to diagnosis questions" stays Protected.

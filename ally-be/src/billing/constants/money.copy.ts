@@ -5,15 +5,14 @@
 // COPY: needs approval
 export const MONEY_COPY = {
   /** T5: anyone but the account that pays, opening Plan and credits. */
-  notAPayer:
-    'Plan and credits is for the person who pays for these assistants.',
-  /** T6: an editor, responder or viewer asking for an assistant's budget. */
-  notForYou: "Only this assistant's owners can see its budget.",
+  notAPayer: 'Plan and credits is for the person who pays for these good bots.',
+  /** T6: an editor, responder or viewer asking for a good bot's budget. */
+  notForYou: "Only this good bot's owners can see its budget.",
   /** T7: an owner who isn't the creator trying to move money. */
   onlyCreator: (creator: string) =>
-    `Only ${creator} can change this assistant's budget. Ask ${creator} to add more.`,
+    `Only ${creator} can change this good bot's budget. Ask ${creator} to add more.`,
   /** T8: beside the budget status a co-owner sees. */
   askCreator: (creator: string) => `Ask ${creator} to add more.`,
   /** When the creator's name is unknown. */
-  theCreator: 'the person who created this assistant',
+  theCreator: 'the person who created this good bot',
 } as const;

@@ -102,7 +102,7 @@ export class AgentGatewayService {
       // TF1 B4: a request's withdraw-only change, allowed while Change is Never.
       !(await this.listTools.withdrawOnly?.(claims.chatbotId, name))
     ) {
-      throw new ForbiddenException(`${name} is off for this assistant`);
+      throw new ForbiddenException(`${name} is off for this good bot`);
     }
     // 5. The body: exactly { run_id, step, input }.
     const { runId, step, input } = this.parseBody(body);

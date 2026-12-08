@@ -196,7 +196,7 @@ export const BILLING = {
       month: "This month",
       monthWithFixed: "This month, all in",
       monthWithFixedHelp: (fixed: string, other: string) =>
-        `Assistants plus fixed costs (${fixed}) and other Ally products (${other}, estimated at today's prices).`,
+        `Good bots plus fixed costs (${fixed}) and other Ally products (${other}, estimated at today's prices).`,
       whatsapp: "WhatsApp fees this month",
       whatsappHelp: "Meta's charges, counted in the month's total too.",
       unpriced: (n: number) =>

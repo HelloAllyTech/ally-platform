@@ -129,9 +129,9 @@ test("someone not on an assistant's team is told so, with the way back", async (
   await logIn(page);
   await page.goto(`/assistants/${other}`);
   await expect(page.getByTestId("assistant-no-access")).toContainText(
-    "You don't have access to this assistant. Ask its owner to add you.",
+    "You don't have access to this good bot. Ask its owner to add you.",
   );
-  await page.getByRole("link", { name: "Back to Your Ally Assistants" }).click();
+  await page.getByRole("link", { name: "Back to your good bots" }).click();
   // With exactly one assistant, the list opens it straight away.
   await expect(page).toHaveURL(new RegExp(`/assistants(/${BOT_ID})?$`));
 });

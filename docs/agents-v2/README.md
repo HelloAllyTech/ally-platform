@@ -1,5 +1,7 @@
 # Agents v2 docs
 
+The product is called **Ally Good Bots** (since 8 Dec 2026); code, routes and tables still say assistant/chatbot. Word rules: `docs/good-bots-design/README.md`.
+
 **Where we are:** Stage 1, the POC, is built on `feat/agents-v2-chunk-12-shared-store`. CL1 (cleanup before launch) is the last chunk; then the launch checklist. Progress and order: `v2-chunks.md`.
 
 **Start here:** `CONTEXT.md` → `v2-chunks.md` → the current chunk's brief (named in the root `CLAUDE.md`).
@@ -19,7 +21,7 @@
 | `agents-v2-spec.md` | Product and experience spec: what owners see and how it behaves | A question about scope or behaviour |
 | `BUILDING-BLOCKS.md` | The seven blocks every bot is made of, and the template format | Designing anything from Stage 2 on |
 | `TEMPLATE-DATA-MODEL.md` | Templates, lists and records: the data model | Stage 4–5 work |
-| `SLICE-1.md` | The experience bar for website → tested assistant → link | Onboarding work |
+| `SLICE-1.md` | The experience bar for website → tested good bot → link | Onboarding work |
 | `DESIGN.md` | Visual design: tokens, components, screens | Any screen |
 | `ONBOARDING-COPY.md` | The copy deck: every owner- and visitor-facing line, by section | Adding or changing words on a screen (tests hold the code to it) |
 | `stage1-build.md` | How AI Chatbots (v1) works: modules, tables, message flow | Touching the v1 engine or WhatsApp |

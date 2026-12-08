@@ -92,7 +92,7 @@ const FIELD_NAMES = CONFIG_FIELDS.map((field) => field.name);
 const READ_CONFIG: AgentToolDefinition = {
   name: 'read_config',
   description:
-    "Read the assistant's settings as they are now: value, whether a change waits for Apply " +
+    "Read the good bot's settings as they are now: value, whether a change waits for Apply " +
     'once live, whether it needs the author to confirm, and which are read-only. Leave ' +
     '`fields` out for all of them.',
   input_schema: {
@@ -106,7 +106,7 @@ const READ_CONFIG: AgentToolDefinition = {
 const LIST_KNOWLEDGE: AgentToolDefinition = {
   name: 'list_knowledge',
   description:
-    "List the assistant's knowledge sources, with their sections and status. Personal details " +
+    "List the good bot's knowledge sources, with their sections and status. Personal details " +
     'are masked; a source waiting for its personal-data review is listed but cannot be read.',
   input_schema: { type: 'object', properties: {} },
 };
@@ -124,7 +124,7 @@ const READ_KNOWLEDGE: AgentToolDefinition = {
 const RESEARCH_KNOWLEDGE: AgentToolDefinition = {
   name: 'research_knowledge',
   description:
-    "Find out what the assistant's knowledge says about a question. A separate reader goes " +
+    "Find out what the good bot's knowledge says about a question. A separate reader goes " +
     'through the matching passages and returns a short answer with the passages it used, so ' +
     'you do not read long text yourself. Uses a little credit.',
   input_schema: {
@@ -308,7 +308,7 @@ const DELETE_PASSAGES: AgentToolDefinition = {
 const ARCHIVE_SOURCE: AgentToolDefinition = {
   name: 'archive_source',
   description:
-    "Propose archiving one of the assistant's own sources (a document or website) so it stops " +
+    "Propose archiving one of the good bot's own sources (a document or website) so it stops " +
     'answering; its passages are kept. A confirm card asks the author first.',
   input_schema: {
     type: 'object',
@@ -461,7 +461,7 @@ export class AssistantCopilotToolsService {
               modelResult: {
                 ok: false,
                 error: 'not_found',
-                message: "That passage isn't in this assistant's knowledge.",
+                message: "That passage isn't in this good bot's knowledge.",
               },
               summary: 'Passage not found',
             };
@@ -786,7 +786,7 @@ export class AssistantCopilotToolsService {
           ok: false,
           error: 'book_off',
           message:
-            "This assistant's knowledge book is not switched on, so you cannot change knowledge.",
+            "This good bot's knowledge book is not switched on, so you cannot change knowledge.",
         },
         summary: 'Knowledge book is off',
       };
@@ -936,7 +936,7 @@ export class AssistantCopilotToolsService {
                 ok: false,
                 error: 'not_found',
                 message:
-                  "That source isn't one of this assistant's own sources. Use list_knowledge.",
+                  "That source isn't one of this good bot's own sources. Use list_knowledge.",
               },
               summary: 'Source not found',
             };
@@ -1258,7 +1258,7 @@ function notFound(): AgentToolOutcome {
     modelResult: {
       ok: false,
       error: 'not_found',
-      message: "That passage isn't in this assistant's knowledge.",
+      message: "That passage isn't in this good bot's knowledge.",
     },
     summary: 'Passage not found',
   };

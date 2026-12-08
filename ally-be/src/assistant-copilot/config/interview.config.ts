@@ -80,7 +80,7 @@ export const INTERVIEW_TOPICS: readonly InterviewTopic[] = [
     stage: 'essentials',
     label: 'What it is for',
     fields: ['purposeNote', 'purpose'],
-    ask: 'what the assistant should help people with, in the author’s own words',
+    ask: 'what the good bot should help people with, in the author’s own words',
     answerStyle: 'typed',
     dontKnow: 'suggest',
   },
@@ -90,7 +90,7 @@ export const INTERVIEW_TOPICS: readonly InterviewTopic[] = [
     label: 'Who it serves',
     // D1: a new audience text field. `audienceAge` alone is a safety setting, not an answer.
     fields: ['audience'],
-    ask: 'who will use the assistant (for example volunteers, young people, families of patients)',
+    ask: 'who will use the good bot (for example volunteers, young people, families of patients)',
     answerStyle: 'typed',
     dontKnow: 'suggest',
   },
@@ -99,7 +99,7 @@ export const INTERVIEW_TOPICS: readonly InterviewTopic[] = [
     stage: 'essentials',
     label: 'Name',
     fields: ['name'],
-    ask: 'what to call the assistant',
+    ask: 'what to call the good bot',
     answerStyle: 'typed',
     dontKnow: 'suggest',
   },
@@ -183,7 +183,7 @@ export const INTERVIEW_TOPICS: readonly InterviewTopic[] = [
 export const INTERVIEW_OPENING = {
   topic: 'purpose',
   // COPY: needs approval (no source in the stories or the P0 state copy)
-  prompt: 'What should your assistant help people with?',
+  prompt: 'What should your good bot help people with?',
 } as const;
 
 /** The stages as the author reads them (B3: "Essentials 3 of 5 · then: Going deeper"). */

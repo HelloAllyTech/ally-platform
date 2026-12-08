@@ -115,7 +115,7 @@ test.describe("Templates in Tools", () => {
 
     await page.getByTestId("template-card-clinic").click();
     await expect(
-      page.getByText("This adds to your assistant. Nothing you already have is changed."),
+      page.getByText("This adds to your good bot. Nothing you already have is changed."),
     ).toBeVisible();
     await page.getByTestId("template-set-up").click();
     const result = page.getByTestId("template-result");
@@ -124,7 +124,7 @@ test.describe("Templates in Tools", () => {
       "You already have Callback requests, so we left it as it is.",
     );
     await expect(result).toContainText(
-      "Your assistant already uses Mental health safety, which is stricter. We kept it.",
+      "Your good bot already uses Mental health safety, which is stricter. We kept it.",
     );
     await expect(page).toHaveScreenshot("templates-tools-result.png");
     await check(page);

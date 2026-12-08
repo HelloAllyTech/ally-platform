@@ -421,7 +421,7 @@ export class MessageTemplatesService {
     if (!number) {
       throw new BadRequestException({
         errorCode: 'no_whatsapp_number',
-        message: 'This assistant has no WhatsApp number connected.',
+        message: 'This good bot has no WhatsApp number connected.',
       });
     }
     return number;

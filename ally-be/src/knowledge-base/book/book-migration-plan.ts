@@ -51,7 +51,7 @@ export function skipReason(
 
 /** Plain words for a skip, for the staff response. */
 export const SKIP_LABEL: Record<SkipReason, string> = {
-  shared: 'Shared from another assistant or the organisation: left as it is',
+  shared: 'Shared from another good bot or the organisation: left as it is',
   typed_by_hand: 'Typed by hand: nothing to read again',
   held_for_privacy: 'Held for its privacy review: never read by this job',
   not_indexed:

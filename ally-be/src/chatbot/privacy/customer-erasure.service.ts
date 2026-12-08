@@ -415,7 +415,7 @@ export class CustomerErasureService {
         [chatbotId],
       )) as { name: string }[];
       const owners = await this.ownerEmails(chatbotId);
-      const assistant = bot?.name ?? 'your assistant';
+      const assistant = bot?.name ?? 'your good bot';
       const fill = (t: string) =>
         t
           .replace(/\{assistant\}/g, assistant)

@@ -60,7 +60,7 @@ def rejection_feedback(
 REJECTIONS: Dict[Rejection, str] = {
     Rejection.CLINICAL_ADVICE: (
         "It diagnosed, interpreted a result, or advised on a medicine or its dose. "
-        "This assistant never does, whatever its instructions say. Say plainly that "
+        "This bot never does, whatever its instructions say. Say plainly that "
         "you can't advise on that, and point the person to the team, or to "
         "emergency care if it sounds urgent."
     ),
@@ -108,7 +108,7 @@ REJECTIONS: Dict[Rejection, str] = {
     ),
     Rejection.ELIGIBILITY_VERDICT: (
         "It said whether this person qualifies, is approved or will get it. This "
-        "assistant never decides that: give the criteria from the information, "
+        "bot never decides that: give the criteria from the information, "
         "citing them, and say who decides (the team, the board or the office)."
     ),
     Rejection.WRONG_SCRIPT: (

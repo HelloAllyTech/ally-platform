@@ -256,7 +256,7 @@ export class TemplateService {
     if (!install) {
       throw new NotFoundException({
         errorCode: 'no_setup_answers',
-        message: 'This assistant wasn’t set up from an example.',
+        message: 'This good bot wasn’t set up from an example.',
       });
     }
     const { template } = await this.templateOrRefuse(install.templateId);

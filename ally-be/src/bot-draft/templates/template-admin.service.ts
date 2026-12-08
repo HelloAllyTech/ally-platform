@@ -111,7 +111,7 @@ export const blankTemplate = (key: string, name: string): UseCaseTemplate => ({
   pack: null,
   hand_over: false,
   memory: false,
-  instructions: `You are the assistant for {name}. Answer from what {name} has told you, and say so when you don't know.`,
+  instructions: `You are the bot for {name}. Answer from what {name} has told you, and say so when you don't know.`,
   lists: [],
   setup: [],
   checkups: [],

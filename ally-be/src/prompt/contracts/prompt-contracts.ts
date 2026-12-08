@@ -2492,7 +2492,7 @@ export const KNOWLEDGE_BOOK_CHAPTERING_SYSTEM = definePrompt(
   {
     name: 'Knowledge book - Chaptering',
     description:
-      "Names and describes the chapters of one document added to an assistant's knowledge book, reusing the book's existing chapters where they fit. Code assigns every passage and checks titles carry no personal details.",
+      "Names and describes the chapters of one document added to a good bot's knowledge book, reusing the book's existing chapters where they fit. Code assigns every passage and checks titles carry no personal details.",
     category: 'Knowledge',
     runtimes: ['ally-be'],
     output: 'structured',
@@ -2504,10 +2504,10 @@ export const ASSISTANT_COPILOT_SYSTEM = definePrompt(
   'assistant_copilot_system',
   {},
   {
-    name: 'Assistant copilot — System',
+    name: 'Good bot copilot — System',
     description:
-      "The saved copilot of one assistant (book plan P4): reads its settings and knowledge, changes settings through the config registry, keeps decision notes, and points at what is left before go-live. Code appends the voice guide and the validated-turn protocol. Its model is the copilot's model.",
-    category: 'Assistant copilot',
+      "The saved copilot of one good bot (book plan P4): reads its settings and knowledge, changes settings through the config registry, keeps decision notes, and points at what is left before go-live. Code appends the voice guide and the validated-turn protocol. Its model is the copilot's model.",
+    category: 'Good bot copilot',
     runtimes: ['ally-be'],
   },
 );
@@ -2517,10 +2517,10 @@ export const ASSISTANT_COPILOT_RESEARCHER = definePrompt(
   'assistant_copilot_researcher',
   {},
   {
-    name: 'Assistant copilot — Knowledge reader',
+    name: 'Good bot copilot — Knowledge reader',
     description:
-      "Answers the copilot's question about an assistant's knowledge from masked passages, citing passage ids, so the copilot never reads long text itself. Used as the system prompt; the question and passages go in the user message.",
-    category: 'Assistant copilot',
+      "Answers the copilot's question about a good bot's knowledge from masked passages, citing passage ids, so the copilot never reads long text itself. Used as the system prompt; the question and passages go in the user message.",
+    category: 'Good bot copilot',
     runtimes: ['ally-be'],
   },
 );
@@ -2530,10 +2530,10 @@ export const ASSISTANT_COPILOT_HISTORY_SUMMARY = definePrompt(
   'assistant_copilot_history_summary',
   {},
   {
-    name: 'Assistant copilot — Conversation summary',
+    name: 'Good bot copilot — Conversation summary',
     description:
       'Compresses the oldest turns of a long copilot thread into notes so they can leave the replayed transcript. Used as the system prompt; the turns go in the user message.',
-    category: 'Assistant copilot',
+    category: 'Good bot copilot',
     runtimes: ['ally-be'],
   },
 );
@@ -2543,10 +2543,10 @@ export const ASSISTANT_COPILOT_CATCH_UP = definePrompt(
   'assistant_copilot_catch_up',
   {},
   {
-    name: 'Assistant copilot — Catch me up',
+    name: 'Good bot copilot — Catch me up',
     description:
       'Writes the "Catch me up" card (up to eight lines, each linked to its source) from decision notes, the change history and the to-do list. Never sees the thread or document text. JSON mode.',
-    category: 'Assistant copilot',
+    category: 'Good bot copilot',
     runtimes: ['ally-be'],
     output: 'structured',
   },
@@ -2557,10 +2557,10 @@ export const ASSISTANT_COPILOT_INTERVIEW = definePrompt(
   'assistant_copilot_interview',
   {},
   {
-    name: 'Assistant copilot — First-time interview',
+    name: 'Good bot copilot — First-time interview',
     description:
-      "How the saved copilot runs a new assistant's first-time interview (book plan P5): one question at a time, essentials first, saving each answer as it comes. Appended to the copilot's system prompt while the interview runs; code adds the <interview> block (stage, next topic, what is known) to every turn. Edits are eval-gated: refused here until the interview has a replay eval.",
-    category: 'Assistant copilot',
+      "How the saved copilot runs a new good bot's first-time interview (book plan P5): one question at a time, essentials first, saving each answer as it comes. Appended to the copilot's system prompt while the interview runs; code adds the <interview> block (stage, next topic, what is known) to every turn. Edits are eval-gated: refused here until the interview has a replay eval.",
+    category: 'Good bot copilot',
     runtimes: ['ally-be'],
   },
 );
@@ -2578,7 +2578,7 @@ export const WHATSAPP_CAMPAIGN_DRAFT = definePrompt(
   {
     name: 'WhatsApp campaign draft',
     description:
-      "WA-C \"Describe it\": turns an owner's description of a WhatsApp campaign into a suggested name, one of the assistant's approved Marketing templates with its details, and an audience (tags, a list's entries, last chat). Code checks every part; nothing is sent.",
+      "WA-C \"Describe it\": turns an owner's description of a WhatsApp campaign into a suggested name, one of the good bot's approved Marketing templates with its details, and an audience (tags, a list's entries, last chat). Code checks every part; nothing is sent.",
     category: 'WhatsApp',
     runtimes: ['ally-be'],
     output: 'structured',

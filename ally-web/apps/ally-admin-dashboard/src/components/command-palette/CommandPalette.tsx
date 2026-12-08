@@ -23,7 +23,15 @@ interface Row {
 }
 
 /** UX2 (§1): what people type when they look for their assistants. */
-const ASSISTANT_WORDS = ["assistant", "chatbot", "chat bot", "bot", "whatsapp", "helper"];
+const ASSISTANT_WORDS = [
+  "good bot",
+  "assistant",
+  "chatbot",
+  "chat bot",
+  "bot",
+  "whatsapp",
+  "helper",
+];
 
 const LIST_ID = "command-palette-list";
 const optionId = (id: string) => `command-palette-option-${id}`;

@@ -354,7 +354,7 @@ export class BotPageService {
       });
       if (found !== ids.length) {
         throw new BadRequestException(
-          'That image is no longer on this assistant.',
+          'That image is no longer on this good bot.',
         );
       }
     }

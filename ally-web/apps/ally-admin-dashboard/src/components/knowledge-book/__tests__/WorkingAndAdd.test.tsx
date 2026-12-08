@@ -34,7 +34,7 @@ describe("WorkingIndicator", () => {
     expect(screen.queryByTestId("ready-notice")).toBeNull();
     rerender(<WorkingIndicator sources={[source({ id: "r", title: "Handbook" })]} />);
     const notice = screen.getByTestId("ready-notice");
-    expect(notice).toHaveTextContent("Handbook is ready. Your assistant can use it now.");
+    expect(notice).toHaveTextContent("Handbook is ready. Your good bot can use it now.");
     // A poll that changes nothing does not announce it again.
     rerender(<WorkingIndicator sources={[source({ id: "r", title: "Handbook" })]} />);
     expect(screen.getAllByTestId("ready-notice")).toHaveLength(1);

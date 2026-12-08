@@ -9,7 +9,7 @@ export const SAFETY_TERMS_VERSION = '2026-11-23';
 
 // COPY: needs approval
 export const SAFETY_TERMS_TEXT = [
-  'This assistant is AI. It must never pretend to be a person.',
+  'This good bot is AI. It must never pretend to be a person.',
   'People who use it may be in distress. When someone may be at risk, it sends crisis information and alerts your team. You cannot turn this off.',
   'Someone on your team will read and answer alerts, and customers are told how to reach a person.',
   'It must not give medical, legal or emergency instructions from memory. It refers people to a professional or a resource.',

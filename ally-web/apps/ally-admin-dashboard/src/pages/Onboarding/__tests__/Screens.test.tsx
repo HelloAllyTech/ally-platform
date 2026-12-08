@@ -577,7 +577,7 @@ describe("Share", () => {
         onPublish={vi.fn()}
         mustPass={{
           message:
-            "8 of 14 questions need a fix: your assistant answered 38% of its questions well.",
+            "8 of 14 questions need a fix: your good bot answered 38% of its questions well.",
           questions: [],
           belowGate: true,
           onConfirm,

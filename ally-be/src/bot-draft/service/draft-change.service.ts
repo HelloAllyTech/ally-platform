@@ -357,7 +357,7 @@ export class DraftChangeService {
     if (!draft.chatbotId) {
       throw new ConflictException({
         errorCode: 'not_ready',
-        message: 'This setup has no assistant yet.',
+        message: 'This setup has no good bot yet.',
       });
     }
     // Stage 3: a published setup's draft is the live chatbot's working copy; only an abandoned
@@ -365,7 +365,7 @@ export class DraftChangeService {
     if (draft.status === BotDraftStatus.ABANDONED) {
       throw new ConflictException({
         errorCode: 'setup_finished',
-        message: 'This setup is finished. Change the assistant from its home.',
+        message: 'This setup is finished. Change the good bot from its home.',
       });
     }
     return draft;

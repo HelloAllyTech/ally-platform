@@ -99,7 +99,7 @@ describe('MyCreditsController: who sees and moves money (FX2 D2/D4)', () => {
       response: {
         errorCode: 'only_creator',
         message:
-          "Only Asha can change this assistant's budget. Ask Asha to add more.",
+          "Only Asha can change this good bot's budget. Ask Asha to add more.",
       },
     });
     expect(h.ledger.topUpBudget).not.toHaveBeenCalled();

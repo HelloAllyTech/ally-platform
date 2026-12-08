@@ -157,7 +157,7 @@ export class BotPageDomainService implements OnModuleInit {
       throw new ConflictException({
         statusCode: 409,
         error: 'domain_taken',
-        message: 'That address is already used by another assistant.',
+        message: 'That address is already used by another good bot.',
       });
     }
     if (
@@ -190,7 +190,7 @@ export class BotPageDomainService implements OnModuleInit {
         throw new ConflictException({
           statusCode: 409,
           error: 'domain_taken',
-          message: 'That address is already used by another assistant.',
+          message: 'That address is already used by another good bot.',
         });
       }
       throw error;
@@ -318,7 +318,7 @@ export class BotPageDomainService implements OnModuleInit {
   private async require(chatbotId: string, id: string): Promise<ChatbotDomain> {
     const row = await this.domains.findOne({ where: { id, chatbotId } });
     if (!row)
-      throw new NotFoundException('That domain is not on this assistant.');
+      throw new NotFoundException('That domain is not on this good bot.');
     return row;
   }
 

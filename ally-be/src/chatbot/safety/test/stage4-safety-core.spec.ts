@@ -46,7 +46,7 @@ describe('the start notice (stage 4)', () => {
         organisation: 'Asha',
       }),
     ).toBe(
-      'आप एक एआई सहायक से बात कर रहे हैं। एआई और Asha के लोग यह चैट पढ़ सकते हैं।\nReply STOP to opt out.',
+      'आप एक एआई बॉट से बात कर रहे हैं। एआई और Asha के लोग यह चैट पढ़ सकते हैं।\nReply STOP to opt out.',
     );
   });
 
@@ -92,7 +92,7 @@ describe('the off message for archived and paused chatbots (stage 4)', () => {
 
   it('always carries the crisis link, even with the owner’s own words', () => {
     expect(offMessage({ settings: away }, 'en')).toBe(
-      `This assistant isn't available right now. If you need support now, you can find a helpline near you at ${LINK}`,
+      `This bot isn't available right now. If you need support now, you can find a helpline near you at ${LINK}`,
     );
     const own = offMessage(
       {
@@ -116,7 +116,7 @@ describe('the off message for archived and paused chatbots (stage 4)', () => {
 
   it('in India, carries 112 and Tele-MANAS 14416 before the link', () => {
     expect(offMessage({ settings: {} }, 'en')).toBe(
-      `This assistant isn't available right now. If you're in danger, call 112 now. If you're thinking of harming yourself, call Tele-MANAS on 14416 (free, 24×7). Or find a helpline near you at ${LINK}`,
+      `This bot isn't available right now. If you're in danger, call 112 now. If you're thinking of harming yourself, call Tele-MANAS on 14416 (free, 24×7). Or find a helpline near you at ${LINK}`,
     );
   });
 
