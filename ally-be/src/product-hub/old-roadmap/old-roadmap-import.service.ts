@@ -217,7 +217,7 @@ export class OldRoadmapImportService implements OnModuleInit {
       );
     }
     const run = await this.prepare();
-    const rows = await this.reader.listItems();
+    const rows = await this.store.readOnly((q) => this.reader.listItems(q));
     try {
       run.id = await this.store.insertRefresh({
         trigger,
@@ -370,7 +370,9 @@ export class OldRoadmapImportService implements OnModuleInit {
 
     if (!prev) {
       if (review?.leftOut) return { leftOut: 1 };
-      const material = await this.reader.material(row);
+      const material = await this.store.readOnly((q) =>
+        this.reader.material(row, q),
+      );
       const text = ideaText(row, material.description);
       const grade = await this.gradeIfIdea(
         run,
@@ -417,7 +419,9 @@ export class OldRoadmapImportService implements OnModuleInit {
 
     if (!prev.goneAt && !changedSince(prev, facts)) return { unchanged: 1 };
 
-    const material = await this.reader.material(row);
+    const material = await this.store.readOnly((q) =>
+      this.reader.material(row, q),
+    );
     const text = ideaText(row, material.description);
     // The idea's text follows the old item only while nobody changed it in the Hub.
     const textOurs = textHash(prev.title, prev.words) === prev.textHash;

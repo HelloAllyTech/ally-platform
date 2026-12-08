@@ -10,6 +10,7 @@ import {
   ImportTrigger,
 } from './old-roadmap-import.constants';
 import type { OldRoadmapLanding } from './old-roadmap.constants';
+import type { ReadQuery } from './old-roadmap.reader';
 import type { StoredVerdict } from './old-roadmap.rules';
 
 /** One old item the copy brought over, with what the Hub has done to its idea since. */
@@ -114,6 +115,11 @@ export interface ImportTx {
 }
 
 export interface ImportStorePort {
+  /**
+   * Runs the old Roadmap reads in `fn` inside one `READ ONLY` transaction, so even a bug cannot
+   * write to the old Roadmap: Postgres refuses any INSERT, UPDATE, DELETE or DDL there.
+   */
+  readOnly<T>(fn: (query: ReadQuery) => Promise<T>): Promise<T>;
   imports(): Promise<ImportRow[]>;
   reviewRun(): Promise<ReviewRun | null>;
   typeIds(): Promise<Map<string, string>>;
@@ -266,6 +272,13 @@ class SqlImportTx implements ImportTx {
 @Injectable()
 export class OldRoadmapImportStore implements ImportStorePort {
   constructor(private readonly dataSource: DataSource) {}
+
+  readOnly<T>(fn: (query: ReadQuery) => Promise<T>): Promise<T> {
+    return this.dataSource.transaction(async (m) => {
+      await m.query('SET TRANSACTION READ ONLY');
+      return fn((sql, params) => m.query(sql, params));
+    });
+  }
 
   private q(sql: string, params?: unknown[]) {
     return this.dataSource.query(sql, params);

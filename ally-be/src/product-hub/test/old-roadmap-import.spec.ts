@@ -11,7 +11,10 @@ import type {
 } from '../old-roadmap/old-roadmap-import.store';
 import type { ImportCount } from '../old-roadmap/old-roadmap-import.constants';
 import type { HubModel } from '../old-roadmap/old-roadmap-run.service';
-import type { OldRoadmapRow } from '../old-roadmap/old-roadmap.reader';
+import type {
+  OldRoadmapRow,
+  ReadQuery,
+} from '../old-roadmap/old-roadmap.reader';
 import type { OldItemMaterial } from '../old-roadmap/old-roadmap.rules';
 import type { IdeaState } from '../capture/capture.constants';
 import { MemoryTx, ME, World } from './piece-world';
@@ -82,7 +85,10 @@ const ITEMS = (): Old[] => [
 class FakeReader {
   items = ITEMS();
   reads = 0;
-  async listItems(): Promise<OldRoadmapRow[]> {
+  /** Every read, and whether it came with the read-only transaction's query. */
+  readOnly: boolean[] = [];
+  async listItems(query?: ReadQuery): Promise<OldRoadmapRow[]> {
+    this.readOnly.push(typeof query === 'function');
     return this.items.map((o) => ({
       id: o.id,
       code: o.code,
@@ -107,7 +113,11 @@ class FakeReader {
       },
     }));
   }
-  async material(row: { id: string }): Promise<OldItemMaterial> {
+  async material(
+    row: { id: string },
+    query?: ReadQuery,
+  ): Promise<OldItemMaterial> {
+    this.readOnly.push(typeof query === 'function');
     this.reads += 1;
     const o = this.items.find((x) => x.id === row.id)!;
     return {
@@ -225,6 +235,13 @@ interface MemIdea extends NewIdea {
 
 /** The copy's own tables, over the piece world. Records every write it is asked to make. */
 class MemoryImportStore implements ImportStorePort {
+  readOnlyCalls = 0;
+  async readOnly<T>(fn: (query: ReadQuery) => Promise<T>): Promise<T> {
+    this.readOnlyCalls += 1;
+    return fn(async () => {
+      throw new Error('the fake reader never queries');
+    });
+  }
   ideas = new Map<string, MemIdea>();
   rows = new Map<string, NewImport & { goneAt: Date | null }>();
   refreshes: RefreshRow[] = [];
@@ -457,6 +474,10 @@ describe('Old Roadmap copy into the Hub (chunk 10a)', () => {
     expect(t.w.cards).toEqual([]);
     expect(t.w.moves).toEqual([]);
     expect(t.w.oppEvents).toEqual([]);
+    // Every old Roadmap read went through the read-only transaction.
+    expect(t.reader.readOnly.length).toBeGreaterThan(1);
+    expect(t.reader.readOnly.every(Boolean)).toBe(true);
+    expect(t.store.readOnlyCalls).toBe(t.reader.readOnly.length);
   });
 
   it('keeps old OPP codes and never takes one from the sequence', async () => {
@@ -798,6 +819,40 @@ describe('Old Roadmap copy: what its SQL may write', () => {
     expect(sql).not.toMatch(
       /notify\(|withdrawOutCards|nextCode|nextval|roadmap_opportunities/,
     );
+  });
+});
+
+describe('Old Roadmap copy: nothing on the old Roadmap is written', () => {
+  const fs = require('fs') as typeof import('fs');
+  const path = require('path') as typeof import('path');
+  const code = (file: string) =>
+    fs
+      .readFileSync(path.join(__dirname, '..', '..', file), 'utf8')
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/^\s*\/\/.*$/gm, '');
+  const WRITES =
+    /\b(INSERT\s+INTO|UPDATE\s+"?[a-z_]+"?\s+SET|DELETE\s+FROM|ALTER\s+TABLE|DROP\s+TABLE|TRUNCATE|CREATE\s+TABLE|nextval|setval)\b/i;
+
+  it('the reader only SELECTs', () => {
+    const reader = code('product-hub/old-roadmap/old-roadmap.reader.ts');
+    expect(reader).not.toMatch(WRITES);
+  });
+
+  it("the migration touches only the Hub's own tables", () => {
+    const migration = code(
+      'database/migrations/1994720000000-CreateProductHubOldRoadmapImport.ts',
+    );
+    const tables = [
+      ...migration.matchAll(
+        /(?:TABLE(?: IF (?:NOT )?EXISTS)?|ON|REFERENCES)\s+"([a-z_]+)"/g,
+      ),
+    ].map((m) => m[1]);
+    expect(tables.length).toBeGreaterThan(0);
+    // product_hub_assessment_runs and users are only referenced by a foreign key.
+    expect(
+      tables.filter((t) => !t.startsWith('product_hub_') && t !== 'users'),
+    ).toEqual([]);
+    expect(migration).not.toMatch(/"(roadmap|item|plan|builder)_/);
   });
 });
 
