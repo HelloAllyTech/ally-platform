@@ -556,3 +556,13 @@ def test_question_drafts_may_carry_an_insight_for_the_owner():
         {"questions": [draft | {"insight": insight | {"kind": "gossip"}}]},
     )
     assert problems and "kind" in problems[0]
+
+
+def test_be_agent_mirrors_the_in_process_clean_without_a_fallback_query():
+    """The baseline's question step keeps researchQuery only as the selector set it."""
+    from app.core.strategy_eval.be_agent import BeAgent, _be_clean
+
+    assert "researchQuery" not in _be_clean(
+        {"text": "How many unions pay?", "ownerOnly": 0.2}
+    )
+    assert BeAgent.name == "be"
