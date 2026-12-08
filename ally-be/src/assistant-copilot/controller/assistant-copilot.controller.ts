@@ -36,6 +36,7 @@ import {
 } from '../constants/assistant-copilot.constants';
 import {
   AnswerConfirmationDto,
+  DraftExactAnswerDto,
   ApplyWaitingDto,
   ChangeHistoryQueryDto,
   ConfigFieldWriteDto,
@@ -51,6 +52,7 @@ import { AssistantCopilotThreadService } from '../service/assistant-copilot-thre
 import { AssistantCopilotAccessService } from '../service/assistant-copilot-access.service';
 import { AssistantCopilotCatchUpService } from '../service/assistant-copilot-catch-up.service';
 import { AssistantCopilotConfirmService } from '../service/assistant-copilot-confirm.service';
+import { ExactAnswerDraftService } from '../service/exact-answer-draft.service';
 import { ConfigRegistryService } from '../service/config-registry.service';
 import { ChangeEventService } from '../service/change-event.service';
 import { ChangeActor, ChangeOrigin } from '../enum/assistant-copilot.enum';
@@ -81,6 +83,7 @@ export class AssistantCopilotController {
     private readonly access: AssistantCopilotAccessService,
     private readonly catchUp: AssistantCopilotCatchUpService,
     private readonly confirm: AssistantCopilotConfirmService,
+    private readonly exactAnswerDraft: ExactAnswerDraftService,
     private readonly registry: ConfigRegistryService,
     private readonly changes: ChangeEventService,
     private readonly redis: RedisService,
@@ -189,6 +192,21 @@ export class AssistantCopilotController {
     @CurrentUser() user: TokenUser,
   ) {
     return this.confirm.beforeAfterOf(id, messageId, confirmationId, user.id);
+  }
+
+  @Post(':id/copilot/exact-answers/draft')
+  @ChatbotCan(ChatbotCapability.BUILD)
+  @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, EDIT)
+  @ApiOperation({
+    summary:
+      'OX1 P4: suggest other ways to ask an exact answer, and its Hindi and Hinglish answers. Saves nothing; a draft that changes a number, day or name is dropped.',
+  })
+  draftExactAnswer(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: DraftExactAnswerDto,
+    @CurrentUser() user: TokenUser,
+  ) {
+    return this.exactAnswerDraft.draft(id, user.id, dto);
   }
 
   @Get(':id/copilot/catch-up')

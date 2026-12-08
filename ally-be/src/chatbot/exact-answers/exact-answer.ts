@@ -288,13 +288,21 @@ export interface Facts {
 }
 
 /** Capitalised words that are not the first word: "Dr Kulkarni", "Kothrud". */
+/** A day, also in the plural ("Saturdays"). */
+const dayOf = (word: string): string | undefined =>
+  DAY.get(word) ??
+  (/days$/.test(word) ? DAY.get(word.slice(0, -1)) : undefined);
+
+/** Capitalised words that are not the first of a sentence. */
 function namesIn(text: string): string[] {
-  const tokens = String(text ?? '').match(/[A-Za-z][A-Za-z.'-]*/g) ?? [];
-  return tokens
-    .slice(1)
+  return String(text ?? '')
+    .split(/[.!?।]+\s+/)
+    .flatMap((sentence) =>
+      (sentence.match(/[A-Za-z][A-Za-z.'-]*/g) ?? []).slice(1),
+    )
     .filter((t) => /^[A-Z][a-z]/.test(t) && t.length > 1)
     .map((t) => t.replace(/[.'-]+$/, '').toLowerCase())
-    .filter((t) => !DAY.has(t) && !MONTH.has(t) && !NOT_NAMES.has(t));
+    .filter((t) => !dayOf(t) && !MONTH.has(t) && !NOT_NAMES.has(t));
 }
 const NOT_NAMES = new Set([
   'i',
@@ -330,7 +338,7 @@ export function factsOf(text: string): Facts {
     names: new Set(namesIn(text)),
   };
   for (const w of ws) {
-    const day = DAY.get(w);
+    const day = dayOf(w);
     if (day) facts.days.add(day);
     const month = MONTH.get(w);
     if (month) facts.months.add(month);

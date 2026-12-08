@@ -4,6 +4,7 @@ import {
   ExactAnswer,
   ExactAnswersInvalid,
   factsDiffer,
+  factsOf,
   matchStep,
   normalise,
   parseExactAnswers,
@@ -121,6 +122,16 @@ describe('exact answers (OX1 §3)', () => {
         factsDiffer('Does Dr Kulkarni see patients on Monday?', items[3]),
       ).toBe(false);
       expect(factsDiffer('Are you open on Saturday?', items[0])).toBe(false);
+    });
+
+    it('reads a plural day as the day, and a sentence’s first word is not a name', () => {
+      expect([...factsOf('We open on Saturdays.').days]).toEqual(['sat']);
+      expect(factsDiffer('Are you open on Saturdays?', items[0])).toBe(false);
+      expect(kind('Are you open on Sundays?')).toBe('none');
+      expect([...factsOf('Hello. Call Dr Kulkarni.').names]).toEqual([
+        'dr',
+        'kulkarni',
+      ]);
     });
   });
 
