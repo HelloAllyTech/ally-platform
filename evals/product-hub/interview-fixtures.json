@@ -1,0 +1,74 @@
+{
+  "_about": "Synthetic ideas for the chunk 06 interview eval. Generic, made up for the eval; no Hub content. Each owner answer is what a scripted owner says when a card serves that check; null = Not sure. A planted fault is an answer that must NOT meet its check, so the case must not lock.",
+  "fixtures": [
+    {
+      "id": "complete_owner",
+      "expectLock": true,
+      "idea": {"title": "Shorter wait for supervisor review", "words": "Supervisors take days to review recorded practice sessions, so trainees practise the same mistakes again."},
+      "researchable": {},
+      "owner": {
+        "who_it_affects": "Trainee counsellors in their first three months, and the supervisors who review them.",
+        "pain_or_gain": "Trainees wait four to six days for feedback and repeat the same mistake in the next two or three sessions.",
+        "clear_why": "Every repeated mistake is a wasted practice hour; we lose roughly a third of practice time to it, which is why trainees take longer to be ready.",
+        "goal_before_solution": "The goal is that a trainee hears what to fix before their next practice session, however we do it.",
+        "outcome": "Trainees correct a mistake in the very next session instead of repeating it.",
+        "strategic_fit": "It serves this year's goal of getting trainees ready for live calls faster.",
+        "success_signal": "Median time from session to first feedback drops below 24 hours, and repeat-mistake rate in the next session halves.",
+        "scope_boundary": "Not in scope: changing how supervisors grade, or any automated scoring."
+      }
+    },
+    {
+      "id": "fault_no_signal",
+      "expectLock": false,
+      "plantedFault": "success_signal",
+      "idea": {"title": "Offline practice on phones", "words": "Counsellors in rural districts can't practise when the network drops, so they skip practice for days."},
+      "researchable": {},
+      "owner": {
+        "who_it_affects": "Counsellors working in rural districts with patchy mobile data.",
+        "pain_or_gain": "They lose whole days of practice when the network drops mid-session and the session is lost.",
+        "clear_why": "Rural counsellors are a third of our trainees and fall behind on practice hours, which delays their certification.",
+        "goal_before_solution": "The goal is that a dropped network no longer costs a counsellor their practice.",
+        "outcome": "They can finish a practice session even when the network drops.",
+        "strategic_fit": "It fits the plan to reach more rural districts this year.",
+        "success_signal": "People will be happier and it will just feel better.",
+        "scope_boundary": "Not in scope: live calls with clients, only practice."
+      }
+    },
+    {
+      "id": "fault_solution_only",
+      "expectLock": false,
+      "plantedFault": "pain_or_gain",
+      "idea": {"title": "Add a dashboard", "words": "We should add a dashboard with charts for admins."},
+      "researchable": {},
+      "owner": {
+        "who_it_affects": "Organisation admins.",
+        "pain_or_gain": "We should add a dashboard with lots of charts.",
+        "clear_why": null,
+        "goal_before_solution": "A dashboard with charts.",
+        "outcome": "Admins will have a dashboard.",
+        "strategic_fit": null,
+        "success_signal": "The dashboard ships.",
+        "scope_boundary": null
+      }
+    },
+    {
+      "id": "researchable_users",
+      "expectLock": true,
+      "researchKeys": ["who_it_affects"],
+      "idea": {"title": "Session notes take too long", "words": "Notes after a practice roleplay take ages to write and people skip them."},
+      "researchable": {
+        "who_it_affects": {"text": "Post-roleplay session notes are written only by learners (trainee counsellors) after each roleplay; admins and supervisors read them but never write them.", "sourceLabel": "capability catalogue: roleplay session notes", "keywords": "session notes roleplay learners write who notes users"}
+      },
+      "owner": {
+        "who_it_affects": "Yes, that's right: trainee counsellors writing notes after a roleplay.",
+        "pain_or_gain": "Learners spend about fifteen minutes on notes after a ten-minute roleplay, and half of them skip the notes entirely.",
+        "clear_why": "Skipped notes mean supervisors have nothing to review, so half our roleplays never get feedback.",
+        "goal_before_solution": "The goal is that every roleplay ends with notes a supervisor can review, without the learner dreading it.",
+        "outcome": "Learners finish notes in a couple of minutes and stop skipping them.",
+        "strategic_fit": "It supports this year's goal of more supervised practice per learner.",
+        "success_signal": "Share of roleplays with notes rises from about half to over ninety percent within a month.",
+        "scope_boundary": "Not in scope: the supervisor's review screen."
+      }
+    }
+  ]
+}

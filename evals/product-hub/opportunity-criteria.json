@@ -1,0 +1,58 @@
+[
+  {
+    "key": "who_it_affects",
+    "label": "Names the user group it affects",
+    "check": "Which users (counsellors, learners mid-track, admins of one organisation), not \"users\" in general.",
+    "required": true,
+    "evidenceRule": "answer"
+  },
+  {
+    "key": "pain_or_gain",
+    "label": "Names a real pain or a real gain",
+    "check": "A hurt to remove or a win to add for someone, not an activity (\"add a dashboard\", \"use AI here\") with no stated benefit.",
+    "required": true,
+    "evidenceRule": "answer"
+  },
+  {
+    "key": "clear_why",
+    "label": "Clear about why it matters",
+    "check": "Says why this is worth doing (what it costs to leave it, or what it unlocks) sharply enough to weigh against other work. Broad is fine; a theme or a feeling with no stated reason is not.",
+    "required": true,
+    "evidenceRule": "answer"
+  },
+  {
+    "key": "goal_before_solution",
+    "label": "Leads with the goal, not the build",
+    "check": "Naming a possible solution is fine. Strike it, and the idea must still say what we are trying to achieve.",
+    "required": true,
+    "evidenceRule": "answer"
+  },
+  {
+    "key": "outcome",
+    "label": "Says what changes for them",
+    "check": "What that group can then do, stop losing, or gain: a change in their situation or behaviour, not a feature shipping.",
+    "required": true,
+    "evidenceRule": "answer"
+  },
+  {
+    "key": "strategic_fit",
+    "label": "Serves a named Ally goal or bet",
+    "check": "Names which strategy goal or current bet it advances, and does not contradict a stated non-goal. \"It would be nice\" is not a fit.",
+    "required": true,
+    "evidenceRule": "answer"
+  },
+  {
+    "key": "success_signal",
+    "label": "Says how we would know it worked",
+    "check": "A signal we could actually look at (a metric, an observable behaviour, a before-to-after direction) and where we would look. \"Users like it more\" is not a signal.",
+    "required": true,
+    "evidenceRule": "answer"
+  },
+  {
+    "key": "scope_boundary",
+    "label": "Draws the scope line",
+    "check": "What is in, and at least one thing deliberately out: enough that someone could size it.",
+    "required": true,
+    "evidenceRule": "answer"
+  }
+]
