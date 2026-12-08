@@ -92,6 +92,15 @@ toggle sees, receives or is sent anything new. Propose a Manual page for the Hub
 - Strategy's gateway, guard and schemas, and `ally-ai/app/core/agent_parts/`, are unchanged, so the
   before/after Hub interview eval the brief asks for in that case wasn't needed.
 
+## The old Roadmap is untouched
+
+Checked against Gopi's rule (2026-12-08: no old Roadmap data removed, changed or corrupted). Chunk 09's
+only migration (1994710000000) creates `product_hub_strategy_conflicts`; it alters no existing table. Its
+code writes only that table, plus Strategy agent cards on `strategy_questions` through
+`StrategyFeedService`. It reads `strategy_elements`, `strategy_document_versions`,
+`strategy_agent_settings` and `strategy_questions`. Nothing in the chunk reads or writes
+`product_roadmap` or any `roadmap_*` table (`git diff 3a1b82aef b043904d3` searched for both).
+
 ## How to test
 
 - ally-be: `npx jest src/product-hub src/strategy-agent` (piece order, the conflict path, Not sure

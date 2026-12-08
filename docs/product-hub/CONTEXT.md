@@ -3,7 +3,7 @@
 Read this file, then `plan.md`, then the current chunk brief, before any Product Hub work.
 
 <!-- docs-path-lint: planned -->
-**Current chunk: 10, waiting for Gopi's go** (`chunks/chunk-10.md`: the cut-over). Chunks 01–09 are on
+**Current chunk: 10a** (the old-Roadmap copy, its own session) **then 10b, waiting for Gopi's go** (`chunks/chunk-10.md`: the cut-over). No old Roadmap data is ever removed, changed or corrupted: Hub tables and additive migrations only. Chunks 01–09 are on
 `master`; read their
 notes in `notes/` for the API, the Hub shell, the Old Roadmap dry run, capture, piece state and
 locking, the Opportunity case interview (chunk 06: the Idea agent, question cards, the grading judge
