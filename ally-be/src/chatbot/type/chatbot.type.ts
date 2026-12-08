@@ -22,6 +22,11 @@ export interface ChatbotPersona {
   greeting?: string;
   /** BCP-47 tag used when the asker's language cannot be detected. */
   defaultLanguage?: string;
+  /**
+   * Who it serves, in the author's words (book plan D1, at most 300 characters), e.g. "volunteers
+   * on the night shift". Sent with every reply so answers suit the people asking.
+   */
+  audience?: string;
 }
 
 export const MAX_SYSTEM_PROMPT_CHARS = 4000;

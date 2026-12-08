@@ -48,7 +48,11 @@ import { KbDocumentSourceType } from '../../knowledge-base/enum/knowledge-base.e
 import { KnowledgeBaseService } from '../../knowledge-base/service/knowledge-base.service';
 import { LoggerService } from '../../logger/logger.service';
 import { BotDraftEntity } from '../entity/bot-draft.entity';
-import { BotDraftActor, BotDraftStatus } from '../enum/bot-draft.enum';
+import {
+  BotDraftActor,
+  BotDraftStatus,
+  purposeOf,
+} from '../enum/bot-draft.enum';
 import { AssistantHomeService } from '../home/assistant-home.service';
 import { homeField, HomeFieldInvalid } from '../home/home-fields';
 import { SafetyLockedError } from '../safety-pack/safety-lock';
@@ -90,6 +94,13 @@ import { packRulesOf } from '../safety-pack/owner-rules';
 
 /** How often a field edit retries when another field's edit moved the draft first. */
 const EDIT_RETRIES = 3;
+
+/** Unstaged fields a reply reads from the chatbot row: on a live chatbot, written as saved. */
+const LIVE_WRITE_THROUGH: ReadonlySet<string> = new Set([
+  'purpose',
+  'purposeNote',
+  'audience',
+]);
 
 /** Fields written through the assistant home's field saves (same parsing and page writes). */
 const HOME_WRITES: Partial<Record<StagedField, string>> = {
@@ -419,6 +430,7 @@ export class WorkingCopyService {
           { target: 'draft', workingCopy: true },
         );
         await this.drafts.touch(saved.id);
+        if (ctx.live) await this.writeThroughToLive(ctx.chatbot, saved, field);
         if (actor !== BotDraftActor.COPILOT && options.record !== false) {
           const staged =
             ctx.live && (STAGED_FIELDS as readonly string[]).includes(field);
@@ -460,6 +472,35 @@ export class WorkingCopyService {
         draft = (await this.drafts.findById(draft.id)) ?? draft;
       }
     }
+  }
+
+  /**
+   * What it's for and who it serves are not staged (no Apply), and their History line says
+   * "updated": on a live chatbot they reach it as they are saved, the way publish writes them.
+   * Before this, a live bot's edit to them stayed in the working copy and never reached a reply.
+   */
+  private async writeThroughToLive(
+    chatbot: Chatbot,
+    draft: BotDraftEntity,
+    field: string,
+  ): Promise<void> {
+    if (!LIVE_WRITE_THROUGH.has(field)) return;
+    const config = draft.draftConfig;
+    if (field === 'audience') {
+      const fresh =
+        (await this.chatbots.findOne({ where: { id: chatbot.id } })) ?? chatbot;
+      await this.chatbots.update({ id: chatbot.id }, {
+        persona: {
+          ...(fresh.persona ?? {}),
+          audience: config.audience?.trim() || undefined,
+        },
+      } as never);
+      return;
+    }
+    await this.chatbots.update({ id: chatbot.id }, {
+      purpose: purposeOf(config),
+      purposeNote: config.purposeNote?.trim() || null,
+    } as never);
   }
 
   private fieldResult(draft: BotDraftEntity, field: string, live: boolean) {
