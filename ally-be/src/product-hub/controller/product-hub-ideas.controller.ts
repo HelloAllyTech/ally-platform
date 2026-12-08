@@ -57,7 +57,7 @@ export class ProductHubIdeasController {
   @Post()
   @ApiOperation({
     summary:
-      'Capture: save the words as an idea, then say what was understood (title, type, area, similar notes)',
+      'Capture: save the words as a Not started idea, then say what was understood (title, type, area, similar ideas)',
   })
   capture(@Body() dto: ProductHubCaptureDto, @Req() req: AuthedRequest) {
     return this.captures.capture(req.user.id, dto);
@@ -65,10 +65,15 @@ export class ProductHubIdeasController {
 
   @Get()
   @ApiOperation({
-    summary: 'My ideas (kind=idea) or My notes (kind=note), newest first',
+    summary:
+      'My ideas, newest first: every state, or one (state=not_started|in_interview|opportunity|closed). kind=idea|note is the pre-HP10 query, still answered.',
   })
-  list(@Query('kind') kind: string, @Req() req: AuthedRequest) {
-    return this.captures.list(req.user.id, kind);
+  list(
+    @Query('state') state: string | undefined,
+    @Query('kind') kind: string | undefined,
+    @Req() req: AuthedRequest,
+  ) {
+    return this.captures.list(req.user.id, { state, kind });
   }
 
   @Get('options')
@@ -102,7 +107,7 @@ export class ProductHubIdeasController {
   }
 
   @Get(':id')
-  @ApiOperation({ summary: 'One of my captures, its links and similar notes' })
+  @ApiOperation({ summary: 'One of my ideas, its links and similar ideas' })
   detail(@Param('id', ParseUUIDPipe) id: string, @Req() req: AuthedRequest) {
     return this.captures.detail(req.user.id, id);
   }
@@ -126,7 +131,11 @@ export class ProductHubIdeasController {
 
   @Post(':id/keep-as-note')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Keep it as a note' })
+  @ApiOperation({
+    deprecated: true,
+    summary:
+      'Before HP10 (no notes now): an idea in interview goes back to Not started. Kept for older admin builds.',
+  })
   keepAsNote(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthedRequest,
@@ -136,7 +145,11 @@ export class ProductHubIdeasController {
 
   @Post(':id/make-idea')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Turn a note into an idea' })
+  @ApiOperation({
+    deprecated: true,
+    summary:
+      'Before HP10 (no notes now): changes nothing, as every capture is an idea. Kept for older admin builds.',
+  })
   makeIdea(@Param('id', ParseUUIDPipe) id: string, @Req() req: AuthedRequest) {
     return this.captures.makeIdea(req.user.id, id);
   }
@@ -145,7 +158,7 @@ export class ProductHubIdeasController {
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary:
-      'Mark it ready for interview and set up its pieces at the current criteria (no agent runs)',
+      'Not started → In interview, and set up its pieces at the current criteria (no agent runs)',
   })
   async startInterview(
     @Param('id', ParseUUIDPipe) id: string,
@@ -159,7 +172,7 @@ export class ProductHubIdeasController {
 
   @Post(':id/links')
   @HttpCode(HttpStatus.NO_CONTENT)
-  @ApiOperation({ summary: 'Link an earlier note or idea as evidence' })
+  @ApiOperation({ summary: 'Link an earlier idea as evidence' })
   async link(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: ProductHubLinkDto,

@@ -4,7 +4,10 @@ import type {
   StrategyTargetRecommendation,
 } from '../type/strategy-agent.type';
 import { BaseWithoutTenantEntity } from 'src/common/entity/base-without-tenant.entity';
-import type { StrategyModelChoices } from '../type/strategy-agent.type';
+import type {
+  StrategyEngines,
+  StrategyModelChoices,
+} from '../type/strategy-agent.type';
 
 /**
  * The Strategy Agent's singleton settings row (id = 1, CHECK in the migration). Platform-wide:
@@ -74,6 +77,14 @@ export class StrategyAgentSettings extends BaseWithoutTenantEntity {
   /** The latest document version the owner has seen, for "changed since you last looked". */
   @Column({ type: 'int', nullable: true })
   ownerSeenVersion?: number | null;
+
+  /**
+   * The engine switch of the LangGraph port (port chunk 15): run kind → `be` (in-process) or `ai`
+   * (LangGraph in ally-ai). A kind missing here runs on `be`. Flipped kind by kind, only after
+   * that kind's evals pass.
+   */
+  @Column({ type: 'jsonb', default: () => `'{}'::jsonb` })
+  engines!: StrategyEngines;
 
   /** Target organisations (chunk 12): the share of the monthly limit research may use. */
   @Column({ type: 'numeric', precision: 4, scale: 2, default: 0.25 })

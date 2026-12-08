@@ -1,5 +1,9 @@
 # Chunk 03: Old Roadmap dry run
 
+> **Updated 2026-12-08 for plan.md HP10 (ideas only, no notes).** Where this brief said a *note*,
+> archived or declined work now lands as a **Closed idea** and thin and stale work as a **Not started
+> idea**. Runs stored before HP10 keep `note` rows; the review screen shows them under the new names.
+
 **Read first:** `docs/product-hub/CONTEXT.md`; `docs/product-hub/plan.md`; `docs/product-hub/notes/CHUNK-01-NOTES.md` <!-- docs-path-lint: planned -->;
 `ally-be/src/product-roadmap/entity/roadmap-opportunity.entity.ts`, `roadmap-idea-draft.entity.ts`,
 `roadmap-interview-note.entity.ts`; the plan gates in `ally-be/src/product-roadmap/plan/`
@@ -10,7 +14,7 @@
 
 Before anything moves, show the owner how every old Roadmap item would come across: which pieces
 and criteria it already meets, with the evidence, what's missing, and where it would land. **Nothing
-is written to ideas, notes or Opportunities.** The result also tells us whether chunk 01's criteria
+is written to ideas or Opportunities.** The result also tells us whether chunk 01's criteria
 work on real items, before any interview depends on them.
 
 ## Build
@@ -30,13 +34,13 @@ work on real items, before any interview depends on them.
    Never read `reporterContext` or anything that names a learner or an end person (rule 2).
    Interview transcripts are staff conversations: pass only the turns the mapping needs.
 2. **Where it would land, in code:**
-   - `stage = archived`, or `reviewState = declined` → a **note** (archived), kept as insight.
+   - `stage = archived`, or `reviewState = declined` → a **Closed idea**, kept for reference.
    - `planStage` is `building`, `launching`, `measuring`, `learned` or `closed`, or `stage = released`
      → an **Opportunity**, picked up from the old Roadmap with its documents as they are. Nobody is
      asked to justify built work again.
-   - **Thin and stale** → a **note**: the item has only a `description` (no `brief`, `prd`,
+   - **Thin and stale** → a **Not started idea**: the item has only a `description` (no `brief`, `prd`,
      `interviewTranscript` or interview notes) and nobody touched it in the last 90 days. It raises
-     no questions. The owner can open it as an idea later.
+     no questions until someone starts its interview.
    - Everything else → an **idea**, with met criteria pre-filled and the rest as pending questions.
 
    The rules apply in this order; the first match wins. The owner approved the thin-and-stale rule
@@ -44,7 +48,7 @@ work on real items, before any interview depends on them.
    Put any combination these rules don't cover in the notes, and ask the owner.
 3. **Grading: one call per item.** One model call per item grades each mapped criterion as met,
    partly met or missing, with the quote or source that shows it.
-   - **Only items that land as ideas are graded.** Notes are not graded, and neither is built or
+   - **Only items that land as ideas are graded.** Closed and Not started ideas are not graded, and neither is built or
      released work (`stage = released`, or `planStage` building, launching, measuring, learned or
      closed): the landing rule already makes it an Opportunity, and it raises no questions, so a
      grade changes nothing. Its landing is set in code, with no verdicts and no cost. The owner
@@ -72,12 +76,12 @@ work on real items, before any interview depends on them.
    canvas has the board.
 6. **Cost guard.** The run refuses to start when its estimate is over **$10**, a cap set in code, and
    stops at the cap mid-run, keeping the items it already graded. A full run on a cheap model should
-   cost about $1–2, or about half that through the batch API. Notes and built or released work are
-   not graded.
+   cost about $1–2, or about half that through the batch API. Closed and Not started ideas and built or
+   released work are not graded.
 
 ## Not in this chunk
 
-Writing ideas, notes or Opportunities (chunk 10), releasing questions, and any change to the old
+Writing ideas or Opportunities (chunk 10), releasing questions, and any change to the old
 Roadmap.
 
 ## Done when

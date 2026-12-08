@@ -11,6 +11,7 @@ import {
 import { StrategyRun } from '../entity/strategy-run.entity';
 import { istDate, istHour, istWeekday } from '../util/strategy-ist.util';
 import { StrategyAgentSettingsService } from './strategy-agent-settings.service';
+import { StrategyAiEngineService } from './strategy-ai-engine.service';
 import { StrategyBackgroundService } from './strategy-background.service';
 import { StrategyEditService } from './strategy-edit.service';
 import { StrategyFeedService } from './strategy-feed.service';
@@ -67,6 +68,7 @@ export class StrategySchedulerService implements OnModuleInit {
     private readonly feed: StrategyFeedService,
     private readonly edits: StrategyEditService,
     private readonly targets: StrategyTargetsService,
+    private readonly aiEngine: StrategyAiEngineService,
     @InjectRepository(StrategyRun)
     private readonly runRows: Repository<StrategyRun>,
     private readonly dataSource: DataSource,
@@ -89,6 +91,10 @@ export class StrategySchedulerService implements OnModuleInit {
   onModuleInit(): void {
     this.runs.register(StrategyRunKind.FAST, (ctx) =>
       this.passes.fastPass(ctx),
+    );
+    // The LangGraph engine (port chunk 15): used only where settings.engines puts FAST on `ai`.
+    this.runs.registerAi(StrategyRunKind.FAST, (ctx) =>
+      this.aiEngine.fastPass(ctx),
     );
     this.runs.register(StrategyRunKind.DEEP, (ctx) =>
       this.passes.deepPass(ctx, { discovery: false }),

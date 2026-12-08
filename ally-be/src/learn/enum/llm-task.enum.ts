@@ -202,6 +202,10 @@ export enum LlmTask {
   // roleplay themes). One label because the agent's monthly spending limit is read from llm_usage
   // rows carrying it (StrategyAgentBudgetService, IST month); `metadata.aiTaskId` tells the roles apart.
   STRATEGY_AGENT = 'strategy_agent',
+  // Its offline eval harness (ally-ai scripts/strategy_agent_eval.py, run by hand): the simulated
+  // owner and the model judges. Left out of the agent's monthly budget (StrategyAgentBudgetService).
+  STRATEGY_AGENT_EVAL_OWNER = 'strategy_agent_eval_owner',
+  STRATEGY_AGENT_EVAL_JUDGE = 'strategy_agent_eval_judge',
   // Product Hub (src/product-hub, docs/product-hub/plan.md). Every Hub label starts `product_hub_`
   // so Hub spend can be capped and read on its own. The Old Roadmap dry run grades one old item
   // per call (chunk 03), started by hand, capped at $10 a run in code.

@@ -25,9 +25,9 @@ export async function limitNewAdmin(
   for (const key of DEFAULT_ENABLED_FEATURE_TOGGLE_KEYS) {
     await manager.query(
       `INSERT INTO admin_feature_toggles ("userId", "featureKey", enabled)
-       SELECT $1, $2, false
+       SELECT $1, $2::varchar, false
         WHERE NOT EXISTS (SELECT 1 FROM admin_feature_toggles t
-                           WHERE t."userId" = $1 AND t."featureKey" = $2)`,
+                           WHERE t."userId" = $1 AND t."featureKey" = $2::varchar)`,
       [userId, key],
     );
   }

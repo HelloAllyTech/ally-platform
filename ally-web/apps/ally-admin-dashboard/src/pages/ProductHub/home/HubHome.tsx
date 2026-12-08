@@ -14,7 +14,7 @@ import { DictationButton } from "@pages/Roadmap/components/DictationButton";
 
 import { homeCopy as c } from "../copy";
 import { useHubSignedIn } from "../useHubSignedIn";
-import { IdeaActions, IdeaFacts, SimilarNotes } from "./IdeaParts";
+import { IdeaActions, IdeaFacts, SimilarIdeas } from "./IdeaParts";
 import { MyLists } from "./MyLists";
 
 interface Turn {
@@ -40,13 +40,11 @@ const UnderstoodCard: React.FC<{ turn: Turn; onIdea: (idea: HubIdea) => void }> 
       <p className="m-0 text-[15px] leading-normal text-typography-900">
         {nothingUnderstood
           ? c.notUnderstood[understood.skipped ?? "failed"]
-          : idea.kind === "note"
-            ? c.savedAsNote
-            : `${c.understoodLead} ${c.savedAsIdea}`}
+          : `${c.understoodLead} ${c.savedAsIdea}`}
       </p>
       <IdeaFacts idea={idea} onChange={onIdea} />
-      <SimilarNotes ideaId={idea.id} similar={similar} />
-      <IdeaActions idea={idea} onChange={onIdea} />
+      <SimilarIdeas ideaId={idea.id} similar={similar} />
+      <IdeaActions idea={idea} onChange={onIdea} justCaptured />
     </article>
   );
 };
@@ -54,7 +52,7 @@ const UnderstoodCard: React.FC<{ turn: Turn; onIdea: (idea: HubIdea) => void }> 
 /**
  * Hub Home (chunk 04; canvas "Home" and "Home · phone"). Type or speak; the words are saved as an
  * idea at once, then the Hub says what it understood. The conversation lives on this page only;
- * every capture is in My ideas or My notes. Blank input is ignored [FP-3138], and a failed send
+ * every capture is in My ideas, Not started until its interview starts. Blank input is ignored [FP-3138], and a failed send
  * keeps the words in the box.
  */
 export const HubHome: React.FC = () => {

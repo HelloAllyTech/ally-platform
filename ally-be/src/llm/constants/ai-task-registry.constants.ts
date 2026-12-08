@@ -2623,6 +2623,76 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     promptOverride: 'strategy_agent_target_researcher',
   },
   {
+    id: 'strategy-agent-interpreter-graph',
+    task: LlmTask.STRATEGY_AGENT,
+    runtime: LlmRuntime.ALLY_AI,
+    tier: LlmModelTier.FAST,
+    trigger:
+      "The fast pass, only while the Strategy settings put fast runs on the 'ai' engine (off by default)",
+    detail:
+      'LangGraph port (chunk 15): the same interpreter call as strategy-agent-interpreter, made in ally-ai ' +
+      '(app/core/strategy_agent) with the prompt text, models and cap ally-be sends; its writes come back ' +
+      'through the agent gateway. Counted in the same monthly budget.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-4o-mini',
+    configuredBy:
+      'Resolved by ally-be as for strategy-agent-interpreter and sent with the run',
+    promptOverride: 'strategy_agent_interpreter',
+  },
+  {
+    id: 'strategy-agent-eval-owner',
+    task: LlmTask.STRATEGY_AGENT_EVAL_OWNER,
+    runtime: LlmRuntime.ALLY_AI,
+    trigger:
+      'An engineer runs the strategy eval harness with --owner model (by hand, never in prod)',
+    detail:
+      "Simulates the strategy owner answering the agent's cards from a fixture company. Not counted in the agent's budget.",
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-4.1-mini',
+    configuredBy: 'OWNER_MODEL in ally-ai app/core/strategy_eval/models.py',
+  },
+  {
+    id: 'strategy-agent-eval-research-judge',
+    task: LlmTask.STRATEGY_AGENT_EVAL_JUDGE,
+    runtime: LlmRuntime.ALLY_AI,
+    trigger:
+      'An engineer runs the strategy eval harness with --judges model (by hand)',
+    detail:
+      "Grades whether research found the facts the fixture hides. Not counted in the agent's budget.",
+    kind: AiTaskKind.COMPLETION,
+    provider: 'google',
+    defaultModel: 'gemini-2.5-pro',
+    configuredBy: 'JUDGE_MODEL in ally-ai app/core/strategy_eval/models.py',
+  },
+  {
+    id: 'strategy-agent-eval-quality-judge',
+    task: LlmTask.STRATEGY_AGENT_EVAL_JUDGE,
+    runtime: LlmRuntime.ALLY_AI,
+    trigger:
+      'An engineer runs the strategy eval harness with --judges model (by hand)',
+    detail:
+      "Grades the published strategy document against the rubric. Not counted in the agent's budget.",
+    kind: AiTaskKind.COMPLETION,
+    provider: 'google',
+    defaultModel: 'gemini-2.5-pro',
+    configuredBy: 'JUDGE_MODEL in ally-ai app/core/strategy_eval/models.py',
+  },
+  {
+    id: 'strategy-agent-eval-agreement-judge',
+    task: LlmTask.STRATEGY_AGENT_EVAL_JUDGE,
+    runtime: LlmRuntime.ALLY_AI,
+    trigger:
+      'An engineer runs the strategy eval harness with --judges model (by hand)',
+    detail:
+      "Checks the model judges agree with the code graders on a sample. Not counted in the agent's budget.",
+    kind: AiTaskKind.COMPLETION,
+    provider: 'google',
+    defaultModel: 'gemini-2.5-pro',
+    configuredBy: 'JUDGE_MODEL in ally-ai app/core/strategy_eval/models.py',
+  },
+  {
     id: 'foundational-skills-judge',
     task: LlmTask.FOUNDATIONAL_SKILLS_ASSESSMENT,
     runtime: LlmRuntime.ALLY_BE,

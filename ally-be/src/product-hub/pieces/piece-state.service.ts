@@ -45,6 +45,8 @@ import {
 
 const NOT_FOUND = "We couldn't find that idea.";
 const PIECE_NOT_FOUND = "We couldn't find that piece on this idea.";
+const CLOSED_IDEA =
+  'This idea is closed. It stays here for reference; its pieces can no longer change.';
 
 export interface EvidenceInput {
   criterionKey?: unknown;
@@ -161,13 +163,7 @@ export class PieceStateService {
   async pinIfReady(userId: number, ideaId: string): Promise<void> {
     await this.store.write(ideaId, async (tx) => {
       const idea = await this.idea(tx, userId);
-      if (
-        idea.kind !== 'idea' ||
-        idea.status !== 'ready_for_interview' ||
-        !idea.typeId
-      ) {
-        return;
-      }
+      if (idea.state !== 'in_interview' || !idea.typeId) return;
       await this.pinIn(tx, idea, false);
     });
   }
@@ -177,7 +173,8 @@ export class PieceStateService {
     const refuse = (message: string) => {
       if (strict) throw new BadRequestException(message);
     };
-    if (idea.status !== 'ready_for_interview') {
+    if (idea.state === 'closed') return refuse(CLOSED_IDEA);
+    if (idea.state === 'not_started') {
       return refuse(
         'Start the interview first. Pieces are set up when it starts.',
       );
@@ -253,17 +250,17 @@ export class PieceStateService {
       } else {
         sourceLabel = text(input.sourceLabel, PIECE_LIMITS.SOURCE_LABEL_MAX);
         if (typeof input.linkedIdeaId === 'string' && input.linkedIdeaId) {
-          const note = (await tx.linkedNotes()).find(
+          const note = (await tx.linkedIdeas()).find(
             (n) => n.id === input.linkedIdeaId,
           );
           if (!note) {
             throw new BadRequestException(
-              'Link that note to this idea as evidence first.',
+              'Link that idea to this one as evidence first.',
             );
           }
           if (!quote || !quoteIsIn(quote, note.words)) {
             throw new BadRequestException(
-              "That quote isn't in the note word for word. Copy it from the note.",
+              "That quote isn't in the linked idea word for word. Copy it from there.",
             );
           }
           linkedIdeaId = note.id;
@@ -828,12 +825,9 @@ export class PieceStateService {
     return idea;
   }
 
+  /** A closed idea is kept for reference: its pieces can be read, never changed (HP10). */
   private assertIdea(idea: IdeaFacts) {
-    if (idea.kind !== 'idea') {
-      throw new BadRequestException(
-        'This is a note. Make it an idea again to work on its pieces.',
-      );
-    }
+    if (idea.state === 'closed') throw new BadRequestException(CLOSED_IDEA);
   }
 
   private piece(loaded: Loaded, ideaPieceId: string): IdeaPieceRow {
@@ -926,7 +920,7 @@ export class PieceStateService {
     const po = await tx.productOwnerUserId();
     const tags = await tx.tagsOf(userId);
     const pieceTags = await tx.pieceTags(pieceIds);
-    const linked = await tx.linkedNotes();
+    const linked = await tx.linkedIdeas();
     const cache = { holder, po, tags, pieceTags };
     const noteTitles = new Map(linked.map((n) => [n.id, n.title]));
 
@@ -1050,9 +1044,9 @@ export class PieceStateService {
       /** Why there are no pieces yet, when there aren't. */
       waitingFor: pieces.length
         ? null
-        : idea.kind !== 'idea'
-          ? 'note'
-          : idea.status !== 'ready_for_interview'
+        : idea.state === 'closed'
+          ? 'closed'
+          : idea.state === 'not_started'
             ? 'start'
             : !idea.typeId
               ? 'type'
@@ -1062,6 +1056,8 @@ export class PieceStateService {
         needed: needed.length,
         locked: needed.filter((v) => v.state === 'locked').length,
       },
+      linkedIdeas: linked.map((n) => ({ id: n.id, title: n.title })),
+      /** Before HP10 (no notes now): the same list, for an older admin build. Drop later. */
       linkedNotes: linked.map((n) => ({ id: n.id, title: n.title })),
       pieces: views,
     };

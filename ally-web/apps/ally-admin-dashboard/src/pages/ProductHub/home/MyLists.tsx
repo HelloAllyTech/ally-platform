@@ -1,10 +1,12 @@
-import React from "react";
-
-import { toast } from "sonner";
+import React, { useState } from "react";
 
 import { InlineLoading } from "@ally-ui-mono/ui-shared";
-import { hubErrorMessage } from "@api/productHub";
-import { type HubIdea, useGetHubIdeasQuery, useHubIdeaActionMutation } from "@api/productHubIdeas";
+import {
+  HUB_IDEA_STATES,
+  type HubIdea,
+  type HubIdeaState,
+  useGetHubIdeasQuery,
+} from "@api/productHubIdeas";
 import { type HubPieceSummary, useGetHubPieceSummariesQuery } from "@api/productHubPieces";
 
 import { homeCopy as c, piecesCopy } from "../copy";
@@ -70,40 +72,53 @@ const IdeaRow: React.FC<{ idea: HubIdea; pieces?: HubPieceSummary }> = ({ idea, 
   </li>
 );
 
-const NoteRow: React.FC<{ note: HubIdea }> = ({ note }) => {
-  const [act, { isLoading }] = useHubIdeaActionMutation();
-  const interview = async () => {
-    try {
-      await act({ id: note.id, action: "start-interview" }).unwrap();
-      toast.success(c.interviewsSoon);
-    } catch (error) {
-      toast.error(hubErrorMessage(error, c.actionFailed));
-    }
-  };
+/** All, then each state (plan HP10). One row of buttons that scrolls sideways on a phone, never wraps. */
+const StateFilter: React.FC<{
+  value: HubIdeaState | null;
+  onChange: (state: HubIdeaState | null) => void;
+}> = ({ value, onChange }) => {
+  const options: { key: HubIdeaState | null; label: string }[] = [
+    { key: null, label: c.allStates },
+    ...HUB_IDEA_STATES.map(s => ({ key: s, label: c.state[s] })),
+  ];
   return (
-    <li className="flex items-center justify-between gap-3 border-t border-border-light px-4 py-3">
-      <IdeaLink
-        idea={note}
-        className="min-w-0 truncate text-sm text-typography-900 no-underline hover:underline"
-      >
-        {note.title}
-      </IdeaLink>
-      <button
-        type="button"
-        disabled={isLoading}
-        onClick={() => void interview()}
-        className="shrink-0 border-0 bg-transparent p-0 text-[13px] text-primary-500 hover:underline disabled:opacity-50"
-      >
-        {c.interview}
-      </button>
-    </li>
+    <div
+      role="group"
+      aria-label={c.stateFilter}
+      data-testid="idea-state-filter"
+      className="flex gap-1.5 overflow-x-auto whitespace-nowrap px-4 pb-3"
+    >
+      {options.map(o => {
+        const on = value === o.key;
+        return (
+          <button
+            key={o.key ?? "all"}
+            type="button"
+            aria-pressed={on}
+            onClick={() => onChange(o.key)}
+            className={`shrink-0 border px-2.5 py-1 text-xs ${
+              on
+                ? "border-primary-500 bg-primary-500 text-white"
+                : "border-border-light bg-white text-typography-700 hover:bg-[#f4f4f4]"
+            }`}
+          >
+            {o.label}
+          </button>
+        );
+      })}
+    </div>
   );
 };
 
-/** My ideas and My notes, newest first (right column; under the conversation on a phone). */
+/**
+ * My ideas, newest first, with a state filter (right column; under the conversation on a phone).
+ * Ideas only since plan HP10: what were notes are Not started ideas.
+ */
 export const MyLists: React.FC = () => {
-  const ideas = useGetHubIdeasQuery("idea");
-  const notes = useGetHubIdeasQuery("note");
+  const [state, setState] = useState<HubIdeaState | null>(null);
+  const ideas = useGetHubIdeasQuery(state);
+  // The current filter's rows only: never the previous filter's while the new one loads.
+  const rows = ideas.currentData;
   const summaries = useGetHubPieceSummariesQuery();
   const piecesOf = new Map((summaries.data ?? []).map(s => [s.ideaId, s]));
   return (
@@ -112,42 +127,26 @@ export const MyLists: React.FC = () => {
         <h2 className="m-0 px-4 pb-2 pt-4 text-base font-semibold text-typography-900">
           {c.myIdeas}
         </h2>
-        {ideas.data?.length ? (
-          <ul className="m-0 list-none p-0">
-            {ideas.data.map(idea => (
-              <IdeaRow key={idea.id} idea={idea} pieces={piecesOf.get(idea.id)} />
-            ))}
-          </ul>
-        ) : (
-          <ListState
-            loading={ideas.isLoading}
-            failed={ideas.isError}
-            empty={c.noIdeas}
-            retry={() => void ideas.refetch()}
-          />
-        )}
-      </section>
-      <section className="border border-border-light bg-white" data-testid="my-notes">
-        <h2 className="m-0 px-4 pb-2 pt-4 text-base font-semibold text-typography-900">
-          {c.myNotes}
-        </h2>
-        {notes.data?.length ? (
+        <StateFilter value={state} onChange={setState} />
+        {rows?.length ? (
           <>
             <ul className="m-0 list-none p-0">
-              {notes.data.map(note => (
-                <NoteRow key={note.id} note={note} />
+              {rows.map(idea => (
+                <IdeaRow key={idea.id} idea={idea} pieces={piecesOf.get(idea.id)} />
               ))}
             </ul>
-            <p className="m-0 border-t border-border-light px-4 pb-4 pt-3 text-[13px] text-typography-700">
-              {c.notesHint}
-            </p>
+            {state === "not_started" && (
+              <p className="m-0 border-t border-border-light px-4 pb-4 pt-3 text-[13px] text-typography-700">
+                {c.notStartedHint}
+              </p>
+            )}
           </>
         ) : (
           <ListState
-            loading={notes.isLoading}
-            failed={notes.isError}
-            empty={c.noNotes}
-            retry={() => void notes.refetch()}
+            loading={!rows && ideas.isFetching}
+            failed={ideas.isError}
+            empty={state ? c.noIdeasInState[state] : c.noIdeas}
+            retry={() => void ideas.refetch()}
           />
         )}
       </section>

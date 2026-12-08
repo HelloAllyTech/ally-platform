@@ -294,7 +294,8 @@ export const oldRoadmapCopy = {
     checked: "items checked",
     idea: "become ideas, pieces pre-filled",
     opportunity: "become Opportunities",
-    note: "become notes (not pursued)",
+    not_started: "become Not started ideas: kept, nothing asked",
+    closed: "become Closed ideas: kept for reference",
     leftOut: (n: number) => `${n} left out`,
   },
   filter: "Filter",
@@ -302,21 +303,28 @@ export const oldRoadmapCopy = {
     all: (n: number) => `All ${n}`,
     idea: (n: number) => `Ideas ${n}`,
     opportunity: (n: number) => `Opportunities ${n}`,
-    note: (n: number) => `Notes ${n}`,
+    not_started: (n: number) => `Not started ${n}`,
+    closed: (n: number) => `Closed ${n}`,
   },
   list: "Old Roadmap items",
   listEmpty: "No items here.",
   showing: (from: number, to: number, total: number) => `${from}–${to} of ${total}`,
   previous: "Previous",
   next: "Next",
-  landing: { idea: "Idea", opportunity: "Opportunity", note: "Note" } as Record<string, string>,
+  landing: {
+    idea: "Idea",
+    opportunity: "Opportunity",
+    not_started: "Not started idea",
+    closed: "Closed idea",
+  } as Record<string, string>,
   was: (stage: string) => `was ${stage}`,
   questionsToAsk: (n: number) => (n === 1 ? "1 question to ask" : `${n} questions to ask`),
   metOf: (met: number, total: number) => `${met} of ${total} met`,
   leftOutTag: "Left out",
   looksRightTag: "Looks right",
   notChecked: {
-    note: "not checked: notes aren't graded",
+    not_started: "not checked: Not started ideas aren't graded",
+    closed: "not checked: Closed ideas aren't graded",
     built: "not checked: built work isn't graded",
     end_person_text: "not checked: written by an app user",
     not_reached: "not checked: the check stopped first",
@@ -335,7 +343,9 @@ export const oldRoadmapCopy = {
         ? `Lands as an idea owned by ${owner}, with the pieces below pre-filled.`
         : "Lands as an idea, with the pieces below pre-filled.",
     opportunity: () => "Lands as an Opportunity as it is. Nobody is asked to justify it again.",
-    note: () => "Lands as a note: kept as an insight, not pursued.",
+    not_started: () =>
+      "Lands as a Not started idea: kept and searchable, and nobody is asked anything until someone starts its interview.",
+    closed: () => "Lands as a Closed idea: kept for reference, never pursued.",
   } as Record<string, (owner: string | null) => string>,
   reason: {
     archived: "It was archived.",
@@ -348,7 +358,8 @@ export const oldRoadmapCopy = {
   alsoMatched: (reasons: string) =>
     `Also true, but a rule earlier in the order decided: ${reasons}`,
   skipped: {
-    note: "Notes aren't checked against criteria.",
+    not_started: "Not started ideas aren't checked against criteria.",
+    closed: "Closed ideas aren't checked against criteria.",
     built:
       "Not checked: it is already built or released, so it comes over as an Opportunity as it is and nothing is asked about it.",
     end_person_text:
@@ -412,7 +423,7 @@ export const oldPlanStageLabel: Record<string, string> = {
 export const usd = (n: number) => `$${(Number.isFinite(n) ? n : 0).toFixed(2)}`;
 
 /**
- * Hub Home: capture, what was understood, My ideas and My notes (chunk 04). Canvas boards "Home"
+ * Hub Home: capture, what was understood, and My ideas (chunk 04; ideas only since plan HP10). Canvas boards "Home"
  * and "Home · phone".
  */
 export const homeCopy = {
@@ -428,7 +439,6 @@ export const homeCopy = {
   hub: "Product Hub",
   understoodTitle: "What I understood",
   savedAsIdea: "I've saved it as an idea.",
-  savedAsNote: "I've kept it as a note.",
   understoodLead: "Here's what I understood:",
   notUnderstood: {
     failed:
@@ -448,7 +458,7 @@ export const homeCopy = {
   cancel: "Cancel",
   editFailed: "Couldn't save that change. Try again.",
   titleRequired: "A title can't be empty.",
-  similarLead: (who: string, when: string) => `${who} noted something close on ${when}:`,
+  similarLead: (who: string, when: string) => `${who} had a similar idea on ${when}:`,
   similarYou: "You",
   someone: "Someone",
   linkEvidence: "Link it as evidence",
@@ -459,20 +469,32 @@ export const homeCopy = {
   interviewLead:
     "An interview helps turn this into an Opportunity. I'll ask one question at a time and look things up myself first. You can stop and come back any time.",
   startInterview: "Start the interview",
-  keepAsNote: "Keep as a note",
-  makeIdea: "Make it an idea",
+  startInterviewNow: "Start the interview now",
+  saveForLater: "Save it for later",
+  savedForLater:
+    "Saved. It's in My ideas as Not started, and nothing is asked until you start its interview.",
   actionFailed: "Couldn't do that. Try again.",
   interviewsSoon:
-    "Interviews come soon. I've marked this idea ready, and it'll be first in line when they arrive.",
-  readyForInterview: "Ready for interview",
-  newIdea: "New",
+    "Interviews come soon. This idea is now In interview, and it'll be first in line when they arrive.",
+  /** An idea's state (plan HP10). */
+  state: {
+    not_started: "Not started",
+    in_interview: "In interview",
+    opportunity: "Opportunity",
+    closed: "Closed",
+  } as Record<string, string>,
   myIdeas: "My ideas",
-  myNotes: "My notes",
-  noIdeas: "Ideas you keep will be listed here. Write one in the box to start.",
-  noNotes:
-    "Notes you keep will be listed here. A note is something worth remembering that isn't an idea yet.",
-  notesHint:
-    "Notes stay searchable. The Hub shows them next to new ideas that share the same pain.",
+  stateFilter: "Show ideas by state",
+  allStates: "All",
+  noIdeas: "Ideas you capture will be listed here. Write one in the box to start.",
+  noIdeasInState: {
+    not_started: "No ideas waiting to start.",
+    in_interview: "No ideas in interview.",
+    opportunity: "No ideas have become Opportunities yet.",
+    closed: "No closed ideas.",
+  } as Record<string, string>,
+  notStartedHint:
+    "Not started ideas ask nothing. They stay searchable, and the Hub shows them next to new ideas that share the same pain.",
   listFailed: "Couldn't load this list.",
   retry: "Try again",
   interview: "Interview",
@@ -487,11 +509,10 @@ export const ideaCopy = {
   spokenNote: "Spoken, then turned into text",
   captured: (when: string) => `Captured ${when}`,
   kindIdea: "Idea",
-  kindNote: "Note",
   evidence: "Linked as evidence",
   noEvidence: "Nothing linked yet.",
-  similar: "Notes that look similar",
-  noSimilar: "No earlier notes look similar.",
+  similar: "Ideas that look similar",
+  noSimilar: "No earlier ideas look similar.",
   notFound: "We couldn't find that idea.",
   loadFailed: "Couldn't load this idea.",
 };
@@ -508,7 +529,7 @@ export const piecesCopy = {
   summary: (locked: number, needed: number) => `${locked} of ${needed} pieces locked`,
   piecesChip: (locked: number, needed: number) => `${locked} of ${needed} locked`,
   waiting: {
-    note: "This is a note. Make it an idea again to work on its pieces.",
+    closed: "This idea is closed. Its pieces stay here for reference and can't change.",
     start: "Pieces are set up when the interview starts.",
     type: "Pick a type first: the type decides which pieces this idea needs.",
     setup: "This idea's pieces aren't set up yet.",
@@ -569,10 +590,10 @@ export const piecesCopy = {
   answerLabel: "Your answer",
   sourceRefLabel: "Where is it? A link, a file or a document",
   sourceLabelLabel: "What is it called? (optional)",
-  fromNote: "From a linked note",
+  fromNote: "From a linked idea",
   fromElsewhere: "From somewhere else",
-  noteLabel: "Linked note",
-  quoteFromNote: "Quote from the note, word for word",
+  noteLabel: "Linked idea",
+  quoteFromNote: "Quote from the linked idea, word for word",
   quoteOptional: "Quote (optional)",
   gradeLabel: "Does it meet the check?",
   save: "Save",
@@ -580,7 +601,7 @@ export const piecesCopy = {
   saveFailed: "Couldn't save the evidence.",
   answerRequired: "Write the answer first.",
   sourceRequired: "Say where the source is.",
-  quoteRequired: "Copy the quote from the note.",
+  quoteRequired: "Copy the quote from the linked idea.",
   lockedToast: (name: string) => `${name} is locked.`,
   stillLockedNote: "It's locked. Evidence you add is kept; to change what it rests on, reopen it.",
   reopen: "Reopen",

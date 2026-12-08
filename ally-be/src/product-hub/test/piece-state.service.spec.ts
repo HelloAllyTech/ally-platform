@@ -198,7 +198,7 @@ class MemoryTx implements PieceTx {
     }
     return out;
   }
-  async linkedNotes() {
+  async linkedIdeas() {
     return this.w.links
       .filter((l) => l.ideaId === this.ideaId)
       .map(({ id, title, words }) => ({ id, title, words }));
@@ -315,8 +315,7 @@ describe('PieceStateService (chunk 05)', () => {
     w.ideas.set(IDEA, {
       id: IDEA,
       ownerUserId: ME,
-      kind: 'idea',
-      status: 'ready_for_interview',
+      state: 'in_interview',
       typeId: 't-feature',
     });
     judge = new FakeJudge();
@@ -362,19 +361,18 @@ describe('PieceStateService (chunk 05)', () => {
       expect(w.ideaPieces).toHaveLength(2);
     });
 
-    it('needs a started interview and a type, and refuses a note', async () => {
-      w.ideas.get(IDEA)!.status = 'new';
+    it('needs a started interview and a type, and refuses a closed idea', async () => {
+      w.ideas.get(IDEA)!.state = 'not_started';
       await expect(service.pin(ME, IDEA)).rejects.toThrow(
         /Start the interview/,
       );
-      w.ideas.get(IDEA)!.status = 'ready_for_interview';
+      w.ideas.get(IDEA)!.state = 'in_interview';
       w.ideas.get(IDEA)!.typeId = null;
       await expect(service.pin(ME, IDEA)).rejects.toThrow(/Pick a type/);
       expect((await service.view(ME, IDEA)).waitingFor).toBe('type');
-      w.ideas.get(IDEA)!.kind = 'note';
-      await expect(service.pin(ME, IDEA)).rejects.toBeInstanceOf(
-        BadRequestException,
-      );
+      w.ideas.get(IDEA)!.state = 'closed';
+      await expect(service.pin(ME, IDEA)).rejects.toThrow(/closed/);
+      expect((await service.view(ME, IDEA)).waitingFor).toBe('closed');
     });
 
     it('pinIfReady is quiet when it cannot pin', async () => {
@@ -456,7 +454,7 @@ describe('PieceStateService (chunk 05)', () => {
       expect(after.pieces[1].state).toBe('locked');
     });
 
-    it('a quote from a linked note must be in it word for word', async () => {
+    it('a quote from a linked idea must be in it word for word', async () => {
       await service.pin(ME, IDEA);
       w.links.push({
         ideaId: IDEA,
@@ -482,7 +480,7 @@ describe('PieceStateService (chunk 05)', () => {
           linkedIdeaId: 'note-x',
           quote: 'x',
         }),
-      ).rejects.toThrow(/Link that note/);
+      ).rejects.toThrow(/Link that idea/);
       const view = await service.recordEvidence(ME, IDEA, casePiece().id, {
         ...input,
         quote: 'they re-type notes after each call',

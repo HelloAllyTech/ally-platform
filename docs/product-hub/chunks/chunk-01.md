@@ -79,7 +79,7 @@ an API to read and edit them. There are no ideas, no screens and no model calls 
 
 ## Not in this chunk
 
-Screens (chunk 02), ideas and notes (chunk 04), any model call, and any change to Roadmap tables or
+Screens (chunk 02), ideas (chunk 04), any model call, and any change to Roadmap tables or
 behaviour.
 
 ## Done when
