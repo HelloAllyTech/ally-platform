@@ -1051,33 +1051,6 @@ export const en = {
     failedCreate: "Couldn't create the account: {reason}",
     failedFeatures:
       "The account was made, but its features couldn't be set: {reason}. Open them from Ally admins to finish.",
-    // CR1 Part B: Users → Custom logins, the Assistant owner role.
-    tabLabel: "Custom logins",
-    listIntro:
-      "People who sign in to use their own good bots and nothing else. Open one to change what they can use, their tokens and their plan.",
-    search: "Search custom logins...",
-    loadingList: "Loading custom logins…",
-    empty: "No custom logins yet",
-    emptySubtitle: "Create one to give someone their own good bots.",
-    columns: {
-      name: "Name",
-      email: "Email",
-      organisation: "Organisation",
-      assistants: "Good Bots",
-      status: "Status",
-      added: "Added",
-    },
-    back: "Back to custom logins",
-    detailSubtitle: (name: string) =>
-      `What ${name} can use. Tokens and Plan are for Ally super admins only.`,
-    canUseIntro: "Each switch saves at once.",
-    remove: "Remove custom login",
-    removeTitle: "Remove custom login",
-    removeBody: (name: string) =>
-      `${name} can no longer sign in to the admin dashboard. Their good bots stay.`,
-    removed: "Custom login removed.",
-    removeFailed: "Couldn't remove the custom login.",
-    toggleFailed: "Failed to update access",
   },
   superAdmins: {
     title: "Ally admins",
@@ -1841,8 +1814,6 @@ export const en = {
     /** Someone who only has their assistant (chunk 6b): the one thing in its frame. */
     logOut: "Log out",
     toYourAssistants: "Back to your good bots",
-    /** Someone with other Ally admin pages, inside the assistants area (no Sidebar there). */
-    toAllyAdmin: "Back to Ally admin",
     /** The corner menu (stage 2). // COPY: needs approval */
     cornerMenu: {
       label: "Account menu",

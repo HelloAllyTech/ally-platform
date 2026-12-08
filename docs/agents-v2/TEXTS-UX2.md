@@ -377,7 +377,7 @@ Replacements from the review's own glossary (UX-REVIEW-CREATE §4).
 | Credits | Kept for your customers' conversations, chatbot by chatbot. | Kept for people's conversations, good bot by good bot. |
 | Settings → Budget | Credits you set aside pay for your customers' conversations with this chatbot. | Credits you set aside pay for people's conversations with this good bot. |
 
-Kept: "Back to Ally admin" shows only to Ally staff (people with other admin pages), never to an owner.
+Removed later: "Back to Ally admin" is gone from every good bot builder page, for Ally staff too. The builder links nowhere else in Ally admin.
 Good bots named before UX2 ("Your new Ally Chatbot 2711263") keep their stored name; new ones are "Untitled bot".
 | Share → your page | Turn it on or pause it from Overview. · Go to Overview | Turn it on or pause it from Home. · Go to Home |
 | What it knows → copy documents | Only chatbots you can edit are listed. · Choose a chatbot | Only good bots you can edit are listed. · Choose a good bot |
