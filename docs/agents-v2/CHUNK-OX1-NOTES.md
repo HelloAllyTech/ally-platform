@@ -68,6 +68,10 @@
 - **Direction A approved:** three steady columns (Setup · Copilot · Test). At 1280 the navigator becomes a menu; at 390, bottom tabs. The mock in `ox1/mock/index.html` is the reference (published privately for review).
 - **O1–O4 approved as proposed:** deleting a list is Guide; removing or rewording a consent question is Guide; approving a held source is Guide; hand-over on/off is Change, and its card says who will get the chats.
 
+## Built
+
+- **D6 (first commit after Stop 2).** `ConfigRegistryService.write` now refuses an Editor loosening any `settings` key the settings route keeps for owners (`changesAdminOnlySetting`, which covers the five safety settings via `loosensSafetySetting`), on every registry path: the workspace form, the copilot, its confirm card and Undo (`author_only_loosen`). The REST settings route already did this. `crisisText` carries `copilotNever`: any write with origin `copilot` is refused (`copilot_never`), even confirmed; a person can still change it by hand. Tests in `config-registry.service.spec.ts`.
+
 ## For FX3 (logged per D6; not fixed in OX1)
 
 1. **Safety terms:** the screen shows the button to editors, but the server is owner-only (`AH/sections/Settings.tsx:76`; `go-live.controller.ts:100`).

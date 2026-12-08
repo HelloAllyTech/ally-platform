@@ -63,6 +63,11 @@ export interface ConfigFieldDef {
   confirmWhenLive?: boolean;
   /** Read-only to the copilot, with the reason it gives. */
   readOnly?: string;
+  /**
+   * OX1 D6: a person may change it by hand, but the copilot never writes it (not even behind a
+   * confirm card); it says why and points to the screen.
+   */
+  copilotNever?: string;
   /** Raising it raises cost: the copilot shows a cost note and the History keeps it. */
   costRaising?: boolean;
   /** A change can be tried in the test pane ("Try it", C5). */
@@ -182,6 +187,8 @@ export const CONFIG_FIELDS: ConfigFieldDef[] = [
   home('crisisText', 'Reply to someone who may be at risk', 'safety', {
     confirm: true,
     affectsAnswers: true,
+    copilotNever:
+      "I don't write the reply to someone who may be at risk. You can change it yourself in Safety.",
   }),
   home('humanContact', 'How people reach a person', 'safety', {
     confirm: true,
@@ -271,6 +278,9 @@ export const CONFIG_FIELDS: ConfigFieldDef[] = [
     confirmWhenLive: true,
     affectsAnswers: true,
   }),
+  // OX1 D6: loosening any of these five (adults only, keeping chats longer, digesting alerts, letting
+  // a flagged chat resume, waiting longer) is Authors only; `ConfigRegistryService.write` refuses it
+  // for an Editor with the same rule as the settings route (`changesAdminOnlySetting`).
   setting('audienceAge', 'Who it serves (age)', 'safety', {
     confirm: true,
     affectsAnswers: true,

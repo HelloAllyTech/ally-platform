@@ -686,7 +686,9 @@ export class AssistantCopilotToolsService {
         value: compact(f.value),
         ...(f.staged ? { waitsForApply: true } : {}),
         ...(f.confirm ? { needsConfirm: true } : {}),
-        ...(f.readOnly ? { readOnly: f.readOnly } : {}),
+        ...(f.readOnly || f.copilotNever
+          ? { readOnly: f.readOnly ?? f.copilotNever }
+          : {}),
         ...(f.role === 'author' && !snapshot.isAuthor
           ? { authorOnly: true }
           : {}),

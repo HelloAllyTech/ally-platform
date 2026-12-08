@@ -25,7 +25,10 @@ import {
 import { can } from 'src/chatbot/access/chatbot-roles';
 import { ChatbotAccessService } from 'src/chatbot/service/chatbot-access.service';
 import { ChatbotService } from 'src/chatbot/service/chatbot.service';
-import { ChatbotSettingsService } from 'src/chatbot/service/chatbot-settings.service';
+import {
+  ChatbotSettingsService,
+  changesAdminOnlySetting,
+} from 'src/chatbot/service/chatbot-settings.service';
 import { Chatbot } from 'src/chatbot/entity/chatbot.entity';
 import { AssistantCopilotSession } from '../entity/assistant-copilot-session.entity';
 import { AssistantChangeEvent } from '../entity/assistant-change-event.entity';
@@ -71,6 +74,8 @@ export interface ConfigFieldView {
   confirm: boolean;
   role: 'build' | 'author';
   readOnly: string | null;
+  /** OX1 D6: a person may change it; the copilot never does. */
+  copilotNever: string | null;
   costRaising: boolean;
   affectsAnswers: boolean;
   hint: string | null;
@@ -261,6 +266,33 @@ export class ConfigRegistryService {
       });
     }
     const parsed = parseValue(field, value);
+    // OX1 D6: the copilot never writes the crisis reply, even when a person confirms its card.
+    if (field.copilotNever && options.origin === ChangeOrigin.COPILOT) {
+      throw new ForbiddenException({
+        errorCode: 'copilot_never',
+        message: field.copilotNever,
+        details: { field: name },
+      });
+    }
+    // OX1 D6: loosening a safety setting (or any other setting the settings route keeps for its
+    // owners) is Authors only, on every path: the form, the copilot and its confirm, and undo.
+    if (
+      field.source === 'settings' &&
+      !isAuthor &&
+      changesAdminOnlySetting((ctx.chatbot as Chatbot).settings, {
+        ...(((ctx.chatbot as Chatbot).settings ?? {}) as Record<
+          string,
+          unknown
+        >),
+        [field.key]: parsed,
+      } as never)
+    ) {
+      throw new ForbiddenException({
+        errorCode: 'author_only_loosen',
+        message: `Only an Author can make ${field.label.toLowerCase()} less strict.`,
+        details: { field: name },
+      });
+    }
     if (needsConfirm(field, ctx.live) && !options.confirmed) {
       throw new ConfirmRequired(field, before, parsed, ctx.live);
     }
@@ -832,6 +864,7 @@ export class ConfigRegistryService {
       confirm: needsConfirm(field, live),
       role: field.role,
       readOnly: field.readOnly ?? null,
+      copilotNever: field.copilotNever ?? null,
       costRaising: Boolean(field.costRaising),
       affectsAnswers: field.affectsAnswers,
       hint: field.hint ?? null,

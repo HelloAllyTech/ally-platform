@@ -450,6 +450,95 @@ describe('ConfigRegistryService', () => {
     ).rejects.toThrow(/locked/);
   });
 
+  describe('OX1 D6: loosening safety is Authors only; the copilot never writes the crisis reply', () => {
+    const form = {
+      actor: ChangeActor.PERSON,
+      origin: ChangeOrigin.FORM,
+      userId: 5,
+      confirmed: true,
+    };
+    const loosen: Array<[string, unknown, Record<string, unknown>]> = [
+      ['audienceAge', 'adults', { audienceAge: 'includes_minors' }],
+      ['retentionDays', 180, { retentionDays: 90 }],
+      [
+        'alertPolicy',
+        { mode: 'digest' },
+        { alertPolicy: { mode: 'immediate' } },
+      ],
+      ['crisisResumeRule', 'after_idle', { crisisResumeRule: 'never' }],
+      [
+        'waitBeforeNoOneAvailableMinutes',
+        30,
+        { waitBeforeNoOneAvailableMinutes: 10 },
+      ],
+    ];
+
+    it.each(loosen)(
+      'refuses an Editor loosening %s, on the form and behind a confirmed copilot card',
+      async (field, value, stored) => {
+        for (const options of [form, { ...copilot, confirmed: true }]) {
+          const editor = setup({ roles: [ChatbotMemberRole.EDITOR] });
+          editor.chatbot.settings = { ...stored };
+          await expect(
+            editor.service.write('bot', field, value, options),
+          ).rejects.toThrow(/Only an Author can make .* less strict/);
+          expect(editor.settings.updateChatbotSettings).not.toHaveBeenCalled();
+        }
+      },
+    );
+
+    it.each(loosen)(
+      'lets an Author loosen %s',
+      async (field, value, stored) => {
+        const author = setup();
+        author.chatbot.settings = { ...stored };
+        await author.service.write('bot', field, value, form);
+        expect(author.settings.updateChatbotSettings).toHaveBeenCalled();
+      },
+    );
+
+    it('lets an Editor tighten them', async () => {
+      const editor = setup({ roles: [ChatbotMemberRole.EDITOR] });
+      editor.chatbot.settings = { retentionDays: 90, audienceAge: 'adults' };
+      await editor.service.write('bot', 'retentionDays', 30, form);
+      await editor.service.write('bot', 'audienceAge', 'includes_minors', form);
+      expect(editor.settings.updateChatbotSettings).toHaveBeenCalledTimes(2);
+    });
+
+    it('refuses an Editor undoing a tightening, since that loosens it', async () => {
+      const editor = setup({ roles: [ChatbotMemberRole.EDITOR] });
+      editor.chatbot.settings = { retentionDays: 90 };
+      const tightened = await editor.service.write(
+        'bot',
+        'retentionDays',
+        30,
+        form,
+      );
+      await expect(
+        editor.service.undo('bot', tightened.event.id, 5),
+      ).rejects.toThrow(/less strict/);
+    });
+
+    it('never writes the crisis reply for the copilot, even confirmed; a person still can', async () => {
+      const t = setup();
+      for (const options of [
+        copilot,
+        { ...copilot, confirmed: true },
+        { ...form, origin: ChangeOrigin.COPILOT },
+      ]) {
+        await expect(
+          t.service.write('bot', 'crisisText', 'Call me.', options),
+        ).rejects.toMatchObject({
+          response: { errorCode: 'copilot_never' },
+        });
+      }
+      await t.service.write('bot', 'crisisText', 'Please call 14416.', form);
+      expect(t.changes.record).toHaveBeenCalledWith(
+        expect.objectContaining({ field: 'crisisText' }),
+      );
+    });
+  });
+
   it('refuses a write based on a stale version', async () => {
     const t = setup();
     await expect(
