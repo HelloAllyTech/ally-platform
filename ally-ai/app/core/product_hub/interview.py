@@ -72,6 +72,8 @@ class InterviewState(TypedDict, total=False):
     steps: Annotated[List[Dict[str, Any]], operator.add]
     refusals: Annotated[List[Dict[str, Any]], operator.add]
     gaps: List[str]
+    #: Gaps a card may still serve (not yet asked ASKS_PER_CHECK times).
+    askable: List[str]
     locked: bool
     found_by_precheck: int
     bench: List[Dict[str, Any]]
@@ -139,7 +141,8 @@ def _criteria(c: Dict[str, Any], keys: List[str]) -> List[Dict[str, Any]]:
 
 
 def drafter_message(c: Dict[str, Any]) -> str:
-    gaps = list(c.get("gaps") or [])
+    enough = set(c.get("askedEnough") or [])
+    gaps = [g for g in c.get("gaps") or [] if g not in enough]
     researched = set(c.get("researched") or [])
     aside = c.get("setAside") or {}
     lines = [
@@ -294,7 +297,7 @@ async def research_node(state: InterviewState, runtime: Runtime[InterviewContext
     }
 
 
-async def _grade(ctx: InterviewContext, name: str, n: int) -> Dict[str, Any]:
+async def _grade_only(ctx: InterviewContext, name: str, n: int) -> Dict[str, Any]:
     started = time.monotonic()
     c = await _context(ctx)
     gaps = list(c.get("gaps") or [])
@@ -357,6 +360,12 @@ async def _grade(ctx: InterviewContext, name: str, n: int) -> Dict[str, Any]:
         "gaps": gaps,
         "locked": isinstance(out, dict) and out.get("state") == "locked",
     }
+
+
+async def _grade(ctx: InterviewContext, name: str, n: int) -> Dict[str, Any]:
+    out = await _grade_only(ctx, name, n)
+    enough = set((await _context(ctx)).get("askedEnough") or [])
+    return {**out, "askable": [g for g in out.get("gaps") or [] if g not in enough]}
 
 
 async def grade_node(state: InterviewState, runtime: Runtime[InterviewContext]):
@@ -518,6 +527,9 @@ def after_grade(state: InterviewState) -> str:
     if state.get("status") == "budget_spent":
         return "report"
     if state.get("locked") or not state.get("gaps"):
+        return "report"
+    if not state.get("askable", state.get("gaps")):
+        # Every open check was asked enough: it waits for a person to pass it on.
         return "report"
     return "questions"
 

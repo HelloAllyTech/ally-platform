@@ -244,6 +244,7 @@ async def test_never_asks_what_the_precheck_answered():
     gpt = chat(
         "gpt-4.1-mini",
         script=[
+            tool_call("code_knowledge", {"query": "scribe users"}),
             tool_call(
                 "submit_findings",
                 {
@@ -256,7 +257,7 @@ async def test_never_asks_what_the_precheck_answered():
                         }
                     ]
                 },
-            )
+            ),
         ],
         structured=[
             {

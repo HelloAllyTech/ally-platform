@@ -8,6 +8,9 @@ and the offline eval harness. It mirrors the rules ally-be applies in code
 - the piece locks when every required check is met;
 - a question must serve an open check, must not repeat an earlier one, and is refused
   when research answered all its checks (unless it is a confirm card with the finding);
+- a research finding only when it cites a source a lookup returned, and
+  "answered" only when that result says it (else "partly");
+- a confirm card only on a check research answered; a check gets at most two cards;
 - one card waits at a time.
 
 A fixture's "researchable" facts are what the code tools return; its "owner" answers
@@ -20,6 +23,8 @@ import re
 from typing import Any, Dict, List, Optional
 
 DUPLICATE_SIMILARITY = 0.7
+FINDING_GROUNDED = 0.5
+ASKS_PER_CHECK = 2
 
 
 def _norm(text: str) -> str:
@@ -55,6 +60,7 @@ class FakeHubGateway:
         self.calls: List[Dict[str, Any]] = []
         self.write_ids: Dict[str, Dict[str, Any]] = {}
         self.refusals: List[Dict[str, Any]] = []
+        self.seen: List[str] = []
 
     # ── state ───────────────────────────────────────────────────────────────
 
@@ -119,6 +125,18 @@ class FakeHubGateway:
             )
         return out
 
+    def asked_enough(self) -> List[str]:
+        return [
+            k
+            for k in self.gaps()
+            if sum(
+                1
+                for q in self.questions
+                if q["status"] != "withdrawn" and k in q["criterionKeys"]
+            )
+            >= ASKS_PER_CHECK
+        ]
+
     def waiting(self) -> Optional[Dict[str, Any]]:
         return next((q for q in self.questions if q["status"] == "asked"), None)
 
@@ -163,6 +181,7 @@ class FakeHubGateway:
             "gaps": gaps,
             "researched": [k for k in gaps if k in self.researched()],
             "setAside": aside,
+            "askedEnough": self.asked_enough(),
             "linkedIdeas": [],
             "questions": [
                 {k: q.get(k) for k in ("criterionKeys", "text", "status", "answer")}
@@ -183,11 +202,26 @@ class FakeHubGateway:
         for key, fact in (self.fx.get("researchable") or {}).items():
             if q & _words(fact["text"] + " " + fact.get("keywords", "")):
                 hits.append({"path": fact["sourceLabel"], "text": fact["text"]})
+        self.seen += hits
         return {"ok": True, "hits": hits}
 
     t_code_knowledge = _lookup
     t_search_code = _lookup
     t_wiki_search = _lookup
+
+    def _cited_hits(self, f: Dict[str, Any]) -> List[Dict[str, str]]:
+        cited = [_norm(f.get("sourceLabel")), _norm(f.get("sourceRef"))]
+        cited = [c for c in cited if len(c) >= 3]
+        return [
+            h
+            for h in self.seen
+            if any(c in _norm(h["path"]) or _norm(h["path"]) in c for c in cited)
+        ]
+
+    @staticmethod
+    def _grounded(finding: str, hit: str) -> float:
+        f, h = _words(finding), _words(hit)
+        return len(f & h) / len(f) if f else 0.0
 
     def t_hub_record_research(self, body):
         keys = {c["key"] for c in self.criteria}
@@ -199,6 +233,12 @@ class FakeHubGateway:
                 or not f.get("sourceLabel")
             ):
                 continue
+            hits = self._cited_hits(f)
+            if not hits:
+                continue
+            backed = any(
+                self._grounded(f["text"], h["text"]) >= FINDING_GROUNDED for h in hits
+            )
             fid = f"{self.run_id}:{len(self.research)}"
             self.research.append(
                 {
@@ -207,7 +247,9 @@ class FakeHubGateway:
                     "text": f["text"],
                     "sourceLabel": f["sourceLabel"],
                     "outcome": (
-                        "answered" if f.get("outcome") == "answered" else "partly"
+                        "answered"
+                        if f.get("outcome") == "answered" and backed
+                        else "partly"
                     ),
                 }
             )
@@ -283,9 +325,14 @@ class FakeHubGateway:
         ) == "answered" and not confirms:
             return {"refused": "research_answered"}
         gaps = self.gaps()
-        serving = [k for k in body.get("criterionKeys") or [] if k in gaps]
-        if not serving:
+        open_ = [k for k in body.get("criterionKeys") or [] if k in gaps]
+        if not open_:
             return {"refused": "not_a_gap"}
+        serving = [k for k in open_ if k not in self.asked_enough()]
+        if not serving:
+            return {"refused": "asked_enough"}
+        if confirms and not all(k in self.researched() for k in serving):
+            return {"refused": "confirm_not_researched"}
         if not confirms and all(k in self.researched() for k in serving):
             return {"refused": "research_answered"}
         if confirms and not body.get("researchNote"):
@@ -296,6 +343,8 @@ class FakeHubGateway:
         )
         if not text or not why:
             return {"refused": "needs_text_and_why"}
+        if text.count("?") > 1:
+            return {"refused": "two_questions"}
         for q in self.questions:
             if (
                 set(q["criterionKeys"]) & set(serving)

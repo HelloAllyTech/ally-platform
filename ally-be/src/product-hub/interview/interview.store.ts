@@ -7,7 +7,11 @@ import type {
   InterviewTrigger,
   QuestionStatus,
 } from './interview.constants';
-import type { QuestionFacts, ResearchFinding } from './interview.rules';
+import type {
+  QuestionFacts,
+  ResearchFinding,
+  SeenHit,
+} from './interview.rules';
 
 export interface InterviewIdea {
   id: string;
@@ -91,6 +95,8 @@ export interface InterviewStorePort {
   appendResearch(runId: string, findings: ResearchFinding[]): Promise<void>;
   researchCount(runId: string): Promise<number>;
   appendToolCall(runId: string, call: Record<string, unknown>): Promise<void>;
+  /** The sources the run's lookups returned (rows the read tools wrote as `seen`). */
+  seenSources(runId: string): Promise<SeenHit[]>;
   /** Null when a card is already waiting on the idea (one card at a time). */
   insertQuestion(row: NewQuestion): Promise<string | null>;
   /** Only an `asked` card can be answered; false otherwise. */
@@ -243,6 +249,16 @@ export class InterviewStore implements InterviewStorePort {
       `UPDATE "product_hub_interview_runs" SET "toolCalls" = "toolCalls" || $2::jsonb WHERE "id" = $1`,
       [runId, JSON.stringify([call])],
     );
+  }
+
+  async seenSources(runId: string): Promise<SeenHit[]> {
+    const rows: { hit: SeenHit }[] = await this.db.query(
+      `SELECT jsonb_array_elements(c->'hits') AS hit
+         FROM "product_hub_interview_runs" r, jsonb_array_elements(r."toolCalls") c
+        WHERE r."id" = $1 AND c->>'tool' = 'seen'`,
+      [runId],
+    );
+    return rows.map((r) => r.hit);
   }
 
   async insertQuestion(row: NewQuestion): Promise<string | null> {

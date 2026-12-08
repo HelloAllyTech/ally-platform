@@ -128,6 +128,10 @@ const str = (v: unknown, max: number): string =>
  *    word (the seeded Opportunity case asks for an `answer` on every check), so the card shows what
  *    research found and asks only whether it holds. It must carry the finding (`researchNote`);
  *  - it serves no open gap → refused (asks only what the lock still needs);
+ *  - a confirm card on a check research did not answer → refused (no invented findings);
+ *  - a check already asked ASKS_PER_CHECK times is left for a person to pass on (chunk 07), not
+ *    asked again in other words → refused when that leaves the card serving nothing;
+ *  - more than one question on the card → refused (one thing at a time);
  *  - the same checks were asked in near-identical words before → refused;
  *  - its format must be `open` or valid in the port's format registry.
  */
@@ -145,12 +149,28 @@ export function checkQuestion(
   const keys = Array.isArray(input.criterionKeys)
     ? [...new Set(input.criterionKeys.filter((k) => typeof k === 'string'))]
     : [];
-  const serving = keys.filter((k) => gaps.includes(k));
-  if (!serving.length) {
+  const open = keys.filter((k) => gaps.includes(k));
+  if (!open.length) {
     return {
       ok: false,
       refused: 'not_a_gap',
       detail: `Open checks: ${gaps.join(', ') || 'none'}.`,
+    };
+  }
+  const enough = askedEnough(earlier, open);
+  const serving = open.filter((k) => !enough.includes(k));
+  if (!serving.length) {
+    return {
+      ok: false,
+      refused: 'asked_enough',
+      detail: `Already asked ${INTERVIEW_LIMITS.ASKS_PER_CHECK} times: ${open.join(', ')}.`,
+    };
+  }
+  if (confirms && !serving.every((k) => researched.includes(k))) {
+    return {
+      ok: false,
+      refused: 'confirm_not_researched',
+      detail: `Research answered only: ${researched.join(', ') || 'none'}.`,
     };
   }
   if (!confirms && serving.every((k) => researched.includes(k))) {
@@ -169,6 +189,10 @@ export function checkQuestion(
   const text = str(input.text, INTERVIEW_LIMITS.TEXT_MAX);
   const why = str(input.why, INTERVIEW_LIMITS.WHY_MAX);
   if (!text || !why) return { ok: false, refused: 'needs_text_and_why' };
+  // One card asks one thing: a second question mark is a second question.
+  if ((text.match(/\?/g) ?? []).length > 1) {
+    return { ok: false, refused: 'two_questions' };
+  }
   const repeat = earlier.find(
     (q) =>
       q.criterionKeys.some((k) => serving.includes(k)) &&
@@ -221,6 +245,7 @@ export function cleanFindings(
   startAt: number,
   input: unknown,
   criterionKeys: string[],
+  seen: SeenHit[] = [],
 ): { kept: ResearchFinding[]; dropped: number } {
   const raw = Array.isArray(input) ? input : [];
   const kept: ResearchFinding[] = [];
@@ -235,13 +260,29 @@ export function cleanFindings(
       dropped += 1;
       continue;
     }
+    // …and that source is one a lookup in this run returned: no invented sources.
+    const cited = [sourceLabel, str(o.sourceRef, 500)]
+      .map(normSource)
+      .filter((x) => x.length >= 3);
+    const hits = seen.filter((h) => {
+      const n = normSource(h.source);
+      return n.length >= 3 && cited.some((c) => c.includes(n) || n.includes(c));
+    });
+    if (!hits.length) {
+      dropped += 1;
+      continue;
+    }
+    // "Answered" only when what the lookup returned says it; otherwise it is context (partly).
+    const backed = hits.some(
+      (h) => grounded(text, h.text) >= INTERVIEW_LIMITS.FINDING_GROUNDED,
+    );
     kept.push({
       id: `${runId}:${startAt + kept.length}`,
       criterionKey,
       text,
       sourceLabel,
       sourceRef: str(o.sourceRef, 500) || null,
-      outcome: o.outcome === 'answered' ? 'answered' : 'partly',
+      outcome: o.outcome === 'answered' && backed ? 'answered' : 'partly',
     });
   }
   return {
@@ -249,6 +290,109 @@ export function cleanFindings(
     dropped:
       dropped + Math.max(0, raw.length - INTERVIEW_LIMITS.FINDINGS_PER_CALL),
   };
+}
+
+const normSource = (v: string): string =>
+  v
+    .toLowerCase()
+    .replace(/[^a-z0-9/._-]+/g, ' ')
+    .trim();
+
+const SOURCE_KEYS = [
+  'path',
+  'file',
+  'title',
+  'name',
+  'slug',
+  'url',
+  'route',
+  'table',
+];
+const TEXT_KEYS = [
+  'text',
+  'snippet',
+  'summary',
+  'content',
+  'description',
+  'line',
+  'lines',
+  'excerpt',
+];
+
+export interface SeenHit {
+  source: string;
+  text: string;
+}
+
+const flatText = (v: unknown): string =>
+  typeof v === 'string'
+    ? v
+    : Array.isArray(v)
+      ? v.map(flatText).join(' ')
+      : v && typeof v === 'object'
+        ? Object.values(v as Record<string, unknown>)
+            .map(flatText)
+            .join(' ')
+        : '';
+
+/** What a lookup returned (each hit's path or title, and its text), to check findings against. */
+export function sourceHits(
+  value: unknown,
+  out: SeenHit[] = [],
+  depth = 0,
+): SeenHit[] {
+  if (depth > 5 || out.length >= 100 || value == null) return out;
+  if (Array.isArray(value)) {
+    for (const v of value.slice(0, 100)) sourceHits(v, out, depth + 1);
+  } else if (typeof value === 'object') {
+    const o = value as Record<string, unknown>;
+    const key = SOURCE_KEYS.find(
+      (k) => typeof o[k] === 'string' && (o[k] as string).trim(),
+    );
+    if (key) {
+      out.push({
+        source: (o[key] as string).trim().slice(0, 300),
+        text: TEXT_KEYS.map((k) => flatText(o[k]))
+          .join(' ')
+          .slice(0, 2000),
+      });
+    }
+    for (const [k, v] of Object.entries(o)) {
+      if (v && typeof v === 'object' && !TEXT_KEYS.includes(k)) {
+        sourceHits(v, out, depth + 1);
+      }
+    }
+  }
+  return out;
+}
+
+/** Share of a finding's words that the cited hit's text contains. */
+function grounded(finding: string, hit: string): number {
+  const words = (t: string) =>
+    new Set(
+      t
+        .toLowerCase()
+        .replace(/[^a-z0-9 ]+/g, ' ')
+        .split(' ')
+        .filter((w) => w.length > 3),
+    );
+  const f = words(finding);
+  if (!f.size) return 0;
+  const h = words(hit);
+  return [...f].filter((w) => h.has(w)).length / f.size;
+}
+
+/** Open checks already asked ASKS_PER_CHECK times (withdrawn cards don't count). */
+export function askedEnough(
+  questions: QuestionFacts[],
+  gaps: string[],
+): string[] {
+  return gaps.filter(
+    (k) =>
+      questions.filter(
+        (q) => q.status !== 'withdrawn' && q.criterionKeys.includes(k),
+      ).length >= INTERVIEW_LIMITS.ASKS_PER_CHECK,
+  );
 }
 
 /** Checks the owner said Not sure or Skip to, with days since: the ranker asks them last. */

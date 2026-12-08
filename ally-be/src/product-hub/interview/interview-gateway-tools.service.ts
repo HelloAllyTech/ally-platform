@@ -23,6 +23,8 @@ import {
   checkQuestion,
   cleanFindings,
   researchedKeys,
+  askedEnough,
+  sourceHits,
   setAside,
 } from './interview.rules';
 import {
@@ -130,25 +132,30 @@ export class InterviewGatewayTools implements OnModuleInit {
       {
         name: 'code_knowledge',
         kind: 'read',
-        run: (i) =>
-          this.code.knowledge(
-            text(i.query, 200),
-            text(i.repo, 60) || undefined,
+        run: (i, c) =>
+          this.looked(c, () =>
+            this.code.knowledge(
+              text(i.query, 200),
+              text(i.repo, 60) || undefined,
+            ),
           ),
       },
       {
         name: 'search_code',
         kind: 'read',
-        run: (i) =>
-          this.code.searchCode(
-            text(i.query, 200),
-            text(i.repo, 60) || undefined,
+        run: (i, c) =>
+          this.looked(c, () =>
+            this.code.searchCode(
+              text(i.query, 200),
+              text(i.repo, 60) || undefined,
+            ),
           ),
       },
       {
         name: 'wiki_search',
         kind: 'read',
-        run: (i) => this.code.wikiSearch(text(i.query, 200)),
+        run: (i, c) =>
+          this.looked(c, () => this.code.wikiSearch(text(i.query, 200))),
       },
       {
         name: 'hub_record_research',
@@ -257,6 +264,8 @@ export class InterviewGatewayTools implements OnModuleInit {
       researched: gaps.filter((k) => researched.includes(k)),
       /** Checks the owner answered Not sure or Skip to, with days since. */
       setAside: setAside(m.questions, new Date()),
+      /** Gaps already asked ASKS_PER_CHECK times: no more cards; they wait for a person (07). */
+      askedEnough: askedEnough(m.questions, gaps),
       linkedIdeas: m.linked.map((l) => ({ id: l.id, title: l.title })),
       questions: m.questions.map((q) => ({
         criterionKeys: q.criterionKeys,
@@ -280,6 +289,28 @@ export class InterviewGatewayTools implements OnModuleInit {
 
   // ── Writes ───────────────────────────────────────────────────────────────────
 
+  /**
+   * A lookup, remembering what it returned: a research finding later counts only when it cites
+   * one of these sources (rule 5, made checkable: no finding from a source no lookup returned).
+   */
+  private async looked<T>(
+    ctx: AgentGatewayCallContext,
+    run: () => Promise<T>,
+  ): Promise<T> {
+    const out = await run();
+    const hits = sourceHits(out);
+    if (hits.length) {
+      await this.store
+        .appendToolCall(ctx.runId, {
+          tool: 'seen',
+          hits,
+          at: new Date().toISOString(),
+        })
+        .catch(() => undefined);
+    }
+    return out;
+  }
+
   private async recordResearch(
     input: Record<string, unknown>,
     ctx: AgentGatewayCallContext,
@@ -291,6 +322,7 @@ export class InterviewGatewayTools implements OnModuleInit {
       before,
       input.findings,
       piece.criteria.map((c) => c.key),
+      await this.store.seenSources(run.id),
     );
     await this.store.appendResearch(run.id, kept);
     return { ok: true, recorded: kept.map((f) => f.id), dropped };

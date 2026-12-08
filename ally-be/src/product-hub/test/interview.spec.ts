@@ -131,6 +131,12 @@ class MemoryInterviewStore implements InterviewStorePort {
   async appendToolCall(id: string, call: unknown) {
     this.runRows.find((r) => r.id === id)?.toolCalls.push(call);
   }
+  async seenSources(id: string) {
+    const run = this.runRows.find((r) => r.id === id);
+    return (run?.toolCalls ?? []).flatMap((c: any) =>
+      c?.tool === 'seen' ? c.hits : [],
+    );
+  }
   async insertQuestion(row: NewQuestion) {
     if (
       this.questionRows.some(
@@ -264,7 +270,16 @@ describe('Opportunity case interview (chunk 06)', () => {
       store,
       pieces,
       {
-        knowledge: jest.fn(async () => ({ ok: true, hits: [] })),
+        knowledge: jest.fn(async () => ({
+          ok: true,
+          hits: [
+            {
+              path: 'ally-be/src/scribe',
+              text: 'Session notes are retyped from the voice note in the scribe flow.',
+            },
+            { title: 'catalogue', text: 'Scribe is used by counsellors.' },
+          ],
+        })),
         searchCode: jest.fn(async () => ({ ok: true, results: [] })),
         wikiSearch: jest.fn(async () => ({ ok: true, results: [] })),
       } as never,
@@ -376,6 +391,7 @@ describe('Opportunity case interview (chunk 06)', () => {
         },
         runId,
       );
+      await call('code_knowledge', { query: 'scribe' }, runId);
       await call(
         'hub_record_research',
         {
@@ -444,6 +460,7 @@ describe('Opportunity case interview (chunk 06)', () => {
     it('never asks what research answered, except to confirm what it found', async () => {
       await make().start(ME, IDEA);
       const runId = lastRun().id;
+      await call('code_knowledge', { query: 'scribe' }, runId);
       await call(
         'hub_record_research',
         {
@@ -583,9 +600,11 @@ describe('Opportunity case interview (chunk 06)', () => {
       ]);
       const ctx = await call('hub_interview_context', {}, lastRun().id);
       expect(Object.keys(ctx.setAside as object)).toEqual(['who_it_affects']);
-      // The same question again is refused; a stale card can't be answered twice.
-      expect((await ask('Which counsellors lose time?')).refused).toBe(
-        'asked_before',
+      expect(ctx.askedEnough).toEqual(['who_it_affects']);
+      // Asked twice: no third card on it (it waits for a person to pass it on, chunk 07); a stale
+      // card can't be answered twice.
+      expect((await ask('Who else loses time on notes?')).refused).toBe(
+        'asked_enough',
       );
       await expect(
         svc.answer(ME, IDEA, store.questionRows[0].id, 'x'),
@@ -758,23 +777,94 @@ describe('interview rules', () => {
         ['a'],
       ),
     ).toEqual({ ok: false, refused: 'confirm_needs_finding' });
+    expect(
+      checkQuestion(
+        { criterionKeys: ['a'], text: 'Who? And when?', why: 'w' },
+        ['a'],
+        [],
+      ),
+    ).toEqual({ ok: false, refused: 'two_questions' });
+    // A confirm card needs research that answered the check: no invented findings.
+    expect(
+      checkQuestion(
+        {
+          criterionKeys: ['a'],
+          text: 't?',
+          why: 'w',
+          confirms: true,
+          researchNote: 'We found…',
+        },
+        ['a'],
+        [],
+        [],
+      ),
+    ).toMatchObject({ ok: false, refused: 'confirm_not_researched' });
+    // Two cards on a check are enough; a withdrawn one doesn't count.
+    const two = [
+      q({ id: 'q1' }),
+      q({ id: 'q2', text: 'Something else entirely?' }),
+    ];
+    expect(
+      checkQuestion(
+        { criterionKeys: ['a'], text: 'A third angle on it?', why: 'w' },
+        ['a'],
+        two,
+      ),
+    ).toMatchObject({ ok: false, refused: 'asked_enough' });
+    expect(
+      checkQuestion(
+        { criterionKeys: ['a'], text: 'A third angle on it?', why: 'w' },
+        ['a'],
+        [two[0], { ...two[1], status: 'withdrawn' as const }],
+      ).ok,
+    ).toBe(true);
   });
 
-  it('keeps only findings with a known check and a source (rule 5)', () => {
+  it('keeps only findings with a known check and a source a lookup returned (rule 5)', () => {
     const out = cleanFindings(
       'run',
       2,
       [
-        { criterionKey: 'a', text: 't', sourceLabel: 's', outcome: 'answered' },
+        {
+          criterionKey: 'a',
+          text: 'the hit says this',
+          sourceLabel: 'src/x',
+          sourceRef: 'ally-be/src/x.ts',
+          outcome: 'answered',
+        },
         { criterionKey: 'a', text: 't', sourceLabel: '' },
-        { criterionKey: 'nope', text: 't', sourceLabel: 's' },
+        { criterionKey: 'nope', text: 't', sourceLabel: 'src/x' },
+        // No lookup returned this source: invented, dropped.
+        { criterionKey: 'a', text: 't', sourceLabel: 'product catalogue' },
       ],
       ['a'],
+      [{ source: 'ally-be/src/x.ts', text: 'the hit says t' }],
     );
     expect(out.kept.map((f) => [f.id, f.outcome])).toEqual([
       ['run:2', 'answered'],
     ]);
-    expect(out.dropped).toBe(2);
+    expect(out.dropped).toBe(3);
+    // "Answered" needs the lookup's own words; a claim the hit doesn't make is only context.
+    const over = cleanFindings(
+      'run',
+      0,
+      [
+        {
+          criterionKey: 'a',
+          text: 'Learners skip notes because they take fifteen minutes',
+          sourceLabel: 'src/x',
+          outcome: 'answered',
+        },
+      ],
+      ['a'],
+      [
+        {
+          source: 'src/x',
+          text: 'Notes are written by learners after a roleplay.',
+        },
+      ],
+    );
+    expect(over.kept.map((f) => f.outcome)).toEqual(['partly']);
     expect(researchedKeys(out.kept)).toEqual(['a']);
   });
 
