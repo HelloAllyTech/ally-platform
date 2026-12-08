@@ -760,3 +760,135 @@ export const needsYouCopy = {
     answeredBy: (name: string) => `Answered by ${name}`,
   },
 };
+
+/** The Hub's Roadmap: Opportunities, their case, leader and documents (chunk 08). */
+export const roadmapCopy = {
+  title: "Roadmap",
+  loading: "Loading the Roadmap…",
+  failed: "The Roadmap didn't load.",
+  retry: "Try again",
+  oldRoadmap: "Open the old Roadmap",
+  filters: {
+    active: "Active",
+    needsLeader: "Needs a leader",
+    revisiting: "Being revisited",
+    all: "All",
+    anyType: "Any type",
+    anyLeader: "Any leader",
+    noLeader: "No leader yet",
+    search: "Search Opportunities",
+    newest: "Newest first",
+  },
+  columns: {
+    code: "ID",
+    title: "Opportunity",
+    type: "Type",
+    status: "Status",
+    pieces: "Pieces",
+    leader: "Leader",
+    updated: "Updated",
+  },
+  status: {
+    needs_leader: "Needs a leader",
+    led: "Led",
+    revisiting: "Being revisited",
+  } as Record<string, string>,
+  piecesAria: (locked: number, needed: number) => `${locked} of ${needed} pieces locked`,
+  footer: (shown: number, total: number) =>
+    `${shown} of ${total} · ideas still in interview stay in Ideas and Needs you`,
+  noMatch: "No Opportunity matches these filters.",
+  preview: {
+    openFull: "Open full page",
+    close: "Close",
+  },
+  back: "Roadmap",
+  summary: "Summary",
+  noCase: "The case hasn't been written down yet.",
+  shapedBy: (people: string, answers: number, days: number | null) =>
+    [
+      `Shaped by ${people}`,
+      answers === 1 ? "1 answer" : `${answers} answers`,
+      days === null
+        ? null
+        : `${days === 1 ? "1 day" : `${days} days`} from first message to locked case`,
+    ]
+      .filter(Boolean)
+      .join(" · "),
+  raisedIt: "raised it",
+  thanksTo: "Thanks to",
+  leader: {
+    needs: "Needs a leader",
+    choose: "Choose a leader",
+    make: (name: string) => `Make ${name} the leader`,
+    someoneElse: "Someone else…",
+    suggested: (name: string, why: string | null) =>
+      why ? `Suggested: ${name}, who ${why}.` : `Suggested: ${name}.`,
+    suggestedFrom: "Suggested from who raised it and who answered",
+    others: "Everyone else with the Product Hub",
+    next: "The leader chooses how it's built and owns the result. They'll be told.",
+    led: (name: string) => `Led by ${name}`,
+    chosenBy: (name: string, date: string | null) =>
+      date ? `Chosen by ${name} on ${date}` : `Chosen by ${name}`,
+    change: "Change leader",
+    cancel: "Cancel",
+    waiting: (name: string | null) =>
+      name
+        ? `Waiting for ${name} to choose its leader.`
+        : "Waiting for someone to choose its leader.",
+    why: {
+      idea_owner:
+        "You're choosing because it's your idea. Settings can hand this decision to the product owner.",
+      product_owner: "You're choosing because you're the product owner (Settings › Decisions).",
+      person: "You're choosing because Settings names you for this decision.",
+    } as Record<string, string>,
+    asBackup: "You're the backup: the person who chooses hasn't, so you can.",
+    done: (name: string) => `${name} leads it now`,
+    failed: "The leader wasn't saved.",
+    loading: "Loading people…",
+    nobody: "Nobody else can see the Product Hub yet, so there's no one to choose.",
+  },
+  documents: {
+    title: "Documents",
+    hint: (n: number) =>
+      n === 1
+        ? "locked, read only if you need the detail"
+        : `all ${n} locked, read only if you need the detail`,
+    hintSome: (locked: number, n: number) => `${locked} of ${n} locked`,
+    row: (met: number, total: number, date: string | null) =>
+      date ? `${met} of ${total} · locked ${date}` : `${met} of ${total} · still open`,
+  },
+  decisions: {
+    title: "Latest decisions",
+    log: "Decision log",
+    all: (n: number) => `All ${n} answers`,
+    fewer: "Show fewer",
+    none: "No answers recorded yet.",
+  },
+  history: {
+    generated: "Became an Opportunity",
+    moved_back: "A piece was reopened; back in interview",
+    returned: "Locked again; an Opportunity again",
+    leader_chosen: "Leader chosen",
+    leader_changed: "Leader changed",
+  } as Record<string, string>,
+  notFound: "This Opportunity isn't on the Roadmap.",
+  doc: {
+    download: "Download",
+    copyForClaude: "Copy for Claude Code",
+    copied: "Copied. Paste it into Claude Code.",
+    copyFailed: "Couldn't copy. Download it instead.",
+    reopen: "Reopen…",
+    onThisPage: "On this page",
+    checks: "Checks",
+    howWritten: "How it was written",
+    howWrittenBody: (met: number, total: number, version: number) =>
+      `Written from answers and sources in the interview. ${met} of ${total} checks met, against version ${version} of this piece's checks.`,
+    optional: "optional",
+    nothing: "Nothing recorded yet.",
+    loading: "Loading the document…",
+    failed: "The document didn't load.",
+    claudePrompt: (code: string, title: string, piece: string, markdown: string) =>
+      `This is the ${piece} for ${code} "${title}" from Ally's Product Hub. Read it before you plan the work; don't copy it into the repository.\n\n${markdown}`,
+  },
+  verdict: { met: "Met", partly_met: "Partly met", missing: "Missing" } as Record<string, string>,
+};

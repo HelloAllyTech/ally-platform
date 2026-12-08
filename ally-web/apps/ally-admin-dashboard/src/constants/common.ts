@@ -1656,6 +1656,15 @@ export const ApiEndpoints = {
       questionId: string,
       action: "people" | "pass" | "send-back" | "answer" | "not-sure" | "skip",
     ) => `/v1/product-hub/needs-you/questions/${encodeURIComponent(questionId)}/${action}`,
+    // Opportunities on the Hub's Roadmap (chunk 08).
+    ROADMAP: "/v1/product-hub/roadmap",
+    OPPORTUNITY: (code: string) => `/v1/product-hub/roadmap/${encodeURIComponent(code)}`,
+    OPPORTUNITY_DOCUMENT: (code: string, pieceKey: string) =>
+      `/v1/product-hub/roadmap/${encodeURIComponent(code)}/documents/${encodeURIComponent(pieceKey)}`,
+    OPPORTUNITY_LEADER_OPTIONS: (code: string) =>
+      `/v1/product-hub/roadmap/${encodeURIComponent(code)}/leader/options`,
+    OPPORTUNITY_LEADER: (code: string) =>
+      `/v1/product-hub/roadmap/${encodeURIComponent(code)}/leader`,
   },
   HANDBOOK: {
     OVERVIEW: (slug: string) => `/v1/handbooks/${encodeURIComponent(slug)}/overview`,

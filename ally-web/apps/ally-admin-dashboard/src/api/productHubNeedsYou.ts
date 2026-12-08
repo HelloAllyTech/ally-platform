@@ -56,7 +56,16 @@ export interface HubNeedsYouItem {
 
 export interface HubUpdate {
   id: string;
-  kind: "passed_to_you" | "sent_back" | "answered" | "reminder" | "withdrawn";
+  kind:
+    | "passed_to_you"
+    | "sent_back"
+    | "answered"
+    | "reminder"
+    | "withdrawn"
+    // Chunk 08: your idea is an Opportunity, you lead one, you choose one's leader.
+    | "opportunity"
+    | "leading"
+    | "choose_leader";
   ideaId: string | null;
   questionId: string | null;
   actorName: string | null;

@@ -8,9 +8,11 @@ import { HubHome } from "./home/HubHome";
 import { HubWorkspace } from "./home/HubWorkspace";
 import { IdeaPage } from "./home/IdeaPage";
 import { HubHeader } from "./HubHeader";
-import { HubRoadmapPage } from "./HubPages";
 import { HUB_SEGMENTS, hubPath } from "./hubRoutes";
 import { NeedsYouPage } from "./needs-you/NeedsYouPage";
+import { DocumentPage } from "./roadmap/DocumentPage";
+import { OpportunityPage } from "./roadmap/OpportunityPage";
+import { RoadmapPage } from "./roadmap/RoadmapPage";
 import { HubSettings } from "./settings/HubSettings";
 
 /**
@@ -35,7 +37,12 @@ export const ProductHub: React.FC = () => {
             <Route path={`${HUB_SEGMENTS.ideas}/:id`} element={<IdeaPage />} />
           </Route>
           <Route path={HUB_SEGMENTS.needsYou} element={<NeedsYouPage />} />
-          <Route path={HUB_SEGMENTS.roadmap} element={<HubRoadmapPage />} />
+          <Route path={HUB_SEGMENTS.roadmap} element={<RoadmapPage />} />
+          <Route path={`${HUB_SEGMENTS.roadmap}/:code`} element={<OpportunityPage />} />
+          <Route
+            path={`${HUB_SEGMENTS.roadmap}/:code/documents/:pieceKey`}
+            element={<DocumentPage />}
+          />
           <Route path={`${HUB_SEGMENTS.settings}/*`} element={<HubSettings />} />
           <Route path="*" element={<Navigate to={hubPath.home()} replace />} />
         </Routes>
