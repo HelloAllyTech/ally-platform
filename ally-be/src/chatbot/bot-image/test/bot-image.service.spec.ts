@@ -354,13 +354,14 @@ describe('BotImageService and the page brand (chunk 20d)', () => {
   });
 
   describe('brand', () => {
-    it('stores the colour as chosen and a copy white text reads on (4.5:1)', async () => {
+    it('stores the colour as chosen, with whichever text reads on it (CP1: never darkened)', async () => {
       const view = await pageService.saveBrand(bot as never, {
         accent: '#F4A261',
       });
       expect(view.settings.brand.accent).toBe('#F4A261');
-      const corrected = view.settings.brand.accentContrast!;
-      expect(contrastRatio(corrected, '#FFFFFF')).toBeGreaterThanOrEqual(4.5);
+      // CP1 (decided 7 Dec): shown as chosen; a light colour carries near-black text.
+      expect(view.settings.brand.accentContrast).toBe('#F4A261');
+      expect(contrastRatio('#F4A261', '#111114')).toBeGreaterThanOrEqual(4.5);
       expect(darkenForWhiteText('#17171C')).toBe('#17171C');
     });
 
@@ -379,14 +380,13 @@ describe('BotImageService and the page brand (chunk 20d)', () => {
     });
 
     it('refuses the retired look fields (stage 7) and changes nothing', async () => {
+      // CP1 brought `theme` and `coverImage` back (approved 7 Dec); these stay retired.
       for (const body of [
         { headingStyle: 'friendly' },
-        { theme: 'dark' },
-        { coverImage: null },
         { shareImage: null },
         { landingImages: { hero: null } },
         { peoplePhotos: {} },
-        { accent: '#C4512D', theme: 'dark' },
+        { accent: '#C4512D', headingStyle: 'modern' },
       ]) {
         await expect(
           pageService.saveBrand(bot as never, body as never),

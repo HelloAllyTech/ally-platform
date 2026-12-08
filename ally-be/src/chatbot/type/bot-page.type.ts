@@ -1,5 +1,6 @@
 import { randomBytes } from 'crypto';
 import { PrechatFieldType } from '../enum/bot-page.enum';
+import type { BubbleColour, PageFont, PagePreset } from './page-look';
 
 /** How the page looks. Every string here is shown to visitors as text, never as HTML. */
 export interface BotPageBranding {
@@ -71,6 +72,19 @@ export interface BotPageBrand {
   landingImages: { hero: string | null; gallery: string[] };
   /** A team member's name → image id. */
   peoplePhotos: Record<string, string>;
+  /**
+   * CP1: the look's preset. Absent on pages saved before CP1, which show as Minimal with their own
+   * colour (`accentContrast`, unchanged) and logo.
+   */
+  preset?: PagePreset;
+  /** CP1: the owner's font; absent or null for the preset's. Replaces `headingStyle`. */
+  font?: PageFont | null;
+  /** CP1: the assistant's picture beside its replies (a `bot_images` id). Null: its initials. */
+  avatar?: string | null;
+  /** CP1: a picture or sound from "What it can send" (MM1's library), shown on the welcome. */
+  welcomeMediaId?: string | null;
+  /** CP1: the website bubble's colour: the brand colour, or dark. */
+  bubbleColour?: BubbleColour;
 }
 
 const DEFAULT_BOT_PAGE_BRAND: BotPageBrand = {
@@ -94,6 +108,7 @@ export function brandImageIds(brand: BotPageBrand): string[] {
     brand.landingImages.hero,
     ...brand.landingImages.gallery,
     ...Object.values(brand.peoplePhotos),
+    brand.avatar ?? null,
   ].filter((id): id is string => Boolean(id));
 }
 

@@ -1,20 +1,37 @@
+import { packHasCheck } from '../../bot-draft/safety-pack/pack-rules';
 import { careTeamCheck } from '../care-team/care-team';
 import { assertCareTeamPageAccess } from '../care-team/care-team-access';
 import { offReasonOf, type OffReason } from '../safety/off-message';
 import {
   BadRequestException,
   ConflictException,
+  Inject,
   Injectable,
   Optional,
 } from '@nestjs/common';
 import { prechatFor } from './prechat-minors';
+import { brandChangeOf, lookOf, type PageLook } from './page-look-value';
+import {
+  WELCOME_MEDIA_GONE,
+  WELCOME_MEDIA_SOURCE,
+  type WelcomeMedia,
+  type WelcomeMediaSource,
+} from './welcome-media';
+import {
+  COLOUR_REFUSED,
+  DEFAULT_PRESET,
+  PRESET_DEFAULTS,
+  isPreset,
+  nearestReadable,
+  presetForTemplate,
+  textOnColour,
+} from '../type/page-look';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, IsNull, Raw, Repository } from 'typeorm';
 import { v4 as uuidv4 } from 'uuid';
 import { S3Service } from '../../aws/service/s3.service';
 import { ExecutionManager } from '../../common/execution/execution-manager';
 import { AppConfigService } from '../../config/config.service';
-import { darkenForWhiteText } from '../../tenant/util/brand-colour.util';
 import type { WhatsAppBotSettings } from '../../whatsapp/type/whatsapp-settings.type';
 import { BotImage, BotImageStatus } from '../entity/bot-image.entity';
 import { PublicImage, publicImage } from '../bot-image/urls';
@@ -73,6 +90,13 @@ export interface BotPageView {
   };
   /** "Daily cap reached today", from the rate limiter. Filled by the controller. */
   dailyCapReached?: boolean;
+  /**
+   * CP1: the published look as one value (the Look tab's starting point before go-live, and the
+   * live side of the working copy's `pageLook` after).
+   */
+  look: PageLook;
+  /** CP1: whether the page shows a helpline's full crisis block (else the compact line). */
+  helplineCrisis: boolean;
 }
 
 /** A page a visitor may reach: on, its bot live, and public only while the platform allows it. */
@@ -87,11 +111,21 @@ export interface AvailableBotPage {
     logo: PublicImage | null;
     cover: PublicImage | null;
     share: PublicImage | null;
+    /** CP1: the assistant's picture. */
+    avatar?: PublicImage | null;
+    /** CP1: the welcome's picture or sound, when it is live in "What it can send". */
+    welcomeMedia?: WelcomeMedia | null;
   };
 }
 
 const LOGO_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
 const LOGO_MAX_BYTES = 2 * 1024 * 1024;
+
+/** TEXTS-CP1 `owner.coverTooSmall` and `owner.bubbleEmpty`, word for word. */
+const COVER_MIN_WIDTH = 1200;
+const COVER_TOO_SMALL =
+  'This picture is too small for a cover. Use one at least 1200 pixels wide.';
+const BUBBLE_LABEL_EMPTY = 'Add a few words for the bubble, like Ask us.';
 
 @Injectable()
 export class BotPageService {
@@ -112,6 +146,10 @@ export class BotPageService {
     @Optional()
     @InjectRepository(ChatbotDomain)
     private readonly domainRepository?: Repository<ChatbotDomain>,
+    // CP1: the welcome's picture or sound, from MM1's library. Optional for older test wiring.
+    @Optional()
+    @Inject(WELCOME_MEDIA_SOURCE)
+    private readonly welcomeMedia?: WelcomeMediaSource,
   ) {}
 
   /** The page's address (stage 7): `<chatUrl>/<publicId>`, never the owner-chosen slug. */
@@ -204,6 +242,8 @@ export class BotPageService {
       link: publicId ? this.link(publicId) : '',
       publicAllowed: botSettings.botPagePublicAllowed,
       live: BotPageService.liveness({ status, access }, chatbot, botSettings),
+      look: lookOf(settings),
+      helplineCrisis: packHasCheck(chatbot.safetyPack, 'page.helpline'),
     };
   }
 
@@ -313,9 +353,19 @@ export class BotPageService {
   }
 
   /**
-   * Change the page's look (chunk 20d): only the fields sent. Image ids must be this bot's attached
-   * images; the accent's contrast-corrected copy is computed here. Before the page's first save
-   * (onboarding's "Make it yours"), this creates it, off, with its suggested link.
+   * Change the page's look (chunk 20d; CP1): only the fields sent. Image ids must be this bot's
+   * attached images. Before the page's first save (onboarding's "Make it yours"), this creates it,
+   * off, with its suggested link and the preset its use-case template suggests.
+   *
+   * CP1 rules:
+   * - A new colour must have white or near-black text that reads at 4.5:1, or it is refused with
+   *   the reason and the nearest readable shades (400 `colour_unreadable`). It is stored as chosen,
+   *   never darkened. A colour sent unchanged keeps what is stored, so a page whose colour stage 7
+   *   darkened keeps it (decided 7 Dec: no silent change).
+   * - The first CP1 change to a page saved before CP1 gives it a preset (Minimal), and from then on
+   *   its theme and cover are live; values stored before stage 7 are dropped then, not revived.
+   * - A cover is at least 1200 pixels wide. The welcome's media must be a live image or sound of
+   *   "What it can send".
    */
   async saveBrand(
     chatbot: Chatbot,
@@ -324,40 +374,121 @@ export class BotPageService {
     BotPageService.rejectRetiredLook(dto);
     const existing = await this.findForChatbot(chatbot.id);
     const botSettings = await this.settingsService.getForChatbot(chatbot);
-    const current = mergeBotPageSettings(
+    const merged = mergeBotPageSettings(
       this.defaults(chatbot, botSettings),
       existing?.settings,
-    ).brand;
-    // Stage 7: only the logo and the accent change here; the retired look fields keep their stored
-    // values, inert.
+    );
+    const current = merged.brand;
     const next: BotPageBrand = {
       ...current,
       ...(dto.logo !== undefined ? { logo: dto.logo } : {}),
     };
-    if (dto.accent !== undefined) {
-      next.accent = dto.accent ? dto.accent.toUpperCase() : null;
-      next.accentContrast = dto.accent ? darkenForWhiteText(dto.accent) : null;
+
+    const cp1Fields = [
+      'preset',
+      'font',
+      'theme',
+      'coverImage',
+      'avatar',
+      'welcomeMediaId',
+      'bubbleColour',
+    ] as const;
+    const touchesCp1 = cp1Fields.some((key) => dto[key] !== undefined);
+    if (!isPreset(current.preset) && (touchesCp1 || !existing)) {
+      // The page's first CP1 look: Minimal (or its template's preset for a new page), light, no
+      // cover, whatever was stored before stage 7.
+      next.preset = existing
+        ? DEFAULT_PRESET
+        : presetForTemplate(await this.templateOf(chatbot.id));
+      next.theme = 'light';
+      next.coverImage = null;
     }
+    if (dto.preset !== undefined) next.preset = dto.preset;
+    if (dto.font !== undefined) next.font = dto.font;
+    if (dto.theme !== undefined) next.theme = dto.theme;
+    if (dto.coverImage !== undefined) next.coverImage = dto.coverImage;
+    if (dto.avatar !== undefined) next.avatar = dto.avatar;
+    if (dto.welcomeMediaId !== undefined)
+      next.welcomeMediaId = dto.welcomeMediaId;
+    if (dto.bubbleColour !== undefined) next.bubbleColour = dto.bubbleColour;
+
+    if (dto.accent !== undefined) {
+      const shown = (
+        current.accentContrast ??
+        current.accent ??
+        ''
+      ).toUpperCase();
+      const wanted = dto.accent ? dto.accent.toUpperCase() : null;
+      if (!wanted) {
+        next.accent = null;
+        next.accentContrast = null;
+      } else if (wanted !== shown) {
+        if (!textOnColour(wanted)) {
+          throw new BadRequestException({
+            statusCode: 400,
+            error: 'colour_unreadable',
+            message: COLOUR_REFUSED,
+            darker: nearestReadable(wanted, -1),
+            lighter: nearestReadable(wanted, 1),
+          });
+        }
+        next.accent = wanted;
+        next.accentContrast = wanted;
+      }
+    }
+
     const welcome =
       dto.welcome !== undefined
         ? dto.welcome.trim().slice(0, BOT_PAGE_BOUNDS.maxWelcomeChars)
         : undefined;
-    // Only a newly chosen logo is checked: stored images that were removed since stay inert.
-    const ids = dto.logo ? [dto.logo] : [];
+    const bubbleLabel =
+      dto.bubbleLabel !== undefined ? dto.bubbleLabel.trim() : undefined;
+    if (bubbleLabel !== undefined && !bubbleLabel) {
+      throw new BadRequestException(BUBBLE_LABEL_EMPTY);
+    }
+
+    // Only newly chosen images are checked: stored images that were removed since stay inert.
+    const ids = [dto.logo, dto.coverImage, dto.avatar].filter(
+      (id): id is string => Boolean(id),
+    );
     if (ids.length) {
-      const found = await this.imageRepository!.count({
+      const rows = await this.imageRepository!.find({
         where: {
           chatbotId: chatbot.id,
           id: In(ids),
           status: BotImageStatus.ATTACHED,
         },
       });
-      if (found !== ids.length) {
+      if (new Set(rows.map((r) => r.id)).size !== new Set(ids).size) {
         throw new BadRequestException(
           'That image is no longer on this good bot.',
         );
       }
+      const cover = dto.coverImage
+        ? rows.find((r) => r.id === dto.coverImage)
+        : undefined;
+      if (cover && (cover.width ?? 0) < COVER_MIN_WIDTH) {
+        throw new BadRequestException(COVER_TOO_SMALL);
+      }
     }
+    if (dto.welcomeMediaId) {
+      const item = await this.welcomeMedia?.liveItem(
+        chatbot.id,
+        dto.welcomeMediaId,
+      );
+      if (!item) throw new BadRequestException(WELCOME_MEDIA_GONE);
+    }
+
+    const widget =
+      dto.bubblePosition !== undefined || bubbleLabel !== undefined
+        ? {
+            ...merged.widget,
+            ...(dto.bubblePosition !== undefined
+              ? { position: dto.bubblePosition }
+              : {}),
+            ...(bubbleLabel !== undefined ? { label: bubbleLabel } : {}),
+          }
+        : undefined;
 
     const userId = Number(ExecutionManager.getUserId() ?? 0) || null;
     if (existing) {
@@ -366,6 +497,7 @@ export class BotPageService {
         settings: {
           ...existing.settings,
           brand: next,
+          ...(widget ? { widget } : {}),
           ...(welcome !== undefined
             ? {
                 branding: {
@@ -386,6 +518,7 @@ export class BotPageService {
         access: BotPageAccess.INVITE,
         settings: {
           brand: next,
+          ...(widget ? { widget } : {}),
           ...(welcome !== undefined
             ? { branding: { welcome } as BotPageBranding }
             : {}),
@@ -395,6 +528,25 @@ export class BotPageService {
       });
     }
     return this.view(chatbot);
+  }
+
+  /** CP1: the whole look, as Publish changes writes it from the working copy. */
+  async saveLook(chatbot: Chatbot, look: PageLook): Promise<BotPageView> {
+    return this.saveBrand(chatbot, brandChangeOf(look));
+  }
+
+  /** The use-case template a chatbot was made from, for its page's first preset. */
+  private async templateOf(chatbotId: string): Promise<string | null> {
+    try {
+      const rows = (await this.pageRepository.manager.query(
+        `SELECT template_id FROM chatbot_template_installs
+          WHERE chatbot_id = $1 ORDER BY installed_at ASC LIMIT 1`,
+        [chatbotId],
+      )) as { template_id: string }[];
+      return rows[0]?.template_id ?? null;
+    } catch {
+      return null;
+    }
   }
 
   async slugAvailable(slug: string, chatbotId?: string): Promise<boolean> {
@@ -485,21 +637,49 @@ export class BotPageService {
     settings: BotPageSettings,
   ): Promise<AvailableBotPage['brandImages']> {
     const brand = settings.brand;
-    const none = { logo: null, cover: null, share: null };
+    const cp1 = isPreset(brand.preset);
+    // The colour to paint with: the stored one (a pre-CP1 page's stays darkened, unchanged), or
+    // the preset's when a CP1 page has none of its own.
     if (brand.accentContrast)
       settings.branding.accentColour = brand.accentContrast;
-    // Stage 7: the logo is the only image a page shows; a stored cover or share image is inert.
-    const ids = [brand.logo].filter((id): id is string => Boolean(id));
+    else if (cp1)
+      settings.branding.accentColour = PRESET_DEFAULTS[brand.preset!].accent;
+    const welcomeMedia =
+      cp1 && brand.welcomeMediaId && this.welcomeMedia
+        ? await this.welcomeMedia
+            .liveItem(chatbotId, brand.welcomeMediaId)
+            .catch(() => null)
+        : null;
+    const none = {
+      logo: null,
+      cover: null,
+      share: null,
+      avatar: null,
+      welcomeMedia,
+    };
+    // Stage 7: a pre-CP1 page shows only its logo; a cover or share image it stored is inert.
+    // CP1 pages also show their cover and the assistant's picture.
+    const ids = [
+      brand.logo,
+      cp1 ? brand.coverImage : null,
+      cp1 ? (brand.avatar ?? null) : null,
+    ].filter((id): id is string => Boolean(id));
     if (!ids.length || !this.imageRepository) return none;
     const rows = await this.imageRepository.find({
       where: { chatbotId, id: In(ids), status: BotImageStatus.ATTACHED },
     });
     const base = this.config.publicApiBaseUrl;
-    const pick = (id: string | null, size: 256 | 768 | 1600) => {
+    const pick = (id: string | null | undefined, size: 256 | 768 | 1600) => {
       const row = id ? rows.find((r) => r.id === id) : undefined;
       return row ? publicImage(base, key, row, size) : null;
     };
-    const resolved = { logo: pick(brand.logo, 256), cover: null, share: null };
+    const resolved = {
+      logo: pick(brand.logo, 256),
+      cover: cp1 ? pick(brand.coverImage, 1600) : null,
+      share: null,
+      avatar: cp1 ? pick(brand.avatar, 256) : null,
+      welcomeMedia,
+    };
     if (resolved.logo) settings.branding.logoUrl = resolved.logo.src;
     return resolved;
   }

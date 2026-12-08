@@ -39,15 +39,23 @@ function harness(
     credits?: boolean;
     check?: unknown;
     working?: Record<string, unknown>;
+    /** CP1: the published look the page view returns. */
+    look?: Record<string, unknown>;
   } = {},
 ) {
   let chatbot = liveBot({ status: opts.status ?? ChatbotStatus.LIVE }) as {
     [k: string]: unknown;
   };
   const writes: string[] = [];
+  let look = opts.look ?? null;
   const pages = {
-    view: jest.fn(async () => ({ settings: { suggestedQuestions: [] } })),
+    view: jest.fn(async () => ({ settings: { suggestedQuestions: [] }, look })),
     findForChatbot: jest.fn(async () => null),
+    saveLook: jest.fn(async (_bot: unknown, next: Record<string, unknown>) => {
+      writes.push('pageLook');
+      look = next;
+      return {};
+    }),
   };
   const knowledge = { getForChatbot: jest.fn(async () => ({ rawText: '' })) };
   const home = {
@@ -101,6 +109,7 @@ function harness(
     declineText: '',
     extraNever: [],
     ownerNotes: '',
+    ...(opts.look ? { pageLook: opts.look } : {}),
   } as never;
   const live = workingValues(config);
   const store = memoryDrafts({
@@ -131,6 +140,7 @@ function harness(
     credits,
     writes,
     ctx,
+    pages,
     chatbot: () => chatbot,
   };
 }
@@ -426,5 +436,72 @@ describe('WorkingCopyService', () => {
       const { override } = await h.service.testOverride(await h.ctx());
       expect(override.documentIds).toEqual(['doc-live', 'doc-new']);
     });
+  });
+});
+
+describe('CP1: the chat page look waits for Publish changes', () => {
+  const published = {
+    preset: 'minimal',
+    accent: null,
+    font: null,
+    theme: 'light',
+    logo: null,
+    coverImage: null,
+    avatar: null,
+    welcome: 'Hello',
+    welcomeMediaId: null,
+    bubbleColour: 'brand',
+    bubblePosition: 'right',
+    bubbleLabel: 'Ask us',
+  };
+
+  it('stages a look change: people keep the published look until it is published', async () => {
+    const h = harness({ look: published });
+    const ctx = await h.ctx();
+    const field = h.service.fields(ctx.draft).pageLook;
+    const next = { ...published, preset: 'warm', theme: 'dark' };
+    const result = await h.service.editField(
+      ctx,
+      'pageLook',
+      next,
+      field.version,
+    );
+    expect(result.staged).toBe(true);
+    expect(h.pages.saveLook).not.toHaveBeenCalled();
+    const pending = await h.service.pending(await h.ctx());
+    const change = pending.changes.find((c) => c.field === 'pageLook');
+    expect(change).toMatchObject({
+      safetyRelevant: false,
+      live: published,
+      working: next,
+    });
+
+    const applied = await h.service.apply(await h.ctx());
+    expect(applied.applied).toContain('pageLook');
+    expect(h.pages.saveLook).toHaveBeenCalledWith(expect.anything(), next);
+    // No safety check and no cost for a look.
+    expect(h.safety.check).not.toHaveBeenCalled();
+    expect((await h.service.pending(await h.ctx())).changes).toEqual([]);
+  });
+
+  it('refuses an unreadable colour before it is staged', async () => {
+    const h = harness({ look: published });
+    const ctx = await h.ctx();
+    const field = h.service.fields(ctx.draft).pageLook;
+    await expect(
+      h.service.editField(
+        ctx,
+        'pageLook',
+        { ...published, accent: '#1E8878' },
+        field.version,
+      ),
+    ).rejects.toThrow('too light for white text');
+  });
+
+  it('a working copy made before CP1 adopts the published look, with nothing pending', async () => {
+    const h = harness();
+    const ctx = await h.ctx();
+    const pending = await h.service.pending(ctx);
+    expect(pending.changes.find((c) => c.field === 'pageLook')).toBeUndefined();
   });
 });

@@ -35,6 +35,8 @@ export const CRISIS = {
   messageId: "m3",
   conversationId: "c1",
   rateable: false,
+  // CP1: ally-be flags a crisis reply, so the page draws it in the fixed crisis style.
+  crisis: true,
 };
 
 /** Replace the stream with a slowed one; `window.__release()` lets the reply through. */

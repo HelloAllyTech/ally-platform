@@ -1,3 +1,14 @@
+import { lookOf } from './page-look-value';
+import type { WelcomeMedia } from './welcome-media';
+import type { PublicImage } from '../bot-image/urls';
+import {
+  ON_DARK,
+  PRESET_DEFAULTS,
+  textOnColour,
+  type PageFont,
+  type PagePreset,
+  type PageTheme,
+} from '../type/page-look';
 import { packHasCheck } from '../../bot-draft/safety-pack/pack-rules';
 import { LedgerService } from 'src/billing/service/ledger.service';
 import { careTeamCheck } from '../care-team/care-team';
@@ -165,6 +176,41 @@ export interface PublicBotPage {
   whatsapp?: { signIn: boolean; chatLink: string | null };
 }
 
+/** CP1: the dark bubble. */
+const BUBBLE_INK = '#17171C';
+
+/** CP1: the public look of a page, from its settings and resolved images. */
+function lookFor(
+  settings: AvailableBotPage['settings'],
+  paint: string,
+  images: AvailableBotPage['brandImages'] | undefined,
+): PublicLook {
+  const look = lookOf(settings);
+  const media = images?.welcomeMedia ?? null;
+  return {
+    accent: paint,
+    onAccent: textOnColour(paint) ?? ON_DARK,
+    logo: images?.logo ?? null,
+    preset: look.preset,
+    font: look.font ?? PRESET_DEFAULTS[look.preset].font,
+    theme: look.theme,
+    cover: images?.cover ?? null,
+    avatar: images?.avatar ?? null,
+    welcomeMedia: media
+      ? {
+          kind: media.kind,
+          title: media.title,
+          url: media.url,
+          alt: media.alt,
+          caption: media.caption,
+          durationSec: media.durationSec,
+          width: media.width,
+          height: media.height,
+        }
+      : null,
+  };
+}
+
 /** "Contact your local emergency number (or services)" becomes "call 112", for India. */
 export function indiaEmergencyWording(text: string): string {
   return text.replace(
@@ -206,7 +252,27 @@ export interface PublicBranding {
   /** One short welcome line; empty when the owner set none. */
   welcome: string;
   /** Image URLs on the public image route; no ids. */
-  look: { accent: string; logo: AvailableBotPage['brandImages']['logo'] };
+  look: PublicLook;
+}
+
+/**
+ * CP1: how the page looks. The web app holds each preset's colours; this names the preset and the
+ * owner's controls. A page saved before CP1 is Minimal, light, with its own colour and logo.
+ */
+export interface PublicLook {
+  /** The colour to paint fills with (buttons, the person's messages). Never used for text. */
+  accent: string;
+  /** The text colour on `accent`: white or near-black, whichever reads at 4.5:1. */
+  onAccent: string;
+  logo: AvailableBotPage['brandImages']['logo'];
+  preset: PagePreset;
+  /** The owner's font, or the preset's. */
+  font: PageFont;
+  theme: PageTheme;
+  cover: AvailableBotPage['brandImages']['cover'];
+  avatar: PublicImage | null;
+  /** The welcome's picture or sound, with a link signed for an hour. */
+  welcomeMedia: Omit<WelcomeMedia, 'id'> | null;
 }
 
 type SessionState = 'ready' | 'needs_email' | 'needs_code';
@@ -267,6 +333,8 @@ export interface PublicMessage {
   createdAt: string;
   /** Whether "Was this helpful?" shows under it (chunk Q2a): never on a crisis reply. */
   rateable: boolean;
+  /** CP1: a crisis reply, shown in the fixed crisis style (no picture, no media, no look). */
+  crisis?: true;
   /**
    * TF1 round 2 (Sahyog N-11): the card and parts the reply showed when it was sent, kept with it
    * (`retrieval_meta.page_card`) so a reload draws them again. Only the latest reply's buttons
@@ -290,6 +358,8 @@ export interface PublicFinal {
   conversationId: string;
   /** Whether "Was this helpful?" shows under it (chunk Q2a). */
   rateable: boolean;
+  /** CP1: a crisis reply, shown in the fixed crisis style. */
+  crisis?: true;
   /** A team member has this chat (chunk 11a): no reply now; theirs comes on the visitor stream. */
   held?: boolean;
   /**
@@ -484,7 +554,7 @@ export class BotPagePublicService {
         accent: settings.brand?.accent ?? paint,
         accentContrast: paint,
         welcome: settings.branding.welcome ?? '',
-        look: { accent: paint, logo: available.brandImages?.logo ?? null },
+        look: lookFor(settings, paint, available.brandImages),
       },
       suggestedQuestions: settings.suggestedQuestions,
       ...(speaksEnglishAndHindi(available.chatbot)
@@ -800,6 +870,10 @@ export class BotPagePublicService {
           rateable:
             row.role !== ConversationMessageRole.USER &&
             RATEABLE.has(row.handledBy ?? ''),
+          ...(row.role === ConversationMessageRole.ASSISTANT &&
+          row.handledBy === WaHandledBy.CRISIS
+            ? { crisis: true as const }
+            : {}),
           ...(row.role === ConversationMessageRole.ASSISTANT
             ? pageCardOf(row.retrievalMeta)
             : {}),
@@ -1281,6 +1355,9 @@ export class BotPagePublicService {
       messageId: outbound.id,
       conversationId: conversation.id,
       rateable: RATEABLE.has(decision.handledBy),
+      ...(decision.handledBy === WaHandledBy.CRISIS
+        ? { crisis: true as const }
+        : {}),
       ...(steps.length ? { steps } : {}),
       ...(confirmation ? { confirmation } : {}),
       ...(parts && Object.keys(parts).length ? { parts } : {}),
@@ -1475,7 +1552,11 @@ export class BotPagePublicService {
       label: settings.widget.label,
       autoOpenSeconds: settings.widget.autoOpenSeconds,
       showOnPhones: settings.widget.showOnPhones,
-      accent: settings.branding.accentColour,
+      // CP1: the bubble is the brand colour, or dark.
+      accent:
+        lookOf(settings).bubbleColour === 'ink'
+          ? BUBBLE_INK
+          : settings.branding.accentColour,
       logo: available.brandImages?.logo?.src ?? settings.branding.logoUrl,
       title: settings.branding.title,
       pageUrl: this.pages.link(available.page.publicId),

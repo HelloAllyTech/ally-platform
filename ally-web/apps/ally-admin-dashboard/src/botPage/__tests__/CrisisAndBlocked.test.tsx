@@ -196,8 +196,9 @@ describe("blocked turns", () => {
     render(<BotPageApp slug="sunrise-mind" api={chatApi(send)} />);
     await screen.findByText("Hi");
     await user.type(screen.getByLabelText("Your message"), "hello{Enter}");
-    expect(await screen.findByText(/available by invitation only/)).toBeInTheDocument();
-    expect(screen.getByText(/findahelpline\.com/)).toBeInTheDocument();
+    const notice = await screen.findByText(/available by invitation only/);
+    // CP1: the crisis block also sits above the chat now, so look inside the notification itself.
+    expect(notice).toHaveTextContent(/findahelpline\.com/);
     expect(screen.queryByText("Was this helpful?")).toBeNull();
   });
 

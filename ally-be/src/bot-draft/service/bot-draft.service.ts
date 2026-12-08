@@ -1,4 +1,8 @@
 import {
+  PageLookInvalid,
+  parsePageLook,
+} from '../../chatbot/bot-page/page-look-value';
+import {
   DEFAULT_NAME_SQL,
   isDefaultName,
   isPlaceholder,
@@ -118,6 +122,8 @@ const DRAFT_PATHS: Record<BotDraftActor, readonly string[]> = {
     '/extraNever',
     // GR1: written by the Safety rules route, which checks each change against the levels.
     '/packRules',
+    // CP1: the chat page's look.
+    '/pageLook',
     '/branding',
     '/access',
     '/design',
@@ -1166,6 +1172,19 @@ export class BotDraftService {
           `"${first.property}" isn't valid.`,
         { property: first.property },
       );
+    }
+    if (draft.pageLook !== undefined && draft.pageLook !== null) {
+      try {
+        parsePageLook(draft.pageLook);
+      } catch (error) {
+        if (error instanceof PageLookInvalid) {
+          throw new DraftPatchRefused('invalid_draft', error.message, {
+            property: 'pageLook',
+            field: error.field,
+          });
+        }
+        throw error;
+      }
     }
   }
 
