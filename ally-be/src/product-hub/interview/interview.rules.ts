@@ -30,6 +30,11 @@ export interface QuestionFacts {
   answer: string | null;
   createdAt: Date;
   answeredAt: Date | null;
+  /** Chunk 07: who answered (the owner, or someone the card was passed to). */
+  answeredByUserId?: number | null;
+  answeredByName?: string | null;
+  /** Chunk 07: who holds a `passed` card now. */
+  holderUserId?: number | null;
 }
 
 /**
@@ -43,6 +48,8 @@ export function buildSources(input: {
   linked: { id: string; title: string; words: string }[];
   questions: QuestionFacts[];
   research: ResearchFinding[];
+  /** The idea's owner: an answer from anyone else names them and carries who answered (07). */
+  ownerUserId?: number;
 }): JudgeSource[] {
   const out: JudgeSource[] = [
     {
@@ -66,11 +73,21 @@ export function buildSources(input: {
   }
   for (const q of input.questions) {
     if (q.status !== 'answered' || !q.answer) continue;
+    const other =
+      q.answeredByUserId != null &&
+      input.ownerUserId != null &&
+      q.answeredByUserId !== input.ownerUserId;
     out.push({
       id: `answer:${q.id}`,
       kind: 'answer',
-      label: `Owner's answer to "${q.text}"`.slice(0, 200),
+      label: other
+        ? `${q.answeredByName || 'A colleague'}'s answer to "${q.text}"`.slice(
+            0,
+            200,
+          )
+        : `Owner's answer to "${q.text}"`.slice(0, 200),
       text: q.answer,
+      ...(other ? { answeredByUserId: q.answeredByUserId } : {}),
     });
   }
   for (const r of input.research) {
@@ -419,6 +436,20 @@ export function researchedKeys(research: ResearchFinding[]): string[] {
       research
         .filter((r) => r.outcome === 'answered')
         .map((r) => r.criterionKey),
+    ),
+  ];
+}
+
+/**
+ * Checks with a card out with someone (chunk 07, status `passed`): the interview doesn't ask the
+ * owner about them again while that person has the card.
+ */
+export function passedOut(questions: QuestionFacts[]): string[] {
+  return [
+    ...new Set(
+      questions
+        .filter((q) => q.status === 'passed')
+        .flatMap((q) => q.criterionKeys),
     ),
   ];
 }

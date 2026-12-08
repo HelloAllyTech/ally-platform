@@ -44,6 +44,7 @@ import {
   QUESTIONS_SCHEMA,
   RESEARCH_SCHEMA,
 } from './interview.schemas';
+import { askedEnough, passedOut } from './interview.rules';
 import {
   INTERVIEW_STORE,
   type InterviewIdea,
@@ -132,8 +133,22 @@ export class InterviewService {
       answer: q.answer,
       createdAt: q.createdAt,
       answeredAt: q.answeredAt,
+      /** Chunk 07: who answered, when it wasn't the owner (the credit the owner sees). */
+      answeredBy:
+        q.answeredByUserId != null && q.answeredByUserId !== idea.ownerUserId
+          ? { userId: q.answeredByUserId, name: q.answeredByName ?? null }
+          : null,
     });
     const current = questions.find((q) => q.status === 'asked');
+    const gaps = (piece?.criteria ?? [])
+      .filter((c) => c.required && c.verdict !== 'met')
+      .map((c) => c.key);
+    const out = passedOut(questions);
+    const enough = askedEnough(questions, gaps).filter((k) => !out.includes(k));
+    const lastOn = (k: string) =>
+      [...questions]
+        .reverse()
+        .find((q) => q.status !== 'withdrawn' && q.criterionKeys.includes(k));
     return {
       ideaId,
       ideaState: idea.state,
@@ -163,9 +178,43 @@ export class InterviewService {
             finishedAt: last.finishedAt,
           }
         : null,
-      current: current ? card(current) : null,
+      current: current
+        ? {
+            ...card(current),
+            // Asked before in other words: offer passing it first (chunk 07).
+            passFirst: current.criterionKeys.some(
+              (k) =>
+                questions.filter(
+                  (q) =>
+                    q.status !== 'withdrawn' && q.criterionKeys.includes(k),
+                ).length >= INTERVIEW_LIMITS.ASKS_PER_CHECK,
+            ),
+          }
+        : null,
+      /** Cards out with someone (chunk 07); `sentBack` when one came back to the owner. */
+      passed: questions
+        .filter((q) => q.status === 'passed')
+        .map((q) => ({
+          ...card(q),
+          holder: {
+            userId: q.holderUserId ?? null,
+            name: q.holderName ?? null,
+          },
+          heldSince: q.heldSince ?? null,
+          sentBack: q.holderUserId === idea.ownerUserId,
+        })),
+      /** Checks asked twice that wait for someone who knows: pass their last card (chunk 07). */
+      stuck: enough
+        .map((k) => ({ key: k, label: labelOf.get(k) ?? k, card: lastOn(k) }))
+        .filter((x) => !!x.card)
+        .map((x) => ({
+          key: x.key,
+          label: x.label,
+          questionId: x.card!.id,
+          text: x.card!.text,
+        })),
       history: questions
-        .filter((q) => q.status !== 'asked')
+        .filter((q) => q.status !== 'asked' && q.status !== 'passed')
         .reverse()
         .map(card),
       research: research.map((r) => ({
@@ -275,6 +324,26 @@ export class InterviewService {
       ),
     );
     return this.view(userId, ideaId);
+  }
+
+  /**
+   * Chunk 07: after a card left the owner (passed) or came back answered from someone it was
+   * passed to, a quick pass grades and asks the owner's next card. It runs for the idea's owner
+   * (their toggle, their budget) and says nothing when it can't start.
+   */
+  async continueFor(
+    ownerUserId: number,
+    ideaId: string,
+    trigger: InterviewTrigger,
+  ): Promise<void> {
+    try {
+      const idea = await this.ownIdea(ownerUserId, ideaId);
+      await this.begin(ownerUserId, idea, 'fast', trigger, false);
+    } catch (e) {
+      this.logger.warn(
+        `[PRODUCT_HUB_INTERVIEW] no quick pass idea=${ideaId} trigger=${trigger}: ${(e as Error)?.message}`,
+      );
+    }
   }
 
   // ── Runs ─────────────────────────────────────────────────────────────────────

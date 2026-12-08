@@ -1,0 +1,621 @@
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
+import { FeatureToggleService } from 'src/authorization/service/feature-toggle.service';
+import { LoggerService } from 'src/logger/logger.service';
+import {
+  INTERVIEW_LIMITS,
+  type InterviewTrigger,
+} from '../interview/interview.constants';
+import { InterviewService } from '../interview/interview.service';
+import {
+  INTERVIEW_STORE,
+  type InterviewStorePort,
+} from '../interview/interview.store';
+import { PieceStateService } from '../pieces/piece-state.service';
+import { ProductHubSettingsService } from '../service/product-hub-settings.service';
+import { PASS_LIMITS, type MoveKind } from './needs-you.constants';
+import {
+  chainLength,
+  chainPeople,
+  countsFor,
+  countsKind,
+  creditLine,
+  passDecision,
+  sendBackTarget,
+  whyYou,
+  type CheckRule,
+} from './needs-you.rules';
+import {
+  NEEDS_YOU_STORE,
+  type HeldCard,
+  type MoveRow,
+  type NeedsYouStorePort,
+} from './needs-you.store';
+
+const GONE =
+  'This question is no longer with you. Refresh to see where it is now.';
+
+const words = (v: unknown, max: number): string =>
+  typeof v === 'string' ? v.trim().slice(0, max) : '';
+
+const SETTLED = ['answered', 'not_sure', 'skipped'];
+
+/** The pieces view as far as passing reads it (chunk 05's view, plus `expertiseTagId`). */
+interface PieceView {
+  pieces: {
+    id: string;
+    piece: { id: string; key: string; name: string };
+    state: 'open' | 'locked';
+    criteria: {
+      key: string;
+      label: string;
+      required: boolean;
+      answeredBy: CheckRule['answeredBy'];
+      expertiseTagId: string | null;
+      verdict: 'met' | 'partly_met' | 'missing';
+      evidence: {
+        quote: string | null;
+        counts: boolean;
+        withdrawn: unknown;
+        grade: string;
+      }[];
+    }[];
+  }[];
+}
+
+/**
+ * Passing questions and Needs you (chunk 07). The idea's owner passes a card to someone who can
+ * answer it; that person answers it, says Not sure, passes it on (a chain, CHAIN_MAX long) or sends
+ * it back. One holder per card at a time, every move recorded, every rule in code (rule 3).
+ *
+ * While the Hub is Dark only people who hold PRODUCT_HUB can be passed a card, see Needs you or
+ * get a Hub update (CONTEXT rule 9): nothing reaches anyone else.
+ */
+@Injectable()
+export class NeedsYouService {
+  private readonly logger = LoggerService.getInstance(NeedsYouService.name);
+
+  constructor(
+    @Inject(NEEDS_YOU_STORE) private readonly store: NeedsYouStorePort,
+    @Inject(INTERVIEW_STORE)
+    private readonly interviewStore: InterviewStorePort,
+    private readonly interviews: InterviewService,
+    private readonly pieces: PieceStateService,
+    private readonly toggles: FeatureToggleService,
+    private readonly settings: ProductHubSettingsService,
+  ) {}
+
+  // ── Reads ────────────────────────────────────────────────────────────────────
+
+  /** What waits on me (oldest first), each folded to what its question needs, and my updates. */
+  async list(userId: number) {
+    await this.assertHub(userId);
+    const cards = await this.store.held(userId);
+    const moves = await this.store.moves(cards.map((c) => c.id));
+    const items = [];
+    for (const card of cards) {
+      items.push(
+        await this.item(
+          userId,
+          card,
+          moves.filter((m) => m.questionId === card.id),
+        ),
+      );
+    }
+    const updates = await this.store.updates(userId, PASS_LIMITS.UPDATES_MAX);
+    return {
+      items,
+      secondsPerCard: PASS_LIMITS.SECONDS_PER_CARD,
+      updates: updates.map((u) => ({
+        id: u.id,
+        kind: u.kind,
+        ideaId: u.ideaId,
+        questionId: u.questionId,
+        actorName: u.actorName,
+        text: u.text,
+        unread: !u.readAt,
+        createdAt: u.createdAt,
+      })),
+      unread: updates.filter((u) => !u.readAt).length,
+    };
+  }
+
+  async count(userId: number) {
+    await this.assertHub(userId);
+    return { count: await this.store.heldCount(userId) };
+  }
+
+  /**
+   * Who this card can go to: people who can reach the Hub, with a tag the check or the piece names
+   * first (suggested), and whether their answer would count (Settings' "answered by").
+   */
+  async people(userId: number, questionId: string) {
+    await this.assertHub(userId);
+    const card = await this.cardOr404(questionId);
+    this.assertCanMove(userId, card);
+    const eligible = await this.eligible();
+    const names = await this.store.names([...eligible]);
+    const { checks, pieceTagIds } = await this.checksOf(card);
+    const tagNames = await this.store.tagNames();
+    const keyTags = new Set(
+      [...checks.map((c) => c.expertiseTagId), ...pieceTagIds].filter(
+        (t): t is string => !!t,
+      ),
+    );
+    const out = [];
+    for (const id of eligible) {
+      if (id === userId || id === card.holderUserId) continue;
+      const tagIds = await this.store.tagsOf(id);
+      const tags = [...tagIds].filter((t) => keyTags.has(t));
+      const counts = countsKind(
+        countsFor(
+          checks,
+          { userId: id, tagIds },
+          card.ownerUserId,
+          pieceTagIds,
+        ),
+      );
+      out.push({
+        userId: id,
+        name: names.get(id) ?? null,
+        tags: tags.map((t) => tagNames.get(t) ?? t),
+        suggested: tags.length > 0,
+        counts,
+      });
+    }
+    out.sort(
+      (a, b) =>
+        Number(b.suggested) - Number(a.suggested) ||
+        (a.name ?? '').localeCompare(b.name ?? '') ||
+        a.userId - b.userId,
+    );
+    return { people: out };
+  }
+
+  // ── Writes ───────────────────────────────────────────────────────────────────
+
+  async pass(
+    userId: number,
+    questionId: string,
+    toUserId: unknown,
+    note: unknown,
+  ) {
+    await this.assertHub(userId);
+    const to = Number(toUserId);
+    if (!Number.isInteger(to) || to <= 0)
+      throw new BadRequestException('Pick who to pass it to.');
+    const card = await this.cardOr404(questionId);
+    this.assertOpenIdea(card);
+    const moves = await this.store.moves([card.id]);
+    const text = words(note, PASS_LIMITS.NOTE_MAX) || null;
+    const eligible = await this.eligible();
+
+    // A check asked enough: its last card, already settled, goes out again as a new card.
+    if (SETTLED.includes(card.status)) {
+      await this.assertReaskable(userId, card);
+      const decision = passDecision({
+        card: { status: 'asked', holderUserId: null },
+        actorId: userId,
+        ownerId: card.ownerUserId,
+        toUserId: to,
+        eligible,
+        moves: [],
+      });
+      if (!decision.ok) throw new BadRequestException(decision.message);
+      const id = await this.store.insertPassedCopy(card.id, to);
+      if (!id) throw new ConflictException(GONE);
+      await this.moved({ ...card, id }, 'pass', userId, to, text);
+      return this.list(userId);
+    }
+
+    const decision = passDecision({
+      card,
+      actorId: userId,
+      ownerId: card.ownerUserId,
+      toUserId: to,
+      eligible,
+      moves,
+    });
+    if (!decision.ok) throw new BadRequestException(decision.message);
+    const wasAsked = card.status === 'asked';
+    const ok = await this.store.passCard(
+      card.id,
+      {
+        status: wasAsked ? 'asked' : 'passed',
+        holderUserId: wasAsked ? null : card.holderUserId,
+      },
+      to,
+    );
+    if (!ok) throw new ConflictException(GONE);
+    await this.moved(card, decision.kind, userId, to, text);
+    // The owner's waiting card left them: their interview asks its next card.
+    if (wasAsked)
+      void this.interviews.continueFor(card.ownerUserId, card.ideaId, 'pass');
+    return this.list(userId);
+  }
+
+  async sendBack(userId: number, questionId: string, reason: unknown) {
+    await this.assertHub(userId);
+    const card = await this.cardOr404(questionId);
+    if (card.status !== 'passed' || card.holderUserId !== userId)
+      throw new ConflictException(GONE);
+    const moves = await this.store.moves([card.id]);
+    const target = sendBackTarget(moves, userId);
+    if (target == null) {
+      throw new BadRequestException(
+        "There's no one to send it back to. Answer it, say Not sure, or pass it to someone.",
+      );
+    }
+    const why = words(reason, PASS_LIMITS.REASON_MAX) || null;
+    const ok = await this.store.passCard(
+      card.id,
+      { status: 'passed', holderUserId: userId },
+      target,
+    );
+    if (!ok) throw new ConflictException(GONE);
+    await this.moved(card, 'send_back', userId, target, why);
+    return this.list(userId);
+  }
+
+  async answer(userId: number, questionId: string, words_: unknown) {
+    const answer = words(words_, INTERVIEW_LIMITS.ANSWER_MAX);
+    if (!answer) throw new BadRequestException('Write your answer first.');
+    return this.settle(userId, questionId, 'answered', answer, 'answer');
+  }
+
+  async notSure(userId: number, questionId: string, note: unknown) {
+    return this.settle(
+      userId,
+      questionId,
+      'not_sure',
+      words(note, INTERVIEW_LIMITS.ANSWER_MAX) || null,
+      'not_sure',
+    );
+  }
+
+  async skip(userId: number, questionId: string) {
+    return this.settle(userId, questionId, 'skipped', null, 'skip');
+  }
+
+  async readUpdates(userId: number) {
+    await this.assertHub(userId);
+    await this.store.markRead(userId);
+    return { ok: true };
+  }
+
+  // ── Inside ───────────────────────────────────────────────────────────────────
+
+  private async settle(
+    userId: number,
+    questionId: string,
+    status: 'answered' | 'not_sure' | 'skipped',
+    answer: string | null,
+    trigger: InterviewTrigger,
+  ) {
+    await this.assertHub(userId);
+    const card = await this.cardOr404(questionId);
+    const ok = await this.store.settleHeld(card.id, userId, status, answer);
+    if (!ok) throw new ConflictException(GONE);
+    await this.store.insertMove({
+      questionId: card.id,
+      ideaId: card.ideaId,
+      kind: status as MoveKind,
+      fromUserId: userId,
+      toUserId: null,
+      note: status === 'not_sure' ? answer : null,
+    });
+    if (userId !== card.ownerUserId) {
+      const name = (await this.store.names([userId])).get(userId) ?? 'Someone';
+      const text =
+        status === 'answered'
+          ? await this.credit(card, userId, name)
+          : status === 'not_sure'
+            ? `${name} wasn't sure about "${card.text}"${answer ? `: "${answer}"` : '.'}`
+            : `${name} skipped "${card.text}".`;
+      await this.notify(card.ownerUserId, 'answered', card, userId, text);
+    }
+    // As an owner's answer does: a quick pass grades it and asks the next card (for the owner).
+    void this.interviews.continueFor(card.ownerUserId, card.ideaId, trigger);
+    return this.list(userId);
+  }
+
+  /** Records a move and tells the people it reaches (only Hub holders; rule 9). */
+  private async moved(
+    card: HeldCard,
+    kind: MoveKind,
+    from: number,
+    to: number,
+    note: string | null,
+  ) {
+    await this.store.insertMove({
+      questionId: card.id,
+      ideaId: card.ideaId,
+      kind,
+      fromUserId: from,
+      toUserId: to,
+      note,
+    });
+    const names = await this.store.names([from, to]);
+    const fromName = names.get(from) ?? 'Someone';
+    const toName = names.get(to) ?? 'someone';
+    if (kind === 'send_back') {
+      await this.notify(
+        to,
+        'sent_back',
+        card,
+        from,
+        `${fromName} sent back "${card.text}"${note ? `: "${note}"` : '.'}`,
+      );
+    } else {
+      // The owner's own idea lives in its conversation, not in their Needs you.
+      if (to !== card.ownerUserId) {
+        await this.notify(
+          to,
+          'passed_to_you',
+          card,
+          from,
+          `${fromName} passed you a question on "${card.ideaTitle}".`,
+        );
+      }
+      if (kind === 'pass_on' && card.ownerUserId !== from) {
+        await this.notify(
+          card.ownerUserId,
+          'passed_to_you',
+          card,
+          from,
+          `${fromName} passed your question on to ${toName}.`,
+        );
+      }
+    }
+    this.logger.info(
+      `[PRODUCT_HUB_PASS] ${kind} question=${card.id} idea=${card.ideaId} from=${from} to=${to}`,
+    );
+  }
+
+  private async notify(
+    userId: number,
+    kind: Parameters<NeedsYouStorePort['notify']>[0]['kind'],
+    card: HeldCard,
+    actor: number | null,
+    text: string,
+  ) {
+    if (!(await this.hasHub(userId))) return;
+    await this.store.notify({
+      userId,
+      kind,
+      ideaId: card.ideaId,
+      questionId: card.id,
+      actorUserId: actor,
+      text: text.slice(0, PASS_LIMITS.TEXT_MAX),
+    });
+  }
+
+  /** One waiting card, folded to what its question needs (rule 2: Hub content only). */
+  private async item(userId: number, card: HeldCard, moves: MoveRow[]) {
+    const lastIn = [...moves]
+      .reverse()
+      .find(
+        (m) =>
+          m.toUserId === userId &&
+          (m.kind === 'pass' || m.kind === 'pass_on' || m.kind === 'send_back'),
+      );
+    const sentBack = lastIn?.kind === 'send_back';
+    const chain = chainPeople(moves, card.ownerUserId);
+    const back = sendBackTarget(moves, userId);
+    const names = await this.store.names([
+      ...chain,
+      ...(lastIn?.fromUserId ? [lastIn.fromUserId] : []),
+      ...(back ? [back] : []),
+      userId,
+    ]);
+    const { view, piece, checks, pieceTagIds } = await this.checksOf(card);
+    const tagIds = await this.store.tagsOf(userId);
+    const tagNames = await this.store.tagNames();
+    const counts = countsFor(
+      checks,
+      { userId, tagIds },
+      card.ownerUserId,
+      pieceTagIds,
+    );
+    const passerName = lastIn?.fromUserId
+      ? (names.get(lastIn.fromUserId) ?? null)
+      : null;
+    const me = names.get(userId) ?? 'You';
+    const ownerName = card.ownerName ?? 'The idea owner';
+    const keys = new Set(card.criterionKeys);
+    const related = (await this.interviewStore.questions(card.ideaId))
+      .filter(
+        (q) =>
+          q.id !== card.id &&
+          q.status === 'answered' &&
+          !!q.answer &&
+          q.criterionKeys.some((k) => keys.has(k)),
+      )
+      .slice(-3)
+      .map((q) => ({
+        text: q.text,
+        answer: q.answer,
+        by: q.answeredByName ?? null,
+      }));
+    return {
+      id: card.id,
+      ideaId: card.ideaId,
+      ideaTitle: card.ideaTitle,
+      owner: { userId: card.ownerUserId, name: card.ownerName },
+      question: {
+        text: card.text,
+        why: card.why,
+        researchNote: card.researchNote,
+        format: card.format,
+        options: card.options,
+      },
+      checks: checks.map((c) => ({ key: c.key, label: c.label })),
+      from: {
+        userId: lastIn?.fromUserId ?? null,
+        name: passerName,
+        note: lastIn?.note ?? null,
+      },
+      sentBack,
+      chain: chain.map((id) => names.get(id) ?? null),
+      passes: chainLength(moves),
+      canPassOn: chainLength(moves) < PASS_LIMITS.CHAIN_MAX,
+      sendBackTo: back ? { userId: back, name: names.get(back) ?? null } : null,
+      whyYou: whyYou({
+        checks,
+        person: { userId, tagIds },
+        pieceTagIds,
+        tagNames,
+        passerName,
+        note: lastIn?.note ?? null,
+        sentBack,
+        reason: sentBack ? (lastIn?.note ?? null) : null,
+      }),
+      counts: countsKind(counts),
+      credit: creditLine({
+        name: me,
+        ownerName,
+        checkLabels: checks.map((c) => c.label),
+        counts: countsKind(counts),
+      }),
+      heldSince: card.heldSince,
+      /** The piece, folded: its checks with what's met, this card's checks marked. */
+      piece: piece
+        ? {
+            name: piece.piece.name,
+            state: piece.state,
+            met: piece.criteria.filter((c) => c.verdict === 'met').length,
+            total: piece.criteria.length,
+            checks: piece.criteria.map((c) => ({
+              key: c.key,
+              label: c.label,
+              verdict: c.verdict,
+              yours: keys.has(c.key),
+              quote:
+                c.verdict === 'met'
+                  ? (c.evidence.find(
+                      (e) => !e.withdrawn && e.counts && e.grade === 'met',
+                    )?.quote ?? null)
+                  : null,
+            })),
+          }
+        : null,
+      otherPieces: view.pieces
+        .filter((p) => p.id !== card.ideaPieceId)
+        .map((p) => ({ name: p.piece.name, state: p.state })),
+      related,
+    };
+  }
+
+  private async checksOf(card: HeldCard) {
+    const view = (await this.pieces.view(
+      card.ownerUserId,
+      card.ideaId,
+    )) as unknown as PieceView;
+    const piece = view.pieces.find((p) => p.id === card.ideaPieceId) ?? null;
+    const checks: CheckRule[] = (piece?.criteria ?? [])
+      .filter((c) => card.criterionKeys.includes(c.key))
+      .map((c) => ({
+        key: c.key,
+        label: c.label,
+        answeredBy: c.answeredBy,
+        expertiseTagId: c.expertiseTagId ?? null,
+      }));
+    const pieceTagIds = await this.store.pieceTags(card.ideaPieceId);
+    return { view, piece, checks, pieceTagIds };
+  }
+
+  /** A settled card goes out again only for a check still open, asked enough, and not out already. */
+  private async assertReaskable(userId: number, card: HeldCard) {
+    if (card.ownerUserId !== userId) throw new ConflictException(GONE);
+    const { piece } = await this.checksOf(card);
+    const open = (piece?.criteria ?? [])
+      .filter((c) => c.required && c.verdict !== 'met')
+      .map((c) => c.key);
+    const questions = await this.interviewStore.questions(card.ideaId);
+    const out = new Set(
+      questions
+        .filter((q) => q.status === 'passed')
+        .flatMap((q) => q.criterionKeys),
+    );
+    const live = card.criterionKeys.filter(
+      (k) => open.includes(k) && !out.has(k),
+    );
+    if (!live.length || piece?.state === 'locked') {
+      throw new BadRequestException(
+        'That question is settled or already with someone. Nothing to pass.',
+      );
+    }
+  }
+
+  private assertCanMove(userId: number, card: HeldCard) {
+    const owner = card.ownerUserId === userId;
+    const holder = card.status === 'passed' && card.holderUserId === userId;
+    if (
+      !holder &&
+      !(owner && (card.status === 'asked' || SETTLED.includes(card.status)))
+    )
+      throw new NotFoundException(GONE);
+  }
+
+  private assertOpenIdea(card: HeldCard) {
+    if (card.ideaState !== 'in_interview')
+      throw new BadRequestException(
+        "This idea isn't being interviewed now, so its questions can't be passed.",
+      );
+  }
+
+  private async cardOr404(questionId: string): Promise<HeldCard> {
+    const card = await this.store.card(questionId);
+    if (!card) throw new NotFoundException(GONE);
+    return card;
+  }
+
+  /** Who a card can reach: platform admins who hold PRODUCT_HUB (Dark: the owner's chosen few). */
+  private async eligible(): Promise<Set<number>> {
+    const [holders, people] = await Promise.all([
+      this.toggles
+        .listEnabledHolderIds(FeatureToggleKey.PRODUCT_HUB)
+        .catch(() => [] as number[]),
+      this.settings.peopleOptions(),
+    ]);
+    const admins = new Set(people.map((p) => p.userId));
+    const out = new Set<number>();
+    for (const id of holders) {
+      if (admins.has(id) && (await this.hasHub(id))) out.add(id);
+    }
+    return out;
+  }
+
+  private hasHub(userId: number): Promise<boolean> {
+    return this.toggles
+      .hasToggle(userId, FeatureToggleKey.PRODUCT_HUB)
+      .catch(() => false);
+  }
+
+  /** Every route already needs the toggle; the service checks again (rule 8). */
+  private async assertHub(userId: number) {
+    if (!(await this.hasHub(userId)))
+      throw new ForbiddenException('The Product Hub is not on for you.');
+  }
+
+  private async credit(card: HeldCard, userId: number, name: string) {
+    const { checks, pieceTagIds } = await this.checksOf(card);
+    const tagIds = await this.store.tagsOf(userId);
+    const counts = countsKind(
+      countsFor(checks, { userId, tagIds }, card.ownerUserId, pieceTagIds),
+    );
+    return creditLine({
+      name,
+      ownerName: 'you',
+      checkLabels: checks.map((c) => c.label),
+      counts,
+    });
+  }
+}

@@ -745,6 +745,7 @@ export class PieceStateService {
           continue;
         }
         for (const { quote, source } of verified) {
+          const counts = await this.answerCounts(tx, now, criterion, source);
           await tx.insertEvidence({
             ideaPieceId: now.id,
             criterionKey: criterion.key,
@@ -758,7 +759,7 @@ export class PieceStateService {
             recordedBy: 'judge',
             recordedByUserId: null,
             recordedByCheck: result.model.slice(0, PIECE_LIMITS.CHECK_NAME_MAX),
-            counts: true,
+            counts,
           });
         }
         tally.recorded += 1;
@@ -770,6 +771,31 @@ export class PieceStateService {
         `[PRODUCT_HUB_PIECES] judge grades idea=${ideaId} piece=${now.pieceKey} recorded=${tally.recorded} proposed=${tally.proposed} ignored=${tally.ignored}`,
       );
       return tally;
+    });
+  }
+
+  /**
+   * Whether judge evidence quoting this source counts (chunk 07): an answer from someone other
+   * than the idea's owner counts only where Settings says they may answer the check. Everything
+   * else counts as before.
+   */
+  private async answerCounts(
+    tx: PieceTx,
+    piece: IdeaPieceRow,
+    criterion: CriterionRow,
+    source: JudgeSource,
+  ): Promise<boolean> {
+    const by = source.answeredByUserId;
+    if (source.kind !== 'answer' || by == null) return true;
+    const idea = await tx.idea();
+    if (!idea || by === idea.ownerUserId) return true;
+    const userTags = await tx.tagsOf(by);
+    const pieceTags = await tx.pieceTags([piece.pieceId]);
+    return answererAllowed(criterion, {
+      userId: by,
+      ideaOwnerId: idea.ownerUserId,
+      userTagIds: userTags,
+      pieceTagIds: pieceTags.get(piece.pieceId) ?? [],
     });
   }
 
@@ -986,6 +1012,7 @@ export class PieceStateService {
           required: c.required,
           evidenceRule: c.evidenceRule,
           answeredBy: c.answeredBy,
+          expertiseTagId: c.expertiseTagId ?? null,
           verdict: outcome?.verdict ?? 'missing',
           shortfall: outcome?.shortfall ?? null,
           youAnswer: answererAllowed(c, {

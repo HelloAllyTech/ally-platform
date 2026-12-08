@@ -24,6 +24,7 @@ import {
   cleanFindings,
   researchedKeys,
   askedEnough,
+  passedOut,
   sourceHits,
   setAside,
 } from './interview.rules';
@@ -219,7 +220,7 @@ export class InterviewGatewayTools implements OnModuleInit {
 
   private async material(
     run: RunRow,
-    idea: { id: string; title: string; words: string },
+    idea: { id: string; title: string; words: string; ownerUserId?: number },
   ) {
     const [linked, questions, research] = await Promise.all([
       this.store.linked(idea.id),
@@ -230,7 +231,13 @@ export class InterviewGatewayTools implements OnModuleInit {
       linked,
       questions,
       research,
-      sources: buildSources({ idea, linked, questions, research }),
+      sources: buildSources({
+        idea,
+        linked,
+        questions,
+        research,
+        ownerUserId: idea.ownerUserId,
+      }),
       runId: run.id,
     };
   }
@@ -264,8 +271,16 @@ export class InterviewGatewayTools implements OnModuleInit {
       researched: gaps.filter((k) => researched.includes(k)),
       /** Checks the owner answered Not sure or Skip to, with days since. */
       setAside: setAside(m.questions, new Date()),
-      /** Gaps already asked ASKS_PER_CHECK times: no more cards; they wait for a person (07). */
-      askedEnough: askedEnough(m.questions, gaps),
+      /**
+       * Gaps not to ask the owner about now: asked ASKS_PER_CHECK times already (they wait for the
+       * owner to pass them on), or out with someone on a passed card (chunk 07).
+       */
+      askedEnough: [
+        ...new Set([
+          ...askedEnough(m.questions, gaps),
+          ...passedOut(m.questions).filter((k) => gaps.includes(k)),
+        ]),
+      ],
       linkedIdeas: m.linked.map((l) => ({ id: l.id, title: l.title })),
       questions: m.questions.map((q) => ({
         criterionKeys: q.criterionKeys,
@@ -428,9 +443,12 @@ export class InterviewGatewayTools implements OnModuleInit {
     const waiting = questions.find((q) => q.status === 'asked');
     if (waiting)
       throw new AgentGatewayRefusal('question_waiting', { text: waiting.text });
+    // A check out with someone on a passed card isn't asked of the owner meanwhile (chunk 07).
+    const out = passedOut(questions);
     const gaps = piece.criteria
       .filter((c) => c.required && c.verdict !== 'met')
-      .map((c) => c.key);
+      .map((c) => c.key)
+      .filter((k) => !out.includes(k));
     const checked = checkQuestion(
       input,
       gaps,

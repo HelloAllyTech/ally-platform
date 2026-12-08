@@ -10,7 +10,8 @@ import type { QuestionStatus } from '../interview/interview.constants';
 /**
  * One question card of an interview (chunk 06, HP4): asked to the idea's owner, then answered (in
  * their words), Not sure, skipped, or withdrawn when the piece locked first. At most one `asked`
- * card per idea (partial unique index): one card at a time.
+ * card per idea (partial unique index): one card at a time. A `passed` card (chunk 07) is out with
+ * someone else and doesn't hold the owner's interview up.
  */
 @Entity('product_hub_interview_questions')
 @Index('idx_product_hub_interview_questions_idea', ['ideaId', 'createdAt'])
@@ -62,6 +63,18 @@ export class ProductHubInterviewQuestion {
 
   @Column({ type: 'timestamptz', nullable: true })
   answeredAt?: Date | null;
+
+  /** Chunk 07: who holds a `passed` card now (Needs you). */
+  @Column({ type: 'int', nullable: true })
+  holderUserId?: number | null;
+
+  /** Since when its holder has had it (reminders count from here). */
+  @Column({ type: 'timestamptz', nullable: true })
+  heldSince?: Date | null;
+
+  /** When its one reminder went to the holder. */
+  @Column({ type: 'timestamptz', nullable: true })
+  remindedAt?: Date | null;
 
   @CreateDateColumn({ type: 'timestamptz' })
   createdAt!: Date;

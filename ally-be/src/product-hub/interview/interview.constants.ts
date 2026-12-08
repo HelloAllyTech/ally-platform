@@ -13,6 +13,8 @@ export const INTERVIEW_TRIGGERS = [
   'not_sure',
   'skip',
   'retry',
+  /** Chunk 07: a card was passed to someone, so the owner's interview asks its next card. */
+  'pass',
 ] as const;
 export type InterviewTrigger = (typeof INTERVIEW_TRIGGERS)[number];
 
@@ -24,9 +26,14 @@ export const INTERVIEW_RUN_STATUSES = [
 ] as const;
 export type InterviewRunStatus = (typeof INTERVIEW_RUN_STATUSES)[number];
 
-/** A card is asked, then answered, Not sure, skipped, or withdrawn (the piece locked meanwhile). */
+/**
+ * A card is asked, then answered, Not sure, skipped, or withdrawn (the piece locked meanwhile).
+ * Chunk 07: `passed` is a card out with someone other than the owner's interview (its holder is
+ * `holderUserId`); it is settled by its holder, or sent back along the chain.
+ */
 export const QUESTION_STATUSES = [
   'asked',
+  'passed',
   'answered',
   'not_sure',
   'skipped',

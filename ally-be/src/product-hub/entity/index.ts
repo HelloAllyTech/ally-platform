@@ -19,6 +19,9 @@ import { ProductHubPiece } from './product-hub-piece.entity';
 import { ProductHubSettingsAudit } from './product-hub-settings-audit.entity';
 import { ProductHubSettings } from './product-hub-settings.entity';
 import { ProductHubType } from './product-hub-type.entity';
+import { ProductHubQuestionMove } from './product-hub-question-move.entity';
+import { ProductHubNotification } from './product-hub-notification.entity';
+import { ProductHubDailyEmail } from './product-hub-daily-email.entity';
 
 export {
   ProductHubAssessmentItem,
@@ -42,6 +45,9 @@ export {
   ProductHubSettings,
   ProductHubSettingsAudit,
   ProductHubType,
+  ProductHubQuestionMove,
+  ProductHubNotification,
+  ProductHubDailyEmail,
 };
 
 export const PRODUCT_HUB_ENTITIES = [
@@ -66,4 +72,7 @@ export const PRODUCT_HUB_ENTITIES = [
   ProductHubInterviewRun,
   ProductHubCriterionEvidence,
   ProductHubPieceEvent,
+  ProductHubQuestionMove,
+  ProductHubNotification,
+  ProductHubDailyEmail,
 ];

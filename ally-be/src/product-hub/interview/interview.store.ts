@@ -28,6 +28,8 @@ export interface QuestionRow extends QuestionFacts {
   researchNote: string | null;
   format: string;
   options: { label: string; consequence?: string }[];
+  holderName?: string | null;
+  heldSince?: Date | null;
 }
 
 export interface RunRow {
@@ -107,6 +109,7 @@ export interface InterviewStorePort {
     answer: string | null,
     userId: number,
   ): Promise<boolean>;
+  /** Puts away the waiting card and any card out with someone (chunk 07): the piece locked. */
   withdrawAsked(ideaId: string): Promise<void>;
   /** USD this person's interview runs spent since `since`, counting running runs at their cap. */
   spentSince(userId: number, since: Date): Promise<number>;
@@ -147,9 +150,14 @@ export class InterviewStore implements InterviewStorePort {
 
   async questions(ideaId: string): Promise<QuestionRow[]> {
     return this.db.query(
-      `SELECT "id", "ideaPieceId", "runId", "criterionKeys", "text", "why", "researchNote", "format",
-              "options", "status", "answer", "createdAt", "answeredAt"
-         FROM "product_hub_interview_questions" WHERE "ideaId" = $1 ORDER BY "createdAt"`,
+      `SELECT q."id", q."ideaPieceId", q."runId", q."criterionKeys", q."text", q."why", q."researchNote",
+              q."format", q."options", q."status", q."answer", q."createdAt", q."answeredAt",
+              q."answeredByUserId", a."name" AS "answeredByName",
+              q."holderUserId", h."name" AS "holderName", q."heldSince"
+         FROM "product_hub_interview_questions" q
+         LEFT JOIN "users" a ON a."id" = q."answeredByUserId"
+         LEFT JOIN "users" h ON h."id" = q."holderUserId"
+        WHERE q."ideaId" = $1 ORDER BY q."createdAt"`,
       [ideaId],
     );
   }
@@ -307,8 +315,9 @@ export class InterviewStore implements InterviewStorePort {
 
   async withdrawAsked(ideaId: string): Promise<void> {
     await this.db.query(
-      `UPDATE "product_hub_interview_questions" SET "status" = 'withdrawn'
-        WHERE "ideaId" = $1 AND "status" = 'asked'`,
+      `UPDATE "product_hub_interview_questions"
+          SET "status" = 'withdrawn', "holderUserId" = NULL
+        WHERE "ideaId" = $1 AND "status" IN ('asked', 'passed')`,
       [ideaId],
     );
   }

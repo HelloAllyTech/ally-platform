@@ -531,6 +531,53 @@ describe('Opportunity case interview (chunk 06)', () => {
     });
   });
 
+  describe('a card out with someone (chunk 07)', () => {
+    it("isn't asked of the owner again while it is out, and shows as asked enough", async () => {
+      await make().start(ME, IDEA);
+      const runId = lastRun().id;
+      const first = await call(
+        'hub_ask_question',
+        {
+          criterionKeys: ['who_it_affects'],
+          text: 'Who loses the ten minutes?',
+          why: 'Names the group.',
+        },
+        runId,
+      );
+      expect(first.ok).toBe(true);
+      // Passed to someone (NeedsYouService does this): no longer the owner's waiting card.
+      Object.assign(store.questionRows[0], {
+        status: 'passed',
+        holderUserId: OTHER,
+      });
+      const ctx = await call('hub_interview_context', {}, runId);
+      expect(ctx.askedEnough).toContain('who_it_affects');
+      expect(
+        (
+          await call(
+            'hub_ask_question',
+            {
+              criterionKeys: ['who_it_affects'],
+              text: 'Which counsellors are affected most?',
+              why: 'Names the group.',
+            },
+            runId,
+          )
+        ).refused,
+      ).toBe('not_a_gap');
+      const next = await call(
+        'hub_ask_question',
+        {
+          criterionKeys: ['how_we_know'],
+          text: 'Where did you see the ten minutes?',
+          why: 'The check needs a source.',
+        },
+        runId,
+      );
+      expect(next.ok).toBe(true);
+    });
+  });
+
   describe('state in ally-be (HP4)', () => {
     it('a card waits across a restart, and the answer starts a fast pass on the same tables', async () => {
       await make().start(ME, IDEA);

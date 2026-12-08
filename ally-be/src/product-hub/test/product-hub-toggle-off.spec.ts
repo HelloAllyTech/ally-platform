@@ -17,6 +17,7 @@ import { UserRole } from 'src/common/constants/user.constants';
 import { RoadmapDraftController } from 'src/product-roadmap/draft/roadmap-draft.controller';
 import { ProductHubIdeasController } from '../controller/product-hub-ideas.controller';
 import { ProductHubInterviewController } from '../controller/product-hub-interview.controller';
+import { ProductHubNeedsYouController } from '../controller/product-hub-needs-you.controller';
 import { ProductHubPiecesController } from '../controller/product-hub-pieces.controller';
 import { ProductHubOldRoadmapController } from '../controller/product-hub-old-roadmap.controller';
 import { ProductHubSettingsController } from '../controller/product-hub-settings.controller';
@@ -84,6 +85,8 @@ describe('Product Hub with the toggle off', () => {
     ...routesOf(ProductHubPiecesController),
     // The Opportunity case interview (chunk 06).
     ...routesOf(ProductHubInterviewController),
+    // Passing questions and Needs you (chunk 07).
+    ...routesOf(ProductHubNeedsYouController),
   ];
 
   it.each([
@@ -262,7 +265,37 @@ describe('Product Hub with the toggle off', () => {
     ]);
   });
 
-  it('adds no scheduled job, queue consumer or outbound message to anyone', () => {
+  it('Needs you routes open with PRODUCT_HUB alone, and refuse without it (chunk 07)', async () => {
+    for (const route of [
+      'list',
+      'count',
+      'readUpdates',
+      'people',
+      'pass',
+      'sendBack',
+      'answer',
+      'notSure',
+      'skip',
+    ]) {
+      await expect(
+        guardFor(
+          {
+            [FeatureToggleKey.PRODUCT_HUB]: false,
+            [FeatureToggleKey.PRODUCT_ROADMAP]: true,
+          },
+          UserRole.SUPER_DUPER_ADMIN,
+        ).canActivate(context(ProductHubNeedsYouController, route)),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      await expect(
+        guardFor(
+          { [FeatureToggleKey.PRODUCT_HUB]: true },
+          UserRole.PLATFORM_ADMIN,
+        ).canActivate(context(ProductHubNeedsYouController, route)),
+      ).resolves.toBe(true);
+    }
+  });
+
+  it('adds one scheduled job and one email, both for PRODUCT_HUB holders only (chunk 07), and nothing else', () => {
     const root = path.join(__dirname, '..');
     const files: string[] = [];
     const walk = (dir: string) => {
@@ -275,10 +308,18 @@ describe('Product Hub with the toggle off', () => {
     };
     walk(root);
     const forbidden =
-      /@Cron\(|@Interval\(|@Timeout\(|SqsMessageHandler|NotificationService|MailService|SlackService|setInterval\(/;
+      /@Cron\(|@Interval\(|@Timeout\(|SqsMessageHandler|NotificationService|MailService|SlackService|setInterval\(|scheduledTaskRegistry|SESService|EmailService/;
+    // The reminder tick and its mailer; needs-you.spec.ts shows they read, remind and email
+    // nobody without the toggle (and nothing at all while nobody holds it).
     expect(
-      files.filter((f) => forbidden.test(fs.readFileSync(f, 'utf8'))),
-    ).toEqual([]);
+      files
+        .filter((f) => forbidden.test(fs.readFileSync(f, 'utf8')))
+        .map((f) => path.relative(root, f))
+        .sort(),
+    ).toEqual([
+      path.join('needs-you', 'needs-you-reminders.service.ts'),
+      path.join('needs-you', 'needs-you.mailer.ts'),
+    ]);
   });
 
   it("stays out of Builder's capability catalogue until cut-over", () => {
