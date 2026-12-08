@@ -205,10 +205,14 @@ describe("Roadmap feed", () => {
     expect(within(list).getAllByRole("link")[0].getAttribute("aria-current")).toBe("true");
 
     const show = screen.getByRole("group", { name: "Show" });
+    // Building, Measuring and Shipped arrive with chunk 12: drawn, disabled, no count.
+    for (const v of ["Building", "Measuring", "Shipped"])
+      expect(within(show).getByRole("button", { name: new RegExp(`^${v}`) })).toBeDisabled();
+    expect(within(show).getAllByTestId("coming-soon")).toHaveLength(3);
     fireEvent.click(within(show).getByRole("button", { name: /^Needs a leader\s*1$/ }));
     expect(titles()).toEqual(["Faster session notes"]);
 
-    fireEvent.click(within(show).getByRole("button", { name: /^All\s*3$/ }));
+    fireEvent.click(within(show).getByRole("button", { name: /^All$/ }));
     fireEvent.change(screen.getByLabelText("Search the Roadmap"), {
       target: { value: "offline" },
     });
@@ -237,9 +241,10 @@ describe("Roadmap feed", () => {
     ])
       expect(within(page).getByTestId(id)).toBeTruthy();
     expect(within(page).getByTestId("opportunity-shaped-by").textContent).toBe(
-      "Shaped by Asha Rao (raised it), Ravi Kumar · 7 answers · 5 days from first message to locked case",
+      "Shaped by Asha Rao (raised it), Ravi Kumar · 7 answers · 5 days from first message to locked case · 4 sources behind the case · 2 similar ideas",
     );
     expect(within(page).getByText("Make Ravi Kumar the leader")).toBeTruthy();
+    expect(within(page).getByTestId("opportunity-why").textContent).toContain("3people raised it");
     // On the Roadmap there is no way "back": the list is beside it.
     expect(within(page).queryByText(/← Roadmap/)).toBeNull();
   });
@@ -269,6 +274,8 @@ describe("An Opportunity's page", () => {
         "You're choosing because it's your idea. Settings can hand this decision to the product owner.",
       ),
     ).toBeTruthy();
+    // Meera isn't suggested: she's under "Someone else…".
+    fireEvent.click(screen.getByLabelText("Someone else…"));
     fireEvent.click(screen.getByLabelText(/Meera Iyer/));
     fireEvent.click(screen.getByText("Make Meera Iyer the leader"));
     await waitFor(() =>

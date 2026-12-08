@@ -8,9 +8,9 @@ import { roadmapCopy } from "../copy";
  * shared link agree: `view`, `mine`, `area`, `type`, `leader`, `q`, and `open` for the Opportunity
  * shown beside the list.
  *
- * Only views the data can answer are offered. Opportunities have three statuses today (needs a
- * leader, led, being revisited): Building, Measuring and Shipped arrive with chunk 12, so the
- * canvas's buttons for them are not drawn rather than drawn with made-up counts.
+ * Opportunities have three statuses today (needs a leader, led, being revisited). Building,
+ * Measuring and Shipped arrive with chunk 12: their buttons are drawn where the canvas puts them,
+ * disabled and marked Coming soon, never with made-up counts.
  */
 export type RoadmapView = "active" | "needsLeader" | "revisiting" | "all";
 
@@ -86,7 +86,13 @@ export const roadmapViewCounts = (
   items: HubOpportunityRow[],
   f: RoadmapFilters,
   me: number | null,
-): { view: RoadmapView; label: string; n: number; urgent?: boolean }[] => {
+): {
+  view: RoadmapView | "building" | "measuring" | "shipped";
+  label: string;
+  n: number | null;
+  urgent?: boolean;
+  soon?: boolean;
+}[] => {
   const rest = items.filter(i => matchesRest(i, f, me));
   const n = (v: RoadmapView) => rest.filter(i => inView(i, v)).length;
   const c = roadmapCopy.filters;
@@ -98,7 +104,10 @@ export const roadmapViewCounts = (
     ...(revisiting || f.view === "revisiting"
       ? [{ view: "revisiting" as const, label: c.revisiting, n: revisiting }]
       : []),
-    { view: "all", label: c.all, n: n("all") },
+    { view: "building", label: c.building, n: null, soon: true },
+    { view: "measuring", label: c.measuring, n: null, soon: true },
+    { view: "shipped", label: c.shipped, n: null, soon: true },
+    { view: "all", label: c.all, n: null },
   ];
 };
 

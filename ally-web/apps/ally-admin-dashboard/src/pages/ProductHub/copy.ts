@@ -989,6 +989,7 @@ export const roadmapCopy = {
     ledByMe: "Led by me",
     area: "Area",
     anyArea: "Any area",
+    soon: "Coming soon",
   },
   filters: {
     active: "Active",
@@ -1000,6 +1001,9 @@ export const roadmapCopy = {
     noLeader: "No leader yet",
     search: "Search Opportunities",
     newest: "Newest first",
+    building: "Building",
+    measuring: "Measuring",
+    shipped: "Shipped",
   },
   columns: {
     code: "ID",
@@ -1038,11 +1042,34 @@ export const roadmapCopy = {
       .join(" · "),
   raisedIt: "raised it",
   thanksTo: "Thanks to",
+  view: {
+    locked: "Locked",
+    open: "Open",
+    whyWeBelieve: "Why we believe it",
+    analytics: "from analytics",
+    tickets: "support tickets",
+    raised: "people raised it on their own",
+    documents: "Documents",
+    allLocked: "all locked",
+    someLocked: (locked: number, n: number) => `${locked} of ${n} locked`,
+    downloadAll: "Download all (.md, .pdf)",
+    evidence: "Evidence",
+    linkedIdeas: "Linked ideas",
+    hypothesis: "Hypothesis",
+    hypothesisWhat:
+      "What we believe it will change, and how we'll know, isn't recorded in the Hub yet.",
+    idea: "idea",
+    answers: "answers",
+    nobodyYet: "Nobody yet.",
+  },
   leader: {
     needs: "Needs a leader",
     choose: "Choose a leader",
     make: (name: string) => `Make ${name} the leader`,
     someoneElse: "Someone else…",
+    intro: "One person owns it from here: they choose how it's built and own the result.",
+    nextNamed: (name: string) =>
+      `Next: ${name} chooses how it's built. You can change the leader later.`,
     suggested: (name: string, why: string | null) =>
       why ? `Suggested: ${name}, who ${why}.` : `Suggested: ${name}.`,
     suggestedFrom: "Suggested from who raised it and who answered",
@@ -1107,6 +1134,13 @@ export const roadmapCopy = {
       `Written from answers and sources in the interview. ${met} of ${total} checks met, against version ${version} of this piece's checks.`,
     optional: "optional",
     nothing: "Nothing recorded yet.",
+    lockedOn: (date: string | null) => (date ? `Locked ${date}` : "Locked"),
+    stillOpen: "Still open",
+    metaShort: (met: number, total: number, version: number) =>
+      `${met} of ${total} checks met · version ${version} of its checks`,
+    compare: "Compare versions",
+    reopenNote:
+      "Reopening a piece moves the Opportunity back into interview until every piece locks again.",
     loading: "Loading the document…",
     failed: "The document didn't load.",
     claudePrompt: (code: string, title: string, piece: string, markdown: string) =>

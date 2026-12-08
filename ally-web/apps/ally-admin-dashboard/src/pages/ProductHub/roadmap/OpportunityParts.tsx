@@ -91,14 +91,10 @@ export const CaseBlock: React.FC<{ opportunity: HubOpportunity; large?: boolean 
  * Who leads it. When I may choose: the suggested person one click away, anyone else a step
  * further. Otherwise: who leads it, or who we're waiting on.
  */
-export const LeaderChoice: React.FC<{
-  opportunity: HubOpportunity;
-  /** The preview's compact form; the full page lists everyone. */
-  compact?: boolean;
-}> = ({ opportunity: o, compact }) => {
+export const LeaderChoice: React.FC<{ opportunity: HubOpportunity }> = ({ opportunity: o }) => {
   const l = o.leader;
   const [changing, setChanging] = useState(false);
-  const [expanded, setExpanded] = useState(!compact);
+  const [expanded, setExpanded] = useState(false);
   const choosing = l.canChoose && (!l.current || changing);
   const { data, isLoading } = useGetHubLeaderOptionsQuery(o.code, { skip: !choosing });
   const [choose, saving] = useChooseHubLeaderMutation();
@@ -155,84 +151,90 @@ export const LeaderChoice: React.FC<{
   }
 
   const others = people.filter(p => !p.current);
-  const box = compact
-    ? "border border-solid border-[#ffd7d9] bg-[#fff1f1] p-3"
-    : "border-2 border-solid border-primary-500 bg-white p-4";
+  const suggestedOnes = others.filter(p => p.suggested);
+  const listed = expanded || suggestedOnes.length === 0 ? others : suggestedOnes;
+  const name = pickedPerson?.name ?? c.leader.someoneElse;
+  const row =
+    "flex cursor-pointer items-center gap-2.5 border border-solid px-3 py-2.5 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-primary-500";
   return (
-    <section className={`flex flex-col gap-2 ${box}`} data-testid="opportunity-leader">
-      <p
-        className={`m-0 text-sm font-semibold ${compact ? "text-[#a2191f]" : "text-typography-900"}`}
-      >
-        {l.current ? c.leader.change : compact ? c.leader.needs : c.leader.choose}
-      </p>
+    <section
+      aria-label={c.leader.choose}
+      className="flex flex-col gap-3 border-2 border-solid border-primary-500 bg-white p-5"
+      data-testid="opportunity-leader"
+    >
+      <h2 className="m-0 text-[18px] font-medium text-typography-900">
+        {l.current ? c.leader.change : c.leader.choose}
+      </h2>
+      <p className="m-0 text-[14px] leading-normal text-typography-700">{c.leader.intro}</p>
       {isLoading ? (
         <p className="m-0 text-[13px] text-typography-700">{c.leader.loading}</p>
       ) : others.length === 0 ? (
         <p className="m-0 text-[13px] text-typography-700">{c.leader.nobody}</p>
-      ) : compact && !expanded && suggested ? (
-        <>
-          <div className="flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              className={primaryButton}
-              disabled={saving.isLoading}
-              onClick={() => make(suggested.userId, suggested.name)}
-            >
-              {c.leader.make(suggested.name ?? "them")}
-            </button>
-            <button type="button" className={linkButton} onClick={() => setExpanded(true)}>
-              {c.leader.someoneElse}
-            </button>
-          </div>
-          <p className="m-0 text-xs text-typography-700">
-            {c.leader.suggested(suggested.name ?? "them", suggested.why)}
-          </p>
-        </>
       ) : (
         <>
-          <fieldset className="m-0 flex flex-col gap-1 border-0 p-0">
-            <legend className="mb-1 p-0 text-xs text-typography-700">
-              {others.some(p => p.suggested) ? c.leader.suggestedFrom : c.leader.others}
+          <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
+            <legend className="mb-1 p-0 text-[13px] text-typography-700">
+              {suggestedOnes.length ? c.leader.suggestedFrom : c.leader.others}
             </legend>
-            {others.map(p => (
-              <label key={p.userId} className="flex cursor-pointer items-start gap-2 text-sm">
+            {listed.map(p => {
+              const on = pickedId === p.userId;
+              return (
+                <label
+                  key={p.userId}
+                  className={`${row} ${on ? "border-primary-500 bg-[#edf5ff]" : "border-[#c6c6c6] bg-white"}`}
+                >
+                  <input
+                    type="radio"
+                    name={`leader-${o.code}`}
+                    checked={on}
+                    onChange={() => setPicked(p.userId)}
+                  />
+                  <span className="flex-1 text-[14px] text-typography-900">
+                    {p.name ?? "Someone"}
+                  </span>
+                  {p.why && <span className="text-xs text-typography-700">{p.why}</span>}
+                </label>
+              );
+            })}
+            {!expanded && suggestedOnes.length > 0 && others.length > suggestedOnes.length && (
+              <label className={`${row} border-[#c6c6c6] bg-white`}>
                 <input
                   type="radio"
                   name={`leader-${o.code}`}
-                  checked={pickedId === p.userId}
-                  onChange={() => setPicked(p.userId)}
-                  className="mt-1"
+                  checked={false}
+                  onChange={() => setExpanded(true)}
                 />
-                <span className="flex flex-col">
-                  <span className="text-typography-900">{p.name ?? "Someone"}</span>
-                  {p.why && <span className="text-xs text-typography-700">{p.why}</span>}
+                <span className="flex-1 text-[14px] text-typography-900">
+                  {c.leader.someoneElse}
                 </span>
               </label>
-            ))}
+            )}
           </fieldset>
-          <p className="m-0 text-xs text-typography-700">{c.leader.next}</p>
-          <div className="flex flex-wrap items-center gap-3">
+          <p className="m-0 bg-[#f4f4f4] px-3 py-2.5 text-[13px] text-typography-700">
+            {c.leader.nextNamed(name)}
+          </p>
+          <button
+            type="button"
+            className="min-h-12 cursor-pointer border-0 bg-primary-500 text-[14px] text-white disabled:cursor-not-allowed disabled:opacity-50"
+            disabled={!pickedPerson || saving.isLoading}
+            onClick={() => pickedPerson && make(pickedPerson.userId, pickedPerson.name)}
+          >
+            {c.leader.make(pickedPerson?.name ?? "them")}
+          </button>
+          {l.current && (
             <button
               type="button"
-              className={primaryButton}
-              disabled={!pickedPerson || saving.isLoading}
-              onClick={() => pickedPerson && make(pickedPerson.userId, pickedPerson.name)}
+              className={`${linkButton} self-start`}
+              onClick={() => setChanging(false)}
             >
-              {c.leader.make(pickedPerson?.name ?? "them")}
+              {c.leader.cancel}
             </button>
-            {l.current && (
-              <button type="button" className={linkButton} onClick={() => setChanging(false)}>
-                {c.leader.cancel}
-              </button>
-            )}
-          </div>
+          )}
         </>
       )}
-      {!compact && (
-        <p className="m-0 text-xs text-typography-700">
-          {l.asBackup ? c.leader.asBackup : (c.leader.why[l.decider.reason] ?? "")}
-        </p>
-      )}
+      <p className="m-0 text-xs text-typography-700">
+        {l.asBackup ? c.leader.asBackup : (c.leader.why[l.decider.reason] ?? "")}
+      </p>
     </section>
   );
 };
