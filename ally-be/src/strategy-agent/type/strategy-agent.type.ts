@@ -163,3 +163,7 @@ export interface StrategyTargetRecommendation extends StrategyTargetFocus {
   count: number;
   at: string;
 }
+
+/** Which engine runs a run kind (port chunk 15): in-process (`be`) or LangGraph in ally-ai (`ai`). */
+export type StrategyEngine = 'be' | 'ai';
+export type StrategyEngines = Partial<Record<string, StrategyEngine>>;

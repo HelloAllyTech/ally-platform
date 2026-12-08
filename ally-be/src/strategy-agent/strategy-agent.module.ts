@@ -16,6 +16,7 @@ import { StrategyAgentController } from './controller/strategy-agent.controller'
 import { StrategyTargetsController } from './controller/strategy-targets.controller';
 import { STRATEGY_AGENT_ENTITIES } from './entity';
 import { StrategyAgentGateway } from './gateway/strategy-agent.gateway';
+import { StrategyAiEngineService } from './service/strategy-ai-engine.service';
 import { StrategyAccessService } from './service/strategy-access.service';
 import { StrategyAgentBudgetService } from './service/strategy-agent-budget.service';
 import { StrategyAgentSettingsService } from './service/strategy-agent-settings.service';
@@ -87,6 +88,7 @@ import { StrategyToolsService } from './tools/strategy-tools.service';
     StrategySchedulerService,
     StrategyViewService,
     StrategyTargetsService,
+    StrategyAiEngineService,
   ],
   exports: [StrategyDocumentService, StrategyModelService],
 })

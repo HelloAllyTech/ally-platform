@@ -86,6 +86,13 @@ const kindsOf = (lane: number): StrategyRunKind[] =>
       ? [...TARGET_KINDS]
       : HEAVY_KINDS;
 
+/**
+ * Thrown when the run could not reach its engine (ally-ai down, a timeout, a deploy). The run is
+ * left `running` with its heartbeat stopped, so the reaper resumes it (same run id, so ally-ai
+ * continues the same checkpointed thread) or abandons it after MAX_RESUMES.
+ */
+export class StrategyRunInterrupted extends Error {}
+
 /** Thrown by a step when the ledger refuses: ends the run as `budget`, keeping its work. */
 export class StrategyBudgetStop extends Error {
   constructor(message = 'The run reached its budget cap.') {
@@ -108,6 +115,8 @@ const errorText = (error: unknown) =>
 export class StrategyRunService {
   private readonly logger = LoggerService.getInstance(StrategyRunService.name);
   private readonly handlers = new Map<StrategyRunKind, StrategyRunHandler>();
+  /** The `ai` engine's handlers (port chunk 15 on), used only when settings move a kind to `ai`. */
+  private readonly aiHandlers = new Map<StrategyRunKind, StrategyRunHandler>();
   private readonly draining = new Set<number>();
   private readonly scheduled: Array<() => Promise<void>> = [];
   private ticking = false;
@@ -125,6 +134,25 @@ export class StrategyRunService {
 
   register(kind: StrategyRunKind, handler: StrategyRunHandler): void {
     this.handlers.set(kind, handler);
+  }
+
+  /** The LangGraph engine's handler for a kind; runs only while settings put the kind on `ai`. */
+  registerAi(kind: StrategyRunKind, handler: StrategyRunHandler): void {
+    this.aiHandlers.set(kind, handler);
+  }
+
+  /**
+   * The engine a run uses, fixed for the run's life: a resumed run keeps the engine it started
+   * on (recorded in its checkpoint), so a `be` run is never given a gateway token and an `ai`
+   * run's thread is never redone in-process.
+   */
+  private async engineOf(run: StrategyRun): Promise<'be' | 'ai'> {
+    const recorded = (run.checkpoint as Record<string, unknown> | null)?.engine;
+    if (recorded === 'ai' || recorded === 'be') {
+      return recorded === 'ai' && this.aiHandlers.has(run.kind) ? 'ai' : 'be';
+    }
+    if (!this.aiHandlers.has(run.kind)) return 'be';
+    return this.settings.engineFor(run.kind);
   }
 
   /** A hook the scheduler adds: called on every tick, before draining. */
@@ -320,7 +348,11 @@ export class StrategyRunService {
 
   /** Run one pending run to an end state. Exposed for tests and the eval harness. */
   async execute(run: StrategyRun): Promise<StrategyRun> {
-    const handler = this.handlers.get(run.kind);
+    const engine = await this.engineOf(run);
+    const handler =
+      engine === 'ai'
+        ? this.aiHandlers.get(run.kind)
+        : this.handlers.get(run.kind);
     if (!handler) {
       await this.finish(
         run.id,
@@ -354,6 +386,13 @@ export class StrategyRunService {
     if (!claimed.affected) return run;
     this.events.emit({ type: 'state.updated' });
     const fresh = (await this.runs.findOne({ where: { id: run.id } }))!;
+    if (engine === 'ai' && fresh.checkpoint?.engine !== 'ai') {
+      fresh.checkpoint = { ...(fresh.checkpoint ?? {}), engine: 'ai' };
+      await this.runs.update(
+        { id: run.id },
+        { checkpoint: fresh.checkpoint as never },
+      );
+    }
     // Spend already booked by earlier attempts of this run counts against its cap.
     const ledger = new StrategyRunLedger(
       Math.max(
@@ -430,6 +469,14 @@ export class StrategyRunService {
       if (outcome && outcome.status === 'budget')
         status = StrategyRunStatus.BUDGET;
     } catch (thrown) {
+      if (thrown instanceof StrategyRunInterrupted) {
+        // Left running with its heartbeat stopped: the reaper resumes or abandons it.
+        clearInterval(heartbeat);
+        this.logger.warn(
+          `[STRATEGY_AGENT] ${run.kind} run ${run.id} interrupted: ${errorText(thrown)}`,
+        );
+        return fresh;
+      }
       status =
         thrown instanceof StrategyBudgetStop
           ? StrategyRunStatus.BUDGET

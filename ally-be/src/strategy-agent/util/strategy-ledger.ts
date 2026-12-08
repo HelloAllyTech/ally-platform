@@ -111,6 +111,14 @@ export class StrategyRunLedger implements StrategySpendGate {
     this.open.delete(reservation.id);
   }
 
+  /**
+   * Book model spend another process already made (a run on the `ai` engine reports what its calls
+   * cost; ally-ai held each call to the cap it was sent). Booked even past the cap: it was spent.
+   */
+  bookModelSpend(usd: number): void {
+    this.spentUsd += Math.max(0, Number.isFinite(usd) ? usd : 0);
+  }
+
   /** Book an external cost if it fits; false (and nothing booked) when it would pass the cap. */
   charge(usd: number): boolean {
     const amount = round4(Math.max(0, usd));

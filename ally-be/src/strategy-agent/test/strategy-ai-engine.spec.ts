@@ -1,0 +1,284 @@
+import axios from 'axios';
+import {
+  StrategyAnswerKind,
+  StrategyRunKind,
+  StrategyRunStatus,
+} from '../enum/strategy-agent.enum';
+import {
+  STRATEGY_AI_FAST_TOOLS,
+  StrategyAiEngineService,
+} from '../service/strategy-ai-engine.service';
+import { StrategyAgentSettingsService } from '../service/strategy-agent-settings.service';
+import {
+  StrategyBudgetStop,
+  StrategyRunInterrupted,
+  StrategyRunService,
+} from '../service/strategy-run.service';
+import { StrategyRunLedger } from '../util/strategy-ledger';
+
+jest.mock('axios');
+const post = axios.post as jest.Mock;
+
+/** Port chunk 15: the engine switch, its interrupt path and the `ai` fast-pass handler. */
+function runService(engines: Record<string, string> = {}) {
+  const rows = new Map<string, any>();
+  const runs = {
+    update: jest.fn(async (where: any, patch: any) => {
+      const row = rows.get(where.id);
+      if (!row || (where.status && row.status !== where.status))
+        return { affected: 0 };
+      Object.assign(row, patch);
+      return { affected: 1 };
+    }),
+    findOne: jest.fn(async ({ where }: any) => ({ ...rows.get(where.id) })),
+  };
+  const steps = {
+    create: (v: any) => v,
+    save: jest.fn(async (v: any) => ({ id: 's1', ...v })),
+    update: jest.fn(async () => undefined),
+  };
+  const budget = {
+    admit: jest.fn(async () => ({ allowed: true, capUsd: 1, level: 'normal' })),
+  };
+  const settings = {
+    engineFor: jest.fn(async (kind: string) =>
+      engines[kind] === 'ai' ? 'ai' : 'be',
+    ),
+  };
+  const service = new StrategyRunService(
+    {} as any,
+    runs as any,
+    steps as any,
+    budget as any,
+    settings as any,
+    { emit: jest.fn() } as any,
+  );
+  const add = (id: string, extra: Record<string, unknown> = {}) => {
+    const row = {
+      id,
+      kind: StrategyRunKind.FAST,
+      status: StrategyRunStatus.PENDING,
+      spentUsd: '0',
+      externalSpentUsd: '0',
+      checkpoint: {},
+      ...extra,
+    };
+    rows.set(id, row);
+    return row as any;
+  };
+  return { service, rows, add, settings };
+}
+
+describe('strategy engine switch', () => {
+  it('runs on be unless settings move the kind to ai', async () => {
+    const be = jest.fn(async () => undefined);
+    const ai = jest.fn(async () => undefined);
+    const off = runService();
+    off.service.register(StrategyRunKind.FAST, be);
+    off.service.registerAi(StrategyRunKind.FAST, ai);
+    await off.service.execute(off.add('r1'));
+    expect(be).toHaveBeenCalledTimes(1);
+    expect(ai).not.toHaveBeenCalled();
+    expect(off.rows.get('r1').checkpoint.engine).toBeUndefined();
+
+    const on = runService({ fast: 'ai' });
+    on.service.register(StrategyRunKind.FAST, be);
+    on.service.registerAi(StrategyRunKind.FAST, ai);
+    await on.service.execute(on.add('r2'));
+    expect(ai).toHaveBeenCalledTimes(1);
+    expect(on.rows.get('r2').checkpoint.engine).toBe('ai');
+    expect(on.rows.get('r2').status).toBe(StrategyRunStatus.DONE);
+  });
+
+  it('keeps a resumed run on the engine it started on', async () => {
+    const be = jest.fn(async () => undefined);
+    const ai = jest.fn(async () => undefined);
+    // Flipped to ai while a be run was in flight: it stays on be (it never gets a token).
+    const t = runService({ fast: 'ai' });
+    t.service.register(StrategyRunKind.FAST, be);
+    t.service.registerAi(StrategyRunKind.FAST, ai);
+    await t.service.execute(t.add('r1', { checkpoint: { engine: 'be' } }));
+    expect(be).toHaveBeenCalledTimes(1);
+    // Flipped back to be while an ai run was in flight: it stays on ai.
+    const u = runService();
+    u.service.register(StrategyRunKind.FAST, be);
+    u.service.registerAi(StrategyRunKind.FAST, ai);
+    await u.service.execute(u.add('r2', { checkpoint: { engine: 'ai' } }));
+    expect(ai).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves an interrupted run running for the reaper', async () => {
+    const t = runService({ fast: 'ai' });
+    t.service.registerAi(StrategyRunKind.FAST, async () => {
+      throw new StrategyRunInterrupted('ally-ai unreachable');
+    });
+    await t.service.execute(t.add('r1'));
+    expect(t.rows.get('r1').status).toBe(StrategyRunStatus.RUNNING);
+    expect(t.rows.get('r1').finishedAt).toBeUndefined();
+  });
+});
+
+describe('settings: engines', () => {
+  function settingsWith(row: any) {
+    const repo = {
+      findOne: jest.fn(async () => row),
+      save: jest.fn(async (v: any) => v),
+      create: (v: any) => v,
+    };
+    return new StrategyAgentSettingsService(repo as any);
+  }
+
+  it('moves only kinds with an ai handler, and be clears the entry', async () => {
+    const row: any = { id: 1, engines: {}, models: {} };
+    const s = settingsWith(row);
+    await s.update({ engines: { fast: 'ai' } } as any, 1).catch(() => s);
+    expect(row.engines).toEqual({ fast: 'ai' });
+    expect(await s.engineFor('fast')).toBe('ai');
+    expect(await s.engineFor('deep')).toBe('be');
+    await expect(
+      s.update({ engines: { deep: 'ai' } } as any, 1),
+    ).rejects.toThrow(/can't use the ai engine/);
+    await s.update({ engines: { fast: 'be' } } as any, 1).catch(() => s);
+    expect(row.engines).toEqual({});
+  });
+});
+
+describe('the ai fast pass', () => {
+  const answers = [
+    { id: 'a1', kind: StrategyAnswerKind.ANSWER, snapshot: {} },
+    { id: 'a2', kind: StrategyAnswerKind.SKIP, snapshot: {} },
+  ];
+
+  function build() {
+    const checkpoint = jest.fn(async () => undefined);
+    const passes = {
+      interpreterInput: jest.fn(async () => 'RENDERED'),
+      finishAnswers: jest.fn(async () => undefined),
+    };
+    const tokens = {
+      sign: jest.fn(() => 'TOKEN'),
+      gatewayUrl: () =>
+        'https://api.example.test/api/v1/internal/agent-gateway',
+    };
+    const service = new StrategyAiEngineService(
+      { ai: { apiUrl: 'http://ai', outboundApiKey: 'k' } } as any,
+      tokens as any,
+      { get: async () => ({ models: {}, recheckDays: 90 }) } as any,
+      {
+        unprocessedAnswers: async () => answers,
+        live: async () => [{ id: 'q1', status: 'live', text: 'Q' }],
+        bench: async () => [],
+      } as any,
+      { snapshot: async () => ({}) } as any,
+      {
+        resolveTarget: async () => ({
+          provider: 'openai',
+          model: 'gpt-4.1-mini',
+          fallback: { provider: 'google', model: 'gemini-2.5-flash' },
+        }),
+        loadPrompt: async () => 'SYSTEM',
+      } as any,
+      passes as any,
+      { find: async () => answers } as any,
+    );
+    const ledger = new StrategyRunLedger(0.5);
+    const ctx: any = {
+      run: { id: 'run-1', checkpoint: {} },
+      ledger,
+      level: 'normal',
+      step: async (_n: string, fn: any) => fn(() => undefined),
+      checkpoint,
+    };
+    return { service, ctx, passes, tokens, checkpoint, ledger };
+  }
+
+  beforeEach(() => post.mockReset());
+
+  it('sends the rendered input with a fast-only token, books the cost and finishes', async () => {
+    const t = build();
+    post.mockResolvedValue({
+      data: {
+        status: 'finished',
+        steps: [],
+        refusals: [],
+        estimated_cost_usd: 0.012,
+      },
+    });
+    await t.service.fastPass(t.ctx);
+    expect(t.checkpoint).toHaveBeenCalledWith({
+      engine: 'ai',
+      aiFast: {
+        answerIds: ['a1'],
+        allAnswerIds: ['a1', 'a2'],
+        questionIds: ['q1'],
+      },
+    });
+    expect(t.tokens.sign).toHaveBeenCalledWith({
+      agent: 'strategy_agent',
+      runId: 'run-1',
+      tools: STRATEGY_AI_FAST_TOOLS,
+    });
+    const [url, body, opts] = post.mock.calls[0];
+    expect(url).toBe('http://ai/api/v1/strategy-agent/runs');
+    expect(opts.headers['x-api-key']).toBe('k');
+    expect(body.fast).toEqual({
+      user: 'RENDERED',
+      answer_ids: ['a1'],
+      question_ids: ['q1'],
+    });
+    expect(body.roles.interpreter).toMatchObject({
+      system: 'SYSTEM',
+      model: 'gpt-4.1-mini',
+      backup_model: 'gemini-2.5-flash',
+    });
+    expect(body.cap_usd).toBe(0.5);
+    expect(t.ledger.modelSpent).toBe(0.012);
+    expect(t.passes.finishAnswers).toHaveBeenCalledWith(answers, 90);
+  });
+
+  it('maps budget_spent to a budget stop and failed to an error, finishing nothing', async () => {
+    const t = build();
+    post.mockResolvedValueOnce({
+      data: { status: 'budget_spent', estimated_cost_usd: 0 },
+    });
+    await expect(t.service.fastPass(t.ctx)).rejects.toBeInstanceOf(
+      StrategyBudgetStop,
+    );
+    post.mockResolvedValueOnce({ data: { status: 'failed', error: 'boom' } });
+    await expect(t.service.fastPass(t.ctx)).rejects.toThrow(/boom/);
+    expect(t.passes.finishAnswers).not.toHaveBeenCalled();
+  });
+
+  it('interrupts on a transport failure, and a resumed run reuses its batch', async () => {
+    const t = build();
+    post.mockRejectedValueOnce(Object.assign(new Error('ECONNREFUSED'), {}));
+    await expect(t.service.fastPass(t.ctx)).rejects.toBeInstanceOf(
+      StrategyRunInterrupted,
+    );
+    post.mockRejectedValueOnce({ response: { status: 503 } });
+    await expect(t.service.fastPass(t.ctx)).rejects.toBeInstanceOf(
+      StrategyRunInterrupted,
+    );
+    post.mockRejectedValueOnce({ response: { status: 422 } });
+    await expect(t.service.fastPass(t.ctx)).rejects.not.toBeInstanceOf(
+      StrategyRunInterrupted,
+    );
+
+    t.checkpoint.mockClear();
+    t.ctx.run.checkpoint = {
+      engine: 'ai',
+      aiFast: {
+        answerIds: ['a1'],
+        allAnswerIds: ['a1', 'a2'],
+        questionIds: ['q1'],
+      },
+    };
+    post.mockResolvedValueOnce({
+      data: { status: 'finished', estimated_cost_usd: 0, resumed: true },
+    });
+    await t.service.fastPass(t.ctx);
+    expect(t.checkpoint).not.toHaveBeenCalled();
+    expect(post.mock.calls[post.mock.calls.length - 1][1].run_id).toBe('run-1');
+    expect(t.passes.finishAnswers).toHaveBeenCalledWith(answers, 90);
+  });
+});

@@ -99,6 +99,11 @@ export class StrategySettingsDto {
   @IsOptional()
   @IsNumber()
   targetResearchShare?: number;
+  /** Run kind → `be` or `ai` (LangGraph port). Off (`be`) unless set. */
+  @ApiPropertyOptional() @IsOptional() @IsObject() engines?: Record<
+    string,
+    string
+  >;
 }
 
 /** Target organisations (chunk 12). Unknown filter values are ignored, never refused. */

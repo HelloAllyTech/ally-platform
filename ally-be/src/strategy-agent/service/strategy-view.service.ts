@@ -303,6 +303,7 @@ export class StrategyViewService {
       recheckDays: s.recheckDays,
       paused: s.paused,
       targetResearchShare: Number(s.targetResearchShare ?? 0),
+      engines: s.engines ?? {},
       roles: STRATEGY_ROLE_INFO.map((r) => ({
         role: r.role,
         label: r.label,
