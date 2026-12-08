@@ -1,5 +1,7 @@
 import {
   parseSessionScript,
+  scriptWithSignOff,
+  type SessionScript,
   sessionScriptProblems,
 } from '../../chatbot/sessions/session-script';
 import { alwaysReadProblem } from '../../chatbot/sessions/always-read';
@@ -104,6 +106,8 @@ export interface ConfigWriteOptions {
   /** For an undo or restore: the event this one reverses. */
   undoes?: string | null;
   summary?: string;
+  /** SS1: an owner signing off the guided session (only `session`; see `scriptWithSignOff`). */
+  signOff?: { by: string; at: string };
 }
 
 export interface ConfigWriteResult {
@@ -267,7 +271,12 @@ export class ConfigRegistryService {
         details: { field: name, value: before, version: currentVersion },
       });
     }
-    const parsed = parseValue(field, value);
+    const parsed = withSessionSignOff(
+      field,
+      before,
+      parseValue(field, value),
+      options,
+    );
     if (needsConfirm(field, ctx.live) && !options.confirmed) {
       throw new ConfirmRequired(field, before, parsed, ctx.live);
     }
@@ -969,6 +978,20 @@ export class ConfigRegistryService {
  * service validates on this path (the chatbot update's DTO is bypassed). The owning services
  * validate everything else, as they do for the form.
  */
+/** SS1: a session script's sign-off is the server's to give and keep, never the caller's. */
+function withSessionSignOff(
+  field: ConfigFieldDef,
+  before: unknown,
+  parsed: unknown,
+  options: ConfigWriteOptions,
+): unknown {
+  if (field.name !== 'session' || !parsed) return parsed;
+  return scriptWithSignOff(before, parsed as SessionScript, {
+    signOff: options.signOff,
+    trusted: Boolean(options.undoes),
+  });
+}
+
 export function parseValue(field: ConfigFieldDef, value: unknown): unknown {
   const refuse = (message: string) =>
     new BadRequestException({

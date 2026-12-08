@@ -355,6 +355,37 @@ export function storedSessionScript(value: unknown): SessionScript | null {
   }
 }
 
+/** A script without its sign-off: exactly what an owner reviewed. */
+function reviewed(script: SessionScript): string {
+  const { signedOff: _signedOff, ...rest } = script;
+  void _signedOff;
+  return JSON.stringify(rest);
+}
+
+/**
+ * The sign-off a script being saved carries. A sign-off sent with it is never taken: an owner
+ * gives one through Sign off (`signOff`), and a saved script keeps the stored one only while its
+ * steps and texts are exactly what was reviewed. `trusted` is the server's own earlier value (an
+ * Undo or Restore from History), whose sign-off is kept as recorded.
+ */
+export function scriptWithSignOff(
+  before: unknown,
+  next: SessionScript,
+  {
+    signOff,
+    trusted = false,
+  }: { signOff?: { by: string; at: string }; trusted?: boolean } = {},
+): SessionScript {
+  if (trusted) return next;
+  const { signedOff: _sent, ...script } = next;
+  void _sent;
+  if (signOff) return { ...script, signedOff: signOff };
+  const stored = storedSessionScript(before);
+  return stored?.signedOff && reviewed(stored) === JSON.stringify(script)
+    ? { ...script, signedOff: stored.signedOff }
+    : script;
+}
+
 /** The text a person who stops early gets before the safety step. */
 export function takeawayOf(script: SessionScript): string | null {
   if (script.takeaway) return script.takeaway;

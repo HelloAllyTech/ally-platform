@@ -1,6 +1,7 @@
 import {
   choicesOf,
   parseSessionScript,
+  scriptWithSignOff,
   SessionScriptInvalid,
   sessionScriptProblems,
   storedSessionScript,
@@ -144,5 +145,36 @@ describe('session scripts (SS1 S4)', () => {
         sampleScript({ checkIn: { offer: true, days: 7 } }),
       ),
     ).toEqual([]);
+  });
+});
+
+describe("a session script's sign-off (SS1 S11)", () => {
+  const signed = { by: 'Asha', at: '2026-12-08T10:00:00.000Z' };
+  const script = parseSessionScript(sampleScript());
+  const stored = { ...script, signedOff: signed };
+
+  it('never takes a sign-off sent with the script', () => {
+    const next = parseSessionScript(
+      sampleScript({ signedOff: { by: 'Someone', at: 'now' } }),
+    );
+    expect(scriptWithSignOff(null, next).signedOff).toBeUndefined();
+  });
+
+  it('keeps the stored sign-off only while the script is exactly what was reviewed', () => {
+    expect(scriptWithSignOff(stored, script).signedOff).toEqual(signed);
+    const edited = parseSessionScript(
+      sampleScript({ title: 'A different title' }),
+    );
+    expect(scriptWithSignOff(stored, edited).signedOff).toBeUndefined();
+  });
+
+  it("stamps an owner's sign-off, and trusts an Undo's recorded value", () => {
+    const stamp = { by: 'Ravi', at: '2026-12-09T09:00:00.000Z' };
+    expect(
+      scriptWithSignOff(null, script, { signOff: stamp }).signedOff,
+    ).toEqual(stamp);
+    expect(
+      scriptWithSignOff(null, stored, { trusted: true }).signedOff,
+    ).toEqual(signed);
   });
 });
