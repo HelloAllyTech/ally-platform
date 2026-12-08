@@ -9,7 +9,7 @@ describe('ProductUpdatesService.listPublic', () => {
     summary: 'S',
     kind: 'new',
     surfaces: ['whatsapp'],
-    area: 'WhatsApp assistant',
+    area: 'Good Bots',
     liveAt: new Date('2025-11-20T00:00:00Z'),
   };
   const build = () => {
@@ -27,13 +27,13 @@ describe('ProductUpdatesService.listPublic', () => {
 
   it('passes the product area through to the query', async () => {
     const { service, updateRepository } = build();
-    const result = await service.listPublic({ area: 'WhatsApp assistant' });
+    const result = await service.listPublic({ area: 'Good Bots' });
     expect(updateRepository.findPublic).toHaveBeenCalledWith(
-      expect.objectContaining({ area: 'WhatsApp assistant' }),
+      expect.objectContaining({ area: 'Good Bots' }),
     );
     expect(result.count).toBe(1);
     expect(result.updates[0]).toEqual(
-      expect.objectContaining({ title: 'T', area: 'WhatsApp assistant' }),
+      expect.objectContaining({ title: 'T', area: 'Good Bots' }),
     );
   });
 
