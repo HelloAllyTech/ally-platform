@@ -145,6 +145,18 @@ export class PieceStateService {
     });
   }
 
+  /** The criteria set a piece is pinned to now (the grading tool grades against it; chunk 06). */
+  async pinnedCriteriaSetId(
+    ideaId: string,
+    ideaPieceId: string,
+  ): Promise<string> {
+    return this.store.read(ideaId, async (tx) => {
+      const p = (await tx.pieces()).find((x) => x.id === ideaPieceId);
+      if (!p) throw new NotFoundException(PIECE_NOT_FOUND);
+      return p.criteriaSetId;
+    });
+  }
+
   // ── Pinning (HP5) ────────────────────────────────────────────────────────────
 
   /** "Set up pieces": pins every piece the idea's type uses, at its current criteria version. */

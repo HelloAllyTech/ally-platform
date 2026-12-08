@@ -27,6 +27,7 @@ import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-togg
 import { DICTATION_MAX_BYTES } from 'src/product-roadmap/draft/roadmap-dictation.service';
 import { CaptureDictationService } from '../capture/capture-dictation.service';
 import { CaptureService } from '../capture/capture.service';
+import { InterviewService } from '../interview/interview.service';
 import { PieceStateService } from '../pieces/piece-state.service';
 import {
   ProductHubCaptureDto,
@@ -40,7 +41,8 @@ type AuthedRequest = { user: { id: number } };
 /**
  * Ideas, notes and capture on Hub Home (chunk 04). Every route needs the PRODUCT_HUB toggle
  * (class level) and touches only the caller's own captures; the similar-notes lookup reads Hub
- * rows only. Nothing here starts a job, an interview or a notification.
+ * rows only. "Start the interview" starts the Opportunity case interview (chunk 06) for the caller's
+ * own idea; nothing else here starts a job, and nothing sends a notification.
  */
 @ApiTags('Product Hub')
 @Controller('v1/product-hub/ideas')
@@ -52,6 +54,7 @@ export class ProductHubIdeasController {
     private readonly captures: CaptureService,
     private readonly dictation: CaptureDictationService,
     private readonly pieces: PieceStateService,
+    private readonly interviews: InterviewService,
   ) {}
 
   @Post()
@@ -158,7 +161,7 @@ export class ProductHubIdeasController {
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary:
-      'Not started → In interview, and set up its pieces at the current criteria (no agent runs)',
+      'Not started → In interview, set up its pieces at the current criteria, and start the Opportunity case interview (research first)',
   })
   async startInterview(
     @Param('id', ParseUUIDPipe) id: string,
@@ -167,6 +170,8 @@ export class ProductHubIdeasController {
     const idea = await this.captures.startInterview(req.user.id, id);
     // Pins the pieces its type uses (chunk 05, HP5). An idea with no type yet pins later.
     await this.pieces.pinIfReady(req.user.id, id);
+    // Chunk 06: the Opportunity case interview starts (quietly does nothing when it can't).
+    await this.interviews.startIfReady(req.user.id, id);
     return idea;
   }
 

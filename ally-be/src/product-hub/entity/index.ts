@@ -5,6 +5,8 @@ import { ProductHubCriterion } from './product-hub-criterion.entity';
 import { ProductHubCriterionEvidence } from './product-hub-criterion-evidence.entity';
 import { ProductHubDecisionRow } from './product-hub-decision.entity';
 import { ProductHubIdeaLink } from './product-hub-idea-link.entity';
+import { ProductHubInterviewQuestion } from './product-hub-interview-question.entity';
+import { ProductHubInterviewRun } from './product-hub-interview-run.entity';
 import { ProductHubIdeaPiece } from './product-hub-idea-piece.entity';
 import { ProductHubIdea } from './product-hub-idea.entity';
 import { ProductHubExpertiseTag } from './product-hub-expertise-tag.entity';
@@ -29,6 +31,8 @@ export {
   ProductHubIdea,
   ProductHubIdeaLink,
   ProductHubIdeaPiece,
+  ProductHubInterviewQuestion,
+  ProductHubInterviewRun,
   ProductHubMatrixCell,
   ProductHubMatrixVersion,
   ProductHubPersonExpertise,
@@ -58,6 +62,8 @@ export const PRODUCT_HUB_ENTITIES = [
   ProductHubIdea,
   ProductHubIdeaLink,
   ProductHubIdeaPiece,
+  ProductHubInterviewQuestion,
+  ProductHubInterviewRun,
   ProductHubCriterionEvidence,
   ProductHubPieceEvent,
 ];

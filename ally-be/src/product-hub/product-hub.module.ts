@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { AgentGatewayModule } from 'src/agent-gateway/agent-gateway.module';
 import { LlmUsageModule } from 'src/analytics/llm-usage.module';
+import { BuilderModule } from 'src/builder/builder.module';
 import { LlmModule } from 'src/llm/llm.module';
 import { LlmAgentModule } from 'src/llm-agent/llm-agent.module';
 import { PromptModule } from 'src/prompt/prompt.module';
@@ -12,6 +14,7 @@ import {
   CAPTURE_UNDERSTANDER,
   CaptureUnderstander,
 } from './capture/capture.understander';
+import { ProductHubInterviewController } from './controller/product-hub-interview.controller';
 import { ProductHubIdeasController } from './controller/product-hub-ideas.controller';
 import { ProductHubPiecesController } from './controller/product-hub-pieces.controller';
 import { ProductHubOldRoadmapController } from './controller/product-hub-old-roadmap.controller';
@@ -25,6 +28,13 @@ import {
   UnavailableGradingJudge,
 } from './pieces/piece-grading.judge';
 import { PieceStateService } from './pieces/piece-state.service';
+import {
+  INTERVIEW_AI,
+  InterviewAiClient,
+} from './interview/interview-ai.client';
+import { InterviewGatewayTools } from './interview/interview-gateway-tools.service';
+import { InterviewService } from './interview/interview.service';
+import { INTERVIEW_STORE, InterviewStore } from './interview/interview.store';
 import { PIECE_STORE, PieceStore } from './pieces/pieces.store';
 import { ProductHubAccessService } from './service/product-hub-access.service';
 import { ProductHubSettingsService } from './service/product-hub-settings.service';
@@ -36,6 +46,8 @@ import { ProductHubSettingsService } from './service/product-hub-settings.servic
  * Chunk 04: ideas, notes and capture on Home (`product_hub_ideas`, `_idea_links`).
  * Chunk 05: piece state and locking (`product_hub_idea_pieces`, `_criterion_evidence`,
  * `_piece_events`).
+ * Chunk 06: the Opportunity case interview (`product_hub_interview_runs`, `_questions`) and the
+ * Idea agent's tools on the shared agent gateway.
  * FeatureToggleService comes from the global authorization module.
  */
 @Module({
@@ -45,12 +57,16 @@ import { ProductHubSettingsService } from './service/product-hub-settings.servic
     LlmAgentModule,
     PromptModule,
     LlmUsageModule,
+    // Chunk 06: the Idea agent's tools on the shared gateway, and the shared code tools.
+    AgentGatewayModule,
+    BuilderModule,
   ],
   controllers: [
     ProductHubSettingsController,
     ProductHubOldRoadmapController,
     ProductHubIdeasController,
     ProductHubPiecesController,
+    ProductHubInterviewController,
   ],
   providers: [
     ProductHubAccessService,
@@ -70,6 +86,11 @@ import { ProductHubSettingsService } from './service/product-hub-settings.servic
     { provide: PIECE_STORE, useClass: PieceStore },
     { provide: PIECE_GRADING_JUDGE, useClass: UnavailableGradingJudge },
     PieceStateService,
+    // Chunk 06: the Opportunity case interview (ally-ai runs the Idea agent; state lives here).
+    { provide: INTERVIEW_STORE, useClass: InterviewStore },
+    { provide: INTERVIEW_AI, useClass: InterviewAiClient },
+    InterviewService,
+    InterviewGatewayTools,
   ],
   exports: [ProductHubSettingsService, ProductHubAccessService],
 })

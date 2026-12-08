@@ -2228,6 +2228,64 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     configPath: 'openai.transcriptionModel',
   },
   {
+    id: 'product-hub-interview-questions',
+    task: LlmTask.PRODUCT_HUB_INTERVIEW,
+    runtime: LlmRuntime.ALLY_AI,
+    tier: LlmModelTier.FAST,
+    trigger:
+      "The Product Hub toggle holder starts an idea's interview or answers one of its question cards (Not sure and Skip too)",
+    detail:
+      "The Idea agent's question drafter on the shared question engine (app/core/product_hub): one " +
+      "structured call drafts candidate questions for the Opportunity case's unmet criteria; research " +
+      'pre-checks the look-up-able ones and code ranks them; one card reaches the owner. ally-be checks ' +
+      'every card (format, a real gap, not asked before, not answered by research). Each run is capped ' +
+      '($0.30 deep, $0.12 fast) and each person at $3 an IST day, in ally-be code.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-4o-mini',
+    configuredBy:
+      'LLM_FAST_MODEL, resolved by ally-be (the prompt row wins) and sent with the run',
+    promptOverride: 'product_hub_interview_questions',
+  },
+  {
+    id: 'product-hub-interview-researcher',
+    task: LlmTask.PRODUCT_HUB_INTERVIEW,
+    runtime: LlmRuntime.ALLY_AI,
+    tier: LlmModelTier.FAST,
+    trigger:
+      'A deep pass (an interview starting or retried) and the question pre-check on later passes',
+    detail:
+      'The shared researcher: a read-only tool loop (at most 8 calls) over the code catalogue, code ' +
+      'search and the developer wiki through the agent gateway, ending in submit_findings. No ' +
+      'learner, end-person or Roadmap data is reachable (the Idea agent allowlist). Inside the ' +
+      "interview run's cap.",
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-4o-mini',
+    configuredBy:
+      'LLM_FAST_MODEL, resolved by ally-be (the prompt row wins) and sent with the run',
+    promptOverride: 'product_hub_interview_researcher',
+  },
+  {
+    id: 'product-hub-grade-piece',
+    task: LlmTask.PRODUCT_HUB_GRADE_PIECE,
+    runtime: LlmRuntime.ALLY_AI,
+    tier: LlmModelTier.FAST,
+    trigger: 'Every interview run, after research or an answer',
+    detail:
+      'The grading judge on the shared critic, on a different provider from the question drafter: ' +
+      "grades each of the piece's criteria as met, partly met or missing with exact quotes from Hub " +
+      "sources (the idea's words, linked ideas, the owner's answers, research findings). ally-be " +
+      'keeps only quotes found word for word in the named source, applies the evidence rule and ' +
+      'decides the lock (recordJudgeResult). No verdict means nothing changes.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'gemini',
+    defaultModel: 'gemini-2.5-flash',
+    configuredBy:
+      'The prompt row, else the FAST tier; moved to another provider than the drafter by ally-be',
+    promptOverride: 'product_hub_grade_piece',
+  },
+  {
     id: 'image-studio-compose',
     task: LlmTask.IMAGE_STUDIO_COMPOSE,
     runtime: LlmRuntime.ALLY_BE,

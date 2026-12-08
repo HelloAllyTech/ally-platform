@@ -16,6 +16,7 @@ import { FeatureToggleService } from 'src/authorization/service/feature-toggle.s
 import { UserRole } from 'src/common/constants/user.constants';
 import { RoadmapDraftController } from 'src/product-roadmap/draft/roadmap-draft.controller';
 import { ProductHubIdeasController } from '../controller/product-hub-ideas.controller';
+import { ProductHubInterviewController } from '../controller/product-hub-interview.controller';
 import { ProductHubPiecesController } from '../controller/product-hub-pieces.controller';
 import { ProductHubOldRoadmapController } from '../controller/product-hub-old-roadmap.controller';
 import { ProductHubSettingsController } from '../controller/product-hub-settings.controller';
@@ -81,6 +82,8 @@ describe('Product Hub with the toggle off', () => {
     ...routesOf(ProductHubIdeasController),
     // Piece state and locking (chunk 05).
     ...routesOf(ProductHubPiecesController),
+    // The Opportunity case interview (chunk 06).
+    ...routesOf(ProductHubInterviewController),
   ];
 
   it.each([
@@ -216,6 +219,47 @@ describe('Product Hub with the toggle off', () => {
     expect(controllers).not.toMatch(
       /applyJudgeGrades|recordJudgeResult|recordFromCheck|proposeReopen|PIECE_GRADING_JUDGE/,
     );
+  });
+
+  it('interview routes open with PRODUCT_HUB alone, and refuse without it (chunk 06)', async () => {
+    for (const route of ['view', 'start', 'answer', 'notSure', 'skip']) {
+      await expect(
+        guardFor(
+          { [FeatureToggleKey.PRODUCT_HUB]: false },
+          UserRole.SUPER_DUPER_ADMIN,
+        ).canActivate(context(ProductHubInterviewController, route)),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      await expect(
+        guardFor(
+          { [FeatureToggleKey.PRODUCT_HUB]: true },
+          UserRole.PLATFORM_ADMIN,
+        ).canActivate(context(ProductHubInterviewController, route)),
+      ).resolves.toBe(true);
+    }
+  });
+
+  it("only the Idea agent's gateway tools reach the judge's and agents' paths (chunk 06)", () => {
+    const root = path.join(__dirname, '..');
+    const reaching: string[] = [];
+    const walk = (dir: string) => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) walk(full);
+        else if (
+          entry.name.endsWith('.ts') &&
+          !entry.name.endsWith('.spec.ts') &&
+          !full.includes(`${path.sep}pieces${path.sep}`) &&
+          /\.(recordJudgeResult|proposeReopen|applyJudgeGrades|recordFromCheck)\(/.test(
+            fs.readFileSync(full, 'utf8'),
+          )
+        )
+          reaching.push(path.relative(root, full));
+      }
+    };
+    walk(root);
+    expect(reaching).toEqual([
+      path.join('interview', 'interview-gateway-tools.service.ts'),
+    ]);
   });
 
   it('adds no scheduled job, queue consumer or outbound message to anyone', () => {

@@ -1,0 +1,309 @@
+import { Injectable } from '@nestjs/common';
+import { DataSource } from 'typeorm';
+import type { IdeaState } from '../capture/capture.constants';
+import type {
+  InterviewPass,
+  InterviewRunStatus,
+  InterviewTrigger,
+  QuestionStatus,
+} from './interview.constants';
+import type { QuestionFacts, ResearchFinding } from './interview.rules';
+
+export interface InterviewIdea {
+  id: string;
+  ownerUserId: number;
+  state: IdeaState;
+  title: string;
+  words: string;
+}
+
+export interface QuestionRow extends QuestionFacts {
+  ideaPieceId: string;
+  runId: string | null;
+  why: string;
+  researchNote: string | null;
+  format: string;
+  options: { label: string; consequence?: string }[];
+}
+
+export interface RunRow {
+  id: string;
+  ideaId: string;
+  ideaPieceId: string;
+  pass: InterviewPass;
+  trigger: InterviewTrigger;
+  status: InterviewRunStatus;
+  startedByUserId: number | null;
+  capUsd: number;
+  costUsd: number;
+  outcome: Record<string, unknown> | null;
+  error: string | null;
+  createdAt: Date;
+  finishedAt: Date | null;
+}
+
+export interface NewRun {
+  ideaId: string;
+  ideaPieceId: string;
+  pass: InterviewPass;
+  trigger: InterviewTrigger;
+  startedByUserId: number;
+  capUsd: number;
+}
+
+export interface NewQuestion {
+  ideaId: string;
+  ideaPieceId: string;
+  runId: string;
+  criterionKeys: string[];
+  text: string;
+  why: string;
+  researchNote: string | null;
+  format: string;
+  options: { label: string; consequence?: string }[];
+}
+
+/** Interview state (HP4). Writes go only to `product_hub_interview_runs` and `_questions`. */
+export interface InterviewStorePort {
+  idea(ideaId: string): Promise<InterviewIdea | null>;
+  linked(
+    ideaId: string,
+  ): Promise<{ id: string; title: string; words: string }[]>;
+  questions(ideaId: string): Promise<QuestionRow[]>;
+  research(ideaId: string): Promise<ResearchFinding[]>;
+  runs(ideaId: string, limit: number): Promise<RunRow[]>;
+  run(runId: string): Promise<RunRow | null>;
+  /** Null when another run is running on the idea (one writer per idea). */
+  insertRun(row: NewRun): Promise<string | null>;
+  finishRun(
+    runId: string,
+    patch: {
+      status: Exclude<InterviewRunStatus, 'running'>;
+      costUsd: number;
+      steps: Record<string, unknown>[];
+      outcome: Record<string, unknown> | null;
+      error: string | null;
+    },
+  ): Promise<void>;
+  /** Marks runs still `running` past `before` as failed (their process died). */
+  reapStale(ideaId: string, before: Date): Promise<number>;
+  /** Appends findings to the run's research. */
+  appendResearch(runId: string, findings: ResearchFinding[]): Promise<void>;
+  researchCount(runId: string): Promise<number>;
+  appendToolCall(runId: string, call: Record<string, unknown>): Promise<void>;
+  /** Null when a card is already waiting on the idea (one card at a time). */
+  insertQuestion(row: NewQuestion): Promise<string | null>;
+  /** Only an `asked` card can be answered; false otherwise. */
+  settleQuestion(
+    ideaId: string,
+    questionId: string,
+    status: Exclude<QuestionStatus, 'asked' | 'withdrawn'>,
+    answer: string | null,
+    userId: number,
+  ): Promise<boolean>;
+  withdrawAsked(ideaId: string): Promise<void>;
+  /** USD this person's interview runs spent since `since`, counting running runs at their cap. */
+  spentSince(userId: number, since: Date): Promise<number>;
+}
+
+export const INTERVIEW_STORE = Symbol('INTERVIEW_STORE');
+
+const RUN_SELECT = `SELECT "id", "ideaId", "ideaPieceId", "pass", "trigger", "status", "startedByUserId",
+  "capUsd"::float AS "capUsd", "costUsd"::float AS "costUsd", "outcome", "error", "createdAt", "finishedAt"
+  FROM "product_hub_interview_runs"`;
+
+const isUniqueViolation = (e: unknown): boolean =>
+  (e as { code?: string })?.code === '23505';
+
+@Injectable()
+export class InterviewStore implements InterviewStorePort {
+  constructor(private readonly db: DataSource) {}
+
+  async idea(ideaId: string): Promise<InterviewIdea | null> {
+    const [row] = await this.db.query(
+      `SELECT "id", "ownerUserId", "state", "title", "words" FROM "product_hub_ideas"
+        WHERE "id" = $1 AND "archivedAt" IS NULL`,
+      [ideaId],
+    );
+    return row ?? null;
+  }
+
+  async linked(ideaId: string) {
+    return this.db.query(
+      `SELECT i."id", i."title", i."words"
+         FROM "product_hub_idea_links" l
+         JOIN "product_hub_ideas" i ON i."id" = l."linkedId" AND i."archivedAt" IS NULL
+        WHERE l."ideaId" = $1
+        ORDER BY i."createdAt"`,
+      [ideaId],
+    );
+  }
+
+  async questions(ideaId: string): Promise<QuestionRow[]> {
+    return this.db.query(
+      `SELECT "id", "ideaPieceId", "runId", "criterionKeys", "text", "why", "researchNote", "format",
+              "options", "status", "answer", "createdAt", "answeredAt"
+         FROM "product_hub_interview_questions" WHERE "ideaId" = $1 ORDER BY "createdAt"`,
+      [ideaId],
+    );
+  }
+
+  async research(ideaId: string): Promise<ResearchFinding[]> {
+    const rows: { research: ResearchFinding[] }[] = await this.db.query(
+      `SELECT "research" FROM "product_hub_interview_runs"
+        WHERE "ideaId" = $1 ORDER BY "createdAt"`,
+      [ideaId],
+    );
+    return rows.flatMap((r) => (Array.isArray(r.research) ? r.research : []));
+  }
+
+  async runs(ideaId: string, limit: number): Promise<RunRow[]> {
+    return this.db.query(
+      `${RUN_SELECT} WHERE "ideaId" = $1 ORDER BY "createdAt" DESC LIMIT $2`,
+      [ideaId, limit],
+    );
+  }
+
+  async run(runId: string): Promise<RunRow | null> {
+    const [row] = await this.db.query(`${RUN_SELECT} WHERE "id" = $1`, [runId]);
+    return row ?? null;
+  }
+
+  async insertRun(row: NewRun): Promise<string | null> {
+    try {
+      const [out] = await this.db.query(
+        `INSERT INTO "product_hub_interview_runs"
+           ("ideaId", "ideaPieceId", "pass", "trigger", "startedByUserId", "capUsd")
+         VALUES ($1, $2, $3, $4, $5, $6) RETURNING "id"`,
+        [
+          row.ideaId,
+          row.ideaPieceId,
+          row.pass,
+          row.trigger,
+          row.startedByUserId,
+          row.capUsd,
+        ],
+      );
+      return out.id;
+    } catch (e) {
+      if (isUniqueViolation(e)) return null;
+      throw e;
+    }
+  }
+
+  async finishRun(
+    runId: string,
+    patch: Parameters<InterviewStorePort['finishRun']>[1],
+  ): Promise<void> {
+    await this.db.query(
+      `UPDATE "product_hub_interview_runs"
+          SET "status" = $2, "costUsd" = $3, "steps" = $4::jsonb, "outcome" = $5::jsonb,
+              "error" = $6, "finishedAt" = now()
+        WHERE "id" = $1 AND "status" = 'running'`,
+      [
+        runId,
+        patch.status,
+        patch.costUsd,
+        JSON.stringify(patch.steps),
+        patch.outcome ? JSON.stringify(patch.outcome) : null,
+        patch.error,
+      ],
+    );
+  }
+
+  async reapStale(ideaId: string, before: Date): Promise<number> {
+    const rows = await this.db.query(
+      `UPDATE "product_hub_interview_runs"
+          SET "status" = 'failed', "error" = 'Stopped without finishing.', "finishedAt" = now()
+        WHERE "ideaId" = $1 AND "status" = 'running' AND "createdAt" < $2
+        RETURNING "id"`,
+      [ideaId, before],
+    );
+    return Array.isArray(rows?.[0]) ? rows[0].length : (rows?.length ?? 0);
+  }
+
+  async researchCount(runId: string): Promise<number> {
+    const [row] = await this.db.query(
+      `SELECT jsonb_array_length("research") AS n FROM "product_hub_interview_runs" WHERE "id" = $1`,
+      [runId],
+    );
+    return Number(row?.n ?? 0);
+  }
+
+  async appendResearch(runId: string, findings: ResearchFinding[]) {
+    if (!findings.length) return;
+    await this.db.query(
+      `UPDATE "product_hub_interview_runs" SET "research" = "research" || $2::jsonb WHERE "id" = $1`,
+      [runId, JSON.stringify(findings)],
+    );
+  }
+
+  async appendToolCall(runId: string, call: Record<string, unknown>) {
+    await this.db.query(
+      `UPDATE "product_hub_interview_runs" SET "toolCalls" = "toolCalls" || $2::jsonb WHERE "id" = $1`,
+      [runId, JSON.stringify([call])],
+    );
+  }
+
+  async insertQuestion(row: NewQuestion): Promise<string | null> {
+    try {
+      const [out] = await this.db.query(
+        `INSERT INTO "product_hub_interview_questions"
+           ("ideaId", "ideaPieceId", "runId", "criterionKeys", "text", "why", "researchNote",
+            "format", "options")
+         VALUES ($1, $2, $3, $4::text[], $5, $6, $7, $8, $9::jsonb) RETURNING "id"`,
+        [
+          row.ideaId,
+          row.ideaPieceId,
+          row.runId,
+          row.criterionKeys,
+          row.text,
+          row.why,
+          row.researchNote,
+          row.format,
+          JSON.stringify(row.options),
+        ],
+      );
+      return out.id;
+    } catch (e) {
+      if (isUniqueViolation(e)) return null;
+      throw e;
+    }
+  }
+
+  async settleQuestion(
+    ideaId: string,
+    questionId: string,
+    status: Exclude<QuestionStatus, 'asked' | 'withdrawn'>,
+    answer: string | null,
+    userId: number,
+  ): Promise<boolean> {
+    const rows = await this.db.query(
+      `UPDATE "product_hub_interview_questions"
+          SET "status" = $3, "answer" = $4, "answeredByUserId" = $5, "answeredAt" = now()
+        WHERE "id" = $2 AND "ideaId" = $1 AND "status" = 'asked'
+        RETURNING "id"`,
+      [ideaId, questionId, status, answer, userId],
+    );
+    const list = Array.isArray(rows?.[0]) ? rows[0] : rows;
+    return Array.isArray(list) && list.length > 0;
+  }
+
+  async withdrawAsked(ideaId: string): Promise<void> {
+    await this.db.query(
+      `UPDATE "product_hub_interview_questions" SET "status" = 'withdrawn'
+        WHERE "ideaId" = $1 AND "status" = 'asked'`,
+      [ideaId],
+    );
+  }
+
+  async spentSince(userId: number, since: Date): Promise<number> {
+    const [row] = await this.db.query(
+      `SELECT COALESCE(SUM(CASE WHEN "status" = 'running' THEN "capUsd" ELSE "costUsd" END), 0)::float AS usd
+         FROM "product_hub_interview_runs"
+        WHERE "startedByUserId" = $1 AND "createdAt" >= $2`,
+      [userId, since],
+    );
+    return Number(row?.usd ?? 0);
+  }
+}

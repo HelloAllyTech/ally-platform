@@ -1156,6 +1156,48 @@ export const PRODUCT_HUB_UNDERSTAND_CAPTURE = definePrompt(
   },
 );
 
+/** src/prompts/product_hub/interview_questions.txt */
+export const PRODUCT_HUB_INTERVIEW_QUESTIONS = definePrompt(
+  'product_hub_interview_questions',
+  {},
+  {
+    name: 'Product Hub: interview questions',
+    description:
+      "The Idea agent's question drafter (the shared question engine, in ally-ai): candidate questions for an idea's open criteria, with formats and the ranker's scores. Code checks every card before it reaches the owner.",
+    category: 'Product Hub',
+    runtimes: ['ally-ai'],
+    output: 'structured',
+  },
+);
+
+/** src/prompts/product_hub/interview_researcher.txt */
+export const PRODUCT_HUB_INTERVIEW_RESEARCHER = definePrompt(
+  'product_hub_interview_researcher',
+  {},
+  {
+    name: 'Product Hub: interview research',
+    description:
+      'The Idea agent researches an idea in code, the developer wiki and the capability catalogue before asking its owner anything (the shared researcher, in ally-ai).',
+    category: 'Product Hub',
+    runtimes: ['ally-ai'],
+    output: 'structured',
+  },
+);
+
+/** src/prompts/product_hub/grade_piece.txt */
+export const PRODUCT_HUB_GRADE_PIECE = definePrompt(
+  'product_hub_grade_piece',
+  {},
+  {
+    name: 'Product Hub: grade a piece',
+    description:
+      "The grading judge (the shared critic, in ally-ai): grades each criterion of an idea's piece as met, partly met or missing, with exact quotes. Code checks every quote and decides the lock.",
+    category: 'Product Hub',
+    runtimes: ['ally-ai'],
+    output: 'structured',
+  },
+);
+
 /** src/prompts/roadmap/duplicate_check.txt */
 export const ROADMAP_DUPLICATE_CHECK = definePrompt(
   'roadmap_duplicate_check',

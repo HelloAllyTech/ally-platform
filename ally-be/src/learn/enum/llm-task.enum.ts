@@ -214,6 +214,11 @@ export enum LlmTask {
   // capped at 60 a person per IST day in code; and the Hub's own mic (speech to text).
   PRODUCT_HUB_UNDERSTAND_CAPTURE = 'product_hub_understand_capture',
   PRODUCT_HUB_DICTATION = 'product_hub_dictation',
+  // The Idea agent's interview (chunk 06), in ally-ai: question drafting and research
+  // (product_hub_interview) and the grading judge on the shared critic (product_hub_grade_piece).
+  // Capped per run and per person per IST day in code.
+  PRODUCT_HUB_INTERVIEW = 'product_hub_interview',
+  PRODUCT_HUB_GRADE_PIECE = 'product_hub_grade_piece',
   // Foundational helping skills (src/foundational-skills): one call per
   // 5,000-character cut of a learner's roleplay speech, scoring it against the
   // fixed foundational helping skills rubric. Scheduled, never on a request path. Its own
