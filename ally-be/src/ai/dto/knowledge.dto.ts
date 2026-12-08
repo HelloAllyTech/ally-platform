@@ -389,8 +389,10 @@ interface KnowledgePersonaRequest {
   avoid_topics?: string[];
   /** What it's for (chunk 20a-2); ally-ai adds the purpose's section before the safety rules. */
   purpose?: string;
-  /** "Something else": the owner's own description. */
+  /** What it's for in the owner's own words (600 at most); any purpose, not only "Something else". */
   purpose_note?: string;
+  /** Who it serves, in the owner's words (book plan D1, 300 at most). Ignored by an older ally-ai. */
+  audience?: string;
 }
 
 export interface KnowledgeCitation {
