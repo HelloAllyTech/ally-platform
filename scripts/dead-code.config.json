@@ -104,6 +104,16 @@
     {
       "path": "ally-be/src/bot-draft/safety-pack/test/capture-golden.ts",
       "why": "GR1: run by hand (ts-node) only to re-record pack-rules.golden.json after an approved behaviour change; nothing imports it."
+    },
+    {
+      "path": "ally-be/src/product-hub/interview/interview.constants.ts",
+      "name": "HUB_RESEARCH_TOOLS",
+      "why": "Added on master by the Product Hub interview work (chunks 06-09, 2026-12-08) and not used yet; ignored so unrelated pull requests pass. Its owner should use it or delete it."
+    },
+    {
+      "path": "ally-be/src/product-hub/interview/interview.constants.ts",
+      "name": "STRATEGY_CARD_ORIGIN",
+      "why": "Added on master by the Product Hub interview work (chunks 06-09, 2026-12-08) and not used yet; ignored so unrelated pull requests pass. Its owner should use it or delete it."
     }
   ]
 }
