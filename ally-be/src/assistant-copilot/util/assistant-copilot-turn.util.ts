@@ -8,6 +8,7 @@ import {
 import { AgentReplyProblem } from 'src/llm-agent/runtime/agent-turn.types';
 import { ASSISTANT_COPILOT_LIMITS } from '../constants/assistant-copilot.constants';
 import { configField } from '../config/config-fields';
+import { GROUPED_TOOL_NAMES } from '../config/grouped-tools';
 
 /**
  * What the assistant copilot's validated turns need to know about its tools: which only read,
@@ -30,7 +31,7 @@ export const ASSISTANT_COPILOT_FINISH_WHEN =
 /** The copilot's own lines in the turn protocol. */
 export const ASSISTANT_COPILOT_TURN_RULES = [
   'Read a setting with `read_config` before you change it or say what it is.',
-  'A change that `change_setting` reports as needing a confirm is NOT made: say you have put ' +
+  'A change that a tool reports as proposed or needing a confirm is NOT made: say you have put ' +
     'it in front of them to confirm, never that it is done.',
   'Never go live and never say the good bot is live because of you: only the author presses ' +
     'Go live. You may open a go-live step with `open_go_live_step`.',
@@ -55,6 +56,8 @@ export const ASSISTANT_COPILOT_LOOKUP_TOOLS = new Set([
 
 export const ASSISTANT_COPILOT_EDIT_TOOLS = new Set([
   'change_setting',
+  ...GROUPED_TOOL_NAMES,
+  'set_exact_answer',
   'record_decision',
   'add_passage',
   'move_passage',
@@ -103,6 +106,19 @@ export function describeAssistantCopilotAttempt(
       return 'Catch-up summary';
     case 'change_setting':
       return `Change ${labelOf(input.field).toLowerCase()}`;
+    case 'set_profile':
+    case 'set_answer_style':
+    case 'set_hours_and_contact':
+    case 'set_topics_and_rules':
+    case 'set_chat_page':
+    case 'set_access':
+    case 'set_safety_settings':
+    case 'edit_knowledge': {
+      const fields = Object.keys(input.changes ?? {});
+      return fields.length
+        ? `Change ${fields.map(labelOf).join(', ').toLowerCase()}`
+        : 'Change settings';
+    }
     case 'record_decision':
       return 'Decision note';
     case 'offer_try_it':

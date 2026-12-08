@@ -43,7 +43,13 @@ import {
   ChangeOrigin,
   DecisionNoteSource,
 } from '../enum/assistant-copilot.enum';
-import { CONFIG_FIELDS } from '../config/config-fields';
+import { CONFIG_FIELDS, configField } from '../config/config-fields';
+import {
+  GROUPED_TOOLS,
+  GroupedTool,
+  groupedTool,
+  toolForField,
+} from '../config/grouped-tools';
 import {
   ASSISTANT_COPILOT_FINISH_WHEN,
   ASSISTANT_COPILOT_TURN_VOCABULARY,
@@ -211,6 +217,48 @@ const CHANGE_SETTING: AgentToolDefinition = {
     required: ['field', 'value'],
   },
 };
+
+/**
+ * OX1 §2a: the grouped tools, one per area. Each proposes one card per field; nothing is written
+ * until the person approves. `chatbotId` is the MG1 seam: OX1 only ever passes the current one.
+ */
+const groupedDefinition = (tool: GroupedTool): AgentToolDefinition => ({
+  name: tool.name,
+  description:
+    `${tool.purpose} Proposes a change card for each field (a confirm card for safety, ` +
+    'access and cost); nothing changes until the person approves. Read the settings first.',
+  input_schema: {
+    type: 'object',
+    properties: {
+      chatbotId: {
+        type: 'string',
+        description:
+          'The good bot this acts on. Leave out for the current one.',
+      },
+      changes: {
+        type: 'object',
+        description:
+          'Field → new value, in the shape read_config shows. Only these fields: ' +
+          tool.fields.join(', ') +
+          '.',
+        properties: Object.fromEntries(
+          tool.fields.map((name) => [
+            name,
+            { description: configField(name)?.label ?? name },
+          ]),
+        ),
+        additionalProperties: false,
+      },
+      reason: {
+        type: 'string',
+        description: 'Why, in the author’s terms, for the history.',
+      },
+    },
+    required: ['changes'],
+  },
+});
+
+const GROUPED_DEFINITIONS = GROUPED_TOOLS.map(groupedDefinition);
 
 const RECORD_DECISION: AgentToolDefinition = {
   name: 'record_decision',
@@ -521,7 +569,9 @@ export class AssistantCopilotToolsService {
       READ_GO_LIVE,
       READ_HISTORY,
       CATCH_UP,
-      CHANGE_SETTING,
+      // The onboarding interview saves each answer with change_setting (interview.txt).
+      ...(options.interview && this.interview ? [CHANGE_SETTING] : []),
+      ...GROUPED_DEFINITIONS,
       RECORD_DECISION,
       OFFER_TRY_IT,
       OPEN_GO_LIVE_STEP,
@@ -644,6 +694,15 @@ export class AssistantCopilotToolsService {
         return this.changeSetting(input, ctx);
       case 'set_exact_answer':
         return this.setExactAnswer(input, ctx);
+      case 'set_profile':
+      case 'set_answer_style':
+      case 'set_hours_and_contact':
+      case 'set_topics_and_rules':
+      case 'set_chat_page':
+      case 'set_access':
+      case 'set_safety_settings':
+      case 'edit_knowledge':
+        return this.groupedChange(groupedTool(name)!, input, ctx);
       case 'record_decision': {
         const note = await this.thread.addNote(
           ctx.chatbotId,
@@ -988,6 +1047,84 @@ export class AssistantCopilotToolsService {
       { field: 'exactAnswers', value: next, reason: input.reason },
       ctx,
     );
+  }
+
+  /**
+   * A grouped tool: one card per field, through the same propose-first registry write as
+   * change_setting (same access checks, same History and Undo). A field outside the tool's group
+   * is refused with the tool that owns it, so a wrong call never writes anything.
+   */
+  private async groupedChange(
+    tool: GroupedTool,
+    input: Record<string, any>,
+    ctx: CopilotToolContext,
+  ): Promise<AgentToolOutcome> {
+    if (input.chatbotId && String(input.chatbotId) !== ctx.chatbotId) {
+      return {
+        modelResult: {
+          ok: false,
+          error: 'other_assistant',
+          message: 'You can only change the good bot this chat is about.',
+        },
+        summary: 'Not changed: another good bot',
+      };
+    }
+    const changes =
+      input.changes &&
+      typeof input.changes === 'object' &&
+      !Array.isArray(input.changes)
+        ? (input.changes as Record<string, unknown>)
+        : {};
+    const entries = Object.entries(changes);
+    if (!entries.length) {
+      return {
+        modelResult: {
+          ok: false,
+          error: 'nothing_to_change',
+          message: `Give at least one of: ${tool.fields.join(', ')}.`,
+        },
+        summary: 'Not changed: nothing given',
+      };
+    }
+    const results: Record<string, unknown>[] = [];
+    const summaries: string[] = [];
+    const events: NonNullable<AgentToolOutcome['events']> = [];
+    let endTurn = false;
+    for (const [field, value] of entries) {
+      if (!tool.fields.includes(field)) {
+        const owner =
+          field === 'exactAnswers'
+            ? 'set_exact_answer'
+            : configField(field)?.copilotNever
+              ? 'refuse'
+              : (toolForField(field)?.name ?? 'open_screen');
+        results.push({
+          field,
+          ok: false,
+          error: 'wrong_tool',
+          message: `${tool.name} does not change ${field}. Use ${owner}.`,
+        });
+        summaries.push(`Not changed: ${field}`);
+        continue;
+      }
+      const outcome = await this.changeSetting(
+        { field, value, reason: input.reason },
+        ctx,
+      );
+      results.push({ field, ...outcome.modelResult });
+      summaries.push(outcome.summary);
+      events.push(...(outcome.events ?? []));
+      endTurn = endTurn || Boolean(outcome.endTurn);
+    }
+    return {
+      modelResult: {
+        ok: results.some((result) => result.ok === true),
+        results,
+      },
+      summary: summaries.join('; '),
+      events,
+      ...(endTurn ? { endTurn } : {}),
+    };
   }
 
   private async changeSetting(

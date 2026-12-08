@@ -1,0 +1,191 @@
+import { ForbiddenException } from '@nestjs/common';
+import { AssistantCopilotToolsService } from '../service/assistant-copilot-tools.service';
+import { ConfirmRequired } from '../service/config-registry.service';
+import { configField } from '../config/config-fields';
+import {
+  GROUPED_TOOLS,
+  GROUPED_TOOL_NAMES,
+  groupingProblems,
+} from '../config/grouped-tools';
+import { describeAssistantCopilotAttempt } from '../util/assistant-copilot-turn.util';
+
+function setup(write: (...args: any[]) => Promise<any>) {
+  const registry = {
+    write: jest.fn(write),
+    read: jest.fn(),
+    snapshot: jest.fn(),
+  };
+  const patched: any[] = [];
+  const service = new AssistantCopilotToolsService(
+    registry as never,
+    { history: jest.fn(async () => []) } as never,
+    {} as never,
+    { notes: jest.fn(async () => []), addNote: jest.fn() } as never,
+    {
+      findOne: jest.fn(async () => ({ metadata: {} })),
+      patchMetadata: jest.fn(async (_id, patch) => patched.push(patch)),
+    } as never,
+    {} as never,
+    {} as never,
+    { record: jest.fn() } as never,
+    { complete: jest.fn() } as never,
+    { getPromptByCode: jest.fn() } as never,
+  );
+  return { service, registry, patched };
+}
+
+const ctx = () => ({
+  chatbotId: 'bot',
+  sessionId: 's1',
+  userId: 5,
+  creatorUserId: 1,
+  messageId: 'm2',
+  sideCalls: 0,
+});
+
+/** The registry's propose-first answer: a change card, or a confirm card for confirm fields. */
+const proposeFirst = async (_bot: string, name: string, value: unknown) => {
+  const field = configField(name)!;
+  throw new ConfirmRequired(
+    field,
+    null,
+    value,
+    true,
+    field.confirm ? 'confirm' : 'change',
+  );
+};
+
+describe('grouped copilot tools (OX1 §2a)', () => {
+  it('cover every writable setting once, and never crisis text or read-only ones', () => {
+    expect(groupingProblems()).toEqual([]);
+    const all = GROUPED_TOOLS.flatMap((tool) => tool.fields);
+    expect(all).not.toContain('crisisText');
+    expect(all).not.toContain('packRules');
+    expect(all).not.toContain('pageStatus');
+    expect(all).not.toContain('exactAnswers');
+  });
+
+  it('are offered instead of change_setting outside the interview', () => {
+    const { service } = setup(proposeFirst);
+    const names = service.definitions().map((tool) => tool.name);
+    expect(names).toEqual(expect.arrayContaining(GROUPED_TOOL_NAMES));
+    expect(names).not.toContain('change_setting');
+  });
+
+  it('propose one change card per field and write nothing', async () => {
+    const t = setup(proposeFirst);
+    const out = await t.service.execute(
+      'set_profile',
+      {
+        changes: {
+          introduction: 'Namaste! How can I help?',
+          assistantName: 'Asha',
+        },
+        reason: 'friendlier',
+      },
+      ctx(),
+    );
+    expect(t.registry.write).toHaveBeenCalledTimes(2);
+    expect(t.registry.write.mock.calls[0].slice(0, 3)).toEqual([
+      'bot',
+      'introduction',
+      'Namaste! How can I help?',
+    ]);
+    // Copilot-origin, not confirmed: the registry turns each into a card.
+    expect(t.registry.write.mock.calls[0][3]).toMatchObject({
+      origin: 'copilot',
+      userId: 5,
+    });
+    expect(t.registry.write.mock.calls[0][3].confirmed).toBeFalsy();
+    expect(out.events?.map((e) => (e.data as any).kind)).toEqual([
+      'change',
+      'change',
+    ]);
+    expect(out.endTurn).toBeUndefined();
+    expect(out.modelResult.results).toHaveLength(2);
+  });
+
+  it('ask the stronger confirm for access and safety, and end the turn', async () => {
+    const t = setup(proposeFirst);
+    const out = await t.service.execute(
+      'set_access',
+      { changes: { accessMode: 'listed' } },
+      ctx(),
+    );
+    expect((out.events?.[0].data as any).kind).toBe('confirm');
+    expect(out.endTurn).toBe(true);
+  });
+
+  it('refuse a field outside the group, naming the right tool, without writing it', async () => {
+    const t = setup(proposeFirst);
+    const out = await t.service.execute(
+      'set_profile',
+      {
+        changes: {
+          tone: 'warm',
+          crisisText: 'call me',
+          exactAnswers: [],
+          accessMode: 'anyone',
+        },
+      },
+      ctx(),
+    );
+    expect(t.registry.write).not.toHaveBeenCalled();
+    expect(out.modelResult.ok).toBe(false);
+    expect(out.modelResult.results).toEqual([
+      expect.objectContaining({
+        field: 'tone',
+        message: expect.stringContaining('set_answer_style'),
+      }),
+      expect.objectContaining({
+        field: 'crisisText',
+        message: expect.stringContaining('refuse'),
+      }),
+      expect.objectContaining({
+        field: 'exactAnswers',
+        message: expect.stringContaining('set_exact_answer'),
+      }),
+      expect.objectContaining({
+        field: 'accessMode',
+        message: expect.stringContaining('set_access'),
+      }),
+    ]);
+  });
+
+  it('pass the registry’s access refusal back (same check as the screen)', async () => {
+    const t = setup(async () => {
+      throw new ForbiddenException({
+        errorCode: 'owner_only_loosen',
+        message: 'Only the owner can loosen this.',
+      });
+    });
+    const out = await t.service.execute(
+      'set_safety_settings',
+      { changes: { retentionDays: 365 } },
+      ctx(),
+    );
+    expect(out.modelResult.results[0]).toMatchObject({
+      ok: false,
+      error: 'owner_only_loosen',
+    });
+  });
+
+  it('act only on the good bot of this chat (MG1 seam)', async () => {
+    const t = setup(proposeFirst);
+    const out = await t.service.execute(
+      'set_topics_and_rules',
+      { chatbotId: 'another', changes: { avoidTopics: ['prices'] } },
+      ctx(),
+    );
+    expect(out.modelResult.error).toBe('other_assistant');
+    expect(t.registry.write).not.toHaveBeenCalled();
+  });
+
+  it('say what they set out to do in the author’s terms', () => {
+    expect(
+      describeAssistantCopilotAttempt('set_hours_and_contact', {
+        changes: { timeZone: 'Asia/Kolkata' },
+      }),
+    ).toBe('Change time zone');
+  });
+});
