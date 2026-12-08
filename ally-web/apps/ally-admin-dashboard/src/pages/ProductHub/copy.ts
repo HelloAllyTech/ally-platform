@@ -16,15 +16,13 @@ export const hubCopy = {
   title: "Product Hub",
   header: {
     nav: "Product Hub",
-    home: "Home",
+    home: "Ideas",
     needsYou: "Needs you",
     needsYouCount: (n: number) => (n === 1 ? "1 waiting on you" : `${n} waiting on you`),
     roadmap: "Roadmap",
     tools: "Tools",
     toolsHint: "The old Roadmap's tools, while the Hub takes over from it",
     settings: "Settings",
-    signedInAs: (name: string) => `Signed in as ${name}`,
-    you: "you",
   },
   tools: {
     oldRoadmap: "Old Roadmap",
@@ -500,11 +498,15 @@ export const homeCopy = {
   interview: "Interview",
   spoken: "Spoken",
   openIdea: (title: string) => `Open ${title}`,
+  newIdea: "New idea",
+  search: "Search my ideas",
+  searchPlaceholder: "Search my ideas",
+  noMatch: (q: string) => `No ideas match "${q}".`,
 };
 
 /** An idea's own page (chunk 04). */
 export const ideaCopy = {
-  back: "Back to Home",
+  back: "All ideas",
   theirWords: "In your words",
   spokenNote: "Spoken, then turned into text",
   captured: (when: string) => `Captured ${when}`,
