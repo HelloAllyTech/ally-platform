@@ -114,6 +114,11 @@
       "path": "ally-be/src/product-hub/interview/interview.constants.ts",
       "name": "STRATEGY_CARD_ORIGIN",
       "why": "Added on master by the Product Hub interview work (chunks 06-09, 2026-12-08) and not used yet; ignored so unrelated pull requests pass. Its owner should use it or delete it."
+    },
+    {
+      "path": "ally-ai/app/core/product_hub/fake_gateway.py",
+      "name": "t_hub_*",
+      "why": "The fake Hub gateway's tool handlers are found by name, getattr(self, f\"t_{tool}\"), so nothing calls them directly."
     }
   ]
 }
