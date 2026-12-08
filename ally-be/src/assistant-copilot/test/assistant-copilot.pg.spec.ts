@@ -5,6 +5,7 @@ import {
   openTestDataSource,
 } from '../../whatsapp/shared-store/test/shared-store.pg';
 import { CreateAssistantCopilot1990400000000 } from '../../database/migrations/1990400000000-CreateAssistantCopilot';
+import { CopilotThreadPerPerson1994660000000 } from '../../database/migrations/1994660000000-CopilotThreadPerPerson';
 import { AssistantCopilotSession } from '../entity/assistant-copilot-session.entity';
 import { AssistantCopilotMessage } from '../entity/assistant-copilot-message.entity';
 import { AssistantCopilotDecisionNote } from '../entity/assistant-copilot-decision-note.entity';
@@ -34,6 +35,7 @@ describePg('Assistant copilot tables (Postgres)', () => {
   let bot: string;
 
   const migration = new CreateAssistantCopilot1990400000000();
+  const perPerson = new CopilotThreadPerPerson1994660000000();
 
   beforeAll(async () => {
     dataSource = await openTestDataSource([
@@ -50,6 +52,9 @@ describePg('Assistant copilot tables (Postgres)', () => {
     await migration.up(runner);
     await migration.down(runner);
     await migration.up(runner);
+    await perPerson.down(runner);
+    await perPerson.up(runner);
+    await perPerson.up(runner);
     await runner.release();
   });
   afterAll(async () => closeTestDataSource(dataSource));
@@ -95,12 +100,44 @@ describePg('Assistant copilot tables (Postgres)', () => {
         }),
       ),
     );
-    const rows = await messages.listBySession(session.id);
-    expect(rows.map((r) => r.seq)).toEqual([1, 2, 3, 4]);
+    const all: AssistantCopilotMessage[] = await dataSource
+      .getRepository(AssistantCopilotMessage)
+      .find({ where: { sessionId: session.id }, order: { seq: 'ASC' } });
+    expect(all.map((r) => r.seq)).toEqual([1, 2, 3, 4]);
+    const rows = await messages.listBySession(session.id, 1);
     await messages.blankMessage(rows[0].id, 1);
-    const [first] = await messages.listBySession(session.id);
+    const [first] = await messages.listBySession(session.id, 1);
     expect(first.content).toBeNull();
     expect(first.deletedAt).toBeTruthy();
+  });
+
+  it('OX1 D7: keeps a thread per person; rows from before D7 without a writer are shared', async () => {
+    const sessions = new AssistantCopilotSessionRepository(dataSource);
+    const messages = new AssistantCopilotMessageRepository(dataSource);
+    const session = await sessions.ensure(bot, 1);
+    await dataSource.query(
+      `INSERT INTO assistant_copilot_messages ("sessionId", seq, role, content) VALUES ($1, 0, 'assistant', 'shared')`,
+      [session.id],
+    );
+    for (const [who, text] of [
+      [1, 'from Asha'],
+      [2, 'from Ravi'],
+      [1, 'Asha again'],
+    ] as const) {
+      await messages.appendMessage(session.id, {
+        role: AssistantCopilotRole.USER,
+        content: text,
+        createdBy: who,
+      });
+    }
+    const asha = await messages.listBySession(session.id, 1);
+    const ravi = await messages.latest(session.id, 10, 2);
+    expect(asha.map((r) => r.content)).toEqual([
+      'shared',
+      'from Asha',
+      'Asha again',
+    ]);
+    expect(ravi.map((r) => r.content)).toEqual(['shared', 'from Ravi']);
   });
 
   it('refuses values outside the CHECK constraints', async () => {

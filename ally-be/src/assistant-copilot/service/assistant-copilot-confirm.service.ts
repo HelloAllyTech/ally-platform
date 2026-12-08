@@ -38,6 +38,12 @@ export class AssistantCopilotConfirmService {
       PendingConfirmation
     >;
     const card = pending[confirmationId];
+    // OX1 D7: a card belongs to the thread it was asked in; another person cannot answer it.
+    if (card && card.requestedBy != null && card.requestedBy !== userId) {
+      throw new NotFoundException(
+        'That confirmation was already answered or has expired.',
+      );
+    }
     if (!card) {
       throw new NotFoundException(
         'That confirmation was already answered or has expired.',

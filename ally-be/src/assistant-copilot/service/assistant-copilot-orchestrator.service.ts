@@ -269,8 +269,8 @@ export class AssistantCopilotOrchestratorService {
       return;
     }
 
-    await this.messages.closeInterruptedMessages(session.id);
-    const history = await this.messages.listBySession(session.id);
+    await this.messages.closeInterruptedMessages(session.id, userId);
+    const history = await this.messages.listBySession(session.id, userId);
     const userContent = renderAgentAnswer({
       message: text,
       questionId: input.questionId,
@@ -698,12 +698,18 @@ export class AssistantCopilotOrchestratorService {
       history: rows,
       summariseAfter: ASSISTANT_COPILOT_LIMITS.summariseAfter,
       keepRecent: ASSISTANT_COPILOT_LIMITS.keepRecent,
-      stored: session.metadata?.historySummary ?? null,
+      // OX1 D7: each person's thread has its own summary.
+      stored: session.metadata?.historySummaries?.[String(ctx.userId)] ?? null,
       summarise: (turns) =>
         this.summarise(turns as AssistantCopilotMessage[], ctx),
       persist: (summary) => {
         void this.sessions
-          .patchMetadata(session.id, { historySummary: summary })
+          .patchMetadata(session.id, {
+            historySummaries: {
+              ...(session.metadata?.historySummaries ?? {}),
+              [String(ctx.userId)]: summary,
+            },
+          })
           .catch(() => undefined);
       },
       onError: (error) =>
