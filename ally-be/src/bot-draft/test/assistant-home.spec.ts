@@ -665,8 +665,13 @@ describe('AssistantHomeService', () => {
   });
 
   describe('correcting a fact', () => {
-    function withPage() {
+    function withPage(status = ChatbotStatus.DRAFT) {
       const h = harness();
+      // Before go-live, the notes line reaches the assistant at once (OX1 D4: once live it waits).
+      h.access.assert.mockResolvedValue({
+        chatbot: { ...h.chatbot, status },
+        role: ChatbotMemberRole.OWNER,
+      } as never);
       h.drafts.poke({
         crawl: {
           ...h.drafts.row().crawl!,
@@ -763,6 +768,19 @@ describe('AssistantHomeService', () => {
       expect(h.publisher.ownerNotes).toHaveBeenCalledWith(expect.anything(), {
         ownerNotes: 'Edited in the home.\nSessions cost ₹2,500.',
       });
+    });
+
+    it('OX1 D4: once live, the notes line waits for Publish changes; the page text is still corrected', async () => {
+      const h = withPage(ChatbotStatus.LIVE);
+      const result = await h.service.correctFact('bot-1', 'f1', {
+        text: 'Sessions cost ₹2,500.',
+        version: versionOf('Sessions cost ₹2,000.'),
+      });
+      expect(result).toMatchObject({ appliedTo: 'page', staged: true });
+      expect(h.publisher.ownerNotes).not.toHaveBeenCalled();
+      expect(h.drafts.row().draftConfig.ownerNotes).toContain(
+        'Sessions cost ₹2,500.',
+      );
     });
 
     it('refuses a stale correction and an unknown fact', async () => {

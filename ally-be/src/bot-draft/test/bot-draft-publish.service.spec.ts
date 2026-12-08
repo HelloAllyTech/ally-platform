@@ -103,7 +103,15 @@ function harness(
       ),
       updateForChatbot: jest.fn(async () => ({})),
     },
-    chatbots: { update: jest.fn(async () => ({})) },
+    chatbots: {
+      update: jest.fn(async () => ({})),
+      findOne: jest.fn(
+        async (): Promise<Record<string, unknown> | null> => ({
+          id: 'bot-1',
+          status: ChatbotStatus.DRAFT,
+        }),
+      ),
+    },
   };
   const service = new BotDraftPublishService(
     store.service,
@@ -144,6 +152,25 @@ describe('BotDraftPublishService', () => {
       [expect.objectContaining({ id: 'sat', question: items[0].question })],
       expect.any(Number),
     );
+  });
+
+  it('OX1 D4: an owner answer reaches a draft assistant at once, and waits once it is live', async () => {
+    const before = harness();
+    expect(
+      await before.service.saveOwnerNotes(before.store.row(), 'Parking: free.'),
+    ).toEqual({ staged: false });
+    expect(before.fakes.knowledge.createForChatbot).toHaveBeenCalled();
+
+    const live = harness();
+    live.fakes.chatbots.findOne.mockResolvedValue({
+      id: 'bot-1',
+      status: ChatbotStatus.LIVE,
+    });
+    expect(
+      await live.service.saveOwnerNotes(live.store.row(), 'Parking: free.'),
+    ).toEqual({ staged: true });
+    expect(live.fakes.knowledge.createForChatbot).not.toHaveBeenCalled();
+    expect(live.store.row().draftConfig.ownerNotes).toBe('Parking: free.');
   });
 
   it('OX1 §3: a draft with no exact answers leaves the chatbot’s list alone', async () => {

@@ -633,6 +633,56 @@ describe('exact answers in the working copy', () => {
     );
   });
 
+  describe('addExactAnswer (OX1 D4: the owner-answer paths)', () => {
+    const forChatbot = (h: ReturnType<typeof harness>) =>
+      jest
+        .spyOn(h.service, 'forChatbot')
+        .mockImplementation(async () => h.ctx());
+
+    it('adds the answer to the working copy, waiting for Publish changes', async () => {
+      const h = harness({ exactAnswers: saturday });
+      forChatbot(h);
+      const result = await h.service.addExactAnswer('bot-1', {
+        question: 'Is there parking?',
+        answer: 'Free two-wheeler parking.',
+        origin: 'gap',
+      });
+      expect(result).toMatchObject({ staged: true, waiting: 1 });
+      expect(h.exactAnswers.replace).not.toHaveBeenCalled();
+      const working = h.store.row().draftConfig.exactAnswers!;
+      expect(working.map((i) => i.question)).toEqual([
+        'What are your Saturday timings?',
+        'Is there parking?',
+      ]);
+      expect(working[1]).toMatchObject({
+        id: result.id,
+        origin: 'gap',
+        answers: { en: 'Free two-wheeler parking.' },
+      });
+    });
+
+    it('a question already there gets the new answer, and its old translations are dropped', async () => {
+      const withHindi = parseExactAnswers([
+        {
+          id: 'sat',
+          question: 'What are your Saturday timings?',
+          answers: { en: 'Open 10 to 2.', 'hi-latn': 'Saturday 10 se 2.' },
+        },
+      ]);
+      const h = harness({ exactAnswers: withHindi });
+      forChatbot(h);
+      const result = await h.service.addExactAnswer('bot-1', {
+        question: 'what are your saturday timings',
+        answer: 'Open 9 to 6.',
+        origin: 'improve',
+      });
+      expect(result.id).toBe('sat');
+      expect(h.store.row().draftConfig.exactAnswers).toEqual([
+        expect.objectContaining({ id: 'sat', answers: { en: 'Open 9 to 6.' } }),
+      ]);
+    });
+  });
+
   it('refuses a list with the same question twice before it is staged', async () => {
     const h = harness({ exactAnswers: saturday });
     const ctx = await h.ctx();

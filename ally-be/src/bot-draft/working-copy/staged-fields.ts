@@ -1,10 +1,27 @@
 import { versionOf } from '../home/home-fields';
 import type { BotDraft } from '../type/bot-draft.type';
 import { packRulesOf } from '../safety-pack/owner-rules';
+import { BotDraftStatus } from '../enum/bot-draft.enum';
+import { ChatbotStatus } from '../../chatbot/enum/chatbot.enum';
 import {
   type ExactAnswer,
   parseExactAnswers,
 } from '../../chatbot/exact-answers/exact-answer';
+
+/**
+ * A chatbot whose working copy waits for Publish changes: it has gone live once (stage 3, R3).
+ * Pure, so services the working copy itself depends on can ask it too (OX1 D4).
+ */
+export function isLiveDraft(
+  draft: { liveAt?: Date | string | null; status?: string | null },
+  chatbot: { status?: string | null },
+): boolean {
+  return (
+    Boolean(draft.liveAt) ||
+    draft.status === BotDraftStatus.PUBLISHED ||
+    chatbot.status !== ChatbotStatus.DRAFT
+  );
+}
 
 /** Exact answers as the live side reads them; an unreadable list reads as none. */
 export function exactAnswersOf(value: unknown): ExactAnswer[] {

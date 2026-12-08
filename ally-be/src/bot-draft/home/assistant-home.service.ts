@@ -1,3 +1,4 @@
+import { isLiveDraft } from '../working-copy/staged-fields';
 import { syncDraftPack } from '../safety-pack/sync-draft-pack';
 import { LedgerService } from '../../billing/service/ledger.service';
 import { afterGoLive, assertMayGoLive } from '../../chatbot/service/go-live';
@@ -683,7 +684,10 @@ export class AssistantHomeService {
     factId: string,
     dto: { text: string; version: string },
   ) {
-    await this.access.assert(chatbotId, ChatbotMemberRole.EDITOR);
+    const { chatbot } = await this.access.assert(
+      chatbotId,
+      ChatbotMemberRole.EDITOR,
+    );
     const draft = await this.drafts.findByChatbot(chatbotId);
     const index = draft?.learned.facts.findIndex((f) => f.id === factId) ?? -1;
     if (!draft || index < 0) throw new NotFoundException('Detail not found');
@@ -736,9 +740,11 @@ export class AssistantHomeService {
     const ownerNotes = [(await this.currentNotes(draft)).trim(), text]
       .filter(Boolean)
       .join('\n');
-    const notesDocumentId = await this.publisher.ownerNotes(draft, {
-      ownerNotes,
-    });
+    // OX1 D4: once live, the notes line waits in the working copy for Publish changes.
+    const staged = isLiveDraft(draft, chatbot);
+    const notesDocumentId = staged
+      ? (draft.source?.ownerNotesDocumentId ?? null)
+      : await this.publisher.ownerNotes(draft, { ownerNotes });
 
     const correction: FactCorrection = {
       text,
@@ -772,7 +778,11 @@ export class AssistantHomeService {
       },
       [event],
     );
-    return { fact: { ...corrected, version: versionOf(text) }, appliedTo };
+    return {
+      fact: { ...corrected, version: versionOf(text) },
+      appliedTo,
+      staged,
+    };
   }
 
   // ── helpers ───────────────────────────────────────────────────────────

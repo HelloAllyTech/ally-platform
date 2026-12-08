@@ -1,3 +1,4 @@
+import { randomUUID } from 'crypto';
 import {
   pendingMedia,
   publishMedia,
@@ -38,10 +39,7 @@ import { Repository } from 'typeorm';
 import { BotPageService } from '../../chatbot/bot-page/bot-page.service';
 import { Chatbot } from '../../chatbot/entity/chatbot.entity';
 import { ChatbotDocument } from '../../chatbot/entity/chatbot-document.entity';
-import {
-  ChatbotMemberRole,
-  ChatbotStatus,
-} from '../../chatbot/enum/chatbot.enum';
+import { ChatbotMemberRole } from '../../chatbot/enum/chatbot.enum';
 import { ChatbotAccessService } from '../../chatbot/service/chatbot-access.service';
 import type { ChatbotTestOverride } from '../../chatbot/service/chatbot.service';
 import { KbDocumentSourceType } from '../../knowledge-base/enum/knowledge-base.enum';
@@ -84,6 +82,7 @@ import {
   STAGED_FIELDS,
   workingValues,
   exactAnswersOf,
+  isLiveDraft,
   type PendingChange,
   type StagedField,
 } from './staged-fields';
@@ -93,6 +92,7 @@ import {
   type ExactAnswer,
   EXACT_ANSWER_CRISIS,
   ExactAnswersInvalid,
+  normalise,
   parseExactAnswers,
 } from '../../chatbot/exact-answers/exact-answer';
 
@@ -159,11 +159,7 @@ export class WorkingCopyService {
   // ── loading ────────────────────────────────────────────────────────────
 
   static isLive(draft: BotDraftEntity, chatbot: Pick<Chatbot, 'status'>) {
-    return (
-      Boolean(draft.liveAt) ||
-      draft.status === BotDraftStatus.PUBLISHED ||
-      chatbot.status !== ChatbotStatus.DRAFT
-    );
+    return isLiveDraft(draft, chatbot);
   }
 
   /** A draft (by its id) as a working copy the caller may edit. 404 for someone else's. */
@@ -473,6 +469,64 @@ export class WorkingCopyService {
         if (!stale || attempt >= EDIT_RETRIES) throw error;
         draft = (await this.drafts.findById(draft.id)) ?? draft;
       }
+    }
+  }
+
+  /**
+   * OX1 D4: an owner's answer to a question people ask (a checkup gap, an unanswered question, a
+   * thumbs-down correction), as an exact answer in the working copy: waiting for Publish changes
+   * once the assistant is live. A question already there gets the new answer; its Hindi and
+   * Hinglish answers are dropped, since they said the old one.
+   */
+  async addExactAnswer(
+    chatbotId: string,
+    input: {
+      question: string;
+      answer: string;
+      origin: NonNullable<ExactAnswer['origin']>;
+    },
+    role = ChatbotMemberRole.EDITOR,
+  ): Promise<{ staged: boolean; waiting: number; id: string }> {
+    for (let attempt = 0; ; attempt++) {
+      let ctx = await this.forChatbot(chatbotId, role);
+      if (ctx.live) ctx = { ...ctx, draft: (await this.sync(ctx)).draft };
+      const raw = ctx.draft.draftConfig.exactAnswers;
+      const list = exactAnswersOf(raw);
+      const key = normalise(input.question);
+      const at = list.findIndex((item) => normalise(item.question) === key);
+      const id = at >= 0 ? list[at].id : `ea_${randomUUID().slice(0, 8)}`;
+      const answers = { en: input.answer.trim() };
+      const next =
+        at >= 0
+          ? list.map((item, n) =>
+              n === at ? { ...item, answers, on: true } : item,
+            )
+          : [
+              ...list,
+              {
+                id,
+                question: input.question.trim(),
+                wordings: [],
+                answers,
+                on: true,
+                origin: input.origin,
+              },
+            ];
+      try {
+        await this.editField(ctx, 'exactAnswers', next, fieldVersion(raw));
+      } catch (error) {
+        const stale =
+          error instanceof ConflictException &&
+          (error.getResponse() as { errorCode?: string })?.errorCode ===
+            'stale_field';
+        if (!stale || attempt >= EDIT_RETRIES) throw error;
+        continue;
+      }
+      const waiting = ctx.live
+        ? (await this.pending(await this.forChatbot(chatbotId, role))).changes
+            .length
+        : 0;
+      return { staged: ctx.live, waiting, id };
     }
   }
 

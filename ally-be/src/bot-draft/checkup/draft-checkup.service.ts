@@ -1,3 +1,4 @@
+import { WorkingCopyService } from '../working-copy/working-copy.service';
 import { GATE_OTHER_PASS_PCT, type CheckupGate } from './checkup-gate';
 import {
   BadRequestException,
@@ -78,6 +79,8 @@ export class DraftCheckupService {
     private readonly events: EventEmitter2,
     // FX2 M4: suggesting and writing questions are owner-side runs, paid like every other.
     @Optional() private readonly limits?: LimitsService,
+    // OX1 D4: owners' answers become exact answers, staged once live. Optional for specs.
+    @Optional() private readonly workingCopy?: WorkingCopyService,
   ) {}
 
   /** Writes the questions (keeping the owner's and the platform's) and starts a run. */
@@ -186,7 +189,7 @@ export class DraftCheckupService {
   /** "Add answer": into the Owner notes, and the question becomes one it should answer. */
   async answerGap(chatbotId: string, caseId: string, text: string) {
     const { draft, item } = await this.gapCase(chatbotId, caseId);
-    await this.addNote(draft, `${item.question} ${text.trim()}`);
+    const saved = await this.saveAnswer(draft, item.question, text, 'gap');
     await this.cases.update(
       { id: item.id },
       {
@@ -198,7 +201,7 @@ export class DraftCheckupService {
         tier: 'must_pass',
       },
     );
-    return { ok: true as const };
+    return { ok: true as const, ...saved };
   }
 
   /**
@@ -219,9 +222,14 @@ export class DraftCheckupService {
     if (!answer) throw new BadRequestException('Write the answer first.');
     const draft = await this.drafts.findByChatbot(chatbotId);
     if (!draft) throw new NotFoundException('That good bot has no setup.');
-    await this.addNote(draft, `${question.trim()} ${answer}`);
+    const saved = await this.saveAnswer(
+      draft,
+      question,
+      answer,
+      options.addedFrom === 'thumbs_down' ? 'improve' : 'gap',
+    );
     // "Also add to checkup" (chunk 20d-2), ticked by default: as before, unless unticked.
-    if (options.addToCheckup === false) return { ok: true as const };
+    if (options.addToCheckup === false) return { ok: true as const, ...saved };
     await this.cases.save(
       this.cases.create({
         chatbotId,
@@ -337,9 +345,11 @@ export class DraftCheckupService {
   async notOffered(chatbotId: string, caseId: string) {
     const { draft, item } = await this.gapCase(chatbotId, caseId);
     const title = item.source?.title || item.question;
-    await this.addNote(
+    const saved = await this.saveAnswer(
       draft,
+      item.question,
       `We don't offer ${title.replace(/^your /, 'our ')}.`,
+      'gap',
     );
     await this.cases.update(
       { id: item.id },
@@ -349,7 +359,7 @@ export class DraftCheckupService {
         confirmed: true,
       },
     );
-    return { ok: true as const };
+    return { ok: true as const, ...saved };
   }
 
   /**
@@ -480,6 +490,28 @@ export class DraftCheckupService {
     const draft = await this.drafts.findByChatbot(chatbotId);
     if (!draft) throw new NotFoundException('That good bot has no setup.');
     return { draft, item };
+  }
+
+  /**
+   * OX1 D4: the owner's answer to a question people ask, as an exact answer in the working copy
+   * (waiting for Publish changes once live, with the "1 change waiting" toast). Without the working
+   * copy (older specs) it goes into the Owner notes as before.
+   */
+  private async saveAnswer(
+    draft: BotDraftEntity,
+    question: string,
+    answer: string,
+    origin: 'gap' | 'improve',
+  ): Promise<{ staged: boolean; waiting: number }> {
+    if (!this.workingCopy || !draft.chatbotId) {
+      await this.addNote(draft, `${question.trim()} ${answer.trim()}`);
+      return { staged: false, waiting: 0 };
+    }
+    const { staged, waiting } = await this.workingCopy.addExactAnswer(
+      draft.chatbotId,
+      { question, answer, origin },
+    );
+    return { staged, waiting };
   }
 
   private async addNote(draft: BotDraftEntity, line: string): Promise<void> {

@@ -97,6 +97,12 @@
 
 - **D6 (first commit after Stop 2).** `ConfigRegistryService.write` now refuses an Editor loosening any `settings` key the settings route keeps for owners (`changesAdminOnlySetting`, which covers the five safety settings via `loosensSafetySetting`), on every registry path: the workspace form, the copilot, its confirm card and Undo (`author_only_loosen`). The REST settings route already did this. `crisisText` carries `copilotNever`: any write with origin `copilot` is refused (`copilot_never`), even confirmed; a person can still change it by hand. Tests in `config-registry.service.spec.ts`.
 
+**D4, the owner-answer paths (backend).** Once the assistant is live, nothing these paths save reaches people before Publish changes:
+- **Become staged exact answers:** a checkup gap answer, "We don't offer this", and an unanswered or thumbs-down answer (`WorkingCopyService.addExactAnswer`). A question already there gets the new answer, and its Hindi and Hinglish answers are dropped because they said the old one. Each returns `{staged, waiting}` for the Z7/Z8 toast.
+- **Notes line staged:** Your answers (`answerLater`), a template added to an existing assistant, and a fact correction (`BotDraftPublishService.saveOwnerNotes`). These have no visitor question, so they stay notes lines. Before go-live they still reach the assistant at once, as before.
+- **Still live at once:** a fact correction still rewrites the sentence in its page document at once. That is a document edit, the same class as OX1-CAPABILITIES §3 (document adds and removals), and the working copy has no staged document text. **Open question for you.**
+- **The Owner notes textarea** is a screen, so it moves to PR (b).
+
 ## For FX3 (logged per D6; not fixed in OX1)
 
 1. **Safety terms:** the screen shows the button to editors, but the server is owner-only (`AH/sections/Settings.tsx:76`; `go-live.controller.ts:100`).

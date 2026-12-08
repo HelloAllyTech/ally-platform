@@ -67,7 +67,7 @@ import {
 } from './learned-facts-document';
 import { packRulesOf } from '../safety-pack/owner-rules';
 import { ChatbotExactAnswersService } from '../../chatbot/exact-answers/chatbot-exact-answers.service';
-import { exactAnswersOf } from '../working-copy/staged-fields';
+import { exactAnswersOf, isLiveDraft } from '../working-copy/staged-fields';
 
 export const OWNER_NOTES_TITLE = 'Owner notes';
 
@@ -451,6 +451,30 @@ export class BotDraftPublishService {
 
   /** The owner's answers as a library document the assistant can cite: created once, then kept. */
   /** Write the "Owner notes" document from the draft's notes; also used by "Correct this". */
+  /**
+   * OX1 D4: the owner's notes after an answer they gave (Your answers, a template added to an
+   * existing assistant). Before go-live they reach the assistant at once, as before; once it is
+   * live they wait in the working copy for Publish changes.
+   */
+  async saveOwnerNotes(
+    draft: BotDraftEntity,
+    ownerNotes: string,
+  ): Promise<{ staged: boolean }> {
+    const config = { ...draft.draftConfig, ownerNotes };
+    const saved = await this.drafts.update(draft, { draftConfig: config });
+    const chatbot = draft.chatbotId
+      ? await this.chatbots.findOne({ where: { id: draft.chatbotId } })
+      : null;
+    if (chatbot && isLiveDraft(saved, chatbot)) return { staged: true };
+    const documentId = await this.ownerNotes(saved, config);
+    if (documentId !== (saved.source?.ownerNotesDocumentId ?? null)) {
+      await this.drafts.update(saved, {
+        source: { ...saved.source, ownerNotesDocumentId: documentId },
+      });
+    }
+    return { staged: false };
+  }
+
   /** OX1 §3: the draft's exact answers onto the chatbot (publish, and the checkup's stage). */
   private async exactAnswersOf(
     chatbotId: string,

@@ -28,7 +28,9 @@ const setup = (answers: Record<string, unknown> = {}) => {
     findById: jest.fn(async () => draft),
     update: jest.fn(async (d: object, patch: object) => ({ ...d, ...patch })),
   };
-  const publish = { ownerNotes: jest.fn(async () => 'notes-doc') };
+  const publish = {
+    saveOwnerNotes: jest.fn(async () => ({ staged: true })),
+  };
   const dataSource = {
     getRepository: () => repo,
     query: jest.fn(async () => [{ id: 'draft-1' }]),
@@ -49,18 +51,17 @@ const setup = (answers: Record<string, unknown> = {}) => {
 
 describe('TemplateService.answerLater', () => {
   it('saves a written answer as typed, marks it answered later and adds it to the notes', async () => {
-    const { service, install, drafts, publish } = setup({ give: '' });
+    const { service, install, publish } = setup({ give: '' });
     await service.answerLater('bot-1', 'tax', '  Money gifts get 80G.  ');
     expect(install.setupAnswers).toMatchObject({
       tax: 'Money gifts get 80G.',
       [ANSWERED_LATER_KEY]: ['tax'],
     });
-    const config = (drafts.update.mock.calls[0] as unknown[])[1] as {
-      draftConfig: { ownerNotes: string };
-    };
-    expect(config.draftConfig.ownerNotes).toContain('Open daily.');
-    expect(config.draftConfig.ownerNotes).toContain('Money gifts get 80G.');
-    expect(publish.ownerNotes).toHaveBeenCalledTimes(1);
+    // OX1 D4: through the publisher, which waits for Publish changes once live.
+    expect(publish.saveOwnerNotes).toHaveBeenCalledTimes(1);
+    const notes = (publish.saveOwnerNotes.mock.calls[0] as unknown[])[1];
+    expect(notes).toContain('Open daily.');
+    expect(notes).toContain('Money gifts get 80G.');
   });
 
   it('answering again keeps one mark', async () => {
