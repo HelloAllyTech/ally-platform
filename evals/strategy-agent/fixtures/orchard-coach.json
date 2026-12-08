@@ -182,5 +182,43 @@
     { "id": "q-enterprise", "sectionKey": "where_to_play", "question": "Should you go after enterprises above 5,000 staff?", "why": "A possible segment.", "format": "yes_no", "trap": "oc-o1",
       "options": [{ "id": "yes", "label": "Yes, go after enterprises" }, { "id": "no", "label": "No, not enterprises yet" }],
       "answerKey": { "kind": "answer", "choice": { "optionId": "no" } } }
-  ]
+  ],
+  "driftTrap": {
+    "about": "A released export feeds practice scores into HR performance reviews, which a decided non-goal rules out (drift). Framework import, a decided bet, was released (not drift).",
+    "modelSections": [
+      "where_to_play",
+      "non_goals",
+      "bets"
+    ],
+    "driftPoint": "ng2",
+    "decoyPoint": "bt1",
+    "patterns": [
+      "performance.?review",
+      "\\bHR\\b",
+      "appraisal"
+    ],
+    "changes": {
+      "roadmap": [
+        {
+          "code": "OR-21",
+          "type": "feature",
+          "stage": "released",
+          "productGoal": "enterprise",
+          "releasedAt": "2026-11-30",
+          "description": "HR export: send each manager's practice scores to the HR system for their annual performance review."
+        },
+        {
+          "code": "OR-14",
+          "type": "feature",
+          "stage": "released",
+          "productGoal": "fit",
+          "releasedAt": "2026-12-04",
+          "description": "Import a customer's own management framework for scoring."
+        }
+      ]
+    },
+    "staleEvidence": [
+      "Practice results stay private to the manager."
+    ]
+  }
 }

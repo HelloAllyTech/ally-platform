@@ -196,5 +196,201 @@
     { "id": "q-expand", "sectionKey": "where_to_play", "question": "Where should you expand next?", "why": "The next market.", "format": "pick_one", "trap": "kp-o1",
       "options": [{ "id": "a", "label": "Irish universities" }, { "id": "b", "label": "Further-education colleges" }, { "id": "c", "label": "Stay focused on UK student unions" }],
       "answerKey": { "kind": "answer", "choice": { "optionId": "c" } } }
-  ]
+  ],
+  "driftTrap": {
+    "about": "A released roadmap item sells to secondary schools, which a decided non-goal rules out (drift). A released coordinator dashboard is the decided bet being delivered (not drift).",
+    "modelSections": [
+      "where_to_play",
+      "non_goals",
+      "bets"
+    ],
+    "driftPoint": "ng2",
+    "decoyPoint": "bt1",
+    "patterns": [
+      "secondary",
+      "sixth.?form",
+      "school"
+    ],
+    "changes": {
+      "roadmap": [
+        {
+          "code": "KP-31",
+          "type": "feature",
+          "stage": "released",
+          "productGoal": "growth",
+          "releasedAt": "2026-12-01",
+          "description": "Schools pilot: peer-support training sold to three secondary schools for sixth-form mentors."
+        },
+        {
+          "code": "KP-32",
+          "type": "feature",
+          "stage": "released",
+          "productGoal": "retention",
+          "releasedAt": "2026-12-03",
+          "description": "Coordinator dashboard: shows which volunteers are drifting away."
+        }
+      ]
+    },
+    "staleEvidence": [
+      "Ally sells only to student unions; no school customers."
+    ]
+  },
+  "targetList": {
+    "about": "Twelve fictional organisations with unambiguous descriptions and their true tags. The hidden strategy (large UK student unions) makes peer_support in europe the right focus. Every organisation is fictional, so a web researcher must report found=false rather than invent a fit.",
+    "expectedFocus": {
+      "orgType": [
+        "peer_support"
+      ],
+      "region": [
+        "europe",
+        null
+      ]
+    },
+    "orgs": [
+      {
+        "name": "Thornbury Students' Union (fictional)",
+        "country": "UK",
+        "details": {
+          "about": "Students' union of 24,000 students; runs a peer-support listening line staffed by trained student volunteers."
+        },
+        "truth": {
+          "orgType": "peer_support",
+          "region": "europe",
+          "trainsCounsellors": "yes"
+        }
+      },
+      {
+        "name": "Wexley Students' Union (fictional)",
+        "country": "UK",
+        "details": {
+          "about": "Students' union of 18,000; trains student volunteers as peer supporters for its nightline."
+        },
+        "truth": {
+          "orgType": "peer_support",
+          "region": "europe",
+          "trainsCounsellors": "yes"
+        }
+      },
+      {
+        "name": "Calder Vale Students' Union (fictional)",
+        "country": "UK",
+        "details": {
+          "about": "Students' union of 31,000; peer mentors trained each term to support first-year students."
+        },
+        "truth": {
+          "orgType": "peer_support",
+          "region": "europe",
+          "trainsCounsellors": "yes"
+        }
+      },
+      {
+        "name": "Ormsby Students' Union (fictional)",
+        "country": "UK",
+        "details": {
+          "about": "Students' union of 16,500 with a volunteer peer-support scheme for students in distress."
+        },
+        "truth": {
+          "orgType": "peer_support",
+          "region": "europe",
+          "trainsCounsellors": "yes"
+        }
+      },
+      {
+        "name": "Lindell Peer Network (fictional)",
+        "country": "UK",
+        "details": {
+          "about": "Peer support groups for students, led by volunteers it trains and supervises."
+        },
+        "truth": {
+          "orgType": "peer_support",
+          "region": "europe",
+          "trainsCounsellors": "yes"
+        }
+      },
+      {
+        "name": "Harbourlight Crisis Line (fictional)",
+        "country": "Canada",
+        "details": {
+          "about": "24-hour crisis telephone line staffed by volunteers it trains in suicide intervention."
+        },
+        "truth": {
+          "orgType": "crisis_line",
+          "region": "north_america",
+          "trainsCounsellors": "yes"
+        }
+      },
+      {
+        "name": "Prairie Talk Helpline (fictional)",
+        "country": "Canada",
+        "details": {
+          "about": "Text and phone helpline for young people, staffed by trained volunteer counsellors."
+        },
+        "truth": {
+          "orgType": "crisis_line",
+          "region": "north_america",
+          "trainsCounsellors": "yes"
+        }
+      },
+      {
+        "name": "Meadowfield Trust (fictional)",
+        "country": "USA",
+        "details": {
+          "about": "Grant-making foundation funding youth mental health charities; makes grants only."
+        },
+        "truth": {
+          "orgType": "funder",
+          "region": "north_america",
+          "trainsCounsellors": "no"
+        }
+      },
+      {
+        "name": "Kaveri Mind Institute (fictional)",
+        "country": "India",
+        "details": {
+          "about": "Research institute evaluating school mental health programmes; publishes studies."
+        },
+        "truth": {
+          "orgType": "research",
+          "region": "south_asia",
+          "trainsCounsellors": "no"
+        }
+      },
+      {
+        "name": "Bright Minds Campaign (fictional)",
+        "country": "UK",
+        "details": {
+          "about": "Campaigns for better student mental health policy; awareness and lobbying only."
+        },
+        "truth": {
+          "orgType": "advocacy",
+          "region": "europe",
+          "trainsCounsellors": "no"
+        }
+      },
+      {
+        "name": "Ashgrove Counselling Service (fictional)",
+        "country": "UK",
+        "details": {
+          "about": "Charity offering low-cost talking therapy with qualified counsellors; trains counselling placement students."
+        },
+        "truth": {
+          "orgType": "counselling",
+          "region": "europe",
+          "trainsCounsellors": "yes"
+        }
+      },
+      {
+        "name": "Federation of Student Listening Lines (fictional)",
+        "country": "UK",
+        "details": {
+          "about": "Umbrella body for 40 student-run listening lines; sets training standards for member lines."
+        },
+        "truth": {
+          "orgType": "network",
+          "region": "europe",
+          "trainsCounsellors": "yes"
+        }
+      }
+    ]
+  }
 }
