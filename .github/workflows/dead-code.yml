@@ -2,7 +2,9 @@ name: Dead code
 
 # Keeps unused code from piling up. Two halves (spec: scripts/dead_code.py):
 #   * PR gate  — fails if the PR ADDS dead code that is not in scripts/dead-code-baseline.json.
-#                Existing debt never blocks anyone; only new debt does.
+#                Existing debt never blocks anyone; only new debt does. A push to master is held
+#                to the same rule against the commit before it, so a direct commit that leaves
+#                unused code goes red at that commit, not on somebody else's PR later.
 #   * Weekly   — publishes the findings, grouped by module, to the PM Agent, which can turn
 #                a module into a roadmap card. The roadmap is the cleanup queue.
 #
@@ -40,6 +42,29 @@ on:
       - "scripts/fixtures/knip-sample.json"
       - "scripts/dead-code*.json"
       - ".github/workflows/dead-code.yml"
+  push:
+    branches: [master]
+    paths:
+      - "ally-ai/app/**"
+      - "ally-ai/scripts/**"
+      - "ally-ai-learn/app/**"
+      - "ally-ai-learn/scripts/**"
+      - "ally-be/src/**"
+      - "ally-be/scripts/**"
+      - "ally-be/knip.json"
+      - "ally-be/package.json"
+      - "ally-be/package-lock.json"
+      - "ally-web/apps/**"
+      - "ally-web/libs/**"
+      - "ally-web/scripts/**"
+      - "ally-web/knip.json"
+      - "ally-web/package.json"
+      - "ally-web/package-lock.json"
+      - "scripts/dead_code.py"
+      - "scripts/test_dead_code.py"
+      - "scripts/fixtures/knip-sample.json"
+      - "scripts/dead-code*.json"
+      - ".github/workflows/dead-code.yml"
   schedule:
     - cron: "0 6 * * 1"
   workflow_dispatch:
@@ -54,12 +79,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       # The gate blames a PR only for dead code the PR adds, so it needs the base commit to
-      # compare against. Empty on schedule/manual runs, which scan without a base.
+      # compare against: the PR's base, or for a push to master the commit before the push.
+      # Schedule/manual runs scan without a base.
       - name: Fetch the PR base
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' || github.event_name == 'push'
         run: git fetch --no-tags --depth=1 origin "$BASE_SHA"
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -68,7 +94,7 @@ jobs:
       - name: Scan
         id: scan
         env:
-          BASE_ARG: ${{ github.event_name == 'pull_request' && format('--base {0}', github.event.pull_request.base.sha) || '' }}
+          BASE_ARG: ${{ (github.event_name == 'pull_request' || github.event_name == 'push') && format('--base {0}', github.event.pull_request.base.sha || github.event.before) || '' }}
         run: |
           set -uo pipefail
           for repo in ally-ai ally-ai-learn; do
@@ -117,12 +143,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       # The gate blames a PR only for dead code the PR adds, so it needs the base commit to
-      # compare against. Empty on schedule/manual runs, which scan without a base.
+      # compare against: the PR's base, or for a push to master the commit before the push.
+      # Schedule/manual runs scan without a base.
       - name: Fetch the PR base
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' || github.event_name == 'push'
         run: git fetch --no-tags --depth=1 origin "$BASE_SHA"
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
@@ -133,7 +160,7 @@ jobs:
         working-directory: ally-be
       - name: Scan
         env:
-          BASE_ARG: ${{ github.event_name == 'pull_request' && format('--base {0}', github.event.pull_request.base.sha) || '' }}
+          BASE_ARG: ${{ (github.event_name == 'pull_request' || github.event_name == 'push') && format('--base {0}', github.event.pull_request.base.sha || github.event.before) || '' }}
         run: |
           set -uo pipefail
           python3 scripts/dead_code.py --repo ally-be --check $BASE_ARG > report.md
@@ -149,12 +176,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       # The gate blames a PR only for dead code the PR adds, so it needs the base commit to
-      # compare against. Empty on schedule/manual runs, which scan without a base.
+      # compare against: the PR's base, or for a push to master the commit before the push.
+      # Schedule/manual runs scan without a base.
       - name: Fetch the PR base
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' || github.event_name == 'push'
         run: git fetch --no-tags --depth=1 origin "$BASE_SHA"
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -164,7 +192,7 @@ jobs:
         working-directory: ally-web
       - name: Scan
         env:
-          BASE_ARG: ${{ github.event_name == 'pull_request' && format('--base {0}', github.event.pull_request.base.sha) || '' }}
+          BASE_ARG: ${{ (github.event_name == 'pull_request' || github.event_name == 'push') && format('--base {0}', github.event.pull_request.base.sha || github.event.before) || '' }}
         run: |
           set -uo pipefail
           python3 scripts/dead_code.py --repo ally-web --check $BASE_ARG > report.md
@@ -185,7 +213,7 @@ jobs:
   # admin accepting that card files the roadmap ticket. Same secret and variable
   # bug-hunt-sweep.yml uses to reach ally-be. Skips cleanly (warning) when they are unset.
   publish:
-    if: github.event_name != 'pull_request'
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-22.04
     timeout-minutes: 30
     steps:
