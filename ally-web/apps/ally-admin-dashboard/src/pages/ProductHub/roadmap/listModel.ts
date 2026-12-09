@@ -1,0 +1,179 @@
+import type { HubIdea } from "@api/productHubIdeas";
+import type { HubHeldBetDecision, HubNeedsYouItem } from "@api/productHubNeedsYou";
+import type { HubPieceSummary } from "@api/productHubPieces";
+import type { HubOpportunityRow } from "@api/productHubRoadmap";
+
+import { listCopy as c, oldRoadmapCopy } from "../copy";
+import { hubPath } from "../hubRoutes";
+
+/**
+ * The left panel's one list under "Roadmap" (board HubOppInList, HubListAll): six views in two
+ * groups, rows of one style. Built from what the Hub already serves: my ideas, the Roadmap feed,
+ * the pieces' summaries and Needs you. Another person's idea shows only once it is an Opportunity
+ * (or, in Waiting on you, while a question on it waits on me: it opens Needs you, not the idea).
+ */
+export type ListView = "mine" | "waiting" | "ledByMe" | "all" | "needsLeader" | "closed";
+
+export const LIST_GROUPS: { key: "yours" | "everyone"; views: ListView[] }[] = [
+  { key: "yours", views: ["mine", "waiting", "ledByMe"] },
+  { key: "everyone", views: ["all", "needsLeader", "closed"] },
+];
+export const LIST_VIEWS: ListView[] = LIST_GROUPS.flatMap(g => g.views);
+
+export type StageTone = "grey" | "blue" | "red" | "green" | "teal" | "yellow";
+
+export interface ListRow {
+  /** The idea's id, or the Opportunity's code when the feed doesn't say its idea. */
+  key: string;
+  title: string;
+  href: string;
+  /** Addresses that mark this row open: its own, and for an Opportunity its interview. */
+  opens: string[];
+  stage: { label: string; tone: StageTone };
+  meta: string;
+  waiting: boolean;
+  code: string | null;
+}
+
+export interface ListSources {
+  ideas: HubIdea[];
+  feed: HubOpportunityRow[];
+  pieces: HubPieceSummary[];
+  needsYou: HubNeedsYouItem[];
+  betDecisions: HubHeldBetDecision[];
+  me: number | null;
+}
+
+const oppStage = (o: HubOpportunityRow, me: number | null): ListRow["stage"] => {
+  if (o.status === "revisiting") return { label: c.revisiting(o.code), tone: "yellow" };
+  if (!o.leader) return { label: c.needsLeader(o.code), tone: "red" };
+  if (me !== null && o.leader.userId === me) return { label: c.ledByYou(o.code), tone: "green" };
+  return { label: c.ledBy(o.code, o.leader.name), tone: "teal" };
+};
+
+const join = (parts: (string | null | undefined)[]) => parts.filter(Boolean).join(" · ");
+
+/** Builds every view's rows at once: the field's menu shows each one's count. */
+export const buildViews = (s: ListSources): Record<ListView, ListRow[]> => {
+  const waitingIdeas = new Set([
+    ...s.needsYou.map(i => i.ideaId),
+    ...s.betDecisions.map(b => b.ideaId),
+  ]);
+  const pieces = new Map(s.pieces.map(p => [p.ideaId, p]));
+  const oppOf = new Map(s.feed.filter(o => o.ideaId).map(o => [o.ideaId!, o]));
+  const mineIds = new Set(s.ideas.map(i => i.id));
+
+  const oppRow = (o: HubOpportunityRow, everyone: boolean): ListRow => {
+    const raisedByMe = !!o.ideaId && mineIds.has(o.ideaId);
+    return {
+      key: o.ideaId ?? o.code,
+      title: o.title,
+      href: hubPath.opportunity(o.code),
+      opens: [hubPath.opportunity(o.code), ...(raisedByMe ? [hubPath.idea(o.ideaId!)] : [])],
+      stage: oppStage(o, s.me),
+      meta: everyone
+        ? join([o.type, o.owner?.name, o.area])
+        : join([o.type, raisedByMe || !o.owner ? null : c.raisedBy(o.owner.name)]),
+      waiting: !!o.youChoose || (!!o.ideaId && waitingIdeas.has(o.ideaId)),
+      code: o.code,
+    };
+  };
+
+  const ideaRow = (i: HubIdea): ListRow => {
+    const opp = i.state === "opportunity" ? oppOf.get(i.id) : undefined;
+    if (opp) return oppRow(opp, false);
+    const p = pieces.get(i.id);
+    let stage: ListRow["stage"];
+    if (i.state === "closed") stage = { label: c.closed, tone: "grey" };
+    else if (i.state === "not_started") stage = { label: c.notStarted, tone: "grey" };
+    else stage = { label: c.inInterview(p?.locked ?? 0, p?.needed ?? 0), tone: "blue" };
+    return {
+      key: i.id,
+      title: i.title,
+      href: hubPath.idea(i.id),
+      opens: [hubPath.idea(i.id)],
+      stage,
+      meta: join([
+        i.type?.name,
+        i.fromOldRoadmap ? oldRoadmapCopy.fromOld(i.fromOldRoadmap.code) : null,
+      ]),
+      waiting: waitingIdeas.has(i.id),
+      code: null,
+    };
+  };
+
+  // A question or a bet decision on someone else's idea: it opens Needs you, where it is answered.
+  const cardRow = (ideaId: string, title: string, owner: string | null): ListRow => ({
+    key: ideaId,
+    title,
+    href: hubPath.needsYou(),
+    opens: [],
+    stage: { label: c.inInterview(0, 0), tone: "blue" },
+    meta: c.raisedBy(owner),
+    waiting: true,
+    code: null,
+  });
+
+  // Waiting first, then Opportunities, then ideas by how far along they are; newest first within.
+  const rank = (r: ListRow) => {
+    if (r.waiting) return 0;
+    if (r.code) return 1;
+    if (r.stage.tone === "blue") return 2;
+    return r.stage.label === c.notStarted ? 3 : 4;
+  };
+  const ordered = (rows: ListRow[]) =>
+    rows
+      .map((r, i) => ({ r, i }))
+      .sort((a, b) => rank(a.r) - rank(b.r) || a.i - b.i)
+      .map(x => x.r);
+
+  const ledByMe = s.feed.filter(o => s.me !== null && o.leader?.userId === s.me);
+  const mine = ordered([
+    ...s.ideas.map(ideaRow),
+    ...ledByMe.filter(o => !o.ideaId || !mineIds.has(o.ideaId)).map(o => oppRow(o, false)),
+  ]);
+  const everyone = s.feed.map(o => oppRow(o, true));
+  const seen = new Set<string>();
+  const waiting = [
+    ...mine.filter(r => r.waiting),
+    ...everyone.filter(r => r.waiting),
+    ...s.needsYou.map(i => cardRow(i.ideaId, i.ideaTitle, i.owner.name)),
+    ...s.betDecisions.map(b => cardRow(b.ideaId, b.ideaTitle, b.ownerName)),
+  ].filter(r => !seen.has(r.key) && !!seen.add(r.key));
+
+  return {
+    mine,
+    waiting,
+    ledByMe: ledByMe.map(o => oppRow(o, false)),
+    all: everyone,
+    needsLeader: everyone.filter(r => r.stage.tone === "red"),
+    // Closed ideas are never another person's: only mine.
+    closed: s.ideas.filter(i => i.state === "closed").map(ideaRow),
+  };
+};
+
+export const searchRows = (rows: ListRow[], q: string): ListRow[] => {
+  const needle = q.trim().toLowerCase();
+  if (!needle) return rows;
+  return rows.filter(
+    r => r.title.toLowerCase().includes(needle) || !!r.code?.toLowerCase().includes(needle),
+  );
+};
+
+/** The view each person last chose, kept on this browser; Mine until they choose. */
+const storageKey = (me: number | null) => `productHub.listView.${me ?? "anon"}`;
+export const readListView = (me: number | null): ListView => {
+  try {
+    const v = window.localStorage.getItem(storageKey(me)) as ListView | null;
+    return v && LIST_VIEWS.includes(v) ? v : "mine";
+  } catch {
+    return "mine";
+  }
+};
+export const saveListView = (me: number | null, v: ListView) => {
+  try {
+    window.localStorage.setItem(storageKey(me), v);
+  } catch {
+    // Private mode: the view lasts until the page reloads.
+  }
+};

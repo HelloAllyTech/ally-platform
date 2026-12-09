@@ -25,6 +25,10 @@ export interface HubOpportunityRow {
   area: string | null;
   status: HubOpportunityStatus;
   leader: HubPerson | null;
+  /** The idea it came from and who raised it; whether its leader waits on me. Older ally-be: absent. */
+  ideaId?: string;
+  owner?: HubPerson;
+  youChoose?: boolean;
   pieces: { locked: number; needed: number };
   becameAt: string;
   updatedAt: string;

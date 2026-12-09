@@ -639,8 +639,8 @@ describe("the end of the thread", () => {
     api.opportunity.current = leader();
     show();
     const card = screen.getByTestId("idea-opportunity-closing");
-    expect(within(card).getByText("Your idea is now OPP-0995 on the Roadmap")).toBeTruthy();
-    expect(within(card).getByText("Waiting for you to choose its leader")).toBeTruthy();
+    expect(within(card).getByText("OPP-0995")).toBeTruthy();
+    expect(within(card).getByText("Next: you choose its leader.")).toBeTruthy();
     expect(within(card).getByRole("link", { name: "Open OPP-0995" }).getAttribute("href")).toBe(
       "/product-hub/roadmap/OPP-0995",
     );
@@ -655,11 +655,11 @@ describe("the end of the thread", () => {
       decider: { userId: 2, name: "Dev Shah", reason: "product_owner" },
     });
     const { unmount } = show();
-    expect(screen.getByText("Dev Shah chooses its leader")).toBeTruthy();
+    expect(screen.getByText("Next: Dev Shah chooses its leader.")).toBeTruthy();
     unmount();
     api.opportunity.current = leader({ current: { userId: 4, name: "Meera Iyer" } });
     show();
-    expect(screen.getByText("Led by Meera Iyer")).toBeTruthy();
+    expect(screen.getByText("Led by Meera Iyer.")).toBeTruthy();
   });
 
   it("keeps the interview going for a section someone added to the Opportunity", () => {

@@ -16,6 +16,10 @@ const api = vi.hoisted(() => ({
   options: { current: undefined as unknown },
   optionsSkipped: { current: [] as boolean[] },
   choose: vi.fn(),
+  me: { current: null as number | null },
+}));
+vi.mock("../useHubSignedIn", () => ({
+  useHubSignedIn: () => ({ name: "", initials: "?", userId: api.me.current }),
 }));
 
 vi.mock("@api/productHub", () => ({
@@ -63,7 +67,6 @@ vi.mock("sonner", () => ({ toast }));
 const { RoadmapPage } = await import("../roadmap/RoadmapPage");
 const { OpportunityPage } = await import("../roadmap/OpportunityPage");
 const { DocumentPage } = await import("../roadmap/DocumentPage");
-const { RoadmapViews } = await import("../roadmap/RoadmapViews");
 
 const row = (over: Record<string, unknown> = {}) => ({
   code: "OPP-0142",
@@ -222,7 +225,6 @@ const opportunity = (over: Record<string, unknown> = {}) => ({
 const renderAt = (path: string) =>
   render(
     <MemoryRouter initialEntries={[path]}>
-      <RoadmapViews />
       <Routes>
         <Route path="/product-hub/roadmap" element={<RoadmapPage />} />
         <Route path="/product-hub/roadmap/:code" element={<OpportunityPage />} />
@@ -254,6 +256,7 @@ beforeEach(() => {
   };
   api.optionsSkipped.current = [];
   api.choose.mockReset();
+  api.me.current = null;
   toast.success.mockReset();
   toast.error.mockReset();
 });
@@ -266,64 +269,18 @@ describe("Roadmap feed", () => {
     expect(screen.queryByTestId("product-hub-roadmap-feed")).toBeNull();
   });
 
-  it("lists Opportunities with status, pieces and leader, and filters them", () => {
+  it("an old Roadmap address opens the Opportunity it named, or the newest", () => {
     api.roadmap.current = {
-      items: [
-        row(),
-        row({
-          code: "OPP-0141",
-          title: "Export reports",
-          status: "led",
-          leader: { userId: 4, name: "Meera Iyer" },
-        }),
-        row({
-          code: "OPP-0140",
-          title: "Offline mode",
-          status: "revisiting",
-          pieces: { locked: 2, needed: 3 },
-        }),
-      ],
-      counts: { all: 3, needsLeader: 1, revisiting: 1 },
+      items: [row(), row({ code: "OPP-0141", title: "Export reports" })],
+      counts: { all: 2, needsLeader: 2, revisiting: 0 },
     };
-    renderAt("/product-hub/roadmap");
-    // The list is the left panel; the toolbar's view buttons filter it through the address.
-    const list = screen.getByTestId("hub-panel-roadmap");
-    const titles = () =>
-      within(list)
-        .getAllByRole("link")
-        .map(a => a.querySelector(".font-medium")?.textContent);
-    // Active leaves out what is being revisited.
-    expect(titles()).toEqual(["Faster session notes", "Export reports"]);
-    expect(within(list).getByText("Active · 2")).toBeTruthy();
-    expect(
-      within(list).getByText("Feature · no leader yet · 3/3 PRD sections locked"),
-    ).toBeTruthy();
-    // The first one is open beside the list until another is picked.
-    expect(within(list).getAllByRole("link")[0].getAttribute("aria-current")).toBe("true");
-
-    const show = screen.getByRole("group", { name: "Show" });
-    // Building, Measuring and Shipped arrive with chunk 12: until then they aren't offered.
-    for (const v of ["Building", "Measuring", "Shipped"])
-      expect(within(show).queryByRole("button", { name: new RegExp(`^${v}`) })).toBeNull();
-    expect(screen.queryByText(/Coming soon/)).toBeNull();
-    fireEvent.click(within(show).getByRole("button", { name: /^Needs a leader\s*1$/ }));
-    expect(titles()).toEqual(["Faster session notes"]);
-
-    fireEvent.click(within(show).getByRole("button", { name: /^All$/ }));
-    fireEvent.change(screen.getByLabelText("Search the Roadmap"), {
-      target: { value: "offline" },
-    });
-    expect(titles()).toEqual(["Offline mode"]);
-
-    fireEvent.change(screen.getByLabelText("Search the Roadmap"), { target: { value: "" } });
-    // Mine, Area, Type and Leader sit behind one Filters button, which counts what is set.
-    expect(screen.queryByLabelText("Leader")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Filters" }));
-    fireEvent.change(screen.getByLabelText("Leader"), { target: { value: "4" } });
-    expect(titles()).toEqual(["Export reports"]);
-    expect(screen.getByRole("button", { name: "Filters, 1 set" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
-    expect(titles()).toHaveLength(3);
+    const { unmount } = renderAt("/product-hub/roadmap");
+    expect(screen.getByTestId("opportunity-page")).toBeTruthy();
+    unmount();
+    renderAt("/product-hub/roadmap?open=OPP-0141");
+    expect(screen.getByTestId("opportunity-page")).toBeTruthy();
+    // The list on the left is switched to All Opportunities.
+    expect(window.localStorage.getItem("productHub.listView.anon")).toBe("all");
   });
 
   it("says so when the Roadmap fails to load", () => {
@@ -332,32 +289,39 @@ describe("Roadmap feed", () => {
     expect(screen.getByRole("alert").textContent).toContain("didn't load");
   });
 
-  it("shows the open Opportunity in full: case, documents and the leader", () => {
-    api.roadmap.current = { items: [row()], counts: { all: 1, needsLeader: 1, revisiting: 0 } };
-    renderAt("/product-hub/roadmap?open=OPP-0142");
+  it("shows the Opportunity in full: case, PRD and the leader, with no way back", () => {
+    renderAt("/product-hub/roadmap/OPP-0142");
     const page = screen.getByTestId("opportunity-page");
-    for (const id of [
-      "opportunity-case",
-      "opportunity-shaped-by",
-      "opportunity-leader",
-      "opportunity-documents",
-    ])
+    for (const id of ["opportunity-case", "opportunity-leader", "opportunity-documents"])
       expect(within(page).getByTestId(id)).toBeTruthy();
-    expect(within(page).getByTestId("opportunity-shaped-by").textContent).toBe(
-      "Shaped by Asha Rao (raised it), Ravi Kumar · 7 answers · 5 days from first message to locked case · 4 sources behind the case · 2 similar ideas",
-    );
     // One line at the top of the right column, the suggestion one click away.
     expect(within(page).getByText("Needs a leader · Suggested: Ravi Kumar")).toBeTruthy();
     expect(within(page).getByRole("button", { name: "Make leader" })).toBeTruthy();
-    expect(within(page).getByTestId("opportunity-why").textContent).toContain("3people raised it");
-    // On the Roadmap there is no way "back": the list is beside it.
-    expect(within(page).queryByText(/← Roadmap/)).toBeNull();
+    // The list is beside it: no "back".
+    expect(within(page).queryByText(/← /)).toBeNull();
+  });
+
+  it("links to how it was decided for the person who raised it, and only for them", () => {
+    api.me.current = 1;
+    const { unmount } = renderAt("/product-hub/roadmap/OPP-0142");
+    expect(screen.getByTestId("opportunity-how-decided").getAttribute("href")).toBe(
+      "/product-hub/ideas/i1",
+    );
+    expect(screen.getByTestId("opportunity-how-decided").textContent).toBe("How it was decided ›");
+    // Each PRD section links back to the interview too.
+    expect(screen.getAllByTestId("prd-from-interview").map(a => a.getAttribute("href"))).toEqual([
+      "/product-hub/ideas/i1",
+    ]);
+    unmount();
+    api.me.current = 9;
+    renderAt("/product-hub/roadmap/OPP-0142");
+    expect(screen.queryByTestId("opportunity-how-decided")).toBeNull();
+    expect(screen.queryByTestId("prd-from-interview")).toBeNull();
   });
 
   it("makes the suggested person the leader in one click", async () => {
-    api.roadmap.current = { items: [row()], counts: { all: 1, needsLeader: 1, revisiting: 0 } };
     api.choose.mockReturnValue({ unwrap: () => Promise.resolve({}) });
-    renderAt("/product-hub/roadmap?open=OPP-0142");
+    renderAt("/product-hub/roadmap/OPP-0142");
     fireEvent.click(screen.getByRole("button", { name: "Make leader" }));
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Ravi Kumar leads it now"));
     expect(api.choose).toHaveBeenCalledWith({ code: "OPP-0142", leaderUserId: 9 });
@@ -431,20 +395,17 @@ describe("An Opportunity's page", () => {
 });
 
 describe("The PRD", () => {
-  it("is one row on the Opportunity page that opens in place, with its sections", () => {
+  it("is one row on the Opportunity page, open, that closes in place", () => {
     renderAt("/product-hub/roadmap/OPP-0142");
     const prd = screen.getByTestId("opportunity-documents");
     expect(within(prd).getByText("PRD")).toBeTruthy();
     expect(within(prd).getByText("1 section, locked")).toBeTruthy();
-    expect(within(prd).getByText("Problem & evidence")).toBeTruthy();
+    expect(within(prd).getAllByText("Problem & evidence").length).toBeGreaterThan(0);
     // Old document names and pieces nothing writes are never shown.
     expect(screen.queryByText("Opportunity case")).toBeNull();
     expect(screen.queryByText("Engineering doc")).toBeNull();
-    // Closed: the PRD isn't fetched; opening it reads it in place, with its actions.
-    expect(api.prdSkipped.current.every(Boolean)).toBe(true);
-    const toggle = within(prd).getByRole("button", { name: /Read the PRD/ });
-    expect(toggle.getAttribute("aria-expanded")).toBe("false");
-    fireEvent.click(toggle);
+    // Open on the Opportunity's page (board HubOppInList), with its actions; it closes in place.
+    const toggle = within(prd).getByRole("button", { name: /Hide the PRD/ });
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
     const open = screen.getByTestId("prd-expanded");
     expect(within(open).getByText("Counsellors writing notes after each session.")).toBeTruthy();
@@ -453,6 +414,9 @@ describe("The PRD", () => {
     expect(within(open).getByText("Open full page").getAttribute("href")).toBe(
       "/product-hub/roadmap/OPP-0142/prd",
     );
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByTestId("prd-expanded")).toBeNull();
   });
 
   it("offers an optional section as Add, and adds it", async () => {

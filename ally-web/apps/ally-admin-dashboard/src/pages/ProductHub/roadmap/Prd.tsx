@@ -14,7 +14,7 @@ import {
 } from "@api/productHubRoadmap";
 import { TooltipIcon } from "@assets";
 
-import { roadmapCopy as c, shortDate } from "../copy";
+import { listCopy, roadmapCopy as c, shortDate } from "../copy";
 import { hubPath } from "../hubRoutes";
 import { linkButton } from "./OpportunityParts";
 
@@ -101,10 +101,12 @@ export const PrdActions: React.FC<{ prd: HubPrd; full?: boolean }> = ({ prd, ful
 );
 
 /** Each section's text: its checks, the evidence behind each, in the PRD's order. */
-export const PrdBody: React.FC<{ prd: HubPrd; headingLevel?: "h2" | "h3" }> = ({
-  prd,
-  headingLevel = "h3",
-}) => {
+export const PrdBody: React.FC<{
+  prd: HubPrd;
+  headingLevel?: "h2" | "h3";
+  /** The idea's interview, for whoever may open it: each section links there. */
+  interviewHref?: string | null;
+}> = ({ prd, headingLevel = "h3", interviewHref }) => {
   const H = headingLevel;
   if (!prd.sections.length) return <p className="m-0 text-typography-700">{c.prd.none}</p>;
   return (
@@ -122,6 +124,15 @@ export const PrdBody: React.FC<{ prd: HubPrd; headingLevel?: "h2" | "h3" }> = ({
               {s.state === "locked" ? c.doc.lockedOn(shortDate(s.lockedAt)) : c.doc.stillOpen} ·{" "}
               {c.prd.row(s.met, s.total, null).split(" · ")[0]}
             </span>
+            {interviewHref && (
+              <Link
+                to={interviewHref}
+                className="ml-auto text-xs text-primary-500 no-underline"
+                data-testid="prd-from-interview"
+              >
+                {listCopy.fromInterview}
+              </Link>
+            )}
           </div>
           {s.sections.map(k => {
             const shown = k.evidence.filter(e => e.counts && e.grade !== "missing");
@@ -199,11 +210,13 @@ const card = "border border-solid border-border-light bg-white";
  * Claude Code, Download and Open full page). Under the row, one line per section with its lock and
  * "n of m"; a section the type leaves optional shows "Add …" for who may add it.
  */
-export const PrdRow: React.FC<{ opportunity: HubOpportunity; ideaId?: string }> = ({
-  opportunity: o,
-  ideaId,
-}) => {
-  const [open, setOpen] = useState(false);
+export const PrdRow: React.FC<{
+  opportunity: HubOpportunity;
+  ideaId?: string;
+  interviewHref?: string | null;
+  defaultOpen?: boolean;
+}> = ({ opportunity: o, ideaId, interviewHref, defaultOpen = false }) => {
+  const [open, setOpen] = useState(defaultOpen);
   const all = prdSections(o);
   const needed = all.filter(s => s.needed);
   const addable = all.filter(s => !s.needed && s.canAdd && s.ideaPieceId);
@@ -291,7 +304,7 @@ export const PrdRow: React.FC<{ opportunity: HubOpportunity; ideaId?: string }> 
           )}
           {prd && (
             <>
-              <PrdBody prd={prd} />
+              <PrdBody prd={prd} interviewHref={interviewHref} />
               <div className="font-sans">
                 <PrdActions prd={prd} />
               </div>

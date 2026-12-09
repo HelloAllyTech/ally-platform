@@ -501,18 +501,23 @@ const OpportunityClosing: React.FC<{ code: string }> = ({ code }) => {
   return (
     <section
       data-testid="idea-opportunity-closing"
-      className="flex flex-col gap-3 border border-solid border-[#a7f0ba] bg-[#defbe6] px-5 py-4"
+      aria-label={c.allLocked}
+      className="flex flex-col gap-2 border border-l-4 border-solid border-[#a7f0ba] border-l-[#24a148] bg-white px-[18px] py-4"
     >
-      <div className="flex flex-col gap-1">
-        <p className="m-0 text-[16px] font-medium text-[#0e6027]">{c.nowOpportunity(code)}</p>
-        {who && <p className="m-0 text-sm text-typography-900">{who}</p>}
+      <p className="m-0 text-xs font-semibold text-[#0e6027]">{c.allLocked}</p>
+      <p className="m-0 text-[18px] font-medium text-typography-900">
+        {c.nowOpportunity} <strong className="font-semibold">{code}</strong>
+      </p>
+      {who && <p className="m-0 text-sm text-typography-700">{who}</p>}
+      <div className="mt-1 flex flex-wrap items-center gap-3">
+        <Link
+          to={hubPath.opportunity(code)}
+          className="flex min-h-10 items-center bg-primary-500 px-4 text-sm text-white no-underline hover:bg-primary-600"
+        >
+          {c.openOpportunity(code)}
+        </Link>
+        <span className="text-[13px] text-typography-700">{c.rowNowOpens}</span>
       </div>
-      <Link
-        to={hubPath.opportunity(code)}
-        className="flex min-h-10 items-center self-start bg-primary-500 px-4 text-sm text-white no-underline hover:bg-primary-600"
-      >
-        {c.openOpportunity(code)}
-      </Link>
     </section>
   );
 };

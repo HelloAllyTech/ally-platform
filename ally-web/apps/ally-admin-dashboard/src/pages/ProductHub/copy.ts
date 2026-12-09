@@ -792,11 +792,13 @@ export const interviewCopy = {
   /** A section locked while another is still to come. */
   lockedNext: (name: string, next: string) => `${name} is complete. Next: ${next}`,
   /** The closing card once the idea is an Opportunity. */
-  nowOpportunity: (code: string) => `Your idea is now ${code} on the Roadmap`,
-  youChooseLeader: "Waiting for you to choose its leader",
-  theyChooseLeader: (name: string) => `${name} chooses its leader`,
-  someoneChoosesLeader: "Someone in Settings › Decisions chooses its leader",
-  ledBy: (name: string) => `Led by ${name}`,
+  allLocked: "Every needed part is locked",
+  nowOpportunity: "Your idea is now an Opportunity:",
+  youChooseLeader: "Next: you choose its leader.",
+  theyChooseLeader: (name: string) => `Next: ${name} chooses its leader.`,
+  someoneChoosesLeader: "Next: the person Settings › Decisions names chooses its leader.",
+  ledBy: (name: string) => `Led by ${name}.`,
+  rowNowOpens: "Its row in the list now opens the Opportunity. The interview stays one click away.",
   openOpportunity: (code: string) => `Open ${code}`,
   /** The quiet progress line [FP-2438]. */
   progress: (met: number, checks: number, piece = "Problem & evidence") =>
@@ -1219,4 +1221,45 @@ export const roadmapCopy = {
       `This is the ${piece} for ${code} "${title}" from Ally's Product Hub. Read it before you plan the work; don't copy it into the repository.\n\n${markdown}`,
   },
   verdict: { met: "Met", partly_met: "Partly met", missing: "Missing" } as Record<string, string>,
+};
+
+/** The left panel's one list under "Roadmap": a view-and-search field, then rows of one style. */
+export const listCopy = {
+  heading: "Roadmap",
+  field: "Roadmap view and search",
+  placeholder: "Type to search, or pick a view",
+  hint: "Typing filters this list and searches titles in the view you pick.",
+  groups: { yours: "Yours", everyone: "Everyone" },
+  views: {
+    mine: "Mine",
+    waiting: "Waiting on you",
+    ledByMe: "Led by me",
+    all: "All Opportunities",
+    needsLeader: "Needs a leader",
+    closed: "Closed",
+  } as Record<string, string>,
+  waitingDot: "Waiting on you",
+  notStarted: "Not started",
+  inInterview: (locked: number, needed: number) =>
+    needed ? `In interview · ${locked} of ${needed}` : "In interview",
+  needsLeader: (code: string) => `${code} · Needs a leader`,
+  ledByYou: (code: string) => `${code} · Led by you`,
+  ledBy: (code: string, name: string | null) => `${code} · Led by ${name ?? "someone"}`,
+  revisiting: (code: string) => `${code} · Being revisited`,
+  closed: "Closed",
+  raisedBy: (name: string | null) => `raised by ${name ?? "someone"}`,
+  noViewMatch: "No view matches. Press Enter to search the current view.",
+  empty: {
+    mine: "Nothing yet. Ideas you raise and Opportunities you lead show here.",
+    waiting: "Nothing waits on you.",
+    ledByMe: "You don't lead an Opportunity yet.",
+    all: "No Opportunities yet.",
+    needsLeader: "Every Opportunity has a leader.",
+    closed: "No closed ideas.",
+  } as Record<string, string>,
+  noMatch: (q: string) => `Nothing in this view matches "${q}".`,
+  failed: "Couldn't load the list.",
+  retry: "Retry",
+  howDecided: "How it was decided ›",
+  fromInterview: "From the interview ›",
 };

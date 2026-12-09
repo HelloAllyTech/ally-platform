@@ -112,7 +112,6 @@ const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock("sonner", () => ({ toast }));
 
 const { HubHome } = await import("../home/HubHome");
-const { MyLists } = await import("../home/MyLists");
 const { sinceCopy } = await import("../copy");
 
 const resolved = (value: unknown) => ({ unwrap: () => Promise.resolve(value) });
@@ -140,11 +139,10 @@ const understood = {
   area: true,
 };
 
-// Home as the Hub shows it: My ideas (the left panel's middle) beside the capture box.
+// Home's own page; the left panel's list has its own suite (list.test.tsx).
 const renderHome = () =>
   render(
     <MemoryRouter initialEntries={["/product-hub"]}>
-      <MyLists />
       <Routes>
         <Route path="/product-hub" element={<HubHome />} />
       </Routes>
@@ -181,15 +179,6 @@ const interviewView = (over: Record<string, unknown> = {}) => ({
 });
 
 describe("Hub Home", () => {
-  it("shows an empty My ideas that says what will be there, and no My notes (HP10)", () => {
-    renderHome();
-    expect(
-      within(screen.getByTestId("my-ideas")).getByText(/Ideas you capture will be listed here/),
-    ).toBeTruthy();
-    expect(screen.queryByTestId("my-notes")).toBeNull();
-    expect(screen.queryByText(/note/i)).toBeNull();
-  });
-
   it("is a conversation: greeting, then the thread, then the composer at the bottom", () => {
     api.ideas = [idea({ id: "i-2", title: "Being asked about", state: "in_interview" })];
     renderHome();
@@ -537,66 +526,5 @@ describe("Hub Home", () => {
     fireEvent.click(within(card).getByRole("button", { name: "Save" }));
     expect(toast.error).toHaveBeenCalledWith("A title can't be empty.");
     expect(api.edit.fn).not.toHaveBeenCalled();
-  });
-
-  it("lists every idea with its state, and filters My ideas by state", () => {
-    api.ideas = [
-      idea({ state: "in_interview" }),
-      idea({ id: "i-2", title: "Second", type: null, area: null }),
-      idea({ id: "i-3", title: "Old declined work", state: "closed" }),
-    ];
-    renderHome();
-    const ideas = screen.getByTestId("my-ideas");
-    expect(
-      within(ideas)
-        .getByRole("link", { name: "Open Quiz scores for funder reports" })
-        .getAttribute("href"),
-    ).toBe("/product-hub/ideas/i-1");
-    expect(
-      within(ideas)
-        .getAllByTestId("idea-state-chip")
-        .map(c => c.textContent),
-    ).toEqual(["In interview", "Not started", "Closed"]);
-    expect(api.listCalls.at(-1)).toBeNull();
-
-    const filter = within(ideas).getByLabelText("Show ideas by state") as HTMLSelectElement;
-    expect(filter.value).toBe("");
-    expect([...filter.options].map(o => o.textContent)).toEqual([
-      "All · 3",
-      "Not started · 1",
-      "In interview · 1",
-      "Opportunity · 0",
-      "Closed · 1",
-    ]);
-    fireEvent.change(filter, { target: { value: "not_started" } });
-    expect(api.listCalls.at(-1)).toBe("not_started");
-    expect(within(ideas).getByText("Second")).toBeTruthy();
-    expect(within(ideas).queryByText("Old declined work")).toBeNull();
-    expect(within(ideas).getByText(/Not started ideas ask nothing/)).toBeTruthy();
-    expect(filter.value).toBe("not_started");
-
-    fireEvent.change(filter, { target: { value: "opportunity" } });
-    expect(within(ideas).getByText("No ideas have become Opportunities yet.")).toBeTruthy();
-  });
-
-  it("says when a list couldn't load", () => {
-    api.listFailed.current = true;
-    renderHome();
-    expect(
-      within(screen.getByTestId("my-ideas")).getByText("Couldn't load this list."),
-    ).toBeTruthy();
-  });
-
-  it("shows 'n of m locked' in place of the status once an idea's pieces are set up (chunk 05)", () => {
-    api.ideas = [
-      idea({ id: "i-1", title: "With pieces", state: "in_interview" }),
-      idea({ id: "i-2", title: "Without pieces" }),
-    ];
-    api.summaries = [{ ideaId: "i-1", locked: 1, needed: 3, pinned: 5 }];
-    renderHome();
-    const list = screen.getByTestId("my-ideas");
-    expect(within(list).getByTestId("idea-pieces-chip").textContent).toBe("1 of 3 locked");
-    expect(within(list).getAllByTestId("idea-pieces-chip")).toHaveLength(1);
-    expect(within(list).getByTestId("idea-state-chip").textContent).toBe("Not started");
   });
 });
