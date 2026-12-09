@@ -16,13 +16,20 @@ export const hubCopy = {
   search: "Search ideas, Opportunities, people",
   searchLabel: "Search the Hub",
   /** The phone bar names the page instead of the Hub (canvas: HomeMobile, NeedsYouMobile). */
-  phoneTitle: { ideas: "Ideas", needsYou: "Needs you", roadmap: "Roadmap", settings: "Settings" },
+  phoneTitle: {
+    ideas: "Ideas",
+    needsYou: "Needs you",
+    interviews: "Interviews",
+    roadmap: "Roadmap",
+    settings: "Settings",
+  },
   title: "Product Hub",
   /** The left panel on every Hub page (canvas: IdeasPane). */
   panel: {
     label: "Product Hub",
     newIdea: "New idea",
     needsYou: "Needs you",
+    interviews: "Interviews",
     roadmap: "Roadmap",
     settings: "Settings",
     openMenu: "Open the menu",
@@ -56,7 +63,6 @@ export const hubCopy = {
     bugs: "Bugs",
     strategy: "Strategy",
     manual: "Product Manual",
-    interviews: "User Interviews",
   },
   empty: {
     needsYou: {
