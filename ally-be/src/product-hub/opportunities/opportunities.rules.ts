@@ -266,13 +266,31 @@ export function caseParagraph(
     for (const s of sentencesOf(pick.quote!)) {
       if (repeatsKept(kept, s)) continue;
       if (length > 0 && length + s.length + 1 > OPPORTUNITY_LIMITS.CASE_MAX)
-        return out.join(' ');
+        return withoutBareLeads(out).join(' ');
       kept.push(normalisedSentence(s));
       out.push(s);
       length += s.length + 1;
     }
   }
-  return out.join(' ');
+  return withoutBareLeads(out).join(' ');
+}
+
+/** A sentence this short is a bare fragment ("Trainers."), not a sentence of the case. */
+const BARE_LEAD_MAX_WORDS = 3;
+
+/**
+ * Drops a bare fragment whose words the next sentence already says: a short "who" answer such as
+ * "Trainers." before "Trainers can't export quiz scores…" reads as a stutter. The longer sentence
+ * keeps the meaning, so the fragment adds nothing.
+ */
+function withoutBareLeads(sentences: string[]): string[] {
+  return sentences.filter((s, i) => {
+    const next = sentences[i + 1];
+    if (!next) return true;
+    const short = normalisedSentence(s);
+    if (!short || short.split(' ').length > BARE_LEAD_MAX_WORDS) return true;
+    return !` ${normalisedSentence(next)} `.includes(` ${short} `);
+  });
 }
 
 export interface EvidenceNumber {

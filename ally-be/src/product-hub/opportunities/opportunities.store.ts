@@ -63,6 +63,8 @@ export interface FeedRow {
   /** Who raised the idea: the Roadmap list's "raised by" and who chooses a leader by default. */
   ownerUserId: number;
   ownerName: string | null;
+  /** Landed as an Opportunity by the old Roadmap import (it kept its old code): asks nothing (HP9). */
+  imported: boolean;
   becameAt: Date;
   updatedAt: Date;
   needed: number;
@@ -289,6 +291,7 @@ export class OpportunityStore implements OpportunityStorePort {
       `SELECT o."id", o."ideaId", o."code", i."title", t."name" AS "typeName", i."area",
               o."status", o."leaderUserId", lu."name" AS "leaderName", o."becameAt",
               i."ownerUserId", ou."name" AS "ownerName",
+              COALESCE(o."code" = i."oldRoadmapCode", false) AS "imported",
               GREATEST(o."updatedAt", o."lockedAt") AS "updatedAt",
               COALESCE(p."needed", 0)::int AS "needed", COALESCE(p."locked", 0)::int AS "locked"
          FROM "product_hub_opportunities" o

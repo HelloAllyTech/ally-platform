@@ -84,6 +84,8 @@ class MemoryOpportunityStore implements OpportunityStorePort {
           createdAt: new Date(),
         }),
       );
+  /** Codes the old Roadmap import landed as Opportunities (the SQL: code = idea's old code). */
+  importedCodes = new Set<string>();
   constructor(private readonly w: World) {}
   async feed() {
     return this.w.opps
@@ -101,6 +103,7 @@ class MemoryOpportunityStore implements OpportunityStorePort {
         leaderName: o.leaderUserId ? `P${o.leaderUserId}` : null,
         ownerUserId: this.w.ideas.get(o.ideaId)?.ownerUserId ?? 0,
         ownerName: `P${this.w.ideas.get(o.ideaId)?.ownerUserId ?? 0}`,
+        imported: this.importedCodes.has(o.code),
         becameAt: o.becameAt,
         updatedAt: o.updatedAt,
         // As the SQL: only pieces an agent interviews count.
@@ -351,6 +354,41 @@ describe('Opportunities, the Roadmap feed and documents (chunk 08)', () => {
       expect(text).toBe(
         "Trainers can't export quiz scores for their funders. So they retype them into spreadsheets every month. It takes a day. A CSV export ends it.",
       );
+    });
+
+    it('drops a bare who-fragment that the next sentence already says', () => {
+      const ev = (criterionKey: string, quote: string) => ({
+        criterionKey,
+        kind: 'answer' as const,
+        grade: 'met' as const,
+        quote,
+        counts: true,
+        withdrawn: false,
+        createdAt: new Date(2026, 11, 1),
+      });
+      const criteria = [
+        { key: 'who', label: 'w', required: true, position: 0 },
+        { key: 'pain', label: 'p', required: true, position: 1 },
+      ];
+      expect(
+        caseParagraph(criteria, [
+          ev('who', 'Trainers'),
+          ev('pain', "Trainers can't export quiz scores for their funders."),
+        ]),
+      ).toBe("Trainers can't export quiz scores for their funders.");
+      expect(
+        caseParagraph(criteria, [
+          ev('who', 'field trainers'),
+          ev('pain', "Our field trainers can't export quiz scores."),
+        ]),
+      ).toBe("Our field trainers can't export quiz scores.");
+      // Kept when the next sentence doesn't say it.
+      expect(
+        caseParagraph(criteria, [
+          ev('who', 'Trainers'),
+          ev('pain', 'They retype scores by hand.'),
+        ]),
+      ).toBe('Trainers. They retype scores by hand.');
     });
 
     it('counts the three evidence numbers from Hub rows', () => {
@@ -724,6 +762,24 @@ describe('Opportunities, the Roadmap feed and documents (chunk 08)', () => {
         expect(mine.youChoose).toBe(ownerChooses);
         const [theirs] = (await service.feed(OTHER)).items;
         expect(theirs.youChoose).toBe(mine.owner.userId === OTHER);
+      });
+
+      it('never waits on anyone for an Opportunity the old Roadmap import landed (HP9)', async () => {
+        const hubBorn = await Promise.all(
+          [ME, OTHER, PO].map(async (u) => (await service.feed(u)).items[0]),
+        );
+        expect(hubBorn.some((i) => i.youChoose)).toBe(true);
+
+        oppStore.importedCodes.add('OPP-0142');
+        for (const u of [ME, OTHER, PO]) {
+          const [item] = (await service.feed(u)).items;
+          expect(item.youChoose).toBe(false);
+          expect(item.status).toBe('needs_leader');
+        }
+        expect((await service.feed(ME)).counts.needsLeader).toBe(1);
+        // Make leader is still offered on the Opportunity itself.
+        const d = await service.detail(ME, 'opp-0142');
+        expect(d.leader.canChoose).toBe(hubBorn[0].youChoose);
       });
 
       it('leads with the case and its evidence, then who shaped it, the leader and the documents', async () => {

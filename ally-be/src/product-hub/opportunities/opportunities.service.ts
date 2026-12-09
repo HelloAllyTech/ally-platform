@@ -111,8 +111,13 @@ export class OpportunitiesService {
         ? { userId: Number(r.leaderUserId), name: r.leaderName }
         : null,
       owner: { userId: Number(r.ownerUserId), name: r.ownerName },
-      /** Whether choosing its leader waits on me: the Roadmap list's red dot. */
+      /**
+       * Whether choosing its leader waits on me: the Roadmap list's red dot and "Waiting on you".
+       * Never for one the old Roadmap import landed as an Opportunity: imported items ask nothing
+       * until someone starts them (HP9). It still needs a leader, and Make leader still works.
+       */
       youChoose:
+        !r.imported &&
         !r.leaderUserId &&
         r.status !== 'revisiting' &&
         mayChooseLeader(
