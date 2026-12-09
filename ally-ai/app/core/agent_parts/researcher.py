@@ -119,6 +119,7 @@ async def research(
     max_steps: int = 8,
     web_searches: int = 0,
     web_search_usd: float = 0.01,
+    require_tool: bool = False,
 ) -> ResearchOutcome:
     """Run one research loop. With `web_searches > 0` it is the web variant."""
     if not brief.questions:
@@ -193,6 +194,7 @@ async def research(
         names,
         force_tool=submit.name,
         force_from_call=max_steps,
+        require_tool=require_tool,
     )
     middleware: List[Any] = [guard_mw]
     if len(built) > 1:

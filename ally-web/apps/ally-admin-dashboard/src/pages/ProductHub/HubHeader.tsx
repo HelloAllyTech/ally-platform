@@ -9,6 +9,7 @@ import { useRoadmapAccess } from "@pages/Roadmap/hooks/useRoadmapAccess";
 import { hasFeature, hasPermissions } from "@utils";
 
 import { hubCopy } from "./copy";
+import { HubSearch } from "./HubSearch";
 import { useHubSignedIn } from "./useHubSignedIn";
 
 const phoneTitle = (path: string) => {
@@ -114,8 +115,8 @@ const ToolsMenu: React.FC<{ links: ReturnType<typeof hubToolLinks> }> = ({ links
  * the left panel. On a phone a menu button at the left opens that panel as a drawer, with a red
  * dot when something is waiting on you.
  *
- * No Hub-wide search box: nothing searches ideas, Opportunities and people together yet, and what
- * isn't built isn't offered. The panel searches My ideas and the Roadmap.
+ * The Hub search (chunk 10c) sits in the middle on wider screens: ideas and Opportunities the
+ * person may see, with jumps by OPP code or title.
  */
 export const HubHeader: React.FC<{ needsYouCount?: number; onMenu?: () => void }> = ({
   needsYouCount = 0,
@@ -167,6 +168,7 @@ export const HubHeader: React.FC<{ needsYouCount?: number; onMenu?: () => void }
         {idea?.idea.title ?? phoneTitle(pathname)}
       </span>
       <span className="flex-1" />
+      <HubSearch />
       {tools.length > 0 && <ToolsMenu links={tools} />}
       {/* Phone bar: who is signed in, 28px, as the phone boards draw it. */}
       <span

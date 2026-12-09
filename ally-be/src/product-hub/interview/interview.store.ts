@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import type { IdeaState } from '../capture/capture.constants';
+import { recordHubEvent, returnedRows } from '../front-door/hub-events';
 import type {
   InterviewPass,
   InterviewRunStatus,
@@ -109,6 +110,15 @@ export interface InterviewStorePort {
   research(ideaId: string): Promise<ResearchFinding[]>;
   runs(ideaId: string, limit: number): Promise<RunRow[]>;
   run(runId: string): Promise<RunRow | null>;
+  /**
+   * Ideas In interview or an Opportunity whose latest run failed and that have no card waiting,
+   * with how many runs in a row have failed (the tick's restart cap).
+   */
+  /** Every run still `running` past `before`, on any idea, marked failed (the tick's sweep). */
+  reapAllStale?(before: Date): Promise<number>;
+  failedLastRunIdeas?(): Promise<
+    { ideaId: string; ownerUserId: number; failedInRow: number }[]
+  >;
   /** Null when another run is running on the idea (one writer per idea). */
   insertRun(row: NewRun): Promise<string | null>;
   finishRun(
@@ -240,20 +250,34 @@ export class InterviewStore implements InterviewStorePort {
 
   async insertRun(row: NewRun): Promise<string | null> {
     try {
-      const [out] = await this.db.query(
-        `INSERT INTO "product_hub_interview_runs"
-           ("ideaId", "ideaPieceId", "pass", "trigger", "startedByUserId", "capUsd")
-         VALUES ($1, $2, $3, $4, $5, $6) RETURNING "id"`,
-        [
-          row.ideaId,
-          row.ideaPieceId,
-          row.pass,
-          row.trigger,
-          row.startedByUserId,
-          row.capUsd,
-        ],
-      );
-      return out.id;
+      return await this.db.transaction(async (m) => {
+        const [out] = await m.query(
+          `INSERT INTO "product_hub_interview_runs"
+             ("ideaId", "ideaPieceId", "pass", "trigger", "startedByUserId", "capUsd")
+           VALUES ($1, $2, $3, $4, $5, $6) RETURNING "id"`,
+          [
+            row.ideaId,
+            row.ideaPieceId,
+            row.pass,
+            row.trigger,
+            row.startedByUserId,
+            row.capUsd,
+          ],
+        );
+        await recordHubEvent(m, {
+          kind: 'interview_started',
+          ideaId: row.ideaId,
+          actorKind: row.startedByUserId ? 'person' : 'code',
+          actorUserId: row.startedByUserId,
+          payload: {
+            runId: out.id,
+            ideaPieceId: row.ideaPieceId,
+            pass: row.pass,
+            trigger: row.trigger,
+          },
+        });
+        return out.id as string;
+      });
     } catch (e) {
       if (isUniqueViolation(e)) return null;
       throw e;
@@ -264,31 +288,59 @@ export class InterviewStore implements InterviewStorePort {
     runId: string,
     patch: Parameters<InterviewStorePort['finishRun']>[1],
   ): Promise<void> {
-    await this.db.query(
-      `UPDATE "product_hub_interview_runs"
+    await this.db.transaction(async (m) => {
+      const done = returnedRows<{ ideaId: string; ideaPieceId: string }>(
+        await m.query(
+          `UPDATE "product_hub_interview_runs"
           SET "status" = $2, "costUsd" = $3, "steps" = $4::jsonb, "outcome" = $5::jsonb,
               "error" = $6, "finishedAt" = now()
-        WHERE "id" = $1 AND "status" = 'running'`,
-      [
-        runId,
-        patch.status,
-        patch.costUsd,
-        JSON.stringify(patch.steps),
-        patch.outcome ? JSON.stringify(patch.outcome) : null,
-        patch.error,
-      ],
-    );
+        WHERE "id" = $1 AND "status" = 'running'
+        RETURNING "ideaId", "ideaPieceId"`,
+          [
+            runId,
+            patch.status,
+            patch.costUsd,
+            JSON.stringify(patch.steps),
+            patch.outcome ? JSON.stringify(patch.outcome) : null,
+            patch.error,
+          ],
+        ),
+      );
+      for (const r of done) {
+        await recordHubEvent(m, {
+          kind:
+            patch.status === 'failed'
+              ? 'interview_failed'
+              : 'interview_finished',
+          ideaId: r.ideaId,
+          actorKind: 'agent',
+          payload: { runId, ideaPieceId: r.ideaPieceId, status: patch.status },
+        });
+      }
+    });
   }
 
   async reapStale(ideaId: string, before: Date): Promise<number> {
-    const rows = await this.db.query(
-      `UPDATE "product_hub_interview_runs"
-          SET "status" = 'failed', "error" = 'Stopped without finishing.', "finishedAt" = now()
-        WHERE "ideaId" = $1 AND "status" = 'running' AND "createdAt" < $2
-        RETURNING "id"`,
-      [ideaId, before],
-    );
-    return Array.isArray(rows?.[0]) ? rows[0].length : (rows?.length ?? 0);
+    return this.db.transaction(async (m) => {
+      const rows = returnedRows<{ id: string }>(
+        await m.query(
+          `UPDATE "product_hub_interview_runs"
+              SET "status" = 'failed', "error" = 'Stopped without finishing.', "finishedAt" = now()
+            WHERE "ideaId" = $1 AND "status" = 'running' AND "createdAt" < $2
+            RETURNING "id"`,
+          [ideaId, before],
+        ),
+      );
+      for (const r of rows) {
+        await recordHubEvent(m, {
+          kind: 'interview_failed',
+          ideaId,
+          actorKind: 'code',
+          payload: { runId: r.id, status: 'stale' },
+        });
+      }
+      return rows.length;
+    });
   }
 
   async researchCount(runId: string): Promise<number> {
@@ -326,24 +378,36 @@ export class InterviewStore implements InterviewStorePort {
 
   async insertQuestion(row: NewQuestion): Promise<string | null> {
     try {
-      const [out] = await this.db.query(
-        `INSERT INTO "product_hub_interview_questions"
-           ("ideaId", "ideaPieceId", "runId", "criterionKeys", "text", "why", "researchNote",
-            "format", "options")
-         VALUES ($1, $2, $3, $4::text[], $5, $6, $7, $8, $9::jsonb) RETURNING "id"`,
-        [
-          row.ideaId,
-          row.ideaPieceId,
-          row.runId,
-          row.criterionKeys,
-          row.text,
-          row.why,
-          row.researchNote,
-          row.format,
-          JSON.stringify(row.options),
-        ],
-      );
-      return out.id;
+      return await this.db.transaction(async (m) => {
+        const [out] = await m.query(
+          `INSERT INTO "product_hub_interview_questions"
+             ("ideaId", "ideaPieceId", "runId", "criterionKeys", "text", "why", "researchNote",
+              "format", "options")
+           VALUES ($1, $2, $3, $4::text[], $5, $6, $7, $8, $9::jsonb) RETURNING "id"`,
+          [
+            row.ideaId,
+            row.ideaPieceId,
+            row.runId,
+            row.criterionKeys,
+            row.text,
+            row.why,
+            row.researchNote,
+            row.format,
+            JSON.stringify(row.options),
+          ],
+        );
+        await recordHubEvent(m, {
+          kind: 'question_asked',
+          ideaId: row.ideaId,
+          actorKind: 'agent',
+          payload: {
+            questionId: out.id,
+            ideaPieceId: row.ideaPieceId,
+            criterionKeys: row.criterionKeys,
+          },
+        });
+        return out.id as string;
+      });
     } catch (e) {
       if (isUniqueViolation(e)) return null;
       throw e;
@@ -357,15 +421,26 @@ export class InterviewStore implements InterviewStorePort {
     answer: string | null,
     userId: number,
   ): Promise<boolean> {
-    const rows = await this.db.query(
-      `UPDATE "product_hub_interview_questions"
-          SET "status" = $3, "answer" = $4, "answeredByUserId" = $5, "answeredAt" = now()
-        WHERE "id" = $2 AND "ideaId" = $1 AND "status" = 'asked'
-        RETURNING "id"`,
-      [ideaId, questionId, status, answer, userId],
-    );
-    const list = Array.isArray(rows?.[0]) ? rows[0] : rows;
-    return Array.isArray(list) && list.length > 0;
+    return this.db.transaction(async (m) => {
+      const list = returnedRows(
+        await m.query(
+          `UPDATE "product_hub_interview_questions"
+              SET "status" = $3, "answer" = $4, "answeredByUserId" = $5, "answeredAt" = now()
+            WHERE "id" = $2 AND "ideaId" = $1 AND "status" = 'asked'
+            RETURNING "id"`,
+          [ideaId, questionId, status, answer, userId],
+        ),
+      );
+      if (!list.length) return false;
+      await recordHubEvent(m, {
+        kind: 'question_answered',
+        ideaId,
+        actorKind: 'person',
+        actorUserId: userId,
+        payload: { questionId, status },
+      });
+      return true;
+    });
   }
 
   async withdrawAsked(ideaId: string, ideaPieceId?: string): Promise<void> {
@@ -469,6 +544,49 @@ export class InterviewStore implements InterviewStorePort {
     return rows.map((r) => ({
       ideaId: r.ideaId,
       ownerUserId: Number(r.ownerUserId),
+    }));
+  }
+
+  async reapAllStale(before: Date): Promise<number> {
+    const rows = await this.db.query(
+      `UPDATE "product_hub_interview_runs"
+          SET "status" = 'failed', "error" = 'Stopped without finishing.', "finishedAt" = now()
+        WHERE "status" = 'running' AND "createdAt" < $1
+        RETURNING "id"`,
+      [before],
+    );
+    return Array.isArray(rows?.[0]) ? rows[0].length : (rows?.length ?? 0);
+  }
+
+  async failedLastRunIdeas() {
+    const rows: {
+      ideaId: string;
+      ownerUserId: number;
+      failedInRow: number;
+    }[] = await this.db.query(
+      `WITH last AS (
+         SELECT DISTINCT ON (r."ideaId") r."ideaId", r."status"
+           FROM "product_hub_interview_runs" r
+          ORDER BY r."ideaId", r."createdAt" DESC
+       )
+       SELECT i."id" AS "ideaId", i."ownerUserId",
+              (SELECT COUNT(*) FROM "product_hub_interview_runs" f
+                WHERE f."ideaId" = i."id" AND f."status" = 'failed'
+                  AND f."createdAt" > COALESCE((SELECT MAX(o."createdAt") FROM "product_hub_interview_runs" o
+                                                 WHERE o."ideaId" = i."id" AND o."status" <> 'failed'),
+                                                '-infinity'::timestamptz))::int AS "failedInRow"
+         FROM "product_hub_ideas" i
+         JOIN last ON last."ideaId" = i."id" AND last."status" = 'failed'
+        WHERE i."state" IN ('in_interview', 'opportunity') AND i."archivedAt" IS NULL
+          AND NOT EXISTS (SELECT 1 FROM "product_hub_interview_questions" q
+                           WHERE q."ideaId" = i."id" AND q."status" = 'asked')
+        ORDER BY i."updatedAt" DESC
+        LIMIT 100`,
+    );
+    return rows.map((r) => ({
+      ideaId: r.ideaId,
+      ownerUserId: Number(r.ownerUserId),
+      failedInRow: Number(r.failedInRow),
     }));
   }
 

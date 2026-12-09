@@ -509,6 +509,7 @@ describe('CP1: the chat page look waits for Publish changes', () => {
     avatar: null,
     welcome: 'Hello',
     welcomeMediaId: null,
+    startCards: null,
     bubbleColour: 'brand',
     bubblePosition: 'right',
     bubbleLabel: 'Ask us',

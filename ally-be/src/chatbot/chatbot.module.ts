@@ -1,3 +1,4 @@
+import { AwsModule } from '../aws/aws.module';
 import { ChatbotMedia } from './entity/chatbot-media.entity';
 import { MediaLibraryController } from './media/media-library.controller';
 import { MediaLibraryService } from './media/media-library.service';
@@ -172,6 +173,9 @@ import {
     NotificationModule,
     // Stage 5: the knowledge conflict judge.
     LlmAgentModule,
+    // S3 for the media library, inbox attachments, and retention and erasure of stored files.
+    // Their S3Service is @Optional, so without this import it was silently undefined.
+    AwsModule,
   ],
   controllers: [
     ChatbotController,

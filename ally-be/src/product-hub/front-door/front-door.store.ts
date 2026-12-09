@@ -1,0 +1,497 @@
+import { Injectable } from '@nestjs/common';
+import { DataSource } from 'typeorm';
+import type { IdeaState } from '../capture/capture.constants';
+import {
+  FRONT_DOOR_LIMITS,
+  type AgentMode,
+  type AgentRunStatus,
+  type ClassifierKind,
+  type ComposerLabel,
+  type DecisionOutcome,
+  type HubAgentAction,
+} from './front-door.constants';
+import type { HubEventActor, HubEventKind } from './hub-events';
+import { returnedRows } from './hub-events';
+import { visibleIdeaSql, type SearchCandidate } from './front-door.rules';
+
+export interface SightIdeaRow {
+  id: string;
+  title: string;
+  words: string;
+  state: IdeaState;
+  ownerUserId: number;
+  ownerName: string | null;
+  area: string | null;
+  typeName: string | null;
+  oldRoadmapCode: string | null;
+  opportunityCode: string | null;
+  askerOnCard: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface DecisionRow {
+  id: string;
+  kind: ClassifierKind;
+  askerUserId: number | null;
+  label: ComposerLabel;
+  inputHash: string;
+  outcome: DecisionOutcome | null;
+}
+
+export interface AgentRunRow {
+  id: string;
+  askerUserId: number;
+  decisionId: string | null;
+  mode: AgentMode;
+  status: AgentRunStatus;
+  words: string;
+  capUsd: number;
+  costUsd: number;
+  answer: Record<string, unknown> | null;
+  toolCalls: Record<string, unknown>[];
+  createdAt: Date;
+}
+
+export interface AgentActionRow {
+  id: string;
+  runId: string;
+  askerUserId: number;
+  action: HubAgentAction;
+  input: Record<string, unknown>;
+  result: Record<string, unknown>;
+  undoable: boolean;
+  undoneAt: Date | null;
+  createdAt: Date;
+}
+
+export interface ActivityRow {
+  id: string;
+  kind: HubEventKind;
+  actorKind: HubEventActor;
+  actorUserId: number | null;
+  actorName: string | null;
+  ideaId: string | null;
+  opportunityId: string | null;
+  payload: Record<string, unknown>;
+  createdAt: Date;
+}
+
+export interface WaitingRow {
+  kind: 'held_card' | 'own_card' | 'bet_decision';
+  id: string;
+  ideaId: string;
+  ideaTitle: string;
+  text: string;
+  since: Date;
+}
+
+/** Every read and write the front door makes. Writes go only to its four chunk 10c tables. */
+export interface FrontDoorStorePort {
+  productOwnerUserId(): Promise<number | null>;
+  idea(id: string, askerUserId: number): Promise<SightIdeaRow | null>;
+  ideaByOldCode(
+    code: string,
+    askerUserId: number,
+  ): Promise<SightIdeaRow | null>;
+  opportunityIdea(code: string): Promise<{ id: string; ideaId: string } | null>;
+  searchCandidates(
+    askerUserId: number,
+    isProductOwner: boolean,
+    tokens: string[],
+    code: string | null,
+  ): Promise<(SearchCandidate & { ideaId: string })[]>;
+  activity(
+    where: { ideaId?: string; opportunityId?: string },
+    limit: number,
+  ): Promise<ActivityRow[]>;
+  waitingOn(userId: number): Promise<WaitingRow[]>;
+
+  classifyCallsSince(userId: number, since: Date): Promise<number>;
+  insertDecision(row: {
+    kind: ClassifierKind;
+    askerUserId: number;
+    inputHash: string;
+    label: ComposerLabel;
+    modelLabel: ComposerLabel | null;
+    confidence: number | null;
+    model: string | null;
+    error: string | null;
+  }): Promise<string>;
+  decision(id: string): Promise<DecisionRow | null>;
+  setOutcome(
+    id: string,
+    outcome: DecisionOutcome,
+    switchedTo: ComposerLabel | null,
+  ): Promise<boolean>;
+
+  spentSince(since: Date, userId?: number): Promise<number>;
+  reapStaleRuns(before: Date): Promise<void>;
+  insertRun(row: {
+    askerUserId: number;
+    decisionId: string | null;
+    mode: AgentMode;
+    words: string;
+    capUsd: number;
+  }): Promise<string>;
+  run(id: string): Promise<AgentRunRow | null>;
+  finishRun(
+    id: string,
+    patch: {
+      status: Exclude<AgentRunStatus, 'running'>;
+      costUsd: number;
+      answer: Record<string, unknown> | null;
+      steps: unknown[];
+      error: string | null;
+    },
+  ): Promise<void>;
+  appendToolCall(runId: string, call: Record<string, unknown>): Promise<void>;
+
+  insertAction(row: {
+    runId: string;
+    askerUserId: number;
+    action: HubAgentAction;
+    input: Record<string, unknown>;
+    result: Record<string, unknown>;
+    undoable: boolean;
+  }): Promise<string>;
+  actions(runId: string): Promise<AgentActionRow[]>;
+  action(id: string): Promise<AgentActionRow | null>;
+  markUndone(id: string): Promise<boolean>;
+  /**
+   * "This was a question": the capture the composer just saved is archived (hidden from every
+   * list), only when it is the asker's own and still Not started.
+   */
+  archiveCapture(ideaId: string, ownerUserId: number): Promise<boolean>;
+}
+
+export const FRONT_DOOR_STORE = Symbol('FRONT_DOOR_STORE');
+
+const IDEA_SIGHT = (asker: string) => `
+  SELECT i."id", i."title", i."words", i."state", i."ownerUserId", u."name" AS "ownerName",
+         i."area", t."name" AS "typeName", i."oldRoadmapCode", o."code" AS "opportunityCode",
+         EXISTS (SELECT 1 FROM "product_hub_interview_questions" q
+                  WHERE q."ideaId" = i."id"
+                    AND (q."holderUserId" = ${asker} OR q."answeredByUserId" = ${asker})) AS "askerOnCard",
+         i."createdAt", i."updatedAt"
+    FROM "product_hub_ideas" i
+    LEFT JOIN "users" u ON u."id" = i."ownerUserId"
+    LEFT JOIN "product_hub_types" t ON t."id" = i."typeId"
+    LEFT JOIN "product_hub_opportunities" o ON o."ideaId" = i."id"`;
+
+const num = (v: unknown) => Number(v ?? 0);
+
+@Injectable()
+export class FrontDoorStore implements FrontDoorStorePort {
+  constructor(private readonly db: DataSource) {}
+
+  async productOwnerUserId(): Promise<number | null> {
+    const [row] = await this.db.query(
+      `SELECT "productOwnerUserId" FROM "product_hub_settings" WHERE "id" = 1`,
+    );
+    return row?.productOwnerUserId ?? null;
+  }
+
+  async idea(id: string, askerUserId: number): Promise<SightIdeaRow | null> {
+    const [row] = await this.db.query(
+      `${IDEA_SIGHT('$2')} WHERE i."id" = $1 AND i."archivedAt" IS NULL`,
+      [id, askerUserId],
+    );
+    return row ?? null;
+  }
+
+  async ideaByOldCode(
+    code: string,
+    askerUserId: number,
+  ): Promise<SightIdeaRow | null> {
+    const [row] = await this.db.query(
+      `${IDEA_SIGHT('$2')} WHERE upper(i."oldRoadmapCode") = upper($1) AND i."archivedAt" IS NULL LIMIT 1`,
+      [code, askerUserId],
+    );
+    return row ?? null;
+  }
+
+  async opportunityIdea(code: string) {
+    const [row] = await this.db.query(
+      `SELECT "id", "ideaId" FROM "product_hub_opportunities" WHERE upper("code") = upper($1)`,
+      [code],
+    );
+    return row ?? null;
+  }
+
+  /**
+   * Candidates for search, already limited to ideas the asker may see (the same rule is checked
+   * again in code on every result). Ideas, Opportunities (code, title) and the old Roadmap copy
+   * (Hub ideas with an old code); text includes the locked pieces' evidence quotes.
+   */
+  async searchCandidates(
+    askerUserId: number,
+    isProductOwner: boolean,
+    tokens: string[],
+    code: string | null,
+  ) {
+    const patterns = tokens.slice(0, 8).map((t) => `%${t}%`);
+    const rows: {
+      ideaId: string;
+      title: string;
+      words: string;
+      oldRoadmapCode: string | null;
+      oppId: string | null;
+      code: string | null;
+      locked: string | null;
+    }[] = await this.db.query(
+      `SELECT i."id" AS "ideaId", i."title", left(i."words", 1500) AS "words",
+              i."oldRoadmapCode", o."id" AS "oppId", o."code",
+              (SELECT left(string_agg(e."quote", ' '), 2000)
+                 FROM "product_hub_criterion_evidence" e
+                 JOIN "product_hub_idea_pieces" ip ON ip."id" = e."ideaPieceId"
+                WHERE e."ideaId" = i."id" AND ip."state" = 'locked'
+                  AND e."withdrawnAt" IS NULL AND e."quote" IS NOT NULL) AS "locked"
+         FROM "product_hub_ideas" i
+         LEFT JOIN "product_hub_opportunities" o ON o."ideaId" = i."id"
+        WHERE i."archivedAt" IS NULL AND ${visibleIdeaSql('$1', '$2::boolean')}
+          AND (i."title" ILIKE ANY($3::text[]) OR i."words" ILIKE ANY($3::text[])
+               OR upper(o."code") = $4 OR upper(i."oldRoadmapCode") = $4)
+        ORDER BY i."updatedAt" DESC
+        LIMIT $5`,
+      [
+        askerUserId,
+        isProductOwner,
+        patterns.length ? patterns : ['%%'],
+        code ?? '',
+        FRONT_DOOR_LIMITS.SEARCH_SCAN,
+      ],
+    );
+    return rows.map((r) => ({
+      kind: r.oppId
+        ? ('opportunity' as const)
+        : r.oldRoadmapCode
+          ? ('old_roadmap' as const)
+          : ('idea' as const),
+      id: r.oppId ? r.code! : r.ideaId,
+      ideaId: r.ideaId,
+      title: r.title,
+      text: `${r.words} ${r.locked ?? ''}`,
+      code: r.code ?? r.oldRoadmapCode ?? null,
+    }));
+  }
+
+  async activity(
+    where: { ideaId?: string; opportunityId?: string },
+    limit: number,
+  ) {
+    const rows: ActivityRow[] = await this.db.query(
+      `SELECT e."id", e."kind", e."actorKind", e."actorUserId", u."name" AS "actorName",
+              e."ideaId", e."opportunityId", e."payload", e."createdAt"
+         FROM "product_hub_events" e
+         LEFT JOIN "users" u ON u."id" = e."actorUserId"
+        WHERE ($1::uuid IS NOT NULL AND e."ideaId" = $1::uuid)
+           OR ($2::uuid IS NOT NULL AND e."opportunityId" = $2::uuid)
+        ORDER BY e."createdAt" DESC
+        LIMIT $3`,
+      [where.ideaId ?? null, where.opportunityId ?? null, limit],
+    );
+    return rows;
+  }
+
+  async waitingOn(userId: number): Promise<WaitingRow[]> {
+    return this.db.query(
+      `SELECT * FROM (
+         SELECT 'held_card' AS "kind", q."id", q."ideaId", i."title" AS "ideaTitle",
+                left(q."text", 300) AS "text", COALESCE(q."heldSince", q."createdAt") AS "since"
+           FROM "product_hub_interview_questions" q
+           JOIN "product_hub_ideas" i ON i."id" = q."ideaId"
+          WHERE q."status" = 'passed' AND q."holderUserId" = $1
+         UNION ALL
+         SELECT 'own_card', q."id", q."ideaId", i."title", left(q."text", 300), q."createdAt"
+           FROM "product_hub_interview_questions" q
+           JOIN "product_hub_ideas" i ON i."id" = q."ideaId"
+          WHERE q."status" = 'asked' AND i."ownerUserId" = $1
+         UNION ALL
+         SELECT 'bet_decision', d."id", d."ideaId", i."title", d."criterionKey", d."createdAt"
+           FROM "product_hub_bet_decisions" d
+           JOIN "product_hub_ideas" i ON i."id" = d."ideaId"
+          WHERE d."status" = 'open' AND d."deciderUserId" = $1
+       ) w ORDER BY "since" ASC LIMIT 50`,
+      [userId],
+    );
+  }
+
+  async classifyCallsSince(userId: number, since: Date): Promise<number> {
+    const [row] = await this.db.query(
+      `SELECT COUNT(*)::int AS "n" FROM "product_hub_classifier_decisions"
+        WHERE "askerUserId" = $1 AND "createdAt" >= $2 AND "model" IS NOT NULL`,
+      [userId, since],
+    );
+    return num(row?.n);
+  }
+
+  async insertDecision(
+    row: Parameters<FrontDoorStorePort['insertDecision']>[0],
+  ) {
+    const [out] = await this.db.query(
+      `INSERT INTO "product_hub_classifier_decisions"
+         ("kind", "askerUserId", "inputHash", "label", "modelLabel", "confidence", "model", "error")
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING "id"`,
+      [
+        row.kind,
+        row.askerUserId,
+        row.inputHash,
+        row.label,
+        row.modelLabel,
+        row.confidence,
+        row.model,
+        row.error ? row.error.slice(0, 200) : null,
+      ],
+    );
+    return out.id as string;
+  }
+
+  async decision(id: string): Promise<DecisionRow | null> {
+    const [row] = await this.db.query(
+      `SELECT "id", "kind", "askerUserId", "label", "inputHash", "outcome"
+         FROM "product_hub_classifier_decisions" WHERE "id" = $1`,
+      [id],
+    );
+    return row ?? null;
+  }
+
+  async setOutcome(
+    id: string,
+    outcome: DecisionOutcome,
+    switchedTo: ComposerLabel | null,
+  ) {
+    const rows = returnedRows(
+      await this.db.query(
+        `UPDATE "product_hub_classifier_decisions"
+            SET "outcome" = $2, "switchedTo" = $3, "outcomeAt" = now()
+          WHERE "id" = $1 AND "outcome" IS NULL
+          RETURNING "id"`,
+        [id, outcome, switchedTo],
+      ),
+    );
+    return rows.length > 0;
+  }
+
+  async spentSince(since: Date, userId?: number): Promise<number> {
+    const [row] = await this.db.query(
+      `SELECT COALESCE(SUM("costUsd"), 0) AS "usd" FROM "product_hub_agent_runs"
+        WHERE "createdAt" >= $1 AND ($2::int IS NULL OR "askerUserId" = $2::int)`,
+      [since, userId ?? null],
+    );
+    return num(row?.usd);
+  }
+
+  async reapStaleRuns(before: Date): Promise<void> {
+    await this.db.query(
+      `UPDATE "product_hub_agent_runs"
+          SET "status" = 'failed', "error" = 'Stopped without finishing.', "finishedAt" = now()
+        WHERE "status" = 'running' AND "createdAt" < $1`,
+      [before],
+    );
+  }
+
+  async insertRun(row: Parameters<FrontDoorStorePort['insertRun']>[0]) {
+    const [out] = await this.db.query(
+      `INSERT INTO "product_hub_agent_runs"
+         ("askerUserId", "decisionId", "mode", "words", "capUsd")
+       VALUES ($1, $2, $3, $4, $5) RETURNING "id"`,
+      [row.askerUserId, row.decisionId, row.mode, row.words, row.capUsd],
+    );
+    return out.id as string;
+  }
+
+  async run(id: string): Promise<AgentRunRow | null> {
+    const [row] = await this.db.query(
+      `SELECT "id", "askerUserId", "decisionId", "mode", "status", "words", "capUsd", "costUsd",
+              "answer", "toolCalls", "createdAt"
+         FROM "product_hub_agent_runs" WHERE "id" = $1`,
+      [id],
+    );
+    if (!row) return null;
+    return { ...row, capUsd: num(row.capUsd), costUsd: num(row.costUsd) };
+  }
+
+  async finishRun(
+    id: string,
+    patch: Parameters<FrontDoorStorePort['finishRun']>[1],
+  ) {
+    await this.db.query(
+      `UPDATE "product_hub_agent_runs"
+          SET "status" = $2, "costUsd" = $3, "answer" = $4::jsonb, "steps" = $5::jsonb,
+              "error" = $6, "finishedAt" = now()
+        WHERE "id" = $1 AND "status" = 'running'`,
+      [
+        id,
+        patch.status,
+        Math.round(patch.costUsd * 10_000) / 10_000,
+        patch.answer ? JSON.stringify(patch.answer) : null,
+        JSON.stringify(patch.steps ?? []),
+        patch.error ? patch.error.slice(0, 500) : null,
+      ],
+    );
+  }
+
+  async appendToolCall(runId: string, call: Record<string, unknown>) {
+    await this.db.query(
+      `UPDATE "product_hub_agent_runs" SET "toolCalls" = "toolCalls" || $2::jsonb WHERE "id" = $1`,
+      [runId, JSON.stringify([call])],
+    );
+  }
+
+  async insertAction(row: Parameters<FrontDoorStorePort['insertAction']>[0]) {
+    const [out] = await this.db.query(
+      `INSERT INTO "product_hub_agent_actions"
+         ("runId", "askerUserId", "action", "input", "result", "undoable")
+       VALUES ($1, $2, $3, $4::jsonb, $5::jsonb, $6) RETURNING "id"`,
+      [
+        row.runId,
+        row.askerUserId,
+        row.action,
+        JSON.stringify(row.input),
+        JSON.stringify(row.result),
+        row.undoable,
+      ],
+    );
+    return out.id as string;
+  }
+
+  async actions(runId: string): Promise<AgentActionRow[]> {
+    return this.db.query(
+      `SELECT * FROM "product_hub_agent_actions" WHERE "runId" = $1 ORDER BY "createdAt"`,
+      [runId],
+    );
+  }
+
+  async action(id: string): Promise<AgentActionRow | null> {
+    const [row] = await this.db.query(
+      `SELECT * FROM "product_hub_agent_actions" WHERE "id" = $1`,
+      [id],
+    );
+    return row ?? null;
+  }
+
+  async markUndone(id: string): Promise<boolean> {
+    const rows = returnedRows(
+      await this.db.query(
+        `UPDATE "product_hub_agent_actions" SET "undoneAt" = now()
+          WHERE "id" = $1 AND "undoneAt" IS NULL AND "undoable" RETURNING "id"`,
+        [id],
+      ),
+    );
+    return rows.length > 0;
+  }
+
+  async archiveCapture(ideaId: string, ownerUserId: number) {
+    const rows = returnedRows(
+      await this.db.query(
+        `UPDATE "product_hub_ideas" SET "archivedAt" = now(), "updatedAt" = now()
+          WHERE "id" = $1 AND "ownerUserId" = $2 AND "state" = 'not_started'
+            AND "archivedAt" IS NULL
+          RETURNING "id"`,
+        [ideaId, ownerUserId],
+      ),
+    );
+    return rows.length > 0;
+  }
+}

@@ -771,6 +771,69 @@ describe('Passing questions and Needs you (chunk 07)', () => {
       expect(sent.filter((m) => m.to === 'p7@example.test')).toHaveLength(1);
     });
 
+    it('reminds the product owner once about an open bet decision and lists it in their email', async () => {
+      const bet = {
+        id: 'bet-1',
+        ideaId: 'idea-1',
+        ideaPieceId: 'ip-s',
+        runId: null,
+        criterionKey: 'names_bet',
+        status: 'open',
+        deciderUserId: ME,
+        reason: 'Funders ask for it every quarter.',
+        answerEvidenceIds: [],
+        decidedByUserId: null,
+        note: null,
+        decidedAt: null,
+        remindedAt: null as Date | null,
+        createdAt: new Date('2026-12-04T05:00:00Z'),
+        ideaTitle: 'Quiz scores',
+        ideaState: 'in_interview',
+        ownerUserId: OTHER,
+        ownerName: 'P8',
+      };
+      const bets = {
+        unreminded: async (ids: number[]) =>
+          !bet.remindedAt && ids.includes(ME) ? [bet] : [],
+        markReminded: async () => {
+          if (bet.remindedAt) return false;
+          bet.remindedAt = new Date();
+          return true;
+        },
+        heldBy: async (u: number) => (u === ME ? [bet] : []),
+      };
+      const job = new NeedsYouRemindersService(
+        store,
+        {
+          send: async (m: { to: string; subject: string; body: string }) => {
+            sent.push(m);
+            return true;
+          },
+          needsYouUrl: () => 'https://admin.example/product-hub/needs-you',
+        },
+        {
+          listEnabledHolderIds: jest.fn(async () => holders),
+          hasToggle: jest.fn(async (u: number) => holders.includes(u)),
+        } as never,
+        undefined,
+        bets as never,
+      );
+      // Before 09:00 IST on Monday: not due yet (held Friday 10:30 IST).
+      await job.tick(new Date('2026-12-07T02:00:00Z'));
+      expect(store.notes.filter((n) => n.userId === ME)).toEqual([]);
+      await job.tick(new Date('2026-12-08T06:00:00Z'));
+      await job.tick(new Date('2026-12-09T06:00:00Z'));
+      const mine = store.notes.filter((n) => n.userId === ME);
+      expect(mine.map((n) => n.kind)).toEqual(['reminder']);
+      expect(mine[0].text).toContain('"Quiz scores"');
+      const email = sent.find((m) => m.to === 'p7@example.test')!;
+      expect(email.subject).toBe(
+        '1 decision is waiting on you in the Product Hub',
+      );
+      expect(email.body).toContain('"Quiz scores" (P8\'s idea)');
+      expect(email.body).toContain('Funders ask for it every quarter.');
+    });
+
     it('never emails someone whose toggle is off, even with a card waiting', async () => {
       holders = [ME];
       await make().tick(new Date('2026-12-08T04:00:00Z'));

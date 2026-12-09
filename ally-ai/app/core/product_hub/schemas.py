@@ -40,3 +40,27 @@ class InterviewRunResponse(BaseModel):
     outcome: Optional[Dict[str, Any]] = None
     error: Optional[str] = None
     resumed: bool = False
+
+
+class HubAgentRunRequest(BaseModel):
+    """One Hub agent run (chunk 10c, `hub-agent-ai.client.ts`): the asker's words,
+    the role, the cap and a gateway token whose tools are the run's allowlist."""
+
+    run_id: str
+    mode: Literal["answer", "request"]
+    words: str
+    gateway_url: str
+    token: str
+    cap_usd: float
+    prices: Dict[str, ModelPrice] = Field(default_factory=dict)
+    role: RoleSpec
+    tools: List[ToolDef] = Field(default_factory=list)
+    settings: Dict[str, Any] = Field(default_factory=dict)
+
+
+class HubAgentRunResponse(BaseModel):
+    status: Literal["finished", "budget_spent", "failed"]
+    answer: Optional[Dict[str, Any]] = None
+    steps: List[StepRecord] = Field(default_factory=list)
+    estimated_cost_usd: float = 0.0
+    error: Optional[str] = None

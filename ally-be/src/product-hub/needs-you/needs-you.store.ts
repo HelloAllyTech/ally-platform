@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import type { IdeaState } from '../capture/capture.constants';
+import { recordHubEvent, type HubEventKind } from '../front-door/hub-events';
 import type { QuestionStatus } from '../interview/interview.constants';
 import type { HubNotificationKind, MoveKind } from './needs-you.constants';
 import type { MoveFacts } from './needs-you.rules';
@@ -133,6 +134,16 @@ const CARD_SELECT = `SELECT q."id", q."ideaId", q."ideaPieceId", q."criterionKey
   JOIN "product_hub_ideas" i ON i."id" = q."ideaId" AND i."archivedAt" IS NULL
   LEFT JOIN "users" o ON o."id" = i."ownerUserId"`;
 
+/** Chunk 10c: which question moves the inbox records, and as what. */
+const MOVE_EVENT: Partial<Record<MoveKind, HubEventKind>> = {
+  pass: 'question_passed',
+  pass_on: 'question_passed',
+  send_back: 'question_sent_back',
+  answered: 'question_answered',
+  not_sure: 'question_answered',
+  skipped: 'question_answered',
+};
+
 const affected = (rows: unknown): number => {
   const list = Array.isArray((rows as unknown[])?.[0])
     ? (rows as unknown[][])[0]
@@ -233,7 +244,30 @@ export class NeedsYouStore implements NeedsYouStorePort {
   }
 
   async insertMove(row: Parameters<NeedsYouStorePort['insertMove']>[0]) {
-    await this.db.query(
+    const kind = MOVE_EVENT[row.kind];
+    if (!kind) return this.insertMoveOnly(this.db, row);
+    // Chunk 10c: the move and its inbox row, in one transaction.
+    await this.db.transaction(async (m) => {
+      await this.insertMoveOnly(m, row);
+      await recordHubEvent(m, {
+        kind,
+        ideaId: row.ideaId,
+        actorKind: row.fromUserId ? 'person' : 'code',
+        actorUserId: row.fromUserId,
+        payload: {
+          questionId: row.questionId,
+          move: row.kind,
+          toUserId: row.toUserId,
+        },
+      });
+    });
+  }
+
+  private async insertMoveOnly(
+    q: { query: DataSource['query'] },
+    row: Parameters<NeedsYouStorePort['insertMove']>[0],
+  ) {
+    await q.query(
       `INSERT INTO "product_hub_question_moves"
          ("questionId", "ideaId", "kind", "fromUserId", "toUserId", "note")
        VALUES ($1, $2, $3, $4, $5, $6)`,

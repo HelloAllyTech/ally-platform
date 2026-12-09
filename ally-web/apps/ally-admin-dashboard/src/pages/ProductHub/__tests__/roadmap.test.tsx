@@ -18,6 +18,20 @@ const api = vi.hoisted(() => ({
   choose: vi.fn(),
   me: { current: null as number | null },
 }));
+// Chunk 10c: the top-bar search and the activity log read the front door.
+vi.mock("@api/productHubFrontDoor", () => ({
+  useSearchHubQuery: () => ({
+    data: { query: "", results: [] },
+    isFetching: false,
+    isError: false,
+  }),
+  useGetHubIdeaActivityQuery: () => ({ data: { items: [] }, isLoading: false, isError: false }),
+  useGetHubOpportunityActivityQuery: () => ({
+    data: { items: [] },
+    isLoading: false,
+    isError: false,
+  }),
+}));
 vi.mock("../useHubSignedIn", () => ({
   useHubSignedIn: () => ({ name: "", initials: "?", userId: api.me.current }),
 }));

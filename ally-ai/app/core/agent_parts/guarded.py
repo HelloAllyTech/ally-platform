@@ -44,6 +44,7 @@ class GuardMiddleware(AgentMiddleware):
         names: List[str],
         force_tool: Optional[str] = None,
         force_from_call: Optional[int] = None,
+        require_tool: bool = False,
     ) -> None:
         super().__init__()
         self.guard = guard
@@ -52,6 +53,8 @@ class GuardMiddleware(AgentMiddleware):
         self.names = names
         self.force_tool = force_tool
         self.force_from_call = force_from_call
+        #: Every call must be a tool call ("any"), so a loop can only end by submitting.
+        self.require_tool = require_tool
         self.count = 0
         self.calls: List[Dict[str, Any]] = []
 
@@ -63,6 +66,8 @@ class GuardMiddleware(AgentMiddleware):
             and self.count >= self.force_from_call
         ):
             request = request.override(tool_choice=self.force_tool)
+        elif self.require_tool:
+            request = request.override(tool_choice="any")
         if not self.guard.can_start(self.names, _chars(request), self.role.max_tokens):
             raise BudgetSpent()
         started = time.monotonic()

@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { recordHubEvent } from '../front-door/hub-events';
 import { DataSource, EntityManager } from 'typeorm';
 import type { IdeaState } from '../capture/capture.constants';
 import { INTERVIEW_AGENTS } from '../interview/interview.constants';
@@ -63,6 +64,8 @@ export interface FeedRow {
   /** Who raised the idea: the Roadmap list's "raised by" and who chooses a leader by default. */
   ownerUserId: number;
   ownerName: string | null;
+  /** Landed as an Opportunity by the old Roadmap import (it kept its old code): asks nothing (HP9). */
+  imported: boolean;
   becameAt: Date;
   updatedAt: Date;
   needed: number;
@@ -204,13 +207,40 @@ export class SqlOpportunityTx implements OpportunityTx {
        VALUES ($1, $2, $3, $4::jsonb)`,
       [opportunityId, kind, actorUserId, JSON.stringify(detail)],
     );
+    // Chunk 10c: generated (or returned) in the piece transaction.
+    if (kind === 'generated' || kind === 'returned') {
+      const [o] = await this.m.query(
+        `SELECT "code" FROM "product_hub_opportunities" WHERE "id" = $1`,
+        [opportunityId],
+      );
+      await recordHubEvent(this.m, {
+        kind: 'opportunity_generated',
+        ideaId: this.ideaId,
+        opportunityId,
+        actorKind: actorUserId ? 'person' : 'code',
+        actorUserId,
+        payload: { code: o?.code ?? null, how: kind },
+      });
+    }
   }
 
   async setIdeaState(state: IdeaState): Promise<void> {
+    const [before] = await this.m.query(
+      `SELECT "state" FROM "product_hub_ideas" WHERE "id" = $1`,
+      [this.ideaId],
+    );
     await this.m.query(
       `UPDATE "product_hub_ideas" SET "state" = $2, "updatedAt" = now() WHERE "id" = $1`,
       [this.ideaId, state],
     );
+    if (before && before.state !== state) {
+      await recordHubEvent(this.m, {
+        kind: 'idea_state_changed',
+        ideaId: this.ideaId,
+        actorKind: 'code',
+        payload: { from: before.state, to: state },
+      });
+    }
   }
 
   async ideaTitle(): Promise<string> {
@@ -289,6 +319,7 @@ export class OpportunityStore implements OpportunityStorePort {
       `SELECT o."id", o."ideaId", o."code", i."title", t."name" AS "typeName", i."area",
               o."status", o."leaderUserId", lu."name" AS "leaderName", o."becameAt",
               i."ownerUserId", ou."name" AS "ownerName",
+              COALESCE(o."code" = i."oldRoadmapCode", false) AS "imported",
               GREATEST(o."updatedAt", o."lockedAt") AS "updatedAt",
               COALESCE(p."needed", 0)::int AS "needed", COALESCE(p."locked", 0)::int AS "locked"
          FROM "product_hub_opportunities" o
@@ -417,6 +448,22 @@ export class OpportunityStore implements OpportunityStorePort {
           }),
         ],
       );
+      const [o] = await m.query(
+        `SELECT "ideaId", "code" FROM "product_hub_opportunities" WHERE "id" = $1`,
+        [input.opportunityId],
+      );
+      await recordHubEvent(m, {
+        kind: 'leader_chosen',
+        ideaId: o?.ideaId ?? null,
+        opportunityId: input.opportunityId,
+        actorKind: 'person',
+        actorUserId: input.by,
+        payload: {
+          code: o?.code ?? null,
+          leaderUserId: input.leaderUserId,
+          changed: input.expectedLeader != null,
+        },
+      });
       return true;
     });
   }

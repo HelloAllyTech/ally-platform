@@ -243,6 +243,42 @@ describe("The Roadmap list", () => {
     );
   });
 
+  it("gives an imported Opportunity with no leader no dot and keeps it out of Waiting on you", () => {
+    // The server says choosing its leader waits on nobody (HP9); a Hub-born one still waits on me.
+    api.ideas.current = [
+      idea({ id: "i-opp", state: "opportunity", title: "Quiz export" }),
+      idea({
+        id: "i-imp",
+        state: "opportunity",
+        title: "Bulk upload",
+        fromOldRoadmap: { code: "OPP-0601" },
+      }),
+    ];
+    api.feed.current = [
+      opp({ youChoose: true }),
+      opp({ code: "OPP-0601", ideaId: "i-imp", title: "Bulk upload", youChoose: false }),
+    ];
+    const { unmount } = show();
+    const rows = screen.getAllByTestId("hub-list-row");
+    const row = (title: string) => rows.find(r => r.textContent?.includes(title))!;
+    expect(
+      within(row("Quiz export")).queryByRole("img", { name: "Waiting on you" }),
+    ).not.toBeNull();
+    expect(within(row("Bulk upload")).queryByRole("img", { name: "Waiting on you" })).toBeNull();
+    // Still an Opportunity that needs a leader, in Mine and under Needs a leader.
+    expect(within(row("Bulk upload")).getByTestId("hub-list-stage").textContent).toBe(
+      "OPP-0601 · Needs a leader",
+    );
+    unmount();
+    window.localStorage.setItem("productHub.listView.1", "waiting");
+    const second = show();
+    expect(titles()).toEqual(["Quiz export"]);
+    second.unmount();
+    window.localStorage.setItem("productHub.listView.1", "needsLeader");
+    show();
+    expect(titles()).toEqual(["Quiz export", "Bulk upload"]);
+  });
+
   it("marks the open row, an Opportunity's interview included", () => {
     show("/product-hub/ideas/i-opp");
     const rows = screen.getAllByTestId("hub-list-row");

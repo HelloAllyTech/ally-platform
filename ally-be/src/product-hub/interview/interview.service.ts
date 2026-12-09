@@ -822,6 +822,61 @@ export class InterviewService {
     return n;
   }
 
+  /**
+   * The Hub's 15-minute tick: a run that errored, or that a release cut (`reapStale` marks it
+   * failed), leaves the idea with no next question. Restart it with a deep pass when its owner
+   * holds PRODUCT_HUB and a piece still has a check that can be asked. At most two restarts in a
+   * row (`FAILED_RUNS_BEFORE_GIVING_UP`); after that the idea page's Start again is the way.
+   */
+  async restartFailedRuns(): Promise<number> {
+    await this.store.reapAllStale?.(
+      new Date(Date.now() - INTERVIEW_LIMITS.STALE_RUN_MS),
+    );
+    let n = 0;
+    for (const {
+      ideaId,
+      ownerUserId,
+      failedInRow,
+    } of (await this.store.failedLastRunIdeas?.()) ?? []) {
+      if (failedInRow >= INTERVIEW_LIMITS.FAILED_RUNS_BEFORE_GIVING_UP)
+        continue;
+      if (!(await this.hasToggle(ownerUserId))) continue;
+      try {
+        const idea = await this.ownIdea(ownerUserId, ideaId);
+        const [questions, conflicts, pieces, decisions] = await Promise.all([
+          this.store.questions(ideaId),
+          this.store.conflicts(ideaId),
+          this.interviewPieces(ownerUserId, ideaId),
+          this.decisions(ideaId),
+        ]);
+        const next = nextPiece(
+          this.turns(pieces, questions, conflicts, decisions),
+        );
+        if (!next || !next.gaps.some((k) => !next.blocked.includes(k)))
+          continue;
+        const runId = await this.begin(
+          ownerUserId,
+          idea,
+          'deep',
+          'retry',
+          false,
+          next.id,
+        );
+        if (runId) {
+          n += 1;
+          this.logger.info(
+            `[PRODUCT_HUB_INTERVIEW] restarted failed run idea=${ideaId} run=${runId} failedInRow=${failedInRow}`,
+          );
+        }
+      } catch (e) {
+        this.logger.warn(
+          `[PRODUCT_HUB_INTERVIEW] failed run not restarted idea=${ideaId}: ${(e as Error)?.message}`,
+        );
+      }
+    }
+    return n;
+  }
+
   private async settleOpportunity(ideaId: string): Promise<boolean> {
     try {
       return await this.pieces.settleOpportunity(ideaId);

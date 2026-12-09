@@ -4,6 +4,7 @@ import { Link, useParams } from "react-router-dom";
 
 import { type HubOpportunity, useGetHubOpportunityQuery } from "@api/productHubRoadmap";
 
+import { OpportunityActivity } from "../ActivityLog";
 import { listCopy, roadmapCopy as c, shortDate } from "../copy";
 import { hubPath } from "../hubRoutes";
 import { useHubSignedIn } from "../useHubSignedIn";
@@ -122,6 +123,7 @@ export const OpportunityView: React.FC<{ code: string }> = ({ code }) => {
               </section>
               <PrdRow opportunity={o} ideaId={o.ideaId} interviewHref={interviewHref} defaultOpen />
               <DecisionLog o={o} />
+              <OpportunityActivity code={o.code} className={`${card} px-5 py-4`} />
             </div>
             <aside className="flex min-w-0 flex-[1_1_320px] max-w-[400px] flex-col gap-5">
               <LeaderChoice opportunity={o} />

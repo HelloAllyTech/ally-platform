@@ -18,7 +18,10 @@ import {
 import { ConversationChannel } from '../../enum/conversation.enum';
 import { AGENT_FALLBACK_EVENT } from '../../type/agent-runtime.event';
 import { defaultBotPageSettings } from '../../type/bot-page.type';
-import { BotPageRateLimitService } from '../bot-page-rate-limit.service';
+import {
+  BOT_PAGE_IP_LIMITS,
+  BotPageRateLimitService,
+} from '../bot-page-rate-limit.service';
 import {
   BotPagePublicService,
   WEB_CHANNEL,
@@ -438,11 +441,18 @@ describe('BotPagePublicService', () => {
 
     it('limits session starts per IP', async () => {
       const h = harness();
-      for (let i = 0; i < 20; i++)
+      for (let i = 0; i < BOT_PAGE_IP_LIMITS.session.perHour; i++)
         await h.service.session('sunrise', {}, h.req, h.res);
       expect(
         await errorCodeOf(h.service.session('sunrise', {}, h.req, h.res)),
       ).toBe(ErrorCode.BOT_PAGE_THROTTLED);
+    });
+
+    it("doesn't count a returning visitor reopening the page", async () => {
+      const h = harness();
+      h.setVisitor({ verifiedAt: new Date() });
+      for (let i = 0; i <= BOT_PAGE_IP_LIMITS.session.perHour + 5; i++)
+        await h.service.session('sunrise', {}, h.req, h.res);
     });
   });
 
@@ -1459,6 +1469,31 @@ describe('BotPagePublicService', () => {
         theme: 'light',
         cover: null,
       });
+    });
+
+    it("opens on the assistant's greeting when the owner set no welcome line", () => {
+      const { service, available } = harness();
+      available.settings.branding.welcome = '';
+      (available as { chatbot: { persona?: unknown } }).chatbot.persona = {
+        greeting: ' Hi, ask me about our clinic. ',
+      };
+      expect(service.view(available as never).branding.welcome).toBe(
+        'Hi, ask me about our clinic.',
+      );
+    });
+
+    it("keeps the owner's welcome line over the greeting, and is empty with neither", () => {
+      const { service, available } = harness();
+      (available as { chatbot: { persona?: unknown } }).chatbot.persona = {
+        greeting: 'Hi there.',
+      };
+      available.settings.branding.welcome = 'Ask about our hours.';
+      expect(service.view(available as never).branding.welcome).toBe(
+        'Ask about our hours.',
+      );
+      (available as { chatbot: { persona?: unknown } }).chatbot.persona = null;
+      available.settings.branding.welcome = '';
+      expect(service.view(available as never).branding.welcome).toBe('');
     });
   });
 });

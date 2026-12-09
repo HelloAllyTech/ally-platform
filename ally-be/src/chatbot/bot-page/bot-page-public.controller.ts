@@ -45,10 +45,15 @@ export class BotPagePublicController {
   })
   async get(@Param('slug') slug: string) {
     const available = await this.service.page(slug);
-    const whatsapp = await this.service.whatsappOptions(available);
+    const [whatsapp, startCards] = await Promise.all([
+      this.service.whatsappOptions(available),
+      this.service.startCards(available),
+    ]);
     return {
       ...this.service.view(available),
       ...(whatsapp ? { whatsapp } : {}),
+      startCards: startCards.cards,
+      startPerson: startCards.person,
     };
   }
 

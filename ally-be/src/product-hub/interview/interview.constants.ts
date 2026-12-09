@@ -186,6 +186,11 @@ export const INTERVIEW_LIMITS = {
   RUN_TIMEOUT_MS: 10 * 60 * 1000,
   /** A run still `running` after this died with its process; it no longer holds the idea. */
   STALE_RUN_MS: 15 * 60 * 1000,
+  /**
+   * Failed runs in a row after which the tick stops restarting an idea's interview (the first
+   * failure plus two restarts); the idea page's Start again still works.
+   */
+  FAILED_RUNS_BEFORE_GIVING_UP: 3,
   /** Cards one check may get before it waits for a person to pass it on (chunk 07). */
   ASKS_PER_CHECK: 2,
   /** Share of an "answered" finding's words the cited lookup result must contain. */

@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { recordHubEvent } from '../front-door/hub-events';
 import { DataSource, EntityManager } from 'typeorm';
 import type {
   ProductHubAgent,
@@ -403,6 +404,25 @@ export class SqlPieceTx implements PieceTx {
         row.counts,
       ],
     );
+    // Chunk 10c: a check met, in the piece transaction.
+    if (row.grade === 'met' && row.counts) {
+      await recordHubEvent(this.m, {
+        kind: 'check_met',
+        ideaId: this.ideaId,
+        actorKind:
+          row.recordedBy === 'person'
+            ? 'person'
+            : row.recordedBy === 'code_check'
+              ? 'code'
+              : 'agent',
+        actorUserId: row.recordedByUserId,
+        payload: {
+          ideaPieceId: row.ideaPieceId,
+          criterionKey: row.criterionKey,
+          evidenceId: created.id,
+        },
+      });
+    }
     return created.id as string;
   }
 
@@ -436,6 +456,21 @@ export class SqlPieceTx implements PieceTx {
         row.status,
       ],
     );
+    // Chunk 10c: a lock or reopen, in the piece transaction.
+    if (row.kind === 'locked' || row.kind === 'reopened') {
+      await recordHubEvent(this.m, {
+        kind: row.kind === 'locked' ? 'piece_locked' : 'piece_reopened',
+        ideaId: this.ideaId,
+        actorKind:
+          row.actor === 'person'
+            ? 'person'
+            : row.actor === 'code_check'
+              ? 'code'
+              : 'agent',
+        actorUserId: row.actorUserId,
+        payload: { ideaPieceId: row.ideaPieceId, pieceEventId: created.id },
+      });
+    }
     return created.id as string;
   }
 

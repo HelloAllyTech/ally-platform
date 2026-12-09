@@ -4,31 +4,36 @@ import { toast } from "sonner";
 
 import { hubErrorMessage } from "@api/productHub";
 import {
-  type HubCaptureResult,
-  type HubCaptureSource,
-  type HubIdea,
-  useCaptureHubIdeaMutation,
-  useHubDictateMutation,
-} from "@api/productHubIdeas";
+  type HubComposerResult,
+  useKeepHubReadingMutation,
+  useSendHubComposerMutation,
+  useSwitchHubReadingMutation,
+} from "@api/productHubFrontDoor";
+import { type HubCaptureSource, type HubIdea, useHubDictateMutation } from "@api/productHubIdeas";
 import { DictationButton } from "@pages/Roadmap/components/DictationButton";
 
 import { homeCopy as c } from "../copy";
 import { useHubSignedIn } from "../useHubSignedIn";
+import { AgentReply } from "./AgentReply";
 import { FirstReply } from "./FirstReply";
 import { IdeaLink, useStartIdea } from "./IdeaParts";
 import { SinceAway } from "./SinceAway";
 
 interface Turn {
   words: string;
-  result: HubCaptureResult;
+  source: HubCaptureSource;
+  result: HubComposerResult;
 }
+
+const EXAMPLE_MS = 4000;
 
 /**
  * Hub Home, the right pane of the Ideas workspace (canvas: Home · right column fills to the
  * bottom). Home is a conversation: the greeting at the top, the thread anchored to the bottom
  * (earlier captures this visit fold to one line each, the latest reply last) and the composer at
- * the foot of the column; only the thread scrolls. Type or speak; the words are saved as an idea
- * at once and its interview starts, so the Hub's reply comes back researched (chunk 06). Every
+ * the foot of the column; only the thread scrolls. Type or speak; the Hub reads each message as an
+ * idea (saved, its interview starts: chunk 06), a question (the Hub agent answers with sources) or
+ * a request (done as you, with Undo), chunk 10c; every reading is one click to correct. Every
  * capture is in My ideas beside it. The right column runs the full height: what only you can
  * answer, then what moved without you. On a phone the column folds above the conversation and the
  * composer stays at the bottom. Blank input is ignored [FP-3138], and a failed send keeps the
@@ -39,7 +44,11 @@ export const HubHome: React.FC = () => {
   const [text, setText] = useState("");
   const [source, setSource] = useState<HubCaptureSource>("typed");
   const [turns, setTurns] = useState<Turn[]>([]);
-  const [capture, { isLoading }] = useCaptureHubIdeaMutation();
+  const [sendComposer, { isLoading: sending }] = useSendHubComposerMutation();
+  const [switchReading, { isLoading: switching }] = useSwitchHubReadingMutation();
+  const [keepReading] = useKeepHubReadingMutation();
+  const isLoading = sending || switching;
+  const [example, setExample] = useState(0);
   const [hubDictate] = useHubDictateMutation();
   const { start } = useStartIdea();
   const boxRef = useRef<HTMLTextAreaElement>(null);
@@ -50,6 +59,13 @@ export const HubHome: React.FC = () => {
     const el = threadRef.current;
     if (el) el.scrollTop = el.scrollHeight;
   }, [turns.length]);
+
+  // The grey examples rotate while the box is empty (an idea, a question, a request).
+  useEffect(() => {
+    if (text) return undefined;
+    const id = window.setInterval(() => setExample(i => (i + 1) % c.examples.length), EXAMPLE_MS);
+    return () => window.clearInterval(id);
+  }, [text]);
 
   const transport = useCallback((form: FormData) => hubDictate(form).unwrap(), [hubDictate]);
 
@@ -62,24 +78,56 @@ export const HubHome: React.FC = () => {
   const replaceIdea = (id: string) => (idea: HubIdea) =>
     setTurns(prev =>
       prev.map(turn =>
-        turn.result.idea.id === id ? { ...turn, result: { ...turn.result, idea } } : turn,
+        turn.result.capture?.idea.id === id
+          ? { ...turn, result: { ...turn.result, capture: { ...turn.result.capture, idea } } }
+          : turn,
       ),
     );
+
+  /** Answering is the interview: research starts now, so the reply comes back researched. */
+  const startIfNew = async (result: HubComposerResult) => {
+    const idea = result.capture?.idea;
+    if (idea?.state === "not_started") {
+      const started = await start(idea);
+      if (started) replaceIdea(idea.id)(started);
+    }
+  };
+
+  /** One click: "This was a question" or "Save as an idea". The turn is replaced in place. */
+  const switchTo = async (turn: Turn, to: "idea" | "question") => {
+    try {
+      const result = await switchReading({
+        decisionId: turn.result.decisionId,
+        to,
+        words: turn.words,
+        ideaId: turn.result.capture?.idea.id,
+        source: turn.source,
+      }).unwrap();
+      setTurns(prev =>
+        prev.map(t => (t.result.decisionId === turn.result.decisionId ? { ...t, result } : t)),
+      );
+      await startIfNew(result);
+    } catch (error) {
+      toast.error(hubErrorMessage(error, c.switchFailed));
+    }
+  };
 
   const send = async (event?: React.FormEvent) => {
     event?.preventDefault();
     const words = text.trim();
     if (!words || isLoading) return;
     try {
-      const result = await capture({ words, source }).unwrap();
-      setTurns(prev => [...prev, { words, result }]);
+      const previous = turns[turns.length - 1];
+      const result = await sendComposer({ words, source }).unwrap();
+      // Moving on without undoing keeps the last reading (logged for the classifier's evals).
+      if (previous)
+        void keepReading(previous.result.decisionId)
+          .unwrap()
+          .catch(() => undefined);
+      setTurns(prev => [...prev, { words, source, result }]);
       setText("");
       setSource("typed");
-      // Answering is the interview: research starts now, so the reply comes back researched.
-      if (result.idea.state === "not_started") {
-        const started = await start(result.idea);
-        if (started) replaceIdea(result.idea.id)(started);
-      }
+      await startIfNew(result);
     } catch (error) {
       toast.error(hubErrorMessage(error, c.sendFailed));
     }
@@ -103,7 +151,7 @@ export const HubHome: React.FC = () => {
           rows={2}
           value={text}
           disabled={isLoading}
-          placeholder={c.placeholder}
+          placeholder={c.examples[example]}
           onChange={event => {
             setText(event.target.value);
             if (!event.target.value.trim()) setSource("typed");
@@ -174,19 +222,28 @@ export const HubHome: React.FC = () => {
             {earlier.length > 0 && (
               <ul className="m-0 flex list-none flex-col gap-2 p-0">
                 {earlier.map(turn => (
-                  <li key={turn.result.idea.id}>
-                    <IdeaLink
-                      idea={turn.result.idea}
-                      className="flex items-center gap-3 border border-border-light bg-white px-4 py-2 text-sm text-typography-900 no-underline hover:bg-[#f4f4f4]"
-                    >
-                      <span className="whitespace-nowrap text-xs text-typography-700">
-                        {c.earlierToday}
-                      </span>
-                      <strong className="min-w-0 flex-1 truncate font-semibold">
-                        {turn.result.idea.title}
-                      </strong>
-                      <span className="text-primary-500">{c.open}</span>
-                    </IdeaLink>
+                  <li key={turn.result.decisionId}>
+                    {turn.result.capture ? (
+                      <IdeaLink
+                        idea={turn.result.capture.idea}
+                        className="flex items-center gap-3 border border-border-light bg-white px-4 py-2 text-sm text-typography-900 no-underline hover:bg-[#f4f4f4]"
+                      >
+                        <span className="whitespace-nowrap text-xs text-typography-700">
+                          {c.earlierToday}
+                        </span>
+                        <strong className="min-w-0 flex-1 truncate font-semibold">
+                          {turn.result.capture.idea.title}
+                        </strong>
+                        <span className="text-primary-500">{c.open}</span>
+                      </IdeaLink>
+                    ) : (
+                      <div className="flex items-center gap-3 border border-border-light bg-white px-4 py-2 text-sm text-typography-900">
+                        <span className="whitespace-nowrap text-xs text-typography-700">
+                          {c.earlierToday}
+                        </span>
+                        <span className="min-w-0 flex-1 truncate">{turn.words}</span>
+                      </div>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -198,11 +255,32 @@ export const HubHome: React.FC = () => {
                   <span className="sr-only">{c.you}: </span>
                   {latest.words}
                 </div>
-                <FirstReply
-                  key={latest.result.idea.id}
-                  result={latest.result}
-                  onIdea={replaceIdea(latest.result.idea.id)}
-                />
+                {latest.result.capture ? (
+                  <>
+                    <FirstReply
+                      key={latest.result.capture.idea.id}
+                      result={latest.result.capture}
+                      onIdea={replaceIdea(latest.result.capture.idea.id)}
+                    />
+                    <button
+                      type="button"
+                      disabled={isLoading}
+                      onClick={() => void switchTo(latest, "question")}
+                      className="self-start border-0 bg-transparent p-0 text-sm text-primary-500 underline disabled:opacity-50"
+                    >
+                      {c.wasQuestion}
+                    </button>
+                  </>
+                ) : latest.result.request ? (
+                  <AgentReply key={latest.result.decisionId} reply={latest.result.request} />
+                ) : latest.result.answer ? (
+                  <AgentReply
+                    key={latest.result.decisionId}
+                    reply={latest.result.answer}
+                    saving={isLoading}
+                    onSaveAsIdea={() => void switchTo(latest, "idea")}
+                  />
+                ) : null}
               </div>
             )}
           </div>

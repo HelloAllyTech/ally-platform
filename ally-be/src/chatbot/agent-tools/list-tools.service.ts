@@ -173,6 +173,11 @@ export class ListToolsService {
     }
   }
 
+  /** The bot's live lists (the bot page's start cards). */
+  lists(chatbotId: string) {
+    return this.definitions.listLists(chatbotId);
+  }
+
   /** The list tools this run gets. A bot without lists gets none, and its request is today's. */
   async offeredFor(
     chatbotId: string,

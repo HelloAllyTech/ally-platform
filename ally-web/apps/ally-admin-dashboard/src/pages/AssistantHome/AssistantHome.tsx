@@ -136,7 +136,9 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
           ? fromUrl.part
           : "personality") as PartId)
       : section === "knowledge"
-        ? ((fromUrl.part === "lists" ? "lists" : "knows") as PartId)
+        ? ((fromUrl.part === "lists" || fromUrl.part === "media"
+            ? fromUrl.part
+            : "knows") as PartId)
         : section === "channels"
           ? ((fromUrl.part === "templates" ||
             fromUrl.part === "contacts" ||
@@ -397,7 +399,7 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
         return (
           <KnowledgeSection
             {...props}
-            part={part === "lists" ? "lists" : "knows"}
+            part={part === "lists" || part === "media" ? part : "knows"}
             onPart={next => go("knowledge", next)}
             openKey={fromUrl.tool}
           />

@@ -1156,6 +1156,48 @@ export const PRODUCT_HUB_UNDERSTAND_CAPTURE = definePrompt(
   },
 );
 
+/** src/prompts/product_hub/composer_intent.txt */
+export const PRODUCT_HUB_COMPOSER_INTENT = definePrompt(
+  'product_hub_composer_intent',
+  { words: 'required' },
+  {
+    name: 'Product Hub: what the box was asked',
+    description:
+      "The Hub classifier's composer_intent kind: reads one Home message as an idea, a question or a request, with a confidence. Fixed labels; below the bar code reads it as a question. Every decision is logged.",
+    category: 'Product Hub',
+    runtimes: ['ally-be'],
+    output: 'structured',
+  },
+);
+
+/** src/prompts/product_hub/agent_answer.txt */
+export const PRODUCT_HUB_AGENT_ANSWER = definePrompt(
+  'product_hub_agent_answer',
+  {},
+  {
+    name: 'Product Hub: the Hub agent answers',
+    description:
+      'The Hub agent (ally-ai, LangGraph) answers a question from Hub Home with read tools only, filtered by what the asker can see, citing what it used. Code keeps only citations a tool returned.',
+    category: 'Product Hub',
+    runtimes: ['ally-ai'],
+    output: 'structured',
+  },
+);
+
+/** src/prompts/product_hub/agent_request.txt */
+export const PRODUCT_HUB_AGENT_REQUEST = definePrompt(
+  'product_hub_agent_request',
+  {},
+  {
+    name: 'Product Hub: the Hub agent carries out a request',
+    description:
+      'The Hub agent carries out one allowlisted Hub action for the asker, as the asker (start an interview, pass a question, close an idea, link two ideas). ally-be checks every rule through the same service methods the screens use.',
+    category: 'Product Hub',
+    runtimes: ['ally-ai'],
+    output: 'structured',
+  },
+);
+
 /** src/prompts/product_hub/interview_questions.txt */
 export const PRODUCT_HUB_INTERVIEW_QUESTIONS = definePrompt(
   'product_hub_interview_questions',

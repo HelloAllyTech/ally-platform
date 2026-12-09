@@ -1,3 +1,4 @@
+import type { StartCardsChoice } from '../bot-page/start-cards';
 import { randomBytes } from 'crypto';
 import { PrechatFieldType } from '../enum/bot-page.enum';
 import type { BubbleColour, PageFont, PagePreset } from './page-look';
@@ -85,6 +86,8 @@ export interface BotPageBrand {
   welcomeMediaId?: string | null;
   /** CP1: the website bubble's colour: the brand colour, or dark. */
   bubbleColour?: BubbleColour;
+  /** The owner's choice of start cards; absent or null for the automatic ones. */
+  startCards?: StartCardsChoice | null;
 }
 
 const DEFAULT_BOT_PAGE_BRAND: BotPageBrand = {
@@ -168,10 +171,10 @@ export const BOT_PAGE_BOUNDS = {
 } as const;
 
 export const DEFAULT_BOT_PAGE_LIMITS: BotPageLimits = {
-  messagesPerVisitorPerHour: 30,
-  messagesPerVisitorPerDay: 300,
+  messagesPerVisitorPerHour: 60,
+  messagesPerVisitorPerDay: 500,
   maxMessageChars: 1000,
-  dailyCapPerBot: 500,
+  dailyCapPerBot: 2000,
 };
 
 export const DEFAULT_ACCENT_COLOUR = '#264D8E';
