@@ -174,6 +174,8 @@ export interface ChatbotTestOverride {
    */
   answerMode?: Chatbot['answerMode'];
   model?: Chatbot['model'];
+  /** Good Bots phase 2: a safety setting held until Apply, so the test answers under it. */
+  safetyPack?: Chatbot['safetyPack'];
   /** OX1 §3: the working copy's exact answers, matched instead of the live ones. */
   exactAnswers?: import('../exact-answers/exact-answer').ExactAnswer[];
 }
@@ -1190,6 +1192,7 @@ export class ChatbotService {
       ...(server?.rules ? { rules: server.rules } : {}),
       ...(server?.answerMode ? { answerMode: server.answerMode } : {}),
       ...(server && server.model !== undefined ? { model: server.model } : {}),
+      ...(server?.safetyPack ? { safetyPack: server.safetyPack } : {}),
     };
     const settings = await this.settingsService.getForChatbot(bot);
     const me = await this.chatbotRepository.manager.query<

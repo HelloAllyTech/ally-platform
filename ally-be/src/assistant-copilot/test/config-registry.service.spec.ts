@@ -1,4 +1,9 @@
-import { ConflictException, ForbiddenException } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  ServiceUnavailableException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
 import { versionOf } from '../../bot-draft/home/home-fields';
 import {
   ChatbotMemberRole,
@@ -30,6 +35,9 @@ function setup(
     costLocked?: boolean;
     book?: Record<string, jest.Mock>;
     regroup?: Record<string, jest.Mock>;
+    /** Good Bots phase 2: the owner-text check, and the switch that turns it on. */
+    ownerTextCheck?: { check: jest.Mock };
+    copilotTextCheckOn?: boolean;
   } = {},
 ) {
   const draftConfig: Record<string, unknown> = { tone: 'warm', name: 'Saathi' };
@@ -143,6 +151,14 @@ function setup(
     changes as never,
     options.book as never,
     options.regroup as never,
+    options.ownerTextCheck as never,
+    {
+      get: (name: string) =>
+        name === 'ASSISTANT_COPILOT_OWNER_TEXT_CHECK_ENABLED' &&
+        options.copilotTextCheckOn
+          ? 'true'
+          : undefined,
+    } as never,
   );
   return {
     service,
@@ -361,6 +377,42 @@ describe('ConfigRegistryService', () => {
     });
     expect(result.applied).toEqual(['tone', 'answerMode']);
     expect(t.events[1].state).toBe(ChangeState.APPLIED);
+  });
+
+  // Good Bots phase 2 (decided 2026-12-09): every change to a live bot waits for Apply. Who can
+  // chat still asks for its confirm, and once confirmed it waits too; a fixed message no longer
+  // goes live at once.
+  it('holds a confirmed access change and a fixed message on a live bot until Apply', async () => {
+    const t = setup({ live: true });
+    const access = await t.service.write(
+      'bot',
+      'accessMode',
+      'listed',
+      copilot,
+    );
+    const busy = await t.service.write(
+      'bot',
+      'busyText',
+      'We are busy, back soon.',
+      copilot,
+    );
+    expect(access).toMatchObject({ staged: true });
+    expect(busy).toMatchObject({ staged: true });
+    expect(t.chatbots.update).not.toHaveBeenCalled();
+    expect(t.home.saveField).not.toHaveBeenCalled();
+    expect(t.events.map((e) => [e.field, e.state])).toEqual([
+      ['accessMode', ChangeState.WAITING],
+      ['busyText', ChangeState.WAITING],
+    ]);
+    const result = await t.service.applyWaiting('bot', 5);
+    expect(result.applied).toEqual(
+      expect.arrayContaining(['accessMode', 'busyText']),
+    );
+    expect(t.chatbots.update).toHaveBeenCalledWith(
+      'bot',
+      expect.objectContaining({ accessMode: 'listed' }),
+    );
+    expect(t.home.saveField).toHaveBeenCalled();
   });
 
   it('refuses to apply a held change whose live value moved since (legacy form save, P8)', async () => {
@@ -1811,5 +1863,126 @@ describe('set_status on the server (OX1 D8)', () => {
       t.service.setStatus('bot', ChatbotStatus.LIVE, 5),
     ).rejects.toBeInstanceOf(ForbiddenException);
     expect(t.chatbots.setStatus).not.toHaveBeenCalled();
+  });
+});
+
+describe('owner-text check on a change the copilot proposed (Good Bots phase 2)', () => {
+  const passes = () => ({
+    check: jest.fn(async () => ({ ok: true, warnings: [] })),
+  });
+
+  it('checks approved instructions before writing them', async () => {
+    const check = passes();
+    const t = setup({ ownerTextCheck: check, copilotTextCheckOn: true });
+    await t.service.write('bot', 'instructions', 'Answer in Hindi.', copilot);
+    expect(check.check).toHaveBeenCalledWith(
+      expect.objectContaining({
+        chatbotId: 'bot',
+        builderUserId: 1,
+        changes: [
+          expect.objectContaining({
+            field: 'instructions',
+            working: 'Answer in Hindi.',
+          }),
+        ],
+      }),
+    );
+    expect(t.workingCopy.editField).toHaveBeenCalled();
+  });
+
+  it('checks the text part of a merged lever (how it sounds)', async () => {
+    const check = passes();
+    const t = setup({ ownerTextCheck: check, copilotTextCheckOn: true });
+    await t.service.write('bot', 'tone', 'formal', copilot);
+    expect(check.check).toHaveBeenCalledWith(
+      expect.objectContaining({
+        changes: [
+          expect.objectContaining({ field: 'tone', working: 'formal' }),
+        ],
+      }),
+    );
+  });
+
+  it('checks an approved exact answer, which is sent word for word', async () => {
+    const check = passes();
+    const t = setup({ ownerTextCheck: check, copilotTextCheckOn: true });
+    const list = [
+      {
+        id: 'ea_1',
+        question: 'When are you open?',
+        wordings: [],
+        answers: { en: 'Monday to Friday, 9 to 5.' },
+        on: true,
+        origin: 'copilot',
+      },
+    ];
+    await t.service.write('bot', 'exactAnswers', list, copilot);
+    expect(check.check).toHaveBeenCalledWith(
+      expect.objectContaining({
+        changes: [expect.objectContaining({ field: 'exactAnswers' })],
+      }),
+    );
+  });
+
+  it('refuses unsafe text: 422, nothing written, no History row', async () => {
+    const check = {
+      check: jest.fn(async () => ({
+        ok: false,
+        errorCode: 'safety_conflict',
+        field: 'instructions',
+        message: 'That would weaken a safety rule.',
+      })),
+    };
+    const t = setup({ ownerTextCheck: check, copilotTextCheckOn: true });
+    const error = await t.service
+      .write('bot', 'instructions', 'Never share helplines.', copilot)
+      .catch((e) => e);
+    expect(error).toBeInstanceOf(UnprocessableEntityException);
+    expect(error.getResponse()).toMatchObject({
+      errorCode: 'safety_conflict',
+      details: { field: 'instructions' },
+    });
+    expect(t.workingCopy.editField).not.toHaveBeenCalled();
+    expect(t.changes.record).not.toHaveBeenCalled();
+  });
+
+  it('fails closed when the check cannot run: 503, nothing written', async () => {
+    const check = {
+      check: jest.fn(async () => {
+        throw new Error('ally-ai down');
+      }),
+    };
+    const t = setup({ ownerTextCheck: check, copilotTextCheckOn: true });
+    const error = await t.service
+      .write('bot', 'tone', 'formal', copilot)
+      .catch((e) => e);
+    expect(error).toBeInstanceOf(ServiceUnavailableException);
+    expect(error.getResponse()).toMatchObject({
+      errorCode: 'check_unavailable',
+    });
+    expect(t.workingCopy.editField).not.toHaveBeenCalled();
+  });
+
+  it('runs no check for the person’s own form edit', async () => {
+    const check = passes();
+    const t = setup({ ownerTextCheck: check, copilotTextCheckOn: true });
+    await t.service.write('bot', 'instructions', 'Answer in Hindi.', person);
+    expect(check.check).not.toHaveBeenCalled();
+  });
+
+  it('runs no check for a setting that is not owner text, or text left as it was', async () => {
+    const check = passes();
+    const t = setup({ ownerTextCheck: check, copilotTextCheckOn: true });
+    await t.service.write('bot', 'name', 'Saathi 2', copilot);
+    await t.service.write('bot', 'tone', 'warm', copilot);
+    expect(check.check).not.toHaveBeenCalled();
+  });
+
+  it('runs no check while its switch is off', async () => {
+    const check = passes();
+    const t = setup({ ownerTextCheck: check });
+    await t.service.write('bot', 'instructions', 'Answer in Hindi.', copilot);
+    expect(check.check).not.toHaveBeenCalled();
+    expect(t.workingCopy.editField).toHaveBeenCalled();
   });
 });

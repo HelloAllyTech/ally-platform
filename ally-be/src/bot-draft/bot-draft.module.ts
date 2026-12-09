@@ -169,6 +169,8 @@ import { BotDraftService } from './service/bot-draft.service';
     CheckupCasesService,
     // SS1 S10: the template upgrade runs the checkup again.
     CheckupService,
+    // Good Bots phase 2: the config registry runs it on every change the copilot proposed.
+    SAFETY_APPLY_CHECK,
   ],
 })
 export class BotDraftModule {}
