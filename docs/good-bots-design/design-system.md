@@ -1,0 +1,71 @@
+# Good Bots design system: one source, enforced
+
+The Good Bots product (builder home, setup flow, create-and-build, look, knowledge book, Good Bots
+admin) is built from **one set of tokens and one set of components**. Change one and it changes
+everywhere. This page is the rule; the Design system tab in **Ally admin → Good Bots admin → Design
+system** is the living catalogue; two tests keep both honest.
+
+**Who it covers:** every screen a good bot's builder sees and every screen a bot's users see. The Good
+Bots admin hub (Ally staff tooling) is outside it and keeps the Ally console's Carbon look; the Design
+system tab lives there but shows only this system.
+
+Colours, type and shape values themselves are in [README.md](./README.md) (the locked v1 direction).
+This page is about *where they live* and *how nobody drifts from them*.
+
+## The three layers
+
+| Layer | Where | What it holds |
+|---|---|---|
+| **Tokens** | `ally-web/apps/ally-admin-dashboard/src/components/v2/core/tokens.css` | `--ally-*` variables: colour, radius, shadow, font. The look is `.ally-v2.ally-gb` (ivory, clay, Newsreader). `.brand-surface` maps the same names onto an owner's brand for the visitor bot page. (`.ally-v2` alone is Carbon, for Ally staff admin; not part of this system.) |
+| **Core classes** | `components/v2/core/core.css` | `.ally-display`, `.ally-body`, `.ally-input`, `.ally-card`, `.ally-btn` and friends, written only in tokens. |
+| **Components** | `components/v2/` (`@components/v2`) | `Button`, `Chip`, `Select`, `Switch`, `StatusPill`, `OptionList`, pickers, cards… |
+
+## The rules
+
+1. **No raw values in a screen.** No hex or `rgb()`, no pixel `border-radius`, no literal `box-shadow`,
+   no `font-family` stack, no inline colour styles. Use a `--ally-*` token.
+2. **No look-alike controls.** Buttons, fields, chips, pills, switches and pickers come from
+   `@components/v2`. Never a native `<select>`, date or time input (Carbon/v2 components only).
+3. **Missing something? Add it to the system first.** Create it in `components/v2`, add its entry in
+   `pages/AssistantsAdmin/designSystem/registry.tsx` with a live sample, then use it. Never fork a
+   copy into a screen and restyle it.
+4. **Change the system, not the screen.** If a screen needs a different look, ask whether every screen
+   should. If yes, change the token or component. If no, it is a variant: add a prop.
+5. **New surface?** Add its folder to `GOOD_BOTS_SURFACES` in `designSystem/scope.ts` in the same PR.
+6. **Words:** copy follows the word rules in README.md ("good bot" for owners, "bot" for visitors).
+
+Escape hatch, rarely right: end the line with `/* ds-ok: why */` (or `// ds-ok: why` in TSX). The
+reason is the review.
+
+## How it is enforced
+
+- `designSystem/__tests__/designSystemGuard.test.ts` counts raw colours, radii, shadows, font stacks
+  and inline colour styles in every surface listed in `scope.ts`, per file, against
+  `designSystemBaseline.json`. A file with **more** than its baseline fails; a new file with **any**
+  fails. Existing debt stays until someone touches the file, and the number only goes down. After
+  paying some off: `UPDATE_DS_BASELINE=1 npx vitest run --root apps/ally-admin-dashboard designSystemGuard`
+  and commit the lower baseline. Never raise it to make a failing PR pass.
+- `designSystem/__tests__/registry.test.tsx` fails when a component is exported from `components/v2`
+  without an entry on the Design system tab, and renders every live sample.
+
+## Migration still owed
+
+Some builder screens (workspace, interview, knowledge book, account drawer, parts of onboarding) still
+wear Carbon (`.ally-v2` without `ally-gb`) from the 2026-11-25 rule. Moving them to the Good Bots look
+is the work that makes the system single; until then the tab is the target, not yet the whole product.
+
+## Current debt
+
+The baseline records the literals that predate the guard (most in `pages/AssistantHome/home.css`,
+`look/look.css`, `knowledge-book`, and the admin hub CSS). Reducing them is the way to get the
+"change once, changes everywhere" promise to hold for those screens. Work them down file by file.
+
+Known leak: `PresetPicker`, `SwatchPicker` and `ChoiceRows` (components/v2/LookPickers.tsx) take their
+`cp1-*` styles from `pages/AssistantHome/look/look.css`, so they only look right where that page's CSS
+is loaded. Move those rules into `components/v2` (then drop the import in `designSystem/registry.tsx`).
+
+## Known limits
+
+The guard reads lines, so a value built in JS (`"#" + hex`) is not caught. It does not check that a
+screen *uses* a component where one exists; review does. Components without a live sample on the tab
+(composite cards that need real data) say where to see them.
