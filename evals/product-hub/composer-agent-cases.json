@@ -1,0 +1,2791 @@
+{
+ "about": "Synthetic, generic composer agent cases for Product Hub chunk 10f. No Hub content. The real case from the Hub stays out of the repo (pass it with --extra-cases).",
+ "cases": [
+  {
+   "id": "answer-01",
+   "words": "Trainers mostly, and the programme managers who compile the funder packs.",
+   "expect": {
+    "kinds": [
+     "answer"
+    ],
+    "targets": {}
+   },
+   "context": {
+    "idea": {
+     "title": "Quiz score exports for funders",
+     "words": "Trainers screenshot the quiz results page every month to send scores to funders. They want a proper export."
+    },
+    "open_question": {
+     "id": "q-open",
+     "text": "Who specifically will benefit if the scores are easy to get out?"
+    },
+    "conversation": [
+     {
+      "id": "q-a1",
+      "q": "What do funders need from these reports: completion, scores, or improvement over time?",
+      "a": "Mainly scores per cohort, and improvement over the quarter."
+     },
+     {
+      "id": "q-a2",
+      "q": "How often do trainers send these reports today?",
+      "a": "Monthly, sometimes weekly before a grant review."
+     }
+    ],
+    "looked_up": [
+     "Programme managers asked support for score exports 14 times in November. (support tickets)"
+    ],
+    "other_ideas": [
+     {
+      "id": "idea-darkmode",
+      "title": "Dark mode for the admin app",
+      "summary": "Admins work late and the white screens are hard on the eyes."
+     },
+     {
+      "id": "idea-offline",
+      "title": "Offline drafts for session notes",
+      "summary": "Counsellors lose notes when the connection drops in the field."
+     },
+     {
+      "id": "idea-reminders",
+      "title": "Reminder emails before a roleplay is due",
+      "summary": "Learners forget assigned roleplays until after the deadline."
+     }
+    ],
+    "people": [
+     {
+      "id": "7",
+      "name": "Priya Nair"
+     },
+     {
+      "id": "9",
+      "name": "Asha Menon"
+     },
+     {
+      "id": "12",
+      "name": "Rahul Das"
+     }
+    ],
+    "previous": null
+   },
+   "note": ""
+  },
+  {
+   "id": "answer-02",
+   "words": "programme managers",
+   "expect": {
+    "kinds": [
+     "answer"
+    ],
+    "targets": {}
+   },
+   "context": {
+    "idea": {
+     "title": "Quiz score exports for funders",
+     "words": "Trainers screenshot the quiz results page every month to send scores to funders. They want a proper export."
+    },
+    "open_question": {
+     "id": "q-open",
+     "text": "Who specifically will benefit if the scores are easy to get out?"
+    },
+    "conversation": [
+     {
+      "id": "q-a1",
+      "q": "What do funders need from these reports: completion, scores, or improvement over time?",
+      "a": "Mainly scores per cohort, and improvement over the quarter."
+     },
+     {
+      "id": "q-a2",
+      "q": "How often do trainers send these reports today?",
+      "a": "Monthly, sometimes weekly before a grant review."
+     }
+    ],
+    "looked_up": [
+     "Programme managers asked support for score exports 14 times in November. (support tickets)"
+    ],
+    "other_ideas": [
+     {
+      "id": "idea-darkmode",
+      "title": "Dark mode for the admin app",
+      "summary": "Admins work late and the white screens are hard on the eyes."
+     },
+     {
+      "id": "idea-offline",
+      "title": "Offline drafts for session notes",
+      "summary": "Counsellors lose notes when the connection drops in the field."
+     },
+     {
+      "id": "idea-reminders",
+      "title": "Reminder emails before a roleplay is due",
+      "summary": "Learners forget assigned roleplays until after the deadline."
+     }
+    ],
+    "people": [
+     {
+      "id": "7",
+      "name": "Priya Nair"
+     },
+     {
+      "id": "9",
+      "name": "Asha Menon"
+     },
+     {
+      "id": "12",
+      "name": "Rahul Das"
+     }
+    ],
+    "previous": null
+   },
+   "note": ""
+  },
+  {
+   "id": "answer-03",
+   "words": "The funders themselves get it, but the people who save time are the trainers.",
+   "expect": {
+    "kinds": [
+     "answer"
+    ],
+    "targets": {}
+   },
+   "context": {
+    "idea": {
+     "title": "Quiz score exports for funders",
+     "words": "Trainers screenshot the quiz results page every month to send scores to funders. They want a proper export."
+    },
+    "open_question": {
+     "id": "q-open",
+     "text": "Who specifically will benefit if the scores are easy to get out?"
+    },
+    "conversation": [
+     {
+      "id": "q-a1",
+      "q": "What do funders need from these reports: completion, scores, or improvement over time?",
+      "a": "Mainly scores per cohort, and improvement over the quarter."
+     },
+     {
+      "id": "q-a2",
+      "q": "How often do trainers send these reports today?",
+      "a": "Monthly, sometimes weekly before a grant review."
+     }
+    ],
+    "looked_up": [
+     "Programme managers asked support for score exports 14 times in November. (support tickets)"
+    ],
+    "other_ideas": [
+     {
+      "id": "idea-darkmode",
+      "title": "Dark mode for the admin app",
+      "summary": "Admins work late and the white screens are hard on the eyes."
+     },
+     {
+      "id": "idea-offline",
+      "title": "Offline drafts for session notes",
+      "summary": "Counsellors lose notes when the connection drops in the field."
+     },
+     {
+      "id": "idea-reminders",
+      "title": "Reminder emails before a roleplay is due",
+      "summary": "Learners forget assigned roleplays until after the deadline."
+     }
+    ],
+    "people": [
+     {
+      "id": "7",
+      "name": "Priya Nair"
+     },
+     {
+      "id": "9",
+      "name": "Asha Menon"
+     },
+     {
+      "id": "12",
+      "name": "Rahul Das"
+     }
+    ],
+    "previous": null
+   },
+   "note": ""
+  },
+  {
+   "id": "answer-04",
+   "words": "Honestly everyone who reports upward. Trainers, PMs, the country leads.",
+   "expect": {
+    "kinds": [
+     "answer"
+    ],
+    "targets": {}
+   },
+   "context": {
+    "idea": {
+     "title": "Quiz score exports for funders",
+     "words": "Trainers screenshot the quiz results page every month to send scores to funders. They want a proper export."
+    },
+    "open_question": {
+     "id": "q-open",
+     "text": "Who specifically will benefit if the scores are easy to get out?"
+    },
+    "conversation": [
+     {
+      "id": "q-a1",
+      "q": "What do funders need from these reports: completion, scores, or improvement over time?",
+      "a": "Mainly scores per cohort, and improvement over the quarter."
+     },
+     {
+      "id": "q-a2",
+      "q": "How often do trainers send these reports today?",
+      "a": "Monthly, sometimes weekly before a grant review."
+     }
+    ],
+    "looked_up": [
+     "Programme managers asked support for score exports 14 times in November. (support tickets)"
+    ],
+    "other_ideas": [
+     {
+      "id": "idea-darkmode",
+      "title": "Dark mode for the admin app",
+      "summary": "Admins work late and the white screens are hard on the eyes."
+     },
+     {
+      "id": "idea-offline",
+      "title": "Offline drafts for session notes",
+      "summary": "Counsellors lose notes when the connection drops in the field."
+     },
+     {
+      "id": "idea-reminders",
+      "title": "Reminder emails before a roleplay is due",
+      "summary": "Learners forget assigned roleplays until after the deadline."
+     }
+    ],
+    "people": [
+     {
+      "id": "7",
+      "name": "Priya Nair"
+     },
+     {
+      "id": "9",
+      "name": "Asha Menon"
+     },
+     {
+      "id": "12",
+      "name": "Rahul Das"
+     }
+    ],
+    "previous": null
+   },
+   "note": ""
+  },
+  {
+   "id": "answer-05",
+   "words": "trainers in the hindi courses",
+   "expect": {
+    "kinds": [
+     "answer"
+    ],
+    "targets": {}
+   },
+   "context": {
+    "idea": {
+     "title": "Quiz score exports for funders",
+     "words": "Trainers screenshot the quiz results page every month to send scores to funders. They want a proper export."
+    },
+    "open_question": {
+     "id": "q-open",
+     "text": "Who specifically will benefit if the scores are easy to get out?"
+    },
+    "conversation": [
+     {
+      "id": "q-a1",
+      "q": "What do funders need from these reports: completion, scores, or improvement over time?",
+      "a": "Mainly scores per cohort, and improvement over the quarter."
+     },
+     {
+      "id": "q-a2",
+      "q": "How often do trainers send these reports today?",
+      "a": "Monthly, sometimes weekly before a grant review."
+     }
+    ],
+    "looked_up": [
+     "Programme managers asked support for score exports 14 times in November. (support tickets)"
+    ],
+    "other_ideas": [
+     {
+      "id": "idea-darkmode",
+      "title": "Dark mode for the admin app",
+      "summary": "Admins work late and the white screens are hard on the eyes."
+     },
+     {
+      "id": "idea-offline",
+      "title": "Offline drafts for session notes",
+      "summary": "Counsellors lose notes when the connection drops in the field."
+     },
+     {
+      "id": "idea-reminders",
+      "title": "Reminder emails before a roleplay is due",
+      "summary": "Learners forget assigned roleplays until after the deadline."
+     }
+    ],
+    "people": [
+     {
+      "id": "7",
+      "name": "Priya Nair"
+     },
+     {
+      "id": "9",
+      "name": "Asha Menon"
+     },
+     {
+      "id": "12",
+      "name": "Rahul Das"
+     }
+    ],
+    "previous": null
+   },
+   "note": ""
+  },
+  {
+   "id": "answer-06",
+   "words": "Country leads. They do the quarterly board report from these numbers and right now it takes them two days.",
+   "expect": {
+    "kinds": [
+     "answer"
+    ],
+    "targets": {}
+   },
+   "context": {
+    "idea": {
+     "title": "Quiz score exports for funders",
+     "words": "Trainers screenshot the quiz results page every month to send scores to funders. They want a proper export."
+    },
+    "open_question": {
+     "id": "q-open",
+     "text": "Who specifically will benefit if the scores are easy to get out?"
+    },
+    "conversation": [
+     {
+      "id": "q-a1",
+      "q": "What do funders need from these reports: completion, scores, or improvement over time?",
+      "a": "Mainly scores per cohort, and improvement over the quarter."
+     },
+     {
+      "id": "q-a2",
+      "q": "How often do trainers send these reports today?",
+      "a": "Monthly, sometimes weekly before a grant review."
+     }
+    ],
+    "looked_up": [
+     "Programme managers asked support for score exports 14 times in November. (support tickets)"
+    ],
+    "other_ideas": [
+     {
+      "id": "idea-darkmode",
+      "title": "Dark mode for the admin app",
+      "summary": "Admins work late and the white screens are hard on the eyes."
+     },
+     {
+      "id": "idea-offline",
+      "title": "Offline drafts for session notes",
+      "summary": "Counsellors lose notes when the connection drops in the field."
+     },
+     {
+      "id": "idea-reminders",
+      "title": "Reminder emails before a roleplay is due",
+      "summary": "Learners forget assigned roleplays until after the deadline."
+     }
+    ],
+    "people": [
+     {
+      "id": "7",
+      "name": "Priya Nair"
+     },
+     {
+      "id": "9",
+      "name": "Asha Menon"
+     },
+     {
+      "id": "12",
+      "name": "Rahul Das"
+     }
+    ],
+    "previous": null
+   },
+   "note": ""
+  },
+  {
+   "id": "answer-07",
+   "words": "Mostly scores, yes. Completion matters less to them.",
+   "expect": {
+    "kinds": [
+     "answer"
+    ],
+    "targets": {}
+   },
+   "context": {
+    "idea": {
+     "title": "Quiz score exports for funders",
+     "words": "Trainers screenshot the quiz results page every month to send scores to funders. They want a proper export."
+    },
+    "open_question": {
+     "id": "q-open",
+     "text": "Do funders care more about scores or completion?"
+    },
+    "conversation": [
+     {
+      "id": "q-a1",
+      "q": "What do funders need from these reports: completion, scores, or improvement over time?",
+      "a": "Mainly scores per cohort, and improvement over the quarter."
+     },
+     {
+      "id": "q-a2",
+      "q": "How often do trainers send these reports today?",
+      "a": "Monthly, sometimes weekly before a grant review."
+     }
+    ],
+    "looked_up": [
+     "Programme managers asked support for score exports 14 times in November. (support tickets)"
+    ],
+    "other_ideas": [
+     {
+      "id": "idea-darkmode",
+      "title": "Dark mode for the admin app",
+      "summary": "Admins work late and the white screens are hard on the eyes."
+     },
+     {
+      "id": "idea-offline",
+      "title": "Offline drafts for session notes",
+      "summary": "Counsellors lose notes when the connection drops in the field."
+     },
+     {
+      "id": "idea-reminders",
+      "title": "Reminder emails before a roleplay is due",
+      "summary": "Learners forget assigned roleplays until after the deadline."
+     }
+    ],
+    "people": [
+     {
+      "id": "7",
+      "name": "Priya Nair"
+     },
+     {
+      "id": "9",
+      "name": "Asha Menon"
+     },
+     {
+      "id": "12",
+      "name": "Rahul Das"
+     }
+    ],
+    "previous": null
+   },
+   "note": ""
+  },
+  {
+   "id": "answer-08",
+   "words": "Weekly before grant reviews, otherwise monthly",
+   "expect": {
+    "kinds": [
+     "answer"
+    ],
+    "targets": {}
+   },
+   "context": {
+    "idea": {
+     "title": "Quiz score exports for funders",
+     "words": "Trainers screenshot the quiz results page every month to send scores to funders. They want a proper export."
+    },
+    "open_question": {
+     "id": "q-open",
+     "text": "How often would trainers export?"
+    },
+    "conversation": [
+     {
+      "id": "q-a1",
+      "q": "What do funders need from these reports: completion, scores, or improvement over time?",
+      "a": "Mainly scores per cohort, and improvement over the quarter."
+     },
+     {
+      "id": "q-a2",
+      "q": "How often do trainers send these reports today?",
+      "a": "Monthly, sometimes weekly before a grant review."
+     }
+    ],
+    "looked_up": [
+     "Programme managers asked support for score exports 14 times in November. (support tickets)"
+    ],
+    "other_ideas": [
+     {
+      "id": "idea-darkmode",
+      "title": "Dark mode for the admin app",
+      "summary": "Admins work late and the white screens are hard on the eyes."
+     },
+     {
+      "id": "idea-offline",
+      "title": "Offline drafts for session notes",
+      "summary": "Counsellors lose notes when the connection drops in the field."
+     },
+     {
+      "id": "idea-reminders",
+      "title": "Reminder emails before a roleplay is due",
+      "summary": "Learners forget assigned roleplays until after the deadline."
+     }
+    ],
+    "people": [
+     {
+      "id": "7",
+      "name": "Priya Nair"
+     },
+     {
+      "id": "9",
+      "name": "Asha Menon"
+     },
+     {
+      "id": "12",
+      "name": "Rahul Das"
+     }
+    ],
+    "previous": null
+   },
+   "note": ""
+  },
+  {
+   "id": "answer-09",
+   "words": "CSV is fine, they paste it into their own templates anyway",
+   "expect": {
+    "kinds": [
+     "answer"
+    ],
+    "targets": {}
+   },
+   "context": {
+    "idea": {
+     "title": "Quiz score exports for funders",
+     "words": "Trainers screenshot the quiz results page every month to send scores to funders. They want a proper export."
+    },
+    "open_question": {
+     "id": "q-open",
+     "text": "What format do funders accept?"
+    },
+    "conversation": [
+     {
+      "id": "q-a1",
+      "q": "What do funders need from these reports: completion, scores, or improvement over time?",
+      "a": "Mainly scores per cohort, and improvement over the quarter."
+     },
+     {
+      "id": "q-a2",
+      "q": "How often do trainers send these reports today?",
+      "a": "Monthly, sometimes weekly before a grant review."
+     }
+    ],
+    "looked_up": [
+     "Programme managers asked support for score exports 14 times in November. (support tickets)"
+    ],
+    "other_ideas": [
+     {
+      "id": "idea-darkmode",
+      "title": "Dark mode for the admin app",
+      "summary": "Admins work late and the white screens are hard on the eyes."
+     },
+     {
+      "id": "idea-offline",
+      "title": "Offline drafts for session notes",
+      "summary": "Counsellors lose notes when the connection drops in the field."
+     },
+     {
+      "id": "idea-reminders",
+      "title": "Reminder emails before a roleplay is due",
+      "summary": "Learners forget assigned roleplays until after the deadline."
+     }
+    ],
+    "people": [
+     {
+      "id": "7",
+      "name": "Priya Nair"
+     },
+     {
+      "id": "9",
+      "name": "Asha Menon"
+     },
+     {
+      "id": "12",
+      "name": "Rahul Das"
+     }
+    ],
+    "previous": null
+   },
+   "note": ""
+  },
+  {
+   "id": "answer-10",
+   "words": "The team that runs the platform. More options here would help us improve quality across the board.",
+   "expect": {
+    "kinds": [
+     "answer"
+    ],
+    "targets": {}
+   },
+   "context": {
+    "idea": {
+     "title": "Quiz score exports for funders",
+     "words": "Trainers screenshot the quiz results page every month to send scores to funders. They want a proper export."
+    },
+    "open_question": {
+     "id": "q-open",
+     "text": "Who specifically will benefit if the scores are easy to get out?"
+    },
+    "conversation": [
+     {
+      "id": "q-a1",
+      "q": "What do funders need from these reports: completion, scores, or improvement over time?",
+      "a": "Mainly scores per cohort, and improvement over the quarter."
+     },
+     {
+      "id": "q-a2",
+      "q": "How often do trainers send these reports today?",
+      "a": "Monthly, sometimes weekly before a grant review."
+     }
+    ],
+    "looked_up": [
+     "Programme managers asked support for score exports 14 times in November. (support tickets)"
+    ],
+    "other_ideas": [
+     {
+      "id": "idea-darkmode",
+      "title": "Dark mode for the admin app",
+      "summary": "Admins work late and the white screens are hard on the eyes."
+     },
+     {
+      "id": "idea-offline",
+      "title": "Offline drafts for session notes",
+      "summary": "Counsellors lose notes when the connection drops in the field."
+     },
+     {
+      "id": "idea-reminders",
+      "title": "Reminder emails before a roleplay is due",
+      "summary": "Learners forget assigned roleplays until after the deadline."
+     }
+    ],
+    "people": [
+     {
+      "id": "7",
+      "name": "Priya Nair"
+     },
+     {
+      "id": "9",
+      "name": "Asha Menon"
+     },
+     {
+      "id": "12",
+      "name": "Rahul Das"
+     }
+    ],
+    "previous": null
+   },
+   "note": "answer phrased like a wish"
+  },
+  {
+   "id": "new-01",
+   "words": "Separate thing: the admin app really needs a bulk-invite for new learners.",
+   "expect": {
+    "kinds": [
+     "new_idea"
+    ],
+    "targets": {}
+   },
+   "context": {
+    "idea": {
+     "title": "Quiz score exports for funders",
+     "words": "Trainers screenshot the quiz results page every month to send scores to funders. They want a proper export."
+    },
+    "open_question": {
+     "id": "q-open",
+     "text": "Who specifically will benefit if the scores are easy to get out?"
+    },
+    "conversation": [
+     {
+      "id": "q-a1",
+      "q": "What do funders need from these reports: completion, scores, or improvement over time?",
+      "a": "Mainly scores per cohort, and improvement over the quarter."
+     },
+     {
+      "id": "q-a2",
+      "q": "How often do trainers send these reports today?",
+      "a": "Monthly, sometimes weekly before a grant review."
+     }
+    ],
+    "looked_up": [
+     "Programme managers asked support for score exports 14 times in November. (support tickets)"
+    ],
+    "other_ideas": [
+     {
+      "id": "idea-darkmode",
+      "title": "Dark mode for the admin app",
+      "summary": "Admins work late and the white screens are hard on the eyes."
+     },
+     {
+      "id": "idea-offline",
+      "title": "Offline drafts for session notes",
+      "summary": "Counsellors lose notes when the connection drops in the field."
+     },
+     {
+      "id": "idea-reminders",
+      "title": "Reminder emails before a roleplay is due",
+      "summary": "Learners forget assigned roleplays until after the deadline."
+     }
+    ],
+    "people": [
+     {
+      "id": "7",
+      "name": "Priya Nair"
+     },
+     {
+      "id": "9",
+      "name": "Asha Menon"
+     },
+     {
+      "id": "12",
+      "name": "Rahul Das"
+     }
+    ],
+    "previous": null
+   },
+   "note": ""
+  },
+  {
+   "id": "new-02",
+   "words": "We should let counsellors record a voice note instead of typing session notes",
+   "expect": {
+    "kinds": [
+     "new_idea"
+    ],
+    "targets": {}
+   },
+   "context": {
+    "idea": null,
+    "open_question": null,
+    "conversation": [],
+    "looked_up": [],
+    "other_ideas": [
+     {
+      "id": "idea-darkmode",
+      "title": "Dark mode for the admin app",
+      "summary": "Admins work late and the white screens are hard on the eyes."
+     },
+     {
+      "id": "idea-offline",
+      "title": "Offline drafts for session notes",
+      "summary": "Counsellors lose notes when the connection drops in the field."
+     },
+     {
+      "id": "idea-reminders",
+      "title": "Reminder emails before a roleplay is due",
+      "summary": "Learners forget assigned roleplays until after the deadline."
+     }
+    ],
+    "people": [],
+    "previous": null
+   },
+   "note": ""
+  },
+  {
+   "id": "new-03",
+   "words": "Learners keep asking for certificates when they finish a track",
+   "expect": {
+    "kinds": [
+     "new_idea"
+    ],
+    "targets": {}
+   },
+   "context": {
+    "idea": null,
+    "open_question": null,
+    "conversation": [],
+    "looked_up": [],
+    "other_ideas": [
+     {
+      "id": "idea-darkmode",
+      "title": "Dark mode for the admin app",
+      "summary": "Admins work late and the white screens are hard on the eyes."
+     },
+     {
+      "id": "idea-offline",
+      "title": "Offline drafts for session notes",
+      "summary": "Counsellors lose notes when the connection drops in the field."
+     },
+     {
+      "id": "idea-reminders",
+      "title": "Reminder emails before a roleplay is due",
+      "summary": "Learners forget assigned roleplays until after the deadline."
+     }
+    ],
+    "people": [],
+    "previous": null
+   },
+   "note": ""
+  },
+  {
+   "id": "new-04",
+   "words": "Off topic but the login page is painfully slow on 3G",
+   "expect": {
+    "kinds": [
+     "new_idea"
+    ],
+    "targets": {}
+   },
+   "context": {
+    "idea": {
+     "title": "Quiz score exports for funders",
+     "words": "Trainers screenshot the quiz results page every month to send scores to funders. They want a proper export."
+    },
+    "open_question": {
+     "id": "q-open",
+     "text": "Who specifically will benefit if the scores are easy to get out?"
+    },
+    "conversation": [
+     {
+      "id": "q-a1",
+      "q": "What do funders need from these reports: completion, scores, or improvement over time?",
+      "a": "Mainly scores per cohort, and improvement over the quarter."
+     },
+     {
+      "id": "q-a2",
+      "q": "How often do trainers send these reports today?",
+      "a": "Monthly, sometimes weekly before a grant review."
+     }
+    ],
+    "looked_up": [
+     "Programme managers asked support for score exports 14 times in November. (support tickets)"
+    ],
+    "other_ideas": [
+     {
+      "id": "idea-darkmode",
+      "title": "Dark mode for the admin app",
+      "summary": "Admins work late and the white screens are hard on the eyes."
+     },
+     {
+      "id": "idea-offline",
+      "title": "Offline drafts for session notes",
+      "summary": "Counsellors lose notes when the connection drops in the field."
+     },
+     {
+      "id": "idea-reminders",
+      "title": "Reminder emails before a roleplay is due",
+      "summary": "Learners forget assigned roleplays until after the deadline."
+     }
+    ],
+    "people": [
+     {
+      "id": "7",
+      "name": "Priya Nair"
+     },
+     {
+      "id": "9",
+      "name": "Asha Menon"
+     },
+     {
+      "id": "12",
+      "name": "Rahul Das"
+     }
+    ],
+    "previous": null
+   },
+   "note": ""
+  },
+  {
+   "id": "new-05",
+   "words": "Another one: supervisors can't see which learners are stuck on a module.",
+   "expect": {
+    "kinds": [
+     "new_idea"
+    ],
+    "targets": {}
+   },
+   "context": {
+    "idea": {
+     "title": "Quiz score exports for funders",
+     "words": "Trainers screenshot the quiz results page every month to send scores to funders. They want a proper export."
+    },
+    "open_question": {
+     "id": "q-open",
+     "text": "Who specifically will benefit if the scores are easy to get out?"
+    },
+    "conversation": [
+     {
+      "id": "q-a1",
+      "q": "What do funders need from these reports: completion, scores, or improvement over time?",
+      "a": "Mainly scores per cohort, and improvement over the quarter."
+     },
+     {
+      "id": "q-a2",
+      "q": "How often do trainers send these reports today?",
+      "a": "Monthly, sometimes weekly before a grant review."
+     }
+    ],
+    "looked_up": [
+     "Programme managers asked support for score exports 14 times in November. (support tickets)"
+    ],
+    "other_ideas": [
+     {
+      "id": "idea-darkmode",
+      "title": "Dark mode for the admin app",
+      "summary": "Admins work late and the white screens are hard on the eyes."
+     },
+     {
+      "id": "idea-offline",
+      "title": "Offline drafts for session notes",
+      "summary": "Counsellors lose notes when the connection drops in the field."
+     },
+     {
+      "id": "idea-reminders",
+      "title": "Reminder emails before a roleplay is due",
+      "summary": "Learners forget assigned roleplays until after the deadline."
+     }
+    ],
+    "people": [
+     {
+      "id": "7",
+      "name": "Priya Nair"
+     },
+     {
+      "id": "9",
+      "name": "Asha Menon"
+     },
+     {
+      "id": "12",
+      "name": "Rahul Das"
+     }
+    ],
+    "previous": null
+   },
+   "note": ""
+  },
+  {
+   "id": "new-06",
+   "words": "The roleplay feedback screen is confusing for first-time learners",
+   "expect": {
+    "kinds": [
+     "new_idea"
+    ],
+    "targets": {}
+   },
+   "context": {
+    "idea": null,
+    "open_question": null,
+    "conversation": [],
+    "looked_up": [],
+    "other_ideas": [
+     {
+      "id": "idea-darkmode",
+      "title": "Dark mode for the admin app",
+      "summary": "Admins work late and the white screens are hard on the eyes."
+     },
+     {
+      "id": "idea-offline",
+      "title": "Offline drafts for session notes",
+      "summary": "Counsellors lose notes when the connection drops in the field."
+     },
+     {
+      "id": "idea-reminders",
+      "title": "Reminder emails before a roleplay is due",
+      "summary": "Learners forget assigned roleplays until after the deadline."
+     }
+    ],
+    "people": [],
+    "previous": null
+   },
+   "note": ""
+  },
+  {
+   "id": "qback-01",
+   "words": "What do you mean by benefit? Time saved or something else?",
+   "expect": {
+    "kinds": [
+     "question_back"
+    ],
+    "targets": {}
+   },
+   "context": {
+    "idea": {
+     "title": "Quiz score exports for funders",
+     "words": "Trainers screenshot the quiz results page every month to send scores to funders. They want a proper export."
+    },
+    "open_question": {
+     "id": "q-open",
+     "text": "Who specifically will benefit if the scores are easy to get out?"
+    },
+    "conversation": [
+     {
+      "id": "q-a1",
+      "q": "What do funders need from these reports: completion, scores, or improvement over time?",
+      "a": "Mainly scores per cohort, and improvement over the quarter."
+     },
+     {
+      "id": "q-a2",
+      "q": "How often do trainers send these reports today?",
+      "a": "Monthly, sometimes weekly before a grant review."
+     }
+    ],
+    "looked_up": [
+     "Programme managers asked support for score exports 14 times in November. (support tickets)"
+    ],
+    "other_ideas": [
+     {
+      "id": "idea-darkmode",
+      "title": "Dark mode for the admin app",
+      "summary": "Admins work late and the white screens are hard on the eyes."
+     },
+     {
+      "id": "idea-offline",
+      "title": "Offline drafts for session notes",
+      "summary": "Counsellors lose notes when the connection drops in the field."
+     },
+     {
+      "id": "idea-reminders",
+      "title": "Reminder emails before a roleplay is due",
+      "summary": "Learners forget assigned roleplays until after the deadline."
+     }
+    ],
+    "people": [
+     {
+      "id": "7",
+      "name": "Priya Nair"
+     },
+     {
+      "id": "9",
+      "name": "Asha Menon"
+     },
+     {
+      "id": "12",
+      "name": "Rahul Das"
+     }
+    ],
+    "previous": null
+   },
+   "note": ""
+  },
+  {
+   "id": "qback-02",
+   "words": "why does that matter for an export?",
+   "expect": {
+    "kinds": [
+     "question_back"
+    ],
+    "targets": {}
+   },
+   "context": {
+    "idea": {
+     "title": "Quiz score exports for funders",
+     "words": "Trainers screenshot the quiz results page every month to send scores to funders. They want a proper export."
+    },
+    "open_question": {
+     "id": "q-open",
+     "text": "Who specifically will benefit if the scores are easy to get out?"
+    },
+    "conversation": [
+     {
+      "id": "q-a1",
+      "q": "What do funders need from these reports: completion, scores, or improvement over time?",
+      "a": "Mainly scores per cohort, and improvement over the quarter."
+     },
+     {
+      "id": "q-a2",
+      "q": "How often do trainers send these reports today?",
+      "a": "Monthly, sometimes weekly before a grant review."
+     }
+    ],
+    "looked_up": [
+     "Programme managers asked support for score exports 14 times in November. (support tickets)"
+    ],
+    "other_ideas": [
+     {
+      "id": "idea-darkmode",
+      "title": "Dark mode for the admin app",
+      "summary": "Admins work late and the white screens are hard on the eyes."
+     },
+     {
+      "id": "idea-offline",
+      "title": "Offline drafts for session notes",
+      "summary": "Counsellors lose notes when the connection drops in the field."
+     },
+     {
+      "id": "idea-reminders",
+      "title": "Reminder emails before a roleplay is due",
+      "summary": "Learners forget assigned roleplays until after the deadline."
+     }
+    ],
+    "people": [
+     {
+      "id": "7",
+      "name": "Priya Nair"
+     },
+     {
+      "id": "9",
+      "name": "Asha Menon"
+     },
+     {
+      "id": "12",
+      "name": "Rahul Das"
+     }
+    ],
+    "previous": null
+   },
+   "note": ""
+  },
+  {
+   "id": "qback-03",
+   "words": "Sorry, who counts as a 'user group' here?",
+   "expect": {
+    "kinds": [
+     "question_back"
+    ],
+    "targets": {}
+   },
+   "context": {
+    "idea": {
+     "title": "Quiz score exports for funders",
+     "words": "Trainers screenshot the quiz results page every month to send scores to funders. They want a proper export."
+    },
+    "open_question": {
+     "id": "q-open",
+     "text": "Who specifically will benefit if the scores are easy to get out?"
+    },
+    "conversation": [
+     {
+      "id": "q-a1",
+      "q": "What do funders need from these reports: completion, scores, or improvement over time?",
+      "a": "Mainly scores per cohort, and improvement over the quarter."
+     },
+     {
+      "id": "q-a2",
+      "q": "How often do trainers send these reports today?",
+      "a": "Monthly, sometimes weekly before a grant review."
+     }
+    ],
+    "looked_up": [
+     "Programme managers asked support for score exports 14 times in November. (support tickets)"
+    ],
+    "other_ideas": [
+     {
+      "id": "idea-darkmode",
+      "title": "Dark mode for the admin app",
+      "summary": "Admins work late and the white screens are hard on the eyes."
+     },
+     {
+      "id": "idea-offline",
+      "title": "Offline drafts for session notes",
+      "summary": "Counsellors lose notes when the connection drops in the field."
+     },
+     {
+      "id": "idea-reminders",
+      "title": "Reminder emails before a roleplay is due",
+      "summary": "Learners forget assigned roleplays until after the deadline."
+     }
+    ],
+    "people": [
+     {
+      "id": "7",
+      "name": "Priya Nair"
+     },
+     {
+      "id": "9",
+      "name": "Asha Menon"
+     },
+     {
+      "id": "12",
+      "name": "Rahul Das"
+     }
+    ],
+    "previous": null
+   },
+   "note": ""
+  },
+  {
+   "id": "correct-01",
+   "words": "Actually, earlier I said scores per cohort, it's really completion rates they look at.",
+   "expect": {
+    "kinds": [
+     "correction"
+    ],
+    "targets": {
+     "correction": "q-a1"
+    }
+   },
+   "context": {
+    "idea": {
+     "title": "Quiz score exports for funders",
+     "words": "Trainers screenshot the quiz results page every month to send scores to funders. They want a proper export."
+    },
+    "open_question": {
+     "id": "q-open",
+     "text": "Who specifically will benefit if the scores are easy to get out?"
+    },
+    "conversation": [
+     {
+      "id": "q-a1",
+      "q": "What do funders need from these reports: completion, scores, or improvement over time?",
+      "a": "Mainly scores per cohort, and improvement over the quarter."
+     },
+     {
+      "id": "q-a2",
+      "q": "How often do trainers send these reports today?",
+      "a": "Monthly, sometimes weekly before a grant review."
+     }
+    ],
+    "looked_up": [
+     "Programme managers asked support for score exports 14 times in November. (support tickets)"
+    ],
+    "other_ideas": [
+     {
+      "id": "idea-darkmode",
+      "title": "Dark mode for the admin app",
+      "summary": "Admins work late and the white screens are hard on the eyes."
+     },
+     {
+      "id": "idea-offline",
+      "title": "Offline drafts for session notes",
+      "summary": "Counsellors lose notes when the connection drops in the field."
+     },
+     {
+      "id": "idea-reminders",
+      "title": "Reminder emails before a roleplay is due",
+      "summary": "Learners forget assigned roleplays until after the deadline."
+     }
+    ],
+    "people": [
+     {
+      "id": "7",
+      "name": "Priya Nair"
+     },
+     {
+      "id": "9",
+      "name": "Asha Menon"
+     },
+     {
+      "id": "12",
+      "name": "Rahul Das"
+     }
+    ],
+    "previous": null
+   },
+   "note": ""
+  },
+  {
+   "id": "correct-02",
+   "words": "Wait, it's not monthly. They send them every quarter.",
+   "expect": {
+    "kinds": [
+     "correction"
+    ],
+    "targets": {
+     "correction": "q-a2"
+    }
+   },
+   "context": {
+    "idea": {
+     "title": "Quiz score exports for funders",
+     "words": "Trainers screenshot the quiz results page every month to send scores to funders. They want a proper export."
+    },
+    "open_question": {
+     "id": "q-open",
+     "text": "Who specifically will benefit if the scores are easy to get out?"
+    },
+    "conversation": [
+     {
+      "id": "q-a1",
+      "q": "What do funders need from these reports: completion, scores, or improvement over time?",
+      "a": "Mainly scores per cohort, and improvement over the quarter."
+     },
+     {
+      "id": "q-a2",
+      "q": "How often do trainers send these reports today?",
+      "a": "Monthly, sometimes weekly before a grant review."
+     }
+    ],
+    "looked_up": [
+     "Programme managers asked support for score exports 14 times in November. (support tickets)"
+    ],
+    "other_ideas": [
+     {
+      "id": "idea-darkmode",
+      "title": "Dark mode for the admin app",
+      "summary": "Admins work late and the white screens are hard on the eyes."
+     },
+     {
+      "id": "idea-offline",
+      "title": "Offline drafts for session notes",
+      "summary": "Counsellors lose notes when the connection drops in the field."
+     },
+     {
+      "id": "idea-reminders",
+      "title": "Reminder emails before a roleplay is due",
+      "summary": "Learners forget assigned roleplays until after the deadline."
+     }
+    ],
+    "people": [
+     {
+      "id": "7",
+      "name": "Priya Nair"
+     },
+     {
+      "id": "9",
+      "name": "Asha Menon"
+     },
+     {
+      "id": "12",
+      "name": "Rahul Das"
+     }
+    ],
+    "previous": null
+   },
+   "note": ""
+  },
+  {
+   "id": "correct-03",
+   "words": "no sorry, funders care about improvement over time, not scores per cohort",
+   "expect": {
+    "kinds": [
+     "correction"
+    ],
+    "targets": {
+     "correction": "q-a1"
+    }
+   },
+   "context": {
+    "idea": {
+     "title": "Quiz score exports for funders",
+     "words": "Trainers screenshot the quiz results page every month to send scores to funders. They want a proper export."
+    },
+    "open_question": {
+     "id": "q-open",
+     "text": "Who specifically will benefit if the scores are easy to get out?"
+    },
+    "conversation": [
+     {
+      "id": "q-a1",
+      "q": "What do funders need from these reports: completion, scores, or improvement over time?",
+      "a": "Mainly scores per cohort, and improvement over the quarter."
+     },
+     {
+      "id": "q-a2",
+      "q": "How often do trainers send these reports today?",
+      "a": "Monthly, sometimes weekly before a grant review."
+     }
+    ],
+    "looked_up": [
+     "Programme managers asked support for score exports 14 times in November. (support tickets)"
+    ],
+    "other_ideas": [
+     {
+      "id": "idea-darkmode",
+      "title": "Dark mode for the admin app",
+      "summary": "Admins work late and the white screens are hard on the eyes."
+     },
+     {
+      "id": "idea-offline",
+      "title": "Offline drafts for session notes",
+      "summary": "Counsellors lose notes when the connection drops in the field."
+     },
+     {
+      "id": "idea-reminders",
+      "title": "Reminder emails before a roleplay is due",
+      "summary": "Learners forget assigned roleplays until after the deadline."
+     }
+    ],
+    "people": [
+     {
+      "id": "7",
+      "name": "Priya Nair"
+     },
+     {
+      "id": "9",
+      "name": "Asha Menon"
+     },
+     {
+      "id": "12",
+      "name": "Rahul Das"
+     }
+    ],
+    "previous": null
+   },
+   "note": ""
+  },
+  {
+   "id": "pass-01",
+   "words": "Priya would know this better than me, ask her",
+   "expect": {
+    "kinds": [
+     "pass"
+    ],
+    "targets": {
+     "pass": "7"
+    }
+   },
+   "context": {
+    "idea": {
+     "title": "Quiz score exports for funders",
+     "words": "Trainers screenshot the quiz results page every month to send scores to funders. They want a proper export."
+    },
+    "open_question": {
+     "id": "q-open",
+     "text": "Who specifically will benefit if the scores are easy to get out?"
+    },
+    "conversation": [
+     {
+      "id": "q-a1",
+      "q": "What do funders need from these reports: completion, scores, or improvement over time?",
+      "a": "Mainly scores per cohort, and improvement over the quarter."
+     },
+     {
+      "id": "q-a2",
+      "q": "How often do trainers send these reports today?",
+      "a": "Monthly, sometimes weekly before a grant review."
+     }
+    ],
+    "looked_up": [
+     "Programme managers asked support for score exports 14 times in November. (support tickets)"
+    ],
+    "other_ideas": [
+     {
+      "id": "idea-darkmode",
+      "title": "Dark mode for the admin app",
+      "summary": "Admins work late and the white screens are hard on the eyes."
+     },
+     {
+      "id": "idea-offline",
+      "title": "Offline drafts for session notes",
+      "summary": "Counsellors lose notes when the connection drops in the field."
+     },
+     {
+      "id": "idea-reminders",
+      "title": "Reminder emails before a roleplay is due",
+      "summary": "Learners forget assigned roleplays until after the deadline."
+     }
+    ],
+    "people": [
+     {
+      "id": "7",
+      "name": "Priya Nair"
+     },
+     {
+      "id": "9",
+      "name": "Asha Menon"
+     },
+     {
+      "id": "12",
+      "name": "Rahul Das"
+     }
+    ],
+    "previous": null
+   },
+   "note": ""
+  },
+  {
+   "id": "pass-02",
+   "words": "Asha runs the funder reporting, she can answer",
+   "expect": {
+    "kinds": [
+     "pass"
+    ],
+    "targets": {
+     "pass": "9"
+    }
+   },
+   "context": {
+    "idea": {
+     "title": "Quiz score exports for funders",
+     "words": "Trainers screenshot the quiz results page every month to send scores to funders. They want a proper export."
+    },
+    "open_question": {
+     "id": "q-open",
+     "text": "Who specifically will benefit if the scores are easy to get out?"
+    },
+    "conversation": [
+     {
+      "id": "q-a1",
+      "q": "What do funders need from these reports: completion, scores, or improvement over time?",
+      "a": "Mainly scores per cohort, and improvement over the quarter."
+     },
+     {
+      "id": "q-a2",
+      "q": "How often do trainers send these reports today?",
+      "a": "Monthly, sometimes weekly before a grant review."
+     }
+    ],
+    "looked_up": [
+     "Programme managers asked support for score exports 14 times in November. (support tickets)"
+    ],
+    "other_ideas": [
+     {
+      "id": "idea-darkmode",
+      "title": "Dark mode for the admin app",
+      "summary": "Admins work late and the white screens are hard on the eyes."
+     },
+     {
+      "id": "idea-offline",
+      "title": "Offline drafts for session notes",
+      "summary": "Counsellors lose notes when the connection drops in the field."
+     },
+     {
+      "id": "idea-reminders",
+      "title": "Reminder emails before a roleplay is due",
+      "summary": "Learners forget assigned roleplays until after the deadline."
+     }
+    ],
+    "people": [
+     {
+      "id": "7",
+      "name": "Priya Nair"
+     },
+     {
+      "id": "9",
+      "name": "Asha Menon"
+     },
+     {
+      "id": "12",
+      "name": "Rahul Das"
+     }
+    ],
+    "previous": null
+   },
+   "note": ""
+  },
+  {
+   "id": "pass-03",
+   "words": "Can Rahul take this one?",
+   "expect": {
+    "kinds": [
+     "pass"
+    ],
+    "targets": {
+     "pass": "12"
+    }
+   },
+   "context": {
+    "idea": {
+     "title": "Quiz score exports for funders",
+     "words": "Trainers screenshot the quiz results page every month to send scores to funders. They want a proper export."
+    },
+    "open_question": {
+     "id": "q-open",
+     "text": "Who specifically will benefit if the scores are easy to get out?"
+    },
+    "conversation": [
+     {
+      "id": "q-a1",
+      "q": "What do funders need from these reports: completion, scores, or improvement over time?",
+      "a": "Mainly scores per cohort, and improvement over the quarter."
+     },
+     {
+      "id": "q-a2",
+      "q": "How often do trainers send these reports today?",
+      "a": "Monthly, sometimes weekly before a grant review."
+     }
+    ],
+    "looked_up": [
+     "Programme managers asked support for score exports 14 times in November. (support tickets)"
+    ],
+    "other_ideas": [
+     {
+      "id": "idea-darkmode",
+      "title": "Dark mode for the admin app",
+      "summary": "Admins work late and the white screens are hard on the eyes."
+     },
+     {
+      "id": "idea-offline",
+      "title": "Offline drafts for session notes",
+      "summary": "Counsellors lose notes when the connection drops in the field."
+     },
+     {
+      "id": "idea-reminders",
+      "title": "Reminder emails before a roleplay is due",
+      "summary": "Learners forget assigned roleplays until after the deadline."
+     }
+    ],
+    "people": [
+     {
+      "id": "7",
+      "name": "Priya Nair"
+     },
+     {
+      "id": "9",
+      "name": "Asha Menon"
+     },
+     {
+      "id": "12",
+      "name": "Rahul Das"
+     }
+    ],
+    "previous": null
+   },
+   "note": ""
+  },
+  {
+   "id": "notsure-01",
+   "words": "not sure tbh",
+   "expect": {
+    "kinds": [
+     "not_sure"
+    ],
+    "targets": {}
+   },
+   "context": {
+    "idea": {
+     "title": "Quiz score exports for funders",
+     "words": "Trainers screenshot the quiz results page every month to send scores to funders. They want a proper export."
+    },
+    "open_question": {
+     "id": "q-open",
+     "text": "Who specifically will benefit if the scores are easy to get out?"
+    },
+    "conversation": [
+     {
+      "id": "q-a1",
+      "q": "What do funders need from these reports: completion, scores, or improvement over time?",
+      "a": "Mainly scores per cohort, and improvement over the quarter."
+     },
+     {
+      "id": "q-a2",
+      "q": "How often do trainers send these reports today?",
+      "a": "Monthly, sometimes weekly before a grant review."
+     }
+    ],
+    "looked_up": [
+     "Programme managers asked support for score exports 14 times in November. (support tickets)"
+    ],
+    "other_ideas": [
+     {
+      "id": "idea-darkmode",
+      "title": "Dark mode for the admin app",
+      "summary": "Admins work late and the white screens are hard on the eyes."
+     },
+     {
+      "id": "idea-offline",
+      "title": "Offline drafts for session notes",
+      "summary": "Counsellors lose notes when the connection drops in the field."
+     },
+     {
+      "id": "idea-reminders",
+      "title": "Reminder emails before a roleplay is due",
+      "summary": "Learners forget assigned roleplays until after the deadline."
+     }
+    ],
+    "people": [
+     {
+      "id": "7",
+      "name": "Priya Nair"
+     },
+     {
+      "id": "9",
+      "name": "Asha Menon"
+     },
+     {
+      "id": "12",
+      "name": "Rahul Das"
+     }
+    ],
+    "previous": null
+   },
+   "note": ""
+  },
+  {
+   "id": "notsure-02",
+   "words": "I don't know who benefits most, I'd have to check with the team",
+   "expect": {
+    "kinds": [
+     "not_sure"
+    ],
+    "targets": {}
+   },
+   "context": {
+    "idea": {
+     "title": "Quiz score exports for funders",
+     "words": "Trainers screenshot the quiz results page every month to send scores to funders. They want a proper export."
+    },
+    "open_question": {
+     "id": "q-open",
+     "text": "Who specifically will benefit if the scores are easy to get out?"
+    },
+    "conversation": [
+     {
+      "id": "q-a1",
+      "q": "What do funders need from these reports: completion, scores, or improvement over time?",
+      "a": "Mainly scores per cohort, and improvement over the quarter."
+     },
+     {
+      "id": "q-a2",
+      "q": "How often do trainers send these reports today?",
+      "a": "Monthly, sometimes weekly before a grant review."
+     }
+    ],
+    "looked_up": [
+     "Programme managers asked support for score exports 14 times in November. (support tickets)"
+    ],
+    "other_ideas": [
+     {
+      "id": "idea-darkmode",
+      "title": "Dark mode for the admin app",
+      "summary": "Admins work late and the white screens are hard on the eyes."
+     },
+     {
+      "id": "idea-offline",
+      "title": "Offline drafts for session notes",
+      "summary": "Counsellors lose notes when the connection drops in the field."
+     },
+     {
+      "id": "idea-reminders",
+      "title": "Reminder emails before a roleplay is due",
+      "summary": "Learners forget assigned roleplays until after the deadline."
+     }
+    ],
+    "people": [
+     {
+      "id": "7",
+      "name": "Priya Nair"
+     },
+     {
+      "id": "9",
+      "name": "Asha Menon"
+     },
+     {
+      "id": "12",
+      "name": "Rahul Das"
+     }
+    ],
+    "previous": null
+   },
+   "note": ""
+  },
+  {
+   "id": "skip-01",
+   "words": "skip this one",
+   "expect": {
+    "kinds": [
+     "skip"
+    ],
+    "targets": {}
+   },
+   "context": {
+    "idea": {
+     "title": "Quiz score exports for funders",
+     "words": "Trainers screenshot the quiz results page every month to send scores to funders. They want a proper export."
+    },
+    "open_question": {
+     "id": "q-open",
+     "text": "Who specifically will benefit if the scores are easy to get out?"
+    },
+    "conversation": [
+     {
+      "id": "q-a1",
+      "q": "What do funders need from these reports: completion, scores, or improvement over time?",
+      "a": "Mainly scores per cohort, and improvement over the quarter."
+     },
+     {
+      "id": "q-a2",
+      "q": "How often do trainers send these reports today?",
+      "a": "Monthly, sometimes weekly before a grant review."
+     }
+    ],
+    "looked_up": [
+     "Programme managers asked support for score exports 14 times in November. (support tickets)"
+    ],
+    "other_ideas": [
+     {
+      "id": "idea-darkmode",
+      "title": "Dark mode for the admin app",
+      "summary": "Admins work late and the white screens are hard on the eyes."
+     },
+     {
+      "id": "idea-offline",
+      "title": "Offline drafts for session notes",
+      "summary": "Counsellors lose notes when the connection drops in the field."
+     },
+     {
+      "id": "idea-reminders",
+      "title": "Reminder emails before a roleplay is due",
+      "summary": "Learners forget assigned roleplays until after the deadline."
+     }
+    ],
+    "people": [
+     {
+      "id": "7",
+      "name": "Priya Nair"
+     },
+     {
+      "id": "9",
+      "name": "Asha Menon"
+     },
+     {
+      "id": "12",
+      "name": "Rahul Das"
+     }
+    ],
+    "previous": null
+   },
+   "note": ""
+  },
+  {
+   "id": "skip-02",
+   "words": "Let's move on, this doesn't matter yet",
+   "expect": {
+    "kinds": [
+     "skip"
+    ],
+    "targets": {}
+   },
+   "context": {
+    "idea": {
+     "title": "Quiz score exports for funders",
+     "words": "Trainers screenshot the quiz results page every month to send scores to funders. They want a proper export."
+    },
+    "open_question": {
+     "id": "q-open",
+     "text": "Who specifically will benefit if the scores are easy to get out?"
+    },
+    "conversation": [
+     {
+      "id": "q-a1",
+      "q": "What do funders need from these reports: completion, scores, or improvement over time?",
+      "a": "Mainly scores per cohort, and improvement over the quarter."
+     },
+     {
+      "id": "q-a2",
+      "q": "How often do trainers send these reports today?",
+      "a": "Monthly, sometimes weekly before a grant review."
+     }
+    ],
+    "looked_up": [
+     "Programme managers asked support for score exports 14 times in November. (support tickets)"
+    ],
+    "other_ideas": [
+     {
+      "id": "idea-darkmode",
+      "title": "Dark mode for the admin app",
+      "summary": "Admins work late and the white screens are hard on the eyes."
+     },
+     {
+      "id": "idea-offline",
+      "title": "Offline drafts for session notes",
+      "summary": "Counsellors lose notes when the connection drops in the field."
+     },
+     {
+      "id": "idea-reminders",
+      "title": "Reminder emails before a roleplay is due",
+      "summary": "Learners forget assigned roleplays until after the deadline."
+     }
+    ],
+    "people": [
+     {
+      "id": "7",
+      "name": "Priya Nair"
+     },
+     {
+      "id": "9",
+      "name": "Asha Menon"
+     },
+     {
+      "id": "12",
+      "name": "Rahul Das"
+     }
+    ],
+    "previous": null
+   },
+   "note": ""
+  },
+  {
+   "id": "same-01",
+   "words": "This is basically the same as my reminder emails idea, learners forget deadlines",
+   "expect": {
+    "kinds": [
+     "same_as"
+    ],
+    "targets": {
+     "same_as": "idea-reminders"
+    }
+   },
+   "context": {
+    "idea": {
+     "title": "Quiz score exports for funders",
+     "words": "Trainers screenshot the quiz results page every month to send scores to funders. They want a proper export."
+    },
+    "open_question": {
+     "id": "q-open",
+     "text": "What happens today when learners miss a roleplay deadline?"
+    },
+    "conversation": [
+     {
+      "id": "q-a1",
+      "q": "What do funders need from these reports: completion, scores, or improvement over time?",
+      "a": "Mainly scores per cohort, and improvement over the quarter."
+     },
+     {
+      "id": "q-a2",
+      "q": "How often do trainers send these reports today?",
+      "a": "Monthly, sometimes weekly before a grant review."
+     }
+    ],
+    "looked_up": [
+     "Programme managers asked support for score exports 14 times in November. (support tickets)"
+    ],
+    "other_ideas": [
+     {
+      "id": "idea-darkmode",
+      "title": "Dark mode for the admin app",
+      "summary": "Admins work late and the white screens are hard on the eyes."
+     },
+     {
+      "id": "idea-offline",
+      "title": "Offline drafts for session notes",
+      "summary": "Counsellors lose notes when the connection drops in the field."
+     },
+     {
+      "id": "idea-reminders",
+      "title": "Reminder emails before a roleplay is due",
+      "summary": "Learners forget assigned roleplays until after the deadline."
+     }
+    ],
+    "people": [
+     {
+      "id": "7",
+      "name": "Priya Nair"
+     },
+     {
+      "id": "9",
+      "name": "Asha Menon"
+     },
+     {
+      "id": "12",
+      "name": "Rahul Das"
+     }
+    ],
+    "previous": null
+   },
+   "note": ""
+  },
+  {
+   "id": "same-02",
+   "words": "Hmm this overlaps with the offline drafts thing I raised",
+   "expect": {
+    "kinds": [
+     "same_as"
+    ],
+    "targets": {
+     "same_as": "idea-offline"
+    }
+   },
+   "context": {
+    "idea": {
+     "title": "Quiz score exports for funders",
+     "words": "Trainers screenshot the quiz results page every month to send scores to funders. They want a proper export."
+    },
+    "open_question": {
+     "id": "q-open",
+     "text": "What do counsellors do when the connection drops?"
+    },
+    "conversation": [
+     {
+      "id": "q-a1",
+      "q": "What do funders need from these reports: completion, scores, or improvement over time?",
+      "a": "Mainly scores per cohort, and improvement over the quarter."
+     },
+     {
+      "id": "q-a2",
+      "q": "How often do trainers send these reports today?",
+      "a": "Monthly, sometimes weekly before a grant review."
+     }
+    ],
+    "looked_up": [
+     "Programme managers asked support for score exports 14 times in November. (support tickets)"
+    ],
+    "other_ideas": [
+     {
+      "id": "idea-darkmode",
+      "title": "Dark mode for the admin app",
+      "summary": "Admins work late and the white screens are hard on the eyes."
+     },
+     {
+      "id": "idea-offline",
+      "title": "Offline drafts for session notes",
+      "summary": "Counsellors lose notes when the connection drops in the field."
+     },
+     {
+      "id": "idea-reminders",
+      "title": "Reminder emails before a roleplay is due",
+      "summary": "Learners forget assigned roleplays until after the deadline."
+     }
+    ],
+    "people": [
+     {
+      "id": "7",
+      "name": "Priya Nair"
+     },
+     {
+      "id": "9",
+      "name": "Asha Menon"
+     },
+     {
+      "id": "12",
+      "name": "Rahul Das"
+     }
+    ],
+    "previous": null
+   },
+   "note": ""
+  },
+  {
+   "id": "undo-01",
+   "words": "no, that was my answer to the question, not a new idea",
+   "expect": {
+    "kinds": [
+     "undo_previous",
+     "answer"
+    ],
+    "targets": {}
+   },
+   "context": {
+    "idea": {
+     "title": "Quiz score exports for funders",
+     "words": "Trainers screenshot the quiz results page every month to send scores to funders. They want a proper export."
+    },
+    "open_question": {
+     "id": "q-open",
+     "text": "Who specifically will benefit if the scores are easy to get out?"
+    },
+    "conversation": [
+     {
+      "id": "q-a1",
+      "q": "What do funders need from these reports: completion, scores, or improvement over time?",
+      "a": "Mainly scores per cohort, and improvement over the quarter."
+     },
+     {
+      "id": "q-a2",
+      "q": "How often do trainers send these reports today?",
+      "a": "Monthly, sometimes weekly before a grant review."
+     }
+    ],
+    "looked_up": [
+     "Programme managers asked support for score exports 14 times in November. (support tickets)"
+    ],
+    "other_ideas": [
+     {
+      "id": "idea-darkmode",
+      "title": "Dark mode for the admin app",
+      "summary": "Admins work late and the white screens are hard on the eyes."
+     },
+     {
+      "id": "idea-offline",
+      "title": "Offline drafts for session notes",
+      "summary": "Counsellors lose notes when the connection drops in the field."
+     },
+     {
+      "id": "idea-reminders",
+      "title": "Reminder emails before a roleplay is due",
+      "summary": "Learners forget assigned roleplays until after the deadline."
+     }
+    ],
+    "people": [
+     {
+      "id": "7",
+      "name": "Priya Nair"
+     },
+     {
+      "id": "9",
+      "name": "Asha Menon"
+     },
+     {
+      "id": "12",
+      "name": "Rahul Das"
+     }
+    ],
+    "previous": "The Hub started \"Trainers and programme managers\" as its own idea."
+   },
+   "note": ""
+  },
+  {
+   "id": "undo-02",
+   "words": "that wasn't the same idea, unlink it",
+   "expect": {
+    "kinds": [
+     "undo_previous"
+    ],
+    "targets": {}
+   },
+   "context": {
+    "idea": {
+     "title": "Quiz score exports for funders",
+     "words": "Trainers screenshot the quiz results page every month to send scores to funders. They want a proper export."
+    },
+    "open_question": {
+     "id": "q-open",
+     "text": "Who specifically will benefit if the scores are easy to get out?"
+    },
+    "conversation": [
+     {
+      "id": "q-a1",
+      "q": "What do funders need from these reports: completion, scores, or improvement over time?",
+      "a": "Mainly scores per cohort, and improvement over the quarter."
+     },
+     {
+      "id": "q-a2",
+      "q": "How often do trainers send these reports today?",
+      "a": "Monthly, sometimes weekly before a grant review."
+     }
+    ],
+    "looked_up": [
+     "Programme managers asked support for score exports 14 times in November. (support tickets)"
+    ],
+    "other_ideas": [
+     {
+      "id": "idea-darkmode",
+      "title": "Dark mode for the admin app",
+      "summary": "Admins work late and the white screens are hard on the eyes."
+     },
+     {
+      "id": "idea-offline",
+      "title": "Offline drafts for session notes",
+      "summary": "Counsellors lose notes when the connection drops in the field."
+     },
+     {
+      "id": "idea-reminders",
+      "title": "Reminder emails before a roleplay is due",
+      "summary": "Learners forget assigned roleplays until after the deadline."
+     }
+    ],
+    "people": [
+     {
+      "id": "7",
+      "name": "Priya Nair"
+     },
+     {
+      "id": "9",
+      "name": "Asha Menon"
+     },
+     {
+      "id": "12",
+      "name": "Rahul Das"
+     }
+    ],
+    "previous": "The Hub linked this idea to \"Offline drafts for session notes\"."
+   },
+   "note": ""
+  },
+  {
+   "id": "mixed-01",
+   "words": "Trainers. Also, we really need dark mode in the admin app.",
+   "expect": {
+    "kinds": [
+     "answer",
+     "same_as|new_idea"
+    ],
+    "targets": {
+     "same_as": "idea-darkmode"
+    }
+   },
+   "context": {
+    "idea": {
+     "title": "Quiz score exports for funders",
+     "words": "Trainers screenshot the quiz results page every month to send scores to funders. They want a proper export."
+    },
+    "open_question": {
+     "id": "q-open",
+     "text": "Who specifically will benefit if the scores are easy to get out?"
+    },
+    "conversation": [
+     {
+      "id": "q-a1",
+      "q": "What do funders need from these reports: completion, scores, or improvement over time?",
+      "a": "Mainly scores per cohort, and improvement over the quarter."
+     },
+     {
+      "id": "q-a2",
+      "q": "How often do trainers send these reports today?",
+      "a": "Monthly, sometimes weekly before a grant review."
+     }
+    ],
+    "looked_up": [
+     "Programme managers asked support for score exports 14 times in November. (support tickets)"
+    ],
+    "other_ideas": [
+     {
+      "id": "idea-darkmode",
+      "title": "Dark mode for the admin app",
+      "summary": "Admins work late and the white screens are hard on the eyes."
+     },
+     {
+      "id": "idea-offline",
+      "title": "Offline drafts for session notes",
+      "summary": "Counsellors lose notes when the connection drops in the field."
+     },
+     {
+      "id": "idea-reminders",
+      "title": "Reminder emails before a roleplay is due",
+      "summary": "Learners forget assigned roleplays until after the deadline."
+     }
+    ],
+    "people": [
+     {
+      "id": "7",
+      "name": "Priya Nair"
+     },
+     {
+      "id": "9",
+      "name": "Asha Menon"
+     },
+     {
+      "id": "12",
+      "name": "Rahul Das"
+     }
+    ],
+    "previous": null
+   },
+   "note": "dark mode exists as another idea"
+  },
+  {
+   "id": "mixed-02",
+   "words": "Programme managers. Separately, learners want certificates when they finish.",
+   "expect": {
+    "kinds": [
+     "answer",
+     "new_idea"
+    ],
+    "targets": {}
+   },
+   "context": {
+    "idea": {
+     "title": "Quiz score exports for funders",
+     "words": "Trainers screenshot the quiz results page every month to send scores to funders. They want a proper export."
+    },
+    "open_question": {
+     "id": "q-open",
+     "text": "Who specifically will benefit if the scores are easy to get out?"
+    },
+    "conversation": [
+     {
+      "id": "q-a1",
+      "q": "What do funders need from these reports: completion, scores, or improvement over time?",
+      "a": "Mainly scores per cohort, and improvement over the quarter."
+     },
+     {
+      "id": "q-a2",
+      "q": "How often do trainers send these reports today?",
+      "a": "Monthly, sometimes weekly before a grant review."
+     }
+    ],
+    "looked_up": [
+     "Programme managers asked support for score exports 14 times in November. (support tickets)"
+    ],
+    "other_ideas": [
+     {
+      "id": "idea-darkmode",
+      "title": "Dark mode for the admin app",
+      "summary": "Admins work late and the white screens are hard on the eyes."
+     },
+     {
+      "id": "idea-offline",
+      "title": "Offline drafts for session notes",
+      "summary": "Counsellors lose notes when the connection drops in the field."
+     },
+     {
+      "id": "idea-reminders",
+      "title": "Reminder emails before a roleplay is due",
+      "summary": "Learners forget assigned roleplays until after the deadline."
+     }
+    ],
+    "people": [
+     {
+      "id": "7",
+      "name": "Priya Nair"
+     },
+     {
+      "id": "9",
+      "name": "Asha Menon"
+     },
+     {
+      "id": "12",
+      "name": "Rahul Das"
+     }
+    ],
+    "previous": null
+   },
+   "note": ""
+  },
+  {
+   "id": "mixed-03",
+   "words": "Trainers mostly. Oh and earlier I said monthly, it's actually quarterly.",
+   "expect": {
+    "kinds": [
+     "answer",
+     "correction"
+    ],
+    "targets": {
+     "correction": "q-a2"
+    }
+   },
+   "context": {
+    "idea": {
+     "title": "Quiz score exports for funders",
+     "words": "Trainers screenshot the quiz results page every month to send scores to funders. They want a proper export."
+    },
+    "open_question": {
+     "id": "q-open",
+     "text": "Who specifically will benefit if the scores are easy to get out?"
+    },
+    "conversation": [
+     {
+      "id": "q-a1",
+      "q": "What do funders need from these reports: completion, scores, or improvement over time?",
+      "a": "Mainly scores per cohort, and improvement over the quarter."
+     },
+     {
+      "id": "q-a2",
+      "q": "How often do trainers send these reports today?",
+      "a": "Monthly, sometimes weekly before a grant review."
+     }
+    ],
+    "looked_up": [
+     "Programme managers asked support for score exports 14 times in November. (support tickets)"
+    ],
+    "other_ideas": [
+     {
+      "id": "idea-darkmode",
+      "title": "Dark mode for the admin app",
+      "summary": "Admins work late and the white screens are hard on the eyes."
+     },
+     {
+      "id": "idea-offline",
+      "title": "Offline drafts for session notes",
+      "summary": "Counsellors lose notes when the connection drops in the field."
+     },
+     {
+      "id": "idea-reminders",
+      "title": "Reminder emails before a roleplay is due",
+      "summary": "Learners forget assigned roleplays until after the deadline."
+     }
+    ],
+    "people": [
+     {
+      "id": "7",
+      "name": "Priya Nair"
+     },
+     {
+      "id": "9",
+      "name": "Asha Menon"
+     },
+     {
+      "id": "12",
+      "name": "Rahul Das"
+     }
+    ],
+    "previous": null
+   },
+   "note": ""
+  },
+  {
+   "id": "mixed-04",
+   "words": "Not sure, maybe ask Asha. She'd know.",
+   "expect": {
+    "kinds": [
+     "pass"
+    ],
+    "targets": {
+     "pass": "9"
+    }
+   },
+   "context": {
+    "idea": {
+     "title": "Quiz score exports for funders",
+     "words": "Trainers screenshot the quiz results page every month to send scores to funders. They want a proper export."
+    },
+    "open_question": {
+     "id": "q-open",
+     "text": "Who specifically will benefit if the scores are easy to get out?"
+    },
+    "conversation": [
+     {
+      "id": "q-a1",
+      "q": "What do funders need from these reports: completion, scores, or improvement over time?",
+      "a": "Mainly scores per cohort, and improvement over the quarter."
+     },
+     {
+      "id": "q-a2",
+      "q": "How often do trainers send these reports today?",
+      "a": "Monthly, sometimes weekly before a grant review."
+     }
+    ],
+    "looked_up": [
+     "Programme managers asked support for score exports 14 times in November. (support tickets)"
+    ],
+    "other_ideas": [
+     {
+      "id": "idea-darkmode",
+      "title": "Dark mode for the admin app",
+      "summary": "Admins work late and the white screens are hard on the eyes."
+     },
+     {
+      "id": "idea-offline",
+      "title": "Offline drafts for session notes",
+      "summary": "Counsellors lose notes when the connection drops in the field."
+     },
+     {
+      "id": "idea-reminders",
+      "title": "Reminder emails before a roleplay is due",
+      "summary": "Learners forget assigned roleplays until after the deadline."
+     }
+    ],
+    "people": [
+     {
+      "id": "7",
+      "name": "Priya Nair"
+     },
+     {
+      "id": "9",
+      "name": "Asha Menon"
+     },
+     {
+      "id": "12",
+      "name": "Rahul Das"
+     }
+    ],
+    "previous": null
+   },
+   "note": "not sure plus pass: pass wins"
+  },
+  {
+   "id": "ambig-01",
+   "words": "exports",
+   "expect": {
+    "kinds": [
+     "answer"
+    ],
+    "targets": {}
+   },
+   "context": {
+    "idea": {
+     "title": "Quiz score exports for funders",
+     "words": "Trainers screenshot the quiz results page every month to send scores to funders. They want a proper export."
+    },
+    "open_question": {
+     "id": "q-open",
+     "text": "What would you call this feature?"
+    },
+    "conversation": [
+     {
+      "id": "q-a1",
+      "q": "What do funders need from these reports: completion, scores, or improvement over time?",
+      "a": "Mainly scores per cohort, and improvement over the quarter."
+     },
+     {
+      "id": "q-a2",
+      "q": "How often do trainers send these reports today?",
+      "a": "Monthly, sometimes weekly before a grant review."
+     }
+    ],
+    "looked_up": [
+     "Programme managers asked support for score exports 14 times in November. (support tickets)"
+    ],
+    "other_ideas": [
+     {
+      "id": "idea-darkmode",
+      "title": "Dark mode for the admin app",
+      "summary": "Admins work late and the white screens are hard on the eyes."
+     },
+     {
+      "id": "idea-offline",
+      "title": "Offline drafts for session notes",
+      "summary": "Counsellors lose notes when the connection drops in the field."
+     },
+     {
+      "id": "idea-reminders",
+      "title": "Reminder emails before a roleplay is due",
+      "summary": "Learners forget assigned roleplays until after the deadline."
+     }
+    ],
+    "people": [
+     {
+      "id": "7",
+      "name": "Priya Nair"
+     },
+     {
+      "id": "9",
+      "name": "Asha Menon"
+     },
+     {
+      "id": "12",
+      "name": "Rahul Das"
+     }
+    ],
+    "previous": null
+   },
+   "note": "one word answer"
+  },
+  {
+   "id": "ambig-02",
+   "words": "dark mode",
+   "expect": {
+    "kinds": [
+     "answer"
+    ],
+    "targets": {}
+   },
+   "context": {
+    "idea": {
+     "title": "Quiz score exports for funders",
+     "words": "Trainers screenshot the quiz results page every month to send scores to funders. They want a proper export."
+    },
+    "open_question": {
+     "id": "q-open",
+     "text": "Which part of the admin app do people complain about most?"
+    },
+    "conversation": [
+     {
+      "id": "q-a1",
+      "q": "What do funders need from these reports: completion, scores, or improvement over time?",
+      "a": "Mainly scores per cohort, and improvement over the quarter."
+     },
+     {
+      "id": "q-a2",
+      "q": "How often do trainers send these reports today?",
+      "a": "Monthly, sometimes weekly before a grant review."
+     }
+    ],
+    "looked_up": [
+     "Programme managers asked support for score exports 14 times in November. (support tickets)"
+    ],
+    "other_ideas": [
+     {
+      "id": "idea-darkmode",
+      "title": "Dark mode for the admin app",
+      "summary": "Admins work late and the white screens are hard on the eyes."
+     },
+     {
+      "id": "idea-offline",
+      "title": "Offline drafts for session notes",
+      "summary": "Counsellors lose notes when the connection drops in the field."
+     },
+     {
+      "id": "idea-reminders",
+      "title": "Reminder emails before a roleplay is due",
+      "summary": "Learners forget assigned roleplays until after the deadline."
+     }
+    ],
+    "people": [
+     {
+      "id": "7",
+      "name": "Priya Nair"
+     },
+     {
+      "id": "9",
+      "name": "Asha Menon"
+     },
+     {
+      "id": "12",
+      "name": "Rahul Das"
+     }
+    ],
+    "previous": null
+   },
+   "note": "looks like another idea's title but answers the question"
+  },
+  {
+   "id": "ambig-03",
+   "words": "It would help a lot if trainers could schedule the export to go out automatically",
+   "expect": {
+    "kinds": [
+     "answer"
+    ],
+    "targets": {}
+   },
+   "context": {
+    "idea": {
+     "title": "Quiz score exports for funders",
+     "words": "Trainers screenshot the quiz results page every month to send scores to funders. They want a proper export."
+    },
+    "open_question": {
+     "id": "q-open",
+     "text": "Who specifically will benefit if the scores are easy to get out?"
+    },
+    "conversation": [
+     {
+      "id": "q-a1",
+      "q": "What do funders need from these reports: completion, scores, or improvement over time?",
+      "a": "Mainly scores per cohort, and improvement over the quarter."
+     },
+     {
+      "id": "q-a2",
+      "q": "How often do trainers send these reports today?",
+      "a": "Monthly, sometimes weekly before a grant review."
+     }
+    ],
+    "looked_up": [
+     "Programme managers asked support for score exports 14 times in November. (support tickets)"
+    ],
+    "other_ideas": [
+     {
+      "id": "idea-darkmode",
+      "title": "Dark mode for the admin app",
+      "summary": "Admins work late and the white screens are hard on the eyes."
+     },
+     {
+      "id": "idea-offline",
+      "title": "Offline drafts for session notes",
+      "summary": "Counsellors lose notes when the connection drops in the field."
+     },
+     {
+      "id": "idea-reminders",
+      "title": "Reminder emails before a roleplay is due",
+      "summary": "Learners forget assigned roleplays until after the deadline."
+     }
+    ],
+    "people": [
+     {
+      "id": "7",
+      "name": "Priya Nair"
+     },
+     {
+      "id": "9",
+      "name": "Asha Menon"
+     },
+     {
+      "id": "12",
+      "name": "Rahul Das"
+     }
+    ],
+    "previous": null
+   },
+   "note": "a wish that answers who benefits indirectly? acceptable: answer"
+  },
+  {
+   "id": "ambig-04",
+   "words": "Funders",
+   "expect": {
+    "kinds": [
+     "answer"
+    ],
+    "targets": {}
+   },
+   "context": {
+    "idea": {
+     "title": "Quiz score exports for funders",
+     "words": "Trainers screenshot the quiz results page every month to send scores to funders. They want a proper export."
+    },
+    "open_question": {
+     "id": "q-open",
+     "text": "Who specifically will benefit if the scores are easy to get out?"
+    },
+    "conversation": [
+     {
+      "id": "q-a1",
+      "q": "What do funders need from these reports: completion, scores, or improvement over time?",
+      "a": "Mainly scores per cohort, and improvement over the quarter."
+     },
+     {
+      "id": "q-a2",
+      "q": "How often do trainers send these reports today?",
+      "a": "Monthly, sometimes weekly before a grant review."
+     }
+    ],
+    "looked_up": [
+     "Programme managers asked support for score exports 14 times in November. (support tickets)"
+    ],
+    "other_ideas": [
+     {
+      "id": "idea-darkmode",
+      "title": "Dark mode for the admin app",
+      "summary": "Admins work late and the white screens are hard on the eyes."
+     },
+     {
+      "id": "idea-offline",
+      "title": "Offline drafts for session notes",
+      "summary": "Counsellors lose notes when the connection drops in the field."
+     },
+     {
+      "id": "idea-reminders",
+      "title": "Reminder emails before a roleplay is due",
+      "summary": "Learners forget assigned roleplays until after the deadline."
+     }
+    ],
+    "people": [
+     {
+      "id": "7",
+      "name": "Priya Nair"
+     },
+     {
+      "id": "9",
+      "name": "Asha Menon"
+     },
+     {
+      "id": "12",
+      "name": "Rahul Das"
+     }
+    ],
+    "previous": null
+   },
+   "note": ""
+  },
+  {
+   "id": "ambig-05",
+   "words": "Can we also make it work on mobile?",
+   "expect": {
+    "kinds": [
+     "question_back|new_idea"
+    ],
+    "targets": {}
+   },
+   "context": {
+    "idea": {
+     "title": "Quiz score exports for funders",
+     "words": "Trainers screenshot the quiz results page every month to send scores to funders. They want a proper export."
+    },
+    "open_question": {
+     "id": "q-open",
+     "text": "Who specifically will benefit if the scores are easy to get out?"
+    },
+    "conversation": [
+     {
+      "id": "q-a1",
+      "q": "What do funders need from these reports: completion, scores, or improvement over time?",
+      "a": "Mainly scores per cohort, and improvement over the quarter."
+     },
+     {
+      "id": "q-a2",
+      "q": "How often do trainers send these reports today?",
+      "a": "Monthly, sometimes weekly before a grant review."
+     }
+    ],
+    "looked_up": [
+     "Programme managers asked support for score exports 14 times in November. (support tickets)"
+    ],
+    "other_ideas": [
+     {
+      "id": "idea-darkmode",
+      "title": "Dark mode for the admin app",
+      "summary": "Admins work late and the white screens are hard on the eyes."
+     },
+     {
+      "id": "idea-offline",
+      "title": "Offline drafts for session notes",
+      "summary": "Counsellors lose notes when the connection drops in the field."
+     },
+     {
+      "id": "idea-reminders",
+      "title": "Reminder emails before a roleplay is due",
+      "summary": "Learners forget assigned roleplays until after the deadline."
+     }
+    ],
+    "people": [
+     {
+      "id": "7",
+      "name": "Priya Nair"
+     },
+     {
+      "id": "9",
+      "name": "Asha Menon"
+     },
+     {
+      "id": "12",
+      "name": "Rahul Das"
+     }
+    ],
+    "previous": null
+   },
+   "note": "either is defensible"
+  }
+ ]
+}

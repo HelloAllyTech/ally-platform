@@ -4,12 +4,13 @@ import { Link, useLocation } from "react-router-dom";
 
 import { hubCopy } from "./copy";
 import { type HubTab, hubPath, hubTabFor } from "./hubRoutes";
+import { InterviewsList, useCanSeeInterviews } from "./interviews/InterviewsList";
 import { NeedsQueue } from "./needs-you/NeedsQueue";
 import { RoadmapList } from "./roadmap/RoadmapList";
 
 const p = hubCopy.panel;
 
-const icon: Record<"newIdea" | "needsYou" | "settings", React.ReactNode> = {
+const icon: Record<"newIdea" | "needsYou" | "interviews" | "settings", React.ReactNode> = {
   newIdea: (
     <svg
       width="18"
@@ -34,6 +35,21 @@ const icon: Record<"newIdea" | "needsYou" | "settings", React.ReactNode> = {
       aria-hidden
     >
       <path d="M4 5h16v11H8l-4 4z" />
+    </svg>
+  ),
+  // A person with lines of notes beside them (board HubInterviewNote).
+  interviews: (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      aria-hidden
+    >
+      <circle cx="9" cy="8" r="3.2" />
+      <path d="M3.5 19c.8-3 3-4.6 5.5-4.6s4.7 1.6 5.5 4.6M15.5 6.5h5M15.5 10h5M17.5 13.5h3" />
     </svg>
   ),
   settings: (
@@ -77,19 +93,18 @@ export const HubPanel: React.FC<{
         lit === key ? "bg-[#e8e8e8] font-medium" : "font-normal"
       }`}
     >
-      {icon[key === "home" ? "newIdea" : (key as "needsYou")]}
+      {icon[key === "home" ? "newIdea" : (key as "needsYou" | "interviews")]}
       <span className="flex-1">{label}</span>
       {extra}
     </Link>
   );
 
-  // Needs you keeps its queue of cards; everywhere else, the one Roadmap list.
-  const middle =
-    tab === "needsYou" ? (
-      <NeedsQueue onNavigate={onNavigate} />
-    ) : (
-      <RoadmapList onNavigate={onNavigate} />
-    );
+  const interviews = useCanSeeInterviews();
+
+  // Needs you keeps its queue of cards, Interviews its notes; everywhere else, the one Roadmap list.
+  let middle = <RoadmapList onNavigate={onNavigate} />;
+  if (tab === "needsYou") middle = <NeedsQueue onNavigate={onNavigate} />;
+  else if (tab === "interviews" && interviews) middle = <InterviewsList onNavigate={onNavigate} />;
 
   return (
     <aside
@@ -112,6 +127,8 @@ export const HubPanel: React.FC<{
             </span>
           ) : undefined,
         )}
+        {/* User interviews (chunk 10e), for whoever could open them in the old Roadmap. */}
+        {interviews && nav("interviews", p.interviews, hubPath.interviews())}
       </nav>
       {middle}
       <Link

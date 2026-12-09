@@ -22,6 +22,13 @@ export class ProductHubSettings extends BaseWithoutTenantEntity {
   @Column({ type: 'int', default: 2 })
   reminderWorkingDays!: number;
 
+  /**
+   * Chunk 10f: on, every composer message goes through the composer agent; off (the default),
+   * the composer keeps the simple rule. Turned on once the agent's eval passes.
+   */
+  @Column({ type: 'boolean', default: false })
+  composerAgent!: boolean;
+
   @Column({ type: 'int', nullable: true })
   updatedBy?: number | null;
 }

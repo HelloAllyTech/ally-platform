@@ -171,6 +171,23 @@ export class MemoryInterviewStore implements InterviewStorePort {
     Object.assign(q, { status, answer, answeredAt: new Date() });
     return true;
   }
+  async correctAnswer(
+    ideaId: string,
+    qid: string,
+    answer: string,
+    userId: number,
+  ) {
+    const q = this.questionRows.find(
+      (x) =>
+        x.id === qid &&
+        x.ideaId === ideaId &&
+        x.status === 'answered' &&
+        (x.answeredByUserId == null || x.answeredByUserId === userId),
+    );
+    if (!q) return false;
+    Object.assign(q, { answer, answeredAt: new Date() });
+    return true;
+  }
   async withdrawAsked(ideaId: string, ideaPieceId?: string) {
     for (const q of this.questionRows) {
       if (

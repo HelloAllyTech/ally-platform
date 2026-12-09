@@ -127,6 +127,8 @@ export interface HubSettings {
     productOwner: HubPersonRef | null;
     ownerAssignsLeaders: boolean;
     reminderWorkingDays: number;
+    /** Chunk 10f: every composer message goes through the composer agent (off by default). */
+    composerAgent?: boolean;
     updatedAt: string | null;
     updatedBy: HubPersonRef | null;
   };
@@ -183,6 +185,7 @@ export const productHubApi = baseAPI.injectEndpoints({
         productOwnerUserId?: number | null;
         ownerAssignsLeaders?: boolean;
         reminderWorkingDays?: number;
+        composerAgent?: boolean;
       }
     >({
       query: body => ({
