@@ -1,7 +1,9 @@
+import type { StartCardsChoice } from '../bot-page/start-cards';
 import { ApiPropertyOptional, ApiProperty } from '@nestjs/swagger';
 import {
   IsEnum,
   IsIn,
+  IsObject,
   IsOptional,
   IsString,
   IsUUID,
@@ -117,6 +119,15 @@ export class UpdateBotPageBrandDto {
   @IsOptional()
   @IsUUID()
   welcomeMediaId?: string | null;
+
+  @ApiPropertyOptional({
+    nullable: true,
+    description:
+      'The start cards of a new chat: `{ cards, person }`, or null for the automatic ones',
+  })
+  @IsOptional()
+  @IsObject()
+  startCards?: StartCardsChoice | null;
 
   @ApiPropertyOptional({ enum: BUBBLE_COLOURS, description: 'CP1' })
   @IsOptional()

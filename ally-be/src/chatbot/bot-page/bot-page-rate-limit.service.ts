@@ -27,13 +27,16 @@ export function secondsToLocalMidnight(
   );
 }
 
-/** Per-IP ceilings on the public routes, whatever the page's own limits say. */
+/**
+ * Per-IP ceilings on the public routes, whatever the page's own limits say. Generous: everyone in an
+ * office or on one Wi-Fi shares an IP. Codes keep their own per-address limits (`BOT_PAGE_OTP`).
+ */
 export const BOT_PAGE_IP_LIMITS = {
   /** Session starts and code requests. */
-  session: { perHour: 20 },
+  session: { perHour: 120 },
   /** Code checks. */
-  verify: { perHour: 30 },
-  messages: { perHour: 120 },
+  verify: { perHour: 60 },
+  messages: { perHour: 600 },
   /** Thumbs up or down (chunk Q2a): generous, since a rating can be changed. */
   feedback: { perHour: 120 },
   /** The website widget's settings, read on every page of the owner's site a visitor opens (13). */
