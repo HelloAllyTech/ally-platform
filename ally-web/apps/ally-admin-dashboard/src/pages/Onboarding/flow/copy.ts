@@ -3,7 +3,6 @@
  * is in TEXTS-UX3.md. // COPY: needs approval
  */
 export const FLOW_COPY = {
-  brand: "Ally",
   saved: "Saved",
   step: "Step {n} of 7",
   steps: [

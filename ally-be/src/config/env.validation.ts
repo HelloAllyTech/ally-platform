@@ -55,6 +55,10 @@ export const validationSchema = Joi.object({
   // SOURCE EMAIL
   SOURCE_EMAIL: Joi.string().required(),
 
+  // Where "Request an account" on the Good Bots sign-in card is emailed: one address, or
+  // several separated by commas. Optional; without it the form answers 503.
+  ACCOUNT_REQUEST_NOTIFY_EMAIL: Joi.string().optional().allow(''),
+
   // SQS
   SQS_TRANSCRIPTION_REQUEST_QUEUE_URL: Joi.string().required(),
   SQS_TRANSCRIPTION_REQUEST_DLQ_URL: Joi.string().required(),

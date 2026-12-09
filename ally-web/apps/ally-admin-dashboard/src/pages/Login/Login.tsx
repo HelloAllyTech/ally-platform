@@ -27,6 +27,7 @@ import { Drawer } from "./Drawer";
 import { LANDING } from "./heroCopy";
 import { LandingStart } from "./LandingStart";
 import { LegalDrawer, LegalKind } from "./LegalDrawer";
+import { RequestAccountForm } from "./RequestAccountForm";
 import { DIR } from "../Directory/copy";
 import {
   forgetStart,
@@ -72,22 +73,24 @@ export const Login: React.FC = () => {
   const isDirectoryLogin =
     location.pathname === ROUTES.DIRECTORY || location.pathname.startsWith(`${ROUTES.DIRECTORY}/`);
   const hasOwnLogin = isAssistantsLogin || isDirectoryLogin;
-  // Ink on paper: the assistants login's black button on its cream page.
+  // The sign-in card sits over the Good Bots landing page, so its button and links wear the page's
+  // clay (the directory has its own teal).
   const assistantsButton = isDirectoryLogin
     ? "!bg-[#0F766E] !text-[#FFFFFF] hover:!bg-[#0F766E]/90 disabled:!bg-[#0F766E]/30"
     : isAssistantsLogin
-      ? "!bg-[#0F62FE] !text-[#FFFFFF] hover:!bg-[#0043CE] disabled:!bg-[#0F62FE]/30"
+      ? "!bg-[#A5522F] !text-[#FFFFFF] hover:!bg-[#8E4526] disabled:!bg-[#A5522F]/30"
       : "";
   const legalLink = isDirectoryLogin
     ? "text-[#C4532D] hover:text-[#A8431F]"
-    : "text-[#0F62FE] hover:text-[#0043CE]";
+    : "text-[#A5522F] hover:text-[#8E4526]";
   const { user } = useSelector((state: RootState) => state.user);
 
   const [loginSection, setLoginSection] = useState<any>(LoginSection.EMAIL);
   const [email, setEmail] = useState<string>("");
   const [emailError, setEmailError] = useState<string>("");
-  // Assistants sign-in is invite-only: an email with no account gets a plain explanation and
-  // a way to reach Ally, never a request form.
+  // Assistants sign-in is invite-only: an email with no account gets a plain explanation and a way
+  // to reach Ally, and "Request an account" (below the sign-in buttons) turns the pop-up into a
+  // form that emails Ally.
   const [noAccount, setNoAccount] = useState<boolean>(false);
   const [otp, setOtp] = useState<string>("");
   const [countdown, setCountdown] = useState<number>(0);
@@ -96,7 +99,12 @@ export const Login: React.FC = () => {
   const [legalOpen, setLegalOpen] = useState<LegalKind | null>(null);
   // The assistants landing page signs in in a pop-up, opened by a card or by Log in.
   const [signInOpen, setSignInOpen] = useState<"card" | "login" | null>(null);
-  const closeSignIn = useCallback(() => setSignInOpen(null), []);
+  // The pop-up shows the request form instead of sign-in while this is on.
+  const [requesting, setRequesting] = useState<boolean>(false);
+  const closeSignIn = useCallback(() => {
+    setSignInOpen(null);
+    setRequesting(false);
+  }, []);
   const closeLegal = useCallback(() => setLegalOpen(null), []);
   const [rememberMe, setRememberMe] = useState<boolean>(hasOwnLogin);
 
@@ -332,10 +340,14 @@ export const Login: React.FC = () => {
               )}
             </p>
           )}
+          {/* The Good Bots card is narrow, so it stacks: Send code, a rule with "or", then Google on
+              one line. The directory's wide page keeps its three across. */}
           <div
-            className={`grid grid-cols-1 items-center gap-3 ${
-              hasGoogle ? "sm:grid-cols-[1fr_auto_1fr] sm:gap-4" : ""
-            }`}
+            className={
+              isDirectoryLogin && hasGoogle
+                ? "grid grid-cols-1 items-center gap-3 sm:grid-cols-[1fr_auto_1fr] sm:gap-4"
+                : "flex flex-col gap-4"
+            }
           >
             <Button
               type="button"
@@ -354,16 +366,37 @@ export const Login: React.FC = () => {
             </Button>
             {hasGoogle && (
               <>
-                <span className="text-center text-base text-[#2B2520]/60">{en.common.or}</span>
+                {isDirectoryLogin ? (
+                  <span className="text-center text-base text-[#2B2520]/60">{en.common.or}</span>
+                ) : (
+                  <div className="flex items-center gap-3 text-sm text-[#2B2520]/60">
+                    <span className="h-px flex-1 bg-[#2B2520]/15" aria-hidden="true" />
+                    <span>{en.common.or}</span>
+                    <span className="h-px flex-1 bg-[#2B2520]/15" aria-hidden="true" />
+                  </div>
+                )}
                 <GoogleSignInButton
                   onSuccess={handleGoogleSuccess}
                   onError={handleGoogleError}
                   text={copy.googleSignIn}
-                  className="!h-12 !w-full !px-6 [&_span]:!text-base"
+                  className="!h-12 !w-full !px-6 [&_span]:!whitespace-nowrap [&_span]:!text-base"
                 />
               </>
             )}
           </div>
+          {isAssistantsLogin && (
+            <p className="text-base text-[#2B2520]/80">
+              {LANDING.request.prompt}{" "}
+              <button
+                type="button"
+                className={`cursor-pointer font-semibold underline underline-offset-2 ${legalLink}`}
+                data-testid="request-account-link"
+                onClick={() => setRequesting(true)}
+              >
+                {LANDING.request.link}
+              </button>
+            </p>
+          )}
           <p className="text-sm leading-relaxed text-[#2B2520]/60">
             {en.auth.byTappingNext}{" "}
             <button
@@ -568,26 +601,44 @@ export const Login: React.FC = () => {
         data-testid="assistants-login"
       >
         <LandingStart
-          onChoose={group => {
-            rememberStart(group);
+          onChoose={choice => {
+            rememberStart(choice);
+            setRequesting(false);
             setSignInOpen("card");
           }}
           onLogIn={() => {
             // Log in goes to the usual first screen, whatever was picked before.
             forgetStart();
+            setRequesting(false);
             setSignInOpen("login");
           }}
         />
         <Drawer
           centered
           open={signInOpen !== null}
-          title={signInOpen === "card" ? LANDING.signInToStart : LANDING.signIn}
+          title={
+            requesting
+              ? LANDING.request.title
+              : signInOpen === "card"
+                ? LANDING.signInToStart
+                : LANDING.signIn
+          }
           // The Terms and Privacy drawers sit on top: Esc closes those first, not this.
           onClose={legalOpen ? noop : closeSignIn}
           testId="signin-dialog"
         >
           <div className="px-6 py-6">
-            <AnimatePresence mode="wait">{getLoginSection()}</AnimatePresence>
+            <AnimatePresence mode="wait">
+              {requesting ? (
+                <RequestAccountForm
+                  key="request"
+                  initialEmail={email}
+                  onBack={() => setRequesting(false)}
+                />
+              ) : (
+                getLoginSection()
+              )}
+            </AnimatePresence>
           </div>
         </Drawer>
         <LegalDrawer kind={legalOpen} onClose={closeLegal} />
@@ -610,15 +661,11 @@ export const Login: React.FC = () => {
             className="flex items-center gap-2 font-secondary text-2xl font-semibold tracking-[-0.03em] md:text-3xl"
             data-testid="assistants-login-wordmark"
           >
-            <span>
-              {isDirectoryLogin ? DIR.wordmarkName : en.assistantsShell.login.wordmarkName}
-            </span>
-            <span
-              className={`px-2 pb-0.5 leading-tight text-[#FFFFFF] ${
-                isDirectoryLogin ? "bg-[#0F766E]" : "bg-[#5B4BFF]"
-              }`}
-            >
-              {isDirectoryLogin ? DIR.product : en.assistantsShell.login.wordmarkProduct}
+            {/* Only the resources directory reaches here: Good Bots draws its landing page above,
+                with the Good Bots wordmark (components/brand). */}
+            <span>{DIR.wordmarkName}</span>
+            <span className="bg-[#0F766E] px-2 pb-0.5 leading-tight text-[#FFFFFF]">
+              {DIR.product}
             </span>
           </div>
         </div>

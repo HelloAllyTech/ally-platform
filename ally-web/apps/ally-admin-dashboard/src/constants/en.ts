@@ -2054,9 +2054,7 @@ export const en = {
           },
         },
       ],
-      wordmarkName: "Ally",
-      wordmarkProduct: "Good Bots",
-      /** A visitor whose email has no account: the product is invite-only, so there is no request form. */
+      /** A visitor whose email has no account: the product is invite-only. "Request an account" under the sign-in buttons asks for one (see `LANDING.request`). */
       noAccount: {
         message:
           "We don’t have an account for this email. Ask your organisation’s Author to invite you, or write to Ally.",

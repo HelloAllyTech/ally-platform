@@ -6,6 +6,22 @@ export interface GenerateOTPRequest {
   appType?: AppType;
 }
 
+/** A signed-out visitor asking for a Good Bots account; ally-be emails it to Ally. */
+export interface AccountRequestBody {
+  name: string;
+  email: string;
+  organisation: string;
+  jobTitle: string;
+  website?: string;
+  phone?: string;
+  /** What they would like their good bot to do, in their words. */
+  about?: string;
+  /** The template they were looking at when they asked. */
+  interest?: string;
+  /** A honeypot the form hides; a person leaves it empty. */
+  nickname?: string;
+}
+
 export interface VerifyOTPRequest {
   phone?: string;
   email?: string;

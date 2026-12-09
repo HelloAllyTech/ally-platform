@@ -17,9 +17,9 @@
   padding: 12px 24px;
   border-bottom: 1px solid var(--ally-line);
 }
+/* The Good Bots wordmark (components/brand), as a link home. */
 .ally-flow__brand {
-  font-weight: 600;
-  color: var(--ally-ink);
+  display: inline-flex;
   text-decoration: none;
 }
 .ally-flow__step {
@@ -564,19 +564,7 @@
   font-size: 14px;
 }
 
-/* Good Bots look: a clay dot before the brand, and a clay progress fill. */
-.ally-gb .ally-flow__brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-.ally-gb .ally-flow__brand::before {
-  content: "";
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--ally-clay);
-}
+/* Good Bots look: a clay progress fill. */
 .ally-gb .ally-flow__progress i {
   background: var(--ally-clay);
 }

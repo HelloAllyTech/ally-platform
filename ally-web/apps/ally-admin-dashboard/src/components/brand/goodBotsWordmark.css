@@ -1,0 +1,34 @@
+/* The Ally Good Bots wordmark (GoodBotsWordmark.tsx). Self-contained, so it looks the same on any
+   surface: its own font import and its own colours, with the Good Bots tokens winning where set. */
+@import "@fontsource/newsreader/latin-400-italic.css";
+
+.good-bots-wordmark {
+  --good-bots-size: 24px;
+  display: inline-flex;
+  align-items: baseline;
+  gap: calc(var(--good-bots-size) / 3);
+  color: var(--ally-ink, #141413);
+  line-height: 1;
+  white-space: nowrap;
+}
+.good-bots-wordmark--sm {
+  --good-bots-size: 20px;
+}
+.good-bots-wordmark__logo {
+  display: block;
+  flex: none;
+  height: var(--good-bots-size);
+  width: auto;
+  /* Flex lines the logo up by its bottom edge, which is the y's tail (7 of its 27 units): move it
+     down by that tail so the A sits on the same baseline as "Good Bots". */
+  transform: translateY(calc(var(--good-bots-size) * 7 / 27));
+}
+/* Claude's clay. A logotype, so it may use the decorative clay rather than the text accent. */
+.good-bots-wordmark__product {
+  font-family: "Newsreader", Georgia, serif;
+  font-style: italic;
+  font-weight: 400;
+  font-size: var(--good-bots-size);
+  line-height: 1;
+  color: var(--ally-clay, #d97757);
+}

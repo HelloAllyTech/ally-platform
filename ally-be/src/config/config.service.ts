@@ -453,6 +453,22 @@ export class AppConfigService {
     };
   }
 
+  /**
+   * Who is emailed when a visitor asks for a Good Bots account on the sign-in card.
+   * ACCOUNT_REQUEST_NOTIFY_EMAIL holds one address or several, separated by commas. Empty
+   * means requests are refused with a 503 rather than accepted and lost.
+   */
+  get accountRequest() {
+    const raw =
+      this.configService.get<string>('ACCOUNT_REQUEST_NOTIFY_EMAIL') ?? '';
+    return {
+      notifyEmails: raw
+        .split(',')
+        .map((address) => address.trim())
+        .filter((address) => address.length > 0),
+    };
+  }
+
   get otp() {
     return {
       ttl: this.configService.get<number>(
