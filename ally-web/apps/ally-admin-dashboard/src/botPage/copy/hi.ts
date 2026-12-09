@@ -82,6 +82,45 @@ export const hi: BotPageCopy = {
     typing: "लिख रहे हैं…",
     // needs review: drafted in chunk 11a, not yet checked by a Hindi speaker.
     talkToPerson: "किसी व्यक्ति से बात करें",
+    /** COPY: needs approval (and a native speaker's check). */
+    start: {
+      heading: "मैं इनमें मदद कर सकता हूँ",
+      orAsk: "या पूछें",
+      book: { title: "{item} बुक करें", sub: "दिन और समय चुनें", send: "मुझे {item} बुक करना है।" },
+      callback: {
+        title: "हमसे कॉल करवाएँ",
+        sub: "अपना नंबर दें, हम आपको कॉल करेंगे",
+        send: "कृपया मुझे वापस कॉल करें।",
+      },
+      request: { title: "{list}", sub: "यहाँ पूछें", send: "मुझे {list} में मदद चाहिए।" },
+      browse: {
+        title: "{list}",
+        sub: "देखें हम क्या देते हैं",
+        send: "मुझे अपने {list} के बारे में बताएँ।",
+      },
+      image: {
+        title: "फ़ोटो देखें",
+        sub: "हम आपको दिखाएँगे",
+        send: "क्या आप मुझे कुछ फ़ोटो दिखा सकते हैं?",
+      },
+      video: {
+        title: "वीडियो देखें",
+        sub: "यहीं चलेगा",
+        send: "क्या आप मुझे एक वीडियो दिखा सकते हैं?",
+      },
+      audio: {
+        title: "रिकॉर्डिंग सुनें",
+        sub: "यहीं चलेगी",
+        send: "क्या आप मुझे एक रिकॉर्डिंग सुना सकते हैं?",
+      },
+      document: {
+        title: "दस्तावेज़ पाएँ",
+        sub: "हम फ़ाइल भेजेंगे",
+        send: "आप मुझे कौन से दस्तावेज़ भेज सकते हैं?",
+      },
+      one: { sub: "हम इसे यहीं भेजेंगे", send: 'क्या आप मुझे "{title}" भेज सकते हैं?' },
+      person: { title: "किसी व्यक्ति से बात करें", sub: "{business} से कोई जवाब देगा" },
+    },
     joined: "{sender} चैट में शामिल हुए हैं।",
     backToAssistant: "अब आप फिर से बॉट से बात कर रहे हैं।",
     // needs review: drafted in chunk Q2a, not yet checked by a Hindi speaker.

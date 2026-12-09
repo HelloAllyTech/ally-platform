@@ -4,7 +4,7 @@ import { BotPagePreview } from "../../../botPage/BotPagePreview";
 import { PRESETS } from "../../../botPage/look/presets";
 import { textOnColour } from "../../../botPage/look/style";
 
-import type { PublicBotPage, PublicImage, WelcomeMedia } from "../../../botPage/types";
+import type { PublicBotPage, PublicImage, StartCard, WelcomeMedia } from "../../../botPage/types";
 import type { PageLook } from "../../../types/botPage";
 
 export type PreviewScreen = "start" | "chat" | "bubble";
@@ -27,6 +27,9 @@ export const LookPreview: React.FC<{
   coverSrc: string | null;
   avatarSrc: string | null;
   welcomeMedia: WelcomeMedia | null;
+  /** The start cards a new chat shows with this look. */
+  startCards?: StartCard[];
+  startPerson?: boolean;
   helpline: boolean;
   access: "public" | "organisation" | "invite";
   screen: PreviewScreen;
@@ -58,6 +61,8 @@ export const LookPreview: React.FC<{
         },
       },
       suggestedQuestions: props.questions.filter(q => q.trim()),
+      startCards: props.startCards ?? [],
+      startPerson: props.startPerson,
       prechat: [],
       maxMessageChars: 1000,
       language: "auto",

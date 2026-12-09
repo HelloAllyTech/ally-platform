@@ -4,10 +4,14 @@ import type {
   BotPageLanguage,
   BrandTheme,
   HeadingStyle,
+  OwnCardIcon,
   PrechatField,
+  StartCard,
 } from "../botPage/types";
 
 export type {
+  OwnCardIcon,
+  StartCard,
   BotPageAccess,
   BotPageBranding,
   BotPageLanguage,
@@ -58,6 +62,20 @@ export interface PageLook {
   bubbleColour: "brand" | "ink";
   bubblePosition: "left" | "right";
   bubbleLabel: string;
+  /** The owner's choice of start cards; null (or absent from older servers) for the automatic ones. */
+  startCards?: StartCardsChoice | null;
+}
+
+/** One card the owner chose, in their order. */
+export type ChosenStartCard =
+  | { type: "list"; key: string }
+  | { type: "file"; mediaId: string }
+  | { type: "own"; title: string; sub: string; send: string; icon: OwnCardIcon };
+
+/** Share → Chat page → Look → Start cards: the owner's cards, and whether "Talk to a person" shows. */
+export interface StartCardsChoice {
+  cards: ChosenStartCard[];
+  person: boolean;
 }
 
 export type BotImageKind = "logo" | "cover" | "share" | "landing" | "person" | "avatar";
@@ -114,6 +132,8 @@ export interface BotPageView {
   look?: PageLook;
   /** CP1: the page shows a helpline's full crisis block (else the compact line). */
   helplineCrisis?: boolean;
+  /** Every automatic start card, uncapped: what the owner can choose from. */
+  startCardOptions?: StartCard[];
 }
 
 /** A bot page conversation's pre-chat answers, as stored on it. */

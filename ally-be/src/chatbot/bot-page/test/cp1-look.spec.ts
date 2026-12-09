@@ -405,6 +405,7 @@ describe('CP1: the staged look (Publish changes)', () => {
     bubbleColour: 'brand',
     bubblePosition: 'right',
     bubbleLabel: 'Ask us',
+    startCards: null,
     ...over,
   });
 

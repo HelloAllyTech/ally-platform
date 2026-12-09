@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
+import { CrisisInfo } from "./Access";
 import { LazyMediaView } from "../components/LazyMedia";
 import {
   ConfirmationCard,
@@ -15,8 +16,8 @@ import {
   TestOnly,
   TypingDots,
 } from "../components/parts";
+import { StartCards } from "../components/StartCards";
 import { fill, type BotPageCopy } from "../copy";
-import { CrisisInfo } from "./Access";
 import { safetyCopy } from "../copy/safety";
 import { doingLine, doneLines, shortWhen } from "../liveSteps";
 import { WelcomeMediaView } from "../look/LazyWelcomeMedia";
@@ -155,6 +156,13 @@ export function Chat({
 
   // The header says what the assistant is doing while it works, else where its answers come from.
   const business = branding.title || branding.assistantName;
+  // With start cards leading, only a couple of questions follow them, quieter.
+  // The owner can take "Talk to a person" off the cards; the button under the form stays.
+  const personCard = page.startPerson !== false ? onAskPerson : undefined;
+  const withCards = (page.startCards?.length ?? 0) > 0 || Boolean(personCard);
+  const questions = withCards
+    ? page.suggestedQuestions.slice(0, QUESTIONS_WITH_CARDS)
+    : page.suggestedQuestions;
   // The step line (chunk 6b) while it works, before any text: never once the reply shows.
   const stepText =
     pending && !pending.text && pending.step
@@ -205,8 +213,9 @@ export function Chat({
       )}
 
       <main className="bp-thread" aria-live="polite" aria-relevant="additions">
-        {/* CP1: crisis information above the conversation on every look, in its fixed style. */}
-        <CrisisInfo copy={copy} crisis={page.crisis} invited={false} />
+        {/* CP1: crisis information above the conversation on every look, in its fixed style. A
+            compact line (not a helpline) sits small under the message box instead, always shown. */}
+        {!page.crisis?.compact && <CrisisInfo copy={copy} crisis={page.crisis} invited={false} />}
         <SafetyNotice
           notice={page.notice}
           disclaimer={page.disclaimer}
@@ -391,11 +400,25 @@ export function Chat({
           </div>
         </div>
       )}
+      {!messages.length && !pending && (
+        <StartCards
+          cards={page.startCards ?? []}
+          copy={copy}
+          business={business}
+          busy={busy}
+          onSend={send}
+          onAskPerson={personCard}
+        />
+      )}
       {!messages.length && !pending && page.suggestedQuestions.length > 0 && (
-        <div className="bp-suggested">
-          <p className="ally-sr-only">{copy.chat.suggested}</p>
+        <div className={withCards ? "bp-suggested bp-suggested--quiet" : "bp-suggested"}>
+          {withCards ? (
+            <p className="bp-suggested__label">{copy.chat.start.orAsk}</p>
+          ) : (
+            <p className="ally-sr-only">{copy.chat.suggested}</p>
+          )}
           <div className="ally-chips" role="group" aria-label={copy.look.suggested}>
-            {page.suggestedQuestions.map(q => (
+            {questions.map(q => (
               <button
                 key={q}
                 type="button"
@@ -467,9 +490,15 @@ export function Chat({
           </button>
         )}
       </form>
+      {page.crisis?.compact && (
+        <CrisisInfo copy={copy} crisis={page.crisis} invited={false} quiet />
+      )}
     </div>
   );
 }
+
+/** How many suggested questions follow the start cards. */
+const QUESTIONS_WITH_CARDS = 2;
 
 /** Under this many percent left, the bar turns amber (TEXTS-CR4, decided 4 Dec). */
 const SHARE_LOW_PCT = 20;

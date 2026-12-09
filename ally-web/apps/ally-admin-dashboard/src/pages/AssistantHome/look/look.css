@@ -384,3 +384,61 @@
 .cp1-bubble-field {
   max-width: 280px;
 }
+
+/* Start cards (Look tab): the owner's cards in order, and what can be added. */
+.cp1-start {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.cp1-start__list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cp1-start__row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border: 1px solid var(--ally-line);
+  border-radius: 10px;
+}
+.cp1-start__row .cp1-grow {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.cp1-start__gone {
+  color: var(--ally-warn);
+}
+.cp1-start__thumb {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  object-fit: cover;
+  border-radius: 6px;
+}
+.cp1-start__add,
+.cp1-start__group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.cp1-start__mini {
+  width: 24px;
+  height: 24px;
+  object-fit: cover;
+  border-radius: 4px;
+}
+.cp1-start__own {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--ally-line);
+  border-radius: 10px;
+}

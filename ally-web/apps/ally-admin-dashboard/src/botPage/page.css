@@ -420,6 +420,97 @@ body {
     transform: translateY(-3px);
   }
 }
+.bp-start {
+  padding: 4px 18px 12px;
+}
+.bp-start__heading {
+  margin: 0 0 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--brand-muted);
+}
+.bp-start__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 8px;
+}
+.bp-start__card {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  background: var(--brand-surface);
+  border: 1px solid color-mix(in srgb, var(--brand-accent) 22%, transparent);
+  border-radius: 14px;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    transform 0.15s ease;
+}
+.bp-start__card:hover:not(:disabled),
+.bp-start__card:focus-visible {
+  border-color: var(--brand-accent);
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--brand-accent) 14%, transparent);
+  transform: translateY(-1px);
+}
+.bp-start__card:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.bp-start__icon {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  padding: 7px;
+  border-radius: 10px;
+  color: var(--brand-accent);
+  background: var(--brand-tint);
+}
+/* A photo card: the picture on top, its title under it (the owner's chosen images). */
+.bp-start__card--photo {
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 8px 12px;
+}
+.bp-start__photo {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 8px;
+  background: var(--brand-tint);
+}
+.bp-start__card--photo .bp-start__text {
+  padding: 0 4px;
+}
+.bp-start__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.bp-start__title {
+  font-weight: 600;
+  line-height: 1.3;
+}
+.bp-start__sub {
+  font-size: 0.85rem;
+  line-height: 1.35;
+  color: var(--brand-muted);
+}
+@media (prefers-reduced-motion: reduce) {
+  .bp-start__card {
+    transition: none;
+  }
+  .bp-start__card:hover:not(:disabled) {
+    transform: none;
+  }
+}
 .bp-suggested {
   padding: 0 18px 10px;
 }
@@ -432,6 +523,17 @@ body {
   height: auto;
   padding: 8px 14px;
   line-height: 1.3;
+}
+.bp-suggested__label {
+  margin: 0 0 6px;
+  font-size: 0.85rem;
+  color: var(--brand-muted);
+}
+.bp-suggested--quiet .ally-chip {
+  min-height: 32px;
+  padding: 5px 12px;
+  font-size: 0.9rem;
+  border-color: var(--brand-line);
 }
 .bp-composer {
   padding: 8px 14px 6px;
