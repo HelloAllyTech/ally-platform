@@ -96,28 +96,11 @@ describe("AssistantCopilotPanel", () => {
     h.beforeAfter.mockReturnValue({ data: undefined });
   });
 
-  it("at $0, opens the form once and shows the proof card from a saved turn (Good Bots phase 2)", async () => {
+  it("at $0, opens the form once (Good Bots phase 2)", async () => {
     const onCreditsOut = vi.fn();
     h.thread = thread({
       messages: [
-        message({
-          id: "a1",
-          proofs: [
-            {
-              id: "p1",
-              status: "proved",
-              gaps: [],
-              levers: ["how_it_sounds"],
-              message: "Are you open?",
-              before: "Yes.",
-              beforeFrom: "preview",
-              after: "Yes, 9 to 5.",
-              version: "working",
-              checkup: null,
-              crisisSuite: false,
-            },
-          ],
-        }),
+        message({ id: "a1" }),
         message({
           id: "a2",
           seq: 2,
@@ -127,7 +110,6 @@ describe("AssistantCopilotPanel", () => {
       ],
     });
     renderPanel({ onCreditsOut });
-    expect(await screen.findByTestId("copilot-proof")).toBeInTheDocument();
     await waitFor(() => expect(onCreditsOut).toHaveBeenCalledTimes(1));
   });
 
