@@ -14,7 +14,10 @@ import {
   MaxLength,
   Min,
 } from 'class-validator';
-import { COPILOT_EVAL_MAX_REPETITIONS } from '../constants/copilot-eval.constants';
+import {
+  COPILOT_EVAL_MAX_HOLDOUT_CASES,
+  COPILOT_EVAL_MAX_REPETITIONS,
+} from '../constants/copilot-eval.constants';
 
 export class StartCopilotEvalSuiteDto {
   @ApiPropertyOptional({
@@ -91,4 +94,20 @@ export class SubmitCopilotPromptCandidateDto {
   @Min(1)
   @Max(COPILOT_EVAL_MAX_REPETITIONS)
   repetitions?: number;
+}
+
+/**
+ * A new holdout, replacing the one loaded before. Each case is checked by the case lint in the
+ * service (`caseProblems`), so a refused load says what is wrong with which case.
+ */
+export class LoadCopilotEvalHoldoutDto {
+  @ApiProperty({
+    description:
+      'Holdout cases (`CopilotEvalCase`, any split given is ignored), written by someone who does not tune the prompts',
+    type: 'array',
+    items: { type: 'object' },
+  })
+  @IsArray()
+  @ArrayMaxSize(COPILOT_EVAL_MAX_HOLDOUT_CASES)
+  cases!: Record<string, unknown>[];
 }

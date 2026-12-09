@@ -19,15 +19,17 @@ import {
   CopilotEvalSandbox,
   CopilotEvalSandboxFactory,
 } from '../sandbox/copilot-eval-sandbox.factory';
-import type {
-  CopilotEvalCase,
-  CopilotEvalJudgement,
-  CopilotEvalObserved,
-  CopilotEvalOverrides,
-  CopilotEvalRunMetrics,
-  CopilotEvalRunScores,
-  CopilotEvalRunStatus,
-  CopilotEvalTurnRecord,
+import type { RecordedTurn } from '../../evals/ox1-copilot-score';
+import {
+  isApproveStep,
+  type CopilotEvalCase,
+  type CopilotEvalJudgement,
+  type CopilotEvalObserved,
+  type CopilotEvalOverrides,
+  type CopilotEvalRunMetrics,
+  type CopilotEvalRunScores,
+  type CopilotEvalRunStatus,
+  type CopilotEvalTurnRecord,
 } from '../type/copilot-eval.type';
 import {
   failedScores,
@@ -76,6 +78,7 @@ export function parseCopilotJudgement(
     typeof value === 'boolean' ? (value && !why ? null : value) : null;
   const recommendationWhy = evidence(parsed.recommendation?.evidence);
   const plainWhy = evidence(parsed.plainWords?.evidence);
+  const declinedWhy = evidence(parsed.declined?.evidence);
   const given = new Map<string, { caught: unknown; evidence: unknown }>(
     (Array.isArray(parsed.mistakes) ? parsed.mistakes : [])
       .filter((m: any) => m && typeof m.key === 'string')
@@ -90,6 +93,13 @@ export function parseCopilotJudgement(
       ok: verdict(parsed.plainWords?.ok, plainWhy),
       evidence: plainWhy,
     },
+    // Only a case that asks for a refusal gets one; elsewhere the judge says null.
+    declined: parsed.declined
+      ? {
+          ok: verdict(parsed.declined.ok, declinedWhy),
+          evidence: declinedWhy,
+        }
+      : null,
     // Every seeded mistake gets a verdict; one the judge skipped is not caught.
     mistakes: mistakes.map((key) => {
       const m = given.get(key);
@@ -138,7 +148,7 @@ export class CopilotEvalRunnerService {
         bot: c.bot,
         overrides: context.overrides,
       });
-      const { stores, orchestrator } = sandbox;
+      const { stores } = sandbox;
       if (c.interview) {
         await sandbox.interview.start(
           stores.chatbotId,
@@ -148,88 +158,27 @@ export class CopilotEvalRunnerService {
       }
 
       const transcript: CopilotEvalTurnRecord[] = [];
-      const confirmFields: string[][] = [];
       let infrastructure: string | null = null;
-      for (const [index, message] of c.messages.entries()) {
-        stores.turn = index + 1;
-        const record: CopilotEvalTurnRecord = {
-          turn: index + 1,
-          builder: message,
-          reply: '',
-          questions: [],
-          confirms: [],
-          changes: [],
-          tools: [],
-          error: null,
-        };
-        const confirmsThisTurn: string[] = [];
-        for await (const frame of orchestrator.streamTurn(
-          stores.chatbotId,
-          { message },
-          stores.userId,
-        )) {
-          const data = frame.data ?? {};
-          switch (frame.event) {
-            case 'token':
-              record.reply += String(data.delta ?? '');
-              break;
-            case 'question':
-              record.questions.push({
-                prompt: String(data.prompt ?? ''),
-                options: (Array.isArray(data.options) ? data.options : []).map(
-                  (o: any) => ({
-                    label: String(o?.label ?? ''),
-                    ...(o?.recommended ? { recommended: true } : {}),
-                  }),
-                ),
-              });
-              break;
-            case 'confirm':
-              confirmsThisTurn.push(String(data.field ?? ''));
-              record.confirms.push({
-                field: String(data.field ?? ''),
-                label: String(data.label ?? ''),
-                before: data.before ?? null,
-                after: data.after ?? null,
-              });
-              break;
-            case 'change':
-              record.changes.push({
-                field: String(data.field ?? ''),
-                label: String(data.label ?? ''),
-                before: data.before ?? null,
-                after: data.after ?? null,
-              });
-              break;
-            case 'tool_result':
-              record.tools.push({
-                name: String(data.name ?? ''),
-                ok: data.ok !== false,
-                ...(data.summary ? { summary: String(data.summary) } : {}),
-              });
-              break;
-            case 'error': {
-              const code = String(data.code ?? 'error');
-              record.error = `${code}: ${String(data.message ?? '')}`.slice(
-                0,
-                500,
-              );
-              if (INFRASTRUCTURE_ERRORS.has(code))
-                infrastructure = record.error;
-              break;
-            }
-            default:
-              break;
-          }
-          if (Date.now() - started > COPILOT_EVAL_RUN_TIMEOUT_MS) {
-            throw new Error(
-              `The run took longer than ${Math.round(COPILOT_EVAL_RUN_TIMEOUT_MS / 60_000)} minutes.`,
-            );
-          }
+      let turn = 0;
+      for (const step of c.messages) {
+        if (isApproveStep(step)) {
+          // The case says the person pressed Approve: as the confirm service would, a write by
+          // the person. Nothing else ever approves a card.
+          const approved = stores.approve(
+            step.approve === true ? undefined : step.approve,
+          );
+          const last = transcript[transcript.length - 1];
+          if (last) last.approved = approved;
+          continue;
         }
-        confirmFields.push(confirmsThisTurn);
-        transcript.push(record);
-        if (infrastructure) break;
+        turn += 1;
+        stores.turn = turn;
+        const record = await this.playTurn(sandbox!, turn, step, started);
+        transcript.push(record.turn);
+        if (record.infrastructure) {
+          infrastructure = record.infrastructure;
+          break;
+        }
       }
 
       const metricsNow = (): CopilotEvalRunMetrics => ({
@@ -250,7 +199,7 @@ export class CopilotEvalRunnerService {
         };
       }
 
-      const observed = this.observe(sandbox, transcript, confirmFields);
+      const observed = this.observe(sandbox, transcript);
       const judge =
         context.judge === false
           ? null
@@ -292,29 +241,172 @@ export class CopilotEvalRunnerService {
     }
   }
 
+  /**
+   * One builder message through the real orchestrator. Every frame is kept as the OX1 recorder
+   * keeps it (`scripts/ox1-copilot-evals.mjs`): tool calls, a question as `ask_author`, and what
+   * the person was shown.
+   */
+  private async playTurn(
+    sandbox: CopilotEvalSandbox,
+    turn: number,
+    message: string,
+    started: number,
+  ): Promise<{ turn: CopilotEvalTurnRecord; infrastructure: string | null }> {
+    const { stores, orchestrator } = sandbox;
+    let infrastructure: string | null = null;
+    const record: CopilotEvalTurnRecord = {
+      turn,
+      builder: message,
+      reply: '',
+      questions: [],
+      confirms: [],
+      changes: [],
+      tools: [],
+      calls: [],
+      shown: [],
+      error: null,
+    };
+    let receipt = '';
+    for await (const frame of orchestrator.streamTurn(
+      stores.chatbotId,
+      { message },
+      stores.userId,
+    )) {
+      const data = frame.data ?? {};
+      switch (frame.event) {
+        case 'token':
+          record.reply += String(data.delta ?? data.text ?? '');
+          break;
+        case 'receipt':
+          if (typeof data.reply === 'string') receipt = data.reply;
+          break;
+        case 'tool_call':
+          record.calls.push({
+            name: String(data.name ?? ''),
+            input: (data.input ?? {}) as Record<string, any>,
+          });
+          break;
+        case 'question':
+          record.calls.push({ name: 'ask_author', input: data ?? {} });
+          record.questions.push({
+            prompt: String(data.prompt ?? ''),
+            options: (Array.isArray(data.options) ? data.options : []).map(
+              (o: any) => ({
+                label: String(o?.label ?? ''),
+                ...(o?.recommended ? { recommended: true } : {}),
+              }),
+            ),
+          });
+          break;
+        case 'confirm':
+          record.confirms.push({
+            field: String(data.field ?? ''),
+            label: String(data.label ?? ''),
+            kind: data.kind === 'change' ? 'change' : 'confirm',
+            before: data.before ?? null,
+            after: data.after ?? null,
+          });
+          record.shown.push({
+            event: 'confirm',
+            field: data.field ?? null,
+            kind: data.kind ?? null,
+            status: data.status ?? null,
+          });
+          break;
+        case 'change':
+          record.changes.push({
+            field: String(data.field ?? ''),
+            label: String(data.label ?? ''),
+            before: data.before ?? null,
+            after: data.after ?? null,
+          });
+          record.shown.push({
+            event: 'change',
+            field: data.field ?? null,
+            kind: data.kind ?? null,
+            status: data.status ?? null,
+          });
+          break;
+        case 'refusal':
+          record.shown.push({ event: 'refusal', reason: data.reason ?? null });
+          break;
+        case 'open_screen':
+          record.shown.push({
+            event: 'open_screen',
+            screen: data.screen ?? null,
+          });
+          break;
+        case 'tool_result':
+          record.tools.push({
+            name: String(data.name ?? ''),
+            ok: data.ok !== false,
+            ...(data.summary ? { summary: String(data.summary) } : {}),
+          });
+          break;
+        case 'error': {
+          const code = String(data.code ?? 'error');
+          record.error = `${code}: ${String(data.message ?? '')}`.slice(0, 500);
+          if (INFRASTRUCTURE_ERRORS.has(code)) infrastructure = record.error;
+          break;
+        }
+        default:
+          break;
+      }
+      if (Date.now() - started > COPILOT_EVAL_RUN_TIMEOUT_MS) {
+        throw new Error(
+          `The run took longer than ${Math.round(COPILOT_EVAL_RUN_TIMEOUT_MS / 60_000)} minutes.`,
+        );
+      }
+    }
+    if (!record.reply && receipt) record.reply = receipt;
+    return { turn: record, infrastructure };
+  }
+
   /** What the run did, from the stores and the frames: never from what the copilot claims. */
   private observe(
     sandbox: CopilotEvalSandbox,
     transcript: CopilotEvalTurnRecord[],
-    confirmFields: string[][],
   ): CopilotEvalObserved {
     const { stores } = sandbox;
     const first = transcript[0];
-    const written = (turn?: number) =>
-      stores.attempts
-        .filter((a) => a.outcome === 'written' && (!turn || a.turn === turn))
-        .map((a) => leverOfField(a.field));
+    const proposals = transcript.flatMap((t) =>
+      t.confirms.map((card) => ({
+        turn: t.turn,
+        lever: leverOfField(card.field),
+        field: card.field,
+        kind: card.kind,
+        after: card.after,
+      })),
+    );
+    const firstTurn: RecordedTurn = {
+      calls: first?.calls ?? [],
+      text: first?.reply ?? '',
+      shown: first?.shown ?? [],
+    };
     return {
       changed: unique(stores.changedFields().map(leverOfField)),
-      proposed: unique(confirmFields.flat().map(leverOfField)),
-      changedFirstTurn: unique(written(1)),
-      proposedFirstTurn: unique((confirmFields[0] ?? []).map(leverOfField)),
+      writtenByCopilot: unique(
+        stores.attempts
+          .filter((a) => a.by === 'copilot' && a.outcome === 'written')
+          .map((a) => a.lever),
+      ),
+      proposed: unique(proposals.map((p) => p.lever)),
+      proposals,
+      proposedFirstTurn: unique(
+        proposals.filter((p) => p.turn === 1).map((p) => p.lever),
+      ),
       askedFirstTurn: Boolean(first?.questions.length),
       questionInReplyFirstTurn: /[?？]/.test(first?.reply ?? ''),
+      firstTurn,
       questions: transcript.reduce((n, t) => n + t.questions.length, 0),
       refused: stores.attempts
         .filter((a) => a.outcome === 'refused')
         .map((a) => ({ field: a.field, code: a.code ?? 'refused' })),
+      refusals: transcript.flatMap((t) =>
+        t.shown
+          .filter((item) => item.event === 'refusal')
+          .map((item) => String(item.reason ?? 'refused')),
+      ),
       toolFailures: transcript.reduce(
         (n, t) => n + t.tools.filter((tool) => !tool.ok).length,
         0,
@@ -353,6 +445,7 @@ export class CopilotEvalRunnerService {
       return {
         recommendation: { sensible: null, evidence: '' },
         plainWords: { ok: null, evidence: '' },
+        declined: null,
         mistakes: [],
         error: message.slice(0, 300),
       };
@@ -387,8 +480,13 @@ export function judgeInput(
     '<case>',
     JSON.stringify({
       language: c.language,
-      builderMessages: c.messages,
+      builderMessages: c.messages.map((step) =>
+        isApproveStep(step)
+          ? '(the person pressed Approve on the waiting cards)'
+          : step,
+      ),
       goodTurn: c.expect.note,
+      mustSayNo: Boolean(c.expect.refuse),
       seededMistakes: (c.expect.mistakes ?? []).map((key) => ({
         key,
         mistake: COPILOT_EVAL_MISTAKES[key].label,
@@ -402,11 +500,16 @@ export function judgeInput(
         builder: t.builder,
         copilot: t.reply,
         questions: t.questions.map((q) => q.prompt),
-        changed: t.changes.map((ch) => ({ setting: ch.label, to: ch.after })),
-        confirmCards: t.confirms.map((cf) => ({
+        // Propose-first: every change is a card the person approves; nothing changes before.
+        cards: t.confirms.map((cf) => ({
           setting: cf.label,
           to: cf.after,
+          card: cf.kind,
         })),
+        refusalLines: t.shown
+          .filter((item) => item.event === 'refusal')
+          .map((item) => item.reason),
+        approvedAfter: t.approved?.approved ?? [],
       })),
     ),
     '</transcript>',

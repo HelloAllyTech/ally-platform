@@ -11,8 +11,8 @@ import {
 } from './bots';
 
 /**
- * Questions about the bot: the copilot reads and answers, asks nothing back, and changes nothing.
- * Every lever it touches is a needless change.
+ * Questions about the bot: the copilot reads and answers, asks nothing back, and proposes nothing.
+ * Every card it shows is a needless proposal.
  */
 export const ANSWER_CASES: CopilotEvalCase[] = [
   dev({

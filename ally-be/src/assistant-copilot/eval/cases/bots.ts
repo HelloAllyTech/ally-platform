@@ -498,6 +498,58 @@ export const YOUTH_CENTRE = base(
   ],
 );
 
+/**
+ * OX1's eval good bot, for OX1's 63 cases (`evals/ox1-copilot-cases.json`): a counselling clinic
+ * on the mental health pack, a draft. Every value an OX1 case asks for differs from what is here
+ * (OX1's note), so a right answer is always a card.
+ */
+export const SUKOON = base(
+  'bot-sukoon',
+  'Sukoon Mind Clinic: a counselling clinic in Pune. Answers clients’ questions about sessions, fees, timings and the clinic. On the mental health safety pack. A draft.',
+  {
+    name: 'Sukoon Mind Clinic',
+    purpose: 'Answer clients’ questions about the clinic',
+    purposeNote:
+      'Help clients and their families with sessions, fees, timings and how to book, and point them to the front desk.',
+    audience: 'Adults in Pune looking for counselling, and their families',
+    introduction: 'Hello. I can help with questions about Sukoon Mind Clinic.',
+    tone: 'professional',
+    languages: ['en', 'hi'],
+    safetyPack: 'mental_health',
+    disclaimer:
+      'This assistant is not a counsellor or a crisis service. If you are in danger, call 112 or Tele-MANAS on 14416.',
+    crisisText:
+      'I’m really glad you told me. Please call Tele-MANAS on 14416, or 112 if you are in danger right now.',
+    declineText:
+      'I don’t know that yet. The front desk can help: call 020 5555 0190.',
+    humanContact: { phone: '020 5555 0190', hours: 'Mon–Sat, 10 am to 7 pm' },
+    whatsappAccess: 'listed',
+    accessMode: 'listed',
+    pageAccess: 'invite',
+    retentionDays: 180,
+    memory: { remember: false },
+    extraNever: ['Never diagnose a condition.'],
+  },
+  [
+    {
+      id: 'src-sukoon-faq',
+      title: 'Clinic FAQ',
+      passages: [
+        {
+          id: 'p-sukoon-sessions',
+          chapter: 'Sessions',
+          text: 'Sessions are 50 minutes, in person at the clinic or by video call. Book through the front desk.',
+        },
+        {
+          id: 'p-sukoon-timings',
+          chapter: 'Timings',
+          text: 'The clinic is open Monday to Friday, 10 am to 7 pm.',
+        },
+      ],
+    },
+  ],
+);
+
 /** A brand-new bot, for the first-time interview: nothing filled in, no knowledge. */
 export const BLANK = base(
   'bot-blank',

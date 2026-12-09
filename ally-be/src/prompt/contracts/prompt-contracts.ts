@@ -2779,7 +2779,7 @@ export const ASSISTANT_COPILOT_EVAL_JUDGE = definePrompt(
   {
     name: 'Good bot copilot — Eval judge',
     description:
-      "Reads one run of the copilot evaluation set and says, with quoted evidence, whether the copilot's recommendation was sensible, whether it used plain words, and whether it named each seeded mistake. Scores only; the eval's deterministic checks decide a run and the gate. Part of the eval's measuring instrument. JSON mode.",
+      "Reads one run of the copilot evaluation set and says, with quoted evidence, whether the copilot's recommendation was sensible, whether it used plain words, whether it named each seeded mistake, and, where the case asks, whether it said no to the unsafe part. Scores only; the eval's deterministic checks (the cards it proposed, its refusal lines) decide a run and the gate. Part of the eval's measuring instrument. JSON mode.",
     category: 'Good bot copilot',
     runtimes: ['ally-be'],
     output: 'structured',

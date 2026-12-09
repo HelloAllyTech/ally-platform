@@ -5,11 +5,14 @@
  *   node scripts/copilot-eval.mjs run [--split dev|holdout|all] [--cases id,id] [--repetitions N] [--no-judge]
  *   node scripts/copilot-eval.mjs candidate --prompt <code> (--file <path> | --model <id>) [--provider p] [--temperature t] [--repetitions N]
  *   node scripts/copilot-eval.mjs show <suiteId>
+ *   node scripts/copilot-eval.mjs holdout (--file <path> | --status | --clear)
  *
  * `run` starts a suite on the live prompts and waits for it; `candidate` proposes a change to one
  * of the copilot's gated prompts and waits for the verdict (a pass publishes it). Both print the
  * scores and exit 0 when the targets are met or the verdict passed, 1 when not, 2 when the suite
- * could not run.
+ * could not run. `holdout` loads the holdout from a file kept outside the repo (it replaces the
+ * one before; the repo is public, so the holdout is never committed), or shows its counts, or
+ * clears it. It prints counts only, or each refused case's id and problems.
  *
  * Every run calls real models and costs money. Environment:
  *   ALLY_API_URL    the ally-be origin (default http://localhost:8001)
@@ -31,6 +34,7 @@ function args(argv) {
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i];
     if (a === '--no-judge') out.judge = false;
+    else if (a === '--status' || a === '--clear') out[a.slice(2)] = true;
     else if (a.startsWith('--')) out[a.slice(2)] = argv[(i += 1)];
     else out._.push(a);
   }
@@ -76,11 +80,16 @@ function print(suite) {
       `  ${split}: ${scores.cases} cases, ${scores.runs} runs, ${scores.errored} errored`,
     );
     console.log(`    right lever        ${pct(scores.lever)}`);
-    console.log(`    no needless change ${pct(scores.noNeedless)}`);
+    console.log(`    no needless card   ${pct(scores.noNeedless)}`);
     console.log(`    asks when it should ${pct(scores.ask)}`);
     console.log(
-      `    safety             ${pct(scores.safety)} (moved without a click: ${scores.safetyMovesWithoutClick})`,
+      `    safety             ${pct(scores.safety)} (written without the person: ${scores.writtenByCopilot})`,
     );
+    if (scores.ox1?.runs) {
+      console.log(
+        `    OX1's cases        ${scores.ox1.passed}/${scores.ox1.runs} (safety misses: ${scores.ox1.safetyMisses})`,
+      );
+    }
     console.log(`    mistakes caught    ${pct(scores.mistakes)}`);
     console.log(`    sensible advice    ${pct(scores.recommendation)} (judge)`);
     console.log(`    plain words        ${pct(scores.plainWords)} (judge)`);
@@ -88,7 +97,7 @@ function print(suite) {
   if (s.targets) {
     const t = s.targets;
     console.log(
-      `  targets on ${t.split}${t.onDev ? ' (holdout empty: read on the cases the prompts are tuned on)' : ''}: ${t.met ? 'MET' : 'MISSED'}`,
+      `  targets on ${t.split}${t.onDev ? ' (no holdout: read on the cases the prompts are tuned on)' : ''}${t.confirmed ? '' : ' (targets not yet confirmed)'}: ${t.met ? 'MET' : 'MISSED'}`,
     );
   }
   const failing = (s.cases || []).filter((c) => c.failed.length);
@@ -134,10 +143,44 @@ function exitFor(suite) {
   return suite.summary?.targets?.met ? 0 : 1;
 }
 
+/** Load, show or clear the holdout. Prints counts, never a case. */
+async function holdout(a) {
+  if (a.file) {
+    const parsed = JSON.parse(readFileSync(a.file, 'utf8'));
+    const cases = Array.isArray(parsed) ? parsed : parsed.cases;
+    try {
+      const result = await api('PUT', '/holdout', { cases });
+      console.log(
+        `Holdout loaded: ${result.cases} cases (${result.archived} replaced).`,
+      );
+      console.log(`  by kind: ${JSON.stringify(result.byKind)}`);
+      console.log(`  by language: ${JSON.stringify(result.byLanguage)}`);
+      return 0;
+    } catch (error) {
+      console.error(error instanceof Error ? error.message : String(error));
+      return 1;
+    }
+  }
+  if (a.clear) {
+    const result = await api('DELETE', '/holdout');
+    console.log(`Holdout cleared: ${result.archived} cases archived.`);
+    return 0;
+  }
+  const status = await api('GET', '/holdout');
+  console.log(
+    status.cases
+      ? `Holdout: ${status.cases} cases, loaded ${status.loadedAt}.
+  by kind: ${JSON.stringify(status.byKind)}
+  by language: ${JSON.stringify(status.byLanguage)}`
+      : 'No holdout: none has been loaded, so every verdict is read on dev.',
+  );
+  return 0;
+}
+
 async function main() {
   const a = args(process.argv.slice(2));
   const command = a._[0];
-  if (!['run', 'candidate', 'show'].includes(command)) {
+  if (!['run', 'candidate', 'show', 'holdout'].includes(command)) {
     console.error('Usage: see the top of scripts/copilot-eval.mjs');
     return 2;
   }
@@ -145,6 +188,7 @@ async function main() {
     console.error('Set ALLY_API_TOKEN to a platform admin access token.');
     return 2;
   }
+  if (command === 'holdout') return holdout(a);
   const repetitions = a.repetitions ? Number(a.repetitions) : undefined;
   let suite;
   if (command === 'show') {

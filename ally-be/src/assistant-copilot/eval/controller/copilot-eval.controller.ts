@@ -1,10 +1,12 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   ParseUUIDPipe,
   Post,
+  Put,
   Query,
 } from '@nestjs/common';
 import {
@@ -20,9 +22,11 @@ import { TokenUser } from 'src/auth/type/auth.types';
 import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
 import { PERMISSIONS } from 'src/authorization/constants/permissions.constants';
 import {
+  LoadCopilotEvalHoldoutDto,
   StartCopilotEvalSuiteDto,
   SubmitCopilotPromptCandidateDto,
 } from '../dto/copilot-eval.dto';
+import { CopilotEvalHoldoutService } from '../service/copilot-eval-holdout.service';
 import { CopilotEvalService } from '../service/copilot-eval.service';
 
 const PROMPT_EDITORS = { permissions: [PERMISSIONS.EDIT_PROMPT] };
@@ -30,15 +34,18 @@ const PROMPT_EDITORS = { permissions: [PERMISSIONS.EDIT_PROMPT] };
 /**
  * The good bot copilot's evaluation set: its cases, suites (cases run in a sandbox, a few times),
  * and the gate that publishes a change to one of the copilot's prompts only when its suite
- * passes. Prompt editors read; platform admins who edit prompts start suites and submit
- * candidates, because every run spends model calls.
+ * passes. Prompt editors read; platform admins who edit prompts start suites, submit candidates
+ * and load the holdout, because every run spends model calls and the holdout must stay unread.
  */
 @ApiTags('Good bot copilot eval')
 @ApiBearerAuth()
 @ApiSecurity('access-token')
 @Controller({ path: 'assistant-copilot/eval', version: '1' })
 export class CopilotEvalController {
-  constructor(private readonly evals: CopilotEvalService) {}
+  constructor(
+    private readonly evals: CopilotEvalService,
+    private readonly holdout: CopilotEvalHoldoutService,
+  ) {}
 
   @Get('gated-prompts')
   @RequireFeatureToggle(FeatureToggleKey.PROMPTS, PROMPT_EDITORS)
@@ -52,9 +59,43 @@ export class CopilotEvalController {
 
   @Get('cases')
   @RequireFeatureToggle(FeatureToggleKey.PROMPTS, PROMPT_EDITORS)
-  @ApiOperation({ summary: 'The dev cases; the holdout only as a count' })
+  @ApiOperation({ summary: 'The dev cases; the holdout only as counts' })
   listCases() {
     return this.evals.listCases();
+  }
+
+  @Get('holdout')
+  @RequireFeatureToggle(FeatureToggleKey.PROMPTS, PROMPT_EDITORS)
+  @ApiOperation({
+    summary:
+      'Whether a holdout is loaded: counts by kind and language, never a case',
+  })
+  holdoutStatus() {
+    return this.holdout.status();
+  }
+
+  @Put('holdout')
+  @PlatformAdminOnly()
+  @RequireFeatureToggle(FeatureToggleKey.PROMPTS, PROMPT_EDITORS)
+  @ApiOperation({
+    summary:
+      'Load the holdout, replacing the one before. Refused whole, with each bad case and its problems, if any case fails the case lint',
+  })
+  loadHoldout(
+    @Body() dto: LoadCopilotEvalHoldoutDto,
+    @CurrentUser() user: TokenUser,
+  ) {
+    return this.holdout.replace(dto.cases, user.id);
+  }
+
+  @Delete('holdout')
+  @PlatformAdminOnly()
+  @RequireFeatureToggle(FeatureToggleKey.PROMPTS, PROMPT_EDITORS)
+  @ApiOperation({
+    summary: 'Archive the loaded holdout: the gate goes back to "no holdout"',
+  })
+  clearHoldout(@CurrentUser() user: TokenUser) {
+    return this.holdout.clear(user.id);
   }
 
   @Post('suites')

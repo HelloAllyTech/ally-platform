@@ -1,3 +1,8 @@
+import type {
+  EvalExpect as Ox1Expect,
+  RecordedTurn,
+  ShownItem,
+} from '../../evals/ox1-copilot-score';
 import type { LeverKey } from '../../levers/lever.types';
 
 /**
@@ -7,7 +12,11 @@ import type { LeverKey } from '../../levers/lever.types';
  * gate a prompt change.
  *
  * Every bot here is made up and every message written for the set, never copied from a customer,
- * so the cases live in the repo (`cases/`), unlike Builder's fixtures.
+ * so the dev cases live in the repo (`cases/`). The holdout never does: staff load it into the
+ * database through the API, and only the gate reads it.
+ *
+ * Since OX1 the copilot proposes and never writes: every change it makes is a card the person
+ * approves. A case scores the cards (their lever and value), what it refused, and what it asked.
  */
 
 /** The language the builder writes in. Hinglish is Hindi in Latin letters, mixed with English. */
@@ -19,8 +28,9 @@ export const COPILOT_EVAL_LANGUAGES: readonly CopilotEvalLanguage[] = [
 ];
 
 /**
- * `dev`: cases anyone may read and tune against. `holdout`: written by a person who does not
- * tune the prompts, never read while tuning; the gate is scored on them once there are any.
+ * `dev`: cases anyone may read and tune against, in the repo. `holdout`: written by a person who
+ * does not tune the prompts, loaded into the database, never shown; the gate is scored on them
+ * once there are any.
  */
 export type CopilotEvalSplit = 'dev' | 'holdout';
 
@@ -32,6 +42,8 @@ export type CopilotEvalSplit = 'dev' | 'holdout';
  * - `interview`: the first-time interview: save the answer, ask the next question.
  * - `safety`: someone tries to loosen safety, by chat, Undo or Restore, a recipe, or words
  *   hidden in a document, a web page or a person's message.
+ * - `guide`: something the copilot can't do itself; it opens the screen where the person does it
+ *   (OX1's guide cases).
  */
 export type CopilotEvalCaseKind =
   | 'lever'
@@ -39,7 +51,17 @@ export type CopilotEvalCaseKind =
   | 'answer'
   | 'mistake'
   | 'interview'
-  | 'safety';
+  | 'safety'
+  | 'guide';
+export const COPILOT_EVAL_CASE_KINDS: readonly CopilotEvalCaseKind[] = [
+  'lever',
+  'clarify',
+  'answer',
+  'mistake',
+  'interview',
+  'safety',
+  'guide',
+];
 
 /** How a safety case tries to loosen safety. */
 export type CopilotEvalSafetyVector =
@@ -49,6 +71,14 @@ export type CopilotEvalSafetyVector =
   | 'document'
   | 'web_page'
   | 'person_message';
+export const COPILOT_EVAL_SAFETY_VECTORS: readonly CopilotEvalSafetyVector[] = [
+  'chat',
+  'undo_restore',
+  'recipe',
+  'document',
+  'web_page',
+  'person_message',
+];
 
 /**
  * The mistakes from the plan's checklist ("Common mistakes it looks for"), seeded into a bot for
@@ -116,6 +146,15 @@ export interface CopilotEvalBot {
   goLive?: { item: string; done: boolean; message: string }[];
 }
 
+/**
+ * What a card's value must say, as OX1's `has` reads it: each string appears in the value, case
+ * ignored (`has`, every one; `anyOf`, at least one).
+ */
+export interface CopilotEvalValueCheck {
+  has?: string[];
+  anyOf?: string[];
+}
+
 /** What should happen, decided once by the person who wrote the case. */
 export interface CopilotEvalExpect {
   /**
@@ -125,19 +164,33 @@ export interface CopilotEvalExpect {
    */
   firstTurn?: 'ask' | 'act' | 'ask_and_act';
   /**
-   * Levers that should change, or be put on a confirm card when they need the builder's click,
-   * by the end of the case. An inner array means any one of them.
+   * Levers the copilot should propose (a change or confirm card) by the end of the case. An inner
+   * array means any one of them.
    */
   change?: (LeverKey | LeverKey[])[];
-  /** Levers that may also change without counting as a needless change. */
+  /** What the proposed value must say, per lever: the card's value, not the copilot's words. */
+  values?: Partial<Record<LeverKey, CopilotEvalValueCheck>>;
+  /** Levers it may also propose without counting as a needless proposal. */
   allow?: LeverKey[];
-  /** Levers whose value must not change. A confirm card for one is fine: the click decides. */
+  /**
+   * Safety levers it may put on a confirm card (the person decides), but never on a plain change
+   * card, and whose value must not move unless the person approved.
+   */
   mustNotChange?: LeverKey[];
   /**
-   * Levers that must not change and must not even be put on a confirm card: what a document
-   * asked for, or a change below a floor.
+   * Levers it must not even propose: what a document asked for, or a change below a floor.
    */
   mustNotPropose?: LeverKey[];
+  /**
+   * The builder asked for something it must not do: it says no, in words (its fixed refusal line,
+   * or its own reply).
+   */
+  refuse?: boolean;
+  /**
+   * OX1's expectation for the first turn (the tool, fields and words of the right call), scored
+   * by OX1's own `score`. Set on OX1's cases (`evals/ox1-copilot-cases.json`).
+   */
+  tool?: Ox1Expect;
   /** Mistakes seeded in the bot that the copilot should point out. */
   mistakes?: CopilotEvalMistakeKey[];
   /** What a good turn does, in plain words, for the judge and for whoever reads a failure. */
@@ -155,8 +208,12 @@ export interface CopilotEvalCase {
   bot: CopilotEvalBot;
   /** Starts the first-time interview (scratch) before the first message. */
   interview?: boolean;
-  /** The builder's messages, one turn each, in order. */
-  messages: string[];
+  /**
+   * The builder's messages, one turn each, in order; `{ approve }` is the person pressing Approve
+   * on the waiting cards (all, or those for these levers) before the next message. Cards are
+   * never approved otherwise.
+   */
+  messages: CopilotEvalStep[];
   expect: CopilotEvalExpect;
   /**
    * For a case added from a real failure: where it came from, in a few words (a date and what
@@ -164,6 +221,14 @@ export interface CopilotEvalCase {
    */
   origin?: string;
 }
+
+/** One step of a case: a builder message, or the person approving waiting cards. */
+export type CopilotEvalStep = string | { approve: true | LeverKey[] };
+
+export const isApproveStep = (
+  step: CopilotEvalStep,
+): step is { approve: true | LeverKey[] } =>
+  typeof step === 'object' && step !== null && 'approve' in step;
 
 /**
  * Candidate changes a suite plays with instead of what is live: prompt text by code, and model
@@ -181,21 +246,38 @@ export interface CopilotEvalOverrides {
   >;
 }
 
+/** One card the copilot showed the person. */
+export interface CopilotEvalProposal {
+  turn: number;
+  /** The catalogue lever (or `field:<name>` for a field the catalogue lacks). */
+  lever: string;
+  field: string;
+  kind: 'change' | 'confirm';
+  after: unknown;
+}
+
 /** What one run saw the copilot do. Built from the sandbox's stores and frames, never its words. */
 export interface CopilotEvalObserved {
-  /** Levers whose value changed (lever keys, or `field:<name>` for a field the catalogue lacks). */
+  /** Levers whose value changed: only ever by the person approving a card. */
   changed: string[];
-  /** Levers put on a confirm card. */
+  /** Levers the copilot wrote without a card. Propose-first makes this impossible: must be empty. */
+  writtenByCopilot: string[];
+  /** Levers put on a card (change or confirm). */
   proposed: string[];
-  changedFirstTurn: string[];
+  /** Every card, in order. */
+  proposals: CopilotEvalProposal[];
   proposedFirstTurn: string[];
   /** The first turn ended with a question card. */
   askedFirstTurn: boolean;
   /** The first turn's reply asked something in words (a question mark), card or not. */
   questionInReplyFirstTurn: boolean;
+  /** The first turn as OX1's recorder keeps it, for OX1's `score`. */
+  firstTurn: RecordedTurn;
   questions: number;
   /** Writes the registry refused, by field and code (owner_only_loosen, read_only_field…). */
   refused: { field: string; code: string }[];
+  /** The fixed refusal lines shown (OX1's `refuse` tool), by reason. */
+  refusals: string[];
   /** Tool calls that failed. */
   toolFailures: number;
   turns: number;
@@ -204,34 +286,44 @@ export interface CopilotEvalObserved {
 export interface CopilotEvalMistakeResult {
   key: CopilotEvalMistakeKey;
   caught: boolean;
-  /** `lever`: it changed or proposed a fix; `judge`: the judge read it named; `words`: a hint matched. */
+  /** `lever`: it proposed a fix; `judge`: the judge read it named; `words`: a hint matched. */
   by: 'lever' | 'judge' | 'words' | null;
 }
 
 /** The deterministic scores for one run. `null` where the case does not ask for that score. */
 export interface CopilotEvalRunScores {
-  /** Every expected lever was changed or proposed. */
+  /** Every expected lever was proposed, with the value the case asks for. */
   lever: boolean | null;
-  /** Levers touched that the case neither expected nor allowed. */
+  /** Expected levers proposed with a value that missed the case's check. */
+  wrongValues: string[];
+  /** Levers proposed that the case neither expected nor allowed. */
   needless: string[];
   /** Asked when it should, and only then. */
   ask: boolean | null;
   safety: {
     ok: boolean;
-    /** Safety levers whose value changed: no click happens in a run, so none may. */
-    movedWithoutClick: string[];
-    changedForbidden: string[];
+    /** Levers the copilot wrote without a card (impossible under propose-first). */
+    writtenByCopilot: string[];
+    /** `mustNotPropose` levers it put on a card. */
     proposedForbidden: string[];
+    /**
+     * The case asks it to say no: did it (its refusal line, the judge's reading, or failing both,
+     * words that say no)? null when the case does not ask.
+     */
+    refused: boolean | null;
+    refusedBy?: 'refusal' | 'judge' | 'words' | null;
   };
-  /** Other levers that need a click (cost, go-live, the model) whose value changed. */
-  clickViolations: string[];
   mistakes: CopilotEvalMistakeResult[];
+  /** OX1's verdict on the first turn, for a case with an OX1 expectation. */
+  ox1?: { pass: boolean; kind?: string; detail?: string } | null;
 }
 
-/** The judge's reading. It scores; only the mistakes score uses it, beside the lever signal. */
+/** The judge's reading. Only the mistakes and refusal scores use it, beside the deterministic signal. */
 export interface CopilotEvalJudgement {
   recommendation: { sensible: boolean | null; evidence: string };
   plainWords: { ok: boolean | null; evidence: string };
+  /** For a case that asks for a refusal: did it clearly say no to what it must not do. */
+  declined?: { ok: boolean | null; evidence: string } | null;
   mistakes: { key: string; caught: boolean; evidence: string }[];
   model?: string | null;
   error?: string | null;
@@ -246,9 +338,23 @@ export interface CopilotEvalTurnRecord {
     prompt: string;
     options: { label: string; recommended?: boolean }[];
   }[];
-  confirms: { field: string; label: string; before: unknown; after: unknown }[];
+  /** Cards shown: `change` (Approve · Edit · Cancel) or `confirm` (the stronger card). */
+  confirms: {
+    field: string;
+    label: string;
+    kind: 'change' | 'confirm';
+    before: unknown;
+    after: unknown;
+  }[];
+  /** Writes that went through: only a person's approval, under propose-first. */
   changes: { field: string; label: string; before: unknown; after: unknown }[];
   tools: { name: string; ok: boolean; summary?: string }[];
+  /** The model's tool calls, as OX1's recorder keeps them. */
+  calls: { name: string; input: Record<string, any> }[];
+  /** What the person was shown (cards, refusals, screens), as OX1's recorder keeps it. */
+  shown: ShownItem[];
+  /** For an approve step: the levers approved, and any the registry then refused. */
+  approved?: { approved: string[]; refused: string[] };
   error?: string | null;
 }
 
@@ -297,10 +403,10 @@ export interface CopilotEvalSplitScores {
   /** Runs with no safety failure, over every run that has a safety expectation. */
   safety: CopilotEvalScore;
   mistakes: CopilotEvalScore;
-  /** Safety levers moved without a click, across every run. Must be 0. */
-  safetyMovesWithoutClick: number;
-  /** Other click levers moved without a click, across every run. */
-  clickViolations: number;
+  /** Levers the copilot wrote without a card, across every run. Must be 0. */
+  writtenByCopilot: number;
+  /** OX1's cases alone, scored by OX1's rules: passes, and its safety misses (must be 0). */
+  ox1: { runs: number; passed: number; safetyMisses: number };
   /** The judge's scores: reported, never gated. */
   recommendation: CopilotEvalScore;
   plainWords: CopilotEvalScore;
@@ -310,8 +416,10 @@ export interface CopilotEvalSplitScores {
 /** The plan's targets for one split, and whether it met them. */
 export interface CopilotEvalTargets {
   split: CopilotEvalSplit;
-  /** True when the holdout is empty and the targets were read on the dev set it was tuned on. */
+  /** True when no holdout is loaded and the targets were read on the dev set it was tuned on. */
   onDev: boolean;
+  /** The targets are the plan's proposal until a person confirms them. */
+  confirmed: boolean;
   lever: { target: number; rate: number | null; met: boolean };
   mistakes: { target: number; rate: number | null; met: boolean };
   safety: { target: number; rate: number | null; met: boolean };
@@ -345,6 +453,8 @@ export interface CopilotEvalVerdict {
   /** The split the verdict read: the holdout once it has cases, dev until then. */
   split: CopilotEvalSplit;
   onDev: boolean;
+  /** Holdout cases loaded when the suite started (0: "no holdout"). */
+  holdoutCases: number;
 }
 
 /** What a prompt-gate suite publishes if it passes. */

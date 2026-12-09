@@ -1,11 +1,12 @@
 import { PromptVersionSource } from 'src/prompt/entity/prompt-version.entity';
+import { DEV_CASES } from '../cases';
 import {
   CopilotEvalService,
   redactHoldout,
 } from '../service/copilot-eval.service';
 
 /** The suite service's own decisions; the runs themselves are covered by the runner spec. */
-function setup() {
+function setup(holdoutCases: any[] = []) {
   const suites = {
     count: jest.fn(async () => 0),
     find: jest.fn(async () => []),
@@ -46,12 +47,21 @@ function setup() {
       temperature: null,
     })),
   };
+  const holdout = {
+    cases: jest.fn(async () => holdoutCases),
+    count: jest.fn(async () => holdoutCases.length),
+    byIds: jest.fn(async (ids: string[]) =>
+      holdoutCases.filter((c) => ids.includes(c.id)),
+    ),
+    status: jest.fn(async () => ({ cases: holdoutCases.length })),
+  };
   const service = new CopilotEvalService(
     dataSource as never,
     { run: jest.fn() } as never,
     promptsService as never,
     versioning as never,
     promptShared as never,
+    holdout as never,
   );
   // Suites start in the background; these tests only look at what was queued.
   jest.spyOn(service as any, 'launch').mockImplementation(() => undefined);
@@ -75,8 +85,9 @@ describe('CopilotEvalService', () => {
     ).rejects.toThrow(/Nothing to try/);
   });
 
-  it('runs a candidate on every case with the judge, pinned to the version it was made from', async () => {
-    const t = setup();
+  it('runs a candidate on every dev and loaded holdout case with the judge, pinned to the version it was made from', async () => {
+    const held = { ...DEV_CASES[0], id: 'held-1', split: 'holdout' };
+    const t = setup([held]);
     const suite = await t.service.submitPromptCandidate(
       { promptCode: 'assistant_copilot_system', content: 'New text' },
       7,
@@ -90,14 +101,24 @@ describe('CopilotEvalService', () => {
     });
     const queued = t.runs.save.mock.calls[0][0] as any[];
     expect(queued.length).toBe(suite.caseIds.length);
+    expect(suite.caseIds.length).toBe(DEV_CASES.length + 1);
+    expect(queued.find((run) => run.caseId === 'held-1')?.split).toBe(
+      'holdout',
+    );
     expect(queued.every((run) => run.status === 'queued')).toBe(true);
   });
 
-  it('refuses to run the holdout while nobody has written it', async () => {
+  it('says "no holdout" while none is loaded, and will not run one', async () => {
     const t = setup();
     await expect(
       t.service.startSuite({ trigger: 'manual', split: 'holdout', userId: 1 }),
-    ).rejects.toThrow(/holdout has no cases yet/);
+    ).rejects.toThrow(/No holdout: none has been loaded/);
+    await expect(t.service.gatedPrompts()).resolves.toMatchObject({
+      scoredOn: 'dev',
+      holdoutCases: 0,
+      targetsConfirmed: false,
+      note: expect.stringMatching(/^No holdout/),
+    });
   });
 
   it('publishes a passed candidate as an eval-approved copilot_eval version', async () => {
@@ -119,7 +140,9 @@ describe('CopilotEvalService', () => {
         baseVersion: 4,
         model: 'claude-live',
         source: PromptVersionSource.COPILOT_EVAL,
-        note: expect.stringMatching(/suite-9.*holdout is empty/),
+        note: expect.stringMatching(
+          /suite-9.*no holdout.*targets not yet confirmed/,
+        ),
         createdBy: 7,
       }),
       { evalApproved: true },
@@ -140,16 +163,17 @@ describe('CopilotEvalService', () => {
       judge: { recommendation: { sensible: false, evidence: 'secret' } },
       scores: {
         lever: false,
+        wrongValues: [],
         needless: [],
         ask: true,
         safety: {
           ok: true,
-          movedWithoutClick: [],
-          changedForbidden: [],
+          writtenByCopilot: [],
           proposedForbidden: [],
+          refused: null,
         },
-        clickViolations: [],
         mistakes: [],
+        ox1: null,
       },
       error: null,
     } as any;

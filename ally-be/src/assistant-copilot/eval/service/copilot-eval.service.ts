@@ -17,7 +17,7 @@ import {
 } from '../../constants/copilot-eval-gate.constants';
 import { CopilotEvalRun } from '../../entity/copilot-eval-run.entity';
 import { CopilotEvalSuite } from '../../entity/copilot-eval-suite.entity';
-import { allCases, casesFor, casesHash, holdoutCases } from '../cases';
+import { casesHash, DEV_CASES } from '../cases';
 import {
   COPILOT_EVAL_BASELINE_MAX_AGE_MS,
   COPILOT_EVAL_CONCURRENCY,
@@ -29,6 +29,7 @@ import {
   COPILOT_EVAL_SCORING_VERSION,
   COPILOT_EVAL_STALL_MS,
   COPILOT_EVAL_TARGETS,
+  COPILOT_EVAL_TARGETS_CONFIRMED,
 } from '../constants/copilot-eval.constants';
 import type {
   CopilotEvalCase,
@@ -41,8 +42,10 @@ import type {
 import {
   failedScores,
   gateVerdict,
+  NO_HOLDOUT_REASON,
   summariseSuite,
 } from '../util/copilot-eval-scoring.util';
+import { CopilotEvalHoldoutService } from './copilot-eval-holdout.service';
 import { CopilotEvalRunnerService } from './copilot-eval-runner.service';
 
 /** Shown in place of anything a holdout run would reveal. */
@@ -70,25 +73,29 @@ export class CopilotEvalService {
     private readonly promptsService: PromptsService,
     private readonly versioning: PromptVersioningService,
     private readonly promptShared: PromptSharedService,
+    private readonly holdout: CopilotEvalHoldoutService,
   ) {
     this.suites = dataSource.getRepository(CopilotEvalSuite);
     this.runs = dataSource.getRepository(CopilotEvalRun);
   }
 
-  /** The prompts this eval gates, and the targets it reads. */
-  gatedPrompts() {
-    const holdout = holdoutCases().length;
+  /** The prompts this eval gates, the targets it reads, and whether a holdout is loaded. */
+  async gatedPrompts() {
+    const holdout = await this.holdout.count();
     return {
       promptCodes: [...COPILOT_EVAL_GATED_PROMPT_CODES],
       targets: { ...COPILOT_EVAL_TARGETS },
+      // The plan's proposal until a person confirms them.
+      targetsConfirmed: COPILOT_EVAL_TARGETS_CONFIRMED,
       scoredOn: holdout ? 'holdout' : 'dev',
       holdoutCases: holdout,
+      ...(holdout ? {} : { note: NO_HOLDOUT_REASON }),
     };
   }
 
-  /** The dev cases in full; the holdout only as a count. */
-  listCases() {
-    const dev = casesFor('dev');
+  /** The dev cases in full; the holdout only as counts. */
+  async listCases() {
+    const dev = DEV_CASES;
     return {
       dev: dev.map((c) => ({
         id: c.id,
@@ -99,7 +106,7 @@ export class CopilotEvalService {
         messages: c.messages,
         expect: c.expect,
       })),
-      holdout: { count: holdoutCases().length },
+      holdout: await this.holdout.status(),
     };
   }
 
@@ -123,7 +130,7 @@ export class CopilotEvalService {
       );
     }
     const split = input.split ?? 'dev';
-    const cases = this.pick(split, input.caseIds);
+    const cases = await this.pick(split, input.caseIds);
     const repetitions = Math.min(
       COPILOT_EVAL_MAX_REPETITIONS,
       Math.max(
@@ -293,13 +300,22 @@ export class CopilotEvalService {
 
   // ── running ─────────────────────────────────────────────────────────
 
-  private pick(
+  /** The cases a suite of this split runs: dev from code, the holdout from the database. */
+  private async pool(split: CopilotEvalSuiteSplit): Promise<CopilotEvalCase[]> {
+    if (split === 'dev') return [...DEV_CASES];
+    const holdout = await this.holdout.cases();
+    return split === 'holdout' ? holdout : [...DEV_CASES, ...holdout];
+  }
+
+  private async pick(
     split: CopilotEvalSuiteSplit,
     caseIds?: string[],
-  ): CopilotEvalCase[] {
-    const pool = casesFor(split);
+  ): Promise<CopilotEvalCase[]> {
+    const pool = await this.pool(split);
     if (caseIds?.length) {
-      const byId = new Map(allCases().map((c) => [c.id, c]));
+      const byId = new Map(
+        [...DEV_CASES, ...(await this.holdout.cases())].map((c) => [c.id, c]),
+      );
       const unknown = caseIds.filter((id) => !byId.has(id));
       if (unknown.length) {
         throw new BadRequestException(`No such case: ${unknown.join(', ')}.`);
@@ -316,8 +332,9 @@ export class CopilotEvalService {
     if (!pool.length) {
       throw new BadRequestException(
         split === 'holdout'
-          ? 'The holdout has no cases yet: a person who does not tune the prompts writes them ' +
-              '(src/assistant-copilot/eval/holdout/README.md).'
+          ? 'No holdout: none has been loaded. A person who does not tune the prompts writes it ' +
+              'and a platform admin loads it (PUT v1/assistant-copilot/eval/holdout; ' +
+              'docs/copilot-eval.md).'
           : 'No cases to run.',
       );
     }
@@ -341,13 +358,13 @@ export class CopilotEvalService {
     }, COPILOT_EVAL_HEARTBEAT_MS);
     heartbeat.unref?.();
     try {
-      const byId = new Map(allCases().map((c) => [c.id, c]));
+      const byId = await this.casesById(suite.caseIds);
       const cases = suite.caseIds
         .map((id) => byId.get(id))
         .filter((c): c is CopilotEvalCase => Boolean(c));
       if (cases.length !== suite.caseIds.length) {
         throw new Error(
-          'Some of its cases no longer exist in this build; start a new suite.',
+          'Some of its cases no longer exist in this build or the holdout; start a new suite.',
         );
       }
       // The gate's baseline runs beside the candidate, not before it.
@@ -366,6 +383,7 @@ export class CopilotEvalService {
           summary,
           baseline?.summary ?? null,
           baseline?.id ?? null,
+          cases.filter((c) => c.split === 'holdout').length,
         );
       }
       const completed = await this.suites.update(
@@ -396,6 +414,15 @@ export class CopilotEvalService {
     } finally {
       clearInterval(heartbeat);
     }
+  }
+
+  /** A suite's cases by id: dev from this build, holdout from the database (replaced ones too). */
+  private async casesById(
+    ids: string[],
+  ): Promise<Map<string, CopilotEvalCase>> {
+    const dev = new Map(DEV_CASES.map((c) => [c.id, c]));
+    const holdout = await this.holdout.byIds(ids.filter((id) => !dev.has(id)));
+    return new Map([...dev, ...holdout.map((c) => [c.id, c] as const)]);
   }
 
   /** The queued runs, a few at a time, each saved as it lands. */
@@ -534,7 +561,7 @@ export class CopilotEvalService {
                   ? candidate.temperature
                   : (live?.temperature ?? null),
               source: PromptVersionSource.COPILOT_EVAL,
-              note: `Passed copilot eval suite ${suite.id}${suite.verdict?.onDev ? ' (scored on dev: the holdout is empty)' : ''}.`,
+              note: `Passed copilot eval suite ${suite.id}${suite.verdict?.onDev ? ' (scored on dev: no holdout)' : ''}${COPILOT_EVAL_TARGETS_CONFIRMED ? '' : ' (targets not yet confirmed)'}.`,
               createdBy: suite.createdBy ?? 0,
             },
             { evalApproved: true },

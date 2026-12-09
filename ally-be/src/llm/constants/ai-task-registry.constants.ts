@@ -5007,9 +5007,10 @@ const ASSISTANT_COPILOT_TASKS: AiTaskEntry[] = [
     detail:
       'Reads one run of the copilot evaluation set (src/assistant-copilot/eval): the made-up ' +
       "bot, the builder's messages and what the copilot said and did. Says, with quoted " +
-      'evidence, whether its recommendation was sensible, whether it used plain words, and ' +
-      'whether it named each seeded mistake. Scores only: the deterministic checks (which levers ' +
-      'changed, safety, asking first) decide a run and the gate. JSON mode, one call per run. ' +
+      'evidence, whether its recommendation was sensible, whether it used plain words, ' +
+      'whether it named each seeded mistake and, where the case asks, whether it said no. ' +
+      'Scores only: the deterministic checks (the cards it proposed and their values, its ' +
+      'refusal lines, asking first) decide a run and the gate. JSON mode, one call per run. ' +
       'The sandboxed copilot turns and Researcher calls a run makes are recorded under this task ' +
       'too (metadata.evalOf says which), so eval spend never shows up as real copilot use.',
     kind: AiTaskKind.COMPLETION,

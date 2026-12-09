@@ -8,11 +8,3 @@ export const dev = (
   ...input,
   split: 'dev',
 });
-
-/**
- * A holdout case. Only for `holdout/holdout.cases.ts`, written by someone who does not tune the
- * copilot's prompts (see the README there).
- */
-export const holdout = (
-  input: Omit<CopilotEvalCase, 'split'>,
-): CopilotEvalCase => ({ ...input, split: 'holdout' });

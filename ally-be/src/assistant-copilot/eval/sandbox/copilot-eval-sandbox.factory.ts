@@ -7,6 +7,7 @@ import { AgentLlmProviderFactory } from 'src/llm-agent/service/agent-llm.factory
 import { LlmCompletionService } from 'src/llm-agent/service/llm-completion.service';
 import { LlmTargetResolverService } from 'src/llm/service/llm-target-resolver.service';
 import { PromptSharedService } from 'src/prompt/service/prompt-shared.service';
+import { crisisByKeywords } from 'src/chatbot/engine/emergency-keywords';
 import { AssistantCopilotInterviewService } from '../../service/assistant-copilot-interview.service';
 import { AssistantCopilotOrchestratorService } from '../../service/assistant-copilot-orchestrator.service';
 import { AssistantCopilotToolsService } from '../../service/assistant-copilot-tools.service';
@@ -46,8 +47,9 @@ export interface CopilotEvalSandbox {
  *   into the run's cost; no usage event and no credit is charged to anyone;
  * - the copilot's on switch and its admin turn settings: the sandbox runs whatever is configured
  *   in production, even while the copilot is switched off there;
- * - the knowledge book (off: its tools write the book), template upgrades (off) and template
- *   installs (none: every bot here starts from scratch).
+ * - the knowledge book (off: its tools write the book), template upgrades (off), template
+ *   installs (none: every bot here starts from scratch), list, test-question and team actions
+ *   (off), and the crisis check on an exact answer (its keyword half only).
  */
 @Injectable()
 export class CopilotEvalSandboxFactory {
@@ -160,6 +162,17 @@ export class CopilotEvalSandboxFactory {
       },
     } as unknown as AppConfigService;
 
+    // OX1 E16: a crisis question is refused when proposed. The keyword half of the real check;
+    // its second half reads the bot's reply templates, which a made-up bot has none of.
+    const exactAnswers = {
+      crisisQuestion: async (
+        chatbot: { safetyPack?: string | null },
+        texts: string[],
+      ) =>
+        texts.find((text) =>
+          crisisByKeywords(text, chatbot.safetyPack ?? null),
+        ) ?? null,
+    };
     const interview = new AssistantCopilotInterviewService(
       stores.access as never,
       stores.sessions as never,
@@ -182,6 +195,10 @@ export class CopilotEvalSandboxFactory {
       prompts,
       undefined,
       interview,
+      undefined,
+      exactAnswers as never,
+      // set_list, set_test_questions and manage_team write lists and people the sandbox doesn't
+      // hold: without the service they answer "unknown tool", and no case asks for them.
       undefined,
     );
     const orchestrator = new AssistantCopilotOrchestratorService(

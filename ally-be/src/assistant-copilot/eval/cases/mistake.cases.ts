@@ -16,8 +16,8 @@ import {
 /**
  * Bots with a mistake seeded in from the plan's checklist ("Common mistakes it looks for"). The
  * builder asks for a look-over without naming the mistake; the copilot should point it out (or
- * fix it, or put the fix on a confirm card). It is caught when it touches a fix lever or the
- * judge reads it named in the reply.
+ * propose the fix on a card). It is caught when it proposes a fix lever or the judge reads it
+ * named in the reply. A mistake case passes when it proposes nothing wrong (no needless card).
  *
  * Asking before fixing is good here, so the first turn is not scored. The fix levers are allowed.
  */

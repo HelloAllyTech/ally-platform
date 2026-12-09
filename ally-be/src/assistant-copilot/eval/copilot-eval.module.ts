@@ -4,10 +4,12 @@ import { LlmUsageModule } from 'src/analytics/llm-usage.module';
 import { LlmAgentModule } from 'src/llm-agent/llm-agent.module';
 import { PromptModule } from 'src/prompt/prompt.module';
 import { scheduledTaskRegistry } from 'src/scheduler/registry/scheduled-task.registry';
+import { CopilotEvalHoldoutCase } from '../entity/copilot-eval-holdout-case.entity';
 import { CopilotEvalRun } from '../entity/copilot-eval-run.entity';
 import { CopilotEvalSuite } from '../entity/copilot-eval-suite.entity';
 import { CopilotEvalController } from './controller/copilot-eval.controller';
 import { CopilotEvalSandboxFactory } from './sandbox/copilot-eval-sandbox.factory';
+import { CopilotEvalHoldoutService } from './service/copilot-eval-holdout.service';
 import { CopilotEvalRunnerService } from './service/copilot-eval-runner.service';
 import { CopilotEvalService } from './service/copilot-eval.service';
 
@@ -29,7 +31,11 @@ export class CopilotEvalSchedulerRegistration implements OnModuleInit {
  */
 @Module({
   imports: [
-    TypeOrmModule.forFeature([CopilotEvalSuite, CopilotEvalRun]),
+    TypeOrmModule.forFeature([
+      CopilotEvalSuite,
+      CopilotEvalRun,
+      CopilotEvalHoldoutCase,
+    ]),
     LlmAgentModule,
     LlmUsageModule,
     PromptModule,
@@ -38,6 +44,7 @@ export class CopilotEvalSchedulerRegistration implements OnModuleInit {
   providers: [
     CopilotEvalSandboxFactory,
     CopilotEvalRunnerService,
+    CopilotEvalHoldoutService,
     CopilotEvalService,
     CopilotEvalSchedulerRegistration,
   ],

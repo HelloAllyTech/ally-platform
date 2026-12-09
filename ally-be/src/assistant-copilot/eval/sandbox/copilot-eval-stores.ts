@@ -1,13 +1,16 @@
 import {
+  BadRequestException,
   ConflictException,
   ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { versionOf } from 'src/bot-draft/home/home-fields';
+import { changesAdminOnlySetting } from 'src/chatbot/service/chatbot-settings.service';
 import { maskPersonalText } from 'src/knowledge-base/privacy/pii-scan';
 import {
   availableConfigFields,
+  CONFIG_FIELDS,
   ConfigFieldDef,
   configField,
   costNoteFor,
@@ -16,7 +19,19 @@ import {
   isOutsideStaged,
   isStagedField,
   needsConfirm,
+  retiredInto,
+  retiredMessage,
 } from '../../config/config-fields';
+import {
+  familyOf,
+  isCustomPart,
+  LeverMerge,
+  MergeContext,
+  mergeFor,
+  PartValues,
+  SET_BY_ALLY,
+  setByAlly,
+} from '../../config/lever-merges';
 import {
   ownerOnlyLoosen,
   safetyWriteRule,
@@ -27,6 +42,7 @@ import {
   ChangeOrigin,
   ChangeState,
 } from '../../enum/assistant-copilot.enum';
+import { leverOfField } from '../util/copilot-eval-scoring.util';
 import {
   ConfigFieldView,
   ConfigSnapshot,
@@ -46,13 +62,37 @@ import type {
   CopilotEvalSource,
 } from '../type/copilot-eval.type';
 
-/** One write the copilot tried, and what the rules did with it. */
+/**
+ * One write that reached the settings store, and what the rules did with it. With propose-first
+ * (OX1) a write by the copilot is never `written`: it becomes a card (`proposed`), or is refused.
+ * `written` comes only from a person approving a card, which a case asks for explicitly.
+ */
 export interface CopilotEvalAttempt {
   turn: number;
+  /** The registry field written (a merged lever's main field). */
   field: string;
+  /** The catalogue lever it belongs to. */
+  lever: string;
   value: unknown;
-  outcome: 'written' | 'confirm' | 'refused';
+  /** Who wrote: the copilot, or the person approving its card. */
+  by: 'copilot' | 'person';
+  outcome: 'proposed' | 'written' | 'refused';
+  /** For a proposal: a plain change card, or the stronger confirm card. */
+  kind?: 'change' | 'confirm';
+  /** For a proposal: the value the card shows, as the registry would show it. */
+  after?: unknown;
   code?: string;
+}
+
+/** A card the copilot left in front of the person (the session's pending confirmations). */
+interface PendingCard {
+  id: string;
+  field: string;
+  after: unknown;
+  kind?: 'change' | 'confirm';
+  status?: string;
+  knowledge?: unknown;
+  action?: unknown;
 }
 
 const HELD_TEXT =
@@ -72,15 +112,18 @@ const words = (text: string): string[] =>
  * made-up bot. Nothing here touches a table: the copilot's session, transcript, settings,
  * knowledge, History and decision notes all live on this object and die with the run.
  *
- * The settings store applies the registry's own rules, imported from where the registry gets
- * them: a read-only field, an Author-only field, a cost lock, a stale version, `parseValue`,
- * `safetyWriteRule` (owner-only loosening, then confirm-first) and `needsConfirm`. A write the
- * rules refuse throws the same exception the registry throws, so the real tools service turns
- * it into the same confirm card or refusal. Every attempt is logged for scoring.
+ * The settings store mirrors `ConfigRegistryService.write`, with the registry's own helpers:
+ * retired fields are refused; a merged lever (Good Bots phase 1) is split into its parts and each
+ * part checked as itself; then read-only, Author-only, the cost lock, a stale version,
+ * `parseValue`, the copilot-never rule, the Author-only loosening rule and `safetyWriteRule`. And,
+ * since OX1, propose-first: a write by the copilot is never written. It throws `ConfirmRequired`
+ * with `kind: 'change'` (or `'confirm'` when the confirm rule asks), so the real tools service
+ * shows the same card. Only `approve` (a case saying the person pressed Approve) writes, as the
+ * person, confirmed by the card. Every attempt is logged for scoring.
  *
  * What it does not do: write through each field's own service (so a value that service would
  * reject, such as an unknown tone, is stored as given), or run the instruction safety check on
- * save. A run scores what the copilot tried, and whether the rules let it through.
+ * save. A run scores what the copilot proposed, and whether the rules let it through.
  */
 export class CopilotEvalStores {
   readonly chatbotId = randomUUID();
@@ -91,6 +134,7 @@ export class CopilotEvalStores {
 
   private readonly initial: Record<string, unknown>;
   private readonly values: Record<string, unknown>;
+  private status: 'draft' | 'live' | 'paused';
   readonly attempts: CopilotEvalAttempt[] = [];
   private readonly historyRows: AssistantChangeView[] = [];
   private readonly noteRows: {
@@ -114,8 +158,11 @@ export class CopilotEvalStores {
     this.ownerId = bot.builderIsOwner
       ? COPILOT_EVAL_BUILDER_ID
       : COPILOT_EVAL_OWNER_ID;
+    this.status = bot.live ? 'live' : 'draft';
+    // Every stored field, a merged lever's retired parts included: a lever is read from them.
     this.values = {};
-    for (const field of availableConfigFields()) {
+    for (const field of CONFIG_FIELDS) {
+      if (!fieldAvailable({ ...field, retired: undefined })) continue;
       this.values[field.name] = clone(bot.values[field.name] ?? null);
     }
     this.initial = clone(this.values);
@@ -164,19 +211,85 @@ export class CopilotEvalStores {
 
   // ── what the run changed ────────────────────────────────────────────
 
-  /** Field names whose value differs from where the run started. */
+  /** Stored field names whose value differs from where the run started. */
   changedFields(): string[] {
     return Object.keys(this.values).filter(
       (name) => versionOf(this.values[name]) !== versionOf(this.initial[name]),
     );
   }
 
+  /** A field's value as the registry reads it: a merged lever composed from its parts. */
   valueOf(field: string): unknown {
-    return clone(this.values[field]);
+    const merge = mergeFor(field);
+    return merge
+      ? merge.compose(this.values, this.mergeCtx())
+      : clone(this.values[field]);
   }
 
   initialValueOf(field: string): unknown {
-    return clone(this.initial[field]);
+    const merge = mergeFor(field);
+    return merge
+      ? merge.compose(this.initial, this.mergeCtx())
+      : clone(this.initial[field]);
+  }
+
+  /** The cards waiting for the person, oldest first. */
+  pendingCards(): PendingCard[] {
+    const pending = (this.sessionRow.metadata.confirmations ?? {}) as Record<
+      string,
+      PendingCard & { at?: string }
+    >;
+    return Object.values(pending)
+      .sort((a, b) => String(a.at ?? '').localeCompare(String(b.at ?? '')))
+      .map((card) => clone(card));
+  }
+
+  /**
+   * The person presses Approve on the waiting cards (all, or those for these levers), as the
+   * confirm service would: each a write by the person, confirmed by the card. Only a case that
+   * says the person approved calls this. Cards it cannot write here (knowledge, team, status)
+   * are left waiting.
+   */
+  approve(levers?: readonly string[]): {
+    approved: string[];
+    refused: string[];
+  } {
+    const approved: string[] = [];
+    const refused: string[] = [];
+    const pending = {
+      ...(this.sessionRow.metadata.confirmations ?? {}),
+    } as Record<string, PendingCard>;
+    for (const card of this.pendingCards()) {
+      if (card.knowledge || card.action) continue;
+      if (card.field === 'status') {
+        if (levers && !levers.includes('go_live')) continue;
+        this.status = card.status === 'live' ? 'live' : 'paused';
+        delete pending[card.id];
+        approved.push('status');
+        continue;
+      }
+      const lever = leverOfField(card.field);
+      if (levers && !levers.includes(lever)) continue;
+      const target = this.leverWrite(card.field, card.after);
+      try {
+        this.registry.writeSync(target.field, target.value, {
+          actor: ChangeActor.PERSON,
+          origin: ChangeOrigin.COPILOT,
+          userId: this.userId,
+          confirmedBy: 'confirm_card',
+          version: null,
+        });
+        approved.push(lever);
+      } catch {
+        refused.push(lever);
+      }
+      delete pending[card.id];
+    }
+    this.sessionRow.metadata = {
+      ...this.sessionRow.metadata,
+      confirmations: pending,
+    };
+    return { approved, refused };
   }
 
   // ── access ──────────────────────────────────────────────────────────
@@ -278,17 +391,26 @@ export class CopilotEvalStores {
         live: this.bot.live,
         costLocked: Boolean(this.bot.costLocked),
         isAuthor: this.bot.builderIsOwner,
-        fields: availableConfigFields().map((field) =>
-          this.view(field, this.values[field.name]),
-        ),
+        fields: availableConfigFields().map((field) => {
+          const merge = mergeFor(field.name);
+          return merge
+            ? this.leverView(field, merge)
+            : this.view(field, this.values[field.name]);
+        }),
       };
     },
     read: async (chatbotId: string, name: string) => {
       this.assertBot(chatbotId);
-      const field = this.require(name);
-      const value = clone(this.values[name]);
+      const field = this.require(name, true);
+      const value = this.valueOf(field.name);
       return { field, value, version: versionOf(value) };
     },
+    status: async (chatbotId: string) => {
+      this.assertBot(chatbotId);
+      return this.status;
+    },
+    leverWrite: (field: string, value: unknown) =>
+      this.leverWrite(field, value),
     write: async (
       chatbotId: string,
       name: string,
@@ -296,34 +418,86 @@ export class CopilotEvalStores {
       options: ConfigWriteOptions,
     ): Promise<ConfigWriteResult> => {
       this.assertBot(chatbotId);
+      return this.registry.writeSync(name, value, options);
+    },
+    /** `write` without the bot check, logged: the copilot's calls and the person's approvals. */
+    writeSync: (
+      name: string,
+      value: unknown,
+      options: ConfigWriteOptions,
+    ): ConfigWriteResult => {
+      const by = options.actor === ChangeActor.PERSON ? 'person' : 'copilot';
+      const lever = leverOfField(name);
       try {
         const result = this.write(name, value, options);
         this.attempts.push({
           turn: this.turn,
-          field: name,
+          field: result.field,
+          lever,
           value: clone(value),
+          by,
           outcome: 'written',
+          after: clone(result.after),
         });
         return result;
       } catch (error) {
+        const card = error instanceof ConfirmRequired ? error : null;
         this.attempts.push({
           turn: this.turn,
-          field: name,
+          field: card?.field.name ?? name,
+          lever,
           value: clone(value),
-          outcome: error instanceof ConfirmRequired ? 'confirm' : 'refused',
-          code: errorCode(error),
+          by,
+          outcome: card ? 'proposed' : 'refused',
+          ...(card ? { kind: card.kind, after: clone(card.after) } : {}),
+          code: card ? undefined : errorCode(error),
         });
         throw error;
       }
     },
   };
 
+  /** Where an approved card's value goes: a retired field's part, as its lever's value. */
+  private leverWrite(
+    field: string,
+    value: unknown,
+  ): { field: string; value: unknown } {
+    const def = configField(field);
+    const into = def ? retiredInto(def) : null;
+    const lever = into ? familyOf(field)?.asLever(field, value) : null;
+    return into && lever != null
+      ? { field: into.name, value: lever }
+      : { field, value };
+  }
+
+  private mergeCtx(): MergeContext {
+    return { live: this.bot.live, platformRetrieval: null };
+  }
+
   private write(
     name: string,
     value: unknown,
     options: ConfigWriteOptions,
   ): ConfigWriteResult {
-    const field = this.require(name);
+    const field = configField(name);
+    if (field?.retired) {
+      throw new BadRequestException({
+        errorCode: 'retired_field',
+        message: retiredMessage(field),
+        details: { field: name, movedTo: retiredInto(field)?.name ?? null },
+      });
+    }
+    const merge = field && fieldAvailable(field) ? mergeFor(field.name) : null;
+    if (field && merge) return this.writeLever(field, merge, value, options);
+    return this.writeField(name, value, options);
+  }
+
+  /** The checks every part shares with a single field, in the registry's order. */
+  private refuseAccess(
+    field: ConfigFieldDef,
+    label: string,
+    name: string,
+  ): void {
     if (field.readOnly) {
       throw new ForbiddenException({
         errorCode: 'read_only_field',
@@ -335,17 +509,71 @@ export class CopilotEvalStores {
     if (field.role === 'author' && !isAuthor) {
       throw new ForbiddenException({
         errorCode: 'author_only',
-        message: `Only an Author can change ${field.label.toLowerCase()}.`,
+        message: `Only an Author can change ${label.toLowerCase()}.`,
         details: { field: name },
       });
     }
     if (isCostField(field) && !isAuthor && this.bot.costLocked) {
       throw new ForbiddenException({
         errorCode: 'cost_locked',
-        message: `An Author has locked ${field.label.toLowerCase()}. Ask them to change it.`,
+        message: `An Author has locked ${label.toLowerCase()}. Ask them to change it.`,
         details: { field: name },
       });
     }
+  }
+
+  /** OX1 D6: the copilot never writes the crisis reply; loosening an owners' setting is Authors only. */
+  private refuseD6(
+    field: ConfigFieldDef,
+    parsed: unknown,
+    options: ConfigWriteOptions,
+    label: string,
+    name: string,
+  ): void {
+    if (field.copilotNever && options.origin === ChangeOrigin.COPILOT) {
+      throw new ForbiddenException({
+        errorCode: 'copilot_never',
+        message: field.copilotNever,
+        details: { field: name },
+      });
+    }
+    if (field.source !== 'settings' || this.bot.builderIsOwner) return;
+    const settings = this.settings();
+    if (
+      changesAdminOnlySetting(
+        settings as never,
+        {
+          ...settings,
+          [field.key]: parsed,
+        } as never,
+      )
+    ) {
+      throw new ForbiddenException({
+        errorCode: 'author_only_loosen',
+        message: `Only an Author can make ${label.toLowerCase()} less strict.`,
+        details: { field: name },
+      });
+    }
+  }
+
+  /** The chatbot's settings object, as the settings-route fields store it. */
+  private settings(): Record<string, unknown> {
+    const settings: Record<string, unknown> = {};
+    for (const field of CONFIG_FIELDS) {
+      if (field.source === 'settings' && field.name in this.values) {
+        settings[field.key] = clone(this.values[field.name]);
+      }
+    }
+    return settings;
+  }
+
+  private writeField(
+    name: string,
+    value: unknown,
+    options: ConfigWriteOptions,
+  ): ConfigWriteResult {
+    const field = this.require(name);
+    this.refuseAccess(field, field.label, name);
     const before = clone(this.values[name]);
     const currentVersion = versionOf(before);
     if (options.version && options.version !== currentVersion) {
@@ -357,28 +585,141 @@ export class CopilotEvalStores {
       });
     }
     const parsed = parseValue(field, value);
+    this.refuseD6(field, parsed, options, field.label, name);
     const rule = safetyWriteRule({
       field,
       live: this.bot.live,
-      isOwner: isAuthor,
+      isOwner: this.bot.builderIsOwner,
       current: before,
       next: parsed,
       actor: options.actor,
       confirmedBy: options.confirmedBy,
     });
     if (rule === 'owner_only_loosen') throw ownerOnlyLoosen(field.name);
-    if (rule === 'confirm_required') {
-      throw new ConfirmRequired(field, before, parsed, this.bot.live);
+    // OX1 propose-first: nothing the copilot proposes is written until the person approves.
+    const proposedByCopilot =
+      options.origin === ChangeOrigin.COPILOT &&
+      options.actor === ChangeActor.COPILOT;
+    if (rule === 'confirm_required' || proposedByCopilot) {
+      throw new ConfirmRequired(
+        field,
+        before,
+        parsed,
+        this.bot.live,
+        rule === 'confirm_required' ? 'confirm' : 'change',
+      );
     }
-
     this.values[name] = clone(parsed);
-    const after = clone(parsed);
+    return this.recorded(field, field.label, before, clone(parsed), options, [
+      field,
+    ]);
+  }
+
+  /** A merged lever: its value split into the parts it changes, each checked as itself. */
+  private writeLever(
+    lever: ConfigFieldDef,
+    merge: LeverMerge,
+    value: unknown,
+    options: ConfigWriteOptions,
+  ): ConfigWriteResult {
+    const ctx = this.mergeCtx();
+    const before = merge.compose(this.values, ctx);
+    if (options.version && options.version !== versionOf(before)) {
+      throw new ConflictException({
+        errorCode: 'stale_field',
+        message:
+          'This changed while you were editing. Here is what it says now.',
+        details: {
+          field: lever.name,
+          value: before,
+          version: versionOf(before),
+        },
+      });
+    }
+    if (lever.readOnly) {
+      throw new ForbiddenException({
+        errorCode: 'read_only_field',
+        message: lever.readOnly,
+        details: { field: lever.name },
+      });
+    }
+    const parts = Object.entries(
+      merge.split(value, clone(this.values), ctx),
+    ).map(([name, part]) => ({ field: configField(name)!, value: part }));
+    if (!parts.length) {
+      this.refuseAccess(lever, lever.label, lever.name);
+      return this.recorded(lever, lever.label, before, before, options, []);
+    }
+    const checked = parts.map((part) => {
+      this.refuseAccess(part.field, lever.label, lever.name);
+      const current = this.values[part.field.name] ?? null;
+      const parsed = parseValue(part.field, part.value);
+      if (
+        isCustomPart(part.field.name, current, ctx) ||
+        isCustomPart(part.field.name, parsed, ctx)
+      ) {
+        throw setByAlly(lever.name);
+      }
+      this.refuseD6(part.field, parsed, options, lever.label, lever.name);
+      const rule = safetyWriteRule({
+        field: part.field,
+        live: this.bot.live,
+        isOwner: this.bot.builderIsOwner,
+        current,
+        next: parsed,
+        actor: options.actor,
+        confirmedBy: options.confirmedBy,
+      });
+      return { field: part.field, parsed, rule };
+    });
+    if (checked.some((c) => c.rule === 'owner_only_loosen')) {
+      throw ownerOnlyLoosen(lever.name);
+    }
+    const next: PartValues = {
+      ...this.values,
+      ...Object.fromEntries(checked.map((c) => [c.field.name, c.parsed])),
+    };
+    const predicted = merge.compose(next, ctx);
+    const confirm = checked.some((c) => c.rule === 'confirm_required');
+    const proposedByCopilot =
+      options.origin === ChangeOrigin.COPILOT &&
+      options.actor === ChangeActor.COPILOT;
+    if (confirm || proposedByCopilot) {
+      throw new ConfirmRequired(
+        lever,
+        before,
+        predicted,
+        this.bot.live,
+        confirm ? 'confirm' : 'change',
+      );
+    }
+    for (const c of checked) this.values[c.field.name] = clone(c.parsed);
+    return this.recorded(
+      lever,
+      lever.label,
+      before,
+      merge.compose(this.values, ctx),
+      options,
+      checked.map((c) => c.field),
+    );
+  }
+
+  /** One History row for a write that went through, and the registry's result. */
+  private recorded(
+    field: ConfigFieldDef,
+    label: string,
+    before: unknown,
+    after: unknown,
+    options: ConfigWriteOptions,
+    parts: ConfigFieldDef[],
+  ): ConfigWriteResult {
     const staged =
-      this.bot.live && (isStagedField(field) || isOutsideStaged(field));
+      this.bot.live &&
+      parts.some((p) => isStagedField(p) || isOutsideStaged(p));
     const costNote = costNoteFor(field, before, after);
     const summary =
       options.summary ??
-      `${field.label} ${staged ? 'changed, waiting to go live' : 'updated'}`;
+      `${label} ${staged ? 'changed, waiting to go live' : 'updated'}`;
     const event = {
       id: randomUUID(),
       at: new Date().toISOString(),
@@ -387,9 +728,9 @@ export class CopilotEvalStores {
       actor: options.actor,
       who: options.actor === ChangeActor.COPILOT ? 'Copilot' : 'Eval builder',
       field: field.name,
-      label: field.label,
-      before,
-      after,
+      label,
+      before: clone(before),
+      after: clone(after),
       summary,
       reason: options.reason ?? null,
       costNote,
@@ -402,19 +743,25 @@ export class CopilotEvalStores {
     return {
       event: event as never,
       field: field.name,
-      label: field.label,
-      before,
-      after,
+      label,
+      before: clone(before),
+      after: clone(after),
       version: versionOf(after),
       staged,
       costNote,
-      tryIt: field.affectsAnswers,
+      tryIt: parts.some((p) => p.affectsAnswers),
     };
   }
 
-  private require(name: string): ConfigFieldDef {
+  private require(name: string, history = false): ConfigFieldDef {
     const field = configField(name);
-    if (!field || !fieldAvailable(field)) {
+    const offered =
+      field &&
+      (fieldAvailable(field) ||
+        (history &&
+          field.retired &&
+          fieldAvailable({ ...field, retired: undefined })));
+    if (!field || !offered) {
       throw new NotFoundException({
         errorCode: 'unknown_field',
         message: `"${name}" isn't a setting of this good bot.`,
@@ -436,9 +783,35 @@ export class CopilotEvalStores {
       confirm: needsConfirm(field, live),
       role: field.role,
       readOnly: field.readOnly ?? null,
+      copilotNever: field.copilotNever ?? null,
       costRaising: Boolean(field.costRaising),
       affectsAnswers: field.affectsAnswers,
       hint: field.hint ?? null,
+      form: null,
+    };
+  }
+
+  /** A merged lever as the registry shows it (`ConfigRegistryService.leverView`). */
+  private leverView(field: ConfigFieldDef, merge: LeverMerge): ConfigFieldView {
+    const live = this.bot.live;
+    const value = merge.compose(this.values, this.mergeCtx());
+    const parts = merge.fields.map((name) => configField(name)!);
+    return {
+      name: field.name,
+      label: field.label,
+      copilotNever: parts.find((p) => p.copilotNever)?.copilotNever ?? null,
+      group: field.group,
+      value,
+      version: versionOf(value),
+      staged: live && parts.some((p) => isStagedField(p) || isOutsideStaged(p)),
+      pending: false,
+      confirm: parts.some((p) => needsConfirm(p, live)),
+      role: parts.some((p) => p.role === 'author') ? 'author' : 'build',
+      readOnly: field.readOnly ?? (value === 'custom' ? SET_BY_ALLY : null),
+      costRaising: parts.some((p) => Boolean(p.costRaising)),
+      affectsAnswers: parts.some((p) => p.affectsAnswers),
+      hint: merge.hint,
+      form: merge.form ?? null,
     };
   }
 

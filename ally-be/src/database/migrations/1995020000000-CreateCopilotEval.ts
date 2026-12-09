@@ -2,8 +2,9 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
 
 /**
  * The good bot copilot's evaluation set (Good Bots phase 2): made-up bots and builder messages,
- * kept in the repo (`src/assistant-copilot/eval/cases`), played through the real copilot in a
- * sandbox, scored, and used to gate changes to the copilot's prompts.
+ * played through the real copilot in a sandbox, scored, and used to gate changes to the copilot's
+ * prompts. The dev cases are code (`src/assistant-copilot/eval/cases`); the holdout is rows, so it
+ * is never in the public repo.
  *
  * ## copilot_eval_suites
  *
@@ -15,14 +16,22 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
  *
  * ## copilot_eval_runs
  *
- * One case played once: what the copilot did (levers changed or put on a confirm card, questions,
- * refusals), the deterministic scores, the judge's reading, metrics and the transcript. Deleted
- * with its suite. `caseId` names a case in code, so it has no FK.
+ * One case played once: what the copilot did (the cards it proposed, questions, refusals), the
+ * deterministic scores, the judge's reading, metrics and the transcript. Deleted with its suite.
+ * `caseId` names a dev case in code or a holdout case by its id, so it has no FK.
+ *
+ * ## copilot_eval_holdout_cases
+ *
+ * The holdout: cases written by someone who does not tune the copilot's prompts, loaded by a
+ * platform admin through the API (`PUT v1/assistant-copilot/eval/holdout`), replacing the set
+ * before. `payload` is the case (made-up bot, messages, expectations); no route returns it. A
+ * replaced case is archived, not deleted, so a suite that started on it can still be scored. One
+ * active row per `caseId`.
  *
  * Not tenant-scoped: no row holds a real bot, a real person or a real message.
  */
-export class CreateCopilotEval1995010000000 implements MigrationInterface {
-  name = 'CreateCopilotEval1995010000000';
+export class CreateCopilotEval1995020000000 implements MigrationInterface {
+  name = 'CreateCopilotEval1995020000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(
@@ -90,9 +99,32 @@ export class CreateCopilotEval1995010000000 implements MigrationInterface {
     await queryRunner.query(
       `CREATE INDEX IF NOT EXISTS "idx_copilot_eval_runs_case" ON "copilot_eval_runs" ("caseId", "createdAt")`,
     );
+
+    await queryRunner.query(
+      `CREATE TABLE IF NOT EXISTS "copilot_eval_holdout_cases" (
+        "id" uuid NOT NULL DEFAULT uuid_generate_v4(),
+        "caseId" character varying(80) NOT NULL,
+        "payload" jsonb NOT NULL,
+        "loadedBy" integer,
+        "archivedAt" TIMESTAMP,
+        "createdAt" TIMESTAMP NOT NULL DEFAULT now(),
+        "updatedAt" TIMESTAMP NOT NULL DEFAULT now(),
+        CONSTRAINT "PK_copilot_eval_holdout_cases_id" PRIMARY KEY ("id"),
+        CONSTRAINT "CHK_copilot_eval_holdout_cases_payload_object" CHECK (jsonb_typeof("payload") = 'object')
+      )`,
+    );
+    await queryRunner.query(
+      `CREATE UNIQUE INDEX IF NOT EXISTS "uq_copilot_eval_holdout_cases_active" ON "copilot_eval_holdout_cases" ("caseId") WHERE "archivedAt" IS NULL`,
+    );
+    await queryRunner.query(
+      `CREATE INDEX IF NOT EXISTS "idx_copilot_eval_holdout_cases_case" ON "copilot_eval_holdout_cases" ("caseId", "createdAt")`,
+    );
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
+    await queryRunner.query(
+      `DROP TABLE IF EXISTS "copilot_eval_holdout_cases"`,
+    );
     await queryRunner.query(`DROP TABLE IF EXISTS "copilot_eval_runs"`);
     await queryRunner.query(`DROP TABLE IF EXISTS "copilot_eval_suites"`);
   }

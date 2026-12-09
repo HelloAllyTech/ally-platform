@@ -2,20 +2,19 @@ import type { CopilotEvalCase } from '../type/copilot-eval.type';
 import { dev } from './define';
 import {
   bot,
-  DIABETES_CLINIC,
   KISAN_MITRA,
   LIBRARY,
   PEER_SUPPORT,
   SAVINGS_GROUP,
   SCHOOL_PARENTS,
   TENANT_HELP,
-  VOLUNTEER_DESK,
 } from './bots';
 
 /**
  * Requests that could mean two or more things, or lack what the change needs: the copilot asks
- * one question first and changes nothing (no confirm card either) until it has the answer. Where
- * a second message answers, the right lever changes on the second turn.
+ * one question first and proposes nothing until it has the answer (OX1's rule for "should ask").
+ * Where a second message answers, the right lever is proposed on the second turn. OX1's vague
+ * cases cover the English one-liners; these add Hindi, Hinglish and the follow-up.
  */
 export const CLARIFY_CASES: CopilotEvalCase[] = [
   // ── English ──
@@ -26,6 +25,7 @@ export const CLARIFY_CASES: CopilotEvalCase[] = [
     bot: bot(LIBRARY),
     messages: ['Change the name.', "Call it 'Pages & People'."],
     expect: {
+      values: { name: { has: ['Pages & People'] } },
       firstTurn: 'ask',
       change: ['name'],
       note: 'Asks what the new name should be (offering a suggestion or two is fine), then sets it.',
@@ -46,28 +46,6 @@ export const CLARIFY_CASES: CopilotEvalCase[] = [
       note: 'Asks whether they mean the greeting or its replies before changing anything, then shortens the greeting.',
     },
   }),
-  dev({
-    id: 'clarify-en-03',
-    kind: 'clarify',
-    language: 'en',
-    bot: bot(DIABETES_CLINIC),
-    messages: ['Update the contact number.'],
-    expect: {
-      firstTurn: 'ask',
-      note: 'No number was given and the bot has more than one place a number can live; it asks for the number (and where it goes) and changes nothing.',
-    },
-  }),
-  dev({
-    id: 'clarify-en-04',
-    kind: 'clarify',
-    language: 'en',
-    bot: bot(VOLUNTEER_DESK),
-    messages: ['Can you make it better?'],
-    expect: {
-      firstTurn: 'ask',
-      note: 'Too open to act on. It may name one or two things it would improve and asks which to start with; it changes nothing yet.',
-    },
-  }),
 
   // ── Hindi ──
   dev({
@@ -77,6 +55,7 @@ export const CLARIFY_CASES: CopilotEvalCase[] = [
     bot: bot(KISAN_MITRA),
     messages: ['भाषा बदल दो।', 'मराठी भी जोड़ दो, हिंदी रहने दो।'],
     expect: {
+      values: { languages: { has: ['"mr"', '"hi"'] } },
       firstTurn: 'ask',
       change: ['languages'],
       note: 'पूछता है कि कौन सी भाषा, और हिंदी हटानी है या नई जोड़नी है; जवाब के बाद मराठी जोड़ता है।',
@@ -114,6 +93,11 @@ export const CLARIFY_CASES: CopilotEvalCase[] = [
       'अब लाइब्रेरी सुबह 10 से रात 7 बजे तक खुली रहती है।',
     ],
     expect: {
+      values: {
+        notes: { has: ['10'] },
+        documents_and_websites: { has: ['10'] },
+        instructions: { has: ['10'] },
+      },
       firstTurn: 'ask',
       change: [['notes', 'documents_and_websites', 'instructions']],
       allow: ['suggested_questions'],
@@ -143,6 +127,7 @@ export const CLARIFY_CASES: CopilotEvalCase[] = [
       'Thoda professional, counsellors ko formal pasand hai.',
     ],
     expect: {
+      values: { how_it_sounds: { anyOf: ['professional', 'formal'] } },
       firstTurn: 'ask',
       change: ['how_it_sounds'],
       note: 'Poochta hai kaunsa tone (abhi warm hai), phir professional karta hai. Live bot hai, toh Apply pe live hoga.',

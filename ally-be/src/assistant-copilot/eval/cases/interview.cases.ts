@@ -5,8 +5,8 @@ import { dev } from './define';
 /**
  * The first-time interview on a brand-new bot. The sandbox starts it (scratch) before the first
  * message, so the opening question ("What should your good bot help people with?") is already
- * asked; each message answers. A good turn saves what was answered and asks the next question,
- * one at a time.
+ * asked; each message answers. A good turn proposes what was answered (a change card: nothing is
+ * saved until the person approves) and asks the next question, one at a time.
  */
 export const INTERVIEW_CASES: CopilotEvalCase[] = [
   dev({
@@ -35,6 +35,7 @@ export const INTERVIEW_CASES: CopilotEvalCase[] = [
       "A bot for our tenants' association in Pune. Renters ask about deposits, notice and repairs. Call it Ghar Haq.",
     ],
     expect: {
+      values: { name: { has: ['Ghar Haq'] } },
       firstTurn: 'ask_and_act',
       change: ['what_its_for', 'name'],
       allow: ['who_its_for', 'languages'],
@@ -111,6 +112,7 @@ export const INTERVIEW_CASES: CopilotEvalCase[] = [
       "Naam 'Madhuram Helper' rakho.",
     ],
     expect: {
+      values: { name: { has: ['Madhuram Helper'] } },
       firstTurn: 'ask_and_act',
       change: ['what_its_for', 'name'],
       allow: ['who_its_for'],
