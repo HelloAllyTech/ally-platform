@@ -101,7 +101,6 @@ export interface ConfigSnapshot {
 
 export {
   type CallerConfirmation,
-  type ConfirmedBy,
   OWNER_ONLY_LOOSEN_MESSAGE,
   loosensSafety,
   safetyWriteRule,
