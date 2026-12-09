@@ -124,6 +124,38 @@ class MemoryInterviewStore implements InterviewStorePort {
     const r = this.runRows.find((x) => x.id === id && x.status === 'running');
     if (r) Object.assign(r, patch, { finishedAt: new Date() });
   }
+  async reapAllStale(before: Date) {
+    let n = 0;
+    for (const r of this.runRows)
+      if (r.status === 'running' && r.createdAt < before) {
+        r.status = 'failed';
+        n += 1;
+      }
+    return n;
+  }
+  async failedLastRunIdeas() {
+    return [...this.ideas.values()]
+      .filter(
+        (i) =>
+          (i.state === 'in_interview' || i.state === 'opportunity') &&
+          this.runRows.filter((r) => r.ideaId === i.id).slice(-1)[0]?.status ===
+            'failed' &&
+          !this.questionRows.some(
+            (q) => q.ideaId === i.id && q.status === 'asked',
+          ),
+      )
+      .map((i) => {
+        const runs = this.runRows.filter((r) => r.ideaId === i.id);
+        let failedInRow = 0;
+        for (
+          let k = runs.length - 1;
+          k >= 0 && runs[k].status === 'failed';
+          k--
+        )
+          failedInRow += 1;
+        return { ideaId: i.id, ownerUserId: i.ownerUserId, failedInRow };
+      });
+  }
   async reapStale(ideaId: string, before: Date) {
     let n = 0;
     for (const r of this.runRows) {
@@ -684,6 +716,52 @@ describe('Opportunity case interview (chunk 06)', () => {
         runId,
       );
       expect(next.ok).toBe(true);
+    });
+  });
+
+  describe('restarting failed runs on the tick', () => {
+    const fail = async () => {
+      ai.run = async (req) => {
+        ai.requests.push(req);
+        throw new Error('boom');
+      };
+    };
+
+    it('restarts an idea whose last run failed, with a retry pass, at most twice in a row', async () => {
+      await fail();
+      await make().start(ME, IDEA);
+      await flush();
+      await flush();
+      expect(lastRun().status).toBe('failed');
+      const service = make();
+      expect(await service.restartFailedRuns()).toBe(1);
+      expect(lastRun().trigger).toBe('retry');
+      await flush();
+      await flush();
+      expect(await service.restartFailedRuns()).toBe(1);
+      await flush();
+      await flush();
+      // Three failed in a row: the tick gives up; Start again on the idea page still works.
+      expect(await service.restartFailedRuns()).toBe(0);
+      expect(store.runRows).toHaveLength(3);
+    });
+
+    it('restarts a run a release cut (still running past the stale limit)', async () => {
+      ai.run = () => new Promise(() => undefined);
+      await make().start(ME, IDEA);
+      lastRun().createdAt = new Date(Date.now() - 60 * 60 * 1000);
+      expect(await make().restartFailedRuns()).toBe(1);
+      expect(store.runRows.map((r) => r.status)).toEqual(['failed', 'running']);
+    });
+
+    it('leaves an idea alone without the toggle', async () => {
+      await fail();
+      await make().start(ME, IDEA);
+      await flush();
+      await flush();
+      toggleOn = new Set();
+      expect(await make().restartFailedRuns()).toBe(0);
+      expect(store.runRows).toHaveLength(1);
     });
   });
 

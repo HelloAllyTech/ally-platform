@@ -109,6 +109,15 @@ export interface InterviewStorePort {
   research(ideaId: string): Promise<ResearchFinding[]>;
   runs(ideaId: string, limit: number): Promise<RunRow[]>;
   run(runId: string): Promise<RunRow | null>;
+  /**
+   * Ideas In interview or an Opportunity whose latest run failed and that have no card waiting,
+   * with how many runs in a row have failed (the tick's restart cap).
+   */
+  /** Every run still `running` past `before`, on any idea, marked failed (the tick's sweep). */
+  reapAllStale?(before: Date): Promise<number>;
+  failedLastRunIdeas?(): Promise<
+    { ideaId: string; ownerUserId: number; failedInRow: number }[]
+  >;
   /** Null when another run is running on the idea (one writer per idea). */
   insertRun(row: NewRun): Promise<string | null>;
   finishRun(
@@ -469,6 +478,49 @@ export class InterviewStore implements InterviewStorePort {
     return rows.map((r) => ({
       ideaId: r.ideaId,
       ownerUserId: Number(r.ownerUserId),
+    }));
+  }
+
+  async reapAllStale(before: Date): Promise<number> {
+    const rows = await this.db.query(
+      `UPDATE "product_hub_interview_runs"
+          SET "status" = 'failed', "error" = 'Stopped without finishing.', "finishedAt" = now()
+        WHERE "status" = 'running' AND "createdAt" < $1
+        RETURNING "id"`,
+      [before],
+    );
+    return Array.isArray(rows?.[0]) ? rows[0].length : (rows?.length ?? 0);
+  }
+
+  async failedLastRunIdeas() {
+    const rows: {
+      ideaId: string;
+      ownerUserId: number;
+      failedInRow: number;
+    }[] = await this.db.query(
+      `WITH last AS (
+         SELECT DISTINCT ON (r."ideaId") r."ideaId", r."status"
+           FROM "product_hub_interview_runs" r
+          ORDER BY r."ideaId", r."createdAt" DESC
+       )
+       SELECT i."id" AS "ideaId", i."ownerUserId",
+              (SELECT COUNT(*) FROM "product_hub_interview_runs" f
+                WHERE f."ideaId" = i."id" AND f."status" = 'failed'
+                  AND f."createdAt" > COALESCE((SELECT MAX(o."createdAt") FROM "product_hub_interview_runs" o
+                                                 WHERE o."ideaId" = i."id" AND o."status" <> 'failed'),
+                                                '-infinity'::timestamptz))::int AS "failedInRow"
+         FROM "product_hub_ideas" i
+         JOIN last ON last."ideaId" = i."id" AND last."status" = 'failed'
+        WHERE i."state" IN ('in_interview', 'opportunity') AND i."archivedAt" IS NULL
+          AND NOT EXISTS (SELECT 1 FROM "product_hub_interview_questions" q
+                           WHERE q."ideaId" = i."id" AND q."status" = 'asked')
+        ORDER BY i."updatedAt" DESC
+        LIMIT 100`,
+    );
+    return rows.map((r) => ({
+      ideaId: r.ideaId,
+      ownerUserId: Number(r.ownerUserId),
+      failedInRow: Number(r.failedInRow),
     }));
   }
 

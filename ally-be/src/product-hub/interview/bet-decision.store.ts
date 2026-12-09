@@ -15,6 +15,8 @@ export interface BetDecisionRow extends BetDecisionFacts {
   decidedByUserId: number | null;
   decidedByName?: string | null;
   note: string | null;
+  /** When its one Needs you reminder went to the decider (null: not yet). */
+  remindedAt?: Date | null;
   createdAt: Date;
 }
 
@@ -45,6 +47,13 @@ export interface BetDecisionStorePort {
   get(id: string): Promise<HeldBetDecision | null>;
   /** Open decisions waiting on this person, on ideas still In interview, oldest first. */
   heldBy(userId: number): Promise<HeldBetDecision[]>;
+  /**
+   * Open decisions on ideas still In interview or an Opportunity, held by one of these people and
+   * not reminded yet, oldest first (the 15-minute tick's reminder pass).
+   */
+  unreminded(holderIds: number[]): Promise<HeldBetDecision[]>;
+  /** Stamps the one reminder; false when it isn't open, isn't theirs or was reminded already. */
+  markReminded(id: string, deciderUserId: number): Promise<boolean>;
   /** Null when one is already open or accepted for this piece and check. */
   insert(row: NewBetDecision): Promise<string | null>;
   /** Moves an open decision on; false when it isn't open any more. */
@@ -62,7 +71,7 @@ export const BET_DECISION_STORE = Symbol('BET_DECISION_STORE');
 
 const SELECT = `SELECT d."id", d."ideaId", d."ideaPieceId", d."runId", d."criterionKey", d."status",
     d."deciderUserId", du."name" AS "deciderName", d."reason", d."answerEvidenceIds",
-    d."decidedByUserId", bu."name" AS "decidedByName", d."note", d."decidedAt", d."createdAt"`;
+    d."decidedByUserId", bu."name" AS "decidedByName", d."note", d."decidedAt", d."remindedAt", d."createdAt"`;
 const JOINS = `FROM "product_hub_bet_decisions" d
     LEFT JOIN "users" du ON du."id" = d."deciderUserId"
     LEFT JOIN "users" bu ON bu."id" = d."decidedByUserId"`;
@@ -107,6 +116,33 @@ export class BetDecisionStore implements BetDecisionStorePort {
       [userId],
     );
     return rows.map((r) => ({ ...r, ownerUserId: Number(r.ownerUserId) }));
+  }
+
+  async unreminded(holderIds: number[]): Promise<HeldBetDecision[]> {
+    if (!holderIds.length) return [];
+    const rows: HeldBetDecision[] = await this.db.query(
+      `${HELD}
+        WHERE d."status" = 'open' AND d."remindedAt" IS NULL
+          AND d."deciderUserId" = ANY($1::int[]) AND i."state" IN ('in_interview', 'opportunity')
+        ORDER BY d."createdAt" ASC
+        LIMIT 200`,
+      [holderIds],
+    );
+    return rows.map((r) => ({
+      ...r,
+      ownerUserId: Number(r.ownerUserId),
+      deciderUserId: r.deciderUserId == null ? null : Number(r.deciderUserId),
+    }));
+  }
+
+  async markReminded(id: string, deciderUserId: number): Promise<boolean> {
+    const rows = await this.db.query(
+      `UPDATE "product_hub_bet_decisions" SET "remindedAt" = now()
+        WHERE "id" = $1 AND "status" = 'open' AND "deciderUserId" = $2 AND "remindedAt" IS NULL
+        RETURNING "id"`,
+      [id, deciderUserId],
+    );
+    return affected(rows) > 0;
   }
 
   async insert(row: NewBetDecision): Promise<string | null> {
