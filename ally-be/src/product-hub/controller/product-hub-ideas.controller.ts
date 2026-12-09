@@ -202,6 +202,19 @@ export class ProductHubIdeasController {
     return this.captures.close(req.user.id, id);
   }
 
+  @Delete(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    summary:
+      'Chunk 10i: delete one of my ideas for good, with its chat, answers and pieces. Never an Opportunity or an old Roadmap import',
+  })
+  async remove(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: AuthedRequest,
+  ) {
+    await this.captures.remove(req.user.id, id);
+  }
+
   @Post(':id/reopen')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Undo a close: back to Not started' })
