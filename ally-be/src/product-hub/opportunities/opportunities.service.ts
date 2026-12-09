@@ -694,6 +694,18 @@ export class OpportunitiesService {
     return { facts, mayAct, chooses };
   }
 
+  /** The people who may lead an Opportunity or be @mentioned: Hub-holding platform admins. */
+  async hubPeople() {
+    const ids = [...(await this.eligible())];
+    const names = await this.store.names(ids);
+    return ids
+      .map((userId) => ({ userId, name: names.get(userId) ?? null }))
+      .sort(
+        (a, b) =>
+          (a.name ?? '').localeCompare(b.name ?? '') || a.userId - b.userId,
+      );
+  }
+
   /** Whether this person may lead an Opportunity: the same people Make leader offers. */
   async mayLead(userId: number) {
     return (await this.eligible()).has(userId);

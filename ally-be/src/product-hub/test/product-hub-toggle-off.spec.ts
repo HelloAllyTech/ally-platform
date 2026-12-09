@@ -333,6 +333,7 @@ describe('Product Hub with the toggle off', () => {
         'removeLeader',
         'comments',
         'comment',
+        'people',
       ].sort(),
     );
     for (const route of routes) {

@@ -314,6 +314,12 @@ export class OpportunityLifecycleService {
     return this.opportunities.detail(userId, code);
   }
 
+  /** Who it can be handed over to, or @mention in a comment (Hub holders only). */
+  async people(userId: number, code: string) {
+    await this.opportunities.actor(userId, code);
+    return { people: await this.opportunities.hubPeople() };
+  }
+
   // ── Comments ─────────────────────────────────────────────────────────────────
 
   async comments(userId: number, code: string) {

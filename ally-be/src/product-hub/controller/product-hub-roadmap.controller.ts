@@ -230,6 +230,14 @@ export class ProductHubRoadmapController {
     return this.lifecycle.removeLeader(req.user.id, code);
   }
 
+  @Get(':code/people')
+  @ApiOperation({
+    summary: 'Who it can be handed to or @mention (Hub holders)',
+  })
+  people(@Req() req: AuthedRequest, @Param('code') code: string) {
+    return this.lifecycle.people(req.user.id, code);
+  }
+
   @Get(':code/comments')
   @ApiOperation({ summary: 'Its comments, oldest first' })
   comments(@Req() req: AuthedRequest, @Param('code') code: string) {
