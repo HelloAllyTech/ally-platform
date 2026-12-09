@@ -6,6 +6,7 @@ import { type HubUpdate, useGetHubNeedsYouQuery } from "@api/productHubNeedsYou"
 
 import { dayName, sinceCopy as c } from "../copy";
 import { hubPath } from "../hubRoutes";
+import { decisionTitle, splitNeeds } from "../needs-you/NeedsQueue";
 
 /** Updates that are things that moved without you; the rest are things for you to do. */
 const MOVED: HubUpdate["kind"][] = ["answered", "withdrawn", "opportunity", "leading"];
@@ -80,7 +81,12 @@ export const SinceAway: React.FC<{ className?: string }> = ({ className = "" }) 
   const { data } = useGetHubNeedsYouQuery();
   const groups = groupMoved(data?.updates ?? []);
   const fresh = groups.find(g => g.fresh)?.updates.length ?? 0;
-  const waiting = data?.items ?? [];
+  // Everything only I can answer, as Needs you counts it: questions, leader choices, bet decisions.
+  const waiting: { ideaTitle: string }[] = [
+    ...(data?.items ?? []),
+    ...splitNeeds(data).decisions.map(u => ({ ideaTitle: decisionTitle(u) ?? u.text })),
+    ...(data?.betDecisions ?? []),
+  ];
   const waitingTitles = waiting
     .slice(0, 2)
     .map(i => i.ideaTitle)

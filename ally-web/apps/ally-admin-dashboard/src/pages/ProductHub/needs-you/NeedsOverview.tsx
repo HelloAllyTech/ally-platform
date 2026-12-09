@@ -13,7 +13,7 @@ import {
   NEEDS_QUESTION_PARAM,
   decisionCode,
   decisionTitle,
-  isDecision,
+  splitNeeds,
 } from "./NeedsQueue";
 
 const age = (iso: string | null) => c.ago(iso).replace(" ago", "");
@@ -122,8 +122,7 @@ const Section: React.FC<{ title: React.ReactNode; children: React.ReactNode }> =
 export const NeedsOverview: React.FC<{ data: HubNeedsYou }> = ({ data }) => {
   const passed = data.items.filter(i => !i.sentBack);
   const back = data.items.filter(i => i.sentBack);
-  const decisions = data.updates.filter(isDecision);
-  const updates = data.updates.filter(u => !isDecision(u));
+  const { decisions, updates } = splitNeeds(data);
   const bets = data.betDecisions ?? [];
   const waiting = data.items.length + decisions.length + bets.length;
 

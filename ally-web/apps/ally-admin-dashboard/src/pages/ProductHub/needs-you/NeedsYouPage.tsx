@@ -16,7 +16,7 @@ import {
 import { needsYouCopy as c } from "../copy";
 import { DecisionView } from "./DecisionView";
 import { NeedsOverview } from "./NeedsOverview";
-import { NEEDS_DECISION_PARAM, NEEDS_QUESTION_PARAM, decisionCode, isDecision } from "./NeedsQueue";
+import { NEEDS_DECISION_PARAM, NEEDS_QUESTION_PARAM, decisionCode, splitNeeds } from "./NeedsQueue";
 import { linkButton, PassPanel, primaryButton, quietButton, SendBackPanel } from "./PassPanels";
 
 const initials = (name: string | null | undefined) =>
@@ -68,7 +68,7 @@ export const NeedsYouPage: React.FC = () => {
     );
 
   const items = data.items;
-  const decisions = data.updates.filter(isDecision);
+  const { decisions } = splitNeeds(data);
   const index = items.findIndex(i => i.id === params.get(NEEDS_QUESTION_PARAM));
   const open = index >= 0 ? items[index] : null;
   const decision = decisions.find(u => u.id === params.get(NEEDS_DECISION_PARAM)) ?? null;
@@ -103,7 +103,7 @@ export const NeedsYouPage: React.FC = () => {
             onSkip={() => go(NEEDS_QUESTION_PARAM, (items[index + 1] ?? items[0]).id)}
             onDone={() => after(open.id)}
           />
-        ) : items.length || data.updates.length || data.betDecisions?.length ? (
+        ) : items.length || decisions.length || data.updates.length || data.betDecisions?.length ? (
           <NeedsOverview data={data} />
         ) : (
           <AllClear />

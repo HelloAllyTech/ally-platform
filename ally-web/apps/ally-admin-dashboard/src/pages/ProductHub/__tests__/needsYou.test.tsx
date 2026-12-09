@@ -233,6 +233,49 @@ describe("NeedsYouPage", () => {
     expect(screen.queryByTestId("product-hub-held-question")).toBeNull();
   });
 
+  it("lists a leader choice that waits on me with no update written (audit #1)", () => {
+    api.data.current = {
+      ...page([]),
+      leaderDecisions: [
+        {
+          code: "OPP-9995",
+          ideaId: "i5",
+          title: "Cohort reports",
+          text: 'OPP-9995 "Cohort reports" needs a leader. You choose it.',
+          since: new Date().toISOString(),
+        },
+      ],
+    };
+    renderPage();
+    expect(screen.queryByTestId("product-hub-all-clear")).toBeNull();
+    expect(screen.getByTestId("needs-overview").textContent).toMatch(/1 waiting on you/);
+    expect(screen.getByText("Pick a leader for OPP-9995")).toBeTruthy();
+  });
+
+  it("shows a made choice's old update as news, not as a decision", () => {
+    api.data.current = {
+      ...page([]),
+      leaderDecisions: [],
+      updates: [
+        {
+          id: "u-old",
+          kind: "choose_leader",
+          ideaId: "i9",
+          questionId: null,
+          actorName: null,
+          opportunityId: "opp-2",
+          opportunityCode: "OPP-0150",
+          text: 'OPP-0150 "Quiz scores" needs a leader. You choose it.',
+          unread: false,
+          createdAt: new Date().toISOString(),
+        },
+      ],
+    };
+    renderPage();
+    expect(screen.queryByText("Pick a leader for OPP-0150")).toBeNull();
+    expect(screen.getByTestId("needs-overview").textContent).toMatch(/Nothing is waiting on you/);
+  });
+
   const decision = (over: Record<string, unknown> = {}) => ({
     id: "u-d",
     kind: "choose_leader",
