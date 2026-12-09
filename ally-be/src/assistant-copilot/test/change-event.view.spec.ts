@@ -89,11 +89,15 @@ describe('History rows', () => {
 
   it('an applied held change no longer says it is waiting to go live', () => {
     const held = event({
+      field: 'answerMode',
+      label: 'How it answers',
+      before: 'documents_only',
+      after: 'documents_and_general',
       summary: 'How it answers changed, waiting to go live',
       state: ChangeState.APPLIED,
     });
     expect(toView(held, new Map(), new Map()).summary).toBe(
-      'How it answers changed, now live',
+      'How it answers: Only its documents → Its documents, then general knowledge. Live now.',
     );
     expect(
       toView(
@@ -101,7 +105,71 @@ describe('History rows', () => {
         new Map(),
         new Map(),
       ).summary,
-    ).toBe('How it answers changed, waiting to go live');
+    ).toBe(
+      'How it answers: Only its documents → Its documents, then general knowledge. Waiting to go live.',
+    );
+  });
+
+  it('says every row in words, old ones too, from their stored before and after', () => {
+    const view = toView(event({}), new Map(), new Map([['tone', 'e1']]));
+    expect(view.summary).toBe('How it sounds: Warm → Formal. Live now.');
+    // The title shows the whole before and after: Details would repeat it.
+    expect(view.valuesInTitle).toBe(true);
+    const notes = toView(
+      event({
+        field: 'ownerNotes',
+        label: 'Notes it knows',
+        before: 'Our clinic opens at nine. '.repeat(4),
+        after: 'Our clinic opens at ten. '.repeat(4),
+        summary: 'Notes it knows updated',
+      }),
+      new Map(),
+      new Map(),
+    );
+    expect(notes.summary).toMatch(/^Notes it knows edited: “/);
+    expect(notes.valuesInTitle).toBe(false);
+  });
+
+  it('says who made each change, "You" for the reader', () => {
+    const names = new Map([[7, 'Asha']]);
+    const newest = new Map([['tone', 'e1']]);
+    expect(toView(event({}), names, newest, { viewerId: 7 }).by).toBe('You');
+    expect(toView(event({}), names, newest, { viewerId: 5 }).by).toBe('Asha');
+    expect(
+      toView(event({ origin: ChangeOrigin.COPILOT }), names, newest, {
+        viewerId: 7,
+      }).by,
+    ).toBe('The copilot, after you approved it');
+  });
+
+  it('an older change that was replaced went live; a draft’s changes are not live', () => {
+    const inForce = new Map([['tone', 'e2']]);
+    expect(
+      toView(event({ id: 'e1' }), new Map(), inForce, { inForce }).summary,
+    ).toBe('How it sounds: Warm → Formal. Went live.');
+    expect(
+      toView(event({ id: 'e2' }), new Map(), inForce, { inForce }).summary,
+    ).toBe('How it sounds: Warm → Formal. Live now.');
+    expect(
+      toView(event({}), new Map(), new Map(), { botLive: false }).summary,
+    ).toBe('How it sounds: Warm → Formal.');
+  });
+
+  it('never sends a secret’s value', () => {
+    const view = toView(
+      event({
+        field: 'apiKey',
+        label: 'API key',
+        before: 'sk-old',
+        after: 'sk-new',
+        summary: 'API key updated',
+      }),
+      new Map(),
+      new Map(),
+    );
+    expect(view.before).toBe('Hidden');
+    expect(view.after).toBe('Hidden');
+    expect(view.summary).not.toMatch(/sk-/);
   });
 
   it('labels knowledge "Live now" and staged settings "Waiting"', () => {
@@ -125,10 +193,13 @@ describe('History rows', () => {
     ).toBeNull();
     expect(
       summaryNow({
+        area: ChangeArea.KNOWLEDGE,
+        field: 'knowledge.chunk_added',
+        after: { text: 'Parking is free.' },
         summary: 'Added a passage, waiting to go live',
         state: ChangeState.APPLIED,
       }),
-    ).toBe('Added a passage, now live');
+    ).toBe('Added a passage: “Parking is free.” Live now.');
   });
 });
 

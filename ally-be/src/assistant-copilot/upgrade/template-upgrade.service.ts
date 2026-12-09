@@ -138,6 +138,8 @@ export class TemplateUpgradeService {
             // No confirm: no part an upgrade writes asks first, and one that did would be
             // refused here (and reported) rather than written without the person's click.
             summary: `${change.label}: upgraded to the guided-session version of ${source.name}`,
+            // The History says a template upgrade made it, started by this person.
+            via: 'template_upgrade',
           },
         );
         applied.push({

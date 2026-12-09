@@ -386,8 +386,10 @@ export class AssistantCopilotController {
   history(
     @Param('id', ParseUUIDPipe) id: string,
     @Query() query: ChangeHistoryQueryDto,
+    @CurrentUser() user: TokenUser,
   ) {
-    return this.changes.history(id, query);
+    // The reader's own changes say "You".
+    return this.changes.history(id, query, user?.id);
   }
 
   @Get(':id/change-history/waiting')

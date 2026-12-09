@@ -517,9 +517,8 @@ export class WorkingCopyService {
             label: configField(field)?.label ?? field,
             before: current ?? null,
             after: value ?? null,
-            summary: `${configField(field)?.label ?? field} ${
-              staged ? 'changed, waiting to go live' : 'updated'
-            }`,
+            // Said in words from the field, its before and after (change-sentence.ts).
+            botLive: ctx.live,
             state: staged ? ChangeState.WAITING : ChangeState.LIVE,
           } satisfies AssistantChangeInput);
         }

@@ -57,7 +57,8 @@ describe('approving an added passage (Good Bots phase 2)', () => {
       accepted: true,
       change: {
         staged: true,
-        summary: 'Added a passage, waiting to go live',
+        // The History's words; the card shows it is waiting beside them.
+        summary: 'Added a passage: “Parking is free.”',
       },
     });
   });
@@ -67,7 +68,7 @@ describe('approving an added passage (Good Bots phase 2)', () => {
     const out = await t.service.answer('bot', 'c1', true, 5);
     expect(out).toMatchObject({
       accepted: true,
-      change: { staged: false, summary: 'Added a passage' },
+      change: { staged: false, summary: 'Added a passage: “Parking is free.”' },
     });
   });
 

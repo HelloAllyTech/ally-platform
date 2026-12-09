@@ -87,6 +87,12 @@ export interface ConfigFieldDef {
    * still Undo and Restore, and a change already waiting on it still applies, as itself.
    */
   retired?: { into: string } | { cut: string };
+  /**
+   * Its value is a secret (a key, a token, a password): the History and the copilot never show
+   * it, only that it changed (`history/change-sentence.ts`). A part of a value whose key names a
+   * secret (`apiKey`, `accessToken` …) is hidden the same way without this mark.
+   */
+  secret?: boolean;
 }
 
 const wc = (
