@@ -236,3 +236,64 @@ describe("LeverField (Good Bots phase 1)", () => {
     await waitFor(() => expect(save).toHaveBeenCalledWith("thorough", "v1", false));
   });
 });
+
+/** Good Bots phase 2: the success measure, suggested while nothing is set. */
+const measure = (value: string | null): AssistantConfigField => ({
+  ...base,
+  name: "successMeasure",
+  label: "Success measure",
+  group: "settings",
+  value,
+  hint: "answered | booked, or null for the suggestion (booked)",
+  suggested: value === null ? { value: "booked", why: "It can add entries to a list." } : null,
+  form: [
+    {
+      key: null,
+      label: "Success measure",
+      kind: "choice",
+      choices: [
+        { value: "answered", label: "Answered" },
+        { value: "booked", label: "Booked" },
+      ],
+    },
+  ],
+});
+
+describe("LeverField: a suggested value (Good Bots phase 2)", () => {
+  it("shows the suggestion picked, says it is suggested and why, and Keep this sets it", async () => {
+    const save = vi.fn(async () => saved("v2", "booked"));
+    render(<LeverField field={measure(null)} disabledReason={null} save={save} />);
+    expect((screen.getByLabelText("Booked") as HTMLInputElement).checked).toBe(true);
+    expect(screen.getByTestId("ws-suggested-successMeasure").textContent).toContain(
+      "Suggested from what it's for. It can add entries to a list.",
+    );
+    expect(screen.queryByText("Custom")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Keep this" }));
+    await waitFor(() => expect(save).toHaveBeenCalledWith("booked", "v1", false));
+  });
+
+  it("saves another choice as usual, and says nothing of a suggestion once one is set", async () => {
+    const save = vi.fn(async () => saved("v2", "answered"));
+    const { unmount } = render(
+      <LeverField field={measure(null)} disabledReason={null} save={save} />,
+    );
+    fireEvent.click(screen.getByLabelText("Answered"));
+    await waitFor(() => expect(save).toHaveBeenCalledWith("answered", "v1", false));
+    unmount();
+    render(<LeverField field={measure("answered")} disabledReason={null} save={save} />);
+    expect(screen.queryByTestId("ws-suggested-successMeasure")).toBeNull();
+    expect((screen.getByLabelText("Answered") as HTMLInputElement).checked).toBe(true);
+  });
+
+  it("offers no Keep this while the form is locked", () => {
+    render(
+      <LeverField
+        field={measure(null)}
+        disabledReason="Only an Author can change this."
+        save={vi.fn()}
+      />,
+    );
+    expect(screen.getByTestId("ws-suggested-successMeasure")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Keep this" })).toBeNull();
+  });
+});

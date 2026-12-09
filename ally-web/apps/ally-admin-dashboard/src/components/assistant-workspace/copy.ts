@@ -123,6 +123,10 @@ export const WS = {
       `Change ${label.toLowerCase()}? This affects safety or who can use it.`,
     // COPY: needs approval. Good Bots phase 1: a reading level or model Ally set by hand.
     custom: "Custom",
+    // COPY: needs approval. Good Bots phase 2: nothing set yet, so the suggestion is used.
+    suggested: (why: string) => `Suggested from what it's for. ${why}`,
+    // COPY: needs approval
+    keepSuggested: "Keep this",
     // COPY: needs approval
     confirmYes: "Confirm",
     // COPY: needs approval
