@@ -2113,7 +2113,7 @@ describe('ConfigRegistryService: the success measure', () => {
     });
   });
 
-  it('waits for Apply on a live bot, like every change', async () => {
+  it('applies at once on a live bot: it reaches no one, only the Scorecard', async () => {
     const t = setup({ live: true });
     withLists(t, false);
     const result = await t.service.write(
@@ -2122,12 +2122,10 @@ describe('ConfigRegistryService: the success measure', () => {
       'answered',
       person,
     );
-    expect(result.staged).toBe(true);
-    expect(t.settings.updateChatbotSettings).not.toHaveBeenCalled();
-    expect(t.events[0]).toMatchObject({
-      field: 'successMeasure',
-      state: ChangeState.WAITING,
-    });
+    expect(result.staged).toBeFalsy();
+    expect(t.settings.updateChatbotSettings).toHaveBeenCalled();
+    expect(t.events[0]).toMatchObject({ field: 'successMeasure' });
+    expect(t.events[0].state).not.toBe(ChangeState.WAITING);
   });
 
   it('is proposed first by the copilot, on a change card', async () => {

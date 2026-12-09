@@ -65,6 +65,11 @@ export interface ConfigFieldDef {
   /** Read-only to the copilot, with the reason it gives. */
   readOnly?: string;
   /**
+   * Good Bots phase 2: it changes only what the bot's own team sees (its Scorecard), never what
+   * people chatting get, so on a live bot it applies at once instead of waiting for Apply.
+   */
+  reachesNoOne?: boolean;
+  /**
    * OX1 D6: a person may change it by hand, but the copilot never writes it (not even behind a
    * confirm card); it says why and points to the screen.
    */
@@ -357,6 +362,7 @@ export const CONFIG_FIELDS: ConfigFieldDef[] = [
   // to what this bot is offered and carries the suggestion; null goes back to the suggestion.
   setting('successMeasure', 'Success measure', 'settings', {
     hint: 'answered | booked | session_finished',
+    reachesNoOne: true,
   }),
 
   // CR4: per-person dollar limits are gone (the budget is shared equally among invited people);
@@ -475,12 +481,15 @@ export function needsConfirm(field: ConfigFieldDef, live: boolean): boolean {
  * answer-shaping settings waited; safety and access fields asked for a confirm and went live on
  * the click, and the rest (fixed messages, time zone, the bubble …) went live at once. They still
  * ask for their confirm, and then wait. What stays immediate: pausing and resuming the bot
- * (`setStatus`, outside the registry), read-only fields, and, once they exist, emergency Run mode
- * and a template's pushed safety fix. The whole table is in
+ * (`setStatus`, outside the registry), read-only fields, a setting that reaches no one
+ * (`reachesNoOne`: the success measure), and, once they exist, emergency Run mode and a template's
+ * pushed safety fix. The whole table is in
  * `ally-be/docs/good-bots-what-waits-for-apply.md`, which a test keeps true.
  */
 export function isOutsideStaged(field: ConfigFieldDef): boolean {
-  return field.source !== 'working_copy' && !field.readOnly;
+  return (
+    field.source !== 'working_copy' && !field.readOnly && !field.reachesNoOne
+  );
 }
 
 /** Cost-affecting settings an Author can lock (X2). */
