@@ -25,18 +25,6 @@ export const REVIEW_FIELDS = [
 ] as const;
 export type ReviewField = (typeof REVIEW_FIELDS)[number];
 
-/** Fields the Agent Builder can write again when a reviewer finds a problem in them. */
-export const REWRITABLE_REVIEW_FIELDS: ReadonlySet<ReviewField> = new Set([
-  'title',
-  'challenge_description',
-  'role_instruction',
-  'backstory',
-  'opening_statements',
-  'reminders',
-  'states',
-  'knowledge_sources',
-]);
-
 export type ReviewerKind = 'consistency' | 'safety';
 export type ReviewSeverity = 'blocking' | 'warning';
 
