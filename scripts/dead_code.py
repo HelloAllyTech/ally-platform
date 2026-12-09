@@ -20,6 +20,9 @@ So this script does three jobs:
 
     python3 scripts/dead_code.py                     # report, never fails
     python3 scripts/dead_code.py --check             # exit 1 on new findings (PR gate)
+    python3 scripts/dead_code.py --check --base origin/master
+                                                     # ...only those this branch ADDS: dead code
+                                                     # already on the base is reported, not blocking
     python3 scripts/dead_code.py --update-baseline   # accept the current state
     python3 scripts/dead_code.py --repo ally-ai      # one repo only
     python3 scripts/dead_code.py --publish           # weekly: send modules to the PM Agent
@@ -46,6 +49,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import urllib.request
 from collections import Counter
 from pathlib import Path
@@ -202,8 +206,54 @@ def scan(config: dict, only: str | None) -> list[dict]:
     return sorted((f for f in found if not is_ignored(f, rules)), key=lambda f: f["id"])
 
 
-def report(found: list[dict], baseline: set[str], only: str | None) -> tuple[str, list[dict]]:
+def scan_base(config: dict, only: str | None, ref: str) -> list[dict]:
+    """Scan `ref` (the PR's base) in a throwaway worktree, with the branch's own config.
+
+    The gate must blame a PR only for dead code the PR adds. Without this, one commit that
+    lands unused code on master turns every other PR red, whoever's it is. The worktree
+    borrows the branch's `node_modules` (a symlink), so knip needs no second install; the
+    scan uses the branch's config so an ignore added here covers both sides.
+    """
+    global ROOT
+    tmp = Path(tempfile.mkdtemp(prefix="dead-code-base-"))
+    wt = tmp / "base"
+    try:
+        subprocess.run(
+            ["git", "worktree", "add", "--detach", "-q", str(wt), ref],
+            cwd=ROOT, check=True, capture_output=True, text=True,
+        )
+        for nm in ROOT.glob("*/node_modules"):
+            (wt / nm.parent.name / "node_modules").symlink_to(nm)
+        for nm in [*ROOT.glob("*/apps/*/node_modules"), *ROOT.glob("*/libs/*/node_modules")]:
+            dest = wt / nm.relative_to(ROOT)
+            if dest.parent.exists() and not dest.exists():
+                dest.symlink_to(nm)
+        head, ROOT = ROOT, wt
+        try:
+            return scan(config, only)
+        finally:
+            ROOT = head
+    finally:
+        subprocess.run(["git", "worktree", "remove", "--force", str(wt)], cwd=ROOT, capture_output=True)
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def split_inherited(new: list[dict], base_found: list[dict], baseline: set[str]):
+    """Split new findings into (added by this branch, already new on the base)."""
+    on_base = {f["id"] for f in base_found if f["id"] not in baseline}
+    return [f for f in new if f["id"] not in on_base], [f for f in new if f["id"] in on_base]
+
+
+def report(
+    found: list[dict],
+    baseline: set[str],
+    only: str | None,
+    base_found: list[dict] | None = None,
+) -> tuple[str, list[dict]]:
     new = [f for f in found if f["id"] not in baseline]
+    inherited: list[dict] = []
+    if base_found is not None:
+        new, inherited = split_inherited(new, base_found, baseline)
     current = {f["id"] for f in found}
     # With --repo only that repo was scanned, so only its baseline entries can be "fixed".
     scoped = {i for i in baseline if not only or i.startswith(only + "|")}
@@ -228,6 +278,17 @@ def report(found: list[dict], baseline: set[str], only: str | None) -> tuple[str
             lines.append(f"- `{loc}` — {f['kind']} `{f['name']}`")
     else:
         lines.append("No new dead code.")
+    if inherited:
+        lines += [
+            "",
+            f"## Already on the base branch, not caused by this change ({len(inherited)})",
+            "",
+            "These do not block this PR. Whoever added them should delete them or give them an `ignore` with a `why`.",
+            "",
+        ]
+        for f in inherited:
+            loc = f"{f['path']}:{f['line']}" if f["line"] else f["path"]
+            lines.append(f"- `{loc}` — {f['kind']} `{f['name']}`")
     return "\n".join(lines) + "\n", new
 
 
@@ -312,6 +373,9 @@ def main() -> int:
     ap.add_argument("--check", action="store_true", help="exit 1 if there are new findings")
     ap.add_argument("--update-baseline", action="store_true")
     ap.add_argument("--repo", help="scan one repo only")
+    ap.add_argument(
+        "--base", help="git ref of the PR's base: with --check, only findings this branch adds fail"
+    )
     ap.add_argument("--publish", action="store_true", help="send modules to the PM Agent")
     args = ap.parse_args()
 
@@ -332,7 +396,9 @@ def main() -> int:
         publish(found, config)
         return 0
 
-    text, new = report(found, set(load_json(BASELINE_PATH, [])), args.repo)
+    baseline = set(load_json(BASELINE_PATH, []))
+    base_found = scan_base(config, args.repo, args.base) if args.base else None
+    text, new = report(found, baseline, args.repo, base_found)
     print(text)
     # Only repos marked `gate: true` can fail a PR; the rest report only until their
     # scanner has been tuned enough to trust.

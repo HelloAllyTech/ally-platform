@@ -152,5 +152,35 @@ class VultureUsagePathsTest(unittest.TestCase):
         self.assertFalse(dead_code.under("scripts/a.py", ["app"]))
 
 
+class BaseAwareGateTest(unittest.TestCase):
+    """--base: a PR fails only for dead code it adds, not for dead code already on its base."""
+
+    @staticmethod
+    def f(name):
+        return dead_code.finding("ally-web", "export", "ally-web/x.tsx", name, 1, "knip")
+
+    def test_findings_already_new_on_the_base_do_not_block(self):
+        old, mine = self.f("Old"), self.f("Mine")
+        text, new = dead_code.report([old, mine], set(), None, base_found=[old])
+        self.assertEqual([x["name"] for x in new], ["Mine"])
+        self.assertIn("Already on the base branch", text)
+
+    def test_nothing_added_means_nothing_blocks_even_when_the_base_is_red(self):
+        old = self.f("Old")
+        text, new = dead_code.report([old], set(), None, base_found=[old])
+        self.assertEqual(new, [])
+        self.assertIn("No new dead code.", text)
+
+    def test_a_baselined_finding_is_never_new_either_way(self):
+        old = self.f("Old")
+        _, new = dead_code.report([old], {old["id"]}, None, base_found=[])
+        self.assertEqual(new, [])
+
+    def test_without_a_base_every_new_finding_blocks_as_before(self):
+        old = self.f("Old")
+        _, new = dead_code.report([old], set(), None)
+        self.assertEqual(len(new), 1)
+
+
 if __name__ == "__main__":
     unittest.main()
