@@ -98,11 +98,14 @@ const LeaderPopup: React.FC<{
   saving: boolean;
   onClose: () => void;
   onMake: (userId: number, name: string | null) => void;
-}> = ({ opportunity: o, people, loading, open, saving, onClose, onMake }) => {
+  /** The suggestion "Make leader" already offers: "someone else" starts on the next person. */
+  suggestedId?: number | null;
+}> = ({ opportunity: o, people, loading, open, saving, onClose, onMake, suggestedId }) => {
   const l = o.leader;
   const others = people.filter(p => !p.current);
   const [picked, setPicked] = useState<number | null>(null);
-  const pickedId = picked ?? others[0]?.userId ?? null;
+  const pickedId =
+    picked ?? (others.find(p => p.userId !== suggestedId) ?? others[0])?.userId ?? null;
   const pickedPerson = others.find(p => p.userId === pickedId) ?? null;
   const row =
     "flex cursor-pointer items-center gap-2.5 border border-solid px-3 py-2.5 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-primary-500";
@@ -199,6 +202,7 @@ export const LeaderChoice: React.FC<{ opportunity: HubOpportunity }> = ({ opport
       saving={saving.isLoading}
       onClose={() => setPopup(false)}
       onMake={(id, name) => void make(id, name)}
+      suggestedId={l.current ? null : (suggested?.userId ?? null)}
     />
   );
 

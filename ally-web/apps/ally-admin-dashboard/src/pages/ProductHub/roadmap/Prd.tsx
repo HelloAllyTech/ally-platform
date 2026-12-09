@@ -265,8 +265,8 @@ export const PrdRow: React.FC<{ opportunity: HubOpportunity; ideaId?: string }> 
             <span aria-hidden className="inline-block w-3.5 text-center text-[#8d8d8d]">
               +
             </span>
-            <span className="flex-1 text-[14px] text-typography-700">
-              {s.label} <span className="text-xs">· {c.prd.optional}</span>
+            <span className="min-w-0 flex-1 truncate text-[14px] text-typography-700">
+              {s.label} <span className="whitespace-nowrap text-xs">· {c.prd.optional}</span>
             </span>
             {ideaId && <AddSection ideaId={ideaId} section={s} />}
           </li>

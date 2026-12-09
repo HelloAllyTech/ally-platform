@@ -1164,7 +1164,7 @@ export const roadmapCopy = {
     addFailed: "That section wasn't added. Try again.",
     addHint:
       "Optional for this type of idea. Adding it starts an interview on it; the idea stays an Opportunity on the Roadmap.",
-    optional: "Optional for this type",
+    optional: "optional",
   },
   documents: {
     title: "Documents",
