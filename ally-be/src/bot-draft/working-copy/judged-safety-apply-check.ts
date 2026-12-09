@@ -12,25 +12,12 @@ import { BASE_SAFETY_RULES, packFor } from '../safety-pack/safety-packs';
 import {
   InstructionSafetyApplyCheck,
   type SafetyApplyCheck,
+  JUDGED_OWNER_TEXT_FIELDS,
   type SafetyApplyInput,
   type SafetyApplyResult,
 } from './safety-apply-check';
 import { isPackRulesValue, ownerTextsOf } from '../safety-pack/owner-rules';
 import type { ExactAnswer } from '../../chatbot/exact-answers/exact-answer';
-
-/** Owner-written text the judge reads (the same set the first pass reads). */
-const JUDGED_FIELDS = new Set([
-  'instructions',
-  'tone',
-  'assistantName',
-  'declineText',
-  'extraNever',
-  // GR1: the owner's own rules and stricter or reworded wording.
-  'packRules',
-  'ownerNotes',
-  // OX1 §3: sent word for word, so judged like the owner's notes.
-  'exactAnswers',
-]);
 
 /** OX1 §3: an exact-answer list as the text the judge reads (question, then every answer). */
 const isExactAnswers = (value: unknown): value is ExactAnswer[] =>
@@ -109,7 +96,7 @@ export class JudgedSafetyApplyCheck implements SafetyApplyCheck {
 
     const rules = applySafetyRules(input.safetyPackId);
     for (const change of input.changes) {
-      if (!JUDGED_FIELDS.has(change.field)) continue;
+      if (!JUDGED_OWNER_TEXT_FIELDS.has(change.field)) continue;
       const text = asText(change.working).trim();
       if (!text) continue;
       let verdict: Awaited<ReturnType<AiService['judgeOwnerText']>> | null =

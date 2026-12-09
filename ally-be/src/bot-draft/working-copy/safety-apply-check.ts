@@ -60,6 +60,17 @@ export const OWNER_TEXT_FIELDS: ReadonlySet<string> = new Set([
   'ownerNotes',
 ]);
 
+/**
+ * Every owner-written text a safety check judges: the texts above, plus exact answers (OX1 §3),
+ * which are sent word for word. Apply's judge, the first go-live check and the check on an
+ * approved copilot change all read this one list, so a text that reaches people unread by a model
+ * can't be left out of one of them.
+ */
+export const JUDGED_OWNER_TEXT_FIELDS: ReadonlySet<string> = new Set([
+  ...OWNER_TEXT_FIELDS,
+  'exactAnswers',
+]);
+
 const asText = (value: unknown): string =>
   isPackRulesValue(value)
     ? ownerTextsOf(value).join('\n')

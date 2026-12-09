@@ -3,6 +3,7 @@
  * config registry. Shapes mirror ally-be `ConfigRegistryService` (`GET v1/chatbots/:id/copilot/config`).
  */
 
+/** The registry's own grouping, from before the eight groups; still sent for older admins. */
 export type AssistantConfigGroup =
   | "personality"
   | "answering"
@@ -11,11 +12,34 @@ export type AssistantConfigGroup =
   | "channels"
   | "settings";
 
+/**
+ * Good Bots phase 2: the lever catalogue's eight groups, the form's sections, in the order a builder
+ * sees them (ally-be `levers/lever.types.ts` `LEVER_GROUPS`).
+ */
+export type AssistantLeverGroup =
+  | "about"
+  | "knowledge"
+  | "answers"
+  | "conversations"
+  | "actions"
+  | "safety_privacy"
+  | "channels"
+  | "running";
+
+/** One group: its name and the one question it answers (ally-be `LEVER_GROUP_INFO`). */
+export interface AssistantLeverGroupInfo {
+  id: AssistantLeverGroup;
+  label: string;
+  question: string;
+}
+
 /** One setting as the form and the copilot read it. */
 export interface AssistantConfigField {
   name: string;
   label: string;
   group: AssistantConfigGroup;
+  /** Good Bots phase 2: the group the form shows it in; absent from an older server. */
+  leverGroup?: AssistantLeverGroup;
   value: unknown;
   version: string;
   /** Waits for Apply on a live assistant. */
@@ -57,6 +81,8 @@ export interface AssistantConfigSnapshot {
   live: boolean;
   costLocked: boolean;
   isAuthor: boolean;
+  /** Good Bots phase 2: the eight groups in order; absent from an older server. */
+  groups?: AssistantLeverGroupInfo[];
   fields: AssistantConfigField[];
 }
 
