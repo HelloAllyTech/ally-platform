@@ -1660,7 +1660,7 @@ export const ApiEndpoints = {
     IDEA_INTERVIEW_QUESTION: (
       id: string,
       questionId: string,
-      action: "answer" | "not-sure" | "skip",
+      action: "answer" | "not-sure" | "skip" | "take-back",
     ) =>
       `/v1/product-hub/ideas/${encodeURIComponent(id)}/interview/questions/${encodeURIComponent(questionId)}/${action}`,
     // Passing questions and Needs you (chunk 07).

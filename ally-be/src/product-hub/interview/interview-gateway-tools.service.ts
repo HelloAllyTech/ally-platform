@@ -27,7 +27,7 @@ import {
   cardsOf,
   checkQuestion,
   cleanFindings,
-  declinedSince,
+  askAgainSince,
   findingsOf,
   heldByBetDecision,
   heldByConflict,
@@ -263,13 +263,14 @@ export class InterviewGatewayTools implements OnModuleInit {
     piece: PieceView['pieces'][number],
     agent: InterviewAgent,
   ) {
-    const [linked, questions, research, conflicts, decisions] =
+    const [linked, questions, research, conflicts, decisions, takeBacks] =
       await Promise.all([
         this.store.linked(idea.id),
         this.store.questions(idea.id),
         this.store.research(idea.id),
         this.store.conflicts(idea.id),
         this.bets ? this.bets.forIdea(idea.id) : Promise.resolve([]),
+        this.store.takeBacks?.(idea.id) ?? Promise.resolve([]),
       ]);
     const strategy =
       agent === 'strategy'
@@ -292,8 +293,11 @@ export class InterviewGatewayTools implements OnModuleInit {
           ...heldByBetDecision(decisions, piece.id),
         ]),
       ],
-      /** Per check, the last decline of "outside the bets": earlier asks don't count. */
-      since: declinedSince(decisions, piece.id),
+      /**
+       * Per check, the last decline of "outside the bets", or the last time the owner took it
+       * back to answer themselves (chunk 10m): earlier asks don't count.
+       */
+      since: askAgainSince(decisions, takeBacks, piece.id),
       sources: buildSources({
         idea,
         linked,

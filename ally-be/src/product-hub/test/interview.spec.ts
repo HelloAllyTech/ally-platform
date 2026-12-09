@@ -22,11 +22,15 @@ import type {
   InterviewRunResult,
 } from '../interview/interview-ai.client';
 import {
+  askAgainSince,
+  askedEnough,
   buildSources,
   checkQuestion,
   cleanFindings,
   researchedKeys,
   setAside,
+  stuckChecks,
+  takenBackSince,
   type ResearchFinding,
 } from '../interview/interview.rules';
 import type {
@@ -292,6 +296,32 @@ class MemoryInterviewStore implements InterviewStorePort {
     return this.runRows
       .filter((r) => r.startedByUserId === userId)
       .reduce((t, r) => t + (r.status === 'running' ? r.capUsd : r.costUsd), 0);
+  }
+  /** Chunk 10m: `take_back` moves, as the store joins them to their card's piece. */
+  takeBackRows: {
+    ideaId: string;
+    questionId: string;
+    criterionKey: string;
+    userId: number;
+    at: Date;
+  }[] = [];
+  async takeBacks(ideaId: string) {
+    return this.takeBackRows
+      .filter((t) => t.ideaId === ideaId)
+      .map((t) => ({
+        ideaPieceId: this.questionRows.find((q) => q.id === t.questionId)!
+          .ideaPieceId,
+        criterionKey: t.criterionKey,
+        at: t.at,
+      }));
+  }
+  async insertTakeBack(row: {
+    ideaId: string;
+    questionId: string;
+    criterionKey: string;
+    userId: number;
+  }) {
+    this.takeBackRows.push({ ...row, at: new Date() });
   }
 }
 
@@ -733,6 +763,122 @@ describe('Opportunity case interview (chunk 06)', () => {
         runId,
       );
       expect(next.ok).toBe(true);
+    });
+  });
+
+  describe('taking back a check asked twice (chunk 10m)', () => {
+    /** Two cards on who_it_affects, both answered, and the judge still finds it unmet. */
+    const askTwice = async () => {
+      const svc = make();
+      await svc.start(ME, IDEA);
+      await flush();
+      const ask = (text: string) =>
+        call(
+          'hub_ask_question',
+          { criterionKeys: ['who_it_affects'], text, why: 'w' },
+          lastRun().id,
+        );
+      expect((await ask('Which counsellors lose time?')).ok).toBe(true);
+      await svc.answer(ME, IDEA, store.questionRows[0].id, 'Pune and Delhi');
+      await flush();
+      expect((await ask('Which teams have you seen retyping notes?')).ok).toBe(
+        true,
+      );
+      await svc.answer(ME, IDEA, store.questionRows[1].id, 'The night shift');
+      await flush();
+      // Asked before the take-back (the store's clock is finer than these tests').
+      for (const row of store.questionRows)
+        row.createdAt = new Date(Date.now() - 60_000);
+      return { svc, ask };
+    };
+
+    it('lists it as stuck, then takes it back so the interview asks it again', async () => {
+      const { svc, ask } = await askTwice();
+      const before = await svc.view(ME, IDEA);
+      expect(before.stuck).toEqual([
+        expect.objectContaining({
+          key: 'who_it_affects',
+          questionId: store.questionRows[1].id,
+        }),
+      ]);
+      expect(
+        (await call('hub_interview_context', {}, lastRun().id)).askedEnough,
+      ).toContain('who_it_affects');
+
+      const runsBefore = store.runRows.length;
+      const after = await svc.takeBack(
+        ME,
+        IDEA,
+        store.questionRows[1].id,
+        'who_it_affects',
+      );
+      expect(store.takeBackRows).toEqual([
+        expect.objectContaining({
+          questionId: store.questionRows[1].id,
+          criterionKey: 'who_it_affects',
+          userId: ME,
+        }),
+      ]);
+      expect(after.stuck).toEqual([]);
+      // Its next question comes now, with research first, as Start again.
+      expect(store.runRows).toHaveLength(runsBefore + 1);
+      expect(lastRun()).toMatchObject({
+        pass: 'deep',
+        trigger: 'start',
+        ideaPieceId: casePiece().id,
+      });
+      const ctx = await call('hub_interview_context', {}, lastRun().id);
+      expect(ctx.askedEnough).not.toContain('who_it_affects');
+
+      // The owner answers it as any question; the limit is unchanged: two more asks, then stuck.
+      expect((await ask('Who exactly retypes the notes?')).ok).toBe(true);
+      const third = store.questionRows[2];
+      expect((await svc.view(ME, IDEA)).current).toMatchObject({
+        id: third.id,
+        passFirst: false,
+      });
+      await svc.answer(ME, IDEA, third.id, 'Counsellors on the Pune helpline');
+      await flush();
+      expect((await ask('Which shift loses the most time?')).ok).toBe(true);
+      expect((await svc.view(ME, IDEA)).current?.passFirst).toBe(true);
+      await svc.answer(ME, IDEA, store.questionRows[3].id, 'Nights');
+      await flush();
+      expect((await ask('Anyone else?')).refused).toBe('asked_enough');
+      expect((await svc.view(ME, IDEA)).stuck).toEqual([
+        expect.objectContaining({
+          key: 'who_it_affects',
+          questionId: store.questionRows[3].id,
+        }),
+      ]);
+    });
+
+    it("refuses a check that isn't stuck, someone else's idea, and the toggle off", async () => {
+      const { svc } = await askTwice();
+      const card = store.questionRows[1].id;
+      // A check the card doesn't serve, or one not asked enough.
+      await expect(
+        svc.takeBack(ME, IDEA, card, 'how_we_know'),
+      ).rejects.toBeInstanceOf(ConflictException);
+      await expect(
+        svc.takeBack(ME, IDEA, 'q-none', 'who_it_affects'),
+      ).rejects.toBeInstanceOf(ConflictException);
+      // Out with someone on a passed card: it isn't stuck, so it can't be taken back.
+      store.questionRows[1].status = 'passed';
+      await expect(
+        svc.takeBack(ME, IDEA, card, 'who_it_affects'),
+      ).rejects.toBeInstanceOf(ConflictException);
+      store.questionRows[1].status = 'answered';
+      toggleOn.add(OTHER);
+      await expect(
+        svc.takeBack(OTHER, IDEA, card, 'who_it_affects'),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      toggleOn.clear();
+      const runs = store.runRows.length;
+      await expect(
+        svc.takeBack(ME, IDEA, card, 'who_it_affects'),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(store.takeBackRows).toEqual([]);
+      expect(store.runRows).toHaveLength(runs);
     });
   });
 
@@ -1561,5 +1707,107 @@ describe('interview rules', () => {
     expect(
       setAside([q({ status: 'not_sure' }), q({ criterionKeys: ['b'] })], now),
     ).toEqual({ a: 2 });
+  });
+
+  describe('taking a check back (chunk 10m)', () => {
+    const at = (d: string) => new Date(d);
+    const two = [
+      q({ id: 'q1', ideaPieceId: 'p1', createdAt: at('2026-12-01') }),
+      q({ id: 'q2', ideaPieceId: 'p1', createdAt: at('2026-12-02') }),
+    ];
+
+    it("keeps each check's latest take-back on its own piece", () => {
+      expect(
+        takenBackSince(
+          [
+            { ideaPieceId: 'p1', criterionKey: 'a', at: '2026-12-03' },
+            { ideaPieceId: 'p1', criterionKey: 'a', at: '2026-12-05' },
+            { ideaPieceId: 'p1', criterionKey: 'a', at: '2026-12-04' },
+            { ideaPieceId: 'p2', criterionKey: 'b', at: '2026-12-06' },
+            { ideaPieceId: 'p1', criterionKey: '', at: '2026-12-06' },
+          ],
+          'p1',
+        ),
+      ).toEqual({ a: at('2026-12-05') });
+    });
+
+    it('restarts the count from the later of a decline and a take-back', () => {
+      const decline = {
+        id: 'd',
+        ideaPieceId: 'p1',
+        criterionKey: 'a',
+        status: 'declined' as const,
+        decidedAt: at('2026-12-04'),
+      };
+      const back = { ideaPieceId: 'p1', criterionKey: 'a', at: '2026-12-03' };
+      expect(askAgainSince([decline], [back], 'p1')).toEqual({
+        a: at('2026-12-04'),
+      });
+      expect(
+        askAgainSince(
+          [decline],
+          [
+            { ...back, criterionKey: 'b' },
+            { ...back, at: '2026-12-06' },
+          ],
+          'p1',
+        ),
+      ).toEqual({ a: at('2026-12-06'), b: at('2026-12-03') });
+      expect(askAgainSince([], [], 'p1')).toEqual({});
+    });
+
+    it('a check asked twice is stuck until taken back; the limit is unchanged after', () => {
+      const gaps = ['a'];
+      expect(stuckChecks({ cards: two, gaps, since: {}, held: [] })).toEqual([
+        'a',
+      ]);
+      // Held by a conflict or out with someone: not stuck (it waits on them).
+      expect(stuckChecks({ cards: two, gaps, since: {}, held: ['a'] })).toEqual(
+        [],
+      );
+      expect(
+        stuckChecks({
+          cards: [...two, q({ id: 'q3', status: 'passed' })],
+          gaps,
+          since: {},
+          held: [],
+        }),
+      ).toEqual([]);
+      // Met meanwhile: not a gap, not stuck.
+      expect(
+        stuckChecks({ cards: two, gaps: [], since: {}, held: [] }),
+      ).toEqual([]);
+      const since = { a: at('2026-12-03') };
+      expect(stuckChecks({ cards: two, gaps, since, held: [] })).toEqual([]);
+      expect(askedEnough(two, gaps, since)).toEqual([]);
+      // Two more asks after the take-back, and it waits again.
+      const more = [
+        ...two,
+        q({ id: 'q3', createdAt: at('2026-12-04') }),
+        q({ id: 'q4', createdAt: at('2026-12-05') }),
+      ];
+      expect(askedEnough(more.slice(0, 3), gaps, since)).toEqual([]);
+      expect(stuckChecks({ cards: more, gaps, since, held: [] })).toEqual([
+        'a',
+      ]);
+      expect(
+        checkQuestion(
+          { criterionKeys: ['a'], text: 'A fifth angle on it?', why: 'w' },
+          gaps,
+          more,
+          [],
+          since,
+        ),
+      ).toMatchObject({ ok: false, refused: 'asked_enough' });
+      expect(
+        checkQuestion(
+          { criterionKeys: ['a'], text: 'A third angle on it?', why: 'w' },
+          gaps,
+          two,
+          [],
+          since,
+        ).ok,
+      ).toBe(true);
+    });
   });
 });

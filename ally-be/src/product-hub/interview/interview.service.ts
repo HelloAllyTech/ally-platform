@@ -58,16 +58,18 @@ import {
   STRATEGY_RESEARCH_SCHEMA,
 } from './interview.schemas';
 import {
+  askAgainSince,
   askedEnough,
   compactStepLog,
   cardsOf,
-  declinedSince,
   heldByBetDecision,
   heldByConflict,
   isReady,
   nextPiece,
   passedOut,
+  stuckChecks,
   type PieceTurn,
+  type TakeBackFacts,
 } from './interview.rules';
 import {
   INTERVIEW_STORE,
@@ -208,20 +210,26 @@ export class InterviewService {
     await this.syncConflicts(idea).catch(() => 0);
     const all = await this.allPieces(userId, ideaId);
     const pieces = all.filter((p) => isInterviewAgent(agentOf(p)));
-    const [questions, research, runs, conflicts, decisions] = await Promise.all(
-      [
+    const [questions, research, runs, conflicts, decisions, takeBacks] =
+      await Promise.all([
         this.store.questions(ideaId),
         this.store.research(ideaId),
         this.store.runs(ideaId, 1),
         this.store.conflicts(ideaId),
         this.decisions(ideaId),
-      ],
-    );
+        this.takeBacks(ideaId),
+      ]);
     const last = runs[0] ?? null;
     const waitingCard = questions.find((q) => q.status === 'asked');
     // The piece the page is about: the waiting card's, else the one running or next to run, else
     // the last one that ran, else the Opportunity case.
-    const turns = this.turns(pieces, questions, conflicts, decisions);
+    const turns = this.turns(
+      pieces,
+      questions,
+      conflicts,
+      decisions,
+      takeBacks,
+    );
     const upNext = nextPiece(turns);
     const byId = (id: string | null | undefined) =>
       id ? pieces.find((p) => p.id === id) : undefined;
@@ -268,24 +276,16 @@ export class InterviewService {
       .filter((p) => p.state === 'open')
       .flatMap((p) => {
         const cards = cardsOf(questions, p.id);
-        const gaps = p.criteria
-          .filter((c) => c.required && c.verdict !== 'met')
-          .map((c) => c.key);
-        const out = passedOut(cards);
-        const held = [
-          ...heldByConflict(conflicts, p.id),
-          ...heldByBetDecision(decisions, p.id),
-        ];
-        return askedEnough(cards, gaps, declinedSince(decisions, p.id))
-          .filter((k) => !out.includes(k) && !held.includes(k))
-          .map((k) => ({
+        return this.stuckOf(p, cards, conflicts, decisions, takeBacks).map(
+          (k) => ({
             k,
             card: [...cards]
               .reverse()
               .find(
                 (q) => q.status !== 'withdrawn' && q.criterionKeys.includes(k),
               ),
-          }));
+          }),
+        );
       });
     return {
       ideaId,
@@ -382,14 +382,14 @@ export class InterviewService {
       current: current
         ? {
             ...card(current),
-            // Asked before in other words: offer passing it first (chunk 07).
-            passFirst: current.criterionKeys.some(
-              (k) =>
-                questions.filter(
-                  (q) =>
-                    q.status !== 'withdrawn' && q.criterionKeys.includes(k),
-                ).length >= INTERVIEW_LIMITS.ASKS_PER_CHECK,
-            ),
+            // Asked before in other words: offer passing it first (chunk 07). Asks before the
+            // owner took the check back (chunk 10m) don't count.
+            passFirst:
+              askedEnough(
+                cardsOf(questions, current.ideaPieceId),
+                current.criterionKeys,
+                askAgainSince(decisions, takeBacks, current.ideaPieceId),
+              ).length > 0,
           }
         : null,
       /** Cards out with someone (chunk 07); `sentBack` when one came back to the owner. */
@@ -530,6 +530,68 @@ export class InterviewService {
 
   async skip(userId: number, ideaId: string, questionId: string) {
     return this.settle(userId, ideaId, questionId, 'skipped', null, 'skip');
+  }
+
+  /**
+   * Chunk 10m, "Answer it myself": the idea's owner takes back a check that was asked twice and
+   * still waits for someone who knows (often because nobody else can see the Hub yet). Only a
+   * check that is stuck now, on the card the page showed for it. Asks before this don't count
+   * any more, so the interview asks it again (up to ASKS_PER_CHECK more times) and the owner
+   * answers in the chat as for any question. The ask limit and the judge are unchanged.
+   */
+  async takeBack(
+    userId: number,
+    ideaId: string,
+    questionId: string,
+    criterionKey: unknown,
+  ) {
+    // The route needs the toggle; the service checks again before writing anything (rule 8).
+    if (!(await this.hasToggle(userId))) {
+      throw new ForbiddenException('The Product Hub is not on for you.');
+    }
+    const idea = await this.ownIdea(userId, ideaId);
+    if (!this.store.insertTakeBack) throw new NotFoundException(NOT_FOUND);
+    const key = typeof criterionKey === 'string' ? criterionKey.trim() : '';
+    const [questions, conflicts, decisions, takeBacks, pieces] =
+      await Promise.all([
+        this.store.questions(ideaId),
+        this.store.conflicts(ideaId),
+        this.decisions(ideaId),
+        this.takeBacks(ideaId),
+        this.interviewPieces(userId, ideaId),
+      ]);
+    const card = questions.find((q) => q.id === questionId);
+    const piece = card
+      ? pieces.find((p) => p.id === card.ideaPieceId)
+      : undefined;
+    const stuck =
+      card && piece && piece.state === 'open'
+        ? this.stuckOf(
+            piece,
+            cardsOf(questions, piece.id),
+            conflicts,
+            decisions,
+            takeBacks,
+          )
+        : [];
+    if (!card || !card.criterionKeys.includes(key) || !stuck.includes(key)) {
+      throw new ConflictException(
+        "That check isn't waiting on anyone now. Refresh to see the latest.",
+      );
+    }
+    await this.store.insertTakeBack({
+      ideaId,
+      questionId: card.id,
+      criterionKey: key,
+      userId,
+    });
+    this.logger.info(
+      `[PRODUCT_HUB_INTERVIEW] taken back idea=${ideaId} question=${card.id} check=${key}`,
+    );
+    // Its next question comes now, as Start again would bring it. When a run can't start
+    // (already running, the day's budget spent) the check stays askable and Start again works.
+    await this.begin(userId, idea, 'deep', 'start', false, card.ideaPieceId);
+    return this.view(userId, ideaId);
   }
 
   /**
@@ -676,13 +738,14 @@ export class InterviewService {
         'This idea has no Opportunity case yet. Pick a type first.',
       );
     }
-    const [questions, conflicts, decisions] = await Promise.all([
+    const [questions, conflicts, decisions, takeBacks] = await Promise.all([
       this.store.questions(idea.id),
       this.store.conflicts(idea.id),
       this.decisions(idea.id),
+      this.takeBacks(idea.id),
     ]);
     const turn = nextPiece(
-      this.turns(pieces, questions, conflicts, decisions),
+      this.turns(pieces, questions, conflicts, decisions, takeBacks),
       preferPieceId,
     );
     const piece = turn ? pieces.find((p) => p.id === turn.id) : undefined;
@@ -781,14 +844,22 @@ export class InterviewService {
     try {
       const idea = await this.ownIdea(userId, ideaId);
       if (idea.state !== 'in_interview' && idea.state !== 'opportunity') return;
-      const [questions, conflicts, pieces, decisions] = await Promise.all([
-        this.store.questions(ideaId),
-        this.store.conflicts(ideaId),
-        this.interviewPieces(userId, ideaId),
-        this.decisions(ideaId),
-      ]);
+      const [questions, conflicts, pieces, decisions, takeBacks] =
+        await Promise.all([
+          this.store.questions(ideaId),
+          this.store.conflicts(ideaId),
+          this.interviewPieces(userId, ideaId),
+          this.decisions(ideaId),
+          this.takeBacks(ideaId),
+        ]);
       if (questions.some((q) => q.status === 'asked')) return;
-      const turns = this.turns(pieces, questions, conflicts, decisions);
+      const turns = this.turns(
+        pieces,
+        questions,
+        conflicts,
+        decisions,
+        takeBacks,
+      );
       const last = turns.find((t) => t.id === lastPieceId);
       const lastStillAsks =
         last?.state === 'open' &&
@@ -891,14 +962,16 @@ export class InterviewService {
       if (!(await this.hasToggle(ownerUserId))) continue;
       try {
         const idea = await this.ownIdea(ownerUserId, ideaId);
-        const [questions, conflicts, pieces, decisions] = await Promise.all([
-          this.store.questions(ideaId),
-          this.store.conflicts(ideaId),
-          this.interviewPieces(ownerUserId, ideaId),
-          this.decisions(ideaId),
-        ]);
+        const [questions, conflicts, pieces, decisions, takeBacks] =
+          await Promise.all([
+            this.store.questions(ideaId),
+            this.store.conflicts(ideaId),
+            this.interviewPieces(ownerUserId, ideaId),
+            this.decisions(ideaId),
+            this.takeBacks(ideaId),
+          ]);
         const next = nextPiece(
-          this.turns(pieces, questions, conflicts, decisions),
+          this.turns(pieces, questions, conflicts, decisions, takeBacks),
         );
         if (!next || !next.gaps.some((k) => !next.blocked.includes(k)))
           continue;
@@ -1094,12 +1167,39 @@ export class InterviewService {
     return this.bets ? this.bets.forIdea(ideaId) : [];
   }
 
+  /** Chunk 10m: checks the owner took back (an older in-memory store has none). */
+  private async takeBacks(ideaId: string): Promise<TakeBackFacts[]> {
+    return (await this.store.takeBacks?.(ideaId)) ?? [];
+  }
+
+  /** A piece's checks asked enough that wait for someone who knows (pass or take back). */
+  private stuckOf(
+    p: ViewPiece,
+    cards: QuestionRow[],
+    conflicts: ConflictRow[],
+    decisions: BetDecisionRow[],
+    takeBacks: TakeBackFacts[],
+  ): string[] {
+    return stuckChecks({
+      cards,
+      gaps: p.criteria
+        .filter((c) => c.required && c.verdict !== 'met')
+        .map((c) => c.key),
+      since: askAgainSince(decisions, takeBacks, p.id),
+      held: [
+        ...heldByConflict(conflicts, p.id),
+        ...heldByBetDecision(decisions, p.id),
+      ],
+    });
+  }
+
   /** Each piece as the runner weighs it: its gaps, and which of them can't be asked now. */
   private turns(
     pieces: ViewPiece[],
     questions: QuestionRow[],
     conflicts: ConflictRow[],
     decisions: BetDecisionRow[] = [],
+    takeBacks: TakeBackFacts[] = [],
   ): PieceTurn[] {
     return pieces.map((p) => {
       const cards = cardsOf(questions, p.id);
@@ -1114,7 +1214,11 @@ export class InterviewService {
         gaps,
         blocked: [
           ...new Set([
-            ...askedEnough(cards, gaps, declinedSince(decisions, p.id)),
+            ...askedEnough(
+              cards,
+              gaps,
+              askAgainSince(decisions, takeBacks, p.id),
+            ),
             ...passedOut(cards),
             ...heldByConflict(conflicts, p.id),
             ...heldByBetDecision(decisions, p.id),

@@ -27,6 +27,7 @@ import {
   useNotSureHubQuestionMutation,
   useSkipHubQuestionMutation,
   useStartHubInterviewMutation,
+  useTakeBackHubQuestionMutation,
 } from "@api/productHubInterview";
 import {
   useAnswerHeldQuestionMutation,
@@ -374,8 +375,68 @@ const SentBack: React.FC<{ card: HubPassedCard }> = ({ card }) => {
   );
 };
 
-/** Checks asked twice that still wait for someone who knows: each can be passed (chunk 07). */
-const Stuck: React.FC<{ checks: NonNullable<HubInterview["stuck"]> }> = ({ checks }) => {
+type StuckCheck = NonNullable<HubInterview["stuck"]>[number];
+
+/**
+ * One check asked twice: pass it to someone who knows (chunk 07), or take it back and answer it
+ * yourself (chunk 10m), which the Pass panel also offers when nobody else can see the Hub. Taking
+ * it back makes the interview ask it again; the owner answers in the chat as usual.
+ */
+const StuckRow: React.FC<{
+  ideaId: string;
+  check: StuckCheck;
+  passing: boolean;
+  onPassing: (on: boolean) => void;
+}> = ({ ideaId, check, passing, onPassing }) => {
+  const [takeBack, taking] = useTakeBackHubQuestionMutation();
+  const answerMyself = (
+    <button
+      type="button"
+      className={linkButton}
+      disabled={taking.isLoading}
+      onClick={() =>
+        takeBack({ ideaId, questionId: check.questionId, criterionKey: check.key })
+          .unwrap()
+          .then(() => {
+            onPassing(false);
+            toast.success(p.takenBack);
+          })
+          .catch(e => toast.error(hubErrorMessage(e, c.failed)))
+      }
+    >
+      {p.answerMyself}
+    </button>
+  );
+  return (
+    <li className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-baseline gap-3">
+        <span className="font-semibold text-typography-900">{check.label}</span>
+        <span className="min-w-0 flex-1 text-typography-700">{check.text}</span>
+        {!passing && (
+          <>
+            <button type="button" className={linkButton} onClick={() => onPassing(true)}>
+              {p.passTo}
+            </button>
+            {answerMyself}
+          </>
+        )}
+      </div>
+      {passing && (
+        <PassPanel
+          questionId={check.questionId}
+          onCancel={() => onPassing(false)}
+          whenNobody={answerMyself}
+        />
+      )}
+    </li>
+  );
+};
+
+/** Checks asked twice that still wait for someone who knows (chunk 07; take back, 10m). */
+const Stuck: React.FC<{ ideaId: string; checks: NonNullable<HubInterview["stuck"]> }> = ({
+  ideaId,
+  checks,
+}) => {
   const [open, setOpen] = useState<string | null>(null);
   if (!checks.length) return null;
   return (
@@ -384,20 +445,13 @@ const Stuck: React.FC<{ checks: NonNullable<HubInterview["stuck"]> }> = ({ check
       <p className="m-0 text-sm text-typography-700">{p.stuckWhat}</p>
       <ul className="m-0 flex list-none flex-col gap-2 p-0 text-sm">
         {checks.map(k => (
-          <li key={k.key} className="flex flex-col gap-2">
-            <div className="flex flex-wrap items-baseline gap-3">
-              <span className="font-semibold text-typography-900">{k.label}</span>
-              <span className="min-w-0 flex-1 text-typography-700">{k.text}</span>
-              {open !== k.key && (
-                <button type="button" className={linkButton} onClick={() => setOpen(k.key)}>
-                  {p.passTo}
-                </button>
-              )}
-            </div>
-            {open === k.key && (
-              <PassPanel questionId={k.questionId} onCancel={() => setOpen(null)} />
-            )}
-          </li>
+          <StuckRow
+            key={k.key}
+            ideaId={ideaId}
+            check={k}
+            passing={open === k.key}
+            onPassing={on => setOpen(on ? k.key : null)}
+          />
         ))}
       </ul>
     </div>
@@ -884,7 +938,7 @@ export const IdeaInterview: React.FC<{
       ))}
       {underWay ? (
         <>
-          <Stuck checks={locked ? [] : (data.stuck ?? [])} />
+          <Stuck ideaId={ideaId} checks={locked ? [] : (data.stuck ?? [])} />
           <Next data={data} opportunityCode={opportunityCode} />
         </>
       ) : underFirstReply ? null : (

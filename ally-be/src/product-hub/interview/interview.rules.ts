@@ -681,6 +681,67 @@ export function declinedSince(
   return out;
 }
 
+/**
+ * Chunk 10m: a check asked enough that the idea's owner took back ("Answer it myself") to answer
+ * themselves, when nobody else could take it. Recorded as a `take_back` move on its last card.
+ */
+export interface TakeBackFacts {
+  ideaPieceId: string;
+  criterionKey: string;
+  at: Date | string;
+}
+
+/** Per check of this piece, the last time its owner took it back: asks before it don't count. */
+export function takenBackSince(
+  takeBacks: TakeBackFacts[],
+  ideaPieceId: string,
+): Record<string, Date> {
+  const out: Record<string, Date> = {};
+  for (const t of takeBacks) {
+    if (t.ideaPieceId !== ideaPieceId || !t.criterionKey) continue;
+    const at = new Date(t.at);
+    if (Number.isNaN(at.getTime())) continue;
+    if (!out[t.criterionKey] || out[t.criterionKey] < at)
+      out[t.criterionKey] = at;
+  }
+  return out;
+}
+
+/**
+ * Per check of this piece, from when its asks count again (askedEnough): the later of the last
+ * "outside the bets" decline and the last time the owner took it back.
+ */
+export function askAgainSince(
+  decisions: BetDecisionFacts[],
+  takeBacks: TakeBackFacts[],
+  ideaPieceId: string,
+): Record<string, Date> {
+  const out = declinedSince(decisions, ideaPieceId);
+  for (const [k, at] of Object.entries(
+    takenBackSince(takeBacks, ideaPieceId),
+  )) {
+    if (!out[k] || out[k] < at) out[k] = at;
+  }
+  return out;
+}
+
+/**
+ * A piece's checks asked enough that wait for someone who knows (chunk 07's "Asked twice, still
+ * open"): open, asked ASKS_PER_CHECK times since `since`, not out with someone on a passed card,
+ * and not held by a conflict or a bet decision. The owner may pass each, or take it back.
+ */
+export function stuckChecks(input: {
+  cards: QuestionFacts[];
+  gaps: string[];
+  since: Record<string, Date>;
+  held: string[];
+}): string[] {
+  const out = passedOut(input.cards);
+  return askedEnough(input.cards, input.gaps, input.since).filter(
+    (k) => !out.includes(k) && !input.held.includes(k),
+  );
+}
+
 /** A piece as the "outside the bets" rule reads it (chunk 05's view). */
 export interface BetPieceFacts {
   id: string;

@@ -16,6 +16,8 @@ const api = vi.hoisted(() => {
     answer: mutation(),
     notSure: mutation(),
     skip: mutation(),
+    takeBack: mutation(),
+    people: { current: [] as unknown[] },
     heldAnswer: mutation(),
     heldNotSure: mutation(),
     pass: mutation(),
@@ -41,6 +43,7 @@ vi.mock("@api/productHubInterview", () => ({
   useAnswerHubQuestionMutation: api.answer.hook,
   useNotSureHubQuestionMutation: api.notSure.hook,
   useSkipHubQuestionMutation: api.skip.hook,
+  useTakeBackHubQuestionMutation: api.takeBack.hook,
 }));
 vi.mock("@api/productHubNeedsYou", () => ({
   useAnswerHeldQuestionMutation: api.heldAnswer.hook,
@@ -48,9 +51,7 @@ vi.mock("@api/productHubNeedsYou", () => ({
   usePassHubQuestionMutation: api.pass.hook,
   useSendBackHubQuestionMutation: () => [vi.fn(), { isLoading: false }],
   useGetHubPassPeopleQuery: () => ({
-    data: {
-      people: [{ userId: 7, name: "Priya", tags: ["Clinical"], suggested: true, counts: "none" }],
-    },
+    data: { people: api.people.current },
     isLoading: false,
   }),
 }));
@@ -121,6 +122,9 @@ beforeEach(() => {
   vi.clearAllMocks();
   agent.on = false;
   agent.turns = [];
+  api.people.current = [
+    { userId: 7, name: "Priya", tags: ["Clinical"], suggested: true, counts: "none" },
+  ];
   for (const m of [
     api.start,
     api.answer,
@@ -129,6 +133,7 @@ beforeEach(() => {
     api.heldAnswer,
     api.heldNotSure,
     api.pass,
+    api.takeBack,
     api.action,
   ])
     m.fn.mockReturnValue(ok());
@@ -575,6 +580,87 @@ describe("IdeaInterview", () => {
       expect(screen.getByRole("button", { name: "Pass to…" })).toBeTruthy();
       expect(screen.getByText("Priya answered")).toBeTruthy();
       expect(screen.getByText("Weekly")).toBeTruthy();
+    });
+
+    describe("Answer it myself (chunk 10m)", () => {
+      const stuckView = () =>
+        view({
+          current: null,
+          stuck: [
+            {
+              key: "two_sources",
+              label: "Backed by at least 2 independent sources",
+              questionId: "q9",
+              text: "Where else have you seen this?",
+            },
+          ],
+        });
+
+      it("takes a stuck check back next to Pass to…, and says its question comes in the chat", async () => {
+        api.view.current = stuckView();
+        render(<IdeaInterview ideaId="i1" />);
+        const stuck = screen.getByTestId("product-hub-stuck");
+        expect(stuck.textContent).toMatch(/or answer it yourself/);
+        expect(within(stuck).getByRole("button", { name: "Pass to…" })).toBeTruthy();
+        fireEvent.click(within(stuck).getByRole("button", { name: "Answer it myself" }));
+        await waitFor(() =>
+          expect(api.takeBack.fn).toHaveBeenCalledWith({
+            ideaId: "i1",
+            questionId: "q9",
+            criterionKey: "two_sources",
+          }),
+        );
+        await waitFor(() =>
+          expect(toast.success).toHaveBeenCalledWith(
+            "It's back with you. Its next question will come up in the chat.",
+          ),
+        );
+      });
+
+      it("offers it in Pass to… when nobody else can see the Hub", async () => {
+        api.people.current = [];
+        api.view.current = stuckView();
+        render(<IdeaInterview ideaId="i1" />);
+        fireEvent.click(screen.getByRole("button", { name: "Pass to…" }));
+        const panel = screen.getByTestId("product-hub-pass");
+        expect(panel.textContent).toMatch(/Nobody else can see the Product Hub yet/);
+        fireEvent.click(within(panel).getByRole("button", { name: "Answer it myself" }));
+        await waitFor(() =>
+          expect(api.takeBack.fn).toHaveBeenCalledWith({
+            ideaId: "i1",
+            questionId: "q9",
+            criterionKey: "two_sources",
+          }),
+        );
+      });
+
+      it("keeps Pass to… as it was when someone else can take it", () => {
+        api.view.current = stuckView();
+        render(<IdeaInterview ideaId="i1" />);
+        fireEvent.click(screen.getByRole("button", { name: "Pass to…" }));
+        const panel = screen.getByTestId("product-hub-pass");
+        expect(within(panel).getByText("Priya")).toBeTruthy();
+        expect(within(panel).queryByRole("button", { name: "Answer it myself" })).toBeNull();
+      });
+
+      it("says why when the check can't be taken back", async () => {
+        api.takeBack.fn.mockReturnValue({
+          unwrap: () =>
+            Promise.reject({
+              data: {
+                message: "That check isn't waiting on anyone now. Refresh to see the latest.",
+              },
+            }),
+        });
+        api.view.current = stuckView();
+        render(<IdeaInterview ideaId="i1" />);
+        fireEvent.click(screen.getByRole("button", { name: "Answer it myself" }));
+        await waitFor(() =>
+          expect(toast.error).toHaveBeenCalledWith(
+            "That check isn't waiting on anyone now. Refresh to see the latest.",
+          ),
+        );
+      });
     });
   });
 });

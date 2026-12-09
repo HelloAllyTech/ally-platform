@@ -36,7 +36,9 @@ export const PassPanel: React.FC<{
   onCancel: () => void;
   onDone?: () => void;
   passingOn?: boolean;
-}> = ({ questionId, onCancel, onDone, passingOn }) => {
+  /** Chunk 10m: what to offer when nobody else can take it (the owner answers it themselves). */
+  whenNobody?: React.ReactNode;
+}> = ({ questionId, onCancel, onDone, passingOn, whenNobody }) => {
   const id = useId();
   const { data, isLoading } = useGetHubPassPeopleQuery(questionId);
   const [to, setTo] = useState<number | null>(null);
@@ -63,7 +65,10 @@ export const PassPanel: React.FC<{
           <span>{c.pass.loading}</span>
         </div>
       ) : people.length === 0 ? (
-        <p className="m-0 text-sm text-typography-700">{c.pass.nobody}</p>
+        <>
+          <p className="m-0 text-sm text-typography-700">{c.pass.nobody}</p>
+          {whenNobody}
+        </>
       ) : (
         <fieldset className="m-0 flex flex-col gap-3 border-0 p-0">
           <legend className="mb-1 text-xs text-typography-700">{c.pass.to}</legend>

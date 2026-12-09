@@ -14,6 +14,7 @@ import type {
   QuestionFacts,
   ResearchFinding,
   SeenHit,
+  TakeBackFacts,
 } from './interview.rules';
 
 export interface InterviewIdea {
@@ -99,7 +100,8 @@ export interface NewConflict {
 
 /**
  * Interview state (HP4). Writes go only to `product_hub_interview_runs`, `_questions` and (chunk
- * 09) `product_hub_strategy_conflicts`.
+ * 09) `product_hub_strategy_conflicts`, plus (chunk 10m) `take_back` rows in
+ * `product_hub_question_moves`.
  */
 export interface InterviewStorePort {
   idea(ideaId: string): Promise<InterviewIdea | null>;
@@ -185,6 +187,18 @@ export interface InterviewStorePort {
    * in-memory stores in specs don't have it.
    */
   idleInterviewIdeas?(): Promise<{ ideaId: string; ownerUserId: number }[]>;
+  /**
+   * Chunk 10m: the checks the idea's owner took back to answer themselves (`take_back` moves).
+   * Optional: older in-memory stores in specs don't have it (none taken back).
+   */
+  takeBacks?(ideaId: string): Promise<TakeBackFacts[]>;
+  /** Chunk 10m: records that the owner took a check back, on its last card. */
+  insertTakeBack?(row: {
+    ideaId: string;
+    questionId: string;
+    criterionKey: string;
+    userId: number;
+  }): Promise<void>;
 }
 
 export const INTERVIEW_STORE = Symbol('INTERVIEW_STORE');
@@ -638,5 +652,31 @@ export class InterviewStore implements InterviewStorePort {
       [userId, since],
     );
     return Number(row?.usd ?? 0);
+  }
+
+  async takeBacks(ideaId: string): Promise<TakeBackFacts[]> {
+    return this.db.query(
+      `SELECT q."ideaPieceId", m."note" AS "criterionKey", m."createdAt" AS "at"
+         FROM "product_hub_question_moves" m
+         JOIN "product_hub_interview_questions" q ON q."id" = m."questionId"
+        WHERE m."ideaId" = $1 AND m."kind" = 'take_back' AND m."note" IS NOT NULL
+        ORDER BY m."createdAt"`,
+      [ideaId],
+    );
+  }
+
+  /** The check's key goes in the move's note: the card may serve more than one check. */
+  async insertTakeBack(row: {
+    ideaId: string;
+    questionId: string;
+    criterionKey: string;
+    userId: number;
+  }): Promise<void> {
+    await this.db.query(
+      `INSERT INTO "product_hub_question_moves"
+         ("questionId", "ideaId", "kind", "fromUserId", "toUserId", "note")
+       VALUES ($1, $2, 'take_back', $3, $3, $4)`,
+      [row.questionId, row.ideaId, row.userId, row.criterionKey],
+    );
   }
 }

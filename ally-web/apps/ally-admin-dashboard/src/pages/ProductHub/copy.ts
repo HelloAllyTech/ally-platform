@@ -1181,7 +1181,10 @@ export const needsYouCopy = {
     passAgain: "Pass to someone else",
     answerHere: "Answer it",
     stuck: "Asked twice, still open",
-    stuckWhat: "These checks wait for someone who knows. Pass each to them.",
+    stuckWhat: "These checks wait for someone who knows. Pass each to them, or answer it yourself.",
+    /** Chunk 10m: the owner takes a stuck check back; the interview asks it again. */
+    answerMyself: "Answer it myself",
+    takenBack: "It's back with you. Its next question will come up in the chat.",
     answeredBy: (name: string) => `Answered by ${name}`,
   },
 };

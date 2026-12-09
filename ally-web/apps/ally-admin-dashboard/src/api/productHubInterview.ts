@@ -187,6 +187,21 @@ export const productHubInterviewApi = baseAPI.injectEndpoints({
       }),
       invalidatesTags: onSuccess,
     }),
+    /**
+     * Chunk 10m, "Answer it myself": take back a check asked twice that still waits, so the
+     * interview asks it again and the owner answers it in the chat.
+     */
+    takeBackHubQuestion: builder.mutation<
+      HubInterview,
+      { ideaId: string; questionId: string; criterionKey: string }
+    >({
+      query: ({ ideaId, questionId, criterionKey }) => ({
+        url: q(ideaId, questionId, "take-back"),
+        method: HttpMethod.POST,
+        body: { criterionKey },
+      }),
+      invalidatesTags: onSuccess,
+    }),
   }),
 });
 
@@ -196,4 +211,5 @@ export const {
   useAnswerHubQuestionMutation,
   useNotSureHubQuestionMutation,
   useSkipHubQuestionMutation,
+  useTakeBackHubQuestionMutation,
 } = productHubInterviewApi;
