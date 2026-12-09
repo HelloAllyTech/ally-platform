@@ -42,6 +42,13 @@ describe("Safety: helpline numbers it can give (OX1 §6)", () => {
     h.query = { data: undefined, isLoading: false, isError: false };
   });
 
+  it("a response without a list shows the load error, not a broken page", () => {
+    h.query.data = [];
+    renderIt();
+    expect(screen.getByRole("alert").textContent).toBe(C.loadFailed);
+    expect(screen.queryByTestId("crisis-numbers-table")).toBeNull();
+  });
+
   it("shows each number with its source and last-checked date", () => {
     h.query.data = {
       checkAgainAfterDays: 90,

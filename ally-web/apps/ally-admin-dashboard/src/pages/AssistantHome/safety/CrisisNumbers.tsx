@@ -33,13 +33,15 @@ const SourceCell: React.FC<{ row: CrisisNumberView }> = ({ row }) => {
 
 const CrisisNumbersTable: React.FC<{ botId: string }> = ({ botId }) => {
   const { data, isLoading, isError } = useGetCrisisNumbersQuery(botId);
+  // A response without a list is shown as a load failure, never a broken Settings page.
+  const numbers = Array.isArray(data?.numbers) ? data.numbers : null;
   return (
     <Group title={C.title} hint={C.always} testId="safety-crisis-numbers" block="crisis-numbers">
-      {isError ? (
+      {isError || (!isLoading && data && !numbers) ? (
         <p className="ally-error" role="alert">
           {C.loadFailed}
         </p>
-      ) : isLoading || !data ? null : data.numbers.length === 0 ? (
+      ) : isLoading || !numbers ? null : numbers.length === 0 ? (
         <p className="ally-small">{C.noNumbers}</p>
       ) : (
         <>
@@ -52,7 +54,7 @@ const CrisisNumbersTable: React.FC<{ botId: string }> = ({ botId }) => {
               </tr>
             </thead>
             <tbody>
-              {data.numbers.map(row => (
+              {numbers.map(row => (
                 <tr key={`${row.from}-${row.number}`}>
                   <th scope="row">
                     <span className="ally-field__label">{row.number}</span> <span>{row.name}</span>

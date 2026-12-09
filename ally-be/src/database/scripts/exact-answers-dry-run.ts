@@ -41,7 +41,7 @@ async function main(): Promise<void> {
     );
     if (!table?.t) {
       console.error(
-        'chatbot_exact_answers does not exist yet: run CreateChatbotExactAnswers1994670000000 first, or read the plan on a copy.',
+        'chatbot_exact_answers does not exist yet: run CreateChatbotExactAnswers1994940000000 first, or read the plan on a copy.',
       );
       process.exit(2);
     }

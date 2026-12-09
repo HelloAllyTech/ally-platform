@@ -6,10 +6,10 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
  * this table only through Publish changes (or at once before go-live).
  *
  * Additive: one new table, cascading with its chatbot. Moving existing owner answers in is a
- * separate data migration (`1994680000000-MoveOwnerAnswersToExactAnswers`). `down` drops it.
+ * separate data migration (`1994950000000-MoveOwnerAnswersToExactAnswers`). `down` drops it.
  */
-export class CreateChatbotExactAnswers1994670000000 implements MigrationInterface {
-  name = 'CreateChatbotExactAnswers1994670000000';
+export class CreateChatbotExactAnswers1994940000000 implements MigrationInterface {
+  name = 'CreateChatbotExactAnswers1994940000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`
