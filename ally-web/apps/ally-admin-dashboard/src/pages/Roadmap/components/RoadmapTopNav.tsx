@@ -141,8 +141,11 @@ export const RoadmapTopNav: React.FC<{
   const canSeeUpdates =
     hasPermissions(permissions, [Permissions.EDIT_BLOG]) &&
     hasFeature(features, FeatureToggleKey.PRODUCT_UPDATES);
-  // The Product Manual, for whoever holds its toggle (default on for every admin tier).
-  const canSeeManual = hasFeature(features, FeatureToggleKey.PRODUCT_MANUAL);
+  // The Product Manual, for whoever holds its toggle (default on for every admin tier). A Product
+  // Hub holder finds it in the Hub instead (chunk 10j); nobody else sees a change.
+  const canSeeManual =
+    hasFeature(features, FeatureToggleKey.PRODUCT_MANUAL) &&
+    !hasFeature(features, FeatureToggleKey.PRODUCT_HUB);
   // Strategy is for every Roadmap reader; its count is the owner's alone (the strategy_agent
   // toggle), and the badge itself confirms the owner with GET /v1/strategy-agent/me.
   const strategyOwner = hasFeature(features, FeatureToggleKey.STRATEGY_AGENT);

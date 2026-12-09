@@ -5,8 +5,8 @@ import { Link } from "react-router-dom";
 import { en } from "@constants";
 import type { ManualGraph } from "@types";
 
+import { useManualHref } from "../hooks/useManualData";
 import { mapColumns } from "../utils/mapLayout";
-import { manualHref } from "../utils/wikilinks";
 
 /**
  * The map as a plain list, for when the map library can't load: each section, its pages, and
@@ -17,6 +17,7 @@ export const MapListFallback: React.FC<{ graph: ManualGraph; note?: boolean }> =
   note = true,
 }) => {
   const copy = en.productManual.mapView;
+  const hrefFor = useManualHref();
   const titles = new Map(graph.nodes.map(node => [node.slug, node.title]));
   const outOf = (slug: string) =>
     graph.edges.filter(edge => edge.from === slug && titles.has(edge.to)).map(edge => edge.to);
@@ -27,7 +28,7 @@ export const MapListFallback: React.FC<{ graph: ManualGraph; note?: boolean }> =
         <section key={column.section?.slug ?? "other"} className="flex flex-col gap-2">
           <h3 className="m-0 text-sm font-semibold text-typography-900">
             {column.section ? (
-              <Link to={manualHref(column.section.slug)} className="hover:underline">
+              <Link to={hrefFor(column.section.slug)} className="hover:underline">
                 {column.section.title}
               </Link>
             ) : (
@@ -39,7 +40,7 @@ export const MapListFallback: React.FC<{ graph: ManualGraph; note?: boolean }> =
               const links = outOf(page.slug);
               return (
                 <li key={page.slug} className="text-sm">
-                  <Link to={manualHref(page.slug)} className="text-primary-700 hover:underline">
+                  <Link to={hrefFor(page.slug)} className="text-primary-700 hover:underline">
                     {page.title}
                   </Link>
                   {links.length > 0 && (
@@ -49,7 +50,7 @@ export const MapListFallback: React.FC<{ graph: ManualGraph; note?: boolean }> =
                       {links.map((slug, index) => (
                         <React.Fragment key={slug}>
                           {index > 0 && ", "}
-                          <Link to={manualHref(slug)} className="hover:underline">
+                          <Link to={hrefFor(slug)} className="hover:underline">
                             {titles.get(slug)}
                           </Link>
                         </React.Fragment>

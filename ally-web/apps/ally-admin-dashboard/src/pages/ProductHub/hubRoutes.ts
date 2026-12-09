@@ -14,6 +14,7 @@ export const HUB_SEGMENTS = {
   settings: "settings",
   ideas: "ideas",
   interviews: "interviews",
+  manual: "manual",
 } as const;
 
 export const hubPath = {
@@ -40,6 +41,11 @@ export const hubPath = {
   newInterviewNote: (): string => `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.interviews}/new`,
   editInterviewNote: (id: string): string =>
     `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.interviews}/${encodeURIComponent(id)}/edit`,
+  /** The Product Manual (chunk 10j): its front page, one page, the map. */
+  manual: (): string => `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.manual}`,
+  manualPage: (slug: string): string =>
+    `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.manual}/${encodeURIComponent(slug)}`,
+  manualMap: (): string => `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.manual}?view=map`,
   settings: (section?: string): string =>
     section
       ? `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.settings}/${section}`
@@ -47,13 +53,14 @@ export const hubPath = {
 };
 
 /** Which header tab a Hub address is on. Settings is not a tab: the gear lights up instead. */
-export type HubTab = "home" | "needsYou" | "interviews" | "roadmap" | "settings";
+export type HubTab = "home" | "needsYou" | "interviews" | "manual" | "roadmap" | "settings";
 
 export const hubTabFor = (pathname: string): HubTab => {
   const rest = pathname.slice(ROUTES.PRODUCT_HUB.length).replace(/^\/+/, "");
   const first = rest.split("/")[0];
   if (first === HUB_SEGMENTS.needsYou) return "needsYou";
   if (first === HUB_SEGMENTS.interviews) return "interviews";
+  if (first === HUB_SEGMENTS.manual) return "manual";
   if (first === HUB_SEGMENTS.roadmap) return "roadmap";
   if (first === HUB_SEGMENTS.settings) return "settings";
   return "home";

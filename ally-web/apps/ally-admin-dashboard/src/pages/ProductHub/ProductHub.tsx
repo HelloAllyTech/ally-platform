@@ -1,7 +1,8 @@
-import React, { useCallback, useState } from "react";
+import React, { Suspense, lazy, useCallback, useState } from "react";
 
 import { Navigate, Route, Routes } from "react-router-dom";
 
+import { InlineLoading } from "@ally-ui-mono/ui-shared";
 import { useGetHubNeedsYouCountQuery } from "@api/productHubNeedsYou";
 
 import { HubHome } from "./home/HubHome";
@@ -20,6 +21,24 @@ import { DocumentPage } from "./roadmap/DocumentPage";
 import { OpportunityPage } from "./roadmap/OpportunityPage";
 import { RoadmapPage } from "./roadmap/RoadmapPage";
 import { HubSettings } from "./settings/HubSettings";
+
+// The Product Manual (chunk 10j): markdown, the chat and the map come with it, so it loads on demand
+// (the old route is lazy for the same reason).
+const HubManualPage = lazy(() =>
+  import("./manual/HubManualPage").then(module => ({ default: module.HubManualPage })),
+);
+
+const manualPage = (
+  <Suspense
+    fallback={
+      <div className="p-6">
+        <InlineLoading />
+      </div>
+    }
+  >
+    <HubManualPage />
+  </Suspense>
+);
 
 /**
  * The Product Hub (`/product-hub/*`), behind the per-user `product_hub` toggle: RouteLayout's
@@ -55,6 +74,8 @@ export const ProductHub: React.FC = () => {
               path={`${HUB_SEGMENTS.interviews}/:id/edit`}
               element={<EditInterviewNotePage />}
             />
+            {/* One route for the front page and every page, so the chat stays as you move. */}
+            <Route path={`${HUB_SEGMENTS.manual}/*`} element={manualPage} />
             <Route path={HUB_SEGMENTS.roadmap} element={<RoadmapPage />} />
             <Route path={`${HUB_SEGMENTS.roadmap}/:code`} element={<OpportunityPage />} />
             <Route path={`${HUB_SEGMENTS.roadmap}/:code/prd`} element={<DocumentPage />} />

@@ -22,6 +22,7 @@ export const hubCopy = {
     idea: "Idea",
     needsYou: "Needs you",
     interviews: "Interviews",
+    manual: "Manual",
     roadmap: "Roadmap",
     settings: "Settings",
   },
@@ -32,6 +33,7 @@ export const hubCopy = {
     newIdea: "New idea",
     needsYou: "Needs you",
     interviews: "Interviews",
+    manual: "Manual",
     roadmap: "Roadmap",
     settings: "Settings",
     openMenu: "Open the menu",
@@ -66,7 +68,6 @@ export const hubCopy = {
     oldRoadmap: "Old Roadmap",
     bugs: "Bugs",
     strategy: "Strategy",
-    manual: "Product Manual",
   },
   empty: {
     needsYou: {
@@ -92,6 +93,7 @@ export const hubCopy = {
       budget: "Budget",
       // Audit #25: "Old Roadmap" is also the Tools link to the old Roadmap itself.
       oldRoadmap: "Old Roadmap import",
+      manual: "Manual",
     },
     readOnly:
       "You can look at these Settings but not change them. Ask the product owner for Settings access.",

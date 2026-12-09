@@ -1,16 +1,26 @@
-import React, { useEffect, useRef } from "react";
+import React, { Suspense, lazy, useEffect, useRef } from "react";
 
 import { Link, useLocation } from "react-router-dom";
+
+import { InlineLoading } from "@ally-ui-mono/ui-shared";
 
 import { hubCopy } from "./copy";
 import { type HubTab, hubPath, hubTabFor } from "./hubRoutes";
 import { InterviewsList, useCanSeeInterviews } from "./interviews/InterviewsList";
+import { WithRoadmapRole, useManualAccess } from "./manual/access";
 import { NeedsQueue } from "./needs-you/NeedsQueue";
 import { RoadmapList } from "./roadmap/RoadmapList";
 
 const p = hubCopy.panel;
 
-const icon: Record<"newIdea" | "needsYou" | "interviews" | "settings", React.ReactNode> = {
+// The Manual's tree (chunk 10j) brings the old Manual's components: loaded only on Manual pages.
+const ManualPane = lazy(() =>
+  import("./manual/ManualPane").then(module => ({ default: module.ManualPane })),
+);
+
+type IconKey = "newIdea" | "needsYou" | "interviews" | "manual" | "settings";
+
+const icon: Record<IconKey, React.ReactNode> = {
   newIdea: (
     <svg
       width="18"
@@ -50,6 +60,20 @@ const icon: Record<"newIdea" | "needsYou" | "interviews" | "settings", React.Rea
     >
       <circle cx="9" cy="8" r="3.2" />
       <path d="M3.5 19c.8-3 3-4.6 5.5-4.6s4.7 1.6 5.5 4.6M15.5 6.5h5M15.5 10h5M17.5 13.5h3" />
+    </svg>
+  ),
+  // An open book (board HubManual).
+  manual: (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      aria-hidden
+    >
+      <path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5zM12 6.5v13" />
     </svg>
   ),
   settings: (
@@ -93,18 +117,35 @@ export const HubPanel: React.FC<{
         lit === key ? "bg-[#e8e8e8] font-medium" : "font-normal"
       }`}
     >
-      {icon[key === "home" ? "newIdea" : (key as "needsYou" | "interviews")]}
+      {icon[key === "home" ? "newIdea" : (key as IconKey)]}
       <span className="flex-1">{label}</span>
       {extra}
     </Link>
   );
 
   const interviews = useCanSeeInterviews();
+  // The Product Manual (chunk 10j): the old route's toggle and permission here, its Roadmap role in
+  // WithRoadmapRole below.
+  const manual = useManualAccess().see;
 
-  // Needs you keeps its queue of cards, Interviews its notes; everywhere else, the one Roadmap list.
+  // Needs you keeps its queue of cards, Interviews its notes, Manual its contents; everywhere else,
+  // the one Roadmap list.
   let middle = <RoadmapList onNavigate={onNavigate} />;
   if (tab === "needsYou") middle = <NeedsQueue onNavigate={onNavigate} />;
   else if (tab === "interviews" && interviews) middle = <InterviewsList onNavigate={onNavigate} />;
+  else if (tab === "manual" && manual) {
+    middle = (
+      <Suspense
+        fallback={
+          <div className="flex-1 px-[18px] py-3">
+            <InlineLoading />
+          </div>
+        }
+      >
+        <ManualPane onNavigate={onNavigate} />
+      </Suspense>
+    );
+  }
 
   return (
     <aside
@@ -129,6 +170,9 @@ export const HubPanel: React.FC<{
         )}
         {/* User interviews (chunk 10e), for whoever could open them in the old Roadmap. */}
         {interviews && nav("interviews", p.interviews, hubPath.interviews())}
+        {/* The Product Manual (chunk 10j), last: New idea, Needs you, Interviews, Bugs, Updates,
+            Manual. Same gates as `/roadmap/manual`. */}
+        {manual && <WithRoadmapRole>{nav("manual", p.manual, hubPath.manual())}</WithRoadmapRole>}
       </nav>
       {middle}
       <Link

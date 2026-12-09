@@ -99,6 +99,7 @@ import { AssistantInvite } from "../pages/AssistantInvite";
 import { CHATBOT_SUPPORT_ROUTE, ChatbotSupport } from "../pages/ChatbotSupport/ChatbotSupport";
 import { OrLearning } from "../pages/Learning/OrLearning";
 import { NewAssistantSession, OnboardingFlow } from "../pages/Onboarding";
+import { ManualHubRedirect } from "../pages/Roadmap/manual/ManualHubRedirect";
 import { ManualRouteFallback } from "../pages/Roadmap/manual/ManualRouteFallback";
 import { StrategyRouteFallback } from "../pages/Roadmap/strategy/StrategyRouteFallback";
 
@@ -917,11 +918,14 @@ export const RouteLayout: React.FC = () => {
                 fullBleed
               >
                 <RoadmapGate fallback={<NotFound />}>
-                  <RoadmapFrame>
-                    <Suspense fallback={<ManualRouteFallback />}>
-                      <RoadmapManualPage />
-                    </Suspense>
-                  </RoadmapFrame>
+                  {/* A Product Hub holder lands on the Hub's Manual (chunk 10j). */}
+                  <ManualHubRedirect>
+                    <RoadmapFrame>
+                      <Suspense fallback={<ManualRouteFallback />}>
+                        <RoadmapManualPage />
+                      </Suspense>
+                    </RoadmapFrame>
+                  </ManualHubRedirect>
                 </RoadmapGate>
               </PrivateLayout>
             }
@@ -935,11 +939,13 @@ export const RouteLayout: React.FC = () => {
                 fullBleed
               >
                 <RoadmapGate fallback={<NotFound />}>
-                  <RoadmapFrame>
-                    <Suspense fallback={<ManualRouteFallback />}>
-                      <RoadmapManualPage />
-                    </Suspense>
-                  </RoadmapFrame>
+                  <ManualHubRedirect>
+                    <RoadmapFrame>
+                      <Suspense fallback={<ManualRouteFallback />}>
+                        <RoadmapManualPage />
+                      </Suspense>
+                    </RoadmapFrame>
+                  </ManualHubRedirect>
                 </RoadmapGate>
               </PrivateLayout>
             }
