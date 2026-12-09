@@ -26,6 +26,7 @@ import {
 } from 'src/prompt/contracts';
 import { PromptSharedService } from 'src/prompt/service/prompt-shared.service';
 import { istDayStart } from '../capture/capture.rules';
+import { prdSectionLabel } from '../opportunities/opportunities.rules';
 import { PieceStateService } from '../pieces/piece-state.service';
 import {
   INTERVIEW_AI,
@@ -234,7 +235,10 @@ export class InterviewService {
     const labelOf = new Map(
       all.flatMap((p) => p.criteria.map((c) => [c.key, c.label] as const)),
     );
-    const nameOf = new Map(all.map((p) => [p.id, p.piece.name] as const));
+    // People read each piece by its PRD section name (Settings keeps the piece names).
+    const sectionOf = (p: ViewPiece) =>
+      prdSectionLabel(agentOf(p), p.piece.name);
+    const nameOf = new Map(all.map((p) => [p.id, sectionOf(p)] as const));
     const card = (q: (typeof questions)[number]) => ({
       id: q.id,
       text: q.text,
@@ -290,7 +294,7 @@ export class InterviewService {
         ? {
             id: piece.id,
             key: piece.piece.key,
-            name: piece.piece.name,
+            name: sectionOf(piece),
             state: piece.state,
             checks: piece.criteria.length,
             met: piece.criteria.filter((c) => c.verdict === 'met').length,
@@ -315,7 +319,7 @@ export class InterviewService {
         return {
           id: p.id,
           key: p.piece.key,
-          name: p.piece.name,
+          name: sectionOf(p),
           state: p.state,
           needed,
           checks: p.criteria.length,

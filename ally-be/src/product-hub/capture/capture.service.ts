@@ -229,8 +229,14 @@ export class CaptureService {
       this.store.links(id),
     ]);
     const linked = new Set(links.map((l) => l.linkedId));
+    const code =
+      idea.state === 'opportunity' && this.store.opportunityCodeOf
+        ? await this.store.opportunityCodeOf(id)
+        : null;
     return {
       idea: this.view(idea, types),
+      /** Its Opportunity, while it is one: the closing card and the header chip link to it. */
+      opportunity: code ? { code } : null,
       links: links.map((l) => ({
         id: l.linkedId,
         state: l.linkedState,

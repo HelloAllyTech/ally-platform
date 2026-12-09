@@ -261,7 +261,7 @@ export class OpportunitiesService {
           name: a.name,
           question: a.text,
           answer: a.answer,
-          piece: a.pieceName,
+          piece: prdSectionLabel(a.pieceAgent ?? '', a.pieceName),
           at: a.at,
         })),
       answersCount: shaped.answers,

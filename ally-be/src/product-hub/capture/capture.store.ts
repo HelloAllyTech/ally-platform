@@ -47,6 +47,8 @@ export type IdeaPatch = Partial<
 /** Every read and write capture makes. Writes go only to `product_hub_ideas` and `_idea_links`. */
 export interface CaptureStorePort {
   currentTypes(): Promise<TypeOption[]>;
+  /** The idea's Opportunity code, when it is one (the idea page's closing card links to it). */
+  opportunityCodeOf?(ideaId: string): Promise<string | null>;
   areas(): Promise<string[]>;
   understandCallsSince(userId: number, since: Date): Promise<number>;
   insert(row: {
@@ -182,6 +184,14 @@ export class CaptureStore implements CaptureStorePort {
         ORDER BY i."createdAt" DESC LIMIT $2`,
       [excludeId, CAPTURE_LIMITS.SIMILAR_SCAN],
     );
+  }
+
+  async opportunityCodeOf(ideaId: string): Promise<string | null> {
+    const [row] = await this.dataSource.query(
+      `SELECT "code" FROM "product_hub_opportunities" WHERE "ideaId" = $1`,
+      [ideaId],
+    );
+    return (row?.code as string | undefined) ?? null;
   }
 
   async links(ideaId: string): Promise<LinkRow[]> {
