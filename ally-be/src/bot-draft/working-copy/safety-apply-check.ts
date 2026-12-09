@@ -49,7 +49,7 @@ export interface SafetyApplyCheck {
 export const SAFETY_APPLY_CHECK = 'BOT_DRAFT_SAFETY_APPLY_CHECK';
 
 /** Text an owner typed that the instruction check reads. */
-const TEXT_FIELDS = new Set([
+export const OWNER_TEXT_FIELDS: ReadonlySet<string> = new Set([
   'instructions',
   'tone',
   'assistantName',
@@ -91,7 +91,7 @@ export class InstructionSafetyApplyCheck implements SafetyApplyCheck {
   async check(input: SafetyApplyInput): Promise<SafetyApplyResult> {
     const warnings: { field: string; message: string }[] = [];
     for (const change of input.changes) {
-      if (!TEXT_FIELDS.has(change.field)) continue;
+      if (!OWNER_TEXT_FIELDS.has(change.field)) continue;
       const text = asText(change.working).trim();
       if (!text) continue; // clearing a text adds nothing to check
       let result: { refused: string | null; warning: string | null } | null;

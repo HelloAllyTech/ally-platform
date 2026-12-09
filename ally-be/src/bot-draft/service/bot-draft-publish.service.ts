@@ -12,9 +12,20 @@ import { realName } from '../name-placeholders';
 import {
   BadRequestException,
   ConflictException,
+  Inject,
   Injectable,
   Optional,
+  ServiceUnavailableException,
+  UnprocessableEntityException,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { OPT_IN_SWITCHES, optInSwitchOn } from '../../chatbot/safety/switches';
+import {
+  OWNER_TEXT_FIELDS,
+  SAFETY_APPLY_CHECK,
+  type SafetyApplyCheck,
+} from '../working-copy/safety-apply-check';
+import { workingValues } from '../working-copy/staged-fields';
 import { prechatFor } from '../../chatbot/bot-page/prechat-minors';
 import { OnEvent } from '@nestjs/event-emitter';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -114,7 +125,64 @@ export class BotDraftPublishService {
     @Optional() private readonly emitter?: EventEmitter2,
     // OX1 §3: exact answers go live with the rest. Optional for specs.
     @Optional() private readonly exactAnswers?: ChatbotExactAnswersService,
+    // Good Bots phase 2: Apply's owner-text check, run at a first go-live too.
+    @Optional()
+    @Inject(SAFETY_APPLY_CHECK)
+    private readonly safety?: SafetyApplyCheck,
+    @Optional() private readonly config?: ConfigService,
   ) {}
+
+  /**
+   * Good Bots phase 2: until now the owner-text check ran only when a live bot's changes were
+   * applied, so everything written before the first go-live went live unchecked. At a first
+   * go-live (behind `ASSISTANT_GO_LIVE_OWNER_TEXT_CHECK_ENABLED`) every owner text it starts with
+   * is checked as a new change, failing closed like Apply: refused is 422 `safety_conflict`, not
+   * checked is 503 `check_unavailable`, and nothing is written either way.
+   */
+  private async assertOwnerTextsSafe(
+    draft: BotDraftEntity,
+    chatbot: Chatbot,
+    config: BotDraft,
+  ): Promise<void> {
+    if (!this.safety) return;
+    if (!optInSwitchOn(this.config, OPT_IN_SWITCHES.goLiveOwnerTextCheck)) {
+      return;
+    }
+    const first =
+      !draft.liveAt &&
+      draft.status !== BotDraftStatus.PUBLISHED &&
+      chatbot.status === ChatbotStatus.DRAFT;
+    if (!first) return;
+    const values = workingValues(config);
+    const changes = Object.entries(values)
+      .filter(([field]) => OWNER_TEXT_FIELDS.has(field))
+      .filter(([, value]) =>
+        Array.isArray(value) ? value.length > 0 : Boolean(value),
+      )
+      .map(([field, working]) => ({ field, live: null, working }));
+    if (!changes.length) return;
+    const result = await this.safety
+      .check({
+        chatbotId: chatbot.id,
+        draftId: draft.id,
+        builderUserId: chatbot.createdBy ?? null,
+        safetyPackId: config.safetyPackId ?? null,
+        changes,
+      })
+      .catch(() => null);
+    if (result?.ok) return;
+    const body = {
+      errorCode: result && !result.ok ? result.errorCode : 'check_unavailable',
+      message:
+        result && !result.ok
+          ? result.message
+          : "Couldn't check this right now. Try again in a minute.",
+      details: { field: result && !result.ok ? result.field : null },
+    };
+    throw body.errorCode === 'safety_conflict'
+      ? new UnprocessableEntityException(body)
+      : new ServiceUnavailableException(body);
+  }
 
   async publish(
     draft: BotDraftEntity,
@@ -163,6 +231,7 @@ export class BotDraftPublishService {
     const pageAccess = dto.access as BotPageAccess;
     // MD1 (P1, P2, G2): a care-team assistant goes live organisation-only, or not at all.
     assertCareTeamPageAccess(config.safetyPackId, pageAccess);
+    await this.assertOwnerTextsSafe(draft, chatbot, config);
 
     // Refused before anything is written, so a refusal never leaves half a publish.
     const botSettings = await this.settings.getForChatbot(chatbot);
