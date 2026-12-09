@@ -173,9 +173,9 @@ export interface EvidenceFact {
 }
 
 /**
- * How a met `two_sources` check was settled (owner, 12-09): by evidence ("Backed by: …", each
- * source class once), or by a plan for the experiment that will produce it ("Evidence to gather:
- * …"). An Opportunity born on a plan says its evidence is still to come.
+ * How a met `two_sources` check was settled: by evidence ("Backed by: …", each source once), or
+ * by a plan for the experiment that will produce it ("Evidence to gather: …"). An Opportunity born
+ * on a plan says its evidence is still to come.
  */
 export type EvidenceSettlement =
   | { by: 'evidence'; sources: string[] }
@@ -195,7 +195,7 @@ const SHORTFALL: Record<ProductHubEvidenceRule, string> = {
   source: 'Needs a source that can be checked.',
   answer_and_source: 'Needs both an answer and a source that can be checked.',
   two_sources:
-    "Needs two kinds of evidence (a person's answer and a source that can be checked, or two sources of different kinds), or a plan for the experiment that will show it.",
+    "Needs a source that can be checked (a person's answer or a web page alone isn't enough), or a plan for the experiment that will show it.",
 };
 
 const normaliseRef = (ref: string) => ref.trim().toLowerCase();
@@ -265,7 +265,7 @@ export function criterionVerdict(
   };
 }
 
-/** "Backed by: …" (each class once, by its label) or "Evidence to gather: <the experiment>". */
+/** "Backed by: …" (each gathered source once, by its label) or "Evidence to gather: …". */
 function settlement(counting: VerifiedEvidence[]): EvidenceSettlement | null {
   const way = twoSourcesWay(counting);
   if (way === 'plan') {
@@ -278,12 +278,9 @@ function settlement(counting: VerifiedEvidence[]): EvidenceSettlement | null {
   const seen = new Set<string>();
   const sources: string[] = [];
   for (const e of counting) {
-    const key = e.kind === 'source' ? (e.sourceClass ?? e.sourceId) : 'answer';
-    if (seen.has(key)) continue;
-    seen.add(key);
-    sources.push(
-      e.kind === 'source' ? e.label || 'A source' : "A person's answer",
-    );
+    if (e.kind !== 'source' || seen.has(e.sourceId)) continue;
+    seen.add(e.sourceId);
+    sources.push(e.label || 'A source');
   }
   return { by: 'evidence', sources };
 }

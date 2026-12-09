@@ -37,10 +37,10 @@ export type ProductHubAnswerer = (typeof PRODUCT_HUB_ANSWERERS)[number];
  * - `answer`: an answer from someone allowed to answer it;
  * - `source`: a cited source;
  * - `answer_and_source`: both;
- * - `two_sources`: two independent sources from different classes (PRD v2.0 §9.13): a person's
- *   answer plus a checkable source, or two checkable sources of different kinds (code, wiki,
- *   analytics, interviews, bugs, Manual, Roadmap, a linked idea, strategy, web). A person's
- *   answer is one weak source; beside an answer, a `web` source alone is not enough.
+ * - `two_sources` ("Backed by evidence, or a plan to gather it"; owner, 12-10): at least one
+ *   checkable source of an Ally-internal kind, alone or with a person's answer, or an evidence
+ *   plan (the experiment that will produce the evidence). A person's answer or web sources alone
+ *   never meet it. The code name stays for stored criteria.
  */
 export const PRODUCT_HUB_EVIDENCE_RULES = [
   'answer',

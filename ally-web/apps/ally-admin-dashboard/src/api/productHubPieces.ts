@@ -45,7 +45,7 @@ export interface HubCriterionState {
   answeredBy: "idea_owner" | "expertise" | "piece_expertise";
   verdict: HubVerdict;
   shortfall: string | null;
-  /** A met two-kinds-of-evidence check: by evidence, or by a plan to gather it (12-09). */
+  /** A met evidence check: by evidence, or by a plan to gather it (12-09). */
   settledBy?: { by: "evidence"; sources: string[] } | { by: "plan"; plan: string } | null;
   /** Whether the viewer's own answer counts for this check. */
   youAnswer: boolean;

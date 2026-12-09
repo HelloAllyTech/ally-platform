@@ -440,8 +440,8 @@ export interface VerifiedEvidence {
   label: string;
   quote: string;
   /**
-   * What class of source it is (`sourceClassOf`), for `two_sources`. Absent: worked out from
-   * `sourceId`.
+   * What class of source it is (`sourceClassOf`), for `two_sources` (a web source alone doesn't
+   * meet it). Absent: worked out from `sourceId`.
    */
   sourceClass?: string;
 }
@@ -464,7 +464,7 @@ export const SOURCE_CLASS_PREFIXES = [
 
 /**
  * Classes that are valid but weak: outside facts, never evidence on their own that Ally's users
- * need something. A person's answer plus only a weak class doesn't meet `two_sources`.
+ * need something. Web sources alone, with or without a person's answer, don't meet `two_sources`.
  */
 export const WEAK_SOURCE_CLASSES: readonly string[] = ['web'];
 
@@ -488,16 +488,15 @@ function oldRoadmapClass(sourceId: string): string {
 }
 
 /**
- * The class of a gathered source, so two quotes from the same class count once (PRD v2.0 §9.13,
- * §14.3: two independent sources from different classes). In order:
+ * The class of a gathered source: it tells a web source (weak) from an Ally-internal one. In order:
  * - a linked Hub idea or note: `linked`;
  * - a `sourceRef` with a class prefix (`analytics:`, `web:`, `interviews:`, `bugs:`, `manual:`,
  *   `roadmap:`): that class;
  * - the Strategy Agent's statements, its owner's decisions and bet decisions: `strategy`;
  * - evidence copied from the old Roadmap (`old-roadmap:<code>:<id>`): by the old source's id;
  * - research from before the prefixes: `wiki` for a wiki page, `code` for a code path or link;
- * - anything else (a link or document a person typed): its own reference, a class of its own.
- *   That fallback is distinct sources, not true classes.
+ * - anything else (a link or document a person typed): its own reference. It counts as a
+ *   checkable source, not a web one.
  */
 export function sourceClassOf(source: {
   sourceId?: string | null;
@@ -544,31 +543,26 @@ export const isEvidencePlanRef = (ref: string | null | undefined): boolean =>
   !!ref && ref.trim().toLowerCase().startsWith(`${EVIDENCE_PLAN_REF}:`);
 
 /**
- * How `two_sources` is settled, or null when it isn't (PRD v2.0 §9.13, §14.3; owner, 12-09):
- * - `evidence`: two independent sources from different classes. A person's answer is one weak
- *   source, so either (a) a person's answer plus a gathered source from an Ally-internal class,
- *   or (b) gathered sources from two different classes. Two answers alone never meet it, two
- *   quotes from one class count once, and a `web` source is outside facts: beside an answer it
- *   needs an internal class too;
+ * How `two_sources` ("Backed by evidence, or a plan to gather it") is settled, or null when it
+ * isn't (owner, 12-10: any checkable source or an evidence plan; no 2-source count):
+ * - `evidence`: at least one gathered source of an Ally-internal class (analytics, interviews,
+ *   bugs, Manual, Roadmap, code, wiki, a linked idea, strategy), alone or with a person's answer;
  * - `plan`: no evidence yet, but a person's answer to the evidence-plan card names the experiment
  *   that will produce it (owner, 12-09: some ideas need a real experiment for their evidence, so
  *   a lack of evidence never blocks one). Evidence wins when both are there.
+ * A person's answer alone, web sources alone, or the two together never meet it.
  */
 export function twoSourcesWay(
   evidence: VerifiedEvidence[],
 ): 'evidence' | 'plan' | null {
-  const answers = new Set(
-    evidence.filter((e) => e.kind === 'answer').map((e) => e.sourceId),
-  ).size;
-  const classes = new Set(
-    evidence
-      .filter((e) => e.kind === 'source')
-      .map((e) => e.sourceClass ?? sourceClassOf({ sourceId: e.sourceId })),
+  const internal = evidence.some(
+    (e) =>
+      e.kind === 'source' &&
+      !WEAK_SOURCE_CLASSES.includes(
+        e.sourceClass ?? sourceClassOf({ sourceId: e.sourceId }),
+      ),
   );
-  const internal = [...classes].filter(
-    (c) => !WEAK_SOURCE_CLASSES.includes(c),
-  ).length;
-  if ((answers >= 1 && internal >= 1) || classes.size >= 2) return 'evidence';
+  if (internal) return 'evidence';
   if (
     evidence.some(
       (e) => e.kind === 'answer' && e.sourceClass === EVIDENCE_PLAN_CLASS,
@@ -639,7 +633,7 @@ const RULE_SHORTFALL: Record<ProductHubEvidenceRule, string> = {
   source: 'Needs a source that can be checked.',
   answer_and_source: 'Needs both an answer and a source that can be checked.',
   two_sources:
-    "Needs two kinds of evidence (a person's answer and a source that can be checked, or two sources of different kinds), or a plan for the experiment that will show it.",
+    "Needs a source that can be checked (a person's answer or a web page alone isn't enough), or a plan for the experiment that will show it.",
 };
 
 // ── Grading output ─────────────────────────────────────────────────────────────

@@ -50,7 +50,7 @@ export const HUB_OPEN_FORMAT = 'open';
 
 /**
  * The evidence-plan card (owner, 12-09): when research finds no source for a `two_sources` check
- * (the PRD's "Backed by at least 2 independent sources"), the interview asks once for the
+ * (the PRD's "Backed by evidence, or a plan to gather it"), the interview asks once for the
  * experiment that will produce the evidence instead of asking again and again for sources. Its
  * answer is recorded as an evidence plan (`evidence_plan:<card id>`) and can settle the check.
  * Shown as an open card.

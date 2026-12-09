@@ -27,14 +27,13 @@ import {
 } from '../opportunities/opportunities.rules';
 
 /**
- * `two_sources` (owner, 12-09; PRD v2.0 §9.13, §14.3): two independent sources from different
- * classes, a person's answer being one weak source; or an evidence plan when there is no
- * evidence yet.
+ * `two_sources`, "Backed by evidence, or a plan to gather it" (owner, 12-10: any checkable source
+ * or an evidence plan; no 2-source count). A person's answer or web sources alone never meet it.
  */
-describe('Product Hub two_sources: classes and evidence plans (chunk 10n)', () => {
+describe('Product Hub two_sources: evidence or a plan (chunk 10n)', () => {
   const rule: CriterionRule = {
     key: 'independent_evidence',
-    label: 'Backed by at least 2 independent sources',
+    label: 'Backed by evidence, or a plan to gather it',
     required: true,
     answeredBy: 'piece_expertise',
     expertiseTagId: null,
@@ -86,66 +85,58 @@ describe('Product Hub two_sources: classes and evidence plans (chunk 10n)', () =
   });
 
   describe('evidence', () => {
-    it('(a) a person’s answer plus a gathered source of an internal class meets it', () => {
+    it('one source meets it', () => {
       const out = verdict([
-        answer({ quote: 'Supervisors tell me every week.' }),
         ev({
           sourceRef: 'analytics:supervisor_notes',
           sourceLabel: 'Analytics',
         }),
       ]);
       expect(out.verdict).toBe('met');
+      expect(out.settledBy).toEqual({ by: 'evidence', sources: ['Analytics'] });
+      for (const one of [
+        ev({ sourceRef: 'interviews:n1' }),
+        ev({ linkedIdeaId: 'idea-2' }),
+        ev({ sourceRef: 'ally-be/src/a.ts' }),
+        ev({ sourceRef: 'strategy_element:s1' }),
+      ]) {
+        expect(verdict([one]).verdict).toBe('met');
+      }
+    });
+
+    it('an answer plus one source meets it', () => {
+      const out = verdict([
+        answer({ quote: 'Supervisors tell me every week.' }),
+        ev({ sourceRef: 'bugs:B1', sourceLabel: 'Bug reports' }),
+      ]);
+      expect(out.verdict).toBe('met');
       expect(out.settledBy).toEqual({
         by: 'evidence',
-        sources: ["A person's answer", 'Analytics'],
+        sources: ['Bug reports'],
       });
     });
 
-    it('(b) two gathered sources of different classes meet it', () => {
-      expect(
-        verdict([
-          ev({ sourceRef: 'interviews:n1' }),
-          ev({ linkedIdeaId: 'idea-2', sourceLabel: 'Linked idea' }),
-        ]).verdict,
-      ).toBe('met');
-      // A web source beside an internal one is fine.
-      expect(
-        verdict([
-          ev({ sourceRef: 'web:https://x' }),
-          ev({ sourceRef: 'bugs:B1' }),
-        ]).verdict,
-      ).toBe('met');
-    });
-
-    it('two answers alone never meet it', () => {
-      const out = verdict([
-        answer({ quote: 'one' }),
-        answer({ quote: 'two', recordedBy: 'judge' }),
-      ]);
+    it('an answer alone does not meet it', () => {
+      const out = verdict([answer(), answer({ recordedBy: 'judge' })]);
       expect(out.verdict).toBe('partly_met');
       expect(out.settledBy).toBeUndefined();
     });
 
-    it('two sources of the same class count once', () => {
+    it('web alone does not meet it', () => {
       expect(
         verdict([
-          ev({ sourceRef: 'analytics:a' }),
-          ev({ sourceRef: 'analytics:b' }),
-        ]).verdict,
-      ).toBe('partly_met');
-      expect(
-        verdict([
-          ev({ sourceRef: 'ally-be/src/a.ts' }),
-          ev({ sourceRef: 'ally-web/apps/b.tsx' }),
+          ev({ sourceRef: 'web:https://example.org/a' }),
+          ev({ sourceRef: 'web:https://example.org/b' }),
         ]).verdict,
       ).toBe('partly_met');
     });
 
-    it('a person’s answer plus a single web source does not meet it', () => {
+    it('an answer plus web does not meet it', () => {
       expect(
         verdict([answer(), ev({ sourceRef: 'web:https://example.org' })])
           .verdict,
       ).toBe('partly_met');
+      // Web beside an internal source is fine.
       expect(
         verdict([
           answer(),
@@ -155,7 +146,7 @@ describe('Product Hub two_sources: classes and evidence plans (chunk 10n)', () =
       ).toBe('met');
     });
 
-    it('ruleMet reads old Roadmap item ids by their class', () => {
+    it('an old Roadmap item with one source, or two of one kind, is met again', () => {
       const v = (sourceId: string, kind: 'answer' | 'source') =>
         ({ sourceId, kind, label: sourceId, quote: 'q' }) as VerifiedEvidence;
       expect(
@@ -163,19 +154,9 @@ describe('Product Hub two_sources: classes and evidence plans (chunk 10n)', () =
           v('interview_note:1', 'source'),
           v('interview_note:2', 'source'),
         ]),
-      ).toBe(false);
-      expect(
-        ruleMet('two_sources', [
-          v('interview_note:1', 'source'),
-          v('linked_prs', 'source'),
-        ]),
       ).toBe(true);
-      expect(
-        ruleMet('two_sources', [
-          v('description', 'answer'),
-          v('releases', 'source'),
-        ]),
-      ).toBe(true);
+      expect(ruleMet('two_sources', [v('linked_prs', 'source')])).toBe(true);
+      expect(ruleMet('two_sources', [v('description', 'answer')])).toBe(false);
     });
   });
 
@@ -183,7 +164,7 @@ describe('Product Hub two_sources: classes and evidence plans (chunk 10n)', () =
     const plan =
       'Try a weekly summary with 5 supervisors for a month; we expect them to open it weekly; if fewer than 2 do, we drop it.';
 
-    it('(b) settles the check alone, and says the evidence is still to come', () => {
+    it('a plan meets it, and says the evidence is still to come', () => {
       const out = verdict([
         answer({ quote: plan, sourceRef: 'evidence_plan:q9' }),
       ]);
@@ -391,7 +372,7 @@ describe('Product Hub two_sources: classes and evidence plans (chunk 10n)', () =
         sections: [
           {
             key: 'independent_evidence',
-            label: 'Backed by at least 2 independent sources',
+            label: 'Backed by evidence, or a plan to gather it',
             check: 'Two sources',
             required: true,
             verdict: 'met',

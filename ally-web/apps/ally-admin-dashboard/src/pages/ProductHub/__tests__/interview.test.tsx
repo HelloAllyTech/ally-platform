@@ -595,7 +595,7 @@ describe("IdeaInterview", () => {
           stuck: [
             {
               key: "two_sources",
-              label: "Backed by at least 2 independent sources",
+              label: "Backed by evidence, or a plan to gather it",
               questionId: "q9",
               text: "Where else have you seen this?",
             },
@@ -649,7 +649,7 @@ describe("IdeaInterview", () => {
         expect(row.className).toMatch(/sm:flex-row/);
         expect(row.className).not.toMatch(/(^| )flex-wrap( |$)/);
         expect([...row.children].map(el => el.textContent)).toEqual([
-          "Backed by at least 2 independent sources",
+          "Backed by evidence, or a plan to gather it",
           "Where else have you seen this?",
           "Pass to…Answer it myself",
         ]);

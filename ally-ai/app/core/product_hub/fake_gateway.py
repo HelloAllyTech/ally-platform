@@ -21,12 +21,11 @@ model. As in ally-be:
 - a conflict needs a decided statement, a known check and a reason; two a run, never the
   same statement twice; it holds its check (not asked, never met) until the strategy
   owner answers (Not sure or Skip keep it held), and the answer becomes a source;
-- `two_sources` (owner, 12-09; ally-be `twoSourcesWay`) is met by a person's answer plus
-  a source from an Ally-internal class, or by sources of two different classes (the
-  `sourceRef` prefix, else the source id's: `research`, `linked`, `strategy`); `web` is
-  weak, two answers never meet it, and two quotes from one class count once. Or by an
-  evidence plan: the answer to the evidence-plan card, which is asked (in code's words)
-  instead of sources when research found none for the check.
+- `two_sources` ("Backed by evidence, or a plan to gather it"; owner, 12-10; ally-be
+  `twoSourcesWay`) is met by at least one source of an Ally-internal class (the
+  `sourceRef` prefix, else the source id's), alone or with an answer; an answer alone or
+  `web` sources never meet it. Or by an evidence plan: the answer to the evidence-plan
+  card, which is asked (in code's words) instead of sources when research found none.
 
 A fixture's "researchable" facts are what the code tools return; its "owner" answers
 are what a scripted owner would say. Nothing here calls a model.
@@ -125,10 +124,9 @@ class FakeHubGateway:
         return "partly_met" if ev else "missing"
 
     def two_sources_way(self, met: List[Dict[str, Any]]) -> Optional[str]:
-        answers = {e.get("source") for e in met if e["kind"] == "answer"}
-        classes = {source_class(e) for e in met if e["kind"] == "source"}
-        internal = [c for c in classes if c not in WEAK_CLASSES]
-        if (answers and internal) or len(classes) >= 2:
+        if any(
+            source_class(e) not in WEAK_CLASSES for e in met if e["kind"] == "source"
+        ):
             return "evidence"
         plans = {
             f"answer:{q['id']}"

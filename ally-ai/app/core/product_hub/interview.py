@@ -306,21 +306,20 @@ def drafter_role(role: Any, keys: List[str]) -> Any:
 #: "outside the bets"), and met a "won't do" check only after a second "no conflict"
 #: card.
 #: `answer` keeps its code name: the Opportunity case's checks read as before.
-#: `two_sources` (owner, 12-09; ally-be `twoSourcesWay`): independent sources of
-#: different classes, a person's answer being one weak source, or an evidence plan.
+#: `two_sources` ("Backed by evidence, or a plan to gather it"; owner, 12-10; ally-be
+#: `twoSourcesWay`): one checkable source of an Ally-internal kind, or an evidence plan.
 EVIDENCE_RULES = {
     "two_sources": (
-        "quote independent evidence of two different kinds, each as its own evidence"
-        ' item: a person\'s answer (kind="answer") and a checkable source'
-        ' (kind="source"), or two checkable sources of different kinds (code, wiki,'
-        " analytics, user interviews, bug reports, the Product Manual, the Roadmap, a"
-        " linked idea, the strategy). Two quotes of one kind count once, and two"
-        " answers never meet it. A web source is outside facts, not evidence that"
-        " Ally's users need it: beside an answer it needs another kind too. When no"
-        ' evidence exists yet, a person\'s answer labelled "Evidence plan" meets it'
-        " on its own only if it names what will be tried, with whom, the result"
-        " expected, and the result that would change their mind; quote it as one"
-        " evidence item, and grade it partly_met when any of the four is missing."
+        'quote at least one checkable source (kind="source") of Ally\'s own:'
+        " analytics, user interviews, bug reports, the Product Manual, the Roadmap,"
+        " code, the wiki, a linked idea or the strategy. A person's answer may be"
+        " quoted beside it as its own evidence item. A person's answer alone, a web"
+        " source alone, or the two together never meet it: a web source is outside"
+        " facts, not evidence that Ally's users need it. When no evidence exists yet,"
+        ' a person\'s answer labelled "Evidence plan" meets it on its own only if it'
+        " names what will be tried, with whom, the result expected, and the result"
+        " that would change their mind; quote it as one evidence item, and grade it"
+        " partly_met when any of the four is missing."
     ),
     "source": (
         'quote a checkable source (kind="source"); a person\'s answer alone never meets'

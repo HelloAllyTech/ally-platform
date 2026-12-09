@@ -262,14 +262,10 @@ describe('Old Roadmap evidence rules (code, not the model)', () => {
     ['source', [ev('s', 'source')], true],
     ['answer_and_source', [ev('a', 'answer')], false],
     ['answer_and_source', [ev('a', 'answer'), ev('s', 'source')], true],
-    ['two_sources', [ev('s', 'source'), ev('s', 'source')], false],
-    // One class (the old Roadmap's own case) counts once; different classes meet it.
-    ['two_sources', [ev('s', 'source'), ev('t', 'source')], false],
-    [
-      'two_sources',
-      [ev('interview_note:1', 'source'), ev('linked_prs', 'source')],
-      true,
-    ],
+    // Owner, 12-10: one checkable source meets it; an answer alone never does.
+    ['two_sources', [ev('s', 'source'), ev('s', 'source')], true],
+    ['two_sources', [ev('s', 'source'), ev('t', 'source')], true],
+    ['two_sources', [ev('a', 'answer')], false],
   ] as const)('%s with %j → %s', (rule, evidence, expected) => {
     expect(ruleMet(rule, [...evidence])).toBe(expected);
   });
@@ -277,7 +273,7 @@ describe('Old Roadmap evidence rules (code, not the model)', () => {
   it('never marks met on the model’s word alone', () => {
     expect(decideVerdict('met', 'answer', []).verdict).toBe('missing');
     expect(
-      decideVerdict('met', 'two_sources', [ev('s', 'source')]),
+      decideVerdict('met', 'two_sources', [ev('a', 'answer')]),
     ).toMatchObject({ verdict: 'partly_met' });
     expect(decideVerdict('met', 'answer', [ev('a', 'answer')]).verdict).toBe(
       'met',

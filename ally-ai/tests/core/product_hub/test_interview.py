@@ -701,14 +701,14 @@ def test_a_run_books_only_a_known_hub_label():
     assert usage_task_of(request()) == "product_hub_interview"
 
 
-def test_two_sources_needs_two_different_sources():
+def test_two_sources_needs_a_checkable_source():
     fx = {
         **FIXTURE,
         "criteria": [
             {
                 "key": "independent_evidence",
-                "label": "Two sources",
-                "check": "Two.",
+                "label": "Backed by evidence, or a plan to gather it",
+                "check": "A source.",
                 "required": True,
                 "evidenceRule": "two_sources",
             }
@@ -716,12 +716,11 @@ def test_two_sources_needs_two_different_sources():
     }
     gw = FakeHubGateway(fx)
     gw.evidence["independent_evidence"] = [
-        {"source": "research:a", "grade": "met", "kind": "source", "quote": "x"},
-        {"source": "research:a", "grade": "met", "kind": "source", "quote": "y"},
+        {"source": "answer:q1", "grade": "met", "kind": "answer", "quote": "z"}
     ]
     assert gw.verdict("independent_evidence") == "partly_met"
     gw.evidence["independent_evidence"].append(
-        {"source": "answer:q1", "grade": "met", "kind": "answer", "quote": "z"}
+        {"source": "research:a", "grade": "met", "kind": "source", "quote": "x"}
     )
     assert gw.verdict("independent_evidence") == "met"
 
@@ -773,8 +772,8 @@ TWO_SOURCES_FX: Dict[str, Any] = {
     "criteria": [
         {
             "key": "independent_evidence",
-            "label": "Backed by at least 2 independent sources",
-            "check": "Two independent sources.",
+            "label": "Backed by evidence, or a plan to gather it",
+            "check": "A source, or a plan.",
             "required": True,
             "evidenceRule": "two_sources",
         }
@@ -792,30 +791,24 @@ def _met(source: str, kind: str, ref: Any = None) -> Dict[str, Any]:
     }
 
 
-def test_two_sources_classes_mirror_ally_be():
-    """Owner, 12-09: two independent sources of different classes; a person's
-    answer is one weak source; web beside an answer needs an internal class too."""
+def test_two_sources_mirrors_ally_be():
+    """Owner, 12-10: any checkable source or an evidence plan; no 2-source count.
+    A person's answer alone, web alone, or the two together never meet it."""
     gw = FakeHubGateway(TWO_SOURCES_FX)
     key = "independent_evidence"
-    # (a) an answer plus an internal source.
-    gw.evidence[key] = [_met("answer:q1", "answer"), _met("research:r1", "source")]
+    # One source.
+    gw.evidence[key] = [_met("research:r1", "source", "analytics:x")]
     assert gw.verdict(key) == "met"
-    # (b) two sources of different classes.
-    gw.evidence[key] = [
-        _met("research:r1", "source", "analytics:x"),
-        _met("linked:i2", "source"),
-    ]
+    # An answer plus one source.
+    gw.evidence[key] = [_met("answer:q1", "answer"), _met("linked:i2", "source")]
     assert gw.verdict(key) == "met"
-    # Two answers alone never meet it.
+    # An answer alone.
     gw.evidence[key] = [_met("answer:q1", "answer"), _met("idea:1", "answer")]
     assert gw.verdict(key) == "partly_met"
-    # Two sources of the same class count once.
-    gw.evidence[key] = [
-        _met("research:r1", "source", "analytics:a"),
-        _met("research:r2", "source", "analytics:b"),
-    ]
+    # Web alone.
+    gw.evidence[key] = [_met("research:r1", "source", "web:https://x")]
     assert gw.verdict(key) == "partly_met"
-    # An answer plus only a web source does not meet it.
+    # An answer plus web.
     gw.evidence[key] = [
         _met("answer:q1", "answer"),
         _met("research:r1", "source", "web:https://x"),
@@ -861,7 +854,7 @@ def test_the_judge_reads_two_sources_and_the_evidence_plan_in_words():
     )
     rubric = out["rubric"]
     assert "(evidence:" not in rubric
-    assert 'kind="answer"' in rubric and 'kind="source"' in rubric
-    assert "its own evidence item" in rubric
-    assert "web source" in rubric
+    assert 'kind="source"' in rubric
+    assert "at least one checkable source" in rubric
+    assert "web source alone" in rubric
     assert "Evidence plan" in rubric and "change their mind" in rubric

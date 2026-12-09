@@ -155,7 +155,7 @@ export interface HubPrdSection {
   evidenceToGather?: string[];
 }
 
-/** How a two-kinds-of-evidence check was settled: by evidence, or by a plan to gather it. */
+/** How an evidence check was settled: by evidence, or by a plan to gather it. */
 export type HubEvidenceSettlement =
   | { by: "evidence"; sources: string[] }
   | { by: "plan"; plan: string };

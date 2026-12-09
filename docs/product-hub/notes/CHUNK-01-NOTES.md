@@ -244,11 +244,12 @@ only an app-level check).
    chunk 07 routes questions by area?
 4. Please confirm the seed answerers and evidence rules above, especially `independent_evidence`
    (`two_sources`) and the Design doc's `source` rules.
-   **Answered for `two_sources`** (owner, 12-09: PRD v2.0 classes; a person's answer is one weak
-   source). It is met by a person's answer plus a gathered source of an Ally-internal class, or by
-   gathered sources of two different classes; `web` is weak. The owner added the same day that a
-   lack of evidence must never block an idea: an evidence plan (the experiment that will produce
-   it) also settles the check, and the Opportunity says "Evidence to gather". See
+   **Answered for `two_sources`** (owner, 12-10: any checkable source or an evidence plan; no
+   2-source count). It is met by at least one gathered source of an Ally-internal kind, alone or
+   with a person's answer, or by an evidence plan (the experiment that will produce the evidence;
+   the Opportunity then says "Evidence to gather"). A person's answer alone, web sources alone, or
+   the two together never meet it. This replaces the 12-09 answer (PRD v2.0 classes, two
+   different classes). The label is now "Backed by evidence, or a plan to gather it". See
    `chunks/chunk-10n.md`. The Design doc's `source` rules are unchanged.
 
 ## For later chunks

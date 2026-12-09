@@ -270,7 +270,7 @@ export const evidenceLabel: Record<HubEvidenceRule, string> = {
   answer: "An answer",
   source: "A source",
   answer_and_source: "An answer and a source",
-  two_sources: "2 kinds of evidence, or a plan to get them",
+  two_sources: "Evidence, or a plan to gather it",
 };
 
 /** The four cell values, in the words the brief asks for. */
@@ -814,9 +814,9 @@ export const piecesCopy = {
     answer: "Needs an answer",
     source: "Needs a source",
     answer_and_source: "Needs an answer and a source",
-    two_sources: "Needs two kinds of evidence, or a plan",
+    two_sources: "Needs evidence, or a plan to gather it",
   } as Record<string, string>,
-  /** How a two-kinds-of-evidence check was settled (owner, 12-09). */
+  /** How an evidence check was settled: by evidence, or by a plan (owner, 12-09, 12-10). */
   backedBy: (sources: string[]) => `Backed by: ${sources.join("; ")}`,
   evidenceToGather: (plan: string) => `Evidence to gather: ${plan}`,
   noEvidence: "No evidence yet.",

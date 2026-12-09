@@ -509,7 +509,7 @@ describe("The PRD", () => {
     const doc = prdDoc();
     doc.sections[0].sections.push({
       key: "independent_evidence",
-      label: "Backed by at least 2 independent sources",
+      label: "Backed by evidence, or a plan to gather it",
       check: "Two sources.",
       required: true,
       verdict: "met",
@@ -532,7 +532,7 @@ describe("The PRD", () => {
     const doc = prdDoc();
     doc.sections[0].sections.push({
       key: "independent_evidence",
-      label: "Backed by at least 2 independent sources",
+      label: "Backed by evidence, or a plan to gather it",
       check: "Two sources.",
       required: true,
       verdict: "met",
