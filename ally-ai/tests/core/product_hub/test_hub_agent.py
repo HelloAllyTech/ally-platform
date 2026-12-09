@@ -92,6 +92,8 @@ async def test_reads_then_answers_with_refs(_usage):
     assert out["status"] == "finished"
     assert out["answer"] == {"text": "Yes: OPP-0001.", "refs": ["opportunity:OPP-0001"]}
     assert gw.calls == [("hub_search", {"query": "offline"})]
+    # Every step must be a tool call, so a text reply cannot end the run unanswered.
+    assert model.tool_choices and set(model.tool_choices) <= {"any", "submit_answer"}
     assert out["estimated_cost_usd"] > 0
     assert {r["task"] for r in _usage} == {"product_hub_agent"}
 

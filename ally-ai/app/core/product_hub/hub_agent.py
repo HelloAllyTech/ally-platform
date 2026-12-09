@@ -123,6 +123,8 @@ async def answer_node(state: HubAgentState, runtime: Runtime[HubAgentContext]):
         call_tool=call,
         submit=SUBMIT,
         max_steps=int((req.settings or {}).get("max_steps", 6)),
+        # A text reply would end the loop unanswered: every step is a tool call.
+        require_tool=True,
     )
     status = {"ok": "done", "budget": "budget"}.get(out.status, out.status)
     return {
