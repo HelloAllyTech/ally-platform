@@ -59,6 +59,11 @@ export interface AssistantConfigSnapshot {
 export interface AssistantWaitingChange {
   id: string;
   at: string;
+  /**
+   * Good Bots phase 2: "knowledge" for a passage the copilot added to a live good bot (field
+   * `knowledge.chunk_added`, `after.text` its words); a setting otherwise.
+   */
+  area?: "setting" | "knowledge";
   field: string | null;
   label: string | null;
   before: unknown;

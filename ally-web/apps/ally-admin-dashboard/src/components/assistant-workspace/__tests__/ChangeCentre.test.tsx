@@ -94,6 +94,18 @@ vi.mock("@api", () => ({
         who: null,
         changedSince: { now: ["religion"] },
       },
+      // Good Bots phase 2: a passage the copilot added to the live good bot.
+      {
+        id: "w3",
+        at: "",
+        area: "knowledge",
+        field: "knowledge.chunk_added",
+        label: "Knowledge",
+        before: null,
+        after: { text: "Parking is free at the back." },
+        summary: "Added a passage, waiting to go live",
+        who: "Asha",
+      },
     ],
     isLoading: false,
   }),
@@ -155,6 +167,57 @@ describe("ChangeCentre (story C7)", () => {
         /Topics to avoid: changed somewhere else since, so it was left waiting/,
       ),
     ).toBeTruthy();
+  });
+
+  it("shows a passage the copilot added as waiting, by its words, with Discard (Good Bots phase 2)", async () => {
+    applyAll.mockImplementationOnce(() => ({
+      unwrap: async () => ({
+        applied: [],
+        notApplied: [{ field: "sources", errorCode: "book_regrouping" }],
+        warnings: [],
+      }),
+    }));
+    render(<ChangeCentre chatbotId="bot" canEdit live initial="waiting" />);
+    expect(screen.getByText(/Passages the copilot adds wait here too/)).toBeTruthy();
+    expect(screen.queryByText(/never wait here/)).toBeNull();
+    const passage = screen.getByTestId("waiting-passage");
+    expect(passage.textContent).toBe("Parking is free at the back.");
+    const row = passage.closest("li")!;
+    expect(row.textContent).toContain("New passage");
+    expect(row.textContent).toContain("People don't get it until you apply it.");
+    // Not shown as a setting with a "Was" line, and never as live.
+    expect(row.textContent).not.toContain("Was:");
+    expect(row.textContent).not.toContain("Live now");
+    fireEvent.click(screen.getByRole("button", { name: "Discard: New passage" }));
+    await waitFor(() => expect(discard).toHaveBeenCalledWith({ chatbotId: "bot", eventId: "w3" }));
+    fireEvent.click(screen.getByTestId("apply-all"));
+    expect(
+      await screen.findByText(/New knowledge: the knowledge is being reorganised\./),
+    ).toBeTruthy();
+  });
+
+  it("marks a waiting passage in the History as waiting, not live (Good Bots phase 2)", () => {
+    extraRows.push(
+      row({
+        id: "k2",
+        area: "knowledge",
+        field: "knowledge.chunk_added",
+        summary: "Added a passage, waiting to go live",
+        badge: "waiting",
+        state: "waiting",
+        action: "undo",
+      }),
+    );
+    try {
+      render(<ChangeCentre chatbotId="bot" canEdit live={false} />);
+      const waiting = screen
+        .getAllByTestId("history-row")
+        .find(r => r.textContent?.includes("Added a passage, waiting to go live"))!;
+      expect(waiting.textContent).toContain("Waiting to go live");
+      expect(waiting.textContent).not.toContain("Live now");
+    } finally {
+      extraRows.length = 0;
+    }
   });
 
   it("a controlled tab reports the switch, so the drawer's title can follow it (P8)", () => {
