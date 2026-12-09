@@ -235,6 +235,12 @@
   flex-wrap: wrap;
   gap: 6px;
 }
+/* Good Bots phase 1: a lever merged from several settings, one Carbon control per part. */
+.ally-ws__lever-parts {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
 .ally-ws__area {
   resize: vertical;
   min-height: 64px;
