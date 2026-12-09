@@ -98,6 +98,13 @@ export const OPT_IN_SWITCHES = {
    * set up with it keep working when it is turned off.
    */
   careTeam: 'ASSISTANT_CARE_TEAM_ENABLED',
+  /**
+   * Good Bots phase 1: on a Mental health bot, a message the crisis check could not judge (after
+   * its retry) gets a short safe reply with helplines instead of the AI's answer (`fail-closed.ts`).
+   * Off until the classifier's failure rate is measured, since every failed check would then
+   * replace an answer.
+   */
+  crisisFailClosed: 'ASSISTANT_CRISIS_FAIL_CLOSED_ENABLED',
 } as const;
 
 export function optInSwitchOn(
