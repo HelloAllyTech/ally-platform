@@ -40,6 +40,11 @@ import { InterviewGatewayTools } from './interview/interview-gateway-tools.servi
 import { InterviewService } from './interview/interview.service';
 import { INTERVIEW_STORE, InterviewStore } from './interview/interview.store';
 import { STRATEGY_LINK, StrategyLink } from './interview/strategy-link.service';
+import { BetDecisionService } from './interview/bet-decision.service';
+import {
+  BET_DECISION_STORE,
+  BetDecisionStore,
+} from './interview/bet-decision.store';
 import { PIECE_STORE, PieceStore } from './pieces/pieces.store';
 import { NeedsYouRemindersService } from './needs-you/needs-you-reminders.service';
 import { HUB_MAILER, SesHubMailer } from './needs-you/needs-you.mailer';
@@ -53,9 +58,11 @@ import {
   OpportunityStore,
 } from './opportunities/opportunities.store';
 import {
+  INTERVIEWED_AGENTS,
   OPPORTUNITY_HOOK,
   OpportunityGenerator,
 } from './opportunities/opportunity-generator';
+import { INTERVIEW_AGENTS } from './interview/interview.constants';
 
 import {
   IMPORT_STORE,
@@ -133,9 +140,15 @@ import { OldRoadmapImportService } from './old-roadmap/old-roadmap-import.servic
     { provide: HUB_MAILER, useClass: SesHubMailer },
     NeedsYouService,
     NeedsYouRemindersService,
+    // "Outside the strategy bets": the Hub product owner decides, in Needs you.
+    { provide: BET_DECISION_STORE, useClass: BetDecisionStore },
+    BetDecisionService,
     // Chunk 08: Opportunities. The generator runs inside chunk 05's piece writes (one writer per
     // idea); the service serves the Roadmap feed, documents and the leader choice.
     { provide: OPPORTUNITY_STORE, useClass: OpportunityStore },
+    // Only pieces an agent interviews today hold the Opportunity back (Design and Engineering docs
+    // wait for chunk 11's agents).
+    { provide: INTERVIEWED_AGENTS, useValue: INTERVIEW_AGENTS },
     OpportunityGenerator,
     { provide: OPPORTUNITY_HOOK, useExisting: OpportunityGenerator },
     OpportunitiesService,

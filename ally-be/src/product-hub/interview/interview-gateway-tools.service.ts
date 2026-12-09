@@ -1,4 +1,4 @@
-import { Inject, Injectable, OnModuleInit } from '@nestjs/common';
+import { Inject, Injectable, OnModuleInit, Optional } from '@nestjs/common';
 import { AgentGatewayRegistry } from 'src/agent-gateway/agent-gateway.service';
 import {
   AgentGatewayRefusal,
@@ -27,7 +27,9 @@ import {
   cardsOf,
   checkQuestion,
   cleanFindings,
+  declinedSince,
   findingsOf,
+  heldByBetDecision,
   heldByConflict,
   researchedKeys,
   askedEnough,
@@ -43,6 +45,7 @@ import {
 } from './interview.store';
 import type { PieceView } from './interview.service';
 import { STRATEGY_LINK, type StrategyLinkPort } from './strategy-link.service';
+import { BetDecisionService } from './bet-decision.service';
 
 /** The source tools the researcher may call: their text as the model reads it. */
 export const HUB_RESEARCH_TOOL_DEFS = [
@@ -129,6 +132,8 @@ export class InterviewGatewayTools implements OnModuleInit {
     private readonly code: CodeToolsService,
     private readonly toggles: FeatureToggleService,
     @Inject(STRATEGY_LINK) private readonly strategy: StrategyLinkPort,
+    /** "Outside the strategy bets" decisions (absent in older specs: none). */
+    @Optional() private readonly bets?: BetDecisionService,
   ) {}
 
   onModuleInit(): void {
@@ -258,12 +263,14 @@ export class InterviewGatewayTools implements OnModuleInit {
     piece: PieceView['pieces'][number],
     agent: InterviewAgent,
   ) {
-    const [linked, questions, research, conflicts] = await Promise.all([
-      this.store.linked(idea.id),
-      this.store.questions(idea.id),
-      this.store.research(idea.id),
-      this.store.conflicts(idea.id),
-    ]);
+    const [linked, questions, research, conflicts, decisions] =
+      await Promise.all([
+        this.store.linked(idea.id),
+        this.store.questions(idea.id),
+        this.store.research(idea.id),
+        this.store.conflicts(idea.id),
+        this.bets ? this.bets.forIdea(idea.id) : Promise.resolve([]),
+      ]);
     const strategy =
       agent === 'strategy'
         ? ((await this.strategy.statements().catch(() => null))?.statements ??
@@ -276,7 +283,17 @@ export class InterviewGatewayTools implements OnModuleInit {
       questions: cardsOf(questions, piece.id),
       research: findingsOf(research, piece.id, keys),
       conflicts: mine,
-      held: heldByConflict(conflicts, piece.id),
+      /** Held by a strategy conflict: no grade meets it meanwhile. */
+      conflictHeld: heldByConflict(conflicts, piece.id),
+      /** Not asked of the owner now: a conflict, or the product owner deciding "outside the bets". */
+      held: [
+        ...new Set([
+          ...heldByConflict(conflicts, piece.id),
+          ...heldByBetDecision(decisions, piece.id),
+        ]),
+      ],
+      /** Per check, the last decline of "outside the bets": earlier asks don't count. */
+      since: declinedSince(decisions, piece.id),
       sources: buildSources({
         idea,
         linked,
@@ -357,7 +374,7 @@ export class InterviewGatewayTools implements OnModuleInit {
        */
       askedEnough: [
         ...new Set([
-          ...askedEnough(m.questions, gaps),
+          ...askedEnough(m.questions, gaps, m.since),
           ...passedOut(m.questions).filter((k) => gaps.includes(k)),
           // Held by a conflict: the strategy owner decides it, not the idea's owner.
           ...m.held.filter((k) => gaps.includes(k)),
@@ -465,7 +482,7 @@ export class InterviewGatewayTools implements OnModuleInit {
     const m = await this.material(run, idea, piece, agent);
     // A check held by a conflict waits for the strategy owner: no grade meets it meanwhile.
     for (const v of verdicts) {
-      if (m.held.includes(v.criterion) && v.verdict === 'met') {
+      if (m.conflictHeld.includes(v.criterion) && v.verdict === 'met') {
         v.verdict = 'partly_met';
       }
     }
@@ -480,6 +497,17 @@ export class InterviewGatewayTools implements OnModuleInit {
       m.sources,
       { verdicts, model },
     );
+    // Strategy fit: an "outside the bets" answer goes to the product owner now, so this run's
+    // questions step already treats the check as held.
+    if (agent === 'strategy' && this.bets) {
+      await this.bets
+        .raiseAfterGrades(idea.id, piece.id, run.id)
+        .catch((e) =>
+          this.logger.warn(
+            `[PRODUCT_HUB_BET_DECISION] not raised run=${run.id}: ${(e as Error)?.message}`,
+          ),
+        );
+    }
     const after = (await this.pieces.view(
       idea.ownerUserId,
       idea.id,
@@ -547,6 +575,7 @@ export class InterviewGatewayTools implements OnModuleInit {
       gaps,
       m.questions,
       researchedKeys(m.research),
+      m.since,
     );
     if (!checked.ok) {
       throw new AgentGatewayRefusal(

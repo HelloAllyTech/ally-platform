@@ -8,6 +8,7 @@ import {
   type InterviewAgent,
   type QuestionStatus,
   CONFLICT_WAITING,
+  type BetDecisionStatus,
 } from './interview.constants';
 
 /**
@@ -293,6 +294,7 @@ export function checkQuestion(
   gaps: string[],
   earlier: QuestionFacts[],
   researched: string[] = [],
+  since: Record<string, Date> = {},
 ): QuestionCheck {
   const research = (input.researchCheck ?? {}) as Record<string, unknown>;
   const confirms = input.confirms === true;
@@ -310,7 +312,7 @@ export function checkQuestion(
       detail: `Open checks: ${gaps.join(', ') || 'none'}.`,
     };
   }
-  const enough = askedEnough(earlier, open);
+  const enough = askedEnough(earlier, open, since);
   const serving = open.filter((k) => !enough.includes(k));
   if (!serving.length) {
     return {
@@ -535,15 +537,23 @@ function grounded(finding: string, hit: string): number {
   return [...f].filter((w) => h.has(w)).length / f.size;
 }
 
-/** Open checks already asked ASKS_PER_CHECK times (withdrawn cards don't count). */
+/**
+ * Open checks already asked ASKS_PER_CHECK times (withdrawn cards don't count). `since` restarts
+ * the count for a check: cards asked before it don't count (the product owner declined an
+ * "outside the bets" answer, so the owner is asked afresh to name a bet).
+ */
 export function askedEnough(
   questions: QuestionFacts[],
   gaps: string[],
+  since: Record<string, Date> = {},
 ): string[] {
   return gaps.filter(
     (k) =>
       questions.filter(
-        (q) => q.status !== 'withdrawn' && q.criterionKeys.includes(k),
+        (q) =>
+          q.status !== 'withdrawn' &&
+          q.criterionKeys.includes(k) &&
+          !(since[k] && new Date(q.createdAt) < since[k]),
       ).length >= INTERVIEW_LIMITS.ASKS_PER_CHECK,
   );
 }
@@ -628,4 +638,131 @@ export function compactStepLog(log: unknown): Record<string, unknown>[] {
     }
     return out;
   });
+}
+
+// ── "Outside the strategy bets": the product owner decides ─────────────────────
+
+/** A decision on an "outside the bets" answer, as the rules read it. */
+export interface BetDecisionFacts {
+  id: string;
+  ideaPieceId: string;
+  criterionKey: string;
+  status: BetDecisionStatus;
+  decidedAt: Date | null;
+}
+
+/** Checks waiting on the product owner's decision: not asked again meanwhile. */
+export function heldByBetDecision(
+  decisions: BetDecisionFacts[],
+  ideaPieceId: string,
+): string[] {
+  return [
+    ...new Set(
+      decisions
+        .filter((d) => d.ideaPieceId === ideaPieceId && d.status === 'open')
+        .map((d) => d.criterionKey),
+    ),
+  ];
+}
+
+/** Per check of this piece, the last decline: asks before it no longer count (askedEnough). */
+export function declinedSince(
+  decisions: BetDecisionFacts[],
+  ideaPieceId: string,
+): Record<string, Date> {
+  const out: Record<string, Date> = {};
+  for (const d of decisions) {
+    if (d.ideaPieceId !== ideaPieceId || d.status !== 'declined') continue;
+    if (!d.decidedAt) continue;
+    const at = new Date(d.decidedAt);
+    if (!out[d.criterionKey] || out[d.criterionKey] < at)
+      out[d.criterionKey] = at;
+  }
+  return out;
+}
+
+/** A piece as the "outside the bets" rule reads it (chunk 05's view). */
+export interface BetPieceFacts {
+  id: string;
+  agent: string;
+  state: 'open' | 'locked';
+  criteria: {
+    key: string;
+    required: boolean;
+    evidenceRule: string;
+    verdict: 'met' | 'partly_met' | 'missing';
+    evidence?: {
+      id?: string;
+      kind?: string;
+      grade: string;
+      counts: boolean;
+      quote: string | null;
+      withdrawn: unknown;
+      createdAt?: Date | string;
+    }[];
+  }[];
+}
+
+export interface BetCandidate {
+  criterionKey: string;
+  /** The owner's reason: their latest met answer's quote. */
+  reason: string;
+  /** The met answer evidence a decline withdraws. */
+  answerEvidenceIds: string[];
+}
+
+/**
+ * The checks the product owner must decide, in code (rule 3): on a Strategy fit piece that is
+ * open, a required check whose rule is `answer_and_source` and which is partly met because a
+ * counting, met answer exists but no counting, met source does. Not one already waiting on the
+ * product owner or accepted, not one a strategy conflict holds, and after a decline only once the
+ * owner has answered a card on it again.
+ */
+export function outsideBetsCandidates(input: {
+  piece: BetPieceFacts;
+  decisions: BetDecisionFacts[];
+  conflictHeld: string[];
+  questions: QuestionFacts[];
+}): BetCandidate[] {
+  const { piece } = input;
+  if (piece.agent !== 'strategy' || piece.state !== 'open') return [];
+  const out: BetCandidate[] = [];
+  for (const c of piece.criteria) {
+    if (!c.required || c.evidenceRule !== 'answer_and_source') continue;
+    if (c.verdict !== 'partly_met') continue;
+    if (input.conflictHeld.includes(c.key)) continue;
+    const live = (c.evidence ?? []).filter(
+      (e) => !e.withdrawn && e.counts && e.grade === 'met',
+    );
+    const answers = live.filter((e) => e.kind === 'answer' && e.id);
+    if (!answers.length || live.some((e) => e.kind === 'source')) continue;
+    const mine = input.decisions.filter(
+      (d) => d.ideaPieceId === piece.id && d.criterionKey === c.key,
+    );
+    if (mine.some((d) => d.status === 'open' || d.status === 'accepted'))
+      continue;
+    const declined = declinedSince(input.decisions, piece.id)[c.key];
+    if (declined) {
+      const answeredSince = input.questions.some(
+        (q) =>
+          (!q.ideaPieceId || q.ideaPieceId === piece.id) &&
+          q.status === 'answered' &&
+          q.criterionKeys.includes(c.key) &&
+          !!q.answeredAt &&
+          new Date(q.answeredAt) > declined,
+      );
+      if (!answeredSince) continue;
+    }
+    const latest = [...answers].sort(
+      (a, b) =>
+        new Date(b.createdAt ?? 0).getTime() -
+        new Date(a.createdAt ?? 0).getTime(),
+    )[0];
+    out.push({
+      criterionKey: c.key,
+      reason: (latest.quote ?? '').trim(),
+      answerEvidenceIds: answers.map((e) => e.id!),
+    });
+  }
+  return out.filter((x) => x.reason);
 }

@@ -5,6 +5,7 @@ import {
   Inject,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { AgentGatewayTokenService } from 'src/agent-gateway/agent-gateway-token.service';
 import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
@@ -59,6 +60,8 @@ import {
   askedEnough,
   compactStepLog,
   cardsOf,
+  declinedSince,
+  heldByBetDecision,
   heldByConflict,
   isReady,
   nextPiece,
@@ -73,6 +76,11 @@ import {
   type QuestionRow,
 } from './interview.store';
 import { STRATEGY_LINK, type StrategyLinkPort } from './strategy-link.service';
+import {
+  BET_DECISION_STORE,
+  type BetDecisionRow,
+  type BetDecisionStorePort,
+} from './bet-decision.store';
 
 const NOT_FOUND = "We couldn't find that idea.";
 
@@ -134,6 +142,25 @@ const AGENT_PROMPTS: Record<
   },
 };
 
+/**
+ * A piece's place in the turn order, as the idea page shows it: locked; not needed by the type;
+ * not ready (what it builds on isn't locked); the one the page is about; waiting on someone; or
+ * next.
+ */
+export function pieceStatus(p: {
+  locked: boolean;
+  needed: boolean;
+  ready: boolean;
+  now: boolean;
+  waits: boolean;
+}): 'locked' | 'not_needed' | 'later' | 'now' | 'waiting' | 'next' {
+  if (p.locked) return 'locked';
+  if (!p.needed) return 'not_needed';
+  if (!p.ready) return 'later';
+  if (p.now) return 'now';
+  return p.waits ? 'waiting' : 'next';
+}
+
 /** A critic model on another provider than the drafter's (CONTEXT rule 10 of the port). */
 const OTHER_PROVIDER_CRITIC: Record<string, string> = {
   openai: 'gemini-2.5-flash',
@@ -162,6 +189,10 @@ export class InterviewService {
     private readonly resolver: LlmTargetResolverService,
     private readonly prompts: PromptSharedService,
     @Inject(STRATEGY_LINK) private readonly strategy: StrategyLinkPort,
+    /** "Outside the strategy bets" decisions (absent in older specs: none). */
+    @Optional()
+    @Inject(BET_DECISION_STORE)
+    private readonly bets?: BetDecisionStorePort,
   ) {}
 
   // ── Reads ────────────────────────────────────────────────────────────────────
@@ -174,18 +205,22 @@ export class InterviewService {
     );
     // A conflict card the strategy owner settled meanwhile comes back now, not at the next tick.
     await this.syncConflicts(idea).catch(() => 0);
-    const pieces = await this.interviewPieces(userId, ideaId);
-    const [questions, research, runs, conflicts] = await Promise.all([
-      this.store.questions(ideaId),
-      this.store.research(ideaId),
-      this.store.runs(ideaId, 1),
-      this.store.conflicts(ideaId),
-    ]);
+    const all = await this.allPieces(userId, ideaId);
+    const pieces = all.filter((p) => isInterviewAgent(agentOf(p)));
+    const [questions, research, runs, conflicts, decisions] = await Promise.all(
+      [
+        this.store.questions(ideaId),
+        this.store.research(ideaId),
+        this.store.runs(ideaId, 1),
+        this.store.conflicts(ideaId),
+        this.decisions(ideaId),
+      ],
+    );
     const last = runs[0] ?? null;
     const waitingCard = questions.find((q) => q.status === 'asked');
     // The piece the page is about: the waiting card's, else the one running or next to run, else
     // the last one that ran, else the Opportunity case.
-    const turns = this.turns(pieces, questions, conflicts);
+    const turns = this.turns(pieces, questions, conflicts, decisions);
     const upNext = nextPiece(turns);
     const byId = (id: string | null | undefined) =>
       id ? pieces.find((p) => p.id === id) : undefined;
@@ -197,9 +232,9 @@ export class InterviewService {
       pieces.find((p) => p.piece.key === INTERVIEW_PIECE_KEY) ??
       null;
     const labelOf = new Map(
-      pieces.flatMap((p) => p.criteria.map((c) => [c.key, c.label] as const)),
+      all.flatMap((p) => p.criteria.map((c) => [c.key, c.label] as const)),
     );
-    const nameOf = new Map(pieces.map((p) => [p.id, p.piece.name] as const));
+    const nameOf = new Map(all.map((p) => [p.id, p.piece.name] as const));
     const card = (q: (typeof questions)[number]) => ({
       id: q.id,
       text: q.text,
@@ -233,8 +268,11 @@ export class InterviewService {
           .filter((c) => c.required && c.verdict !== 'met')
           .map((c) => c.key);
         const out = passedOut(cards);
-        const held = heldByConflict(conflicts, p.id);
-        return askedEnough(cards, gaps)
+        const held = [
+          ...heldByConflict(conflicts, p.id),
+          ...heldByBetDecision(decisions, p.id),
+        ];
+        return askedEnough(cards, gaps, declinedSince(decisions, p.id))
           .filter((k) => !out.includes(k) && !held.includes(k))
           .map((k) => ({
             k,
@@ -262,8 +300,15 @@ export class InterviewService {
        * Chunk 09: the pieces interviewed, in turn order: locked, the one under way, waiting on
        * the strategy owner, or still to come (after the Opportunity case locks).
        */
+      /**
+       * The pieces the agents interview, in Settings' order, with whether the idea's type needs
+       * them. A piece the type doesn't need (or whose need is still unknown) is `not_needed`, so
+       * the page never names it as next. A needed piece no agent interviews yet (Design doc,
+       * Engineering doc) isn't listed: it isn't offered, and it doesn't hold up the Opportunity.
+       */
       pieces: pieces.map((p) => {
         const turn = turns.find((t) => t.id === p.id)!;
+        const needed = p.needed ?? (agentOf(p) === 'idea' ? true : null);
         const waits =
           turn.gaps.length > 0 &&
           turn.gaps.every((k) => turn.blocked.includes(k));
@@ -272,20 +317,32 @@ export class InterviewService {
           key: p.piece.key,
           name: p.piece.name,
           state: p.state,
+          needed,
           checks: p.criteria.length,
           met: p.criteria.filter((c) => c.verdict === 'met').length,
-          status:
-            p.state === 'locked'
-              ? ('locked' as const)
-              : !isReady(turns, turn)
-                ? ('later' as const)
-                : p.id === piece?.id
-                  ? ('now' as const)
-                  : waits
-                    ? ('waiting' as const)
-                    : ('next' as const),
+          status: pieceStatus({
+            locked: p.state === 'locked',
+            needed: needed === true,
+            ready: isReady(turns, turn),
+            now: p.id === piece?.id,
+            waits,
+          }),
         };
       }),
+      /** "Outside the strategy bets" answers the product owner decides, and how they stand. */
+      betDecisions: decisions.map((d) => ({
+        id: d.id,
+        piece: nameOf.get(d.ideaPieceId) ?? null,
+        check: labelOf.get(d.criterionKey) ?? d.criterionKey,
+        criterionKey: d.criterionKey,
+        status: d.status,
+        decider: d.deciderName ?? null,
+        decidedBy: d.decidedByName ?? null,
+        reason: d.reason,
+        note: d.note,
+        createdAt: d.createdAt,
+        decidedAt: d.decidedAt,
+      })),
       /** Chunk 09: Strategy fit conflicts sent to the strategy owner, and how they stand. */
       conflicts: conflicts.map((c) => ({
         id: c.id,
@@ -537,12 +594,13 @@ export class InterviewService {
         'This idea has no Opportunity case yet. Pick a type first.',
       );
     }
-    const [questions, conflicts] = await Promise.all([
+    const [questions, conflicts, decisions] = await Promise.all([
       this.store.questions(idea.id),
       this.store.conflicts(idea.id),
+      this.decisions(idea.id),
     ]);
     const turn = nextPiece(
-      this.turns(pieces, questions, conflicts),
+      this.turns(pieces, questions, conflicts, decisions),
       preferPieceId,
     );
     const piece = turn ? pieces.find((p) => p.id === turn.id) : undefined;
@@ -638,13 +696,14 @@ export class InterviewService {
     try {
       const idea = await this.ownIdea(userId, ideaId);
       if (idea.state !== 'in_interview') return;
-      const [questions, conflicts, pieces] = await Promise.all([
+      const [questions, conflicts, pieces, decisions] = await Promise.all([
         this.store.questions(ideaId),
         this.store.conflicts(ideaId),
         this.interviewPieces(userId, ideaId),
+        this.decisions(ideaId),
       ]);
       if (questions.some((q) => q.status === 'asked')) return;
-      const turns = this.turns(pieces, questions, conflicts);
+      const turns = this.turns(pieces, questions, conflicts, decisions);
       const last = turns.find((t) => t.id === lastPieceId);
       const lastStillAsks =
         last?.state === 'open' &&
@@ -834,8 +893,8 @@ export class InterviewService {
     return idea;
   }
 
-  /** The idea's pieces an agent of chunks 06 and 09 interviews, in Settings' order. */
-  private async interviewPieces(
+  /** Every pinned piece of the idea, in Settings' order. */
+  private async allPieces(
     userId: number,
     ideaId: string,
   ): Promise<ViewPiece[]> {
@@ -843,7 +902,21 @@ export class InterviewService {
       userId,
       ideaId,
     )) as unknown as PieceView;
-    return view.pieces.filter((p) => isInterviewAgent(agentOf(p)));
+    return view.pieces;
+  }
+
+  /** The idea's pieces an agent of chunks 06 and 09 interviews, in Settings' order. */
+  private async interviewPieces(
+    userId: number,
+    ideaId: string,
+  ): Promise<ViewPiece[]> {
+    return (await this.allPieces(userId, ideaId)).filter((p) =>
+      isInterviewAgent(agentOf(p)),
+    );
+  }
+
+  private async decisions(ideaId: string): Promise<BetDecisionRow[]> {
+    return this.bets ? this.bets.forIdea(ideaId) : [];
   }
 
   /** Each piece as the runner weighs it: its gaps, and which of them can't be asked now. */
@@ -851,6 +924,7 @@ export class InterviewService {
     pieces: ViewPiece[],
     questions: QuestionRow[],
     conflicts: ConflictRow[],
+    decisions: BetDecisionRow[] = [],
   ): PieceTurn[] {
     return pieces.map((p) => {
       const cards = cardsOf(questions, p.id);
@@ -865,9 +939,10 @@ export class InterviewService {
         gaps,
         blocked: [
           ...new Set([
-            ...askedEnough(cards, gaps),
+            ...askedEnough(cards, gaps, declinedSince(decisions, p.id)),
             ...passedOut(cards),
             ...heldByConflict(conflicts, p.id),
+            ...heldByBetDecision(decisions, p.id),
           ]),
         ],
       };

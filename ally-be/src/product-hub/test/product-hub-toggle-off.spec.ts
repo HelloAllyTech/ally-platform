@@ -385,6 +385,27 @@ describe('Product Hub with the toggle off', () => {
     ]);
   });
 
+  it('the product owner\'s "outside the bets" decision routes open with PRODUCT_HUB alone', async () => {
+    for (const route of ['acceptBet', 'declineBet']) {
+      await expect(
+        guardFor(
+          {
+            [FeatureToggleKey.PRODUCT_HUB]: false,
+            [FeatureToggleKey.PRODUCT_ROADMAP]: true,
+            [FeatureToggleKey.STRATEGY_AGENT]: true,
+          },
+          UserRole.SUPER_DUPER_ADMIN,
+        ).canActivate(context(ProductHubNeedsYouController, route)),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      await expect(
+        guardFor(
+          { [FeatureToggleKey.PRODUCT_HUB]: true },
+          UserRole.PLATFORM_ADMIN,
+        ).canActivate(context(ProductHubNeedsYouController, route)),
+      ).resolves.toBe(true);
+    }
+  });
+
   it("stays out of Builder's capability catalogue until cut-over", () => {
     // Builder plans work for other people; a Dark, owner-only module must not show up there.
     const listing = BUILDER_CAPABILITIES.filter((capability) =>

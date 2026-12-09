@@ -5,6 +5,7 @@ import {
   Inject,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
 import { FeatureToggleService } from 'src/authorization/service/feature-toggle.service';
@@ -14,6 +15,7 @@ import {
   type InterviewTrigger,
 } from '../interview/interview.constants';
 import { InterviewService } from '../interview/interview.service';
+import { BetDecisionService } from '../interview/bet-decision.service';
 import {
   INTERVIEW_STORE,
   type InterviewStorePort,
@@ -102,6 +104,8 @@ export class NeedsYouService {
     private readonly pieces: PieceStateService,
     private readonly toggles: FeatureToggleService,
     private readonly settings: ProductHubSettingsService,
+    /** "Outside the strategy bets" decisions the product owner holds (absent in older specs). */
+    @Optional() private readonly bets?: BetDecisionService,
   ) {}
 
   // ── Reads ────────────────────────────────────────────────────────────────────
@@ -124,6 +128,8 @@ export class NeedsYouService {
     const updates = await this.store.updates(userId, PASS_LIMITS.UPDATES_MAX);
     return {
       items,
+      /** Ideas whose owner says they're worth doing outside the strategy bets: I decide. */
+      betDecisions: this.bets ? await this.bets.heldBy(userId) : [],
       secondsPerCard: PASS_LIMITS.SECONDS_PER_CARD,
       updates: updates.map((u) => ({
         id: u.id,
@@ -144,7 +150,8 @@ export class NeedsYouService {
 
   async count(userId: number) {
     await this.assertHub(userId);
-    return { count: await this.store.heldCount(userId) };
+    const decisions = this.bets ? await this.bets.countHeldBy(userId) : 0;
+    return { count: (await this.store.heldCount(userId)) + decisions };
   }
 
   /**
@@ -297,6 +304,22 @@ export class NeedsYouService {
 
   async skip(userId: number, questionId: string) {
     return this.settle(userId, questionId, 'skipped', null, 'skip');
+  }
+
+  /**
+   * The product owner decides an "outside the strategy bets" answer: accept (it counts as the
+   * check's source) or decline (the owner is asked to name a bet). Returns Needs you as it stands.
+   */
+  async decideBet(
+    userId: number,
+    decisionId: string,
+    accept: boolean,
+    note?: unknown,
+  ) {
+    await this.assertHub(userId);
+    if (!this.bets) throw new NotFoundException(GONE);
+    await this.bets.decide(userId, decisionId, accept, note);
+    return this.list(userId);
   }
 
   async readUpdates(userId: number) {

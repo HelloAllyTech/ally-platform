@@ -607,6 +607,69 @@ export class PieceStateService {
   }
 
   /**
+   * A code path withdraws evidence on an open piece in a person's name (the product owner
+   * declining an "outside the strategy bets" answer). Only ids on that piece, still active, are
+   * withdrawn; a locked piece is left alone (reopening it is a person's reopen, rule 6). Returns
+   * how many were withdrawn.
+   */
+  async withdrawFromCheck(
+    ideaId: string,
+    ideaPieceId: string,
+    evidenceIds: string[],
+    byUserId: number,
+    reason: string,
+  ): Promise<number> {
+    return this.write(ideaId, async (tx) => {
+      const piece = (await tx.pieces()).find((p) => p.id === ideaPieceId);
+      if (!piece) throw new NotFoundException(PIECE_NOT_FOUND);
+      if (piece.state !== 'open') return 0;
+      const ids = (await tx.evidence())
+        .filter(
+          (e) =>
+            e.ideaPieceId === piece.id &&
+            !e.withdrawnAt &&
+            evidenceIds.includes(e.id),
+        )
+        .map((e) => e.id);
+      if (!ids.length) return 0;
+      await tx.withdrawEvidence(
+        ids,
+        byUserId,
+        reason.slice(0, PIECE_LIMITS.REASON_MAX),
+      );
+      return ids.length;
+    });
+  }
+
+  /**
+   * The product owner accepted an "outside the strategy bets" answer: a code-check source on that
+   * check (with the owner's answer it meets `answer_and_source`), recorded like any code check, so
+   * the piece locks only through the lock rule.
+   */
+  async recordOutsideBetsAccepted(
+    ideaId: string,
+    ideaPieceId: string,
+    input: {
+      check: string;
+      criterionKey: string;
+      quote: string;
+      sourceRef: string;
+      sourceLabel: string;
+    },
+  ): Promise<MachineOutcome> {
+    return this.recordFromCheck(ideaId, ideaPieceId, {
+      ...input,
+      kind: 'source',
+      grade: 'met',
+    });
+  }
+
+  /** The Hub product owner (Settings, `productOwnerUserId`), or null. */
+  async productOwnerUserId(ideaId: string): Promise<number | null> {
+    return this.store.read(ideaId, (tx) => tx.productOwnerUserId());
+  }
+
+  /**
    * An agent or a code check asks a person to reopen a locked piece. It never reopens one: the
    * proposal waits on the piece until a person accepts or declines it. The same open question
    * isn't asked twice.

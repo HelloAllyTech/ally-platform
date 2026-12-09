@@ -24,15 +24,29 @@ import {
 export interface PieceFacts {
   needed: boolean | null;
   state: IdeaPieceState;
+  /** The piece's Settings agent (chunk 05's row). Absent: counted, as before. */
+  pieceAgent?: string;
 }
 
 /**
  * Every piece the idea needs is locked: at least one needed piece, none whose need is still
  * unknown (a `required_if_ui` piece nobody answered), and every needed one locked.
+ *
+ * `interviewed`: the Settings agents that interview a piece today. When given, a piece whose agent
+ * isn't among them (Design doc, Engineering doc until chunk 11) is left out: nothing can lock it,
+ * so it must not hold the Opportunity back. Without it, every piece counts (chunk 08's rule).
  */
-export function opportunityReady(pieces: PieceFacts[]): boolean {
-  if (pieces.some((p) => p.needed === null)) return false;
-  const needed = pieces.filter((p) => p.needed === true);
+export function opportunityReady(
+  pieces: PieceFacts[],
+  interviewed?: readonly string[],
+): boolean {
+  const counted = interviewed
+    ? pieces.filter(
+        (p) => p.pieceAgent === undefined || interviewed.includes(p.pieceAgent),
+      )
+    : pieces;
+  if (counted.some((p) => p.needed === null)) return false;
+  const needed = counted.filter((p) => p.needed === true);
   return needed.length > 0 && needed.every((p) => p.state === 'locked');
 }
 

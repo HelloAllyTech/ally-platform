@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
 import { FeatureToggleService } from 'src/authorization/service/feature-toggle.service';
 import { LoggerService } from 'src/logger/logger.service';
@@ -23,6 +23,12 @@ export interface OpportunityHook {
 }
 
 export const OPPORTUNITY_HOOK = Symbol('OPPORTUNITY_HOOK');
+
+/**
+ * The Settings agents that interview a piece today (the module binds `INTERVIEW_AGENTS`). A needed
+ * piece whose agent isn't built yet can't lock, so it doesn't hold the Opportunity back.
+ */
+export const INTERVIEWED_AGENTS = Symbol('INTERVIEWED_AGENTS');
 
 /**
  * Who chooses a leader, from Settings: `assign_leader` through `effectiveHolder()` (so "Product
@@ -95,6 +101,10 @@ export class OpportunityGenerator implements OpportunityHook {
     @Inject(OPPORTUNITY_STORE) private readonly store: OpportunityStorePort,
     private readonly settings: ProductHubSettingsService,
     private readonly toggles: FeatureToggleService,
+    /** Unbound (older specs): every needed piece counts, as chunk 08 shipped. */
+    @Optional()
+    @Inject(INTERVIEWED_AGENTS)
+    private readonly interviewed?: readonly string[],
   ) {}
 
   async afterWrite(tx: PieceTx): Promise<void> {
@@ -106,7 +116,7 @@ export class OpportunityGenerator implements OpportunityHook {
     const existing = await otx.find();
     const move = opportunityMove({
       ideaState: idea.state,
-      ready: opportunityReady(pieces),
+      ready: opportunityReady(pieces, this.interviewed),
       hasOpportunity: !!existing,
     });
     if (!move) return;

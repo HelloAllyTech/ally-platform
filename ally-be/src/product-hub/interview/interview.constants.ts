@@ -206,3 +206,28 @@ export const INTERVIEW_LIMITS = {
   STATEMENTS_MAX: 200,
   CONFLICT_REASON_MAX: 600,
 } as const;
+
+/**
+ * "Outside the strategy bets" (Strategy fit's `names_bet`-style checks): a required
+ * `answer_and_source` check the idea's owner answered with "it's outside the bets, because …".
+ * No strategy statement can be its source, so the Hub's product owner decides in Needs you:
+ * `open` while it waits on them (the check is held, as a conflict holds one), then `accepted` (a
+ * code-check source meets the rule), `declined` (the owner's answer is withdrawn and the interview
+ * asks them to name a bet), or `withdrawn` (no longer needed: the check was met or the piece locked
+ * another way). The migration 1994830000000-CreateProductHubBetDecisions repeats these in its CHECK.
+ */
+export const BET_DECISION_STATUSES = [
+  'open',
+  'accepted',
+  'declined',
+  'withdrawn',
+] as const;
+export type BetDecisionStatus = (typeof BET_DECISION_STATUSES)[number];
+/** `recordedByCheck` on the source evidence an accept records. */
+export const BET_DECISION_CHECK = 'product_owner_accepted_outside_bets';
+/** `sourceRef` prefix of that evidence: the decision it came from. */
+export const BET_DECISION_SOURCE_REF = 'bet_decision';
+export const BET_DECISION_LIMITS = {
+  REASON_MAX: 2000,
+  NOTE_MAX: 500,
+} as const;
