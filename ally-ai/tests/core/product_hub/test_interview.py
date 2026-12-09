@@ -724,3 +724,45 @@ def test_two_sources_needs_two_different_sources():
         {"source": "answer:q1", "grade": "met", "kind": "answer", "quote": "z"}
     )
     assert gw.verdict("independent_evidence") == "met"
+
+
+def test_the_judge_reads_each_evidence_rule_in_words_and_each_source_kind():
+    """Prod 12-09: the rubric said only "(evidence: answer_and_source)", and the judge
+    met names_bet on the owner's answer without quoting the bet it named."""
+    from app.core.product_hub.interview import grader_inputs
+
+    c = {
+        "criteria": [
+            {
+                "key": "names_bet",
+                "label": "Names a strategy bet",
+                "check": "Points to a bet.",
+                "evidenceRule": "answer_and_source",
+            },
+            {
+                "key": "wont_do_check",
+                "label": "Checked against what Ally won't do",
+                "check": "Does not conflict.",
+                "evidenceRule": "source",
+            },
+        ],
+        "sources": [
+            {"id": "answer:q1", "kind": "answer", "label": "Owner", "text": "a"},
+            {"id": "strategy:s1", "kind": "source", "label": "Bets", "text": "b"},
+        ],
+    }
+    out = grader_inputs(c, ["names_bet", "wont_do_check"])
+    bet, wont = out["rubric"].split("\n")
+    assert "(evidence:" not in out["rubric"]
+    assert 'kind="answer"' in bet and 'kind="source"' in bet
+    assert "names a strategy statement" in bet
+    assert "answer alone never meets" in wont
+    assert "why none applies" in wont
+    assert '<source id="answer:q1" kind="answer" label="Owner">' in out["material"]
+    assert '<source id="strategy:s1" kind="source" label="Bets">' in out["material"]
+
+
+def test_the_fake_gateway_gives_each_source_its_kind():
+    gw = FakeHubGateway({**FIXTURE, "criteria": []})
+    ctx = gw.t_hub_interview_context({})
+    assert all(s.get("kind") in ("answer", "source") for s in ctx["sources"])

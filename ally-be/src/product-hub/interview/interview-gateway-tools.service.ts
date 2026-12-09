@@ -397,8 +397,11 @@ export class InterviewGatewayTools implements OnModuleInit {
         sourceLabel: r.sourceLabel,
         outcome: r.outcome,
       })),
+      // `kind` tells the judge a person's answer from a checkable source: the evidence rules
+      // (`source`, `answer_and_source`) count them apart.
       sources: m.sources.map((s) => ({
         id: s.id,
+        kind: s.kind,
         label: s.label,
         text: s.text,
       })),

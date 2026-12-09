@@ -250,7 +250,8 @@ class FakeHubGateway:
                 for r in self.research
             ],
             "sources": [
-                {k: s[k] for k in ("id", "label", "text")} for s in self.sources()
+                {k: s[k] for k in ("id", "kind", "label", "text")}
+                for s in self.sources()
             ],
         }
 

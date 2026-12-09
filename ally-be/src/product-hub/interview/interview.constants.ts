@@ -230,6 +230,11 @@ export const BET_DECISION_STATUSES = [
 export type BetDecisionStatus = (typeof BET_DECISION_STATUSES)[number];
 /** `recordedByCheck` on the source evidence an accept records. */
 export const BET_DECISION_CHECK = 'product_owner_accepted_outside_bets';
+/**
+ * `recordedByCheck` on the source code records when the owner's answer names a bet in the strategy
+ * (`betNamedIn`): the bet's statement, so no "outside the bets" decision is raised.
+ */
+export const BET_NAMED_CHECK = 'owner_answer_names_strategy_bet';
 /** `sourceRef` prefix of that evidence: the decision it came from. */
 export const BET_DECISION_SOURCE_REF = 'bet_decision';
 export const BET_DECISION_LIMITS = {

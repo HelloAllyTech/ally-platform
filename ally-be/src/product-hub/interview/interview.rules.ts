@@ -144,6 +144,8 @@ export function buildSources(input: {
 export interface StrategyStatement {
   id: string;
   section: string;
+  /** The Strategy Agent's section key (`bets`, `non_goals`, …); absent in older fakes. */
+  sectionKey?: string;
   status: 'unknown' | 'hypothesis' | 'decided';
   statement: string;
 }
@@ -770,6 +772,53 @@ export interface BetCandidate {
   reason: string;
   /** The met answer evidence a decline withdraws. */
   answerEvidenceIds: string[];
+  /** Every met answer's quote, newest first: what `betNamedIn` reads. */
+  answers?: string[];
+}
+
+/** The Strategy Agent's section whose statements are the strategy's bets. */
+export const STRATEGY_BETS_SECTION = 'bets';
+/** Share of a bet's words an answer must carry to name it, and the fewest such words. */
+export const BET_NAMED_SHARE = 0.6;
+export const BET_NAMED_MIN_WORDS = 4;
+
+const betWords = (t: string): string[] => [
+  ...new Set(
+    t
+      .toLowerCase()
+      .replace(/[^a-z0-9 ]+/g, ' ')
+      .split(' ')
+      .filter((w) => w.length > 3)
+      .map((w) => (w.endsWith('s') ? w.slice(0, -1) : w)),
+  ),
+];
+
+/**
+ * The bet an owner's answer names, if any (code, not the judge): a statement in the strategy's
+ * Bets section, decided or a hypothesis, whose words the answer carries (BET_NAMED_SHARE of them,
+ * at least BET_NAMED_MIN_WORDS). Prod 12-09: the owner wrote "it serves the decided bet that NGOs
+ * bear the ongoing running costs of the software after pilot funding", the judge quoted only the
+ * answer, and the Hub asked the product owner to accept it as outside the bets. When an answer
+ * names a bet, that statement is the check's source, and nobody needs to decide.
+ */
+export function betNamedIn(
+  answers: string[],
+  statements: StrategyStatement[],
+): StrategyStatement | null {
+  let best: { st: StrategyStatement; share: number } | null = null;
+  const said = new Set(answers.flatMap(betWords));
+  if (!said.size) return null;
+  for (const st of statements) {
+    if (st.sectionKey !== STRATEGY_BETS_SECTION) continue;
+    if (st.status !== 'decided' && st.status !== 'hypothesis') continue;
+    const bet = betWords(st.statement);
+    const hit = bet.filter((w) => said.has(w)).length;
+    if (hit < BET_NAMED_MIN_WORDS) continue;
+    const share = hit / bet.length;
+    if (share < BET_NAMED_SHARE) continue;
+    if (!best || share > best.share) best = { st, share };
+  }
+  return best?.st ?? null;
 }
 
 /**
@@ -814,15 +863,16 @@ export function outsideBetsCandidates(input: {
       );
       if (!answeredSince) continue;
     }
-    const latest = [...answers].sort(
+    const newest = [...answers].sort(
       (a, b) =>
         new Date(b.createdAt ?? 0).getTime() -
         new Date(a.createdAt ?? 0).getTime(),
-    )[0];
+    );
     out.push({
       criterionKey: c.key,
-      reason: (latest.quote ?? '').trim(),
+      reason: (newest[0].quote ?? '').trim(),
       answerEvidenceIds: answers.map((e) => e.id!),
+      answers: newest.map((e) => (e.quote ?? '').trim()).filter(Boolean),
     });
   }
   return out.filter((x) => x.reason);

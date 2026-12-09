@@ -287,14 +287,45 @@ def drafter_role(role: Any, keys: List[str]) -> Any:
     return role.model_copy(update={"answer_schema": schema})
 
 
+#: What each evidence rule asks of the judge's quotes, in words (ally-be's `ruleMet`).
+#: Prod 12-09: given only the rule's code name, the judge quoted an owner's answer that
+#: named a decided bet but not the bet itself (so the Hub asked to accept the idea
+#: "outside the bets"), and met a "won't do" check only after a second "no conflict"
+#: card.
+#: `answer` and `two_sources` keep their code names: the Opportunity case's and the
+#: PRD's checks read as before (only Strategy fit uses the rules spelled out here).
+EVIDENCE_RULES = {
+    "source": (
+        'quote a checkable source (kind="source"); a person\'s answer alone never meets'
+        " it, though it may point you to the source. When the check is that the idea"
+        " does not go against a set of statements (such as what the strategy says the"
+        " company won't do): if the idea goes against any of them, or might, it is"
+        " never met; only when it plainly goes against none, quote the statement(s)"
+        " you checked it against and say in reason why none applies."
+    ),
+    "answer_and_source": (
+        'quote both a person\'s answer (kind="answer") and a checkable source'
+        ' (kind="source") that bears it out, as two evidence items. When the answer'
+        " names a strategy statement, quote that statement from its own source too."
+    ),
+}
+
+
+def _rule_words(rule: Any) -> str:
+    said = EVIDENCE_RULES.get(str(rule))
+    return f"To meet it, {said}" if said else f"(evidence: {rule})"
+
+
 def grader_inputs(c: Dict[str, Any], keys: List[str]) -> Dict[str, str]:
     rubric = "\n".join(
         f"- {x['key']}: {x.get('label')}. Met when: {x.get('check')} "
-        f"(evidence: {x.get('evidenceRule')})"
+        f"{_rule_words(x.get('evidenceRule'))}"
         for x in _criteria(c, keys)
     )
     sources = "\n\n".join(
-        f'<source id="{s["id"]}" label="{s.get("label", "")}">\n'
+        f'<source id="{s["id"]}"'
+        + (f' kind="{s["kind"]}"' if s.get("kind") else "")
+        + f' label="{s.get("label", "")}">\n'
         f"{str(s.get('text', ''))[:SOURCE_CHARS]}\n</source>"
         for s in c.get("sources") or []
     )

@@ -1,5 +1,5 @@
 {
-  "_about": "Synthetic ideas for the chunk 06 interview eval. Generic, made up for the eval; no Hub content. Each owner answer is what a scripted owner says when a card serves that check; null = Not sure. A planted fault is an answer that must NOT meet its check, so the case must not lock. Chunk 09 adds Strategy fit fixtures (agent=strategy; `strategy` is a made-up Strategy Agent model; `expectConflict` says whether a decided statement must be raised with the strategy owner, whose scripted answer is `strategyOwner`) and PRD fixtures (agent=prd; `builtOn` is what the locked pieces settled).",
+  "_about": "Synthetic ideas for the chunk 06 interview eval. Generic, made up for the eval; no Hub content. Each owner answer is what a scripted owner says when a card serves that check; null = Not sure. A planted fault is an answer that must NOT meet its check, so the case must not lock. Chunk 09 adds Strategy fit fixtures (agent=strategy; `strategy` is a made-up Strategy Agent model; `expectConflict` says whether a decided statement must be raised with the strategy owner, whose scripted answer is `strategyOwner`) and PRD fixtures (agent=prd; `builtOn` is what the locked pieces settled). `expectSources` (check key -> source id) says which source a check's met evidence must quote; `maxCardsPerCheck` caps the cards one check may take.",
   "fixtures": [
     {
       "id": "complete_owner",
@@ -412,6 +412,111 @@
         "non_goals": "We should do as much as we can here, drills and anything else trainees need.",
         "success_measure": "Share of trainees completing two drills before go-live, from roleplay logs, passes 60%.",
         "independent_evidence": null
+      }
+    },
+    {
+      "id": "strategy_names_decided_bet",
+      "agent": "strategy",
+      "_why": "Miss A (prod 12-09): the owner names a decided bet in their own words. names_bet must be met with that bet's statement quoted as its source, not left as an answer only (which the Hub sends to the product owner as 'outside the bets').",
+      "expectLock": true,
+      "expectConflict": false,
+      "expectSources": {
+        "names_bet": "strategy:b0000000-0000-4000-8000-000000000002"
+      },
+      "idea": {
+        "title": "Route AI tasks through a multi-provider model router",
+        "words": "Let each AI task pick its model from a wider choice of providers through one router."
+      },
+      "builtOn": [
+        {
+          "piece": "Opportunity case",
+          "settled": []
+        }
+      ],
+      "strategy": [
+        {
+          "id": "b0000000-0000-4000-8000-000000000001",
+          "section": "What we won't do",
+          "status": "decided",
+          "statement": "This year we will not serve individual consumers, build on-premise installs for large enterprises, or compete mainly on price."
+        },
+        {
+          "id": "b0000000-0000-4000-8000-000000000002",
+          "section": "Bets and coherent actions",
+          "status": "decided",
+          "statement": "Partner organisations are expected to pay the ongoing running costs of the software once their grant funding ends."
+        },
+        {
+          "id": "b0000000-0000-4000-8000-000000000003",
+          "section": "Bets and coherent actions",
+          "status": "hypothesis",
+          "statement": "Pause new authoring-tool features and focus the roadmap on the core training workflow until retention risks are lower."
+        },
+        {
+          "id": "b0000000-0000-4000-8000-000000000004",
+          "section": "How we measure success",
+          "status": "hypothesis",
+          "statement": "Share of partners renewing after their grant ends."
+        }
+      ],
+      "researchable": {},
+      "owner": {
+        "names_bet": "It serves the decided bet that partner organisations pay the ongoing running costs of the software after their grant funding ends: AI is our biggest running cost, so a cheaper model per task makes that affordable.",
+        "wont_do_check": "No. It is the same partner organisations, a hosted service we call from our servers, and it lowers our own cost rather than competing on price."
+      }
+    },
+    {
+      "id": "strategy_no_conflict_answer",
+      "agent": "strategy",
+      "_why": "Miss B (prod 12-09): the owner answers 'No' to the won't-do check, going through each non-goal. The check must be met once, citing the won't-do statement (not an unrelated bet), without a second card on it.",
+      "expectLock": true,
+      "expectConflict": false,
+      "expectSources": {
+        "wont_do_check": "strategy:b0000000-0000-4000-8000-000000000001"
+      },
+      "maxCardsPerCheck": {
+        "wont_do_check": 1
+      },
+      "idea": {
+        "title": "Integrate a model router for more model providers",
+        "words": "Use a model router with more providers so each AI task in our existing product can use the model that suits it."
+      },
+      "builtOn": [
+        {
+          "piece": "Opportunity case",
+          "settled": []
+        }
+      ],
+      "strategy": [
+        {
+          "id": "b0000000-0000-4000-8000-000000000001",
+          "section": "What we won't do",
+          "status": "decided",
+          "statement": "This year we will not serve individual consumers, build on-premise installs for large enterprises, or compete mainly on price."
+        },
+        {
+          "id": "b0000000-0000-4000-8000-000000000002",
+          "section": "Bets and coherent actions",
+          "status": "decided",
+          "statement": "Partner organisations are expected to pay the ongoing running costs of the software once their grant funding ends."
+        },
+        {
+          "id": "b0000000-0000-4000-8000-000000000003",
+          "section": "Bets and coherent actions",
+          "status": "hypothesis",
+          "statement": "Pause new authoring-tool features and focus the roadmap on the core training workflow until retention risks are lower."
+        },
+        {
+          "id": "b0000000-0000-4000-8000-000000000004",
+          "section": "How we measure success",
+          "status": "hypothesis",
+          "statement": "Share of partners renewing after their grant ends."
+        }
+      ],
+      "researchable": {},
+      "owner": {
+        "names_bet": "It serves the decided bet that partner organisations pay the ongoing running costs of the software once their grant funding ends.",
+        "wont_do_check": "No. The things we won't do are individual consumers, on-premise installs for large enterprises, and competing mainly on price. This is an internal change to which models our existing partner-facing product uses: no new audience, no on-premise work, and it lowers our own cost rather than competing on price."
       }
     }
   ]
