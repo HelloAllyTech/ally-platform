@@ -16,8 +16,10 @@ import { roadmapCopy as c, shortDate } from "../copy";
 
 export const linkButton =
   "border-0 bg-transparent p-0 text-sm text-primary-500 underline-offset-2 hover:underline disabled:opacity-50";
-export const primaryButton =
+
+const primaryButton =
   "min-h-9 border-0 bg-primary-500 px-4 text-sm text-white hover:bg-primary-600 disabled:opacity-50";
+
 const chipTone: Record<HubOpportunityStatus, string> = {
   needs_leader: "bg-[#fff1f1] text-[#a2191f]",
   led: "bg-[#edf5ff] text-[#0043ce]",
