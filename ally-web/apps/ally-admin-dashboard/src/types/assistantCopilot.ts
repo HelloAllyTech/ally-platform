@@ -237,6 +237,16 @@ export interface AssistantCopilotSendOptions {
   context?: AssistantCopilotContext;
   /** Book plan P5: an interview step, applied by the server before the model runs. */
   interview?: { skip?: string; revisit?: string; resume?: boolean };
+  /** Good Bots phase 3: Learn mode: the copilot explains each card and question as it goes. */
+  learn?: boolean;
+}
+
+/** Good Bots phase 3: a card's Why? link, the reviewed "How bots work" words for a setting. */
+export interface AssistantCopilotExplain {
+  title: string;
+  about: string;
+  when?: string;
+  example?: string;
 }
 
 export type AssistantCopilotStreamEvent =

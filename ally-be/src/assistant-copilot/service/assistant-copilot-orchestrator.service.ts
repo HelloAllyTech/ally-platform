@@ -1,4 +1,5 @@
 import { builderFeatures, builderIndex } from '../config/capability-guide';
+import { LEARN_MODE_GUIDE, TEACHING_GUIDE } from '../config/explain';
 import { HttpException, Injectable, Optional } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
@@ -103,6 +104,8 @@ export interface CopilotTurnInput {
   };
   /** Book plan P5: an interview step (skip, change an earlier answer, resume), applied first. */
   interview?: InterviewTurnInput;
+  /** Good Bots phase 3: Learn mode, the builder's switch: explain as it goes. */
+  learn?: boolean;
 }
 
 /** The interview's instructions when the Skills Store row is unavailable (book plan P5). */
@@ -364,6 +367,7 @@ export class AssistantCopilotOrchestratorService {
     const system = await this.systemBlocks(
       interviewActive,
       assistantNameOf(reader.chatbot),
+      input.learn === true,
     );
     // Good Bots phase 3: what the checklist finds now, so a change that brings a mistake in shows it.
     const mistakesBefore = await this.openMistakes(chatbotId);
@@ -638,6 +642,7 @@ export class AssistantCopilotOrchestratorService {
   private async systemBlocks(
     interview = false,
     assistantName = 'this good bot',
+    learn = false,
   ): Promise<AgentSystemBlock[]> {
     const base = (
       (await this.prompts
@@ -661,9 +666,11 @@ export class AssistantCopilotOrchestratorService {
     const builder = builderIndex(builderFeatures());
     return [
       {
-        text: `${prompt}\n\n${COPILOT_VOICE_GUIDE}\n\n${builder}\n\n${protocol}`,
+        text: `${prompt}\n\n${COPILOT_VOICE_GUIDE}\n\n${TEACHING_GUIDE}\n\n${builder}\n\n${protocol}`,
         cache: true,
       },
+      // Good Bots phase 3: after the cached prefix, so switching it never breaks the cache.
+      ...(learn ? [{ text: LEARN_MODE_GUIDE }] : []),
     ];
   }
 

@@ -361,3 +361,49 @@ describe("agent-chat QuestionCard", () => {
     });
   });
 });
+
+describe("agent-chat QuestionCard — Good Bots phase 3 actions", () => {
+  it("shows neither action unless the host offers it", () => {
+    render(<QuestionCard question={single()} onAnswer={vi.fn()} />);
+    expect(screen.queryByRole("button", { name: strings.useRecommendation })).toBeNull();
+    expect(screen.queryByRole("button", { name: strings.helpDecide })).toBeNull();
+  });
+
+  it("answers with the recommended option", () => {
+    const onAnswer = vi.fn();
+    render(<QuestionCard question={single()} onAnswer={onAnswer} offerRecommendation />);
+    fireEvent.click(screen.getByRole("button", { name: strings.useRecommendation }));
+    expect(onAnswer).toHaveBeenCalledWith({
+      message: "New volunteers",
+      questionId: "q1",
+      answer: { selectedOptionIds: ["o2"] },
+    });
+  });
+
+  it("offers no recommendation when none is marked", () => {
+    const question = single({
+      options: [
+        { id: "o1", label: "A" },
+        { id: "o2", label: "B" },
+      ],
+    });
+    render(<QuestionCard question={question} onAnswer={vi.fn()} offerRecommendation />);
+    expect(screen.queryByRole("button", { name: strings.useRecommendation })).toBeNull();
+  });
+
+  it("hands the question to the host on Help me decide, and both go once answered", () => {
+    const onHelpDecide = vi.fn();
+    render(
+      <QuestionCard
+        question={single()}
+        onAnswer={vi.fn()}
+        onHelpDecide={onHelpDecide}
+        offerRecommendation
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: strings.helpDecide }));
+    expect(onHelpDecide).toHaveBeenCalledWith(expect.objectContaining({ id: "q1" }));
+    fireEvent.click(screen.getByRole("button", { name: strings.useRecommendation }));
+    expect(screen.queryByRole("button", { name: strings.helpDecide })).toBeNull();
+  });
+});

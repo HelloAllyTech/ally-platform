@@ -11,6 +11,8 @@ import {
   Query,
   Res,
 } from '@nestjs/common';
+import { explainFor } from '../config/explain';
+import { builderFeatures } from '../config/capability-guide';
 import { MistakesService } from '../mistakes/mistakes.service';
 import {
   ApiBearerAuth,
@@ -230,6 +232,29 @@ export class AssistantCopilotController {
     @CurrentUser() user: TokenUser,
   ) {
     return this.catchUp.forMember(id, user.id);
+  }
+
+  @Get(':id/copilot/explain')
+  @ChatbotCan(ChatbotCapability.BUILD)
+  @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, EDIT)
+  @ApiOperation({
+    summary:
+      'A card\'s Why? link: the reviewed "How bots work" explainer for a setting, lever or topic (from code, no model). `explain: null` when there is none.',
+  })
+  explain(
+    @Param('id', ParseUUIDPipe) _id: string,
+    @Query('field') field?: string,
+    @Query('lever') lever?: string,
+    @Query('topic') topic?: string,
+  ) {
+    const clip = (v?: string) =>
+      typeof v === 'string' && v.length <= 80 ? v : undefined;
+    return {
+      explain: explainFor(
+        { field: clip(field), lever: clip(lever), topic: clip(topic) },
+        builderFeatures(),
+      ),
+    };
   }
 
   @Get(':id/copilot/since-last-visit')

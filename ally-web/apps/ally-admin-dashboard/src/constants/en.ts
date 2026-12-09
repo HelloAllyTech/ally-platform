@@ -6519,6 +6519,19 @@ export const en = {
       note: "Sends this question to the test pane. Uses a little credit.",
     },
     openStep: "Open",
+    // Good Bots phase 3: a card's Why? link and Learn mode. COPY: needs approval
+    why: {
+      show: "Why?",
+      hide: "Hide why",
+      loading: "Loading…",
+      none: "There’s nothing more to read on this one yet.",
+      failed: "Couldn’t load this. Try again.",
+    },
+    learn: {
+      label: "Learn mode",
+      help: "The copilot explains each step as it goes. Replies get a little longer.",
+    },
+    helpDecideMessage: (prompt: string) => `Help me decide: ${prompt}`,
     // Good Bots phase 3: a common mistake, as a Heads-up card [FP-1301].
     // COPY: needs approval
     headsUp: {
@@ -6570,6 +6583,9 @@ export const en = {
       // Course Copilot folds the reason for a question behind this toggle.
       whyAsked: "Why this question?",
       recommended: "Recommended",
+      // Good Bots phase 3: only where the host offers them. COPY: needs approval
+      useRecommendation: "Use your recommendation",
+      helpDecide: "Help me decide",
       noneOfThese: "None of these",
       addCustom: "Something else",
       addCustomPlaceholder: "Your own answer…",
