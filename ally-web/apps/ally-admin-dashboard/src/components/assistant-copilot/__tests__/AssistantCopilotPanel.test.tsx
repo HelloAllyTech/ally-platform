@@ -96,6 +96,41 @@ describe("AssistantCopilotPanel", () => {
     h.beforeAfter.mockReturnValue({ data: undefined });
   });
 
+  it("at $0, opens the form once and shows the proof card from a saved turn (Good Bots phase 2)", async () => {
+    const onCreditsOut = vi.fn();
+    h.thread = thread({
+      messages: [
+        message({
+          id: "a1",
+          proofs: [
+            {
+              id: "p1",
+              status: "proved",
+              gaps: [],
+              levers: ["how_it_sounds"],
+              message: "Are you open?",
+              before: "Yes.",
+              beforeFrom: "preview",
+              after: "Yes, 9 to 5.",
+              version: "working",
+              checkup: null,
+              crisisSuite: false,
+            },
+          ],
+        }),
+        message({
+          id: "a2",
+          seq: 2,
+          content: null,
+          error: { code: "credits_required", message: "You are out of credits." },
+        }),
+      ],
+    });
+    renderPanel({ onCreditsOut });
+    expect(await screen.findByTestId("copilot-proof")).toBeInTheDocument();
+    await waitFor(() => expect(onCreditsOut).toHaveBeenCalledTimes(1));
+  });
+
   it("keeps the browser-only Copilot while the saved copilot is switched off", () => {
     h.thread = thread({ enabled: false });
     renderPanel({ fallback: <p>old copilot</p> });

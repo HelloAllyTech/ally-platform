@@ -92,7 +92,9 @@ function harness(
   };
   const chatbotDocuments = {
     find: jest.fn(async () => [{ documentId: 'doc-live' }]),
-    manager: { query: jest.fn(async () => []) },
+    manager: {
+      query: jest.fn<Promise<unknown[]>, [string, unknown[]?]>(async () => []),
+    },
   };
   const safety = {
     check: jest.fn(
@@ -168,6 +170,7 @@ function harness(
     ctx,
     pages,
     exactAnswers,
+    chatbotDocuments,
     chatbot: () => chatbot,
   };
 }
@@ -487,6 +490,51 @@ describe('WorkingCopyService', () => {
         'assistantName',
         'name',
       ]);
+    });
+
+    it('at $0 still puts back a value that was live (Undo, Restore), and Ally pays for its check (Good Bots phase 2)', async () => {
+      const h = harness({
+        credits: false,
+        working: { instructions: 'Be gentle.', extraNever: ['No prices.'] },
+      });
+      // The history: "Be gentle." was live before a later change replaced it.
+      h.chatbotDocuments.manager.query.mockImplementation((async (
+        sql: string,
+      ) =>
+        sql.includes('assistant_change_events')
+          ? [{ field: 'instructions', before: 'Be gentle.', after: 'Be kind.' }]
+          : []) as never);
+      const result = await h.service.apply(await h.ctx());
+      expect(result.applied).toEqual(['instructions']);
+      expect(result.notApplied).toEqual([
+        { field: 'extraNever', errorCode: 'credits_required' },
+      ]);
+      expect(h.safety.check).toHaveBeenCalledWith(
+        expect.objectContaining({
+          builderUserId: null,
+          changes: [expect.objectContaining({ field: 'instructions' })],
+        }),
+      );
+      const [sql, params] = h.chatbotDocuments.manager.query.mock.calls.find(
+        (call) => String(call[0]).includes('assistant_change_events'),
+      ) as unknown as [string, unknown[]];
+      expect(sql).toMatch(/state = 'live'/);
+      expect(params[1]).toEqual(
+        expect.arrayContaining(['instructions', 'extraNever']),
+      );
+    });
+
+    it('with credits, the builder pays for the check as before', async () => {
+      const h = harness({ working: { instructions: 'Be brief.' } });
+      await h.service.apply(await h.ctx());
+      expect(h.safety.check).toHaveBeenCalledWith(
+        expect.objectContaining({ builderUserId: 7 }),
+      );
+      expect(
+        h.chatbotDocuments.manager.query.mock.calls.some((call) =>
+          String(call[0]).includes('assistant_change_events'),
+        ),
+      ).toBe(false);
     });
 
     it('refuses before go-live, when edits already apply as you type', async () => {

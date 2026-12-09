@@ -55,6 +55,11 @@ export interface AssistantCopilotPanelProps {
    * `id`, after any reply in flight, with its context over the panel's own.
    */
   request?: AssistantCopilotRequest | null;
+  /**
+   * Good Bots phase 2: the copilot stopped at $0. The screen opens the form, which still works
+   * (the reply says what else does).
+   */
+  onCreditsOut?: () => void;
 }
 
 const show = (value: unknown): string => {
@@ -310,7 +315,17 @@ export const AssistantCopilotPanel: React.FC<AssistantCopilotPanelProps> = props
 
 const AssistantCopilotThreadView: React.FC<
   AssistantCopilotPanelProps & { thread: AssistantCopilotThread; refetch: () => unknown }
-> = ({ chatbotId, context, onTryIt, onOpenStep, onConfigChanged, request, thread, refetch }) => {
+> = ({
+  chatbotId,
+  context,
+  onTryIt,
+  onOpenStep,
+  onConfigChanged,
+  request,
+  thread,
+  refetch,
+  onCreditsOut,
+}) => {
   const dispatch = useDispatch();
   const [answerConfirmation, confirmState] = useAnswerAssistantCopilotConfirmationMutation();
   const [undoChange, undoState] = useUndoAssistantChangeMutation();
@@ -330,6 +345,15 @@ const AssistantCopilotThreadView: React.FC<
   useEffect(() => {
     if (thread.messages) hydrate(thread.messages);
   }, [thread, hydrate]);
+
+  // Good Bots phase 2: a turn refused at $0 opens the form, once per refused message.
+  const creditsSeen = useRef<string | null>(null);
+  useEffect(() => {
+    const last = messages[messages.length - 1];
+    if (!last || last.errorCode !== "credits_required" || creditsSeen.current === last.id) return;
+    creditsSeen.current = last.id;
+    onCreditsOut?.();
+  }, [messages, onCreditsOut]);
 
   // A first visit offers the catch-up card at once (C1, C12).
   const offered = useRef(false);
