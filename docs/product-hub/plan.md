@@ -63,13 +63,13 @@ engineering terms. Where a brief and the PRD disagree, ask the owner.
 | 10c | The Hub agent's front door | One composer for ideas, questions and requests (small-LLM classifier behind one interface, decisions logged); search scoped to what the asker can see (also the top-bar search); read-only answers with links; allowlisted requests carried out as the asker; event inbox and activity log. **Done 2026-12-09** (`notes/CHUNK-10C-NOTES.md`) | 10 | 11 |
 | 10d | Opportunity parity with the old Roadmap | Stage (To build, Building, Released), Mark released, inline details, hand over, Not pursuing, archive, comments, PRs and releases on the Opportunity page, through the old Roadmap's services; imported Opportunities read and write their old row; released imports stop needing a leader | 08, 10a | 10c |
 | 10e | User interviews in the Hub | Part 1 (with 10d's release): the old Roadmap's interview notes as Interviews in the Hub's panel (list, note, new note, phone), on the old API and rules, no migration; for `PRODUCT_HUB` holders User Interviews leaves the sidebar, the old Roadmap's ⋯ menu and Tools, and `/user-interviews` redirects. Part 2 (later, own release): the Hub reads notes for pains and requests, Supports and possible matches, Make it an idea, "From user interviews" on Opportunities, a Needs you match card, the interview agent searches notes | 10a | 10d |
+| 10f | The interview stays a chat | An idea's interview is one chat until it is an Opportunity: the waiting question is the latest message (chips, Pass to, Not sure, Skip inside it), a composer under it answers; Home's composer replies while a question waits ("Start a new idea instead" to start something new) and keeps its thread across pages; the same chat on Home and the idea page. Admin only (`chunks/chunk-10f.md`) | 10c | 10d, 10e |
 | 11 | Design and engineering | Engineering doc from Builder's design run, its questions going to Engineering; Design agent interview; deep code questions through the code question run | 09, port 16 | |
 | 12 | Routes and tracking | Leader picks Builder, Bug Hunter or building it themselves; Builder builds against the locked pieces; GitHub watcher links PRs by OPP code | 11 | |
 | 13 | The proactive Hub | The Hub agent's second job, on 10c: wake-up classification, heartbeat, notebook, suggestions in Needs you with reaction memory; Agent-created ideas from Report an issue, PM agent, Bug Hunter, UX signals, analytics and Strategy drift, owned by the product owner; grouping Not started ideas that share a pain (HP10); digest | 10c, 12 | |
 | 14 | Measure and learn | Hypothesis from locked pieces, measurement plan, after-release review, close-the-loop notes | 12 | 13 |
 
-Chunks 01–10, 10c, 10d and 13 have briefs in `chunks/`. Each later brief is written at the end of the chunk before
-Chunks 01–10, 10c, 10e and 13 have briefs in `chunks/`. Each later brief is written at the end of the chunk before
+Chunks 01–10, 10c, 10d, 10e, 10f and 13 have briefs in `chunks/`. Each later brief is written at the end of the chunk before
 it, from this table and the PRD.
 
 ## 5. Done means
