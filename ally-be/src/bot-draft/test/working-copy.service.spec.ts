@@ -49,6 +49,9 @@ function harness(
     roles?: ChatbotMemberRole[];
     /** OX1 §3: the live exact answers. */
     exactAnswers?: unknown[];
+    /** Good Bots phase 2: the knowledge book, for passages waiting for Apply. */
+    book?: Record<string, jest.Mock>;
+    emitter?: { emit: jest.Mock };
   } = {},
 ) {
   let chatbot = liveBot({ status: opts.status ?? ChatbotStatus.LIVE }) as {
@@ -92,7 +95,9 @@ function harness(
   };
   const chatbotDocuments = {
     find: jest.fn(async () => [{ documentId: 'doc-live' }]),
-    manager: { query: jest.fn(async () => []) },
+    manager: {
+      query: jest.fn<Promise<unknown[]>, [string, unknown[]?]>(async () => []),
+    },
   };
   const safety = {
     check: jest.fn(
@@ -153,8 +158,9 @@ function harness(
     chatbotDocuments as never,
     safety as never,
     credits as never,
-    undefined,
+    opts.emitter as never,
     exactAnswers as never,
+    opts.book as never,
   );
   const ctx = async () => service.forDraft('draft-1');
   return {
@@ -168,6 +174,7 @@ function harness(
     ctx,
     pages,
     exactAnswers,
+    chatbotDocuments,
     chatbot: () => chatbot,
   };
 }
@@ -489,6 +496,51 @@ describe('WorkingCopyService', () => {
       ]);
     });
 
+    it('at $0 still puts back a value that was live (Undo, Restore), and Ally pays for its check (Good Bots phase 2)', async () => {
+      const h = harness({
+        credits: false,
+        working: { instructions: 'Be gentle.', extraNever: ['No prices.'] },
+      });
+      // The history: "Be gentle." was live before a later change replaced it.
+      h.chatbotDocuments.manager.query.mockImplementation((async (
+        sql: string,
+      ) =>
+        sql.includes('assistant_change_events')
+          ? [{ field: 'instructions', before: 'Be gentle.', after: 'Be kind.' }]
+          : []) as never);
+      const result = await h.service.apply(await h.ctx());
+      expect(result.applied).toEqual(['instructions']);
+      expect(result.notApplied).toEqual([
+        { field: 'extraNever', errorCode: 'credits_required' },
+      ]);
+      expect(h.safety.check).toHaveBeenCalledWith(
+        expect.objectContaining({
+          builderUserId: null,
+          changes: [expect.objectContaining({ field: 'instructions' })],
+        }),
+      );
+      const [sql, params] = h.chatbotDocuments.manager.query.mock.calls.find(
+        (call) => String(call[0]).includes('assistant_change_events'),
+      ) as unknown as [string, unknown[]];
+      expect(sql).toMatch(/state = 'live'/);
+      expect(params[1]).toEqual(
+        expect.arrayContaining(['instructions', 'extraNever']),
+      );
+    });
+
+    it('with credits, the builder pays for the check as before', async () => {
+      const h = harness({ working: { instructions: 'Be brief.' } });
+      await h.service.apply(await h.ctx());
+      expect(h.safety.check).toHaveBeenCalledWith(
+        expect.objectContaining({ builderUserId: 7 }),
+      );
+      expect(
+        h.chatbotDocuments.manager.query.mock.calls.some((call) =>
+          String(call[0]).includes('assistant_change_events'),
+        ),
+      ).toBe(false);
+    });
+
     it('refuses before go-live, when edits already apply as you type', async () => {
       const h = harness({ status: ChatbotStatus.DRAFT });
       h.store.poke({ status: BotDraftStatus.ACTIVE, liveAt: null });
@@ -514,6 +566,35 @@ describe('WorkingCopyService', () => {
       expect(h.home.saveField).not.toHaveBeenCalled();
     });
 
+    it('answers under held settings that shape a reply: the reply at risk, reaching a person, the safety setting (Good Bots phase 2)', async () => {
+      const h = harness();
+      const handover = { enabled: true, message: 'A counsellor will join.' };
+      h.chatbotDocuments.manager.query.mockImplementation((async (
+        sql: string,
+      ) =>
+        sql.includes('assistant_change_events')
+          ? [
+              { field: 'crisisText', after: 'Please call 112 now.' },
+              { field: 'handover', after: handover },
+              { field: 'safetyPack', after: 'care_team' },
+            ]
+          : []) as never);
+      const { override } = await h.service.testOverride(await h.ctx());
+      expect(override.settings).toMatchObject({
+        crisisEscalationText: 'Please call 112 now.',
+        handover,
+      });
+      expect(override.safetyPack).toBe('care_team');
+      expect(h.chatbots.update).not.toHaveBeenCalled();
+    });
+
+    it('never brings a cleared wording back from the live settings', async () => {
+      const h = harness({ working: { declineText: '' } });
+      const { override } = await h.service.testOverride(await h.ctx());
+      // Merged over the live settings by the test, so it must be present and undefined.
+      expect(override.settings).toHaveProperty('declineText', undefined);
+    });
+
     it('answers from staged sources too', async () => {
       const h = harness();
       h.store.poke({
@@ -522,6 +603,233 @@ describe('WorkingCopyService', () => {
       const { override } = await h.service.testOverride(await h.ctx());
       expect(override.documentIds).toEqual(['doc-live', 'doc-new']);
     });
+  });
+});
+
+describe('Good Bots phase 2: a passage the copilot adds to a live bot waits for Apply', () => {
+  const WAITING = 'waiting-doc';
+
+  /** The book and the store, as they stand with `waitingCount` passages waiting. */
+  function waitingHarness(
+    options: {
+      waitingCount?: number;
+      credits?: boolean;
+      locked?: boolean;
+      otherStaged?: boolean;
+      status?: ChatbotStatus;
+    } = {},
+  ) {
+    let count = options.waitingCount ?? 1;
+    const book = {
+      addWaitingChunk: jest.fn(async () => {
+        count += 1;
+        return {
+          chunk: { id: 'c-new' },
+          documentId: WAITING,
+          waitingForCredits: false,
+          operationId: 'op-wait',
+        };
+      }),
+      discardWaitingChunk: jest.fn(async () => {
+        count -= 1;
+        return { documentId: WAITING, remaining: count };
+      }),
+      waitingPassages: jest.fn(async () => ({
+        documentId: WAITING,
+        count,
+      })),
+      publishWaiting: jest.fn(async () => {
+        const ids = Array.from({ length: count }, (_, i) => `c${i + 1}`);
+        count = 0;
+        return { chunkIds: ids, indexing: 'indexed' };
+      }),
+      assertUnlocked: jest.fn(async () => {
+        if (options.locked) throw new Error('regrouping');
+      }),
+    };
+    const emitter = { emit: jest.fn() };
+    const h = harness({
+      book,
+      emitter,
+      credits: options.credits,
+      status: options.status,
+    });
+    const staged = options.otherStaged ? [WAITING, 'doc-crawl'] : [WAITING];
+    h.store.poke({ source: { pendingDocumentIds: staged } as never });
+    // The kb_documents rows the diff and Apply read.
+    h.chatbotDocuments.manager.query.mockImplementation((async (
+      sql: string,
+    ) => {
+      if (sql.includes('AS waiting')) {
+        return [
+          {
+            id: WAITING,
+            title: 'Typed by hand',
+            status: 'indexed',
+            waiting: true,
+            passages: count,
+          },
+          ...(options.otherStaged
+            ? [
+                {
+                  id: 'doc-crawl',
+                  title: 'Our website',
+                  status: 'indexed',
+                  waiting: false,
+                  passages: 3,
+                },
+              ]
+            : []),
+        ];
+      }
+      if (
+        sql.includes('FROM kb_documents d') &&
+        sql.includes('waiting-for-apply')
+      ) {
+        return [{ id: WAITING }];
+      }
+      return [];
+    }) as never);
+    // The store's raw SQL is a no-op: keep its pending list in step by hand.
+    const pendingList = () => [
+      ...((h.store.row().source?.pendingDocumentIds as string[]) ?? []),
+    ];
+    jest
+      .spyOn(h.store.service, 'addPendingDocument')
+      .mockImplementation(async (_id: string, doc: string) => {
+        const list = pendingList();
+        if (!list.includes(doc)) list.push(doc);
+        h.store.poke({
+          source: {
+            ...h.store.row().source,
+            pendingDocumentIds: list,
+          } as never,
+        });
+      });
+    jest
+      .spyOn(h.store.service, 'removePendingDocuments')
+      .mockImplementation(async (_id: string, docs: string[]) => {
+        h.store.poke({
+          source: {
+            ...h.store.row().source,
+            pendingDocumentIds: pendingList().filter((d) => !docs.includes(d)),
+          } as never,
+        });
+      });
+    const attach = jest
+      .spyOn(h.store.service, 'attachDocument')
+      .mockResolvedValue(undefined);
+    return { ...h, book, emitter, attach, pendingList, count: () => count };
+  }
+
+  it('adds it to the waiting source and the working copy’s pending list, not to the live bot', async () => {
+    const h = waitingHarness({ waitingCount: 0 });
+    h.store.poke({ source: { pendingDocumentIds: [] } as never });
+    const ctx = await h.ctx();
+    const result = await h.service.addWaitingPassage(
+      ctx,
+      5,
+      { text: 'Parking is free.' },
+      { summary: 'x' },
+    );
+    expect(h.book.addWaitingChunk).toHaveBeenCalledWith(
+      'bot-1',
+      5,
+      { text: 'Parking is free.' },
+      { summary: 'x' },
+    );
+    expect(result.operationId).toBe('op-wait');
+    expect(h.pendingList()).toEqual([WAITING]);
+    expect(h.attach).not.toHaveBeenCalled();
+    // "Your version" answers from it; what people get does not.
+    const { override } = await h.service.testOverride(await h.ctx());
+    expect(override.documentIds).toEqual(['doc-live', WAITING]);
+  });
+
+  it('is refused before go-live, where a passage is live at once', async () => {
+    const h = waitingHarness({ status: ChatbotStatus.DRAFT });
+    h.store.poke({ status: BotDraftStatus.ACTIVE, liveAt: null });
+    await expect(
+      h.service.addWaitingPassage(await h.ctx(), 5, { text: 'x' }),
+    ).rejects.toMatchObject({
+      response: expect.objectContaining({ errorCode: 'not_live' }),
+    });
+    expect(h.book.addWaitingChunk).not.toHaveBeenCalled();
+  });
+
+  it('shows as a waiting sources change with its passage count, and not once none waits', async () => {
+    const h = waitingHarness({ waitingCount: 2 });
+    const pending = await h.service.pending(await h.ctx());
+    expect(pending.changes).toEqual([
+      expect.objectContaining({
+        field: 'sources',
+        working: [
+          {
+            id: WAITING,
+            title: 'Typed by hand',
+            status: 'indexed',
+            passages: 2,
+          },
+        ],
+        safetyRelevant: true,
+      }),
+    ]);
+    const empty = waitingHarness({ waitingCount: 0 });
+    expect((await empty.service.pending(await empty.ctx())).changes).toEqual(
+      [],
+    );
+  });
+
+  it('Apply makes it live: the passages move into the book, the waiting source is never attached', async () => {
+    const h = waitingHarness({ waitingCount: 2, otherStaged: true });
+    const result = await h.service.apply(await h.ctx());
+    expect(result.applied).toEqual(['sources']);
+    expect(h.book.publishWaiting).toHaveBeenCalledWith('bot-1');
+    expect(h.attach).toHaveBeenCalledTimes(1);
+    expect(h.attach).toHaveBeenCalledWith(expect.anything(), 'doc-crawl');
+    expect(h.pendingList()).toEqual([]);
+    expect(h.emitter.emit).toHaveBeenCalledWith('assistant.changes-applied', {
+      chatbotId: 'bot-1',
+      fields: ['sources'],
+      passages: ['c1', 'c2'],
+    });
+    expect(h.safety.check).toHaveBeenCalledWith(
+      expect.objectContaining({
+        changes: [expect.objectContaining({ field: 'sources' })],
+      }),
+    );
+  });
+
+  it('keeps it waiting while a reorganise holds the book', async () => {
+    const h = waitingHarness({ locked: true });
+    const result = await h.service.apply(await h.ctx());
+    expect(result.applied).toEqual([]);
+    expect(result.notApplied).toEqual([
+      { field: 'sources', errorCode: 'book_regrouping' },
+    ]);
+    expect(h.book.publishWaiting).not.toHaveBeenCalled();
+    expect(h.pendingList()).toEqual([WAITING]);
+  });
+
+  it('keeps it waiting at $0, like any change to what it knows', async () => {
+    const h = waitingHarness({ credits: false });
+    const result = await h.service.apply(await h.ctx());
+    expect(result.notApplied).toEqual([
+      { field: 'sources', errorCode: 'credits_required' },
+    ]);
+    expect(h.book.publishWaiting).not.toHaveBeenCalled();
+    expect(h.pendingList()).toEqual([WAITING]);
+  });
+
+  it('Discard takes it out; the waiting source leaves the pending list once none waits', async () => {
+    const h = waitingHarness({ waitingCount: 2 });
+    await h.service.discardWaitingPassage(await h.ctx(), 5, 'c1');
+    expect(h.book.discardWaitingChunk).toHaveBeenCalledWith('bot-1', 5, 'c1');
+    expect(h.pendingList()).toEqual([WAITING]);
+    await h.service.discardWaitingPassage(await h.ctx(), 5, 'c2');
+    expect(h.pendingList()).toEqual([]);
+    const { override } = await h.service.testOverride(await h.ctx());
+    expect(override.documentIds).toEqual(['doc-live']);
   });
 });
 

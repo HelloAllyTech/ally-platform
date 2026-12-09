@@ -38,6 +38,15 @@ import {
 
 const S = en.assistantCopilot;
 
+/** The owner-text check's own words when it refused an approved change, or couldn't run. */
+const checkRefusalOf = (error: unknown): string | null => {
+  const data = (error as { data?: { errorCode?: string; message?: string } } | null)?.data;
+  return data?.message &&
+    (data.errorCode === "safety_conflict" || data.errorCode === "check_unavailable")
+    ? data.message
+    : null;
+};
+
 export interface AssistantCopilotPanelProps {
   chatbotId: string;
   /** Where the person is (C2), sent with each message. */
@@ -55,6 +64,11 @@ export interface AssistantCopilotPanelProps {
    * `id`, after any reply in flight, with its context over the panel's own.
    */
   request?: AssistantCopilotRequest | null;
+  /**
+   * Good Bots phase 2: the copilot stopped at $0. The screen opens the form, which still works
+   * (the reply says what else does).
+   */
+  onCreditsOut?: () => void;
 }
 
 const show = (value: unknown): string => {
@@ -310,7 +324,17 @@ export const AssistantCopilotPanel: React.FC<AssistantCopilotPanelProps> = props
 
 const AssistantCopilotThreadView: React.FC<
   AssistantCopilotPanelProps & { thread: AssistantCopilotThread; refetch: () => unknown }
-> = ({ chatbotId, context, onTryIt, onOpenStep, onConfigChanged, request, thread, refetch }) => {
+> = ({
+  chatbotId,
+  context,
+  onTryIt,
+  onOpenStep,
+  onConfigChanged,
+  request,
+  thread,
+  refetch,
+  onCreditsOut,
+}) => {
   const dispatch = useDispatch();
   const [answerConfirmation, confirmState] = useAnswerAssistantCopilotConfirmationMutation();
   const [undoChange, undoState] = useUndoAssistantChangeMutation();
@@ -330,6 +354,15 @@ const AssistantCopilotThreadView: React.FC<
   useEffect(() => {
     if (thread.messages) hydrate(thread.messages);
   }, [thread, hydrate]);
+
+  // Good Bots phase 2: a turn refused at $0 opens the form, once per refused message.
+  const creditsSeen = useRef<string | null>(null);
+  useEffect(() => {
+    const last = messages[messages.length - 1];
+    if (!last || last.errorCode !== "credits_required" || creditsSeen.current === last.id) return;
+    creditsSeen.current = last.id;
+    onCreditsOut?.();
+  }, [messages, onCreditsOut]);
 
   // A first visit offers the catch-up card at once (C1, C12).
   const offered = useRef(false);
@@ -442,8 +475,9 @@ const AssistantCopilotThreadView: React.FC<
           setAnnouncement({ key: card.id, text: S.announce.changed(result.change.summary) });
           onConfigChanged?.();
         }
-      } catch {
-        setNotice(S.confirm.failed);
+      } catch (error) {
+        // Good Bots phase 2: the owner-text check refused it, or couldn't run; the card stays open.
+        setNotice(checkRefusalOf(error) ?? S.confirm.failed);
       }
     },
     [answerConfirmation, chatbotId, dispatch, onConfigChanged],

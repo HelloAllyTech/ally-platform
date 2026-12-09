@@ -16,10 +16,14 @@ import {
   ForbiddenException,
   HttpException,
   HttpStatus,
+  Inject,
   Injectable,
   NotFoundException,
   Optional,
+  ServiceUnavailableException,
+  UnprocessableEntityException,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { randomUUID } from 'crypto';
 import { DataSource } from 'typeorm';
@@ -30,6 +34,13 @@ import {
   WorkingCopyService,
 } from 'src/bot-draft/working-copy/working-copy.service';
 import { BotDraftActor } from 'src/bot-draft/enum/bot-draft.enum';
+import {
+  JUDGED_OWNER_TEXT_FIELDS,
+  SAFETY_APPLY_CHECK,
+  SafetyApplyCheck,
+  SafetyApplyChange,
+} from 'src/bot-draft/working-copy/safety-apply-check';
+import { OPT_IN_SWITCHES, optInSwitchOn } from 'src/chatbot/safety/switches';
 import {
   ChatbotAccessMode,
   ChatbotAnswerMode,
@@ -80,6 +91,12 @@ import {
 } from '../config/lever-merges';
 import type { RetrievalSettings } from '../config/lever-presets';
 import {
+  leverGroupOf,
+  leverGroupViews,
+  type LeverGroupView,
+} from '../levers/lever-groups';
+import type { LeverGroup } from '../levers/lever.types';
+import {
   CallerConfirmation,
   ConfirmedBy,
   ownerOnlyLoosen,
@@ -90,14 +107,56 @@ import {
   knowledgeUndoable,
   REGROUP_KNOWLEDGE_KIND,
 } from './change-event.service';
-import { KbBookService } from 'src/knowledge-base/book/kb-book.service';
+import {
+  KbBookService,
+  type BookChangeOptions,
+} from 'src/knowledge-base/book/kb-book.service';
+import { SOURCES_FIELD } from 'src/bot-draft/working-copy/staged-fields';
 import { KbBookRegroupService } from 'src/knowledge-base/book/kb-book-regroup.service';
+import { purposeOf } from 'src/bot-draft/enum/bot-draft.enum';
+import {
+  measureChoices,
+  measureFitProblem,
+  measureOptionsFor,
+  type MeasureOptions,
+  measureValueProblem,
+  storedMeasure,
+  SUCCESS_MEASURE_FIELD,
+} from 'src/bot-draft/scorecard/success-measure';
+import { composeSummary, withoutState } from '../history/change-sentence';
+
+/** The History's words for a write: the caller's own headline or prefix, and the bot's state. */
+function historyWords(
+  options: RegistryWriteOptions,
+  botLive: boolean,
+): {
+  summary: string | null;
+  prefix: 'undo' | 'restore' | null;
+  restoredFrom: Date | string | null;
+  botLive: boolean;
+} {
+  return {
+    summary: options.summary ?? null,
+    prefix: options.prefix ?? null,
+    restoredFrom: options.restoredFrom ?? null,
+    botLive,
+  };
+}
 
 /** One field as the copilot and the form read it. */
 export interface ConfigFieldView {
   name: string;
   label: string;
+  /**
+   * The registry's own group (personality, answering, …), kept for an admin that predates
+   * `leverGroup`.
+   */
   group: string;
+  /**
+   * Good Bots phase 2: the lever catalogue group the form shows it in, read from the lever that owns
+   * it (`levers/lever-groups.ts`).
+   */
+  leverGroup: LeverGroup;
   value: unknown;
   version: string;
   /** Waits for Apply on a live assistant. */
@@ -121,6 +180,11 @@ export interface ConfigFieldView {
    * (`config/lever-merges.ts`); null for a field with one value.
    */
   form: readonly LeverFormPart[] | null;
+  /**
+   * Good Bots phase 2: nothing is set, so this value is used, for the reason given (the success
+   * measure's suggestion). Absent or null for every other field, and once one is set.
+   */
+  suggested?: { value: string; why: string } | null;
 }
 
 export interface ConfigSnapshot {
@@ -129,6 +193,8 @@ export interface ConfigSnapshot {
   costLocked: boolean;
   /** The caller may change Author-only fields. */
   isAuthor: boolean;
+  /** Good Bots phase 2: the eight groups the form shows, in order, each with its question. */
+  groups: LeverGroupView[];
   fields: ConfigFieldView[];
 }
 
@@ -153,7 +219,13 @@ export interface ConfigWriteOptions {
   confirmedBy?: CallerConfirmation | null;
   /** For an undo or restore: the event this one reverses. */
   undoes?: string | null;
+  /**
+   * A headline of the caller's own for the History ("Guided session: upgraded to …"). Left out,
+   * the History says the change in words (`history/change-sentence.ts`).
+   */
   summary?: string;
+  /** Good Bots phase 2: a template upgrade made it (the History says so). */
+  via?: 'template_upgrade';
   /** SS1: an owner signing off the guided session (only `session`; see `scriptWithSignOff`). */
   signOff?: { by: string; at: string };
 }
@@ -161,6 +233,10 @@ export interface ConfigWriteOptions {
 /** `write`'s options inside the registry, where Undo and Restore confirm as themselves. */
 type RegistryWriteOptions = Omit<ConfigWriteOptions, 'confirmedBy'> & {
   confirmedBy?: ConfirmedBy | null;
+  /** Undo and Restore: how the History row starts ("Undid: …", "Restored from 1 Dec 2026: …"). */
+  prefix?: 'undo' | 'restore';
+  /** Restore: when the version it brings back was made. */
+  restoredFrom?: Date | string;
   /** Undo, Restore: the History may write a retired field's part, as itself. */
   history?: boolean;
 };
@@ -239,6 +315,11 @@ export class ConfigRegistryService {
     @Optional() private readonly book?: KbBookService,
     // P9: a reorganise switch is undone from the History through the regroup's own Undo.
     @Optional() private readonly regroup?: KbBookRegroupService,
+    // Good Bots phase 2: Apply's owner-text check, run on every change the copilot proposed.
+    @Optional()
+    @Inject(SAFETY_APPLY_CHECK)
+    private readonly ownerTextCheck?: SafetyApplyCheck,
+    @Optional() private readonly config?: ConfigService,
   ) {}
 
   fields(): ConfigFieldDef[] {
@@ -306,13 +387,20 @@ export class ConfigRegistryService {
       }
       const held = waiting.get(field.name);
       const value = held ? held.after : this.readFrom(field, ctx, homeFields);
-      fields.push(this.view(field, value, ctx.live, Boolean(held)));
+      const view = this.view(field, value, ctx.live, Boolean(held));
+      // Good Bots phase 2: the success measure's choices and suggestion are this bot's own.
+      fields.push(
+        field.name === SUCCESS_MEASURE_FIELD
+          ? await this.measureView(view, ctx)
+          : view,
+      );
     }
     return {
       chatbotId,
       live: ctx.live,
       costLocked: Boolean(session?.costLocked),
       isAuthor: can(roles, ChatbotCapability.MANAGE_PEOPLE),
+      groups: leverGroupViews(),
       fields,
     };
   }
@@ -371,6 +459,71 @@ export class ConfigRegistryService {
       return this.writeLever(chatbotId, field, merge, value, options);
     }
     return this.writeChecked(chatbotId, name, value, options);
+  }
+
+  /**
+   * Good Bots phase 2: text the copilot proposed (instructions, tone, the name it uses, the
+   * "can't answer" wording, the owner's rules and notes) gets Apply's owner-text check when the
+   * person approves its card, before anything is written, even to the working copy. Before this
+   * it was checked only at Apply on a live bot, so a draft could carry it to go-live unchecked.
+   * Fails closed like Apply: refused is 422 `safety_conflict`, not checked is 503
+   * `check_unavailable`, and either way nothing is written and the card stays open. The person's
+   * own form edits are not checked here (Apply and go-live check them). Undo and Restore put back
+   * text that was already there, so they are not checked either. Behind
+   * `ASSISTANT_COPILOT_OWNER_TEXT_CHECK_ENABLED`, off by default.
+   */
+  private async assertCopilotTextSafe(
+    ctx: WorkingCopyContext,
+    changes: { field: ConfigFieldDef; before: unknown; after: unknown }[],
+    options: RegistryWriteOptions,
+  ): Promise<void> {
+    if (options.origin !== ChangeOrigin.COPILOT || options.history) return;
+    if (!this.ownerTextCheck) return;
+    if (!optInSwitchOn(this.config, OPT_IN_SWITCHES.copilotOwnerTextCheck)) {
+      return;
+    }
+    const texts: SafetyApplyChange[] = changes
+      .filter(
+        ({ field }) =>
+          field.source === 'working_copy' &&
+          JUDGED_OWNER_TEXT_FIELDS.has(field.key),
+      )
+      .filter(({ before, after }) => versionOf(before) !== versionOf(after))
+      .map(({ field, before, after }) => ({
+        field: field.key,
+        live: before,
+        working: after,
+      }));
+    if (!texts.length) return;
+    const chatbot = ctx.chatbot as Chatbot;
+    const config = (ctx.draft.draftConfig ?? {}) as {
+      safetyPackId?: string | null;
+    };
+    const result = await this.ownerTextCheck
+      .check({
+        chatbotId: chatbot.id,
+        draftId: ctx.draft.id,
+        builderUserId: chatbot.createdBy ?? null,
+        safetyPackId: config.safetyPackId ?? null,
+        changes: texts,
+      })
+      .catch(() => null);
+    if (result?.ok) return;
+    const field =
+      changes.find(
+        (c) => c.field.key === (result && !result.ok ? result.field : null),
+      )?.field ?? changes[0].field;
+    const body = {
+      errorCode: result && !result.ok ? result.errorCode : 'check_unavailable',
+      message:
+        result && !result.ok
+          ? result.message
+          : "Couldn't check this right now. Try again in a minute.",
+      details: { field: field.name },
+    };
+    throw body.errorCode === 'safety_conflict'
+      ? new UnprocessableEntityException(body)
+      : new ServiceUnavailableException(body);
   }
 
   /**
@@ -449,6 +602,22 @@ export class ConfigRegistryService {
       parseValue(field, value),
       options,
     );
+    // Good Bots phase 2: only a success measure this bot is offered (Undo and Restore put back
+    // what it had).
+    if (field.name === SUCCESS_MEASURE_FIELD && !options.history) {
+      const problem = measureFitProblem(
+        parsed,
+        await this.measureOptions(ctx),
+        before,
+      );
+      if (problem) {
+        throw new BadRequestException({
+          errorCode: 'invalid_value',
+          message: problem,
+          details: { field: name },
+        });
+      }
+    }
     // OX1 D6: the copilot never writes the crisis reply, even when a person confirms its card.
     if (field.copilotNever && options.origin === ChangeOrigin.COPILOT) {
       throw new ForbiddenException({
@@ -508,6 +677,11 @@ export class ConfigRegistryService {
       needsConfirm(field, ctx.live) && options.confirmedBy
         ? options.confirmedBy
         : null;
+    await this.assertCopilotTextSafe(
+      ctx,
+      [{ field, before, after: parsed }],
+      options,
+    );
 
     if (outside) {
       return this.hold(chatbotId, field, liveValue, parsed, options);
@@ -529,16 +703,21 @@ export class ConfigRegistryService {
       label: field.label,
       before,
       after,
-      summary:
-        options.summary ??
-        `${field.label} ${staged ? 'changed, waiting to go live' : 'updated'}`,
+      ...historyWords(options, fresh.live),
       reason: options.reason ?? null,
       costNote,
       state: staged ? ChangeState.WAITING : ChangeState.LIVE,
       undoes: options.undoes ?? null,
       copilotMessageId: options.copilotMessageId ?? null,
-      // Who said yes to a confirm-first field, and by clicking what.
-      ...(confirmedBy ? { detail: { confirmedBy } } : {}),
+      // Who said yes to a confirm-first field, and by clicking what; and a template upgrade.
+      ...(confirmedBy || options.via
+        ? {
+            detail: {
+              ...(confirmedBy ? { confirmedBy } : {}),
+              ...(options.via ? { via: options.via } : {}),
+            },
+          }
+        : {}),
     });
     return {
       event,
@@ -667,11 +846,14 @@ export class ConfigRegistryService {
         label: lever.label,
         before: stored,
         after: stored,
-        summary: options.summary ?? `${lever.label} updated`,
+        ...historyWords(options, ctx.live),
         reason: options.reason ?? null,
         undoes: options.undoes ?? null,
         copilotMessageId: options.copilotMessageId ?? null,
-        detail: { lever: lever.name },
+        detail: {
+          lever: lever.name,
+          ...(options.via ? { via: options.via } : {}),
+        },
       });
       return {
         event,
@@ -779,6 +961,15 @@ export class ConfigRegistryService {
         confirm ? 'confirm' : 'change',
       );
     }
+    await this.assertCopilotTextSafe(
+      ctx,
+      checked.map((c) => ({
+        field: c.field,
+        before: c.before,
+        after: c.parsed,
+      })),
+      options,
+    );
 
     // Write each part that is not held, through its own service. A refusal puts back the rest.
     const written: typeof checked = [];
@@ -809,6 +1000,7 @@ export class ConfigRegistryService {
       const detail: Record<string, unknown> = {
         lever: lever.name,
         ...(group ? { group } : {}),
+        ...(options.via ? { via: options.via } : {}),
         // Who said yes to a confirm-first part, and by clicking what.
         ...(needsConfirm(c.field, ctx.live) && options.confirmedBy
           ? { confirmedBy: options.confirmedBy }
@@ -840,9 +1032,7 @@ export class ConfigRegistryService {
           label: lever.label,
           before: c.before,
           after,
-          summary:
-            options.summary ??
-            `${lever.label} ${staged ? 'changed, waiting to go live' : 'updated'}`,
+          ...historyWords(options, fresh.live),
           reason: options.reason ?? null,
           costNote: c.field.costRaising ? costNote : null,
           state: staged ? ChangeState.WAITING : ChangeState.LIVE,
@@ -964,6 +1154,7 @@ export class ConfigRegistryService {
       label: field.label,
       copilotNever: parts.find((p) => p.copilotNever)?.copilotNever ?? null,
       group: field.group,
+      leverGroup: leverGroupOf(field),
       value,
       version: versionOf(value),
       staged: live && parts.some((p) => isStagedField(p) || isOutsideStaged(p)),
@@ -993,6 +1184,10 @@ export class ConfigRegistryService {
       return this.undoFactCorrection(chatbotId, event, userId);
     }
     if (event.area === ChangeArea.KNOWLEDGE) {
+      // Good Bots phase 2: a passage still waiting to go live is taken out of the waiting list.
+      if (event.state === ChangeState.WAITING && !event.undoneBy) {
+        return this.discard(chatbotId, eventId, userId);
+      }
       return this.undoKnowledge(chatbotId, event, userId);
     }
     if (event.area !== ChangeArea.SETTING || !event.field) {
@@ -1035,7 +1230,7 @@ export class ConfigRegistryService {
         userId,
         confirmedBy: 'undo',
         undoes: event.id,
-        summary: `Undid: ${event.summary}`,
+        prefix: 'undo',
         history: true,
       },
     );
@@ -1066,7 +1261,7 @@ export class ConfigRegistryService {
       label: event.label ?? 'Detail',
       before: event.after,
       after: event.before,
-      summary: `Undid: ${event.summary}`,
+      prefix: 'undo',
       undoes: event.id,
       detail: { kind: 'fact_correction_undone' },
     });
@@ -1133,7 +1328,7 @@ export class ConfigRegistryService {
           origin: event.origin,
           userId,
           confirmedBy: 'undo',
-          summary: `Undid: ${event.summary}`,
+          prefix: 'undo',
           history: true,
         },
       );
@@ -1196,7 +1391,15 @@ export class ConfigRegistryService {
     );
     return {
       // The undo's own History rows arrive through the change event; the toast reads this one.
-      event: { ...event, summary: `Undid: ${event.summary}` },
+      event: {
+        ...event,
+        summary: composeSummary({
+          ...event,
+          summary: withoutState(event.summary),
+          prefix: 'undo',
+          state: ChangeState.LIVE,
+        }),
+      },
       field: event.field ?? 'knowledge',
       label: event.label ?? 'Knowledge',
       before: event.after,
@@ -1232,6 +1435,14 @@ export class ConfigRegistryService {
         errorCode: 'already_undone',
         message: 'That change was already undone.',
       });
+    }
+    if (
+      row?.area === ChangeArea.KNOWLEDGE &&
+      row.state === ChangeState.WAITING
+    ) {
+      // Good Bots phase 2: the change card's Undo on a passage waiting to go live discards it.
+      const discarded = await this.discard(chatbotId, row.id, userId);
+      return { operationId: discarded.event.id, undone: 1 };
     }
     if (row?.detail?.kind === REGROUP_KNOWLEDGE_KIND) {
       if (!this.regroup) {
@@ -1286,8 +1497,6 @@ export class ConfigRegistryService {
         message: 'That change cannot be restored here.',
       });
     }
-    const day = new Date(event.at).toISOString().slice(0, 10);
-    const summary = `Restored ${labelNow(event.field, event.label ?? null) ?? event.field} to its value from ${day}`;
     // Good Bots phase 1: a row on a merged lever's field brings back every part of its group.
     const merge = familyOf(event.field);
     if (merge) {
@@ -1305,7 +1514,8 @@ export class ConfigRegistryService {
           origin: ChangeOrigin.FORM,
           userId,
           confirmedBy: 'restore',
-          summary,
+          prefix: 'restore',
+          restoredFrom: event.at,
           history: true,
         },
       );
@@ -1319,7 +1529,8 @@ export class ConfigRegistryService {
         origin: ChangeOrigin.FORM,
         userId,
         confirmedBy: 'restore',
-        summary,
+        prefix: 'restore',
+        restoredFrom: event.at,
         history: true,
       },
     );
@@ -1352,9 +1563,6 @@ export class ConfigRegistryService {
       label: 'Cost settings lock',
       before: !locked,
       after: locked,
-      summary: locked
-        ? 'Cost settings locked: only Authors can change them'
-        : 'Cost settings unlocked',
     });
     return { costLocked: locked };
   }
@@ -1414,13 +1622,17 @@ export class ConfigRegistryService {
       label,
       before: liveValue,
       after: value,
-      summary: options.summary ?? `${label} changed, waiting to go live`,
+      ...historyWords(options, true),
       reason: options.reason ?? null,
       costNote,
       state: ChangeState.WAITING,
       undoes: options.undoes ?? null,
       copilotMessageId: options.copilotMessageId ?? null,
-      detail: { held: 'outside_working_copy', ...(lever?.detail ?? {}) },
+      detail: {
+        held: 'outside_working_copy',
+        ...(options.via ? { via: options.via } : {}),
+        ...(lever?.detail ?? {}),
+      },
     });
     return {
       event,
@@ -1447,6 +1659,9 @@ export class ConfigRegistryService {
   ): Promise<ConfigWriteResult> {
     await this.access.assertCan(chatbotId, ChatbotCapability.BUILD, userId);
     const event = await this.changes.get(chatbotId, eventId);
+    if (event.area === ChangeArea.KNOWLEDGE) {
+      return this.discardPassage(chatbotId, event, userId);
+    }
     const result = await this.discardOne(chatbotId, event, userId);
     // Good Bots phase 1: the other parts of the same lever change wait with it, and go with it.
     for (const row of await this.rowsOf(chatbotId, event)) {
@@ -1515,7 +1730,7 @@ export class ConfigRegistryService {
       label: labelNow(field.name, event.label ?? null) ?? field.label,
       before: event.after,
       after: liveValue,
-      summary: `Discarded: ${event.summary}`,
+      prefix: 'discard',
       state: ChangeState.DISCARDED,
       undoes: event.id,
     });
@@ -1527,6 +1742,93 @@ export class ConfigRegistryService {
       before: event.after,
       after: liveValue,
       version: versionOf(liveValue),
+      staged: false,
+      costNote: null,
+      tryIt: false,
+    };
+  }
+
+  /**
+   * Good Bots phase 2: the copilot adds a passage. Before go-live it is live at once with an Undo
+   * (the book's own add, unchanged). On a live good bot it waits for Apply like every other
+   * change: out of what people get, in "Your version", in the Waiting list.
+   */
+  async addPassage(
+    chatbotId: string,
+    userId: number,
+    input: { text: string; chapterId?: string | null },
+    options: BookChangeOptions = {},
+  ): Promise<{
+    operationId: string;
+    waitingForCredits: boolean;
+    waiting: boolean;
+  }> {
+    if (!this.book) {
+      throw new BadRequestException({
+        errorCode: 'book_off',
+        message:
+          "This good bot's knowledge book is not switched on, so you cannot change knowledge.",
+      });
+    }
+    const ctx = await this.workingCopy.forChatbot(chatbotId);
+    const result = ctx.live
+      ? await this.workingCopy.addWaitingPassage(ctx, userId, input, options)
+      : await this.book.addChunk(chatbotId, userId, input, options);
+    return {
+      operationId: result.operationId,
+      waitingForCredits: result.waitingForCredits,
+      waiting: ctx.live,
+    };
+  }
+
+  /**
+   * Discard (or Undo) a passage waiting to go live: it never goes live, and the History says so
+   * on its own line. Only an added passage waits; any other knowledge change is live already.
+   */
+  private async discardPassage(
+    chatbotId: string,
+    event: AssistantChangeEvent,
+    userId: number,
+  ): Promise<ConfigWriteResult> {
+    const chunkId =
+      typeof event.detail?.chunkId === 'string' ? event.detail.chunkId : null;
+    if (
+      event.state !== ChangeState.WAITING ||
+      event.undoneBy ||
+      event.detail?.kind !== 'chunk_added' ||
+      !chunkId
+    ) {
+      throw new BadRequestException({
+        errorCode: 'not_waiting',
+        message: 'That change is not waiting to go live.',
+      });
+    }
+    const ctx = await this.workingCopy.forChatbot(chatbotId);
+    await this.workingCopy.discardWaitingPassage(ctx, userId, chunkId);
+    await this.changes.setState([event.id], ChangeState.DISCARDED);
+    const record = await this.changes.record({
+      chatbotId,
+      area: ChangeArea.KNOWLEDGE,
+      origin: ChangeOrigin.FORM,
+      actor: ChangeActor.PERSON,
+      userId,
+      field: event.field,
+      label: event.label,
+      before: event.after,
+      after: null,
+      prefix: 'discard',
+      state: ChangeState.DISCARDED,
+      undoes: event.id,
+      detail: { kind: 'chunk_discarded', chunkId },
+    });
+    await this.changes.markUndone(event.id, record.id);
+    return {
+      event: record,
+      field: event.field ?? 'knowledge',
+      label: event.label ?? 'Passage',
+      before: event.after,
+      after: null,
+      version: '',
       staged: false,
       costNote: null,
       tryIt: false,
@@ -1579,6 +1881,10 @@ export class ConfigRegistryService {
           .filter((def): def is ConfigFieldDef => !!def && isStagedField(def))
           .map((def) => def.key),
       ),
+      // Good Bots phase 2: a waiting passage goes live with the working copy's sources.
+      ...(rows.some((row) => row.area === ChangeArea.KNOWLEDGE)
+        ? [SOURCES_FIELD]
+        : []),
     ];
     if (workingFields.length && ctx.live) {
       // The working copy's Apply runs the owner rule on each change for the person pressing it
@@ -1721,6 +2027,7 @@ export class ConfigRegistryService {
       name: field.name,
       label: field.label,
       group: field.group,
+      leverGroup: leverGroupOf(field),
       value,
       version: versionOf(value),
       staged: live && (isStagedField(field) || isOutsideStaged(field)),
@@ -1733,6 +2040,41 @@ export class ConfigRegistryService {
       affectsAnswers: field.affectsAnswers,
       hint: field.hint ?? null,
       form: null,
+    };
+  }
+
+  /** Good Bots phase 2: what this bot may pick as its success measure, and its suggestion. */
+  private measureOptions(ctx: WorkingCopyContext): Promise<MeasureOptions> {
+    const chatbot = ctx.chatbot as Chatbot;
+    return measureOptionsFor(
+      (sql, params) => this.dataSource.query(sql, params),
+      {
+        id: chatbot.id,
+        purpose: purposeOf(ctx.draft.draftConfig ?? {}) ?? chatbot.purpose,
+        settings: chatbot.settings,
+      },
+    );
+  }
+
+  /**
+   * The success measure as the form and the copilot read it: the choices this bot is offered (and
+   * the one it has, if no longer offered), and, while none is set, the suggestion and why.
+   */
+  private async measureView(
+    view: ConfigFieldView,
+    ctx: WorkingCopyContext,
+  ): Promise<ConfigFieldView> {
+    const options = await this.measureOptions(ctx);
+    const choices = measureChoices(
+      options,
+      storedMeasure({ successMeasure: view.value }),
+    );
+    const unset = view.value === null || view.value === undefined;
+    return {
+      ...view,
+      hint: `${choices.map((c) => c.value).join(' | ')}, or null for the suggestion (${options.suggested})`,
+      form: [{ key: null, label: view.label, kind: 'choice', choices }],
+      suggested: unset ? { value: options.suggested, why: options.why } : null,
     };
   }
 
@@ -1911,6 +2253,12 @@ export function parseValue(field: ConfigFieldDef, value: unknown): unknown {
     case 'alwaysRead': {
       if (value === null) return null;
       const problem = alwaysReadProblem(value);
+      if (problem) throw refuse(problem);
+      return value;
+    }
+    // Good Bots phase 2: rated_helpful waits for feedback from people (phase 5).
+    case 'successMeasure': {
+      const problem = measureValueProblem(value);
       if (problem) throw refuse(problem);
       return value;
     }

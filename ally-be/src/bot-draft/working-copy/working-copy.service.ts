@@ -52,6 +52,11 @@ import {
 import { ChatbotAccessService } from '../../chatbot/service/chatbot-access.service';
 import type { ChatbotTestOverride } from '../../chatbot/service/chatbot.service';
 import { KbDocumentSourceType } from '../../knowledge-base/enum/knowledge-base.enum';
+import {
+  KbBookService,
+  type BookChangeOptions,
+} from '../../knowledge-base/book/kb-book.service';
+import { isWaitingPassages } from '../../knowledge-base/book/waiting-passages';
 import { KnowledgeBaseService } from '../../knowledge-base/service/knowledge-base.service';
 import { LoggerService } from '../../logger/logger.service';
 import { BotDraftEntity } from '../entity/bot-draft.entity';
@@ -147,6 +152,15 @@ const isOwner = (ctx: WorkingCopyContext): boolean =>
   can(ctx.roles ?? [], ChatbotCapability.MANAGE_PEOPLE);
 
 /**
+ * Held settings stored on the chatbot's own settings that change a test reply: the registry key and
+ * the settings key the engine reads (`home-fields.ts` writes them there).
+ */
+const HELD_HOME_SETTINGS: Readonly<Record<string, string>> = {
+  crisisText: 'crisisEscalationText',
+  handover: 'handover',
+};
+
+/**
  * Stage 3, the working copy (plan section 3 "Config model"). Every chatbot has a working copy (its
  * `bot_drafts` row, for the chatbot's whole life) and a live configuration (the chatbot row, its
  * page and documents).
@@ -183,6 +197,8 @@ export class WorkingCopyService {
     @Optional() private readonly emitter?: EventEmitter2,
     // OX1 §3: the live exact answers. Optional for specs (none then).
     @Optional() private readonly exactAnswers?: ChatbotExactAnswersService,
+    // Good Bots phase 2: passages the copilot adds to a live bot wait for Apply.
+    @Optional() private readonly book?: KbBookService,
   ) {}
 
   // ── loading ────────────────────────────────────────────────────────────
@@ -371,25 +387,43 @@ export class WorkingCopyService {
     }));
     const staged = draft.source?.pendingDocumentIds ?? [];
     if (staged.length) {
-      const rows: { id: string; title: string; status: string }[] =
-        await this.chatbotDocuments.manager.query(
-          `SELECT id, title, status FROM kb_documents
-            WHERE id = ANY($1) AND archived_at IS NULL ORDER BY "createdAt"`,
-          [staged],
-        );
-      changes.push({
-        field: SOURCES_FIELD,
-        live: null,
-        working: rows.map((r) => ({
-          id: r.id,
-          title: r.title,
-          status: r.status,
-        })),
-        liveVersion: fieldVersion(null),
-        workingVersion: fieldVersion(rows.map((r) => r.id)),
-        safetyRelevant: true,
-        liveChangedElsewhere: false,
-      });
+      const all: {
+        id: string;
+        title: string;
+        status: string;
+        waiting?: boolean;
+        passages?: number;
+      }[] = await this.chatbotDocuments.manager.query(
+        `SELECT d.id, d.title, d.status, ${isWaitingPassages('d')} AS waiting,
+                (SELECT count(*)::int FROM kb_document_chunks c
+                  WHERE c.document_id = d.id AND c.state = 'live') AS passages
+           FROM kb_documents d
+          WHERE d.id = ANY($1) AND d.archived_at IS NULL ORDER BY d."createdAt"`,
+        [staged],
+      );
+      // Good Bots phase 2: the waiting source counts only while a passage waits in it.
+      const empty = new Set(
+        all.filter((r) => r.waiting && !Number(r.passages)).map((r) => r.id),
+      );
+      const rows = all.filter((r) => !empty.has(r.id));
+      if (staged.some((id) => !empty.has(id))) {
+        changes.push({
+          field: SOURCES_FIELD,
+          live: null,
+          working: rows.map((r) => ({
+            id: r.id,
+            title: r.title,
+            status: r.status,
+            ...(r.waiting ? { passages: Number(r.passages) } : {}),
+          })),
+          liveVersion: fieldVersion(null),
+          workingVersion: fieldVersion(
+            rows.map((r) => (r.waiting ? `${r.id}:${r.passages}` : r.id)),
+          ),
+          safetyRelevant: true,
+          liveChangedElsewhere: false,
+        });
+      }
     }
     // MM1: the media library's changes, one line per file (TEXTS-MM1 §1e).
     const media = await pendingMedia(
@@ -492,9 +526,8 @@ export class WorkingCopyService {
             label: configField(field)?.label ?? field,
             before: current ?? null,
             after: value ?? null,
-            summary: `${configField(field)?.label ?? field} ${
-              staged ? 'changed, waiting to go live' : 'updated'
-            }`,
+            // Said in words from the field, its before and after (change-sentence.ts).
+            botLive: ctx.live,
             state: staged ? ChangeState.WAITING : ChangeState.LIVE,
           } satisfies AssistantChangeInput);
         }
@@ -732,8 +765,9 @@ export class WorkingCopyService {
       string,
       unknown
     >;
-    if (declineText) settings.declineText = declineText;
-    else delete settings.declineText;
+    // Set to undefined, not deleted: the test merges these over the live settings, so a deleted key
+    // would bring the live text back into "Your version".
+    settings.declineText = declineText || undefined;
     const held = await this.heldOutside(ctx.chatbot.id);
     const rules = {
       ...(ctx.chatbot.rules ?? { never: [] }),
@@ -765,6 +799,7 @@ export class WorkingCopyService {
         exactAnswers: working.exactAnswers as ExactAnswer[],
         ...(held.answerMode ? { answerMode: held.answerMode } : {}),
         ...(held.model !== undefined ? { model: held.model } : {}),
+        ...(held.safetyPack ? { safetyPack: held.safetyPack } : {}),
       },
     };
   }
@@ -773,20 +808,24 @@ export class WorkingCopyService {
    * Assistant book P8 (story F2, "Your version"): answer settings held outside the working copy
    * until Apply (P6: how it answers, the model, how much it reads, topics to avoid …), newest
    * waiting value per field, so the working-copy test answers as the assistant will after Apply.
-   * Read straight from the change history (`assistant_change_events`): this module never imports
-   * the copilot module that writes it.
+   * Good Bots phase 2 holds every setting on a live bot, so this also carries the held ones that
+   * shape a reply from elsewhere: the reply to someone at risk, reaching a person, the safety
+   * setting. Read straight from the change history (`assistant_change_events`): this module never
+   * imports the copilot module that writes it.
    */
   async heldOutside(chatbotId: string): Promise<{
     settings: Record<string, unknown>;
     answerMode?: Chatbot['answerMode'];
     model?: Chatbot['model'];
     avoidTopics?: string[];
+    safetyPack?: string;
   }> {
     const out: {
       settings: Record<string, unknown>;
       answerMode?: Chatbot['answerMode'];
       model?: Chatbot['model'];
       avoidTopics?: string[];
+      safetyPack?: string;
     } = { settings: {} };
     let rows: Array<{ field: string; after: unknown }> = [];
     try {
@@ -813,6 +852,11 @@ export class WorkingCopyService {
         out.avoidTopics = Array.isArray(row.after)
           ? (row.after as string[])
           : [];
+      } else if (def.source === 'home' && def.key in HELD_HOME_SETTINGS) {
+        // Undefined, not deleted, when cleared: see `testOverride`.
+        out.settings[HELD_HOME_SETTINGS[def.key]] = row.after || undefined;
+      } else if (def.source === 'pack' && typeof row.after === 'string') {
+        if (row.after) out.safetyPack = row.after;
       }
       // `language` (the page's own language) does not change a test reply.
     }
@@ -858,6 +902,70 @@ export class WorkingCopyService {
     }
   }
 
+  // ── passages waiting for Apply (Good Bots phase 2) ─────────────────────
+
+  /**
+   * A passage the copilot adds to a live bot: kept out of what people get, put on this working
+   * copy's pending list (so "Your version" answers from it), and made live by Apply.
+   */
+  async addWaitingPassage(
+    ctx: WorkingCopyContext,
+    userId: number,
+    input: { text: string; chapterId?: string | null },
+    options: BookChangeOptions = {},
+  ) {
+    if (!ctx.live || !this.book) {
+      throw new ConflictException({
+        errorCode: 'not_live',
+        message:
+          'This good bot isn’t live yet, so your changes already apply as you make them.',
+      });
+    }
+    const result = await this.book.addWaitingChunk(
+      ctx.chatbot.id,
+      userId,
+      input,
+      options,
+    );
+    await this.drafts.addPendingDocument(ctx.draft.id, result.documentId);
+    return result;
+  }
+
+  /**
+   * Discard one waiting passage: it never goes live. Once none waits, the waiting source leaves
+   * the pending list, so nothing is shown as waiting.
+   */
+  async discardWaitingPassage(
+    ctx: WorkingCopyContext,
+    userId: number,
+    chunkId: string,
+  ): Promise<void> {
+    if (!this.book) {
+      throw new ServiceUnavailableException({
+        errorCode: 'book_unavailable',
+        message:
+          "Couldn't change the knowledge right now. Try again in a minute.",
+      });
+    }
+    const { documentId, remaining } = await this.book.discardWaitingChunk(
+      ctx.chatbot.id,
+      userId,
+      chunkId,
+    );
+    if (!remaining) {
+      await this.drafts.removePendingDocuments(ctx.draft.id, [documentId]);
+    }
+  }
+
+  /** Whether a reorganise holds the book: waiting passages then wait for it to finish (P9). */
+  private async bookLocked(chatbotId: string): Promise<boolean> {
+    if (!this.book) return false;
+    return this.book.assertUnlocked(chatbotId).then(
+      () => false,
+      () => true,
+    );
+  }
+
   // ── going live and Apply ───────────────────────────────────────────────
 
   /** After the first publish: the working copy agrees with live from here on. */
@@ -868,11 +976,56 @@ export class WorkingCopyService {
   }
 
   /**
+   * Good Bots phase 2: the pending changes whose value the field already had on the live bot since
+   * it went live (an Undo or a Restore puts one back), read from the change history. Such a value
+   * went through Apply's safety check before, so putting it back is a fix, free at $0.
+   */
+  private async alreadyLive(
+    ctx: WorkingCopyContext,
+    changes: { field: string; working: unknown }[],
+  ): Promise<Set<string>> {
+    const fixes = new Set<string>();
+    if (!changes.length) return fixes;
+    try {
+      const rows: { field: string; before: unknown; after: unknown }[] =
+        await this.chatbotDocuments.manager.query(
+          `SELECT field, before, after FROM assistant_change_events
+            WHERE "chatbotId" = $1 AND area = 'setting' AND state = 'live'
+              AND field = ANY($2)
+              AND ($3::timestamptz IS NULL OR at >= $3)`,
+          [
+            ctx.chatbot.id,
+            changes.map((c) => c.field),
+            ctx.draft.liveAt ?? null,
+          ],
+        );
+      for (const change of changes) {
+        const wanted = fieldVersion(change.working);
+        const seen = rows.some(
+          (row) =>
+            row.field === change.field &&
+            (fieldVersion(row.after) === wanted ||
+              fieldVersion(row.before) === wanted),
+        );
+        if (seen) fixes.add(change.field);
+      }
+    } catch (error) {
+      // No history to read: nothing counts as a fix, so the $0 rule stays as strict as before.
+      this.logger.warn(
+        `Could not read the change history for ${ctx.chatbot.id}: ${error instanceof Error ? error.name : 'error'}`,
+      );
+    }
+    return fixes;
+  }
+
+  /**
    * Apply: publish the pending working-copy changes to the live chatbot.
    *
    * 1. Every pending value is parsed as the live side will store it; one invalid value refuses the
    *    whole Apply (400 with the field) before anything is written.
    * 2. At $0 the safety-relevant fields are not applied (`credits_required` each); the rest are.
+   *    Good Bots phase 2: fixing a live bot stays free. A value the field already had on the live
+   *    bot (an Undo, a Restore) is applied at $0 too, and Ally pays for its safety check.
    * 3. The safety check runs once, only when a safety-relevant field is applied, and fails closed:
    *    refused (422 `safety_conflict`) or not checked (503 `check_unavailable`) writes nothing.
    * 4. The fields are written; the merge base moves to the values written.
@@ -908,6 +1061,17 @@ export class WorkingCopyService {
       if (rule) notApplied.push({ field: change.field, errorCode: rule });
       return !rule;
     });
+    // Good Bots phase 2: waiting passages move into the book, which a reorganise holds (P9). They
+    // keep waiting, and so do the sources beside them, until it finishes.
+    const sources = changes.find((c) => c.field === SOURCES_FIELD);
+    if (
+      sources &&
+      hasWaitingPassages(sources) &&
+      (await this.bookLocked(ctx.chatbot.id))
+    ) {
+      changes.splice(changes.indexOf(sources), 1);
+      notApplied.push({ field: SOURCES_FIELD, errorCode: 'book_regrouping' });
+    }
     if (!changes.length) {
       return {
         applied: [] as string[],
@@ -973,8 +1137,14 @@ export class WorkingCopyService {
       : true;
     let toApply = changes;
     if (!hasCredits) {
-      toApply = changes.filter((c) => !c.safetyRelevant);
-      for (const c of changes.filter((c) => c.safetyRelevant)) {
+      const fixes = await this.alreadyLive(
+        ctx,
+        changes.filter((c) => c.safetyRelevant),
+      );
+      toApply = changes.filter((c) => !c.safetyRelevant || fixes.has(c.field));
+      for (const c of changes.filter(
+        (c) => c.safetyRelevant && !fixes.has(c.field),
+      )) {
         notApplied.push({ field: c.field, errorCode: CREDITS_REQUIRED });
       }
     }
@@ -991,7 +1161,8 @@ export class WorkingCopyService {
         .check({
           chatbotId: ctx.chatbot.id,
           draftId: draft.id,
-          builderUserId: builder,
+          // At $0 only values that were live before reach the check: Ally pays for it.
+          builderUserId: hasCredits ? builder : null,
           safetyPackId: draft.draftConfig.safetyPackId ?? null,
           changes: safetyChanges.map((c) => ({
             field: c.field,
@@ -1019,11 +1190,23 @@ export class WorkingCopyService {
 
     // 4. Write.
     const applied: string[] = [];
+    const passages: string[] = [];
     for (const change of toApply) {
       try {
-        await this.write(ctx.chatbot, draft, change);
+        await this.write(ctx.chatbot, draft, change, passages);
         applied.push(change.field);
       } catch (error) {
+        if (
+          change.field === SOURCES_FIELD &&
+          error instanceof ConflictException
+        ) {
+          // A reorganise started since the check above: the passages (and sources) keep waiting.
+          notApplied.push({
+            field: SOURCES_FIELD,
+            errorCode: 'book_regrouping',
+          });
+          continue;
+        }
         if (error instanceof SafetyLockedError) {
           throw new BadRequestException({
             errorCode: 'safety_locked',
@@ -1052,6 +1235,11 @@ export class WorkingCopyService {
         draft.id,
         synced.draft.source?.pendingDocumentIds ?? [],
       );
+      // Good Bots phase 2: a passage the copilot added while this Apply ran still waits.
+      const still = await this.book?.waitingPassages(ctx.chatbot.id);
+      if (still?.documentId && still.count > 0) {
+        await this.drafts.addPendingDocument(draft.id, still.documentId);
+      }
       draft = (await this.drafts.findById(draft.id)) ?? draft;
       source.pendingDocumentIds = draft.source?.pendingDocumentIds ?? [];
       source.factsStaged = false;
@@ -1066,6 +1254,7 @@ export class WorkingCopyService {
       this.emitter?.emit(ASSISTANT_CHANGES_APPLIED, {
         chatbotId: ctx.chatbot.id,
         fields: applied,
+        ...(passages.length ? { passages } : {}),
       });
     }
     return {
@@ -1077,11 +1266,12 @@ export class WorkingCopyService {
     };
   }
 
-  /** One pending change onto the live chatbot. */
+  /** One pending change onto the live chatbot. `passages` collects the waiting passages made live. */
   private async write(
     chatbot: Chatbot,
     draft: BotDraftEntity,
     change: PendingChange,
+    passages: string[] = [],
   ): Promise<void> {
     const field = change.field;
     const home = HOME_WRITES[field as StagedField];
@@ -1177,7 +1367,26 @@ export class WorkingCopyService {
       return;
     }
     if (field === SOURCES_FIELD) {
-      for (const documentId of draft.source?.pendingDocumentIds ?? []) {
+      // Good Bots phase 2: the waiting source is never attached; its passages move into the
+      // book's "typed by hand" source. First, so a refusal (a reorganise) attaches nothing.
+      const pending = draft.source?.pendingDocumentIds ?? [];
+      const waiting = new Set(
+        pending.length
+          ? (
+              (await this.chatbotDocuments.manager.query(
+                `SELECT d.id FROM kb_documents d
+                  WHERE d.id = ANY($1) AND ${isWaitingPassages('d')}`,
+                [pending],
+              )) as { id: string }[]
+            ).map((r) => r.id)
+          : [],
+      );
+      if (waiting.size && this.book) {
+        const published = await this.book.publishWaiting(chatbot.id);
+        passages.push(...published.chunkIds);
+      }
+      for (const documentId of pending) {
+        if (waiting.has(documentId)) continue;
         await this.drafts.attachDocument(draft, documentId);
       }
       if (draft.source?.factsStaged) {
@@ -1185,6 +1394,16 @@ export class WorkingCopyService {
       }
     }
   }
+}
+
+/** The pending sources change carries passages waiting for Apply (Good Bots phase 2). */
+function hasWaitingPassages(change: PendingChange): boolean {
+  return (
+    Array.isArray(change.working) &&
+    change.working.some(
+      (w) => Number((w as { passages?: number })?.passages ?? 0) > 0,
+    )
+  );
 }
 
 /** A working copy made from a chatbot that has none: the live chatbot, field for field. */

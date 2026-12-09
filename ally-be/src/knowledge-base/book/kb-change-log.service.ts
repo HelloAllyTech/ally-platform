@@ -7,6 +7,7 @@ import {
   ChangeActor,
   ChangeArea,
   ChangeOrigin,
+  ChangeState,
 } from 'src/assistant-copilot/enum/assistant-copilot.enum';
 import {
   ASSISTANT_CHANGE,
@@ -36,6 +37,11 @@ export interface KbChangeInput {
   undoes?: string | null;
   /** The copilot transcript row that made it, for a copilot change (K10). */
   copilotMessageId?: string | null;
+  /**
+   * Good Bots phase 2: a passage added to a live assistant, waiting for Apply. Its History row
+   * is recorded as waiting, so the Waiting list shows it and Apply or Discard settles it.
+   */
+  waiting?: boolean;
 }
 
 /** The History label of each knowledge operation's subject. */
@@ -127,6 +133,7 @@ export class KbChangeLogService {
         operationId,
         undoes: input.undoes ?? null,
         copilotMessageId: input.copilotMessageId ?? null,
+        ...(input.waiting ? { state: ChangeState.WAITING } : {}),
         detail: { kind: input.kind, ...(input.subject ?? {}) },
       } satisfies AssistantChangeInput);
     } catch (error) {

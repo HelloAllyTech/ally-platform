@@ -60,3 +60,37 @@ describe("a file held for personal details, in Create", () => {
     expect(refetchReview).toHaveBeenCalled();
   });
 });
+
+describe("passages the copilot added to a live good bot, in Create (Good Bots phase 2)", () => {
+  it("are named by their count and wait for Publish changes, not shown as a source", () => {
+    render(
+      <SourcesSection
+        draftId="d1"
+        chatbotId="bot-1"
+        pending={[
+          {
+            field: "sources",
+            live: null,
+            working: [
+              { id: "w", title: "Typed by hand", status: "indexed", passages: 2 },
+              { id: "c", title: "Our website", status: "indexed" },
+            ],
+            liveVersion: "",
+            workingVersion: "",
+            safetyRelevant: true,
+            liveChangedElsewhere: false,
+          } as never,
+        ]}
+        creditsOut={false}
+        addAddress={vi.fn()}
+        addFiles={vi.fn()}
+        onCreditsOut={vi.fn()}
+      />,
+    );
+    const staged = screen.getAllByTestId("source-staged").map(li => li.textContent);
+    expect(staged).toEqual([
+      "2 new passages from the copilotWaits for Publish changes",
+      "Our websiteWaits for Publish changes",
+    ]);
+  });
+});

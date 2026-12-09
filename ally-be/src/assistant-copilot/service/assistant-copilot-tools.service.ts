@@ -75,6 +75,7 @@ import {
   ConfirmRequired,
 } from './config-registry.service';
 import { ChangeEventService } from './change-event.service';
+import { withoutState } from '../history/change-sentence';
 import { TemplateUpgradeService } from '../upgrade/template-upgrade.service';
 import { AssistantCopilotKnowledgeService } from './assistant-copilot-knowledge.service';
 import { AssistantCopilotThreadService } from './assistant-copilot-thread.service';
@@ -512,9 +513,12 @@ const LIST_CHAPTERS: AgentToolDefinition = {
 const ADD_PASSAGE: AgentToolDefinition = {
   name: 'add_passage',
   description:
-    'Add one passage of knowledge (a missing fact, in plain words, up to about 4,000 ' +
-    'characters). It goes live at once with an Undo. Put it in the chapter it belongs to ' +
-    '(chapterId from list_chapters), or leave chapterId out to leave it unfiled.',
+    'Propose one passage of knowledge (a missing fact, in plain words, up to about 4,000 ' +
+    'characters) on a change card; nothing is added until the person approves it. Once ' +
+    'approved, before go-live it is live at once with an Undo; on a live good bot it waits ' +
+    'for Apply like every other change: say it is waiting, never that it is live. Put it in ' +
+    'the chapter it belongs to (chapterId from list_chapters), or leave chapterId out to leave ' +
+    'it unfiled.',
   input_schema: {
     type: 'object',
     properties: {
@@ -834,15 +838,18 @@ export class AssistantCopilotToolsService {
         };
       }
       case 'read_history': {
-        const rows = await this.changes.history(ctx.chatbotId, {
-          limit: Math.min(Number(input.limit) || 15, 40),
-        });
+        const rows = await this.changes.history(
+          ctx.chatbotId,
+          { limit: Math.min(Number(input.limit) || 15, 40) },
+          ctx.userId,
+        );
         return {
           modelResult: {
             ok: true,
             changes: rows.map((r) => ({
               at: r.at,
               who: r.who,
+              by: r.by,
               byCopilot: r.actor === ChangeActor.COPILOT,
               summary: r.summary,
               undone: r.undone,
@@ -1535,7 +1542,8 @@ export class AssistantCopilotToolsService {
         staged: result.staged,
         costNote: result.costNote,
         tryIt: result.tryIt,
-        summary: result.event.summary,
+        // The History's words; the card shows live or waiting beside them.
+        summary: withoutState(result.event.summary),
       };
       return {
         modelResult: {
@@ -1577,8 +1585,9 @@ export class AssistantCopilotToolsService {
   /**
    * The K10 knowledge tools. Everything goes through the book service (P2), so a change lands in
    * the unified History with an operation id and an Undo, behind the same per-assistant flag
-   * (the service refuses when the book is off) and the same reorganise lock (P9). Adding and
-   * moving are live at once (knowledge is "Live now", G4); new words, deletes and archiving are
+   * (the service refuses when the book is off) and the same reorganise lock (P9). Moving is live at
+   * once (knowledge is "Live now", G4), and so is adding before go-live; on a live good bot an
+   * added passage waits for Apply (Good Bots phase 2). New words, deletes and archiving are
    * confirm cards (C6, K10).
    */
   private async knowledgeTool(

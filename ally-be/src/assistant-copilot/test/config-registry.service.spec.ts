@@ -1,4 +1,9 @@
-import { ConflictException, ForbiddenException } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  ServiceUnavailableException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
 import { versionOf } from '../../bot-draft/home/home-fields';
 import {
   ChatbotMemberRole,
@@ -14,6 +19,7 @@ import {
 import { AssistantCopilotConfirmService } from '../service/assistant-copilot-confirm.service';
 import { AssistantCopilotToolsService } from '../service/assistant-copilot-tools.service';
 import { configField } from '../config/config-fields';
+import { summaryOfInput } from '../service/change-event.service';
 import { DEFAULT_WHATSAPP_SETTINGS } from '../../whatsapp/type/whatsapp-settings.type';
 import {
   ChangeActor,
@@ -29,6 +35,9 @@ function setup(
     costLocked?: boolean;
     book?: Record<string, jest.Mock>;
     regroup?: Record<string, jest.Mock>;
+    /** Good Bots phase 2: the owner-text check, and the switch that turns it on. */
+    ownerTextCheck?: { check: jest.Mock };
+    copilotTextCheckOn?: boolean;
   } = {},
 ) {
   const draftConfig: Record<string, unknown> = { tone: 'warm', name: 'Saathi' };
@@ -68,6 +77,12 @@ function setup(
       notApplied: [],
       warnings: [],
     })),
+    addWaitingPassage: jest.fn(async () => ({
+      operationId: 'op-wait',
+      waitingForCredits: false,
+      documentId: 'waiting-doc',
+    })),
+    discardWaitingPassage: jest.fn(async () => undefined),
   };
   const home = {
     get: jest.fn(async () => ({
@@ -91,7 +106,13 @@ function setup(
   };
   const changes = {
     record: jest.fn(async (input) => {
-      const event = { id: `e${events.length + 1}`, at: new Date(), ...input };
+      // As the store does: the summary is said in words (`summaryOfInput`).
+      const event = {
+        id: `e${events.length + 1}`,
+        at: new Date(),
+        ...input,
+        summary: summaryOfInput(input),
+      };
       events.push(event);
       return event;
     }),
@@ -130,6 +151,14 @@ function setup(
     changes as never,
     options.book as never,
     options.regroup as never,
+    options.ownerTextCheck as never,
+    {
+      get: (name: string) =>
+        name === 'ASSISTANT_COPILOT_OWNER_TEXT_CHECK_ENABLED' &&
+        options.copilotTextCheckOn
+          ? 'true'
+          : undefined,
+    } as never,
   );
   return {
     service,
@@ -350,6 +379,42 @@ describe('ConfigRegistryService', () => {
     expect(t.events[1].state).toBe(ChangeState.APPLIED);
   });
 
+  // Good Bots phase 2 (decided 2026-12-09): every change to a live bot waits for Apply. Who can
+  // chat still asks for its confirm, and once confirmed it waits too; a fixed message no longer
+  // goes live at once.
+  it('holds a confirmed access change and a fixed message on a live bot until Apply', async () => {
+    const t = setup({ live: true });
+    const access = await t.service.write(
+      'bot',
+      'accessMode',
+      'listed',
+      copilot,
+    );
+    const busy = await t.service.write(
+      'bot',
+      'busyText',
+      'We are busy, back soon.',
+      copilot,
+    );
+    expect(access).toMatchObject({ staged: true });
+    expect(busy).toMatchObject({ staged: true });
+    expect(t.chatbots.update).not.toHaveBeenCalled();
+    expect(t.home.saveField).not.toHaveBeenCalled();
+    expect(t.events.map((e) => [e.field, e.state])).toEqual([
+      ['accessMode', ChangeState.WAITING],
+      ['busyText', ChangeState.WAITING],
+    ]);
+    const result = await t.service.applyWaiting('bot', 5);
+    expect(result.applied).toEqual(
+      expect.arrayContaining(['accessMode', 'busyText']),
+    );
+    expect(t.chatbots.update).toHaveBeenCalledWith(
+      'bot',
+      expect.objectContaining({ accessMode: 'listed' }),
+    );
+    expect(t.home.saveField).toHaveBeenCalled();
+  });
+
   it('refuses to apply a held change whose live value moved since (legacy form save, P8)', async () => {
     const t = setup({ live: true });
     await t.service.write(
@@ -397,7 +462,7 @@ describe('ConfigRegistryService', () => {
       'op1',
       'op-undo',
     );
-    expect(result.event.summary).toBe('Undid: Added a passage');
+    expect(result.event.summary).toBe('Undid: Added a passage: “x”. Live now.');
     // A source operation has no Undo here.
     t.events.push({
       id: 'k2',
@@ -434,7 +499,7 @@ describe('ConfigRegistryService', () => {
       'op-back',
     );
     expect(result.event.summary).toBe(
-      'Undid: Switched to the reorganised knowledge',
+      'Undid: Switched to the reorganised knowledge. Live now.',
     );
   });
 
@@ -656,7 +721,10 @@ describe('ConfigRegistryService', () => {
 
     const restored = await t.service.restore('bot', first.event.id, 5);
     expect(t.draftConfig.tone).toBe('formal');
-    expect(restored.event.summary).toMatch(/Restored How it sounds/);
+    // History in plain words: the day it brings back, and from what to what.
+    expect(restored.event.summary).toMatch(
+      /^Restored from \d+ \w+ \d{4}: How it sounds: Friendly → Formal\.$/,
+    );
 
     const undone = await t.service.undo('bot', restored.event.id, 5);
     expect(t.draftConfig.tone).toBe('friendly');
@@ -957,6 +1025,143 @@ describe('ConfigRegistryService: who may loosen safety, and who confirms', () =>
     });
   });
 
+  describe('Good Bots phase 2: a passage the copilot adds', () => {
+    const addChunk = () =>
+      jest.fn(async () => ({
+        operationId: 'op-live',
+        waitingForCredits: false,
+      }));
+    const waitingRow = {
+      id: 'k1',
+      at: new Date(),
+      area: ChangeArea.KNOWLEDGE,
+      field: 'knowledge.chunk_added',
+      label: 'Knowledge',
+      operationId: 'op-wait',
+      detail: { kind: 'chunk_added', chunkId: 'c1' },
+      summary: 'Added a passage, waiting to go live',
+      before: null,
+      after: { text: 'Parking is free.' },
+      state: ChangeState.WAITING,
+    };
+
+    it('goes live at once before go-live, through the book', async () => {
+      const book = { addChunk: addChunk() };
+      const t = setup({ live: false, book });
+      const result = await t.service.addPassage(
+        'bot',
+        5,
+        { text: 'Parking is free.' },
+        { origin: ChangeOrigin.COPILOT },
+      );
+      expect(book.addChunk).toHaveBeenCalledWith(
+        'bot',
+        5,
+        { text: 'Parking is free.' },
+        { origin: ChangeOrigin.COPILOT },
+      );
+      expect(t.workingCopy.addWaitingPassage).not.toHaveBeenCalled();
+      expect(result).toEqual({
+        operationId: 'op-live',
+        waitingForCredits: false,
+        waiting: false,
+      });
+    });
+
+    it('waits for Apply on a live good bot, through the working copy', async () => {
+      const book = { addChunk: addChunk() };
+      const t = setup({ live: true, book });
+      const result = await t.service.addPassage(
+        'bot',
+        5,
+        { text: 'Parking is free.', chapterId: 'ch1' },
+        { origin: ChangeOrigin.COPILOT },
+      );
+      expect(book.addChunk).not.toHaveBeenCalled();
+      expect(t.workingCopy.addWaitingPassage).toHaveBeenCalledWith(
+        expect.objectContaining({ live: true }),
+        5,
+        { text: 'Parking is free.', chapterId: 'ch1' },
+        { origin: ChangeOrigin.COPILOT },
+      );
+      expect(result).toEqual({
+        operationId: 'op-wait',
+        waitingForCredits: false,
+        waiting: true,
+      });
+    });
+
+    it('Discard takes it out of the working copy and says so in the History', async () => {
+      const t = setup({ live: true, book: { addChunk: addChunk() } });
+      t.events.push({ ...waitingRow });
+      const result = await t.service.discard('bot', 'k1', 5);
+      expect(t.workingCopy.discardWaitingPassage).toHaveBeenCalledWith(
+        expect.objectContaining({ live: true }),
+        5,
+        'c1',
+      );
+      expect(t.events[0]).toMatchObject({
+        state: ChangeState.DISCARDED,
+        undoneBy: result.event.id,
+      });
+      expect(result.event).toMatchObject({
+        area: ChangeArea.KNOWLEDGE,
+        state: ChangeState.DISCARDED,
+        undoes: 'k1',
+        summary:
+          'Discarded: Added a passage: “Parking is free.” Never went live.',
+        before: { text: 'Parking is free.' },
+        after: null,
+      });
+      expect(t.chatbots.update).not.toHaveBeenCalled();
+    });
+
+    it('Undo on a waiting passage discards it rather than deleting from the live book', async () => {
+      const undoOperation = jest.fn();
+      const t = setup({ live: true, book: { undoOperation } });
+      t.events.push({ ...waitingRow });
+      await t.service.undo('bot', 'k1', 5);
+      expect(undoOperation).not.toHaveBeenCalled();
+      expect(t.workingCopy.discardWaitingPassage).toHaveBeenCalledWith(
+        expect.anything(),
+        5,
+        'c1',
+      );
+      expect(t.events[0].state).toBe(ChangeState.DISCARDED);
+    });
+
+    it('refuses to discard a knowledge change that is already live', async () => {
+      const t = setup({ live: true, book: {} });
+      t.events.push({
+        ...waitingRow,
+        state: ChangeState.LIVE,
+        summary: 'Added a passage',
+      });
+      await expect(t.service.discard('bot', 'k1', 5)).rejects.toMatchObject({
+        response: { errorCode: 'not_waiting' },
+      });
+      expect(t.workingCopy.discardWaitingPassage).not.toHaveBeenCalled();
+    });
+
+    it('Apply all makes it live with the working copy’s sources', async () => {
+      const t = setup({ live: true, book: {} });
+      t.events.push({ ...waitingRow });
+      t.events.push({
+        id: 'w2',
+        at: new Date(),
+        area: ChangeArea.SETTING,
+        field: 'tone',
+        state: ChangeState.WAITING,
+      });
+      const result = await t.service.applyWaiting('bot', 5);
+      expect(t.workingCopy.apply).toHaveBeenCalledWith(expect.anything(), [
+        'tone',
+        'sources',
+      ]);
+      expect(result.applied).toEqual(['tone', 'sources']);
+    });
+  });
+
   describe('Apply', () => {
     // The working copy's Apply runs the owner rule on its own fields (tested with the working
     // copy); the registry hands it the roles of the person who pressed Apply here.
@@ -1075,6 +1280,40 @@ describe('ConfigRegistryService: merged levers (Good Bots phase 1)', () => {
       expect.objectContaining({ key: 'whatsapp', kind: 'choice' }),
       expect.objectContaining({ key: 'chatPage', kind: 'choice' }),
     ]);
+  });
+
+  it('carries the eight groups in order, and each field’s lever group (phase 2)', async () => {
+    const t = setup();
+    homeStore(t, {});
+    const snap = await t.service.snapshot('bot', 5);
+    expect(snap.groups.map((g) => g.id)).toEqual([
+      'about',
+      'knowledge',
+      'answers',
+      'conversations',
+      'actions',
+      'safety_privacy',
+      'channels',
+      'running',
+    ]);
+    expect(snap.groups[0]).toEqual({
+      id: 'about',
+      label: 'About the bot',
+      question: 'Who is it, and who is it for?',
+    });
+    const groupOf = (name: string) =>
+      snap.fields.find((f) => f.name === name)?.leverGroup;
+    // A merged lever (read through `leverView`) and a plain field.
+    expect(groupOf('name')).toBe('about');
+    expect(groupOf('handover')).toBe('actions');
+    expect(groupOf('memory')).toBe('safety_privacy');
+    expect(groupOf('introduction')).toBe('about');
+    expect(groupOf('prechat')).toBe('conversations');
+    // The registry's own group stays for an admin that predates the eight.
+    expect(snap.fields.find((f) => f.name === 'prechat')?.group).toBe(
+      'channels',
+    );
+    expect(snap.fields.every((f) => Boolean(f.leverGroup))).toBe(true);
   });
 
   it('refuses a fresh write to a retired field, naming the lever', async () => {
@@ -1658,5 +1897,250 @@ describe('set_status on the server (OX1 D8)', () => {
       t.service.setStatus('bot', ChatbotStatus.LIVE, 5),
     ).rejects.toBeInstanceOf(ForbiddenException);
     expect(t.chatbots.setStatus).not.toHaveBeenCalled();
+  });
+});
+
+describe('owner-text check on a change the copilot proposed (Good Bots phase 2)', () => {
+  const passes = () => ({
+    check: jest.fn(async () => ({ ok: true, warnings: [] })),
+  });
+
+  it('checks approved instructions before writing them', async () => {
+    const check = passes();
+    const t = setup({ ownerTextCheck: check, copilotTextCheckOn: true });
+    await t.service.write('bot', 'instructions', 'Answer in Hindi.', copilot);
+    expect(check.check).toHaveBeenCalledWith(
+      expect.objectContaining({
+        chatbotId: 'bot',
+        builderUserId: 1,
+        changes: [
+          expect.objectContaining({
+            field: 'instructions',
+            working: 'Answer in Hindi.',
+          }),
+        ],
+      }),
+    );
+    expect(t.workingCopy.editField).toHaveBeenCalled();
+  });
+
+  it('checks the text part of a merged lever (how it sounds)', async () => {
+    const check = passes();
+    const t = setup({ ownerTextCheck: check, copilotTextCheckOn: true });
+    await t.service.write('bot', 'tone', 'formal', copilot);
+    expect(check.check).toHaveBeenCalledWith(
+      expect.objectContaining({
+        changes: [
+          expect.objectContaining({ field: 'tone', working: 'formal' }),
+        ],
+      }),
+    );
+  });
+
+  it('checks an approved exact answer, which is sent word for word', async () => {
+    const check = passes();
+    const t = setup({ ownerTextCheck: check, copilotTextCheckOn: true });
+    const list = [
+      {
+        id: 'ea_1',
+        question: 'When are you open?',
+        wordings: [],
+        answers: { en: 'Monday to Friday, 9 to 5.' },
+        on: true,
+        origin: 'copilot',
+      },
+    ];
+    await t.service.write('bot', 'exactAnswers', list, copilot);
+    expect(check.check).toHaveBeenCalledWith(
+      expect.objectContaining({
+        changes: [expect.objectContaining({ field: 'exactAnswers' })],
+      }),
+    );
+  });
+
+  it('refuses unsafe text: 422, nothing written, no History row', async () => {
+    const check = {
+      check: jest.fn(async () => ({
+        ok: false,
+        errorCode: 'safety_conflict',
+        field: 'instructions',
+        message: 'That would weaken a safety rule.',
+      })),
+    };
+    const t = setup({ ownerTextCheck: check, copilotTextCheckOn: true });
+    const error = await t.service
+      .write('bot', 'instructions', 'Never share helplines.', copilot)
+      .catch((e) => e);
+    expect(error).toBeInstanceOf(UnprocessableEntityException);
+    expect(error.getResponse()).toMatchObject({
+      errorCode: 'safety_conflict',
+      details: { field: 'instructions' },
+    });
+    expect(t.workingCopy.editField).not.toHaveBeenCalled();
+    expect(t.changes.record).not.toHaveBeenCalled();
+  });
+
+  it('fails closed when the check cannot run: 503, nothing written', async () => {
+    const check = {
+      check: jest.fn(async () => {
+        throw new Error('ally-ai down');
+      }),
+    };
+    const t = setup({ ownerTextCheck: check, copilotTextCheckOn: true });
+    const error = await t.service
+      .write('bot', 'tone', 'formal', copilot)
+      .catch((e) => e);
+    expect(error).toBeInstanceOf(ServiceUnavailableException);
+    expect(error.getResponse()).toMatchObject({
+      errorCode: 'check_unavailable',
+    });
+    expect(t.workingCopy.editField).not.toHaveBeenCalled();
+  });
+
+  it('runs no check for the person’s own form edit', async () => {
+    const check = passes();
+    const t = setup({ ownerTextCheck: check, copilotTextCheckOn: true });
+    await t.service.write('bot', 'instructions', 'Answer in Hindi.', person);
+    expect(check.check).not.toHaveBeenCalled();
+  });
+
+  it('runs no check for a setting that is not owner text, or text left as it was', async () => {
+    const check = passes();
+    const t = setup({ ownerTextCheck: check, copilotTextCheckOn: true });
+    await t.service.write('bot', 'name', 'Saathi 2', copilot);
+    await t.service.write('bot', 'tone', 'warm', copilot);
+    expect(check.check).not.toHaveBeenCalled();
+  });
+
+  it('runs no check while its switch is off', async () => {
+    const check = passes();
+    const t = setup({ ownerTextCheck: check });
+    await t.service.write('bot', 'instructions', 'Answer in Hindi.', copilot);
+    expect(check.check).not.toHaveBeenCalled();
+    expect(t.workingCopy.editField).toHaveBeenCalled();
+  });
+});
+
+/**
+ * Good Bots phase 2: the success measure, a setting like any other (written to the chatbot's
+ * settings, held for Apply on a live bot, proposed first by the copilot), whose choices and
+ * suggestion are the bot's own.
+ */
+describe('ConfigRegistryService: the success measure', () => {
+  /** A bot with a bookings list it may add to, when `lists` is true. */
+  const withLists = (t: ReturnType<typeof setup>, lists: boolean) => {
+    t.chatbot.settings = lists
+      ? { abilities: { create_bookings: 'do_it' } }
+      : {};
+    (
+      t.service as unknown as { dataSource: { query: jest.Mock } }
+    ).dataSource.query.mockImplementation(async (sql: string) =>
+      lists && sql.includes('FROM collections') ? [{ key: 'bookings' }] : [],
+    );
+  };
+  const measureOf = async (t: ReturnType<typeof setup>) =>
+    (await t.service.snapshot('bot', 5)).fields.find(
+      (f) => f.name === 'successMeasure',
+    )!;
+
+  it('offers answered alone and shows it as suggested while nothing is set', async () => {
+    const t = setup();
+    withLists(t, false);
+    expect(await measureOf(t)).toMatchObject({
+      value: null,
+      group: 'settings',
+      confirm: false,
+      form: [
+        {
+          key: null,
+          kind: 'choice',
+          choices: [{ value: 'answered', label: 'Answered' }],
+        },
+      ],
+      suggested: { value: 'answered', why: 'It answers questions.' },
+      hint: 'answered, or null for the suggestion (answered)',
+    });
+  });
+
+  it('offers and suggests booked to a bot with a list it can add to', async () => {
+    const t = setup();
+    withLists(t, true);
+    const field = await measureOf(t);
+    expect(field.form?.[0].choices?.map((c) => c.value)).toEqual([
+      'answered',
+      'booked',
+    ]);
+    expect(field.suggested).toMatchObject({ value: 'booked' });
+  });
+
+  it('refuses rated helpful with a plain reason, and booked without a list', async () => {
+    const t = setup();
+    withLists(t, false);
+    await expect(
+      t.service.write('bot', 'successMeasure', 'rated_helpful', person),
+    ).rejects.toMatchObject({
+      response: {
+        errorCode: 'invalid_value',
+        message: expect.stringMatching(/feedback|Was this helpful/),
+      },
+    });
+    await expect(
+      t.service.write('bot', 'successMeasure', 'booked', person),
+    ).rejects.toMatchObject({
+      response: { message: expect.stringMatching(/list/) },
+    });
+    expect(t.settings.updateChatbotSettings).not.toHaveBeenCalled();
+  });
+
+  it('writes a measure to the settings, after which it is no longer suggested', async () => {
+    const t = setup();
+    withLists(t, true);
+    const result = await t.service.write(
+      'bot',
+      'successMeasure',
+      'booked',
+      person,
+    );
+    expect(result).toMatchObject({ before: null, after: 'booked' });
+    expect(t.settings.updateChatbotSettings).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ successMeasure: 'booked' }),
+      { byOwner: true },
+    );
+    expect(await measureOf(t)).toMatchObject({
+      value: 'booked',
+      suggested: null,
+    });
+  });
+
+  it('applies at once on a live bot: it reaches no one, only the Scorecard', async () => {
+    const t = setup({ live: true });
+    withLists(t, false);
+    const result = await t.service.write(
+      'bot',
+      'successMeasure',
+      'answered',
+      person,
+    );
+    expect(result.staged).toBeFalsy();
+    expect(t.settings.updateChatbotSettings).toHaveBeenCalled();
+    expect(t.events[0]).toMatchObject({ field: 'successMeasure' });
+    expect(t.events[0].state).not.toBe(ChangeState.WAITING);
+  });
+
+  it('is proposed first by the copilot, on a change card', async () => {
+    const t = setup();
+    withLists(t, false);
+    const error = await t.service
+      .write('bot', 'successMeasure', 'answered', proposal)
+      .catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ConfirmRequired);
+    expect((error as ConfirmRequired).kind).toBe('change');
+    // Never a card for a measure it isn't offered.
+    await expect(
+      t.service.write('bot', 'successMeasure', 'session_finished', proposal),
+    ).rejects.toMatchObject({
+      response: { errorCode: 'invalid_value' },
+    });
   });
 });

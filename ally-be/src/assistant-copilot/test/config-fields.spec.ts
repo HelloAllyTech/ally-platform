@@ -55,7 +55,10 @@ describe('config registry fields', () => {
     expect(needsConfirm(configField('tone')!, true)).toBe(false);
   });
 
-  it('stages answer settings outside the working copy, never safety, access or read-only ones', () => {
+  // Good Bots phase 2 (decided 2026-12-09): every change to a live bot waits for Apply, safety and
+  // access included (they still ask for their confirm first). Only read-only fields, and what
+  // the working copy already stages, are not held here.
+  it('holds every live setting outside the working copy for Apply, never read-only ones', () => {
     for (const name of [
       'model',
       'answerMode',
@@ -63,16 +66,24 @@ describe('config registry fields', () => {
       'noAnswerMode',
       'language',
       'avoidTopics',
+      'accessMode',
+      'crisisText',
+      'memory',
+      'alertPolicy',
+      'handover',
+      'busyText',
+      'timeZone',
+      'pageLimits',
+      'safetyPack',
     ]) {
       expect([name, isOutsideStaged(configField(name)!)]).toEqual([name, true]);
     }
+    // successMeasure reaches no one (only the Scorecard), so it applies at once.
     for (const name of [
       'tone',
-      'safetyPack',
-      'accessMode',
-      'crisisText',
       'knowledgeSource',
-      'pageLimits',
+      'abilities',
+      'successMeasure',
     ]) {
       expect([name, isOutsideStaged(configField(name)!)]).toEqual([
         name,

@@ -205,6 +205,22 @@ describe('the lever catalogue', () => {
       }
     });
 
+    // Good Bots phase 2: Approve tests a change before and after only where it can alter a reply
+    // (the registry's affectsAnswers); a lever the catalogue calls reply-changing must have such a
+    // field behind it, or its card would never be tested.
+    it('treats a lever as reply-changing only where a field behind it shapes answers', () => {
+      for (const lever of levers) {
+        const fields = fieldsBehind(lever.key).filter((name) =>
+          configField(name),
+        );
+        if (!fields.length) continue;
+        expect([lever.key, lever.affectsReplies]).toEqual([
+          lever.key,
+          fields.some((name) => Boolean(configField(name)?.affectsAnswers)),
+        ]);
+      }
+    });
+
     it('waits for the same platform switch as the fields behind it', () => {
       for (const lever of levers) {
         const switches = new Set(
@@ -409,7 +425,8 @@ describe('the lever catalogue', () => {
           ? entry.status.phase
           : entry?.status.kind;
       };
-      expect(phaseOf('success_measure')).toBe(2);
+      // Good Bots phase 2 built it; rated helpful waits for feedback from people.
+      expect(phaseOf('success_measure')).toBe('live');
       expect(phaseOf('commands')).toBe(1);
       for (const key of [
         'age_check',

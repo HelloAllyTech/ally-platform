@@ -46,6 +46,7 @@ import {
   KbDocumentResponseDto,
 } from '../../knowledge-base/dto/knowledge-base.dto';
 import { KnowledgeBaseService } from '../../knowledge-base/service/knowledge-base.service';
+import { notWaitingPassages } from '../../knowledge-base/book/waiting-passages';
 import { LoggerService } from '../../logger/logger.service';
 import { WaHandledBy } from '../../whatsapp/enum/whatsapp.enum';
 import { dashboardReadsShared } from '../../whatsapp/type/whatsapp-settings.type';
@@ -173,6 +174,8 @@ export interface ChatbotTestOverride {
    */
   answerMode?: Chatbot['answerMode'];
   model?: Chatbot['model'];
+  /** Good Bots phase 2: a safety setting held until Apply, so the test answers under it. */
+  safetyPack?: Chatbot['safetyPack'];
   /** OX1 §3: the working copy's exact answers, matched instead of the live ones. */
   exactAnswers?: import('../exact-answers/exact-answer').ExactAnswer[];
 }
@@ -912,7 +915,7 @@ export class ChatbotService {
     documentIds: string[],
   ): Promise<ChatbotDocumentView[]> {
     await this.access.assert(id, ChatbotMemberRole.EDITOR);
-    const own = await this.ownDocumentIds(id);
+    const own = await this.ownDocumentIds(id, { attachable: true });
     const unique = [...new Set([...documentIds, ...own])];
     // Stage 5 (copy, not share): a builder can no longer attach a shared library document; they
     // copy it instead (Copy knowledge, the curated pool). What is attached already stays allowed,
@@ -1052,10 +1055,19 @@ export class ChatbotService {
     };
   }
 
-  /** The ids of the bot's own documents that aren't archived. */
-  private async ownDocumentIds(id: string): Promise<string[]> {
+  /**
+   * The ids of the bot's own documents that aren't archived. `attachable` leaves out its waiting
+   * source (Good Bots phase 2): `setDocuments` keeps every own document attached, which would
+   * put passages waiting for Apply in front of people.
+   */
+  private async ownDocumentIds(
+    id: string,
+    { attachable = false }: { attachable?: boolean } = {},
+  ): Promise<string[]> {
     const rows = await this.chatbotRepository.manager.query<{ id: string }[]>(
-      `SELECT id FROM kb_documents WHERE owner_chatbot_id = $1 AND archived_at IS NULL`,
+      `SELECT id FROM kb_documents WHERE owner_chatbot_id = $1 AND archived_at IS NULL${
+        attachable ? ` AND ${notWaitingPassages('kb_documents')}` : ''
+      }`,
       [id],
     );
     return rows.map((r) => r.id);
@@ -1180,6 +1192,7 @@ export class ChatbotService {
       ...(server?.rules ? { rules: server.rules } : {}),
       ...(server?.answerMode ? { answerMode: server.answerMode } : {}),
       ...(server && server.model !== undefined ? { model: server.model } : {}),
+      ...(server?.safetyPack ? { safetyPack: server.safetyPack } : {}),
     };
     const settings = await this.settingsService.getForChatbot(bot);
     const me = await this.chatbotRepository.manager.query<

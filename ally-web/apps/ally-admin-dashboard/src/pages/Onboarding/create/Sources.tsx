@@ -13,11 +13,16 @@ import { fill } from "../copy";
 
 const T = BUILD_COPY.form;
 
-/** Documents staged on a live chatbot, from the pending "sources" row. */
-const stagedOf = (pending: PendingChange[]): { id: string; title: string; status: string }[] => {
+/**
+ * Documents staged on a live chatbot, from the pending "sources" row. One with `passages` holds the
+ * passages the copilot added (Good Bots phase 2): it is named by them, not as a document.
+ */
+const stagedOf = (
+  pending: PendingChange[],
+): { id: string; title: string; status: string; passages?: number }[] => {
   const row = pending.find(p => p.field === "sources");
   return Array.isArray(row?.working)
-    ? (row!.working as { id: string; title: string; status: string }[])
+    ? (row!.working as { id: string; title: string; status: string; passages?: number }[])
     : [];
 };
 
@@ -149,7 +154,7 @@ export const SourcesSection: React.FC<{
         ))}
         {staged.map(d => (
           <li key={d.id} data-testid="source-staged">
-            <span>{d.title}</span>
+            <span>{d.passages === undefined ? d.title : T.stagedPassages(d.passages)}</span>
             <span className="ally-small">{T.fileStatus.staged}</span>
           </li>
         ))}

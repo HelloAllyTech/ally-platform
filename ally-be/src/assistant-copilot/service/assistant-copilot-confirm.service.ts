@@ -2,7 +2,11 @@ import { Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { KbBookService } from 'src/knowledge-base/book/kb-book.service';
 import { ChatbotStatus } from 'src/chatbot/enum/chatbot.enum';
-import { ChangeActor, ChangeOrigin } from '../enum/assistant-copilot.enum';
+import {
+  ChangeActor,
+  ChangeArea,
+  ChangeOrigin,
+} from '../enum/assistant-copilot.enum';
 import {
   AssistantCopilotMessageRepository,
   AssistantCopilotSessionRepository,
@@ -15,6 +19,16 @@ import {
   BeforeAfterView,
 } from './assistant-copilot-before-after.service';
 import { AssistantCopilotActionsService } from './assistant-copilot-actions.service';
+import { headlineOf, withoutState } from '../history/change-sentence';
+
+/** A knowledge card's line, in the History's words (its state is shown beside it). */
+const passageWords = (kind: string, before: unknown, after: unknown) =>
+  headlineOf({
+    area: ChangeArea.KNOWLEDGE,
+    field: `knowledge.${kind}`,
+    before,
+    after,
+  }).text;
 
 /**
  * The person's answer to a confirm card (C6). Confirming writes the change through the registry
@@ -197,7 +211,8 @@ export class AssistantCopilotConfirmService {
             staged: result.staged,
             costNote: result.costNote,
             tryIt: result.tryIt,
-            summary: result.event.summary,
+            // The History's words; the card shows live or waiting beside them.
+            summary: withoutState(result.event.summary),
           },
         }
       : { accepted: false, change: null };
@@ -245,15 +260,19 @@ export class AssistantCopilotConfirmService {
     };
     let summary = card.label;
     let waitingForCredits = false;
+    let waiting = false;
     if (op.op === 'add') {
-      const result = await this.book.addChunk(
+      // Good Bots phase 2: on a live good bot an approved passage waits for Apply like every other
+      // change (the registry decides); before go-live it is live at once with an Undo.
+      const result = await this.registry.addPassage(
         chatbotId,
         userId,
         { text: op.text ?? '', chapterId: op.chapterId ?? null },
         options,
       );
       waitingForCredits = Boolean(result.waitingForCredits);
-      summary = 'Added a passage';
+      waiting = result.waiting;
+      summary = passageWords('chunk_added', null, { text: op.text ?? '' });
     } else if (op.op === 'move' && op.passageIds?.[0]) {
       const result = await this.book.moveChunk(
         chatbotId,
@@ -272,7 +291,11 @@ export class AssistantCopilotConfirmService {
         { text: op.text ?? '' },
         options,
       );
-      summary = 'Edited a passage';
+      summary = passageWords(
+        'chunk_edited',
+        typeof card.before === 'string' ? { text: card.before } : null,
+        { text: op.text ?? '' },
+      );
     } else if (op.op === 'delete') {
       for (const id of op.passageIds ?? []) {
         await this.book.deleteChunk(chatbotId, userId, id, options);
@@ -292,7 +315,7 @@ export class AssistantCopilotConfirmService {
       before: card.before,
       after: card.after,
       version: '',
-      staged: false,
+      staged: waiting,
       costNote: null,
       // An archive is not undone from here (it is restored from the Sources list).
       undoable: op.op !== 'archive',

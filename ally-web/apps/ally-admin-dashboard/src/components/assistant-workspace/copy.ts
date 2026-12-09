@@ -7,6 +7,8 @@
  * The Context Library could not be searched for this phase (its MCP failed to connect).
  */
 
+import type { AssistantLeverGroup } from "@types";
+
 const n = (count: number, one: string, many: string) => (count === 1 ? one : many);
 
 export const WS = {
@@ -90,17 +92,27 @@ export const WS = {
   form: {
     // COPY: needs approval
     label: "Good bot settings",
-    sections: {
-      // stories F1: personality, answering, knowledge, safety, channels, settings
-      personality: "Personality",
-      answering: "Answering",
-      knowledge: "Knowledge",
-      safety: "Safety",
-      channels: "Channels",
-      settings: "Settings",
-      // stories C6
-      goLive: "Before you go live",
-    } as Record<string, string>,
+    /**
+     * Good Bots phase 2: the lever catalogue's eight groups, each with the one question it answers.
+     * The server sends them with the settings (ally-be `LEVER_GROUP_INFO`) and its words win; these
+     * stand in until the settings load, and for a server that doesn't send them yet.
+     */
+    // COPY: needs approval. Every label and question in `groups`.
+    groups: {
+      about: { label: "About the bot", question: "Who is it, and who is it for?" },
+      knowledge: { label: "Knowledge", question: "What does it know?" },
+      answers: { label: "Answers", question: "How does it answer?" },
+      conversations: { label: "Conversations", question: "What does a conversation look like?" },
+      actions: { label: "Actions", question: "What can it do?" },
+      safety_privacy: { label: "Safety and privacy", question: "How does it keep people safe?" },
+      channels: { label: "Channels", question: "Where can people reach it?" },
+      running: {
+        label: "Running it",
+        question: "Who runs it, what does it cost, and is it working?",
+      },
+    } as Record<AssistantLeverGroup, { label: string; question: string }>,
+    // stories C6
+    goLive: "Before you go live",
     // COPY: needs approval
     jump: "Form sections",
     // COPY: needs approval
@@ -123,6 +135,10 @@ export const WS = {
       `Change ${label.toLowerCase()}? This affects safety or who can use it.`,
     // COPY: needs approval. Good Bots phase 1: a reading level or model Ally set by hand.
     custom: "Custom",
+    // COPY: needs approval. Good Bots phase 2: nothing set yet, so the suggestion is used.
+    suggested: (why: string) => `Suggested from what it's for. ${why}`,
+    // COPY: needs approval
+    keepSuggested: "Keep this",
     // COPY: needs approval
     confirmYes: "Confirm",
     // COPY: needs approval
@@ -244,11 +260,22 @@ export const WS = {
               ? `${field}: set by Ally, so it was left waiting. Discard it.`
               : code === "lever_held"
                 ? `${field}: left waiting with the rest of this setting, so it never goes live by halves.`
-                : `${field}: not applied.`,
+                : code === "book_regrouping"
+                  ? `${field}: the knowledge is being reorganised. Apply again when that has finished.`
+                  : `${field}: not applied.`,
     // COPY: needs approval
     failed: "Apply didn't finish. Nothing was lost; try again.",
     // COPY: needs approval
-    knowledgeNote: "Knowledge edits are live as soon as they are ready, so they never wait here.",
+    knowledgeNote:
+      "Passages the copilot adds wait here too. Passages you type in the knowledge book go live straight away.",
+    passage: {
+      // COPY: needs approval
+      title: "New passage",
+      // COPY: needs approval
+      note: "Added by the copilot. People don't get it until you apply it. Your version in the test pane already uses it.",
+      // COPY: needs approval. Names the knowledge in Apply's "not applied" line.
+      sources: "New knowledge",
+    },
     // COPY: needs approval
     yours: "Waiting",
     conflict: {
@@ -273,15 +300,10 @@ export const WS = {
   nav: {
     // COPY: needs approval
     label: "Setup",
-    // TEXTS-OX1 N7
+    // The screens that aren't one of the eight groups (the groups' names come with the settings).
     sections: {
-      profile: "Profile",
+      // TEXTS-OX1 N7
       exactAnswers: "Exact answers",
-      knowledge: "Knowledge",
-      skills: "Skills",
-      safety: "Safety",
-      channels: "Channels",
-      settings: "Settings",
       // COPY: needs approval (the gaps screen's title until F3's screen names it)
       gaps: "Questions it can't answer yet",
     } as Record<string, string>,
@@ -296,16 +318,10 @@ export const WS = {
     tabs: { setup: "Setup", copilot: "Copilot", test: "Test" },
     // COPY: needs approval
     tabsLabel: "Workspace",
-    // TEXTS-OX1 H1–H7: each section's lead line in Edit by hand
+    // TEXTS-OX1 H2: the Exact answers screen's lead line (a group's lead is its question).
     leads: {
-      profile: "Who you are and when people can reach you.",
       exactAnswers:
         "It gives these word for word, and they always come before your website and documents. Never used for a crisis message.",
-      knowledge: "Where it learns from. Exact answers come first; this fills the rest.",
-      skills: "What it can do for people. Each one is on or off.",
-      safety: "How it keeps people safe. The crisis floor is set by Ally and can't be changed.",
-      channels: "Where people reach it.",
-      settings: "Team, budget and other settings open in their own screens.",
     } as Record<string, string>,
     // COPY: needs approval
     empty: "Nothing to set here yet.",

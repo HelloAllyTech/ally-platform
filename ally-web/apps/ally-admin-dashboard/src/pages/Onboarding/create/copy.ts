@@ -128,6 +128,9 @@ export const BUILD_COPY = {
       failed: "Couldn't read",
       staged: "Waits for Publish changes",
     } as Record<string, string>,
+    // COPY: needs approval. Good Bots phase 2: passages the copilot added to a live good bot.
+    stagedPassages: (n: number) =>
+      n === 1 ? "1 new passage from the copilot" : `${n} new passages from the copilot`,
   },
   field: {
     saving: "Saving…",

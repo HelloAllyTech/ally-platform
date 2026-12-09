@@ -11,6 +11,7 @@ import { AssistantCopilotAccessService } from './assistant-copilot-access.servic
 import { AssistantCopilotKnowledgeService } from './assistant-copilot-knowledge.service';
 import { AssistantCopilotMeteringService } from './assistant-copilot-metering.service';
 import { ConfigRegistryService } from './config-registry.service';
+import { notWaitingPassages } from 'src/knowledge-base/book/waiting-passages';
 
 /** B10's limits: how many questions are offered, from how much of the source. */
 export const FIRST_WIN_LIMITS = {
@@ -139,7 +140,7 @@ export class AssistantCopilotFirstWinService {
     const [row] = await this.dataSource.query(
       `SELECT d.id, d.title, d.status
          FROM kb_documents d
-        WHERE d.archived_at IS NULL
+        WHERE d.archived_at IS NULL AND ${notWaitingPassages('d')}
           AND (d.owner_chatbot_id = $1 OR d.id IN (
                SELECT document_id FROM chatbot_documents WHERE chatbot_id = $1))
           AND (d.pii_review IS NULL OR d.pii_review <> 'needs_review')

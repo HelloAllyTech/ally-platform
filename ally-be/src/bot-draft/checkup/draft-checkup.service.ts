@@ -19,6 +19,7 @@ import { LoggerService } from '../../logger/logger.service';
 import { ChatbotCheckupCase } from '../entity/chatbot-checkup.entity';
 import type { BotDraftEntity } from '../entity/bot-draft.entity';
 import { packFor } from '../safety-pack/safety-packs';
+import { BotDraftPreviewService } from '../service/bot-draft-preview.service';
 import { BotDraftPublishService } from '../service/bot-draft-publish.service';
 import { conversation } from '../service/bot-draft-session.service';
 import { BotDraftService } from '../service/bot-draft.service';
@@ -81,6 +82,8 @@ export class DraftCheckupService {
     @Optional() private readonly limits?: LimitsService,
     // OX1 D4: owners' answers become exact answers, staged once live. Optional for specs.
     @Optional() private readonly workingCopy?: WorkingCopyService,
+    // Good Bots phase 2: a live bot's check-up asks its working copy, never the live bot.
+    @Optional() private readonly preview?: BotDraftPreviewService,
   ) {}
 
   /** Writes the questions (keeping the owner's and the platform's) and starts a run. */
@@ -97,11 +100,17 @@ export class DraftCheckupService {
       `checkup:${draft.chatbotId}:${randomUUID()}`,
       'checkup',
     );
-    await this.publisher.stage(draft);
-    await this.generate(draft);
+    // Before go-live the draft is staged onto its bot, as always. Once the bot has gone live,
+    // `prepare` builds the working copy's test override instead (and waits for edited notes to
+    // be searchable), so the check-up asks the changes not yet applied and writes nothing live.
+    const prepared = this.preview ? await this.preview.prepare(draft.id) : null;
+    if (!prepared) await this.publisher.stage(draft);
+    const current = prepared?.draft ?? draft;
+    await this.generate(current);
     const run = await this.checkup.start(draft.chatbotId, {
       trigger: 'onboarding',
       draftId: draft.id,
+      ...(prepared?.override ? { override: prepared.override } : {}),
     });
     return { chatbotId: draft.chatbotId, run };
   }

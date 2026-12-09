@@ -65,6 +65,11 @@ export interface ConfigFieldDef {
   /** Read-only to the copilot, with the reason it gives. */
   readOnly?: string;
   /**
+   * Good Bots phase 2: it changes only what the bot's own team sees (its Scorecard), never what
+   * people chatting get, so on a live bot it applies at once instead of waiting for Apply.
+   */
+  reachesNoOne?: boolean;
+  /**
    * OX1 D6: a person may change it by hand, but the copilot never writes it (not even behind a
    * confirm card); it says why and points to the screen.
    */
@@ -87,6 +92,12 @@ export interface ConfigFieldDef {
    * still Undo and Restore, and a change already waiting on it still applies, as itself.
    */
   retired?: { into: string } | { cut: string };
+  /**
+   * Its value is a secret (a key, a token, a password): the History and the copilot never show
+   * it, only that it changed (`history/change-sentence.ts`). A part of a value whose key names a
+   * secret (`apiKey`, `accessToken` …) is hidden the same way without this mark.
+   */
+  secret?: boolean;
 }
 
 const wc = (
@@ -196,6 +207,7 @@ export const CONFIG_FIELDS: ConfigFieldDef[] = [
   }),
   // Book plan D1 (P5): who it serves, in the author's words; an interview essential.
   wc('audience', 'Who it serves', 'personality', {
+    affectsAnswers: true,
     hint: 'a few words, e.g. "volunteers on the night shift"',
   }),
   wc('prechat', 'Questions before the chat', 'channels'),
@@ -241,7 +253,7 @@ export const CONFIG_FIELDS: ConfigFieldDef[] = [
     retired: { into: 'accessMode' },
   }),
   // Good Bots phase 1: the lever "Reaching a person", with how people reach someone.
-  home('handover', 'Reaching a person', 'channels'),
+  home('handover', 'Reaching a person', 'channels', { affectsAnswers: true }),
   home('timeZone', 'Time zone', 'settings'),
   // Good Bots phase 1: the lever "What it keeps", with how long chats are kept.
   home('memory', 'What it keeps', 'settings', { confirm: true }),
@@ -342,7 +354,15 @@ export const CONFIG_FIELDS: ConfigFieldDef[] = [
     retired: { into: 'tone' },
   }),
   setting('abilities', 'What it may do', 'settings', {
+    affectsAnswers: true,
     readOnly: 'Only Ally can change what a good bot may do.',
+  }),
+  // Good Bots phase 2: what counts as a good conversation, which the Scorecard leads with
+  // (`bot-draft/scorecard/success-measure.ts`). The snapshot narrows the hint and the form's choices
+  // to what this bot is offered and carries the suggestion; null goes back to the suggestion.
+  setting('successMeasure', 'Success measure', 'settings', {
+    hint: 'answered | booked | session_finished',
+    reachesNoOne: true,
   }),
 
   // CR4: per-person dollar limits are gone (the budget is shared equally among invited people);
@@ -451,19 +471,24 @@ export function needsConfirm(field: ConfigFieldDef, live: boolean): boolean {
 }
 
 /**
- * Book plan P6: a setting that shapes answers but lives outside the working copy (the model, how
- * it answers, retrieval, the main language, topics to avoid …). On a live assistant a change to it
- * is held in the change history as "waiting to go live" and written through its own service only
- * when someone presses Apply, like a working-copy field. Before P6 these asked for a confirm and
- * then went live at once. Confirm-only fields (safety, access) still ask, and go live on the click.
+ * A setting that lives outside the working copy (the model, how it answers, retrieval, topics to
+ * avoid, reaching a person, who can chat, the safety pack, the crisis reply, fixed messages …). On
+ * a live good bot a change to it is held in the change history as "waiting to go live" and
+ * written through its own service only when someone presses Apply, like a working-copy field
+ * (book plan P6).
+ *
+ * Good Bots phase 2 (decided 2026-12-09): every change to a live bot waits for Apply. Before, only
+ * answer-shaping settings waited; safety and access fields asked for a confirm and went live on
+ * the click, and the rest (fixed messages, time zone, the bubble …) went live at once. They still
+ * ask for their confirm, and then wait. What stays immediate: pausing and resuming the bot
+ * (`setStatus`, outside the registry), read-only fields, a setting that reaches no one
+ * (`reachesNoOne`: the success measure), and, once they exist, emergency Run mode and a template's
+ * pushed safety fix. The whole table is in
+ * `ally-be/docs/good-bots-what-waits-for-apply.md`, which a test keeps true.
  */
 export function isOutsideStaged(field: ConfigFieldDef): boolean {
   return (
-    field.source !== 'working_copy' &&
-    field.source !== 'pack' &&
-    field.affectsAnswers &&
-    !field.confirm &&
-    !field.readOnly
+    field.source !== 'working_copy' && !field.readOnly && !field.reachesNoOne
   );
 }
 

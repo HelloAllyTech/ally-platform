@@ -37,6 +37,7 @@ import {
   topUnanswered,
   type UnansweredInput,
 } from './overview-suppression';
+import { SuccessMeasureService } from './success-measure.service';
 
 export const OVERVIEW_RANGES = [7, 30, 90] as const;
 export type OverviewRange = (typeof OVERVIEW_RANGES)[number];
@@ -235,6 +236,7 @@ export class ScorecardService implements OnModuleInit {
     @InjectRepository(ChatbotMessageFeedback)
     private readonly feedback: Repository<ChatbotMessageFeedback>,
     @Optional() private readonly sessionResults?: SessionResultsService,
+    @Optional() private readonly successMeasure?: SuccessMeasureService,
   ) {}
 
   /**
@@ -435,6 +437,7 @@ export class ScorecardService implements OnModuleInit {
       latest,
       thisWeekChats,
       lastWeekChats,
+      measure,
     ] = await Promise.all([
       this.openUnanswered(chatbotId),
       this.openUnanswered(chatbotId, true),
@@ -442,6 +445,16 @@ export class ScorecardService implements OnModuleInit {
       this.checkup.latestFor(chatbotId).catch(() => null),
       this.conversationsBetween(chatbotId, zone, thisWeek, addDays(today, 1)),
       this.conversationsBetween(chatbotId, zone, lastWeek, thisWeek),
+      // Good Bots phase 2: what counts as a good conversation for it; counts only, no one's words.
+      // A failure leaves it out rather than the whole Scorecard.
+      this.successMeasure?.forChatbot(chatbotId, now).catch((error) => {
+        this.logger.warn(
+          `[SCORECARD] success measure for ${chatbotId} failed: ${
+            error instanceof Error ? error.message : String(error)
+          }`,
+        );
+        return null;
+      }) ?? null,
     ]);
     // Ally staff without the owner's grant get the counts, never the customers' words.
     const quote = await this.access.mayReadCustomerText(chatbotId);
@@ -478,6 +491,8 @@ export class ScorecardService implements OnModuleInit {
       bookingProblems,
       thumbsDown: unhappy,
       checkup: checkupCard(latest),
+      // Good Bots phase 2: the Scorecard leads with it (`success-measure.ts`).
+      measure,
       // SS1 S9: only a session assistant with results on; every other Scorecard is as it was.
       ...((await this.sessionChatbot(chatbotId)) ? { sessions: true } : {}),
     };

@@ -30,9 +30,10 @@ import type { AssistantChangeHistoryRow, AssistantCopilotRequest, InterviewState
 
 import { ChangeCentre } from "./ChangeCentre";
 import { WS } from "./copy";
+import { formGroups, groupInfoOf, toLeverGroup } from "./formGroups";
 import { Essential, WorkingIndicator } from "./FormStrip";
 import { RegistryForm } from "./RegistryForm";
-import { SECTION_SCREENS, workspaceSection } from "./sections";
+import { SECTION_SCREENS, WORKSPACE_SECTIONS, screenIdOf, workspaceSection } from "./sections";
 import { SetupNavigator, firstNeedingYou, useWorkspaceLayout } from "./SetupNavigator";
 import { useChangeFeed } from "./useChangeFeed";
 
@@ -208,7 +209,8 @@ const ChangeToast: React.FC<{
       aria-live="polite"
       data-testid="change-toast"
     >
-      <span>{row.summary}.</span>
+      {/* A summary in words already ends its sentence ("… Live now."). */}
+      <span>{/[.!?]”?$/.test(row.summary) ? row.summary : `${row.summary}.`}</span>
       {canUndo && (
         <button
           type="button"
@@ -228,7 +230,8 @@ const ChangeToast: React.FC<{
  * The assistant workspace (book plan P6, reshaped by OX1 §1): the setup navigator on the left,
  * the centre (the saved copilot, or a section edited by hand) and the test on the right.
  *
- * - The navigator lists the seven sections with their state marks and folds to icons, per person.
+ * - The navigator lists the form's eight groups (and Exact answers, in Knowledge) with their state
+ *   marks, and folds to icons, per person.
  *   At 1280 it is a menu button; on a phone the shell is bottom tabs Setup · Copilot · Test.
  * - "Copilot | Edit by hand" in the centre's head; the copilot is the default. Edit by hand shows
  *   the section's own screen (`SECTION_SCREENS`) or its registry fields.
@@ -246,7 +249,7 @@ export const AssistantWorkspace: React.FC<{
    * on for this assistant the workspace shows the book there instead (P3).
    */
   knowledge?: React.ReactNode;
-  /** "Before you go live", shown in the Safety section until the assistant is live. */
+  /** "Before you go live", shown in Safety and privacy until the assistant is live. */
   goLive?: React.ReactNode;
   /** How many things are left to add (story B5). */
   todoCount: number;
@@ -276,7 +279,7 @@ export const AssistantWorkspace: React.FC<{
   const foldKey = navKey(userId);
   const layout = useWorkspaceLayout();
   const [mode, setMode] = useState<CentreMode>("copilot");
-  const [section, setSection] = useState<WorkspaceScreenId>("profile");
+  const [section, setSection] = useState<WorkspaceScreenId>("about");
   const [collapsed, setCollapsed] = useState(() => readNavCollapsed(foldKey));
   const [menuOpen, setMenuOpen] = useState(false);
   const [phoneTab, setPhoneTab] = useState<PhoneTab>("copilot");
@@ -327,15 +330,21 @@ export const AssistantWorkspace: React.FC<{
     setPhoneTab("copilot");
   }, []);
 
-  /** Open a section by hand; with a field, put focus on it; "goLive" scrolls to the go-live items. */
-  const openSection = useCallback((id: WorkspaceScreenId, target?: string | null) => {
-    setSection(id);
+  /**
+   * Open a section by hand; with a field, put focus on it; "goLive" or a group scrolls to it. An
+   * older section or group name (Profile, Skills, Safety, Settings, personality …) opens the group
+   * that now holds it (`screenIdOf`), so a caller written before the eight groups still lands.
+   */
+  const openSection = useCallback((id: string, target?: string | null) => {
+    setSection(screenIdOf(id) ?? "about");
     setMode("hand");
     setPhoneTab("setup");
     setMenuOpen(false);
-    if (target === "goLive" || target === "knowledge") {
+    // A group (by today's name or an older one) or the go-live items; anything else is a field.
+    const anchor = target === "goLive" ? target : toLeverGroup(target);
+    if (anchor) {
       requestAnimationFrame(() =>
-        document.getElementById(`ws-section-${target}`)?.scrollIntoView?.({ block: "start" }),
+        document.getElementById(`ws-section-${anchor}`)?.scrollIntoView?.({ block: "start" }),
       );
     } else if (target) {
       setFocus({ field: target, n: Date.now() });
@@ -408,26 +417,56 @@ export const AssistantWorkspace: React.FC<{
       onTryIt={question => {
         if (askTest(question) && layout === "phone") setPhoneTab("test");
       }}
-      // "Before you go live": the go-live items sit in Safety, or the first section needing you.
-      onOpenStep={() => openSection(firstNeedingYou(checklist.data?.items) ?? "safety", "goLive")}
+      // "Before you go live": the go-live items sit in Safety and privacy, or the first section
+      // needing you.
+      onOpenStep={() =>
+        openSection(firstNeedingYou(checklist.data?.items) ?? "safety_privacy", "goLive")
+      }
       onConfigChanged={refresh}
+      // Good Bots phase 2: at zero credits the copilot says what still works; the form opens.
+      onCreditsOut={() => openSection(section)}
     />
   );
 
   const Screen = SECTION_SCREENS[section];
   const spec = workspaceSection(section);
+  // Good Bots phase 2: a group's name and its question, as the settings carry them.
+  const groupInfo = groupInfoOf(config.data);
+  const group = groupInfo.find(g => g.id === section);
+  const title = group?.label ?? WS.nav.sections[section];
+  const lead = group?.question ?? WS.nav.leads[section];
+  // A section with nothing to show in this good bot is left out of the navigator.
+  const snapshot = config.data;
+  const hiddenSections = snapshot
+    ? WORKSPACE_SECTIONS.filter(
+        s =>
+          !formGroups(
+            snapshot,
+            s,
+            // The section's own content beside its fields: the knowledge slot, the Author's cost
+            // lock, Before you go live. A section showing only named fields has none.
+            s.fields
+              ? {}
+              : {
+                  knowledge: true,
+                  running: snapshot.isAuthor && canEdit,
+                  safety_privacy: Boolean(goLive) && !snapshot.live,
+                },
+          ).length,
+      ).map(s => s.id)
+    : [];
   const handView = (
     <div className="ally-ws__hand" data-testid="edit-by-hand" data-section={section}>
       {/* A section's own screen carries its own heading, Add button and lead line. */}
       {!Screen && (
         <div className="ally-ws__hand-head">
-          <h2 className="ally-ws__hand-title">{WS.nav.sections[section]}</h2>
-          {WS.nav.leads[section] && <p className="ally-ws__hand-lead">{WS.nav.leads[section]}</p>}
+          <h2 className="ally-ws__hand-title">{title}</h2>
+          {lead && <p className="ally-ws__hand-lead">{lead}</p>}
         </div>
       )}
       {Screen ? (
         <Screen
-          lead={WS.nav.leads[section]}
+          lead={lead}
           chatbotId={chatbotId}
           canEdit={canEdit}
           live={live}
@@ -443,7 +482,7 @@ export const AssistantWorkspace: React.FC<{
           fields={spec.fields}
           omit={spec.omit}
           knowledge={section === "knowledge" ? knowledgeSlot : undefined}
-          goLive={section === "safety" ? goLive : undefined}
+          goLive={section === "safety_privacy" ? goLive : undefined}
           focus={focus}
         />
       ) : (
@@ -500,6 +539,8 @@ export const AssistantWorkspace: React.FC<{
       onSelect={id => openSection(id)}
       collapsed={inMenu ? false : collapsed}
       onCollapse={inMenu ? undefined : fold}
+      groups={groupInfo}
+      hidden={hiddenSections}
     />
   );
 

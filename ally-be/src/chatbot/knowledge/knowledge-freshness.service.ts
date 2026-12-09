@@ -3,6 +3,7 @@ import { InjectDataSource } from '@nestjs/typeorm';
 import { createHash } from 'crypto';
 import { DataSource } from 'typeorm';
 import { LoggerService } from '../../logger/logger.service';
+import { notWaitingPassages } from '../../knowledge-base/book/waiting-passages';
 import { extractDocument } from '../../knowledge-base/extractor';
 import {
   KbDocumentSourceType,
@@ -44,9 +45,10 @@ export async function knowledgeStalenessOf(
     `SELECT min(COALESCE(d.last_read_at, d."updatedAt")) AS oldest,
             (SELECT o.id FROM kb_documents o
               WHERE o.owner_chatbot_id = $1 AND o.archived_at IS NULL
+                AND ${notWaitingPassages('o')}
               ORDER BY COALESCE(o.last_read_at, o."updatedAt") ASC LIMIT 1) AS oldest_owned
        FROM kb_documents d
-      WHERE d.archived_at IS NULL
+      WHERE d.archived_at IS NULL AND ${notWaitingPassages('d')}
         AND (d.owner_chatbot_id = $1
              OR d.id IN (SELECT document_id FROM chatbot_documents WHERE chatbot_id = $1))`,
     [chatbotId],

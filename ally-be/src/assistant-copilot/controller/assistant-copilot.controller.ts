@@ -386,14 +386,19 @@ export class AssistantCopilotController {
   history(
     @Param('id', ParseUUIDPipe) id: string,
     @Query() query: ChangeHistoryQueryDto,
+    @CurrentUser() user: TokenUser,
   ) {
-    return this.changes.history(id, query);
+    // The reader's own changes say "You".
+    return this.changes.history(id, query, user?.id);
   }
 
   @Get(':id/change-history/waiting')
   @ChatbotCan(ChatbotCapability.VIEW)
   @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, VIEW)
-  @ApiOperation({ summary: 'Settings changes waiting to go live' })
+  @ApiOperation({
+    summary:
+      'Changes waiting to go live: settings, and passages the copilot added to a live good bot (area `knowledge`)',
+  })
   async waiting(@Param('id', ParseUUIDPipe) id: string) {
     const rows = await this.changes.waiting(id);
     const names = await this.changes.namesOf(rows.map((r) => r.userId));
@@ -405,6 +410,7 @@ export class AssistantCopilotController {
       ...(moved.has(r.id) ? { changedSince: { now: moved.get(r.id) } } : {}),
       id: r.id,
       at: r.at,
+      area: r.area,
       field: r.field,
       label: r.label,
       before: r.before,
