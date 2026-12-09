@@ -111,7 +111,7 @@ describe("the next piece on the progress line", () => {
       />,
     );
     expect(screen.getByTestId("case-progress").textContent).toBe(
-      "The case: 2 of 4 settled · about 2 more questions",
+      "Problem & evidence: 2 of 4 settled · about 2 more questions",
     );
   });
 
@@ -130,7 +130,7 @@ describe("the next piece on the progress line", () => {
       />,
     );
     expect(screen.getByTestId("case-progress").textContent).toBe(
-      "The case: 2 of 4 settled · about 2 more questions, then PRD",
+      "Problem & evidence: 2 of 4 settled · about 2 more questions, then PRD",
     );
   });
 
@@ -174,7 +174,9 @@ describe("the next piece on the progress line", () => {
         }
       />,
     );
-    expect(screen.getByTestId("case-progress").textContent).toBe("The case: 4 of 4 settled");
+    expect(screen.getByTestId("case-progress").textContent).toBe(
+      "Problem & evidence: 4 of 4 settled",
+    );
   });
 });
 

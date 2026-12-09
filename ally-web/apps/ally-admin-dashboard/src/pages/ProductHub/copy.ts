@@ -625,6 +625,7 @@ export const dayName = (iso: string, now = new Date()): string => {
 
 /** An idea's own page (chunk 04). */
 export const ideaCopy = {
+  openOpportunity: (code: string) => `Open ${code} on the Roadmap`,
   back: "All ideas",
   theirWords: "In your words",
   spokenNote: "Spoken, then turned into text",
@@ -788,8 +789,17 @@ export const interviewCopy = {
   sent: "Answer saved",
   failed: "That didn't go through. Try again.",
   locked: (name: string) => `${name} is complete: every required check has evidence.`,
+  /** A section locked while another is still to come. */
+  lockedNext: (name: string, next: string) => `${name} is complete. Next: ${next}`,
+  /** The closing card once the idea is an Opportunity. */
+  nowOpportunity: (code: string) => `Your idea is now ${code} on the Roadmap`,
+  youChooseLeader: "Waiting for you to choose its leader",
+  theyChooseLeader: (name: string) => `${name} chooses its leader`,
+  someoneChoosesLeader: "Someone in Settings › Decisions chooses its leader",
+  ledBy: (name: string) => `Led by ${name}`,
+  openOpportunity: (code: string) => `Open ${code}`,
   /** The quiet progress line [FP-2438]. */
-  progress: (met: number, checks: number, piece = "The case") =>
+  progress: (met: number, checks: number, piece = "Problem & evidence") =>
     `${piece}: ${met} of ${checks} settled`,
   /** Chunk 09: what comes after this piece locks. */
   thenNext: (piece: string) => `then ${piece}`,
@@ -838,7 +848,7 @@ export const interviewCopy = {
   lookIntoItHint: "I'll research it first and ask only what I can't look up.",
   needsType: "Pick a type for this idea, and I'll start looking into it.",
   /** The side panel: what the product owner will read. */
-  caseTitle: "The case so far",
+  caseTitle: "Problem & evidence so far",
   caseNotYet: "What the product owner will read. Its checks appear once the interview starts.",
   pieceTitle: (piece: string) => `${piece} so far`,
   pieceIntro: (n: number) => `It locks by itself when all ${n} are settled.`,
@@ -942,7 +952,7 @@ export const needsYouCopy = {
       `Next, ${name} chooses how it's built. You can change the leader later.`,
     summary: "Summary",
     noCase: "No summary yet.",
-    documents: "Documents",
+    documents: "PRD",
     allLocked: "all locked",
     someLocked: (locked: number, n: number) => `${locked} of ${n} locked`,
     row: (met: number, total: number, date: string | null) =>
@@ -1009,7 +1019,7 @@ export const roadmapCopy = {
   panel: {
     title: "Opportunities",
     noLeader: "no leader yet",
-    pieces: (locked: number, needed: number) => `${locked}/${needed} pieces locked`,
+    pieces: (locked: number, needed: number) => `${locked}/${needed} PRD sections locked`,
     none: "No Opportunities yet. An idea becomes one once every piece its type needs is agreed.",
   },
   toolbar: {
@@ -1038,7 +1048,7 @@ export const roadmapCopy = {
     title: "Opportunity",
     type: "Type",
     status: "Status",
-    pieces: "Pieces",
+    pieces: "PRD",
     leader: "Leader",
     updated: "Updated",
   },
@@ -1047,7 +1057,7 @@ export const roadmapCopy = {
     led: "Led",
     revisiting: "Being revisited",
   } as Record<string, string>,
-  piecesAria: (locked: number, needed: number) => `${locked} of ${needed} pieces locked`,
+  piecesAria: (locked: number, needed: number) => `${locked} of ${needed} PRD sections locked`,
   footer: (shown: number, total: number) =>
     `${shown} of ${total} · ideas still in interview stay in Ideas and Needs you`,
   noMatch: "No Opportunity matches these filters.",
@@ -1092,6 +1102,12 @@ export const roadmapCopy = {
   },
   leader: {
     needs: "Needs a leader",
+    /** The one line at the top of the right column. */
+    needsSuggested: (name: string) => `Needs a leader · Suggested: ${name}`,
+    makeLeader: "Make leader",
+    chooseOther: "Choose someone else",
+    chooseOtherTitle: "Choose a leader",
+    close: "Close",
     choose: "Choose a leader",
     make: (name: string) => `Make ${name} the leader`,
     someoneElse: "Someone else…",
@@ -1107,6 +1123,7 @@ export const roadmapCopy = {
     chosenBy: (name: string, date: string | null) =>
       date ? `Chosen by ${name} on ${date}` : `Chosen by ${name}`,
     change: "Change leader",
+    changeShort: "Change",
     cancel: "Cancel",
     waiting: (name: string | null) =>
       name
@@ -1123,6 +1140,31 @@ export const roadmapCopy = {
     failed: "The leader wasn't saved.",
     loading: "Loading people…",
     nobody: "Nobody else can see the Product Hub yet, so there's no one to choose.",
+  },
+  /** The one PRD document: the interviewed pieces are its sections. */
+  prd: {
+    title: "PRD",
+    sections: (locked: number, n: number) =>
+      locked === n
+        ? n === 1
+          ? "1 section, locked"
+          : `all ${n} sections locked`
+        : `${locked} of ${n} sections locked`,
+    row: (met: number, total: number, date: string | null) =>
+      date ? `${met} of ${total} · locked ${date}` : `${met} of ${total} · still open`,
+    show: "Read the PRD",
+    hide: "Hide the PRD",
+    openFull: "Open full page",
+    loading: "Loading the PRD…",
+    failed: "The PRD didn't load.",
+    none: "Nothing written yet.",
+    adding: "Adding…",
+    added: (label: string) => `${label} added. Its interview starts on the idea page.`,
+    addedNotStarted: (label: string) => `${label} added. Start its interview from the idea page.`,
+    addFailed: "That section wasn't added. Try again.",
+    addHint:
+      "Optional for this type of idea. Adding it starts an interview on it; the idea stays an Opportunity on the Roadmap.",
+    optional: "Optional for this type",
   },
   documents: {
     title: "Documents",
@@ -1171,6 +1213,8 @@ export const roadmapCopy = {
       "Reopening a piece moves the Opportunity back into interview until every piece locks again.",
     loading: "Loading the document…",
     failed: "The document didn't load.",
+    claudePromptPrd: (code: string, title: string, markdown: string) =>
+      `This is the PRD for ${code} "${title}" from Ally's Product Hub. Read it before you plan the work; don't copy it into the repository.\n\n${markdown}`,
     claudePrompt: (code: string, title: string, piece: string, markdown: string) =>
       `This is the ${piece} for ${code} "${title}" from Ally's Product Hub. Read it before you plan the work; don't copy it into the repository.\n\n${markdown}`,
   },

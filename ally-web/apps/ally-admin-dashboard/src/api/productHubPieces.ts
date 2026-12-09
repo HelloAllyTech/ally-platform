@@ -73,6 +73,8 @@ export interface HubPieceEvent {
 export interface HubIdeaPiece {
   id: string;
   piece: { id: string; key: string; name: string; agent: string };
+  /** Its PRD section name (absent from an older ally-be: use the piece name). */
+  section?: string;
   requirement: HubRequirement;
   needed: boolean | null;
   state: HubPieceState;
@@ -100,6 +102,8 @@ export interface HubIdeaPieces {
   /** Why there are no pieces yet: closed, not started, no type, or not set up. */
   waitingFor: "closed" | "start" | "type" | "setup" | null;
   summary: { pinned: number; needed: number; locked: number };
+  /** The agents that write a piece today; the page hides every other piece. */
+  interviewAgents?: string[];
   /** Earlier ideas linked to this one as evidence. */
   linkedIdeas: { id: string; title: string }[];
   pieces: HubIdeaPiece[];

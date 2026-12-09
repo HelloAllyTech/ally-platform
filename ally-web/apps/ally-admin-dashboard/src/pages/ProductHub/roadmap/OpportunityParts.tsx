@@ -3,8 +3,10 @@ import React, { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
+import { Modal } from "@ally-ui-mono/ui-shared";
 import { hubErrorMessage } from "@api/productHub";
 import {
+  type HubLeaderOption,
   type HubOpportunity,
   type HubOpportunityStatus,
   useChooseHubLeaderMutation,
@@ -87,96 +89,46 @@ export const CaseBlock: React.FC<{ opportunity: HubOpportunity; large?: boolean 
   );
 };
 
-/**
- * Who leads it. When I may choose: the suggested person one click away, anyone else a step
- * further. Otherwise: who leads it, or who we're waiting on.
- */
-export const LeaderChoice: React.FC<{ opportunity: HubOpportunity }> = ({ opportunity: o }) => {
+/** The people the decider may pick, in a small popup: suggested first, then everyone else. */
+const LeaderPopup: React.FC<{
+  opportunity: HubOpportunity;
+  people: HubLeaderOption[];
+  loading: boolean;
+  open: boolean;
+  saving: boolean;
+  onClose: () => void;
+  onMake: (userId: number, name: string | null) => void;
+}> = ({ opportunity: o, people, loading, open, saving, onClose, onMake }) => {
   const l = o.leader;
-  const [changing, setChanging] = useState(false);
-  const [expanded, setExpanded] = useState(false);
-  const choosing = l.canChoose && (!l.current || changing);
-  const { data, isLoading } = useGetHubLeaderOptionsQuery(o.code, { skip: !choosing });
-  const [choose, saving] = useChooseHubLeaderMutation();
-  const people = useMemo(() => data?.people ?? [], [data]);
-  const suggested = people.find(p => p.suggested && !p.current) ?? null;
-  const [picked, setPicked] = useState<number | null>(null);
-  const pickedId = picked ?? suggested?.userId ?? null;
-  const pickedPerson = people.find(p => p.userId === pickedId) ?? null;
-
-  const make = async (userId: number, name: string | null) => {
-    try {
-      await choose({ code: o.code, leaderUserId: userId }).unwrap();
-      toast.success(c.leader.done(name ?? "They"));
-      setChanging(false);
-      setPicked(null);
-    } catch (e) {
-      toast.error(hubErrorMessage(e, c.leader.failed));
-    }
-  };
-
-  if (!choosing) {
-    if (l.current) {
-      return (
-        <section className="flex flex-col gap-1" data-testid="opportunity-leader">
-          <p className="m-0 text-sm font-semibold text-typography-900">
-            {c.leader.led(l.current.name ?? "Someone")}
-          </p>
-          {l.chosenBy && (
-            <p className="m-0 text-xs text-typography-700">
-              {c.leader.chosenBy(l.chosenBy.name ?? "Someone", shortDate(l.chosenAt))}
-            </p>
-          )}
-          {l.canChoose && (
-            <button
-              type="button"
-              className={`${linkButton} self-start`}
-              onClick={() => setChanging(true)}
-            >
-              {c.leader.change}
-            </button>
-          )}
-        </section>
-      );
-    }
-    return (
-      <section
-        className="flex flex-col gap-1 border border-solid border-[#ffd7d9] bg-[#fff1f1] p-3"
-        data-testid="opportunity-leader"
-      >
-        <p className="m-0 text-sm font-semibold text-[#a2191f]">{c.leader.needs}</p>
-        <p className="m-0 text-[13px] text-typography-700">{c.leader.waiting(l.decider.name)}</p>
-      </section>
-    );
-  }
-
   const others = people.filter(p => !p.current);
-  const suggestedOnes = others.filter(p => p.suggested);
-  const listed = expanded || suggestedOnes.length === 0 ? others : suggestedOnes;
-  const name = pickedPerson?.name ?? c.leader.someoneElse;
+  const [picked, setPicked] = useState<number | null>(null);
+  const pickedId = picked ?? others[0]?.userId ?? null;
+  const pickedPerson = others.find(p => p.userId === pickedId) ?? null;
   const row =
     "flex cursor-pointer items-center gap-2.5 border border-solid px-3 py-2.5 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-primary-500";
   return (
-    <section
-      aria-label={c.leader.choose}
-      className="flex flex-col gap-3 border-2 border-solid border-primary-500 bg-white p-5"
-      data-testid="opportunity-leader"
+    <Modal
+      open={open}
+      modalHeading={l.current ? c.leader.change : c.leader.chooseOtherTitle}
+      primaryButtonText={c.leader.make(pickedPerson?.name ?? "them")}
+      secondaryButtonText={c.leader.cancel}
+      primaryButtonDisabled={!pickedPerson || saving}
+      onRequestSubmit={() => pickedPerson && onMake(pickedPerson.userId, pickedPerson.name)}
+      onRequestClose={onClose}
+      size="sm"
     >
-      <h2 className="m-0 text-[18px] font-medium text-typography-900">
-        {l.current ? c.leader.change : c.leader.choose}
-      </h2>
-      <p className="m-0 text-[14px] leading-normal text-typography-700">{c.leader.intro}</p>
-      {isLoading ? (
-        <p className="m-0 text-[13px] text-typography-700">{c.leader.loading}</p>
-      ) : others.length === 0 ? (
-        <p className="m-0 text-[13px] text-typography-700">{c.leader.nobody}</p>
-      ) : (
-        <>
+      <div className="flex flex-col gap-3" data-testid="leader-popup">
+        <p className="m-0 text-[14px] leading-normal text-typography-700">{c.leader.intro}</p>
+        {loading ? (
+          <p className="m-0 text-[13px] text-typography-700">{c.leader.loading}</p>
+        ) : others.length === 0 ? (
+          <p className="m-0 text-[13px] text-typography-700">{c.leader.nobody}</p>
+        ) : (
           <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
             <legend className="mb-1 p-0 text-[13px] text-typography-700">
-              {suggestedOnes.length ? c.leader.suggestedFrom : c.leader.others}
+              {others.some(p => p.suggested) ? c.leader.suggestedFrom : c.leader.others}
             </legend>
-            {listed.map(p => {
+            {others.map(p => {
               const on = pickedId === p.userId;
               return (
                 <label
@@ -196,45 +148,121 @@ export const LeaderChoice: React.FC<{ opportunity: HubOpportunity }> = ({ opport
                 </label>
               );
             })}
-            {!expanded && suggestedOnes.length > 0 && others.length > suggestedOnes.length && (
-              <label className={`${row} border-[#c6c6c6] bg-white`}>
-                <input
-                  type="radio"
-                  name={`leader-${o.code}`}
-                  checked={false}
-                  onChange={() => setExpanded(true)}
-                />
-                <span className="flex-1 text-[14px] text-typography-900">
-                  {c.leader.someoneElse}
-                </span>
-              </label>
-            )}
           </fieldset>
+        )}
+        {pickedPerson && (
           <p className="m-0 bg-[#f4f4f4] px-3 py-2.5 text-[13px] text-typography-700">
-            {c.leader.nextNamed(name)}
+            {c.leader.nextNamed(pickedPerson.name ?? "They")}
           </p>
+        )}
+        <p className="m-0 text-xs text-typography-700">
+          {l.asBackup ? c.leader.asBackup : (c.leader.why[l.decider.reason] ?? "")}
+        </p>
+      </div>
+    </Modal>
+  );
+};
+
+/**
+ * Who leads it, as one line at the top of the right column. When I may choose and nobody leads it:
+ * "Needs a leader · Suggested: <name>", with Make leader (one click) and Choose someone else (a
+ * small popup with everyone I may pick and why). Once chosen: "Led by X · Change". Otherwise: who
+ * leads it, or who we're waiting on. Who may decide is unchanged (ally-be decides).
+ */
+export const LeaderChoice: React.FC<{ opportunity: HubOpportunity }> = ({ opportunity: o }) => {
+  const l = o.leader;
+  const [popup, setPopup] = useState(false);
+  const wantsOptions = l.canChoose && (!l.current || popup);
+  const { data, isLoading } = useGetHubLeaderOptionsQuery(o.code, { skip: !wantsOptions });
+  const [choose, saving] = useChooseHubLeaderMutation();
+  const people = useMemo(() => data?.people ?? [], [data]);
+  const suggested = people.find(p => p.suggested && !p.current) ?? null;
+
+  const make = async (userId: number, name: string | null) => {
+    try {
+      await choose({ code: o.code, leaderUserId: userId }).unwrap();
+      toast.success(c.leader.done(name ?? "They"));
+      setPopup(false);
+    } catch (e) {
+      toast.error(hubErrorMessage(e, c.leader.failed));
+    }
+  };
+
+  const line = "flex flex-wrap items-center gap-x-3 gap-y-1.5 border border-solid px-4 py-3";
+  const popupEl = l.canChoose && (
+    <LeaderPopup
+      key={popup ? "open" : "closed"}
+      opportunity={o}
+      people={people}
+      loading={isLoading}
+      open={popup}
+      saving={saving.isLoading}
+      onClose={() => setPopup(false)}
+      onMake={(id, name) => void make(id, name)}
+    />
+  );
+
+  if (l.current) {
+    return (
+      <section className={`${line} border-border-light bg-white`} data-testid="opportunity-leader">
+        <span className="text-sm font-semibold text-typography-900">
+          {c.leader.led(l.current.name ?? "Someone")}
+        </span>
+        {l.canChoose && (
           <button
             type="button"
-            className="min-h-12 cursor-pointer border-0 bg-primary-500 text-[14px] text-white disabled:cursor-not-allowed disabled:opacity-50"
-            disabled={!pickedPerson || saving.isLoading}
-            onClick={() => pickedPerson && make(pickedPerson.userId, pickedPerson.name)}
+            className={`${linkButton} cursor-pointer`}
+            onClick={() => setPopup(true)}
           >
-            {c.leader.make(pickedPerson?.name ?? "them")}
+            {c.leader.changeShort}
           </button>
-          {l.current && (
-            <button
-              type="button"
-              className={`${linkButton} self-start`}
-              onClick={() => setChanging(false)}
-            >
-              {c.leader.cancel}
-            </button>
-          )}
-        </>
-      )}
-      <p className="m-0 text-xs text-typography-700">
-        {l.asBackup ? c.leader.asBackup : (c.leader.why[l.decider.reason] ?? "")}
-      </p>
+        )}
+        {l.chosenBy && (
+          <span className="basis-full text-xs text-typography-700">
+            {c.leader.chosenBy(l.chosenBy.name ?? "Someone", shortDate(l.chosenAt))}
+          </span>
+        )}
+        {popupEl}
+      </section>
+    );
+  }
+  if (!l.canChoose) {
+    return (
+      <section className={`${line} border-[#ffd7d9] bg-[#fff1f1]`} data-testid="opportunity-leader">
+        <span className="text-sm font-semibold text-[#a2191f]">{c.leader.needs}</span>
+        <span className="text-[13px] text-typography-700">{c.leader.waiting(l.decider.name)}</span>
+      </section>
+    );
+  }
+  return (
+    <section
+      aria-label={c.leader.choose}
+      className={`${line} border-[#ffd7d9] bg-[#fff1f1]`}
+      data-testid="opportunity-leader"
+    >
+      <span className="text-sm font-semibold text-[#a2191f]">
+        {suggested ? c.leader.needsSuggested(suggested.name ?? "Someone") : c.leader.needs}
+      </span>
+      <span className="flex flex-wrap items-center gap-3">
+        {suggested && (
+          <button
+            type="button"
+            className={`${primaryButton} min-h-8 cursor-pointer px-3`}
+            disabled={saving.isLoading}
+            onClick={() => void make(suggested.userId, suggested.name)}
+          >
+            {c.leader.makeLeader}
+          </button>
+        )}
+        <button
+          type="button"
+          className={`${linkButton} cursor-pointer`}
+          onClick={() => setPopup(true)}
+        >
+          {c.leader.chooseOther}
+        </button>
+      </span>
+      {popupEl}
     </section>
   );
 };
@@ -257,7 +285,7 @@ export const DocumentList: React.FC<{ opportunity: HubOpportunity }> = ({ opport
         {o.documents.map(d => (
           <li key={d.pieceKey} className="border-0 border-b border-solid border-border-light">
             <Link
-              to={hubPath.opportunityDocument(o.code, d.pieceKey)}
+              to={hubPath.opportunityPrd(o.code, d.pieceKey)}
               className="flex items-center gap-2 py-2 text-sm text-typography-900 no-underline hover:text-primary-500"
             >
               <span aria-hidden>{d.state === "locked" ? "🔒" : "○"}</span>

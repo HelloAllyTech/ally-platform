@@ -1673,6 +1673,11 @@ export const ApiEndpoints = {
     OPPORTUNITY: (code: string) => `/v1/product-hub/roadmap/${encodeURIComponent(code)}`,
     OPPORTUNITY_DOCUMENT: (code: string, pieceKey: string) =>
       `/v1/product-hub/roadmap/${encodeURIComponent(code)}/documents/${encodeURIComponent(pieceKey)}`,
+    /** The whole PRD: its sections with checks and evidence, and its Markdown. */
+    OPPORTUNITY_PRD: (code: string) => `/v1/product-hub/roadmap/${encodeURIComponent(code)}/prd`,
+    /** Add a section the idea's type leaves optional, and start its interview. */
+    IDEA_ADD_SECTION: (id: string, ideaPieceId: string) =>
+      `/v1/product-hub/ideas/${encodeURIComponent(id)}/interview/sections/${encodeURIComponent(ideaPieceId)}`,
     OPPORTUNITY_LEADER_OPTIONS: (code: string) =>
       `/v1/product-hub/roadmap/${encodeURIComponent(code)}/leader/options`,
     OPPORTUNITY_LEADER: (code: string) =>

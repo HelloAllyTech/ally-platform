@@ -192,7 +192,7 @@ export const DecisionView: React.FC<{ update: HubUpdate }> = ({ update }) => {
             {o.documents.map(d => (
               <Link
                 key={d.pieceKey}
-                to={hubPath.opportunityDocument(o.code, d.pieceKey)}
+                to={hubPath.opportunityPrd(o.code, d.pieceKey)}
                 className="flex items-center gap-2 border-0 border-t border-solid border-border-light px-4 py-2 text-typography-900 no-underline hover:bg-[#f4f4f4]"
               >
                 <LockIcon locked={d.state === "locked"} />

@@ -22,7 +22,12 @@ export const hubPath = {
   /** An Opportunity's full page (chunk 08). */
   opportunity: (code: string): string =>
     `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.roadmap}/${encodeURIComponent(code)}`,
-  /** One of an Opportunity's documents. */
+  /** An Opportunity's PRD on its own page (to share or deep-link); `section` scrolls to one. */
+  opportunityPrd: (code: string, section?: string): string =>
+    `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.roadmap}/${encodeURIComponent(code)}/prd${
+      section ? `#prd-${encodeURIComponent(section)}` : ""
+    }`,
+  /** One of an Opportunity's documents (older links: it opens the PRD at that section). */
   opportunityDocument: (code: string, pieceKey: string): string =>
     `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.roadmap}/${encodeURIComponent(code)}/documents/${encodeURIComponent(pieceKey)}`,
   idea: (id: string): string =>

@@ -44,6 +44,7 @@ export const ProductHub: React.FC = () => {
             <Route path={HUB_SEGMENTS.needsYou} element={<NeedsYouPage />} />
             <Route path={HUB_SEGMENTS.roadmap} element={<RoadmapPage />} />
             <Route path={`${HUB_SEGMENTS.roadmap}/:code`} element={<OpportunityPage />} />
+            <Route path={`${HUB_SEGMENTS.roadmap}/:code/prd`} element={<DocumentPage />} />
             <Route
               path={`${HUB_SEGMENTS.roadmap}/:code/documents/:pieceKey`}
               element={<DocumentPage />}

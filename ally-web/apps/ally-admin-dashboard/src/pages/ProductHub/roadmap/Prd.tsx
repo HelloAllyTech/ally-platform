@@ -1,0 +1,304 @@
+import React, { useState } from "react";
+
+import { Link } from "react-router-dom";
+import { toast } from "sonner";
+
+import { Tooltip } from "@ally-ui-mono/ui-shared";
+import { hubErrorMessage } from "@api/productHub";
+import {
+  type HubOpportunity,
+  type HubPrd,
+  type HubPrdSection,
+  useAddHubSectionMutation,
+  useGetHubOpportunityPrdQuery,
+} from "@api/productHubRoadmap";
+import { TooltipIcon } from "@assets";
+
+import { roadmapCopy as c, shortDate } from "../copy";
+import { hubPath } from "../hubRoutes";
+import { linkButton } from "./OpportunityParts";
+
+export const outline =
+  "min-h-10 cursor-pointer border border-solid border-[#c6c6c6] bg-white px-3.5 text-[14px] text-typography-900";
+export const outlineBlue =
+  "min-h-10 cursor-pointer border border-solid border-primary-500 bg-white px-3.5 text-[14px] text-primary-500";
+
+export const Lock: React.FC<{ locked: boolean; size?: number }> = ({ locked, size = 16 }) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke={locked ? "#198038" : "#8d8d8d"}
+    strokeWidth="1.8"
+    role="img"
+    aria-label={locked ? c.view.locked : c.view.open}
+    className="shrink-0"
+  >
+    <rect x="5" y="11" width="14" height="10" />
+    <path d={locked ? "M8 11V7a4 4 0 0 1 8 0v4" : "M8 11V7a4 4 0 0 1 7.5-2"} />
+  </svg>
+);
+
+/**
+ * The PRD's sections for an Opportunity. An older ally-be has no `prd`: its documents stand in,
+ * each needed, none addable.
+ */
+export const prdSections = (o: HubOpportunity): HubPrdSection[] =>
+  o.prd?.sections ??
+  o.documents.map(d => ({
+    pieceKey: d.pieceKey,
+    ideaPieceId: "",
+    label: d.name,
+    needed: true,
+    requirement: "required",
+    addable: false,
+    state: d.state,
+    lockedAt: d.lockedAt,
+    met: d.met,
+    total: d.total,
+    addLabel: null,
+    canAdd: false,
+  }));
+
+/** Saves the PRD as Markdown on this computer; nothing is written anywhere else. */
+export const download = (fileName: string, markdown: string) => {
+  const url = URL.createObjectURL(new Blob([markdown], { type: "text/markdown" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = fileName;
+  a.click();
+  URL.revokeObjectURL(url);
+};
+
+const copyForClaude = async (prd: HubPrd) => {
+  try {
+    await navigator.clipboard.writeText(c.doc.claudePromptPrd(prd.code, prd.title, prd.markdown));
+    toast.success(c.doc.copied);
+  } catch {
+    toast.error(c.doc.copyFailed);
+  }
+};
+
+/** Copy for Claude Code, Download and (inline) Open full page: the whole PRD, every section. */
+export const PrdActions: React.FC<{ prd: HubPrd; full?: boolean }> = ({ prd, full }) => (
+  <div className="flex flex-wrap items-center gap-2">
+    <button type="button" className={outlineBlue} onClick={() => void copyForClaude(prd)}>
+      {c.doc.copyForClaude}
+    </button>
+    <button type="button" className={outline} onClick={() => download(prd.fileName, prd.markdown)}>
+      {c.doc.download}
+    </button>
+    {!full && (
+      <Link
+        to={hubPath.opportunityPrd(prd.code)}
+        className="flex min-h-10 items-center px-2 text-[14px] text-primary-500 no-underline hover:underline"
+      >
+        {c.prd.openFull}
+      </Link>
+    )}
+  </div>
+);
+
+/** Each section's text: its checks, the evidence behind each, in the PRD's order. */
+export const PrdBody: React.FC<{ prd: HubPrd; headingLevel?: "h2" | "h3" }> = ({
+  prd,
+  headingLevel = "h3",
+}) => {
+  const H = headingLevel;
+  if (!prd.sections.length) return <p className="m-0 text-typography-700">{c.prd.none}</p>;
+  return (
+    <>
+      {prd.sections.map(s => (
+        <section
+          key={s.pieceKey}
+          id={`prd-${s.pieceKey}`}
+          className="flex scroll-mt-4 flex-col gap-3"
+          data-testid={`prd-section-${s.pieceKey}`}
+        >
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 font-sans">
+            <H className="m-0 text-[18px] font-medium text-typography-900">{s.label}</H>
+            <span className="text-xs text-typography-700">
+              {s.state === "locked" ? c.doc.lockedOn(shortDate(s.lockedAt)) : c.doc.stillOpen} ·{" "}
+              {c.prd.row(s.met, s.total, null).split(" · ")[0]}
+            </span>
+          </div>
+          {s.sections.map(k => {
+            const shown = k.evidence.filter(e => e.counts && e.grade !== "missing");
+            return (
+              <div key={k.key} className="flex flex-col gap-1.5">
+                <p className="m-0 font-sans text-[14px] font-medium text-typography-900">
+                  {k.label}
+                  {!k.required && (
+                    <span className="font-normal text-typography-700"> · {c.doc.optional}</span>
+                  )}
+                </p>
+                {shown.length === 0 ? (
+                  <p className="m-0 text-typography-700">{c.doc.nothing}</p>
+                ) : (
+                  shown.map((e, i) => (
+                    <div key={i} className="flex flex-col gap-1">
+                      {e.text && <p className="m-0">{e.text}</p>}
+                      <span className="flex flex-wrap gap-2 font-sans text-xs text-[#6f6f6f]">
+                        {(e.sourceLabel || e.sourceRef) && (
+                          <span className="bg-[#f4f4f4] px-1.5 py-0.5">
+                            {[e.sourceLabel, e.sourceRef].filter(Boolean).join(", ")}
+                          </span>
+                        )}
+                        {[e.by, shortDate(e.at)].filter(Boolean).join(" · ")}
+                      </span>
+                    </div>
+                  ))
+                )}
+              </div>
+            );
+          })}
+        </section>
+      ))}
+    </>
+  );
+};
+
+/** "Add requirements & scope": makes the section needed and starts its interview. */
+export const AddSection: React.FC<{ ideaId: string; section: HubPrdSection }> = ({
+  ideaId,
+  section: s,
+}) => {
+  const [add, adding] = useAddHubSectionMutation();
+  const run = async () => {
+    try {
+      const out = await add({ ideaId, ideaPieceId: s.ideaPieceId }).unwrap();
+      toast.success(out.started ? c.prd.added(s.label) : c.prd.addedNotStarted(s.label));
+    } catch (e) {
+      toast.error(hubErrorMessage(e, c.prd.addFailed));
+    }
+  };
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <button
+        type="button"
+        className={`${linkButton} cursor-pointer`}
+        disabled={adding.isLoading}
+        onClick={() => void run()}
+      >
+        {adding.isLoading ? c.prd.adding : s.addLabel}
+      </button>
+      <Tooltip label={c.prd.addHint} align="top">
+        <button type="button" className="inline-flex cursor-pointer items-center">
+          <TooltipIcon />
+        </button>
+      </Tooltip>
+    </span>
+  );
+};
+
+const card = "border border-solid border-border-light bg-white";
+
+/**
+ * The PRD on the Opportunity page: one row that opens in place (the section texts, then Copy for
+ * Claude Code, Download and Open full page). Under the row, one line per section with its lock and
+ * "n of m"; a section the type leaves optional shows "Add …" for who may add it.
+ */
+export const PrdRow: React.FC<{ opportunity: HubOpportunity; ideaId?: string }> = ({
+  opportunity: o,
+  ideaId,
+}) => {
+  const [open, setOpen] = useState(false);
+  const all = prdSections(o);
+  const needed = all.filter(s => s.needed);
+  const addable = all.filter(s => !s.needed && s.canAdd && s.ideaPieceId);
+  const locked = needed.filter(s => s.state === "locked").length;
+  const {
+    data: prd,
+    isLoading,
+    isError,
+    refetch,
+  } = useGetHubOpportunityPrdQuery(o.code, {
+    skip: !open,
+  });
+  return (
+    <section className={card} data-testid="opportunity-documents">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={`prd-${o.code}`}
+        onClick={() => setOpen(v => !v)}
+        className="flex w-full cursor-pointer items-center gap-3 border-0 bg-transparent px-5 py-4 text-left hover:bg-[#f4f4f4]"
+      >
+        <Lock locked={needed.length > 0 && locked === needed.length} />
+        <span className="text-[16px] font-medium text-typography-900">{c.prd.title}</span>
+        <span className="flex-1 text-[13px] text-typography-700">
+          {c.prd.sections(locked, needed.length)}
+        </span>
+        <span className="text-[13px] text-primary-500">{open ? c.prd.hide : c.prd.show}</span>
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          aria-hidden
+          className={`shrink-0 text-typography-700 transition-transform ${open ? "rotate-180" : ""}`}
+        >
+          <path d="M6 9l6 6 6-6" />
+        </svg>
+      </button>
+      <ul className="m-0 list-none p-0">
+        {needed.map(s => (
+          <li
+            key={s.pieceKey}
+            className="flex items-center gap-3 border-0 border-t border-solid border-border-light px-5 py-2.5"
+          >
+            <Lock locked={s.state === "locked"} size={14} />
+            <span className="flex-1 text-[14px] text-typography-900">{s.label}</span>
+            <span className="whitespace-nowrap text-[13px] text-typography-700">
+              {c.prd.row(s.met, s.total, s.state === "locked" ? shortDate(s.lockedAt) : null)}
+            </span>
+          </li>
+        ))}
+        {addable.map(s => (
+          <li
+            key={s.pieceKey}
+            className="flex items-center gap-3 border-0 border-t border-dashed border-border-light px-5 py-2.5"
+          >
+            <span aria-hidden className="inline-block w-3.5 text-center text-[#8d8d8d]">
+              +
+            </span>
+            <span className="flex-1 text-[14px] text-typography-700">
+              {s.label} <span className="text-xs">· {c.prd.optional}</span>
+            </span>
+            {ideaId && <AddSection ideaId={ideaId} section={s} />}
+          </li>
+        ))}
+      </ul>
+      {open && (
+        <div
+          id={`prd-${o.code}`}
+          className="flex flex-col gap-6 border-0 border-t border-solid border-border-light px-5 py-5 font-serif text-[15px] leading-[1.65] text-[#262626]"
+          data-testid="prd-expanded"
+        >
+          {isLoading && (
+            <p className="m-0 font-sans text-[14px] text-typography-700">{c.prd.loading}</p>
+          )}
+          {isError && (
+            <div className="flex items-center gap-3 font-sans text-[14px]" role="alert">
+              <span>{c.prd.failed}</span>
+              <button type="button" className={linkButton} onClick={() => refetch()}>
+                {c.retry}
+              </button>
+            </div>
+          )}
+          {prd && (
+            <>
+              <PrdBody prd={prd} />
+              <div className="font-sans">
+                <PrdActions prd={prd} />
+              </div>
+            </>
+          )}
+        </div>
+      )}
+    </section>
+  );
+};
