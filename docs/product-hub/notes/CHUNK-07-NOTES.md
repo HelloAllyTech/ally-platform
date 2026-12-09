@@ -135,3 +135,13 @@ caps.
   the same people options and toggle check.
 - Chunk 10: when the Hub goes Live, people options widen from toggle holders to Settings' people, and
   the email needs the profile opt-out (question 1).
+
+## 2026-12-09: bet decisions and failed runs on the tick
+
+- `NeedsYouRemindersService.tick` now also calls `InterviewService.restartFailedRuns()` (reaps
+  stale runs on every idea, then restarts ideas whose last run failed; cap 3 failed in a row) and
+  `remindBets()` (one reminder per open bet decision, `product_hub_bet_decisions.remindedAt`).
+- The daily email lists open bet decisions from `BetDecisionStore.heldBy`, oldest first, with the
+  owner's reason; the subject counts them ("1 decision is waiting on you…").
+- Tests: `test/needs-you.spec.ts` (bet reminder + email), `test/interview.spec.ts` ("restarting
+  failed runs on the tick").
