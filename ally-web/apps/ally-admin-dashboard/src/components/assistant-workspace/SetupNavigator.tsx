@@ -1,0 +1,185 @@
+import React, { useEffect, useState } from "react";
+
+import { useGetGoLiveChecklistQuery } from "@api";
+import { Button } from "@components/button";
+import { ButtonVariant } from "@components/types";
+
+import { WS } from "./copy";
+import { WORKSPACE_SECTIONS } from "./sections";
+
+import type { WorkspaceSection, WorkspaceSectionId } from "./sections";
+
+const N = WS.nav;
+
+/** Wide enough for navigator, centre and test side by side (OX1 §1: at 1280 it is a menu). */
+export const WORKSPACE_NAV_MIN_WIDTH = 1360;
+/** Below this, bottom tabs Setup · Copilot · Test (OX1 §1: at 390). */
+export const WORKSPACE_TABS_MAX_WIDTH = 720;
+
+export type WorkspaceLayout = "full" | "menu" | "phone";
+
+const readLayout = (): WorkspaceLayout => {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") return "full";
+  if (window.matchMedia(`(min-width: ${WORKSPACE_NAV_MIN_WIDTH}px)`).matches) return "full";
+  if (window.matchMedia(`(min-width: ${WORKSPACE_TABS_MAX_WIDTH}px)`).matches) return "menu";
+  return "phone";
+};
+
+/** Which shell the window has room for; follows resizes and zoom. */
+export const useWorkspaceLayout = (): WorkspaceLayout => {
+  const [layout, setLayout] = useState<WorkspaceLayout>(readLayout);
+  useEffect(() => {
+    if (typeof window.matchMedia !== "function") return undefined;
+    const lists = [WORKSPACE_NAV_MIN_WIDTH, WORKSPACE_TABS_MAX_WIDTH].map(w =>
+      window.matchMedia(`(min-width: ${w}px)`),
+    );
+    const onChange = () => setLayout(readLayout());
+    onChange();
+    lists.forEach(l => l.addEventListener("change", onChange));
+    return () => lists.forEach(l => l.removeEventListener("change", onChange));
+  }, []);
+  return layout;
+};
+
+export type SectionState = "done" | "needsYou" | null;
+
+/** A section needs you while one of its go-live items is not done; done once all of them are. */
+export const sectionState = (
+  section: WorkspaceSection,
+  items: { item: string; done: boolean }[] | undefined,
+): SectionState => {
+  const own = (items ?? []).filter(i => (section.checklist as string[]).includes(i.item));
+  if (!own.length) return null;
+  return own.every(i => i.done) ? "done" : "needsYou";
+};
+
+/** The first section that needs you, if any (where "Before you go live" opens). */
+export const firstNeedingYou = (
+  items: { item: string; done: boolean }[] | undefined,
+): WorkspaceSectionId | null =>
+  WORKSPACE_SECTIONS.find(s => sectionState(s, items) === "needsYou")?.id ?? null;
+
+const ICONS: Record<WorkspaceSectionId, string> = {
+  profile: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8a7 7 0 0 1 14 0",
+  exactAnswers: "M5 5h14v10H9l-4 4V5Zm4 4h6m-6 3h4",
+  knowledge: "M5 4h9a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4Zm0 13a3 3 0 0 1 3-3h9",
+  skills: "M13 3 5 14h6l-1 7 8-11h-6l1-7Z",
+  safety: "M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6l-7-3Z",
+  channels: "M4 6h16v10H8l-4 4V6Zm4 4h8",
+  settings:
+    "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm7-3 2-1-2-4-2 1-2-2V4h-4v2L9 8 7 7 5 11l2 1v0l-2 1 2 4 2-1 2 2v2h4v-2l2-2 2 1 2-4-2-1Z",
+};
+
+const Icon: React.FC<{ id: WorkspaceSectionId }> = ({ id }) => (
+  <svg
+    className="ally-ws-nav__icon"
+    viewBox="0 0 24 24"
+    width="18"
+    height="18"
+    aria-hidden="true"
+    focusable="false"
+  >
+    <path
+      d={ICONS[id]}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+);
+
+const Mark: React.FC<{ state: SectionState; locked?: boolean }> = ({ state, locked }) => (
+  <span className="ally-ws-nav__marks">
+    {state === "needsYou" && (
+      <span className="ally-ws-nav__dot" data-testid="nav-needs-you">
+        <span className="ally-sr-only">{N.state.needsYou}</span>
+      </span>
+    )}
+    {state === "done" && (
+      <span className="ally-ws-nav__done">
+        <span aria-hidden="true">✓</span>
+        <span className="ally-sr-only">{N.state.done}</span>
+      </span>
+    )}
+    {locked && (
+      <span className="ally-ws-nav__lock" data-testid="nav-locked">
+        <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true" focusable="false">
+          <path
+            d="M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6z"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinejoin="round"
+          />
+        </svg>
+        <span className="ally-sr-only">{N.state.locked}</span>
+      </span>
+    )}
+  </span>
+);
+
+/**
+ * OX1 §1: the setup navigator. Seven sections in order, each with its state mark (a dot while a
+ * go-live item there needs you, a lock on Safety). Selecting one opens it in "Edit by hand". It
+ * folds to icons (Hide setup) where there is room, and is a menu or a tab where there is not.
+ */
+export const SetupNavigator: React.FC<{
+  chatbotId: string;
+  /** The section open in Edit by hand, or null while the copilot is showing. */
+  current: string | null;
+  onSelect: (id: WorkspaceSectionId) => void;
+  collapsed?: boolean;
+  /** Absent in the menu and the phone tab, where it does not fold. */
+  onCollapse?: (collapsed: boolean) => void;
+}> = ({ chatbotId, current, onSelect, collapsed = false, onCollapse }) => {
+  const checklist = useGetGoLiveChecklistQuery(chatbotId);
+  const items = checklist.data?.items;
+  return (
+    <nav
+      className={`ally-ws-nav${collapsed ? " ally-ws-nav--collapsed" : ""}`}
+      aria-label={N.label}
+      data-testid="setup-navigator"
+    >
+      <ul className="ally-ws-nav__list">
+        {WORKSPACE_SECTIONS.map(section => {
+          const label = N.sections[section.id];
+          return (
+            <li key={section.id}>
+              <Button
+                variant={ButtonVariant.TEXT}
+                type="button"
+                className="ally-ws-nav__item"
+                aria-current={current === section.id ? "page" : undefined}
+                title={collapsed ? label : undefined}
+                onClick={() => onSelect(section.id)}
+                data-testid={`nav-${section.id}`}
+              >
+                <Icon id={section.id} />
+                <span className={collapsed ? "ally-sr-only" : "ally-ws-nav__label"}>{label}</span>
+                <Mark state={sectionState(section, items)} locked={section.locked} />
+              </Button>
+            </li>
+          );
+        })}
+      </ul>
+      {onCollapse && (
+        <Button
+          variant={ButtonVariant.TEXT}
+          type="button"
+          className="ally-ws-nav__fold"
+          aria-expanded={!collapsed}
+          title={collapsed ? N.show : undefined}
+          onClick={() => onCollapse(!collapsed)}
+          data-testid="nav-fold"
+        >
+          <span aria-hidden="true">{collapsed ? "»" : "«"}</span>
+          <span className={collapsed ? "ally-sr-only" : undefined}>
+            {collapsed ? N.show : N.hide}
+          </span>
+        </Button>
+      )}
+    </nav>
+  );
+};

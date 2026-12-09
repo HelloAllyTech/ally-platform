@@ -367,6 +367,15 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
         setPanel(null);
         setTryQuestion(undefined);
       }}
+      // OX1 U8: "Improve this answer" opens the copilot with the reply; it proposes, Approve applies.
+      onImprove={
+        copilotOn
+          ? request => {
+              setCopilotRequest(request);
+              setPanel("change");
+            }
+          : undefined
+      }
     />
   ) : panel === "engine" ? (
     <EnginePanel bot={bot} onClose={() => setPanel(null)} onTry={() => setPanel("try")} />

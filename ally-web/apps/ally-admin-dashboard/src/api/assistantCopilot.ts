@@ -1,6 +1,7 @@
 import { ApiEndpoints, HttpMethod, TAG_TYPES } from "@constants";
 import {
   AssistantChangeHistoryRow,
+  AssistantCopilotBeforeAfter,
   AssistantCopilotCatchUp,
   AssistantCopilotChange,
   AssistantCopilotThread,
@@ -26,7 +27,11 @@ export const assistantCopilotAPI = baseAPI.injectEndpoints({
     }),
 
     answerAssistantCopilotConfirmation: builder.mutation<
-      { accepted: boolean; change: AssistantCopilotChange | null },
+      {
+        accepted: boolean;
+        change: AssistantCopilotChange | null;
+        beforeAfter?: AssistantCopilotBeforeAfter;
+      },
       { chatbotId: string; confirmationId: string; accept: boolean }
     >({
       query: ({ chatbotId, confirmationId, accept }) => ({
@@ -37,6 +42,17 @@ export const assistantCopilotAPI = baseAPI.injectEndpoints({
       invalidatesTags: (_r, _e, { chatbotId }) => [
         { type: TAG_TYPES.ASSISTANT_CHANGE_HISTORY, id: chatbotId },
       ],
+    }),
+
+    // OX1 §2: the self-test after Approve. Polled while it runs.
+    getAssistantCopilotBeforeAfter: builder.query<
+      { beforeAfter: AssistantCopilotBeforeAfter | null },
+      { chatbotId: string; messageId: string; confirmationId: string }
+    >({
+      query: ({ chatbotId, messageId, confirmationId }) => ({
+        url: ApiEndpoints.ASSISTANT_COPILOT.BEFORE_AFTER(chatbotId, messageId, confirmationId),
+        method: HttpMethod.GET,
+      }),
     }),
 
     deleteAssistantCopilotMessage: builder.mutation<
@@ -110,6 +126,7 @@ export const assistantCopilotAPI = baseAPI.injectEndpoints({
 export const {
   useGetAssistantCopilotThreadQuery,
   useAnswerAssistantCopilotConfirmationMutation,
+  useGetAssistantCopilotBeforeAfterQuery,
   useDeleteAssistantCopilotMessageMutation,
   useLazyGetAssistantCopilotCatchUpQuery,
   useGetAssistantCopilotSinceLastVisitQuery,

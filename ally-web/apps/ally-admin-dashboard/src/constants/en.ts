@@ -6460,6 +6460,64 @@ export const en = {
       declined: "Not changed",
       failed: "That change couldn't be made.",
     },
+    /** OX1 §2 (TEXTS-OX1.md K7–K11, K16): after Approve it tests itself. */
+    beforeAfter: {
+      testing: (n: number) =>
+        n > 0
+          ? `Testing ${n} questions on your working copy…`
+          : "Testing questions on your working copy…",
+      heading: "Before and after, on your working copy",
+      worse: (n: number) => `${n} got worse`,
+      before: "Before",
+      after: "After",
+      written: "New question for this change",
+      verdicts: {
+        changed_as_asked: "Changed as asked",
+        better: "Better",
+        same: "Same",
+        worse: (reason: string | null) => (reason ? `Worse: ${reason}` : "Worse"),
+      },
+      noAnswer: "No answer",
+      failed: "Couldn't test this change, but it is saved. Try it in the test column.",
+    },
+    /** OX1 §5 (TEXTS-OX1.md U0–U10, X10, X11): what a test reply used. Staff only. */
+    used: {
+      label: "Used",
+      exactAnswer: (question: string) => `Exact answer · ${question}`,
+      exactAnswerPop: "Given word for word from your exact answers.",
+      page: (address: string) => `Page · ${address}`,
+      pagePop: (date: string | null) =>
+        date ? `From your website, read ${date}.` : "From your website.",
+      document: (name: string) => `Document · ${name}`,
+      documentPop: "From a document you added.",
+      list: (name: string, wrote: boolean) =>
+        `List · ${name} (${wrote ? "added a row" : "looked up"})`,
+      listPop: (name: string, wrote: boolean) =>
+        wrote ? `It added a row to ${name}.` : `It looked up ${name}. Nothing was written.`,
+      handover: "Hand-over",
+      handoverPop: (who: string) => `It handed this chat to ${who}.`,
+      handoverWho: "your team",
+      crisis: "Safety · crisis reply (fixed)",
+      crisisPop:
+        "The crisis check found a risk, so it gave Ally's fixed crisis reply with checked numbers.",
+      crisisTest: "In a real chat, your team would be alerted.",
+      rule: (name: string) => `Safety · ${name}`,
+      rulePop: "One of your safety rules shaped this reply.",
+      media: (name: string) => `Media · ${name}`,
+      mediaPop: (name: string) => `It sent ${name} from your media.`,
+      noSource: "No source · said it didn't know",
+      noSourcePop:
+        "Nothing in your exact answers, website or documents covers this, so it said it didn't know.",
+      notRecorded: "Not recorded",
+      notRecordedPop: "This reply is from before Ally recorded what it used.",
+      openIt: "Open it",
+      openPage: "Open the page",
+      openList: "Open the list",
+      seeSafety: "See Safety",
+      addAnswer: "Add the answer",
+      improve: "Improve this answer",
+      improveMessage: (reply: string) => `Improve this answer: "${reply}"`,
+    },
     tryIt: {
       button: "Try it",
       note: "Sends this question to the test pane. Uses a little credit.",
