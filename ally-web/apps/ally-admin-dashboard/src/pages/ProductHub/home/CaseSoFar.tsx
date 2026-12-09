@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useRef } from "react";
 
 import type { HubInterview } from "@api/productHubInterview";
 import { type HubCriterionState, useGetHubIdeaPiecesQuery } from "@api/productHubPieces";
@@ -10,19 +10,35 @@ import { CONFLICT_WAITING, checksLeft } from "./IdeaInterview";
 const isCase = (piece: { key?: string } | null | undefined) =>
   !piece?.key || piece.key === "opportunity_case";
 
-/** The pieces still to come after the one the page is about, in turn order. */
+/**
+ * The pieces still to come after the one the page is about, in turn order: only pieces the idea's
+ * type needs (ally-be lists only pieces an agent interviews, so nothing that isn't offered yet).
+ */
 export const upcoming = (data: HubInterview | undefined): string[] =>
   (data?.pieces ?? [])
-    .filter(x => x.id !== data?.piece?.id && x.state !== "locked" && x.status !== "now")
+    .filter(
+      x =>
+        x.id !== data?.piece?.id &&
+        x.state !== "locked" &&
+        x.status !== "now" &&
+        x.status !== "not_needed" &&
+        x.needed !== false,
+    )
     .map(x => x.name);
 
-/** Checks of this piece out with the strategy owner (chunk 09), with who has them. */
+/**
+ * Checks of this piece out with someone else, with who has them: the strategy owner on a conflict
+ * (chunk 09), or the product owner deciding an "outside the bets" answer.
+ */
 export const heldChecks = (data: HubInterview | undefined): Map<string, string> =>
-  new Map(
-    (data?.conflicts ?? [])
+  new Map([
+    ...(data?.conflicts ?? [])
       .filter(k => k.piece === data?.piece?.name && CONFLICT_WAITING.includes(k.status))
       .map(k => [k.criterionKey, k.strategyOwner ?? c.strategyOwner] as const),
-  );
+    ...(data?.betDecisions ?? [])
+      .filter(k => k.piece === data?.piece?.name && k.status === "open")
+      .map(k => [k.criterionKey, k.decider ?? c.productOwner] as const),
+  ]);
 
 /**
  * The quiet progress line under the idea's title (canvas: "The case: 3 of 7 settled · about 4
@@ -91,6 +107,16 @@ export const CaseSoFar: React.FC<{ ideaId: string; data: HubInterview | undefine
 }) => {
   const pieces = useGetHubIdeaPiecesQuery(ideaId, { skip: !data?.piece });
   const piece = pieces.data?.pieces.find(x => x.id === data?.piece?.id);
+  // The interview is polled while a pass runs, the pieces aren't: when the header's count moves
+  // (an answer graded in the background), fetch the checklist again so the two agree.
+  const settled = `${data?.piece?.id}:${data?.piece?.met}:${data?.piece?.state}`;
+  const seen = useRef(settled);
+  const { refetch, isUninitialized } = pieces;
+  useEffect(() => {
+    if (seen.current === settled) return;
+    seen.current = settled;
+    if (isUninitialized === false) void refetch();
+  }, [settled, refetch, isUninitialized]);
   if (!data?.piece || !piece)
     // The column stays, so the page doesn't jump when the interview starts (canvas: Interview).
     return (

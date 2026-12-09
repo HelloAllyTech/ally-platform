@@ -502,6 +502,16 @@ const Next: React.FC<{ data: HubInterview }> = ({ data }) => {
         {c.waitingOnStrategy(waitingOn.strategyOwner ?? c.strategyOwner)}
       </p>
     );
+  // The product owner is deciding whether it's worth doing outside the strategy bets.
+  const deciding = (data.betDecisions ?? []).find(
+    k => k.piece === data.piece?.name && k.status === "open",
+  );
+  if (!data.working && deciding)
+    return (
+      <p className="m-0 text-sm text-typography-700">
+        {c.waitingOnStrategy(deciding.decider ?? c.productOwner)}
+      </p>
+    );
   if (data.working)
     return (
       <div role="status" className="flex items-center gap-2 text-sm text-typography-700">

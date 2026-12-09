@@ -801,6 +801,7 @@ export const interviewCopy = {
     `${owner} hasn't decided yet. This check waits for their decision.`,
   conflictWithdrawn: "The strategy changed, so the question was put away.",
   strategyOwner: "the strategy owner",
+  productOwner: "the product owner",
   waitingOnStrategy: (owner: string) =>
     `Waiting for ${owner}. Nothing is needed from you until they answer.`,
   more: (n: number) => (n === 1 ? "about 1 more question" : `about ${n} more questions`),

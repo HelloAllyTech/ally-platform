@@ -55,8 +55,29 @@ export interface HubInterviewPiece {
   state: "open" | "locked";
   checks: number;
   met: number;
-  /** now: the page is about it; waiting: every open check is with the strategy owner. */
-  status: "locked" | "now" | "waiting" | "next" | "later";
+  /** Whether the idea's type needs it (null: not known yet). Older ally-be: absent. */
+  needed?: boolean | null;
+  /**
+   * now: the page is about it; waiting: every open check is with someone else; not_needed: the
+   * idea's type doesn't need it, so it is never next.
+   */
+  status: "locked" | "now" | "waiting" | "next" | "later" | "not_needed";
+}
+
+/** An "outside the strategy bets" answer the Hub product owner decides, and how it stands. */
+export interface HubBetDecision {
+  id: string;
+  piece: string | null;
+  check: string;
+  criterionKey: string;
+  /** open: waiting on the product owner; the check is held meanwhile. */
+  status: "open" | "accepted" | "declined" | "withdrawn";
+  decider: string | null;
+  decidedBy: string | null;
+  reason: string;
+  note: string | null;
+  createdAt: string;
+  decidedAt: string | null;
 }
 
 /** Chunk 09: a Strategy fit conflict sent to the strategy owner, and how it stands. */
@@ -90,6 +111,8 @@ export interface HubInterview {
   /** Chunk 09 (older ally-be: absent). */
   pieces?: HubInterviewPiece[];
   conflicts?: HubStrategyConflict[];
+  /** Older ally-be: absent. */
+  betDecisions?: HubBetDecision[];
   waitingFor: "start" | "type" | null;
   working: boolean;
   lastRun: {
