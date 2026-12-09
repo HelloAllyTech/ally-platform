@@ -242,7 +242,9 @@ export const WS = {
             ? `${field}: changed somewhere else since, so it was left waiting. Discard it, or change it again.`
             : code === "set_by_ally"
               ? `${field}: set by Ally, so it was left waiting. Discard it.`
-              : `${field}: not applied.`,
+              : code === "lever_held"
+                ? `${field}: left waiting with the rest of this setting, so it never goes live by halves.`
+                : `${field}: not applied.`,
     // COPY: needs approval
     failed: "Apply didn't finish. Nothing was lost; try again.",
     // COPY: needs approval

@@ -449,6 +449,26 @@ describe('WorkingCopyService', () => {
       expect(result.pending.map((c) => c.field)).toEqual(['instructions']);
     });
 
+    it('at $0 holds a lever whole: no half-applied rename', async () => {
+      const h = harness({
+        credits: false,
+        working: { name: 'Sunny', assistantName: 'Sunny' },
+      });
+      const result = await h.service.apply(await h.ctx());
+      expect(result.applied).toEqual([]);
+      expect(result.notApplied).toEqual(
+        expect.arrayContaining([
+          { field: 'assistantName', errorCode: 'credits_required' },
+          { field: 'name', errorCode: 'lever_held' },
+        ]),
+      );
+      expect(h.writes).toEqual([]);
+      expect(result.pending.map((c) => c.field).sort()).toEqual([
+        'assistantName',
+        'name',
+      ]);
+    });
+
     it('refuses before go-live, when edits already apply as you type', async () => {
       const h = harness({ status: ChatbotStatus.DRAFT });
       h.store.poke({ status: BotDraftStatus.ACTIVE, liveAt: null });

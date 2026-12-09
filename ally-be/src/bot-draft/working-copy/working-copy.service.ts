@@ -38,6 +38,7 @@ import {
   ownerOnlyLoosen,
   safetyWriteRule,
 } from '../../assistant-copilot/config/safety-write-rule';
+import { familyOf } from '../../assistant-copilot/config/lever-merges';
 import { can } from '../../chatbot/access/chatbot-roles';
 import { Repository } from 'typeorm';
 import { BotPageService } from '../../chatbot/bot-page/bot-page.service';
@@ -867,6 +868,10 @@ export class WorkingCopyService {
       }
     }
 
+    // 2b. Good Bots phase 1: a merged lever applies whole or not at all. A part held back (by the
+    // owner rule or credits) holds back its other parts, so people never get half a choice.
+    toApply = holdWholeLevers(toApply, notApplied);
+
     // 3. The safety check, failing closed.
     const safetyChanges = toApply.filter((c) => c.safetyRelevant);
     let warnings: { field: string; message: string }[] = [];
@@ -1084,4 +1089,27 @@ export function baseOf(live: Record<StagedField, unknown>) {
   const base: Record<string, string> = {};
   for (const field of STAGED_FIELDS) base[field] = fieldVersion(live[field]);
   return base;
+}
+
+/** Refusal code for a part held back because another part of its lever was. */
+const LEVER_HELD = 'lever_held';
+
+/**
+ * The changes to apply once every lever with a part in `notApplied` is held back whole; each part
+ * held this way is added to `notApplied` as `lever_held`.
+ */
+function holdWholeLevers<T extends { field: string }>(
+  toApply: T[],
+  notApplied: { field: string; errorCode: string }[],
+): T[] {
+  const held = new Set(
+    notApplied.map((n) => familyOf(n.field)?.main).filter(Boolean),
+  );
+  if (!held.size) return toApply;
+  return toApply.filter((change) => {
+    const lever = familyOf(change.field)?.main;
+    if (!lever || !held.has(lever)) return true;
+    notApplied.push({ field: change.field, errorCode: LEVER_HELD });
+    return false;
+  });
 }
