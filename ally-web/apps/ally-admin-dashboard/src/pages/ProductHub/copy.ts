@@ -16,8 +16,10 @@ export const hubCopy = {
   search: "Search ideas, Opportunities, people",
   searchLabel: "Search the Hub",
   /** The phone bar names the page instead of the Hub (canvas: HomeMobile, NeedsYouMobile). */
+  // Audit #17: the phone bar uses the panel's own names ("New idea" for Home, not "Ideas").
   phoneTitle: {
-    ideas: "Ideas",
+    home: "New idea",
+    idea: "Idea",
     needsYou: "Needs you",
     interviews: "Interviews",
     roadmap: "Roadmap",
@@ -50,6 +52,8 @@ export const hubCopy = {
   },
   header: {
     nav: "Product Hub",
+    // Audit #25: every Tools link leaves the Hub; the menu says so before you pick.
+    toolsLeave: "These open outside the Hub. Product Hub in the side menu brings you back.",
     home: "Ideas",
     needsYou: "Needs you",
     needsYouCount: (n: number) => (n === 1 ? "1 waiting on you" : `${n} waiting on you`),
@@ -86,7 +90,8 @@ export const hubCopy = {
       types: "Types",
       agents: "Agents",
       budget: "Budget",
-      oldRoadmap: "Old Roadmap",
+      // Audit #25: "Old Roadmap" is also the Tools link to the old Roadmap itself.
+      oldRoadmap: "Old Roadmap import",
     },
     readOnly:
       "You can look at these Settings but not change them. Ask the product owner for Settings access.",
@@ -108,9 +113,9 @@ export const hubCopy = {
     decisionsTitle: "Decisions",
     decisionsIntro: "Who decides what, once an idea becomes an Opportunity.",
     ownerPicksLeaders: "Product owner picks leaders",
-    ownerPicksLeadersOff: "Off: the idea owner picks the leader.",
+    ownerPicksLeadersOff: 'Off: "Picks an Opportunity\'s leader" below decides.',
     ownerPicksLeadersOn: (owner: string) =>
-      `On: ${owner} picks for every new Opportunity, and idea owners see a suggestion they can send.`,
+      `On: ${owner} picks for every new Opportunity, whatever "Picks an Opportunity's leader" below says, and idea owners see a suggestion they can send.`,
     readsMessages: "The Hub reads each message",
     readsMessagesOff:
       "Off: a message answers the question waiting, or starts a new idea when nothing waits.",
@@ -130,6 +135,14 @@ export const hubCopy = {
     noBackup: "No backup",
     aPerson: "A person…",
     decidedNow: (who: string) => `Right now: ${who}`,
+    // Audit #9: the switch above wins over this row while it is on.
+    leaderSwitchOn: (who: string) =>
+      `Right now: ${who}, because "Product owner picks leaders" is on.`,
+    noOneDecides: "No one decides this yet: pick a product owner or a backup.",
+    ownerNeeded: (n: number) =>
+      n === 1
+        ? "1 decision below waits on the product owner, and there isn't one."
+        : `${n} decisions below wait on the product owner, and there isn't one.`,
     expertiseTitle: "People & expertise",
     expertiseIntro:
       "Agents suggest who to pass a question to, and who could lead, from these tags.",
@@ -263,6 +276,21 @@ export const decisionLabel: Record<HubDecisionKey, string> = {
   edit_settings: "Hears proposed changes to Settings",
 };
 
+/**
+ * The name people read for a piece everywhere outside Settings: its PRD section (ally-be
+ * PRD_SECTION_LABELS). Settings shows it first, with the stored piece name beside it when they
+ * differ, so an admin can tell which piece the interview means (audit #13).
+ */
+export const PRD_SECTION_LABELS: Readonly<Record<string, string>> = {
+  idea: "Problem & evidence",
+  strategy: "Strategy fit",
+  prd: "Requirements & scope",
+};
+export const pieceShownName = (piece: { agent: string; name: string }): string => {
+  const label = PRD_SECTION_LABELS[piece.agent];
+  return label && label !== piece.name ? `${label} (${piece.name})` : piece.name;
+};
+
 export const roleLabel: Record<HubDecisionRole, string> = {
   idea_owner: "The idea owner",
   product_owner: "The product owner",
@@ -280,6 +308,22 @@ export const shortDate = (iso: string | null | undefined): string | null => {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return null;
   return d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+};
+
+/**
+ * When something happened, for a history that orders events (audit #26): today and yesterday with
+ * the time, so two events on one day read in order; older ones by date.
+ */
+export const eventWhen = (iso: string | null | undefined, now = new Date()): string | null => {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  const time = d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  if (d.toDateString() === now.toDateString()) return `Today ${time}`;
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+  if (d.toDateString() === yesterday.toDateString()) return `Yesterday ${time}`;
+  return shortDate(iso);
 };
 
 /**
@@ -866,6 +910,10 @@ export const interviewCopy = {
   more: (n: number) => (n === 1 ? "about 1 more question" : `about ${n} more questions`),
   nothingYet: "No question right now. Start again to look for what's still missing.",
   stoppedFailed: "The last pass stopped before it could ask anything.",
+  // Audit #15: a reason from the run's recorded error, and whether trying again can help.
+  stoppedUnreachable:
+    "The Hub's research service didn't answer. Trying again helps once it's back; if it keeps failing, tell an admin.",
+  stoppedError: "Something went wrong while looking into it. Trying again may help.",
   stoppedBudget: "The last pass hit its spending limit before it could ask anything.",
   startAgain: "Start again",
   /** Chunk 10f: the interview is one chat; the composer under it answers the waiting question. */
@@ -948,8 +996,12 @@ export const interviewCopy = {
   lookIntoIt: "Look into it now",
   lookIntoItHint: "I'll research it first and ask only what I can't look up.",
   needsType: "Pick a type for this idea, and I'll start looking into it.",
+  // Audit #5: it has a type, but nothing was set up for it to ask about.
+  typeWithoutPieces: (type: string) =>
+    `This idea is set as ${type}, but its pieces aren't set up yet, so there's nothing to ask about yet. Set them up under Details › Pieces.`,
   /** The side panel: what the product owner will read. */
   caseTitle: "Problem & evidence so far",
+  caseLoading: "Loading its checks…",
   caseNotYet: "What the product owner will read. Its checks appear once the interview starts.",
   pieceTitle: (piece: string) => `${piece} so far`,
   pieceIntro: (n: number) => `It locks by itself when all ${n} are settled.`,
@@ -981,6 +1033,11 @@ export const needsYouCopy = {
   sendBack: (name: string) => `Send back to ${name}`,
   notSure: "Not sure",
   notSureNote: "Anything you do know? (optional)",
+  // Audit #27: Not sure confirms, like every other action; these were hardcoded.
+  notSureSent: (owner: string) => `Sent back to ${owner} as not sure.`,
+  questionForYou: "Question for you",
+  whyYou: (why: string) => `Why you: ${why}`,
+  theIdeasOwner: "The idea's owner",
   ownWords: "Or answer in your own words",
   send: "Send",
   cancel: "Cancel",
@@ -1302,10 +1359,13 @@ export const roadmapCopy = {
     handed_over: "Handed over",
   } as Record<string, string>,
   notFound: "This Opportunity isn't on the Roadmap.",
+  notFoundCode: (code: string) => `We couldn't find ${code} on the Roadmap.`,
+  loadFailed: "Couldn't load this Opportunity.",
   doc: {
     download: "Download",
     copyForClaude: "Copy for Claude Code",
     copied: "Copied. Paste it into Claude Code.",
+    downloaded: (file: string) => `Downloaded ${file}.`,
     copyFailed: "Couldn't copy. Download it instead.",
     reopen: "Reopen…",
     onThisPage: "On this page",

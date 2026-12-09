@@ -19,6 +19,8 @@ vi.mock("@api/productHub", () => ({
   hubErrorMessage: (_e: unknown, fallback: string) => fallback,
 }));
 vi.mock("@api/productHubIdeas", () => ({
+  // Audit #24: the idea page links only ideas in my own list.
+  useGetHubIdeasQuery: () => ({ data: [] }),
   useGetHubIdeaQuery: () => ({
     data: {
       idea: {

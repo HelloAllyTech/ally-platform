@@ -462,6 +462,41 @@ describe("IdeaInterview", () => {
     await waitFor(() => expect(api.start.fn).toHaveBeenCalledWith("i1"));
   });
 
+  it("gives a failed pass a reason from its recorded error (audit #15)", () => {
+    api.view.current = view({
+      current: null,
+      lastRun: {
+        pass: "deep",
+        status: "failed",
+        error: "request to ally-ai failed: getaddrinfo ENOTFOUND",
+        outcome: null,
+        finishedAt: null,
+      },
+    });
+    render(<IdeaInterview ideaId="i1" />);
+    expect(screen.getByTestId("stop-reason").textContent).toMatch(/research service didn't answer/);
+  });
+
+  it("never asks for a type an idea already has (audit #5)", () => {
+    const idea = (type: unknown) =>
+      ({ id: "i1", title: "Quarterly report", type, area: null, state: "in_interview" }) as never;
+    api.view.current = view({ waitingFor: "type", current: null, ideaState: "in_interview" });
+    // No type: a reply works it out (chunk 10f).
+    const { unmount } = render(<IdeaInterview ideaId="i1" idea={idea(null)} />);
+    expect(screen.getByTestId("idea-not-started").textContent).toMatch(/what kind of idea/);
+    unmount();
+    // A type but no pieces: say what's actually missing.
+    render(
+      <IdeaInterview
+        ideaId="i1"
+        idea={idea({ id: "t1", key: "improvement", name: "Improvement" })}
+      />,
+    );
+    const line = screen.getByTestId("idea-not-started").textContent;
+    expect(line).toMatch(/set as Improvement, but its pieces aren't set up yet/);
+    expect(line).not.toMatch(/what kind of idea/);
+  });
+
   it("asks nothing once the case is locked", () => {
     api.view.current = view({
       piece: { id: "p1", name: "Opportunity case", state: "locked", checks: 8, met: 8 },
@@ -556,6 +591,19 @@ describe("The case so far", () => {
     shortfall: verdict === "partly_met" ? "Says who, not how many" : null,
     youAnswer: true,
     evidence,
+  });
+
+  it('says it is loading, never "not started", while the interview loads (audit #16)', () => {
+    const { unmount } = render(<CaseSoFar ideaId="i1" data={undefined} loading />);
+    expect(screen.getByTestId("case-so-far-empty").textContent).toMatch(/Loading its checks/);
+    expect(screen.getByTestId("case-so-far-empty").textContent).not.toMatch(
+      /once the interview starts/,
+    );
+    unmount();
+    render(<CaseSoFar ideaId="i1" data={undefined} />);
+    expect(screen.getByTestId("case-so-far-empty").textContent).toMatch(
+      /once the interview starts/,
+    );
   });
 
   it("shows the quiet progress line: n of m settled, and about how many more", () => {

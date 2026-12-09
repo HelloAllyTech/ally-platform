@@ -3,7 +3,7 @@ import React, { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
 import { InlineLoading } from "@ally-ui-mono/ui-shared";
-import { useGetHubIdeaQuery } from "@api/productHubIdeas";
+import { useGetHubIdeaQuery, useGetHubIdeasQuery } from "@api/productHubIdeas";
 
 import { IdeaActivity } from "../ActivityLog";
 import { homeCopy, ideaCopy as c, shortDate } from "../copy";
@@ -26,6 +26,9 @@ import { IdeaPieces } from "./IdeaPieces";
 export const IdeaPage: React.FC = () => {
   const { id = "" } = useParams();
   const { data, isLoading, isError, error, refetch } = useGetHubIdeaQuery(id, { skip: !id });
+  // Only my own ideas open for me: another owner's linked idea is plain text, not a dead end
+  // (audit #24). The same list the Roadmap panel reads, so no extra request.
+  const mine = new Set((useGetHubIdeasQuery(null).data ?? []).map(i => i.id));
   const interview = useInterview(id, !id || !data);
   const [details, setDetails] = useState(false);
 
@@ -168,12 +171,16 @@ export const IdeaPage: React.FC = () => {
                   <ul className="m-0 flex list-none flex-col gap-1 p-0">
                     {links.map(l => (
                       <li key={l.id} className="line-clamp-3 break-words text-sm" title={l.title}>
-                        <IdeaLink
-                          idea={{ id: l.id, title: l.title } as never}
-                          className="text-primary-500 no-underline hover:underline"
-                        >
-                          {l.title}
-                        </IdeaLink>
+                        {mine.has(l.id) ? (
+                          <IdeaLink
+                            idea={{ id: l.id, title: l.title } as never}
+                            className="text-primary-500 no-underline hover:underline"
+                          >
+                            {l.title}
+                          </IdeaLink>
+                        ) : (
+                          <span className="text-typography-900">{l.title}</span>
+                        )}
                         <span className="text-typography-700">
                           {" "}
                           · {l.ownerName ?? homeCopy.someone}
@@ -203,7 +210,7 @@ export const IdeaPage: React.FC = () => {
             <IdeaInterview ideaId={idea.id} idea={idea} opportunityCode={code} similar={similar} />
           </div>
           <div className="hidden min-w-0 max-w-[320px] flex-[1_1_280px] md:block lg:sticky lg:top-0">
-            <CaseSoFar ideaId={idea.id} data={interview.data} />
+            <CaseSoFar ideaId={idea.id} data={interview.data} loading={interview.isLoading} />
           </div>
         </div>
       </div>

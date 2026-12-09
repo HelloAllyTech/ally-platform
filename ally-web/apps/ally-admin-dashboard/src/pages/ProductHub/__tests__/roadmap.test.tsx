@@ -9,6 +9,8 @@ const api = vi.hoisted(() => ({
   roadmap: { current: undefined as unknown },
   roadmapError: { current: false },
   opportunity: { current: undefined as unknown },
+  opportunityError: { current: undefined as undefined | { status: unknown } },
+  refetchOpportunity: vi.fn(),
   doc: { current: undefined as unknown },
   prd: { current: undefined as unknown },
   prdSkipped: { current: [] as boolean[] },
@@ -48,10 +50,14 @@ vi.mock("@api/productHubRoadmap", () => ({
     refetch: vi.fn(),
   }),
   useGetHubOpportunityQuery: () => ({
-    data: api.opportunity.current,
+    // RTK keeps `data` from the last code; the page must read `currentData` (audit #2).
+    data: api.opportunity.current ?? opportunity(),
+    currentData: api.opportunityError.current ? undefined : api.opportunity.current,
     isLoading: false,
-    isError: false,
-    refetch: vi.fn(),
+    isFetching: false,
+    isError: !!api.opportunityError.current,
+    error: api.opportunityError.current,
+    refetch: api.refetchOpportunity,
   }),
   useGetHubOpportunityDocumentQuery: () => ({
     data: api.doc.current,
@@ -267,6 +273,8 @@ beforeEach(() => {
   api.roadmap.current = undefined;
   api.roadmapError.current = false;
   api.opportunity.current = opportunity();
+  api.opportunityError.current = undefined;
+  api.refetchOpportunity.mockReset();
   api.doc.current = undefined;
   api.prd.current = prdDoc();
   api.prdSkipped.current = [];
@@ -358,6 +366,27 @@ describe("Roadmap feed", () => {
 });
 
 describe("An Opportunity's page", () => {
+  it("never shows another Opportunity under a code it couldn't find, and offers no retry (audit #2, #4)", () => {
+    api.opportunityError.current = { status: 404 };
+    renderAt("/product-hub/roadmap/OPP-0999");
+    expect(screen.getByTestId("opportunity-error").textContent).toBe(
+      "We couldn't find OPP-0999 on the Roadmap.",
+    );
+    expect(screen.queryByText("Faster session notes")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+  });
+
+  it("calls a failed load a failed load, and lets me try again (audit #4)", () => {
+    api.opportunityError.current = { status: "FETCH_ERROR" };
+    renderAt("/product-hub/roadmap/OPP-0142");
+    expect(screen.getByTestId("opportunity-error").textContent).toBe(
+      "Couldn't load this Opportunity.",
+    );
+    expect(screen.queryByText(/isn't on the Roadmap/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(api.refetchOpportunity).toHaveBeenCalled();
+  });
+
   it("lets the chooser pick someone else, and shows the server's refusal", async () => {
     api.choose.mockReturnValue({
       unwrap: () =>
@@ -384,7 +413,8 @@ describe("An Opportunity's page", () => {
     expect(api.choose).toHaveBeenCalledWith({ code: "OPP-0142", leaderUserId: 4 });
     // Chunk 10d: Stage, Details and Build & ship replace "Thanks to"; who raised it is in Details.
     expect(screen.getByTestId("opportunity-details").textContent).toContain("Asha Rao");
-    expect(screen.getByText(/^Became an Opportunity/)).toBeTruthy();
+    // Its history is Activity's alone, not repeated under the Decision log (audit #26).
+    expect(screen.queryByText(/^Became an Opportunity/)).toBeNull();
   });
 
   it("shows who we're waiting on, and asks nothing, when I don't choose", () => {
@@ -485,6 +515,13 @@ describe("A document", () => {
     await waitFor(() => expect(writeText).toHaveBeenCalled());
     expect(writeText.mock.calls[0][0]).toContain("This is the PRD for OPP-0142");
     expect(writeText.mock.calls[0][0]).toContain("### Problem & evidence");
+    // Only the person who raised it can open the idea: nobody else is offered a dead end (#24).
+    expect(screen.queryByText("Reopen…")).toBeNull();
+  });
+
+  it("offers Reopen to the person who raised it", () => {
+    api.me.current = 1;
+    renderAt("/product-hub/roadmap/OPP-0142/prd");
     expect(screen.getByText("Reopen…").getAttribute("href")).toContain("/ideas/i1");
   });
 

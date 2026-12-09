@@ -744,6 +744,13 @@ export const OldRoadmap: React.FC<{ canEdit: boolean; cap?: number }> = ({ canEd
     }
   };
 
+  // A dry run to review comes before any copy (audit #8): until one has finished, "Bring them
+  // over" isn't offered and its panel's "Review the dry run below" has nothing to point at. Once
+  // anything was brought over, the panel stays so it can be refreshed.
+  const reviewable = (runs ?? []).some(run => run.status !== "running" && run.status !== "failed");
+  const showImport =
+    !!importState && (!!importState.imported || !!importState.latest || reviewable);
+
   let body: React.ReactNode;
   if (!canEdit) {
     body = (
@@ -779,7 +786,11 @@ export const OldRoadmap: React.FC<{ canEdit: boolean; cap?: number }> = ({ canEd
     // Before the first copy, the dry run's own bar carries "Bring them over"; after, the panel's
     // Refresh does.
     const firstBring =
-      importState && !importState.imported && importState.latest?.status !== "running" ? (
+      importState &&
+      !importState.imported &&
+      importState.latest?.status !== "running" &&
+      runs[0].status !== "running" &&
+      runs[0].status !== "failed" ? (
         <Button kind="primary" onClick={onImport} disabled={importing}>
           {c.bringOverButton}
         </Button>
@@ -799,7 +810,7 @@ export const OldRoadmap: React.FC<{ canEdit: boolean; cap?: number }> = ({ canEd
         )}
       </div>
       <p className="m-0 text-[14px] leading-normal text-typography-700">{c.intro}</p>
-      {canEdit && importState && (
+      {canEdit && showImport && importState && (
         <ImportPanel state={importState} onStart={onImport} starting={importing} />
       )}
       {body}

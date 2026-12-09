@@ -663,6 +663,16 @@ const HubLine: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <div className={`${agentBubble} text-sm text-typography-700`}>{children}</div>
 );
 
+/** A failed pass's recorded error, as one line a person can act on (audit #15). */
+export const stopReason = (error: string | null | undefined): string | null => {
+  if (!error) return null;
+  return /ally-ai|ENOTFOUND|ECONNREFUSED|ECONNRESET|ETIMEDOUT|timed? ?out|fetch failed|socket hang up|50[234]/i.test(
+    error,
+  )
+    ? c.stoppedUnreachable
+    : c.stoppedError;
+};
+
 /** What the chat ends with: the question, a pass running, who it waits for, or why it stopped. */
 const Next: React.FC<{ data: HubInterview; opportunityCode?: string | null }> = ({
   data,
@@ -694,10 +704,16 @@ const Next: React.FC<{ data: HubInterview; opportunityCode?: string | null }> = 
           <span className="text-typography-700">{c.working}</span>
         </div>
       );
-    case "stopped":
+    case "stopped": {
+      const reason = data.lastRun?.status === "failed" ? stopReason(data.lastRun.error) : null;
       return (
         <div className="flex flex-wrap items-center gap-3">
           <p className="m-0 text-sm text-typography-900">{status.why}</p>
+          {reason && (
+            <p className="m-0 basis-full text-sm text-typography-700" data-testid="stop-reason">
+              {reason}
+            </p>
+          )}
           <button
             type="button"
             className={secondaryButton}
@@ -712,6 +728,7 @@ const Next: React.FC<{ data: HubInterview; opportunityCode?: string | null }> = 
           </button>
         </div>
       );
+    }
     default:
       return null;
   }
@@ -749,7 +766,8 @@ const NotUnderWay: React.FC<{ data: HubInterview; idea?: HubIdea }> = ({ data, i
   if (data.waitingFor === "type")
     return (
       <div data-testid="idea-not-started" className={agentBubble}>
-        {c.needsTypeSays}
+        {/* Audit #5: with a type already, what's missing is its pieces, not a type. */}
+        {idea?.type ? c.typeWithoutPieces(idea.type.name) : c.needsTypeSays}
       </div>
     );
   return null;

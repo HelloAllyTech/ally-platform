@@ -75,7 +75,7 @@ describe("Hub Settings: tabs as the canvas draws them", () => {
   it("offers only the sections that exist: no Agents or Budget yet", () => {
     open("people");
     const nav = screen.getByRole("navigation");
-    expect(nav.textContent).toBe("People & decisionsPieces & criteriaTypesOld Roadmap");
+    expect(nav.textContent).toBe("People & decisionsPieces & criteriaTypesOld Roadmap import");
     expect(within(nav).getAllByRole("link")).toHaveLength(4);
   });
 
@@ -84,6 +84,63 @@ describe("Hub Settings: tabs as the canvas draws them", () => {
     expect(screen.queryByRole("columnheader", { name: "Open questions" })).toBeNull();
     expect(screen.queryByRole("columnheader", { name: "Leading" })).toBeNull();
     expect(screen.queryByText(/Coming soon/)).toBeNull();
+  });
+});
+
+describe("Hub Settings: decisions nobody can make (audit #9)", () => {
+  const withNoOwner = (ownerAssignsLeaders = false) => {
+    const base = hubSettingsFixture();
+    api.settings.current = {
+      ...base,
+      general: { ...base.general, productOwner: null, ownerAssignsLeaders },
+      decisions: [
+        ...base.decisions,
+        {
+          key: "edit_settings",
+          allowedRoles: ["product_owner"],
+          holder: { kind: "role", role: "product_owner", person: null },
+          backup: null,
+          effectiveHolder: { kind: "role", role: "product_owner", person: null },
+          updatedAt: null,
+          updatedBy: null,
+        },
+      ],
+    };
+    return render(
+      <MemoryRouter initialEntries={["/product-hub/settings/people"]}>
+        <Routes>
+          <Route path="/product-hub/settings/*" element={<HubSettings />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+  };
+
+  it("flags a decision held by the product owner, with no backup, while there is none", () => {
+    withNoOwner();
+    expect(screen.getByTestId("hub-decision-nobody-edit_settings").textContent).toBe(
+      "No one decides this yet: pick a product owner or a backup.",
+    );
+    // The idea owner always exists: that row is fine.
+    expect(screen.queryByTestId("hub-decision-nobody-assign_leader")).toBeNull();
+    expect(screen.getByTestId("hub-owner-needed").textContent).toMatch(/1 decision below waits/);
+  });
+
+  it("flags nothing with a product owner", () => {
+    open("people");
+    expect(screen.queryByTestId(/hub-decision-nobody-/)).toBeNull();
+    expect(screen.queryByTestId("hub-owner-needed")).toBeNull();
+  });
+
+  it("says which control decides the leader: the switch wins while it is on", () => {
+    withNoOwner();
+    expect(screen.getByText(/below decides/)).toBeTruthy();
+  });
+});
+
+describe("Hub Settings: one name per piece (audit #13)", () => {
+  it("names a piece as the rest of the Hub does, with its Settings name beside it", () => {
+    open("criteria");
+    expect(screen.getAllByText("Problem & evidence (Opportunity case)").length).toBeGreaterThan(0);
   });
 });
 

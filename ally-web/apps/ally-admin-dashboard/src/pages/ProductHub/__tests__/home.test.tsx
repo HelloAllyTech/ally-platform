@@ -511,6 +511,8 @@ describe("Hub Home", () => {
     expect(within(card).getByText(/I saved it, but couldn't read it just now/)).toBeTruthy();
     expect((within(card).getByLabelText("Type") as HTMLSelectElement).value).toBe("");
     expect(within(card).getByText("No area yet")).toBeTruthy();
+    // Nothing was found: no empty "What I found" heading (audit #15).
+    expect(screen.queryByText("What I found")).toBeNull();
 
     api.edit.fn.mockReturnValue(
       resolved(idea({ type: { id: "t-bug", key: "bug", name: "Bug" }, area: null })),

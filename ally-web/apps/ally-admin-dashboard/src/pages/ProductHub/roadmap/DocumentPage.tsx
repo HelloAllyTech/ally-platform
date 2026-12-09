@@ -6,6 +6,7 @@ import { useGetHubOpportunityPrdQuery, useGetHubOpportunityQuery } from "@api/pr
 
 import { roadmapCopy as c, shortDate } from "../copy";
 import { hubPath } from "../hubRoutes";
+import { useHubSignedIn } from "../useHubSignedIn";
 import { linkButton } from "./OpportunityParts";
 import { Lock, PrdActions, PrdBody } from "./Prd";
 
@@ -21,7 +22,12 @@ const asideHead = "m-0 mb-2 text-[14px] font-semibold uppercase text-typography-
 export const DocumentPage: React.FC = () => {
   const { code = "", pieceKey = "" } = useParams();
   const { hash } = useLocation();
-  const { data: o } = useGetHubOpportunityQuery(code, { skip: !code });
+  const { currentData: o } = useGetHubOpportunityQuery(code, { skip: !code });
+  // Reopen goes to the idea's page, which only the person who raised it can open (audit #24).
+  const { userId } = useHubSignedIn();
+  const raiser = o?.shapedBy.people.find(p => p.raisedIt);
+  const reopenHref =
+    o && raiser && userId !== null && raiser.userId === userId ? hubPath.idea(o.ideaId) : null;
   const {
     data: prd,
     isLoading,
@@ -53,9 +59,9 @@ export const DocumentPage: React.FC = () => {
               {c.prd.title}
             </h1>
             {prd && <PrdActions prd={prd} full />}
-            {o && (
+            {reopenHref && (
               <Link
-                to={hubPath.idea(o.ideaId)}
+                to={reopenHref}
                 className="flex min-h-10 items-center px-2 text-[14px] text-typography-700 no-underline"
               >
                 {c.doc.reopen}

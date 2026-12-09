@@ -14,7 +14,14 @@ import {
   useUpdateHubPieceMutation,
 } from "@api/productHub";
 
-import { agentLabel, hubCopy, personName, requirementLabel, shortDate } from "../copy";
+import {
+  agentLabel,
+  hubCopy,
+  personName,
+  pieceShownName,
+  requirementLabel,
+  shortDate,
+} from "../copy";
 import { hubPath } from "../hubRoutes";
 import { CheckDialog, CriteriaEditor, DraftCriterion } from "./CriteriaEditor";
 import { keyFromName, runHubSave } from "./feedback";
@@ -142,7 +149,7 @@ const PieceDetail: React.FC<{
     >
       <div className="flex flex-wrap items-center gap-3">
         <h3 className="m-0 flex-auto text-lg font-medium">
-          {piece.name}
+          {pieceShownName(piece)}
           {piece.archived && (
             <span className="ml-2 text-[14px] font-normal text-typography-700">· {c.archived}</span>
           )}
@@ -319,7 +326,7 @@ export const PiecesSettings: React.FC<{ settings: HubSettings; readOnly: boolean
                   }`}
                 >
                   <span className="line-clamp-3 min-w-0 break-words" title={piece.name}>
-                    {piece.name}
+                    {pieceShownName(piece)}
                   </span>
                   <span
                     className="shrink-0 font-normal text-typography-700"

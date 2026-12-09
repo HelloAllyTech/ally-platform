@@ -13,7 +13,7 @@ import type { RoadmapItemDetail } from "@types";
 
 import { useGetRoadmapItemQuery, usePatchRoadmapItemMutation } from "../../../api/roadmapV2";
 import { OpportunityActivity } from "../ActivityLog";
-import { listCopy, parityCopy as p, roadmapCopy as c, shortDate } from "../copy";
+import { homeCopy, listCopy, parityCopy as p, roadmapCopy as c, shortDate } from "../copy";
 import { hubPath } from "../hubRoutes";
 import { useHubSignedIn } from "../useHubSignedIn";
 import {
@@ -63,7 +63,7 @@ const DecisionLog: React.FC<{ o: HubOpportunity }> = ({ o }) => {
           key={`${d.at}-${i}`}
           className={`${row} text-[14px] leading-normal text-typography-900`}
         >
-          <strong className="font-medium">{d.name ?? "Someone"}</strong> · {d.answer}{" "}
+          <strong className="font-medium">{d.name ?? homeCopy.someone}</strong> · {d.answer}{" "}
           <span className="text-typography-700">
             · {[d.piece, shortDate(d.at)].filter(Boolean).join(" · ")}
           </span>
@@ -78,17 +78,7 @@ const DecisionLog: React.FC<{ o: HubOpportunity }> = ({ o }) => {
           {all ? c.decisions.fewer : c.decisions.all(o.answersCount)}
         </button>
       )}
-      {o.log.length > 0 && (
-        <ul className={`m-0 flex list-none flex-col gap-1 ${row} text-xs text-[#6f6f6f]`}>
-          {o.log.map((e, i) => (
-            <li key={`${e.at}-${i}`}>
-              {[c.history[e.kind] ?? e.kind, e.actor?.name, shortDate(e.at)]
-                .filter(Boolean)
-                .join(" · ")}
-            </li>
-          ))}
-        </ul>
-      )}
+      {/* What happened to it is in Activity below: one history, not two (audit #26). */}
     </section>
   );
 };
@@ -99,7 +89,17 @@ const DecisionLog: React.FC<{ o: HubOpportunity }> = ({ o }) => {
  * thanks.
  */
 export const OpportunityView: React.FC<{ code: string }> = ({ code }) => {
-  const { data: o, isLoading, isError, refetch } = useGetHubOpportunityQuery(code, { skip: !code });
+  // `currentData`, not `data`: RTK keeps the last code's result while a new one loads or fails,
+  // and the page must never draw another Opportunity under this address (audit #2).
+  const {
+    currentData: o,
+    isFetching,
+    isError,
+    error,
+    refetch,
+  } = useGetHubOpportunityQuery(code, { skip: !code });
+  // Only a 404 means it isn't there; anything else is a load that failed and may work again (#4).
+  const missing = (error as { status?: unknown } | undefined)?.status === 404;
   const { userId } = useHubSignedIn();
   // An imported Opportunity: its old Roadmap item is the one source of truth (chunk 10d). Someone
   // without an old Roadmap role can't read it there; they read the Hub's copy of it, read-only.
@@ -114,16 +114,22 @@ export const OpportunityView: React.FC<{ code: string }> = ({ code }) => {
 
   return (
     <div className="flex w-full flex-col gap-5 px-6 pb-8 pt-4" data-testid="opportunity-page">
-      {isLoading && <p className="m-0 text-[14px] text-typography-700">{c.loading}</p>}
+      {!o && !isError && isFetching && (
+        <p className="m-0 text-[14px] text-typography-700">{c.loading}</p>
+      )}
       {isError && (
         <div className="flex items-center gap-3 text-[14px]" role="alert">
-          <span>{c.notFound}</span>
-          <button type="button" className={linkButton} onClick={() => refetch()}>
-            {c.retry}
-          </button>
+          <span data-testid="opportunity-error">
+            {missing ? c.notFoundCode(code) : c.loadFailed}
+          </span>
+          {!missing && (
+            <button type="button" className={linkButton} onClick={() => refetch()}>
+              {c.retry}
+            </button>
+          )}
         </div>
       )}
-      {o && (
+      {o && !isError && (
         <OpportunityBody
           o={o}
           item={item}

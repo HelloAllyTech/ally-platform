@@ -67,7 +67,8 @@ export const FirstReply: React.FC<{
         {(changing || needsType) && <IdeaFacts idea={idea} onChange={onFacts} />}
         {needsType && <p className="m-0 text-sm text-typography-700">{c.needsType}</p>}
 
-        {(found.length > 0 || similar.length > 0 || (!data?.working && !needsType)) && (
+        {/* Never an empty "What I found" (audit #15). */}
+        {(found.length > 0 || similar.length > 0) && (
           <div className="flex flex-col gap-2">
             <div className="text-xs font-semibold text-typography-700">{c.found}</div>
             {found.length > 0 && (

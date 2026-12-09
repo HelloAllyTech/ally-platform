@@ -42,7 +42,9 @@ vi.mock("@api/productHub", () => ({
 vi.mock("@api/productHubRoadmap", () => ({
   useGetHubOpportunityQuery: () => ({
     data: api.opportunity.current,
+    currentData: api.opportunity.current,
     isLoading: false,
+    isFetching: false,
     isError: false,
     refetch: vi.fn(),
   }),

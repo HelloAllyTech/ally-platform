@@ -68,7 +68,9 @@ export const download = (fileName: string, markdown: string) => {
   a.href = url;
   a.download = fileName;
   a.click();
-  URL.revokeObjectURL(url);
+  // Not at once: Safari and Firefox can cancel a download whose URL is revoked straight away.
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  toast.success(c.doc.downloaded(fileName));
 };
 
 const copyForClaude = async (prd: HubPrd) => {

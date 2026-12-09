@@ -18,7 +18,8 @@ const phoneTitle = (path: string) => {
   if (path.includes("/product-hub/interviews")) return t.interviews;
   if (path.includes("/roadmap")) return t.roadmap;
   if (path.includes("/settings")) return t.settings;
-  return t.ideas;
+  if (path.includes("/ideas/")) return t.idea;
+  return t.home;
 };
 
 const c = hubCopy.header;
@@ -94,6 +95,9 @@ const ToolsMenu: React.FC<{ links: ReturnType<typeof hubToolLinks> }> = ({ links
           aria-label={c.tools}
           className="fixed right-4 z-20 mt-1 min-w-[200px] border border-border-light bg-white py-1 text-sm text-typography-900 shadow-lg"
         >
+          <li role="none" className="px-4 pb-1.5 pt-2 text-xs text-typography-700">
+            {c.toolsLeave}
+          </li>
           {links.map(link => (
             <li key={link.key} role="none">
               <Link
@@ -103,6 +107,9 @@ const ToolsMenu: React.FC<{ links: ReturnType<typeof hubToolLinks> }> = ({ links
                 className="block px-4 py-2.5 text-typography-900 no-underline hover:bg-gray-100"
               >
                 {link.label}
+                <span aria-hidden className="ml-1 text-typography-700">
+                  ↗
+                </span>
               </Link>
             </li>
           ))}
@@ -132,7 +139,8 @@ export const HubHeader: React.FC<{ needsYouCount?: number; onMenu?: () => void }
   const me = useHubSignedIn();
   // On an idea the phone bar names the idea (canvas: InterviewMobile); the page has it cached.
   const ideaId = /\/product-hub\/ideas\/([^/?#]+)/.exec(pathname)?.[1] ?? "";
-  const { data: idea } = useGetHubIdeaQuery(ideaId, { skip: !ideaId });
+  // `currentData`: once skipped (another page) the query still holds the last idea (audit #10).
+  const { currentData: idea } = useGetHubIdeaQuery(ideaId, { skip: !ideaId });
 
   return (
     <header

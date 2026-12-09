@@ -108,10 +108,12 @@ const restsOn = (k: HubCriterionState): string | null => {
  * with someone (a passed card, or the strategy owner on a conflict), or open, with what a settled
  * one rests on. It reads chunk 05's pieces, so it always matches the lock rule.
  */
-export const CaseSoFar: React.FC<{ ideaId: string; data: HubInterview | undefined }> = ({
-  ideaId,
-  data,
-}) => {
+export const CaseSoFar: React.FC<{
+  ideaId: string;
+  data: HubInterview | undefined;
+  /** The interview is still loading: say so, never "not started" (audit #16). */
+  loading?: boolean;
+}> = ({ ideaId, data, loading = false }) => {
   const pieces = useGetHubIdeaPiecesQuery(ideaId, { skip: !data?.piece });
   const piece = pieces.data?.pieces.find(x => x.id === data?.piece?.id);
   // The interview is polled while a pass runs, the pieces aren't: when the header's count moves
@@ -124,6 +126,8 @@ export const CaseSoFar: React.FC<{ ideaId: string; data: HubInterview | undefine
     seen.current = settled;
     if (isUninitialized === false) void refetch();
   }, [settled, refetch, isUninitialized]);
+  const stillLoading =
+    loading || (!!data?.piece && !piece && (pieces.isLoading || pieces.isFetching));
   if (!data?.piece || !piece)
     // The column stays, so the page doesn't jump when the interview starts (canvas: Interview).
     return (
@@ -133,7 +137,9 @@ export const CaseSoFar: React.FC<{ ideaId: string; data: HubInterview | undefine
         className="flex flex-col gap-1 border border-border-light bg-white px-4 py-3.5"
       >
         <h2 className="m-0 text-sm font-semibold text-typography-900">{c.caseTitle}</h2>
-        <p className="m-0 text-xs text-typography-700">{c.caseNotYet}</p>
+        <p className="m-0 text-xs text-typography-700">
+          {stillLoading ? c.caseLoading : c.caseNotYet}
+        </p>
       </aside>
     );
 

@@ -15,6 +15,7 @@ const LONG =
   "Need for easier access to quiz scores for funders, so programme managers can send each funder the cohort results they ask for at renewal without exporting spreadsheets by hand";
 
 vi.mock("@api/productHubIdeas", () => ({
+  useGetHubIdeasQuery: () => ({ data: [] }),
   useGetHubIdeaQuery: () => ({
     data: {
       idea: {

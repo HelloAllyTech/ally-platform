@@ -1,6 +1,6 @@
 import React from "react";
 
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -198,6 +198,18 @@ describe("NeedsYouPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
     await waitFor(() =>
       expect(api.answer.fn).toHaveBeenCalledWith({ questionId: "q1", answer: "Over 20 minutes" }),
+    );
+  });
+
+  it("confirms Not sure, like every other action (audit #27)", async () => {
+    api.data.current = page([item()]);
+    renderPage("/product-hub/needs-you?q=q1");
+    fireEvent.click(screen.getByRole("button", { name: "Not sure" }));
+    const panel = screen.getByText("Anything you do know? (optional)").parentElement!;
+    fireEvent.click(within(panel).getByRole("button", { name: "Send" }));
+    await waitFor(() => expect(api.notSure.fn).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith("Sent back to Asha Rao as not sure."),
     );
   });
 

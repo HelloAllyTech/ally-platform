@@ -142,8 +142,8 @@ const Question: React.FC<{
   const [notSure, sendingNotSure] = useNotSureHeldQuestionMutation();
   const busy = answering.isLoading || sendingNotSure.isLoading;
   const fail = (e: unknown) => toast.error(hubErrorMessage(e, c.failed));
-  const owner = item.owner.name ?? "The idea's owner";
-  const passer = item.from.name ?? "Someone";
+  const owner = item.owner.name ?? c.theIdeasOwner;
+  const passer = item.from.name ?? c.someone;
   const ago = c.ago(item.heldSince);
   const send = () =>
     answer({ questionId: item.id, answer: text.trim() })
@@ -188,11 +188,11 @@ const Question: React.FC<{
             </div>
           )}
           <article
-            aria-label="Question for you"
+            aria-label={c.questionForYou}
             data-testid="product-hub-held-question"
             className="flex flex-col gap-3 border border-solid border-primary-500 bg-white p-[18px]"
           >
-            <div className="text-xs font-semibold text-[#0043ce]">Why you: {item.whyYou}</div>
+            <div className="text-xs font-semibold text-[#0043ce]">{c.whyYou(item.whyYou)}</div>
             <h2 className="m-0 text-[18px] font-medium leading-[1.4] text-typography-900">
               {item.question.text}
             </h2>
@@ -273,6 +273,7 @@ const Question: React.FC<{
                   onClick={() =>
                     notSure({ questionId: item.id, note: note.trim() || undefined })
                       .unwrap()
+                      .then(() => toast.success(c.notSureSent(passer)))
                       .catch(fail)
                   }
                 >
