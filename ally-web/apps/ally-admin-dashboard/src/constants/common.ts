@@ -1665,6 +1665,8 @@ export const ApiEndpoints = {
       questionId: string,
       action: "people" | "pass" | "send-back" | "answer" | "not-sure" | "skip",
     ) => `/v1/product-hub/needs-you/questions/${encodeURIComponent(questionId)}/${action}`,
+    NEEDS_YOU_BET_DECISION: (decisionId: string, action: "accept" | "decline") =>
+      `/v1/product-hub/needs-you/decisions/${encodeURIComponent(decisionId)}/${action}`,
     // Opportunities on the Hub's Roadmap (chunk 08).
     ROADMAP: "/v1/product-hub/roadmap",
     OPPORTUNITY: (code: string) => `/v1/product-hub/roadmap/${encodeURIComponent(code)}`,

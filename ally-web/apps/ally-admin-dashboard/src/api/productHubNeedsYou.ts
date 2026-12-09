@@ -77,8 +77,21 @@ export interface HubUpdate {
   createdAt: string;
 }
 
+/** A Strategy fit answer "worth doing outside the strategy bets", waiting on the product owner. */
+export interface HubHeldBetDecision {
+  id: string;
+  ideaId: string;
+  ideaTitle: string;
+  ownerName: string | null;
+  criterionKey: string;
+  reason: string;
+  createdAt: string;
+}
+
 export interface HubNeedsYou {
   items: HubNeedsYouItem[];
+  /** Older ally-be: absent. */
+  betDecisions?: HubHeldBetDecision[];
   secondsPerCard: number;
   updates: HubUpdate[];
   unread: number;

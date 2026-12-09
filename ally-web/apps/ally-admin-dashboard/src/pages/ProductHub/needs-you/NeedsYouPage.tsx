@@ -104,7 +104,7 @@ export const NeedsYouPage: React.FC = () => {
             onSkip={() => go(NEEDS_QUESTION_PARAM, (items[index + 1] ?? items[0]).id)}
             onDone={() => after(open.id)}
           />
-        ) : items.length || data.updates.length ? (
+        ) : items.length || data.updates.length || data.betDecisions?.length ? (
           <NeedsOverview data={data} />
         ) : (
           <AllClear />

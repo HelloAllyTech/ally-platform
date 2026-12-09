@@ -5,6 +5,7 @@ import { Link } from "react-router-dom";
 import type { HubNeedsYou, HubNeedsYouItem } from "@api/productHubNeedsYou";
 
 import { ComingSoonTag } from "../ComingSoon";
+import { BetDecisions } from "./BetDecisions";
 import { needsYouCopy as c } from "../copy";
 import { hubPath } from "../hubRoutes";
 import { initialsOf } from "../useHubSignedIn";
@@ -116,7 +117,8 @@ export const NeedsOverview: React.FC<{ data: HubNeedsYou }> = ({ data }) => {
   const back = data.items.filter(i => i.sentBack);
   const decisions = data.updates.filter(isDecision);
   const updates = data.updates.filter(u => !isDecision(u));
-  const waiting = data.items.length + decisions.length;
+  const bets = data.betDecisions ?? [];
+  const waiting = data.items.length + decisions.length + bets.length;
 
   return (
     <div data-testid="needs-overview" className="flex max-w-[1240px] flex-col gap-7">
@@ -138,6 +140,11 @@ export const NeedsOverview: React.FC<{ data: HubNeedsYou }> = ({ data }) => {
           {back.map(i => (
             <QuestionCard key={i.id} item={i} first={false} />
           ))}
+        </Section>
+      )}
+      {bets.length > 0 && (
+        <Section title={c.bet.title}>
+          <BetDecisions decisions={bets} />
         </Section>
       )}
       {decisions.length > 0 && (

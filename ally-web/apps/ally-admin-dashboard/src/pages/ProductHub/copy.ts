@@ -913,6 +913,21 @@ export const needsYouCopy = {
     answerOrPass: "Answer it, or pass it on",
     locked: "Every piece is locked",
   },
+  bet: {
+    title: "Outside the strategy bets",
+    question: (idea: string) =>
+      `"${idea}" doesn't name a strategy bet. Accept it as worth doing outside the bets?`,
+    why: (owner: string) => `${owner}'s reason:`,
+    theOwner: "The idea's owner",
+    accept: "Accept: worth doing outside the bets",
+    decline: "Decline: it should name a bet",
+    sendDecline: "Send decline",
+    noteLabel: "Why it should name a bet (optional)",
+    notePlaceholder: "Optional: which bet it might serve, or what's missing",
+    accepted: "Accepted. The interview carries on.",
+    declined: "Declined. The owner will be asked to name a bet.",
+    failed: "Couldn't record your decision. Try again.",
+  },
   decision: {
     title: (code: string) => `Pick a leader for ${code}`,
     locked: (ago: string) => `every piece locked ${ago}`,
