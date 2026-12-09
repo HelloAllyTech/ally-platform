@@ -373,6 +373,56 @@ describe('CaptureService', () => {
     });
   });
 
+  describe("the first reply in a Not started note's chat (chunk 10f)", () => {
+    it('"go" starts it and adds nothing to the words', async () => {
+      const { service } = setup();
+      const { idea } = await service.capture(ME, { words: WORDS });
+      const out = await service.startFromChat(ME, idea.id, ' Go! ');
+      expect(out.idea).toMatchObject({ state: 'in_interview', words: WORDS });
+      expect(out.pickedType).toBeNull();
+    });
+
+    it('adds anything else they say to the words, so research reads it', async () => {
+      const { service } = setup();
+      const { idea } = await service.capture(ME, { words: WORDS });
+      const out = await service.startFromChat(
+        ME,
+        idea.id,
+        'Mostly the KHPT trainers, monthly.',
+      );
+      expect(out.idea.words).toBe(
+        `${WORDS}\n\nMostly the KHPT trainers, monthly.`,
+      );
+      expect(out.idea.state).toBe('in_interview');
+    });
+
+    it('picks the likely type when it has none, and says which', async () => {
+      const { service, store, understander } = setup();
+      const { idea } = await service.capture(ME, { words: WORDS });
+      await store.update(idea.id, { typeId: null });
+      understander.understand.mockClear();
+      const out = await service.startFromChat(ME, idea.id, 'go');
+      expect(understander.understand).toHaveBeenCalledTimes(1);
+      expect(out.pickedType).toBe(out.idea.type?.name);
+      expect(out.idea.type).not.toBeNull();
+    });
+
+    it('keeps a type it already has, and refuses a closed note', async () => {
+      const { service, store, understander } = setup();
+      const { idea } = await service.capture(ME, { words: WORDS });
+      understander.understand.mockClear();
+      expect(
+        (await service.startFromChat(ME, idea.id, 'go')).pickedType,
+      ).toBeNull();
+      expect(understander.understand).not.toHaveBeenCalled();
+      const second = await service.capture(ME, { words: WORDS });
+      await store.update(second.idea.id, { state: 'closed' });
+      await expect(
+        service.startFromChat(ME, second.idea.id, 'go'),
+      ).rejects.toBeInstanceOf(BadRequestException);
+    });
+  });
+
   it('never starts an interview on a closed idea', async () => {
     const { service, store } = setup();
     const { idea } = await service.capture(ME, { words: WORDS });

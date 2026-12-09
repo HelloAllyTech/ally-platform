@@ -44,7 +44,10 @@ export interface LinkRow {
 }
 
 export type IdeaPatch = Partial<
-  Pick<IdeaRow, 'state' | 'title' | 'typeId' | 'area' | 'readyForInterviewAt'>
+  Pick<
+    IdeaRow,
+    'state' | 'title' | 'typeId' | 'area' | 'readyForInterviewAt' | 'words'
+  >
 >;
 
 /** Every read and write capture makes. Writes go only to `product_hub_ideas` and `_idea_links`. */

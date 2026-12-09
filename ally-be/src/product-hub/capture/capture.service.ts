@@ -90,6 +90,9 @@ export interface CaptureResult {
 }
 
 const NOT_FOUND = "We couldn't find that idea.";
+/** A first reply that only says to begin adds nothing to the idea's words (chunk 10f). */
+const JUST_GO = /^(go|go ahead|start|ok|okay|yes|sure)[.! ]*$/i;
+
 const CLOSED =
   'This idea is closed. It stays here for reference and asks nothing.';
 
@@ -370,6 +373,73 @@ export class CaptureService {
       userId,
     );
     return this.reread(userId, id);
+  }
+
+  /**
+   * Chunk 10f: the first reply in a Not started note's chat starts it. Anything the owner adds
+   * (not just "go") joins the idea's words, so research and the interview read it. An idea with
+   * no type gets the likely one (the capture understander, within its daily cap) and the reply
+   * says which. Also used when an interview waits only for a type. Returns the type it picked.
+   */
+  async startFromChat(
+    userId: number,
+    id: string,
+    words: string,
+    now: Date = new Date(),
+  ): Promise<{ idea: IdeaView; pickedType: string | null }> {
+    const row = await this.mustOwn(userId, id);
+    if (row.state === 'closed') throw new BadRequestException(CLOSED);
+    const said = (words ?? '').trim();
+    const adds = said && !JUST_GO.test(said);
+    const combined = adds ? `${row.words}\n\n${said}` : row.words;
+    if (adds) await this.store.update(id, { words: combined }, userId);
+    let pickedType: string | null = null;
+    if (!row.typeId) {
+      const used = await this.store.understandCallsSince(
+        userId,
+        istDayStart(now),
+      );
+      if (used < CAPTURE_LIMITS.DAILY_UNDERSTAND_CAP) {
+        const types = await this.store.currentTypes();
+        try {
+          const answer = await this.understander.understand({
+            words: combined,
+            types,
+            areas: await this.store.areas(),
+            ideaId: id,
+          });
+          const checked = checkUnderstanding(answer.text, types);
+          if (checked.typeId) {
+            pickedType =
+              types.find((t) => t.id === checked.typeId)?.name ?? null;
+            await this.store.update(
+              id,
+              {
+                typeId: checked.typeId,
+                area: row.area ? undefined : (checked.area ?? undefined),
+                understanding: {
+                  called: true,
+                  model: answer.model,
+                  answer: answer.text,
+                },
+              },
+              userId,
+            );
+          }
+        } catch (error) {
+          this.logger.warn(
+            `[PRODUCT_HUB_CAPTURE] type pick failed idea=${id}: ${
+              (error as Error)?.message ?? error
+            }`,
+          );
+        }
+      }
+    }
+    const idea =
+      row.state === 'not_started'
+        ? await this.startInterview(userId, id, now)
+        : await this.reread(userId, id);
+    return { idea, pickedType };
   }
 
   /** "Link it as evidence": point this idea at an earlier Hub idea. */
