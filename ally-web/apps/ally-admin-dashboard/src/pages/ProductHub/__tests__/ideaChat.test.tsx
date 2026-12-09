@@ -44,6 +44,7 @@ vi.mock("@api/productHubIdeas", () => ({
   useStartHubIdeaFromChatMutation: () => [api.startFromChat, { isLoading: false }],
   useHubIdeaActionMutation: () => [api.action, { isLoading: false }],
   useLinkHubIdeaMutation: () => [vi.fn(), { isLoading: false }],
+  useDeleteHubIdeaMutation: () => [vi.fn(), { isLoading: false }],
   useHubDictateMutation: () => [vi.fn(), { isLoading: false }],
 }));
 vi.mock("@api/productHubInterview", () => ({

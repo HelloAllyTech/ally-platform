@@ -724,6 +724,16 @@ export const ideaCopy = {
   noSimilar: "No earlier ideas look similar.",
   notFound: "We couldn't find that idea.",
   loadFailed: "Couldn't load this idea.",
+  /** Chunk 10i: the owner deletes a note for good, from the ⋯ beside Details. */
+  remove: {
+    menu: "Delete note",
+    title: "Delete this note?",
+    body: "Its chat, answers and pieces are removed for good. This can't be undone.",
+    cancel: "Cancel",
+    confirm: "Delete",
+    done: "Note deleted",
+    failed: "Couldn't delete this note.",
+  },
   /** The idea page as one conversation (canvas: Ideas · interview open). */
   cardSoFar: "The card so far",
   /** The header button that opens the idea's words, what it understood, its pieces, what's linked

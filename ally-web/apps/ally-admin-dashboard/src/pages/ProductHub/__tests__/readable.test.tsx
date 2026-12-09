@@ -16,6 +16,7 @@ const LONG =
 
 vi.mock("@api/productHubIdeas", () => ({
   useGetHubIdeasQuery: () => ({ data: [] }),
+  useDeleteHubIdeaMutation: () => [vi.fn(), { isLoading: false }],
   useGetHubIdeaQuery: () => ({
     data: {
       idea: {
