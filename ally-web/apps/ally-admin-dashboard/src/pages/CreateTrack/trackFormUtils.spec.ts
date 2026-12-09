@@ -835,4 +835,31 @@ describe("cloneSectionWithNewIds", () => {
     expect(copy.items[0].title).toBe("A");
     expect(section.items[0].localId).toBe("i1");
   });
+
+  it("drops serverIds so a duplicate never re-sends the original's ids", () => {
+    const section = {
+      localId: "s1",
+      serverId: "srv-s1",
+      title: "Intro",
+      description: "",
+      items: [{ localId: "i1", serverId: "srv-i1", type: "ARTICLE", title: "A" }],
+    } as any;
+    const copy = cloneSectionWithNewIds(section);
+    expect(copy.serverId).toBeUndefined();
+    expect(copy.items[0].serverId).toBeUndefined();
+    expect(section.items[0].serverId).toBe("srv-i1");
+  });
+
+  it("keeps serverIds when asked, for restoring a deleted section", () => {
+    const section = {
+      localId: "s1",
+      serverId: "srv-s1",
+      title: "Intro",
+      description: "",
+      items: [{ localId: "i1", serverId: "srv-i1", type: "ARTICLE", title: "A" }],
+    } as any;
+    const copy = cloneSectionWithNewIds(section, { keepServerIds: true });
+    expect(copy.serverId).toBe("srv-s1");
+    expect(copy.items[0].serverId).toBe("srv-i1");
+  });
 });
