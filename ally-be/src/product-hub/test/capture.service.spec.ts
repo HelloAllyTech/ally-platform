@@ -154,6 +154,33 @@ const WORDS =
   'Trainers keep asking how to get quiz scores out for their funder reports. They screenshot it.';
 
 describe('CaptureService', () => {
+  it("shows an imported idea the old item's full title when the import shortened it (chunk 10d)", async () => {
+    const full = `${'Coaching rubric presets for the most common competencies '.repeat(3)}so managers stop hand-building rubrics`;
+    const { service, store } = setup();
+    const made = await service.capture(ME, { words: WORDS });
+    const views = jest.fn(async () => new Map([['OPP-0823', { title: full }]]));
+    const withLink = new CaptureService(store, { understand: jest.fn() }, {
+      views,
+    } as never);
+    const row = store.rows[0];
+    row.oldRoadmapCode = 'OPP-0823';
+    row.title = `${full.slice(0, 119)}…`;
+    expect((await withLink.detail(ME, made.idea.id)).idea.title).toBe(full);
+
+    // A title the import kept whole, or a pointer to an app user's report, is never replaced.
+    row.title = 'An app user’s report (OPP-0823)';
+    expect((await withLink.detail(ME, made.idea.id)).idea.title).toBe(
+      row.title,
+    );
+    // Nor when the old read fails: the stored title still answers.
+    row.title = `${full.slice(0, 119)}…`;
+    views.mockRejectedValueOnce(new Error('down'));
+    expect((await withLink.detail(ME, made.idea.id)).idea.title).toBe(
+      row.title,
+    );
+    expect(views).toHaveBeenCalledTimes(2);
+  });
+
   it('saves the words as an idea and returns what was understood', async () => {
     const { service, store, understander } = setup();
     const result = await service.capture(ME, {

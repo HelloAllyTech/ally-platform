@@ -3,6 +3,7 @@ import {
   Inject,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { LoggerService } from 'src/logger/logger.service';
 import {
@@ -33,6 +34,10 @@ import {
   CAPTURE_UNDERSTANDER,
   type CaptureUnderstanderPort,
 } from './capture.understander';
+import {
+  OLD_ROADMAP_LINK,
+  type OldRoadmapLinkPort,
+} from '../opportunities/old-roadmap-link';
 
 export interface IdeaView {
   id: string;
@@ -101,6 +106,9 @@ export class CaptureService {
     @Inject(CAPTURE_STORE) private readonly store: CaptureStorePort,
     @Inject(CAPTURE_UNDERSTANDER)
     private readonly understander: CaptureUnderstanderPort,
+    @Optional()
+    @Inject(OLD_ROADMAP_LINK)
+    private readonly oldLink?: OldRoadmapLinkPort,
   ) {}
 
   async options(): Promise<{ types: TypeOption[]; areas: string[] }> {
@@ -234,7 +242,7 @@ export class CaptureService {
         ? await this.store.opportunityCodeOf(id)
         : null;
     return {
-      idea: this.view(idea, types),
+      idea: await this.withFullOldTitle(userId, this.view(idea, types), idea),
       /** Its Opportunity, while it is one: the closing card and the header chip link to it. */
       opportunity: code ? { code } : null,
       links: links.map((l) => ({
@@ -426,6 +434,34 @@ export class CaptureService {
       throw new NotFoundException(NOT_FOUND);
     }
     return row;
+  }
+
+  /**
+   * Chunk 10d: the import kept at most 120 characters of an old Roadmap title, ending in "…". The
+   * old row is the source of truth, so an imported idea shortened that way shows the old item's
+   * full title. Only a shortened title is replaced: an app user's report keeps its pointer title.
+   */
+  private async withFullOldTitle(
+    userId: number,
+    view: IdeaView,
+    row: IdeaRow,
+  ): Promise<IdeaView> {
+    const code = row.oldRoadmapCode;
+    if (!code || !this.oldLink || !view.title.endsWith('…')) return view;
+    try {
+      const old = (await this.oldLink.views(userId, [code])).get(
+        code.toUpperCase(),
+      );
+      const kept = view.title.slice(0, -1).trimEnd();
+      return old?.title && old.title.startsWith(kept)
+        ? { ...view, title: old.title }
+        : view;
+    } catch (err) {
+      this.logger.info(
+        `[PRODUCT_HUB_IDEA] old title unavailable for ${code}: ${(err as Error).message}`,
+      );
+      return view;
+    }
   }
 
   private view(row: IdeaRow, types: TypeOption[]): IdeaView {
