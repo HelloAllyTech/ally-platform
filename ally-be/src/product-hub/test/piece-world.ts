@@ -105,6 +105,7 @@ export class World {
     ideaId: string;
     status: string;
     holderUserId: number | null;
+    ideaPieceId?: string;
   }[] = [];
   moves: { questionId: string; kind: string; fromUserId: number | null }[] = [];
   notifications: NewNotification[] = [];
@@ -398,6 +399,43 @@ export class MemoryOpportunityTx implements OpportunityTx {
           fromUserId: holder,
         });
         out.push({ questionId: c.id, holderUserId: holder });
+      }
+    }
+    return out;
+  }
+  async withdrawLockedPieceCards() {
+    const locked = new Set(
+      this.w.ideaPieces
+        .filter((p) => p.ideaId === this.ideaId && p.state === 'locked')
+        .map((p) => p.id),
+    );
+    const out: {
+      questionId: string;
+      holderUserId: number;
+      ideaPieceId: string;
+    }[] = [];
+    for (const c of this.w.cards.filter(
+      (c) =>
+        c.ideaId === this.ideaId &&
+        !!c.ideaPieceId &&
+        locked.has(c.ideaPieceId) &&
+        (c.status === 'asked' || c.status === 'passed'),
+    )) {
+      const was = c.status;
+      const holder = c.holderUserId;
+      c.status = 'withdrawn';
+      c.holderUserId = null;
+      if (was === 'passed' && holder != null) {
+        this.w.moves.push({
+          questionId: c.id,
+          kind: 'withdrawn',
+          fromUserId: holder,
+        });
+        out.push({
+          questionId: c.id,
+          holderUserId: holder,
+          ideaPieceId: c.ideaPieceId!,
+        });
       }
     }
     return out;

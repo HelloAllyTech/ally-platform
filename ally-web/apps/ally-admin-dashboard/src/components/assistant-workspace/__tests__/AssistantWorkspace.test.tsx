@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AssistantWorkspace, essentialsFrom } from "../AssistantWorkspace";
+import { SECTION_SCREENS } from "../sections";
 
 const state = vi.hoisted(() => ({
   history: [] as Record<string, unknown>[],
@@ -52,6 +53,14 @@ vi.mock("@components/knowledge-book", () => ({
   ),
   WorkingIndicator: () => <p>Organising into chapters</p>,
 }));
+// The wired section screens have their own tests; here they are stubs.
+vi.mock("../sections/ExactAnswersScreen", () => ({
+  ExactAnswersScreen: () => <div data-testid="exact-answers-screen" />,
+}));
+vi.mock("../sections/GapsScreen", () => ({
+  GapsScreen: () => <div data-testid="gaps-screen" />,
+}));
+
 vi.mock("@api", () => {
   const field = (name: string, value: unknown, group = "personality") => ({
     name,
@@ -130,9 +139,10 @@ vi.mock("@api", () => {
   };
 });
 
-const media = { matches: true };
+const media = { matches: true, byQuery: null as null | ((query: string) => boolean) };
 beforeEach(() => {
   media.matches = true;
+  media.byQuery = null;
   state.history = [];
   undoSpy.calls = [];
   kb.enabled = false;
@@ -142,9 +152,9 @@ beforeEach(() => {
   window.localStorage.clear();
   vi.stubGlobal(
     "matchMedia",
-    vi.fn(() => ({
+    vi.fn((query: string) => ({
       get matches() {
-        return media.matches;
+        return media.byQuery ? media.byQuery(query) : media.matches;
       },
       addEventListener: () => undefined,
       removeEventListener: () => undefined,
@@ -168,28 +178,34 @@ const show = () =>
     />,
   );
 
-describe("AssistantWorkspace (book plan P6)", () => {
-  it("starts a new author on copilot and test, with the form as a strip", () => {
+describe("AssistantWorkspace (book plan P6, OX1 shell)", () => {
+  it("starts on the copilot in the centre, the setup navigator left and the test right", () => {
     show();
+    expect(screen.getByTestId("setup-navigator")).toBeTruthy();
     expect(screen.getByRole("region", { name: "Copilot" })).toBeTruthy();
     expect(screen.getByRole("region", { name: "Test" })).toBeTruthy();
-    expect(screen.queryByRole("region", { name: "Form" })).toBeNull();
-    const strip = screen.getByTestId("form-strip");
-    expect(strip.textContent).toContain("4 of 5 essentials done");
-    expect(strip.textContent).toContain("3 things left to add");
-    expect(strip.textContent).toContain("Before you go live (1)");
+    expect(screen.getByRole("radio", { name: "Copilot" }).getAttribute("aria-checked")).toBe(
+      "true",
+    );
+    expect(screen.queryByTestId("registry-form")).toBeNull();
+    expect(screen.queryByTestId("form-strip")).toBeNull();
   });
 
-  it("Open form adds the form as a third pane and remembers it for this person", () => {
+  it("a section in the navigator opens Edit by hand with that section's fields only", () => {
     show();
-    fireEvent.click(screen.getByTestId("open-form"));
-    expect(screen.getByRole("region", { name: "Form" })).toBeTruthy();
-    expect(screen.queryByTestId("form-strip")).toBeNull();
-    expect(JSON.parse(window.localStorage.getItem("ally.workspace.open.7") as string)).toEqual([
-      "form",
-      "copilot",
-      "test",
-    ]);
+    fireEvent.click(screen.getByTestId("nav-profile"));
+    expect(screen.getByRole("radio", { name: "Edit by hand" }).getAttribute("aria-checked")).toBe(
+      "true",
+    );
+    expect(screen.getByTestId("nav-profile").getAttribute("aria-current")).toBe("page");
+    const form = screen.getByTestId("registry-form");
+    expect(form.textContent).toContain("Greeting");
+    expect(form.textContent).not.toContain("languages");
+    expect(form.querySelector("nav")).toBeNull();
+    expect(screen.getByText("Who you are and when people can reach you.")).toBeTruthy();
+    // The switch goes back to the copilot.
+    fireEvent.click(screen.getByRole("radio", { name: "Copilot" }));
+    expect(screen.queryByTestId("registry-form")).toBeNull();
   });
 
   it("shows the Working indicator while a document is read", () => {
@@ -197,14 +213,22 @@ describe("AssistantWorkspace (book plan P6)", () => {
     expect(screen.getByText(/Reading Handbook\.pdf/)).toBeTruthy();
   });
 
-  it("gives a phone tabs, copilot first", () => {
+  it("gives a phone bottom tabs Setup · Copilot · Test, on the copilot", () => {
     media.matches = false;
     show();
-    expect(screen.getAllByRole("tab").map(t => t.textContent)).toEqual(["Copilot", "Test", "Form"]);
+    expect(screen.getAllByRole("tab").map(t => t.textContent)).toEqual([
+      "Setup",
+      "Copilot",
+      "Test",
+    ]);
     expect(screen.getByRole("tabpanel", { name: "Copilot" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: "Setup" }));
+    fireEvent.click(screen.getByTestId("nav-safety"));
+    expect(screen.getByRole("tabpanel", { name: "Setup" })).toBeTruthy();
+    expect(screen.getByTestId("edit-by-hand").getAttribute("data-section")).toBe("safety");
   });
 
-  it("toasts a change made elsewhere with Undo, chips it in the strip and notes it in the test pane", () => {
+  it("toasts a change made elsewhere with Undo and notes it in the test pane", () => {
     const { rerender } = show();
     state.history = [
       {
@@ -241,14 +265,13 @@ describe("AssistantWorkspace (book plan P6)", () => {
     });
     expect(screen.getByTestId("change-toast").textContent).toContain("Greeting updated");
     expect(screen.getByTestId("preview-note").textContent).toContain("Greeting updated");
-    expect(screen.getByRole("button", { name: "Greeting updated" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     expect(undoSpy.calls).toEqual([{ chatbotId: "bot", eventId: "e9" }]);
   });
 });
 
 describe("AssistantWorkspace with the knowledge book (P3 in P6)", () => {
-  const openForm = () => fireEvent.click(screen.getByTestId("open-form"));
+  const openForm = () => fireEvent.click(screen.getByTestId("nav-knowledge"));
 
   it("without the book: the caller's sources list in the knowledge slot and the old indicator", () => {
     show();
@@ -358,6 +381,62 @@ describe("AssistantWorkspace polish (book P8)", () => {
       );
     });
     expect(dispatched.actions).toContainEqual({ type: "invalidate-book", id: "bot" });
+  });
+});
+
+describe("AssistantWorkspace shell (OX1 §1)", () => {
+  it("at 1280 the navigator is a menu button that opens it", () => {
+    media.byQuery = q => !q.includes("1360");
+    show();
+    expect(screen.queryByTestId("setup-navigator")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Open setup menu" }));
+    expect(screen.getByTestId("setup-menu")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("nav-channels"));
+    expect(screen.queryByTestId("setup-menu")).toBeNull();
+    expect(screen.getByTestId("edit-by-hand").getAttribute("data-section")).toBe("channels");
+  });
+
+  it("Hide setup folds the navigator to icons and remembers it for this person", () => {
+    show();
+    fireEvent.click(screen.getByRole("button", { name: "Hide setup" }));
+    expect(window.localStorage.getItem("ally.workspace.nav.7")).toBe("1");
+    expect(screen.getByRole("button", { name: "Show setup" })).toBeTruthy();
+  });
+
+  it("a section with its own screen shows it; exact answers opens its own screen", () => {
+    show();
+    fireEvent.click(screen.getByTestId("nav-exactAnswers"));
+    expect(screen.getByTestId("exact-answers-screen")).toBeTruthy();
+    expect(screen.queryByTestId("registry-form")).toBeNull();
+    const own = SECTION_SCREENS.skills;
+    SECTION_SCREENS.skills = ({ chatbotId }) => <p data-testid="own-screen">{chatbotId}</p>;
+    try {
+      fireEvent.click(screen.getByTestId("nav-skills"));
+      expect(screen.getByTestId("own-screen").textContent).toBe("bot");
+      expect(screen.queryByTestId("registry-form")).toBeNull();
+    } finally {
+      SECTION_SCREENS.skills = own;
+    }
+  });
+
+  it("the Safety section carries Before you go live", () => {
+    render(
+      <AssistantWorkspace
+        chatbotId="bot"
+        canEdit
+        live={false}
+        testPane={<p>test pane</p>}
+        goLive={<p data-testid="go-live">go live</p>}
+        todoCount={3}
+        hasSources
+        askTest={() => true}
+        onConfigChanged={() => undefined}
+      />,
+    );
+    fireEvent.click(screen.getByTestId("nav-profile"));
+    expect(screen.queryByTestId("go-live")).toBeNull();
+    fireEvent.click(screen.getByTestId("nav-safety"));
+    expect(screen.getByTestId("go-live")).toBeTruthy();
   });
 });
 

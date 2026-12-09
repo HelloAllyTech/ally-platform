@@ -86,7 +86,7 @@ export const PassPanel: React.FC<{
                   <span className="text-[15px] text-typography-900">
                     {p.name ?? `#${p.userId}`}
                   </span>
-                  <span className="min-w-0 truncate text-xs text-typography-700">
+                  <span className="min-w-0 break-words text-xs text-typography-700">
                     {[p.tags.length ? c.pass.tagged(p.tags) : null, countsWord(p)]
                       .filter(Boolean)
                       .join(" · ")}

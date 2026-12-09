@@ -9,6 +9,7 @@ import {
   leaderDecider,
   opportunityMove,
   opportunityReady,
+  prdSectionLabel,
   type LeaderDecider,
 } from './opportunities.rules';
 import {
@@ -118,9 +119,10 @@ export class OpportunityGenerator implements OpportunityHook {
     const idea = await tx.idea();
     if (!idea) return;
     if (idea.state !== 'in_interview' && idea.state !== 'opportunity') return;
-    if (opts.generateOnly && idea.state !== 'in_interview') return;
     const pieces = await tx.pieces();
     const otx = tx.opportunity();
+    await this.withdrawSettled(otx, idea.id, pieces);
+    if (opts.generateOnly && idea.state !== 'in_interview') return;
     const existing = await otx.find();
     const move = opportunityMove({
       ideaState: idea.state,
@@ -223,6 +225,38 @@ export class OpportunityGenerator implements OpportunityHook {
     }
     this.logger.info(
       `[PRODUCT_HUB_OPPORTUNITY] ${move} idea=${idea.id} code=${code} opportunity=${opportunityId}`,
+    );
+  }
+
+  /**
+   * Audit #6: a card still out on a piece that has locked asks for work nobody needs. It is
+   * withdrawn in the same transaction, and whoever held it is told (only Hub holders; rule 9).
+   */
+  private async withdrawSettled(
+    otx: ReturnType<PieceTx['opportunity']>,
+    ideaId: string,
+    pieces: { id: string; pieceName: string; pieceAgent: string }[],
+  ): Promise<void> {
+    const cards = await otx.withdrawLockedPieceCards();
+    if (!cards.length) return;
+    const title = await otx.ideaTitle();
+    for (const card of cards) {
+      if (!(await this.hasHub(card.holderUserId))) continue;
+      const p = pieces.find((x) => x.id === card.ideaPieceId);
+      const piece = p
+        ? prdSectionLabel(p.pieceAgent, p.pieceName)
+        : 'Its piece';
+      await otx.notify({
+        userId: card.holderUserId,
+        kind: 'withdrawn',
+        ideaId,
+        questionId: card.questionId,
+        actorUserId: null,
+        text: `No longer needed: ${piece} on "${title}" is complete. Thanks for your help.`,
+      });
+    }
+    this.logger.info(
+      `[PRODUCT_HUB_OPPORTUNITY] withdrew_settled idea=${ideaId} cards=${cards.length}`,
     );
   }
 

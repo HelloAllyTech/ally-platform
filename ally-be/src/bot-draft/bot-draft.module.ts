@@ -45,6 +45,8 @@ import { SourcesService } from './home/sources.service';
 import { HomeListsService } from './home/home-lists.service';
 import { WhatsAppModule } from '../whatsapp/whatsapp.module';
 import { ScorecardController } from './scorecard/scorecard.controller';
+import { GapsController } from './gaps/gaps.controller';
+import { GapsService } from './gaps/gaps.service';
 import { ScorecardService } from './scorecard/scorecard.service';
 import { ChatbotMessageFeedback } from '../chatbot/entity/chatbot-message-feedback.entity';
 import { CRAWL_LEARNER } from './crawl/site-crawl.service';
@@ -107,6 +109,7 @@ import { BotDraftService } from './service/bot-draft.service';
     // Stage 9: safety pack releases (Ally curators).
     SafetyPackReleaseController,
     ScorecardController,
+    GapsController,
     TemplateController,
     // Assistants admin → Templates (Ally staff).
     TemplateAdminController,
@@ -127,6 +130,7 @@ import { BotDraftService } from './service/bot-draft.service';
     SourcesService,
     HomeListsService,
     ScorecardService,
+    GapsService,
     CheckupService,
     DraftCheckupService,
     CheckupCasesService,
@@ -161,6 +165,8 @@ import { BotDraftService } from './service/bot-draft.service';
     SiteCrawlService,
     AssistantHomeService,
     WorkingCopyService,
+    // OX1 P1a: the copilot's set_test_questions runs through it.
+    CheckupCasesService,
     // SS1 S10: the template upgrade runs the checkup again.
     CheckupService,
   ],

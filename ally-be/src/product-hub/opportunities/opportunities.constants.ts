@@ -13,11 +13,27 @@ export const OPPORTUNITY_EVENT_KINDS = [
   'returned',
   'leader_chosen',
   'leader_changed',
+  // Chunk 10d: a Hub-born Opportunity's lifecycle and details.
+  'stage_set',
+  'released',
+  'not_pursuing',
+  'reopened',
+  'archived',
+  'unarchived',
+  'details_edited',
+  'leader_removed',
+  'handed_over',
 ] as const;
 export type OpportunityEventKind = (typeof OPPORTUNITY_EVENT_KINDS)[number];
 
 /** What the feed shows in its Status column (code decides, from the row). */
-export const FEED_STATUSES = ['needs_leader', 'led', 'revisiting'] as const;
+export const FEED_STATUSES = [
+  'needs_leader',
+  'led',
+  'revisiting',
+  // Chunk 10d: Released, Not pursuing or Archived with nobody leading it; it asks for no leader.
+  'settled',
+] as const;
 export type FeedStatus = (typeof FEED_STATUSES)[number];
 
 /** The piece whose evidence makes the case paragraph and the "Shaped by" line. */
@@ -35,6 +51,14 @@ export const OPPORTUNITY_LIMITS = {
    * so this must cover the whole Roadmap: the old Roadmap copy alone brought 482 (chunk 10a).
    */
   FEED_MAX: 2000,
+  /** Chunk 10d: comments shown on a Hub-born Opportunity, a comment's length, its @mentions. */
+  COMMENTS_MAX: 500,
+  COMMENT_MAX: 4000,
+  MENTIONS_MAX: 20,
+  /** The Not pursuing reason: the old Roadmap's decline reason cap (REVIEW_REASON_MAX). */
+  REASON_MAX: 300,
+  /** A Hub-born title: the Hub idea's title column (an imported one uses the old Roadmap's cap). */
+  TITLE_MAX: 120,
   /** Characters of the case paragraph before it is cut at a sentence. */
   CASE_MAX: 900,
   /** Latest decisions shown in the preview, and on the page. */

@@ -524,6 +524,29 @@ export async function mockAssistantHome(
     }
     // GR1: Settings → Safety rules (the pack's rules and the owner's own), as ally-be answers.
     if (path === `${base}/safety-rules` && method === "GET") return json(route, SAFETY_RULES);
+    // OX1 §6: Settings → Safety, the helpline numbers its crisis replies give (owner's view).
+    if (path === `${base}/crisis-numbers` && method === "GET") {
+      return json(route, {
+        numbers: [
+          {
+            name: "Emergency (ERSS)",
+            number: "112",
+            from: "ally",
+            source: "Emergency Response Support System, Ministry of Home Affairs",
+            sourceUrl: "https://112.gov.in",
+            lastChecked: "2026-12-09",
+          },
+          {
+            name: "Tele-MANAS",
+            number: "14416",
+            from: "ally",
+            source: "Tele-MANAS, Ministry of Health and Family Welfare",
+            sourceUrl: "https://telemanas.mohfw.gov.in",
+            lastChecked: "2026-12-09",
+          },
+        ],
+      });
+    }
     // Test it (the Build section's Check-up part) reads the last likely-questions run first:
     // none yet, as ally-be answers before the first run (`null`, never the catch-all `[]`).
     if (path === `${drafts}/run-likely` && method === "GET") return json(route, null);

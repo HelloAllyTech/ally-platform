@@ -27,12 +27,12 @@ vi.mock("@api", async importOriginal => ({
   }),
 }));
 
-import { RoadmapMoreMenu } from "../RoadmapAreaNav";
+import { MoreSheetContent, RoadmapMoreMenu } from "../RoadmapAreaNav";
 
 const Where: React.FC = () => <span data-testid="where">{useLocation().pathname}</span>;
 
-const renderMenu = () => {
-  const store = configureStore({ reducer: { user: () => ({ features: [], permissions: [] }) } });
+const renderMenu = (features: string[] = []) => {
+  const store = configureStore({ reducer: { user: () => ({ features, permissions: [] }) } });
   render(
     <Provider store={store}>
       <MemoryRouter>
@@ -59,6 +59,31 @@ describe("RoadmapMoreMenu", () => {
     renderMenu();
     fireEvent.click(screen.getByText(en.nav.items.userInterviews));
     expect(screen.getByTestId("where")).toHaveTextContent(ROUTES.USER_INTERVIEWS);
+  });
+
+  // Chunk 10e: a Product Hub holder finds User Interviews in the Hub instead.
+  it("leaves User Interviews out for a Product Hub holder, on desktop and on a phone", () => {
+    renderMenu(["product_hub"]);
+    expect(screen.queryByText(en.nav.items.userInterviews)).not.toBeInTheDocument();
+    expect(screen.getByText(en.roadmapV2.newIdea.myBugReports)).toBeInTheDocument();
+  });
+
+  it("keeps User Interviews in the phone sheet only without the Product Hub toggle", () => {
+    const sheet = (features: string[]) =>
+      render(
+        <Provider
+          store={configureStore({ reducer: { user: () => ({ features, permissions: [] }) } })}
+        >
+          <MemoryRouter>
+            <MoreSheetContent role="idea" onNavigate={() => undefined} />
+          </MemoryRouter>
+        </Provider>,
+      );
+    const { unmount } = sheet([]);
+    expect(screen.getByText(en.nav.items.userInterviews)).toBeInTheDocument();
+    unmount();
+    sheet(["product_hub"]);
+    expect(screen.queryByText(en.nav.items.userInterviews)).not.toBeInTheDocument();
   });
 
   it("opens the reporter's own bug reports with where each one stands (US-12)", () => {

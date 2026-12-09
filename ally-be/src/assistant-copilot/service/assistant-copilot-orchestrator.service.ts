@@ -65,6 +65,7 @@ import {
   describeAssistantCopilotAttempt,
   isAssistantCopilotEdit,
   isAssistantCopilotLookup,
+  renderCopilotRequest,
 } from '../util/assistant-copilot-turn.util';
 import { AssistantCopilotAccessService } from './assistant-copilot-access.service';
 import {
@@ -270,8 +271,8 @@ export class AssistantCopilotOrchestratorService {
       return;
     }
 
-    await this.messages.closeInterruptedMessages(session.id);
-    const history = await this.messages.listBySession(session.id);
+    await this.messages.closeInterruptedMessages(session.id, userId);
+    const history = await this.messages.listBySession(session.id, userId);
     const userContent = renderAgentAnswer({
       message: text,
       questionId: input.questionId,
@@ -332,6 +333,17 @@ export class AssistantCopilotOrchestratorService {
       messageId: assistantRow.id,
       sideCalls: 0,
       interview: interviewActive,
+      personWords: [
+        ...history
+          .filter(
+            (row) =>
+              row.role === AssistantCopilotRole.USER &&
+              !row.deletedAt &&
+              typeof row.content === 'string',
+          )
+          .map((row) => row.content as string),
+        userContent,
+      ].join('\n'),
     };
     const turn: CopilotTurnState = {
       ...createValidatedTurnState(),
@@ -341,7 +353,10 @@ export class AssistantCopilotOrchestratorService {
       openSteps: [],
       receipt: null,
     };
-    const system = await this.systemBlocks(interviewActive);
+    const system = await this.systemBlocks(
+      interviewActive,
+      assistantNameOf(reader.chatbot),
+    );
     // K10: the knowledge tools ride only on assistants with the knowledge book on.
     const book = await this.tools.bookEnabled(chatbotId).catch(() => false);
     const messages: any[] = [
@@ -568,11 +583,15 @@ export class AssistantCopilotOrchestratorService {
     return { provider: resolved, model };
   }
 
-  private async systemBlocks(interview = false): Promise<AgentSystemBlock[]> {
-    const base =
+  private async systemBlocks(
+    interview = false,
+    assistantName = 'this good bot',
+  ): Promise<AgentSystemBlock[]> {
+    const base = (
       (await this.prompts
         .getPromptByCode(ASSISTANT_COPILOT_PROMPTS.SYSTEM)
-        .catch(() => null)) ?? FALLBACK_SYSTEM_PROMPT;
+        .catch(() => null)) ?? FALLBACK_SYSTEM_PROMPT
+    ).replace(/\{\{\s*assistant_name\s*\}\}/g, assistantName);
     // P5: while the first-time interview runs, its own instructions follow the copilot's.
     const prompt = interview
       ? `${base}\n\n${
@@ -645,7 +664,7 @@ export class AssistantCopilotOrchestratorService {
         parts.push('<interview>state unavailable this turn</interview>');
       }
     }
-    parts.push('', userContent);
+    parts.push('', renderCopilotRequest(userContent));
     return parts.join('\n');
   }
 
@@ -702,12 +721,18 @@ export class AssistantCopilotOrchestratorService {
       history: rows,
       summariseAfter: ASSISTANT_COPILOT_LIMITS.summariseAfter,
       keepRecent: ASSISTANT_COPILOT_LIMITS.keepRecent,
-      stored: session.metadata?.historySummary ?? null,
+      // OX1 D7: each person's thread has its own summary.
+      stored: session.metadata?.historySummaries?.[String(ctx.userId)] ?? null,
       summarise: (turns) =>
         this.summarise(turns as AssistantCopilotMessage[], ctx),
       persist: (summary) => {
         void this.sessions
-          .patchMetadata(session.id, { historySummary: summary })
+          .patchMetadata(session.id, {
+            historySummaries: {
+              ...(session.metadata?.historySummaries ?? {}),
+              [String(ctx.userId)]: summary,
+            },
+          })
           .catch(() => undefined);
       },
       onError: (error) =>
@@ -807,3 +832,14 @@ const escapeAttr = (value: string): string =>
   String(value)
     .replace(/[<>"&]/g, '')
     .slice(0, 80);
+
+/** OX1 P1: the good bot's name for `{{assistant_name}}` (its assistant name, else its name). */
+export function assistantNameOf(
+  chatbot:
+    | { name?: string | null; persona?: { displayName?: string | null } | null }
+    | null
+    | undefined,
+): string {
+  const name = (chatbot?.persona?.displayName || chatbot?.name || '').trim();
+  return name ? name.slice(0, 80) : 'this good bot';
+}

@@ -3,14 +3,14 @@ import React, { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
 import { InlineLoading } from "@ally-ui-mono/ui-shared";
-import { useGetHubIdeaQuery } from "@api/productHubIdeas";
+import { useGetHubIdeaQuery, useGetHubIdeasQuery } from "@api/productHubIdeas";
 
 import { IdeaActivity } from "../ActivityLog";
 import { homeCopy, ideaCopy as c, shortDate } from "../copy";
 import { hubPath } from "../hubRoutes";
 import { CaseProgress, CaseSoFar } from "./CaseSoFar";
-import { IdeaInterview, useInterview } from "./IdeaInterview";
-import { IdeaFacts, IdeaLink, IdeaStatusChip, SimilarIdeas } from "./IdeaParts";
+import { IdeaInterview, InterviewComposer, useInterview } from "./IdeaInterview";
+import { IdeaFacts, IdeaLink, SimilarIdeas } from "./IdeaParts";
 import { IdeaPieces } from "./IdeaPieces";
 
 /**
@@ -19,18 +19,31 @@ import { IdeaPieces } from "./IdeaPieces";
  * interview as one conversation, and beside it on a wide screen, the case so far. Everything else
  * the page held (what was understood, editable; the words; what's linked; similar ideas; each
  * piece with its evidence, chunk 05) sits behind "Details", so the
- * conversation is the page.
+ * conversation is the page. Chunk 10f: the conversation is one chat until the idea is an
+ * Opportunity, with a composer fixed at the bottom that answers its waiting question.
  * Only its owner can open it; anyone else gets "We couldn't find that idea."
  */
 export const IdeaPage: React.FC = () => {
   const { id = "" } = useParams();
   const { data, isLoading, isError, error, refetch } = useGetHubIdeaQuery(id, { skip: !id });
+  // Only my own ideas open for me: another owner's linked idea is plain text, not a dead end
+  // (audit #24). The same list the Roadmap panel reads, so no extra request.
+  const mine = new Set((useGetHubIdeasQuery(null).data ?? []).map(i => i.id));
   const interview = useInterview(id, !id || !data);
   const [details, setDetails] = useState(false);
 
-  const frame = (children: React.ReactNode) => (
-    <main data-testid="product-hub-idea" className="flex min-h-full w-full flex-col">
-      {children}
+  // Only the page scrolls; the composer, when there is one, stays at the bottom (chunk 10f).
+  const frame = (children: React.ReactNode, composer?: React.ReactNode) => (
+    <main data-testid="product-hub-idea" className="flex h-full min-h-0 w-full flex-col">
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">{children}</div>
+      {composer && (
+        <div
+          data-testid="idea-composer"
+          className="shrink-0 border-0 border-t border-solid border-border-light bg-white px-4 pb-4 pt-3 empty:hidden md:px-6"
+        >
+          {composer}
+        </div>
+      )}
     </main>
   );
 
@@ -59,56 +72,70 @@ export const IdeaPage: React.FC = () => {
   }
 
   const { idea, links, similar } = data;
-  const meta = [idea.type?.name, idea.area].filter(Boolean).join(" · ");
+  const code = data.opportunity?.code ?? null;
+  // "Note · Feature · roleplays": every chat is a note until it is an Opportunity (chunk 10f).
+  const meta = [
+    c.note,
+    idea.type?.name,
+    idea.state === "closed"
+      ? c.metaClosed
+      : code
+        ? c.metaBecame(code)
+        : idea.fromOldRoadmap && idea.state === "not_started"
+          ? c.metaOldRoadmap
+          : idea.area,
+  ]
+    .filter(Boolean)
+    .join(" · ");
   return frame(
     <>
-      {/* The card so far: a white strip across the top (canvas: Interview). */}
+      {/* The header: the full title (it wraps), one line of what it is, the progress, Details. */}
       <section
         aria-label={c.cardSoFar}
-        className="flex flex-col gap-2.5 border-0 border-b border-solid border-border-light bg-white px-4 py-3 md:px-6"
+        className="flex items-start gap-4 border-0 border-b border-solid border-border-light bg-white px-4 py-3 md:px-6 md:pb-3 md:pt-4"
       >
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
           <h1
-            className="m-0 min-w-0 truncate text-[20px] font-medium text-typography-900"
+            className="m-0 min-w-0 break-words text-[18px] font-semibold leading-snug text-typography-900 md:text-2xl"
             data-testid="idea-title"
           >
             {idea.title}
           </h1>
-          {meta && <span className="text-[13px] text-typography-700">{meta}</span>}
-          {data.opportunity?.code ? (
-            <Link
-              to={hubPath.opportunity(data.opportunity.code)}
-              className="no-underline hover:underline"
-              aria-label={c.openOpportunity(data.opportunity.code)}
-              data-testid="idea-opportunity-link"
-            >
-              <IdeaStatusChip idea={idea} code={data.opportunity.code} />
-            </Link>
-          ) : (
-            <IdeaStatusChip idea={idea} />
-          )}
-          <span className="flex-1" />
-          <button
-            type="button"
-            aria-expanded={details}
-            onClick={() => setDetails(v => !v)}
-            className="min-h-8 border border-border-light bg-white px-3 text-[13px] text-typography-900 hover:bg-[#f4f4f4]"
-          >
-            {details ? (
-              c.hideDetails
+          <span data-testid="idea-meta" className="text-xs text-typography-700 md:text-sm">
+            {code ? (
+              <Link
+                to={hubPath.opportunity(code)}
+                className="text-typography-700 no-underline hover:underline"
+                aria-label={c.openOpportunity(code)}
+                data-testid="idea-opportunity-link"
+              >
+                {meta}
+              </Link>
             ) : (
-              <>
-                {c.details}
-                {c.detailsCounts(links.length, similar.length) && (
-                  <span className="ml-1.5 text-typography-700">
-                    · {c.detailsCounts(links.length, similar.length)}
-                  </span>
-                )}
-              </>
+              meta
             )}
-          </button>
+          </span>
+          <CaseProgress data={interview.data} />
         </div>
-        <CaseProgress data={interview.data} />
+        <button
+          type="button"
+          aria-expanded={details}
+          onClick={() => setDetails(v => !v)}
+          className="min-h-9 shrink-0 border border-border-light bg-white px-3.5 text-sm text-typography-900 hover:bg-[#f4f4f4]"
+        >
+          {details ? (
+            c.hideDetails
+          ) : (
+            <>
+              {c.details}
+              {c.detailsCounts(links.length, similar.length) && (
+                <span className="ml-1.5 hidden text-typography-700 md:inline">
+                  · {c.detailsCounts(links.length, similar.length)}
+                </span>
+              )}
+            </>
+          )}
+        </button>
       </section>
 
       <div className="flex flex-col gap-4 px-4 pb-6 pt-4 md:px-6">
@@ -143,13 +170,17 @@ export const IdeaPage: React.FC = () => {
                 {links.length ? (
                   <ul className="m-0 flex list-none flex-col gap-1 p-0">
                     {links.map(l => (
-                      <li key={l.id} className="truncate text-sm">
-                        <IdeaLink
-                          idea={{ id: l.id, title: l.title } as never}
-                          className="text-primary-500 no-underline hover:underline"
-                        >
-                          {l.title}
-                        </IdeaLink>
+                      <li key={l.id} className="line-clamp-3 break-words text-sm" title={l.title}>
+                        {mine.has(l.id) ? (
+                          <IdeaLink
+                            idea={{ id: l.id, title: l.title } as never}
+                            className="text-primary-500 no-underline hover:underline"
+                          >
+                            {l.title}
+                          </IdeaLink>
+                        ) : (
+                          <span className="text-typography-900">{l.title}</span>
+                        )}
                         <span className="text-typography-700">
                           {" "}
                           · {l.ownerName ?? homeCopy.someone}
@@ -176,17 +207,14 @@ export const IdeaPage: React.FC = () => {
         {/* The conversation, and the case so far beside it, wrapping under it when narrow. */}
         <div className="flex flex-wrap items-start gap-6">
           <div className="min-w-0 flex-[999_1_520px]">
-            <IdeaInterview
-              ideaId={idea.id}
-              idea={idea}
-              opportunityCode={data.opportunity?.code ?? null}
-            />
+            <IdeaInterview ideaId={idea.id} idea={idea} opportunityCode={code} similar={similar} />
           </div>
-          <div className="min-w-0 max-w-[320px] flex-[1_1_280px] lg:sticky lg:top-0">
-            <CaseSoFar ideaId={idea.id} data={interview.data} />
+          <div className="hidden min-w-0 max-w-[320px] flex-[1_1_280px] md:block lg:sticky lg:top-0">
+            <CaseSoFar ideaId={idea.id} data={interview.data} loading={interview.isLoading} />
           </div>
         </div>
       </div>
     </>,
+    <InterviewComposer ideaId={idea.id} opportunityCode={code} idea={idea} />,
   );
 };

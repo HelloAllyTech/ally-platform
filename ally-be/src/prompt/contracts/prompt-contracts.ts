@@ -1170,6 +1170,29 @@ export const PRODUCT_HUB_COMPOSER_INTENT = definePrompt(
   },
 );
 
+/** src/prompts/product_hub/composer_agent.txt */
+export const PRODUCT_HUB_COMPOSER_AGENT = definePrompt(
+  'product_hub_composer_agent',
+  {
+    words: 'required',
+    idea: 'optional',
+    open_question: 'optional',
+    conversation: 'optional',
+    looked_up: 'optional',
+    other_ideas: 'optional',
+    people: 'optional',
+    previous: 'optional',
+  },
+  {
+    name: 'Product Hub: the composer agent',
+    description:
+      "Reads one composer message in its chat (the open question, the conversation, the owner's other ideas, what was looked up) and decides what it is: an answer, a new idea, a question back, a correction, a pass, not sure, skip, the same as another idea, or undoing the previous action. Splits mixed messages. Answers a list of actions and a short reply that never restates or asks for confirmation; code carries out each action through the Hub's services.",
+    category: 'Product Hub',
+    runtimes: ['ally-be'],
+    output: 'structured',
+  },
+);
+
 /** src/prompts/product_hub/agent_answer.txt */
 export const PRODUCT_HUB_AGENT_ANSWER = definePrompt(
   'product_hub_agent_answer',
@@ -2642,13 +2665,80 @@ export const KNOWLEDGE_BOOK_CHAPTERING_SYSTEM = definePrompt(
 /** src/prompts/assistant_copilot/system.txt */
 export const ASSISTANT_COPILOT_SYSTEM = definePrompt(
   'assistant_copilot_system',
-  {},
+  // OX1: the good bot's name; the code always supplies it, but a version without it still works.
+  { assistant_name: 'optional' },
   {
     name: 'Good bot copilot — System',
     description:
       "The saved copilot of one good bot (book plan P4): reads its settings and knowledge, changes settings through the config registry, keeps decision notes, and points at what is left before go-live. Code appends the voice guide and the validated-turn protocol. Its model is the copilot's model.",
     category: 'Good bot copilot',
     runtimes: ['ally-be'],
+  },
+);
+
+/** src/prompts/assistant_copilot/change_check.txt */
+export const ASSISTANT_COPILOT_CHANGE_CHECK = definePrompt(
+  'assistant_copilot_change_check',
+  { change: 'required', candidates: 'required', language: 'optional' },
+  {
+    name: 'Good bot copilot — Questions to test a change on',
+    description:
+      'OX1: after a person approves a change card, picks 2 to 4 saved or checkup questions the change could affect (one it should not change) and writes one new question the change should answer. Code runs them on the working copy before and after. JSON mode.',
+    category: 'Good bot copilot',
+    runtimes: ['ally-be'],
+    output: 'structured',
+  },
+);
+
+/** src/prompts/assistant_copilot/compare.txt */
+export const ASSISTANT_COPILOT_COMPARE = definePrompt(
+  'assistant_copilot_compare',
+  {
+    change: 'required',
+    question: 'required',
+    before: 'required',
+    after: 'required',
+  },
+  {
+    name: 'Good bot copilot — Before and after',
+    description:
+      "OX1: judges one test question's answer before and after an approved change: changed as asked, better, same or worse (with a reason of at most 8 words). Unsure between same and worse is worse. JSON mode.",
+    category: 'Good bot copilot',
+    runtimes: ['ally-be'],
+    output: 'structured',
+  },
+);
+
+/** src/prompts/assistant_copilot/exact_answer_draft.txt */
+export const ASSISTANT_COPILOT_EXACT_ANSWER_DRAFT = definePrompt(
+  'assistant_copilot_exact_answer_draft',
+  {
+    question: 'required',
+    answer: 'required',
+    answer_language: 'optional',
+    need: 'required',
+  },
+  {
+    name: 'Good bot copilot — Exact answer wordings and translations',
+    description:
+      "OX1: drafts other ways people ask an exact answer's question, and the answer in Hindi and Hinglish, keeping every number, time, price, phone number and name. Drafts are suggestions in the form; they are sent only once an Author or Editor saves them. JSON mode.",
+    category: 'Good bot copilot',
+    runtimes: ['ally-be'],
+    output: 'structured',
+  },
+);
+
+/** src/prompts/exact_answers/match.txt */
+export const EXACT_ANSWERS_MATCH = definePrompt(
+  'exact_answers_match',
+  { message: 'required', question: 'required', wordings: 'optional' },
+  {
+    name: 'Exact answers — Borderline match',
+    description:
+      "OX1: whether a visitor's message asks the same thing as one of the good bot's exact answers, so its fixed answer is sent word for word. Called only when the words are close but not the same and the facts (days, dates, numbers, names) agree, after the crisis check. False when unsure. JSON mode.",
+    category: 'Good bots',
+    runtimes: ['ally-be'],
+    output: 'structured',
   },
 );
 

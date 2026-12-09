@@ -87,7 +87,9 @@ export const WorkspacePanes: React.FC<{
   label: string;
   /** Shown before the panes in wide mode only (the slim form strip). */
   strip?: React.ReactNode;
-}> = ({ panes, open, tabOrder, tab: tabProp, onTab, storageKey, label, strip }) => {
+  /** Starting width of a pane relative to the others (1 each), until the person drags. */
+  defaultWeights?: Record<string, number>;
+}> = ({ panes, open, tabOrder, tab: tabProp, onTab, storageKey, label, strip, defaultWeights }) => {
   const wide = useWorkspaceWide();
   const ids = useId();
   const root = useRef<HTMLDivElement>(null);
@@ -107,13 +109,13 @@ export const WorkspacePanes: React.FC<{
   );
 
   const shown = panes.filter(p => open.includes(p.id));
-  const weightOf = (id: string) => weights[id] ?? 1;
+  const weightOf = (id: string) => weights[id] ?? defaultWeights?.[id] ?? 1;
   const total = shown.reduce((sum, p) => sum + weightOf(p.id), 0) || 1;
   const shareOf = (id: string) => Math.round((weightOf(id) / total) * 100);
 
   /** Move the boundary between `a` and its right neighbour `b` by `pct` of the whole width. */
   const shift = (a: string, b: string, pct: number, base: Weights = weightsRef.current) => {
-    const w = (id: string) => base[id] ?? 1;
+    const w = (id: string) => base[id] ?? defaultWeights?.[id] ?? 1;
     const sum = shown.reduce((s, p) => s + w(p.id), 0) || 1;
     const pair = w(a) + w(b);
     const min = (PANE_MIN_SHARE / 100) * sum;

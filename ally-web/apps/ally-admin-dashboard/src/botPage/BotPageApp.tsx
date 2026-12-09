@@ -13,7 +13,7 @@ import { AccessCode, AccessEmail, AccessWhatsApp } from "./screens/Access";
 import { Chat, type ChatItem, type PendingReply } from "./screens/Chat";
 import { Cover } from "./screens/Cover";
 import { ErrorState } from "./screens/ErrorState";
-import { Prechat } from "./screens/Prechat";
+import { LazyPrechat as Prechat } from "./screens/LazyPrechat";
 import { surfaceProps } from "./theme";
 import { clearUnsent, dropUnsent, keepUnsent, withUnsent } from "./unsent";
 

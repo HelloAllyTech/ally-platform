@@ -134,6 +134,13 @@ const CARD_SELECT = `SELECT q."id", q."ideaId", q."ideaPieceId", q."criterionKey
   JOIN "product_hub_ideas" i ON i."id" = q."ideaId" AND i."archivedAt" IS NULL
   LEFT JOIN "users" o ON o."id" = i."ownerUserId"`;
 
+/**
+ * Audit #6: a card on a piece that has locked waits on nobody. The after-write hook withdraws it;
+ * until it runs (or for a card left over from before), Needs you, its count and reminders skip it.
+ */
+const ON_OPEN_PIECE = `AND NOT EXISTS (
+    SELECT 1 FROM "product_hub_idea_pieces" lp WHERE lp."id" = q."ideaPieceId" AND lp."state" = 'locked')`;
+
 /** Chunk 10c: which question moves the inbox records, and as what. */
 const MOVE_EVENT: Partial<Record<MoveKind, HubEventKind>> = {
   pass: 'question_passed',
@@ -166,6 +173,7 @@ export class NeedsYouStore implements NeedsYouStorePort {
     return this.db.query(
       `${CARD_SELECT}
         WHERE q."status" = 'passed' AND q."holderUserId" = $1 AND i."ownerUserId" <> $1
+          ${ON_OPEN_PIECE}
         ORDER BY q."heldSince" ASC NULLS LAST, q."createdAt" ASC`,
       [userId],
     );
@@ -176,7 +184,8 @@ export class NeedsYouStore implements NeedsYouStorePort {
       `SELECT COUNT(*)::int AS n
          FROM "product_hub_interview_questions" q
          JOIN "product_hub_ideas" i ON i."id" = q."ideaId" AND i."archivedAt" IS NULL
-        WHERE q."status" = 'passed' AND q."holderUserId" = $1 AND i."ownerUserId" <> $1`,
+        WHERE q."status" = 'passed' AND q."holderUserId" = $1 AND i."ownerUserId" <> $1
+          ${ON_OPEN_PIECE}`,
       [userId],
     );
     return Number(row?.n ?? 0);
@@ -389,6 +398,7 @@ export class NeedsYouStore implements NeedsYouStorePort {
       `${CARD_SELECT}
         WHERE q."status" = 'passed' AND q."remindedAt" IS NULL
           AND q."holderUserId" = ANY($1::int[]) AND i."ownerUserId" <> q."holderUserId"
+          ${ON_OPEN_PIECE}
         ORDER BY q."heldSince" ASC`,
       [holderIds],
     );

@@ -6,7 +6,8 @@ Brief: `chunks/chunk-10c.md`. Built 2026-12-09, before 10b (owner's go). Everyth
 Manual: none — the Hub is still Dark and owner-only (`PRODUCT_HUB` is granted person by person), so no
 manual page describes it yet. The manual pass comes with 10b's cut-over.
 
-Releases: see "Release and prod check" below.
+Releases: ally-be **be-v1.338.1** (migration) and **be-v1.338.2** (the switch fix), ally-ai
+**ai-v1.83.0**, admin **frontend-v1.132.0**. See "Release and prod check" below.
 
 ## Code map
 
@@ -102,11 +103,36 @@ waiting on me?" and "Why is OPP-… stuck?" each answered with citations from it
 question" archived the capture and answered. A user without the toggle got 403 on every route.
 Agent runs cost about $0.0007 each.
 
+## Release and prod check (2026-12-09, as the owner, user 124)
+
+- be-v1.338.0 failed its tests: two migrations by other sessions shared `1994935000000`
+  (`AddProductHubBetDecisionRemindedAt`, live, and `RaiseBotPageDefaultLimits`). The bot-page
+  file moved to `1994936000000-…` (commit 826033796); its class and `name` still say
+  `…1994935000000`, which is the row prod already has (it ran before the test failure), so
+  nothing runs twice. Left that way on purpose.
+- Prod, through Home's composer: "What's waiting on me?", "Why is OPP-0995 stuck?" and "Do we
+  already have something for exporting quiz scores?" each answered with Hub links. "Close my …
+  idea" closed it, Undo reopened it. Top-bar search found quiz-score Opportunities, and
+  `opp-0995` + Enter opened OPP-0995. Activity showed on the idea's Details and the
+  Opportunity page.
+- **Bug found in prod and fixed in be-v1.338.2:** Home starts a capture's interview at once,
+  so "This was a question" found it In interview and the archive (Not started only) did nothing.
+  The switch now puts that interview back (the same step as Undo on a started interview, only for
+  the capture whose words match) and then archives. Rechecked in prod: archived.
+- Not testable in prod: the private-idea leak needs a second person with `PRODUCT_HUB`; only the
+  owner has it. Covered by jest and the local run above.
+- Test data: two test ideas ("TEST 10c …"): one closed, one archived. Prod totals after the
+  check: 7 agent runs, $0.0077.
+
 ## Open questions for the owner
 
 1. Should a question the Hub can't answer offer to pass it to the product owner (a card), rather
    than just "Save as an idea"? Left for 13.
 2. Activity lines for imported ideas start at the import; is a backfill wanted after 10b?
+3. "What's waiting on me?" also counts open questions on your own ideas In interview (they live on
+   each idea page, not under "only you can answer"), so it can list things Home's side column
+   doesn't. Follow-up: that branch of `waitingOn` should also skip archived ideas and ideas no
+   longer In interview.
 
 ## For 13
 

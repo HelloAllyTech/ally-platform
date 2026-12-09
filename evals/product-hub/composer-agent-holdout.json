@@ -1,0 +1,708 @@
+{
+ "about": "Hold-out: synthetic, generic; never used to tune the prompt.",
+ "cases": [
+  {
+   "id": "h-answer-01",
+   "words": "the programme coordinators, usually one per state",
+   "expect": {
+    "kinds": [
+     "answer"
+    ],
+    "targets": {}
+   },
+   "context": {
+    "idea": {
+     "title": "Bulk invite for new learners",
+     "words": "Admins add learners one by one when a new cohort starts. It takes an afternoon for 60 people."
+    },
+    "open_question": {
+     "id": "q-open",
+     "text": "Who does the inviting today?"
+    },
+    "conversation": [
+     {
+      "id": "q-a1",
+      "q": "How many learners does a typical cohort have?",
+      "a": "Around 60, sometimes 120 for state programmes."
+     }
+    ],
+    "looked_up": [],
+    "other_ideas": [
+     {
+      "id": "idea-sso",
+      "title": "Single sign-on for partner NGOs",
+      "summary": "Partners want their staff to log in with their own accounts."
+     },
+     {
+      "id": "idea-cert",
+      "title": "Certificates when a track is finished",
+      "summary": "Learners ask for proof of completion."
+     }
+    ],
+    "people": [
+     {
+      "id": "4",
+      "name": "Meera Iyer"
+     },
+     {
+      "id": "21",
+      "name": "Tom Mathew"
+     }
+    ],
+    "previous": null
+   }
+  },
+  {
+   "id": "h-answer-02",
+   "words": "Coordinators. It would save them a lot if they could just upload the spreadsheet they already have.",
+   "expect": {
+    "kinds": [
+     "answer"
+    ],
+    "targets": {}
+   },
+   "context": {
+    "idea": {
+     "title": "Bulk invite for new learners",
+     "words": "Admins add learners one by one when a new cohort starts. It takes an afternoon for 60 people."
+    },
+    "open_question": {
+     "id": "q-open",
+     "text": "Who does the inviting today?"
+    },
+    "conversation": [
+     {
+      "id": "q-a1",
+      "q": "How many learners does a typical cohort have?",
+      "a": "Around 60, sometimes 120 for state programmes."
+     }
+    ],
+    "looked_up": [],
+    "other_ideas": [
+     {
+      "id": "idea-sso",
+      "title": "Single sign-on for partner NGOs",
+      "summary": "Partners want their staff to log in with their own accounts."
+     },
+     {
+      "id": "idea-cert",
+      "title": "Certificates when a track is finished",
+      "summary": "Learners ask for proof of completion."
+     }
+    ],
+    "people": [
+     {
+      "id": "4",
+      "name": "Meera Iyer"
+     },
+     {
+      "id": "21",
+      "name": "Tom Mathew"
+     }
+    ],
+    "previous": null
+   }
+  },
+  {
+   "id": "h-answer-03",
+   "words": "ops team",
+   "expect": {
+    "kinds": [
+     "answer"
+    ],
+    "targets": {}
+   },
+   "context": {
+    "idea": {
+     "title": "Bulk invite for new learners",
+     "words": "Admins add learners one by one when a new cohort starts. It takes an afternoon for 60 people."
+    },
+    "open_question": {
+     "id": "q-open",
+     "text": "Who does the inviting today?"
+    },
+    "conversation": [
+     {
+      "id": "q-a1",
+      "q": "How many learners does a typical cohort have?",
+      "a": "Around 60, sometimes 120 for state programmes."
+     }
+    ],
+    "looked_up": [],
+    "other_ideas": [
+     {
+      "id": "idea-sso",
+      "title": "Single sign-on for partner NGOs",
+      "summary": "Partners want their staff to log in with their own accounts."
+     },
+     {
+      "id": "idea-cert",
+      "title": "Certificates when a track is finished",
+      "summary": "Learners ask for proof of completion."
+     }
+    ],
+    "people": [
+     {
+      "id": "4",
+      "name": "Meera Iyer"
+     },
+     {
+      "id": "21",
+      "name": "Tom Mathew"
+     }
+    ],
+    "previous": null
+   }
+  },
+  {
+   "id": "h-answer-04",
+   "words": "SSO",
+   "expect": {
+    "kinds": [
+     "answer"
+    ],
+    "targets": {}
+   },
+   "context": {
+    "idea": {
+     "title": "Bulk invite for new learners",
+     "words": "Admins add learners one by one when a new cohort starts. It takes an afternoon for 60 people."
+    },
+    "open_question": {
+     "id": "q-open",
+     "text": "What would make onboarding a cohort fastest?"
+    },
+    "conversation": [
+     {
+      "id": "q-a1",
+      "q": "How many learners does a typical cohort have?",
+      "a": "Around 60, sometimes 120 for state programmes."
+     }
+    ],
+    "looked_up": [],
+    "other_ideas": [
+     {
+      "id": "idea-sso",
+      "title": "Single sign-on for partner NGOs",
+      "summary": "Partners want their staff to log in with their own accounts."
+     },
+     {
+      "id": "idea-cert",
+      "title": "Certificates when a track is finished",
+      "summary": "Learners ask for proof of completion."
+     }
+    ],
+    "people": [
+     {
+      "id": "4",
+      "name": "Meera Iyer"
+     },
+     {
+      "id": "21",
+      "name": "Tom Mathew"
+     }
+    ],
+    "previous": null
+   }
+  },
+  {
+   "id": "h-new-01",
+   "words": "Unrelated, but learners can't reset their own passwords",
+   "expect": {
+    "kinds": [
+     "new_idea"
+    ],
+    "targets": {}
+   },
+   "context": {
+    "idea": {
+     "title": "Bulk invite for new learners",
+     "words": "Admins add learners one by one when a new cohort starts. It takes an afternoon for 60 people."
+    },
+    "open_question": {
+     "id": "q-open",
+     "text": "Who does the inviting today?"
+    },
+    "conversation": [
+     {
+      "id": "q-a1",
+      "q": "How many learners does a typical cohort have?",
+      "a": "Around 60, sometimes 120 for state programmes."
+     }
+    ],
+    "looked_up": [],
+    "other_ideas": [
+     {
+      "id": "idea-sso",
+      "title": "Single sign-on for partner NGOs",
+      "summary": "Partners want their staff to log in with their own accounts."
+     },
+     {
+      "id": "idea-cert",
+      "title": "Certificates when a track is finished",
+      "summary": "Learners ask for proof of completion."
+     }
+    ],
+    "people": [
+     {
+      "id": "4",
+      "name": "Meera Iyer"
+     },
+     {
+      "id": "21",
+      "name": "Tom Mathew"
+     }
+    ],
+    "previous": null
+   }
+  },
+  {
+   "id": "h-new-02",
+   "words": "Trainers want to clone a track for a new language",
+   "expect": {
+    "kinds": [
+     "new_idea"
+    ],
+    "targets": {}
+   },
+   "context": {
+    "idea": null,
+    "open_question": null,
+    "conversation": [],
+    "looked_up": [],
+    "other_ideas": [
+     {
+      "id": "idea-sso",
+      "title": "Single sign-on for partner NGOs",
+      "summary": "Partners want their staff to log in with their own accounts."
+     },
+     {
+      "id": "idea-cert",
+      "title": "Certificates when a track is finished",
+      "summary": "Learners ask for proof of completion."
+     }
+    ],
+    "people": [],
+    "previous": null
+   }
+  },
+  {
+   "id": "h-pass-01",
+   "words": "Meera handles onboarding, she'd know",
+   "expect": {
+    "kinds": [
+     "pass"
+    ],
+    "targets": {
+     "pass": "4"
+    }
+   },
+   "context": {
+    "idea": {
+     "title": "Bulk invite for new learners",
+     "words": "Admins add learners one by one when a new cohort starts. It takes an afternoon for 60 people."
+    },
+    "open_question": {
+     "id": "q-open",
+     "text": "Who does the inviting today?"
+    },
+    "conversation": [
+     {
+      "id": "q-a1",
+      "q": "How many learners does a typical cohort have?",
+      "a": "Around 60, sometimes 120 for state programmes."
+     }
+    ],
+    "looked_up": [],
+    "other_ideas": [
+     {
+      "id": "idea-sso",
+      "title": "Single sign-on for partner NGOs",
+      "summary": "Partners want their staff to log in with their own accounts."
+     },
+     {
+      "id": "idea-cert",
+      "title": "Certificates when a track is finished",
+      "summary": "Learners ask for proof of completion."
+     }
+    ],
+    "people": [
+     {
+      "id": "4",
+      "name": "Meera Iyer"
+     },
+     {
+      "id": "21",
+      "name": "Tom Mathew"
+     }
+    ],
+    "previous": null
+   }
+  },
+  {
+   "id": "h-notsure-01",
+   "words": "no idea honestly",
+   "expect": {
+    "kinds": [
+     "not_sure"
+    ],
+    "targets": {}
+   },
+   "context": {
+    "idea": {
+     "title": "Bulk invite for new learners",
+     "words": "Admins add learners one by one when a new cohort starts. It takes an afternoon for 60 people."
+    },
+    "open_question": {
+     "id": "q-open",
+     "text": "Who does the inviting today?"
+    },
+    "conversation": [
+     {
+      "id": "q-a1",
+      "q": "How many learners does a typical cohort have?",
+      "a": "Around 60, sometimes 120 for state programmes."
+     }
+    ],
+    "looked_up": [],
+    "other_ideas": [
+     {
+      "id": "idea-sso",
+      "title": "Single sign-on for partner NGOs",
+      "summary": "Partners want their staff to log in with their own accounts."
+     },
+     {
+      "id": "idea-cert",
+      "title": "Certificates when a track is finished",
+      "summary": "Learners ask for proof of completion."
+     }
+    ],
+    "people": [
+     {
+      "id": "4",
+      "name": "Meera Iyer"
+     },
+     {
+      "id": "21",
+      "name": "Tom Mathew"
+     }
+    ],
+    "previous": null
+   }
+  },
+  {
+   "id": "h-skip-01",
+   "words": "can we come back to this later",
+   "expect": {
+    "kinds": [
+     "skip"
+    ],
+    "targets": {}
+   },
+   "context": {
+    "idea": {
+     "title": "Bulk invite for new learners",
+     "words": "Admins add learners one by one when a new cohort starts. It takes an afternoon for 60 people."
+    },
+    "open_question": {
+     "id": "q-open",
+     "text": "Who does the inviting today?"
+    },
+    "conversation": [
+     {
+      "id": "q-a1",
+      "q": "How many learners does a typical cohort have?",
+      "a": "Around 60, sometimes 120 for state programmes."
+     }
+    ],
+    "looked_up": [],
+    "other_ideas": [
+     {
+      "id": "idea-sso",
+      "title": "Single sign-on for partner NGOs",
+      "summary": "Partners want their staff to log in with their own accounts."
+     },
+     {
+      "id": "idea-cert",
+      "title": "Certificates when a track is finished",
+      "summary": "Learners ask for proof of completion."
+     }
+    ],
+    "people": [
+     {
+      "id": "4",
+      "name": "Meera Iyer"
+     },
+     {
+      "id": "21",
+      "name": "Tom Mathew"
+     }
+    ],
+    "previous": null
+   }
+  },
+  {
+   "id": "h-qback-01",
+   "words": "do you mean who sends the invite or who approves it?",
+   "expect": {
+    "kinds": [
+     "question_back"
+    ],
+    "targets": {}
+   },
+   "context": {
+    "idea": {
+     "title": "Bulk invite for new learners",
+     "words": "Admins add learners one by one when a new cohort starts. It takes an afternoon for 60 people."
+    },
+    "open_question": {
+     "id": "q-open",
+     "text": "Who does the inviting today?"
+    },
+    "conversation": [
+     {
+      "id": "q-a1",
+      "q": "How many learners does a typical cohort have?",
+      "a": "Around 60, sometimes 120 for state programmes."
+     }
+    ],
+    "looked_up": [],
+    "other_ideas": [
+     {
+      "id": "idea-sso",
+      "title": "Single sign-on for partner NGOs",
+      "summary": "Partners want their staff to log in with their own accounts."
+     },
+     {
+      "id": "idea-cert",
+      "title": "Certificates when a track is finished",
+      "summary": "Learners ask for proof of completion."
+     }
+    ],
+    "people": [
+     {
+      "id": "4",
+      "name": "Meera Iyer"
+     },
+     {
+      "id": "21",
+      "name": "Tom Mathew"
+     }
+    ],
+    "previous": null
+   }
+  },
+  {
+   "id": "h-correct-01",
+   "words": "Correction: cohorts are closer to 200 for state programmes",
+   "expect": {
+    "kinds": [
+     "correction"
+    ],
+    "targets": {
+     "correction": "q-a1"
+    }
+   },
+   "context": {
+    "idea": {
+     "title": "Bulk invite for new learners",
+     "words": "Admins add learners one by one when a new cohort starts. It takes an afternoon for 60 people."
+    },
+    "open_question": {
+     "id": "q-open",
+     "text": "Who does the inviting today?"
+    },
+    "conversation": [
+     {
+      "id": "q-a1",
+      "q": "How many learners does a typical cohort have?",
+      "a": "Around 60, sometimes 120 for state programmes."
+     }
+    ],
+    "looked_up": [],
+    "other_ideas": [
+     {
+      "id": "idea-sso",
+      "title": "Single sign-on for partner NGOs",
+      "summary": "Partners want their staff to log in with their own accounts."
+     },
+     {
+      "id": "idea-cert",
+      "title": "Certificates when a track is finished",
+      "summary": "Learners ask for proof of completion."
+     }
+    ],
+    "people": [
+     {
+      "id": "4",
+      "name": "Meera Iyer"
+     },
+     {
+      "id": "21",
+      "name": "Tom Mathew"
+     }
+    ],
+    "previous": null
+   }
+  },
+  {
+   "id": "h-same-01",
+   "words": "this is really the SSO problem again, partners want their own logins",
+   "expect": {
+    "kinds": [
+     "same_as"
+    ],
+    "targets": {
+     "same_as": "idea-sso"
+    }
+   },
+   "context": {
+    "idea": {
+     "title": "Bulk invite for new learners",
+     "words": "Admins add learners one by one when a new cohort starts. It takes an afternoon for 60 people."
+    },
+    "open_question": {
+     "id": "q-open",
+     "text": "Why do invites take so long?"
+    },
+    "conversation": [
+     {
+      "id": "q-a1",
+      "q": "How many learners does a typical cohort have?",
+      "a": "Around 60, sometimes 120 for state programmes."
+     }
+    ],
+    "looked_up": [],
+    "other_ideas": [
+     {
+      "id": "idea-sso",
+      "title": "Single sign-on for partner NGOs",
+      "summary": "Partners want their staff to log in with their own accounts."
+     },
+     {
+      "id": "idea-cert",
+      "title": "Certificates when a track is finished",
+      "summary": "Learners ask for proof of completion."
+     }
+    ],
+    "people": [
+     {
+      "id": "4",
+      "name": "Meera Iyer"
+     },
+     {
+      "id": "21",
+      "name": "Tom Mathew"
+     }
+    ],
+    "previous": null
+   }
+  },
+  {
+   "id": "h-mixed-01",
+   "words": "Coordinators. Also learners keep asking for certificates.",
+   "expect": {
+    "kinds": [
+     "answer",
+     "same_as|new_idea"
+    ],
+    "targets": {
+     "same_as": "idea-cert"
+    }
+   },
+   "context": {
+    "idea": {
+     "title": "Bulk invite for new learners",
+     "words": "Admins add learners one by one when a new cohort starts. It takes an afternoon for 60 people."
+    },
+    "open_question": {
+     "id": "q-open",
+     "text": "Who does the inviting today?"
+    },
+    "conversation": [
+     {
+      "id": "q-a1",
+      "q": "How many learners does a typical cohort have?",
+      "a": "Around 60, sometimes 120 for state programmes."
+     }
+    ],
+    "looked_up": [],
+    "other_ideas": [
+     {
+      "id": "idea-sso",
+      "title": "Single sign-on for partner NGOs",
+      "summary": "Partners want their staff to log in with their own accounts."
+     },
+     {
+      "id": "idea-cert",
+      "title": "Certificates when a track is finished",
+      "summary": "Learners ask for proof of completion."
+     }
+    ],
+    "people": [
+     {
+      "id": "4",
+      "name": "Meera Iyer"
+     },
+     {
+      "id": "21",
+      "name": "Tom Mathew"
+     }
+    ],
+    "previous": null
+   }
+  },
+  {
+   "id": "h-undo-01",
+   "words": "no that was an answer, not a new idea",
+   "expect": {
+    "kinds": [
+     "undo_previous",
+     "answer"
+    ],
+    "targets": {}
+   },
+   "context": {
+    "idea": {
+     "title": "Bulk invite for new learners",
+     "words": "Admins add learners one by one when a new cohort starts. It takes an afternoon for 60 people."
+    },
+    "open_question": {
+     "id": "q-open",
+     "text": "Who does the inviting today?"
+    },
+    "conversation": [
+     {
+      "id": "q-a1",
+      "q": "How many learners does a typical cohort have?",
+      "a": "Around 60, sometimes 120 for state programmes."
+     }
+    ],
+    "looked_up": [],
+    "other_ideas": [
+     {
+      "id": "idea-sso",
+      "title": "Single sign-on for partner NGOs",
+      "summary": "Partners want their staff to log in with their own accounts."
+     },
+     {
+      "id": "idea-cert",
+      "title": "Certificates when a track is finished",
+      "summary": "Learners ask for proof of completion."
+     }
+    ],
+    "people": [
+     {
+      "id": "4",
+      "name": "Meera Iyer"
+     },
+     {
+      "id": "21",
+      "name": "Tom Mathew"
+     }
+    ],
+    "previous": "The Hub started \"Programme coordinators\" as its own idea."
+   }
+  }
+ ]
+}

@@ -1097,6 +1097,9 @@ export const ApiEndpoints = {
       `/v1/chatbots/${chatbotId}/copilot/messages/${messageId}`,
     CONFIRMATION: (chatbotId: string, confirmationId: string) =>
       `/v1/chatbots/${chatbotId}/copilot/confirmations/${confirmationId}`,
+    // OX1 §2: the self-test after Approve, polled until it's done.
+    BEFORE_AFTER: (chatbotId: string, messageId: string, confirmationId: string) =>
+      `/v1/chatbots/${chatbotId}/copilot/messages/${messageId}/confirmations/${confirmationId}/before-after`,
     CATCH_UP: (chatbotId: string) => `/v1/chatbots/${chatbotId}/copilot/catch-up`,
     SINCE_LAST_VISIT: (chatbotId: string) => `/v1/chatbots/${chatbotId}/copilot/since-last-visit`,
     HISTORY: (chatbotId: string) => `/v1/chatbots/${chatbotId}/change-history`,
@@ -1640,8 +1643,10 @@ export const ApiEndpoints = {
     IDEAS_OPTIONS: "/v1/product-hub/ideas/options",
     IDEAS_DICTATION: "/v1/product-hub/ideas/dictation",
     IDEA: (id: string) => `/v1/product-hub/ideas/${encodeURIComponent(id)}`,
-    IDEA_ACTION: (id: string, action: "keep-as-note" | "make-idea" | "start-interview") =>
-      `/v1/product-hub/ideas/${encodeURIComponent(id)}/${action}`,
+    IDEA_ACTION: (
+      id: string,
+      action: "keep-as-note" | "make-idea" | "start-interview" | "reopen" | "start-from-chat",
+    ) => `/v1/product-hub/ideas/${encodeURIComponent(id)}/${action}`,
     IDEA_LINKS: (id: string) => `/v1/product-hub/ideas/${encodeURIComponent(id)}/links`,
     IDEA_LINK: (id: string, linkedId: string) =>
       `/v1/product-hub/ideas/${encodeURIComponent(id)}/links/${encodeURIComponent(linkedId)}`,
@@ -1690,10 +1695,21 @@ export const ApiEndpoints = {
       `/v1/product-hub/composer/decisions/${encodeURIComponent(id)}/keep`,
     COMPOSER_UNDO: (id: string) =>
       `/v1/product-hub/composer/actions/${encodeURIComponent(id)}/undo`,
+    // Chunk 10f: one composer message in its chat (the composer agent, or the simple rule).
+    COMPOSER_TURNS: "/v1/product-hub/composer/turns",
+    COMPOSER_AGENT: "/v1/product-hub/composer/agent",
+    COMPOSER_TURN_UNDO: (id: string, index: number) =>
+      `/v1/product-hub/composer/turns/${encodeURIComponent(id)}/actions/${index}/undo`,
+    IDEA_COMPOSER_TURNS: (id: string) =>
+      `/v1/product-hub/ideas/${encodeURIComponent(id)}/composer-turns`,
     SEARCH: "/v1/product-hub/search",
     IDEA_ACTIVITY: (id: string) => `/v1/product-hub/ideas/${encodeURIComponent(id)}/activity`,
     OPPORTUNITY_ACTIVITY: (code: string) =>
       `/v1/product-hub/roadmap/${encodeURIComponent(code)}/activity`,
+    // Chunk 10d: a Hub-born Opportunity's details, stage, leader and comments.
+    ROADMAP_GOALS: "/v1/product-hub/roadmap/goals",
+    OPPORTUNITY_ACTION: (code: string, action: string) =>
+      `/v1/product-hub/roadmap/${encodeURIComponent(code)}/${action}`,
   },
   HANDBOOK: {
     OVERVIEW: (slug: string) => `/v1/handbooks/${encodeURIComponent(slug)}/overview`,

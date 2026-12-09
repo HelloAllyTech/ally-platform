@@ -21,11 +21,24 @@ import {
 } from '../opportunities/opportunities.rules';
 import type {
   AnswerRow,
+  CommentRow,
   LeaderSettings,
+  LifecycleColumns,
   OpportunityEventRow,
   OpportunityStorePort,
 } from '../opportunities/opportunities.store';
 import { OpportunitiesService } from '../opportunities/opportunities.service';
+import type {
+  OldItemView,
+  OldRoadmapLinkPort,
+} from '../opportunities/old-roadmap-link';
+import {
+  bornStage,
+  hubStageOf,
+  needsLeader,
+} from '../opportunities/opportunity-stage.rules';
+import { OpportunityLifecycleService } from '../opportunities/opportunity-lifecycle.service';
+import { rowIdeaStage } from '../opportunities/old-roadmap-link';
 import {
   deciderFrom,
   OpportunityGenerator,
@@ -47,6 +60,7 @@ import type { StrategyLinkPort } from '../interview/strategy-link.service';
 import { FakeAi, MemoryInterviewStore } from './interview-world';
 
 const OUTSIDER = 11;
+const GOAL = '00000000-0000-4000-8000-000000000a10';
 const settingsService = () =>
   Object.assign(new ProductHubSettingsService(null as never, null as never), {
     peopleOptions: async () =>
@@ -86,6 +100,10 @@ class MemoryOpportunityStore implements OpportunityStorePort {
       );
   /** Codes the old Roadmap import landed as Opportunities (the SQL: code = idea's old code). */
   importedCodes = new Set<string>();
+  /** Chunk 10d: a Hub-born Opportunity's lifecycle columns, by its id. */
+  life = new Map<string, LifecycleColumns>();
+  commentRows: (CommentRow & { opportunityId: string })[] = [];
+  goalRows = [{ id: GOAL, name: 'Engagement & Usability' }];
   constructor(private readonly w: World) {}
   async feed() {
     return this.w.opps
@@ -104,6 +122,7 @@ class MemoryOpportunityStore implements OpportunityStorePort {
         ownerUserId: this.w.ideas.get(o.ideaId)?.ownerUserId ?? 0,
         ownerName: `P${this.w.ideas.get(o.ideaId)?.ownerUserId ?? 0}`,
         imported: this.importedCodes.has(o.code),
+        ...this.life.get(o.id),
         becameAt: o.becameAt,
         updatedAt: o.updatedAt,
         // As the SQL: only pieces an agent interviews count.
@@ -125,8 +144,12 @@ class MemoryOpportunityStore implements OpportunityStorePort {
     const o = this.w.opps.find((x) => x.code === code.toUpperCase());
     if (!o) return null;
     const idea = this.w.ideas.get(o.ideaId)!;
+    const life = this.life.get(o.id) ?? {};
     return {
       ...o,
+      ...life,
+      imported: this.importedCodes.has(o.code),
+      goalName: this.goalRows.find((g) => g.id === life.goalId)?.name ?? null,
       title: this.w.titles.get(o.ideaId) ?? 'An idea',
       words: 'words',
       typeName: 'Feature',
@@ -170,13 +193,152 @@ class MemoryOpportunityStore implements OpportunityStorePort {
     });
     return true;
   }
+  async applyChange(input: Parameters<OpportunityStorePort['applyChange']>[0]) {
+    const o = this.w.opps.find((x) => x.id === input.opportunityId)!;
+    if (this.raceWith != null) o.leaderUserId = this.raceWith;
+    if (
+      input.expectedLeader !== undefined &&
+      (o.leaderUserId ?? null) !== input.expectedLeader
+    ) {
+      return false;
+    }
+    const { leaderUserId, ...rest } = input.patch;
+    if ('leaderUserId' in input.patch) {
+      o.leaderUserId = leaderUserId ?? null;
+      o.leaderChosenBy = input.by;
+    }
+    this.life.set(o.id, { ...this.life.get(o.id), ...rest });
+    if (input.title !== undefined) this.w.titles.set(o.ideaId, input.title);
+    this.w.oppEvents.push({
+      opportunityId: o.id,
+      kind: input.event.kind,
+      actorUserId: input.by,
+      detail: input.event.detail,
+    });
+    return true;
+  }
+  async comments(opportunityId: string) {
+    return this.commentRows.filter((c) => c.opportunityId === opportunityId);
+  }
+  async addComment(input: Parameters<OpportunityStorePort['addComment']>[0]) {
+    const row = {
+      id: `c${this.commentRows.length + 1}`,
+      opportunityId: input.opportunityId,
+      userId: input.userId,
+      name: `P${input.userId}`,
+      body: input.body,
+      mentionUserIds: input.mentionUserIds,
+      createdAt: new Date(),
+    };
+    this.commentRows.push(row);
+    return row;
+  }
+  async goals() {
+    return this.goalRows;
+  }
   async notify(row: NewNotification) {
     this.w.notifications.push(row);
   }
 }
 
+/** Chunk 10d: the old Roadmap items behind imported codes, as the old read model returns them. */
+class FakeOldLink implements OldRoadmapLinkPort {
+  items = new Map<string, OldItemView>();
+  set(code: string, v: Partial<OldItemView>) {
+    const ideaStage = v.ideaStage ?? 'released';
+    this.items.set(code.toUpperCase(), {
+      oldId: `old-${code}`,
+      code,
+      title: 'Old title',
+      ideaStage,
+      stage: hubStageOf(ideaStage),
+      lead: null,
+      leadFromOwner: false,
+      goal: null,
+      plannedMonth: null,
+      size: null,
+      releasedAt: null,
+      source: 'read_model',
+      ...v,
+    });
+  }
+  async views(_userId: number, codes: string[]) {
+    const out = new Map<string, OldItemView>();
+    for (const c of codes) {
+      const v = this.items.get(c.toUpperCase());
+      if (v) out.set(c.toUpperCase(), v);
+    }
+    return out;
+  }
+}
+
 describe('Opportunities, the Roadmap feed and documents (chunk 08)', () => {
   describe('rules', () => {
+    it("chunk 10d: maps every old Roadmap stage to the Hub's five", () => {
+      expect(
+        (
+          [
+            'rough_idea',
+            'drafted',
+            'planning',
+            'planned',
+            'building',
+            'released',
+            'not_pursuing',
+            'archived',
+          ] as const
+        ).map(hubStageOf),
+      ).toEqual([
+        'to_build',
+        'to_build',
+        'to_build',
+        'to_build',
+        'building',
+        'released',
+        'not_pursuing',
+        'archived',
+      ]);
+    });
+
+    it("chunk 10d: reads a stage from the old row alone, in the old Roadmap's order", () => {
+      const row = (r: Partial<Parameters<typeof rowIdeaStage>[0]>) =>
+        rowIdeaStage({
+          stage: 'new',
+          stageOverride: null,
+          reviewState: null,
+          ...r,
+        });
+      expect(row({ stage: 'released' })).toBe('released');
+      expect(row({ stage: 'archived' })).toBe('archived');
+      expect(row({ reviewState: 'declined', stage: 'released' })).toBe(
+        'not_pursuing',
+      );
+      expect(row({ stageOverride: 'building', stage: 'released' })).toBe(
+        'building',
+      );
+      expect(row({ stageOverride: 'not-a-stage' })).toBe('planned');
+      expect(row({})).toBe('planned');
+    });
+
+    it('chunk 10d: a Hub-born stage, and who needs a leader', () => {
+      const at = new Date();
+      expect(bornStage({})).toBe('to_build');
+      expect(bornStage({ stageOverride: 'building' })).toBe('building');
+      expect(bornStage({ stageOverride: 'building', releasedAt: at })).toBe(
+        'released',
+      );
+      expect(bornStage({ releasedAt: at, notPursuingAt: at })).toBe(
+        'not_pursuing',
+      );
+      expect(bornStage({ notPursuingAt: at, archivedAt: at })).toBe('archived');
+      expect(needsLeader('to_build', false)).toBe(true);
+      expect(needsLeader('building', false)).toBe(true);
+      expect(needsLeader('building', true)).toBe(false);
+      for (const settled of ['released', 'not_pursuing', 'archived'] as const) {
+        expect(needsLeader(settled, false)).toBe(false);
+      }
+    });
+
     it('is ready only when every needed piece is locked and no need is still unknown', () => {
       expect(opportunityReady([])).toBe(false);
       expect(
@@ -529,6 +691,7 @@ describe('Opportunities, the Roadmap feed and documents (chunk 08)', () => {
     let oppStore: MemoryOpportunityStore;
     let pieces: PieceStateService;
     let service: OpportunitiesService;
+    let oldLink: FakeOldLink;
 
     const toggles = () =>
       ({
@@ -551,7 +714,14 @@ describe('Opportunities, the Roadmap feed and documents (chunk 08)', () => {
       const generator = new OpportunityGenerator(oppStore, settings, toggles());
       const store = new MemoryStore(w);
       pieces = new PieceStateService(store, new FakeJudge(), generator);
-      service = new OpportunitiesService(oppStore, store, settings, toggles());
+      oldLink = new FakeOldLink();
+      service = new OpportunitiesService(
+        oppStore,
+        store,
+        settings,
+        toggles(),
+        oldLink,
+      );
     });
 
     const casePiece = () => w.ideaPieces.find((p) => p.pieceId === 'p-case')!;
@@ -634,6 +804,43 @@ describe('Opportunities, the Roadmap feed and documents (chunk 08)', () => {
         [OTHER, 'q-other'],
       ]);
       expect(withdrawn[0].text).toContain('became an Opportunity (OPP-0142)');
+    });
+
+    it('withdraws a card still out on a piece once it locks, before any Opportunity (audit #6)', async () => {
+      await pieces.pin(ME, IDEA);
+      w.cards.push(
+        {
+          id: 'q-case',
+          ideaId: IDEA,
+          status: 'passed',
+          holderUserId: OTHER,
+          ideaPieceId: casePiece().id,
+        },
+        {
+          id: 'q-design',
+          ideaId: IDEA,
+          status: 'passed',
+          holderUserId: OTHER,
+          ideaPieceId: design().id,
+        },
+      );
+      await lockCase();
+      expect(casePiece().state).toBe('locked');
+      expect(w.opps).toEqual([]);
+      expect(w.cards.map((c) => [c.id, c.status, c.holderUserId])).toEqual([
+        ['q-case', 'withdrawn', null],
+        ['q-design', 'passed', OTHER],
+      ]);
+      expect(w.moves).toEqual([
+        { questionId: 'q-case', kind: 'withdrawn', fromUserId: OTHER },
+      ]);
+      const withdrawn = w.notifications.filter((n) => n.kind === 'withdrawn');
+      expect(withdrawn.map((n) => [n.userId, n.questionId])).toEqual([
+        [OTHER, 'q-case'],
+      ]);
+      expect(withdrawn[0].text).toMatch(
+        /^No longer needed: .+ on "Quiz scores for funder reports" is complete\./,
+      );
     });
 
     it('tells the product owner to choose when Settings gives them the decision', async () => {
@@ -752,7 +959,16 @@ describe('Opportunities, the Roadmap feed and documents (chunk 08)', () => {
             pieces: { locked: 1, needed: 1 },
           }),
         ]);
-        expect(feed.counts).toEqual({ all: 1, needsLeader: 1, revisiting: 0 });
+        expect(feed.counts).toEqual({
+          all: 1,
+          needsLeader: 1,
+          revisiting: 0,
+          to_build: 1,
+          building: 0,
+          released: 0,
+          not_pursuing: 0,
+          archived: 0,
+        });
       });
 
       it('says whose idea it was and whether choosing its leader waits on me', async () => {
@@ -770,16 +986,119 @@ describe('Opportunities, the Roadmap feed and documents (chunk 08)', () => {
         );
         expect(hubBorn.some((i) => i.youChoose)).toBe(true);
 
+        // Chunk 10d: its old item, still being built and with no builder, is the source of truth.
         oppStore.importedCodes.add('OPP-0142');
+        oldLink.set('OPP-0142', { ideaStage: 'planned', title: 'Old title' });
         for (const u of [ME, OTHER, PO]) {
           const [item] = (await service.feed(u)).items;
           expect(item.youChoose).toBe(false);
           expect(item.status).toBe('needs_leader');
         }
         expect((await service.feed(ME)).counts.needsLeader).toBe(1);
-        // Make leader is still offered on the Opportunity itself.
+        // Its leader is the old Roadmap's builder, chosen there, never a Hub copy.
         const d = await service.detail(ME, 'opp-0142');
-        expect(d.leader.canChoose).toBe(hubBorn[0].youChoose);
+        expect(d.leader.canChoose).toBe(false);
+        expect(d.leader.fromOldRoadmap).toBe(true);
+        await expect(
+          service.chooseLeader(ME, 'OPP-0142', OTHER),
+        ).rejects.toBeInstanceOf(BadRequestException);
+        expect(w.opps[0].leaderUserId).toBeNull();
+      });
+
+      describe('chunk 10d: an imported Opportunity reads its old Roadmap item', () => {
+        beforeEach(() => {
+          oppStore.importedCodes.add('OPP-0142');
+        });
+
+        it('shows a released import as Released, led by the old owner, never needing a leader', async () => {
+          oldLink.set('OPP-0142', {
+            ideaStage: 'released',
+            title: 'Funder reports (old)',
+            lead: { userId: OTHER, name: `P${OTHER}` },
+            leadFromOwner: true,
+            releasedAt: '2026-06-01T00:00:00.000Z',
+          });
+          const feed = await service.feed(ME);
+          expect(feed.items[0]).toEqual(
+            expect.objectContaining({
+              title: 'Funder reports (old)',
+              stage: 'released',
+              status: 'led',
+              imported: true,
+              leader: { userId: OTHER, name: `P${OTHER}` },
+              youChoose: false,
+            }),
+          );
+          expect(feed.counts).toEqual(
+            expect.objectContaining({ needsLeader: 0, released: 1 }),
+          );
+          // No leader was copied into the Hub's row.
+          expect(w.opps[0].leaderUserId).toBeNull();
+        });
+
+        it.each(['released', 'not_pursuing', 'archived'] as const)(
+          'never asks for a leader once the old item is %s',
+          async (ideaStage) => {
+            oldLink.set('OPP-0142', { ideaStage });
+            const feed = await service.feed(ME);
+            expect(feed.items[0].stage).toBe(ideaStage);
+            expect(feed.items[0].status).toBe('settled');
+            expect(feed.counts.needsLeader).toBe(0);
+            const d = await service.detail(ME, 'OPP-0142');
+            expect(d.status).toBe('settled');
+          },
+        );
+
+        it('follows the old item when it changes there: title, stage and leader', async () => {
+          oldLink.set('OPP-0142', { ideaStage: 'planned', title: 'Before' });
+          let [item] = (await service.feed(ME)).items;
+          expect([item.title, item.stage, item.leader]).toEqual([
+            'Before',
+            'to_build',
+            null,
+          ]);
+          // Someone edits it on the old Roadmap: retitles it, a PR opens, a builder is assigned.
+          oldLink.set('OPP-0142', {
+            ideaStage: 'building',
+            title: 'After',
+            lead: { userId: PO, name: `P${PO}` },
+          });
+          [item] = (await service.feed(ME)).items;
+          expect([item.title, item.stage, item.leader]).toEqual([
+            'After',
+            'building',
+            { userId: PO, name: `P${PO}` },
+          ]);
+          const d = await service.detail(ME, 'OPP-0142');
+          expect(d.title).toBe('After');
+          expect(d.old).toEqual(
+            expect.objectContaining({
+              code: 'OPP-0142',
+              ideaStage: 'building',
+            }),
+          );
+          // The Hub's own copy of the title is not shown.
+          expect(w.titles.get(IDEA)).toBe('Quiz scores for funder reports');
+        });
+
+        it('refuses every Hub-side change: those go through the old Roadmap', async () => {
+          oldLink.set('OPP-0142', { ideaStage: 'building' });
+          const life = new OpportunityLifecycleService(service, oppStore);
+          for (const call of [
+            () => life.patch(ME, 'OPP-0142', { title: 'Hub copy' }),
+            () => life.setStage(ME, 'OPP-0142', 'to_build'),
+            () => life.markReleased(ME, 'OPP-0142'),
+            () => life.notPursuing(ME, 'OPP-0142', 'No'),
+            () => life.archive(ME, 'OPP-0142'),
+            () => life.handOver(ME, 'OPP-0142', OTHER),
+            () => life.removeLeader(ME, 'OPP-0142'),
+            () => life.comment(ME, 'OPP-0142', 'hi', []),
+          ]) {
+            await expect(call()).rejects.toBeInstanceOf(BadRequestException);
+          }
+          expect(oppStore.life.size).toBe(0);
+          expect(w.titles.get(IDEA)).toBe('Quiz scores for funder reports');
+        });
       });
 
       it('leads with the case and its evidence, then who shaped it, the leader and the documents', async () => {
@@ -913,6 +1232,187 @@ describe('Opportunities, the Roadmap feed and documents (chunk 08)', () => {
           await expect(call()).rejects.toBeInstanceOf(ForbiddenException);
         }
       });
+
+      describe("chunk 10d: a Hub-born Opportunity's lifecycle", () => {
+        let life: OpportunityLifecycleService;
+        beforeEach(() => {
+          life = new OpportunityLifecycleService(service, oppStore);
+        });
+        const kinds = () => w.oppEvents.map((e) => e.kind);
+
+        it('starts To build and needing a leader', async () => {
+          const d = await service.detail(ME, 'OPP-0142');
+          expect([d.stage, d.status, d.old, d.can.edit]).toEqual([
+            'to_build',
+            'needs_leader',
+            null,
+            true,
+          ]);
+        });
+
+        it('moves to Building by hand, then is marked released by a person, and stops needing a leader', async () => {
+          let d = await life.setStage(ME, 'OPP-0142', 'building');
+          expect([d.stage, d.status]).toEqual(['building', 'needs_leader']);
+          expect(d.details.stageSetBy).toEqual(
+            expect.objectContaining({ userId: ME }),
+          );
+          d = await life.markReleased(ME, 'OPP-0142');
+          expect([d.stage, d.status]).toEqual(['released', 'settled']);
+          expect(d.details.releasedBy).toEqual({ userId: ME, name: `P${ME}` });
+          expect((await service.feed(ME)).counts).toEqual(
+            expect.objectContaining({ needsLeader: 0, released: 1 }),
+          );
+          await expect(
+            life.markReleased(ME, 'OPP-0142'),
+          ).rejects.toBeInstanceOf(ConflictException);
+          // Changing the stage back clears the release.
+          d = await life.setStage(ME, 'OPP-0142', 'to_build');
+          expect([d.stage, d.details.releasedAt]).toEqual(['to_build', null]);
+          expect(kinds()).toEqual(
+            expect.arrayContaining(['stage_set', 'released']),
+          );
+        });
+
+        it('puts it aside as Not pursuing only with a reason, and reopens it', async () => {
+          await expect(
+            life.notPursuing(ME, 'OPP-0142', '   '),
+          ).rejects.toBeInstanceOf(BadRequestException);
+          await expect(
+            life.notPursuing(ME, 'OPP-0142', 'x'.repeat(301)),
+          ).rejects.toBeInstanceOf(BadRequestException);
+          let d = await life.notPursuing(
+            ME,
+            'OPP-0142',
+            ' Overlaps OPP-0099. ',
+          );
+          expect([d.stage, d.status]).toEqual(['not_pursuing', 'settled']);
+          expect(d.details.notPursuing).toEqual(
+            expect.objectContaining({
+              reason: 'Overlaps OPP-0099.',
+              by: { userId: ME, name: `P${ME}` },
+            }),
+          );
+          await expect(
+            life.markReleased(ME, 'OPP-0142'),
+          ).rejects.toBeInstanceOf(ConflictException);
+          d = await life.reopen(ME, 'OPP-0142');
+          expect([d.stage, d.details.notPursuing]).toEqual(['to_build', null]);
+          await expect(life.reopen(ME, 'OPP-0142')).rejects.toBeInstanceOf(
+            ConflictException,
+          );
+        });
+
+        it('archives and un-archives, and is in the Archived count meanwhile', async () => {
+          let d = await life.archive(ME, 'OPP-0142');
+          expect([d.stage, d.status]).toEqual(['archived', 'settled']);
+          expect((await service.feed(ME)).counts.archived).toBe(1);
+          await expect(
+            life.setStage(ME, 'OPP-0142', 'building'),
+          ).rejects.toBeInstanceOf(ConflictException);
+          d = await life.unarchive(ME, 'OPP-0142');
+          expect(d.stage).toBe('to_build');
+          expect(kinds()).toEqual(
+            expect.arrayContaining(['archived', 'unarchived']),
+          );
+        });
+
+        it('edits the title, goal, planned month and size, checking each', async () => {
+          const d = await life.patch(ME, 'OPP-0142', {
+            title: ' Funder-ready quiz reports ',
+            goalId: GOAL,
+            plannedMonth: '2027-01',
+            size: 'l',
+          });
+          expect(d.title).toBe('Funder-ready quiz reports');
+          expect(d.details).toEqual(
+            expect.objectContaining({
+              plannedMonth: '2027-01',
+              size: 'l',
+              goal: { id: GOAL, name: 'Engagement & Usability' },
+            }),
+          );
+          for (const bad of [
+            { title: '' },
+            { plannedMonth: '2027-13' },
+            { size: 'xxxl' },
+            { goalId: '00000000-0000-4000-8000-000000000bad' },
+          ]) {
+            await expect(
+              life.patch(ME, 'OPP-0142', bad),
+            ).rejects.toBeInstanceOf(BadRequestException);
+          }
+          const cleared = await life.patch(ME, 'OPP-0142', {
+            plannedMonth: null,
+            size: null,
+          });
+          expect([cleared.details.plannedMonth, cleared.details.size]).toEqual([
+            null,
+            null,
+          ]);
+        });
+
+        it('lets only its owner, its leader or who chooses leaders change it', async () => {
+          holders = [ME, OTHER, PO, OUTSIDER];
+          for (const call of [
+            () => life.setStage(OUTSIDER, 'OPP-0142', 'building'),
+            () => life.markReleased(OUTSIDER, 'OPP-0142'),
+            () => life.notPursuing(OUTSIDER, 'OPP-0142', 'No'),
+            () => life.archive(OUTSIDER, 'OPP-0142'),
+            () => life.patch(OUTSIDER, 'OPP-0142', { size: 's' }),
+          ]) {
+            await expect(call()).rejects.toBeInstanceOf(ForbiddenException);
+          }
+          await service.chooseLeader(ME, 'OPP-0142', OTHER);
+          // Its leader may change it.
+          expect(
+            (await life.setStage(OTHER, 'OPP-0142', 'building')).stage,
+          ).toBe('building');
+          expect((await service.detail(OUTSIDER, 'OPP-0142')).can.edit).toBe(
+            false,
+          );
+        });
+
+        it('hands it over (they are told) and removes the leader, both logged', async () => {
+          await service.chooseLeader(ME, 'OPP-0142', OTHER);
+          await expect(
+            life.handOver(PO, 'OPP-0142', ME),
+          ).rejects.toBeInstanceOf(ForbiddenException);
+          let d = await life.handOver(OTHER, 'OPP-0142', PO);
+          expect(d.leader.current).toEqual({ userId: PO, name: `P${PO}` });
+          expect(w.notifications[w.notifications.length - 1]).toEqual(
+            expect.objectContaining({ userId: PO, kind: 'leading' }),
+          );
+          await expect(
+            life.handOver(PO, 'OPP-0142', OUTSIDER),
+          ).rejects.toBeInstanceOf(BadRequestException);
+          d = await life.removeLeader(PO, 'OPP-0142');
+          expect([d.leader.current, d.status]).toEqual([null, 'needs_leader']);
+          expect(kinds()).toEqual(
+            expect.arrayContaining(['handed_over', 'leader_removed']),
+          );
+        });
+
+        it('takes comments and tells only @mentioned Hub holders', async () => {
+          await expect(
+            life.comment(ME, 'OPP-0142', '  ', []),
+          ).rejects.toBeInstanceOf(BadRequestException);
+          const before = w.notifications.length;
+          const { comment } = await life.comment(
+            OTHER,
+            'OPP-0142',
+            'Can @P1 and @P11 look?',
+            [ME, OUTSIDER, OTHER, ME],
+          );
+          expect(comment.mentionUserIds).toEqual([ME, OUTSIDER]);
+          const told = w.notifications.slice(before);
+          expect(told).toEqual([
+            expect.objectContaining({ userId: ME, kind: 'mentioned' }),
+          ]);
+          expect((await life.comments(PO, 'OPP-0142')).comments).toHaveLength(
+            1,
+          );
+        });
+      });
     });
   });
 
@@ -921,6 +1421,7 @@ describe('Opportunities, the Roadmap feed and documents (chunk 08)', () => {
     let oppStore: MemoryOpportunityStore;
     let pieces: PieceStateService;
     let service: OpportunitiesService;
+    let oldLink: FakeOldLink;
     let interviews: InterviewService;
     let ai: FakeAi;
     let istore: MemoryInterviewStore;
@@ -972,7 +1473,14 @@ describe('Opportunities, the Roadmap feed and documents (chunk 08)', () => {
       );
       const store = new MemoryStore(w);
       pieces = new PieceStateService(store, new FakeJudge(), generator);
-      service = new OpportunitiesService(oppStore, store, settings, toggles());
+      oldLink = new FakeOldLink();
+      service = new OpportunitiesService(
+        oppStore,
+        store,
+        settings,
+        toggles(),
+        oldLink,
+      );
       istore = new MemoryInterviewStore();
       ai = new FakeAi();
       interviews = new InterviewService(

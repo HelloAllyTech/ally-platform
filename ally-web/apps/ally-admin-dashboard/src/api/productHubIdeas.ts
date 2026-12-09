@@ -10,12 +10,6 @@ import { baseAPI } from "./baseApi";
  */
 
 export type HubIdeaState = "not_started" | "in_interview" | "opportunity" | "closed";
-export const HUB_IDEA_STATES: HubIdeaState[] = [
-  "not_started",
-  "in_interview",
-  "opportunity",
-  "closed",
-];
 export type HubCaptureSource = "typed" | "spoken";
 
 export interface HubTypeOption {
@@ -37,6 +31,8 @@ export interface HubIdea {
   fromOldRoadmap?: { code: string } | null;
   createdAt: string;
   updatedAt: string;
+  /** Latest activity, a question asked or answered included: the Roadmap list's order (chunk 10d). */
+  activityAt?: string;
 }
 
 export interface HubSimilar {
@@ -123,8 +119,23 @@ export const productHubIdeasApi = baseAPI.injectEndpoints({
       }),
       invalidatesTags: onSuccess,
     }),
-    /** Not started → In interview. */
-    hubIdeaAction: builder.mutation<HubIdea, { id: string; action: "start-interview" }>({
+    /**
+     * Chunk 10f: the first reply in a Not started note's chat starts it. Anything but "go" joins
+     * its words; with no type, the likely one is picked and named.
+     */
+    startHubIdeaFromChat: builder.mutation<
+      { idea: HubIdea; pickedType: string | null },
+      { id: string; words: string }
+    >({
+      query: ({ id, words }) => ({
+        url: ApiEndpoints.PRODUCT_HUB.IDEA_ACTION(id, "start-from-chat"),
+        method: HttpMethod.POST,
+        body: { words },
+      }),
+      invalidatesTags: onSuccess,
+    }),
+    /** Not started → In interview; Closed → Not started (reopen). */
+    hubIdeaAction: builder.mutation<HubIdea, { id: string; action: "start-interview" | "reopen" }>({
       query: ({ id, action }) => ({
         url: ApiEndpoints.PRODUCT_HUB.IDEA_ACTION(id, action),
         method: HttpMethod.POST,
@@ -164,6 +175,7 @@ export const {
   useCaptureHubIdeaMutation,
   useEditHubIdeaMutation,
   useHubIdeaActionMutation,
+  useStartHubIdeaFromChatMutation,
   useLinkHubIdeaMutation,
   useUnlinkHubIdeaMutation,
   useHubDictateMutation,

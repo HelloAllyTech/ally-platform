@@ -44,6 +44,25 @@ async function crisisIsFixed(page: Page, theme: (typeof THEMES)[number]) {
   expect(style.font).toMatch(/^"?Noto Sans"?,/);
 }
 
+/**
+ * In a chat, urgent help is one quiet line under the message box (start-cards change): always
+ * visible, in the fixed font, the numbers a tap away; "More help" opens the full block in its
+ * fixed crisis border on every look.
+ */
+async function crisisLineIsQuiet(page: Page, theme: (typeof THEMES)[number]) {
+  const line = page.getByTestId("bp-crisis-line").first();
+  await expect(line).toBeVisible();
+  for (const n of ["112", "14416"]) {
+    await expect(line.locator(`a[href="tel:${n}"]`)).toBeVisible();
+  }
+  expect(await line.evaluate(el => getComputedStyle(el).fontFamily)).toMatch(/^"?Noto Sans"?,/);
+  const more = page.getByTestId("bp-crisis-more").first();
+  await more.locator("summary").click();
+  const box = more.locator(":scope > .bp-stack");
+  await expect(box).toBeVisible();
+  expect(await box.evaluate(el => getComputedStyle(el).borderTopColor)).toBe(CRISIS[theme].border);
+}
+
 async function devanagariDraws(page: Page) {
   // The Hindi line's font stack names a face that covers Devanagari (U+0900), so it is drawn in a
   // real Indian-script font, never boxes. (Whether the file downloads depends on the server: the
@@ -150,7 +169,7 @@ test.describe("chat page looks", () => {
         await expect(reply).toBeVisible();
         const style = await reply.evaluate(el => getComputedStyle(el).borderTopColor);
         expect(style).toBe(CRISIS[theme].border);
-        await crisisIsFixed(page, theme);
+        await crisisLineIsQuiet(page, theme);
         await devanagariDraws(page);
         await axeClean(page);
         await shot(page, `${preset}-${theme}-chat`);

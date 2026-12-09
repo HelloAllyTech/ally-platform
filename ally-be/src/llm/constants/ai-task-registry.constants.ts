@@ -2230,6 +2230,29 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     promptOverride: 'product_hub_composer_intent',
   },
   {
+    id: 'product-hub-composer-agent',
+    task: LlmTask.PRODUCT_HUB_COMPOSER_AGENT,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.FAST,
+    trigger:
+      'The Product Hub toggle holder sends a message from a composer (Hub Home or an idea page) while the Hub setting "composer agent" is on',
+    detail:
+      'One structured call reads the message in its chat (the open question, the conversation, the ' +
+      "owner's other ideas, what was looked up, who can answer) and returns a list of actions " +
+      '(answer, new idea, question back, correction, pass, not sure, skip, same as another idea, undo ' +
+      'the previous one; at most three) and a short reply. Code checks every target against what it ' +
+      "sent and carries each action out through the Hub's services as the person; on a failed or " +
+      'unreadable call it falls back to the simple rule (a waiting question means answer, otherwise ' +
+      'capture). Every turn is logged in product_hub_composer_turns. Capped at 300 calls a person per ' +
+      'IST day; past it, the simple rule applies.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-4o-mini',
+    configuredBy:
+      'LLM_FAST_MODEL tier, resolved by LlmCompletionService (the prompt row wins)',
+    promptOverride: 'product_hub_composer_agent',
+  },
+  {
     id: 'product-hub-agent',
     task: LlmTask.PRODUCT_HUB_AGENT,
     runtime: LlmRuntime.ALLY_AI,
@@ -4894,6 +4917,69 @@ const ASSISTANT_COPILOT_TASKS: AiTaskEntry[] = [
     defaultModel: 'gpt-4o-mini',
     configuredBy: 'LLM_FAST_MODEL',
     promptOverride: 'assistant_copilot_history_summary',
+  },
+  {
+    id: 'assistant-copilot-change-check',
+    task: LlmTask.ASSISTANT_COPILOT_CHANGE_CHECK,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.FAST,
+    trigger: 'An Author or Editor approves a copilot change card (OX1)',
+    detail:
+      'Picks 2 to 4 saved or checkup questions the change could affect and writes one new one; ' +
+      'code then answers each on the working copy before and after. JSON mode.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-4o-mini',
+    configuredBy: 'LLM_FAST_MODEL',
+    promptOverride: 'assistant_copilot_change_check',
+  },
+  {
+    id: 'assistant-copilot-compare',
+    task: LlmTask.ASSISTANT_COPILOT_COMPARE,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.FAST,
+    trigger: 'After an approved change, once per test question (OX1)',
+    detail:
+      'Judges one before/after pair: changed as asked, better, same or worse (unsure is worse). ' +
+      'JSON mode; a failure shows the pair without a verdict.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-4o-mini',
+    configuredBy: 'LLM_FAST_MODEL',
+    promptOverride: 'assistant_copilot_compare',
+  },
+  {
+    id: 'assistant-copilot-exact-answer-draft',
+    task: LlmTask.ASSISTANT_COPILOT_EXACT_ANSWER_DRAFT,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.FAST,
+    trigger:
+      'An Author or Editor asks for other wordings or "Write the other two for me" on an exact answer (OX1)',
+    detail:
+      'Drafts other ways to ask and the Hindi/Hinglish answer, keeping every number, time and ' +
+      'name. Drafts stay in the form until saved by a person. JSON mode.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-4o-mini',
+    configuredBy: 'LLM_FAST_MODEL',
+    promptOverride: 'assistant_copilot_exact_answer_draft',
+  },
+  {
+    id: 'exact-answers-match',
+    task: LlmTask.EXACT_ANSWERS_MATCH,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.FAST,
+    trigger:
+      "A visitor's message is close to one of a good bot's exact answers but not the same words (OX1)",
+    detail:
+      'Yes/no: does the message ask the same thing? Only after the crisis check and the facts ' +
+      'check (days, dates, numbers, names) agree; a failure or timeout is "no", so the answer ' +
+      'comes from the good bot as before. JSON mode.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-4o-mini',
+    configuredBy: 'LLM_FAST_MODEL',
+    promptOverride: 'exact_answers_match',
   },
   {
     id: 'assistant-copilot-catch-up',
