@@ -216,7 +216,7 @@ const CornerMenu: React.FC = () => {
               {activeTab === "about" ? (
                 <AboutPanel />
               ) : (
-                <div className="ally-v2 corner-drawer__plan" data-testid="corner-menu-plan">
+                <div className="ally-v2 ally-gb corner-drawer__plan" data-testid="corner-menu-plan">
                   <Suspense fallback={<p className="px-3 py-2 text-sm">{t.loading}</p>}>
                     {activeTab === "credits" ? <CreditsPanel /> : <ChangeLog />}
                   </Suspense>

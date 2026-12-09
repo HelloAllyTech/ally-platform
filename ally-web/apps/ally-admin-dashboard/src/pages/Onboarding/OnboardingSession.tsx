@@ -82,7 +82,10 @@ export const OnboardingView: React.FC<{
 
   if (!view || !flow) {
     return (
-      <div className="ally-v2" style={{ height: "100%", display: "grid", placeItems: "center" }}>
+      <div
+        className="ally-v2 ally-gb"
+        style={{ height: "100%", display: "grid", placeItems: "center" }}
+      >
         <Orb size={56} working />
       </div>
     );
