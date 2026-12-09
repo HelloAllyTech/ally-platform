@@ -12,8 +12,8 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
  * Additive only: one column with a default on a Hub table and one new table whose FKs point at
  * `users` and Hub tables. No existing row changes. `down` drops both.
  */
-export class AddProductHubComposerAgent1994945000000 implements MigrationInterface {
-  name = 'AddProductHubComposerAgent1994945000000';
+export class AddProductHubComposerAgent1995000000000 implements MigrationInterface {
+  name = 'AddProductHubComposerAgent1995000000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(

@@ -159,7 +159,7 @@ question below.
 
 **Where it lives.** ally-be `src/product-hub/front-door/composer-agent.{rules,store,service}.ts`, the
 `composer/*` routes on `ProductHubFrontDoorController`, `InterviewService.correct`, the migration
-`1994945000000-AddProductHubComposerAgent`. Admin: `home/composerSend.ts` (the agent path),
+`1995000000000-AddProductHubComposerAgent`. Admin: `home/composerSend.ts` (the agent path),
 `IdeaInterview.tsx` (`AgentTurn`: the reply line, a link to a started idea, Undo; the composer stays open
 with the agent on), `settings/PeopleSettings.tsx` (the switch).
 
