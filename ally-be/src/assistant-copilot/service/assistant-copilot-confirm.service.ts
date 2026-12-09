@@ -245,15 +245,21 @@ export class AssistantCopilotConfirmService {
     };
     let summary = card.label;
     let waitingForCredits = false;
+    let waiting = false;
     if (op.op === 'add') {
-      const result = await this.book.addChunk(
+      // Good Bots phase 2: on a live good bot an approved passage waits for Apply like every other
+      // change (the registry decides); before go-live it is live at once with an Undo.
+      const result = await this.registry.addPassage(
         chatbotId,
         userId,
         { text: op.text ?? '', chapterId: op.chapterId ?? null },
         options,
       );
       waitingForCredits = Boolean(result.waitingForCredits);
-      summary = 'Added a passage';
+      waiting = result.waiting;
+      summary = waiting
+        ? 'Added a passage, waiting to go live'
+        : 'Added a passage';
     } else if (op.op === 'move' && op.passageIds?.[0]) {
       const result = await this.book.moveChunk(
         chatbotId,
@@ -292,7 +298,7 @@ export class AssistantCopilotConfirmService {
       before: card.before,
       after: card.after,
       version: '',
-      staged: false,
+      staged: waiting,
       costNote: null,
       // An archive is not undone from here (it is restored from the Sources list).
       undoable: op.op !== 'archive',

@@ -21,6 +21,11 @@ export const ASSISTANT_CHANGES_APPLIED = 'assistant.changes-applied';
 export interface AssistantChangesApplied {
   chatbotId: string;
   fields: string[];
+  /**
+   * Good Bots phase 2: the waiting passages Apply made live (chunk ids). Their waiting History
+   * rows become applied.
+   */
+  passages?: string[];
 }
 
 export interface AssistantChangeInput {
@@ -60,7 +65,7 @@ export interface AssistantChangeView {
   reason: string | null;
   costNote: string | null;
   state: ChangeState;
-  /** "Live now" for knowledge, "Waiting to go live" for a staged setting. */
+  /** "Live now" for knowledge, "Waiting to go live" for a staged setting or a waiting passage. */
   badge: 'live_now' | 'waiting' | null;
   undone: boolean;
   /** The one button its row shows: Undo on the newest change to a field, Restore on older ones. */
