@@ -39,6 +39,18 @@ export class Chatbot extends BaseWithoutTenantEntity {
   })
   accessMode!: ChatbotAccessMode;
 
+  /**
+   * Who can chat on WhatsApp (Good Bots phase 1), apart from the other channels. Null: the same as
+   * `accessMode` (a row from before the column was backfilled).
+   */
+  @Column({
+    type: 'varchar',
+    length: 16,
+    name: 'whatsapp_access',
+    nullable: true,
+  })
+  whatsappAccess?: ChatbotAccessMode | null;
+
   @Column({
     type: 'varchar',
     length: 32,
