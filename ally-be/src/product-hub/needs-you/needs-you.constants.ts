@@ -25,6 +25,8 @@ export const HUB_NOTIFICATION_KINDS = [
   'opportunity',
   'leading',
   'choose_leader',
+  // Chunk 10d: someone @mentioned you in a comment on a Hub-born Opportunity.
+  'mentioned',
 ] as const;
 export type HubNotificationKind = (typeof HUB_NOTIFICATION_KINDS)[number];
 

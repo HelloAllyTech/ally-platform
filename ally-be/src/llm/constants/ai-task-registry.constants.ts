@@ -2230,6 +2230,29 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     promptOverride: 'product_hub_composer_intent',
   },
   {
+    id: 'product-hub-composer-agent',
+    task: LlmTask.PRODUCT_HUB_COMPOSER_AGENT,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.FAST,
+    trigger:
+      'The Product Hub toggle holder sends a message from a composer (Hub Home or an idea page) while the Hub setting "composer agent" is on',
+    detail:
+      'One structured call reads the message in its chat (the open question, the conversation, the ' +
+      "owner's other ideas, what was looked up, who can answer) and returns a list of actions " +
+      '(answer, new idea, question back, correction, pass, not sure, skip, same as another idea, undo ' +
+      'the previous one; at most three) and a short reply. Code checks every target against what it ' +
+      "sent and carries each action out through the Hub's services as the person; on a failed or " +
+      'unreadable call it falls back to the simple rule (a waiting question means answer, otherwise ' +
+      'capture). Every turn is logged in product_hub_composer_turns. Capped at 300 calls a person per ' +
+      'IST day; past it, the simple rule applies.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-4o-mini',
+    configuredBy:
+      'LLM_FAST_MODEL tier, resolved by LlmCompletionService (the prompt row wins)',
+    promptOverride: 'product_hub_composer_agent',
+  },
+  {
     id: 'product-hub-agent',
     task: LlmTask.PRODUCT_HUB_AGENT,
     runtime: LlmRuntime.ALLY_AI,

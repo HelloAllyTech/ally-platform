@@ -464,6 +464,57 @@ describe('Passing questions and Needs you (chunk 07)', () => {
       });
     });
 
+    describe('a leader choice that waits on me (audit #1)', () => {
+      const feedItem = (
+        code: string,
+        youChoose: boolean,
+        becameAt: string,
+      ) => ({
+        code,
+        ideaId: `idea-${code}`,
+        title: `Title ${code}`,
+        youChoose,
+        becameAt: new Date(becameAt),
+      });
+      const withFeed = (items: ReturnType<typeof feedItem>[]) =>
+        new NeedsYouService(
+          store,
+          { questions: async () => [] } as never,
+          { continueFor: async () => undefined } as never,
+          {} as never,
+          {
+            hasToggle: jest.fn(async (u: number) => toggleOn.has(u)),
+          } as never,
+          {} as never,
+          undefined,
+          { feed: jest.fn(async () => ({ items })) } as never,
+        );
+
+      it('is listed and counted by the same rule as the Roadmap list, with no update written', async () => {
+        const s = withFeed([
+          feedItem('OPP-0002', true, '2026-12-09T10:00:00Z'),
+          feedItem('OPP-0003', false, '2026-12-08T10:00:00Z'),
+          feedItem('OPP-0001', true, '2026-12-08T09:00:00Z'),
+        ]);
+        const list = await s.list(ME);
+        expect(list.updates).toEqual([]);
+        expect(list.leaderDecisions.map((d) => d.code)).toEqual([
+          'OPP-0001',
+          'OPP-0002',
+        ]);
+        expect(list.leaderDecisions[0].text).toBe(
+          'OPP-0001 "Title OPP-0001" needs a leader. You choose it.',
+        );
+        expect(await s.count(ME)).toEqual({ count: 2 });
+      });
+
+      it('adds nothing once nothing waits on me', async () => {
+        const s = withFeed([feedItem('OPP-0003', false, '2026-12-08')]);
+        expect((await s.list(ME)).leaderDecisions).toEqual([]);
+        expect(await s.count(ME)).toEqual({ count: 0 });
+      });
+    });
+
     it('refuses everyone without the toggle, even on a direct call', async () => {
       toggleOn.delete(OTHER);
       await expect(service.list(OTHER)).rejects.toBeInstanceOf(

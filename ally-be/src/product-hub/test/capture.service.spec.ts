@@ -154,6 +154,44 @@ const WORDS =
   'Trainers keep asking how to get quiz scores out for their funder reports. They screenshot it.';
 
 describe('CaptureService', () => {
+  it("lists each idea with its latest activity, for the Roadmap list's order (chunk 10d)", async () => {
+    const { service, store } = setup();
+    await service.capture(ME, { words: WORDS });
+    const [plain] = await service.list(ME, {});
+    // No question yet: its last change is its activity.
+    expect(plain.activityAt).toEqual(store.rows[0].updatedAt);
+    const answered = new Date('2026-12-09T11:00:00Z');
+    store.rows[0].activityAt = answered;
+    expect((await service.list(ME, {}))[0].activityAt).toEqual(answered);
+  });
+
+  it("shows an imported idea the old item's full title when the import shortened it (chunk 10d)", async () => {
+    const full = `${'Coaching rubric presets for the most common competencies '.repeat(3)}so managers stop hand-building rubrics`;
+    const { service, store } = setup();
+    const made = await service.capture(ME, { words: WORDS });
+    const views = jest.fn(async () => new Map([['OPP-0823', { title: full }]]));
+    const withLink = new CaptureService(store, { understand: jest.fn() }, {
+      views,
+    } as never);
+    const row = store.rows[0];
+    row.oldRoadmapCode = 'OPP-0823';
+    row.title = `${full.slice(0, 119)}…`;
+    expect((await withLink.detail(ME, made.idea.id)).idea.title).toBe(full);
+
+    // A title the import kept whole, or a pointer to an app user's report, is never replaced.
+    row.title = 'An app user’s report (OPP-0823)';
+    expect((await withLink.detail(ME, made.idea.id)).idea.title).toBe(
+      row.title,
+    );
+    // Nor when the old read fails: the stored title still answers.
+    row.title = `${full.slice(0, 119)}…`;
+    views.mockRejectedValueOnce(new Error('down'));
+    expect((await withLink.detail(ME, made.idea.id)).idea.title).toBe(
+      row.title,
+    );
+    expect(views).toHaveBeenCalledTimes(2);
+  });
+
   it('saves the words as an idea and returns what was understood', async () => {
     const { service, store, understander } = setup();
     const result = await service.capture(ME, {
@@ -332,6 +370,56 @@ describe('CaptureService', () => {
     });
     expect(await service.makeIdea(ME, idea.id)).toMatchObject({
       state: 'not_started',
+    });
+  });
+
+  describe("the first reply in a Not started note's chat (chunk 10f)", () => {
+    it('"go" starts it and adds nothing to the words', async () => {
+      const { service } = setup();
+      const { idea } = await service.capture(ME, { words: WORDS });
+      const out = await service.startFromChat(ME, idea.id, ' Go! ');
+      expect(out.idea).toMatchObject({ state: 'in_interview', words: WORDS });
+      expect(out.pickedType).toBeNull();
+    });
+
+    it('adds anything else they say to the words, so research reads it', async () => {
+      const { service } = setup();
+      const { idea } = await service.capture(ME, { words: WORDS });
+      const out = await service.startFromChat(
+        ME,
+        idea.id,
+        'Mostly the KHPT trainers, monthly.',
+      );
+      expect(out.idea.words).toBe(
+        `${WORDS}\n\nMostly the KHPT trainers, monthly.`,
+      );
+      expect(out.idea.state).toBe('in_interview');
+    });
+
+    it('picks the likely type when it has none, and says which', async () => {
+      const { service, store, understander } = setup();
+      const { idea } = await service.capture(ME, { words: WORDS });
+      await store.update(idea.id, { typeId: null });
+      understander.understand.mockClear();
+      const out = await service.startFromChat(ME, idea.id, 'go');
+      expect(understander.understand).toHaveBeenCalledTimes(1);
+      expect(out.pickedType).toBe(out.idea.type?.name);
+      expect(out.idea.type).not.toBeNull();
+    });
+
+    it('keeps a type it already has, and refuses a closed note', async () => {
+      const { service, store, understander } = setup();
+      const { idea } = await service.capture(ME, { words: WORDS });
+      understander.understand.mockClear();
+      expect(
+        (await service.startFromChat(ME, idea.id, 'go')).pickedType,
+      ).toBeNull();
+      expect(understander.understand).not.toHaveBeenCalled();
+      const second = await service.capture(ME, { words: WORDS });
+      await store.update(second.idea.id, { state: 'closed' });
+      await expect(
+        service.startFromChat(ME, second.idea.id, 'go'),
+      ).rejects.toBeInstanceOf(BadRequestException);
     });
   });
 

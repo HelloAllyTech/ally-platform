@@ -585,11 +585,13 @@ describe('ProductHubSettingsService', () => {
           productOwnerUserId: null,
           ownerAssignsLeaders: false,
           reminderWorkingDays: 2,
+          composerAgent: false,
         },
         after: {
           productOwnerUserId: null,
           ownerAssignsLeaders: true,
           reminderWorkingDays: 3,
+          composerAgent: false,
         },
       });
       expect(store.rows(ProductHubSettings)[0].updatedBy).toBe(EDITOR);

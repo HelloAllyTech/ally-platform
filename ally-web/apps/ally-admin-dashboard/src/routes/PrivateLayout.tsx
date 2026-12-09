@@ -95,22 +95,28 @@ export const PrivateLayout: React.FC<PrivateLayoutProps> = ({
 
   const {
     data: userData,
-    isLoading: isUserLoading,
+    isLoading: isUserFirstLoading,
     isError: isUserError,
     refetch: refetchUser,
   } = useGetUserQuery();
   const {
     data: permissions,
-    isLoading: isPermissionsLoading,
+    isLoading: isPermissionsFirstLoading,
     isError: isPermissionsError,
     refetch: refetchPermissions,
   } = useGetPermissionsQuery();
   const {
     data: features,
-    isLoading: isFeaturesLoading,
+    isLoading: isFeaturesFirstLoading,
     isError: isFeaturesError,
     refetch: refetchFeatures,
   } = useGetFeatureTogglesQuery();
+  // No answer and no error is still loading. RTK's `isLoading` is only the FIRST load: while it
+  // retries a failed one it reports neither loading nor error with no data, and that read as
+  // "no permissions" — the reader was told they had no access in the middle of an outage.
+  const isUserLoading = isUserFirstLoading || (!userData && !isUserError);
+  const isPermissionsLoading = isPermissionsFirstLoading || (!permissions && !isPermissionsError);
+  const isFeaturesLoading = isFeaturesFirstLoading || (!features && !isFeaturesError);
   // One request per org toggle, skipped entirely on routes that don't ask for
   // one — which is every route but the Character Library today.
   const { data: isCharacterLibraryOrgEnabled, isLoading: isOrgToggleLoading } =
