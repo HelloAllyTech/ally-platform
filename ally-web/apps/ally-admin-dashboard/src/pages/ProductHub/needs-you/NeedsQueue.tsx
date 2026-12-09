@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 
 import {
+  type HubHeldBetDecision,
   type HubNeedsYouItem,
   type HubUpdate,
   useGetHubNeedsYouQuery,
@@ -69,6 +70,20 @@ const questionRow = (i: HubNeedsYouItem, openId: string | null): Row => ({
   open: openId === i.id,
 });
 
+/** The product owner's "outside the strategy bets" decision: decided on the overview's card. */
+const betRow = (d: HubHeldBetDecision): Row => ({
+  id: d.id,
+  kind: "decisions",
+  badge: "?",
+  dot: "bg-[#fcf4d6] text-[#8e6a00]",
+  title: nc.bet.question(d.ideaTitle),
+  sub: [nc.bet.title, d.ownerName].filter(Boolean).join(" · "),
+  age: age(d.createdAt),
+  bold: true,
+  to: hubPath.needsYou(),
+  open: false,
+});
+
 const updateRow = (u: HubUpdate, openId: string | null): Row => {
   const decision = isDecision(u);
   const code = decision ? decisionCode(u) : null;
@@ -133,6 +148,7 @@ export const NeedsQueue: React.FC<{ onNavigate?: () => void }> = ({ onNavigate }
     : null;
   const rows: Row[] = [
     ...items.map(i => questionRow(i, openId)),
+    ...(data?.betDecisions ?? []).map(betRow),
     ...updates.filter(isDecision).map(u => updateRow(u, openId)),
     ...updates.filter(u => !isDecision(u)).map(u => updateRow(u, openId)),
   ];

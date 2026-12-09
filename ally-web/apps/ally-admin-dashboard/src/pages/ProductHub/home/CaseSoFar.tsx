@@ -81,9 +81,16 @@ const markTone: Record<Mark, string> = {
   open: "text-[#a8a8a8]",
 };
 
-/** The quote a met or partly met check rests on, and who or what gave it. */
+/**
+ * The quote a met or partly met check rests on, and who or what gave it. A met source code
+ * recorded (the product owner's "outside the bets" decision, a strategy owner's answer) is what
+ * settled the check, so it is shown ahead of the earlier answers.
+ */
 const restsOn = (k: HubCriterionState): string | null => {
-  const e = k.evidence.find(x => !x.withdrawn && x.counts && x.grade !== "missing" && x.quote);
+  const counted = k.evidence.filter(
+    x => !x.withdrawn && x.counts && x.grade !== "missing" && x.quote,
+  );
+  const e = counted.find(x => x.recordedBy === "code_check" && x.grade === "met") ?? counted[0];
   if (!e?.quote) return k.verdict === "partly_met" ? k.shortfall : null;
   const quote = e.quote.length > 60 ? `${e.quote.slice(0, 57)}…` : e.quote;
   const who =

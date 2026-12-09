@@ -210,6 +210,48 @@ describe("the case so far", () => {
     expect(api.refetch).toHaveBeenCalledTimes(1);
   });
 
+  it("a check settled by code shows that source's quote, not the earlier answer", () => {
+    const ev = (over: Record<string, unknown>) => ({
+      kind: "answer",
+      grade: "met",
+      quote: "It supports the partner-retention goal",
+      recordedBy: "person",
+      recordedByName: null,
+      sourceLabel: null,
+      sourceRef: null,
+      counts: true,
+      withdrawn: null,
+      ...over,
+    });
+    api.pieces.current = {
+      ideaId: "i1",
+      pieces: [
+        {
+          id: "p1",
+          state: "locked",
+          criteria: [
+            {
+              ...crit("names_bet", "Names a bet", "met"),
+              evidence: [
+                ev({}),
+                ev({
+                  kind: "source",
+                  recordedBy: "code_check",
+                  quote: "Outside the bets: funders ask for it (accepted by Pat)",
+                  sourceLabel: "Pat's decision",
+                }),
+              ],
+            },
+          ],
+        },
+      ],
+    };
+    render(<CaseSoFar ideaId="i1" data={view() as never} />);
+    const row = within(screen.getByTestId("case-so-far")).getAllByRole("listitem")[0];
+    expect(row.textContent).toContain("Outside the bets: funders ask for it");
+    expect(row.textContent).not.toContain("partner-retention");
+  });
+
   it("marks a check the product owner is deciding as with them, and says the owner waits", () => {
     const strategy = {
       id: "p2",
