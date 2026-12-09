@@ -78,6 +78,11 @@ vi.mock("@api/productHubRoadmap", () => ({
 vi.mock("sonner", () => ({ toast: s.toast }));
 vi.mock("../needs-you/NeedsQueue", () => ({ NeedsQueue: () => <div data-testid="mid-needs" /> }));
 vi.mock("../roadmap/RoadmapList", () => ({ RoadmapList: () => <div data-testid="mid-list" /> }));
+// Bugs in the panel (chunk 10l) has its own suite (bugs.test.tsx).
+vi.mock("../bugs/useHubBugs", () => ({
+  useHubBugs: () => ({ allowed: false }),
+  useBugsWaitingCount: () => 0,
+}));
 vi.mock("../interviews/InterviewsList", () => ({
   InterviewsList: () => <div data-testid="mid-interviews" />,
   useCanSeeInterviews: () => true,

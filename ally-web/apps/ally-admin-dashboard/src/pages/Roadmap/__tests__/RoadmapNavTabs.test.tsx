@@ -232,3 +232,20 @@ describe("Roadmap's top tabs", () => {
     expect(en.roadmapV2Tools.tabs.agent).toBe("Builder agent");
   });
 });
+
+describe("Bugs moved into the Product Hub (chunk 10l)", () => {
+  const bugsTab = () => screen.queryByRole("link", { name: en.roadmapV2.mobile.bugs });
+
+  it("keeps the Bugs tab for everyone without the Product Hub toggle", () => {
+    withStore([FeatureToggleKey.PRODUCT_ROADMAP], <RoadmapTopNav phone={false} />);
+    expect(bugsTab()).toBeTruthy();
+  });
+
+  it("hides the Bugs tab from Product Hub holders", () => {
+    withStore(
+      [FeatureToggleKey.PRODUCT_ROADMAP, FeatureToggleKey.PRODUCT_HUB],
+      <RoadmapTopNav phone={false} />,
+    );
+    expect(bugsTab()).toBeNull();
+  });
+});

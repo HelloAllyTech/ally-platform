@@ -29,6 +29,8 @@ const api = vi.hoisted(() => {
     switchReading: mutation(),
     keep: mutation(),
     undo: mutation(),
+    undoBug: mutation(),
+    sent: [] as unknown[],
     needsYou: { current: undefined as unknown },
   };
 });
@@ -76,7 +78,7 @@ vi.mock("@api/productHubFrontDoor", () => ({
   useSendHubComposerMutation: () =>
     [
       (args: unknown) =>
-        api.reply.current
+        api.sent.push(args) && api.reply.current
           ? { unwrap: () => Promise.resolve(api.reply.current) }
           : {
               unwrap: () =>
@@ -89,6 +91,7 @@ vi.mock("@api/productHubFrontDoor", () => ({
   useSwitchHubReadingMutation: api.switchReading.hook,
   useKeepHubReadingMutation: api.keep.hook,
   useUndoHubActionMutation: api.undo.hook,
+  useUndoHubBugMutation: api.undoBug.hook,
 }));
 // The first reply reads the interview the capture started (chunk 06), and who knows this (07).
 vi.mock("@api/productHubInterview", () => ({
@@ -190,6 +193,7 @@ beforeEach(() => {
   api.interview.current = undefined;
   api.needsYou.current = undefined;
   api.reply.current = undefined;
+  api.sent = [];
   api.keep.fn.mockReturnValue(resolved({ ok: true }));
   api.action.fn.mockReturnValue(resolved(idea({ state: "in_interview" })));
   api.answer.fn.mockReturnValue(resolved({}));
@@ -262,6 +266,7 @@ describe("Hub Home", () => {
     expect(api.capture.fn).toHaveBeenCalledWith({
       words: "Trainers keep asking about quiz scores",
       source: "typed",
+      context: expect.any(Object),
     });
     // Answering is the interview: no Start button; research starts with the send.
     await waitFor(() =>
@@ -553,6 +558,7 @@ describe("Hub Home", () => {
       expect(api.capture.fn).toHaveBeenCalledWith({
         words: "quiz scores for funders",
         source: "spoken",
+        context: expect.any(Object),
       }),
     );
   });
@@ -732,6 +738,7 @@ describe("Hub Home", () => {
       expect(api.capture.fn).toHaveBeenLastCalledWith({
         words: "Dark mode for the learner app",
         source: "typed",
+        context: expect.any(Object),
       });
       expect(api.answer.fn).not.toHaveBeenCalled();
     });
@@ -781,6 +788,88 @@ describe("Hub Home", () => {
       fireEvent.change(reply(), { target: { value: "x" } });
       expect(await screen.findByText("Mainly cost")).toBeTruthy();
       expect(screen.getByText("Who specifically will benefit from this?")).toBeTruthy();
+    });
+  });
+
+  describe("something broken (chunk 10l)", () => {
+    const send = async (words: string) => {
+      fireEvent.change(box(), { target: { value: words } });
+      fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    };
+    const bugReply = {
+      decisionId: "d-b",
+      reading: "broken",
+      bug: { id: "opp-9", code: "OPP-0311", queued: true, path: "/product-hub/bugs/report/opp-9" },
+    };
+
+    it("sends the screen, browser, OS and time with every front-door message", async () => {
+      api.reply.current = bugReply;
+      renderHome();
+      await send("the export button does nothing");
+      await screen.findByTestId("hub-bug-reply");
+      const sent = api.sent[0] as { context: Record<string, string> };
+      expect(sent.context.screen).toBe(`${window.location.pathname}${window.location.search}`);
+      expect(sent.context.clientTimestamp).toMatch(/^\d{4}-/);
+    });
+
+    it("says in one line that it reported a bug, with what it attached, and opens the bug", async () => {
+      api.reply.current = bugReply;
+      renderHome();
+      await send("the export button does nothing");
+      const reply = await screen.findByTestId("hub-bug-reply");
+      expect(reply.textContent).toContain(
+        "That sounds like something broken, so I reported it as a bug: OPP-0311. Bug Hunter is looking into it.",
+      );
+      expect(within(reply).getByTestId("hub-bug-context").textContent).toContain(
+        `page ${window.location.pathname}`,
+      );
+      expect(within(reply).getByRole("link", { name: "Open the bug" }).getAttribute("href")).toBe(
+        "/product-hub/bugs/report/opp-9",
+      );
+      // No screenshot: the bug-reports service takes words and context only.
+      expect(within(reply).queryByText(/screenshot/i)).toBeNull();
+      // Never an idea, and no interview.
+      expect(api.capture.fn).not.toHaveBeenCalled();
+      expect(api.action.fn).not.toHaveBeenCalled();
+    });
+
+    it("It's an idea, not a bug: keeps the words as a note, starts no interview, and says the report stays", async () => {
+      api.reply.current = bugReply;
+      api.switchReading.fn.mockReturnValue(
+        resolved({
+          decisionId: "d-b",
+          reading: "idea",
+          capture: { idea: idea({ title: "Export with filters" }), understood, similar: [] },
+          fromBug: { reportKept: true },
+        }),
+      );
+      renderHome();
+      await send("the export button does nothing");
+      const reply = await screen.findByTestId("hub-bug-reply");
+      fireEvent.click(within(reply).getByRole("button", { name: "It's an idea, not a bug" }));
+      await waitFor(() =>
+        expect(api.switchReading.fn).toHaveBeenCalledWith(
+          expect.objectContaining({ decisionId: "d-b", to: "idea" }),
+        ),
+      );
+      const note = await screen.findByTestId("hub-bug-note");
+      expect(note.textContent).toContain("Saved as a note in your ideas: Export with filters.");
+      expect(note.textContent).toContain("The bug report OPP-0311 stays with Bug Hunter");
+      // The note is Not started: nobody is interviewed about it.
+      expect(api.action.fn).not.toHaveBeenCalled();
+    });
+
+    it("Undo logs it, puts the words back in the box, and says the report stays", async () => {
+      api.reply.current = bugReply;
+      api.undoBug.fn.mockReturnValue(resolved({ decisionId: "d-b", reportKept: true }));
+      renderHome();
+      await send("the export button does nothing");
+      const reply = await screen.findByTestId("hub-bug-reply");
+      fireEvent.click(within(reply).getByRole("button", { name: "Undo" }));
+      await waitFor(() => expect(api.undoBug.fn).toHaveBeenCalledWith("d-b"));
+      await waitFor(() => expect(box().value).toBe("the export button does nothing"));
+      expect(screen.queryByTestId("hub-bug-reply")).toBeNull();
+      expect(toast.success).toHaveBeenCalledWith(expect.stringContaining("stays with Bug Hunter"));
     });
   });
 });

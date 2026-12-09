@@ -5,6 +5,7 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import { InlineLoading } from "@ally-ui-mono/ui-shared";
 import { useGetHubNeedsYouCountQuery } from "@api/productHubNeedsYou";
 
+import { BugPage, BugReportPage, BugsHome } from "./bugs/BugsPages";
 import { HubHome } from "./home/HubHome";
 import { IdeaPage } from "./home/IdeaPage";
 import { HubHeader } from "./HubHeader";
@@ -75,6 +76,9 @@ export const ProductHub: React.FC = () => {
               path={`${HUB_SEGMENTS.interviews}/:id/edit`}
               element={<EditInterviewNotePage />}
             />
+            <Route path={HUB_SEGMENTS.bugs} element={<BugsHome />} />
+            <Route path={`${HUB_SEGMENTS.bugs}/report/:reportId`} element={<BugReportPage />} />
+            <Route path={`${HUB_SEGMENTS.bugs}/:id`} element={<BugPage />} />
             {/* One route for the front page and every page, so the chat stays as you move. */}
             <Route path={`${HUB_SEGMENTS.manual}/*`} element={manualPage} />
             <Route path={HUB_SEGMENTS.updates} element={<UpdatesHome />} />

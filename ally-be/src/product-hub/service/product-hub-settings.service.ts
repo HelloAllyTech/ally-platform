@@ -143,6 +143,7 @@ export class ProductHubSettingsService {
         ownerAssignsLeaders: settings.ownerAssignsLeaders,
         reminderWorkingDays: settings.reminderWorkingDays,
         composerAgent: !!settings.composerAgent,
+        composerReportsBugs: !!settings.composerReportsBugs,
         updatedAt: settings.updatedAt,
         updatedBy: person(settings.updatedBy),
       },
@@ -373,6 +374,7 @@ export class ProductHubSettingsService {
       ownerAssignsLeaders?: boolean;
       reminderWorkingDays?: number;
       composerAgent?: boolean;
+      composerReportsBugs?: boolean;
     },
     actor: number,
   ) {
@@ -393,6 +395,9 @@ export class ProductHubSettingsService {
       }
       if (patch.composerAgent !== undefined) {
         row.composerAgent = !!patch.composerAgent;
+      }
+      if (patch.composerReportsBugs !== undefined) {
+        row.composerReportsBugs = !!patch.composerReportsBugs;
       }
       const after = this.generalSnapshot(row);
       if (JSON.stringify(before) === JSON.stringify(after)) return;
@@ -1184,6 +1189,7 @@ export class ProductHubSettingsService {
       ownerAssignsLeaders: row.ownerAssignsLeaders,
       reminderWorkingDays: row.reminderWorkingDays,
       composerAgent: !!row.composerAgent,
+      composerReportsBugs: !!row.composerReportsBugs,
     };
   }
 

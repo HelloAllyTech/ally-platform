@@ -29,6 +29,14 @@ export class ProductHubSettings extends BaseWithoutTenantEntity {
   @Column({ type: 'boolean', default: false })
   composerAgent!: boolean;
 
+  /**
+   * Chunk 10l: on, Home's front door may read a message as "something's broken" and file it as a
+   * bug through the sidebar's bug-reports service (never as a Hub idea); off (the default), the
+   * front door reads ideas, questions and requests only. Turned on once the classifier eval passes.
+   */
+  @Column({ type: 'boolean', default: false })
+  composerReportsBugs!: boolean;
+
   @Column({ type: 'int', nullable: true })
   updatedBy?: number | null;
 }

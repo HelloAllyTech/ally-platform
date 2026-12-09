@@ -11,7 +11,27 @@ import type { HubCaptureResult, HubCaptureSource, HubIdeaState } from "./product
  * asker may see and cites its sources. Every route needs the per-user `product_hub` toggle.
  */
 
-export type HubReading = "idea" | "question" | "request";
+/** "broken" (chunk 10l) only when the Hub setting `composerReportsBugs` is on. */
+export type HubReading = "idea" | "question" | "request" | "broken";
+
+/** A bug report Home filed (chunk 10l): through the sidebar's own bug-reports service. */
+export interface HubComposerBug {
+  /** The report's id (a Roadmap bug report, which Bug Hunter picks up). */
+  id: string;
+  code: string | null;
+  /** False: saved, and handed to Bug Hunter within the hour. */
+  queued: boolean;
+  /** The Hub path that opens its bug. */
+  path: string;
+}
+
+/** What Home sends about where it was typed, as the sidebar's form does (`collectBugReportContext`). */
+export interface HubComposerContext {
+  screen?: string;
+  device?: string;
+  os?: string;
+  clientTimestamp?: string;
+}
 
 export interface HubCitation {
   kind: "idea" | "opportunity" | "document" | "old_roadmap" | "needs_you";
@@ -44,6 +64,9 @@ export interface HubComposerResult {
   capture?: HubCaptureResult;
   answer?: HubAgentReply;
   request?: HubAgentReply;
+  bug?: HubComposerBug;
+  /** "It's an idea, not a bug": the report stays (no route can withdraw one) and this is the note. */
+  fromBug?: { reportKept: boolean };
 }
 
 export interface HubSearchResult {
@@ -109,10 +132,19 @@ export const productHubFrontDoorApi = baseAPI.injectEndpoints({
   endpoints: builder => ({
     sendHubComposer: builder.mutation<
       HubComposerResult,
-      { words: string; source: HubCaptureSource }
+      { words: string; source: HubCaptureSource; context?: HubComposerContext }
     >({
       query: body => ({ url: ApiEndpoints.PRODUCT_HUB.COMPOSER, method: HttpMethod.POST, body }),
-      invalidatesTags: onSuccess,
+      // A filed bug shows up in the Hub's Bugs (Bug Hunter's list) too.
+      invalidatesTags: (r, error) =>
+        error ? [] : r?.bug ? [...all, TAG_TYPES.BUG_HUNTER_FINDINGS] : all,
+    }),
+    /** Undo on a bug Home filed (chunk 10l): logged; the report stays, the words go back in the box. */
+    undoHubBug: builder.mutation<{ decisionId: string; reportKept: boolean }, string>({
+      query: decisionId => ({
+        url: ApiEndpoints.PRODUCT_HUB.COMPOSER_UNDO_BUG(decisionId),
+        method: HttpMethod.POST,
+      }),
     }),
     /** "This was a question" / "Save as an idea": one click, logged as a switch. */
     switchHubReading: builder.mutation<
@@ -202,6 +234,7 @@ export const {
   useSwitchHubReadingMutation,
   useKeepHubReadingMutation,
   useUndoHubActionMutation,
+  useUndoHubBugMutation,
   useSendHubComposerTurnMutation,
   useGetHubComposerTurnsQuery,
   useGetHubComposerAgentQuery,

@@ -4,6 +4,7 @@ import {
   Inject,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { AgentGatewayTokenService } from 'src/agent-gateway/agent-gateway-token.service';
 import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
@@ -17,6 +18,7 @@ import {
   PRODUCT_HUB_AGENT_REQUEST,
 } from 'src/prompt/contracts';
 import { PromptSharedService } from 'src/prompt/service/prompt-shared.service';
+import type { ReporterContextDto } from 'src/product-roadmap/dto/roadmap-opportunity.dto';
 import { CaptureService } from '../capture/capture.service';
 import {
   cleanWords,
@@ -27,6 +29,7 @@ import type { InterviewRoleSpec } from '../interview/interview-ai.client';
 import { activityLine } from './activity.rules';
 import {
   AGENT_MODES,
+  BASE_COMPOSER_LABELS,
   COMPOSER_LABELS,
   FRONT_DOOR_LIMITS,
   HUB_AGENT_ACTIONS,
@@ -55,6 +58,11 @@ import {
 } from './front-door.store';
 import { HUB_AGENT_AI, type HubAgentAiPort } from './hub-agent-ai.client';
 import { HUB_AGENT_TOOL_DEFS } from './hub-agent-tool-defs';
+import {
+  HUB_BUG_REPORTS,
+  type FiledBugReport,
+  type HubBugReportsPort,
+} from './hub-bug-reports';
 import { HUB_CLASSIFIER, type HubClassifier } from './hub-classifier';
 
 export interface AgentReply {
@@ -72,6 +80,12 @@ export interface AgentReply {
 }
 
 const NOT_FOUND = "We couldn't find that.";
+
+/** What Home's reply needs about a bug filed from the composer (chunk 10l). */
+export interface ComposerBug extends FiledBugReport {
+  /** The Hub's page for it (its Bugs section finds the bug by the report id). */
+  path: string;
+}
 
 const monthStart = (now: Date) =>
   new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
@@ -94,18 +108,31 @@ export class FrontDoorService {
     private readonly tokens: AgentGatewayTokenService,
     private readonly prompts: PromptSharedService,
     private readonly resolver: LlmTargetResolverService,
+    /** Chunk 10l: the bug kind. Absent (a test world, an older wiring) means it is off. */
+    @Optional()
+    @Inject(HUB_BUG_REPORTS)
+    private readonly bugs?: HubBugReportsPort,
   ) {}
 
   // ── The composer ────────────────────────────────────────────────────────────
 
   async composer(
     userId: number,
-    input: { words: unknown; source?: unknown },
+    input: {
+      words: unknown;
+      source?: unknown;
+      /** The screen, browser, OS and time, as the sidebar's bug form collects them (chunk 10l). */
+      context?: ReporterContextDto | null;
+    },
     now: Date = new Date(),
+    tenantId: string | null = null,
   ) {
     await this.assertHub(userId);
     const words = cleanWords(input.words);
     if (!words) throw new BadRequestException('Write or say something first.');
+    // Chunk 10l: "something's broken" is offered to the classifier only with the Hub setting on.
+    const bugsOn = await this.bugKindOn();
+    const labels = bugsOn ? COMPOSER_LABELS : BASE_COMPOSER_LABELS;
 
     const overCap =
       (await this.store.classifyCallsSince(userId, istDayStart(now))) >=
@@ -118,7 +145,7 @@ export class FrontDoorService {
           model: null,
           error: 'daily_cap',
         }
-      : await this.classifier.classify('composer_intent', words);
+      : await this.classifier.classify('composer_intent', words, { labels });
     const decisionId = await this.store.insertDecision({
       kind: 'composer_intent',
       askerUserId: userId,
@@ -142,6 +169,18 @@ export class FrontDoorService {
           source: input.source,
         }),
       };
+    }
+    if (reading.label === 'broken' && bugsOn && this.bugs) {
+      // Decided by the product owner: a bug skips the idea interview and goes straight to Bug
+      // Hunter, filed exactly as the sidebar's "Report a bug" files it. Never a Hub idea.
+      const filed = await this.bugs.file({
+        userId,
+        tenantId,
+        words,
+        context: input.context ?? null,
+      });
+      const bug: ComposerBug = { ...filed, path: hubPaths.bugReport(filed.id) };
+      return { ...base, bug };
     }
     const reply = await this.runAgent(
       userId,
@@ -171,8 +210,16 @@ export class FrontDoorService {
       throw new NotFoundException(NOT_FOUND);
     }
     const to = input.to as ComposerLabel;
-    if (!COMPOSER_LABELS.includes(to) || to === 'request') {
+    if (!COMPOSER_LABELS.includes(to) || to === 'request' || to === 'broken') {
       throw new BadRequestException('Pick idea or question.');
+    }
+    // Chunk 10l, "It's an idea, not a bug": no route can withdraw a bug report, so the report
+    // stays with Bug Hunter and the words are kept as a Not started idea (a note), which is NOT
+    // put into an interview.
+    if (decision.label === 'broken' && to !== 'idea') {
+      throw new BadRequestException(
+        'A bug can only be kept as an idea instead.',
+      );
     }
     const words = cleanWords(input.words);
     if (!words || inputHash(words) !== (await this.hashOf(decisionId))) {
@@ -189,6 +236,9 @@ export class FrontDoorService {
           words,
           source: input.source,
         }),
+        ...(decision.label === 'broken'
+          ? { fromBug: { reportKept: true } }
+          : {}),
       };
     }
     if (typeof input.ideaId === 'string') {
@@ -211,6 +261,28 @@ export class FrontDoorService {
       reading: 'question' as const,
       answer: await this.runAgent(userId, 'answer', words, decisionId, now),
     };
+  }
+
+  /**
+   * Chunk 10l, Undo on a bug filed from Home. No route can withdraw a bug report, so the report
+   * stays with Bug Hunter: this records the undo for the classifier's evals, and the client puts
+   * the words back in the box. Refused for anything but a `broken` reading.
+   */
+  async undoBugReading(userId: number, decisionId: string) {
+    await this.assertHub(userId);
+    const decision = await this.store.decision(decisionId);
+    if (!decision || decision.askerUserId !== userId) {
+      throw new NotFoundException(NOT_FOUND);
+    }
+    if (decision.label !== 'broken') {
+      throw new BadRequestException(
+        'Only a bug filed from Home is undone here.',
+      );
+    }
+    if (!(await this.store.setOutcome(decisionId, 'undo', null))) {
+      throw new BadRequestException('This message was already changed.');
+    }
+    return { decisionId, reportKept: true };
   }
 
   /** Marks a reading kept (the person moved on without undoing it). */
@@ -539,6 +611,12 @@ export class FrontDoorService {
       backup_model: backup,
       max_tokens: FRONT_DOOR_LIMITS.AGENT_MAX_TOKENS,
     };
+  }
+
+  /** The Hub setting `composerReportsBugs`; a failed read is off (the safe side). */
+  private async bugKindOn(): Promise<boolean> {
+    if (!this.bugs) return false;
+    return this.bugs.on().catch(() => false);
   }
 
   private async hashOf(decisionId: string): Promise<string | null> {

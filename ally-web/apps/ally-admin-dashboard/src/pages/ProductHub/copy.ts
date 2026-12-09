@@ -22,6 +22,7 @@ export const hubCopy = {
     idea: "Idea",
     needsYou: "Needs you",
     interviews: "Interviews",
+    bugs: "Bugs",
     manual: "Manual",
     updates: "Updates",
     roadmap: "Roadmap",
@@ -34,6 +35,8 @@ export const hubCopy = {
     newIdea: "New idea",
     needsYou: "Needs you",
     interviews: "Interviews",
+    bugs: "Bugs",
+    bugsWaiting: (n: number) => (n === 1 ? "1 bug waiting on you" : `${n} bugs waiting on you`),
     manual: "Manual",
     updates: "Updates",
     roadmap: "Roadmap",
@@ -68,7 +71,6 @@ export const hubCopy = {
   },
   tools: {
     oldRoadmap: "Old Roadmap",
-    bugs: "Bugs",
     strategy: "Strategy",
   },
   empty: {
@@ -125,6 +127,10 @@ export const hubCopy = {
       "Off: a message answers the question waiting, or starts a new idea when nothing waits.",
     readsMessagesOn:
       "On: the Hub works out what each message is (an answer, a new idea, a change to an earlier answer, a question back) and acts on it. Anything unexpected gets one line saying what it did, with Undo.",
+    reportsBugs: "Home reports bugs",
+    reportsBugsOff: "Off: every message is read as an idea, a question or a request, as before.",
+    reportsBugsOn:
+      "On: a message about something broken is filed as a bug report straight to Bug Hunter, with the screen, browser and time. No idea is made and nobody is interviewed.",
     theProductOwner: "the product owner",
     on: "On",
     off: "Off",

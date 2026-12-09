@@ -1159,11 +1159,11 @@ export const PRODUCT_HUB_UNDERSTAND_CAPTURE = definePrompt(
 /** src/prompts/product_hub/composer_intent.txt */
 export const PRODUCT_HUB_COMPOSER_INTENT = definePrompt(
   'product_hub_composer_intent',
-  { words: 'required' },
+  { words: 'required', labels: 'optional' },
   {
     name: 'Product Hub: what the box was asked',
     description:
-      "The Hub classifier's composer_intent kind: reads one Home message as an idea, a question or a request, with a confidence. Fixed labels; below the bar code reads it as a question. Every decision is logged.",
+      "The Hub classifier's composer_intent kind: reads one Home message as an idea, a question or a request (and, with the Hub's bug setting on, something broken), with a confidence. Code fills {{labels}} with the labels it accepts; below the bar code reads it as a question. Every decision is logged.",
     category: 'Product Hub',
     runtimes: ['ally-be'],
     output: 'structured',

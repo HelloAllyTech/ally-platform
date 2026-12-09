@@ -37,7 +37,7 @@ import {
   RoadmapDraftsPage,
   RoadmapVotingPage,
   RoadmapAgentPage,
-  RoadmapBugsPage,
+  RoadmapBugsRoute,
   RoadmapFrame,
   RoadmapGate,
   RoadmapSuggestedPage,
@@ -976,9 +976,8 @@ export const RouteLayout: React.FC = () => {
                 fullBleed
               >
                 <RoadmapGate fallback={<NotFound />}>
-                  <RoadmapFrame>
-                    <RoadmapBugsPage />
-                  </RoadmapFrame>
+                  {/* Product Hub holders go to the Hub's Bugs (chunk 10l); everyone else, as before. */}
+                  <RoadmapBugsRoute />
                 </RoadmapGate>
               </PrivateLayout>
             }

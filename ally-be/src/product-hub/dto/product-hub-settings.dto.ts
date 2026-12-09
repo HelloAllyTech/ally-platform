@@ -60,6 +60,14 @@ export class ProductHubGeneralDto {
   @IsOptional()
   @IsBoolean()
   composerAgent?: boolean;
+
+  @ApiPropertyOptional({
+    description:
+      'Chunk 10l: Home\'s front door may file a "something\'s broken" message as a bug (off by default)',
+  })
+  @IsOptional()
+  @IsBoolean()
+  composerReportsBugs?: boolean;
 }
 
 export class ProductHubHolderDto {

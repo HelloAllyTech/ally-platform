@@ -44,6 +44,11 @@ vi.mock("@constants", async importOriginal => ({
 // The panel's middles and the pages have their own suites; here they only say who they are.
 vi.mock("../needs-you/NeedsQueue", () => ({ NeedsQueue: () => <div data-testid="mid-needs" /> }));
 vi.mock("../roadmap/RoadmapList", () => ({ RoadmapList: () => <div data-testid="mid-list" /> }));
+// Bugs in the panel (chunk 10l) has its own suite (bugs.test.tsx).
+vi.mock("../bugs/useHubBugs", () => ({
+  useHubBugs: () => ({ allowed: false }),
+  useBugsWaitingCount: () => 0,
+}));
 vi.mock("../home/HubHome", () => ({ HubHome: () => <p>home page</p> }));
 vi.mock("../home/IdeaPage", () => ({ IdeaPage: () => <p>idea page</p> }));
 vi.mock("../needs-you/NeedsYouPage", () => ({ NeedsYouPage: () => <p>needs page</p> }));

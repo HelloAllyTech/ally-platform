@@ -18,6 +18,7 @@ const phoneTitle = (path: string) => {
   if (path.includes("/product-hub/interviews")) return t.interviews;
   if (path.includes("/product-hub/manual")) return t.manual;
   if (path.includes("/product-hub/updates")) return t.updates;
+  if (path.includes("/product-hub/bugs")) return t.bugs;
   if (path.includes("/roadmap")) return t.roadmap;
   if (path.includes("/settings")) return t.settings;
   if (path.includes("/ideas/")) return t.idea;
@@ -28,8 +29,8 @@ const c = hubCopy.header;
 
 /**
  * The old Roadmap's tools the person can open today, for the Tools menu during the transition.
- * User Interviews and the Product Manual are not among them: they are in the Hub's own panel
- * (chunks 10e, 10j).
+ * User Interviews, Bugs and the Product Manual are not among them: they are in the Hub's own
+ * panel (chunks 10e, 10l, 10j).
  */
 export const hubToolLinks = (
   permissions: string[],
@@ -42,7 +43,6 @@ export const hubToolLinks = (
   const t = hubCopy.tools;
   return [
     { key: "roadmap", label: t.oldRoadmap, to: ROUTES.ROADMAP },
-    { key: "bugs", label: t.bugs, to: ROUTES.ROADMAP_BUGS },
     { key: "strategy", label: t.strategy, to: ROUTES.ROADMAP_STRATEGY },
   ];
 };

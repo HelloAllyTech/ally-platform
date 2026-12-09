@@ -168,6 +168,23 @@ const DecisionsSection: React.FC<{
           onToggle={(on: boolean) => void runHubSave(() => updateGeneral({ composerAgent: on }))}
         />,
       )}
+      {/* Chunk 10l: "something's broken" on Home goes to Bug Hunter as a bug report. */}
+      {row(
+        p.reportsBugs,
+        general.composerReportsBugs ? p.reportsBugsOn : p.reportsBugsOff,
+        <CarbonToggle
+          id="hub-composer-reports-bugs"
+          labelText={p.reportsBugs}
+          className="[&_.cds--toggle\_\_label-text]:sr-only"
+          labelA={p.off}
+          labelB={p.on}
+          toggled={!!general.composerReportsBugs}
+          disabled={readOnly || busy}
+          onToggle={(on: boolean) =>
+            void runHubSave(() => updateGeneral({ composerReportsBugs: on }))
+          }
+        />,
+      )}
       {row(
         p.productOwner,
         waitingOnOwner ? (

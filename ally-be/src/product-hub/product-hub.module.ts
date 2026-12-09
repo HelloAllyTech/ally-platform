@@ -91,6 +91,7 @@ import {
   HubAgentAiClient,
 } from './front-door/hub-agent-ai.client';
 import { HubAgentTools } from './front-door/hub-agent-tools.service';
+import { HUB_BUG_REPORTS, HubBugReports } from './front-door/hub-bug-reports';
 import { HUB_CLASSIFIER, LlmHubClassifier } from './front-door/hub-classifier';
 
 /**
@@ -189,6 +190,8 @@ import { HUB_CLASSIFIER, LlmHubClassifier } from './front-door/hub-classifier';
     // the agent's tools register on the shared gateway as `product_hub_agent`.
     { provide: FRONT_DOOR_STORE, useClass: FrontDoorStore },
     { provide: HUB_CLASSIFIER, useClass: LlmHubClassifier },
+    // Chunk 10l: Home files "something's broken" through the sidebar's bug-reports service.
+    { provide: HUB_BUG_REPORTS, useClass: HubBugReports },
     { provide: HUB_AGENT_AI, useClass: HubAgentAiClient },
     FrontDoorService,
     { provide: COMPOSER_AGENT_STORE, useClass: ComposerAgentStore },

@@ -312,3 +312,23 @@ describe("Hub Settings: Types matrix editor", () => {
     expect(typesWithoutRequired(settings, grid)).toEqual([]);
   });
 });
+
+describe("Hub Settings: Home reports bugs (chunk 10l)", () => {
+  it("is off by default, says what off means, and saves only that field when switched on", async () => {
+    open("people");
+    const toggle = document.getElementById("hub-composer-reports-bugs") as HTMLButtonElement;
+    expect(toggle.getAttribute("aria-checked")).toBe("false");
+    expect(
+      screen.getByText(/Off: every message is read as an idea, a question or a request/),
+    ).toBeTruthy();
+    api.other.fn.mockReturnValue(resolved({}));
+    fireEvent.click(toggle);
+    await waitFor(() => expect(api.other.fn).toHaveBeenCalledWith({ composerReportsBugs: true }));
+  });
+
+  it("is read-only to people who can't edit Settings", () => {
+    open("people", false);
+    const toggle = document.getElementById("hub-composer-reports-bugs") as HTMLButtonElement;
+    expect(toggle.disabled).toBe(true);
+  });
+});

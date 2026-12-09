@@ -10,6 +10,11 @@ export { RoadmapFrame } from "./RoadmapFrame";
 export { RoadmapAgentPage } from "./RoadmapAgentPage";
 export { RoadmapSettingsPage } from "./RoadmapSettingsPage";
 export { RoadmapMeasuresPage } from "./RoadmapMeasuresPage";
-export { RoadmapBugsPage, UserInterviewsPage, UserInterviewsRoute } from "./RoadmapAreaPages";
+export {
+  RoadmapBugsPage,
+  RoadmapBugsRoute,
+  UserInterviewsPage,
+  UserInterviewsRoute,
+} from "./RoadmapAreaPages";
 export { RoadmapLegacyRedirect } from "./RoadmapLegacyRedirect";
 export { RoadmapPickPage } from "./RoadmapPickPage";

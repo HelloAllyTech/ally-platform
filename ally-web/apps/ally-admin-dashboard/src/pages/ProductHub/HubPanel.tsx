@@ -4,6 +4,8 @@ import { Link, useLocation } from "react-router-dom";
 
 import { InlineLoading } from "@ally-ui-mono/ui-shared";
 
+import { BugsList } from "./bugs/BugsList";
+import { useBugsWaitingCount, useHubBugs } from "./bugs/useHubBugs";
 import { hubCopy } from "./copy";
 import { type HubTab, hubPath, hubTabFor } from "./hubRoutes";
 import { InterviewsList, useCanSeeInterviews } from "./interviews/InterviewsList";
@@ -20,7 +22,7 @@ const ManualPane = lazy(() =>
   import("./manual/ManualPane").then(module => ({ default: module.ManualPane })),
 );
 
-type IconKey = "newIdea" | "needsYou" | "interviews" | "updates" | "manual" | "settings";
+type IconKey = "newIdea" | "needsYou" | "interviews" | "bugs" | "updates" | "manual" | "settings";
 
 const icon: Record<IconKey, React.ReactNode> = {
   newIdea: (
@@ -62,6 +64,21 @@ const icon: Record<IconKey, React.ReactNode> = {
     >
       <circle cx="9" cy="8" r="3.2" />
       <path d="M3.5 19c.8-3 3-4.6 5.5-4.6s4.7 1.6 5.5 4.6M15.5 6.5h5M15.5 10h5M17.5 13.5h3" />
+    </svg>
+  ),
+  // A bug, drawn in the panel's stroke style (board HubBugs).
+  bugs: (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      aria-hidden
+    >
+      <rect x="7" y="7" width="10" height="13" rx="5" />
+      <path d="M9 7.5a3 3 0 0 1 6 0M12 11v9M3 13h4M17 13h4M4 7l3 2M20 7l-3 2M4 20l3-2.5M20 20l-3-2.5" />
     </svg>
   ),
   // A page with a spark at its corner: what shipped (board HubUpdates).
@@ -146,6 +163,10 @@ export const HubPanel: React.FC<{
   const manual = useManualAccess().see;
   // Product updates (chunk 10k): the old page's gates, EDIT_BLOG and the product_updates toggle.
   const updates = useCanSeeUpdates().allowed;
+  // Bugs (chunk 10l), for whoever could open the old Roadmap's Bugs tab. The count is the bugs
+  // waiting on a decision, so only people who may decide (BUG_HUNTER_V2_VERDICTS) are counted for.
+  const bugs = useHubBugs().allowed;
+  const bugsWaiting = useBugsWaitingCount();
 
   // Needs you keeps its queue of cards, Interviews its notes, Manual its contents, Updates its list;
   // everywhere else, the one Roadmap list.
@@ -165,6 +186,7 @@ export const HubPanel: React.FC<{
       </Suspense>
     );
   } else if (tab === "updates" && updates) middle = <UpdatesList onNavigate={onNavigate} />;
+  else if (tab === "bugs" && bugs) middle = <BugsList onNavigate={onNavigate} />;
 
   return (
     <aside
@@ -189,7 +211,22 @@ export const HubPanel: React.FC<{
         )}
         {/* User interviews (chunk 10e), for whoever could open them in the old Roadmap. */}
         {interviews && nav("interviews", p.interviews, hubPath.interviews())}
-        {/* Product updates (chunk 10k): after Interviews (Bugs will come between) and before Manual. */}
+        {bugs &&
+          nav(
+            "bugs",
+            p.bugs,
+            hubPath.bugs(),
+            bugsWaiting > 0 ? (
+              <span
+                aria-label={p.bugsWaiting(bugsWaiting)}
+                data-testid="hub-bugs-waiting"
+                className="rounded-[10px] bg-[#e0e0e0] px-[7px] py-px text-xs font-semibold text-typography-900"
+              >
+                {bugsWaiting}
+              </span>
+            ) : undefined,
+          )}
+        {/* Product updates (chunk 10k): after Bugs and before Manual. */}
         {updates && nav("updates", p.updates, hubPath.updates())}
         {/* The Product Manual (chunk 10j), last: New idea, Needs you, Interviews, Bugs, Updates,
             Manual. Same gates as `/roadmap/manual`. */}

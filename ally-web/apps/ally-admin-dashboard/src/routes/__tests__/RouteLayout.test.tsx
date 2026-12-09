@@ -113,6 +113,7 @@ vi.mock("@pages", () => ({
   RoadmapSettingsPage: () => <div>RoadmapSettingsPage</div>,
   RoadmapMeasuresPage: () => <div>RoadmapMeasuresPage</div>,
   RoadmapBugsPage: () => <div>RoadmapBugsPage</div>,
+  RoadmapBugsRoute: () => <div>RoadmapBugsPage</div>,
   UserInterviewsPage: () => <div>UserInterviewsPage</div>,
   UserInterviewsRoute: () => <div>UserInterviewsPage</div>,
   EvaluateLogin: () => <div>EvaluateLoginPage</div>,
