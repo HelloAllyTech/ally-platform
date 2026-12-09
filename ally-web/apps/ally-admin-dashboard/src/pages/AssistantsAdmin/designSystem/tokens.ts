@@ -31,6 +31,7 @@ export const COLOUR_TOKENS: TokenDef[] = [
 ];
 
 export const SHAPE_TOKENS: TokenDef[] = [
+  { name: "--ally-radius-xs", use: "Key caps, skeletons, small inner parts" },
   { name: "--ally-radius-sm", use: "Buttons, chips' inner parts" },
   { name: "--ally-radius-md", use: "Inputs, bubbles" },
   { name: "--ally-radius-lg", use: "Cards" },
