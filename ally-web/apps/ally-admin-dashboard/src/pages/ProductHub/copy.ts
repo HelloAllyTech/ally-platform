@@ -927,6 +927,11 @@ export const interviewCopy = {
   productOwner: "the product owner",
   waitingOnStrategy: (owner: string) =>
     `Waiting for ${owner}. Nothing is needed from you until they answer.`,
+  /** The decision it waits on is the reader's own: where to make it. */
+  waitingOnYouDecision: "This waits on your decision in",
+  waitingOnYouStrategy: "This waits on your answer in",
+  needsYouLink: "Needs you",
+  strategyLink: "Strategy",
   more: (n: number) => (n === 1 ? "about 1 more question" : `about ${n} more questions`),
   nothingYet: "No question right now. Start again to look for what's still missing.",
   stoppedFailed: "The last pass stopped before it could ask anything.",
@@ -951,6 +956,8 @@ export const interviewCopy = {
   noReply: {
     working: "The Hub is looking into it. You can reply once it asks the next question.",
     waiting: (name: string) => `Nothing to answer: waiting for ${name}.`,
+    waitingOnYouDecision: "Nothing to answer here: your decision waits in Needs you.",
+    waitingOnYouStrategy: "Nothing to answer here: your answer waits in Strategy.",
     passed: (name: string) => `Nothing to answer: the open question is with ${name}.`,
     locked: "Nothing to answer: this part is complete.",
     opportunity: "Nothing to answer: this idea is now an Opportunity.",

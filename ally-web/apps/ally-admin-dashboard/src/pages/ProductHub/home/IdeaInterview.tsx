@@ -34,9 +34,11 @@ import {
   useNotSureHeldQuestionMutation,
 } from "@api/productHubNeedsYou";
 import { useGetHubOpportunityQuery } from "@api/productHubRoadmap";
+import { ROUTES } from "@constants";
 
 import { homeCopy, interviewCopy as c, needsYouCopy, shortDate } from "../copy";
 import { hubPath } from "../hubRoutes";
+import { useHubSignedIn } from "../useHubSignedIn";
 import { useSendFromComposer } from "./composerSend";
 import { HubComposerBox, appendSpoken } from "./HubComposerBox";
 import { PassPanel } from "../needs-you/PassPanels";
@@ -409,16 +411,20 @@ const StuckRow: React.FC<{
   );
   return (
     <li className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-baseline gap-3">
+      {/* Narrow screens stack the check, its question, then the actions; wide ones put them in a row. */}
+      <div
+        data-testid="product-hub-stuck-row"
+        className="flex flex-col gap-1 sm:flex-row sm:flex-wrap sm:items-baseline sm:gap-3"
+      >
         <span className="font-semibold text-typography-900">{check.label}</span>
-        <span className="min-w-0 flex-1 text-typography-700">{check.text}</span>
+        <span className="min-w-0 text-typography-700 sm:flex-1">{check.text}</span>
         {!passing && (
-          <>
+          <span className="flex flex-wrap items-baseline gap-3">
             <button type="button" className={linkButton} onClick={() => onPassing(true)}>
               {p.passTo}
             </button>
             {answerMyself}
-          </>
+          </span>
         )}
       </div>
       {passing && (
@@ -572,13 +578,19 @@ type InterviewStatus =
   | { kind: "opportunity"; code: string }
   | { kind: "locked"; piece: string; next?: string }
   | { kind: "question"; card: NonNullable<HubInterview["current"]> }
-  | { kind: "waiting"; who: string }
+  /** `mine`: the reader is the one it waits on (a decision in Needs you, an answer in Strategy). */
+  | { kind: "waiting"; who: string; mine?: "decision" | "strategy" }
   | { kind: "working" }
   | { kind: "passed"; who: string }
   | { kind: "stopped"; why: string }
   | { kind: "notUnderWay" };
 
-const interviewStatus = (data: HubInterview, opportunityCode?: string | null): InterviewStatus => {
+const interviewStatus = (
+  data: HubInterview,
+  opportunityCode?: string | null,
+  me: number | null = null,
+): InterviewStatus => {
+  const isMe = (id: number | null | undefined) => me !== null && id != null && id === me;
   if (data.waitingFor) return { kind: "notUnderWay" };
   // A needed section still to lock (an Opportunity has one only when someone added it).
   const toCome = (data.pieces ?? []).filter(x => x.needed === true && x.state !== "locked");
@@ -605,13 +617,21 @@ const interviewStatus = (data: HubInterview, opportunityCode?: string | null): I
       k.status !== "not_filed",
   );
   if (!data.working && waitingOn)
-    return { kind: "waiting", who: waitingOn.strategyOwner ?? c.strategyOwner };
+    return {
+      kind: "waiting",
+      who: waitingOn.strategyOwner ?? c.strategyOwner,
+      ...(isMe(waitingOn.strategyOwnerUserId) ? { mine: "strategy" as const } : {}),
+    };
   // The product owner is deciding whether it's worth doing outside the strategy bets.
   const deciding = (data.betDecisions ?? []).find(
     k => k.piece === data.piece?.name && k.status === "open",
   );
   if (!data.working && deciding)
-    return { kind: "waiting", who: deciding.decider ?? c.productOwner };
+    return {
+      kind: "waiting",
+      who: deciding.decider ?? c.productOwner,
+      ...(isMe(deciding.deciderUserId) ? { mine: "decision" as const } : {}),
+    };
   if (data.working) return { kind: "working" };
   // What's left is out with someone (chunk 07): it waits for them, not for a new pass.
   const out = (data.passed ?? []).find(k => !k.sentBack);
@@ -635,6 +655,8 @@ const noReplyReason = (status: InterviewStatus): string | null => {
     case "working":
       return c.noReply.working;
     case "waiting":
+      if (status.mine === "decision") return c.noReply.waitingOnYouDecision;
+      if (status.mine === "strategy") return c.noReply.waitingOnYouStrategy;
       return c.noReply.waiting(status.who);
     case "passed":
       return c.noReply.passed(status.who);
@@ -733,7 +755,8 @@ const Next: React.FC<{ data: HubInterview; opportunityCode?: string | null }> = 
   opportunityCode,
 }) => {
   const [start, starting] = useStartHubInterviewMutation();
-  const status = interviewStatus(data, opportunityCode);
+  const { userId: me } = useHubSignedIn();
+  const status = interviewStatus(data, opportunityCode, me);
   switch (status.kind) {
     case "opportunity":
       return <OpportunityClosing code={status.code} />;
@@ -746,6 +769,21 @@ const Next: React.FC<{ data: HubInterview; opportunityCode?: string | null }> = 
     case "question":
       return <QuestionMessage ideaId={data.ideaId} card={status.card} />;
     case "waiting":
+      if (status.mine)
+        return (
+          <HubLine>
+            <span data-testid="waits-on-you">
+              {status.mine === "decision" ? c.waitingOnYouDecision : c.waitingOnYouStrategy}{" "}
+              <Link
+                to={status.mine === "decision" ? hubPath.needsYou() : ROUTES.ROADMAP_STRATEGY}
+                className="text-primary-500 underline-offset-2 hover:underline"
+              >
+                {status.mine === "decision" ? c.needsYouLink : c.strategyLink}
+              </Link>
+              .
+            </span>
+          </HubLine>
+        );
       return <HubLine>{c.waitingOnStrategy(status.who)}</HubLine>;
     case "passed":
       return <HubLine>{c.waitingPassed(status.who)}</HubLine>;
@@ -959,8 +997,9 @@ export const useInterviewReply = (
   skip = false,
 ) => {
   const read = useInterview(ideaId, skip);
+  const { userId: me } = useHubSignedIn();
   const data = skip ? undefined : read.data;
-  const status = data ? interviewStatus(data, opportunityCode) : null;
+  const status = data ? interviewStatus(data, opportunityCode, me) : null;
   const card = status?.kind === "question" ? status.card : null;
   return { data, status, card, reason: status ? noReplyReason(status) : null };
 };

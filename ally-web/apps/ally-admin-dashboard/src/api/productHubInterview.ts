@@ -73,6 +73,8 @@ export interface HubBetDecision {
   /** open: waiting on the product owner; the check is held meanwhile. */
   status: "open" | "accepted" | "declined" | "withdrawn";
   decider: string | null;
+  /** Older ally-be: absent. */
+  deciderUserId?: number | null;
   decidedBy: string | null;
   reason: string;
   note: string | null;
@@ -92,6 +94,8 @@ export interface HubStrategyConflict {
   /** not_filed: no strategy owner with the Hub on; the check still waits. */
   status: "open" | "not_filed" | "answered" | "not_sure" | "skipped" | "withdrawn";
   strategyOwner: string | null;
+  /** Older ally-be: absent. */
+  strategyOwnerUserId?: number | null;
   answer: string | null;
   createdAt: string;
   answeredAt: string | null;

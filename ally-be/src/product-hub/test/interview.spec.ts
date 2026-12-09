@@ -1284,6 +1284,10 @@ describe('Opportunity case interview (chunk 06)', () => {
         strategyQuestionId: link.cards[0].id,
         strategyOwnerUserId: OTHER,
       });
+      // The page says who it waits on, by id too (so it can tell when that's the reader).
+      expect((await make().view(ME, IDEA)).conflicts).toEqual([
+        expect.objectContaining({ status: 'open', strategyOwnerUserId: OTHER }),
+      ]);
 
       // Held: not asked of the idea's owner, and the critic can't meet it.
       const ctx = await call('hub_interview_context', {}, runId);

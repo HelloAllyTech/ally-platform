@@ -341,6 +341,8 @@ export class InterviewService {
         criterionKey: d.criterionKey,
         status: d.status,
         decider: d.deciderName ?? null,
+        /** So the page can tell when the decider is the person reading it. */
+        deciderUserId: d.deciderUserId ?? null,
         decidedBy: d.decidedByName ?? null,
         reason: d.reason,
         note: d.note,
@@ -358,6 +360,7 @@ export class InterviewService {
         reason: c.reason,
         status: c.status,
         strategyOwner: c.strategyOwnerName ?? null,
+        strategyOwnerUserId: c.strategyOwnerUserId ?? null,
         answer: c.answer,
         createdAt: c.createdAt,
         answeredAt: c.answeredAt,

@@ -25,6 +25,15 @@ did nothing: the check was still left out.
   the gateway's `since`, which feeds `askedEnough` and `checkQuestion`. The check gets up to two
   more asks, then waits again, and can be taken back again.
 
+- **Stuck rows on narrow screens** stack the check, then its question, then the actions. From `sm`
+  up they sit in one row. At 390px the question used to squeeze to one word per line.
+- **When the page waits on the reader themself.** The view now sends `deciderUserId` on bet
+  decisions and `strategyOwnerUserId` on conflicts (additive). When either is the signed-in user,
+  the page says "This waits on your decision in Needs you." (a bet decision) or "This waits on your
+  answer in Strategy." (a conflict card, which lives on the Strategy feed, not in Needs you), with a
+  link. It no longer says "nothing is needed from you". When someone else is named (the usual
+  case, now that the product owner is Sandeep), the page is unchanged.
+
 **Unchanged:** the ask limit, the judge, passing when other people exist, and everything outside
 the Hub.
 

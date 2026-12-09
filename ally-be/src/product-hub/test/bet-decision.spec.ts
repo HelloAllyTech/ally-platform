@@ -291,6 +291,10 @@ describe('"Outside the strategy bets" is decided by the product owner', () => {
       }),
     ]);
     expect(await service.heldBy(ME)).toEqual([]);
+    // The idea page names who decides, by id too (so it can tell when that's the reader).
+    expect((await interviews().view(ME, IDEA)).betDecisions).toEqual([
+      expect.objectContaining({ status: 'open', deciderUserId: PO }),
+    ]);
   });
 
   it('is raised at most once per piece and check while it waits', async () => {
