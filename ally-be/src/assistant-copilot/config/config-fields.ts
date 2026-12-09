@@ -196,6 +196,7 @@ export const CONFIG_FIELDS: ConfigFieldDef[] = [
   }),
   // Book plan D1 (P5): who it serves, in the author's words; an interview essential.
   wc('audience', 'Who it serves', 'personality', {
+    affectsAnswers: true,
     hint: 'a few words, e.g. "volunteers on the night shift"',
   }),
   wc('prechat', 'Questions before the chat', 'channels'),
@@ -241,7 +242,7 @@ export const CONFIG_FIELDS: ConfigFieldDef[] = [
     retired: { into: 'accessMode' },
   }),
   // Good Bots phase 1: the lever "Reaching a person", with how people reach someone.
-  home('handover', 'Reaching a person', 'channels'),
+  home('handover', 'Reaching a person', 'channels', { affectsAnswers: true }),
   home('timeZone', 'Time zone', 'settings'),
   // Good Bots phase 1: the lever "What it keeps", with how long chats are kept.
   home('memory', 'What it keeps', 'settings', { confirm: true }),
@@ -342,6 +343,7 @@ export const CONFIG_FIELDS: ConfigFieldDef[] = [
     retired: { into: 'tone' },
   }),
   setting('abilities', 'What it may do', 'settings', {
+    affectsAnswers: true,
     readOnly: 'Only Ally can change what a good bot may do.',
   }),
 

@@ -1060,7 +1060,7 @@ const ENTRIES: LeverEntry[] = [
       whatsapp: null,
       web: 'Asked on the chat page before the first message.',
     },
-    affectsReplies: true,
+    affectsReplies: false,
   },
   {
     key: 'follow_ups',
@@ -1566,7 +1566,7 @@ const ENTRIES: LeverEntry[] = [
       { by: 'checkup', kind: 'crisis_suite' },
     ],
     channels: both('The same on every channel.'),
-    affectsReplies: true,
+    affectsReplies: false,
   },
   {
     key: 'crisis_check_switch',
@@ -1686,7 +1686,7 @@ const ENTRIES: LeverEntry[] = [
       whatsapp: 'Sent with the first message to a new number.',
       web: 'Shown on the chat page’s first screen.',
     },
-    affectsReplies: true,
+    affectsReplies: false,
   },
   {
     key: 'consent_switch',
@@ -1758,7 +1758,7 @@ const ENTRIES: LeverEntry[] = [
     cost: NO_COST,
     howToSee: [{ by: 'preview', message: 'Do you remember me?' }],
     channels: both('The same on every channel.'),
-    affectsReplies: true,
+    affectsReplies: false,
   },
   {
     key: 'retention',
@@ -2206,7 +2206,7 @@ const ENTRIES: LeverEntry[] = [
       whatsapp: 'All four.',
       web: 'Busy and while off.',
     },
-    affectsReplies: true,
+    affectsReplies: false,
   },
   {
     key: 'fallback_text',
@@ -2386,7 +2386,7 @@ const ENTRIES: LeverEntry[] = [
       { by: 'preview', message: 'What is today’s date?' },
     ],
     channels: both('The same on every channel.'),
-    affectsReplies: true,
+    affectsReplies: false,
   },
   {
     key: 'checkups',
