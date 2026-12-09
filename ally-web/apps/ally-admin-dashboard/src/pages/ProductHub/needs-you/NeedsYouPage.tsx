@@ -16,7 +16,7 @@ import {
 import { needsYouCopy as c } from "../copy";
 import { DecisionView } from "./DecisionView";
 import { NeedsOverview } from "./NeedsOverview";
-import { NEEDS_DECISION_PARAM, NEEDS_QUESTION_PARAM, decisionCode, isDecision } from "./NeedsQueue";
+import { NEEDS_DECISION_PARAM, NEEDS_QUESTION_PARAM, decisionCode, splitNeeds } from "./NeedsQueue";
 import { linkButton, PassPanel, primaryButton, quietButton, SendBackPanel } from "./PassPanels";
 
 const initials = (name: string | null | undefined) =>
@@ -68,7 +68,7 @@ export const NeedsYouPage: React.FC = () => {
     );
 
   const items = data.items;
-  const decisions = data.updates.filter(isDecision);
+  const { decisions } = splitNeeds(data);
   const index = items.findIndex(i => i.id === params.get(NEEDS_QUESTION_PARAM));
   const open = index >= 0 ? items[index] : null;
   const decision = decisions.find(u => u.id === params.get(NEEDS_DECISION_PARAM)) ?? null;
@@ -103,7 +103,7 @@ export const NeedsYouPage: React.FC = () => {
             onSkip={() => go(NEEDS_QUESTION_PARAM, (items[index + 1] ?? items[0]).id)}
             onDone={() => after(open.id)}
           />
-        ) : items.length || data.updates.length || data.betDecisions?.length ? (
+        ) : items.length || decisions.length || data.updates.length || data.betDecisions?.length ? (
           <NeedsOverview data={data} />
         ) : (
           <AllClear />
@@ -142,8 +142,8 @@ const Question: React.FC<{
   const [notSure, sendingNotSure] = useNotSureHeldQuestionMutation();
   const busy = answering.isLoading || sendingNotSure.isLoading;
   const fail = (e: unknown) => toast.error(hubErrorMessage(e, c.failed));
-  const owner = item.owner.name ?? "The idea's owner";
-  const passer = item.from.name ?? "Someone";
+  const owner = item.owner.name ?? c.theIdeasOwner;
+  const passer = item.from.name ?? c.someone;
   const ago = c.ago(item.heldSince);
   const send = () =>
     answer({ questionId: item.id, answer: text.trim() })
@@ -188,11 +188,11 @@ const Question: React.FC<{
             </div>
           )}
           <article
-            aria-label="Question for you"
+            aria-label={c.questionForYou}
             data-testid="product-hub-held-question"
             className="flex flex-col gap-3 border border-solid border-primary-500 bg-white p-[18px]"
           >
-            <div className="text-xs font-semibold text-[#0043ce]">Why you: {item.whyYou}</div>
+            <div className="text-xs font-semibold text-[#0043ce]">{c.whyYou(item.whyYou)}</div>
             <h2 className="m-0 text-[18px] font-medium leading-[1.4] text-typography-900">
               {item.question.text}
             </h2>
@@ -273,6 +273,7 @@ const Question: React.FC<{
                   onClick={() =>
                     notSure({ questionId: item.id, note: note.trim() || undefined })
                       .unwrap()
+                      .then(() => toast.success(c.notSureSent(passer)))
                       .catch(fail)
                   }
                 >
@@ -356,7 +357,7 @@ const CardSoFar: React.FC<{ item: HubNeedsYouItem }> = ({ item }) => (
     className="flex min-w-0 max-w-[400px] flex-[1_1_300px] flex-col border border-border-light bg-white"
   >
     <div className="flex items-baseline gap-2 px-4 pb-2 pt-3">
-      <h2 className="m-0 flex-1 whitespace-nowrap text-[14px] font-semibold text-typography-900">
+      <h2 className="m-0 flex-1 break-words text-[14px] font-semibold text-typography-900">
         {c.cardSoFar}
       </h2>
     </div>
@@ -366,7 +367,9 @@ const CardSoFar: React.FC<{ item: HubNeedsYouItem }> = ({ item }) => (
           <span className="bg-[#edf5ff] px-1.5 text-xs text-[#0043ce]">
             {item.piece.met} of {item.piece.total}
           </span>
-          <span className="text-sm font-medium text-typography-900">{item.piece.name}</span>
+          <span className="min-w-0 break-words text-sm font-medium text-typography-900">
+            {item.piece.name}
+          </span>
         </div>
         <ul className="m-0 list-none p-0">
           {item.piece.checks.map(k => (
@@ -389,7 +392,14 @@ const CardSoFar: React.FC<{ item: HubNeedsYouItem }> = ({ item }) => (
                   {k.label}
                   {k.yours ? ` (${c.yourQuestion})` : ""}
                 </div>
-                {k.quote && <div className="truncate text-xs text-typography-700">"{k.quote}"</div>}
+                {k.quote && (
+                  <div
+                    className="line-clamp-3 break-words text-xs text-typography-700"
+                    title={k.quote}
+                  >
+                    "{k.quote}"
+                  </div>
+                )}
               </div>
             </li>
           ))}

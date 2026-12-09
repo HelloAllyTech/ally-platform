@@ -113,11 +113,14 @@ const EvidenceItem: React.FC<{
             target="_blank"
             rel="noreferrer"
             className="truncate text-xs text-primary-500"
+            title={source}
           >
             {source}
           </a>
         ) : (
-          <span className="truncate text-xs text-typography-700">{source}</span>
+          <span className="truncate text-xs text-typography-700" title={source}>
+            {source}
+          </span>
         ))}
       {!e.counts && !e.withdrawn && <span className="text-xs text-[#684e00]">{c.notCounted}</span>}
       {e.withdrawn && (
@@ -575,9 +578,9 @@ const PieceCard: React.FC<{ ideaId: string; piece: HubIdeaPiece; data: HubIdeaPi
         aria-expanded={expanded}
         aria-controls={bodyId}
         onClick={() => setExpanded(x => !x)}
-        className="flex w-full min-w-0 items-center gap-3 border-0 bg-transparent px-4 py-3 text-left hover:bg-[#f4f4f4]"
+        className="flex w-full min-w-0 items-start gap-3 border-0 bg-transparent px-4 py-3 text-left hover:bg-[#f4f4f4]"
       >
-        <span className="min-w-0 flex-1 truncate text-sm font-medium text-typography-900">
+        <span className="min-w-0 flex-1 break-words text-sm font-medium text-typography-900">
           {piece.section ?? piece.section ?? piece.piece.name}
         </span>
         <span className="hidden shrink-0 text-xs text-typography-700 sm:inline">

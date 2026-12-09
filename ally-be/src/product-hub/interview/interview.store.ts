@@ -149,6 +149,13 @@ export interface InterviewStorePort {
     answer: string | null,
     userId: number,
   ): Promise<boolean>;
+  /** Chunk 10f: replaces an answered card's answer, for the person who answered it. */
+  correctAnswer(
+    ideaId: string,
+    questionId: string,
+    answer: string,
+    userId: number,
+  ): Promise<boolean>;
   /**
    * Puts away the waiting card and any card out with someone (chunk 07): the piece locked. Chunk
    * 09: only that piece's cards when `ideaPieceId` is given.
@@ -438,6 +445,39 @@ export class InterviewStore implements InterviewStorePort {
         actorKind: 'person',
         actorUserId: userId,
         payload: { questionId, status },
+      });
+      return true;
+    });
+  }
+
+  /**
+   * Chunk 10f: a correction in the person's own words replaces an earlier answer of theirs. Only
+   * an answered card this person answered; logged as an answer event marked corrected.
+   */
+  async correctAnswer(
+    ideaId: string,
+    questionId: string,
+    answer: string,
+    userId: number,
+  ): Promise<boolean> {
+    return this.db.transaction(async (m) => {
+      const list = returnedRows(
+        await m.query(
+          `UPDATE "product_hub_interview_questions"
+              SET "answer" = $3, "answeredAt" = now()
+            WHERE "id" = $2 AND "ideaId" = $1 AND "status" = 'answered'
+              AND "answeredByUserId" = $4
+            RETURNING "id"`,
+          [ideaId, questionId, answer, userId],
+        ),
+      );
+      if (!list.length) return false;
+      await recordHubEvent(m, {
+        kind: 'question_answered',
+        ideaId,
+        actorKind: 'person',
+        actorUserId: userId,
+        payload: { questionId, status: 'answered', corrected: true },
       });
       return true;
     });
