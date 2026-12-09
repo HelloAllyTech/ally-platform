@@ -1,6 +1,7 @@
 import type { SafetyPackId } from '../../bot-draft/enum/bot-draft.enum';
 import { WHATSAPP_INTERACTIVE_LIMITS as META } from '../../whatsapp/type/whatsapp-provider.interface';
 import type { BuilderFeatures } from '../config/capability-guide';
+import type { GuideScreen, RefusalReason } from '../config/refusals-and-guides';
 
 /**
  * The shape of one entry in the lever catalogue (`lever-catalogue.ts`). A lever is one way to
@@ -249,12 +250,29 @@ export interface LeverNext {
  * - `merged_into`: an older setting now changed as part of another lever (`into`).
  * - `cut`: removed; `instead` says what covers it.
  */
+/**
+ * Good Bots phase 2: how the copilot reaches a live lever, one way each.
+ * - `field`: its registry settings, through the grouped tools (and the batch card).
+ * - `tool`: a named copilot tool, which proposes a card like every change.
+ * - `screen`: something a chat should not do (connecting WhatsApp, archive, budget, a locked
+ *   safety text): the copilot opens the screen where the person does it.
+ * - `refuse`: only Ally changes it; the copilot says so with the fixed line.
+ * `levers/test/lever-reach.spec.ts` checks every named tool and screen exists.
+ */
+export type LeverReach =
+  | { by: 'field' }
+  | { by: 'tool'; tool: string }
+  | { by: 'screen'; screen: GuideScreen }
+  | { by: 'refuse'; reason: RefusalReason };
+
 export type LeverStatus =
   | {
       kind: 'live';
       fields: readonly string[];
       today?: string;
       next?: LeverNext;
+      /** How the copilot reaches it. */
+      reach: LeverReach;
     }
   | { kind: 'planned'; phase: LeverPhase; next?: LeverNext };
 

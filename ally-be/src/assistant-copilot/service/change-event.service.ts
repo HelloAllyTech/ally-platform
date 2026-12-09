@@ -197,6 +197,17 @@ export class ChangeEventService {
       .getMany();
   }
 
+  /** Good Bots phase 2: the rows of one operation (a batch card's parts), oldest first. */
+  async inOperation(
+    chatbotId: string,
+    operationId: string,
+  ): Promise<AssistantChangeEvent[]> {
+    return this.repo().find({
+      where: { chatbotId, operationId },
+      order: { at: 'ASC' },
+    });
+  }
+
   /** Changes waiting to go live, newest first: settings, and passages added to a live bot. */
   async waiting(chatbotId: string): Promise<AssistantChangeEvent[]> {
     return this.repo().find({

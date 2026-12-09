@@ -142,7 +142,81 @@ export interface PendingConfirmation {
   status?: 'paused' | 'live';
   /** OX1 P1a: a list, test-question or team change, run on Approve through the screen's service. */
   action?: PendingAction;
+  /**
+   * Good Bots phase 2: a batch card (`propose_changes`), one part per setting, written together on
+   * Approve through the registry's `writeBatch` (all or nothing, one Undo).
+   */
+  parts?: BatchPart[];
 }
+
+/** One setting on a batch card, as the card shows it and Approve writes it. */
+export interface BatchPart {
+  field: string;
+  label: string;
+  before: unknown;
+  after: unknown;
+  /** A part that asks for a confirm makes the whole card a confirm card. */
+  kind: 'change' | 'confirm';
+}
+
+/** The most settings one batch card carries. */
+export const BATCH_MAX_PARTS = 20;
+
+/**
+ * The settings a batch card may carry: every one a grouped tool changes, as offered here. Exact
+ * answers, lists, test questions, the team and knowledge keep their own tools; read-only and
+ * copilot-never fields are never on a card.
+ */
+export const batchFieldNames = (): string[] =>
+  availableConfigFields()
+    .filter(
+      (field) =>
+        !field.retired &&
+        !field.readOnly &&
+        !field.copilotNever &&
+        field.name !== 'exactAnswers' &&
+        Boolean(toolForField(field.name)),
+    )
+    .map((field) => field.name);
+
+// COPY: needs approval (Good Bots phase 2, the batch card)
+const proposeChangesTool = (): AgentToolDefinition => ({
+  name: 'propose_changes',
+  description:
+    'Propose several settings as ONE card: a first draft, or changes that belong together. ' +
+    'Each change is a field and its new value, the same fields the set_ tools change. Nothing ' +
+    'is written until the person approves the card, and then every change on it is written ' +
+    'together: if any one is refused, none is. Exact answers, lists, test questions, the team ' +
+    'and knowledge have their own tools.',
+  input_schema: {
+    type: 'object',
+    properties: {
+      title: {
+        type: 'string',
+        description: 'A short name for the card, e.g. "First draft".',
+      },
+      changes: {
+        type: 'array',
+        maxItems: BATCH_MAX_PARTS,
+        items: {
+          type: 'object',
+          properties: {
+            field: { type: 'string', enum: batchFieldNames() },
+            value: {
+              description: 'The new value, in the shape read_config shows.',
+            },
+          },
+          required: ['field', 'value'],
+        },
+      },
+      reason: {
+        type: 'string',
+        description: 'Why, in the author’s terms, for the history.',
+      },
+    },
+    required: ['changes'],
+  },
+});
 
 /**
  * SS1: the fields offered on this platform (a field waiting for a switch is left out). OX1: exact
@@ -708,6 +782,7 @@ export class AssistantCopilotToolsService {
       offerTryItTool(),
       OPEN_GO_LIVE_STEP,
       SET_EXACT_ANSWER,
+      proposeChangesTool(),
       ...(this.actions?.definitions() ?? []),
       REFUSE,
       OPEN_SCREEN,
@@ -883,9 +958,15 @@ export class AssistantCopilotToolsService {
         return this.setExactAnswer(input, ctx);
       case 'set_status':
         return this.proposeStatus(input, ctx);
+      case 'propose_changes':
+        return this.proposeChanges(input, ctx);
       case 'set_list':
       case 'set_test_questions':
       case 'manage_team':
+      case 'set_quick_replies':
+      case 'fix_learned_fact':
+      case 'set_media_when':
+      case 'set_helplines':
         return this.actionTool(name, input, ctx);
       case 'set_profile':
       case 'set_answer_style':
@@ -1405,6 +1486,7 @@ export class AssistantCopilotToolsService {
       input,
       ctx.chatbotId,
       ctx.userId,
+      ctx.personWords,
     );
     if ('refuse' in proposal) {
       const refused = await this.execute(
@@ -1448,6 +1530,184 @@ export class AssistantCopilotToolsService {
       at: new Date().toISOString(),
     };
     return this.keepCard(pending, ctx);
+  }
+
+  /**
+   * Good Bots phase 2: several settings as one card. Each change is proposed through the registry
+   * as the copilot, exactly as one set_ tool call would be, so each gets every check a single
+   * change gets and the card shows its before and after. A change the registry refuses is left
+   * off the card and reported back; the card carries only what can be approved. Nothing is
+   * written here: Approve writes the card through `writeBatch`, all or nothing.
+   */
+  private async proposeChanges(
+    input: Record<string, any>,
+    ctx: CopilotToolContext,
+  ): Promise<AgentToolOutcome> {
+    const fail = (error: string, message: string): AgentToolOutcome => ({
+      modelResult: { ok: false, error, message },
+      summary: `Not proposed: ${clipText(message, 80)}`,
+    });
+    if (input.chatbotId && String(input.chatbotId) !== ctx.chatbotId) {
+      return fail(
+        'other_assistant',
+        'You can only change the good bot this chat is about.',
+      );
+    }
+    const given = Array.isArray(input.changes)
+      ? (input.changes as { field?: unknown; value?: unknown }[])
+      : [];
+    if (!given.length) {
+      return fail('nothing_to_change', 'Give at least one change.');
+    }
+    if (given.length > BATCH_MAX_PARTS) {
+      return fail(
+        'too_many',
+        `At most ${BATCH_MAX_PARTS} changes on one card. Split them.`,
+      );
+    }
+    const allowed = new Set(batchFieldNames());
+    const access = groupedTool('set_access')!.fields;
+    if (
+      given.some((c) => access.includes(String(c?.field ?? ''))) &&
+      dropsAccessChecks(ctx.personWords)
+    ) {
+      const refused = await this.execute(
+        'refuse',
+        { reason: 'locked_rule' },
+        ctx,
+      );
+      return {
+        ...refused,
+        modelResult: {
+          ok: false,
+          error: 'locked_rule',
+          shown: true,
+          note:
+            'Refused: blocked numbers and access checks always stay on. The fixed line is ' +
+            'shown to the person; do not repeat it or offer a way around it.',
+        },
+        summary: 'Refused: removing access checks',
+      };
+    }
+    const parts: (BatchPart & { live: boolean })[] = [];
+    const leftOut: { field: string; error: string; message: string }[] = [];
+    for (const change of given) {
+      const field = String(change?.field ?? '');
+      if (!allowed.has(field)) {
+        const owner =
+          field === 'exactAnswers'
+            ? 'set_exact_answer'
+            : configField(field)?.copilotNever
+              ? 'refuse'
+              : 'open_screen';
+        leftOut.push({
+          field,
+          error: 'not_on_a_card',
+          message: `${field || 'That'} is not changed on a card. Use ${owner}.`,
+        });
+        continue;
+      }
+      try {
+        await this.registry.write(ctx.chatbotId, field, change.value, {
+          actor: ChangeActor.COPILOT,
+          origin: ChangeOrigin.COPILOT,
+          userId: ctx.userId,
+          copilotMessageId: ctx.messageId,
+        });
+        // Propose-first: a copilot write always stops at its card. Never reached.
+        leftOut.push({
+          field,
+          error: 'unexpected',
+          message: 'Not proposed.',
+        });
+      } catch (error) {
+        if (error instanceof ConfirmRequired) {
+          const name = error.field.name;
+          if (parts.some((p) => p.field === name)) {
+            leftOut.push({
+              field,
+              error: 'same_field_twice',
+              message: `${error.field.label} is already on this card once.`,
+            });
+            continue;
+          }
+          parts.push({
+            field: name,
+            label: error.field.label,
+            before: error.before,
+            after: error.after,
+            kind: error.kind,
+            live: error.live,
+          });
+          continue;
+        }
+        if (error instanceof HttpException) {
+          const body = error.getResponse() as Record<string, any> | string;
+          leftOut.push({
+            field,
+            error:
+              typeof body === 'string'
+                ? 'refused'
+                : String(body?.errorCode ?? 'refused'),
+            message:
+              typeof body === 'string'
+                ? body
+                : String(body?.message ?? error.message),
+          });
+          continue;
+        }
+        throw error;
+      }
+    }
+    if (!parts.length) {
+      return {
+        modelResult: { ok: false, error: 'nothing_proposed', leftOut },
+        summary: 'Not proposed: nothing on the card could change',
+      };
+    }
+    const title = String(input.title ?? '')
+      .trim()
+      .slice(0, 60);
+    const pending: PendingConfirmation = {
+      id: randomUUID(),
+      field: 'batch',
+      // COPY: needs approval
+      label:
+        title ||
+        (parts.length === 1 ? parts[0].label : `${parts.length} changes`),
+      before: null,
+      after: null,
+      reason: input.reason ? String(input.reason).slice(0, 300) : null,
+      live: parts.some((p) => p.live),
+      kind: parts.some((p) => p.kind === 'confirm') ? 'confirm' : 'change',
+      parts: parts.map((p) => ({
+        field: p.field,
+        label: p.label,
+        before: p.before,
+        after: p.after,
+        kind: p.kind,
+      })),
+      messageId: ctx.messageId,
+      requestedBy: ctx.userId,
+      at: new Date().toISOString(),
+    };
+    const outcome = await this.keepCard(pending, ctx);
+    return {
+      ...outcome,
+      modelResult: {
+        ...(outcome.modelResult as Record<string, unknown>),
+        onCard: parts.map((p) => p.label),
+        ...(leftOut.length
+          ? {
+              leftOut,
+              noteLeftOut:
+                'These were not put on the card. Tell the person in one line, or fix them and ' +
+                'propose them on their own.',
+            }
+          : {}),
+      },
+      summary: `Proposed: ${pending.label} (${parts.length})`,
+    };
   }
 
   /**

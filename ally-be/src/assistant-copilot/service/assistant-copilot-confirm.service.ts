@@ -10,6 +10,7 @@ import {
 import { AssistantCopilotAccessService } from './assistant-copilot-access.service';
 import { ConfigRegistryService } from './config-registry.service';
 import { PendingConfirmation } from './assistant-copilot-tools.service';
+import { configField } from '../config/config-fields';
 import {
   AssistantCopilotBeforeAfterService,
   BeforeAfterView,
@@ -113,13 +114,21 @@ export class AssistantCopilotConfirmService {
               before: card.before,
               after: card.after,
               version: null,
-              staged: false,
+              staged: Boolean(applied.staged),
               costNote: null,
               tryIt: false,
               summary: applied.summary,
             },
           }
         : { accepted: false, change: null };
+    }
+    if (card.parts) {
+      const answered = await this.answerBatch(chatbotId, card, accept, userId);
+      const rest = { ...pending };
+      delete rest[confirmationId];
+      await this.sessions.patchMetadata(session.id, { confirmations: rest });
+      await this.settleCard(card.messageId, confirmationId, accept, userId);
+      return answered.finish();
     }
     if (card.knowledge) {
       const change = accept
@@ -201,6 +210,97 @@ export class AssistantCopilotConfirmService {
           },
         }
       : { accepted: false, change: null };
+  }
+
+  /**
+   * Good Bots phase 2: a batch card's answer. Approve writes every part together through the
+   * registry's `writeBatch` (each part with the full check order, all or nothing, one operation
+   * so one Undo covers it). A refusal throws before anything is written and the card stays open.
+   * The before/after test runs once for the card, over the parts that shape answers. `finish`
+   * runs after the card is settled, so the test and the settle never write the row at once.
+   */
+  private async answerBatch(
+    chatbotId: string,
+    card: PendingConfirmation,
+    accept: boolean,
+    userId: number,
+  ): Promise<{ finish: () => Promise<Record<string, unknown>> }> {
+    if (!accept) {
+      return { finish: async () => ({ accepted: false, change: null }) };
+    }
+    const parts = card.parts ?? [];
+    const shaping = parts.filter((p) => configField(p.field)?.affectsAnswers);
+    const testing = Boolean(this.beforeAfter) && shaping.length > 0;
+    const testCard = {
+      id: card.id,
+      field: 'batch',
+      label: card.label,
+      before: Object.fromEntries(shaping.map((p) => [p.label, p.before])),
+      after: Object.fromEntries(shaping.map((p) => [p.label, p.after])),
+      messageId: card.messageId,
+    };
+    const started = testing
+      ? await this.beforeAfter!.before(chatbotId, testCard)
+      : null;
+    const { operationId, results } = await this.registry.writeBatch(
+      chatbotId,
+      parts.map((p) => ({ field: p.field, value: p.after })),
+      {
+        actor: ChangeActor.PERSON,
+        origin: ChangeOrigin.COPILOT,
+        userId,
+        confirmedBy: 'confirm_card',
+        reason: card.reason,
+        copilotMessageId: card.messageId,
+        version: null,
+      },
+    );
+    const staged = results.some((r) => r.staged);
+    const costNotes = results
+      .map((r) => r.costNote)
+      .filter((note): note is string => Boolean(note));
+    const change = {
+      eventId: results[0].event.id,
+      operationId,
+      area: 'setting',
+      field: 'batch',
+      label: card.label,
+      before: null,
+      after: null,
+      parts: results.map((r) => ({
+        field: r.field,
+        label: r.label,
+        before: r.before,
+        after: r.after,
+        staged: r.staged,
+      })),
+      version: '',
+      staged,
+      costNote: costNotes.length ? costNotes.join(' ') : null,
+      tryIt: results.some((r) => r.tryIt),
+      // COPY: needs approval
+      summary: `${card.label}: ${results.length} ${
+        results.length === 1 ? 'change' : 'changes'
+      }${staged ? ', waiting to go live' : ''}`,
+    };
+    return {
+      finish: async () => {
+        let beforeAfter: BeforeAfterView | undefined;
+        if (testing) {
+          if (started) {
+            beforeAfter = started.view;
+            void this.beforeAfter!.after(chatbotId, started);
+          } else {
+            beforeAfter = await this.beforeAfter!.failed(chatbotId, testCard);
+          }
+        }
+        return {
+          accepted: true,
+          ...(beforeAfter ? { beforeAfter } : {}),
+          change,
+        };
+      },
+    };
   }
 
   /** OX1 §2: a card's before/after, read from the person's own thread (D7). Null until it runs. */

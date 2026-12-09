@@ -426,6 +426,17 @@ export const TOOL_GUIDE: Record<string, string> = {
     'Propose adding, changing or removing one saved test question.',
   manage_team:
     'Propose inviting, changing a role or removing someone (never above your own role).',
+  // COPY: needs approval (Good Bots phase 2)
+  propose_changes:
+    'Propose several settings as one card, such as a first draft; approved together, all or nothing, with one Undo.',
+  set_quick_replies:
+    'Propose adding, rewording, switching off or removing one quick reply (not on a live good bot).',
+  fix_learned_fact:
+    'Propose correcting one detail it learned (not on a live good bot).',
+  set_media_when:
+    'Propose when one item in What it can send goes out (waits for Apply on a live good bot).',
+  set_helplines:
+    'Propose the helpline numbers crisis replies give, as the person typed them (always a confirm card).',
   refuse:
     'Say plainly what it can’t do and why (crisis floor, locked rules, access).',
   open_screen:

@@ -62,6 +62,12 @@ export const ASSISTANT_COPILOT_EDIT_TOOLS = new Set([
   'set_list',
   'set_test_questions',
   'manage_team',
+  // Good Bots phase 2.
+  'propose_changes',
+  'set_quick_replies',
+  'fix_learned_fact',
+  'set_media_when',
+  'set_helplines',
   'record_decision',
   'add_passage',
   'move_passage',
@@ -163,6 +169,25 @@ export function describeAssistantCopilotAttempt(
         : input.op === 'remove'
           ? 'Remove someone from the team'
           : 'Change a role on the team';
+    // COPY: needs approval (Good Bots phase 2)
+    case 'propose_changes':
+      return input.title
+        ? `Propose "${clipText(input.title, 60)}"`
+        : 'Propose several changes';
+    case 'set_quick_replies':
+      return input.op === 'remove'
+        ? 'Remove a quick reply'
+        : input.op === 'edit'
+          ? 'Change a quick reply'
+          : 'Add a quick reply';
+    case 'fix_learned_fact':
+      return 'Correct a detail it learned';
+    case 'set_media_when':
+      return input.item
+        ? `Change when it sends "${clipText(input.item, 60)}"`
+        : 'Change when it sends an item';
+    case 'set_helplines':
+      return 'Set the helpline numbers';
     default:
       return name.replace(/_/g, ' ');
   }

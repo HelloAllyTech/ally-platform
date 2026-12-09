@@ -107,7 +107,7 @@ const ENTRIES: LeverEntry[] = [
     key: 'name',
     label: 'Name',
     group: 'about',
-    status: { kind: 'live', fields: ['name'] },
+    status: { kind: 'live', reach: { by: 'field' }, fields: ['name'] },
     value: {
       kind: 'parts',
       parts: {
@@ -140,7 +140,7 @@ const ENTRIES: LeverEntry[] = [
     key: 'greeting',
     label: 'Greeting',
     group: 'about',
-    status: { kind: 'live', fields: ['introduction'] },
+    status: { kind: 'live', reach: { by: 'field' }, fields: ['introduction'] },
     value: { kind: 'text', maxChars: 600 },
     default: { from: 'its template, or setup' },
     changes:
@@ -166,6 +166,7 @@ const ENTRIES: LeverEntry[] = [
     group: 'about',
     status: {
       kind: 'live',
+      reach: { by: 'field' },
       fields: ['tone'],
       today:
         'The voice of its fixed messages stays as its template set it, stored apart, and can still differ from the tone.',
@@ -203,6 +204,7 @@ const ENTRIES: LeverEntry[] = [
     group: 'about',
     status: {
       kind: 'live',
+      reach: { by: 'field' },
       fields: ['languages'],
       today:
         'A chat page language picked apart from the list still shows on the chat page until the list is next applied.',
@@ -240,7 +242,7 @@ const ENTRIES: LeverEntry[] = [
     key: 'who_its_for',
     label: 'Who it’s for',
     group: 'about',
-    status: { kind: 'live', fields: ['audience'] },
+    status: { kind: 'live', reach: { by: 'field' }, fields: ['audience'] },
     value: { kind: 'text', maxChars: 300 },
     default: { value: '' },
     changes:
@@ -269,6 +271,7 @@ const ENTRIES: LeverEntry[] = [
     group: 'about',
     status: {
       kind: 'live',
+      reach: { by: 'tool', tool: 'check_upgrade' },
       fields: [],
       today:
         'Chosen when a bot is created; a newer version is offered under Upgrade on the Overview.',
@@ -298,6 +301,7 @@ const ENTRIES: LeverEntry[] = [
     group: 'knowledge',
     status: {
       kind: 'live',
+      reach: { by: 'screen', screen: 'knowledge' },
       fields: [],
       today:
         'Added under What it knows; the copilot reads, adds and fixes passages with its knowledge tools.',
@@ -349,7 +353,7 @@ const ENTRIES: LeverEntry[] = [
     key: 'always_read',
     label: 'Documents read on every answer',
     group: 'knowledge',
-    status: { kind: 'live', fields: ['alwaysRead'] },
+    status: { kind: 'live', reach: { by: 'field' }, fields: ['alwaysRead'] },
     value: { kind: 'list', item: 'text', maxItems: 3 },
     default: { value: [] },
     changes:
@@ -375,7 +379,7 @@ const ENTRIES: LeverEntry[] = [
     key: 'notes',
     label: 'Notes it knows',
     group: 'knowledge',
-    status: { kind: 'live', fields: ['ownerNotes'] },
+    status: { kind: 'live', reach: { by: 'field' }, fields: ['ownerNotes'] },
     value: { kind: 'text', maxChars: 20000 },
     default: { value: '' },
     changes:
@@ -401,7 +405,11 @@ const ENTRIES: LeverEntry[] = [
     key: 'exact_answers',
     label: 'Exact answers',
     group: 'knowledge',
-    status: { kind: 'live', fields: ['exactAnswers'] },
+    status: {
+      kind: 'live',
+      reach: { by: 'tool', tool: 'set_exact_answer' },
+      fields: ['exactAnswers'],
+    },
     value: { kind: 'list', item: 'record', maxItems: 200 },
     default: { value: [] },
     changes:
@@ -429,6 +437,7 @@ const ENTRIES: LeverEntry[] = [
     group: 'knowledge',
     status: {
       kind: 'live',
+      reach: { by: 'tool', tool: 'fix_learned_fact' },
       fields: [],
       today: 'Fixed under What it learned.',
     },
@@ -455,6 +464,7 @@ const ENTRIES: LeverEntry[] = [
     group: 'knowledge',
     status: {
       kind: 'live',
+      reach: { by: 'screen', screen: 'setup_answers' },
       fields: [],
       today:
         'Changed under Edit, How it answers; asked in the copilot’s interview.',
@@ -484,6 +494,7 @@ const ENTRIES: LeverEntry[] = [
     group: 'knowledge',
     status: {
       kind: 'live',
+      reach: { by: 'tool', tool: 'set_exact_answer' },
       fields: [],
       today: 'Given on the Scorecard.',
     },
@@ -514,6 +525,7 @@ const ENTRIES: LeverEntry[] = [
     group: 'knowledge',
     status: {
       kind: 'live',
+      reach: { by: 'field' },
       fields: ['retrieval'],
       today:
         'Stored as four numbers: passages searched, passages read, and two similarity bars. Numbers that match no choice show as Custom, set by Ally.',
@@ -546,7 +558,11 @@ const ENTRIES: LeverEntry[] = [
     key: 'knowledge_source',
     label: 'Where its knowledge comes from',
     group: 'knowledge',
-    status: { kind: 'live', fields: ['knowledgeSource'] },
+    status: {
+      kind: 'live',
+      reach: { by: 'refuse', reason: 'ally_admin' },
+      fields: ['knowledgeSource'],
+    },
     value: { kind: 'choice', values: Object.values(ChatbotKnowledgeSource) },
     default: { value: ChatbotKnowledgeSource.SELECTED },
     changes:
@@ -569,7 +585,11 @@ const ENTRIES: LeverEntry[] = [
     key: 'what_its_for',
     label: 'What it’s for',
     group: 'answers',
-    status: { kind: 'live', fields: ['purpose', 'purposeNote'] },
+    status: {
+      kind: 'live',
+      reach: { by: 'field' },
+      fields: ['purpose', 'purposeNote'],
+    },
     value: {
       kind: 'parts',
       parts: {
@@ -601,7 +621,7 @@ const ENTRIES: LeverEntry[] = [
     key: 'instructions',
     label: 'Instructions',
     group: 'answers',
-    status: { kind: 'live', fields: ['instructions'] },
+    status: { kind: 'live', reach: { by: 'field' }, fields: ['instructions'] },
     value: { kind: 'text', maxChars: MAX_SYSTEM_PROMPT_CHARS },
     default: { from: 'its template, or setup' },
     changes:
@@ -635,7 +655,7 @@ const ENTRIES: LeverEntry[] = [
     key: 'own_rules',
     label: 'Its own rules',
     group: 'answers',
-    status: { kind: 'live', fields: ['extraNever'] },
+    status: { kind: 'live', reach: { by: 'field' }, fields: ['extraNever'] },
     value: { kind: 'list', item: 'text', maxItems: 20, maxCharsEach: 200 },
     default: { value: [] },
     changes: 'The builder’s own “never” rules, added to the safety pack’s.',
@@ -654,7 +674,7 @@ const ENTRIES: LeverEntry[] = [
     key: 'topics_to_avoid',
     label: 'Topics to avoid',
     group: 'answers',
-    status: { kind: 'live', fields: ['avoidTopics'] },
+    status: { kind: 'live', reach: { by: 'field' }, fields: ['avoidTopics'] },
     value: { kind: 'list', item: 'text', maxItems: 10, maxCharsEach: 80 },
     default: { value: [] },
     changes:
@@ -689,7 +709,7 @@ const ENTRIES: LeverEntry[] = [
     key: 'answer_mode',
     label: 'Documents only or general knowledge too',
     group: 'answers',
-    status: { kind: 'live', fields: ['answerMode'] },
+    status: { kind: 'live', reach: { by: 'field' }, fields: ['answerMode'] },
     value: { kind: 'choice', values: Object.values(ChatbotAnswerMode) },
     default: { value: ChatbotAnswerMode.DOCUMENTS_ONLY },
     changes:
@@ -718,6 +738,7 @@ const ENTRIES: LeverEntry[] = [
     group: 'answers',
     status: {
       kind: 'live',
+      reach: { by: 'field' },
       fields: ['noAnswerMode'],
       today:
         'What it does can be unset: then it replies with what it says. Once set, its fixed reply replaces the words when nothing is found.',
@@ -841,7 +862,11 @@ const ENTRIES: LeverEntry[] = [
     key: 'suggested_questions',
     label: 'Suggested questions',
     group: 'answers',
-    status: { kind: 'live', fields: ['suggestedQuestions'] },
+    status: {
+      kind: 'live',
+      reach: { by: 'field' },
+      fields: ['suggestedQuestions'],
+    },
     value: {
       kind: 'list',
       item: 'text',
@@ -871,6 +896,7 @@ const ENTRIES: LeverEntry[] = [
     group: 'answers',
     status: {
       kind: 'live',
+      reach: { by: 'tool', tool: 'set_quick_replies' },
       fields: [],
       today: 'Set under Settings, Quick replies.',
     },
@@ -940,6 +966,7 @@ const ENTRIES: LeverEntry[] = [
     group: 'conversations',
     status: {
       kind: 'live',
+      reach: { by: 'field' },
       fields: ['session'],
       next: {
         phase: 5,
@@ -1031,6 +1058,7 @@ const ENTRIES: LeverEntry[] = [
     group: 'conversations',
     status: {
       kind: 'live',
+      reach: { by: 'field' },
       fields: ['prechat'],
       today: 'Asked on the chat page only.',
       next: { phase: 5, adds: 'asked on every channel' },
@@ -1181,6 +1209,7 @@ const ENTRIES: LeverEntry[] = [
     group: 'actions',
     status: {
       kind: 'live',
+      reach: { by: 'tool', tool: 'set_list' },
       fields: [],
       today: 'Set up under What it knows, Lists.',
     },
@@ -1220,7 +1249,11 @@ const ENTRIES: LeverEntry[] = [
     key: 'what_it_may_do',
     label: 'What it may do',
     group: 'actions',
-    status: { kind: 'live', fields: ['abilities'] },
+    status: {
+      kind: 'live',
+      reach: { by: 'refuse', reason: 'ally_admin' },
+      fields: ['abilities'],
+    },
     value: {
       kind: 'collection',
       of: 'Do it or Never for each tool: hand over, send a file, each list tool',
@@ -1247,6 +1280,7 @@ const ENTRIES: LeverEntry[] = [
     group: 'actions',
     status: {
       kind: 'live',
+      reach: { by: 'tool', tool: 'set_media_when' },
       fields: [],
       today:
         'Added under What it knows, What it can send; waits for Apply on a live bot.',
@@ -1275,6 +1309,7 @@ const ENTRIES: LeverEntry[] = [
     group: 'actions',
     status: {
       kind: 'live',
+      reach: { by: 'field' },
       fields: ['handover'],
       today:
         'Opening hours and the first-name switch are stored with the hand-over settings; this lever keeps them as they are.',
@@ -1347,7 +1382,7 @@ const ENTRIES: LeverEntry[] = [
     key: 'safety_pack',
     label: 'Safety pack',
     group: 'safety_privacy',
-    status: { kind: 'live', fields: ['safetyPack'] },
+    status: { kind: 'live', reach: { by: 'field' }, fields: ['safetyPack'] },
     value: { kind: 'choice', values: Object.values(SafetyPackId) },
     default: { from: 'the organisation’s line of work, at setup' },
     floors: [
@@ -1384,6 +1419,7 @@ const ENTRIES: LeverEntry[] = [
     group: 'safety_privacy',
     status: {
       kind: 'live',
+      reach: { by: 'screen', screen: 'safety' },
       fields: ['packRules'],
       today: 'Changed under Settings, Safety rules, one rule at a time.',
     },
@@ -1418,7 +1454,11 @@ const ENTRIES: LeverEntry[] = [
     key: 'crisis_reply',
     label: 'Crisis reply',
     group: 'safety_privacy',
-    status: { kind: 'live', fields: ['crisisText'] },
+    status: {
+      kind: 'live',
+      reach: { by: 'screen', screen: 'safety' },
+      fields: ['crisisText'],
+    },
     value: { kind: 'text', maxChars: 1000 },
     default: { from: 'the platform’s crisis reply' },
     floors: [
@@ -1451,6 +1491,7 @@ const ENTRIES: LeverEntry[] = [
     group: 'safety_privacy',
     status: {
       kind: 'live',
+      reach: { by: 'tool', tool: 'set_helplines' },
       fields: [],
       today: 'Set and confirmed under Settings, Safety.',
     },
@@ -1511,6 +1552,7 @@ const ENTRIES: LeverEntry[] = [
     group: 'safety_privacy',
     status: {
       kind: 'live',
+      reach: { by: 'field' },
       fields: [
         'alertPolicy',
         'crisisResumeRule',
@@ -1620,7 +1662,7 @@ const ENTRIES: LeverEntry[] = [
     key: 'audience_age',
     label: 'Who it serves (age)',
     group: 'safety_privacy',
-    status: { kind: 'live', fields: ['audienceAge'] },
+    status: { kind: 'live', reach: { by: 'field' }, fields: ['audienceAge'] },
     value: { kind: 'choice', values: AUDIENCE_AGES },
     default: { value: SAFETY_DEFAULTS.audienceAge },
     changes:
@@ -1646,7 +1688,7 @@ const ENTRIES: LeverEntry[] = [
     key: 'start_notice',
     label: 'Start notice',
     group: 'safety_privacy',
-    status: { kind: 'live', fields: ['disclaimer'] },
+    status: { kind: 'live', reach: { by: 'field' }, fields: ['disclaimer'] },
     value: { kind: 'text', maxChars: 300 },
     default: { from: 'its safety pack’s notice, when it has one' },
     floors: [
@@ -1705,6 +1747,7 @@ const ENTRIES: LeverEntry[] = [
     group: 'safety_privacy',
     status: {
       kind: 'live',
+      reach: { by: 'field' },
       fields: ['memory'],
       next: { phase: 5, adds: 'plan saving; a saved plan is erased by DELETE' },
     },
@@ -1811,6 +1854,7 @@ const ENTRIES: LeverEntry[] = [
     group: 'safety_privacy',
     status: {
       kind: 'live',
+      reach: { by: 'screen', screen: 'safety' },
       fields: [],
       today: 'Set under Settings, Safety, on care team bots.',
     },
@@ -1846,6 +1890,7 @@ const ENTRIES: LeverEntry[] = [
     group: 'safety_privacy',
     status: {
       kind: 'live',
+      reach: { by: 'refuse', reason: 'ally_admin' },
       fields: [],
       today: 'Set by Ally; not on the builder’s screens.',
     },
@@ -1872,6 +1917,7 @@ const ENTRIES: LeverEntry[] = [
     group: 'channels',
     status: {
       kind: 'live',
+      reach: { by: 'screen', screen: 'chat_page_look' },
       fields: ['pageLook'],
       today:
         'Changed under Share, Chat page, Look, with a live preview; read-only to the copilot.',
@@ -1917,7 +1963,7 @@ const ENTRIES: LeverEntry[] = [
     key: 'website_bubble',
     label: 'Website bubble',
     group: 'channels',
-    status: { kind: 'live', fields: ['widget'] },
+    status: { kind: 'live', reach: { by: 'field' }, fields: ['widget'] },
     value: {
       kind: 'parts',
       parts: {
@@ -1950,6 +1996,7 @@ const ENTRIES: LeverEntry[] = [
     group: 'channels',
     status: {
       kind: 'live',
+      reach: { by: 'screen', screen: 'whatsapp' },
       fields: [],
       today: 'Set up under Share, WhatsApp.',
     },
@@ -1991,6 +2038,7 @@ const ENTRIES: LeverEntry[] = [
     group: 'channels',
     status: {
       kind: 'live',
+      reach: { by: 'refuse', reason: 'ally_admin' },
       fields: [],
       today: 'Set under More, Settings; typing dots by Ally only.',
     },
@@ -2019,6 +2067,7 @@ const ENTRIES: LeverEntry[] = [
     group: 'channels',
     status: {
       kind: 'live',
+      reach: { by: 'field' },
       fields: ['accessMode'],
       today:
         'WhatsApp’s part is stored in two columns kept in step, WhatsApp’s own read first; the chat page’s part is the page’s access.',
@@ -2096,7 +2145,7 @@ const ENTRIES: LeverEntry[] = [
     key: 'limits',
     label: 'Limits',
     group: 'channels',
-    status: { kind: 'live', fields: ['pageLimits'] },
+    status: { kind: 'live', reach: { by: 'field' }, fields: ['pageLimits'] },
     value: {
       kind: 'parts',
       parts: {
@@ -2165,6 +2214,7 @@ const ENTRIES: LeverEntry[] = [
     group: 'channels',
     status: {
       kind: 'live',
+      reach: { by: 'field' },
       fields: [
         'busyText',
         'unknownNumberText',
@@ -2227,6 +2277,7 @@ const ENTRIES: LeverEntry[] = [
     group: 'running',
     status: {
       kind: 'live',
+      reach: { by: 'tool', tool: 'open_go_live_step' },
       fields: ['pageStatus'],
       today: 'Only the owner, with Go live; read-only to the copilot.',
     },
@@ -2248,7 +2299,12 @@ const ENTRIES: LeverEntry[] = [
     key: 'archive',
     label: 'Archive',
     group: 'running',
-    status: { kind: 'live', fields: [], today: 'Under Settings, Archive.' },
+    status: {
+      kind: 'live',
+      reach: { by: 'screen', screen: 'remove_or_archive' },
+      fields: [],
+      today: 'Under Settings, Archive.',
+    },
     value: { kind: 'boolean' },
     default: { value: false },
     changes:
@@ -2265,7 +2321,12 @@ const ENTRIES: LeverEntry[] = [
     key: 'people',
     label: 'People',
     group: 'running',
-    status: { kind: 'live', fields: [], today: 'Under Settings, People.' },
+    status: {
+      kind: 'live',
+      reach: { by: 'tool', tool: 'manage_team' },
+      fields: [],
+      today: 'Under Settings, People.',
+    },
     value: {
       kind: 'collection',
       of: 'owners, editors, responders and support access',
@@ -2293,6 +2354,7 @@ const ENTRIES: LeverEntry[] = [
     group: 'running',
     status: {
       kind: 'live',
+      reach: { by: 'screen', screen: 'budget' },
       fields: [],
       today: 'Under Settings, Budget and sharing.',
     },
@@ -2333,6 +2395,7 @@ const ENTRIES: LeverEntry[] = [
     group: 'running',
     status: {
       kind: 'live',
+      reach: { by: 'field' },
       fields: ['model'],
       today:
         'Stored as a provider and model name, or none for the platform default. A model outside the allowed list shows as Custom, set by Ally.',
@@ -2367,7 +2430,7 @@ const ENTRIES: LeverEntry[] = [
     key: 'time_zone',
     label: 'Time zone',
     group: 'running',
-    status: { kind: 'live', fields: ['timeZone'] },
+    status: { kind: 'live', reach: { by: 'field' }, fields: ['timeZone'] },
     value: { kind: 'text', maxChars: 64 },
     default: { value: SAFETY_DEFAULTS.timeZone },
     changes:
@@ -2392,7 +2455,12 @@ const ENTRIES: LeverEntry[] = [
     key: 'checkups',
     label: 'Check-ups',
     group: 'running',
-    status: { kind: 'live', fields: [], today: 'Under Edit, Test it.' },
+    status: {
+      kind: 'live',
+      reach: { by: 'tool', tool: 'set_test_questions' },
+      fields: [],
+      today: 'Under Edit, Test it.',
+    },
     value: {
       kind: 'collection',
       of: 'saved test questions, each with what a good reply must and must not contain',

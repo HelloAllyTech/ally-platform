@@ -460,6 +460,8 @@ function isAnswered(
 export function renderInterviewBlock(
   state: InterviewState,
   values: Record<string, unknown>,
+  /** Good Bots phase 2: a batch card (the first draft) is waiting for the author's answer. */
+  options: { draftWaiting?: boolean } = {},
 ): string {
   const lines: string[] = [];
   lines.push(
@@ -490,6 +492,17 @@ export function renderInterviewBlock(
     );
   }
   lines.push('Going deeper:', ...state.deeper.map(known));
+  // Good Bots phase 2: the first draft is one card, proposed as soon as the author's words carry
+  // it, rather than one saved answer at a time. Nothing is written until they approve it; the
+  // essentials then count as done from the saved values, and NEXT asks only what is still open.
+  if (state.stage === 'essentials' && !state.finished) {
+    lines.push(
+      options.draftWaiting
+        ? 'FIRST DRAFT: a card with the first draft is waiting for the author. Do not propose ' +
+            'another; ask NEXT.'
+        : FIRST_DRAFT_LINE,
+    );
+  }
   if (state.next) {
     const n = state.next;
     lines.push(
@@ -513,6 +526,15 @@ export function renderInterviewBlock(
   lines.push('</interview>');
   return lines.join('\n');
 }
+
+/** The block's first-draft instruction (code-built, so a prompt edit cannot drop it). */
+export const FIRST_DRAFT_LINE =
+  'FIRST DRAFT: as soon as the author has said what it is for, propose the whole first draft ' +
+  'as ONE propose_changes card (title "First draft"), not one change at a time: what it is for ' +
+  '(purposeNote), who it serves, its name, languages, instructions, tone, greeting, suggested ' +
+  'questions and topics to avoid. Put in each one their words support and nothing they did not ' +
+  'say; never a phone number they did not give. Nothing is saved until they approve it. In the ' +
+  'same turn, ask NEXT.';
 
 function short(value: unknown): string {
   if (value === null || value === undefined || value === '') return '';

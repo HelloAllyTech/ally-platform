@@ -12,6 +12,7 @@ import {
 } from '../config/capability-guide';
 import { availableConfigFields, CONFIG_FIELDS } from '../config/config-fields';
 import { AssistantCopilotToolsService } from '../service/assistant-copilot-tools.service';
+import { AssistantCopilotActionsService } from '../service/assistant-copilot-actions.service';
 
 const OFF: BuilderFeatures = {
   sessions: false,
@@ -47,6 +48,22 @@ function allToolNames(): string[] {
       dep,
       // SS1 S10: the template upgrade, for check_upgrade.
       dep,
+      undefined,
+      // OX1 P1a and Good Bots phase 2: every tool over a screen's own service.
+      new AssistantCopilotActionsService(
+        dep,
+        dep,
+        dep,
+        dep,
+        dep,
+        dep,
+        dep,
+        dep,
+        dep,
+        dep,
+        dep,
+        dep,
+      ),
     );
     return service
       .definitions({ book: true, interview: true })
