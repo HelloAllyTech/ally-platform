@@ -60,6 +60,9 @@ export interface FeedRow {
   status: OpportunityStatus;
   leaderUserId: number | null;
   leaderName: string | null;
+  /** Who raised the idea: the Roadmap list's "raised by" and who chooses a leader by default. */
+  ownerUserId: number;
+  ownerName: string | null;
   becameAt: Date;
   updatedAt: Date;
   needed: number;
@@ -285,12 +288,14 @@ export class OpportunityStore implements OpportunityStorePort {
     const rows = await this.db.query(
       `SELECT o."id", o."ideaId", o."code", i."title", t."name" AS "typeName", i."area",
               o."status", o."leaderUserId", lu."name" AS "leaderName", o."becameAt",
+              i."ownerUserId", ou."name" AS "ownerName",
               GREATEST(o."updatedAt", o."lockedAt") AS "updatedAt",
               COALESCE(p."needed", 0)::int AS "needed", COALESCE(p."locked", 0)::int AS "locked"
          FROM "product_hub_opportunities" o
          JOIN "product_hub_ideas" i ON i."id" = o."ideaId" AND i."archivedAt" IS NULL
          LEFT JOIN "product_hub_types" t ON t."id" = i."typeId"
          LEFT JOIN "users" lu ON lu."id" = o."leaderUserId"
+         LEFT JOIN "users" ou ON ou."id" = i."ownerUserId"
          LEFT JOIN (
            SELECT ip."ideaId", COUNT(*) FILTER (WHERE ip."needed") AS "needed",
                   COUNT(*) FILTER (WHERE ip."needed" AND ip."state" = 'locked') AS "locked"

@@ -61,6 +61,28 @@ export const codeFromText = (kind: string, text: string): string | null => {
   return /\bOPP-\d+\b/.exec(outside)?.[0] ?? null;
 };
 
+const CHOOSE_LEADER = ' Choose its leader.';
+
+/**
+ * "…is an Opportunity: OPP-0142. Choose its leader." was true when it was written; once a leader
+ * is chosen the update says who leads it instead.
+ */
+export const withLeader = (
+  u: {
+    kind: string;
+    text: string;
+    leaderUserId?: number | null;
+    leaderName?: string | null;
+  },
+  me: number,
+): string => {
+  if (u.kind !== 'opportunity' || !u.leaderUserId) return u.text;
+  if (!u.text.endsWith(CHOOSE_LEADER)) return u.text;
+  const who =
+    Number(u.leaderUserId) === me ? 'you' : (u.leaderName ?? 'someone');
+  return `${u.text.slice(0, -CHOOSE_LEADER.length)} Led by ${who}.`;
+};
+
 /** The pieces view as far as passing reads it (chunk 05's view, plus `expertiseTagId`). */
 interface PieceView {
   pieces: {
@@ -140,7 +162,7 @@ export class NeedsYouService {
         // The Opportunity it names. Rows from before the column read the code off the text.
         opportunityId: u.opportunityId ?? null,
         opportunityCode: u.opportunityCode ?? codeFromText(u.kind, u.text),
-        text: u.text,
+        text: withLeader(u, userId),
         unread: !u.readAt,
         createdAt: u.createdAt,
       })),

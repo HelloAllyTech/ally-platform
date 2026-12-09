@@ -91,9 +91,15 @@ export class OpportunitiesService {
 
   async feed(userId: number) {
     await this.assertHub(userId);
-    const rows = await this.store.feed(OPPORTUNITY_LIMITS.FEED_MAX);
+    const [rows, leaderSettings] = await Promise.all([
+      this.store.feed(OPPORTUNITY_LIMITS.FEED_MAX),
+      this.store.leaderSettings(),
+    ]);
+    const now = new Date();
+    const effective = this.settings.effectiveHolder.bind(this.settings);
     const items = rows.map((r) => ({
       code: r.code,
+      ideaId: r.ideaId,
       title: r.title,
       type: r.typeName,
       area: r.area,
@@ -104,6 +110,21 @@ export class OpportunitiesService {
       leader: r.leaderUserId
         ? { userId: Number(r.leaderUserId), name: r.leaderName }
         : null,
+      owner: { userId: Number(r.ownerUserId), name: r.ownerName },
+      /** Whether choosing its leader waits on me: the Roadmap list's red dot. */
+      youChoose:
+        !r.leaderUserId &&
+        r.status !== 'revisiting' &&
+        mayChooseLeader(
+          userId,
+          deciderFrom(
+            leaderSettings,
+            effective,
+            Number(r.ownerUserId),
+            new Date(r.becameAt),
+          ),
+          now,
+        ),
       pieces: { locked: Number(r.locked), needed: Number(r.needed) },
       becameAt: r.becameAt,
       updatedAt: r.updatedAt,

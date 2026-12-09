@@ -99,6 +99,8 @@ class MemoryOpportunityStore implements OpportunityStorePort {
         status: o.status,
         leaderUserId: o.leaderUserId,
         leaderName: o.leaderUserId ? `P${o.leaderUserId}` : null,
+        ownerUserId: this.w.ideas.get(o.ideaId)?.ownerUserId ?? 0,
+        ownerName: `P${this.w.ideas.get(o.ideaId)?.ownerUserId ?? 0}`,
         becameAt: o.becameAt,
         updatedAt: o.updatedAt,
         // As the SQL: only pieces an agent interviews count.
@@ -713,6 +715,15 @@ describe('Opportunities, the Roadmap feed and documents (chunk 08)', () => {
           }),
         ]);
         expect(feed.counts).toEqual({ all: 1, needsLeader: 1, revisiting: 0 });
+      });
+
+      it('says whose idea it was and whether choosing its leader waits on me', async () => {
+        const [mine] = (await service.feed(ME)).items;
+        expect(mine.owner.userId).toBe(w.ideas.get(mine.ideaId)!.ownerUserId);
+        const ownerChooses = mine.owner.userId === ME;
+        expect(mine.youChoose).toBe(ownerChooses);
+        const [theirs] = (await service.feed(OTHER)).items;
+        expect(theirs.youChoose).toBe(mine.owner.userId === OTHER);
       });
 
       it('leads with the case and its evidence, then who shaped it, the leader and the documents', async () => {

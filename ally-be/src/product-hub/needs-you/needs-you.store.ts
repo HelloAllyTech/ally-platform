@@ -40,6 +40,9 @@ export interface NotificationRow {
   /** The Opportunity an Opportunity update names, and its code; null on other updates. */
   opportunityId: string | null;
   opportunityCode: string | null;
+  /** Its leader now, once chosen: an old "Choose its leader." reads "Led by …" instead. */
+  leaderUserId?: number | null;
+  leaderName?: string | null;
   text: string;
   readAt: Date | null;
   createdAt: Date;
@@ -266,10 +269,15 @@ export class NeedsYouStore implements NeedsYouStorePort {
     return this.db.query(
       `SELECT n."id", n."kind", n."ideaId", n."questionId", n."actorUserId", u."name" AS "actorName",
               n."opportunityId", o."code" AS "opportunityCode",
+              o."leaderUserId", lu."name" AS "leaderName",
               n."text", n."readAt", n."createdAt"
          FROM "product_hub_notifications" n
          LEFT JOIN "users" u ON u."id" = n."actorUserId"
-         LEFT JOIN "product_hub_opportunities" o ON o."id" = n."opportunityId"
+         LEFT JOIN "product_hub_opportunities" o
+           ON o."id" = n."opportunityId"
+           -- Updates written before the column: an idea has at most one Opportunity.
+           OR (n."opportunityId" IS NULL AND n."kind" = 'opportunity' AND o."ideaId" = n."ideaId")
+         LEFT JOIN "users" lu ON lu."id" = o."leaderUserId"
         WHERE n."userId" = $1
         ORDER BY n."createdAt" DESC
         LIMIT $2`,

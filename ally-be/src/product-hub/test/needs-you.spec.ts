@@ -22,7 +22,7 @@ import {
   type MoveFacts,
 } from '../needs-you/needs-you.rules';
 import { NeedsYouRemindersService } from '../needs-you/needs-you-reminders.service';
-import { NeedsYouService } from '../needs-you/needs-you.service';
+import { NeedsYouService, withLeader } from '../needs-you/needs-you.service';
 import type {
   HeldCard,
   MoveRow,
@@ -995,3 +995,32 @@ class MemoryNeedsYouStore implements NeedsYouStorePort {
     for (const id of ids) this.emailed.add(id);
   }
 }
+
+describe('withLeader: an old "Choose its leader." once a leader is chosen', () => {
+  const text =
+    'Your idea "Quiz export" is an Opportunity: OPP-0142. Choose its leader.';
+  it('says who leads it', () => {
+    expect(
+      withLeader(
+        { kind: 'opportunity', text, leaderUserId: 8, leaderName: 'James' },
+        1,
+      ),
+    ).toBe(
+      'Your idea "Quiz export" is an Opportunity: OPP-0142. Led by James.',
+    );
+    expect(
+      withLeader(
+        { kind: 'opportunity', text, leaderUserId: 1, leaderName: 'Me' },
+        1,
+      ),
+    ).toBe('Your idea "Quiz export" is an Opportunity: OPP-0142. Led by you.');
+  });
+  it('leaves it alone while there is no leader, and other updates always', () => {
+    expect(
+      withLeader({ kind: 'opportunity', text, leaderUserId: null }, 1),
+    ).toBe(text);
+    expect(withLeader({ kind: 'answered', text, leaderUserId: 8 }, 1)).toBe(
+      text,
+    );
+  });
+});
