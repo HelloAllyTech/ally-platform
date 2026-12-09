@@ -41,7 +41,7 @@ export const FHS_RUBRIC_VERSION = 'fhs-text-v1';
  * caveat the Skill growth chart has to print about itself. Changing this is a
  * rubric version bump.
  */
-export const FHS_JUDGE_MODEL = 'gpt-5-mini';
+export const FHS_JUDGE_MODEL = 'gpt-5.4-mini';
 
 /** A cut closes once the learner has said this many characters (code points). */
 export const FHS_CUT_LEARNER_CHARS = 5000;

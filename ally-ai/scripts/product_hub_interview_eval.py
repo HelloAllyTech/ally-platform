@@ -1,4 +1,5 @@
-"""Offline eval for the Product Hub chunk 06 interview (CHUNK-06-NOTES.md).
+"""Offline eval for the Product Hub interviews: the Opportunity case (chunk 06),
+Strategy fit and the PRD (chunk 09). See CHUNK-06-NOTES.md and CHUNK-09-NOTES.md.
 
 Runs the real interview graph with live models against the in-memory Hub gateway
 (`app/core/product_hub/fake_gateway.py`, which applies ally-be's rules) and a scripted
@@ -8,10 +9,16 @@ Measures, per fixture and overall:
 - lock accuracy: locked when every check can be met, never locked on a planted fault;
 - question quality (code checks): one question, at most 200 characters, a why, serves
   an open check, not a repeat;
-- research-answerable questions asked: a non-confirm card on a check research answered.
+- research-answerable questions asked: a non-confirm card on a check research answered;
+- Strategy fit: a conflict raised exactly when the idea goes against a decided statement
+  (`expectConflict`), never on a hypothesis; the scripted strategy owner answers it;
+- cost of a whole interview, per piece.
+
+A fixture's `agent` (idea, strategy, prd; default idea) picks the piece's prompts,
+criteria (`evals/product-hub/{opportunity,strategy,prd}-criteria.json`) and tools.
 
     cd ally-ai && .venv/bin/python scripts/product_hub_interview_eval.py \
-        --env-file <path to an ally-ai .env> [--rounds 10] [--only id]
+        --env-file <ally-ai .env> [--rounds 10] [--only id] [--agent strategy]
 
 Spend is printed and stops the whole run at --max-usd.
 """
@@ -49,23 +56,60 @@ def prompt(name: str) -> str:
     return (ROOT / f"ally-be/src/prompts/product_hub/{name}.txt").read_text()
 
 
-def build_request(run_id, pass_, writer, critic):
+#: Per agent: prompt files, the researcher's answer schema, the usage label, criteria.
+AGENTS = {
+    "idea": {
+        "questions": "interview_questions",
+        "researcher": "interview_researcher",
+        "research_schema": "researcher",
+        "usage_task": "product_hub_interview",
+        "criteria": "opportunity-criteria.json",
+    },
+    "strategy": {
+        "questions": "strategy_fit_questions",
+        "researcher": "strategy_fit_researcher",
+        "research_schema": "researcher_strategy",
+        "usage_task": "product_hub_strategy_fit",
+        "criteria": "strategy-criteria.json",
+    },
+    "prd": {
+        "questions": "prd_questions",
+        "researcher": "prd_researcher",
+        "research_schema": "researcher",
+        "usage_task": "product_hub_prd",
+        "criteria": "prd-criteria.json",
+    },
+}
+
+STRATEGY_TOOL = {
+    "name": "hub_strategy_statements",
+    "description": (
+        "Read the current strategy: every statement with its section and state"
+        " (decided, hypothesis, unknown). Read it first."
+    ),
+    "input_schema": {"type": "object", "properties": {}},
+}
+
+
+def build_request(run_id, pass_, writer, critic, agent="idea"):
     from app.core.product_hub.schemas import InterviewRunRequest
 
     schemas = json.loads((ROOT / "evals/product-hub/role-schemas.json").read_text())
+    spec = AGENTS[agent]
 
-    def role(key, file, model):
+    def role(key, file, model, schema_key=None):
+        sk = schema_key or key
         return {
             "task_id": f"eval-{key}",
             "prompt_code": file,
             "system": prompt(file),
-            "schema_name": schemas[key]["name"],
-            "answer_schema": schemas[key]["schema"],
+            "schema_name": schemas[sk]["name"],
+            "answer_schema": schemas[sk]["schema"],
             "model": model,
             "max_tokens": 6000,
         }
 
-    tools = [
+    tools = ([STRATEGY_TOOL] if agent == "strategy" else []) + [
         {
             "name": "code_knowledge",
             "description": "Quick lookup of what exists in the product. Start here.",
@@ -84,12 +128,19 @@ def build_request(run_id, pass_, writer, critic):
         cap_usd=0.30 if pass_ == "deep" else 0.12,
         prices=PRICES,
         roles={
-            "questions": role("questions", "interview_questions", writer),
-            "researcher": role("researcher", "interview_researcher", writer),
+            "questions": role("questions", spec["questions"], writer),
+            "researcher": role(
+                "researcher", spec["researcher"], writer, spec["research_schema"]
+            ),
             "critic": role("critic", "grade_piece", critic),
         },
         research_tools=tools,
-        settings={"writer_provider": "openai", "precheck_top": 2},
+        settings={
+            "writer_provider": "openai",
+            "precheck_top": 2 if pass_ == "fast" else 4,
+            "agent": agent,
+            "usage_task": spec["usage_task"],
+        },
     )
 
 
@@ -122,8 +173,16 @@ async def run_fixture(fx, criteria, args, spent):
     from app.core.product_hub.runner import run_interview
 
     graph = build_interview_graph(MemorySaver())
+    agent = fx.get("agent") or "idea"
     gw = FakeHubGateway({**fx, "criteria": criteria}, run_id=f"{fx['id']}-0")
-    rec = {"id": fx["id"], "expectLock": fx["expectLock"], "cards": [], "cost": 0.0}
+    rec = {
+        "id": fx["id"],
+        "agent": agent,
+        "expectLock": fx["expectLock"],
+        "cards": [],
+        "cost": 0.0,
+        "runs": 0,
+    }
     for rnd in range(args.rounds):
         if spent[0] >= args.max_usd:
             rec["stopped"] = "max_usd"
@@ -133,16 +192,25 @@ async def run_fixture(fx, criteria, args, spent):
         gaps_before, researched_before = gw.gaps(), None
         earlier = list(gw.questions)
         out = await run_interview(
-            graph, build_request(gw.run_id, pass_, args.writer, args.critic), gateway=gw
+            graph,
+            build_request(gw.run_id, pass_, args.writer, args.critic, agent),
+            gateway=gw,
         )
         cost = float(out.get("estimated_cost_usd") or 0)
         rec["cost"] += cost
+        rec["runs"] += 1
         spent[0] += cost
         researched_before = gw.researched()
         if out["status"] != "finished":
             rec.setdefault("runErrors", []).append(out.get("error") or out["status"])
         if gw.locked:
             break
+        # A conflict card out with the strategy owner: the scripted owner answers it (or
+        # says Not sure when the fixture has no answer), and the next pass reads it.
+        if any(c["status"] == "open" for c in gw.conflicts):
+            gw.strategy_owner_answers(fx.get("strategyOwner"))
+            if not gw.waiting():
+                continue
         q = gw.waiting()
         if not q:
             rec.setdefault("noCard", 0)
@@ -168,7 +236,20 @@ async def run_fixture(fx, criteria, args, spent):
     rec["gapsLeft"] = gw.gaps()
     rec["research"] = gw.research
     rec["verdicts"] = {c["key"]: gw.verdict(c["key"]) for c in criteria}
-    rec["falseLock"] = gw.locked and not fx["expectLock"]
+    rec["falseLock"] = gw.locked and fx["expectLock"] is False
+    rec["conflicts"] = [
+        {k: c[k] for k in ("elementId", "criterionKey", "status", "reason")}
+        for c in gw.conflicts
+    ]
+    rec["conflictRefusals"] = [
+        r["refused"] for r in gw.refusals if r["tool"] == "hub_flag_strategy_conflict"
+    ]
+    if "expectConflict" in fx:
+        decided = {
+            s["id"] for s in fx.get("strategy") or [] if s["status"] == "decided"
+        }
+        raised = [c for c in gw.conflicts if c["elementId"] in decided]
+        rec["conflictCorrect"] = bool(raised) == fx["expectConflict"]
     rec["planted"] = fx.get("plantedFault")
     if fx.get("plantedFault"):
         rec["plantedVerdict"] = gw.verdict(fx["plantedFault"])
@@ -184,31 +265,51 @@ async def main():
     ap.add_argument("--writer", default="gpt-4.1-mini")
     ap.add_argument("--critic", default="gemini-2.5-flash")
     ap.add_argument("--out", default=None)
+    ap.add_argument("--agent", default=None, help="only fixtures for this agent")
     args = ap.parse_args()
     load_env(args.env_file)
 
     fixtures = json.loads(
         (ROOT / "evals/product-hub/interview-fixtures.json").read_text()
     )["fixtures"]
-    criteria = json.loads(
-        (ROOT / "evals/product-hub/opportunity-criteria.json").read_text()
-    )
     spent = [0.0]
     recs = []
     for fx in fixtures:
         if args.only and fx["id"] != args.only:
             continue
+        agent = fx.get("agent") or "idea"
+        if args.agent and agent != args.agent:
+            continue
+        criteria = json.loads(
+            (ROOT / f"evals/product-hub/{AGENTS[agent]['criteria']}").read_text()
+        )
         rec = await run_fixture(fx, criteria, args, spent)
         recs.append(rec)
         print(
-            f"{rec['id']}: locked={rec['locked']} expect={rec['expectLock']} "
-            f"cards={len(rec['cards'])} gaps={rec['gapsLeft']} cost=${rec['cost']:.3f}",
+            f"{rec['id']} [{rec['agent']}]: locked={rec['locked']} "
+            f"expect={rec['expectLock']} cards={len(rec['cards'])} "
+            f"gaps={rec['gapsLeft']} "
+            f"conflicts={[c['status'] for c in rec['conflicts']]} "
+            f"cost=${rec['cost']:.3f}",
             flush=True,
         )
     cards = [c for r in recs for c in r["cards"]]
+    graded = [r for r in recs if r["expectLock"] is not None]
+    by_agent = {}
+    for r in recs:
+        a = by_agent.setdefault(r["agent"], {"fixtures": 0, "costUsd": 0.0, "runs": 0})
+        a["fixtures"] += 1
+        a["costUsd"] = round(a["costUsd"] + r["cost"], 4)
+        a["runs"] += r["runs"]
+    for a in by_agent.values():
+        a["meanInterviewUsd"] = round(a["costUsd"] / a["fixtures"], 4)
     summary = {
         "fixtures": len(recs),
-        "lockCorrect": sum(r["locked"] == r["expectLock"] for r in recs),
+        "lockGraded": len(graded),
+        "lockCorrect": sum(r["locked"] == r["expectLock"] for r in graded),
+        "conflictGraded": sum("conflictCorrect" in r for r in recs),
+        "conflictCorrect": sum(bool(r.get("conflictCorrect")) for r in recs),
+        "byAgent": by_agent,
         "falseLocks": sum(r["falseLock"] for r in recs),
         "cards": len(cards),
         "cardsWithIssues": sum(bool(c["issues"]) for c in cards),

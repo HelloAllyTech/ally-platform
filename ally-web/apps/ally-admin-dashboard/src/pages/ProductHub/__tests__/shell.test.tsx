@@ -1,0 +1,115 @@
+import React from "react";
+
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+/**
+ * The Hub's shell (canvas: HubNav with no tabs, IdeasPane, MenuMobile): a top bar with the name and
+ * Tools only, a left panel whose middle follows where you are, and the same panel as a phone drawer.
+ */
+const api = vi.hoisted(() => ({ count: { current: 0 } }));
+
+vi.mock("@api/productHubIdeas", () => ({
+  useGetHubIdeaQuery: () => ({ data: undefined }),
+}));
+vi.mock("@api/productHubNeedsYou", () => ({
+  useGetHubNeedsYouCountQuery: () => ({ data: { count: api.count.current } }),
+}));
+vi.mock("@pages/Roadmap/hooks/useRoadmapAccess", () => ({
+  useRoadmapAccess: () => ({ permissions: [], features: [] }),
+}));
+vi.mock("@constants", async importOriginal => ({
+  ...(await importOriginal<object>()),
+  ROUTES: { PRODUCT_HUB: "/product-hub" },
+}));
+// The panel's middles and the pages have their own suites; here they only say who they are.
+vi.mock("../needs-you/NeedsQueue", () => ({ NeedsQueue: () => <div data-testid="mid-needs" /> }));
+vi.mock("../roadmap/RoadmapList", () => ({ RoadmapList: () => <div data-testid="mid-list" /> }));
+vi.mock("../home/HubHome", () => ({ HubHome: () => <p>home page</p> }));
+vi.mock("../home/IdeaPage", () => ({ IdeaPage: () => <p>idea page</p> }));
+vi.mock("../needs-you/NeedsYouPage", () => ({ NeedsYouPage: () => <p>needs page</p> }));
+vi.mock("../roadmap/RoadmapPage", () => ({ RoadmapPage: () => <p>roadmap page</p> }));
+vi.mock("../roadmap/OpportunityPage", () => ({ OpportunityPage: () => <p>opp page</p> }));
+vi.mock("../roadmap/DocumentPage", () => ({ DocumentPage: () => <p>doc page</p> }));
+vi.mock("../settings/HubSettings", () => ({ HubSettings: () => <p>settings page</p> }));
+
+const { ProductHub } = await import("../ProductHub");
+
+const renderAt = (path: string) =>
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <Routes>
+        <Route path="/product-hub/*" element={<ProductHub />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+
+const panel = () => screen.getAllByTestId("hub-panel")[0];
+
+beforeEach(() => {
+  api.count.current = 0;
+});
+
+describe("Product Hub shell", () => {
+  it("has no tabs in the top bar, and offers no search box it can't use", () => {
+    renderAt("/product-hub");
+    const header = screen.getByTestId("product-hub-header");
+    expect(header.textContent).toContain("Product Hub");
+    expect(within(header).queryByRole("link")).toBeNull();
+    // The phone bar names the page instead (shown below md).
+    expect(within(header).getByTestId("hub-phone-title").textContent).toBe("Ideas");
+    expect(within(header).queryByRole("searchbox")).toBeNull();
+    expect(header.textContent).not.toMatch(/Coming soon/);
+  });
+
+  it.each([
+    ["/product-hub", "mid-list", "New idea"],
+    ["/product-hub/ideas/i-1", "mid-list", null],
+    ["/product-hub/needs-you", "mid-needs", "Needs you"],
+    // The Roadmap is the list itself now: no button for it, nothing lit.
+    ["/product-hub/roadmap", "mid-list", null],
+    ["/product-hub/roadmap/OPP-0001", "mid-list", null],
+    ["/product-hub/roadmap/OPP-0001/documents/prd", "mid-list", null],
+    ["/product-hub/settings", "mid-list", "Settings"],
+  ])("on %s the panel shows %s and lights %s", (path, middle, lit) => {
+    renderAt(path);
+    const p = panel();
+    expect(within(p).getByTestId(middle)).toBeTruthy();
+    const current = within(p)
+      .queryAllByRole("link")
+      .filter(a => a.getAttribute("aria-current") === "page")
+      .map(a => a.textContent);
+    expect(current).toEqual(lit ? [lit] : []);
+  });
+
+  it("counts what waits on you beside Needs you, and shows nothing when it is zero", () => {
+    api.count.current = 2;
+    const { unmount } = renderAt("/product-hub");
+    expect(within(panel()).getByLabelText("2 waiting on you").textContent).toBe("2");
+    unmount();
+    api.count.current = 0;
+    renderAt("/product-hub");
+    expect(within(panel()).queryByLabelText(/waiting on you/)).toBeNull();
+  });
+
+  it("opens the panel as a drawer from the menu button, and closes it on Escape or outside", () => {
+    api.count.current = 1;
+    renderAt("/product-hub");
+    const menu = screen.getByTestId("hub-menu-button");
+    expect(menu.getAttribute("aria-label")).toContain("Something is waiting on you");
+    expect(screen.queryByTestId("hub-drawer")).toBeNull();
+
+    fireEvent.click(menu);
+    const drawer = screen.getByTestId("hub-drawer");
+    expect(within(drawer).getByRole("dialog", { name: "Product Hub" })).toBeTruthy();
+    expect(within(drawer).getByTestId("hub-panel")).toBeTruthy();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByTestId("hub-drawer")).toBeNull();
+
+    fireEvent.click(menu);
+    // The dimmed page behind the drawer is the first "Close the menu" control.
+    fireEvent.click(screen.getAllByRole("button", { name: "Close the menu" })[0]);
+    expect(screen.queryByTestId("hub-drawer")).toBeNull();
+  });
+});

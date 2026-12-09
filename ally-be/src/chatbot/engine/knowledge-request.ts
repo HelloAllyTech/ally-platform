@@ -1,4 +1,6 @@
 import { safetySettingsOf } from '../safety/safety-settings';
+import { humanContactOf } from '../safety/safety-terms';
+import { sessionsEnabled } from '../safety/switches';
 import { packRulesBlock } from '../../bot-draft/safety-pack/safety-packs';
 import { packOverride } from '../../bot-draft/safety-pack/live-packs';
 import type {
@@ -143,6 +145,10 @@ function hasCreateTool(
   );
 }
 
+/** ally-ai's caps on the owner's words (`purpose_note`, `audience`); a longer one is a 422. */
+const MAX_PURPOSE_NOTE_CHARS = 600;
+const MAX_AUDIENCE_CHARS = 300;
+
 function personaRequest(turn: ChatTurn): KnowledgeAnswerRequest['persona'] {
   const persona = turn.chatbot.persona ?? {};
   // Stage 9: the pack is read from its current release (`packFor`); a curator's suite run on a
@@ -195,6 +201,10 @@ function personaRequest(turn: ChatTurn): KnowledgeAnswerRequest['persona'] {
         packRules: (turn.chatbot.rules as { packRules?: unknown } | null)
           ?.packRules,
         handoverOn: abilityFor(turn.chatbot.settings, 'hand_over') === 'do_it',
+        // Stage 4: the safety terms promise customers are told how to reach a person.
+        humanContact: humanContactOf(
+          turn.chatbot.settings as Record<string, unknown> | null,
+        ),
       },
     ),
     // The id too: for a health pack, ally-ai's check refuses diagnosis and dosing in code.
@@ -206,8 +216,18 @@ function personaRequest(turn: ChatTurn): KnowledgeAnswerRequest['persona'] {
       ? turn.chatbot.rules.avoid
       : undefined,
     // What it's for (chunk 20a-2): a section after the instructions, before the safety rules.
-    purpose: turn.chatbot.purpose || undefined,
-    purpose_note: turn.chatbot.purposeNote?.trim() || undefined,
+    // SS1: `session` is sent only with guided sessions on; off, the bot has no purpose section.
+    purpose:
+      turn.chatbot.purpose === 'session' && !sessionsEnabled()
+        ? undefined
+        : turn.chatbot.purpose || undefined,
+    // ally-ai refuses a longer note (422) and the bot could not answer at all: capped here too.
+    purpose_note:
+      turn.chatbot.purposeNote?.trim().slice(0, MAX_PURPOSE_NOTE_CHARS) ||
+      undefined,
+    // Book plan D1: who it serves, beside what it's for.
+    audience:
+      persona.audience?.trim().slice(0, MAX_AUDIENCE_CHARS) || undefined,
   };
   return Object.values(out).some(Boolean) ? out : undefined;
 }

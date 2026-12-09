@@ -37,6 +37,9 @@ import { AssistantCopilotInterviewController } from './controller/assistant-copi
 import { AssistantCopilotInterviewService } from './service/assistant-copilot-interview.service';
 import { AssistantCopilotFirstWinService } from './service/assistant-copilot-first-win.service';
 import { AssistantCopilotActionsService } from './service/assistant-copilot-actions.service';
+import { TemplateUpgradeController } from './upgrade/template-upgrade.controller';
+import { SessionScriptController } from './session/session-script.controller';
+import { TemplateUpgradeService } from './upgrade/template-upgrade.service';
 
 /**
  * The assistant copilot (assistant book plan, P4): one saved copilot per assistant, the config
@@ -68,6 +71,10 @@ import { AssistantCopilotActionsService } from './service/assistant-copilot-acti
     AssistantCopilotSupportController,
     AssistantCopilotStatusController,
     AssistantCopilotInterviewController,
+    // SS1 S10: the upgrade from a single-session template to its guided-session version.
+    TemplateUpgradeController,
+    // SS1 S11: the step editor's live checks, and an owner's sign-off.
+    SessionScriptController,
   ],
   providers: [
     AssistantCopilotSessionRepository,
@@ -87,6 +94,7 @@ import { AssistantCopilotActionsService } from './service/assistant-copilot-acti
     AssistantCopilotInterviewService,
     AssistantCopilotFirstWinService,
     AssistantCopilotActionsService,
+    TemplateUpgradeService,
   ],
   exports: [ChangeEventService, ConfigRegistryService],
 })

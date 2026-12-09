@@ -36,6 +36,11 @@ export function toProposalView(p: ManualProposal): ProposalView {
     status: p.status,
     appliedRevisionId: p.appliedRevisionId ?? null,
     resolvedAt: p.resolvedAt ? new Date(p.resolvedAt).toISOString() : null,
+    resolutionNote: p.resolutionNote ?? null,
+    attempts: p.attempts ?? 0,
+    lastAttemptAt: p.lastAttemptAt
+      ? new Date(p.lastAttemptAt).toISOString()
+      : null,
     createdAt: new Date(p.createdAt).toISOString(),
   };
 }
@@ -135,6 +140,39 @@ export class ManualProposalService {
     });
   }
 
+  /**
+   * The agent's work order: open proposals it has not tried first (oldest first), then ones it tried
+   * and left open more than `retryAfterDays` ago (least recently tried first). A proposal it could not
+   * settle waits, so the open queue cannot block itself; it is never dropped.
+   */
+  listDue(
+    limit: number,
+    retryAfterDays: number,
+    now: Date = new Date(),
+  ): Promise<ManualProposal[]> {
+    const cutoff = new Date(now.getTime() - retryAfterDays * 86_400_000);
+    return this.proposals
+      .createQueryBuilder('p')
+      .where('p.status = :status', { status: 'open' })
+      .andWhere('(p.lastAttemptAt IS NULL OR p.lastAttemptAt < :cutoff)', {
+        cutoff,
+      })
+      .orderBy('p.lastAttemptAt', 'ASC', 'NULLS FIRST')
+      .addOrderBy('p.createdAt', 'ASC')
+      .take(Math.min(Math.max(Math.floor(limit) || 50, 1), 500))
+      .getMany();
+  }
+
+  /** The agent worked this proposal and left it open: count it and start its wait. */
+  async markAttempted(id: string, now: Date = new Date()): Promise<void> {
+    await this.proposals
+      .createQueryBuilder()
+      .update(ManualProposal)
+      .set({ attempts: () => '"attempts" + 1', lastAttemptAt: now })
+      .where('id = :id AND status = :status', { id, status: 'open' })
+      .execute();
+  }
+
   /** Newest first, for the admin list. */
   list(status?: ManualProposalStatus, limit = 100): Promise<ManualProposal[]> {
     if (status !== undefined && !STATUSES.includes(status)) {
@@ -161,10 +199,15 @@ export class ManualProposalService {
     );
   }
 
-  async dismiss(id: string): Promise<void> {
+  /** `note` is the agent's basis, reason and evidence; an admin's dismissal has none. */
+  async dismiss(id: string, note: string | null = null): Promise<void> {
     const result = await this.proposals.update(
       { id, status: 'open' },
-      { status: 'dismissed', resolvedAt: new Date() },
+      {
+        status: 'dismissed',
+        resolvedAt: new Date(),
+        resolutionNote: note ? note.slice(0, 2_000) : null,
+      },
     );
     if (!result.affected) {
       throw new NotFoundException('No open proposal with that id.');

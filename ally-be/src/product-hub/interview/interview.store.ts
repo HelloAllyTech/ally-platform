@@ -6,8 +6,10 @@ import type {
   InterviewRunStatus,
   InterviewTrigger,
   QuestionStatus,
+  StrategyConflictStatus,
 } from './interview.constants';
 import type {
+  ConflictFacts,
   QuestionFacts,
   ResearchFinding,
   SeenHit,
@@ -28,6 +30,8 @@ export interface QuestionRow extends QuestionFacts {
   researchNote: string | null;
   format: string;
   options: { label: string; consequence?: string }[];
+  holderName?: string | null;
+  heldSince?: Date | null;
 }
 
 export interface RunRow {
@@ -67,7 +71,35 @@ export interface NewQuestion {
   options: { label: string; consequence?: string }[];
 }
 
-/** Interview state (HP4). Writes go only to `product_hub_interview_runs` and `_questions`. */
+/** A Strategy fit conflict (chunk 09), as the interview reads it. */
+export interface ConflictRow extends ConflictFacts {
+  ideaId: string;
+  runId: string | null;
+  sectionTitle: string;
+  reason: string;
+  status: StrategyConflictStatus;
+  strategyQuestionId: string | null;
+  strategyOwnerUserId: number | null;
+  strategyOwnerName?: string | null;
+  answeredAt: Date | null;
+  createdAt: Date;
+}
+
+export interface NewConflict {
+  ideaId: string;
+  ideaPieceId: string;
+  runId: string;
+  criterionKey: string;
+  elementId: string;
+  sectionTitle: string;
+  statement: string;
+  reason: string;
+}
+
+/**
+ * Interview state (HP4). Writes go only to `product_hub_interview_runs`, `_questions` and (chunk
+ * 09) `product_hub_strategy_conflicts`.
+ */
 export interface InterviewStorePort {
   idea(ideaId: string): Promise<InterviewIdea | null>;
   linked(
@@ -107,9 +139,35 @@ export interface InterviewStorePort {
     answer: string | null,
     userId: number,
   ): Promise<boolean>;
-  withdrawAsked(ideaId: string): Promise<void>;
+  /**
+   * Puts away the waiting card and any card out with someone (chunk 07): the piece locked. Chunk
+   * 09: only that piece's cards when `ideaPieceId` is given.
+   */
+  withdrawAsked(ideaId: string, ideaPieceId?: string): Promise<void>;
+  /** Chunk 09: the idea's Strategy fit conflicts, oldest first. */
+  conflicts(ideaId: string): Promise<ConflictRow[]>;
+  /** Null when this statement was already raised for this piece. */
+  insertConflict(row: NewConflict): Promise<string | null>;
+  updateConflict(
+    id: string,
+    patch: {
+      status: StrategyConflictStatus;
+      strategyQuestionId?: string | null;
+      strategyOwnerUserId?: number | null;
+      answer?: string | null;
+      answerId?: string | null;
+      answeredAt?: Date | null;
+    },
+  ): Promise<void>;
+  /** Ideas with a conflict card still out on the strategy owner's feed. */
+  ideasWithOpenConflicts(): Promise<{ ideaId: string; ownerUserId: number }[]>;
   /** USD this person's interview runs spent since `since`, counting running runs at their cap. */
   spentSince(userId: number, since: Date): Promise<number>;
+  /**
+   * Ideas In interview with no run running, for the tick's Opportunity check. Optional: older
+   * in-memory stores in specs don't have it.
+   */
+  idleInterviewIdeas?(): Promise<{ ideaId: string; ownerUserId: number }[]>;
 }
 
 export const INTERVIEW_STORE = Symbol('INTERVIEW_STORE');
@@ -147,9 +205,14 @@ export class InterviewStore implements InterviewStorePort {
 
   async questions(ideaId: string): Promise<QuestionRow[]> {
     return this.db.query(
-      `SELECT "id", "ideaPieceId", "runId", "criterionKeys", "text", "why", "researchNote", "format",
-              "options", "status", "answer", "createdAt", "answeredAt"
-         FROM "product_hub_interview_questions" WHERE "ideaId" = $1 ORDER BY "createdAt"`,
+      `SELECT q."id", q."ideaPieceId", q."runId", q."criterionKeys", q."text", q."why", q."researchNote",
+              q."format", q."options", q."status", q."answer", q."createdAt", q."answeredAt",
+              q."answeredByUserId", a."name" AS "answeredByName",
+              q."holderUserId", h."name" AS "holderName", q."heldSince"
+         FROM "product_hub_interview_questions" q
+         LEFT JOIN "users" a ON a."id" = q."answeredByUserId"
+         LEFT JOIN "users" h ON h."id" = q."holderUserId"
+        WHERE q."ideaId" = $1 ORDER BY q."createdAt"`,
       [ideaId],
     );
   }
@@ -305,12 +368,108 @@ export class InterviewStore implements InterviewStorePort {
     return Array.isArray(list) && list.length > 0;
   }
 
-  async withdrawAsked(ideaId: string): Promise<void> {
+  async withdrawAsked(ideaId: string, ideaPieceId?: string): Promise<void> {
     await this.db.query(
-      `UPDATE "product_hub_interview_questions" SET "status" = 'withdrawn'
-        WHERE "ideaId" = $1 AND "status" = 'asked'`,
+      `UPDATE "product_hub_interview_questions"
+          SET "status" = 'withdrawn', "holderUserId" = NULL
+        WHERE "ideaId" = $1 AND "status" IN ('asked', 'passed')
+          AND ($2::uuid IS NULL OR "ideaPieceId" = $2::uuid)`,
+      [ideaId, ideaPieceId ?? null],
+    );
+  }
+
+  async conflicts(ideaId: string): Promise<ConflictRow[]> {
+    return this.db.query(
+      `SELECT c."id", c."ideaId", c."ideaPieceId", c."runId", c."criterionKey", c."elementId",
+              c."sectionTitle", c."statement", c."reason", c."status", c."strategyQuestionId",
+              c."strategyOwnerUserId", u."name" AS "strategyOwnerName", c."answer", c."answerId",
+              c."answeredAt", c."createdAt"
+         FROM "product_hub_strategy_conflicts" c
+         LEFT JOIN "users" u ON u."id" = c."strategyOwnerUserId"
+        WHERE c."ideaId" = $1 ORDER BY c."createdAt"`,
       [ideaId],
     );
+  }
+
+  async insertConflict(row: NewConflict): Promise<string | null> {
+    try {
+      const [out] = await this.db.query(
+        `INSERT INTO "product_hub_strategy_conflicts"
+           ("ideaId", "ideaPieceId", "runId", "criterionKey", "elementId", "sectionTitle",
+            "statement", "reason")
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING "id"`,
+        [
+          row.ideaId,
+          row.ideaPieceId,
+          row.runId,
+          row.criterionKey,
+          row.elementId,
+          row.sectionTitle.slice(0, 120),
+          row.statement,
+          row.reason,
+        ],
+      );
+      return out.id;
+    } catch (e) {
+      if (isUniqueViolation(e)) return null;
+      throw e;
+    }
+  }
+
+  async updateConflict(
+    id: string,
+    patch: Parameters<InterviewStorePort['updateConflict']>[1],
+  ): Promise<void> {
+    await this.db.query(
+      `UPDATE "product_hub_strategy_conflicts"
+          SET "status" = $2,
+              "strategyQuestionId" = COALESCE($3::uuid, "strategyQuestionId"),
+              "strategyOwnerUserId" = COALESCE($4::int, "strategyOwnerUserId"),
+              "answer" = COALESCE($5, "answer"),
+              "answerId" = COALESCE($6::uuid, "answerId"),
+              "answeredAt" = COALESCE($7::timestamptz, "answeredAt"),
+              "updatedAt" = now()
+        WHERE "id" = $1`,
+      [
+        id,
+        patch.status,
+        patch.strategyQuestionId ?? null,
+        patch.strategyOwnerUserId ?? null,
+        patch.answer ?? null,
+        patch.answerId ?? null,
+        patch.answeredAt ?? null,
+      ],
+    );
+  }
+
+  async ideasWithOpenConflicts() {
+    const rows: { ideaId: string; ownerUserId: number }[] = await this.db.query(
+      `SELECT DISTINCT c."ideaId", i."ownerUserId"
+         FROM "product_hub_strategy_conflicts" c
+         JOIN "product_hub_ideas" i ON i."id" = c."ideaId" AND i."archivedAt" IS NULL
+        WHERE c."status" = 'open' AND c."strategyQuestionId" IS NOT NULL
+        LIMIT 200`,
+    );
+    return rows.map((r) => ({
+      ideaId: r.ideaId,
+      ownerUserId: Number(r.ownerUserId),
+    }));
+  }
+
+  async idleInterviewIdeas() {
+    const rows: { ideaId: string; ownerUserId: number }[] = await this.db.query(
+      `SELECT i."id" AS "ideaId", i."ownerUserId"
+         FROM "product_hub_ideas" i
+        WHERE i."state" = 'in_interview' AND i."archivedAt" IS NULL
+          AND NOT EXISTS (SELECT 1 FROM "product_hub_interview_runs" r
+                           WHERE r."ideaId" = i."id" AND r."status" = 'running')
+        ORDER BY i."updatedAt" DESC
+        LIMIT 200`,
+    );
+    return rows.map((r) => ({
+      ideaId: r.ideaId,
+      ownerUserId: Number(r.ownerUserId),
+    }));
   }
 
   async spentSince(userId: number, since: Date): Promise<number> {

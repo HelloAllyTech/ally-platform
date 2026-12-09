@@ -66,6 +66,8 @@ export const targetBlock = (
   if (item?.id === "safety") {
     const missing = list(item.counts.missing);
     if (missing.length === 1 && missing[0] === "safety_terms") return "safety-terms";
+    // SS1 S7: straight to the consent confirm.
+    if (missing.length === 1 && missing[0] === "session_consent") return "session-consent";
     // FX1 S4: straight to the helpline's Confirm.
     if (missing[0] === "helpline") return "helpline";
   }

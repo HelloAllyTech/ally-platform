@@ -13,6 +13,13 @@ import type {
   ReopenHolderRow,
 } from '../pieces/pieces.store';
 import type { MatrixCell, PinRow } from '../pieces/pieces.rules';
+import type { IdeaState } from '../capture/capture.constants';
+import type { NewNotification } from '../needs-you/needs-you.store';
+import type {
+  OpportunityRow,
+  OpportunityTx,
+} from '../opportunities/opportunities.store';
+import type { OpportunityEventKind } from '../opportunities/opportunities.constants';
 
 /** Chunk 05's in-memory Hub world (Settings and piece rows), shared by the pieces and interview specs. */
 export const ME = 7;
@@ -82,6 +89,25 @@ export class World {
   pieceTagRows = [{ pieceId: 'p-design', tagId: 'tag-design' }];
   links: { ideaId: string; id: string; title: string; words: string }[] = [];
   locks = 0;
+  /** Chunk 08: Opportunities, their events, question cards out, moves and Hub updates. */
+  opps: OpportunityRow[] = [];
+  oppEvents: {
+    opportunityId: string;
+    kind: OpportunityEventKind;
+    actorUserId: number | null;
+    detail: Record<string, unknown>;
+  }[] = [];
+  /** The old Roadmap's sequence: the next value is `seq + 1`. */
+  seq = 141;
+  titles = new Map<string, string>();
+  cards: {
+    id: string;
+    ideaId: string;
+    status: string;
+    holderUserId: number | null;
+  }[] = [];
+  moves: { questionId: string; kind: string; fromUserId: number | null }[] = [];
+  notifications: NewNotification[] = [];
   private n = 0;
   id(prefix: string) {
     this.n += 1;
@@ -113,6 +139,9 @@ export class MemoryTx implements PieceTx {
     private readonly w: World,
     private readonly ideaId: string,
   ) {}
+  opportunity(): OpportunityTx {
+    return new MemoryOpportunityTx(this.w, this.ideaId);
+  }
   async idea() {
     return this.w.ideas.get(this.ideaId) ?? null;
   }
@@ -294,5 +323,86 @@ export class FakeJudge implements PieceGradingJudge {
     this.calls += 1;
     this.onGrade?.();
     return this.result;
+  }
+}
+
+/** Chunk 08's `OpportunityTx`, in memory, with the same writes as SqlOpportunityTx. */
+export class MemoryOpportunityTx implements OpportunityTx {
+  constructor(
+    private readonly w: World,
+    private readonly ideaId: string,
+  ) {}
+  async find() {
+    return this.w.opps.find((o) => o.ideaId === this.ideaId) ?? null;
+  }
+  async nextCode() {
+    this.w.seq += 1;
+    return `OPP-${String(this.w.seq).padStart(4, '0')}`;
+  }
+  async insert(code: string, at: Date) {
+    const row: OpportunityRow = {
+      id: this.w.id('opp'),
+      ideaId: this.ideaId,
+      code,
+      status: 'active',
+      leaderUserId: null,
+      leaderChosenBy: null,
+      leaderChosenAt: null,
+      becameAt: at,
+      lockedAt: at,
+      revisitedAt: null,
+      updatedAt: at,
+    };
+    this.w.opps.push(row);
+    return row;
+  }
+  async update(id: string, patch: Partial<OpportunityRow>) {
+    const row = this.w.opps.find((o) => o.id === id)!;
+    Object.assign(
+      row,
+      Object.fromEntries(
+        Object.entries(patch).filter(([, v]) => v !== undefined),
+      ),
+    );
+  }
+  async event(
+    opportunityId: string,
+    kind: OpportunityEventKind,
+    actorUserId: number | null,
+    detail: Record<string, unknown>,
+  ) {
+    this.w.oppEvents.push({ opportunityId, kind, actorUserId, detail });
+  }
+  async setIdeaState(state: IdeaState) {
+    const idea = this.w.ideas.get(this.ideaId);
+    if (idea) idea.state = state;
+  }
+  async ideaTitle() {
+    return this.w.titles.get(this.ideaId) ?? 'An idea';
+  }
+  async withdrawOutCards() {
+    const out: { questionId: string; holderUserId: number }[] = [];
+    for (const c of this.w.cards.filter(
+      (c) =>
+        c.ideaId === this.ideaId &&
+        (c.status === 'asked' || c.status === 'passed'),
+    )) {
+      const was = c.status;
+      const holder = c.holderUserId;
+      c.status = 'withdrawn';
+      c.holderUserId = null;
+      if (was === 'passed' && holder != null) {
+        this.w.moves.push({
+          questionId: c.id,
+          kind: 'withdrawn',
+          fromUserId: holder,
+        });
+        out.push({ questionId: c.id, holderUserId: holder });
+      }
+    }
+    return out;
+  }
+  async notify(row: NewNotification) {
+    this.w.notifications.push(row);
   }
 }

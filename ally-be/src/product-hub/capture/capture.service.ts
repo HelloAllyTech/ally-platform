@@ -49,6 +49,8 @@ export interface IdeaView {
   type: TypeOption | null;
   area: string | null;
   readyForInterviewAt: Date | null;
+  /** Copied from the old Roadmap (chunk 10a): `{ code }`, shown as "From the old Roadmap". */
+  fromOldRoadmap: { code: string } | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -227,8 +229,14 @@ export class CaptureService {
       this.store.links(id),
     ]);
     const linked = new Set(links.map((l) => l.linkedId));
+    const code =
+      idea.state === 'opportunity' && this.store.opportunityCodeOf
+        ? await this.store.opportunityCodeOf(id)
+        : null;
     return {
       idea: this.view(idea, types),
+      /** Its Opportunity, while it is one: the closing card and the header chip link to it. */
+      opportunity: code ? { code } : null,
       links: links.map((l) => ({
         id: l.linkedId,
         state: l.linkedState,
@@ -400,6 +408,7 @@ export class CaptureService {
       type,
       area: row.area,
       readyForInterviewAt: row.readyForInterviewAt,
+      fromOldRoadmap: row.oldRoadmapCode ? { code: row.oldRoadmapCode } : null,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
     };

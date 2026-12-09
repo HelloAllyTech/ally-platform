@@ -3,6 +3,7 @@ import { LoggerService } from 'src/logger/logger.service';
 import { scheduledTaskRegistry } from 'src/scheduler/registry/scheduled-task.registry';
 import {
   MANUAL_DAILY_PROPOSALS_TASK,
+  MANUAL_WEEKLY_LIMITS,
   MANUAL_WEEKLY_TASK,
 } from '../constants/manual-agent.constants';
 import { ManualProposalService } from './manual-proposal.service';
@@ -54,7 +55,16 @@ export class ManualSchedulerRegistrationService implements OnModuleInit {
     try {
       const settings = await this.settings.get();
       if (!settings?.enabled) return;
-      if (!(await this.proposals.listOpen(1)).length) return;
+      // Only proposals due: one left open lately waits, so a queue of those starts no run.
+      if (
+        !(
+          await this.proposals.listDue(
+            1,
+            MANUAL_WEEKLY_LIMITS.PROPOSAL_RETRY_DAYS,
+          )
+        ).length
+      )
+        return;
       const result = await this.weekly.run({
         trigger: 'scheduled',
         triggeredBy: null,

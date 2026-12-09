@@ -1,4 +1,11 @@
-"""The Idea agent's Opportunity case interview (Product Hub chunk 06).
+"""The Hub's piece interviews (Product Hub chunk 06; Strategy fit and PRD, chunk 09).
+
+One graph for every interviewing agent: ally-be picks the piece and sends that agent's
+prompts, answer schemas and research tools (`settings.agent`: idea, strategy or prd).
+The Strategy fit researcher also reads the strategy (`hub_strategy_statements`) and may
+list conflicts with it; each goes to `hub_flag_strategy_conflict`, where ally-be decides
+in code whether it is one (only a decided statement) and files the card for the
+strategy owner. The interview never argues a conflict.
 
     START → research → grade ─(locked / nothing open)→ report → END
         grade → questions ─(research answered some)→ regrade → ask → report
@@ -22,8 +29,8 @@
 
 State lives in ally-be (HP4): every node reads the idea's current state through
 `hub_interview_context`. The checkpoint (thread = run id) only lets a resumed run skip
-finished nodes. Write call ids are `{run}:research`, `:grades:{n}`, `:pre:{n}` and
-`:ask:{n}`, so a retried node never writes twice.
+finished nodes. Write call ids are `{run}:research`, `:grades:{n}`, `:pre:{n}`,
+`:ask:{n}` and `{research call id}:conflict:{i}`, so a retried node never writes twice.
 """
 
 from __future__ import annotations
@@ -140,16 +147,51 @@ def _criteria(c: Dict[str, Any], keys: List[str]) -> List[Dict[str, Any]]:
 # ── Prompts (data only; the role texts come from ally-be's Skills Store) ─────────
 
 
+def built_on_lines(c: Dict[str, Any]) -> List[str]:
+    """What the pieces this one builds on settled (chunk 09): a PRD reads the locked
+    Opportunity case and Strategy fit, so it never asks what they already answered."""
+    lines: List[str] = []
+    for b in c.get("builtOn") or []:
+        lines.append(f"{b.get('piece')} (locked):")
+        for x in b.get("settled") or []:
+            quote = x.get("evidence")
+            lines.append(f"- {x.get('label')}" + (f': "{quote}"' if quote else ""))
+    return ["", "<built_on>", *lines, "</built_on>"] if lines else []
+
+
+def conflict_lines(c: Dict[str, Any]) -> List[str]:
+    rows = c.get("conflicts") or []
+    if not rows:
+        return []
+    lines = ["", "<with_the_strategy_owner>"]
+    for x in rows:
+        answer = x.get("answer")
+        lines.append(
+            f"- [{x.get('criterionKey')}] \"{x.get('statement')}\" → {x.get('status')}"
+            + (f": {answer}" if answer else "")
+        )
+    lines.append(
+        "Checks still out with the strategy owner are theirs to decide; never ask "
+        "the idea's owner about them or argue the statement."
+    )
+    lines.append("</with_the_strategy_owner>")
+    return lines
+
+
 def drafter_message(c: Dict[str, Any]) -> str:
     enough = set(c.get("askedEnough") or [])
     gaps = [g for g in c.get("gaps") or [] if g not in enough]
     researched = set(c.get("researched") or [])
     aside = c.get("setAside") or {}
+    piece = (c.get("piece") or {}).get("name")
     lines = [
+        *([f"Piece: {piece}", ""] if piece else []),
         "<idea>",
         f"Title: {(c.get('idea') or {}).get('title', '')}",
         str((c.get("idea") or {}).get("words", "")),
         "</idea>",
+        *built_on_lines(c),
+        *conflict_lines(c),
         "",
         "<open_checks>",
     ]
@@ -185,8 +227,64 @@ def drafter_message(c: Dict[str, Any]) -> str:
                 f"→ {q.get('status')}" + (f": {answer}" if answer else "")
             )
         lines.append("</asked_before>")
-    lines.append("\nDraft up to 6 candidates.")
+    lines.append("\n" + draft_rule(open_keys(c)))
     return "\n".join(lines)
+
+
+def open_keys(c: Dict[str, Any]) -> List[str]:
+    """The open checks a card may serve now: gaps not asked enough, criteria order."""
+    enough = set(c.get("askedEnough") or [])
+    gaps = [g for g in c.get("gaps") or [] if g not in enough]
+    return [x["key"] for x in _criteria(c, gaps)]
+
+
+def draft_rule(keys: List[str]) -> str:
+    return (
+        "Draft up to 6 candidates, at least one for each open check. Every candidate's "
+        f"criterionKeys lists the open checks it serves, from: {', '.join(keys)}; "
+        "its topic is one of them. A candidate without them is dropped."
+    )
+
+
+def redraft_note(keys: List[str]) -> str:
+    return (
+        "Your last answer had no usable candidate: each needs text and criterionKeys "
+        f"naming open checks ({', '.join(keys)}). For a check research answered, draft "
+        "a confirm card. " + draft_rule(keys)
+    )
+
+
+def drafter_role(role: Any, keys: List[str]) -> Any:
+    """The drafter's role with its answer shape narrowed to this run's open checks:
+    `criterionKeys` and `topic` may only name them (when the shape has those fields)."""
+    try:
+        item = role.answer_schema["properties"]["candidates"]["items"]
+        props = item["properties"]
+    except (KeyError, TypeError):
+        return role
+    if not keys or "criterionKeys" not in props:
+        return role
+    narrowed = {
+        **props,
+        "criterionKeys": {
+            **props["criterionKeys"],
+            "items": {"type": "string", "enum": list(keys)},
+            "minItems": 1,
+        },
+    }
+    if "topic" in props:
+        narrowed["topic"] = {**props["topic"], "enum": list(keys)}
+    schema = {
+        **role.answer_schema,
+        "properties": {
+            **role.answer_schema["properties"],
+            "candidates": {
+                **role.answer_schema["properties"]["candidates"],
+                "items": {**item, "properties": narrowed},
+            },
+        },
+    }
+    return role.model_copy(update={"answer_schema": schema})
 
 
 def grader_inputs(c: Dict[str, Any], keys: List[str]) -> Dict[str, str]:
@@ -206,6 +304,12 @@ def grader_inputs(c: Dict[str, Any], keys: List[str]) -> Dict[str, str]:
     }
 
 
+def research_context(c: Dict[str, Any]) -> str:
+    words = str((c.get("idea") or {}).get("words", ""))
+    extra = "\n".join(built_on_lines(c) + conflict_lines(c)).strip()
+    return (words + ("\n\n" + extra if extra else ""))[:SOURCE_CHARS]
+
+
 def research_brief(c: Dict[str, Any], keys: List[str]) -> ResearchBrief:
     title = (c.get("idea") or {}).get("title", "")
     return ResearchBrief(
@@ -213,7 +317,7 @@ def research_brief(c: Dict[str, Any], keys: List[str]) -> ResearchBrief:
             f"[{x['key']}] For the idea \"{title}\": {x.get('label')}. {x.get('check')}"
             for x in _criteria(c, keys)
         ],
-        context=str((c.get("idea") or {}).get("words", ""))[:SOURCE_CHARS],
+        context=research_context(c),
     )
 
 
@@ -236,17 +340,41 @@ def _tools(ctx: InterviewContext) -> List[ToolSpec]:
 async def _record_findings(
     ctx: InterviewContext, submission: Optional[Dict[str, Any]], call_id: str
 ) -> Dict[str, Any]:
+    conflicts = await _flag_conflicts(ctx, submission, call_id)
     findings = [
         f for f in (submission or {}).get("findings") or [] if isinstance(f, dict)
     ]
     if not findings:
-        return {"recorded": [], "answered": 0}
+        return {"recorded": [], "answered": 0, "conflicts": conflicts}
     out = await ctx.gateway.call(
         "hub_record_research", {"findings": findings}, call_id=call_id
     )
     recorded = list(out.get("recorded") or []) if isinstance(out, dict) else []
     answered = sum(1 for f in findings if f.get("outcome") == "answered")
-    return {"recorded": recorded, "answered": answered if recorded else 0}
+    return {
+        "recorded": recorded,
+        "answered": answered if recorded else 0,
+        "conflicts": conflicts,
+    }
+
+
+async def _flag_conflicts(
+    ctx: InterviewContext, submission: Optional[Dict[str, Any]], call_id: str
+) -> int:
+    """Strategy fit only: each conflict the researcher listed goes to ally-be, which
+    files it for the strategy owner when the statement is decided, or refuses it."""
+    if ctx.setting("agent", "idea") != "strategy":
+        return 0
+    filed = 0
+    rows = [c for c in (submission or {}).get("conflicts") or [] if isinstance(c, dict)]
+    for i, c in enumerate(rows[:3]):
+        body = {k: c.get(k) for k in ("elementId", "criterionKey", "reason")}
+        out = await ctx.gateway.call(
+            "hub_flag_strategy_conflict", body, call_id=f"{call_id}:conflict:{i}"
+        )
+        if isinstance(out, dict) and out.get("ok"):
+            filed += 1
+    return filed
 
 
 # ── Nodes ─────────────────────────────────────────────────────────────────────
@@ -287,6 +415,7 @@ async def research_node(state: InterviewState, runtime: Runtime[InterviewContext
                         "status": out.status,
                         "activity": out.activity[:12],
                         "recorded": len(stored["recorded"]),
+                        "conflicts": stored["conflicts"],
                     }
                 ],
                 error=out.error,
@@ -376,18 +505,29 @@ async def regrade_node(state: InterviewState, runtime: Runtime[InterviewContext]
     return await _grade(runtime.context, "regrade", 2)
 
 
-def _clean(candidate: Dict[str, Any]) -> Optional[Dict[str, Any]]:
-    text = str(candidate.get("text") or "").strip()
-    keys = [str(k) for k in candidate.get("criterionKeys") or [] if k]
-    if not text or not keys:
-        return None
-    return {
-        **candidate,
-        "text": text[:500],
-        "criterionKeys": keys,
-        "topic": str(candidate.get("topic") or keys[0]),
-        "origin": {"kind": "gap"},
-    }
+def clean_for(keys: List[str]):
+    """The drafter's candidates as the engine keeps them: text, and the open checks
+    they serve (`criterionKeys` kept to `keys`; a bare `topic` naming one counts)."""
+    allowed = set(keys)
+
+    def _clean(candidate: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+        text = str(candidate.get("text") or "").strip()
+        named = [str(k) for k in candidate.get("criterionKeys") or [] if k]
+        if not named and candidate.get("topic"):
+            named = [str(candidate["topic"])]
+        serving = [k for k in dict.fromkeys(named) if k in allowed]
+        if not text or not serving:
+            return None
+        topic = str(candidate.get("topic") or "")
+        return {
+            **candidate,
+            "text": text[:500],
+            "criterionKeys": serving,
+            "topic": topic if topic in serving else serving[0],
+            "origin": {"kind": "gap"},
+        }
+
+    return _clean
 
 
 async def questions_node(state: InterviewState, runtime: Runtime[InterviewContext]):
@@ -409,7 +549,7 @@ async def questions_node(state: InterviewState, runtime: Runtime[InterviewContex
                     f"[{(candidate.get('criterionKeys') or ['?'])[0]}] "
                     f"{candidate.get('researchQuery')}"
                 ],
-                context=str((c.get("idea") or {}).get("words", ""))[:SOURCE_CHARS],
+                context=research_context(c),
             ),
             tools=_tools(ctx),
             call_tool=lambda name, args: ctx.gateway.call(name, args),
@@ -436,14 +576,16 @@ async def questions_node(state: InterviewState, runtime: Runtime[InterviewContex
         }
 
     known = [str(q.get("text") or "") for q in c.get("questions") or []]
+    keys = open_keys(c)
     result = await build_question_engine().ainvoke(
         {"prompt": drafter_message(c), "steps": [], "prechecks": []},
         context=QuestionEngineContext(
             guard=ctx.guard,
-            drafter_role=role,
+            drafter_role=drafter_role(role, keys),
             drafter_role_name=QUESTIONS,
             lookup=lookup if ctx.role(RESEARCHER) else None,
-            clean=_clean,
+            clean=clean_for(keys),
+            redraft=redraft_note(keys) if keys else None,
             rank=RankContext(
                 skipped_topics={
                     k: float(v) for k, v in (c.get("setAside") or {}).items()

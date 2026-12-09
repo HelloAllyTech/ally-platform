@@ -4,6 +4,8 @@ import { MediaLibraryService } from './media/media-library.service';
 import { MediaDeliveryService } from './media/media-delivery.service';
 import { SendMediaTool } from './agent-tools/send-media.tool';
 import { CareTeamController } from './care-team/care-team.controller';
+import { SessionService } from './sessions/session.service';
+import { SessionResultsService } from './sessions/session-results.service';
 import { CareTeamService } from './care-team/care-team.service';
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
@@ -214,6 +216,9 @@ import {
     ChatbotReplyService,
     ChatbotEngineService,
     AgentRuntimeRunner,
+    // SS1: guided single sessions and their anonymous results (both inert unless switched on).
+    SessionService,
+    SessionResultsService,
     ConnectorService,
     ChatbotService,
     AgentRuntimeAlertThrottle,
@@ -291,6 +296,9 @@ import {
     // MM1: the bot page and WhatsApp send a reply's library file; CP1's welcome reads an item.
     MediaLibraryService,
     MediaDeliveryService,
+    // SS1: the Scorecard's session results and the copilot's session checks.
+    SessionService,
+    SessionResultsService,
     // The Checkup (chunk 20a-2) asks questions through Preview's path.
     ChatbotService,
     ConnectorRegistry,

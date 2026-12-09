@@ -1,0 +1,68 @@
+/**
+ * SS1 S11: the guided session's step editor and the always-read picker. No source yet: every
+ * string is // COPY: needs approval. The Context Library couldn't be searched for this phase.
+ */
+export const SESSION_COPY = {
+  none: "This good bot has no guided session.",
+  start: "Write a guided session",
+  startHint:
+    "A guided session takes a person through a few steps in order, sent exactly as you write them. Ask the copilot to draft one with you, or start here.",
+  title: "Title",
+  language: "Language of the steps",
+  languageHint:
+    "A language code, such as en or hi. People writing in another language get the steps translated.",
+  steps: "Steps",
+  step: "Step {n}",
+  kindOf: "Kind of step {n}",
+  kinds: {
+    say: "Say something",
+    ask: "Ask a question",
+    rating: "Ask for a rating, 1 to 5",
+    plan: "Make a small plan",
+    safety: "Where to get help (ends the session)",
+  },
+  kindHints: {
+    say: "Told, not asked: it runs straight on to the next step.",
+    ask: "The person answers in their own words, or taps one of your buttons.",
+    rating: "Five buttons. Mark one rating “before” and one “after” to see the change in results.",
+    plan: "The person names a small next step. A plan that could harm is asked again kindly.",
+    safety: "Who to contact for more help. Exactly one, last.",
+  },
+  text: "What the person reads",
+  choices: "Buttons, one per line (optional)",
+  measure: "Compare in results",
+  measures: { none: "No", before: "Before the session", after: "After the session" },
+  fields: "The plan says",
+  fieldNames: { what: "What", when: "When", where: "Where" },
+  important: "A key message",
+  importantHint: "Someone who stops early still gets the key messages, then where to get help.",
+  up: "Move step {n} up",
+  down: "Move step {n} down",
+  remove: "Remove step {n}",
+  add: "Add a step",
+  checking: "Checking…",
+  ready: "Ready to save.",
+  problems: "Fix these before saving:",
+  whole: "Session",
+  save: "Save session",
+  saving: "Saving…",
+  saved: "Saved.",
+  savedWaiting: "Saved. It waits for Apply, like any change on a live good bot.",
+  discard: "Undo my edits",
+  stale:
+    "Someone changed the session while you were editing. Your edits are kept; save to replace theirs.",
+  preview: "Preview",
+  previewHint: "What a person sees, step by step.",
+  signedOff: "Reviewed by {by} on {date}.",
+  notSignedOff: "Not reviewed yet. You can go live without a review, but you'll be reminded.",
+  signOff: "Mark as reviewed",
+  signOffHint: "Owners only. Any change to the steps clears it.",
+  signOffSaveFirst: "Save your edits before marking it reviewed.",
+  failed: "That didn't save. Try again in a moment.",
+  alwaysRead: {
+    hint: "Up to 3 documents read with every answer, for what it must always know, such as what the session is and where to get help.",
+    none: "This good bot has no documents yet.",
+    max: "Up to 3: untick one to choose another.",
+    saved: "Saved.",
+  },
+} as const;

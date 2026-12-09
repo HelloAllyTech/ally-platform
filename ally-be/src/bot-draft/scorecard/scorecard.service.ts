@@ -3,6 +3,7 @@ import {
   Injectable,
   NotFoundException,
   OnModuleInit,
+  Optional,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
@@ -13,6 +14,10 @@ import { ChatbotAccessService } from '../../chatbot/service/chatbot-access.servi
 import { assistantZone } from '../../chatbot/agent-tools/list-tools';
 import { ERASED_TEXT } from '../../chatbot/privacy/erased';
 import { LoggerService } from '../../logger/logger.service';
+import {
+  SessionResultsService,
+  type SessionScorecard,
+} from '../../chatbot/sessions/session-results.service';
 import { scheduledTaskRegistry } from '../../scheduler/registry/scheduled-task.registry';
 import { WaUnansweredStatus } from '../../whatsapp/enum/whatsapp.enum';
 import {
@@ -229,7 +234,31 @@ export class ScorecardService implements OnModuleInit {
     private readonly draftCheckup: DraftCheckupService,
     @InjectRepository(ChatbotMessageFeedback)
     private readonly feedback: Repository<ChatbotMessageFeedback>,
+    @Optional() private readonly sessionResults?: SessionResultsService,
   ) {}
+
+  /**
+   * SS1 S9: a session assistant's anonymous results, on their own so the Scorecard above is
+   * unchanged. `available: false` for every other assistant, and while results are off.
+   */
+  async sessions(chatbotId: string): Promise<SessionScorecard> {
+    await this.access.assert(chatbotId, ChatbotMemberRole.VIEWER);
+    const chatbot = await this.sessionChatbot(chatbotId);
+    if (!chatbot || !this.sessionResults) return { available: false };
+    return this.sessionResults.forScorecard(chatbot);
+  }
+
+  /** The assistant, when results are on and it runs a session; nothing is read otherwise. */
+  private async sessionChatbot(
+    chatbotId: string,
+  ): Promise<{ id: string; purpose: string; settings: unknown } | null> {
+    if (!this.sessionResults?.enabled()) return null;
+    const [chatbot] = (await this.dataSource.query(
+      `SELECT id, purpose, settings FROM chatbots WHERE id = $1 AND purpose = 'session'`,
+      [chatbotId],
+    )) as { id: string; purpose: string; settings: unknown }[];
+    return chatbot ?? null;
+  }
 
   onModuleInit(): void {
     scheduledTaskRegistry.register(
@@ -449,6 +478,8 @@ export class ScorecardService implements OnModuleInit {
       bookingProblems,
       thumbsDown: unhappy,
       checkup: checkupCard(latest),
+      // SS1 S9: only a session assistant with results on; every other Scorecard is as it was.
+      ...((await this.sessionChatbot(chatbotId)) ? { sessions: true } : {}),
     };
   }
 

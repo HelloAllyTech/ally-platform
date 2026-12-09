@@ -57,6 +57,8 @@ export const GROUPED_TOOLS: readonly GroupedTool[] = [
       'topics',
       'model',
       'retrieval',
+      // SS1: a guided session (only while sessions are switched on; check it with check_session).
+      'session',
     ],
     role: 'editor',
   },
@@ -128,7 +130,8 @@ export const GROUPED_TOOLS: readonly GroupedTool[] = [
       'The notes it knows (owner notes). For passages in the knowledge book use the passage ' +
       'tools; for a fact asked word for word use set_exact_answer. Only when the person asks ' +
       'to change what it knows.',
-    fields: ['ownerNotes'],
+    // SS1: alwaysRead, the documents read on every answer (only while sessions are on).
+    fields: ['ownerNotes', 'alwaysRead'],
     role: 'editor',
   },
 ];

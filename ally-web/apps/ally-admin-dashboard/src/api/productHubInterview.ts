@@ -3,8 +3,8 @@ import { ApiEndpoints, HttpMethod, TAG_TYPES } from "@constants";
 import { baseAPI } from "./baseApi";
 
 /**
- * The Idea agent's interview on an idea's Opportunity case (docs/product-hub/chunks/chunk-06.md;
- * CHUNK-06-NOTES.md). ally-be `src/product-hub/interview`, `/v1/product-hub/ideas/:id/interview*`.
+ * The agents' interviews on an idea's pieces: the Opportunity case (chunk 06), then Strategy fit
+ * and the PRD (chunk 09), one piece at a time in one conversation (CHUNK-06/09-NOTES.md). ally-be `src/product-hub/interview`, `/v1/product-hub/ideas/:id/interview*`.
  * Owner only, behind the per-user `product_hub` toggle. One card waits at a time; answering, Not
  * sure or Skip starts a quick pass that grades and asks the next card in the background, so the
  * view says `working` until it has.
@@ -12,7 +12,13 @@ import { baseAPI } from "./baseApi";
  * Shares the ideas' cache tag: an answer can lock the case, which changes the pieces and My ideas.
  */
 
-export type HubQuestionStatus = "asked" | "answered" | "not_sure" | "skipped" | "withdrawn";
+export type HubQuestionStatus =
+  | "asked"
+  | "passed"
+  | "answered"
+  | "not_sure"
+  | "skipped"
+  | "withdrawn";
 
 export interface HubQuestionCard {
   id: string;
@@ -28,12 +34,85 @@ export interface HubQuestionCard {
   answer: string | null;
   createdAt: string;
   answeredAt: string | null;
+  /** Chunk 07: who answered, when it wasn't the owner (a card passed to them). */
+  answeredBy?: { userId: number; name: string | null } | null;
+  /** Chunk 09: the piece the card serves (older ally-be: absent). */
+  piece?: string | null;
+}
+
+/** A card out with someone (chunk 07), or sent all the way back to the owner. */
+export interface HubPassedCard extends HubQuestionCard {
+  holder: { userId: number | null; name: string | null };
+  heldSince: string | null;
+  sentBack: boolean;
+}
+
+/** Chunk 09: a piece the agents interview, in turn order. */
+export interface HubInterviewPiece {
+  id: string;
+  key: string;
+  name: string;
+  state: "open" | "locked";
+  checks: number;
+  met: number;
+  /** Whether the idea's type needs it (null: not known yet). Older ally-be: absent. */
+  needed?: boolean | null;
+  /**
+   * now: the page is about it; waiting: every open check is with someone else; not_needed: the
+   * idea's type doesn't need it, so it is never next.
+   */
+  status: "locked" | "now" | "waiting" | "next" | "later" | "not_needed";
+}
+
+/** An "outside the strategy bets" answer the Hub product owner decides, and how it stands. */
+export interface HubBetDecision {
+  id: string;
+  piece: string | null;
+  check: string;
+  criterionKey: string;
+  /** open: waiting on the product owner; the check is held meanwhile. */
+  status: "open" | "accepted" | "declined" | "withdrawn";
+  decider: string | null;
+  decidedBy: string | null;
+  reason: string;
+  note: string | null;
+  createdAt: string;
+  decidedAt: string | null;
+}
+
+/** Chunk 09: a Strategy fit conflict sent to the strategy owner, and how it stands. */
+export interface HubStrategyConflict {
+  id: string;
+  piece: string | null;
+  check: string;
+  criterionKey: string;
+  statement: string;
+  section: string | null;
+  reason: string;
+  /** not_filed: no strategy owner with the Hub on; the check still waits. */
+  status: "open" | "not_filed" | "answered" | "not_sure" | "skipped" | "withdrawn";
+  strategyOwner: string | null;
+  answer: string | null;
+  createdAt: string;
+  answeredAt: string | null;
 }
 
 export interface HubInterview {
   ideaId: string;
   ideaState: string;
-  piece: { id: string; name: string; state: "open" | "locked"; checks: number; met: number } | null;
+  piece: {
+    id: string;
+    key?: string;
+    name: string;
+    state: "open" | "locked";
+    checks: number;
+    met: number;
+  } | null;
+  /** Chunk 09 (older ally-be: absent). */
+  pieces?: HubInterviewPiece[];
+  conflicts?: HubStrategyConflict[];
+  /** Older ally-be: absent. */
+  betDecisions?: HubBetDecision[];
   waitingFor: "start" | "type" | null;
   working: boolean;
   lastRun: {
@@ -43,9 +122,15 @@ export interface HubInterview {
     outcome: Record<string, unknown> | null;
     finishedAt: string | null;
   } | null;
-  current: HubQuestionCard | null;
+  /** `passFirst`: this check was asked before; offer passing it to someone who knows (07). */
+  current: (HubQuestionCard & { passFirst?: boolean }) | null;
+  /** Chunk 07 (older ally-be: absent). */
+  passed?: HubPassedCard[];
+  /** Checks asked twice that wait for someone who knows (07). */
+  stuck?: { key: string; label: string; questionId: string; text: string }[];
   history: HubQuestionCard[];
   research: {
+    piece?: string | null;
     criterionKey: string;
     check: string;
     text: string;

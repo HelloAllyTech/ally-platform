@@ -1,0 +1,52 @@
+{
+  "name": "submit_focus",
+  "description": "Submit the segment to research first and why.",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "orgType": {
+        "type": "string",
+        "enum": [
+          "crisis_line",
+          "counselling",
+          "peer_support",
+          "community",
+          "training",
+          "advocacy",
+          "research",
+          "funder",
+          "network",
+          "other"
+        ]
+      },
+      "region": {
+        "type": "string",
+        "enum": [
+          "africa",
+          "south_asia",
+          "asia_pacific",
+          "europe",
+          "latin_america",
+          "middle_east",
+          "north_america",
+          "global",
+          "unknown"
+        ]
+      },
+      "trainsCounsellors": {
+        "type": "string",
+        "enum": [
+          "yes",
+          "no",
+          "unknown"
+        ]
+      },
+      "reason": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "reason"
+    ]
+  }
+}

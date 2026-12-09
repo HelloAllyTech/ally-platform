@@ -105,6 +105,48 @@
   font-display: swap;
 }
 
+/* IBM Plex Sans — the Product Hub only. Its design boards are set in Plex Sans at a denser
+   scale than the serif console, so `.hub-sans` (the wrapper on the Hub routes) switches to it
+   and nothing outside the Hub changes. The faces load only when a Hub page draws text in
+   them. Carbon's three weights, as for Serif above. */
+@font-face {
+  font-family: "IBM Plex Sans";
+  src: url("./assets/fonts/IBMPlexSans-Light.woff2") format("woff2");
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "IBM Plex Sans";
+  src: url("./assets/fonts/IBMPlexSans-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "IBM Plex Sans";
+  src: url("./assets/fonts/IBMPlexSans-SemiBold.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+.hub-sans {
+  font-family: "IBM Plex Sans", system-ui, sans-serif;
+}
+
+/* Controls and headings set their own family in places (Carbon, the base layer); inside the
+   Hub they follow it. Text that asks for serif (a document's body) or mono (codes, IDs) keeps it. */
+.hub-sans
+  :is(button, input, select, textarea, h1, h2, h3, h4, h5, h6, p, label, li, a, td, th):not(
+    .font-serif,
+    .font-mono
+  ) {
+  font-family: inherit;
+}
+
 /* Toasts (sonner) set their own system-sans stack and a 500-weight title, so every toast in
    the console rendered in San Francisco / Segoe UI. Sonner appends its <style> to <head> at
    runtime — after this stylesheet — so each rule here carries `html` for the extra

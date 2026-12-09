@@ -34,6 +34,25 @@ export const SWITCHES = {
   campaigns: 'ASSISTANT_CAMPAIGNS_ENABLED',
   /** WA-C §4: signing in on the chat page by a WhatsApp message. Off: the button is hidden and verify messages are ignored. */
   waSignIn: 'ASSISTANT_WA_SIGNIN_ENABLED',
+  /**
+   * SS1: guided single sessions. The Session purpose, always-read documents, session scripts and
+   * their buttons, the plan safety check, session templates v3 and their upgrade, the session
+   * editor and the Self-help sessions group in setup. Live; off: every assistant runs exactly as
+   * before, the session templates are served at version 1, and the copilot never offers these.
+   */
+  sessions: 'ASSISTANT_SESSIONS_ENABLED',
+  /**
+   * SS1 S8: the session-aware crisis check and the improved crisis reply, for Mental health pack
+   * session assistants only. Live. Owners validate their own session assistants clinically.
+   */
+  sessionCrisis: 'ASSISTANT_SESSION_CRISIS_ENABLED',
+  /** SS1 S9: anonymous session results (counts only, shown for 10 or more sessions). Live. */
+  sessionResults: 'ASSISTANT_SESSION_RESULTS_ENABLED',
+  /**
+   * SS1 S10: the one check-in a person may ask for at the end of a session. Live; each assistant
+   * also opts in with its own Meta-approved template, and every template leaves it off.
+   */
+  sessionCheckIn: 'ASSISTANT_SESSION_CHECKIN_ENABLED',
 } as const;
 
 export function switchOn(
@@ -44,6 +63,17 @@ export function switchOn(
   if (raw === undefined || raw === null || raw === '') return true;
   const text = String(raw).trim().toLowerCase();
   return !(text === 'false' || text === '0' || text === 'off');
+}
+
+/**
+ * A kill switch read straight from the environment, for code that runs where no ConfigService is
+ * injected (static validation, pure builders). Same rule as `switchOn`.
+ */
+export function switchFromEnv(
+  name: (typeof SWITCHES)[keyof typeof SWITCHES],
+  env: Record<string, string | undefined> = process.env,
+): boolean {
+  return switchOn({ get: (key: string) => env[key] } as never, name);
 }
 
 /**
@@ -78,4 +108,22 @@ export function optInSwitchOn(
   if (raw === undefined || raw === null || raw === '') return false;
   const text = String(raw).trim().toLowerCase();
   return text === 'true' || text === '1' || text === 'on';
+}
+
+/**
+ * An opt-in switch read straight from the environment, for code that runs where no ConfigService is
+ * injected (static validation, pure builders). Same rule as `optInSwitchOn`.
+ */
+export function optInSwitchFromEnv(
+  name: (typeof OPT_IN_SWITCHES)[keyof typeof OPT_IN_SWITCHES],
+  env: Record<string, string | undefined> = process.env,
+): boolean {
+  return optInSwitchOn({ get: (key: string) => env[key] } as never, name);
+}
+
+/** SS1: whether guided single sessions are switched on for this platform. */
+export function sessionsEnabled(
+  env: Record<string, string | undefined> = process.env,
+): boolean {
+  return switchFromEnv(SWITCHES.sessions, env);
 }

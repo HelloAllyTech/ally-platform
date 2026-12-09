@@ -38,6 +38,7 @@ TOOLS_TS = REPO / "ally-be/src/strategy-agent/tools/strategy-tools.service.ts"
 # A valid input for every read tool, used to exercise the fake against the contract.
 SAMPLE_INPUTS = {
     "strategy_context": {"part": "writer"},
+    "background_context": {"part": "focus"},
     "manual_search": {"query": "practice"},
     "manual_read": {"slug": "{slug}"},
     "code_search": {"query": "offline"},
@@ -100,6 +101,13 @@ def test_contract_covers_every_in_process_read_tool():
         "record_review",
         "renew_token",
         "ask_code_question",
+        # chunk 17: drift and target organisations
+        "background_context",
+        "supersede_stale_evidence",
+        "record_drift",
+        "save_target_tags",
+        "save_target_focus",
+        "save_target_fit",
     }
     assert names == set(contract.tool_names("read")) - gateway_only
 

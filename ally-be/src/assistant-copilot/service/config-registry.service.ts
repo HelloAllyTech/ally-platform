@@ -4,6 +4,13 @@ import {
   parseExactAnswers,
 } from '../../chatbot/exact-answers/exact-answer';
 import {
+  parseSessionScript,
+  scriptWithSignOff,
+  type SessionScript,
+  sessionScriptProblems,
+} from '../../chatbot/sessions/session-script';
+import { alwaysReadProblem } from '../../chatbot/sessions/always-read';
+import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
@@ -45,7 +52,8 @@ import {
   ChangeState,
 } from '../enum/assistant-copilot.enum';
 import {
-  CONFIG_FIELDS,
+  availableConfigFields,
+  fieldAvailable,
   ConfigFieldDef,
   configField,
   costNoteFor,
@@ -109,6 +117,8 @@ export interface ConfigWriteOptions {
   /** For an undo or restore: the event this one reverses. */
   undoes?: string | null;
   summary?: string;
+  /** SS1: an owner signing off the guided session (only `session`; see `scriptWithSignOff`). */
+  signOff?: { by: string; at: string };
 }
 
 export interface ConfigWriteResult {
@@ -167,7 +177,8 @@ export class ConfigRegistryService {
   ) {}
 
   fields(): ConfigFieldDef[] {
-    return CONFIG_FIELDS;
+    // SS1: a field that waits for a platform switch is offered only while it is on.
+    return availableConfigFields();
   }
 
   /** OX1 set_status (D8): the good bot's status, read with the build capability. */
@@ -219,7 +230,7 @@ export class ConfigRegistryService {
     const waiting = ctx.live
       ? await this.waitingOutside(chatbotId)
       : new Map<string, AssistantChangeEvent>();
-    const fields = CONFIG_FIELDS.map((field) => {
+    const fields = availableConfigFields().map((field) => {
       const held = waiting.get(field.name);
       const value = held ? held.after : this.readFrom(field, ctx, homeFields);
       return this.view(field, value, ctx.live, Boolean(held));
@@ -309,7 +320,12 @@ export class ConfigRegistryService {
         details: { field: name, value: before, version: currentVersion },
       });
     }
-    const parsed = parseValue(field, value);
+    const parsed = withSessionSignOff(
+      field,
+      before,
+      parseValue(field, value),
+      options,
+    );
     // OX1 D6: the copilot never writes the crisis reply, even when a person confirms its card.
     if (field.copilotNever && options.origin === ChangeOrigin.COPILOT) {
       throw new ForbiddenException({
@@ -941,7 +957,7 @@ export class ConfigRegistryService {
 
   private require(name: string): ConfigFieldDef {
     const field = configField(name);
-    if (!field) {
+    if (!field || !fieldAvailable(field)) {
       throw new NotFoundException({
         errorCode: 'unknown_field',
         message: `"${name}" isn't a setting of this good bot.`,
@@ -1098,6 +1114,20 @@ export class ConfigRegistryService {
  * service validates on this path (the chatbot update's DTO is bypassed). The owning services
  * validate everything else, as they do for the form.
  */
+/** SS1: a session script's sign-off is the server's to give and keep, never the caller's. */
+function withSessionSignOff(
+  field: ConfigFieldDef,
+  before: unknown,
+  parsed: unknown,
+  options: ConfigWriteOptions,
+): unknown {
+  if (field.name !== 'session' || !parsed) return parsed;
+  return scriptWithSignOff(before, parsed as SessionScript, {
+    signOff: options.signOff,
+    trusted: Boolean(options.undoes),
+  });
+}
+
 export function parseValue(field: ConfigFieldDef, value: unknown): unknown {
   const refuse = (message: string) =>
     new BadRequestException({
@@ -1113,6 +1143,25 @@ export function parseValue(field: ConfigFieldDef, value: unknown): unknown {
         if (error instanceof ExactAnswersInvalid) throw refuse(error.message);
         throw error;
       }
+    // SS1: a session script is saved only without problems; the copilot reads them back.
+    case 'session': {
+      if (value === null) return null;
+      const problems = sessionScriptProblems(value);
+      if (problems.length) {
+        throw new BadRequestException({
+          errorCode: 'invalid_value',
+          message: problems[0].message,
+          details: { field: field.name, problems },
+        });
+      }
+      return parseSessionScript(value);
+    }
+    case 'alwaysRead': {
+      if (value === null) return null;
+      const problem = alwaysReadProblem(value);
+      if (problem) throw refuse(problem);
+      return value;
+    }
     case 'answerMode':
       if (!Object.values(ChatbotAnswerMode).includes(value as never)) {
         throw refuse(

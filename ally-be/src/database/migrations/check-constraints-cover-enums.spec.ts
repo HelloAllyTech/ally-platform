@@ -71,8 +71,11 @@ import {
 import {
   BotDraftStatus,
   BotDraftStep,
+  PurposeId,
   SafetyPackId,
 } from '../../bot-draft/enum/bot-draft.enum';
+import { OUTBOUND_PURPOSES } from '../../whatsapp/outbound/outbound.types';
+import { SESSION_RESULT_METRICS } from '../../chatbot/sessions/session-results.service';
 import {
   ClBulkUploadStatus,
   ClChunkConfidence,
@@ -567,6 +570,10 @@ describe('CHECK constraints cover their enums', () => {
     ['CHK_bot_drafts_step', Object.values(BotDraftStep)],
     ['CHK_bot_drafts_safety_pack', Object.values(SafetyPackId)],
     ['CHK_chatbots_safety_pack', Object.values(SafetyPackId)],
+    // Guided single sessions (SS1): the fifth purpose, the check-in send and the results.
+    ['CHK_chatbots_purpose', Object.values(PurposeId)],
+    ['chk_wa_outbound_sends_purpose', [...OUTBOUND_PURPOSES, 'check_in']],
+    ['CHK_chatbot_session_results_metric', [...SESSION_RESULT_METRICS]],
     // Roadmap release tracking (Roadmap v2, P1).
     ['CHK_item_linked_prs_source', Object.values(ItemLinkSource)],
     ['CHK_item_linked_prs_state', Object.values(ItemLinkState)],

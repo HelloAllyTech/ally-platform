@@ -96,6 +96,11 @@ export enum PurposeId {
   TRAINING = 'training',
   GUIDE = 'guide',
   CUSTOM = 'custom',
+  /**
+   * SS1: one guided single session (a short scripted activity with a clear end). Accepted only
+   * with `ASSISTANT_SESSIONS_ENABLED` on (`sessionPurposeAllowed`).
+   */
+  SESSION = 'session',
 }
 
 /** A draft made before purposes keeps working: its design maps to a purpose. */

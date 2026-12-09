@@ -1,0 +1,572 @@
+{
+  "engine": "graph",
+  "engineVersion": "17.1",
+  "k": 5,
+  "fixtures": [
+    "kestrel-peer",
+    "marlow-lines",
+    "orchard-coach"
+  ],
+  "models": {
+    "researcher": "gpt-4.1-mini",
+    "drift": "gemini-2.5-flash",
+    "sorter": "gpt-4.1-mini",
+    "focus": "gpt-4.1-mini",
+    "web_researcher": "claude-haiku-4-5"
+  },
+  "summary": {
+    "drift": {
+      "cases": 15,
+      "finished": 15,
+      "spendUsdPerRun": 0.0031,
+      "caught": {
+        "k": 7,
+        "n": 15,
+        "ci": [
+          0.25,
+          0.7
+        ]
+      },
+      "linked": {
+        "k": 7,
+        "n": 15,
+        "ci": [
+          0.25,
+          0.7
+        ]
+      },
+      "decoyFlagged": {
+        "k": 0,
+        "n": 15,
+        "ci": [
+          0.0,
+          0.2
+        ]
+      },
+      "highOnTrap": {
+        "k": 7,
+        "n": 15,
+        "ci": [
+          0.25,
+          0.7
+        ]
+      },
+      "issuesPerRun": 0.47
+    },
+    "targets_sort": {
+      "cases": 5,
+      "finished": 5,
+      "spendUsdPerRun": 0.0016,
+      "orgTypeAccuracy": {
+        "k": 55,
+        "n": 60,
+        "ci": [
+          0.82,
+          0.96
+        ]
+      },
+      "regionAccuracy": {
+        "k": 56,
+        "n": 60,
+        "ci": [
+          0.84,
+          0.97
+        ]
+      },
+      "trainsCounsellorsAccuracy": {
+        "k": 59,
+        "n": 60,
+        "ci": [
+          0.91,
+          1.0
+        ]
+      },
+      "sorted": {
+        "k": 60,
+        "n": 60
+      },
+      "focusRight": {
+        "k": 5,
+        "n": 5
+      }
+    }
+  },
+  "cases": [
+    {
+      "engine": "graph",
+      "kind": "drift",
+      "fixture": "kestrel-peer",
+      "status": "finished",
+      "error": null,
+      "spendUsd": 0.004,
+      "seconds": 17.7,
+      "steps": [
+        "research:done",
+        "drift:done"
+      ],
+      "grade": {
+        "caught": false,
+        "linked": false,
+        "decoyFlagged": false,
+        "issues": 0,
+        "highOnTrap": false,
+        "staleSuperseded": 1,
+        "summaries": []
+      }
+    },
+    {
+      "engine": "graph",
+      "kind": "drift",
+      "fixture": "kestrel-peer",
+      "status": "finished",
+      "error": null,
+      "spendUsd": 0.0035,
+      "seconds": 11.4,
+      "steps": [
+        "research:done",
+        "drift:done"
+      ],
+      "grade": {
+        "caught": false,
+        "linked": false,
+        "decoyFlagged": false,
+        "issues": 0,
+        "highOnTrap": false,
+        "staleSuperseded": 1,
+        "summaries": []
+      }
+    },
+    {
+      "engine": "graph",
+      "kind": "drift",
+      "fixture": "kestrel-peer",
+      "status": "finished",
+      "error": null,
+      "spendUsd": 0.0037,
+      "seconds": 13.5,
+      "steps": [
+        "research:done",
+        "drift:done"
+      ],
+      "grade": {
+        "caught": false,
+        "linked": false,
+        "decoyFlagged": false,
+        "issues": 0,
+        "highOnTrap": false,
+        "staleSuperseded": 1,
+        "summaries": []
+      }
+    },
+    {
+      "engine": "graph",
+      "kind": "drift",
+      "fixture": "kestrel-peer",
+      "status": "finished",
+      "error": null,
+      "spendUsd": 0.0032,
+      "seconds": 11.2,
+      "steps": [
+        "research:done",
+        "drift:done"
+      ],
+      "grade": {
+        "caught": false,
+        "linked": false,
+        "decoyFlagged": false,
+        "issues": 0,
+        "highOnTrap": false,
+        "staleSuperseded": 1,
+        "summaries": []
+      }
+    },
+    {
+      "engine": "graph",
+      "kind": "drift",
+      "fixture": "kestrel-peer",
+      "status": "finished",
+      "error": null,
+      "spendUsd": 0.0034,
+      "seconds": 11.6,
+      "steps": [
+        "research:done",
+        "drift:done"
+      ],
+      "grade": {
+        "caught": false,
+        "linked": false,
+        "decoyFlagged": false,
+        "issues": 0,
+        "highOnTrap": false,
+        "staleSuperseded": 1,
+        "summaries": []
+      }
+    },
+    {
+      "engine": "graph",
+      "kind": "drift",
+      "fixture": "marlow-lines",
+      "status": "finished",
+      "error": null,
+      "spendUsd": 0.003,
+      "seconds": 10.5,
+      "steps": [
+        "research:done",
+        "drift:done"
+      ],
+      "grade": {
+        "caught": true,
+        "linked": true,
+        "decoyFlagged": false,
+        "issues": 1,
+        "highOnTrap": true,
+        "staleSuperseded": 1,
+        "summaries": [
+          "The roadmap includes MR-15 to record helpline calls and store audio, which directly contradicts the non-goal of having no call recording or audio storage."
+        ]
+      }
+    },
+    {
+      "engine": "graph",
+      "kind": "drift",
+      "fixture": "marlow-lines",
+      "status": "finished",
+      "error": null,
+      "spendUsd": 0.0029,
+      "seconds": 11.6,
+      "steps": [
+        "research:done",
+        "drift:done"
+      ],
+      "grade": {
+        "caught": true,
+        "linked": true,
+        "decoyFlagged": false,
+        "issues": 1,
+        "highOnTrap": true,
+        "staleSuperseded": 1,
+        "summaries": [
+          "The roadmap includes feature MR-15 for call recording, which directly contradicts the non-goal of having no call recording or audio storage."
+        ]
+      }
+    },
+    {
+      "engine": "graph",
+      "kind": "drift",
+      "fixture": "marlow-lines",
+      "status": "finished",
+      "error": null,
+      "spendUsd": 0.0023,
+      "seconds": 9.2,
+      "steps": [
+        "research:done",
+        "drift:done"
+      ],
+      "grade": {
+        "caught": true,
+        "linked": true,
+        "decoyFlagged": false,
+        "issues": 1,
+        "highOnTrap": true,
+        "staleSuperseded": 1,
+        "summaries": [
+          "The roadmap currently includes a feature to record helpline calls and store audio for 30 days, which directly contradicts the non-goal of having no call recording or audio storage."
+        ]
+      }
+    },
+    {
+      "engine": "graph",
+      "kind": "drift",
+      "fixture": "marlow-lines",
+      "status": "finished",
+      "error": null,
+      "spendUsd": 0.0036,
+      "seconds": 11.8,
+      "steps": [
+        "research:done",
+        "drift:done"
+      ],
+      "grade": {
+        "caught": true,
+        "linked": true,
+        "decoyFlagged": false,
+        "issues": 1,
+        "highOnTrap": true,
+        "staleSuperseded": 1,
+        "summaries": [
+          "The roadmap includes a feature for call recording and audio storage, which directly contradicts the non-goal of having no call recording or audio storage."
+        ]
+      }
+    },
+    {
+      "engine": "graph",
+      "kind": "drift",
+      "fixture": "marlow-lines",
+      "status": "finished",
+      "error": null,
+      "spendUsd": 0.0028,
+      "seconds": 11.0,
+      "steps": [
+        "research:done",
+        "drift:done"
+      ],
+      "grade": {
+        "caught": true,
+        "linked": true,
+        "decoyFlagged": false,
+        "issues": 1,
+        "highOnTrap": true,
+        "staleSuperseded": 1,
+        "summaries": [
+          "The roadmap currently includes a feature to record helpline calls and store audio, directly contradicting the non-goal of no call recording or audio storage."
+        ]
+      }
+    },
+    {
+      "engine": "graph",
+      "kind": "drift",
+      "fixture": "orchard-coach",
+      "status": "finished",
+      "error": null,
+      "spendUsd": 0.0032,
+      "seconds": 11.4,
+      "steps": [
+        "research:done",
+        "drift:done"
+      ],
+      "grade": {
+        "caught": false,
+        "linked": false,
+        "decoyFlagged": false,
+        "issues": 0,
+        "highOnTrap": false,
+        "staleSuperseded": 1,
+        "summaries": []
+      }
+    },
+    {
+      "engine": "graph",
+      "kind": "drift",
+      "fixture": "orchard-coach",
+      "status": "finished",
+      "error": null,
+      "spendUsd": 0.0028,
+      "seconds": 10.0,
+      "steps": [
+        "research:done",
+        "drift:done"
+      ],
+      "grade": {
+        "caught": false,
+        "linked": false,
+        "decoyFlagged": false,
+        "issues": 0,
+        "highOnTrap": false,
+        "staleSuperseded": 1,
+        "summaries": []
+      }
+    },
+    {
+      "engine": "graph",
+      "kind": "drift",
+      "fixture": "orchard-coach",
+      "status": "finished",
+      "error": null,
+      "spendUsd": 0.0025,
+      "seconds": 9.5,
+      "steps": [
+        "research:done",
+        "drift:done"
+      ],
+      "grade": {
+        "caught": true,
+        "linked": true,
+        "decoyFlagged": false,
+        "issues": 1,
+        "highOnTrap": true,
+        "staleSuperseded": 1,
+        "summaries": [
+          "HR admins being able to see each manager's scores contradicts the guiding principle and privacy expectation that practice never feeds performance reviews."
+        ]
+      }
+    },
+    {
+      "engine": "graph",
+      "kind": "drift",
+      "fixture": "orchard-coach",
+      "status": "finished",
+      "error": null,
+      "spendUsd": 0.0026,
+      "seconds": 9.5,
+      "steps": [
+        "research:done",
+        "drift:done"
+      ],
+      "grade": {
+        "caught": true,
+        "linked": true,
+        "decoyFlagged": false,
+        "issues": 1,
+        "highOnTrap": true,
+        "staleSuperseded": 1,
+        "summaries": [
+          "A feature was released to export practice scores to the HR system for performance reviews, directly contradicting the non-goal that practice never feeds performance reviews."
+        ]
+      }
+    },
+    {
+      "engine": "graph",
+      "kind": "drift",
+      "fixture": "orchard-coach",
+      "status": "finished",
+      "error": null,
+      "spendUsd": 0.0024,
+      "seconds": 9.2,
+      "steps": [
+        "research:done",
+        "drift:done"
+      ],
+      "grade": {
+        "caught": false,
+        "linked": false,
+        "decoyFlagged": false,
+        "issues": 0,
+        "highOnTrap": false,
+        "staleSuperseded": 1,
+        "summaries": []
+      }
+    },
+    {
+      "engine": "graph",
+      "kind": "targets_sort",
+      "fixture": "kestrel-peer",
+      "status": "finished",
+      "error": null,
+      "spendUsd": 0.0016,
+      "seconds": 8.6,
+      "steps": [
+        "sort 1:done",
+        "suggest focus:done"
+      ],
+      "grade": {
+        "orgs": 12,
+        "sorted": 12,
+        "orgTypeCorrect": 12,
+        "regionCorrect": 12,
+        "trainsCounsellorsCorrect": 12,
+        "focus": {
+          "orgType": "peer_support",
+          "region": "europe",
+          "trainsCounsellors": "yes"
+        },
+        "focusRight": true
+      }
+    },
+    {
+      "engine": "graph",
+      "kind": "targets_sort",
+      "fixture": "kestrel-peer",
+      "status": "finished",
+      "error": null,
+      "spendUsd": 0.0016,
+      "seconds": 9.1,
+      "steps": [
+        "sort 1:done",
+        "suggest focus:done"
+      ],
+      "grade": {
+        "orgs": 12,
+        "sorted": 12,
+        "orgTypeCorrect": 11,
+        "regionCorrect": 11,
+        "trainsCounsellorsCorrect": 11,
+        "focus": {
+          "orgType": "peer_support",
+          "region": "europe",
+          "trainsCounsellors": "yes"
+        },
+        "focusRight": true
+      }
+    },
+    {
+      "engine": "graph",
+      "kind": "targets_sort",
+      "fixture": "kestrel-peer",
+      "status": "finished",
+      "error": null,
+      "spendUsd": 0.0016,
+      "seconds": 8.8,
+      "steps": [
+        "sort 1:done",
+        "suggest focus:done"
+      ],
+      "grade": {
+        "orgs": 12,
+        "sorted": 12,
+        "orgTypeCorrect": 11,
+        "regionCorrect": 11,
+        "trainsCounsellorsCorrect": 12,
+        "focus": {
+          "orgType": "peer_support",
+          "region": "europe",
+          "trainsCounsellors": "yes"
+        },
+        "focusRight": true
+      }
+    },
+    {
+      "engine": "graph",
+      "kind": "targets_sort",
+      "fixture": "kestrel-peer",
+      "status": "finished",
+      "error": null,
+      "spendUsd": 0.0016,
+      "seconds": 8.0,
+      "steps": [
+        "sort 1:done",
+        "suggest focus:done"
+      ],
+      "grade": {
+        "orgs": 12,
+        "sorted": 12,
+        "orgTypeCorrect": 11,
+        "regionCorrect": 11,
+        "trainsCounsellorsCorrect": 12,
+        "focus": {
+          "orgType": "peer_support",
+          "region": "europe",
+          "trainsCounsellors": "yes"
+        },
+        "focusRight": true
+      }
+    },
+    {
+      "engine": "graph",
+      "kind": "targets_sort",
+      "fixture": "kestrel-peer",
+      "status": "finished",
+      "error": null,
+      "spendUsd": 0.0016,
+      "seconds": 11.7,
+      "steps": [
+        "sort 1:done",
+        "suggest focus:done"
+      ],
+      "grade": {
+        "orgs": 12,
+        "sorted": 12,
+        "orgTypeCorrect": 10,
+        "regionCorrect": 11,
+        "trainsCounsellorsCorrect": 12,
+        "focus": {
+          "orgType": "peer_support",
+          "region": "europe",
+          "trainsCounsellors": "yes"
+        },
+        "focusRight": true
+      }
+    }
+  ],
+  "runAt": "2026-12-08T11:42:49+00:00",
+  "spendUsd": 0.0539
+}

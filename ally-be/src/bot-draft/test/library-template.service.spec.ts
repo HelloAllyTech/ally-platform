@@ -494,7 +494,7 @@ describe('Ally template chatbots', () => {
       expect(t.rules).toContain("Don't ask why someone wants help.");
     });
 
-    it('sets up Small steps with its guide, about note and help, over its base', async () => {
+    it('sets up Small steps as a guided session: its about note and help, over its base', async () => {
       const h = harness();
       const result = await h.service.apply(h.ctx(), 'lib-ssi-small-steps', {
         name: 'Saathi Collective',
@@ -511,10 +511,12 @@ describe('Ally template chatbots', () => {
       ).draftConfig;
       expect(String(config.instructions)).toContain('Saathi Collective');
       expect(String(config.introduction)).toMatch(/automated bot/);
-      expect(h.knowledge.createForChatbot).toHaveBeenCalledTimes(3);
-      const texts = (
-        h.knowledge.createForChatbot.mock.calls as unknown[][]
-      ).map((call) => (call[1] as { text: string }).text);
+      // SS1 (live): the session script is the guide, so the step-guide document is not created.
+      expect(h.knowledge.createForChatbot).toHaveBeenCalledTimes(2);
+      const calls = h.knowledge.createForChatbot.mock.calls as unknown[][];
+      const titles = calls.map((call) => (call[1] as { title: string }).title);
+      expect(titles.some((t) => /^Session guide\b/.test(t))).toBe(false);
+      const texts = calls.map((call) => (call[1] as { text: string }).text);
       expect(texts.join('\n')).toContain('Saathi Collective');
       expect(texts.join('\n')).not.toContain('[Organisation name]');
     });

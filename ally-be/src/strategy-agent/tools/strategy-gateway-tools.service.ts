@@ -45,6 +45,7 @@ import { StrategyFeedService } from '../service/strategy-feed.service';
 import { StrategyIssueService } from '../service/strategy-issue.service';
 import { StrategyModelService } from '../service/strategy-model.service';
 import { StrategyPassesService } from '../service/strategy-passes.service';
+import { StrategyTargetsService } from '../service/strategy-targets.service';
 import {
   StrategyElementChange,
   StrategyQuestionDraft,
@@ -109,6 +110,77 @@ export const STRATEGY_DEEP_TOOLS = [
   'record_review',
   'renew_token',
 ] as const;
+
+/**
+ * Drift and target organisations' own tools (port chunk 17). `background_context` renders each
+ * step's text with the in-process code (as `strategy_context` does for a deep pass); the writes
+ * store answers through the in-process cleaners. Each is refused outside its own run kind.
+ */
+export const STRATEGY_DRIFT_TOOLS = [
+  'background_context',
+  'supersede_stale_evidence',
+  'record_drift',
+  'renew_token',
+] as const;
+export const STRATEGY_TARGET_SORT_TOOLS = [
+  'background_context',
+  'save_target_tags',
+  'save_target_focus',
+  'renew_token',
+] as const;
+export const STRATEGY_TARGET_RESEARCH_TOOLS = [
+  'background_context',
+  'save_target_fit',
+  'renew_token',
+] as const;
+
+/** Every chunk 17 tool (the gateway-only tools drift and target runs add). */
+export const STRATEGY_BACKGROUND_TOOLS = [
+  'background_context',
+  'supersede_stale_evidence',
+  'record_drift',
+  'save_target_tags',
+  'save_target_focus',
+  'save_target_fit',
+] as const;
+
+/** The tools an `ai` drift check may call: every read tool, evidence, progress and its own. */
+export function strategyAiDriftTools(): string[] {
+  return [
+    ...STRATEGY_GATEWAY_READ_TOOLS,
+    'add_evidence',
+    'report_progress',
+    ...STRATEGY_DRIFT_TOOLS,
+  ];
+}
+
+/**
+ * The tools an `ai` target run may call. No read tool: organisation data reaches the model only
+ * in the text `background_context` renders (scrubbed, people columns never stored).
+ */
+export function strategyAiTargetTools(
+  kind: 'targets_sort' | 'targets_research',
+): string[] {
+  return [
+    'report_progress',
+    ...(kind === 'targets_sort'
+      ? STRATEGY_TARGET_SORT_TOOLS
+      : STRATEGY_TARGET_RESEARCH_TOOLS),
+  ];
+}
+
+/** The tools a run of this kind is signed for (and renewed with). */
+export function strategyAiToolsFor(kind: string): string[] | null {
+  if (kind === StrategyRunKind.DEEP || kind === StrategyRunKind.DISCOVERY)
+    return strategyAiDeepTools();
+  if (kind === StrategyRunKind.DRIFT) return strategyAiDriftTools();
+  if (
+    kind === StrategyRunKind.TARGETS_SORT ||
+    kind === StrategyRunKind.TARGETS_RESEARCH
+  )
+    return strategyAiTargetTools(kind);
+  return null;
+}
 
 /** How long a run may keep renewing its token: the longest a deep pass or discovery may run. */
 export const STRATEGY_TOKEN_RENEW_LIFETIME_MS = 3 * 60 * 60 * 1000;
@@ -215,6 +287,7 @@ export class StrategyGatewayToolsService implements OnModuleInit {
     private readonly feed: StrategyFeedService,
     private readonly documents: StrategyDocumentService,
     private readonly passes: StrategyPassesService,
+    private readonly targets: StrategyTargetsService,
     private readonly tokens: AgentGatewayTokenService,
     private readonly codeQuestions: AgentCodeQuestionService,
     @InjectRepository(StrategyRun)
@@ -291,6 +364,19 @@ export class StrategyGatewayToolsService implements OnModuleInit {
       write('record_review', (i, c) => this.recordReview(i, c)),
       write('renew_token', (i, c) => this.renewToken(i, c)),
       write('ask_code_question', (i, c) => this.askCodeQuestion(i, c)),
+      // Drift and target organisations (chunk 17).
+      {
+        name: 'background_context',
+        kind: 'read',
+        run: (i, c) => this.backgroundContext(i, c),
+      },
+      write('supersede_stale_evidence', (i, c) =>
+        this.supersedeStaleEvidence(i, c),
+      ),
+      write('record_drift', (i, c) => this.recordDrift(i, c)),
+      write('save_target_tags', (i, c) => this.saveTargetTags(i, c)),
+      write('save_target_focus', (i, c) => this.saveTargetFocus(i, c)),
+      write('save_target_fit', (i, c) => this.saveTargetFit(i, c)),
     ];
   }
 
@@ -895,7 +981,13 @@ export class StrategyGatewayToolsService implements OnModuleInit {
     _input: Record<string, unknown>,
     ctx: AgentGatewayCallContext,
   ): Promise<Record<string, unknown>> {
-    const run = await this.deepRun(ctx.runId);
+    const run = await this.runOf(ctx.runId);
+    const tools = run ? strategyAiToolsFor(run.kind) : null;
+    if (!run || !tools) {
+      throw new AgentGatewayRefusal(
+        'renew_not_allowed: this run kind does not renew its token',
+      );
+    }
     const started = new Date(run.startedAt ?? run.createdAt).getTime();
     if (Date.now() - started > STRATEGY_TOKEN_RENEW_LIFETIME_MS) {
       throw new AgentGatewayRefusal(
@@ -907,9 +999,122 @@ export class StrategyGatewayToolsService implements OnModuleInit {
       token: this.tokens.sign({
         agent: STRATEGY_GATEWAY_AGENT,
         runId: ctx.runId,
-        tools: strategyAiDeepTools(),
+        tools,
       }),
     };
+  }
+
+  // ------------------------------------------- drift and target organisations (chunk 17)
+
+  /** The run, refused unless it is one of `kinds`. */
+  private async runOfKind(
+    runId: string,
+    kinds: StrategyRunKind[],
+  ): Promise<StrategyRun> {
+    const run = await this.runOf(runId);
+    if (!run || !kinds.includes(run.kind)) {
+      throw new AgentGatewayRefusal(
+        `wrong_run_kind: only a ${kinds.join(' or ')} run may do this`,
+      );
+    }
+    return run;
+  }
+
+  /**
+   * The text one step of a drift check or target run reads, rendered when it starts by the
+   * in-process code, so both engines send the same bytes. Which parts a run may ask for follows
+   * its kind, never the caller's say.
+   */
+  private async backgroundContext(
+    input: Record<string, unknown>,
+    ctx: AgentGatewayCallContext,
+  ): Promise<Record<string, unknown>> {
+    const part = str(input.part, 30);
+    if (part === 'drift_research' || part === 'drift_critic') {
+      await this.runOfKind(ctx.runId, [StrategyRunKind.DRIFT]);
+      if (part === 'drift_research') {
+        return { ok: true, ...(await this.passes.driftBrief()) };
+      }
+      return { ok: true, user: await this.passes.driftCriticInput() };
+    }
+    if (part === 'sort_batch' || part === 'focus') {
+      await this.runOfKind(ctx.runId, [StrategyRunKind.TARGETS_SORT]);
+      if (part === 'sort_batch') {
+        const batch = await this.targets.nextSortBatch();
+        return batch ? { ok: true, ...batch } : { ok: true, done: true };
+      }
+      return { ok: true, user: await this.targets.focusText() };
+    }
+    if (part === 'research_next') {
+      await this.runOfKind(ctx.runId, [StrategyRunKind.TARGETS_RESEARCH]);
+      const next = await this.targets.nextResearchOrg(strings(input.skip, 100));
+      return next ? { ok: true, ...next } : { ok: true, done: true };
+    }
+    return fail(`Unknown part "${part}".`);
+  }
+
+  /** After drift research found evidence: the stale evidence it re-checked. */
+  private async supersedeStaleEvidence(
+    input: Record<string, unknown>,
+    ctx: AgentGatewayCallContext,
+  ): Promise<Record<string, unknown>> {
+    await this.runOfKind(ctx.runId, [StrategyRunKind.DRIFT]);
+    const superseded = await this.passes.supersedeStaleEvidence(
+      strings(input.evidenceIds, 20).filter(isUuid),
+    );
+    return { ok: true, superseded };
+  }
+
+  /** The drift checker's items as `drift` issues, by the in-process drift check's code. */
+  private async recordDrift(
+    input: Record<string, unknown>,
+    ctx: AgentGatewayCallContext,
+  ): Promise<Record<string, unknown>> {
+    await this.runOfKind(ctx.runId, [StrategyRunKind.DRIFT]);
+    if (!Array.isArray(input.drift)) return fail('drift must be a list.');
+    const issues = await this.passes.addDriftIssues(input.drift, ctx.runId);
+    return { ok: true, issues };
+  }
+
+  /** The sorter's tags for one batch; every id must still be unsorted. */
+  private async saveTargetTags(
+    input: Record<string, unknown>,
+    ctx: AgentGatewayCallContext,
+  ): Promise<Record<string, unknown>> {
+    await this.runOfKind(ctx.runId, [StrategyRunKind.TARGETS_SORT]);
+    const orgIds = strings(input.orgIds, 200);
+    if (!(await this.targets.allUnsorted(orgIds))) {
+      return fail('orgIds must name organisations that are not sorted yet.');
+    }
+    const saved = await this.targets.saveSortTags(orgIds, {
+      orgs: input.orgs,
+    });
+    return { ok: true, saved };
+  }
+
+  private async saveTargetFocus(
+    input: Record<string, unknown>,
+    ctx: AgentGatewayCallContext,
+  ): Promise<Record<string, unknown>> {
+    await this.runOfKind(ctx.runId, [StrategyRunKind.TARGETS_SORT]);
+    const saved = await this.targets.saveFocus(input.focus);
+    return { ok: true, saved };
+  }
+
+  /** One organisation's fit (or `fit: null` when research gave no answer: marked failed). */
+  private async saveTargetFit(
+    input: Record<string, unknown>,
+    ctx: AgentGatewayCallContext,
+  ): Promise<Record<string, unknown>> {
+    await this.runOfKind(ctx.runId, [StrategyRunKind.TARGETS_RESEARCH]);
+    const orgId = str(input.orgId, 60);
+    if (!(await this.targets.researchable(orgId))) {
+      return fail(
+        'orgId must name an organisation in the focus that is not researched yet.',
+      );
+    }
+    const fit = await this.targets.saveFit(orgId, input.fit ?? null, ctx.runId);
+    return { ok: true, status: fit ? fit.status : 'failed' };
   }
 
   /** Start a code question run (P8); the answer lands as evidence later. */

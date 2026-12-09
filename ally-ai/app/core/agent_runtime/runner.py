@@ -25,6 +25,7 @@ from app.core.agent_runtime.budget import RUN_CAP_S, RUN_DEADLINE
 from app.core.agent_runtime.check.text import without_citation_marks
 from app.core.agent_runtime.gateway import AgentGatewayClient
 from app.core.agent_runtime.graph import OnEvent, run_agent
+from app.core.agent_runtime.session import session_result
 from app.core.agent_runtime.state import AgentState
 from app.core.agent_runtime.trace import STREAMED, status_event
 from app.core.config import settings
@@ -88,6 +89,8 @@ def build_response(state: AgentState, run_id: str) -> AgentRunResponse:
         trace=state.get("trace") or [],
         memory_writes=state.get("memory_writes") or [],
         activity=activity.done(state.get("activity") or []),
+        # SS1: how the person answered the session's step; None (left out) otherwise.
+        session=session_result(state.get("bot") or {}, state.get("agent_step") or {}),
     )
 
 

@@ -14,6 +14,7 @@ import {
 } from '../enum/strategy-agent.enum';
 import { StrategyModelService } from '../service/strategy-model.service';
 import {
+  STRATEGY_BACKGROUND_TOOLS,
   STRATEGY_GATEWAY_AGENT,
   STRATEGY_GATEWAY_READ_TOOLS,
   STRATEGY_DEEP_TOOLS,
@@ -21,6 +22,7 @@ import {
   STRATEGY_GATEWAY_WRITE_TOOLS,
   StrategyGatewayToolsService,
   keepOrder,
+  strategyAiToolsFor,
 } from '../tools/strategy-gateway-tools.service';
 import { StrategyToolsService } from '../tools/strategy-tools.service';
 import { STRATEGY_DENIED_SOURCES } from '../util/strategy-fence.util';
@@ -44,6 +46,8 @@ const H1 = 'a1a1a1a1-0000-4000-8000-000000000002';
 const A_OLD = 'aaaaaaaa-0000-4000-8000-000000000001';
 const A_NEW = 'aaaaaaaa-0000-4000-8000-000000000002';
 const EV1 = 'eeeeeeee-0000-4000-8000-000000000001';
+const ORG1 = '0a0a0a0a-0000-4000-8000-000000000001';
+const ORG2 = '0a0a0a0a-0000-4000-8000-000000000002';
 
 /** A valid input for every read tool (as the harness's SAMPLE_INPUTS). */
 const READ_INPUTS: Record<string, Record<string, unknown>> = {
@@ -388,6 +392,32 @@ function build(opts: Parameters<typeof writes>[0] = {}) {
       applied: 1,
       blocked: 0,
     })),
+    driftBrief: jest.fn(async () => ({
+      questions: ['What changed?'],
+      context: 'ctx',
+      staleIds: [EV1],
+      maxSteps: 8,
+    })),
+    driftCriticInput: jest.fn(async () => 'drift text'),
+    supersedeStaleEvidence: jest.fn(async (ids: string[]) => ids.length),
+    addDriftIssues: jest.fn(async (items: unknown[]) => items.length),
+  };
+  const targets = {
+    nextSortBatch: jest.fn(async () => ({
+      orgIds: [ORG1, ORG2],
+      user: 'sort text',
+    })),
+    allUnsorted: jest.fn(async (ids: string[]) =>
+      ids.every((id) => id === ORG1 || id === ORG2),
+    ),
+    saveSortTags: jest.fn(async (ids: string[]) => ids.length),
+    focusText: jest.fn(async () => 'focus text'),
+    saveFocus: jest.fn(async () => true),
+    nextResearchOrg: jest.fn(async () => ({ orgId: ORG1, user: 'org text' })),
+    researchable: jest.fn(async (id: string) => id === ORG1),
+    saveFit: jest.fn(async (_id: string, raw: unknown) =>
+      raw ? { status: 'done' } : null,
+    ),
   };
   const codeQuestions = {
     onAnswer: jest.fn(),
@@ -409,6 +439,7 @@ function build(opts: Parameters<typeof writes>[0] = {}) {
     w.feed as any,
     w.documents as any,
     passes as any,
+    targets as any,
     tokens,
     codeQuestions as any,
     w.runs as any,
@@ -421,6 +452,7 @@ function build(opts: Parameters<typeof writes>[0] = {}) {
     ...STRATEGY_GATEWAY_READ_TOOLS,
     ...STRATEGY_GATEWAY_WRITE_TOOLS,
     'strategy_context',
+    ...STRATEGY_BACKGROUND_TOOLS,
   ];
   const call = (
     name: string,
@@ -433,7 +465,16 @@ function build(opts: Parameters<typeof writes>[0] = {}) {
       `Bearer ${tokens.sign({ agent: STRATEGY_GATEWAY_AGENT, runId, tools })}`,
       input,
     );
-  return { ...src, ...w, registry, call, passes, codeQuestions, tokens };
+  return {
+    ...src,
+    ...w,
+    registry,
+    call,
+    passes,
+    targets,
+    codeQuestions,
+    tokens,
+  };
 }
 
 const contractDescribe = contractAvailable() ? describe : describe.skip;
@@ -465,6 +506,7 @@ contractDescribe(
         ...STRATEGY_FAST_WRITE_TOOLS,
         ...STRATEGY_DEEP_TOOLS,
         'ask_code_question',
+        ...STRATEGY_BACKGROUND_TOOLS,
       ]);
     });
 
@@ -1081,6 +1123,122 @@ describe('deep pass tools (chunk 16)', () => {
       repos: ['ally-be'],
     });
     expect(typeof arg.reserve).toBe('function');
+  });
+});
+
+describe('drift and target tools (chunk 17)', () => {
+  it('serves the drift texts from the in-process code, only to a drift run', async () => {
+    const { call, passes } = build({ runKind: StrategyRunKind.DRIFT });
+    const brief = await call('background_context', { part: 'drift_research' });
+    expect(brief).toMatchObject({ ok: true, staleIds: [EV1] });
+    expect(validateResult('background_context', brief)).toEqual([]);
+    expect(
+      await call('background_context', { part: 'drift_critic' }),
+    ).toMatchObject({ ok: true, user: 'drift text' });
+    expect(passes.driftCriticInput).toHaveBeenCalled();
+    await expect(
+      call('background_context', { part: 'sort_batch' }),
+    ).resolves.toHaveProperty('refused');
+  });
+
+  it('records drift items and supersedes stale evidence through the in-process code', async () => {
+    const { call, passes } = build({ runKind: StrategyRunKind.DRIFT });
+    expect(
+      await call('record_drift', {
+        drift: [{ summary: 'Roadmap builds a non-goal', severity: 'high' }],
+      }),
+    ).toMatchObject({ ok: true, issues: 1 });
+    expect(passes.addDriftIssues).toHaveBeenCalledWith(
+      [{ summary: 'Roadmap builds a non-goal', severity: 'high' }],
+      RUN,
+    );
+    expect(
+      await call('supersede_stale_evidence', {
+        evidenceIds: [EV1, 'not-a-uuid'],
+      }),
+    ).toMatchObject({ ok: true, superseded: 1 });
+    expect(passes.supersedeStaleEvidence).toHaveBeenCalledWith([EV1]);
+  });
+
+  it('refuses the drift writes to a deep pass', async () => {
+    const { call } = build({ runKind: StrategyRunKind.DEEP });
+    await expect(call('record_drift', { drift: [] })).resolves.toHaveProperty(
+      'refused',
+    );
+  });
+
+  it('sorts a batch by its ids and saves the focus, only in a sort run', async () => {
+    const { call, targets } = build({ runKind: StrategyRunKind.TARGETS_SORT });
+    expect(
+      await call('background_context', { part: 'sort_batch' }),
+    ).toMatchObject({ ok: true, orgIds: [ORG1, ORG2], user: 'sort text' });
+    const orgs = [{ index: 0, orgType: 'ngo' }];
+    expect(
+      await call('save_target_tags', { orgIds: [ORG1, ORG2], orgs }),
+    ).toMatchObject({ ok: true, saved: 2 });
+    expect(targets.saveSortTags).toHaveBeenCalledWith([ORG1, ORG2], { orgs });
+    expect(
+      await call('save_target_tags', { orgIds: [ORG1, OTHER_RUN], orgs }),
+    ).toMatchObject({ ok: false });
+    expect(
+      await call('save_target_focus', { focus: { orgType: 'ngo' } }),
+    ).toMatchObject({ ok: true, saved: true });
+    await expect(
+      call('save_target_fit', { orgId: ORG1, fit: null }),
+    ).resolves.toHaveProperty('refused');
+  });
+
+  it('saves a fit only for a researchable organisation in a research run', async () => {
+    const { call, targets } = build({
+      runKind: StrategyRunKind.TARGETS_RESEARCH,
+    });
+    expect(
+      await call('background_context', { part: 'research_next', skip: [ORG2] }),
+    ).toMatchObject({ ok: true, orgId: ORG1 });
+    expect(targets.nextResearchOrg).toHaveBeenCalledWith([ORG2]);
+    expect(
+      await call('save_target_fit', {
+        orgId: ORG1,
+        fit: { found: true, fitScore: 70, note: 'Trains counsellors.' },
+      }),
+    ).toMatchObject({ ok: true, status: 'done' });
+    expect(
+      await call('save_target_fit', { orgId: ORG1, fit: null }),
+    ).toMatchObject({ ok: true, status: 'failed' });
+    expect(
+      await call('save_target_fit', { orgId: ORG2, fit: null }),
+    ).toMatchObject({ ok: false });
+  });
+
+  it('renews a token with the tools of the run kind', async () => {
+    const { call, tokens } = build({
+      runKind: StrategyRunKind.TARGETS_RESEARCH,
+    });
+    const out: any = await call('renew_token', {});
+    expect(out.ok).toBe(true);
+    const claims: any = tokens.verify(`Bearer ${out.token}`);
+    expect(new Set(claims.tools)).toEqual(
+      new Set(strategyAiToolsFor(StrategyRunKind.TARGETS_RESEARCH)),
+    );
+    expect(claims.tools).not.toContain('target_orgs');
+    const fast = build({ runKind: StrategyRunKind.FAST });
+    await expect(fast.call('renew_token', {})).resolves.toHaveProperty(
+      'refused',
+    );
+  });
+
+  it('gives target runs no read tool: organisation data only in the rendered text', () => {
+    for (const kind of [
+      StrategyRunKind.TARGETS_SORT,
+      StrategyRunKind.TARGETS_RESEARCH,
+    ]) {
+      const tools = strategyAiToolsFor(kind)!;
+      expect(
+        tools.filter((t) =>
+          (STRATEGY_GATEWAY_READ_TOOLS as readonly string[]).includes(t),
+        ),
+      ).toEqual([]);
+    }
   });
 });
 

@@ -11,6 +11,9 @@ import { RefreshToken } from './entity/refresh-token.entity';
 import { User } from '../user/entity/user.entity';
 import { WebSocketAuthMiddleware } from './middlewares/ws-auth.middleware';
 import { LastActiveService } from './service/last-active.service';
+import { AccountRequestController } from './controller/account-request.controller';
+import { AccountRequestService } from './service/account-request.service';
+import { AwsModule } from '../aws/aws.module';
 
 @Global()
 @Module({
@@ -18,6 +21,7 @@ import { LastActiveService } from './service/last-active.service';
     JwtModule.register({}), // Empty config since we're using different configs for access and refresh tokens
     TypeOrmModule.forFeature([User, RefreshToken]),
     ConfigModule,
+    AwsModule,
   ],
   providers: [
     AuthService,
@@ -26,8 +30,9 @@ import { LastActiveService } from './service/last-active.service';
     PermissionsGuard,
     WebSocketAuthMiddleware,
     LastActiveService,
+    AccountRequestService,
   ],
-  controllers: [AuthController],
+  controllers: [AuthController, AccountRequestController],
   exports: [AuthService, PermissionsGuard, WebSocketAuthMiddleware],
 })
 export class AuthModule {}

@@ -9,15 +9,6 @@ import { HubEmptyPage } from "./HubEmptyPage";
 
 const e = hubCopy.empty;
 
-export const HubNeedsYouPage: React.FC = () => (
-  <HubEmptyPage
-    testId="product-hub-needs-you"
-    title={e.needsYou.title}
-    what={e.needsYou.what}
-    now={e.needsYou.now}
-  />
-);
-
 export const HubRoadmapPage: React.FC = () => {
   const { permissions, features } = useRoadmapAccess();
   // Offer the old Roadmap only to someone who can open it.

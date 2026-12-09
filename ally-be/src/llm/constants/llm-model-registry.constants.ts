@@ -129,8 +129,9 @@ export const LLM_MODEL_REGISTRY: LlmModelInfo[] = [
   entry('openai', 'gpt-4o-mini', 'GPT-4o mini', OPENAI_RUNTIMES),
   // gpt-5 family is offered but supportsTemperature=false (reasoning models),
   // so the picker can disable the temperature control rather than hide them.
-  entry('openai', 'gpt-5', 'GPT-5', OPENAI_RUNTIMES),
-  entry('openai', 'gpt-5-mini', 'GPT-5 mini', OPENAI_RUNTIMES),
+  // gpt-5 and gpt-5-mini shut down 2026-12-11; the 5.4 pair replaced them.
+  entry('openai', 'gpt-5.4', 'GPT-5.4', OPENAI_RUNTIMES),
+  entry('openai', 'gpt-5.4-mini', 'GPT-5.4 mini', OPENAI_RUNTIMES),
   entry('gemini', 'gemini-2.5-pro', 'Gemini 2.5 Pro', GEMINI_RUNTIMES),
   entry('gemini', 'gemini-2.5-flash', 'Gemini 2.5 Flash', GEMINI_RUNTIMES),
   entry(

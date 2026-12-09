@@ -22,6 +22,11 @@ export interface ChatbotPersona {
   greeting?: string;
   /** BCP-47 tag used when the asker's language cannot be detected. */
   defaultLanguage?: string;
+  /**
+   * Who it serves, in the author's words (book plan D1, at most 300 characters), e.g. "volunteers
+   * on the night shift". Sent with every reply so answers suit the people asking.
+   */
+  audience?: string;
 }
 
 export const MAX_SYSTEM_PROMPT_CHARS = 4000;
@@ -161,6 +166,22 @@ export type ChatbotSettingsOverride = Partial<
    * Saving a changed number confirms it too.
    */
   helplineConfirm?: boolean;
+  /**
+   * SS1 S1: documents read in full on every answer (`kb_documents` ids, at most 3), in order.
+   * Read only with `ASSISTANT_SESSIONS_ENABLED` on. Per bot only.
+   */
+  alwaysRead?: string[];
+  /**
+   * SS1 S4: a session assistant's guided session (`chatbot/sessions/session-script.ts`). Run only
+   * for the Session purpose with `ASSISTANT_SESSIONS_ENABLED` on. Per bot only.
+   */
+  session?: import('../sessions/session-script').SessionScript;
+  /**
+   * SS1 S7: an owner confirmed, at go-live, the consent arrangements for people under 18 using
+   * the session (`sessions/session-minors.ts`). Written only by its own route
+   * (`POST v1/chatbots/:id/session/consent`); a settings save never changes it.
+   */
+  sessionConsent?: import('../sessions/session-minors').SessionConsent | null;
 };
 
 export interface ChatbotSettingsView {

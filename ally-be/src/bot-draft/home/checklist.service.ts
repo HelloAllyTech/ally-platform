@@ -206,9 +206,10 @@ export class ChecklistService {
     if (!found) return { template: null, templateGroup: null, answers: [] };
     return {
       template: found.template.name,
-      // MD1: the care-team group gets the organisations' suggestions.
+      // MD1: the care-team group gets the organisations' suggestions; SS1: so do sessions.
       templateGroup:
-        found.template.group === 'care_teams'
+        found.template.group === 'care_teams' ||
+        found.template.group === 'sessions'
           ? 'organisations'
           : found.template.group,
       answers: answersView(

@@ -1,11 +1,13 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AgentGatewayModule } from 'src/agent-gateway/agent-gateway.module';
+import { AwsModule } from 'src/aws/aws.module';
 import { LlmUsageModule } from 'src/analytics/llm-usage.module';
 import { BuilderModule } from 'src/builder/builder.module';
 import { LlmModule } from 'src/llm/llm.module';
 import { LlmAgentModule } from 'src/llm-agent/llm-agent.module';
 import { PromptModule } from 'src/prompt/prompt.module';
+import { StrategyAgentModule } from 'src/strategy-agent/strategy-agent.module';
 import { RoadmapIdeaTranscriptionService } from 'src/product-roadmap/service/roadmap-idea-transcription.service';
 import { CaptureDictationService } from './capture/capture-dictation.service';
 import { CaptureService } from './capture/capture.service';
@@ -15,8 +17,10 @@ import {
   CaptureUnderstander,
 } from './capture/capture.understander';
 import { ProductHubInterviewController } from './controller/product-hub-interview.controller';
+import { ProductHubNeedsYouController } from './controller/product-hub-needs-you.controller';
 import { ProductHubIdeasController } from './controller/product-hub-ideas.controller';
 import { ProductHubPiecesController } from './controller/product-hub-pieces.controller';
+import { ProductHubRoadmapController } from './controller/product-hub-roadmap.controller';
 import { ProductHubOldRoadmapController } from './controller/product-hub-old-roadmap.controller';
 import { ProductHubSettingsController } from './controller/product-hub-settings.controller';
 import { PRODUCT_HUB_ENTITIES } from './entity';
@@ -35,9 +39,36 @@ import {
 import { InterviewGatewayTools } from './interview/interview-gateway-tools.service';
 import { InterviewService } from './interview/interview.service';
 import { INTERVIEW_STORE, InterviewStore } from './interview/interview.store';
+import { STRATEGY_LINK, StrategyLink } from './interview/strategy-link.service';
+import { BetDecisionService } from './interview/bet-decision.service';
+import {
+  BET_DECISION_STORE,
+  BetDecisionStore,
+} from './interview/bet-decision.store';
 import { PIECE_STORE, PieceStore } from './pieces/pieces.store';
+import { NeedsYouRemindersService } from './needs-you/needs-you-reminders.service';
+import { HUB_MAILER, SesHubMailer } from './needs-you/needs-you.mailer';
+import { NeedsYouService } from './needs-you/needs-you.service';
+import { NEEDS_YOU_STORE, NeedsYouStore } from './needs-you/needs-you.store';
 import { ProductHubAccessService } from './service/product-hub-access.service';
 import { ProductHubSettingsService } from './service/product-hub-settings.service';
+import { OpportunitiesService } from './opportunities/opportunities.service';
+import {
+  OPPORTUNITY_STORE,
+  OpportunityStore,
+} from './opportunities/opportunities.store';
+import {
+  INTERVIEWED_AGENTS,
+  OPPORTUNITY_HOOK,
+  OpportunityGenerator,
+} from './opportunities/opportunity-generator';
+import { INTERVIEW_AGENTS } from './interview/interview.constants';
+
+import {
+  IMPORT_STORE,
+  OldRoadmapImportStore,
+} from './old-roadmap/old-roadmap-import.store';
+import { OldRoadmapImportService } from './old-roadmap/old-roadmap-import.service';
 
 /**
  * The Product Hub (docs/product-hub/plan.md): the Roadmap's successor, behind the Dark
@@ -48,6 +79,12 @@ import { ProductHubSettingsService } from './service/product-hub-settings.servic
  * `_piece_events`).
  * Chunk 06: the Opportunity case interview (`product_hub_interview_runs`, `_questions`) and the
  * Idea agent's tools on the shared agent gateway.
+ * Chunk 07: passing questions and Needs you (`product_hub_question_moves`, `_notifications`,
+ * `_daily_emails`), reminders and the daily email, for PRODUCT_HUB holders only.
+ * Chunk 08: Opportunities generated when an idea's pieces lock (`product_hub_opportunities`,
+ * `_opportunity_events`), the Roadmap feed, documents and choosing a leader.
+ * Chunk 10a: the one-way, re-runnable copy of the old Roadmap into Hub ideas and Opportunities
+ * (`product_hub_old_roadmap_imports`, `_refreshes`).
  * FeatureToggleService comes from the global authorization module.
  */
 @Module({
@@ -60,6 +97,10 @@ import { ProductHubSettingsService } from './service/product-hub-settings.servic
     // Chunk 06: the Idea agent's tools on the shared gateway, and the shared code tools.
     AgentGatewayModule,
     BuilderModule,
+    // Chunk 07: the daily Needs you email (SES).
+    AwsModule,
+    // Chunk 09: Strategy fit reads the Strategy Agent's model and files conflicts on its feed.
+    StrategyAgentModule,
   ],
   controllers: [
     ProductHubSettingsController,
@@ -67,6 +108,8 @@ import { ProductHubSettingsService } from './service/product-hub-settings.servic
     ProductHubIdeasController,
     ProductHubPiecesController,
     ProductHubInterviewController,
+    ProductHubNeedsYouController,
+    ProductHubRoadmapController,
   ],
   providers: [
     ProductHubAccessService,
@@ -88,9 +131,30 @@ import { ProductHubSettingsService } from './service/product-hub-settings.servic
     PieceStateService,
     // Chunk 06: the Opportunity case interview (ally-ai runs the Idea agent; state lives here).
     { provide: INTERVIEW_STORE, useClass: InterviewStore },
+    { provide: STRATEGY_LINK, useClass: StrategyLink },
     { provide: INTERVIEW_AI, useClass: InterviewAiClient },
     InterviewService,
     InterviewGatewayTools,
+    // Chunk 07: passing questions, Needs you, reminders and the daily email (toggle holders only).
+    { provide: NEEDS_YOU_STORE, useClass: NeedsYouStore },
+    { provide: HUB_MAILER, useClass: SesHubMailer },
+    NeedsYouService,
+    NeedsYouRemindersService,
+    // "Outside the strategy bets": the Hub product owner decides, in Needs you.
+    { provide: BET_DECISION_STORE, useClass: BetDecisionStore },
+    BetDecisionService,
+    // Chunk 08: Opportunities. The generator runs inside chunk 05's piece writes (one writer per
+    // idea); the service serves the Roadmap feed, documents and the leader choice.
+    { provide: OPPORTUNITY_STORE, useClass: OpportunityStore },
+    // Only pieces an agent interviews today hold the Opportunity back (Design and Engineering docs
+    // wait for chunk 11's agents).
+    { provide: INTERVIEWED_AGENTS, useValue: INTERVIEW_AGENTS },
+    OpportunityGenerator,
+    { provide: OPPORTUNITY_HOOK, useExisting: OpportunityGenerator },
+    OpportunitiesService,
+    // Chunk 10a: the one-way copy of the old Roadmap into the Hub, and its refreshes.
+    { provide: IMPORT_STORE, useClass: OldRoadmapImportStore },
+    OldRoadmapImportService,
   ],
   exports: [ProductHubSettingsService, ProductHubAccessService],
 })

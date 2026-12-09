@@ -85,6 +85,7 @@
  * | GET  v1/chatbots/:id/gaps                               | GapsController.list                       | conversations | OX1: visitors' unanswered questions, verbatim (masked) |
  * | GET  v1/chatbots/:id/crisis-numbers                     | CrisisNumbersController.list              | setup         | OX1: the helpline numbers it gives, and their sources |
  * | GET  v1/chatbots/:id/home/overview                      | ScorecardController.overview              | setup         | Overview counts; verbatim questions only with a live grant (see below) |
+ * | GET  v1/chatbots/:id/scorecard/sessions                 | ScorecardController.sessions              | setup         | SS1: a guided session's anonymous counts |
  * | GET  v1/chatbots/:id/widget-sites                       | BotPageAdminController.widgetSites        | setup         | Sites the widget loaded on |
  * | GET  v1/chatbots/:id/page/domains                       | BotPageDomainController.list              | setup         | Custom domains and DNS records |
  * | GET  v1/chatbots/:id/templates                          | TemplateController.catalogue              | setup         | Templates |
@@ -236,6 +237,7 @@ export const STAFF_ACCESS_MATRIX: Readonly<Record<string, StaffMatrixEntry>> = {
   'GapsController.list': { policy: C, what: 'Unanswered questions' },
   'CrisisNumbersController.list': { policy: S, what: 'Helpline numbers' },
   'ScorecardController.overview': { policy: S, what: 'Overview numbers' },
+  'ScorecardController.sessions': { policy: S, what: 'Session results' },
   'BotPageAdminController.widgetSites': { policy: S, what: 'Widget sites' },
   'BotPageDomainController.list': { policy: S, what: 'Page domains' },
   'TemplateController.catalogue': { policy: S, what: 'Templates' },

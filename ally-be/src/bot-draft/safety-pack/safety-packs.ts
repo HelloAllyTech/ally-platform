@@ -5,6 +5,7 @@ import {
   newHelplines,
 } from '../../chatbot/engine/blocked-notice';
 import { CareTopic, Industry, SafetyPackId } from '../enum/bot-draft.enum';
+import type { HumanContact } from '../../chatbot/safety/safety-terms';
 import { isFloodNow } from '../../chatbot/engine/emergency-keywords';
 import { livePack, packOverride } from './live-packs';
 import {
@@ -446,6 +447,36 @@ export interface PackRenderOptions {
   packRules?: unknown;
   /** GR1: hand-over is on, so an owner's "Hand over to a person when…" rule can offer it. */
   handoverOn?: boolean;
+  /**
+   * Stage 4: how a customer reaches a person at the organisation (`settings.humanContact`, only
+   * its valid parts, as `humanContactOf` gives them). The safety terms promise customers are told.
+   */
+  humanContact?: HumanContact | null;
+}
+
+/** The longest phone, email or address the contact line carries; a longer one is left out. */
+export const HUMAN_CONTACT_PART_MAX_CHARS = 300;
+
+/**
+ * The line that tells the assistant how people reach the team, or null with no contact. Only
+ * validated parts reach it (a phone number, an email address, an http(s) address), so nothing an
+ * owner typed can add an instruction.
+ */
+// COPY: needs approval
+export function humanContactLine(
+  contact: HumanContact | null | undefined,
+): string | null {
+  if (!contact) return null;
+  // The block has a hard cap in ally-ai (SAFETY_RULES_MAX_CHARS): an over-long part is left out.
+  const fits = (value?: string) =>
+    value && value.length <= HUMAN_CONTACT_PART_MAX_CHARS ? value : '';
+  const ways = [
+    fits(contact.phone) ? `phone ${contact.phone}` : '',
+    fits(contact.email) ? `email ${contact.email}` : '',
+    fits(contact.url) ? `website ${contact.url}` : '',
+  ].filter(Boolean);
+  if (!ways.length) return null;
+  return `If someone asks to talk to a person, or you can't help with what they need, tell them how to reach the team: ${ways.join('; ')}.`;
 }
 
 /**
@@ -528,12 +559,14 @@ export function packRulesBlock(
       ...(keep ? [keep] : []),
     ];
   };
+  const contactLine = humanContactLine(options.humanContact);
   // Stage 4: never null. Every chatbot gets the base block, pack or not.
   const lines = [
     ...(owner.ownerLines.length ? [OWNER_LINES_LEAD, ...owner.ownerLines] : []),
     ...baseSafetyLines(options.audienceAge).flatMap(fixed),
     ...(pack?.rules ?? []).flatMap(fixed),
     ...cleanDeclineExtras(pack, options),
+    ...(contactLine ? [contactLine] : []),
   ];
   return [
     '<safety_rules fixed="true">',

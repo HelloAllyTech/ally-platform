@@ -3,12 +3,21 @@ import React, { useEffect, useId, useRef, useState } from "react";
 import { ChevronDown } from "@carbon/icons-react";
 import { Link, useLocation } from "react-router-dom";
 
+import { useGetHubIdeaQuery } from "@api/productHubIdeas";
 import { FeatureToggleKey, Permissions, ROUTES } from "@constants";
 import { useRoadmapAccess } from "@pages/Roadmap/hooks/useRoadmapAccess";
 import { hasFeature, hasPermissions } from "@utils";
 
 import { hubCopy } from "./copy";
-import { HubTab, hubPath, hubTabFor } from "./hubRoutes";
+import { useHubSignedIn } from "./useHubSignedIn";
+
+const phoneTitle = (path: string) => {
+  const t = hubCopy.phoneTitle;
+  if (path.includes("/needs-you")) return t.needsYou;
+  if (path.includes("/roadmap")) return t.roadmap;
+  if (path.includes("/settings")) return t.settings;
+  return t.ideas;
+};
 
 const c = hubCopy.header;
 
@@ -100,59 +109,72 @@ const ToolsMenu: React.FC<{ links: ReturnType<typeof hubToolLinks> }> = ({ links
 };
 
 /**
- * The Product Hub's header, the same on every Hub page: the name, then Ideas · Needs you (with its
- * count) · Roadmap · Settings as one row of tabs, and Tools (the old Roadmap's tools while the Hub
- * takes over) on the right. One slim row: the admin sidebar already shows who is signed in. It
- * scrolls sideways on a narrow screen instead of wrapping.
+ * The Product Hub's top bar, the same on every Hub page (canvas: HubNav with no tabs): the name,
+ * and Tools (the old Roadmap's tools while the Hub takes over) on the right. Where to go lives in
+ * the left panel. On a phone a menu button at the left opens that panel as a drawer, with a red
+ * dot when something is waiting on you.
+ *
+ * No Hub-wide search box: nothing searches ideas, Opportunities and people together yet, and what
+ * isn't built isn't offered. The panel searches My ideas and the Roadmap.
  */
-export const HubHeader: React.FC<{ needsYouCount?: number }> = ({ needsYouCount = 0 }) => {
-  const { pathname } = useLocation();
-  const active = hubTabFor(pathname);
+export const HubHeader: React.FC<{ needsYouCount?: number; onMenu?: () => void }> = ({
+  needsYouCount = 0,
+  onMenu,
+}) => {
   const { permissions, features } = useRoadmapAccess();
   const tools = hubToolLinks(permissions, features);
-
-  const tab = (key: HubTab, label: string, to: string, extra?: React.ReactNode) => (
-    <Link
-      to={to}
-      aria-current={active === key ? "page" : undefined}
-      className={`relative flex shrink-0 items-center gap-2 px-3 text-sm no-underline md:px-4 ${
-        active === key ? "text-white" : "text-gray-300 hover:text-white"
-      }`}
-    >
-      {label}
-      {extra}
-      {active === key && (
-        <span className="absolute inset-x-0 bottom-0 h-[3px] bg-[#78a9ff]" aria-hidden />
-      )}
-    </Link>
-  );
+  const p = hubCopy.panel;
+  const { pathname } = useLocation();
+  const me = useHubSignedIn();
+  // On an idea the phone bar names the idea (canvas: InterviewMobile); the page has it cached.
+  const ideaId = /\/product-hub\/ideas\/([^/?#]+)/.exec(pathname)?.[1] ?? "";
+  const { data: idea } = useGetHubIdeaQuery(ideaId, { skip: !ideaId });
 
   return (
     <header
       data-testid="product-hub-header"
-      className="sticky top-0 z-10 flex h-12 shrink-0 items-center gap-4 overflow-x-auto whitespace-nowrap bg-gray-900 px-4 text-white md:gap-6"
+      className="sticky top-0 z-10 flex h-12 shrink-0 items-center gap-2 whitespace-nowrap bg-gray-900 pl-1 pr-4 text-white md:gap-5 md:pl-4"
     >
-      <span className="shrink-0 text-sm font-semibold">{c.nav}</span>
-      <nav aria-label={c.nav} className="flex h-12 shrink-0 items-stretch">
-        {tab("home", c.home, hubPath.home())}
-        {tab(
-          "needsYou",
-          c.needsYou,
-          hubPath.needsYou(),
-          <span
-            aria-label={c.needsYouCount(needsYouCount)}
-            className={`rounded-full px-[7px] py-px text-xs font-semibold ${
-              needsYouCount > 0 ? "bg-[#da1e28] text-white" : "bg-gray-700 text-gray-200"
-            }`}
+      {onMenu && (
+        <button
+          type="button"
+          aria-label={needsYouCount > 0 ? `${p.openMenu}. ${p.somethingWaits}` : p.openMenu}
+          onClick={onMenu}
+          data-testid="hub-menu-button"
+          className="relative flex size-11 shrink-0 cursor-pointer items-center justify-center border-0 bg-transparent text-white md:hidden"
+        >
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            aria-hidden
           >
-            {needsYouCount}
-          </span>,
-        )}
-        {tab("roadmap", c.roadmap, hubPath.roadmap())}
-        {tab("settings", c.settings, hubPath.settings())}
-      </nav>
+            <path d="M4 7h16M4 12h16M4 17h16" />
+          </svg>
+          {needsYouCount > 0 && (
+            <span
+              aria-hidden
+              className="absolute right-2 top-2 size-2 rounded-full bg-[#da1e28] ring-2 ring-gray-900"
+            />
+          )}
+        </button>
+      )}
+      <span className="hidden shrink-0 text-[14px] font-semibold md:inline">{c.nav}</span>
+      <span className="min-w-0 truncate text-[14px] md:hidden" data-testid="hub-phone-title">
+        {idea?.idea.title ?? phoneTitle(pathname)}
+      </span>
       <span className="flex-1" />
       {tools.length > 0 && <ToolsMenu links={tools} />}
+      {/* Phone bar: who is signed in, 28px, as the phone boards draw it. */}
+      <span
+        aria-hidden
+        className="flex size-7 shrink-0 items-center justify-center rounded-full bg-[#8a3ffc] text-[11px] font-semibold md:hidden"
+      >
+        {me.initials}
+      </span>
     </header>
   );
 };

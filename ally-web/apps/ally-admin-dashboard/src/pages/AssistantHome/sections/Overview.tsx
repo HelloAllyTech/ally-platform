@@ -17,6 +17,7 @@ import { ChatbotStatus } from "@types";
 import { AllNumbers } from "./AllNumbers";
 import { HowItsDoing } from "./HowItsDoing";
 import { Scorecard } from "./Scorecard";
+import { TemplateUpgrade } from "./TemplateUpgrade";
 import { messageOf } from "../../Onboarding/create/logic";
 import { TemplateOriginLine } from "../../Templates/TemplateOriginLine";
 import { fill, HOME } from "../copy";
@@ -144,6 +145,9 @@ export const OverviewSection: React.FC<
           }
         />
       </Group>
+
+      {/* SS1 S10: only when the server offers one, so other assistants are unchanged. */}
+      {canEdit && <TemplateUpgrade botId={bot.id} live={live} />}
 
       <HowItsDoing
         botId={bot.id}

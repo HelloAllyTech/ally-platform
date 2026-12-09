@@ -20,7 +20,12 @@ import {
   type ProposalStatus,
 } from './pieces.constants';
 import type { MatrixCell, PinRow } from './pieces.rules';
+import { INTERVIEW_AGENTS } from '../interview/interview.constants';
 import type { IdeaState } from '../capture/capture.constants';
+import {
+  SqlOpportunityTx,
+  type OpportunityTx,
+} from '../opportunities/opportunities.store';
 
 export interface IdeaFacts {
   id: string;
@@ -169,6 +174,8 @@ export interface PieceTx {
     status: Exclude<ProposalStatus, 'open'>,
     by: number,
   ): Promise<void>;
+  /** Chunk 08: the idea's Opportunity, written in this same transaction. */
+  opportunity(): OpportunityTx;
 }
 
 export interface PieceStorePort {
@@ -200,11 +207,16 @@ const PIECE_SELECT = `
    WHERE ip."ideaId" = $1
    ORDER BY p."position", p."name"`;
 
-class SqlPieceTx implements PieceTx {
+/** Exported for the old Roadmap copy (chunk 10a), which writes pieces inside its own transaction. */
+export class SqlPieceTx implements PieceTx {
   constructor(
     private readonly m: EntityManager,
     private readonly ideaId: string,
   ) {}
+
+  opportunity(): OpportunityTx {
+    return new SqlOpportunityTx(this.m, this.ideaId);
+  }
 
   async idea(): Promise<IdeaFacts | null> {
     const [row] = await this.m.query(
@@ -467,15 +479,18 @@ export class PieceStore implements PieceStorePort {
       needed: number;
       pinned: number;
     }[] = await this.dataSource.query(
+      // Only pieces the idea's type needs and an agent interviews, as the idea page's progress
+      // line and the Opportunity rule count them: an Engineering doc no agent writes yet isn't one.
       `SELECT ip."ideaId",
-              COUNT(*) FILTER (WHERE ip."state" = 'locked' AND ip."needed" IS DISTINCT FROM false)::int AS "locked",
-              COUNT(*) FILTER (WHERE ip."needed" IS DISTINCT FROM false)::int AS "needed",
+              COUNT(*) FILTER (WHERE ip."state" = 'locked' AND ip."needed" = true AND p."agent" = ANY($3))::int AS "locked",
+              COUNT(*) FILTER (WHERE ip."needed" = true AND p."agent" = ANY($3))::int AS "needed",
               COUNT(*)::int AS "pinned"
          FROM "product_hub_idea_pieces" ip
+         JOIN "product_hub_pieces" p ON p."id" = ip."pieceId"
          JOIN "product_hub_ideas" i ON i."id" = ip."ideaId"
         WHERE i."ownerUserId" = $1 AND i."archivedAt" IS NULL
         GROUP BY ip."ideaId" LIMIT $2`,
-      [userId, PIECE_LIMITS.SUMMARY_MAX],
+      [userId, PIECE_LIMITS.SUMMARY_MAX, [...INTERVIEW_AGENTS]],
     );
     return rows;
   }

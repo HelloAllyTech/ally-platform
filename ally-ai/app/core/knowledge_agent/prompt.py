@@ -120,8 +120,12 @@ MAX_PERSONA_PROMPT_CHARS = 4000
 _FENCE = '"""'
 
 
+#: The longest "who it serves" ally-be sends (`PersonaSelector.audience`).
+MAX_AUDIENCE_CHARS = 300
+
 #: Purposes with a section of their own (chunk 20a-2); "custom" uses the owner's note.
-PURPOSES = ("answer", "enquiries", "training", "guide")
+#: "session" (SS1) guides one short structured self-help session.
+PURPOSES = ("answer", "enquiries", "training", "guide", "session")
 
 
 def channel_words(channel: Optional[str]) -> str:
@@ -139,9 +143,10 @@ def format_purpose(
     channel: Optional[str] = None,
     takes_details: bool = False,
 ) -> str:
-    """What the assistant is for: the purpose's seed section, or for "Something else"
-    the owner's own description, fenced like their instructions. Empty when the bot
-    has no purpose, so bots made before purposes run exactly as before.
+    """What the assistant is for: the purpose's seed section, followed by the owner's
+    own words when they gave any, or for "Something else" those words alone, fenced
+    like their instructions. Empty when the bot has no purpose, so bots made before
+    purposes run exactly as before.
 
     `can_book` (the run offers a create tool) picks Bring in customers' booking
     variant (chunk 8a), whose rules sit with the lists section's instead of against
@@ -153,9 +158,22 @@ def format_purpose(
     # Q3-fast Part 2b: the purpose sets the goal and tone only. What a list's tools
     # add (booking, taking details) comes from its playbook, whatever the purpose,
     # so the `can_book` and `takes_details` variants are no longer used.
-    if purpose in PURPOSES:
-        return load_and_format(f"agent/purpose_{purpose}", prompts=prompts).strip()
     note = (persona.get("purpose_note") or "").strip()[:600]
+    if purpose in PURPOSES:
+        section = load_and_format(f"agent/purpose_{purpose}", prompts=prompts).strip()
+        if not note:
+            return section
+        # The interview asks for the owner's own words first and may pick a purpose
+        # beside them: the words sharpen the purpose's section, they don't replace it.
+        return "\n".join(
+            [
+                section,
+                "In the team's own words, you're for:",
+                _FENCE,
+                note.replace(_FENCE, "''"),
+                _FENCE,
+            ]
+        )
     if purpose == "custom" and note:
         return "\n".join(
             [
@@ -168,6 +186,24 @@ def format_purpose(
             ]
         )
     return ""
+
+
+def format_audience(persona: Dict[str, Any]) -> str:
+    """Who the assistant serves, in the owner's words (book plan D1), fenced like
+    their instructions. Empty when not given, so a bot without one runs as before."""
+    audience = (persona.get("audience") or "").strip()[:MAX_AUDIENCE_CHARS]
+    if not audience:
+        return ""
+    return "\n".join(
+        [
+            "# Who you're for",
+            "The people who ask you, as the team that runs you describes them. Suit "
+            "your words and examples to them. The rules after this still win.",
+            _FENCE,
+            audience.replace(_FENCE, "''"),
+            _FENCE,
+        ]
+    )
 
 
 def format_persona(
@@ -214,12 +250,14 @@ def format_persona(
         channel=channel,
         takes_details=takes_details,
     )
+    audience = format_audience(persona)
     if not (
         name
         or tone
         or instructions
         or rules
         or purpose
+        or audience
         or lists
         or memory
         or mood
@@ -246,6 +284,9 @@ def format_persona(
         # After the owner's instructions and before the safety rules: a purpose
         # shapes how the assistant uses what it knows, and safety still wins.
         lines.append(purpose)
+    if audience:
+        # Who it serves (book plan D1), beside what it's for.
+        lines.append(audience)
     if lists:
         # How to use the business's lists (chunk 6): after the purpose, whose
         # "never name a time" rule it replaces for an assistant that can book.

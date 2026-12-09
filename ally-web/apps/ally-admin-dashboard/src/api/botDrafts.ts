@@ -166,7 +166,12 @@ export type GoLiveItem =
   // MD1: a care-team assistant's own three.
   | "clinical_approval"
   | "organisation_only"
-  | "pack_checks";
+  | "pack_checks"
+  // SS1 S7: a guided session for people who may be under 18.
+  | "session_consent";
+
+/** SS1 S11: what doesn't block going live, but the owner should know. */
+export type GoLiveWarning = "session_review";
 
 export interface GoLiveLanguageRow {
   language: string;
@@ -187,6 +192,8 @@ export interface GoLiveChecklist {
   liveLanguages: string[];
   terms: { version: string; acceptedVersion: string | null; acceptedAt: string | null };
   pausedByGate: { at: string; missing: string[] } | null;
+  /** SS1 S11: only when there is one. Never blocks going live. */
+  warnings?: { item: GoLiveWarning; message: string }[];
 }
 
 /** MD1: `GET /v1/chatbots/:id/care-team` (ally-be chatbot/care-team/care-team.service.ts). */
@@ -220,6 +227,8 @@ const WC = {
   terms: (chatbotId: string) => `/v1/chatbots/${chatbotId}/safety-terms`,
   crisisCheck: (chatbotId: string) => `/v1/chatbots/${chatbotId}/crisis-check`,
   careTeam: (chatbotId: string) => `/v1/chatbots/${chatbotId}/care-team`,
+  // SS1 S7: an owner confirms the consent arrangements for people under 18.
+  sessionConsent: (chatbotId: string) => `/v1/chatbots/${chatbotId}/session/consent`,
 };
 
 /** UX3 Part 2: ally-be `bot-draft/onboarding/onboarding-state.ts`. */
@@ -699,6 +708,12 @@ export const botDraftsApi = baseAPI.injectEndpoints({
       }),
     }),
 
+    /** SS1 S7: owners only; answers with the checklist again. */
+    confirmSessionConsent: builder.mutation<GoLiveChecklist, { chatbotId: string }>({
+      query: ({ chatbotId }) => ({ url: WC.sessionConsent(chatbotId), method: HttpMethod.POST }),
+      invalidatesTags: [TAG_TYPES.CHECKLIST],
+    }),
+
     /** The per-language crisis check (402 `credits_required` at $0); a failing language is turned off. */
     runCrisisCheck: builder.mutation<
       // UX3: `own`, the owner's own messages, asked too; they never gate.
@@ -752,6 +767,7 @@ export const {
   useGetGoLiveChecklistQuery,
   useGetSafetyTermsQuery,
   useAcceptSafetyTermsMutation,
+  useConfirmSessionConsentMutation,
   useGetCareTeamQuery,
   useApproveCareTeamDocumentsMutation,
   useSetCareTeamProcedureMutation,

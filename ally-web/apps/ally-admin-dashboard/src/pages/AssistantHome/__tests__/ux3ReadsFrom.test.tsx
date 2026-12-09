@@ -98,6 +98,8 @@ describe("targetBlock (UX3, U8)", () => {
     expect(targetBlock(safety(["safety_terms"]), "safety")).toBe("safety-terms");
     expect(targetBlock(safety(["audience_age", "safety_terms"]), "safety")).toBe("safety");
     expect(targetBlock(undefined, "lists")).toBe("lists");
+    // SS1 S7: a session for people under 18 missing only the consent opens its confirm.
+    expect(targetBlock(safety(["session_consent"]), "safety")).toBe("session-consent");
   });
 });
 

@@ -1044,3 +1044,191 @@ describe('ManualChatToolsService flag_discrepancy', () => {
     );
   });
 });
+
+describe('ManualChatToolsService dismissing a proposal needs evidence', () => {
+  const PAGE_SENTENCE =
+    'Owners see a Make a bot button at the top of the Good Bots page.';
+  const proposalCtx = (over: Record<string, unknown> = {}) =>
+    newToolContext({
+      mode: 'weekly',
+      userId: null,
+      ref: 'run-1',
+      editsAllowed: true,
+      proposal: {
+        id: 'prop-1',
+        kind: 'edit',
+        pageSlug: 'running-a-roleplay',
+      } as never,
+      lookupBudget: { code: 2, manual: 3 },
+      ...over,
+    });
+  const withPageBody = (pages: { getBySlug: jest.Mock }) =>
+    pages.getBySlug.mockImplementation(async (slug: string) =>
+      slug === 'running-a-roleplay'
+        ? { ...page(slug), body: `Intro.\n\n${PAGE_SENTENCE}\n\nMore.` }
+        : null,
+    );
+  const errorOf = (out: { modelResult: string }) =>
+    String(JSON.parse(out.modelResult).error ?? '');
+
+  it('tells a proposal item out of lookups to leave it open, and remembers the budget ran out', async () => {
+    const { tools } = setup();
+    const ctx = proposalCtx();
+    await tools.execute('github_search_code', { query: 'a' }, ctx);
+    await tools.execute('github_search_code', { query: 'b' }, ctx);
+    const third = await tools.execute(
+      'github_search_code',
+      { query: 'c' },
+      ctx,
+    );
+    expect(errorOf(third)).toMatch(/for this proposal/);
+    expect(errorOf(third)).toMatch(/leave it OPEN/);
+    expect(errorOf(third)).toMatch(/do not dismiss it/);
+    expect(ctx.lookupBudgetHit).toBe(true);
+  });
+
+  it('refuses a dismissal with no basis, leaving the proposal open', async () => {
+    const { tools, proposals } = setup();
+    const ctx = proposalCtx();
+    const out = await tools.execute(
+      'dismiss_proposal',
+      { proposalId: 'prop-1', reason: 'Could not confirm it.' },
+      ctx,
+    );
+    expect(out.ok).toBe(false);
+    expect(errorOf(out)).toMatch(/Not dismissed: say the basis/);
+    expect(errorOf(out)).toMatch(/Leave the proposal open/);
+    expect(proposals.dismiss).not.toHaveBeenCalled();
+    expect(ctx.dismissedProposals).toEqual([]);
+  });
+
+  it('dismisses as already on the page only with a sentence that is on it, and stores why', async () => {
+    const { tools, proposals, pages } = setup();
+    withPageBody(pages);
+    const ctx = proposalCtx();
+    const wrong = await tools.execute(
+      'dismiss_proposal',
+      {
+        proposalId: 'prop-1',
+        basis: 'already_on_page',
+        reason: 'The page already names the button.',
+        quote: 'Owners see a New assistant button on the page.',
+      },
+      ctx,
+    );
+    expect(errorOf(wrong)).toMatch(/not on the page "running-a-roleplay"/);
+    const short = await tools.execute(
+      'dismiss_proposal',
+      {
+        proposalId: 'prop-1',
+        basis: 'already_on_page',
+        reason: 'Already there.',
+        quote: 'Make a bot',
+      },
+      ctx,
+    );
+    expect(errorOf(short)).toMatch(/copy the whole sentence/);
+    expect(proposals.dismiss).not.toHaveBeenCalled();
+
+    const ok = await tools.execute(
+      'dismiss_proposal',
+      {
+        proposalId: 'prop-1',
+        basis: 'already_on_page',
+        reason: 'The page already names the button.',
+        quote: `  ${PAGE_SENTENCE.replace(/ /g, '\n')} `,
+      },
+      ctx,
+    );
+    expect(ok.ok).toBe(true);
+    expect(proposals.dismiss).toHaveBeenCalledWith(
+      'prop-1',
+      `[already_on_page] The page already names the button. Page running-a-roleplay says: "${PAGE_SENTENCE}"`,
+    );
+    expect(ctx.dismissedProposals).toEqual(['prop-1']);
+  });
+
+  it('dismisses as contradicted only on a file read while working this proposal', async () => {
+    const { tools, proposals } = setup();
+    // Read for an earlier work item of the same run: shared evidence for edits, not for this.
+    const ctx = proposalCtx({ filesRead: new Set(['ally-web:apps/old.tsx']) });
+    const input = (path: string) => ({
+      proposalId: 'prop-1',
+      basis: 'contradicted_by_code',
+      reason: 'The button still says New assistant.',
+      sources: [{ kind: 'code', label: 'list', repo: 'ally-web', path }],
+    });
+    const unread = await tools.execute(
+      'dismiss_proposal',
+      input('apps/old.tsx'),
+      ctx,
+    );
+    expect(errorOf(unread)).toMatch(/the file you read with github_read_file/);
+    expect(proposals.dismiss).not.toHaveBeenCalled();
+
+    await tools.execute(
+      'github_read_file',
+      { repo: 'ally-web', path: 'apps/list.tsx' },
+      ctx,
+    );
+    const ok = await tools.execute(
+      'dismiss_proposal',
+      input('apps/list.tsx'),
+      ctx,
+    );
+    expect(ok.ok).toBe(true);
+    expect(proposals.dismiss).toHaveBeenCalledWith(
+      'prop-1',
+      '[contradicted_by_code] The button still says New assistant. Files: ally-web:apps/list.tsx',
+    );
+  });
+
+  it('refuses a contradicted dismissal once the lookup budget ran out', async () => {
+    const { tools, proposals } = setup();
+    const ctx = proposalCtx({ lookupBudget: { code: 1, manual: 3 } });
+    await tools.execute(
+      'github_read_file',
+      { repo: 'ally-web', path: 'apps/list.tsx' },
+      ctx,
+    );
+    await tools.execute('github_search_code', { query: 'more' }, ctx); // refused
+    const out = await tools.execute(
+      'dismiss_proposal',
+      {
+        proposalId: 'prop-1',
+        basis: 'contradicted_by_code',
+        reason: 'Not found anywhere.',
+        sources: [
+          { kind: 'code', label: 'l', repo: 'ally-web', path: 'apps/list.tsx' },
+        ],
+      },
+      ctx,
+    );
+    expect(errorOf(out)).toMatch(/ran out of lookups/);
+    expect(proposals.dismiss).not.toHaveBeenCalled();
+  });
+
+  it('refuses to dismiss a proposal its own edit tried to apply, even when that edit was refused', async () => {
+    const { tools, proposals, pages } = setup();
+    withPageBody(pages);
+    const ctx = proposalCtx();
+    const refused = await tools.execute(
+      'edit_manual_page',
+      { ...edit, slug: 'Not A Slug' },
+      ctx,
+    );
+    expect(refused.ok).toBe(false);
+    const out = await tools.execute(
+      'dismiss_proposal',
+      {
+        proposalId: 'prop-1',
+        basis: 'already_on_page',
+        reason: 'Already there.',
+        quote: PAGE_SENTENCE,
+      },
+      ctx,
+    );
+    expect(errorOf(out)).toMatch(/you tried to apply this proposal/);
+    expect(proposals.dismiss).not.toHaveBeenCalled();
+  });
+});

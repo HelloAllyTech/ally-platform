@@ -71,6 +71,22 @@ beforeEach(() => {
   api.other.fn.mockReset();
 });
 
+describe("Hub Settings: tabs as the canvas draws them", () => {
+  it("offers only the sections that exist: no Agents or Budget yet", () => {
+    open("people");
+    const nav = screen.getByRole("navigation");
+    expect(nav.textContent).toBe("People & decisionsPieces & criteriaTypesOld Roadmap");
+    expect(within(nav).getAllByRole("link")).toHaveLength(4);
+  });
+
+  it("leaves out the People table's columns it has no counts for", () => {
+    open("people");
+    expect(screen.queryByRole("columnheader", { name: "Open questions" })).toBeNull();
+    expect(screen.queryByRole("columnheader", { name: "Leading" })).toBeNull();
+    expect(screen.queryByText(/Coming soon/)).toBeNull();
+  });
+});
+
 describe("Hub Settings: read-only mode", () => {
   it.each(["people", "criteria", "types"])(
     "says why in one line and offers no edit on %s",

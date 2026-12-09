@@ -167,6 +167,8 @@ import { BotDraftService } from './service/bot-draft.service';
     WorkingCopyService,
     // OX1 P1a: the copilot's set_test_questions runs through it.
     CheckupCasesService,
+    // SS1 S10: the template upgrade runs the checkup again.
+    CheckupService,
   ],
 })
 export class BotDraftModule {}

@@ -128,6 +128,7 @@ function setup(roles?: ChatbotMemberRole[]) {
     { getPromptByCode: jest.fn() } as never,
     undefined,
     undefined,
+    undefined, // upgrades (SS1)
     undefined,
     f.actions,
   );

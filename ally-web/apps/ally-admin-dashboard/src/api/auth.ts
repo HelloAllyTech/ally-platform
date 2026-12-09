@@ -16,6 +16,7 @@ import {
   resolveAdminRole,
 } from "@constants";
 import {
+  AccountRequestBody,
   VerifyOTPRequest,
   VerifyOTPResponse,
   GenerateOTPRequest,
@@ -101,6 +102,19 @@ export const authAPI = baseAPI.injectEndpoints({
           allowedRoles: ADMIN_PORTAL_LOGIN_ROLES,
           appType: AppType.ADMIN,
         },
+      }),
+    }),
+
+    /**
+     * Asks for a Good Bots account from the signed-out sign-in card. Nothing is stored: ally-be
+     * emails the request to Ally. Resolves `{ received: true }` (202).
+     * @param {AccountRequestBody} data - Name, work email, organisation, job title, and optionals
+     */
+    requestAccount: builder.mutation<{ received: boolean }, AccountRequestBody>({
+      query: body => ({
+        url: ApiEndpoints.AUTH.ACCOUNT_REQUESTS,
+        method: HttpMethod.POST,
+        body,
       }),
     }),
 
@@ -342,6 +356,7 @@ export const {
   useGetPermissionsQuery,
   useLazyGetPermissionsQuery,
   useGenerateOTPMutation,
+  useRequestAccountMutation,
   useVerifyOTPMutation,
   useGoogleSignInMutation,
   useUploadProfileImageMutation,

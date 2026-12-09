@@ -89,7 +89,7 @@ def test_approved_prompts_are_registered(config) -> None:
         "reproduce",
     ):
         load_prompt(config, node)  # loads and has its inputs header
-    assert config.model_for("lens").model == "gpt-5-mini"
+    assert config.model_for("lens").model == "gpt-5.4-mini"
     assert config.model_for("falsifier").model == "gemini-2.5-pro"
     assert config.model_for("lens").provider != config.model_for("falsifier").provider
 

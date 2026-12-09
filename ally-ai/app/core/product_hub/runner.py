@@ -22,6 +22,19 @@ from app.utils.logger import get_logger
 
 logger = get_logger(__name__)
 
+#: The labels a run may ask for (`settings.usage_task`, chunk 09); anything else is the
+#: Opportunity case's label, so a request can't book its calls under another feature.
+USAGE_TASKS = {
+    LLMTask.PRODUCT_HUB_INTERVIEW.value,
+    LLMTask.PRODUCT_HUB_STRATEGY_FIT.value,
+    LLMTask.PRODUCT_HUB_PRD.value,
+}
+
+
+def usage_task_of(req: InterviewRunRequest) -> str:
+    task = str((req.settings or {}).get("usage_task") or "")
+    return task if task in USAGE_TASKS else LLMTask.PRODUCT_HUB_INTERVIEW.value
+
 
 def _result(state: Dict[str, Any], resumed: bool, error: Optional[str] = None):
     steps = state.get("steps") or []
@@ -69,7 +82,7 @@ async def run_interview(
             req.prices,
             models_factory=models_factory,
             spent_usd=spent_before,
-            usage_task=LLMTask.PRODUCT_HUB_INTERVIEW.value,
+            usage_task=usage_task_of(req),
             feature="product-hub",
         ),
         gateway=gw,

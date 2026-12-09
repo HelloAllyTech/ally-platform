@@ -301,6 +301,7 @@ describe('set_exact_answer refuses a crisis message when proposed (E16)', () => 
       {} as never,
       undefined,
       undefined,
+      undefined, // upgrades (SS1)
       exactAnswers as never,
     );
     const out = await service.execute(

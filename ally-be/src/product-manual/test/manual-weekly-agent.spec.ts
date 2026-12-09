@@ -212,7 +212,8 @@ function setup(
     claimWeek: jest.fn().mockResolvedValue(true),
   };
   const proposals = {
-    listOpen: jest.fn().mockResolvedValue([]),
+    listDue: jest.fn().mockResolvedValue([]),
+    markAttempted: jest.fn().mockResolvedValue(undefined),
   };
   const pages = {
     list: jest.fn().mockResolvedValue([page('a'), page('b')]),
@@ -529,7 +530,7 @@ describe('ManualSchedulerRegistrationService.tick', () => {
     };
     const runs = { claimWeek: jest.fn().mockResolvedValue(claimed) };
     const settings = { get: jest.fn().mockResolvedValue({ enabled }) };
-    const proposals = { listOpen: jest.fn().mockResolvedValue([{ id: 'p' }]) };
+    const proposals = { listDue: jest.fn().mockResolvedValue([{ id: 'p' }]) };
     const svc = new ManualSchedulerRegistrationService(
       weekly as never,
       runs as never,
@@ -550,14 +551,19 @@ describe('ManualSchedulerRegistrationService.tick', () => {
     expect(m.runs.claimWeek).not.toHaveBeenCalled();
   });
 
-  it('daily tick does nothing when switched off or when no proposal is open', async () => {
+  it('daily tick does nothing when switched off or when no proposal is due', async () => {
     const off = make(false, true);
     await off.svc.dailyProposalsTick();
     expect(off.weekly.run).not.toHaveBeenCalled();
     const empty = make(true, true);
-    empty.proposals.listOpen.mockResolvedValue([]);
+    empty.proposals.listDue.mockResolvedValue([]);
     await empty.svc.dailyProposalsTick();
     expect(empty.weekly.run).not.toHaveBeenCalled();
+    // Open proposals that were tried lately are waiting, so they start no run either.
+    expect(empty.proposals.listDue).toHaveBeenCalledWith(
+      1,
+      MANUAL_WEEKLY_LIMITS.PROPOSAL_RETRY_DAYS,
+    );
   });
 
   it('claims the IST week and runs once; a replica that loses the claim does nothing', async () => {
@@ -589,7 +595,7 @@ describe('ManualWeeklyAgentService without code access', () => {
   it('without code access applies edit proposals, leaves gaps open and checks no page', async () => {
     const { service, runs, requests, tools, proposalsMock } = setup() as any;
     tools.codeSearchAvailable.mockReturnValue(false);
-    proposalsMock.listOpen.mockResolvedValue([
+    proposalsMock.listDue.mockResolvedValue([
       {
         id: 'edit-1',
         kind: 'edit',
@@ -637,7 +643,7 @@ describe('ManualWeeklyAgentService without code access', () => {
 describe('ManualWeeklyAgentService applies proposals but only verifies pages', () => {
   it('a proposals-only run works the proposals and checks no page', async () => {
     const { service, requests, proposalsMock } = setup() as any;
-    proposalsMock.listOpen.mockResolvedValue([
+    proposalsMock.listDue.mockResolvedValue([
       {
         id: 'edit-1',
         kind: 'edit',
@@ -661,7 +667,7 @@ describe('ManualWeeklyAgentService applies proposals but only verifies pages', (
 
   it('works every open proposal first, with edits allowed only on proposal items', async () => {
     const { service, requests, tools, proposalsMock } = setup() as any;
-    proposalsMock.listOpen.mockResolvedValue([
+    proposalsMock.listDue.mockResolvedValue([
       {
         id: 'edit-1',
         kind: 'edit',
@@ -710,5 +716,89 @@ describe('ManualWeeklyAgentService applies proposals but only verifies pages', (
     const log = runs.finish.mock.calls[0][1].itemLog;
     expect(log[0]).toMatchObject({ item: 'Page "a"', outcome: 'flagged' });
     expect(log[1]).toMatchObject({ item: 'Page "b"', outcome: 'not_finished' });
+  });
+});
+
+describe('ManualWeeklyAgentService leaves a proposal it cannot settle open', () => {
+  const proposal = (id: string) => ({
+    id,
+    kind: 'edit',
+    pageSlug: 'a',
+    summary: `Change ${id}`,
+    source: 'coding_agent',
+    createdAt: daysAgo(1),
+  });
+
+  it('asks only for proposals due, with the retry wait', async () => {
+    const { service, proposalsMock } = setup() as any;
+    await service.run({
+      trigger: 'scheduled',
+      triggeredBy: null,
+      proposalsOnly: true,
+    });
+    expect(proposalsMock.listDue).toHaveBeenCalledWith(
+      MANUAL_WEEKLY_LIMITS.MAX_PROPOSALS_PER_RUN,
+      MANUAL_WEEKLY_LIMITS.PROPOSAL_RETRY_DAYS,
+    );
+  });
+
+  it('tells the model that leaving it open is the outcome when unsure, out of lookups or refused', async () => {
+    const { service, requests, proposalsMock } = setup() as any;
+    proposalsMock.listDue.mockResolvedValue([proposal('p-1')]);
+    await service.run({
+      trigger: 'scheduled',
+      triggeredBy: null,
+      proposalsOnly: true,
+    });
+    const item = String(requests[0].messages[0].content);
+    expect(item).toContain('proposal p-1');
+    expect(item).toMatch(/at most 8 code lookups/);
+    expect(item).toMatch(/leave it OPEN/);
+    expect(item).toMatch(/out of lookups, a failed search, a refused edit/);
+    expect(item).not.toMatch(/or dismiss_proposal with a reason/);
+  });
+
+  it('counts an attempt on a proposal left open, never on one resolved or one the provider failed on', async () => {
+    const { service, core, proposalsMock, runs, tools } = setup() as any;
+    proposalsMock.listDue.mockResolvedValue([
+      proposal('open-1'),
+      proposal('applied-1'),
+      proposal('dismissed-1'),
+      proposal('failed-1'),
+    ]);
+    core.run.mockImplementation(async function* (request: ManualLoopRequest) {
+      const item = String(request.messages[0].content);
+      if (item.includes('applied-1'))
+        await request.execute('apply_proposal', {});
+      if (item.includes('dismissed-1'))
+        await request.execute('dismiss_proposal', {});
+      return {
+        status: item.includes('failed-1') ? 'provider_failed' : 'done',
+        text: '',
+        iterations: 2,
+        costUsd: 0.001,
+      };
+    } as never);
+    tools.execute.mockImplementation(
+      async (name: string, _i: unknown, ctx: any) => {
+        if (name === 'apply_proposal') ctx.appliedProposals.push('x');
+        if (name === 'dismiss_proposal') ctx.dismissedProposals.push('x');
+        return { ok: true, modelResult: '{}', summary: '' };
+      },
+    );
+    await service.run({
+      trigger: 'scheduled',
+      triggeredBy: null,
+      proposalsOnly: true,
+    });
+    expect(proposalsMock.markAttempted).toHaveBeenCalledTimes(1);
+    expect(proposalsMock.markAttempted).toHaveBeenCalledWith('open-1');
+    const log = runs.finish.mock.calls[0][1].itemLog;
+    expect(log.map((l: any) => l.outcome)).toEqual([
+      'not_finished',
+      'applied',
+      'dismissed',
+      'not_finished',
+    ]);
   });
 });

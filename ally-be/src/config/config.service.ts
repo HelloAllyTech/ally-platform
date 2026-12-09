@@ -267,7 +267,7 @@ export class AppConfigService {
 
   /**
    * Local/development only: run every Ally guide role on one stand-in model
-   * ("provider:model", e.g. "openai:gpt-5-mini") instead of the release's
+   * ("provider:model", e.g. "openai:gpt-5.4-mini") instead of the release's
    * routing — for exercising the guide end to end where the release's
    * provider is unavailable. Ignored in any other environment, so a stray
    * variable can never change what a production learner talks to.
@@ -450,6 +450,22 @@ export class AppConfigService {
           'SMTP_SECRET_ACCESS_KEY',
         ),
       },
+    };
+  }
+
+  /**
+   * Who is emailed when a visitor asks for a Good Bots account on the sign-in card.
+   * ACCOUNT_REQUEST_NOTIFY_EMAIL holds one address or several, separated by commas. Empty
+   * means requests are refused with a 503 rather than accepted and lost.
+   */
+  get accountRequest() {
+    const raw =
+      this.configService.get<string>('ACCOUNT_REQUEST_NOTIFY_EMAIL') ?? '';
+    return {
+      notifyEmails: raw
+        .split(',')
+        .map((address) => address.trim())
+        .filter((address) => address.length > 0),
     };
   }
 
@@ -824,7 +840,7 @@ export class AppConfigService {
       ),
       autofillModel: this.configService.get<string>(
         'OPENAI_AUTOFILL_MODEL',
-        'gpt-5-mini',
+        'gpt-5.4-mini',
       ),
       // Speech-to-text model for the manual scribe-note voice dictation flow.
       // whisper-1 accepts webm/mp4/mp3/wav (<=25MB) and auto-detects language.
@@ -915,13 +931,17 @@ export class AppConfigService {
    *
    * Sonnet by default: each turn is a short tool loop over research (board, analytics, code,
    * interview notes) followed by a structured answer, which is squarely what it is for, at a
-   * fraction of Opus's per-turn cost. A `roadmap_opportunity_copilot` prompt row naming a
-   * model beats this. When the resolved provider has no key on this environment the copilot
+   * fraction of Opus's per-turn cost. (It was gpt-5 until 8 Dec 2026; OpenAI shuts gpt-5 down
+   * on 11 Dec 2026.) A `roadmap_opportunity_copilot` prompt row naming a model beats this. When
+   * the resolved provider has no key on this environment, or a turn fails on it, the copilot
    * falls back to `fallbackModel` rather than refusing to file anything.
    */
   get roadmapCopilot() {
     return {
-      model: this.configService.get<string>('ROADMAP_COPILOT_MODEL', 'gpt-5'),
+      model: this.configService.get<string>(
+        'ROADMAP_COPILOT_MODEL',
+        'claude-sonnet-4-6',
+      ),
       fallbackModel: this.configService.get<string>(
         'ROADMAP_COPILOT_FALLBACK_MODEL',
         'gemini-2.5-pro',

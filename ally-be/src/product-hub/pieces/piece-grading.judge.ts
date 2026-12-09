@@ -24,6 +24,12 @@ export interface JudgeSource {
   /** What the evidence row records as its source: a reference, or a linked Hub note. */
   sourceRef?: string | null;
   linkedIdeaId?: string | null;
+  /**
+   * Chunk 07: who gave this answer, when it isn't the idea's owner (a card passed to them). The
+   * evidence it meets then counts only where Settings says that person may answer the check
+   * (CHUNK-05-NOTES item 4); otherwise it is kept, with `counts = false`.
+   */
+  answeredByUserId?: number | null;
 }
 
 export interface PieceGradingInput {

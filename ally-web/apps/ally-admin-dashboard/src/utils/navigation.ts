@@ -580,5 +580,25 @@ export const deriveNavigationItems = ({
     ? visible
     : visible.filter(item => item.id !== SIDEBAR_ITEMS.LEARNING);
 
-  return applySavedOrder(withLearning, savedOrder);
+  // The menu switch (Product Hub chunk 10a): someone who holds the Product Hub toggle sees the Hub
+  // where Roadmap was, and the old Roadmap is one click away inside it (its Roadmap page and
+  // Settings › Old Roadmap). Without the toggle nothing here changes.
+  const hubId = SIDEBAR_ITEMS.PRODUCT_HUB;
+  if (!withLearning.some(item => item.id === hubId)) {
+    return applySavedOrder(withLearning, savedOrder);
+  }
+  const roadmapId = SIDEBAR_ITEMS.ROADMAP_V2;
+  if (!withLearning.some(item => item.id === roadmapId)) {
+    return applySavedOrder(withLearning, savedOrder);
+  }
+  // In the default order the Hub already sits just after Roadmap, so dropping Roadmap is enough;
+  // in a saved order the Hub takes Roadmap's place (which leads when the order never had it).
+  const withoutRoadmap = withLearning.filter(item => item.id !== roadmapId);
+  if (!savedOrder?.length) return withoutRoadmap;
+  const isRoadmap = (id: string) => id === roadmapId || id === LEGACY_ROADMAP_NAV_ID;
+  const rest = savedOrder.filter(id => id !== hubId);
+  const order = rest.some(isRoadmap)
+    ? rest.map(id => (isRoadmap(id) ? hubId : id))
+    : [hubId, ...rest];
+  return applySavedOrder(withoutRoadmap, order);
 };

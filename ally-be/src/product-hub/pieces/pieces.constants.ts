@@ -42,6 +42,8 @@ export const PIECE_EVENT_KINDS = [
   'reopened',
   'version_moved',
   'reopen_proposed',
+  /** A person added a section the type marks optional (PRD "Add requirements"). */
+  'added',
 ] as const;
 export type PieceEventKind = (typeof PIECE_EVENT_KINDS)[number];
 

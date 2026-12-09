@@ -10,6 +10,8 @@ import type { AssistantConfigField, AssistantConfigGroup, AssistantConfigSnapsho
 
 import { WS } from "./copy";
 import { Help, RegistryField, SaveOutcome } from "./RegistryField";
+import { AlwaysReadPicker } from "./session/AlwaysReadPicker";
+import { SessionEditor } from "./session/SessionEditor";
 
 const F = WS.form;
 
@@ -170,15 +172,42 @@ export const RegistryForm: React.FC<{
               {knowledge}
             </div>
           )}
-          {fields.map(field => (
-            <RegistryField
-              key={field.name}
-              field={field}
-              disabledReason={disabledReasonOf(field, snapshot, canEdit)}
-              save={(value, version, confirmed) => save(field.name, value, version, confirmed)}
-              focusRequest={focus?.field === field.name ? focus.n : undefined}
-            />
-          ))}
+          {fields.map(field => {
+            const disabledReason = disabledReasonOf(field, snapshot, canEdit);
+            // SS1 S11: the guided session and its always-read documents get their own controls.
+            if (field.name === "session") {
+              return (
+                <SessionEditor
+                  key={field.name}
+                  chatbotId={chatbotId}
+                  field={field}
+                  disabledReason={disabledReason}
+                  save={(value, version) => save(field.name, value, version)}
+                  isOwner={snapshot.isAuthor}
+                />
+              );
+            }
+            if (field.name === "alwaysRead") {
+              return (
+                <AlwaysReadPicker
+                  key={field.name}
+                  chatbotId={chatbotId}
+                  field={field}
+                  disabledReason={disabledReason}
+                  save={(value, version) => save(field.name, value, version)}
+                />
+              );
+            }
+            return (
+              <RegistryField
+                key={field.name}
+                field={field}
+                disabledReason={disabledReason}
+                save={(value, version, confirmed) => save(field.name, value, version, confirmed)}
+                focusRequest={focus?.field === field.name ? focus.n : undefined}
+              />
+            );
+          })}
         </section>
       ))}
 

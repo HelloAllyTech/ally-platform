@@ -83,6 +83,30 @@ describe('SESService', () => {
   });
 
   describe('sendEmail', () => {
+    it('sets Reply-To when asked, and leaves it off otherwise', async () => {
+      mockSesClient.send.mockResolvedValue({});
+
+      await service.sendEmail({
+        from: 'sender@example.com',
+        to: 'owner@example.com',
+        replyTo: ['asker@example.org'],
+        subject: 'Test Subject',
+        body: 'Test Body',
+      });
+      expect(SendEmailCommand).toHaveBeenLastCalledWith(
+        expect.objectContaining({ ReplyToAddresses: ['asker@example.org'] }),
+      );
+
+      await service.sendEmail({
+        from: 'sender@example.com',
+        to: 'owner@example.com',
+        subject: 'Test Subject',
+        body: 'Test Body',
+      });
+      const calls = (SendEmailCommand as unknown as jest.Mock).mock.calls;
+      expect(calls[calls.length - 1][0]).not.toHaveProperty('ReplyToAddresses');
+    });
+
     it('should send email successfully with single recipient', async () => {
       const params = {
         from: 'sender@example.com',

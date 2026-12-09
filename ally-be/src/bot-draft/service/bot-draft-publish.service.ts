@@ -31,7 +31,6 @@ import {
 } from '../../chatbot/enum/bot-page.enum';
 import {
   ChatbotAccessMode,
-  ChatbotAnswerMode,
   ChatbotMemberRole,
   ChatbotStatus,
 } from '../../chatbot/enum/chatbot.enum';
@@ -423,8 +422,12 @@ export class BotDraftPublishService {
         tone: config.tone,
         greeting: config.introduction,
         defaultLanguage: config.languages[0] ?? 'en',
+        // Book plan D1: who it serves, an interview essential; read into every reply's prompt.
+        audience: config.audience?.trim() || undefined,
       },
-      answerMode: ChatbotAnswerMode.DOCUMENTS_ONLY,
+      // How it answers is the bot's own setting (Settings, or the copilot), never the draft's:
+      // a new chatbot starts at the column default (documents only), and staging or going live
+      // keeps whatever the author chose since.
       safetyPack: pack?.id ?? null,
       safetyPackVersion: pack?.version ?? draft.safetyPackVersion ?? null,
       // Topics to avoid are set on the assistant itself (Make it yours, the home), so kept.
@@ -437,10 +440,9 @@ export class BotDraftPublishService {
         ...(config.packChange ? { packChange: config.packChange } : {}),
       },
       purpose: purposeOf(config),
-      purposeNote:
-        purposeOf(config) === PurposeId.CUSTOM
-          ? config.purposeNote?.trim() || null
-          : null,
+      // The author's own words for what it's for, whatever the purpose: the interview asks for
+      // them first and may set a purpose beside them (ally-ai adds them after the purpose's text).
+      purposeNote: config.purposeNote?.trim() || null,
       status,
       ...(accessMode ? { accessMode } : {}),
       updatedBy: Number(ExecutionManager.getUserId() ?? 0) || null,

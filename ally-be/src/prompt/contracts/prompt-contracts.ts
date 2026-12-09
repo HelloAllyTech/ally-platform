@@ -1088,7 +1088,7 @@ export const PRODUCT_UPDATES_CONSOLIDATE = definePrompt(
       "Turns a batch of clustered merges into feature-level product updates: new, attached to an open update, or noise, with public and team text. Its public text reaches app.helloally.ai/blog/changelog automatically, so edits here change the public changelog's voice.",
     category: 'Product updates',
     runtimes: ['ally-be'],
-    defaultModel: { provider: 'openai', model: 'gpt-5' },
+    defaultModel: { provider: 'openai', model: 'gpt-5.4' },
     output: 'structured',
   },
 );
@@ -1178,6 +1178,62 @@ export const PRODUCT_HUB_INTERVIEW_RESEARCHER = definePrompt(
     name: 'Product Hub: interview research',
     description:
       'The Idea agent researches an idea in code, the developer wiki and the capability catalogue before asking its owner anything (the shared researcher, in ally-ai).',
+    category: 'Product Hub',
+    runtimes: ['ally-ai'],
+    output: 'structured',
+  },
+);
+
+/** src/prompts/product_hub/strategy_fit_questions.txt */
+export const PRODUCT_HUB_STRATEGY_FIT_QUESTIONS = definePrompt(
+  'product_hub_strategy_fit_questions',
+  {},
+  {
+    name: 'Product Hub: Strategy fit questions',
+    description:
+      "The Strategy agent's question drafter (the shared question engine, in ally-ai): candidate questions for an idea's open Strategy fit criteria. Conflicts with a decided strategy statement are never asked here; code files them on the strategy owner's feed.",
+    category: 'Product Hub',
+    runtimes: ['ally-ai'],
+    output: 'structured',
+  },
+);
+
+/** src/prompts/product_hub/strategy_fit_researcher.txt */
+export const PRODUCT_HUB_STRATEGY_FIT_RESEARCHER = definePrompt(
+  'product_hub_strategy_fit_researcher',
+  {},
+  {
+    name: 'Product Hub: Strategy fit research',
+    description:
+      "The Strategy agent reads the Strategy Agent's current model (read-only) and the code tools, records findings and names decided statements the idea seems to go against (the shared researcher, in ally-ai).",
+    category: 'Product Hub',
+    runtimes: ['ally-ai'],
+    output: 'structured',
+  },
+);
+
+/** src/prompts/product_hub/prd_questions.txt */
+export const PRODUCT_HUB_PRD_QUESTIONS = definePrompt(
+  'product_hub_prd_questions',
+  {},
+  {
+    name: 'Product Hub: PRD questions',
+    description:
+      "The PM agent's question drafter (the shared question engine, in ally-ai): candidate questions for an idea's open PRD criteria, building on its locked Opportunity case and Strategy fit.",
+    category: 'Product Hub',
+    runtimes: ['ally-ai'],
+    output: 'structured',
+  },
+);
+
+/** src/prompts/product_hub/prd_researcher.txt */
+export const PRODUCT_HUB_PRD_RESEARCHER = definePrompt(
+  'product_hub_prd_researcher',
+  {},
+  {
+    name: 'Product Hub: PRD research',
+    description:
+      'The PM agent researches an idea in code, the developer wiki and the capability catalogue before asking anything for its PRD (the shared researcher, in ally-ai).',
     category: 'Product Hub',
     runtimes: ['ally-ai'],
     output: 'structured',

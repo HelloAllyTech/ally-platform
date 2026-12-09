@@ -104,11 +104,62 @@ def _remember_help(mode: RememberMode) -> str:
     )
 
 
+#: What a session run's step adds (SS1): the move and its data, and with
+#: `session_render` the steps rendered in the person's language. None: nothing.
+SessionMode = Literal["session", "session_render"]
+
+
+class SessionMove(str, Enum):
+    """How the person answered the session's waiting step (SS1)."""
+
+    ANSWERED = "answered"
+    SKIP = "skip"
+    STAY = "stay"
+    STOP = "stop"
+
+
+def _session_fields(mode: SessionMode) -> Dict[str, Any]:
+    """Flat and without Optional, like the rest of the step: an empty default means
+    "not given"."""
+    fields: Dict[str, Any] = {
+        "session_move": (
+            SessionMove,
+            Field(
+                SessionMove.ANSWERED,
+                description=(
+                    "answered, skip (they asked to skip), stay (they asked something "
+                    "or the step needs more) or stop (they want to end the session)."
+                ),
+            ),
+        ),
+        "session_rating": (
+            int,
+            Field(
+                0,
+                description="A rating step: the 1 to 5 they gave; 0 when none.",
+            ),
+        ),
+        "plan_what": (str, Field("", description="A plan step: what they'll do.")),
+        "plan_when": (str, Field("", description="A plan step: when.")),
+        "plan_where": (str, Field("", description="A plan step: where.")),
+    }
+    if mode == "session_render":
+        fields["next_text"] = (
+            str,
+            Field(
+                "",
+                description="The session's next text, translated as instructed.",
+            ),
+        )
+    return fields
+
+
 @lru_cache(maxsize=32)
 def _step_schema(
     tools: Tuple[Tuple[str, Type[BaseModel]], ...],
     reply: bool = True,
     remember: Optional[RememberMode] = None,
+    session: Optional[SessionMode] = None,
 ) -> Type[BaseModel]:
     names = ((REPLY_ACTION,) if reply else ()) + tuple(name for name, _ in tools)
     # An Enum rather than a Literal: a one-value Literal renders as JSON Schema
@@ -129,6 +180,9 @@ def _step_schema(
             List[remember_model(remember)],  # type: ignore[valid-type]
             Field(default_factory=list, description=_remember_help(remember)),
         )
+    if session and reply:
+        # SS1: only on a step that can reply, so a search-only step is unchanged.
+        fields.update(_session_fields(session))
     return create_model("AgentStep", **fields)
 
 
@@ -137,15 +191,18 @@ def step_schema(
     *,
     reply: bool = True,
     remember: Optional[RememberMode] = None,
+    session: Optional[SessionMode] = None,
 ) -> Type[BaseModel]:
     """The step schema for these tools (`Tool` objects); reply-only when empty, and
     tools-only when `reply` is false.
 
     The schema is passed to the provider, so a tool that is not offered cannot be
-    named in `action` at all.
+    named in `action` at all. `session` (SS1) adds the session's fields to a step
+    that can reply; without it the schema is exactly as before.
     """
     return _step_schema(
         tuple((tool.name, tool.input_model) for tool in tools),
         reply=reply or not tools,
         remember=remember,
+        session=session,
     )

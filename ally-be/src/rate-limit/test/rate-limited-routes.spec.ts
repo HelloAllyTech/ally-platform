@@ -14,11 +14,17 @@ import { ThrottlerModule } from '@nestjs/throttler';
 import { PostHog } from 'posthog-node';
 import * as request from 'supertest';
 
+import { AccountRequestController } from 'src/auth/controller/account-request.controller';
 import { AuthController } from 'src/auth/controller/auth.controller';
+import {
+  ACCOUNT_REQUEST,
+  ACCOUNT_REQUEST_MESSAGES,
+} from 'src/auth/constants/account-request.constants';
 import { FeatureToggleGuard } from 'src/auth/guards/feature-toggle.guard';
 import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
 import { JwtRefreshAuthGuard } from 'src/auth/guards/jwt-refresh-auth.guard';
 import { PermissionsGuard } from 'src/auth/guards/permissions.guard';
+import { AccountRequestService } from 'src/auth/service/account-request.service';
 import { AuthService } from 'src/auth/service/auth.service';
 import { PermissionsService } from 'src/authorization/service/permissions.service';
 import { TRUSTED_PROXY_HOPS } from 'src/common/constants/network.constants';
@@ -453,6 +459,70 @@ describe('Rate-limited routes', () => {
 
     it('runs only its own numbers on the default throttler — not otp, not 100 a second', async () => {
       const accepted = await startFrom('203.0.113.7').expect(201);
+
+      expect(accepted.headers['x-ratelimit-limit']).toBe('5');
+      expect(accepted.headers['x-ratelimit-reset']).toBe('3600');
+      expect(accepted.headers).not.toHaveProperty('x-ratelimit-limit-otp');
+    });
+  });
+
+  describe('POST /api/v1/account-requests: 5 an hour per address', () => {
+    let submit: jest.Mock;
+
+    beforeEach(async () => {
+      submit = jest.fn().mockResolvedValue({ received: true });
+      app = await boot(
+        AccountRequestController,
+        [{ provide: AccountRequestService, useValue: { submit } }],
+        [],
+      );
+    });
+
+    const askFrom = (xForwardedFor: string) =>
+      request(app.getHttpServer())
+        .post('/api/v1/account-requests')
+        .set('X-Forwarded-For', xForwardedFor)
+        .send({
+          name: 'Asha Rao',
+          email: 'asha@example.org',
+          organisation: 'Sunrise Parents Circle',
+          jobTitle: 'Programme manager',
+        });
+
+    it('is configured at 5 an hour', () => {
+      expect(ACCOUNT_REQUEST.PER_IP).toEqual({
+        LIMIT: 5,
+        TTL_MS: TIME.HOUR_IN_MS,
+      });
+    });
+
+    it('accepts 5 requests from one address and refuses the 6th, for an hour', async () => {
+      for (let n = 1; n <= 5; n++) {
+        await askFrom('203.0.113.7').expect(202);
+      }
+
+      const refused = await askFrom('203.0.113.7').expect(429);
+
+      expect(refused.headers['retry-after']).toBe('3600');
+      expect(refused.body).toMatchObject({
+        message: ACCOUNT_REQUEST_MESSAGES.RATE_LIMITED,
+        errorCode: ErrorCode.RATE_LIMITED,
+      });
+      expect(submit).toHaveBeenCalledTimes(5);
+    });
+
+    it('counts each address separately, and a spoofed address buys no fresh bucket', async () => {
+      for (let n = 1; n <= 5; n++) {
+        await askFrom('203.0.113.7').expect(202);
+      }
+      await askFrom('203.0.113.7').expect(429);
+
+      await askFrom('198.51.100.66, 203.0.113.7').expect(429);
+      await askFrom('203.0.113.8').expect(202);
+    });
+
+    it('runs only its own numbers on the default throttler — not otp, not 100 a second', async () => {
+      const accepted = await askFrom('203.0.113.7').expect(202);
 
       expect(accepted.headers['x-ratelimit-limit']).toBe('5');
       expect(accepted.headers['x-ratelimit-reset']).toBe('3600');

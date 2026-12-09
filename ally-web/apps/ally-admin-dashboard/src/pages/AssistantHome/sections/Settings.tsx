@@ -14,7 +14,8 @@ import { QuickReplies } from "./QuickReplies";
 import { HelplineConfirm, SafetySection } from "./Safety";
 import { TeamGroups } from "./Share";
 import { StaffAccess } from "./StaffAccess";
-import { SafetyTermsAgree } from "../../Onboarding/create/GoLive";
+import { BUILD_COPY } from "../../Onboarding/create/copy";
+import { SafetyTermsAgree, SessionConsentConfirm } from "../../Onboarding/create/GoLive";
 import { isCareTeam } from "../careTeam";
 import { STRUCTURE } from "../copy/structure";
 import { DuplicateChatbot } from "../safety/DuplicateChatbot";
@@ -81,6 +82,35 @@ const SettingsTerms: React.FC<{ botId: string; canEdit: boolean }> = ({ botId, c
 };
 
 /**
+ * SS1 S7: a guided session for people who may be under 18 needs an owner's confirm of the consent
+ * arrangements, a safety settings item like the terms, so it's here too. Nothing for any other
+ * assistant (the checklist has no such item).
+ */
+const SettingsSessionConsent: React.FC<{ botId: string; canEdit: boolean }> = ({
+  botId,
+  canEdit,
+}) => {
+  const { data } = useGetGoLiveChecklistQuery(botId);
+  const item = data?.items?.find(i => i.item === "session_consent");
+  if (!item) return null;
+  const C = BUILD_COPY.goLive.consent;
+  return (
+    <Group
+      title={C.title}
+      hint={item.done ? undefined : item.message}
+      testId="settings-session-consent"
+      block="session-consent"
+    >
+      {item.done ? (
+        <p className="ally-small">{C.confirmed}</p>
+      ) : canEdit ? (
+        <SessionConsentConfirm chatbotId={botId} confirmed={item.done} />
+      ) : null}
+    </Group>
+  );
+};
+
+/**
  * Settings (stage 2): everything about how the assistant behaves and who runs it, by pure
  * relocation — Safety, Quick replies (carved out of Personality), How it works, Hand over and
  * Memory (the old tools), people (from Share), what an archived chatbot says, and
@@ -98,6 +128,7 @@ export const SettingsSection: React.FC<SectionProps> = props => {
       <HelplineConfirm botId={props.bot.id} canEdit={props.canEdit} />
       <SafetyPrivacy botId={bot.id} canEdit={canEdit} careTeam={isCareTeam(props.home)} />
       <SettingsTerms botId={bot.id} canEdit={canEdit} />
+      <SettingsSessionConsent botId={bot.id} canEdit={canEdit} />
       {bot.connectors.length > 0 && (
         <Group title={s.repliesTitle} hint={s.repliesHint} testId="settings-quick-replies">
           <QuickReplies botId={bot.id} canEdit={canEdit} />

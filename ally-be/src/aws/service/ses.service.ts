@@ -81,6 +81,8 @@ export class SESService {
    *   200-recipient batch buries the signal it is meant to raise.
    * @param params.purpose Short label for the alert ("login OTP", "streak
    *   reminder"). Never include recipient content.
+   * @param params.replyTo Where a reply goes, when it should not go to `from`
+   *   (a notification about a form someone filled in is answered to them).
    * @param params.maskRecipientsInLog Log `***@domain` instead of the address.
    *   The bot page sets it (its recipients are members of the public); other
    *   callers keep logging the address until that is decided for them.
@@ -88,6 +90,7 @@ export class SESService {
   async sendEmail(params: {
     from?: string;
     to: string | string[];
+    replyTo?: string[];
     subject: string;
     body: string;
     isHtml?: boolean;
@@ -98,6 +101,7 @@ export class SESService {
     const {
       from,
       to,
+      replyTo,
       subject,
       body,
       isHtml = false,
@@ -114,6 +118,7 @@ export class SESService {
           Destination: {
             ToAddresses: toAddresses,
           },
+          ...(replyTo?.length ? { ReplyToAddresses: replyTo } : {}),
           Message: {
             Subject: {
               Data: subject,

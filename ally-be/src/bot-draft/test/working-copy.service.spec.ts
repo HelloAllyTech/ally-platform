@@ -246,6 +246,45 @@ describe('WorkingCopyService', () => {
       expect(h.store.row().draftConfig.audience).toBe('Helpline volunteers');
     });
 
+    it('writes who it serves through to a live chatbot, keeping the rest of its persona', async () => {
+      const h = harness();
+      const result = await h.service.editField(
+        await h.ctx(),
+        'audience',
+        ' Helpline volunteers ',
+        fieldVersion(null),
+      );
+      // Not staged: its History line says "updated", so it must reach the replies now.
+      expect(result).toMatchObject({ staged: false });
+      expect(h.chatbots.update).toHaveBeenCalledWith(
+        { id: 'bot-1' },
+        {
+          persona: expect.objectContaining({
+            systemPrompt: 'Be kind.',
+            greeting: 'Hello',
+            audience: 'Helpline volunteers',
+          }),
+        },
+      );
+    });
+
+    it("writes what it's for, in the author's words, through to a live chatbot", async () => {
+      const h = harness({ working: { purpose: 'answer' } });
+      await h.service.editField(
+        await h.ctx(),
+        'purposeNote',
+        'Help volunteers find the right form',
+        fieldVersion(h.store.row().draftConfig.purposeNote ?? null),
+      );
+      expect(h.chatbots.update).toHaveBeenCalledWith(
+        { id: 'bot-1' },
+        {
+          purpose: 'answer',
+          purposeNote: 'Help volunteers find the right form',
+        },
+      );
+    });
+
     it('lets two edits to different fields both land (two tabs)', async () => {
       const h = harness();
       const tabA = await h.ctx();

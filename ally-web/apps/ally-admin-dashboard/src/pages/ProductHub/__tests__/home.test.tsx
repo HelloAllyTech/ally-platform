@@ -21,6 +21,9 @@ const api = vi.hoisted(() => {
     link: mutation(),
     unlink: mutation(),
     dictate: mutation(),
+    answer: mutation(),
+    interview: { current: undefined as unknown },
+    needsYou: { current: undefined as unknown },
   };
 });
 
@@ -58,6 +61,31 @@ vi.mock("@api/productHubIdeas", () => ({
   useUnlinkHubIdeaMutation: api.unlink.hook,
   useHubDictateMutation: api.dictate.hook,
 }));
+// The first reply reads the interview the capture started (chunk 06), and who knows this (07).
+vi.mock("@api/productHubInterview", () => ({
+  useGetHubInterviewQuery: () => ({ data: api.interview.current, isLoading: false }),
+  useStartHubInterviewMutation: () => [vi.fn(), { isLoading: false }],
+  useAnswerHubQuestionMutation: api.answer.hook,
+  useNotSureHubQuestionMutation: () => [vi.fn(), { isLoading: false }],
+  useSkipHubQuestionMutation: () => [vi.fn(), { isLoading: false }],
+}));
+// Home's side column reads chunk 07's updates and what waits on me.
+vi.mock("@api/productHubNeedsYou", () => ({
+  useGetHubNeedsYouQuery: () => ({ data: api.needsYou.current }),
+  useGetHubPassPeopleQuery: () => ({
+    data: {
+      people: [
+        { userId: 7, name: "Priya", tags: ["Courses"], suggested: true, counts: "none" },
+        { userId: 8, name: "Kriti", tags: [], suggested: false, counts: "none" },
+      ],
+    },
+    isLoading: false,
+  }),
+  usePassHubQuestionMutation: () => [vi.fn(), { isLoading: false }],
+  useSendBackHubQuestionMutation: () => [vi.fn(), { isLoading: false }],
+  useAnswerHeldQuestionMutation: () => [vi.fn(), { isLoading: false }],
+  useNotSureHeldQuestionMutation: () => [vi.fn(), { isLoading: false }],
+}));
 // Chunk 05: My ideas reads "n of m locked" per idea with pieces.
 vi.mock("@api/productHubPieces", () => ({
   useGetHubPieceSummariesQuery: () => ({ data: api.summaries }),
@@ -84,7 +112,7 @@ const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock("sonner", () => ({ toast }));
 
 const { HubHome } = await import("../home/HubHome");
-const { HubWorkspace } = await import("../home/HubWorkspace");
+const { sinceCopy } = await import("../copy");
 
 const resolved = (value: unknown) => ({ unwrap: () => Promise.resolve(value) });
 const rejected = (error: unknown) => ({ unwrap: () => Promise.reject(error) });
@@ -111,14 +139,12 @@ const understood = {
   area: true,
 };
 
-// Home as the Hub shows it: the Ideas workspace, My ideas beside the capture box.
+// Home's own page; the left panel's list has its own suite (list.test.tsx).
 const renderHome = () =>
   render(
     <MemoryRouter initialEntries={["/product-hub"]}>
       <Routes>
-        <Route path="/product-hub" element={<HubWorkspace />}>
-          <Route index element={<HubHome />} />
-        </Route>
+        <Route path="/product-hub" element={<HubHome />} />
       </Routes>
     </MemoryRouter>,
   );
@@ -131,16 +157,43 @@ beforeEach(() => {
   api.listCalls = [];
   api.listFailed.current = false;
   api.summaries = [];
+  api.interview.current = undefined;
+  api.needsYou.current = undefined;
+  api.action.fn.mockReturnValue(resolved(idea({ state: "in_interview" })));
+  api.answer.fn.mockReturnValue(resolved({}));
+});
+
+const interviewView = (over: Record<string, unknown> = {}) => ({
+  ideaId: "i-1",
+  ideaState: "in_interview",
+  piece: { id: "p1", name: "Opportunity case", state: "open", checks: 7, met: 1 },
+  waitingFor: null,
+  working: false,
+  lastRun: null,
+  current: null,
+  passed: [],
+  stuck: [],
+  history: [],
+  research: [],
+  ...over,
 });
 
 describe("Hub Home", () => {
-  it("shows an empty My ideas that says what will be there, and no My notes (HP10)", () => {
+  it("is a conversation: greeting, then the thread, then the composer at the bottom", () => {
+    api.ideas = [idea({ id: "i-2", title: "Being asked about", state: "in_interview" })];
     renderHome();
-    expect(
-      within(screen.getByTestId("my-ideas")).getByText(/Ideas you capture will be listed here/),
-    ).toBeTruthy();
-    expect(screen.queryByTestId("my-notes")).toBeNull();
-    expect(screen.queryByText(/note/i)).toBeNull();
+    const home = screen.getByTestId("product-hub-home");
+    const greeting = within(home).getByRole("heading", { level: 1 });
+    const thread = within(home).getByTestId("hub-thread");
+    const follows = (a: Node, b: Node) =>
+      Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(follows(greeting, thread)).toBe(true);
+    expect(follows(thread, box())).toBe(true);
+    // My ideas already lists your ideas, so Home doesn't repeat them; no attach it can't use.
+    expect(within(home).queryByTestId("recent-ideas")).toBeNull();
+    expect(within(home).queryByText("Being asked about")).toBeNull();
+    expect(within(home).queryByRole("button", { name: /Attach/ })).toBeNull();
+    expect(home.textContent).not.toMatch(/Coming soon/);
   });
 
   it("ignores a blank message", () => {
@@ -151,7 +204,7 @@ describe("Hub Home", () => {
     expect((screen.getByRole("button", { name: "Send" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
-  it("sends what was typed and shows what was understood, with similar ideas", async () => {
+  it("sends what was typed, starts looking into it, and shows similar ideas with Undo", async () => {
     api.capture.fn.mockReturnValue(
       resolved({
         idea: idea(),
@@ -178,21 +231,198 @@ describe("Hub Home", () => {
       words: "Trainers keep asking about quiz scores",
       source: "typed",
     });
-    expect(
-      within(card).getByText(/Here's what I understood: I've saved it as an idea/),
-    ).toBeTruthy();
+    // Answering is the interview: no Start button; research starts with the send.
+    await waitFor(() =>
+      expect(api.action.fn).toHaveBeenCalledWith({ id: "i-1", action: "start-interview" }),
+    );
     expect(within(card).getByTestId("idea-title").textContent).toBe(
       "Quiz scores for funder reports",
     );
-    expect((within(card).getByLabelText("Type") as HTMLSelectElement).value).toBe("t-feature");
-    expect(within(card).getByText("Courses › Assessments")).toBeTruthy();
-    expect(within(card).getByText(/Priya Shah had a similar idea on 2 Dec/)).toBeTruthy();
+    expect(
+      within(card).getByText("Feature · Courses › Assessments · saved as your idea"),
+    ).toBeTruthy();
+    expect(within(card).queryByRole("button", { name: /Start the interview/ })).toBeNull();
+    expect(within(card).getByText(/Priya Shah raised something like this on 2 Dec/)).toBeTruthy();
     expect(box().value).toBe("");
 
+    // The type and area change from "Change".
+    fireEvent.click(within(card).getByRole("button", { name: "Change" }));
+    expect((within(card).getByLabelText("Type") as HTMLSelectElement).value).toBe("t-feature");
+
     api.link.fn.mockReturnValue(resolved(undefined));
+    api.unlink.fn.mockReturnValue(resolved(undefined));
     fireEvent.click(within(card).getByRole("button", { name: "Link it as evidence" }));
     await waitFor(() => expect(api.link.fn).toHaveBeenCalledWith({ id: "i-1", linkedId: "n-9" }));
-    expect(await within(card).findByText("Linked as evidence")).toBeTruthy();
+    expect(await within(card).findByText("Linked as evidence.")).toBeTruthy();
+    fireEvent.click(within(card).getByRole("button", { name: "Undo" }));
+    await waitFor(() => expect(api.unlink.fn).toHaveBeenCalledWith({ id: "i-1", linkedId: "n-9" }));
+  });
+
+  it("comes back researched: what was found, who knows, and one question answered inline", async () => {
+    api.interview.current = interviewView({
+      research: [
+        {
+          criterionKey: "why_now",
+          check: "Why it matters now",
+          text: "41 export attempts on the results page in November",
+          sourceLabel: "analytics",
+          sourceRef: null,
+          outcome: "answered",
+        },
+      ],
+      current: {
+        id: "q1",
+        text: "The last time a programme manager sent scores to a funder, what did they do?",
+        why: "The case doesn't yet say what they need.",
+        researchNote: null,
+        format: "choice",
+        options: [
+          { label: "Screenshotted the results page", consequence: "A file would save that step" },
+          { label: "Asked support for a spreadsheet" },
+        ],
+        checks: [{ key: "goal", label: "The goal before the solution" }],
+        status: "asked",
+        answer: null,
+        createdAt: "2026-12-08T10:00:00Z",
+        answeredAt: null,
+      },
+    });
+    api.capture.fn.mockReturnValue(resolved({ idea: idea(), understood, similar: [] }));
+    renderHome();
+    fireEvent.change(box(), { target: { value: "quiz scores" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    const card = await screen.findByTestId("understood-card");
+
+    expect(within(card).getByText(/41 export attempts/)).toBeTruthy();
+    expect(within(card).getByText("Priya")).toBeTruthy();
+    expect(within(card).queryByText("Kriti")).toBeNull();
+    expect(within(card).getByText("One thing I can't look up · 1 of about 6")).toBeTruthy();
+    expect(within(card).getByRole("button", { name: "Pass to Priya" })).toBeTruthy();
+    expect(within(card).getByText(/Not now\? It waits in My ideas and asks nothing/)).toBeTruthy();
+    // No Skip in the first reply: left alone, the question waits.
+    expect(within(card).queryByRole("button", { name: "Skip" })).toBeNull();
+
+    fireEvent.click(within(card).getByRole("button", { name: /Screenshotted the results page/ }));
+    await waitFor(() =>
+      expect(api.answer.fn).toHaveBeenCalledWith({
+        ideaId: "i-1",
+        questionId: "q1",
+        answer: "Screenshotted the results page",
+      }),
+    );
+  });
+
+  it("says it is looking things up while the first pass runs", async () => {
+    api.interview.current = interviewView({ working: true });
+    api.capture.fn.mockReturnValue(resolved({ idea: idea(), understood, similar: [] }));
+    renderHome();
+    fireEvent.change(box(), { target: { value: "quiz scores" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    const card = await screen.findByTestId("understood-card");
+    expect(within(card).getByRole("status").textContent).toMatch(/Looking into it/);
+  });
+
+  it("shows what moved without me, and what only I can answer", () => {
+    api.needsYou.current = {
+      items: [{ id: "q9", ideaTitle: "Kriti's idea on inactive learners" }],
+      secondsPerCard: 30,
+      unread: 2,
+      updates: [
+        {
+          id: "u1",
+          kind: "answered",
+          ideaId: "i-1",
+          questionId: "q2",
+          actorName: "Shubham",
+          text: "Shubham answered your question",
+          unread: true,
+          createdAt: new Date(Date.now() - 3600_000).toISOString(),
+        },
+        {
+          id: "u2",
+          kind: "passed_to_you",
+          ideaId: "i-9",
+          questionId: "q9",
+          actorName: "Kriti",
+          text: "Kriti passed you a question",
+          unread: true,
+          createdAt: new Date().toISOString(),
+        },
+      ],
+    };
+    renderHome();
+    const side = screen.getByTestId("since-away");
+    expect(within(side).getByRole("group", { name: /^Since / })).toBeTruthy();
+    expect(
+      within(side)
+        .getByRole("link", { name: /Shubham answered your question/ })
+        .getAttribute("href"),
+    ).toBe("/product-hub/ideas/i-1");
+    expect(within(side).queryByText("Kriti passed you a question")).toBeNull();
+    expect(
+      within(side)
+        .getByRole("link", { name: /1 thing only you can answer/ })
+        .getAttribute("href"),
+    ).toBe("/product-hub/needs-you");
+    // No page lists all activity yet, so nothing links to one.
+    expect(within(side).queryByText(/All activity/)).toBeNull();
+  });
+
+  it("groups what moved by when, with read updates under older groups", () => {
+    const ago = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
+    const u = (id: string, kind: string, days: number, unread: boolean, over = {}) => ({
+      id,
+      kind,
+      ideaId: "i-1",
+      questionId: null,
+      actorName: null,
+      text: `update ${id}`,
+      unread,
+      createdAt: ago(days),
+      ...over,
+    });
+    api.needsYou.current = {
+      items: [],
+      secondsPerCard: 30,
+      unread: 1,
+      updates: [
+        u("new", "answered", 0.5, true),
+        u("week", "opportunity", 3, false, { opportunityCode: "OPP-0137" }),
+        u("last", "leading", 10, false),
+        u("old", "withdrawn", 30, false),
+        u("todo", "choose_leader", 1, true),
+      ],
+    };
+    renderHome();
+    const side = screen.getByTestId("since-away");
+    const groups = within(side)
+      .getAllByRole("group")
+      .map(g => [
+        g.getAttribute("aria-label"),
+        within(g)
+          .getAllByRole("link")
+          .map(a => a.textContent),
+      ]);
+    expect(groups).toEqual([
+      [expect.stringMatching(/^Since /), ["update new"]],
+      [sinceCopy.thisWeek, ["update week"]],
+      [sinceCopy.lastWeek, ["update last"]],
+      [sinceCopy.older, ["update old"]],
+    ]);
+    expect(within(side).getByRole("link", { name: "update week" }).getAttribute("href")).toBe(
+      "/product-hub/roadmap/OPP-0137",
+    );
+    expect(within(side).getByText(sinceCopy.fresh(1))).toBeTruthy();
+  });
+
+  it("keeps the side column, with a quiet line each, when nothing moved and nothing waits", () => {
+    api.needsYou.current = { items: [], secondsPerCard: 30, unread: 0, updates: [] };
+    renderHome();
+    const side = screen.getByTestId("since-away");
+    expect(within(side).getByText(sinceCopy.quiet)).toBeTruthy();
+    expect(within(side).getByText(sinceCopy.needsYouNone)).toBeTruthy();
+    // Nothing waits, so nothing links to Needs you.
+    expect(within(side).queryByRole("link")).toBeNull();
   });
 
   it("dismisses a similar idea as not related without storing anything", async () => {
@@ -229,6 +459,9 @@ describe("Hub Home", () => {
         understood: { called: true, skipped: "failed", title: false, type: false, area: false },
         similar: [],
       }),
+    );
+    api.action.fn.mockReturnValue(
+      resolved(idea({ state: "in_interview", title: "Trainers…", type: null, area: null })),
     );
     renderHome();
     fireEvent.change(box(), { target: { value: "Trainers keep asking about quiz scores" } });
@@ -281,102 +514,17 @@ describe("Hub Home", () => {
     );
   });
 
-  it("saves it for later: nothing is called, and it says where it is (HP10)", async () => {
-    api.capture.fn.mockReturnValue(resolved({ idea: idea(), understood, similar: [] }));
-    renderHome();
-    fireEvent.change(box(), { target: { value: "quiz scores" } });
-    fireEvent.click(screen.getByRole("button", { name: "Send" }));
-    const card = await screen.findByTestId("understood-card");
-    fireEvent.click(within(card).getByRole("button", { name: "Save it for later" }));
-    expect(api.action.fn).not.toHaveBeenCalled();
-    expect((await within(card).findByRole("status")).textContent).toMatch(
-      /It's in My ideas as Not started/,
-    );
-    expect(within(card).queryByRole("button", { name: "Start the interview now" })).toBeNull();
-  });
-
-  it("starts the interview now: moves it to In interview and says interviews come soon", async () => {
-    api.capture.fn.mockReturnValue(resolved({ idea: idea(), understood, similar: [] }));
-    api.action.fn.mockReturnValue(
-      resolved(idea({ state: "in_interview", readyForInterviewAt: "2026-12-07T10:00:00Z" })),
-    );
-    renderHome();
-    fireEvent.change(box(), { target: { value: "quiz scores" } });
-    fireEvent.click(screen.getByRole("button", { name: "Send" }));
-    const card = await screen.findByTestId("understood-card");
-    fireEvent.click(within(card).getByRole("button", { name: "Start the interview now" }));
-    await waitFor(() =>
-      expect(api.action.fn).toHaveBeenCalledWith({ id: "i-1", action: "start-interview" }),
-    );
-    expect((await within(card).findByRole("status")).textContent).toMatch(/Interviews come soon/);
-    expect(within(card).queryByRole("button", { name: "Start the interview now" })).toBeNull();
-  });
-
   it("refuses an empty title", async () => {
     api.capture.fn.mockReturnValue(resolved({ idea: idea(), understood, similar: [] }));
     renderHome();
     fireEvent.change(box(), { target: { value: "quiz scores" } });
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
     const card = await screen.findByTestId("understood-card");
+    fireEvent.click(within(card).getByRole("button", { name: "Change" }));
     fireEvent.click(within(card).getByRole("button", { name: "Change title" }));
     fireEvent.change(within(card).getByLabelText("Title"), { target: { value: "  " } });
     fireEvent.click(within(card).getByRole("button", { name: "Save" }));
     expect(toast.error).toHaveBeenCalledWith("A title can't be empty.");
     expect(api.edit.fn).not.toHaveBeenCalled();
-  });
-
-  it("lists every idea with its state, and filters My ideas by state", () => {
-    api.ideas = [
-      idea({ state: "in_interview" }),
-      idea({ id: "i-2", title: "Second", type: null, area: null }),
-      idea({ id: "i-3", title: "Old declined work", state: "closed" }),
-    ];
-    renderHome();
-    const ideas = screen.getByTestId("my-ideas");
-    expect(
-      within(ideas)
-        .getByRole("link", { name: "Open Quiz scores for funder reports" })
-        .getAttribute("href"),
-    ).toBe("/product-hub/ideas/i-1");
-    expect(
-      within(ideas)
-        .getAllByTestId("idea-state-chip")
-        .map(c => c.textContent),
-    ).toEqual(["In interview", "Not started", "Closed"]);
-    expect(api.listCalls.at(-1)).toBeNull();
-
-    const filter = within(ideas).getByRole("group", { name: "Show ideas by state" });
-    fireEvent.click(within(filter).getByRole("button", { name: "Not started" }));
-    expect(api.listCalls.at(-1)).toBe("not_started");
-    expect(within(ideas).getByText("Second")).toBeTruthy();
-    expect(within(ideas).queryByText("Old declined work")).toBeNull();
-    expect(within(ideas).getByText(/Not started ideas ask nothing/)).toBeTruthy();
-    expect(
-      within(filter).getByRole("button", { name: "Not started" }).getAttribute("aria-pressed"),
-    ).toBe("true");
-
-    fireEvent.click(within(filter).getByRole("button", { name: "Opportunity" }));
-    expect(within(ideas).getByText("No ideas have become Opportunities yet.")).toBeTruthy();
-  });
-
-  it("says when a list couldn't load", () => {
-    api.listFailed.current = true;
-    renderHome();
-    expect(
-      within(screen.getByTestId("my-ideas")).getByText("Couldn't load this list."),
-    ).toBeTruthy();
-  });
-
-  it("shows 'n of m locked' in place of the status once an idea's pieces are set up (chunk 05)", () => {
-    api.ideas = [
-      idea({ id: "i-1", title: "With pieces", state: "in_interview" }),
-      idea({ id: "i-2", title: "Without pieces" }),
-    ];
-    api.summaries = [{ ideaId: "i-1", locked: 1, needed: 3, pinned: 5 }];
-    renderHome();
-    const list = screen.getByTestId("my-ideas");
-    expect(within(list).getByTestId("idea-pieces-chip").textContent).toBe("1 of 3 locked");
-    expect(within(list).getAllByTestId("idea-pieces-chip")).toHaveLength(1);
-    expect(within(list).getByTestId("idea-state-chip").textContent).toBe("Not started");
   });
 });

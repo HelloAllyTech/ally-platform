@@ -30,24 +30,17 @@
   font-size: 14px;
   color: var(--ally-muted);
 }
+/* The Good Bots wordmark (components/brand), as a link home. */
 .ally-frame__logo {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  font: 600 16px/1 var(--ally-font-ui);
-  color: var(--ally-ink);
   text-decoration: none;
 }
-.ally-frame__tile {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 7px;
-  background: var(--ally-ink);
-  color: var(--ally-surface);
-  font-size: 13px;
+/* At 20px the decorative clay is only ~3:1 on the page, below the 4.5:1 axe wants for text this
+   size, so inside the working frame the product word takes the readable accent (~5:1). The landing
+   page, where the wordmark is larger and set in clay on purpose, keeps the clay. */
+.ally-frame__logo .good-bots-wordmark__product {
+  color: var(--ally-accent);
 }
 .ally-frame__crumb {
   overflow: hidden;

@@ -13,7 +13,32 @@ import type {
  * English-only like the rest of the admin dashboard.
  */
 export const hubCopy = {
+  search: "Search ideas, Opportunities, people",
+  searchLabel: "Search the Hub",
+  /** The phone bar names the page instead of the Hub (canvas: HomeMobile, NeedsYouMobile). */
+  phoneTitle: { ideas: "Ideas", needsYou: "Needs you", roadmap: "Roadmap", settings: "Settings" },
   title: "Product Hub",
+  /** The left panel on every Hub page (canvas: IdeasPane). */
+  panel: {
+    label: "Product Hub",
+    newIdea: "New idea",
+    needsYou: "Needs you",
+    roadmap: "Roadmap",
+    settings: "Settings",
+    openMenu: "Open the menu",
+    closeMenu: "Close the menu",
+    somethingWaits: "Something is waiting on you",
+    passedThis: (name: string) => `${name} passed this to you`,
+    needsSummary: (n: number) => (n === 1 ? "1 only you can answer" : `${n} only you can answer`),
+    needsTabs: { all: "All", questions: "Questions", decisions: "Decisions", updates: "Updates" },
+    needsNone: {
+      all: "Nothing is waiting on you.",
+      questions: "No questions are waiting on you.",
+      decisions: "No decisions are waiting on you.",
+      updates: "No updates yet.",
+    },
+    roadmapSearch: "Search the Roadmap",
+  },
   header: {
     nav: "Product Hub",
     home: "Ideas",
@@ -51,6 +76,8 @@ export const hubCopy = {
       people: "People & decisions",
       criteria: "Pieces & criteria",
       types: "Types",
+      agents: "Agents",
+      budget: "Budget",
       oldRoadmap: "Old Roadmap",
     },
     readOnly:
@@ -97,7 +124,13 @@ export const hubCopy = {
     addPerson: "Add a person",
     all: "All",
     tagFilter: "Filter by tag",
-    columns: { person: "Person", expertise: "Expertise", areas: "Areas" },
+    columns: {
+      person: "Person",
+      expertise: "Expertise",
+      areas: "Areas",
+      openQuestions: "Open questions",
+      leading: "Leading",
+    },
     everyArea: "Every area",
     defaultFor: (tag: string) => `First asked for ${tag}`,
     noPeople: "Nobody has an expertise tag yet. Add a person to start.",
@@ -393,7 +426,50 @@ export const oldRoadmapCopy = {
   bringOverHint: (cost: string, n: number) =>
     `The old Roadmap stays readable until you switch it off. Checking cost ${cost} for ${n} ${n === 1 ? "item" : "items"}.`,
   bringOverButton: "Bring them over",
-  bringOverLater: "Comes in the cut-over",
+  /** The copy into the Hub (chunk 10a): bring over once, then refresh. */
+  copy: {
+    title: "Copy into the Hub",
+    oneWay:
+      "One-way: the old Roadmap is never changed. Items land quietly as Not started, Opportunity or Closed, with no questions or emails.",
+    notYet: "Nothing brought over yet",
+    notYetBody: "Review the dry run below, then bring the items over.",
+    bring: "Bring them over",
+    refresh: "Refresh from the old Roadmap",
+    stop: "Stop",
+    running: (done: number, total: number) => `Copying… ${done} of ${total}`,
+    lastRefreshed: (when: string) => `Last refreshed ${when}`,
+    inHub: (n: number) =>
+      n === 1
+        ? "1 item in the Hub came from the old Roadmap"
+        : `${n} items in the Hub came from the old Roadmap`,
+    counts: {
+      added: "Added",
+      updated: "Updated",
+      closed: "Closed",
+      regraded: "Re-graded",
+      cost: "Cost",
+    },
+    reused: (n: number) => `${n} grades reused from the dry run`,
+    kept: (n: number) => `${n} left as they are because the Hub has moved them on`,
+    leftOut: (n: number) => `${n} left out`,
+    notReached: (n: number) => `${n} not reached`,
+    failed: (n: number) => `${n} didn't copy`,
+    status: {
+      running: "Copying",
+      done: "Done",
+      stopped: "Stopped",
+      stopped_at_cap: "Stopped at the cost limit",
+      interrupted: "Interrupted by a restart",
+      failed: "Failed",
+    } as Record<string, string>,
+    daily: "Refreshes every day just after midnight UTC.",
+    manualOnly: "Refreshes only when someone presses Refresh.",
+    limit: (cap: string) => `Each refresh stops at ${cap} of checking cost.`,
+    startFailed: "That didn't start.",
+    busy: "A copy is already running.",
+  },
+  openOld: "Open the old Roadmap",
+  fromOld: (code: string) => `From the old Roadmap · ${code}`,
 };
 
 /** Old Roadmap stage words, as the old Roadmap showed them. */
@@ -419,6 +495,9 @@ export const oldPlanStageLabel: Record<string, string> = {
 
 /** "$3.10": cents always shown, so small costs don't read as nothing. */
 export const usd = (n: number) => `$${(Number.isFinite(n) ? n : 0).toFixed(2)}`;
+
+/** Like usd, but a real cost under a cent reads "under $0.01", not "$0.00". */
+export const usdSmall = (n: number) => (n > 0 && n < 0.01 ? "under $0.01" : usd(n));
 
 /**
  * Hub Home: capture, what was understood, and My ideas (chunk 04; ideas only since plan HP10). Canvas boards "Home"
@@ -464,16 +543,29 @@ export const homeCopy = {
   unlink: "Unlink",
   notRelated: "Not related",
   linkFailed: "Couldn't link it. Try again.",
-  interviewLead:
-    "An interview helps turn this into an Opportunity. I'll ask one question at a time and look things up myself first. You can stop and come back any time.",
-  startInterview: "Start the interview",
-  startInterviewNow: "Start the interview now",
-  saveForLater: "Save it for later",
-  savedForLater:
-    "Saved. It's in My ideas as Not started, and nothing is asked until you start its interview.",
   actionFailed: "Couldn't do that. Try again.",
-  interviewsSoon:
-    "Interviews come soon. This idea is now In interview, and it'll be first in line when they arrive.",
+  /** The first reply after a capture (canvas: Ideas · capture). */
+  reply: "The Hub's reply",
+  savedAsYourIdea: "saved as your idea",
+  change: "Change",
+  done: "Done",
+  looking: "Looking into it: usage, tickets and earlier ideas. This can take a minute.",
+  found: "What I found",
+  attach: "Attach a file",
+  similarSame: (who: string, when: string) => `${who} raised something like this on ${when}:`,
+  linkedUndo: "Linked as evidence.",
+  undo: "Undo",
+  knows: "People who know this:",
+  oneThing: (i: number, n: number) =>
+    n > i ? `One thing I can't look up · ${i} of about ${n}` : "One thing I can't look up",
+  passToName: (name: string) => `Pass to ${name}`,
+  notNow: "Not now? It waits in My ideas and asks nothing.",
+  needsType: "Pick a type, and I'll look into it.",
+  stopped: "I couldn't finish looking into it just now.",
+  carryOn: "Carry on in the idea",
+  answeredSoFar: (n: number) => (n === 1 ? "1 question answered" : `${n} questions answered`),
+  earlierToday: "Earlier today",
+  open: "Open",
   /** An idea's state (plan HP10). */
   state: {
     not_started: "Not started",
@@ -504,8 +596,36 @@ export const homeCopy = {
   noMatch: (q: string) => `No ideas match "${q}".`,
 };
 
+/** Home's side column: what moved while you were away, and what waits on you. */
+export const sinceCopy = {
+  label: "What moved without you",
+  title: "Without you",
+  fresh: (n: number) => `${n} new`,
+  since: (day: string) => `Since ${day}`,
+  thisWeek: "Earlier this week",
+  lastWeek: "Last week",
+  older: "Older",
+  quiet: "Nothing has moved on your ideas yet.",
+  needsYou: (n: number) =>
+    n === 1 ? "1 thing only you can answer" : `${n} things only you can answer`,
+  needsYouNone: "Nothing only you can answer",
+  needsYouNoneHint: "Questions passed to you land in Needs you.",
+  open: "Open",
+};
+
+/** "Tuesday" within the last week, otherwise "2 Dec". */
+export const dayName = (iso: string, now = new Date()): string => {
+  const d = new Date(iso);
+  const days = (now.getTime() - d.getTime()) / 86400000;
+  if (d.toDateString() === now.toDateString())
+    return d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  if (days < 6.5) return d.toLocaleDateString("en-GB", { weekday: "long" });
+  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+};
+
 /** An idea's own page (chunk 04). */
 export const ideaCopy = {
+  openOpportunity: (code: string) => `Open ${code} on the Roadmap`,
   back: "All ideas",
   theirWords: "In your words",
   spokenNote: "Spoken, then turned into text",
@@ -517,6 +637,19 @@ export const ideaCopy = {
   noSimilar: "No earlier ideas look similar.",
   notFound: "We couldn't find that idea.",
   loadFailed: "Couldn't load this idea.",
+  /** The idea page as one conversation (canvas: Ideas · interview open). */
+  cardSoFar: "The card so far",
+  /** The header button that opens the idea's words, what it understood, its pieces, what's linked
+   * and what looks similar. Short; the counts only when there is something to count. */
+  details: "Details",
+  detailsCounts: (linked: number, similar: number) =>
+    [linked ? `${linked} linked` : null, similar ? `${similar} similar` : null]
+      .filter(Boolean)
+      .join(" · "),
+  hideDetails: "Hide details",
+  more: "More",
+  detailsTitle: "The idea's details",
+  pieces: "Pieces and evidence",
 };
 
 /**
@@ -637,30 +770,73 @@ export const piecesCopy = {
 /** The Idea agent's interview on the Opportunity case (chunk 06). */
 export const interviewCopy = {
   title: "Interview",
-  intro: "One question at a time, until the Opportunity case is clear.",
+  conversation: "Interview with the Hub's agents",
   working:
     "Looking into what's already known, then picking the next question. This can take a minute.",
-  why: "Why we're asking",
-  found: "What research found",
-  confirm: "Does this hold for your idea?",
-  answerLabel: "Your answer",
-  answerPlaceholder: "In your own words",
-  quickPicks: "Or start from one of these",
+  whyAsking: "Why I'm asking:",
+  toSettle: "to settle",
+  found: "Looked it up first",
+  somethingElse: "Something else…",
+  answerLabel: "Answer in your own words",
+  answerPlaceholder: "Or answer in your own words",
   answer: "Answer",
   notSure: "Not sure",
   notSureNote: "Anything you do know? (optional)",
   notSureSend: "Send",
   cancel: "Cancel",
   skip: "Skip",
+  skipHint: "Skip, and I'll ask the next one",
   sent: "Answer saved",
   failed: "That didn't go through. Try again.",
   locked: (name: string) => `${name} is complete: every required check has evidence.`,
-  progress: (met: number, checks: number) => `${met} of ${checks} checks met`,
+  /** A section locked while another is still to come. */
+  lockedNext: (name: string, next: string) => `${name} is complete. Next: ${next}`,
+  /** The closing card once the idea is an Opportunity. */
+  allLocked: "Every needed part is locked",
+  nowOpportunity: "Your idea is now an Opportunity:",
+  youChooseLeader: "Next: you choose its leader.",
+  theyChooseLeader: (name: string) => `Next: ${name} chooses its leader.`,
+  someoneChoosesLeader: "Next: the person Settings › Decisions names chooses its leader.",
+  ledBy: (name: string) => `Led by ${name}.`,
+  rowNowOpens: "Its row in the list now opens the Opportunity. The interview stays one click away.",
+  openOpportunity: (code: string) => `Open ${code}`,
+  /** The quiet progress line [FP-2438]. */
+  progress: (met: number, checks: number, piece = "Problem & evidence") =>
+    `${piece}: ${met} of ${checks} settled`,
+  /** Chunk 09: what comes after this piece locks. */
+  thenNext: (piece: string) => `then ${piece}`,
+  /** A divider in the conversation where the interview moves to another piece. */
+  pieceDivider: (piece: string) => piece,
+  /** Conflicts with the strategy (chunk 09): the interview never argues them. */
+  conflictAsked: (owner: string, statement: string, ago: string) =>
+    `Asked ${owner} whether this goes against “${statement}” · waiting ${ago}`,
+  conflictNotFiled: (statement: string) =>
+    `This seems to go against “${statement}”. It waits for the strategy owner, who doesn't have the Hub yet.`,
+  conflictAnswered: (owner: string) => `${owner} decided:`,
+  conflictUndecided: (owner: string) =>
+    `${owner} hasn't decided yet. This check waits for their decision.`,
+  conflictWithdrawn: "The strategy changed, so the question was put away.",
+  strategyOwner: "the strategy owner",
+  productOwner: "the product owner",
+  waitingOnStrategy: (owner: string) =>
+    `Waiting for ${owner}. Nothing is needed from you until they answer.`,
+  more: (n: number) => (n === 1 ? "about 1 more question" : `about ${n} more questions`),
   nothingYet: "No question right now. Start again to look for what's still missing.",
   stoppedFailed: "The last pass stopped before it could ask anything.",
   stoppedBudget: "The last pass hit its spending limit before it could ask anything.",
   startAgain: "Start again",
-  earlier: (n: number) => `Earlier questions (${n})`,
+  sentIdea: (iso: string, now = new Date()) => {
+    const d = new Date(iso);
+    const time = d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+    const day =
+      d.toDateString() === now.toDateString()
+        ? "Today"
+        : d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+    return `${day}, ${time} · you sent this idea`;
+  },
+  lookedUp: "Looked it up:",
+  you: "You",
+  answeredBy: (name: string) => `${name} answered`,
   status: {
     answered: "Answered",
     not_sure: "Not sure",
@@ -668,5 +844,422 @@ export const interviewCopy = {
     withdrawn: "No longer needed",
     asked: "Waiting",
   } as Record<string, string>,
-  researchTitle: "Found without asking you",
+  passedTo: (name: string, ago: string) => `Passed to ${name} · waiting ${ago}`,
+  notStarted: "Not started: nothing is being asked about this idea.",
+  lookIntoIt: "Look into it now",
+  lookIntoItHint: "I'll research it first and ask only what I can't look up.",
+  needsType: "Pick a type for this idea, and I'll start looking into it.",
+  /** The side panel: what the product owner will read. */
+  caseTitle: "Problem & evidence so far",
+  caseNotYet: "What the product owner will read. Its checks appear once the interview starts.",
+  pieceTitle: (piece: string) => `${piece} so far`,
+  pieceIntro: (n: number) => `It locks by itself when all ${n} are settled.`,
+  afterLock: (pieces: string[]) =>
+    `Once this locks, ${pieces.join(" and ")} ${pieces.length === 1 ? "is" : "are"} next.`,
+  caseIntro: (n: number) =>
+    `What the product owner will read. It locks by itself when all ${n} are settled.`,
+  caseLocked: "Locked. This is what the product owner reads.",
+  caseMark: { met: "Met", partly_met: "Partly met", asking: "Asking now", open: "Open" },
+  asking: "Asking now",
+  withSomeone: (name: string) => `With ${name}`,
+  byYou: "you",
+};
+
+/** Passing questions and Needs you (chunk 07). */
+export const needsYouCopy = {
+  title: "Needs you",
+  of: (i: number, n: number) => `${i} of ${n} only you can answer`,
+  aboutSeconds: (s: number) => `About ${s} seconds`,
+  skipNext: "Skip to the next",
+  ideaLine: (owner: string, piece: string, checks: string) =>
+    `${owner}'s idea · ${piece}${checks ? `, ${checks}` : ""}`,
+  passedAgo: (ago: string) => `passed ${ago}`,
+  sentBackAgo: (ago: string) => `sent back ${ago}`,
+  whyAsking: "Why I'm asking",
+  found: "Looked it up first",
+  somethingElse: "Something else…",
+  passOn: "Pass on…",
+  sendBack: (name: string) => `Send back to ${name}`,
+  notSure: "Not sure",
+  notSureNote: "Anything you do know? (optional)",
+  ownWords: "Or answer in your own words",
+  send: "Send",
+  cancel: "Cancel",
+  willSee: (owner: string) => `${owner} will see:`,
+  next: (text: string) => `Next: ${text}`,
+  thenClear: "Then you're all clear.",
+  lastOne: "This is the last one. After it, you're all clear.",
+  allClear: "You're all clear",
+  allClearWhat: "Nothing is waiting on you. When someone passes you a question, it lands here.",
+  cardSoFar: "The card so far",
+  openIdea: "Open the idea",
+  yourQuestion: "your question",
+  notStarted: (names: string) => `Not yet: ${names}`,
+  related: "From the interview, about this",
+  updates: "Updates",
+  noUpdates: "No updates yet.",
+  markRead: "Mark all read",
+  dailyEmail: "A daily email lists what's waiting, on days something is.",
+  loadFailed: "Needs you didn't load.",
+  retry: "Try again",
+  loading: "Loading what's waiting on you…",
+  failed: "That didn't go through. Try again.",
+  thanks: "Thanks. That's on its way to the idea's owner.",
+  queue: "Waiting on you",
+  sentBackBadge: "Sent back",
+  verdict: { met: "Met", partly_met: "Partly met", missing: "Open" } as Record<string, string>,
+  someone: "Someone",
+  afterAnswer: "After you answer: ",
+  pickLeaderNext: (code: string) => `pick a leader for ${code}`,
+  opensHere: " opens here.",
+  evidence: "Evidence",
+  answersSoFar: "Answers so far",
+  overview: {
+    waiting: (n: number) => `${n} waiting on you · newest first`,
+    passedToYou: "Questions passed to you",
+    sentBackToYou: "Sent back to you",
+    interviews: "Interviews for your expertise",
+    interviewsWhat: "Interviews sent to you for what you know will land here.",
+    decisions: "Decisions",
+    passedBy: (name: string) => `${name} passed you a question`,
+    sentBackBy: (name: string) => `${name} sent back the question you passed them`,
+    you: "you",
+    settles: (checks: string) => `Settles: ${checks}`,
+    passedTimes: (n: number) => (n === 2 ? "Passed twice" : `Passed ${n} times`),
+    answerOrPass: "Answer it, or pass it on",
+    locked: "Every piece is locked",
+  },
+  bet: {
+    title: "Outside the strategy bets",
+    question: (idea: string) =>
+      `"${idea}" doesn't name a strategy bet. Accept it as worth doing outside the bets?`,
+    why: (owner: string) => `${owner}'s reason:`,
+    theOwner: "The idea's owner",
+    accept: "Accept: worth doing outside the bets",
+    decline: "Decline: it should name a bet",
+    sendDecline: "Send decline",
+    noteLabel: "Why it should name a bet (optional)",
+    notePlaceholder: "Optional: which bet it might serve, or what's missing",
+    accepted: "Accepted. The interview carries on.",
+    declined: "Declined. The owner will be asked to name a bet.",
+    failed: "Couldn't record your decision. Try again.",
+  },
+  decision: {
+    title: (code: string) => `Pick a leader for ${code}`,
+    locked: (ago: string) => `every piece locked ${ago}`,
+    open: "Open the Opportunity",
+    choose: "Choose a leader",
+    intro: "One person owns it from here: they choose how it's built and own the result.",
+    next: (name: string) =>
+      `Next, ${name} chooses how it's built. You can change the leader later.`,
+    summary: "Summary",
+    noCase: "No summary yet.",
+    documents: "PRD",
+    allLocked: "all locked",
+    someLocked: (locked: number, n: number) => `${locked} of ${n} locked`,
+    row: (met: number, total: number, date: string | null) =>
+      date ? `${met} of ${total} · ${date}` : `${met} of ${total}`,
+    gone: "This decision isn't waiting on you any more.",
+    lockedLabel: "Locked",
+    openLabel: "Open",
+  },
+  ago: (iso: string | null, now = Date.now()) => {
+    if (!iso) return "";
+    const mins = Math.max(0, Math.round((now - new Date(iso).getTime()) / 60000));
+    if (mins < 1) return "just now";
+    if (mins < 60) return `${mins} min ago`;
+    const h = Math.round(mins / 60);
+    if (h < 24) return `${h} h ago`;
+    const d = Math.round(h / 24);
+    return d === 1 ? "1 day ago" : `${d} days ago`;
+  },
+  pass: {
+    title: "Pass this question",
+    titleOn: "Pass it on",
+    to: "Pass to",
+    pick: "Pick someone",
+    suggested: "Suggested",
+    everyone: "Everyone else",
+    tagged: (tags: string[]) => `Tagged ${tags.join(", ")}`,
+    countsAll: "their answer settles it",
+    countsSome: "their answer settles part of it",
+    countsNone: "you'll confirm their answer",
+    note: "Why them, or what to look at (optional)",
+    send: "Pass it",
+    sent: (name: string) => `Passed to ${name}`,
+    nobody: "Nobody else can see the Product Hub yet, so there's no one to pass it to.",
+    loading: "Loading people…",
+  },
+  sendBackDialog: {
+    title: (name: string) => `Send it back to ${name}`,
+    reason: "Why it isn't yours, or who might know (optional)",
+    send: "Send it back",
+    sent: (name: string) => `Sent back to ${name}`,
+  },
+  idea: {
+    passTo: "Pass to…",
+    passFirst: "This was asked before. Someone else may know it better.",
+    out: "With someone else",
+    withWhom: (name: string, ago: string) => `With ${name} · ${ago}`,
+    sentBack: "Sent back to you",
+    passAgain: "Pass to someone else",
+    answerHere: "Answer it",
+    stuck: "Asked twice, still open",
+    stuckWhat: "These checks wait for someone who knows. Pass each to them.",
+    answeredBy: (name: string) => `Answered by ${name}`,
+  },
+};
+
+/** The Hub's Roadmap: Opportunities, their case, leader and documents (chunk 08). */
+export const roadmapCopy = {
+  title: "Roadmap",
+  loading: "Loading the Roadmap…",
+  failed: "The Roadmap didn't load.",
+  retry: "Try again",
+  oldRoadmap: "Open the old Roadmap",
+  /** The Opportunities list in the left panel. */
+  panel: {
+    title: "Opportunities",
+    noLeader: "no leader yet",
+    pieces: (locked: number, needed: number) => `${locked}/${needed} PRD sections locked`,
+    none: "No Opportunities yet. An idea becomes one once every piece its type needs is agreed.",
+  },
+  toolbar: {
+    show: "Show",
+    filters: "Filters",
+    mine: "Mine",
+    anyone: "Anyone's",
+    ledByMe: "Led by me",
+    area: "Area",
+    anyArea: "Any area",
+    clear: "Clear filters",
+    filtersSet: (n: number) => (n === 1 ? "Filters, 1 set" : `Filters, ${n} set`),
+  },
+  filters: {
+    active: "Active",
+    needsLeader: "Needs a leader",
+    revisiting: "Being revisited",
+    all: "All",
+    anyType: "Any type",
+    anyLeader: "Any leader",
+    noLeader: "No leader yet",
+    search: "Search Opportunities",
+  },
+  columns: {
+    code: "ID",
+    title: "Opportunity",
+    type: "Type",
+    status: "Status",
+    pieces: "PRD",
+    leader: "Leader",
+    updated: "Updated",
+  },
+  status: {
+    needs_leader: "Needs a leader",
+    led: "Led",
+    revisiting: "Being revisited",
+  } as Record<string, string>,
+  piecesAria: (locked: number, needed: number) => `${locked} of ${needed} PRD sections locked`,
+  footer: (shown: number, total: number) =>
+    `${shown} of ${total} · ideas still in interview stay in Ideas and Needs you`,
+  noMatch: "No Opportunity matches these filters.",
+  preview: {
+    openFull: "Open full page",
+    close: "Close",
+  },
+  back: "Roadmap",
+  summary: "Summary",
+  noCase: "The case hasn't been written down yet.",
+  shapedBy: (people: string, answers: number, days: number | null) =>
+    [
+      `Shaped by ${people}`,
+      answers === 1 ? "1 answer" : `${answers} answers`,
+      days === null
+        ? null
+        : `${days === 1 ? "1 day" : `${days} days`} from first message to locked case`,
+    ]
+      .filter(Boolean)
+      .join(" · "),
+  raisedIt: "raised it",
+  thanksTo: "Thanks to",
+  view: {
+    locked: "Locked",
+    open: "Open",
+    whyWeBelieve: "Why we believe it",
+    analytics: "from analytics",
+    tickets: "support tickets",
+    raised: "people raised it on their own",
+    documents: "Documents",
+    allLocked: "all locked",
+    someLocked: (locked: number, n: number) => `${locked} of ${n} locked`,
+    downloadAll: "Download all (.md, .pdf)",
+    evidence: "Evidence",
+    linkedIdeas: "Linked ideas",
+    hypothesis: "Hypothesis",
+    hypothesisWhat:
+      "What we believe it will change, and how we'll know, isn't recorded in the Hub yet.",
+    idea: "idea",
+    answers: "answers",
+    nobodyYet: "Nobody yet.",
+  },
+  leader: {
+    needs: "Needs a leader",
+    /** The one line at the top of the right column. */
+    needsSuggested: (name: string) => `Needs a leader · Suggested: ${name}`,
+    makeLeader: "Make leader",
+    chooseOther: "Choose someone else",
+    chooseOtherTitle: "Choose a leader",
+    close: "Close",
+    choose: "Choose a leader",
+    make: (name: string) => `Make ${name} the leader`,
+    someoneElse: "Someone else…",
+    intro: "One person owns it from here: they choose how it's built and own the result.",
+    nextNamed: (name: string) =>
+      `Next: ${name} chooses how it's built. You can change the leader later.`,
+    suggested: (name: string, why: string | null) =>
+      why ? `Suggested: ${name}, who ${why}.` : `Suggested: ${name}.`,
+    suggestedFrom: "Suggested from who raised it and who answered",
+    others: "Everyone else with the Product Hub",
+    next: "The leader chooses how it's built and owns the result. They'll be told.",
+    led: (name: string) => `Led by ${name}`,
+    chosenBy: (name: string, date: string | null) =>
+      date ? `Chosen by ${name} on ${date}` : `Chosen by ${name}`,
+    change: "Change leader",
+    changeShort: "Change",
+    cancel: "Cancel",
+    waiting: (name: string | null) =>
+      name
+        ? `Waiting for ${name} to choose its leader.`
+        : "Waiting for someone to choose its leader.",
+    why: {
+      idea_owner:
+        "You're choosing because it's your idea. Settings can hand this decision to the product owner.",
+      product_owner: "You're choosing because you're the product owner (Settings › Decisions).",
+      person: "You're choosing because Settings names you for this decision.",
+    } as Record<string, string>,
+    asBackup: "You're the backup: the person who chooses hasn't, so you can.",
+    done: (name: string) => `${name} leads it now`,
+    failed: "The leader wasn't saved.",
+    loading: "Loading people…",
+    nobody: "Nobody else can see the Product Hub yet, so there's no one to choose.",
+  },
+  /** The one PRD document: the interviewed pieces are its sections. */
+  prd: {
+    title: "PRD",
+    sections: (locked: number, n: number) =>
+      locked === n
+        ? n === 1
+          ? "1 section, locked"
+          : `all ${n} sections locked`
+        : `${locked} of ${n} sections locked`,
+    row: (met: number, total: number, date: string | null) =>
+      date ? `${met} of ${total} · locked ${date}` : `${met} of ${total} · still open`,
+    show: "Read the PRD",
+    hide: "Hide the PRD",
+    openFull: "Open full page",
+    loading: "Loading the PRD…",
+    failed: "The PRD didn't load.",
+    none: "Nothing written yet.",
+    adding: "Adding…",
+    added: (label: string) => `${label} added. Its interview starts on the idea page.`,
+    addedNotStarted: (label: string) => `${label} added. Start its interview from the idea page.`,
+    addFailed: "That section wasn't added. Try again.",
+    addHint:
+      "Optional for this type of idea. Adding it starts an interview on it; the idea stays an Opportunity on the Roadmap.",
+    optional: "optional",
+  },
+  documents: {
+    title: "Documents",
+    hint: (n: number) =>
+      n === 1
+        ? "locked, read only if you need the detail"
+        : `all ${n} locked, read only if you need the detail`,
+    hintSome: (locked: number, n: number) => `${locked} of ${n} locked`,
+    row: (met: number, total: number, date: string | null) =>
+      date ? `${met} of ${total} · locked ${date}` : `${met} of ${total} · still open`,
+  },
+  decisions: {
+    title: "Latest decisions",
+    log: "Decision log",
+    all: (n: number) => `All ${n} answers`,
+    fewer: "Show fewer",
+    none: "No answers recorded yet.",
+  },
+  history: {
+    generated: "Became an Opportunity",
+    moved_back: "A piece was reopened; back in interview",
+    returned: "Locked again; an Opportunity again",
+    leader_chosen: "Leader chosen",
+    leader_changed: "Leader changed",
+  } as Record<string, string>,
+  notFound: "This Opportunity isn't on the Roadmap.",
+  doc: {
+    download: "Download",
+    copyForClaude: "Copy for Claude Code",
+    copied: "Copied. Paste it into Claude Code.",
+    copyFailed: "Couldn't copy. Download it instead.",
+    reopen: "Reopen…",
+    onThisPage: "On this page",
+    checks: "Checks",
+    howWritten: "How it was written",
+    howWrittenBody: (met: number, total: number, version: number) =>
+      `Written from answers and sources in the interview. ${met} of ${total} checks met, against version ${version} of this piece's checks.`,
+    optional: "optional",
+    nothing: "Nothing recorded yet.",
+    lockedOn: (date: string | null) => (date ? `Locked ${date}` : "Locked"),
+    stillOpen: "Still open",
+    metaShort: (met: number, total: number, version: number) =>
+      `${met} of ${total} checks met · version ${version} of its checks`,
+    compare: "Compare versions",
+    reopenNote:
+      "Reopening a piece moves the Opportunity back into interview until every piece locks again.",
+    loading: "Loading the document…",
+    failed: "The document didn't load.",
+    claudePromptPrd: (code: string, title: string, markdown: string) =>
+      `This is the PRD for ${code} "${title}" from Ally's Product Hub. Read it before you plan the work; don't copy it into the repository.\n\n${markdown}`,
+    claudePrompt: (code: string, title: string, piece: string, markdown: string) =>
+      `This is the ${piece} for ${code} "${title}" from Ally's Product Hub. Read it before you plan the work; don't copy it into the repository.\n\n${markdown}`,
+  },
+  verdict: { met: "Met", partly_met: "Partly met", missing: "Missing" } as Record<string, string>,
+};
+
+/** The left panel's one list under "Roadmap": a view-and-search field, then rows of one style. */
+export const listCopy = {
+  heading: "Roadmap",
+  field: "Roadmap view and search",
+  placeholder: "Type to search, or pick a view",
+  hint: "Typing filters this list and searches titles in the view you pick.",
+  groups: { yours: "Yours", everyone: "Everyone" },
+  views: {
+    mine: "Mine",
+    waiting: "Waiting on you",
+    ledByMe: "Led by me",
+    all: "All Opportunities",
+    needsLeader: "Needs a leader",
+    closed: "Closed",
+  } as Record<string, string>,
+  waitingDot: "Waiting on you",
+  notStarted: "Not started",
+  inInterview: (locked: number, needed: number) =>
+    needed ? `In interview · ${locked} of ${needed}` : "In interview",
+  needsLeader: (code: string) => `${code} · Needs a leader`,
+  ledByYou: (code: string) => `${code} · Led by you`,
+  ledBy: (code: string, name: string | null) => `${code} · Led by ${name ?? "someone"}`,
+  revisiting: (code: string) => `${code} · Being revisited`,
+  closed: "Closed",
+  raisedBy: (name: string | null) => `raised by ${name ?? "someone"}`,
+  noViewMatch: "No view matches. Press Enter to search the current view.",
+  empty: {
+    mine: "Nothing yet. Ideas you raise and Opportunities you lead show here.",
+    waiting: "Nothing waits on you.",
+    ledByMe: "You don't lead an Opportunity yet.",
+    all: "No Opportunities yet.",
+    needsLeader: "Every Opportunity has a leader.",
+    closed: "No closed ideas.",
+  } as Record<string, string>,
+  noMatch: (q: string) => `Nothing in this view matches "${q}".`,
+  failed: "Couldn't load the list.",
+  retry: "Retry",
+  howDecided: "How it was decided ›",
+  fromInterview: "From the interview ›",
 };

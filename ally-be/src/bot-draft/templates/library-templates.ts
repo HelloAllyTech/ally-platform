@@ -45,6 +45,11 @@ export interface LibraryTemplate {
   suggestedQuestions: string[];
   declineText: string;
   documents: LibraryTemplateDocument[];
+  /**
+   * SS1 S1: the titles of the documents the assistant reads on every answer (at most 3). Set only
+   * on a session version (v3), served while guided sessions are on.
+   */
+  alwaysRead?: string[];
 }
 
 // ---- Single-session templates (SSI) -----------------------------------------------------------
@@ -60,7 +65,7 @@ const SSI_REVIEW =
   '[Ask your clinical reviewer to check this guide and change anything that doesn’t fit the people you serve. Then write their name and the date here.]';
 
 /** "About this session": what it is and isn't, where it comes from, and privacy (the owner checks it). */
-const ssiAbout = (o: {
+export const ssiAbout = (o: {
   title: string;
   what: string;
   forWhom: string;
@@ -88,7 +93,7 @@ const ssiAbout = (o: {
 });
 
 /** "Getting help": a person to talk to, the crisis path and what else the organisation offers. */
-const ssiGettingHelp = (o: {
+export const ssiGettingHelp = (o: {
   talk: string;
   unsafe?: string;
 }): LibraryTemplateDocument => ({
@@ -111,11 +116,11 @@ const ssiGettingHelp = (o: {
   ].join('\n'),
 });
 
-const SSI_TALK =
+export const SSI_TALK =
   'Ask the bot for the support contacts, or for a call from [support person or team]. You choose whether to ask. No one is contacted without your yes.';
 
 /** The same lines for every SSI assistant, on top of the Mental health safety pack. */
-const SSI_RULES = [
+export const SSI_RULES = [
   "Don't diagnose, or say someone has a condition.",
   "Don't give advice about medicines, doses or treatment.",
   "Don't give a step, an idea or a fact that isn't in the session guide.",
