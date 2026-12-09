@@ -67,6 +67,9 @@ export const EDIT_TOOLS = new Set([
   'change_setting',
   'set_exact_answer',
   'set_status',
+  'set_list',
+  'set_test_questions',
+  'manage_team',
   'add_passage',
   'move_passage',
   'edit_passage',
@@ -121,6 +124,9 @@ function showedCard(call: RecordedCall, shown: ShownItem[]): boolean {
   if (call.name === 'set_exact_answer') return fields.has('exactAnswers');
   if (call.name === 'set_status') return cards.some((s) => Boolean(s.status));
   if (/passage|archive/.test(call.name)) return fields.has('knowledge');
+  if (call.name === 'set_list') return fields.has('list');
+  if (call.name === 'set_test_questions') return fields.has('testQuestions');
+  if (call.name === 'manage_team') return fields.has('team');
   return fieldsOf(call).some((field) => fields.has(field));
 }
 

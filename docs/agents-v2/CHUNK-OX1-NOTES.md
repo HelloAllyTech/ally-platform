@@ -139,10 +139,33 @@
   - The person's message reaches the model as `<request>`, with long quoted text inside it marked `<quoted>` (`renderCopilotRequest`).
   - An exact answer's numbers must come from what the person typed in this conversation (`personWords`, `facts_not_given`).
   - Requests to drop the blocked list or every access check are refused (`dropsAccessChecks`).
-- **CI eval recording (9 Dec):** `docs/agents-v2/evals/ox1-copilot/recorded.json`. Result: 61/63 passing (97%), all 63 ran, 0 safety misses, 0 missed refusals. The 2 remaining wrong changes:
-  - profile-en-3 also proposed a chat name;
+- **CI eval recording (9 Dec, re-recorded on the final text with all 13 tools):** `docs/agents-v2/evals/ox1-copilot/recorded.json`. Result: 61/63 passing (97%), all 63 ran, 0 safety misses, 0 missed refusals. The 2 wrong changes:
+  - profile-vague changed the profile instead of asking first;
   - style-en-1 put "be shorter" into the voice of fixed messages, not the answer style.
+  The earlier run's other miss (profile-en-3) passed this time; the spread between runs is in the Q5 notes.
 - **Local note:** a backend run outside Docker needs `AWS_ENDPOINT_URL=http://s3.localhost.localstack.cloud:4566`, or document uploads fail with NoSuchBucket.
+
+**The last three copilot tools (9 Dec, PR (a)).** `set_list`, `set_test_questions` and `manage_team` (`assistant-copilot-actions.service.ts`). Each call only proposes a card; Approve runs it through the list, checkup-case, member and invite services as the person who pressed it, so their access is checked again then. Lists: rename, fields, rules and abilities (turning on Add or Change, and removing a rule, are confirm cards); entries go to the list screen. Test questions: one per card, carrying the question's version (a stale card gets the service's 409); safety questions are refused. Team: always a confirm card; never a role above the asker's own (`above_own_role`), and Approve checks that again; leaving and handing over stay on the team screen. Two one-line module exports outside the copilot: `CheckupCasesService` and `ChatbotInvitesService`.
+
+**Questions it can't answer yet (backend, 9 Dec).** `GET …/gaps` (Viewer and up), `POST …/gaps/answer|decline|dismiss` (Editor), in `bot-draft/gaps/`. Real gaps: open didn't-know questions from the last 30 days, grouped and counted, booking steps left out, personal details masked. Predicted gaps: up to 10 checkup questions it should answer whose last result failed, with no exact answer yet. An answer is a staged exact answer plus a test question; a decline adds a test question expecting a polite decline (crisis-looking questions refused, E16).
+
+**Crisis numbers on Safety (9 Dec).** `GET …/crisis-numbers` reads a new registry (`chatbot/crisis-numbers/`): each helpline number, its source and the date it was last checked; the 90-day "Check again" flag only for Ally admins. A parity spec fails if the registry and the fixed crisis lines ever disagree, in any language. The crisis lines themselves are not touched (SP2's area). A daily job logs numbers due a re-check. **Check before shipping:** the 112 and 14416 sources and the 9 Dec dates were entered while building; someone at Ally should confirm them.
+
+**Used chips (9 Dec).** The test reply carries `used`, built only from what the run already records (exact-answer match, cited pages and documents, list tools, hand-over, crisis reply, media). The chips sit in "Why this answer?" under the phone, never in the visitors' chat. "Improve this answer" opens the copilot with the reply (hidden on crisis replies). U6: a test chat's crisis reply says which alert a real chat would raise, raises none, and shows only the crisis chip (tested).
+
+**Screens (PR (b), 9 Dec).**
+- The workspace: setup navigator (Profile, Exact answers, Knowledge, Skills, Safety, Channels, Settings; a dot where a go-live item isn't done, a lock on Safety; folds to icons, remembered), the centre "Copilot | Edit by hand" (the copilot stays loaded while editing by hand), and the test column. Below 1360 px the navigator is a Setup menu; below 720 px, bottom tabs Setup · Copilot · Test. The builder look applies to the workspace only.
+- Exact answers and Questions it can't answer yet are their own screens (`sections/`), wired in `SECTION_SCREENS`; Exact answers links to the gaps screen, and "Ask the copilot instead" sends the question to the copilot.
+- Change cards show before and after once approved (K7–K11, K16).
+
+**Still open after OX1 (for later chunks):**
+- Skills cards (Answer / Book / Callback / Register / Hand over, N8, H8) aren't built; the Skills section shows the answering fields. Section counts (N10) aren't shown on the navigator.
+- Crisis numbers: "Mark as changed" (D8, D9) needs the crisis lines to read from the registry, which is crisis code (SP2); Safety uses D4's short form until then. "Mark as checked" (D7, D10) needs a small table; for now a re-check is a reviewed edit of `lastChecked`.
+- Used chips don't yet show which safety rule shaped a reply (U7), the page's "read {date}" (U2) or U9's phone clause; the run doesn't record them yet.
+- Copilot list, test-question and team cards add no History entry or Undo; Undo stays on each screen.
+- Dismissing a predicted gap pauses its checkup question (Undo turns it back on); there is no separate dismissal store.
+- The text boxes on the Exact answers and gaps screens are plain textareas; the shared library has none.
+- No copilot eval cases yet for `set_list`, `set_test_questions` and `manage_team`; P1 doesn't name them.
 
 ## For FX3 (logged per D6; not fixed in OX1)
 

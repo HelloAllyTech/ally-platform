@@ -72,6 +72,11 @@ import {
   AssistantCopilotInterviewService,
   interviewTag,
 } from './assistant-copilot-interview.service';
+import {
+  ActionTool,
+  AssistantCopilotActionsService,
+  PendingAction,
+} from './assistant-copilot-actions.service';
 
 /** What a turn's tools run with. Fixed for the turn. */
 export interface CopilotToolContext {
@@ -123,6 +128,8 @@ export interface PendingConfirmation {
   kind?: 'change' | 'confirm';
   /** OX1 set_status: pause or resume (D8). Applied through the screen's own switch. */
   status?: 'paused' | 'live';
+  /** OX1 P1a: a list, test-question or team change, run on Approve through the screen's service. */
+  action?: PendingAction;
 }
 
 // OX1: exact answers change one at a time, through set_exact_answer, never as a whole list.
@@ -573,6 +580,8 @@ export class AssistantCopilotToolsService {
     @Optional() private readonly interview?: AssistantCopilotInterviewService,
     // OX1 E16: a crisis message is refused when proposed, not only when approved.
     @Optional() private readonly exactAnswers?: ChatbotExactAnswersService,
+    // OX1 P1a: set_list, set_test_questions and manage_team. Optional for specs.
+    @Optional() private readonly actions?: AssistantCopilotActionsService,
   ) {}
 
   /** Whether this assistant has the knowledge book on (the K10 tools are offered only then). */
@@ -617,6 +626,7 @@ export class AssistantCopilotToolsService {
       OFFER_TRY_IT,
       OPEN_GO_LIVE_STEP,
       SET_EXACT_ANSWER,
+      ...(this.actions?.definitions() ?? []),
       REFUSE,
       OPEN_SCREEN,
       ...knowledge,
@@ -737,6 +747,10 @@ export class AssistantCopilotToolsService {
         return this.setExactAnswer(input, ctx);
       case 'set_status':
         return this.proposeStatus(input, ctx);
+      case 'set_list':
+      case 'set_test_questions':
+      case 'manage_team':
+        return this.actionTool(name, input, ctx);
       case 'set_profile':
       case 'set_answer_style':
       case 'set_hours_and_contact':
@@ -1217,6 +1231,85 @@ export class AssistantCopilotToolsService {
       events,
       ...(endTurn ? { endTurn } : {}),
     };
+  }
+
+  /**
+   * OX1 P1a: a list, test-question or team change. Like every change it only proposes: one card,
+   * and nothing is written until the person presses Approve (the confirm service runs it).
+   */
+  private async actionTool(
+    name: ActionTool,
+    input: Record<string, any>,
+    ctx: CopilotToolContext,
+  ): Promise<AgentToolOutcome> {
+    if (input.chatbotId && String(input.chatbotId) !== ctx.chatbotId) {
+      return {
+        modelResult: {
+          ok: false,
+          error: 'other_assistant',
+          message: 'You can only change the good bot this chat is about.',
+        },
+        summary: 'Not changed: another good bot',
+      };
+    }
+    if (!this.actions) {
+      return {
+        modelResult: {
+          ok: false,
+          error: 'unknown_tool',
+          message: `No tool ${name}.`,
+        },
+        summary: `Unknown tool ${name}`,
+      };
+    }
+    const proposal = await this.actions.propose(
+      name,
+      input,
+      ctx.chatbotId,
+      ctx.userId,
+    );
+    if ('refuse' in proposal) {
+      const refused = await this.execute(
+        'refuse',
+        { reason: proposal.refuse },
+        ctx,
+      );
+      return {
+        ...refused,
+        modelResult: {
+          ok: false,
+          error: proposal.refuse,
+          shown: true,
+          note: proposal.note,
+        },
+        summary: `Refused: ${proposal.refuse}`,
+      };
+    }
+    if (!proposal.ok) {
+      return {
+        modelResult: {
+          ok: false,
+          error: proposal.error,
+          message: proposal.message,
+        },
+        summary: `Not changed: ${clipText(proposal.message, 80)}`,
+      };
+    }
+    const pending: PendingConfirmation = {
+      id: randomUUID(),
+      field: proposal.card.field,
+      label: proposal.card.label,
+      before: proposal.card.before,
+      after: proposal.card.after,
+      reason: input.reason ? String(input.reason).slice(0, 300) : null,
+      live: true,
+      kind: proposal.card.kind,
+      action: proposal.card.action,
+      messageId: ctx.messageId,
+      requestedBy: ctx.userId,
+      at: new Date().toISOString(),
+    };
+    return this.keepCard(pending, ctx);
   }
 
   /**

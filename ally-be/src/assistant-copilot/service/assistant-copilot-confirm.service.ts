@@ -14,6 +14,7 @@ import {
   AssistantCopilotBeforeAfterService,
   BeforeAfterView,
 } from './assistant-copilot-before-after.service';
+import { AssistantCopilotActionsService } from './assistant-copilot-actions.service';
 
 /**
  * The person's answer to a confirm card (C6). Confirming writes the change through the registry
@@ -31,6 +32,8 @@ export class AssistantCopilotConfirmService {
     // OX1 §2: after Approve it tests itself. Optional for specs.
     @Optional()
     private readonly beforeAfter?: AssistantCopilotBeforeAfterService,
+    // OX1 P1a: list, test-question and team cards. Optional for specs.
+    @Optional() private readonly actions?: AssistantCopilotActionsService,
   ) {}
 
   async answer(
@@ -84,6 +87,36 @@ export class AssistantCopilotConfirmService {
               costNote: null,
               tryIt: false,
               summary: card.label,
+            },
+          }
+        : { accepted: false, change: null };
+    }
+    if (card.action) {
+      // OX1 P1a: run what the card showed through the screen's own service, as this person.
+      if (accept && !this.actions) {
+        throw new NotFoundException('That change is not available.');
+      }
+      const applied = accept
+        ? await this.actions!.apply(chatbotId, card.action, userId)
+        : null;
+      const rest = { ...pending };
+      delete rest[confirmationId];
+      await this.sessions.patchMetadata(session.id, { confirmations: rest });
+      await this.settleCard(card.messageId, confirmationId, accept, userId);
+      return applied
+        ? {
+            accepted: true,
+            change: {
+              eventId: null,
+              field: card.field,
+              label: card.label,
+              before: card.before,
+              after: card.after,
+              version: null,
+              staged: false,
+              costNote: null,
+              tryIt: false,
+              summary: applied.summary,
             },
           }
         : { accepted: false, change: null };

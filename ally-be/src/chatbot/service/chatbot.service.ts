@@ -55,6 +55,7 @@ import { ChatbotAudience } from '../entity/chatbot-audience.entity';
 import { Chatbot } from '../entity/chatbot.entity';
 import { Connector } from '../entity/connector.entity';
 import { ToolRunStatus } from '../entity/tool-run.entity';
+import { replyUsed, type ReplyUsed, type UsedToolRun } from './reply-used';
 import {
   AgentRuntimeUsed,
   ChatbotAccessMode,
@@ -210,6 +211,8 @@ export interface ChatbotTestResult {
   confirmation?: ChatbotDecision['tapDone'] & { testOnly?: string };
   /** BT1: what the tap stood for, shown as the person's message. */
   tapped?: string;
+  /** OX1 §5: what the reply used, for the staff-only "Used" chips. */
+  used?: ReplyUsed[];
 }
 
 /**
@@ -1277,7 +1280,48 @@ export class ChatbotService {
       };
     }
     if (tap) result.tapped = said;
+    result.used = await this.usedBy(id, decision, result.media ?? null);
     return result;
+  }
+
+  /**
+   * OX1 §5: what this test reply used (exact answer, pages, documents, lists, hand-over, crisis
+   * reply, media), from what the run already records. A failed lookup only drops the list chips.
+   */
+  private async usedBy(
+    chatbotId: string,
+    decision: ChatbotDecision,
+    media: PublicMedia | null,
+  ): Promise<ReplyUsed[]> {
+    let runs: UsedToolRun[] = [];
+    const listNames = new Map<string, string>();
+    const runId = decision.agent?.runId;
+    if (runId) {
+      try {
+        const rows: { tool: string }[] =
+          await this.chatbotRepository.manager.query(
+            `SELECT tool FROM tool_runs WHERE run_id = $1 AND status = $2 ORDER BY step`,
+            [runId, ToolRunStatus.OK],
+          );
+        runs = Array.isArray(rows) ? rows : [];
+        if (runs.length) {
+          const lists: { key: string; name: string }[] =
+            await this.chatbotRepository.manager.query(
+              `SELECT key, name FROM collections WHERE chatbot_id = $1`,
+              [chatbotId],
+            );
+          for (const list of Array.isArray(lists) ? lists : [])
+            listNames.set(list.key, list.name);
+        }
+      } catch {
+        runs = [];
+      }
+    }
+    return replyUsed(decision, {
+      runs,
+      listNames,
+      media: media ? { id: media.id, title: media.title } : null,
+    });
   }
 
   /**

@@ -355,6 +355,8 @@ Reply in the language the person writes to you in.
 
 ### P1a. Tool descriptions (model-facing, one line each)
 
+> **Changed after that approval, for review (9 Dec, built):** `set_list`, `set_test_questions` and `manage_team` add the sentences after their first one below. New card labels: "Rename the list "X"", "Add "Label" to X", "Change "Label" in X", "Remove "Label" from X", "Add a rule to X", "Remove a rule from X", "What the good bot may do with X"; rules read "At most N per Time", "At most N per person", "No two with the same …"; abilities read "Look up: on, Add: off, Change: off". Test questions: "Add / Change / Remove a test question". Team: "Invite x@y as Editor", "Change Asha’s role", "Remove Asha from the team".
+
 | Tool | Description |
 |---|---|
 | `set_profile` | Change its name, the name it uses in chat, greeting, what it's for, or who it serves. |
@@ -363,13 +365,13 @@ Reply in the language the person writes to you in.
 | `set_hours_and_contact` | Change opening hours, closed days, the phone number or address people are given, or hand-over to a person. Keep every time exactly. |
 | `set_topics_and_rules` | Add or remove topics to avoid and the owner's own "never" rules. |
 | `edit_knowledge` | Add, edit, move or remove a passage it learned from; remove a source (asks first). |
-| `set_list` | Change a list's rules and settings (capacity, one per person, fields). Not its entries. |
+| `set_list` | Change a list’s rules and settings (capacity, one per person, fields). Not its entries: for entries use open_screen with the list. One change per call; each becomes a card. |
 | `set_chat_page` | Change the chat page: suggested questions, questions before the chat (not consent questions), quick replies, look within the presets. |
-| `set_test_questions` | Add, change or remove saved test questions. |
+| `set_test_questions` | Add, change or remove saved test questions. One question per call; each becomes a card. Safety questions stay as they are. |
 | `set_status` | Pause it, resume it, or start going live (both ask first). |
 | `set_access` | Change who can chat on the page or WhatsApp (asks first). |
 | `set_safety_settings` | Change the safety pack or privacy-and-risk settings (asks first; making them less strict is Authors only). |
-| `manage_team` | Invite someone, change a role, or remove someone (asks first). |
+| `manage_team` | Invite someone, change a role, or remove someone (asks first). Never a role above the person’s own. Leaving and handing over the good bot are on the team screen. |
 | `refuse` | Say plainly that you can't do it. `reason`: crisis_floor, locked_rule, crisis_text, terms_or_clinical, ally_admin, above_own_role, author_only_loosen, no_access, publish. |
 | `open_screen` | Open the screen where the person does it, pre-filled where possible. `screen`: one of G1–G13's screens. |
 
@@ -492,6 +494,17 @@ Say false if they ask about a different day, time, service, person, place or pri
 
 Answer only with JSON: {"match": true} or {"match": false}.
 ```
+
+## 11b. Added while building (9 Dec), for review
+
+New wording the build needed that wasn't in the approved texts. Each is marked `// COPY: needs approval` in code.
+
+- **Workspace:** "Setup" (navigator label and menu button) · "Workspace" (bottom tabs label) · "How to make changes" (label of the Copilot | Edit by hand switch) · "Nothing to set here yet."
+- **Exact answers:** "Edit" · "Write the question and the English answer first." · "Suggestions aren't available right now. You can write them yourself." · "Someone else changed exact answers just now. We loaded their version; try again." · "Couldn't save. Check your connection, then try again." · "Writing…" · "Loading" · "See questions it can't answer yet" (link to the gaps screen). E13 is split: "Delete this exact answer?" is the dialog title, the rest its explanation.
+- **Questions it can't answer yet:** the title "Questions it can't answer yet" · "Ask the copilot instead" · "Couldn't do that. Check your connection, then try again." Q3 reads "Asked once / Asked {n} times in the last 30 days".
+- **Before and after:** "Testing questions on your working copy…" (no count yet) · "New question for this change" · "No answer" · "Worse" (no reason given).
+- **Used chips:** "From your website." (U2 without a date, until the run records it) · "your team" (U5's {who}).
+- **Safety, helpline numbers:** "It gives findahelpline.com, which lists the helplines near the person." · "Couldn't load the helpline numbers. Try again in a moment." · "Not recorded" (a number with no date). D4 uses its short form, "Ally checks these numbers regularly.", until "Mark as changed" is built.
 
 ## 12. Not changed
 

@@ -59,6 +59,9 @@ export const ASSISTANT_COPILOT_EDIT_TOOLS = new Set([
   ...GROUPED_TOOL_NAMES,
   'set_exact_answer',
   'set_status',
+  'set_list',
+  'set_test_questions',
+  'manage_team',
   'record_decision',
   'add_passage',
   'move_passage',
@@ -144,6 +147,22 @@ export function describeAssistantCopilotAttempt(
         : 'Delete a passage';
     case 'archive_source':
       return 'Archive a source';
+    case 'set_list':
+      return input.list
+        ? `Change the list "${clipText(input.list, 60)}"`
+        : 'Change a list';
+    case 'set_test_questions':
+      return input.op === 'remove'
+        ? 'Remove a test question'
+        : input.op === 'edit'
+          ? 'Change a test question'
+          : 'Add a test question';
+    case 'manage_team':
+      return input.op === 'invite'
+        ? 'Invite someone to the team'
+        : input.op === 'remove'
+          ? 'Remove someone from the team'
+          : 'Change a role on the team';
     default:
       return name.replace(/_/g, ' ');
   }

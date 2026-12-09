@@ -47,6 +47,8 @@ import { AssistantsMonitoringService } from './safety/assistants-monitoring.serv
 import { CrisisAlertService } from './safety/crisis-alert.service';
 import { LateCrisisService } from './safety/late-crisis.service';
 import { GoLiveController } from './safety/go-live.controller';
+import { CrisisNumbersController } from './crisis-numbers/crisis-numbers.controller';
+import { CrisisNumbersService } from './crisis-numbers/crisis-numbers.service';
 import { GoLiveGateService } from './safety/go-live-gate.service';
 import { GoLiveBackfillService } from './safety/go-live-backfill.service';
 import { SafetyStateService } from './safety/safety-state.service';
@@ -192,10 +194,12 @@ import {
     StaffChatbotsController,
     // Safety core (stage 4): go-live checklist, safety terms, unpublish backfill.
     GoLiveController,
+    CrisisNumbersController,
     // MD1: a care-team assistant's clinical approval and crisis procedure.
     CareTeamController,
   ],
   providers: [
+    CrisisNumbersService,
     ChatbotExactAnswersService,
     CareTeamService,
     // Assistant book P8: the retrieval tester (K8).
@@ -324,6 +328,8 @@ import {
     SummaryService,
     // The home's team list replaces the team through it (Stage 1b).
     ChatbotMembersService,
+    // OX1 P1a: the copilot's manage_team invites through it.
+    ChatbotInvitesService,
     // Stage 5: the WhatsApp retention task delegates to the per-chatbot sweep; the engine, the bot
     // page and WhatsApp inbound reach erase, consent, conflicts and languages through these.
     AssistantRetentionService,

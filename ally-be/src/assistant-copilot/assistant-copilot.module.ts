@@ -36,6 +36,7 @@ import { AssistantCopilotStatusController } from './controller/assistant-copilot
 import { AssistantCopilotInterviewController } from './controller/assistant-copilot-interview.controller';
 import { AssistantCopilotInterviewService } from './service/assistant-copilot-interview.service';
 import { AssistantCopilotFirstWinService } from './service/assistant-copilot-first-win.service';
+import { AssistantCopilotActionsService } from './service/assistant-copilot-actions.service';
 
 /**
  * The assistant copilot (assistant book plan, P4): one saved copilot per assistant, the config
@@ -85,6 +86,7 @@ import { AssistantCopilotFirstWinService } from './service/assistant-copilot-fir
     ExactAnswerDraftService,
     AssistantCopilotInterviewService,
     AssistantCopilotFirstWinService,
+    AssistantCopilotActionsService,
   ],
   exports: [ChangeEventService, ConfigRegistryService],
 })
