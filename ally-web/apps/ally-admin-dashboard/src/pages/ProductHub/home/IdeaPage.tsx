@@ -16,7 +16,7 @@ import { IdeaPieces } from "./IdeaPieces";
  * the card so far: its title, type and area, its state, and the quiet progress line. Under it, the
  * interview as one conversation, and beside it on a wide screen, the case so far. Everything else
  * the page held (what was understood, editable; the words; what's linked; similar ideas; each
- * piece with its evidence, chunk 05) sits behind "Your words · evidence · similar", so the
+ * piece with its evidence, chunk 05) sits behind "Details", so the
  * conversation is the page.
  * Only its owner can open it; anyone else gets "We couldn't find that idea."
  */
@@ -81,17 +81,18 @@ export const IdeaPage: React.FC = () => {
             onClick={() => setDetails(v => !v)}
             className="min-h-8 border border-border-light bg-white px-3 text-[13px] text-typography-900 hover:bg-[#f4f4f4]"
           >
-            {details ? c.hideDetails : c.details(links.length, similar.length)}
-          </button>
-          {/* Board: "⋯". It has no menu yet (archive, share): in place, disabled. */}
-          <button
-            type="button"
-            disabled
-            title={homeCopy.comingSoonWord}
-            aria-label={`${c.more} (${homeCopy.comingSoonWord})`}
-            className="flex size-8 cursor-not-allowed items-center justify-center border border-solid border-border-light bg-white text-[16px] leading-none text-[#8d8d8d]"
-          >
-            ⋯
+            {details ? (
+              c.hideDetails
+            ) : (
+              <>
+                {c.details}
+                {c.detailsCounts(links.length, similar.length) && (
+                  <span className="ml-1.5 text-typography-700">
+                    · {c.detailsCounts(links.length, similar.length)}
+                  </span>
+                )}
+              </>
+            )}
           </button>
         </div>
         <CaseProgress data={interview.data} />

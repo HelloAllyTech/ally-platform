@@ -551,7 +551,6 @@ export const homeCopy = {
   done: "Done",
   looking: "Looking into it: usage, tickets and earlier ideas. This can take a minute.",
   found: "What I found",
-  comingSoonWord: "Coming soon",
   attach: "Attach a file",
   similarSame: (who: string, when: string) => `${who} raised something like this on ${when}:`,
   linkedUndo: "Linked as evidence.",
@@ -639,9 +638,14 @@ export const ideaCopy = {
   loadFailed: "Couldn't load this idea.",
   /** The idea page as one conversation (canvas: Ideas · interview open). */
   cardSoFar: "The card so far",
-  details: (evidence: number, similar: number) =>
-    `Your words · evidence (${evidence}) · similar (${similar})`,
-  hideDetails: "Hide the details",
+  /** The header button that opens the idea's words, what it understood, its pieces, what's linked
+   * and what looks similar. Short; the counts only when there is something to count. */
+  details: "Details",
+  detailsCounts: (linked: number, similar: number) =>
+    [linked ? `${linked} linked` : null, similar ? `${similar} similar` : null]
+      .filter(Boolean)
+      .join(" · "),
+  hideDetails: "Hide details",
   more: "More",
   detailsTitle: "The idea's details",
   pieces: "Pieces and evidence",

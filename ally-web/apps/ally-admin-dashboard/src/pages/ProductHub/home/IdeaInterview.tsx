@@ -551,19 +551,23 @@ const NotUnderWay: React.FC<{ data: HubInterview; idea?: HubIdea }> = ({ data, i
     return <p className="m-0 text-sm text-typography-700">{c.needsType}</p>;
   if (data.ideaState !== "not_started") return null;
   return (
-    <div className="flex flex-col gap-1.5 border-t border-border-light pt-3">
-      <p className="m-0 text-sm text-typography-700">{c.notStarted}</p>
-      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <button
-          type="button"
-          className={linkButton}
-          disabled={starting}
-          onClick={() => void start({ id: idea?.id ?? data.ideaId })}
-        >
-          {c.lookIntoIt}
-        </button>
-        <span className="text-xs text-typography-700">{c.lookIntoItHint}</span>
+    // The one thing to do on an idea nobody is asking about: a real button, in its own card.
+    <div
+      data-testid="idea-not-started"
+      className="flex flex-wrap items-center gap-x-4 gap-y-3 border border-solid border-border-light border-l-[3px] border-l-primary-500 bg-white px-4 py-3"
+    >
+      <div className="flex min-w-[220px] flex-1 flex-col gap-0.5">
+        <p className="m-0 text-sm text-typography-900">{c.notStarted}</p>
+        <p className="m-0 text-xs text-typography-700">{c.lookIntoItHint}</p>
       </div>
+      <button
+        type="button"
+        className={`${primaryButton} shrink-0`}
+        disabled={starting}
+        onClick={() => void start({ id: idea?.id ?? data.ideaId })}
+      >
+        {c.lookIntoIt}
+      </button>
     </div>
   );
 };
