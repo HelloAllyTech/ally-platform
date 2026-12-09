@@ -2211,6 +2211,45 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     promptOverride: 'product_hub_understand_capture',
   },
   {
+    id: 'product-hub-composer-intent',
+    task: LlmTask.PRODUCT_HUB_COMPOSER_INTENT,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.FAST,
+    trigger:
+      'The Product Hub toggle holder sends a message from the one box on Hub Home (typed or spoken)',
+    detail:
+      'The HubClassifier interface, kind composer_intent: one small structured call reads the message ' +
+      'as idea, question or request with a confidence; below 0.6, or on any failure, code reads it as ' +
+      'a question. On a failed call it retries once on gpt-4.1-mini. Every decision (input hash, label, ' +
+      'confidence, model) and what the person did next is logged in product_hub_classifier_decisions. ' +
+      'Capped at 300 calls a person per IST day.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-4o-mini',
+    configuredBy: 'Fixed in code (CLASSIFIER_MODEL), backup gpt-4.1-mini',
+    promptOverride: 'product_hub_composer_intent',
+  },
+  {
+    id: 'product-hub-agent',
+    task: LlmTask.PRODUCT_HUB_AGENT,
+    runtime: LlmRuntime.ALLY_AI,
+    tier: LlmModelTier.FAST,
+    trigger:
+      'A Hub Home message read as a question or a request (or switched to one by the person)',
+    detail:
+      'The Hub agent (app/core/product_hub/hub_agent.py, LangGraph on the shared researcher): a ' +
+      'tool loop (at most 6 model calls) over read tools on the agent gateway (search, idea, ' +
+      'Opportunity, activity, waiting on me, old Roadmap copy), filtered by what the asker can see; ' +
+      'a request run may also call one allowlisted action, as the asker. Ends in submit_answer; code ' +
+      'keeps only citations a tool returned. Capped at $0.08 a run, $2 a person a day and $40 a month.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-4o-mini',
+    configuredBy:
+      'LLM_FAST_MODEL tier, resolved by ally-be (the prompt row wins) and sent with the run',
+    promptOverride: 'product_hub_agent_answer',
+  },
+  {
     id: 'product-hub-dictation',
     task: LlmTask.PRODUCT_HUB_DICTATION,
     runtime: LlmRuntime.ALLY_BE,

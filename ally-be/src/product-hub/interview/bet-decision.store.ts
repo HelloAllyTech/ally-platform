@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import type { IdeaState } from '../capture/capture.constants';
+import { recordHubEvent, returnedRows } from '../front-door/hub-events';
 import type { BetDecisionStatus } from './interview.constants';
 import type { BetDecisionFacts } from './interview.rules';
 
@@ -84,13 +85,6 @@ const HELD = `${SELECT}, i."title" AS "ideaTitle", i."state" AS "ideaState", i."
 const isUniqueViolation = (e: unknown) =>
   (e as { code?: string })?.code === '23505';
 
-const affected = (rows: unknown): number => {
-  const list = Array.isArray((rows as unknown[])?.[0])
-    ? (rows as unknown[][])[0]
-    : (rows as unknown[]);
-  return Array.isArray(list) ? list.length : 0;
-};
-
 @Injectable()
 export class BetDecisionStore implements BetDecisionStorePort {
   constructor(private readonly db: DataSource) {}
@@ -147,22 +141,34 @@ export class BetDecisionStore implements BetDecisionStorePort {
 
   async insert(row: NewBetDecision): Promise<string | null> {
     try {
-      const [out] = await this.db.query(
-        `INSERT INTO "product_hub_bet_decisions"
-           ("ideaId", "ideaPieceId", "runId", "criterionKey", "deciderUserId", "reason",
-            "answerEvidenceIds")
-         VALUES ($1, $2, $3, $4, $5, $6, $7::uuid[]) RETURNING "id"`,
-        [
-          row.ideaId,
-          row.ideaPieceId,
-          row.runId,
-          row.criterionKey,
-          row.deciderUserId,
-          row.reason,
-          row.answerEvidenceIds,
-        ],
-      );
-      return out.id;
+      return await this.db.transaction(async (m) => {
+        const [out] = await m.query(
+          `INSERT INTO "product_hub_bet_decisions"
+             ("ideaId", "ideaPieceId", "runId", "criterionKey", "deciderUserId", "reason",
+              "answerEvidenceIds")
+           VALUES ($1, $2, $3, $4, $5, $6, $7::uuid[]) RETURNING "id"`,
+          [
+            row.ideaId,
+            row.ideaPieceId,
+            row.runId,
+            row.criterionKey,
+            row.deciderUserId,
+            row.reason,
+            row.answerEvidenceIds,
+          ],
+        );
+        await recordHubEvent(m, {
+          kind: 'bet_decision_raised',
+          ideaId: row.ideaId,
+          actorKind: row.runId ? 'agent' : 'code',
+          payload: {
+            decisionId: out.id,
+            criterionKey: row.criterionKey,
+            deciderUserId: row.deciderUserId,
+          },
+        });
+        return out.id as string;
+      });
     } catch (e) {
       if (isUniqueViolation(e)) return null;
       throw e;
@@ -173,14 +179,30 @@ export class BetDecisionStore implements BetDecisionStorePort {
     id: string,
     patch: Parameters<BetDecisionStorePort['settle']>[1],
   ): Promise<boolean> {
-    const rows = await this.db.query(
-      `UPDATE "product_hub_bet_decisions"
-          SET "status" = $2, "decidedByUserId" = $3, "note" = $4, "decidedAt" = now(),
-              "updatedAt" = now()
-        WHERE "id" = $1 AND "status" = 'open'
-        RETURNING "id"`,
-      [id, patch.status, patch.decidedByUserId, patch.note],
-    );
-    return affected(rows) > 0;
+    return this.db.transaction(async (m) => {
+      const rows = returnedRows<{ ideaId: string; criterionKey: string }>(
+        await m.query(
+          `UPDATE "product_hub_bet_decisions"
+              SET "status" = $2, "decidedByUserId" = $3, "note" = $4, "decidedAt" = now(),
+                  "updatedAt" = now()
+            WHERE "id" = $1 AND "status" = 'open'
+            RETURNING "id", "ideaId", "criterionKey"`,
+          [id, patch.status, patch.decidedByUserId, patch.note],
+        ),
+      );
+      if (!rows.length) return false;
+      await recordHubEvent(m, {
+        kind: 'bet_decision_decided',
+        ideaId: rows[0].ideaId,
+        actorKind: patch.decidedByUserId ? 'person' : 'code',
+        actorUserId: patch.decidedByUserId,
+        payload: {
+          decisionId: id,
+          criterionKey: rows[0].criterionKey,
+          status: patch.status,
+        },
+      });
+      return true;
+    });
   }
 }

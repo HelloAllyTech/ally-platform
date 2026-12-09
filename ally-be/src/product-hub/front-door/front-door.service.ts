@@ -1,0 +1,542 @@
+import {
+  BadRequestException,
+  ForbiddenException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { AgentGatewayTokenService } from 'src/agent-gateway/agent-gateway-token.service';
+import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
+import { FeatureToggleService } from 'src/authorization/service/feature-toggle.service';
+import { modelPrices } from 'src/debrief/util/debrief-budget.util';
+import { LlmModelTier } from 'src/llm/constants/llm-tier.constants';
+import { LlmTargetResolverService } from 'src/llm/service/llm-target-resolver.service';
+import { LoggerService } from 'src/logger/logger.service';
+import {
+  PRODUCT_HUB_AGENT_ANSWER,
+  PRODUCT_HUB_AGENT_REQUEST,
+} from 'src/prompt/contracts';
+import { PromptSharedService } from 'src/prompt/service/prompt-shared.service';
+import { CaptureService } from '../capture/capture.service';
+import {
+  cleanWords,
+  contentWords,
+  istDayStart,
+} from '../capture/capture.rules';
+import type { InterviewRoleSpec } from '../interview/interview-ai.client';
+import { activityLine } from './activity.rules';
+import {
+  AGENT_MODES,
+  COMPOSER_LABELS,
+  FRONT_DOOR_LIMITS,
+  HUB_AGENT_ACTIONS,
+  HUB_AGENT_CANNOT,
+  HUB_AGENT_GATEWAY,
+  HUB_AGENT_READ_TOOLS,
+  PRODUCT_HUB_AGENT_TASK_ID,
+  type AgentMode,
+  type ComposerLabel,
+} from './front-door.constants';
+import {
+  canSeeIdea,
+  hubPaths,
+  inputHash,
+  keepSeenCitations,
+  oppCodeIn,
+  rankSearch,
+  type Asker,
+  type Citation,
+} from './front-door.rules';
+import {
+  FRONT_DOOR_STORE,
+  type ActivityRow,
+  type FrontDoorStorePort,
+  type SightIdeaRow,
+} from './front-door.store';
+import { HUB_AGENT_AI, type HubAgentAiPort } from './hub-agent-ai.client';
+import { HUB_AGENT_TOOL_DEFS } from './hub-agent-tool-defs';
+import { HUB_CLASSIFIER, type HubClassifier } from './hub-classifier';
+
+export interface AgentReply {
+  runId: string;
+  status: 'finished' | 'budget_spent' | 'failed' | 'capped';
+  text: string;
+  citations: Citation[];
+  actions: {
+    id: string;
+    action: string;
+    summary: string;
+    undoable: boolean;
+    undone: boolean;
+  }[];
+}
+
+const NOT_FOUND = "We couldn't find that.";
+
+const monthStart = (now: Date) =>
+  new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+
+/**
+ * The Hub's front door (chunk 10c): the one composer, search, the activity log and the Hub
+ * agent's runs. Every entry checks the asker holds PRODUCT_HUB, and every read is filtered by
+ * what the asker could open themselves (PRD principle 10; `canSeeIdea`).
+ */
+@Injectable()
+export class FrontDoorService {
+  private readonly logger = LoggerService.getInstance(FrontDoorService.name);
+
+  constructor(
+    @Inject(FRONT_DOOR_STORE) private readonly store: FrontDoorStorePort,
+    @Inject(HUB_CLASSIFIER) private readonly classifier: HubClassifier,
+    @Inject(HUB_AGENT_AI) private readonly ai: HubAgentAiPort,
+    private readonly captures: CaptureService,
+    private readonly toggles: FeatureToggleService,
+    private readonly tokens: AgentGatewayTokenService,
+    private readonly prompts: PromptSharedService,
+    private readonly resolver: LlmTargetResolverService,
+  ) {}
+
+  // ── The composer ────────────────────────────────────────────────────────────
+
+  async composer(
+    userId: number,
+    input: { words: unknown; source?: unknown },
+    now: Date = new Date(),
+  ) {
+    await this.assertHub(userId);
+    const words = cleanWords(input.words);
+    if (!words) throw new BadRequestException('Write or say something first.');
+
+    const overCap =
+      (await this.store.classifyCallsSince(userId, istDayStart(now))) >=
+      FRONT_DOOR_LIMITS.DAILY_CLASSIFY_CAP;
+    const reading = overCap
+      ? {
+          label: 'question' as ComposerLabel,
+          modelLabel: null,
+          confidence: null,
+          model: null,
+          error: 'daily_cap',
+        }
+      : await this.classifier.classify('composer_intent', words);
+    const decisionId = await this.store.insertDecision({
+      kind: 'composer_intent',
+      askerUserId: userId,
+      inputHash: inputHash(words),
+      label: reading.label,
+      modelLabel: reading.modelLabel,
+      confidence: reading.confidence,
+      model: reading.model,
+      error: reading.error,
+    });
+    const base = {
+      decisionId,
+      reading: reading.label,
+      confidence: reading.confidence,
+    };
+    if (reading.label === 'idea') {
+      return {
+        ...base,
+        capture: await this.captures.capture(userId, {
+          words,
+          source: input.source,
+        }),
+      };
+    }
+    const reply = await this.runAgent(
+      userId,
+      reading.label === 'request' ? 'request' : 'answer',
+      words,
+      decisionId,
+      now,
+    );
+    return reading.label === 'request'
+      ? { ...base, request: reply }
+      : { ...base, answer: reply };
+  }
+
+  /**
+   * One-click correction of a reading: "This was a question" (the capture is archived and the
+   * question answered) or "Save as an idea" (the words are captured). Logged as a switch.
+   */
+  async switchReading(
+    userId: number,
+    decisionId: string,
+    input: { to: unknown; words: unknown; ideaId?: unknown; source?: unknown },
+    now: Date = new Date(),
+  ) {
+    await this.assertHub(userId);
+    const decision = await this.store.decision(decisionId);
+    if (!decision || decision.askerUserId !== userId) {
+      throw new NotFoundException(NOT_FOUND);
+    }
+    const to = input.to as ComposerLabel;
+    if (!COMPOSER_LABELS.includes(to) || to === 'request') {
+      throw new BadRequestException('Pick idea or question.');
+    }
+    const words = cleanWords(input.words);
+    if (!words || inputHash(words) !== (await this.hashOf(decisionId))) {
+      throw new BadRequestException('That is not the message this was about.');
+    }
+    if (!(await this.store.setOutcome(decisionId, 'switch', to))) {
+      throw new BadRequestException('This message was already changed.');
+    }
+    if (to === 'idea') {
+      return {
+        decisionId,
+        reading: 'idea' as const,
+        capture: await this.captures.capture(userId, {
+          words,
+          source: input.source,
+        }),
+      };
+    }
+    if (typeof input.ideaId === 'string') {
+      await this.store.archiveCapture(input.ideaId, userId);
+    }
+    return {
+      decisionId,
+      reading: 'question' as const,
+      answer: await this.runAgent(userId, 'answer', words, decisionId, now),
+    };
+  }
+
+  /** Marks a reading kept (the person moved on without undoing it). */
+  async keepReading(userId: number, decisionId: string) {
+    await this.assertHub(userId);
+    const decision = await this.store.decision(decisionId);
+    if (!decision || decision.askerUserId !== userId) {
+      throw new NotFoundException(NOT_FOUND);
+    }
+    await this.store.setOutcome(decisionId, 'none', null);
+    return { ok: true };
+  }
+
+  /** Undo one action a request run took for this asker. */
+  async undoAction(userId: number, actionId: string) {
+    await this.assertHub(userId);
+    const action = await this.store.action(actionId);
+    if (!action || action.askerUserId !== userId) {
+      throw new NotFoundException(NOT_FOUND);
+    }
+    if (!action.undoable) {
+      throw new BadRequestException("This one can't be undone here.");
+    }
+    if (action.undoneAt) return { undone: true };
+    const input = action.input as Record<string, string>;
+    switch (action.action) {
+      case 'hub_close_idea':
+        await this.captures.reopen(userId, input.ideaId);
+        break;
+      case 'hub_link_ideas':
+        await this.captures.unlink(userId, input.ideaId, input.linkedId);
+        break;
+      case 'hub_start_interview':
+        await this.captures.keepAsNote(userId, input.ideaId);
+        break;
+      default:
+        throw new BadRequestException("This one can't be undone here.");
+    }
+    await this.store.markUndone(actionId);
+    const run = await this.store.run(action.runId);
+    if (run?.decisionId) {
+      await this.store.setOutcome(run.decisionId, 'undo', null);
+    }
+    return { undone: true };
+  }
+
+  // ── Search and the activity log ─────────────────────────────────────────────
+
+  async search(userId: number, query: unknown) {
+    await this.assertHub(userId);
+    return this.searchAs(await this.asker(userId), query);
+  }
+
+  /** Search as `asker`: only what they may see, re-checked in code on every result. */
+  async searchAs(asker: Asker, query: unknown) {
+    const q =
+      typeof query === 'string'
+        ? query.trim().slice(0, FRONT_DOOR_LIMITS.SEARCH_QUERY_MAX)
+        : '';
+    if (q.length < 2) return { query: q, results: [] };
+    const code = oppCodeIn(q);
+    const tokens = [...contentWords(q)].filter((t) => t.length >= 3);
+    const candidates = await this.store.searchCandidates(
+      asker.userId,
+      asker.isProductOwner,
+      tokens.length ? tokens : [q.toLowerCase()],
+      code,
+    );
+    const ranked = rankSearch(q, candidates);
+    const results = [];
+    for (const r of ranked) {
+      const idea = await this.store.idea(
+        (r as unknown as { ideaId: string }).ideaId,
+        asker.userId,
+      );
+      if (!idea || !canSeeIdea(asker, idea)) continue;
+      results.push({
+        kind: r.kind,
+        id: r.kind === 'opportunity' ? r.code : idea.id,
+        ideaId: idea.id,
+        title: idea.title,
+        code: r.code,
+        state: idea.state,
+        path:
+          r.kind === 'opportunity' && r.code
+            ? hubPaths.opportunity(r.code)
+            : hubPaths.idea(idea.id),
+        score: r.score,
+      });
+    }
+    return { query: q, results };
+  }
+
+  async ideaActivity(userId: number, ideaId: string) {
+    await this.assertHub(userId);
+    const asker = await this.asker(userId);
+    const idea = await this.store.idea(ideaId, userId);
+    if (!idea || !canSeeIdea(asker, idea))
+      throw new NotFoundException(NOT_FOUND);
+    return {
+      items: this.lines(
+        await this.store.activity({ ideaId }, FRONT_DOOR_LIMITS.ACTIVITY_MAX),
+      ),
+    };
+  }
+
+  async opportunityActivity(userId: number, code: string) {
+    await this.assertHub(userId);
+    const opp = await this.store.opportunityIdea(code);
+    if (!opp) throw new NotFoundException(NOT_FOUND);
+    const asker = await this.asker(userId);
+    const idea = await this.store.idea(opp.ideaId, userId);
+    if (!idea || !canSeeIdea(asker, idea))
+      throw new NotFoundException(NOT_FOUND);
+    return {
+      items: this.lines(
+        await this.store.activity(
+          { ideaId: opp.ideaId, opportunityId: opp.id },
+          FRONT_DOOR_LIMITS.ACTIVITY_MAX,
+        ),
+      ),
+    };
+  }
+
+  lines(rows: ActivityRow[]) {
+    return rows.map((r) => ({
+      id: r.id,
+      kind: r.kind,
+      text: activityLine(r.kind, r.payload ?? {}),
+      actor:
+        r.actorKind === 'person'
+          ? { kind: 'person' as const, name: r.actorName ?? 'Someone' }
+          : { kind: r.actorKind, name: null },
+      at: r.createdAt,
+    }));
+  }
+
+  // ── Reads the Hub agent's tools use (always as the asker) ───────────────────
+
+  async asker(userId: number): Promise<Asker> {
+    const po = await this.store.productOwnerUserId();
+    return { userId, isProductOwner: po != null && Number(po) === userId };
+  }
+
+  /** The idea as the asker may see it, or null (hidden and missing look the same). */
+  async visibleIdea(
+    asker: Asker,
+    ideaId: string,
+  ): Promise<SightIdeaRow | null> {
+    const idea = await this.store.idea(ideaId, asker.userId);
+    return idea && canSeeIdea(asker, idea) ? idea : null;
+  }
+
+  async visibleOldRoadmap(asker: Asker, code: string) {
+    const idea = await this.store.ideaByOldCode(code, asker.userId);
+    return idea && canSeeIdea(asker, idea) ? idea : null;
+  }
+
+  async waiting(asker: Asker) {
+    return this.store.waitingOn(asker.userId);
+  }
+
+  // ── Running the Hub agent ───────────────────────────────────────────────────
+
+  private async runAgent(
+    userId: number,
+    mode: AgentMode,
+    words: string,
+    decisionId: string | null,
+    now: Date,
+  ): Promise<AgentReply> {
+    if (!AGENT_MODES.includes(mode)) throw new BadRequestException();
+    await this.store.reapStaleRuns(
+      new Date(now.getTime() - FRONT_DOOR_LIMITS.STALE_RUN_MS),
+    );
+    const [today, month] = await Promise.all([
+      this.store.spentSince(istDayStart(now), userId),
+      this.store.spentSince(monthStart(now)),
+    ]);
+    const capUsd =
+      mode === 'request'
+        ? FRONT_DOOR_LIMITS.REQUEST_CAP_USD
+        : FRONT_DOOR_LIMITS.ANSWER_CAP_USD;
+    const runId = await this.store.insertRun({
+      askerUserId: userId,
+      decisionId,
+      mode,
+      words,
+      capUsd,
+    });
+    if (
+      today + capUsd > FRONT_DOOR_LIMITS.DAILY_AGENT_USD ||
+      month + capUsd > FRONT_DOOR_LIMITS.MONTHLY_AGENT_USD
+    ) {
+      await this.store.finishRun(runId, {
+        status: 'budget_spent',
+        costUsd: 0,
+        answer: null,
+        steps: [],
+        error: 'cap',
+      });
+      return {
+        runId,
+        status: 'capped',
+        text: "The Hub can't answer more today: it has reached its spending limit. Search still works, and you can save this as an idea.",
+        citations: [],
+        actions: [],
+      };
+    }
+
+    let result;
+    try {
+      result = await this.ai.run(
+        await this.request(runId, mode, words, capUsd),
+      );
+    } catch (e) {
+      this.logger.warn(
+        `[PRODUCT_HUB_AGENT] run ${runId}: ${(e as Error).message}`,
+      );
+      result = {
+        status: 'failed' as const,
+        steps: [],
+        estimated_cost_usd: 0,
+        answer: null,
+        error: (e as Error).message,
+      };
+    }
+    const run = await this.store.run(runId);
+    const seen = this.seenOf(run?.toolCalls ?? []);
+    const citations = keepSeenCitations(result.answer?.refs, seen);
+    const text =
+      typeof result.answer?.text === 'string' && result.answer.text.trim()
+        ? result.answer.text.trim().slice(0, FRONT_DOOR_LIMITS.ANSWER_MAX)
+        : result.status === 'budget_spent'
+          ? 'That took more looking up than one answer is allowed. Try asking about one idea or Opportunity.'
+          : "The Hub couldn't answer that just now. Try again, or save it as an idea.";
+    await this.store.finishRun(runId, {
+      status: result.status,
+      costUsd: Number(result.estimated_cost_usd) || 0,
+      answer: { text, citations },
+      steps: result.steps ?? [],
+      error: result.error ?? null,
+    });
+    const actions = await this.store.actions(runId);
+    return {
+      runId,
+      status: result.status,
+      text,
+      citations,
+      actions: actions.map((a) => ({
+        id: a.id,
+        action: a.action,
+        summary: String((a.result as { summary?: string })?.summary ?? ''),
+        undoable: a.undoable,
+        undone: !!a.undoneAt,
+      })),
+    };
+  }
+
+  /** Every source a read tool returned in this run, by ref. */
+  private seenOf(calls: Record<string, unknown>[]): Map<string, Citation> {
+    const map = new Map<string, Citation>();
+    for (const c of calls) {
+      if (c.tool !== 'seen' || !Array.isArray(c.sources)) continue;
+      for (const s of c.sources as (Citation & { ref: string })[]) {
+        if (s?.ref)
+          map.set(s.ref, {
+            kind: s.kind,
+            id: s.id,
+            label: s.label,
+            path: s.path,
+          });
+      }
+    }
+    return map;
+  }
+
+  private async request(
+    runId: string,
+    mode: AgentMode,
+    words: string,
+    capUsd: number,
+  ) {
+    const promptCode =
+      mode === 'request'
+        ? PRODUCT_HUB_AGENT_REQUEST.code
+        : PRODUCT_HUB_AGENT_ANSWER.code;
+    const role = await this.role(promptCode);
+    const tools: string[] = [...HUB_AGENT_READ_TOOLS];
+    if (mode === 'request') tools.push(...HUB_AGENT_ACTIONS, HUB_AGENT_CANNOT);
+    return {
+      run_id: runId,
+      mode,
+      words,
+      gateway_url: this.tokens.gatewayUrl(),
+      token: this.tokens.sign({ agent: HUB_AGENT_GATEWAY, runId, tools }),
+      cap_usd: capUsd,
+      prices: modelPrices([role.model, role.backup_model]),
+      role,
+      tools: HUB_AGENT_TOOL_DEFS.filter((t) => tools.includes(t.name)).map(
+        (t) => ({ ...t, input_schema: { ...t.input_schema } }),
+      ),
+      settings: { max_steps: FRONT_DOOR_LIMITS.AGENT_MAX_STEPS },
+    };
+  }
+
+  private async role(promptCode: string): Promise<InterviewRoleSpec> {
+    const system = (await this.prompts.getPromptByCode(promptCode)) ?? '';
+    if (!system.trim()) throw new Error(`No text for prompt ${promptCode}.`);
+    const target = await this.resolver.resolve({
+      taskId: PRODUCT_HUB_AGENT_TASK_ID,
+      tier: LlmModelTier.FAST,
+      promptCode,
+    });
+    const backup =
+      target.tierModel && target.tierModel !== target.model
+        ? target.tierModel
+        : null;
+    return {
+      task_id: PRODUCT_HUB_AGENT_TASK_ID,
+      prompt_code: promptCode,
+      system,
+      schema_name: 'submit_answer',
+      answer_schema: {},
+      model: target.model,
+      backup_model: backup,
+      max_tokens: FRONT_DOOR_LIMITS.AGENT_MAX_TOKENS,
+    };
+  }
+
+  private async hashOf(decisionId: string): Promise<string | null> {
+    return (await this.store.decision(decisionId))?.inputHash ?? null;
+  }
+
+  private async assertHub(userId: number): Promise<void> {
+    const ok = await this.toggles
+      .hasToggle(userId, FeatureToggleKey.PRODUCT_HUB)
+      .catch(() => false);
+    if (!ok) throw new ForbiddenException();
+  }
+}

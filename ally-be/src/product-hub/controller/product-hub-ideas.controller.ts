@@ -175,6 +175,22 @@ export class ProductHubIdeasController {
     return idea;
   }
 
+  @Post(':id/close')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Close one of my Not started ideas (kept for reference)',
+  })
+  close(@Param('id', ParseUUIDPipe) id: string, @Req() req: AuthedRequest) {
+    return this.captures.close(req.user.id, id);
+  }
+
+  @Post(':id/reopen')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Undo a close: back to Not started' })
+  reopen(@Param('id', ParseUUIDPipe) id: string, @Req() req: AuthedRequest) {
+    return this.captures.reopen(req.user.id, id);
+  }
+
   @Post(':id/links')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Link an earlier idea as evidence' })
