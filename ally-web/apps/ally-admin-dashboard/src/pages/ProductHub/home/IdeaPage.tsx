@@ -69,7 +69,7 @@ export const IdeaPage: React.FC = () => {
       >
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
           <h1
-            className="m-0 min-w-0 truncate text-[20px] font-medium text-typography-900"
+            className="m-0 min-w-0 break-words text-[20px] font-medium text-typography-900"
             data-testid="idea-title"
           >
             {idea.title}
@@ -143,7 +143,7 @@ export const IdeaPage: React.FC = () => {
                 {links.length ? (
                   <ul className="m-0 flex list-none flex-col gap-1 p-0">
                     {links.map(l => (
-                      <li key={l.id} className="truncate text-sm">
+                      <li key={l.id} className="line-clamp-3 break-words text-sm" title={l.title}>
                         <IdeaLink
                           idea={{ id: l.id, title: l.title } as never}
                           className="text-primary-500 no-underline hover:underline"

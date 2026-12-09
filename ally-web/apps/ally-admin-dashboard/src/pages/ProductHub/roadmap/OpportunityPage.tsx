@@ -189,7 +189,12 @@ const OpportunityBody: React.FC<{
         </span>
       </div>
       <div className="-mt-2 flex items-start gap-2">
-        <h1 className="m-0 text-[24px] font-normal leading-8 text-typography-900">{title}</h1>
+        <h1
+          className="m-0 min-w-0 break-words text-[24px] font-normal leading-8 text-typography-900"
+          data-testid="opportunity-title"
+        >
+          {title}
+        </h1>
         {canEditTitle && <TitleEdit title={title} max={imported ? 200 : 120} onSave={saveTitle} />}
       </div>
       {oldUnreadable && (

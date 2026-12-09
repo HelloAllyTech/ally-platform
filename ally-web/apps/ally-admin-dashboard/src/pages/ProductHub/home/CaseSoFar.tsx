@@ -92,7 +92,7 @@ const restsOn = (k: HubCriterionState): string | null => {
   );
   const e = counted.find(x => x.recordedBy === "code_check" && x.grade === "met") ?? counted[0];
   if (!e?.quote) return k.verdict === "partly_met" ? k.shortfall : null;
-  const quote = e.quote.length > 60 ? `${e.quote.slice(0, 57)}…` : e.quote;
+  const quote = e.quote;
   const who =
     e.kind === "source"
       ? (e.sourceLabel ?? e.sourceRef ?? "")
@@ -196,7 +196,14 @@ export const CaseSoFar: React.FC<{ ideaId: string; data: HubInterview | undefine
                 <div className={mark === "open" ? "text-typography-700" : "text-typography-900"}>
                   {k.label}
                 </div>
-                {detail && <div className="truncate text-xs text-typography-700">{detail}</div>}
+                {detail && (
+                  <div
+                    className="line-clamp-3 break-words text-xs text-typography-700"
+                    title={detail}
+                  >
+                    {detail}
+                  </div>
+                )}
               </div>
             </li>
           );

@@ -314,7 +314,7 @@ const OutWithSomeone: React.FC<{ card: HubPassedCard }> = ({ card }) => (
  */
 const ConflictLine: React.FC<{ conflict: HubStrategyConflict }> = ({ conflict: k }) => {
   const owner = k.strategyOwner ?? c.strategyOwner;
-  const statement = k.statement.length > 120 ? `${k.statement.slice(0, 117)}…` : k.statement;
+  const statement = k.statement;
   if (k.status === "answered")
     return (
       <div

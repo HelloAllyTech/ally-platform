@@ -522,10 +522,16 @@ const ExpertiseSection: React.FC<{
                       </span>
                     )}
                   </td>
-                  <td className="max-w-[280px] overflow-hidden text-ellipsis whitespace-nowrap px-3 py-3">
+                  <td
+                    className="max-w-[280px] overflow-hidden text-ellipsis whitespace-nowrap px-3 py-3"
+                    title={row.tags.map(t => t.tag.name).join(", ")}
+                  >
                     {row.tags.map(t => t.tag.name).join(", ")}
                   </td>
-                  <td className="max-w-[220px] overflow-hidden text-ellipsis whitespace-nowrap px-3 py-3 text-typography-700">
+                  <td
+                    className="max-w-[220px] overflow-hidden text-ellipsis whitespace-nowrap px-3 py-3 text-typography-700"
+                    title={areas.length ? areas.join(", ") : p.everyArea}
+                  >
                     {areas.length ? areas.join(", ") : p.everyArea}
                   </td>
                   {!readOnly && (

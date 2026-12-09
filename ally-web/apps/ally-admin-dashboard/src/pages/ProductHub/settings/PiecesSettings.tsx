@@ -318,7 +318,9 @@ export const PiecesSettings: React.FC<{ settings: HubSettings; readOnly: boolean
                     piece.archived ? "text-typography-700" : ""
                   }`}
                 >
-                  <span className="min-w-0 truncate">{piece.name}</span>
+                  <span className="line-clamp-3 min-w-0 break-words" title={piece.name}>
+                    {piece.name}
+                  </span>
                   <span
                     className="shrink-0 font-normal text-typography-700"
                     aria-label={c.checks(piece.criteria.count)}

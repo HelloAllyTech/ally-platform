@@ -81,6 +81,10 @@ export const SinceAway: React.FC<{ className?: string }> = ({ className = "" }) 
   const groups = groupMoved(data?.updates ?? []);
   const fresh = groups.find(g => g.fresh)?.updates.length ?? 0;
   const waiting = data?.items ?? [];
+  const waitingTitles = waiting
+    .slice(0, 2)
+    .map(i => i.ideaTitle)
+    .join(" · ");
   const [open, setOpen] = useState(false);
 
   return (
@@ -92,11 +96,11 @@ export const SinceAway: React.FC<{ className?: string }> = ({ className = "" }) 
         >
           <span className="flex min-w-0 flex-1 flex-col">
             <span className="text-sm font-semibold">{c.needsYou(waiting.length)}</span>
-            <span className="truncate text-xs text-typography-700">
-              {waiting
-                .slice(0, 2)
-                .map(i => i.ideaTitle)
-                .join(" · ")}
+            <span
+              className="line-clamp-3 break-words text-xs text-typography-700"
+              title={waitingTitles}
+            >
+              {waitingTitles}
             </span>
           </span>
           <span className="text-[13px] text-primary-500">{c.open}</span>

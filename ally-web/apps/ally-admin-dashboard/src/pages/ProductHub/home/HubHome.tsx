@@ -226,22 +226,27 @@ export const HubHome: React.FC = () => {
                     {turn.result.capture ? (
                       <IdeaLink
                         idea={turn.result.capture.idea}
-                        className="flex items-center gap-3 border border-border-light bg-white px-4 py-2 text-sm text-typography-900 no-underline hover:bg-[#f4f4f4]"
+                        className="flex items-start gap-3 border border-border-light bg-white px-4 py-2 text-sm text-typography-900 no-underline hover:bg-[#f4f4f4]"
                       >
                         <span className="whitespace-nowrap text-xs text-typography-700">
                           {c.earlierToday}
                         </span>
-                        <strong className="min-w-0 flex-1 truncate font-semibold">
+                        <strong
+                          className="line-clamp-3 min-w-0 flex-1 break-words font-semibold"
+                          title={turn.result.capture.idea.title}
+                        >
                           {turn.result.capture.idea.title}
                         </strong>
                         <span className="text-primary-500">{c.open}</span>
                       </IdeaLink>
                     ) : (
-                      <div className="flex items-center gap-3 border border-border-light bg-white px-4 py-2 text-sm text-typography-900">
+                      <div className="flex items-start gap-3 border border-border-light bg-white px-4 py-2 text-sm text-typography-900">
                         <span className="whitespace-nowrap text-xs text-typography-700">
                           {c.earlierToday}
                         </span>
-                        <span className="min-w-0 flex-1 truncate">{turn.words}</span>
+                        <span className="line-clamp-3 min-w-0 flex-1 break-words" title={turn.words}>
+                          {turn.words}
+                        </span>
                       </div>
                     )}
                   </li>

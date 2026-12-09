@@ -264,7 +264,9 @@ export const PrdRow: React.FC<{
             className="flex items-center gap-3 border-0 border-t border-solid border-border-light px-5 py-2.5"
           >
             <Lock locked={s.state === "locked"} size={14} />
-            <span className="flex-1 text-[14px] text-typography-900">{s.label}</span>
+            <span className="min-w-0 flex-1 break-words text-[14px] text-typography-900">
+              {s.label}
+            </span>
             <span className="whitespace-nowrap text-[13px] text-typography-700">
               {c.prd.row(s.met, s.total, s.state === "locked" ? shortDate(s.lockedAt) : null)}
             </span>
@@ -278,7 +280,7 @@ export const PrdRow: React.FC<{
             <span aria-hidden className="inline-block w-3.5 text-center text-[#8d8d8d]">
               +
             </span>
-            <span className="min-w-0 flex-1 truncate text-[14px] text-typography-700">
+            <span className="min-w-0 flex-1 break-words text-[14px] text-typography-700">
               {s.label} <span className="whitespace-nowrap text-xs">· {c.prd.optional}</span>
             </span>
             {ideaId && <AddSection ideaId={ideaId} section={s} />}

@@ -356,7 +356,7 @@ const CardSoFar: React.FC<{ item: HubNeedsYouItem }> = ({ item }) => (
     className="flex min-w-0 max-w-[400px] flex-[1_1_300px] flex-col border border-border-light bg-white"
   >
     <div className="flex items-baseline gap-2 px-4 pb-2 pt-3">
-      <h2 className="m-0 flex-1 whitespace-nowrap text-[14px] font-semibold text-typography-900">
+      <h2 className="m-0 flex-1 break-words text-[14px] font-semibold text-typography-900">
         {c.cardSoFar}
       </h2>
     </div>
@@ -366,7 +366,9 @@ const CardSoFar: React.FC<{ item: HubNeedsYouItem }> = ({ item }) => (
           <span className="bg-[#edf5ff] px-1.5 text-xs text-[#0043ce]">
             {item.piece.met} of {item.piece.total}
           </span>
-          <span className="text-sm font-medium text-typography-900">{item.piece.name}</span>
+          <span className="min-w-0 break-words text-sm font-medium text-typography-900">
+            {item.piece.name}
+          </span>
         </div>
         <ul className="m-0 list-none p-0">
           {item.piece.checks.map(k => (
@@ -389,7 +391,14 @@ const CardSoFar: React.FC<{ item: HubNeedsYouItem }> = ({ item }) => (
                   {k.label}
                   {k.yours ? ` (${c.yourQuestion})` : ""}
                 </div>
-                {k.quote && <div className="truncate text-xs text-typography-700">"{k.quote}"</div>}
+                {k.quote && (
+                  <div
+                    className="line-clamp-3 break-words text-xs text-typography-700"
+                    title={k.quote}
+                  >
+                    "{k.quote}"
+                  </div>
+                )}
               </div>
             </li>
           ))}

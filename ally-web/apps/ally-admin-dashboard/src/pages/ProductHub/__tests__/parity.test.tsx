@@ -225,6 +225,17 @@ describe("An imported Opportunity", () => {
     expect(screen.getByText("Old Roadmap comment")).toBeTruthy();
   });
 
+  it("wraps its page heading in full, with no ellipsis or clamp", () => {
+    renderPage("OPP-0004");
+    const h1 = screen.getByTestId("opportunity-title");
+    expect(h1.tagName).toBe("H1");
+    for (let at: HTMLElement | null = h1; at && at.tagName !== "MAIN"; at = at.parentElement)
+      expect(at.className).not.toMatch(
+        /\b(truncate|line-clamp-\d|text-ellipsis|whitespace-nowrap)\b/,
+      );
+    expect(h1.className).toContain("break-words");
+  });
+
   it("names the old row's owner as leader without claiming it as the Hub's", () => {
     api.opportunity.current = {
       ...imported(),
