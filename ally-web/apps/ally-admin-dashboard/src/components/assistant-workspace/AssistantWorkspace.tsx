@@ -208,7 +208,8 @@ const ChangeToast: React.FC<{
       aria-live="polite"
       data-testid="change-toast"
     >
-      <span>{row.summary}.</span>
+      {/* A summary in words already ends its sentence ("… Live now."). */}
+      <span>{/[.!?]”?$/.test(row.summary) ? row.summary : `${row.summary}.`}</span>
       {canUndo && (
         <button
           type="button"
