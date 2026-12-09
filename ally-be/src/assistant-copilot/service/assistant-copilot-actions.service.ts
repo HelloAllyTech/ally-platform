@@ -34,15 +34,6 @@ import type { RefusalReason } from '../config/refusals-and-guides';
  */
 export type ActionTool = 'set_list' | 'set_test_questions' | 'manage_team';
 
-export const ACTION_TOOL_NAMES: readonly ActionTool[] = [
-  'set_list',
-  'set_test_questions',
-  'manage_team',
-];
-
-export const isActionTool = (name: string): name is ActionTool =>
-  (ACTION_TOOL_NAMES as readonly string[]).includes(name);
-
 /** What a card runs on Approve. Kept with the card, so Approve runs exactly what it showed. */
 export interface PendingAction {
   tool: ActionTool;
@@ -247,8 +238,6 @@ export const MANAGE_TEAM: AgentToolDefinition = {
     required: ['op'],
   },
 };
-
-export const ACTION_DEFINITIONS = [SET_LIST, SET_TEST_QUESTIONS, MANAGE_TEAM];
 
 const ROLE_WORDS: Record<ChatbotMemberRole, string> = {
   [ChatbotMemberRole.VIEWER]: 'Viewer',
