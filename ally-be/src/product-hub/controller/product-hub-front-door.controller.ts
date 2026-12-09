@@ -5,6 +5,7 @@ import {
   HttpCode,
   HttpStatus,
   Param,
+  ParseIntPipe,
   ParseUUIDPipe,
   Post,
   Query,
@@ -20,8 +21,10 @@ import { RequireFeatureToggle } from 'src/auth/decorators/feature-toggle.decorat
 import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
 import {
   ProductHubComposerDto,
+  ProductHubComposerTurnDto,
   ProductHubSwitchDto,
 } from '../dto/product-hub-front-door.dto';
+import { ComposerAgentService } from '../front-door/composer-agent.service';
 import { FrontDoorService } from '../front-door/front-door.service';
 
 type AuthedRequest = { user: { id: number } };
@@ -37,7 +40,54 @@ type AuthedRequest = { user: { id: number } };
 @ApiSecurity('access-token')
 @RequireFeatureToggle(FeatureToggleKey.PRODUCT_HUB)
 export class ProductHubFrontDoorController {
-  constructor(private readonly frontDoor: FrontDoorService) {}
+  constructor(
+    private readonly frontDoor: FrontDoorService,
+    private readonly composerAgent: ComposerAgentService,
+  ) {}
+
+  @Post('composer/turns')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      'Chunk 10f: one composer message in its chat (Home or an idea page). With the Hub setting on, the composer agent decides what it is and acts; otherwise the simple rule',
+  })
+  composerTurn(
+    @Body() dto: ProductHubComposerTurnDto,
+    @Req() req: AuthedRequest,
+  ) {
+    return this.composerAgent.send(req.user.id, dto);
+  }
+
+  @Get('composer/agent')
+  @ApiOperation({
+    summary:
+      'Chunk 10f: whether composer messages go through the composer agent',
+  })
+  composerAgentOn(@Req() req: AuthedRequest) {
+    return this.composerAgent.agentOn(req.user.id);
+  }
+
+  @Get('ideas/:id/composer-turns')
+  @ApiOperation({
+    summary: "Chunk 10f: the caller's composer turns in one idea's chat",
+  })
+  composerTurns(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: AuthedRequest,
+  ) {
+    return this.composerAgent.turns(req.user.id, id);
+  }
+
+  @Post('composer/turns/:id/actions/:index/undo')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Chunk 10f: undo one action of a composer turn' })
+  undoComposerTurn(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('index', ParseIntPipe) index: number,
+    @Req() req: AuthedRequest,
+  ) {
+    return this.composerAgent.undo(req.user.id, id, index);
+  }
 
   @Post('composer')
   @HttpCode(HttpStatus.OK)

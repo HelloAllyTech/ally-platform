@@ -529,17 +529,17 @@ describe("deriveNavigationItems", () => {
         FeatureToggleKey.PRODUCT_ROADMAP,
         FeatureToggleKey.PRODUCT_HUB,
       ];
-      expect(ids(features)).toEqual([SIDEBAR_ITEMS.PRODUCT_HUB, SIDEBAR_ITEMS.USER_INTERVIEWS]);
+      // User Interviews is inside the Hub for its holders (chunk 10e), so it leaves the menu too.
+      expect(ids(features)).toEqual([SIDEBAR_ITEMS.PRODUCT_HUB]);
       expect(
         ids(features, [
           SIDEBAR_ITEMS.USER_INTERVIEWS,
           SIDEBAR_ITEMS.ROADMAP_V2,
           SIDEBAR_ITEMS.PRODUCT_HUB,
         ]),
-      ).toEqual([SIDEBAR_ITEMS.USER_INTERVIEWS, SIDEBAR_ITEMS.PRODUCT_HUB]);
+      ).toEqual([SIDEBAR_ITEMS.PRODUCT_HUB]);
       // An order saved under the retired Roadmap id, or without Roadmap at all, puts the Hub first.
       expect(ids(features, [SIDEBAR_ITEMS.USER_INTERVIEWS, "product-roadmap"])).toEqual([
-        SIDEBAR_ITEMS.USER_INTERVIEWS,
         SIDEBAR_ITEMS.PRODUCT_HUB,
       ]);
       expect(ids(features, [SIDEBAR_ITEMS.USER_INTERVIEWS])[0]).toBe(SIDEBAR_ITEMS.PRODUCT_HUB);

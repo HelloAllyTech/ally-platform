@@ -13,7 +13,7 @@ import {
 } from "@api/productHub";
 
 import { SaveNotice, SaveNoticeState } from "./SaveNotice";
-import { hubCopy, personName, requirementLabel, shortDate } from "../copy";
+import { hubCopy, personName, pieceShownName, requirementLabel, shortDate } from "../copy";
 
 const t = hubCopy.types;
 
@@ -127,7 +127,7 @@ export const TypesSettings: React.FC<{ settings: HubSettings; readOnly: boolean 
                 <th className="sticky left-0 bg-gray-200 px-4 py-2.5 font-semibold">{t.type}</th>
                 {pieces.map(piece => (
                   <th key={piece.id} className="whitespace-nowrap px-3 py-2.5 font-semibold">
-                    {piece.name}
+                    {pieceShownName(piece)}
                   </th>
                 ))}
               </tr>

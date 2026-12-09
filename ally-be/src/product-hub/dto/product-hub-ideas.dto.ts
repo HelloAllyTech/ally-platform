@@ -62,3 +62,11 @@ export class ProductHubDictationDto {
   @Min(1)
   durationMs!: number;
 }
+
+/** Chunk 10f: the first reply in a Not started note's chat ("go", or anything they know). */
+export class ProductHubStartFromChatDto {
+  @ApiProperty({ description: 'What they replied; "go" only starts it' })
+  @IsString()
+  @MaxLength(4000)
+  words!: string;
+}

@@ -60,10 +60,13 @@ describe("Product Hub visibility", () => {
         }),
       ]);
       // The menu switch (chunk 10a): the Hub stands in for Roadmap, whose old board stays one click
-      // away inside the Hub. Everything else: the same items, labels, paths and order.
+      // away inside the Hub; User Interviews moves into the Hub too (chunk 10e). Everything else:
+      // the same items, labels, paths and order.
+      const moved: string[] = [SIDEBAR_ITEMS.ROADMAP_V2, SIDEBAR_ITEMS.USER_INTERVIEWS];
       expect(withHub.map(i => i.id)).not.toContain(SIDEBAR_ITEMS.ROADMAP_V2);
+      expect(withHub.map(i => i.id)).not.toContain(SIDEBAR_ITEMS.USER_INTERVIEWS);
       expect(withHub.filter(i => i.id !== SIDEBAR_ITEMS.PRODUCT_HUB)).toEqual(
-        without.filter(i => i.id !== SIDEBAR_ITEMS.ROADMAP_V2),
+        without.filter(i => !moved.includes(i.id)),
       );
     },
   );

@@ -11,6 +11,11 @@ const api = vi.hoisted(() => ({
 }));
 
 vi.mock("@api/productHubFrontDoor", () => ({
+  // Chunk 10f: the composer agent (the Hub setting), off unless a test turns it on.
+  useGetHubComposerAgentQuery: () => ({ data: { on: false } }),
+  useSendHubComposerTurnMutation: () => [vi.fn(), { isLoading: false }],
+  useGetHubComposerTurnsQuery: () => ({ data: undefined }),
+  useUndoHubComposerActionMutation: () => [vi.fn(), { isLoading: false }],
   useSearchHubQuery: (q: string, opts?: { skip?: boolean }) => {
     api.searches.push({ q, skip: opts?.skip });
     return { data: { query: q, results: api.results }, isFetching: false, isError: false };
