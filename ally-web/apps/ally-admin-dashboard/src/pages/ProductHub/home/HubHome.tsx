@@ -16,6 +16,7 @@ import { homeCopy as c, interviewCopy } from "../copy";
 import { hubPath } from "../hubRoutes";
 import { useHubSignedIn } from "../useHubSignedIn";
 import { AgentReply } from "./AgentReply";
+import { useSendFromComposer } from "./composerSend";
 import { FirstReply } from "./FirstReply";
 import { HubComposerBox, appendSpoken } from "./HubComposerBox";
 import { IdeaInterview, useInterviewReply } from "./IdeaInterview";
@@ -86,9 +87,10 @@ export const HubHome: React.FC = () => {
   // "Start a new idea instead": the next message is new, not a reply. Reset by each new turn.
   const [fresh, setFresh] = useState(false);
   const [sendComposer, { isLoading: sending }] = useSendHubComposerMutation();
+  const { sendFromComposer, sending: composing } = useSendFromComposer();
   const [switchReading, { isLoading: switching }] = useSwitchHubReadingMutation();
   const [keepReading] = useKeepHubReadingMutation();
-  const isLoading = sending || switching;
+  const isLoading = sending || switching || composing;
   const [example, setExample] = useState(0);
   const { start } = useStartIdea();
   const boxRef = useRef<HTMLTextAreaElement>(null);
@@ -159,33 +161,49 @@ export const HubHome: React.FC = () => {
     }
   };
 
-  /** A new message for the front door: an idea, a question or a request. */
+  /** A front-door reply lands as the newest turn; the one before keeps its reading. */
+  const addTurn = async (words: string, from: HubCaptureSource, result: HubComposerResult) => {
+    const previous = turns[turns.length - 1];
+    // Moving on without undoing keeps the last reading (logged for the classifier's evals).
+    if (previous)
+      void keepReading(previous.result.decisionId)
+        .unwrap()
+        .catch(() => undefined);
+    setTurns(prev => [...prev, { words, source: from, result }]);
+    setText("");
+    setSource("typed");
+    setFresh(false);
+    await startIfNew(result);
+  };
+
+  /** "Start a new idea instead": an explicit override, straight to the front door. */
   const sendNew = async () => {
     const words = text.trim();
     if (!words || isLoading) return;
     try {
-      const previous = turns[turns.length - 1];
-      const result = await sendComposer({ words, source }).unwrap();
-      // Moving on without undoing keeps the last reading (logged for the classifier's evals).
-      if (previous)
-        void keepReading(previous.result.decisionId)
-          .unwrap()
-          .catch(() => undefined);
-      setTurns(prev => [...prev, { words, source, result }]);
-      setText("");
-      setSource("typed");
-      setFresh(false);
-      await startIfNew(result);
+      await addTurn(words, source, await sendComposer({ words, source }).unwrap());
     } catch (error) {
       toast.error(hubErrorMessage(error, c.sendFailed));
     }
   };
 
-  /** While the Hub's question waits, sending answers it; it never becomes another idea. */
+  /**
+   * Every message from the box goes through `sendFromComposer`: while the Hub's question waits it
+   * answers it (it never becomes another idea); otherwise it goes to the front door.
+   */
   const send = async () => {
-    if (!replying) return sendNew();
-    if (!text.trim() || reply.busy) return;
-    if (await reply.send(text)) {
+    const words = text.trim();
+    if (!words || isLoading) return;
+    const card = replying ? reply.card : null;
+    if (replying && !card) return;
+    const out = await sendFromComposer({
+      ideaId: card ? latestIdea?.id : undefined,
+      questionId: card?.id,
+      text: words,
+      source,
+    });
+    if (out.kind === "captured") await addTurn(words, source, out.result);
+    else if (out.kind === "answered") {
       setText("");
       setSource("typed");
     }
@@ -215,7 +233,7 @@ export const HubHome: React.FC = () => {
         onSend={() => void send()}
         placeholder={replying ? c.replyPlaceholder : c.examples[example]}
         disabled={replying && !reply.card}
-        busy={isLoading || (replying && reply.busy)}
+        busy={isLoading}
         sendLabel={c.send}
         busyNote={replying ? interviewCopy.replying : c.sending}
       />

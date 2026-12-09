@@ -93,6 +93,16 @@ that chat, and the composer under it answers it.
 - `__tests__/ideaChat.test.tsx` covers the idea page: the question is the last message in the chat, there
   is no answer box inside the chat, the composer at the bottom answers, and the waiting state.
 
+## The composer seam
+
+Every message from a composer, on Home and on the idea page, goes through one function:
+`useSendFromComposer().sendFromComposer({ ideaId, questionId, text, source })` in
+`home/composerSend.ts`. Its simple rule: a question waiting means the message answers it; no
+question means it goes to the front door (chunk 10c). The explicit overrides stay their own calls:
+"Start a new idea instead" (straight to the front door), and Pass to…, Not sure and Skip (the
+question's own mutations). The composer agent below swaps this function's body for one server call;
+callers don't change.
+
 ## Open questions
 
 - Home's earlier turns still fold to one line each. Should an earlier idea that is still mid-interview

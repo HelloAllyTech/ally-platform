@@ -58,6 +58,10 @@ vi.mock("@api/productHubIdeas", () => ({
   useHubIdeaActionMutation: api.action.hook,
   useHubDictateMutation: () => [vi.fn(), { isLoading: false }],
 }));
+// Chunk 10f: sendFromComposer also reaches the front door when no question waits.
+vi.mock("@api/productHubFrontDoor", () => ({
+  useSendHubComposerMutation: () => [vi.fn(), { isLoading: false }],
+}));
 vi.mock("@pages/Roadmap/components/DictationButton", () => ({ DictationButton: () => null }));
 vi.mock("@api/productHubPieces", () => ({
   useGetHubIdeaPiecesQuery: () => ({ data: api.pieces.current }),

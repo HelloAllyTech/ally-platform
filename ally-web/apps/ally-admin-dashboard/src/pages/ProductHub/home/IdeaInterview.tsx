@@ -25,6 +25,7 @@ import { useGetHubOpportunityQuery } from "@api/productHubRoadmap";
 
 import { homeCopy, interviewCopy as c, needsYouCopy } from "../copy";
 import { hubPath } from "../hubRoutes";
+import { useSendFromComposer } from "./composerSend";
 import { HubComposerBox, appendSpoken } from "./HubComposerBox";
 import { useStartIdea } from "./IdeaParts";
 import { PassPanel } from "../needs-you/PassPanels";
@@ -744,9 +745,8 @@ export const IdeaInterview: React.FC<{
 };
 
 /**
- * Answering the waiting question in the owner's own words (chunk 10f): Home's composer and the
- * idea page's composer both send through here, with `QuestionMessage`'s mutation. `reason` says why
- * nothing can be sent right now.
+ * What the composer under an interview chat may do (chunk 10f): the waiting question it replies
+ * to, or why nothing can be sent right now. Sending goes through `useSendFromComposer`.
  */
 export const useInterviewReply = (
   ideaId: string,
@@ -755,27 +755,9 @@ export const useInterviewReply = (
 ) => {
   const read = useInterview(ideaId, skip);
   const data = skip ? undefined : read.data;
-  const [answer, answering] = useAnswerHubQuestionMutation();
   const status = data ? interviewStatus(data, opportunityCode) : null;
   const card = status?.kind === "question" ? status.card : null;
-  const send = async (words: string): Promise<boolean> => {
-    if (!card || !words.trim()) return false;
-    try {
-      await answer({ ideaId, questionId: card.id, answer: words.trim() }).unwrap();
-      return true;
-    } catch (e) {
-      toast.error(hubErrorMessage(e, c.failed));
-      return false;
-    }
-  };
-  return {
-    data,
-    status,
-    card,
-    reason: status ? noReplyReason(status) : null,
-    send,
-    busy: answering.isLoading,
-  };
+  return { data, status, card, reason: status ? noReplyReason(status) : null };
 };
 
 /**
@@ -790,10 +772,12 @@ export const InterviewComposer: React.FC<{ ideaId: string; opportunityCode?: str
   const id = useId();
   const [text, setText] = useState("");
   const reply = useInterviewReply(ideaId, opportunityCode);
+  const { sendFromComposer, sending } = useSendFromComposer();
   if (!reply.data) return null;
   const send = async () => {
-    if (!text.trim() || reply.busy) return;
-    if (await reply.send(text)) setText("");
+    if (!text.trim() || sending || !reply.card) return;
+    const out = await sendFromComposer({ ideaId, questionId: reply.card.id, text });
+    if (out.kind !== "failed") setText("");
   };
   return (
     <HubComposerBox
@@ -805,7 +789,7 @@ export const InterviewComposer: React.FC<{ ideaId: string; opportunityCode?: str
       onSend={() => void send()}
       placeholder={c.replyPlaceholder}
       disabled={!reply.card}
-      busy={reply.busy}
+      busy={sending}
       sendLabel={homeSend}
       busyNote={c.replying}
       note={reply.reason ?? c.replyHint}

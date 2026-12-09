@@ -47,6 +47,10 @@ vi.mock("@api/productHubNeedsYou", () => ({
   useNotSureHeldQuestionMutation: () => [vi.fn(), { isLoading: false }],
 }));
 vi.mock("@api/productHubRoadmap", () => ({ useGetHubOpportunityQuery: () => ({}) }));
+// Chunk 10f: sendFromComposer also reaches the front door when no question waits.
+vi.mock("@api/productHubFrontDoor", () => ({
+  useSendHubComposerMutation: () => [vi.fn(), { isLoading: false }],
+}));
 vi.mock("@pages/Roadmap/components/DictationButton", () => ({ DictationButton: () => null }));
 vi.mock("../ActivityLog", () => ({ IdeaActivity: () => null }));
 vi.mock("../needs-you/PassPanels", () => ({ PassPanel: () => null }));
