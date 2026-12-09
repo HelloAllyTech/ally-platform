@@ -43,11 +43,6 @@ export function hubStageOf(stage: IdeaStage): HubStage {
   }
 }
 
-/** The Hub stage a hand pick on an imported Opportunity sends to the old Roadmap's stage route. */
-export function ideaStageFor(stage: HubStage): IdeaStage {
-  return stage === 'to_build' ? 'planned' : stage;
-}
-
 export interface BornLifecycle {
   stageOverride?: string | null;
   releasedAt?: Date | string | null;

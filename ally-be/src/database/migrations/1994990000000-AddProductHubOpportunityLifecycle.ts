@@ -13,8 +13,8 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
  * tables. No data changes, and no old Roadmap table is touched. `down` deletes the rows only the
  * new kinds allow, narrows the CHECKs back and drops what `up` added.
  */
-export class AddProductHubOpportunityLifecycle1994960000000 implements MigrationInterface {
-  name = 'AddProductHubOpportunityLifecycle1994960000000';
+export class AddProductHubOpportunityLifecycle1994990000000 implements MigrationInterface {
+  name = 'AddProductHubOpportunityLifecycle1994990000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`

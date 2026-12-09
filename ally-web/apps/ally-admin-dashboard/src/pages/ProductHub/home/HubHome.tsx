@@ -244,7 +244,10 @@ export const HubHome: React.FC = () => {
                         <span className="whitespace-nowrap text-xs text-typography-700">
                           {c.earlierToday}
                         </span>
-                        <span className="line-clamp-3 min-w-0 flex-1 break-words" title={turn.words}>
+                        <span
+                          className="line-clamp-3 min-w-0 flex-1 break-words"
+                          title={turn.words}
+                        >
                           {turn.words}
                         </span>
                       </div>

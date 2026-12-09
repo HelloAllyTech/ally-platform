@@ -17,8 +17,11 @@ import { roadmapCopy as c, shortDate } from "../copy";
 export const linkButton =
   "border-0 bg-transparent p-0 text-sm text-primary-500 underline-offset-2 hover:underline disabled:opacity-50";
 
-const primaryButton =
+export const primaryButton =
   "min-h-9 border-0 bg-primary-500 px-4 text-sm text-white hover:bg-primary-600 disabled:opacity-50";
+// Used by a Hub-born Opportunity's menu actions (chunk 10d).
+export const secondaryButton =
+  "min-h-9 border border-solid border-primary-500 bg-white px-4 text-sm text-primary-500 hover:bg-primary-50 disabled:opacity-50";
 
 const chipTone: Record<HubOpportunityStatus, string> = {
   needs_leader: "bg-[#fff1f1] text-[#a2191f]",

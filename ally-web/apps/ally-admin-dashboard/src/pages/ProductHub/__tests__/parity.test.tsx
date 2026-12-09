@@ -24,6 +24,14 @@ const api = vi.hoisted(() => ({
 }));
 const ok = (v: unknown = {}) => ({ unwrap: () => Promise.resolve(v) });
 
+// Chunk 10c: the page shows the Opportunity's activity log from the front door.
+vi.mock("@api/productHubFrontDoor", () => ({
+  useGetHubOpportunityActivityQuery: () => ({
+    data: { items: [] },
+    isLoading: false,
+    isError: false,
+  }),
+}));
 vi.mock("../useHubSignedIn", () => ({
   useHubSignedIn: () => ({ name: "", initials: "?", userId: 1 }),
 }));

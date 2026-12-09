@@ -613,4 +613,4 @@ export const TitleEdit: React.FC<{
   );
 };
 
-export { stageOf as hubBornStage, settled as isSettledStage };
+export { stageOf as hubBornStage };

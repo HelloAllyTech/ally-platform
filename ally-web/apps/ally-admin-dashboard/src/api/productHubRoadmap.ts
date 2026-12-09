@@ -16,13 +16,6 @@ export type HubOpportunityStatus = "needs_leader" | "led" | "revisiting" | "sett
 
 /** The stages the Hub shows (chunk 10d): To build → Building → Released, Not pursuing, Archived. */
 export type HubStage = "to_build" | "building" | "released" | "not_pursuing" | "archived";
-export const HUB_STAGES: HubStage[] = [
-  "to_build",
-  "building",
-  "released",
-  "not_pursuing",
-  "archived",
-];
 
 export interface HubPerson {
   userId: number;
