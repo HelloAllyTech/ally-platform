@@ -30,10 +30,6 @@ import {
 
 import { DESIGN_SYSTEM_COPY as C } from "./copy";
 
-// DEBT: the picker styles (`cp1-*`) live in the Look page's CSS, not in components/v2, so the
-// samples need it loaded. Move them into components/v2 and delete this import.
-import "../../AssistantHome/look/look.css";
-
 /**
  * Every exported member of `components/v2` has one entry here. `__tests__/registry.test.tsx` fails
  * when a component is exported and not listed, so a new component cannot reach Good Bots without

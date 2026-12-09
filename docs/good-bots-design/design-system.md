@@ -48,21 +48,19 @@ reason is the review.
 - `designSystem/__tests__/registry.test.tsx` fails when a component is exported from `components/v2`
   without an entry on the Design system tab, and renders every live sample.
 
-## Migration still owed
+## Which screens wear it
 
-Some builder screens (workspace, interview, knowledge book, account drawer, parts of onboarding) still
-wear Carbon (`.ally-v2` without `ally-gb`) from the 2026-11-25 rule. Moving them to the Good Bots look
-is the work that makes the system single; until then the tab is the target, not yet the whole product.
+Every builder- and bot-user-facing root carries `ally-v2 ally-gb` (builder home, setup and create flow,
+Look, WhatsApp setup, interview, workspace, copilot panel, account drawer, test pane tooling). Ally
+staff admin (the Good Bots admin hub, Defaults & library, Support's read-only frame, Roadmap, Handbook)
+stays Carbon (`ally-v2` alone) and is outside this system. A new builder-facing root without `ally-gb`
+is a bug.
 
 ## Current debt
 
 The baseline records the literals that predate the guard (most in `pages/AssistantHome/home.css`,
 `look/look.css`, `knowledge-book`, and the admin hub CSS). Reducing them is the way to get the
 "change once, changes everywhere" promise to hold for those screens. Work them down file by file.
-
-Known leak: `PresetPicker`, `SwatchPicker` and `ChoiceRows` (components/v2/LookPickers.tsx) take their
-`cp1-*` styles from `pages/AssistantHome/look/look.css`, so they only look right where that page's CSS
-is loaded. Move those rules into `components/v2` (then drop the import in `designSystem/registry.tsx`).
 
 ## Known limits
 
