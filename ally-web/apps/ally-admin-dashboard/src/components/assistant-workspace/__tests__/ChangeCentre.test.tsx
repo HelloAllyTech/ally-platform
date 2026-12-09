@@ -271,6 +271,50 @@ describe("ChangeCentre (story C7)", () => {
     }
   });
 
+  it("shows a row said in words once: its state and values in the title, who in words, Details only for more (Good Bots phase 2)", () => {
+    extraRows.push(
+      row({
+        id: "p1",
+        origin: "form",
+        actor: "person",
+        by: "You",
+        summary: "How it sounds: Warm → Friendly. Waiting to go live.",
+        state: "waiting",
+        badge: "waiting",
+        valuesInTitle: true,
+        action: "restore",
+      }),
+      row({
+        id: "p2",
+        field: "ownerNotes",
+        label: "Notes it knows",
+        before: "Our clinic opens at nine on weekdays and at ten on Saturdays.",
+        after: "Our clinic opens at ten on weekdays and at ten on Saturdays.",
+        by: "The copilot, after Asha approved it",
+        summary:
+          "Notes it knows edited: “Our clinic opens at nine…” → “Our clinic opens at ten…”. Live now.",
+        valuesInTitle: false,
+        action: "restore",
+      }),
+    );
+    try {
+      render(<ChangeCentre chatbotId="bot" canEdit live={false} />);
+      const [waiting, notes] = screen
+        .getAllByTestId("history-row")
+        .filter(r => /How it sounds|Notes it knows/.test(r.textContent ?? ""));
+      expect(waiting.textContent).toContain("You ·");
+      // The title says it is waiting; no second "Waiting to go live" tag, and no Details.
+      expect(waiting.textContent?.match(/Waiting to go live/g)).toHaveLength(1);
+      expect(waiting.querySelector("details")).toBeNull();
+      expect(notes.textContent).toContain("The copilot, after Asha approved it ·");
+      expect(notes.querySelector("details")?.textContent).toContain(
+        "Our clinic opens at ten on weekdays and at ten on Saturdays.",
+      );
+    } finally {
+      extraRows.length = 0;
+    }
+  });
+
   it("offers no buttons to someone who can't edit", () => {
     render(<ChangeCentre chatbotId="bot" canEdit={false} live={false} />);
     expect(screen.queryByRole("button", { name: /Undo|Restore/ })).toBeNull();

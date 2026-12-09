@@ -76,7 +76,7 @@ export class AssistantCopilotCatchUpService {
     const session = await this.sessions.ensure(chatbotId, userId);
     const notes = await this.thread.notes(chatbotId);
     const history = (
-      await this.changes.history(chatbotId, { limit: 40 })
+      await this.changes.history(chatbotId, { limit: 40 }, userId)
     ).filter((h) => !h.undone);
     const check = await this.goLive.checklist(chatbotId).catch(() => null);
     const todo = check?.missing ?? [];
@@ -104,9 +104,8 @@ export class AssistantCopilotCatchUpService {
       })),
       ...history.slice(0, 25).map((h) => ({
         id: `change:${h.id}`,
-        text: `${h.at.slice(0, 10)} ${h.who ?? (h.actor === ChangeActor.COPILOT ? 'Copilot' : 'Someone')}: ${h.summary}${
-          h.badge === 'waiting' ? ' (waiting to go live)' : ''
-        }`,
+        // The History's own words, which say whether it is live or waiting.
+        text: `${h.at.slice(0, 10)} ${h.by}: ${h.summary}`,
       })),
       ...todo.map((t) => ({
         id: `todo:${t.item}`,

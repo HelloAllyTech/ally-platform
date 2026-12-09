@@ -19,6 +19,11 @@ import {
 import { CHANGE_HISTORY_RETENTION } from '../constants/assistant-copilot.constants';
 import { REGROUP_UNDO_DAYS } from 'src/knowledge-base/book/kb-book-regroup.service';
 import { labelNow } from '../config/config-fields';
+import {
+  byLine,
+  describeSummary,
+  redactSecrets,
+} from '../history/change-sentence';
 
 const HISTORY_PAGE = 100;
 
@@ -47,6 +52,8 @@ export class ChangeEventService {
     manager?: EntityManager,
   ): Promise<AssistantChangeEvent> {
     const repo = this.repo(manager);
+    const state = input.state ?? ChangeState.LIVE;
+    const summary = summaryOfInput(input);
     return repo.save(
       repo.create({
         chatbotId: input.chatbotId,
@@ -58,10 +65,10 @@ export class ChangeEventService {
         label: input.label ?? null,
         before: input.before ?? null,
         after: input.after ?? null,
-        summary: input.summary.slice(0, 500),
+        summary: summary.slice(0, 500),
         reason: input.reason ?? null,
         costNote: input.costNote ?? null,
-        state: input.state ?? ChangeState.LIVE,
+        state,
         operationId: input.operationId ?? null,
         undoes: input.undoes ?? null,
         copilotMessageId: input.copilotMessageId ?? null,
@@ -216,10 +223,14 @@ export class ChangeEventService {
       .getMany();
   }
 
-  /** The History timeline, newest first, with who made each change and its one button. */
+  /**
+   * The History timeline, newest first, with who made each change and its one button. `viewerId`
+   * is the person reading it, whose own changes say "You".
+   */
   async history(
     chatbotId: string,
     filter: { origin?: ChangeOrigin; area?: ChangeArea; limit?: number } = {},
+    viewerId?: number | null,
   ): Promise<AssistantChangeView[]> {
     const events = await this.repo().find({
       where: {
@@ -243,7 +254,38 @@ export class ChangeEventService {
         newest.set(event.field, event.id);
       }
     }
-    return events.map((event) => toView(event, names, newest));
+    // The newest change per field that people get now: an older one says it went live, not
+    // that it is live now.
+    const inForce = new Map<string, string>();
+    for (const event of events) {
+      if (
+        event.field &&
+        event.area === ChangeArea.SETTING &&
+        !event.undoneBy &&
+        (event.state === ChangeState.LIVE ||
+          event.state === ChangeState.APPLIED) &&
+        !inForce.has(event.field)
+      ) {
+        inForce.set(event.field, event.id);
+      }
+    }
+    const botLive = await this.hasGoneLive(chatbotId);
+    return events.map((event) =>
+      toView(event, names, newest, { viewerId, botLive, inForce }),
+    );
+  }
+
+  /** Whether the good bot has gone live (live or paused): a draft's changes are never "Live now". */
+  private async hasGoneLive(chatbotId: string): Promise<boolean> {
+    try {
+      const rows: { status: string }[] = await this.dataSource.query(
+        `SELECT status FROM chatbots WHERE id = $1`,
+        [chatbotId],
+      );
+      return rows[0] ? rows[0].status !== 'draft' : true;
+    } catch {
+      return true;
+    }
   }
 
   async namesOf(
@@ -281,6 +323,26 @@ export class ChangeEventService {
     );
     return Array.isArray(result) ? Number(result[1] ?? 0) : 0;
   }
+}
+
+/**
+ * History in plain words: the summary a change is stored with, said from its facts or the writer's
+ * own headline, ending with its state (`history/change-sentence.ts`). Every row goes through it.
+ */
+export function summaryOfInput(input: AssistantChangeInput): string {
+  return describeSummary({
+    area: input.area,
+    field: input.field ?? null,
+    label: input.label ?? null,
+    before: input.before ?? null,
+    after: input.after ?? null,
+    detail: input.detail ?? null,
+    summary: input.summary ?? null,
+    prefix: input.prefix ?? null,
+    restoredFrom: input.restoredFrom ?? null,
+    state: input.state ?? ChangeState.LIVE,
+    botLive: input.botLive,
+  }).text;
 }
 
 export function badgeOf(
@@ -349,23 +411,62 @@ export function knowledgeUndoable(
 }
 
 /**
- * The summary as the row shows it now. A held change is recorded as "… changed, waiting to go
- * live"; once applied that would mislead, so the History says it was applied instead.
+ * The summary as the row shows it now, in plain words (`history/change-sentence.ts`): a row written
+ * before History said changes in words ("Greeting updated") is said again from its stored before
+ * and after, and the state clause follows the row's state now: once Apply makes a waiting change
+ * live it no longer says it is waiting.
  */
 export function summaryNow(
-  event: Pick<AssistantChangeEvent, 'summary' | 'state'>,
+  event: Pick<AssistantChangeEvent, 'summary' | 'state' | 'area'> &
+    Partial<
+      Pick<
+        AssistantChangeEvent,
+        'field' | 'label' | 'before' | 'after' | 'detail'
+      >
+    >,
+  context: { botLive?: boolean; superseded?: boolean } = {},
 ): string {
-  if (event.state === ChangeState.APPLIED) {
-    // COPY: needs approval
-    return event.summary.replace(/,? waiting to go live$/i, ', now live');
-  }
-  return event.summary;
+  return describeNow(event, context).text;
+}
+
+function describeNow(
+  event: Pick<AssistantChangeEvent, 'summary' | 'state' | 'area'> &
+    Partial<
+      Pick<
+        AssistantChangeEvent,
+        'field' | 'label' | 'before' | 'after' | 'detail'
+      >
+    >,
+  context: { botLive?: boolean; superseded?: boolean },
+) {
+  return describeSummary({
+    area: event.area,
+    field: event.field ?? null,
+    label: event.label ?? null,
+    before: event.before ?? null,
+    after: event.after ?? null,
+    detail: event.detail ?? null,
+    summary: event.summary,
+    state: event.state,
+    botLive: context.botLive,
+    superseded: context.superseded,
+  });
+}
+
+/** What the reader of a History row is, for "You" and for "Live now". */
+export interface ViewContext {
+  viewerId?: number | null;
+  /** The good bot has gone live (default true). */
+  botLive?: boolean;
+  /** The newest live change per field (in the page read); an older one "went live". */
+  inForce?: Map<string, string>;
 }
 
 export function toView(
   event: AssistantChangeEvent,
   names: Map<number, string>,
   newestPerField: Map<string, string>,
+  context: ViewContext = {},
 ): AssistantChangeView {
   const undoable =
     event.area === ChangeArea.SETTING &&
@@ -373,30 +474,23 @@ export function toView(
     !event.undoneBy &&
     !event.undoes &&
     event.state !== ChangeState.DISCARDED;
+  // A setting row that is no longer what people get: undone, or a newer live change to its field.
+  const superseded =
+    event.area === ChangeArea.SETTING &&
+    (Boolean(event.undoneBy) ||
+      Boolean(
+        event.field &&
+        context.inForce &&
+        context.inForce.get(event.field) !== event.id,
+      ));
+  const base = baseView(event, names, context, superseded);
   if (event.area === ChangeArea.KNOWLEDGE) {
-    return {
-      ...baseView(event, names),
-      action: knowledgeUndoable(event) ? 'undo' : null,
-    };
+    return { ...base, action: knowledgeUndoable(event) ? 'undo' : null };
   }
   return {
-    id: event.id,
-    at: new Date(event.at).toISOString(),
-    area: event.area,
-    origin: event.origin,
-    actor: event.actor,
-    who: event.userId ? (names.get(event.userId) ?? null) : null,
-    field: event.field ?? null,
+    ...base,
     // Good Bots phase 1: a row on a retired field reads as part of the lever it moved into.
     label: labelNow(event.field ?? null, event.label ?? null),
-    before: event.before ?? null,
-    after: event.after ?? null,
-    summary: summaryNow(event),
-    reason: event.reason ?? null,
-    costNote: event.costNote ?? null,
-    state: event.state,
-    badge: badgeOf(event),
-    undone: Boolean(event.undoneBy),
     action: !undoable
       ? event.area === ChangeArea.SETTING && event.field && !event.undoneBy
         ? 'restore'
@@ -410,7 +504,10 @@ export function toView(
 function baseView(
   event: AssistantChangeEvent,
   names: Map<number, string>,
+  context: ViewContext,
+  superseded: boolean,
 ): Omit<AssistantChangeView, 'action'> {
+  const said = describeNow(event, { botLive: context.botLive, superseded });
   return {
     id: event.id,
     at: new Date(event.at).toISOString(),
@@ -418,11 +515,14 @@ function baseView(
     origin: event.origin,
     actor: event.actor,
     who: event.userId ? (names.get(event.userId) ?? null) : null,
+    by: byLine(event, names, context.viewerId),
     field: event.field ?? null,
     label: event.label ?? null,
-    before: event.before ?? null,
-    after: event.after ?? null,
-    summary: summaryNow(event),
+    // A secret's value never leaves the server.
+    before: redactSecrets(event.field ?? null, event.before ?? null),
+    after: redactSecrets(event.field ?? null, event.after ?? null),
+    summary: said.text,
+    valuesInTitle: said.complete,
     reason: event.reason ?? null,
     costNote: event.costNote ?? null,
     state: event.state,

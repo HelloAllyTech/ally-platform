@@ -40,6 +40,12 @@ const whoOf = (row: AssistantChangeHistoryRow) =>
       ? H.system
       : (row.who ?? H.someone);
 
+/**
+ * Good Bots phase 2: a row said in plain words (it has `by`) carries its own state ("Live now.",
+ * "Waiting to go live.") and, where it fits, its before and after, so the row doesn't repeat them.
+ */
+const inWords = (row: AssistantChangeHistoryRow) => typeof row.by === "string";
+
 const errorText = (error: unknown) =>
   (error as { data?: { message?: string } })?.data?.message ?? H.failed409;
 
@@ -115,20 +121,21 @@ export const HistoryTimeline: React.FC<{
             <li key={row.id} className="ally-ws__row" data-testid="history-row">
               <div className="ally-ws__row-main">
                 <span className="ally-ws__row-title">{row.summary}</span>
-                {row.badge === "live_now" && (
+                {!inWords(row) && row.badge === "live_now" && (
                   <span className="ally-badge ally-ws__tag">{H.liveNow}</span>
                 )}
-                {row.badge === "waiting" && (
+                {!inWords(row) && row.badge === "waiting" && (
                   <span className="ally-badge ally-ws__tag">{H.waiting}</span>
                 )}
                 {row.undone && <span className="ally-ws__tag ally-ws__tag--quiet">{H.undone}</span>}
-                {row.state === "discarded" && !row.undone && (
+                {!inWords(row) && row.state === "discarded" && !row.undone && (
                   <span className="ally-ws__tag ally-ws__tag--quiet">{H.discarded}</span>
                 )}
                 <span className="ally-small ally-ws__row-meta">
-                  {whoOf(row)} · {when(row.at)}
+                  {row.by ?? whoOf(row)} · {when(row.at)}
                 </span>
-                {row.field && (row.before !== null || row.after !== null) && (
+                {row.valuesInTitle && row.costNote && <p className="ally-small">{row.costNote}</p>}
+                {!row.valuesInTitle && row.field && (row.before !== null || row.after !== null) && (
                   <details className="ally-ws__row-details">
                     <summary className="ally-small">{H.details}</summary>
                     <p className="ally-small">

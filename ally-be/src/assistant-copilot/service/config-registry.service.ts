@@ -16,10 +16,14 @@ import {
   ForbiddenException,
   HttpException,
   HttpStatus,
+  Inject,
   Injectable,
   NotFoundException,
   Optional,
+  ServiceUnavailableException,
+  UnprocessableEntityException,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { randomUUID } from 'crypto';
 import { DataSource } from 'typeorm';
@@ -30,6 +34,13 @@ import {
   WorkingCopyService,
 } from 'src/bot-draft/working-copy/working-copy.service';
 import { BotDraftActor } from 'src/bot-draft/enum/bot-draft.enum';
+import {
+  JUDGED_OWNER_TEXT_FIELDS,
+  SAFETY_APPLY_CHECK,
+  SafetyApplyCheck,
+  SafetyApplyChange,
+} from 'src/bot-draft/working-copy/safety-apply-check';
+import { OPT_IN_SWITCHES, optInSwitchOn } from 'src/chatbot/safety/switches';
 import {
   ChatbotAccessMode,
   ChatbotAnswerMode,
@@ -102,6 +113,25 @@ import {
 } from 'src/knowledge-base/book/kb-book.service';
 import { SOURCES_FIELD } from 'src/bot-draft/working-copy/staged-fields';
 import { KbBookRegroupService } from 'src/knowledge-base/book/kb-book-regroup.service';
+import { composeSummary, withoutState } from '../history/change-sentence';
+
+/** The History's words for a write: the caller's own headline or prefix, and the bot's state. */
+function historyWords(
+  options: RegistryWriteOptions,
+  botLive: boolean,
+): {
+  summary: string | null;
+  prefix: 'undo' | 'restore' | null;
+  restoredFrom: Date | string | null;
+  botLive: boolean;
+} {
+  return {
+    summary: options.summary ?? null,
+    prefix: options.prefix ?? null,
+    restoredFrom: options.restoredFrom ?? null,
+    botLive,
+  };
+}
 
 /** One field as the copilot and the form read it. */
 export interface ConfigFieldView {
@@ -174,7 +204,13 @@ export interface ConfigWriteOptions {
   confirmedBy?: CallerConfirmation | null;
   /** For an undo or restore: the event this one reverses. */
   undoes?: string | null;
+  /**
+   * A headline of the caller's own for the History ("Guided session: upgraded to …"). Left out,
+   * the History says the change in words (`history/change-sentence.ts`).
+   */
   summary?: string;
+  /** Good Bots phase 2: a template upgrade made it (the History says so). */
+  via?: 'template_upgrade';
   /** SS1: an owner signing off the guided session (only `session`; see `scriptWithSignOff`). */
   signOff?: { by: string; at: string };
 }
@@ -182,6 +218,10 @@ export interface ConfigWriteOptions {
 /** `write`'s options inside the registry, where Undo and Restore confirm as themselves. */
 type RegistryWriteOptions = Omit<ConfigWriteOptions, 'confirmedBy'> & {
   confirmedBy?: ConfirmedBy | null;
+  /** Undo and Restore: how the History row starts ("Undid: …", "Restored from 1 Dec 2026: …"). */
+  prefix?: 'undo' | 'restore';
+  /** Restore: when the version it brings back was made. */
+  restoredFrom?: Date | string;
   /** Undo, Restore: the History may write a retired field's part, as itself. */
   history?: boolean;
 };
@@ -260,6 +300,11 @@ export class ConfigRegistryService {
     @Optional() private readonly book?: KbBookService,
     // P9: a reorganise switch is undone from the History through the regroup's own Undo.
     @Optional() private readonly regroup?: KbBookRegroupService,
+    // Good Bots phase 2: Apply's owner-text check, run on every change the copilot proposed.
+    @Optional()
+    @Inject(SAFETY_APPLY_CHECK)
+    private readonly ownerTextCheck?: SafetyApplyCheck,
+    @Optional() private readonly config?: ConfigService,
   ) {}
 
   fields(): ConfigFieldDef[] {
@@ -393,6 +438,71 @@ export class ConfigRegistryService {
       return this.writeLever(chatbotId, field, merge, value, options);
     }
     return this.writeChecked(chatbotId, name, value, options);
+  }
+
+  /**
+   * Good Bots phase 2: text the copilot proposed (instructions, tone, the name it uses, the
+   * "can't answer" wording, the owner's rules and notes) gets Apply's owner-text check when the
+   * person approves its card, before anything is written, even to the working copy. Before this
+   * it was checked only at Apply on a live bot, so a draft could carry it to go-live unchecked.
+   * Fails closed like Apply: refused is 422 `safety_conflict`, not checked is 503
+   * `check_unavailable`, and either way nothing is written and the card stays open. The person's
+   * own form edits are not checked here (Apply and go-live check them). Undo and Restore put back
+   * text that was already there, so they are not checked either. Behind
+   * `ASSISTANT_COPILOT_OWNER_TEXT_CHECK_ENABLED`, off by default.
+   */
+  private async assertCopilotTextSafe(
+    ctx: WorkingCopyContext,
+    changes: { field: ConfigFieldDef; before: unknown; after: unknown }[],
+    options: RegistryWriteOptions,
+  ): Promise<void> {
+    if (options.origin !== ChangeOrigin.COPILOT || options.history) return;
+    if (!this.ownerTextCheck) return;
+    if (!optInSwitchOn(this.config, OPT_IN_SWITCHES.copilotOwnerTextCheck)) {
+      return;
+    }
+    const texts: SafetyApplyChange[] = changes
+      .filter(
+        ({ field }) =>
+          field.source === 'working_copy' &&
+          JUDGED_OWNER_TEXT_FIELDS.has(field.key),
+      )
+      .filter(({ before, after }) => versionOf(before) !== versionOf(after))
+      .map(({ field, before, after }) => ({
+        field: field.key,
+        live: before,
+        working: after,
+      }));
+    if (!texts.length) return;
+    const chatbot = ctx.chatbot as Chatbot;
+    const config = (ctx.draft.draftConfig ?? {}) as {
+      safetyPackId?: string | null;
+    };
+    const result = await this.ownerTextCheck
+      .check({
+        chatbotId: chatbot.id,
+        draftId: ctx.draft.id,
+        builderUserId: chatbot.createdBy ?? null,
+        safetyPackId: config.safetyPackId ?? null,
+        changes: texts,
+      })
+      .catch(() => null);
+    if (result?.ok) return;
+    const field =
+      changes.find(
+        (c) => c.field.key === (result && !result.ok ? result.field : null),
+      )?.field ?? changes[0].field;
+    const body = {
+      errorCode: result && !result.ok ? result.errorCode : 'check_unavailable',
+      message:
+        result && !result.ok
+          ? result.message
+          : "Couldn't check this right now. Try again in a minute.",
+      details: { field: field.name },
+    };
+    throw body.errorCode === 'safety_conflict'
+      ? new UnprocessableEntityException(body)
+      : new ServiceUnavailableException(body);
   }
 
   /**
@@ -530,6 +640,11 @@ export class ConfigRegistryService {
       needsConfirm(field, ctx.live) && options.confirmedBy
         ? options.confirmedBy
         : null;
+    await this.assertCopilotTextSafe(
+      ctx,
+      [{ field, before, after: parsed }],
+      options,
+    );
 
     if (outside) {
       return this.hold(chatbotId, field, liveValue, parsed, options);
@@ -551,16 +666,21 @@ export class ConfigRegistryService {
       label: field.label,
       before,
       after,
-      summary:
-        options.summary ??
-        `${field.label} ${staged ? 'changed, waiting to go live' : 'updated'}`,
+      ...historyWords(options, fresh.live),
       reason: options.reason ?? null,
       costNote,
       state: staged ? ChangeState.WAITING : ChangeState.LIVE,
       undoes: options.undoes ?? null,
       copilotMessageId: options.copilotMessageId ?? null,
-      // Who said yes to a confirm-first field, and by clicking what.
-      ...(confirmedBy ? { detail: { confirmedBy } } : {}),
+      // Who said yes to a confirm-first field, and by clicking what; and a template upgrade.
+      ...(confirmedBy || options.via
+        ? {
+            detail: {
+              ...(confirmedBy ? { confirmedBy } : {}),
+              ...(options.via ? { via: options.via } : {}),
+            },
+          }
+        : {}),
     });
     return {
       event,
@@ -689,11 +809,14 @@ export class ConfigRegistryService {
         label: lever.label,
         before: stored,
         after: stored,
-        summary: options.summary ?? `${lever.label} updated`,
+        ...historyWords(options, ctx.live),
         reason: options.reason ?? null,
         undoes: options.undoes ?? null,
         copilotMessageId: options.copilotMessageId ?? null,
-        detail: { lever: lever.name },
+        detail: {
+          lever: lever.name,
+          ...(options.via ? { via: options.via } : {}),
+        },
       });
       return {
         event,
@@ -801,6 +924,15 @@ export class ConfigRegistryService {
         confirm ? 'confirm' : 'change',
       );
     }
+    await this.assertCopilotTextSafe(
+      ctx,
+      checked.map((c) => ({
+        field: c.field,
+        before: c.before,
+        after: c.parsed,
+      })),
+      options,
+    );
 
     // Write each part that is not held, through its own service. A refusal puts back the rest.
     const written: typeof checked = [];
@@ -831,6 +963,7 @@ export class ConfigRegistryService {
       const detail: Record<string, unknown> = {
         lever: lever.name,
         ...(group ? { group } : {}),
+        ...(options.via ? { via: options.via } : {}),
         // Who said yes to a confirm-first part, and by clicking what.
         ...(needsConfirm(c.field, ctx.live) && options.confirmedBy
           ? { confirmedBy: options.confirmedBy }
@@ -862,9 +995,7 @@ export class ConfigRegistryService {
           label: lever.label,
           before: c.before,
           after,
-          summary:
-            options.summary ??
-            `${lever.label} ${staged ? 'changed, waiting to go live' : 'updated'}`,
+          ...historyWords(options, fresh.live),
           reason: options.reason ?? null,
           costNote: c.field.costRaising ? costNote : null,
           state: staged ? ChangeState.WAITING : ChangeState.LIVE,
@@ -1062,7 +1193,7 @@ export class ConfigRegistryService {
         userId,
         confirmedBy: 'undo',
         undoes: event.id,
-        summary: `Undid: ${event.summary}`,
+        prefix: 'undo',
         history: true,
       },
     );
@@ -1093,7 +1224,7 @@ export class ConfigRegistryService {
       label: event.label ?? 'Detail',
       before: event.after,
       after: event.before,
-      summary: `Undid: ${event.summary}`,
+      prefix: 'undo',
       undoes: event.id,
       detail: { kind: 'fact_correction_undone' },
     });
@@ -1160,7 +1291,7 @@ export class ConfigRegistryService {
           origin: event.origin,
           userId,
           confirmedBy: 'undo',
-          summary: `Undid: ${event.summary}`,
+          prefix: 'undo',
           history: true,
         },
       );
@@ -1223,7 +1354,15 @@ export class ConfigRegistryService {
     );
     return {
       // The undo's own History rows arrive through the change event; the toast reads this one.
-      event: { ...event, summary: `Undid: ${event.summary}` },
+      event: {
+        ...event,
+        summary: composeSummary({
+          ...event,
+          summary: withoutState(event.summary),
+          prefix: 'undo',
+          state: ChangeState.LIVE,
+        }),
+      },
       field: event.field ?? 'knowledge',
       label: event.label ?? 'Knowledge',
       before: event.after,
@@ -1321,8 +1460,6 @@ export class ConfigRegistryService {
         message: 'That change cannot be restored here.',
       });
     }
-    const day = new Date(event.at).toISOString().slice(0, 10);
-    const summary = `Restored ${labelNow(event.field, event.label ?? null) ?? event.field} to its value from ${day}`;
     // Good Bots phase 1: a row on a merged lever's field brings back every part of its group.
     const merge = familyOf(event.field);
     if (merge) {
@@ -1340,7 +1477,8 @@ export class ConfigRegistryService {
           origin: ChangeOrigin.FORM,
           userId,
           confirmedBy: 'restore',
-          summary,
+          prefix: 'restore',
+          restoredFrom: event.at,
           history: true,
         },
       );
@@ -1354,7 +1492,8 @@ export class ConfigRegistryService {
         origin: ChangeOrigin.FORM,
         userId,
         confirmedBy: 'restore',
-        summary,
+        prefix: 'restore',
+        restoredFrom: event.at,
         history: true,
       },
     );
@@ -1387,9 +1526,6 @@ export class ConfigRegistryService {
       label: 'Cost settings lock',
       before: !locked,
       after: locked,
-      summary: locked
-        ? 'Cost settings locked: only Authors can change them'
-        : 'Cost settings unlocked',
     });
     return { costLocked: locked };
   }
@@ -1449,13 +1585,17 @@ export class ConfigRegistryService {
       label,
       before: liveValue,
       after: value,
-      summary: options.summary ?? `${label} changed, waiting to go live`,
+      ...historyWords(options, true),
       reason: options.reason ?? null,
       costNote,
       state: ChangeState.WAITING,
       undoes: options.undoes ?? null,
       copilotMessageId: options.copilotMessageId ?? null,
-      detail: { held: 'outside_working_copy', ...(lever?.detail ?? {}) },
+      detail: {
+        held: 'outside_working_copy',
+        ...(options.via ? { via: options.via } : {}),
+        ...(lever?.detail ?? {}),
+      },
     });
     return {
       event,
@@ -1553,7 +1693,7 @@ export class ConfigRegistryService {
       label: labelNow(field.name, event.label ?? null) ?? field.label,
       before: event.after,
       after: liveValue,
-      summary: `Discarded: ${event.summary}`,
+      prefix: 'discard',
       state: ChangeState.DISCARDED,
       undoes: event.id,
     });
@@ -1639,8 +1779,7 @@ export class ConfigRegistryService {
       label: event.label,
       before: event.after,
       after: null,
-      // COPY: needs approval
-      summary: `Discarded: ${event.summary.replace(/,? waiting to go live$/i, '')}`,
+      prefix: 'discard',
       state: ChangeState.DISCARDED,
       undoes: event.id,
       detail: { kind: 'chunk_discarded', chunkId },
