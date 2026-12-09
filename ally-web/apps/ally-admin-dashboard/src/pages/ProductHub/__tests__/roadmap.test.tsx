@@ -308,8 +308,8 @@ describe("Roadmap feed", () => {
     unmount();
     renderAt("/product-hub/roadmap?open=OPP-0141");
     expect(screen.getByTestId("opportunity-page")).toBeTruthy();
-    // The list on the left is switched to All Opportunities.
-    expect(window.localStorage.getItem("productHub.listView.anon")).toBe("all");
+    // The list on the left shows Opportunities, without overwriting the list the person chose.
+    expect(window.localStorage.getItem("productHub.list.anon")).toBeNull();
   });
 
   it("says so when the Roadmap fails to load", () => {

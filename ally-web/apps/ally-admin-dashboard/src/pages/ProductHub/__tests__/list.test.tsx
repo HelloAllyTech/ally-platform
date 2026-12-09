@@ -37,7 +37,7 @@ vi.mock("../useHubSignedIn", () => ({
   useHubSignedIn: () => ({ name: "", initials: "?", userId: api.me.current }),
 }));
 
-const { RoadmapList } = await import("../roadmap/RoadmapList");
+const { RoadmapList, showOpportunities } = await import("../roadmap/RoadmapList");
 
 const idea = (over: Record<string, unknown> = {}) => ({
   id: "i-1",
@@ -111,178 +111,233 @@ beforeEach(() => {
   api.needs.current = { items: [], betDecisions: [] };
 });
 
+const pickKind = (name: RegExp) => {
+  fireEvent.focus(field());
+  fireEvent.click(screen.getByRole("option", { name }));
+};
+const filtersButton = () => screen.getByTestId("hub-list-filters");
+const badge = () => screen.queryByTestId("hub-list-filter-count")?.textContent ?? null;
+const openFilters = () => {
+  fireEvent.click(filtersButton());
+  return screen.getByTestId("hub-list-filter-panel");
+};
+const saved = () => JSON.parse(window.localStorage.getItem("productHub.list.1") ?? "null");
+
 describe("The Roadmap list", () => {
-  it("opens on Mine: my ideas at every stage and what I lead, one row style", () => {
+  it("opens on Notes, Mine on: everything not yet an Opportunity, tagged Note with its type", () => {
     show();
     expect(screen.getByRole("heading", { name: "Roadmap" })).toBeTruthy();
-    expect(field().placeholder).toBe("Mine");
-    expect(screen.getByTestId("hub-list-count").textContent).toBe("5");
-    expect(titles()).toEqual([
-      "Quiz export",
-      "Offline mode",
-      "Hindi roleplays",
-      "Reminders",
-      "Dark mode",
-    ]);
-    expect(tags()).toEqual([
-      "OPP-0995 · Needs a leader",
-      "OPP-0871 · Led by you",
-      "In interview · 1 of 3",
-      "Not started",
-      "Closed",
-    ]);
-    // A red dot where something waits on me: here, choosing a leader.
+    expect(field().placeholder).toBe("Notes");
+    expect(screen.getByTestId("hub-list-count").textContent).toBe("3");
+    // The idea that became OPP-0995 is listed under Opportunities, not here; closed notes go last.
+    expect(titles()).toEqual(["Hindi roleplays", "Reminders", "Dark mode"]);
+    expect(tags()).toEqual(["Note", "Note", "Note · Closed"]);
     const rows = screen.getAllByTestId("hub-list-row");
-    expect(within(rows[0]).getByRole("img", { name: "Waiting on you" })).toBeTruthy();
-    expect(within(rows[1]).queryByRole("img", { name: "Waiting on you" })).toBeNull();
-    // Someone else's idea I lead says whose it was.
-    expect(rows[1].textContent).toContain("Feature · raised by Priya");
-    expect(rows[3].textContent).toContain("Feature · From the old Roadmap");
-    // An Opportunity opens the Opportunity; anything else, the interview.
-    expect(rows[0].getAttribute("href")).toBe("/product-hub/roadmap/OPP-0995");
-    expect(rows[2].getAttribute("href")).toBe("/product-hub/ideas/i-2");
+    // The interview's progress is on the idea's page, not in the list.
+    expect(rows[0].textContent).not.toMatch(/interview|of 3/i);
+    expect(rows[0].textContent).toContain("Feature");
+    expect(rows[1].textContent).toContain("Feature · From the old Roadmap");
+    // A new chat's note is blue; one from the old Roadmap is grey.
+    const tag = (i: number) => within(rows[i]).getByTestId("hub-list-stage").className;
+    expect(tag(0)).toContain("bg-[#d0e2ff]");
+    expect(tag(1)).toContain("bg-[#e0e0e0]");
+    expect(rows[0].getAttribute("href")).toBe("/product-hub/ideas/i-2");
+    // Mine is on by default: the badge says one filter.
+    expect(badge()).toBe("1");
+    expect(filtersButton().getAttribute("aria-label")).toBe("Filters, 1 on");
+    // Showing the list saves nothing until someone picks.
+    expect(saved()).toBeNull();
   });
 
-  it("opens a menu of views, in two groups with counts, from the field", () => {
+  it("offers two lists, Notes and Opportunities, each with its count, and no groups", () => {
     show();
     fireEvent.focus(field());
     expect(field().getAttribute("aria-expanded")).toBe("true");
-    expect(field().placeholder).toBe("Type to search, or pick a view");
     const menu = screen.getByRole("listbox");
-    expect(within(menu).getByRole("group", { name: "Yours" })).toBeTruthy();
-    expect(within(menu).getByRole("group", { name: "Everyone" })).toBeTruthy();
+    expect(within(menu).queryByRole("group")).toBeNull();
+    expect(menu.textContent).not.toMatch(/Yours|Everyone|Mine/);
     expect(
       within(menu)
         .getAllByRole("option")
         .map(o => o.textContent),
-    ).toEqual([
-      "Mine5",
-      "Waiting on you1",
-      "Led by me1",
-      "All Opportunities3",
-      "Needs a leader1",
-      "To build3",
-      "Building0",
-      "Released0",
-      "Not pursuing0",
-      "Archived0",
-      "Closed1",
-    ]);
+    ).toEqual(["Notes3", "Opportunities3"]);
     fireEvent.keyDown(field(), { key: "Escape" });
     expect(screen.queryByRole("listbox")).toBeNull();
   });
 
-  it("shows Everyone's Opportunities with who raised them and their area, never others' ideas", () => {
+  it("lists Opportunities, everyone's, with their tag and who raised them, and remembers it", () => {
     show();
-    fireEvent.focus(field());
-    fireEvent.click(screen.getByRole("option", { name: /All Opportunities/ }));
-    expect(screen.queryByRole("listbox")).toBeNull();
-    expect(field().placeholder).toBe("All Opportunities");
+    pickKind(/Opportunities/);
+    expect(field().placeholder).toBe("Opportunities");
     expect(titles()).toEqual(["Quiz export", "Offline mode", "Certificates"]);
     expect(tags()).toEqual([
       "OPP-0995 · Needs a leader",
       "OPP-0871 · Led by you",
       "OPP-0142 · Led by Shubham",
     ]);
-    expect(screen.getAllByTestId("hub-list-row")[2].textContent).toContain(
-      "Bug · Ankita · Courses",
-    );
-    // Remembered for me, next time.
-    expect(window.localStorage.getItem("productHub.listView.1")).toBe("all");
-
-    fireEvent.focus(field());
-    fireEvent.click(screen.getByRole("option", { name: /Needs a leader/ }));
-    expect(titles()).toEqual(["Quiz export"]);
+    const rows = screen.getAllByTestId("hub-list-row");
+    expect(within(rows[0]).getByRole("img", { name: "Waiting on you" })).toBeTruthy();
+    expect(rows[1].textContent).toContain("Feature · raised by Priya");
+    expect(rows[2].textContent).toContain("Bug · raised by Ankita");
+    expect(rows[0].getAttribute("href")).toBe("/product-hub/roadmap/OPP-0995");
+    expect(saved().kind).toBe("opps");
   });
 
-  it("types to narrow the menu to a view, or to search titles in the view", () => {
+  it("types to pick a list by name, or to search titles in the list", () => {
     show();
     fireEvent.focus(field());
-    fireEvent.change(field(), { target: { value: "le" } });
-    expect(screen.getAllByRole("option").map(o => o.textContent)).toEqual([
-      "Led by me1",
-      "Needs a leader1",
-      "Released0",
-    ]);
+    fireEvent.change(field(), { target: { value: "opp" } });
+    expect(screen.getAllByRole("option").map(o => o.textContent)).toEqual(["Opportunities3"]);
     fireEvent.keyDown(field(), { key: "Enter" });
-    // Typing a view's name finds the view; the text goes.
-    expect(field().placeholder).toBe("Led by me");
+    expect(field().placeholder).toBe("Opportunities");
     expect(field().value).toBe("");
-    expect(titles()).toEqual(["Offline mode"]);
 
-    fireEvent.focus(field());
-    fireEvent.click(screen.getByRole("option", { name: /^Mine/ }));
+    pickKind(/^Notes/);
     fireEvent.focus(field());
     fireEvent.change(field(), { target: { value: "hindi" } });
-    // No view is called that: the menu stays whole, and the list is searched.
-    expect(screen.getAllByRole("option")).toHaveLength(11);
-    expect(screen.getByText(/No view matches/)).toBeTruthy();
+    // No list is called that: both stay offered, and the list is searched.
+    expect(screen.getAllByRole("option")).toHaveLength(2);
+    expect(screen.getByText(/No list matches/)).toBeTruthy();
     expect(titles()).toEqual(["Hindi roleplays"]);
     fireEvent.keyDown(field(), { key: "Escape" });
     expect(field().value).toBe("hindi");
-    expect(screen.getByText("in Mine")).toBeTruthy();
-    // Clearing the text shows the view's name again.
-    fireEvent.focus(field());
-    fireEvent.change(field(), { target: { value: "" } });
-    fireEvent.keyDown(field(), { key: "Escape" });
-    expect(field().placeholder).toBe("Mine");
-    expect(titles()).toHaveLength(5);
+    expect(screen.getByText("in Notes")).toBeTruthy();
   });
 
-  it("keeps Closed to my own ideas, and Waiting on you to what waits on me", () => {
-    api.needs.current = {
-      items: [
-        { ideaId: "i-z", ideaTitle: "Someone's question", owner: { userId: 7, name: "Priya" } },
-      ],
-      betDecisions: [],
-    };
-    window.localStorage.setItem("productHub.listView.1", "closed");
-    const { unmount } = show();
-    expect(titles()).toEqual(["Dark mode"]);
-    unmount();
-    window.localStorage.setItem("productHub.listView.1", "waiting");
-    show();
-    expect(titles()).toEqual(["Quiz export", "Someone's question"]);
-    // A question on someone else's idea opens Needs you, not their idea.
-    expect(screen.getAllByTestId("hub-list-row")[1].getAttribute("href")).toBe(
-      "/product-hub/needs-you",
-    );
+  describe("filters", () => {
+    it("offers Notes their filters: Mine, Waiting on you, status, type", () => {
+      show();
+      const panel = openFilters();
+      expect(within(panel).getByText("Filter notes")).toBeTruthy();
+      expect(within(panel).getByRole("checkbox", { name: /Mine/ })).toHaveProperty("checked", true);
+      expect(within(panel).getByRole("checkbox", { name: "Waiting on you" })).toBeTruthy();
+      expect(within(panel).getByRole("group", { name: "Status" })).toBeTruthy();
+      expect(within(panel).getByRole("group", { name: "Type" })).toBeTruthy();
+      // Opportunity-only filters aren't offered for notes.
+      expect(within(panel).queryByRole("group", { name: "Stage" })).toBeNull();
+      expect(within(panel).queryByRole("group", { name: "Leader" })).toBeNull();
+
+      // Escape closes the filters only, and goes no further (the phone drawer stays open).
+      const outer = vi.fn();
+      document.addEventListener("keydown", outer);
+      fireEvent.keyDown(filtersButton(), { key: "Escape" });
+      document.removeEventListener("keydown", outer);
+      expect(outer).not.toHaveBeenCalled();
+      expect(screen.queryByTestId("hub-list-filter-panel")).toBeNull();
+      fireEvent.click(filtersButton());
+      fireEvent.click(
+        within(screen.getByTestId("hub-list-filter-panel")).getByRole("checkbox", {
+          name: "Closed",
+        }),
+      );
+      expect(titles()).toEqual(["Dark mode"]);
+      expect(badge()).toBe("2");
+      expect(saved().filters.notes).toMatchObject({ mine: true, noteStates: ["closed"] });
+    });
+
+    it("offers Opportunities theirs: Stage, Leader, Type, Area, and a Clear that shows all", () => {
+      api.feed.current = [
+        ...(api.feed.current as Record<string, unknown>[]),
+        opp({
+          code: "OPP-0004",
+          ideaId: "i-rel",
+          title: "Shipped import",
+          stage: "released",
+          imported: true,
+          plannedMonth: "2026-06",
+          size: "M",
+        }),
+      ];
+      show();
+      pickKind(/Opportunities/);
+      // By default Released, Not pursuing and Archived are hidden.
+      expect(titles()).not.toContain("Shipped import");
+      expect(badge()).toBe("2");
+      const panel = openFilters();
+      for (const g of ["Stage", "Leader", "Type", "Area", "Planned month", "Size"])
+        expect(within(panel).getByRole("group", { name: g })).toBeTruthy();
+      expect(within(panel).queryByRole("group", { name: "Status" })).toBeNull();
+      expect(
+        within(within(panel).getByRole("group", { name: "Leader" }))
+          .getAllByRole("checkbox")
+          .map(x => x.parentElement!.textContent),
+      ).toEqual(["Needs a leader", "Led by me", "Shubham"]);
+
+      fireEvent.click(within(panel).getByRole("checkbox", { name: "Needs a leader" }));
+      expect(titles()).toEqual(["Quiz export"]);
+      expect(badge()).toBe("3");
+
+      fireEvent.click(within(panel).getByRole("button", { name: "Clear" }));
+      expect(badge()).toBeNull();
+      expect(filtersButton().getAttribute("aria-label")).toBe("Filters");
+      // Everything, the released import last.
+      expect(titles()).toEqual(["Quiz export", "Offline mode", "Certificates", "Shipped import"]);
+    });
+
+    it("shows a note waiting on me from someone else's idea under Waiting on you", () => {
+      api.needs.current = {
+        items: [
+          { ideaId: "i-z", ideaTitle: "Someone's question", owner: { userId: 7, name: "Priya" } },
+        ],
+        betDecisions: [],
+      };
+      show();
+      // Not mine, so Mine (on by default) leaves it out.
+      expect(titles()).not.toContain("Someone's question");
+      const panel = openFilters();
+      fireEvent.click(within(panel).getByRole("checkbox", { name: /Mine/ }));
+      fireEvent.click(within(panel).getByRole("checkbox", { name: "Waiting on you" }));
+      expect(titles()).toEqual(["Someone's question"]);
+      // It opens Needs you, not their idea.
+      expect(screen.getByTestId("hub-list-row").getAttribute("href")).toBe(
+        "/product-hub/needs-you",
+      );
+    });
+
+    it("keeps each list's filters and the list picked for next time", () => {
+      const first = show();
+      pickKind(/Opportunities/);
+      const panel = openFilters();
+      fireEvent.click(within(panel).getByRole("checkbox", { name: "Bug" }));
+      expect(titles()).toEqual(["Certificates"]);
+      first.unmount();
+      show();
+      expect(field().placeholder).toBe("Opportunities");
+      expect(titles()).toEqual(["Certificates"]);
+      // Notes kept their own.
+      pickKind(/^Notes/);
+      expect(badge()).toBe("1");
+    });
+
+    it("says when filters hide everything, with a way to clear them", () => {
+      show();
+      const panel = openFilters();
+      fireEvent.click(within(panel).getByRole("checkbox", { name: "Waiting on you" }));
+      expect(screen.getByText("Nothing matches these filters.")).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+      expect(titles()).toHaveLength(3);
+    });
+
+    it("ignores a view saved before notes and filters, and starts from the defaults", () => {
+      window.localStorage.setItem("productHub.listView.1", "released");
+      window.localStorage.setItem("productHub.list.1", "{not json");
+      show();
+      expect(field().placeholder).toBe("Notes");
+      expect(badge()).toBe("1");
+    });
   });
 
-  it("gives an imported Opportunity with no leader no dot and keeps it out of Waiting on you", () => {
-    // The server says choosing its leader waits on nobody (HP9); a Hub-born one still waits on me.
-    api.ideas.current = [
-      idea({ id: "i-opp", state: "opportunity", title: "Quiz export" }),
-      idea({
-        id: "i-imp",
-        state: "opportunity",
-        title: "Bulk upload",
-        fromOldRoadmap: { code: "OPP-0601" },
-      }),
-    ];
-    api.feed.current = [
-      opp({ youChoose: true }),
-      opp({ code: "OPP-0601", ideaId: "i-imp", title: "Bulk upload", youChoose: false }),
-    ];
-    const { unmount } = show();
-    const rows = screen.getAllByTestId("hub-list-row");
-    const row = (title: string) => rows.find(r => r.textContent?.includes(title))!;
-    expect(
-      within(row("Quiz export")).queryByRole("img", { name: "Waiting on you" }),
-    ).not.toBeNull();
-    expect(within(row("Bulk upload")).queryByRole("img", { name: "Waiting on you" })).toBeNull();
-    // Still an Opportunity that needs a leader, in Mine and under Needs a leader.
-    expect(within(row("Bulk upload")).getByTestId("hub-list-stage").textContent).toBe(
-      "OPP-0601 · Needs a leader",
-    );
-    unmount();
-    window.localStorage.setItem("productHub.listView.1", "waiting");
-    const second = show();
-    expect(titles()).toEqual(["Quiz export"]);
-    second.unmount();
-    window.localStorage.setItem("productHub.listView.1", "needsLeader");
+  it("shows Opportunities for an old Roadmap link without overwriting the saved list", () => {
+    window.localStorage.setItem("productHub.list.1", JSON.stringify({ kind: "notes" }));
+    const before = window.localStorage.getItem("productHub.list.1");
     show();
-    expect(titles()).toEqual(["Quiz export", "Bulk upload"]);
+    act(() => showOpportunities());
+    expect(field().placeholder).toBe("Opportunities");
+    expect(window.localStorage.getItem("productHub.list.1")).toBe(before);
+    // Picking a list is the person's choice again, and is saved.
+    pickKind(/^Notes/);
+    expect(field().placeholder).toBe("Notes");
+    expect(saved().kind).toBe("notes");
   });
 
   it("wraps a long title to three lines, and tags a released import in grey", () => {
@@ -307,7 +362,10 @@ describe("The Roadmap list", () => {
         imported: true,
       }),
     ];
-    window.localStorage.setItem("productHub.listView.1", "released");
+    window.localStorage.setItem(
+      "productHub.list.1",
+      JSON.stringify({ kind: "opps", filters: { opps: { stages: ["released"] } } }),
+    );
     show();
     const title = screen.getByTestId("hub-list-title");
     expect(title.className).toContain("line-clamp-3");
@@ -320,17 +378,19 @@ describe("The Roadmap list", () => {
   });
 
   it("marks the open row, an Opportunity's interview included", () => {
+    window.localStorage.setItem("productHub.list.1", JSON.stringify({ kind: "opps" }));
     show("/product-hub/ideas/i-opp");
     const rows = screen.getAllByTestId("hub-list-row");
     expect(rows[0].getAttribute("aria-current")).toBe("page");
   });
 
-  it("updates a row in place, lit for a moment, when an idea becomes an Opportunity", () => {
+  it("lights a row for a moment when a note becomes an Opportunity", () => {
     vi.useFakeTimers();
+    window.localStorage.setItem("productHub.list.1", JSON.stringify({ kind: "opps" }));
     api.ideas.current = [idea({ id: "i-9", state: "in_interview", title: "Digest" })];
     api.feed.current = [];
     const { rerender } = show();
-    expect(tags()).toEqual(["In interview"]);
+    expect(titles()).toEqual([]);
     api.ideas.current = [idea({ id: "i-9", state: "opportunity", title: "Digest" })];
     api.feed.current = [opp({ code: "OPP-0994", ideaId: "i-9", title: "Digest", youChoose: true })];
     rerender(
@@ -346,31 +406,54 @@ describe("The Roadmap list", () => {
     expect(screen.getByTestId("hub-list-row").getAttribute("data-flash")).toBeNull();
     vi.useRealTimers();
   });
+
+  it("gives an imported Opportunity with no leader no dot", () => {
+    // The server says choosing its leader waits on nobody (HP9); a Hub-born one still waits on me.
+    api.feed.current = [
+      opp({ youChoose: true }),
+      opp({ code: "OPP-0601", ideaId: "i-imp", title: "Bulk upload", youChoose: false }),
+    ];
+    window.localStorage.setItem("productHub.list.1", JSON.stringify({ kind: "opps" }));
+    show();
+    const rows = screen.getAllByTestId("hub-list-row");
+    const row = (title: string) => rows.find(r => r.textContent?.includes(title))!;
+    expect(
+      within(row("Quiz export")).queryByRole("img", { name: "Waiting on you" }),
+    ).not.toBeNull();
+    expect(within(row("Bulk upload")).queryByRole("img", { name: "Waiting on you" })).toBeNull();
+    expect(within(row("Bulk upload")).getByTestId("hub-list-stage").textContent).toBe(
+      "OPP-0601 · Needs a leader",
+    );
+  });
+
   describe("order (chunk 10d): active by latest activity, then finished", () => {
-    it("puts a just-captured idea first in Mine, above every Opportunity", () => {
+    it("puts a just-captured idea first in Notes", () => {
       api.ideas.current = [
-        idea({
-          id: "i-new",
-          title: "Just captured",
-          createdAt: "2026-12-09T10:00:00Z",
-          updatedAt: "2026-12-09T10:00:00Z",
+        idea({ id: "i-2", state: "in_interview", title: "Hindi roleplays" }),
+        idea({ id: "i-new", title: "Just captured", activityAt: "2026-12-09T10:00:00Z" }),
+      ];
+      api.needs.current = { items: [], betDecisions: [] };
+      show();
+      expect(titles()).toEqual(["Just captured", "Hindi roleplays"]);
+    });
+
+    it("keeps a waiting row's dot without jumping the order", () => {
+      api.feed.current = [
+        opp({
+          code: "OPP-0001",
+          ideaId: "i-a",
+          title: "Newest",
           activityAt: "2026-12-09T10:00:00Z",
         }),
-        idea({ id: "i-opp", state: "opportunity", title: "Quiz export" }),
+        opp({ youChoose: true, activityAt: "2026-12-01T00:00:00Z" }),
       ];
-      api.feed.current = [opp({ youChoose: true, activityAt: "2026-12-09T09:00:00Z" })];
+      window.localStorage.setItem("productHub.list.1", JSON.stringify({ kind: "opps" }));
       show();
-      expect(titles()[0]).toBe("Just captured");
-      // The waiting row keeps its dot, but doesn't jump the order.
-      expect(titles()[1]).toBe("Quiz export");
-      expect(screen.getAllByRole("img", { name: /waiting/i })).toHaveLength(1);
+      expect(titles()).toEqual(["Newest", "Quiz export"]);
+      expect(screen.getAllByRole("img", { name: "Waiting on you" })).toHaveLength(1);
     });
 
     it("sorts a released import below every active row, however recent", () => {
-      api.ideas.current = [
-        idea({ id: "i-old", title: "Old idea", activityAt: "2026-01-01T00:00:00Z" }),
-        idea({ id: "i-rel", state: "opportunity", title: "Shipped import" }),
-      ];
       api.feed.current = [
         opp({
           code: "OPP-0004",
@@ -380,35 +463,38 @@ describe("The Roadmap list", () => {
           imported: true,
           activityAt: "2026-12-09T12:00:00Z",
         }),
+        opp({
+          code: "OPP-0002",
+          ideaId: "i-old",
+          title: "Old active",
+          activityAt: "2026-01-01T00:00:00Z",
+        }),
       ];
+      window.localStorage.setItem(
+        "productHub.list.1",
+        JSON.stringify({ kind: "opps", filters: { opps: {} } }),
+      );
       show();
-      expect(titles()).toEqual(["Old idea", "Shipped import"]);
+      expect(titles()).toEqual(["Old active", "Shipped import"]);
     });
 
     it("moves an older idea up when it gets an answer", () => {
       api.ideas.current = [
-        idea({
-          id: "i-a",
-          title: "Newer idea",
-          createdAt: "2026-12-05T00:00:00Z",
-          activityAt: "2026-12-05T00:00:00Z",
-        }),
+        idea({ id: "i-a", title: "Newer idea", activityAt: "2026-12-05T00:00:00Z" }),
         idea({
           id: "i-b",
           state: "in_interview",
           title: "Older idea",
-          createdAt: "2026-11-01T00:00:00Z",
           activityAt: "2026-11-01T00:00:00Z",
         }),
       ];
-      api.feed.current = [];
       const { unmount } = show();
       expect(titles()).toEqual(["Newer idea", "Older idea"]);
       unmount();
       // Its interview just took an answer: the list reads the idea's new activity time.
       api.ideas.current = [
         api.ideas.current[0],
-        { ...api.ideas.current[1], activityAt: "2026-12-09T11:00:00Z" },
+        { ...(api.ideas.current[1] as object), activityAt: "2026-12-09T11:00:00Z" },
       ];
       show();
       expect(titles()).toEqual(["Older idea", "Newer idea"]);
