@@ -5,8 +5,8 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
  * asked the bot people get now; `working` asked a live bot's working copy through the test
  * override, so its changes are proved without writing the live bot.
  */
-export class CheckupRunVersion1994970000000 implements MigrationInterface {
-  name = 'CheckupRunVersion1994970000000';
+export class CheckupRunVersion1995010000000 implements MigrationInterface {
+  name = 'CheckupRunVersion1995010000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(
