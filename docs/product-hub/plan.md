@@ -61,12 +61,13 @@ engineering terms. Where a brief and the PRD disagree, ask the owner.
 | 09 | Strategy fit and PRD interviews | Two more interviews on the same engine; Strategy fit reads the Strategy Agent's model; conflicts go to the strategy owner's feed | 08 | 10 |
 | 10 | Cut-over | The dry run written for real; items land as ideas (Not started, or Closed when archived or declined; HP10) or Opportunities; imported ideas land quietly and ask nothing until started (HP9); old Roadmap screens retired; toggle Live | 08 | 09 |
 | 10c | The Hub agent's front door | One composer for ideas, questions and requests (small-LLM classifier behind one interface, decisions logged); search scoped to what the asker can see (also the top-bar search); read-only answers with links; allowlisted requests carried out as the asker; event inbox and activity log. **Done 2026-12-09** (`notes/CHUNK-10C-NOTES.md`) | 10 | 11 |
+| 10d | Opportunity parity with the old Roadmap | Stage (To build, Building, Released), Mark released, inline details, hand over, Not pursuing, archive, comments, PRs and releases on the Opportunity page, through the old Roadmap's services; imported Opportunities read and write their old row; released imports stop needing a leader | 08, 10a | 10c |
 | 11 | Design and engineering | Engineering doc from Builder's design run, its questions going to Engineering; Design agent interview; deep code questions through the code question run | 09, port 16 | |
 | 12 | Routes and tracking | Leader picks Builder, Bug Hunter or building it themselves; Builder builds against the locked pieces; GitHub watcher links PRs by OPP code | 11 | |
 | 13 | The proactive Hub | The Hub agent's second job, on 10c: wake-up classification, heartbeat, notebook, suggestions in Needs you with reaction memory; Agent-created ideas from Report an issue, PM agent, Bug Hunter, UX signals, analytics and Strategy drift, owned by the product owner; grouping Not started ideas that share a pain (HP10); digest | 10c, 12 | |
 | 14 | Measure and learn | Hypothesis from locked pieces, measurement plan, after-release review, close-the-loop notes | 12 | 13 |
 
-Chunks 01–10, 10c and 13 have briefs in `chunks/`. Each later brief is written at the end of the chunk before
+Chunks 01–10, 10c, 10d and 13 have briefs in `chunks/`. Each later brief is written at the end of the chunk before
 it, from this table and the PRD.
 
 ## 5. Done means
