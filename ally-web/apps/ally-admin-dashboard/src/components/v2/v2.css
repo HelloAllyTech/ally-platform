@@ -35,7 +35,7 @@
    the readable accent (~5:1). The landing page, where the wordmark is larger and set in clay on
    purpose, keeps the clay. */
 [data-testid="assistant-only-logo"] .good-bots-wordmark__product {
-  color: #a5522f;
+  color: #a5522f; /* ds-ok: the shell bar sits outside .ally-v2, where --ally-accent is not defined */
 }
 .ally-frame__crumb {
   overflow: hidden;
