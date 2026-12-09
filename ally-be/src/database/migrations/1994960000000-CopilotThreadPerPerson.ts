@@ -11,8 +11,8 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
  *
  * Additive: one nullable column and one index. `down` drops both.
  */
-export class CopilotThreadPerPerson1994930000000 implements MigrationInterface {
-  name = 'CopilotThreadPerPerson1994930000000';
+export class CopilotThreadPerPerson1994960000000 implements MigrationInterface {
+  name = 'CopilotThreadPerPerson1994960000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(

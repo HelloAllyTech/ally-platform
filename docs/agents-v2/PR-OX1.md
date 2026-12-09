@@ -33,7 +33,7 @@ Never relaxed: nothing reaches the live assistant without Approve and Publish ch
 
 Run these in order.
 
-1. **Before the migrations run in production, check what the move will create.** Run this against production (it opens a read-only connection) after `CreateChatbotExactAnswers1994940000000` exists, or on a copy of production:
+1. **Before the migrations run in production, check what the move will create.** Run this against production (it opens a read-only connection) after `CreateChatbotExactAnswers1994970000000` exists, or on a copy of production:
 
    ```bash
    cd ally-be
@@ -43,12 +43,12 @@ Run these in order.
    npm run exact-answers:dry-run -- --json    # the whole plan
    ```
 
-   The report is the same plan `MoveOwnerAnswersToExactAnswers1994950000000` writes. If something looks wrong, hold the deploy. The migration only moves owner-confirmed checkup questions. Owner notes are not split and stay as they are.
+   The report is the same plan `MoveOwnerAnswersToExactAnswers1994980000000` writes. If something looks wrong, hold the deploy. The migration only moves owner-confirmed checkup questions. Owner notes are not split and stay as they are.
 
 2. **Migrations** (they run on boot):
-   - `CopilotThreadPerPerson1994930000000`
-   - `CreateChatbotExactAnswers1994940000000`
-   - `MoveOwnerAnswersToExactAnswers1994950000000`
+   - `CopilotThreadPerPerson1994960000000`
+   - `CreateChatbotExactAnswers1994970000000`
+   - `MoveOwnerAnswersToExactAnswers1994980000000`
 
    They are additive, and each has a `down`.
 

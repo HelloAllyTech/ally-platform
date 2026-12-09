@@ -10,8 +10,8 @@ import { planOwnerAnswersMove } from '../../chatbot/exact-answers/migrate-owner-
  * Only good bots with no exact answers yet, so it can run again safely. `down` removes the lists
  * this made (every item `migrated`) and leaves any list an owner has since changed.
  */
-export class MoveOwnerAnswersToExactAnswers1994950000000 implements MigrationInterface {
-  name = 'MoveOwnerAnswersToExactAnswers1994950000000';
+export class MoveOwnerAnswersToExactAnswers1994980000000 implements MigrationInterface {
+  name = 'MoveOwnerAnswersToExactAnswers1994980000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     // The same plan `npm run exact-answers:dry-run` reports.
