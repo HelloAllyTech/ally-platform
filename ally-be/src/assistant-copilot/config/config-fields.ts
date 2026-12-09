@@ -64,6 +64,11 @@ export interface ConfigFieldDef {
   confirmWhenLive?: boolean;
   /** Read-only to the copilot, with the reason it gives. */
   readOnly?: string;
+  /**
+   * OX1 D6: a person may change it by hand, but the copilot never writes it (not even behind a
+   * confirm card); it says why and points to the screen.
+   */
+  copilotNever?: string;
   /** Raising it raises cost: the copilot shows a cost note and the History keeps it. */
   costRaising?: boolean;
   /** A change can be tried in the test pane ("Try it", C5). */
@@ -166,6 +171,9 @@ export const CONFIG_FIELDS: ConfigFieldDef[] = [
       'Safety rules are changed on Settings → Safety rules, where each change is checked.',
   }),
   wc('ownerNotes', 'Notes it knows', 'knowledge', { affectsAnswers: true }),
+  // OX1 §3: answers sent word for word. The copilot changes them one at a time through
+  // set_exact_answer (each a change card); change_setting never offers this field.
+  wc('exactAnswers', 'Exact answers', 'knowledge', { affectsAnswers: true }),
   wc('topics', 'Topics', 'answering'),
   wc('purpose', 'What it is for', 'personality', { affectsAnswers: true }),
   wc('purposeNote', 'What it is for, in your words', 'personality', {
@@ -188,6 +196,8 @@ export const CONFIG_FIELDS: ConfigFieldDef[] = [
   home('crisisText', 'Reply to someone who may be at risk', 'safety', {
     confirm: true,
     affectsAnswers: true,
+    copilotNever:
+      "I don't write the reply to someone who may be at risk. You can change it yourself in Safety.",
   }),
   home('humanContact', 'How people reach a person', 'safety', {
     confirm: true,
@@ -277,6 +287,9 @@ export const CONFIG_FIELDS: ConfigFieldDef[] = [
     confirmWhenLive: true,
     affectsAnswers: true,
   }),
+  // OX1 D6: loosening any of these five (adults only, keeping chats longer, digesting alerts, letting
+  // a flagged chat resume, waiting longer) is Authors only; `ConfigRegistryService.write` refuses it
+  // for an Editor with the same rule as the settings route (`changesAdminOnlySetting`).
   setting('audienceAge', 'Who it serves (age)', 'safety', {
     confirm: true,
     affectsAnswers: true,

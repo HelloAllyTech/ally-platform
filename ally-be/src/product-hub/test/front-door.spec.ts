@@ -350,7 +350,11 @@ function setup(
       const i = world.ideas.find((x) => x.id === id);
       if (!i || i.ownerUserId !== u) throw new NotFoundException();
     }),
-    keepAsNote: jest.fn(async () => undefined),
+    keepAsNote: jest.fn(async (u: number, id: string) => {
+      const i = world.ideas.find((x) => x.id === id);
+      if (i && i.ownerUserId === u && i.state === 'in_interview')
+        i.state = 'not_started';
+    }),
   };
   const needsYou = {
     people: jest.fn(async () => ({ people: [] })),
@@ -516,6 +520,45 @@ describe('the composer', () => {
         words: 'what is waiting on me',
       }),
     ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('"This was a question" puts back the interview Home already started, then archives', async () => {
+    const t = setup({ label: 'idea' });
+    const first = await t.service.composer(OWNER, {
+      words: 'what is waiting on me',
+    });
+    const started = {
+      ...t.world.ideas[0],
+      id: '00000000-0000-4000-8000-0000000000bb',
+      words: 'what is waiting on me',
+      state: 'in_interview' as const,
+      holders: [] as number[],
+    };
+    // Another of my ideas in interview, with other words: never touched.
+    const other = {
+      ...started,
+      id: '00000000-0000-4000-8000-0000000000cc',
+      words: 'something else entirely',
+    };
+    t.world.ideas.push(started, other);
+    await t.service.switchReading(OWNER, first.decisionId, {
+      to: 'question',
+      words: 'what is waiting on me',
+      ideaId: started.id,
+    });
+    expect(t.captures.keepAsNote).toHaveBeenCalledWith(OWNER, started.id);
+    expect(t.world.archived.has(started.id)).toBe(true);
+
+    const second = await t.service.composer(OWNER, {
+      words: 'what is waiting on me',
+    });
+    await t.service.switchReading(OWNER, second.decisionId, {
+      to: 'question',
+      words: 'what is waiting on me',
+      ideaId: other.id,
+    });
+    expect(other.state).toBe('in_interview');
+    expect(t.world.archived.has(other.id)).toBe(false);
   });
 
   it("can't switch someone else's reading, or a different message", async () => {

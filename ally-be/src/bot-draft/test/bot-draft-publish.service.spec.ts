@@ -1,3 +1,4 @@
+import type { BotDraft } from '../type/bot-draft.type';
 import { BadRequestException, ConflictException } from '@nestjs/common';
 import {
   BotPageAccess,
@@ -40,6 +41,9 @@ function harness(
     publicAllowed?: boolean;
     settings?: Record<string, unknown>;
     goLive?: { enforced: () => boolean; assertCanGoLive: jest.Mock };
+    /** OX1 §3: the draft's exact answers, and the service that publishes them. */
+    exactAnswers?: unknown[];
+    exactService?: { replace: jest.Mock };
   } = {},
 ) {
   const config = {
@@ -54,6 +58,9 @@ function harness(
     safetyPackId: SafetyPackId.MENTAL_HEALTH,
     extraNever: ['Quote prices for group sessions'],
     design: 'guide' as never,
+    ...(over.exactAnswers
+      ? { exactAnswers: over.exactAnswers as BotDraft['exactAnswers'] }
+      : {}),
   };
   config.branding = { ...config.branding, title: '', assistantName: '' };
   const store = memoryDrafts({
@@ -96,7 +103,15 @@ function harness(
       ),
       updateForChatbot: jest.fn(async () => ({})),
     },
-    chatbots: { update: jest.fn(async () => ({})) },
+    chatbots: {
+      update: jest.fn(async () => ({})),
+      findOne: jest.fn(
+        async (): Promise<Record<string, unknown> | null> => ({
+          id: 'bot-1',
+          status: ChatbotStatus.DRAFT,
+        }),
+      ),
+    },
   };
   const service = new BotDraftPublishService(
     store.service,
@@ -108,6 +123,10 @@ function harness(
     fakes.knowledge as never,
     fakes.chatbots as never,
     over.goLive as never,
+    undefined,
+    undefined,
+    undefined,
+    over.exactService as never,
   );
   const publish = (dto: Record<string, unknown>) =>
     service.publish(store.row(), dto as never);
@@ -115,6 +134,52 @@ function harness(
 }
 
 describe('BotDraftPublishService', () => {
+  it('OX1 §3: before go-live, the draft’s exact answers reach the chatbot with the rest', async () => {
+    const exactService = { replace: jest.fn(async () => []) };
+    const items = [
+      {
+        id: 'sat',
+        question: 'What are your Saturday timings?',
+        wordings: [],
+        answers: { en: "We're open on Saturdays from 10 am to 2 pm." },
+        on: true,
+      },
+    ];
+    const h = harness({ exactAnswers: items, exactService });
+    await h.service.stage(h.store.row());
+    expect(exactService.replace).toHaveBeenCalledWith(
+      'bot-1',
+      [expect.objectContaining({ id: 'sat', question: items[0].question })],
+      expect.any(Number),
+    );
+  });
+
+  it('OX1 D4: an owner answer reaches a draft assistant at once, and waits once it is live', async () => {
+    const before = harness();
+    expect(
+      await before.service.saveOwnerNotes(before.store.row(), 'Parking: free.'),
+    ).toEqual({ staged: false });
+    expect(before.fakes.knowledge.createForChatbot).toHaveBeenCalled();
+
+    const live = harness();
+    live.fakes.chatbots.findOne.mockResolvedValue({
+      id: 'bot-1',
+      status: ChatbotStatus.LIVE,
+    });
+    expect(
+      await live.service.saveOwnerNotes(live.store.row(), 'Parking: free.'),
+    ).toEqual({ staged: true });
+    expect(live.fakes.knowledge.createForChatbot).not.toHaveBeenCalled();
+    expect(live.store.row().draftConfig.ownerNotes).toBe('Parking: free.');
+  });
+
+  it('OX1 §3: a draft with no exact answers leaves the chatbot’s list alone', async () => {
+    const exactService = { replace: jest.fn(async () => []) };
+    const h = harness({ exactService });
+    await h.service.stage(h.store.row());
+    expect(exactService.replace).not.toHaveBeenCalled();
+  });
+
   it('stages the assistant for its checkup without going live or touching the page', async () => {
     const h = harness();
     await h.service.stage(h.store.row());

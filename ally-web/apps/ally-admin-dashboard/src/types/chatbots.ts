@@ -302,4 +302,18 @@ export interface TestChatbotResponse {
   tapped?: string;
   /** MM1: a file from the library sent with the reply, shown under it as on the page. */
   media?: PublicMedia;
+  /** OX1 §5: what the reply used, for the staff-only "Used" chips. */
+  used?: ReplyUsed[];
 }
+
+/** OX1 §5: one thing a reply used (ally-be `ReplyUsed`). */
+export type ReplyUsed =
+  | { kind: "exact_answer"; id: string; question: string }
+  | { kind: "page"; title: string; url: string; readAt?: string | null }
+  | { kind: "document"; title: string; documentId: string | null }
+  | { kind: "list"; key: string; name: string; wrote: boolean }
+  | { kind: "handover" }
+  | { kind: "crisis" }
+  | { kind: "rule"; name: string }
+  | { kind: "media"; id: string; title: string }
+  | { kind: "no_source" };

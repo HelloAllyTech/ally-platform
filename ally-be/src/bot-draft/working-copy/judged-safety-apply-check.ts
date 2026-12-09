@@ -16,6 +16,7 @@ import {
   type SafetyApplyResult,
 } from './safety-apply-check';
 import { isPackRulesValue, ownerTextsOf } from '../safety-pack/owner-rules';
+import type { ExactAnswer } from '../../chatbot/exact-answers/exact-answer';
 
 /** Owner-written text the judge reads (the same set the first pass reads). */
 const JUDGED_FIELDS = new Set([
@@ -27,16 +28,37 @@ const JUDGED_FIELDS = new Set([
   // GR1: the owner's own rules and stricter or reworded wording.
   'packRules',
   'ownerNotes',
+  // OX1 §3: sent word for word, so judged like the owner's notes.
+  'exactAnswers',
 ]);
 
+/** OX1 §3: an exact-answer list as the text the judge reads (question, then every answer). */
+const isExactAnswers = (value: unknown): value is ExactAnswer[] =>
+  Array.isArray(value) &&
+  value.every(
+    (v) => v && typeof v === 'object' && 'question' in v && 'answers' in v,
+  ) &&
+  value.length > 0;
+
+const exactAnswersText = (items: ExactAnswer[]): string =>
+  items
+    .map((item) =>
+      [item.question, ...Object.values(item.answers)]
+        .filter(Boolean)
+        .join('\n'),
+    )
+    .join('\n\n');
+
 const asText = (value: unknown): string =>
-  isPackRulesValue(value)
-    ? ownerTextsOf(value).join('\n')
-    : Array.isArray(value)
-      ? value.map((v) => String(v ?? '')).join('\n')
-      : typeof value === 'string'
-        ? value
-        : '';
+  isExactAnswers(value)
+    ? exactAnswersText(value)
+    : isPackRulesValue(value)
+      ? ownerTextsOf(value).join('\n')
+      : Array.isArray(value)
+        ? value.map((v) => String(v ?? '')).join('\n')
+        : typeof value === 'string'
+          ? value
+          : '';
 
 const asList = (value: unknown): string[] =>
   Array.isArray(value)

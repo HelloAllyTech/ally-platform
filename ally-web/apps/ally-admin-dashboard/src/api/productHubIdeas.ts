@@ -10,12 +10,6 @@ import { baseAPI } from "./baseApi";
  */
 
 export type HubIdeaState = "not_started" | "in_interview" | "opportunity" | "closed";
-export const HUB_IDEA_STATES: HubIdeaState[] = [
-  "not_started",
-  "in_interview",
-  "opportunity",
-  "closed",
-];
 export type HubCaptureSource = "typed" | "spoken";
 
 export interface HubTypeOption {

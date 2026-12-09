@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { KbBookService } from 'src/knowledge-base/book/kb-book.service';
+import { ChatbotStatus } from 'src/chatbot/enum/chatbot.enum';
 import { ChangeActor, ChangeOrigin } from '../enum/assistant-copilot.enum';
 import {
   AssistantCopilotMessageRepository,
@@ -9,6 +10,11 @@ import {
 import { AssistantCopilotAccessService } from './assistant-copilot-access.service';
 import { ConfigRegistryService } from './config-registry.service';
 import { PendingConfirmation } from './assistant-copilot-tools.service';
+import {
+  AssistantCopilotBeforeAfterService,
+  BeforeAfterView,
+} from './assistant-copilot-before-after.service';
+import { AssistantCopilotActionsService } from './assistant-copilot-actions.service';
 
 /**
  * The person's answer to a confirm card (C6). Confirming writes the change through the registry
@@ -23,6 +29,11 @@ export class AssistantCopilotConfirmService {
     private readonly messages: AssistantCopilotMessageRepository,
     private readonly registry: ConfigRegistryService,
     @Optional() private readonly book?: KbBookService,
+    // OX1 §2: after Approve it tests itself. Optional for specs.
+    @Optional()
+    private readonly beforeAfter?: AssistantCopilotBeforeAfterService,
+    // OX1 P1a: list, test-question and team cards. Optional for specs.
+    @Optional() private readonly actions?: AssistantCopilotActionsService,
   ) {}
 
   async answer(
@@ -38,10 +49,77 @@ export class AssistantCopilotConfirmService {
       PendingConfirmation
     >;
     const card = pending[confirmationId];
+    // OX1 D7: a card belongs to the thread it was asked in; another person cannot answer it.
+    if (card && card.requestedBy != null && card.requestedBy !== userId) {
+      throw new NotFoundException(
+        'That confirmation was already answered or has expired.',
+      );
+    }
     if (!card) {
       throw new NotFoundException(
         'That confirmation was already answered or has expired.',
       );
+    }
+    if (card.status) {
+      // OX1 D8: the screen's own switch, at once (it is not a staged setting).
+      const summary = accept
+        ? await this.registry.setStatus(
+            chatbotId,
+            card.status === 'live' ? ChatbotStatus.LIVE : ChatbotStatus.PAUSED,
+            userId,
+          )
+        : null;
+      const rest = { ...pending };
+      delete rest[confirmationId];
+      await this.sessions.patchMetadata(session.id, { confirmations: rest });
+      await this.settleCard(card.messageId, confirmationId, accept, userId);
+      return summary
+        ? {
+            accepted: true,
+            change: {
+              eventId: null,
+              field: 'status',
+              label: card.label,
+              before: card.before,
+              after: summary.status,
+              version: null,
+              staged: false,
+              costNote: null,
+              tryIt: false,
+              summary: card.label,
+            },
+          }
+        : { accepted: false, change: null };
+    }
+    if (card.action) {
+      // OX1 P1a: run what the card showed through the screen's own service, as this person.
+      if (accept && !this.actions) {
+        throw new NotFoundException('That change is not available.');
+      }
+      const applied = accept
+        ? await this.actions!.apply(chatbotId, card.action, userId)
+        : null;
+      const rest = { ...pending };
+      delete rest[confirmationId];
+      await this.sessions.patchMetadata(session.id, { confirmations: rest });
+      await this.settleCard(card.messageId, confirmationId, accept, userId);
+      return applied
+        ? {
+            accepted: true,
+            change: {
+              eventId: null,
+              field: card.field,
+              label: card.label,
+              before: card.before,
+              after: card.after,
+              version: null,
+              staged: false,
+              costNote: null,
+              tryIt: false,
+              summary: applied.summary,
+            },
+          }
+        : { accepted: false, change: null };
     }
     if (card.knowledge) {
       const change = accept
@@ -55,6 +133,23 @@ export class AssistantCopilotConfirmService {
         ? { accepted: true, change }
         : { accepted: false, change: null };
     }
+    // OX1 §2: a change that shapes answers is tested: its questions are answered on the working
+    // copy before it is written, and again after. The change is written whatever happens (K16).
+    const testing =
+      accept &&
+      Boolean(this.beforeAfter) &&
+      AssistantCopilotBeforeAfterService.tests(card.field);
+    const testCard = {
+      id: card.id,
+      field: card.field,
+      label: card.label,
+      before: card.before,
+      after: card.after,
+      messageId: card.messageId,
+    };
+    const started = testing
+      ? await this.beforeAfter!.before(chatbotId, testCard)
+      : null;
     const result = accept
       ? await this.registry.write(chatbotId, card.field, card.after, {
           actor: ChangeActor.PERSON,
@@ -74,9 +169,21 @@ export class AssistantCopilotConfirmService {
     await this.sessions.patchMetadata(session.id, { confirmations: rest });
     await this.settleCard(card.messageId, confirmationId, accept, userId);
 
+    // After the card is settled, so the two never write the transcript row at once.
+    let beforeAfter: BeforeAfterView | undefined;
+    if (result && testing) {
+      if (started) {
+        beforeAfter = started.view;
+        void this.beforeAfter!.after(chatbotId, started);
+      } else {
+        beforeAfter = await this.beforeAfter!.failed(chatbotId, testCard);
+      }
+    }
+
     return result
       ? {
           accepted: true,
+          ...(beforeAfter ? { beforeAfter } : {}),
           change: {
             eventId: result.event.id,
             field: result.field,
@@ -91,6 +198,26 @@ export class AssistantCopilotConfirmService {
           },
         }
       : { accepted: false, change: null };
+  }
+
+  /** OX1 §2: a card's before/after, read from the person's own thread (D7). Null until it runs. */
+  async beforeAfterOf(
+    chatbotId: string,
+    messageId: string,
+    confirmationId: string,
+    userId: number,
+  ): Promise<{ beforeAfter: BeforeAfterView | null }> {
+    await this.access.assertMember(chatbotId, userId);
+    const session = await this.sessions.ensure(chatbotId, userId);
+    const row = await this.messages.findOne({ where: { id: messageId } });
+    if (!row || row.sessionId !== session.id) {
+      throw new NotFoundException('That change was not found.');
+    }
+    const card = (
+      (row.metadata?.confirmations as Record<string, any>[]) ?? []
+    ).find((item) => item.id === confirmationId);
+    if (!card) throw new NotFoundException('That change was not found.');
+    return { beforeAfter: (card.beforeAfter as BeforeAfterView) ?? null };
   }
 
   /**
@@ -114,7 +241,27 @@ export class AssistantCopilotConfirmService {
       copilotMessageId: card.messageId,
     };
     let summary = card.label;
-    if (op.op === 'edit' && op.passageIds?.[0]) {
+    let waitingForCredits = false;
+    if (op.op === 'add') {
+      const result = await this.book.addChunk(
+        chatbotId,
+        userId,
+        { text: op.text ?? '', chapterId: op.chapterId ?? null },
+        options,
+      );
+      waitingForCredits = Boolean(result.waitingForCredits);
+      summary = 'Added a passage';
+    } else if (op.op === 'move' && op.passageIds?.[0]) {
+      const result = await this.book.moveChunk(
+        chatbotId,
+        userId,
+        op.passageIds[0],
+        op.chapterId ?? '',
+        options,
+      );
+      waitingForCredits = Boolean(result.waitingForCredits);
+      summary = card.label;
+    } else if (op.op === 'edit' && op.passageIds?.[0]) {
       await this.book.editChunk(
         chatbotId,
         userId,
@@ -148,6 +295,7 @@ export class AssistantCopilotConfirmService {
       undoable: op.op !== 'archive',
       tryIt: true,
       summary,
+      waitingForCredits,
     };
   }
 

@@ -7,7 +7,13 @@ import "@constants";
 
 import type { AssistantChecklist } from "@api";
 
-import { ChecklistRail, NextStepCard, itemLine, targetBlock } from "../ui/ChecklistRail";
+import {
+  ChecklistPill,
+  ChecklistRail,
+  NextStepCard,
+  itemLine,
+  targetBlock,
+} from "../ui/ChecklistRail";
 
 /** UX2 (§2): the home's checklist, always visible, every count in words, the next one marked. */
 const item = (
@@ -184,5 +190,41 @@ describe("ChecklistRail (UX3)", () => {
     expect(screen.getByTestId("next-step").textContent).toContain(
       "It's paused. People see that it's away.",
     );
+  });
+});
+
+describe("ChecklistPill (OX1, 8 Dec)", () => {
+  it("shows only what's left, with a dot when something needs you, and opens the list on click", () => {
+    const onOpen = vi.fn();
+    render(<ChecklistPill checklist={LIST} onOpen={onOpen} />);
+    const pill = screen.getByTestId("checklist-pill");
+    expect(pill.textContent).toContain("3 left to do");
+    expect(pill.textContent).toContain("something needs you");
+    expect(pill.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByTestId("checklist")).toBeNull();
+
+    fireEvent.click(pill);
+    const panel = screen.getByTestId("checklist");
+    // What's left first; what's done folded under "Done (3)".
+    expect(panel.textContent).toContain("To do");
+    expect(panel.textContent).toContain("Done (3)");
+    fireEvent.click(screen.getByTestId("checklist-lists"));
+    expect(onOpen).toHaveBeenCalledWith("lists");
+    expect(screen.queryByTestId("checklist")).toBeNull();
+  });
+
+  it("closes on Escape, and says All done when nothing is left", () => {
+    render(
+      <ChecklistPill
+        checklist={{ ...LIST, items: LIST.items.map(i => ({ ...i, state: "done" })), done: 6 }}
+        onOpen={() => undefined}
+      />,
+    );
+    const pill = screen.getByTestId("checklist-pill");
+    expect(pill.textContent).toContain("All done");
+    fireEvent.click(pill);
+    expect(screen.getByTestId("checklist")).toBeTruthy();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByTestId("checklist")).toBeNull();
   });
 });

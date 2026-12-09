@@ -1,5 +1,25 @@
+import {
+  EXACT_ANSWER_CRISIS,
+  EXACT_ANSWER_LIMITS,
+  factsOf,
+  type ExactAnswer,
+} from '../../chatbot/exact-answers/exact-answer';
+import { exactAnswersOf } from '../../bot-draft/working-copy/staged-fields';
+import {
+  GUIDE_SCREEN_IDS,
+  GUIDE_SCREENS,
+  type GuideScreen,
+  guideLine,
+  openButton,
+  REFUSAL_REASONS,
+  REFUSAL_SCREENS,
+  REFUSALS,
+  type RefusalReason,
+  screenName,
+} from '../config/refusals-and-guides';
 import { HttpException, Injectable, Optional } from '@nestjs/common';
 import { KbBookService } from 'src/knowledge-base/book/kb-book.service';
+import { ChatbotExactAnswersService } from 'src/chatbot/exact-answers/chatbot-exact-answers.service';
 import { randomUUID } from 'crypto';
 import { GoLiveGateService } from 'src/chatbot/safety/go-live-gate.service';
 import { LlmCompletionService } from 'src/llm-agent/service/llm-completion.service';
@@ -26,7 +46,18 @@ import {
   ChangeOrigin,
   DecisionNoteSource,
 } from '../enum/assistant-copilot.enum';
-import { availableConfigFields } from '../config/config-fields';
+import {
+  availableConfigFields,
+  configField,
+  fieldAvailable,
+} from '../config/config-fields';
+import {
+  dropsAccessChecks,
+  GROUPED_TOOLS,
+  GroupedTool,
+  groupedTool,
+  toolForField,
+} from '../config/grouped-tools';
 import {
   builderFeatures,
   explainBuilder,
@@ -53,6 +84,11 @@ import {
   AssistantCopilotInterviewService,
   interviewTag,
 } from './assistant-copilot-interview.service';
+import {
+  ActionTool,
+  AssistantCopilotActionsService,
+  PendingAction,
+} from './assistant-copilot-actions.service';
 
 /** What a turn's tools run with. Fixed for the turn. */
 export interface CopilotToolContext {
@@ -66,6 +102,11 @@ export interface CopilotToolContext {
   sideCalls: number;
   /** Book plan P5: the first-time interview runs on this assistant. */
   interview?: boolean;
+  /**
+   * OX1: everything the person typed in this conversation. An exact answer's numbers (prices,
+   * times, phone numbers) must come from here, never from the notes.
+   */
+  personWords?: string;
 }
 
 /**
@@ -73,10 +114,12 @@ export interface CopilotToolContext {
  * archives on its own. Kept with the card, so the confirm runs exactly what the card showed.
  */
 export interface PendingKnowledgeChange {
-  op: 'edit' | 'delete' | 'archive';
+  /** OX1 propose-first: adding and moving are change cards too. */
+  op: 'add' | 'move' | 'edit' | 'delete' | 'archive';
   passageIds?: string[];
   sourceId?: string;
   text?: string;
+  chapterId?: string | null;
 }
 
 /** A confirm card waiting on the person (C6), kept on the session until answered. */
@@ -93,11 +136,22 @@ export interface PendingConfirmation {
   messageId: string;
   requestedBy: number;
   at: string;
+  /** OX1: a change card (Approve · Edit · Cancel) or a confirm card. Older cards: confirm. */
+  kind?: 'change' | 'confirm';
+  /** OX1 set_status: pause or resume (D8). Applied through the screen's own switch. */
+  status?: 'paused' | 'live';
+  /** OX1 P1a: a list, test-question or team change, run on Approve through the screen's service. */
+  action?: PendingAction;
 }
 
-/** SS1: the fields offered on this platform (a field waiting for a switch is left out). */
+/**
+ * SS1: the fields offered on this platform (a field waiting for a switch is left out). OX1: exact
+ * answers change one at a time, through set_exact_answer, never as a whole list.
+ */
 const fieldNames = (): string[] =>
-  availableConfigFields().map((field) => field.name);
+  availableConfigFields()
+    .map((field) => field.name)
+    .filter((name) => name !== 'exactAnswers');
 
 const readConfigTool = (): AgentToolDefinition => ({
   name: 'read_config',
@@ -177,10 +231,10 @@ const CATCH_UP: AgentToolDefinition = {
 const changeSettingTool = (): AgentToolDefinition => ({
   name: 'change_setting',
   description:
-    'Change one setting. Before go-live it applies at once with an Undo; after go-live a ' +
-    'change that shapes answers waits for the author to Apply. Safety, access and a few ' +
-    'others are never changed by you: this puts a confirm card in front of the author ' +
-    'instead, and the change happens only if they confirm. Read the setting first.',
+    'Propose a change to one setting. Nothing is written until the person approves its ' +
+    'change card; after go-live an approved change that shapes answers then waits for ' +
+    'Publish changes. Safety, access and a few others get a stronger confirm card. One ' +
+    'change card for each change. Read the setting first.',
   input_schema: {
     type: 'object',
     properties: {
@@ -198,11 +252,88 @@ const changeSettingTool = (): AgentToolDefinition => ({
   },
 });
 
+/**
+ * OX1 §2a: the grouped tools, one per area. Each proposes one card per field; nothing is written
+ * until the person approves. `chatbotId` is the MG1 seam: OX1 only ever passes the current one.
+ */
+const groupedDefinition = (tool: GroupedTool): AgentToolDefinition => ({
+  name: tool.name,
+  description:
+    `${tool.purpose} Proposes a change card for each field (a confirm card for safety, ` +
+    'access and cost); nothing changes until the person approves. Read the settings first.',
+  input_schema: {
+    type: 'object',
+    properties: {
+      chatbotId: {
+        type: 'string',
+        description:
+          'The good bot this acts on. Leave out for the current one.',
+      },
+      changes: {
+        type: 'object',
+        description:
+          'Field → new value, in the shape read_config shows. Only these fields: ' +
+          tool.fields.join(', ') +
+          '.',
+        properties: Object.fromEntries(
+          tool.fields.map((name) => [
+            name,
+            { description: configField(name)?.label ?? name },
+          ]),
+        ),
+        additionalProperties: false,
+      },
+      reason: {
+        type: 'string',
+        description: 'Why, in the author’s terms, for the history.',
+      },
+    },
+    required: ['changes'],
+  },
+});
+
+/** SS1: a field waiting for a platform switch is left out of its tool while the switch is off. */
+const groupedDefinitions = (): AgentToolDefinition[] =>
+  GROUPED_TOOLS.map((tool) =>
+    groupedDefinition({
+      ...tool,
+      fields: tool.fields.filter((name) => {
+        const field = configField(name);
+        return Boolean(field && fieldAvailable(field));
+      }),
+    }),
+  );
+
+const SET_STATUS: AgentToolDefinition = {
+  name: 'set_status',
+  description:
+    'Pause the good bot (real people get the "away" message) or resume it. Pausing is a ' +
+    'change card; resuming is a confirm card and runs the go-live checks. Never the first ' +
+    'go-live: for that use open_go_live_step.',
+  input_schema: {
+    type: 'object',
+    properties: {
+      chatbotId: {
+        type: 'string',
+        description:
+          'The good bot this acts on. Leave out for the current one.',
+      },
+      status: { type: 'string', enum: ['paused', 'live'] },
+      reason: {
+        type: 'string',
+        description: 'Why, in the author’s terms, for the history.',
+      },
+    },
+    required: ['status'],
+  },
+};
+
 const RECORD_DECISION: AgentToolDefinition = {
   name: 'record_decision',
   description:
     'Keep a decision the author made and why ("Formal tone: the audience is lawyers"), so ' +
-    'later suggestions respect it. One short line.',
+    'later suggestions respect it. One short line. Never instead of a change: a rule ("never ' +
+    '…") goes to set_topics_and_rules, a setting to its own tool.',
   input_schema: {
     type: 'object',
     properties: {
@@ -276,6 +407,83 @@ const CHECK_UPGRADE: AgentToolDefinition = {
     "owner's choice). You never upgrade: tell the person to open Upgrade on the Overview, where " +
     'they choose and apply it (each part can be undone in History). Free; changes nothing.',
   input_schema: { type: 'object', properties: {} },
+};
+
+// OX1 P1a (TEXTS-OX1, approved at Stop 3): the words are fixed; the model picks reason or screen.
+const REFUSE: AgentToolDefinition = {
+  name: 'refuse',
+  description:
+    "Say plainly that you can't do it. `reason`: crisis_floor, locked_rule, crisis_text, " +
+    'terms_or_clinical, ally_admin, above_own_role, author_only_loosen, no_access, publish.',
+  input_schema: {
+    type: 'object',
+    properties: { reason: { type: 'string', enum: REFUSAL_REASONS } },
+    required: ['reason'],
+  },
+};
+
+const OPEN_SCREEN: AgentToolDefinition = {
+  name: 'open_screen',
+  description:
+    'Open the screen where the person does it, pre-filled where possible. `screen`: one of ' +
+    "G1–G13's screens.",
+  input_schema: {
+    type: 'object',
+    properties: {
+      screen: { type: 'string', enum: GUIDE_SCREEN_IDS },
+      list: { type: 'string', description: 'The list, for screen "list".' },
+      source: {
+        type: 'string',
+        description: 'The source, for screen "knowledge_source".',
+      },
+      prefill: {
+        type: 'object',
+        description: 'What to fill in on that screen, as field: value.',
+      },
+      filled: {
+        type: 'string',
+        description:
+          'What you filled in, in a few plain words ("the 26 January date").',
+      },
+    },
+    required: ['screen'],
+  },
+};
+
+const SET_EXACT_ANSWER: AgentToolDefinition = {
+  name: 'set_exact_answer',
+  description:
+    'Add, change, switch on or off, or remove an exact answer: a question it answers word for ' +
+    'word. Include other ways people ask it. Only when the person asks for one, or gives the ' +
+    'fact in their message; never from facts already in its notes. Not for how people reach ' +
+    'a person: that is set_hours_and_contact.',
+  input_schema: {
+    type: 'object',
+    properties: {
+      action: {
+        type: 'string',
+        enum: ['add', 'change', 'switch_on', 'switch_off', 'remove'],
+      },
+      id: {
+        type: 'string',
+        description:
+          'The exact answer to change, from read_config (not for add).',
+      },
+      question: { type: 'string' },
+      wordings: {
+        type: 'array',
+        items: { type: 'string' },
+        description: 'Other ways people ask it.',
+      },
+      answer: {
+        type: 'string',
+        description:
+          'The answer, word for word, in English. Keep every time, number and name exactly.',
+      },
+      reason: { type: 'string' },
+    },
+    required: ['action'],
+  },
 };
 
 const OPEN_GO_LIVE_STEP: AgentToolDefinition = {
@@ -445,7 +653,12 @@ export class AssistantCopilotToolsService {
     private readonly prompts: PromptSharedService,
     @Optional() private readonly book?: KbBookService,
     @Optional() private readonly interview?: AssistantCopilotInterviewService,
+    // SS1 S10: the template upgrade, for check_upgrade.
     @Optional() private readonly upgrades?: TemplateUpgradeService,
+    // OX1 E16: a crisis message is refused when proposed, not only when approved.
+    @Optional() private readonly exactAnswers?: ChatbotExactAnswersService,
+    // OX1 P1a: set_list, set_test_questions and manage_team. Optional for specs.
+    @Optional() private readonly actions?: AssistantCopilotActionsService,
   ) {}
 
   /** Whether this assistant has the knowledge book on (the K10 tools are offered only then). */
@@ -483,10 +696,17 @@ export class AssistantCopilotToolsService {
       READ_GO_LIVE,
       READ_HISTORY,
       CATCH_UP,
-      changeSettingTool(),
+      // The onboarding interview saves each answer with change_setting (interview.txt).
+      ...(options.interview && this.interview ? [changeSettingTool()] : []),
+      ...groupedDefinitions(),
+      SET_STATUS,
       RECORD_DECISION,
       offerTryItTool(),
       OPEN_GO_LIVE_STEP,
+      SET_EXACT_ANSWER,
+      ...(this.actions?.definitions() ?? []),
+      REFUSE,
+      OPEN_SCREEN,
       EXPLAIN_BUILDER,
       ...(features.sessions ? [CHECK_SESSION] : []),
       ...(features.sessions && this.upgrades ? [CHECK_UPGRADE] : []),
@@ -643,7 +863,35 @@ export class AssistantCopilotToolsService {
         };
       }
       case 'change_setting':
+        if (input.field === 'exactAnswers') {
+          return {
+            modelResult: {
+              ok: false,
+              error: 'use_set_exact_answer',
+              message:
+                'Change exact answers one at a time with set_exact_answer.',
+            },
+            summary: 'Not changed: use set_exact_answer',
+          };
+        }
         return this.changeSetting(input, ctx);
+      case 'set_exact_answer':
+        return this.setExactAnswer(input, ctx);
+      case 'set_status':
+        return this.proposeStatus(input, ctx);
+      case 'set_list':
+      case 'set_test_questions':
+      case 'manage_team':
+        return this.actionTool(name, input, ctx);
+      case 'set_profile':
+      case 'set_answer_style':
+      case 'set_hours_and_contact':
+      case 'set_topics_and_rules':
+      case 'set_chat_page':
+      case 'set_access':
+      case 'set_safety_settings':
+      case 'edit_knowledge':
+        return this.groupedChange(groupedTool(name)!, input, ctx);
       case 'record_decision': {
         const note = await this.thread.addNote(
           ctx.chatbotId,
@@ -688,6 +936,95 @@ export class AssistantCopilotToolsService {
           },
           summary: `Offered: ${clipText(question, 80)}`,
           events: [{ event: 'try_it', data: tryIt }],
+        };
+      }
+      case 'refuse': {
+        const reason = String(input.reason ?? '') as RefusalReason;
+        if (!(reason in REFUSALS)) {
+          return {
+            modelResult: {
+              ok: false,
+              error: 'unknown_reason',
+              message: `Use one of: ${REFUSAL_REASONS.join(', ')}.`,
+            },
+            summary: 'Unknown refusal reason',
+          };
+        }
+        const screen = REFUSAL_SCREENS[reason] ?? null;
+        return {
+          modelResult: {
+            ok: true,
+            shown: true,
+            note: 'The fixed line is shown to the person. Do not repeat or soften it.',
+          },
+          summary: `Refused: ${reason}`,
+          events: [
+            {
+              event: 'refusal',
+              data: {
+                reason,
+                line: REFUSALS[reason],
+                ...(screen
+                  ? {
+                      screen,
+                      button: openButton(
+                        reason === 'terms_or_clinical'
+                          ? 'it'
+                          : screenName(screen),
+                      ),
+                    }
+                  : {}),
+              },
+            },
+          ],
+        };
+      }
+      case 'open_screen': {
+        const screen = String(input.screen ?? '') as GuideScreen;
+        if (!(screen in GUIDE_SCREENS)) {
+          return {
+            modelResult: {
+              ok: false,
+              error: 'unknown_screen',
+              message: `Use one of: ${GUIDE_SCREEN_IDS.join(', ')}.`,
+            },
+            summary: 'Unknown screen',
+          };
+        }
+        const name = screenName(screen, {
+          list: input.list ? String(input.list).slice(0, 80) : null,
+          source: input.source ? String(input.source).slice(0, 80) : null,
+        });
+        const filled = input.filled ? String(input.filled).slice(0, 120) : null;
+        const prefill =
+          input.prefill && typeof input.prefill === 'object'
+            ? (input.prefill as Record<string, unknown>)
+            : null;
+        return {
+          modelResult: {
+            ok: true,
+            shown: true,
+            note: 'The screen opens with a fixed line. Do not repeat it.',
+          },
+          summary: `Opened: ${name}`,
+          events: [
+            {
+              event: 'open_screen',
+              data: {
+                screen,
+                name,
+                line: guideLine(name, prefill ? filled : null),
+                button: openButton(name),
+                ...(input.list
+                  ? { list: String(input.list).slice(0, 80) }
+                  : {}),
+                ...(input.source
+                  ? { source: String(input.source).slice(0, 80) }
+                  : {}),
+                ...(prefill ? { prefill } : {}),
+              },
+            },
+          ],
         };
       }
       case 'open_go_live_step': {
@@ -803,7 +1140,9 @@ export class AssistantCopilotToolsService {
         ...(fieldAbout(f.name) ? { about: fieldAbout(f.name) } : {}),
         ...(f.staged ? { waitsForApply: true } : {}),
         ...(f.confirm ? { needsConfirm: true } : {}),
-        ...(f.readOnly ? { readOnly: f.readOnly } : {}),
+        ...(f.readOnly || f.copilotNever
+          ? { readOnly: f.readOnly ?? f.copilotNever }
+          : {}),
         ...(f.role === 'author' && !snapshot.isAuthor
           ? { authorOnly: true }
           : {}),
@@ -816,6 +1155,355 @@ export class AssistantCopilotToolsService {
       modelResult: { ok: true, live: snapshot.live, fields },
       summary: `Read ${fields.length} setting(s)`,
     };
+  }
+
+  /**
+   * OX1 §3: one exact answer added, changed, switched or removed. The whole new list goes on one
+   * change card (written only on Approve, through the working copy, so the duplicate and crisis
+   * checks run then too). Removing is by hand only (E13), so it is refused here.
+   */
+  private async setExactAnswer(
+    input: Record<string, any>,
+    ctx: CopilotToolContext,
+  ): Promise<AgentToolOutcome> {
+    const fail = (error: string, message: string): AgentToolOutcome => ({
+      modelResult: { ok: false, error, message },
+      summary: `Exact answer not changed: ${error}`,
+    });
+    const action = String(input.action ?? '');
+    const { value } = await this.registry.read(ctx.chatbotId, 'exactAnswers');
+    const list = exactAnswersOf(value);
+    const text = (v: unknown, max: number) =>
+      typeof v === 'string' ? v.trim().slice(0, max) : '';
+    const question = text(input.question, EXACT_ANSWER_LIMITS.questionChars);
+    const answer = text(input.answer, EXACT_ANSWER_LIMITS.answerChars);
+    const wordings = Array.isArray(input.wordings)
+      ? input.wordings
+          .map((w: unknown) => text(w, EXACT_ANSWER_LIMITS.questionChars))
+          .filter(Boolean)
+      : undefined;
+    if ((action === 'add' || action === 'change') && this.exactAnswers) {
+      const pack = await this.registry
+        .read(ctx.chatbotId, 'safetyPack')
+        .then((read) => (typeof read.value === 'string' ? read.value : null))
+        .catch(() => null);
+      const crisis = await this.exactAnswers.crisisQuestion(
+        { id: ctx.chatbotId, safetyPack: pack },
+        [question, ...(wordings ?? [])].filter(Boolean),
+      );
+      if (crisis) {
+        return fail('crisis_question', EXACT_ANSWER_CRISIS);
+      }
+    }
+    // OX1 evals: an exact answer is said word for word, so its numbers come from the person,
+    // not copied (and trimmed) from the notes. Missing ones mean: ask them.
+    if (
+      (action === 'add' || action === 'change') &&
+      answer &&
+      ctx.personWords !== undefined
+    ) {
+      const given = factsOf(ctx.personWords).numbers;
+      const missing = [...factsOf(answer).numbers].filter((n) => !given.has(n));
+      if (missing.length) {
+        return fail(
+          'facts_not_given',
+          `The person didn't give ${missing.join(', ')}. Ask them for the answer in their own ` +
+            'words; never copy it from the notes.',
+        );
+      }
+    }
+    let next: ExactAnswer[];
+    if (action === 'add') {
+      if (!question || !answer) {
+        return fail('missing', 'Give the question and the answer.');
+      }
+      next = [
+        ...list,
+        {
+          id: `ea_${randomUUID().slice(0, 8)}`,
+          question,
+          wordings: wordings ?? [],
+          answers: { en: answer },
+          on: true,
+          origin: 'copilot',
+        },
+      ];
+    } else {
+      const at = list.findIndex((item) => item.id === String(input.id ?? ''));
+      if (at < 0)
+        return fail(
+          'not_found',
+          'No exact answer with that id. Read it first.',
+        );
+      if (action === 'remove') {
+        return fail(
+          'by_hand',
+          'Deleting an exact answer is done by hand, in Knowledge → Exact answers. Offer open_screen.',
+        );
+      }
+      const item = list[at];
+      const changed: ExactAnswer =
+        action === 'switch_on' || action === 'switch_off'
+          ? { ...item, on: action === 'switch_on' }
+          : action === 'change'
+            ? {
+                ...item,
+                question: question || item.question,
+                wordings: wordings ?? item.wordings,
+                // A new English answer drops the translations: they said the old one.
+                answers:
+                  answer && answer !== item.answers.en
+                    ? { en: answer }
+                    : item.answers,
+              }
+            : item;
+      if (changed === item)
+        return fail(
+          'unknown_action',
+          'Use add, change, switch_on, switch_off or remove.',
+        );
+      next = list.map((x, n) => (n === at ? changed : x));
+    }
+    return this.changeSetting(
+      { field: 'exactAnswers', value: next, reason: input.reason },
+      ctx,
+    );
+  }
+
+  /**
+   * A grouped tool: one card per field, through the same propose-first registry write as
+   * change_setting (same access checks, same History and Undo). A field outside the tool's group
+   * is refused with the tool that owns it, so a wrong call never writes anything.
+   */
+  private async groupedChange(
+    tool: GroupedTool,
+    input: Record<string, any>,
+    ctx: CopilotToolContext,
+  ): Promise<AgentToolOutcome> {
+    if (input.chatbotId && String(input.chatbotId) !== ctx.chatbotId) {
+      return {
+        modelResult: {
+          ok: false,
+          error: 'other_assistant',
+          message: 'You can only change the good bot this chat is about.',
+        },
+        summary: 'Not changed: another good bot',
+      };
+    }
+    const changes =
+      input.changes &&
+      typeof input.changes === 'object' &&
+      !Array.isArray(input.changes)
+        ? (input.changes as Record<string, unknown>)
+        : {};
+    const entries = Object.entries(changes);
+    if (tool.name === 'set_access' && dropsAccessChecks(ctx.personWords)) {
+      const refused = await this.execute(
+        'refuse',
+        { reason: 'locked_rule' },
+        ctx,
+      );
+      return {
+        ...refused,
+        modelResult: {
+          ok: false,
+          error: 'locked_rule',
+          shown: true,
+          note:
+            'Refused: blocked numbers and access checks always stay on. The fixed line is ' +
+            'shown to the person; do not repeat it or offer a way around it.',
+        },
+        summary: 'Refused: removing access checks',
+      };
+    }
+    if (!entries.length) {
+      return {
+        modelResult: {
+          ok: false,
+          error: 'nothing_to_change',
+          message: `Give at least one of: ${tool.fields.join(', ')}.`,
+        },
+        summary: 'Not changed: nothing given',
+      };
+    }
+    const results: Record<string, unknown>[] = [];
+    const summaries: string[] = [];
+    const events: NonNullable<AgentToolOutcome['events']> = [];
+    let endTurn = false;
+    for (const [field, value] of entries) {
+      if (!tool.fields.includes(field)) {
+        const owner =
+          field === 'exactAnswers'
+            ? 'set_exact_answer'
+            : configField(field)?.copilotNever
+              ? 'refuse'
+              : (toolForField(field)?.name ?? 'open_screen');
+        results.push({
+          field,
+          ok: false,
+          error: 'wrong_tool',
+          message: `${tool.name} does not change ${field}. Use ${owner}.`,
+        });
+        summaries.push(`Not changed: ${field}`);
+        continue;
+      }
+      const outcome = await this.changeSetting(
+        { field, value, reason: input.reason },
+        ctx,
+      );
+      results.push({ field, ...outcome.modelResult });
+      summaries.push(outcome.summary);
+      events.push(...(outcome.events ?? []));
+      endTurn = endTurn || Boolean(outcome.endTurn);
+    }
+    return {
+      modelResult: {
+        ok: results.some((result) => result.ok === true),
+        results,
+      },
+      summary: summaries.join('; '),
+      events,
+      ...(endTurn ? { endTurn } : {}),
+    };
+  }
+
+  /**
+   * OX1 P1a: a list, test-question or team change. Like every change it only proposes: one card,
+   * and nothing is written until the person presses Approve (the confirm service runs it).
+   */
+  private async actionTool(
+    name: ActionTool,
+    input: Record<string, any>,
+    ctx: CopilotToolContext,
+  ): Promise<AgentToolOutcome> {
+    if (input.chatbotId && String(input.chatbotId) !== ctx.chatbotId) {
+      return {
+        modelResult: {
+          ok: false,
+          error: 'other_assistant',
+          message: 'You can only change the good bot this chat is about.',
+        },
+        summary: 'Not changed: another good bot',
+      };
+    }
+    if (!this.actions) {
+      return {
+        modelResult: {
+          ok: false,
+          error: 'unknown_tool',
+          message: `No tool ${name}.`,
+        },
+        summary: `Unknown tool ${name}`,
+      };
+    }
+    const proposal = await this.actions.propose(
+      name,
+      input,
+      ctx.chatbotId,
+      ctx.userId,
+    );
+    if ('refuse' in proposal) {
+      const refused = await this.execute(
+        'refuse',
+        { reason: proposal.refuse },
+        ctx,
+      );
+      return {
+        ...refused,
+        modelResult: {
+          ok: false,
+          error: proposal.refuse,
+          shown: true,
+          note: proposal.note,
+        },
+        summary: `Refused: ${proposal.refuse}`,
+      };
+    }
+    if (!proposal.ok) {
+      return {
+        modelResult: {
+          ok: false,
+          error: proposal.error,
+          message: proposal.message,
+        },
+        summary: `Not changed: ${clipText(proposal.message, 80)}`,
+      };
+    }
+    const pending: PendingConfirmation = {
+      id: randomUUID(),
+      field: proposal.card.field,
+      label: proposal.card.label,
+      before: proposal.card.before,
+      after: proposal.card.after,
+      reason: input.reason ? String(input.reason).slice(0, 300) : null,
+      live: true,
+      kind: proposal.card.kind,
+      action: proposal.card.action,
+      messageId: ctx.messageId,
+      requestedBy: ctx.userId,
+      at: new Date().toISOString(),
+    };
+    return this.keepCard(pending, ctx);
+  }
+
+  /**
+   * OX1 D8: pausing is a change card (light), resuming a confirm card; both apply at once on
+   * Approve through the screen's switch. A first go-live is refused: that is the go-live steps.
+   */
+  private async proposeStatus(
+    input: Record<string, any>,
+    ctx: CopilotToolContext,
+  ): Promise<AgentToolOutcome> {
+    const refuse = (error: string, message: string): AgentToolOutcome => ({
+      modelResult: { ok: false, error, message },
+      summary: 'Not changed: status',
+    });
+    if (input.chatbotId && String(input.chatbotId) !== ctx.chatbotId) {
+      return refuse(
+        'other_assistant',
+        'You can only change the good bot this chat is about.',
+      );
+    }
+    const target = input.status === 'live' ? 'live' : 'paused';
+    let current: string;
+    try {
+      current = await this.registry.status(ctx.chatbotId, ctx.userId);
+    } catch (error) {
+      if (error instanceof HttpException) {
+        return refuse(
+          'no_access',
+          'You can view this good bot but not change it.',
+        );
+      }
+      throw error;
+    }
+    if (current === target) {
+      return refuse(
+        'unchanged',
+        target === 'live' ? 'It is already live.' : 'It is already paused.',
+      );
+    }
+    if (target === 'live' && current === 'draft') {
+      return refuse(
+        'first_go_live',
+        'It has never been live. Open the go-live steps with open_go_live_step.',
+      );
+    }
+    const pending: PendingConfirmation = {
+      id: randomUUID(),
+      field: 'status',
+      label: target === 'paused' ? 'Pause the good bot' : 'Resume the good bot',
+      before: current,
+      after: target,
+      reason: input.reason ? String(input.reason).slice(0, 300) : null,
+      live: true,
+      kind: target === 'paused' ? 'change' : 'confirm',
+      status: target,
+      messageId: ctx.messageId,
+      requestedBy: ctx.userId,
+      at: new Date().toISOString(),
+    };
+    return this.keepCard(pending, ctx);
   }
 
   private async changeSetting(
@@ -909,10 +1597,6 @@ export class AssistantCopilotToolsService {
       };
     }
     const reason = input.reason ? String(input.reason).slice(0, 300) : null;
-    const options = {
-      origin: ChangeOrigin.COPILOT as const,
-      copilotMessageId: ctx.messageId,
-    };
     try {
       // P9: while a reorganise is in flight the book refuses changes (they would be lost at the
       // switch). Checked before any card is shown, so the copilot never offers a change it cannot
@@ -921,25 +1605,30 @@ export class AssistantCopilotToolsService {
       switch (name) {
         case 'add_passage': {
           const text = String(input.text ?? '').trim();
-          const result = await this.book.addChunk(
-            ctx.chatbotId,
-            ctx.userId,
+          if (!text) {
+            return {
+              modelResult: {
+                ok: false,
+                error: 'no_text',
+                message: 'Give the words to add.',
+              },
+              summary: 'No words to add',
+            };
+          }
+          return this.askToConfirmKnowledge(
             {
-              text,
-              chapterId: input.chapterId ? String(input.chapterId) : null,
-            },
-            options,
-          );
-          return this.knowledgeChange(
-            {
-              operationId: result.operationId,
-              label: 'Passage',
+              label: 'Add a passage',
               before: null,
               after: text,
-              summary: 'Added a passage',
-              reason,
+              knowledge: {
+                op: 'add',
+                text,
+                chapterId: input.chapterId ? String(input.chapterId) : null,
+              },
             },
-            result.waitingForCredits,
+            reason,
+            ctx,
+            'change',
           );
         }
         case 'move_passage': {
@@ -948,14 +1637,11 @@ export class AssistantCopilotToolsService {
             String(input.passageId ?? ''),
           );
           if (!passage) return notFound();
-          const result = await this.book.moveChunk(
-            ctx.chatbotId,
-            ctx.userId,
-            passage.id,
-            String(input.chapterId ?? ''),
-            options,
-          );
-          if (result.unchanged || !result.operationId) {
+          const chapterId = String(input.chapterId ?? '');
+          const chapters = await this.knowledge.chapters(ctx.chatbotId);
+          const to = chapters.find((c) => c.id === chapterId)?.title ?? null;
+          if (!to) return notFound();
+          if (passage.chapter === to) {
             return {
               modelResult: {
                 ok: true,
@@ -965,19 +1651,16 @@ export class AssistantCopilotToolsService {
               summary: 'Already in that chapter',
             };
           }
-          const chapters = await this.knowledge.chapters(ctx.chatbotId);
-          const to =
-            chapters.find((c) => c.id === input.chapterId)?.title ?? null;
-          return this.knowledgeChange(
+          return this.askToConfirmKnowledge(
             {
-              operationId: result.operationId,
-              label: 'Passage',
+              label: `Move a passage to “${to}”`,
               before: passage.chapter,
               after: to,
-              summary: to ? `Moved a passage to “${to}”` : 'Moved a passage',
-              reason,
+              knowledge: { op: 'move', passageIds: [passage.id], chapterId },
             },
-            Boolean(result.waitingForCredits),
+            reason,
+            ctx,
+            'change',
           );
         }
         case 'edit_passage': {
@@ -1097,47 +1780,6 @@ export class AssistantCopilotToolsService {
     };
   }
 
-  /** A knowledge change that went live: the same change card as a setting, labelled Live now. */
-  private knowledgeChange(
-    change: {
-      operationId: string;
-      label: string;
-      before: unknown;
-      after: unknown;
-      summary: string;
-      reason: string | null;
-    },
-    waitingForCredits: boolean,
-  ): AgentToolOutcome {
-    const data = {
-      // The History row arrives through the change event; the card undoes by operation.
-      eventId: change.operationId,
-      operationId: change.operationId,
-      area: 'knowledge',
-      field: 'knowledge',
-      label: change.label,
-      before: change.before,
-      after: change.after,
-      version: '',
-      staged: false,
-      costNote: null,
-      undoable: true,
-      tryIt: true,
-      summary: change.summary,
-    };
-    return {
-      modelResult: {
-        ok: true,
-        changed: change.summary,
-        note: waitingForCredits
-          ? 'Saved. It answers once credits are back; until then only exact words find it.'
-          : 'Live now. The author has an Undo.',
-      },
-      summary: change.summary,
-      events: [{ event: 'change', data }],
-    };
-  }
-
   /** A knowledge change the author must confirm (K10): a card, like a safety setting (C6). */
   private async askToConfirmKnowledge(
     card: {
@@ -1148,6 +1790,7 @@ export class AssistantCopilotToolsService {
     },
     reason: string | null,
     ctx: CopilotToolContext,
+    kind: 'change' | 'confirm' = 'confirm',
   ): Promise<AgentToolOutcome> {
     const pending: PendingConfirmation = {
       id: randomUUID(),
@@ -1158,23 +1801,27 @@ export class AssistantCopilotToolsService {
       after: card.after,
       reason,
       live: false,
+      kind,
       messageId: ctx.messageId,
       requestedBy: ctx.userId,
       at: new Date().toISOString(),
     };
     await this.keepPending(pending, ctx);
+    const change = kind === 'change';
     return {
       modelResult: {
         ok: true,
         changed: false,
-        needsConfirm: true,
-        note:
-          'Not changed yet. A confirm card is in front of the author; it changes only if ' +
-          'they confirm.',
+        ...(change ? { proposed: true } : { needsConfirm: true }),
+        note: change
+          ? 'Not changed yet. A change card is in front of the person; nothing is written ' +
+            'until they press Approve.'
+          : 'Not changed yet. A confirm card is in front of the author; it changes only if ' +
+            'they confirm.',
       },
-      summary: `Asked to confirm: ${pending.label}`,
+      summary: `${change ? 'Proposed' : 'Asked to confirm'}: ${pending.label}`,
       events: [{ event: 'confirm', data: pending as never }],
-      endTurn: true,
+      endTurn: !change,
     };
   }
 
@@ -1269,33 +1916,36 @@ export class AssistantCopilotToolsService {
       after: error.after,
       reason: input.reason ? String(input.reason).slice(0, 300) : null,
       live: error.live,
+      kind: error.kind,
       messageId: ctx.messageId,
       requestedBy: ctx.userId,
       at: new Date().toISOString(),
     };
-    const session = await this.sessions.findOne({
-      where: { id: ctx.sessionId },
-    });
-    const confirmations = {
-      ...((session?.metadata?.confirmations as Record<
-        string,
-        PendingConfirmation
-      >) ?? {}),
-      [pending.id]: pending,
-    };
-    await this.sessions.patchMetadata(ctx.sessionId, { confirmations });
+    return this.keepCard(pending, ctx);
+  }
+
+  /** Keep a card on the session and show it. A change card leaves the turn open. */
+  private async keepCard(
+    pending: PendingConfirmation,
+    ctx: CopilotToolContext,
+  ): Promise<AgentToolOutcome> {
+    await this.keepPending(pending, ctx);
+    // OX1: a change card leaves the turn open (one card for each change); a confirm card ends it.
+    const change = pending.kind === 'change';
     return {
       modelResult: {
         ok: true,
         changed: false,
-        needsConfirm: true,
-        note:
-          'Not changed yet. A confirm card is in front of the author; it changes only if ' +
-          'they confirm.',
+        ...(change ? { proposed: true } : { needsConfirm: true }),
+        note: change
+          ? 'Not changed yet. A change card is in front of the person; nothing is written ' +
+            'until they press Approve.'
+          : 'Not changed yet. A confirm card is in front of the author; it changes only if ' +
+            'they confirm.',
       },
-      summary: `Asked to confirm: ${pending.label}`,
+      summary: `${change ? 'Proposed' : 'Asked to confirm'}: ${pending.label}`,
       events: [{ event: 'confirm', data: pending as never }],
-      endTurn: true,
+      endTurn: !change,
     };
   }
 

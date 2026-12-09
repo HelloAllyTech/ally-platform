@@ -540,6 +540,82 @@ describe('DraftCheckupService', () => {
     );
   });
 
+  describe('OX1 D4: answers become exact answers in the working copy', () => {
+    const withWorkingCopy = () => {
+      const h = build(null);
+      const workingCopy = {
+        addExactAnswer: jest.fn(async () => ({
+          staged: true,
+          waiting: 1,
+          id: 'ea_1',
+        })),
+      };
+      const service = new DraftCheckupService(
+        h.drafts as never,
+        h.publisher as never,
+        {} as never,
+        {} as never,
+        { assert: jest.fn().mockResolvedValue({ chatbot: {} }) } as never,
+        h.cases as never,
+        h.events as never,
+        undefined,
+        workingCopy as never,
+      );
+      h.drafts.findByChatbot.mockResolvedValue(draft);
+      return { ...h, service, workingCopy };
+    };
+
+    it('a gap answer is staged, never published at once, and says one change is waiting', async () => {
+      const h = withWorkingCopy();
+      h.cases.findOne.mockResolvedValue({
+        id: 'c',
+        origin: 'generated',
+        question: 'Parking?',
+      });
+      const result = await h.service.answerGap(
+        'bot',
+        'c',
+        'Free two-wheeler parking.',
+      );
+      expect(h.workingCopy.addExactAnswer).toHaveBeenCalledWith('bot', {
+        question: 'Parking?',
+        answer: 'Free two-wheeler parking.',
+        origin: 'gap',
+      });
+      expect(h.publisher.ownerNotes).not.toHaveBeenCalled();
+      expect(result).toEqual({ ok: true, staged: true, waiting: 1 });
+    });
+
+    it('"We don\'t offer this" becomes the exact answer to the question', async () => {
+      const h = withWorkingCopy();
+      h.cases.findOne.mockResolvedValue({
+        id: 'c',
+        origin: 'generated',
+        question: 'Do you offer group sessions?',
+        source: { title: 'group sessions' },
+      });
+      await h.service.notOffered('bot', 'c');
+      expect(h.workingCopy.addExactAnswer).toHaveBeenCalledWith('bot', {
+        question: 'Do you offer group sessions?',
+        answer: "We don't offer group sessions.",
+        origin: 'gap',
+      });
+    });
+
+    it('a thumbs-down correction is marked as an improvement', async () => {
+      const h = withWorkingCopy();
+      (h.cases as Record<string, jest.Mock>).save = jest.fn();
+      (h.cases as Record<string, jest.Mock>).create = jest.fn((x) => x);
+      await h.service.addOwnerAnswer('bot', 'Fees?', 'Rs 1,200.', {
+        addedFrom: 'thumbs_down',
+      });
+      expect(h.workingCopy.addExactAnswer).toHaveBeenCalledWith(
+        'bot',
+        expect.objectContaining({ origin: 'improve' }),
+      );
+    });
+  });
+
   it("platform questions (safety, out of scope) can't be answered away", async () => {
     const { service, cases } = build(null);
     cases.findOne.mockResolvedValue({ id: 'c', origin: 'platform' });
