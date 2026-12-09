@@ -565,9 +565,6 @@ export const homeCopy = {
   carryOn: "Carry on in the idea",
   answeredSoFar: (n: number) => (n === 1 ? "1 question answered" : `${n} questions answered`),
   earlierToday: "Earlier today",
-  /** Home, under the composer: the ideas you worked on last. */
-  recentIdeas: "Your recent ideas",
-  recentNone: "Ideas you write show up here.",
   open: "Open",
   /** An idea's state (plan HP10). */
   state: {
@@ -601,11 +598,14 @@ export const homeCopy = {
 
 /** Home's side column: what moved while you were away, and what waits on you. */
 export const sinceCopy = {
-  label: "Since you were last here",
-  title: (day: string) => `Since ${day}, without you`,
-  titleQuiet: "Without you",
-  quiet: "Nothing has moved on your ideas since you last looked.",
-  see: "See",
+  label: "What moved without you",
+  title: "Without you",
+  fresh: (n: number) => `${n} new`,
+  since: (day: string) => `Since ${day}`,
+  thisWeek: "Earlier this week",
+  lastWeek: "Last week",
+  older: "Older",
+  quiet: "Nothing has moved on your ideas yet.",
   needsYou: (n: number) =>
     n === 1 ? "1 thing only you can answer" : `${n} things only you can answer`,
   needsYouNone: "Nothing only you can answer",

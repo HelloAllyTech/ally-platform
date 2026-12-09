@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 
 import { Link } from "react-router-dom";
 
@@ -8,50 +8,87 @@ import { dayName, sinceCopy as c } from "../copy";
 import { hubPath } from "../hubRoutes";
 
 /** Updates that are things that moved without you; the rest are things for you to do. */
-const MOVED: HubUpdate["kind"][] = ["answered", "withdrawn"];
+const MOVED: HubUpdate["kind"][] = ["answered", "withdrawn", "opportunity", "leading"];
 
-const tone: Record<string, string> = { answered: "bg-[#24a148]", withdrawn: "bg-[#a8a8a8]" };
+const tone: Record<string, string> = {
+  answered: "bg-[#24a148]",
+  opportunity: "bg-[#24a148]",
+  leading: "bg-primary-500",
+  withdrawn: "bg-[#a8a8a8]",
+};
+
+const DAY = 86_400_000;
+
+export interface FeedGroup {
+  label: string;
+  /** Unread: since you last looked. Older groups are de-emphasised. */
+  fresh: boolean;
+  updates: HubUpdate[];
+}
 
 /**
- * Home's side column (canvas: "Since Tuesday, without you"). What moved on your ideas while you
- * were away, from chunk 07's updates you haven't read: answers to questions you passed, cards no
- * longer needed. "Since" is the oldest of them. Then a link to what only you can answer. Both
- * parts always show, with a short line when there's nothing, so the layout doesn't jump when
- * something arrives [FP-1430: the first screen shows that work moved].
+ * What moved without you, grouped: what you haven't read under "Since <its oldest day>", then
+ * what you have, by age (earlier this week, last week, older). Newest first within each group.
+ */
+export const groupMoved = (updates: HubUpdate[], now = new Date()): FeedGroup[] => {
+  const moved = updates
+    .filter(u => MOVED.includes(u.kind))
+    .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
+  const unread = moved.filter(u => u.unread);
+  const groups: FeedGroup[] = [];
+  if (unread.length)
+    groups.push({
+      label: c.since(dayName(unread[unread.length - 1].createdAt, now)),
+      fresh: true,
+      updates: unread,
+    });
+  const buckets: [string, number][] = [
+    [c.thisWeek, 7],
+    [c.lastWeek, 14],
+    [c.older, Infinity],
+  ];
+  let from = 0;
+  for (const [label, days] of buckets) {
+    const these = moved.filter(u => {
+      if (u.unread) return false;
+      const age = (now.getTime() - new Date(u.createdAt).getTime()) / DAY;
+      return age >= from && age < days;
+    });
+    if (these.length) groups.push({ label, fresh: false, updates: these });
+    from = days;
+  }
+  return groups;
+};
+
+const target = (u: HubUpdate): string =>
+  u.opportunityCode
+    ? hubPath.opportunity(u.opportunityCode)
+    : u.ideaId
+      ? hubPath.idea(u.ideaId)
+      : hubPath.needsYou();
+
+/**
+ * Home's right column (canvas: Home · right column fills to the bottom). At the top, what only you
+ * can answer: a card when something waits, a one-line quiet state when nothing does. Under it,
+ * "Without you" stretches to the bottom of the column with a scrolling feed of what moved on your
+ * ideas, from chunk 07's updates [FP-1430: the first screen shows that work moved]. With nothing
+ * in it the card still fills the column, its quiet line at the top. There is no "all activity"
+ * page, so no link to one [FP-1228]. On a phone the feed folds behind its header so the
+ * conversation keeps the screen.
  */
 export const SinceAway: React.FC<{ className?: string }> = ({ className = "" }) => {
   const { data } = useGetHubNeedsYouQuery();
-  const moved = (data?.updates ?? []).filter(u => u.unread && MOVED.includes(u.kind));
+  const groups = groupMoved(data?.updates ?? []);
+  const fresh = groups.find(g => g.fresh)?.updates.length ?? 0;
   const waiting = data?.items ?? [];
-  const since = moved.reduce((a, u) => (u.createdAt < a ? u.createdAt : a), moved[0]?.createdAt);
+  const [open, setOpen] = useState(false);
 
   return (
-    <div data-testid="since-away" className={`flex flex-col gap-4 ${className}`}>
-      <section aria-label={c.label} className="flex flex-col border border-border-light bg-white">
-        <h2 className="m-0 px-4 pb-2 pt-3 text-base font-semibold text-typography-900">
-          {moved.length ? c.title(dayName(since!)) : c.titleQuiet}
-        </h2>
-        {moved.length === 0 && (
-          <p className="m-0 border-t border-border-light px-4 py-2.5 text-[13px] text-typography-700">
-            {c.quiet}
-          </p>
-        )}
-        {moved.slice(0, 5).map(u => (
-          <Link
-            key={u.id}
-            to={u.ideaId ? hubPath.idea(u.ideaId) : hubPath.needsYou()}
-            className="flex items-start gap-2.5 border-t border-border-light px-4 py-2.5 text-typography-900 no-underline hover:bg-[#f4f4f4]"
-          >
-            <span aria-hidden className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${tone[u.kind]}`} />
-            <span className="min-w-0 flex-1 text-sm">{u.text}</span>
-            <span className="text-[13px] text-primary-500">{c.see}</span>
-          </Link>
-        ))}
-      </section>
+    <aside data-testid="since-away" className={`flex min-h-0 min-w-0 flex-col gap-4 ${className}`}>
       {waiting.length > 0 ? (
         <Link
           to={hubPath.needsYou()}
-          className="flex items-center gap-3 border border-border-light border-l-[3px] border-l-[#da1e28] bg-white px-4 py-3 text-typography-900 no-underline hover:bg-[#f4f4f4]"
+          className="flex shrink-0 items-center gap-3 border border-border-light border-l-[3px] border-l-[#da1e28] bg-white px-4 py-3 text-typography-900 no-underline hover:bg-[#f4f4f4]"
         >
           <span className="flex min-w-0 flex-1 flex-col">
             <span className="text-sm font-semibold">{c.needsYou(waiting.length)}</span>
@@ -65,11 +102,68 @@ export const SinceAway: React.FC<{ className?: string }> = ({ className = "" }) 
           <span className="text-[13px] text-primary-500">{c.open}</span>
         </Link>
       ) : (
-        <div className="flex flex-col border border-border-light bg-white px-4 py-3">
-          <span className="text-sm text-typography-900">{c.needsYouNone}</span>
-          <span className="text-xs text-typography-700">{c.needsYouNoneHint}</span>
-        </div>
+        <p
+          title={c.needsYouNoneHint}
+          className="m-0 shrink-0 border border-border-light bg-white px-4 py-2 text-[13px] text-typography-700"
+        >
+          {c.needsYouNone}
+        </p>
       )}
-    </div>
+
+      <section
+        aria-label={c.label}
+        className="flex min-h-0 flex-1 flex-col border border-border-light bg-white"
+      >
+        <h2 className="m-0 shrink-0 text-sm font-semibold text-typography-900">
+          <button
+            type="button"
+            aria-expanded={open}
+            onClick={() => setOpen(o => !o)}
+            className="flex w-full items-center gap-2 border-0 bg-transparent px-4 pb-2 pt-3 text-left font-semibold text-typography-900 lg:pointer-events-none"
+          >
+            <span className="flex-1">{c.title}</span>
+            {fresh > 0 && (
+              <span className="text-xs font-normal text-typography-700">{c.fresh(fresh)}</span>
+            )}
+            <span aria-hidden className="text-typography-700 lg:hidden">
+              {open ? "−" : "+"}
+            </span>
+          </button>
+        </h2>
+        <div
+          className={`${open ? "flex" : "hidden"} max-h-[50vh] min-h-0 flex-1 flex-col overflow-y-auto lg:flex lg:max-h-none`}
+        >
+          {groups.length === 0 && (
+            <p className="m-0 border-t border-border-light px-4 py-2.5 text-[13px] text-typography-700">
+              {c.quiet}
+            </p>
+          )}
+          {groups.map(g => (
+            <div key={g.label} role="group" aria-label={g.label}>
+              <div className="border-t border-border-light bg-[#fafafa] px-4 pb-1 pt-2 text-xs font-semibold text-typography-700">
+                {g.label}
+              </div>
+              {g.updates.map(u => (
+                <Link
+                  key={u.id}
+                  to={target(u)}
+                  className={`flex items-start gap-2.5 border-t border-border-light px-4 py-2.5 no-underline hover:bg-[#f4f4f4] ${
+                    g.fresh ? "text-typography-900" : "text-typography-700"
+                  }`}
+                >
+                  <span
+                    aria-hidden
+                    className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${
+                      g.fresh ? tone[u.kind] : "bg-[#c6c6c6]"
+                    }`}
+                  />
+                  <span className="min-w-0 flex-1 text-sm">{u.text}</span>
+                </Link>
+              ))}
+            </div>
+          ))}
+        </div>
+      </section>
+    </aside>
   );
 };

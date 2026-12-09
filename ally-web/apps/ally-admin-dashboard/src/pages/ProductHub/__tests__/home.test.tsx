@@ -190,22 +190,19 @@ describe("Hub Home", () => {
     expect(screen.queryByText(/note/i)).toBeNull();
   });
 
-  it("puts the composer under the greeting, then recent ideas, in interview first", () => {
-    api.ideas = [
-      idea({ id: "i-1", title: "Newest but not started", updatedAt: "2026-12-08T09:00:00Z" }),
-      idea({ id: "i-2", title: "Being asked about", state: "in_interview" }),
-      idea({ id: "i-3", title: "Dropped", state: "closed", updatedAt: "2026-12-09T09:00:00Z" }),
-    ];
+  it("is a conversation: greeting, then the thread, then the composer at the bottom", () => {
+    api.ideas = [idea({ id: "i-2", title: "Being asked about", state: "in_interview" })];
     renderHome();
     const home = screen.getByTestId("product-hub-home");
-    const recent = within(home).getByTestId("recent-ideas");
-    expect(
-      within(recent)
-        .getAllByRole("link")
-        .map(a => a.getAttribute("href")),
-    ).toEqual(["/product-hub/ideas/i-2", "/product-hub/ideas/i-1"]);
-    // The composer comes before what's below it, and there is no attach button it can't use.
-    expect(box().compareDocumentPosition(recent) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const greeting = within(home).getByRole("heading", { level: 1 });
+    const thread = within(home).getByTestId("hub-thread");
+    const follows = (a: Node, b: Node) =>
+      Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(follows(greeting, thread)).toBe(true);
+    expect(follows(thread, box())).toBe(true);
+    // My ideas already lists your ideas, so Home doesn't repeat them; no attach it can't use.
+    expect(within(home).queryByTestId("recent-ideas")).toBeNull();
+    expect(within(home).queryByText("Being asked about")).toBeNull();
     expect(within(home).queryByRole("button", { name: /Attach/ })).toBeNull();
     expect(home.textContent).not.toMatch(/Coming soon/);
   });
@@ -366,7 +363,7 @@ describe("Hub Home", () => {
     };
     renderHome();
     const side = screen.getByTestId("since-away");
-    expect(within(side).getByText(/^Since .+, without you$/)).toBeTruthy();
+    expect(within(side).getByRole("group", { name: /^Since / })).toBeTruthy();
     expect(
       within(side)
         .getByRole("link", { name: /Shubham answered your question/ })
@@ -378,6 +375,55 @@ describe("Hub Home", () => {
         .getByRole("link", { name: /1 thing only you can answer/ })
         .getAttribute("href"),
     ).toBe("/product-hub/needs-you");
+    // No page lists all activity yet, so nothing links to one.
+    expect(within(side).queryByText(/All activity/)).toBeNull();
+  });
+
+  it("groups what moved by when, with read updates under older groups", () => {
+    const ago = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
+    const u = (id: string, kind: string, days: number, unread: boolean, over = {}) => ({
+      id,
+      kind,
+      ideaId: "i-1",
+      questionId: null,
+      actorName: null,
+      text: `update ${id}`,
+      unread,
+      createdAt: ago(days),
+      ...over,
+    });
+    api.needsYou.current = {
+      items: [],
+      secondsPerCard: 30,
+      unread: 1,
+      updates: [
+        u("new", "answered", 0.5, true),
+        u("week", "opportunity", 3, false, { opportunityCode: "OPP-0137" }),
+        u("last", "leading", 10, false),
+        u("old", "withdrawn", 30, false),
+        u("todo", "choose_leader", 1, true),
+      ],
+    };
+    renderHome();
+    const side = screen.getByTestId("since-away");
+    const groups = within(side)
+      .getAllByRole("group")
+      .map(g => [
+        g.getAttribute("aria-label"),
+        within(g)
+          .getAllByRole("link")
+          .map(a => a.textContent),
+      ]);
+    expect(groups).toEqual([
+      [expect.stringMatching(/^Since /), ["update new"]],
+      [sinceCopy.thisWeek, ["update week"]],
+      [sinceCopy.lastWeek, ["update last"]],
+      [sinceCopy.older, ["update old"]],
+    ]);
+    expect(within(side).getByRole("link", { name: "update week" }).getAttribute("href")).toBe(
+      "/product-hub/roadmap/OPP-0137",
+    );
+    expect(within(side).getByText(sinceCopy.fresh(1))).toBeTruthy();
   });
 
   it("keeps the side column, with a quiet line each, when nothing moved and nothing waits", () => {
