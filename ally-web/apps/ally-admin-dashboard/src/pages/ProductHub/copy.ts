@@ -1016,7 +1016,8 @@ export const roadmapCopy = {
     ledByMe: "Led by me",
     area: "Area",
     anyArea: "Any area",
-    soon: "Coming soon",
+    clear: "Clear filters",
+    filtersSet: (n: number) => (n === 1 ? "Filters, 1 set" : `Filters, ${n} set`),
   },
   filters: {
     active: "Active",
@@ -1027,10 +1028,6 @@ export const roadmapCopy = {
     anyLeader: "Any leader",
     noLeader: "No leader yet",
     search: "Search Opportunities",
-    newest: "Newest first",
-    building: "Building",
-    measuring: "Measuring",
-    shipped: "Shipped",
   },
   columns: {
     code: "ID",

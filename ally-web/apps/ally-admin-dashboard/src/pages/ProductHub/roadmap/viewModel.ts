@@ -9,8 +9,7 @@ import { roadmapCopy } from "../copy";
  * shown beside the list.
  *
  * Opportunities have three statuses today (needs a leader, led, being revisited). Building,
- * Measuring and Shipped arrive with chunk 12: their buttons are drawn where the canvas puts them,
- * disabled and marked Coming soon, never with made-up counts.
+ * Measuring and Shipped arrive with chunk 12; until then they aren't offered at all.
  */
 export type RoadmapView = "active" | "needsLeader" | "revisiting" | "all";
 
@@ -87,11 +86,10 @@ export const roadmapViewCounts = (
   f: RoadmapFilters,
   me: number | null,
 ): {
-  view: RoadmapView | "building" | "measuring" | "shipped";
+  view: RoadmapView;
   label: string;
   n: number | null;
   urgent?: boolean;
-  soon?: boolean;
 }[] => {
   const rest = items.filter(i => matchesRest(i, f, me));
   const n = (v: RoadmapView) => rest.filter(i => inView(i, v)).length;
@@ -104,11 +102,12 @@ export const roadmapViewCounts = (
     ...(revisiting || f.view === "revisiting"
       ? [{ view: "revisiting" as const, label: c.revisiting, n: revisiting }]
       : []),
-    { view: "building", label: c.building, n: null, soon: true },
-    { view: "measuring", label: c.measuring, n: null, soon: true },
-    { view: "shipped", label: c.shipped, n: null, soon: true },
     { view: "all", label: c.all, n: null },
   ];
 };
+
+/** How many of the filters besides the view are set: the Filters button shows it. */
+export const activeFilterCount = (f: RoadmapFilters): number =>
+  [f.mine, f.area, f.type, f.leader].filter(Boolean).length;
 
 export const viewLabel = (v: RoadmapView): string => roadmapCopy.filters[v];

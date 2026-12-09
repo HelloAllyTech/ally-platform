@@ -205,10 +205,10 @@ describe("Roadmap feed", () => {
     expect(within(list).getAllByRole("link")[0].getAttribute("aria-current")).toBe("true");
 
     const show = screen.getByRole("group", { name: "Show" });
-    // Building, Measuring and Shipped arrive with chunk 12: drawn, disabled, no count.
+    // Building, Measuring and Shipped arrive with chunk 12: until then they aren't offered.
     for (const v of ["Building", "Measuring", "Shipped"])
-      expect(within(show).getByRole("button", { name: new RegExp(`^${v}`) })).toBeDisabled();
-    expect(within(show).getAllByTestId("coming-soon")).toHaveLength(3);
+      expect(within(show).queryByRole("button", { name: new RegExp(`^${v}`) })).toBeNull();
+    expect(screen.queryByText(/Coming soon/)).toBeNull();
     fireEvent.click(within(show).getByRole("button", { name: /^Needs a leader\s*1$/ }));
     expect(titles()).toEqual(["Faster session notes"]);
 
@@ -219,8 +219,14 @@ describe("Roadmap feed", () => {
     expect(titles()).toEqual(["Offline mode"]);
 
     fireEvent.change(screen.getByLabelText("Search the Roadmap"), { target: { value: "" } });
+    // Mine, Area, Type and Leader sit behind one Filters button, which counts what is set.
+    expect(screen.queryByLabelText("Leader")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Filters" }));
     fireEvent.change(screen.getByLabelText("Leader"), { target: { value: "4" } });
     expect(titles()).toEqual(["Export reports"]);
+    expect(screen.getByRole("button", { name: "Filters, 1 set" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+    expect(titles()).toHaveLength(3);
   });
 
   it("says so when the Roadmap fails to load", () => {
