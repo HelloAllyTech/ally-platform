@@ -14,14 +14,14 @@ import { useAnswerHubQuestionMutation } from "@api/productHubInterview";
 import { homeCopy, interviewCopy } from "../copy";
 
 /** What one composer message did. */
-export type ComposerOutcome =
+type ComposerOutcome =
   | { kind: "answered" }
   | { kind: "captured"; result: HubComposerResult }
   /** The composer agent read it (the Hub setting is on): what it did, and any ideas it started. */
   | { kind: "agent"; turn: HubComposerTurn; captures: HubCaptureResult[] }
   | { kind: "failed" };
 
-export interface ComposerMessage {
+interface ComposerMessage {
   /** The idea whose chat the composer sits under, if any. */
   ideaId?: string;
   /** The question waiting for a reply in that chat, if any. */

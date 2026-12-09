@@ -65,7 +65,7 @@ export interface HubActivityItem {
 }
 
 /** Chunk 10f: what the composer agent decided one message was. */
-export type HubComposerActionKind =
+type HubComposerActionKind =
   | "answer"
   | "new_idea"
   | "question_back"
@@ -95,7 +95,7 @@ export interface HubComposerTurn {
   createdAt: string;
 }
 
-export interface HubComposerTurnResult {
+interface HubComposerTurnResult {
   turn: HubComposerTurn;
   /** Ideas the message started, as the capture card shows them. */
   captures: HubCaptureResult[];

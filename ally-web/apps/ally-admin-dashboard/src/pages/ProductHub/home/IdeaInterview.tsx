@@ -86,7 +86,7 @@ export const checksLeft = (data: HubInterview | undefined) =>
  * note, Skip asks the next one, and Pass to… sends it to someone who knows (chunk 07). "Why I'm
  * asking" is the smaller line under the question.
  */
-export const QuestionMessage: React.FC<{
+const QuestionMessage: React.FC<{
   ideaId: string;
   card: HubQuestionCard & { passFirst?: boolean };
   /** "Pass to Priya" when someone is suggested; "Pass to…" otherwise. */
@@ -514,7 +514,7 @@ const OpportunityClosing: React.FC<{ code: string }> = ({ code }) => {
  * Where the interview stands after its last turn (chunk 10f): the one thing the chat ends with, and
  * what the composer under it may do. Only `question` takes a reply.
  */
-export type InterviewStatus =
+type InterviewStatus =
   | { kind: "opportunity"; code: string }
   | { kind: "locked"; piece: string; next?: string }
   | { kind: "question"; card: NonNullable<HubInterview["current"]> }
@@ -524,10 +524,7 @@ export type InterviewStatus =
   | { kind: "stopped"; why: string }
   | { kind: "notUnderWay" };
 
-export const interviewStatus = (
-  data: HubInterview,
-  opportunityCode?: string | null,
-): InterviewStatus => {
+const interviewStatus = (data: HubInterview, opportunityCode?: string | null): InterviewStatus => {
   if (data.waitingFor) return { kind: "notUnderWay" };
   // A needed section still to lock (an Opportunity has one only when someone added it).
   const toCome = (data.pieces ?? []).filter(x => x.needed === true && x.state !== "locked");
@@ -577,7 +574,7 @@ export const interviewStatus = (
 };
 
 /** Why the composer is off, when nothing waits for the owner's reply. */
-export const noReplyReason = (status: InterviewStatus): string | null => {
+const noReplyReason = (status: InterviewStatus): string | null => {
   switch (status.kind) {
     case "question":
       return null;
@@ -724,7 +721,7 @@ const Next: React.FC<{ data: HubInterview; opportunityCode?: string | null }> = 
  * The type the first reply picked, per idea, for this page visit (chunk 10f): the chat says it once
  * the interview has started. The type itself is saved on the idea.
  */
-export const pickedTypes = new Map<string, string>();
+const pickedTypes = new Map<string, string>();
 
 /**
  * An idea that asks nothing yet, as a message from the Hub (chunk 10f): Not started (old Roadmap
