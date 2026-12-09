@@ -192,6 +192,18 @@ export class FrontDoorService {
       };
     }
     if (typeof input.ideaId === 'string') {
+      // Home starts a capture's interview at once, so by the time someone says "this was a
+      // question" it is usually In interview: put that back first (the same step as Undo on a
+      // started interview), only for the capture these words made, then archive it.
+      const idea = await this.store.idea(input.ideaId, userId);
+      if (
+        idea &&
+        idea.ownerUserId === userId &&
+        idea.state === 'in_interview' &&
+        cleanWords(idea.words) === words
+      ) {
+        await this.captures.keepAsNote(userId, idea.id);
+      }
       await this.store.archiveCapture(input.ideaId, userId);
     }
     return {
