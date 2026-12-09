@@ -40,7 +40,7 @@ button,input,textarea,select{font:inherit;color:inherit}
 .frame[data-w="390"]{width:390px;height:844px;border-radius:28px}
 
 /* ===== App layout ===== */
-.app{display:flex;flex-direction:column;height:100%}
+.app{display:flex;flex-direction:column;height:100%;position:relative}
 .app>.cols{flex:1}
 .top{display:flex;align-items:center;gap:12px;padding:10px 16px;background:var(--b-surface);border-bottom:1px solid var(--b-line);min-height:56px}
 .avatar{width:32px;height:32px;border-radius:8px;background:var(--b-accent);color:#fff;display:grid;place-items:center;font-weight:600;flex:none}
@@ -67,9 +67,9 @@ button,input,textarea,select{font:inherit;color:inherit}
 .banner{padding:9px 16px;font-size:13px;display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--b-line)}
 .banner.warn{background:var(--b-warn-bg);color:var(--b-warn)}
 .banner.info{background:var(--b-info-bg);color:var(--b-info)}
-.cols{display:grid;grid-template-columns:260px minmax(0,1fr) 400px;min-height:0;grid-template-rows:minmax(0,1fr)}
-.cols.nav-closed{grid-template-columns:56px minmax(0,1fr) 400px}
-.cols.test-closed{grid-template-columns:260px minmax(0,1fr) 56px}
+.cols{display:grid;grid-template-columns:208px minmax(0,1fr) 380px;min-height:0;grid-template-rows:minmax(0,1fr)}
+.cols.nav-closed{grid-template-columns:56px minmax(0,1fr) 380px}
+.cols.test-closed{grid-template-columns:208px minmax(0,1fr) 56px}
 .cols.nav-closed.test-closed{grid-template-columns:56px minmax(0,1fr) 56px}
 .col{min-height:0;overflow:auto}
 .nav{border-right:1px solid var(--b-line);background:var(--b-surface-2);padding:14px 12px;display:flex;flex-direction:column;gap:12px}
@@ -81,6 +81,16 @@ button,input,textarea,select{font:inherit;color:inherit}
 .seg button{border:0;background:transparent;border-radius:6px;padding:4px 10px;cursor:pointer;font-size:13px;min-height:30px}
 .seg button[aria-pressed="true"]{background:var(--b-surface);box-shadow:var(--b-shadow);font-weight:600}
 
+/* readiness pill (checklist hidden until clicked) */
+.readypill{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--b-line-strong);background:var(--b-surface);border-radius:999px;padding:4px 12px;font-size:13px;cursor:pointer;min-height:32px;white-space:nowrap}
+.readypill .ring{width:16px;height:16px;border-radius:50%;background:conic-gradient(var(--b-good) var(--p),var(--b-sunken) 0)}
+.readypill .needdot{width:8px;height:8px;border-radius:50%;background:var(--b-warn)}
+.readypanel{position:absolute;z-index:40;top:62px;left:16px;width:340px;background:var(--b-surface);border:1px solid var(--b-line);border-radius:var(--b-r);box-shadow:var(--b-shadow-pop);padding:14px 16px;font-size:13px}
+.readypanel h3{margin:0 0 4px;font-size:15px}
+.readypanel ul{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:2px;max-height:360px;overflow:auto}
+.readypanel li button{width:100%;display:flex;gap:10px;align-items:center;text-align:left;border:0;background:transparent;border-radius:var(--b-r-sm);padding:6px 6px;cursor:pointer;min-height:34px}
+.readypanel li button:hover{background:var(--b-sunken)}
+.readypanel li.done{color:var(--b-muted)}
 /* navigator */
 .ready{background:var(--b-surface);border:1px solid var(--b-line);border-radius:var(--b-r);padding:10px 12px}
 .ready .t{font-weight:600}
@@ -95,7 +105,7 @@ button,input,textarea,select{font:inherit;color:inherit}
 .navitem .lbl{flex:1}
 .navitem .meta{font-size:12px;color:var(--b-muted)}
 .st{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:11px}
-.st.done{background:var(--b-good-bg);color:var(--b-good)}
+.st.done{background:transparent}
 .st.need{background:var(--b-warn-bg);color:var(--b-warn)}
 .st.lock{background:var(--b-sunken);color:var(--b-ink-2)}
 .navnote{font-size:12px;color:var(--b-muted);padding:0 4px}
@@ -103,8 +113,10 @@ button,input,textarea,select{font:inherit;color:inherit}
 .skills li{display:flex;justify-content:space-between;padding:2px 6px}
 
 /* copilot */
-.thread{flex:1;overflow:auto;padding:18px 22px;display:flex;flex-direction:column;gap:14px}
-.msg{max-width:620px;animation:rise .22s var(--b-ease)}
+.centre{font-size:15.5px;line-height:1.55}
+.centre .chip,.centre .seg button{font-size:14px}
+.thread{flex:1;overflow:auto;padding:22px 28px;display:flex;flex-direction:column;gap:14px}
+.msg{max-width:760px;animation:rise .22s var(--b-ease)}
 .msg.me{align-self:flex-end;background:var(--b-sunken);padding:9px 13px;border-radius:12px 12px 4px 12px}
 .msg.ally{display:flex;gap:10px}
 .orb{width:24px;height:24px;border-radius:50%;flex:none;background:radial-gradient(circle at 35% 30%,#fff,#e9b9a1 40%,var(--b-accent) 75%,#6e2f15)}
@@ -275,18 +287,25 @@ const GAPS=[
  {id:"g3",q:"My number is <span class='masked'>98•• ••• •210</span>, can someone call me back?",why:"Asked once · personal details hidden",kind:"real"},
  {id:"g4",q:"How much is a psychiatrist consultation?",why:"People usually ask this at clinics like yours",kind:"predicted"},
 ];
+const READY_ITEMS=[
+ {lbl:"Name and greeting",sec:"profile"},{lbl:"What it's for",sec:"profile"},{lbl:"Who it serves",sec:"profile"},
+ {lbl:"Your answers",sec:"exact"},{lbl:"What it reads from",sec:"knowledge"},{lbl:"What it learned",sec:"knowledge"},
+ {lbl:"Its lists",sec:"skills"},{lbl:"How people reach a person",sec:"skills"},{lbl:"Language",sec:"settings"},
+ {lbl:"Channels",sec:"channels"},{lbl:"Practise with test questions",sec:"exact"},
+ {lbl:"Safety settings: confirm your helpline number",sec:"safety",safety:true},{lbl:"Safety test",sec:"safety",safety:true},
+];
 const SECTIONS=[
  {id:"profile",lbl:"Profile",st:"done",meta:""},
  {id:"exact",lbl:"Exact answers",st:"done",meta:"4"},
- {id:"knowledge",lbl:"Knowledge",st:"done",meta:"2 sources"},
- {id:"skills",lbl:"Skills",st:"need",meta:"3 of 5 on"},
+ {id:"knowledge",lbl:"Knowledge",st:"done",meta:"2"},
+ {id:"skills",lbl:"Skills",st:"need",meta:"3/5"},
  {id:"safety",lbl:"Safety",st:"lock",meta:""},
  {id:"channels",lbl:"Channels",st:"need",meta:""},
  {id:"settings",lbl:"Settings",st:"done",meta:""},
 ];
 /* ============ State ============ */
 const S={w:"1440",screen:"tune",state:"normal",dir:false,
- waiting:2,ready:11,navOpen:true,testOpen:true,mode:"copilot",section:"profile",tab:"copilot",
+ waiting:2,ready:11,readyOpen:false,navOpen:true,testOpen:true,mode:"copilot",section:"profile",tab:"copilot",
  drawer:false,thread:[],lang:"en",look:"web",chat:[],toast:null,dialog:null,pop:null,
  sat:"10 am – 2 pm",short:false,create:{step:0},history:[],ran:false};
 const $=s=>document.querySelector(s);
@@ -405,6 +424,7 @@ function render(){
   <div class="avatar" aria-hidden="true">S</div>
   <div style="display:flex;flex-direction:column;min-width:0"><div class="name">${name}</div></div>
   ${status}
+  ${S.state==="loading"?"":readyPill()}
   <div class="spacer"></div>
   ${S.state==="loading"?`<div class="sk" style="width:220px;height:30px"></div>`:waitBox}
   <button class="btn quiet hide-s hide-m" onclick="openHistory()">History</button>
@@ -422,6 +442,7 @@ function render(){
   ${["setup","copilot","test"].map(t=>`<button aria-current="${S.tab===t}" onclick="S.tab='${t}';render()">${{setup:"Setup",copilot:copilotOn()?"Copilot":"Edit",test:"Test"}[t]}</button>`).join("")}
  </nav>
  ${S.drawer?`<div class="scrim" style="place-items:stretch;background:rgba(20,20,19,.2)" onclick="if(event.target===this){S.drawer=false;render()}"><div class="drawer" role="dialog" aria-label="Setup">${navHTML()}</div></div>`:""}
+${S.readyOpen?readyPanel():""}
  ${S.toast?`<div class="toast" role="status"><span>${S.toast.t}</span>${S.toast.a?`<button onclick="S.toast.fn();">${S.toast.a}</button>`:""}</div>`:""}
  ${S.dialog?dialogHTML():""}
  ${S.pop?`<div class="pop" style="right:24px;top:140px" role="dialog" aria-label="What it used">${S.pop}<div style="margin-top:8px"><button class="btn small" onclick="S.pop=null;render()">Close</button></div></div>`:""}
@@ -437,15 +458,34 @@ function navHTML(){
  const secs=S.screen==="createon"?SECTIONS.map((s,i)=>({...s,st:i<Math.ceil(r/3)?"done":(s.st==="lock"?"lock":"need"),meta:""})):SECTIONS;
  const gapN=GAPS.length;
  return `
- <div class="ready"><div class="t">${r===total?"Ready to go live":`${r} of ${total} ready to go live`}</div><div class="bar"><i style="width:${Math.round(r/total*100)}%"></i></div>
- ${S.screen!=="tune"&&r<total?`<div class="hint">Next: ${r<5?"your hours and phone number":"a safety check"}</div>`:""}</div>
  ${S.screen==="tune"&&gapN?`<button class="gapcard" onclick="pick('gaps')"><b>${gapN} questions it can't answer yet</b>Add the answers in one tap</button>`:""}
  <ul class="navlist">${secs.map(s=>`<li><button class="navitem" aria-current="${S.section===s.id&&(S.mode==="hand"||!copilotOn())}" onclick="pick('${s.id}')">
-  <span class="st ${s.st}" aria-hidden="true">${s.st==="done"?"✓":s.st==="lock"?"":"!"}${s.st==="lock"?ic("lock").replace('width="18" height="18"','width="11" height="11"'):""}</span>
+  <span class="st ${s.st}" aria-hidden="true">${s.st==="need"?"•":""}${s.st==="lock"?ic("lock").replace('width="18" height="18"','width="11" height="11"'):""}</span>
   <span class="lbl">${s.lbl}</span><span class="meta">${s.meta}</span><span class="sr">${{done:"done",need:"needs you",lock:"locked"}[s.st]}</span></button>
   ${s.id==="skills"&&S.section==="skills"?`<ul class="skills"><li>Answer<span class="ok">On</span></li><li>Book<span>Off</span></li><li>Callback<span class="ok">On</span></li><li>Register<span>Off</span></li><li>Hand over<span class="ok">On</span></li></ul>`:""}</li>`).join("")}</ul>
  <div class="spacer"></div>
  <button class="btn quiet small hide-m" style="align-self:flex-start" onclick="S.navOpen=false;render()">Hide setup</button>`;
+}
+function readyPill(){
+ const total=READY_ITEMS.length,r=Math.min(S.ready,total),left=total-r;
+ const safetyLeft=READY_ITEMS.slice(r).some(i=>i.safety);
+ return `<button class="readypill" aria-expanded="${S.readyOpen}" aria-haspopup="dialog" onclick="S.readyOpen=!S.readyOpen;render()">
+  <span class="ring" style="--p:${Math.round(r/total*100)}%" aria-hidden="true"></span>
+  ${left?`${left} left to go live`:"Ready to go live"}${safetyLeft?`<span class="needdot" aria-hidden="true"></span><span class="sr">, safety needs you</span>`:""}</button>`;
+}
+function readyPanel(){
+ const total=READY_ITEMS.length,r=Math.min(S.ready,total);
+ return `<div class="readypanel" role="dialog" aria-label="Before you go live">
+  <h3>${r===total?"Ready to go live":`${r} of ${total} ready to go live`}</h3>
+  <div class="hint" style="margin:0">Safety items must be done before it can go live. The rest are advice.</div>
+  ${(()=>{const row=(it,done)=>`<li class="${done?"done":""}"><button onclick="S.readyOpen=false;pick('${it.sec}')">
+   <span class="st ${done?"done":it.safety?"need":"lock"}" aria-hidden="true">${done?"✓":it.safety?"!":"○"}</span>
+   <span style="flex:1">${it.lbl}</span>${!done&&it.safety?`<span class="tag" style="background:var(--b-warn-bg);color:var(--b-warn)">Needed</span>`:""}<span class="sr">${done?"done":"to do"}</span></button></li>`;
+   const todo=READY_ITEMS.slice(r),done=READY_ITEMS.slice(0,r);
+   return `${todo.length?`<div class="hint" style="margin:12px 0 0;font-weight:600">To do</div><ul style="margin-top:4px">${todo.map(i=>row(i,false)).join("")}</ul>`:""}
+   <details style="margin-top:8px"><summary class="hint" style="cursor:pointer;margin:0">Done (${done.length})</summary><ul style="margin-top:4px">${done.map(i=>row(i,true)).join("")}</ul></details>`})()}
+  <div style="margin-top:10px;text-align:right"><button class="btn small" onclick="S.readyOpen=false;render()">Close</button></div>
+ </div>`;
 }
 function pick(id){S.section=id;S.mode="hand";S.drawer=false;S.tab="copilot";render()}
 function centreHTML(){
@@ -598,7 +638,7 @@ function directions(){const box=(t,body,rec)=>`<div class="box" style="${rec?"bo
 document.addEventListener("keydown",e=>{const tag=(e.target.tagName||"").toLowerCase();if(["input","textarea","select"].includes(tag))return;
  if(e.key==="/"){const c=$("#cq");if(c){e.preventDefault();c.focus()}}
  if(e.key==="t"){const c=$("#tq");if(c){e.preventDefault();c.focus()}}
- if(e.key==="Escape"){S.dialog=null;S.drawer=false;S.pop=null;render()}});
+ if(e.key==="Escape"){S.dialog=null;S.drawer=false;S.pop=null;S.readyOpen=false;render()}});
 reset();rv();render();
 </script>
 </body>

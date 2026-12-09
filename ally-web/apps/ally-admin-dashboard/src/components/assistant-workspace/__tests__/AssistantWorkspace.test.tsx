@@ -169,20 +169,17 @@ const show = () =>
   );
 
 describe("AssistantWorkspace (book plan P6)", () => {
-  it("starts a new author on copilot and test, with the form as a strip", () => {
+  it("starts a new author on copilot and test; the checklist is the header's pill, not a strip (OX1)", () => {
     show();
     expect(screen.getByRole("region", { name: "Copilot" })).toBeTruthy();
     expect(screen.getByRole("region", { name: "Test" })).toBeTruthy();
     expect(screen.queryByRole("region", { name: "Form" })).toBeNull();
-    const strip = screen.getByTestId("form-strip");
-    expect(strip.textContent).toContain("4 of 5 essentials done");
-    expect(strip.textContent).toContain("3 things left to add");
-    expect(strip.textContent).toContain("Before you go live (1)");
+    expect(screen.queryByTestId("form-strip")).toBeNull();
   });
 
-  it("Open form adds the form as a third pane and remembers it for this person", () => {
+  it("the Form toggle adds the form as a third pane and remembers it for this person", () => {
     show();
-    fireEvent.click(screen.getByTestId("open-form"));
+    fireEvent.click(screen.getByTestId("toggle-form"));
     expect(screen.getByRole("region", { name: "Form" })).toBeTruthy();
     expect(screen.queryByTestId("form-strip")).toBeNull();
     expect(JSON.parse(window.localStorage.getItem("ally.workspace.open.7") as string)).toEqual([
@@ -204,7 +201,7 @@ describe("AssistantWorkspace (book plan P6)", () => {
     expect(screen.getByRole("tabpanel", { name: "Copilot" })).toBeTruthy();
   });
 
-  it("toasts a change made elsewhere with Undo, chips it in the strip and notes it in the test pane", () => {
+  it("toasts a change made elsewhere with Undo and notes it in the test pane", () => {
     const { rerender } = show();
     state.history = [
       {
@@ -241,14 +238,13 @@ describe("AssistantWorkspace (book plan P6)", () => {
     });
     expect(screen.getByTestId("change-toast").textContent).toContain("Greeting updated");
     expect(screen.getByTestId("preview-note").textContent).toContain("Greeting updated");
-    expect(screen.getByRole("button", { name: "Greeting updated" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     expect(undoSpy.calls).toEqual([{ chatbotId: "bot", eventId: "e9" }]);
   });
 });
 
 describe("AssistantWorkspace with the knowledge book (P3 in P6)", () => {
-  const openForm = () => fireEvent.click(screen.getByTestId("open-form"));
+  const openForm = () => fireEvent.click(screen.getByTestId("toggle-form"));
 
   it("without the book: the caller's sources list in the knowledge slot and the old indicator", () => {
     show();

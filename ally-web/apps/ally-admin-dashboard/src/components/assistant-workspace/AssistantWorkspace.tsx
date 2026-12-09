@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { useDispatch, useSelector } from "react-redux";
 
@@ -8,7 +8,6 @@ import {
   useGetAssistantInterviewQuery,
   useGetAssistantWaitingChangesQuery,
   useGetBookSourcesQuery,
-  useGetGoLiveChecklistQuery,
   useUndoAssistantChangeMutation,
 } from "@api";
 import { AssistantCopilotPanel } from "@components/assistant-copilot";
@@ -28,7 +27,7 @@ import type { AssistantChangeHistoryRow, AssistantCopilotRequest, InterviewState
 
 import { ChangeCentre } from "./ChangeCentre";
 import { WS } from "./copy";
-import { Essential, FormStrip, StripChip, WorkingIndicator } from "./FormStrip";
+import { Essential, WorkingIndicator } from "./FormStrip";
 import { RegistryForm } from "./RegistryForm";
 import { useChangeFeed } from "./useChangeFeed";
 import { WorkspacePanes, useWorkspaceWide } from "./WorkspacePanes";
@@ -270,7 +269,6 @@ export const AssistantWorkspace: React.FC<{
   testPane,
   knowledge,
   goLive,
-  todoCount,
   askTest,
   onConfigChanged,
   initialRequest = null,
@@ -306,7 +304,6 @@ export const AssistantWorkspace: React.FC<{
 
   const config = useGetAssistantConfigQuery(chatbotId);
   const waiting = useGetAssistantWaitingChangesQuery(chatbotId, { skip: !live });
-  const checklist = useGetGoLiveChecklistQuery(chatbotId, { skip: live });
   const feed = useChangeFeed(chatbotId);
   const [undo] = useUndoAssistantChangeMutation();
 
@@ -369,7 +366,6 @@ export const AssistantWorkspace: React.FC<{
     knowledge
   );
 
-  const formOpen = wide ? open.includes("form") : tab === "form";
   const newest = feed.fresh[0];
   // A knowledge change that arrives from elsewhere (an upload finishing, a teammate, the copilot)
   // makes the book and the header's Working indicator read again at once, instead of at the next
@@ -379,23 +375,7 @@ export const AssistantWorkspace: React.FC<{
     if (newestKnowledge) refreshBook();
   }, [newestKnowledge, refreshBook]);
   const settingRows = feed.fresh.filter(r => r.area === "setting" && r.field);
-  // Chips: changes since the workspace opened, one per field, while the form is folded.
-  const chips: StripChip[] = useMemo(() => {
-    const byField = new Map<string, StripChip>();
-    for (const row of settingRows) {
-      if (!byField.has(row.field!)) {
-        byField.set(row.field!, {
-          id: row.id,
-          label: WS.strip.chip(row.label ?? row.field!),
-          field: row.field,
-        });
-      }
-    }
-    return [...byField.values()].slice(0, 4);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [feed.fresh]);
 
-  const essentials = essentialsFrom(interview);
   // B7: the interview continues in the copilot pane, at the next unanswered or skipped question.
   const canResume = Boolean(
     canEdit &&
@@ -413,9 +393,6 @@ export const AssistantWorkspace: React.FC<{
       interview: { resume: true },
     });
   };
-  const steps = (checklist.data?.items ?? [])
-    .filter(i => !i.done)
-    .map(i => ({ item: i.item, label: WS.goLiveItems[i.item] ?? i.message }));
   const waitingCount = waiting.data?.length ?? 0;
   const previewNote = settingRows[0] && settingRows[0].id !== noteDismissed ? settingRows[0] : null;
 
@@ -557,18 +534,7 @@ export const AssistantWorkspace: React.FC<{
           onTab={id => setTab(id as PaneId)}
           storageKey={widthsKey(userId)}
           label={WS.region}
-          strip={
-            !formOpen ? (
-              <FormStrip
-                essentials={essentials}
-                todoCount={todoCount}
-                goLiveSteps={steps}
-                live={live}
-                chips={chips}
-                onOpenForm={openForm}
-              />
-            ) : undefined
-          }
+          defaultWeights={{ copilot: 1.6 }}
         />
         {drawer && (
           <aside

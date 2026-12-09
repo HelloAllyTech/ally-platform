@@ -419,3 +419,16 @@
   background: var(--ally-layer, #f4f4f4);
   font: 400 14px/1.4 var(--ally-font-ui);
 }
+
+/* OX1 (8 Dec): the copilot is the main column: larger text. */
+.ally-ws__pane--copilot {
+  font-size: 15.5px;
+  line-height: 1.55;
+}
+.ally-ws__pane--copilot .text-sm {
+  font-size: 15px;
+  line-height: 1.5;
+}
+.ally-ws__pane--copilot .text-xs {
+  font-size: 13px;
+}
