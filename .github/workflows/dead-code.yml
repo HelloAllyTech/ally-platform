@@ -53,6 +53,13 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      # The gate blames a PR only for dead code the PR adds, so it needs the base commit to
+      # compare against. Empty on schedule/manual runs, which scan without a base.
+      - name: Fetch the PR base
+        if: github.event_name == 'pull_request'
+        run: git fetch --no-tags --depth=1 origin "$BASE_SHA"
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -60,10 +67,12 @@ jobs:
 
       - name: Scan
         id: scan
+        env:
+          BASE_ARG: ${{ github.event_name == 'pull_request' && format('--base {0}', github.event.pull_request.base.sha) || '' }}
         run: |
           set -uo pipefail
           for repo in ally-ai ally-ai-learn; do
-            python3 scripts/dead_code.py --repo "$repo" --check > "report-$repo.md"
+            python3 scripts/dead_code.py --repo "$repo" --check $BASE_ARG > "report-$repo.md"
             echo "$repo=$?" >> status.txt
           done
           cat report-*.md | tee full-report.md >> "$GITHUB_STEP_SUMMARY"
@@ -107,6 +116,13 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      # The gate blames a PR only for dead code the PR adds, so it needs the base commit to
+      # compare against. Empty on schedule/manual runs, which scan without a base.
+      - name: Fetch the PR base
+        if: github.event_name == 'pull_request'
+        run: git fetch --no-tags --depth=1 origin "$BASE_SHA"
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
@@ -116,9 +132,11 @@ jobs:
       - run: npm ci --ignore-scripts --no-audit --no-fund
         working-directory: ally-be
       - name: Scan
+        env:
+          BASE_ARG: ${{ github.event_name == 'pull_request' && format('--base {0}', github.event.pull_request.base.sha) || '' }}
         run: |
           set -uo pipefail
-          python3 scripts/dead_code.py --repo ally-be --check > report.md
+          python3 scripts/dead_code.py --repo ally-be --check $BASE_ARG > report.md
           rc=$?
           cat report.md >> "$GITHUB_STEP_SUMMARY"
           exit $rc
@@ -130,6 +148,13 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      # The gate blames a PR only for dead code the PR adds, so it needs the base commit to
+      # compare against. Empty on schedule/manual runs, which scan without a base.
+      - name: Fetch the PR base
+        if: github.event_name == 'pull_request'
+        run: git fetch --no-tags --depth=1 origin "$BASE_SHA"
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -138,9 +163,11 @@ jobs:
       - run: npm ci --ignore-scripts --no-audit --no-fund
         working-directory: ally-web
       - name: Scan
+        env:
+          BASE_ARG: ${{ github.event_name == 'pull_request' && format('--base {0}', github.event.pull_request.base.sha) || '' }}
         run: |
           set -uo pipefail
-          python3 scripts/dead_code.py --repo ally-web --check > report.md
+          python3 scripts/dead_code.py --repo ally-web --check $BASE_ARG > report.md
           rc=$?
           cat report.md >> "$GITHUB_STEP_SUMMARY"
           exit $rc

@@ -2,7 +2,7 @@
 title: Dead Code Tracking
 tags: [contributing, quality, cleanup, ci]
 summary: How Ally finds unused code in the Python and TypeScript repos, why new dead code fails a PR, and what to do when the tool is wrong.
-last_reconciled: 2026-11-21
+last_reconciled: 2026-12-09
 ---
 
 # Dead Code Tracking
@@ -12,7 +12,7 @@ Unused code costs every reader, human or agent, who has to work out whether it m
 ## How it works
 
 1. **Scan.** One scanner per repo, tuned to that repo's frameworks. Only deletable things are reported: functions, classes, methods, imports (Python); files, exports, types (TypeScript). Never variables, enum members, duplicate exports or dependency lists.
-2. **Ratchet.** `scripts/dead-code-baseline.json` lists today's known dead code. A finding not in it is new, and fails the PR check. Old debt never blocks anyone.
+2. **Ratchet.** `scripts/dead-code-baseline.json` lists today's known dead code. A finding not in it is new. On a PR the check then compares against the PR's base branch and fails only on findings the PR itself adds (`--base`, which CI passes). Dead code that is already on master is listed in the report as "already on the base branch" and does not block anyone, so one commit that lands unused code cannot turn every other PR red. Whoever added it is the one to delete it. Old debt never blocks anyone.
 3. **Publish.** Every Monday the `Dead code` workflow groups the findings by module and sends them to the PM Agent (`POST /v1/pm-agent/signals/dead-code`, platform service key). The PM Agent's `code_health` lane can turn a module into a card, and an admin accepting the card files the roadmap ticket: one ticket per module. The roadmap is the cleanup queue. Each item says how the scanner reached it (`[knip: import graph]` or `[vulture: name match]`), and the agent verifies by that method before proposing a cleanup. Nothing is filed automatically, and nothing is filed while the PM Agent is off.
 
 ## Commands
@@ -22,7 +22,9 @@ pip install 'vulture==2.14'                            # Python repos
 (cd ally-be && npm ci)                                 # TypeScript repos: knip is a pinned devDependency
 python3 scripts/dead_code.py --repo ally-ai            # report
 python3 scripts/dead_code.py --repo ally-web           # report (knip; needs `npm ci` in ally-web first)
-python3 scripts/dead_code.py --check                   # what CI runs
+python3 scripts/dead_code.py --check                   # every finding not in the baseline
+python3 scripts/dead_code.py --check --base origin/master  # what CI runs on a PR: only what your branch adds
+# TypeScript repos borrow your node_modules to scan the base, so `npm ci` once is enough
 python3 scripts/dead_code.py --update-baseline         # after a cleanup, commit the smaller file
 python3 scripts/dead_code.py --publish                 # what the weekly job runs (needs ALLY_BE_API_URL and ALLY_BE_API_KEY)
 ```
