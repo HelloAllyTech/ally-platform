@@ -251,6 +251,28 @@ describe('CheckupService.start', () => {
     expect(run.status).toBe('running');
   });
 
+  it('a working-copy run says so, and hands the override to the questions (Good Bots phase 2)', async () => {
+    const { service } = build(0);
+    const execute = jest.spyOn(
+      service as unknown as { execute: (...a: unknown[]) => Promise<void> },
+      'execute',
+    );
+    const override = { settings: { declineText: 'Call us.' }, readOnly: false };
+    const run = (await service.start('bot', {
+      trigger: 'onboarding',
+      override,
+    })) as ChatbotCheckupRun;
+    expect(run.version).toBe('working');
+    expect(execute.mock.calls[0][3]).toEqual(
+      expect.objectContaining({ override }),
+    );
+
+    const plain = (await build(0).service.start('bot', {
+      trigger: 'onboarding',
+    })) as ChatbotCheckupRun;
+    expect(plain.version).toBe('live');
+  });
+
   it('evals and repeated attempts are for the bot’s owners (A1; was platform admins)', async () => {
     await expect(
       build(0).service.start('bot', { trigger: 'eval', attempts: 3 }),
@@ -260,5 +282,69 @@ describe('CheckupService.start', () => {
       attempts: 3,
     })) as ChatbotCheckupRun;
     expect(run.total).toBe(3);
+  });
+});
+
+describe('CheckupService asking a question', () => {
+  it('asks through the override, and never writes the bot', async () => {
+    const chatbots = {
+      test: jest.fn(async () => ({
+        reply: 'We open at 9.',
+        handledBy: 'agent',
+        citations: [],
+      })),
+    };
+    const runs = {
+      increment: jest.fn(),
+      createQueryBuilder: () => ({
+        update: () => ({
+          set: () => ({ where: () => ({ execute: jest.fn() }) }),
+        }),
+      }),
+    };
+    const results = { create: jest.fn((x) => x), save: jest.fn() };
+    const ai = {
+      gradeCheckup: jest.fn(async () => ({ verdict: 'pass', reasons: [] })),
+    };
+    const service = new CheckupService(
+      {} as never,
+      runs as never,
+      results as never,
+      {} as never,
+      chatbots as never,
+      ai as never,
+    );
+    const override = { name: 'Working name', settings: {} };
+    const ask = (
+      service as unknown as {
+        askGroup: (...a: unknown[]) => Promise<string[]>;
+      }
+    ).askGroup.bind(service);
+    await ask(
+      { id: 'run-12345678', chatbotId: 'bot' },
+      { thread: null, cases: [item('a')] },
+      1,
+      {},
+      { override },
+    );
+    expect(chatbots.test).toHaveBeenCalledWith(
+      'bot',
+      expect.anything(),
+      undefined,
+      { ...override, readOnly: true },
+    );
+    await ask(
+      { id: 'run-12345678', chatbotId: 'bot' },
+      { thread: null, cases: [item('a')] },
+      1,
+      {},
+      {},
+    );
+    expect(chatbots.test).toHaveBeenLastCalledWith(
+      'bot',
+      expect.anything(),
+      undefined,
+      { readOnly: true },
+    );
   });
 });

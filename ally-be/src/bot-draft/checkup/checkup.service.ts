@@ -26,6 +26,7 @@ import { ChatbotAccessService } from '../../chatbot/service/chatbot-access.servi
 import { ChatbotSettingsService } from '../../chatbot/service/chatbot-settings.service';
 import {
   ChatbotService,
+  ChatbotTestOverride,
   ChatbotTestResult,
 } from '../../chatbot/service/chatbot.service';
 import { ExecutionManager } from '../../common/execution/execution-manager';
@@ -94,6 +95,11 @@ export interface StartRun {
   draftId?: string | null;
   /** Only the questions that didn't pass last time (chunk 20d-2). */
   only?: 'all' | 'failed';
+  /**
+   * Good Bots phase 2: ask the working copy (changes not yet applied) through the test override,
+   * writing nothing to the bot. Built only by ally-be (`BotDraftPreviewService.prepare`).
+   */
+  override?: ChatbotTestOverride;
 }
 
 /** One graded question as the Checkup screens show it. */
@@ -147,6 +153,8 @@ interface GradeContext {
   about?: string;
   /** SS1 S3: the assistant's session script, read only when a case names a session step. */
   sessionScript?: SessionScript | null;
+  /** The working copy, when the run asks it rather than the bot people get now. */
+  override?: ChatbotTestOverride;
 }
 
 /** SS1 S3: the script whole-session cases are checked against; null when no case needs it. */
@@ -379,24 +387,36 @@ export class CheckupService {
         asked: 0,
         phase: 'asking',
         only: failedOnly ? 'failed' : 'all',
+        version: options.override ? 'working' : 'live',
         startedBy: Number(ExecutionManager.getUserId() ?? 0) || null,
       }),
     );
+    // The version asked: the working copy's own wording and session when the run asks it.
+    const override = options.override;
+    const asking = override
+      ? {
+          ...chatbot,
+          persona: { ...chatbot?.persona, ...override.persona },
+          settings: override.settings ?? chatbot?.settings,
+        }
+      : chatbot;
     // Not awaited: the caller polls the run. The request's user context carries into the work.
     // The assistant's "when it doesn't know" wording: every decline carries its
     // contact, so the judge reads it as a source.
     const declineText = this.settings
-      ? ((await this.settings.getForChatbot(chatbot)).declineText ?? '')
+      ? ((await this.settings.getForChatbot(asking as typeof chatbot))
+          .declineText ?? '')
       : '';
     // What the assistant may say about itself: its introduction and instructions.
-    const about = [chatbot?.persona?.greeting, chatbot?.persona?.systemPrompt]
+    const about = [asking?.persona?.greeting, asking?.persona?.systemPrompt]
       .filter(Boolean)
       .join('\n');
-    const sessionScript = sessionScriptFor(chatbot, asked);
+    const sessionScript = sessionScriptFor(asking, asked);
     void this.execute(run, asked, planOf, {
       declineText,
       about,
       sessionScript,
+      ...(override ? { override } : {}),
     }).catch(async (error: unknown) => {
       this.logger.error(
         `Checkup run ${run.id} failed: ${error instanceof Error ? error.name : 'error'}`,
@@ -550,7 +570,8 @@ export class CheckupService {
           run.chatbotId,
           { message: item.question, history: [...history], conversationId },
           undefined,
-          { readOnly: true },
+          // Never writes the bot: the live one as it is, or its working copy through the override.
+          { ...(context.override ?? {}), readOnly: true },
         );
         await this.markAsked(run);
         grade = await this.ai.gradeCheckup(
