@@ -1545,7 +1545,7 @@ export const listCopy = {
     clear: "Clear",
     mine: "Mine",
     mineHint: "Raised or led by me",
-    waiting: "Waiting on you",
+    waiting: "Waiting on me",
     type: "Type",
     area: "Area",
     status: "Status",
