@@ -25,6 +25,7 @@ import {
 } from "@api/productHub";
 
 import { decisionLabel, hubCopy, personName, roleLabel } from "../copy";
+import { pickerLabeller } from "../pickerLabels";
 import { keyFromName, runHubSave } from "./feedback";
 
 const p = hubCopy.people;
@@ -66,10 +67,12 @@ const HolderSelect: React.FC<{
   decision: HubDecision;
   value: string;
   people: HubPersonRef[];
+  /** The list's names, told apart where two share one (`pickerLabeller`). */
+  labelOf: (person: HubPersonRef) => string;
   allowNone?: boolean;
   disabled: boolean;
   onChange: (value: string) => void;
-}> = ({ id, label, decision, value, people, allowNone, disabled, onChange }) => (
+}> = ({ id, label, decision, value, people, labelOf, allowNone, disabled, onChange }) => (
   <Select
     id={id}
     labelText={label}
@@ -84,7 +87,7 @@ const HolderSelect: React.FC<{
       <SelectItem key={role} value={`role:${role}`} text={roleLabel[role]} />
     ))}
     {people.map(person => (
-      <SelectItem key={person.userId} value={`person:${person.userId}`} text={personName(person)} />
+      <SelectItem key={person.userId} value={`person:${person.userId}`} text={labelOf(person)} />
     ))}
   </Select>
 );
@@ -103,6 +106,7 @@ const DecisionsSection: React.FC<{
     general.productOwner,
     ...decisions.flatMap(d => [d.holder?.person, d.backup?.person]),
   ]);
+  const labelOf = pickerLabeller(pickable);
 
   const saveDecision = (
     d: HubDecision,
@@ -213,11 +217,7 @@ const DecisionsSection: React.FC<{
         >
           <SelectItem value="" text={p.nobody} />
           {pickable.map(person => (
-            <SelectItem
-              key={person.userId}
-              value={String(person.userId)}
-              text={personName(person)}
-            />
+            <SelectItem key={person.userId} value={String(person.userId)} text={labelOf(person)} />
           ))}
         </Select>,
       )}
@@ -262,6 +262,7 @@ const DecisionsSection: React.FC<{
                       decision={d}
                       value={holderValue(d.holder)}
                       people={pickable}
+                      labelOf={labelOf}
                       disabled={readOnly || busy}
                       onChange={v => saveDecision(d, holderFromValue(v), currentInput(d.backup))}
                     />
@@ -289,6 +290,7 @@ const DecisionsSection: React.FC<{
                       decision={d}
                       value={holderValue(d.backup)}
                       people={pickable}
+                      labelOf={labelOf}
                       allowNone
                       disabled={readOnly || busy}
                       onChange={v =>
@@ -331,7 +333,9 @@ export const peopleRows = (tags: HubExpertiseTag[]): PersonRow[] => {
         byId.set(person.userId, row);
       }),
     );
-  return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name));
+  const rows = [...byId.values()];
+  const labelOf = pickerLabeller(rows, r => r.name);
+  return rows.map(r => ({ ...r, name: labelOf(r) })).sort((a, b) => a.name.localeCompare(b.name));
 };
 
 /** A tag's new people list after one person's change: keep their place, add them last, or drop them. */
@@ -364,6 +368,7 @@ const PersonDialog: React.FC<{
   people: HubPersonRef[];
   onClose: () => void;
 }> = ({ open, person, tags, people, onClose }) => {
+  const labelOf = pickerLabeller(people);
   const [setPeople, state] = useSetHubTagPeopleMutation();
   const [userId, setUserId] = useState<number | null>(person?.userId ?? null);
   const [draft, setDraft] = useState<Record<string, { holds: boolean; areas: string }>>(() =>
@@ -415,7 +420,7 @@ const PersonDialog: React.FC<{
           >
             <SelectItem value="" text={p.choosePerson} />
             {people.map(x => (
-              <SelectItem key={x.userId} value={String(x.userId)} text={personName(x)} />
+              <SelectItem key={x.userId} value={String(x.userId)} text={labelOf(x)} />
             ))}
           </Select>
         )}

@@ -105,6 +105,11 @@ export interface SearchCandidate {
   /** Text the score reads: title, words or summary, locked pieces' evidence. */
   text: string;
   code: string | null;
+  /**
+   * The old Roadmap row's id when this candidate is an old Roadmap bug report (type 'bug'), so the
+   * admin can tag it Bug and open the Hub's bug page for it; null otherwise.
+   */
+  bugReportId?: string | null;
 }
 
 /**

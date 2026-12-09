@@ -1616,4 +1616,7 @@ export const searchCopy = {
   failed: "Couldn't search just now.",
   opportunity: "Opportunity",
   idea: "Idea",
+  bug: "Bug",
+  /** A bug report's row for someone who can't open Bugs: it is listed, with no link. */
+  bugNotOpen: "You can't open Bugs in the Hub.",
 };

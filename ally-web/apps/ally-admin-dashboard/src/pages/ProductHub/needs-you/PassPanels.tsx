@@ -12,6 +12,7 @@ import {
 } from "@api/productHubNeedsYou";
 
 import { needsYouCopy as c } from "../copy";
+import { pickerLabeller } from "../pickerLabels";
 
 export const linkButton =
   "min-h-11 border-0 bg-transparent p-0 text-sm text-primary-500 underline-offset-2 hover:underline disabled:opacity-50";
@@ -50,6 +51,7 @@ export const PassPanel: React.FC<{
     { label: c.pass.everyone, list: people.filter(p => !p.suggested) },
   ].filter(g => g.list.length);
   const picked = people.find(p => p.userId === to);
+  const labelOf = pickerLabeller(people, p => p.name ?? `#${p.userId}`);
 
   return (
     <div
@@ -88,9 +90,7 @@ export const PassPanel: React.FC<{
                     checked={to === p.userId}
                     onChange={() => setTo(p.userId)}
                   />
-                  <span className="text-[15px] text-typography-900">
-                    {p.name ?? `#${p.userId}`}
-                  </span>
+                  <span className="text-[15px] text-typography-900">{labelOf(p)}</span>
                   <span className="min-w-0 break-words text-xs text-typography-700">
                     {[p.tags.length ? c.pass.tagged(p.tags) : null, countsWord(p)]
                       .filter(Boolean)
@@ -123,7 +123,7 @@ export const PassPanel: React.FC<{
             pass({ questionId, toUserId: to, note: note.trim() || undefined })
               .unwrap()
               .then(() => {
-                toast.success(c.pass.sent(picked?.name ?? `#${to}`));
+                toast.success(c.pass.sent(picked ? labelOf(picked) : `#${to}`));
                 onDone?.();
               })
               .catch(e => toast.error(hubErrorMessage(e, c.failed)))
