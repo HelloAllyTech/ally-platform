@@ -6,24 +6,16 @@ import {
   useSetAssistantCostLockMutation,
 } from "@api";
 import { Button, Skeleton, Switch } from "@components/v2";
-import type { AssistantConfigField, AssistantConfigGroup, AssistantConfigSnapshot } from "@types";
+import type { AssistantConfigField, AssistantConfigSnapshot } from "@types";
 
 import { WS } from "./copy";
+import { formGroups } from "./formGroups";
 import { LeverField } from "./LeverField";
 import { Help, RegistryField, SaveOutcome } from "./RegistryField";
 import { AlwaysReadPicker } from "./session/AlwaysReadPicker";
 import { SessionEditor } from "./session/SessionEditor";
 
 const F = WS.form;
-
-export const FORM_GROUPS: AssistantConfigGroup[] = [
-  "personality",
-  "answering",
-  "knowledge",
-  "safety",
-  "channels",
-  "settings",
-];
 
 interface ApiFailure {
   status?: number;
@@ -60,11 +52,12 @@ export const disabledReasonOf = (
 };
 
 /**
- * The workspace form (book plan P6, story F1): every setting the config registry knows, grouped
- * into personality, answering, knowledge, safety, channels and settings, each written through the
- * same registry as the copilot (role checks, the Author's cost lock, versions, confirm-first and
- * "Waiting to go live" all apply on the server). Knowledge has a slot that the knowledge book
- * screens (P3) fill; until then the caller passes today's sources list.
+ * The workspace form (book plan P6, story F1; Good Bots phase 2): every setting the config registry
+ * knows, in the lever catalogue's eight groups, in order, each under its name and the one question
+ * it answers. Every field is written through the same registry as the copilot (role checks, the
+ * Author's cost lock, versions, confirm-first and "Waiting to go live" all apply on the server).
+ * A group with nothing to show in this good bot is left out. Knowledge has a slot that the
+ * knowledge book fills (or the caller's sources list); Running it holds the Author's cost lock.
  */
 export const RegistryForm: React.FC<{
   chatbotId: string;
@@ -75,8 +68,11 @@ export const RegistryForm: React.FC<{
   goLive?: React.ReactNode;
   /** Put focus on a field: from a change chip, or a field the copilot named. */
   focus?: { field: string; n: number } | null;
-  /** OX1 §1: only these groups (one navigator section); the jump links hide for a single group. */
-  groups?: AssistantConfigGroup[];
+  /**
+   * OX1 §1: only these groups (one navigator section); the jump links hide for a single group.
+   * Today's group names, or the older six, which land on the group that now holds them.
+   */
+  groups?: string[];
   /** Only these registry fields. */
   fields?: string[];
   /** Never these registry fields. */
@@ -122,42 +118,50 @@ export const RegistryForm: React.FC<{
     );
   }
 
-  const shown = (f: AssistantConfigField) =>
-    (!pick || pick.includes(f.name)) && !(omit ?? []).includes(f.name);
-  const groups = FORM_GROUPS.filter(group => !only || only.includes(group)).map(group => ({
-    group,
-    fields: snapshot.fields.filter(f => f.group === group && shown(f)),
-  }));
-  // One navigator section: the centre's head already names it.
+  const costLock = snapshot.isAuthor && canEdit;
+  const groups = formGroups(
+    snapshot,
+    { groups: only, fields: pick, omit },
+    { knowledge: Boolean(knowledge), running: costLock },
+  );
+  const goLiveShown = Boolean(goLive) && !snapshot.live;
+  // One navigator section: the centre's head already names it and asks its question.
   const single = Boolean(only) && groups.length === 1;
-  const sectionIds = [...groups.map(g => g.group), ...(goLive && !snapshot.live ? ["goLive"] : [])];
+  const jumps = [
+    ...groups.map(g => ({ id: g.info.id, label: g.info.label })),
+    ...(goLiveShown ? [{ id: "goLive", label: F.goLive }] : []),
+  ];
 
   return (
     <div className="ally-ws__form" role="form" aria-label={F.label} data-testid="registry-form">
-      {!only && sectionIds.length > 1 && (
+      {!only && jumps.length > 1 && (
         <nav className="ally-ws__jump" aria-label={F.jump}>
-          {sectionIds.map(id => (
+          {jumps.map(({ id, label }) => (
             <a key={id} className="ally-ws__jump-link" href={`#ws-section-${id}`}>
-              {F.sections[id]}
+              {label}
             </a>
           ))}
         </nav>
       )}
 
-      {groups.map(({ group, fields }) => (
+      {!groups.length && !goLiveShown && <p className="ally-ws__hint">{WS.nav.empty}</p>}
+
+      {groups.map(({ info: { id: group, label, question }, fields }) => (
         <section
           key={group}
           id={`ws-section-${group}`}
           className="ally-ws__section"
           aria-labelledby={`ws-heading-${group}`}
+          data-group={group}
         >
           <h3
             className={`ally-ws__section-title${single ? " ally-sr-only" : ""}`}
             id={`ws-heading-${group}`}
           >
-            {F.sections[group]}
+            {label}
           </h3>
-          {group === "settings" && snapshot.isAuthor && canEdit && (
+          {!single && <p className="ally-ws__section-question">{question}</p>}
+          {group === "running" && costLock && (
             <div className="ally-ws__lock">
               <Switch
                 label={F.costLock}
@@ -224,14 +228,14 @@ export const RegistryForm: React.FC<{
         </section>
       ))}
 
-      {goLive && !snapshot.live && (
+      {goLiveShown && (
         <section
           id="ws-section-goLive"
           className="ally-ws__section"
           aria-labelledby="ws-heading-goLive"
         >
           <h3 className="ally-ws__section-title" id="ws-heading-goLive">
-            {F.sections.goLive}
+            {F.goLive}
           </h3>
           {goLive}
         </section>
