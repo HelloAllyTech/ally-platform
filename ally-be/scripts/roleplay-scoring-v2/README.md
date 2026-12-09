@@ -1,8 +1,9 @@
 # Roleplay scoring v2 scripts (Roleplay Pilot phase 4)
 
 Scoring v2 judges a whole ended roleplay once against its rubric (`RoleplayScoreJudgeService`,
-table `roleplay_score_judgments`). It runs in **shadow**: the learner's score is still
-`scenario_sessions.score` (v1). These scripts measure whether v2 is fit to replace it.
+table `roleplay_score_judgments`). It never changes the learner's score, which is still
+`scenario_sessions.score` (v1). The background drain is off unless `ROLEPLAY_SCORING_V2=shadow`;
+these scripts judge on demand either way. These scripts measure whether v2 is fit to replace it.
 
 Both boot the compiled app, so run `npm run build` first. They are local/dev tools.
 
