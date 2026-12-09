@@ -21,29 +21,6 @@ export const LEVER_GROUPS = [
 ] as const;
 export type LeverGroup = (typeof LEVER_GROUPS)[number];
 
-/** Each group's name and the one question it answers for a builder. */
-export const LEVER_GROUP_INFO: Readonly<
-  Record<LeverGroup, { label: string; question: string }>
-> = {
-  about: { label: 'About the bot', question: 'Who is it, and who is it for?' },
-  knowledge: { label: 'Knowledge', question: 'What does it know?' },
-  answers: { label: 'Answers', question: 'How does it answer?' },
-  conversations: {
-    label: 'Conversations',
-    question: 'What does a conversation look like?',
-  },
-  actions: { label: 'Actions', question: 'What can it do?' },
-  safety_privacy: {
-    label: 'Safety and privacy',
-    question: 'How does it keep people safe?',
-  },
-  channels: { label: 'Channels', question: 'Where can people reach it?' },
-  running: {
-    label: 'Running it',
-    question: 'Who runs it, what does it cost, and is it working?',
-  },
-};
-
 /**
  * Every key in the catalogue. Keys are stable: History, recipes and templates refer to them, so a
  * key is never renamed or reused. A lever that goes away keeps its key as a `merged_into` or `cut`
@@ -66,6 +43,7 @@ export const LEVER_KEYS = [
   'knowledge_book_switch',
   'always_read',
   'notes',
+  'exact_answers',
   'learned_facts',
   'setup_answers',
   'scorecard_fixes',

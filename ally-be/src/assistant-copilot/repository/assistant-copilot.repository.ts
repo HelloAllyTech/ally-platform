@@ -47,17 +47,25 @@ export class AssistantCopilotMessageRepository extends Repository<AssistantCopil
     super(AssistantCopilotMessage, dataSource.createEntityManager());
   }
 
-  listBySession(sessionId: string): Promise<AssistantCopilotMessage[]> {
-    return this.find({ where: { sessionId }, order: { seq: 'ASC' } });
+  /** OX1 D7: one person's thread (their rows, and rows from before D7 with no writer). */
+  listBySession(
+    sessionId: string,
+    threadUserId: number,
+  ): Promise<AssistantCopilotMessage[]> {
+    return this.find({
+      where: threadWhere(sessionId, threadUserId),
+      order: { seq: 'ASC' },
+    });
   }
 
-  /** The latest rows, for the panel (oldest first). */
+  /** The latest rows of one person's thread, for the panel (oldest first). */
   async latest(
     sessionId: string,
     limit: number,
+    threadUserId: number,
   ): Promise<AssistantCopilotMessage[]> {
     const rows = await this.find({
-      where: { sessionId },
+      where: threadWhere(sessionId, threadUserId),
       order: { seq: 'DESC' },
       take: limit,
     });
@@ -79,6 +87,8 @@ export class AssistantCopilotMessageRepository extends Repository<AssistantCopil
       metadata?: Record<string, any> | null;
       createdBy?: number | null;
       authorName?: string | null;
+      /** OX1 D7: whose thread; defaults to the writer. */
+      threadUserId?: number | null;
     },
   ): Promise<AssistantCopilotMessage> {
     return this.dataSource.transaction(async (em) => {
@@ -97,7 +107,12 @@ export class AssistantCopilotMessageRepository extends Repository<AssistantCopil
       }
       const repo = em.getRepository(AssistantCopilotMessage);
       return repo.save(
-        repo.create({ sessionId, seq: Number(seq), ...message }),
+        repo.create({
+          sessionId,
+          seq: Number(seq),
+          ...message,
+          threadUserId: message.threadUserId ?? message.createdBy ?? null,
+        }),
       );
     });
   }
@@ -115,10 +130,15 @@ export class AssistantCopilotMessageRepository extends Repository<AssistantCopil
   }
 
   /** Close rows a turn left streaming (a restart, a closed tab). Run at the next turn's start. */
-  async closeInterruptedMessages(sessionId: string): Promise<number> {
+  async closeInterruptedMessages(
+    sessionId: string,
+    threadUserId: number,
+  ): Promise<number> {
+    // OX1 D7: only this person's thread, so a teammate's turn that is still streaming is left alone.
     const recent = await this.find({
       where: {
         sessionId,
+        threadUserId,
         role: AssistantCopilotRole.ASSISTANT,
         deletedAt: IsNull(),
       },
@@ -152,4 +172,12 @@ export class AssistantCopilotMessageRepository extends Repository<AssistantCopil
       deletedBy: userId,
     });
   }
+}
+
+/** OX1 D7: a person's rows plus the shared rows from before per-person threads. */
+function threadWhere(sessionId: string, threadUserId: number) {
+  return [
+    { sessionId, threadUserId },
+    { sessionId, threadUserId: IsNull() },
+  ];
 }

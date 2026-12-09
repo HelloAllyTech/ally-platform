@@ -397,6 +397,33 @@ const ENTRIES: LeverEntry[] = [
     affectsReplies: true,
   },
   {
+    // OX1 §3, merged from master alongside the catalogue.
+    key: 'exact_answers',
+    label: 'Exact answers',
+    group: 'knowledge',
+    status: { kind: 'live', fields: ['exactAnswers'] },
+    value: { kind: 'list', item: 'record', maxItems: 200 },
+    default: { value: [] },
+    changes:
+      'Questions it answers word for word (timings, fees, address), each with other wordings and its Hindi and Hinglish answers. Matched only when certain; never for a crisis message.',
+    worksAs: 'code',
+    whenToUse: [
+      'say exactly',
+      'always answer',
+      'our timings',
+      'our fees',
+      'word for word',
+    ],
+    worksWith: {
+      note: 'Changed one at a time with set_exact_answer, each a change card.',
+    },
+    control: FREE,
+    cost: NO_COST,
+    howToSee: [{ by: 'checkup', kind: 'answer' }],
+    channels: both('The same on every channel.'),
+    affectsReplies: true,
+  },
+  {
     key: 'learned_facts',
     label: 'Learned facts',
     group: 'knowledge',

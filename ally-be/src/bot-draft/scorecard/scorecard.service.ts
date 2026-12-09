@@ -51,7 +51,7 @@ const LIST_LIMIT = 20;
  * used a list tool (find, create or change) in this turn, or in the turn before when this message
  * answers the assistant's question ("Shall I book it?" → "Yes go ahead."). Hand-overs don't count.
  */
-const BOOKING_STEP = `EXISTS (
+export const BOOKING_STEP = `EXISTS (
   SELECT 1
     FROM chatbot_messages m
     LEFT JOIN LATERAL (

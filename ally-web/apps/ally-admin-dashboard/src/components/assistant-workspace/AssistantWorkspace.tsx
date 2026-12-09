@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { useDispatch, useSelector } from "react-redux";
 
@@ -13,6 +13,7 @@ import {
 } from "@api";
 import { AssistantCopilotPanel } from "@components/assistant-copilot";
 import { IV as INTERVIEW_COPY } from "@components/assistant-interview/copy";
+import { Button } from "@components/button";
 import {
   KnowledgeBook,
   WORKING_POLL_MS,
@@ -22,51 +23,46 @@ import {
   useKnowledgeBookEnabled,
 } from "@components/knowledge-book";
 import type { AskCopilot } from "@components/knowledge-book";
-import { Button } from "@components/v2";
+import { ButtonVariant } from "@components/types";
+import { Button as V2Button } from "@components/v2";
 import type { RootState } from "@store";
 import type { AssistantChangeHistoryRow, AssistantCopilotRequest, InterviewState } from "@types";
 
 import { ChangeCentre } from "./ChangeCentre";
 import { WS } from "./copy";
-import { Essential, FormStrip, StripChip, WorkingIndicator } from "./FormStrip";
+import { Essential, WorkingIndicator } from "./FormStrip";
 import { RegistryForm } from "./RegistryForm";
+import { SECTION_SCREENS, workspaceSection } from "./sections";
+import { SetupNavigator, firstNeedingYou, useWorkspaceLayout } from "./SetupNavigator";
 import { useChangeFeed } from "./useChangeFeed";
-import { WorkspacePanes, useWorkspaceWide } from "./WorkspacePanes";
+
+import type { WorkspaceScreenId } from "./sections";
 
 import "./workspace.css";
 
-export type PaneId = "form" | "copilot" | "test";
-const PANES: PaneId[] = ["form", "copilot", "test"];
-/** A new author starts with the copilot and the test; the form is the strip (story F1). */
-export const DEFAULT_OPEN: PaneId[] = ["copilot", "test"];
+/** OX1 §1: the centre column shows the copilot (the default) or a section, edited by hand. */
+export type CentreMode = "copilot" | "hand";
+/** The phone's bottom tabs (TEXTS-OX1 N12). */
+export type PhoneTab = "setup" | "copilot" | "test";
 /** How long the change toast stays (story C7: "about ten seconds"). */
 export const CHANGE_TOAST_MS = 10_000;
 
-const layoutKey = (userId: string | number | undefined) =>
-  `ally.workspace.open.${userId ?? "anon"}`;
-const widthsKey = (userId: string | number | undefined) =>
-  `ally.workspace.widths.${userId ?? "anon"}`;
+const navKey = (userId: string | number | undefined) => `ally.workspace.nav.${userId ?? "anon"}`;
 
-/** The panes this person had open last time, on this browser (story F1: "comes back, per person"). */
-export const readOpen = (key: string): PaneId[] => {
+/** Whether this person folded the navigator to icons last time, on this browser. */
+export const readNavCollapsed = (key: string): boolean => {
   try {
-    const raw = window.localStorage.getItem(key);
-    const parsed = raw ? (JSON.parse(raw) as unknown) : null;
-    if (Array.isArray(parsed)) {
-      const open = parsed.filter((p): p is PaneId => PANES.includes(p as PaneId));
-      if (open.length) return open;
-    }
+    return window.localStorage.getItem(key) === "1";
   } catch {
-    // fall through to the default
+    return false;
   }
-  return DEFAULT_OPEN;
 };
 
-const writeOpen = (key: string, open: PaneId[]) => {
+const writeNavCollapsed = (key: string, collapsed: boolean) => {
   try {
-    window.localStorage.setItem(key, JSON.stringify(open));
+    window.localStorage.setItem(key, collapsed ? "1" : "0");
   } catch {
-    // no storage: the layout lasts until the page closes
+    // no storage: the fold lasts until the page closes
   }
 };
 
@@ -229,16 +225,15 @@ const ChangeToast: React.FC<{
 };
 
 /**
- * The assistant workspace (book plan P6): the form, the saved copilot and the test side by side
- * (stories F1, F2, C2, C7, C9, C12). It renders only where the server reports the copilot on; the
- * caller keeps the old build screen otherwise.
+ * The assistant workspace (book plan P6, reshaped by OX1 §1): the setup navigator on the left,
+ * the centre (the saved copilot, or a section edited by hand) and the test on the right.
  *
- * - Up to three panes from 1280px, resizable and remembered per person; tabs below, copilot first.
- *   A new author gets copilot and test, with the form folded into a strip.
- * - The form is driven by the config registry; a copilot change updates it live and never
- *   overwrites what you are typing (held as Use / Dismiss).
+ * - The navigator lists the seven sections with their state marks and folds to icons, per person.
+ *   At 1280 it is a menu button; on a phone the shell is bottom tabs Setup · Copilot · Test.
+ * - "Copilot | Edit by hand" in the centre's head; the copilot is the default. Edit by hand shows
+ *   the section's own screen (`SECTION_SCREENS`) or its registry fields.
  * - One toast after every change, one History, and "Waiting to go live" with Apply all.
- * - The "Working" indicator sits in the header; "Catch me up" is in the copilot pane.
+ * - The "Working" indicator sits in the header; "Catch me up" is in the copilot.
  */
 export const AssistantWorkspace: React.FC<{
   chatbotId: string;
@@ -251,7 +246,7 @@ export const AssistantWorkspace: React.FC<{
    * on for this assistant the workspace shows the book there instead (P3).
    */
   knowledge?: React.ReactNode;
-  /** "Before you go live", shown in the form until the assistant is live. */
+  /** "Before you go live", shown in the Safety section until the assistant is live. */
   goLive?: React.ReactNode;
   /** How many things are left to add (story B5). */
   todoCount: number;
@@ -270,7 +265,6 @@ export const AssistantWorkspace: React.FC<{
   testPane,
   knowledge,
   goLive,
-  todoCount,
   askTest,
   onConfigChanged,
   initialRequest = null,
@@ -279,9 +273,13 @@ export const AssistantWorkspace: React.FC<{
     | string
     | number
     | undefined;
-  const key = layoutKey(userId);
-  const [open, setOpen] = useState<PaneId[]>(() => readOpen(key));
-  const [tab, setTab] = useState<PaneId>("copilot");
+  const foldKey = navKey(userId);
+  const layout = useWorkspaceLayout();
+  const [mode, setMode] = useState<CentreMode>("copilot");
+  const [section, setSection] = useState<WorkspaceScreenId>("profile");
+  const [collapsed, setCollapsed] = useState(() => readNavCollapsed(foldKey));
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [phoneTab, setPhoneTab] = useState<PhoneTab>("copilot");
   const [focus, setFocus] = useState<{ field: string; n: number } | null>(null);
   const [drawer, setDrawer] = useState<"history" | "waiting" | null>(null);
   const [toasted, setToasted] = useState<string | null>(null);
@@ -294,7 +292,7 @@ export const AssistantWorkspace: React.FC<{
   }, [initialRequest]);
   const interviewQuery = useGetAssistantInterviewQuery(chatbotId);
   const interview = interviewQuery.data?.state ?? null;
-  const wide = useWorkspaceWide();
+  const checklist = useGetGoLiveChecklistQuery(chatbotId);
   const book = useKnowledgeBookEnabled(chatbotId);
   const dispatch = useDispatch();
   const root = useRef<HTMLDivElement>(null);
@@ -306,7 +304,6 @@ export const AssistantWorkspace: React.FC<{
 
   const config = useGetAssistantConfigQuery(chatbotId);
   const waiting = useGetAssistantWaitingChangesQuery(chatbotId, { skip: !live });
-  const checklist = useGetGoLiveChecklistQuery(chatbotId, { skip: live });
   const feed = useChangeFeed(chatbotId);
   const [undo] = useUndoAssistantChangeMutation();
 
@@ -320,42 +317,47 @@ export const AssistantWorkspace: React.FC<{
     onConfigChanged();
   }, [config, feed, interviewQuery, live, waiting, onConfigChanged, refreshBook]);
 
-  const setPanes = (next: PaneId[]) => {
-    setOpen(next);
-    writeOpen(key, next);
+  const fold = (next: boolean) => {
+    setCollapsed(next);
+    writeNavCollapsed(foldKey, next);
   };
-  const toggle = (id: PaneId) => {
-    const isOpen = open.includes(id);
-    if (isOpen && open.length === 1) return;
-    setPanes(isOpen ? open.filter(p => p !== id) : PANES.filter(p => p === id || open.includes(p)));
-  };
-  const openForm = useCallback(
-    (field?: string | null) => {
-      if (!open.includes("form")) setPanes(PANES.filter(p => p === "form" || open.includes(p)));
-      setTab("form");
-      if (field === "goLive" || field === "knowledge") {
-        requestAnimationFrame(() =>
-          document.getElementById(`ws-section-${field}`)?.scrollIntoView?.({ block: "start" }),
-        );
-      } else if (field) {
-        setFocus({ field, n: Date.now() });
-      }
-    },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [open, key],
-  );
+
+  const showCopilot = useCallback(() => {
+    setMode("copilot");
+    setPhoneTab("copilot");
+  }, []);
+
+  /** Open a section by hand; with a field, put focus on it; "goLive" scrolls to the go-live items. */
+  const openSection = useCallback((id: WorkspaceScreenId, target?: string | null) => {
+    setSection(id);
+    setMode("hand");
+    setPhoneTab("setup");
+    setMenuOpen(false);
+    if (target === "goLive" || target === "knowledge") {
+      requestAnimationFrame(() =>
+        document.getElementById(`ws-section-${target}`)?.scrollIntoView?.({ block: "start" }),
+      );
+    } else if (target) {
+      setFocus({ field: target, n: Date.now() });
+    }
+  }, []);
 
   // The knowledge book's passage actions open the copilot with the passage attached (K4, P4 C2).
+  // Gaps "Ask the copilot instead": a plain message; the copilot proposes, Approve applies.
+  const askCopilotText = useCallback(
+    (message: string) => {
+      showCopilot();
+      setCopilotRequest({ id: `ws:${Date.now()}`, message, context: { screen: "workspace" } });
+    },
+    [showCopilot],
+  );
+
   const askCopilot: AskCopilot = useCallback(
     (chunk, ask) => {
-      if (!open.includes("copilot")) {
-        setPanes(PANES.filter(p => p === "copilot" || open.includes(p)));
-      }
-      setTab("copilot");
+      showCopilot();
       setCopilotRequest(copilotRequestFor(chunk, ask));
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [open, key],
+    [showCopilot],
   );
   // With the book on: the book. Without: the caller's slot. Not known yet: nothing, so the old
   // list never flashes before the book.
@@ -369,7 +371,6 @@ export const AssistantWorkspace: React.FC<{
     knowledge
   );
 
-  const formOpen = wide ? open.includes("form") : tab === "form";
   const newest = feed.fresh[0];
   // A knowledge change that arrives from elsewhere (an upload finishing, a teammate, the copilot)
   // makes the book and the header's Working indicator read again at once, instead of at the next
@@ -379,23 +380,7 @@ export const AssistantWorkspace: React.FC<{
     if (newestKnowledge) refreshBook();
   }, [newestKnowledge, refreshBook]);
   const settingRows = feed.fresh.filter(r => r.area === "setting" && r.field);
-  // Chips: changes since the workspace opened, one per field, while the form is folded.
-  const chips: StripChip[] = useMemo(() => {
-    const byField = new Map<string, StripChip>();
-    for (const row of settingRows) {
-      if (!byField.has(row.field!)) {
-        byField.set(row.field!, {
-          id: row.id,
-          label: WS.strip.chip(row.label ?? row.field!),
-          field: row.field,
-        });
-      }
-    }
-    return [...byField.values()].slice(0, 4);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [feed.fresh]);
 
-  const essentials = essentialsFrom(interview);
   // B7: the interview continues in the copilot pane, at the next unanswered or skipped question.
   const canResume = Boolean(
     canEdit &&
@@ -404,8 +389,7 @@ export const AssistantWorkspace: React.FC<{
     interview.stage !== "done",
   );
   const resumeInterview = () => {
-    if (!open.includes("copilot")) setPanes(PANES.filter(p => p === "copilot" || open.includes(p)));
-    setTab("copilot");
+    showCopilot();
     setCopilotRequest({
       id: `resume-${Date.now()}`,
       message: INTERVIEW_COPY.carryOn,
@@ -413,125 +397,238 @@ export const AssistantWorkspace: React.FC<{
       interview: { resume: true },
     });
   };
-  const steps = (checklist.data?.items ?? [])
-    .filter(i => !i.done)
-    .map(i => ({ item: i.item, label: WS.goLiveItems[i.item] ?? i.message }));
   const waitingCount = waiting.data?.length ?? 0;
   const previewNote = settingRows[0] && settingRows[0].id !== noteDismissed ? settingRows[0] : null;
 
-  const panes = [
-    {
-      id: "form",
-      label: WS.panes.form,
-      content: (
+  const copilot = (
+    <AssistantCopilotPanel
+      chatbotId={chatbotId}
+      context={{ screen: "workspace" }}
+      request={copilotRequest}
+      onTryIt={question => {
+        if (askTest(question) && layout === "phone") setPhoneTab("test");
+      }}
+      // "Before you go live": the go-live items sit in Safety, or the first section needing you.
+      onOpenStep={() => openSection(firstNeedingYou(checklist.data?.items) ?? "safety", "goLive")}
+      onConfigChanged={refresh}
+    />
+  );
+
+  const Screen = SECTION_SCREENS[section];
+  const spec = workspaceSection(section);
+  const handView = (
+    <div className="ally-ws__hand" data-testid="edit-by-hand" data-section={section}>
+      {/* A section's own screen carries its own heading, Add button and lead line. */}
+      {!Screen && (
+        <div className="ally-ws__hand-head">
+          <h2 className="ally-ws__hand-title">{WS.nav.sections[section]}</h2>
+          {WS.nav.leads[section] && <p className="ally-ws__hand-lead">{WS.nav.leads[section]}</p>}
+        </div>
+      )}
+      {Screen ? (
+        <Screen
+          lead={WS.nav.leads[section]}
+          chatbotId={chatbotId}
+          canEdit={canEdit}
+          live={live}
+          askTest={askTest}
+          onAskCopilot={canEdit ? askCopilotText : undefined}
+          openScreen={id => openSection(id)}
+        />
+      ) : spec ? (
         <RegistryForm
           chatbotId={chatbotId}
           canEdit={canEdit}
-          knowledge={knowledgeSlot}
-          goLive={goLive}
+          groups={spec.groups}
+          fields={spec.fields}
+          omit={spec.omit}
+          knowledge={section === "knowledge" ? knowledgeSlot : undefined}
+          goLive={section === "safety" ? goLive : undefined}
           focus={focus}
         />
-      ),
-    },
-    {
-      id: "copilot",
-      label: WS.panes.copilot,
-      content: (
-        <AssistantCopilotPanel
-          chatbotId={chatbotId}
-          context={{ screen: "workspace" }}
-          request={copilotRequest}
-          onTryIt={question => {
-            if (askTest(question) && !wide) setTab("test");
-          }}
-          onOpenStep={() => openForm("goLive")}
-          onConfigChanged={refresh}
-        />
-      ),
-    },
-    {
-      id: "test",
-      label: WS.panes.test,
-      content: (
-        <div className="ally-ws__test">
-          {previewNote && (
-            <p className="ally-ws__note" role="status" data-testid="preview-note">
-              <span className="ally-badge ally-badge--accent">
-                {WS.preview.changed(previewNote.summary)}
-              </span>
-              <button
-                type="button"
-                className="ally-ws__note-close"
-                aria-label={WS.preview.dismiss}
-                onClick={() => setNoteDismissed(previewNote.id)}
-              >
-                ×
-              </button>
-            </p>
-          )}
-          {testPane}
+      ) : (
+        <p className="ally-ws__hint">{WS.nav.empty}</p>
+      )}
+    </div>
+  );
+
+  const modeSwitch = (
+    <div className="ally-ws__mode" role="radiogroup" aria-label={WS.mode.label}>
+      {(["copilot", "hand"] as CentreMode[]).map(m => (
+        <Button
+          key={m}
+          variant={ButtonVariant.TEXT}
+          type="button"
+          role="radio"
+          aria-checked={mode === m}
+          className="ally-ws__mode-option"
+          onClick={() => setMode(m)}
+          data-testid={`mode-${m}`}
+        >
+          {WS.mode[m]}
+        </Button>
+      ))}
+    </div>
+  );
+
+  const testColumn = (
+    <div className="ally-ws__test">
+      {previewNote && (
+        <p className="ally-ws__note" role="status" data-testid="preview-note">
+          <span className="ally-badge ally-badge--accent">
+            {WS.preview.changed(previewNote.summary)}
+          </span>
+          <Button
+            variant={ButtonVariant.TEXT}
+            type="button"
+            className="ally-ws__note-close"
+            aria-label={WS.preview.dismiss}
+            onClick={() => setNoteDismissed(previewNote.id)}
+          >
+            ×
+          </Button>
+        </p>
+      )}
+      {testPane}
+    </div>
+  );
+
+  const navigator = (inMenu: boolean) => (
+    <SetupNavigator
+      chatbotId={chatbotId}
+      current={mode === "hand" || layout === "phone" ? section : null}
+      onSelect={id => openSection(id)}
+      collapsed={inMenu ? false : collapsed}
+      onCollapse={inMenu ? undefined : fold}
+    />
+  );
+
+  const phone = layout === "phone";
+  const body = phone ? (
+    <div className="ally-ws__phone">
+      <div
+        className="ally-ws__phone-panel"
+        role="tabpanel"
+        id="ws-phone-panel"
+        aria-label={WS.nav.tabs[phoneTab]}
+      >
+        {phoneTab === "setup" && (
+          <div className="ally-ws__phone-setup">
+            {navigator(true)}
+            {mode === "hand" && handView}
+          </div>
+        )}
+        {phoneTab === "copilot" && (
+          <section className="ally-ws__col ally-ws__col--copilot">{copilot}</section>
+        )}
+        {phoneTab === "test" && testColumn}
+      </div>
+      <div className="ally-ws__bottom-tabs" role="tablist" aria-label={WS.nav.tabsLabel}>
+        {(["setup", "copilot", "test"] as PhoneTab[]).map(t => (
+          <Button
+            key={t}
+            variant={ButtonVariant.TEXT}
+            type="button"
+            role="tab"
+            aria-selected={phoneTab === t}
+            aria-controls="ws-phone-panel"
+            className="ally-ws__bottom-tab"
+            onClick={() => setPhoneTab(t)}
+            data-testid={`tab-${t}`}
+          >
+            {WS.nav.tabs[t]}
+          </Button>
+        ))}
+      </div>
+    </div>
+  ) : (
+    <div
+      className={`ally-ws__grid${layout === "full" ? "" : " ally-ws__grid--menu"}${
+        collapsed ? " ally-ws__grid--folded" : ""
+      }`}
+    >
+      {layout === "full" && <div className="ally-ws__navcol">{navigator(false)}</div>}
+      {layout === "menu" && menuOpen && (
+        <div className="ally-ws__menu" data-testid="setup-menu">
+          {navigator(true)}
         </div>
-      ),
-    },
-  ];
+      )}
+      <section
+        className="ally-ws__main"
+        aria-label={mode === "copilot" ? WS.mode.copilot : WS.mode.hand}
+      >
+        <div className="ally-ws__main-head">{modeSwitch}</div>
+        <div className="ally-ws__main-body">
+          {/* The copilot stays mounted while editing by hand, so its conversation is kept. */}
+          <div className="ally-ws__col ally-ws__col--copilot" hidden={mode !== "copilot"}>
+            {copilot}
+          </div>
+          {mode === "hand" && handView}
+        </div>
+      </section>
+      <section className="ally-ws__testcol" aria-label={WS.panes.test}>
+        {testColumn}
+      </section>
+    </div>
+  );
 
   return (
     <div
       ref={root}
-      className="ally-v2 ally-gb ally-ws"
+      className="ally-v2 ally-gb ally-ws ally-ws--builder"
       data-testid="assistant-workspace"
+      data-layout={layout}
       aria-label={WS.region}
       role="region"
       style={height ? { height } : undefined}
     >
       <header className="ally-ws__head">
-        {wide && (
-          <div className="ally-ws__toggles" role="group" aria-label={WS.panes.toggles}>
-            {PANES.map(id => (
-              <button
-                key={id}
-                type="button"
-                className="ally-ws__toggle"
-                aria-pressed={open.includes(id)}
-                title={WS.panes.toggleHint(WS.panes[id], open.includes(id))}
-                disabled={open.includes(id) && open.length === 1}
-                onClick={() => toggle(id)}
-                data-testid={`toggle-${id}`}
-              >
-                {WS.panes[id]}
-              </button>
-            ))}
-          </div>
+        {layout === "menu" && (
+          <Button
+            variant={ButtonVariant.TEXT}
+            type="button"
+            className="ally-ws__menu-button"
+            aria-label={WS.nav.menu}
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen(o => !o)}
+            data-testid="open-setup-menu"
+          >
+            <span aria-hidden="true">☰</span>
+            <span>{WS.nav.label}</span>
+          </Button>
         )}
         {book.enabled ? (
-          <BookWorking chatbotId={chatbotId} onOpenSources={() => openForm("knowledge")} />
+          <BookWorking
+            chatbotId={chatbotId}
+            onOpenSources={() => openSection("knowledge", "knowledge")}
+          />
         ) : (
           <WorkingIndicator chatbotId={chatbotId} />
         )}
         {canResume && (
-          <Button variant="secondary" onClick={resumeInterview} data-testid="resume-interview">
+          <V2Button variant="secondary" onClick={resumeInterview} data-testid="resume-interview">
             {INTERVIEW_COPY.resume}
-          </Button>
+          </V2Button>
         )}
         <div className="ally-ws__head-actions">
           {live && (
-            <Button
+            <V2Button
               variant="secondary"
               aria-pressed={drawer === "waiting"}
               onClick={() => setDrawer(d => (d === "waiting" ? null : "waiting"))}
               data-testid="open-waiting"
             >
               {WS.head.waiting(waitingCount)}
-            </Button>
+            </V2Button>
           )}
-          <Button
+          <V2Button
             variant="ghost"
             aria-pressed={drawer === "history"}
             onClick={() => setDrawer(d => (d === "history" ? null : "history"))}
             data-testid="open-history"
           >
             {WS.head.history}
-          </Button>
+          </V2Button>
         </div>
       </header>
 
@@ -549,27 +646,7 @@ export const AssistantWorkspace: React.FC<{
       )}
 
       <div className="ally-ws__body">
-        <WorkspacePanes
-          panes={panes}
-          open={open}
-          tabOrder={["copilot", "test", "form"]}
-          tab={tab}
-          onTab={id => setTab(id as PaneId)}
-          storageKey={widthsKey(userId)}
-          label={WS.region}
-          strip={
-            !formOpen ? (
-              <FormStrip
-                essentials={essentials}
-                todoCount={todoCount}
-                goLiveSteps={steps}
-                live={live}
-                chips={chips}
-                onOpenForm={openForm}
-              />
-            ) : undefined
-          }
-        />
+        {body}
         {drawer && (
           <aside
             className="ally-ws__drawer"
@@ -580,9 +657,9 @@ export const AssistantWorkspace: React.FC<{
               <h2 className="ally-heading ally-ws__drawer-title">
                 {drawer === "waiting" ? WS.waiting.title : WS.history.title}
               </h2>
-              <Button variant="ghost" onClick={() => setDrawer(null)}>
+              <V2Button variant="ghost" onClick={() => setDrawer(null)}>
                 {WS.head.close}
-              </Button>
+              </V2Button>
             </div>
             <ChangeCentre
               chatbotId={chatbotId}

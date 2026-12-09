@@ -1,11 +1,13 @@
 import { ConflictException, ForbiddenException } from '@nestjs/common';
 import { versionOf } from '../../bot-draft/home/home-fields';
-import { ChatbotMemberRole } from '../../chatbot/enum/chatbot.enum';
+import {
+  ChatbotMemberRole,
+  ChatbotStatus,
+} from '../../chatbot/enum/chatbot.enum';
 import { BotDraftActor } from '../../bot-draft/enum/bot-draft.enum';
 import {
   ConfigRegistryService,
   ConfirmRequired,
-  OWNER_ONLY_LOOSEN_MESSAGE,
   loosensSafety,
   safetyWriteRule,
 } from '../service/config-registry.service';
@@ -75,9 +77,11 @@ function setup(
     changePack: jest.fn(async (_id, dto) => {
       chatbot.safetyPack = dto.pack;
     }),
+    undoFactCorrection: jest.fn(async () => undefined),
   };
   const chatbots = {
     update: jest.fn(async (_id, patch) => Object.assign(chatbot, patch)),
+    setStatus: jest.fn(async (_id, status) => ({ status })),
   };
   const settings = {
     get: jest.fn(async () => DEFAULT_WHATSAPP_SETTINGS),
@@ -141,7 +145,20 @@ function setup(
   };
 }
 
+// The write mechanics below, once a change is approved (OX1 propose-first: see the next test).
+/**
+ * A copilot change the person approved on its card: the person's write, confirmed by the card
+ * (OX1's propose-first and Good Bots' confirm rule agree on this shape).
+ */
 const copilot = {
+  actor: ChangeActor.PERSON,
+  origin: ChangeOrigin.COPILOT,
+  userId: 5,
+  confirmedBy: 'confirm_card' as const,
+};
+
+/** What the copilot proposes before anyone approves it. */
+const proposal = {
   actor: ChangeActor.COPILOT,
   origin: ChangeOrigin.COPILOT,
   userId: 5,
@@ -155,15 +172,66 @@ const person = {
 };
 
 describe('ConfigRegistryService', () => {
-  it('writes a working-copy field through the working copy, as the copilot, and records it', async () => {
+  it('OX1: undoes a fact correction from the History, once', async () => {
+    const t = setup();
+    const correction = await t.changes.record({
+      chatbotId: 'bot',
+      area: ChangeArea.KNOWLEDGE,
+      field: 'fact',
+      label: 'Detail',
+      before: 'Sessions cost ₹2,000.',
+      after: 'Sessions cost ₹2,500.',
+      summary: 'Corrected a detail',
+      detail: { kind: 'fact_correction', factId: 'f1' },
+    });
+    const result = await t.service.undo('bot', correction.id, 5);
+    expect(t.home.undoFactCorrection).toHaveBeenCalledWith(
+      'bot',
+      expect.objectContaining({ factId: 'f1' }),
+    );
+    expect(result.after).toBe('Sessions cost ₹2,000.');
+    expect(t.events[0].undoneBy).toBe(result.event.id);
+    await expect(t.service.undo('bot', correction.id, 5)).rejects.toMatchObject(
+      {
+        response: expect.objectContaining({ errorCode: 'already_undone' }),
+      },
+    );
+  });
+
+  it('OX1 propose-first: the copilot proposes a change card and writes nothing until it is approved', async () => {
+    const t = setup();
+    await expect(
+      t.service.write('bot', 'tone', 'formal', {
+        ...proposal,
+      }),
+    ).rejects.toMatchObject({
+      kind: 'change',
+      before: 'warm',
+      after: 'formal',
+    });
+    expect(t.workingCopy.editField).not.toHaveBeenCalled();
+    expect(t.events).toEqual([]);
+  });
+
+  it('OX1: a change that needs a stronger confirm keeps its confirm card', async () => {
+    const t = setup();
+    await expect(
+      t.service.write('bot', 'accessMode', 'listed', {
+        ...proposal,
+      }),
+    ).rejects.toMatchObject({ kind: 'confirm' });
+  });
+
+  it('writes a working-copy field through the working copy once its card is approved, and records it', async () => {
     const t = setup();
     const result = await t.service.write('bot', 'tone', 'formal', copilot);
+    // The approval is the person's write, as the confirm service makes it.
     expect(t.workingCopy.editField).toHaveBeenCalledWith(
       expect.anything(),
       'tone',
       'formal',
       versionOf('warm'),
-      BotDraftActor.COPILOT,
+      BotDraftActor.OWNER,
     );
     expect(result).toMatchObject({
       before: 'warm',
@@ -173,7 +241,7 @@ describe('ConfigRegistryService', () => {
     });
     expect(t.events[0]).toMatchObject({
       area: ChangeArea.SETTING,
-      actor: ChangeActor.COPILOT,
+      actor: ChangeActor.PERSON,
       field: 'tone',
       state: ChangeState.LIVE,
     });
@@ -189,7 +257,9 @@ describe('ConfigRegistryService', () => {
   it('asks first for safety and access, and writes only once a person confirms', async () => {
     const t = setup();
     await expect(
-      t.service.write('bot', 'accessMode', 'listed', copilot),
+      t.service.write('bot', 'accessMode', 'listed', {
+        ...proposal,
+      }),
     ).rejects.toBeInstanceOf(ConfirmRequired);
     expect(t.chatbots.update).not.toHaveBeenCalled();
     await t.service.write('bot', 'accessMode', 'listed', {
@@ -479,6 +549,96 @@ describe('ConfigRegistryService', () => {
     ).rejects.toThrow(/locked/);
   });
 
+  describe('OX1 D6: loosening safety is Authors only; the copilot never writes the crisis reply', () => {
+    const form = {
+      actor: ChangeActor.PERSON,
+      origin: ChangeOrigin.FORM,
+      userId: 5,
+      confirmedBy: 'form' as const,
+    };
+    const loosen: Array<[string, unknown, Record<string, unknown>]> = [
+      ['audienceAge', 'adults', { audienceAge: 'includes_minors' }],
+      // Good Bots phase 1: how long chats are kept is a part of What it keeps.
+      ['memory', { keepChatsDays: 180 }, { retentionDays: 90 }],
+      [
+        'alertPolicy',
+        { mode: 'digest' },
+        { alertPolicy: { mode: 'immediate' } },
+      ],
+      ['crisisResumeRule', 'after_idle', { crisisResumeRule: 'never' }],
+      [
+        'waitBeforeNoOneAvailableMinutes',
+        30,
+        { waitBeforeNoOneAvailableMinutes: 10 },
+      ],
+    ];
+
+    it.each(loosen)(
+      'refuses an Editor loosening %s, on the form and behind a confirmed copilot card',
+      async (field, value, stored) => {
+        for (const options of [form, copilot]) {
+          const editor = setup({ roles: [ChatbotMemberRole.EDITOR] });
+          editor.chatbot.settings = { ...stored };
+          await expect(
+            editor.service.write('bot', field, value, options),
+          ).rejects.toThrow(/Only an Author can make .* less strict/);
+          expect(editor.settings.updateChatbotSettings).not.toHaveBeenCalled();
+        }
+      },
+    );
+
+    it.each(loosen)(
+      'lets an Author loosen %s',
+      async (field, value, stored) => {
+        const author = setup();
+        author.chatbot.settings = { ...stored };
+        await author.service.write('bot', field, value, form);
+        expect(author.settings.updateChatbotSettings).toHaveBeenCalled();
+      },
+    );
+
+    it('lets an Editor tighten them', async () => {
+      const editor = setup({ roles: [ChatbotMemberRole.EDITOR] });
+      editor.chatbot.settings = { retentionDays: 90, audienceAge: 'adults' };
+      await editor.service.write('bot', 'memory', { keepChatsDays: 30 }, form);
+      await editor.service.write('bot', 'audienceAge', 'includes_minors', form);
+      expect(editor.settings.updateChatbotSettings).toHaveBeenCalledTimes(2);
+    });
+
+    it('refuses an Editor undoing a tightening, since that loosens it', async () => {
+      const editor = setup({ roles: [ChatbotMemberRole.EDITOR] });
+      editor.chatbot.settings = { retentionDays: 90 };
+      const tightened = await editor.service.write(
+        'bot',
+        'memory',
+        { keepChatsDays: 30 },
+        form,
+      );
+      await expect(
+        editor.service.undo('bot', tightened.event.id, 5),
+      ).rejects.toThrow(/less strict/);
+    });
+
+    it('never writes the crisis reply for the copilot, even confirmed; a person still can', async () => {
+      const t = setup();
+      for (const options of [
+        copilot,
+        copilot,
+        { ...form, origin: ChangeOrigin.COPILOT },
+      ]) {
+        await expect(
+          t.service.write('bot', 'crisisText', 'Call me.', options),
+        ).rejects.toMatchObject({
+          response: { errorCode: 'copilot_never' },
+        });
+      }
+      await t.service.write('bot', 'crisisText', 'Please call 14416.', form);
+      expect(t.changes.record).toHaveBeenCalledWith(
+        expect.objectContaining({ field: 'crisisText' }),
+      );
+    });
+  });
+
   it('refuses a write based on a stale version', async () => {
     const t = setup();
     await expect(
@@ -663,8 +823,9 @@ describe('ConfigRegistryService: who may loosen safety, and who confirms', () =>
       const outcome = await tools.ask('memory', { keepChatsDays: 180 });
       expect(outcome.modelResult).toEqual({
         ok: false,
-        error: 'owner_only_loosen',
-        message: OWNER_ONLY_LOOSEN_MESSAGE,
+        // OX1's Author rule answers first for the settings route's own fields.
+        error: 'author_only_loosen',
+        message: expect.stringMatching(/Only an Author/),
       });
       expect(tools.patched).toEqual([]);
       expect(t.settings.updateChatbotSettings).not.toHaveBeenCalled();
@@ -708,7 +869,7 @@ describe('ConfigRegistryService: who may loosen safety, and who confirms', () =>
           field: 'alertPolicy',
           after: { mode: 'digest' },
         }).answer('bot', 'c1', true, 6),
-      ).rejects.toMatchObject(refusedFor('owner_only_loosen'));
+      ).rejects.toMatchObject(refusedFor('author_only_loosen'));
       expect(t.settings.updateChatbotSettings).not.toHaveBeenCalled();
 
       t.chatbot.settings = { alertPolicy: { mode: 'digest' } };
@@ -736,7 +897,7 @@ describe('ConfigRegistryService: who may loosen safety, and who confirms', () =>
       as(t, EDITOR);
       await expect(
         t.service.undo('bot', tightened.event.id, 6),
-      ).rejects.toMatchObject(refusedFor('owner_only_loosen'));
+      ).rejects.toMatchObject(refusedFor('author_only_loosen'));
       expect(t.chatbot.settings.retentionDays).toBe(30);
       expect(t.events[0].undoneBy).toBeUndefined();
 
@@ -780,7 +941,7 @@ describe('ConfigRegistryService: who may loosen safety, and who confirms', () =>
       as(t, EDITOR);
       await expect(
         t.service.restore('bot', loose.event.id, 6),
-      ).rejects.toMatchObject(refusedFor('owner_only_loosen'));
+      ).rejects.toMatchObject(refusedFor('author_only_loosen'));
       expect(t.chatbot.settings.retentionDays).toBe(60);
 
       const restored = await t.service.restore('bot', strict.event.id, 6);
@@ -1141,7 +1302,7 @@ describe('ConfigRegistryService: merged levers (Good Bots phase 1)', () => {
         pageAccess: 'invite',
       });
       await expect(
-        t.service.write('bot', 'accessMode', { chatPage: 'public' }, copilot),
+        t.service.write('bot', 'accessMode', { chatPage: 'public' }, proposal),
       ).rejects.toMatchObject({
         field: expect.objectContaining({ name: 'accessMode' }),
         before: { whatsapp: 'anyone', chatPage: 'invite' },
@@ -1358,7 +1519,8 @@ describe('ConfigRegistryService: merged levers (Good Bots phase 1)', () => {
           { neverRemember: ['address'], keepChatsDays: 180 },
           confirmed,
         ),
-      ).rejects.toMatchObject(refusedFor('owner_only_loosen'));
+        // Keeping chats longer is a setting the settings route keeps for Authors (OX1 D6).
+      ).rejects.toMatchObject(refusedFor('author_only_loosen'));
       expect(t.home.saveField).not.toHaveBeenCalled();
       expect(t.settings.updateChatbotSettings).not.toHaveBeenCalled();
       expect(t.events).toEqual([]);
@@ -1475,5 +1637,26 @@ describe('ConfigRegistryService: merged levers (Good Bots phase 1)', () => {
     expect(t.workingCopy.apply).toHaveBeenCalledWith(expect.anything(), [
       'declineText',
     ]);
+  });
+});
+
+describe('set_status on the server (OX1 D8)', () => {
+  it('pauses and resumes through the screen’s switch', async () => {
+    const t = setup();
+    t.chatbot.status = ChatbotStatus.PAUSED;
+    await t.service.setStatus('bot', ChatbotStatus.LIVE, 5);
+    expect(t.chatbots.setStatus).toHaveBeenCalledWith(
+      'bot',
+      ChatbotStatus.LIVE,
+    );
+  });
+
+  it('never makes the first go-live, even from a confirmed card', async () => {
+    const t = setup();
+    t.chatbot.status = ChatbotStatus.DRAFT;
+    await expect(
+      t.service.setStatus('bot', ChatbotStatus.LIVE, 5),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(t.chatbots.setStatus).not.toHaveBeenCalled();
   });
 });

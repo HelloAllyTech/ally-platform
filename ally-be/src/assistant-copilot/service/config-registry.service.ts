@@ -1,3 +1,8 @@
+import { FACT_CORRECTION_KIND } from './change-event.service';
+import {
+  ExactAnswersInvalid,
+  parseExactAnswers,
+} from '../../chatbot/exact-answers/exact-answer';
 import {
   parseSessionScript,
   scriptWithSignOff,
@@ -29,11 +34,15 @@ import {
   ChatbotAccessMode,
   ChatbotAnswerMode,
   ChatbotCapability,
+  ChatbotStatus,
 } from 'src/chatbot/enum/chatbot.enum';
 import { can } from 'src/chatbot/access/chatbot-roles';
 import { ChatbotAccessService } from 'src/chatbot/service/chatbot-access.service';
 import { ChatbotService } from 'src/chatbot/service/chatbot.service';
-import { ChatbotSettingsService } from 'src/chatbot/service/chatbot-settings.service';
+import {
+  ChatbotSettingsService,
+  changesAdminOnlySetting,
+} from 'src/chatbot/service/chatbot-settings.service';
 import { Chatbot } from 'src/chatbot/entity/chatbot.entity';
 import { AssistantCopilotSession } from '../entity/assistant-copilot-session.entity';
 import { AssistantChangeEvent } from '../entity/assistant-change-event.entity';
@@ -102,6 +111,8 @@ export interface ConfigFieldView {
   confirm: boolean;
   role: 'build' | 'author';
   readOnly: string | null;
+  /** OX1 D6: a person may change it; the copilot never does. */
+  copilotNever: string | null;
   costRaising: boolean;
   affectsAnswers: boolean;
   hint: string | null;
@@ -123,7 +134,6 @@ export interface ConfigSnapshot {
 
 export {
   type CallerConfirmation,
-  OWNER_ONLY_LOOSEN_MESSAGE,
   loosensSafety,
   safetyWriteRule,
 } from '../config/safety-write-rule';
@@ -197,6 +207,8 @@ export class ConfirmRequired extends HttpException {
     readonly before: unknown,
     readonly after: unknown,
     readonly live: boolean,
+    /** OX1: a change card (Approve · Edit · Cancel) or a confirm card (F1–F11). */
+    readonly kind: 'change' | 'confirm' = 'confirm',
   ) {
     super(
       {
@@ -232,6 +244,42 @@ export class ConfigRegistryService {
   fields(): ConfigFieldDef[] {
     // SS1: a field that waits for a platform switch is offered only while it is on.
     return availableConfigFields();
+  }
+
+  /** OX1 set_status (D8): the good bot's status, read with the build capability. */
+  async status(chatbotId: string, userId: number): Promise<ChatbotStatus> {
+    const { chatbot } = await this.access.assertCan(
+      chatbotId,
+      ChatbotCapability.BUILD,
+      userId,
+    );
+    return chatbot.status;
+  }
+
+  /**
+   * Pause or resume from a confirmed card: the screen's own switch (Editor, the go-live checks
+   * on resume, its History "activity" row), never a first go-live.
+   */
+  async setStatus(
+    chatbotId: string,
+    status: ChatbotStatus.LIVE | ChatbotStatus.PAUSED,
+    userId: number,
+  ) {
+    const { chatbot } = await this.access.assertCan(
+      chatbotId,
+      ChatbotCapability.BUILD,
+      userId,
+    );
+    if (
+      status === ChatbotStatus.LIVE &&
+      chatbot.status === ChatbotStatus.DRAFT
+    ) {
+      throw new ForbiddenException({
+        errorCode: 'first_go_live',
+        message: 'Going live the first time is done from the go-live steps.',
+      });
+    }
+    return this.chatbots.setStatus(chatbotId, status);
   }
 
   /** Every field's value and version. Needs the build capability. */
@@ -401,7 +449,36 @@ export class ConfigRegistryService {
       parseValue(field, value),
       options,
     );
-    // Against what people get now: a held change is judged again, the same way, at Apply.
+    // OX1 D6: the copilot never writes the crisis reply, even when a person confirms its card.
+    if (field.copilotNever && options.origin === ChangeOrigin.COPILOT) {
+      throw new ForbiddenException({
+        errorCode: 'copilot_never',
+        message: field.copilotNever,
+        details: { field: name },
+      });
+    }
+    // OX1 D6: loosening a safety setting (or any other setting the settings route keeps for its
+    // owners) is Authors only, on every path: the form, the copilot and its confirm, and undo.
+    if (
+      field.source === 'settings' &&
+      !isAuthor &&
+      changesAdminOnlySetting((ctx.chatbot as Chatbot).settings, {
+        ...(((ctx.chatbot as Chatbot).settings ?? {}) as Record<
+          string,
+          unknown
+        >),
+        [field.key]: parsed,
+      } as never)
+    ) {
+      throw new ForbiddenException({
+        errorCode: 'author_only_loosen',
+        message: `Only an Author can make ${field.label.toLowerCase()} less strict.`,
+        details: { field: name },
+      });
+    }
+    // Good Bots phase 1, against what people get now: a held change is judged again, the same
+    // way, at Apply. OX1's Author rule above answers first for the settings route's own
+    // fields; this owner rule covers the rest (the pack's rules among them).
     const rule = safetyWriteRule({
       field,
       live: ctx.live,
@@ -412,8 +489,20 @@ export class ConfigRegistryService {
       confirmedBy: options.confirmedBy,
     });
     if (rule === 'owner_only_loosen') throw ownerOnlyLoosen(field.name);
-    if (rule === 'confirm_required') {
-      throw new ConfirmRequired(field, before, parsed, ctx.live);
+    // OX1 propose-first: nothing the copilot proposes is written, not even to the working copy,
+    // until the person approves its change card (a write by the person, confirmed by the card).
+    // Safety, access and the like keep their stronger confirm card (`kind: 'confirm'`).
+    const proposedByCopilot =
+      options.origin === ChangeOrigin.COPILOT &&
+      options.actor === ChangeActor.COPILOT;
+    if (rule === 'confirm_required' || proposedByCopilot) {
+      throw new ConfirmRequired(
+        field,
+        before,
+        parsed,
+        ctx.live,
+        rule === 'confirm_required' ? 'confirm' : 'change',
+      );
     }
     const confirmedBy =
       needsConfirm(field, ctx.live) && options.confirmedBy
@@ -617,6 +706,33 @@ export class ConfigRegistryService {
       ) {
         throw setByAlly(lever.name);
       }
+      // OX1 D6, as on a single field: the copilot never writes the crisis reply, and loosening a
+      // setting the settings route keeps for its owners is Authors only.
+      if (field.copilotNever && options.origin === ChangeOrigin.COPILOT) {
+        throw new ForbiddenException({
+          errorCode: 'copilot_never',
+          message: field.copilotNever,
+          details: { field: lever.name },
+        });
+      }
+      const settings = ((ctx.chatbot as Chatbot).settings ?? {}) as Record<
+        string,
+        unknown
+      >;
+      if (
+        field.source === 'settings' &&
+        !isAuthor &&
+        changesAdminOnlySetting((ctx.chatbot as Chatbot).settings, {
+          ...settings,
+          [field.key]: parsed,
+        } as never)
+      ) {
+        throw new ForbiddenException({
+          errorCode: 'author_only_loosen',
+          message: `Only an Author can make ${lever.label.toLowerCase()} less strict.`,
+          details: { field: lever.name },
+        });
+      }
       const rule = safetyWriteRule({
         field,
         live: ctx.live,
@@ -646,10 +762,22 @@ export class ConfigRegistryService {
       },
       state.ctx,
     );
-    if (checked.some((c) => c.rule === 'confirm_required')) {
-      // The card shows the whole lever, before and after; its yes writes that value back, which
-      // splits into the same parts.
-      throw new ConfirmRequired(lever, before, predicted, ctx.live);
+    // OX1 propose-first, as on a single field: the copilot's change waits for the person's
+    // approval; a part that needs a stronger confirm makes it a confirm card. The card shows the
+    // whole lever, before and after; its yes writes that value back, which splits into the same
+    // parts.
+    const confirm = checked.some((c) => c.rule === 'confirm_required');
+    const proposedByCopilot =
+      options.origin === ChangeOrigin.COPILOT &&
+      options.actor === ChangeActor.COPILOT;
+    if (confirm || proposedByCopilot) {
+      throw new ConfirmRequired(
+        lever,
+        before,
+        predicted,
+        ctx.live,
+        confirm ? 'confirm' : 'change',
+      );
     }
 
     // Write each part that is not held, through its own service. A refusal puts back the rest.
@@ -834,6 +962,7 @@ export class ConfigRegistryService {
     return {
       name: field.name,
       label: field.label,
+      copilotNever: parts.find((p) => p.copilotNever)?.copilotNever ?? null,
       group: field.group,
       value,
       version: versionOf(value),
@@ -860,6 +989,9 @@ export class ConfigRegistryService {
     userId: number,
   ): Promise<ConfigWriteResult> {
     const event = await this.changes.get(chatbotId, eventId);
+    if (event.detail?.kind === FACT_CORRECTION_KIND) {
+      return this.undoFactCorrection(chatbotId, event, userId);
+    }
     if (event.area === ChangeArea.KNOWLEDGE) {
       return this.undoKnowledge(chatbotId, event, userId);
     }
@@ -909,6 +1041,47 @@ export class ConfigRegistryService {
     );
     await this.changes.markUndone(event.id, result.event.id);
     return result;
+  }
+
+  /** OX1: a fact correction's page sentence, detail and notes line, put back from the History. */
+  private async undoFactCorrection(
+    chatbotId: string,
+    event: AssistantChangeEvent,
+    userId: number,
+  ): Promise<ConfigWriteResult> {
+    if (event.undoneBy || event.undoes) {
+      throw new ConflictException({
+        errorCode: 'already_undone',
+        message: 'That change was already undone.',
+      });
+    }
+    await this.home.undoFactCorrection(chatbotId, event.detail as never);
+    const undo = await this.changes.record({
+      chatbotId,
+      area: ChangeArea.KNOWLEDGE,
+      origin: ChangeOrigin.FORM,
+      actor: ChangeActor.PERSON,
+      userId,
+      field: 'fact',
+      label: event.label ?? 'Detail',
+      before: event.after,
+      after: event.before,
+      summary: `Undid: ${event.summary}`,
+      undoes: event.id,
+      detail: { kind: 'fact_correction_undone' },
+    });
+    await this.changes.markUndone(event.id, undo.id);
+    return {
+      event: undo,
+      field: 'fact',
+      label: event.label ?? 'Detail',
+      before: event.after,
+      after: event.before,
+      version: '',
+      staged: false,
+      costNote: null,
+      tryIt: true,
+    };
   }
 
   /**
@@ -1555,6 +1728,7 @@ export class ConfigRegistryService {
       confirm: needsConfirm(field, live),
       role: field.role,
       readOnly: field.readOnly ?? null,
+      copilotNever: field.copilotNever ?? null,
       costRaising: Boolean(field.costRaising),
       affectsAnswers: field.affectsAnswers,
       hint: field.hint ?? null,
@@ -1714,6 +1888,13 @@ export function parseValue(field: ConfigFieldDef, value: unknown): unknown {
       details: { field: field.name },
     });
   switch (field.name) {
+    case 'exactAnswers':
+      try {
+        return parseExactAnswers(value);
+      } catch (error) {
+        if (error instanceof ExactAnswersInvalid) throw refuse(error.message);
+        throw error;
+      }
     // SS1: a session script is saved only without problems; the copilot reads them back.
     case 'session': {
       if (value === null) return null;

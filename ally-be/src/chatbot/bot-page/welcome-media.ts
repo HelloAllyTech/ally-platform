@@ -35,13 +35,6 @@ export interface WelcomeMediaSource {
   liveItem(chatbotId: string, mediaId: string): Promise<WelcomeMedia | null>;
 }
 
-/** Before MM1: no library, so no welcome media. */
-export class NoWelcomeMedia implements WelcomeMediaSource {
-  async liveItem(): Promise<WelcomeMedia | null> {
-    return null;
-  }
-}
-
 /** TEXTS-CP1 `owner.mediaGone`, word for word: refused when an id isn't a live image or sound. */
 export const WELCOME_MEDIA_GONE =
   "That picture or sound was removed from What it can send, so it's no longer on your welcome.";

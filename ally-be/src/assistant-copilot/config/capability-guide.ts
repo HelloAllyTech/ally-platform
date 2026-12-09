@@ -101,6 +101,12 @@ export const FIELD_GUIDE: Record<string, FieldGuide> = {
       'Notes it knows: short facts the author typed in, used like knowledge.',
     when: 'For a fact that isn’t in any document yet.',
   },
+  exactAnswers: {
+    about:
+      'Questions it answers word for word (timings, fees, address), each with other wordings and its Hindi and Hinglish answers. Matched only when certain; never for a crisis message.',
+    when: 'For a fact people ask often and must get exactly right. Change one at a time with set_exact_answer.',
+    example: '"What are your fees?" → "₹1,500 per session"',
+  },
   purpose: {
     about:
       'What it is for: answer, enquiries, training, guide, session or custom. It changes how the good bot uses what it knows.',
@@ -399,6 +405,31 @@ export const TOOL_GUIDE: Record<string, string> = {
     'Check a session script and list its problems, without saving it.',
   check_upgrade:
     'See whether a newer version of its template is waiting, and what it would change.',
+  // OX1: the grouped tools propose a card per field; nothing changes until the person approves.
+  set_profile:
+    'Propose changes to who it is: name, chat name, greeting, purpose, audience.',
+  set_answer_style:
+    'Propose changes to how it answers: tone, instructions, languages, model.',
+  set_hours_and_contact:
+    'Propose changes to opening hours and how people reach a person.',
+  set_topics_and_rules: 'Propose topics to avoid and the owner’s own rules.',
+  set_chat_page: 'Propose changes to the chat page and channel messages.',
+  set_access: 'Propose who can chat (always a confirm card).',
+  set_safety_settings:
+    'Propose safety and privacy settings (always a confirm card; loosening is the owner’s).',
+  edit_knowledge: 'Propose changes to the notes it knows.',
+  set_status: 'Propose pausing or resuming it (never the first go-live).',
+  set_exact_answer: 'Propose adding, changing or removing one exact answer.',
+  set_list:
+    'Propose one change to a list’s rules or settings, not its entries.',
+  set_test_questions:
+    'Propose adding, changing or removing one saved test question.',
+  manage_team:
+    'Propose inviting, changing a role or removing someone (never above your own role).',
+  refuse:
+    'Say plainly what it can’t do and why (crisis floor, locked rules, access).',
+  open_screen:
+    'Open the screen where the person does it, pre-filled where possible.',
 };
 
 const available = (

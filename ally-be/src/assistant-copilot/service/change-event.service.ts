@@ -290,6 +290,9 @@ export const REGROUP_KNOWLEDGE_KIND = 'book_regrouped';
  * A knowledge row the History offers Undo on: a passage operation, or a reorganise switch inside
  * its 7 days; not undone, not an undo. Whether the knowledge changed since is asked on Undo.
  */
+/** OX1: the History row of a fact correction (its page sentence was rewritten at once). */
+export const FACT_CORRECTION_KIND = 'fact_correction';
+
 export function knowledgeUndoable(
   event: Pick<
     AssistantChangeEvent,
@@ -297,6 +300,13 @@ export function knowledgeUndoable(
   > & { at?: Date | string },
   now: Date = new Date(),
 ): boolean {
+  // OX1: a fact correction rewrites its page at once, so History offers its Undo (no operation).
+  if (
+    event.area === ChangeArea.KNOWLEDGE &&
+    event.detail?.kind === FACT_CORRECTION_KIND
+  ) {
+    return !event.undoneBy && !event.undoes;
+  }
   if (
     event.area !== ChangeArea.KNOWLEDGE ||
     !event.operationId ||
