@@ -220,7 +220,7 @@ export class AssistantCopilotController {
     summary:
       'The workspace form saves one setting (book plan P6), through the same registry as the copilot',
     description:
-      'Role checks, the cost lock, versions, confirm-first fields and staging all apply. On a live assistant an answer setting waits for Apply (`staged: true`). 409 `stale_field` / `confirm_required`, 403 `cost_locked` / `author_only` / `read_only_field`.',
+      'Role checks, the cost lock, the owner-only rule on loosening safety, versions, confirm-first fields and staging all apply. On a live assistant an answer setting waits for Apply (`staged: true`). 409 `stale_field` / `confirm_required`, 403 `cost_locked` / `author_only` / `owner_only_loosen` / `read_only_field`.',
   })
   writeField(
     @Param('id', ParseUUIDPipe) id: string,
@@ -234,7 +234,8 @@ export class AssistantCopilotController {
         origin: ChangeOrigin.FORM,
         userId: user.id,
         version: dto.version ?? null,
-        confirmed: Boolean(dto.confirmed),
+        // The form's own confirm step: the person clicked it in this browser.
+        confirmedBy: dto.confirmed ? 'form' : null,
       })
       .then(changeView);
   }
@@ -384,7 +385,7 @@ export class AssistantCopilotController {
     summary:
       '"Apply all" (or `ids`): the changes waiting to go live reach customers',
     description:
-      "The working copy's fields go through its own Apply (safety check, credits rule); held settings through their own services. Returns `{applied, notApplied, warnings}`.",
+      "The working copy's fields go through its own Apply (safety check, credits rule); held settings through their own services. Each change is checked for the person pressing Apply: one that loosens safety stays waiting for an owner (`notApplied` with `owner_only_loosen`). Returns `{applied, notApplied, warnings}`.",
   })
   applyWaiting(
     @Param('id', ParseUUIDPipe) id: string,
@@ -424,7 +425,11 @@ export class AssistantCopilotController {
   @Post(':id/change-history/:eventId/undo')
   @ChatbotCan(ChatbotCapability.BUILD)
   @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, EDIT)
-  @ApiOperation({ summary: 'Undo the newest change to a field' })
+  @ApiOperation({
+    summary: 'Undo the newest change to a field',
+    description:
+      'The click confirms a confirm-first field. 403 `owner_only_loosen` when the undo would loosen a safety setting and the caller is not an owner.',
+  })
   undo(
     @Param('id', ParseUUIDPipe) id: string,
     @Param('eventId', ParseUUIDPipe) eventId: string,
@@ -438,6 +443,8 @@ export class AssistantCopilotController {
   @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, EDIT)
   @ApiOperation({
     summary: 'Restore the value an older change set, as a new change',
+    description:
+      'The click confirms a confirm-first field. 403 `owner_only_loosen` when the restore would loosen a safety setting and the caller is not an owner.',
   })
   restore(
     @Param('id', ParseUUIDPipe) id: string,

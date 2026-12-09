@@ -132,7 +132,6 @@ export class SessionScriptController {
       origin: ChangeOrigin.FORM,
       userId: user.id,
       version: dto.version ?? version,
-      confirmed: true,
       signOff: {
         by: name ?? user.username,
         at: new Date().toISOString(),
