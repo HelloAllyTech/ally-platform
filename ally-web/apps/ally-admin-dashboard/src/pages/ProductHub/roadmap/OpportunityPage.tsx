@@ -128,6 +128,7 @@ export const OpportunityView: React.FC<{ code: string }> = ({ code }) => {
           o={o}
           item={item}
           oldUnreadable={!!oldCode && old.isError}
+          oldLoading={!!oldCode && !old.data && !old.isError}
           interviewHref={interviewHref}
           userId={userId}
         />
@@ -140,9 +141,11 @@ const OpportunityBody: React.FC<{
   o: HubOpportunity;
   item: RoadmapItemDetail | undefined;
   oldUnreadable: boolean;
+  /** An import whose old item hasn't arrived yet: show loading, not the read-only fallback. */
+  oldLoading: boolean;
   interviewHref: string | null;
   userId: number | null;
-}> = ({ o, item, oldUnreadable, interviewHref, userId }) => {
+}> = ({ o, item, oldUnreadable, oldLoading, interviewHref, userId }) => {
   const imported = !!o.old;
   const stage = item ? hubStageOfIdea(item.ideaStage) : hubBornStage(o);
   const [patchHub] = usePatchHubOpportunityMutation();
@@ -217,6 +220,13 @@ const OpportunityBody: React.FC<{
               <ImportedDetailsCard item={item} o={o} currentUserId={userId} />
               <ImportedBuildCard item={item} />
             </>
+          ) : oldLoading ? (
+            <p
+              className="m-0 text-[14px] text-typography-700"
+              data-testid="opportunity-old-loading"
+            >
+              {c.loading}
+            </p>
           ) : imported ? (
             <section className={`${card} flex flex-col gap-3 px-5 py-4`}>
               <h2 className={cardHead}>{p.stage.title}</h2>

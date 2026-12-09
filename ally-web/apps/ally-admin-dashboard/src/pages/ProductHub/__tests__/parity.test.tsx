@@ -273,6 +273,14 @@ describe("An imported Opportunity", () => {
     expect(api.action).not.toHaveBeenCalled();
   });
 
+  it("says it's loading, not read-only, while the old item is on its way", () => {
+    api.item.current = undefined;
+    renderPage("OPP-0004");
+    expect(screen.getByTestId("opportunity-old-loading")).toBeTruthy();
+    expect(screen.queryByText(/From the old Roadmap/)).toBeNull();
+    expect(screen.queryByTestId("opportunity-leader")).toBeNull();
+  });
+
   it("is read-only, from the Hub's copy, for someone the old Roadmap won't serve", () => {
     api.item.current = undefined;
     api.itemError.current = true;
