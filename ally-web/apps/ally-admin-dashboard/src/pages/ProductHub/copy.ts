@@ -17,7 +17,6 @@ export const hubCopy = {
   searchLabel: "Search the Hub",
   /** The phone bar names the page instead of the Hub (canvas: HomeMobile, NeedsYouMobile). */
   phoneTitle: { ideas: "Ideas", needsYou: "Needs you", roadmap: "Roadmap", settings: "Settings" },
-  comingSoon: "Coming soon",
   title: "Product Hub",
   /** The left panel on every Hub page (canvas: IdeasPane). */
   panel: {
@@ -81,7 +80,6 @@ export const hubCopy = {
       budget: "Budget",
       oldRoadmap: "Old Roadmap",
     },
-    soonTab: "Coming soon",
     readOnly:
       "You can look at these Settings but not change them. Ask the product owner for Settings access.",
     loadFailed: "Settings didn't load.",
@@ -553,7 +551,6 @@ export const homeCopy = {
   done: "Done",
   looking: "Looking into it: usage, tickets and earlier ideas. This can take a minute.",
   found: "What I found",
-  foundSoon: "Analytics and support tickets",
   comingSoonWord: "Coming soon",
   attach: "Attach a file",
   similarSame: (who: string, when: string) => `${who} raised something like this on ${when}:`,
@@ -569,6 +566,9 @@ export const homeCopy = {
   carryOn: "Carry on in the idea",
   answeredSoFar: (n: number) => (n === 1 ? "1 question answered" : `${n} questions answered`),
   earlierToday: "Earlier today",
+  /** Home, under the composer: the ideas you worked on last. */
+  recentIdeas: "Your recent ideas",
+  recentNone: "Ideas you write show up here.",
   open: "Open",
   /** An idea's state (plan HP10). */
   state: {

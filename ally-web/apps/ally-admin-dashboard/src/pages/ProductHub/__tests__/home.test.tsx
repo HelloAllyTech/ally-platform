@@ -190,6 +190,26 @@ describe("Hub Home", () => {
     expect(screen.queryByText(/note/i)).toBeNull();
   });
 
+  it("puts the composer under the greeting, then recent ideas, in interview first", () => {
+    api.ideas = [
+      idea({ id: "i-1", title: "Newest but not started", updatedAt: "2026-12-08T09:00:00Z" }),
+      idea({ id: "i-2", title: "Being asked about", state: "in_interview" }),
+      idea({ id: "i-3", title: "Dropped", state: "closed", updatedAt: "2026-12-09T09:00:00Z" }),
+    ];
+    renderHome();
+    const home = screen.getByTestId("product-hub-home");
+    const recent = within(home).getByTestId("recent-ideas");
+    expect(
+      within(recent)
+        .getAllByRole("link")
+        .map(a => a.getAttribute("href")),
+    ).toEqual(["/product-hub/ideas/i-2", "/product-hub/ideas/i-1"]);
+    // The composer comes before what's below it, and there is no attach button it can't use.
+    expect(box().compareDocumentPosition(recent) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(home).queryByRole("button", { name: /Attach/ })).toBeNull();
+    expect(home.textContent).not.toMatch(/Coming soon/);
+  });
+
   it("ignores a blank message", () => {
     renderHome();
     fireEvent.change(box(), { target: { value: "   " } });
