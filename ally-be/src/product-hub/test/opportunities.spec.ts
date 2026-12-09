@@ -806,6 +806,43 @@ describe('Opportunities, the Roadmap feed and documents (chunk 08)', () => {
       expect(withdrawn[0].text).toContain('became an Opportunity (OPP-0142)');
     });
 
+    it('withdraws a card still out on a piece once it locks, before any Opportunity (audit #6)', async () => {
+      await pieces.pin(ME, IDEA);
+      w.cards.push(
+        {
+          id: 'q-case',
+          ideaId: IDEA,
+          status: 'passed',
+          holderUserId: OTHER,
+          ideaPieceId: casePiece().id,
+        },
+        {
+          id: 'q-design',
+          ideaId: IDEA,
+          status: 'passed',
+          holderUserId: OTHER,
+          ideaPieceId: design().id,
+        },
+      );
+      await lockCase();
+      expect(casePiece().state).toBe('locked');
+      expect(w.opps).toEqual([]);
+      expect(w.cards.map((c) => [c.id, c.status, c.holderUserId])).toEqual([
+        ['q-case', 'withdrawn', null],
+        ['q-design', 'passed', OTHER],
+      ]);
+      expect(w.moves).toEqual([
+        { questionId: 'q-case', kind: 'withdrawn', fromUserId: OTHER },
+      ]);
+      const withdrawn = w.notifications.filter((n) => n.kind === 'withdrawn');
+      expect(withdrawn.map((n) => [n.userId, n.questionId])).toEqual([
+        [OTHER, 'q-case'],
+      ]);
+      expect(withdrawn[0].text).toMatch(
+        /^No longer needed: .+ on "Quiz scores for funder reports" is complete\./,
+      );
+    });
+
     it('tells the product owner to choose when Settings gives them the decision', async () => {
       oppStore.leader = {
         ...defaultLeaderSettings(),

@@ -394,7 +394,13 @@ export class InterviewService {
         : null,
       /** Cards out with someone (chunk 07); `sentBack` when one came back to the owner. */
       passed: questions
-        .filter((q) => q.status === 'passed')
+        // Audit #6: a card on a piece that has locked is no longer needed (it is withdrawn on
+        // the next write), so it isn't shown as out with someone.
+        .filter(
+          (q) =>
+            q.status === 'passed' &&
+            all.find((p) => p.id === q.ideaPieceId)?.state !== 'locked',
+        )
         .map((q) => ({
           ...card(q),
           holder: {

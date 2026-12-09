@@ -204,6 +204,42 @@ const sentence = (text: string): string => {
   return /[.!?…]$/.test(first) ? first : `${first}.`;
 };
 
+/** One answer in an Opportunity's Decision log. */
+export interface LoggedAnswer {
+  userId: number | null;
+  name: string | null;
+  question: string;
+  answer: string;
+  piece: string | null;
+  at: Date;
+}
+
+/**
+ * The Decision log (audit #7): every answer the case rests on, from the interview's answered
+ * questions and from answers recorded as evidence on a check (the rows "Thanks to" and the PRD
+ * credit), newest first. An answer that came both ways (the judge quoting an answered question)
+ * is listed once: same person, and one text holds the other.
+ */
+export function decisionLog(
+  questions: LoggedAnswer[],
+  evidence: LoggedAnswer[],
+): LoggedAnswer[] {
+  const kept = [...questions];
+  for (const e of evidence) {
+    const words = normalisedSentence(e.answer);
+    if (!words) continue;
+    const twice = kept.some((k) => {
+      if ((k.userId ?? null) !== (e.userId ?? null)) return false;
+      const other = normalisedSentence(k.answer);
+      return other.includes(words) || words.includes(other);
+    });
+    if (!twice) kept.push(e);
+  }
+  return kept.sort(
+    (a, b) => new Date(b.at).getTime() - new Date(a.at).getTime(),
+  );
+}
+
 /** A sentence's words for comparison: case, punctuation and spacing don't matter. */
 export const normalisedSentence = (text: string): string =>
   text

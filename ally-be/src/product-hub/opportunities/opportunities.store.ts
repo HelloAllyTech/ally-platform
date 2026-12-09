@@ -93,6 +93,13 @@ export interface OpportunityTx {
    * `withdrawn`, and a passed one records a `withdrawn` move. Returns who held a passed card.
    */
   withdrawOutCards(): Promise<{ questionId: string; holderUserId: number }[]>;
+  /**
+   * Audit #6: withdraws this idea's cards still out on a piece that has locked (its checks are
+   * settled, so nobody needs to answer them). Same moves as above. Returns who held a passed card.
+   */
+  withdrawLockedPieceCards(): Promise<
+    { questionId: string; holderUserId: number; ideaPieceId: string }[]
+  >;
   notify(row: NewNotification): Promise<void>;
 }
 
@@ -327,14 +334,30 @@ export class SqlOpportunityTx implements OpportunityTx {
   }
 
   async withdrawOutCards() {
+    return this.withdraw('', 'The idea became an Opportunity.');
+  }
+
+  async withdrawLockedPieceCards() {
+    return this.withdraw(
+      `AND "ideaPieceId" IN (SELECT "id" FROM "product_hub_idea_pieces"
+                               WHERE "ideaId" = $1 AND "state" = 'locked')`,
+      'Its piece is complete.',
+    );
+  }
+
+  private async withdraw(where: string, note: string) {
     // Lock the cards first: a holder may be answering or passing one at this moment (chunk 07's
     // conditional updates then find it withdrawn and refuse).
-    const cards: { id: string; status: string; holderUserId: number | null }[] =
-      await this.m.query(
-        `SELECT "id", "status", "holderUserId" FROM "product_hub_interview_questions"
-          WHERE "ideaId" = $1 AND "status" IN ('asked', 'passed') FOR UPDATE`,
-        [this.ideaId],
-      );
+    const cards: {
+      id: string;
+      status: string;
+      holderUserId: number | null;
+      ideaPieceId: string;
+    }[] = await this.m.query(
+      `SELECT "id", "status", "holderUserId", "ideaPieceId" FROM "product_hub_interview_questions"
+        WHERE "ideaId" = $1 AND "status" IN ('asked', 'passed') ${where} FOR UPDATE`,
+      [this.ideaId],
+    );
     if (!cards.length) return [];
     await this.m.query(
       `UPDATE "product_hub_interview_questions"
@@ -342,15 +365,23 @@ export class SqlOpportunityTx implements OpportunityTx {
         WHERE "id" = ANY($1::uuid[])`,
       [cards.map((c) => c.id)],
     );
-    const out: { questionId: string; holderUserId: number }[] = [];
+    const out: {
+      questionId: string;
+      holderUserId: number;
+      ideaPieceId: string;
+    }[] = [];
     for (const c of cards) {
       if (c.status !== 'passed' || c.holderUserId == null) continue;
       await this.m.query(
         `INSERT INTO "product_hub_question_moves" ("questionId", "ideaId", "kind", "fromUserId", "toUserId", "note")
          VALUES ($1, $2, 'withdrawn', $3, NULL, $4)`,
-        [c.id, this.ideaId, c.holderUserId, 'The idea became an Opportunity.'],
+        [c.id, this.ideaId, c.holderUserId, note],
       );
-      out.push({ questionId: c.id, holderUserId: Number(c.holderUserId) });
+      out.push({
+        questionId: c.id,
+        holderUserId: Number(c.holderUserId),
+        ideaPieceId: c.ideaPieceId,
+      });
     }
     return out;
   }

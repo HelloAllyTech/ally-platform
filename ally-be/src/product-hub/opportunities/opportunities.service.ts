@@ -27,6 +27,7 @@ import { CASE_PIECE_KEY, OPPORTUNITY_LIMITS } from './opportunities.constants';
 import {
   addSectionLabel,
   caseParagraph,
+  decisionLog,
   documentFileName,
   documentMarkdown,
   evidenceNumbers,
@@ -223,6 +224,41 @@ export class OpportunitiesService {
       answers: answerers,
       names,
     });
+    // The Decision log reads the same answers "Thanks to" and the PRD credit (audit #7).
+    const pieceOf = new Map(pieces.map((p) => [p.id, p]));
+    const checkLabel = new Map(
+      criteria.map((c) => [`${c.criteriaSetId}:${c.key}`, c.label]),
+    );
+    const log = decisionLog(
+      answers.map((a) => ({
+        userId: a.userId ?? null,
+        name: a.name,
+        question: a.text,
+        answer: a.answer,
+        piece: prdSectionLabel(a.pieceAgent ?? '', a.pieceName),
+        at: a.at,
+      })),
+      personAnswers
+        .filter((e) => !!e.quote)
+        .map((e) => {
+          const p = pieceOf.get(e.ideaPieceId);
+          return {
+            userId: e.recordedByUserId,
+            name:
+              (e.recordedByUserId != null
+                ? names.get(Number(e.recordedByUserId))
+                : null) ??
+              e.recordedByName ??
+              null,
+            question:
+              checkLabel.get(`${e.criteriaSetId}:${e.criterionKey}`) ??
+              e.criterionKey,
+            answer: e.quote!,
+            piece: p ? prdSectionLabel(p.pieceAgent, p.pieceName) : null,
+            at: e.createdAt,
+          };
+        }),
+    );
     const linkedOwners = await this.store.linkedIdeaOwners(facts.ideaId);
     const events = await this.store.events(facts.id);
     const leaderSettings = await this.store.leaderSettings();
@@ -403,16 +439,14 @@ export class OpportunitiesService {
             }),
         })),
       },
-      decisions: answers
-        .slice(0, OPPORTUNITY_LIMITS.DECISIONS_PAGE)
-        .map((a) => ({
-          name: a.name,
-          question: a.text,
-          answer: a.answer,
-          piece: prdSectionLabel(a.pieceAgent ?? '', a.pieceName),
-          at: a.at,
-        })),
-      answersCount: shaped.answers,
+      decisions: log.slice(0, OPPORTUNITY_LIMITS.DECISIONS_PAGE).map((d) => ({
+        name: d.name,
+        question: d.question,
+        answer: d.answer,
+        piece: d.piece,
+        at: d.at,
+      })),
+      answersCount: log.length,
       log: events.map((e) => ({
         kind: e.kind,
         actor: e.actorUserId
