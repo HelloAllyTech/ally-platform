@@ -372,6 +372,42 @@ describe('ConfigRegistryService', () => {
     expect(t.events[1].state).toBe(ChangeState.APPLIED);
   });
 
+  // Good Bots phase 2 (decided 2026-12-09): every change to a live bot waits for Apply. Who can
+  // chat still asks for its confirm, and once confirmed it waits too; a fixed message no longer
+  // goes live at once.
+  it('holds a confirmed access change and a fixed message on a live bot until Apply', async () => {
+    const t = setup({ live: true });
+    const access = await t.service.write(
+      'bot',
+      'accessMode',
+      'listed',
+      copilot,
+    );
+    const busy = await t.service.write(
+      'bot',
+      'busyText',
+      'We are busy, back soon.',
+      copilot,
+    );
+    expect(access).toMatchObject({ staged: true });
+    expect(busy).toMatchObject({ staged: true });
+    expect(t.chatbots.update).not.toHaveBeenCalled();
+    expect(t.home.saveField).not.toHaveBeenCalled();
+    expect(t.events.map((e) => [e.field, e.state])).toEqual([
+      ['accessMode', ChangeState.WAITING],
+      ['busyText', ChangeState.WAITING],
+    ]);
+    const result = await t.service.applyWaiting('bot', 5);
+    expect(result.applied).toEqual(
+      expect.arrayContaining(['accessMode', 'busyText']),
+    );
+    expect(t.chatbots.update).toHaveBeenCalledWith(
+      'bot',
+      expect.objectContaining({ accessMode: 'listed' }),
+    );
+    expect(t.home.saveField).toHaveBeenCalled();
+  });
+
   it('refuses to apply a held change whose live value moved since (legacy form save, P8)', async () => {
     const t = setup({ live: true });
     await t.service.write(
