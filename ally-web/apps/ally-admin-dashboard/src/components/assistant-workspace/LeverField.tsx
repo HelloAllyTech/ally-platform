@@ -80,6 +80,9 @@ type Status =
  *
  * A newer value from the copilot or a teammate updates every part except the one being typed in
  * (story C9). A reading level or model Ally set by hand shows as Custom, read-only.
+ *
+ * Good Bots phase 2: a setting with nothing set and a suggestion (the success measure) shows the
+ * suggested value, says it is suggested and why, and "Keep this" sets it.
  */
 export const LeverField: React.FC<{
   field: AssistantConfigField;
@@ -89,7 +92,11 @@ export const LeverField: React.FC<{
 }> = ({ field, disabledReason, save, focusRequest }) => {
   const id = useId();
   const parts = field.form ?? [];
-  const [texts, setTexts] = useState(() => textsOf(parts, field.value));
+  const unset = field.value === null || field.value === undefined;
+  const suggestion = unset ? (field.suggested ?? null) : null;
+  // What the controls show: the value, or the suggestion while nothing is set.
+  const current = suggestion ? suggestion.value : field.value;
+  const [texts, setTexts] = useState(() => textsOf(parts, current));
   const [base, setBase] = useState(field.version);
   const [typing, setTyping] = useState<string | null>(null);
   const [status, setStatus] = useState<Status>("idle");
@@ -99,7 +106,7 @@ export const LeverField: React.FC<{
 
   useEffect(() => {
     if (field.version === base) return;
-    const next = textsOf(parts, field.value);
+    const next = textsOf(parts, current);
     const mine = typingRef.current;
     setTexts(now => (mine === null ? next : { ...next, [mine]: now[mine] }));
     setBase(field.version);
@@ -323,6 +330,22 @@ export const LeverField: React.FC<{
         )}
       </div>
       <div className="ally-ws__lever-parts">{parts.map(control)}</div>
+      {suggestion && (
+        <div className="ally-ws__suggested" data-testid={`ws-suggested-${field.name}`}>
+          <p className="ally-small ally-ws__hint">{F.suggested(suggestion.why)}</p>
+          {single && !disabled && (
+            <Button
+              variant="ghost"
+              onClick={() => {
+                setTexts(now => ({ ...now, [keyOf(parts[0])]: suggestion.value }));
+                void commit(parts[0], suggestion.value);
+              }}
+            >
+              {F.keepSuggested}
+            </Button>
+          )}
+        </div>
+      )}
       {disabledReason && <p className="ally-small ally-ws__hint">{disabledReason}</p>}
       <p className="ally-small ally-ws__status" aria-live="polite">
         {statusText}
@@ -344,7 +367,7 @@ export const LeverField: React.FC<{
             <Button
               variant="ghost"
               onClick={() => {
-                setTexts(textsOf(parts, field.value));
+                setTexts(textsOf(parts, current));
                 setTyping(null);
                 setStatus("idle");
               }}

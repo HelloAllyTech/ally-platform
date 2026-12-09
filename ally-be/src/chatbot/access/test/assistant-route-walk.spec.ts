@@ -42,6 +42,9 @@ const NOT_ASSISTANT = [
   /^v1\/whatsapp\/phone-mappings$/,
   // Ally staff reading a copilot thread under an Author's support grant (platform admins only).
   /^v1\/support\/assistant-copilot/,
+  // The copilot's eval: runs the copilot's own prompts on sandboxed bots, never a real one.
+  // Prompt editors read it; platform admins start runs and load the holdout.
+  /^assistant-copilot\/eval$/,
 ];
 
 interface Route {

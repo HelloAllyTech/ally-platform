@@ -19,6 +19,7 @@ the code (`isStagedField`, `isOutsideStaged` and `needsConfirm` in
 | Confirm, then waits for Apply | Asks for a confirm first (safety, access, privacy), then waits for Apply like the rest. The owner rule for loosening safety runs on the confirm and again at Apply. |
 | Read-only here | Not changed through the settings registry. It has its own screen (safety rules, the chat page's look), or only Ally changes it. |
 | Live when saved | Written through to the live bot as it is saved (`writeThroughToLive` in the working copy). An exception to the rule, still to change. |
+| Live when saved: reaches no one | Changes only what the bot's team sees (its Scorecard), never what people chatting get, so it applies at once (`reachesNoOne` on the field). Not a gap. |
 | Saved; reaches people at the next go-live | Saved to the working copy. Apply does not carry it, so a live bot keeps the old value. A gap, still to fix. |
 
 ## Settings
@@ -64,6 +65,7 @@ the code (`isStagedField`, `isOutsideStaged` and `needsConfirm` in
 | `crisisResumeRule` | After a risk alert | Confirm, then waits for Apply |
 | `waitBeforeNoOneAvailableMinutes` | Minutes before "no one is available" | Confirm, then waits for Apply |
 | `abilities` | What it may do | Read-only here |
+| `successMeasure` | Success measure | Live when saved: reaches no one |
 | `alwaysRead` | Documents read on every answer | Waits for Apply |
 | `session` | Guided session | Waits for Apply |
 | `safetyPack` | Safety setting | Confirm, then waits for Apply |

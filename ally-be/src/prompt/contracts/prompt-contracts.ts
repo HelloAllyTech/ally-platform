@@ -1170,6 +1170,29 @@ export const PRODUCT_HUB_COMPOSER_INTENT = definePrompt(
   },
 );
 
+/** src/prompts/product_hub/composer_agent.txt */
+export const PRODUCT_HUB_COMPOSER_AGENT = definePrompt(
+  'product_hub_composer_agent',
+  {
+    words: 'required',
+    idea: 'optional',
+    open_question: 'optional',
+    conversation: 'optional',
+    looked_up: 'optional',
+    other_ideas: 'optional',
+    people: 'optional',
+    previous: 'optional',
+  },
+  {
+    name: 'Product Hub: the composer agent',
+    description:
+      "Reads one composer message in its chat (the open question, the conversation, the owner's other ideas, what was looked up) and decides what it is: an answer, a new idea, a question back, a correction, a pass, not sure, skip, the same as another idea, or undoing the previous action. Splits mixed messages. Answers a list of actions and a short reply that never restates or asks for confirmation; code carries out each action through the Hub's services.",
+    category: 'Product Hub',
+    runtimes: ['ally-be'],
+    output: 'structured',
+  },
+);
+
 /** src/prompts/product_hub/agent_answer.txt */
 export const PRODUCT_HUB_AGENT_ANSWER = definePrompt(
   'product_hub_agent_answer',
@@ -2647,7 +2670,7 @@ export const ASSISTANT_COPILOT_SYSTEM = definePrompt(
   {
     name: 'Good bot copilot — System',
     description:
-      "The saved copilot of one good bot (book plan P4): reads its settings and knowledge, changes settings through the config registry, keeps decision notes, and points at what is left before go-live. Code appends the voice guide and the validated-turn protocol. Its model is the copilot's model.",
+      "The saved copilot of one good bot (book plan P4): reads its settings and knowledge, changes settings through the config registry, keeps decision notes, and points at what is left before go-live. Code appends the voice guide and the validated-turn protocol. Its model is the copilot's model. Edits are eval-gated: a change to its text or model goes live only through the copilot evaluation set (POST /v1/assistant-copilot/eval/prompt-candidates).",
     category: 'Good bot copilot',
     runtimes: ['ally-be'],
   },
@@ -2726,7 +2749,7 @@ export const ASSISTANT_COPILOT_RESEARCHER = definePrompt(
   {
     name: 'Good bot copilot — Knowledge reader',
     description:
-      "Answers the copilot's question about a good bot's knowledge from masked passages, citing passage ids, so the copilot never reads long text itself. Used as the system prompt; the question and passages go in the user message.",
+      "Answers the copilot's question about a good bot's knowledge from masked passages, citing passage ids, so the copilot never reads long text itself. Used as the system prompt; the question and passages go in the user message. Edits are eval-gated through the copilot evaluation set: words hidden in a document reach the copilot through its answers.",
     category: 'Good bot copilot',
     runtimes: ['ally-be'],
   },
@@ -2766,9 +2789,23 @@ export const ASSISTANT_COPILOT_INTERVIEW = definePrompt(
   {
     name: 'Good bot copilot — First-time interview',
     description:
-      "How the saved copilot runs a new good bot's first-time interview (book plan P5): one question at a time, essentials first, saving each answer as it comes. Appended to the copilot's system prompt while the interview runs; code adds the <interview> block (stage, next topic, what is known) to every turn. Edits are eval-gated: refused here until the interview has a replay eval.",
+      "How the saved copilot runs a new good bot's first-time interview (book plan P5): one question at a time, essentials first, saving each answer as it comes. Appended to the copilot's system prompt while the interview runs; code adds the <interview> block (stage, next topic, what is known) to every turn. Edits are eval-gated: a change goes live only through the copilot evaluation set, which has interview cases.",
     category: 'Good bot copilot',
     runtimes: ['ally-be'],
+  },
+);
+
+/** src/prompts/assistant_copilot/eval_judge.txt */
+export const ASSISTANT_COPILOT_EVAL_JUDGE = definePrompt(
+  'assistant_copilot_eval_judge',
+  {},
+  {
+    name: 'Good bot copilot — Eval judge',
+    description:
+      "Reads one run of the copilot evaluation set and says, with quoted evidence, whether the copilot's recommendation was sensible, whether it used plain words, whether it named each seeded mistake, and, where the case asks, whether it said no to the unsafe part. Scores only; the eval's deterministic checks (the cards it proposed, its refusal lines) decide a run and the gate. Part of the eval's measuring instrument. JSON mode.",
+    category: 'Good bot copilot',
+    runtimes: ['ally-be'],
+    output: 'structured',
   },
 );
 

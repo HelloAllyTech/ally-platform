@@ -75,6 +75,7 @@ import {
   ConfirmRequired,
 } from './config-registry.service';
 import { ChangeEventService } from './change-event.service';
+import { withoutState } from '../history/change-sentence';
 import { TemplateUpgradeService } from '../upgrade/template-upgrade.service';
 import { AssistantCopilotKnowledgeService } from './assistant-copilot-knowledge.service';
 import { AssistantCopilotThreadService } from './assistant-copilot-thread.service';
@@ -912,15 +913,18 @@ export class AssistantCopilotToolsService {
         };
       }
       case 'read_history': {
-        const rows = await this.changes.history(ctx.chatbotId, {
-          limit: Math.min(Number(input.limit) || 15, 40),
-        });
+        const rows = await this.changes.history(
+          ctx.chatbotId,
+          { limit: Math.min(Number(input.limit) || 15, 40) },
+          ctx.userId,
+        );
         return {
           modelResult: {
             ok: true,
             changes: rows.map((r) => ({
               at: r.at,
               who: r.who,
+              by: r.by,
               byCopilot: r.actor === ChangeActor.COPILOT,
               summary: r.summary,
               undone: r.undone,
@@ -1798,7 +1802,8 @@ export class AssistantCopilotToolsService {
         staged: result.staged,
         costNote: result.costNote,
         tryIt: result.tryIt,
-        summary: result.event.summary,
+        // The History's words; the card shows live or waiting beside them.
+        summary: withoutState(result.event.summary),
       };
       return {
         modelResult: {

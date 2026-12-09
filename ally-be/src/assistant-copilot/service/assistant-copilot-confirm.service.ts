@@ -2,7 +2,11 @@ import { Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { KbBookService } from 'src/knowledge-base/book/kb-book.service';
 import { ChatbotStatus } from 'src/chatbot/enum/chatbot.enum';
-import { ChangeActor, ChangeOrigin } from '../enum/assistant-copilot.enum';
+import {
+  ChangeActor,
+  ChangeArea,
+  ChangeOrigin,
+} from '../enum/assistant-copilot.enum';
 import {
   AssistantCopilotMessageRepository,
   AssistantCopilotSessionRepository,
@@ -16,6 +20,16 @@ import {
   BeforeAfterView,
 } from './assistant-copilot-before-after.service';
 import { AssistantCopilotActionsService } from './assistant-copilot-actions.service';
+import { headlineOf, withoutState } from '../history/change-sentence';
+
+/** A knowledge card's line, in the History's words (its state is shown beside it). */
+const passageWords = (kind: string, before: unknown, after: unknown) =>
+  headlineOf({
+    area: ChangeArea.KNOWLEDGE,
+    field: `knowledge.${kind}`,
+    before,
+    after,
+  }).text;
 
 /**
  * The person's answer to a confirm card (C6). Confirming writes the change through the registry
@@ -206,7 +220,8 @@ export class AssistantCopilotConfirmService {
             staged: result.staged,
             costNote: result.costNote,
             tryIt: result.tryIt,
-            summary: result.event.summary,
+            // The History's words; the card shows live or waiting beside them.
+            summary: withoutState(result.event.summary),
           },
         }
       : { accepted: false, change: null };
@@ -357,9 +372,7 @@ export class AssistantCopilotConfirmService {
       );
       waitingForCredits = Boolean(result.waitingForCredits);
       waiting = result.waiting;
-      summary = waiting
-        ? 'Added a passage, waiting to go live'
-        : 'Added a passage';
+      summary = passageWords('chunk_added', null, { text: op.text ?? '' });
     } else if (op.op === 'move' && op.passageIds?.[0]) {
       const result = await this.book.moveChunk(
         chatbotId,
@@ -378,7 +391,11 @@ export class AssistantCopilotConfirmService {
         { text: op.text ?? '' },
         options,
       );
-      summary = 'Edited a passage';
+      summary = passageWords(
+        'chunk_edited',
+        typeof card.before === 'string' ? { text: card.before } : null,
+        { text: op.text ?? '' },
+      );
     } else if (op.op === 'delete') {
       for (const id of op.passageIds ?? []) {
         await this.book.deleteChunk(chatbotId, userId, id, options);

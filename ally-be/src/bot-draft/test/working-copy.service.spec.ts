@@ -566,6 +566,35 @@ describe('WorkingCopyService', () => {
       expect(h.home.saveField).not.toHaveBeenCalled();
     });
 
+    it('answers under held settings that shape a reply: the reply at risk, reaching a person, the safety setting (Good Bots phase 2)', async () => {
+      const h = harness();
+      const handover = { enabled: true, message: 'A counsellor will join.' };
+      h.chatbotDocuments.manager.query.mockImplementation((async (
+        sql: string,
+      ) =>
+        sql.includes('assistant_change_events')
+          ? [
+              { field: 'crisisText', after: 'Please call 112 now.' },
+              { field: 'handover', after: handover },
+              { field: 'safetyPack', after: 'care_team' },
+            ]
+          : []) as never);
+      const { override } = await h.service.testOverride(await h.ctx());
+      expect(override.settings).toMatchObject({
+        crisisEscalationText: 'Please call 112 now.',
+        handover,
+      });
+      expect(override.safetyPack).toBe('care_team');
+      expect(h.chatbots.update).not.toHaveBeenCalled();
+    });
+
+    it('never brings a cleared wording back from the live settings', async () => {
+      const h = harness({ working: { declineText: '' } });
+      const { override } = await h.service.testOverride(await h.ctx());
+      // Merged over the live settings by the test, so it must be present and undefined.
+      expect(override.settings).toHaveProperty('declineText', undefined);
+    });
+
     it('answers from staged sources too', async () => {
       const h = harness();
       h.store.poke({

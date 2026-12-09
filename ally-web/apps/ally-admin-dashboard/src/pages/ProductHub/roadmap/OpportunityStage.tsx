@@ -1,0 +1,129 @@
+import React from "react";
+
+import type { HubStage } from "@api/productHubRoadmap";
+
+import { parityCopy as p, stageLabel } from "../copy";
+
+export const card = "border border-solid border-border-light bg-white";
+export const cardHead = "m-0 text-[14px] font-semibold uppercase text-typography-700";
+
+/** The old Roadmap's stage, as the Hub shows it: Rough idea to Planned are all still To build. */
+export const hubStageOfIdea = (stage: string | undefined | null): HubStage => {
+  if (stage === "building" || stage === "released") return stage;
+  if (stage === "not_pursuing" || stage === "archived") return stage;
+  return "to_build";
+};
+
+const tagTone: Record<HubStage, string> = {
+  to_build: "bg-[#f4f4f4] text-[#393939]",
+  building: "bg-[#edf5ff] text-[#0043ce]",
+  // Grey, as in the list: a released Opportunity needs nothing more (chunk 10d).
+  released: "bg-[#e0e0e0] text-[#393939]",
+  not_pursuing: "bg-[#f4f4f4] text-[#525252]",
+  archived: "bg-[#f4f4f4] text-[#525252]",
+};
+
+/** The stage tag beside the code in the header ("Building", blue). */
+export const StageTag: React.FC<{ stage: HubStage }> = ({ stage }) => (
+  <span
+    className={`inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-xs ${tagTone[stage]}`}
+    data-testid="opportunity-stage-tag"
+  >
+    {stageLabel[stage]}
+  </span>
+);
+
+const STEPS: HubStage[] = ["to_build", "building", "released"];
+
+/**
+ * To build → Building → Released, the current step filled. Not pursuing and Archived sit off the
+ * strip: it greys out and the tag says which.
+ */
+export const StageStrip: React.FC<{ stage: HubStage }> = ({ stage }) => {
+  const at = STEPS.indexOf(stage);
+  const off = at < 0;
+  return (
+    <ol
+      className="m-0 flex list-none gap-1 p-0"
+      aria-label={p.stage.title}
+      data-testid="opportunity-stage-strip"
+    >
+      {STEPS.map((s, i) => {
+        const current = i === at;
+        const done = !off && i < at;
+        return (
+          <li
+            key={s}
+            aria-current={current ? "step" : undefined}
+            className={`flex-1 border-0 border-t-4 border-solid pt-1.5 text-xs ${
+              off
+                ? "border-[#e0e0e0] text-[#8d8d8d]"
+                : current
+                  ? "border-primary-500 font-semibold text-typography-900"
+                  : done
+                    ? "border-[#78a9ff] text-typography-700"
+                    : "border-[#e0e0e0] text-typography-700"
+            }`}
+          >
+            {p.stage.steps[i]}
+          </li>
+        );
+      })}
+    </ol>
+  );
+};
+
+/** The next twelve months and the current value, for Planned month. */
+export const monthOptions = (current: string | null, now = new Date()): string[] => {
+  const out: string[] = [];
+  for (let i = 0; i < 12; i++) {
+    const d = new Date(now.getFullYear(), now.getMonth() + i, 1);
+    out.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`);
+  }
+  if (current && !out.includes(current)) out.unshift(current);
+  return out;
+};
+
+export const monthLabel = (ym: string): string => {
+  const [y, m] = ym.split("-").map(Number);
+  if (!y || !m) return ym;
+  return new Date(y, m - 1, 1).toLocaleDateString("en-GB", { month: "short", year: "numeric" });
+};
+
+export const SIZES = ["s", "m", "l", "xl", "xxl"];
+
+/** One labelled select on the Details card; read-only text when it can't be changed. */
+export const DetailSelect: React.FC<{
+  id: string;
+  label: string;
+  value: string;
+  options: { value: string; label: string }[];
+  disabled?: boolean;
+  readOnly?: boolean;
+  onChange: (value: string) => void;
+}> = ({ id, label, value, options, disabled, readOnly, onChange }) => (
+  <div className="flex items-center justify-between gap-3 py-1.5 text-[14px]">
+    <label htmlFor={id} className="text-typography-700">
+      {label}
+    </label>
+    {readOnly ? (
+      <span id={id} className="text-typography-900">
+        {options.find(o => o.value === value)?.label ?? "—"}
+      </span>
+    ) : (
+      <select
+        id={id}
+        value={value}
+        disabled={disabled}
+        onChange={e => onChange(e.target.value)}
+        className="min-h-8 max-w-[200px] border border-solid border-[#c6c6c6] bg-white px-2 text-[14px] text-typography-900"
+      >
+        {options.map(o => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+    )}
+  </div>
+);

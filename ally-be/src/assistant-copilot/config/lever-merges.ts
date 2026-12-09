@@ -172,7 +172,8 @@ const NAME: LeverMerge = {
 
 // ── 2. How it sounds ────────────────────────────────────────────────────────────────────────
 
-const toneLabel = (tone: string) => tone[0].toUpperCase() + tone.slice(1);
+export const toneLabel = (tone: string) =>
+  tone[0].toUpperCase() + tone.slice(1);
 
 const HOW_IT_SOUNDS: LeverMerge = {
   main: 'tone',
@@ -236,7 +237,7 @@ const LANGUAGES: LeverMerge = {
 
 // ── 4. Who can chat, per channel ────────────────────────────────────────────────────────────
 
-const ACCESS_LABELS: Record<ChatbotAccessMode, string> = {
+export const ACCESS_LABELS: Record<ChatbotAccessMode, string> = {
   // COPY: needs approval
   [ChatbotAccessMode.ANYONE]: 'Anyone',
   // COPY: needs approval
@@ -244,7 +245,7 @@ const ACCESS_LABELS: Record<ChatbotAccessMode, string> = {
   // COPY: needs approval
   [ChatbotAccessMode.LISTED]: 'Only people on its list',
 };
-const PAGE_ACCESS_LABELS: Record<BotPageAccess, string> = {
+export const PAGE_ACCESS_LABELS: Record<BotPageAccess, string> = {
   // COPY: needs approval
   [BotPageAccess.PUBLIC]: 'Anyone with the link',
   // COPY: needs approval
@@ -449,7 +450,10 @@ const REACHING_A_PERSON: LeverMerge = {
 
 // ── 7. When it doesn't know ─────────────────────────────────────────────────────────────────
 
-const NO_ANSWER_LABELS: Record<(typeof NO_ANSWER_MODES)[number], string> = {
+export const NO_ANSWER_LABELS: Record<
+  (typeof NO_ANSWER_MODES)[number],
+  string
+> = {
   // COPY: needs approval
   say_unknown_offer_person: 'Say it doesn’t know and offer a person',
   // COPY: needs approval
@@ -622,7 +626,7 @@ const WHAT_IT_KEEPS: LeverMerge = {
 
 // ── 9. How much it reads ────────────────────────────────────────────────────────────────────
 
-const READING_LABELS: Record<ReadingPreset, string> = {
+export const READING_LABELS: Record<ReadingPreset, string> = {
   // COPY: needs approval
   focused: 'Focused',
   // COPY: needs approval
@@ -671,7 +675,7 @@ const HOW_MUCH_IT_READS: LeverMerge = {
 
 // ── 10. AI model ────────────────────────────────────────────────────────────────────────────
 
-const MODEL_LABELS: Record<ModelTier, string> = {
+export const MODEL_LABELS: Record<ModelTier, string> = {
   // COPY: needs approval
   standard: 'Standard',
   // COPY: needs approval

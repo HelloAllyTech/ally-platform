@@ -162,11 +162,19 @@ export interface AssistantChangeHistoryRow {
   origin: "form" | "copilot" | "upload" | "system";
   actor: "person" | "copilot" | "system";
   who: string | null;
+  /**
+   * Good Bots phase 2: who or what made it, in words ("You", "The copilot, after you approved it",
+   * "Ally"). Absent from a server older than History in plain words.
+   */
+  by?: string;
   field: string | null;
   label: string | null;
   before: unknown;
   after: unknown;
+  /** The change in words; from a server with `by`, it ends with whether it is live or waiting. */
   summary: string;
+  /** The summary already shows the whole before and after, so Details would repeat it. */
+  valuesInTitle?: boolean;
   reason: string | null;
   costNote: string | null;
   state: "live" | "waiting" | "discarded" | "applied";

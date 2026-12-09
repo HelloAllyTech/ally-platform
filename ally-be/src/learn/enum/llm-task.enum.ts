@@ -226,6 +226,7 @@ export enum LlmTask {
   // Chunk 10c: the Hub classifier (composer_intent) and the Hub agent's answer and request runs.
   PRODUCT_HUB_COMPOSER_INTENT = 'product_hub_composer_intent',
   PRODUCT_HUB_AGENT = 'product_hub_agent',
+  PRODUCT_HUB_COMPOSER_AGENT = 'product_hub_composer_agent',
   // Foundational helping skills (src/foundational-skills): one call per
   // 5,000-character cut of a learner's roleplay speech, scoring it against the
   // fixed foundational helping skills rubric. Scheduled, never on a request path. Its own
@@ -465,6 +466,10 @@ export enum LlmTask {
   EXACT_ANSWERS_MATCH = 'exact_answers_match',
   ASSISTANT_COPILOT_CATCH_UP = 'assistant_copilot_catch_up',
   ASSISTANT_COPILOT_INTERVIEW_TURN = 'assistant_copilot_interview_turn',
+  // The copilot evaluation set (Good Bots phase 2): every model call a run makes. The sandboxed
+  // copilot's turns and Researcher calls are relabelled to it (metadata.evalOf keeps the original
+  // task) so eval spend is never reported as real copilot use; the judge records under it too.
+  COPILOT_EVAL = 'copilot_eval',
 
   // WA-C: "Describe it" drafts a WhatsApp campaign from the owner's words (nothing is sent).
   WHATSAPP_CAMPAIGN_DRAFT = 'whatsapp_campaign_draft',

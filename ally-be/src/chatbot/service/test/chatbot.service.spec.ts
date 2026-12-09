@@ -71,6 +71,16 @@ describe('ChatbotService and the agent run', () => {
       });
     });
 
+    it('answers under a safety setting held until Apply (Good Bots phase 2)', async () => {
+      await service.test('bot-1', { message: 'hi' }, undefined, {
+        readOnly: true,
+        safetyPack: 'care_team',
+      });
+      expect(respond.mock.calls[0][0]).toMatchObject({
+        chatbot: expect.objectContaining({ safetyPack: 'care_team' }),
+      });
+    });
+
     it('starts a new Preview thread when none is given', async () => {
       const result = await service.test('bot-1', { message: 'hi' });
       expect(result.conversationId).toMatch(/^preview-[0-9a-f-]{36}$/);

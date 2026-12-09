@@ -525,6 +525,21 @@ describe("PrivateLayout", () => {
       expect(screen.queryByText("GatedContent")).not.toBeInTheDocument();
     });
 
+    it("keeps checking, not denying, while a failed read is being retried (Hub audit #3)", () => {
+      // RTK Query mid-retry after a failure: not loading, not an error, and no data.
+      (api.useGetPermissionsQuery as ReturnType<typeof vi.fn>).mockReturnValue({
+        data: undefined,
+        isLoading: false,
+        isError: false,
+        refetch: refetchSpy,
+      });
+      renderGated();
+
+      expect(screen.getByTestId("entitlements-loading")).toBeInTheDocument();
+      expect(screen.queryByText("This page is not accessible")).not.toBeInTheDocument();
+      expect(screen.queryByText("GatedContent")).not.toBeInTheDocument();
+    });
+
     // A failure keeps reading as "checking" while the automatic retries run (an API restart on
     // deploy is over in seconds). Spend the whole budget to reach the failure screen.
     const spendRetryBudget = () => {

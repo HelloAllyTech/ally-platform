@@ -17,6 +17,7 @@ import { fill, HOME } from "../copy";
 import { UX3_COPY } from "../copy/ux3";
 import { Group } from "../fields";
 import { SessionResults } from "./SessionResults";
+import { SuccessMeasureCard } from "./SuccessMeasure";
 
 import type { PartId, SectionId } from "../sections";
 
@@ -206,6 +207,9 @@ export const Scorecard: React.FC<{
 
   return (
     <>
+      {/* Good Bots phase 2: the Scorecard leads with what counts as a good conversation for it. */}
+      {data.measure && <SuccessMeasureCard view={data.measure} />}
+
       <Group title={t.thisWeek} testId="overview-this-week">
         {data.thisWeek.conversations === 0 ? (
           <p className="ally-empty">{notOn ? UX3_COPY.notOnYet.empty : t.empty}</p>

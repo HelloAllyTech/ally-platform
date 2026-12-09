@@ -78,7 +78,13 @@ describe('config registry fields', () => {
     ]) {
       expect([name, isOutsideStaged(configField(name)!)]).toEqual([name, true]);
     }
-    for (const name of ['tone', 'knowledgeSource', 'abilities']) {
+    // successMeasure reaches no one (only the Scorecard), so it applies at once.
+    for (const name of [
+      'tone',
+      'knowledgeSource',
+      'abilities',
+      'successMeasure',
+    ]) {
       expect([name, isOutsideStaged(configField(name)!)]).toEqual([
         name,
         false,

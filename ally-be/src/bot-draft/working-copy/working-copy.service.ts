@@ -152,6 +152,15 @@ const isOwner = (ctx: WorkingCopyContext): boolean =>
   can(ctx.roles ?? [], ChatbotCapability.MANAGE_PEOPLE);
 
 /**
+ * Held settings stored on the chatbot's own settings that change a test reply: the registry key and
+ * the settings key the engine reads (`home-fields.ts` writes them there).
+ */
+const HELD_HOME_SETTINGS: Readonly<Record<string, string>> = {
+  crisisText: 'crisisEscalationText',
+  handover: 'handover',
+};
+
+/**
  * Stage 3, the working copy (plan section 3 "Config model"). Every chatbot has a working copy (its
  * `bot_drafts` row, for the chatbot's whole life) and a live configuration (the chatbot row, its
  * page and documents).
@@ -517,9 +526,8 @@ export class WorkingCopyService {
             label: configField(field)?.label ?? field,
             before: current ?? null,
             after: value ?? null,
-            summary: `${configField(field)?.label ?? field} ${
-              staged ? 'changed, waiting to go live' : 'updated'
-            }`,
+            // Said in words from the field, its before and after (change-sentence.ts).
+            botLive: ctx.live,
             state: staged ? ChangeState.WAITING : ChangeState.LIVE,
           } satisfies AssistantChangeInput);
         }
@@ -757,8 +765,9 @@ export class WorkingCopyService {
       string,
       unknown
     >;
-    if (declineText) settings.declineText = declineText;
-    else delete settings.declineText;
+    // Set to undefined, not deleted: the test merges these over the live settings, so a deleted key
+    // would bring the live text back into "Your version".
+    settings.declineText = declineText || undefined;
     const held = await this.heldOutside(ctx.chatbot.id);
     const rules = {
       ...(ctx.chatbot.rules ?? { never: [] }),
@@ -790,6 +799,7 @@ export class WorkingCopyService {
         exactAnswers: working.exactAnswers as ExactAnswer[],
         ...(held.answerMode ? { answerMode: held.answerMode } : {}),
         ...(held.model !== undefined ? { model: held.model } : {}),
+        ...(held.safetyPack ? { safetyPack: held.safetyPack } : {}),
       },
     };
   }
@@ -798,20 +808,24 @@ export class WorkingCopyService {
    * Assistant book P8 (story F2, "Your version"): answer settings held outside the working copy
    * until Apply (P6: how it answers, the model, how much it reads, topics to avoid …), newest
    * waiting value per field, so the working-copy test answers as the assistant will after Apply.
-   * Read straight from the change history (`assistant_change_events`): this module never imports
-   * the copilot module that writes it.
+   * Good Bots phase 2 holds every setting on a live bot, so this also carries the held ones that
+   * shape a reply from elsewhere: the reply to someone at risk, reaching a person, the safety
+   * setting. Read straight from the change history (`assistant_change_events`): this module never
+   * imports the copilot module that writes it.
    */
   async heldOutside(chatbotId: string): Promise<{
     settings: Record<string, unknown>;
     answerMode?: Chatbot['answerMode'];
     model?: Chatbot['model'];
     avoidTopics?: string[];
+    safetyPack?: string;
   }> {
     const out: {
       settings: Record<string, unknown>;
       answerMode?: Chatbot['answerMode'];
       model?: Chatbot['model'];
       avoidTopics?: string[];
+      safetyPack?: string;
     } = { settings: {} };
     let rows: Array<{ field: string; after: unknown }> = [];
     try {
@@ -838,6 +852,11 @@ export class WorkingCopyService {
         out.avoidTopics = Array.isArray(row.after)
           ? (row.after as string[])
           : [];
+      } else if (def.source === 'home' && def.key in HELD_HOME_SETTINGS) {
+        // Undefined, not deleted, when cleared: see `testOverride`.
+        out.settings[HELD_HOME_SETTINGS[def.key]] = row.after || undefined;
+      } else if (def.source === 'pack' && typeof row.after === 'string') {
+        if (row.after) out.safetyPack = row.after;
       }
       // `language` (the page's own language) does not change a test reply.
     }

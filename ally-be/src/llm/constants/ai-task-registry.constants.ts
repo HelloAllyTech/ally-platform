@@ -2230,6 +2230,29 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     promptOverride: 'product_hub_composer_intent',
   },
   {
+    id: 'product-hub-composer-agent',
+    task: LlmTask.PRODUCT_HUB_COMPOSER_AGENT,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.FAST,
+    trigger:
+      'The Product Hub toggle holder sends a message from a composer (Hub Home or an idea page) while the Hub setting "composer agent" is on',
+    detail:
+      'One structured call reads the message in its chat (the open question, the conversation, the ' +
+      "owner's other ideas, what was looked up, who can answer) and returns a list of actions " +
+      '(answer, new idea, question back, correction, pass, not sure, skip, same as another idea, undo ' +
+      'the previous one; at most three) and a short reply. Code checks every target against what it ' +
+      "sent and carries each action out through the Hub's services as the person; on a failed or " +
+      'unreadable call it falls back to the simple rule (a waiting question means answer, otherwise ' +
+      'capture). Every turn is logged in product_hub_composer_turns. Capped at 300 calls a person per ' +
+      'IST day; past it, the simple rule applies.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-4o-mini',
+    configuredBy:
+      'LLM_FAST_MODEL tier, resolved by LlmCompletionService (the prompt row wins)',
+    promptOverride: 'product_hub_composer_agent',
+  },
+  {
     id: 'product-hub-agent',
     task: LlmTask.PRODUCT_HUB_AGENT,
     runtime: LlmRuntime.ALLY_AI,
@@ -4853,7 +4876,9 @@ const ASSISTANT_COPILOT_TASKS: AiTaskEntry[] = [
       'features are switched on), with explain_builder for the detail; with guided sessions ' +
       'on, check_session and check_upgrade read a session script and a waiting template ' +
       'upgrade in code, with no model call. ' +
-      'Refused before any call when the owner-run or credits gate says no.',
+      'Refused before any call when the owner-run or credits gate says no; at $0 the copilot ' +
+      'answers with a fixed message naming what still works (orchestrator ZERO_CREDITS_MESSAGE), ' +
+      'with no model call.',
     kind: AiTaskKind.COMPLETION,
     provider: 'resolved',
     defaultModel: 'gpt-5.4-mini',
@@ -5001,6 +5026,28 @@ const ASSISTANT_COPILOT_TASKS: AiTaskEntry[] = [
       'ASSISTANT_COPILOT_MODEL / ASSISTANT_COPILOT_PROVIDER (default: Course Copilot model)',
     promptOverride: 'assistant_copilot_system',
     configPath: 'assistantCopilot.model',
+  },
+  {
+    id: 'copilot-eval-judge',
+    task: LlmTask.COPILOT_EVAL,
+    runtime: LlmRuntime.ALLY_BE,
+    trigger:
+      'A copilot evaluation run finishes (an admin, CI or a prompt gate started its suite)',
+    detail:
+      'Reads one run of the copilot evaluation set (src/assistant-copilot/eval): the made-up ' +
+      "bot, the builder's messages and what the copilot said and did. Says, with quoted " +
+      'evidence, whether its recommendation was sensible, whether it used plain words, ' +
+      'whether it named each seeded mistake and, where the case asks, whether it said no. ' +
+      'Scores only: the deterministic checks (the cards it proposed and their values, its ' +
+      'refusal lines, asking first) decide a run and the gate. JSON mode, one call per run. ' +
+      'The sandboxed copilot turns and Researcher calls a run makes are recorded under this task ' +
+      'too (metadata.evalOf says which), so eval spend never shows up as real copilot use.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-5.4-mini',
+    tier: LlmModelTier.REASONING,
+    configuredBy: 'LLM_REASONING_MODEL',
+    promptOverride: 'assistant_copilot_eval_judge',
   },
 ];
 

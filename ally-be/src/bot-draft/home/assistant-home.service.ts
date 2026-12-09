@@ -353,7 +353,7 @@ export class AssistantHomeService {
         before,
         after,
         label: configField(field)?.label ?? field,
-        summary: `${configField(field)?.label ?? field} ${kind === 'activity' ? 'changed' : 'updated'}`,
+        // The History says it in words from the field, its before and after (change-sentence.ts).
       } satisfies AssistantChangeInput);
     } catch (error) {
       // The History misses one line; the save itself already happened.
@@ -791,7 +791,7 @@ export class AssistantHomeService {
       label: 'Detail',
       before: fact.text,
       after: text,
-      summary: 'Corrected a detail',
+      // Said in words with both texts: "Corrected a detail: “…” → “…”" (change-sentence.ts).
       state: ChangeState.LIVE,
       detail: {
         kind: FACT_CORRECTION_KIND,

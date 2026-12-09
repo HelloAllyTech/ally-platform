@@ -48,6 +48,7 @@ import { ScorecardController } from './scorecard/scorecard.controller';
 import { GapsController } from './gaps/gaps.controller';
 import { GapsService } from './gaps/gaps.service';
 import { ScorecardService } from './scorecard/scorecard.service';
+import { SuccessMeasureService } from './scorecard/success-measure.service';
 import { ChatbotMessageFeedback } from '../chatbot/entity/chatbot-message-feedback.entity';
 import { CRAWL_LEARNER } from './crawl/site-crawl.service';
 import { BotDraftPreviewService } from './service/bot-draft-preview.service';
@@ -130,6 +131,8 @@ import { BotDraftService } from './service/bot-draft.service';
     SourcesService,
     HomeListsService,
     ScorecardService,
+    // Good Bots phase 2: the success measure the Scorecard leads with.
+    SuccessMeasureService,
     GapsService,
     CheckupService,
     DraftCheckupService,
@@ -173,6 +176,8 @@ import { BotDraftService } from './service/bot-draft.service';
     SAFETY_APPLY_CHECK,
     // Good Bots phase 2: the copilot's set_quick_replies runs through it.
     HomeListsService,
+    // Good Bots phase 2: the copilot's catch-up gives the success measure's number.
+    SuccessMeasureService,
   ],
 })
 export class BotDraftModule {}

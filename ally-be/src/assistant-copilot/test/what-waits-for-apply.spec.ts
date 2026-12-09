@@ -18,6 +18,7 @@ const LIVE_WHEN_SAVED = new Set(['audience', 'purpose', 'purposeNote']);
 const classOf = (name: string): string => {
   const field = CONFIG_FIELDS.find((f) => f.name === name)!;
   if (field.readOnly) return 'Read-only here';
+  if (field.reachesNoOne) return 'Live when saved: reaches no one';
   if (isStagedField(field) || isOutsideStaged(field)) {
     return needsConfirm(field, true)
       ? 'Confirm, then waits for Apply'

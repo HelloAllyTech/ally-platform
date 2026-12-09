@@ -2480,7 +2480,17 @@ const ENTRIES: LeverEntry[] = [
     key: 'success_measure',
     label: 'Success measure',
     group: 'running',
-    status: { kind: 'planned', phase: 2 },
+    status: {
+      kind: 'live',
+      reach: { by: 'field' },
+      fields: ['successMeasure'],
+      today:
+        'Offers answered; booked only with a list it can add entries to; session finished only for a guided-session bot. Unset, the one suggested from what it is for is used and shown as suggested. Rated helpful is refused until feedback from people.',
+      next: {
+        phase: 5,
+        adds: 'Rated helpful, counted from feedback from people on every channel.',
+      },
+    },
     value: {
       kind: 'choice',
       values: ['answered', 'booked', 'session_finished', 'rated_helpful'],

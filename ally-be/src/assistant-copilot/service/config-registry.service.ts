@@ -35,7 +35,7 @@ import {
 } from 'src/bot-draft/working-copy/working-copy.service';
 import { BotDraftActor } from 'src/bot-draft/enum/bot-draft.enum';
 import {
-  OWNER_TEXT_FIELDS,
+  JUDGED_OWNER_TEXT_FIELDS,
   SAFETY_APPLY_CHECK,
   SafetyApplyCheck,
   SafetyApplyChange,
@@ -91,6 +91,12 @@ import {
 } from '../config/lever-merges';
 import type { RetrievalSettings } from '../config/lever-presets';
 import {
+  leverGroupOf,
+  leverGroupViews,
+  type LeverGroupView,
+} from '../levers/lever-groups';
+import type { LeverGroup } from '../levers/lever.types';
+import {
   CallerConfirmation,
   ConfirmedBy,
   ownerOnlyLoosen,
@@ -107,12 +113,50 @@ import {
 } from 'src/knowledge-base/book/kb-book.service';
 import { SOURCES_FIELD } from 'src/bot-draft/working-copy/staged-fields';
 import { KbBookRegroupService } from 'src/knowledge-base/book/kb-book-regroup.service';
+import { purposeOf } from 'src/bot-draft/enum/bot-draft.enum';
+import {
+  measureChoices,
+  measureFitProblem,
+  measureOptionsFor,
+  type MeasureOptions,
+  measureValueProblem,
+  storedMeasure,
+  SUCCESS_MEASURE_FIELD,
+} from 'src/bot-draft/scorecard/success-measure';
+import { composeSummary, withoutState } from '../history/change-sentence';
+
+/** The History's words for a write: the caller's own headline or prefix, and the bot's state. */
+function historyWords(
+  options: RegistryWriteOptions,
+  botLive: boolean,
+): {
+  summary: string | null;
+  prefix: 'undo' | 'restore' | null;
+  restoredFrom: Date | string | null;
+  botLive: boolean;
+} {
+  return {
+    summary: options.summary ?? null,
+    prefix: options.prefix ?? null,
+    restoredFrom: options.restoredFrom ?? null,
+    botLive,
+  };
+}
 
 /** One field as the copilot and the form read it. */
 export interface ConfigFieldView {
   name: string;
   label: string;
+  /**
+   * The registry's own group (personality, answering, …), kept for an admin that predates
+   * `leverGroup`.
+   */
   group: string;
+  /**
+   * Good Bots phase 2: the lever catalogue group the form shows it in, read from the lever that owns
+   * it (`levers/lever-groups.ts`).
+   */
+  leverGroup: LeverGroup;
   value: unknown;
   version: string;
   /** Waits for Apply on a live assistant. */
@@ -136,6 +180,11 @@ export interface ConfigFieldView {
    * (`config/lever-merges.ts`); null for a field with one value.
    */
   form: readonly LeverFormPart[] | null;
+  /**
+   * Good Bots phase 2: nothing is set, so this value is used, for the reason given (the success
+   * measure's suggestion). Absent or null for every other field, and once one is set.
+   */
+  suggested?: { value: string; why: string } | null;
 }
 
 export interface ConfigSnapshot {
@@ -144,6 +193,8 @@ export interface ConfigSnapshot {
   costLocked: boolean;
   /** The caller may change Author-only fields. */
   isAuthor: boolean;
+  /** Good Bots phase 2: the eight groups the form shows, in order, each with its question. */
+  groups: LeverGroupView[];
   fields: ConfigFieldView[];
 }
 
@@ -168,7 +219,13 @@ export interface ConfigWriteOptions {
   confirmedBy?: CallerConfirmation | null;
   /** For an undo or restore: the event this one reverses. */
   undoes?: string | null;
+  /**
+   * A headline of the caller's own for the History ("Guided session: upgraded to …"). Left out,
+   * the History says the change in words (`history/change-sentence.ts`).
+   */
   summary?: string;
+  /** Good Bots phase 2: a template upgrade made it (the History says so). */
+  via?: 'template_upgrade';
   /** SS1: an owner signing off the guided session (only `session`; see `scriptWithSignOff`). */
   signOff?: { by: string; at: string };
 }
@@ -176,6 +233,10 @@ export interface ConfigWriteOptions {
 /** `write`'s options inside the registry, where Undo and Restore confirm as themselves. */
 type RegistryWriteOptions = Omit<ConfigWriteOptions, 'confirmedBy'> & {
   confirmedBy?: ConfirmedBy | null;
+  /** Undo and Restore: how the History row starts ("Undid: …", "Restored from 1 Dec 2026: …"). */
+  prefix?: 'undo' | 'restore';
+  /** Restore: when the version it brings back was made. */
+  restoredFrom?: Date | string;
   /** Undo, Restore: the History may write a retired field's part, as itself. */
   history?: boolean;
   /** Good Bots phase 2, a batch card: every row it records shares this id (one Undo). */
@@ -353,13 +414,20 @@ export class ConfigRegistryService {
       }
       const held = waiting.get(field.name);
       const value = held ? held.after : this.readFrom(field, ctx, homeFields);
-      fields.push(this.view(field, value, ctx.live, Boolean(held)));
+      const view = this.view(field, value, ctx.live, Boolean(held));
+      // Good Bots phase 2: the success measure's choices and suggestion are this bot's own.
+      fields.push(
+        field.name === SUCCESS_MEASURE_FIELD
+          ? await this.measureView(view, ctx)
+          : view,
+      );
     }
     return {
       chatbotId,
       live: ctx.live,
       costLocked: Boolean(session?.costLocked),
       isAuthor: can(roles, ChatbotCapability.MANAGE_PEOPLE),
+      groups: leverGroupViews(),
       fields,
     };
   }
@@ -525,7 +593,8 @@ export class ConfigRegistryService {
     const texts: SafetyApplyChange[] = changes
       .filter(
         ({ field }) =>
-          field.source === 'working_copy' && OWNER_TEXT_FIELDS.has(field.key),
+          field.source === 'working_copy' &&
+          JUDGED_OWNER_TEXT_FIELDS.has(field.key),
       )
       .filter(({ before, after }) => versionOf(before) !== versionOf(after))
       .map(({ field, before, after }) => ({
@@ -641,6 +710,22 @@ export class ConfigRegistryService {
       parseValue(field, value),
       options,
     );
+    // Good Bots phase 2: only a success measure this bot is offered (Undo and Restore put back
+    // what it had).
+    if (field.name === SUCCESS_MEASURE_FIELD && !options.history) {
+      const problem = measureFitProblem(
+        parsed,
+        await this.measureOptions(ctx),
+        before,
+      );
+      if (problem) {
+        throw new BadRequestException({
+          errorCode: 'invalid_value',
+          message: problem,
+          details: { field: name },
+        });
+      }
+    }
     // OX1 D6: the copilot never writes the crisis reply, even when a person confirms its card.
     if (field.copilotNever && options.origin === ChangeOrigin.COPILOT) {
       throw new ForbiddenException({
@@ -729,17 +814,22 @@ export class ConfigRegistryService {
       label: field.label,
       before,
       after,
-      summary:
-        options.summary ??
-        `${field.label} ${staged ? 'changed, waiting to go live' : 'updated'}`,
+      ...historyWords(options, fresh.live),
       reason: options.reason ?? null,
       costNote,
       state: staged ? ChangeState.WAITING : ChangeState.LIVE,
       undoes: options.undoes ?? null,
       copilotMessageId: options.copilotMessageId ?? null,
       operationId: options.operationId ?? null,
-      // Who said yes to a confirm-first field, and by clicking what.
-      ...(confirmedBy ? { detail: { confirmedBy } } : {}),
+      // Who said yes to a confirm-first field, and by clicking what; and a template upgrade.
+      ...(confirmedBy || options.via
+        ? {
+            detail: {
+              ...(confirmedBy ? { confirmedBy } : {}),
+              ...(options.via ? { via: options.via } : {}),
+            },
+          }
+        : {}),
     });
     return {
       event,
@@ -869,12 +959,15 @@ export class ConfigRegistryService {
         label: lever.label,
         before: stored,
         after: stored,
-        summary: options.summary ?? `${lever.label} updated`,
+        ...historyWords(options, ctx.live),
         reason: options.reason ?? null,
         undoes: options.undoes ?? null,
         copilotMessageId: options.copilotMessageId ?? null,
         operationId: options.operationId ?? null,
-        detail: { lever: lever.name },
+        detail: {
+          lever: lever.name,
+          ...(options.via ? { via: options.via } : {}),
+        },
       });
       return {
         event,
@@ -1030,6 +1123,7 @@ export class ConfigRegistryService {
       const detail: Record<string, unknown> = {
         lever: lever.name,
         ...(group ? { group } : {}),
+        ...(options.via ? { via: options.via } : {}),
         // Who said yes to a confirm-first part, and by clicking what.
         ...(needsConfirm(c.field, ctx.live) && options.confirmedBy
           ? { confirmedBy: options.confirmedBy }
@@ -1061,9 +1155,7 @@ export class ConfigRegistryService {
           label: lever.label,
           before: c.before,
           after,
-          summary:
-            options.summary ??
-            `${lever.label} ${staged ? 'changed, waiting to go live' : 'updated'}`,
+          ...historyWords(options, fresh.live),
           reason: options.reason ?? null,
           costNote: c.field.costRaising ? costNote : null,
           state: staged ? ChangeState.WAITING : ChangeState.LIVE,
@@ -1186,6 +1278,7 @@ export class ConfigRegistryService {
       label: field.label,
       copilotNever: parts.find((p) => p.copilotNever)?.copilotNever ?? null,
       group: field.group,
+      leverGroup: leverGroupOf(field),
       value,
       version: versionOf(value),
       staged: live && parts.some((p) => isStagedField(p) || isOutsideStaged(p)),
@@ -1274,7 +1367,7 @@ export class ConfigRegistryService {
         userId,
         confirmedBy: 'undo',
         undoes: event.id,
-        summary: `Undid: ${event.summary}`,
+        prefix: 'undo',
         history: true,
       },
     );
@@ -1355,7 +1448,7 @@ export class ConfigRegistryService {
       label: event.label ?? 'Detail',
       before: event.after,
       after: event.before,
-      summary: `Undid: ${event.summary}`,
+      prefix: 'undo',
       undoes: event.id,
       detail: { kind: 'fact_correction_undone' },
     });
@@ -1422,7 +1515,7 @@ export class ConfigRegistryService {
           origin: event.origin,
           userId,
           confirmedBy: 'undo',
-          summary: `Undid: ${event.summary}`,
+          prefix: 'undo',
           history: true,
         },
       );
@@ -1485,7 +1578,15 @@ export class ConfigRegistryService {
     );
     return {
       // The undo's own History rows arrive through the change event; the toast reads this one.
-      event: { ...event, summary: `Undid: ${event.summary}` },
+      event: {
+        ...event,
+        summary: composeSummary({
+          ...event,
+          summary: withoutState(event.summary),
+          prefix: 'undo',
+          state: ChangeState.LIVE,
+        }),
+      },
       field: event.field ?? 'knowledge',
       label: event.label ?? 'Knowledge',
       before: event.after,
@@ -1595,8 +1696,6 @@ export class ConfigRegistryService {
         message: 'That change cannot be restored here.',
       });
     }
-    const day = new Date(event.at).toISOString().slice(0, 10);
-    const summary = `Restored ${labelNow(event.field, event.label ?? null) ?? event.field} to its value from ${day}`;
     // Good Bots phase 1: a row on a merged lever's field brings back every part of its group.
     const merge = familyOf(event.field);
     if (merge) {
@@ -1614,7 +1713,8 @@ export class ConfigRegistryService {
           origin: ChangeOrigin.FORM,
           userId,
           confirmedBy: 'restore',
-          summary,
+          prefix: 'restore',
+          restoredFrom: event.at,
           history: true,
         },
       );
@@ -1628,7 +1728,8 @@ export class ConfigRegistryService {
         origin: ChangeOrigin.FORM,
         userId,
         confirmedBy: 'restore',
-        summary,
+        prefix: 'restore',
+        restoredFrom: event.at,
         history: true,
       },
     );
@@ -1661,9 +1762,6 @@ export class ConfigRegistryService {
       label: 'Cost settings lock',
       before: !locked,
       after: locked,
-      summary: locked
-        ? 'Cost settings locked: only Authors can change them'
-        : 'Cost settings unlocked',
     });
     return { costLocked: locked };
   }
@@ -1723,14 +1821,18 @@ export class ConfigRegistryService {
       label,
       before: liveValue,
       after: value,
-      summary: options.summary ?? `${label} changed, waiting to go live`,
+      ...historyWords(options, true),
       reason: options.reason ?? null,
       costNote,
       state: ChangeState.WAITING,
       undoes: options.undoes ?? null,
       copilotMessageId: options.copilotMessageId ?? null,
       operationId: options.operationId ?? null,
-      detail: { held: 'outside_working_copy', ...(lever?.detail ?? {}) },
+      detail: {
+        held: 'outside_working_copy',
+        ...(options.via ? { via: options.via } : {}),
+        ...(lever?.detail ?? {}),
+      },
     });
     return {
       event,
@@ -1828,7 +1930,7 @@ export class ConfigRegistryService {
       label: labelNow(field.name, event.label ?? null) ?? field.label,
       before: event.after,
       after: liveValue,
-      summary: `Discarded: ${event.summary}`,
+      prefix: 'discard',
       state: ChangeState.DISCARDED,
       undoes: event.id,
     });
@@ -1914,8 +2016,7 @@ export class ConfigRegistryService {
       label: event.label,
       before: event.after,
       after: null,
-      // COPY: needs approval
-      summary: `Discarded: ${event.summary.replace(/,? waiting to go live$/i, '')}`,
+      prefix: 'discard',
       state: ChangeState.DISCARDED,
       undoes: event.id,
       detail: { kind: 'chunk_discarded', chunkId },
@@ -2126,6 +2227,7 @@ export class ConfigRegistryService {
       name: field.name,
       label: field.label,
       group: field.group,
+      leverGroup: leverGroupOf(field),
       value,
       version: versionOf(value),
       staged: live && (isStagedField(field) || isOutsideStaged(field)),
@@ -2138,6 +2240,41 @@ export class ConfigRegistryService {
       affectsAnswers: field.affectsAnswers,
       hint: field.hint ?? null,
       form: null,
+    };
+  }
+
+  /** Good Bots phase 2: what this bot may pick as its success measure, and its suggestion. */
+  private measureOptions(ctx: WorkingCopyContext): Promise<MeasureOptions> {
+    const chatbot = ctx.chatbot as Chatbot;
+    return measureOptionsFor(
+      (sql, params) => this.dataSource.query(sql, params),
+      {
+        id: chatbot.id,
+        purpose: purposeOf(ctx.draft.draftConfig ?? {}) ?? chatbot.purpose,
+        settings: chatbot.settings,
+      },
+    );
+  }
+
+  /**
+   * The success measure as the form and the copilot read it: the choices this bot is offered (and
+   * the one it has, if no longer offered), and, while none is set, the suggestion and why.
+   */
+  private async measureView(
+    view: ConfigFieldView,
+    ctx: WorkingCopyContext,
+  ): Promise<ConfigFieldView> {
+    const options = await this.measureOptions(ctx);
+    const choices = measureChoices(
+      options,
+      storedMeasure({ successMeasure: view.value }),
+    );
+    const unset = view.value === null || view.value === undefined;
+    return {
+      ...view,
+      hint: `${choices.map((c) => c.value).join(' | ')}, or null for the suggestion (${options.suggested})`,
+      form: [{ key: null, label: view.label, kind: 'choice', choices }],
+      suggested: unset ? { value: options.suggested, why: options.why } : null,
     };
   }
 
@@ -2319,6 +2456,12 @@ export function parseValue(field: ConfigFieldDef, value: unknown): unknown {
     case 'alwaysRead': {
       if (value === null) return null;
       const problem = alwaysReadProblem(value);
+      if (problem) throw refuse(problem);
+      return value;
+    }
+    // Good Bots phase 2: rated_helpful waits for feedback from people (phase 5).
+    case 'successMeasure': {
+      const problem = measureValueProblem(value);
       if (problem) throw refuse(problem);
       return value;
     }

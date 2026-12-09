@@ -157,8 +157,11 @@ const PieceSection: React.FC<{ piece: OldRoadmapPiece }> = ({ piece }) => {
               <VerdictMark verdict={criterion.verdict} />
               <div className="min-w-0 flex-auto">
                 <div className="text-[14px]">{criterion.label}</div>
-                {/* One line in the list; the full text is a hover away. */}
-                <div className="truncate text-xs text-typography-700" title={detail}>
+                {/* Up to three lines in the list; the full text is a hover away. */}
+                <div
+                  className="line-clamp-3 break-words text-xs text-typography-700"
+                  title={detail}
+                >
                   {detail}
                 </div>
                 {criterion.note && <div className="text-xs text-[#8e6a00]">{criterion.note}</div>}
@@ -527,16 +530,22 @@ const RunView: React.FC<{ runId: string; bring?: React.ReactNode }> = ({ runId, 
                       current ? "bg-[#edf5ff] shadow-[inset_3px_0_0_#0f62fe]" : "hover:bg-gray-100"
                     }`}
                   >
-                    <span className="flex w-full items-center gap-2">
+                    <span className="flex w-full items-start gap-2">
                       <span
-                        className={`min-w-0 flex-auto truncate text-[14px] ${current ? "font-medium" : ""}`}
+                        className={`line-clamp-3 min-w-0 flex-auto break-words text-[14px] ${current ? "font-medium" : ""}`}
+                        title={item.title}
                       >
                         {item.title}
                       </span>
                       {item.leftOut && <Tag className={landingTone.closed}>{c.leftOutTag}</Tag>}
                       <LandingTag landing={item.effectiveLanding} />
                     </span>
-                    <span className="truncate text-xs text-typography-700">{listDetail(item)}</span>
+                    <span
+                      className="line-clamp-3 break-words text-xs text-typography-700"
+                      title={listDetail(item)}
+                    >
+                      {listDetail(item)}
+                    </span>
                   </button>
                 </li>
               );
@@ -735,6 +744,13 @@ export const OldRoadmap: React.FC<{ canEdit: boolean; cap?: number }> = ({ canEd
     }
   };
 
+  // A dry run to review comes before any copy (audit #8): until one has finished, "Bring them
+  // over" isn't offered and its panel's "Review the dry run below" has nothing to point at. Once
+  // anything was brought over, the panel stays so it can be refreshed.
+  const reviewable = (runs ?? []).some(run => run.status !== "running" && run.status !== "failed");
+  const showImport =
+    !!importState && (!!importState.imported || !!importState.latest || reviewable);
+
   let body: React.ReactNode;
   if (!canEdit) {
     body = (
@@ -770,7 +786,11 @@ export const OldRoadmap: React.FC<{ canEdit: boolean; cap?: number }> = ({ canEd
     // Before the first copy, the dry run's own bar carries "Bring them over"; after, the panel's
     // Refresh does.
     const firstBring =
-      importState && !importState.imported && importState.latest?.status !== "running" ? (
+      importState &&
+      !importState.imported &&
+      importState.latest?.status !== "running" &&
+      runs[0].status !== "running" &&
+      runs[0].status !== "failed" ? (
         <Button kind="primary" onClick={onImport} disabled={importing}>
           {c.bringOverButton}
         </Button>
@@ -790,7 +810,7 @@ export const OldRoadmap: React.FC<{ canEdit: boolean; cap?: number }> = ({ canEd
         )}
       </div>
       <p className="m-0 text-[14px] leading-normal text-typography-700">{c.intro}</p>
-      {canEdit && importState && (
+      {canEdit && showImport && importState && (
         <ImportPanel state={importState} onStart={onImport} starting={importing} />
       )}
       {body}

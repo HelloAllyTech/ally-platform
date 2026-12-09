@@ -332,6 +332,30 @@ describe('BotDraftPublishService', () => {
       expect(input.changes.map((c) => c.field)).not.toContain('languages');
     });
 
+    it('checks the exact answers it starts with: they are sent word for word', async () => {
+      const safety = {
+        check: jest.fn(async () => ({ ok: true, warnings: [] })),
+      };
+      const h = harness({
+        safety,
+        ownerTextCheck: true,
+        exactAnswers: [
+          {
+            id: 'ea_1',
+            question: 'When are you open?',
+            wordings: [],
+            answers: { en: 'Monday to Friday, 9 to 5.' },
+            on: true,
+          },
+        ],
+      });
+      await h.publish({ access: 'organisation' });
+      const input = (
+        safety.check.mock.calls as unknown as unknown[][]
+      )[0][0] as { changes: { field: string }[] };
+      expect(input.changes.map((c) => c.field)).toContain('exactAnswers');
+    });
+
     it('refuses before anything is written, failing closed', async () => {
       const safety = { check: jest.fn(async () => refused) };
       const h = harness({ safety, ownerTextCheck: true });

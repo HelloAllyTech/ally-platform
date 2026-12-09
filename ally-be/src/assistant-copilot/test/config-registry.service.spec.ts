@@ -19,6 +19,7 @@ import {
 import { AssistantCopilotConfirmService } from '../service/assistant-copilot-confirm.service';
 import { AssistantCopilotToolsService } from '../service/assistant-copilot-tools.service';
 import { configField } from '../config/config-fields';
+import { summaryOfInput } from '../service/change-event.service';
 import { DEFAULT_WHATSAPP_SETTINGS } from '../../whatsapp/type/whatsapp-settings.type';
 import {
   ChangeActor,
@@ -105,7 +106,13 @@ function setup(
   };
   const changes = {
     record: jest.fn(async (input) => {
-      const event = { id: `e${events.length + 1}`, at: new Date(), ...input };
+      // As the store does: the summary is said in words (`summaryOfInput`).
+      const event = {
+        id: `e${events.length + 1}`,
+        at: new Date(),
+        ...input,
+        summary: summaryOfInput(input),
+      };
       events.push(event);
       return event;
     }),
@@ -457,7 +464,7 @@ describe('ConfigRegistryService', () => {
       'op1',
       'op-undo',
     );
-    expect(result.event.summary).toBe('Undid: Added a passage');
+    expect(result.event.summary).toBe('Undid: Added a passage: “x”. Live now.');
     // A source operation has no Undo here.
     t.events.push({
       id: 'k2',
@@ -494,7 +501,7 @@ describe('ConfigRegistryService', () => {
       'op-back',
     );
     expect(result.event.summary).toBe(
-      'Undid: Switched to the reorganised knowledge',
+      'Undid: Switched to the reorganised knowledge. Live now.',
     );
   });
 
@@ -716,7 +723,10 @@ describe('ConfigRegistryService', () => {
 
     const restored = await t.service.restore('bot', first.event.id, 5);
     expect(t.draftConfig.tone).toBe('formal');
-    expect(restored.event.summary).toMatch(/Restored How it sounds/);
+    // History in plain words: the day it brings back, and from what to what.
+    expect(restored.event.summary).toMatch(
+      /^Restored from \d+ \w+ \d{4}: How it sounds: Friendly → Formal\.$/,
+    );
 
     const undone = await t.service.undo('bot', restored.event.id, 5);
     expect(t.draftConfig.tone).toBe('friendly');
@@ -1100,7 +1110,8 @@ describe('ConfigRegistryService: who may loosen safety, and who confirms', () =>
         area: ChangeArea.KNOWLEDGE,
         state: ChangeState.DISCARDED,
         undoes: 'k1',
-        summary: 'Discarded: Added a passage',
+        summary:
+          'Discarded: Added a passage: “Parking is free.” Never went live.',
         before: { text: 'Parking is free.' },
         after: null,
       });
@@ -1271,6 +1282,40 @@ describe('ConfigRegistryService: merged levers (Good Bots phase 1)', () => {
       expect.objectContaining({ key: 'whatsapp', kind: 'choice' }),
       expect.objectContaining({ key: 'chatPage', kind: 'choice' }),
     ]);
+  });
+
+  it('carries the eight groups in order, and each field’s lever group (phase 2)', async () => {
+    const t = setup();
+    homeStore(t, {});
+    const snap = await t.service.snapshot('bot', 5);
+    expect(snap.groups.map((g) => g.id)).toEqual([
+      'about',
+      'knowledge',
+      'answers',
+      'conversations',
+      'actions',
+      'safety_privacy',
+      'channels',
+      'running',
+    ]);
+    expect(snap.groups[0]).toEqual({
+      id: 'about',
+      label: 'About the bot',
+      question: 'Who is it, and who is it for?',
+    });
+    const groupOf = (name: string) =>
+      snap.fields.find((f) => f.name === name)?.leverGroup;
+    // A merged lever (read through `leverView`) and a plain field.
+    expect(groupOf('name')).toBe('about');
+    expect(groupOf('handover')).toBe('actions');
+    expect(groupOf('memory')).toBe('safety_privacy');
+    expect(groupOf('introduction')).toBe('about');
+    expect(groupOf('prechat')).toBe('conversations');
+    // The registry's own group stays for an admin that predates the eight.
+    expect(snap.fields.find((f) => f.name === 'prechat')?.group).toBe(
+      'channels',
+    );
+    expect(snap.fields.every((f) => Boolean(f.leverGroup))).toBe(true);
   });
 
   it('refuses a fresh write to a retired field, naming the lever', async () => {
@@ -1894,6 +1939,27 @@ describe('owner-text check on a change the copilot proposed (Good Bots phase 2)'
     );
   });
 
+  it('checks an approved exact answer, which is sent word for word', async () => {
+    const check = passes();
+    const t = setup({ ownerTextCheck: check, copilotTextCheckOn: true });
+    const list = [
+      {
+        id: 'ea_1',
+        question: 'When are you open?',
+        wordings: [],
+        answers: { en: 'Monday to Friday, 9 to 5.' },
+        on: true,
+        origin: 'copilot',
+      },
+    ];
+    await t.service.write('bot', 'exactAnswers', list, copilot);
+    expect(check.check).toHaveBeenCalledWith(
+      expect.objectContaining({
+        changes: [expect.objectContaining({ field: 'exactAnswers' })],
+      }),
+    );
+  });
+
   it('refuses unsafe text: 422, nothing written, no History row', async () => {
     const check = {
       check: jest.fn(async () => ({
@@ -1954,5 +2020,129 @@ describe('owner-text check on a change the copilot proposed (Good Bots phase 2)'
     await t.service.write('bot', 'instructions', 'Answer in Hindi.', copilot);
     expect(check.check).not.toHaveBeenCalled();
     expect(t.workingCopy.editField).toHaveBeenCalled();
+  });
+});
+
+/**
+ * Good Bots phase 2: the success measure, a setting like any other (written to the chatbot's
+ * settings, held for Apply on a live bot, proposed first by the copilot), whose choices and
+ * suggestion are the bot's own.
+ */
+describe('ConfigRegistryService: the success measure', () => {
+  /** A bot with a bookings list it may add to, when `lists` is true. */
+  const withLists = (t: ReturnType<typeof setup>, lists: boolean) => {
+    t.chatbot.settings = lists
+      ? { abilities: { create_bookings: 'do_it' } }
+      : {};
+    (
+      t.service as unknown as { dataSource: { query: jest.Mock } }
+    ).dataSource.query.mockImplementation(async (sql: string) =>
+      lists && sql.includes('FROM collections') ? [{ key: 'bookings' }] : [],
+    );
+  };
+  const measureOf = async (t: ReturnType<typeof setup>) =>
+    (await t.service.snapshot('bot', 5)).fields.find(
+      (f) => f.name === 'successMeasure',
+    )!;
+
+  it('offers answered alone and shows it as suggested while nothing is set', async () => {
+    const t = setup();
+    withLists(t, false);
+    expect(await measureOf(t)).toMatchObject({
+      value: null,
+      group: 'settings',
+      confirm: false,
+      form: [
+        {
+          key: null,
+          kind: 'choice',
+          choices: [{ value: 'answered', label: 'Answered' }],
+        },
+      ],
+      suggested: { value: 'answered', why: 'It answers questions.' },
+      hint: 'answered, or null for the suggestion (answered)',
+    });
+  });
+
+  it('offers and suggests booked to a bot with a list it can add to', async () => {
+    const t = setup();
+    withLists(t, true);
+    const field = await measureOf(t);
+    expect(field.form?.[0].choices?.map((c) => c.value)).toEqual([
+      'answered',
+      'booked',
+    ]);
+    expect(field.suggested).toMatchObject({ value: 'booked' });
+  });
+
+  it('refuses rated helpful with a plain reason, and booked without a list', async () => {
+    const t = setup();
+    withLists(t, false);
+    await expect(
+      t.service.write('bot', 'successMeasure', 'rated_helpful', person),
+    ).rejects.toMatchObject({
+      response: {
+        errorCode: 'invalid_value',
+        message: expect.stringMatching(/feedback|Was this helpful/),
+      },
+    });
+    await expect(
+      t.service.write('bot', 'successMeasure', 'booked', person),
+    ).rejects.toMatchObject({
+      response: { message: expect.stringMatching(/list/) },
+    });
+    expect(t.settings.updateChatbotSettings).not.toHaveBeenCalled();
+  });
+
+  it('writes a measure to the settings, after which it is no longer suggested', async () => {
+    const t = setup();
+    withLists(t, true);
+    const result = await t.service.write(
+      'bot',
+      'successMeasure',
+      'booked',
+      person,
+    );
+    expect(result).toMatchObject({ before: null, after: 'booked' });
+    expect(t.settings.updateChatbotSettings).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ successMeasure: 'booked' }),
+      { byOwner: true },
+    );
+    expect(await measureOf(t)).toMatchObject({
+      value: 'booked',
+      suggested: null,
+    });
+  });
+
+  it('applies at once on a live bot: it reaches no one, only the Scorecard', async () => {
+    const t = setup({ live: true });
+    withLists(t, false);
+    const result = await t.service.write(
+      'bot',
+      'successMeasure',
+      'answered',
+      person,
+    );
+    expect(result.staged).toBeFalsy();
+    expect(t.settings.updateChatbotSettings).toHaveBeenCalled();
+    expect(t.events[0]).toMatchObject({ field: 'successMeasure' });
+    expect(t.events[0].state).not.toBe(ChangeState.WAITING);
+  });
+
+  it('is proposed first by the copilot, on a change card', async () => {
+    const t = setup();
+    withLists(t, false);
+    const error = await t.service
+      .write('bot', 'successMeasure', 'answered', proposal)
+      .catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ConfirmRequired);
+    expect((error as ConfirmRequired).kind).toBe('change');
+    // Never a card for a measure it isn't offered.
+    await expect(
+      t.service.write('bot', 'successMeasure', 'session_finished', proposal),
+    ).rejects.toMatchObject({
+      response: { errorCode: 'invalid_value' },
+    });
   });
 });

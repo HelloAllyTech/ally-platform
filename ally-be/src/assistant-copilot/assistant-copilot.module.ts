@@ -40,6 +40,7 @@ import { AssistantCopilotActionsService } from './service/assistant-copilot-acti
 import { TemplateUpgradeController } from './upgrade/template-upgrade.controller';
 import { SessionScriptController } from './session/session-script.controller';
 import { TemplateUpgradeService } from './upgrade/template-upgrade.service';
+import { CopilotEvalModule } from './eval/copilot-eval.module';
 
 /**
  * The assistant copilot (assistant book plan, P4): one saved copilot per assistant, the config
@@ -65,6 +66,8 @@ import { TemplateUpgradeService } from './upgrade/template-upgrade.service';
     PromptModule,
     // Assistant book P8: knowledge Undo from the History, and the copilot's knowledge tools (K10).
     KnowledgeBaseModule,
+    // Good Bots phase 2: the copilot's evaluation set and the gate on its prompts.
+    CopilotEvalModule,
   ],
   controllers: [
     AssistantCopilotController,
