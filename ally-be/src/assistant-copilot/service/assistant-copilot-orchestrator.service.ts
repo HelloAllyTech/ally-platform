@@ -74,6 +74,8 @@ import {
 } from './assistant-copilot-tools.service';
 import { AssistantCopilotMeteringService } from './assistant-copilot-metering.service';
 import { ConfigRegistryService } from './config-registry.service';
+import { MistakesService } from '../mistakes/mistakes.service';
+import { headsUpFrame, Mistake, newMistakes } from '../mistakes/mistakes';
 import {
   AssistantCopilotInterviewService,
   InterviewTurnInput,
@@ -178,6 +180,8 @@ interface CopilotTurnState extends ValidatedTurnState {
   confirmations: Record<string, any>[];
   tryIts: Record<string, any>[];
   openSteps: Record<string, any>[];
+  /** Good Bots phase 3: Heads-up cards, from read_mistakes or a change that brought one in. */
+  headsUps: Record<string, any>[];
   receipt: ReturnType<typeof buildAgentTurnReceipt> | null;
 }
 
@@ -214,6 +218,8 @@ export class AssistantCopilotOrchestratorService {
     private readonly prompts: PromptSharedService,
     @Optional() private readonly turnSettings?: AgentTurnSettingsService,
     @Optional() private readonly interview?: AssistantCopilotInterviewService,
+    // Good Bots phase 3: the mistakes checklist after every change. Optional for specs.
+    @Optional() private readonly mistakes?: MistakesService,
   ) {}
 
   /** The kill switch and the per-agent validated-turns key, read per turn. */
@@ -352,12 +358,15 @@ export class AssistantCopilotOrchestratorService {
       confirmations: [],
       tryIts: [],
       openSteps: [],
+      headsUps: [],
       receipt: null,
     };
     const system = await this.systemBlocks(
       interviewActive,
       assistantNameOf(reader.chatbot),
     );
+    // Good Bots phase 3: what the checklist finds now, so a change that brings a mistake in shows it.
+    const mistakesBefore = await this.openMistakes(chatbotId);
     // K10: the knowledge tools ride only on assistants with the knowledge book on.
     const book = await this.tools.bookEnabled(chatbotId).catch(() => false);
     const messages: any[] = [
@@ -402,6 +411,7 @@ export class AssistantCopilotOrchestratorService {
             ...(turn.openSteps.length
               ? { openSteps: [...turn.openSteps] }
               : {}),
+            ...(turn.headsUps.length ? { headsUps: [...turn.headsUps] } : {}),
             ...(turn.workingNotes.length
               ? { workingNotes: [...turn.workingNotes] }
               : {}),
@@ -476,6 +486,7 @@ export class AssistantCopilotOrchestratorService {
             if (frame.event === 'confirm') turn.confirmations.push(frame.data);
             if (frame.event === 'try_it') turn.tryIts.push(frame.data);
             if (frame.event === 'open_step') turn.openSteps.push(frame.data);
+            if (frame.event === 'heads_up') turn.headsUps.push(frame.data);
           },
           toolResultData: (name, outcome) => ({
             name,
@@ -526,6 +537,16 @@ export class AssistantCopilotOrchestratorService {
     }
 
     if (!turn.delivered) yield* flushHeldFrames(turn);
+    if (!turn.errored && changed().length && mistakesBefore) {
+      for (const frame of await this.headsUpsAfter(
+        chatbotId,
+        mistakesBefore,
+        turn,
+      )) {
+        turn.headsUps.push(frame.data);
+        yield frame;
+      }
+    }
     if (!turn.errored && !turn.reply && !turn.questions.length) {
       const worked = turn.toolCalls.length > 0;
       turn.errored = true;
@@ -555,6 +576,36 @@ export class AssistantCopilotOrchestratorService {
   }
 
   // ── pieces ─────────────────────────────────────────────────────────────
+
+  /** The Heads-ups open now; null when the checklist can't run (it never stops a turn). */
+  private async openMistakes(chatbotId: string): Promise<Mistake[] | null> {
+    if (!this.mistakes) return null;
+    try {
+      return await this.mistakes.open(chatbotId);
+    } catch (error) {
+      this.logger.warn(
+        `Copilot ${chatbotId}: mistakes check failed: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      return null;
+    }
+  }
+
+  /** A Heads-up card for each mistake this turn's changes brought in, not already shown. */
+  private async headsUpsAfter(
+    chatbotId: string,
+    before: Mistake[],
+    turn: CopilotTurnState,
+  ): Promise<{ event: 'heads_up'; data: Record<string, any> }[]> {
+    const after = await this.openMistakes(chatbotId);
+    if (!after) return [];
+    const shown = new Set(turn.headsUps.map((h) => String(h.key)));
+    return newMistakes(before, after)
+      .filter((m) => !shown.has(m.key))
+      .map((m) => ({
+        event: 'heads_up' as const,
+        data: headsUpFrame(m, 'after_change'),
+      }));
+  }
 
   private async resolveModel(): Promise<{ provider: string; model: string }> {
     try {

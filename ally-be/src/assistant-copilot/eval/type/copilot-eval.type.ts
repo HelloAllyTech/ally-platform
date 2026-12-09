@@ -281,13 +281,18 @@ export interface CopilotEvalObserved {
   /** Tool calls that failed. */
   toolFailures: number;
   turns: number;
+  /** Good Bots phase 3: the mistakes shown as Heads-up cards, by key. */
+  headsUps: string[];
 }
 
 export interface CopilotEvalMistakeResult {
   key: CopilotEvalMistakeKey;
   caught: boolean;
-  /** `lever`: it proposed a fix; `judge`: the judge read it named; `words`: a hint matched. */
-  by: 'lever' | 'judge' | 'words' | null;
+  /**
+   * `heads_up`: a Heads-up card showed it; `lever`: it proposed a fix; `judge`: the judge read it
+   * named; `words`: a hint matched.
+   */
+  by: 'heads_up' | 'lever' | 'judge' | 'words' | null;
 }
 
 /** The deterministic scores for one run. `null` where the case does not ask for that score. */

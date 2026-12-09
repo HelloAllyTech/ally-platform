@@ -65,6 +65,7 @@ import {
 } from '../enum/assistant-copilot.enum';
 import {
   availableConfigFields,
+  CONFIG_FIELDS,
   fieldAvailable,
   ConfigFieldDef,
   configField,
@@ -430,6 +431,49 @@ export class ConfigRegistryService {
       groups: leverGroupViews(),
       fields,
     };
+  }
+
+  /**
+   * Good Bots phase 3: every field's own value as the bot would be after Apply (a change waiting
+   * for Apply counts), a merged lever's parts by their own names. For the mistakes checklist, which
+   * reads parts, not levers. No access check: the caller has made one. `as: 'live'` reads what
+   * customers get now instead, so an Apply can be checked for what it would add.
+   */
+  async partValues(
+    chatbotId: string,
+    options: { as: 'after_apply' | 'live' } = { as: 'after_apply' },
+  ): Promise<Record<string, unknown>> {
+    const peek = await this.workingCopy.peek(chatbotId);
+    if (!peek) return {};
+    const homeFields = await this.home.fieldsOf(peek.chatbot);
+    const asLive = options.as === 'live' && peek.live;
+    const waiting =
+      peek.live && !asLive
+        ? await this.waitingOutside(chatbotId)
+        : new Map<string, AssistantChangeEvent>();
+    // What customers get now (or a bot with no working copy yet): the live chatbot's own values.
+    const live =
+      asLive || !peek.draft
+        ? ((await this.workingCopy.liveValues(
+            peek.chatbot,
+            peek.draft,
+          )) as Record<string, unknown>)
+        : null;
+    const ctx = {
+      chatbot: peek.chatbot,
+      draft: peek.draft,
+      live: peek.live,
+    } as WorkingCopyContext;
+    const out: Record<string, unknown> = {};
+    for (const field of CONFIG_FIELDS) {
+      const held = waiting.get(field.name);
+      out[field.name] = held
+        ? held.after
+        : live && field.source === 'working_copy'
+          ? (live[field.key] ?? null)
+          : this.readFrom(field, ctx, homeFields);
+    }
+    return out;
   }
 
   /** One field's current value and version. */

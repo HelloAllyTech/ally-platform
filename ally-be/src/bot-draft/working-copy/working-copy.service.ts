@@ -48,6 +48,7 @@ import { ChatbotDocument } from '../../chatbot/entity/chatbot-document.entity';
 import {
   ChatbotCapability,
   ChatbotMemberRole,
+  ChatbotStatus,
 } from '../../chatbot/enum/chatbot.enum';
 import { ChatbotAccessService } from '../../chatbot/service/chatbot-access.service';
 import type { ChatbotTestOverride } from '../../chatbot/service/chatbot.service';
@@ -249,6 +250,28 @@ export class WorkingCopyService {
   }
 
   // ── reading ────────────────────────────────────────────────────────────
+
+  /**
+   * Good Bots phase 3: the chatbot and its working copy for a read that writes nothing and checks no
+   * access: the mistakes checklist, which the go-live gate runs for any caller (a viewer reading the
+   * checklist, a background job). The caller has checked access where one is needed.
+   */
+  async peek(chatbotId: string): Promise<{
+    chatbot: Chatbot;
+    draft: BotDraftEntity | null;
+    live: boolean;
+  } | null> {
+    const chatbot = await this.chatbots.findOne({ where: { id: chatbotId } });
+    if (!chatbot) return null;
+    const draft = await this.drafts.peekWorkingCopy(chatbotId);
+    return {
+      chatbot,
+      draft,
+      live: draft
+        ? WorkingCopyService.isLive(draft, chatbot)
+        : chatbot.status !== ChatbotStatus.DRAFT,
+    };
+  }
 
   /**
    * The live chatbot's staged fields, as the working copy holds them. `draft` gives the Owner notes

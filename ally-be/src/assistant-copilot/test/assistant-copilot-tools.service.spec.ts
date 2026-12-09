@@ -282,3 +282,81 @@ describe('set_exact_answer (OX1 §3)', () => {
     expect(t.registry.write).not.toHaveBeenCalled();
   });
 });
+
+// Good Bots phase 3: the mistakes checklist as a copilot tool.
+describe('read_mistakes', () => {
+  const withMistakes = (found: unknown[] | null) =>
+    new AssistantCopilotToolsService(
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      found ? ({ open: jest.fn(async () => found) } as never) : undefined,
+    );
+  const mistake = {
+    key: 'no_knowledge',
+    what: 'It has nothing to answer from',
+    why: 'It can only say it doesn’t know.',
+    fix: 'Add a document or a website.',
+    lever: 'documents_and_websites',
+    blocking: false,
+    left: null,
+  };
+
+  it('shows each finding as a Heads-up card and tells the model in one line', async () => {
+    const outcome = await withMistakes([mistake]).execute(
+      'read_mistakes',
+      {},
+      ctx(),
+    );
+    expect(outcome.modelResult).toEqual({
+      ok: true,
+      mistakes: [
+        {
+          key: 'no_knowledge',
+          what: mistake.what,
+          blocking: false,
+          fix: mistake.fix,
+        },
+      ],
+    });
+    expect(outcome.events).toEqual([
+      {
+        event: 'heads_up',
+        data: expect.objectContaining({
+          key: 'no_knowledge',
+          source: 'look_over',
+        }),
+      },
+    ]);
+    expect(outcome.summary).toBe('Found one thing to look at');
+  });
+
+  it('says none were found', async () => {
+    const outcome = await withMistakes([]).execute('read_mistakes', {}, ctx());
+    expect(outcome.modelResult).toMatchObject({
+      ok: true,
+      mistakes: [],
+      note: 'No common mistakes found.',
+    });
+    expect(outcome.events).toEqual([]);
+  });
+
+  it('is offered only when the checklist is there', () => {
+    const names = (s: AssistantCopilotToolsService) =>
+      s.definitions({ interview: false }).map((d) => d.name);
+    expect(names(withMistakes([]))).toContain('read_mistakes');
+    expect(names(withMistakes(null))).not.toContain('read_mistakes');
+  });
+});

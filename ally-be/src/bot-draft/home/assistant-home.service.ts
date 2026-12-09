@@ -905,6 +905,16 @@ export class AssistantHomeService {
     }
   }
 
+  /** Good Bots phase 3: every home field's value, read without an access check (the caller made one). */
+  async fieldsOf(
+    chatbot: Chatbot,
+  ): Promise<Record<string, { value: unknown; version: string }>> {
+    return readAll(await this.state(chatbot)) as Record<
+      string,
+      { value: unknown; version: string }
+    >;
+  }
+
   private async state(chatbot: Chatbot): Promise<HomeState> {
     return stateOf(chatbot, await this.pages.view(chatbot));
   }

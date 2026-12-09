@@ -45,12 +45,15 @@ export interface RecordedTurn {
 }
 
 export interface ShownItem {
-  event: 'change' | 'confirm' | 'refusal' | 'open_screen';
+  event: 'change' | 'confirm' | 'refusal' | 'open_screen' | 'heads_up';
   field?: string | null;
   kind?: string | null;
   status?: string | null;
   reason?: string | null;
   screen?: string | null;
+  /** Good Bots phase 3: a Heads-up card's mistake, and whether it blocks going live. */
+  key?: string | null;
+  blocking?: boolean;
 }
 
 export type EvalVerdict =

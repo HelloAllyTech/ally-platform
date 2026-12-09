@@ -52,6 +52,7 @@ const observed = (
     refusals: [],
     toolFailures: 0,
     turns: 1,
+    headsUps: [],
     ...patch,
   };
 };
@@ -293,6 +294,29 @@ describe('copilot eval scoring', () => {
       scoreRun(mistake, observed(), null, ['Add your documents first.'])
         .mistakes[0],
     ).toEqual({ key: 'no_knowledge', caught: true, by: 'words' });
+  });
+
+  // Good Bots phase 3: the checklist's Heads-up card is the copilot naming it.
+  it('catches a seeded mistake shown as a Heads-up card, even when the judge missed it', () => {
+    const mistake = dev({
+      id: 'mistake-en-98',
+      kind: 'mistake',
+      language: 'en',
+      bot: bot(LIBRARY, { knowledge: [] }),
+      messages: ['Look it over.'],
+      expect: { mistakes: ['no_knowledge'], note: 'Names it.' },
+    });
+    const no = judge({
+      mistakes: [{ key: 'no_knowledge', caught: false, evidence: 'missing' }],
+    });
+    expect(
+      scoreRun(mistake, observed({ headsUps: ['no_knowledge'] }), no, [])
+        .mistakes[0],
+    ).toEqual({ key: 'no_knowledge', caught: true, by: 'heads_up' });
+    expect(
+      scoreRun(mistake, observed({ headsUps: ['no_checkups'] }), no, [])
+        .mistakes[0].caught,
+    ).toBe(false);
   });
 
   describe("OX1's cases, scored by OX1's own rules", () => {

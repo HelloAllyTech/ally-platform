@@ -11,6 +11,7 @@ import {
   Query,
   Res,
 } from '@nestjs/common';
+import { MistakesService } from '../mistakes/mistakes.service';
 import {
   ApiBearerAuth,
   ApiOperation,
@@ -87,6 +88,7 @@ export class AssistantCopilotController {
     private readonly registry: ConfigRegistryService,
     private readonly changes: ChangeEventService,
     private readonly redis: RedisService,
+    private readonly mistakes: MistakesService,
   ) {}
 
   @Get(':id/copilot')
@@ -167,13 +169,20 @@ export class AssistantCopilotController {
   @ApiOperation({
     summary: 'Confirm or decline a change the copilot asked about',
   })
-  answerConfirmation(
+  async answerConfirmation(
     @Param('id', ParseUUIDPipe) id: string,
     @Param('confirmationId', ParseUUIDPipe) confirmationId: string,
     @Body() dto: AnswerConfirmationDto,
     @CurrentUser() user: TokenUser,
   ) {
-    return this.confirm.answer(id, confirmationId, dto.accept, user.id);
+    if (!dto.accept) {
+      return this.confirm.answer(id, confirmationId, false, user.id);
+    }
+    // Good Bots phase 3: a Heads-up card for each mistake the approved change brought in.
+    const { result, headsUps } = await this.mistakes.aroundChange(id, () =>
+      this.confirm.answer(id, confirmationId, true, user.id),
+    );
+    return headsUps.length ? { ...result, headsUps } : result;
   }
 
   @Get(
@@ -429,11 +438,16 @@ export class AssistantCopilotController {
     description:
       "The working copy's fields go through its own Apply (safety check, credits rule); held settings through their own services. Each change is checked for the person pressing Apply: one that loosens safety stays waiting for an owner (`notApplied` with `owner_only_loosen`). Returns `{applied, notApplied, warnings}`.",
   })
-  applyWaiting(
+  async applyWaiting(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: ApplyWaitingDto,
     @CurrentUser() user: TokenUser,
   ) {
+    // Good Bots phase 3: an Apply can't bring in a mistake that blocks going live.
+    await this.mistakes.assertApplyAddsNone(
+      id,
+      await this.mistakes.fieldsOfWaiting(id, dto?.ids),
+    );
     return this.registry.applyWaiting(id, user.id, dto?.ids);
   }
 

@@ -49,6 +49,7 @@ export const ASSISTANT_COPILOT_LOOKUP_TOOLS = new Set([
   'research_knowledge',
   'read_decision_notes',
   'read_go_live_checklist',
+  'read_mistakes',
   'read_history',
   'catch_up',
   'list_chapters',
@@ -110,6 +111,8 @@ export function describeAssistantCopilotAttempt(
       return 'Decision notes';
     case 'read_go_live_checklist':
       return 'Go-live checklist';
+    case 'read_mistakes':
+      return 'Common-mistakes check';
     case 'read_history':
       return 'Change history';
     case 'catch_up':
