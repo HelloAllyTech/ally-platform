@@ -24,7 +24,6 @@ import {
   useUpdateHubTagMutation,
 } from "@api/productHub";
 
-import { ComingSoonTag } from "../ComingSoon";
 import { decisionLabel, hubCopy, personName, roleLabel } from "../copy";
 import { keyFromName, runHubSave } from "./feedback";
 
@@ -495,10 +494,6 @@ const ExpertiseSection: React.FC<{
               <th className="px-5 py-2.5 font-semibold">{p.columns.person}</th>
               <th className="px-3 py-2.5 font-semibold">{p.columns.expertise}</th>
               <th className="px-3 py-2.5 font-semibold">{p.columns.areas}</th>
-              <th className="whitespace-nowrap px-3 py-2.5 font-semibold">
-                {p.columns.openQuestions}
-              </th>
-              <th className="whitespace-nowrap px-3 py-2.5 font-semibold">{p.columns.leading}</th>
               {!readOnly && (
                 <th className="px-3 py-2.5 pr-5">
                   <span className="sr-only">{p.edit}</span>
@@ -509,7 +504,7 @@ const ExpertiseSection: React.FC<{
           <tbody>
             {shown.length === 0 && (
               <tr className="border-t border-border-light">
-                <td colSpan={6} className="px-5 py-4 text-typography-700">
+                <td colSpan={4} className="px-5 py-4 text-typography-700">
                   {filterTag ? p.noPeopleForTag(filterTag.name) : p.noPeople}
                 </td>
               </tr>
@@ -532,13 +527,6 @@ const ExpertiseSection: React.FC<{
                   </td>
                   <td className="max-w-[220px] overflow-hidden text-ellipsis whitespace-nowrap px-3 py-3 text-typography-700">
                     {areas.length ? areas.join(", ") : p.everyArea}
-                  </td>
-                  {/* No per-person counts from ally-be yet: the tag sits where each number goes. */}
-                  <td className="px-3 py-3" aria-disabled>
-                    <ComingSoonTag />
-                  </td>
-                  <td className="px-3 py-3" aria-disabled>
-                    <ComingSoonTag />
                   </td>
                   {!readOnly && (
                     <td className="whitespace-nowrap px-3 py-2 pr-5 text-right">

@@ -13,7 +13,6 @@ import {
   useNotSureHeldQuestionMutation,
 } from "@api/productHubNeedsYou";
 
-import { ComingSoonTag } from "../ComingSoon";
 import { needsYouCopy as c } from "../copy";
 import { DecisionView } from "./DecisionView";
 import { NeedsOverview } from "./NeedsOverview";
@@ -360,13 +359,6 @@ const CardSoFar: React.FC<{ item: HubNeedsYouItem }> = ({ item }) => (
       <h2 className="m-0 flex-1 whitespace-nowrap text-[14px] font-semibold text-typography-900">
         {c.cardSoFar}
       </h2>
-      {/* Only the idea's owner can open it today; a read-only view for whoever holds a card isn't built. */}
-      <span
-        aria-disabled
-        className="flex items-center gap-1.5 whitespace-nowrap text-[13px] text-[#8d8d8d]"
-      >
-        {c.openIdea} <ComingSoonTag />
-      </span>
     </div>
     {item.piece && (
       <div className="flex flex-col border-t border-border-light">
@@ -422,17 +414,5 @@ const CardSoFar: React.FC<{ item: HubNeedsYouItem }> = ({ item }) => (
         ))}
       </div>
     )}
-    {/* Board: "Evidence (6)" and "Answers so far (11)" links. No reader for them here yet. */}
-    <div
-      aria-disabled
-      className="flex flex-wrap items-center gap-4 border-0 border-t border-solid border-border-light px-4 py-2.5 text-[13px] text-[#8d8d8d]"
-    >
-      <span className="flex items-center gap-1.5">
-        {c.evidence} <ComingSoonTag />
-      </span>
-      <span className="flex items-center gap-1.5">
-        {c.answersSoFar} <ComingSoonTag />
-      </span>
-    </div>
   </aside>
 );

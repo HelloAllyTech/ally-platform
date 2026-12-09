@@ -6,7 +6,6 @@ import { InlineLoading } from "@ally-ui-mono/ui-shared";
 import type { HubCaptureResult, HubIdea } from "@api/productHubIdeas";
 import { useGetHubPassPeopleQuery } from "@api/productHubNeedsYou";
 
-import { ComingSoonTag } from "../ComingSoon";
 import { homeCopy as c, interviewCopy } from "../copy";
 import { hubPath } from "../hubRoutes";
 import { QuestionCard, checksLeft, useInterview } from "./IdeaInterview";
@@ -96,14 +95,6 @@ export const FirstReply: React.FC<{
               </ul>
             )}
             <SimilarIdeas ideaId={idea.id} similar={similar} />
-            {/* The board's analytics and support-inbox findings: those sources aren't connected. */}
-            <p
-              aria-disabled
-              className="m-0 flex items-center gap-1.5 text-[13px] text-[#8d8d8d]"
-              data-testid="found-coming-soon"
-            >
-              {c.foundSoon} <ComingSoonTag />
-            </p>
           </div>
         )}
         {people.length > 0 && (

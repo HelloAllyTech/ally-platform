@@ -8,7 +8,6 @@ import {
   useGetHubOpportunityQuery,
 } from "@api/productHubRoadmap";
 
-import { ComingSoonTag } from "../ComingSoon";
 import { roadmapCopy as c, shortDate } from "../copy";
 import { hubPath } from "../hubRoutes";
 import { linkButton } from "./OpportunityParts";
@@ -244,13 +243,6 @@ export const DocumentPage: React.FC = () => {
             <section className={`${asideCard} text-[14px] leading-normal`}>
               <h2 className={asideHead}>{c.doc.howWritten}</h2>
               <p className="m-0">{c.doc.howWrittenBody(doc.met, doc.total, doc.criteriaVersion)}</p>
-              {/* Board: "Compare versions". Versions aren't kept side by side yet. */}
-              <span
-                aria-disabled
-                className="mt-2.5 flex items-center gap-1.5 text-[13px] text-[#8d8d8d]"
-              >
-                {c.doc.compare} <ComingSoonTag />
-              </span>
             </section>
             <section className={`${asideCard} text-[13px] leading-normal text-typography-700`}>
               {c.doc.reopenNote}

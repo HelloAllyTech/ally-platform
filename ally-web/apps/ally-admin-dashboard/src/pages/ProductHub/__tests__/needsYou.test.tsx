@@ -261,11 +261,8 @@ describe("NeedsYouPage", () => {
     expect(screen.getByText("Questions passed to you")).toBeTruthy();
     expect(screen.getByText("Sent back to you")).toBeTruthy();
     expect(screen.getByText("Pick a leader for OPP-0150")).toBeTruthy();
-    // Interviews for your expertise aren't built: the section stays, marked, with no invented rows.
-    expect(screen.getByText("Interviews for your expertise")).toBeTruthy();
-    expect(screen.getByTestId("needs-interviews-coming-soon").getAttribute("aria-disabled")).toBe(
-      "true",
-    );
+    // Interviews for your expertise aren't built, so the section isn't offered.
+    expect(screen.queryByText("Interviews for your expertise")).toBeNull();
     expect(screen.queryByTestId("product-hub-held-question")).toBeNull();
   });
 
@@ -296,11 +293,10 @@ describe("NeedsYouPage", () => {
     expect(roadmap.opened).toContain("OPP-0099");
   });
 
-  it("marks what the card can't open yet as Coming soon", () => {
+  it("offers nothing on the card that it can't open yet", () => {
     api.data.current = page([item()]);
     renderPage("/product-hub/needs-you?q=q1");
-    const soon = screen.getAllByTestId("coming-soon");
-    expect(soon.length).toBe(3);
-    expect(screen.getByText(/Open the idea/).closest("[aria-disabled]")).toBeTruthy();
+    expect(screen.queryByText(/Coming soon/)).toBeNull();
+    expect(screen.queryByText(/Open the idea/)).toBeNull();
   });
 });

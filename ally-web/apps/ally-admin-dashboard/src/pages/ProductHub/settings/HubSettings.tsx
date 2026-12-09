@@ -10,8 +10,7 @@ import { hubPath } from "../hubRoutes";
 import { OldRoadmap } from "./OldRoadmap";
 import { PeopleSettings } from "./PeopleSettings";
 import { PiecesSettings } from "./PiecesSettings";
-import { ComingSoonTag } from "../ComingSoon";
-import { HUB_SETTINGS_SECTIONS, HUB_SETTINGS_SOON } from "./sections";
+import { HUB_SETTINGS_SECTIONS } from "./sections";
 import { TypesSettings } from "./TypesSettings";
 
 const s = hubCopy.settings;
@@ -76,17 +75,6 @@ export const HubSettings: React.FC = () => {
       >
         {HUB_SETTINGS_SECTIONS.map(section => (
           <React.Fragment key={section.key}>
-            {section.key === "old-roadmap" &&
-              HUB_SETTINGS_SOON.map(soon => (
-                <span
-                  key={soon.key}
-                  aria-disabled
-                  title={s.soonTab}
-                  className="flex shrink-0 cursor-not-allowed items-center gap-1.5 p-3 text-[14px] text-[#8d8d8d]"
-                >
-                  {soon.label} <ComingSoonTag />
-                </span>
-              ))}
             <NavLink
               to={hubPath.settings(section.key)}
               className={({ isActive }) =>

@@ -72,24 +72,18 @@ beforeEach(() => {
 });
 
 describe("Hub Settings: tabs as the canvas draws them", () => {
-  it("shows Agents and Budget after Types, disabled and marked Coming soon", () => {
+  it("offers only the sections that exist: no Agents or Budget yet", () => {
     open("people");
     const nav = screen.getByRole("navigation");
-    expect(nav.textContent).toBe(
-      "People & decisionsPieces & criteriaTypesAgents Coming soonBudget Coming soonOld Roadmap",
-    );
+    expect(nav.textContent).toBe("People & decisionsPieces & criteriaTypesOld Roadmap");
     expect(within(nav).getAllByRole("link")).toHaveLength(4);
-    expect(within(nav).getAllByTestId("coming-soon")).toHaveLength(2);
   });
 
-  it("draws the People table's Open questions and Leading columns, with no made-up counts", () => {
+  it("leaves out the People table's columns it has no counts for", () => {
     open("people");
-    expect(screen.getByRole("columnheader", { name: "Open questions" })).toBeTruthy();
-    expect(screen.getByRole("columnheader", { name: "Leading" })).toBeTruthy();
-    const rows = screen
-      .getAllByRole("row")
-      .filter(r => r.querySelector("[aria-disabled] [data-testid=coming-soon]"));
-    expect(rows.length).toBeGreaterThan(0);
+    expect(screen.queryByRole("columnheader", { name: "Open questions" })).toBeNull();
+    expect(screen.queryByRole("columnheader", { name: "Leading" })).toBeNull();
+    expect(screen.queryByText(/Coming soon/)).toBeNull();
   });
 });
 

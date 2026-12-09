@@ -4,7 +4,6 @@ import { Link, useParams } from "react-router-dom";
 
 import { type HubOpportunity, useGetHubOpportunityQuery } from "@api/productHubRoadmap";
 
-import { ComingSoonTag } from "../ComingSoon";
 import { roadmapCopy as c, shortDate } from "../copy";
 import { hubPath } from "../hubRoutes";
 import { LeaderChoice, StatusChip, linkButton, metaLine } from "./OpportunityParts";
@@ -38,25 +37,13 @@ const LockIcon: React.FC<{ locked: boolean }> = ({ locked }) => (
   </svg>
 );
 
-/** "Why we believe it" (Roadmap board only): three tiles; what the Hub can't count yet is marked. */
+/** "Why we believe it" (Roadmap board only): what the Hub can count today. Analytics and support
+ * tickets aren't connected yet, so they aren't shown. */
 const WhyWeBelieve: React.FC<{ o: HubOpportunity }> = ({ o }) => {
   const raised = o.evidence.find(e => e.key === "people_raised");
-  const tile = "flex flex-col bg-[#f4f4f4] p-2.5";
+  const tile = "flex min-w-[160px] flex-col bg-[#f4f4f4] p-2.5";
   return (
-    <section
-      aria-label={c.view.whyWeBelieve}
-      className="grid grid-cols-3 gap-2"
-      data-testid="opportunity-why"
-    >
-      {/* Analytics and the support inbox aren't connected to the Hub yet. */}
-      {[c.view.analytics, c.view.tickets].map(label => (
-        <div key={label} className={tile} aria-disabled>
-          <span className="flex h-[30px] items-center">
-            <ComingSoonTag />
-          </span>
-          <span className="text-xs text-typography-700">{label}</span>
-        </div>
-      ))}
+    <section aria-label={c.view.whyWeBelieve} className="flex gap-2" data-testid="opportunity-why">
       <div className={tile}>
         <span className="text-[20px] font-light leading-[30px] text-typography-900">
           {raised?.value ?? 0}
@@ -100,17 +87,6 @@ const Documents: React.FC<{ o: HubOpportunity }> = ({ o }) => {
           </span>
         </Link>
       ))}
-      {/* Board: "Download all (.md, .pdf)", "Evidence (n)", "Linked ideas (n)". Not built yet. */}
-      <div
-        aria-disabled
-        className="flex flex-wrap gap-5 border-0 border-t border-solid border-border-light px-5 py-3 text-[13px] text-[#8d8d8d]"
-      >
-        {[c.view.downloadAll, c.view.evidence, c.view.linkedIdeas].map(t => (
-          <span key={t} className="flex items-center gap-1.5">
-            {t} <ComingSoonTag />
-          </span>
-        ))}
-      </div>
     </section>
   );
 };
@@ -229,14 +205,6 @@ export const OpportunityView: React.FC<{
             </div>
             <aside className="flex min-w-0 flex-[1_1_320px] max-w-[400px] flex-col gap-5">
               <LeaderChoice opportunity={o} />
-              <section className={`${card} px-5 py-4`} aria-disabled>
-                <h2 className={`${cardHead} mb-2 flex items-center gap-2`}>
-                  {c.view.hypothesis} <ComingSoonTag />
-                </h2>
-                <p className="m-0 text-[14px] leading-normal text-[#8d8d8d]">
-                  {c.view.hypothesisWhat}
-                </p>
-              </section>
               <section className={`${card} px-5 py-4`}>
                 <h2 className={`${cardHead} mb-2`}>{c.thanksTo}</h2>
                 <p className="m-0 text-[14px] leading-normal text-typography-900">

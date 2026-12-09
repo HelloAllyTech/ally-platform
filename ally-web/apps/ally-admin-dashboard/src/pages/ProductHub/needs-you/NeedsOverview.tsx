@@ -4,7 +4,6 @@ import { Link } from "react-router-dom";
 
 import type { HubNeedsYou, HubNeedsYouItem } from "@api/productHubNeedsYou";
 
-import { ComingSoonTag } from "../ComingSoon";
 import { BetDecisions } from "./BetDecisions";
 import { needsYouCopy as c } from "../copy";
 import { hubPath } from "../hubRoutes";
@@ -174,34 +173,6 @@ export const NeedsOverview: React.FC<{ data: HubNeedsYou }> = ({ data }) => {
           })}
         </Section>
       )}
-      <Section
-        title={
-          <>
-            {c.overview.interviews} <ComingSoonTag className="ml-1" />
-          </>
-        }
-      >
-        <div
-          aria-disabled
-          data-testid="needs-interviews-coming-soon"
-          className="flex items-center gap-4 p-4 text-typography-700"
-        >
-          <Avatar name={null} tone="bg-[#e0e0e0] text-typography-900">
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              aria-hidden
-            >
-              <path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12z" />
-            </svg>
-          </Avatar>
-          <span className="min-w-0 flex-1 truncate text-[15px]">{c.overview.interviewsWhat}</span>
-        </div>
-      </Section>
       <Section title={c.updates}>
         {updates.length === 0 ? (
           <p className="m-0 px-4 py-3.5 text-[14px] text-typography-700">{c.noUpdates}</p>
