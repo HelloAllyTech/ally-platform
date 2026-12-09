@@ -168,7 +168,7 @@ const ENTRIES: LeverEntry[] = [
       kind: 'live',
       fields: ['tone'],
       today:
-        'Tone and the voice of its fixed messages are stored apart and can disagree; templates set the voice.',
+        'The voice of its fixed messages stays as its template set it, stored apart, and can still differ from the tone.',
     },
     value: { kind: 'choice', values: BOT_DRAFT_TONES },
     default: { value: 'warm' },
@@ -201,7 +201,12 @@ const ENTRIES: LeverEntry[] = [
     key: 'languages',
     label: 'Languages',
     group: 'about',
-    status: { kind: 'live', fields: ['languages'] },
+    status: {
+      kind: 'live',
+      fields: ['languages'],
+      today:
+        'A chat page language picked apart from the list still shows on the chat page until the list is next applied.',
+    },
     value: { kind: 'list', item: 'text', maxItems: 8 },
     default: { value: ['en'] },
     changes:
@@ -684,7 +689,12 @@ const ENTRIES: LeverEntry[] = [
     key: 'when_it_doesnt_know',
     label: 'When it doesn’t know',
     group: 'answers',
-    status: { kind: 'live', fields: ['noAnswerMode'] },
+    status: {
+      kind: 'live',
+      fields: ['noAnswerMode'],
+      today:
+        'What it does can be unset: then it replies with what it says. Once set, its fixed reply replaces the words when nothing is found.',
+    },
     value: {
       kind: 'parts',
       parts: {
@@ -1236,7 +1246,12 @@ const ENTRIES: LeverEntry[] = [
     key: 'reaching_a_person',
     label: 'Reaching a person',
     group: 'actions',
-    status: { kind: 'live', fields: ['handover'] },
+    status: {
+      kind: 'live',
+      fields: ['handover'],
+      today:
+        'Opening hours and the first-name switch are stored with the hand-over settings; this lever keeps them as they are.',
+    },
     value: {
       kind: 'parts',
       parts: {
@@ -1979,7 +1994,7 @@ const ENTRIES: LeverEntry[] = [
       kind: 'live',
       fields: ['accessMode'],
       today:
-        'WhatsApp access and the bot’s own access write the same stored value; the chat page has its own.',
+        'WhatsApp’s part is stored in two columns kept in step, WhatsApp’s own read first; the chat page’s part is the page’s access.',
     },
     value: {
       kind: 'parts',
