@@ -457,6 +457,10 @@ export enum LlmTask {
   ASSISTANT_COPILOT_SUMMARY = 'assistant_copilot_summary',
   ASSISTANT_COPILOT_CATCH_UP = 'assistant_copilot_catch_up',
   ASSISTANT_COPILOT_INTERVIEW_TURN = 'assistant_copilot_interview_turn',
+  // The copilot evaluation set (Good Bots phase 2): every model call a run makes. The sandboxed
+  // copilot's turns and Researcher calls are relabelled to it (metadata.evalOf keeps the original
+  // task) so eval spend is never reported as real copilot use; the judge records under it too.
+  COPILOT_EVAL = 'copilot_eval',
 
   // WA-C: "Describe it" drafts a WhatsApp campaign from the owner's words (nothing is sent).
   WHATSAPP_CAMPAIGN_DRAFT = 'whatsapp_campaign_draft',

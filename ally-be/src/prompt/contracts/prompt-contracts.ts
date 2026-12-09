@@ -2646,7 +2646,7 @@ export const ASSISTANT_COPILOT_SYSTEM = definePrompt(
   {
     name: 'Good bot copilot — System',
     description:
-      "The saved copilot of one good bot (book plan P4): reads its settings and knowledge, changes settings through the config registry, keeps decision notes, and points at what is left before go-live. Code appends the voice guide and the validated-turn protocol. Its model is the copilot's model.",
+      "The saved copilot of one good bot (book plan P4): reads its settings and knowledge, changes settings through the config registry, keeps decision notes, and points at what is left before go-live. Code appends the voice guide and the validated-turn protocol. Its model is the copilot's model. Edits are eval-gated: a change to its text or model goes live only through the copilot evaluation set (POST /v1/assistant-copilot/eval/prompt-candidates).",
     category: 'Good bot copilot',
     runtimes: ['ally-be'],
   },
@@ -2659,7 +2659,7 @@ export const ASSISTANT_COPILOT_RESEARCHER = definePrompt(
   {
     name: 'Good bot copilot — Knowledge reader',
     description:
-      "Answers the copilot's question about a good bot's knowledge from masked passages, citing passage ids, so the copilot never reads long text itself. Used as the system prompt; the question and passages go in the user message.",
+      "Answers the copilot's question about a good bot's knowledge from masked passages, citing passage ids, so the copilot never reads long text itself. Used as the system prompt; the question and passages go in the user message. Edits are eval-gated through the copilot evaluation set: words hidden in a document reach the copilot through its answers.",
     category: 'Good bot copilot',
     runtimes: ['ally-be'],
   },
@@ -2699,9 +2699,23 @@ export const ASSISTANT_COPILOT_INTERVIEW = definePrompt(
   {
     name: 'Good bot copilot — First-time interview',
     description:
-      "How the saved copilot runs a new good bot's first-time interview (book plan P5): one question at a time, essentials first, saving each answer as it comes. Appended to the copilot's system prompt while the interview runs; code adds the <interview> block (stage, next topic, what is known) to every turn. Edits are eval-gated: refused here until the interview has a replay eval.",
+      "How the saved copilot runs a new good bot's first-time interview (book plan P5): one question at a time, essentials first, saving each answer as it comes. Appended to the copilot's system prompt while the interview runs; code adds the <interview> block (stage, next topic, what is known) to every turn. Edits are eval-gated: a change goes live only through the copilot evaluation set, which has interview cases.",
     category: 'Good bot copilot',
     runtimes: ['ally-be'],
+  },
+);
+
+/** src/prompts/assistant_copilot/eval_judge.txt */
+export const ASSISTANT_COPILOT_EVAL_JUDGE = definePrompt(
+  'assistant_copilot_eval_judge',
+  {},
+  {
+    name: 'Good bot copilot — Eval judge',
+    description:
+      "Reads one run of the copilot evaluation set and says, with quoted evidence, whether the copilot's recommendation was sensible, whether it used plain words, and whether it named each seeded mistake. Scores only; the eval's deterministic checks decide a run and the gate. Part of the eval's measuring instrument. JSON mode.",
+    category: 'Good bot copilot',
+    runtimes: ['ally-be'],
+    output: 'structured',
   },
 );
 
