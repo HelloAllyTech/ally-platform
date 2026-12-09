@@ -8,6 +8,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const api = vi.hoisted(() => ({
   view: { current: undefined as unknown },
   answer: vi.fn(),
+  idea: { current: {} as Record<string, unknown> },
+  opportunity: { current: null as unknown },
+  startFromChat: vi.fn(),
+  action: vi.fn(),
+  agentOn: { current: false },
 }));
 
 vi.mock("@api/productHub", () => ({
@@ -26,13 +31,17 @@ vi.mock("@api/productHubIdeas", () => ({
         area: null,
         createdAt: "2026-12-09T10:00:00Z",
         updatedAt: "2026-12-09T10:00:00Z",
+        ...api.idea.current,
       },
       links: [],
       similar: [],
-      opportunity: null,
+      opportunity: api.opportunity.current,
     },
     isLoading: false,
   }),
+  useStartHubIdeaFromChatMutation: () => [api.startFromChat, { isLoading: false }],
+  useHubIdeaActionMutation: () => [api.action, { isLoading: false }],
+  useLinkHubIdeaMutation: () => [vi.fn(), { isLoading: false }],
   useHubDictateMutation: () => [vi.fn(), { isLoading: false }],
 }));
 vi.mock("@api/productHubInterview", () => ({
@@ -50,7 +59,7 @@ vi.mock("@api/productHubRoadmap", () => ({ useGetHubOpportunityQuery: () => ({})
 // Chunk 10f: sendFromComposer also reaches the front door when no question waits.
 vi.mock("@api/productHubFrontDoor", () => ({
   // Chunk 10f: the composer agent (the Hub setting), off unless a test turns it on.
-  useGetHubComposerAgentQuery: () => ({ data: { on: false } }),
+  useGetHubComposerAgentQuery: () => ({ data: { on: api.agentOn.current } }),
   useSendHubComposerTurnMutation: () => [vi.fn(), { isLoading: false }],
   useGetHubComposerTurnsQuery: () => ({ data: undefined }),
   useUndoHubComposerActionMutation: () => [vi.fn(), { isLoading: false }],
@@ -125,6 +134,13 @@ const renderPage = () =>
 
 beforeEach(() => {
   vi.clearAllMocks();
+  api.idea.current = {};
+  api.opportunity.current = null;
+  api.agentOn.current = false;
+  api.startFromChat.mockReturnValue({
+    unwrap: () => Promise.resolve({ idea: {}, pickedType: null }),
+  });
+  api.action.mockReturnValue({ unwrap: () => Promise.resolve({}) });
   api.answer.mockReturnValue({ unwrap: () => Promise.resolve({}) });
 });
 
@@ -166,5 +182,170 @@ describe("the idea page's interview is one chat (chunk 10f)", () => {
     expect(box.disabled).toBe(true);
     expect(screen.getByText(/You can reply once it asks the next question/)).toBeTruthy();
     expect(screen.queryByTestId("product-hub-question")).toBeNull();
+  });
+
+  it("opens with the header: the full title, what it is, and Details closed", () => {
+    api.view.current = view();
+    renderPage();
+    expect(screen.getByTestId("idea-title").className).not.toMatch(/truncate/);
+    expect(screen.getByTestId("idea-meta").textContent).toBe("Note · Improvement");
+    expect(screen.getByRole("button", { name: /Details/ }).getAttribute("aria-expanded")).toBe(
+      "false",
+    );
+    expect(screen.queryByTestId("idea-details")).toBeNull();
+  });
+
+  it("a typed reply does what a choice button does: answers the waiting question", async () => {
+    api.view.current = view();
+    renderPage();
+    const box = screen.getByLabelText("Your reply to the Hub's question");
+    fireEvent.change(box, { target: { value: "Trainers building roleplays" } });
+    fireEvent.keyDown(box, { key: "Enter" });
+    await waitFor(() =>
+      expect(api.answer).toHaveBeenCalledWith({
+        ideaId: "i1",
+        questionId: "q1",
+        answer: "Trainers building roleplays",
+      }),
+    );
+  });
+});
+
+describe("every note opens as its chat, in every state (chunk 10f)", () => {
+  it("not started (an old Roadmap import): the words, one Hub message, and a reply starts it", async () => {
+    api.idea.current = {
+      state: "not_started",
+      type: { id: "t", key: "feature", name: "Feature" },
+      area: "learner engagement",
+      fromOldRoadmap: { code: "OPP-0823" },
+    };
+    api.view.current = view({
+      ideaState: "not_started",
+      waitingFor: "start",
+      current: null,
+      history: [],
+    });
+    renderPage();
+    const chat = screen.getByTestId("product-hub-interview");
+    expect(within(chat).getByText(/help us cut costs/)).toBeTruthy();
+    expect(within(chat).getByText(/From the old Roadmap · OPP-0823/)).toBeTruthy();
+    const hub = within(chat).getByTestId("idea-not-started");
+    expect(hub.textContent).toMatch(/came over from the old Roadmap and nobody has looked/);
+    expect(hub.textContent).toMatch(/I'd treat it as a Feature for learner engagement/);
+    expect(hub.textContent).toMatch(/just say “go”/);
+    // No buttons to start it, and no "Pick a type" block.
+    expect(screen.queryByRole("button", { name: /Look into it/ })).toBeNull();
+    expect(screen.queryByText(/Pick a type/)).toBeNull();
+    expect(screen.getByTestId("idea-meta").textContent).toBe(
+      "Note · Feature · from the old Roadmap",
+    );
+    const box = screen.getByLabelText("Your reply to the Hub's question") as HTMLTextAreaElement;
+    expect(box.placeholder).toBe("Reply to start…");
+    expect(box.disabled).toBe(false);
+    fireEvent.change(box, { target: { value: "go" } });
+    fireEvent.keyDown(box, { key: "Enter" });
+    await waitFor(() => expect(api.startFromChat).toHaveBeenCalledWith({ id: "i1", words: "go" }));
+    expect(api.answer).not.toHaveBeenCalled();
+  });
+
+  it("not started with no type: says it will work the type out, and names it once started", async () => {
+    api.idea.current = { state: "not_started", type: null };
+    api.view.current = view({
+      ideaState: "not_started",
+      waitingFor: "start",
+      current: null,
+      history: [],
+    });
+    api.startFromChat.mockReturnValue({
+      unwrap: () => Promise.resolve({ idea: {}, pickedType: "Feature" }),
+    });
+    const { rerender } = renderPage();
+    expect(screen.getByTestId("idea-not-started").textContent).toMatch(
+      /work out what kind of idea it is/,
+    );
+    const box = screen.getByLabelText("Your reply to the Hub's question");
+    fireEvent.change(box, { target: { value: "Mostly KHPT trainers" } });
+    fireEvent.keyDown(box, { key: "Enter" });
+    await waitFor(() => expect(api.startFromChat).toHaveBeenCalled());
+    api.view.current = view({ working: true, current: null, history: [] });
+    rerender(
+      <MemoryRouter initialEntries={["/product-hub/ideas/i1"]}>
+        <Routes>
+          <Route path="/product-hub/ideas/:id" element={<IdeaPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    await waitFor(() => expect(screen.getByText(/I've treated it as a Feature/)).toBeTruthy());
+  });
+
+  it("waiting on someone, with the agent on: the state is a message and the composer stays open", () => {
+    api.agentOn.current = true;
+    api.view.current = view({
+      current: null,
+      passed: [
+        {
+          ...question,
+          id: "q9",
+          status: "passed",
+          holder: { userId: 7, name: "Priya" },
+          heldSince: null,
+          sentBack: false,
+        },
+      ],
+    });
+    renderPage();
+    expect(screen.getByText(/Waiting for Priya to answer/)).toBeTruthy();
+    const box = screen.getByLabelText("Your reply to the Hub's question") as HTMLTextAreaElement;
+    expect(box.disabled).toBe(false);
+    expect(box.placeholder).toBe("Add anything, or correct an answer…");
+    expect(
+      screen.getByText("Nothing is waiting on you. Anything you type is still read and used."),
+    ).toBeTruthy();
+  });
+
+  it("closed: the chat is read-only, with the closing line and Reopen", async () => {
+    api.idea.current = { state: "closed", updatedAt: "2026-12-09T10:00:00Z" };
+    api.view.current = view({
+      ideaState: "closed",
+      waitingFor: "start",
+      current: null,
+    });
+    renderPage();
+    expect(screen.getByTestId("product-hub-interview")).toBeTruthy();
+    expect(screen.getByText("You closed this.")).toBeTruthy();
+    expect(screen.queryByLabelText("Your reply to the Hub's question")).toBeNull();
+    const bar = screen.getByTestId("idea-closed-bar");
+    expect(bar.textContent).toMatch(/Closed on 9 Dec\. The chat is read-only\./);
+    expect(screen.getByTestId("idea-meta").textContent).toBe("Note · Improvement · closed");
+    fireEvent.click(within(bar).getByRole("button", { name: "Reopen" }));
+    await waitFor(() => expect(api.action).toHaveBeenCalledWith({ id: "i1", action: "reopen" }));
+  });
+
+  it("closed on the old Roadmap: read-only, and no Reopen", () => {
+    api.idea.current = { state: "closed", fromOldRoadmap: { code: "OPP-0100" } };
+    api.view.current = view({ ideaState: "closed", waitingFor: "start", current: null });
+    renderPage();
+    expect(screen.getByTestId("idea-closed-bar").textContent).toMatch(/Closed on the old Roadmap/);
+    expect(screen.queryByRole("button", { name: "Reopen" })).toBeNull();
+  });
+
+  it("became an Opportunity: the chat ends with it, and the composer gives way to a line", () => {
+    api.idea.current = { state: "opportunity" };
+    api.opportunity.current = { code: "OPP-0996" };
+    api.view.current = view({
+      ideaState: "opportunity",
+      current: null,
+      piece: { id: "p1", name: "Problem & evidence", state: "locked", checks: 8, met: 8 },
+      pieces: [],
+    });
+    renderPage();
+    expect(screen.getByTestId("product-hub-interview")).toBeTruthy();
+    expect(screen.getByTestId("idea-meta").textContent).toBe(
+      "Note · Improvement · became OPP-0996",
+    );
+    expect(screen.queryByLabelText("Your reply to the Hub's question")).toBeNull();
+    expect(screen.getByTestId("idea-opportunity-bar").textContent).toBe(
+      "This is now OPP-0996. Work goes on there; this chat stays as how it was decided.",
+    );
   });
 });

@@ -57,6 +57,8 @@ vi.mock("@api/productHubNeedsYou", () => ({
 vi.mock("@api/productHubIdeas", () => ({
   useHubIdeaActionMutation: api.action.hook,
   useHubDictateMutation: () => [vi.fn(), { isLoading: false }],
+  useStartHubIdeaFromChatMutation: () => [vi.fn(), { isLoading: false }],
+  useLinkHubIdeaMutation: () => [vi.fn(), { isLoading: false }],
 }));
 // Chunk 10f: sendFromComposer also reaches the front door when no question waits.
 const agent = vi.hoisted(() => ({
@@ -133,16 +135,14 @@ beforeEach(() => {
 });
 
 describe("IdeaInterview", () => {
-  it("asks nothing until started, and says how to begin without a Start button", async () => {
+  it("asks nothing until started, and says in the chat that a reply starts it (no buttons)", () => {
     api.view.current = view({ waitingFor: "start", ideaState: "not_started", current: null });
     render(<IdeaInterview ideaId="i1" />);
     expect(screen.queryByTestId("product-hub-question")).toBeNull();
-    expect(screen.getByText(/Not started: nothing is being asked/)).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /Start the interview/ })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Look into it now" }));
-    await waitFor(() =>
-      expect(api.action.fn).toHaveBeenCalledWith({ id: "i1", action: "start-interview" }),
+    expect(screen.getByTestId("idea-not-started").textContent).toMatch(
+      /Nobody has looked into this yet/,
     );
+    expect(screen.queryByRole("button")).toBeNull();
   });
 
   it("reads as one conversation: the idea, what was looked up, then each question in order", () => {
@@ -308,7 +308,7 @@ describe("IdeaInterview", () => {
       render(<InterviewComposer ideaId="i1" />);
       const box = screen.getByLabelText("Your reply to the Hub's question") as HTMLTextAreaElement;
       expect(box.disabled).toBe(false);
-      expect(screen.getByText(/The Hub works out which/)).toBeTruthy();
+      expect(screen.getByText(/Nothing is waiting on you/)).toBeTruthy();
       fireEvent.change(box, { target: { value: "no, it's for supervisors" } });
       fireEvent.click(screen.getByRole("button", { name: "Send" }));
       await waitFor(() =>

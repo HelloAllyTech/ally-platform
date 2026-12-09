@@ -664,6 +664,11 @@ export const dayName = (iso: string, now = new Date()): string => {
 /** An idea's own page (chunk 04). */
 export const ideaCopy = {
   openOpportunity: (code: string) => `Open ${code} on the Roadmap`,
+  /** Chunk 10f: the header's one line under the title, e.g. "Note · Feature · roleplays". */
+  note: "Note",
+  metaClosed: "closed",
+  metaBecame: (code: string) => `became ${code}`,
+  metaOldRoadmap: "from the old Roadmap",
   back: "All ideas",
   theirWords: "In your words",
   spokenNote: "Spoken, then turned into text",
@@ -905,6 +910,41 @@ export const interviewCopy = {
   } as Record<string, string>,
   passedTo: (name: string, ago: string) => `Passed to ${name} · waiting ${ago}`,
   notStarted: "Not started: nothing is being asked about this idea.",
+  /** Chunk 10f: every note opens as its chat, in every state. */
+  lookedUpFirst: "Looked it up first",
+  fromOldRoadmapLine: (code: string, when: string, who: string | null) =>
+    `From the old Roadmap · ${code} · raised ${when}${who ? ` by ${who}` : ""}`,
+  nobodyYet: (old: boolean) =>
+    old
+      ? "This came over from the old Roadmap and nobody has looked into it yet."
+      : "Nobody has looked into this yet.",
+  treatAs: "I'd treat it as a",
+  forArea: (area: string) => ` for ${area}`,
+  workOutType: "I'll work out what kind of idea it is from your reply.",
+  replyOrGo:
+    "Reply with anything you know, or just say “go”, and I'll research it first and ask only what I can't find.",
+  needsTypeSays:
+    "Before I ask anything I need to know what kind of idea this is. Reply with anything you know, or just say “go”, and I'll work it out.",
+  pickedType: (type: string) => `I've treated it as a ${type}. You can change that in Details.`,
+  youClosed: "You closed this.",
+  closedOldRoadmap: "This was closed on the old Roadmap.",
+  similarLine: (who: string, when: string) => `${who} raised something like this on ${when}:`,
+  similarYou: "You",
+  linkThem: "Link them",
+  notRelated: "Not related",
+  linkedThem: "Linked as evidence.",
+  linkFailed: "Couldn't link them.",
+  startPlaceholder: "Reply to start…",
+  askedPlaceholder: "Reply, or tell me anything else…",
+  idlePlaceholder: "Add anything, or correct an answer…",
+  nothingWaiting: "Nothing is waiting on you. Anything you type is still read and used.",
+  startFailed: "Couldn't start it. Your words are still in the box.",
+  closedBar: (when: string) => `Closed on ${when}. The chat is read-only.`,
+  closedBarOld: "Closed on the old Roadmap. The chat is read-only.",
+  reopen: "Reopen",
+  reopenFailed: "Couldn't reopen it.",
+  opportunityBar: (code: string) =>
+    `This is now ${code}. Work goes on there; this chat stays as how it was decided.`,
   lookIntoIt: "Look into it now",
   lookIntoItHint: "I'll research it first and ask only what I can't look up.",
   needsType: "Pick a type for this idea, and I'll start looking into it.",

@@ -1643,8 +1643,10 @@ export const ApiEndpoints = {
     IDEAS_OPTIONS: "/v1/product-hub/ideas/options",
     IDEAS_DICTATION: "/v1/product-hub/ideas/dictation",
     IDEA: (id: string) => `/v1/product-hub/ideas/${encodeURIComponent(id)}`,
-    IDEA_ACTION: (id: string, action: "keep-as-note" | "make-idea" | "start-interview") =>
-      `/v1/product-hub/ideas/${encodeURIComponent(id)}/${action}`,
+    IDEA_ACTION: (
+      id: string,
+      action: "keep-as-note" | "make-idea" | "start-interview" | "reopen" | "start-from-chat",
+    ) => `/v1/product-hub/ideas/${encodeURIComponent(id)}/${action}`,
     IDEA_LINKS: (id: string) => `/v1/product-hub/ideas/${encodeURIComponent(id)}/links`,
     IDEA_LINK: (id: string, linkedId: string) =>
       `/v1/product-hub/ideas/${encodeURIComponent(id)}/links/${encodeURIComponent(linkedId)}`,

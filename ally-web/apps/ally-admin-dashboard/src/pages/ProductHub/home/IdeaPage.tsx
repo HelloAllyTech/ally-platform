@@ -10,7 +10,7 @@ import { homeCopy, ideaCopy as c, shortDate } from "../copy";
 import { hubPath } from "../hubRoutes";
 import { CaseProgress, CaseSoFar } from "./CaseSoFar";
 import { IdeaInterview, InterviewComposer, useInterview } from "./IdeaInterview";
-import { IdeaFacts, IdeaLink, IdeaStatusChip, SimilarIdeas } from "./IdeaParts";
+import { IdeaFacts, IdeaLink, SimilarIdeas } from "./IdeaParts";
 import { IdeaPieces } from "./IdeaPieces";
 
 /**
@@ -69,56 +69,70 @@ export const IdeaPage: React.FC = () => {
   }
 
   const { idea, links, similar } = data;
-  const meta = [idea.type?.name, idea.area].filter(Boolean).join(" · ");
+  const code = data.opportunity?.code ?? null;
+  // "Note · Feature · roleplays": every chat is a note until it is an Opportunity (chunk 10f).
+  const meta = [
+    c.note,
+    idea.type?.name,
+    idea.state === "closed"
+      ? c.metaClosed
+      : code
+        ? c.metaBecame(code)
+        : idea.fromOldRoadmap && idea.state === "not_started"
+          ? c.metaOldRoadmap
+          : idea.area,
+  ]
+    .filter(Boolean)
+    .join(" · ");
   return frame(
     <>
-      {/* The card so far: a white strip across the top (canvas: Interview). */}
+      {/* The header: the full title (it wraps), one line of what it is, the progress, Details. */}
       <section
         aria-label={c.cardSoFar}
-        className="flex flex-col gap-2.5 border-0 border-b border-solid border-border-light bg-white px-4 py-3 md:px-6"
+        className="flex items-start gap-4 border-0 border-b border-solid border-border-light bg-white px-4 py-3 md:px-6 md:pb-3 md:pt-4"
       >
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
           <h1
-            className="m-0 min-w-0 break-words text-[20px] font-medium text-typography-900"
+            className="m-0 min-w-0 break-words text-[18px] font-semibold leading-snug text-typography-900 md:text-2xl"
             data-testid="idea-title"
           >
             {idea.title}
           </h1>
-          {meta && <span className="text-[13px] text-typography-700">{meta}</span>}
-          {data.opportunity?.code ? (
-            <Link
-              to={hubPath.opportunity(data.opportunity.code)}
-              className="no-underline hover:underline"
-              aria-label={c.openOpportunity(data.opportunity.code)}
-              data-testid="idea-opportunity-link"
-            >
-              <IdeaStatusChip idea={idea} code={data.opportunity.code} />
-            </Link>
-          ) : (
-            <IdeaStatusChip idea={idea} />
-          )}
-          <span className="flex-1" />
-          <button
-            type="button"
-            aria-expanded={details}
-            onClick={() => setDetails(v => !v)}
-            className="min-h-8 border border-border-light bg-white px-3 text-[13px] text-typography-900 hover:bg-[#f4f4f4]"
-          >
-            {details ? (
-              c.hideDetails
+          <span data-testid="idea-meta" className="text-xs text-typography-700 md:text-sm">
+            {code ? (
+              <Link
+                to={hubPath.opportunity(code)}
+                className="text-typography-700 no-underline hover:underline"
+                aria-label={c.openOpportunity(code)}
+                data-testid="idea-opportunity-link"
+              >
+                {meta}
+              </Link>
             ) : (
-              <>
-                {c.details}
-                {c.detailsCounts(links.length, similar.length) && (
-                  <span className="ml-1.5 text-typography-700">
-                    · {c.detailsCounts(links.length, similar.length)}
-                  </span>
-                )}
-              </>
+              meta
             )}
-          </button>
+          </span>
+          <CaseProgress data={interview.data} />
         </div>
-        <CaseProgress data={interview.data} />
+        <button
+          type="button"
+          aria-expanded={details}
+          onClick={() => setDetails(v => !v)}
+          className="min-h-9 shrink-0 border border-border-light bg-white px-3.5 text-sm text-typography-900 hover:bg-[#f4f4f4]"
+        >
+          {details ? (
+            c.hideDetails
+          ) : (
+            <>
+              {c.details}
+              {c.detailsCounts(links.length, similar.length) && (
+                <span className="ml-1.5 hidden text-typography-700 md:inline">
+                  · {c.detailsCounts(links.length, similar.length)}
+                </span>
+              )}
+            </>
+          )}
+        </button>
       </section>
 
       <div className="flex flex-col gap-4 px-4 pb-6 pt-4 md:px-6">
@@ -186,18 +200,14 @@ export const IdeaPage: React.FC = () => {
         {/* The conversation, and the case so far beside it, wrapping under it when narrow. */}
         <div className="flex flex-wrap items-start gap-6">
           <div className="min-w-0 flex-[999_1_520px]">
-            <IdeaInterview
-              ideaId={idea.id}
-              idea={idea}
-              opportunityCode={data.opportunity?.code ?? null}
-            />
+            <IdeaInterview ideaId={idea.id} idea={idea} opportunityCode={code} similar={similar} />
           </div>
-          <div className="min-w-0 max-w-[320px] flex-[1_1_280px] lg:sticky lg:top-0">
+          <div className="hidden min-w-0 max-w-[320px] flex-[1_1_280px] md:block lg:sticky lg:top-0">
             <CaseSoFar ideaId={idea.id} data={interview.data} />
           </div>
         </div>
       </div>
     </>,
-    <InterviewComposer ideaId={idea.id} opportunityCode={data.opportunity?.code ?? null} />,
+    <InterviewComposer ideaId={idea.id} opportunityCode={code} idea={idea} />,
   );
 };
