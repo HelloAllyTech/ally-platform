@@ -136,6 +136,23 @@ export class SessionService {
     );
   }
 
+  /**
+   * Good Bots phase 1: the step a person is part-way through on this assistant, or null when they
+   * have no session open (none started, finished, stopped, or stopped by a crisis). STOP and START
+   * on WhatsApp read it, so a session paused by STOP carries on where it was.
+   */
+  async inProgress(
+    chatbot: Pick<ChatTurn['chatbot'], 'purpose' | 'settings'>,
+    conversationId: string,
+  ): Promise<{ script: SessionScript; step: SessionStep } | null> {
+    const script = this.scriptFor({ chatbot } as Pick<ChatTurn, 'chatbot'>);
+    if (!script) return null;
+    const state = await this.load(conversationId);
+    if (!state || state.key !== script.key || isEnded(state)) return null;
+    const step = waitingStep(script, state);
+    return step ? { script, step } : null;
+  }
+
   /** What this turn is in its session. Null: not a session assistant, and nothing changes. */
   async prepare(turn: ChatTurn): Promise<PreparedSession | null> {
     const script = this.scriptFor(turn);

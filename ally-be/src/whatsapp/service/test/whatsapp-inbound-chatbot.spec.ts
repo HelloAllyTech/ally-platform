@@ -1,5 +1,6 @@
 import { INDIA_GENERAL_CRISIS_TEXT } from '../../../bot-draft/safety-pack/safety-packs';
 import { CampaignContextService } from '../../campaigns/campaign-context.service';
+import { SessionService } from '../../../chatbot/sessions/session.service';
 import { WaSignInInboundService } from '../../sign-in/wa-sign-in-inbound.service';
 import { OutboundActionsService } from '../../outbound/uses/outbound-actions.service';
 import { EventEmitter2 } from '@nestjs/event-emitter';
@@ -129,6 +130,12 @@ describe('WhatsAppInboundService through the chatbot engine', () => {
   let campaignContext: { forReply: jest.Mock };
   /** WA-C §4: the chat-page sign-in, which handles a verify message before anything else. */
   let waSignIn: { intercept: jest.Mock };
+  /** Good Bots phase 1: the guided session a person is part-way through (none unless a test says). */
+  let sessions: {
+    inProgress: jest.Mock;
+    prepare: jest.Mock;
+    afterCrisis: jest.Mock;
+  };
   /** How many times the dedupe insert into wa_messages ran. */
   let dedupeInserts: number;
   let contactUpdate: jest.Mock;
@@ -170,6 +177,13 @@ describe('WhatsAppInboundService through the chatbot engine', () => {
     };
     campaignContext = { forReply: jest.fn().mockResolvedValue(null) };
     waSignIn = { intercept: jest.fn().mockResolvedValue(false) };
+    sessions = {
+      inProgress: jest.fn().mockResolvedValue(null),
+      prepare: jest.fn().mockResolvedValue(null),
+      afterCrisis: jest.fn(
+        async (_turn: unknown, decision: unknown) => decision,
+      ),
+    };
     dedupeInserts = 0;
     contactUpdate = jest.fn().mockResolvedValue(undefined);
     provider = {
@@ -348,6 +362,7 @@ describe('WhatsAppInboundService through the chatbot engine', () => {
         { provide: OutboundActionsService, useValue: outboundActions },
         { provide: CampaignContextService, useValue: campaignContext },
         { provide: WaSignInInboundService, useValue: waSignIn },
+        { provide: SessionService, useValue: sessions },
       ],
     }).compile();
 
@@ -641,6 +656,86 @@ describe('WhatsAppInboundService through the chatbot engine', () => {
         ([, change]) => change?.consentStatus === WaConsentStatus.GRANTED,
       ),
     ).toBe(false);
+  });
+
+  describe('STOP and START part-way through a guided session (Good Bots phase 1)', () => {
+    const OPEN = {
+      script: { title: 'Calm breathing' },
+      step: {
+        id: 's2',
+        kind: 'rating',
+        text: 'How calm do you feel now, from 1 to 5?',
+      },
+    };
+
+    it('STOP opts out at once, and says START carries the session on', async () => {
+      sessions.inProgress.mockResolvedValue(OPEN);
+
+      await service.handle(inbound('STOP'));
+
+      expect(optedOut()).toBe(true);
+      expect(aiService.runAgent).not.toHaveBeenCalled();
+      expect(sentBody()).toContain(
+        'Reply START at any time to carry on your session',
+      );
+      expect(sentBody()).not.toContain(
+        'You will not receive any more messages',
+      );
+      expect(handledBy()).toBe(WaHandledBy.CONSENT);
+    });
+
+    it('in Hinglish too', async () => {
+      sessions.inProgress.mockResolvedValue(OPEN);
+
+      await service.handle(inbound('band karo'));
+
+      expect(optedOut()).toBe(true);
+      expect(sentBody()).toContain('kabhi bhi START bhejein');
+    });
+
+    it('a crisis message that is a STOP phrase still gets the crisis reply first', async () => {
+      sessions.inProgress.mockResolvedValue(OPEN);
+      templateService.match.mockImplementation(async (text: string) =>
+        text.toLowerCase().includes('band karo')
+          ? {
+              bypassRag: true,
+              template: {
+                id: 'tpl-crisis',
+                kind: WaTemplateKind.CRISIS,
+                responseText: 'Please contact a crisis line now.',
+              },
+            }
+          : null,
+      );
+
+      await service.handle(inbound('band karo'));
+
+      expect(handledBy()).toBe(WaHandledBy.CRISIS);
+      expect(optedOut()).toBe(true);
+    });
+
+    it('START after it opts back in and sends the waiting step again', async () => {
+      contact.consentStatus = WaConsentStatus.OPTED_OUT;
+      sessions.inProgress.mockResolvedValue(OPEN);
+
+      await service.handle(inbound('START'));
+
+      expect(
+        contactUpdate.mock.calls.some(
+          ([, change]) => change?.consentStatus === WaConsentStatus.GRANTED,
+        ),
+      ).toBe(true);
+      expect(sentBody()).toContain("Welcome back. Let's carry on");
+      expect(sentBody()).toContain('How calm do you feel now, from 1 to 5?');
+      expect(sentBody()).not.toContain(
+        DEFAULT_WHATSAPP_SETTINGS.disclaimerText,
+      );
+    });
+
+    it('with no session open, STOP and START are as before', async () => {
+      await service.handle(inbound('STOP'));
+      expect(sentBody()).toContain('You will not receive any more messages');
+    });
   });
 
   it('does not opt out on a sentence that only contains a STOP phrase', async () => {
