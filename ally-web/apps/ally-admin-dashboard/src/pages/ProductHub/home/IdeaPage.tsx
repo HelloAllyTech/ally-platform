@@ -9,7 +9,7 @@ import { IdeaActivity } from "../ActivityLog";
 import { homeCopy, ideaCopy as c, shortDate } from "../copy";
 import { hubPath } from "../hubRoutes";
 import { CaseProgress, CaseSoFar } from "./CaseSoFar";
-import { IdeaInterview, useInterview } from "./IdeaInterview";
+import { IdeaInterview, InterviewComposer, useInterview } from "./IdeaInterview";
 import { IdeaFacts, IdeaLink, IdeaStatusChip, SimilarIdeas } from "./IdeaParts";
 import { IdeaPieces } from "./IdeaPieces";
 
@@ -19,7 +19,8 @@ import { IdeaPieces } from "./IdeaPieces";
  * interview as one conversation, and beside it on a wide screen, the case so far. Everything else
  * the page held (what was understood, editable; the words; what's linked; similar ideas; each
  * piece with its evidence, chunk 05) sits behind "Details", so the
- * conversation is the page.
+ * conversation is the page. Chunk 10f: the conversation is one chat until the idea is an
+ * Opportunity, with a composer fixed at the bottom that answers its waiting question.
  * Only its owner can open it; anyone else gets "We couldn't find that idea."
  */
 export const IdeaPage: React.FC = () => {
@@ -28,9 +29,18 @@ export const IdeaPage: React.FC = () => {
   const interview = useInterview(id, !id || !data);
   const [details, setDetails] = useState(false);
 
-  const frame = (children: React.ReactNode) => (
-    <main data-testid="product-hub-idea" className="flex min-h-full w-full flex-col">
-      {children}
+  // Only the page scrolls; the composer, when there is one, stays at the bottom (chunk 10f).
+  const frame = (children: React.ReactNode, composer?: React.ReactNode) => (
+    <main data-testid="product-hub-idea" className="flex h-full min-h-0 w-full flex-col">
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">{children}</div>
+      {composer && (
+        <div
+          data-testid="idea-composer"
+          className="shrink-0 border-0 border-t border-solid border-border-light bg-white px-4 pb-4 pt-3 empty:hidden md:px-6"
+        >
+          {composer}
+        </div>
+      )}
     </main>
   );
 
@@ -188,5 +198,6 @@ export const IdeaPage: React.FC = () => {
         </div>
       </div>
     </>,
+    <InterviewComposer ideaId={idea.id} opportunityCode={data.opportunity?.code ?? null} />,
   );
 };

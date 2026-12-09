@@ -54,14 +54,18 @@ vi.mock("@api/productHubNeedsYou", () => ({
     isLoading: false,
   }),
 }));
-vi.mock("@api/productHubIdeas", () => ({ useHubIdeaActionMutation: api.action.hook }));
+vi.mock("@api/productHubIdeas", () => ({
+  useHubIdeaActionMutation: api.action.hook,
+  useHubDictateMutation: () => [vi.fn(), { isLoading: false }],
+}));
+vi.mock("@pages/Roadmap/components/DictationButton", () => ({ DictationButton: () => null }));
 vi.mock("@api/productHubPieces", () => ({
   useGetHubIdeaPiecesQuery: () => ({ data: api.pieces.current }),
 }));
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock("sonner", () => ({ toast }));
 
-const { IdeaInterview } = await import("../home/IdeaInterview");
+const { IdeaInterview, InterviewComposer } = await import("../home/IdeaInterview");
 const { CaseProgress, CaseSoFar } = await import("../home/CaseSoFar");
 
 const ok = () => ({ unwrap: () => Promise.resolve({}) });
@@ -179,18 +183,27 @@ describe("IdeaInterview", () => {
     expect(text).not.toMatch(/a guess/);
   });
 
-  it("shows one card with why, and sends the owner's words", async () => {
+  it("shows the question as the latest message, with why, and the composer answers it", async () => {
     api.view.current = view();
-    render(<IdeaInterview ideaId="i1" />);
-    expect(screen.getByText(/When did a counsellor/)).toBeTruthy();
-    expect(screen.getByText(/doesn't yet say who/)).toBeTruthy();
-    expect(screen.getByText("who it affects")).toBeTruthy();
-    const answer = screen.getByRole("button", { name: "Answer" }) as HTMLButtonElement;
-    expect(answer.disabled).toBe(true);
-    fireEvent.change(screen.getByLabelText("Answer in your own words"), {
-      target: { value: " Last week " },
-    });
-    fireEvent.click(answer);
+    render(
+      <MemoryRouter>
+        <IdeaInterview ideaId="i1" />
+        <InterviewComposer ideaId="i1" />
+      </MemoryRouter>,
+    );
+    const question = screen.getByTestId("product-hub-question");
+    expect(within(question).getByText(/When did a counsellor/)).toBeTruthy();
+    expect(within(question).getByText(/doesn't yet say who/)).toBeTruthy();
+    expect(within(question).getByText("who it affects")).toBeTruthy();
+    // Chunk 10f: no separate answer box in the message; the owner's words go in the composer.
+    expect(within(question).queryByRole("textbox")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Something else…" })).toBeNull();
+    const box = screen.getByLabelText("Your reply to the Hub's question") as HTMLTextAreaElement;
+    expect(box.placeholder).toBe("Reply in your own words…");
+    const send = screen.getByRole("button", { name: "Send" }) as HTMLButtonElement;
+    expect(send.disabled).toBe(true);
+    fireEvent.change(box, { target: { value: " Last week " } });
+    fireEvent.click(send);
     await waitFor(() =>
       expect(api.answer.fn).toHaveBeenCalledWith({
         ideaId: "i1",
@@ -198,9 +211,66 @@ describe("IdeaInterview", () => {
         answer: "Last week",
       }),
     );
+    await waitFor(() => expect(box.value).toBe(""));
   });
 
-  it("a quick pick is a whole answer; Something else… opens the owner's own words", async () => {
+  it("keeps the words in the composer when the answer fails", async () => {
+    api.view.current = view();
+    api.answer.fn.mockReturnValue({ unwrap: () => Promise.reject({ data: { message: "Nope" } }) });
+    render(<InterviewComposer ideaId="i1" />);
+    const box = screen.getByLabelText("Your reply to the Hub's question") as HTMLTextAreaElement;
+    fireEvent.change(box, { target: { value: "Last week" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Nope"));
+    expect(box.value).toBe("Last week");
+  });
+
+  it.each([
+    [{ working: true, current: null }, /looking into it/],
+    [
+      {
+        current: null,
+        passed: [
+          {
+            ...card({ id: "q9", status: "passed" }),
+            holder: { userId: 7, name: "Priya" },
+            heldSince: null,
+            sentBack: false,
+          },
+        ],
+      },
+      /the open question is with Priya/,
+    ],
+    [
+      { piece: { id: "p1", name: "Opportunity case", state: "locked", checks: 8, met: 8 } },
+      /this part is complete/,
+    ],
+  ])("turns the composer off with a reason when nothing waits (%#)", (over, reason) => {
+    api.view.current = view(over);
+    render(<InterviewComposer ideaId="i1" />);
+    const box = screen.getByLabelText("Your reply to the Hub's question") as HTMLTextAreaElement;
+    expect(box.disabled).toBe(true);
+    expect(screen.getByText(reason)).toBeTruthy();
+  });
+
+  it("says who it waits for, in the chat, when the open question is passed", () => {
+    api.view.current = view({
+      current: null,
+      passed: [
+        {
+          ...card({ id: "q9", status: "passed" }),
+          holder: { userId: 7, name: "Priya" },
+          heldSince: null,
+          sentBack: false,
+        },
+      ],
+    });
+    render(<IdeaInterview ideaId="i1" />);
+    expect(screen.getByText(/Waiting for Priya to answer/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Start again" })).toBeNull();
+  });
+
+  it("a quick pick inside the message is a whole answer", async () => {
     api.view.current = view({
       current: card({
         format: "pick_one",
@@ -208,9 +278,9 @@ describe("IdeaInterview", () => {
       }),
     });
     render(<IdeaInterview ideaId="i1" />);
-    expect(screen.getByText("Then it's a habit")).toBeTruthy();
-    expect(screen.queryByLabelText("Answer in your own words")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: /Daily/ }));
+    const question = screen.getByTestId("product-hub-question");
+    expect(within(question).getByText("Then it's a habit")).toBeTruthy();
+    fireEvent.click(within(question).getByRole("button", { name: /Daily/ }));
     await waitFor(() =>
       expect(api.answer.fn).toHaveBeenCalledWith({
         ideaId: "i1",
@@ -218,8 +288,6 @@ describe("IdeaInterview", () => {
         answer: "Daily",
       }),
     );
-    fireEvent.click(screen.getByRole("button", { name: "Something else…" }));
-    expect(screen.getByLabelText("Answer in your own words")).toBeTruthy();
   });
 
   it("shows what research found on a confirm card", () => {

@@ -589,6 +589,13 @@ export const homeCopy = {
   needsType: "Pick a type, and I'll look into it.",
   stopped: "I couldn't finish looking into it just now.",
   carryOn: "Carry on in the idea",
+  /** Chunk 10f: while the Hub's question waits, the composer replies to it. */
+  replyPlaceholder: "Reply to the Hub…",
+  replyHint: "Replying answers the Hub's question. Leave any time: it's here when you come back.",
+  newIdeaInstead: "Start a new idea instead",
+  replyInstead: "Reply to the question instead",
+  newIdeaHint: "Your next message starts something new: an idea, a question or a request.",
+  continueOnPage: "Continue on the idea's page",
   answeredSoFar: (n: number) => (n === 1 ? "1 question answered" : `${n} questions answered`),
   earlierToday: "Earlier today",
   open: "Open",
@@ -851,6 +858,24 @@ export const interviewCopy = {
   stoppedFailed: "The last pass stopped before it could ask anything.",
   stoppedBudget: "The last pass hit its spending limit before it could ask anything.",
   startAgain: "Start again",
+  /** Chunk 10f: the interview is one chat; the composer under it answers the waiting question. */
+  replyLabel: "Your reply to the Hub's question",
+  replyPlaceholder: "Reply in your own words…",
+  replyHint:
+    "Replying answers the question above. Leave any time: the conversation stays here, and Home shows it where you left it.",
+  replying: "Sending your reply…",
+  waitingPassed: (name: string) =>
+    `Waiting for ${name} to answer. Nothing is needed from you until they do.`,
+  /** Why the reply box is off: nothing is waiting for an answer from you. */
+  noReply: {
+    working: "The Hub is looking into it. You can reply once it asks the next question.",
+    waiting: (name: string) => `Nothing to answer: waiting for ${name}.`,
+    passed: (name: string) => `Nothing to answer: the open question is with ${name}.`,
+    locked: "Nothing to answer: this part is complete.",
+    opportunity: "Nothing to answer: this idea is now an Opportunity.",
+    stopped: "Nothing to answer right now. Start again above to look for what's still missing.",
+    notUnderWay: "Nothing to answer: this idea isn't being looked into yet.",
+  },
   sentIdea: (iso: string, now = new Date()) => {
     const d = new Date(iso);
     const time = d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });

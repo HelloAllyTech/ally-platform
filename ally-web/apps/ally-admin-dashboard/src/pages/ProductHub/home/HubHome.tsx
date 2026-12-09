@@ -1,5 +1,6 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 
+import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
 import { hubErrorMessage } from "@api/productHub";
@@ -9,13 +10,15 @@ import {
   useSendHubComposerMutation,
   useSwitchHubReadingMutation,
 } from "@api/productHubFrontDoor";
-import { type HubCaptureSource, type HubIdea, useHubDictateMutation } from "@api/productHubIdeas";
-import { DictationButton } from "@pages/Roadmap/components/DictationButton";
+import type { HubCaptureSource, HubIdea } from "@api/productHubIdeas";
 
-import { homeCopy as c } from "../copy";
+import { homeCopy as c, interviewCopy } from "../copy";
+import { hubPath } from "../hubRoutes";
 import { useHubSignedIn } from "../useHubSignedIn";
 import { AgentReply } from "./AgentReply";
 import { FirstReply } from "./FirstReply";
+import { HubComposerBox, appendSpoken } from "./HubComposerBox";
+import { IdeaInterview, useInterviewReply } from "./IdeaInterview";
 import { IdeaLink, useStartIdea } from "./IdeaParts";
 import { SinceAway } from "./SinceAway";
 
@@ -26,6 +29,42 @@ interface Turn {
 }
 
 const EXAMPLE_MS = 4000;
+
+/**
+ * Home's thread outlives a visit to another page (chunk 10f): it is kept in this tab's
+ * sessionStorage, and each idea's interview is read fresh from the server when Home is back. Kept
+ * per tab, not rebuilt from "the latest idea in interview", so Home never brings back an old idea
+ * the person has moved on from, and questions and requests (which have no thread on the server)
+ * come back too.
+ */
+const THREAD_KEY = "product-hub-home-thread";
+const KEEP_TURNS = 20;
+
+const loadTurns = (userId: number | null): Turn[] => {
+  try {
+    const raw = window.sessionStorage.getItem(THREAD_KEY);
+    const saved = raw ? (JSON.parse(raw) as { userId: number | null; turns: Turn[] }) : null;
+    if (!saved || !Array.isArray(saved.turns)) return [];
+    if (saved.userId !== null && userId !== null && saved.userId !== userId) return [];
+    return saved.turns;
+  } catch {
+    return [];
+  }
+};
+
+const saveTurns = (userId: number | null, turns: Turn[]) => {
+  try {
+    window.sessionStorage.setItem(
+      THREAD_KEY,
+      JSON.stringify({ userId, turns: turns.slice(-KEEP_TURNS) }),
+    );
+  } catch {
+    // Storage off (private window): Home still works, it just forgets on the next visit.
+  }
+};
+
+/** While the latest idea's interview is live, the composer replies to it. */
+const LIVE = ["question", "working", "waiting", "passed"];
 
 /**
  * Hub Home, the right pane of the Ideas workspace (canvas: Home · right column fills to the
@@ -40,25 +79,35 @@ const EXAMPLE_MS = 4000;
  * words in the box.
  */
 export const HubHome: React.FC = () => {
-  const { name } = useHubSignedIn();
+  const { name, userId } = useHubSignedIn();
   const [text, setText] = useState("");
   const [source, setSource] = useState<HubCaptureSource>("typed");
-  const [turns, setTurns] = useState<Turn[]>([]);
+  const [turns, setTurns] = useState<Turn[]>(() => loadTurns(userId));
+  // "Start a new idea instead": the next message is new, not a reply. Reset by each new turn.
+  const [fresh, setFresh] = useState(false);
   const [sendComposer, { isLoading: sending }] = useSendHubComposerMutation();
   const [switchReading, { isLoading: switching }] = useSwitchHubReadingMutation();
   const [keepReading] = useKeepHubReadingMutation();
   const isLoading = sending || switching;
   const [example, setExample] = useState(0);
-  const [hubDictate] = useHubDictateMutation();
   const { start } = useStartIdea();
   const boxRef = useRef<HTMLTextAreaElement>(null);
   const threadRef = useRef<HTMLDivElement>(null);
 
-  // A new exchange lands at the bottom of the thread: keep it in view.
+  useEffect(() => saveTurns(userId, turns), [userId, turns]);
+
+  const latest = turns[turns.length - 1];
+  const earlier = turns.slice(0, -1);
+  const latestIdea = latest?.result.capture?.idea;
+  const reply = useInterviewReply(latestIdea?.id ?? "", null, !latestIdea);
+  const replying = !fresh && !!reply.status && LIVE.includes(reply.status.kind);
+  const answered = reply.data?.history.length ?? 0;
+
+  // A new exchange, or a new message in the interview, lands at the bottom: keep it in view.
   useEffect(() => {
     const el = threadRef.current;
     if (el) el.scrollTop = el.scrollHeight;
-  }, [turns.length]);
+  }, [turns.length, answered, reply.card?.id]);
 
   // The grey examples rotate while the box is empty (an idea, a question, a request).
   useEffect(() => {
@@ -67,13 +116,11 @@ export const HubHome: React.FC = () => {
     return () => window.clearInterval(id);
   }, [text]);
 
-  const transport = useCallback((form: FormData) => hubDictate(form).unwrap(), [hubDictate]);
-
-  const onSpoken = useCallback((words: string) => {
-    setText(prev => (prev && !/\s$/.test(prev) ? `${prev} ${words}` : `${prev}${words}`));
+  const onSpoken = (words: string) => {
+    setText(prev => appendSpoken(prev, words));
     setSource("spoken");
     boxRef.current?.focus();
-  }, []);
+  };
 
   const replaceIdea = (id: string) => (idea: HubIdea) =>
     setTurns(prev =>
@@ -112,8 +159,8 @@ export const HubHome: React.FC = () => {
     }
   };
 
-  const send = async (event?: React.FormEvent) => {
-    event?.preventDefault();
+  /** A new message for the front door: an idea, a question or a request. */
+  const sendNew = async () => {
     const words = text.trim();
     if (!words || isLoading) return;
     try {
@@ -127,73 +174,75 @@ export const HubHome: React.FC = () => {
       setTurns(prev => [...prev, { words, source, result }]);
       setText("");
       setSource("typed");
+      setFresh(false);
       await startIfNew(result);
     } catch (error) {
       toast.error(hubErrorMessage(error, c.sendFailed));
     }
   };
 
-  const latest = turns[turns.length - 1];
-  const earlier = turns.slice(0, -1);
+  /** While the Hub's question waits, sending answers it; it never becomes another idea. */
+  const send = async () => {
+    if (!replying) return sendNew();
+    if (!text.trim() || reply.busy) return;
+    if (await reply.send(text)) {
+      setText("");
+      setSource("typed");
+    }
+  };
+
+  /** A new idea is always a deliberate choice: send what's typed as new, or make the next one new. */
+  const startNew = () => {
+    if (text.trim()) void sendNew();
+    else {
+      setFresh(true);
+      boxRef.current?.focus();
+    }
+  };
 
   const composer = (
     <>
-      <form
-        onSubmit={send}
-        className="flex items-end gap-1 border border-border-light border-b-primary-500 bg-white p-2 [border-bottom-width:2px]"
-      >
-        <label htmlFor="hub-capture" className="sr-only">
-          {c.inputLabel}
-        </label>
-        <textarea
-          id="hub-capture"
-          ref={boxRef}
-          rows={2}
-          value={text}
-          disabled={isLoading}
-          placeholder={c.examples[example]}
-          onChange={event => {
-            setText(event.target.value);
-            if (!event.target.value.trim()) setSource("typed");
-          }}
-          onKeyDown={event => {
-            if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
-              event.preventDefault();
-              void send();
-            }
-          }}
-          className="min-h-11 min-w-0 flex-1 resize-none border-0 bg-transparent p-2 text-[15px] text-typography-900 outline-none"
-        />
-        <DictationButton
-          onText={onSpoken}
-          transport={transport}
-          disabled={isLoading}
-          large={false}
-          boxLabel={c.inputLabel}
-        />
-        <button
-          type="submit"
-          aria-label={c.send}
-          disabled={isLoading || !text.trim()}
-          className="flex h-11 w-11 shrink-0 items-center justify-center border-0 bg-primary-500 text-white disabled:opacity-50"
-        >
-          <svg
-            width="20"
-            height="20"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            aria-hidden
-          >
-            <path d="M5 12h14M13 6l6 6-6 6" />
-          </svg>
-        </button>
-      </form>
-      {isLoading && (
-        <p role="status" className="m-0 -mt-2 text-sm text-typography-700">
-          {c.sending}
-        </p>
+      <HubComposerBox
+        id="hub-capture"
+        boxRef={boxRef}
+        label={replying ? interviewCopy.replyLabel : c.inputLabel}
+        value={text}
+        onChange={value => {
+          setText(value);
+          if (!value.trim()) setSource("typed");
+        }}
+        onSpoken={onSpoken}
+        onSend={() => void send()}
+        placeholder={replying ? c.replyPlaceholder : c.examples[example]}
+        disabled={replying && !reply.card}
+        busy={isLoading || (replying && reply.busy)}
+        sendLabel={c.send}
+        busyNote={replying ? interviewCopy.replying : c.sending}
+      />
+      {(replying || (fresh && reply.card)) && (
+        <div className="-mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-typography-700">
+          <span className="min-w-0 flex-1">
+            {fresh ? c.newIdeaHint : (reply.reason ?? c.replyHint)}
+          </span>
+          {fresh ? (
+            <button
+              type="button"
+              onClick={() => setFresh(false)}
+              className="border-0 bg-transparent p-0 text-sm text-primary-500 underline-offset-2 hover:underline"
+            >
+              {c.replyInstead}
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={isLoading}
+              onClick={startNew}
+              className="min-h-8 border border-primary-500 bg-white px-3 text-sm text-primary-500 hover:bg-[#edf5ff] disabled:opacity-50"
+            >
+              {c.newIdeaInstead}
+            </button>
+          )}
+        </div>
       )}
     </>
   );
@@ -270,14 +319,28 @@ export const HubHome: React.FC = () => {
                       result={latest.result.capture}
                       onIdea={replaceIdea(latest.result.capture.idea.id)}
                     />
-                    <button
-                      type="button"
-                      disabled={isLoading}
-                      onClick={() => void switchTo(latest, "question")}
-                      className="self-start border-0 bg-transparent p-0 text-sm text-primary-500 underline disabled:opacity-50"
+                    {answered === 0 && (
+                      <button
+                        type="button"
+                        disabled={isLoading}
+                        onClick={() => void switchTo(latest, "question")}
+                        className="self-start border-0 bg-transparent p-0 text-sm text-primary-500 underline disabled:opacity-50"
+                      >
+                        {c.wasQuestion}
+                      </button>
+                    )}
+                    {/* The interview goes on here, as one chat, until the idea is an Opportunity. */}
+                    <IdeaInterview
+                      key={`chat-${latest.result.capture.idea.id}`}
+                      ideaId={latest.result.capture.idea.id}
+                      underFirstReply
+                    />
+                    <Link
+                      to={hubPath.idea(latest.result.capture.idea.id)}
+                      className="self-start text-sm text-primary-500 no-underline hover:underline"
                     >
-                      {c.wasQuestion}
-                    </button>
+                      {c.continueOnPage}
+                    </Link>
                   </>
                 ) : latest.result.request ? (
                   <AgentReply key={latest.result.decisionId} reply={latest.result.request} />

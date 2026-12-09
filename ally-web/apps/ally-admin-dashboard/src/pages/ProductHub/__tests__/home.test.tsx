@@ -177,6 +177,7 @@ const box = () => screen.getByLabelText("Your idea, question or request") as HTM
 
 beforeEach(() => {
   vi.clearAllMocks();
+  window.sessionStorage.clear();
   api.ideas = [];
   api.listCalls = [];
   api.listFailed.current = false;
@@ -322,13 +323,17 @@ describe("Hub Home", () => {
     expect(within(card).getByText(/41 export attempts/)).toBeTruthy();
     expect(within(card).getByText("Priya")).toBeTruthy();
     expect(within(card).queryByText("Kriti")).toBeNull();
-    expect(within(card).getByText("One thing I can't look up · 1 of about 6")).toBeTruthy();
-    expect(within(card).getByRole("button", { name: "Pass to Priya" })).toBeTruthy();
-    expect(within(card).getByText(/Not now\? It waits in My ideas and asks nothing/)).toBeTruthy();
-    // No Skip in the first reply: left alone, the question waits.
-    expect(within(card).queryByRole("button", { name: "Skip" })).toBeNull();
+    // Chunk 10f: the question is the latest message in the chat under the reply, not a card in it.
+    expect(within(card).queryByTestId("product-hub-question")).toBeNull();
+    const question = screen.getByTestId("product-hub-question");
+    expect(within(question).getByText(/what did they do\?/)).toBeTruthy();
+    expect(within(question).getByText(/Why I'm asking/)).toBeTruthy();
+    for (const action of ["Pass to…", "Not sure", "Skip"])
+      expect(within(question).getByRole("button", { name: action })).toBeTruthy();
 
-    fireEvent.click(within(card).getByRole("button", { name: /Screenshotted the results page/ }));
+    fireEvent.click(
+      within(question).getByRole("button", { name: /Screenshotted the results page/ }),
+    );
     await waitFor(() =>
       expect(api.answer.fn).toHaveBeenCalledWith({
         ideaId: "i-1",
@@ -344,8 +349,13 @@ describe("Hub Home", () => {
     renderHome();
     fireEvent.change(box(), { target: { value: "quiz scores" } });
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
-    const card = await screen.findByTestId("understood-card");
-    expect(within(card).getByRole("status").textContent).toMatch(/Looking into it/);
+    await screen.findByTestId("understood-card");
+    // The chat under the reply says the Hub is working, and the composer waits for its question.
+    expect(screen.getByRole("status").textContent).toMatch(/Looking into what's already known/);
+    expect(
+      (screen.getByLabelText("Your reply to the Hub's question") as HTMLTextAreaElement).disabled,
+    ).toBe(true);
+    expect(screen.getByText(/You can reply once it asks the next question/)).toBeTruthy();
   });
 
   it("shows what moved without me, and what only I can answer", () => {
@@ -657,6 +667,113 @@ describe("Hub Home", () => {
       await screen.findByTestId("hub-agent-reply");
       await send("and for OPP-0142?");
       await waitFor(() => expect(api.keep.fn).toHaveBeenCalledWith("d-7"));
+    });
+  });
+
+  describe("the interview stays a chat (chunk 10f)", () => {
+    const waiting = () =>
+      interviewView({
+        current: {
+          id: "q1",
+          text: "Who specifically will benefit from this?",
+          why: "The case doesn't yet say who.",
+          researchNote: null,
+          format: "open",
+          options: [],
+          checks: [{ key: "who", label: "Who it affects" }],
+          status: "asked",
+          answer: null,
+          createdAt: "2026-12-08T10:00:00Z",
+          answeredAt: null,
+        },
+      });
+    const reply = () =>
+      screen.getByLabelText("Your reply to the Hub's question") as HTMLTextAreaElement;
+
+    const captureOne = async () => {
+      api.interview.current = waiting();
+      api.capture.fn.mockReturnValue(resolved({ idea: idea(), understood, similar: [] }));
+      fireEvent.change(box(), { target: { value: "Integrate openrouter" } });
+      fireEvent.click(screen.getByRole("button", { name: "Send" }));
+      await screen.findByTestId("product-hub-question");
+    };
+
+    it("answers the waiting question from the composer instead of saving a new idea", async () => {
+      renderHome();
+      await captureOne();
+      expect(api.capture.fn).toHaveBeenCalledTimes(1);
+      expect(reply().placeholder).toBe("Reply to the Hub…");
+      fireEvent.change(reply(), { target: { value: "Counsellors in Hindi and Tamil" } });
+      fireEvent.click(screen.getByRole("button", { name: "Send" }));
+      await waitFor(() =>
+        expect(api.answer.fn).toHaveBeenCalledWith({
+          ideaId: "i-1",
+          questionId: "q1",
+          answer: "Counsellors in Hindi and Tamil",
+        }),
+      );
+      expect(api.capture.fn).toHaveBeenCalledTimes(1);
+      await waitFor(() => expect(reply().value).toBe(""));
+    });
+
+    it("Start a new idea instead sends what's typed as something new", async () => {
+      renderHome();
+      await captureOne();
+      fireEvent.change(reply(), { target: { value: "Dark mode for the learner app" } });
+      fireEvent.click(screen.getByRole("button", { name: "Start a new idea instead" }));
+      await waitFor(() => expect(api.capture.fn).toHaveBeenCalledTimes(2));
+      expect(api.capture.fn).toHaveBeenLastCalledWith({
+        words: "Dark mode for the learner app",
+        source: "typed",
+      });
+      expect(api.answer.fn).not.toHaveBeenCalled();
+    });
+
+    it("with an empty box, Start a new idea instead makes the next message new", async () => {
+      renderHome();
+      await captureOne();
+      fireEvent.click(screen.getByRole("button", { name: "Start a new idea instead" }));
+      expect(screen.getByText(/Your next message starts something new/)).toBeTruthy();
+      fireEvent.change(box(), { target: { value: "Offline mode" } });
+      fireEvent.click(screen.getByRole("button", { name: "Send" }));
+      await waitFor(() => expect(api.capture.fn).toHaveBeenCalledTimes(2));
+      expect(api.answer.fn).not.toHaveBeenCalled();
+    });
+
+    it("keeps the conversation after going to another page and back", async () => {
+      const first = renderHome();
+      await captureOne();
+      first.unmount();
+      renderHome();
+      expect(screen.getByText("Integrate openrouter")).toBeTruthy();
+      expect(screen.getByTestId("understood-card")).toBeTruthy();
+      expect(screen.getByText("Who specifically will benefit from this?")).toBeTruthy();
+      expect(reply().placeholder).toBe("Reply to the Hub…");
+      expect(screen.getByRole("link", { name: "Continue on the idea's page" })).toBeTruthy();
+    });
+
+    it("goes on past the first question, in the same chat", async () => {
+      renderHome();
+      await captureOne();
+      api.interview.current = waiting();
+      (api.interview.current as { history: unknown[] }).history = [
+        {
+          id: "q0",
+          text: "What's the main thing you want more providers for?",
+          why: "",
+          researchNote: null,
+          format: "open",
+          options: [],
+          checks: [],
+          status: "answered",
+          answer: "Mainly cost",
+          createdAt: "2026-12-08T09:00:00Z",
+          answeredAt: "2026-12-08T09:01:00Z",
+        },
+      ];
+      fireEvent.change(reply(), { target: { value: "x" } });
+      expect(await screen.findByText("Mainly cost")).toBeTruthy();
+      expect(screen.getByText("Who specifically will benefit from this?")).toBeTruthy();
     });
   });
 });
