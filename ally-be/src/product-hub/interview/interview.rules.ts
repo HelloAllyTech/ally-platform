@@ -8,8 +8,12 @@ import {
   type InterviewAgent,
   type QuestionStatus,
   CONFLICT_WAITING,
+  EVIDENCE_PLAN_QUESTION,
+  EVIDENCE_PLAN_WHY,
+  HUB_EVIDENCE_PLAN_FORMAT,
   type BetDecisionStatus,
 } from './interview.constants';
+import { EVIDENCE_PLAN_REF } from '../old-roadmap/old-roadmap.rules';
 
 /**
  * Pure rules of the Opportunity case interview (chunk 06). No I/O: the service and the gateway
@@ -44,6 +48,8 @@ export interface QuestionFacts {
   holderUserId?: number | null;
   /** Chunk 09: the piece the card serves (every card has one; optional for older tests). */
   ideaPieceId?: string;
+  /** The card's format: an evidence-plan card's answer is recorded as an evidence plan. */
+  format?: string;
 }
 
 /**
@@ -90,16 +96,17 @@ export function buildSources(input: {
       q.answeredByUserId != null &&
       input.ownerUserId != null &&
       q.answeredByUserId !== input.ownerUserId;
+    const plan = q.format === HUB_EVIDENCE_PLAN_FORMAT;
     out.push({
       id: `answer:${q.id}`,
       kind: 'answer',
-      label: other
-        ? `${q.answeredByName || 'A colleague'}'s answer to "${q.text}"`.slice(
-            0,
-            200,
-          )
-        : `Owner's answer to "${q.text}"`.slice(0, 200),
+      label: `${plan ? 'Evidence plan: ' : ''}${
+        other
+          ? `${q.answeredByName || 'A colleague'}'s answer to "${q.text}"`
+          : `Owner's answer to "${q.text}"`
+      }`.slice(0, 200),
       text: q.answer,
+      ...(plan ? { sourceRef: `${EVIDENCE_PLAN_REF}:${q.id}` } : {}),
       ...(other ? { answeredByUserId: q.answeredByUserId } : {}),
     });
   }
@@ -297,6 +304,7 @@ export function checkQuestion(
   earlier: QuestionFacts[],
   researched: string[] = [],
   since: Record<string, Date> = {},
+  planKeys: string[] = [],
 ): QuestionCheck {
   const research = (input.researchCheck ?? {}) as Record<string, unknown>;
   const confirms = input.confirms === true;
@@ -315,12 +323,38 @@ export function checkQuestion(
     };
   }
   const enough = askedEnough(earlier, open, since);
-  const serving = open.filter((k) => !enough.includes(k));
+  let serving = open.filter((k) => !enough.includes(k));
   if (!serving.length) {
     return {
       ok: false,
       refused: 'asked_enough',
       detail: `Already asked ${INTERVIEW_LIMITS.ASKS_PER_CHECK} times: ${open.join(', ')}.`,
+    };
+  }
+  // No source for a two-sources check: ask once for the evidence plan, in code's own words, never
+  // again for sources (owner, 12-09). A card that also serves other checks serves only those.
+  const plans = serving.filter((k) => planKeys.includes(k));
+  if (plans.length && plans.length < serving.length) {
+    serving = serving.filter((k) => !plans.includes(k));
+  } else if (plans.length && !confirms) {
+    const asked = earlier.find(
+      (q) =>
+        q.format === HUB_EVIDENCE_PLAN_FORMAT &&
+        q.criterionKeys.some((k) => plans.includes(k)),
+    );
+    if (asked) {
+      return { ok: false, refused: 'asked_before', detail: asked.text };
+    }
+    return {
+      ok: true,
+      question: {
+        criterionKeys: plans,
+        text: EVIDENCE_PLAN_QUESTION,
+        why: EVIDENCE_PLAN_WHY,
+        researchNote: null,
+        format: HUB_EVIDENCE_PLAN_FORMAT,
+        options: [],
+      },
     };
   }
   if (confirms && !serving.every((k) => researched.includes(k))) {
@@ -394,6 +428,30 @@ export function checkQuestion(
       options,
     },
   };
+}
+
+/**
+ * The checks the interview asks an evidence plan for instead of sources (owner, 12-09): open
+ * `two_sources` checks research found no source for and no source is recorded on.
+ */
+export function evidencePlanKeys(
+  criteria: {
+    key: string;
+    evidenceRule: string;
+    verdict?: string;
+    evidence?: { kind?: string; withdrawn?: unknown }[];
+  }[],
+  research: ResearchFinding[],
+): string[] {
+  return criteria
+    .filter(
+      (c) =>
+        c.evidenceRule === 'two_sources' &&
+        c.verdict !== 'met' &&
+        !research.some((r) => r.criterionKey === c.key) &&
+        !(c.evidence ?? []).some((e) => e.kind === 'source' && !e.withdrawn),
+    )
+    .map((c) => c.key);
 }
 
 /** Research findings as recorded: each names an open-or-not criterion of the piece and a source. */

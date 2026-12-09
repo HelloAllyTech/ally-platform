@@ -493,6 +493,60 @@ describe("The PRD", () => {
     expect(api.add).toHaveBeenCalledWith({ ideaId: "i1", ideaPieceId: "ip-prd" });
   });
 
+  it("says evidence is still to come when a plan settled the evidence check (12-09)", () => {
+    const plan = "Try it with five supervisors for a month; fewer than two opens changes our mind.";
+    const o = opportunity();
+    o.prd.sections[1] = {
+      ...o.prd.sections[1],
+      needed: true,
+      state: "locked",
+      lockedAt: "2026-12-09T10:00:00Z",
+      met: 5,
+      total: 5,
+      evidenceToGather: [plan],
+    };
+    api.opportunity.current = o;
+    const doc = prdDoc();
+    doc.sections[0].sections.push({
+      key: "independent_evidence",
+      label: "Backed by at least 2 independent sources",
+      check: "Two sources.",
+      required: true,
+      verdict: "met",
+      settledBy: { by: "plan", plan },
+      evidence: [],
+    } as (typeof doc.sections)[0]["sections"][0]);
+    api.prd.current = doc;
+    renderAt("/product-hub/roadmap/OPP-0142");
+    // On the row, without opening it, and again in the section's text.
+    expect(screen.getByTestId("prd-evidence-to-gather").textContent).toBe(
+      `Evidence to gather: ${plan}`,
+    );
+    expect(screen.getByTestId("prd-settled-independent_evidence").textContent).toBe(
+      `Evidence to gather: ${plan}`,
+    );
+    expect(screen.queryByText(/^Backed by:/)).toBeNull();
+  });
+
+  it("says what backs the evidence check when evidence settled it", () => {
+    const doc = prdDoc();
+    doc.sections[0].sections.push({
+      key: "independent_evidence",
+      label: "Backed by at least 2 independent sources",
+      check: "Two sources.",
+      required: true,
+      verdict: "met",
+      settledBy: { by: "evidence", sources: ["Analytics", "Linked idea"] },
+      evidence: [],
+    } as (typeof doc.sections)[0]["sections"][0]);
+    api.prd.current = doc;
+    renderAt("/product-hub/roadmap/OPP-0142");
+    expect(screen.getByTestId("prd-settled-independent_evidence").textContent).toBe(
+      "Backed by: Analytics; Linked idea",
+    );
+    expect(screen.queryByTestId("prd-evidence-to-gather")).toBeNull();
+  });
+
   it("shows no Add to someone who may not add it", () => {
     const o = opportunity();
     o.prd.sections[1] = { ...o.prd.sections[1], canAdd: false };

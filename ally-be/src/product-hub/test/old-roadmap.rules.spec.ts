@@ -263,7 +263,13 @@ describe('Old Roadmap evidence rules (code, not the model)', () => {
     ['answer_and_source', [ev('a', 'answer')], false],
     ['answer_and_source', [ev('a', 'answer'), ev('s', 'source')], true],
     ['two_sources', [ev('s', 'source'), ev('s', 'source')], false],
-    ['two_sources', [ev('s', 'source'), ev('t', 'source')], true],
+    // One class (the old Roadmap's own case) counts once; different classes meet it.
+    ['two_sources', [ev('s', 'source'), ev('t', 'source')], false],
+    [
+      'two_sources',
+      [ev('interview_note:1', 'source'), ev('linked_prs', 'source')],
+      true,
+    ],
   ] as const)('%s with %j → %s', (rule, evidence, expected) => {
     expect(ruleMet(rule, [...evidence])).toBe(expected);
   });

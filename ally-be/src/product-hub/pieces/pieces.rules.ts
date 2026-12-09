@@ -6,7 +6,11 @@ import type {
   ProductHubRequirement,
 } from '../constants/product-hub.constants';
 import {
+  EVIDENCE_PLAN_CLASS,
+  isEvidencePlanRef,
   ruleMet,
+  sourceClassOf,
+  twoSourcesWay,
   verifyQuote,
   type VerifiedEvidence,
 } from '../old-roadmap/old-roadmap.rules';
@@ -161,23 +165,37 @@ export interface EvidenceFact {
   /** False for a person's answer when they weren't allowed to answer that criterion. */
   counts: boolean;
   sourceRef: string | null;
+  /** Where it came from, in plain words (for "Backed by: …"). */
+  sourceLabel?: string | null;
   linkedIdeaId: string | null;
   quote: string | null;
   withdrawnAt: Date | null;
 }
+
+/**
+ * How a met `two_sources` check was settled (owner, 12-09): by evidence ("Backed by: …", each
+ * source class once), or by a plan for the experiment that will produce it ("Evidence to gather:
+ * …"). An Opportunity born on a plan says its evidence is still to come.
+ */
+export type EvidenceSettlement =
+  | { by: 'evidence'; sources: string[] }
+  | { by: 'plan'; plan: string };
 
 export interface CriterionOutcome {
   key: string;
   verdict: CriterionVerdict;
   /** What is still needed, in plain words, when it isn't met. */
   shortfall: string | null;
+  /** `two_sources` only, when met: which way it was settled. */
+  settledBy?: EvidenceSettlement | null;
 }
 
 const SHORTFALL: Record<ProductHubEvidenceRule, string> = {
   answer: 'Needs an answer from the people who own it.',
   source: 'Needs a source that can be checked.',
   answer_and_source: 'Needs both an answer and a source that can be checked.',
-  two_sources: 'Needs two independent sources that can be checked.',
+  two_sources:
+    "Needs two kinds of evidence (a person's answer and a source that can be checked, or two sources of different kinds), or a plan for the experiment that will show it.",
 };
 
 const normaliseRef = (ref: string) => ref.trim().toLowerCase();
@@ -210,16 +228,31 @@ export function criterionVerdict(
   if (!active.length) {
     return { key: criterion.key, verdict: 'missing', shortfall: null };
   }
-  const counting: VerifiedEvidence[] = active
-    .filter((e) => e.grade === 'met' && e.counts)
-    .map((e) => ({
-      sourceId: sourceIdOf(e),
-      kind: e.kind,
-      label: '',
-      quote: e.quote ?? '',
-    }));
+  const met = active.filter((e) => e.grade === 'met' && e.counts);
+  const counting: VerifiedEvidence[] = met.map((e) => ({
+    sourceId: sourceIdOf(e),
+    kind: e.kind,
+    label: e.sourceLabel ?? '',
+    quote: e.quote ?? '',
+    sourceClass:
+      e.kind === 'source'
+        ? sourceClassOf({
+            sourceRef: e.sourceRef,
+            linkedIdeaId: e.linkedIdeaId,
+          })
+        : isEvidencePlanRef(e.sourceRef)
+          ? EVIDENCE_PLAN_CLASS
+          : undefined,
+  }));
   if (ruleMet(criterion.evidenceRule, counting)) {
-    return { key: criterion.key, verdict: 'met', shortfall: null };
+    return {
+      key: criterion.key,
+      verdict: 'met',
+      shortfall: null,
+      ...(criterion.evidenceRule === 'two_sources'
+        ? { settledBy: settlement(counting) }
+        : {}),
+    };
   }
   const notCounted = active.some((e) => e.kind === 'answer' && !e.counts);
   return {
@@ -230,6 +263,29 @@ export function criterionVerdict(
         ? `${SHORTFALL[criterion.evidenceRule]} An answer recorded here came from someone who doesn't answer this check, so it doesn't count yet.`
         : SHORTFALL[criterion.evidenceRule],
   };
+}
+
+/** "Backed by: …" (each class once, by its label) or "Evidence to gather: <the experiment>". */
+function settlement(counting: VerifiedEvidence[]): EvidenceSettlement | null {
+  const way = twoSourcesWay(counting);
+  if (way === 'plan') {
+    const plan = counting.find(
+      (e) => e.kind === 'answer' && e.sourceClass === EVIDENCE_PLAN_CLASS,
+    );
+    return { by: 'plan', plan: plan?.quote ?? '' };
+  }
+  if (way !== 'evidence') return null;
+  const seen = new Set<string>();
+  const sources: string[] = [];
+  for (const e of counting) {
+    const key = e.kind === 'source' ? (e.sourceClass ?? e.sourceId) : 'answer';
+    if (seen.has(key)) continue;
+    seen.add(key);
+    sources.push(
+      e.kind === 'source' ? e.label || 'A source' : "A person's answer",
+    );
+  }
+  return { by: 'evidence', sources };
 }
 
 export function pieceOutcomes(

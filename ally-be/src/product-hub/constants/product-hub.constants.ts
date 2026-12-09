@@ -37,7 +37,10 @@ export type ProductHubAnswerer = (typeof PRODUCT_HUB_ANSWERERS)[number];
  * - `answer`: an answer from someone allowed to answer it;
  * - `source`: a cited source;
  * - `answer_and_source`: both;
- * - `two_sources`: at least 2 independent sources.
+ * - `two_sources`: two independent sources from different classes (PRD v2.0 §9.13): a person's
+ *   answer plus a checkable source, or two checkable sources of different kinds (code, wiki,
+ *   analytics, interviews, bugs, Manual, Roadmap, a linked idea, strategy, web). A person's
+ *   answer is one weak source; beside an answer, a `web` source alone is not enough.
  */
 export const PRODUCT_HUB_EVIDENCE_RULES = [
   'answer',

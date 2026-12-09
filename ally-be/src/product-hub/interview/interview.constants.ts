@@ -48,6 +48,19 @@ export type QuestionStatus = (typeof QUESTION_STATUSES)[number];
  */
 export const HUB_OPEN_FORMAT = 'open';
 
+/**
+ * The evidence-plan card (owner, 12-09): when research finds no source for a `two_sources` check
+ * (the PRD's "Backed by at least 2 independent sources"), the interview asks once for the
+ * experiment that will produce the evidence instead of asking again and again for sources. Its
+ * answer is recorded as an evidence plan (`evidence_plan:<card id>`) and can settle the check.
+ * Shown as an open card.
+ */
+export const HUB_EVIDENCE_PLAN_FORMAT = 'evidence_plan';
+export const EVIDENCE_PLAN_QUESTION =
+  "There's no evidence for this yet. What experiment would show it?";
+export const EVIDENCE_PLAN_WHY =
+  "Research found no sources for this check. Say what you'll try, with whom, the result you expect, and the result that would change your mind.";
+
 /** The gateway agent: the Idea agent. Its tools are allowlisted below and nowhere else (rule 2). */
 export const HUB_GATEWAY_AGENT = 'product_hub_idea';
 

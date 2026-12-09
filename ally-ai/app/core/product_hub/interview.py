@@ -183,6 +183,7 @@ def drafter_message(c: Dict[str, Any]) -> str:
     gaps = [g for g in c.get("gaps") or [] if g not in enough]
     researched = set(c.get("researched") or [])
     aside = c.get("setAside") or {}
+    plan = set(c.get("evidencePlan") or [])
     piece = (c.get("piece") or {}).get("name")
     lines = [
         *([f"Piece: {piece}", ""] if piece else []),
@@ -204,6 +205,12 @@ def drafter_message(c: Dict[str, Any]) -> str:
             )
         if x["key"] in aside:
             note.append("the owner said Not sure or Skip: ask it last, another way")
+        if x["key"] in plan:
+            note.append(
+                "research found no source: one card asks for the evidence plan"
+                " (\"There's no evidence for this yet. What experiment would show"
+                ' it?"); never ask for sources again'
+            )
         lines.append(
             f"- {x['key']}: {x.get('label')}. Check: {x.get('check')}. "
             f"Now: {x.get('verdict')}"
@@ -292,9 +299,23 @@ def drafter_role(role: Any, keys: List[str]) -> Any:
 #: named a decided bet but not the bet itself (so the Hub asked to accept the idea
 #: "outside the bets"), and met a "won't do" check only after a second "no conflict"
 #: card.
-#: `answer` and `two_sources` keep their code names: the Opportunity case's and the
-#: PRD's checks read as before (only Strategy fit uses the rules spelled out here).
+#: `answer` keeps its code name: the Opportunity case's checks read as before.
+#: `two_sources` (owner, 12-09; ally-be `twoSourcesWay`): independent sources of
+#: different classes, a person's answer being one weak source, or an evidence plan.
 EVIDENCE_RULES = {
+    "two_sources": (
+        "quote independent evidence of two different kinds, each as its own evidence"
+        ' item: a person\'s answer (kind="answer") and a checkable source'
+        ' (kind="source"), or two checkable sources of different kinds (code, wiki,'
+        " analytics, user interviews, bug reports, the Product Manual, the Roadmap, a"
+        " linked idea, the strategy). Two quotes of one kind count once, and two"
+        " answers never meet it. A web source is outside facts, not evidence that"
+        " Ally's users need it: beside an answer it needs another kind too. When no"
+        ' evidence exists yet, a person\'s answer labelled "Evidence plan" meets it'
+        " on its own only if it names what will be tried, with whom, the result"
+        " expected, and the result that would change their mind; quote it as one"
+        " evidence item, and grade it partly_met when any of the four is missing."
+    ),
     "source": (
         'quote a checkable source (kind="source"); a person\'s answer alone never meets'
         " it, though it may point you to the source. When the check is that the idea"

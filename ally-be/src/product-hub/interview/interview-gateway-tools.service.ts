@@ -32,6 +32,7 @@ import {
   heldByBetDecision,
   heldByConflict,
   researchedKeys,
+  evidencePlanKeys,
   askedEnough,
   passedOut,
   sourceHits,
@@ -370,6 +371,13 @@ export class InterviewGatewayTools implements OnModuleInit {
       gaps,
       /** Gaps research answered: only a confirm card may touch them. */
       researched: gaps.filter((k) => researched.includes(k)),
+      /**
+       * Gaps with no source found: the card for them asks for the experiment that would show it
+       * (code writes its words), never again for sources (owner, 12-09).
+       */
+      evidencePlan: evidencePlanKeys(piece.criteria, m.research).filter((k) =>
+        gaps.includes(k),
+      ),
       /** Checks the owner answered Not sure or Skip to, with days since. */
       setAside: setAside(m.questions, new Date()),
       /**
@@ -583,6 +591,7 @@ export class InterviewGatewayTools implements OnModuleInit {
       m.questions,
       researchedKeys(m.research),
       m.since,
+      evidencePlanKeys(piece.criteria, m.research),
     );
     if (!checked.ok) {
       throw new AgentGatewayRefusal(

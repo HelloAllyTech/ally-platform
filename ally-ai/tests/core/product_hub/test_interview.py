@@ -766,3 +766,102 @@ def test_the_fake_gateway_gives_each_source_its_kind():
     gw = FakeHubGateway({**FIXTURE, "criteria": []})
     ctx = gw.t_hub_interview_context({})
     assert all(s.get("kind") in ("answer", "source") for s in ctx["sources"])
+
+
+TWO_SOURCES_FX: Dict[str, Any] = {
+    **FIXTURE,
+    "criteria": [
+        {
+            "key": "independent_evidence",
+            "label": "Backed by at least 2 independent sources",
+            "check": "Two independent sources.",
+            "required": True,
+            "evidenceRule": "two_sources",
+        }
+    ],
+}
+
+
+def _met(source: str, kind: str, ref: Any = None) -> Dict[str, Any]:
+    return {
+        "source": source,
+        "grade": "met",
+        "kind": kind,
+        "quote": "q",
+        "sourceRef": ref,
+    }
+
+
+def test_two_sources_classes_mirror_ally_be():
+    """Owner, 12-09: two independent sources of different classes; a person's
+    answer is one weak source; web beside an answer needs an internal class too."""
+    gw = FakeHubGateway(TWO_SOURCES_FX)
+    key = "independent_evidence"
+    # (a) an answer plus an internal source.
+    gw.evidence[key] = [_met("answer:q1", "answer"), _met("research:r1", "source")]
+    assert gw.verdict(key) == "met"
+    # (b) two sources of different classes.
+    gw.evidence[key] = [
+        _met("research:r1", "source", "analytics:x"),
+        _met("linked:i2", "source"),
+    ]
+    assert gw.verdict(key) == "met"
+    # Two answers alone never meet it.
+    gw.evidence[key] = [_met("answer:q1", "answer"), _met("idea:1", "answer")]
+    assert gw.verdict(key) == "partly_met"
+    # Two sources of the same class count once.
+    gw.evidence[key] = [
+        _met("research:r1", "source", "analytics:a"),
+        _met("research:r2", "source", "analytics:b"),
+    ]
+    assert gw.verdict(key) == "partly_met"
+    # An answer plus only a web source does not meet it.
+    gw.evidence[key] = [
+        _met("answer:q1", "answer"),
+        _met("research:r1", "source", "web:https://x"),
+    ]
+    assert gw.verdict(key) == "partly_met"
+
+
+def test_no_source_found_asks_for_the_evidence_plan_and_its_answer_settles_it():
+    gw = FakeHubGateway(TWO_SOURCES_FX)
+    key = "independent_evidence"
+    assert gw.t_hub_interview_context({})["evidencePlan"] == [key]
+    out = gw.t_hub_ask_question(
+        {"criterionKeys": [key], "text": "Where else is this seen?", "why": "w"}
+    )
+    assert out["ok"]
+    card = gw.questions[-1]
+    assert card["format"] == "evidence_plan"
+    assert card["text"].startswith("There's no evidence for this yet.")
+    card["status"] = "answered"
+    card["answer"] = (
+        "Try it with five supervisors for a month; expect weekly opens; fewer"
+        " than two would change our mind."
+    )
+    plan = next(s for s in gw.sources() if s["id"] == f"answer:{card['id']}")
+    assert plan["label"].startswith("Evidence plan: ")
+    assert plan["sourceRef"] == f"evidence_plan:{card['id']}"
+    gw.evidence[key] = [_met(f"answer:{card['id']}", "answer")]
+    assert gw.verdict(key) == "met"
+    assert gw.two_sources_way(gw.evidence[key]) == "plan"
+    # Asked once: never again for sources.
+    gw.evidence[key] = []
+    assert gw.t_hub_ask_question(
+        {"criterionKeys": [key], "text": "Any data at all?", "why": "w"}
+    ) == {"refused": "asked_before"}
+
+
+def test_the_judge_reads_two_sources_and_the_evidence_plan_in_words():
+    from app.core.product_hub.interview import grader_inputs
+
+    out = grader_inputs(
+        {"criteria": TWO_SOURCES_FX["criteria"], "sources": []},
+        ["independent_evidence"],
+    )
+    rubric = out["rubric"]
+    assert "(evidence:" not in rubric
+    assert 'kind="answer"' in rubric and 'kind="source"' in rubric
+    assert "its own evidence item" in rubric
+    assert "web source" in rubric
+    assert "Evidence plan" in rubric and "change their mind" in rubric
