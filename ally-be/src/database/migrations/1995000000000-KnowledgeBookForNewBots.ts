@@ -9,8 +9,8 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
  * job of the book migration (`POST v1/support/knowledge-book-migration/run`, with `all` and
  * `includeLive`), run by staff after this deploys. The 59 bots of 30 Nov were moved then.
  */
-export class KnowledgeBookForNewBots1994950000000 implements MigrationInterface {
-  name = 'KnowledgeBookForNewBots1994950000000';
+export class KnowledgeBookForNewBots1995000000000 implements MigrationInterface {
+  name = 'KnowledgeBookForNewBots1995000000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(

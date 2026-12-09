@@ -1,3 +1,4 @@
+import { randomUUID } from 'crypto';
 import {
   pendingMedia,
   publishMedia,
@@ -38,6 +39,7 @@ import {
   ownerOnlyLoosen,
   safetyWriteRule,
 } from '../../assistant-copilot/config/safety-write-rule';
+import { familyOf } from '../../assistant-copilot/config/lever-merges';
 import { can } from '../../chatbot/access/chatbot-roles';
 import { Repository } from 'typeorm';
 import { BotPageService } from '../../chatbot/bot-page/bot-page.service';
@@ -46,7 +48,6 @@ import { ChatbotDocument } from '../../chatbot/entity/chatbot-document.entity';
 import {
   ChatbotCapability,
   ChatbotMemberRole,
-  ChatbotStatus,
 } from '../../chatbot/enum/chatbot.enum';
 import { ChatbotAccessService } from '../../chatbot/service/chatbot-access.service';
 import type { ChatbotTestOverride } from '../../chatbot/service/chatbot.service';
@@ -93,10 +94,20 @@ import {
   MEDIA_FIELD,
   STAGED_FIELDS,
   workingValues,
+  exactAnswersOf,
+  isLiveDraft,
   type PendingChange,
   type StagedField,
 } from './staged-fields';
 import { packRulesOf } from '../safety-pack/owner-rules';
+import { ChatbotExactAnswersService } from '../../chatbot/exact-answers/chatbot-exact-answers.service';
+import {
+  type ExactAnswer,
+  EXACT_ANSWER_CRISIS,
+  ExactAnswersInvalid,
+  normalise,
+  parseExactAnswers,
+} from '../../chatbot/exact-answers/exact-answer';
 
 /** How often a field edit retries when another field's edit moved the draft first. */
 const EDIT_RETRIES = 3;
@@ -170,16 +181,14 @@ export class WorkingCopyService {
     // Book plan P4: a hand edit also goes to the unified change history (the copilot records
     // its own through the config registry).
     @Optional() private readonly emitter?: EventEmitter2,
+    // OX1 §3: the live exact answers. Optional for specs (none then).
+    @Optional() private readonly exactAnswers?: ChatbotExactAnswersService,
   ) {}
 
   // ── loading ────────────────────────────────────────────────────────────
 
   static isLive(draft: BotDraftEntity, chatbot: Pick<Chatbot, 'status'>) {
-    return (
-      Boolean(draft.liveAt) ||
-      draft.status === BotDraftStatus.PUBLISHED ||
-      chatbot.status !== ChatbotStatus.DRAFT
-    );
+    return isLiveDraft(draft, chatbot);
   }
 
   /** A draft (by its id) as a working copy the caller may edit. 404 for someone else's. */
@@ -251,6 +260,9 @@ export class WorkingCopyService {
       extraNever: [...(chatbot.rules?.never ?? [])],
       packRules: packRulesOf(chatbot.rules?.packRules),
       ownerNotes: (await this.liveNotes(draft)).trim(),
+      exactAnswers: this.exactAnswers
+        ? await this.exactAnswers.live(chatbot.id)
+        : [],
       // CP1: the published look (the page view computes it; null for a view without one).
       pageLook: view.look ?? null,
     };
@@ -432,6 +444,7 @@ export class WorkingCopyService {
         details: { field, editable: EDITABLE_FIELDS },
       });
     }
+    if (field === 'exactAnswers') await this.refuseCrisisQuestion(ctx, value);
     let draft = ctx.draft;
     if (ctx.live) draft = (await this.sync(ctx)).draft;
     for (let attempt = 0; ; attempt++) {
@@ -536,6 +549,89 @@ export class WorkingCopyService {
         errorCode: 'confirm_required',
         message: `Changing ${def.label.toLowerCase()} needs your confirmation.`,
         details: { field },
+      });
+    }
+  }
+
+  /**
+   * OX1 D4: an owner's answer to a question people ask (a checkup gap, an unanswered question, a
+   * thumbs-down correction), as an exact answer in the working copy: waiting for Publish changes
+   * once the assistant is live. A question already there gets the new answer; its Hindi and
+   * Hinglish answers are dropped, since they said the old one.
+   */
+  async addExactAnswer(
+    chatbotId: string,
+    input: {
+      question: string;
+      answer: string;
+      origin: NonNullable<ExactAnswer['origin']>;
+    },
+    role = ChatbotMemberRole.EDITOR,
+  ): Promise<{ staged: boolean; waiting: number; id: string }> {
+    for (let attempt = 0; ; attempt++) {
+      let ctx = await this.forChatbot(chatbotId, role);
+      if (ctx.live) ctx = { ...ctx, draft: (await this.sync(ctx)).draft };
+      const raw = ctx.draft.draftConfig.exactAnswers;
+      const list = exactAnswersOf(raw);
+      const key = normalise(input.question);
+      const at = list.findIndex((item) => normalise(item.question) === key);
+      const id = at >= 0 ? list[at].id : `ea_${randomUUID().slice(0, 8)}`;
+      const answers = { en: input.answer.trim() };
+      const next =
+        at >= 0
+          ? list.map((item, n) =>
+              n === at ? { ...item, answers, on: true } : item,
+            )
+          : [
+              ...list,
+              {
+                id,
+                question: input.question.trim(),
+                wordings: [],
+                answers,
+                on: true,
+                origin: input.origin,
+              },
+            ];
+      try {
+        await this.editField(ctx, 'exactAnswers', next, fieldVersion(raw));
+      } catch (error) {
+        const stale =
+          error instanceof ConflictException &&
+          (error.getResponse() as { errorCode?: string })?.errorCode ===
+            'stale_field';
+        if (!stale || attempt >= EDIT_RETRIES) throw error;
+        continue;
+      }
+      const waiting = ctx.live
+        ? (await this.pending(await this.forChatbot(chatbotId, role))).changes
+            .length
+        : 0;
+      return { staged: ctx.live, waiting, id };
+    }
+  }
+
+  /**
+   * E16: a new question or wording the crisis check would catch always gets the crisis reply, so
+   * it can't be saved as an exact answer. Only what this edit adds is checked.
+   */
+  private async refuseCrisisQuestion(
+    ctx: WorkingCopyContext,
+    value: unknown,
+  ): Promise<void> {
+    if (!this.exactAnswers) return;
+    const texts = (list: ExactAnswer[]) =>
+      list.flatMap((item) => [item.question, ...item.wordings]);
+    const before = new Set(
+      texts(exactAnswersOf(ctx.draft.draftConfig.exactAnswers)),
+    );
+    const added = texts(exactAnswersOf(value)).filter((t) => !before.has(t));
+    const found = await this.exactAnswers.crisisQuestion(ctx.chatbot, added);
+    if (found) {
+      throw new BadRequestException({
+        errorCode: 'crisis_question',
+        message: EXACT_ANSWER_CRISIS,
+        details: { field: 'exactAnswers', question: found },
       });
     }
   }
@@ -666,6 +762,7 @@ export class WorkingCopyService {
         settings: settings as Chatbot['settings'],
         rules,
         documentIds,
+        exactAnswers: working.exactAnswers as ExactAnswer[],
         ...(held.answerMode ? { answerMode: held.answerMode } : {}),
         ...(held.model !== undefined ? { model: held.model } : {}),
       },
@@ -823,6 +920,21 @@ export class WorkingCopyService {
 
     // 1. Parse everything first.
     for (const change of changes) {
+      if (change.field === 'exactAnswers') {
+        try {
+          parseExactAnswers(change.working);
+        } catch (error) {
+          if (error instanceof ExactAnswersInvalid) {
+            throw new BadRequestException({
+              errorCode: 'invalid_value',
+              message: error.message,
+              details: { field: change.field },
+            });
+          }
+          throw error;
+        }
+        continue;
+      }
       if (change.field === 'pageLook') {
         try {
           parsePageLook(change.working);
@@ -866,6 +978,10 @@ export class WorkingCopyService {
         notApplied.push({ field: c.field, errorCode: CREDITS_REQUIRED });
       }
     }
+
+    // 2b. Good Bots phase 1: a merged lever applies whole or not at all. A part held back (by the
+    // owner rule or credits) holds back its other parts, so people never get half a choice.
+    toApply = holdWholeLevers(toApply, notApplied);
 
     // 3. The safety check, failing closed.
     const safetyChanges = toApply.filter((c) => c.safetyRelevant);
@@ -1011,6 +1127,15 @@ export class WorkingCopyService {
       }
       return;
     }
+    if (field === 'exactAnswers') {
+      if (!this.exactAnswers) return;
+      await this.exactAnswers.replace(
+        chatbot.id,
+        change.working,
+        Number(ExecutionManager.getUserId() ?? 0) || null,
+      );
+      return;
+    }
     if (field === 'pageLook') {
       // CP1: the same checks as saving the look directly (readable colour, images, media).
       await this.pages.saveLook(chatbot, parsePageLook(change.working));
@@ -1084,4 +1209,27 @@ export function baseOf(live: Record<StagedField, unknown>) {
   const base: Record<string, string> = {};
   for (const field of STAGED_FIELDS) base[field] = fieldVersion(live[field]);
   return base;
+}
+
+/** Refusal code for a part held back because another part of its lever was. */
+const LEVER_HELD = 'lever_held';
+
+/**
+ * The changes to apply once every lever with a part in `notApplied` is held back whole; each part
+ * held this way is added to `notApplied` as `lever_held`.
+ */
+function holdWholeLevers<T extends { field: string }>(
+  toApply: T[],
+  notApplied: { field: string; errorCode: string }[],
+): T[] {
+  const held = new Set(
+    notApplied.map((n) => familyOf(n.field)?.main).filter(Boolean),
+  );
+  if (!held.size) return toApply;
+  return toApply.filter((change) => {
+    const lever = familyOf(change.field)?.main;
+    if (!lever || !held.has(lever)) return true;
+    notApplied.push({ field: change.field, errorCode: LEVER_HELD });
+    return false;
+  });
 }

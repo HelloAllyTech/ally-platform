@@ -11,8 +11,8 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
  *
  * `down` drops the column: WhatsApp then reads `access_mode` again, as before.
  */
-export class AddChatbotWhatsappAccess1994940000000 implements MigrationInterface {
-  name = 'AddChatbotWhatsappAccess1994940000000';
+export class AddChatbotWhatsappAccess1994990000000 implements MigrationInterface {
+  name = 'AddChatbotWhatsappAccess1994990000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(

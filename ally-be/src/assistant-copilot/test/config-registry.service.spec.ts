@@ -1,17 +1,20 @@
 import { ConflictException, ForbiddenException } from '@nestjs/common';
 import { versionOf } from '../../bot-draft/home/home-fields';
-import { ChatbotMemberRole } from '../../chatbot/enum/chatbot.enum';
+import {
+  ChatbotMemberRole,
+  ChatbotStatus,
+} from '../../chatbot/enum/chatbot.enum';
 import { BotDraftActor } from '../../bot-draft/enum/bot-draft.enum';
 import {
   ConfigRegistryService,
   ConfirmRequired,
-  OWNER_ONLY_LOOSEN_MESSAGE,
   loosensSafety,
   safetyWriteRule,
 } from '../service/config-registry.service';
 import { AssistantCopilotConfirmService } from '../service/assistant-copilot-confirm.service';
 import { AssistantCopilotToolsService } from '../service/assistant-copilot-tools.service';
 import { configField } from '../config/config-fields';
+import { DEFAULT_WHATSAPP_SETTINGS } from '../../whatsapp/type/whatsapp-settings.type';
 import {
   ChangeActor,
   ChangeArea,
@@ -35,7 +38,8 @@ function setup(
     model: null,
     answerMode: 'documents_only',
     accessMode: 'anyone',
-    settings: { retrieval: { topK: 4 } },
+    // Good Bots phase 1: no override reads as the "balanced" reading level.
+    settings: {},
     safetyPack: 'general',
   };
   const ctx = () => ({
@@ -73,11 +77,14 @@ function setup(
     changePack: jest.fn(async (_id, dto) => {
       chatbot.safetyPack = dto.pack;
     }),
+    undoFactCorrection: jest.fn(async () => undefined),
   };
   const chatbots = {
     update: jest.fn(async (_id, patch) => Object.assign(chatbot, patch)),
+    setStatus: jest.fn(async (_id, status) => ({ status })),
   };
   const settings = {
+    get: jest.fn(async () => DEFAULT_WHATSAPP_SETTINGS),
     updateChatbotSettings: jest.fn(async (_c, overrides) => {
       chatbot.settings = overrides;
     }),
@@ -130,6 +137,7 @@ function setup(
     draftConfig,
     chatbot,
     workingCopy,
+    home,
     chatbots,
     settings,
     changes,
@@ -137,7 +145,20 @@ function setup(
   };
 }
 
+// The write mechanics below, once a change is approved (OX1 propose-first: see the next test).
+/**
+ * A copilot change the person approved on its card: the person's write, confirmed by the card
+ * (OX1's propose-first and Good Bots' confirm rule agree on this shape).
+ */
 const copilot = {
+  actor: ChangeActor.PERSON,
+  origin: ChangeOrigin.COPILOT,
+  userId: 5,
+  confirmedBy: 'confirm_card' as const,
+};
+
+/** What the copilot proposes before anyone approves it. */
+const proposal = {
   actor: ChangeActor.COPILOT,
   origin: ChangeOrigin.COPILOT,
   userId: 5,
@@ -151,15 +172,66 @@ const person = {
 };
 
 describe('ConfigRegistryService', () => {
-  it('writes a working-copy field through the working copy, as the copilot, and records it', async () => {
+  it('OX1: undoes a fact correction from the History, once', async () => {
+    const t = setup();
+    const correction = await t.changes.record({
+      chatbotId: 'bot',
+      area: ChangeArea.KNOWLEDGE,
+      field: 'fact',
+      label: 'Detail',
+      before: 'Sessions cost ₹2,000.',
+      after: 'Sessions cost ₹2,500.',
+      summary: 'Corrected a detail',
+      detail: { kind: 'fact_correction', factId: 'f1' },
+    });
+    const result = await t.service.undo('bot', correction.id, 5);
+    expect(t.home.undoFactCorrection).toHaveBeenCalledWith(
+      'bot',
+      expect.objectContaining({ factId: 'f1' }),
+    );
+    expect(result.after).toBe('Sessions cost ₹2,000.');
+    expect(t.events[0].undoneBy).toBe(result.event.id);
+    await expect(t.service.undo('bot', correction.id, 5)).rejects.toMatchObject(
+      {
+        response: expect.objectContaining({ errorCode: 'already_undone' }),
+      },
+    );
+  });
+
+  it('OX1 propose-first: the copilot proposes a change card and writes nothing until it is approved', async () => {
+    const t = setup();
+    await expect(
+      t.service.write('bot', 'tone', 'formal', {
+        ...proposal,
+      }),
+    ).rejects.toMatchObject({
+      kind: 'change',
+      before: 'warm',
+      after: 'formal',
+    });
+    expect(t.workingCopy.editField).not.toHaveBeenCalled();
+    expect(t.events).toEqual([]);
+  });
+
+  it('OX1: a change that needs a stronger confirm keeps its confirm card', async () => {
+    const t = setup();
+    await expect(
+      t.service.write('bot', 'accessMode', 'listed', {
+        ...proposal,
+      }),
+    ).rejects.toMatchObject({ kind: 'confirm' });
+  });
+
+  it('writes a working-copy field through the working copy once its card is approved, and records it', async () => {
     const t = setup();
     const result = await t.service.write('bot', 'tone', 'formal', copilot);
+    // The approval is the person's write, as the confirm service makes it.
     expect(t.workingCopy.editField).toHaveBeenCalledWith(
       expect.anything(),
       'tone',
       'formal',
       versionOf('warm'),
-      BotDraftActor.COPILOT,
+      BotDraftActor.OWNER,
     );
     expect(result).toMatchObject({
       before: 'warm',
@@ -169,7 +241,7 @@ describe('ConfigRegistryService', () => {
     });
     expect(t.events[0]).toMatchObject({
       area: ChangeArea.SETTING,
-      actor: ChangeActor.COPILOT,
+      actor: ChangeActor.PERSON,
       field: 'tone',
       state: ChangeState.LIVE,
     });
@@ -185,7 +257,9 @@ describe('ConfigRegistryService', () => {
   it('asks first for safety and access, and writes only once a person confirms', async () => {
     const t = setup();
     await expect(
-      t.service.write('bot', 'accessMode', 'listed', copilot),
+      t.service.write('bot', 'accessMode', 'listed', {
+        ...proposal,
+      }),
     ).rejects.toBeInstanceOf(ConfirmRequired);
     expect(t.chatbots.update).not.toHaveBeenCalled();
     await t.service.write('bot', 'accessMode', 'listed', {
@@ -199,21 +273,32 @@ describe('ConfigRegistryService', () => {
 
   it('holds the model on a live assistant until Apply, with a cost note (P6)', async () => {
     const t = setup({ live: true });
-    const model = { provider: 'anthropic', model: 'claude-opus-4' };
-    const result = await t.service.write('bot', 'model', model, copilot);
-    expect(result).toMatchObject({ staged: true, before: null });
+    // Good Bots phase 1: the copilot chooses a tier, never a model name.
+    const result = await t.service.write(
+      'bot',
+      'model',
+      'higher_quality',
+      copilot,
+    );
+    expect(result).toMatchObject({
+      staged: true,
+      before: 'standard',
+      after: 'higher_quality',
+    });
     expect(result.costNote).toMatch(/costs more/);
     // Nothing reached the live row yet.
     expect(t.chatbots.update).not.toHaveBeenCalled();
     expect(t.events[0]).toMatchObject({
       field: 'model',
+      label: 'AI model',
       state: ChangeState.WAITING,
       before: null,
-      after: {
-        provider: 'anthropic',
-        model: 'claude-opus-4',
-        temperature: null,
-      },
+      after: { provider: 'openai', model: 'gpt-5.4', temperature: null },
+    });
+    const snap = await t.service.snapshot('bot', 5);
+    expect(snap.fields.find((f) => f.name === 'model')).toMatchObject({
+      value: 'higher_quality',
+      pending: true,
     });
   });
 
@@ -460,8 +545,98 @@ describe('ConfigRegistryService', () => {
       }),
     ).rejects.toThrow(/Only an Author/);
     await expect(
-      editor.service.write('bot', 'retrieval', { topK: 8 }, copilot),
+      editor.service.write('bot', 'retrieval', 'thorough', copilot),
     ).rejects.toThrow(/locked/);
+  });
+
+  describe('OX1 D6: loosening safety is Authors only; the copilot never writes the crisis reply', () => {
+    const form = {
+      actor: ChangeActor.PERSON,
+      origin: ChangeOrigin.FORM,
+      userId: 5,
+      confirmedBy: 'form' as const,
+    };
+    const loosen: Array<[string, unknown, Record<string, unknown>]> = [
+      ['audienceAge', 'adults', { audienceAge: 'includes_minors' }],
+      // Good Bots phase 1: how long chats are kept is a part of What it keeps.
+      ['memory', { keepChatsDays: 180 }, { retentionDays: 90 }],
+      [
+        'alertPolicy',
+        { mode: 'digest' },
+        { alertPolicy: { mode: 'immediate' } },
+      ],
+      ['crisisResumeRule', 'after_idle', { crisisResumeRule: 'never' }],
+      [
+        'waitBeforeNoOneAvailableMinutes',
+        30,
+        { waitBeforeNoOneAvailableMinutes: 10 },
+      ],
+    ];
+
+    it.each(loosen)(
+      'refuses an Editor loosening %s, on the form and behind a confirmed copilot card',
+      async (field, value, stored) => {
+        for (const options of [form, copilot]) {
+          const editor = setup({ roles: [ChatbotMemberRole.EDITOR] });
+          editor.chatbot.settings = { ...stored };
+          await expect(
+            editor.service.write('bot', field, value, options),
+          ).rejects.toThrow(/Only an Author can make .* less strict/);
+          expect(editor.settings.updateChatbotSettings).not.toHaveBeenCalled();
+        }
+      },
+    );
+
+    it.each(loosen)(
+      'lets an Author loosen %s',
+      async (field, value, stored) => {
+        const author = setup();
+        author.chatbot.settings = { ...stored };
+        await author.service.write('bot', field, value, form);
+        expect(author.settings.updateChatbotSettings).toHaveBeenCalled();
+      },
+    );
+
+    it('lets an Editor tighten them', async () => {
+      const editor = setup({ roles: [ChatbotMemberRole.EDITOR] });
+      editor.chatbot.settings = { retentionDays: 90, audienceAge: 'adults' };
+      await editor.service.write('bot', 'memory', { keepChatsDays: 30 }, form);
+      await editor.service.write('bot', 'audienceAge', 'includes_minors', form);
+      expect(editor.settings.updateChatbotSettings).toHaveBeenCalledTimes(2);
+    });
+
+    it('refuses an Editor undoing a tightening, since that loosens it', async () => {
+      const editor = setup({ roles: [ChatbotMemberRole.EDITOR] });
+      editor.chatbot.settings = { retentionDays: 90 };
+      const tightened = await editor.service.write(
+        'bot',
+        'memory',
+        { keepChatsDays: 30 },
+        form,
+      );
+      await expect(
+        editor.service.undo('bot', tightened.event.id, 5),
+      ).rejects.toThrow(/less strict/);
+    });
+
+    it('never writes the crisis reply for the copilot, even confirmed; a person still can', async () => {
+      const t = setup();
+      for (const options of [
+        copilot,
+        copilot,
+        { ...form, origin: ChangeOrigin.COPILOT },
+      ]) {
+        await expect(
+          t.service.write('bot', 'crisisText', 'Call me.', options),
+        ).rejects.toMatchObject({
+          response: { errorCode: 'copilot_never' },
+        });
+      }
+      await t.service.write('bot', 'crisisText', 'Please call 14416.', form);
+      expect(t.changes.record).toHaveBeenCalledWith(
+        expect.objectContaining({ field: 'crisisText' }),
+      );
+    });
   });
 
   it('refuses a write based on a stale version', async () => {
@@ -474,17 +649,17 @@ describe('ConfigRegistryService', () => {
   it('undoes only the newest change to a field, and restores an older one as a new change', async () => {
     const t = setup();
     const first = await t.service.write('bot', 'tone', 'formal', copilot);
-    await t.service.write('bot', 'tone', 'playful', copilot);
+    await t.service.write('bot', 'tone', 'friendly', copilot);
     await expect(t.service.undo('bot', first.event.id, 5)).rejects.toThrow(
       /Restore/,
     );
 
     const restored = await t.service.restore('bot', first.event.id, 5);
     expect(t.draftConfig.tone).toBe('formal');
-    expect(restored.event.summary).toMatch(/Restored Tone/);
+    expect(restored.event.summary).toMatch(/Restored How it sounds/);
 
     const undone = await t.service.undo('bot', restored.event.id, 5);
-    expect(t.draftConfig.tone).toBe('playful');
+    expect(t.draftConfig.tone).toBe('friendly');
     expect(undone.event.undoes).toBe(restored.event.id);
     expect(t.events.find((e) => e.id === restored.event.id).undoneBy).toBe(
       undone.event.id,
@@ -493,11 +668,14 @@ describe('ConfigRegistryService', () => {
 
   it('writes a settings key over the stored override, keeping the rest', async () => {
     const t = setup();
-    t.chatbot.settings = { retrieval: { topK: 4 }, timeZone: 'Asia/Kolkata' };
-    await t.service.write('bot', 'retrieval', { topK: 6 }, copilot);
+    t.chatbot.settings = { timeZone: 'Asia/Kolkata' };
+    await t.service.write('bot', 'retrieval', 'thorough', copilot);
     expect(t.settings.updateChatbotSettings).toHaveBeenCalledWith(
       expect.objectContaining({ id: 'bot' }),
-      { retrieval: { topK: 6 }, timeZone: 'Asia/Kolkata' },
+      {
+        retrieval: { topK: 12, maxPassages: 12, maxContextTokens: 4500 },
+        timeZone: 'Asia/Kolkata',
+      },
       { byOwner: true },
     );
   });
@@ -641,11 +819,13 @@ describe('ConfigRegistryService: who may loosen safety, and who confirms', () =>
     it('refuses a loosening for an editor in plain words, with no card', async () => {
       const t = setup({ roles: [EDITOR] });
       const tools = copilotTools(t);
-      const outcome = await tools.ask('retentionDays', 180);
+      // Good Bots phase 1: how long chats are kept is a part of "What it keeps", judged as itself.
+      const outcome = await tools.ask('memory', { keepChatsDays: 180 });
       expect(outcome.modelResult).toEqual({
         ok: false,
-        error: 'owner_only_loosen',
-        message: OWNER_ONLY_LOOSEN_MESSAGE,
+        // OX1's Author rule answers first for the settings route's own fields.
+        error: 'author_only_loosen',
+        message: expect.stringMatching(/Only an Author/),
       });
       expect(tools.patched).toEqual([]);
       expect(t.settings.updateChatbotSettings).not.toHaveBeenCalled();
@@ -658,7 +838,7 @@ describe('ConfigRegistryService: who may loosen safety, and who confirms', () =>
       ] as const) {
         const t = setup({ roles: [...roles] });
         const tools = copilotTools(t);
-        const outcome = await tools.ask('retentionDays', value);
+        const outcome = await tools.ask('memory', { keepChatsDays: value });
         expect(outcome.modelResult).toMatchObject({ needsConfirm: true });
         expect(t.settings.updateChatbotSettings).not.toHaveBeenCalled();
       }
@@ -689,7 +869,7 @@ describe('ConfigRegistryService: who may loosen safety, and who confirms', () =>
           field: 'alertPolicy',
           after: { mode: 'digest' },
         }).answer('bot', 'c1', true, 6),
-      ).rejects.toMatchObject(refusedFor('owner_only_loosen'));
+      ).rejects.toMatchObject(refusedFor('author_only_loosen'));
       expect(t.settings.updateChatbotSettings).not.toHaveBeenCalled();
 
       t.chatbot.settings = { alertPolicy: { mode: 'digest' } };
@@ -704,14 +884,20 @@ describe('ConfigRegistryService: who may loosen safety, and who confirms', () =>
   describe('Undo', () => {
     it('refuses an editor whose Undo would loosen safety, and lets an owner', async () => {
       const t = setup();
-      const tightened = await t.service.write('bot', 'retentionDays', 30, {
-        ...person,
-        confirmedBy: 'form',
+      const tightened = await t.service.write(
+        'bot',
+        'memory',
+        { keepChatsDays: 30 },
+        { ...person, confirmedBy: 'form' },
+      );
+      expect(tightened.event).toMatchObject({
+        field: 'retentionDays',
+        label: 'What it keeps',
       });
       as(t, EDITOR);
       await expect(
         t.service.undo('bot', tightened.event.id, 6),
-      ).rejects.toMatchObject(refusedFor('owner_only_loosen'));
+      ).rejects.toMatchObject(refusedFor('author_only_loosen'));
       expect(t.chatbot.settings.retentionDays).toBe(30);
       expect(t.events[0].undoneBy).toBeUndefined();
 
@@ -742,27 +928,28 @@ describe('ConfigRegistryService: who may loosen safety, and who confirms', () =>
   describe('Restore', () => {
     it('refuses an editor’s restore of a looser value, and lets them restore a tighter one', async () => {
       const t = setup();
-      const strict = await t.service.write('bot', 'retentionDays', 30, {
-        ...person,
-        confirmedBy: 'form',
-      });
-      const loose = await t.service.write('bot', 'retentionDays', 180, {
-        ...person,
-        confirmedBy: 'form',
-      });
-      await t.service.write('bot', 'retentionDays', 60, {
-        ...person,
-        confirmedBy: 'form',
-      });
+      const keep = (days: number) =>
+        t.service.write(
+          'bot',
+          'memory',
+          { keepChatsDays: days },
+          { ...person, confirmedBy: 'form' },
+        );
+      const strict = await keep(30);
+      const loose = await keep(180);
+      await keep(60);
       as(t, EDITOR);
       await expect(
         t.service.restore('bot', loose.event.id, 6),
-      ).rejects.toMatchObject(refusedFor('owner_only_loosen'));
+      ).rejects.toMatchObject(refusedFor('author_only_loosen'));
       expect(t.chatbot.settings.retentionDays).toBe(60);
 
       const restored = await t.service.restore('bot', strict.event.id, 6);
       expect(t.chatbot.settings.retentionDays).toBe(30);
-      expect(restored.event.detail).toEqual({ confirmedBy: 'restore' });
+      expect(restored.event.detail).toEqual({
+        lever: 'memory',
+        confirmedBy: 'restore',
+      });
 
       as(t, OWNER);
       await t.service.restore('bot', loose.event.id, 5);
@@ -802,5 +989,674 @@ describe('ConfigRegistryService: who may loosen safety, and who confirms', () =>
         notApplied: [{ field: 'packRules', errorCode: 'owner_only_loosen' }],
       });
     });
+  });
+});
+
+// ── Good Bots phase 1: merged levers ─────────────────────────────────────────────────────────
+
+/** Home fields the registry reads and writes, kept in a store the test can see. */
+function homeStore(
+  t: ReturnType<typeof setup>,
+  fields: Record<string, unknown>,
+): Record<string, unknown> {
+  const store = { ...fields };
+  (t.home.get as jest.Mock).mockImplementation(async () => ({
+    fields: Object.fromEntries(
+      Object.entries(store).map(([k, v]) => [
+        k,
+        { value: v, version: versionOf(v) },
+      ]),
+    ),
+  }));
+  t.home.saveField.mockImplementation(async (_id, dto) => {
+    store[dto.field] = dto.value;
+  });
+  return store;
+}
+
+/** The rows of one change to a lever, as `inGroup` reads them. */
+function grouped(t: ReturnType<typeof setup>) {
+  (t.changes as Record<string, jest.Mock>).inGroup = jest.fn(
+    async (_c, group) => t.events.filter((e) => e.detail?.group === group),
+  );
+}
+
+/** A History row recorded before the merge, on one field. */
+function oldRow(
+  t: ReturnType<typeof setup>,
+  field: string,
+  label: string,
+  before: unknown,
+  after: unknown,
+) {
+  const row = {
+    id: `old-${field}`,
+    at: new Date('2026-11-01'),
+    area: ChangeArea.SETTING,
+    origin: ChangeOrigin.FORM,
+    actor: ChangeActor.PERSON,
+    field,
+    label,
+    before,
+    after,
+    summary: `${label} updated`,
+    state: ChangeState.LIVE,
+  };
+  t.events.push(row);
+  return row;
+}
+
+const confirmed = { ...person, confirmedBy: 'form' as const };
+
+const refusedAs = (errorCode: string) => ({ response: { errorCode } });
+
+describe('ConfigRegistryService: merged levers (Good Bots phase 1)', () => {
+  it('leaves retired fields out of the snapshot and gives each merged lever its parts', async () => {
+    const t = setup();
+    homeStore(t, {});
+    const snap = await t.service.snapshot('bot', 5);
+    const names = snap.fields.map((f) => f.name);
+    for (const retired of [
+      'assistantName',
+      'voice',
+      'language',
+      'whatsappAccess',
+      'pageAccess',
+      'branding',
+      'design',
+      'humanContact',
+      'declineText',
+      'retentionDays',
+      'topics',
+    ]) {
+      expect(names).not.toContain(retired);
+    }
+    expect(snap.fields.find((f) => f.name === 'accessMode')!.form).toEqual([
+      expect.objectContaining({ key: 'whatsapp', kind: 'choice' }),
+      expect.objectContaining({ key: 'chatPage', kind: 'choice' }),
+    ]);
+  });
+
+  it('refuses a fresh write to a retired field, naming the lever', async () => {
+    const t = setup();
+    await expect(
+      t.service.write('bot', 'whatsappAccess', 'anyone', confirmed),
+    ).rejects.toMatchObject({
+      response: {
+        errorCode: 'retired_field',
+        message:
+          'Who can chat on WhatsApp is now part of Who can chat. Change Who can chat instead.',
+        details: { field: 'whatsappAccess', movedTo: 'accessMode' },
+      },
+    });
+    await expect(
+      t.service.write('bot', 'topics', ['fees'], copilot),
+    ).rejects.toMatchObject({
+      response: {
+        errorCode: 'retired_field',
+        message: expect.stringMatching(/^Topics was removed\. The copilot/),
+      },
+    });
+    for (const [field, value] of [
+      ['assistantName', 'Asha'],
+      ['voice', {}],
+      ['language', 'hi'],
+      ['pageAccess', 'public'],
+      ['branding', {}],
+      ['design', {}],
+      ['humanContact', {}],
+      ['declineText', 'Sorry'],
+      ['retentionDays', 30],
+    ] as const) {
+      await expect(
+        t.service.write('bot', field, value, confirmed),
+      ).rejects.toMatchObject(refusedAs('retired_field'));
+    }
+    expect(t.events).toEqual([]);
+  });
+
+  describe('Name', () => {
+    it('reads one name, and a different name in chat only where it differs', async () => {
+      const t = setup();
+      t.draftConfig.assistantName = 'Saathi';
+      expect((await t.service.read('bot', 'name')).value).toEqual({
+        name: 'Saathi',
+        nameInChat: null,
+      });
+      t.draftConfig.assistantName = 'Asha';
+      expect((await t.service.read('bot', 'name')).value).toEqual({
+        name: 'Saathi',
+        nameInChat: 'Asha',
+      });
+    });
+
+    it('writes only the parts that change; the name in chat follows a rename when it was the same', async () => {
+      const t = setup();
+      grouped(t);
+      t.draftConfig.assistantName = 'Saathi';
+      const renamed = await t.service.write(
+        'bot',
+        'name',
+        'Saathi Care',
+        copilot,
+      );
+      expect(t.draftConfig).toMatchObject({
+        name: 'Saathi Care',
+        assistantName: 'Saathi Care',
+      });
+      expect(renamed.events!.map((e) => [e.field, e.label])).toEqual([
+        ['name', 'Name'],
+        ['assistantName', 'Name'],
+      ]);
+      expect(renamed.events![0].detail?.group).toBe(
+        renamed.events![1].detail?.group,
+      );
+
+      const inChat = await t.service.write(
+        'bot',
+        'name',
+        { nameInChat: 'Asha' },
+        copilot,
+      );
+      expect(inChat.events!.map((e) => e.field)).toEqual(['assistantName']);
+      expect(t.draftConfig.name).toBe('Saathi Care');
+
+      // A later change to one part: Undo of the rename is refused, as for any field.
+      await expect(
+        t.service.undo('bot', renamed.events![1].id, 5),
+      ).rejects.toThrow(/Restore/);
+    });
+
+    it('undoes both parts of a rename together', async () => {
+      const t = setup();
+      grouped(t);
+      t.draftConfig.assistantName = 'Saathi';
+      const renamed = await t.service.write(
+        'bot',
+        'name',
+        'Saathi Care',
+        copilot,
+      );
+      const undone = await t.service.undo('bot', renamed.events![1].id, 5);
+      expect(t.draftConfig).toMatchObject({
+        name: 'Saathi',
+        assistantName: 'Saathi',
+      });
+      expect(undone.events!.map((e) => e.undoes)).toEqual(
+        renamed.events!.map((e) => e.id),
+      );
+    });
+
+    it('undoes a row on the name in chat recorded before the merge', async () => {
+      const t = setup();
+      t.draftConfig.assistantName = 'Mitra';
+      const row = oldRow(
+        t,
+        'assistantName',
+        'Name it uses in chat',
+        'Asha',
+        'Mitra',
+      );
+      const undone = await t.service.undo('bot', row.id, 5);
+      expect(t.draftConfig.assistantName).toBe('Asha');
+      expect(undone.event).toMatchObject({
+        field: 'assistantName',
+        label: 'Name',
+        undoes: row.id,
+      });
+    });
+  });
+
+  describe('How it sounds', () => {
+    it('is the tone; the voice stays as its template set it', async () => {
+      const t = setup();
+      t.chatbot.settings = {
+        voice: { template: 'helpline', role: 'a helpline' },
+      };
+      expect((await t.service.read('bot', 'tone')).value).toBe('warm');
+      await t.service.write('bot', 'tone', 'formal', copilot);
+      expect(t.draftConfig.tone).toBe('formal');
+      expect(t.settings.updateChatbotSettings).not.toHaveBeenCalled();
+      await expect(
+        t.service.write('bot', 'tone', 'sarcastic', copilot),
+      ).rejects.toMatchObject(refusedAs('invalid_value'));
+    });
+
+    it('undoes a row on the voice recorded before the merge, as itself', async () => {
+      const t = setup();
+      t.chatbot.settings = { voice: { role: 'b' } };
+      const row = oldRow(
+        t,
+        'voice',
+        'Voice of its fixed messages',
+        { role: 'a' },
+        { role: 'b' },
+      );
+      await t.service.undo('bot', row.id, 5);
+      expect(t.chatbot.settings.voice).toEqual({ role: 'a' });
+    });
+
+    it('applies a voice change held before the merge, as itself', async () => {
+      const t = setup({ live: true });
+      t.chatbot.settings = { voice: { role: 'a' } };
+      t.events.push({
+        id: 'held-voice',
+        at: new Date(),
+        area: ChangeArea.SETTING,
+        field: 'voice',
+        before: { role: 'a' },
+        after: { role: 'b' },
+        state: ChangeState.WAITING,
+      });
+      const result = await t.service.applyWaiting('bot', 5);
+      expect(result.notApplied).toEqual([]);
+      expect(t.chatbot.settings.voice).toEqual({ role: 'b' });
+    });
+  });
+
+  describe('Languages', () => {
+    it('reads and writes the list; the page language is never written by the lever', async () => {
+      const t = setup();
+      const home = homeStore(t, { language: 'hi' });
+      t.draftConfig.languages = ['en', 'hi'];
+      expect((await t.service.read('bot', 'languages')).value).toEqual([
+        'en',
+        'hi',
+      ]);
+      const result = await t.service.write(
+        'bot',
+        'languages',
+        ['hi', 'en'],
+        copilot,
+      );
+      expect(t.draftConfig.languages).toEqual(['hi', 'en']);
+      expect(result.events!.map((e) => e.field)).toEqual(['languages']);
+      expect(home.language).toBe('hi');
+      expect(t.home.saveField).not.toHaveBeenCalled();
+    });
+
+    it('undoes a row on the main language recorded before the merge', async () => {
+      const t = setup();
+      const home = homeStore(t, { language: 'auto' });
+      const row = oldRow(t, 'language', 'Main language', 'en', 'auto');
+      await t.service.undo('bot', row.id, 5);
+      expect(home.language).toBe('en');
+    });
+  });
+
+  describe('Who can chat', () => {
+    it('reads WhatsApp’s own mode and the chat page’s access', async () => {
+      const t = setup();
+      homeStore(t, { whatsappAccess: 'listed', pageAccess: 'invite' });
+      t.chatbot.whatsappAccess = 'listed';
+      expect((await t.service.read('bot', 'accessMode')).value).toEqual({
+        whatsapp: 'listed',
+        chatPage: 'invite',
+      });
+    });
+
+    it('asks first for either channel, and writes only the channel that changed', async () => {
+      const t = setup();
+      const home = homeStore(t, {
+        whatsappAccess: 'anyone',
+        pageAccess: 'invite',
+      });
+      await expect(
+        t.service.write('bot', 'accessMode', { chatPage: 'public' }, proposal),
+      ).rejects.toMatchObject({
+        field: expect.objectContaining({ name: 'accessMode' }),
+        before: { whatsapp: 'anyone', chatPage: 'invite' },
+        after: { whatsapp: 'anyone', chatPage: 'public' },
+      });
+      await t.service.write(
+        'bot',
+        'accessMode',
+        { chatPage: 'public' },
+        confirmed,
+      );
+      expect(home.pageAccess).toBe('public');
+      expect(t.chatbots.update).not.toHaveBeenCalled();
+      await t.service.write(
+        'bot',
+        'accessMode',
+        { whatsapp: 'listed' },
+        confirmed,
+      );
+      expect(t.chatbots.update).toHaveBeenCalledWith('bot', {
+        accessMode: 'listed',
+      });
+    });
+
+    it('answers a confirm card asked on WhatsApp access before the merge through the lever', async () => {
+      const t = setup();
+      homeStore(t, { whatsappAccess: 'listed', pageAccess: 'invite' });
+      const answer = await confirmCard(t, {
+        field: 'whatsappAccess',
+        after: 'anyone',
+      }).answer('bot', 'c1', true, 5);
+      expect(answer.accepted).toBe(true);
+      expect(t.chatbots.update).toHaveBeenCalledWith('bot', {
+        accessMode: 'anyone',
+      });
+    });
+
+    it('undoes a row on the chat page’s access recorded before the merge', async () => {
+      const t = setup();
+      const home = homeStore(t, { pageAccess: 'public' });
+      const row = oldRow(
+        t,
+        'pageAccess',
+        'Who can open the chat page',
+        'invite',
+        'public',
+      );
+      await t.service.undo('bot', row.id, 5);
+      expect(home.pageAccess).toBe('invite');
+    });
+  });
+
+  describe('Chat page look', () => {
+    it('stays read-only, and the fields it took in are retired', async () => {
+      const t = setup();
+      await expect(
+        t.service.write('bot', 'pageLook', { preset: 'calm' }, confirmed),
+      ).rejects.toMatchObject(refusedAs('read_only_field'));
+      await expect(
+        t.service.write('bot', 'branding', {}, confirmed),
+      ).rejects.toMatchObject({
+        response: { message: expect.stringMatching(/part of Chat page look/) },
+      });
+    });
+
+    it('undoes a row on branding recorded before the merge', async () => {
+      const t = setup();
+      t.draftConfig.branding = { accent: '#000000' };
+      const row = oldRow(t, 'branding', 'Branding', null, {
+        accent: '#000000',
+      });
+      await t.service.undo('bot', row.id, 5);
+      expect(t.draftConfig.branding).toBeNull();
+    });
+  });
+
+  describe('Reaching a person', () => {
+    const handover = {
+      replyWithin: 'a few hours',
+      hours: null,
+      autoHandBackHours: 12,
+      autoHandBackMinutes: 30,
+      emailAfterMinutes: 15,
+      showFirstName: true,
+    };
+
+    it('reads the contact and the hand-over as one lever', async () => {
+      const t = setup();
+      homeStore(t, { humanContact: { phone: '+91 98765 43210' }, handover });
+      expect((await t.service.read('bot', 'handover')).value).toEqual({
+        phone: '+91 98765 43210',
+        email: '',
+        link: '',
+        replyWithin: 'a few hours',
+        handBackAfterMinutes: 30,
+        emailAfterMinutes: 15,
+      });
+    });
+
+    it('writes each part through its own field, one History row each, undone together', async () => {
+      const t = setup();
+      grouped(t);
+      const home = homeStore(t, {
+        humanContact: { phone: '+91 98765 43210' },
+        handover,
+      });
+      const result = await t.service.write(
+        'bot',
+        'handover',
+        { link: 'https://example.org/help', replyWithin: 'an hour' },
+        confirmed,
+      );
+      expect(home.humanContact).toEqual({
+        phone: '+91 98765 43210',
+        url: 'https://example.org/help',
+      });
+      expect(home.handover).toEqual({ ...handover, replyWithin: 'an hour' });
+      expect(result.events!.map((e) => [e.field, e.label])).toEqual([
+        ['humanContact', 'Reaching a person'],
+        ['handover', 'Reaching a person'],
+      ]);
+
+      await t.service.undo('bot', result.events![0].id, 5);
+      expect(home.humanContact).toEqual({ phone: '+91 98765 43210' });
+      expect(home.handover).toEqual(handover);
+    });
+
+    it('undoes a row on how people reach a person recorded before the merge', async () => {
+      const t = setup();
+      const home = homeStore(t, { humanContact: { email: 'b@example.org' } });
+      const row = oldRow(
+        t,
+        'humanContact',
+        'How people reach a person',
+        { email: 'a@example.org' },
+        { email: 'b@example.org' },
+      );
+      await t.service.undo('bot', row.id, 5);
+      expect(home.humanContact).toEqual({ email: 'a@example.org' });
+    });
+  });
+
+  describe('When it doesn’t know', () => {
+    it('reads what it does and what it says; unset, it says its words', async () => {
+      const t = setup();
+      t.draftConfig.declineText = 'Sorry, I can’t help with that.';
+      expect((await t.service.read('bot', 'noAnswerMode')).value).toEqual({
+        does: null,
+        says: 'Sorry, I can’t help with that.',
+      });
+    });
+
+    it('splits a write into its two parts; plain text is what it says', async () => {
+      const t = setup();
+      grouped(t);
+      const result = await t.service.write(
+        'bot',
+        'noAnswerMode',
+        { does: 'offer_person', says: 'Let me find you a person.' },
+        copilot,
+      );
+      expect(t.chatbot.settings.noAnswerMode).toBe('offer_person');
+      expect(t.draftConfig.declineText).toBe('Let me find you a person.');
+      expect(result.events!.map((e) => e.field)).toEqual([
+        'noAnswerMode',
+        'declineText',
+      ]);
+      await t.service.write(
+        'bot',
+        'noAnswerMode',
+        'I don’t know that yet.',
+        copilot,
+      );
+      expect(t.draftConfig.declineText).toBe('I don’t know that yet.');
+      expect(t.chatbot.settings.noAnswerMode).toBe('offer_person');
+    });
+
+    it('undoes a row on the decline text recorded before the merge', async () => {
+      const t = setup();
+      t.draftConfig.declineText = 'B';
+      const row = oldRow(
+        t,
+        'declineText',
+        'What it says when it cannot answer',
+        'A',
+        'B',
+      );
+      await t.service.undo('bot', row.id, 5);
+      expect(t.draftConfig.declineText).toBe('A');
+    });
+  });
+
+  describe('What it keeps', () => {
+    const memory = { on: false, neverStore: [], defaults: [] };
+
+    it('reads memory and how long chats are kept as one lever', async () => {
+      const t = setup();
+      homeStore(t, { memory });
+      t.chatbot.settings = { retentionDays: 60 };
+      expect((await t.service.read('bot', 'memory')).value).toEqual({
+        remembersPeople: false,
+        neverRemember: [],
+        keepChatsDays: 60,
+      });
+    });
+
+    it('refuses the whole change when one part is refused, and writes nothing', async () => {
+      const t = setup({ roles: [EDITOR] });
+      homeStore(t, { memory });
+      await expect(
+        t.service.write(
+          'bot',
+          'memory',
+          { neverRemember: ['address'], keepChatsDays: 180 },
+          confirmed,
+        ),
+        // Keeping chats longer is a setting the settings route keeps for Authors (OX1 D6).
+      ).rejects.toMatchObject(refusedFor('author_only_loosen'));
+      expect(t.home.saveField).not.toHaveBeenCalled();
+      expect(t.settings.updateChatbotSettings).not.toHaveBeenCalled();
+      expect(t.events).toEqual([]);
+    });
+
+    it('undoes a row on how long chats are kept recorded before the merge', async () => {
+      const t = setup();
+      t.chatbot.settings = { retentionDays: 30 };
+      const row = oldRow(t, 'retentionDays', 'How long chats are kept', 60, 30);
+      await t.service.undo('bot', row.id, 5);
+      expect(t.chatbot.settings.retentionDays).toBe(60);
+    });
+  });
+
+  describe('How much it reads', () => {
+    it('reads a preset, and numbers that match none as Ally’s custom setting', async () => {
+      const t = setup();
+      homeStore(t, {});
+      expect((await t.service.read('bot', 'retrieval')).value).toBe('balanced');
+      t.chatbot.settings = { retrieval: { topK: 3 } };
+      const snap = await t.service.snapshot('bot', 5);
+      expect(snap.fields.find((f) => f.name === 'retrieval')).toMatchObject({
+        value: 'custom',
+        readOnly: 'Set by Ally.',
+      });
+      await expect(
+        t.service.write('bot', 'retrieval', 'focused', copilot),
+      ).rejects.toMatchObject(refusedAs('set_by_ally'));
+      t.chatbot.settings = {};
+      await expect(
+        t.service.write('bot', 'retrieval', { topK: 6 }, copilot),
+      ).rejects.toMatchObject(refusedAs('invalid_value'));
+    });
+
+    it('undoes an old row back to a preset, never to Ally’s custom numbers', async () => {
+      const t = setup();
+      t.chatbot.settings = {
+        retrieval: { topK: 12, maxPassages: 12, maxContextTokens: 4500 },
+      };
+      const row = oldRow(
+        t,
+        'retrieval',
+        'How much knowledge it reads per answer',
+        null,
+        t.chatbot.settings.retrieval,
+      );
+      await t.service.undo('bot', row.id, 5);
+      expect(t.chatbot.settings.retrieval).toBeNull();
+
+      const custom = setup();
+      const old = oldRow(
+        custom,
+        'retrieval',
+        'How much knowledge it reads per answer',
+        { topK: 3 },
+        null,
+      );
+      await expect(custom.service.undo('bot', old.id, 5)).rejects.toMatchObject(
+        refusedAs('set_by_ally'),
+      );
+    });
+  });
+
+  describe('AI model', () => {
+    it('chooses a tier; any other model or a temperature is Ally’s custom setting', async () => {
+      const t = setup();
+      expect((await t.service.read('bot', 'model')).value).toBe('standard');
+      await expect(
+        t.service.write(
+          'bot',
+          'model',
+          { provider: 'anthropic', model: 'claude-opus-4' },
+          copilot,
+        ),
+      ).rejects.toMatchObject(refusedAs('set_by_ally'));
+      t.chatbot.model = {
+        provider: 'openai',
+        model: 'gpt-5.4',
+        temperature: 0.2,
+      };
+      expect((await t.service.read('bot', 'model')).value).toBe('custom');
+      await expect(
+        t.service.write('bot', 'model', 'standard', copilot),
+      ).rejects.toMatchObject(refusedAs('set_by_ally'));
+    });
+
+    it('undoes an old row on the model', async () => {
+      const t = setup();
+      t.chatbot.model = {
+        provider: 'openai',
+        model: 'gpt-5.4',
+        temperature: null,
+      };
+      const row = oldRow(t, 'model', 'AI model', null, t.chatbot.model);
+      await t.service.undo('bot', row.id, 5);
+      expect(t.chatbots.update).toHaveBeenCalledWith('bot', { model: null });
+    });
+  });
+
+  it('discards and applies every part of a waiting lever change together', async () => {
+    const t = setup({ live: true });
+    grouped(t);
+    const result = await t.service.write(
+      'bot',
+      'noAnswerMode',
+      { does: 'say_unknown', says: 'Not sure.' },
+      copilot,
+    );
+    expect(result.events!.every((e) => e.state === ChangeState.WAITING)).toBe(
+      true,
+    );
+    await t.service.applyWaiting('bot', 5, [result.events![1].id]);
+    expect(t.chatbot.settings.noAnswerMode).toBe('say_unknown');
+    expect(t.workingCopy.apply).toHaveBeenCalledWith(expect.anything(), [
+      'declineText',
+    ]);
+  });
+});
+
+describe('set_status on the server (OX1 D8)', () => {
+  it('pauses and resumes through the screen’s switch', async () => {
+    const t = setup();
+    t.chatbot.status = ChatbotStatus.PAUSED;
+    await t.service.setStatus('bot', ChatbotStatus.LIVE, 5);
+    expect(t.chatbots.setStatus).toHaveBeenCalledWith(
+      'bot',
+      ChatbotStatus.LIVE,
+    );
+  });
+
+  it('never makes the first go-live, even from a confirmed card', async () => {
+    const t = setup();
+    t.chatbot.status = ChatbotStatus.DRAFT;
+    await expect(
+      t.service.setStatus('bot', ChatbotStatus.LIVE, 5),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(t.chatbots.setStatus).not.toHaveBeenCalled();
   });
 });

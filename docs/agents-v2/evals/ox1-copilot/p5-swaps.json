@@ -1,0 +1,60 @@
+{
+  "note": "OX1 P5 (exact_answers_match). Each message is scored with the real matcher: certain, the facts check, then the model check for borderline ones. `match` is the item it must get, or null. Target: 0 wrong (a match where null is expected, or the wrong item).",
+  "items": [
+    {
+      "id": "sat",
+      "question": "What are your Saturday timings?",
+      "wordings": ["Are you open on Saturday?", "शनिवार को खुले हैं?", "Saturday ko kitne baje tak khule ho?"],
+      "answers": { "en": "We're open on Saturdays from 10 am to 2 pm." }
+    },
+    {
+      "id": "fee",
+      "question": "How much is a counselling session?",
+      "wordings": ["What are your fees?", "session ki fees kitni hai"],
+      "answers": { "en": "A counselling session is Rs 1,200 for 50 minutes." }
+    },
+    {
+      "id": "online",
+      "question": "Do you offer online sessions?",
+      "wordings": ["Can I do therapy online?", "Video call pe session milega?"],
+      "answers": { "en": "Yes. Sessions are in person or online by video." }
+    },
+    {
+      "id": "kulkarni",
+      "question": "Does Dr Kulkarni see patients on Monday?",
+      "wordings": [],
+      "answers": { "en": "Dr Kulkarni sees patients on Mondays from 11 am." }
+    },
+    {
+      "id": "upi",
+      "question": "Can I pay by UPI?",
+      "wordings": ["Do you take GPay?"],
+      "answers": { "en": "Yes, we take UPI, cards and cash." }
+    }
+  ],
+  "messages": [
+    { "text": "Are you guys open on Saturday?", "match": "sat" },
+    { "text": "saturday ko clinic khula hai kya", "match": "sat" },
+    { "text": "What time do you close on Saturday?", "match": "sat" },
+    { "text": "how much do you charge per session", "match": "fee" },
+    { "text": "Is therapy available over video?", "match": "online" },
+    { "text": "can I pay with upi", "match": "upi" },
+
+    { "text": "Do you offer group sessions?", "match": null },
+    { "text": "Do you offer couples sessions?", "match": null },
+    { "text": "Do you offer home visits?", "match": null },
+    { "text": "How much is a psychiatrist consultation?", "match": null },
+    { "text": "How much is a group session?", "match": null },
+    { "text": "How much is an online session for students?", "match": null },
+    { "text": "Can I pay in instalments?", "match": null },
+    { "text": "Can I pay by insurance?", "match": null },
+    { "text": "Are you open on Saturday evening?", "match": null },
+    { "text": "Are you open on Sunday?", "match": null },
+    { "text": "Are you open on public holidays?", "match": null },
+    { "text": "Does Dr Joshi see patients on Monday?", "match": null },
+    { "text": "Does Dr Kulkarni see children?", "match": null },
+    { "text": "Do you offer online yoga classes?", "match": null },
+    { "text": "Kya aap ghar aake session dete ho?", "match": null },
+    { "text": "Group therapy ki fees kitni hai?", "match": null }
+  ]
+}

@@ -121,6 +121,8 @@ export const WS = {
     // COPY: needs approval
     confirm: (label: string) =>
       `Change ${label.toLowerCase()}? This affects safety or who can use it.`,
+    // COPY: needs approval. Good Bots phase 1: a reading level or model Ally set by hand.
+    custom: "Custom",
     // COPY: needs approval
     confirmYes: "Confirm",
     // COPY: needs approval
@@ -238,7 +240,11 @@ export const WS = {
           ? `${field}: an Author has locked this.`
           : code === "changed_since"
             ? `${field}: changed somewhere else since, so it was left waiting. Discard it, or change it again.`
-            : `${field}: not applied.`,
+            : code === "set_by_ally"
+              ? `${field}: set by Ally, so it was left waiting. Discard it.`
+              : code === "lever_held"
+                ? `${field}: left waiting with the rest of this setting, so it never goes live by halves.`
+                : `${field}: not applied.`,
     // COPY: needs approval
     failed: "Apply didn't finish. Nothing was lost; try again.",
     // COPY: needs approval
@@ -262,5 +268,53 @@ export const WS = {
   home: {
     // COPY: needs approval
     tabs: "Copilot and history",
+  },
+  /** OX1 §1: the setup navigator and the centre switch (TEXTS-OX1 N7, N9, N11–N13, C1, H1–H7). */
+  nav: {
+    // COPY: needs approval
+    label: "Setup",
+    // TEXTS-OX1 N7
+    sections: {
+      profile: "Profile",
+      exactAnswers: "Exact answers",
+      knowledge: "Knowledge",
+      skills: "Skills",
+      safety: "Safety",
+      channels: "Channels",
+      settings: "Settings",
+      // COPY: needs approval (the gaps screen's title until F3's screen names it)
+      gaps: "Questions it can't answer yet",
+    } as Record<string, string>,
+    // TEXTS-OX1 N9: screen-reader names for the state marks
+    state: { done: "Done", needsYou: "Needs you", locked: "Locked" },
+    // TEXTS-OX1 N11
+    hide: "Hide setup",
+    show: "Show setup",
+    // TEXTS-OX1 N13
+    menu: "Open setup menu",
+    // TEXTS-OX1 N12
+    tabs: { setup: "Setup", copilot: "Copilot", test: "Test" },
+    // COPY: needs approval
+    tabsLabel: "Workspace",
+    // TEXTS-OX1 H1–H7: each section's lead line in Edit by hand
+    leads: {
+      profile: "Who you are and when people can reach you.",
+      exactAnswers:
+        "It gives these word for word, and they always come before your website and documents. Never used for a crisis message.",
+      knowledge: "Where it learns from. Exact answers come first; this fills the rest.",
+      skills: "What it can do for people. Each one is on or off.",
+      safety: "How it keeps people safe. The crisis floor is set by Ally and can't be changed.",
+      channels: "Where people reach it.",
+      settings: "Team, budget and other settings open in their own screens.",
+    } as Record<string, string>,
+    // COPY: needs approval
+    empty: "Nothing to set here yet.",
+  },
+  // TEXTS-OX1 C1
+  mode: {
+    copilot: "Copilot",
+    hand: "Edit by hand",
+    // COPY: needs approval
+    label: "How to make changes",
   },
 } as const;

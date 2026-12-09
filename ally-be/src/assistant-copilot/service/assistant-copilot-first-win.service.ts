@@ -96,7 +96,7 @@ export class AssistantCopilotFirstWinService {
         },
         () =>
           this.ai.writeCheckupQuestions({
-            business: String(values.name ?? source.title).slice(0, 120),
+            business: String(nameOf(values.name) ?? source.title).slice(0, 120),
             audience: String(values.audience ?? '') || 'the people it serves',
             language: firstLanguage(values.languages),
             count: FIRST_WIN_LIMITS.questions,
@@ -201,6 +201,15 @@ export class AssistantCopilotFirstWinService {
       return {};
     }
   }
+}
+
+/** The bot's name, from the Name lever's `{ name, nameInChat }` (Good Bots phase 1). */
+function nameOf(value: unknown): string | null {
+  const name =
+    value && typeof value === 'object'
+      ? (value as { name?: unknown }).name
+      : value;
+  return typeof name === 'string' && name.trim() ? name : null;
 }
 
 function firstLanguage(value: unknown): string {

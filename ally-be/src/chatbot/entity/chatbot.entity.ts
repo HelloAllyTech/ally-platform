@@ -141,7 +141,7 @@ export class Chatbot extends BaseWithoutTenantEntity {
   /**
    * Assistant book (P2): knowledge as Assistant → Chapters → Chunks, with chapter-titled
    * embeddings, hand editing and search. On for every bot made since Good Bots phase 1 (migration
-   * `1994950000000`); an older bot is moved by the book migration, which sets it.
+   * `1995000000000`); an older bot is moved by the book migration, which sets it.
    */
   @Column({ name: 'knowledge_book', type: 'boolean', default: true })
   knowledgeBook!: boolean;

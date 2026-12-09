@@ -18,6 +18,7 @@ import {
 } from '../type/change-event.type';
 import { CHANGE_HISTORY_RETENTION } from '../constants/assistant-copilot.constants';
 import { REGROUP_UNDO_DAYS } from 'src/knowledge-base/book/kb-book-regroup.service';
+import { labelNow } from '../config/config-fields';
 
 const HISTORY_PAGE = 100;
 
@@ -161,6 +162,22 @@ export class ChangeEventService {
     });
   }
 
+  /**
+   * Good Bots phase 1: the rows of one change to a merged lever, one per part it changed
+   * (`detail.group`), oldest first.
+   */
+  async inGroup(
+    chatbotId: string,
+    group: string,
+  ): Promise<AssistantChangeEvent[]> {
+    return this.repo()
+      .createQueryBuilder('e')
+      .where('e."chatbotId" = :chatbotId', { chatbotId })
+      .andWhere(`e.detail ->> 'group' = :group`, { group })
+      .orderBy('e.at', 'ASC')
+      .getMany();
+  }
+
   /** Settings changes waiting to go live, newest first. */
   async waiting(chatbotId: string): Promise<AssistantChangeEvent[]> {
     return this.repo().find({
@@ -273,6 +290,9 @@ export const REGROUP_KNOWLEDGE_KIND = 'book_regrouped';
  * A knowledge row the History offers Undo on: a passage operation, or a reorganise switch inside
  * its 7 days; not undone, not an undo. Whether the knowledge changed since is asked on Undo.
  */
+/** OX1: the History row of a fact correction (its page sentence was rewritten at once). */
+export const FACT_CORRECTION_KIND = 'fact_correction';
+
 export function knowledgeUndoable(
   event: Pick<
     AssistantChangeEvent,
@@ -280,6 +300,13 @@ export function knowledgeUndoable(
   > & { at?: Date | string },
   now: Date = new Date(),
 ): boolean {
+  // OX1: a fact correction rewrites its page at once, so History offers its Undo (no operation).
+  if (
+    event.area === ChangeArea.KNOWLEDGE &&
+    event.detail?.kind === FACT_CORRECTION_KIND
+  ) {
+    return !event.undoneBy && !event.undoes;
+  }
   if (
     event.area !== ChangeArea.KNOWLEDGE ||
     !event.operationId ||
@@ -338,7 +365,8 @@ export function toView(
     actor: event.actor,
     who: event.userId ? (names.get(event.userId) ?? null) : null,
     field: event.field ?? null,
-    label: event.label ?? null,
+    // Good Bots phase 1: a row on a retired field reads as part of the lever it moved into.
+    label: labelNow(event.field ?? null, event.label ?? null),
     before: event.before ?? null,
     after: event.after ?? null,
     summary: summaryNow(event),

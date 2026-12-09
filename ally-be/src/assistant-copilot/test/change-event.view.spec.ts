@@ -1,5 +1,6 @@
 import {
   ChangeEventService,
+  FACT_CORRECTION_KIND,
   knowledgeUndoable,
   toView,
   badgeOf,
@@ -171,5 +172,22 @@ describe('A reorganise switch in the History (P9)', () => {
     mark.mockClear();
     await service.onChange({ ...input, detail: { kind: 'chunk_added' } });
     expect(mark).not.toHaveBeenCalled();
+  });
+});
+
+describe('OX1: a fact correction in the History', () => {
+  const row = (over: Record<string, unknown> = {}) =>
+    ({
+      area: ChangeArea.KNOWLEDGE,
+      operationId: null,
+      undoneBy: null,
+      undoes: null,
+      detail: { kind: FACT_CORRECTION_KIND },
+      ...over,
+    }) as never;
+
+  it('offers Undo until it is undone', () => {
+    expect(knowledgeUndoable(row())).toBe(true);
+    expect(knowledgeUndoable(row({ undoneBy: 'u1' }))).toBe(false);
   });
 });

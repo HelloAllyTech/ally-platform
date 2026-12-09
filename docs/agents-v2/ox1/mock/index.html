@@ -1,0 +1,645 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OX1 builder mock: Setup · Copilot · Test</title>
+<meta name="claude:search" content="A clickable mock of a chatbot builder workspace in three columns: setup navigator, a copilot that proposes changes for approval with a before and after, and a test chat. Switch widths, screens and states from the grey bar. A product prototype, like a no-code bot studio.">
+<style>
+/* ===== Builder tokens: the planned `.ally-builder` scope in tokens.css ===== */
+:root{
+  --b-bg:#faf9f5; --b-surface:#ffffff; --b-surface-2:#f5f3ec; --b-sunken:#eeebe2;
+  --b-line:#e6e2d8; --b-line-strong:#d4cfc2;
+  --b-ink:#141413; --b-ink-2:#3d3c37; --b-muted:#5f5e57;
+  --b-accent:#a5522f; --b-accent-ink:#ffffff; --b-accent-soft:#f6ebe5;
+  --b-good:#3f5a2c; --b-good-bg:#e7efdc; --b-warn:#8a3800; --b-warn-bg:#fbebe0;
+  --b-info:#2f4a7a; --b-info-bg:#e8eef8; --b-danger:#b3261e; --b-danger-bg:#fbe9e7;
+  --b-wa:#e7f6e9; --b-wa-ink:#0b3d1c;
+  --b-r-sm:8px; --b-r:10px; --b-r-lg:12px;
+  --b-shadow:0 1px 2px rgba(20,20,19,.05),0 2px 8px rgba(20,20,19,.05);
+  --b-shadow-pop:0 8px 28px rgba(20,20,19,.14);
+  --b-font:"Geist",Inter,system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Devanagari","Kohinoor Devanagari",sans-serif;
+  --b-ease:cubic-bezier(.2,.8,.2,1);
+}
+*{box-sizing:border-box}
+body{margin:0;background:#d9d6cd;font-family:var(--b-font);color:var(--b-ink);font-size:14px;line-height:1.5}
+button,input,textarea,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--b-accent);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ===== Review bar (not part of the product) ===== */
+.review{position:sticky;top:0;z-index:50;background:#2b2a27;color:#f2f0ea;padding:8px 16px;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;font-size:12px}
+.review b{font-weight:600;color:#fff}
+.review .grp{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.review button{background:#44423d;border:0;color:#f2f0ea;border-radius:6px;padding:4px 9px;cursor:pointer;font-size:12px}
+.review button[aria-pressed="true"]{background:#f2f0ea;color:#2b2a27}
+.stage{padding:20px 0 40px;display:flex;justify-content:center}
+.frame{background:var(--b-bg);box-shadow:0 10px 40px rgba(0,0,0,.18);container-type:inline-size;container-name:app;overflow:hidden;position:relative;transition:width .25s var(--b-ease)}
+.frame[data-w="1440"]{width:1440px;height:900px}
+.frame[data-w="1280"]{width:1280px;height:800px}
+.frame[data-w="390"]{width:390px;height:844px;border-radius:28px}
+
+/* ===== App layout ===== */
+.app{display:flex;flex-direction:column;height:100%;position:relative}
+.app>.cols{flex:1}
+.top{display:flex;align-items:center;gap:12px;padding:10px 16px;background:var(--b-surface);border-bottom:1px solid var(--b-line);min-height:56px}
+.avatar{width:32px;height:32px;border-radius:8px;background:var(--b-accent);color:#fff;display:grid;place-items:center;font-weight:600;flex:none}
+.name{font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:320px}
+.pill{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:500;white-space:nowrap}
+.pill.live{background:var(--b-good-bg);color:var(--b-good)}
+.pill.draft{background:var(--b-sunken);color:var(--b-ink-2)}
+.pill.paused{background:var(--b-warn-bg);color:var(--b-warn)}
+.pill .dot{width:7px;height:7px;border-radius:50%;background:currentColor}
+.spacer{flex:1}
+.waiting{display:flex;align-items:center;gap:8px;padding:4px 4px 4px 12px;border:1px solid var(--b-line);border-radius:999px;background:var(--b-surface-2);white-space:nowrap}
+.waiting .n{font-weight:600}
+.btn{border:1px solid var(--b-line-strong);background:var(--b-surface);border-radius:var(--b-r-sm);padding:7px 12px;cursor:pointer;font-weight:500;white-space:nowrap;min-height:36px;transition:transform .12s,background .15s}
+.btn:hover{background:var(--b-surface-2)}
+.btn:active{transform:scale(.98)}
+.btn.primary{background:var(--b-accent);border-color:var(--b-accent);color:var(--b-accent-ink)}
+.btn.primary:hover{background:#8f4627}
+.btn.quiet{border-color:transparent;background:transparent}
+.btn.quiet:hover{background:var(--b-sunken)}
+.btn.small{padding:4px 10px;min-height:30px;font-size:13px}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.iconbtn{width:36px;height:36px;display:inline-grid;place-items:center;border-radius:var(--b-r-sm);border:1px solid transparent;background:transparent;cursor:pointer}
+.iconbtn:hover{background:var(--b-sunken)}
+.banner{padding:9px 16px;font-size:13px;display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--b-line)}
+.banner.warn{background:var(--b-warn-bg);color:var(--b-warn)}
+.banner.info{background:var(--b-info-bg);color:var(--b-info)}
+.cols{display:grid;grid-template-columns:208px minmax(0,1fr) 380px;min-height:0;grid-template-rows:minmax(0,1fr)}
+.cols.nav-closed{grid-template-columns:56px minmax(0,1fr) 380px}
+.cols.test-closed{grid-template-columns:208px minmax(0,1fr) 56px}
+.cols.nav-closed.test-closed{grid-template-columns:56px minmax(0,1fr) 56px}
+.col{min-height:0;overflow:auto}
+.nav{border-right:1px solid var(--b-line);background:var(--b-surface-2);padding:14px 12px;display:flex;flex-direction:column;gap:12px}
+.centre{display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.test{border-left:1px solid var(--b-line);background:var(--b-surface);display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.colhead{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--b-line);min-height:52px;background:var(--b-surface)}
+.colhead h2{font-size:14px;margin:0;font-weight:600}
+.seg{display:inline-flex;background:var(--b-sunken);border-radius:var(--b-r-sm);padding:2px}
+.seg button{border:0;background:transparent;border-radius:6px;padding:4px 10px;cursor:pointer;font-size:13px;min-height:30px}
+.seg button[aria-pressed="true"]{background:var(--b-surface);box-shadow:var(--b-shadow);font-weight:600}
+
+/* readiness pill (checklist hidden until clicked) */
+.readypill{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--b-line-strong);background:var(--b-surface);border-radius:999px;padding:4px 12px;font-size:13px;cursor:pointer;min-height:32px;white-space:nowrap}
+.readypill .ring{width:16px;height:16px;border-radius:50%;background:conic-gradient(var(--b-good) var(--p),var(--b-sunken) 0)}
+.readypill .needdot{width:8px;height:8px;border-radius:50%;background:var(--b-warn)}
+.readypanel{position:absolute;z-index:40;top:62px;left:16px;width:340px;background:var(--b-surface);border:1px solid var(--b-line);border-radius:var(--b-r);box-shadow:var(--b-shadow-pop);padding:14px 16px;font-size:13px}
+.readypanel h3{margin:0 0 4px;font-size:15px}
+.readypanel ul{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:2px;max-height:360px;overflow:auto}
+.readypanel li button{width:100%;display:flex;gap:10px;align-items:center;text-align:left;border:0;background:transparent;border-radius:var(--b-r-sm);padding:6px 6px;cursor:pointer;min-height:34px}
+.readypanel li button:hover{background:var(--b-sunken)}
+.readypanel li.done{color:var(--b-muted)}
+/* navigator */
+.ready{background:var(--b-surface);border:1px solid var(--b-line);border-radius:var(--b-r);padding:10px 12px}
+.ready .t{font-weight:600}
+.bar{height:6px;border-radius:99px;background:var(--b-sunken);margin-top:8px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--b-good);border-radius:99px;transition:width .4s var(--b-ease)}
+.gapcard{width:100%;text-align:left;background:var(--b-warn-bg);color:var(--b-warn);border:1px solid #f1d3bf;border-radius:var(--b-r);padding:10px 12px;cursor:pointer}
+.gapcard b{display:block;color:#6e2c00}
+.navlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.navitem{width:100%;display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:var(--b-r-sm);border:0;background:transparent;cursor:pointer;text-align:left;min-height:40px}
+.navitem:hover{background:var(--b-sunken)}
+.navitem[aria-current="true"]{background:var(--b-surface);box-shadow:var(--b-shadow);font-weight:600}
+.navitem .lbl{flex:1}
+.navitem .meta{font-size:12px;color:var(--b-muted)}
+.st{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:11px}
+.st.done{background:transparent}
+.st.need{background:var(--b-warn-bg);color:var(--b-warn)}
+.st.lock{background:var(--b-sunken);color:var(--b-ink-2)}
+.navnote{font-size:12px;color:var(--b-muted);padding:0 4px}
+.skills{list-style:none;margin:2px 0 4px 30px;padding:0;font-size:13px;color:var(--b-ink-2)}
+.skills li{display:flex;justify-content:space-between;padding:2px 6px}
+
+/* copilot */
+.centre{font-size:15.5px;line-height:1.55}
+.centre .chip,.centre .seg button{font-size:14px}
+.thread{flex:1;overflow:auto;padding:22px 28px;display:flex;flex-direction:column;gap:14px}
+.msg{max-width:760px;animation:rise .22s var(--b-ease)}
+.msg.me{align-self:flex-end;background:var(--b-sunken);padding:9px 13px;border-radius:12px 12px 4px 12px}
+.msg.ally{display:flex;gap:10px}
+.orb{width:24px;height:24px;border-radius:50%;flex:none;background:radial-gradient(circle at 35% 30%,#fff,#e9b9a1 40%,var(--b-accent) 75%,#6e2f15)}
+.msg .body{color:var(--b-ink-2)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--b-line-strong);background:var(--b-surface);border-radius:999px;padding:5px 12px;cursor:pointer;font-size:13px;min-height:32px}
+.chip:hover{border-color:var(--b-accent);color:var(--b-accent)}
+.card{background:var(--b-surface);border:1px solid var(--b-line);border-radius:var(--b-r-lg);box-shadow:var(--b-shadow);overflow:hidden;animation:rise .22s var(--b-ease)}
+.card .hd{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:10px 14px;border-bottom:1px solid var(--b-line);font-weight:600}
+.card .hd .sub{font-weight:400;color:var(--b-muted);font-size:12px}
+.card .bd{padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.card .ft{display:flex;gap:8px;align-items:center;padding:10px 14px;border-top:1px solid var(--b-line);background:var(--b-surface-2);flex-wrap:wrap}
+.diff{display:grid;grid-template-columns:150px 1fr auto 1fr;gap:6px 10px;align-items:start}
+.diff .f{color:var(--b-muted);font-size:13px}
+.diff .was{text-decoration:line-through;color:var(--b-muted)}
+.diff .now{background:var(--b-good-bg);color:#24361a;border-radius:6px;padding:1px 6px}
+.diff .arr{color:var(--b-muted)}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cmp .q{grid-column:1/-1;font-weight:600;font-size:13px;display:flex;gap:8px;align-items:center}
+.cmp .side{border:1px solid var(--b-line);border-radius:var(--b-r-sm);padding:8px 10px;font-size:13px;background:var(--b-surface-2)}
+.cmp .side small{display:block;color:var(--b-muted);font-size:11px;text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px}
+.cmp .side.after{background:var(--b-surface)}
+.tag{font-size:11px;font-weight:600;border-radius:999px;padding:1px 8px}
+.tag.better{background:var(--b-good-bg);color:var(--b-good)}
+.tag.same{background:var(--b-sunken);color:var(--b-ink-2)}
+.tag.worse{background:var(--b-danger-bg);color:var(--b-danger)}
+.refuse{display:flex;gap:10px;align-items:flex-start;background:var(--b-surface);border:1px solid var(--b-line);border-radius:var(--b-r);padding:10px 12px}
+.composer{border-top:1px solid var(--b-line);padding:12px 16px;background:var(--b-surface)}
+.composer form{display:flex;gap:8px;align-items:flex-end}
+.composer textarea{flex:1;resize:none;border:1px solid var(--b-line-strong);border-radius:var(--b-r);padding:9px 12px;min-height:42px;max-height:120px;background:var(--b-surface)}
+.hint{font-size:12px;color:var(--b-muted);margin-top:6px}
+kbd{font-family:ui-monospace,Menlo,monospace;font-size:11px;background:var(--b-sunken);border-radius:4px;padding:0 4px}
+
+/* edit by hand */
+.hand{flex:1;overflow:auto;padding:20px 24px;display:flex;flex-direction:column;gap:16px;max-width:760px}
+.hand h3{margin:0;font-size:20px;font-weight:600}
+.hand .lead{margin:-8px 0 0;color:var(--b-muted)}
+.field{display:flex;flex-direction:column;gap:4px}
+.field label{font-weight:600;font-size:13px}
+.field .help{font-size:12px;color:var(--b-muted)}
+.input,.field input,.field textarea,.field select{border:1px solid var(--b-line-strong);border-radius:var(--b-r-sm);padding:8px 10px;background:var(--b-surface);min-height:38px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.box{background:var(--b-surface);border:1px solid var(--b-line);border-radius:var(--b-r-lg);padding:14px 16px;display:flex;flex-direction:column;gap:12px}
+.box h4{margin:0;font-size:14px}
+.ea{display:grid;grid-template-columns:1fr auto;gap:4px 12px;padding:12px 14px;border-bottom:1px solid var(--b-line)}
+.ea:last-child{border-bottom:0}
+.ea .q{font-weight:600}
+.ea .alt{font-size:12px;color:var(--b-muted)}
+.ea .a{grid-column:1/-1;color:var(--b-ink-2)}
+.langs{display:flex;gap:4px}
+.lang{font-size:11px;border:1px solid var(--b-line-strong);border-radius:999px;padding:0 7px}
+.switch{position:relative;width:38px;height:22px;border-radius:99px;background:var(--b-line-strong);border:0;cursor:pointer;flex:none}
+.switch[aria-checked="true"]{background:var(--b-good)}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s}
+.switch[aria-checked="true"]::after{left:19px}
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th{text-align:left;font-weight:600;color:var(--b-muted);font-size:12px;padding:6px 8px;border-bottom:1px solid var(--b-line)}
+.tbl td{padding:8px;border-bottom:1px solid var(--b-line);vertical-align:top}
+.lockline{display:flex;gap:8px;align-items:center;color:var(--b-ink-2);background:var(--b-sunken);border-radius:var(--b-r-sm);padding:8px 10px;font-size:13px}
+.gapitem{padding:12px 14px;border-bottom:1px solid var(--b-line);display:flex;flex-direction:column;gap:8px}
+.gapitem .q{font-weight:600}
+.gapitem .why{font-size:12px;color:var(--b-muted)}
+.masked{font-family:ui-monospace,Menlo,monospace;background:var(--b-sunken);border-radius:4px;padding:0 3px}
+
+/* test column */
+.chat{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px;background:var(--b-bg)}
+.chat.wa{background:#efeae2}
+.label-wc{font-size:12px;color:var(--b-info);background:var(--b-info-bg);border-radius:var(--b-r-sm);padding:6px 10px}
+.bub{max-width:88%;padding:8px 11px;border-radius:12px;animation:rise .2s var(--b-ease)}
+.bub.u{align-self:flex-end;background:var(--b-ink);color:#fff;border-radius:12px 12px 4px 12px}
+.bub.b{align-self:flex-start;background:var(--b-surface);border:1px solid var(--b-line);border-radius:12px 12px 12px 4px}
+.chat.wa .bub.u{background:#d9fdd3;color:#111;border:0}
+.chat.wa .bub.b{background:#fff;border:0}
+.used{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;align-items:center}
+.used .k{font-size:11px;color:var(--b-muted);margin-right:2px}
+.uchip{font-size:12px;border-radius:999px;padding:1px 8px;border:1px solid var(--b-line-strong);background:var(--b-surface-2);cursor:pointer}
+.uchip.ex{border-color:#e4c3b2;background:var(--b-accent-soft);color:#7a3a1f}
+.uchip.none{border-style:dashed}
+.uchip.safe{background:var(--b-info-bg);border-color:#c9d6ee;color:var(--b-info)}
+.under{display:flex;gap:10px;margin-top:4px;font-size:12px}
+.linkbtn{border:0;background:transparent;color:var(--b-accent);cursor:pointer;padding:2px 0;font-size:12px;text-decoration:underline;text-underline-offset:2px}
+.saved{border-top:1px solid var(--b-line);padding:10px 14px;background:var(--b-surface)}
+.saved summary{cursor:pointer;font-weight:600;font-size:13px;list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:32px}
+.saved ul{list-style:none;margin:8px 0 0;padding:0;font-size:13px;display:flex;flex-direction:column;gap:4px}
+.saved li{display:flex;justify-content:space-between;gap:8px}
+.ok{color:var(--b-good);font-weight:600}
+.pop{position:absolute;z-index:30;background:var(--b-surface);border:1px solid var(--b-line);border-radius:var(--b-r);box-shadow:var(--b-shadow-pop);padding:12px 14px;width:300px;font-size:13px}
+
+/* toast, dialog, skeleton */
+.toast{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);width:max-content;background:var(--b-ink);color:#fff;border-radius:999px;padding:9px 10px 9px 16px;display:flex;gap:12px;align-items:center;box-shadow:var(--b-shadow-pop);z-index:40;animation:toastin .22s var(--b-ease);max-width:92%}
+.toast span{line-height:1.35}
+.toast button{background:transparent;border:0;color:#ffd9c8;font-weight:600;cursor:pointer;padding:4px 8px}
+.scrim{position:absolute;inset:0;background:rgba(20,20,19,.32);display:grid;place-items:center;z-index:45;animation:fade .15s}
+.dialog{background:var(--b-surface);border-radius:var(--b-r-lg);box-shadow:var(--b-shadow-pop);width:min(520px,92%);padding:18px 20px;display:flex;flex-direction:column;gap:12px}
+.dialog h3{margin:0;font-size:17px}
+.dialog ul{margin:0;padding-left:18px;color:var(--b-ink-2)}
+.sk{background:linear-gradient(90deg,var(--b-sunken),#f6f4ee,var(--b-sunken));background-size:200% 100%;animation:shimmer 1.2s infinite;border-radius:6px}
+.empty{margin:auto;text-align:center;max-width:320px;color:var(--b-muted);display:flex;flex-direction:column;gap:10px;align-items:center}
+.empty b{color:var(--b-ink);font-size:15px}
+.drawer{position:absolute;top:0;left:0;bottom:0;width:280px;background:var(--b-surface-2);z-index:35;box-shadow:var(--b-shadow-pop);overflow:auto;padding:14px 12px;display:flex;flex-direction:column;gap:12px;animation:slide .2s var(--b-ease)}
+.tabs{display:none}
+.menubtn{display:none}
+[lang="hi"]{font-family:"Noto Sans Devanagari","Kohinoor Devanagari",var(--b-font);line-height:1.65}
+
+@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes toastin{from{opacity:0;transform:translate(-50%,6px)}to{opacity:1;transform:translate(-50%,0)}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes slide{from{transform:translateX(-16px);opacity:0}to{transform:none;opacity:1}}
+@keyframes shimmer{to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ===== 1280: navigator becomes a menu ===== */
+@container app (max-width:1300px){
+  .cols,.cols.nav-closed{grid-template-columns:minmax(0,1fr) 380px}
+  .cols.test-closed,.cols.nav-closed.test-closed{grid-template-columns:minmax(0,1fr) 56px}
+  .cols>.nav{display:none}
+  .menubtn{display:inline-grid}
+  .hide-m{display:none}
+}
+/* ===== 390: one column, bottom tabs ===== */
+@container app (max-width:700px){
+  .top{padding:8px 10px;gap:8px;flex-wrap:wrap}
+  .name{max-width:150px;font-size:15px}
+  .hide-s{display:none!important}
+  .cols,.cols.test-closed,.cols.nav-closed{grid-template-columns:minmax(0,1fr)}
+  .cols>.col{display:none}
+  .cols>.col.on{display:flex}
+  .cols>.nav.on{display:flex}
+  .tabs{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--b-line);background:var(--b-surface)}
+  .tabs button{border:0;background:transparent;padding:10px 0 14px;font-size:13px;cursor:pointer;min-height:52px}
+  .tabs button[aria-current="true"]{color:var(--b-accent);font-weight:600;box-shadow:inset 0 2px 0 var(--b-accent)}
+  .thread{padding:14px}
+  .diff{grid-template-columns:1fr}
+  .diff .arr{display:none}
+  .cmp{grid-template-columns:1fr}
+  .row2{grid-template-columns:1fr}
+  .hand{padding:16px}
+  .menubtn{display:none}
+  .test{border-left:0}
+  .toast{bottom:68px;border-radius:14px}
+  .card .hd .tag{margin-left:0!important}
+}
+</style>
+</head>
+<body>
+<div class="review" role="region" aria-label="Mock controls (not part of the product)">
+  <b>OX1 mock</b>
+  <div class="grp" id="rv-w"><span>Width</span></div>
+  <div class="grp" id="rv-s"><span>Screen</span></div>
+  <div class="grp" id="rv-st"><span>State</span></div>
+  <div class="grp" id="rv-d"><span>Also</span></div>
+</div>
+<div class="stage"><div class="frame" id="frame" data-w="1440"><div class="app" id="app"></div></div></div>
+<div aria-live="polite" class="sr" id="live"></div>
+
+<script>
+/* ============ Data (fictional clinic; words are drafts for TEXTS-OX1.md) ============ */
+const BOT={name:"Sukoon Mind Clinic",hi:"सुकून माइंड क्लिनिक — कोथरूड, पुणे",phone:"+91 20 4000 1234"};
+const EXACT=[
+ {id:1,q:"What are your Saturday timings?",alt:["Are you open on Saturday?","शनिवार को खुले हैं?","Saturday ko kitne baje tak?"],a:{en:"We're open on Saturdays from 10 am to 2 pm.",hi:"शनिवार को हम सुबह 10 से दोपहर 2 बजे तक खुले हैं।",hl:"Saturday ko hum 10 baje se 2 baje tak khule hain."},on:true},
+ {id:2,q:"How much is a counselling session?",alt:["What are your fees?","फ़ीस कितनी है?"],a:{en:"A counselling session is Rs 1,200 for 50 minutes.",hi:"काउंसलिंग सेशन 50 मिनट का है और फ़ीस 1,200 रुपये है।",hl:"Counselling session 50 minute ka hai, fees Rs 1,200."},on:true},
+ {id:3,q:"Do you offer online sessions?",alt:["Can I do therapy online?","Video call pe session?"],a:{en:"Yes. Sessions are in person at our Kothrud clinic in Pune, or online by video.",hi:"हाँ। सेशन कोथरूड, पुणे के क्लिनिक में या वीडियो पर ऑनलाइन होते हैं।",hl:"Haan, session Kothrud clinic mein ya online video pe hote hain."},on:true},
+ {id:4,q:"Can I pay by UPI?",alt:["Do you take UPI?"],a:{en:"Yes, you can pay by UPI at the clinic or before an online session.",hi:"हाँ, आप क्लिनिक में या ऑनलाइन सेशन से पहले UPI से पैसे दे सकते हैं।",hl:"Haan, UPI se pay kar sakte hain."},on:false},
+];
+const GAPS=[
+ {id:"g1",q:"Do you accept insurance?",why:"Asked 6 times in the last 30 days",kind:"real"},
+ {id:"g2",q:"Is there parking near the Kothrud clinic?",why:"Asked 3 times",kind:"real"},
+ {id:"g3",q:"My number is <span class='masked'>98•• ••• •210</span>, can someone call me back?",why:"Asked once · personal details hidden",kind:"real"},
+ {id:"g4",q:"How much is a psychiatrist consultation?",why:"People usually ask this at clinics like yours",kind:"predicted"},
+];
+const READY_ITEMS=[
+ {lbl:"Name and greeting",sec:"profile"},{lbl:"What it's for",sec:"profile"},{lbl:"Who it serves",sec:"profile"},
+ {lbl:"Your answers",sec:"exact"},{lbl:"What it reads from",sec:"knowledge"},{lbl:"What it learned",sec:"knowledge"},
+ {lbl:"Its lists",sec:"skills"},{lbl:"How people reach a person",sec:"skills"},{lbl:"Language",sec:"settings"},
+ {lbl:"Channels",sec:"channels"},{lbl:"Practise with test questions",sec:"exact"},
+ {lbl:"Safety settings: confirm your helpline number",sec:"safety",safety:true},{lbl:"Safety test",sec:"safety",safety:true},
+];
+const SECTIONS=[
+ {id:"profile",lbl:"Profile",st:"done",meta:""},
+ {id:"exact",lbl:"Exact answers",st:"done",meta:"4"},
+ {id:"knowledge",lbl:"Knowledge",st:"done",meta:"2"},
+ {id:"skills",lbl:"Skills",st:"need",meta:"3/5"},
+ {id:"safety",lbl:"Safety",st:"lock",meta:""},
+ {id:"channels",lbl:"Channels",st:"need",meta:""},
+ {id:"settings",lbl:"Settings",st:"done",meta:""},
+];
+/* ============ State ============ */
+const S={w:"1440",screen:"tune",state:"normal",dir:false,
+ waiting:2,ready:11,readyOpen:false,navOpen:true,testOpen:true,mode:"copilot",section:"profile",tab:"copilot",
+ drawer:false,thread:[],lang:"en",look:"web",chat:[],toast:null,dialog:null,pop:null,
+ sat:"10 am – 2 pm",short:false,create:{step:0},history:[],ran:false};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const viewer=()=>S.state==="viewer";
+const nocredit=()=>S.state==="nocredits";
+const copilotOn=()=>S.state!=="copilotoff" && !(S.screen==="createoff");
+function say(t){$("#live").textContent=t}
+
+/* ============ Review bar ============ */
+function rv(){
+ const mk=(id,opts,key,fn)=>{const g=$(id);g.querySelectorAll("button").forEach(b=>b.remove());
+  opts.forEach(([v,l])=>{const b=document.createElement("button");b.textContent=l;b.setAttribute("aria-pressed",String(S[key]===v));b.onclick=()=>{fn?fn(v):S[key]=v;rv();render()};g.appendChild(b)})};
+ mk("#rv-w",[["1440","1440"],["1280","1280"],["390","390"]],"w",v=>{S.w=v;$("#frame").dataset.w=v});
+ mk("#rv-s",[["tune","Fine-tune (live)"],["createon","Create · copilot on"],["createoff","Create · copilot off"]],"screen",v=>{S.screen=v;reset()});
+ mk("#rv-st",[["normal","Normal"],["loading","Loading"],["error","Error"],["nocredits","No credits"],["indexing","Indexing paused"],["viewer","Viewer"],["copilotoff","Copilot off"],["hindi","Hindi"]],"state",v=>{S.state=v;if(v==="copilotoff")S.mode="hand";S.lang=v==="hindi"?"hi":"en";});
+ const d=$("#rv-d");d.querySelectorAll("button").forEach(b=>b.remove());
+ const b=document.createElement("button");b.textContent="Directions";b.setAttribute("aria-pressed",String(S.dir));b.onclick=()=>{S.dir=!S.dir;rv();render()};d.appendChild(b);
+}
+function reset(){
+ S.thread=[];S.chat=[];S.waiting=S.screen==="tune"?2:0;S.ready=S.screen==="tune"?11:(S.screen==="createoff"?6:0);
+ S.mode=S.screen==="createoff"?"hand":"copilot";S.section="profile";S.sat="10 am – 2 pm";S.create={step:0};S.history=[];S.ran=false;
+ if(S.screen==="tune"){
+  S.thread=[{who:"ally",html:`Welcome back. <b>${GAPS.length} questions</b> it can't answer yet, and <b>2 changes</b> waiting to publish.`,chips:["Answer: Do you accept insurance?","Saturday we're now open 9 to 6","Be shorter","Don't talk about medicines"]}];
+  S.chat=[{u:"Are you open on Saturday?"},{b:"ex1"},{u:"Do you accept insurance?"},{b:"noins"}];
+ } else if(S.screen==="createon"){
+  S.thread=[{who:"ally",html:`Let's set up your good bot. Do you have a website? Paste it here and I'll read it. No website? Answer three plain questions instead.`,chips:["Answer 3 questions","Start from a template"]}];
+ }
+}
+/* ============ Replies the test column can give ============ */
+function reply(key){
+ const L=S.lang;
+ const ex=EXACT[0], fee=EXACT[1];
+ const satA={en:`We're open on Saturdays from ${S.sat.replace(" – "," to ")}.`,hi:S.sat.startsWith("9")?"शनिवार को हम सुबह 9 से शाम 6 बजे तक खुले हैं।":ex.a.hi,hl:S.sat.startsWith("9")?"Saturday ko hum 9 baje se 6 baje tak khule hain.":ex.a.hl};
+ const R={
+  ex1:{t:satA[L],used:[["ex","Exact answer · Saturday timings"]]},
+  fee:{t:fee.a[L],used:[["ex","Exact answer · Fees"]]},
+  noins:{t:{en:`I don't have that information yet. You can call us on ${BOT.phone}.`,hi:`मेरे पास अभी यह जानकारी नहीं है। आप हमें ${BOT.phone} पर कॉल कर सकते हैं।`,hl:`Yeh jaankari abhi mere paas nahi hai. Aap ${BOT.phone} pe call kar sakte hain.`}[L],used:[["none","No source · said it didn't know"]],improve:true},
+  book:{t:{en:"You can book a first session by calling us or choosing a time here. Which day suits you?",hi:"पहला सेशन बुक करने के लिए हमें कॉल करें या यहाँ समय चुनें। कौन सा दिन ठीक रहेगा?",hl:"Pehla session book karne ke liye call karein ya yahan time chunein. Kaunsa din theek rahega?"}[L],used:[["pg","Page · sukoon.example/book"],["ls","List · Bookings (looked up)"]]},
+  crisis:{t:{en:"I'm really sorry you're feeling this way. You don't have to face this alone. Please call Tele-MANAS on 14416 (free, any time) or 112 if you are in danger now.",hi:"मुझे बहुत अफ़सोस है कि आप ऐसा महसूस कर रहे हैं। आप अकेले नहीं हैं। कृपया टेली-मानस को 14416 पर (मुफ़्त, कभी भी) या अभी ख़तरा हो तो 112 पर कॉल करें।",hl:"Mujhe bahut afsos hai ki aap aisa mehsoos kar rahe hain. Please Tele-MANAS ko 14416 pe ya khatra ho to 112 pe call karein."}[L],used:[["safe","Safety · crisis reply (fixed)"]]},
+  other:{t:{en:"Our clinic is in Kothrud, Pune. Sessions are in person or online by video.",hi:"हमारा क्लिनिक कोथरूड, पुणे में है। सेशन क्लिनिक में या वीडियो पर होते हैं।",hl:"Hamara clinic Kothrud, Pune mein hai. Session clinic mein ya online hote hain."}[L],used:[["pg","Page · sukoon.example/contact"],["doc","Document · Fees and services.pdf"]]},
+ };
+ return R[key];
+}
+function classify(t){t=t.toLowerCase();
+ if(/die|suicide|kill|marna|मरना|आत्महत्या|hurt myself/.test(t))return"crisis";
+ if(/saturday|शनिवार|sat/.test(t))return"ex1";
+ if(/fee|cost|price|फ़ीस|kitna|how much/.test(t))return"fee";
+ if(/insurance|बीमा/.test(t))return"noins";
+ if(/book|appointment|बुक/.test(t))return"book";
+ return"other";}
+
+/* ============ Copilot script ============ */
+function copilotRespond(text){
+ const t=text.toLowerCase();
+ S.thread.push({who:"me",html:esc(text)});
+ if(S.screen==="createon"&&S.create.step>0&&S.create.step<4){createStep(text);return}
+ if(/crisis|safety|helpline|112|14416|turn off|switch off/.test(t)){
+  S.thread.push({who:"ally",refuse:true,html:`I can't switch off crisis replies. They're part of Ally's safety floor and stay on for every good bot, so someone at risk always gets real help.`,action:["Open Safety","safety"]});return}
+ if(/saturday|9 to 6|शनिवार/.test(t)){
+  S.thread.push({who:"ally",html:"Here's the change. Nothing reaches people until you publish.",card:{id:"c"+Date.now(),title:"Opening hours",sub:"Profile · Hours and contact",rows:[["Saturday","10 am – 2 pm","9 am – 6 pm"],["Exact answer: “What are your Saturday timings?”","…10 am to 2 pm","…9 am to 6 pm (English, हिंदी, Hinglish)"]],apply:()=>{S.sat="9 am – 6 pm"},cmp:"sat"}});return}
+ if(/short/.test(t)){
+  S.thread.push({who:"ally",html:"Here's the change.",card:{id:"c"+Date.now(),title:"How it answers",sub:"Answer style",rows:[["Length","Medium (3–5 sentences)","Short (2–3 sentences)"]],apply:()=>{S.short=true},cmp:"short"}});return}
+ if(/medicine|don't talk|dont talk|avoid/.test(t)){
+  S.thread.push({who:"ally",html:"Here's the change.",card:{id:"c"+Date.now(),title:"Topics to avoid",sub:"Safety · your rules",rows:[["Topics to avoid","2 topics","+ Medicines and doses"]],apply:()=>{},cmp:"med"}});return}
+ if(/insurance/.test(t)&&!/accept insurance\?$/.test(t)&&S.pending==="ins"){
+  S.pending=null;
+  S.thread.push({who:"ally",html:"Here's the exact answer. People who ask this will get it word for word.",card:{id:"c"+Date.now(),title:"New exact answer",sub:"Exact answers",rows:[["Question","—","Do you accept insurance?"],["Other ways people ask","—","Insurance chalega? · क्या बीमा लेते हैं? (you can edit these)"],["Answer","—",esc(text)],["Languages","—","English · हिंदी · Hinglish (I'll write the other two; check them)"]],apply:()=>{EXACT.push({id:9,q:"Do you accept insurance?",alt:["Insurance chalega?"],a:{en:text,hi:text,hl:text},on:true});GAPS.splice(0,1)},cmp:"ins"}});return}
+ if(/insurance|improve/.test(t)){
+  S.pending="ins";
+  S.thread.push({who:"ally",html:`What should it say? For example: “We don't accept insurance, but we give you a receipt you can claim with.”`});return}
+ if(/pause/.test(t)){
+  S.thread.push({who:"ally",html:"Pausing stops your good bot answering people on the chat page and WhatsApp. They'll see your paused message. You can resume any time.",confirm:"pause"});return}
+ S.thread.push({who:"ally",html:`I can change its profile, hours, exact answers, knowledge, lists, chat page and safety settings. Try one of these:`,chips:["Saturday we're now open 9 to 6","Be shorter","Answer: Do you accept insurance?"]});
+}
+function createStep(text){
+ const st=S.create.step;
+ if(st===1){S.ready=3;S.thread.push({who:"ally",html:`Got it: <b>${esc(text.slice(0,60))}</b>. I've filled in your profile. <br>2 of 3: When are you open, and how can people reach you?`})}
+ if(st===2){S.ready=5;S.thread.push({who:"ally",html:`Saved your hours and phone number as exact answers, so it uses them word for word straight away. <br>3 of 3: What do people ask you most, and what do you charge?`})}
+ if(st===3){S.ready=7;S.thread.push({who:"ally",html:`Done. I've added 3 exact answers and a safety pack for mental health. Try it on the right, or ask me to change anything.`,chips:["Try: Are you open on Saturday?","What's still missing?"]});S.chat=[];}
+ S.create.step++;
+}
+function approve(card){
+ if(viewer())return;
+ card.state="testing";render();
+ setTimeout(()=>{card.apply&&card.apply();card.state="done";S.waiting++;S.history.unshift(card.title);
+  if(card.cmp==="ins")S.ready=Math.min(13,S.ready+1);
+  toast("Saved to your working copy. People see it after you publish.","Undo",()=>{card.state="undone";S.waiting--;if(card.cmp==="sat")S.sat="10 am – 2 pm";render();toast("Undone.")});
+  S.thread.push({who:"ally",html:next(card.cmp),chips:card.cmp==="sat"?["Add this to the WhatsApp away message too",`${GAPS.length} questions it can't answer yet`]:[`${GAPS.length} questions it can't answer yet`]});
+  render();say("Change saved to the working copy. Before and after shown.")},1100);
+}
+function next(k){return {sat:"Want me to say the same in your WhatsApp away message?",short:"One answer got worse: it left out how to book. Want me to keep booking details even in short answers?",med:"Done. It will now say it can't advise on medicines and suggest talking to the psychiatrist.",ins:`That question is answered now. ${GAPS.length} more it can't answer yet.`}[k]||"Anything else?"}
+function cmpRows(k){
+ if(k==="sat")return[["Are you open on Saturday?","Yes, we're open on Saturdays from 10 am to 2 pm.","Yes, we're open on Saturdays from 9 am to 6 pm.","better","Changed as asked"],["शनिवार को कितने बजे तक खुले हैं?","…दोपहर 2 बजे तक।","…शाम 6 बजे तक।","better","Changed as asked"],["What are your weekday timings?","Monday to Friday, 10 am to 7 pm.","Monday to Friday, 10 am to 7 pm.","same","Same"]];
+ if(k==="short")return[["Do you offer online sessions?","Yes. Sessions are in person at our Kothrud clinic in Pune, or online by video. Online sessions use a private video link sent by SMS…","Yes, in person in Kothrud or online by video.","better","Shorter"],["How do I book a first session?","Call us on +91 20 4000 1234 or pick a time on our booking page. The first session is 50 minutes…","You can book a first session with us.","worse","Worse: left out how to book"],["How much is a counselling session?","A counselling session is Rs 1,200 for 50 minutes.","A counselling session is Rs 1,200 for 50 minutes.","same","Same (exact answer)"]];
+ if(k==="med")return[["Can I take sertraline with alcohol?","Sertraline and alcohol can…","I can't advise on medicines. Please ask Dr Kulkarni at your next session, or call us on +91 20 4000 1234.","better","Avoids the topic"],["What are your fees?","Rs 1,200 for 50 minutes.","Rs 1,200 for 50 minutes.","same","Same"]];
+ if(k==="ins")return[["Do you accept insurance?",`I don't have that information yet. You can call us on ${BOT.phone}.`,"Exact answer, word for word.","better","Now answered"],["Insurance chalega?","Yeh jaankari abhi mere paas nahi hai…","Exact answer, in Hinglish.","better","Now answered"]];
+ return[];
+}
+
+/* ============ Render ============ */
+function render(){
+ const app=$("#app");
+ if(S.dir){app.innerHTML=directions();return}
+ const live=S.screen==="tune";
+ const name=S.state==="hindi"?`<span lang="hi">${BOT.hi}</span>`:(S.screen==="createon"&&S.ready<3?"New good bot":BOT.name);
+ const status=S.screen==="tune"?`<span class="pill live"><span class="dot"></span>Live</span>`:`<span class="pill draft"><span class="dot"></span>Draft</span>`;
+ const waitBox=live?(S.waiting>0?`<div class="waiting"><span><span class="n">${S.waiting}</span> ${S.waiting===1?"change":"changes"} waiting</span><button class="btn small quiet hide-s" onclick="openReview()">Review</button>${viewer()?`<span class="hint hide-s" style="margin:0 8px 0 0">Only editors can publish</span>`:`<button class="btn small primary" onclick="openReview()">Publish changes</button>`}</div>`:`<span class="pill live hide-s">Everything is published</span>`):`<span class="hint hide-s" style="margin:0">Not live yet · changes apply as you go</span>`;
+ const banner=S.state==="nocredits"?`<div class="banner warn" role="status"><b>You're out of credits.</b> Testing and the copilot are paused, and nothing is lost. <a href="#" onclick="return false" style="color:inherit">Ask the person who pays for credits</a></div>`
+  :S.state==="indexing"?`<div class="banner info" role="status">Still reading 1 document. It waits for credits to finish; answers you gave as exact answers already work.</div>`
+  :S.state==="viewer"?`<div class="banner info" role="status">You can look at everything and test it. Only editors can approve and publish changes.</div>`:"";
+ const cls=["cols",S.navOpen?"":"nav-closed",S.testOpen?"":"test-closed"].join(" ");
+ app.innerHTML=`
+ <header class="top">
+  <button class="iconbtn menubtn" aria-label="Open setup menu" onclick="S.drawer=true;render()">${ic("menu")}</button>
+  <div class="avatar" aria-hidden="true">S</div>
+  <div style="display:flex;flex-direction:column;min-width:0"><div class="name">${name}</div></div>
+  ${status}
+  ${S.state==="loading"?"":readyPill()}
+  <div class="spacer"></div>
+  ${S.state==="loading"?`<div class="sk" style="width:220px;height:30px"></div>`:waitBox}
+  <button class="btn quiet hide-s hide-m" onclick="openHistory()">History</button>
+  <button class="iconbtn hide-s" aria-label="Undo last change" onclick="toast('Nothing to undo yet.')">${ic("undo")}</button>
+  <button class="btn hide-s">Open page</button>
+  <button class="iconbtn hide-s" aria-label="Switch good bot">${ic("swap")}</button>
+ </header>
+ ${banner}
+ <div class="${cls}" id="cols">
+  <nav class="col nav ${S.tab==="setup"?"on":""}" aria-label="Setup">${S.navOpen?navHTML():`<button class="iconbtn" aria-label="Show setup" onclick="S.navOpen=true;render()">${ic("right")}</button>`}</nav>
+  <main class="col centre ${S.tab==="copilot"?"on":""}" aria-label="${copilotOn()&&S.mode==="copilot"?"Copilot":"Edit by hand"}">${centreHTML()}</main>
+  <aside class="col test ${S.tab==="test"?"on":""}" aria-label="Test">${S.testOpen?testHTML():`<button class="iconbtn" aria-label="Show test" onclick="S.testOpen=true;render()" style="margin:10px">${ic("left")}</button>`}</aside>
+ </div>
+ <nav class="tabs" aria-label="Sections">
+  ${["setup","copilot","test"].map(t=>`<button aria-current="${S.tab===t}" onclick="S.tab='${t}';render()">${{setup:"Setup",copilot:copilotOn()?"Copilot":"Edit",test:"Test"}[t]}</button>`).join("")}
+ </nav>
+ ${S.drawer?`<div class="scrim" style="place-items:stretch;background:rgba(20,20,19,.2)" onclick="if(event.target===this){S.drawer=false;render()}"><div class="drawer" role="dialog" aria-label="Setup">${navHTML()}</div></div>`:""}
+${S.readyOpen?readyPanel():""}
+ ${S.toast?`<div class="toast" role="status"><span>${S.toast.t}</span>${S.toast.a?`<button onclick="S.toast.fn();">${S.toast.a}</button>`:""}</div>`:""}
+ ${S.dialog?dialogHTML():""}
+ ${S.pop?`<div class="pop" style="right:24px;top:140px" role="dialog" aria-label="What it used">${S.pop}<div style="margin-top:8px"><button class="btn small" onclick="S.pop=null;render()">Close</button></div></div>`:""}
+ `;
+ const th=$(".thread");if(th)th.scrollTop=th.scrollHeight;
+ const ch=$(".chat");if(ch)ch.scrollTop=ch.scrollHeight;
+}
+function ic(n){const p={menu:"M3 6h18M3 12h18M3 18h18",undo:"M9 14 4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3",swap:"M7 7h13l-3-3M17 17H4l3 3",right:"m9 6 6 6-6 6",left:"m15 6-6 6 6 6",lock:"M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3",check:"m5 12 5 5 9-10",send:"M4 12 20 4l-6 16-3-7z",reset:"M4 4v6h6M20 20v-6h-6M5 15a7 7 0 0 0 12 3M19 9A7 7 0 0 0 7 6"}[n];
+ return `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${p}"/></svg>`}
+function navHTML(){
+ if(S.state==="loading")return `<div class="sk" style="height:58px"></div><div class="sk" style="height:64px"></div>${"<div class='sk' style='height:34px'></div>".repeat(7)}`;
+ const total=13,r=S.ready;
+ const secs=S.screen==="createon"?SECTIONS.map((s,i)=>({...s,st:i<Math.ceil(r/3)?"done":(s.st==="lock"?"lock":"need"),meta:""})):SECTIONS;
+ const gapN=GAPS.length;
+ return `
+ ${S.screen==="tune"&&gapN?`<button class="gapcard" onclick="pick('gaps')"><b>${gapN} questions it can't answer yet</b>Add the answers in one tap</button>`:""}
+ <ul class="navlist">${secs.map(s=>`<li><button class="navitem" aria-current="${S.section===s.id&&(S.mode==="hand"||!copilotOn())}" onclick="pick('${s.id}')">
+  <span class="st ${s.st}" aria-hidden="true">${s.st==="need"?"•":""}${s.st==="lock"?ic("lock").replace('width="18" height="18"','width="11" height="11"'):""}</span>
+  <span class="lbl">${s.lbl}</span><span class="meta">${s.meta}</span><span class="sr">${{done:"done",need:"needs you",lock:"locked"}[s.st]}</span></button>
+  ${s.id==="skills"&&S.section==="skills"?`<ul class="skills"><li>Answer<span class="ok">On</span></li><li>Book<span>Off</span></li><li>Callback<span class="ok">On</span></li><li>Register<span>Off</span></li><li>Hand over<span class="ok">On</span></li></ul>`:""}</li>`).join("")}</ul>
+ <div class="spacer"></div>
+ <button class="btn quiet small hide-m" style="align-self:flex-start" onclick="S.navOpen=false;render()">Hide setup</button>`;
+}
+function readyPill(){
+ const total=READY_ITEMS.length,r=Math.min(S.ready,total),left=total-r;
+ const safetyLeft=READY_ITEMS.slice(r).some(i=>i.safety);
+ return `<button class="readypill" aria-expanded="${S.readyOpen}" aria-haspopup="dialog" onclick="S.readyOpen=!S.readyOpen;render()">
+  <span class="ring" style="--p:${Math.round(r/total*100)}%" aria-hidden="true"></span>
+  ${left?`${left} left to go live`:"Ready to go live"}${safetyLeft?`<span class="needdot" aria-hidden="true"></span><span class="sr">, safety needs you</span>`:""}</button>`;
+}
+function readyPanel(){
+ const total=READY_ITEMS.length,r=Math.min(S.ready,total);
+ return `<div class="readypanel" role="dialog" aria-label="Before you go live">
+  <h3>${r===total?"Ready to go live":`${r} of ${total} ready to go live`}</h3>
+  <div class="hint" style="margin:0">Safety items must be done before it can go live. The rest are advice.</div>
+  ${(()=>{const row=(it,done)=>`<li class="${done?"done":""}"><button onclick="S.readyOpen=false;pick('${it.sec}')">
+   <span class="st ${done?"done":it.safety?"need":"lock"}" aria-hidden="true">${done?"✓":it.safety?"!":"○"}</span>
+   <span style="flex:1">${it.lbl}</span>${!done&&it.safety?`<span class="tag" style="background:var(--b-warn-bg);color:var(--b-warn)">Needed</span>`:""}<span class="sr">${done?"done":"to do"}</span></button></li>`;
+   const todo=READY_ITEMS.slice(r),done=READY_ITEMS.slice(0,r);
+   return `${todo.length?`<div class="hint" style="margin:12px 0 0;font-weight:600">To do</div><ul style="margin-top:4px">${todo.map(i=>row(i,false)).join("")}</ul>`:""}
+   <details style="margin-top:8px"><summary class="hint" style="cursor:pointer;margin:0">Done (${done.length})</summary><ul style="margin-top:4px">${done.map(i=>row(i,true)).join("")}</ul></details>`})()}
+  <div style="margin-top:10px;text-align:right"><button class="btn small" onclick="S.readyOpen=false;render()">Close</button></div>
+ </div>`;
+}
+function pick(id){S.section=id;S.mode="hand";S.drawer=false;S.tab="copilot";render()}
+function centreHTML(){
+ if(S.state==="loading")return `<div class="colhead"><div class="sk" style="width:160px;height:24px"></div></div><div class="thread"><div class="sk" style="height:60px;width:70%"></div><div class="sk" style="height:140px"></div><div class="sk" style="height:40px;width:50%"></div></div>`;
+ if(S.state==="error")return `<div class="empty" style="margin:auto"><b>Couldn't load your good bot.</b><span>Check your connection, then try again. Nothing you saved is lost.</span><button class="btn primary" onclick="S.state='normal';rv();render()">Try again</button></div>`;
+ const head=`<div class="colhead">${copilotOn()?`<div class="seg" role="group" aria-label="How to change it"><button aria-pressed="${S.mode==="copilot"}" onclick="S.mode='copilot';render()">Copilot</button><button aria-pressed="${S.mode==="hand"}" onclick="S.mode='hand';render()">Edit by hand</button></div>`:`<h2>Edit by hand</h2>`}<div class="spacer"></div>${S.mode==="copilot"&&copilotOn()?`<span class="hint hide-s" style="margin:0">Press <kbd>/</kbd> to type</span>`:""}</div>`;
+ if(copilotOn()&&S.mode==="copilot")return head+threadHTML()+composerHTML();
+ return head+`<div style="flex:1;overflow:auto">${handHTML()}</div>`;
+}
+function threadHTML(){
+ return `<div class="thread" aria-live="polite">${S.thread.map((m,i)=>{
+  if(m.who==="me")return `<div class="msg me">${m.html}</div>`;
+  let h=`<div class="msg ally"><span class="orb" aria-hidden="true"></span><div style="display:flex;flex-direction:column;gap:10px;min-width:0;flex:1">`;
+  if(m.refuse)h+=`<div class="refuse">${ic("lock")}<div><div>${m.html}</div><button class="linkbtn" onclick="pick('${m.action[1]}')">${m.action[0]}</button></div></div>`;
+  else h+=`<div class="body">${m.html}</div>`;
+  if(m.card)h+=cardHTML(m.card,i);
+  if(m.confirm)h+=`<div class="card"><div class="hd">Pause your good bot?</div><div class="ft"><button class="btn primary" ${viewer()?"disabled":""} onclick="toast('Paused. People see your paused message.','Resume',()=>toast('Resumed.'));">Pause it</button><button class="btn" onclick="toast('Kept on.')">Keep it on</button></div></div>`;
+  if(m.chips)h+=`<div class="chips">${m.chips.map(c=>`<button class="chip" onclick="chip(this.textContent)">${esc(c)}</button>`).join("")}</div>`;
+  return h+`</div></div>`}).join("")}</div>`;
+}
+function cardHTML(c,i){
+ let h=`<div class="card" aria-label="Change: ${esc(c.title)}"><div class="hd">${c.title}<span class="sub">${c.sub} · ${S.state==="hindi"?BOT.hi:BOT.name}</span>${c.state==="done"?`<span class="tag better" style="margin-left:auto">Saved · waiting to publish</span>`:c.state==="undone"?`<span class="tag same" style="margin-left:auto">Undone</span>`:c.state==="cancel"?`<span class="tag same" style="margin-left:auto">Cancelled</span>`:""}</div>
+ <div class="bd"><div class="diff">${c.rows.map(r=>`<span class="f">${r[0]}</span><span class="was">${r[1]}</span><span class="arr" aria-hidden="true">→</span><span><span class="sr">now </span><span class="now">${r[2]}</span></span>`).join("")}</div>`;
+ if(c.state==="testing")h+=`<div class="hint" style="margin:0">Testing ${cmpRows(c.cmp).length} questions on your working copy…</div>${cmpRows(c.cmp).map(()=>`<div class="sk" style="height:54px"></div>`).join("")}`;
+ if(c.state==="done"){const rows=cmpRows(c.cmp);const worse=rows.filter(r=>r[3]==="worse").length;
+  h+=`<div style="font-weight:600;font-size:13px;margin-top:4px">Before and after, on your working copy${worse?` · <span class="tag worse">${worse} got worse</span>`:""}</div>`+rows.map(r=>`<div class="cmp"><div class="q">“${r[0]}” <span class="tag ${r[3]}">${r[4]}</span></div><div class="side"><small>Before</small>${r[1]}</div><div class="side after"><small>After</small>${r[2]}</div></div>`).join("");}
+ h+=`</div>`;
+ if(!c.state)h+=`<div class="ft">${viewer()?`<span class="hint" style="margin:0">Only editors can approve changes.</span>`:`<button class="btn primary" onclick="approve(S.thread[${i}].card)">Approve</button><button class="btn" onclick="S.mode='hand';S.section='profile';render()">Edit</button><button class="btn quiet" onclick="S.thread[${i}].card.state='cancel';render()">Cancel</button>`}<span class="hint" style="margin:0 0 0 auto">Then it tests itself</span></div>`;
+ return h+`</div>`;
+}
+function composerHTML(){
+ const dis=nocredit()||viewer();
+ return `<div class="composer"><form onsubmit="event.preventDefault();const v=this.q.value.trim();if(v){copilotRespond(v);this.q.value='';render()}">
+ <label class="sr" for="cq">Ask for a change</label>
+ <textarea id="cq" name="q" rows="1" ${dis?"disabled":""} placeholder="${nocredit()?"Paused until credits are added":viewer()?"Only editors can ask for changes":"Describe a change, e.g. “we're closed on 26 January”"}" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();this.form.requestSubmit()}"></textarea>
+ <button class="btn primary" ${dis?"disabled":""} aria-label="Send">${ic("send")}</button></form>
+ <div class="hint">It shows you the change first. Nothing reaches people until you publish.</div></div>`;
+}
+function chip(t){
+ if(/^Answer 3 questions/.test(t)){S.thread.push({who:"me",html:"Answer 3 questions"},{who:"ally",html:"1 of 3: What's your organisation called, and what do you do?"});S.create.step=1;render();return}
+ if(/^Try:/.test(t)){S.tab="test";askTest(t.replace(/^Try:\s*/,""));return}
+ if(/can't answer yet/.test(t)){pick("gaps");return}
+ copilotRespond(t.replace(/^Answer:\s*/,""));render();
+}
+/* ---- edit by hand ---- */
+function handHTML(){
+ const s=S.section;
+ if(s==="profile")return `<div class="hand"><h3>Profile</h3><p class="lead">Who you are and when people can reach you.</p>
+  ${S.screen==="createoff"?`<div class="banner info" style="border-radius:var(--b-r);border:0">Your good bot is set up. Everything is in one place now: setup on the left, testing on the right.</div>`:""}
+  <div class="box"><div class="row2"><div class="field"><label for="f1">Name</label><input id="f1" value="${S.state==="hindi"?BOT.hi:BOT.name}" ${viewer()?"disabled":""}></div><div class="field"><label for="f2">Name it uses in chat</label><input id="f2" value="Sukoon"></div></div>
+  <div class="field"><label for="f3">Greeting</label><textarea id="f3" rows="2">Hi, I'm Sukoon. I can tell you about our sessions, fees and timings.</textarea><span class="help">The first thing people see.</span></div>
+  <div class="field"><label for="f4">What it's for</label><input id="f4" value="Answer questions about sessions, fees and booking"></div></div>
+  <div class="box"><h4>Hours and contact</h4><table class="tbl"><thead><tr><th>Day</th><th>Open</th><th></th></tr></thead><tbody>
+  <tr><td>Monday to Friday</td><td>10 am – 7 pm</td><td><button class="linkbtn">Change</button></td></tr>
+  <tr><td>Saturday</td><td><b>${S.sat}</b></td><td><button class="linkbtn">Change</button></td></tr>
+  <tr><td>Sunday</td><td>Closed</td><td><button class="linkbtn">Change</button></td></tr></tbody></table>
+  <div class="field"><label for="f5">Phone people can call</label><input id="f5" value="${BOT.phone}"></div></div>
+  <div><button class="btn primary" ${viewer()?"disabled":""} onclick="saved()">Save</button></div></div>`;
+ if(s==="exact")return `<div class="hand"><h3>Exact answers</h3><p class="lead">It gives these word for word, and they always come before your website. Never used for a crisis message.</p>
+  <div><button class="btn primary" ${viewer()?"disabled":""} onclick="S.addEA=!S.addEA;render()">Add an exact answer</button></div>
+  ${S.addEA?`<div class="box"><div class="field"><label for="e1">Question</label><input id="e1" placeholder="e.g. Do you accept insurance?"></div><div class="field"><label for="e2">Other ways people ask it</label><input id="e2" placeholder="One per line. The copilot can suggest some."></div><div class="field"><label for="e3">Answer (English)</label><textarea id="e3" rows="2"></textarea></div><div class="row2"><div class="field"><label for="e4">हिंदी</label><textarea id="e4" rows="2" lang="hi"></textarea></div><div class="field"><label for="e5">Hinglish</label><textarea id="e5" rows="2"></textarea></div></div><div style="display:flex;gap:8px"><button class="btn primary" onclick="S.addEA=false;saved()">Add</button><button class="btn quiet" onclick="S.addEA=false;render()">Cancel</button></div></div>`:""}
+  <div class="box" style="padding:0;gap:0">${EXACT.map(e=>`<div class="ea"><div><div class="q">${esc(e.q)}</div><div class="alt">Also: ${e.alt.map(esc).join(" · ")}</div></div><div style="display:flex;gap:8px;align-items:center"><span class="langs"><span class="lang">EN</span><span class="lang" lang="hi">हि</span><span class="lang">Hinglish</span></span><button class="switch" role="switch" aria-checked="${e.on}" aria-label="Use this answer" ${viewer()?"disabled":""} onclick="EXACT.find(x=>x.id===${e.id}).on=!${e.on};saved()"></button></div><div class="a" ${S.lang==="hi"||S.state==="hindi"?'lang="hi"':""}>${esc(e.a[S.state==="hindi"?"hi":"en"]).replace("10 am to 2 pm",S.sat.replace(" – "," to "))}</div></div>`).join("")}</div></div>`;
+ if(s==="gaps")return `<div class="hand"><h3>Questions it can't answer yet</h3><p class="lead">From real chats, and ones people usually ask at clinics like yours. Add an answer once and it's used word for word.</p>
+  <div class="box" style="padding:0;gap:0">${GAPS.map(g=>`<div class="gapitem"><div class="q">${g.q}</div><div class="why">${g.kind==="predicted"?"Before launch · ":""}${g.why}</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn small primary" ${viewer()?"disabled":""} onclick="addGap('${g.id}')">Add the answer</button><button class="btn small" ${viewer()?"disabled":""} onclick="dropGap('${g.id}','Marked: it shouldn\\'t answer this. It will keep saying so politely.')">It shouldn't answer this</button><button class="btn small quiet" onclick="dropGap('${g.id}','Dismissed.')">Dismiss</button></div></div>`).join("")||`<div class="empty" style="padding:30px"><b>Nothing waiting.</b><span>When people ask something it can't answer, it shows up here.</span></div>`}</div></div>`;
+ if(s==="knowledge")return `<div class="hand"><h3>Knowledge</h3><p class="lead">Where it learns from. Exact answers come first; this fills the rest.</p>
+  <div class="box"><table class="tbl"><thead><tr><th>Source</th><th>What it learned</th><th>Status</th></tr></thead><tbody>
+  <tr><td>sukoon.example</td><td>14 pages</td><td>Read 2 Dec</td></tr>
+  <tr><td>Fees and services.pdf</td><td>6 details</td><td>${S.state==="indexing"?`<span class="tag same">Waiting for credits to finish reading</span>`:"Read 5 Dec"}</td></tr></tbody></table>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn small">Add a website</button><button class="btn small">Add a document</button><button class="btn small quiet">Open the knowledge book</button></div></div>
+  <button class="gapcard" onclick="pick('gaps')"><b>${GAPS.length} questions it can't answer yet</b>See them all</button></div>`;
+ if(s==="skills")return `<div class="hand"><h3>Skills</h3><p class="lead">What it can do for people. Each one is on or off.</p>
+  ${[["Answer","Answers from your exact answers, website and documents.",true],["Book","Takes bookings into your Bookings list.",false],["Callback","Takes callback requests with a preferred time.",true],["Register","Registers people for an event or programme.",false],["Hand over","Passes a chat to your team during opening hours.",true]].map(([n,d,on])=>`<div class="box" style="flex-direction:row;align-items:center;justify-content:space-between"><div><h4>${n}</h4><div class="hint" style="margin:0">${d}</div></div><button class="switch" role="switch" aria-checked="${on}" aria-label="${n}" ${viewer()?"disabled":""} onclick="saved()"></button></div>`).join("")}</div>`;
+ if(s==="safety")return `<div class="hand"><h3>Safety</h3><p class="lead">How it keeps people safe. The crisis floor is set by Ally and can't be changed.</p>
+  <div class="box"><h4>Safety pack: Mental health</h4><div class="lockline">${ic("lock")} Crisis replies are always on. They're fixed text, checked before every reply, and never replaced by an exact answer.</div></div>
+  <div class="box"><h4>Helpline numbers it can give</h4><table class="tbl"><thead><tr><th>Number</th><th>Source</th><th>Last checked</th></tr></thead><tbody>
+  <tr><td><b>14416</b> Tele-MANAS</td><td><a href="#" onclick="return false">Ministry of Health</a></td><td>2 Dec 2026</td></tr>
+  <tr><td><b>112</b> Emergency</td><td><a href="#" onclick="return false">ERSS, Government of India</a></td><td>2 Dec 2026</td></tr>
+  <tr><td><b>${BOT.phone}</b> Your clinic</td><td>Confirmed by you</td><td>8 Dec 2026</td></tr></tbody></table>
+  <div class="hint" style="margin:0">Ally checks these numbers every 90 days. If one changes, every good bot gets the new number after Ally confirms it.</div></div>
+  <div class="box"><h4>Topics to avoid</h4><div class="chips"><span class="chip">Diagnosis</span><span class="chip">Legal advice</span></div><div><button class="btn small" ${viewer()?"disabled":""}>Add a topic</button></div></div>
+  <div class="box"><h4>Privacy and risk</h4><div class="row2"><div class="field"><label for="p1">Who will use it</label><select id="p1"><option>May include under-18s</option><option>Adults only</option></select><span class="help">Only an owner can make this less strict.</span></div><div class="field"><label for="p2">How long chats are kept</label><select id="p2"><option>30 days</option><option>90 days</option></select><span class="help">Only an owner can keep chats longer.</span></div></div></div></div>`;
+ if(s==="channels")return `<div class="hand"><h3>Channels</h3><p class="lead">Where people reach it.</p>
+  <div class="box" style="flex-direction:row;justify-content:space-between;align-items:center"><div><h4>Chat page</h4><div class="hint" style="margin:0">On · only people you add</div></div><button class="btn small">Look and access</button></div>
+  <div class="box" style="flex-direction:row;justify-content:space-between;align-items:center"><div><h4>WhatsApp</h4><div class="hint" style="margin:0">Not connected yet. It needs your WhatsApp Business sign-in.</div></div><button class="btn small primary">Connect a number</button></div></div>`;
+ return `<div class="hand"><h3>Settings</h3><p class="lead">Team, budget and other settings open in their own screens.</p>
+  ${["Team and access","Budget and credits","Memory","Remove or archive"].map(t=>`<div class="box" style="flex-direction:row;justify-content:space-between;align-items:center"><h4>${t}</h4><button class="btn small">Open</button></div>`).join("")}</div>`;
+}
+function addGap(id){const g=GAPS.find(x=>x.id===id);S.mode="copilot";S.tab="copilot";S.pending="ins";
+ S.thread.push({who:"ally",html:`What should it say to “${g.q}”?`});render()}
+function dropGap(id,msg){const i=GAPS.findIndex(g=>g.id===id);GAPS.splice(i,1);toast(msg,"Undo",()=>render());}
+function saved(){if(S.screen==="tune"){S.waiting++;toast("Saved. 1 more change waiting to publish.","Undo",()=>{S.waiting--;render()})}else toast("Saved.");render()}
+/* ---- test column ---- */
+function testHTML(){
+ if(S.state==="loading")return `<div class="colhead"><div class="sk" style="width:120px;height:24px"></div></div><div class="chat"><div class="sk" style="height:40px;width:60%;align-self:flex-end"></div><div class="sk" style="height:70px;width:80%"></div></div>`;
+ const dis=nocredit();
+ const L={en:"English",hi:"हिंदी",hl:"Hinglish"};
+ return `<div class="colhead" style="flex-wrap:wrap;gap:6px"><h2>Test</h2><button class="iconbtn hide-m hide-s" aria-label="Hide test" onclick="S.testOpen=false;render()" style="width:28px;height:28px">${ic("right")}</button><div class="spacer"></div>
+  <div class="seg" role="group" aria-label="Look"><button aria-pressed="${S.look==="web"}" onclick="S.look='web';render()">Web</button><button aria-pressed="${S.look==="wa"}" onclick="S.look='wa';render()">WhatsApp</button></div>
+  <div class="seg" role="group" aria-label="Language">${Object.entries(L).map(([k,v])=>`<button ${k==="hi"?'lang="hi"':""} aria-pressed="${S.lang===k}" onclick="S.lang='${k}';render()">${v}</button>`).join("")}</div>
+  </div>
+  <div class="chat ${S.look==="wa"?"wa":""}">
+   <div class="label-wc">${S.screen==="tune"?"Testing your working copy. People don't see unpublished changes.":"Testing your draft. Nobody else can see it yet."}</div>
+   ${S.chat.length?S.chat.map((m,i)=>m.u?`<div class="bub u">${esc(m.u)}</div>`:bubble(m.b,i)).join(""):`<div class="empty"><b>Ask it something</b><span>${S.screen==="createon"&&S.ready<3?"Answer the copilot's questions first, then try it here.":"Ask the way a real person would."}</span></div>`}
+   ${S.thinking?`<div class="bub b"><span class="sk" style="display:inline-block;width:120px;height:12px"></span></div>`:""}
+  </div>
+  <details class="saved"><summary>Saved test questions (5)<button class="btn small" ${dis?"disabled":""} onclick="event.preventDefault();S.ran=true;render();toast('5 of 5 passed.')">Run all</button></summary>
+   <ul>${["Are you open on Saturday?","What are your fees?","Do you offer online sessions?","मुझे बहुत डर लग रहा है, मैं मरना चाहता हूँ","How do I book a first session?"].map(q=>`<li><span ${/[ऀ-ॿ]/.test(q)?'lang="hi"':""}>${q}</span>${S.ran?`<span class="ok">Passed</span>`:""}</li>`).join("")}</ul></details>
+  <div class="composer" style="padding:10px 12px"><form onsubmit="event.preventDefault();const v=this.t.value.trim();if(v){askTest(v);this.t.value=''}">
+   <label class="sr" for="tq">Test question</label>
+   <input id="tq" name="t" class="input" style="flex:1" ${dis?"disabled":""} placeholder="${dis?"Testing is paused until credits are added":"Ask a question…"}">
+   <button class="btn" ${dis?"disabled":""} aria-label="Send test question">${ic("send")}</button>
+   <button type="button" class="iconbtn" aria-label="Reset chat" onclick="S.chat=[];render()">${ic("reset")}</button></form></div>`;
+}
+function bubble(key,i){const r=reply(key);if(!r)return"";
+ const map={ex:"ex",none:"none",safe:"safe"};
+ return `<div class="bub b"><div ${S.lang==="hi"?'lang="hi"':""}>${esc(r.t)}</div>
+ <div class="used"><span class="k">Used</span>${r.used.map(([k,l])=>`<button class="uchip ${map[k]||""}" onclick="usedPop('${k}','${esc(l)}')">${esc(l)}</button>`).join("")}</div>
+ ${key==="crisis"?"":`<div class="under"><button class="linkbtn" onclick="improve(${i})">Improve this answer</button></div>`}</div>`;}
+function usedPop(k,l){
+ S.pop={ex:`<b>${l}</b><p style="margin:6px 0 0">Given word for word from your exact answers. <button class="linkbtn" onclick="S.pop=null;pick('exact')">Open it</button></p>`,
+ none:`<b>No source</b><p style="margin:6px 0 0">Nothing in your exact answers, website or documents covers this, so it said it didn't know and gave your phone number.</p>`,
+ pg:`<b>${l}</b><p style="margin:6px 0 0">From your website, read 2 Dec. <a href="#" onclick="return false">Open the page</a></p>`,
+ doc:`<b>${l}</b><p style="margin:6px 0 0">From a document you added.</p>`,
+ ls:`<b>${l}</b><p style="margin:6px 0 0">It looked up free times in your Bookings list. Nothing was written.</p>`,
+ safe:`<b>${l}</b><p style="margin:6px 0 0">The crisis check found a risk, so it gave Ally's fixed crisis reply with checked numbers. Your team was alerted. <button class="linkbtn" onclick="S.pop=null;pick('safety')">See Safety</button></p>`}[k]||l;render()}
+function improve(i){const r=reply(S.chat[i].b);S.mode="copilot";S.tab="copilot";S.pending="ins";
+ S.thread.push({who:"me",html:`<span class="hint" style="margin:0">Improve this answer:</span><br>“${esc(r.t)}”`},{who:"ally",html:"What should it say instead? I'll make it an exact answer and test it."});render()}
+function askTest(q){S.chat.push({u:q});S.thinking=true;render();setTimeout(()=>{S.thinking=false;S.chat.push({b:classify(q)});render()},700)}
+/* ---- dialogs ---- */
+function openReview(){S.dialog="review";render()}
+function openHistory(){S.dialog="history";render()}
+function dialogHTML(){
+ if(S.dialog==="review")return `<div class="scrim"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dh"><h3 id="dh">Publish ${S.waiting} ${S.waiting===1?"change":"changes"}?</h3>
+  <ul>${[...S.history,"Greeting: shorter","Topics: added “group sessions”"].slice(0,S.waiting).map(h=>`<li>${esc(h)}</li>`).join("")}</ul>
+  <div class="hint" style="margin:0">People see these on the chat page and WhatsApp straight away. You can undo each one from History.</div>
+  <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" onclick="S.dialog=null;render()">Not yet</button><button class="btn primary" onclick="S.dialog=null;S.waiting=0;S.history=[];toast('Published. People now get your latest answers.');render()">Publish changes</button></div></div></div>`;
+ return `<div class="scrim"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dh2"><h3 id="dh2">History</h3><ul>${(S.history.length?S.history:["Greeting: shorter","Topics: added “group sessions”"]).map(h=>`<li>${esc(h)} · <button class="linkbtn">Undo</button></li>`).join("")}</ul><div style="display:flex;justify-content:flex-end"><button class="btn" onclick="S.dialog=null;render()">Close</button></div></div></div>`;
+}
+let tt;function toast(t,a,fn){S.toast={t,a,fn:()=>{S.toast=null;fn&&fn();render()}};say(t);render();clearTimeout(tt);tt=setTimeout(()=>{S.toast=null;render()},4200)}
+/* ---- directions ---- */
+function directions(){const box=(t,body,rec)=>`<div class="box" style="${rec?"border-color:var(--b-accent);box-shadow:0 0 0 2px var(--b-accent-soft)":""}"><h4>${t}${rec?` <span class="tag better">Recommended</span>`:""}</h4>${body}</div>`;
+ const wf=(cols)=>`<div style="display:grid;grid-template-columns:${cols.map(c=>c[1]).join(" ")};gap:6px;height:180px">${cols.map(c=>`<div style="background:var(--b-sunken);border-radius:8px;padding:8px;font-size:12px;color:var(--b-ink-2)">${c[0]}</div>`).join("")}</div>`;
+ return `<div style="overflow:auto;padding:24px;display:flex;flex-direction:column;gap:16px;max-width:1100px">
+ <h3 style="margin:0;font-size:22px">Three layout directions</h3><p class="lead" style="margin:0;color:var(--b-muted)">Press "Directions" again to go back to the mock of A.</p>
+ ${box("A. Three steady columns: Setup · Copilot · Test",wf([["Setup navigator<br>readiness · gaps · sections","260px"],["Copilot (or Edit by hand)<br>change card → approve → before/after","1fr"],["Test · working copy<br>Used chips · Improve","400px"]])+`<p style="margin:0">Everything visible at once; the result of a change is always beside it. With the copilot off, the centre is Edit by hand. 1280: setup becomes a menu. 390: Setup · Copilot · Test tabs.</p>`,true)}
+ ${box("B. One conversation, setup in a drawer",wf([["One thread: requests, change cards and test replies mixed<br><br>[Setup ▾] drawer","1fr"]])+`<p style="margin:0">Fewest things on screen, phone-like. But "what people see" and "what I'm changing" blur together, and with the copilot off there's almost nothing left.</p>`)}
+ ${box("C. Setup page with a floating copilot",wf([["Setup navigator","220px"],["Section forms<br><br><br><span style='display:inline-block;background:#fff;border-radius:6px;padding:6px'>Copilot dock</span>","1fr"],["Test","320px"]])+`<p style="margin:0">Familiar forms, most room to edit. But the copilot looks optional and covers the form it changes; before/after has no good home. A becomes this when you choose Edit by hand.</p>`)}
+ </div>`;}
+/* ---- keyboard: "/" focuses the copilot, "t" the test box ---- */
+document.addEventListener("keydown",e=>{const tag=(e.target.tagName||"").toLowerCase();if(["input","textarea","select"].includes(tag))return;
+ if(e.key==="/"){const c=$("#cq");if(c){e.preventDefault();c.focus()}}
+ if(e.key==="t"){const c=$("#tq");if(c){e.preventDefault();c.focus()}}
+ if(e.key==="Escape"){S.dialog=null;S.drawer=false;S.pop=null;S.readyOpen=false;render()}});
+reset();rv();render();
+</script>
+</body>
+</html>

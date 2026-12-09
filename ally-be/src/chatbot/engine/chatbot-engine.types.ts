@@ -1,3 +1,4 @@
+import type { ExactAnswer } from '../exact-answers/exact-answer';
 import type { CardHeadline } from '../agent-tools/entry-words';
 import type {
   ActionClaims,
@@ -100,6 +101,11 @@ export interface ChatTurn {
    * selection). Otherwise the bot's saved selection is loaded.
    */
   documentIds?: string[];
+  /**
+   * OX1 §3: the exact answers to match, when the caller has them (Try it on the working copy).
+   * Otherwise the good bot's live list is loaded.
+   */
+  exactAnswers?: ExactAnswer[];
   /**
    * The conversation this message belongs to: the Agents v2 checkpointer's thread id. The channel's
    * own conversation id (WhatsApp), or Preview's `preview-…` thread.

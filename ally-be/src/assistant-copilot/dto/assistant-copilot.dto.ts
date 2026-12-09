@@ -225,3 +225,26 @@ export class ApplyWaitingDto {
   @IsUUID('4', { each: true })
   ids?: string[];
 }
+
+/** OX1 P4 (E6, E8): what to draft for an exact answer. Nothing is saved. */
+export class DraftExactAnswerDto {
+  @ApiProperty()
+  @IsString()
+  @MaxLength(300)
+  question!: string;
+
+  @ApiProperty({ description: 'The answer as the owner wrote it.' })
+  @IsString()
+  @MaxLength(1500)
+  answer!: string;
+
+  @ApiPropertyOptional({ enum: ['en', 'hi', 'hi-latn'] })
+  @IsOptional()
+  @IsIn(['en', 'hi', 'hi-latn'])
+  answerLanguage?: string;
+
+  @ApiProperty({ enum: ['wordings', 'hi', 'hinglish'], isArray: true })
+  @IsArray()
+  @IsIn(['wordings', 'hi', 'hinglish'], { each: true })
+  need!: ('wordings' | 'hi' | 'hinglish')[];
+}

@@ -33,6 +33,11 @@ export interface BotDraft {
   knowledgeDocumentIds: string[];
   /** Answers the owner gave in chat; published as an "Owner notes" document. */
   ownerNotes: string;
+  /**
+   * OX1 §3: answers sent word for word when a visitor asks one of these questions, staged like
+   * the other answer-shaping fields (`chatbot/exact-answers/exact-answer.ts`).
+   */
+  exactAnswers?: import('../../chatbot/exact-answers/exact-answer').ExactAnswer[];
   suggestedQuestions: string[];
   prechat: PrechatField[];
   /** What it says when it doesn't know, and where it points people. */

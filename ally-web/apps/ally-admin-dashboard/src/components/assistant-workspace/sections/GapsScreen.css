@@ -1,0 +1,159 @@
+/* OX1 §4: Questions it can't answer yet. */
+.ally-gaps {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-family: var(--ally-font-ui);
+  color: var(--ally-ink);
+}
+.ally-gaps__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.ally-gaps__title {
+  margin: 0;
+  font: 600 18px/1.3 var(--ally-font-ui);
+}
+.ally-gaps__note,
+.ally-gaps__empty,
+.ally-gaps__hint {
+  margin: 0;
+  color: var(--ally-muted);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.ally-gaps__notice {
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--ally-line);
+  border-radius: var(--ally-radius-sm);
+  background: var(--ally-surface);
+  font-size: 14px;
+}
+.ally-gaps__notice--error {
+  border-color: #b42318;
+  color: #b42318;
+}
+.ally-gaps__list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ally-gaps__item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border: 1px solid var(--ally-line);
+  border-radius: var(--ally-radius-md);
+  background: var(--ally-surface);
+}
+.ally-gaps__item--off .ally-gaps__q,
+.ally-gaps__item--off .ally-gaps__answers {
+  color: var(--ally-ink-2);
+}
+.ally-gaps__q {
+  font-weight: 600;
+  font-size: 15px;
+}
+.ally-gaps__also {
+  color: var(--ally-muted);
+  font-size: 13px;
+}
+.ally-gaps__answers {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+}
+.ally-gaps__answer {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+.ally-gaps__answer dd {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+}
+.ally-gaps__tag {
+  flex: none;
+  padding: 1px 6px;
+  border: 1px solid var(--ally-line-strong);
+  border-radius: var(--ally-radius-sm);
+  color: var(--ally-ink-2);
+  font-size: 12px;
+}
+.ally-gaps__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ally-gaps__actions {
+  display: inline-flex;
+  gap: 4px;
+}
+.ally-gaps__form {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 12px 14px;
+  border: 1px solid var(--ally-line-strong);
+  border-radius: var(--ally-radius-md);
+  background: var(--ally-surface);
+}
+.ally-gaps__label {
+  margin-top: 6px;
+  font-weight: 600;
+  font-size: 14px;
+}
+.ally-gaps .ally-gaps__input,
+.ally-gaps__text {
+  width: 100%;
+  box-sizing: border-box;
+}
+.ally-gaps__text {
+  padding: 8px 10px;
+  border: 1px solid var(--ally-line-strong);
+  border-radius: var(--ally-radius-sm);
+  background: var(--ally-surface);
+  color: var(--ally-ink);
+  font: 14px/1.45 var(--ally-font-ui);
+  resize: vertical;
+}
+.ally-gaps__text:focus-visible {
+  outline: 2px solid var(--ally-accent);
+  outline-offset: 1px;
+}
+.ally-gaps__form-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+.ally-gaps__intro {
+  margin: 0;
+  color: var(--ally-ink-2);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.ally-gaps__meta {
+  color: var(--ally-muted);
+  font-size: 13px;
+}
+.ally-gaps__item--predicted {
+  border-style: dashed;
+}
+.ally-gaps__notice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}

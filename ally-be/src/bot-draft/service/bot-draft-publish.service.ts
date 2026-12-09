@@ -65,6 +65,8 @@ import {
   type LearnedFactsChanged,
 } from './learned-facts-document';
 import { packRulesOf } from '../safety-pack/owner-rules';
+import { ChatbotExactAnswersService } from '../../chatbot/exact-answers/chatbot-exact-answers.service';
+import { exactAnswersOf, isLiveDraft } from '../working-copy/staged-fields';
 
 export const OWNER_NOTES_TITLE = 'Owner notes';
 
@@ -110,6 +112,8 @@ export class BotDraftPublishService {
     @Optional() private readonly ledger?: LedgerService,
     // TF1 round 2: going live, for the assistant's History. Optional for specs.
     @Optional() private readonly emitter?: EventEmitter2,
+    // OX1 §3: exact answers go live with the rest. Optional for specs.
+    @Optional() private readonly exactAnswers?: ChatbotExactAnswersService,
   ) {}
 
   async publish(
@@ -208,6 +212,7 @@ export class BotDraftPublishService {
     );
     await this.callbackListFor(updated, config);
     const ownerNotesDocumentId = await this.ownerNotes(draft, config);
+    await this.exactAnswersOf(chatbot.id, config);
     const learnedFactsDocumentId = await this.learnedFacts(draft);
 
     const existing = await this.botPages.findForChatbot(chatbot.id);
@@ -324,6 +329,12 @@ export class BotDraftPublishService {
    * The draft's assistant on its chatbot, as publish writes it (persona, safety pack and rules,
    * settings, Owner notes), without going live or touching the page: the checkup (chunk 20a-2)
    * asks the assistant its questions before it's published. A DRAFT chatbot stays a draft.
+   *
+   * Only a bot that has never gone live is staged (the same test as `WorkingCopyService.isLive`,
+   * written out here to keep the two services free of each other). Good Bots phase 1, read in
+   * code: a check-up staged the draft whatever the bot's status, so on a live bot it published
+   * the working copy's unapplied changes, past Apply and the owner rule. A live bot's check-up
+   * asks the bot people get now; its working copy is tried through the test override instead.
    */
   async stage(draft: BotDraftEntity): Promise<void> {
     if (!draft.chatbotId) return;
@@ -331,6 +342,13 @@ export class BotDraftPublishService {
       draft.chatbotId,
       ChatbotMemberRole.EDITOR,
     );
+    if (
+      draft.liveAt ||
+      draft.status === BotDraftStatus.PUBLISHED ||
+      chatbot.status !== ChatbotStatus.DRAFT
+    ) {
+      return;
+    }
     const config = publishableConfig(draft.draftConfig, chatbot.name);
     const pack = packFor(config.safetyPackId);
     const updated = await this.updateChatbot(
@@ -354,6 +372,7 @@ export class BotDraftPublishService {
       },
     );
     const ownerNotesDocumentId = await this.ownerNotes(draft, config);
+    await this.exactAnswersOf(chatbot.id, config);
     const learnedFactsDocumentId = await this.learnedFacts(draft);
     if (
       ownerNotesDocumentId !== (draft.source?.ownerNotesDocumentId ?? null) ||
@@ -447,6 +466,43 @@ export class BotDraftPublishService {
 
   /** The owner's answers as a library document the assistant can cite: created once, then kept. */
   /** Write the "Owner notes" document from the draft's notes; also used by "Correct this". */
+  /**
+   * OX1 D4: the owner's notes after an answer they gave (Your answers, a template added to an
+   * existing assistant). Before go-live they reach the assistant at once, as before; once it is
+   * live they wait in the working copy for Publish changes.
+   */
+  async saveOwnerNotes(
+    draft: BotDraftEntity,
+    ownerNotes: string,
+  ): Promise<{ staged: boolean }> {
+    const config = { ...draft.draftConfig, ownerNotes };
+    const saved = await this.drafts.update(draft, { draftConfig: config });
+    const chatbot = draft.chatbotId
+      ? await this.chatbots.findOne({ where: { id: draft.chatbotId } })
+      : null;
+    if (chatbot && isLiveDraft(saved, chatbot)) return { staged: true };
+    const documentId = await this.ownerNotes(saved, config);
+    if (documentId !== (saved.source?.ownerNotesDocumentId ?? null)) {
+      await this.drafts.update(saved, {
+        source: { ...saved.source, ownerNotesDocumentId: documentId },
+      });
+    }
+    return { staged: false };
+  }
+
+  /** OX1 §3: the draft's exact answers onto the chatbot (publish, and the checkup's stage). */
+  private async exactAnswersOf(
+    chatbotId: string,
+    config: Pick<BotDraft, 'exactAnswers'>,
+  ): Promise<void> {
+    if (!this.exactAnswers || config.exactAnswers === undefined) return;
+    await this.exactAnswers.replace(
+      chatbotId,
+      exactAnswersOf(config.exactAnswers),
+      Number(ExecutionManager.getUserId() ?? 0) || null,
+    );
+  }
+
   async ownerNotes(
     draft: BotDraftEntity,
     config: Pick<BotDraft, 'ownerNotes'>,
