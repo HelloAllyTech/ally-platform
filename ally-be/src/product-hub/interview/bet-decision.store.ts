@@ -136,7 +136,7 @@ export class BetDecisionStore implements BetDecisionStorePort {
         RETURNING "id"`,
       [id, deciderUserId],
     );
-    return affected(rows) > 0;
+    return returnedRows(rows).length > 0;
   }
 
   async insert(row: NewBetDecision): Promise<string | null> {
