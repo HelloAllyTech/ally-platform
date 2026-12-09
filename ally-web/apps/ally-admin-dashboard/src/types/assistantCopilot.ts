@@ -29,6 +29,18 @@ export interface AssistantCopilotChange {
   operationId?: string;
   /** False when this card has no Undo (an archived source is restored from the Sources list). */
   undoable?: boolean;
+  /** Good Bots phase 2: an approved batch card, one entry per setting (one Undo for all). */
+  parts?: AssistantCopilotBatchPart[];
+}
+
+/** One setting on a batch card (Good Bots phase 2): what it was and what it becomes. */
+export interface AssistantCopilotBatchPart {
+  field: string;
+  label: string;
+  before: unknown;
+  after: unknown;
+  kind?: "change" | "confirm";
+  staged?: boolean;
 }
 
 /** A change the person must confirm (safety, access …). */
@@ -45,6 +57,8 @@ export interface AssistantCopilotConfirmation {
   beforeAfter?: AssistantCopilotBeforeAfter | null;
   /** The transcript row this card is on (for polling the before/after). */
   messageId?: string;
+  /** Good Bots phase 2: a batch card's settings, approved together, all or nothing. */
+  parts?: AssistantCopilotBatchPart[];
 }
 
 export type AssistantCopilotVerdict = "changed_as_asked" | "better" | "same" | "worse";

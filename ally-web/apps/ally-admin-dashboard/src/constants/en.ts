@@ -6447,6 +6447,9 @@ export const en = {
       heading: (label: string) => `Change ${label.toLowerCase()}?`,
       // COPY: needs approval (K10: "Delete 2 passages?", "Change a passage?")
       knowledgeHeading: (label: string) => `${label}?`,
+      // COPY: needs approval (Good Bots phase 2: a batch card, e.g. "First draft: 6 changes")
+      batchHeading: (label: string, n: number) =>
+        `${label}: ${n} ${n === 1 ? "change" : "changes"}`,
       confirm: "Confirm",
       decline: "Not now",
       confirmed: "Confirmed",
