@@ -2164,7 +2164,6 @@ export const en = {
         cantHelpTitle: "When a good bot can't help",
         cantHelpIntro: "Each message below is sent in one situation only.",
         declineLabel: "It doesn't know the answer",
-        fallbackLabel: "Something went wrong on our side",
         notListedLabel: "The person isn't allowed to use the good bot",
         notListedHelp: "Say how to get access, e.g. ask their admin to add their number.",
         mediaLabel: "They sent a photo, voice note or file",
@@ -2293,10 +2292,6 @@ export const en = {
       practicalLineLabel: "After the crisis reply (optional)",
       practicalLineHelp:
         "One line of practical help sent after the fixed reply to someone who may be at risk, for example: Tell me your area and I'll point you to the nearest chapter. Never after an emergency reply.",
-      crisisClassifierHelp:
-        "Can only be turned on here. Ally keeps it on for everyone who needs it.",
-      consentLabel: "Ask for consent before answering",
-      consentHelp: "Can only be turned on here.",
       rateLimitLabel: "Message limits per person",
       rateLimitHelp: "Can only be lower than Ally's limits.",
       save: "Save changes",
