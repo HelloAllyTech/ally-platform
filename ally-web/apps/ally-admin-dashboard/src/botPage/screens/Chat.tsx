@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { CrisisInfo } from "./Access";
 import { LazyMediaView } from "../components/LazyMedia";
+import { LazyStartCards } from "../components/LazyStartCards";
 import {
   ConfirmationCard,
   ErrorText,
@@ -16,7 +17,6 @@ import {
   TestOnly,
   TypingDots,
 } from "../components/parts";
-import { StartCards } from "../components/StartCards";
 import { fill, type BotPageCopy } from "../copy";
 import { safetyCopy } from "../copy/safety";
 import { doingLine, doneLines, shortWhen } from "../liveSteps";
@@ -401,7 +401,7 @@ export function Chat({
         </div>
       )}
       {!messages.length && !pending && (
-        <StartCards
+        <LazyStartCards
           cards={page.startCards ?? []}
           copy={copy}
           business={business}
