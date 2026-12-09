@@ -255,6 +255,28 @@ describe('PromptVersioningService.createVersion', () => {
     ).resolves.toEqual(expect.objectContaining({ version: 3 }));
   });
 
+  it('refuses a dashboard edit to the interview or the copilot’s main prompt (eval-gated)', async () => {
+    for (const [promptCode, reason] of [
+      ['assistant_copilot_interview', /interview has no eval yet/],
+      ['assistant_copilot_system', /copilot evaluation set/],
+    ] as const) {
+      const { service } = buildStore({
+        prompt: { promptCode, currentVersion: 2 },
+        versions: twoVersions,
+      });
+      await expect(service.createVersion('p1', input())).rejects.toThrow(
+        reason,
+      );
+      // The repo default still reaches the Skills Store by sync.
+      await expect(
+        service.createVersion(
+          'p1',
+          input({ source: PromptVersionSource.SYNC }),
+        ),
+      ).resolves.toEqual(expect.objectContaining({ version: 3 }));
+    }
+  });
+
   it('starts translating the candidate in the background', async () => {
     const { service, translation } = buildStore({
       prompt: { currentVersion: 2 },

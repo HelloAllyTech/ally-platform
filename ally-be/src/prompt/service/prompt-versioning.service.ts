@@ -30,7 +30,7 @@ import {
   isBuilderEvalGatedPrompt,
 } from 'src/builder/constants/builder-eval-gate.constants';
 import {
-  INTERVIEW_EVAL_GATE_REFUSAL,
+  interviewEvalGateRefusal,
   isInterviewEvalGatedPrompt,
 } from 'src/assistant-copilot/constants/interview-eval-gate.constants';
 import { LoggerService } from 'src/logger/logger.service';
@@ -158,7 +158,9 @@ export class PromptVersioningService {
         input.source !== PromptVersionSource.SYNC &&
         input.source !== PromptVersionSource.IMPORT
       ) {
-        throw new ConflictException(INTERVIEW_EVAL_GATE_REFUSAL);
+        throw new ConflictException(
+          interviewEvalGateRefusal(prompt.promptCode),
+        );
       }
 
       const latest = await this.latestVersionNumber(manager, promptId);
@@ -246,7 +248,9 @@ export class PromptVersioningService {
         throw new ConflictException(BUILDER_EVAL_GATE_REFUSAL);
       }
       if (isInterviewEvalGatedPrompt(prompt.promptCode)) {
-        throw new ConflictException(INTERVIEW_EVAL_GATE_REFUSAL);
+        throw new ConflictException(
+          interviewEvalGateRefusal(prompt.promptCode),
+        );
       }
       const current = prompt.currentVersion ?? null;
       if ((expectedCurrentVersion ?? null) !== current) {
