@@ -329,3 +329,9 @@ export type LeverEntry = Lever | RetiredLever;
 
 export const isLever = (entry: LeverEntry): entry is Lever =>
   entry.status.kind === 'live' || entry.status.kind === 'planned';
+
+/** A merged or cut entry. (A guard of its own: `!isLever` doesn't narrow a `Readonly<LeverEntry>`.) */
+export const isRetired = (
+  entry: Readonly<LeverEntry>,
+): entry is Readonly<RetiredLever> =>
+  entry.status.kind === 'merged_into' || entry.status.kind === 'cut';

@@ -16,6 +16,7 @@ import {
 } from '../lever-catalogue';
 import {
   isLever,
+  isRetired,
   type Lever,
   LEVER_GROUPS,
   LEVER_KEYS,
@@ -233,7 +234,7 @@ describe('the lever catalogue', () => {
 
     it('says what a retired entry did, and what covers a cut one', () => {
       for (const entry of LEVER_CATALOGUE) {
-        if (isLever(entry)) continue;
+        if (!isRetired(entry)) continue;
         expect(entry.was.trim()).not.toBe('');
         if (entry.status.kind === 'cut')
           expect(entry.status.instead.trim()).not.toBe('');
