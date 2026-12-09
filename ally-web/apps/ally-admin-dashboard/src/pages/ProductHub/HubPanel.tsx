@@ -10,6 +10,8 @@ import { InterviewsList, useCanSeeInterviews } from "./interviews/InterviewsList
 import { WithRoadmapRole, useManualAccess } from "./manual/access";
 import { NeedsQueue } from "./needs-you/NeedsQueue";
 import { RoadmapList } from "./roadmap/RoadmapList";
+import { UpdatesList } from "./updates/UpdatesList";
+import { useCanSeeUpdates } from "./updates/useHubUpdates";
 
 const p = hubCopy.panel;
 
@@ -18,7 +20,7 @@ const ManualPane = lazy(() =>
   import("./manual/ManualPane").then(module => ({ default: module.ManualPane })),
 );
 
-type IconKey = "newIdea" | "needsYou" | "interviews" | "manual" | "settings";
+type IconKey = "newIdea" | "needsYou" | "interviews" | "updates" | "manual" | "settings";
 
 const icon: Record<IconKey, React.ReactNode> = {
   newIdea: (
@@ -60,6 +62,21 @@ const icon: Record<IconKey, React.ReactNode> = {
     >
       <circle cx="9" cy="8" r="3.2" />
       <path d="M3.5 19c.8-3 3-4.6 5.5-4.6s4.7 1.6 5.5 4.6M15.5 6.5h5M15.5 10h5M17.5 13.5h3" />
+    </svg>
+  ),
+  // A page with a spark at its corner: what shipped (board HubUpdates).
+  updates: (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      aria-hidden
+    >
+      <path d="M5 4h9l5 5v11H5z" />
+      <path d="M8.5 12.5h7M8.5 16h5M18.5 2.5v3M17 4h3" />
     </svg>
   ),
   // An open book (board HubManual).
@@ -127,9 +144,11 @@ export const HubPanel: React.FC<{
   // The Product Manual (chunk 10j): the old route's toggle and permission here, its Roadmap role in
   // WithRoadmapRole below.
   const manual = useManualAccess().see;
+  // Product updates (chunk 10k): the old page's gates, EDIT_BLOG and the product_updates toggle.
+  const updates = useCanSeeUpdates().allowed;
 
-  // Needs you keeps its queue of cards, Interviews its notes, Manual its contents; everywhere else,
-  // the one Roadmap list.
+  // Needs you keeps its queue of cards, Interviews its notes, Manual its contents, Updates its list;
+  // everywhere else, the one Roadmap list.
   let middle = <RoadmapList onNavigate={onNavigate} />;
   if (tab === "needsYou") middle = <NeedsQueue onNavigate={onNavigate} />;
   else if (tab === "interviews" && interviews) middle = <InterviewsList onNavigate={onNavigate} />;
@@ -145,7 +164,7 @@ export const HubPanel: React.FC<{
         <ManualPane onNavigate={onNavigate} />
       </Suspense>
     );
-  }
+  } else if (tab === "updates" && updates) middle = <UpdatesList onNavigate={onNavigate} />;
 
   return (
     <aside
@@ -170,6 +189,8 @@ export const HubPanel: React.FC<{
         )}
         {/* User interviews (chunk 10e), for whoever could open them in the old Roadmap. */}
         {interviews && nav("interviews", p.interviews, hubPath.interviews())}
+        {/* Product updates (chunk 10k): after Interviews (Bugs will come between) and before Manual. */}
+        {updates && nav("updates", p.updates, hubPath.updates())}
         {/* The Product Manual (chunk 10j), last: New idea, Needs you, Interviews, Bugs, Updates,
             Manual. Same gates as `/roadmap/manual`. */}
         {manual && <WithRoadmapRole>{nav("manual", p.manual, hubPath.manual())}</WithRoadmapRole>}

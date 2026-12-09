@@ -21,6 +21,7 @@ import { DocumentPage } from "./roadmap/DocumentPage";
 import { OpportunityPage } from "./roadmap/OpportunityPage";
 import { RoadmapPage } from "./roadmap/RoadmapPage";
 import { HubSettings } from "./settings/HubSettings";
+import { UpdatePage, UpdatesHome } from "./updates/UpdatesPages";
 
 // The Product Manual (chunk 10j): markdown, the chat and the map come with it, so it loads on demand
 // (the old route is lazy for the same reason).
@@ -76,6 +77,8 @@ export const ProductHub: React.FC = () => {
             />
             {/* One route for the front page and every page, so the chat stays as you move. */}
             <Route path={`${HUB_SEGMENTS.manual}/*`} element={manualPage} />
+            <Route path={HUB_SEGMENTS.updates} element={<UpdatesHome />} />
+            <Route path={`${HUB_SEGMENTS.updates}/:id`} element={<UpdatePage />} />
             <Route path={HUB_SEGMENTS.roadmap} element={<RoadmapPage />} />
             <Route path={`${HUB_SEGMENTS.roadmap}/:code`} element={<OpportunityPage />} />
             <Route path={`${HUB_SEGMENTS.roadmap}/:code/prd`} element={<DocumentPage />} />

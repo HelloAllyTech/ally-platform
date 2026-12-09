@@ -183,6 +183,16 @@ beforeEach(() => {
 afterEach(() => resetHubManualUi());
 
 describe("Hub panel: Manual", () => {
+  it("comes after Updates (chunk 10k) for someone who has both", () => {
+    s.permissions = [VIEW, Permissions.EDIT_BLOG];
+    s.features = [...s.features, "product_updates"];
+    renderHub("/product-hub/manual/certificates");
+    const links = within(panelNav())
+      .getAllByRole("link")
+      .map(link => link.textContent);
+    expect(links).toEqual(["New idea", "Needs you", "Interviews", "Updates", "Manual"]);
+  });
+
   it("sits after Interviews, and shows the contents tree on its pages", async () => {
     renderHub("/product-hub/manual/certificates");
     const links = within(panelNav())

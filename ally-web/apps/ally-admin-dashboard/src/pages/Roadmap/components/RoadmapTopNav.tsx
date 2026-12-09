@@ -137,10 +137,12 @@ export const RoadmapTopNav: React.FC<{
   const { role } = useRoadmapRole();
   const { pathname } = useLocation();
   const { permissions, features } = useRoadmapAccess();
-  // Product updates sits here now, for whoever could open it from the sidebar before.
+  // Product updates sits here now, for whoever could open it from the sidebar before. A Product Hub
+  // holder finds it in the Hub's panel instead (chunk 10k); nobody else sees a change.
   const canSeeUpdates =
     hasPermissions(permissions, [Permissions.EDIT_BLOG]) &&
-    hasFeature(features, FeatureToggleKey.PRODUCT_UPDATES);
+    hasFeature(features, FeatureToggleKey.PRODUCT_UPDATES) &&
+    !hasFeature(features, FeatureToggleKey.PRODUCT_HUB);
   // The Product Manual, for whoever holds its toggle (default on for every admin tier). A Product
   // Hub holder finds it in the Hub instead (chunk 10j); nobody else sees a change.
   const canSeeManual =

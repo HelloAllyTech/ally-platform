@@ -17,6 +17,7 @@ const phoneTitle = (path: string) => {
   if (path.includes("/needs-you")) return t.needsYou;
   if (path.includes("/product-hub/interviews")) return t.interviews;
   if (path.includes("/product-hub/manual")) return t.manual;
+  if (path.includes("/product-hub/updates")) return t.updates;
   if (path.includes("/roadmap")) return t.roadmap;
   if (path.includes("/settings")) return t.settings;
   if (path.includes("/ideas/")) return t.idea;

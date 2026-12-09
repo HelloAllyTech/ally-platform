@@ -46,7 +46,7 @@ import {
   RoadmapLegacyRedirect,
   RoadmapPickPage,
   RoadmapQueuePage,
-  RoadmapProductUpdatesPage,
+  ProductUpdatesRoute,
   RoadmapSettingsPage,
   RoadmapMeasuresPage,
   UserInterviewsRoute,
@@ -743,12 +743,9 @@ export const RouteLayout: React.FC = () => {
                 requiredFeature={FeatureToggleKey.PRODUCT_UPDATES}
                 fullBleed
               >
-                {/* A page of the Roadmap's top menu; without a Roadmap role it is the page alone. */}
-                <RoadmapGate fallback={<RoadmapProductUpdatesPage />}>
-                  <RoadmapFrame>
-                    <RoadmapProductUpdatesPage />
-                  </RoadmapFrame>
-                </RoadmapGate>
+                {/* A page of the Roadmap's top menu; without a Roadmap role it is the page alone.
+                    A Product Hub holder lands on the Hub's Updates (chunk 10k). */}
+                <ProductUpdatesRoute />
               </PrivateLayout>
             }
           />
