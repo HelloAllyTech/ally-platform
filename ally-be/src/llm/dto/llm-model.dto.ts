@@ -17,7 +17,7 @@ export class CreateLlmModelDto {
   provider!: string;
 
   @ApiProperty({
-    example: 'gpt-5-mini',
+    example: 'gpt-5.4-mini',
     description: 'Model id passed to the provider.',
   })
   @IsString()

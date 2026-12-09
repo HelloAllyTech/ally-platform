@@ -1088,7 +1088,7 @@ export const PRODUCT_UPDATES_CONSOLIDATE = definePrompt(
       "Turns a batch of clustered merges into feature-level product updates: new, attached to an open update, or noise, with public and team text. Its public text reaches app.helloally.ai/blog/changelog automatically, so edits here change the public changelog's voice.",
     category: 'Product updates',
     runtimes: ['ally-be'],
-    defaultModel: { provider: 'openai', model: 'gpt-5' },
+    defaultModel: { provider: 'openai', model: 'gpt-5.4' },
     output: 'structured',
   },
 );

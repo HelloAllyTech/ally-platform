@@ -176,7 +176,7 @@ export const LlmModelCatalogPanel: React.FC<LlmModelCatalogPanelProps> = ({
               className={inputClass}
               value={model}
               onChange={event => setModel(event.target.value)}
-              placeholder="gpt-5-mini"
+              placeholder="gpt-5.4-mini"
             />
             <p className="mt-1 text-xs text-typography-500">
               Exactly as the provider names it — this string is sent on every call.

@@ -426,8 +426,11 @@ export function evaluatorPolicy(
  * once an Anthropic key is (plans/ally-guide/build-log.md). `effort` becomes
  * OpenAI's reasoning_effort, the latency lever on the gpt-5 family.
  */
-const GPT5: GuideModelRoute = { provider: 'openai', model: 'gpt-5' };
-const GPT5_MINI: GuideModelRoute = { provider: 'openai', model: 'gpt-5-mini' };
+const GPT5: GuideModelRoute = { provider: 'openai', model: 'gpt-5.4' };
+const GPT5_MINI: GuideModelRoute = {
+  provider: 'openai',
+  model: 'gpt-5.4-mini',
+};
 /** The verifier's family must differ from the critic's (plan §7.13). */
 const GEMINI_PRO: GuideModelRoute = {
   provider: 'gemini',

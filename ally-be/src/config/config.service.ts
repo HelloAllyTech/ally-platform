@@ -267,7 +267,7 @@ export class AppConfigService {
 
   /**
    * Local/development only: run every Ally guide role on one stand-in model
-   * ("provider:model", e.g. "openai:gpt-5-mini") instead of the release's
+   * ("provider:model", e.g. "openai:gpt-5.4-mini") instead of the release's
    * routing — for exercising the guide end to end where the release's
    * provider is unavailable. Ignored in any other environment, so a stray
    * variable can never change what a production learner talks to.
@@ -824,7 +824,7 @@ export class AppConfigService {
       ),
       autofillModel: this.configService.get<string>(
         'OPENAI_AUTOFILL_MODEL',
-        'gpt-5-mini',
+        'gpt-5.4-mini',
       ),
       // Speech-to-text model for the manual scribe-note voice dictation flow.
       // whisper-1 accepts webm/mp4/mp3/wav (<=25MB) and auto-detects language.

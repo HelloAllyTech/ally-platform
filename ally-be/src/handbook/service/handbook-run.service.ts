@@ -113,7 +113,7 @@ const CHAPTER_GATES = new Set<string>([
 const capitalise = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 
 const modelFor = (taskId: string): string =>
-  AI_TASK_REGISTRY.find((t) => t.id === taskId)?.defaultModel ?? 'gpt-5-mini';
+  AI_TASK_REGISTRY.find((t) => t.id === taskId)?.defaultModel ?? 'gpt-5.4-mini';
 
 /**
  * A generation run as a resumable state machine persisted in `handbook_runs` (plans/book-ai §6,
