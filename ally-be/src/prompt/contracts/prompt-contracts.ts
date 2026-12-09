@@ -1242,7 +1242,7 @@ export const PRODUCT_HUB_INTERVIEW_RESEARCHER = definePrompt(
   {
     name: 'Product Hub: interview research',
     description:
-      'The Idea agent researches an idea in code, the developer wiki and the capability catalogue before asking its owner anything (the shared researcher, in ally-ai).',
+      "The Idea agent researches an idea in code, the developer wiki, the capability catalogue and (chunk 10o) Ally's analytics, Product Manual, interviews, bug reports, old Roadmap, UX signals and the web before asking its owner anything (the shared researcher, in ally-ai).",
     category: 'Product Hub',
     runtimes: ['ally-ai'],
     output: 'structured',

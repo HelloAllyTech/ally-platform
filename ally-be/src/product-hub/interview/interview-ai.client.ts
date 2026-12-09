@@ -31,6 +31,8 @@ export interface InterviewRunRequest {
     questions: InterviewRoleSpec;
     researcher: InterviewRoleSpec;
     critic: InterviewRoleSpec;
+    /** Chunk 10o: a deep pass's web search loop, when the Hub setting and a key allow it. */
+    web_researcher?: InterviewRoleSpec;
   };
   research_tools: {
     name: string;

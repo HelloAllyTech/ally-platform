@@ -67,13 +67,36 @@ export const HUB_GATEWAY_AGENT = 'product_hub_idea';
 /** The Opportunity case, the first piece interviewed (chunk 06). */
 export const INTERVIEW_PIECE_KEY = 'opportunity_case';
 
+/**
+ * Chunk 10o: the researcher's checkable sources beyond the code (`research-sources.service.ts`):
+ * analytics aggregates, the Product Manual, user interviews, bug reports, the old Roadmap and UX
+ * signals. Read-only; no LLM call behind any of them.
+ */
+export const HUB_SOURCE_TOOLS = [
+  'analytics_usage',
+  'analytics_language_quality',
+  'analytics_ai_spend',
+  'manual_search',
+  'manual_read',
+  'user_interviews',
+  'bug_reports',
+  'roadmap_search',
+  'ux_friction',
+] as const;
+export type HubSourceTool = (typeof HUB_SOURCE_TOOLS)[number];
+
+/** Chunk 10o: ally-ai's code records the pages a web search returned (never the model). */
+export const HUB_WEB_RESULTS_TOOL = 'hub_record_web_results';
+
 export const HUB_READ_TOOLS = [
   'hub_interview_context',
   'code_knowledge',
   'search_code',
   'wiki_search',
+  ...HUB_SOURCE_TOOLS,
 ] as const;
 export const HUB_WRITE_TOOLS = [
+  HUB_WEB_RESULTS_TOOL,
   'hub_record_research',
   'hub_submit_grades',
   'hub_propose_reopen',
@@ -85,11 +108,14 @@ export const HUB_RESEARCH_TOOLS = [
   'code_knowledge',
   'search_code',
   'wiki_search',
+  ...HUB_SOURCE_TOOLS,
 ] as const;
 
 export const INTERVIEW_TASK_IDS = {
   QUESTIONS: 'product-hub-interview-questions',
   RESEARCHER: 'product-hub-interview-researcher',
+  /** Chunk 10o: the deep pass's web search loop (Anthropic's server-side search). */
+  WEB_RESEARCHER: 'product-hub-interview-web-researcher',
   CRITIC: 'product-hub-grade-piece',
 } as const;
 

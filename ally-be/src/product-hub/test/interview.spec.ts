@@ -486,9 +486,11 @@ describe('Opportunity case interview (chunk 06)', () => {
         .filter((t) => t.kind === 'write')
         .map((t) => t.name);
       expect(writes.every((n) => n.startsWith('hub_'))).toBe(true);
-      // Nothing reopens, and nothing reads learner, end-person, Roadmap or helpline data.
+      // Nothing reopens, and nothing reads learner, end-person or helpline data. Chunk 10o (the
+      // owner's call) adds aggregate analytics, the Manual, interview summaries, bug report
+      // counts and titles, the old Roadmap and UX signals: research-sources.spec.ts.
       expect(agent.tools.map((t) => t.name).join(' ')).not.toMatch(
-        /reopen_piece|withdraw|transcript|helpline|chat|crm|roadmap|issue|analytics/,
+        /reopen_piece|withdraw|transcript|helpline|chat|crm|issue/,
       );
     });
 
@@ -539,6 +541,209 @@ describe('Opportunity case interview (chunk 06)', () => {
         lastRun().id,
       );
       expect(out).toEqual({ refused: 'piece_not_locked' });
+    });
+  });
+
+  describe('chunk 10o: checkable sources beyond the code', () => {
+    const sources = {
+      run: jest.fn(async (name: string) => ({
+        ok: true,
+        class: 'analytics',
+        window: { from: '2026-09-10', to: '2026-12-09', label: 'last 90 days' },
+        items: [
+          {
+            title: 'Analytics: Hindi roleplay language quality, last 90 days',
+            text: 'Hindi: 13.4 severity-weighted language-judge errors per 100 judged AI turns, between 2026-09-10 and 2026-12-09.',
+            sourceRef: `analytics:language-quality/hindi /analytics?tab=language&range=90d 2026-09-10..2026-12-09 (${name})`,
+          },
+        ],
+      })),
+    };
+    const withSources = () => {
+      tools = new InterviewGatewayTools(
+        { register: (a: AgentGatewayAgent) => (agent = a) } as never,
+        store,
+        pieces,
+        {
+          knowledge: jest.fn(async () => ({ ok: true, hits: [] })),
+          searchCode: jest.fn(async () => ({ ok: true, results: [] })),
+          wikiSearch: jest.fn(async () => ({ ok: true, results: [] })),
+        } as never,
+        { hasToggle: jest.fn(async (u: number) => toggleOn.has(u)) } as never,
+        link,
+        undefined,
+        sources as never,
+      );
+      tools.onModuleInit();
+    };
+    const finding = (over: Record<string, unknown>) => ({
+      criterionKey: 'how_we_know',
+      text: 'Hindi roleplays have 13.4 language-judge errors per 100 judged AI turns.',
+      outcome: 'answered',
+      ...over,
+    });
+
+    it('a finding citing an analytics item carries its analytics: ref, set by code', async () => {
+      withSources();
+      await make().start(ME, IDEA);
+      const runId = lastRun().id;
+      const out = await call(
+        'analytics_language_quality',
+        { range: '90d' },
+        runId,
+      );
+      expect((out.items as unknown[]).length).toBe(1);
+      const rec = await call(
+        'hub_record_research',
+        {
+          findings: [
+            finding({
+              sourceLabel:
+                'Analytics: Hindi roleplay language quality, last 90 days',
+              // The model's own ref is replaced by the item's.
+              sourceRef: 'made-up',
+            }),
+          ],
+        },
+        runId,
+      );
+      expect((rec.recorded as string[]).length).toBe(1);
+      const saved = lastRun().research[lastRun().research.length - 1];
+      expect(saved.sourceRef).toMatch(
+        /^analytics:language-quality\/hindi \/analytics\?tab=language&range=90d 2026-09-10\.\.2026-12-09/,
+      );
+      expect(saved.outcome).toBe('answered');
+    });
+
+    it('records web pages only from the web results tool, as web:<url> sources', async () => {
+      withSources();
+      await make().start(ME, IDEA);
+      const runId = lastRun().id;
+      const seen = await call(
+        'hub_record_web_results',
+        {
+          results: [
+            {
+              url: 'https://vendor.example/pricing',
+              title: 'Vendor pricing',
+              text: 'Speech to text costs $0.006 a minute.',
+            },
+            { url: 'javascript:alert(1)', title: 'bad' },
+          ],
+        },
+        runId,
+      );
+      expect(seen).toEqual({ ok: true, recorded: 1 });
+      const rec = await call(
+        'hub_record_research',
+        {
+          findings: [
+            finding({
+              text: 'The vendor charges $0.006 a minute for speech to text.',
+              sourceLabel: 'Vendor pricing',
+              sourceRef: 'https://vendor.example/pricing',
+            }),
+            // A page no search returned is not a source (rule 5).
+            finding({
+              sourceLabel: 'Other page',
+              sourceRef: 'https://elsewhere.example/',
+            }),
+          ],
+        },
+        runId,
+      );
+      expect((rec.recorded as string[]).length).toBe(1);
+      expect(rec.dropped).toBe(1);
+      expect(lastRun().research[lastRun().research.length - 1].sourceRef).toBe(
+        'web:https://vendor.example/pricing',
+      );
+    });
+
+    it('a source tool refuses when the sources service is not wired', async () => {
+      await make().start(ME, IDEA);
+      expect(await call('analytics_usage', {}, lastRun().id)).toEqual({
+        refused: 'source_unavailable',
+      });
+    });
+
+    it('sends the source tools, and a capped web researcher only on a deep pass with the setting on', async () => {
+      const web = {
+        target: jest.fn(async () => ({ model: 'claude-haiku-5-5' })),
+      };
+      const svc = new InterviewService(
+        store,
+        ai,
+        pieces,
+        { hasToggle: jest.fn(async (u: number) => toggleOn.has(u)) } as never,
+        {
+          gatewayUrl: () => 'http://be',
+          sign: jest.fn(() => 'token'),
+        } as never,
+        {
+          resolve: jest.fn(async () => ({
+            model: 'gpt-4o-mini',
+            provider: 'openai',
+            tierModel: 'gpt-4o-mini',
+          })),
+        } as never,
+        {
+          getPromptByCode: jest.fn(async (c: string) => `prompt ${c}`),
+        } as never,
+        link,
+        undefined,
+        web,
+      );
+      await svc.start(ME, IDEA);
+      const req = ai.requests[ai.requests.length - 1];
+      expect(req.pass).toBe('deep');
+      expect(req.research_tools.map((t) => t.name)).toEqual(
+        expect.arrayContaining([
+          'analytics_usage',
+          'analytics_language_quality',
+          'analytics_ai_spend',
+          'manual_search',
+          'user_interviews',
+          'bug_reports',
+          'roadmap_search',
+          'ux_friction',
+        ]),
+      );
+      expect(req.roles.web_researcher?.model).toBe('claude-haiku-5-5');
+      expect(req.roles.web_researcher?.task_id).toBe(
+        'product-hub-interview-web-researcher',
+      );
+      expect(req.settings.web_searches).toBe(3);
+      expect(String(req.settings.web_note)).toMatch(/never evidence/);
+    });
+
+    it('sends no web researcher when the setting is off or no key exists', async () => {
+      const svc = new InterviewService(
+        store,
+        ai,
+        pieces,
+        { hasToggle: jest.fn(async (u: number) => toggleOn.has(u)) } as never,
+        {
+          gatewayUrl: () => 'http://be',
+          sign: jest.fn(() => 'token'),
+        } as never,
+        {
+          resolve: jest.fn(async () => ({
+            model: 'gpt-4o-mini',
+            provider: 'openai',
+            tierModel: 'gpt-4o-mini',
+          })),
+        } as never,
+        {
+          getPromptByCode: jest.fn(async (c: string) => `prompt ${c}`),
+        } as never,
+        link,
+        undefined,
+        { target: jest.fn(async () => null) },
+      );
+      await svc.start(ME, IDEA);
+      const req = ai.requests[ai.requests.length - 1];
+      expect(req.roles.web_researcher).toBeUndefined();
+      expect(req.settings.web_searches).toBeUndefined();
     });
   });
 

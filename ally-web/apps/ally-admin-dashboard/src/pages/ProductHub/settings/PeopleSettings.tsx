@@ -189,6 +189,23 @@ const DecisionsSection: React.FC<{
           }
         />,
       )}
+      {/* Chunk 10o: an interview's deep pass may search the web (on unless turned off). */}
+      {row(
+        p.researchWeb,
+        general.researchWebSearch !== false ? p.researchWebOn : p.researchWebOff,
+        <CarbonToggle
+          id="hub-research-web-search"
+          labelText={p.researchWeb}
+          className="[&_.cds--toggle\_\_label-text]:sr-only"
+          labelA={p.off}
+          labelB={p.on}
+          toggled={general.researchWebSearch !== false}
+          disabled={readOnly || busy}
+          onToggle={(on: boolean) =>
+            void runHubSave(() => updateGeneral({ researchWebSearch: on }))
+          }
+        />,
+      )}
       {row(
         p.productOwner,
         waitingOnOwner ? (

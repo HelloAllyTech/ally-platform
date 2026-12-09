@@ -12,8 +12,12 @@ strategy owner. The interview never argues a conflict.
         questions ─(otherwise)→ ask → report
 
 - `research` (deep pass only): the shared researcher over the open checks, with the
-  allowlisted source tools (code catalogue, code search, wiki). Findings are recorded
-  through `hub_record_research`, each with its source (rule 5).
+  allowlisted source tools (code catalogue, code search, wiki; chunk 10o adds analytics
+  aggregates, the Product Manual, interviews, bug reports, the old Roadmap and UX
+  signals). Findings are recorded through `hub_record_research`, each with its source
+  (rule 5). Then, when ally-be sent a `web_researcher` role, a capped web search for
+  outside facts; the pages it returned are recorded first (`hub_record_web_results`)
+  so a web finding counts only when it cites one.
 - `grade`: the shared critic, on a provider other than the question drafter's, grades
   the open checks against Hub sources (the idea's words, linked ideas, the owner's
   answers, research findings). Its verdicts go to `hub_submit_grades`, where ally-be
@@ -67,6 +71,8 @@ from app.core.strategy_agent.guard import RunGuard
 
 QUESTIONS = "questions"
 RESEARCHER = "researcher"
+#: Chunk 10o: the deep pass's web search loop (sent only when the Hub setting allows).
+WEB_RESEARCHER = "web_researcher"
 CRITIC = "critic"
 #: How many ranked candidates `ask` tries before giving up.
 MAX_ASK_TRIES = 4
@@ -455,26 +461,98 @@ async def research_node(state: InterviewState, runtime: Runtime[InterviewContext
         ctx, out.submission, f"{ctx.request.run_id}:research"
     )
     status = {"ok": "done", "budget": "budget"}.get(out.status, out.status)
+    steps = [
+        _step(
+            "research",
+            status,
+            started,
+            cost_usd=round(out.cost_usd, 4),
+            log=[
+                {
+                    "status": out.status,
+                    "activity": out.activity[:12],
+                    "recorded": len(stored["recorded"]),
+                    "conflicts": stored["conflicts"],
+                }
+            ],
+            error=out.error,
+        )
+    ]
+    findings = len(stored["recorded"])
+    if out.status == "budget":
+        return {"steps": steps, "findings": findings, "status": "budget_spent"}
+    web = await _web_research(ctx, c, keys)
+    if web is not None:
+        steps.append(web["step"])
+        findings += web["recorded"]
+        if web["budget"]:
+            return {"steps": steps, "findings": findings, "status": "budget_spent"}
+    return {"steps": steps, "findings": findings}
+
+
+async def _web_research(
+    ctx: InterviewContext, c: Dict[str, Any], keys: List[str]
+) -> Optional[Dict[str, Any]]:
+    """Chunk 10o: the deep pass's web search, for outside facts only.
+
+    Runs when ally-be sent a `web_researcher` role (the Hub setting is on and an
+    Anthropic key exists), with at most `settings.web_searches` searches. The pages
+    the provider returned go to `hub_record_web_results` first (read from the
+    search's own blocks, never the model's words); ally-be then keeps only findings
+    that cite one of them, with a `web:<url>` ref.
+    """
+    role = ctx.role(WEB_RESEARCHER)
+    searches = int(ctx.setting("web_searches", 0) or 0)
+    if role is None or searches <= 0:
+        return None
+    started = time.monotonic()
+    brief = research_brief(c, keys)
+    note = str(ctx.setting("web_note", "") or "")
+    out = await research(
+        guard=ctx.guard,
+        role_name=WEB_RESEARCHER,
+        role=role,
+        brief=ResearchBrief(
+            brief.questions,
+            context=(note + "\n\n" + brief.context).strip() if note else brief.context,
+        ),
+        tools=[],
+        call_tool=None,
+        submit=_submit_spec(ctx),
+        max_steps=4,
+        web_searches=searches,
+        web_search_usd=float(ctx.setting("web_search_usd", 0.01) or 0.01),
+    )
+    run_id = ctx.request.run_id
+    if out.web_results:
+        await ctx.gateway.call(
+            "hub_record_web_results",
+            {"results": out.web_results},
+            call_id=f"{run_id}:web:seen",
+        )
+    stored = (
+        await _record_findings(ctx, out.submission, f"{run_id}:research:web")
+        if out.web_results
+        else {"recorded": [], "answered": 0, "conflicts": 0}
+    )
+    status = {"ok": "done", "budget": "budget"}.get(out.status, out.status)
     return {
-        "steps": [
-            _step(
-                "research",
-                status,
-                started,
-                cost_usd=round(out.cost_usd, 4),
-                log=[
-                    {
-                        "status": out.status,
-                        "activity": out.activity[:12],
-                        "recorded": len(stored["recorded"]),
-                        "conflicts": stored["conflicts"],
-                    }
-                ],
-                error=out.error,
-            )
-        ],
-        "findings": len(stored["recorded"]),
-        **({"status": "budget_spent"} if out.status == "budget" else {}),
+        "step": _step(
+            "web_research",
+            status,
+            started,
+            cost_usd=round(out.cost_usd, 4),
+            log=[
+                {
+                    "status": out.status,
+                    "pages": len(out.web_results),
+                    "recorded": len(stored["recorded"]),
+                }
+            ],
+            error=out.error,
+        ),
+        "recorded": len(stored["recorded"]),
+        "budget": out.status == "budget",
     }
 
 

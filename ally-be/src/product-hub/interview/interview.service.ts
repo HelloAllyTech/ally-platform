@@ -49,8 +49,15 @@ import {
 } from './interview.constants';
 import {
   HUB_RESEARCH_TOOL_DEFS,
+  HUB_SOURCE_TOOL_DEFS,
   HUB_STRATEGY_TOOL_DEF,
+  HUB_WEB_RESEARCH_NOTE,
 } from './interview-gateway-tools.service';
+import {
+  HUB_WEB_RESEARCH,
+  type HubWebResearchPort,
+} from './research-sources.service';
+import { WEB_SEARCH_USD, WEB_SEARCHES_PER_RUN } from './research-sources';
 import {
   GRADE_SCHEMA,
   QUESTIONS_SCHEMA,
@@ -196,6 +203,10 @@ export class InterviewService {
     @Optional()
     @Inject(BET_DECISION_STORE)
     private readonly bets?: BetDecisionStorePort,
+    /** Chunk 10o: whether a deep pass may search the web (absent in older specs: never). */
+    @Optional()
+    @Inject(HUB_WEB_RESEARCH)
+    private readonly web?: HubWebResearchPort,
   ) {}
 
   // ── Reads ────────────────────────────────────────────────────────────────────
@@ -1062,6 +1073,21 @@ export class InterviewService {
       critic.model = OTHER_PROVIDER_CRITIC[writerProvider] ?? critic.model;
       critic.backup_model = null;
     }
+    // Chunk 10o: a deep pass may search the web (at most WEB_SEARCHES_PER_RUN searches), on the
+    // researcher's own prompt and answer schema, on the Anthropic model the Strategy Agent's web
+    // researcher uses. Off with the Hub setting, or where no Anthropic key exists.
+    const webTarget =
+      pass === 'deep' && this.web
+        ? await this.web.target().catch(() => null)
+        : null;
+    const webResearcher: InterviewRoleSpec | null = webTarget
+      ? {
+          ...researcher,
+          task_id: INTERVIEW_TASK_IDS.WEB_RESEARCHER,
+          model: webTarget.model,
+          backup_model: null,
+        }
+      : null;
     return {
       run_id: runId,
       pass,
@@ -1079,11 +1105,18 @@ export class InterviewService {
         researcher.backup_model,
         critic.model,
         critic.backup_model,
+        ...(webResearcher ? [webResearcher.model] : []),
       ]),
-      roles: { questions, researcher, critic },
+      roles: {
+        questions,
+        researcher,
+        critic,
+        ...(webResearcher ? { web_researcher: webResearcher } : {}),
+      },
       research_tools: [
         ...(agent === 'strategy' ? [HUB_STRATEGY_TOOL_DEF] : []),
         ...HUB_RESEARCH_TOOL_DEFS,
+        ...HUB_SOURCE_TOOL_DEFS,
       ].map((t) => ({ ...t })),
       settings: {
         agent,
@@ -1092,6 +1125,13 @@ export class InterviewService {
         researcher_max_steps: 8,
         precheck_max_steps: 5,
         precheck_top: pass === 'deep' ? 4 : 2,
+        ...(webResearcher
+          ? {
+              web_searches: WEB_SEARCHES_PER_RUN,
+              web_search_usd: WEB_SEARCH_USD,
+              web_note: HUB_WEB_RESEARCH_NOTE,
+            }
+          : {}),
       },
     };
   }

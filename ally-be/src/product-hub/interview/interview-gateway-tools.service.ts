@@ -16,7 +16,9 @@ import { PieceStateService } from '../pieces/piece-state.service';
 import {
   HUB_GATEWAY_AGENT,
   HUB_STRATEGY_CONFLICT_TOOL,
+  HUB_SOURCE_TOOLS,
   HUB_STRATEGY_READ_TOOL,
+  HUB_WEB_RESULTS_TOOL,
   INTERVIEW_AGENT_SPECS,
   INTERVIEW_LIMITS,
   isInterviewAgent,
@@ -47,6 +49,12 @@ import {
 import type { PieceView } from './interview.service';
 import { STRATEGY_LINK, type StrategyLinkPort } from './strategy-link.service';
 import { BetDecisionService } from './bet-decision.service';
+import { HubResearchSources } from './research-sources.service';
+import {
+  SOURCE_CLASS,
+  WEB_RESULTS_PER_RUN,
+  webItems,
+} from './research-sources';
 
 /** The source tools the researcher may call: their text as the model reads it. */
 export const HUB_RESEARCH_TOOL_DEFS = [
@@ -94,6 +102,100 @@ export const HUB_RESEARCH_TOOL_DEFS = [
   },
 ] as const;
 
+const RANGE_SCHEMA = {
+  type: 'object',
+  properties: {
+    range: {
+      type: 'string',
+      enum: ['30d', '90d', '12m'],
+      description: 'The window; 90d when left out.',
+    },
+  },
+} as const;
+const QUERY_SCHEMA = (description: string, required: boolean) =>
+  ({
+    type: 'object',
+    properties: { query: { type: 'string', description } },
+    ...(required ? { required: ['query'] } : {}),
+  }) as const;
+
+/**
+ * Chunk 10o: the checkable sources beyond the code. Every answer is `items`, each with a `title`,
+ * its `text` and a `sourceRef` whose prefix is the source's class (analytics:, manual:,
+ * interviews:, bugs:, roadmap:). Aggregates and titles only, test organisations excluded, and
+ * every analytics answer states its window. No LLM call behind any of them.
+ */
+export const HUB_SOURCE_TOOL_DEFS = [
+  {
+    name: 'analytics_usage',
+    description:
+      "Ally's platform-wide usage from the admin Analytics page: active learners (people who practised a roleplay), completed roleplays over time, and completed roleplays by language by month. Aggregates only, test organisations excluded; every item states its window. Cite an item's title and sourceRef.",
+    input_schema: RANGE_SCHEMA,
+  },
+  {
+    name: 'analytics_language_quality',
+    description:
+      'Roleplay language quality from the language judge: severity-weighted errors per 100 judged AI turns, overall, by language and by dimension (the admin Analytics Language tab). Aggregates only, test organisations excluded; every item states its window and judge version.',
+    input_schema: RANGE_SCHEMA,
+  },
+  {
+    name: 'analytics_ai_spend',
+    description:
+      "Estimated AI spend by AI task (the admin Analytics AI cost tab): the total, and each task's dollars, calls and share. Aggregates only; every item states its window.",
+    input_schema: RANGE_SCHEMA,
+  },
+  {
+    name: 'manual_search',
+    description:
+      "Search the Product Manual, Ally's plain-language guide to what the product does today, screen by screen. Returns pages with a snippet; read one with manual_read.",
+    input_schema: QUERY_SCHEMA('A few words.', true),
+  },
+  {
+    name: 'manual_read',
+    description:
+      'Read one Product Manual page by its slug (from manual_search).',
+    input_schema: {
+      type: 'object',
+      properties: { slug: { type: 'string' } },
+      required: ['slug'],
+    },
+  },
+  {
+    name: 'user_interviews',
+    description:
+      "Summaries of the team's user and customer interviews (the Hub's Interviews; no names, no transcripts): what people said they need.",
+    input_schema: QUERY_SCHEMA('Optional keyword.', false),
+  },
+  {
+    name: 'bug_reports',
+    description:
+      "Bug reports: how many there are by stage and the latest titles (no reporters), plus Bug Hunter's open findings. Test organisations excluded.",
+    input_schema: QUERY_SCHEMA('Optional keyword.', false),
+  },
+  {
+    name: 'roadmap_search',
+    description:
+      'Search the old Roadmap (ideas, planned and released work, bugs) by keyword: what the team planned and built.',
+    input_schema: QUERY_SCHEMA('A few words.', true),
+  },
+  {
+    name: 'ux_friction',
+    description:
+      'What product telemetry says people struggle with: UX friction findings and suggestions, with the scan window.',
+    input_schema: QUERY_SCHEMA('Optional area.', false),
+  },
+] as const;
+
+/**
+ * Chunk 10o: what the web researcher is told about its results (ally-ai puts it in its brief).
+ * The web is for outside facts, never for what Ally's users need.
+ */
+export const HUB_WEB_RESEARCH_NOTE =
+  'Use web search only for facts outside Ally: what a vendor or competitor offers, prices, ' +
+  "standards, regulations, published research. A web page is never evidence that Ally's users " +
+  'need something; leave those checks to the other sources. Cite each finding with the page ' +
+  'title as sourceLabel and its URL as sourceRef.';
+
 /** Chunk 09: the Strategy fit agent's read of the Strategy Agent's model (research only). */
 export const HUB_STRATEGY_TOOL_DEF = {
   name: HUB_STRATEGY_READ_TOOL,
@@ -135,6 +237,8 @@ export class InterviewGatewayTools implements OnModuleInit {
     @Inject(STRATEGY_LINK) private readonly strategy: StrategyLinkPort,
     /** "Outside the strategy bets" decisions (absent in older specs: none). */
     @Optional() private readonly bets?: BetDecisionService,
+    /** Chunk 10o: analytics, the Manual, interviews, bugs, the old Roadmap (absent in older specs). */
+    @Optional() private readonly sources?: HubResearchSources,
   ) {}
 
   onModuleInit(): void {
@@ -186,6 +290,24 @@ export class InterviewGatewayTools implements OnModuleInit {
         name: HUB_STRATEGY_READ_TOOL,
         kind: 'read',
         run: (_i, c) => this.strategyStatements(c),
+      },
+      // Chunk 10o: each source answers through the service that already defines it.
+      ...HUB_SOURCE_TOOLS.map(
+        (name): AgentGatewayTool => ({
+          name,
+          kind: 'read',
+          run: (i, c) =>
+            this.looked(c, () => {
+              if (!this.sources)
+                throw new AgentGatewayRefusal('source_unavailable');
+              return this.sources.run(name, i, c.runId);
+            }),
+        }),
+      ),
+      {
+        name: HUB_WEB_RESULTS_TOOL,
+        kind: 'write',
+        run: (i, c) => this.recordWebResults(i, c),
       },
       {
         name: 'hub_record_research',
@@ -438,6 +560,31 @@ export class InterviewGatewayTools implements OnModuleInit {
         .catch(() => undefined);
     }
     return out;
+  }
+
+  /**
+   * Chunk 10o: the pages a web search returned, as ally-ai's code read them from the provider's
+   * own result blocks (the model never calls this). They become sources a finding may cite, with
+   * `web:<url>` refs; nothing else is written. Capped per run.
+   */
+  private async recordWebResults(
+    input: Record<string, unknown>,
+    ctx: AgentGatewayCallContext,
+  ) {
+    await this.scope(ctx);
+    const before = (await this.store.seenSources(ctx.runId)).filter((h) =>
+      (h.ref ?? '').startsWith(`${SOURCE_CLASS.WEB}:`),
+    ).length;
+    const room = Math.max(0, WEB_RESULTS_PER_RUN - before);
+    const items = webItems(input.results, room);
+    if (items.length) {
+      await this.store.appendToolCall(ctx.runId, {
+        tool: 'seen',
+        hits: sourceHits({ items }),
+        at: new Date().toISOString(),
+      });
+    }
+    return { ok: true, recorded: items.length };
   }
 
   private async recordResearch(

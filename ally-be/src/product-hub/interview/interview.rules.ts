@@ -1,5 +1,6 @@
 import { normaliseDraftFormat } from 'src/strategy-agent/engine/strategy-formats';
 import type { JudgeSource } from '../pieces/piece-grading.judge';
+import { refClass } from './research-sources';
 import {
   HUB_OPEN_FORMAT,
   INTERVIEW_AGENT_SPECS,
@@ -479,14 +480,23 @@ export function cleanFindings(
     const cited = [sourceLabel, str(o.sourceRef, 500)]
       .map(normSource)
       .filter((x) => x.length >= 3);
-    const hits = seen.filter((h) => {
-      const n = normSource(h.source);
+    const matches = (source: string | undefined) => {
+      const n = normSource(source ?? '');
       return n.length >= 3 && cited.some((c) => c.includes(n) || n.includes(c));
-    });
+    };
+    const hits = seen.filter((h) => matches(h.source) || matches(h.ref));
     if (!hits.length) {
       dropped += 1;
       continue;
     }
+    // Chunk 10o: a hit with its own class-prefixed ref names the source; the model's ref doesn't.
+    // The hit the finding names exactly wins over one a loose match caught.
+    const exact = (v: string | undefined) =>
+      !!v && cited.includes(normSource(v));
+    const ref = (
+      hits.find((h) => h.ref && (exact(h.ref) || exact(h.source))) ??
+      hits.find((h) => h.ref)
+    )?.ref;
     // "Answered" only when what the lookup returned says it; otherwise it is context (partly).
     const backed = hits.some(
       (h) => grounded(text, h.text) >= INTERVIEW_LIMITS.FINDING_GROUNDED,
@@ -496,7 +506,7 @@ export function cleanFindings(
       criterionKey,
       text,
       sourceLabel,
-      sourceRef: str(o.sourceRef, 500) || null,
+      sourceRef: ref ?? (str(o.sourceRef, 500) || null),
       outcome: o.outcome === 'answered' && backed ? 'answered' : 'partly',
     });
   }
@@ -537,6 +547,11 @@ const TEXT_KEYS = [
 export interface SeenHit {
   source: string;
   text: string;
+  /**
+   * Chunk 10o: the hit's own class-prefixed `sourceRef` (`analytics:…`, `web:https://…`), when
+   * the lookup gave one. A finding that cites the hit carries this ref, set by code.
+   */
+  ref?: string;
 }
 
 const flatText = (v: unknown): string =>
@@ -565,11 +580,16 @@ export function sourceHits(
       (k) => typeof o[k] === 'string' && (o[k] as string).trim(),
     );
     if (key) {
+      const ref =
+        typeof o.sourceRef === 'string' && refClass(o.sourceRef)
+          ? o.sourceRef.trim().slice(0, 500)
+          : undefined;
       out.push({
         source: (o[key] as string).trim().slice(0, 300),
         text: TEXT_KEYS.map((k) => flatText(o[k]))
           .join(' ')
           .slice(0, 2000),
+        ...(ref ? { ref } : {}),
       });
     }
     for (const [k, v] of Object.entries(o)) {

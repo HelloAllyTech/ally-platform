@@ -2318,8 +2318,10 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
       'A deep pass (an interview starting or retried) and the question pre-check on later passes',
     detail:
       'The shared researcher: a read-only tool loop (at most 8 calls) over the code catalogue, code ' +
-      'search and the developer wiki through the agent gateway, ending in submit_findings. No ' +
-      'learner, end-person or Roadmap data is reachable (the Idea agent allowlist). Inside the ' +
+      'search and the developer wiki through the agent gateway, and (chunk 10o) analytics ' +
+      'aggregates (test organisations excluded), the Product Manual, interview summaries, bug ' +
+      'report counts and titles, the old Roadmap and UX signals, ending in submit_findings. No ' +
+      'learner or end-person data is reachable (the Idea agent allowlist). Inside the ' +
       "interview run's cap.",
     kind: AiTaskKind.COMPLETION,
     provider: 'openai',
@@ -2357,8 +2359,8 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
       'A Strategy fit deep pass and the question pre-check on later passes',
     detail:
       "The shared researcher with the Strategy fit tools: the Strategy Agent's current model through " +
-      'the agent gateway (read-only: statements and their state), the code catalogue, code search and the ' +
-      'wiki, ending in submit_findings with findings and any decided statements the idea goes against. ' +
+      'the agent gateway (read-only: statements and their state), the code catalogue, code search, the ' +
+      'wiki and (chunk 10o) the analytics, Manual, interview, bug, Roadmap and UX sources, ending in submit_findings with findings and any decided statements the idea goes against. ' +
       "Inside the interview run's cap.",
     kind: AiTaskKind.COMPLETION,
     provider: 'openai',
@@ -2394,14 +2396,35 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     trigger: 'A PRD deep pass and the question pre-check on later passes',
     detail:
       'The shared researcher for the PRD: a read-only tool loop (at most 8 calls) over the code ' +
-      'catalogue, code search and the developer wiki through the agent gateway. Inside the interview ' +
-      "run's cap.",
+      'catalogue, code search and the developer wiki through the agent gateway, and (chunk 10o) ' +
+      'analytics aggregates, the Product Manual, interview summaries, bug report counts and titles, ' +
+      "the old Roadmap and UX signals. Inside the interview run's cap.",
     kind: AiTaskKind.COMPLETION,
     provider: 'openai',
     defaultModel: 'gpt-4o-mini',
     configuredBy:
       'LLM_FAST_MODEL, resolved by ally-be (the prompt row wins) and sent with the run',
     promptOverride: 'product_hub_prd_researcher',
+  },
+  {
+    id: 'product-hub-interview-web-researcher',
+    task: LlmTask.PRODUCT_HUB_INTERVIEW,
+    runtime: LlmRuntime.ALLY_AI,
+    tier: LlmModelTier.FAST,
+    trigger:
+      'A Hub interview\'s deep pass, when the Hub setting "Research may search the web" is on (the default) and an Anthropic key is configured',
+    detail:
+      "The shared researcher's web variant (chunk 10o): Anthropic's server-side web search, at most 3 " +
+      "searches a run ($0.01 each, charged to the run's cap), on the interviewing agent's own " +
+      'researcher prompt, ending in submit_findings. For outside facts only (vendors, prices, ' +
+      "standards). ally-ai's code records the pages the search returned; a finding counts only when " +
+      "it cites one of them (web:<url>). Labelled under the agent's product_hub_* usage task.",
+    kind: AiTaskKind.COMPLETION,
+    provider: 'anthropic',
+    defaultModel: 'claude-haiku-5-5',
+    configuredBy:
+      "The Strategy Agent's web researcher pick (StrategyLlmService.webResearchTarget, the cheaper Haiku)",
+    promptOverride: 'product_hub_interview_researcher',
   },
   {
     id: 'product-hub-grade-piece',

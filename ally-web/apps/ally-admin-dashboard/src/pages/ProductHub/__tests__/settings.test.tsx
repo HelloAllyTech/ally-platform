@@ -361,3 +361,21 @@ describe("Hub Settings: Home reports bugs (chunk 10l)", () => {
     expect(toggle.disabled).toBe(true);
   });
 });
+
+describe("Hub Settings: Research may search the web (chunk 10o)", () => {
+  it("is on unless turned off, says what on costs, and saves only that field when switched off", async () => {
+    open("people");
+    const toggle = document.getElementById("hub-research-web-search") as HTMLButtonElement;
+    expect(toggle.getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByText(/At most 3 searches an interview pass/)).toBeTruthy();
+    api.other.fn.mockReturnValue(resolved({}));
+    fireEvent.click(toggle);
+    await waitFor(() => expect(api.other.fn).toHaveBeenCalledWith({ researchWebSearch: false }));
+  });
+
+  it("is read-only to people who can't edit Settings", () => {
+    open("people", false);
+    const toggle = document.getElementById("hub-research-web-search") as HTMLButtonElement;
+    expect(toggle.disabled).toBe(true);
+  });
+});

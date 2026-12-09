@@ -131,6 +131,10 @@ export const hubCopy = {
     reportsBugsOff: "Off: every message is read as an idea, a question or a request, as before.",
     reportsBugsOn:
       "On: a message about something broken is filed as a bug report straight to Bug Hunter, with the screen, browser and time. No idea is made and nobody is interviewed.",
+    researchWeb: "Research may search the web",
+    researchWebOff: "Off: interviews look things up only in Ally's own sources.",
+    researchWebOn:
+      "On: an interview's research may also search the web for outside facts, such as what a vendor offers or a standard says. At most 3 searches an interview pass, about $0.03.",
     theProductOwner: "the product owner",
     on: "On",
     off: "Off",
