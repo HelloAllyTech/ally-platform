@@ -1846,19 +1846,19 @@ export const en = {
         stepsHeading: "How it works",
         steps: [
           {
-            title: "Set up",
+            title: "Start",
             blurb:
-              "Start from a template or from scratch, and add the pages and documents it should answer from.",
+              "Pick a template (a helpline, a directory, a support group, a guided session) or start from scratch, then add your pages and documents.",
           },
           {
-            title: "Test",
+            title: "Build and test",
             blurb:
-              "Try it live as you build, and run a checkup of test questions before you share.",
+              "Build by talking to the copilot, or edit each setting. Try every change live, then run a checkup of test questions before you share.",
           },
           {
             title: "Share and learn",
             blurb:
-              "Connect WhatsApp or your website, then read conversations and step in when someone needs a person.",
+              "Connect WhatsApp with the guided setup, or use your website or your own page. Read conversations and step in when someone needs a person.",
           },
         ],
         featuresHeading: "What you can build and control",
@@ -1906,6 +1906,11 @@ export const en = {
             blurb: "Set its tone, add your own instructions and write quick replies.",
           },
           {
+            id: "copilot",
+            title: "Build by talking",
+            blurb: "Tell the copilot what to change, see the change, then apply or discard it.",
+          },
+          {
             id: "rules",
             title: "Set the rules",
             blurb:
@@ -1925,6 +1930,22 @@ export const en = {
             id: "brand",
             title: "Make it yours",
             blurb: "Your logo and colours on a public page and a chat bubble on your website.",
+          },
+          {
+            id: "sessions",
+            title: "Guided sessions",
+            blurb: "Short self-help sessions that end in the person's own plan.",
+          },
+          {
+            id: "media",
+            title: "Send pictures and files",
+            blurb:
+              "Upload photos, videos, recordings and PDFs, and it attaches one to a reply when it fits.",
+          },
+          {
+            id: "look",
+            title: "Pick a look for your chat page",
+            blurb: "Choose a preset, then adjust a few controls and publish when you're ready.",
           },
           {
             id: "test",

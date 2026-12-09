@@ -4,7 +4,7 @@ import { MemoryRouter, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // `@constants` first: the admin app's barrel does module-load-time work.
-import "@constants";
+import { en } from "@constants";
 
 import { AssistantOnlyHeader } from "../AssistantOnlyHeader";
 import { ASSISTANT_HEADER_SLOT_ID } from "../headerSlot";
@@ -44,6 +44,9 @@ const openPlanTab = async () => {
   fireEvent.click(screen.getByRole("tab", { name: "Credits" }));
   await screen.findByTestId("credits-panel-stub");
 };
+
+/** The carousel shows the sign-in page's own list, so the count follows it. */
+const FEATURE_COUNT = en.assistantsShell.login.capabilities.items.length;
 
 describe("AssistantOnlyHeader", () => {
   beforeEach(() => {
@@ -122,7 +125,7 @@ describe("AssistantOnlyHeader", () => {
     const about = screen.getByTestId("corner-menu-about");
     expect(about).toHaveTextContent("A good bot your community can trust, built without code.");
     expect(within(about).getByText("How it works")).toBeInTheDocument();
-    expect(within(about).getAllByTestId("corner-about-feature")).toHaveLength(9);
+    expect(within(about).getAllByTestId("corner-about-feature")).toHaveLength(FEATURE_COUNT);
     expect(
       within(about)
         .getAllByRole("listitem")
@@ -142,18 +145,21 @@ describe("AssistantOnlyHeader", () => {
     openMenu();
     const carousel = screen.getByRole("group", { name: "Features" });
     expect(carousel).toHaveAttribute("aria-roledescription", "carousel");
-    expect(screen.getByTestId("corner-about-count")).toHaveTextContent("1 of 9");
+    expect(screen.getByTestId("corner-about-count")).toHaveTextContent(`1 of ${FEATURE_COUNT}`);
     expect(screen.getByTestId("corner-about-prev")).toBeDisabled();
     fireEvent.click(screen.getByTestId("corner-about-next"));
-    expect(screen.getByTestId("corner-about-count")).toHaveTextContent("2 of 9");
+    expect(screen.getByTestId("corner-about-count")).toHaveTextContent(`2 of ${FEATURE_COUNT}`);
     expect(screen.getByTestId("corner-about-prev")).toBeEnabled();
     const slides = within(carousel).getAllByTestId("corner-about-feature");
     expect(slides[0]).toHaveAttribute("aria-hidden", "true");
     expect(slides[1]).not.toHaveAttribute("aria-hidden");
     fireEvent.keyDown(carousel, { key: "ArrowLeft" });
-    expect(screen.getByTestId("corner-about-count")).toHaveTextContent("1 of 9");
-    for (let i = 0; i < 12; i += 1) fireEvent.keyDown(carousel, { key: "ArrowRight" });
-    expect(screen.getByTestId("corner-about-count")).toHaveTextContent("9 of 9");
+    expect(screen.getByTestId("corner-about-count")).toHaveTextContent(`1 of ${FEATURE_COUNT}`);
+    for (let i = 0; i < FEATURE_COUNT + 3; i += 1)
+      fireEvent.keyDown(carousel, { key: "ArrowRight" });
+    expect(screen.getByTestId("corner-about-count")).toHaveTextContent(
+      `${FEATURE_COUNT} of ${FEATURE_COUNT}`,
+    );
     expect(screen.getByTestId("corner-about-next")).toBeDisabled();
   });
 

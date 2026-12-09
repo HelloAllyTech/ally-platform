@@ -142,16 +142,13 @@ const CornerMenu: React.FC = () => {
             aria-modal="true"
             aria-label={t.label}
             data-testid="corner-menu"
-            className="relative flex h-full w-[560px] max-w-full flex-col bg-white shadow-xl"
+            className="ally-v2 ally-gb corner-drawer relative flex h-full w-[560px] max-w-full flex-col"
           >
-            <div className="flex h-12 shrink-0 items-center justify-between border-b border-border-light pl-4 pr-2">
-              <h2
-                className="min-w-0 truncate text-base font-normal text-typography-900"
-                data-testid="corner-menu-profile"
-              >
+            <div className="corner-drawer__bar flex h-12 shrink-0 items-center justify-between pl-4 pr-2">
+              <h2 className="corner-drawer__who min-w-0 truncate" data-testid="corner-menu-profile">
                 {email ? (
                   <>
-                    {t.signedInAs} <span className="font-medium">{email}</span>
+                    {t.signedInAs} <span className="corner-drawer__email">{email}</span>
                   </>
                 ) : (
                   t.label
@@ -182,7 +179,7 @@ const CornerMenu: React.FC = () => {
               <div
                 role="tablist"
                 aria-label={t.tabsLabel}
-                className="flex shrink-0 gap-1 border-b border-border-light px-3"
+                className="corner-drawer__tabs flex shrink-0 gap-1 px-3"
                 onKeyDown={onTabKeyDown}
               >
                 {TABS.map(id => (
@@ -196,11 +193,7 @@ const CornerMenu: React.FC = () => {
                     tabIndex={tab === id ? 0 : -1}
                     data-testid={`corner-menu-tab-${id}`}
                     onClick={() => setTab(id)}
-                    className={`h-11 border-b-2 px-3 text-sm font-medium ${
-                      tab === id
-                        ? "border-typography-900 text-typography-900"
-                        : "border-transparent text-typography-600 hover:text-typography-900"
-                    }`}
+                    className="corner-drawer__tab"
                   >
                     {TAB_LABELS[id]}
                   </button>
@@ -216,7 +209,7 @@ const CornerMenu: React.FC = () => {
               {activeTab === "about" ? (
                 <AboutPanel />
               ) : (
-                <div className="ally-v2 corner-drawer__plan" data-testid="corner-menu-plan">
+                <div className="ally-v2 ally-gb corner-drawer__plan" data-testid="corner-menu-plan">
                   <Suspense fallback={<p className="px-3 py-2 text-sm">{t.loading}</p>}>
                     {activeTab === "credits" ? <CreditsPanel /> : <ChangeLog />}
                   </Suspense>

@@ -1951,3 +1951,8 @@ button.ally-home__part:focus-visible {
     text-align: left;
   }
 }
+
+/* A group whose only content is hidden (e.g. the status row while the NEXT card guides) draws no empty box. */
+.ally-home__group:not(:has(> :not([hidden]))) {
+  display: none;
+}

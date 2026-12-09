@@ -212,11 +212,15 @@
   color: var(--ally-ink);
   margin-bottom: 4px;
 }
-.ally-flow__icon-disc {
-  fill: var(--ally-accent-soft);
+.ally-flow__icon-ink {
+  fill: var(--ally-ink);
 }
-.ally-flow__icon .ally-flow__icon-accent {
-  stroke: var(--ally-accent);
+.ally-flow__icon-accent {
+  fill: var(--ally-accent);
+}
+.ally-flow__icon-off {
+  fill: var(--ally-ink);
+  opacity: 0.08;
 }
 .ally-flow__card-title {
   font-weight: 600;

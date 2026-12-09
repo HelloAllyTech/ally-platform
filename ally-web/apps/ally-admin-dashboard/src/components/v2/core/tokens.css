@@ -281,3 +281,31 @@
     scroll-behavior: auto !important;
   }
 }
+
+/*
+ * The shared Button is Tailwind-styled in Carbon blue (`primary-500`). Inside the Good Bots theme
+ * it draws in the clay accent instead, so a screen wearing `.ally-gb` has one accent colour.
+ */
+.ally-v2.ally-gb .bg-primary-500:not(:disabled) {
+  background: var(--ally-accent);
+  color: var(--ally-on-accent);
+}
+.ally-v2.ally-gb .bg-primary-500:not(:disabled):hover {
+  background: color-mix(in srgb, var(--ally-accent) 88%, black);
+}
+.ally-v2.ally-gb .bg-primary-500:not(:disabled):active {
+  background: color-mix(in srgb, var(--ally-accent) 76%, black);
+}
+.ally-v2.ally-gb .border-primary-500 {
+  border-color: var(--ally-accent);
+}
+.ally-v2.ally-gb .text-primary-500 {
+  color: var(--ally-accent);
+}
+.ally-v2.ally-gb .hover\:bg-primary-500:hover:not(:disabled) {
+  background: var(--ally-accent);
+  color: var(--ally-on-accent);
+}
+.ally-v2.ally-gb .focus-visible\:outline-primary-500:focus-visible {
+  outline-color: var(--ally-accent);
+}
