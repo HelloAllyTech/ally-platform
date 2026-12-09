@@ -5,6 +5,11 @@ import { toast } from "sonner";
 
 import { InlineLoading } from "@ally-ui-mono/ui-shared";
 import { hubErrorMessage } from "@api/productHub";
+import {
+  type HubComposerTurn,
+  useGetHubComposerTurnsQuery,
+  useUndoHubComposerActionMutation,
+} from "@api/productHubFrontDoor";
 import type { HubIdea } from "@api/productHubIdeas";
 import {
   type HubInterview,
@@ -555,6 +560,69 @@ export const noReplyReason = (status: InterviewStatus): string | null => {
   }
 };
 
+/** Kinds the chat already shows as an exchange (the answer under its question). */
+const SHOWN_AS_EXCHANGE = new Set(["answer", "not_sure", "skip"]);
+
+/**
+ * One composer message the agent read (chunk 10f): the person's words when the chat doesn't
+ * already show them as an answer, then the Hub's reply, with a quiet Undo for a started idea or a
+ * link. A plain answer has no reply and shows nothing here.
+ */
+const AgentTurn: React.FC<{ turn: HubComposerTurn }> = ({ turn }) => {
+  const [undo, { isLoading }] = useUndoHubComposerActionMutation();
+  const shownAsExchange = turn.actions.some(a => SHOWN_AS_EXCHANGE.has(a.kind));
+  const undoable = turn.actions.map((a, index) => ({ ...a, index })).filter(a => a.undoable);
+  if (shownAsExchange && !turn.reply && !undoable.length) return null;
+  const doUndo = (index: number) =>
+    undo({ turnId: turn.id, index })
+      .unwrap()
+      .catch(() => toast.error(homeCopy.undoFailed));
+  return (
+    <>
+      {!shownAsExchange && (
+        <div className={ownBubble}>
+          <span className="sr-only">{c.you}: </span>
+          {turn.words}
+        </div>
+      )}
+      {(turn.reply || undoable.length > 0) && (
+        <div className={`${agentBubble} text-sm`} data-testid="product-hub-agent-reply">
+          {turn.reply}
+          {undoable
+            .filter(a => a.ideaId && a.title && !a.undone)
+            .map(a => (
+              <Link
+                key={`open-${a.index}`}
+                to={hubPath.idea(a.ideaId!)}
+                className="ml-2 text-sm text-primary-500 no-underline hover:underline"
+              >
+                {c.openIdea(a.title!)}
+              </Link>
+            ))}
+          {undoable.map(a =>
+            a.undone ? (
+              <span key={a.index} className="ml-2 text-typography-700">
+                {homeCopy.undone}
+              </span>
+            ) : (
+              <button
+                key={a.index}
+                type="button"
+                disabled={isLoading}
+                onClick={() => void doUndo(a.index)}
+                className={`ml-2 cursor-pointer ${linkButton}`}
+              >
+                {homeCopy.undo}
+                {a.title && undoable.length > 1 && <span className="sr-only">: {a.title}</span>}
+              </button>
+            ),
+          )}
+        </div>
+      )}
+    </>
+  );
+};
+
 /** A line from the Hub in the chat: what it is doing, or who it waits for. */
 const HubLine: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <div className={`${agentBubble} text-sm text-typography-700`}>{children}</div>
@@ -662,9 +730,11 @@ export const IdeaInterview: React.FC<{
   underFirstReply?: boolean;
 }> = ({ ideaId, idea, opportunityCode, underFirstReply = false }) => {
   const { data, isLoading } = useInterview(ideaId);
+  const { agentOn } = useSendFromComposer();
+  const { data: agentTurns } = useGetHubComposerTurnsQuery(ideaId, { skip: !agentOn });
   // A chat opens at its latest message: bring the waiting question (or what replaced it) into view.
   const endRef = React.useRef<HTMLDivElement>(null);
-  const latestKey = `${data?.current?.id ?? ""}|${data?.working ?? ""}|${data?.history.length ?? 0}`;
+  const latestKey = `${data?.current?.id ?? ""}|${data?.working ?? ""}|${data?.history.length ?? 0}|${agentTurns?.turns.length ?? 0}`;
   React.useEffect(() => {
     endRef.current?.scrollIntoView?.({ block: "nearest" });
   }, [latestKey]);
@@ -687,6 +757,12 @@ export const IdeaInterview: React.FC<{
       piece: card.piece ?? null,
       key: card.id,
       el: <OutWithSomeone key={card.id} card={card} />,
+    })),
+    ...(agentOn ? (agentTurns?.turns ?? []) : []).map(t => ({
+      at: t.createdAt,
+      piece: null,
+      key: `turn-${t.id}`,
+      el: <AgentTurn key={`turn-${t.id}`} turn={t} />,
     })),
     ...(data.conflicts ?? []).map(k => ({
       at: k.createdAt,
@@ -772,11 +848,13 @@ export const InterviewComposer: React.FC<{ ideaId: string; opportunityCode?: str
   const id = useId();
   const [text, setText] = useState("");
   const reply = useInterviewReply(ideaId, opportunityCode);
-  const { sendFromComposer, sending } = useSendFromComposer();
+  const { sendFromComposer, sending, agentOn } = useSendFromComposer();
   if (!reply.data) return null;
+  // With the agent on, any message can be sent: it may be a new idea, a correction or a question.
+  const open = !!reply.card || agentOn;
   const send = async () => {
-    if (!text.trim() || sending || !reply.card) return;
-    const out = await sendFromComposer({ ideaId, questionId: reply.card.id, text });
+    if (!text.trim() || sending || !open) return;
+    const out = await sendFromComposer({ ideaId, questionId: reply.card?.id, text });
     if (out.kind !== "failed") setText("");
   };
   return (
@@ -788,11 +866,11 @@ export const InterviewComposer: React.FC<{ ideaId: string; opportunityCode?: str
       onSpoken={words => setText(prev => appendSpoken(prev, words))}
       onSend={() => void send()}
       placeholder={c.replyPlaceholder}
-      disabled={!reply.card}
+      disabled={!open}
       busy={sending}
       sendLabel={homeSend}
       busyNote={c.replying}
-      note={reply.reason ?? c.replyHint}
+      note={reply.card || !agentOn ? (reply.reason ?? c.replyHint) : c.agentHint}
     />
   );
 };

@@ -1693,6 +1693,13 @@ export const ApiEndpoints = {
       `/v1/product-hub/composer/decisions/${encodeURIComponent(id)}/keep`,
     COMPOSER_UNDO: (id: string) =>
       `/v1/product-hub/composer/actions/${encodeURIComponent(id)}/undo`,
+    // Chunk 10f: one composer message in its chat (the composer agent, or the simple rule).
+    COMPOSER_TURNS: "/v1/product-hub/composer/turns",
+    COMPOSER_AGENT: "/v1/product-hub/composer/agent",
+    COMPOSER_TURN_UNDO: (id: string, index: number) =>
+      `/v1/product-hub/composer/turns/${encodeURIComponent(id)}/actions/${index}/undo`,
+    IDEA_COMPOSER_TURNS: (id: string) =>
+      `/v1/product-hub/ideas/${encodeURIComponent(id)}/composer-turns`,
     SEARCH: "/v1/product-hub/search",
     IDEA_ACTIVITY: (id: string) => `/v1/product-hub/ideas/${encodeURIComponent(id)}/activity`,
     OPPORTUNITY_ACTIVITY: (code: string) =>

@@ -49,6 +49,11 @@ vi.mock("@api/productHubNeedsYou", () => ({
 vi.mock("@api/productHubRoadmap", () => ({ useGetHubOpportunityQuery: () => ({}) }));
 // Chunk 10f: sendFromComposer also reaches the front door when no question waits.
 vi.mock("@api/productHubFrontDoor", () => ({
+  // Chunk 10f: the composer agent (the Hub setting), off unless a test turns it on.
+  useGetHubComposerAgentQuery: () => ({ data: { on: false } }),
+  useSendHubComposerTurnMutation: () => [vi.fn(), { isLoading: false }],
+  useGetHubComposerTurnsQuery: () => ({ data: undefined }),
+  useUndoHubComposerActionMutation: () => [vi.fn(), { isLoading: false }],
   useSendHubComposerMutation: () => [vi.fn(), { isLoading: false }],
 }));
 vi.mock("@pages/Roadmap/components/DictationButton", () => ({ DictationButton: () => null }));

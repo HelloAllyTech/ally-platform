@@ -142,6 +142,20 @@ const DecisionsSection: React.FC<{
         />,
       )}
       {row(
+        p.readsMessages,
+        general.composerAgent ? p.readsMessagesOn : p.readsMessagesOff,
+        <CarbonToggle
+          id="hub-composer-agent"
+          labelText={p.readsMessages}
+          className="[&_.cds--toggle\_\_label-text]:sr-only"
+          labelA={p.off}
+          labelB={p.on}
+          toggled={!!general.composerAgent}
+          disabled={readOnly || busy}
+          onToggle={(on: boolean) => void runHubSave(() => updateGeneral({ composerAgent: on }))}
+        />,
+      )}
+      {row(
         p.productOwner,
         p.productOwnerHint,
         <Select

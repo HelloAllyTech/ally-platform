@@ -87,7 +87,7 @@ export const HubHome: React.FC = () => {
   // "Start a new idea instead": the next message is new, not a reply. Reset by each new turn.
   const [fresh, setFresh] = useState(false);
   const [sendComposer, { isLoading: sending }] = useSendHubComposerMutation();
-  const { sendFromComposer, sending: composing } = useSendFromComposer();
+  const { sendFromComposer, sending: composing, agentOn } = useSendFromComposer();
   const [switchReading, { isLoading: switching }] = useSwitchHubReadingMutation();
   const [keepReading] = useKeepHubReadingMutation();
   const isLoading = sending || switching || composing;
@@ -195,15 +195,17 @@ export const HubHome: React.FC = () => {
     const words = text.trim();
     if (!words || isLoading) return;
     const card = replying ? reply.card : null;
-    if (replying && !card) return;
+    // With the agent on, anything can be said in the chat (a correction, a question back).
+    if (replying && !card && !agentOn) return;
     const out = await sendFromComposer({
-      ideaId: card ? latestIdea?.id : undefined,
+      ideaId: replying ? latestIdea?.id : undefined,
       questionId: card?.id,
       text: words,
       source,
     });
     if (out.kind === "captured") await addTurn(words, source, out.result);
-    else if (out.kind === "answered") {
+    // The agent's reply (and any idea it started, with Undo) shows in the chat below.
+    else if (out.kind === "answered" || out.kind === "agent") {
       setText("");
       setSource("typed");
     }
@@ -232,7 +234,7 @@ export const HubHome: React.FC = () => {
         onSpoken={onSpoken}
         onSend={() => void send()}
         placeholder={replying ? c.replyPlaceholder : c.examples[example]}
-        disabled={replying && !reply.card}
+        disabled={replying && !reply.card && !agentOn}
         busy={isLoading}
         sendLabel={c.send}
         busyNote={replying ? interviewCopy.replying : c.sending}
@@ -240,7 +242,11 @@ export const HubHome: React.FC = () => {
       {(replying || (fresh && reply.card)) && (
         <div className="-mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-typography-700">
           <span className="min-w-0 flex-1">
-            {fresh ? c.newIdeaHint : (reply.reason ?? c.replyHint)}
+            {fresh
+              ? c.newIdeaHint
+              : agentOn && !reply.card
+                ? interviewCopy.agentHint
+                : (reply.reason ?? c.replyHint)}
           </span>
           {fresh ? (
             <button

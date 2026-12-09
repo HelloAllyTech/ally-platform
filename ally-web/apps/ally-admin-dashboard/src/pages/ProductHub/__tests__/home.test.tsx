@@ -68,6 +68,11 @@ vi.mock("@api/productHubIdeas", () => ({
   useHubDictateMutation: api.dictate.hook,
 }));
 vi.mock("@api/productHubFrontDoor", () => ({
+  // Chunk 10f: the composer agent (the Hub setting), off unless a test turns it on.
+  useGetHubComposerAgentQuery: () => ({ data: { on: false } }),
+  useSendHubComposerTurnMutation: () => [vi.fn(), { isLoading: false }],
+  useGetHubComposerTurnsQuery: () => ({ data: undefined }),
+  useUndoHubComposerActionMutation: () => [vi.fn(), { isLoading: false }],
   useSendHubComposerMutation: () =>
     [
       (args: unknown) =>

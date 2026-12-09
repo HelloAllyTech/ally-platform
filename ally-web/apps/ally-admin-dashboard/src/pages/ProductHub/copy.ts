@@ -111,6 +111,11 @@ export const hubCopy = {
     ownerPicksLeadersOff: "Off: the idea owner picks the leader.",
     ownerPicksLeadersOn: (owner: string) =>
       `On: ${owner} picks for every new Opportunity, and idea owners see a suggestion they can send.`,
+    readsMessages: "The Hub reads each message",
+    readsMessagesOff:
+      "Off: a message answers the question waiting, or starts a new idea when nothing waits.",
+    readsMessagesOn:
+      "On: the Hub works out what each message is (an answer, a new idea, a change to an earlier answer, a question back) and acts on it. Anything unexpected gets one line saying what it did, with Undo.",
     theProductOwner: "the product owner",
     on: "On",
     off: "Off",
@@ -861,6 +866,9 @@ export const interviewCopy = {
   /** Chunk 10f: the interview is one chat; the composer under it answers the waiting question. */
   replyLabel: "Your reply to the Hub's question",
   replyPlaceholder: "Reply in your own words…",
+  openIdea: (title: string) => `Open '${title}'`,
+  agentHint:
+    "Write anything: a change to an earlier answer, a question, or a new idea. The Hub works out which.",
   replyHint:
     "Replying answers the question above. Leave any time: the conversation stays here, and Home shows it where you left it.",
   replying: "Sending your reply…",

@@ -9,8 +9,11 @@ vi.mock("@api/productHub", () => ({
 vi.mock("@api/productHubInterview", () => ({
   useAnswerHubQuestionMutation: () => [api.answer, { isLoading: false }],
 }));
+const agent = vi.hoisted(() => ({ on: false, turn: vi.fn() }));
 vi.mock("@api/productHubFrontDoor", () => ({
   useSendHubComposerMutation: () => [api.composer, { isLoading: false }],
+  useGetHubComposerAgentQuery: () => ({ data: { on: agent.on } }),
+  useSendHubComposerTurnMutation: () => [agent.turn, { isLoading: false }],
 }));
 const toast = vi.hoisted(() => ({ error: vi.fn() }));
 vi.mock("sonner", () => ({ toast }));
@@ -21,6 +24,7 @@ const ok = (v: unknown = {}) => ({ unwrap: () => Promise.resolve(v) });
 
 beforeEach(() => {
   vi.clearAllMocks();
+  agent.on = false;
   api.answer.mockReturnValue(ok());
   api.composer.mockReturnValue(ok({ decisionId: "d1", reading: "idea" }));
 });
@@ -61,5 +65,42 @@ describe("sendFromComposer (the simple rule)", () => {
     });
     expect(out).toEqual({ kind: "failed" });
     expect(toast.error).toHaveBeenCalled();
+  });
+});
+
+describe("sendFromComposer with the composer agent on (the Hub setting)", () => {
+  const turn = { id: "t1", reply: "Started 'Dark mode' as its own idea.", actions: [] };
+
+  it("sends a message in an idea's chat to the agent, never answering or capturing itself", async () => {
+    agent.on = true;
+    agent.turn.mockReturnValue(ok({ turn, captures: [] }));
+    const { result } = renderHook(() => useSendFromComposer());
+    let out;
+    await act(async () => {
+      out = await result.current.sendFromComposer({
+        ideaId: "i1",
+        questionId: "q1",
+        text: "Trainers. Also dark mode.",
+      });
+    });
+    expect(out).toEqual({ kind: "agent", turn, captures: [] });
+    expect(agent.turn).toHaveBeenCalledWith({
+      words: "Trainers. Also dark mode.",
+      source: "typed",
+      ideaId: "i1",
+      questionId: "q1",
+    });
+    expect(api.answer).not.toHaveBeenCalled();
+    expect(api.composer).not.toHaveBeenCalled();
+  });
+
+  it("with no idea in view, the front door still reads it (ideas, questions, requests)", async () => {
+    agent.on = true;
+    const { result } = renderHook(() => useSendFromComposer());
+    await act(async () => {
+      await result.current.sendFromComposer({ text: "What's waiting on me?" });
+    });
+    expect(api.composer).toHaveBeenCalled();
+    expect(agent.turn).not.toHaveBeenCalled();
   });
 });

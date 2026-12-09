@@ -111,7 +111,8 @@ describe("Hub Settings: read-only mode", () => {
 
   it("disables the Decisions controls rather than hiding what is set", () => {
     open("people", false);
-    expect(screen.getByRole("switch")).toBeDisabled();
+    // Chunk 10f adds "The Hub reads each message" beside "Product owner picks leaders".
+    for (const sw of screen.getAllByRole("switch")) expect(sw).toBeDisabled();
     expect(screen.getByRole("combobox", { hidden: true, name: "Product owner" })).toBeDisabled();
   });
 

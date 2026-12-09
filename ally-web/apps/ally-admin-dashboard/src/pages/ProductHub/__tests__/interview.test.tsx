@@ -59,8 +59,21 @@ vi.mock("@api/productHubIdeas", () => ({
   useHubDictateMutation: () => [vi.fn(), { isLoading: false }],
 }));
 // Chunk 10f: sendFromComposer also reaches the front door when no question waits.
+const agent = vi.hoisted(() => ({
+  on: false,
+  turn: vi.fn(),
+  undo: vi.fn(),
+  turns: [] as unknown[],
+}));
 vi.mock("@api/productHubFrontDoor", () => ({
   useSendHubComposerMutation: () => [vi.fn(), { isLoading: false }],
+  // Chunk 10f: the composer agent (the Hub setting).
+  useGetHubComposerAgentQuery: () => ({ data: { on: agent.on } }),
+  useSendHubComposerTurnMutation: () => [agent.turn, { isLoading: false }],
+  useGetHubComposerTurnsQuery: (_id: string, o?: { skip?: boolean }) => ({
+    data: o?.skip ? undefined : { turns: agent.turns },
+  }),
+  useUndoHubComposerActionMutation: () => [agent.undo, { isLoading: false }],
 }));
 vi.mock("@pages/Roadmap/components/DictationButton", () => ({ DictationButton: () => null }));
 vi.mock("@api/productHubPieces", () => ({
@@ -104,6 +117,8 @@ const view = (over: Record<string, unknown> = {}) => ({
 
 beforeEach(() => {
   vi.clearAllMocks();
+  agent.on = false;
+  agent.turns = [];
   for (const m of [
     api.start,
     api.answer,
@@ -255,6 +270,116 @@ describe("IdeaInterview", () => {
     const box = screen.getByLabelText("Your reply to the Hub's question") as HTMLTextAreaElement;
     expect(box.disabled).toBe(true);
     expect(screen.getByText(reason)).toBeTruthy();
+  });
+
+  describe("the composer agent (chunk 10f, Hub setting on)", () => {
+    const turn = (over: Record<string, unknown> = {}) => ({
+      id: "t1",
+      ideaId: "i1",
+      words: "Trainers. Also, we need dark mode.",
+      mode: "agent",
+      reply: "Saved your answer, and started 'Dark mode' as its own idea.",
+      actions: [
+        {
+          kind: "answer",
+          status: "done",
+          ideaId: null,
+          title: null,
+          undoable: false,
+          undone: false,
+        },
+        {
+          kind: "new_idea",
+          status: "done",
+          ideaId: "i2",
+          title: "Dark mode",
+          undoable: true,
+          undone: false,
+        },
+      ],
+      createdAt: "2026-12-09T10:00:00Z",
+      ...over,
+    });
+
+    it("sends every message to the agent, and keeps the box open with nothing waiting", async () => {
+      agent.on = true;
+      agent.turn.mockReturnValue(ok({ turn: turn(), captures: [] }));
+      api.view.current = view({ working: true, current: null });
+      render(<InterviewComposer ideaId="i1" />);
+      const box = screen.getByLabelText("Your reply to the Hub's question") as HTMLTextAreaElement;
+      expect(box.disabled).toBe(false);
+      expect(screen.getByText(/The Hub works out which/)).toBeTruthy();
+      fireEvent.change(box, { target: { value: "no, it's for supervisors" } });
+      fireEvent.click(screen.getByRole("button", { name: "Send" }));
+      await waitFor(() =>
+        expect(agent.turn).toHaveBeenCalledWith({
+          words: "no, it's for supervisors",
+          source: "typed",
+          ideaId: "i1",
+          questionId: undefined,
+        }),
+      );
+      expect(api.answer.fn).not.toHaveBeenCalled();
+      await waitFor(() => expect(box.value).toBe(""));
+    });
+
+    it("shows the one line it said, a link to the idea it started, and a quiet Undo", async () => {
+      agent.on = true;
+      agent.turns = [turn()];
+      agent.undo.mockReturnValue(ok({ turn: turn() }));
+      api.view.current = view();
+      render(
+        <MemoryRouter>
+          <IdeaInterview ideaId="i1" />
+        </MemoryRouter>,
+      );
+      const line = screen.getByTestId("product-hub-agent-reply");
+      expect(within(line).getByText(/started 'Dark mode' as its own idea/)).toBeTruthy();
+      expect(within(line).getByRole("link", { name: "Open 'Dark mode'" })).toBeTruthy();
+      fireEvent.click(within(line).getByRole("button", { name: "Undo" }));
+      await waitFor(() => expect(agent.undo).toHaveBeenCalledWith({ turnId: "t1", index: 1 }));
+    });
+
+    it("a plain answer adds no line: the answer shows under its question", () => {
+      agent.on = true;
+      agent.turns = [
+        turn({
+          reply: "",
+          actions: [
+            {
+              kind: "answer",
+              status: "done",
+              ideaId: null,
+              title: null,
+              undoable: false,
+              undone: false,
+            },
+          ],
+        }),
+      ];
+      api.view.current = view();
+      render(
+        <MemoryRouter>
+          <IdeaInterview ideaId="i1" />
+        </MemoryRouter>,
+      );
+      expect(screen.queryByTestId("product-hub-agent-reply")).toBeNull();
+    });
+
+    it("with the setting off, nothing from the agent shows and the rule applies", () => {
+      agent.turns = [turn()];
+      api.view.current = view({ working: true, current: null });
+      render(
+        <MemoryRouter>
+          <IdeaInterview ideaId="i1" />
+          <InterviewComposer ideaId="i1" />
+        </MemoryRouter>,
+      );
+      expect(screen.queryByTestId("product-hub-agent-reply")).toBeNull();
+      expect(
+        (screen.getByLabelText("Your reply to the Hub's question") as HTMLTextAreaElement).disabled,
+      ).toBe(true);
+    });
   });
 
   it("says who it waits for, in the chat, when the open question is passed", () => {
