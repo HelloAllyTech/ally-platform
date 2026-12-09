@@ -16,10 +16,14 @@ import {
   ForbiddenException,
   HttpException,
   HttpStatus,
+  Inject,
   Injectable,
   NotFoundException,
   Optional,
+  ServiceUnavailableException,
+  UnprocessableEntityException,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { randomUUID } from 'crypto';
 import { DataSource } from 'typeorm';
@@ -30,6 +34,13 @@ import {
   WorkingCopyService,
 } from 'src/bot-draft/working-copy/working-copy.service';
 import { BotDraftActor } from 'src/bot-draft/enum/bot-draft.enum';
+import {
+  OWNER_TEXT_FIELDS,
+  SAFETY_APPLY_CHECK,
+  SafetyApplyCheck,
+  SafetyApplyChange,
+} from 'src/bot-draft/working-copy/safety-apply-check';
+import { OPT_IN_SWITCHES, optInSwitchOn } from 'src/chatbot/safety/switches';
 import {
   ChatbotAccessMode,
   ChatbotAnswerMode,
@@ -243,6 +254,11 @@ export class ConfigRegistryService {
     @Optional() private readonly book?: KbBookService,
     // P9: a reorganise switch is undone from the History through the regroup's own Undo.
     @Optional() private readonly regroup?: KbBookRegroupService,
+    // Good Bots phase 2: Apply's owner-text check, run on every change the copilot proposed.
+    @Optional()
+    @Inject(SAFETY_APPLY_CHECK)
+    private readonly ownerTextCheck?: SafetyApplyCheck,
+    @Optional() private readonly config?: ConfigService,
   ) {}
 
   fields(): ConfigFieldDef[] {
@@ -375,6 +391,70 @@ export class ConfigRegistryService {
       return this.writeLever(chatbotId, field, merge, value, options);
     }
     return this.writeChecked(chatbotId, name, value, options);
+  }
+
+  /**
+   * Good Bots phase 2: text the copilot proposed (instructions, tone, the name it uses, the
+   * "can't answer" wording, the owner's rules and notes) gets Apply's owner-text check when the
+   * person approves its card, before anything is written, even to the working copy. Before this
+   * it was checked only at Apply on a live bot, so a draft could carry it to go-live unchecked.
+   * Fails closed like Apply: refused is 422 `safety_conflict`, not checked is 503
+   * `check_unavailable`, and either way nothing is written and the card stays open. The person's
+   * own form edits are not checked here (Apply and go-live check them). Undo and Restore put back
+   * text that was already there, so they are not checked either. Behind
+   * `ASSISTANT_COPILOT_OWNER_TEXT_CHECK_ENABLED`, off by default.
+   */
+  private async assertCopilotTextSafe(
+    ctx: WorkingCopyContext,
+    changes: { field: ConfigFieldDef; before: unknown; after: unknown }[],
+    options: RegistryWriteOptions,
+  ): Promise<void> {
+    if (options.origin !== ChangeOrigin.COPILOT || options.history) return;
+    if (!this.ownerTextCheck) return;
+    if (!optInSwitchOn(this.config, OPT_IN_SWITCHES.copilotOwnerTextCheck)) {
+      return;
+    }
+    const texts: SafetyApplyChange[] = changes
+      .filter(
+        ({ field }) =>
+          field.source === 'working_copy' && OWNER_TEXT_FIELDS.has(field.key),
+      )
+      .filter(({ before, after }) => versionOf(before) !== versionOf(after))
+      .map(({ field, before, after }) => ({
+        field: field.key,
+        live: before,
+        working: after,
+      }));
+    if (!texts.length) return;
+    const chatbot = ctx.chatbot as Chatbot;
+    const config = (ctx.draft.draftConfig ?? {}) as {
+      safetyPackId?: string | null;
+    };
+    const result = await this.ownerTextCheck
+      .check({
+        chatbotId: chatbot.id,
+        draftId: ctx.draft.id,
+        builderUserId: chatbot.createdBy ?? null,
+        safetyPackId: config.safetyPackId ?? null,
+        changes: texts,
+      })
+      .catch(() => null);
+    if (result?.ok) return;
+    const field =
+      changes.find(
+        (c) => c.field.key === (result && !result.ok ? result.field : null),
+      )?.field ?? changes[0].field;
+    const body = {
+      errorCode: result && !result.ok ? result.errorCode : 'check_unavailable',
+      message:
+        result && !result.ok
+          ? result.message
+          : "Couldn't check this right now. Try again in a minute.",
+      details: { field: field.name },
+    };
+    throw body.errorCode === 'safety_conflict'
+      ? new UnprocessableEntityException(body)
+      : new ServiceUnavailableException(body);
   }
 
   /**
@@ -512,6 +592,11 @@ export class ConfigRegistryService {
       needsConfirm(field, ctx.live) && options.confirmedBy
         ? options.confirmedBy
         : null;
+    await this.assertCopilotTextSafe(
+      ctx,
+      [{ field, before, after: parsed }],
+      options,
+    );
 
     if (outside) {
       return this.hold(chatbotId, field, liveValue, parsed, options);
@@ -783,6 +868,15 @@ export class ConfigRegistryService {
         confirm ? 'confirm' : 'change',
       );
     }
+    await this.assertCopilotTextSafe(
+      ctx,
+      checked.map((c) => ({
+        field: c.field,
+        before: c.before,
+        after: c.parsed,
+      })),
+      options,
+    );
 
     // Write each part that is not held, through its own service. A refusal puts back the rest.
     const written: typeof checked = [];
