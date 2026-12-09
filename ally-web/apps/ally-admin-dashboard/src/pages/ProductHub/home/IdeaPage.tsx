@@ -1,11 +1,12 @@
 import React, { useState } from "react";
 
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 
 import { InlineLoading } from "@ally-ui-mono/ui-shared";
 import { useGetHubIdeaQuery } from "@api/productHubIdeas";
 
 import { homeCopy, ideaCopy as c, shortDate } from "../copy";
+import { hubPath } from "../hubRoutes";
 import { CaseProgress, CaseSoFar } from "./CaseSoFar";
 import { IdeaInterview, useInterview } from "./IdeaInterview";
 import { IdeaFacts, IdeaLink, IdeaStatusChip, SimilarIdeas } from "./IdeaParts";
@@ -73,7 +74,18 @@ export const IdeaPage: React.FC = () => {
             {idea.title}
           </h1>
           {meta && <span className="text-[13px] text-typography-700">{meta}</span>}
-          <IdeaStatusChip idea={idea} />
+          {data.opportunity?.code ? (
+            <Link
+              to={hubPath.opportunity(data.opportunity.code)}
+              className="no-underline hover:underline"
+              aria-label={c.openOpportunity(data.opportunity.code)}
+              data-testid="idea-opportunity-link"
+            >
+              <IdeaStatusChip idea={idea} code={data.opportunity.code} />
+            </Link>
+          ) : (
+            <IdeaStatusChip idea={idea} />
+          )}
           <span className="flex-1" />
           <button
             type="button"
@@ -162,7 +174,11 @@ export const IdeaPage: React.FC = () => {
         {/* The conversation, and the case so far beside it, wrapping under it when narrow. */}
         <div className="flex flex-wrap items-start gap-6">
           <div className="min-w-0 flex-[999_1_520px]">
-            <IdeaInterview ideaId={idea.id} idea={idea} />
+            <IdeaInterview
+              ideaId={idea.id}
+              idea={idea}
+              opportunityCode={data.opportunity?.code ?? null}
+            />
           </div>
           <div className="min-w-0 max-w-[320px] flex-[1_1_280px] lg:sticky lg:top-0">
             <CaseSoFar ideaId={idea.id} data={interview.data} />

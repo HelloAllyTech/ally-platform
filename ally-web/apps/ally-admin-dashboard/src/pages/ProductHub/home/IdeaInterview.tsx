@@ -1,5 +1,6 @@
 import React, { useId, useState } from "react";
 
+import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
 import { InlineLoading } from "@ally-ui-mono/ui-shared";
@@ -20,8 +21,10 @@ import {
   useAnswerHeldQuestionMutation,
   useNotSureHeldQuestionMutation,
 } from "@api/productHubNeedsYou";
+import { useGetHubOpportunityQuery } from "@api/productHubRoadmap";
 
 import { interviewCopy as c, needsYouCopy } from "../copy";
+import { hubPath } from "../hubRoutes";
 import { useStartIdea } from "./IdeaParts";
 import { PassPanel } from "../needs-you/PassPanels";
 
@@ -479,15 +482,65 @@ const Lookups: React.FC<{ data: HubInterview }> = ({ data }) => {
   );
 };
 
+/**
+ * The end of the thread once the idea is an Opportunity: where it is on the Roadmap, who acts next
+ * (the viewer choosing its leader, someone else choosing, or who leads it) and one way through.
+ */
+const OpportunityClosing: React.FC<{ code: string }> = ({ code }) => {
+  const { data: o } = useGetHubOpportunityQuery(code);
+  const l = o?.leader;
+  const who = !l
+    ? null
+    : l.current
+      ? c.ledBy(l.current.name ?? "Someone")
+      : l.canChoose && !l.asBackup
+        ? c.youChooseLeader
+        : l.decider.name
+          ? c.theyChooseLeader(l.decider.name)
+          : c.someoneChoosesLeader;
+  return (
+    <section
+      data-testid="idea-opportunity-closing"
+      className="flex flex-col gap-3 border border-solid border-[#a7f0ba] bg-[#defbe6] px-5 py-4"
+    >
+      <div className="flex flex-col gap-1">
+        <p className="m-0 text-[16px] font-medium text-[#0e6027]">{c.nowOpportunity(code)}</p>
+        {who && <p className="m-0 text-sm text-typography-900">{who}</p>}
+      </div>
+      <Link
+        to={hubPath.opportunity(code)}
+        className="flex min-h-10 items-center self-start bg-primary-500 px-4 text-sm text-white no-underline hover:bg-primary-600"
+      >
+        {c.openOpportunity(code)}
+      </Link>
+    </section>
+  );
+};
+
 /** What happens after the conversation's last turn: the card, a pass running, or why it stopped. */
-const Next: React.FC<{ data: HubInterview }> = ({ data }) => {
+const Next: React.FC<{ data: HubInterview; opportunityCode?: string | null }> = ({
+  data,
+  opportunityCode,
+}) => {
   const [start, starting] = useStartHubInterviewMutation();
-  if (data.piece?.state === "locked")
+  // A needed section still to lock (an Opportunity has one only when someone added it).
+  const toCome = (data.pieces ?? []).filter(p => p.needed === true && p.state !== "locked");
+  if (
+    data.ideaState === "opportunity" &&
+    opportunityCode &&
+    !data.current &&
+    !data.working &&
+    toCome.length === 0
+  )
+    return <OpportunityClosing code={opportunityCode} />;
+  if (data.piece?.state === "locked") {
+    const next = toCome.find(p => p.id !== data.piece?.id)?.name;
     return (
       <p className="m-0 bg-[#defbe6] px-4 py-3 text-sm text-[#0e6027]">
-        {c.locked(data.piece.name)}
+        {next ? c.lockedNext(data.piece.name, next) : c.locked(data.piece.name)}
       </p>
     );
+  }
   if (data.current) return <QuestionCard ideaId={data.ideaId} card={data.current} />;
   // Every open check of this piece is out with the strategy owner: nothing to start again.
   const waitingOn = (data.conflicts ?? []).find(
@@ -578,7 +631,12 @@ const NotUnderWay: React.FC<{ data: HubInterview; idea?: HubIdea }> = ({ data, i
  * cards out with someone where they were asked, and the one waiting card last. Sent-back cards and
  * checks asked twice keep chunk 07's ways to answer or pass them.
  */
-export const IdeaInterview: React.FC<{ ideaId: string; idea?: HubIdea }> = ({ ideaId, idea }) => {
+export const IdeaInterview: React.FC<{
+  ideaId: string;
+  idea?: HubIdea;
+  /** Its Opportunity's code, while it is one: the thread ends with a card that links to it. */
+  opportunityCode?: string | null;
+}> = ({ ideaId, idea, opportunityCode }) => {
   const { data, isLoading } = useInterview(ideaId);
   if (isLoading) return <InlineLoading />;
   // An older ally-be has no interview route (404): the page shows the idea without it.
@@ -646,7 +704,7 @@ export const IdeaInterview: React.FC<{ ideaId: string; idea?: HubIdea }> = ({ id
       {underWay ? (
         <>
           <Stuck checks={locked ? [] : (data.stuck ?? [])} />
-          <Next data={data} />
+          <Next data={data} opportunityCode={opportunityCode} />
         </>
       ) : (
         <NotUnderWay data={data} idea={idea} />
