@@ -34,11 +34,17 @@ import {
   configField,
   isOutsideStaged,
 } from '../../assistant-copilot/config/config-fields';
+import {
+  ownerOnlyLoosen,
+  safetyWriteRule,
+} from '../../assistant-copilot/config/safety-write-rule';
+import { can } from '../../chatbot/access/chatbot-roles';
 import { Repository } from 'typeorm';
 import { BotPageService } from '../../chatbot/bot-page/bot-page.service';
 import { Chatbot } from '../../chatbot/entity/chatbot.entity';
 import { ChatbotDocument } from '../../chatbot/entity/chatbot-document.entity';
 import {
+  ChatbotCapability,
   ChatbotMemberRole,
   ChatbotStatus,
 } from '../../chatbot/enum/chatbot.enum';
@@ -118,7 +124,16 @@ export interface WorkingCopyContext {
   chatbot: Chatbot;
   /** The chatbot has gone live: the working copy waits for Apply (R3). */
   live: boolean;
+  /**
+   * The caller's roles on the chatbot, from the access check that loaded it. Good Bots phase 1: a
+   * hand edit and Apply run the owner rule on them; none (a context built elsewhere) is no owner.
+   */
+  roles?: readonly ChatbotMemberRole[];
 }
+
+/** The caller holds the owner's capability on the chatbot (never assumed without roles). */
+const isOwner = (ctx: WorkingCopyContext): boolean =>
+  can(ctx.roles ?? [], ChatbotCapability.MANAGE_PEOPLE);
 
 /**
  * Stage 3, the working copy (plan section 3 "Config model"). Every chatbot has a working copy (its
@@ -176,8 +191,13 @@ export class WorkingCopyService {
     if (!draft?.chatbotId || draft.status === BotDraftStatus.ABANDONED) {
       throw new NotFoundException('That good bot was not found.');
     }
-    const { chatbot } = await this.access.assert(draft.chatbotId, role);
-    return { draft, chatbot, live: WorkingCopyService.isLive(draft, chatbot) };
+    const { chatbot, roles } = await this.access.assert(draft.chatbotId, role);
+    return {
+      draft,
+      chatbot,
+      live: WorkingCopyService.isLive(draft, chatbot),
+      roles,
+    };
   }
 
   /** A chatbot's working copy, created from the live chatbot when it has none yet. */
@@ -185,7 +205,7 @@ export class WorkingCopyService {
     chatbotId: string,
     role = ChatbotMemberRole.EDITOR,
   ): Promise<WorkingCopyContext> {
-    const { chatbot } = await this.access.assert(chatbotId, role);
+    const { chatbot, roles } = await this.access.assert(chatbotId, role);
     let draft = await this.drafts.findWorkingCopy(chatbotId);
     if (!draft) {
       const live = await this.liveValues(chatbot, null);
@@ -195,7 +215,12 @@ export class WorkingCopyService {
         baseOf(live),
       );
     }
-    return { draft, chatbot, live: WorkingCopyService.isLive(draft, chatbot) };
+    return {
+      draft,
+      chatbot,
+      live: WorkingCopyService.isLive(draft, chatbot),
+      roles,
+    };
   }
 
   // ── reading ────────────────────────────────────────────────────────────
@@ -387,9 +412,18 @@ export class WorkingCopyService {
     value: unknown,
     version: string,
     actor: BotDraftActor = BotDraftActor.OWNER,
-    // Book plan P6: a "Discard" from the Waiting panel puts the live value back and records its
-    // own History line, so this edit must not add a second one.
-    options: { record?: boolean } = {},
+    options: {
+      // Book plan P6: a "Discard" from the Waiting panel puts the live value back and records its
+      // own History line, so this edit must not add a second one.
+      record?: boolean;
+      /**
+       * Good Bots phase 1: a person's hand edit of one field (`PATCH bot-drafts/:id/fields/:field`)
+       * runs the owner rule on the caller's roles, against the working value it replaces: loosening
+       * a safety rule is an owner's. Settings → Safety rules checks each change itself first, and
+       * Discard puts back what people already get, so neither asks for it.
+       */
+      ownerRule?: boolean;
+    } = {},
   ) {
     if (!isEditableField(field)) {
       throw new BadRequestException({
@@ -403,6 +437,7 @@ export class WorkingCopyService {
     for (let attempt = 0; ; attempt++) {
       const current = draft.draftConfig[field as keyof BotDraft];
       const currentVersion = fieldVersion(current);
+      if (options.ownerRule) this.assertOwnerRule(ctx, field, current, value);
       if (currentVersion !== version) {
         throw new ConflictException({
           errorCode: 'stale_field',
@@ -471,6 +506,37 @@ export class WorkingCopyService {
         if (!stale || attempt >= EDIT_RETRIES) throw error;
         draft = (await this.drafts.findById(draft.id)) ?? draft;
       }
+    }
+  }
+
+  /**
+   * The owner rule on a hand edit (Good Bots phase 1): 403 `owner_only_loosen` when someone who
+   * isn't an owner loosens a safety field. No field edited here asks first; one that did would be
+   * refused too (a hand edit has no confirm step).
+   */
+  private assertOwnerRule(
+    ctx: WorkingCopyContext,
+    field: string,
+    current: unknown,
+    value: unknown,
+  ): void {
+    const def = configField(field);
+    if (!def) return;
+    const rule = safetyWriteRule({
+      field: def,
+      live: ctx.live,
+      isOwner: isOwner(ctx),
+      current,
+      next: value,
+      actor: ChangeActor.PERSON,
+    });
+    if (rule === 'owner_only_loosen') throw ownerOnlyLoosen(field);
+    if (rule === 'confirm_required') {
+      throw new ConflictException({
+        errorCode: 'confirm_required',
+        message: `Changing ${def.label.toLowerCase()} needs your confirmation.`,
+        details: { field },
+      });
     }
   }
 
@@ -724,16 +790,34 @@ export class WorkingCopyService {
     }
     const synced = await this.sync(ctx);
     let draft = synced.draft;
-    const changes = (await this.diff(draft, synced.live, synced)).filter(
-      (c) => !only?.length || only.includes(c.field),
-    );
+    const all = await this.diff(draft, synced.live, synced);
+    const chosen = all.filter((c) => !only?.length || only.includes(c.field));
+    // Good Bots phase 1: each change is checked for the person pressing Apply, against what people
+    // get now. A loosening (a safety rule switched off, say) stays waiting for an owner.
+    const notApplied: { field: string; errorCode: string }[] = [];
+    const changes = chosen.filter((change) => {
+      const def = configField(change.field);
+      const rule = def
+        ? safetyWriteRule({
+            field: def,
+            live: ctx.live,
+            isOwner: isOwner(ctx),
+            current: change.live,
+            next: change.working,
+            actor: ChangeActor.PERSON,
+            confirmedBy: 'apply',
+          })
+        : null;
+      if (rule) notApplied.push({ field: change.field, errorCode: rule });
+      return !rule;
+    });
     if (!changes.length) {
       return {
         applied: [] as string[],
-        notApplied: [] as { field: string; errorCode: string }[],
+        notApplied,
         warnings: [] as { field: string; message: string }[],
         liveVersion: fieldVersion(synced.live),
-        pending: [] as PendingChange[],
+        pending: notApplied.length ? all : ([] as PendingChange[]),
       };
     }
 
@@ -775,7 +859,6 @@ export class WorkingCopyService {
     const hasCredits = this.credits
       ? await this.credits.creditsAvailable(builder)
       : true;
-    const notApplied: { field: string; errorCode: string }[] = [];
     let toApply = changes;
     if (!hasCredits) {
       toApply = changes.filter((c) => !c.safetyRelevant);

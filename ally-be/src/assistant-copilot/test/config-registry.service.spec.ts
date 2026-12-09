@@ -771,86 +771,36 @@ describe('ConfigRegistryService: who may loosen safety, and who confirms', () =>
   });
 
   describe('Apply', () => {
-    const at = '2026-12-09T00:00:00.000Z';
-    const noRules = { overrides: {}, added: [] };
-    const ruleOff = {
-      overrides: {
-        r1: { state: 'off', reason: 'Not needed for us', at, by: 1 },
-      },
-      added: [],
-    };
-    const ruleStricter = {
-      overrides: {
-        r1: { state: 'tightened', tightenId: null, text: 'x', at, by: 1 },
-      },
-      added: [],
-    };
-
-    /** An owner's rule change and a tone change, both waiting to go live. */
-    function waiting(roles: ChatbotMemberRole[], rules: unknown) {
-      const t = setup({ live: true, roles });
-      t.draftConfig.packRules = rules;
-      t.draftConfig.tone = 'formal';
-      for (const [id, field, before, after] of [
-        ['w1', 'packRules', noRules, rules],
-        ['w2', 'tone', 'warm', 'formal'],
+    // The working copy's Apply runs the owner rule on its own fields (tested with the working
+    // copy); the registry hands it the roles of the person who pressed Apply here.
+    it('hands the presser’s roles to the working copy’s Apply and reports what it held back', async () => {
+      const t = setup({ live: true, roles: [EDITOR] });
+      for (const [id, field] of [
+        ['w1', 'packRules'],
+        ['w2', 'tone'],
       ] as const) {
         t.events.push({
           id,
           at: new Date(),
           area: ChangeArea.SETTING,
           field,
-          before,
-          after,
           state: ChangeState.WAITING,
         });
       }
-      t.workingCopy.pending.mockResolvedValue({
-        live: true,
-        changes: [
-          { field: 'packRules', live: noRules, working: rules },
-          { field: 'tone', live: 'warm', working: 'formal' },
-        ],
+      t.workingCopy.apply.mockResolvedValueOnce({
+        applied: ['tone'],
+        notApplied: [{ field: 'packRules', errorCode: 'owner_only_loosen' }],
+        warnings: [],
       } as never);
-      return t;
-    }
-
-    it('leaves a loosening waiting for an owner when an editor presses Apply', async () => {
-      const t = waiting([EDITOR], ruleOff);
       const result = await t.service.applyWaiting('bot', 6);
-      expect(t.workingCopy.apply).toHaveBeenCalledWith(expect.anything(), [
-        'tone',
-      ]);
-      expect(result.applied).toEqual(['tone']);
-      expect(result.notApplied).toEqual([
-        { field: 'packRules', errorCode: 'owner_only_loosen' },
-      ]);
-    });
-
-    it('applies nothing, rather than everything, when the loosening is all that waits', async () => {
-      const t = waiting([EDITOR], ruleOff);
-      const result = await t.service.applyWaiting('bot', 6, ['w1']);
-      expect(t.workingCopy.apply).not.toHaveBeenCalled();
+      expect(t.workingCopy.apply).toHaveBeenCalledWith(
+        expect.objectContaining({ roles: [EDITOR] }),
+        ['tone', 'packRules'],
+      );
       expect(result).toMatchObject({
-        applied: [],
+        applied: ['tone'],
         notApplied: [{ field: 'packRules', errorCode: 'owner_only_loosen' }],
       });
-    });
-
-    it('applies an owner’s click on a loosening, and an editor’s on a tightening', async () => {
-      const owner = waiting([OWNER], ruleOff);
-      const byOwner = await owner.service.applyWaiting('bot', 5);
-      expect(byOwner.notApplied).toEqual([]);
-      expect(owner.workingCopy.apply.mock.calls[0][1]).toEqual(
-        expect.arrayContaining(['packRules', 'tone']),
-      );
-
-      const editor = waiting([EDITOR], ruleStricter);
-      const byEditor = await editor.service.applyWaiting('bot', 6);
-      expect(byEditor.notApplied).toEqual([]);
-      expect(editor.workingCopy.apply.mock.calls[0][1]).toEqual(
-        expect.arrayContaining(['packRules', 'tone']),
-      );
     });
   });
 });

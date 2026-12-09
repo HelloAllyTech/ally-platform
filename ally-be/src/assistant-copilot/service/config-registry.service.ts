@@ -30,8 +30,6 @@ import {
   ChatbotCapability,
 } from 'src/chatbot/enum/chatbot.enum';
 import { can } from 'src/chatbot/access/chatbot-roles';
-import { loosensSafetySetting } from 'src/chatbot/safety/safety-settings';
-import { loosensPackRules } from 'src/bot-draft/safety-pack/owner-rules';
 import { ChatbotAccessService } from 'src/chatbot/service/chatbot-access.service';
 import { ChatbotService } from 'src/chatbot/service/chatbot.service';
 import { ChatbotSettingsService } from 'src/chatbot/service/chatbot-settings.service';
@@ -55,6 +53,12 @@ import {
   isStagedField,
   needsConfirm,
 } from '../config/config-fields';
+import {
+  CallerConfirmation,
+  ConfirmedBy,
+  ownerOnlyLoosen,
+  safetyWriteRule,
+} from '../config/safety-write-rule';
 import {
   ChangeEventService,
   knowledgeUndoable,
@@ -95,26 +99,13 @@ export interface ConfigSnapshot {
   fields: ConfigFieldView[];
 }
 
-/**
- * The click that counts as a person's yes to a confirm-first field (C6; Good Bots phase 1, safety
- * fix 3). Only a person confirms: a write whose actor is the copilot is never confirmed, whatever
- * it passes. Recorded on the change's History row (`detail.confirmedBy`).
- * - `confirm_card`: Confirm on the copilot's confirm card.
- * - `form`: the workspace form's own confirm step.
- * - `undo` / `restore`: Undo or "Restore this version" in the History, on a row that shows the
- *   value it puts back. Set only by this service.
- * - `apply`: Apply in the Waiting panel, on a list that shows each waiting change. Set only by
- *   this service.
- */
-export type ConfirmedBy =
-  | 'confirm_card'
-  | 'form'
-  | 'undo'
-  | 'restore'
-  | 'apply';
-
-/** The confirmations a caller outside the registry may pass to `write`. */
-export type CallerConfirmation = Extract<ConfirmedBy, 'confirm_card' | 'form'>;
+export {
+  type CallerConfirmation,
+  type ConfirmedBy,
+  OWNER_ONLY_LOOSEN_MESSAGE,
+  loosensSafety,
+  safetyWriteRule,
+} from '../config/safety-write-rule';
 
 export interface ConfigWriteOptions {
   actor: ChangeActor;
@@ -140,72 +131,6 @@ export interface ConfigWriteOptions {
 type RegistryWriteOptions = Omit<ConfigWriteOptions, 'confirmedBy'> & {
   confirmedBy?: ConfirmedBy | null;
 };
-
-/** COPY: the refusal when someone who isn't an owner would loosen a safety setting. */
-export const OWNER_ONLY_LOOSEN_MESSAGE =
-  'Only an owner of this good bot can loosen a safety setting.';
-
-/**
- * Whether writing `next` over `current` (the value people get now) loosens a safety setting, which
- * only an owner may do. The same judgement as the settings screen (`loosensSafetySetting`: an
- * adults-only audience, keeping chats longer, waiting longer before "no one is available", letting
- * a flagged chat resume, digesting alerts) and Settings → Safety rules (`loosensPackRules`).
- * Tightening is open to anyone who can build.
- */
-export function loosensSafety(
-  field: ConfigFieldDef,
-  current: unknown,
-  next: unknown,
-): boolean {
-  switch (field.source) {
-    case 'settings':
-      // Per key, with every default filled on both sides: the other keys never differ.
-      return loosensSafetySetting(
-        { [field.key]: current } as never,
-        { [field.key]: next } as never,
-      );
-    case 'working_copy':
-      return field.key === 'packRules' && loosensPackRules(current, next);
-    default:
-      return false;
-  }
-}
-
-/**
- * The owner rule and the confirm rule, decided in one place for every path that changes a field
- * (Good Bots phase 1, safety fix 3): the copilot's write tool, confirm cards, the form, Undo,
- * Restore and template upgrades through `write`, and Apply for each waiting change. A loosening by
- * someone who isn't an owner is refused before any confirm is asked for, so the copilot never shows
- * a card that could not be confirmed.
- */
-export function safetyWriteRule(input: {
-  field: ConfigFieldDef;
-  /** The assistant is live. */
-  live: boolean;
-  isOwner: boolean;
-  /** The value people get now. */
-  current: unknown;
-  next: unknown;
-  actor: ChangeActor;
-  confirmedBy?: ConfirmedBy | null;
-}): 'owner_only_loosen' | 'confirm_required' | null {
-  if (!input.isOwner && loosensSafety(input.field, input.current, input.next)) {
-    return 'owner_only_loosen';
-  }
-  const confirmed =
-    input.actor === ChangeActor.PERSON && Boolean(input.confirmedBy);
-  if (needsConfirm(input.field, input.live) && !confirmed) {
-    return 'confirm_required';
-  }
-  return null;
-}
-
-const ownerOnlyLoosen = (field: ConfigFieldDef) =>
-  new ForbiddenException({
-    errorCode: 'owner_only_loosen',
-    message: OWNER_ONLY_LOOSEN_MESSAGE,
-    details: { field: field.name },
-  });
 
 export interface ConfigWriteResult {
   event: AssistantChangeEvent;
@@ -394,7 +319,7 @@ export class ConfigRegistryService {
       actor: options.actor,
       confirmedBy: options.confirmedBy,
     });
-    if (rule === 'owner_only_loosen') throw ownerOnlyLoosen(field);
+    if (rule === 'owner_only_loosen') throw ownerOnlyLoosen(field.name);
     if (rule === 'confirm_required') {
       throw new ConfirmRequired(field, before, parsed, ctx.live);
     }
@@ -866,44 +791,21 @@ export class ConfigRegistryService {
     let warnings: { field: string; message: string }[] = [];
 
     const ctx = await this.workingCopy.forChatbot(chatbotId);
-    const staged = [
-      ...new Map(
+    const workingFields = [
+      ...new Set(
         rows
           .map((row) => (row.field ? configField(row.field) : null))
           .filter((def): def is ConfigFieldDef => !!def && isStagedField(def))
-          .map((def) => [def.key, def] as const),
-      ).values(),
+          .map((def) => def.key),
+      ),
     ];
-    // Good Bots phase 1: a waiting change reaches people only if the person pressing Apply could
-    // have made it. A loosening (an owner's rule change, say) stays waiting for an owner.
-    const pending =
-      staged.length && ctx.live && !isAuthor
-        ? await this.workingCopy.pending(ctx)
-        : null;
-    const workingFields: string[] = [];
-    for (const def of staged) {
-      const change = pending?.changes.find((c) => c.field === def.key);
-      const rule = change
-        ? safetyWriteRule({
-            field: def,
-            live: ctx.live,
-            isOwner: isAuthor,
-            current: change.live,
-            next: change.working,
-            actor: ChangeActor.PERSON,
-            confirmedBy: 'apply',
-          })
-        : null;
-      if (rule) notApplied.push({ field: def.key, errorCode: rule });
-      else workingFields.push(def.key);
-    }
-    // Never an empty list: the working copy's Apply reads that as "everything".
     if (workingFields.length && ctx.live) {
-      // Reading what is pending brings the working copy in step with the live row: read it again.
-      const applyCtx = pending
-        ? await this.workingCopy.forChatbot(chatbotId)
-        : ctx;
-      const result = await this.workingCopy.apply(applyCtx, workingFields);
+      // The working copy's Apply runs the owner rule on each change for the person pressing it
+      // (Good Bots phase 1): a loosening stays waiting for an owner, in `notApplied`.
+      const result = await this.workingCopy.apply(
+        { ...ctx, roles },
+        workingFields,
+      );
       applied.push(...result.applied);
       notApplied.push(...result.notApplied);
       warnings = result.warnings;
