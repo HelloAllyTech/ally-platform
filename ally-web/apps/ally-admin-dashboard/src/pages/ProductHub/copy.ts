@@ -31,6 +31,8 @@ export const hubCopy = {
     passedThis: (name: string) => `${name} passed this to you`,
     needsSummary: (n: number) => (n === 1 ? "1 only you can answer" : `${n} only you can answer`),
     needsTabs: { all: "All", questions: "Questions", decisions: "Decisions", updates: "Updates" },
+    /** The kind line above a queue row's text (chunk 10d: rows wrap, the kind sits on top). */
+    needsKind: { questions: "Question", decisions: "Decision", updates: "Update" },
     needsNone: {
       all: "Nothing is waiting on you.",
       questions: "No questions are waiting on you.",

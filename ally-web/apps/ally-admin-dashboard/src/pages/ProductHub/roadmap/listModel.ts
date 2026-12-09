@@ -80,7 +80,7 @@ export const stageOf = (o: Pick<HubOpportunityRow, "stage">): HubStage => o.stag
 const oppStage = (o: HubOpportunityRow, me: number | null): ListRow["stage"] => {
   const stage = stageOf(o);
   if (o.status === "revisiting") return { label: c.revisiting(o.code), tone: "yellow" };
-  if (stage === "released") return { label: c.stageTag(o.code, stage), tone: "green" };
+  if (stage === "released") return { label: c.stageTag(o.code, stage), tone: "grey" };
   if (stage === "not_pursuing" || stage === "archived") {
     return { label: c.stageTag(o.code, stage), tone: "grey" };
   }

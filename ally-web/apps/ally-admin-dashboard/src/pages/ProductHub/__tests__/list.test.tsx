@@ -285,6 +285,40 @@ describe("The Roadmap list", () => {
     expect(titles()).toEqual(["Quiz export", "Bulk upload"]);
   });
 
+  it("wraps a long title to three lines, and tags a released import in grey", () => {
+    // Chunk 10d: titles wrap instead of cutting off; the tag and meta sit on their own line.
+    const long =
+      "Ship coaching rubric presets for the most common competencies so managers stop hand-building the same rubric for every scenario they run";
+    api.ideas.current = [
+      idea({
+        id: "i-rel",
+        state: "opportunity",
+        title: long,
+        fromOldRoadmap: { code: "OPP-0004" },
+      }),
+    ];
+    api.feed.current = [
+      opp({
+        code: "OPP-0004",
+        ideaId: "i-rel",
+        title: long,
+        status: "settled",
+        stage: "released",
+        imported: true,
+      }),
+    ];
+    window.localStorage.setItem("productHub.listView.1", "released");
+    show();
+    const title = screen.getByTestId("hub-list-title");
+    expect(title.className).toContain("line-clamp-3");
+    expect(title.className).not.toContain("truncate");
+    expect(title.getAttribute("title")).toBe(long);
+    const tag = screen.getByTestId("hub-list-stage");
+    expect(tag.textContent).toBe("OPP-0004 · Released");
+    expect(tag.className).toContain("bg-[#e0e0e0]");
+    expect(tag.parentElement!.className).toContain("flex-wrap");
+  });
+
   it("marks the open row, an Opportunity's interview included", () => {
     show("/product-hub/ideas/i-opp");
     const rows = screen.getAllByTestId("hub-list-row");

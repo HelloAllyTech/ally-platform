@@ -207,14 +207,21 @@ export const NeedsQueue: React.FC<{ onNavigate?: () => void }> = ({ onNavigate }
               >
                 {r.badge}
               </span>
+              {/* Chunk 10d: kind above, the text wraps to three lines (then "…", full on
+                  hover), and the idea or Opportunity below, wrapping too. */}
               <span className="min-w-0 flex-1">
+                <span className="block text-xs text-[#6f6f6f]" data-testid="needs-row-kind">
+                  {p.needsKind[r.kind]}
+                </span>
                 <span
-                  className={`block truncate text-[14px] leading-5 ${r.bold ? "font-semibold" : "font-normal"}`}
+                  className={`line-clamp-3 break-words text-[14px] leading-5 ${r.bold ? "font-semibold" : "font-normal"}`}
+                  title={r.title}
+                  data-testid="needs-row-title"
                 >
                   {r.title}
                 </span>
                 {r.sub && (
-                  <span className="block truncate text-xs text-typography-700">{r.sub}</span>
+                  <span className="block break-words text-xs text-typography-700">{r.sub}</span>
                 )}
               </span>
               <span className="whitespace-nowrap text-xs text-[#6f6f6f]">{r.age}</span>

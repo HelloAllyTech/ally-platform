@@ -77,26 +77,31 @@ const Row: React.FC<{
         data-flash={flash || undefined}
         className={`block border-0 border-l-[3px] border-solid py-2.5 pl-[13px] pr-3.5 text-typography-900 no-underline transition-colors duration-700 ${bg}`}
       >
-        <span className="flex items-center gap-2">
-          <span className="min-w-0 flex-1 truncate text-sm font-medium" title={row.title}>
+        {/* Chunk 10d: the title wraps to three lines and only then ends in "…"; full on hover. */}
+        <span className="flex items-start gap-2">
+          <span
+            className="line-clamp-3 min-w-0 flex-1 break-words text-sm font-medium"
+            title={row.title}
+            data-testid="hub-list-title"
+          >
             {row.title}
           </span>
           {row.waiting && (
             <span
               role="img"
               aria-label={c.waitingDot}
-              className="size-2 shrink-0 rounded-full bg-[#da1e28]"
+              className="mt-1.5 size-2 shrink-0 rounded-full bg-[#da1e28]"
             />
           )}
         </span>
-        <span className="mt-1 flex items-center gap-1.5 overflow-hidden whitespace-nowrap">
+        <span className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
           <span
             data-testid="hub-list-stage"
             className={`whitespace-nowrap px-1.5 py-px text-xs ${tone[row.stage.tone]}`}
           >
             {row.stage.label}
           </span>
-          {row.meta && <span className="truncate text-xs text-typography-700">{row.meta}</span>}
+          {row.meta && <span className="text-xs text-typography-700">{row.meta}</span>}
         </span>
       </Link>
     </li>
