@@ -154,6 +154,17 @@ const WORDS =
   'Trainers keep asking how to get quiz scores out for their funder reports. They screenshot it.';
 
 describe('CaptureService', () => {
+  it("lists each idea with its latest activity, for the Roadmap list's order (chunk 10d)", async () => {
+    const { service, store } = setup();
+    await service.capture(ME, { words: WORDS });
+    const [plain] = await service.list(ME, {});
+    // No question yet: its last change is its activity.
+    expect(plain.activityAt).toEqual(store.rows[0].updatedAt);
+    const answered = new Date('2026-12-09T11:00:00Z');
+    store.rows[0].activityAt = answered;
+    expect((await service.list(ME, {}))[0].activityAt).toEqual(answered);
+  });
+
   it("shows an imported idea the old item's full title when the import shortened it (chunk 10d)", async () => {
     const full = `${'Coaching rubric presets for the most common competencies '.repeat(3)}so managers stop hand-building rubrics`;
     const { service, store } = setup();

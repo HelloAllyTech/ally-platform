@@ -31,6 +31,8 @@ export interface HubIdea {
   fromOldRoadmap?: { code: string } | null;
   createdAt: string;
   updatedAt: string;
+  /** Latest activity, a question asked or answered included: the Roadmap list's order (chunk 10d). */
+  activityAt?: string;
 }
 
 export interface HubSimilar {

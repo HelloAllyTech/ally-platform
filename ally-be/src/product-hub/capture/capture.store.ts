@@ -20,6 +20,8 @@ export interface IdeaRow {
   oldRoadmapCode?: string | null;
   createdAt: Date;
   updatedAt: Date;
+  /** The list read only: its latest activity, a question asked or answered included (chunk 10d). */
+  activityAt?: Date;
 }
 
 export interface SimilarRow {
@@ -198,7 +200,10 @@ export class CaptureStore implements CaptureStorePort {
 
   async listOwn(userId: number, state: IdeaState | null): Promise<IdeaRow[]> {
     return this.dataSource.query(
-      `SELECT ${IDEA_COLUMNS} FROM "product_hub_ideas"
+      `SELECT ${IDEA_COLUMNS},
+              GREATEST("createdAt", "updatedAt", (SELECT MAX(GREATEST(q."createdAt", COALESCE(q."answeredAt", q."createdAt")))
+                 FROM "product_hub_interview_questions" q WHERE q."ideaId" = "product_hub_ideas"."id")) AS "activityAt"
+         FROM "product_hub_ideas"
         WHERE "ownerUserId" = $1 AND ($2::text IS NULL OR "state" = $2)
           AND "archivedAt" IS NULL
         ORDER BY "createdAt" DESC LIMIT $3`,

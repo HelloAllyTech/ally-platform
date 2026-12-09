@@ -113,6 +113,8 @@ export interface FeedRow extends LifecycleColumns {
   imported: boolean;
   becameAt: Date;
   updatedAt: Date;
+  /** Its latest activity: became one, a stage or leader change, a question asked or answered (chunk 10d). */
+  activityAt?: Date;
   needed: number;
   locked: number;
 }
@@ -395,6 +397,9 @@ export class OpportunityStore implements OpportunityStorePort {
               COALESCE(o."code" = i."oldRoadmapCode", false) AS "imported",
               ${LIFECYCLE_COLUMNS},
               GREATEST(o."updatedAt", o."lockedAt") AS "updatedAt",
+              GREATEST(o."becameAt", o."updatedAt", o."lockedAt", o."leaderChosenAt",
+                       (SELECT MAX(GREATEST(q."createdAt", COALESCE(q."answeredAt", q."createdAt")))
+                 FROM "product_hub_interview_questions" q WHERE q."ideaId" = o."ideaId")) AS "activityAt",
               COALESCE(p."needed", 0)::int AS "needed", COALESCE(p."locked", 0)::int AS "locked"
          FROM "product_hub_opportunities" o
          JOIN "product_hub_ideas" i ON i."id" = o."ideaId" AND i."archivedAt" IS NULL

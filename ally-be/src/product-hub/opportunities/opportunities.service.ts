@@ -168,6 +168,8 @@ export class OpportunitiesService {
         size: o ? o.size : (r.size ?? null),
         becameAt: r.becameAt,
         updatedAt: r.updatedAt,
+        /** The Roadmap list's order (chunk 10d): newest activity first. */
+        activityAt: r.activityAt ?? r.updatedAt,
       };
     });
     const byStage = Object.fromEntries(

@@ -58,6 +58,8 @@ export interface IdeaView {
   fromOldRoadmap: { code: string } | null;
   createdAt: Date;
   updatedAt: Date;
+  /** Latest activity, for the Roadmap list's order (chunk 10d). */
+  activityAt: Date;
 }
 
 export interface SimilarView {
@@ -485,6 +487,7 @@ export class CaptureService {
       fromOldRoadmap: row.oldRoadmapCode ? { code: row.oldRoadmapCode } : null,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
+      activityAt: row.activityAt ?? row.updatedAt,
     };
   }
 }

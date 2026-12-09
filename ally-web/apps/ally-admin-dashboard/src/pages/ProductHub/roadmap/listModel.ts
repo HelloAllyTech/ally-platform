@@ -59,6 +59,10 @@ export interface ListRow {
   meta: string;
   waiting: boolean;
   code: string | null;
+  /** Released, Not pursuing, Archived or Closed: listed after every active row (chunk 10d). */
+  finished: boolean;
+  /** Its latest activity, in ms: the order within active rows and within finished ones. */
+  activity: number;
 }
 
 export interface ListSources {
@@ -90,6 +94,12 @@ const oppStage = (o: HubOpportunityRow, me: number | null): ListRow["stage"] => 
   return { label: c.ledBy(o.code, o.leader.name), tone: "teal" };
 };
 
+/** An ISO time in ms; 0 when missing, so an older ally-be's rows keep their feed order. */
+const ms = (...times: (string | null | undefined)[]) =>
+  Math.max(0, ...times.map(t => (t ? Date.parse(t) || 0 : 0)));
+
+const FINISHED: HubStage[] = ["released", "not_pursuing", "archived"];
+
 const join = (parts: (string | null | undefined)[]) => parts.filter(Boolean).join(" · ");
 
 /** Builds every view's rows at once: the field's menu shows each one's count. */
@@ -116,6 +126,8 @@ export const buildViews = (s: ListSources): Record<ListView, ListRow[]> => {
         : join([o.type, raisedByMe || !o.owner ? null : c.raisedBy(o.owner.name)]),
       waiting: !!o.youChoose || (!!o.ideaId && waitingIdeas.has(o.ideaId)),
       code: o.code,
+      finished: FINISHED.includes(stageOf(o)),
+      activity: ms(o.activityAt, o.updatedAt, o.becameAt),
     };
   };
 
@@ -140,6 +152,8 @@ export const buildViews = (s: ListSources): Record<ListView, ListRow[]> => {
       ]),
       waiting: waitingIdeas.has(i.id),
       code: null,
+      finished: i.state === "closed",
+      activity: ms(i.activityAt, i.updatedAt, i.createdAt),
     };
   };
 
@@ -154,19 +168,20 @@ export const buildViews = (s: ListSources): Record<ListView, ListRow[]> => {
     meta: c.raisedBy(owner),
     waiting: true,
     code: null,
+    finished: false,
+    activity: 0,
   });
 
-  // Waiting first, then Opportunities, then ideas by how far along they are; newest first within.
-  const rank = (r: ListRow) => {
-    if (r.waiting) return 0;
-    if (r.code) return 1;
-    if (r.stage.tone === "blue") return 2;
-    return r.stage.label === c.notStarted ? 3 : 4;
-  };
+  // Chunk 10d: active rows by latest activity, newest first, so a just-captured idea leads; then
+  // the finished ones (Released, Not pursuing, Archived, Closed), newest first. A waiting row keeps
+  // its red dot but doesn't jump the order. Ties keep the order they came in.
   const ordered = (rows: ListRow[]) =>
     rows
       .map((r, i) => ({ r, i }))
-      .sort((a, b) => rank(a.r) - rank(b.r) || a.i - b.i)
+      .sort(
+        (a, b) =>
+          Number(a.r.finished) - Number(b.r.finished) || b.r.activity - a.r.activity || a.i - b.i,
+      )
       .map(x => x.r);
 
   const ledByMe = s.feed.filter(o => s.me !== null && o.leader?.userId === s.me);
@@ -174,7 +189,7 @@ export const buildViews = (s: ListSources): Record<ListView, ListRow[]> => {
     ...s.ideas.map(ideaRow),
     ...ledByMe.filter(o => !o.ideaId || !mineIds.has(o.ideaId)).map(o => oppRow(o, false)),
   ]);
-  const everyone = s.feed.map(o => oppRow(o, true));
+  const everyone = ordered(s.feed.map(o => oppRow(o, true)));
   const seen = new Set<string>();
   const waiting = [
     ...mine.filter(r => r.waiting),
@@ -187,7 +202,7 @@ export const buildViews = (s: ListSources): Record<ListView, ListRow[]> => {
   return {
     mine,
     waiting,
-    ledByMe: ledByMe.map(o => oppRow(o, false)),
+    ledByMe: ordered(ledByMe.map(o => oppRow(o, false))),
     // As the old Roadmap: All leaves out Archived, which has its own view.
     all: everyone.filter(r => r.hubStage !== "archived"),
     needsLeader: everyone.filter(r => r.stage.tone === "red"),
@@ -197,7 +212,7 @@ export const buildViews = (s: ListSources): Record<ListView, ListRow[]> => {
     notPursuing: inStage("not_pursuing"),
     archived: inStage("archived"),
     // Closed ideas are never another person's: only mine.
-    closed: s.ideas.filter(i => i.state === "closed").map(ideaRow),
+    closed: ordered(s.ideas.filter(i => i.state === "closed").map(ideaRow)),
   };
 };
 

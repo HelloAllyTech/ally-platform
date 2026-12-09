@@ -49,6 +49,8 @@ export interface HubOpportunityRow {
   size?: string | null;
   becameAt: string;
   updatedAt: string;
+  /** Latest activity: became one, a stage or leader change, a question asked or answered (chunk 10d). */
+  activityAt?: string;
 }
 
 export interface HubRoadmap {

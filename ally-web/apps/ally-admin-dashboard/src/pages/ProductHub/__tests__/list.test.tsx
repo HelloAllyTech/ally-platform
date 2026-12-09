@@ -346,4 +346,72 @@ describe("The Roadmap list", () => {
     expect(screen.getByTestId("hub-list-row").getAttribute("data-flash")).toBeNull();
     vi.useRealTimers();
   });
+  describe("order (chunk 10d): active by latest activity, then finished", () => {
+    it("puts a just-captured idea first in Mine, above every Opportunity", () => {
+      api.ideas.current = [
+        idea({
+          id: "i-new",
+          title: "Just captured",
+          createdAt: "2026-12-09T10:00:00Z",
+          updatedAt: "2026-12-09T10:00:00Z",
+          activityAt: "2026-12-09T10:00:00Z",
+        }),
+        idea({ id: "i-opp", state: "opportunity", title: "Quiz export" }),
+      ];
+      api.feed.current = [opp({ youChoose: true, activityAt: "2026-12-09T09:00:00Z" })];
+      show();
+      expect(titles()[0]).toBe("Just captured");
+      // The waiting row keeps its dot, but doesn't jump the order.
+      expect(titles()[1]).toBe("Quiz export");
+      expect(screen.getAllByRole("img", { name: /waiting/i })).toHaveLength(1);
+    });
+
+    it("sorts a released import below every active row, however recent", () => {
+      api.ideas.current = [
+        idea({ id: "i-old", title: "Old idea", activityAt: "2026-01-01T00:00:00Z" }),
+        idea({ id: "i-rel", state: "opportunity", title: "Shipped import" }),
+      ];
+      api.feed.current = [
+        opp({
+          code: "OPP-0004",
+          ideaId: "i-rel",
+          title: "Shipped import",
+          stage: "released",
+          imported: true,
+          activityAt: "2026-12-09T12:00:00Z",
+        }),
+      ];
+      show();
+      expect(titles()).toEqual(["Old idea", "Shipped import"]);
+    });
+
+    it("moves an older idea up when it gets an answer", () => {
+      api.ideas.current = [
+        idea({
+          id: "i-a",
+          title: "Newer idea",
+          createdAt: "2026-12-05T00:00:00Z",
+          activityAt: "2026-12-05T00:00:00Z",
+        }),
+        idea({
+          id: "i-b",
+          state: "in_interview",
+          title: "Older idea",
+          createdAt: "2026-11-01T00:00:00Z",
+          activityAt: "2026-11-01T00:00:00Z",
+        }),
+      ];
+      api.feed.current = [];
+      const { unmount } = show();
+      expect(titles()).toEqual(["Newer idea", "Older idea"]);
+      unmount();
+      // Its interview just took an answer: the list reads the idea's new activity time.
+      api.ideas.current = [
+        api.ideas.current[0],
+        { ...api.ideas.current[1], activityAt: "2026-12-09T11:00:00Z" },
+      ];
+      show();
+      expect(titles()).toEqual(["Older idea", "Newer idea"]);
+    });
+  });
 });
