@@ -4,6 +4,8 @@ import { Link, useLocation, useSearchParams } from "react-router-dom";
 
 import {
   type HubHeldBetDecision,
+  type HubLeaderDecision,
+  type HubNeedsYou,
   type HubNeedsYouItem,
   type HubUpdate,
   useGetHubNeedsYouQuery,
@@ -31,6 +33,39 @@ export const isDecision = (u: HubUpdate): boolean => u.kind === "choose_leader";
  */
 export const decisionCode = (u: HubUpdate): string | null =>
   u.opportunityCode ?? /\bOPP-\d+\b/.exec(u.text.replace(/"[^"]*"/g, '""'))?.[0] ?? null;
+
+/** A leader choice waiting on me, drawn as the `choose_leader` update it stands for. */
+const leaderUpdate = (d: HubLeaderDecision): HubUpdate => ({
+  id: `leader-${d.code}`,
+  kind: "choose_leader",
+  ideaId: d.ideaId,
+  questionId: null,
+  actorName: null,
+  opportunityId: null,
+  opportunityCode: d.code,
+  text: d.text,
+  unread: false,
+  createdAt: d.since,
+});
+
+/**
+ * Needs you's decisions and its other updates. ally-be lists the leader choices that wait on me
+ * by the rule the Roadmap list's red dot uses, so they are the decisions; a `choose_leader`
+ * update for one is not shown twice, and one already made is news. An older ally-be sends no
+ * list: its `choose_leader` updates are the decisions, as before.
+ */
+export const splitNeeds = (
+  data: Pick<HubNeedsYou, "updates" | "leaderDecisions"> | undefined,
+): { decisions: HubUpdate[]; updates: HubUpdate[] } => {
+  const all = data?.updates ?? [];
+  if (!data?.leaderDecisions)
+    return { decisions: all.filter(isDecision), updates: all.filter(u => !isDecision(u)) };
+  const waiting = new Set(data.leaderDecisions.map(d => d.code));
+  return {
+    decisions: data.leaderDecisions.map(leaderUpdate),
+    updates: all.filter(u => !isDecision(u) || !waiting.has(decisionCode(u) ?? "")),
+  };
+};
 
 /** The Opportunity's title, as ally-be quotes it in the update (`OPP-0142 "…" needs a leader…`). */
 export const decisionTitle = (u: HubUpdate): string | null => /"([^"]+)"/.exec(u.text)?.[1] ?? null;
@@ -84,8 +119,7 @@ const betRow = (d: HubHeldBetDecision): Row => ({
   open: false,
 });
 
-const updateRow = (u: HubUpdate, openId: string | null): Row => {
-  const decision = isDecision(u);
+const updateRow = (u: HubUpdate, openId: string | null, decision = false): Row => {
   const code = decision ? decisionCode(u) : null;
   return {
     id: u.id,
@@ -141,7 +175,7 @@ export const NeedsQueue: React.FC<{ onNavigate?: () => void }> = ({ onNavigate }
   }, [onPage, unread, read]);
 
   const items = data?.items ?? [];
-  const updates = data?.updates ?? [];
+  const { decisions, updates } = splitNeeds(data);
   // What's open: the asked-for question or decision. With neither, the page shows everything.
   const openId = onPage
     ? (params.get(NEEDS_DECISION_PARAM) ?? params.get(NEEDS_QUESTION_PARAM) ?? null)
@@ -149,8 +183,8 @@ export const NeedsQueue: React.FC<{ onNavigate?: () => void }> = ({ onNavigate }
   const rows: Row[] = [
     ...items.map(i => questionRow(i, openId)),
     ...(data?.betDecisions ?? []).map(betRow),
-    ...updates.filter(isDecision).map(u => updateRow(u, openId)),
-    ...updates.filter(u => !isDecision(u)).map(u => updateRow(u, openId)),
+    ...decisions.map(u => updateRow(u, openId, true)),
+    ...updates.map(u => updateRow(u, openId)),
   ];
   const n = (t: Tab) => (t === "all" ? rows.length : rows.filter(r => r.kind === t).length);
   const shown = rows.filter(r => tab === "all" || r.kind === tab);
@@ -207,14 +241,21 @@ export const NeedsQueue: React.FC<{ onNavigate?: () => void }> = ({ onNavigate }
               >
                 {r.badge}
               </span>
+              {/* Chunk 10d: kind above, the text wraps to three lines (then "…", full on
+                  hover), and the idea or Opportunity below, wrapping too. */}
               <span className="min-w-0 flex-1">
+                <span className="block text-xs text-[#6f6f6f]" data-testid="needs-row-kind">
+                  {p.needsKind[r.kind]}
+                </span>
                 <span
-                  className={`block truncate text-[14px] leading-5 ${r.bold ? "font-semibold" : "font-normal"}`}
+                  className={`line-clamp-3 break-words text-[14px] leading-5 ${r.bold ? "font-semibold" : "font-normal"}`}
+                  title={r.title}
+                  data-testid="needs-row-title"
                 >
                   {r.title}
                 </span>
                 {r.sub && (
-                  <span className="block truncate text-xs text-typography-700">{r.sub}</span>
+                  <span className="block break-words text-xs text-typography-700">{r.sub}</span>
                 )}
               </span>
               <span className="whitespace-nowrap text-xs text-[#6f6f6f]">{r.age}</span>

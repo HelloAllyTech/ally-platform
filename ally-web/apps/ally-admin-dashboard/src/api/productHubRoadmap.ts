@@ -11,7 +11,11 @@ import { baseAPI } from "./baseApi";
  * Shares the ideas' cache tag: a piece locking or reopening changes the Roadmap too.
  */
 
-export type HubOpportunityStatus = "needs_leader" | "led" | "revisiting";
+/** `settled`: Released, Not pursuing or Archived with nobody leading it; it asks for no leader (10d). */
+export type HubOpportunityStatus = "needs_leader" | "led" | "revisiting" | "settled";
+
+/** The stages the Hub shows (chunk 10d): To build → Building → Released, Not pursuing, Archived. */
+export type HubStage = "to_build" | "building" | "released" | "not_pursuing" | "archived";
 
 export interface HubPerson {
   userId: number;
@@ -30,13 +34,45 @@ export interface HubOpportunityRow {
   owner?: HubPerson;
   youChoose?: boolean;
   pieces: { locked: number; needed: number };
+  /** Chunk 10d. Older ally-be: absent (read as To build). */
+  stage?: HubStage;
+  /** From the old Roadmap: its title, stage and leader are its old item's. */
+  imported?: boolean;
+  plannedMonth?: string | null;
+  size?: string | null;
   becameAt: string;
   updatedAt: string;
+  /** Latest activity: became one, a stage or leader change, a question asked or answered (chunk 10d). */
+  activityAt?: string;
 }
 
 export interface HubRoadmap {
   items: HubOpportunityRow[];
-  counts: { all: number; needsLeader: number; revisiting: number };
+  counts: { all: number; needsLeader: number; revisiting: number } & Partial<
+    Record<HubStage, number>
+  >;
+}
+
+/** A Hub-born Opportunity's details and lifecycle (an imported one's live on its old item). */
+export interface HubOpportunityDetails {
+  plannedMonth: string | null;
+  size: string | null;
+  goal: { id: string; name: string } | null;
+  releasedAt: string | null;
+  releasedBy: HubPerson | null;
+  stageSetBy: (Partial<HubPerson> & { at: string | null }) | null;
+  notPursuing: { reason: string; at: string; by: HubPerson | null } | null;
+  archivedAt: string | null;
+  archivedBy: HubPerson | null;
+}
+
+export interface HubComment {
+  id: string;
+  userId: number | null;
+  name: string | null;
+  body: string;
+  mentionUserIds: number[];
+  createdAt: string;
 }
 
 export interface HubOpportunity {
@@ -46,6 +82,17 @@ export interface HubOpportunity {
   type: string | null;
   area: string | null;
   status: HubOpportunityStatus;
+  /** Chunk 10d (absent from an older ally-be). */
+  stage?: HubStage;
+  /** Imported: its old Roadmap item is the one source of truth, changed through the old routes. */
+  old?: {
+    code: string;
+    ideaStage: string;
+    leadFromOwner: boolean;
+    source: "read_model" | "row";
+  } | null;
+  details?: HubOpportunityDetails;
+  can?: { edit: boolean };
   becameAt: string;
   lockedAt: string | null;
   case: string;
@@ -62,6 +109,8 @@ export interface HubOpportunity {
     decider: { userId: number | null; name: string | null; reason: string };
     canChoose: boolean;
     asBackup: boolean;
+    /** The leader is the old Roadmap's builder (or its owner, read-only). */
+    fromOldRoadmap?: boolean;
   };
   documents: {
     pieceKey: string;
@@ -203,6 +252,70 @@ export const productHubRoadmapApi = baseAPI.injectEndpoints({
       }),
       invalidatesTags: (_r, error) => (error ? [] : all),
     }),
+    // ── Chunk 10d: a Hub-born Opportunity ──
+    getHubGoals: builder.query<{ goals: { id: string; name: string }[] }, void>({
+      query: () => ({ url: P.ROADMAP_GOALS, method: HttpMethod.GET }),
+    }),
+    patchHubOpportunity: builder.mutation<
+      HubOpportunity,
+      {
+        code: string;
+        patch: {
+          title?: string;
+          goalId?: string | null;
+          plannedMonth?: string | null;
+          size?: string | null;
+        };
+      }
+    >({
+      query: ({ code, patch }) => ({
+        url: P.OPPORTUNITY(code),
+        method: HttpMethod.PATCH,
+        body: patch,
+      }),
+      invalidatesTags: (_r, error) => (error ? [] : all),
+    }),
+    hubOpportunityAction: builder.mutation<
+      HubOpportunity,
+      {
+        code: string;
+        action:
+          | "stage"
+          | "mark-released"
+          | "not-pursuing"
+          | "reopen"
+          | "archive"
+          | "unarchive"
+          | "leader/hand-over"
+          | "leader/remove";
+        body?: Record<string, unknown>;
+      }
+    >({
+      query: ({ code, action, body }) => ({
+        url: P.OPPORTUNITY_ACTION(code, action),
+        method: HttpMethod.POST,
+        body: body ?? {},
+      }),
+      invalidatesTags: (_r, error) => (error ? [] : all),
+    }),
+    getHubPeople: builder.query<{ people: HubPerson[] }, string>({
+      query: code => ({ url: P.OPPORTUNITY_ACTION(code, "people"), method: HttpMethod.GET }),
+    }),
+    getHubComments: builder.query<{ comments: HubComment[] }, string>({
+      query: code => ({ url: P.OPPORTUNITY_ACTION(code, "comments"), method: HttpMethod.GET }),
+      providesTags: all,
+    }),
+    postHubComment: builder.mutation<
+      { comment: HubComment },
+      { code: string; body: string; mentionUserIds: number[] }
+    >({
+      query: ({ code, body, mentionUserIds }) => ({
+        url: P.OPPORTUNITY_ACTION(code, "comments"),
+        method: HttpMethod.POST,
+        body: { body, mentionUserIds },
+      }),
+      invalidatesTags: (_r, error) => (error ? [] : all),
+    }),
   }),
 });
 
@@ -214,4 +327,10 @@ export const {
   useAddHubSectionMutation,
   useGetHubLeaderOptionsQuery,
   useChooseHubLeaderMutation,
+  useGetHubGoalsQuery,
+  usePatchHubOpportunityMutation,
+  useHubOpportunityActionMutation,
+  useGetHubPeopleQuery,
+  useGetHubCommentsQuery,
+  usePostHubCommentMutation,
 } = productHubRoadmapApi;

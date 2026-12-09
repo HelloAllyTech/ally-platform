@@ -1170,6 +1170,29 @@ export const PRODUCT_HUB_COMPOSER_INTENT = definePrompt(
   },
 );
 
+/** src/prompts/product_hub/composer_agent.txt */
+export const PRODUCT_HUB_COMPOSER_AGENT = definePrompt(
+  'product_hub_composer_agent',
+  {
+    words: 'required',
+    idea: 'optional',
+    open_question: 'optional',
+    conversation: 'optional',
+    looked_up: 'optional',
+    other_ideas: 'optional',
+    people: 'optional',
+    previous: 'optional',
+  },
+  {
+    name: 'Product Hub: the composer agent',
+    description:
+      "Reads one composer message in its chat (the open question, the conversation, the owner's other ideas, what was looked up) and decides what it is: an answer, a new idea, a question back, a correction, a pass, not sure, skip, the same as another idea, or undoing the previous action. Splits mixed messages. Answers a list of actions and a short reply that never restates or asks for confirmation; code carries out each action through the Hub's services.",
+    category: 'Product Hub',
+    runtimes: ['ally-be'],
+    output: 'structured',
+  },
+);
+
 /** src/prompts/product_hub/agent_answer.txt */
 export const PRODUCT_HUB_AGENT_ANSWER = definePrompt(
   'product_hub_agent_answer',

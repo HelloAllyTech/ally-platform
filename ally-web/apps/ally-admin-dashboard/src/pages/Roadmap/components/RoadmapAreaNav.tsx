@@ -65,6 +65,8 @@ export const RoadmapMoreMenu: React.FC<{
   const navigate = useNavigate();
   const { features } = useRoadmapAccess();
   const canSeePmAgent = hasFeature(features, FeatureToggleKey.PM_AGENT);
+  // A Product Hub holder finds User Interviews in the Hub (chunk 10e); nobody else sees a change.
+  const interviewsInHub = hasFeature(features, FeatureToggleKey.PRODUCT_HUB);
   const label = en.roadmapV2Tools.tabs.moreTitle;
   const [isMyReportsOpen, setIsMyReportsOpen] = useState(false);
   return (
@@ -90,10 +92,12 @@ export const RoadmapMoreMenu: React.FC<{
             onClick={() => navigate(ROUTES.ROADMAP_SUGGESTED)}
           />
         )}
-        <OverflowMenuItem
-          itemText={`${active === "interviews" ? "✓ " : ""}${en.nav.items.userInterviews}`}
-          onClick={() => navigate(ROUTES.USER_INTERVIEWS)}
-        />
+        {!interviewsInHub && (
+          <OverflowMenuItem
+            itemText={`${active === "interviews" ? "✓ " : ""}${en.nav.items.userInterviews}`}
+            onClick={() => navigate(ROUTES.USER_INTERVIEWS)}
+          />
+        )}
         {showShortcuts && <OverflowMenuItem itemText={copy.shortcuts} onClick={requestShortcuts} />}
         <OverflowMenuItem
           itemText={en.roadmapV2.newIdea.myBugReports}
@@ -123,7 +127,10 @@ export const MoreSheetContent: React.FC<{ role: RoadmapRole; onNavigate: () => v
     ...(hasFeature(features, FeatureToggleKey.PM_AGENT)
       ? [{ key: "suggested", to: ROUTES.ROADMAP_SUGGESTED, label: en.pmAgent.tabLabel }]
       : []),
-    { key: "interviews", to: ROUTES.USER_INTERVIEWS, label: en.nav.items.userInterviews },
+    // In the Hub instead for a Product Hub holder (chunk 10e).
+    ...(hasFeature(features, FeatureToggleKey.PRODUCT_HUB)
+      ? []
+      : [{ key: "interviews", to: ROUTES.USER_INTERVIEWS, label: en.nav.items.userInterviews }]),
     ...(hasFeature(features, FeatureToggleKey.PRODUCT_MANUAL)
       ? [{ key: "manual", to: ROUTES.ROADMAP_MANUAL, label: en.productManual.tab }]
       : []),

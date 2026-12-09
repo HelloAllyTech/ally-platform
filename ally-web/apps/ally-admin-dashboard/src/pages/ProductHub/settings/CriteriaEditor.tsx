@@ -256,7 +256,10 @@ export const CriteriaEditor: React.FC<{
               >
                 <td className="px-3 py-3">
                   <div>{item.label}</div>
-                  <div className="mt-0.5 line-clamp-2 text-xs text-typography-700">
+                  <div
+                    className="mt-0.5 line-clamp-3 break-words text-xs text-typography-700"
+                    title={item.check}
+                  >
                     {item.check}
                   </div>
                 </td>

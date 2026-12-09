@@ -53,6 +53,12 @@ import { NEEDS_YOU_STORE, NeedsYouStore } from './needs-you/needs-you.store';
 import { ProductHubAccessService } from './service/product-hub-access.service';
 import { ProductHubSettingsService } from './service/product-hub-settings.service';
 import { OpportunitiesService } from './opportunities/opportunities.service';
+import { OpportunityLifecycleService } from './opportunities/opportunity-lifecycle.service';
+import {
+  OLD_ROADMAP_LINK,
+  OldRoadmapLink,
+} from './opportunities/old-roadmap-link';
+import { ProductRoadmapModule } from 'src/product-roadmap/product-roadmap.module';
 import {
   OPPORTUNITY_STORE,
   OpportunityStore,
@@ -70,6 +76,11 @@ import {
 } from './old-roadmap/old-roadmap-import.store';
 import { OldRoadmapImportService } from './old-roadmap/old-roadmap-import.service';
 import { ProductHubFrontDoorController } from './controller/product-hub-front-door.controller';
+import { ComposerAgentService } from './front-door/composer-agent.service';
+import {
+  COMPOSER_AGENT_STORE,
+  ComposerAgentStore,
+} from './front-door/composer-agent.store';
 import { FrontDoorService } from './front-door/front-door.service';
 import {
   FRONT_DOOR_STORE,
@@ -115,6 +126,8 @@ import { HUB_CLASSIFIER, LlmHubClassifier } from './front-door/hub-classifier';
     AwsModule,
     // Chunk 09: Strategy fit reads the Strategy Agent's model and files conflicts on its feed.
     StrategyAgentModule,
+    // Chunk 10d: an imported Opportunity reads its old Roadmap item through the old read model.
+    ProductRoadmapModule,
   ],
   controllers: [
     ProductHubSettingsController,
@@ -161,6 +174,8 @@ import { HUB_CLASSIFIER, LlmHubClassifier } from './front-door/hub-classifier';
     // Chunk 08: Opportunities. The generator runs inside chunk 05's piece writes (one writer per
     // idea); the service serves the Roadmap feed, documents and the leader choice.
     { provide: OPPORTUNITY_STORE, useClass: OpportunityStore },
+    { provide: OLD_ROADMAP_LINK, useClass: OldRoadmapLink },
+    OpportunityLifecycleService,
     // Only pieces an agent interviews today hold the Opportunity back (Design and Engineering docs
     // wait for chunk 11's agents).
     { provide: INTERVIEWED_AGENTS, useValue: INTERVIEW_AGENTS },
@@ -176,6 +191,8 @@ import { HUB_CLASSIFIER, LlmHubClassifier } from './front-door/hub-classifier';
     { provide: HUB_CLASSIFIER, useClass: LlmHubClassifier },
     { provide: HUB_AGENT_AI, useClass: HubAgentAiClient },
     FrontDoorService,
+    { provide: COMPOSER_AGENT_STORE, useClass: ComposerAgentStore },
+    ComposerAgentService,
     HubAgentTools,
   ],
   exports: [ProductHubSettingsService, ProductHubAccessService],
