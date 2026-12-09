@@ -6,6 +6,7 @@ import {
   HttpCode,
   HttpStatus,
   Param,
+  Patch,
   Post,
   Req,
 } from '@nestjs/common';
@@ -17,16 +18,27 @@ import {
 } from '@nestjs/swagger';
 import { RequireFeatureToggle } from 'src/auth/decorators/feature-toggle.decorator';
 import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
-import { ProductHubChooseLeaderDto } from '../dto/product-hub-roadmap.dto';
+import {
+  ProductHubChooseLeaderDto,
+  ProductHubCommentDto,
+  ProductHubHandOverDto,
+  ProductHubNotPursuingDto,
+  ProductHubOpportunityPatchDto,
+  ProductHubOpportunityStageDto,
+} from '../dto/product-hub-roadmap.dto';
 import { OpportunitiesService } from '../opportunities/opportunities.service';
+import { OpportunityLifecycleService } from '../opportunities/opportunity-lifecycle.service';
 
 type AuthedRequest = { user: { id: number } };
 
 /**
  * The Hub's Roadmap: Opportunities, their documents and their leader (chunk 08). Every route
  * needs PRODUCT_HUB (class level) and the service checks it again. Nothing here generates an
- * Opportunity: that happens in code when an idea's pieces lock. The old Roadmap is not read or
- * written.
+ * Opportunity: that happens in code when an idea's pieces lock.
+ *
+ * Chunk 10d: an imported Opportunity reads its old Roadmap item (the one source of truth) and is
+ * changed through the old Roadmap's own routes; the lifecycle routes here are for Hub-born ones
+ * and refuse an imported one.
  */
 @ApiTags('Product Hub')
 @Controller('v1/product-hub/roadmap')
@@ -34,12 +46,24 @@ type AuthedRequest = { user: { id: number } };
 @ApiSecurity('access-token')
 @RequireFeatureToggle(FeatureToggleKey.PRODUCT_HUB)
 export class ProductHubRoadmapController {
-  constructor(private readonly opportunities: OpportunitiesService) {}
+  constructor(
+    private readonly opportunities: OpportunitiesService,
+    private readonly lifecycle: OpportunityLifecycleService,
+  ) {}
 
   @Get()
   @ApiOperation({ summary: 'The Roadmap feed: Opportunities, newest first' })
   feed(@Req() req: AuthedRequest) {
     return this.opportunities.feed(req.user.id);
+  }
+
+  @Get('goals')
+  @ApiOperation({
+    summary:
+      "The product goals an Opportunity can serve (the old Roadmap's list)",
+  })
+  goals(@Req() req: AuthedRequest) {
+    return this.lifecycle.goals(req.user.id);
   }
 
   @Get(':code')
@@ -119,6 +143,113 @@ export class ProductHubRoadmapController {
       req.user.id,
       code,
       body.leaderUserId,
+    );
+  }
+
+  // ── Chunk 10d: a Hub-born Opportunity ─────────────────────────────────────────
+
+  @Patch(':code')
+  @ApiOperation({ summary: 'Change its title, goal, planned month or size' })
+  patch(
+    @Req() req: AuthedRequest,
+    @Param('code') code: string,
+    @Body() body: ProductHubOpportunityPatchDto,
+  ) {
+    return this.lifecycle.patch(req.user.id, code, body);
+  }
+
+  @Post(':code/stage')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Move it to To build or Building by hand (logged)' })
+  setStage(
+    @Req() req: AuthedRequest,
+    @Param('code') code: string,
+    @Body() body: ProductHubOpportunityStageDto,
+  ) {
+    return this.lifecycle.setStage(req.user.id, code, body.stage);
+  }
+
+  @Post(':code/mark-released')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: "Mark it released (a person's click, never automatic)",
+  })
+  markReleased(@Req() req: AuthedRequest, @Param('code') code: string) {
+    return this.lifecycle.markReleased(req.user.id, code);
+  }
+
+  @Post(':code/not-pursuing')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Put it aside as Not pursuing, with a reason' })
+  notPursuing(
+    @Req() req: AuthedRequest,
+    @Param('code') code: string,
+    @Body() body: ProductHubNotPursuingDto,
+  ) {
+    return this.lifecycle.notPursuing(req.user.id, code, body.reason);
+  }
+
+  @Post(':code/reopen')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Reopen a Not pursuing Opportunity' })
+  reopen(@Req() req: AuthedRequest, @Param('code') code: string) {
+    return this.lifecycle.reopen(req.user.id, code);
+  }
+
+  @Post(':code/archive')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Archive it' })
+  archive(@Req() req: AuthedRequest, @Param('code') code: string) {
+    return this.lifecycle.archive(req.user.id, code);
+  }
+
+  @Post(':code/unarchive')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Un-archive it' })
+  unarchive(@Req() req: AuthedRequest, @Param('code') code: string) {
+    return this.lifecycle.unarchive(req.user.id, code);
+  }
+
+  @Post(':code/leader/hand-over')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Hand it over to another leader (logged; they are told)',
+  })
+  handOver(
+    @Req() req: AuthedRequest,
+    @Param('code') code: string,
+    @Body() body: ProductHubHandOverDto,
+  ) {
+    return this.lifecycle.handOver(req.user.id, code, body.toUserId);
+  }
+
+  @Post(':code/leader/remove')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Remove its leader (logged)' })
+  removeLeader(@Req() req: AuthedRequest, @Param('code') code: string) {
+    return this.lifecycle.removeLeader(req.user.id, code);
+  }
+
+  @Get(':code/comments')
+  @ApiOperation({ summary: 'Its comments, oldest first' })
+  comments(@Req() req: AuthedRequest, @Param('code') code: string) {
+    return this.lifecycle.comments(req.user.id, code);
+  }
+
+  @Post(':code/comments')
+  @ApiOperation({
+    summary: 'Comment, and @mention people (only Hub holders are told)',
+  })
+  comment(
+    @Req() req: AuthedRequest,
+    @Param('code') code: string,
+    @Body() body: ProductHubCommentDto,
+  ) {
+    return this.lifecycle.comment(
+      req.user.id,
+      code,
+      body.body,
+      body.mentionUserIds,
     );
   }
 }

@@ -9,6 +9,7 @@ import { ProductHubInterviewQuestion } from './product-hub-interview-question.en
 import { ProductHubInterviewRun } from './product-hub-interview-run.entity';
 import { ProductHubIdeaPiece } from './product-hub-idea-piece.entity';
 import { ProductHubIdea } from './product-hub-idea.entity';
+import { ProductHubOpportunityComment } from './product-hub-opportunity-comment.entity';
 import { ProductHubExpertiseTag } from './product-hub-expertise-tag.entity';
 import { ProductHubMatrixCell } from './product-hub-matrix-cell.entity';
 import { ProductHubMatrixVersion } from './product-hub-matrix-version.entity';
@@ -60,6 +61,7 @@ export {
   ProductHubBetDecision,
   ProductHubOldRoadmapImport,
   ProductHubOldRoadmapRefresh,
+  ProductHubOpportunityComment,
 };
 
 export const PRODUCT_HUB_ENTITIES = [
@@ -93,4 +95,5 @@ export const PRODUCT_HUB_ENTITIES = [
   ProductHubBetDecision,
   ProductHubOldRoadmapImport,
   ProductHubOldRoadmapRefresh,
+  ProductHubOpportunityComment,
 ];

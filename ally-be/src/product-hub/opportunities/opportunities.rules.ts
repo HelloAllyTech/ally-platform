@@ -1,3 +1,4 @@
+import { needsLeader, type HubStage } from './opportunity-stage.rules';
 import type {
   ProductHubDecisionRole,
   ProductHubHolderKind,
@@ -86,9 +87,14 @@ export function opportunityMove(input: {
 export function feedStatus(row: {
   status: OpportunityStatus;
   leaderUserId: number | null;
+  /** Chunk 10d: Released, Not pursuing and Archived never ask for a leader. */
+  stage?: HubStage;
 }): FeedStatus {
   if (row.status === 'revisiting') return 'revisiting';
-  return row.leaderUserId ? 'led' : 'needs_leader';
+  if (row.leaderUserId) return 'led';
+  return row.stage && !needsLeader(row.stage, false)
+    ? 'settled'
+    : 'needs_leader';
 }
 
 // ── Choosing a leader ───────────────────────────────────────────────────────────

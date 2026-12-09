@@ -320,6 +320,19 @@ describe('Product Hub with the toggle off', () => {
         'markdown',
         'prd',
         'prdMarkdown',
+        // Chunk 10d: a Hub-born Opportunity's lifecycle, details, leader and comments.
+        'goals',
+        'patch',
+        'setStage',
+        'markReleased',
+        'notPursuing',
+        'reopen',
+        'archive',
+        'unarchive',
+        'handOver',
+        'removeLeader',
+        'comments',
+        'comment',
       ].sort(),
     );
     for (const route of routes) {
@@ -351,7 +364,7 @@ describe('Product Hub with the toggle off', () => {
     }
   });
 
-  it("never writes the old Roadmap's tables; only reads the OPP- sequence (chunk 08)", () => {
+  it("never writes the old Roadmap's tables; reads only the OPP- sequence, an imported item's row and the goals (chunks 08, 10d)", () => {
     const dir = path.join(__dirname, '..', 'opportunities');
     for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.ts'))) {
       const src = fs.readFileSync(path.join(dir, f), 'utf8');
@@ -359,10 +372,14 @@ describe('Product Hub with the toggle off', () => {
         f,
         /(INSERT INTO|UPDATE|DELETE FROM)\s+"roadmap_/i.test(src),
       ]).toEqual([f, false]);
-      expect([f, /"roadmap_(?!opportunity_code_seq)/.test(src)]).toEqual([
+      // Chunk 10d: an imported Opportunity reads its old row (the one source of truth), and a
+      // Hub-born one picks a goal from the old Roadmap's list. Reads only, in SELECTs.
+      expect([
         f,
-        false,
-      ]);
+        /"roadmap_(?!opportunity_code_seq|opportunities"|product_goals")/.test(
+          src,
+        ),
+      ]).toEqual([f, false]);
     }
   });
 
