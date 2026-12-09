@@ -35,6 +35,7 @@ vi.mock("@api/productHubIdeas", () => ({
 }));
 vi.mock("../home/IdeaInterview", () => ({
   IdeaInterview: () => null,
+  InterviewComposer: () => null,
   useInterview: () => ({ data: undefined }),
 }));
 vi.mock("../home/CaseSoFar", () => ({ CaseProgress: () => null, CaseSoFar: () => null }));
