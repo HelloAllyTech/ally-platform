@@ -205,6 +205,8 @@ describe("An imported Opportunity", () => {
   it("shows Released from its old item, asks for no leader, and reuses the old controls", () => {
     renderPage("OPP-0004");
     expect(screen.getByTestId("opportunity-stage-tag").textContent).toBe("Released");
+    // Grey, matching the list's "OPP-xxxx · Released" tag.
+    expect(screen.getByTestId("opportunity-stage-tag").className).toContain("bg-[#e0e0e0]");
     const strip = screen.getByTestId("opportunity-stage-strip");
     expect(within(strip).getByText("Released").getAttribute("aria-current")).toBe("step");
     expect(screen.getByTestId("stage-why").textContent).toBe("Live since 15 Jun");

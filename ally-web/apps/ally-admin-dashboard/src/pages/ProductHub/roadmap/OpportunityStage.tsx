@@ -17,7 +17,8 @@ export const hubStageOfIdea = (stage: string | undefined | null): HubStage => {
 const tagTone: Record<HubStage, string> = {
   to_build: "bg-[#f4f4f4] text-[#393939]",
   building: "bg-[#edf5ff] text-[#0043ce]",
-  released: "bg-[#defbe6] text-[#0e6027]",
+  // Grey, as in the list: a released Opportunity needs nothing more (chunk 10d).
+  released: "bg-[#e0e0e0] text-[#393939]",
   not_pursuing: "bg-[#f4f4f4] text-[#525252]",
   archived: "bg-[#f4f4f4] text-[#525252]",
 };
