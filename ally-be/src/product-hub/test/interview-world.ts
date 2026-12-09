@@ -162,6 +162,17 @@ export class MemoryInterviewStore implements InterviewStorePort {
   async spentSince() {
     return 0;
   }
+  async idleInterviewIdeas() {
+    return [...this.ideas.values()]
+      .filter(
+        (i) =>
+          i.state === 'in_interview' &&
+          !this.runRows.some(
+            (r) => r.ideaId === i.id && r.status === 'running',
+          ),
+      )
+      .map((i) => ({ ideaId: i.id, ownerUserId: i.ownerUserId }));
+  }
 }
 
 /** `product_hub_bet_decisions` in memory, with the migration's partial unique index. */

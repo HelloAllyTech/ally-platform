@@ -73,6 +73,13 @@ export class NeedsYouRemindersService implements OnModuleInit {
           `[PRODUCT_HUB_NEEDS_YOU] conflicts not synced: ${(e as Error)?.message}`,
         ),
     );
+    await (
+      this.interview?.settleAllOpportunities?.() ?? Promise.resolve(0)
+    ).catch((e) =>
+      this.logger.warn(
+        `[PRODUCT_HUB_NEEDS_YOU] opportunities not settled: ${(e as Error)?.message}`,
+      ),
+    );
     const reminded = await this.remind(holders, now);
     const emailed = await this.email(holders, now);
     if (reminded || emailed) {

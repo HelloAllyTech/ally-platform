@@ -179,6 +179,140 @@ describe('the next piece this idea needs', () => {
     });
   });
 
+  describe('nothing left to write (no piece write comes)', () => {
+    let w: World;
+    let owners: number[];
+    let store: MemoryInterviewStore;
+
+    const generatorPieces = () =>
+      new PieceStateService(
+        new MemoryStore(w),
+        new FakeJudge(),
+        new OpportunityGenerator(
+          { leaderSettings: async () => null } as never,
+          new ProductHubSettingsService(null as never, null as never),
+          {
+            hasToggle: jest.fn(async (u: number) => owners.includes(u)),
+          } as never,
+          INTERVIEW_AGENTS,
+        ),
+      );
+    const interview = (pieces: PieceStateService) =>
+      new InterviewService(
+        store,
+        new FakeAi(),
+        pieces,
+        {
+          hasToggle: jest.fn(async (u: number) => owners.includes(u)),
+        } as never,
+        {} as never,
+        {} as never,
+        {} as never,
+        { cardOutcome: async () => null } as unknown as StrategyLinkPort,
+        new MemoryBetStore(store),
+      );
+
+    beforeEach(async () => {
+      owners = [ME, PO];
+      w = new World();
+      w.ideas.set(IDEA, {
+        id: IDEA,
+        ownerUserId: ME,
+        state: 'in_interview',
+        typeId: 't-feature',
+      });
+      w.titles.set(IDEA, 'Quiz scores for funder reports');
+      w.pieces.push({
+        id: 'p-eng',
+        key: 'engineering_doc',
+        name: 'Engineering doc',
+        agent: 'engineering',
+        position: 4,
+      });
+      w.sets.push({
+        id: 's-eng-1',
+        pieceId: 'p-eng',
+        version: 1,
+        isCurrent: true,
+      });
+      w.criteria.push(crit('s-eng-1', 'approach', 'answer'));
+      w.matrix!.cells.push({
+        typeId: 't-feature',
+        pieceId: 'p-eng',
+        requirement: 'required',
+      });
+      // As in prod: the case locked under the old rule, so nothing generated then.
+      const old = new PieceStateService(new MemoryStore(w), new FakeJudge());
+      await old.pin(ME, IDEA);
+      w.ideaPieces.find((x) => x.pieceId === 'p-case')!.state = 'locked';
+      store = new MemoryInterviewStore();
+      store.ideas.set(IDEA, {
+        id: IDEA,
+        ownerUserId: ME,
+        state: 'in_interview',
+        title: 'Quiz scores for funder reports',
+        words: 'Programme managers rebuild quiz results by hand.',
+      });
+    });
+
+    it('settling generates the Opportunity once', async () => {
+      const pieces = generatorPieces();
+      expect(await pieces.settleOpportunity(IDEA)).toBe(true);
+      expect(w.ideas.get(IDEA)!.state).toBe('opportunity');
+      expect(await pieces.settleOpportunity(IDEA)).toBe(true);
+      expect(w.opps).toHaveLength(1);
+      expect(w.oppEvents.map((e) => e.kind)).toEqual(['generated']);
+    });
+
+    it('an interview run with no next piece generates it instead of refusing', async () => {
+      const service = interview(generatorPieces());
+      await service.continueFor(ME, IDEA, 'answer');
+      expect(w.ideas.get(IDEA)!.state).toBe('opportunity');
+      expect(store.runRows).toEqual([]);
+    });
+
+    it('Start with nothing left to ask generates it too', async () => {
+      const service = interview(generatorPieces());
+      await service.start(ME, IDEA).catch(() => undefined);
+      expect(w.ideas.get(IDEA)!.state).toBe('opportunity');
+      expect(w.opps).toHaveLength(1);
+    });
+
+    it('the tick settles idle ideas whose owner holds the toggle', async () => {
+      const service = interview(generatorPieces());
+      expect(await service.settleAllOpportunities()).toBe(1);
+      expect(w.ideas.get(IDEA)!.state).toBe('opportunity');
+    });
+
+    it('the tick skips an idea with a run running', async () => {
+      store.runRows.push({ ideaId: IDEA, status: 'running' } as never);
+      const service = interview(generatorPieces());
+      expect(await service.settleAllOpportunities()).toBe(0);
+      expect(w.ideas.get(IDEA)!.state).toBe('in_interview');
+    });
+
+    it('touches nobody without the toggle', async () => {
+      owners = [PO];
+      const service = interview(generatorPieces());
+      expect(await service.settleAllOpportunities()).toBe(0);
+      await service.continueFor(ME, IDEA, 'answer');
+      expect(await generatorPieces().settleOpportunity(IDEA)).toBe(false);
+      expect(w.ideas.get(IDEA)!.state).toBe('in_interview');
+      expect(w.opps).toEqual([]);
+      expect(w.notifications).toEqual([]);
+    });
+
+    it('never moves an Opportunity back', async () => {
+      const pieces = generatorPieces();
+      await pieces.settleOpportunity(IDEA);
+      // A needed piece an agent interviews reopens without a write going through the rule.
+      w.ideaPieces.find((x) => x.pieceId === 'p-case')!.state = 'open';
+      expect(await pieces.settleOpportunity(IDEA)).toBe(true);
+      expect(w.ideas.get(IDEA)!.state).toBe('opportunity');
+      expect(w.oppEvents.map((e) => e.kind)).toEqual(['generated']);
+    });
+  });
+
   describe('what the idea page names next', () => {
     it('pieceStatus: not needed pieces are never next', () => {
       const base = {

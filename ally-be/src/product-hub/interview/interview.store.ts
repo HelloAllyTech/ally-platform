@@ -163,6 +163,11 @@ export interface InterviewStorePort {
   ideasWithOpenConflicts(): Promise<{ ideaId: string; ownerUserId: number }[]>;
   /** USD this person's interview runs spent since `since`, counting running runs at their cap. */
   spentSince(userId: number, since: Date): Promise<number>;
+  /**
+   * Ideas In interview with no run running, for the tick's Opportunity check. Optional: older
+   * in-memory stores in specs don't have it.
+   */
+  idleInterviewIdeas?(): Promise<{ ideaId: string; ownerUserId: number }[]>;
 }
 
 export const INTERVIEW_STORE = Symbol('INTERVIEW_STORE');
@@ -443,6 +448,22 @@ export class InterviewStore implements InterviewStorePort {
          FROM "product_hub_strategy_conflicts" c
          JOIN "product_hub_ideas" i ON i."id" = c."ideaId" AND i."archivedAt" IS NULL
         WHERE c."status" = 'open' AND c."strategyQuestionId" IS NOT NULL
+        LIMIT 200`,
+    );
+    return rows.map((r) => ({
+      ideaId: r.ideaId,
+      ownerUserId: Number(r.ownerUserId),
+    }));
+  }
+
+  async idleInterviewIdeas() {
+    const rows: { ideaId: string; ownerUserId: number }[] = await this.db.query(
+      `SELECT i."id" AS "ideaId", i."ownerUserId"
+         FROM "product_hub_ideas" i
+        WHERE i."state" = 'in_interview' AND i."archivedAt" IS NULL
+          AND NOT EXISTS (SELECT 1 FROM "product_hub_interview_runs" r
+                           WHERE r."ideaId" = i."id" AND r."status" = 'running')
+        ORDER BY i."updatedAt" DESC
         LIMIT 200`,
     );
     return rows.map((r) => ({

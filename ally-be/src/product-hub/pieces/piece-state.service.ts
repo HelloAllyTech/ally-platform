@@ -665,6 +665,21 @@ export class PieceStateService {
   }
 
   /** The Hub product owner (Settings, `productOwnerUserId`), or null. */
+  /**
+   * The Opportunity rule with no piece write behind it: an idea In interview whose needed pieces
+   * are all settled (the rest no agent interviews yet) becomes an Opportunity. Used when there is
+   * nothing left to ask, and on the Hub's tick. Never moves an Opportunity back; the generator
+   * does nothing for an owner without PRODUCT_HUB. True when the idea is an Opportunity after.
+   */
+  async settleOpportunity(ideaId: string): Promise<boolean> {
+    const hook = this.opportunities;
+    if (!hook) return false;
+    return this.store.write(ideaId, async (tx) => {
+      await hook.afterWrite(tx, { generateOnly: true });
+      return (await tx.idea())?.state === 'opportunity';
+    });
+  }
+
   async productOwnerUserId(ideaId: string): Promise<number | null> {
     return this.store.read(ideaId, (tx) => tx.productOwnerUserId());
   }

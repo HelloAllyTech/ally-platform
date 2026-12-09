@@ -605,6 +605,9 @@ export class InterviewService {
     );
     const piece = turn ? pieces.find((p) => p.id === turn.id) : undefined;
     if (!piece) {
+      // Nothing left to ask: what is left may be pieces no agent writes yet, so the idea may be
+      // an Opportunity already (no piece write will come to say so).
+      if (await this.settleOpportunity(idea.id)) return null;
       return refuse(
         opportunityCase.state === 'locked'
           ? 'Every piece the agents interview is locked or waiting. There is nothing left to ask.'
@@ -710,7 +713,11 @@ export class InterviewService {
         last.gaps.some((k) => !last.blocked.includes(k));
       if (lastStillAsks) return;
       const next = nextPiece(turns);
-      if (!next || next.id === lastPieceId) return;
+      if (!next) {
+        await this.settleOpportunity(ideaId);
+        return;
+      }
+      if (next.id === lastPieceId) return;
       if (!next.gaps.some((k) => !next.blocked.includes(k))) return;
       await this.begin(userId, idea, 'deep', 'start', false, next.id);
     } catch (e) {
@@ -759,6 +766,37 @@ export class InterviewService {
       await this.continueFor(idea.ownerUserId, idea.id, 'answer', pieceId);
     }
     return settled;
+  }
+
+  /**
+   * The Hub's 15-minute tick: ideas In interview with no run running, whose owner holds
+   * PRODUCT_HUB, become an Opportunity when nothing they need is left to write (an idea that
+   * settled before this rule, or whose last write came before it). Code only, no model call.
+   */
+  async settleAllOpportunities(): Promise<number> {
+    let n = 0;
+    for (const {
+      ideaId,
+      ownerUserId,
+    } of (await this.store.idleInterviewIdeas?.()) ?? []) {
+      if (!(await this.hasToggle(ownerUserId))) continue;
+      if (await this.settleOpportunity(ideaId)) n += 1;
+    }
+    if (n) {
+      this.logger.info(`[PRODUCT_HUB_INTERVIEW] opportunities settled n=${n}`);
+    }
+    return n;
+  }
+
+  private async settleOpportunity(ideaId: string): Promise<boolean> {
+    try {
+      return await this.pieces.settleOpportunity(ideaId);
+    } catch (e) {
+      this.logger.warn(
+        `[PRODUCT_HUB_INTERVIEW] opportunity not settled idea=${ideaId}: ${(e as Error)?.message}`,
+      );
+      return false;
+    }
   }
 
   /** The Hub's 15-minute tick: every idea with a conflict card still out. */

@@ -19,7 +19,11 @@ import {
 
 /** What chunk 05's piece writes call, inside the idea's transaction, after every write. */
 export interface OpportunityHook {
-  afterWrite(tx: PieceTx): Promise<void>;
+  /**
+   * `generateOnly`: a check with no piece write behind it (nothing left to ask, or the tick) may
+   * generate or return an Opportunity, never move one back.
+   */
+  afterWrite(tx: PieceTx, opts?: { generateOnly?: boolean }): Promise<void>;
 }
 
 export const OPPORTUNITY_HOOK = Symbol('OPPORTUNITY_HOOK');
@@ -107,10 +111,14 @@ export class OpportunityGenerator implements OpportunityHook {
     private readonly interviewed?: readonly string[],
   ) {}
 
-  async afterWrite(tx: PieceTx): Promise<void> {
+  async afterWrite(
+    tx: PieceTx,
+    opts: { generateOnly?: boolean } = {},
+  ): Promise<void> {
     const idea = await tx.idea();
     if (!idea) return;
     if (idea.state !== 'in_interview' && idea.state !== 'opportunity') return;
+    if (opts.generateOnly && idea.state !== 'in_interview') return;
     const pieces = await tx.pieces();
     const otx = tx.opportunity();
     const existing = await otx.find();
