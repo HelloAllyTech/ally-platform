@@ -6,7 +6,7 @@ import {
   useGetHubOpportunityActivityQuery,
 } from "@api/productHubFrontDoor";
 
-import { activityCopy as c, shortDate } from "./copy";
+import { activityCopy as c, eventWhen } from "./copy";
 
 const who = (item: HubActivityItem): string =>
   item.actor.kind === "person"
@@ -43,7 +43,7 @@ export const ActivityList: React.FC<{
         <li key={item.id} className="flex flex-wrap items-baseline gap-x-2 text-sm">
           <span className="min-w-0 text-typography-900">{item.text}</span>
           <span className="text-xs text-typography-700">
-            {who(item)} · {shortDate(item.at) ?? ""}
+            {who(item)} · {eventWhen(item.at) ?? ""}
           </span>
         </li>
       ))}

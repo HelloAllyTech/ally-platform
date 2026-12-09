@@ -25,6 +25,51 @@ export interface OpportunityRow {
   updatedAt: Date;
 }
 
+/**
+ * A Hub-born Opportunity's lifecycle and details (chunk 10d). Empty on an imported one, whose
+ * values live on its old Roadmap row.
+ */
+export interface LifecycleColumns {
+  stageOverride?: string | null;
+  stageOverrideBy?: number | null;
+  stageOverrideAt?: Date | null;
+  releasedAt?: Date | null;
+  releasedBy?: number | null;
+  notPursuingReason?: string | null;
+  notPursuingAt?: Date | null;
+  notPursuingBy?: number | null;
+  archivedAt?: Date | null;
+  archivedBy?: number | null;
+  plannedMonth?: string | null;
+  size?: string | null;
+  goalId?: string | null;
+}
+
+export const LIFECYCLE_KEYS: (keyof LifecycleColumns)[] = [
+  'stageOverride',
+  'stageOverrideBy',
+  'stageOverrideAt',
+  'releasedAt',
+  'releasedBy',
+  'notPursuingReason',
+  'notPursuingAt',
+  'notPursuingBy',
+  'archivedAt',
+  'archivedBy',
+  'plannedMonth',
+  'size',
+  'goalId',
+];
+
+export interface CommentRow {
+  id: string;
+  userId: number | null;
+  name: string | null;
+  body: string;
+  mentionUserIds: number[];
+  createdAt: Date;
+}
+
 /** An Opportunity's writes inside its idea's piece transaction (HP4: one writer per idea). */
 export interface OpportunityTx {
   find(): Promise<OpportunityRow | null>;
@@ -48,10 +93,17 @@ export interface OpportunityTx {
    * `withdrawn`, and a passed one records a `withdrawn` move. Returns who held a passed card.
    */
   withdrawOutCards(): Promise<{ questionId: string; holderUserId: number }[]>;
+  /**
+   * Audit #6: withdraws this idea's cards still out on a piece that has locked (its checks are
+   * settled, so nobody needs to answer them). Same moves as above. Returns who held a passed card.
+   */
+  withdrawLockedPieceCards(): Promise<
+    { questionId: string; holderUserId: number; ideaPieceId: string }[]
+  >;
   notify(row: NewNotification): Promise<void>;
 }
 
-export interface FeedRow {
+export interface FeedRow extends LifecycleColumns {
   id: string;
   ideaId: string;
   code: string;
@@ -68,12 +120,17 @@ export interface FeedRow {
   imported: boolean;
   becameAt: Date;
   updatedAt: Date;
+  /** Its latest activity: became one, a stage or leader change, a question asked or answered (chunk 10d). */
+  activityAt?: Date;
   needed: number;
   locked: number;
 }
 
-export interface OpportunityFacts extends OpportunityRow {
+export interface OpportunityFacts extends OpportunityRow, LifecycleColumns {
   title: string;
+  /** Landed by the old Roadmap import (it kept its old code): its old row is the source of truth. */
+  imported?: boolean;
+  goalName?: string | null;
   words: string;
   typeName: string | null;
   area: string | null;
@@ -122,6 +179,28 @@ export interface OpportunityStorePort {
   answers(ideaId: string): Promise<AnswerRow[]>;
   events(opportunityId: string): Promise<OpportunityEventRow[]>;
   linkedIdeaOwners(ideaId: string): Promise<number[]>;
+  /**
+   * Chunk 10d: one change to a Hub-born Opportunity's lifecycle, details, leader or title, with
+   * its event, in one transaction. `expectedLeader` (when given) guards a leader change.
+   */
+  applyChange(input: {
+    opportunityId: string;
+    ideaId: string;
+    by: number;
+    patch: LifecycleColumns & { leaderUserId?: number | null };
+    title?: string;
+    expectedLeader?: number | null;
+    event: { kind: OpportunityEventKind; detail: Record<string, unknown> };
+  }): Promise<boolean>;
+  comments(opportunityId: string): Promise<CommentRow[]>;
+  addComment(input: {
+    opportunityId: string;
+    userId: number;
+    body: string;
+    mentionUserIds: number[];
+  }): Promise<CommentRow>;
+  /** The old Roadmap's product goals, in display order (read only). */
+  goals(): Promise<{ id: string; name: string }[]>;
   leaderSettings(): Promise<LeaderSettings | null>;
   names(userIds: number[]): Promise<Map<number, string | null>>;
   /**
@@ -141,6 +220,9 @@ export const OPPORTUNITY_STORE = Symbol('OPPORTUNITY_STORE');
 
 const OPP_COLUMNS = `o."id", o."ideaId", o."code", o."status", o."leaderUserId", o."leaderChosenBy",
   o."leaderChosenAt", o."becameAt", o."lockedAt", o."revisitedAt", o."updatedAt"`;
+
+/** Chunk 10d: a Hub-born Opportunity's lifecycle and details. */
+const LIFECYCLE_COLUMNS = `o."stageOverride", o."stageOverrideBy", o."stageOverrideAt",\n  o."releasedAt", o."releasedBy", o."notPursuingReason", o."notPursuingAt", o."notPursuingBy",\n  o."archivedAt", o."archivedBy", o."plannedMonth", o."size", o."goalId"`;
 
 const first = <T>(rows: unknown): T | null => {
   const list = Array.isArray(rows) && Array.isArray(rows[0]) ? rows[0] : rows;
@@ -252,14 +334,30 @@ export class SqlOpportunityTx implements OpportunityTx {
   }
 
   async withdrawOutCards() {
+    return this.withdraw('', 'The idea became an Opportunity.');
+  }
+
+  async withdrawLockedPieceCards() {
+    return this.withdraw(
+      `AND "ideaPieceId" IN (SELECT "id" FROM "product_hub_idea_pieces"
+                               WHERE "ideaId" = $1 AND "state" = 'locked')`,
+      'Its piece is complete.',
+    );
+  }
+
+  private async withdraw(where: string, note: string) {
     // Lock the cards first: a holder may be answering or passing one at this moment (chunk 07's
     // conditional updates then find it withdrawn and refuse).
-    const cards: { id: string; status: string; holderUserId: number | null }[] =
-      await this.m.query(
-        `SELECT "id", "status", "holderUserId" FROM "product_hub_interview_questions"
-          WHERE "ideaId" = $1 AND "status" IN ('asked', 'passed') FOR UPDATE`,
-        [this.ideaId],
-      );
+    const cards: {
+      id: string;
+      status: string;
+      holderUserId: number | null;
+      ideaPieceId: string;
+    }[] = await this.m.query(
+      `SELECT "id", "status", "holderUserId", "ideaPieceId" FROM "product_hub_interview_questions"
+        WHERE "ideaId" = $1 AND "status" IN ('asked', 'passed') ${where} FOR UPDATE`,
+      [this.ideaId],
+    );
     if (!cards.length) return [];
     await this.m.query(
       `UPDATE "product_hub_interview_questions"
@@ -267,15 +365,23 @@ export class SqlOpportunityTx implements OpportunityTx {
         WHERE "id" = ANY($1::uuid[])`,
       [cards.map((c) => c.id)],
     );
-    const out: { questionId: string; holderUserId: number }[] = [];
+    const out: {
+      questionId: string;
+      holderUserId: number;
+      ideaPieceId: string;
+    }[] = [];
     for (const c of cards) {
       if (c.status !== 'passed' || c.holderUserId == null) continue;
       await this.m.query(
         `INSERT INTO "product_hub_question_moves" ("questionId", "ideaId", "kind", "fromUserId", "toUserId", "note")
          VALUES ($1, $2, 'withdrawn', $3, NULL, $4)`,
-        [c.id, this.ideaId, c.holderUserId, 'The idea became an Opportunity.'],
+        [c.id, this.ideaId, c.holderUserId, note],
       );
-      out.push({ questionId: c.id, holderUserId: Number(c.holderUserId) });
+      out.push({
+        questionId: c.id,
+        holderUserId: Number(c.holderUserId),
+        ideaPieceId: c.ideaPieceId,
+      });
     }
     return out;
   }
@@ -320,7 +426,11 @@ export class OpportunityStore implements OpportunityStorePort {
               o."status", o."leaderUserId", lu."name" AS "leaderName", o."becameAt",
               i."ownerUserId", ou."name" AS "ownerName",
               COALESCE(o."code" = i."oldRoadmapCode", false) AS "imported",
+              ${LIFECYCLE_COLUMNS},
               GREATEST(o."updatedAt", o."lockedAt") AS "updatedAt",
+              GREATEST(o."becameAt", o."updatedAt", o."lockedAt", o."leaderChosenAt",
+                       (SELECT MAX(GREATEST(q."createdAt", COALESCE(q."answeredAt", q."createdAt")))
+                 FROM "product_hub_interview_questions" q WHERE q."ideaId" = o."ideaId")) AS "activityAt",
               COALESCE(p."needed", 0)::int AS "needed", COALESCE(p."locked", 0)::int AS "locked"
          FROM "product_hub_opportunities" o
          JOIN "product_hub_ideas" i ON i."id" = o."ideaId" AND i."archivedAt" IS NULL
@@ -344,11 +454,13 @@ export class OpportunityStore implements OpportunityStorePort {
 
   async byCode(code: string): Promise<OpportunityFacts | null> {
     const [row] = await this.db.query(
-      `SELECT ${OPP_COLUMNS}, i."title", i."words", t."name" AS "typeName", i."area",
-              i."ownerUserId", i."createdAt" AS "ideaCreatedAt", i."state" AS "ideaState"
+      `SELECT ${OPP_COLUMNS}, ${LIFECYCLE_COLUMNS}, i."title", i."words", t."name" AS "typeName", i."area",
+              i."ownerUserId", i."createdAt" AS "ideaCreatedAt", i."state" AS "ideaState",
+              COALESCE(o."code" = i."oldRoadmapCode", false) AS "imported", g."name" AS "goalName"
          FROM "product_hub_opportunities" o
          JOIN "product_hub_ideas" i ON i."id" = o."ideaId" AND i."archivedAt" IS NULL
          LEFT JOIN "product_hub_types" t ON t."id" = i."typeId"
+         LEFT JOIN "roadmap_product_goals" g ON g."id" = o."goalId"
         WHERE upper(o."code") = upper($1)`,
       [code],
     );
@@ -466,6 +578,109 @@ export class OpportunityStore implements OpportunityStorePort {
       });
       return true;
     });
+  }
+
+  async applyChange(input: {
+    opportunityId: string;
+    ideaId: string;
+    by: number;
+    patch: LifecycleColumns & { leaderUserId?: number | null };
+    title?: string;
+    expectedLeader?: number | null;
+    event: { kind: OpportunityEventKind; detail: Record<string, unknown> };
+  }): Promise<boolean> {
+    const keys = Object.keys(input.patch).filter((k) =>
+      [...LIFECYCLE_KEYS, 'leaderUserId'].includes(k as keyof LifecycleColumns),
+    ) as (keyof typeof input.patch)[];
+    return this.db.transaction(async (m) => {
+      const sets = keys.map((k, i) => `"${String(k)}" = $${i + 2}`);
+      const params: unknown[] = [
+        input.opportunityId,
+        ...keys.map((k) => input.patch[k] ?? null),
+      ];
+      if (keys.includes('leaderUserId')) {
+        sets.push(
+          `"leaderChosenBy" = $${params.length + 1}`,
+          '"leaderChosenAt" = now()',
+        );
+        params.push(input.by);
+      }
+      let guard = '';
+      if (input.expectedLeader !== undefined) {
+        params.push(input.expectedLeader);
+        guard = ` AND "leaderUserId" IS NOT DISTINCT FROM $${params.length}`;
+      }
+      const rows = await m.query(
+        `UPDATE "product_hub_opportunities"
+            SET ${[...sets, '"updatedAt" = now()'].join(', ')}
+          WHERE "id" = $1${guard}
+          RETURNING "id"`,
+        params,
+      );
+      if (!first(rows)) return false;
+      if (input.title !== undefined) {
+        await m.query(
+          `UPDATE "product_hub_ideas" SET "title" = $2, "updatedAt" = now() WHERE "id" = $1`,
+          [input.ideaId, input.title],
+        );
+      }
+      await m.query(
+        `INSERT INTO "product_hub_opportunity_events" ("opportunityId", "kind", "actorUserId", "detail")
+         VALUES ($1, $2, $3, $4::jsonb)`,
+        [
+          input.opportunityId,
+          input.event.kind,
+          input.by,
+          JSON.stringify(input.event.detail),
+        ],
+      );
+      return true;
+    });
+  }
+
+  async comments(opportunityId: string): Promise<CommentRow[]> {
+    const rows: CommentRow[] = await this.db.query(
+      `SELECT c."id", c."userId", u."name", c."body", c."mentionUserIds", c."createdAt"
+         FROM "product_hub_opportunity_comments" c
+         LEFT JOIN "users" u ON u."id" = c."userId"
+        WHERE c."opportunityId" = $1 AND c."deletedAt" IS NULL
+        ORDER BY c."createdAt" ASC
+        LIMIT ${OPPORTUNITY_LIMITS.COMMENTS_MAX}`,
+      [opportunityId],
+    );
+    return rows.map((r) => ({
+      ...r,
+      userId: r.userId == null ? null : Number(r.userId),
+      mentionUserIds: (r.mentionUserIds ?? []).map(Number),
+    }));
+  }
+
+  async addComment(input: {
+    opportunityId: string;
+    userId: number;
+    body: string;
+    mentionUserIds: number[];
+  }): Promise<CommentRow> {
+    const rows = await this.db.query(
+      `INSERT INTO "product_hub_opportunity_comments" ("opportunityId", "userId", "body", "mentionUserIds")
+       VALUES ($1, $2, $3, $4::int[])
+       RETURNING "id", "userId", "body", "mentionUserIds", "createdAt"`,
+      [input.opportunityId, input.userId, input.body, input.mentionUserIds],
+    );
+    const row = first<CommentRow>(rows)!;
+    const names = await this.names([input.userId]);
+    return {
+      ...row,
+      userId: input.userId,
+      name: names.get(input.userId) ?? null,
+      mentionUserIds: input.mentionUserIds,
+    };
+  }
+
+  async goals(): Promise<{ id: string; name: string }[]> {
+    return this.db.query(
+      `SELECT "id", "name" FROM "roadmap_product_goals" ORDER BY "position" ASC, "name" ASC`,
+    );
   }
 
   async notify(row: NewNotification): Promise<void> {

@@ -1,6 +1,6 @@
 import React from "react";
 
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -201,6 +201,18 @@ describe("NeedsYouPage", () => {
     );
   });
 
+  it("confirms Not sure, like every other action (audit #27)", async () => {
+    api.data.current = page([item()]);
+    renderPage("/product-hub/needs-you?q=q1");
+    fireEvent.click(screen.getByRole("button", { name: "Not sure" }));
+    const panel = screen.getByText("Anything you do know? (optional)").parentElement!;
+    fireEvent.click(within(panel).getByRole("button", { name: "Send" }));
+    await waitFor(() => expect(api.notSure.fn).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith("Sent back to Asha Rao as not sure."),
+    );
+  });
+
   it("passes it on, or sends it back to whoever passed it", async () => {
     api.data.current = page([item()]);
     renderPage("/product-hub/needs-you?q=q1");
@@ -231,6 +243,49 @@ describe("NeedsYouPage", () => {
     renderPage();
     expect(screen.getByTestId("product-hub-all-clear").textContent).toMatch(/You're all clear/);
     expect(screen.queryByTestId("product-hub-held-question")).toBeNull();
+  });
+
+  it("lists a leader choice that waits on me with no update written (audit #1)", () => {
+    api.data.current = {
+      ...page([]),
+      leaderDecisions: [
+        {
+          code: "OPP-9995",
+          ideaId: "i5",
+          title: "Cohort reports",
+          text: 'OPP-9995 "Cohort reports" needs a leader. You choose it.',
+          since: new Date().toISOString(),
+        },
+      ],
+    };
+    renderPage();
+    expect(screen.queryByTestId("product-hub-all-clear")).toBeNull();
+    expect(screen.getByTestId("needs-overview").textContent).toMatch(/1 waiting on you/);
+    expect(screen.getByText("Pick a leader for OPP-9995")).toBeTruthy();
+  });
+
+  it("shows a made choice's old update as news, not as a decision", () => {
+    api.data.current = {
+      ...page([]),
+      leaderDecisions: [],
+      updates: [
+        {
+          id: "u-old",
+          kind: "choose_leader",
+          ideaId: "i9",
+          questionId: null,
+          actorName: null,
+          opportunityId: "opp-2",
+          opportunityCode: "OPP-0150",
+          text: 'OPP-0150 "Quiz scores" needs a leader. You choose it.',
+          unread: false,
+          createdAt: new Date().toISOString(),
+        },
+      ],
+    };
+    renderPage();
+    expect(screen.queryByText("Pick a leader for OPP-0150")).toBeNull();
+    expect(screen.getByTestId("needs-overview").textContent).toMatch(/Nothing is waiting on you/);
   });
 
   const decision = (over: Record<string, unknown> = {}) => ({
@@ -264,6 +319,24 @@ describe("NeedsYouPage", () => {
     // Interviews for your expertise aren't built, so the section isn't offered.
     expect(screen.queryByText("Interviews for your expertise")).toBeNull();
     expect(screen.queryByTestId("product-hub-held-question")).toBeNull();
+  });
+
+  it("wraps long questions and updates to three lines instead of cutting them off", () => {
+    // Chunk 10d: the overview follows the list's wrap rule; full text on hover.
+    const long =
+      "James Okafor handed you OPP-9994. You lead it now: you choose how it is built, who reviews it, and you own the result once it ships to every programme.";
+    api.data.current = {
+      ...page([item()]),
+      updates: [decision({ id: "u-x", kind: "leading", text: long, unread: false })],
+    };
+    renderPage();
+    for (const id of ["needs-overview-question", "needs-overview-update"]) {
+      const el = screen.getByTestId(id);
+      expect(el.className).toContain("line-clamp-3");
+      expect(el.className).not.toContain("truncate");
+      expect(el.getAttribute("title")).toBe(el.textContent);
+    }
+    expect(screen.getByTestId("needs-overview-update").textContent).toBe(long);
   });
 
   it("opens a decision by its own Opportunity code, never by its idea", async () => {

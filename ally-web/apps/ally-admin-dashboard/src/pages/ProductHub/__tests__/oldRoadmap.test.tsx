@@ -540,6 +540,21 @@ describe("Old Roadmap: the copy into the Hub (chunk 10a)", () => {
     await waitFor(() => expect(api.startImport.fn).toHaveBeenCalledTimes(1));
   });
 
+  it("offers no Bring them over before a dry run has finished (audit #8)", () => {
+    api.imp.current = importState();
+    const { unmount } = render(<OldRoadmap canEdit />);
+    // No check yet: only the check is offered.
+    expect(screen.queryByTestId("old-roadmap-import")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Bring them over" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Check the old Roadmap" })).toBeTruthy();
+    unmount();
+    // A check still running has nothing to review yet.
+    api.runs.current = [{ id: "run-1", status: "running" }];
+    render(<OldRoadmap canEdit />);
+    expect(screen.queryByTestId("old-roadmap-import")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Bring them over" })).toBeNull();
+  });
+
   it("after a copy, offers Refresh with the last time, counts and a cost under a cent", () => {
     withRun();
     api.imp.current = importState({

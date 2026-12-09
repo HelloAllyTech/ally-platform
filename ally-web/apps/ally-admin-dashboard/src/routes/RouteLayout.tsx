@@ -49,7 +49,7 @@ import {
   RoadmapProductUpdatesPage,
   RoadmapSettingsPage,
   RoadmapMeasuresPage,
-  UserInterviewsPage,
+  UserInterviewsRoute,
   Settings,
   Logs,
   MobileReleases,
@@ -989,9 +989,8 @@ export const RouteLayout: React.FC = () => {
                 requiredFeature={FeatureToggleKey.PRODUCT_ROADMAP}
               >
                 <RoadmapGate fallback={<NotFound />}>
-                  <RoadmapFrame>
-                    <UserInterviewsPage />
-                  </RoadmapFrame>
+                  {/* A Product Hub holder lands on the Hub's Interviews (chunk 10e). */}
+                  <UserInterviewsRoute />
                 </RoadmapGate>
               </PrivateLayout>
             }
