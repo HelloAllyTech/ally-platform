@@ -25,6 +25,10 @@ export interface HubOpportunityRow {
   area: string | null;
   status: HubOpportunityStatus;
   leader: HubPerson | null;
+  /** The idea it came from and who raised it; whether its leader waits on me. Older ally-be: absent. */
+  ideaId?: string;
+  owner?: HubPerson;
+  youChoose?: boolean;
   pieces: { locked: number; needed: number };
   becameAt: string;
   updatedAt: string;
@@ -67,6 +71,10 @@ export interface HubOpportunity {
     met: number;
     total: number;
   }[];
+  /** The agents that write a piece today; nothing else is shown or counted. */
+  interviewAgents?: string[];
+  /** The one PRD document: a section per interviewed piece (absent from an older ally-be). */
+  prd?: { title: string; sections: HubPrdSection[] };
   decisions: {
     name: string | null;
     question: string;
@@ -76,6 +84,24 @@ export interface HubOpportunity {
   }[];
   answersCount: number;
   log: { kind: string; actor: HubPerson | null; detail: Record<string, unknown>; at: string }[];
+}
+
+/** One section of the PRD: needed (the type requires it, or someone added it) or addable. */
+export interface HubPrdSection {
+  pieceKey: string;
+  ideaPieceId: string;
+  label: string;
+  needed: boolean;
+  requirement: string;
+  addable: boolean;
+  state: "open" | "locked";
+  lockedAt: string | null;
+  met: number;
+  total: number;
+  /** "Add requirements & scope", when it isn't needed yet. */
+  addLabel: string | null;
+  /** The viewer may add it (the idea's owner, its leader or the product owner). */
+  canAdd: boolean;
 }
 
 export interface HubDocEvidence {
@@ -111,6 +137,15 @@ export interface HubOpportunityDocument {
   markdown: string;
 }
 
+/** The whole PRD as the full page and the expanded row read it. */
+export interface HubPrd {
+  code: string;
+  title: string;
+  sections: (Omit<HubOpportunityDocument, "fileName" | "markdown"> & { label: string })[];
+  fileName: string;
+  markdown: string;
+}
+
 export interface HubLeaderOption {
   userId: number;
   name: string | null;
@@ -142,6 +177,20 @@ export const productHubRoadmapApi = baseAPI.injectEndpoints({
       }),
       providesTags: all,
     }),
+    getHubOpportunityPrd: builder.query<HubPrd, string>({
+      query: code => ({ url: P.OPPORTUNITY_PRD(code), method: HttpMethod.GET }),
+      providesTags: all,
+    }),
+    addHubSection: builder.mutation<
+      { added: boolean; started: boolean; pieceKey: string },
+      { ideaId: string; ideaPieceId: string }
+    >({
+      query: ({ ideaId, ideaPieceId }) => ({
+        url: P.IDEA_ADD_SECTION(ideaId, ideaPieceId),
+        method: HttpMethod.POST,
+      }),
+      invalidatesTags: (_r, error) => (error ? [] : all),
+    }),
     getHubLeaderOptions: builder.query<{ people: HubLeaderOption[] }, string>({
       query: code => ({ url: P.OPPORTUNITY_LEADER_OPTIONS(code), method: HttpMethod.GET }),
       providesTags: all,
@@ -161,6 +210,8 @@ export const {
   useGetHubRoadmapQuery,
   useGetHubOpportunityQuery,
   useGetHubOpportunityDocumentQuery,
+  useGetHubOpportunityPrdQuery,
+  useAddHubSectionMutation,
   useGetHubLeaderOptionsQuery,
   useChooseHubLeaderMutation,
 } = productHubRoadmapApi;

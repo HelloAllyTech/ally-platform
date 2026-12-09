@@ -3,14 +3,13 @@ import React, { useEffect, useRef } from "react";
 import { Link, useLocation } from "react-router-dom";
 
 import { hubCopy } from "./copy";
-import { MyLists } from "./home/MyLists";
 import { type HubTab, hubPath, hubTabFor } from "./hubRoutes";
 import { NeedsQueue } from "./needs-you/NeedsQueue";
-import { RoadmapViews } from "./roadmap/RoadmapViews";
+import { RoadmapList } from "./roadmap/RoadmapList";
 
 const p = hubCopy.panel;
 
-const icon = {
+const icon: Record<"newIdea" | "needsYou" | "settings", React.ReactNode> = {
   newIdea: (
     <svg
       width="18"
@@ -37,19 +36,6 @@ const icon = {
       <path d="M4 5h16v11H8l-4 4z" />
     </svg>
   ),
-  roadmap: (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.6"
-      aria-hidden
-    >
-      <path d="M4 6h10M4 12h16M4 18h7" />
-    </svg>
-  ),
   settings: (
     <svg
       width="18"
@@ -67,11 +53,10 @@ const icon = {
 };
 
 /**
- * The Hub's left panel, the same on every Hub page (canvas: IdeasPane, 300px). Three buttons at the
- * top (New idea, Needs you with its count, Roadmap), the current one lit; then what belongs to
- * where you are: My ideas on Ideas, an idea and Settings; the Needs you list on Needs you; the
- * Roadmap's search and views on the Roadmap, an Opportunity and a document. Settings is pinned at
- * the bottom. On a phone the same panel opens as a drawer from the header's menu button.
+ * The Hub's left panel, the same on every Hub page (boards HubOppInList, HubListAll; 300px). Two
+ * buttons at the top (New idea, Needs you with its count), the current one lit; then "Roadmap",
+ * its view-and-search field and the one list of ideas and Opportunities (the Needs you queue on
+ * Needs you). Settings is pinned at the bottom. On a phone the same panel opens as a drawer from the header's menu button.
  */
 export const HubPanel: React.FC<{
   needsYouCount: number;
@@ -92,16 +77,19 @@ export const HubPanel: React.FC<{
         lit === key ? "bg-[#e8e8e8] font-medium" : "font-normal"
       }`}
     >
-      {icon[key === "home" ? "newIdea" : key]}
+      {icon[key === "home" ? "newIdea" : (key as "needsYou")]}
       <span className="flex-1">{label}</span>
       {extra}
     </Link>
   );
 
-  let middle: React.ReactNode;
-  if (tab === "needsYou") middle = <NeedsQueue onNavigate={onNavigate} />;
-  else if (tab === "roadmap") middle = <RoadmapViews onNavigate={onNavigate} />;
-  else middle = <MyLists onNavigate={onNavigate} />;
+  // Needs you keeps its queue of cards; everywhere else, the one Roadmap list.
+  const middle =
+    tab === "needsYou" ? (
+      <NeedsQueue onNavigate={onNavigate} />
+    ) : (
+      <RoadmapList onNavigate={onNavigate} />
+    );
 
   return (
     <aside
@@ -124,7 +112,6 @@ export const HubPanel: React.FC<{
             </span>
           ) : undefined,
         )}
-        {nav("roadmap", p.roadmap, hubPath.roadmap())}
       </nav>
       {middle}
       <Link

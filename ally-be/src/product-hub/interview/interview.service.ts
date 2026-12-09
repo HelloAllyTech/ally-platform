@@ -26,6 +26,7 @@ import {
 } from 'src/prompt/contracts';
 import { PromptSharedService } from 'src/prompt/service/prompt-shared.service';
 import { istDayStart } from '../capture/capture.rules';
+import { prdSectionLabel } from '../opportunities/opportunities.rules';
 import { PieceStateService } from '../pieces/piece-state.service';
 import {
   INTERVIEW_AI,
@@ -234,7 +235,10 @@ export class InterviewService {
     const labelOf = new Map(
       all.flatMap((p) => p.criteria.map((c) => [c.key, c.label] as const)),
     );
-    const nameOf = new Map(all.map((p) => [p.id, p.piece.name] as const));
+    // People read each piece by its PRD section name (Settings keeps the piece names).
+    const sectionOf = (p: ViewPiece) =>
+      prdSectionLabel(agentOf(p), p.piece.name);
+    const nameOf = new Map(all.map((p) => [p.id, sectionOf(p)] as const));
     const card = (q: (typeof questions)[number]) => ({
       id: q.id,
       text: q.text,
@@ -290,7 +294,7 @@ export class InterviewService {
         ? {
             id: piece.id,
             key: piece.piece.key,
-            name: piece.piece.name,
+            name: sectionOf(piece),
             state: piece.state,
             checks: piece.criteria.length,
             met: piece.criteria.filter((c) => c.verdict === 'met').length,
@@ -315,7 +319,7 @@ export class InterviewService {
         return {
           id: p.id,
           key: p.piece.key,
-          name: p.piece.name,
+          name: sectionOf(p),
           state: p.state,
           needed,
           checks: p.criteria.length,
@@ -454,6 +458,35 @@ export class InterviewService {
     }
   }
 
+  /**
+   * "Add requirements" on the PRD: the section becomes needed (who may add it is checked in
+   * PieceStateService), then its interview starts on the idea page through the normal start, as
+   * the idea's owner, whose interview it is. Says nothing when it can't start now (already
+   * running, the day's budget spent): the idea page offers Start again.
+   */
+  async addSection(userId: number, ideaId: string, ideaPieceId: string) {
+    const out = await this.pieces.addSection(userId, ideaId, ideaPieceId);
+    let started = false;
+    if (out.added) {
+      try {
+        const idea = await this.ownIdea(out.ownerUserId, ideaId);
+        started = !!(await this.begin(
+          out.ownerUserId,
+          idea,
+          'deep',
+          'start',
+          false,
+          ideaPieceId,
+        ));
+      } catch (e) {
+        this.logger.warn(
+          `[PRODUCT_HUB_INTERVIEW] added section not started idea=${ideaId}: ${(e as Error)?.message}`,
+        );
+      }
+    }
+    return { added: out.added, started, pieceKey: out.pieceKey };
+  }
+
   async answer(
     userId: number,
     ideaId: string,
@@ -584,7 +617,8 @@ export class InterviewService {
     if (!(await this.hasToggle(userId))) {
       throw new ForbiddenException('The Product Hub is not on for you.');
     }
-    if (idea.state !== 'in_interview') {
+    // An Opportunity's interview runs only for a section someone added (nothing else is open).
+    if (idea.state !== 'in_interview' && idea.state !== 'opportunity') {
       return refuse('Start the interview first.');
     }
     const pieces = await this.interviewPieces(userId, idea.id);
@@ -698,7 +732,7 @@ export class InterviewService {
   ): Promise<void> {
     try {
       const idea = await this.ownIdea(userId, ideaId);
-      if (idea.state !== 'in_interview') return;
+      if (idea.state !== 'in_interview' && idea.state !== 'opportunity') return;
       const [questions, conflicts, pieces, decisions] = await Promise.all([
         this.store.questions(ideaId),
         this.store.conflicts(ideaId),
@@ -784,6 +818,61 @@ export class InterviewService {
     }
     if (n) {
       this.logger.info(`[PRODUCT_HUB_INTERVIEW] opportunities settled n=${n}`);
+    }
+    return n;
+  }
+
+  /**
+   * The Hub's 15-minute tick: a run that errored, or that a release cut (`reapStale` marks it
+   * failed), leaves the idea with no next question. Restart it with a deep pass when its owner
+   * holds PRODUCT_HUB and a piece still has a check that can be asked. At most two restarts in a
+   * row (`FAILED_RUNS_BEFORE_GIVING_UP`); after that the idea page's Start again is the way.
+   */
+  async restartFailedRuns(): Promise<number> {
+    await this.store.reapAllStale?.(
+      new Date(Date.now() - INTERVIEW_LIMITS.STALE_RUN_MS),
+    );
+    let n = 0;
+    for (const {
+      ideaId,
+      ownerUserId,
+      failedInRow,
+    } of (await this.store.failedLastRunIdeas?.()) ?? []) {
+      if (failedInRow >= INTERVIEW_LIMITS.FAILED_RUNS_BEFORE_GIVING_UP)
+        continue;
+      if (!(await this.hasToggle(ownerUserId))) continue;
+      try {
+        const idea = await this.ownIdea(ownerUserId, ideaId);
+        const [questions, conflicts, pieces, decisions] = await Promise.all([
+          this.store.questions(ideaId),
+          this.store.conflicts(ideaId),
+          this.interviewPieces(ownerUserId, ideaId),
+          this.decisions(ideaId),
+        ]);
+        const next = nextPiece(
+          this.turns(pieces, questions, conflicts, decisions),
+        );
+        if (!next || !next.gaps.some((k) => !next.blocked.includes(k)))
+          continue;
+        const runId = await this.begin(
+          ownerUserId,
+          idea,
+          'deep',
+          'retry',
+          false,
+          next.id,
+        );
+        if (runId) {
+          n += 1;
+          this.logger.info(
+            `[PRODUCT_HUB_INTERVIEW] restarted failed run idea=${ideaId} run=${runId} failedInRow=${failedInRow}`,
+          );
+        }
+      } catch (e) {
+        this.logger.warn(
+          `[PRODUCT_HUB_INTERVIEW] failed run not restarted idea=${ideaId}: ${(e as Error)?.message}`,
+        );
+      }
     }
     return n;
   }

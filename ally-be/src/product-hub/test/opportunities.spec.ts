@@ -32,6 +32,7 @@ import {
 } from '../opportunities/opportunity-generator';
 import type { NewNotification } from '../needs-you/needs-you.store';
 import {
+  crit,
   FakeJudge,
   IDEA,
   ME,
@@ -40,6 +41,10 @@ import {
   PO,
   World,
 } from './piece-world';
+import { INTERVIEW_AGENTS } from '../interview/interview.constants';
+import { InterviewService } from '../interview/interview.service';
+import type { StrategyLinkPort } from '../interview/strategy-link.service';
+import { FakeAi, MemoryInterviewStore } from './interview-world';
 
 const OUTSIDER = 11;
 const settingsService = () =>
@@ -79,6 +84,8 @@ class MemoryOpportunityStore implements OpportunityStorePort {
           createdAt: new Date(),
         }),
       );
+  /** Codes the old Roadmap import landed as Opportunities (the SQL: code = idea's old code). */
+  importedCodes = new Set<string>();
   constructor(private readonly w: World) {}
   async feed() {
     return this.w.opps
@@ -94,15 +101,25 @@ class MemoryOpportunityStore implements OpportunityStorePort {
         status: o.status,
         leaderUserId: o.leaderUserId,
         leaderName: o.leaderUserId ? `P${o.leaderUserId}` : null,
+        ownerUserId: this.w.ideas.get(o.ideaId)?.ownerUserId ?? 0,
+        ownerName: `P${this.w.ideas.get(o.ideaId)?.ownerUserId ?? 0}`,
+        imported: this.importedCodes.has(o.code),
         becameAt: o.becameAt,
         updatedAt: o.updatedAt,
-        needed: this.w.ideaPieces.filter(
-          (p) => p.ideaId === o.ideaId && p.needed,
-        ).length,
-        locked: this.w.ideaPieces.filter(
-          (p) => p.ideaId === o.ideaId && p.needed && p.state === 'locked',
+        // As the SQL: only pieces an agent interviews count.
+        needed: this.interviewed(o.ideaId).filter((p) => p.needed).length,
+        locked: this.interviewed(o.ideaId).filter(
+          (p) => p.needed && p.state === 'locked',
         ).length,
       }));
+  }
+  private interviewed(ideaId: string) {
+    const agents: readonly string[] = INTERVIEW_AGENTS;
+    return this.w.ideaPieces.filter(
+      (p) =>
+        p.ideaId === ideaId &&
+        agents.includes(this.w.pieces.find((x) => x.id === p.pieceId)!.agent),
+    );
   }
   async byCode(code: string) {
     const o = this.w.opps.find((x) => x.code === code.toUpperCase());
@@ -116,6 +133,7 @@ class MemoryOpportunityStore implements OpportunityStorePort {
       area: 'Courses',
       ownerUserId: idea.ownerUserId,
       ideaCreatedAt: new Date(Date.now() - 6 * 86_400_000),
+      ideaState: idea.state,
     };
   }
   async answers() {
@@ -302,6 +320,75 @@ describe('Opportunities, the Roadmap feed and documents (chunk 08)', () => {
         'Programme managers at partner orgs. They rebuild results by hand! They paste totals into the template.',
       );
       expect(caseParagraph(criteria, [])).toBe('');
+    });
+
+    it('drops repeated or near-repeated sentences across answers, keeping the first', () => {
+      const ev = (criterionKey: string, quote: string) => ({
+        criterionKey,
+        kind: 'answer' as const,
+        grade: 'met' as const,
+        quote,
+        counts: true,
+        withdrawn: false,
+        createdAt: new Date(2026, 11, 1),
+      });
+      const criteria = [
+        { key: 'who', label: 'w', required: true, position: 0 },
+        { key: 'pain', label: 'p', required: true, position: 1 },
+        { key: 'outcome', label: 'o', required: true, position: 2 },
+      ];
+      const text = caseParagraph(criteria, [
+        ev(
+          'who',
+          "Trainers can't export quiz scores for their funders. So they retype them into spreadsheets every month.",
+        ),
+        ev(
+          'pain',
+          "trainers can't export quiz scores for their funders! It takes a day.",
+        ),
+        ev(
+          'outcome',
+          'So they retype them into spreadsheets every month. A CSV export ends it',
+        ),
+      ]);
+      expect(text).toBe(
+        "Trainers can't export quiz scores for their funders. So they retype them into spreadsheets every month. It takes a day. A CSV export ends it.",
+      );
+    });
+
+    it('drops a bare who-fragment that the next sentence already says', () => {
+      const ev = (criterionKey: string, quote: string) => ({
+        criterionKey,
+        kind: 'answer' as const,
+        grade: 'met' as const,
+        quote,
+        counts: true,
+        withdrawn: false,
+        createdAt: new Date(2026, 11, 1),
+      });
+      const criteria = [
+        { key: 'who', label: 'w', required: true, position: 0 },
+        { key: 'pain', label: 'p', required: true, position: 1 },
+      ];
+      expect(
+        caseParagraph(criteria, [
+          ev('who', 'Trainers'),
+          ev('pain', "Trainers can't export quiz scores for their funders."),
+        ]),
+      ).toBe("Trainers can't export quiz scores for their funders.");
+      expect(
+        caseParagraph(criteria, [
+          ev('who', 'field trainers'),
+          ev('pain', "Our field trainers can't export quiz scores."),
+        ]),
+      ).toBe("Our field trainers can't export quiz scores.");
+      // Kept when the next sentence doesn't say it.
+      expect(
+        caseParagraph(criteria, [
+          ev('who', 'Trainers'),
+          ev('pain', 'They retype scores by hand.'),
+        ]),
+      ).toBe('Trainers. They retype scores by hand.');
     });
 
     it('counts the three evidence numbers from Hub rows', () => {
@@ -668,6 +755,33 @@ describe('Opportunities, the Roadmap feed and documents (chunk 08)', () => {
         expect(feed.counts).toEqual({ all: 1, needsLeader: 1, revisiting: 0 });
       });
 
+      it('says whose idea it was and whether choosing its leader waits on me', async () => {
+        const [mine] = (await service.feed(ME)).items;
+        expect(mine.owner.userId).toBe(w.ideas.get(mine.ideaId)!.ownerUserId);
+        const ownerChooses = mine.owner.userId === ME;
+        expect(mine.youChoose).toBe(ownerChooses);
+        const [theirs] = (await service.feed(OTHER)).items;
+        expect(theirs.youChoose).toBe(mine.owner.userId === OTHER);
+      });
+
+      it('never waits on anyone for an Opportunity the old Roadmap import landed (HP9)', async () => {
+        const hubBorn = await Promise.all(
+          [ME, OTHER, PO].map(async (u) => (await service.feed(u)).items[0]),
+        );
+        expect(hubBorn.some((i) => i.youChoose)).toBe(true);
+
+        oppStore.importedCodes.add('OPP-0142');
+        for (const u of [ME, OTHER, PO]) {
+          const [item] = (await service.feed(u)).items;
+          expect(item.youChoose).toBe(false);
+          expect(item.status).toBe('needs_leader');
+        }
+        expect((await service.feed(ME)).counts.needsLeader).toBe(1);
+        // Make leader is still offered on the Opportunity itself.
+        const d = await service.detail(ME, 'opp-0142');
+        expect(d.leader.canChoose).toBe(hubBorn[0].youChoose);
+      });
+
       it('leads with the case and its evidence, then who shaped it, the leader and the documents', async () => {
         const d = await service.detail(ME, 'opp-0142');
         expect(d.case).toBe('Programme managers rebuild quiz results by hand.');
@@ -799,6 +913,208 @@ describe('Opportunities, the Roadmap feed and documents (chunk 08)', () => {
           await expect(call()).rejects.toBeInstanceOf(ForbiddenException);
         }
       });
+    });
+  });
+
+  describe('the PRD: adding a section the type leaves optional', () => {
+    let w: World;
+    let oppStore: MemoryOpportunityStore;
+    let pieces: PieceStateService;
+    let service: OpportunitiesService;
+    let interviews: InterviewService;
+    let ai: FakeAi;
+    let istore: MemoryInterviewStore;
+    const holders = [ME, OTHER, PO];
+    const toggles = () =>
+      ({
+        hasToggle: jest.fn(async (u: number) => holders.includes(u)),
+        listEnabledHolderIds: jest.fn(async () => holders),
+      }) as never;
+    const piece = (id: string) => w.ideaPieces.find((p) => p.pieceId === id)!;
+
+    beforeEach(async () => {
+      w = new World();
+      w.ideas.set(IDEA, {
+        id: IDEA,
+        ownerUserId: ME,
+        state: 'in_interview',
+        typeId: 't-feature',
+      });
+      w.titles.set(IDEA, 'Quiz scores for funder reports');
+      // An Improvement-like type: the case required, the PRD optional (the Design doc's need
+      // stays unknown, and no agent writes it yet).
+      w.pieces.push({
+        id: 'p-prd',
+        key: 'prd',
+        name: 'PRD',
+        agent: 'prd',
+        position: 2,
+      });
+      w.sets.push({
+        id: 's-prd-1',
+        pieceId: 'p-prd',
+        version: 1,
+        isCurrent: true,
+      });
+      w.criteria.push(crit('s-prd-1', 'scope_line', 'answer'));
+      w.matrix!.cells.push({
+        typeId: 't-feature',
+        pieceId: 'p-prd',
+        requirement: 'optional',
+      });
+      oppStore = new MemoryOpportunityStore(w);
+      const settings = settingsService();
+      const generator = new OpportunityGenerator(
+        oppStore,
+        settings,
+        toggles(),
+        INTERVIEW_AGENTS,
+      );
+      const store = new MemoryStore(w);
+      pieces = new PieceStateService(store, new FakeJudge(), generator);
+      service = new OpportunitiesService(oppStore, store, settings, toggles());
+      istore = new MemoryInterviewStore();
+      ai = new FakeAi();
+      interviews = new InterviewService(
+        istore,
+        ai,
+        pieces,
+        toggles(),
+        {
+          gatewayUrl: () => 'http://be/api/v1/internal/agent-gateway',
+          sign: jest.fn(() => 'token'),
+        } as never,
+        {
+          resolve: jest.fn(async () => ({
+            model: 'gpt-4o-mini',
+            provider: 'openai',
+            tierModel: 'gpt-4o-mini',
+          })),
+        } as never,
+        {
+          getPromptByCode: jest.fn(async (c: string) => `prompt ${c}`),
+        } as never,
+        { cardOutcome: async () => null } as unknown as StrategyLinkPort,
+      );
+      // Lock the case: the idea becomes an Opportunity.
+      await pieces.pin(ME, IDEA);
+      await pieces.recordEvidence(ME, IDEA, piece('p-case').id, {
+        criterionKey: 'who_it_affects',
+        kind: 'answer',
+        quote: 'programme managers rebuild quiz results by hand',
+      });
+      await pieces.recordEvidence(ME, IDEA, piece('p-case').id, {
+        criterionKey: 'how_we_know',
+        kind: 'source',
+        sourceRef: 'https://example.org/tickets',
+      });
+      istore.ideas.set(IDEA, {
+        id: IDEA,
+        ownerUserId: ME,
+        state: w.ideas.get(IDEA)!.state,
+        title: 'Quiz scores for funder reports',
+        words: 'Programme managers rebuild quiz results by hand.',
+      });
+    });
+
+    it('an Opportunity reads 1 of 1, with "Add requirements" for who may add it', async () => {
+      expect(w.ideas.get(IDEA)!.state).toBe('opportunity');
+      const code = w.opps[0].code;
+      const [row] = (await service.feed(ME)).items;
+      expect(row.pieces).toEqual({ locked: 1, needed: 1 });
+      const detail = await service.detail(ME, code);
+      expect(detail.prd.sections.map((s) => [s.label, s.needed])).toEqual([
+        ['Problem & evidence', true],
+        ['Requirements & scope', false],
+      ]);
+      expect(detail.prd.sections[1]).toMatchObject({
+        addLabel: 'Add requirements & scope',
+        canAdd: true,
+      });
+      // Nobody but the owner, the leader or the product owner sees it as addable.
+      const other = await service.detail(OTHER, code);
+      expect(other.prd.sections[1].canAdd).toBe(false);
+      expect((await service.detail(PO, code)).prd.sections[1].canAdd).toBe(
+        true,
+      );
+      // The design doc, which no agent writes, is never shown or counted.
+      expect(detail.documents.map((d) => d.name)).toEqual([
+        'Problem & evidence',
+      ]);
+      const view = await pieces.view(ME, IDEA);
+      expect(view.summary).toMatchObject({ needed: 1, locked: 1 });
+    });
+
+    it('refuses anyone else with a 403, in the server', async () => {
+      await expect(
+        interviews.addSection(OTHER, IDEA, piece('p-prd').id),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(piece('p-prd').needed).toBe(false);
+      expect(w.events.filter((e) => e.kind === 'added')).toEqual([]);
+      // The leader may.
+      w.opps[0].leaderUserId = OTHER;
+      await expect(
+        interviews.addSection(OTHER, IDEA, piece('p-prd').id),
+      ).resolves.toMatchObject({ added: true });
+    });
+
+    it('adds it, starts its interview, keeps the Opportunity, and shows it in the PRD once locked', async () => {
+      const code = w.opps[0].code;
+      const out = await interviews.addSection(ME, IDEA, piece('p-prd').id);
+      expect(out).toEqual({ added: true, started: true, pieceKey: 'prd' });
+      expect(piece('p-prd').needed).toBe(true);
+      expect(w.events.filter((e) => e.kind === 'added')).toEqual([
+        expect.objectContaining({
+          ideaPieceId: piece('p-prd').id,
+          actor: 'person',
+          actorUserId: ME,
+        }),
+      ]);
+      // The interview runs on the added section, while the idea stays an Opportunity.
+      expect(istore.runRows).toHaveLength(1);
+      expect(istore.runRows[0].ideaPieceId).toBe(piece('p-prd').id);
+      expect(ai.requests).toHaveLength(1);
+      expect(w.ideas.get(IDEA)!.state).toBe('opportunity');
+      expect(w.oppEvents.map((e) => e.kind)).toEqual(['generated']);
+      // Open, it is already a section of the PRD, marked open.
+      let prd = await service.prd(ME, code);
+      expect(prd.sections.map((s) => [s.label, s.state])).toEqual([
+        ['Problem & evidence', 'locked'],
+        ['Requirements & scope', 'open'],
+      ]);
+      // It locks: still an Opportunity, never moved back or regenerated.
+      await pieces.recordEvidence(ME, IDEA, piece('p-prd').id, {
+        criterionKey: 'scope_line',
+        kind: 'answer',
+        quote: 'export only, no new reports',
+      });
+      expect(piece('p-prd').state).toBe('locked');
+      expect(w.ideas.get(IDEA)!.state).toBe('opportunity');
+      expect(w.opps).toHaveLength(1);
+      expect(w.oppEvents.map((e) => e.kind)).toEqual(['generated']);
+      prd = await service.prd(ME, code);
+      expect(prd.sections[1]).toMatchObject({
+        label: 'Requirements & scope',
+        state: 'locked',
+      });
+      expect(prd.markdown).toContain('### Requirements & scope');
+      expect(prd.markdown).toContain('- export only, no new reports');
+      expect(prd.fileName).toBe(`${code}-prd.md`);
+      const [row] = (await service.feed(ME)).items;
+      expect(row.pieces).toEqual({ locked: 2, needed: 2 });
+      // Adding it again changes nothing.
+      await expect(
+        interviews.addSection(ME, IDEA, piece('p-prd').id),
+      ).resolves.toMatchObject({ added: false, started: false });
+    });
+
+    it('refuses a section the type requires, and one no agent writes', async () => {
+      await expect(
+        pieces.addSection(ME, IDEA, piece('p-case').id),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      await expect(
+        pieces.addSection(ME, IDEA, piece('p-design').id),
+      ).rejects.toBeInstanceOf(BadRequestException);
     });
   });
 });

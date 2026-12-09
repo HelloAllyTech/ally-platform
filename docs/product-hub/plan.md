@@ -77,3 +77,18 @@ it, from this table and the PRD.
   fixtures: lock accuracy on planted-fault pieces, question quality, and no question research could
   have answered.
 - Every model call has an AI task registry row and an `llm_usage` label starting `product_hub_`.
+
+## 6. Live-flow fixes (2026-12-09)
+
+Three gaps that could leave the live flow stalled, fixed apart from chunks 10c and 13:
+
+- **Bet decisions are reminded and emailed.** An open `product_hub_bet_decisions` row gets one
+  reminder (a Hub update) after Settings' reminder working days, recorded in its new `remindedAt`
+  column, and a line in the decider's daily Needs you email, on chunk 07's 15-minute tick and rules.
+- **Failed interview runs restart.** On the same tick, runs a release cut are marked failed for
+  every idea, and an idea whose latest run failed, with no card waiting and a check that can still
+  be asked, gets a deep `retry` pass. The tick gives up after three failed runs in a row
+  (`FAILED_RUNS_BEFORE_GIVING_UP`); the idea page's "Start again" (already there) still works.
+  Only for owners holding `PRODUCT_HUB`; each restart is logged.
+- **The idea page's pieces summary** counts only pieces an agent writes (`INTERVIEW_AGENTS`), as
+  the Opportunity rule does. This was already on master in be-v1.335.0; nothing more was needed.

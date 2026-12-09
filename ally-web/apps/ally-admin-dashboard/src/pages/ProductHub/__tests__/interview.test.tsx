@@ -1,6 +1,7 @@
 import React from "react";
 
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const api = vi.hoisted(() => {
@@ -20,8 +21,12 @@ const api = vi.hoisted(() => {
     pass: mutation(),
     action: mutation(),
     pieces: { current: undefined as unknown },
+    opportunity: { current: undefined as unknown },
   };
 });
+vi.mock("@api/productHubRoadmap", () => ({
+  useGetHubOpportunityQuery: () => ({ data: api.opportunity.current }),
+}));
 
 vi.mock("@api/productHub", () => ({
   hubErrorMessage: (e: { data?: { message?: string } }, fallback: string) =>
@@ -359,7 +364,7 @@ describe("The case so far", () => {
   it("shows the quiet progress line: n of m settled, and about how many more", () => {
     render(<CaseProgress data={view() as never} />);
     expect(screen.getByTestId("case-progress").textContent).toBe(
-      "The case: 2 of 8 settled · about 6 more questions",
+      "Problem & evidence: 2 of 8 settled · about 6 more questions",
     );
   });
 
@@ -570,7 +575,104 @@ describe("Strategy fit and the PRD (chunk 09)", () => {
   it("an older ally-be without pieces reads as before", () => {
     render(<CaseProgress data={view() as never} />);
     expect(screen.getByTestId("case-progress").textContent).toBe(
-      "The case: 2 of 8 settled · about 6 more questions",
+      "Problem & evidence: 2 of 8 settled · about 6 more questions",
     );
+  });
+});
+
+describe("the end of the thread", () => {
+  const piece = (id: string, name: string, state: string, needed = true) => ({
+    id,
+    key: id,
+    name,
+    state,
+    needed,
+    checks: 4,
+    met: state === "locked" ? 4 : 1,
+    status: state === "locked" ? "locked" : "next",
+  });
+  const leader = (over: Record<string, unknown> = {}) => ({
+    leader: {
+      current: null,
+      chosenBy: null,
+      chosenAt: null,
+      decider: { userId: 1, name: "Asha Rao", reason: "idea_owner" },
+      canChoose: true,
+      asBackup: false,
+      ...over,
+    },
+  });
+  const opportunityView = () =>
+    view({
+      ideaState: "opportunity",
+      current: null,
+      piece: { id: "p1", name: "Problem & evidence", state: "locked", checks: 4, met: 4 },
+      pieces: [
+        piece("p1", "Problem & evidence", "locked"),
+        piece("p3", "Requirements & scope", "open", false),
+      ],
+    });
+  const show = () =>
+    render(
+      <MemoryRouter>
+        <IdeaInterview ideaId="i1" opportunityCode="OPP-0995" />
+      </MemoryRouter>,
+    );
+
+  it("says what is next when one section locks and another is still to come", () => {
+    api.view.current = view({
+      current: null,
+      piece: { id: "p2", name: "Strategy fit", state: "locked", checks: 4, met: 4 },
+      pieces: [
+        piece("p1", "Problem & evidence", "locked"),
+        piece("p2", "Strategy fit", "locked"),
+        piece("p3", "Requirements & scope", "open"),
+      ],
+    });
+    show();
+    expect(screen.getByText("Strategy fit is complete. Next: Requirements & scope")).toBeTruthy();
+    expect(screen.queryByTestId("idea-opportunity-closing")).toBeNull();
+  });
+
+  it("ends with the Opportunity: who chooses its leader, and one way through", () => {
+    api.view.current = opportunityView();
+    api.opportunity.current = leader();
+    show();
+    const card = screen.getByTestId("idea-opportunity-closing");
+    expect(within(card).getByText("OPP-0995")).toBeTruthy();
+    expect(within(card).getByText("Next: you choose its leader.")).toBeTruthy();
+    expect(within(card).getByRole("link", { name: "Open OPP-0995" }).getAttribute("href")).toBe(
+      "/product-hub/roadmap/OPP-0995",
+    );
+    // The plain green line is gone.
+    expect(screen.queryByText(/is complete/)).toBeNull();
+  });
+
+  it("names who chooses when it isn't me, and who leads once chosen", () => {
+    api.view.current = opportunityView();
+    api.opportunity.current = leader({
+      canChoose: false,
+      decider: { userId: 2, name: "Dev Shah", reason: "product_owner" },
+    });
+    const { unmount } = show();
+    expect(screen.getByText("Next: Dev Shah chooses its leader.")).toBeTruthy();
+    unmount();
+    api.opportunity.current = leader({ current: { userId: 4, name: "Meera Iyer" } });
+    show();
+    expect(screen.getByText("Led by Meera Iyer.")).toBeTruthy();
+  });
+
+  it("keeps the interview going for a section someone added to the Opportunity", () => {
+    api.view.current = view({
+      ideaState: "opportunity",
+      piece: { id: "p3", name: "Requirements & scope", state: "open", checks: 4, met: 1 },
+      pieces: [
+        piece("p1", "Problem & evidence", "locked"),
+        piece("p3", "Requirements & scope", "open"),
+      ],
+    });
+    show();
+    expect(screen.queryByTestId("idea-opportunity-closing")).toBeNull();
+    expect(screen.getByText("When did a counsellor last lose time on notes?")).toBeTruthy();
   });
 });

@@ -1673,10 +1673,27 @@ export const ApiEndpoints = {
     OPPORTUNITY: (code: string) => `/v1/product-hub/roadmap/${encodeURIComponent(code)}`,
     OPPORTUNITY_DOCUMENT: (code: string, pieceKey: string) =>
       `/v1/product-hub/roadmap/${encodeURIComponent(code)}/documents/${encodeURIComponent(pieceKey)}`,
+    /** The whole PRD: its sections with checks and evidence, and its Markdown. */
+    OPPORTUNITY_PRD: (code: string) => `/v1/product-hub/roadmap/${encodeURIComponent(code)}/prd`,
+    /** Add a section the idea's type leaves optional, and start its interview. */
+    IDEA_ADD_SECTION: (id: string, ideaPieceId: string) =>
+      `/v1/product-hub/ideas/${encodeURIComponent(id)}/interview/sections/${encodeURIComponent(ideaPieceId)}`,
     OPPORTUNITY_LEADER_OPTIONS: (code: string) =>
       `/v1/product-hub/roadmap/${encodeURIComponent(code)}/leader/options`,
     OPPORTUNITY_LEADER: (code: string) =>
       `/v1/product-hub/roadmap/${encodeURIComponent(code)}/leader`,
+    // Chunk 10c: the front door (composer, search, activity log).
+    COMPOSER: "/v1/product-hub/composer",
+    COMPOSER_SWITCH: (id: string) =>
+      `/v1/product-hub/composer/decisions/${encodeURIComponent(id)}/switch`,
+    COMPOSER_KEEP: (id: string) =>
+      `/v1/product-hub/composer/decisions/${encodeURIComponent(id)}/keep`,
+    COMPOSER_UNDO: (id: string) =>
+      `/v1/product-hub/composer/actions/${encodeURIComponent(id)}/undo`,
+    SEARCH: "/v1/product-hub/search",
+    IDEA_ACTIVITY: (id: string) => `/v1/product-hub/ideas/${encodeURIComponent(id)}/activity`,
+    OPPORTUNITY_ACTIVITY: (code: string) =>
+      `/v1/product-hub/roadmap/${encodeURIComponent(code)}/activity`,
   },
   HANDBOOK: {
     OVERVIEW: (slug: string) => `/v1/handbooks/${encodeURIComponent(slug)}/overview`,

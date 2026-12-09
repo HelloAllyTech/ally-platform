@@ -4,91 +4,23 @@ import { Link, useParams } from "react-router-dom";
 
 import { type HubOpportunity, useGetHubOpportunityQuery } from "@api/productHubRoadmap";
 
-import { roadmapCopy as c, shortDate } from "../copy";
+import { OpportunityActivity } from "../ActivityLog";
+import { listCopy, roadmapCopy as c, shortDate } from "../copy";
 import { hubPath } from "../hubRoutes";
+import { useHubSignedIn } from "../useHubSignedIn";
 import { LeaderChoice, StatusChip, linkButton, metaLine } from "./OpportunityParts";
+import { PrdRow } from "./Prd";
 
 const card = "border border-solid border-border-light bg-white";
 const cardHead = "m-0 text-[14px] font-semibold uppercase text-typography-700";
 
 /**
- * An Opportunity's own page (chunk 08, canvas board "Opportunity"): back to the Roadmap, then the
- * Opportunity itself.
+ * An Opportunity's own page (board HubOppInList): the Roadmap list stays on the left, so there is
+ * no way back to draw; the Opportunity itself, with "How it was decided ›" to its interview.
  */
 export const OpportunityPage: React.FC = () => {
   const { code = "" } = useParams();
-  return <OpportunityView code={code} back />;
-};
-
-const LockIcon: React.FC<{ locked: boolean }> = ({ locked }) => (
-  <svg
-    width="16"
-    height="16"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke={locked ? "#198038" : "#8d8d8d"}
-    strokeWidth="1.8"
-    role="img"
-    aria-label={locked ? c.view.locked : c.view.open}
-    className="shrink-0"
-  >
-    <rect x="5" y="11" width="14" height="10" />
-    <path d={locked ? "M8 11V7a4 4 0 0 1 8 0v4" : "M8 11V7a4 4 0 0 1 7.5-2"} />
-  </svg>
-);
-
-/** "Why we believe it" (Roadmap board only): what the Hub can count today. Analytics and support
- * tickets aren't connected yet, so they aren't shown. */
-const WhyWeBelieve: React.FC<{ o: HubOpportunity }> = ({ o }) => {
-  const raised = o.evidence.find(e => e.key === "people_raised");
-  const tile = "flex min-w-[160px] flex-col bg-[#f4f4f4] p-2.5";
-  return (
-    <section aria-label={c.view.whyWeBelieve} className="flex gap-2" data-testid="opportunity-why">
-      <div className={tile}>
-        <span className="text-[20px] font-light leading-[30px] text-typography-900">
-          {raised?.value ?? 0}
-        </span>
-        <span className="text-xs text-typography-700">{c.view.raised}</span>
-      </div>
-    </section>
-  );
-};
-
-const shapedLine = (o: HubOpportunity) => {
-  const people = o.shapedBy.people
-    .map(p => (p.raisedIt ? `${p.name ?? "Someone"} (${c.raisedIt})` : (p.name ?? "Someone")))
-    .join(", ");
-  const more = o.evidence
-    .filter(e => e.key !== "people_raised" && e.value > 0)
-    .map(e => `${e.value} ${e.label}`);
-  return [c.shapedBy(people, o.shapedBy.answers, o.shapedBy.days), ...more].join(" · ");
-};
-
-const Documents: React.FC<{ o: HubOpportunity }> = ({ o }) => {
-  const locked = o.documents.filter(d => d.state === "locked").length;
-  return (
-    <section className={card} data-testid="opportunity-documents">
-      <h2 className={`${cardHead} px-5 pb-2 pt-4`}>
-        {c.view.documents} ·{" "}
-        {locked === o.documents.length
-          ? c.view.allLocked
-          : c.view.someLocked(locked, o.documents.length)}
-      </h2>
-      {o.documents.map(d => (
-        <Link
-          key={d.pieceKey}
-          to={hubPath.opportunityDocument(o.code, d.pieceKey)}
-          className="flex items-center gap-3 border-0 border-t border-solid border-border-light px-5 py-3.5 text-typography-900 no-underline hover:bg-[#f4f4f4]"
-        >
-          <LockIcon locked={d.state === "locked"} />
-          <span className="flex-1 text-[15px] font-medium">{d.name}</span>
-          <span className="whitespace-nowrap text-[13px] text-typography-700">
-            {c.documents.row(d.met, d.total, d.state === "locked" ? shortDate(d.lockedAt) : null)}
-          </span>
-        </Link>
-      ))}
-    </section>
-  );
+  return <OpportunityView code={code} />;
 };
 
 const DecisionLog: React.FC<{ o: HubOpportunity }> = ({ o }) => {
@@ -137,27 +69,20 @@ const DecisionLog: React.FC<{ o: HubOpportunity }> = ({ o }) => {
 };
 
 /**
- * One Opportunity as the canvas draws it on the Roadmap and on its own page: the summary, the
- * documents and the decision log; beside them choosing the leader, the hypothesis and who it
- * thanks. On the Roadmap ("whyWeBelieve") the evidence tiles and who shaped it sit under the title.
+ * One Opportunity as the canvas draws it on the Roadmap and on its own page: the summary, its PRD
+ * (one row that opens in place) and the decision log; beside them choosing the leader, the hypothesis and who it
+ * thanks.
  */
-export const OpportunityView: React.FC<{
-  code: string;
-  back?: boolean;
-  whyWeBelieve?: boolean;
-}> = ({ code, back, whyWeBelieve }) => {
+export const OpportunityView: React.FC<{ code: string }> = ({ code }) => {
   const { data: o, isLoading, isError, refetch } = useGetHubOpportunityQuery(code, { skip: !code });
+  const { userId } = useHubSignedIn();
+  // The interview is the idea's page, which only the person who raised it can open.
+  const raiser = o?.shapedBy.people.find(p => p.raisedIt);
+  const interviewHref =
+    o && raiser && userId !== null && raiser.userId === userId ? hubPath.idea(o.ideaId) : null;
 
   return (
     <div className="flex w-full flex-col gap-5 px-6 pb-8 pt-4" data-testid="opportunity-page">
-      {back && (
-        <Link
-          to={hubPath.roadmap()}
-          className="self-start text-[13px] text-primary-500 no-underline"
-        >
-          ← {c.back}
-        </Link>
-      )}
       {isLoading && <p className="m-0 text-[14px] text-typography-700">{c.loading}</p>}
       {isError && (
         <div className="flex items-center gap-3 text-[14px]" role="alert">
@@ -172,23 +97,19 @@ export const OpportunityView: React.FC<{
           <div className="flex flex-wrap items-center gap-3">
             <span className="text-[13px] text-typography-700">{metaLine(o)}</span>
             <StatusChip status={o.status} />
+            {interviewHref && (
+              <Link
+                to={interviewHref}
+                className="ml-auto text-[13px] text-primary-500 no-underline"
+                data-testid="opportunity-how-decided"
+              >
+                {listCopy.howDecided}
+              </Link>
+            )}
           </div>
           <h1 className="-mt-2 mb-0 text-[24px] font-normal leading-8 text-typography-900">
             {o.title}
           </h1>
-          {whyWeBelieve && (
-            <>
-              <WhyWeBelieve o={o} />
-              {o.shapedBy.people.length > 0 && (
-                <p
-                  className="m-0 text-[13px] text-typography-700"
-                  data-testid="opportunity-shaped-by"
-                >
-                  {shapedLine(o)}
-                </p>
-              )}
-            </>
-          )}
           <div className="flex flex-wrap items-start gap-6">
             <div className="flex min-w-0 flex-[999_1_460px] flex-col gap-5">
               <section className={`${card} p-5`}>
@@ -200,8 +121,9 @@ export const OpportunityView: React.FC<{
                   {o.case || c.noCase}
                 </p>
               </section>
-              <Documents o={o} />
+              <PrdRow opportunity={o} ideaId={o.ideaId} interviewHref={interviewHref} defaultOpen />
               <DecisionLog o={o} />
+              <OpportunityActivity code={o.code} className={`${card} px-5 py-4`} />
             </div>
             <aside className="flex min-w-0 flex-[1_1_320px] max-w-[400px] flex-col gap-5">
               <LeaderChoice opportunity={o} />

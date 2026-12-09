@@ -274,12 +274,16 @@ const stateTone: Record<string, string> = {
 };
 
 /** An idea's state (Not started, In interview, Opportunity, Closed) on My ideas and its page. */
-export const IdeaStatusChip: React.FC<{ idea: Pick<HubIdea, "state"> }> = ({ idea }) => (
+export const IdeaStatusChip: React.FC<{ idea: Pick<HubIdea, "state">; code?: string }> = ({
+  idea,
+  code,
+}) => (
   <span
     data-testid="idea-state-chip"
     className={`whitespace-nowrap px-1.5 py-px text-xs ${stateTone[idea.state] ?? stateTone.not_started}`}
   >
     {c.state[idea.state] ?? idea.state}
+    {code && ` · ${code}`}
   </span>
 );
 

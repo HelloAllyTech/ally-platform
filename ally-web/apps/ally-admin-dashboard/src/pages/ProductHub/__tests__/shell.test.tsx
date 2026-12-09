@@ -10,6 +10,20 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  */
 const api = vi.hoisted(() => ({ count: { current: 0 } }));
 
+// Chunk 10c: the top-bar search and the activity log read the front door.
+vi.mock("@api/productHubFrontDoor", () => ({
+  useSearchHubQuery: () => ({
+    data: { query: "", results: [] },
+    isFetching: false,
+    isError: false,
+  }),
+  useGetHubIdeaActivityQuery: () => ({ data: { items: [] }, isLoading: false, isError: false }),
+  useGetHubOpportunityActivityQuery: () => ({
+    data: { items: [] },
+    isLoading: false,
+    isError: false,
+  }),
+}));
 vi.mock("@api/productHubIdeas", () => ({
   useGetHubIdeaQuery: () => ({ data: undefined }),
 }));
@@ -24,11 +38,8 @@ vi.mock("@constants", async importOriginal => ({
   ROUTES: { PRODUCT_HUB: "/product-hub" },
 }));
 // The panel's middles and the pages have their own suites; here they only say who they are.
-vi.mock("../home/MyLists", () => ({ MyLists: () => <div data-testid="mid-ideas" /> }));
 vi.mock("../needs-you/NeedsQueue", () => ({ NeedsQueue: () => <div data-testid="mid-needs" /> }));
-vi.mock("../roadmap/RoadmapViews", () => ({
-  RoadmapViews: () => <div data-testid="mid-roadmap" />,
-}));
+vi.mock("../roadmap/RoadmapList", () => ({ RoadmapList: () => <div data-testid="mid-list" /> }));
 vi.mock("../home/HubHome", () => ({ HubHome: () => <p>home page</p> }));
 vi.mock("../home/IdeaPage", () => ({ IdeaPage: () => <p>idea page</p> }));
 vi.mock("../needs-you/NeedsYouPage", () => ({ NeedsYouPage: () => <p>needs page</p> }));
@@ -67,13 +78,14 @@ describe("Product Hub shell", () => {
   });
 
   it.each([
-    ["/product-hub", "mid-ideas", "New idea"],
-    ["/product-hub/ideas/i-1", "mid-ideas", null],
+    ["/product-hub", "mid-list", "New idea"],
+    ["/product-hub/ideas/i-1", "mid-list", null],
     ["/product-hub/needs-you", "mid-needs", "Needs you"],
-    ["/product-hub/roadmap", "mid-roadmap", "Roadmap"],
-    ["/product-hub/roadmap/OPP-0001", "mid-roadmap", "Roadmap"],
-    ["/product-hub/roadmap/OPP-0001/documents/prd", "mid-roadmap", "Roadmap"],
-    ["/product-hub/settings", "mid-ideas", "Settings"],
+    // The Roadmap is the list itself now: no button for it, nothing lit.
+    ["/product-hub/roadmap", "mid-list", null],
+    ["/product-hub/roadmap/OPP-0001", "mid-list", null],
+    ["/product-hub/roadmap/OPP-0001/documents/prd", "mid-list", null],
+    ["/product-hub/settings", "mid-list", "Settings"],
   ])("on %s the panel shows %s and lights %s", (path, middle, lit) => {
     renderAt(path);
     const p = panel();

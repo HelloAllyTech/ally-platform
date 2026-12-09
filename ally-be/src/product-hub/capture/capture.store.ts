@@ -3,6 +3,7 @@ import { DataSource } from 'typeorm';
 import { CAPTURE_LIMITS } from './capture.constants';
 import type { CaptureSource, IdeaState } from './capture.constants';
 import type { TypeOption } from './capture.rules';
+import { recordHubEvent } from '../front-door/hub-events';
 
 export interface IdeaRow {
   id: string;
@@ -47,6 +48,8 @@ export type IdeaPatch = Partial<
 /** Every read and write capture makes. Writes go only to `product_hub_ideas` and `_idea_links`. */
 export interface CaptureStorePort {
   currentTypes(): Promise<TypeOption[]>;
+  /** The idea's Opportunity code, when it is one (the idea page's closing card links to it). */
+  opportunityCodeOf?(ideaId: string): Promise<string | null>;
   areas(): Promise<string[]>;
   understandCallsSince(userId: number, since: Date): Promise<number>;
   insert(row: {
@@ -55,9 +58,11 @@ export interface CaptureStorePort {
     title: string;
     ownerUserId: number;
   }): Promise<IdeaRow>;
+  /** `actorUserId`: who changed the state (chunk 10c's inbox); absent means code did. */
   update(
     id: string,
     patch: IdeaPatch & { understanding?: unknown },
+    actorUserId?: number,
   ): Promise<void>;
   find(id: string): Promise<IdeaRow | null>;
   /** The caller's ideas, newest first; one state, or every state when null. */
@@ -123,19 +128,30 @@ export class CaptureStore implements CaptureStorePort {
     title: string;
     ownerUserId: number;
   }): Promise<IdeaRow> {
-    const [created] = await this.dataSource.query(
-      // `kind` and `status` are pre-HP10 columns, still NOT NULL-checked: filled, never read.
-      `INSERT INTO "product_hub_ideas"
-         ("kind", "status", "state", "words", "source", "title", "ownerUserId")
-       VALUES ('idea', 'new', 'not_started', $1, $2, $3, $4) RETURNING ${IDEA_COLUMNS}`,
-      [row.words, row.source, row.title, row.ownerUserId],
-    );
-    return created as IdeaRow;
+    return this.dataSource.transaction(async (m) => {
+      const [created] = await m.query(
+        // `kind` and `status` are pre-HP10 columns, still NOT NULL-checked: filled, never read.
+        `INSERT INTO "product_hub_ideas"
+           ("kind", "status", "state", "words", "source", "title", "ownerUserId")
+         VALUES ('idea', 'new', 'not_started', $1, $2, $3, $4) RETURNING ${IDEA_COLUMNS}`,
+        [row.words, row.source, row.title, row.ownerUserId],
+      );
+      // Chunk 10c: the inbox row, in the same transaction.
+      await recordHubEvent(m, {
+        kind: 'idea_created',
+        ideaId: created.id,
+        actorKind: 'person',
+        actorUserId: row.ownerUserId,
+        payload: { source: row.source },
+      });
+      return created as IdeaRow;
+    });
   }
 
   async update(
     id: string,
     patch: IdeaPatch & { understanding?: unknown },
+    actorUserId?: number,
   ): Promise<void> {
     const sets: string[] = [];
     const values: unknown[] = [];
@@ -146,11 +162,29 @@ export class CaptureStore implements CaptureStorePort {
     }
     if (!sets.length) return;
     values.push(id);
-    await this.dataSource.query(
-      `UPDATE "product_hub_ideas" SET ${sets.join(', ')}, "updatedAt" = now()
-        WHERE "id" = $${values.length}`,
-      values,
-    );
+    const sql = `UPDATE "product_hub_ideas" SET ${sets.join(', ')}, "updatedAt" = now()
+        WHERE "id" = $${values.length}`;
+    if (!patch.state) {
+      await this.dataSource.query(sql, values);
+      return;
+    }
+    // Chunk 10c: a state change and its inbox row, in one transaction.
+    await this.dataSource.transaction(async (m) => {
+      const [before] = await m.query(
+        `SELECT "state" FROM "product_hub_ideas" WHERE "id" = $1 FOR UPDATE`,
+        [id],
+      );
+      await m.query(sql, values);
+      if (before && before.state !== patch.state) {
+        await recordHubEvent(m, {
+          kind: 'idea_state_changed',
+          ideaId: id,
+          actorKind: actorUserId ? 'person' : 'code',
+          actorUserId: actorUserId ?? null,
+          payload: { from: before.state, to: patch.state },
+        });
+      }
+    });
   }
 
   async find(id: string): Promise<IdeaRow | null> {
@@ -182,6 +216,14 @@ export class CaptureStore implements CaptureStorePort {
         ORDER BY i."createdAt" DESC LIMIT $2`,
       [excludeId, CAPTURE_LIMITS.SIMILAR_SCAN],
     );
+  }
+
+  async opportunityCodeOf(ideaId: string): Promise<string | null> {
+    const [row] = await this.dataSource.query(
+      `SELECT "code" FROM "product_hub_opportunities" WHERE "ideaId" = $1`,
+      [ideaId],
+    );
+    return (row?.code as string | undefined) ?? null;
   }
 
   async links(ideaId: string): Promise<LinkRow[]> {

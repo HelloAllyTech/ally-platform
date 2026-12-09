@@ -23,6 +23,12 @@ const api = vi.hoisted(() => {
     dictate: mutation(),
     answer: mutation(),
     interview: { current: undefined as unknown },
+    // Chunk 10c: the composer. Unless a test sets `reply`, it reads every message as an idea
+    // and saves it through `capture` (so the chunk 04-07 cases keep their assertions).
+    reply: { current: undefined as unknown },
+    switchReading: mutation(),
+    keep: mutation(),
+    undo: mutation(),
     needsYou: { current: undefined as unknown },
   };
 });
@@ -60,6 +66,24 @@ vi.mock("@api/productHubIdeas", () => ({
   useLinkHubIdeaMutation: api.link.hook,
   useUnlinkHubIdeaMutation: api.unlink.hook,
   useHubDictateMutation: api.dictate.hook,
+}));
+vi.mock("@api/productHubFrontDoor", () => ({
+  useSendHubComposerMutation: () =>
+    [
+      (args: unknown) =>
+        api.reply.current
+          ? { unwrap: () => Promise.resolve(api.reply.current) }
+          : {
+              unwrap: () =>
+                (api.capture.fn(args) as { unwrap: () => Promise<unknown> })
+                  .unwrap()
+                  .then(capture => ({ decisionId: "d-1", reading: "idea", capture })),
+            },
+      { isLoading: false },
+    ] as const,
+  useSwitchHubReadingMutation: api.switchReading.hook,
+  useKeepHubReadingMutation: api.keep.hook,
+  useUndoHubActionMutation: api.undo.hook,
 }));
 // The first reply reads the interview the capture started (chunk 06), and who knows this (07).
 vi.mock("@api/productHubInterview", () => ({
@@ -112,7 +136,6 @@ const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock("sonner", () => ({ toast }));
 
 const { HubHome } = await import("../home/HubHome");
-const { MyLists } = await import("../home/MyLists");
 const { sinceCopy } = await import("../copy");
 
 const resolved = (value: unknown) => ({ unwrap: () => Promise.resolve(value) });
@@ -140,18 +163,17 @@ const understood = {
   area: true,
 };
 
-// Home as the Hub shows it: My ideas (the left panel's middle) beside the capture box.
+// Home's own page; the left panel's list has its own suite (list.test.tsx).
 const renderHome = () =>
   render(
     <MemoryRouter initialEntries={["/product-hub"]}>
-      <MyLists />
       <Routes>
         <Route path="/product-hub" element={<HubHome />} />
       </Routes>
     </MemoryRouter>,
   );
 
-const box = () => screen.getByLabelText("Your idea or pain point") as HTMLTextAreaElement;
+const box = () => screen.getByLabelText("Your idea, question or request") as HTMLTextAreaElement;
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -161,6 +183,8 @@ beforeEach(() => {
   api.summaries = [];
   api.interview.current = undefined;
   api.needsYou.current = undefined;
+  api.reply.current = undefined;
+  api.keep.fn.mockReturnValue(resolved({ ok: true }));
   api.action.fn.mockReturnValue(resolved(idea({ state: "in_interview" })));
   api.answer.fn.mockReturnValue(resolved({}));
 });
@@ -181,31 +205,19 @@ const interviewView = (over: Record<string, unknown> = {}) => ({
 });
 
 describe("Hub Home", () => {
-  it("shows an empty My ideas that says what will be there, and no My notes (HP10)", () => {
-    renderHome();
-    expect(
-      within(screen.getByTestId("my-ideas")).getByText(/Ideas you capture will be listed here/),
-    ).toBeTruthy();
-    expect(screen.queryByTestId("my-notes")).toBeNull();
-    expect(screen.queryByText(/note/i)).toBeNull();
-  });
-
-  it("puts the composer under the greeting, then recent ideas, in interview first", () => {
-    api.ideas = [
-      idea({ id: "i-1", title: "Newest but not started", updatedAt: "2026-12-08T09:00:00Z" }),
-      idea({ id: "i-2", title: "Being asked about", state: "in_interview" }),
-      idea({ id: "i-3", title: "Dropped", state: "closed", updatedAt: "2026-12-09T09:00:00Z" }),
-    ];
+  it("is a conversation: greeting, then the thread, then the composer at the bottom", () => {
+    api.ideas = [idea({ id: "i-2", title: "Being asked about", state: "in_interview" })];
     renderHome();
     const home = screen.getByTestId("product-hub-home");
-    const recent = within(home).getByTestId("recent-ideas");
-    expect(
-      within(recent)
-        .getAllByRole("link")
-        .map(a => a.getAttribute("href")),
-    ).toEqual(["/product-hub/ideas/i-2", "/product-hub/ideas/i-1"]);
-    // The composer comes before what's below it, and there is no attach button it can't use.
-    expect(box().compareDocumentPosition(recent) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const greeting = within(home).getByRole("heading", { level: 1 });
+    const thread = within(home).getByTestId("hub-thread");
+    const follows = (a: Node, b: Node) =>
+      Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(follows(greeting, thread)).toBe(true);
+    expect(follows(thread, box())).toBe(true);
+    // My ideas already lists your ideas, so Home doesn't repeat them; no attach it can't use.
+    expect(within(home).queryByTestId("recent-ideas")).toBeNull();
+    expect(within(home).queryByText("Being asked about")).toBeNull();
     expect(within(home).queryByRole("button", { name: /Attach/ })).toBeNull();
     expect(home.textContent).not.toMatch(/Coming soon/);
   });
@@ -366,7 +378,7 @@ describe("Hub Home", () => {
     };
     renderHome();
     const side = screen.getByTestId("since-away");
-    expect(within(side).getByText(/^Since .+, without you$/)).toBeTruthy();
+    expect(within(side).getByRole("group", { name: /^Since / })).toBeTruthy();
     expect(
       within(side)
         .getByRole("link", { name: /Shubham answered your question/ })
@@ -378,6 +390,55 @@ describe("Hub Home", () => {
         .getByRole("link", { name: /1 thing only you can answer/ })
         .getAttribute("href"),
     ).toBe("/product-hub/needs-you");
+    // No page lists all activity yet, so nothing links to one.
+    expect(within(side).queryByText(/All activity/)).toBeNull();
+  });
+
+  it("groups what moved by when, with read updates under older groups", () => {
+    const ago = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
+    const u = (id: string, kind: string, days: number, unread: boolean, over = {}) => ({
+      id,
+      kind,
+      ideaId: "i-1",
+      questionId: null,
+      actorName: null,
+      text: `update ${id}`,
+      unread,
+      createdAt: ago(days),
+      ...over,
+    });
+    api.needsYou.current = {
+      items: [],
+      secondsPerCard: 30,
+      unread: 1,
+      updates: [
+        u("new", "answered", 0.5, true),
+        u("week", "opportunity", 3, false, { opportunityCode: "OPP-0137" }),
+        u("last", "leading", 10, false),
+        u("old", "withdrawn", 30, false),
+        u("todo", "choose_leader", 1, true),
+      ],
+    };
+    renderHome();
+    const side = screen.getByTestId("since-away");
+    const groups = within(side)
+      .getAllByRole("group")
+      .map(g => [
+        g.getAttribute("aria-label"),
+        within(g)
+          .getAllByRole("link")
+          .map(a => a.textContent),
+      ]);
+    expect(groups).toEqual([
+      [expect.stringMatching(/^Since /), ["update new"]],
+      [sinceCopy.thisWeek, ["update week"]],
+      [sinceCopy.lastWeek, ["update last"]],
+      [sinceCopy.older, ["update old"]],
+    ]);
+    expect(within(side).getByRole("link", { name: "update week" }).getAttribute("href")).toBe(
+      "/product-hub/roadmap/OPP-0137",
+    );
+    expect(within(side).getByText(sinceCopy.fresh(1))).toBeTruthy();
   });
 
   it("keeps the side column, with a quiet line each, when nothing moved and nothing waits", () => {
@@ -492,65 +553,110 @@ describe("Hub Home", () => {
     expect(toast.error).toHaveBeenCalledWith("A title can't be empty.");
     expect(api.edit.fn).not.toHaveBeenCalled();
   });
+  describe("the front door (chunk 10c)", () => {
+    const send = async (words: string) => {
+      fireEvent.change(box(), { target: { value: words } });
+      fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    };
+    const reply = (over: Record<string, unknown> = {}) => ({
+      runId: "r-1",
+      status: "finished",
+      text: "Yes: OPP-0142 covers offline notes.",
+      citations: [
+        {
+          kind: "opportunity",
+          id: "OPP-0142",
+          label: "OPP-0142 Offline notes",
+          path: "/product-hub/roadmap/OPP-0142",
+        },
+        { kind: "idea", id: "x", label: "Elsewhere", path: "https://evil.example/x" },
+      ],
+      actions: [],
+      ...over,
+    });
 
-  it("lists every idea with its state, and filters My ideas by state", () => {
-    api.ideas = [
-      idea({ state: "in_interview" }),
-      idea({ id: "i-2", title: "Second", type: null, area: null }),
-      idea({ id: "i-3", title: "Old declined work", state: "closed" }),
-    ];
-    renderHome();
-    const ideas = screen.getByTestId("my-ideas");
-    expect(
-      within(ideas)
-        .getByRole("link", { name: "Open Quiz scores for funder reports" })
-        .getAttribute("href"),
-    ).toBe("/product-hub/ideas/i-1");
-    expect(
-      within(ideas)
-        .getAllByTestId("idea-state-chip")
-        .map(c => c.textContent),
-    ).toEqual(["In interview", "Not started", "Closed"]);
-    expect(api.listCalls.at(-1)).toBeNull();
+    it("answers a question with its sources as Hub links, and offers Save as an idea", async () => {
+      api.reply.current = { decisionId: "d-9", reading: "question", answer: reply() };
+      api.switchReading.fn.mockReturnValue(
+        resolved({
+          decisionId: "d-9",
+          reading: "idea",
+          capture: { idea: idea({ state: "in_interview" }), understood, similar: [] },
+        }),
+      );
+      renderHome();
+      await send("do we already have something for offline notes?");
+      const answer = await screen.findByTestId("hub-agent-reply");
+      expect(within(answer).getByText(/OPP-0142 covers offline notes/)).toBeTruthy();
+      const link = within(answer).getByRole("link", { name: "OPP-0142 Offline notes" });
+      expect(link.getAttribute("href")).toBe("/product-hub/roadmap/OPP-0142");
+      // A path outside the Hub is never linked.
+      expect(within(answer).queryByText("Elsewhere")).toBeNull();
+      expect(api.capture.fn).not.toHaveBeenCalled();
 
-    const filter = within(ideas).getByLabelText("Show ideas by state") as HTMLSelectElement;
-    expect(filter.value).toBe("");
-    expect([...filter.options].map(o => o.textContent)).toEqual([
-      "All · 3",
-      "Not started · 1",
-      "In interview · 1",
-      "Opportunity · 0",
-      "Closed · 1",
-    ]);
-    fireEvent.change(filter, { target: { value: "not_started" } });
-    expect(api.listCalls.at(-1)).toBe("not_started");
-    expect(within(ideas).getByText("Second")).toBeTruthy();
-    expect(within(ideas).queryByText("Old declined work")).toBeNull();
-    expect(within(ideas).getByText(/Not started ideas ask nothing/)).toBeTruthy();
-    expect(filter.value).toBe("not_started");
+      fireEvent.click(within(answer).getByRole("button", { name: "Save as an idea" }));
+      await waitFor(() =>
+        expect(api.switchReading.fn).toHaveBeenCalledWith({
+          decisionId: "d-9",
+          to: "idea",
+          words: "do we already have something for offline notes?",
+          ideaId: undefined,
+          source: "typed",
+        }),
+      );
+    });
 
-    fireEvent.change(filter, { target: { value: "opportunity" } });
-    expect(within(ideas).getByText("No ideas have become Opportunities yet.")).toBeTruthy();
-  });
+    it("reads an idea with one click to say it was a question", async () => {
+      api.capture.fn.mockReturnValue(resolved({ idea: idea(), understood, similar: [] }));
+      api.switchReading.fn.mockReturnValue(
+        resolved({ decisionId: "d-1", reading: "question", answer: reply() }),
+      );
+      renderHome();
+      await send("Trainers keep asking how to get quiz scores out");
+      fireEvent.click(await screen.findByRole("button", { name: "This was a question" }));
+      await waitFor(() =>
+        expect(api.switchReading.fn).toHaveBeenCalledWith(
+          expect.objectContaining({ decisionId: "d-1", to: "question", ideaId: "i-1" }),
+        ),
+      );
+      expect(await screen.findByTestId("hub-agent-reply")).toBeTruthy();
+    });
 
-  it("says when a list couldn't load", () => {
-    api.listFailed.current = true;
-    renderHome();
-    expect(
-      within(screen.getByTestId("my-ideas")).getByText("Couldn't load this list."),
-    ).toBeTruthy();
-  });
+    it("says what a request did and undoes it in one click", async () => {
+      api.reply.current = {
+        decisionId: "d-5",
+        reading: "request",
+        request: reply({
+          text: "Done.",
+          citations: [],
+          actions: [
+            {
+              id: "a-1",
+              action: "hub_close_idea",
+              summary: "Closed “Dark mode”",
+              undoable: true,
+              undone: false,
+            },
+          ],
+        }),
+      };
+      api.undo.fn.mockReturnValue(resolved({ undone: true }));
+      renderHome();
+      await send("close my dark mode idea");
+      const answer = await screen.findByTestId("hub-agent-reply");
+      expect(within(answer).queryByRole("button", { name: "Save as an idea" })).toBeNull();
+      fireEvent.click(within(answer).getByRole("button", { name: "Undo" }));
+      await waitFor(() => expect(api.undo.fn).toHaveBeenCalledWith("a-1"));
+      expect(await within(answer).findByText("Undone")).toBeTruthy();
+    });
 
-  it("shows 'n of m locked' in place of the status once an idea's pieces are set up (chunk 05)", () => {
-    api.ideas = [
-      idea({ id: "i-1", title: "With pieces", state: "in_interview" }),
-      idea({ id: "i-2", title: "Without pieces" }),
-    ];
-    api.summaries = [{ ideaId: "i-1", locked: 1, needed: 3, pinned: 5 }];
-    renderHome();
-    const list = screen.getByTestId("my-ideas");
-    expect(within(list).getByTestId("idea-pieces-chip").textContent).toBe("1 of 3 locked");
-    expect(within(list).getAllByTestId("idea-pieces-chip")).toHaveLength(1);
-    expect(within(list).getByTestId("idea-state-chip").textContent).toBe("Not started");
+    it("keeps the last reading when the next message is sent", async () => {
+      api.reply.current = { decisionId: "d-7", reading: "question", answer: reply() };
+      renderHome();
+      await send("what's waiting on me?");
+      await screen.findByTestId("hub-agent-reply");
+      await send("and for OPP-0142?");
+      await waitFor(() => expect(api.keep.fn).toHaveBeenCalledWith("d-7"));
+    });
   });
 });

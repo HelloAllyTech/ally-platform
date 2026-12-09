@@ -229,8 +229,14 @@ export class CaptureService {
       this.store.links(id),
     ]);
     const linked = new Set(links.map((l) => l.linkedId));
+    const code =
+      idea.state === 'opportunity' && this.store.opportunityCodeOf
+        ? await this.store.opportunityCodeOf(id)
+        : null;
     return {
       idea: this.view(idea, types),
+      /** Its Opportunity, while it is one: the closing card and the header chip link to it. */
+      opportunity: code ? { code } : null,
       links: links.map((l) => ({
         id: l.linkedId,
         state: l.linkedState,
@@ -285,11 +291,45 @@ export class CaptureService {
   async keepAsNote(userId: number, id: string): Promise<IdeaView> {
     const row = await this.mustOwn(userId, id);
     if (row.state === 'in_interview') {
-      await this.store.update(id, {
-        state: 'not_started',
-        readyForInterviewAt: null,
-      });
+      await this.store.update(
+        id,
+        {
+          state: 'not_started',
+          readyForInterviewAt: null,
+        },
+        userId,
+      );
     }
+    return this.reread(userId, id);
+  }
+
+  /**
+   * Close an idea (chunk 10c; also the Hub agent's allowlisted "close my idea"): the owner's own
+   * Not started idea becomes Closed, kept for reference. An idea in interview or an Opportunity
+   * isn't closed here: its interview or Opportunity would be left behind.
+   */
+  async close(userId: number, id: string): Promise<IdeaView> {
+    const row = await this.mustOwn(userId, id);
+    if (row.state === 'closed') return this.reread(userId, id);
+    if (row.state !== 'not_started') {
+      throw new BadRequestException(
+        'Only an idea that is Not started can be closed here.',
+      );
+    }
+    await this.store.update(id, { state: 'closed' }, userId);
+    return this.reread(userId, id);
+  }
+
+  /** Undo a close: the owner's Closed idea goes back to Not started. */
+  async reopen(userId: number, id: string): Promise<IdeaView> {
+    const row = await this.mustOwn(userId, id);
+    if (row.state !== 'closed') return this.reread(userId, id);
+    if (row.oldRoadmapCode) {
+      throw new BadRequestException(
+        'This idea was closed on the old Roadmap. It stays closed here.',
+      );
+    }
+    await this.store.update(id, { state: 'not_started' }, userId);
     return this.reread(userId, id);
   }
 
@@ -311,10 +351,14 @@ export class CaptureService {
     const row = await this.mustOwn(userId, id);
     if (row.state === 'closed') throw new BadRequestException(CLOSED);
     if (row.state !== 'not_started') return this.reread(userId, id);
-    await this.store.update(id, {
-      state: 'in_interview',
-      readyForInterviewAt: now,
-    });
+    await this.store.update(
+      id,
+      {
+        state: 'in_interview',
+        readyForInterviewAt: now,
+      },
+      userId,
+    );
     return this.reread(userId, id);
   }
 

@@ -505,15 +505,33 @@ export const usdSmall = (n: number) => (n > 0 && n < 0.01 ? "under $0.01" : usd(
  */
 export const homeCopy = {
   greeting: (name: string) => (name ? `Hi ${name.split(/\s+/)[0]}` : "Hi"),
-  prompt: "What's getting in your way, or what should we build?",
-  inputLabel: "Your idea or pain point",
+  prompt: "Share an idea, ask about the Hub, or ask it to do something.",
+  inputLabel: "Your idea, question or request",
+  /** Rotating grey examples in the box (chunk 10c): an idea, a question, a request. */
+  examples: [
+    "Counsellors lose their notes when the app closes",
+    "Do we already have something for offline mode?",
+    "What's waiting on me?",
+    "Close my idea about dark mode",
+  ],
   placeholder: "Type, or press the mic to speak",
   placeholderPhone: "Type or press the mic",
   send: "Send",
-  sending: "Saving and reading it…",
+  sending: "Reading it…",
   sendFailed: "Couldn't save that. Your words are still in the box. Try again.",
   you: "You",
   hub: "Product Hub",
+  // Chunk 10c: the front door's replies.
+  wasQuestion: "This was a question",
+  saveAsIdea: "Save as an idea",
+  undone: "Undone",
+  undoFailed: "Couldn't undo that. Try again.",
+  switchFailed: "Couldn't change that. Try again.",
+  sources: "Sources",
+  agentNoAnswer: "I couldn't find an answer just now. Try asking another way.",
+  agentBudget: "I've answered as many questions as I can today. Try again tomorrow.",
+  agentCapped: "I've answered as many questions as I can today. Try again tomorrow.",
+  didNothing: "I didn't change anything.",
   understoodTitle: "What I understood",
   savedAsIdea: "I've saved it as an idea.",
   understoodLead: "Here's what I understood:",
@@ -565,9 +583,6 @@ export const homeCopy = {
   carryOn: "Carry on in the idea",
   answeredSoFar: (n: number) => (n === 1 ? "1 question answered" : `${n} questions answered`),
   earlierToday: "Earlier today",
-  /** Home, under the composer: the ideas you worked on last. */
-  recentIdeas: "Your recent ideas",
-  recentNone: "Ideas you write show up here.",
   open: "Open",
   /** An idea's state (plan HP10). */
   state: {
@@ -601,11 +616,14 @@ export const homeCopy = {
 
 /** Home's side column: what moved while you were away, and what waits on you. */
 export const sinceCopy = {
-  label: "Since you were last here",
-  title: (day: string) => `Since ${day}, without you`,
-  titleQuiet: "Without you",
-  quiet: "Nothing has moved on your ideas since you last looked.",
-  see: "See",
+  label: "What moved without you",
+  title: "Without you",
+  fresh: (n: number) => `${n} new`,
+  since: (day: string) => `Since ${day}`,
+  thisWeek: "Earlier this week",
+  lastWeek: "Last week",
+  older: "Older",
+  quiet: "Nothing has moved on your ideas yet.",
   needsYou: (n: number) =>
     n === 1 ? "1 thing only you can answer" : `${n} things only you can answer`,
   needsYouNone: "Nothing only you can answer",
@@ -625,6 +643,7 @@ export const dayName = (iso: string, now = new Date()): string => {
 
 /** An idea's own page (chunk 04). */
 export const ideaCopy = {
+  openOpportunity: (code: string) => `Open ${code} on the Roadmap`,
   back: "All ideas",
   theirWords: "In your words",
   spokenNote: "Spoken, then turned into text",
@@ -788,8 +807,19 @@ export const interviewCopy = {
   sent: "Answer saved",
   failed: "That didn't go through. Try again.",
   locked: (name: string) => `${name} is complete: every required check has evidence.`,
+  /** A section locked while another is still to come. */
+  lockedNext: (name: string, next: string) => `${name} is complete. Next: ${next}`,
+  /** The closing card once the idea is an Opportunity. */
+  allLocked: "Every needed part is locked",
+  nowOpportunity: "Your idea is now an Opportunity:",
+  youChooseLeader: "Next: you choose its leader.",
+  theyChooseLeader: (name: string) => `Next: ${name} chooses its leader.`,
+  someoneChoosesLeader: "Next: the person Settings › Decisions names chooses its leader.",
+  ledBy: (name: string) => `Led by ${name}.`,
+  rowNowOpens: "Its row in the list now opens the Opportunity. The interview stays one click away.",
+  openOpportunity: (code: string) => `Open ${code}`,
   /** The quiet progress line [FP-2438]. */
-  progress: (met: number, checks: number, piece = "The case") =>
+  progress: (met: number, checks: number, piece = "Problem & evidence") =>
     `${piece}: ${met} of ${checks} settled`,
   /** Chunk 09: what comes after this piece locks. */
   thenNext: (piece: string) => `then ${piece}`,
@@ -838,7 +868,7 @@ export const interviewCopy = {
   lookIntoItHint: "I'll research it first and ask only what I can't look up.",
   needsType: "Pick a type for this idea, and I'll start looking into it.",
   /** The side panel: what the product owner will read. */
-  caseTitle: "The case so far",
+  caseTitle: "Problem & evidence so far",
   caseNotYet: "What the product owner will read. Its checks appear once the interview starts.",
   pieceTitle: (piece: string) => `${piece} so far`,
   pieceIntro: (n: number) => `It locks by itself when all ${n} are settled.`,
@@ -942,7 +972,7 @@ export const needsYouCopy = {
       `Next, ${name} chooses how it's built. You can change the leader later.`,
     summary: "Summary",
     noCase: "No summary yet.",
-    documents: "Documents",
+    documents: "PRD",
     allLocked: "all locked",
     someLocked: (locked: number, n: number) => `${locked} of ${n} locked`,
     row: (met: number, total: number, date: string | null) =>
@@ -1009,7 +1039,7 @@ export const roadmapCopy = {
   panel: {
     title: "Opportunities",
     noLeader: "no leader yet",
-    pieces: (locked: number, needed: number) => `${locked}/${needed} pieces locked`,
+    pieces: (locked: number, needed: number) => `${locked}/${needed} PRD sections locked`,
     none: "No Opportunities yet. An idea becomes one once every piece its type needs is agreed.",
   },
   toolbar: {
@@ -1038,7 +1068,7 @@ export const roadmapCopy = {
     title: "Opportunity",
     type: "Type",
     status: "Status",
-    pieces: "Pieces",
+    pieces: "PRD",
     leader: "Leader",
     updated: "Updated",
   },
@@ -1047,7 +1077,7 @@ export const roadmapCopy = {
     led: "Led",
     revisiting: "Being revisited",
   } as Record<string, string>,
-  piecesAria: (locked: number, needed: number) => `${locked} of ${needed} pieces locked`,
+  piecesAria: (locked: number, needed: number) => `${locked} of ${needed} PRD sections locked`,
   footer: (shown: number, total: number) =>
     `${shown} of ${total} · ideas still in interview stay in Ideas and Needs you`,
   noMatch: "No Opportunity matches these filters.",
@@ -1092,6 +1122,12 @@ export const roadmapCopy = {
   },
   leader: {
     needs: "Needs a leader",
+    /** The one line at the top of the right column. */
+    needsSuggested: (name: string) => `Needs a leader · Suggested: ${name}`,
+    makeLeader: "Make leader",
+    chooseOther: "Choose someone else",
+    chooseOtherTitle: "Choose a leader",
+    close: "Close",
     choose: "Choose a leader",
     make: (name: string) => `Make ${name} the leader`,
     someoneElse: "Someone else…",
@@ -1107,6 +1143,7 @@ export const roadmapCopy = {
     chosenBy: (name: string, date: string | null) =>
       date ? `Chosen by ${name} on ${date}` : `Chosen by ${name}`,
     change: "Change leader",
+    changeShort: "Change",
     cancel: "Cancel",
     waiting: (name: string | null) =>
       name
@@ -1123,6 +1160,31 @@ export const roadmapCopy = {
     failed: "The leader wasn't saved.",
     loading: "Loading people…",
     nobody: "Nobody else can see the Product Hub yet, so there's no one to choose.",
+  },
+  /** The one PRD document: the interviewed pieces are its sections. */
+  prd: {
+    title: "PRD",
+    sections: (locked: number, n: number) =>
+      locked === n
+        ? n === 1
+          ? "1 section, locked"
+          : `all ${n} sections locked`
+        : `${locked} of ${n} sections locked`,
+    row: (met: number, total: number, date: string | null) =>
+      date ? `${met} of ${total} · locked ${date}` : `${met} of ${total} · still open`,
+    show: "Read the PRD",
+    hide: "Hide the PRD",
+    openFull: "Open full page",
+    loading: "Loading the PRD…",
+    failed: "The PRD didn't load.",
+    none: "Nothing written yet.",
+    adding: "Adding…",
+    added: (label: string) => `${label} added. Its interview starts on the idea page.`,
+    addedNotStarted: (label: string) => `${label} added. Start its interview from the idea page.`,
+    addFailed: "That section wasn't added. Try again.",
+    addHint:
+      "Optional for this type of idea. Adding it starts an interview on it; the idea stays an Opportunity on the Roadmap.",
+    optional: "optional",
   },
   documents: {
     title: "Documents",
@@ -1171,8 +1233,74 @@ export const roadmapCopy = {
       "Reopening a piece moves the Opportunity back into interview until every piece locks again.",
     loading: "Loading the document…",
     failed: "The document didn't load.",
+    claudePromptPrd: (code: string, title: string, markdown: string) =>
+      `This is the PRD for ${code} "${title}" from Ally's Product Hub. Read it before you plan the work; don't copy it into the repository.\n\n${markdown}`,
     claudePrompt: (code: string, title: string, piece: string, markdown: string) =>
       `This is the ${piece} for ${code} "${title}" from Ally's Product Hub. Read it before you plan the work; don't copy it into the repository.\n\n${markdown}`,
   },
   verdict: { met: "Met", partly_met: "Partly met", missing: "Missing" } as Record<string, string>,
+};
+
+/** The left panel's one list under "Roadmap": a view-and-search field, then rows of one style. */
+export const listCopy = {
+  heading: "Roadmap",
+  field: "Roadmap view and search",
+  placeholder: "Type to search, or pick a view",
+  hint: "Typing filters this list and searches titles in the view you pick.",
+  groups: { yours: "Yours", everyone: "Everyone" },
+  views: {
+    mine: "Mine",
+    waiting: "Waiting on you",
+    ledByMe: "Led by me",
+    all: "All Opportunities",
+    needsLeader: "Needs a leader",
+    closed: "Closed",
+  } as Record<string, string>,
+  waitingDot: "Waiting on you",
+  notStarted: "Not started",
+  inInterview: (locked: number, needed: number) =>
+    needed ? `In interview · ${locked} of ${needed}` : "In interview",
+  needsLeader: (code: string) => `${code} · Needs a leader`,
+  ledByYou: (code: string) => `${code} · Led by you`,
+  ledBy: (code: string, name: string | null) => `${code} · Led by ${name ?? "someone"}`,
+  revisiting: (code: string) => `${code} · Being revisited`,
+  closed: "Closed",
+  raisedBy: (name: string | null) => `raised by ${name ?? "someone"}`,
+  noViewMatch: "No view matches. Press Enter to search the current view.",
+  empty: {
+    mine: "Nothing yet. Ideas you raise and Opportunities you lead show here.",
+    waiting: "Nothing waits on you.",
+    ledByMe: "You don't lead an Opportunity yet.",
+    all: "No Opportunities yet.",
+    needsLeader: "Every Opportunity has a leader.",
+    closed: "No closed ideas.",
+  } as Record<string, string>,
+  noMatch: (q: string) => `Nothing in this view matches "${q}".`,
+  failed: "Couldn't load the list.",
+  retry: "Retry",
+  howDecided: "How it was decided ›",
+  fromInterview: "From the interview ›",
+};
+
+/** The activity log (chunk 10c): what happened to an idea or Opportunity, newest first. */
+export const activityCopy = {
+  title: "Activity",
+  hide: "Hide activity",
+  loading: "Loading activity…",
+  failed: "Couldn't load the activity. Try again.",
+  retry: "Try again",
+  empty: "Nothing has happened here yet.",
+  hub: "The Hub",
+  hubAgent: "The Hub, for you",
+};
+
+/** The top-bar search (chunk 10c): ideas and Opportunities the person may see. */
+export const searchCopy = {
+  label: "Search the Hub",
+  placeholder: "Search ideas or OPP-…",
+  searching: "Searching…",
+  none: "Nothing you can see matches.",
+  failed: "Couldn't search just now.",
+  opportunity: "Opportunity",
+  idea: "Idea",
 };

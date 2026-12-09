@@ -1,0 +1,136 @@
+import React, { useEffect, useId, useState } from "react";
+
+import { useNavigate } from "react-router-dom";
+
+import { type HubSearchResult, useSearchHubQuery } from "@api/productHubFrontDoor";
+
+import { searchCopy as c } from "./copy";
+import { hubPath } from "./hubRoutes";
+
+const OPP_CODE = /^\s*OPP-\d+\s*$/i;
+const DEBOUNCE_MS = 250;
+
+/** Where a result opens: built here from its id, never from a path the server sent. */
+const pathOf = (r: HubSearchResult): string =>
+  r.kind === "opportunity" && r.code ? hubPath.opportunity(r.code) : hubPath.idea(r.ideaId);
+
+/**
+ * The top-bar search (chunk 10c): ideas and Opportunities the person may see, by title, OPP code
+ * or words. Enter on an exact OPP code jumps straight to it; otherwise Enter opens the first
+ * result. Arrow keys move through the list; Escape closes it.
+ */
+export const HubSearch: React.FC = () => {
+  const navigate = useNavigate();
+  const listId = useId();
+  const [text, setText] = useState("");
+  const [query, setQuery] = useState("");
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
+
+  useEffect(() => {
+    const id = window.setTimeout(() => setQuery(text.trim()), DEBOUNCE_MS);
+    return () => window.clearTimeout(id);
+  }, [text]);
+
+  const skip = query.length < 2;
+  const { data, isFetching, isError } = useSearchHubQuery(query, { skip });
+  const results = skip ? [] : (data?.results ?? []).slice(0, 8);
+
+  const go = (path: string) => {
+    setOpen(false);
+    setText("");
+    navigate(path);
+  };
+
+  const onKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "Escape") {
+      setOpen(false);
+      return;
+    }
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      if (!results.length) return;
+      setOpen(true);
+      setActive(i => (i + (event.key === "ArrowDown" ? 1 : -1) + results.length) % results.length);
+      return;
+    }
+    if (event.key === "Enter") {
+      event.preventDefault();
+      if (OPP_CODE.test(text)) return go(hubPath.opportunity(text.trim().toUpperCase()));
+      const pick = results[active];
+      if (pick) go(pathOf(pick));
+    }
+  };
+
+  const showList = open && text.trim().length >= 2;
+
+  return (
+    <div className="relative hidden w-[min(360px,32vw)] md:block" data-testid="hub-search">
+      <label htmlFor={`${listId}-input`} className="sr-only">
+        {c.label}
+      </label>
+      <input
+        id={`${listId}-input`}
+        type="search"
+        role="combobox"
+        aria-expanded={showList}
+        aria-controls={listId}
+        aria-autocomplete="list"
+        aria-activedescendant={showList && results[active] ? `${listId}-${active}` : undefined}
+        autoComplete="off"
+        value={text}
+        placeholder={c.placeholder}
+        onChange={event => {
+          setText(event.target.value);
+          setActive(0);
+          setOpen(true);
+        }}
+        onFocus={() => setOpen(true)}
+        onBlur={() => window.setTimeout(() => setOpen(false), 150)}
+        onKeyDown={onKeyDown}
+        className="h-8 w-full border-0 bg-gray-800 px-3 text-[14px] text-white placeholder:text-gray-400 outline-none focus:ring-2 focus:ring-white"
+      />
+      {showList && (
+        <ul
+          id={listId}
+          role="listbox"
+          aria-label={c.label}
+          className="absolute left-0 right-0 top-9 z-20 m-0 list-none border border-border-light bg-white p-0 text-typography-900 shadow-lg"
+        >
+          {isError ? (
+            <li className="px-3 py-2 text-sm text-typography-700">{c.failed}</li>
+          ) : results.length ? (
+            results.map((r, i) => (
+              <li
+                key={`${r.kind}:${r.id}`}
+                id={`${listId}-${i}`}
+                role="option"
+                aria-selected={i === active}
+                onMouseDown={event => {
+                  event.preventDefault();
+                  go(pathOf(r));
+                }}
+                onMouseEnter={() => setActive(i)}
+                className={`flex cursor-pointer items-center gap-2 px-3 py-2 text-sm ${
+                  i === active ? "bg-[#e8e8e8]" : ""
+                }`}
+              >
+                <span className="min-w-0 flex-1 truncate">
+                  {r.code ? `${r.code} ` : ""}
+                  {r.title}
+                </span>
+                <span className="text-xs text-typography-700">
+                  {r.kind === "opportunity" ? c.opportunity : c.idea}
+                </span>
+              </li>
+            ))
+          ) : (
+            <li className="px-3 py-2 text-sm text-typography-700">
+              {isFetching || query !== text.trim() ? c.searching : c.none}
+            </li>
+          )}
+        </ul>
+      )}
+    </div>
+  );
+};

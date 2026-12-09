@@ -107,6 +107,8 @@ describe("AssistantHome sections", () => {
     ["?section=channels", "stub:channels"],
     ["?section=build&part=checkup", "stub:build:checkup"],
     ["?section=knowledge&part=lists", "stub:knowledge:lists"],
+    // MM1: What it can send keeps its own part, not What it learned.
+    ["?section=knowledge&part=media", "stub:knowledge:media"],
     // The ten old sections, and the classic tabs, still land somewhere.
     ["?section=share", "stub:channels"],
     ["?section=page", "stub:channels"],

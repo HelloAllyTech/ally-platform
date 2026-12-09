@@ -69,6 +69,18 @@ import {
   OldRoadmapImportStore,
 } from './old-roadmap/old-roadmap-import.store';
 import { OldRoadmapImportService } from './old-roadmap/old-roadmap-import.service';
+import { ProductHubFrontDoorController } from './controller/product-hub-front-door.controller';
+import { FrontDoorService } from './front-door/front-door.service';
+import {
+  FRONT_DOOR_STORE,
+  FrontDoorStore,
+} from './front-door/front-door.store';
+import {
+  HUB_AGENT_AI,
+  HubAgentAiClient,
+} from './front-door/hub-agent-ai.client';
+import { HubAgentTools } from './front-door/hub-agent-tools.service';
+import { HUB_CLASSIFIER, LlmHubClassifier } from './front-door/hub-classifier';
 
 /**
  * The Product Hub (docs/product-hub/plan.md): the Roadmap's successor, behind the Dark
@@ -85,6 +97,8 @@ import { OldRoadmapImportService } from './old-roadmap/old-roadmap-import.servic
  * `_opportunity_events`), the Roadmap feed, documents and choosing a leader.
  * Chunk 10a: the one-way, re-runnable copy of the old Roadmap into Hub ideas and Opportunities
  * (`product_hub_old_roadmap_imports`, `_refreshes`).
+ * Chunk 10c: the front door: one composer (the Hub classifier), the Hub agent's tools, search,
+ * the event inbox (`product_hub_events`) and activity log.
  * FeatureToggleService comes from the global authorization module.
  */
 @Module({
@@ -110,6 +124,7 @@ import { OldRoadmapImportService } from './old-roadmap/old-roadmap-import.servic
     ProductHubInterviewController,
     ProductHubNeedsYouController,
     ProductHubRoadmapController,
+    ProductHubFrontDoorController,
   ],
   providers: [
     ProductHubAccessService,
@@ -155,6 +170,13 @@ import { OldRoadmapImportService } from './old-roadmap/old-roadmap-import.servic
     // Chunk 10a: the one-way copy of the old Roadmap into the Hub, and its refreshes.
     { provide: IMPORT_STORE, useClass: OldRoadmapImportStore },
     OldRoadmapImportService,
+    // Chunk 10c: the front door. The classifier and the Hub agent (ally-ai) sit behind interfaces;
+    // the agent's tools register on the shared gateway as `product_hub_agent`.
+    { provide: FRONT_DOOR_STORE, useClass: FrontDoorStore },
+    { provide: HUB_CLASSIFIER, useClass: LlmHubClassifier },
+    { provide: HUB_AGENT_AI, useClass: HubAgentAiClient },
+    FrontDoorService,
+    HubAgentTools,
   ],
   exports: [ProductHubSettingsService, ProductHubAccessService],
 })

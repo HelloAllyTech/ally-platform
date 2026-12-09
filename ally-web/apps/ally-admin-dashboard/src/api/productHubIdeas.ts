@@ -73,6 +73,8 @@ export interface HubIdeaDetail {
     linkedAt: string;
   }[];
   similar: HubSimilar[];
+  /** Its Opportunity, while it is one (absent from an older ally-be). */
+  opportunity?: { code: string } | null;
 }
 
 export interface HubIdeaEdit {
