@@ -346,6 +346,12 @@ export const CONFIG_FIELDS: ConfigFieldDef[] = [
     affectsAnswers: true,
     readOnly: 'Only Ally can change what a good bot may do.',
   }),
+  // Good Bots phase 2: what counts as a good conversation, which the Scorecard leads with
+  // (`bot-draft/scorecard/success-measure.ts`). The snapshot narrows the hint and the form's choices
+  // to what this bot is offered and carries the suggestion; null goes back to the suggestion.
+  setting('successMeasure', 'Success measure', 'settings', {
+    hint: 'answered | booked | session_finished',
+  }),
 
   // CR4: per-person dollar limits are gone (the budget is shared equally among invited people);
   // the pool and per-visitor cap are set on Budget and sharing by the creator only (D4).

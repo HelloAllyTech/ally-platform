@@ -425,7 +425,8 @@ describe('the lever catalogue', () => {
           ? entry.status.phase
           : entry?.status.kind;
       };
-      expect(phaseOf('success_measure')).toBe(2);
+      // Good Bots phase 2 built it; rated helpful waits for feedback from people.
+      expect(phaseOf('success_measure')).toBe('live');
       expect(phaseOf('commands')).toBe(1);
       for (const key of [
         'age_check',

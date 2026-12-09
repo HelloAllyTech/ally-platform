@@ -1,10 +1,12 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { GoLiveGateService } from 'src/chatbot/safety/go-live-gate.service';
 import { versionOf } from 'src/bot-draft/home/home-fields';
 import { LlmCompletionService } from 'src/llm-agent/service/llm-completion.service';
 import { PromptSharedService } from 'src/prompt/service/prompt-shared.service';
 import { LlmTask } from 'src/learn/enum/llm-task.enum';
 import { LoggerService } from 'src/logger/logger.service';
+import { measureLine } from 'src/bot-draft/scorecard/success-measure';
+import { SuccessMeasureService } from 'src/bot-draft/scorecard/success-measure.service';
 import {
   ASSISTANT_COPILOT_AI_TASKS,
   ASSISTANT_COPILOT_PROMPTS,
@@ -41,6 +43,9 @@ const MAX_LINES = 8;
  *
  * Until the interview's to-do list exists (B5, P5), the to-do lines are the go-live checklist's
  * missing steps.
+ *
+ * Good Bots phase 2: both cards end with the success measure's number when there is one, worked
+ * out on each read with no model (`measureLine`), so the stored summary never carries an old one.
  */
 @Injectable()
 export class AssistantCopilotCatchUpService {
@@ -57,7 +62,15 @@ export class AssistantCopilotCatchUpService {
     private readonly metering: AssistantCopilotMeteringService,
     private readonly llmCompletion: LlmCompletionService,
     private readonly prompts: PromptSharedService,
+    @Optional() private readonly measure?: SuccessMeasureService,
   ) {}
+
+  /** The success measure's number as a line of its own (no source to link), or none. */
+  private async measureLines(chatbotId: string): Promise<CatchUpLine[]> {
+    const view = await this.measure?.forChatbot(chatbotId).catch(() => null);
+    const text = measureLine(view ?? null);
+    return text ? [{ text, source: null }] : [];
+  }
 
   /** The route's entry: checks access, then builds or reuses the summary. */
   async forMember(chatbotId: string, userId: number): Promise<CatchUpCard> {
@@ -89,7 +102,10 @@ export class AssistantCopilotCatchUpService {
     if (session.catchUpText && session.catchUpBasis === basis) {
       return {
         kind: 'catch_up',
-        lines: JSON.parse(session.catchUpText) as CatchUpLine[],
+        lines: [
+          ...(JSON.parse(session.catchUpText) as CatchUpLine[]),
+          ...(await this.measureLines(chatbotId)),
+        ],
         reused: true,
         builtAt: session.catchUpAt
           ? new Date(session.catchUpAt).toISOString()
@@ -130,7 +146,7 @@ export class AssistantCopilotCatchUpService {
     );
     return {
       kind: 'catch_up',
-      lines,
+      lines: [...lines, ...(await this.measureLines(chatbotId))],
       reused: false,
       builtAt: session.catchUpAt.toISOString(),
     };
@@ -153,7 +169,7 @@ export class AssistantCopilotCatchUpService {
     if (!events.length)
       return {
         kind: 'since_last_visit',
-        lines: [],
+        lines: await this.measureLines(chatbotId),
         reused: false,
         builtAt: null,
       };
@@ -185,6 +201,7 @@ export class AssistantCopilotCatchUpService {
         source: { kind: 'change', id: knowledgeId },
       });
     }
+    lines.push(...(await this.measureLines(chatbotId)));
     return {
       kind: 'since_last_visit',
       lines,

@@ -235,6 +235,12 @@ export const FIELD_GUIDE: Record<string, FieldGuide> = {
       'What it may do through tools (Do it or Never per tool). Read-only to the copilot.',
     when: 'Only Ally changes these.',
   },
+  successMeasure: {
+    about:
+      'Its success measure, what counts as a good conversation: answered, booked (only with a list it can add entries to) or session_finished (only for a guided-session bot). Unset, the one suggested from what it is for is used. The Scorecard leads with it, and your suggestions aim at it.',
+    when: 'Set it when the author says what good looks like ("we want bookings"). Never raise it by making the good bot guess, hand over less, or skip its crisis reply: raise it with knowledge and clearer replies. Rated helpful comes later, with feedback from people.',
+    example: '"booked"',
+  },
   safetyPack: {
     about:
       'The safety setting: Mental health, Medical, Pharmacy, Minors, Legal and financial, or Standard.',
@@ -365,7 +371,7 @@ export const TOPIC_GUIDE: Record<string, TopicGuide> = {
   },
   results: {
     title: 'Results',
-    text: 'The Scorecard shows how the good bot is doing: conversations, answered and unanswered questions, hand-overs. With session results on, it also shows anonymous session counts (started, finished, ratings before and after) once 10 or more sessions have run, labelled as change during the session, not proof it worked.',
+    text: 'The Scorecard shows how the good bot is doing. It leads with its success measure (answered, booked or session finished; the field successMeasure): this week’s count and rate, last week’s, and what counts; under 10 conversations a week it gives the count without a rate. Then conversations, answered and unanswered questions, hand-overs. With session results on, it also shows anonymous session counts (started, finished, ratings before and after) once 10 or more sessions have run, labelled as change during the session, not proof it worked.',
   },
   copilot_tools: {
     title: 'What the copilot can do',
@@ -460,6 +466,7 @@ export function builderIndex(features: BuilderFeatures): string {
     'THE BUILDER (you know all of it; authors don’t, so suggest the right control for what they want):',
     '- Each message: crisis checks first (their fixed reply always wins), then the agent answers from knowledge, following purpose, instructions, tone and the safety pack; code checks every reply.',
     '- Before go-live changes apply at once with Undo; after go-live answer-shaping changes wait for Apply.',
+    '- Its success measure (successMeasure: answered, booked or session finished) is what counts as a good conversation; aim your suggestions at it, never by making it guess or hand over less.',
     `- Purposes:\n- ${purposes}`,
     `- Topics you can explain in full with explain_builder: ${topics}.`,
     '- read_config gives each setting with a one-line guide; explain_builder field="<name>" gives when to use it and an example.',
