@@ -587,13 +587,15 @@ export const deriveNavigationItems = ({
   if (!withLearning.some(item => item.id === hubId)) {
     return applySavedOrder(withLearning, savedOrder);
   }
+  // User Interviews lives inside the Hub for its holders (chunk 10e), so it leaves the menu too.
+  const withHub = withLearning.filter(item => item.id !== SIDEBAR_ITEMS.USER_INTERVIEWS);
   const roadmapId = SIDEBAR_ITEMS.ROADMAP_V2;
-  if (!withLearning.some(item => item.id === roadmapId)) {
-    return applySavedOrder(withLearning, savedOrder);
+  if (!withHub.some(item => item.id === roadmapId)) {
+    return applySavedOrder(withHub, savedOrder);
   }
   // In the default order the Hub already sits just after Roadmap, so dropping Roadmap is enough;
   // in a saved order the Hub takes Roadmap's place (which leads when the order never had it).
-  const withoutRoadmap = withLearning.filter(item => item.id !== roadmapId);
+  const withoutRoadmap = withHub.filter(item => item.id !== roadmapId);
   if (!savedOrder?.length) return withoutRoadmap;
   const isRoadmap = (id: string) => id === roadmapId || id === LEGACY_ROADMAP_NAV_ID;
   const rest = savedOrder.filter(id => id !== hubId);

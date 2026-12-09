@@ -43,6 +43,13 @@ export const holderFromValue = (value: string): HubHolderInput | null => {
   return null;
 };
 
+/** Whether a holder names someone today: a role of product owner names nobody without one. */
+export const resolvesToSomeone = (
+  h: HubHolder | null | undefined,
+  productOwner: HubPersonRef | null | undefined,
+): boolean =>
+  !!h && (h.kind === "person" ? !!h.person : h.role !== "product_owner" || !!productOwner);
+
 const holderText = (h: HubHolder | null | undefined): string =>
   !h ? "" : h.kind === "role" && h.role ? roleLabel[h.role] : personName(h.person);
 
@@ -106,8 +113,14 @@ const DecisionsSection: React.FC<{
     void runHubSave(() => setDecision({ key: d.key, holder, backup }));
   };
   const currentInput = (h: HubHolder | null) => (h ? holderFromValue(holderValue(h)) : null);
+  // Audit #9: a decision nobody can make is a dead end; say so on the row, and on the product
+  // owner when that is why.
+  const decidesNobody = (d: HubDecision) =>
+    !resolvesToSomeone(d.effectiveHolder ?? d.holder, general.productOwner) &&
+    !resolvesToSomeone(d.backup, general.productOwner);
+  const waitingOnOwner = general.productOwner ? 0 : decisions.filter(decidesNobody).length;
 
-  const row = (title: string, hint: string, control: React.ReactNode) => (
+  const row = (title: string, hint: React.ReactNode, control: React.ReactNode) => (
     <div className="flex flex-wrap items-center gap-4 border-t border-border-light px-5 py-4">
       <div className="min-w-0 flex-[999_1_360px]">
         <div className="text-[15px] font-medium">{title}</div>
@@ -142,8 +155,31 @@ const DecisionsSection: React.FC<{
         />,
       )}
       {row(
+        p.readsMessages,
+        general.composerAgent ? p.readsMessagesOn : p.readsMessagesOff,
+        <CarbonToggle
+          id="hub-composer-agent"
+          labelText={p.readsMessages}
+          className="[&_.cds--toggle\_\_label-text]:sr-only"
+          labelA={p.off}
+          labelB={p.on}
+          toggled={!!general.composerAgent}
+          disabled={readOnly || busy}
+          onToggle={(on: boolean) => void runHubSave(() => updateGeneral({ composerAgent: on }))}
+        />,
+      )}
+      {row(
         p.productOwner,
-        p.productOwnerHint,
+        waitingOnOwner ? (
+          <>
+            {p.productOwnerHint}{" "}
+            <span className="text-[#a2191f]" data-testid="hub-owner-needed">
+              {p.ownerNeeded(waitingOnOwner)}
+            </span>
+          </>
+        ) : (
+          p.productOwnerHint
+        ),
         <Select
           id="hub-product-owner"
           labelText={p.productOwner}
@@ -214,7 +250,18 @@ const DecisionsSection: React.FC<{
                     />
                     {overridden && (
                       <div className="mt-1 text-xs text-typography-700">
-                        {p.decidedNow(holderText(d.effectiveHolder))}
+                        {d.key === "assign_leader" && general.ownerAssignsLeaders
+                          ? p.leaderSwitchOn(holderText(d.effectiveHolder))
+                          : p.decidedNow(holderText(d.effectiveHolder))}
+                      </div>
+                    )}
+                    {decidesNobody(d) && (
+                      <div
+                        className="mt-1 text-xs text-[#a2191f]"
+                        role="note"
+                        data-testid={`hub-decision-nobody-${d.key}`}
+                      >
+                        {p.noOneDecides}
                       </div>
                     )}
                   </td>
@@ -522,10 +569,16 @@ const ExpertiseSection: React.FC<{
                       </span>
                     )}
                   </td>
-                  <td className="max-w-[280px] overflow-hidden text-ellipsis whitespace-nowrap px-3 py-3">
+                  <td
+                    className="max-w-[280px] overflow-hidden text-ellipsis whitespace-nowrap px-3 py-3"
+                    title={row.tags.map(t => t.tag.name).join(", ")}
+                  >
                     {row.tags.map(t => t.tag.name).join(", ")}
                   </td>
-                  <td className="max-w-[220px] overflow-hidden text-ellipsis whitespace-nowrap px-3 py-3 text-typography-700">
+                  <td
+                    className="max-w-[220px] overflow-hidden text-ellipsis whitespace-nowrap px-3 py-3 text-typography-700"
+                    title={areas.length ? areas.join(", ") : p.everyArea}
+                  >
                     {areas.length ? areas.join(", ") : p.everyArea}
                   </td>
                   {!readOnly && (

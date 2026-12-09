@@ -18,6 +18,21 @@ export class ProductHubComposerDto {
   source?: string;
 }
 
+/** Chunk 10f: one message from a composer, in the chat it was sent from. */
+export class ProductHubComposerTurnDto extends ProductHubComposerDto {
+  @ApiPropertyOptional({
+    description: 'The idea whose chat the composer sits under',
+  })
+  @IsOptional()
+  @IsUUID()
+  ideaId?: string;
+
+  @ApiPropertyOptional({ description: 'The question the person saw waiting' })
+  @IsOptional()
+  @IsUUID()
+  questionId?: string;
+}
+
 export class ProductHubSwitchDto {
   @ApiProperty({ enum: ['idea', 'question'] })
   @IsIn(['idea', 'question'])
