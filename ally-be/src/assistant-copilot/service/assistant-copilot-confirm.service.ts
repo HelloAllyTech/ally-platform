@@ -55,8 +55,11 @@ export class AssistantCopilotConfirmService {
         ? { accepted: true, change }
         : { accepted: false, change: null };
     }
+    // Good Bots phase 1: a card asked on a field that has since become part of a lever (who can
+    // chat on WhatsApp, how people reach a person …) changes that part of the lever.
+    const target = this.registry.leverWrite(card.field, card.after);
     const result = accept
-      ? await this.registry.write(chatbotId, card.field, card.after, {
+      ? await this.registry.write(chatbotId, target.field, target.value, {
           actor: ChangeActor.PERSON,
           origin: ChangeOrigin.COPILOT,
           userId,

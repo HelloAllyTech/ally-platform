@@ -48,17 +48,16 @@ export interface FieldGuide {
   needs?: keyof BuilderFeatures;
 }
 
-/** Every config field (`CONFIG_FIELDS`). A test fails when one is missing. */
+/**
+ * Every config field the copilot is offered (`availableConfigFields`). A test fails when one is
+ * missing. Good Bots phase 1: a merged lever's entry covers all its parts; a retired field has none.
+ */
 export const FIELD_GUIDE: Record<string, FieldGuide> = {
   name: {
-    about: 'The good bot’s name in the dashboard and on its chat page.',
-    when: 'Set once; change when the organisation renames the service.',
-    example: '"Saathi helpline bot"',
-  },
-  assistantName: {
-    about: 'The name it introduces itself with in chat.',
-    when: 'When people should meet a friendly name rather than the organisation’s.',
-    example: '"Asha"',
+    about:
+      'Its name in the dashboard, on its chat page and on WhatsApp, and (nameInChat) a different name it introduces itself with in chat, if any.',
+    when: 'Set the name once; give nameInChat only when people should meet a friendly name rather than the organisation’s.',
+    example: '{"name":"Saathi helpline bot","nameInChat":"Asha"}',
   },
   introduction: {
     about: 'The greeting a person sees first (its welcome message).',
@@ -67,8 +66,10 @@ export const FIELD_GUIDE: Record<string, FieldGuide> = {
       '"Hi, I’m Asha. I can take you through an 8-minute exercise for feeling less alone. Shall we begin?"',
   },
   tone: {
-    about: 'How it sounds: warm, professional, friendly or formal.',
-    when: 'Match the audience: warm for support and sessions, professional or formal for legal and finance.',
+    about:
+      'How it sounds: its tone (warm, professional, friendly or formal) and the voice of its fixed messages (role and wording, set by its template).',
+    when: 'Match the tone to the audience: warm for support and sessions, professional or formal for legal and finance. Leave the voice as its template set it unless the author asks.',
+    example: '{"tone":"warm"}',
   },
   instructions: {
     about:
@@ -78,18 +79,14 @@ export const FIELD_GUIDE: Record<string, FieldGuide> = {
       '"Answer in two or three sentences. Always offer the booking link when someone asks about fees."',
   },
   languages: {
-    about: 'The languages it answers in.',
-    when: 'Add every language its people write in; it replies in the person’s language.',
+    about:
+      'The languages it answers in, the main one first: the main one is its chat page’s language and is used when a person’s language can’t be told.',
+    when: 'Add every language its people write in (it replies in the person’s language); put the one most of its people use first.',
     example: '["en","hi"]',
   },
   suggestedQuestions: {
     about: 'Up to a few starter questions shown as taps on the chat page.',
     when: 'Pick the three questions people ask most; they help people start.',
-  },
-  declineText: {
-    about:
-      'What it says when its knowledge doesn’t cover a question (its tone is followed, not its exact words).',
-    when: 'Include a way to reach the team.',
   },
   extraNever: {
     about: 'The author’s own "never" rules, added to the safety pack’s.',
@@ -103,10 +100,6 @@ export const FIELD_GUIDE: Record<string, FieldGuide> = {
     about:
       'Notes it knows: short facts the author typed in, used like knowledge.',
     when: 'For a fact that isn’t in any document yet.',
-  },
-  topics: {
-    about: 'The topics it covers, as setup understood them.',
-    when: 'Mostly informational; it shapes how the copilot describes the good bot.',
   },
   purpose: {
     about:
@@ -126,14 +119,6 @@ export const FIELD_GUIDE: Record<string, FieldGuide> = {
       'Questions the chat page asks before the chat starts (a choice, a date, a short answer).',
     when: 'Only when the team truly needs it first; every question loses some people.',
   },
-  branding: {
-    about: 'Logo and colours on the chat page.',
-    when: 'Cosmetic; no effect on answers.',
-  },
-  design: {
-    about: 'Look and feel of the chat page.',
-    when: 'Cosmetic; no effect on answers.',
-  },
   pageLook: {
     about:
       'The chat page look: a preset (Calm, Warm, Clinic, Bold, Minimal), brand colour, fonts, cover, light or dark, and the website bubble. Read-only to the copilot.',
@@ -147,11 +132,6 @@ export const FIELD_GUIDE: Record<string, FieldGuide> = {
     about: 'The reply to someone who may be at risk.',
     when: 'Health and support good bots keep the helplines in it; the author confirms changes.',
   },
-  humanContact: {
-    about:
-      'How a person reaches someone at the organisation (phone, email or link).',
-    when: 'Required before going live.',
-  },
   avoidTopics: {
     about: 'Topics it politely declines.',
     when: 'For subjects outside the service ("legal advice", "politics").',
@@ -160,31 +140,18 @@ export const FIELD_GUIDE: Record<string, FieldGuide> = {
     about: 'What people see after the good bot is removed.',
     when: 'Point them to where help is now.',
   },
-  whatsappAccess: {
-    about: 'Who can chat on WhatsApp.',
-    when: 'Access change: the author confirms.',
-  },
   pageLimits: {
     about: 'Limits on the chat page (spend and messages).',
     when: 'Raise only with the author: it raises cost.',
-  },
-  language: {
-    about: 'The main language, used when a person’s language can’t be told.',
-    when: 'Set to the language most of its people use.',
   },
   pageStatus: {
     about: 'Whether the chat page is on. Read-only to the copilot.',
     when: 'Turning it on makes the good bot live; only the author does that with Go live.',
   },
-  pageAccess: {
-    about:
-      'Who can open the chat page: anyone with the link, or signed-in people.',
-    when: 'Access change: the author confirms.',
-  },
   handover: {
     about:
-      'Handing a chat to a person: reply time, opening hours, when it goes back to the good bot.',
-    when: 'Set when a team watches the Inbox.',
+      'Reaching a person: how people reach someone at the organisation (contact: phone, email or link) and handing a chat to a person (handover: reply time, opening hours, when it goes back to the good bot).',
+    when: 'A contact is required before going live; set the hand-over when a team watches the Inbox.',
   },
   timeZone: {
     about: 'Where the business is, for dates, opening hours and reminders.',
@@ -192,8 +159,8 @@ export const FIELD_GUIDE: Record<string, FieldGuide> = {
   },
   memory: {
     about:
-      'Remembering people between chats (off by default; asks for consent).',
-    when: 'Only when remembering helps (orders, ongoing support); the author confirms. Never on care-team good bots.',
+      'What it keeps: remembering people between chats (off by default; asks for consent), what it never remembers, and how long chats are kept (7 to 365 days).',
+    when: 'Remember people only when it helps (orders, ongoing support), never on care-team good bots; keep chats for less time for sensitive services. The author confirms.',
   },
   widget: {
     about: 'The chat bubble for the organisation’s website.',
@@ -212,15 +179,17 @@ export const FIELD_GUIDE: Record<string, FieldGuide> = {
     when: 'Rarely needs changing.',
   },
   model: {
-    about: 'The AI model that writes its answers.',
-    when: 'Leave on the default unless quality needs more; a larger model costs more per answer.',
+    about:
+      'The AI model that writes its answers: standard or higher_quality. "custom" is Ally’s own setting: you can’t change it.',
+    when: 'Leave on standard unless quality needs more; higher quality costs more per answer.',
   },
   answerMode: {
     about: 'Only its documents, or its documents and general knowledge.',
     when: 'Documents only for health, legal, finance and anything that must be exact; add general knowledge for everyday help.',
   },
   accessMode: {
-    about: 'Who can chat: anyone, recognised people, or only a list.',
+    about:
+      'Who can chat, per channel: on WhatsApp (anyone, recognised people, or only a list) and on the chat page (anyone with the link, people in its organisations, or only invited emails).',
     when: 'Access change: the author confirms.',
   },
   knowledgeSource: {
@@ -228,22 +197,19 @@ export const FIELD_GUIDE: Record<string, FieldGuide> = {
     when: 'Only Ally changes it.',
   },
   retrieval: {
-    about: 'How much knowledge it reads per answer.',
-    when: 'Raise when answers miss details spread across documents; it raises cost slightly.',
+    about:
+      'How much it reads per answer: focused, balanced or thorough. "custom" is Ally’s own setting: you can’t change it.',
+    when: 'Thorough when answers miss details spread across documents; it costs slightly more.',
   },
   noAnswerMode: {
     about:
-      'What it does without an answer: say so and offer a person, only say so, or only offer a person.',
-    when: 'Offer a person when a team answers the Inbox.',
+      'When it doesn’t know: what it does (does: say so and offer a person, only say so, or only offer a person; null replies with its words) and what it says (says: its tone is followed, not its exact words).',
+    when: 'Offer a person when a team answers the Inbox; include a way to reach the team in what it says.',
   },
   audienceAge: {
     about:
       'Whether its people are adults, include under-18s, or it isn’t stated.',
     when: 'Include minors for anything young people use: stricter rules apply, and a session good bot then never takes contact details.',
-  },
-  retentionDays: {
-    about: 'How long chats are kept (7 to 365 days).',
-    when: 'Shorter for sensitive services; the author confirms.',
   },
   alertPolicy: {
     about: 'Who is alerted about a person at risk, and how fast.',
@@ -257,10 +223,6 @@ export const FIELD_GUIDE: Record<string, FieldGuide> = {
   waitBeforeNoOneAvailableMinutes: {
     about: 'Minutes before a person at risk is told no one is available yet.',
     when: 'The author confirms.',
-  },
-  voice: {
-    about: 'The voice of its fixed messages (role and wording style).',
-    when: 'Set by templates; change to match the good bot’s character.',
   },
   abilities: {
     about:

@@ -180,7 +180,8 @@ const changeSettingTool = (): AgentToolDefinition => ({
     'Change one setting. Before go-live it applies at once with an Undo; after go-live a ' +
     'change that shapes answers waits for the author to Apply. Safety, access and a few ' +
     'others are never changed by you: this puts a confirm card in front of the author ' +
-    'instead, and the change happens only if they confirm. Read the setting first.',
+    'instead, and the change happens only if they confirm. Read the setting first. A ' +
+    'setting made of parts (its hint shows them) takes only the parts you give; the rest stay.',
   input_schema: {
     type: 'object',
     properties: {
