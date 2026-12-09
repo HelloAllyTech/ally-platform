@@ -1,0 +1,94 @@
+import { toast } from "sonner";
+
+import { hubErrorMessage } from "@api/productHub";
+import {
+  type HubComposerResult,
+  type HubComposerTurn,
+  useGetHubComposerAgentQuery,
+  useSendHubComposerMutation,
+  useSendHubComposerTurnMutation,
+} from "@api/productHubFrontDoor";
+import type { HubCaptureResult, HubCaptureSource } from "@api/productHubIdeas";
+import { useAnswerHubQuestionMutation } from "@api/productHubInterview";
+
+import { homeCopy, interviewCopy } from "../copy";
+
+/** What one composer message did. */
+type ComposerOutcome =
+  | { kind: "answered" }
+  | { kind: "captured"; result: HubComposerResult }
+  /** The composer agent read it (the Hub setting is on): what it did, and any ideas it started. */
+  | { kind: "agent"; turn: HubComposerTurn; captures: HubCaptureResult[] }
+  | { kind: "failed" };
+
+interface ComposerMessage {
+  /** The idea whose chat the composer sits under, if any. */
+  ideaId?: string;
+  /** The question waiting for a reply in that chat, if any. */
+  questionId?: string;
+  text: string;
+  source?: HubCaptureSource;
+}
+
+/**
+ * The one way a composer message is sent, on Home and on the idea page (chunk 10f).
+ *
+ * With the Hub setting "The Hub reads each message" on, a message in an idea's chat is one server
+ * call: the composer agent reads it in its chat and decides (an answer, a new idea, a question back, a correction,
+ * a pass, not sure, skip, the same as another idea), splitting mixed messages, and acts through the
+ * Hub's services. With it off (the default) the simple rule runs here: a question waiting means the
+ * message answers it; no question means it goes to the front door (an idea, a question or a
+ * request, chunk 10c). The explicit overrides stay their own calls: "Start a new idea instead" (the
+ * front door), and Pass to…, Not sure and Skip (the question's own mutations).
+ *
+ * A failure says so in a toast and returns `failed`, so the caller keeps the words in the box.
+ */
+export const useSendFromComposer = () => {
+  const { data: agent } = useGetHubComposerAgentQuery();
+  const agentOn = agent?.on === true;
+  const [answer, answering] = useAnswerHubQuestionMutation();
+  const [sendComposer, composing] = useSendHubComposerMutation();
+  const [sendTurn, turning] = useSendHubComposerTurnMutation();
+
+  const sendFromComposer = async ({
+    ideaId,
+    questionId,
+    text,
+    source = "typed",
+  }: ComposerMessage): Promise<ComposerOutcome> => {
+    const words = text.trim();
+    if (!words) return { kind: "failed" };
+    // The agent reads messages in an idea's chat; with no idea in view the front door reads it.
+    if (agentOn && ideaId) {
+      try {
+        const out = await sendTurn({ words, source, ideaId, questionId }).unwrap();
+        return { kind: "agent", turn: out.turn, captures: out.captures };
+      } catch (e) {
+        toast.error(hubErrorMessage(e, homeCopy.sendFailed));
+        return { kind: "failed" };
+      }
+    }
+    if (ideaId && questionId) {
+      try {
+        await answer({ ideaId, questionId, answer: words }).unwrap();
+        return { kind: "answered" };
+      } catch (e) {
+        toast.error(hubErrorMessage(e, interviewCopy.failed));
+        return { kind: "failed" };
+      }
+    }
+    try {
+      const result = await sendComposer({ words, source }).unwrap();
+      return { kind: "captured", result };
+    } catch (e) {
+      toast.error(hubErrorMessage(e, homeCopy.sendFailed));
+      return { kind: "failed" };
+    }
+  };
+
+  return {
+    sendFromComposer,
+    agentOn,
+    sending: answering.isLoading || composing.isLoading || turning.isLoading,
+  };
+};

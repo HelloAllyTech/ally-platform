@@ -27,6 +27,7 @@ import { CASE_PIECE_KEY, OPPORTUNITY_LIMITS } from './opportunities.constants';
 import {
   addSectionLabel,
   caseParagraph,
+  decisionLog,
   documentFileName,
   documentMarkdown,
   evidenceNumbers,
@@ -48,9 +49,23 @@ import {
   type OpportunityStorePort,
 } from './opportunities.store';
 import { deciderFrom } from './opportunity-generator';
+import {
+  OLD_ROADMAP_LINK,
+  type OldItemView,
+  type OldRoadmapLinkPort,
+} from './old-roadmap-link';
+import {
+  bornStage,
+  HUB_STAGES,
+  needsLeader,
+  type HubStage,
+} from './opportunity-stage.rules';
 
 const NOT_FOUND = "We couldn't find that Opportunity.";
 const NO_DOC = "We couldn't find that document on this Opportunity.";
+/** Chunk 10d: an imported Opportunity's shared fields are changed on its old Roadmap item. */
+export const OLD_OWNS =
+  'This Opportunity came from the old Roadmap: change it there, through its own controls.';
 
 const toRule = (c: CriterionRow): CriterionRule => ({
   key: c.key,
@@ -85,6 +100,7 @@ export class OpportunitiesService {
     @Inject(PIECE_STORE) private readonly pieces: PieceStorePort,
     private readonly settings: ProductHubSettingsService,
     private readonly toggles: FeatureToggleService,
+    @Inject(OLD_ROADMAP_LINK) private readonly oldLink: OldRoadmapLinkPort,
   ) {}
 
   // ── The feed ─────────────────────────────────────────────────────────────────
@@ -95,51 +111,78 @@ export class OpportunitiesService {
       this.store.feed(OPPORTUNITY_LIMITS.FEED_MAX),
       this.store.leaderSettings(),
     ]);
+    // Chunk 10d: an imported Opportunity reads its old Roadmap row (the one source of truth).
+    const old = await this.oldLink.views(
+      userId,
+      rows.filter((r) => r.imported).map((r) => r.code),
+    );
     const now = new Date();
     const effective = this.settings.effectiveHolder.bind(this.settings);
-    const items = rows.map((r) => ({
-      code: r.code,
-      ideaId: r.ideaId,
-      title: r.title,
-      type: r.typeName,
-      area: r.area,
-      status: feedStatus({
-        status: r.status,
-        leaderUserId: r.leaderUserId,
-      }),
-      leader: r.leaderUserId
-        ? { userId: Number(r.leaderUserId), name: r.leaderName }
-        : null,
-      owner: { userId: Number(r.ownerUserId), name: r.ownerName },
-      /**
-       * Whether choosing its leader waits on me: the Roadmap list's red dot and "Waiting on you".
-       * Never for one the old Roadmap import landed as an Opportunity: imported items ask nothing
-       * until someone starts them (HP9). It still needs a leader, and Make leader still works.
-       */
-      youChoose:
-        !r.imported &&
-        !r.leaderUserId &&
-        r.status !== 'revisiting' &&
-        mayChooseLeader(
-          userId,
-          deciderFrom(
-            leaderSettings,
-            effective,
-            Number(r.ownerUserId),
-            new Date(r.becameAt),
+    const items = rows.map((r) => {
+      const o = r.imported ? old.get(r.code.toUpperCase()) : undefined;
+      const stage: HubStage = o ? o.stage : bornStage(r);
+      const leader = o
+        ? o.lead
+        : r.leaderUserId
+          ? { userId: Number(r.leaderUserId), name: r.leaderName }
+          : null;
+      return {
+        code: r.code,
+        ideaId: r.ideaId,
+        title: o?.title ?? r.title,
+        type: r.typeName,
+        area: r.area,
+        status: feedStatus({
+          status: r.status,
+          leaderUserId: leader?.userId ?? null,
+          stage,
+        }),
+        /** To build, Building, Released, Not pursuing or Archived (chunk 10d). */
+        stage,
+        /** Imported from the old Roadmap: its stage, title and leader are its old item's. */
+        imported: !!r.imported,
+        leader,
+        owner: { userId: Number(r.ownerUserId), name: r.ownerName },
+        /**
+         * Whether choosing its leader waits on me: the Roadmap list's red dot and "Waiting on you".
+         * Never for one the old Roadmap import landed as an Opportunity: imported items ask nothing
+         * until someone starts them (HP9), and their leader is the old Roadmap's builder. Never once
+         * it is Released, Not pursuing or Archived.
+         */
+        youChoose:
+          !r.imported &&
+          !leader &&
+          needsLeader(stage, false) &&
+          r.status !== 'revisiting' &&
+          mayChooseLeader(
+            userId,
+            deciderFrom(
+              leaderSettings,
+              effective,
+              Number(r.ownerUserId),
+              new Date(r.becameAt),
+            ),
+            now,
           ),
-          now,
-        ),
-      pieces: { locked: Number(r.locked), needed: Number(r.needed) },
-      becameAt: r.becameAt,
-      updatedAt: r.updatedAt,
-    }));
+        pieces: { locked: Number(r.locked), needed: Number(r.needed) },
+        plannedMonth: o ? o.plannedMonth : (r.plannedMonth ?? null),
+        size: o ? o.size : (r.size ?? null),
+        becameAt: r.becameAt,
+        updatedAt: r.updatedAt,
+        /** The Roadmap list's order (chunk 10d): newest activity first. */
+        activityAt: r.activityAt ?? r.updatedAt,
+      };
+    });
+    const byStage = Object.fromEntries(
+      HUB_STAGES.map((st) => [st, items.filter((i) => i.stage === st).length]),
+    ) as Record<HubStage, number>;
     return {
       items,
       counts: {
         all: items.length,
         needsLeader: items.filter((i) => i.status === 'needs_leader').length,
         revisiting: items.filter((i) => i.status === 'revisiting').length,
+        ...byStage,
       },
     };
   }
@@ -181,21 +224,139 @@ export class OpportunitiesService {
       answers: answerers,
       names,
     });
+    // The Decision log reads the same answers "Thanks to" and the PRD credit (audit #7).
+    const pieceOf = new Map(pieces.map((p) => [p.id, p]));
+    const checkLabel = new Map(
+      criteria.map((c) => [`${c.criteriaSetId}:${c.key}`, c.label]),
+    );
+    const log = decisionLog(
+      answers.map((a) => ({
+        userId: a.userId ?? null,
+        name: a.name,
+        question: a.text,
+        answer: a.answer,
+        piece: prdSectionLabel(a.pieceAgent ?? '', a.pieceName),
+        at: a.at,
+      })),
+      personAnswers
+        .filter((e) => !!e.quote)
+        .map((e) => {
+          const p = pieceOf.get(e.ideaPieceId);
+          return {
+            userId: e.recordedByUserId,
+            name:
+              (e.recordedByUserId != null
+                ? names.get(Number(e.recordedByUserId))
+                : null) ??
+              e.recordedByName ??
+              null,
+            question:
+              checkLabel.get(`${e.criteriaSetId}:${e.criterionKey}`) ??
+              e.criterionKey,
+            answer: e.quote!,
+            piece: p ? prdSectionLabel(p.pieceAgent, p.pieceName) : null,
+            at: e.createdAt,
+          };
+        }),
+    );
     const linkedOwners = await this.store.linkedIdeaOwners(facts.ideaId);
     const events = await this.store.events(facts.id);
     const leaderSettings = await this.store.leaderSettings();
     const now = new Date();
+    const old = facts.imported ? await this.oldItem(userId, facts.code) : null;
+    const stage: HubStage = old ? old.stage : bornStage(facts);
+    const leaderNow = old
+      ? old.lead
+      : facts.leaderUserId
+        ? {
+            userId: Number(facts.leaderUserId),
+            name: names.get(Number(facts.leaderUserId)) ?? null,
+          }
+        : null;
+    const lifecycleNames = old
+      ? new Map<number, string | null>()
+      : await this.store.names(
+          [
+            facts.stageOverrideBy,
+            facts.releasedBy,
+            facts.notPursuingBy,
+            facts.archivedBy,
+          ]
+            .filter((x): x is number => x != null)
+            .map(Number),
+        );
+    const who = (id: number | null | undefined) =>
+      id == null
+        ? null
+        : { userId: Number(id), name: lifecycleNames.get(Number(id)) ?? null };
+    const mayAct =
+      !old &&
+      (userId === facts.ownerUserId ||
+        userId === facts.leaderUserId ||
+        mayChooseLeader(userId, decider, now));
 
     return {
       code: facts.code,
       ideaId: facts.ideaId,
-      title: facts.title,
+      title: old?.title ?? facts.title,
       type: facts.typeName,
       area: facts.area,
       status: feedStatus({
         status: facts.status,
-        leaderUserId: facts.leaderUserId,
+        leaderUserId: leaderNow?.userId ?? null,
+        stage,
       }),
+      /** To build, Building, Released, Not pursuing or Archived (chunk 10d). */
+      stage,
+      /**
+       * Imported from the old Roadmap: its old item is the one source of truth. The page reads and
+       * changes it through the old Roadmap's own routes (and its `can` rules); null for a Hub-born one.
+       */
+      old: old
+        ? {
+            code: old.code,
+            ideaStage: old.ideaStage,
+            leadFromOwner: old.leadFromOwner,
+            source: old.source,
+          }
+        : null,
+      /** A Hub-born Opportunity's details and lifecycle; an imported one's come from `old`'s item. */
+      details: old
+        ? {
+            plannedMonth: old.plannedMonth,
+            size: old.size,
+            goal: old.goal,
+            releasedAt: old.releasedAt,
+            releasedBy: null,
+            stageSetBy: null,
+            notPursuing: null,
+            archivedAt: null,
+            archivedBy: null,
+          }
+        : {
+            plannedMonth: facts.plannedMonth ?? null,
+            size: facts.size ?? null,
+            goal:
+              facts.goalId && facts.goalName
+                ? { id: facts.goalId, name: facts.goalName }
+                : null,
+            releasedAt: facts.releasedAt ?? null,
+            releasedBy: who(facts.releasedBy),
+            stageSetBy: facts.stageOverride
+              ? { ...who(facts.stageOverrideBy), at: facts.stageOverrideAt }
+              : null,
+            notPursuing: facts.notPursuingAt
+              ? {
+                  reason: facts.notPursuingReason ?? '',
+                  at: facts.notPursuingAt,
+                  by: who(facts.notPursuingBy),
+                }
+              : null,
+            archivedAt: facts.archivedAt ?? null,
+            archivedBy: who(facts.archivedBy),
+          },
+      /** What I may change on a Hub-born Opportunity: its owner, its leader and who chooses leaders. */
+      can: { edit: mayAct },
       becameAt: facts.becameAt,
       lockedAt: facts.lockedAt,
       case: caseParagraph(
@@ -225,12 +386,9 @@ export class OpportunitiesService {
       }),
       shapedBy: shaped,
       leader: {
-        current: facts.leaderUserId
-          ? {
-              userId: Number(facts.leaderUserId),
-              name: names.get(Number(facts.leaderUserId)) ?? null,
-            }
-          : null,
+        current: leaderNow,
+        /** The leader is the old Roadmap's builder (or, read-only, its owner): changed there. */
+        fromOldRoadmap: !!old,
         chosenBy: facts.leaderChosenBy
           ? {
               userId: Number(facts.leaderChosenBy),
@@ -245,7 +403,7 @@ export class OpportunitiesService {
               reason: decider.reason,
             }
           : { userId: null, name: null, reason: decider.reason },
-        canChoose: mayChooseLeader(userId, decider, now),
+        canChoose: !old && mayChooseLeader(userId, decider, now),
         asBackup:
           decider.userId !== userId && mayChooseLeader(userId, decider, now),
       },
@@ -281,16 +439,14 @@ export class OpportunitiesService {
             }),
         })),
       },
-      decisions: answers
-        .slice(0, OPPORTUNITY_LIMITS.DECISIONS_PAGE)
-        .map((a) => ({
-          name: a.name,
-          question: a.text,
-          answer: a.answer,
-          piece: prdSectionLabel(a.pieceAgent ?? '', a.pieceName),
-          at: a.at,
-        })),
-      answersCount: shaped.answers,
+      decisions: log.slice(0, OPPORTUNITY_LIMITS.DECISIONS_PAGE).map((d) => ({
+        name: d.name,
+        question: d.question,
+        answer: d.answer,
+        piece: d.piece,
+        at: d.at,
+      })),
+      answersCount: log.length,
       log: events.map((e) => ({
         kind: e.kind,
         actor: e.actorUserId
@@ -520,6 +676,7 @@ export class OpportunitiesService {
     }
     const loaded = await this.load(code);
     const { facts } = loaded;
+    if (facts.imported) throw new BadRequestException(OLD_OWNS);
     await this.assertChooser(userId, facts);
     if (facts.leaderUserId === leader) return this.detail(userId, code);
     if (!(await this.eligible()).has(leader)) {
@@ -555,6 +712,55 @@ export class OpportunitiesService {
     return this.detail(userId, code);
   }
 
+  // ── Chunk 10d: who may change a Hub-born Opportunity ─────────────────────────
+
+  /**
+   * A Hub-born Opportunity and whether this person may change it (its owner, its leader, or who
+   * chooses leaders). An imported one is refused: its old Roadmap item owns those fields.
+   */
+  async actor(userId: number, code: string) {
+    await this.assertHub(userId);
+    const { facts } = await this.load(code);
+    if (facts.imported) throw new BadRequestException(OLD_OWNS);
+    const decider = await this.decider(facts);
+    const now = new Date();
+    const chooses = mayChooseLeader(userId, decider, now);
+    const mayAct =
+      userId === facts.ownerUserId || userId === facts.leaderUserId || chooses;
+    return { facts, mayAct, chooses };
+  }
+
+  /** The people who may lead an Opportunity or be @mentioned: Hub-holding platform admins. */
+  async hubPeople() {
+    const ids = [...(await this.eligible())];
+    const names = await this.store.names(ids);
+    return ids
+      .map((userId) => ({ userId, name: names.get(userId) ?? null }))
+      .sort(
+        (a, b) =>
+          (a.name ?? '').localeCompare(b.name ?? '') || a.userId - b.userId,
+      );
+  }
+
+  /** Whether this person may lead an Opportunity: the same people Make leader offers. */
+  async mayLead(userId: number) {
+    return (await this.eligible()).has(userId);
+  }
+
+  /** Whether this person holds PRODUCT_HUB (an @mention notifies only them). */
+  holdsHub(userId: number) {
+    return this.hasHub(userId);
+  }
+
+  private async oldItem(
+    userId: number,
+    code: string,
+  ): Promise<OldItemView | null> {
+    return (
+      (await this.oldLink.views(userId, [code])).get(code.toUpperCase()) ?? null
+    );
+  }
+
   // ── Helpers ──────────────────────────────────────────────────────────────────
 
   private async load(code: string): Promise<Loaded> {
@@ -580,6 +786,7 @@ export class OpportunitiesService {
         leaderChosenBy:
           facts.leaderChosenBy == null ? null : Number(facts.leaderChosenBy),
         ownerUserId: Number(facts.ownerUserId),
+        imported: !!facts.imported,
       },
       pieces,
       criteria,

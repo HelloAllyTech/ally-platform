@@ -1,0 +1,399 @@
+import React from "react";
+
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+/**
+ * Chunk 10d: an Opportunity's Stage, Details and Build & ship cards, its ⋯ menu and comments.
+ * An imported Opportunity reads and changes its old Roadmap item through the old Roadmap's own
+ * hooks and components (stubbed here; they have their own tests); a Hub-born one uses the Hub's.
+ */
+const api = vi.hoisted(() => ({
+  opportunity: { current: undefined as unknown },
+  item: { current: undefined as unknown },
+  itemError: { current: false },
+  action: vi.fn(),
+  patchHub: vi.fn(),
+  patchOld: vi.fn(),
+  setStage: vi.fn(),
+  review: vi.fn(),
+  post: vi.fn(),
+  people: { current: [] as { userId: number; name: string }[] },
+  comments: { current: [] as unknown[] },
+}));
+const ok = (v: unknown = {}) => ({ unwrap: () => Promise.resolve(v) });
+
+// Chunk 10c: the page shows the Opportunity's activity log from the front door.
+vi.mock("@api/productHubFrontDoor", () => ({
+  useGetHubOpportunityActivityQuery: () => ({
+    data: { items: [] },
+    isLoading: false,
+    isError: false,
+  }),
+}));
+vi.mock("../useHubSignedIn", () => ({
+  useHubSignedIn: () => ({ name: "", initials: "?", userId: 1 }),
+}));
+vi.mock("@api/productHub", () => ({
+  hubErrorMessage: (e: { data?: { message?: string } }, fallback: string) =>
+    e?.data?.message ?? fallback,
+}));
+vi.mock("@api/productHubRoadmap", () => ({
+  useGetHubOpportunityQuery: () => ({
+    data: api.opportunity.current,
+    currentData: api.opportunity.current,
+    isLoading: false,
+    isFetching: false,
+    isError: false,
+    refetch: vi.fn(),
+  }),
+  useGetHubOpportunityPrdQuery: () => ({ data: undefined, isLoading: false, isError: false }),
+  useAddHubSectionMutation: () => [vi.fn(), { isLoading: false }],
+  useGetHubLeaderOptionsQuery: () => ({ data: { people: [] }, isLoading: false }),
+  useChooseHubLeaderMutation: () => [vi.fn(), { isLoading: false }],
+  useGetHubGoalsQuery: () => ({ data: { goals: [{ id: "g1", name: "Retention" }] } }),
+  usePatchHubOpportunityMutation: () => [api.patchHub, { isLoading: false }],
+  useHubOpportunityActionMutation: () => [api.action, { isLoading: false }],
+  useGetHubPeopleQuery: () => ({ data: { people: api.people.current } }),
+  useGetHubCommentsQuery: () => ({ data: { comments: api.comments.current } }),
+  usePostHubCommentMutation: () => [api.post, { isLoading: false }],
+}));
+vi.mock("../../../api/roadmapV2", () => ({
+  useGetRoadmapItemQuery: (code: string, o: { skip?: boolean }) => ({
+    data: o?.skip ? undefined : api.item.current,
+    isError: !o?.skip && api.itemError.current,
+  }),
+  usePatchRoadmapItemMutation: () => [api.patchOld, { isLoading: false }],
+}));
+vi.mock("../../../api/productRoadmap", () => ({
+  useGetRoadmapProductGoalsQuery: () => ({ data: [] }),
+}));
+vi.mock("../../../api/roadmapV2Flow", () => ({
+  useSetRoadmapItemStageMutation: () => [api.setStage, { isLoading: false }],
+  useReviewRoadmapItemMutation: () => [api.review, { isLoading: false }],
+}));
+vi.mock("react-redux", async orig => ({
+  ...(await orig<typeof import("react-redux")>()),
+  useDispatch: () => vi.fn(),
+}));
+// The old Roadmap's own controls: stand-ins that show they were reused.
+vi.mock("../../Roadmap/components/StageMenu", () => ({
+  StageMenu: () => <span data-testid="old-stage-menu" />,
+}));
+vi.mock("../../Roadmap/components/BuildMenu", () => ({
+  BuildMenu: () => <span data-testid="old-build-menu" />,
+}));
+vi.mock("../../Roadmap/components/HandoverControls", () => ({
+  LinkPrControl: () => <span data-testid="old-link-pr" />,
+  RemoveBuilderButton: () => <span data-testid="old-remove-builder" />,
+  UnlinkPrButton: () => <span data-testid="old-unlink-pr" />,
+}));
+vi.mock("../../Roadmap/components/TransferControls", () => ({
+  TransferMenu: () => <span data-testid="old-transfer" />,
+}));
+vi.mock("../../Roadmap/session/CommentBox", () => ({
+  CommentBox: () => <span data-testid="old-comment-box" />,
+  CommentItem: ({ post }: { post: { body: string } }) => <li>{post.body}</li>,
+  OpenConversationButton: () => <span data-testid="old-open-conversation" />,
+}));
+vi.mock("../../Roadmap/session/useSessionAnswers", () => ({
+  useSessionAnswers: () => ({ comments: [{ id: "c1", body: "Old Roadmap comment" }] }),
+}));
+vi.mock("../../Roadmap/triage/ReviewActions", () => ({
+  MarkReleasedButton: () => <span data-testid="old-mark-released" />,
+}));
+vi.mock("../../Roadmap/utils/copy", () => ({
+  statusLine: () => "Live since 15 Jun",
+}));
+const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
+vi.mock("sonner", () => ({ toast }));
+
+const { OpportunityPage } = await import("../roadmap/OpportunityPage");
+
+const hubBorn = (over: Record<string, unknown> = {}) => ({
+  code: "OPP-0995",
+  ideaId: "i1",
+  title: "Quiz export",
+  type: "Improvement",
+  area: "Courses",
+  status: "led",
+  stage: "building",
+  old: null,
+  becameAt: "2026-12-07T10:00:00Z",
+  lockedAt: "2026-12-07T10:00:00Z",
+  case: "Funders ask for scores by email.",
+  evidence: [],
+  shapedBy: { people: [{ userId: 1, name: "Asha Rao", raisedIt: true }], answers: 1, days: 1 },
+  leader: {
+    current: { userId: 8, name: "James Okafor" },
+    chosenBy: { userId: 1, name: "Asha Rao" },
+    chosenAt: "2026-12-08T10:00:00Z",
+    decider: { userId: 1, name: "Asha Rao", reason: "idea_owner" },
+    canChoose: true,
+    asBackup: false,
+  },
+  details: {
+    goal: null,
+    plannedMonth: "2027-01",
+    size: "m",
+    stageSetBy: { userId: 1, name: "Asha Rao", at: "2026-12-09T10:00:00Z" },
+    releasedAt: null,
+    notPursuing: null,
+    archivedAt: null,
+  },
+  can: { edit: true },
+  documents: [],
+  prd: { title: "PRD", sections: [] },
+  decisions: [],
+  answersCount: 0,
+  log: [],
+  ...over,
+});
+
+const imported = () =>
+  hubBorn({
+    code: "OPP-0004",
+    title: "Rubric presets",
+    stage: "released",
+    status: "settled",
+    old: { code: "OPP-0004" },
+    leader: { ...hubBorn().leader, current: null, canChoose: false },
+    can: { edit: false },
+    details: null,
+  });
+
+const oldItem = (over: Record<string, unknown> = {}) => ({
+  code: "OPP-0004",
+  title: "Rubric presets",
+  ideaStage: "released",
+  lead: null,
+  goal: { id: "g1", name: "Coaching" },
+  plannedMonth: null,
+  size: null,
+  author: { id: 1, name: "Admin User" },
+  prs: [{ repo: "ally-be", number: 12, url: "https://example.test/pr/12", state: "merged" }],
+  releases: [{ service: "ally-be", tag: "v1.2.0", state: "live", releasedAt: "2026-06-15" }],
+  statusParts: { stage: "released" },
+  sessionId: "s1",
+  can: { editTitle: true, decline: true, comment: true, editGoal: false },
+  ...over,
+});
+
+const renderPage = (code: string) =>
+  render(
+    <MemoryRouter initialEntries={[`/product-hub/roadmap/${code}`]}>
+      <Routes>
+        <Route path="/product-hub/roadmap/:code" element={<OpportunityPage />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+
+beforeEach(() => {
+  api.opportunity.current = hubBorn();
+  api.item.current = undefined;
+  api.itemError.current = false;
+  for (const f of [api.action, api.patchHub, api.patchOld, api.setStage, api.review, api.post]) {
+    f.mockReset();
+    f.mockReturnValue(ok());
+  }
+  api.people.current = [
+    { userId: 1, name: "Asha Rao" },
+    { userId: 6, name: "Arjun Rao" },
+  ];
+  api.comments.current = [];
+  toast.success.mockReset();
+  toast.error.mockReset();
+});
+
+describe("An imported Opportunity", () => {
+  beforeEach(() => {
+    api.opportunity.current = imported();
+    api.item.current = oldItem();
+  });
+
+  it("shows Released from its old item, asks for no leader, and reuses the old controls", () => {
+    renderPage("OPP-0004");
+    expect(screen.getByTestId("opportunity-stage-tag").textContent).toBe("Released");
+    // Grey, matching the list's "OPP-xxxx · Released" tag.
+    expect(screen.getByTestId("opportunity-stage-tag").className).toContain("bg-[#e0e0e0]");
+    const strip = screen.getByTestId("opportunity-stage-strip");
+    expect(within(strip).getByText("Released").getAttribute("aria-current")).toBe("step");
+    expect(screen.getByTestId("stage-why").textContent).toBe("Live since 15 Jun");
+    expect(screen.getByTestId("opportunity-leader").textContent).toBe("No leader needed");
+    expect(screen.queryByText(/Needs a leader/)).toBeNull();
+    for (const id of [
+      "old-stage-menu",
+      "old-transfer",
+      "old-build-menu",
+      "old-link-pr",
+      "old-unlink-pr",
+      "old-comment-box",
+    ])
+      expect(screen.getByTestId(id)).toBeTruthy();
+    expect(screen.getByText(/PR #12/)).toBeTruthy();
+    expect(screen.getByText("Old Roadmap comment")).toBeTruthy();
+  });
+
+  it("wraps its page heading in full, with no ellipsis or clamp", () => {
+    renderPage("OPP-0004");
+    const h1 = screen.getByTestId("opportunity-title");
+    expect(h1.tagName).toBe("H1");
+    for (let at: HTMLElement | null = h1; at && at.tagName !== "MAIN"; at = at.parentElement)
+      expect(at.className).not.toMatch(
+        /\b(truncate|line-clamp-\d|text-ellipsis|whitespace-nowrap)\b/,
+      );
+    expect(h1.className).toContain("break-words");
+  });
+
+  it("names the old row's owner as leader without claiming it as the Hub's", () => {
+    api.opportunity.current = {
+      ...imported(),
+      leader: { ...imported().leader, current: { userId: 3, name: "Shubham" } },
+    };
+    renderPage("OPP-0004");
+    expect(screen.getByTestId("opportunity-leader").textContent).toBe("Led by Shubham");
+    expect(screen.getByText("(the old Roadmap's owner)")).toBeTruthy();
+  });
+
+  it("edits its title through the old Roadmap, never the Hub", async () => {
+    renderPage("OPP-0004");
+    fireEvent.click(screen.getByTestId("opportunity-title-edit"));
+    fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Rubric presets v2" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(api.patchOld).toHaveBeenCalledWith({
+        code: "OPP-0004",
+        patch: { title: "Rubric presets v2" },
+      }),
+    );
+    expect(api.patchHub).not.toHaveBeenCalled();
+  });
+
+  it("marks it Not pursuing and archives it through the old Roadmap's routes", async () => {
+    renderPage("OPP-0004");
+    fireEvent.click(screen.getByTestId("opportunity-menu"));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Not pursuing…" }));
+    const dialog = screen.getByTestId("not-pursuing-dialog");
+    fireEvent.change(within(dialog).getByLabelText("Reason"), {
+      target: { value: "Overlaps with OPP-0003." },
+    });
+    fireEvent.click(screen.getAllByRole("button", { name: "Not pursuing" }).at(-1)!);
+    await waitFor(() =>
+      expect(api.review).toHaveBeenCalledWith({
+        code: "OPP-0004",
+        decision: "decline",
+        reason: "Overlaps with OPP-0003.",
+      }),
+    );
+    fireEvent.click(screen.getByTestId("opportunity-menu"));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Archive" }));
+    await waitFor(() =>
+      expect(api.setStage).toHaveBeenCalledWith({ code: "OPP-0004", stage: "archived" }),
+    );
+    expect(api.action).not.toHaveBeenCalled();
+  });
+
+  it("says it's loading, not read-only, while the old item is on its way", () => {
+    api.item.current = undefined;
+    renderPage("OPP-0004");
+    expect(screen.getByTestId("opportunity-old-loading")).toBeTruthy();
+    expect(screen.queryByText(/From the old Roadmap/)).toBeNull();
+    expect(screen.queryByTestId("opportunity-leader")).toBeNull();
+  });
+
+  it("is read-only, from the Hub's copy, for someone the old Roadmap won't serve", () => {
+    api.item.current = undefined;
+    api.itemError.current = true;
+    renderPage("OPP-0004");
+    expect(screen.getByText(/From the old Roadmap/)).toBeTruthy();
+    expect(screen.getByTestId("opportunity-leader").textContent).toBe("No leader needed");
+    expect(screen.queryByTestId("opportunity-title-edit")).toBeNull();
+    expect(screen.queryByTestId("old-stage-menu")).toBeNull();
+  });
+});
+
+describe("A Hub-born Opportunity", () => {
+  it("shows Building, set by hand, with its details", () => {
+    renderPage("OPP-0995");
+    expect(screen.getByTestId("opportunity-stage-tag").textContent).toBe("Building");
+    expect(screen.getByTestId("stage-why").textContent).toBe("Set by hand by Asha Rao on 9 Dec.");
+    const details = screen.getByTestId("opportunity-details");
+    expect((within(details).getByLabelText("Planned month") as HTMLSelectElement).value).toBe(
+      "2027-01",
+    );
+    expect((within(details).getByLabelText("Size") as HTMLSelectElement).value).toBe("m");
+  });
+
+  it("marks it released only on a second, deliberate click", async () => {
+    renderPage("OPP-0995");
+    fireEvent.click(screen.getByRole("button", { name: "Mark released" }));
+    expect(api.action).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Click again to mark it released" }));
+    await waitFor(() =>
+      expect(api.action).toHaveBeenCalledWith({
+        code: "OPP-0995",
+        action: "mark-released",
+        body: undefined,
+      }),
+    );
+  });
+
+  it("needs a reason before Not pursuing, and offers templates", async () => {
+    renderPage("OPP-0995");
+    fireEvent.click(screen.getByTestId("opportunity-menu"));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Not pursuing…" }));
+    const confirm = () => screen.getAllByRole("button", { name: "Not pursuing" }).at(-1)!;
+    expect((confirm() as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Doesn't serve this year's goals." }));
+    expect((confirm() as HTMLButtonElement).disabled).toBe(false);
+    fireEvent.click(confirm());
+    await waitFor(() =>
+      expect(api.action).toHaveBeenCalledWith({
+        code: "OPP-0995",
+        action: "not-pursuing",
+        body: { reason: "Doesn't serve this year's goals." },
+      }),
+    );
+  });
+
+  it("offers Reopen and Un-archive once it's settled that way", () => {
+    api.opportunity.current = hubBorn({
+      stage: "not_pursuing",
+      details: { ...hubBorn().details, notPursuing: { reason: "Too small." } },
+    });
+    const { unmount } = renderPage("OPP-0995");
+    expect(screen.getByTestId("stage-why").textContent).toBe("Not pursuing: Too small.");
+    fireEvent.click(screen.getByTestId("opportunity-menu"));
+    expect(screen.getByRole("menuitem", { name: "Reopen" })).toBeTruthy();
+    expect(screen.queryByRole("menuitem", { name: "Not pursuing…" })).toBeNull();
+    unmount();
+    api.opportunity.current = hubBorn({ stage: "archived" });
+    renderPage("OPP-0995");
+    fireEvent.click(screen.getByTestId("opportunity-menu"));
+    expect(screen.getByRole("menuitem", { name: "Un-archive" })).toBeTruthy();
+  });
+
+  it("sends a comment with the Hub people it @mentions", async () => {
+    renderPage("OPP-0995");
+    const box = screen.getByPlaceholderText("Comment, or @mention someone");
+    fireEvent.change(box, { target: { value: "@Arjun Rao can you size it? @Nobody" } });
+    fireEvent.click(screen.getByRole("button", { name: "Comment" }));
+    await waitFor(() =>
+      expect(api.post).toHaveBeenCalledWith({
+        code: "OPP-0995",
+        body: "@Arjun Rao can you size it? @Nobody",
+        mentionUserIds: [6],
+      }),
+    );
+  });
+
+  it("shows no edit controls to someone who may not edit it", () => {
+    api.opportunity.current = hubBorn({ can: { edit: false } });
+    renderPage("OPP-0995");
+    expect(screen.queryByTestId("opportunity-title-edit")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Mark released" })).toBeNull();
+    fireEvent.click(screen.getByTestId("opportunity-menu"));
+    expect(screen.getAllByRole("menuitem").map(m => m.textContent)).toEqual(["Copy link"]);
+  });
+});

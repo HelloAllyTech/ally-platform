@@ -20,6 +20,7 @@ import {
   INTERVIEW_STORE,
   type InterviewStorePort,
 } from '../interview/interview.store';
+import { OpportunitiesService } from '../opportunities/opportunities.service';
 import { PieceStateService } from '../pieces/piece-state.service';
 import { ProductHubSettingsService } from '../service/product-hub-settings.service';
 import { PASS_LIMITS, type MoveKind } from './needs-you.constants';
@@ -128,6 +129,8 @@ export class NeedsYouService {
     private readonly settings: ProductHubSettingsService,
     /** "Outside the strategy bets" decisions the product owner holds (absent in older specs). */
     @Optional() private readonly bets?: BetDecisionService,
+    /** The Roadmap feed: the leader choices that wait on me (absent in older specs). */
+    @Optional() private readonly opportunities?: OpportunitiesService,
   ) {}
 
   // ── Reads ────────────────────────────────────────────────────────────────────
@@ -152,6 +155,12 @@ export class NeedsYouService {
       items,
       /** Ideas whose owner says they're worth doing outside the strategy bets: I decide. */
       betDecisions: this.bets ? await this.bets.heldBy(userId) : [],
+      /**
+       * Opportunities whose leader waits on me, by the rule the Roadmap list's red dot uses
+       * (`youChoose`), not by which update was written: the idea owner who chooses gets an
+       * `opportunity` update, never a `choose_leader` one, and an update can scroll away.
+       */
+      leaderDecisions: await this.leaderDecisions(userId),
       secondsPerCard: PASS_LIMITS.SECONDS_PER_CARD,
       updates: updates.map((u) => ({
         id: u.id,
@@ -173,7 +182,29 @@ export class NeedsYouService {
   async count(userId: number) {
     await this.assertHub(userId);
     const decisions = this.bets ? await this.bets.countHeldBy(userId) : 0;
-    return { count: (await this.store.heldCount(userId)) + decisions };
+    const leaders = (await this.leaderDecisions(userId)).length;
+    return {
+      count: (await this.store.heldCount(userId)) + decisions + leaders,
+    };
+  }
+
+  /** Each Opportunity whose leader I choose now: the feed's `youChoose`, oldest first. */
+  private async leaderDecisions(userId: number) {
+    if (!this.opportunities) return [];
+    const { items } = await this.opportunities.feed(userId);
+    return items
+      .filter((o) => o.youChoose)
+      .map((o) => ({
+        code: o.code,
+        ideaId: o.ideaId,
+        title: o.title,
+        // The words the `choose_leader` update uses, so both read the same.
+        text: `${o.code} "${o.title}" needs a leader. You choose it.`,
+        since: o.becameAt,
+      }))
+      .sort(
+        (a, b) => new Date(a.since).getTime() - new Date(b.since).getTime(),
+      );
   }
 
   /**

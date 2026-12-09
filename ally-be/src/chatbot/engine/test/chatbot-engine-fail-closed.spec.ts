@@ -57,7 +57,12 @@ describe('failsClosed', () => {
         ...base,
         result: {
           status: 'fulfilled',
-          value: { is_crisis: false, confidence: 0.9, signal: '', failed: false },
+          value: {
+            is_crisis: false,
+            confidence: 0.9,
+            signal: '',
+            failed: false,
+          },
         },
       }),
     ).toBe(false);
