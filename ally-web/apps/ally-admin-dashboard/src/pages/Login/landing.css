@@ -502,7 +502,7 @@
 }
 .ally-v2 .ally-landing__cards .ally-landing__scratch:hover,
 .ally-v2 .ally-landing__cards .ally-landing__scratch:active {
-  background: color-mix(in srgb, var(--ally-accent) 15%, transparent);
+  background: color-mix(in srgb, var(--ally-accent) 15%, transparent) !important;
 }
 .ally-v2 .ally-landing__cards .ally-landing__scratch .ally-flow__card-title {
   color: var(--ally-accent);

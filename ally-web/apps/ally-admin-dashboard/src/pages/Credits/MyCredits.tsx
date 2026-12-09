@@ -3,7 +3,7 @@ import React, { useMemo, useState } from "react";
 
 import { Link } from "react-router-dom";
 
-import { useGetMyCreditsQuery } from "@api";
+import { useGetMyCreditsQuery, useRequestCreditsMutation } from "@api";
 import type { CreditAccountView, CreditBudgetLine, MyCredits as MyCreditsView } from "@api";
 import { SimpleBarChart } from "@components/charts";
 import { ROUTES } from "@constants";
@@ -209,33 +209,78 @@ export const GrantHistory: React.FC<{
   </Card>
 );
 
-export const ContactAlly: React.FC = () => {
-  const [asked, setAsked] = useState(false);
-  return (
-    <Card title={C.more.title} testId="credits-contact">
-      <p className="ally-small" style={{ margin: 0 }}>
-        {C.more.body}
+/**
+ * "Request credits": a button that opens one box (how many, for which good bot). Sending emails
+ * Ally; nothing is stored. Used on the no-credits note and on the "Need more credits?" card.
+ */
+export const RequestCredits: React.FC<{ label?: string }> = ({ label = C.more.action }) => {
+  const [open, setOpen] = useState(false);
+  const [message, setMessage] = useState("");
+  const [send, { isLoading, isSuccess, isError, reset }] = useRequestCreditsMutation();
+  const close = () => {
+    setOpen(false);
+    setMessage("");
+    reset();
+  };
+  if (isSuccess) {
+    return (
+      <p className="ally-small" role="status" data-testid="credits-request-sent">
+        {C.request.sent}
       </p>
+    );
+  }
+  if (!open) {
+    return (
       <button
         type="button"
         className="ally-btn ally-btn--secondary"
-        aria-describedby={asked ? "credits-contact-message" : undefined}
         data-testid="credits-contact-button"
-        onClick={() => setAsked(true)}
+        onClick={() => setOpen(true)}
       >
-        {C.more.action}
+        {label}
       </button>
-      {asked && (
-        <p
-          id="credits-contact-message"
-          className="ally-plan__note"
-          role="status"
-          data-testid="credits-contact-message"
-        >
-          {C.more.reply}
+    );
+  }
+  return (
+    <form
+      className="flex flex-col gap-2"
+      data-testid="credits-request-form"
+      onSubmit={event => {
+        event.preventDefault();
+        if (message.trim() && !isLoading) void send({ message: message.trim() });
+      }}
+    >
+      <label className="ally-field__label" htmlFor="credits-request-message">
+        {C.request.label}
+      </label>
+      <textarea
+        id="credits-request-message"
+        className="ally-input"
+        rows={3}
+        maxLength={1000}
+        placeholder={C.request.placeholder}
+        value={message}
+        onChange={e => setMessage(e.target.value)}
+        autoFocus
+      />
+      {isError && (
+        <p className="ally-error" role="alert">
+          {C.request.failed}
         </p>
       )}
-    </Card>
+      <div className="flex gap-2">
+        <button
+          type="submit"
+          className="ally-btn ally-btn--primary"
+          disabled={!message.trim() || isLoading}
+        >
+          {isLoading ? C.request.sending : C.request.send}
+        </button>
+        <button type="button" className="ally-btn ally-btn--secondary" onClick={close}>
+          {C.request.cancel}
+        </button>
+      </div>
+    </form>
   );
 };
 
@@ -258,14 +303,19 @@ export const MyCreditsBody: React.FC<{ credits: MyCreditsView }> = ({ credits })
   return (
     <div className="ally-plan" data-testid="my-credits">
       {!hasAccount && (
-        <p className="ally-plan__note" data-testid="credits-none">
-          {C.noAccount}
-        </p>
+        <div className="ally-plan__note" data-testid="credits-none">
+          <p style={{ margin: "0 0 8px" }}>{C.noAccount}</p>
+          <RequestCredits />
+        </div>
       )}
       {(empty || low) && (
-        <p className="ally-plan__note" role="status" data-testid="credits-low">
-          <strong>{C.low.title}.</strong> {empty ? C.low.empty : C.low.body}
-        </p>
+        <div className="ally-plan__note" role="status" data-testid="credits-low">
+          <p style={{ margin: "0 0 8px" }}>
+            <strong>{C.low.title}.</strong> {empty ? C.low.empty : C.low.body}
+          </p>
+          {/* Asking for more is offered once credits run low, and when there are none. */}
+          <RequestCredits />
+        </div>
       )}
       <Card testId="credits-totals">
         <div style={{ display: "flex", flexWrap: "wrap", gap: 24 }}>
@@ -331,7 +381,6 @@ export const MyCreditsBody: React.FC<{ credits: MyCreditsView }> = ({ credits })
         </Card>
       )}
 
-      <ContactAlly />
       <SpendCharts view={credits} />
 
       <Card title={C.budgets.title} testId="credits-budgets">

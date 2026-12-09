@@ -50,6 +50,8 @@ import {
 import { CREDITS_GATE } from 'src/bot-draft/working-copy/credits-gate';
 import { CreditsAdminController } from './controller/credits-admin.controller';
 import { MyCreditsController } from './controller/my-credits.controller';
+import { CreditRequestController } from './controller/credit-request.controller';
+import { CreditRequestService } from './service/credit-request.service';
 import { CreditsStaffController } from './controller/credits-staff.controller';
 
 /**
@@ -100,6 +102,7 @@ import { CreditsStaffController } from './controller/credits-staff.controller';
     BillingAdminController,
     CreditsAdminController,
     MyCreditsController,
+    CreditRequestController,
     CreditsStaffController,
   ],
   providers: [
@@ -111,6 +114,7 @@ import { CreditsStaffController } from './controller/credits-staff.controller';
     WhatsAppPricingService,
     LimitsService,
     LedgerService,
+    CreditRequestService,
     CreditToolsService,
     EndPersonService,
     CreditWarningService,
