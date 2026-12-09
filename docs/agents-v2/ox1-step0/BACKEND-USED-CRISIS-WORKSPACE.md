@@ -9,51 +9,51 @@ This was read-only research in the `ally-platform-ox1` worktree at `01cd7057c` (
 ### A0. How a reply's data flows today
 
 1. **ally-ai builds the final response.**
-   - `ai/core/agent_runtime/runner.py:59-92` (`build_response`) assembles `AgentRunResponse`:
+   - `ally-ai/app/core/agent_runtime/runner.py:59-92` (`build_response`) assembles `AgentRunResponse`:
      - `answer`, with citation marks stripped (`:81-82`)
      - `intent` and `citations[]`
      - `retrieval`, which adds `passage_document_ids`, `passage_chunk_ids` and `searches` (`:61-79`)
      - `handover`, `run_id`, `trace[]`, `memory_writes`, `activity[]`
    - Over SSE the same body goes out as the `final` event (`runner.py:228`).
    - Schemas:
-     - `ai/schemas/agent_runtime.py:405-461` (`AgentRunResponse`)
-     - `ai/schemas/knowledge_agent.py:271-286` (`KnowledgeAnswerResponse`)
-     - `Citation` at `ai/schemas/knowledge_agent.py:~199-229`. Fields: `passage_number, chunk_id, document_id, document_title, page_from/to, section_path, source_url, similarity, record_id?`
-     - `AgentRetrievalMeta` at `ai/schemas/agent_runtime.py:359-385`
-2. **ally-be receives it** in `be/chatbot/engine/agent-runtime-runner.service.ts:278-316`.
-   - It splits off `trace, run_id, memory_writes, activity` into `decision.agent` (`AgentRunRef`, `be/chatbot/engine/chatbot-engine.types.ts:152-176`).
-   - It rewrites "What we learned" citations to each fact's own page or upload (`withFactSources`, `be/chatbot/engine/fact-sources.ts:1-20`).
+     - `ally-ai/app/schemas/agent_runtime.py:405-461` (`AgentRunResponse`)
+     - `ally-ai/app/schemas/knowledge_agent.py:271-286` (`KnowledgeAnswerResponse`)
+     - `Citation` at `ally-ai/app/schemas/knowledge_agent.py:~199-229`. Fields: `passage_number, chunk_id, document_id, document_title, page_from/to, section_path, source_url, similarity, record_id?`
+     - `AgentRetrievalMeta` at `ally-ai/app/schemas/agent_runtime.py:359-385`
+2. **ally-be receives it** in `ally-be/src/chatbot/engine/agent-runtime-runner.service.ts:278-316`.
+   - It splits off `trace, run_id, memory_writes, activity` into `decision.agent` (`AgentRunRef`, `ally-be/src/chatbot/engine/chatbot-engine.types.ts:152-176`).
+   - It rewrites "What we learned" citations to each fact's own page or upload (`withFactSources`, `ally-be/src/chatbot/engine/fact-sources.ts:1-20`).
    - It drops `hit_chunk_ids` (`:154-160`).
-3. **The engine turns the answer into a decision.** `toDecision` (`be/chatbot/engine/chatbot-engine.service.ts:2098-2160`) produces:
+3. **The engine turns the answer into a decision.** `toDecision` (`ally-be/src/chatbot/engine/chatbot-engine.service.ts:2098-2160`) produces:
    - `handledBy` (`rag | clarified | declined`)
    - `citations`, the raw citation objects
    - `retrievalMeta`, which holds the retrieval fields plus `provider, model, prompt_version, chatbot_id, turn_type`, plus `prompt_versions/prompt_hashes` (`PromptsRan`, `:347-350`)
    - `unanswered`, which carries the decline reason
-4. **Channels store the decision; the engine stores nothing** (`chatbot-engine.types.ts:177-181`). Example: bot page `appendMessage` (`be/chatbot/bot-page/bot-page-public.service.ts:1238-1253`) and WhatsApp (`be/whatsapp/service/whatsapp-inbound.service.ts:1488-1510`).
-   - Columns written on `chatbot_messages` (`be/chatbot/entity/chatbot-message.entity.ts:46-108`):
+4. **Channels store the decision; the engine stores nothing** (`chatbot-engine.types.ts:177-181`). Example: bot page `appendMessage` (`ally-be/src/chatbot/bot-page/bot-page-public.service.ts:1238-1253`) and WhatsApp (`ally-be/src/whatsapp/service/whatsapp-inbound.service.ts:1488-1510`).
+   - Columns written on `chatbot_messages` (`ally-be/src/chatbot/entity/chatbot-message.entity.ts:46-108`):
      - `text`, `attachments` jsonb, `handled_by`
      - `citations` jsonb, `retrieval_meta` jsonb
      - `agent_run_id`, `agent_runtime`
      - `template_id`, `language`, `latency_ms`, `in_reply_to_id`
-   - `wa_messages` has the same columns (`be/whatsapp/entity/wa-message.entity.ts:54-116`).
+   - `wa_messages` has the same columns (`ally-be/src/whatsapp/entity/wa-message.entity.ts:54-116`).
    - **Not stored on the message:** `trace`, `activity`, `memory_writes`, the crisis `{level, path}` (`chatbot-engine.service.ts:2015-2027` stores only `{...ran}` in `retrievalMeta` for a crisis reply), and `decline_reason`. `decline_reason` goes to `wa_unanswered_questions` only when the reply is filed.
-5. **`tool_runs`** (`be/chatbot/entity/tool-run.entity.ts`) has one row per gateway call: `chatbot_id, conversation_id (text; preview-… ids too), run_id, step, tool, input, status, result, error_code, duration_ms`.
-   - It is written by `be/chatbot/agent-tools/agent-gateway.service.ts:132-175`.
+5. **`tool_runs`** (`ally-be/src/chatbot/entity/tool-run.entity.ts`) has one row per gateway call: `chatbot_id, conversation_id (text; preview-… ids too), run_id, step, tool, input, status, result, error_code, duration_ms`.
+   - It is written by `ally-be/src/chatbot/agent-tools/agent-gateway.service.ts:132-175`.
    - It is joined to a message through `run_id` = `chatbot_messages.agent_run_id`.
-   - Gateway tools: list tools (`find_*`, `create_*`, `update_*`, list search), `hand_over`, `send_media`, `send_source_file` (`be/chatbot/agent-tools/`).
-   - **`search_knowledge` is not a gateway tool.** It runs inside ally-ai (`ai/core/agent_runtime/tools/search_knowledge.py`), so it has no `tool_runs` row. Only `retrieval.searches` and the citations record it.
+   - Gateway tools: list tools (`find_*`, `create_*`, `update_*`, list search), `hand_over`, `send_media`, `send_source_file` (`ally-be/src/chatbot/agent-tools/`).
+   - **`search_knowledge` is not a gateway tool.** It runs inside ally-ai (`ally-ai/app/core/agent_runtime/tools/search_knowledge.py`), so it has no `tool_runs` row. Only `retrieval.searches` and the citations record it.
    - Retention and erasure delete `tool_runs` rows (entity docstring), so chips built from `tool_runs` vanish with them.
-6. **The trace lives in two places.** It is returned to ally-be, and it is kept in ally-ai's LangGraph Postgres checkpoint (`ai/core/agent_runtime/checkpointer.py:28-125`, keyed by thread). ally-be does not persist it. Trace summaries carry counts and decisions only (`ai/core/agent_runtime/trace.py:1-10`).
+6. **The trace lives in two places.** It is returned to ally-be, and it is kept in ally-ai's LangGraph Postgres checkpoint (`ally-ai/app/core/agent_runtime/checkpointer.py:28-125`, keyed by thread). ally-be does not persist it. Trace summaries carry counts and decisions only (`ally-ai/app/core/agent_runtime/trace.py:1-10`).
 
 ### A1. Who receives what today
 
 | Surface | Payload | Chip-relevant content |
 |---|---|---|
-| **Visitor bot page / widget** `final` (`be/chatbot/bot-page/bot-page-public.controller.ts:229-279`; shape `PublicFinal`, `bot-page-public.service.ts:361-380`; built `:1396-1410`) | `reply, citations[{title,url,pages?}], messageId, conversationId, rateable, crisis?, steps?, confirmation?, parts?, media?` | **Visitors already see** source titles and links (`publicCitations`, `:2072-2100`, which hides internal titles), a "what I did" `steps` line (`live-steps.ts`; kinds search, find, create, update, cancel, hand_over, with the list name), cards and chips (BT1), and the media item (MM1). Live events are filtered to `status`, `token` and `activity` (`publicEvent`, `bot-page-public.controller.ts:289-305`). The run, trace, tool names, ids and queries never reach the page (`:233`). |
-| **Staff Try it / DraftTestPane** (stream `final` = `ChatbotTestResult`, `be/chatbot/service/chatbot.service.ts:175-211`, built `toTestResult` `:1300-1340`; draft route `be/bot-draft/controller/bot-draft.controller.ts:522-552`) | `reply, handledBy, citations` (**full raw objects incl. `source_url`, `chunk_id`, `similarity`, `record_id`**), `retrieval` (full `retrievalMeta`), `language, wouldFileUnanswered, wouldAlert, latencyMs, runtime, runId, trace, fallbackReason, turnType, previewWrite, wouldRemember, parts, confirmation, media, tapped` | **Not included: `activity`.** Only the live `step` and `activity` events carry it. |
-| **DraftTestPane UI** (`web/pages/Onboarding/DraftTestPane.tsx`) | `whyOf` (`:112-119`) keeps only `citations → {document_title, section_path}`, `latencyMs` and `declined`. "Why this answer?" (`:217-237`, copy `web/pages/Onboarding/copy.ts:515-518`, "Pages it used") | It discards the URL, trace, turnType, wouldAlert, media and handover. **It does not render `media`.** It renders `parts` and `confirmation` (`:857-871`). |
-| **Home Try it** (`web/pages/AssistantHome/TryIt.tsx`) | `citationsOf` sets **`url: null`** (`:121-122`). "Why this answer?" (`:149-186`) shows passages, decline and the avoided topic | Same gaps. |
-| **Inbox** (`be/chatbot/inbox/inbox.service.ts:271`, `:332-350` → `web/api/inbox.ts:30-46`) | `id, role, text, citations` (**the raw jsonb, so `source_url`, chunk ids and similarity are all sent**), `handledBy, at, sentBy, rating, ratingReason, status, failedReason, attachments` | `web/pages/Inbox/ChatView.tsx:284-304` shows a "Safety" badge when `handledBy==='crisis'` and source titles joined with " · ", with no links. **`retrieval_meta`, `agent_run_id` and `template_id` are not selected.** |
+| **Visitor bot page / widget** `final` (`ally-be/src/chatbot/bot-page/bot-page-public.controller.ts:229-279`; shape `PublicFinal`, `bot-page-public.service.ts:361-380`; built `:1396-1410`) | `reply, citations[{title,url,pages?}], messageId, conversationId, rateable, crisis?, steps?, confirmation?, parts?, media?` | **Visitors already see** source titles and links (`publicCitations`, `:2072-2100`, which hides internal titles), a "what I did" `steps` line (`live-steps.ts`; kinds search, find, create, update, cancel, hand_over, with the list name), cards and chips (BT1), and the media item (MM1). Live events are filtered to `status`, `token` and `activity` (`publicEvent`, `bot-page-public.controller.ts:289-305`). The run, trace, tool names, ids and queries never reach the page (`:233`). |
+| **Staff Try it / DraftTestPane** (stream `final` = `ChatbotTestResult`, `ally-be/src/chatbot/service/chatbot.service.ts:175-211`, built `toTestResult` `:1300-1340`; draft route `ally-be/src/bot-draft/controller/bot-draft.controller.ts:522-552`) | `reply, handledBy, citations` (**full raw objects incl. `source_url`, `chunk_id`, `similarity`, `record_id`**), `retrieval` (full `retrievalMeta`), `language, wouldFileUnanswered, wouldAlert, latencyMs, runtime, runId, trace, fallbackReason, turnType, previewWrite, wouldRemember, parts, confirmation, media, tapped` | **Not included: `activity`.** Only the live `step` and `activity` events carry it. |
+| **DraftTestPane UI** (`ally-web/apps/ally-admin-dashboard/src/pages/Onboarding/DraftTestPane.tsx`) | `whyOf` (`:112-119`) keeps only `citations → {document_title, section_path}`, `latencyMs` and `declined`. "Why this answer?" (`:217-237`, copy `ally-web/apps/ally-admin-dashboard/src/pages/Onboarding/copy.ts:515-518`, "Pages it used") | It discards the URL, trace, turnType, wouldAlert, media and handover. **It does not render `media`.** It renders `parts` and `confirmation` (`:857-871`). |
+| **Home Try it** (`ally-web/apps/ally-admin-dashboard/src/pages/AssistantHome/TryIt.tsx`) | `citationsOf` sets **`url: null`** (`:121-122`). "Why this answer?" (`:149-186`) shows passages, decline and the avoided topic | Same gaps. |
+| **Inbox** (`ally-be/src/chatbot/inbox/inbox.service.ts:271`, `:332-350` → `ally-web/apps/ally-admin-dashboard/src/api/inbox.ts:30-46`) | `id, role, text, citations` (**the raw jsonb, so `source_url`, chunk ids and similarity are all sent**), `handledBy, at, sentBy, rating, ratingReason, status, failedReason, attachments` | `ally-web/apps/ally-admin-dashboard/src/pages/Inbox/ChatView.tsx:284-304` shows a "Safety" badge when `handledBy==='crisis'` and source titles joined with " · ", with no links. **`retrieval_meta`, `agent_run_id` and `template_id` are not selected.** |
 
 ### A2. Status of each chip type
 
@@ -63,19 +63,19 @@ This was read-only research in the `ally-platform-ox1` worktree at `01cd7057c` (
 | **Document (upload)** | **Recorded** | Same citation, with `document_id` and `page_from/to`. A document is a citation with no http URL. | Linking to the document needs a staff route (the knowledge book chunk/document view) built from `document_id` + `chunk_id`. |
 | **List read** (Collections) | **Partially** | A record citation has `record_id` (`knowledge_agent.py` `Citation.record_id`), with `document_title`=list and `section_path`=record. `find_*` and list-search calls are in `tool_runs` (`tool`, `input`, `result`) for the run. `activity` (search/find with the list name) is **not stored** on the message. | Either join `tool_runs` by `agent_run_id` when reading (lost after the retention sweep), or store a compact `retrieval_meta.used` summary at reply time (recommended; see A3). |
 | **List write** | **Partially** | `tool_runs` rows `create_*/update_*` with `status=ok` (`chatbot.service.ts:1286-1293` already queries this). The bot page stores `retrieval_meta.page_card.confirmation` (`bot-page-public.service.ts:1373-1395`), but **only on the web channel**. WhatsApp stores nothing extra. Try it: `previewWrite`. | The same `used` summary, written by every channel. |
-| **Hand-over** | **Recorded** | `handled_by='handover'` (`be/whatsapp/enum/whatsapp.enum.ts:60`; engine `chatbot-engine.service.ts:1538-1572`). Also a `hand_over` `tool_runs` row and `activity` kind `hand_over`. | Nothing to record; the UI reads `handledBy`. The Inbox already receives it. |
-| **Safety rule hit: crisis floor** | **Partially** | `handled_by='crisis'` + `template_id` (keyword) is on the message. The crisis `{level:1\|2, path:'keyword'\|'classifier'\|'handover'}` is on the decision (`chatbot-engine.types.ts`, "crisis") and is consumed by the crisis-flag service (`be/chatbot/safety/crisis-flag.ts`), **not stored on the message** (`retrievalMeta: {...ran}` only, `chatbot-engine.service.ts:2026`). | Add `retrieval_meta.used.rule = {kind:'crisis', level, path}`. **This is SP2's path. Coordinate, and do not edit the crisis branches; add only at channel-store time if SP2 agrees.** |
-| **Safety rule hit: pack checks / GR1 rules in ally-ai's check** (`reply.clinical_advice`, avoid topics, care team, crisis-number fix) | **Not recorded** | The check pipeline (`ai/core/agent_runtime/check/pipeline.py`, `check/safety.py:93-107`) rewrites or declines and only **logs** it (`logger.info(...)`). A send-back appears in the trace summary as `"sent back (<rejection code>)"` (`ai/core/agent_runtime/nodes/agent_check.py:46-53`). Fixes applied in place (`check/fixes.py`, e.g. `give_crisis_numbers`, `drop_file_promises` at `pipeline.py:395-405`) leave no record. The trace is not stored by ally-be. | Add `checks: [{rule_id, action: 'sent_back'\|'removed'\|'added'\|'declined'}]` to `AgentRunResponse` (sent only when set, as with `activity`). Fill it from `Verdict` in the check, using the GR1 rule ids (`be/bot-draft/safety-pack/pack-rules.ts`, `runs_check(ctx, "reply.clinical_advice", …)` already names them). ally-be stores it in `retrieval_meta.used.rules`. Owner GR1 plain-words rules are judged only in Try it (`ai/core/agent_runtime/rule_judge.py`), not per live reply. |
+| **Hand-over** | **Recorded** | `handled_by='handover'` (`ally-be/src/whatsapp/enum/whatsapp.enum.ts:60`; engine `chatbot-engine.service.ts:1538-1572`). Also a `hand_over` `tool_runs` row and `activity` kind `hand_over`. | Nothing to record; the UI reads `handledBy`. The Inbox already receives it. |
+| **Safety rule hit: crisis floor** | **Partially** | `handled_by='crisis'` + `template_id` (keyword) is on the message. The crisis `{level:1\|2, path:'keyword'\|'classifier'\|'handover'}` is on the decision (`chatbot-engine.types.ts`, "crisis") and is consumed by the crisis-flag service (`ally-be/src/chatbot/safety/crisis-flag.ts`), **not stored on the message** (`retrievalMeta: {...ran}` only, `chatbot-engine.service.ts:2026`). | Add `retrieval_meta.used.rule = {kind:'crisis', level, path}`. **This is SP2's path. Coordinate, and do not edit the crisis branches; add only at channel-store time if SP2 agrees.** |
+| **Safety rule hit: pack checks / GR1 rules in ally-ai's check** (`reply.clinical_advice`, avoid topics, care team, crisis-number fix) | **Not recorded** | The check pipeline (`ally-ai/app/core/agent_runtime/check/pipeline.py`, `check/safety.py:93-107`) rewrites or declines and only **logs** it (`logger.info(...)`). A send-back appears in the trace summary as `"sent back (<rejection code>)"` (`ally-ai/app/core/agent_runtime/nodes/agent_check.py:46-53`). Fixes applied in place (`check/fixes.py`, e.g. `give_crisis_numbers`, `drop_file_promises` at `pipeline.py:395-405`) leave no record. The trace is not stored by ally-be. | Add `checks: [{rule_id, action: 'sent_back'\|'removed'\|'added'\|'declined'}]` to `AgentRunResponse` (sent only when set, as with `activity`). Fill it from `Verdict` in the check, using the GR1 rule ids (`ally-be/src/bot-draft/safety-pack/pack-rules.ts`, `runs_check(ctx, "reply.clinical_advice", …)` already names them). ally-be stores it in `retrieval_meta.used.rules`. Owner GR1 plain-words rules are judged only in Try it (`ally-ai/app/core/agent_runtime/rule_judge.py`), not per live reply. |
 | **Topic avoided** | **Partially (Try it only)** | Home Try it computes the "avoided topic" client-side (`TryIt.tsx:149-175`). | It comes with the `checks` field above (`enforce_avoid_topics`). |
 | **Decline gate / "No source: declined"** | **Recorded (coarse)** | `handled_by='declined'`, empty citations. `retrieval_meta` has `top_similarity, hit_count, decline_similarity, searches, unsupported`. `decline_reason` is **not** on the message. It is on `wa_unanswered_questions` only when filed. | Copy `decline_reason` into `retrieval_meta` in `toDecision` (`chatbot-engine.service.ts:2134-2145`). A one-line change in ally-be. |
-| **Media item (MM1)** | **Recorded** | `chatbot_messages.attachments[]` with `libraryId`, `libraryTitle` (`be/chatbot/media/media-delivery.service.ts:171-192`). The bot page also stores `retrieval_meta.page_media {id,title}`. `handled_by='media'` for the follow-up file on WhatsApp (`whatsapp.enum.ts:35`). `send_media` `tool_runs` row. The Try it `final` has `media`. | The Inbox already receives `attachments`. DraftTestPane ignores `result.media`, so wire it. A chip needs `libraryId`, which the Inbox mapper `signed()` may strip. Check `inbox.service.ts` `signed`. |
+| **Media item (MM1)** | **Recorded** | `chatbot_messages.attachments[]` with `libraryId`, `libraryTitle` (`ally-be/src/chatbot/media/media-delivery.service.ts:171-192`). The bot page also stores `retrieval_meta.page_media {id,title}`. `handled_by='media'` for the follow-up file on WhatsApp (`whatsapp.enum.ts:35`). `send_media` `tool_runs` row. The Try it `final` has `media`. | The Inbox already receives `attachments`. DraftTestPane ignores `result.media`, so wire it. A chip needs `libraryId`, which the Inbox mapper `signed()` may strip. Check `inbox.service.ts` `signed`. |
 | **Source file sent** (WA-A) | **Recorded** | `handled_by='source_file'` (`whatsapp.enum.ts:33`), `send_source_file` `tool_runs` row. | Nothing. |
 | **Exact answer / owner answer** | **Not recorded (feature doesn't exist)** | There are no exact answers today (`docs/agents-v2/chunk-ox1.md` §3 is new). Nearest equivalents: keyword FAQ templates (`handled_by='template'` + `template_id`), and owner-typed facts cited as "Our information" / owner notes (`fact-sources.ts:16-20`, `byOwner`). Q4 G+13 "owner's answer wins" is not started (`docs/agents-v2/CHUNK-Q4-NOTES.md:73,138`). | When exact answers are built, record `retrieval_meta.used.exact_answer_id` (and/or `template_id`) so the chip can open the item. Byte-level owner facts already carry `byOwner`, which can become a citation flag. |
 | **"Why?" data** | **Partially** | The Try it `final` has the full `retrieval`, `trace`, `turnType`, `runId` and `latencyMs`. The UIs use only titles and time. Stored messages keep `retrieval_meta` + `agent_run_id`, but **the Inbox doesn't select them** (`inbox.service.ts:271`), and trace and activity aren't stored. | Inbox: select `retrieval_meta` (or a derived `used`) for staff. Only "Why" in the Inbox needs a stored trace summary, which can be built from `retrieval_meta` + `used`. |
 
 ### A3. Recommendation: one `used` record per reply, staff-only
 
-- **Build it at store time.** Each channel already stores `decision.retrievalMeta`. Add a `buildUsed(decision)` helper in `be/chatbot/engine/` that writes `retrieval_meta.used`:
+- **Build it at store time.** Each channel already stores `decision.retrievalMeta`. Add a `buildUsed(decision)` helper in `ally-be/src/chatbot/engine/` that writes `retrieval_meta.used`:
 
   ```text
   {
@@ -108,36 +108,36 @@ This was read-only research in the `ally-platform-ox1` worktree at `01cd7057c` (
 
 ### B1. Where numbers live
 
-- **The assistant's own number** is per-assistant free text in `chatbots.settings` (jsonb, `be/chatbot/entity/chatbot.entity.ts:66`).
-  - Types (`be/whatsapp/type/whatsapp-settings.type.ts:109-122`; picked into `be/chatbot/type/chatbot.type.ts:44-46`):
+- **The assistant's own number** is per-assistant free text in `chatbots.settings` (jsonb, `ally-be/src/chatbot/entity/chatbot.entity.ts:66`).
+  - Types (`ally-be/src/whatsapp/type/whatsapp-settings.type.ts:109-122`; picked into `ally-be/src/chatbot/type/chatbot.type.ts:44-46`):
     - `helplineNumbers: string`
     - `helplineSource?: 'owner'|'template'|'setup'|null`
     - `helplineConfirmedAt?: string|null`
   - `helplineConfirm` is a write-only flag (`chatbot.type.ts:163`).
   - The default is `''` (`whatsapp-settings.type.ts:250`).
-  - Validation (`be/chatbot/service/chatbot-settings.service.ts:140-283`):
+  - Validation (`ally-be/src/chatbot/service/chatbot-settings.service.ts:140-283`):
     - The value is stripped to numbers (`chatbot/engine/phone-text.ts`).
     - `helpline_no_number` refusal (`:207-224`).
-    - Source and confirmation are server-set only (`ownerHelplineFields`, `be/chatbot/engine/crisis-helplines.ts:42-62`).
+    - Source and confirmation are server-set only (`ownerHelplineFields`, `ally-be/src/chatbot/engine/crisis-helplines.ts:42-62`).
     - A confirmation emits `CHATBOT_ACTIVITY {field:'helpline'}` (`:261-272`).
   - **Single read gate:** `crisisHelplines()` (`crisis-helplines.ts:17-27`) gives a number only when its source is owner or legacy, or when a template number has been confirmed.
   - `'setup'` is never written (type only).
 - **How a number gets in:**
-  - Template install (`be/bot-draft/templates/template.service.ts:524-529`, source `template`, unconfirmed)
-  - Owner edit or confirm in Settings → Safety (`web/pages/AssistantHome/sections/Safety.tsx:274-348` `HelplineConfirm`, mounted `sections/Settings.tsx:97-98`)
-  - The classic tab (`web/pages/WhatsAppBot/ChatbotSettingsTab.tsx:125-210`)
-  - Copilot or registry writes through the same service (`be/assistant-copilot/service/config-registry.service.ts:936-946`)
+  - Template install (`ally-be/src/bot-draft/templates/template.service.ts:524-529`, source `template`, unconfirmed)
+  - Owner edit or confirm in Settings → Safety (`ally-web/apps/ally-admin-dashboard/src/pages/AssistantHome/sections/Safety.tsx:274-348` `HelplineConfirm`, mounted `sections/Settings.tsx:97-98`)
+  - The classic tab (`ally-web/apps/ally-admin-dashboard/src/pages/WhatsAppBot/ChatbotSettingsTab.tsx:125-210`)
+  - Copilot or registry writes through the same service (`ally-be/src/assistant-copilot/service/config-registry.service.ts:936-946`)
   - Migrations `1986500000100-MarkTemplateHelplinesUnconfirmed`, `1988150000000-CleanHelplineNumbers`
-- **Readers:** engine crisis branches (`chatbot-engine.service.ts:211, 278, 478, 610, 698, 1171, 1405, 1830, 1875, 1945, 2004-2009, 2084`), ai runtime `support_helplines` (`agent-runtime-runner.service.ts:247-249` → `ai/core/agent_runtime/mood.py:38-52`, `nodes/agent_check.py:158`), crisis alert (`be/chatbot/safety/crisis-alert.service.ts:606`), assistant home `atRiskReply` (`be/bot-draft/home/assistant-home.service.ts:266-275`), bot-page stop screen (`bot-page-public.service.ts:583-595`).
+- **Readers:** engine crisis branches (`chatbot-engine.service.ts:211, 278, 478, 610, 698, 1171, 1405, 1830, 1875, 1945, 2004-2009, 2084`), ai runtime `support_helplines` (`agent-runtime-runner.service.ts:247-249` → `ally-ai/app/core/agent_runtime/mood.py:38-52`, `nodes/agent_check.py:158`), crisis alert (`ally-be/src/chatbot/safety/crisis-alert.service.ts:606`), assistant home `atRiskReply` (`ally-be/src/bot-draft/home/assistant-home.service.ts:266-275`), bot-page stop screen (`bot-page-public.service.ts:583-595`).
 - **Safety packs and the GR1 floor:**
-  - Packs are code constants: `be/bot-draft/safety-pack/safety-packs.ts` and `pack-rules.ts`.
+  - Packs are code constants: `ally-be/src/bot-draft/safety-pack/safety-packs.ts` and `pack-rules.ts`.
   - GR1 Floor = "Nobody through any screen or API. Defined in code" and explicitly lists 112, Tele-MANAS 14416, the confirmed helpline, and 1098 (`docs/agents-v2/CHUNK-GR1-NOTES.md:56-62`; `GR1-STEP0.md` rows A7-A12, MH11).
   - Floor rules: `pack-rules.ts:150-160` (`base.crisis-contacts`), `:244`, `:259`, `:300-308` (`base.no-own-national-numbers`), `:487-500` (the decline must contain `14416`), `:592-600` (`mental_health.helpline`).
   - `safety_pack_releases` carry no numbers, and `releases/release-rules.ts:13, 52-54, 145` refuse floor edits.
 
 ### B2. 112 and 14416: hard-coded, with no source or date
 
-None of the assistant-path occurrences has a source URL or a last-checked date. The only dated record is the separate text-helpline product: `be/helpline/constants/helpline-settings.defaults.ts:6-10` ("verified on 2026-10-05") and `ally-be/docs/text-helpline.md:37`.
+None of the assistant-path occurrences has a source URL or a last-checked date. The only dated record is the separate text-helpline product: `ally-be/src/helpline/constants/helpline-settings.defaults.ts:6-10` ("verified on 2026-10-05") and `ally-be/docs/text-helpline.md:37`.
 
 **ally-be literals** (production code):
 - `chatbot/engine/blocked-notice.ts:64-68, 120-139` (`INDIA_CRISIS_LINES`, en/hi/hi-latn)
@@ -169,24 +169,24 @@ None of the assistant-path occurrences has a source URL or a last-checked date. 
 - `components/ally-guide/crisisPreview.ts:17-69`
 - helpline dashboard `constants/helpline.ts:131-132`, `guided-course/...CrisisCard.tsx:22-52`
 
-**Tests:** `14416` appears in about 41 ally-be, 5 ally-ai and 19 ally-web test or fixture files, including `be/bot-draft/safety-pack/test/pack-rules.golden.json`.
+**Tests:** `14416` appears in about 41 ally-be, 5 ally-ai and 19 ally-web test or fixture files, including `ally-be/src/bot-draft/safety-pack/test/pack-rules.golden.json`.
 
 ### B3. Registry or copies? Who can edit?
 
 - **There is no central registry.**
-  - National numbers are duplicated literals in roughly 20 production files across 3 repos and 3 languages. They are added at send time when `isIndiaAssistant(settings)` is true (time zone; `be/chatbot/agent-tools/list-tools.ts:948-952`), so they are not stored per assistant.
+  - National numbers are duplicated literals in roughly 20 production files across 3 repos and 3 languages. They are added at send time when `isIndiaAssistant(settings)` is true (time zone; `ally-be/src/chatbot/agent-tools/list-tools.ts:948-952`), so they are not stored per assistant.
   - The assistant's own number is a per-assistant copy.
-- **Who can edit the assistant's own number:** any **editor** through `PUT v1/chatbots/:id/settings` (`be/chatbot/controller/chatbot.controller.ts:199-227`, `ChatbotRole(EDITOR)` + `WHATSAPP_BOT` toggle). Roles are viewer, editor and owner (`be/chatbot/enum/chatbot.enum.ts:46-52`).
+- **Who can edit the assistant's own number:** any **editor** through `PUT v1/chatbots/:id/settings` (`ally-be/src/chatbot/controller/chatbot.controller.ts:199-227`, `ChatbotRole(EDITOR)` + `WHATSAPP_BOT` toggle). Roles are viewer, editor and owner (`ally-be/src/chatbot/enum/chatbot.enum.ts:46-52`).
 - **National numbers:** code change only (the GR1 floor).
 - **How an Ally admin is identified:**
-  - `@StaffOnly()` = permission `system:access` (`be/auth/guards/staff-only.guard.ts:38-55`). Non-staff get a 404.
-  - Pack curation needs `MANAGE_SAFETY_PACKS` (`be/authorization/constants/permissions.constants.ts:371`; `Curator()` in `be/bot-draft/safety-pack/releases/safety-pack-release.controller.ts:175-180`).
-  - Web: `web/pages/AssistantsAdmin/sections.tsx:90-95, 138-141`.
-  - Role `PLATFORM_ADMIN` (`be/common/constants/user.constants.ts:19, 117-121`).
+  - `@StaffOnly()` = permission `system:access` (`ally-be/src/auth/guards/staff-only.guard.ts:38-55`). Non-staff get a 404.
+  - Pack curation needs `MANAGE_SAFETY_PACKS` (`ally-be/src/authorization/constants/permissions.constants.ts:371`; `Curator()` in `ally-be/src/bot-draft/safety-pack/releases/safety-pack-release.controller.ts:175-180`).
+  - Web: `ally-web/apps/ally-admin-dashboard/src/pages/AssistantsAdmin/sections.tsx:90-95, 138-141`.
+  - Role `PLATFORM_ADMIN` (`ally-be/src/common/constants/user.constants.ts:19, 117-121`).
 - **Audit mechanisms available:**
-  - `audit_logs` + `AuditLogService.log` (`be/audit/service/audit-log.service.ts:24`; register events in `be/audit/constants/audit-event.constants.ts`)
-  - Per-assistant History through `CHATBOT_ACTIVITY` (`be/bot-draft/home/assistant-home.service.ts:305-315`)
-  - The `safety_pack_releases` draft → release pattern (`be/database/migrations/1987500000000-CreateSafetyPackReleases.ts:50-88`)
+  - `audit_logs` + `AuditLogService.log` (`ally-be/src/audit/service/audit-log.service.ts:24`; register events in `ally-be/src/audit/constants/audit-event.constants.ts`)
+  - Per-assistant History through `CHATBOT_ACTIVITY` (`ally-be/src/bot-draft/home/assistant-home.service.ts:305-315`)
+  - The `safety_pack_releases` draft → release pattern (`ally-be/src/database/migrations/1987500000000-CreateSafetyPackReleases.ts:50-88`)
 
 ### B4. What OX1 §6 would take
 
@@ -197,20 +197,20 @@ None of the assistant-path occurrences has a source URL or a last-checked date. 
 - For the assistant's own number, `helplineConfirmedAt` already serves as "last checked". Optionally add `helplineSourceUrl`.
 
 **(1) Show source + last checked under Setup → Safety. Read-only; low risk.**
-- Extend `AssistantHomeService.get` (`be/bot-draft/home/assistant-home.service.ts:140-172`) with `safety.helplines: [{label, number, source, lastCheckedAt, own}]`.
+- Extend `AssistantHomeService.get` (`ally-be/src/bot-draft/home/assistant-home.service.ts:140-172`) with `safety.helplines: [{label, number, source, lastCheckedAt, own}]`.
   - National rows only when `isIndiaAssistant`.
   - The own row from `helplineSource/ConfirmedAt`.
-- Render it in `web/pages/AssistantHome/sections/Safety.tsx`, near the at-risk reply (`:249-262`) or in `HelplineConfirm` (`:274`).
+- Render it in `ally-web/apps/ally-admin-dashboard/src/pages/AssistantHome/sections/Safety.tsx`, near the at-risk reply (`:249-262`) or in `HelplineConfirm` (`:274`).
 
 **(2) Flag >90 days to Ally admins only.**
-- Add the flag only on a staff route, e.g. `v1/staff/helpline-numbers` with `StaffOnly` + `MANAGE_SAFETY_PACKS`, as a view beside "packs" in `web/pages/AssistantsAdmin/sections.tsx:90-95`.
+- Add the flag only on a staff route, e.g. `v1/staff/helpline-numbers` with `StaffOnly` + `MANAGE_SAFETY_PACKS`, as a view beside "packs" in `ally-web/apps/ally-admin-dashboard/src/pages/AssistantsAdmin/sections.tsx:90-95`.
 - Alternatively, add `stale` to the home payload only when the caller has `system:access`. Owners must never receive it.
-- Include assistants whose own `helplineConfirmedAt` is older than 90 days. The jsonb query pattern already exists in `be/knowledge-base/privacy/knowledge-review.service.ts:233-245`.
+- Include assistants whose own `helplineConfirmedAt` is older than 90 days. The jsonb query pattern already exists in `ally-be/src/knowledge-base/privacy/knowledge-review.service.ts:233-245`.
 - Add a "Mark checked" action, which writes an audit entry.
 
 **(3) Mark a number changed and propagate after confirmation, with audit.**
 - Flow: propose (`pending_number`) → confirm (a second action or a second admin) → in one transaction, bump `version`, write `helpline_number_changes` and `audit_logs`.
-- Real propagation of national numbers needs every reader to read from the registry instead of a literal: the about 20 files in B2, plus ally-ai `mood.py` and `check/fixes.py` (numbers sent on the run request, `be/ai/dto/knowledge.dto.ts:228`). Detection regexes must accept both old and new numbers during the transition.
+- Real propagation of national numbers needs every reader to read from the registry instead of a literal: the about 20 files in B2, plus ally-ai `mood.py` and `check/fixes.py` (numbers sent on the run request, `ally-be/src/ai/dto/knowledge.dto.ts:228`). Detection regexes must accept both old and new numbers during the transition.
 - Own numbers that contain an old registry number: a jsonb `UPDATE` (the `CleanHelplineNumbers` pattern), plus one `CHATBOT_ACTIVITY{field:'helpline'}` per assistant and one `audit_logs` row.
 
 **Conflict with GR1.** The floor says these numbers change only through code (`CHUNK-GR1-NOTES.md:60`; `release-rules.ts`). This needs a Stop decision. **Lowest-risk option:**
@@ -230,7 +230,7 @@ None of the assistant-path occurrences has a source URL or a last-checked date. 
   - ai `check/fixes.py:700-790` and `mood.py`
   - the GR1 floor rules and `pack-rules.golden.json`
 - **Data overlap:** a bulk rewrite of `settings.helplineNumbers` changes what SP2's alerts send, because they read through `crisisHelplines`.
-- `ai/core/knowledge_agent/` has no numbers. Its crisis code is classification only, so §6 never needs to touch it.
+- `ally-ai/app/core/knowledge_agent/` has no numbers. Its crisis code is classification only, so §6 never needs to touch it.
 - The A2 "crisis rule hit" chip also touches SP2's decision data. Add it at the channel-store step only, and coordinate.
 
 ---
@@ -240,13 +240,13 @@ None of the assistant-path occurrences has a source URL or a last-checked date. 
 ### C1. Mount points and component tree
 
 **Fine-tune.** Route `/assistants/:botId?section=build&part=tune`:
-- `RouteLayout.tsx:1321` → `AssistantHome` → `BuildSection` (`web/pages/AssistantHome/sections/Build.tsx:19-59`).
-- The `part="tune"` branch (`:36-43`) renders `<ChatbotBuild part="screen">` (`web/pages/Onboarding/create/ChatbotBuild.tsx:17-75`, working copy through `useGetChatbotWorkingCopyQuery`) → `<BuildScreen surface="build">`.
+- `RouteLayout.tsx:1321` → `AssistantHome` → `BuildSection` (`ally-web/apps/ally-admin-dashboard/src/pages/AssistantHome/sections/Build.tsx:19-59`).
+- The `part="tune"` branch (`:36-43`) renders `<ChatbotBuild part="screen">` (`ally-web/apps/ally-admin-dashboard/src/pages/Onboarding/create/ChatbotBuild.tsx:17-75`, working copy through `useGetChatbotWorkingCopyQuery`) → `<BuildScreen surface="build">`.
 - Editors only. Parts are `["personality","tune","checkup"]` for editors and `["personality","checkup"]` for viewers (`Build.tsx:22-24`).
 
-**Create.** `/assistants/new/:draftId` renders the UX3 `OnboardingFlow` **unless `?classic`** (`web/pages/Onboarding/NewAssistantSession.tsx:12-14`). Nothing links to `?classic`. With it: `OnboardingSession` → `<CreateGate><BuildScreen surface="create"/></CreateGate>` (`OnboardingSession.tsx:49-62`). Route gate: `FeatureToggleKey.WHATSAPP_BOT` + `EDIT_WHATSAPP_BOT` (`RouteLayout.tsx:1296-1319`).
+**Create.** `/assistants/new/:draftId` renders the UX3 `OnboardingFlow` **unless `?classic`** (`ally-web/apps/ally-admin-dashboard/src/pages/Onboarding/NewAssistantSession.tsx:12-14`). Nothing links to `?classic`. With it: `OnboardingSession` → `<CreateGate><BuildScreen surface="create"/></CreateGate>` (`OnboardingSession.tsx:49-62`). Route gate: `FeatureToggleKey.WHATSAPP_BOT` + `EDIT_WHATSAPP_BOT` (`RouteLayout.tsx:1296-1319`).
 
-**`BuildScreen`** (`web/pages/Onboarding/create/BuildScreen.tsx`, 739 lines) takes these branches in order:
+**`BuildScreen`** (`ally-web/apps/ally-admin-dashboard/src/pages/Onboarding/create/BuildScreen.tsx`, 739 lines) takes these branches in order:
 1. Loading orb (`:589-598`)
 2. `BookStart`/`StartPanel` templates (`:600-629`)
 3. `InterviewScreen` (`:631-662`)
@@ -257,7 +257,7 @@ None of the assistant-path occurrences has a source URL or a last-checked date. 
    - `todoCount`, `askTest` = `bridge.ask`, `initialRequest` (`:273-286`)
 5. Otherwise the old `SplitBuild` with a Copilot/Form toggle (`AssistantCopilotPanel` or `DirectForm`) plus `DraftTestPane` (`:433-568, 725-738`)
 
-**`AssistantWorkspace`** (`web/components/assistant-workspace/AssistantWorkspace.tsx:243-615`):
+**`AssistantWorkspace`** (`ally-web/apps/ally-admin-dashboard/src/components/assistant-workspace/AssistantWorkspace.tsx:243-615`):
 - **Header** (`:487-536`):
   - Form/Copilot/Test toggles, wide only (`:488-505`)
   - `BookWorking` or `WorkingIndicator` (`:506-510`)
@@ -274,9 +274,9 @@ None of the assistant-path occurrences has a source URL or a last-checked date. 
 - **`ChangeToast`** (`:600-612`)
 
 **Elsewhere:**
-- `HomeCopilotPanel` (60 lines) is a Copilot/History segmented panel around `AssistantCopilotPanel` + `ChangeCentre`, used in the home's right rail (`web/pages/AssistantHome/AssistantHome.tsx:325-345`). On Build it is not docked (`:216`), but it **still opens as a Sheet from the header button** (`:491-494, 668-677`).
-- `KnowledgeBook` (`web/components/knowledge-book/KnowledgeBook.tsx`) is mounted in the workspace form (`AssistantWorkspace.tsx:363`) **and** in home → Knowledge (`sections/Knows.tsx:333`).
-- `DraftTestPane` (`web/pages/Onboarding/DraftTestPane.tsx`, 1062 lines):
+- `HomeCopilotPanel` (60 lines) is a Copilot/History segmented panel around `AssistantCopilotPanel` + `ChangeCentre`, used in the home's right rail (`ally-web/apps/ally-admin-dashboard/src/pages/AssistantHome/AssistantHome.tsx:325-345`). On Build it is not docked (`:216`), but it **still opens as a Sheet from the header button** (`:491-494, 668-677`).
+- `KnowledgeBook` (`ally-web/apps/ally-admin-dashboard/src/components/knowledge-book/KnowledgeBook.tsx`) is mounted in the workspace form (`AssistantWorkspace.tsx:363`) **and** in home → Knowledge (`sections/Knows.tsx:333`).
+- `DraftTestPane` (`ally-web/apps/ally-admin-dashboard/src/pages/Onboarding/DraftTestPane.tsx`, 1062 lines):
   - Header: "New chat" (`:636`), version segmented (`:643-656`), "How it looks" channel (`:660`), "Try as" (`:682`), `LikelyQuestions` (`:753`).
   - Per reply: "Why this answer?", Fix this, Add a fact, Save as test.
 
@@ -289,7 +289,7 @@ None of the assistant-path occurrences has a source URL or a last-checked date. 
 - JS viewport fill (`:94-125`)
 
 **Other state:**
-- The copilot thread is a Redux slice (`web/reducer/assistantCopilotReducer.ts`) plus SSE (`useAssistantCopilotStream`).
+- The copilot thread is a Redux slice (`ally-web/apps/ally-admin-dashboard/src/reducer/assistantCopilotReducer.ts`) plus SSE (`useAssistantCopilotStream`).
 - `BuildScreen` uses the `useWorkingCopy` field queue (`create/useWorkingCopy.ts:199`) and `useDraftEvents` SSE.
 - No React context.
 
@@ -297,11 +297,11 @@ None of the assistant-path occurrences has a source URL or a last-checked date. 
 
 | Slice file | Endpoints |
 |---|---|
-| `web/api/assistantWorkspace.ts` | `getAssistantCopilotStatus` (:23), `getAssistantConfig` (:27), `saveAssistantConfigField` (:35), `setAssistantCostLock` (:47), `getAssistantWaitingChanges` (:59), `applyAssistantWaitingChanges` (:69), `discardAssistantWaitingChange` (:81), `restoreAssistantChange` (:92). Tags at `:11-15`. |
-| `web/api/assistantCopilot.ts` | `getAssistantCopilotThread` (:18), `answerAssistantCopilotConfirmation` (:28), `getAssistantCopilotCatchUp` (:52), `getAssistantChangeHistory` (:66), `undoAssistantChange` (:76), `undoAssistantKnowledgeOperation` (:94) |
-| `web/api/assistantInterview.ts` | `getAssistantInterview` (:22), `startAssistantInterview` |
-| `web/api/botDrafts.ts` | `getGoLiveChecklist` (:657), `getBotDraft`, `patchBotDraft`, `setBuildMode`, `applyDraftTemplate`, `testBotDraft`, `getChatbotWorkingCopy` |
-| `web/api/knowledgeBook.ts` | `getBookSources`, `getBookChapters`, `getBookRegroup`, … (:321+) |
+| `ally-web/apps/ally-admin-dashboard/src/api/assistantWorkspace.ts` | `getAssistantCopilotStatus` (:23), `getAssistantConfig` (:27), `saveAssistantConfigField` (:35), `setAssistantCostLock` (:47), `getAssistantWaitingChanges` (:59), `applyAssistantWaitingChanges` (:69), `discardAssistantWaitingChange` (:81), `restoreAssistantChange` (:92). Tags at `:11-15`. |
+| `ally-web/apps/ally-admin-dashboard/src/api/assistantCopilot.ts` | `getAssistantCopilotThread` (:18), `answerAssistantCopilotConfirmation` (:28), `getAssistantCopilotCatchUp` (:52), `getAssistantChangeHistory` (:66), `undoAssistantChange` (:76), `undoAssistantKnowledgeOperation` (:94) |
+| `ally-web/apps/ally-admin-dashboard/src/api/assistantInterview.ts` | `getAssistantInterview` (:22), `startAssistantInterview` |
+| `ally-web/apps/ally-admin-dashboard/src/api/botDrafts.ts` | `getGoLiveChecklist` (:657), `getBotDraft`, `patchBotDraft`, `setBuildMode`, `applyDraftTemplate`, `testBotDraft`, `getChatbotWorkingCopy` |
+| `ally-web/apps/ally-admin-dashboard/src/api/knowledgeBook.ts` | `getBookSources`, `getBookChapters`, `getBookRegroup`, … (:321+) |
 
 **Polling:**
 
@@ -322,8 +322,8 @@ None of the assistant-path occurrences has a source URL or a last-checked date. 
 
 ### C3. The registry form
 
-- **Groups** are static: `personality, answering, knowledge, safety, channels, settings` (`web/components/assistant-workspace/RegistryForm.tsx:16-23`; titles at `copy.ts:91-101`). "Before you go live" is appended when not live (`:120, 170-181`). A jump nav sits at `:124-130`.
-- **Fields** come from the backend registry `be/assistant-copilot/config/config-fields.ts:125-324`, 50 in all:
+- **Groups** are static: `personality, answering, knowledge, safety, channels, settings` (`ally-web/apps/ally-admin-dashboard/src/components/assistant-workspace/RegistryForm.tsx:16-23`; titles at `copy.ts:91-101`). "Before you go live" is appended when not live (`:120, 170-181`). A jump nav sits at `:124-130`.
+- **Fields** come from the backend registry `ally-be/src/assistant-copilot/config/config-fields.ts:125-324`, 50 in all:
 
 | Group | Count | Fields |
 |---|---|---|
@@ -342,7 +342,7 @@ None of the assistant-path occurrences has a source URL or a last-checked date. 
 
 - Panes sit side by side from `WORKSPACE_MIN_WIDTH = 1280` (`WorkspacePanes.tsx:6`, viewport `matchMedia` `:43-61`). Below that they become tabs (`:193-212`), the strip is hidden (`:213`), and the Form tab is last.
 - Other breakpoints:
-  - `CreateGate` 1280 floor, dropped when the copilot is on (`web/pages/BuilderHome/CreateGate.tsx:16-21`)
+  - `CreateGate` 1280 floor, dropped when the copilot is on (`ally-web/apps/ally-admin-dashboard/src/pages/BuilderHome/CreateGate.tsx:16-21`)
   - home `WIDE` 1600 / `PHONE` 959 (`AssistantHome.tsx:71-72`)
   - knowledge book phone 767, read-only (`knowledge-book/hooks.ts:50`)
 - Layout:
@@ -350,7 +350,7 @@ None of the assistant-path occurrences has a source URL or a last-checked date. 
   - Keyboard-resizable dividers
   - Strip 220px (`:157-163`)
   - Drawer `min(440px,100%)` (`:322-335`)
-- Tokens: root `ally-v2 ally-gb`, the Good Bots palette (`web/components/v2/core/tokens.css:75-108`: ivory `#faf9f5`, clay `#a5522f`, Newsreader).
+- Tokens: root `ally-v2 ally-gb`, the Good Bots palette (`ally-web/apps/ally-admin-dashboard/src/components/v2/core/tokens.css:75-108`: ivory `#faf9f5`, clay `#a5522f`, Newsreader).
   - The `workspace.css:1-5` header comment is stale ("Carbon … IBM Plex Serif").
   - `--ally-layer` (`workspace.css:419`) is **undefined** in `tokens.css`.
   - `AssistantCopilotPanel` uses Tailwind and Carbon, not v2 tokens (`AssistantCopilotPanel.tsx:5, 72, 79`).
@@ -358,19 +358,19 @@ None of the assistant-path occurrences has a source URL or a last-checked date. 
 
 ### C5. Routing
 
-- `sectionFromUrl` (`web/pages/AssistantHome/sections.ts:86-118`; `PARTS.build` `:17-19`). Part labels: "How it answers" / "Fine-tune" / "Test it" (`copy/structure.ts:24-27`).
+- `sectionFromUrl` (`ally-web/apps/ally-admin-dashboard/src/pages/AssistantHome/sections.ts:86-118`; `PARTS.build` `:17-19`). Part labels: "How it answers" / "Fine-tune" / "Test it" (`copy/structure.ts:24-27`).
 - Ways into Fine-tune:
   - the part tab
   - "Open Fine-tune" (`sections/YourAnswers.tsx:296`)
   - the checklist `name`/`turn_on` targets → `{build, tune, block:"before-you-turn-on"}` (`ui/ChecklistRail.tsx:30, 39`)
   - Overview (`sections/Overview.tsx:59, 152`)
   - the legacy `?tab=test` → `{build, tune, tryIt:true}` (`sections.ts:68`), which also opens the home Try it sheet over the workspace
-- Create: `/assistants/new` and `/assistants/new/:draftId` → `OnboardingFlow` (`RouteLayout.tsx:1296-1308`; `ROUTES.CHATBOT_NEW_SESSION`, `web/constants/common.ts:1774`).
+- Create: `/assistants/new` and `/assistants/new/:draftId` → `OnboardingFlow` (`RouteLayout.tsx:1296-1308`; `ROUTES.CHATBOT_NEW_SESSION`, `ally-web/apps/ally-admin-dashboard/src/constants/common.ts:1774`).
 - Back: home breadcrumb → `/assistants` (`AssistantHome.tsx:436-446`). The Create breadcrumb "Back" goes to `ROUTES.WHATSAPP_BOT` (`create/BuildBreadcrumb.tsx:70-71`). The workspace itself has no exit.
 
 ### C6. Flags
 
-- **`ASSISTANT_COPILOT_ENABLED`** is a backend env flag, default `false` (`be/config/config.service.ts:1175-1183`). It reaches the frontend as `thread.enabled` and `/copilot/status`, and decides:
+- **`ASSISTANT_COPILOT_ENABLED`** is a backend env flag, default `false` (`ally-be/src/config/config.service.ts:1175-1183`). It reaches the frontend as `thread.enabled` and `/copilot/status`, and decides:
   - workspace vs old screen (`BuildScreen.tsx:144, 664`)
   - `HomeCopilotPanel` vs `ChangePanel` (`AssistantHome.tsx:117-118, 325`)
   - the copilot fallback (`AssistantCopilotPanel.tsx:207`)
@@ -421,15 +421,15 @@ None of the assistant-path occurrences has a source URL or a last-checked date. 
 ### C8. Tests to update
 
 **Vitest:**
-- `web/components/assistant-workspace/__tests__/`: `AssistantWorkspace.test.tsx` (13), `WorkspacePanes.test.tsx` (5), `RegistryField.test.tsx` (9), `ChangeCentre.test.tsx` (7). **There is no `RegistryForm` test.**
-- `web/components/assistant-copilot/__tests__/`: `AssistantCopilotPanel.test.tsx`, `AssistantCopilotRequest.test.tsx`, `assistantCopilotReducer.test.ts`.
-- `web/pages/Onboarding/__tests__/`:
+- `ally-web/apps/ally-admin-dashboard/src/components/assistant-workspace/__tests__/`: `AssistantWorkspace.test.tsx` (13), `WorkspacePanes.test.tsx` (5), `RegistryField.test.tsx` (9), `ChangeCentre.test.tsx` (7). **There is no `RegistryForm` test.**
+- `ally-web/apps/ally-admin-dashboard/src/components/assistant-copilot/__tests__/`: `AssistantCopilotPanel.test.tsx`, `AssistantCopilotRequest.test.tsx`, `assistantCopilotReducer.test.ts`.
+- `ally-web/apps/ally-admin-dashboard/src/pages/Onboarding/__tests__/`:
   - `BuildScreen.test.tsx` (34; **the workspace is stubbed** at `:124-125`)
   - `ChatbotBuild.test.tsx`, `DraftTestPane.test.tsx` (21)
   - `FixThis`, `TryAs`, `ChannelToggle`, `CrawlProgress`, `RunLikely`
-- `web/pages/AssistantHome/__tests__/`: `buildParts.test.tsx`, `AssistantHome.test.tsx`, `readOnly.test.tsx`, `knowsBook.test.tsx`, `HowItWorks.test.tsx`.
-- `web/pages/Inbox/__tests__/`: for Used chips.
-- `web/components/knowledge-book/__tests__/`: about 9 specs plus `apiMock.tsx` and `fixtures.ts`.
+- `ally-web/apps/ally-admin-dashboard/src/pages/AssistantHome/__tests__/`: `buildParts.test.tsx`, `AssistantHome.test.tsx`, `readOnly.test.tsx`, `knowsBook.test.tsx`, `HowItWorks.test.tsx`.
+- `ally-web/apps/ally-admin-dashboard/src/pages/Inbox/__tests__/`: for Used chips.
+- `ally-web/apps/ally-admin-dashboard/src/components/knowledge-book/__tests__/`: about 9 specs plus `apiMock.tsx` and `fixtures.ts`.
 
 **Playwright** (`ally-web/apps/ally-admin-dashboard/playwright.config.ts`, `e2e/*.e2e.ts`, desktop 1440×900 + phone 390):
 - `e2e/createBuild.e2e.ts` (`?classic` split view, `:179-232`)
@@ -447,7 +447,7 @@ None of the assistant-path occurrences has a source URL or a last-checked date. 
 ### C9. Heuristic audit
 
 **Duplicate surfaces**
-- **Two copilots on Fine-tune:** the workspace Copilot pane, plus the header "Change your good bot" (`web/pages/Onboarding/copy.ts:266`; `AssistantHome.tsx:491-494`), which opens the same thread in a Sheet.
+- **Two copilots on Fine-tune:** the workspace Copilot pane, plus the header "Change your good bot" (`ally-web/apps/ally-admin-dashboard/src/pages/Onboarding/copy.ts:266`; `AssistantHome.tsx:491-494`), which opens the same thread in a Sheet.
 - **Two test chats:** the workspace Test pane, plus the header "Try it" → `TryIt` "Try your good bot" (`AssistantHome/copy/index.ts:27, 329`).
 - **Confusing test names:**
   - The pane tab "Test" (`assistant-workspace/copy.ts:19`) vs the pane heading "Try it" (`Onboarding/copy.ts:492`).
