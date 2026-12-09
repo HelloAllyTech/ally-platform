@@ -20,28 +20,10 @@ name: Dead code
 #   publish       weekly / manual only: every enabled repo -> PM Agent
 
 on:
+  # No `paths:` filter on pull_request: these jobs are required checks on master, and a
+  # required check that never starts blocks the PR forever. `changes` skips the slow scans
+  # a PR cannot affect, and a skipped job counts as passing.
   pull_request:
-    paths:
-      - "ally-ai/app/**"
-      - "ally-ai/scripts/**"
-      - "ally-ai-learn/app/**"
-      - "ally-ai-learn/scripts/**"
-      - "ally-be/src/**"
-      - "ally-be/scripts/**"
-      - "ally-be/knip.json"
-      - "ally-be/package.json"
-      - "ally-be/package-lock.json"
-      - "ally-web/apps/**"
-      - "ally-web/libs/**"
-      - "ally-web/scripts/**"
-      - "ally-web/knip.json"
-      - "ally-web/package.json"
-      - "ally-web/package-lock.json"
-      - "scripts/dead_code.py"
-      - "scripts/test_dead_code.py"
-      - "scripts/fixtures/knip-sample.json"
-      - "scripts/dead-code*.json"
-      - ".github/workflows/dead-code.yml"
   push:
     branches: [master]
     paths:
