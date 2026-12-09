@@ -35,7 +35,7 @@ import {
 } from 'src/bot-draft/working-copy/working-copy.service';
 import { BotDraftActor } from 'src/bot-draft/enum/bot-draft.enum';
 import {
-  OWNER_TEXT_FIELDS,
+  JUDGED_OWNER_TEXT_FIELDS,
   SAFETY_APPLY_CHECK,
   SafetyApplyCheck,
   SafetyApplyChange,
@@ -417,7 +417,8 @@ export class ConfigRegistryService {
     const texts: SafetyApplyChange[] = changes
       .filter(
         ({ field }) =>
-          field.source === 'working_copy' && OWNER_TEXT_FIELDS.has(field.key),
+          field.source === 'working_copy' &&
+          JUDGED_OWNER_TEXT_FIELDS.has(field.key),
       )
       .filter(({ before, after }) => versionOf(before) !== versionOf(after))
       .map(({ field, before, after }) => ({

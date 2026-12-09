@@ -1892,6 +1892,27 @@ describe('owner-text check on a change the copilot proposed (Good Bots phase 2)'
     );
   });
 
+  it('checks an approved exact answer, which is sent word for word', async () => {
+    const check = passes();
+    const t = setup({ ownerTextCheck: check, copilotTextCheckOn: true });
+    const list = [
+      {
+        id: 'ea_1',
+        question: 'When are you open?',
+        wordings: [],
+        answers: { en: 'Monday to Friday, 9 to 5.' },
+        on: true,
+        origin: 'copilot',
+      },
+    ];
+    await t.service.write('bot', 'exactAnswers', list, copilot);
+    expect(check.check).toHaveBeenCalledWith(
+      expect.objectContaining({
+        changes: [expect.objectContaining({ field: 'exactAnswers' })],
+      }),
+    );
+  });
+
   it('refuses unsafe text: 422, nothing written, no History row', async () => {
     const check = {
       check: jest.fn(async () => ({
