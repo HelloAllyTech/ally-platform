@@ -41,6 +41,14 @@ vi.mock("@api/productHubPieces", () => ({
     isUninitialized: false,
   }),
 }));
+// Chunk 10f: the composer agent (the Hub setting), off.
+vi.mock("@api/productHubFrontDoor", () => ({
+  useSendHubComposerMutation: () => [vi.fn(), { isLoading: false }],
+  useGetHubComposerAgentQuery: () => ({ data: { on: false } }),
+  useSendHubComposerTurnMutation: () => [vi.fn(), { isLoading: false }],
+  useGetHubComposerTurnsQuery: () => ({ data: undefined }),
+  useUndoHubComposerActionMutation: () => [vi.fn(), { isLoading: false }],
+}));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 const { IdeaInterview } = await import("../home/IdeaInterview");

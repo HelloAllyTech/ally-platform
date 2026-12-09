@@ -64,6 +64,43 @@ export interface HubActivityItem {
   at: string;
 }
 
+/** Chunk 10f: what the composer agent decided one message was. */
+type HubComposerActionKind =
+  | "answer"
+  | "new_idea"
+  | "question_back"
+  | "correction"
+  | "pass"
+  | "not_sure"
+  | "skip"
+  | "same_as"
+  | "undo_previous";
+
+export interface HubComposerTurn {
+  id: string;
+  ideaId: string | null;
+  words: string;
+  /** agent: the composer agent read it; rule: the simple rule (setting off, or a failed call). */
+  mode: "agent" | "rule";
+  /** The Hub's reply; empty for a plain answer. */
+  reply: string;
+  actions: {
+    kind: HubComposerActionKind;
+    status: "done" | "failed";
+    ideaId: string | null;
+    title: string | null;
+    undoable: boolean;
+    undone: boolean;
+  }[];
+  createdAt: string;
+}
+
+interface HubComposerTurnResult {
+  turn: HubComposerTurn;
+  /** Ideas the message started, as the capture card shows them. */
+  captures: HubCaptureResult[];
+}
+
 const all = [TAG_TYPES.PRODUCT_HUB_IDEAS];
 /** Refetch only after a write that went through: a refused one changed nothing. */
 const onSuccess = (_r: unknown, error: unknown) => (error ? [] : all);
@@ -108,6 +145,40 @@ export const productHubFrontDoorApi = baseAPI.injectEndpoints({
       }),
       invalidatesTags: onSuccess,
     }),
+    /** Chunk 10f: one composer message in its chat, on Home or an idea page. */
+    sendHubComposerTurn: builder.mutation<
+      HubComposerTurnResult,
+      { words: string; source: HubCaptureSource; ideaId?: string; questionId?: string }
+    >({
+      query: body => ({
+        url: ApiEndpoints.PRODUCT_HUB.COMPOSER_TURNS,
+        method: HttpMethod.POST,
+        body,
+      }),
+      invalidatesTags: onSuccess,
+    }),
+    /** Whether composer messages go through the composer agent (the Hub setting). */
+    getHubComposerAgent: builder.query<{ on: boolean }, void>({
+      query: () => ({ url: ApiEndpoints.PRODUCT_HUB.COMPOSER_AGENT, method: HttpMethod.GET }),
+      providesTags: all,
+    }),
+    getHubComposerTurns: builder.query<{ turns: HubComposerTurn[] }, string>({
+      query: id => ({
+        url: ApiEndpoints.PRODUCT_HUB.IDEA_COMPOSER_TURNS(id),
+        method: HttpMethod.GET,
+      }),
+      providesTags: all,
+    }),
+    undoHubComposerAction: builder.mutation<
+      { turn: HubComposerTurn },
+      { turnId: string; index: number }
+    >({
+      query: ({ turnId, index }) => ({
+        url: ApiEndpoints.PRODUCT_HUB.COMPOSER_TURN_UNDO(turnId, index),
+        method: HttpMethod.POST,
+      }),
+      invalidatesTags: onSuccess,
+    }),
     searchHub: builder.query<{ query: string; results: HubSearchResult[] }, string>({
       query: q => ({ url: ApiEndpoints.PRODUCT_HUB.SEARCH, method: HttpMethod.GET, params: { q } }),
       providesTags: all,
@@ -131,6 +202,10 @@ export const {
   useSwitchHubReadingMutation,
   useKeepHubReadingMutation,
   useUndoHubActionMutation,
+  useSendHubComposerTurnMutation,
+  useGetHubComposerTurnsQuery,
+  useGetHubComposerAgentQuery,
+  useUndoHubComposerActionMutation,
   useSearchHubQuery,
   useGetHubIdeaActivityQuery,
   useGetHubOpportunityActivityQuery,

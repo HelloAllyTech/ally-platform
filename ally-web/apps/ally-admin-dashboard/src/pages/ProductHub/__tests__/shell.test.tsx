@@ -25,7 +25,11 @@ vi.mock("@api/productHubFrontDoor", () => ({
   }),
 }));
 vi.mock("@api/productHubIdeas", () => ({
-  useGetHubIdeaQuery: () => ({ data: undefined }),
+  // Like RTK: once skipped, `data` still holds the last idea; only `currentData` is cleared.
+  useGetHubIdeaQuery: (_id: string, o: { skip?: boolean }) => {
+    const last = { idea: { title: "Last idea I opened" } };
+    return { data: last, currentData: o?.skip ? undefined : last };
+  },
 }));
 vi.mock("@api/productHubNeedsYou", () => ({
   useGetHubNeedsYouCountQuery: () => ({ data: { count: api.count.current } }),
@@ -72,9 +76,17 @@ describe("Product Hub shell", () => {
     expect(header.textContent).toContain("Product Hub");
     expect(within(header).queryByRole("link")).toBeNull();
     // The phone bar names the page instead (shown below md).
-    expect(within(header).getByTestId("hub-phone-title").textContent).toBe("Ideas");
+    expect(within(header).getByTestId("hub-phone-title").textContent).toBe("New idea");
     expect(within(header).queryByRole("searchbox")).toBeNull();
     expect(header.textContent).not.toMatch(/Coming soon/);
+  });
+
+  it("names the page in the phone bar, never the last idea I opened (audit #10)", () => {
+    const { unmount } = renderAt("/product-hub/ideas/i-1");
+    expect(screen.getByTestId("hub-phone-title").textContent).toBe("Last idea I opened");
+    unmount();
+    renderAt("/product-hub/needs-you");
+    expect(screen.getByTestId("hub-phone-title").textContent).toBe("Needs you");
   });
 
   it.each([

@@ -52,6 +52,14 @@ export class ProductHubGeneralDto {
   @IsOptional()
   @IsInt()
   reminderWorkingDays?: number;
+
+  @ApiPropertyOptional({
+    description:
+      'Chunk 10f: every composer message goes through the composer agent (off by default)',
+  })
+  @IsOptional()
+  @IsBoolean()
+  composerAgent?: boolean;
 }
 
 export class ProductHubHolderDto {

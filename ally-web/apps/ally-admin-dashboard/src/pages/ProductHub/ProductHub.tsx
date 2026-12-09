@@ -9,6 +9,12 @@ import { IdeaPage } from "./home/IdeaPage";
 import { HubHeader } from "./HubHeader";
 import { HubDrawer, HubPanel } from "./HubPanel";
 import { HUB_SEGMENTS, hubPath } from "./hubRoutes";
+import {
+  EditInterviewNotePage,
+  InterviewNotePage,
+  InterviewsHome,
+  NewInterviewNotePage,
+} from "./interviews/InterviewsPages";
 import { NeedsYouPage } from "./needs-you/NeedsYouPage";
 import { DocumentPage } from "./roadmap/DocumentPage";
 import { OpportunityPage } from "./roadmap/OpportunityPage";
@@ -42,6 +48,13 @@ export const ProductHub: React.FC = () => {
             <Route index element={<HubHome />} />
             <Route path={`${HUB_SEGMENTS.ideas}/:id`} element={<IdeaPage />} />
             <Route path={HUB_SEGMENTS.needsYou} element={<NeedsYouPage />} />
+            <Route path={HUB_SEGMENTS.interviews} element={<InterviewsHome />} />
+            <Route path={`${HUB_SEGMENTS.interviews}/new`} element={<NewInterviewNotePage />} />
+            <Route path={`${HUB_SEGMENTS.interviews}/:id`} element={<InterviewNotePage />} />
+            <Route
+              path={`${HUB_SEGMENTS.interviews}/:id/edit`}
+              element={<EditInterviewNotePage />}
+            />
             <Route path={HUB_SEGMENTS.roadmap} element={<RoadmapPage />} />
             <Route path={`${HUB_SEGMENTS.roadmap}/:code`} element={<OpportunityPage />} />
             <Route path={`${HUB_SEGMENTS.roadmap}/:code/prd`} element={<DocumentPage />} />

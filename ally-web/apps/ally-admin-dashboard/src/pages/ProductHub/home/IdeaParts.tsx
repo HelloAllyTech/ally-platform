@@ -115,7 +115,7 @@ export const IdeaFacts: React.FC<{ idea: HubIdea; onChange?: (idea: HubIdea) => 
       ) : (
         <div className="flex min-w-0 items-start justify-between gap-3">
           <p
-            className="m-0 min-w-0 text-[15px] font-semibold leading-snug text-typography-900"
+            className="m-0 min-w-0 break-words text-[15px] font-semibold leading-snug text-typography-900"
             data-testid="idea-title"
           >
             {idea.title}
@@ -140,6 +140,7 @@ export const IdeaFacts: React.FC<{ idea: HubIdea; onChange?: (idea: HubIdea) => 
             disabled={isLoading}
             onChange={event => void save({ typeId: event.target.value || null })}
             className="max-w-[16ch] cursor-pointer truncate border-0 bg-transparent text-[13px] text-typography-900 outline-none"
+            title={idea.type?.name ?? c.pickType}
           >
             <option value="">{c.pickType}</option>
             {types.map(t => (
@@ -156,7 +157,9 @@ export const IdeaFacts: React.FC<{ idea: HubIdea; onChange?: (idea: HubIdea) => 
           onClick={() => startEdit("area")}
         >
           <span className="text-typography-700">{c.area}:</span>
-          <span className="truncate">{idea.area ?? c.noArea}</span>
+          <span className="truncate" title={idea.area ?? c.noArea}>
+            {idea.area ?? c.noArea}
+          </span>
           <span aria-hidden>✎</span>
         </button>
         {idea.fromOldRoadmap && (

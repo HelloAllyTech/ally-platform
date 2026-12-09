@@ -226,6 +226,7 @@ export enum LlmTask {
   // Chunk 10c: the Hub classifier (composer_intent) and the Hub agent's answer and request runs.
   PRODUCT_HUB_COMPOSER_INTENT = 'product_hub_composer_intent',
   PRODUCT_HUB_AGENT = 'product_hub_agent',
+  PRODUCT_HUB_COMPOSER_AGENT = 'product_hub_composer_agent',
   // Foundational helping skills (src/foundational-skills): one call per
   // 5,000-character cut of a learner's roleplay speech, scoring it against the
   // fixed foundational helping skills rubric. Scheduled, never on a request path. Its own
