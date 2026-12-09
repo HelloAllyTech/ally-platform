@@ -32,6 +32,8 @@ import {
   SET_BY_ALLY,
   setByAlly,
 } from '../../config/lever-merges';
+import { byLine } from '../../history/change-sentence';
+import { leverGroupOf, leverGroupViews } from '../../levers/lever-groups';
 import {
   ownerOnlyLoosen,
   safetyWriteRule,
@@ -184,11 +186,18 @@ export class CopilotEvalStores {
         origin: row.byCopilot ? ChangeOrigin.COPILOT : ChangeOrigin.FORM,
         actor: row.byCopilot ? ChangeActor.COPILOT : ChangeActor.PERSON,
         who: row.who,
+        by: row.byCopilot
+          ? byLine(
+              { actor: ChangeActor.COPILOT, origin: ChangeOrigin.COPILOT },
+              new Map(),
+            )
+          : row.who,
         field: row.field,
         label: field?.label ?? row.field,
         before: clone(row.before),
         after: clone(row.after),
         summary: row.summary,
+        valuesInTitle: false,
         reason: null,
         costNote: null,
         state: ChangeState.LIVE,
@@ -391,6 +400,7 @@ export class CopilotEvalStores {
         live: this.bot.live,
         costLocked: Boolean(this.bot.costLocked),
         isAuthor: this.bot.builderIsOwner,
+        groups: leverGroupViews(),
         fields: availableConfigFields().map((field) => {
           const merge = mergeFor(field.name);
           return merge
@@ -727,11 +737,16 @@ export class CopilotEvalStores {
       origin: options.origin,
       actor: options.actor,
       who: options.actor === ChangeActor.COPILOT ? 'Copilot' : 'Eval builder',
+      by:
+        options.actor === ChangeActor.PERSON
+          ? 'Eval builder'
+          : byLine({ actor: options.actor, origin: options.origin }, new Map()),
       field: field.name,
       label,
       before: clone(before),
       after: clone(after),
       summary,
+      valuesInTitle: false,
       reason: options.reason ?? null,
       costNote,
       state: staged ? ChangeState.WAITING : ChangeState.LIVE,
@@ -776,6 +791,7 @@ export class CopilotEvalStores {
       name: field.name,
       label: field.label,
       group: field.group,
+      leverGroup: leverGroupOf(field),
       value: clone(value),
       version: versionOf(value),
       staged: live && (isStagedField(field) || isOutsideStaged(field)),
@@ -801,6 +817,7 @@ export class CopilotEvalStores {
       label: field.label,
       copilotNever: parts.find((p) => p.copilotNever)?.copilotNever ?? null,
       group: field.group,
+      leverGroup: leverGroupOf(field),
       value,
       version: versionOf(value),
       staged: live && parts.some((p) => isStagedField(p) || isOutsideStaged(p)),
