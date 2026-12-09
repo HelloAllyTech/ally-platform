@@ -6,7 +6,7 @@ add a second agent.
 
 **Read first:** `docs/product-hub/CONTEXT.md` (rules 1–9, rule 9 above all: while the Hub is
 owner-only, nothing reaches anyone but the owner); `docs/product-hub/plan.md`; the PRD v3.1 sections the
-owner gives you (§10 The Hub agent, §14.3 Needs you, §17, §18); `notes/CHUNK-10C-NOTES.md`,
+owner gives you (§10 The Hub agent, §14.3 Needs you, §17, §18); `notes/CHUNK-10C-NOTES.md`, <!-- docs-path-lint: planned -->
 `notes/CHUNK-07-NOTES.md` (Needs you, reminders, the daily email).
 
 ## Goal
