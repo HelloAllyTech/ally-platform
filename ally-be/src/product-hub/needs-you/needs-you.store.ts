@@ -37,6 +37,9 @@ export interface NotificationRow {
   questionId: string | null;
   actorUserId: number | null;
   actorName: string | null;
+  /** The Opportunity an Opportunity update names, and its code; null on other updates. */
+  opportunityId: string | null;
+  opportunityCode: string | null;
   text: string;
   readAt: Date | null;
   createdAt: Date;
@@ -48,6 +51,8 @@ export interface NewNotification {
   ideaId: string | null;
   questionId: string | null;
   actorUserId: number | null;
+  /** Opportunity updates name their Opportunity; omitted elsewhere. */
+  opportunityId?: string | null;
   text: string;
 }
 
@@ -107,6 +112,12 @@ export interface NeedsYouStorePort {
   claimDailyEmail(userId: number, day: string, items: number): Promise<boolean>;
   releaseDailyEmail(userId: number, day: string): Promise<void>;
   reminderWorkingDays(): Promise<number>;
+  /** Chunk 08: unread updates of these kinds the daily email hasn't carried yet, oldest first. */
+  unemailedUpdates(
+    userId: number,
+    kinds: readonly HubNotificationKind[],
+  ): Promise<NotificationRow[]>;
+  markEmailed(ids: string[]): Promise<void>;
 }
 
 export const NEEDS_YOU_STORE = Symbol('NEEDS_YOU_STORE');
@@ -237,14 +248,15 @@ export class NeedsYouStore implements NeedsYouStorePort {
   async notify(row: NewNotification): Promise<void> {
     await this.db.query(
       `INSERT INTO "product_hub_notifications"
-         ("userId", "kind", "ideaId", "questionId", "actorUserId", "text")
-       VALUES ($1, $2, $3, $4, $5, $6)`,
+         ("userId", "kind", "ideaId", "questionId", "actorUserId", "opportunityId", "text")
+       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
       [
         row.userId,
         row.kind,
         row.ideaId,
         row.questionId,
         row.actorUserId,
+        row.opportunityId ?? null,
         row.text,
       ],
     );
@@ -253,9 +265,11 @@ export class NeedsYouStore implements NeedsYouStorePort {
   async updates(userId: number, limit: number): Promise<NotificationRow[]> {
     return this.db.query(
       `SELECT n."id", n."kind", n."ideaId", n."questionId", n."actorUserId", u."name" AS "actorName",
+              n."opportunityId", o."code" AS "opportunityCode",
               n."text", n."readAt", n."createdAt"
          FROM "product_hub_notifications" n
          LEFT JOIN "users" u ON u."id" = n."actorUserId"
+         LEFT JOIN "product_hub_opportunities" o ON o."id" = n."opportunityId"
         WHERE n."userId" = $1
         ORDER BY n."createdAt" DESC
         LIMIT $2`,
@@ -370,5 +384,32 @@ export class NeedsYouStore implements NeedsYouStorePort {
     );
     const n = Number(row?.reminderWorkingDays);
     return Number.isFinite(n) && n > 0 ? n : 2;
+  }
+
+  async unemailedUpdates(
+    userId: number,
+    kinds: readonly HubNotificationKind[],
+  ): Promise<NotificationRow[]> {
+    return this.db.query(
+      `SELECT n."id", n."kind", n."ideaId", n."questionId", n."actorUserId", u."name" AS "actorName",
+              n."opportunityId", o."code" AS "opportunityCode",
+              n."text", n."readAt", n."createdAt"
+         FROM "product_hub_notifications" n
+         LEFT JOIN "users" u ON u."id" = n."actorUserId"
+         LEFT JOIN "product_hub_opportunities" o ON o."id" = n."opportunityId"
+        WHERE n."userId" = $1 AND n."kind" = ANY($2::varchar[])
+          AND n."readAt" IS NULL AND n."emailedAt" IS NULL
+        ORDER BY n."createdAt" ASC
+        LIMIT 20`,
+      [userId, [...kinds]],
+    );
+  }
+
+  async markEmailed(ids: string[]): Promise<void> {
+    if (!ids.length) return;
+    await this.db.query(
+      `UPDATE "product_hub_notifications" SET "emailedAt" = now() WHERE "id" = ANY($1::uuid[])`,
+      [ids],
+    );
   }
 }

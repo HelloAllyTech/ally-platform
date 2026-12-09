@@ -75,7 +75,7 @@ export const StartGrid: React.FC<{
             data-testid={`flow-template-${t.id}`}
             onClick={() => onChoose(t.id)}
           >
-            <CardIcon id={iconOf(t.id)} />
+            <CardIcon id={iconOf(t.id, t.group)} />
             <span className="ally-flow__card-title">{t.name}</span>
             <span className="ally-flow__card-line">{t.line}</span>
           </Button>

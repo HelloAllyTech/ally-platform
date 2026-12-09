@@ -1,6 +1,6 @@
-import React, { useEffect, useId, useRef, useState } from "react";
+import React, { useId, useRef, useState } from "react";
 
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 
 import { InlineLoading } from "@ally-ui-mono/ui-shared";
@@ -11,11 +11,13 @@ import {
   useAnswerHeldQuestionMutation,
   useGetHubNeedsYouQuery,
   useNotSureHeldQuestionMutation,
-  useReadHubUpdatesMutation,
 } from "@api/productHubNeedsYou";
 
+import { ComingSoonTag } from "../ComingSoon";
 import { needsYouCopy as c } from "../copy";
-import { hubPath } from "../hubRoutes";
+import { DecisionView } from "./DecisionView";
+import { NeedsOverview } from "./NeedsOverview";
+import { NEEDS_DECISION_PARAM, NEEDS_QUESTION_PARAM, decisionCode, isDecision } from "./NeedsQueue";
 import { linkButton, PassPanel, primaryButton, quietButton, SendBackPanel } from "./PassPanels";
 
 const initials = (name: string | null | undefined) =>
@@ -39,10 +41,11 @@ const Avatar: React.FC<{ name: string | null | undefined; tone?: string }> = ({
 );
 
 /**
- * Needs you (chunk 07; canvas boards NeedsYou, PassedToPriya, NeedsYouPriya, NeedsYouMobile). It
- * opens on the question itself: one precise question, why you, about 30 seconds, what the idea's
- * owner will see, then the next one or "you're all clear". Only cards only you can answer are here;
- * a question about your own idea stays in that idea's conversation.
+ * Needs you (chunk 07; canvas boards NeedsYou, PassedQuestion, NeedsYouPriya, PassedToPriya,
+ * NeedsYouMobile). With nothing open it lists everything waiting on you; `?q=` opens one question
+ * (why you, about 30 seconds, what the idea's owner will see, then the next one) and `?d=` opens a
+ * decision (pick a leader). Only cards only you can answer are here; a question about your own
+ * idea stays in that idea's conversation.
  */
 export const NeedsYouPage: React.FC = () => {
   const { data, isLoading, isError, refetch } = useGetHubNeedsYouQuery();
@@ -66,36 +69,43 @@ export const NeedsYouPage: React.FC = () => {
     );
 
   const items = data.items;
-  const index = Math.max(
-    0,
-    items.findIndex(i => i.id === params.get("q")),
-  );
-  const open = items[index] ?? null;
-  const pick = (id: string | null) => setParams(id ? { q: id } : {}, { replace: true });
+  const decisions = data.updates.filter(isDecision);
+  const index = items.findIndex(i => i.id === params.get(NEEDS_QUESTION_PARAM));
+  const open = index >= 0 ? items[index] : null;
+  const decision = decisions.find(u => u.id === params.get(NEEDS_DECISION_PARAM)) ?? null;
+  const go = (key: string, id: string) => setParams({ [key]: id }, { replace: true });
+  // After a question: the next one, else the first decision, else everything (the overview).
+  const after = (id: string) => {
+    const rest = items.filter(i => i.id !== id);
+    const i = Math.max(
+      0,
+      items.findIndex(x => x.id === id),
+    );
+    const next = rest[i] ?? rest[0];
+    if (next) go(NEEDS_QUESTION_PARAM, next.id);
+    else if (decisions[0]) go(NEEDS_DECISION_PARAM, decisions[0].id);
+    else setParams({}, { replace: true });
+  };
 
   return (
-    <div
-      data-testid="product-hub-needs-you"
-      className="flex min-h-full flex-wrap-reverse md:flex-nowrap"
-    >
-      <Queue
-        items={items}
-        openId={open?.id ?? null}
-        onPick={pick}
-        updates={data.updates}
-        unread={data.unread}
-      />
-      <main className="flex min-w-0 flex-[999_1_560px] flex-col gap-4 px-4 py-4 md:px-6">
-        {open ? (
+    <div data-testid="product-hub-needs-you" className="flex min-h-full">
+      <main className="flex min-w-0 flex-1 flex-col gap-3.5 px-4 pb-6 pt-4 md:px-6">
+        {decision ? (
+          <DecisionView key={decision.id} update={decision} />
+        ) : open ? (
           <Question
             key={open.id}
             item={open}
             index={index}
             total={items.length}
             next={items[index + 1] ?? (index > 0 ? items[0] : null)}
+            nextDecision={decisions[0] ?? null}
             seconds={data.secondsPerCard}
-            onSkip={() => pick((items[index + 1] ?? items[0]).id)}
+            onSkip={() => go(NEEDS_QUESTION_PARAM, (items[index + 1] ?? items[0]).id)}
+            onDone={() => after(open.id)}
           />
+        ) : items.length || data.updates.length || data.betDecisions?.length ? (
+          <NeedsOverview data={data} />
         ) : (
           <AllClear />
         )}
@@ -109,7 +119,7 @@ const AllClear: React.FC = () => (
     data-testid="product-hub-all-clear"
     className="flex flex-col gap-2 border border-border-light bg-white p-6"
   >
-    <h1 className="m-0 text-xl font-medium text-typography-900">{c.allClear}</h1>
+    <h1 className="m-0 text-[20px] font-medium leading-7 text-typography-900">{c.allClear}</h1>
     <p className="m-0 text-sm text-typography-700">{c.allClearWhat}</p>
   </section>
 );
@@ -119,9 +129,11 @@ const Question: React.FC<{
   index: number;
   total: number;
   next: HubNeedsYouItem | null;
+  nextDecision: HubUpdate | null;
   seconds: number;
   onSkip: () => void;
-}> = ({ item, index, total, next, seconds, onSkip }) => {
+  onDone: () => void;
+}> = ({ item, index, total, next, nextDecision, seconds, onSkip, onDone }) => {
   const id = useId();
   const box = useRef<HTMLTextAreaElement>(null);
   const [text, setText] = useState("");
@@ -137,7 +149,10 @@ const Question: React.FC<{
   const send = () =>
     answer({ questionId: item.id, answer: text.trim() })
       .unwrap()
-      .then(() => toast.success(c.thanks))
+      .then(() => {
+        toast.success(c.thanks);
+        onDone();
+      })
       .catch(fail);
 
   return (
@@ -155,7 +170,9 @@ const Question: React.FC<{
         )}
       </div>
       <div className="flex flex-wrap items-baseline gap-3">
-        <h1 className="m-0 text-xl font-medium text-typography-900">{item.ideaTitle}</h1>
+        <h1 className="m-0 text-[20px] font-medium leading-7 text-typography-900">
+          {item.ideaTitle}
+        </h1>
         <span className="text-[13px] text-typography-700">
           {c.ideaLine(owner, item.piece?.name ?? "", item.checks.map(k => k.label).join(", "))}
           {ago ? ` · ${item.sentBack ? c.sentBackAgo(ago) : c.passedAgo(ago)}` : ""}
@@ -174,10 +191,10 @@ const Question: React.FC<{
           <article
             aria-label="Question for you"
             data-testid="product-hub-held-question"
-            className="flex flex-col gap-3 border border-primary-500 bg-white p-4 md:p-5"
+            className="flex flex-col gap-3 border border-solid border-primary-500 bg-white p-[18px]"
           >
             <div className="text-xs font-semibold text-[#0043ce]">Why you: {item.whyYou}</div>
-            <h2 className="m-0 text-lg font-medium leading-snug text-typography-900">
+            <h2 className="m-0 text-[18px] font-medium leading-[1.4] text-typography-900">
               {item.question.text}
             </h2>
             <p className="m-0 text-[13px] text-typography-700">
@@ -312,7 +329,15 @@ const Question: React.FC<{
               <>
                 <span>{c.next("")}</span>
                 <strong className="font-medium text-typography-900">{next.question.text}</strong>
-                {total === 2 ? ` ${c.thenClear}` : ""}
+                {total === 2 && !nextDecision ? ` ${c.thenClear}` : ""}
+              </>
+            ) : nextDecision && decisionCode(nextDecision) ? (
+              <>
+                {c.afterAnswer}
+                <strong className="font-medium text-typography-900">
+                  {c.pickLeaderNext(decisionCode(nextDecision)!)}
+                </strong>
+                {c.opensHere} {c.thenClear}
               </>
             ) : (
               c.lastOne
@@ -332,7 +357,16 @@ const CardSoFar: React.FC<{ item: HubNeedsYouItem }> = ({ item }) => (
     className="flex min-w-0 max-w-[400px] flex-[1_1_300px] flex-col border border-border-light bg-white"
   >
     <div className="flex items-baseline gap-2 px-4 pb-2 pt-3">
-      <h2 className="m-0 flex-1 text-sm font-semibold text-typography-900">{c.cardSoFar}</h2>
+      <h2 className="m-0 flex-1 whitespace-nowrap text-[14px] font-semibold text-typography-900">
+        {c.cardSoFar}
+      </h2>
+      {/* Only the idea's owner can open it today; a read-only view for whoever holds a card isn't built. */}
+      <span
+        aria-disabled
+        className="flex items-center gap-1.5 whitespace-nowrap text-[13px] text-[#8d8d8d]"
+      >
+        {c.openIdea} <ComingSoonTag />
+      </span>
     </div>
     {item.piece && (
       <div className="flex flex-col border-t border-border-light">
@@ -388,121 +422,17 @@ const CardSoFar: React.FC<{ item: HubNeedsYouItem }> = ({ item }) => (
         ))}
       </div>
     )}
+    {/* Board: "Evidence (6)" and "Answers so far (11)" links. No reader for them here yet. */}
+    <div
+      aria-disabled
+      className="flex flex-wrap items-center gap-4 border-0 border-t border-solid border-border-light px-4 py-2.5 text-[13px] text-[#8d8d8d]"
+    >
+      <span className="flex items-center gap-1.5">
+        {c.evidence} <ComingSoonTag />
+      </span>
+      <span className="flex items-center gap-1.5">
+        {c.answersSoFar} <ComingSoonTag />
+      </span>
+    </div>
   </aside>
 );
-
-const Queue: React.FC<{
-  items: HubNeedsYouItem[];
-  openId: string | null;
-  onPick: (id: string) => void;
-  updates: HubUpdate[];
-  unread: number;
-}> = ({ items, openId, onPick, updates, unread }) => {
-  const [read, reading] = useReadHubUpdatesMutation();
-  // Seen once the page has been open a moment: the unread dot clears next time.
-  const marked = useRef(false);
-  useEffect(() => {
-    if (unread > 0 && !marked.current) {
-      marked.current = true;
-      const t = setTimeout(
-        () =>
-          void read()
-            .unwrap()
-            .catch(() => undefined),
-        3000,
-      );
-      return () => clearTimeout(t);
-    }
-    return undefined;
-  }, [unread, read]);
-  return (
-    <aside
-      aria-label={c.title}
-      className="flex w-full flex-col border-r border-border-light bg-white md:w-[380px] md:max-w-[400px] md:shrink-0"
-    >
-      <div className="flex items-baseline gap-2 px-4 pb-2 pt-3">
-        <h2 className="m-0 flex-1 text-base font-semibold text-typography-900">{c.title}</h2>
-        {items.length > 0 && (
-          <span className="text-xs text-typography-700">
-            {c.of(items.length, items.length).replace(/^\d+ of /, "")}
-          </span>
-        )}
-      </div>
-      <ul className="m-0 list-none border-t border-border-light p-0 py-1">
-        {items.map(i => (
-          <li key={i.id}>
-            <button
-              type="button"
-              onClick={() => onPick(i.id)}
-              aria-current={i.id === openId ? "true" : undefined}
-              className={`flex w-full items-start gap-2.5 border-0 border-l-[3px] py-2.5 pl-[13px] pr-4 text-left ${
-                i.id === openId ? "border-primary-500 bg-[#edf5ff]" : "border-transparent bg-white"
-              }`}
-            >
-              <Avatar name={i.from.name} />
-              <div className="min-w-0 flex-1">
-                <div className="truncate text-sm font-semibold text-typography-900">
-                  {i.question.text}
-                </div>
-                <div className="truncate text-xs text-typography-700">
-                  {i.sentBack ? `${c.sentBackBadge} · ` : ""}
-                  {i.chain.filter(Boolean).join(" → ")} · {i.ideaTitle}
-                </div>
-              </div>
-              <span className="whitespace-nowrap text-xs text-[#6f6f6f]">
-                {c.ago(i.heldSince).replace(" ago", "")}
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
-      <section className="flex flex-col border-t border-border-light">
-        <div className="flex items-baseline gap-2 px-4 pb-1 pt-3">
-          <h2 className="m-0 flex-1 text-sm font-semibold text-typography-700">{c.updates}</h2>
-          {unread > 0 && (
-            <button
-              type="button"
-              className={linkButton}
-              disabled={reading.isLoading}
-              onClick={() => read()}
-            >
-              {c.markRead}
-            </button>
-          )}
-        </div>
-        {updates.length === 0 ? (
-          <p className="m-0 px-4 pb-3 text-[13px] text-typography-700">{c.noUpdates}</p>
-        ) : (
-          <ul className="m-0 list-none p-0">
-            {updates.map(u => (
-              <li key={u.id} className="flex items-center gap-3 px-4 py-2 text-[13px]">
-                <span
-                  aria-hidden
-                  className={`size-2 shrink-0 rounded-full ${u.unread ? "bg-primary-500" : "bg-[#c6c6c6]"}`}
-                />
-                {u.ideaId ? (
-                  <Link
-                    to={hubPath.idea(u.ideaId)}
-                    className={`min-w-0 flex-1 truncate no-underline ${
-                      u.unread ? "font-medium text-typography-900" : "text-typography-700"
-                    }`}
-                  >
-                    {u.text}
-                  </Link>
-                ) : (
-                  <span className="min-w-0 flex-1 truncate">{u.text}</span>
-                )}
-                <span className="whitespace-nowrap text-xs text-[#6f6f6f]">
-                  {c.ago(u.createdAt).replace(" ago", "")}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-      <p className="m-0 mt-auto border-t border-border-light px-4 py-2.5 text-xs text-typography-700">
-        {c.dailyEmail}
-      </p>
-    </aside>
-  );
-};

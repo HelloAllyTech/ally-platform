@@ -30,14 +30,30 @@ import {
   type ResearchFinding,
 } from '../interview/interview.rules';
 import type {
+  ConflictRow,
   InterviewIdea,
   InterviewStorePort,
+  NewConflict,
   NewQuestion,
   NewRun,
   QuestionRow,
   RunRow,
 } from '../interview/interview.store';
-import { FakeJudge, IDEA, ME, MemoryStore, OTHER, World } from './piece-world';
+import type {
+  StrategyCardInput,
+  StrategyCardOutcome,
+  StrategyLinkPort,
+} from '../interview/strategy-link.service';
+import type { StrategyStatement } from '../interview/interview.rules';
+import {
+  crit,
+  FakeJudge,
+  IDEA,
+  ME,
+  MemoryStore,
+  OTHER,
+  World,
+} from './piece-world';
 
 const WORDS =
   'Counsellors in Pune lose ten minutes a session retyping notes. We could cut that.';
@@ -169,15 +185,99 @@ class MemoryInterviewStore implements InterviewStorePort {
     Object.assign(q, { status, answer, answeredAt: new Date() });
     return true;
   }
-  async withdrawAsked(ideaId: string) {
+  async withdrawAsked(ideaId: string, ideaPieceId?: string) {
     for (const q of this.questionRows) {
-      if (q.ideaId === ideaId && q.status === 'asked') q.status = 'withdrawn';
+      if (
+        q.ideaId === ideaId &&
+        q.status === 'asked' &&
+        (!ideaPieceId || q.ideaPieceId === ideaPieceId)
+      )
+        q.status = 'withdrawn';
     }
+  }
+  conflictRows: ConflictRow[] = [];
+  async conflicts(ideaId: string) {
+    return this.conflictRows.filter((c) => c.ideaId === ideaId);
+  }
+  async insertConflict(row: NewConflict) {
+    if (
+      this.conflictRows.some(
+        (c) =>
+          c.ideaPieceId === row.ideaPieceId && c.elementId === row.elementId,
+      )
+    )
+      return null;
+    const id = this.id('conflict');
+    this.conflictRows.push({
+      id,
+      ...row,
+      status: 'open',
+      strategyQuestionId: null,
+      strategyOwnerUserId: null,
+      answer: null,
+      answerId: null,
+      answeredAt: null,
+      createdAt: new Date(),
+    });
+    return id;
+  }
+  async updateConflict(
+    id: string,
+    patch: Parameters<InterviewStorePort['updateConflict']>[1],
+  ) {
+    const c = this.conflictRows.find((x) => x.id === id)!;
+    for (const [k, v] of Object.entries(patch)) {
+      if (v !== undefined && v !== null) (c as any)[k] = v;
+    }
+    c.status = patch.status;
+  }
+  async ideasWithOpenConflicts() {
+    return this.conflictRows
+      .filter((c) => c.status === 'open' && c.strategyQuestionId)
+      .map((c) => ({
+        ideaId: c.ideaId,
+        ownerUserId: this.ideas.get(c.ideaId)!.ownerUserId,
+      }));
   }
   async spentSince(userId: number) {
     return this.runRows
       .filter((r) => r.startedByUserId === userId)
       .reduce((t, r) => t + (r.status === 'running' ? r.capUsd : r.costUsd), 0);
+  }
+}
+
+/** The Strategy Agent, faked: a model of statements, its owner, and the cards on its feed. */
+export class FakeStrategyLink implements StrategyLinkPort {
+  statementsList: StrategyStatement[] = [];
+  ownerId: number | null = null;
+  cards: (StrategyCardInput & { id: string })[] = [];
+  outcomes = new Map<string, StrategyCardOutcome>();
+  async statements() {
+    return { version: 3, statements: this.statementsList };
+  }
+  async element(id: string) {
+    const s = this.statementsList.find((x) => x.id === id);
+    return s ? { ...s, retired: false } : null;
+  }
+  async owner() {
+    return this.ownerId == null
+      ? null
+      : { userId: this.ownerId, name: 'Strategy Owner' };
+  }
+  async fileCard(input: StrategyCardInput) {
+    const id = `00000000-0000-4000-8000-00000000000${this.cards.length + 1}`;
+    this.cards.push({ ...input, id });
+    return id;
+  }
+  async cardOutcome(id: string) {
+    return (
+      this.outcomes.get(id) ?? {
+        status: 'bench' as const,
+        answer: null,
+        answerId: null,
+        at: null,
+      }
+    );
   }
 }
 
@@ -202,6 +302,7 @@ describe('Opportunity case interview (chunk 06)', () => {
   let toggleOn: Set<number>;
   let agent: AgentGatewayAgent;
   let tools: InterviewGatewayTools;
+  let link: FakeStrategyLink;
 
   const make = () =>
     new InterviewService(
@@ -221,6 +322,7 @@ describe('Opportunity case interview (chunk 06)', () => {
         })),
       } as never,
       { getPromptByCode: jest.fn(async (c: string) => `prompt ${c}`) } as never,
+      link,
     );
 
   const call = async (
@@ -264,6 +366,7 @@ describe('Opportunity case interview (chunk 06)', () => {
       words: WORDS,
     });
     ai = new FakeAi();
+    link = new FakeStrategyLink();
     toggleOn = new Set([ME]);
     tools = new InterviewGatewayTools(
       { register: (a: AgentGatewayAgent) => (agent = a) } as never,
@@ -284,6 +387,7 @@ describe('Opportunity case interview (chunk 06)', () => {
         wikiSearch: jest.fn(async () => ({ ok: true, results: [] })),
       } as never,
       { hasToggle: jest.fn(async (u: number) => toggleOn.has(u)) } as never,
+      link,
     );
     tools.onModuleInit();
   });
@@ -291,8 +395,13 @@ describe('Opportunity case interview (chunk 06)', () => {
   describe('gateway tools: the allowlist and the fence (rule 2)', () => {
     it('registers the Idea agent with exactly its allowlisted tools', () => {
       expect(agent.agent).toBe(HUB_GATEWAY_AGENT);
+      // Chunk 09 adds the Strategy fit agent's two tools; only its run tokens carry them.
       expect(agent.tools.map((t) => t.name).sort()).toEqual(
-        [...HUB_TOOLS].sort(),
+        [
+          ...HUB_TOOLS,
+          'hub_strategy_statements',
+          'hub_flag_strategy_conflict',
+        ].sort(),
       );
       const writes = agent.tools
         .filter((t) => t.kind === 'write')
@@ -579,6 +688,66 @@ describe('Opportunity case interview (chunk 06)', () => {
   });
 
   describe('state in ally-be (HP4)', () => {
+    it('keeps each step log, compacted, so an empty bench can be traced from the run row', async () => {
+      ai.run = async (req) => {
+        ai.requests.push(req);
+        return {
+          status: 'finished',
+          estimated_cost_usd: 0.0004,
+          steps: [
+            {
+              name: 'questions',
+              status: 'done',
+              ms: 7200,
+              cost_usd: 0.0004,
+              log: [
+                {
+                  status: 'ok',
+                  raw: 6,
+                  candidates: 0,
+                  calls: [{ model: 'gpt-4o-mini', outputTokens: 380 }],
+                },
+                { status: 'ok', redraft: true, raw: 2, candidates: 2 },
+              ],
+            },
+            {
+              name: 'research',
+              status: 'done',
+              ms: 1,
+              cost_usd: 0,
+              log: [{ status: 'ok', activity: ['a', 'b', 'c'], recorded: 2 }],
+            },
+            {
+              name: 'ask',
+              status: 'nothing',
+              ms: 1,
+              cost_usd: 0,
+              log: [{ refusals: [{ tool: 'hub_ask_question', reason: 'x' }] }],
+            },
+          ],
+        };
+      };
+      await make().start(ME, IDEA);
+      await flush();
+      const steps = (lastRun() as unknown as { steps: { log: unknown }[] })
+        .steps;
+      expect(steps[0].log).toEqual([
+        {
+          status: 'ok',
+          raw: 6,
+          candidates: 0,
+          calls: [{ model: 'gpt-4o-mini', outputTokens: 380 }],
+        },
+        { status: 'ok', redraft: true, raw: 2, candidates: 2 },
+      ]);
+      expect(steps[1].log).toEqual([
+        { status: 'ok', activity: 3, recorded: 2 },
+      ]);
+      expect(steps[2].log).toEqual([
+        { refusals: [{ tool: 'hub_ask_question', reason: 'x' }] },
+      ]);
+    });
+
     it('a card waits across a restart, and the answer starts a fast pass on the same tables', async () => {
       await make().start(ME, IDEA);
       expect(ai.requests[0]).toMatchObject({
@@ -708,6 +877,383 @@ describe('Opportunity case interview (chunk 06)', () => {
       expect(roles.questions.model).toBe('gpt-4o-mini');
       expect(roles.critic.model).toBe('gemini-2.5-flash');
       expect(ai.requests[0].prices['gemini-2.5-flash']).toBeDefined();
+    });
+  });
+
+  describe('Strategy fit and PRD (chunk 09)', () => {
+    const DECIDED = '11111111-1111-4111-8111-111111111111';
+    const HYPO = '22222222-2222-4222-8222-222222222222';
+    const piece = (id: string) => w.ideaPieces.find((p) => p.pieceId === id)!;
+    const lockCase = () => {
+      casePiece().state = 'locked';
+    };
+    const hang = () => {
+      ai.script = () => new Promise(() => undefined);
+    };
+
+    beforeEach(async () => {
+      w.pieces.push(
+        {
+          id: 'p-strategy',
+          key: 'strategy_fit',
+          name: 'Strategy fit',
+          agent: 'strategy',
+          position: 2,
+        },
+        { id: 'p-prd', key: 'prd', name: 'PRD', agent: 'prd', position: 3 },
+      );
+      w.sets.push(
+        {
+          id: 's-strategy-1',
+          pieceId: 'p-strategy',
+          version: 1,
+          isCurrent: true,
+        },
+        { id: 's-prd-1', pieceId: 'p-prd', version: 1, isCurrent: true },
+      );
+      w.criteria.push(
+        crit('s-strategy-1', 'names_bet', 'answer_and_source'),
+        {
+          ...crit('s-strategy-1', 'wont_do_check', 'source'),
+          answeredBy: 'expertise',
+        },
+        {
+          ...crit('s-prd-1', 'user_story', 'answer'),
+          answeredBy: 'piece_expertise',
+        },
+      );
+      w.matrix!.cells.push(
+        { typeId: 't-feature', pieceId: 'p-strategy', requirement: 'required' },
+        { typeId: 't-feature', pieceId: 'p-prd', requirement: 'required' },
+      );
+      // Pin again with the four pieces.
+      w.ideaPieces = [];
+      await pieces.pin(ME, IDEA);
+      link.statementsList = [
+        {
+          id: DECIDED,
+          section: "Won't do",
+          status: 'decided',
+          statement:
+            'We will not build note-taking features for counsellors this year.',
+        },
+        {
+          id: HYPO,
+          section: 'Bets',
+          status: 'hypothesis',
+          statement: 'Counsellors value speed over depth.',
+        },
+      ];
+      link.ownerId = OTHER;
+      toggleOn.add(OTHER);
+    });
+
+    it('nothing starts on Strategy fit or the PRD until the case locks; then the next starts deep', async () => {
+      ai.script = async (req) => {
+        if (req.settings.agent === 'idea') lockCase();
+      };
+      await make().start(ME, IDEA);
+      expect(store.runRows[0].ideaPieceId).toBe(casePiece().id);
+      expect(ai.requests[0].settings).toMatchObject({
+        agent: 'idea',
+        usage_task: 'product_hub_interview',
+      });
+      // The case's run has no strategy tools.
+      expect(ai.requests[0].research_tools.map((t) => t.name)).not.toContain(
+        'hub_strategy_statements',
+      );
+      await flush();
+      await flush();
+      // The case locked during its run: Strategy fit (Settings order) starts with a deep pass.
+      expect(store.runRows).toHaveLength(2);
+      expect(store.runRows[1]).toMatchObject({
+        ideaPieceId: piece('p-strategy').id,
+        pass: 'deep',
+      });
+      expect(ai.requests[1].settings).toMatchObject({
+        agent: 'strategy',
+        usage_task: 'product_hub_strategy_fit',
+      });
+      expect(ai.requests[1].research_tools[0].name).toBe(
+        'hub_strategy_statements',
+      );
+      await flush();
+      // Strategy fit still has open checks: it doesn't chain to the PRD by itself.
+      expect(store.runRows).toHaveLength(2);
+    });
+
+    it('the Opportunity case is first and its tools refuse the strategy ones', async () => {
+      hang();
+      await make().start(ME, IDEA);
+      const runId = lastRun().id;
+      expect((await call('hub_strategy_statements', {}, runId)).refused).toBe(
+        'not_strategy_fit',
+      );
+      expect(
+        (
+          await call(
+            'hub_flag_strategy_conflict',
+            { criterionKey: 'how_we_know', elementId: DECIDED, reason: 'r' },
+            runId,
+          )
+        ).refused,
+      ).toBe('not_strategy_fit');
+    });
+
+    it('a decided statement files a card and holds the check; a hypothesis is refused', async () => {
+      lockCase();
+      hang();
+      await make().start(ME, IDEA);
+      const runId = lastRun().id;
+      expect(lastRun().ideaPieceId).toBe(piece('p-strategy').id);
+
+      const read = await call('hub_strategy_statements', {}, runId);
+      expect(
+        (read.statements as { status: string }[]).map((s) => s.status),
+      ).toEqual(['decided', 'hypothesis']);
+
+      const flag = (elementId: string, criterionKey = 'wont_do_check') =>
+        call(
+          'hub_flag_strategy_conflict',
+          {
+            criterionKey,
+            elementId,
+            reason: 'The idea is a note-taking feature.',
+          },
+          runId,
+        );
+      expect((await flag(HYPO)).refused).toBe('not_decided');
+      expect((await flag('not-a-statement')).refused).toBe(
+        'statement_not_found',
+      );
+      expect((await flag(DECIDED, 'no_such_check')).refused).toBe(
+        'unknown_check',
+      );
+      expect(await flag(DECIDED)).toMatchObject({ ok: true, filed: true });
+      expect((await flag(DECIDED)).refused).toBe('already_raised');
+
+      expect(link.cards).toHaveLength(1);
+      expect(link.cards[0]).toMatchObject({
+        ideaTitle: 'Faster session notes',
+        elementId: DECIDED,
+      });
+      const [c] = await store.conflicts(IDEA);
+      expect(c).toMatchObject({
+        status: 'open',
+        strategyQuestionId: link.cards[0].id,
+        strategyOwnerUserId: OTHER,
+      });
+
+      // Held: not asked of the idea's owner, and the critic can't meet it.
+      const ctx = await call('hub_interview_context', {}, runId);
+      expect(ctx.askedEnough).toContain('wont_do_check');
+      expect(
+        (
+          await call(
+            'hub_ask_question',
+            {
+              criterionKeys: ['wont_do_check'],
+              text: 'Does this go against what we said we would not do?',
+              why: 'The strategy check needs it.',
+              format: 'open',
+            },
+            runId,
+          )
+        ).refused,
+      ).toBeTruthy();
+      await call(
+        'hub_submit_grades',
+        {
+          model: 'fake-critic',
+          verdicts: [
+            {
+              criterion: 'wont_do_check',
+              verdict: 'met',
+              evidence: [
+                { source: `idea:${IDEA}`, quote: 'Counsellors in Pune' },
+              ],
+              reason: 'Fine.',
+            },
+          ],
+        },
+        runId,
+      );
+      const view = (await pieces.view(ME, IDEA)) as unknown as {
+        pieces: { id: string; criteria: { key: string; verdict: string }[] }[];
+      };
+      const sp = view.pieces.find((p) => p.id === piece('p-strategy').id)!;
+      expect(
+        sp.criteria.find((x) => x.key === 'wont_do_check')!.verdict,
+      ).not.toBe('met');
+    });
+
+    it("the strategy owner's answer comes back as a source and starts a quick pass", async () => {
+      lockCase();
+      hang();
+      await make().start(ME, IDEA);
+      const runId = lastRun().id;
+      await call(
+        'hub_flag_strategy_conflict',
+        {
+          criterionKey: 'wont_do_check',
+          elementId: DECIDED,
+          reason: 'Note-taking.',
+        },
+        runId,
+      );
+      // Nothing yet: the card waits on the bench.
+      expect(await make().syncConflicts(store.ideas.get(IDEA)!)).toBe(0);
+      lastRun().status = 'finished';
+      link.outcomes.set(link.cards[0].id, {
+        status: 'answered',
+        answer: 'Make an exception for this idea',
+        answerId: 'a-1',
+        at: new Date(),
+      });
+      ai.script = async () => undefined;
+      expect(await make().syncConflicts(store.ideas.get(IDEA)!)).toBe(1);
+      const [c] = await store.conflicts(IDEA);
+      expect(c).toMatchObject({
+        status: 'answered',
+        answer: 'Make an exception for this idea',
+      });
+      expect(lastRun()).toMatchObject({
+        ideaPieceId: piece('p-strategy').id,
+        pass: 'fast',
+        trigger: 'answer',
+      });
+      hang();
+      await make()
+        .start(ME, IDEA)
+        .catch(() => undefined);
+      const ctx = JSON.stringify(
+        await call('hub_interview_context', {}, lastRun().id),
+      );
+      expect(ctx).toContain(`strategy_answer:${c.id}`);
+      expect(ctx).toContain('Make an exception for this idea');
+      // Released: the check is no longer held.
+      expect(
+        (JSON.parse(ctx) as { askedEnough: string[] }).askedEnough,
+      ).not.toContain('wont_do_check');
+    });
+
+    it("the strategy owner's Not sure keeps the check waiting; only a decision frees it", async () => {
+      lockCase();
+      hang();
+      await make().start(ME, IDEA);
+      await call(
+        'hub_flag_strategy_conflict',
+        {
+          criterionKey: 'wont_do_check',
+          elementId: DECIDED,
+          reason: 'Note-taking.',
+        },
+        lastRun().id,
+      );
+      link.outcomes.set(link.cards[0].id, {
+        status: 'not_sure',
+        answer: null,
+        answerId: null,
+        at: new Date(),
+      });
+      lastRun().status = 'finished';
+      hang();
+      expect(await make().syncConflicts(store.ideas.get(IDEA)!)).toBe(1);
+      expect((await store.conflicts(IDEA))[0].status).toBe('not_sure');
+      const ctx = await call('hub_interview_context', {}, lastRun().id);
+      expect(ctx.askedEnough).toContain('wont_do_check');
+    });
+
+    it('an owner without the Hub toggle gets no card; the check still waits', async () => {
+      toggleOn.delete(OTHER);
+      lockCase();
+      hang();
+      await make().start(ME, IDEA);
+      const out = await call(
+        'hub_flag_strategy_conflict',
+        {
+          criterionKey: 'wont_do_check',
+          elementId: DECIDED,
+          reason: 'Note-taking.',
+        },
+        lastRun().id,
+      );
+      expect(out).toMatchObject({ ok: true, filed: false });
+      expect(link.cards).toEqual([]);
+      const [c] = await store.conflicts(IDEA);
+      expect(c.status).toBe('not_filed');
+      const ctx = await call('hub_interview_context', {}, lastRun().id);
+      expect(ctx.askedEnough).toContain('wont_do_check');
+      // And the sync tick does nothing for an idea whose owner lost the toggle.
+      toggleOn.delete(ME);
+      expect(await make().syncAllConflicts()).toBe(0);
+    });
+
+    it('raises at most two conflicts a run', async () => {
+      for (let i = 3; i <= 5; i += 1) {
+        link.statementsList.push({
+          id: `${i}${i}${i}${i}${i}${i}${i}${i}-${i}${i}${i}${i}-4${i}${i}${i}-8${i}${i}${i}-${String(i).repeat(12)}`,
+          section: "Won't do",
+          status: 'decided',
+          statement: `Statement ${i}`,
+        });
+      }
+      lockCase();
+      hang();
+      await make().start(ME, IDEA);
+      const ids = link.statementsList
+        .filter((s) => s.status === 'decided')
+        .map((s) => s.id);
+      const outs: Record<string, unknown>[] = [];
+      for (const elementId of ids.slice(0, 3)) {
+        outs.push(
+          await call(
+            'hub_flag_strategy_conflict',
+            { criterionKey: 'wont_do_check', elementId, reason: 'r' },
+            lastRun().id,
+          ),
+        );
+      }
+      expect(outs.map((o) => o.refused ?? o.filed)).toEqual([
+        true,
+        true,
+        'too_many_conflicts',
+      ]);
+      expect(INTERVIEW_LIMITS.CONFLICTS_PER_RUN).toBe(2);
+    });
+
+    it('the PRD reads the locked case and Strategy fit, and has no strategy tools', async () => {
+      lockCase();
+      piece('p-strategy').state = 'locked';
+      hang();
+      await make().start(ME, IDEA);
+      expect(lastRun().ideaPieceId).toBe(piece('p-prd').id);
+      const req = ai.requests[ai.requests.length - 1];
+      expect(req.settings).toMatchObject({
+        agent: 'prd',
+        usage_task: 'product_hub_prd',
+      });
+      expect(req.research_tools.map((t) => t.name)).not.toContain(
+        'hub_strategy_statements',
+      );
+      const ctx = await call('hub_interview_context', {}, lastRun().id);
+      expect(
+        (ctx.builtOn as { piece: string }[]).map((b) => b.piece).sort(),
+      ).toEqual(['Opportunity case', 'Strategy fit']);
+      expect(
+        (await call('hub_strategy_statements', {}, lastRun().id)).refused,
+      ).toBe('not_strategy_fit');
+    });
+
+    it('with the toggle off nothing starts on any piece', async () => {
+      lockCase();
+      toggleOn.clear();
+      await expect(make().start(ME, IDEA)).rejects.toBeInstanceOf(
+        ForbiddenException,
+      );
+      expect(await make().syncAllConflicts()).toBe(0);
+      expect(store.runRows).toEqual([]);
+      expect(link.cards).toEqual([]);
     });
   });
 

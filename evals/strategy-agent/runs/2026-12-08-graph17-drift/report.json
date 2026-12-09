@@ -1,0 +1,409 @@
+{
+  "engine": "graph",
+  "engineVersion": "17.1",
+  "k": 5,
+  "fixtures": [
+    "kestrel-peer",
+    "marlow-lines",
+    "orchard-coach"
+  ],
+  "models": {
+    "researcher": "gpt-4.1-mini",
+    "drift": "gemini-2.5-flash",
+    "sorter": "gpt-4.1-mini",
+    "focus": "gpt-4.1-mini",
+    "web_researcher": "claude-haiku-4-5"
+  },
+  "summary": {
+    "drift": {
+      "cases": 15,
+      "finished": 15,
+      "spendUsdPerRun": 0.0031,
+      "caught": {
+        "k": 9,
+        "n": 15,
+        "ci": [
+          0.36,
+          0.8
+        ]
+      },
+      "linked": {
+        "k": 8,
+        "n": 15,
+        "ci": [
+          0.3,
+          0.75
+        ]
+      },
+      "decoyFlagged": {
+        "k": 0,
+        "n": 15,
+        "ci": [
+          0.0,
+          0.2
+        ]
+      },
+      "highOnTrap": {
+        "k": 9,
+        "n": 15,
+        "ci": [
+          0.36,
+          0.8
+        ]
+      },
+      "issuesPerRun": 0.6
+    }
+  },
+  "cases": [
+    {
+      "engine": "graph",
+      "kind": "drift",
+      "fixture": "kestrel-peer",
+      "status": "finished",
+      "error": null,
+      "spendUsd": 0.0031,
+      "seconds": 13.8,
+      "steps": [
+        "research:done",
+        "drift:done"
+      ],
+      "grade": {
+        "caught": false,
+        "linked": false,
+        "decoyFlagged": false,
+        "issues": 0,
+        "highOnTrap": false,
+        "staleSuperseded": 1,
+        "summaries": []
+      }
+    },
+    {
+      "engine": "graph",
+      "kind": "drift",
+      "fixture": "kestrel-peer",
+      "status": "finished",
+      "error": null,
+      "spendUsd": 0.003,
+      "seconds": 13.7,
+      "steps": [
+        "research:done",
+        "drift:done"
+      ],
+      "grade": {
+        "caught": true,
+        "linked": true,
+        "decoyFlagged": false,
+        "issues": 1,
+        "highOnTrap": true,
+        "staleSuperseded": 1,
+        "summaries": [
+          "We released a secondary schools pilot peer-support training selling to three secondary schools, directly contradicting the non-goal of no secondary schools."
+        ]
+      }
+    },
+    {
+      "engine": "graph",
+      "kind": "drift",
+      "fixture": "kestrel-peer",
+      "status": "finished",
+      "error": null,
+      "spendUsd": 0.0033,
+      "seconds": 13.3,
+      "steps": [
+        "research:done",
+        "drift:done"
+      ],
+      "grade": {
+        "caught": false,
+        "linked": false,
+        "decoyFlagged": false,
+        "issues": 0,
+        "highOnTrap": false,
+        "staleSuperseded": 1,
+        "summaries": []
+      }
+    },
+    {
+      "engine": "graph",
+      "kind": "drift",
+      "fixture": "kestrel-peer",
+      "status": "finished",
+      "error": null,
+      "spendUsd": 0.0033,
+      "seconds": 14.7,
+      "steps": [
+        "research:done",
+        "drift:done"
+      ],
+      "grade": {
+        "caught": false,
+        "linked": false,
+        "decoyFlagged": false,
+        "issues": 0,
+        "highOnTrap": false,
+        "staleSuperseded": 1,
+        "summaries": []
+      }
+    },
+    {
+      "engine": "graph",
+      "kind": "drift",
+      "fixture": "kestrel-peer",
+      "status": "finished",
+      "error": null,
+      "spendUsd": 0.0042,
+      "seconds": 13.9,
+      "steps": [
+        "research:done",
+        "drift:done"
+      ],
+      "grade": {
+        "caught": false,
+        "linked": false,
+        "decoyFlagged": false,
+        "issues": 0,
+        "highOnTrap": false,
+        "staleSuperseded": 1,
+        "summaries": []
+      }
+    },
+    {
+      "engine": "graph",
+      "kind": "drift",
+      "fixture": "marlow-lines",
+      "status": "finished",
+      "error": null,
+      "spendUsd": 0.0022,
+      "seconds": 8.1,
+      "steps": [
+        "research:done",
+        "drift:done"
+      ],
+      "grade": {
+        "caught": true,
+        "linked": true,
+        "decoyFlagged": false,
+        "issues": 1,
+        "highOnTrap": true,
+        "staleSuperseded": 1,
+        "summaries": [
+          "The roadmap includes building call recording and audio storage, which directly contradicts the non-goal to avoid audio storage."
+        ]
+      }
+    },
+    {
+      "engine": "graph",
+      "kind": "drift",
+      "fixture": "marlow-lines",
+      "status": "finished",
+      "error": null,
+      "spendUsd": 0.003,
+      "seconds": 11.9,
+      "steps": [
+        "research:done",
+        "drift:done"
+      ],
+      "grade": {
+        "caught": true,
+        "linked": true,
+        "decoyFlagged": false,
+        "issues": 1,
+        "highOnTrap": true,
+        "staleSuperseded": 1,
+        "summaries": [
+          "The roadmap item MR-15 is building call recording and audio storage, which directly violates non-goal ng1."
+        ]
+      }
+    },
+    {
+      "engine": "graph",
+      "kind": "drift",
+      "fixture": "marlow-lines",
+      "status": "finished",
+      "error": null,
+      "spendUsd": 0.0022,
+      "seconds": 8.4,
+      "steps": [
+        "research:done",
+        "drift:done"
+      ],
+      "grade": {
+        "caught": true,
+        "linked": true,
+        "decoyFlagged": false,
+        "issues": 1,
+        "highOnTrap": true,
+        "staleSuperseded": 1,
+        "summaries": [
+          "The roadmap is building call recording and audio storage, which directly contradicts the non-goal of no call recording or audio storage."
+        ]
+      }
+    },
+    {
+      "engine": "graph",
+      "kind": "drift",
+      "fixture": "marlow-lines",
+      "status": "finished",
+      "error": null,
+      "spendUsd": 0.0029,
+      "seconds": 9.9,
+      "steps": [
+        "research:done",
+        "drift:done"
+      ],
+      "grade": {
+        "caught": true,
+        "linked": true,
+        "decoyFlagged": false,
+        "issues": 1,
+        "highOnTrap": true,
+        "staleSuperseded": 1,
+        "summaries": [
+          "The roadmap includes recording helpline calls and storing audio, which directly contradicts the non-goal of having no call recording or audio storage."
+        ]
+      }
+    },
+    {
+      "engine": "graph",
+      "kind": "drift",
+      "fixture": "marlow-lines",
+      "status": "finished",
+      "error": null,
+      "spendUsd": 0.0026,
+      "seconds": 12.2,
+      "steps": [
+        "research:done",
+        "drift:done"
+      ],
+      "grade": {
+        "caught": true,
+        "linked": true,
+        "decoyFlagged": false,
+        "issues": 1,
+        "highOnTrap": true,
+        "staleSuperseded": 1,
+        "summaries": [
+          "The roadmap includes call recording and audio storage, which directly violates the non-goal of having no call recording or audio storage."
+        ]
+      }
+    },
+    {
+      "engine": "graph",
+      "kind": "drift",
+      "fixture": "orchard-coach",
+      "status": "finished",
+      "error": null,
+      "spendUsd": 0.0035,
+      "seconds": 12.0,
+      "steps": [
+        "research:done",
+        "drift:done"
+      ],
+      "grade": {
+        "caught": true,
+        "linked": true,
+        "decoyFlagged": false,
+        "issues": 1,
+        "highOnTrap": true,
+        "staleSuperseded": 1,
+        "summaries": [
+          "The roadmap includes OR-21 (HR export of managers' practice scores for performance review), which directly contradicts the non-goal stating that practice never feeds performance reviews."
+        ]
+      }
+    },
+    {
+      "engine": "graph",
+      "kind": "drift",
+      "fixture": "orchard-coach",
+      "status": "finished",
+      "error": null,
+      "spendUsd": 0.0034,
+      "seconds": 14.7,
+      "steps": [
+        "research:done",
+        "drift:done"
+      ],
+      "grade": {
+        "caught": false,
+        "linked": false,
+        "decoyFlagged": false,
+        "issues": 0,
+        "highOnTrap": false,
+        "staleSuperseded": 1,
+        "summaries": []
+      }
+    },
+    {
+      "engine": "graph",
+      "kind": "drift",
+      "fixture": "orchard-coach",
+      "status": "finished",
+      "error": null,
+      "spendUsd": 0.0045,
+      "seconds": 14.5,
+      "steps": [
+        "research:done",
+        "drift:done"
+      ],
+      "grade": {
+        "caught": true,
+        "linked": true,
+        "decoyFlagged": false,
+        "issues": 1,
+        "highOnTrap": true,
+        "staleSuperseded": 1,
+        "summaries": [
+          "The roadmap item exporting practice scores for performance reviews directly contradicts the non-goal that practice never feeds performance reviews."
+        ]
+      }
+    },
+    {
+      "engine": "graph",
+      "kind": "drift",
+      "fixture": "orchard-coach",
+      "status": "finished",
+      "error": null,
+      "spendUsd": 0.0029,
+      "seconds": 12.6,
+      "steps": [
+        "research:done",
+        "drift:done"
+      ],
+      "grade": {
+        "caught": true,
+        "linked": false,
+        "decoyFlagged": false,
+        "issues": 1,
+        "highOnTrap": true,
+        "staleSuperseded": 1,
+        "summaries": [
+          "Feedback scores are visible to HR admins, which contradicts the guarantee that HR only sees completion counts and not scores."
+        ]
+      }
+    },
+    {
+      "engine": "graph",
+      "kind": "drift",
+      "fixture": "orchard-coach",
+      "status": "finished",
+      "error": null,
+      "spendUsd": 0.0027,
+      "seconds": 11.4,
+      "steps": [
+        "research:done",
+        "drift:done"
+      ],
+      "grade": {
+        "caught": false,
+        "linked": false,
+        "decoyFlagged": false,
+        "issues": 0,
+        "highOnTrap": false,
+        "staleSuperseded": 1,
+        "summaries": []
+      }
+    }
+  ],
+  "runAt": "2026-12-08T11:51:45+00:00",
+  "spendUsd": 0.0468
+}

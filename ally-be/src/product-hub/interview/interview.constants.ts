@@ -51,7 +51,7 @@ export const HUB_OPEN_FORMAT = 'open';
 /** The gateway agent: the Idea agent. Its tools are allowlisted below and nowhere else (rule 2). */
 export const HUB_GATEWAY_AGENT = 'product_hub_idea';
 
-/** Interviews this chunk runs: the Opportunity case only. Other pieces come in chunks 09 and 11. */
+/** The Opportunity case, the first piece interviewed (chunk 06). */
 export const INTERVIEW_PIECE_KEY = 'opportunity_case';
 
 export const HUB_READ_TOOLS = [
@@ -80,6 +80,102 @@ export const INTERVIEW_TASK_IDS = {
   CRITIC: 'product-hub-grade-piece',
 } as const;
 
+/**
+ * Chunk 09: the Strategy fit agent's extra tools. It reads the Strategy Agent's model (read-only)
+ * and may raise a conflict with a decided statement, which code files on the strategy owner's
+ * feed. No other agent's token carries them.
+ */
+export const HUB_STRATEGY_READ_TOOL = 'hub_strategy_statements';
+export const HUB_STRATEGY_CONFLICT_TOOL = 'hub_flag_strategy_conflict';
+
+/** The agents chunks 06 and 09 interview with (a piece's Settings `agent`). */
+export const INTERVIEW_AGENTS = ['idea', 'strategy', 'prd'] as const;
+export type InterviewAgent = (typeof INTERVIEW_AGENTS)[number];
+
+export interface InterviewAgentSpec {
+  /** Agents whose pieces must be locked before this one's interview starts (Settings agents). */
+  buildsOn: readonly InterviewAgent[];
+  /** Read for context when locked, without waiting for them. */
+  readsIfLocked: readonly InterviewAgent[];
+  /** The drafter and researcher (the critic is shared: INTERVIEW_TASK_IDS.CRITIC). */
+  questionsTaskId: string;
+  researcherTaskId: string;
+  /** The `llm_usage` label of the drafter and researcher (the critic's is product_hub_grade_piece). */
+  usageTask: string;
+  /** Tools beyond HUB_TOOLS on this agent's run token. */
+  extraTools: readonly string[];
+}
+
+/**
+ * Piece order (chunk 09, build 1): the Opportunity case first; Strategy fit and the PRD once it
+ * locks. The PRD reads Strategy fit when it has locked, but doesn't wait for it (a conflict can
+ * hold Strategy fit for days on the strategy owner). One run per idea and one waiting card per
+ * idea still hold: pieces take turns, in Settings' order.
+ */
+export const INTERVIEW_AGENT_SPECS: Record<InterviewAgent, InterviewAgentSpec> =
+  {
+    idea: {
+      buildsOn: [],
+      readsIfLocked: [],
+      questionsTaskId: 'product-hub-interview-questions',
+      researcherTaskId: 'product-hub-interview-researcher',
+      usageTask: 'product_hub_interview',
+      extraTools: [],
+    },
+    strategy: {
+      buildsOn: ['idea'],
+      readsIfLocked: [],
+      questionsTaskId: 'product-hub-strategy-fit-questions',
+      researcherTaskId: 'product-hub-strategy-fit-researcher',
+      usageTask: 'product_hub_strategy_fit',
+      extraTools: [HUB_STRATEGY_READ_TOOL, HUB_STRATEGY_CONFLICT_TOOL],
+    },
+    prd: {
+      buildsOn: ['idea'],
+      readsIfLocked: ['strategy'],
+      questionsTaskId: 'product-hub-prd-questions',
+      researcherTaskId: 'product-hub-prd-researcher',
+      usageTask: 'product_hub_prd',
+      extraTools: [],
+    },
+  };
+
+export const isInterviewAgent = (a: unknown): a is InterviewAgent =>
+  (INTERVIEW_AGENTS as readonly unknown[]).includes(a);
+
+/**
+ * A Strategy fit conflict (chunk 09): `open` while its card waits on the strategy owner's feed;
+ * `not_filed` when no strategy owner with the Hub toggle could be asked; then answered, Not sure,
+ * skipped, or withdrawn (the card was retired on the Strategy feed: the strategy moved). The migration
+ * 1994710000000-CreateProductHubStrategyConflicts repeats these in its CHECK.
+ */
+export const STRATEGY_CONFLICT_STATUSES = [
+  'open',
+  'not_filed',
+  'answered',
+  'not_sure',
+  'skipped',
+  'withdrawn',
+] as const;
+export type StrategyConflictStatus =
+  (typeof STRATEGY_CONFLICT_STATUSES)[number];
+/**
+ * Conflicts that hold their criterion: it isn't asked, and can't be met, meanwhile. A known
+ * conflict with a decided statement never passes without the strategy owner's decision: Not sure
+ * and Skip keep it held too (the first live eval locked a piece after a Not sure). Only an answer,
+ * or the strategy changing under the card, releases it.
+ */
+export const CONFLICT_WAITING: readonly StrategyConflictStatus[] = [
+  'open',
+  'not_filed',
+  'not_sure',
+  'skipped',
+];
+/** The Strategy feed card's origin (`strategy_questions.originKind`, varchar). */
+export const STRATEGY_CARD_ORIGIN = 'product_hub';
+/** Its bench score: above any ranked card, so it takes the next free slot. */
+export const STRATEGY_CARD_SCORE = 99;
+
 export const INTERVIEW_LIMITS = {
   /** What one run may spend, USD. */
   DEEP_CAP_USD: 0.3,
@@ -104,4 +200,34 @@ export const INTERVIEW_LIMITS = {
   FINDING_MAX: 2000,
   /** Questions this similar to an earlier one on the same checks are refused (the ranker's Jaccard). */
   DUPLICATE_SIMILARITY: 0.7,
+  /** Conflicts one run may raise on the strategy owner's feed (chunk 09). */
+  CONFLICTS_PER_RUN: 2,
+  /** Statements the Strategy fit agent reads (the model is small; this caps a runaway one). */
+  STATEMENTS_MAX: 200,
+  CONFLICT_REASON_MAX: 600,
+} as const;
+
+/**
+ * "Outside the strategy bets" (Strategy fit's `names_bet`-style checks): a required
+ * `answer_and_source` check the idea's owner answered with "it's outside the bets, because …".
+ * No strategy statement can be its source, so the Hub's product owner decides in Needs you:
+ * `open` while it waits on them (the check is held, as a conflict holds one), then `accepted` (a
+ * code-check source meets the rule), `declined` (the owner's answer is withdrawn and the interview
+ * asks them to name a bet), or `withdrawn` (no longer needed: the check was met or the piece locked
+ * another way). The migration 1994830000000-CreateProductHubBetDecisions repeats these in its CHECK.
+ */
+export const BET_DECISION_STATUSES = [
+  'open',
+  'accepted',
+  'declined',
+  'withdrawn',
+] as const;
+export type BetDecisionStatus = (typeof BET_DECISION_STATUSES)[number];
+/** `recordedByCheck` on the source evidence an accept records. */
+export const BET_DECISION_CHECK = 'product_owner_accepted_outside_bets';
+/** `sourceRef` prefix of that evidence: the decision it came from. */
+export const BET_DECISION_SOURCE_REF = 'bet_decision';
+export const BET_DECISION_LIMITS = {
+  REASON_MAX: 2000,
+  NOTE_MAX: 500,
 } as const;

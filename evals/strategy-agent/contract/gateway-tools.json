@@ -2161,6 +2161,269 @@
         }
       },
       "gatewayOnly": true
+    },
+    "background_context": {
+      "kind": "read",
+      "description": "Internal (chunk 17): the text one step of a drift check or target run reads, rendered by ally-be with the in-process code when the step starts. drift_research and drift_critic for drift runs; sort_batch and focus for targets_sort; research_next for targets_research. Never offered to a researcher.",
+      "input": {
+        "type": "object",
+        "required": [
+          "part"
+        ],
+        "properties": {
+          "part": {
+            "type": "string",
+            "enum": [
+              "drift_research",
+              "drift_critic",
+              "sort_batch",
+              "focus",
+              "research_next"
+            ]
+          },
+          "skip": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": [
+          "ok"
+        ],
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "error": {
+            "type": "string"
+          },
+          "questions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "context": {
+            "type": "string"
+          },
+          "staleIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "maxSteps": {
+            "type": "integer"
+          },
+          "user": {
+            "type": "string"
+          },
+          "orgIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "orgId": {
+            "type": "string"
+          },
+          "done": {
+            "type": "boolean"
+          }
+        }
+      },
+      "gatewayOnly": true
+    },
+    "supersede_stale_evidence": {
+      "kind": "write",
+      "description": "Chunk 17: after drift research found evidence, supersede the stale evidence it re-checked. ally-be touches only ids that are still stale. Drift runs only.",
+      "input": {
+        "type": "object",
+        "required": [
+          "evidenceIds"
+        ],
+        "properties": {
+          "evidenceIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": [
+          "ok"
+        ],
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "error": {
+            "type": "string"
+          },
+          "superseded": {
+            "type": "integer"
+          }
+        }
+      },
+      "gatewayOnly": true
+    },
+    "record_drift": {
+      "kind": "write",
+      "description": "Chunk 17: the drift checker's items become `drift` issues (at most 8, scrubbed, known elements only), as the in-process drift check stores them. Drift runs only.",
+      "input": {
+        "type": "object",
+        "required": [
+          "drift"
+        ],
+        "properties": {
+          "drift": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": [
+          "ok"
+        ],
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "error": {
+            "type": "string"
+          },
+          "issues": {
+            "type": "integer"
+          }
+        }
+      },
+      "gatewayOnly": true
+    },
+    "save_target_tags": {
+      "kind": "write",
+      "description": "Chunk 17: the sorter's tags for one batch, by the batch's order (orgIds from background_context sort_batch; never shown to the model). Values outside the enums become other/unknown. targets_sort runs only.",
+      "input": {
+        "type": "object",
+        "required": [
+          "orgIds",
+          "orgs"
+        ],
+        "properties": {
+          "orgIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "orgs": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": [
+          "ok"
+        ],
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "error": {
+            "type": "string"
+          },
+          "saved": {
+            "type": "integer"
+          }
+        }
+      },
+      "gatewayOnly": true
+    },
+    "save_target_focus": {
+      "kind": "write",
+      "description": "Chunk 17: the agent's suggested focus segment and reason; the owner decides. targets_sort runs only.",
+      "input": {
+        "type": "object",
+        "required": [
+          "focus"
+        ],
+        "properties": {
+          "focus": {
+            "type": "object"
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": [
+          "ok"
+        ],
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "error": {
+            "type": "string"
+          },
+          "saved": {
+            "type": "boolean"
+          }
+        }
+      },
+      "gatewayOnly": true
+    },
+    "save_target_fit": {
+      "kind": "write",
+      "description": "Chunk 17: one organisation's fit from the web researcher (found, fitScore, note, sources), or fit null when research gave no answer (marked failed). Only an unresearched organisation in the owner's focus. targets_research runs only.",
+      "input": {
+        "type": "object",
+        "required": [
+          "orgId"
+        ],
+        "properties": {
+          "orgId": {
+            "type": "string"
+          },
+          "fit": {
+            "type": [
+              "object",
+              "null"
+            ]
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": [
+          "ok"
+        ],
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "error": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        }
+      },
+      "gatewayOnly": true
     }
   }
 }

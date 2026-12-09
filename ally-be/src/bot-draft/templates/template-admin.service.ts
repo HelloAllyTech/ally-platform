@@ -7,6 +7,7 @@ import {
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
 import { ExecutionManager } from '../../common/execution/execution-manager';
+import { sessionsEnabled } from '../../chatbot/safety/switches';
 import { READY_MADE } from '../../chatbot/lists/ready-made-lists';
 import { TEMPLATE_LISTS } from '../../chatbot/templates/template-lists';
 import {
@@ -16,14 +17,16 @@ import {
 } from '../../chatbot/templates/template-validation';
 import {
   TEMPLATE_GROUPS,
-  TEMPLATES,
   type UseCaseTemplate,
 } from '../../chatbot/templates/templates';
 import { LoggerService } from '../../logger/logger.service';
 import { AssistantTemplate } from '../entity/assistant-template.entity';
 import { PurposeId, SafetyPackId } from '../enum/bot-draft.enum';
 import { SAFETY_PACKS } from '../safety-pack/safety-packs';
-import { TemplateRegistryService } from './template-registry.service';
+import {
+  builtInTemplates,
+  TemplateRegistryService,
+} from './template-registry.service';
 
 /** Every key a manifest may carry; anything else a client sends is dropped on save. */
 const MANIFEST_KEYS = [
@@ -152,9 +155,11 @@ export class TemplateAdminService {
     for (const r of all) {
       byKey.set(r.templateKey, [...(byKey.get(r.templateKey) ?? []), r]);
     }
-    const builtIn = new Map(TEMPLATES.map((t) => [t.id, t]));
+    // The built-ins as owners are served them (SS1: the session versions and Loneliness).
+    const served = builtInTemplates();
+    const builtIn = new Map(served.map((t) => [t.id, t]));
     const keys = [
-      ...TEMPLATES.map((t) => t.id),
+      ...served.map((t) => t.id),
       ...[...byKey.keys()].filter((k) => !builtIn.has(k)),
     ];
     const templates = keys.map((key): TemplateRow => {
@@ -195,7 +200,7 @@ export class TemplateAdminService {
 
   /** One template: what's live, the open draft with its problems, and every version. */
   async get(key: string) {
-    const code = TEMPLATES.find((t) => t.id === key) ?? null;
+    const code = builtInTemplates().find((t) => t.id === key) ?? null;
     const versions = await this.rows.find({
       where: { templateKey: key },
       order: { version: 'DESC' },
@@ -266,9 +271,17 @@ export class TemplateAdminService {
         { id: PurposeId.ENQUIRIES, name: 'Takes enquiries' },
         { id: PurposeId.TRAINING, name: 'Trains a team' },
         { id: PurposeId.GUIDE, name: 'Guides people' },
+        // SS1: offered only while guided sessions are on.
+        ...(sessionsEnabled()
+          ? [{ id: PurposeId.SESSION, name: 'Runs a guided session' }]
+          : []),
         { id: PurposeId.CUSTOM, name: 'Something else' },
       ],
-      groups: TEMPLATE_GROUPS.filter((g) => g.id !== 'care_teams'),
+      // SS1 S12: Self-help sessions only while guided sessions are on.
+      groups: TEMPLATE_GROUPS.filter(
+        (g) =>
+          g.id !== 'care_teams' && (g.id !== 'sessions' || sessionsEnabled()),
+      ),
       limits: TEMPLATE_LIMITS,
       key_pattern: TEMPLATE_KEY_PATTERN.source,
     };
@@ -319,7 +332,7 @@ export class TemplateAdminService {
       // editing a built-in, or restoring one of its versions. Copying another template needs a new key.
       if (
         input.from?.key !== key &&
-        (existing.length || TEMPLATES.some((t) => t.id === key))
+        (existing.length || builtInTemplates().some((t) => t.id === key))
       ) {
         throw new ConflictException({
           errorCode: 'template_key_taken',
@@ -466,7 +479,7 @@ export class TemplateAdminService {
     });
     const found =
       live?.manifest ??
-      TEMPLATES.find((t) => t.id === key) ??
+      builtInTemplates().find((t) => t.id === key) ??
       // A staff-made template that was taken down: start again from its newest version.
       (await this.rows.find({ where: { templateKey: key } })).sort(
         (a, b) => b.version - a.version,

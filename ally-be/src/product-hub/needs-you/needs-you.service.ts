@@ -5,6 +5,7 @@ import {
   Inject,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
 import { FeatureToggleService } from 'src/authorization/service/feature-toggle.service';
@@ -14,6 +15,7 @@ import {
   type InterviewTrigger,
 } from '../interview/interview.constants';
 import { InterviewService } from '../interview/interview.service';
+import { BetDecisionService } from '../interview/bet-decision.service';
 import {
   INTERVIEW_STORE,
   type InterviewStorePort,
@@ -46,6 +48,18 @@ const words = (v: unknown, max: number): string =>
   typeof v === 'string' ? v.trim().slice(0, max) : '';
 
 const SETTLED = ['answered', 'not_sure', 'skipped'];
+
+/**
+ * The Opportunity code in an update written before updates carried `opportunityId`. ally-be
+ * writes it at the start for `choose_leader` and `leading` (`OPP-0142 "…" needs a leader…`,
+ * `You lead OPP-0142 "…"`) and after the title for `opportunity` (`… is an Opportunity: OPP-0142.`),
+ * so the code is the first one outside the quoted title. Other kinds name no Opportunity.
+ */
+export const codeFromText = (kind: string, text: string): string | null => {
+  if (!['opportunity', 'choose_leader', 'leading'].includes(kind)) return null;
+  const outside = text.replace(/"[^"]*"/g, '""');
+  return /\bOPP-\d+\b/.exec(outside)?.[0] ?? null;
+};
 
 /** The pieces view as far as passing reads it (chunk 05's view, plus `expertiseTagId`). */
 interface PieceView {
@@ -90,6 +104,8 @@ export class NeedsYouService {
     private readonly pieces: PieceStateService,
     private readonly toggles: FeatureToggleService,
     private readonly settings: ProductHubSettingsService,
+    /** "Outside the strategy bets" decisions the product owner holds (absent in older specs). */
+    @Optional() private readonly bets?: BetDecisionService,
   ) {}
 
   // ── Reads ────────────────────────────────────────────────────────────────────
@@ -112,6 +128,8 @@ export class NeedsYouService {
     const updates = await this.store.updates(userId, PASS_LIMITS.UPDATES_MAX);
     return {
       items,
+      /** Ideas whose owner says they're worth doing outside the strategy bets: I decide. */
+      betDecisions: this.bets ? await this.bets.heldBy(userId) : [],
       secondsPerCard: PASS_LIMITS.SECONDS_PER_CARD,
       updates: updates.map((u) => ({
         id: u.id,
@@ -119,6 +137,9 @@ export class NeedsYouService {
         ideaId: u.ideaId,
         questionId: u.questionId,
         actorName: u.actorName,
+        // The Opportunity it names. Rows from before the column read the code off the text.
+        opportunityId: u.opportunityId ?? null,
+        opportunityCode: u.opportunityCode ?? codeFromText(u.kind, u.text),
         text: u.text,
         unread: !u.readAt,
         createdAt: u.createdAt,
@@ -129,7 +150,8 @@ export class NeedsYouService {
 
   async count(userId: number) {
     await this.assertHub(userId);
-    return { count: await this.store.heldCount(userId) };
+    const decisions = this.bets ? await this.bets.countHeldBy(userId) : 0;
+    return { count: (await this.store.heldCount(userId)) + decisions };
   }
 
   /**
@@ -284,6 +306,22 @@ export class NeedsYouService {
     return this.settle(userId, questionId, 'skipped', null, 'skip');
   }
 
+  /**
+   * The product owner decides an "outside the strategy bets" answer: accept (it counts as the
+   * check's source) or decline (the owner is asked to name a bet). Returns Needs you as it stands.
+   */
+  async decideBet(
+    userId: number,
+    decisionId: string,
+    accept: boolean,
+    note?: unknown,
+  ) {
+    await this.assertHub(userId);
+    if (!this.bets) throw new NotFoundException(GONE);
+    await this.bets.decide(userId, decisionId, accept, note);
+    return this.list(userId);
+  }
+
   async readUpdates(userId: number) {
     await this.assertHub(userId);
     await this.store.markRead(userId);
@@ -322,7 +360,13 @@ export class NeedsYouService {
       await this.notify(card.ownerUserId, 'answered', card, userId, text);
     }
     // As an owner's answer does: a quick pass grades it and asks the next card (for the owner).
-    void this.interviews.continueFor(card.ownerUserId, card.ideaId, trigger);
+    // Chunk 09: the pass grades the piece the card was for first.
+    void this.interviews.continueFor(
+      card.ownerUserId,
+      card.ideaId,
+      trigger,
+      card.ideaPieceId,
+    );
     return this.list(userId);
   }
 

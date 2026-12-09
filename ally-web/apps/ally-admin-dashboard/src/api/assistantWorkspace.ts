@@ -44,6 +44,31 @@ export const assistantWorkspaceAPI = baseAPI.injectEndpoints({
       invalidatesTags: (_r, _e, { chatbotId }) => changed(chatbotId),
     }),
 
+    /** SS1 S11: a draft session script's problems, without saving it. */
+    checkSessionScript: builder.mutation<
+      { problems: { path: string; message: string }[] },
+      { chatbotId: string; session: unknown }
+    >({
+      query: ({ chatbotId, session }) => ({
+        url: ApiEndpoints.ASSISTANT_COPILOT.SESSION_CHECK(chatbotId),
+        method: HttpMethod.POST,
+        body: { session },
+      }),
+    }),
+
+    /** SS1 S11: an owner signs off the saved session as reviewed. */
+    signOffSession: builder.mutation<
+      { eventId: string; version: string; after: unknown; staged: boolean },
+      { chatbotId: string; version?: string }
+    >({
+      query: ({ chatbotId, version }) => ({
+        url: ApiEndpoints.ASSISTANT_COPILOT.SESSION_SIGN_OFF(chatbotId),
+        method: HttpMethod.POST,
+        body: version ? { version } : {},
+      }),
+      invalidatesTags: (_r, _e, { chatbotId }) => changed(chatbotId),
+    }),
+
     setAssistantCostLock: builder.mutation<
       { costLocked: boolean },
       { chatbotId: string; locked: boolean }
@@ -108,6 +133,8 @@ export const {
   useGetAssistantConfigQuery,
   useSaveAssistantConfigFieldMutation,
   useSetAssistantCostLockMutation,
+  useCheckSessionScriptMutation,
+  useSignOffSessionMutation,
   useGetAssistantWaitingChangesQuery,
   useApplyAssistantWaitingChangesMutation,
   useDiscardAssistantWaitingChangeMutation,

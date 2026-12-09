@@ -59,6 +59,9 @@ class BotConfig(TypedDict, total=False):
     recent_campaign: Dict[str, str]  # WA-C: {sent_on, text}, a campaign message
     key_facts: Dict[str, Any]  # Q4 G3: {facts, document_id, title}
     media_items: List[Dict[str, str]]  # MM1: {ref, kind, title, send_when}
+    # --- SS1: each only when sent
+    pinned_passages: List[Dict[str, Any]]  # always-read documents' passages
+    session: Dict[str, Any]  # the guided session's waiting step (SessionBlock)
 
 
 class RunInput(TypedDict, total=False):

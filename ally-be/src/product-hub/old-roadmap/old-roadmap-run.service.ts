@@ -47,7 +47,7 @@ import {
 /** Characters of prompt wording around the criteria and sources, for the estimate. */
 const TEMPLATE_CHARS = 2000;
 
-interface HubModel {
+export interface HubModel {
   pieces: Array<PieceDef & { criteriaSetId: string; version: number }>;
   /** typeKey → pieceKey → requirement (missing = not_used). */
   matrix: Record<string, Record<string, ProductHubRequirement>>;
@@ -60,13 +60,13 @@ interface Carried {
   byOpp: Map<string, Record<string, any>>;
 }
 
-type CriteriaVersions = Record<
+export type CriteriaVersions = Record<
   string,
   { criteriaSetId: string; version: number }
 >;
 
 /** Two runs graded against the same Settings: same criteria set per piece, same matrix. */
-function sameVersions(
+export function sameVersions(
   a: {
     criteriaVersions: CriteriaVersions | null;
     matrixVersion: number | null;

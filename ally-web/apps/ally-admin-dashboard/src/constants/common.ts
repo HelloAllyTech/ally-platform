@@ -1112,6 +1112,9 @@ export const ApiEndpoints = {
     CONFIG_FIELD: (chatbotId: string, field: string) =>
       `/v1/chatbots/${chatbotId}/copilot/config/${encodeURIComponent(field)}`,
     COST_LOCK: (chatbotId: string) => `/v1/chatbots/${chatbotId}/copilot/cost-lock`,
+    // SS1 S11: the step editor's live checks, and an owner's sign-off.
+    SESSION_CHECK: (chatbotId: string) => `/v1/chatbots/${chatbotId}/session/check`,
+    SESSION_SIGN_OFF: (chatbotId: string) => `/v1/chatbots/${chatbotId}/session/sign-off`,
     WAITING: (chatbotId: string) => `/v1/chatbots/${chatbotId}/change-history/waiting`,
     APPLY_WAITING: (chatbotId: string) => `/v1/chatbots/${chatbotId}/change-history/waiting/apply`,
     DISCARD: (chatbotId: string, eventId: string) =>
@@ -1226,6 +1229,8 @@ export const ApiEndpoints = {
     // Use-case templates (T1).
     TEMPLATES: (id: string) => `/v1/chatbots/${id}/templates`,
     TEMPLATE_ORIGIN: (id: string) => `/v1/chatbots/${id}/templates/origin`,
+    // SS1 S10: a single-session template's guided-session version.
+    TEMPLATE_UPGRADE: (id: string) => `/v1/chatbots/${id}/template-upgrade`,
     TEMPLATE: (id: string, template: string) => `/v1/chatbots/${id}/templates/${template}`,
     READY_MADE_LIST: (id: string, name: string) => `/v1/chatbots/${id}/lists/ready-made/${name}`,
     FACT_CORRECTION: (id: string, factId: string) =>
@@ -1252,6 +1257,7 @@ export const ApiEndpoints = {
     CHANGE_UNDO: (id: string, eventId: string) => `/v1/chatbots/${id}/changes/${eventId}/undo`,
     SOURCES: (id: string) => `/v1/chatbots/${id}/sources`,
     SCORECARD: (id: string) => `/v1/chatbots/${id}/scorecard`,
+    SCORECARD_SESSIONS: (id: string) => `/v1/chatbots/${id}/scorecard/sessions`,
     HOME_OVERVIEW: (id: string, range: 7 | 30 | 90) =>
       `/v1/chatbots/${id}/home/overview?range=${range}`,
     SOURCE_READ_AGAIN: (id: string, documentId: string) =>
@@ -1627,6 +1633,9 @@ export const ApiEndpoints = {
       `/v1/product-hub/old-roadmap/runs/${encodeURIComponent(runId)}/items`,
     OLD_ROADMAP_ITEM: (runId: string, itemId: string) =>
       `/v1/product-hub/old-roadmap/runs/${encodeURIComponent(runId)}/items/${encodeURIComponent(itemId)}`,
+    OLD_ROADMAP_IMPORT: "/v1/product-hub/old-roadmap/import",
+    OLD_ROADMAP_IMPORT_STOP: (refreshId: string) =>
+      `/v1/product-hub/old-roadmap/import/${encodeURIComponent(refreshId)}/stop`,
     IDEAS: "/v1/product-hub/ideas",
     IDEAS_OPTIONS: "/v1/product-hub/ideas/options",
     IDEAS_DICTATION: "/v1/product-hub/ideas/dictation",
@@ -1657,6 +1666,17 @@ export const ApiEndpoints = {
       questionId: string,
       action: "people" | "pass" | "send-back" | "answer" | "not-sure" | "skip",
     ) => `/v1/product-hub/needs-you/questions/${encodeURIComponent(questionId)}/${action}`,
+    NEEDS_YOU_BET_DECISION: (decisionId: string, action: "accept" | "decline") =>
+      `/v1/product-hub/needs-you/decisions/${encodeURIComponent(decisionId)}/${action}`,
+    // Opportunities on the Hub's Roadmap (chunk 08).
+    ROADMAP: "/v1/product-hub/roadmap",
+    OPPORTUNITY: (code: string) => `/v1/product-hub/roadmap/${encodeURIComponent(code)}`,
+    OPPORTUNITY_DOCUMENT: (code: string, pieceKey: string) =>
+      `/v1/product-hub/roadmap/${encodeURIComponent(code)}/documents/${encodeURIComponent(pieceKey)}`,
+    OPPORTUNITY_LEADER_OPTIONS: (code: string) =>
+      `/v1/product-hub/roadmap/${encodeURIComponent(code)}/leader/options`,
+    OPPORTUNITY_LEADER: (code: string) =>
+      `/v1/product-hub/roadmap/${encodeURIComponent(code)}/leader`,
   },
   HANDBOOK: {
     OVERVIEW: (slug: string) => `/v1/handbooks/${encodeURIComponent(slug)}/overview`,

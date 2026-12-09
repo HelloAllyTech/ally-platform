@@ -56,17 +56,42 @@ export interface HubNeedsYouItem {
 
 export interface HubUpdate {
   id: string;
-  kind: "passed_to_you" | "sent_back" | "answered" | "reminder" | "withdrawn";
+  kind:
+    | "passed_to_you"
+    | "sent_back"
+    | "answered"
+    | "reminder"
+    | "withdrawn"
+    // Chunk 08: your idea is an Opportunity, you lead one, you choose one's leader.
+    | "opportunity"
+    | "leading"
+    | "choose_leader";
   ideaId: string | null;
   questionId: string | null;
   actorName: string | null;
+  /** The Opportunity an opportunity/leading/choose_leader update names (null on other kinds). */
+  opportunityId?: string | null;
+  opportunityCode?: string | null;
   text: string;
   unread: boolean;
   createdAt: string;
 }
 
+/** A Strategy fit answer "worth doing outside the strategy bets", waiting on the product owner. */
+export interface HubHeldBetDecision {
+  id: string;
+  ideaId: string;
+  ideaTitle: string;
+  ownerName: string | null;
+  criterionKey: string;
+  reason: string;
+  createdAt: string;
+}
+
 export interface HubNeedsYou {
   items: HubNeedsYouItem[];
+  /** Older ally-be: absent. */
+  betDecisions?: HubHeldBetDecision[];
   secondsPerCard: number;
   updates: HubUpdate[];
   unread: number;

@@ -279,4 +279,21 @@ export interface ChatbotDecision {
    * payer. Absent when credits are off or nothing was reserved.
    */
   payer?: { accountId: string; endPersonId: string | null };
+  /**
+   * SS1 S5: a guided session's buttons for this reply (a rating's 1 to 5, a question's choices,
+   * Start again, the check-in's yes and no). Each is a tap that sends its words. Only a session
+   * assistant's reply has them; `crisis` marks the S8 follow-up on a crisis reply, the one crisis
+   * reply that carries buttons.
+   */
+  sessionChoices?: { label: string; options: string[]; crisis?: boolean };
+  /**
+   * SS1 S10: the person said yes to the one check-in. WhatsApp records their consent for it and
+   * queues the one message through the outbound engine.
+   */
+  sessionCheckIn?: {
+    sessionKey: string;
+    days: number;
+    templateName: string;
+    templateLanguage: string;
+  };
 }

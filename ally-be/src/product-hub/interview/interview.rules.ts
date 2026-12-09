@@ -2,8 +2,13 @@ import { normaliseDraftFormat } from 'src/strategy-agent/engine/strategy-formats
 import type { JudgeSource } from '../pieces/piece-grading.judge';
 import {
   HUB_OPEN_FORMAT,
+  INTERVIEW_AGENT_SPECS,
   INTERVIEW_LIMITS,
+  isInterviewAgent,
+  type InterviewAgent,
   type QuestionStatus,
+  CONFLICT_WAITING,
+  type BetDecisionStatus,
 } from './interview.constants';
 
 /**
@@ -20,6 +25,8 @@ export interface ResearchFinding {
   sourceRef: string | null;
   /** answered: research settles the check; partly: some of it. */
   outcome: 'answered' | 'partly';
+  /** Chunk 09: the idea piece it was researched for (absent on chunk 06 findings). */
+  ideaPieceId?: string;
 }
 
 export interface QuestionFacts {
@@ -35,6 +42,8 @@ export interface QuestionFacts {
   answeredByName?: string | null;
   /** Chunk 07: who holds a `passed` card now. */
   holderUserId?: number | null;
+  /** Chunk 09: the piece the card serves (every card has one; optional for older tests). */
+  ideaPieceId?: string;
 }
 
 /**
@@ -50,6 +59,10 @@ export function buildSources(input: {
   research: ResearchFinding[];
   /** The idea's owner: an answer from anyone else names them and carries who answered (07). */
   ownerUserId?: number;
+  /** Chunk 09, Strategy fit only: the Strategy Agent's statements, read-only. */
+  strategy?: StrategyStatement[];
+  /** Chunk 09: the strategy owner's answers to conflicts this idea raised. */
+  conflicts?: ConflictFacts[];
 }): JudgeSource[] {
   const out: JudgeSource[] = [
     {
@@ -99,7 +112,131 @@ export function buildSources(input: {
       sourceRef: r.sourceRef ?? r.sourceLabel,
     });
   }
+  for (const st of input.strategy ?? []) {
+    out.push({
+      id: `strategy:${st.id}`,
+      kind: 'source',
+      label: strategyLabel(st).slice(0, 200),
+      text: st.statement,
+      sourceRef: `strategy_element:${st.id}`,
+    });
+  }
+  for (const c of input.conflicts ?? []) {
+    if (c.status !== 'answered' || !c.answer) continue;
+    out.push({
+      id: `strategy_answer:${c.id}`,
+      kind: 'source',
+      label:
+        `The strategy owner's decision on "${c.statement.slice(0, 80)}"`.slice(
+          0,
+          200,
+        ),
+      text: c.answer,
+      sourceRef: c.answerId ? `strategy_answer:${c.answerId}` : undefined,
+    });
+  }
   return out;
+}
+
+// ── Chunk 09: pieces after the Opportunity case, and the Strategy Agent's model ───
+
+/** One statement of the Strategy Agent's model, as the Hub reads it (read-only). */
+export interface StrategyStatement {
+  id: string;
+  section: string;
+  status: 'unknown' | 'hypothesis' | 'decided';
+  statement: string;
+}
+
+export interface ConflictFacts {
+  id: string;
+  ideaPieceId: string;
+  criterionKey: string;
+  elementId: string;
+  statement: string;
+  status: string;
+  answer: string | null;
+  answerId?: string | null;
+}
+
+export const strategyLabel = (s: StrategyStatement): string =>
+  `Strategy · ${s.section} (${s.status})`;
+
+/** What a piece-scoped read keeps: this piece's cards and findings (chunk 06's had no piece). */
+export function cardsOf<T extends { ideaPieceId?: string }>(
+  cards: T[],
+  ideaPieceId: string,
+): T[] {
+  return cards.filter((q) => !q.ideaPieceId || q.ideaPieceId === ideaPieceId);
+}
+
+export function findingsOf(
+  research: ResearchFinding[],
+  ideaPieceId: string,
+  criterionKeys: string[],
+): ResearchFinding[] {
+  return research.filter((r) =>
+    r.ideaPieceId
+      ? r.ideaPieceId === ideaPieceId
+      : criterionKeys.includes(r.criterionKey),
+  );
+}
+
+/** Criteria a conflict holds: not asked, never met, until the strategy owner answers. */
+export function heldByConflict(
+  conflicts: ConflictFacts[],
+  ideaPieceId: string,
+): string[] {
+  return [
+    ...new Set(
+      conflicts
+        .filter(
+          (c) =>
+            c.ideaPieceId === ideaPieceId &&
+            (CONFLICT_WAITING as readonly string[]).includes(c.status),
+        )
+        .map((c) => c.criterionKey),
+    ),
+  ];
+}
+
+/** A pinned piece as the runner reads it (chunk 05's view). */
+export interface PieceTurn {
+  id: string;
+  agent: string;
+  needed: boolean | null;
+  state: 'open' | 'locked';
+  /** Required checks not met. */
+  gaps: string[];
+  /** Of those, the ones that can't be asked now (asked enough, out with someone, held). */
+  blocked: string[];
+}
+
+/** Whether a piece's interview may run: open, ours, needed, and what it builds on is locked. */
+export function isReady(pieces: PieceTurn[], p: PieceTurn): boolean {
+  if (p.state !== 'open' || !isInterviewAgent(p.agent)) return false;
+  if (p.agent !== 'idea' && p.needed !== true) return false;
+  const locked = (agent: InterviewAgent) =>
+    pieces.filter((x) => x.agent === agent).every((x) => x.state === 'locked');
+  return INTERVIEW_AGENT_SPECS[p.agent].buildsOn.every(locked);
+}
+
+/**
+ * Which piece the interview works on next (chunk 09, build 1). Code decides, in Settings' order:
+ * the Opportunity case first (the `idea` agent: always, as in chunk 06); then each needed piece
+ * whose agent this chunk runs, once every piece it builds on has locked. A piece with something
+ * askable wins over one whose every open check waits on someone; if all wait, the first open one
+ * runs (to grade new answers). Null when nothing can run.
+ */
+export function nextPiece(
+  pieces: PieceTurn[],
+  prefer?: string | null,
+): PieceTurn | null {
+  const ready = pieces.filter((p) => isReady(pieces, p));
+  const preferred = prefer ? ready.find((p) => p.id === prefer) : undefined;
+  if (preferred) return preferred;
+  const askable = ready.find((p) => p.gaps.some((k) => !p.blocked.includes(k)));
+  return askable ?? ready[0] ?? null;
 }
 
 const words = (text: string): Set<string> =>
@@ -157,6 +294,7 @@ export function checkQuestion(
   gaps: string[],
   earlier: QuestionFacts[],
   researched: string[] = [],
+  since: Record<string, Date> = {},
 ): QuestionCheck {
   const research = (input.researchCheck ?? {}) as Record<string, unknown>;
   const confirms = input.confirms === true;
@@ -174,7 +312,7 @@ export function checkQuestion(
       detail: `Open checks: ${gaps.join(', ') || 'none'}.`,
     };
   }
-  const enough = askedEnough(earlier, open);
+  const enough = askedEnough(earlier, open, since);
   const serving = open.filter((k) => !enough.includes(k));
   if (!serving.length) {
     return {
@@ -399,15 +537,23 @@ function grounded(finding: string, hit: string): number {
   return [...f].filter((w) => h.has(w)).length / f.size;
 }
 
-/** Open checks already asked ASKS_PER_CHECK times (withdrawn cards don't count). */
+/**
+ * Open checks already asked ASKS_PER_CHECK times (withdrawn cards don't count). `since` restarts
+ * the count for a check: cards asked before it don't count (the product owner declined an
+ * "outside the bets" answer, so the owner is asked afresh to name a bet).
+ */
 export function askedEnough(
   questions: QuestionFacts[],
   gaps: string[],
+  since: Record<string, Date> = {},
 ): string[] {
   return gaps.filter(
     (k) =>
       questions.filter(
-        (q) => q.status !== 'withdrawn' && q.criterionKeys.includes(k),
+        (q) =>
+          q.status !== 'withdrawn' &&
+          q.criterionKeys.includes(k) &&
+          !(since[k] && new Date(q.createdAt) < since[k]),
       ).length >= INTERVIEW_LIMITS.ASKS_PER_CHECK,
   );
 }
@@ -452,4 +598,171 @@ export function passedOut(questions: QuestionFacts[]): string[] {
         .flatMap((q) => q.criterionKeys),
     ),
   ];
+}
+
+/**
+ * A run step's `log`, as kept on `product_hub_interview_runs.steps`: enough to tell from prod data
+ * which filter emptied a bench (raw and kept candidate counts, a redraft, ranked bench size, ask
+ * refusals) without storing research activity or model call lists in full. Scalars are kept
+ * (strings cut to 200 characters); a list of small objects keeps its first five, scalars only; any
+ * other list or object becomes its length.
+ */
+export function compactStepLog(log: unknown): Record<string, unknown>[] {
+  const scalar = (v: unknown): unknown =>
+    typeof v === 'string'
+      ? v.slice(0, 200)
+      : typeof v === 'number' || typeof v === 'boolean' || v === null
+        ? v
+        : undefined;
+  const flat = (o: unknown): Record<string, unknown> => {
+    const out: Record<string, unknown> = {};
+    if (!o || typeof o !== 'object' || Array.isArray(o)) return out;
+    for (const [k, v] of Object.entries(o as Record<string, unknown>)) {
+      const s = scalar(v);
+      if (s !== undefined) out[k] = s;
+    }
+    return out;
+  };
+  return (Array.isArray(log) ? log : []).slice(0, 4).map((entry) => {
+    const out: Record<string, unknown> = {};
+    if (!entry || typeof entry !== 'object') return out;
+    for (const [k, v] of Object.entries(entry as Record<string, unknown>)) {
+      const s = scalar(v);
+      if (s !== undefined) out[k] = s;
+      else if (Array.isArray(v)) {
+        out[k] =
+          k === 'refusals' || k === 'calls'
+            ? v.slice(0, 5).map(flat)
+            : v.length;
+      }
+    }
+    return out;
+  });
+}
+
+// ── "Outside the strategy bets": the product owner decides ─────────────────────
+
+/** A decision on an "outside the bets" answer, as the rules read it. */
+export interface BetDecisionFacts {
+  id: string;
+  ideaPieceId: string;
+  criterionKey: string;
+  status: BetDecisionStatus;
+  decidedAt: Date | null;
+}
+
+/** Checks waiting on the product owner's decision: not asked again meanwhile. */
+export function heldByBetDecision(
+  decisions: BetDecisionFacts[],
+  ideaPieceId: string,
+): string[] {
+  return [
+    ...new Set(
+      decisions
+        .filter((d) => d.ideaPieceId === ideaPieceId && d.status === 'open')
+        .map((d) => d.criterionKey),
+    ),
+  ];
+}
+
+/** Per check of this piece, the last decline: asks before it no longer count (askedEnough). */
+export function declinedSince(
+  decisions: BetDecisionFacts[],
+  ideaPieceId: string,
+): Record<string, Date> {
+  const out: Record<string, Date> = {};
+  for (const d of decisions) {
+    if (d.ideaPieceId !== ideaPieceId || d.status !== 'declined') continue;
+    if (!d.decidedAt) continue;
+    const at = new Date(d.decidedAt);
+    if (!out[d.criterionKey] || out[d.criterionKey] < at)
+      out[d.criterionKey] = at;
+  }
+  return out;
+}
+
+/** A piece as the "outside the bets" rule reads it (chunk 05's view). */
+export interface BetPieceFacts {
+  id: string;
+  agent: string;
+  state: 'open' | 'locked';
+  criteria: {
+    key: string;
+    required: boolean;
+    evidenceRule: string;
+    verdict: 'met' | 'partly_met' | 'missing';
+    evidence?: {
+      id?: string;
+      kind?: string;
+      grade: string;
+      counts: boolean;
+      quote: string | null;
+      withdrawn: unknown;
+      createdAt?: Date | string;
+    }[];
+  }[];
+}
+
+export interface BetCandidate {
+  criterionKey: string;
+  /** The owner's reason: their latest met answer's quote. */
+  reason: string;
+  /** The met answer evidence a decline withdraws. */
+  answerEvidenceIds: string[];
+}
+
+/**
+ * The checks the product owner must decide, in code (rule 3): on a Strategy fit piece that is
+ * open, a required check whose rule is `answer_and_source` and which is partly met because a
+ * counting, met answer exists but no counting, met source does. Not one already waiting on the
+ * product owner or accepted, not one a strategy conflict holds, and after a decline only once the
+ * owner has answered a card on it again.
+ */
+export function outsideBetsCandidates(input: {
+  piece: BetPieceFacts;
+  decisions: BetDecisionFacts[];
+  conflictHeld: string[];
+  questions: QuestionFacts[];
+}): BetCandidate[] {
+  const { piece } = input;
+  if (piece.agent !== 'strategy' || piece.state !== 'open') return [];
+  const out: BetCandidate[] = [];
+  for (const c of piece.criteria) {
+    if (!c.required || c.evidenceRule !== 'answer_and_source') continue;
+    if (c.verdict !== 'partly_met') continue;
+    if (input.conflictHeld.includes(c.key)) continue;
+    const live = (c.evidence ?? []).filter(
+      (e) => !e.withdrawn && e.counts && e.grade === 'met',
+    );
+    const answers = live.filter((e) => e.kind === 'answer' && e.id);
+    if (!answers.length || live.some((e) => e.kind === 'source')) continue;
+    const mine = input.decisions.filter(
+      (d) => d.ideaPieceId === piece.id && d.criterionKey === c.key,
+    );
+    if (mine.some((d) => d.status === 'open' || d.status === 'accepted'))
+      continue;
+    const declined = declinedSince(input.decisions, piece.id)[c.key];
+    if (declined) {
+      const answeredSince = input.questions.some(
+        (q) =>
+          (!q.ideaPieceId || q.ideaPieceId === piece.id) &&
+          q.status === 'answered' &&
+          q.criterionKeys.includes(c.key) &&
+          !!q.answeredAt &&
+          new Date(q.answeredAt) > declined,
+      );
+      if (!answeredSince) continue;
+    }
+    const latest = [...answers].sort(
+      (a, b) =>
+        new Date(b.createdAt ?? 0).getTime() -
+        new Date(a.createdAt ?? 0).getTime(),
+    )[0];
+    out.push({
+      criterionKey: c.key,
+      reason: (latest.quote ?? '').trim(),
+      answerEvidenceIds: answers.map((e) => e.id!),
+    });
+  }
+  return out.filter((x) => x.reason);
 }

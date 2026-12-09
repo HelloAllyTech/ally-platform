@@ -24,6 +24,7 @@ import {
   useUpdateHubTagMutation,
 } from "@api/productHub";
 
+import { ComingSoonTag } from "../ComingSoon";
 import { decisionLabel, hubCopy, personName, roleLabel } from "../copy";
 import { keyFromName, runHubSave } from "./feedback";
 
@@ -121,7 +122,7 @@ const DecisionsSection: React.FC<{
     <section aria-label={p.decisionsTitle} className="border border-border-light bg-white">
       <div className="px-5 py-4">
         <h2 className="m-0 text-xl font-medium">{p.decisionsTitle}</h2>
-        <p className="m-0 mt-1 text-sm text-typography-700">{p.decisionsIntro}</p>
+        <p className="m-0 mt-1 text-[14px] text-typography-700">{p.decisionsIntro}</p>
       </div>
       {row(
         p.ownerPicksLeaders,
@@ -187,7 +188,7 @@ const DecisionsSection: React.FC<{
         </Select>,
       )}
       <div className="overflow-x-auto border-t border-border-light">
-        <table className="w-full min-w-[640px] border-collapse text-sm">
+        <table className="w-full min-w-[640px] border-collapse text-[14px]">
           <thead>
             <tr className="bg-gray-200 text-left">
               <th className="px-5 py-2.5 font-semibold">{p.decisionColumns.decision}</th>
@@ -356,7 +357,7 @@ const PersonDialog: React.FC<{
           </Select>
         )}
         <fieldset className="flex flex-col gap-3">
-          <legend className="mb-2 text-sm font-medium">{p.columns.expertise}</legend>
+          <legend className="mb-2 text-[14px] font-medium">{p.columns.expertise}</legend>
           {tags.map(tag => (
             <div key={tag.id} className="flex flex-col gap-1">
               <Checkbox
@@ -464,7 +465,7 @@ const ExpertiseSection: React.FC<{
       <div className="flex flex-wrap items-center gap-3 px-5 py-4">
         <div className="min-w-0 flex-auto">
           <h2 className="m-0 text-xl font-medium">{p.expertiseTitle}</h2>
-          <p className="m-0 mt-1 text-sm text-typography-700">{p.expertiseIntro}</p>
+          <p className="m-0 mt-1 text-[14px] text-typography-700">{p.expertiseIntro}</p>
         </div>
         {!readOnly && (
           <div className="flex flex-wrap gap-2">
@@ -488,12 +489,16 @@ const ExpertiseSection: React.FC<{
         {active.map(tag => chip(tag.id, tag.name, tag.people.length))}
       </div>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[680px] border-collapse text-sm">
+        <table className="w-full min-w-[680px] border-collapse text-[14px]">
           <thead>
             <tr className="bg-gray-200 text-left">
               <th className="px-5 py-2.5 font-semibold">{p.columns.person}</th>
               <th className="px-3 py-2.5 font-semibold">{p.columns.expertise}</th>
               <th className="px-3 py-2.5 font-semibold">{p.columns.areas}</th>
+              <th className="whitespace-nowrap px-3 py-2.5 font-semibold">
+                {p.columns.openQuestions}
+              </th>
+              <th className="whitespace-nowrap px-3 py-2.5 font-semibold">{p.columns.leading}</th>
               {!readOnly && (
                 <th className="px-3 py-2.5 pr-5">
                   <span className="sr-only">{p.edit}</span>
@@ -504,7 +509,7 @@ const ExpertiseSection: React.FC<{
           <tbody>
             {shown.length === 0 && (
               <tr className="border-t border-border-light">
-                <td colSpan={4} className="px-5 py-4 text-typography-700">
+                <td colSpan={6} className="px-5 py-4 text-typography-700">
                   {filterTag ? p.noPeopleForTag(filterTag.name) : p.noPeople}
                 </td>
               </tr>
@@ -527,6 +532,13 @@ const ExpertiseSection: React.FC<{
                   </td>
                   <td className="max-w-[220px] overflow-hidden text-ellipsis whitespace-nowrap px-3 py-3 text-typography-700">
                     {areas.length ? areas.join(", ") : p.everyArea}
+                  </td>
+                  {/* No per-person counts from ally-be yet: the tag sits where each number goes. */}
+                  <td className="px-3 py-3" aria-disabled>
+                    <ComingSoonTag />
+                  </td>
+                  <td className="px-3 py-3" aria-disabled>
+                    <ComingSoonTag />
                   </td>
                   {!readOnly && (
                     <td className="whitespace-nowrap px-3 py-2 pr-5 text-right">

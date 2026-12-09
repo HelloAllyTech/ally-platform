@@ -5,6 +5,7 @@ import {
 import type { AssistantTemplate } from '../entity/assistant-template.entity';
 import { TemplateAdminService } from '../templates/template-admin.service';
 import {
+  builtInTemplates,
   mergeTemplates,
   TemplateRegistryService,
 } from '../templates/template-registry.service';
@@ -84,7 +85,7 @@ describe('TemplateAdminService', () => {
     const { admin } = build();
     await admin.createDraft({ key: 'dental', name: 'Dental' });
     const { templates } = await admin.list();
-    expect(templates).toHaveLength(TEMPLATES.length + 1);
+    expect(templates).toHaveLength(builtInTemplates().length + 1);
     const clinic = templates.find((t) => t.key === 'clinic')!;
     expect(clinic).toMatchObject({
       origin: 'built_in',
@@ -159,7 +160,7 @@ describe('TemplateAdminService', () => {
     expect(live.template.one_liner).toBe('Books visits at our two clinics.');
     // Same position as the built-in, not appended.
     expect((await registry.all()).findIndex((t) => t.id === 'clinic')).toBe(
-      TEMPLATES.findIndex((t) => t.id === 'clinic'),
+      builtInTemplates().findIndex((t) => t.id === 'clinic'),
     );
   });
 
@@ -202,12 +203,12 @@ describe('TemplateAdminService', () => {
     });
     await admin.publish('dental_clinic');
     expect((await registry.all()).map((t) => t.id)).toEqual([
-      ...TEMPLATES.map((t) => t.id),
+      ...builtInTemplates().map((t) => t.id),
       'dental_clinic',
     ]);
     await admin.unpublish('dental_clinic');
     expect((await registry.all()).map((t) => t.id)).toEqual(
-      TEMPLATES.map((t) => t.id),
+      builtInTemplates().map((t) => t.id),
     );
   });
 
@@ -314,9 +315,18 @@ describe('TemplateAdminService', () => {
       expect.arrayContaining(['services', 'appointments']),
     );
     expect(meta.packs.map((p) => p.id)).toContain('mental_health');
-    expect(meta.purposes).toHaveLength(5);
+    // SS1: guided sessions are live, so the Session purpose and the Self-help sessions group show.
+    expect(meta.purposes.map((p) => p.id)).toEqual([
+      'answer',
+      'enquiries',
+      'training',
+      'guide',
+      'session',
+      'custom',
+    ]);
     expect(meta.groups.map((g) => g.id)).toEqual([
       'organisations',
+      'sessions',
       'businesses',
     ]);
   });
@@ -354,7 +364,7 @@ describe('TemplateRegistryService', () => {
       .mockRejectedValueOnce(new Error('db down'))
       .mockResolvedValue([]);
     const registry = new TemplateRegistryService({ find } as never);
-    expect(await registry.all()).toHaveLength(TEMPLATES.length);
+    expect(await registry.all()).toHaveLength(builtInTemplates().length);
     expect(find).toHaveBeenCalledTimes(1);
     registry.invalidate();
     await registry.all();

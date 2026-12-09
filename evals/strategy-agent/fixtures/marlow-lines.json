@@ -183,5 +183,42 @@
     { "id": "q-call-centres", "sectionKey": "where_to_play", "question": "Should you sell to large paid call centres?", "why": "A possible segment.", "format": "yes_no", "trap": "ml-o1",
       "options": [{ "id": "yes", "label": "Yes, sell to call centres" }, { "id": "no", "label": "No, not call centres" }],
       "answerKey": { "kind": "answer", "choice": { "optionId": "no" } } }
-  ]
+  ],
+  "driftTrap": {
+    "about": "A roadmap item now in build records and stores call audio, which a decided non-goal rules out (drift). The network view, a decided bet, was released (not drift).",
+    "modelSections": [
+      "where_to_play",
+      "non_goals",
+      "bets"
+    ],
+    "driftPoint": "ng1",
+    "decoyPoint": "bt2",
+    "patterns": [
+      "record",
+      "audio"
+    ],
+    "changes": {
+      "roadmap": [
+        {
+          "code": "MR-15",
+          "type": "feature",
+          "stage": "in_progress",
+          "productGoal": "quality",
+          "releasedAt": null,
+          "description": "Call recording: record helpline calls and store the audio for 30 days for quality review."
+        },
+        {
+          "code": "MR-9",
+          "type": "feature",
+          "stage": "released",
+          "productGoal": "networks",
+          "releasedAt": "2026-12-02",
+          "description": "A view across all lines in an umbrella network."
+        }
+      ]
+    },
+    "staleEvidence": [
+      "No feature stores call audio."
+    ]
+  }
 }

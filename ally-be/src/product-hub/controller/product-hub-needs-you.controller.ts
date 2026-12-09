@@ -22,6 +22,7 @@ import {
   ProductHubNotSureDto,
 } from '../dto/product-hub-interview.dto';
 import {
+  ProductHubBetDecisionDto,
   ProductHubPassDto,
   ProductHubSendBackDto,
 } from '../dto/product-hub-needs-you.dto';
@@ -123,6 +124,34 @@ export class ProductHubNeedsYouController {
     @Req() req: AuthedRequest,
   ) {
     return this.needsYou.notSure(req.user.id, questionId, dto.note);
+  }
+
+  @Post('decisions/:decisionId/accept')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      'Product owner: accept an idea as worth doing outside the strategy bets',
+  })
+  acceptBet(
+    @Param('decisionId', ParseUUIDPipe) decisionId: string,
+    @Body() dto: ProductHubBetDecisionDto,
+    @Req() req: AuthedRequest,
+  ) {
+    return this.needsYou.decideBet(req.user.id, decisionId, true, dto.note);
+  }
+
+  @Post('decisions/:decisionId/decline')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      'Product owner: decline it as outside the strategy bets (the owner is asked to name a bet)',
+  })
+  declineBet(
+    @Param('decisionId', ParseUUIDPipe) decisionId: string,
+    @Body() dto: ProductHubBetDecisionDto,
+    @Req() req: AuthedRequest,
+  ) {
+    return this.needsYou.decideBet(req.user.id, decisionId, false, dto.note);
   }
 
   @Post('questions/:questionId/skip')

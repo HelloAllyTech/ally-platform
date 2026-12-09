@@ -71,6 +71,28 @@ beforeEach(() => {
   api.other.fn.mockReset();
 });
 
+describe("Hub Settings: tabs as the canvas draws them", () => {
+  it("shows Agents and Budget after Types, disabled and marked Coming soon", () => {
+    open("people");
+    const nav = screen.getByRole("navigation");
+    expect(nav.textContent).toBe(
+      "People & decisionsPieces & criteriaTypesAgents Coming soonBudget Coming soonOld Roadmap",
+    );
+    expect(within(nav).getAllByRole("link")).toHaveLength(4);
+    expect(within(nav).getAllByTestId("coming-soon")).toHaveLength(2);
+  });
+
+  it("draws the People table's Open questions and Leading columns, with no made-up counts", () => {
+    open("people");
+    expect(screen.getByRole("columnheader", { name: "Open questions" })).toBeTruthy();
+    expect(screen.getByRole("columnheader", { name: "Leading" })).toBeTruthy();
+    const rows = screen
+      .getAllByRole("row")
+      .filter(r => r.querySelector("[aria-disabled] [data-testid=coming-soon]"));
+    expect(rows.length).toBeGreaterThan(0);
+  });
+});
+
 describe("Hub Settings: read-only mode", () => {
   it.each(["people", "criteria", "types"])(
     "says why in one line and offers no edit on %s",

@@ -1,0 +1,37 @@
+[
+  {
+    "key": "user_story",
+    "label": "Has a user story",
+    "check": "Says who wants what and why, as a story someone on the team would recognise.",
+    "required": true,
+    "evidenceRule": "answer"
+  },
+  {
+    "key": "acceptance_criteria",
+    "label": "Acceptance criteria are testable",
+    "check": "Each says what a person does and what they see, so someone could check it without asking.",
+    "required": true,
+    "evidenceRule": "answer"
+  },
+  {
+    "key": "non_goals",
+    "label": "Names its non-goals",
+    "check": "Says what this deliberately won't do, so the scope can't creep.",
+    "required": true,
+    "evidenceRule": "answer"
+  },
+  {
+    "key": "success_measure",
+    "label": "Says how success is measured",
+    "check": "Names the measure, where it is read, and the direction that counts as success.",
+    "required": true,
+    "evidenceRule": "answer"
+  },
+  {
+    "key": "independent_evidence",
+    "label": "Backed by at least 2 independent sources",
+    "check": "The need is shown by at least two sources that don't depend on each other.",
+    "required": true,
+    "evidenceRule": "two_sources"
+  }
+]

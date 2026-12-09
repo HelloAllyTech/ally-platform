@@ -1354,6 +1354,9 @@ export class BotPagePublicService {
         Boolean(decision.blocked) ||
         Boolean(decision.off),
       answered: decision.handledBy === WaHandledBy.RAG,
+      ...(decision.sessionChoices
+        ? { sessionChoices: decision.sessionChoices }
+        : {}),
       starters: available.settings.suggestedQuestions ?? [],
       asked: (await this.conversations.recentHistory(conversation.id))
         .filter((m) => m.role === 'user')

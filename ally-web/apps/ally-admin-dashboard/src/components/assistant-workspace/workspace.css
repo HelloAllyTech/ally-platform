@@ -419,3 +419,72 @@
   background: var(--ally-layer, #f4f4f4);
   font: 400 14px/1.4 var(--ally-font-ui);
 }
+
+/* SS1 S11: the guided session's step editor, with its preview beside it on a wide form. */
+.ally-ws__session {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+@media (min-width: 1100px) {
+  .ally-ws__session {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+}
+.ally-ws__session-edit,
+.ally-ws__session-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.ally-ws__steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ally-ws__step {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  border: 1px solid var(--ally-line);
+  border-radius: var(--ally-radius-sm);
+}
+.ally-ws__step.is-invalid {
+  border-color: var(--ally-danger, #b42318);
+}
+.ally-ws__inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.ally-ws__session-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-self: start;
+  padding: 12px;
+  border-radius: var(--ally-radius-sm);
+  background: var(--ally-accent-soft);
+}
+.ally-ws__bubble {
+  padding: 8px 12px;
+  border-radius: var(--ally-radius-sm);
+  background: var(--ally-surface, #fff);
+  white-space: pre-wrap;
+}
+.ally-ws__bubble p {
+  margin: 0;
+}
+.ally-ws__bubble-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}

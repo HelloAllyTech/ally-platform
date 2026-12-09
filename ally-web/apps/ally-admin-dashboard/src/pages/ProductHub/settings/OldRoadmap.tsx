@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 
+import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
 import { Button, InlineLoading } from "@ally-ui-mono/ui-shared";
@@ -9,16 +10,23 @@ import {
   type OldRoadmapItemDetail,
   type OldRoadmapLanding,
   type OldRoadmapListItem,
+  type OldRoadmapImportState,
   type OldRoadmapPiece,
   type OldRoadmapRunSummary,
+  useGetOldRoadmapImportQuery,
   useGetOldRoadmapItemQuery,
   useGetOldRoadmapItemsQuery,
   useGetOldRoadmapRunQuery,
   useGetOldRoadmapRunsQuery,
   useReviewOldRoadmapItemMutation,
+  useStartOldRoadmapImportMutation,
   useStartOldRoadmapRunMutation,
+  useStopOldRoadmapImportMutation,
   useStopOldRoadmapRunMutation,
 } from "@api/productHubOldRoadmap";
+import { FeatureToggleKey, Permissions, ROUTES } from "@constants";
+import { useRoadmapAccess } from "@pages/Roadmap/hooks/useRoadmapAccess";
+import { hasFeature, hasPermissions } from "@utils";
 
 import {
   oldPlanStageLabel,
@@ -27,6 +35,7 @@ import {
   personName,
   shortDate,
   usd,
+  usdSmall,
 } from "../copy";
 
 /** How often a running check is re-read. Owner-only screen, one small read each. */
@@ -147,7 +156,7 @@ const PieceSection: React.FC<{ piece: OldRoadmapPiece }> = ({ piece }) => {
             <li key={criterion.key} className="flex gap-2.5 border-t border-border-light py-2.5">
               <VerdictMark verdict={criterion.verdict} />
               <div className="min-w-0 flex-auto">
-                <div className="text-sm">{criterion.label}</div>
+                <div className="text-[14px]">{criterion.label}</div>
                 {/* One line in the list; the full text is a hover away. */}
                 <div className="truncate text-xs text-typography-700" title={detail}>
                   {detail}
@@ -191,7 +200,7 @@ const ItemDetail: React.FC<{ runId: string; itemId: string }> = ({ runId, itemId
   if (isError || !item) {
     return (
       <div role="alert" className="flex flex-col items-start gap-3">
-        <p className="m-0 text-sm">{c.itemLoadFailed}</p>
+        <p className="m-0 text-[14px]">{c.itemLoadFailed}</p>
         <Button kind="tertiary" size="sm" onClick={() => refetch()}>
           {c.retry}
         </Button>
@@ -232,7 +241,7 @@ const ItemDetail: React.FC<{ runId: string; itemId: string }> = ({ runId, itemId
         <h3 className="m-0 mt-1 text-xl font-medium">{item.title}</h3>
       </div>
 
-      <div className="flex flex-wrap items-center gap-3 bg-[#f4f4f4] px-3 py-2.5 text-sm">
+      <div className="flex flex-wrap items-center gap-3 bg-[#f4f4f4] px-3 py-2.5 text-[14px]">
         <div className="min-w-0 flex-[1_1_240px]">
           <div>{c.landsSentence[item.effectiveLanding](owner)}</div>
           <div className="text-xs text-typography-700">
@@ -246,7 +255,7 @@ const ItemDetail: React.FC<{ runId: string; itemId: string }> = ({ runId, itemId
             value={item.overrideLanding ?? ""}
             disabled={saving}
             onChange={e => save({ landsAs: (e.target.value || null) as OldRoadmapLanding | null })}
-            className="min-h-9 border border-[#c6c6c6] bg-white px-3 text-sm"
+            className="min-h-9 border border-[#c6c6c6] bg-white px-3 text-[14px]"
           >
             <option value="">{c.landsAsAuto(c.landing[item.landing])}</option>
             {OLD_ROADMAP_LANDINGS.filter(l => l !== item.landing).map(l => (
@@ -265,7 +274,7 @@ const ItemDetail: React.FC<{ runId: string; itemId: string }> = ({ runId, itemId
       )}
 
       {item.skipReason && !item.graded ? (
-        <p className="m-0 text-sm text-typography-700">{c.skipped[item.skipReason]}</p>
+        <p className="m-0 text-[14px] text-typography-700">{c.skipped[item.skipReason]}</p>
       ) : (
         item.pieces.map(piece => <PieceSection key={piece.key} piece={piece} />)
       )}
@@ -278,13 +287,13 @@ const ItemDetail: React.FC<{ runId: string; itemId: string }> = ({ runId, itemId
 
       <div className="flex flex-wrap items-center gap-4">
         {item.looksRight ? (
-          <span className="flex items-center gap-2 text-sm text-[#198038]">
+          <span className="flex items-center gap-2 text-[14px] text-[#198038]">
             {c.looksRightDone}
             <button
               type="button"
               disabled={saving}
               onClick={() => save({ looksRight: false })}
-              className="min-h-10 text-sm text-[#0f62fe]"
+              className="min-h-10 text-[14px] text-[#0f62fe]"
             >
               {c.undoLooksRight}
             </button>
@@ -294,19 +303,19 @@ const ItemDetail: React.FC<{ runId: string; itemId: string }> = ({ runId, itemId
             type="button"
             disabled={saving}
             onClick={() => save({ looksRight: true })}
-            className="min-h-10 text-sm text-[#0f62fe]"
+            className="min-h-10 text-[14px] text-[#0f62fe]"
           >
             {c.looksRight}
           </button>
         )}
         {item.leftOut ? (
-          <span className="flex items-center gap-2 text-sm text-typography-700">
+          <span className="flex items-center gap-2 text-[14px] text-typography-700">
             {c.leftOut}
             <button
               type="button"
               disabled={saving}
               onClick={() => save({ leftOut: false })}
-              className="min-h-10 text-sm text-[#0f62fe]"
+              className="min-h-10 text-[14px] text-[#0f62fe]"
             >
               {c.putBack}
             </button>
@@ -316,7 +325,7 @@ const ItemDetail: React.FC<{ runId: string; itemId: string }> = ({ runId, itemId
             type="button"
             disabled={saving}
             onClick={() => save({ leftOut: true })}
-            className="min-h-10 text-sm text-typography-700"
+            className="min-h-10 text-[14px] text-typography-700"
           >
             {c.leaveOut}
           </button>
@@ -352,7 +361,7 @@ const RunHeader: React.FC<{ run: OldRoadmapRunSummary }> = ({ run }) => {
     <div
       role="status"
       data-testid="old-roadmap-run"
-      className="flex flex-wrap items-center gap-3 border border-border-light bg-white px-4 py-3 text-sm"
+      className="flex flex-wrap items-center gap-3 border border-border-light bg-white px-4 py-3 text-[14px]"
     >
       <div className="min-w-0 flex-[1_1_320px]">
         <div className="font-medium">
@@ -400,7 +409,7 @@ const RunHeader: React.FC<{ run: OldRoadmapRunSummary }> = ({ run }) => {
   );
 };
 
-const RunView: React.FC<{ runId: string }> = ({ runId }) => {
+const RunView: React.FC<{ runId: string; bring?: React.ReactNode }> = ({ runId, bring }) => {
   const [filter, setFilter] = useState<OldRoadmapLanding | null>(null);
   const [offset, setOffset] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
@@ -431,7 +440,7 @@ const RunView: React.FC<{ runId: string }> = ({ runId }) => {
         role="alert"
         className="flex flex-col items-start gap-3 border border-border-light bg-white p-6"
       >
-        <p className="m-0 text-sm">{c.loadFailed}</p>
+        <p className="m-0 text-[14px]">{c.loadFailed}</p>
         <Button kind="tertiary" size="sm" onClick={() => refetch()}>
           {c.retry}
         </Button>
@@ -520,7 +529,7 @@ const RunView: React.FC<{ runId: string }> = ({ runId }) => {
                   >
                     <span className="flex w-full items-center gap-2">
                       <span
-                        className={`min-w-0 flex-auto truncate text-sm ${current ? "font-medium" : ""}`}
+                        className={`min-w-0 flex-auto truncate text-[14px] ${current ? "font-medium" : ""}`}
                       >
                         {item.title}
                       </span>
@@ -534,7 +543,7 @@ const RunView: React.FC<{ runId: string }> = ({ runId }) => {
             })}
           </ul>
           {page && page.items.length === 0 && (
-            <p className="m-0 border-t border-border-light px-4 py-3 text-sm text-typography-700">
+            <p className="m-0 border-t border-border-light px-4 py-3 text-[14px] text-typography-700">
               {c.listEmpty}
             </p>
           )}
@@ -565,7 +574,7 @@ const RunView: React.FC<{ runId: string }> = ({ runId }) => {
         {itemId ? (
           <ItemDetail key={itemId} runId={runId} itemId={itemId} />
         ) : (
-          <p className="m-0 flex-[999_1_420px] p-5 text-sm text-typography-700">{c.pick}</p>
+          <p className="m-0 flex-[999_1_420px] p-5 text-[14px] text-typography-700">{c.pick}</p>
         )}
       </div>
 
@@ -576,23 +585,115 @@ const RunView: React.FC<{ runId: string }> = ({ runId }) => {
             {c.bringOverHint(usd(run.costUsd), run.itemCount)}
           </div>
         </div>
-        <div className="flex flex-col items-end gap-1">
-          <Button kind="primary" disabled aria-describedby="old-roadmap-bring-later">
-            {c.bringOverButton}
-          </Button>
-          <span id="old-roadmap-bring-later" className="text-xs text-typography-700">
-            {c.bringOverLater}
-          </span>
-        </div>
+        {bring}
       </div>
     </>
+  );
+};
+
+/** Items processed so far in a refresh: every outcome except the closing pass. */
+const processed = (n: OldRoadmapImportState["latest"]) =>
+  n
+    ? n.counts.added +
+      n.counts.updated +
+      n.counts.unchanged +
+      n.counts.kept +
+      n.counts.leftOut +
+      n.counts.failed
+    : 0;
+
+/**
+ * The copy into the Hub (chunk 10a): bring the old Roadmap over once, then refresh it. One-way and
+ * quiet; the old Roadmap is only read. Shows when it last ran and what changed.
+ */
+const ImportPanel: React.FC<{
+  state: OldRoadmapImportState;
+  onStart: () => void;
+  starting: boolean;
+}> = ({ state, onStart, starting }) => {
+  const k = c.copy;
+  const [stop, { isLoading: stopping }] = useStopOldRoadmapImportMutation();
+  const latest = state.latest;
+  const running = latest?.status === "running";
+  const onStop = async () => {
+    if (!latest) return;
+    try {
+      await stop(latest.id).unwrap();
+    } catch (error) {
+      toast.error(hubErrorMessage(error, c.reviewFailed));
+    }
+  };
+  const when = shortDate(state.lastRefreshedAt);
+  const counts = latest?.counts;
+  const extras = counts
+    ? [
+        counts.reused ? k.reused(counts.reused) : null,
+        counts.kept ? k.kept(counts.kept) : null,
+        counts.leftOut ? k.leftOut(counts.leftOut) : null,
+        counts.notReached ? k.notReached(counts.notReached) : null,
+        counts.failed ? k.failed(counts.failed) : null,
+      ].filter((x): x is string => !!x)
+    : [];
+
+  return (
+    <section
+      aria-label={k.title}
+      data-testid="old-roadmap-import"
+      className="flex flex-col gap-3 border border-border-light bg-white px-5 py-4"
+    >
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="min-w-0 flex-[999_1_360px]">
+          <h3 className="m-0 text-[15px] font-medium">
+            {state.imported ? k.inHub(state.imported) : k.notYet}
+          </h3>
+          <p className="m-0 text-[13px] text-typography-700">
+            {running
+              ? k.running(processed(latest), latest?.itemCount ?? 0)
+              : when
+                ? `${k.lastRefreshed(when)}${latest ? ` · ${k.status[latest.status] ?? latest.status}` : ""}`
+                : k.notYetBody}
+          </p>
+        </div>
+        {running ? (
+          <Button kind="secondary" size="md" onClick={onStop} disabled={stopping}>
+            {k.stop}
+          </Button>
+        ) : (
+          <Button kind="primary" size="md" onClick={onStart} disabled={starting}>
+            {state.imported ? k.refresh : k.bring}
+          </Button>
+        )}
+      </div>
+      {counts && (
+        <dl
+          className="m-0 flex flex-wrap gap-x-6 gap-y-1 text-[14px]"
+          data-testid="old-roadmap-import-counts"
+        >
+          {(["added", "updated", "closed", "regraded"] as const).map(key => (
+            <div key={key} className="flex gap-1">
+              <dt className="text-typography-700">{k.counts[key]}</dt>
+              <dd className="m-0 font-medium">{counts[key]}</dd>
+            </div>
+          ))}
+          <div className="flex gap-1">
+            <dt className="text-typography-700">{k.counts.cost}</dt>
+            <dd className="m-0 font-medium">{usdSmall(latest?.costUsd ?? 0)}</dd>
+          </div>
+        </dl>
+      )}
+      {extras.length > 0 && <p className="m-0 text-xs text-typography-700">{extras.join(" · ")}</p>}
+      <p className="m-0 text-xs text-typography-700">
+        {k.oneWay} {state.dailyRefresh ? k.daily : k.manualOnly} {k.limit(usd(state.capUsd))}
+      </p>
+    </section>
   );
 };
 
 /**
  * Settings › Old Roadmap (chunk 03; design board "OldRoadmap"): start a dry run by hand, watch it,
  * and review how each old Roadmap item would come across. Reads and reviews only the dry run's own
- * records; nothing on the old Roadmap changes, and "Bring them over" waits for the cut-over.
+ * records; nothing on the old Roadmap changes. "Bring them over" (chunk 10a) copies the items into
+ * the Hub, one-way, and Refresh brings later changes across.
  * Every route needs Settings access, so someone without it sees one line and nothing is read.
  */
 export const OldRoadmap: React.FC<{ canEdit: boolean; cap?: number }> = ({ canEdit, cap = 10 }) => {
@@ -605,6 +706,26 @@ export const OldRoadmap: React.FC<{ canEdit: boolean; cap?: number }> = ({ canEd
     skip: !canEdit,
   });
   const [start, { isLoading: starting }] = useStartOldRoadmapRunMutation();
+  // The copy into the Hub. Polled only while a refresh runs.
+  const importQuery = useGetOldRoadmapImportQuery(undefined, { skip: !canEdit });
+  const importRunning = importQuery.data?.latest?.status === "running";
+  const importState = useGetOldRoadmapImportQuery(undefined, {
+    skip: !canEdit,
+    pollingInterval: importRunning ? POLL_MS : 0,
+  }).data;
+  const [startImport, { isLoading: importing }] = useStartOldRoadmapImportMutation();
+  const onImport = async () => {
+    try {
+      await startImport().unwrap();
+    } catch (error) {
+      toast.error(hubErrorMessage(error, c.copy.startFailed));
+    }
+  };
+  const { permissions, features } = useRoadmapAccess();
+  // Offer the old Roadmap only to someone who can open it.
+  const canOpenOld =
+    hasPermissions(permissions, [Permissions.VIEW_PRODUCT_ROADMAP]) &&
+    hasFeature(features, FeatureToggleKey.PRODUCT_ROADMAP);
 
   const onStart = async () => {
     try {
@@ -617,7 +738,7 @@ export const OldRoadmap: React.FC<{ canEdit: boolean; cap?: number }> = ({ canEd
   let body: React.ReactNode;
   if (!canEdit) {
     body = (
-      <p className="m-0 text-sm text-typography-700" data-testid="old-roadmap-editors-only">
+      <p className="m-0 text-[14px] text-typography-700" data-testid="old-roadmap-editors-only">
         {c.editorsOnly}
       </p>
     );
@@ -629,7 +750,7 @@ export const OldRoadmap: React.FC<{ canEdit: boolean; cap?: number }> = ({ canEd
         role="alert"
         className="flex flex-col items-start gap-3 border border-border-light bg-white p-6"
       >
-        <p className="m-0 text-sm">{c.loadFailed}</p>
+        <p className="m-0 text-[14px]">{c.loadFailed}</p>
         <Button kind="tertiary" size="sm" onClick={() => refetch()}>
           {c.retry}
         </Button>
@@ -639,14 +760,22 @@ export const OldRoadmap: React.FC<{ canEdit: boolean; cap?: number }> = ({ canEd
     body = (
       <section className="flex flex-col items-start gap-3 border border-border-light bg-white p-6">
         <h3 className="m-0 text-base font-medium">{c.empty.title}</h3>
-        <p className="m-0 max-w-[60ch] text-sm text-typography-700">{c.empty.body(cap)}</p>
+        <p className="m-0 max-w-[60ch] text-[14px] text-typography-700">{c.empty.body(cap)}</p>
         <Button kind="primary" size="md" onClick={onStart} disabled={starting}>
           {starting ? c.starting : c.start}
         </Button>
       </section>
     );
   } else {
-    body = <RunView key={runs[0].id} runId={runs[0].id} />;
+    // Before the first copy, the dry run's own bar carries "Bring them over"; after, the panel's
+    // Refresh does.
+    const firstBring =
+      importState && !importState.imported && importState.latest?.status !== "running" ? (
+        <Button kind="primary" onClick={onImport} disabled={importing}>
+          {c.bringOverButton}
+        </Button>
+      ) : null;
+    body = <RunView key={runs[0].id} runId={runs[0].id} bring={firstBring} />;
   }
 
   return (
@@ -654,8 +783,16 @@ export const OldRoadmap: React.FC<{ canEdit: boolean; cap?: number }> = ({ canEd
       <div className="flex flex-wrap items-center gap-3">
         <h2 className="m-0 flex-auto text-xl font-medium">{c.title}</h2>
         <Tag className="bg-[#fcf4d6] text-[#684e00]">{c.dryRun}</Tag>
+        {canOpenOld && (
+          <Link to={ROUTES.ROADMAP} className="text-[14px] text-primary-500">
+            {c.openOld}
+          </Link>
+        )}
       </div>
-      <p className="m-0 text-sm leading-normal text-typography-700">{c.intro}</p>
+      <p className="m-0 text-[14px] leading-normal text-typography-700">{c.intro}</p>
+      {canEdit && importState && (
+        <ImportPanel state={importState} onStart={onImport} starting={importing} />
+      )}
       {body}
     </section>
   );

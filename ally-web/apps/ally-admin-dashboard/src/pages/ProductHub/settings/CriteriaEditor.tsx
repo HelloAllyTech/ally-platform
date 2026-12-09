@@ -234,7 +234,7 @@ export const CriteriaEditor: React.FC<{
   return (
     <div className="flex flex-col gap-3" data-testid="hub-criteria-editor">
       <div className="overflow-x-auto border border-border-light">
-        <table className="w-full min-w-[620px] border-collapse text-sm">
+        <table className="w-full min-w-[620px] border-collapse text-[14px]">
           <thead>
             <tr className="bg-gray-200 text-left">
               <th className="px-3 py-2.5 font-semibold">{c.columns.check}</th>
@@ -313,11 +313,11 @@ export const CriteriaEditor: React.FC<{
           aria-label={c.unsaved}
           className="flex flex-col gap-3 border border-[#0f62fe] bg-[#edf5ff] p-4"
         >
-          <p className="m-0 text-sm font-medium">{c.unsaved}</p>
-          <p className="m-0 text-sm" data-testid="hub-criteria-version-note">
+          <p className="m-0 text-[14px] font-medium">{c.unsaved}</p>
+          <p className="m-0 text-[14px]" data-testid="hub-criteria-version-note">
             {c.keepVersionNote}
           </p>
-          {!hasRequired && <p className="m-0 text-sm text-danger">{c.needsRequired}</p>}
+          {!hasRequired && <p className="m-0 text-[14px] text-danger">{c.needsRequired}</p>}
           <div className="flex flex-wrap gap-2">
             <Button
               kind="primary"

@@ -12,6 +12,11 @@ from fastapi import APIRouter, HTTPException, status
 from langgraph.graph.state import CompiledStateGraph
 
 from app.core.agent_runtime import checkpointer as runtime_checkpointer
+from app.core.strategy_agent.background import BUILDERS as BACKGROUND_BUILDERS
+from app.core.strategy_agent.background import (
+    RECURSION_LIMIT as BACKGROUND_RECURSION_LIMIT,
+)
+from app.core.strategy_agent.background import BackgroundContext, BackgroundRunRequest
 from app.core.strategy_agent.deep_pass import build_deep_pass_graph
 from app.core.strategy_agent.fast_pass import build_fast_pass_graph
 from app.core.strategy_agent.runner import run_strategy
@@ -31,9 +36,13 @@ def _graph(kind: str) -> CompiledStateGraph:
     if saver is not _graph_saver:
         _graphs.clear()
         _graph_saver = saver
-    key = "fast" if kind == "fast" else "deep"
-    if key not in _graphs:
+    if kind in BACKGROUND_BUILDERS:
+        key = kind
+        build = BACKGROUND_BUILDERS[kind]
+    else:
+        key = "fast" if kind == "fast" else "deep"
         build = build_fast_pass_graph if key == "fast" else build_deep_pass_graph
+    if key not in _graphs:
         _graphs[key] = build(saver)
     return _graphs[key]
 
@@ -46,4 +55,22 @@ async def strategy_run(req: StrategyRunRequest) -> StrategyRunResponse:
             detail="agent checkpoints are unavailable",
         )
     result = await run_strategy(_graph(req.kind), req)
+    return StrategyRunResponse(**result)
+
+
+@router.post("/background-runs", response_model=StrategyRunResponse)
+async def strategy_background_run(req: BackgroundRunRequest) -> StrategyRunResponse:
+    """Drift and target runs (port chunk 17): the same contract as `/runs`, with
+    their own kinds and inputs (`background.py`)."""
+    if not runtime_checkpointer.checkpointer_available():
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="agent checkpoints are unavailable",
+        )
+    result = await run_strategy(
+        _graph(req.kind),
+        req,
+        context_cls=BackgroundContext,
+        recursion_limit=BACKGROUND_RECURSION_LIMIT,
+    )
     return StrategyRunResponse(**result)

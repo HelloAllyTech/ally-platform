@@ -60,6 +60,9 @@ class QuestionEngineContext:
     #: A candidate this owner-only or more is never looked up.
     precheck_owner_only_below: float = 0.6
     drafter_role_name: str = "selector"
+    #: Appended to the prompt for one more drafter call when the first answer left no
+    #: usable candidate (none, or all dropped by `clean`). None: no second call.
+    redraft: Optional[str] = None
 
 
 class QuestionEngineState(TypedDict, total=False):
@@ -87,24 +90,49 @@ def _step(name: str, status: str, started: float, **extra: Any) -> Dict[str, Any
     }
 
 
+def _cleaned(value: Optional[Dict[str, Any]], clean: Optional[Clean]) -> Dict[str, Any]:
+    raw = [c for c in ((value or {}).get("candidates") or []) if isinstance(c, dict)]
+    kept: List[Dict[str, Any]] = []
+    for c in raw[:MAX_CANDIDATES]:
+        out = clean(c) if clean else c
+        if out:
+            kept.append(out)
+    return {"raw": len(raw), "kept": kept}
+
+
 async def draft(
     state: QuestionEngineState, runtime: Runtime[QuestionEngineContext]
 ) -> Dict[str, Any]:
     ctx = runtime.context
     started = time.monotonic()
-    res = await ctx.guard.structured(
-        ctx.drafter_role_name, ctx.drafter_role, state.get("prompt") or ""
-    )
+    prompt = state.get("prompt") or ""
+    res = await ctx.guard.structured(ctx.drafter_role_name, ctx.drafter_role, prompt)
+    cost = res.cost_usd
+    log: List[Dict[str, Any]] = [{"status": res.status, "calls": res.calls}]
+    got = _cleaned(res.value, ctx.clean) if res.status == "ok" else None
+    if got is not None:
+        log[0].update(raw=got["raw"], candidates=len(got["kept"]))
+    if got is not None and not got["kept"] and ctx.redraft:
+        # Nothing usable came back (the drafter ignored the shape or the open
+        # checks): one more call, told what a usable candidate needs.
+        res = await ctx.guard.structured(
+            ctx.drafter_role_name, ctx.drafter_role, f"{prompt}\n\n{ctx.redraft}"
+        )
+        cost += res.cost_usd
+        log.append({"status": res.status, "calls": res.calls, "redraft": True})
+        got = _cleaned(res.value, ctx.clean) if res.status == "ok" else None
+        if got is not None:
+            log[-1].update(raw=got["raw"], candidates=len(got["kept"]))
     step = _step(
         "questions",
         {"ok": "done", "budget": "budget"}.get(res.status, "failed"),
         started,
-        cost_usd=round(res.cost_usd, 4),
+        cost_usd=round(cost, 4),
         model=res.model,
-        log=[{"status": res.status, "calls": res.calls}],
+        log=log,
         error=res.error,
     )
-    if res.status != "ok":
+    if res.status != "ok" or got is None:
         return {
             "steps": [step],
             "candidates": [],
@@ -113,16 +141,9 @@ async def draft(
             "error": res.error,
         }
     value = res.value or {}
-    raw = [c for c in (value.get("candidates") or []) if isinstance(c, dict)]
-    cleaned: List[Dict[str, Any]] = []
-    for c in raw[:MAX_CANDIDATES]:
-        kept = ctx.clean(c) if ctx.clean else c
-        if kept:
-            cleaned.append(kept)
-    step["log"][0]["candidates"] = len(cleaned)
     return {
         "steps": [step],
-        "candidates": cleaned,
+        "candidates": got["kept"],
         "retire": [r for r in (value.get("retire") or []) if isinstance(r, dict)],
     }
 
@@ -243,6 +264,7 @@ async def rank(state: QuestionEngineState, runtime: Runtime[QuestionEngineContex
                     {
                         "kept": len(out["kept"]),
                         "answeredByResearch": len(out["answered"]),
+                        "prechecked": len(state.get("prechecks") or []),
                         "bench": len(bench),
                     }
                 ],

@@ -23,6 +23,7 @@ from typing import Any, Callable, Dict, Iterable, List, Optional
 
 from app.core.agent_parts.ranker import similarity
 from app.core.strategy_eval import contract
+from app.core.strategy_eval.background_fake import BackgroundFakeMixin
 from app.core.strategy_eval.fixtures import SECTION_KEYS
 from app.core.strategy_eval.formats import describe_choice, normalise_draft
 
@@ -80,7 +81,7 @@ def _lines(repo: str, path: str, text: str) -> Dict[str, Any]:
     }
 
 
-class FakeGateway:
+class FakeGateway(BackgroundFakeMixin):
     def __init__(
         self,
         fixture: Dict[str, Any],
@@ -109,6 +110,8 @@ class FakeGateway:
         # Deep pass and discovery (chunk 16).
         self.reviews: List[Dict[str, Any]] = []
         self.code_questions: List[Dict[str, Any]] = []
+        # Drift and target organisations (chunk 17): background_fake.py.
+        self._init_background()
         # One handler per contract tool, named here rather than looked up by string,
         # so a tool the contract adds or drops fails at construction, not mid-run.
         self._handlers: Dict[str, Callable[[Dict[str, Any]], Dict[str, Any]]] = {
@@ -145,6 +148,12 @@ class FakeGateway:
             "record_review": self._t_record_review,
             "renew_token": self._t_renew_token,
             "ask_code_question": self._t_ask_code_question,
+            "background_context": self._t_background_context,
+            "supersede_stale_evidence": self._t_supersede_stale_evidence,
+            "record_drift": self._t_record_drift,
+            "save_target_tags": self._t_save_target_tags,
+            "save_target_focus": self._t_save_target_focus,
+            "save_target_fit": self._t_save_target_fit,
         }
         missing = set(contract.tool_names()) - set(self._handlers)
         extra = set(self._handlers) - set(contract.tool_names())
@@ -363,6 +372,8 @@ class FakeGateway:
         return {"ok": True, "findings": bugs}
 
     def _t_roadmap_search(self, i: Dict[str, Any]) -> Dict[str, Any]:
+        if self.roadmap_like_be:
+            return self._roadmap_like_be(i)
         rows = _ranked(
             i["query"],
             self.sources["roadmap"],

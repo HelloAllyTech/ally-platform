@@ -22,6 +22,12 @@ import { ProductHubType } from './product-hub-type.entity';
 import { ProductHubQuestionMove } from './product-hub-question-move.entity';
 import { ProductHubNotification } from './product-hub-notification.entity';
 import { ProductHubDailyEmail } from './product-hub-daily-email.entity';
+import { ProductHubOpportunity } from './product-hub-opportunity.entity';
+import { ProductHubOpportunityEvent } from './product-hub-opportunity-event.entity';
+import { ProductHubStrategyConflict } from './product-hub-strategy-conflict.entity';
+import { ProductHubBetDecision } from './product-hub-bet-decision.entity';
+import { ProductHubOldRoadmapImport } from './product-hub-old-roadmap-import.entity';
+import { ProductHubOldRoadmapRefresh } from './product-hub-old-roadmap-refresh.entity';
 
 export {
   ProductHubAssessmentItem,
@@ -48,6 +54,12 @@ export {
   ProductHubQuestionMove,
   ProductHubNotification,
   ProductHubDailyEmail,
+  ProductHubOpportunity,
+  ProductHubOpportunityEvent,
+  ProductHubStrategyConflict,
+  ProductHubBetDecision,
+  ProductHubOldRoadmapImport,
+  ProductHubOldRoadmapRefresh,
 };
 
 export const PRODUCT_HUB_ENTITIES = [
@@ -75,4 +87,10 @@ export const PRODUCT_HUB_ENTITIES = [
   ProductHubQuestionMove,
   ProductHubNotification,
   ProductHubDailyEmail,
+  ProductHubOpportunity,
+  ProductHubOpportunityEvent,
+  ProductHubStrategyConflict,
+  ProductHubBetDecision,
+  ProductHubOldRoadmapImport,
+  ProductHubOldRoadmapRefresh,
 ];

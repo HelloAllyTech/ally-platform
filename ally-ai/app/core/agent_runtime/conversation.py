@@ -16,6 +16,7 @@ from app.core.agent_runtime.mood import mood_section
 from app.core.agent_runtime.playbooks import playbooks_section
 from app.core.agent_runtime.prompt import AGENT_PROMPT_PATH, build_agent_prompt
 from app.core.agent_runtime.schemas import step_schema
+from app.core.agent_runtime.session import session_mode, session_section
 from app.core.agent_runtime.state import BotConfig
 from app.core.agent_runtime.tools.base import Tool
 from app.core.agent_runtime.tools.lists import offers_create, takes_details
@@ -91,6 +92,7 @@ async def agent_step(
         can_book=offers_create(bot.get("gateway_definitions")),
         takes_details=takes_details(bot.get("gateway_definitions")),
         channel=bot.get("channel"),
+        session=session_section(bot, prompts),
     )
     if not prompt:
         # A missing template must not become an unguided free-text reply.
@@ -113,7 +115,10 @@ async def agent_step(
     try:
         parsed, meta = await generate_structured(
             schema=step_schema(
-                tools, reply=not must_search, remember=remember_mode(bot)
+                tools,
+                reply=not must_search,
+                remember=remember_mode(bot),
+                session=session_mode(bot),
             ),
             prompt=prompt,
             task=LLMTask.WHATSAPP_AGENT_STEP.value,

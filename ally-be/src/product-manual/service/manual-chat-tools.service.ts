@@ -79,6 +79,11 @@ export interface ManualToolContext {
    */
   filesRead: Set<string>;
   /**
+   * Files read with github_read_file by THIS work item alone (`filesRead` is shared by the run). A
+   * proposal is dismissed as contradicted only on a file read while working it.
+   */
+  filesReadThisItem: Set<string>;
+  /**
    * Weekly only: how many lookups one work item may make. A lookup past it is refused with a plain
    * instruction to decide. The first production runs gave the model 8 then 12 steps and it spent
    * every one searching; asking for "at most 4 lookups" in the prompt changed nothing.
@@ -86,6 +91,8 @@ export interface ManualToolContext {
   lookupBudget?: { code: number; manual: number };
   /** Lookups made so far, counting every attempt (a failing search still costs a step). */
   lookupsUsed: { code: number; manual: number };
+  /** A lookup was refused for the budget: the code did not settle this item within it. */
+  lookupBudgetHit: boolean;
   /** Every tool call this turn or work item made, in order: where its steps went. */
   trace: ManualToolTraceEntry[];
 }
@@ -113,7 +120,9 @@ export function newToolContext(
     appliedProposals: [],
     dismissedProposals: [],
     filesRead: new Set(),
+    filesReadThisItem: new Set(),
     lookupsUsed: { code: 0, manual: 0 },
+    lookupBudgetHit: false,
     trace: [],
     ...init,
   };
@@ -466,15 +475,37 @@ export class ManualChatToolsService {
       {
         name: 'dismiss_proposal',
         description:
-          'Close the proposal of this work item without changing the manual: the code does not ' +
-          'confirm it, or the page already says it.',
+          'Close the proposal of this work item without changing the manual, ONLY on evidence: the ' +
+          'page already says it (basis "already_on_page", with the sentence copied exactly from the ' +
+          'page), or a file you read with github_read_file while working this item shows it is false ' +
+          '(basis "contradicted_by_code", citing that file). If you are unsure, could not find the ' +
+          'code, ran out of lookups or your edit was refused, do not call this: leave the proposal ' +
+          'open and say what you could not find.',
         input_schema: {
           type: 'object',
           properties: {
             proposalId: { type: 'string' },
-            reason: { type: 'string' },
+            basis: {
+              type: 'string',
+              enum: ['already_on_page', 'contradicted_by_code'],
+            },
+            reason: {
+              type: 'string',
+              description: 'One sentence: what the page or the code shows.',
+            },
+            quote: {
+              type: 'string',
+              description:
+                'already_on_page: the sentence on the page that already says it, copied exactly',
+            },
+            slug: {
+              type: 'string',
+              description:
+                "already_on_page: the page holding that sentence, if not the proposal's page",
+            },
+            sources: SOURCES_SCHEMA,
           },
-          required: ['proposalId', 'reason'],
+          required: ['proposalId', 'basis', 'reason'],
         },
       },
     ];
@@ -543,6 +574,19 @@ export class ManualChatToolsService {
         : null;
     if (!kind) return null;
     if (ctx.lookupsUsed[kind] >= budget[kind]) {
+      ctx.lookupBudgetHit = true;
+      // A proposal is a stated change: running out of lookups means the code did not settle it,
+      // which leaves it open. The first daily pass dismissed 31 proposals straight after this
+      // message when it offered no way to leave one open.
+      if (ctx.proposal) {
+        return (
+          `Lookup budget used: you have already made ${budget[kind]} ${kind} lookups for this proposal. ` +
+          'Do not look anything else up. Decide now: if the code you read confirms it, edit the page ' +
+          'and call apply_proposal; if the page already says it, dismiss_proposal with basis ' +
+          '"already_on_page" and the exact sentence. Otherwise leave it OPEN: call no resolving tool ' +
+          'and say in one sentence what you could not find. It will be retried; do not dismiss it.'
+        );
+      }
       return (
         `Lookup budget used: you have already made ${budget[kind]} ${kind} lookups for this page. ` +
         'Do not look anything else up. Decide now: edit_manual_page citing a file you read, ' +
@@ -626,6 +670,7 @@ export class ManualChatToolsService {
         );
         if (result?.ok !== false) {
           ctx.filesRead.add(fileKey(input.repo, input.path));
+          ctx.filesReadThisItem.add(fileKey(input.repo, input.path));
         }
         return { result, summary: () => 'Read' };
       }
@@ -1212,6 +1257,12 @@ export class ManualChatToolsService {
         error: 'You can only resolve the proposal of this work item.',
       };
     }
+    let note: string | null = null;
+    if (action === 'dismiss') {
+      const checked = await this.checkDismissal(input, ctx);
+      if ('error' in checked) return { ok: false, error: checked.error };
+      note = checked.note;
+    }
     try {
       if (action === 'apply') {
         const revisionId = ctx.edits.length
@@ -1220,7 +1271,7 @@ export class ManualChatToolsService {
         await this.proposals.markApplied(id, revisionId);
         ctx.appliedProposals.push(id);
       } else {
-        await this.proposals.dismiss(id);
+        await this.proposals.dismiss(id, note);
         ctx.dismissedProposals.push(id);
       }
     } catch (error) {
@@ -1235,7 +1286,101 @@ export class ManualChatToolsService {
       status: action === 'apply' ? 'applied' : 'dismissed',
     };
   }
+
+  /**
+   * The evidence rule for closing a proposal unapplied, enforced here because the prompt alone did not
+   * hold: the first daily pass (2026-12-08) dismissed 39 of 69 items, 31 straight after its lookup
+   * budget ran out, some having read no file, four after its own edit applying the proposal was
+   * refused. A dismissed proposal cannot be reopened; an open one is retried. So a dismissal names
+   * its basis and proves it, and anything short of that leaves the proposal open.
+   */
+  private async checkDismissal(
+    input: Record<string, any>,
+    ctx: ManualToolContext,
+  ): Promise<{ note: string } | { error: string }> {
+    const leaveOpen =
+      'Leave the proposal open instead: call no resolving tool and say in one sentence what you ' +
+      'could not find. It will be retried.';
+    if (ctx.trace.some((t) => EDIT_TOOLS.has(t.tool)) || ctx.edits.length) {
+      return {
+        error:
+          'Not dismissed: you tried to apply this proposal, so you judged it true. Fix the edit ' +
+          '(the whole page with only your change made in place), then apply_proposal. ' +
+          leaveOpen,
+      };
+    }
+    const squash = (text: unknown) =>
+      typeof text === 'string' ? text.replace(/\s+/g, ' ').trim() : '';
+    const reason = squash(input.reason);
+    if (!reason) {
+      return { error: 'Not dismissed: give a one-sentence reason.' };
+    }
+    const basis = input.basis;
+    if (basis === 'already_on_page') {
+      const quote = squash(input.quote);
+      if (quote.length < MIN_QUOTE_CHARS) {
+        return {
+          error:
+            'Not dismissed: copy the whole sentence on the page that already says it into "quote". ' +
+            leaveOpen,
+        };
+      }
+      const slug = String(input.slug || ctx.proposal?.pageSlug || '');
+      if (!isValidSlug(slug)) {
+        return {
+          error:
+            'Not dismissed: name the page holding that sentence in "slug".',
+        };
+      }
+      const page = await this.pages.getBySlug(slug);
+      if (!page || !squash(page.body ?? '').includes(quote)) {
+        return {
+          error:
+            `Not dismissed: that sentence is not on the page "${slug}" as written. Copy it ` +
+            `exactly. ${leaveOpen}`,
+        };
+      }
+      const rejected = this.scrubbed(reason);
+      if (rejected) return { error: rejected };
+      return {
+        note: `[already_on_page] ${reason} Page ${slug} says: "${quote.slice(0, 400)}"`,
+      };
+    }
+    if (basis === 'contradicted_by_code') {
+      if (ctx.lookupBudgetHit) {
+        return {
+          error:
+            'Not dismissed: you ran out of lookups before the code settled it, so it is not ' +
+            `contradicted. ${leaveOpen}`,
+        };
+      }
+      const files = normaliseSources(input.sources)
+        .filter((src) => src.kind === 'code' && src.repo && src.path)
+        .map((src) => fileKey(src.repo, src.path))
+        .filter((key) => ctx.filesReadThisItem.has(key));
+      if (!files.length) {
+        return {
+          error:
+            'Not dismissed: cite, as a source of kind "code" with repo and path, the file you read ' +
+            'with github_read_file while working this proposal that shows it is false. A search ' +
+            `result, a failed search or a file you did not read is not evidence. ${leaveOpen}`,
+        };
+      }
+      const rejected = this.scrubbed(reason);
+      if (rejected) return { error: rejected };
+      return {
+        note: `[contradicted_by_code] ${reason} Files: ${[...new Set(files)].join(', ')}`,
+      };
+    }
+    return {
+      error:
+        'Not dismissed: say the basis, "already_on_page" or "contradicted_by_code". ' +
+        leaveOpen,
+    };
+  }
 }
+
+const MIN_QUOTE_CHARS = 20;
 
 /** `repo:path`, with a leading `./`, `/` or the repo's own folder name stripped from the path. */
 export function fileKey(repo: unknown, path: unknown): string {

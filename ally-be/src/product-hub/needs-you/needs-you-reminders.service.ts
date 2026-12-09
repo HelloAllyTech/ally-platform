@@ -1,10 +1,12 @@
-import { Inject, Injectable, OnModuleInit } from '@nestjs/common';
+import { Inject, Injectable, OnModuleInit, Optional } from '@nestjs/common';
 import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
 import { FeatureToggleService } from 'src/authorization/service/feature-toggle.service';
 import { LoggerService } from 'src/logger/logger.service';
+import { InterviewService } from '../interview/interview.service';
 import { scheduledTaskRegistry } from 'src/scheduler/registry/scheduled-task.registry';
 import {
   DAILY_EMAIL_HOUR_IST,
+  EMAILED_UPDATE_KINDS,
   NEEDS_YOU_TICK,
   PASS_LIMITS,
 } from './needs-you.constants';
@@ -14,6 +16,7 @@ import {
   NEEDS_YOU_STORE,
   type HeldCard,
   type NeedsYouStorePort,
+  type NotificationRow,
 } from './needs-you.store';
 
 const envNumber = (name: string): number | null => {
@@ -29,6 +32,11 @@ const envNumber = (name: string): number | null => {
  *    to its holder. It isn't a second email: the next daily email carries it, marked as waiting
  *    longest ([FP-1059]: keep what waits on people manageable, one email a day at most).
  *  - **Daily email:** from 09:00 IST, once per person per IST day, only on days something waits.
+ *    Since chunk 08 it also carries, once each, the Opportunity updates not yet read: your idea
+ *    is an Opportunity, you lead one, you choose one's leader.
+ *
+ *  - **Strategy fit conflicts (chunk 09):** a conflict card the strategy owner settled on their
+ *    feed comes back to its idea (the idea page also checks when it opens).
  *
  * Only people who hold PRODUCT_HUB are ever read, reminded or emailed (CONTEXT rule 9): with
  * nobody holding it, a tick reads one toggle list and stops.
@@ -43,6 +51,7 @@ export class NeedsYouRemindersService implements OnModuleInit {
     @Inject(NEEDS_YOU_STORE) private readonly store: NeedsYouStorePort,
     @Inject(HUB_MAILER) private readonly mailer: HubMailerPort,
     private readonly toggles: FeatureToggleService,
+    @Optional() private readonly interview?: InterviewService,
   ) {}
 
   onModuleInit(): void {
@@ -58,6 +67,12 @@ export class NeedsYouRemindersService implements OnModuleInit {
   async tick(now = new Date()): Promise<{ reminded: number; emailed: number }> {
     const holders = await this.holders();
     if (!holders.length) return { reminded: 0, emailed: 0 };
+    await (this.interview?.syncAllConflicts() ?? Promise.resolve(0)).catch(
+      (e) =>
+        this.logger.warn(
+          `[PRODUCT_HUB_NEEDS_YOU] conflicts not synced: ${(e as Error)?.message}`,
+        ),
+    );
     const reminded = await this.remind(holders, now);
     const emailed = await this.email(holders, now);
     if (reminded || emailed) {
@@ -129,23 +144,35 @@ export class NeedsYouRemindersService implements OnModuleInit {
       const to = contacts.get(userId)?.email;
       if (!to) continue;
       const cards = await this.store.held(userId);
-      if (!cards.length) continue;
-      if (!(await this.store.claimDailyEmail(userId, day, cards.length)))
+      const updates = await this.store.unemailedUpdates(
+        userId,
+        EMAILED_UPDATE_KINDS,
+      );
+      if (!cards.length && !updates.length) continue;
+      if (
+        !(await this.store.claimDailyEmail(
+          userId,
+          day,
+          cards.length + updates.length,
+        ))
+      )
         continue;
       const names = await this.store.names(cards.map((c) => c.ownerUserId));
       const sent = await this.mailer
         .send({
           to,
-          subject: subjectFor(cards.length),
+          subject: subjectFor(cards.length, updates.length),
           body: bodyFor(
             contacts.get(userId)?.name ?? null,
             cards,
             names,
             now,
             this.mailer.needsYouUrl(),
+            updates,
           ),
         })
         .catch(() => false);
+      if (sent) await this.store.markEmailed(updates.map((u) => u.id));
       if (sent) n += 1;
       else await this.store.releaseDailyEmail(userId, day);
     }
@@ -153,10 +180,14 @@ export class NeedsYouRemindersService implements OnModuleInit {
   }
 }
 
-export const subjectFor = (n: number): string =>
-  n === 1
-    ? '1 question is waiting on you in the Product Hub'
-    : `${n} questions are waiting on you in the Product Hub`;
+export const subjectFor = (n: number, updates = 0): string =>
+  n === 0
+    ? updates === 1
+      ? 'An update from the Product Hub'
+      : `${updates} updates from the Product Hub`
+    : n === 1
+      ? '1 question is waiting on you in the Product Hub'
+      : `${n} questions are waiting on you in the Product Hub`;
 
 /** Plain text: what waits, longest first, about 30 seconds each, and the link. */
 export function bodyFor(
@@ -165,6 +196,7 @@ export function bodyFor(
   owners: Map<number, string | null>,
   now: Date,
   url: string,
+  updates: NotificationRow[] = [],
 ): string {
   const sorted = [...cards].sort(
     (a, b) =>
@@ -183,15 +215,28 @@ export function bodyFor(
     return `- "${c.text}"\n  ${owner}'s idea "${c.ideaTitle}" · ${waited}`;
   });
   const n = cards.length;
+  // Chunk 08: Opportunity updates, each once, after the questions.
+  const news = updates.length
+    ? [
+        updates.length === 1 ? 'An update:' : 'Updates:',
+        ...updates.map((u) => `- ${u.text}`),
+        '',
+      ]
+    : [];
   return [
     `Hi${name ? ` ${name}` : ''},`,
     '',
-    n === 1
-      ? 'One question only you can answer is waiting. It takes about 30 seconds.'
-      : `${n} questions only you can answer are waiting. Each takes about 30 seconds.`,
-    '',
-    ...lines,
-    '',
+    ...(n === 0
+      ? []
+      : [
+          n === 1
+            ? 'One question only you can answer is waiting. It takes about 30 seconds.'
+            : `${n} questions only you can answer are waiting. Each takes about 30 seconds.`,
+          '',
+          ...lines,
+          '',
+        ]),
+    ...news,
     `Open Needs you: ${url}`,
     '',
     'You get this email only on days something is waiting on you.',

@@ -259,8 +259,8 @@ def test_env_override_changes_one_role_only() -> None:
     cfg = load_config(env={"BUGHUNTER_MODEL_FIX": "google_genai:gemini-2.5-flash"})
     assert cfg.model_for("fix").provider == "google_genai"
     assert cfg.model_for("fix").model == "gemini-2.5-flash"
-    assert cfg.models.roles["fix"].model == "gpt-5"  # file value untouched
-    assert cfg.model_for("investigate").model == "gpt-5"
+    assert cfg.models.roles["fix"].model == "gpt-5.4"  # file value untouched
+    assert cfg.model_for("investigate").model == "gpt-5.4"
     assert set(cfg.model_overrides) == {"fix"}
 
 

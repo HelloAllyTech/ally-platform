@@ -151,6 +151,52 @@ export interface OldRoadmapItemDetail extends Omit<
   pieces: OldRoadmapPiece[];
 }
 
+/** The copy into the Hub (chunk 10a): the first import and every refresh. */
+export type OldRoadmapImportStatus =
+  | "running"
+  | "done"
+  | "stopped"
+  | "stopped_at_cap"
+  | "interrupted"
+  | "failed";
+
+export interface OldRoadmapImportCounts {
+  added: number;
+  updated: number;
+  closed: number;
+  regraded: number;
+  reused: number;
+  unchanged: number;
+  kept: number;
+  leftOut: number;
+  notReached: number;
+  failed: number;
+}
+
+export interface OldRoadmapRefresh {
+  id: string;
+  trigger: "manual" | "scheduled";
+  status: OldRoadmapImportStatus;
+  model: string | null;
+  capUsd: number;
+  itemCount: number;
+  costUsd: number;
+  counts: OldRoadmapImportCounts;
+  createdAt: string;
+  updatedAt: string;
+  finishedAt: string | null;
+}
+
+export interface OldRoadmapImportState {
+  /** Old items copied so far. 0 until the first import. */
+  imported: number;
+  latest: OldRoadmapRefresh | null;
+  lastRefreshedAt: string | null;
+  history: OldRoadmapRefresh[];
+  dailyRefresh: boolean;
+  capUsd: number;
+}
+
 export interface OldRoadmapReviewInput {
   runId: string;
   itemId: string;
@@ -214,6 +260,23 @@ export const productHubOldRoadmapApi = baseAPI.injectEndpoints({
       }),
       invalidatesTags: onSuccess,
     }),
+    /** The copy into the Hub (chunk 10a). 404 on an ally-be older than chunk 10a. */
+    getOldRoadmapImport: builder.query<OldRoadmapImportState, void>({
+      query: () => ({ url: ApiEndpoints.PRODUCT_HUB.OLD_ROADMAP_IMPORT, method: HttpMethod.GET }),
+      providesTags: all,
+    }),
+    /** "Bring them over" the first time, "Refresh" after. 409 while one runs. */
+    startOldRoadmapImport: builder.mutation<{ refreshId: string }, void>({
+      query: () => ({ url: ApiEndpoints.PRODUCT_HUB.OLD_ROADMAP_IMPORT, method: HttpMethod.POST }),
+      invalidatesTags: (_r, error) => (error ? [] : [tag, TAG_TYPES.PRODUCT_HUB_IDEAS]),
+    }),
+    stopOldRoadmapImport: builder.mutation<void, string>({
+      query: refreshId => ({
+        url: ApiEndpoints.PRODUCT_HUB.OLD_ROADMAP_IMPORT_STOP(refreshId),
+        method: HttpMethod.POST,
+      }),
+      invalidatesTags: (_r, error) => (error ? [] : [tag, TAG_TYPES.PRODUCT_HUB_IDEAS]),
+    }),
     /** The owner's review of one item. Only the dry run's own record changes. */
     reviewOldRoadmapItem: builder.mutation<OldRoadmapItemDetail, OldRoadmapReviewInput>({
       query: ({ runId, itemId, ...body }) => ({
@@ -234,4 +297,7 @@ export const {
   useStartOldRoadmapRunMutation,
   useStopOldRoadmapRunMutation,
   useReviewOldRoadmapItemMutation,
+  useGetOldRoadmapImportQuery,
+  useStartOldRoadmapImportMutation,
+  useStopOldRoadmapImportMutation,
 } = productHubOldRoadmapApi;

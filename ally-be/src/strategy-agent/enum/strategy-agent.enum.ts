@@ -40,6 +40,8 @@ export enum StrategyQuestionOrigin {
   STRUCTURE = 'structure',
   NOT_SURE_FOLLOWUP = 'not_sure_followup',
   ROADMAP_GOALS = 'roadmap_goals',
+  /** Product Hub chunk 09: an idea's Strategy fit conflicts with a decided statement. */
+  PRODUCT_HUB = 'product_hub',
 }
 
 /**

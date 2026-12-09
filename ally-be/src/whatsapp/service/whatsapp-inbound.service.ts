@@ -2,6 +2,7 @@ import { MediaDeliveryService } from '../../chatbot/media/media-delivery.service
 import type { SendableMedia } from '../../chatbot/media/media-library.service';
 import { MEDIA_NOT_SENT } from '../../chatbot/media/media-copy';
 import { usageContext } from 'src/billing/context/usage-context';
+import { SessionCheckInService } from '../outbound/uses/session-check-in.service';
 import { ConsentLedgerService } from '../outbound/contacts/consent-ledger.service';
 import {
   OUTBOUND_PAYLOAD_PREFIX,
@@ -240,6 +241,8 @@ export class WhatsAppInboundService {
     @Optional() private readonly campaignContext?: CampaignContextService,
     // WA-C §4: "Verify my number · CODE" on Ally's verification number, before anything else.
     @Optional() private readonly waSignIn?: WaSignInInboundService,
+    // SS1 S10: a guided session's one check-in, when the person said yes.
+    @Optional() private readonly sessionCheckIns?: SessionCheckInService,
   ) {}
 
   async handle(inbound: InboundWhatsAppMessage): Promise<void> {
@@ -807,6 +810,9 @@ export class WhatsAppInboundService {
           Boolean(decision.blocked) ||
           Boolean(decision.off),
         answered: false,
+        ...(decision.sessionChoices
+          ? { sessionChoices: decision.sessionChoices }
+          : {}),
       });
       const shaped = whatsappReplyFor(body, parts, language);
       const copied = await this.reply(
@@ -827,6 +833,15 @@ export class WhatsAppInboundService {
         },
       );
       void this.afterReply(chatbot, conversation.id, decision, copied.copied);
+      // SS1 S10: the person said yes to one check-in at the end of a session.
+      if (decision.sessionCheckIn && sharedContactId) {
+        await this.sessionCheckIns?.schedule({
+          chatbotId: chatbot.id,
+          contactId: sharedContactId,
+          conversationId: conversation.id,
+          ...decision.sessionCheckIn,
+        });
+      }
       // WA-A §2: a source document the run chose to send (`send_source_file`), after the reply.
       if (
         decision.agent?.runId &&

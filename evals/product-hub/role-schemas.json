@@ -209,5 +209,81 @@
         "verdicts"
       ]
     }
+  },
+  "researcher_strategy": {
+    "name": "submit_findings",
+    "description": "Submit what you found, once. Findings as for any research; conflicts lists strategy statements (by id) this idea seems to go against, with the check it affects and why, in one or two sentences.",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "findings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "criterionKey": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              },
+              "sourceLabel": {
+                "type": "string"
+              },
+              "sourceRef": {
+                "type": "string"
+              },
+              "outcome": {
+                "type": "string",
+                "enum": [
+                  "answered",
+                  "partly"
+                ]
+              }
+            },
+            "required": [
+              "criterionKey",
+              "text",
+              "sourceLabel",
+              "outcome"
+            ]
+          }
+        },
+        "notFound": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "conflicts": {
+          "type": "array",
+          "maxItems": 3,
+          "items": {
+            "type": "object",
+            "properties": {
+              "elementId": {
+                "type": "string",
+                "description": "The id of the statement, as the strategy read returned it."
+              },
+              "criterionKey": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string",
+                "description": "How the idea goes against it, in plain words the strategy owner will read."
+              }
+            },
+            "required": [
+              "elementId",
+              "criterionKey",
+              "reason"
+            ]
+          }
+        }
+      },
+      "required": [
+        "findings"
+      ]
+    }
   }
 }

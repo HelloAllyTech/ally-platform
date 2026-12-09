@@ -4,6 +4,7 @@ import { GoLiveGateService } from '../go-live-gate.service';
 import { GoLiveBackfillService } from '../go-live-backfill.service';
 import type { ChatbotSafetyState } from '../safety-state.service';
 import { SAFETY_TERMS_VERSION } from '../safety-terms';
+import { sampleScript } from '../../sessions/test/session-fixtures';
 
 const pass = (passed = 8) => ({
   status: 'pass' as const,
@@ -141,6 +142,78 @@ describe('the go-live gate (stage 4)', () => {
     );
     expect(check.ok).toBe(false);
     expect(check.liveLanguages).toEqual([]);
+  });
+});
+
+describe('the go-live gate for guided sessions (SS1 S7, S11)', () => {
+  const session = (
+    audienceAge: string,
+    extra: Record<string, unknown> = {},
+  ) => ({
+    ...ready,
+    purpose: 'session',
+    settings: {
+      ...ready.settings,
+      audienceAge,
+      session: sampleScript(),
+      ...extra,
+    },
+  });
+  const withSessions = (
+    chatbot: ReturnType<typeof session>,
+    sessionsOn = true,
+  ) => evaluateGoLive({ chatbot, state: state(), enforced: true, sessionsOn });
+
+  it('changes nothing while guided sessions are off, whatever is stored', () => {
+    const off = withSessions(session('includes_minors'), false);
+    expect(off).toEqual(evaluate(session('includes_minors') as never));
+    expect(off.ok).toBe(true);
+    expect(off.items.map((i) => i.item)).not.toContain('session_consent');
+    expect('warnings' in off).toBe(false);
+  });
+
+  it('changes nothing for any other assistant', () => {
+    const other = evaluateGoLive({
+      chatbot: {
+        ...ready,
+        settings: { ...ready.settings, audienceAge: 'includes_minors' },
+      },
+      state: state(),
+      enforced: true,
+      sessionsOn: true,
+    });
+    expect(other.items.map((i) => i.item)).not.toContain('session_consent');
+    expect('warnings' in other).toBe(false);
+  });
+
+  it('a session for people who may be under 18 needs the owner to confirm consent', () => {
+    const check = withSessions(session('includes_minors'));
+    expect(check.ok).toBe(false);
+    expect(check.missing.map((m) => m.item)).toEqual(['session_consent']);
+    const confirmed = withSessions(
+      session('includes_minors', {
+        sessionConsent: { by: 'Asha', at: '2026-12-08T10:00:00Z', byUserId: 7 },
+      }),
+    );
+    expect(
+      confirmed.items.find((i) => i.item === 'session_consent')?.done,
+    ).toBe(true);
+    expect(
+      withSessions(session('adults')).items.map((i) => i.item),
+    ).not.toContain('session_consent');
+  });
+
+  it('warns, without blocking, while no owner has signed the script off', () => {
+    const unsigned = withSessions(session('adults'));
+    expect(unsigned.ok).toBe(true);
+    expect(unsigned.missing).toEqual([]);
+    expect(unsigned.warnings?.map((w) => w.item)).toEqual(['session_review']);
+    const signed = withSessions(
+      session('adults', {
+        session: sampleScript({ signedOff: { by: 'Asha', at: '2026-12-08' } }),
+      }),
+    );
+    expect('warnings' in signed).toBe(false);
   });
 });
 

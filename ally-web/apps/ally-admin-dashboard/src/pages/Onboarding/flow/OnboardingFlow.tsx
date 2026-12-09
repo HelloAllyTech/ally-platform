@@ -318,7 +318,7 @@ const HelpWithScreen: React.FC<{
       const id = draftId ?? (await create().unwrap()).id;
       await save(
         template
-          ? { id, group: groupOf(template.id), template: template.id, screen: 2 }
+          ? { id, group: groupOf(template.id, template.group), template: template.id, screen: 2 }
           : { id, group: SCRATCH, template: null, screen: 2 },
       ).unwrap();
       onDone();

@@ -348,6 +348,13 @@ export class OutboundSenderService implements OutboundSender {
     ) {
       return { kind: 'skip', reason: 'entry_changed' };
     }
+    // SS1 S10: a session check-in goes only while its switch is on.
+    if (
+      row.purpose === 'check_in' &&
+      !switchOn(this.config, SWITCHES.sessionCheckIn)
+    ) {
+      return { kind: 'skip', reason: 'switch_off' };
+    }
     const recipient = await this.recipient(row, number);
     if (!recipient) return { kind: 'skip', reason: 'no_whatsapp_address' };
     if (recipient.blocked) return { kind: 'skip', reason: 'blocked' };

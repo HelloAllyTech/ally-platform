@@ -1,4 +1,4 @@
-import { Inject, Injectable, OnModuleInit } from '@nestjs/common';
+import { Inject, Injectable, OnModuleInit, Optional } from '@nestjs/common';
 import { AgentGatewayRegistry } from 'src/agent-gateway/agent-gateway.service';
 import {
   AgentGatewayRefusal,
@@ -15,18 +15,28 @@ import type { ModelVerdict } from '../old-roadmap/old-roadmap.rules';
 import { PieceStateService } from '../pieces/piece-state.service';
 import {
   HUB_GATEWAY_AGENT,
+  HUB_STRATEGY_CONFLICT_TOOL,
+  HUB_STRATEGY_READ_TOOL,
+  INTERVIEW_AGENT_SPECS,
   INTERVIEW_LIMITS,
-  INTERVIEW_PIECE_KEY,
+  isInterviewAgent,
+  type InterviewAgent,
 } from './interview.constants';
 import {
   buildSources,
+  cardsOf,
   checkQuestion,
   cleanFindings,
+  declinedSince,
+  findingsOf,
+  heldByBetDecision,
+  heldByConflict,
   researchedKeys,
   askedEnough,
   passedOut,
   sourceHits,
   setAside,
+  strategyLabel,
 } from './interview.rules';
 import {
   INTERVIEW_STORE,
@@ -34,6 +44,8 @@ import {
   type RunRow,
 } from './interview.store';
 import type { PieceView } from './interview.service';
+import { STRATEGY_LINK, type StrategyLinkPort } from './strategy-link.service';
+import { BetDecisionService } from './bet-decision.service';
 
 /** The source tools the researcher may call: their text as the model reads it. */
 export const HUB_RESEARCH_TOOL_DEFS = [
@@ -81,6 +93,14 @@ export const HUB_RESEARCH_TOOL_DEFS = [
   },
 ] as const;
 
+/** Chunk 09: the Strategy fit agent's read of the Strategy Agent's model (research only). */
+export const HUB_STRATEGY_TOOL_DEF = {
+  name: HUB_STRATEGY_READ_TOOL,
+  description:
+    "Read Ally's current product strategy (the Strategy Agent's model): every statement with its section and state. decided = the strategy owner decided it; hypothesis = a working guess; unknown = an open question. Read-only. Start here for Strategy fit.",
+  input_schema: { type: 'object', properties: {}, required: [] },
+} as const;
+
 const text = (v: unknown, max = 500): string =>
   typeof v === 'string' ? v.trim().slice(0, max) : '';
 
@@ -111,6 +131,9 @@ export class InterviewGatewayTools implements OnModuleInit {
     private readonly pieces: PieceStateService,
     private readonly code: CodeToolsService,
     private readonly toggles: FeatureToggleService,
+    @Inject(STRATEGY_LINK) private readonly strategy: StrategyLinkPort,
+    /** "Outside the strategy bets" decisions (absent in older specs: none). */
+    @Optional() private readonly bets?: BetDecisionService,
   ) {}
 
   onModuleInit(): void {
@@ -159,9 +182,19 @@ export class InterviewGatewayTools implements OnModuleInit {
           this.looked(c, () => this.code.wikiSearch(text(i.query, 200))),
       },
       {
+        name: HUB_STRATEGY_READ_TOOL,
+        kind: 'read',
+        run: (_i, c) => this.strategyStatements(c),
+      },
+      {
         name: 'hub_record_research',
         kind: 'write',
         run: (i, c) => this.recordResearch(i, c),
+      },
+      {
+        name: HUB_STRATEGY_CONFLICT_TOOL,
+        kind: 'write',
+        run: (i, c) => this.flagConflict(i, c),
       },
       {
         name: 'hub_submit_grades',
@@ -201,7 +234,7 @@ export class InterviewGatewayTools implements OnModuleInit {
     });
   }
 
-  /** The run's idea and its Opportunity case, as of now. */
+  /** The run's idea and the piece it interviews, as of now (chunk 09: any piece we run). */
   private async scope(ctx: AgentGatewayCallContext) {
     const run = await this.store.run(ctx.runId);
     if (!run) throw new AgentGatewayRefusal('run_not_found');
@@ -212,31 +245,63 @@ export class InterviewGatewayTools implements OnModuleInit {
       idea.id,
     )) as unknown as PieceView;
     const piece = view.pieces.find((p) => p.id === run.ideaPieceId);
-    if (!piece || piece.piece.key !== INTERVIEW_PIECE_KEY) {
+    const agent = piece?.piece.agent ?? (piece ? 'idea' : null);
+    if (!piece || !isInterviewAgent(agent)) {
       throw new AgentGatewayRefusal('piece_not_found');
     }
-    return { run, idea, piece };
+    return { run, idea, piece, agent, view };
   }
 
+  /**
+   * What the run reads: the idea's material, with this piece's own cards, findings and
+   * conflicts. Every answer and finding on the idea stays quotable (an Opportunity case answer
+   * can show a PRD check), but gaps and repeats are counted on this piece only.
+   */
   private async material(
     run: RunRow,
     idea: { id: string; title: string; words: string; ownerUserId?: number },
+    piece: PieceView['pieces'][number],
+    agent: InterviewAgent,
   ) {
-    const [linked, questions, research] = await Promise.all([
-      this.store.linked(idea.id),
-      this.store.questions(idea.id),
-      this.store.research(idea.id),
-    ]);
+    const [linked, questions, research, conflicts, decisions] =
+      await Promise.all([
+        this.store.linked(idea.id),
+        this.store.questions(idea.id),
+        this.store.research(idea.id),
+        this.store.conflicts(idea.id),
+        this.bets ? this.bets.forIdea(idea.id) : Promise.resolve([]),
+      ]);
+    const strategy =
+      agent === 'strategy'
+        ? ((await this.strategy.statements().catch(() => null))?.statements ??
+          [])
+        : [];
+    const keys = piece.criteria.map((c) => c.key);
+    const mine = conflicts.filter((c) => c.ideaPieceId === piece.id);
     return {
       linked,
-      questions,
-      research,
+      questions: cardsOf(questions, piece.id),
+      research: findingsOf(research, piece.id, keys),
+      conflicts: mine,
+      /** Held by a strategy conflict: no grade meets it meanwhile. */
+      conflictHeld: heldByConflict(conflicts, piece.id),
+      /** Not asked of the owner now: a conflict, or the product owner deciding "outside the bets". */
+      held: [
+        ...new Set([
+          ...heldByConflict(conflicts, piece.id),
+          ...heldByBetDecision(decisions, piece.id),
+        ]),
+      ],
+      /** Per check, the last decline of "outside the bets": earlier asks don't count. */
+      since: declinedSince(decisions, piece.id),
       sources: buildSources({
         idea,
         linked,
         questions,
         research,
         ownerUserId: idea.ownerUserId,
+        strategy,
+        conflicts: mine,
       }),
       runId: run.id,
     };
@@ -245,18 +310,50 @@ export class InterviewGatewayTools implements OnModuleInit {
   // ── Reads ────────────────────────────────────────────────────────────────────
 
   private async context(ctx: AgentGatewayCallContext) {
-    const { run, idea, piece } = await this.scope(ctx);
-    const m = await this.material(run, idea);
+    const { run, idea, piece, agent, view } = await this.scope(ctx);
+    const m = await this.material(run, idea, piece, agent);
     const researched = researchedKeys(m.research);
     const gaps = piece.criteria
       .filter((c) => c.required && c.verdict !== 'met')
       .map((c) => c.key);
+    const spec = INTERVIEW_AGENT_SPECS[agent];
+    // The pieces this one builds on (and reads when locked): what they settled, in their words.
+    const builtOn = view.pieces
+      .filter(
+        (p) =>
+          p.id !== piece.id &&
+          p.state === 'locked' &&
+          [...spec.buildsOn, ...spec.readsIfLocked].includes(
+            (p.piece.agent ?? 'idea') as InterviewAgent,
+          ),
+      )
+      .map((p) => ({
+        piece: p.piece.name,
+        settled: p.criteria
+          .filter((c) => c.verdict === 'met')
+          .map((c) => ({
+            label: c.label,
+            evidence:
+              (c.evidence ?? []).find(
+                (e) => !e.withdrawn && e.counts && e.grade === 'met' && e.quote,
+              )?.quote ?? null,
+          })),
+      }));
     return {
       ok: true,
       pass: run.pass,
       trigger: run.trigger,
+      agent,
       idea: { title: idea.title, words: idea.words },
       piece: { name: piece.piece.name, state: piece.state },
+      builtOn,
+      /** Chunk 09: conflicts this piece raised with the strategy owner, and how they stand. */
+      conflicts: m.conflicts.map((c) => ({
+        criterionKey: c.criterionKey,
+        statement: c.statement,
+        status: c.status,
+        answer: c.answer,
+      })),
       criteria: piece.criteria.map((c) => ({
         key: c.key,
         label: c.label,
@@ -277,8 +374,10 @@ export class InterviewGatewayTools implements OnModuleInit {
        */
       askedEnough: [
         ...new Set([
-          ...askedEnough(m.questions, gaps),
+          ...askedEnough(m.questions, gaps, m.since),
           ...passedOut(m.questions).filter((k) => gaps.includes(k)),
+          // Held by a conflict: the strategy owner decides it, not the idea's owner.
+          ...m.held.filter((k) => gaps.includes(k)),
         ]),
       ],
       linkedIdeas: m.linked.map((l) => ({ id: l.id, title: l.title })),
@@ -339,7 +438,10 @@ export class InterviewGatewayTools implements OnModuleInit {
       piece.criteria.map((c) => c.key),
       await this.store.seenSources(run.id),
     );
-    await this.store.appendResearch(run.id, kept);
+    await this.store.appendResearch(
+      run.id,
+      kept.map((f) => ({ ...f, ideaPieceId: piece.id })),
+    );
     return { ok: true, recorded: kept.map((f) => f.id), dropped };
   }
 
@@ -353,7 +455,7 @@ export class InterviewGatewayTools implements OnModuleInit {
     input: Record<string, unknown>,
     ctx: AgentGatewayCallContext,
   ) {
-    const { run, idea, piece } = await this.scope(ctx);
+    const { run, idea, piece, agent } = await this.scope(ctx);
     const model = text(input.model, 60);
     if (!model) throw new AgentGatewayRefusal('needs_model');
     const verdicts: ModelVerdict[] = (
@@ -377,7 +479,13 @@ export class InterviewGatewayTools implements OnModuleInit {
         reason: text(v?.reason, 500),
       }))
       .filter((v) => v.criterion);
-    const m = await this.material(run, idea);
+    const m = await this.material(run, idea, piece, agent);
+    // A check held by a conflict waits for the strategy owner: no grade meets it meanwhile.
+    for (const v of verdicts) {
+      if (m.conflictHeld.includes(v.criterion) && v.verdict === 'met') {
+        v.verdict = 'partly_met';
+      }
+    }
     const criteriaSetId = await this.pieces.pinnedCriteriaSetId(
       idea.id,
       piece.id,
@@ -389,14 +497,25 @@ export class InterviewGatewayTools implements OnModuleInit {
       m.sources,
       { verdicts, model },
     );
+    // Strategy fit: an "outside the bets" answer goes to the product owner now, so this run's
+    // questions step already treats the check as held.
+    if (agent === 'strategy' && this.bets) {
+      await this.bets
+        .raiseAfterGrades(idea.id, piece.id, run.id)
+        .catch((e) =>
+          this.logger.warn(
+            `[PRODUCT_HUB_BET_DECISION] not raised run=${run.id}: ${(e as Error)?.message}`,
+          ),
+        );
+    }
     const after = (await this.pieces.view(
       idea.ownerUserId,
       idea.id,
     )) as unknown as PieceView;
     const now = after.pieces.find((p) => p.id === piece.id);
     if (now?.state === 'locked') {
-      // The case locked: the interview for it ends, and a waiting card is put away.
-      await this.store.withdrawAsked(idea.id);
+      // The piece locked: its interview ends, and its waiting card is put away.
+      await this.store.withdrawAsked(idea.id, piece.id);
     }
     return {
       ok: true,
@@ -434,17 +553,19 @@ export class InterviewGatewayTools implements OnModuleInit {
     input: Record<string, unknown>,
     ctx: AgentGatewayCallContext,
   ) {
-    const { run, idea, piece } = await this.scope(ctx);
+    const { run, idea, piece, agent } = await this.scope(ctx);
     if (piece.state === 'locked') throw new AgentGatewayRefusal('piece_locked');
-    const [questions, research] = await Promise.all([
+    const [all, m] = await Promise.all([
       this.store.questions(idea.id),
-      this.store.research(idea.id),
+      this.material(run, idea, piece, agent),
     ]);
-    const waiting = questions.find((q) => q.status === 'asked');
+    // One card waits per idea, whichever piece it serves (HP4).
+    const waiting = all.find((q) => q.status === 'asked');
     if (waiting)
       throw new AgentGatewayRefusal('question_waiting', { text: waiting.text });
-    // A check out with someone on a passed card isn't asked of the owner meanwhile (chunk 07).
-    const out = passedOut(questions);
+    // A check out with someone on a passed card isn't asked of the owner meanwhile (chunk 07),
+    // nor one held by a conflict with the strategy (chunk 09).
+    const out = [...passedOut(m.questions), ...m.held];
     const gaps = piece.criteria
       .filter((c) => c.required && c.verdict !== 'met')
       .map((c) => c.key)
@@ -452,8 +573,9 @@ export class InterviewGatewayTools implements OnModuleInit {
     const checked = checkQuestion(
       input,
       gaps,
-      questions,
-      researchedKeys(research),
+      m.questions,
+      researchedKeys(m.research),
+      m.since,
     );
     if (!checked.ok) {
       throw new AgentGatewayRefusal(
@@ -477,5 +599,118 @@ export class InterviewGatewayTools implements OnModuleInit {
       `[PRODUCT_HUB_INTERVIEW] asked run=${run.id} idea=${idea.id} checks=${checked.question.criterionKeys.join(',')}`,
     );
     return { ok: true, questionId: id };
+  }
+
+  // ── Chunk 09: the Strategy Agent's model ─────────────────────────────────────
+
+  /** The Strategy fit agent's read of the strategy: statements with their state. Read-only. */
+  private async strategyStatements(ctx: AgentGatewayCallContext) {
+    const { agent } = await this.scope(ctx);
+    if (agent !== 'strategy') throw new AgentGatewayRefusal('not_strategy_fit');
+    const out = await this.strategy.statements();
+    return {
+      ok: true,
+      version: out.version,
+      // `title` + `text` make each statement a source a finding may cite (sourceHits).
+      statements: out.statements.map((st) => ({
+        id: st.id,
+        title: strategyLabel(st),
+        status: st.status,
+        text: st.statement,
+      })),
+    };
+  }
+
+  /**
+   * The idea seems to contradict a statement. Code decides what that means: only a *decided*
+   * statement is a conflict, and the interview doesn't argue it. It files a card on the strategy
+   * owner's feed (when that owner holds PRODUCT_HUB) and the criterion waits for their answer.
+   * A hypothesis or an unknown is refused here: it is evidence, never a conflict.
+   */
+  private async flagConflict(
+    input: Record<string, unknown>,
+    ctx: AgentGatewayCallContext,
+  ) {
+    const { run, idea, piece, agent } = await this.scope(ctx);
+    if (agent !== 'strategy') throw new AgentGatewayRefusal('not_strategy_fit');
+    if (piece.state === 'locked') throw new AgentGatewayRefusal('piece_locked');
+    const criterionKey = text(input.criterionKey, 80);
+    const elementId = text(input.elementId, 60);
+    const reason = text(input.reason, INTERVIEW_LIMITS.CONFLICT_REASON_MAX);
+    if (!piece.criteria.some((c) => c.key === criterionKey))
+      throw new AgentGatewayRefusal('unknown_check');
+    if (!reason) throw new AgentGatewayRefusal('needs_reason');
+    const element = await this.strategy.element(elementId);
+    if (!element || element.retired)
+      throw new AgentGatewayRefusal('statement_not_found');
+    if (element.status !== 'decided') {
+      throw new AgentGatewayRefusal('not_decided', {
+        detail:
+          'Only a decided statement can conflict. Record this as research instead.',
+      });
+    }
+    const mine = (await this.store.conflicts(idea.id)).filter(
+      (c) => c.runId === run.id,
+    );
+    if (mine.length >= INTERVIEW_LIMITS.CONFLICTS_PER_RUN)
+      throw new AgentGatewayRefusal('too_many_conflicts');
+    const id = await this.store.insertConflict({
+      ideaId: idea.id,
+      ideaPieceId: piece.id,
+      runId: run.id,
+      criterionKey,
+      elementId: element.id,
+      sectionTitle: element.section ?? '',
+      statement: element.statement,
+      reason,
+    });
+    if (!id) throw new AgentGatewayRefusal('already_raised');
+
+    // Nothing reaches anyone without the Hub toggle (rule 9): no owner, or an owner without
+    // PRODUCT_HUB, leaves it unfiled. The criterion still waits.
+    const owner = await this.strategy.owner().catch(() => null);
+    const reachable =
+      !!owner &&
+      (await this.toggles
+        .hasToggle(owner.userId, FeatureToggleKey.PRODUCT_HUB)
+        .catch(() => false));
+    if (!owner || !reachable) {
+      await this.store.updateConflict(id, {
+        status: 'not_filed',
+        strategyOwnerUserId: owner?.userId ?? null,
+      });
+      this.logger.info(
+        `[PRODUCT_HUB_INTERVIEW] conflict not filed run=${run.id} idea=${idea.id} element=${element.id}`,
+      );
+      return { ok: true, conflictId: id, filed: false };
+    }
+    let questionId: string;
+    try {
+      questionId = await this.strategy.fileCard({
+        ideaTitle: idea.title,
+        statement: element.statement,
+        reason,
+        elementId: element.id,
+        conflictId: id,
+      });
+    } catch (e) {
+      await this.store.updateConflict(id, {
+        status: 'not_filed',
+        strategyOwnerUserId: owner.userId,
+      });
+      this.logger.warn(
+        `[PRODUCT_HUB_INTERVIEW] conflict card failed run=${run.id}: ${(e as Error)?.message}`,
+      );
+      return { ok: true, conflictId: id, filed: false };
+    }
+    await this.store.updateConflict(id, {
+      status: 'open',
+      strategyQuestionId: questionId,
+      strategyOwnerUserId: owner.userId,
+    });
+    this.logger.info(
+      `[PRODUCT_HUB_INTERVIEW] conflict filed run=${run.id} idea=${idea.id} element=${element.id} card=${questionId}`,
+    );
+    return { ok: true, conflictId: id, filed: true };
   }
 }

@@ -53,7 +53,7 @@ def test_review_is_gemini_with_config_params(config: BugHunterConfig) -> None:
 def test_triage_is_openai_mini(config: BugHunterConfig) -> None:
     model = get_model("triage", config)
     assert isinstance(model, ChatOpenAI)
-    assert model.model_name == "gpt-5-mini"
+    assert model.model_name == "gpt-5.4-mini"
     assert model.request_timeout == 120
     assert model.max_retries == 2
 
@@ -66,7 +66,7 @@ def test_factory_passes_config_values_to_init_chat_model(
     calls = [c.kwargs | {"model": c.args[0]} for c in spy.call_args_list]
     assert calls == [
         {
-            "model": "gpt-5",
+            "model": "gpt-5.4",
             "model_provider": "openai",
             "temperature": 0,
             "timeout": 120,
@@ -94,7 +94,7 @@ def test_fix_has_gemini_fallback(config: BugHunterConfig) -> None:
     model = get_model("fix", config)
     assert isinstance(model, ChatModelWithFallbacks)
     assert isinstance(model.runnable, ChatOpenAI)
-    assert model.runnable.model_name == "gpt-5"
+    assert model.runnable.model_name == "gpt-5.4"
     assert [type(f) for f in model.fallbacks] == [ChatGoogleGenerativeAI]
     assert primary_of(model) is model.runnable
 

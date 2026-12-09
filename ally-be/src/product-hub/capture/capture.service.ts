@@ -49,6 +49,8 @@ export interface IdeaView {
   type: TypeOption | null;
   area: string | null;
   readyForInterviewAt: Date | null;
+  /** Copied from the old Roadmap (chunk 10a): `{ code }`, shown as "From the old Roadmap". */
+  fromOldRoadmap: { code: string } | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -400,6 +402,7 @@ export class CaptureService {
       type,
       area: row.area,
       readyForInterviewAt: row.readyForInterviewAt,
+      fromOldRoadmap: row.oldRoadmapCode ? { code: row.oldRoadmapCode } : null,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
     };

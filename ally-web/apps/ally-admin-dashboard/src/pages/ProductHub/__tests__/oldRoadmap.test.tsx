@@ -14,12 +14,16 @@ const api = vi.hoisted(() => {
     run: { current: null as unknown },
     page: { current: null as unknown },
     item: { current: null as unknown },
+    imp: { current: undefined as unknown },
+    importArgs: vi.fn(),
     runsArgs: vi.fn(),
     runArgs: vi.fn(),
     itemsArgs: vi.fn(),
     start: mutation(),
     stop: mutation(),
     review: mutation(),
+    startImport: mutation(),
+    stopImport: mutation(),
   };
 });
 
@@ -55,6 +59,12 @@ vi.mock("@api/productHubOldRoadmap", () => ({
   useStartOldRoadmapRunMutation: api.start.hook,
   useStopOldRoadmapRunMutation: api.stop.hook,
   useReviewOldRoadmapItemMutation: api.review.hook,
+  useGetOldRoadmapImportQuery: (arg: unknown, opts: unknown) => {
+    api.importArgs(arg, opts);
+    return { data: (opts as { skip?: boolean })?.skip ? undefined : api.imp.current };
+  },
+  useStartOldRoadmapImportMutation: api.startImport.hook,
+  useStopOldRoadmapImportMutation: api.stopImport.hook,
 }));
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock("sonner", () => ({ toast }));
@@ -189,7 +199,10 @@ beforeEach(() => {
   api.run.current = null;
   api.page.current = null;
   api.item.current = null;
-  for (const m of [api.start, api.stop, api.review]) m.fn.mockReset();
+  api.imp.current = undefined;
+  api.importArgs.mockReset();
+  for (const m of [api.start, api.stop, api.review, api.startImport, api.stopImport])
+    m.fn.mockReset();
   api.runsArgs.mockReset();
   api.runArgs.mockReset();
   api.itemsArgs.mockReset();
@@ -261,8 +274,9 @@ describe("Old Roadmap: a finished check", () => {
 
     expect(screen.getByText("Bring over 4 items")).toBeInTheDocument();
     expect(screen.getByText(/Checking cost \$0\.42 for 5 items/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Bring them over" })).toBeDisabled();
-    expect(screen.getByText("Comes in the cut-over")).toBeInTheDocument();
+    // Until the copy's state has loaded, there is no button to press.
+    expect(screen.queryByRole("button", { name: "Bring them over" })).toBeNull();
+    expect(screen.queryByText("Comes in the cut-over")).toBeNull();
   });
 
   it("counts and filters Not started and Closed ideas, with no notes (HP10)", () => {
@@ -464,5 +478,121 @@ describe("Old Roadmap: helpers", () => {
     expect(pieceStatus(piece(["missing", null])).text).toBe("Not started");
     expect(pieceStatus(piece(["met", "met"])).text).toBe("Met · would lock");
     expect(pieceStatus(piece(["met", "partly_met", "missing"])).text).toBe("1 of 3 met");
+  });
+});
+
+const counts = (over: Record<string, number> = {}) => ({
+  added: 0,
+  updated: 0,
+  closed: 0,
+  regraded: 0,
+  reused: 0,
+  unchanged: 0,
+  kept: 0,
+  leftOut: 0,
+  notReached: 0,
+  failed: 0,
+  ...over,
+});
+const refresh = (over: Record<string, unknown> = {}) => ({
+  id: "ref-1",
+  trigger: "manual",
+  status: "done",
+  model: "gpt-4o-mini",
+  capUsd: 10,
+  itemCount: 15,
+  costUsd: 0.0014,
+  counts: counts({ added: 15, regraded: 4, reused: 2, leftOut: 1 }),
+  createdAt: "2026-12-08T09:00:00Z",
+  updatedAt: "2026-12-08T09:01:00Z",
+  finishedAt: "2026-12-08T09:01:00Z",
+  ...over,
+});
+const importState = (over: Record<string, unknown> = {}) => ({
+  imported: 0,
+  latest: null,
+  lastRefreshedAt: null,
+  history: [],
+  dailyRefresh: false,
+  capUsd: 10,
+  ...over,
+});
+
+describe("Old Roadmap: the copy into the Hub (chunk 10a)", () => {
+  it("reads nothing for someone without Settings access", () => {
+    render(<OldRoadmap canEdit={false} />);
+    expect(api.importArgs).toHaveBeenCalledWith(undefined, expect.objectContaining({ skip: true }));
+    expect(screen.queryByTestId("old-roadmap-import")).toBeNull();
+  });
+
+  it("before the first copy, brings the items over from the dry run's bar or the panel", async () => {
+    withRun();
+    api.imp.current = importState();
+    api.startImport.fn.mockReturnValue(resolved({ refreshId: "ref-1" }));
+    render(<OldRoadmap canEdit />);
+    const panel = screen.getByTestId("old-roadmap-import");
+    expect(within(panel).getByText("Nothing brought over yet")).toBeInTheDocument();
+    expect(within(panel).getByText(/Refreshes only when someone presses Refresh/)).toBeTruthy();
+    expect(within(panel).getByText(/stops at \$10\.00 of checking cost/)).toBeTruthy();
+    const buttons = screen.getAllByRole("button", { name: "Bring them over" });
+    expect(buttons).toHaveLength(2);
+    fireEvent.click(buttons[1]);
+    await waitFor(() => expect(api.startImport.fn).toHaveBeenCalledTimes(1));
+  });
+
+  it("after a copy, offers Refresh with the last time, counts and a cost under a cent", () => {
+    withRun();
+    api.imp.current = importState({
+      imported: 15,
+      latest: refresh(),
+      lastRefreshedAt: "2026-12-08T09:01:00Z",
+      history: [refresh()],
+      dailyRefresh: true,
+    });
+    render(<OldRoadmap canEdit />);
+    const panel = screen.getByTestId("old-roadmap-import");
+    expect(
+      within(panel).getByText("15 items in the Hub came from the old Roadmap"),
+    ).toBeInTheDocument();
+    expect(within(panel).getByText(/Last refreshed .* · Done/)).toBeInTheDocument();
+    const shown = within(screen.getByTestId("old-roadmap-import-counts"));
+    expect(shown.getByText("Added").nextSibling?.textContent).toBe("15");
+    expect(shown.getByText("Re-graded").nextSibling?.textContent).toBe("4");
+    expect(shown.getByText("under $0.01")).toBeInTheDocument();
+    expect(
+      within(panel).getByText("2 grades reused from the dry run · 1 left out"),
+    ).toBeInTheDocument();
+    expect(within(panel).getByText(/Refreshes every day/)).toBeTruthy();
+    // Only the panel's Refresh: the dry run's bar no longer offers to bring them over.
+    expect(screen.getByRole("button", { name: "Refresh from the old Roadmap" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Bring them over" })).toBeNull();
+  });
+
+  it("shows progress while a refresh runs, re-reads it, and stops on request", async () => {
+    withRun();
+    api.imp.current = importState({
+      imported: 5,
+      latest: refresh({ status: "running", counts: counts({ added: 3, unchanged: 2 }) }),
+    });
+    api.stopImport.fn.mockReturnValue(resolved(undefined));
+    render(<OldRoadmap canEdit />);
+    expect(screen.getByText("Copying… 5 of 15")).toBeInTheDocument();
+    expect(api.importArgs).toHaveBeenLastCalledWith(undefined, {
+      skip: false,
+      pollingInterval: 4000,
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Stop" }));
+    await waitFor(() => expect(api.stopImport.fn).toHaveBeenCalledWith("ref-1"));
+  });
+
+  it("shows the server's reason when a refresh is refused", async () => {
+    withRun();
+    api.imp.current = importState({ imported: 3, latest: refresh() });
+    api.startImport.fn.mockReturnValue(
+      rejected({ data: { message: "A copy is already running." } }),
+    );
+    render(<OldRoadmap canEdit />);
+    fireEvent.click(screen.getByRole("button", { name: "Refresh from the old Roadmap" }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("A copy is already running."));
   });
 });

@@ -31,6 +31,7 @@ def load_prompt(name: str) -> str:
 PRICES: Dict[str, Tuple[float, float]] = {
     "gpt-4.1-mini": (0.4, 1.6),
     "gpt-5-mini": (0.25, 2.0),
+    "gpt-5.4-mini": (0.75, 4.5),
     "gpt-4o-mini": (0.15, 0.6),
     "gemini-2.5-pro": (1.25, 10.0),
     "gemini-2.5-flash": (0.3, 2.5),

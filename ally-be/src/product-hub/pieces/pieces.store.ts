@@ -21,6 +21,10 @@ import {
 } from './pieces.constants';
 import type { MatrixCell, PinRow } from './pieces.rules';
 import type { IdeaState } from '../capture/capture.constants';
+import {
+  SqlOpportunityTx,
+  type OpportunityTx,
+} from '../opportunities/opportunities.store';
 
 export interface IdeaFacts {
   id: string;
@@ -169,6 +173,8 @@ export interface PieceTx {
     status: Exclude<ProposalStatus, 'open'>,
     by: number,
   ): Promise<void>;
+  /** Chunk 08: the idea's Opportunity, written in this same transaction. */
+  opportunity(): OpportunityTx;
 }
 
 export interface PieceStorePort {
@@ -200,11 +206,16 @@ const PIECE_SELECT = `
    WHERE ip."ideaId" = $1
    ORDER BY p."position", p."name"`;
 
-class SqlPieceTx implements PieceTx {
+/** Exported for the old Roadmap copy (chunk 10a), which writes pieces inside its own transaction. */
+export class SqlPieceTx implements PieceTx {
   constructor(
     private readonly m: EntityManager,
     private readonly ideaId: string,
   ) {}
+
+  opportunity(): OpportunityTx {
+    return new SqlOpportunityTx(this.m, this.ideaId);
+  }
 
   async idea(): Promise<IdeaFacts | null> {
     const [row] = await this.m.query(

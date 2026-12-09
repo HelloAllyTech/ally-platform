@@ -44,6 +44,61 @@ vi.mock("@api/productHubNeedsYou", () => ({
     isLoading: false,
   }),
 }));
+const roadmap = vi.hoisted(() => ({
+  opened: [] as string[],
+  choose: vi.fn(),
+}));
+vi.mock("@api/productHubRoadmap", () => ({
+  useGetHubOpportunityQuery: (code: string, o?: { skip?: boolean }) => {
+    if (!o?.skip) roadmap.opened.push(code);
+    return {
+      data: o?.skip
+        ? undefined
+        : {
+            code,
+            title: "Quiz scores for funder reports",
+            lockedAt: null,
+            case: "Programme managers rebuild quiz results by hand.",
+            leader: {
+              current: null,
+              chosenBy: null,
+              chosenAt: null,
+              canChoose: true,
+              asBackup: false,
+              decider: { userId: 1, name: "Asha Rao", reason: "idea_owner" },
+            },
+            documents: [
+              {
+                pieceKey: "case",
+                name: "Opportunity case",
+                state: "locked",
+                met: 7,
+                total: 7,
+                lockedAt: null,
+              },
+            ],
+          },
+      isLoading: false,
+      isError: false,
+    };
+  },
+  useGetHubLeaderOptionsQuery: () => ({
+    data: {
+      people: [
+        {
+          userId: 5,
+          name: "Shubham",
+          suggested: true,
+          why: "wrote the engineering doc",
+          current: false,
+        },
+        { userId: 6, name: "Priya", suggested: false, why: null, current: false },
+      ],
+    },
+    isLoading: false,
+  }),
+  useChooseHubLeaderMutation: () => [roadmap.choose, { isLoading: false }] as const,
+}));
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock("sonner", () => ({ toast }));
 
@@ -100,6 +155,8 @@ const renderPage = (path = "/product-hub/needs-you") =>
 
 beforeEach(() => {
   vi.clearAllMocks();
+  roadmap.opened = [];
+  roadmap.choose.mockReturnValue(ok());
   for (const m of [api.answer, api.notSure, api.pass, api.sendBack, api.read])
     m.fn.mockReturnValue(ok());
 });
@@ -110,7 +167,7 @@ describe("NeedsYouPage", () => {
       item(),
       item({ id: "q2", question: { ...item().question, text: "Second one?" } }),
     ]);
-    renderPage();
+    renderPage("/product-hub/needs-you?q=q1");
     const card = screen.getByTestId("product-hub-held-question");
     expect(card.textContent).toMatch(/How long do notes take/);
     expect(card.textContent).toMatch(/Why you: Tagged Clinical/);
@@ -135,7 +192,7 @@ describe("NeedsYouPage", () => {
 
   it("answers with a quick pick", async () => {
     api.data.current = page([item()]);
-    renderPage();
+    renderPage("/product-hub/needs-you?q=q1");
     expect(screen.getByText(/This is the last one/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /Over 20 minutes/ }));
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
@@ -146,7 +203,7 @@ describe("NeedsYouPage", () => {
 
   it("passes it on, or sends it back to whoever passed it", async () => {
     api.data.current = page([item()]);
-    renderPage();
+    renderPage("/product-hub/needs-you?q=q1");
     fireEvent.click(screen.getByRole("button", { name: "Pass on…" }));
     fireEvent.click(screen.getByRole("radio", { name: /Ravi Kumar/ }));
     fireEvent.click(screen.getByRole("button", { name: "Pass it" }));
@@ -164,7 +221,8 @@ describe("NeedsYouPage", () => {
 
   it("hides Pass on at the end of the chain", () => {
     api.data.current = page([item({ canPassOn: false })]);
-    renderPage();
+    renderPage("/product-hub/needs-you?q=q1");
+    expect(screen.getByTestId("product-hub-held-question")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Pass on…" })).toBeNull();
   });
 
@@ -173,5 +231,76 @@ describe("NeedsYouPage", () => {
     renderPage();
     expect(screen.getByTestId("product-hub-all-clear").textContent).toMatch(/You're all clear/);
     expect(screen.queryByTestId("product-hub-held-question")).toBeNull();
+  });
+
+  const decision = (over: Record<string, unknown> = {}) => ({
+    id: "u-d",
+    kind: "choose_leader",
+    ideaId: "i9",
+    questionId: null,
+    actorName: null,
+    opportunityId: "opp-2",
+    opportunityCode: "OPP-0150",
+    text: 'OPP-0150 "Quiz scores for funder reports" needs a leader. You choose it.',
+    unread: true,
+    createdAt: new Date().toISOString(),
+    ...over,
+  });
+
+  it("with nothing open, lists what waits on you as the board groups it", () => {
+    api.data.current = {
+      ...page([
+        item(),
+        item({ id: "q3", sentBack: true, from: { userId: 4, name: "Shubham", note: null } }),
+      ]),
+      updates: [decision()],
+    };
+    renderPage();
+    const all = screen.getByTestId("needs-overview");
+    expect(all.textContent).toMatch(/3 waiting on you · newest first/);
+    expect(screen.getByText("Questions passed to you")).toBeTruthy();
+    expect(screen.getByText("Sent back to you")).toBeTruthy();
+    expect(screen.getByText("Pick a leader for OPP-0150")).toBeTruthy();
+    // Interviews for your expertise aren't built: the section stays, marked, with no invented rows.
+    expect(screen.getByText("Interviews for your expertise")).toBeTruthy();
+    expect(screen.getByTestId("needs-interviews-coming-soon").getAttribute("aria-disabled")).toBe(
+      "true",
+    );
+    expect(screen.queryByTestId("product-hub-held-question")).toBeNull();
+  });
+
+  it("opens a decision by its own Opportunity code, never by its idea", async () => {
+    api.data.current = { ...page([]), updates: [decision()] };
+    renderPage("/product-hub/needs-you?d=u-d");
+    expect(screen.getByTestId("needs-decision").textContent).toMatch(/Pick a leader for OPP-0150/);
+    expect(roadmap.opened).toContain("OPP-0150");
+    expect(screen.getByRole("radio", { name: /Shubham/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Make Shubham the leader" }));
+    await waitFor(() =>
+      expect(roadmap.choose).toHaveBeenCalledWith({ code: "OPP-0150", leaderUserId: 5 }),
+    );
+  });
+
+  it("reads the code from the text for a decision written before ally-be named it", () => {
+    api.data.current = {
+      ...page([]),
+      updates: [
+        decision({
+          opportunityId: null,
+          opportunityCode: null,
+          text: 'OPP-0099 "About OPP-0001" needs a leader. You choose it.',
+        }),
+      ],
+    };
+    renderPage("/product-hub/needs-you?d=u-d");
+    expect(roadmap.opened).toContain("OPP-0099");
+  });
+
+  it("marks what the card can't open yet as Coming soon", () => {
+    api.data.current = page([item()]);
+    renderPage("/product-hub/needs-you?q=q1");
+    const soon = screen.getAllByTestId("coming-soon");
+    expect(soon.length).toBe(3);
+    expect(screen.getByText(/Open the idea/).closest("[aria-disabled]")).toBeTruthy();
   });
 });

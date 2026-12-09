@@ -16,6 +16,7 @@ import { COPY } from "../../Onboarding/copy";
 import { fill, HOME } from "../copy";
 import { UX3_COPY } from "../copy/ux3";
 import { Group } from "../fields";
+import { SessionResults } from "./SessionResults";
 
 import type { PartId, SectionId } from "../sections";
 
@@ -363,6 +364,9 @@ export const Scorecard: React.FC<{
           </div>
         </Group>
       )}
+
+      {/* SS1 S9: only a guided-session assistant, with session results on, has this. */}
+      {data.sessions && <SessionResults botId={botId} />}
     </>
   );
 };

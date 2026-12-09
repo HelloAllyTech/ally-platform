@@ -21,6 +21,10 @@ import {
   pathWithinService,
   serviceForPath,
 } from 'src/github/constants/github-repos.constants';
+import {
+  isRateLimitError,
+  sharedCodeSearchPacer,
+} from '../util/github-code-search-pacer.util';
 
 /**
  * Where a repo's code is read from. Since the 2026-10-23 cutover the five
@@ -60,6 +64,9 @@ export class BuilderGithubReadService {
   private readonly logger = LoggerService.getInstance(
     BuilderGithubReadService.name,
   );
+
+  /** Shared by every reader in the process: they all spend the same token's search budget. */
+  private readonly pacer = sharedCodeSearchPacer();
 
   constructor(private readonly configService: AppConfigService) {}
 
@@ -143,8 +150,8 @@ export class BuilderGithubReadService {
     const scope = location
       ? `repo:${location.fullName}${location.folder ? ` path:${location.folder}/` : ''}`
       : `org:${this.org}`;
-    try {
-      const response = await axios.get('https://api.github.com/search/code', {
+    const request = () =>
+      axios.get('https://api.github.com/search/code', {
         // text-match: the fragments say WHAT matched, which is what the line numbers are found by.
         headers: {
           ...this.headers,
@@ -156,6 +163,31 @@ export class BuilderGithubReadService {
         },
         timeout: 20_000,
       });
+    let response: Awaited<ReturnType<typeof request>>;
+    // GitHub allows about 10 code searches a minute per token, and the agents send several at once:
+    // each search waits for a slot, and a rate-limit answer is retried once after the wait GitHub
+    // names (or refused, when that wait is too long).
+    for (let attempt = 0; ; attempt += 1) {
+      const slot = await this.pacer.acquire();
+      if (!slot.ok) return this.rateLimited(slot.waitMs);
+      try {
+        response = await request();
+        this.pacer.observe(response?.headers);
+        break;
+      } catch (error) {
+        const answer = (
+          error as { response?: { status?: number; headers?: any } }
+        )?.response;
+        if (isRateLimitError(error)) {
+          this.pacer.observe(answer?.headers, answer?.status);
+          if (attempt === 0) continue;
+          return this.rateLimited(this.pacer.waitFor());
+        }
+        if (answer?.status === 422) return this.invalidQuery(error);
+        return this.failure('search_failed', error);
+      }
+    }
+    try {
       const items: any[] = response.data?.items ?? [];
       const terms = searchTerms(query, items);
       const seen = new Set<string>();
@@ -448,6 +480,44 @@ export class BuilderGithubReadService {
       message:
         'GITHUB_TOKEN is not set on this environment, so codebase lookups are unavailable. ' +
         'Say so plainly and continue the interview from the repo maps and the admin’s answers.',
+    };
+  }
+
+  /**
+   * GitHub's code-search budget is spent: the search was not sent. Still `search_failed`, so every
+   * caller's handling is unchanged; `reason` and the message tell the model what to do instead.
+   */
+  private rateLimited(waitMs: number): Record<string, any> {
+    const seconds = Math.max(1, Math.ceil(waitMs / 1_000));
+    this.logger.warn(
+      `Builder GitHub search_failed (rate_limited): next search in ${seconds}s`,
+    );
+    return {
+      ok: false,
+      error: 'search_failed',
+      reason: 'rate_limited',
+      retryAfterSeconds: seconds,
+      message:
+        'GitHub allows about 10 code searches a minute and they are used up, so this search was ' +
+        `not run. Read the files you already found, or search again in about ${seconds} seconds. ` +
+        'Send searches one or two at a time.',
+    };
+  }
+
+  /** GitHub refused the query itself (422): the model should rewrite it, not retry it. */
+  private invalidQuery(error: unknown): Record<string, any> {
+    const data = (error as { response?: { data?: any } })?.response?.data;
+    const detail = String(
+      data?.errors?.[0]?.message ?? data?.message ?? 'Validation Failed',
+    ).slice(0, 200);
+    this.logger.warn(`Builder GitHub search_failed (invalid_query): ${detail}`);
+    return {
+      ok: false,
+      error: 'search_failed',
+      reason: 'invalid_query',
+      message:
+        `GitHub could not run that search (${detail}). Search again with a few plain words or ` +
+        'one exact identifier.',
     };
   }
 

@@ -184,9 +184,9 @@ never write secrets, strategy or personal data into a page.
 A **daily proposals-only pass** (`product-manual-daily-proposals`, shared `daily` tick, 00:05 UTC) applies open proposals so a change does not wait for Monday: it does nothing while the agent is off or the queue is empty, checks no page, and shares the run lock (it never overlaps the weekly run). The full run is registered on the shared `weekly` scheduled-task tick (Mondays 02:00 UTC) via
 `scheduledTaskRegistry.register('weekly', 'product-manual-weekly', …)`. A run: advisory lock + the
 `uq_manual_runs_one_running` index; skip if disabled or budget exhausted (records a `skipped` run);
-per-run cap = `min(remaining month, monthly/4)`; work order = **every open proposal oldest first** (own cap `MAX_PROPOSALS_PER_RUN`, not counted against the page allowance), then pages: those with the oldest
+per-run cap = `min(remaining month, monthly/4)`; work order = **every open proposal that is due** (`ManualProposalService.listDue`: untried ones oldest first, then ones the agent left open more than `PROPOSAL_RETRY_DAYS` (3) ago; own cap `MAX_PROPOSALS_PER_RUN`, not counted against the page allowance), then pages: those with the oldest
 `verified_at` (never-verified first), then pages whose last revision is older than the newest code in the
-matching surface. **Pages are verify-only (Rule 7); proposals are applied.** For a proposal item the agent gets the edit tools, reads the page and the code, writes only what the proposal states, then `apply_proposal` (or `dismiss_proposal` with a reason if the code contradicts it). For each page: read the code it describes, then
+matching surface. **Pages are verify-only (Rule 7); proposals are applied.** For a proposal item the agent gets the edit tools, reads the page and the code, writes only what the proposal states, then `apply_proposal`. It dismisses one only on evidence and otherwise leaves it open (rule 8). For each page: read the code it describes, then
 `mark_verified`, or `flag_discrepancy` for one sentence the code contradicts. On a page item it has no edit tool.
 Stops cleanly when the cap is reached; leaves a one-paragraph summary on the run and on
 `manual_settings.last_run`. `POST /admin/run` runs the same code.
@@ -261,6 +261,17 @@ These came from running the agents against the real model, not from reading code
    deduplicated, for an admin; a page it flagged is never marked verified. Page changes come from the chat (an admin
    in the room) and from admins applying proposals. Re-running this against the live model is the only real test of
    the prompt.
+8. **A proposal the agent cannot settle stays open.** The first daily pass (2026-12-08) dismissed 39 of 69 work items:
+   31 straight after the lookup budget ran out, some having read no file (their code searches failed), and four after
+   its own edit applying the proposal was refused. Valid proposals for released work were lost, with no reason stored
+   and no way to reopen one. So `dismiss_proposal` now needs a `basis` and proves it (`checkDismissal` in
+   `src/product-manual/service/manual-chat-tools.service.ts`): `already_on_page` with a sentence that is on the page as
+   written, or `contradicted_by_code` citing a file read with `github_read_file` while working that proposal (not an
+   earlier item of the run), refused once a lookup was refused for the budget. It is refused outright after any edit
+   attempt on that item: the model judged it true. The basis, reason and evidence are stored in
+   `manual_proposals.resolution_note`. Anything else leaves the proposal open: the run counts the attempt and
+   `listDue` holds it back for `PROPOSAL_RETRY_DAYS`, behind proposals not yet tried. An admin can still dismiss any
+   proposal by hand.
 
 ## Operating it
 

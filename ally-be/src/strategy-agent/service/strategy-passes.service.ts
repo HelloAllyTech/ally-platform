@@ -521,26 +521,18 @@ export class StrategyPassesService {
   async driftCheck(ctx: StrategyRunContext): Promise<void> {
     const settings = await this.settings.get();
     const cheaper = useCheaperModels(ctx.level);
-    const snapshot = await this.model.snapshot();
-    const stale = await this.evidence.stale(new Date(), 6);
+    const brief = await this.driftBrief();
     await ctx.step('research', async (log) => {
       const out = await this.research.internal({
-        brief: {
-          questions: [
-            'What changed on the roadmap in the last 14 days (new items, releases, stage changes)?',
-            'How did the key usage and cost numbers move over the last 30 days?',
-            ...stale.map((e) => `Is this still true? ${e.claim}`),
-          ],
-          context: renderModelForPrompt(snapshot),
-        },
+        brief: { questions: brief.questions, context: brief.context },
         ledger: ctx.ledger,
         runId: ctx.run.id,
         choices: settings.models,
         cheaper,
         ownerUserId: settings.ownerUserId ?? null,
       });
-      if (out.evidence.length && stale.length)
-        await this.evidence.supersede(stale.map((e) => e.id));
+      if (out.evidence.length)
+        await this.supersedeStaleEvidence(brief.staleIds);
       log({ evidence: out.evidence.length, status: out.status });
     });
     const res = await ctx.step('drift', async (log) => {
@@ -550,10 +542,7 @@ export class StrategyPassesService {
         promptCode: 'strategy_agent_drift',
         tool: DRIFT_TOOL,
         maxTokens: 4000,
-        user: [
-          `<model>\n${renderModelForPrompt(snapshot)}\n</model>`,
-          `<evidence>\n${await this.evidenceBlock(40)}\n</evidence>`,
-        ].join('\n\n'),
+        user: await this.driftCriticInput(),
         choices: settings.models,
       });
       log({ status: r.status, costUsd: r.costUsd });
@@ -561,13 +550,64 @@ export class StrategyPassesService {
     });
     if (res.status === 'budget') throw new StrategyBudgetStop();
     if (res.status === 'failed') throw new Error(res.error);
+    await this.addDriftIssues((res.value as any).drift, ctx.run.id);
+  }
+
+  // Drift phase inputs and writes, shared by both engines (port chunk 17): the in-process drift
+  // check calls these, and the `ai` engine's graph reaches them through the gateway.
+
+  /** What drift research looks at: what changed lately, and stale evidence to re-check. */
+  async driftBrief(): Promise<{
+    questions: string[];
+    context: string;
+    staleIds: string[];
+    maxSteps: number;
+  }> {
+    const snapshot = await this.model.snapshot();
+    const stale = await this.evidence.stale(new Date(), 6);
+    return {
+      questions: [
+        'What changed on the roadmap in the last 14 days (new items, releases, stage changes)?',
+        'How did the key usage and cost numbers move over the last 30 days?',
+        ...stale.map((e) => `Is this still true? ${e.claim}`),
+      ],
+      context: renderModelForPrompt(snapshot),
+      staleIds: stale.map((e) => e.id),
+      maxSteps: STRATEGY_RUNTIME.RESEARCHER_MAX_ITERATIONS,
+    };
+  }
+
+  /**
+   * After drift research found evidence: the stale evidence it re-checked is superseded. Only
+   * ids that are still stale now are touched, whatever the caller sends.
+   */
+  async supersedeStaleEvidence(ids: string[]): Promise<number> {
+    if (!ids.length) return 0;
+    const stale = new Set(
+      (await this.evidence.stale(new Date(), 6)).map((e) => e.id),
+    );
+    const valid = ids.filter((id) => stale.has(id));
+    if (valid.length) await this.evidence.supersede(valid);
+    return valid.length;
+  }
+
+  /** The drift checker's input: the model and the latest evidence. */
+  async driftCriticInput(): Promise<string> {
+    const snapshot = await this.model.snapshot();
+    return [
+      `<model>\n${renderModelForPrompt(snapshot)}\n</model>`,
+      `<evidence>\n${await this.evidenceBlock(40)}\n</evidence>`,
+    ].join('\n\n');
+  }
+
+  /** The drift checker's items as `drift` issues: at most 8, scrubbed, known elements only. */
+  async addDriftIssues(raw: unknown, runId: string): Promise<number> {
+    const snapshot = await this.model.snapshot();
     const elementIds = new Set(
       snapshot.sections.flatMap((s) => s.elements.map((e) => e.id)),
     );
-    const items = (
-      Array.isArray((res.value as any).drift) ? (res.value as any).drift : []
-    ).slice(0, 8);
-    await this.issues.add(
+    const items = (Array.isArray(raw) ? raw : []).slice(0, 8);
+    const added = await this.issues.add(
       items.map((d: any) => ({
         criterion: 'drift',
         severity: ['low', 'medium', 'high'].includes(d?.severity)
@@ -581,8 +621,9 @@ export class StrategyPassesService {
           .map(String)
           .slice(0, 10),
       })),
-      ctx.run.id,
+      runId,
     );
+    return Array.isArray(added) ? added.length : items.length;
   }
 
   // -------------------------------------------------------------------------------------------

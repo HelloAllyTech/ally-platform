@@ -20,6 +20,8 @@ const PRICING: Record<string, ModelPrice> = {
   'gpt-4o': { inputPer1M: 2.5, outputPer1M: 10 },
   'gpt-4o-mini': { inputPer1M: 0.15, outputPer1M: 0.6 },
   'gpt-5': { inputPer1M: 1.25, outputPer1M: 10 },
+  'gpt-5.4': { inputPer1M: 2.5, outputPer1M: 15 },
+  'gpt-5.4-mini': { inputPer1M: 0.75, outputPer1M: 4.5 },
 };
 
 /**

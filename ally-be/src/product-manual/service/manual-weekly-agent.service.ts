@@ -308,7 +308,10 @@ export class ManualWeeklyAgentService {
       const target = await this.core.resolveTarget(MANUAL_AI_TASK_IDS.AGENT);
       const [verifiedRef, proposals, pages] = await Promise.all([
         this.freshness.masterShortSha(),
-        this.proposals.listOpen(MANUAL_WEEKLY_LIMITS.MAX_PROPOSALS_PER_RUN),
+        this.proposals.listDue(
+          MANUAL_WEEKLY_LIMITS.MAX_PROPOSALS_PER_RUN,
+          MANUAL_WEEKLY_LIMITS.PROPOSAL_RETRY_DAYS,
+        ),
         this.pages.list(),
       ]);
       // Rule 7 (docs/product-manual.md): the agent never edits a page it is merely VERIFYING. It does
@@ -375,6 +378,18 @@ export class ManualWeeklyAgentService {
           (result.status === 'done' || result.status === 'iteration_cap')
         ) {
           await this.pages.markAttempted(item.page.slug).catch(() => undefined);
+        }
+        // A proposal the model worked but did not settle stays open and waits a few days, behind the
+        // ones it has not tried. Not when the provider failed: that was no attempt.
+        if (
+          item.kind === 'proposal' &&
+          !ctx.appliedProposals.length &&
+          !ctx.dismissedProposals.length &&
+          (result.status === 'done' || result.status === 'iteration_cap')
+        ) {
+          await this.proposals
+            .markAttempted(item.proposal.id)
+            .catch(() => undefined);
         }
         applied += ctx.appliedProposals.length;
         const outcome: ManualItemOutcomeCode = ctx.appliedProposals.length
@@ -555,11 +570,19 @@ export class ManualWeeklyAgentService {
         p.detail ? `Detail: ${p.detail}` : '',
         p.prRef ? `PR: ${p.prRef}` : '',
         '"""',
+        `Step budget: about ${MANUAL_WEEKLY_LIMITS.MAX_ITERATIONS_PER_PAGE} steps, at most ` +
+          `${MANUAL_WEEKLY_LIMITS.MAX_CODE_LOOKUPS_PER_PAGE} code lookups and ` +
+          `${MANUAL_WEEKLY_LIMITS.MAX_MANUAL_LOOKUPS_PER_PAGE} manual lookups. Read the files the ` +
+          'detail names first.',
         p.kind === 'gap'
           ? 'This is a QUESTION the manual could not answer, not a change. Answer it in the manual only ' +
             'from code you read in this run, citing the file; otherwise leave it open.'
-          : 'Write only what the summary and detail above state, nothing more. Apply it (edit, ' +
-            'mark_verified, apply_proposal) or dismiss_proposal with a reason.',
+          : 'Write only what the summary and detail above state, nothing more. End in one of three ways:\n' +
+            '- The code confirms it: edit the page (the whole page, your change made in place), then apply_proposal.\n' +
+            '- The page already says it, or a file you read for this item shows it is false: dismiss_proposal ' +
+            'with that basis and its evidence.\n' +
+            '- Anything else (unsure, out of lookups, a failed search, a refused edit): leave it OPEN. Call ' +
+            'no resolving tool and say in one sentence what you could not find. It is retried in a few days.',
       ]
         .filter(Boolean)
         .join('\n');

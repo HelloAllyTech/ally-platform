@@ -88,6 +88,17 @@ export const MODEL_PRICING: Record<string, ModelPricing> = {
   // rate for cached tokens (last checked 2026-10). This assumes a discount
   // consistent with other providers (e.g., Gemini at ~10% of input).
   // Half the input rate on the 4o family, a tenth on the 5 family.
+  // OpenAI list prices, checked 9 Dec 2026 (cached input as published).
+  'gpt-5.4': {
+    inputPer1MUsd: 2.5,
+    outputPer1MUsd: 15,
+    cachedInputPer1MUsd: 0.25,
+  },
+  'gpt-5.4-mini': {
+    inputPer1MUsd: 0.75,
+    outputPer1MUsd: 4.5,
+    cachedInputPer1MUsd: 0.075,
+  },
   'gpt-5': {
     inputPer1MUsd: 1.25,
     outputPer1MUsd: 10,

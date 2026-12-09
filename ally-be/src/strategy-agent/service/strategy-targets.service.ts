@@ -21,6 +21,7 @@ import {
   inTargetFocus,
   RESEARCH_ORDER_SQL,
   SORT_TOOL,
+  type StrategyTargetFit,
   UNKNOWN_TAGS,
 } from '../engine/strategy-targets';
 import { StrategyRun } from '../entity/strategy-run.entity';
@@ -41,6 +42,7 @@ import {
 import type { StrategyTargetFocus } from '../type/strategy-agent.type';
 import { useCheaperModels } from '../util/strategy-budget.util';
 import { fenceScrub } from '../util/strategy-fence.util';
+import { isUuid } from '../util/strategy-ids.util';
 import {
   buildTargetRows,
   classifyTargetColumns,
@@ -115,6 +117,24 @@ function describeOrg(org: StrategyTargetOrg): string {
     ...Object.entries(org.details ?? {}).map(([k, v]) => `${k}: ${v}`),
   ].filter(Boolean);
   return fenceScrub(parts.join(' | ')).replace(/\s+/g, ' ').slice(0, 500);
+}
+
+/** The sorter's user message for one batch. */
+function sortBatchText(rows: StrategyTargetOrg[]): string {
+  return `<organisations>\n${rows
+    .map((o, i) => `${i}. ${describeOrg(o)}`)
+    .join(
+      '\n',
+    )}\n</organisations>\n\nTag all ${rows.length}, then call ${SORT_TOOL.name} once.`;
+}
+
+/** The fit researcher's user message for one organisation. */
+function researchText(org: StrategyTargetOrg, strategy: string): string {
+  return [
+    `<organisation>\n${describeOrg(org)}\n</organisation>`,
+    `\n<strategy>\n${strategy || 'No strategy written yet.'}\n</strategy>`,
+    `\nResearch this organisation, then call ${FIT_TOOL_NAME} once.`,
+  ].join('\n');
 }
 
 /**
@@ -711,11 +731,7 @@ export class StrategyTargetsService {
           promptCode: 'strategy_agent_target_sorter',
           target,
           system,
-          user: `<organisations>\n${rows
-            .map((o, i) => `${i}. ${describeOrg(o)}`)
-            .join(
-              '\n',
-            )}\n</organisations>\n\nTag all ${rows.length}, then call ${SORT_TOOL.name} once.`,
+          user: sortBatchText(rows),
           tool: SORT_TOOL,
           ledger: ctx.ledger,
           runId: ctx.run.id,
@@ -736,23 +752,7 @@ export class StrategyTargetsService {
         continue;
       }
       failures = 0;
-      const tags = cleanSortTags(result.value, rows.length);
-      const now = new Date();
-      for (const [i, org] of rows.entries()) {
-        // An organisation the sorter skipped is marked unknown, so it is never sent again.
-        const t = tags.get(i) ?? UNKNOWN_TAGS;
-        await this.orgs.update(
-          { id: org.id },
-          {
-            orgType: t.orgType,
-            region: t.region,
-            sizeBand: t.sizeBand,
-            trainsCounsellors: t.trainsCounsellors,
-            sortNote: t.note,
-            sortedAt: now,
-          },
-        );
-      }
+      await this.saveSortTags(rows, result.value);
       tagged += rows.length;
       if (batch % 5 === 0) this.events.emit({ type: 'state.updated' });
     }
@@ -765,18 +765,7 @@ export class StrategyTargetsService {
   private async suggestFocus(ctx: StrategyRunContext): Promise<void> {
     try {
       const settings = await this.settings.get();
-      const combos: Array<{
-        orgType: string;
-        trains: string;
-        region: string;
-        n: number;
-      }> = await this.dataSource.query(
-        `SELECT "orgType", "trainsCounsellors" AS trains, "region", COUNT(*)::int AS n
-             FROM "strategy_target_orgs" WHERE "sortedAt" IS NOT NULL
-            GROUP BY 1, 2, 3 ORDER BY n DESC LIMIT 60`,
-      );
-      const snapshot = await this.model.snapshot();
-      const strategy = renderStrategySummary(snapshot).slice(0, 4000);
+      const user = await this.focusText();
       const target = await this.llm.resolveTarget({
         role: StrategyModelRole.WRITER,
         taskId: STRATEGY_TASK_IDS.TARGET_FOCUS,
@@ -790,16 +779,7 @@ export class StrategyTargetsService {
           promptCode: 'strategy_agent_target_focus',
           target,
           system: await this.llm.loadPrompt('strategy_agent_target_focus'),
-          user: [
-            '<segments>',
-            ...combos.map(
-              (c) =>
-                `${c.n} × type=${c.orgType} trains_counsellors=${c.trains} region=${c.region}`,
-            ),
-            '</segments>',
-            `\n<strategy>\n${strategy || 'No strategy written yet.'}\n</strategy>`,
-            `\nCall ${FOCUS_TOOL.name} once.`,
-          ].join('\n'),
+          user,
           tool: FOCUS_TOOL,
           ledger: ctx.ledger,
           runId: ctx.run.id,
@@ -810,20 +790,7 @@ export class StrategyTargetsService {
         return res;
       });
       if (result.status !== 'ok') return;
-      const focus = cleanTargetFocus(result.value);
-      if (!focus) return;
-      const counts = await this.counts(focus);
-      await this.settings.patchInternal({
-        targetRecommendation: {
-          ...focus,
-          reason: fenceScrub(String(result.value.reason ?? ''))
-            .replace(/\s+/g, ' ')
-            .trim()
-            .slice(0, 600),
-          count: counts.focusCount,
-          at: new Date().toISOString(),
-        },
-      });
+      await this.saveFocus(result.value);
     } catch (error) {
       if (error instanceof StrategyBudgetStop) throw error;
       // The tags are saved; a missing suggestion only means the owner picks unaided.
@@ -855,10 +822,7 @@ export class StrategyTargetsService {
     const system = await this.llm.loadPrompt(
       'strategy_agent_target_researcher',
     );
-    const strategy = renderStrategySummary(await this.model.snapshot()).slice(
-      0,
-      3000,
-    );
+    const strategy = await this.researchStrategy();
     let done = 0;
     for (const [i, org] of rows.entries()) {
       // Each search is billed by the provider: reserve them before the loop starts.
@@ -876,11 +840,7 @@ export class StrategyTargetsService {
           promptCode: 'strategy_agent_target_researcher',
           target,
           system,
-          user: [
-            `<organisation>\n${describeOrg(org)}\n</organisation>`,
-            `\n<strategy>\n${strategy || 'No strategy written yet.'}\n</strategy>`,
-            `\nResearch this organisation, then call ${FIT_TOOL_NAME} once.`,
-          ].join('\n'),
+          user: researchText(org, strategy),
           tools: [FIT_TOOL],
           execute: async (name, args) => {
             if (name === FIT_TOOL_NAME) {
@@ -917,32 +877,187 @@ export class StrategyTargetsService {
       if (got === null && outcome.status === 'budget') {
         throw new StrategyBudgetStop();
       }
-      const fit = got !== null ? cleanTargetFit(got) : null;
-      await this.orgs.update(
-        { id: org.id },
-        fit
-          ? {
-              researchStatus: fit.status,
-              fitScore: fit.fitScore,
-              fitNote: fit.note || null,
-              fitSources: fit.sources,
-              ...(fit.orgType ? { orgType: fit.orgType } : {}),
-              ...(fit.sizeBand ? { sizeBand: fit.sizeBand } : {}),
-              ...(fit.trainsCounsellors
-                ? { trainsCounsellors: fit.trainsCounsellors }
-                : {}),
-              researchedAt: new Date(),
-              researchRunId: ctx.run.id,
-            }
-          : {
-              researchStatus: StrategyTargetResearchStatus.FAILED,
-              researchedAt: new Date(),
-              researchRunId: ctx.run.id,
-            },
-      );
+      const fit = await this.saveFit(org.id, got, ctx.run.id);
       if (fit) done++;
       this.events.emit({ type: 'state.updated' });
     }
     await ctx.checkpoint({ researched: done, attempted: rows.length });
+  }
+
+  // -------------------------------------------------------------------------------------------
+  // Phase inputs and writes shared by both engines (port chunk 17): the in-process runs above call
+  // these, and the `ai` engine's graphs reach them through the gateway, so both engines send the
+  // same text and store answers through the same cleaners.
+
+  /** The next organisations to tag: their ids (never shown to a model) and the sorter's text. */
+  async nextSortBatch(): Promise<{ orgIds: string[]; user: string } | null> {
+    const rows = await this.orgs.find({
+      where: { sortedAt: IsNull() },
+      order: { createdAt: 'ASC', id: 'ASC' },
+      take: STRATEGY_TARGETS.SORT_BATCH,
+    });
+    if (!rows.length) return null;
+    return { orgIds: rows.map((o) => o.id), user: sortBatchText(rows) };
+  }
+
+  /**
+   * The sorter's answer for a batch, by the batch's order. An organisation the sorter skipped is
+   * marked unknown, so it is never sent again.
+   */
+  async saveSortTags(
+    batch: Array<Pick<StrategyTargetOrg, 'id'> | string>,
+    raw: unknown,
+  ): Promise<number> {
+    const ids = batch.map((o) => (typeof o === 'string' ? o : o.id));
+    const tags = cleanSortTags(raw, ids.length);
+    const now = new Date();
+    for (const [i, id] of ids.entries()) {
+      const t = tags.get(i) ?? UNKNOWN_TAGS;
+      await this.orgs.update(
+        { id },
+        {
+          orgType: t.orgType,
+          region: t.region,
+          sizeBand: t.sizeBand,
+          trainsCounsellors: t.trainsCounsellors,
+          sortNote: t.note,
+          sortedAt: now,
+        },
+      );
+    }
+    return ids.length;
+  }
+
+  /** The focus suggestion's input: the segment counts and the strategy so far. */
+  async focusText(): Promise<string> {
+    const combos: Array<{
+      orgType: string;
+      trains: string;
+      region: string;
+      n: number;
+    }> = await this.dataSource.query(
+      `SELECT "orgType", "trainsCounsellors" AS trains, "region", COUNT(*)::int AS n
+           FROM "strategy_target_orgs" WHERE "sortedAt" IS NOT NULL
+          GROUP BY 1, 2, 3 ORDER BY n DESC LIMIT 60`,
+    );
+    const snapshot = await this.model.snapshot();
+    const strategy = renderStrategySummary(snapshot).slice(0, 4000);
+    return [
+      '<segments>',
+      ...combos.map(
+        (c) =>
+          `${c.n} × type=${c.orgType} trains_counsellors=${c.trains} region=${c.region}`,
+      ),
+      '</segments>',
+      `\n<strategy>\n${strategy || 'No strategy written yet.'}\n</strategy>`,
+      `\nCall ${FOCUS_TOOL.name} once.`,
+    ].join('\n');
+  }
+
+  /** The agent's suggested focus, cleaned; the owner decides. False when it named no segment. */
+  async saveFocus(raw: unknown): Promise<boolean> {
+    const focus = cleanTargetFocus(raw);
+    if (!focus) return false;
+    const counts = await this.counts(focus);
+    await this.settings.patchInternal({
+      targetRecommendation: {
+        ...focus,
+        reason: fenceScrub(
+          String((raw as Record<string, unknown>)?.reason ?? ''),
+        )
+          .replace(/\s+/g, ' ')
+          .trim()
+          .slice(0, 600),
+        count: counts.focusCount,
+        at: new Date().toISOString(),
+      },
+    });
+    return true;
+  }
+
+  private async researchStrategy(): Promise<string> {
+    return renderStrategySummary(await this.model.snapshot()).slice(0, 3000);
+  }
+
+  /**
+   * The next organisation in the owner's focus to research, with the researcher's text; null when
+   * there is no focus or nothing is left. `skip` leaves out the ones this run already tried.
+   */
+  async nextResearchOrg(
+    skip: string[] = [],
+  ): Promise<{ orgId: string; user: string } | null> {
+    const settings = await this.settings.get();
+    const focus = cleanTargetFocus(settings.targetFocus);
+    if (!focus) return null;
+    const f = focusWhere(focus);
+    const params: unknown[] = [...f.params];
+    let notIn = '';
+    const valid = skip.filter(isUuid);
+    if (valid.length) {
+      params.push(valid);
+      notIn = ` AND "id" <> ALL($${params.length}::uuid[])`;
+    }
+    const rows: StrategyTargetOrg[] = await this.dataSource.query(
+      `SELECT * FROM "strategy_target_orgs"
+        WHERE "researchStatus" IS NULL AND ${f.sql}${notIn}
+        ORDER BY ${RESEARCH_ORDER_SQL} LIMIT 1`,
+      params,
+    );
+    if (!rows.length) return null;
+    return {
+      orgId: rows[0].id,
+      user: researchText(rows[0], await this.researchStrategy()),
+    };
+  }
+
+  /** The researcher's answer for one organisation; no answer marks it failed. */
+  async saveFit(
+    orgId: string,
+    raw: unknown,
+    runId: string,
+  ): Promise<StrategyTargetFit | null> {
+    const fit = raw !== null && raw !== undefined ? cleanTargetFit(raw) : null;
+    await this.orgs.update(
+      { id: orgId },
+      fit
+        ? {
+            researchStatus: fit.status,
+            fitScore: fit.fitScore,
+            fitNote: fit.note || null,
+            fitSources: fit.sources,
+            ...(fit.orgType ? { orgType: fit.orgType } : {}),
+            ...(fit.sizeBand ? { sizeBand: fit.sizeBand } : {}),
+            ...(fit.trainsCounsellors
+              ? { trainsCounsellors: fit.trainsCounsellors }
+              : {}),
+            researchedAt: new Date(),
+            researchRunId: runId,
+          }
+        : {
+            researchStatus: StrategyTargetResearchStatus.FAILED,
+            researchedAt: new Date(),
+            researchRunId: runId,
+          },
+    );
+    return fit;
+  }
+
+  /** Whether an organisation is in the owner's focus and not yet researched (the gateway's check). */
+  async researchable(orgId: string): Promise<boolean> {
+    if (!isUuid(orgId)) return false;
+    const settings = await this.settings.get();
+    const focus = cleanTargetFocus(settings.targetFocus);
+    if (!focus) return false;
+    const org = await this.orgs.findOne({ where: { id: orgId } });
+    return !!org && !org.researchStatus && inTargetFocus(org, focus);
+  }
+
+  /** Whether every id names an organisation that is not sorted yet (the gateway's check). */
+  async allUnsorted(orgIds: string[]): Promise<boolean> {
+    if (!orgIds.length || !orgIds.every(isUuid)) return false;
+    const n = await this.orgs.count({
+      where: { id: In(orgIds), sortedAt: IsNull() },
+    });
+    return n === orgIds.length;
   }
 }

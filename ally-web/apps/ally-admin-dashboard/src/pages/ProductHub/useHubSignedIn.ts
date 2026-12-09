@@ -14,13 +14,13 @@ export const initialsOf = (name: string): string => {
  * The signed-in person for the Hub header, from the store the admin shell fills. A page rendered
  * without a store (a test) gets nobody, drawn as "?".
  */
-export const useHubSignedIn = (): { name: string; initials: string } => {
+export const useHubSignedIn = (): { name: string; initials: string; userId: number | null } => {
   const store = useContext(ReactReduxContext)?.store;
   const user = useSyncExternalStore(
     store ? store.subscribe : () => () => undefined,
-    () => store?.getState().user?.user as { name?: string | null } | null | undefined,
+    () => store?.getState().user?.user as { id?: number; name?: string | null } | null | undefined,
     () => undefined,
   );
   const name = (user?.name ?? "").trim();
-  return { name, initials: initialsOf(name) };
+  return { name, initials: initialsOf(name), userId: user?.id ?? null };
 };
