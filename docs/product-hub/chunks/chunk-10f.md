@@ -233,6 +233,47 @@ hold-out can't tell 86% from 95%. The next step is more hold-out cases and the m
   - a plain answer adds no line;
   - with the setting off, nothing from the agent shows.
 
+## Every note opens as its chat, in every state (Gopi, 2026-12-09)
+
+Everything that isn't an Opportunity opens as its chat (design: the Notes row of the Product Hub
+canvas). The idea page (`IdeaPage.tsx`) is that chat in every state.
+
+- **Header:** the full title (it wraps), "Note · Type · area", the progress line and **Details**
+  (closed by default). The facts, In your words, Pieces, Linked as evidence and similar ideas sit
+  behind Details.
+  - The middle part of the line changes with the state: "closed" when closed; "became OPP-xxxx"
+    once it is an Opportunity, linking to it; "from the old Roadmap" for a Not started import.
+- **Being asked:**
+  - your words;
+  - "Looked it up first" (one Hub message);
+  - the quiet similar line: "You raised something like this on … Link them · Not related";
+  - then the Q&A.
+  - The waiting question is the last message, with its choices, Pass to, Not sure and Skip.
+  - A typed reply does what a choice does. Answered questions show as an exchange, with no buttons.
+  - The "so far" panel sits on the right; it is hidden on a phone, where the header's progress
+    line stays.
+- **Not started**, old Roadmap imports included:
+  - the original words, then one Hub message: nobody has looked into it yet, the type it would be
+    treated as, and "reply with anything you know, or just say 'go'".
+  - The composer's placeholder is "Reply to start…".
+  - Sending calls `POST ideas/:id/start-from-chat`. Anything but "go" joins the idea's words, so
+    research reads it. With no type, the capture understander picks the likely one (within its
+    daily cap), and the chat says "I've treated it as a Feature…".
+  - An interview that waits only for a type works the same way.
+  - "Look into it now" and "Pick a type" are gone.
+- **Waiting on someone, or the Hub working:** the state is a message in the chat.
+  - With the composer agent on, the composer stays open, with "Nothing is waiting on you. Anything
+    you type is still read and used."
+  - With it off, the composer is off and says why. Without the agent, a message there has nowhere
+    honest to go.
+- **Closed:** the chat is read-only ("You closed this."). The bottom bar says "Closed on <date>. The
+  chat is read-only." and offers **Reopen**. An old Roadmap close has no Reopen; ally-be refuses it.
+  - No closing reason is stored yet, so none is shown.
+- **Became an Opportunity:** the chat ends with the Opportunity card. In place of the composer:
+  "This is now OPP-xxxx. Work goes on there; this chat stays as how it was decided."
+- **Tests:** `__tests__/ideaChat.test.tsx` lands on the chat in each state. Closed is read-only. A
+  typed reply answers like a choice. `capture.service.spec.ts` covers start-from-chat.
+
 ## Open questions
 
 - Home's earlier turns still fold to one line each. Should an earlier idea that is still mid-interview
@@ -244,3 +285,7 @@ hold-out can't tell 86% from 95%. The next step is more hold-out cases and the m
   readings.
 - The pass action passes without a note. Should the agent carry the person's words ("she runs funder
   reporting") as the pass note?
+- A closing reason: the design shows one ("Not now, revisit after the Hindi pilot."), but ally-be
+  stores none. Add one when closing moves into the chat?
+- With the composer agent off, a waiting note's composer is off. Should it be on, saving the
+  message somewhere (a note on the idea) until the agent is on?
