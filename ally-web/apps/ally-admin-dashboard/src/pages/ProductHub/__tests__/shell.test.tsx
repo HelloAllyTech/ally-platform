@@ -10,6 +10,20 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  */
 const api = vi.hoisted(() => ({ count: { current: 0 } }));
 
+// Chunk 10c: the top-bar search and the activity log read the front door.
+vi.mock("@api/productHubFrontDoor", () => ({
+  useSearchHubQuery: () => ({
+    data: { query: "", results: [] },
+    isFetching: false,
+    isError: false,
+  }),
+  useGetHubIdeaActivityQuery: () => ({ data: { items: [] }, isLoading: false, isError: false }),
+  useGetHubOpportunityActivityQuery: () => ({
+    data: { items: [] },
+    isLoading: false,
+    isError: false,
+  }),
+}));
 vi.mock("@api/productHubIdeas", () => ({
   useGetHubIdeaQuery: () => ({ data: undefined }),
 }));

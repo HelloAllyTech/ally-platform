@@ -505,15 +505,33 @@ export const usdSmall = (n: number) => (n > 0 && n < 0.01 ? "under $0.01" : usd(
  */
 export const homeCopy = {
   greeting: (name: string) => (name ? `Hi ${name.split(/\s+/)[0]}` : "Hi"),
-  prompt: "What's getting in your way, or what should we build?",
-  inputLabel: "Your idea or pain point",
+  prompt: "Share an idea, ask about the Hub, or ask it to do something.",
+  inputLabel: "Your idea, question or request",
+  /** Rotating grey examples in the box (chunk 10c): an idea, a question, a request. */
+  examples: [
+    "Counsellors lose their notes when the app closes",
+    "Do we already have something for offline mode?",
+    "What's waiting on me?",
+    "Close my idea about dark mode",
+  ],
   placeholder: "Type, or press the mic to speak",
   placeholderPhone: "Type or press the mic",
   send: "Send",
-  sending: "Saving and reading it…",
+  sending: "Reading it…",
   sendFailed: "Couldn't save that. Your words are still in the box. Try again.",
   you: "You",
   hub: "Product Hub",
+  // Chunk 10c: the front door's replies.
+  wasQuestion: "This was a question",
+  saveAsIdea: "Save as an idea",
+  undone: "Undone",
+  undoFailed: "Couldn't undo that. Try again.",
+  switchFailed: "Couldn't change that. Try again.",
+  sources: "Sources",
+  agentNoAnswer: "I couldn't find an answer just now. Try asking another way.",
+  agentBudget: "I've answered as many questions as I can today. Try again tomorrow.",
+  agentCapped: "I've answered as many questions as I can today. Try again tomorrow.",
+  didNothing: "I didn't change anything.",
   understoodTitle: "What I understood",
   savedAsIdea: "I've saved it as an idea.",
   understoodLead: "Here's what I understood:",
@@ -1262,4 +1280,27 @@ export const listCopy = {
   retry: "Retry",
   howDecided: "How it was decided ›",
   fromInterview: "From the interview ›",
+};
+
+/** The activity log (chunk 10c): what happened to an idea or Opportunity, newest first. */
+export const activityCopy = {
+  title: "Activity",
+  hide: "Hide activity",
+  loading: "Loading activity…",
+  failed: "Couldn't load the activity. Try again.",
+  retry: "Try again",
+  empty: "Nothing has happened here yet.",
+  hub: "The Hub",
+  hubAgent: "The Hub, for you",
+};
+
+/** The top-bar search (chunk 10c): ideas and Opportunities the person may see. */
+export const searchCopy = {
+  label: "Search the Hub",
+  placeholder: "Search ideas or OPP-…",
+  searching: "Searching…",
+  none: "Nothing you can see matches.",
+  failed: "Couldn't search just now.",
+  opportunity: "Opportunity",
+  idea: "Idea",
 };

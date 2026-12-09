@@ -5,6 +5,7 @@ import { Link, useParams } from "react-router-dom";
 import { InlineLoading } from "@ally-ui-mono/ui-shared";
 import { useGetHubIdeaQuery } from "@api/productHubIdeas";
 
+import { IdeaActivity } from "../ActivityLog";
 import { homeCopy, ideaCopy as c, shortDate } from "../copy";
 import { hubPath } from "../hubRoutes";
 import { CaseProgress, CaseSoFar } from "./CaseSoFar";
@@ -134,6 +135,7 @@ export const IdeaPage: React.FC = () => {
                 )}
               </div>
               <IdeaPieces ideaId={idea.id} />
+              <IdeaActivity ideaId={idea.id} />
             </div>
             <div className="flex min-w-0 flex-col gap-4">
               <div className="flex flex-col gap-2 border border-border-light bg-white p-4">

@@ -23,6 +23,12 @@ const api = vi.hoisted(() => {
     dictate: mutation(),
     answer: mutation(),
     interview: { current: undefined as unknown },
+    // Chunk 10c: the composer. Unless a test sets `reply`, it reads every message as an idea
+    // and saves it through `capture` (so the chunk 04-07 cases keep their assertions).
+    reply: { current: undefined as unknown },
+    switchReading: mutation(),
+    keep: mutation(),
+    undo: mutation(),
     needsYou: { current: undefined as unknown },
   };
 });
@@ -60,6 +66,24 @@ vi.mock("@api/productHubIdeas", () => ({
   useLinkHubIdeaMutation: api.link.hook,
   useUnlinkHubIdeaMutation: api.unlink.hook,
   useHubDictateMutation: api.dictate.hook,
+}));
+vi.mock("@api/productHubFrontDoor", () => ({
+  useSendHubComposerMutation: () =>
+    [
+      (args: unknown) =>
+        api.reply.current
+          ? { unwrap: () => Promise.resolve(api.reply.current) }
+          : {
+              unwrap: () =>
+                (api.capture.fn(args) as { unwrap: () => Promise<unknown> })
+                  .unwrap()
+                  .then(capture => ({ decisionId: "d-1", reading: "idea", capture })),
+            },
+      { isLoading: false },
+    ] as const,
+  useSwitchHubReadingMutation: api.switchReading.hook,
+  useKeepHubReadingMutation: api.keep.hook,
+  useUndoHubActionMutation: api.undo.hook,
 }));
 // The first reply reads the interview the capture started (chunk 06), and who knows this (07).
 vi.mock("@api/productHubInterview", () => ({
@@ -149,7 +173,7 @@ const renderHome = () =>
     </MemoryRouter>,
   );
 
-const box = () => screen.getByLabelText("Your idea or pain point") as HTMLTextAreaElement;
+const box = () => screen.getByLabelText("Your idea, question or request") as HTMLTextAreaElement;
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -159,6 +183,8 @@ beforeEach(() => {
   api.summaries = [];
   api.interview.current = undefined;
   api.needsYou.current = undefined;
+  api.reply.current = undefined;
+  api.keep.fn.mockReturnValue(resolved({ ok: true }));
   api.action.fn.mockReturnValue(resolved(idea({ state: "in_interview" })));
   api.answer.fn.mockReturnValue(resolved({}));
 });
@@ -526,5 +552,111 @@ describe("Hub Home", () => {
     fireEvent.click(within(card).getByRole("button", { name: "Save" }));
     expect(toast.error).toHaveBeenCalledWith("A title can't be empty.");
     expect(api.edit.fn).not.toHaveBeenCalled();
+  });
+  describe("the front door (chunk 10c)", () => {
+    const send = async (words: string) => {
+      fireEvent.change(box(), { target: { value: words } });
+      fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    };
+    const reply = (over: Record<string, unknown> = {}) => ({
+      runId: "r-1",
+      status: "finished",
+      text: "Yes: OPP-0142 covers offline notes.",
+      citations: [
+        {
+          kind: "opportunity",
+          id: "OPP-0142",
+          label: "OPP-0142 Offline notes",
+          path: "/product-hub/roadmap/OPP-0142",
+        },
+        { kind: "idea", id: "x", label: "Elsewhere", path: "https://evil.example/x" },
+      ],
+      actions: [],
+      ...over,
+    });
+
+    it("answers a question with its sources as Hub links, and offers Save as an idea", async () => {
+      api.reply.current = { decisionId: "d-9", reading: "question", answer: reply() };
+      api.switchReading.fn.mockReturnValue(
+        resolved({
+          decisionId: "d-9",
+          reading: "idea",
+          capture: { idea: idea({ state: "in_interview" }), understood, similar: [] },
+        }),
+      );
+      renderHome();
+      await send("do we already have something for offline notes?");
+      const answer = await screen.findByTestId("hub-agent-reply");
+      expect(within(answer).getByText(/OPP-0142 covers offline notes/)).toBeTruthy();
+      const link = within(answer).getByRole("link", { name: "OPP-0142 Offline notes" });
+      expect(link.getAttribute("href")).toBe("/product-hub/roadmap/OPP-0142");
+      // A path outside the Hub is never linked.
+      expect(within(answer).queryByText("Elsewhere")).toBeNull();
+      expect(api.capture.fn).not.toHaveBeenCalled();
+
+      fireEvent.click(within(answer).getByRole("button", { name: "Save as an idea" }));
+      await waitFor(() =>
+        expect(api.switchReading.fn).toHaveBeenCalledWith({
+          decisionId: "d-9",
+          to: "idea",
+          words: "do we already have something for offline notes?",
+          ideaId: undefined,
+          source: "typed",
+        }),
+      );
+    });
+
+    it("reads an idea with one click to say it was a question", async () => {
+      api.capture.fn.mockReturnValue(resolved({ idea: idea(), understood, similar: [] }));
+      api.switchReading.fn.mockReturnValue(
+        resolved({ decisionId: "d-1", reading: "question", answer: reply() }),
+      );
+      renderHome();
+      await send("Trainers keep asking how to get quiz scores out");
+      fireEvent.click(await screen.findByRole("button", { name: "This was a question" }));
+      await waitFor(() =>
+        expect(api.switchReading.fn).toHaveBeenCalledWith(
+          expect.objectContaining({ decisionId: "d-1", to: "question", ideaId: "i-1" }),
+        ),
+      );
+      expect(await screen.findByTestId("hub-agent-reply")).toBeTruthy();
+    });
+
+    it("says what a request did and undoes it in one click", async () => {
+      api.reply.current = {
+        decisionId: "d-5",
+        reading: "request",
+        request: reply({
+          text: "Done.",
+          citations: [],
+          actions: [
+            {
+              id: "a-1",
+              action: "hub_close_idea",
+              summary: "Closed “Dark mode”",
+              undoable: true,
+              undone: false,
+            },
+          ],
+        }),
+      };
+      api.undo.fn.mockReturnValue(resolved({ undone: true }));
+      renderHome();
+      await send("close my dark mode idea");
+      const answer = await screen.findByTestId("hub-agent-reply");
+      expect(within(answer).queryByRole("button", { name: "Save as an idea" })).toBeNull();
+      fireEvent.click(within(answer).getByRole("button", { name: "Undo" }));
+      await waitFor(() => expect(api.undo.fn).toHaveBeenCalledWith("a-1"));
+      expect(await within(answer).findByText("Undone")).toBeTruthy();
+    });
+
+    it("keeps the last reading when the next message is sent", async () => {
+      api.reply.current = { decisionId: "d-7", reading: "question", answer: reply() };
+      renderHome();
+      await send("what's waiting on me?");
+      await screen.findByTestId("hub-agent-reply");
+      await send("and for OPP-0142?");
+      await waitFor(() => expect(api.keep.fn).toHaveBeenCalledWith("d-7"));
+    });
   });
 });
