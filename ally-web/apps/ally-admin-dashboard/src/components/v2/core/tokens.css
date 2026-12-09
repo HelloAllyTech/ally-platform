@@ -299,7 +299,11 @@
 .ally-v2.ally-gb .border-primary-500 {
   border-color: var(--ally-accent);
 }
-.ally-v2.ally-gb .text-primary-500 {
+/* Text-only (tertiary) buttons: leave any button a screen already styles itself (a local `ally-` or BEM `__` class). */
+.ally-v2.ally-gb .text-primary-500:not([class*="ally-"]):not([class*="__"]) {
+  color: var(--ally-accent);
+}
+.ally-v2.ally-gb .border-primary-500.text-primary-500 {
   color: var(--ally-accent);
 }
 .ally-v2.ally-gb .hover\:bg-primary-500:hover:not(:disabled) {
