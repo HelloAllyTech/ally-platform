@@ -1076,6 +1076,7 @@ export const roadmapCopy = {
     needs_leader: "Needs a leader",
     led: "Led",
     revisiting: "Being revisited",
+    settled: "No leader needed",
   } as Record<string, string>,
   piecesAria: (locked: number, needed: number) => `${locked} of ${needed} PRD sections locked`,
   footer: (shown: number, total: number) =>
@@ -1209,6 +1210,15 @@ export const roadmapCopy = {
     returned: "Locked again; an Opportunity again",
     leader_chosen: "Leader chosen",
     leader_changed: "Leader changed",
+    stage_set: "Stage changed",
+    released: "Marked released",
+    not_pursuing: "Not pursuing",
+    reopened: "Reopened",
+    archived: "Archived",
+    unarchived: "Un-archived",
+    details_edited: "Details edited",
+    leader_removed: "Leader removed",
+    handed_over: "Handed over",
   } as Record<string, string>,
   notFound: "This Opportunity isn't on the Roadmap.",
   doc: {
@@ -1242,6 +1252,126 @@ export const roadmapCopy = {
 };
 
 /** The left panel's one list under "Roadmap": a view-and-search field, then rows of one style. */
+/** Chunk 10d: the Hub's five stages. */
+export const stageLabel: Record<string, string> = {
+  to_build: "To build",
+  building: "Building",
+  released: "Released",
+  not_pursuing: "Not pursuing",
+  archived: "Archived",
+};
+
+/** Chunk 10d: the Opportunity page's Stage, Details and Build & ship cards, menu and comments. */
+export const parityCopy = {
+  stage: {
+    title: "Stage",
+    steps: ["To build", "Building", "Released"],
+    change: "Change",
+    markReleased: "Mark released",
+    confirmRelease: "Click again to mark it released",
+    released: (date: string | null) => (date ? `Released ${date}.` : "Released."),
+    setByHand: (name: string | null, date: string | null) =>
+      `Set by hand${name ? ` by ${name}` : ""}${date ? ` on ${date}` : ""}.`,
+    worked: "Worked out from the work. Change it by hand if that's wrong.",
+    notPursuing: (reason: string) => `Not pursuing: ${reason}`,
+    archived: (date: string | null) => (date ? `Archived ${date}.` : "Archived."),
+    pick: "Move it to",
+    saved: (label: string) => `Moved to ${label}.`,
+    failed: "Couldn't change the stage. Try again.",
+  },
+  details: {
+    title: "Details",
+    leader: "Leader",
+    ledBy: (name: string | null) => `Led by ${name ?? "someone"}`,
+    fromOldOwner: "the old Roadmap's owner",
+    noLeader: "No leader",
+    notNeeded: "No leader needed",
+    change: "Change",
+    handOver: "Hand over…",
+    remove: "Remove",
+    goal: "Goal",
+    noGoal: "No goal",
+    month: "Planned month",
+    noMonth: "Not planned",
+    size: "Size",
+    noSize: "Not sized",
+    raisedBy: "Raised by",
+    idea: "(idea)",
+    failed: "Couldn't save that. Try again.",
+  },
+  build: {
+    title: "Build & ship",
+    agent: "Builder agent",
+    buildHere: "Build here",
+    openInClaude: "Open in Claude Code",
+    hubBornNote:
+      "Pull requests, releases and the Builder arrive when the old Roadmap moves into the Hub. Until then, open the PRD in Claude Code.",
+    noPrs: "No pull requests yet.",
+    pr: (n: number, title: string | null, state: string) =>
+      [`PR #${n}`, title, state].filter(Boolean).join(" · "),
+    release: (service: string, tag: string | null, state: string, date: string | null) =>
+      [service, tag, state === "live" ? `live${date ? ` ${date}` : ""}` : state]
+        .filter(Boolean)
+        .join(" · "),
+    liveNotMarked: "Live in production. Waiting to be marked released.",
+    notThisIdea: "Not this idea's work",
+  },
+  menu: {
+    label: "More actions",
+    copyLink: "Copy link",
+    copied: "Link copied.",
+    handOver: "Hand over…",
+    notPursuing: "Not pursuing…",
+    reopen: "Reopen",
+    archive: "Archive",
+    unarchive: "Un-archive",
+    editTitle: "Edit the title",
+  },
+  notPursuing: {
+    title: "Not pursuing",
+    intro: "Say why. Everyone who opens it sees the reason.",
+    reason: "Reason",
+    templates: [
+      "Overlaps with another Opportunity.",
+      "Not enough evidence that people need it.",
+      "Doesn't serve this year's goals.",
+      "Too small to plan; fix it directly.",
+    ],
+    confirm: "Not pursuing",
+    cancel: "Cancel",
+    done: "Marked Not pursuing.",
+    reopened: "Reopened.",
+    archived: "Archived.",
+    unarchived: "Un-archived.",
+  },
+  handOver: {
+    title: "Hand over",
+    intro: "They lead it from now on and are told.",
+    pick: "Who leads it now",
+    confirm: (name: string) => `Hand over to ${name}`,
+    cancel: "Cancel",
+    done: (name: string) => `${name} leads it now.`,
+    removed: "Leader removed.",
+  },
+  title: {
+    save: "Save",
+    cancel: "Cancel",
+    label: "Title",
+  },
+  comments: {
+    title: "Comments",
+    placeholder: "Comment, or @mention someone",
+    send: "Comment",
+    none: "No comments yet.",
+    failed: "Couldn't send. Your comment is still here.",
+    openConversation: "Start the conversation",
+  },
+  imported: {
+    readOnly:
+      "From the old Roadmap. You can read it here; changing it needs a role on the old Roadmap.",
+  },
+};
+
 export const listCopy = {
   heading: "Roadmap",
   field: "Roadmap view and search",
@@ -1254,6 +1384,11 @@ export const listCopy = {
     ledByMe: "Led by me",
     all: "All Opportunities",
     needsLeader: "Needs a leader",
+    toBuild: "To build",
+    building: "Building",
+    released: "Released",
+    notPursuing: "Not pursuing",
+    archived: "Archived",
     closed: "Closed",
   } as Record<string, string>,
   waitingDot: "Waiting on you",
@@ -1264,6 +1399,7 @@ export const listCopy = {
   ledByYou: (code: string) => `${code} · Led by you`,
   ledBy: (code: string, name: string | null) => `${code} · Led by ${name ?? "someone"}`,
   revisiting: (code: string) => `${code} · Being revisited`,
+  stageTag: (code: string, stage: string) => `${code} · ${stageLabel[stage] ?? stage}`,
   closed: "Closed",
   raisedBy: (name: string | null) => `raised by ${name ?? "someone"}`,
   noViewMatch: "No view matches. Press Enter to search the current view.",
@@ -1273,6 +1409,11 @@ export const listCopy = {
     ledByMe: "You don't lead an Opportunity yet.",
     all: "No Opportunities yet.",
     needsLeader: "Every Opportunity has a leader.",
+    toBuild: "Nothing waits to be built.",
+    building: "Nothing is being built.",
+    released: "Nothing released yet.",
+    notPursuing: "Nothing has been put aside.",
+    archived: "Nothing is archived.",
     closed: "No closed ideas.",
   } as Record<string, string>,
   noMatch: (q: string) => `Nothing in this view matches "${q}".`,

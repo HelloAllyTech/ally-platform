@@ -1697,6 +1697,10 @@ export const ApiEndpoints = {
     IDEA_ACTIVITY: (id: string) => `/v1/product-hub/ideas/${encodeURIComponent(id)}/activity`,
     OPPORTUNITY_ACTIVITY: (code: string) =>
       `/v1/product-hub/roadmap/${encodeURIComponent(code)}/activity`,
+    // Chunk 10d: a Hub-born Opportunity's details, stage, leader and comments.
+    ROADMAP_GOALS: "/v1/product-hub/roadmap/goals",
+    OPPORTUNITY_ACTION: (code: string, action: string) =>
+      `/v1/product-hub/roadmap/${encodeURIComponent(code)}/${action}`,
   },
   HANDBOOK: {
     OVERVIEW: (slug: string) => `/v1/handbooks/${encodeURIComponent(slug)}/overview`,

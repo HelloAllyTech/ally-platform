@@ -1,0 +1,616 @@
+import React, { useEffect, useMemo, useRef, useState } from "react";
+
+import { toast } from "sonner";
+
+import { Modal } from "@ally-ui-mono/ui-shared";
+import { hubErrorMessage } from "@api/productHub";
+import {
+  type HubOpportunity,
+  type HubStage,
+  useGetHubCommentsQuery,
+  useGetHubGoalsQuery,
+  useGetHubPeopleQuery,
+  useHubOpportunityActionMutation,
+  usePatchHubOpportunityMutation,
+  usePostHubCommentMutation,
+} from "@api/productHubRoadmap";
+
+import { parityCopy as p, personName, shortDate, stageLabel } from "../copy";
+import { LeaderChoice, linkButton, primaryButton, secondaryButton } from "./OpportunityParts";
+import {
+  DetailSelect,
+  SIZES,
+  StageStrip,
+  card,
+  cardHead,
+  monthLabel,
+  monthOptions,
+} from "./OpportunityStage";
+
+/**
+ * A Hub-born Opportunity's cards (chunk 10d): its stage, details, build note, menu and comments.
+ * Its lifecycle lives on the Hub's own row until the cut-over; the rules are the old Roadmap's
+ * (Mark released is a person's click, Not pursuing needs a reason). An imported Opportunity uses
+ * the old Roadmap's own controls instead (OpportunityImported).
+ */
+
+const stageOf = (o: HubOpportunity): HubStage => o.stage ?? "to_build";
+const settled = (s: HubStage) => s === "released" || s === "not_pursuing" || s === "archived";
+
+const useAction = (o: HubOpportunity) => {
+  const [run, state] = useHubOpportunityActionMutation();
+  const act = async (
+    action: Parameters<typeof run>[0]["action"],
+    body?: Record<string, unknown>,
+    done?: string,
+  ) => {
+    try {
+      await run({ code: o.code, action, body }).unwrap();
+      if (done) toast.success(done);
+      return true;
+    } catch (e) {
+      toast.error(hubErrorMessage(e, p.stage.failed));
+      return false;
+    }
+  };
+  return { act, busy: state.isLoading };
+};
+
+/** Why it is at this stage, in one line. */
+const whyLine = (o: HubOpportunity): string => {
+  const d = o.details;
+  const stage = stageOf(o);
+  if (stage === "archived") return p.stage.archived(shortDate(d?.archivedAt));
+  if (stage === "not_pursuing" && d?.notPursuing) return p.stage.notPursuing(d.notPursuing.reason);
+  if (stage === "released") return p.stage.released(shortDate(d?.releasedAt));
+  if (d?.stageSetBy)
+    return p.stage.setByHand(d.stageSetBy.name ?? null, shortDate(d.stageSetBy.at));
+  return p.stage.worked;
+};
+
+export const HubBornStageCard: React.FC<{ o: HubOpportunity }> = ({ o }) => {
+  const stage = stageOf(o);
+  const { act, busy } = useAction(o);
+  const [confirming, setConfirming] = useState(false);
+  const [picking, setPicking] = useState(false);
+  useEffect(() => {
+    if (!confirming) return undefined;
+    const t = window.setTimeout(() => setConfirming(false), 5000);
+    return () => window.clearTimeout(t);
+  }, [confirming]);
+  const canEdit = !!o.can?.edit;
+  const open = stage !== "not_pursuing" && stage !== "archived";
+  return (
+    <section className={`${card} flex flex-col gap-3 px-5 py-4`} data-testid="opportunity-stage">
+      <div className="flex items-center justify-between">
+        <h2 className={cardHead}>{p.stage.title}</h2>
+        {canEdit && open && (
+          <button
+            type="button"
+            className={`${linkButton} cursor-pointer`}
+            onClick={() => setPicking(v => !v)}
+            aria-expanded={picking}
+          >
+            {p.stage.change}
+          </button>
+        )}
+      </div>
+      <StageStrip stage={stage} />
+      <p className="m-0 text-[13px] leading-normal text-typography-700" data-testid="stage-why">
+        {whyLine(o)}
+      </p>
+      {picking && (
+        <div className="flex flex-wrap gap-2" role="group" aria-label={p.stage.pick}>
+          {(["to_build", "building"] as const).map(s => (
+            <button
+              key={s}
+              type="button"
+              disabled={busy || s === stage}
+              className={`${secondaryButton} min-h-8 cursor-pointer px-3`}
+              onClick={async () => {
+                if (await act("stage", { stage: s }, p.stage.saved(stageLabel[s]))) {
+                  setPicking(false);
+                }
+              }}
+            >
+              {stageLabel[s]}
+            </button>
+          ))}
+        </div>
+      )}
+      {canEdit && open && stage !== "released" && (
+        <button
+          type="button"
+          disabled={busy}
+          className={`${primaryButton} cursor-pointer self-start`}
+          onClick={async () => {
+            if (!confirming) return setConfirming(true);
+            setConfirming(false);
+            await act("mark-released", undefined, p.stage.released(null));
+          }}
+        >
+          {confirming ? p.stage.confirmRelease : p.stage.markReleased}
+        </button>
+      )}
+    </section>
+  );
+};
+
+export const HandOverDialog: React.FC<{
+  o: HubOpportunity;
+  open: boolean;
+  onClose: () => void;
+}> = ({ o, open, onClose }) => {
+  const { data } = useGetHubPeopleQuery(o.code, { skip: !open });
+  const { act, busy } = useAction(o);
+  const people = (data?.people ?? []).filter(x => x.userId !== o.leader.current?.userId);
+  const [picked, setPicked] = useState<number | null>(null);
+  const person = people.find(x => x.userId === picked) ?? null;
+  return (
+    <Modal
+      open={open}
+      modalHeading={p.handOver.title}
+      primaryButtonText={p.handOver.confirm(person?.name ?? "them")}
+      secondaryButtonText={p.handOver.cancel}
+      primaryButtonDisabled={!person || busy}
+      onRequestSubmit={async () => {
+        if (!person) return;
+        if (
+          await act(
+            "leader/hand-over",
+            { toUserId: person.userId },
+            p.handOver.done(person.name ?? "They"),
+          )
+        ) {
+          onClose();
+        }
+      }}
+      onRequestClose={onClose}
+      size="sm"
+    >
+      <div className="flex flex-col gap-3" data-testid="hand-over-dialog">
+        <p className="m-0 text-[14px] text-typography-700">{p.handOver.intro}</p>
+        <label className="flex flex-col gap-1 text-[13px] text-typography-700">
+          {p.handOver.pick}
+          <select
+            value={picked ?? ""}
+            onChange={e => setPicked(Number(e.target.value) || null)}
+            className="min-h-9 border border-solid border-[#c6c6c6] bg-white px-2 text-[14px] text-typography-900"
+          >
+            <option value="">—</option>
+            {people.map(x => (
+              <option key={x.userId} value={x.userId}>
+                {x.name ?? `#${x.userId}`}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+    </Modal>
+  );
+};
+
+export const HubBornDetailsCard: React.FC<{ o: HubOpportunity }> = ({ o }) => {
+  const stage = stageOf(o);
+  const canEdit = !!o.can?.edit;
+  const d = o.details;
+  const { data: goalsData } = useGetHubGoalsQuery(undefined, { skip: !canEdit });
+  const [patch, patchState] = usePatchHubOpportunityMutation();
+  const { act, busy } = useAction(o);
+  const [handOver, setHandOver] = useState(false);
+  const raiser = o.shapedBy.people.find(x => x.raisedIt);
+
+  const save = async (change: Parameters<typeof patch>[0]["patch"]) => {
+    try {
+      await patch({ code: o.code, patch: change }).unwrap();
+    } catch (e) {
+      toast.error(hubErrorMessage(e, p.details.failed));
+    }
+  };
+
+  const goals = useMemo(() => {
+    const list = (goalsData?.goals ?? []).map(g => ({ value: g.id, label: g.name }));
+    if (d?.goal && !list.some(x => x.value === d.goal!.id)) {
+      list.unshift({ value: d.goal.id, label: d.goal.name });
+    }
+    return [{ value: "", label: p.details.noGoal }, ...list];
+  }, [goalsData, d?.goal]);
+
+  const leader = o.leader.current;
+  return (
+    <section className={`${card} flex flex-col px-5 py-4`} data-testid="opportunity-details">
+      <h2 className={`${cardHead} mb-2`}>{p.details.title}</h2>
+      <div className="flex flex-col gap-1.5 border-0 border-b border-solid border-border-light pb-3">
+        <span className="text-[13px] text-typography-700">{p.details.leader}</span>
+        {settled(stage) && !leader ? (
+          <span className="text-[14px] text-typography-900">{p.details.notNeeded}</span>
+        ) : (
+          <LeaderChoice opportunity={o} />
+        )}
+        {leader && canEdit && (
+          <span className="flex gap-3">
+            <button
+              type="button"
+              className={`${linkButton} cursor-pointer`}
+              onClick={() => setHandOver(true)}
+            >
+              {p.details.handOver}
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              className={`${linkButton} cursor-pointer`}
+              onClick={() => void act("leader/remove", undefined, p.handOver.removed)}
+            >
+              {p.details.remove}
+            </button>
+          </span>
+        )}
+      </div>
+      <DetailSelect
+        id={`${o.code}-goal`}
+        label={p.details.goal}
+        value={d?.goal?.id ?? ""}
+        options={goals}
+        readOnly={!canEdit}
+        disabled={patchState.isLoading}
+        onChange={v => void save({ goalId: v || null })}
+      />
+      <DetailSelect
+        id={`${o.code}-month`}
+        label={p.details.month}
+        value={d?.plannedMonth ?? ""}
+        options={[
+          { value: "", label: p.details.noMonth },
+          ...monthOptions(d?.plannedMonth ?? null).map(m => ({ value: m, label: monthLabel(m) })),
+        ]}
+        readOnly={!canEdit}
+        disabled={patchState.isLoading}
+        onChange={v => void save({ plannedMonth: v || null })}
+      />
+      <DetailSelect
+        id={`${o.code}-size`}
+        label={p.details.size}
+        value={d?.size ?? ""}
+        options={[
+          { value: "", label: p.details.noSize },
+          ...SIZES.map(s => ({ value: s, label: s.toUpperCase() })),
+        ]}
+        readOnly={!canEdit}
+        disabled={patchState.isLoading}
+        onChange={v => void save({ size: v || null })}
+      />
+      <div className="flex items-center justify-between gap-3 py-1.5 text-[14px]">
+        <span className="text-typography-700">{p.details.raisedBy}</span>
+        <span className="text-typography-900">
+          {personName(raiser ?? null)} <span className="text-typography-700">{p.details.idea}</span>
+        </span>
+      </div>
+      <HandOverDialog o={o} open={handOver} onClose={() => setHandOver(false)} />
+    </section>
+  );
+};
+
+export const HubBornBuildCard: React.FC<{ o: HubOpportunity }> = () => (
+  <section className={`${card} flex flex-col gap-2 px-5 py-4`} data-testid="opportunity-build">
+    <div className="flex items-center justify-between">
+      <h2 className={cardHead}>{p.build.title}</h2>
+      <span className="text-xs text-typography-700">{p.build.agent}</span>
+    </div>
+    <p className="m-0 text-[13px] leading-normal text-typography-700">{p.build.hubBornNote}</p>
+  </section>
+);
+
+export const NotPursuingDialog: React.FC<{
+  open: boolean;
+  onClose: () => void;
+  onConfirm: (reason: string) => Promise<boolean>;
+}> = ({ open, onClose, onConfirm }) => {
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
+  const text = reason.trim();
+  return (
+    <Modal
+      open={open}
+      modalHeading={p.notPursuing.title}
+      primaryButtonText={p.notPursuing.confirm}
+      secondaryButtonText={p.notPursuing.cancel}
+      primaryButtonDisabled={!text || text.length > 300 || busy}
+      danger
+      onRequestSubmit={async () => {
+        setBusy(true);
+        const ok = await onConfirm(text);
+        setBusy(false);
+        if (ok) {
+          setReason("");
+          onClose();
+        }
+      }}
+      onRequestClose={onClose}
+      size="sm"
+    >
+      <div className="flex flex-col gap-3" data-testid="not-pursuing-dialog">
+        <p className="m-0 text-[14px] text-typography-700">{p.notPursuing.intro}</p>
+        <div className="flex flex-wrap gap-2">
+          {p.notPursuing.templates.map(t => (
+            <button
+              key={t}
+              type="button"
+              className="cursor-pointer rounded-full border border-solid border-[#c6c6c6] bg-white px-3 py-1 text-xs text-typography-900 hover:bg-[#f4f4f4]"
+              onClick={() => setReason(t)}
+            >
+              {t}
+            </button>
+          ))}
+        </div>
+        <label className="flex flex-col gap-1 text-[13px] text-typography-700">
+          {p.notPursuing.reason}
+          <textarea
+            value={reason}
+            maxLength={300}
+            rows={3}
+            onChange={e => setReason(e.target.value)}
+            className="border border-solid border-[#c6c6c6] p-2 text-[14px] text-typography-900"
+          />
+        </label>
+      </div>
+    </Modal>
+  );
+};
+
+/** The ⋯ in the header: Copy link, Hand over…, then Not pursuing… (or Reopen) and Archive. */
+export const OpportunityMenu: React.FC<{
+  items: ({ label: string; onSelect: () => void; danger?: boolean } | "divider")[];
+}> = ({ items }) => {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return undefined;
+    const close = (e: MouseEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [open]);
+  return (
+    <div className="relative" ref={ref}>
+      <button
+        type="button"
+        aria-label={p.menu.label}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        className="min-h-8 min-w-8 cursor-pointer border border-solid border-border-light bg-white px-2 text-[16px] leading-none text-typography-900 hover:bg-[#f4f4f4]"
+        onClick={() => setOpen(v => !v)}
+        data-testid="opportunity-menu"
+      >
+        ⋯
+      </button>
+      {open && (
+        <ul
+          role="menu"
+          className="absolute right-0 z-20 m-0 mt-1 min-w-[200px] list-none border border-solid border-border-light bg-white p-1 shadow-lg"
+        >
+          {items.map((it, i) =>
+            it === "divider" ? (
+              <li key={`d${i}`} role="separator" className="my-1 h-px bg-[#e0e0e0]" />
+            ) : (
+              <li key={it.label} role="none">
+                <button
+                  type="button"
+                  role="menuitem"
+                  className={`block w-full cursor-pointer border-0 bg-transparent px-3 py-2 text-left text-[14px] hover:bg-[#f4f4f4] ${
+                    it.danger ? "text-[#a2191f]" : "text-typography-900"
+                  }`}
+                  onClick={() => {
+                    setOpen(false);
+                    it.onSelect();
+                  }}
+                >
+                  {it.label}
+                </button>
+              </li>
+            ),
+          )}
+        </ul>
+      )}
+    </div>
+  );
+};
+
+export const copyLink = async () => {
+  try {
+    await navigator.clipboard.writeText(window.location.href);
+    toast.success(p.menu.copied);
+  } catch {
+    toast.error(p.menu.copied);
+  }
+};
+
+/** The Hub-born header menu and its dialogs. */
+export const HubBornMenu: React.FC<{ o: HubOpportunity }> = ({ o }) => {
+  const stage = stageOf(o);
+  const { act } = useAction(o);
+  const [dialog, setDialog] = useState<"handOver" | "notPursuing" | null>(null);
+  const canEdit = !!o.can?.edit;
+  const items: React.ComponentProps<typeof OpportunityMenu>["items"] = [
+    { label: p.menu.copyLink, onSelect: () => void copyLink() },
+  ];
+  if (canEdit) {
+    if (o.leader.current)
+      items.push({ label: p.menu.handOver, onSelect: () => setDialog("handOver") });
+    items.push("divider");
+    if (stage === "not_pursuing") {
+      items.push({
+        label: p.menu.reopen,
+        onSelect: () => void act("reopen", undefined, p.notPursuing.reopened),
+      });
+    } else if (stage !== "archived") {
+      items.push({
+        label: p.menu.notPursuing,
+        onSelect: () => setDialog("notPursuing"),
+        danger: true,
+      });
+    }
+    items.push(
+      stage === "archived"
+        ? {
+            label: p.menu.unarchive,
+            onSelect: () => void act("unarchive", undefined, p.notPursuing.unarchived),
+          }
+        : {
+            label: p.menu.archive,
+            onSelect: () => void act("archive", undefined, p.notPursuing.archived),
+          },
+    );
+  }
+  return (
+    <>
+      <OpportunityMenu items={items} />
+      <HandOverDialog o={o} open={dialog === "handOver"} onClose={() => setDialog(null)} />
+      <NotPursuingDialog
+        open={dialog === "notPursuing"}
+        onClose={() => setDialog(null)}
+        onConfirm={reason => act("not-pursuing", { reason }, p.notPursuing.done)}
+      />
+    </>
+  );
+};
+
+/** The people a comment mentions: every "@Name" still in the text. */
+export const mentionsIn = (text: string, people: { userId: number; name: string | null }[]) =>
+  people.filter(x => x.name && text.includes(`@${x.name}`)).map(x => x.userId);
+
+export const HubBornComments: React.FC<{ o: HubOpportunity }> = ({ o }) => {
+  const { data } = useGetHubCommentsQuery(o.code);
+  const { data: peopleData } = useGetHubPeopleQuery(o.code);
+  const [post, state] = usePostHubCommentMutation();
+  const [text, setText] = useState("");
+  const comments = data?.comments ?? [];
+  const send = async () => {
+    const body = text.trim();
+    if (!body) return;
+    try {
+      await post({
+        code: o.code,
+        body,
+        mentionUserIds: mentionsIn(body, peopleData?.people ?? []),
+      }).unwrap();
+      setText("");
+    } catch (e) {
+      toast.error(hubErrorMessage(e, p.comments.failed));
+    }
+  };
+  return (
+    <section className={`${card} flex flex-col gap-3 px-5 py-4`} data-testid="opportunity-comments">
+      <h2 className={cardHead}>{p.comments.title}</h2>
+      {comments.length === 0 ? (
+        <p className="m-0 text-[14px] text-typography-700">{p.comments.none}</p>
+      ) : (
+        <ul className="m-0 flex list-none flex-col gap-2 p-0">
+          {comments.map(cm => (
+            <li key={cm.id} className="border-0 border-l-2 border-solid border-border-light pl-3">
+              <span className="text-xs font-semibold text-typography-900">
+                {cm.name ?? "Someone"}
+              </span>{" "}
+              <span className="text-xs text-typography-700">{shortDate(cm.createdAt)}</span>
+              <p className="m-0 whitespace-pre-wrap text-[14px] text-typography-900">{cm.body}</p>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="flex flex-col gap-2">
+        <textarea
+          aria-label={p.comments.placeholder}
+          placeholder={p.comments.placeholder}
+          value={text}
+          rows={2}
+          maxLength={4000}
+          onChange={e => setText(e.target.value)}
+          onKeyDown={e => {
+            if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) void send();
+          }}
+          className="border border-solid border-[#c6c6c6] p-2 text-[14px] text-typography-900"
+        />
+        <button
+          type="button"
+          disabled={!text.trim() || state.isLoading}
+          className={`${primaryButton} cursor-pointer self-end`}
+          onClick={() => void send()}
+        >
+          {p.comments.send}
+        </button>
+      </div>
+    </section>
+  );
+};
+
+/** ✎ beside the title: edit it in place; a failed save keeps the text and says why [BL-0062]. */
+export const TitleEdit: React.FC<{
+  title: string;
+  onSave: (title: string) => Promise<boolean>;
+  max: number;
+}> = ({ title, onSave, max }) => {
+  const [editing, setEditing] = useState(false);
+  const [value, setValue] = useState(title);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => setValue(title), [title]);
+  if (!editing) {
+    return (
+      <button
+        type="button"
+        aria-label={p.menu.editTitle}
+        className="cursor-pointer border-0 bg-transparent p-1 text-[16px] text-typography-700 hover:text-primary-500"
+        onClick={() => setEditing(true)}
+        data-testid="opportunity-title-edit"
+      >
+        ✎
+      </button>
+    );
+  }
+  const save = async () => {
+    const t = value.trim();
+    if (!t || t === title) return setEditing(false);
+    setBusy(true);
+    const ok = await onSave(t);
+    setBusy(false);
+    if (ok) setEditing(false);
+  };
+  return (
+    <span className="flex w-full flex-wrap items-center gap-2">
+      <input
+        aria-label={p.title.label}
+        value={value}
+        maxLength={max}
+        autoFocus
+        onChange={e => setValue(e.target.value)}
+        onKeyDown={e => {
+          if (e.key === "Enter") void save();
+          if (e.key === "Escape") setEditing(false);
+        }}
+        className="min-h-9 flex-1 border border-solid border-primary-500 px-2 text-[20px] text-typography-900"
+      />
+      <button
+        type="button"
+        disabled={busy}
+        className={`${primaryButton} cursor-pointer`}
+        onClick={() => void save()}
+      >
+        {p.title.save}
+      </button>
+      <button
+        type="button"
+        className={`${linkButton} cursor-pointer`}
+        onClick={() => setEditing(false)}
+      >
+        {p.title.cancel}
+      </button>
+    </span>
+  );
+};
+
+export { stageOf as hubBornStage, settled as isSettledStage };

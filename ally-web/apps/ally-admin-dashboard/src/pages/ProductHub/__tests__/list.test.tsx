@@ -161,6 +161,11 @@ describe("The Roadmap list", () => {
       "Led by me1",
       "All Opportunities3",
       "Needs a leader1",
+      "To build3",
+      "Building0",
+      "Released0",
+      "Not pursuing0",
+      "Archived0",
       "Closed1",
     ]);
     fireEvent.keyDown(field(), { key: "Escape" });
@@ -197,6 +202,7 @@ describe("The Roadmap list", () => {
     expect(screen.getAllByRole("option").map(o => o.textContent)).toEqual([
       "Led by me1",
       "Needs a leader1",
+      "Released0",
     ]);
     fireEvent.keyDown(field(), { key: "Enter" });
     // Typing a view's name finds the view; the text goes.
@@ -209,7 +215,7 @@ describe("The Roadmap list", () => {
     fireEvent.focus(field());
     fireEvent.change(field(), { target: { value: "hindi" } });
     // No view is called that: the menu stays whole, and the list is searched.
-    expect(screen.getAllByRole("option")).toHaveLength(6);
+    expect(screen.getAllByRole("option")).toHaveLength(11);
     expect(screen.getByText(/No view matches/)).toBeTruthy();
     expect(titles()).toEqual(["Hindi roleplays"]);
     fireEvent.keyDown(field(), { key: "Escape" });

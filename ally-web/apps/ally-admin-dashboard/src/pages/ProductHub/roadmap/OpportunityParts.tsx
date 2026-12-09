@@ -24,6 +24,7 @@ const chipTone: Record<HubOpportunityStatus, string> = {
   needs_leader: "bg-[#fff1f1] text-[#a2191f]",
   led: "bg-[#edf5ff] text-[#0043ce]",
   revisiting: "bg-[#fcf4d6] text-[#684e00]",
+  settled: "bg-[#f4f4f4] text-[#525252]",
 };
 
 export const StatusChip: React.FC<{ status: HubOpportunityStatus }> = ({ status }) => (

@@ -74,6 +74,21 @@ vi.mock("@api/productHubRoadmap", () => ({
     return { data: o?.skip ? undefined : api.options.current, isLoading: false };
   },
   useChooseHubLeaderMutation: () => [api.choose, { isLoading: false }],
+  // Chunk 10d's lifecycle hooks; covered in parity.test.tsx.
+  useGetHubGoalsQuery: () => ({ data: { goals: [] } }),
+  usePatchHubOpportunityMutation: () => [vi.fn(), { isLoading: false }],
+  useHubOpportunityActionMutation: () => [vi.fn(), { isLoading: false }],
+  useGetHubPeopleQuery: () => ({ data: { people: [] } }),
+  useGetHubCommentsQuery: () => ({ data: { comments: [] } }),
+  usePostHubCommentMutation: () => [vi.fn(), { isLoading: false }],
+}));
+vi.mock("../../../api/roadmapV2", () => ({
+  useGetRoadmapItemQuery: () => ({ data: undefined, isError: false }),
+  usePatchRoadmapItemMutation: () => [vi.fn(), { isLoading: false }],
+}));
+vi.mock("react-redux", async orig => ({
+  ...(await orig<typeof import("react-redux")>()),
+  useDispatch: () => vi.fn(),
 }));
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock("sonner", () => ({ toast }));
@@ -367,7 +382,8 @@ describe("An Opportunity's page", () => {
       ),
     );
     expect(api.choose).toHaveBeenCalledWith({ code: "OPP-0142", leaderUserId: 4 });
-    expect(screen.getByText("Thanks to")).toBeTruthy();
+    // Chunk 10d: Stage, Details and Build & ship replace "Thanks to"; who raised it is in Details.
+    expect(screen.getByTestId("opportunity-details").textContent).toContain("Asha Rao");
     expect(screen.getByText(/^Became an Opportunity/)).toBeTruthy();
   });
 

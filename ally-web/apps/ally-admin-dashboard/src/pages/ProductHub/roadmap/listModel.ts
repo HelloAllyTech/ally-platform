@@ -1,7 +1,7 @@
 import type { HubIdea } from "@api/productHubIdeas";
 import type { HubHeldBetDecision, HubNeedsYouItem } from "@api/productHubNeedsYou";
 import type { HubPieceSummary } from "@api/productHubPieces";
-import type { HubOpportunityRow } from "@api/productHubRoadmap";
+import type { HubOpportunityRow, HubStage } from "@api/productHubRoadmap";
 
 import { listCopy as c, oldRoadmapCopy } from "../copy";
 import { hubPath } from "../hubRoutes";
@@ -12,11 +12,35 @@ import { hubPath } from "../hubRoutes";
  * the pieces' summaries and Needs you. Another person's idea shows only once it is an Opportunity
  * (or, in Waiting on you, while a question on it waits on me: it opens Needs you, not the idea).
  */
-export type ListView = "mine" | "waiting" | "ledByMe" | "all" | "needsLeader" | "closed";
+export type ListView =
+  | "mine"
+  | "waiting"
+  | "ledByMe"
+  | "all"
+  | "needsLeader"
+  | "toBuild"
+  | "building"
+  | "released"
+  | "notPursuing"
+  | "archived"
+  | "closed";
 
+/** Chunk 10d: the Everyone group adds the five stages (board HubListAll). */
 export const LIST_GROUPS: { key: "yours" | "everyone"; views: ListView[] }[] = [
   { key: "yours", views: ["mine", "waiting", "ledByMe"] },
-  { key: "everyone", views: ["all", "needsLeader", "closed"] },
+  {
+    key: "everyone",
+    views: [
+      "all",
+      "needsLeader",
+      "toBuild",
+      "building",
+      "released",
+      "notPursuing",
+      "archived",
+      "closed",
+    ],
+  },
 ];
 export const LIST_VIEWS: ListView[] = LIST_GROUPS.flatMap(g => g.views);
 
@@ -30,6 +54,8 @@ export interface ListRow {
   /** Addresses that mark this row open: its own, and for an Opportunity its interview. */
   opens: string[];
   stage: { label: string; tone: StageTone };
+  /** An Opportunity's stage (chunk 10d); null for an idea. */
+  hubStage: HubStage | null;
   meta: string;
   waiting: boolean;
   code: string | null;
@@ -44,9 +70,22 @@ export interface ListSources {
   me: number | null;
 }
 
+/** An Opportunity's stage; an older ally-be sends none (read as To build). */
+export const stageOf = (o: Pick<HubOpportunityRow, "stage">): HubStage => o.stage ?? "to_build";
+
+/**
+ * The row's tag. Released, Not pursuing and Archived say so and never ask for a leader (chunk 10d);
+ * an Opportunity still to build or being built without a leader needs one.
+ */
 const oppStage = (o: HubOpportunityRow, me: number | null): ListRow["stage"] => {
+  const stage = stageOf(o);
   if (o.status === "revisiting") return { label: c.revisiting(o.code), tone: "yellow" };
+  if (stage === "released") return { label: c.stageTag(o.code, stage), tone: "green" };
+  if (stage === "not_pursuing" || stage === "archived") {
+    return { label: c.stageTag(o.code, stage), tone: "grey" };
+  }
   if (!o.leader) return { label: c.needsLeader(o.code), tone: "red" };
+  if (stage === "building") return { label: c.stageTag(o.code, stage), tone: "blue" };
   if (me !== null && o.leader.userId === me) return { label: c.ledByYou(o.code), tone: "green" };
   return { label: c.ledBy(o.code, o.leader.name), tone: "teal" };
 };
@@ -71,6 +110,7 @@ export const buildViews = (s: ListSources): Record<ListView, ListRow[]> => {
       href: hubPath.opportunity(o.code),
       opens: [hubPath.opportunity(o.code), ...(raisedByMe ? [hubPath.idea(o.ideaId!)] : [])],
       stage: oppStage(o, s.me),
+      hubStage: stageOf(o),
       meta: everyone
         ? join([o.type, o.owner?.name, o.area])
         : join([o.type, raisedByMe || !o.owner ? null : c.raisedBy(o.owner.name)]),
@@ -93,6 +133,7 @@ export const buildViews = (s: ListSources): Record<ListView, ListRow[]> => {
       href: hubPath.idea(i.id),
       opens: [hubPath.idea(i.id)],
       stage,
+      hubStage: null,
       meta: join([
         i.type?.name,
         i.fromOldRoadmap ? oldRoadmapCopy.fromOld(i.fromOldRoadmap.code) : null,
@@ -109,6 +150,7 @@ export const buildViews = (s: ListSources): Record<ListView, ListRow[]> => {
     href: hubPath.needsYou(),
     opens: [],
     stage: { label: c.inInterview(0, 0), tone: "blue" },
+    hubStage: null,
     meta: c.raisedBy(owner),
     waiting: true,
     code: null,
@@ -141,12 +183,19 @@ export const buildViews = (s: ListSources): Record<ListView, ListRow[]> => {
     ...s.betDecisions.map(b => cardRow(b.ideaId, b.ideaTitle, b.ownerName)),
   ].filter(r => !seen.has(r.key) && !!seen.add(r.key));
 
+  const inStage = (stage: HubStage) => everyone.filter(r => r.hubStage === stage);
   return {
     mine,
     waiting,
     ledByMe: ledByMe.map(o => oppRow(o, false)),
-    all: everyone,
+    // As the old Roadmap: All leaves out Archived, which has its own view.
+    all: everyone.filter(r => r.hubStage !== "archived"),
     needsLeader: everyone.filter(r => r.stage.tone === "red"),
+    toBuild: inStage("to_build"),
+    building: inStage("building"),
+    released: inStage("released"),
+    notPursuing: inStage("not_pursuing"),
+    archived: inStage("archived"),
     // Closed ideas are never another person's: only mine.
     closed: s.ideas.filter(i => i.state === "closed").map(ideaRow),
   };
