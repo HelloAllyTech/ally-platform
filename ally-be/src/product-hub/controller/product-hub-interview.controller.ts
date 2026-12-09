@@ -57,6 +57,20 @@ export class ProductHubInterviewController {
     return this.interviews.start(req.user.id, id, 'start');
   }
 
+  @Post('sections/:pieceId')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      'Add a section the type leaves optional (owner, leader or product owner), then start its interview',
+  })
+  addSection(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('pieceId', ParseUUIDPipe) pieceId: string,
+    @Req() req: AuthedRequest,
+  ) {
+    return this.interviews.addSection(req.user.id, id, pieceId);
+  }
+
   @Post('questions/:questionId/answer')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Answer the waiting card in your own words' })

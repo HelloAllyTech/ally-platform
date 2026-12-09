@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
 import type { IdeaState } from '../capture/capture.constants';
+import { INTERVIEW_AGENTS } from '../interview/interview.constants';
 import type { NewNotification } from '../needs-you/needs-you.store';
 import {
   OPPORTUNITY_CODE_SQL,
@@ -72,6 +73,8 @@ export interface OpportunityFacts extends OpportunityRow {
   area: string | null;
   ownerUserId: number;
   ideaCreatedAt: Date;
+  /** The idea's state (an added section's interview runs while it is an Opportunity). */
+  ideaState?: string;
 }
 
 export interface AnswerRow {
@@ -268,7 +271,8 @@ const insertNotification = async (
 };
 
 /**
- * Reads for chunk 08 and the leader's write. Reads only Hub tables and `users` (names); writes
+ * Reads for chunk 08 and the leader's write. The feed counts only pieces an agent interviews
+ * (`INTERVIEW_AGENTS`): a piece nothing can write yet is not shown or counted anywhere. Reads only Hub tables and `users` (names); writes
  * only `product_hub_opportunities`, `_opportunity_events` and `_notifications`.
  */
 @Injectable()
@@ -286,13 +290,16 @@ export class OpportunityStore implements OpportunityStorePort {
          LEFT JOIN "product_hub_types" t ON t."id" = i."typeId"
          LEFT JOIN "users" lu ON lu."id" = o."leaderUserId"
          LEFT JOIN (
-           SELECT "ideaId", COUNT(*) FILTER (WHERE "needed") AS "needed",
-                  COUNT(*) FILTER (WHERE "needed" AND "state" = 'locked') AS "locked"
-             FROM "product_hub_idea_pieces" GROUP BY "ideaId"
+           SELECT ip."ideaId", COUNT(*) FILTER (WHERE ip."needed") AS "needed",
+                  COUNT(*) FILTER (WHERE ip."needed" AND ip."state" = 'locked') AS "locked"
+             FROM "product_hub_idea_pieces" ip
+             JOIN "product_hub_pieces" pc ON pc."id" = ip."pieceId"
+            WHERE pc."agent" = ANY($2)
+            GROUP BY ip."ideaId"
          ) p ON p."ideaId" = o."ideaId"
         ORDER BY o."becameAt" DESC, o."code" DESC
         LIMIT $1`,
-      [limit],
+      [limit, [...INTERVIEW_AGENTS]],
     );
     return rows;
   }
@@ -300,7 +307,7 @@ export class OpportunityStore implements OpportunityStorePort {
   async byCode(code: string): Promise<OpportunityFacts | null> {
     const [row] = await this.db.query(
       `SELECT ${OPP_COLUMNS}, i."title", i."words", t."name" AS "typeName", i."area",
-              i."ownerUserId", i."createdAt" AS "ideaCreatedAt"
+              i."ownerUserId", i."createdAt" AS "ideaCreatedAt", i."state" AS "ideaState"
          FROM "product_hub_opportunities" o
          JOIN "product_hub_ideas" i ON i."id" = o."ideaId" AND i."archivedAt" IS NULL
          LEFT JOIN "product_hub_types" t ON t."id" = i."typeId"

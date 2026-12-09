@@ -608,8 +608,9 @@ export class NeedsYouService {
       throw new NotFoundException(GONE);
   }
 
+  /** An Opportunity's cards come only from a section someone added, so they may be passed too. */
   private assertOpenIdea(card: HeldCard) {
-    if (card.ideaState !== 'in_interview')
+    if (card.ideaState !== 'in_interview' && card.ideaState !== 'opportunity')
       throw new BadRequestException(
         "This idea isn't being interviewed now, so its questions can't be passed.",
       );

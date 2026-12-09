@@ -454,6 +454,35 @@ export class InterviewService {
     }
   }
 
+  /**
+   * "Add requirements" on the PRD: the section becomes needed (who may add it is checked in
+   * PieceStateService), then its interview starts on the idea page through the normal start, as
+   * the idea's owner, whose interview it is. Says nothing when it can't start now (already
+   * running, the day's budget spent): the idea page offers Start again.
+   */
+  async addSection(userId: number, ideaId: string, ideaPieceId: string) {
+    const out = await this.pieces.addSection(userId, ideaId, ideaPieceId);
+    let started = false;
+    if (out.added) {
+      try {
+        const idea = await this.ownIdea(out.ownerUserId, ideaId);
+        started = !!(await this.begin(
+          out.ownerUserId,
+          idea,
+          'deep',
+          'start',
+          false,
+          ideaPieceId,
+        ));
+      } catch (e) {
+        this.logger.warn(
+          `[PRODUCT_HUB_INTERVIEW] added section not started idea=${ideaId}: ${(e as Error)?.message}`,
+        );
+      }
+    }
+    return { added: out.added, started, pieceKey: out.pieceKey };
+  }
+
   async answer(
     userId: number,
     ideaId: string,
@@ -584,7 +613,8 @@ export class InterviewService {
     if (!(await this.hasToggle(userId))) {
       throw new ForbiddenException('The Product Hub is not on for you.');
     }
-    if (idea.state !== 'in_interview') {
+    // An Opportunity's interview runs only for a section someone added (nothing else is open).
+    if (idea.state !== 'in_interview' && idea.state !== 'opportunity') {
       return refuse('Start the interview first.');
     }
     const pieces = await this.interviewPieces(userId, idea.id);
@@ -698,7 +728,7 @@ export class InterviewService {
   ): Promise<void> {
     try {
       const idea = await this.ownIdea(userId, ideaId);
-      if (idea.state !== 'in_interview') return;
+      if (idea.state !== 'in_interview' && idea.state !== 'opportunity') return;
       const [questions, conflicts, pieces, decisions] = await Promise.all([
         this.store.questions(ideaId),
         this.store.conflicts(ideaId),

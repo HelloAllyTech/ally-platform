@@ -143,7 +143,8 @@ describe('PieceStateService (chunk 05)', () => {
           actorUserId: ME,
         }),
       ]);
-      expect(view.summary).toEqual({ pinned: 2, needed: 2, locked: 1 });
+      // The design piece has no agent yet, so it isn't counted in "n of m".
+      expect(view.summary).toEqual({ pinned: 2, needed: 1, locked: 1 });
       expect(w.locks).toBeGreaterThan(0);
     });
 

@@ -21,18 +21,26 @@ import {
   type IdeaPieceRow,
   type PieceStorePort,
 } from '../pieces/pieces.store';
+import { INTERVIEW_AGENTS } from '../interview/interview.constants';
 import { ProductHubSettingsService } from '../service/product-hub-settings.service';
 import { CASE_PIECE_KEY, OPPORTUNITY_LIMITS } from './opportunities.constants';
 import {
+  addSectionLabel,
   caseParagraph,
   documentFileName,
   documentMarkdown,
   evidenceNumbers,
   feedStatus,
+  mayAddSection,
   mayChooseLeader,
+  prdMarkdown,
+  prdSectionLabel,
+  PRD_TITLE,
+  sectionAddable,
   shaping,
   type HubDocument,
   type LeaderDecider,
+  type PrdDocument,
 } from './opportunities.rules';
 import {
   OPPORTUNITY_STORE,
@@ -149,6 +157,7 @@ export class OpportunitiesService {
     });
     const linkedOwners = await this.store.linkedIdeaOwners(facts.ideaId);
     const events = await this.store.events(facts.id);
+    const leaderSettings = await this.store.leaderSettings();
     const now = new Date();
 
     return {
@@ -214,25 +223,38 @@ export class OpportunitiesService {
         asBackup:
           decider.userId !== userId && mayChooseLeader(userId, decider, now),
       },
-      documents: pieces
-        .filter((p) => p.needed !== false)
-        .map((p) => {
-          const rules = criteria
-            .filter((c) => c.criteriaSetId === p.criteriaSetId)
-            .map(toRule);
-          const outcomes = pieceOutcomes(
-            rules,
-            evidence.filter((e) => e.ideaPieceId === p.id),
-          );
-          return {
-            pieceKey: p.pieceKey,
-            name: p.pieceName,
-            state: p.state,
-            lockedAt: p.lockedAt,
-            met: outcomes.filter((o) => o.verdict === 'met').length,
-            total: rules.length,
-          };
-        }),
+      /** The agents that write a piece today: anything else is not shown or counted. */
+      interviewAgents: [...INTERVIEW_AGENTS],
+      /** Each interviewed piece the idea needs, as before (an older admin build reads it). */
+      documents: this.sections(loaded)
+        .filter((s) => s.needed)
+        .map((s) => ({
+          pieceKey: s.pieceKey,
+          name: s.label,
+          state: s.state,
+          lockedAt: s.lockedAt,
+          met: s.met,
+          total: s.total,
+        })),
+      /**
+       * The PRD: one document whose sections are the interviewed pieces. A section the type
+       * leaves optional shows as "Add …" where the viewer may add it.
+       */
+      prd: {
+        title: PRD_TITLE,
+        sections: this.sections(loaded).map((s) => ({
+          ...s,
+          addLabel: s.needed ? null : addSectionLabel(s.label),
+          canAdd:
+            !s.needed &&
+            s.addable &&
+            mayAddSection(userId, {
+              ownerUserId: facts.ownerUserId,
+              leaderUserId: facts.leaderUserId,
+              productOwnerUserId: leaderSettings?.productOwnerUserId ?? null,
+            }),
+        })),
+      },
       decisions: answers
         .slice(0, OPPORTUNITY_LIMITS.DECISIONS_PAGE)
         .map((a) => ({
@@ -274,6 +296,81 @@ export class OpportunitiesService {
       fileName: documentFileName(doc.code, doc.pieceName),
       markdown: documentMarkdown(doc),
     };
+  }
+
+  /** The whole PRD, every section with its checks and evidence, and its Markdown. */
+  async prd(userId: number, code: string) {
+    await this.assertHub(userId);
+    const doc = this.prdOf(await this.load(code));
+    return {
+      ...doc,
+      fileName: documentFileName(doc.code, PRD_TITLE),
+      markdown: prdMarkdown(doc),
+    };
+  }
+
+  /** The authenticated read Claude Code and downloads use: the whole PRD as Markdown. */
+  async prdText(userId: number, code: string) {
+    await this.assertHub(userId);
+    const doc = this.prdOf(await this.load(code));
+    return {
+      fileName: documentFileName(doc.code, PRD_TITLE),
+      markdown: prdMarkdown(doc),
+    };
+  }
+
+  private prdOf(loaded: Loaded): PrdDocument {
+    return {
+      code: loaded.facts.code,
+      title: loaded.facts.title,
+      sections: this.sections(loaded)
+        .filter((s) => s.needed)
+        .map((s) => ({
+          ...this.documentOf(loaded, s.pieceKey),
+          label: s.label,
+        })),
+    };
+  }
+
+  /**
+   * Every piece an agent interviews, in Settings' order, under its PRD section name: whether the
+   * idea needs it (its type requires it, or a person added it), its state and "n of m" checks met.
+   * A piece nothing can write yet is left out, so it is never shown or counted.
+   */
+  private sections(loaded: Loaded) {
+    const { facts, pieces, criteria, evidence } = loaded;
+    const interviewed: readonly string[] = INTERVIEW_AGENTS;
+    return [...pieces]
+      .filter((p) => interviewed.includes(p.pieceAgent))
+      .sort((a, b) => a.piecePosition - b.piecePosition)
+      .map((p) => {
+        const rules = criteria
+          .filter((c) => c.criteriaSetId === p.criteriaSetId)
+          .map(toRule);
+        const outcomes = pieceOutcomes(
+          rules,
+          evidence.filter((e) => e.ideaPieceId === p.id),
+        );
+        return {
+          pieceKey: p.pieceKey,
+          ideaPieceId: p.id,
+          label: prdSectionLabel(p.pieceAgent, p.pieceName),
+          needed: p.needed === true,
+          requirement: p.requirement,
+          addable: sectionAddable({
+            agent: p.pieceAgent,
+            requirement: p.requirement,
+            needed: p.needed,
+            ideaState: facts.ideaState ?? 'opportunity',
+            interviewed,
+          }),
+          state: p.state,
+          lockedAt: p.lockedAt,
+          met: outcomes.filter((o) => o.verdict === 'met').length,
+          total: rules.length,
+        };
+      })
+      .filter((s) => s.needed || s.addable);
   }
 
   private documentOf(loaded: Loaded, pieceKey: string): HubDocument {

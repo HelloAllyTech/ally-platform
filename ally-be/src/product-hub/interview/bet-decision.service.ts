@@ -96,7 +96,12 @@ export class BetDecisionService {
     runId: string | null,
   ): Promise<number> {
     const idea = await this.interviewStore.idea(ideaId);
-    if (!idea || idea.state !== 'in_interview') return 0;
+    // An Opportunity's interview runs only for a section someone added.
+    if (
+      !idea ||
+      (idea.state !== 'in_interview' && idea.state !== 'opportunity')
+    )
+      return 0;
     const view = (await this.pieces.view(
       idea.ownerUserId,
       ideaId,
@@ -195,7 +200,7 @@ export class BetDecisionService {
     const piece = await this.pieceOf(d);
     const criterion = piece?.criteria.find((c) => c.key === d.criterionKey);
     if (
-      d.ideaState !== 'in_interview' ||
+      (d.ideaState !== 'in_interview' && d.ideaState !== 'opportunity') ||
       !piece ||
       piece.state !== 'open' ||
       !criterion ||

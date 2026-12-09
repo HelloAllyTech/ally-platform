@@ -26,6 +26,8 @@ export interface PieceFacts {
   state: IdeaPieceState;
   /** The piece's Settings agent (chunk 05's row). Absent: counted, as before. */
   pieceAgent?: string;
+  /** The type's requirement for the piece. Absent: counted, as before. */
+  requirement?: string;
 }
 
 /**
@@ -35,16 +37,23 @@ export interface PieceFacts {
  * `interviewed`: the Settings agents that interview a piece today. When given, a piece whose agent
  * isn't among them (Design doc, Engineering doc until chunk 11) is left out: nothing can lock it,
  * so it must not hold the Opportunity back. Without it, every piece counts (chunk 08's rule).
+ *
+ * A piece the type marks `optional` never counts. It is needed only when a person added it
+ * ("Add requirements"), and an added section neither holds an idea back from becoming an
+ * Opportunity nor moves an Opportunity back while its interview runs.
  */
 export function opportunityReady(
   pieces: PieceFacts[],
   interviewed?: readonly string[],
 ): boolean {
-  const counted = interviewed
-    ? pieces.filter(
-        (p) => p.pieceAgent === undefined || interviewed.includes(p.pieceAgent),
-      )
-    : pieces;
+  const counted = (
+    interviewed
+      ? pieces.filter(
+          (p) =>
+            p.pieceAgent === undefined || interviewed.includes(p.pieceAgent),
+        )
+      : pieces
+  ).filter((p) => p.requirement !== 'optional');
   if (counted.some((p) => p.needed === null)) return false;
   const needed = counted.filter((p) => p.needed === true);
   return needed.length > 0 && needed.every((p) => p.state === 'locked');
@@ -189,11 +198,44 @@ const sentence = (text: string): string => {
   return /[.!?…]$/.test(first) ? first : `${first}.`;
 };
 
+/** A sentence's words for comparison: case, punctuation and spacing don't matter. */
+export const normalisedSentence = (text: string): string =>
+  text
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s]+/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+/** A quote split into its sentences (at `.`, `!`, `?` or `…` followed by a space). */
+const sentencesOf = (text: string): string[] =>
+  text
+    .replace(/\s+/g, ' ')
+    .trim()
+    .split(/(?<=[.!?…])\s+/)
+    .map(sentence)
+    .filter(Boolean);
+
+/**
+ * Whether a sentence repeats one already kept: the same words once normalised, or (for a sentence
+ * of four words or more) the same words inside a longer kept sentence, or the reverse.
+ */
+export function repeatsKept(kept: string[], candidate: string): boolean {
+  const c = normalisedSentence(candidate);
+  if (!c) return true;
+  return kept.some((k) => {
+    if (k === c) return true;
+    const [short, long] = k.length < c.length ? [k, c] : [c, k];
+    return short.split(' ').length >= 4 && ` ${long} `.includes(` ${short} `);
+  });
+}
+
 /**
  * The case paragraph, assembled in code from the locked Opportunity case: for each required check
  * in Settings' order, the words of the first met evidence that counts (people's answers before
- * sources, rule 6), one sentence each, without repeats. Cut at a sentence once it passes
- * `CASE_MAX`. Empty when nothing qualifies (the page then says the case has no words yet).
+ * sources, rule 6). Each quote's sentences are kept in order, and a sentence that repeats or
+ * nearly repeats one already kept (case and punctuation aside) is dropped, keeping the first. Cut
+ * at a sentence once it passes `CASE_MAX`. Empty when nothing qualifies (the page then says the
+ * case has no words yet).
  */
 export function caseParagraph(
   criteria: CaseCriterion[],
@@ -202,7 +244,7 @@ export function caseParagraph(
   const ordered = [...criteria]
     .filter((c) => c.required)
     .sort((a, b) => a.position - b.position || a.key.localeCompare(b.key));
-  const seen = new Set<string>();
+  const kept: string[] = [];
   const out: string[] = [];
   let length = 0;
   for (const c of ordered) {
@@ -221,14 +263,14 @@ export function caseParagraph(
           new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
       )[0];
     if (!pick) continue;
-    const s = sentence(pick.quote!);
-    const key = s.toLowerCase();
-    if (!s || seen.has(key)) continue;
-    if (length > 0 && length + s.length + 1 > OPPORTUNITY_LIMITS.CASE_MAX)
-      break;
-    seen.add(key);
-    out.push(s);
-    length += s.length + 1;
+    for (const s of sentencesOf(pick.quote!)) {
+      if (repeatsKept(kept, s)) continue;
+      if (length > 0 && length + s.length + 1 > OPPORTUNITY_LIMITS.CASE_MAX)
+        return out.join(' ');
+      kept.push(normalisedSentence(s));
+      out.push(s);
+      length += s.length + 1;
+    }
   }
   return out.join(' ');
 }
@@ -379,20 +421,11 @@ export interface HubDocument {
 
 const day = (d: Date): string => new Date(d).toISOString().slice(0, 10);
 
-/** Markdown for download and Claude Code. Every line is Hub content assembled in code. */
-export function documentMarkdown(doc: HubDocument): string {
-  const lines: string[] = [
-    `# ${doc.code} · ${doc.title}`,
-    '',
-    `## ${doc.pieceName}`,
-    '',
-    doc.state === 'locked' && doc.lockedAt
-      ? `Locked ${day(doc.lockedAt)} · ${doc.met} of ${doc.total} checks met · criteria version ${doc.criteriaVersion}`
-      : `Open · ${doc.met} of ${doc.total} checks met · criteria version ${doc.criteriaVersion}`,
-    '',
-  ];
+/** One document's checks and evidence as Markdown, under `###` headings (shared by both exports). */
+function sectionLines(doc: HubDocument, heading: string): string[] {
+  const lines: string[] = [];
   for (const s of doc.sections) {
-    lines.push(`### ${s.label}${s.required ? '' : ' (optional)'}`, '');
+    lines.push(`${heading} ${s.label}${s.required ? '' : ' (optional)'}`, '');
     lines.push(`_Check: ${s.check}_ · ${verdictWord(s.verdict)}`, '');
     const shown = s.evidence.filter((e) => e.counts && e.grade !== 'missing');
     if (!shown.length) lines.push('Nothing recorded yet.', '');
@@ -406,6 +439,110 @@ export function documentMarkdown(doc: HubDocument): string {
       lines.push(`- ${body}${tail ? ` (${tail})` : ''}`);
     }
     if (shown.length) lines.push('');
+  }
+  return lines;
+}
+
+const stateLine = (doc: HubDocument): string =>
+  doc.state === 'locked' && doc.lockedAt
+    ? `Locked ${day(doc.lockedAt)} · ${doc.met} of ${doc.total} checks met · criteria version ${doc.criteriaVersion}`
+    : `Open · ${doc.met} of ${doc.total} checks met · criteria version ${doc.criteriaVersion}`;
+
+/** Markdown for download and Claude Code. Every line is Hub content assembled in code. */
+export function documentMarkdown(doc: HubDocument): string {
+  const lines: string[] = [
+    `# ${doc.code} · ${doc.title}`,
+    '',
+    `## ${doc.pieceName}`,
+    '',
+    stateLine(doc),
+    '',
+    ...sectionLines(doc, '###'),
+  ];
+  return `${lines.join('\n').trimEnd()}\n`;
+}
+
+// ── The PRD ─────────────────────────────────────────────────────────────────────
+
+/** The one document the interview pieces make. */
+export const PRD_TITLE = 'PRD';
+
+/**
+ * Each interviewed agent's piece is one section of the PRD, by the name people read everywhere in
+ * the Hub (Settings keeps the piece names). A piece of an agent added later and missing here
+ * shows under its piece name.
+ */
+export const PRD_SECTION_LABELS: Readonly<Record<string, string>> = {
+  idea: 'Problem & evidence',
+  strategy: 'Strategy fit',
+  prd: 'Requirements & scope',
+};
+
+export const prdSectionLabel = (agent: string, pieceName: string): string =>
+  PRD_SECTION_LABELS[agent] ?? pieceName;
+
+/** "Add requirements": the section's name as a verb's object. */
+export const addSectionLabel = (label: string): string =>
+  `Add ${label.charAt(0).toLowerCase()}${label.slice(1)}`;
+
+/**
+ * Whether a section may be added: an interviewed piece the type marks optional that nobody has
+ * added yet, on an idea under way (In interview or an Opportunity).
+ */
+export function sectionAddable(input: {
+  agent: string;
+  requirement: string;
+  needed: boolean | null;
+  ideaState: string;
+  interviewed: readonly string[];
+}): boolean {
+  return (
+    input.interviewed.includes(input.agent) &&
+    input.requirement === 'optional' &&
+    input.needed !== true &&
+    (input.ideaState === 'in_interview' || input.ideaState === 'opportunity')
+  );
+}
+
+/**
+ * Who may add a section: the idea's owner, its Opportunity's leader and the product owner
+ * (Settings). The server decides; the page only hides the button.
+ */
+export function mayAddSection(
+  userId: number,
+  who: {
+    ownerUserId: number;
+    leaderUserId: number | null;
+    productOwnerUserId: number | null;
+  },
+): boolean {
+  return (
+    userId === Number(who.ownerUserId) ||
+    (who.leaderUserId != null && userId === Number(who.leaderUserId)) ||
+    (who.productOwnerUserId != null &&
+      userId === Number(who.productOwnerUserId))
+  );
+}
+
+export interface PrdDocument {
+  code: string;
+  title: string;
+  /** One per needed interviewed piece, in Settings' order, each under its section name. */
+  sections: (HubDocument & { label: string })[];
+}
+
+/** The whole PRD as Markdown, each section under its heading, for download and Claude Code. */
+export function prdMarkdown(prd: PrdDocument): string {
+  const lines: string[] = [
+    `# ${prd.code} · ${prd.title}`,
+    '',
+    `## ${PRD_TITLE}`,
+    '',
+  ];
+  if (!prd.sections.length) lines.push('Nothing written yet.', '');
+  for (const doc of prd.sections) {
+    lines.push(`### ${doc.label}`, '', stateLine(doc), '');
+    lines.push(...sectionLines(doc, '####'));
   }
   return `${lines.join('\n').trimEnd()}\n`;
 }

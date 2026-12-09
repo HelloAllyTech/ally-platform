@@ -51,6 +51,26 @@ export class ProductHubRoadmapController {
     return this.opportunities.detail(req.user.id, code);
   }
 
+  @Get(':code/prd')
+  @ApiOperation({
+    summary:
+      'Its PRD: every interviewed section with its checks and evidence, and the Markdown',
+  })
+  prd(@Req() req: AuthedRequest, @Param('code') code: string) {
+    return this.opportunities.prd(req.user.id, code);
+  }
+
+  @Get(':code/prd/markdown')
+  @Header('Content-Type', 'text/markdown; charset=utf-8')
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({
+    summary:
+      'The whole PRD as Markdown, each section under its heading: behind Download and Copy for Claude Code',
+  })
+  async prdMarkdown(@Req() req: AuthedRequest, @Param('code') code: string) {
+    return (await this.opportunities.prdText(req.user.id, code)).markdown;
+  }
+
   @Get(':code/documents/:pieceKey')
   @ApiOperation({
     summary: 'One of its documents, assembled from its evidence',

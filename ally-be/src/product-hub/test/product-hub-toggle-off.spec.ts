@@ -228,7 +228,14 @@ describe('Product Hub with the toggle off', () => {
   });
 
   it('interview routes open with PRODUCT_HUB alone, and refuse without it (chunk 06)', async () => {
-    for (const route of ['view', 'start', 'answer', 'notSure', 'skip']) {
+    for (const route of [
+      'view',
+      'start',
+      'addSection',
+      'answer',
+      'notSure',
+      'skip',
+    ]) {
       await expect(
         guardFor(
           { [FeatureToggleKey.PRODUCT_HUB]: false },
@@ -308,6 +315,8 @@ describe('Product Hub with the toggle off', () => {
         'feed',
         'leaderOptions',
         'markdown',
+        'prd',
+        'prdMarkdown',
       ].sort(),
     );
     for (const route of routes) {

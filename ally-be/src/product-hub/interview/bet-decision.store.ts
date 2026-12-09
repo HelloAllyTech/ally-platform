@@ -101,7 +101,7 @@ export class BetDecisionStore implements BetDecisionStorePort {
   async heldBy(userId: number): Promise<HeldBetDecision[]> {
     const rows: HeldBetDecision[] = await this.db.query(
       `${HELD}
-        WHERE d."status" = 'open' AND d."deciderUserId" = $1 AND i."state" = 'in_interview'
+        WHERE d."status" = 'open' AND d."deciderUserId" = $1 AND i."state" IN ('in_interview', 'opportunity')
         ORDER BY d."createdAt" ASC
         LIMIT 100`,
       [userId],

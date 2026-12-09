@@ -42,6 +42,13 @@ import {
   type OpportunityHook,
 } from '../opportunities/opportunity-generator';
 import {
+  addSectionLabel,
+  mayAddSection,
+  prdSectionLabel,
+  sectionAddable,
+} from '../opportunities/opportunities.rules';
+import { INTERVIEW_AGENTS } from '../interview/interview.constants';
+import {
   PIECE_GRADING_JUDGE,
   type JudgeSource,
   type PieceGradingJudge,
@@ -381,6 +388,86 @@ export class PieceStateService {
       }
       await tx.updatePiece(piece.id, { needed });
       return this.render(tx, userId, await this.load(tx, userId));
+    });
+  }
+
+  /**
+   * "Add requirements": a section the idea's type leaves optional becomes needed, and the piece's
+   * history records who added it. Allowed for the idea's owner, its Opportunity's leader and the
+   * product owner (Settings), checked here, not only on the page. The idea keeps its state: an
+   * added section never holds an idea back from becoming an Opportunity nor moves one back
+   * (`opportunityReady` leaves optional pieces out). Returns what the caller needs to start the
+   * section's interview. Adding one already added changes nothing.
+   */
+  async addSection(
+    userId: number,
+    ideaId: string,
+    ideaPieceId: string,
+  ): Promise<{ ownerUserId: number; pieceKey: string; added: boolean }> {
+    return this.write(ideaId, async (tx) => {
+      const idea = await tx.idea();
+      if (!idea) throw new NotFoundException(NOT_FOUND);
+      const piece = (await tx.pieces()).find((p) => p.id === ideaPieceId);
+      if (!piece) throw new NotFoundException(PIECE_NOT_FOUND);
+      const leader = (await tx.opportunity().find())?.leaderUserId ?? null;
+      const allowed = mayAddSection(userId, {
+        ownerUserId: idea.ownerUserId,
+        leaderUserId: leader,
+        productOwnerUserId: await tx.productOwnerUserId(),
+      });
+      if (!allowed) {
+        throw new ForbiddenException(
+          "Only the idea's owner, its leader or the product owner adds a section.",
+        );
+      }
+      const label = prdSectionLabel(piece.pieceAgent, piece.pieceName);
+      const interviewed: readonly string[] = INTERVIEW_AGENTS;
+      if (
+        piece.requirement !== 'optional' ||
+        !interviewed.includes(piece.pieceAgent)
+      ) {
+        throw new BadRequestException(
+          `${label} comes from the idea's type, so it can't be added.`,
+        );
+      }
+      if (piece.needed === true) {
+        return {
+          ownerUserId: idea.ownerUserId,
+          pieceKey: piece.pieceKey,
+          added: false,
+        };
+      }
+      if (
+        !sectionAddable({
+          agent: piece.pieceAgent,
+          requirement: piece.requirement,
+          needed: piece.needed,
+          ideaState: idea.state,
+          interviewed,
+        })
+      ) {
+        throw new BadRequestException(
+          `${label} can be added once the idea's interview has started.`,
+        );
+      }
+      await tx.updatePiece(piece.id, { needed: true });
+      await tx.insertEvent({
+        ideaPieceId: piece.id,
+        kind: 'added',
+        actor: 'person',
+        actorUserId: userId,
+        actorCheck: null,
+        detail: { requirement: piece.requirement, ideaState: idea.state },
+        status: null,
+      });
+      this.logger.info(
+        `[PRODUCT_HUB_PIECES] added idea=${ideaId} piece=${piece.pieceKey} by=${userId}`,
+      );
+      return {
+        ownerUserId: idea.ownerUserId,
+        pieceKey: piece.pieceKey,
+        added: true,
+      };
     });
   }
 
@@ -1149,6 +1236,19 @@ export class PieceStateService {
         },
         requirement: piece.requirement,
         needed: piece.needed,
+        /** Its PRD section name (Settings keeps the piece name). */
+        section: prdSectionLabel(piece.pieceAgent, piece.pieceName),
+        /** "Add …" on the PRD: the owner may add a section the type leaves optional. */
+        addLabel: addSectionLabel(
+          prdSectionLabel(piece.pieceAgent, piece.pieceName),
+        ),
+        canAdd: sectionAddable({
+          agent: piece.pieceAgent,
+          requirement: piece.requirement,
+          needed: piece.needed,
+          ideaState: idea.state,
+          interviewed: INTERVIEW_AGENTS,
+        }),
         state: piece.state,
         lockedAt: piece.lockedAt,
         criteriaVersion: piece.criteriaVersion,
@@ -1175,9 +1275,15 @@ export class PieceStateService {
           .map(eventView),
       });
     }
-    const needed = views.filter((v) => v.needed !== false);
+    // Only pieces an agent writes are counted: one nothing can write yet never shows in "n of m".
+    const interviewed: readonly string[] = INTERVIEW_AGENTS;
+    const needed = views.filter(
+      (v) => v.needed !== false && interviewed.includes(v.piece.agent),
+    );
     return {
       ideaId: idea.id,
+      /** The agents that write a piece today; the page hides every other piece. */
+      interviewAgents: [...INTERVIEW_AGENTS],
       pinned: pieces.length > 0,
       /** Why there are no pieces yet, when there aren't. */
       waitingFor: pieces.length
