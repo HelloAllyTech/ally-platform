@@ -64,6 +64,7 @@ import {
   describeAssistantCopilotAttempt,
   isAssistantCopilotEdit,
   isAssistantCopilotLookup,
+  renderCopilotRequest,
 } from '../util/assistant-copilot-turn.util';
 import { AssistantCopilotAccessService } from './assistant-copilot-access.service';
 import {
@@ -331,6 +332,17 @@ export class AssistantCopilotOrchestratorService {
       messageId: assistantRow.id,
       sideCalls: 0,
       interview: interviewActive,
+      personWords: [
+        ...history
+          .filter(
+            (row) =>
+              row.role === AssistantCopilotRole.USER &&
+              !row.deletedAt &&
+              typeof row.content === 'string',
+          )
+          .map((row) => row.content as string),
+        userContent,
+      ].join('\n'),
     };
     const turn: CopilotTurnState = {
       ...createValidatedTurnState(),
@@ -648,7 +660,7 @@ export class AssistantCopilotOrchestratorService {
         parts.push('<interview>state unavailable this turn</interview>');
       }
     }
-    parts.push('', userContent);
+    parts.push('', renderCopilotRequest(userContent));
     return parts.join('\n');
   }
 

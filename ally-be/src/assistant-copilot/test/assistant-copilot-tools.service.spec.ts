@@ -206,6 +206,40 @@ describe('set_exact_answer (OX1 §3)', () => {
     expect(out.endTurn).toBe(false);
   });
 
+  it('never takes a number the person did not give (OX1 evals: "Add the fees.")', async () => {
+    const t = propose();
+    const out = await t.service.execute(
+      'set_exact_answer',
+      {
+        action: 'add',
+        question: 'What are your fees?',
+        answer: 'Counselling is Rs 1,200 for 50 minutes.',
+      },
+      { ...ctx(), personWords: 'Add the fees.' },
+    );
+    expect(out.modelResult).toMatchObject({
+      ok: false,
+      error: 'facts_not_given',
+    });
+    expect(t.registry.write).not.toHaveBeenCalled();
+
+    // The same answer, when the person typed the numbers, is proposed.
+    const ok = propose();
+    await ok.service.execute(
+      'set_exact_answer',
+      {
+        action: 'add',
+        question: 'What are your fees?',
+        answer: 'Counselling is Rs 1,200 for 50 minutes.',
+      },
+      {
+        ...ctx(),
+        personWords: 'Add our fees: counselling Rs 1,200 for 50 minutes.',
+      },
+    );
+    expect(ok.registry.write).toHaveBeenCalled();
+  });
+
   it('changing the English answer drops the old translations', async () => {
     const t = propose();
     await t.service.execute(

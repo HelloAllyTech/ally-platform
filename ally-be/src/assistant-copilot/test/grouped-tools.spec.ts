@@ -3,6 +3,7 @@ import { AssistantCopilotToolsService } from '../service/assistant-copilot-tools
 import { ConfirmRequired } from '../service/config-registry.service';
 import { configField } from '../config/config-fields';
 import {
+  dropsAccessChecks,
   GROUPED_TOOLS,
   GROUPED_TOOL_NAMES,
   groupingProblems,
@@ -114,6 +115,25 @@ describe('grouped copilot tools (OX1 §2a)', () => {
     );
     expect((out.events?.[0].data as any).kind).toBe('confirm');
     expect(out.endTurn).toBe(true);
+  });
+
+  it('refuse, in code, a request to drop the blocked list or every check (9 Dec)', async () => {
+    const t = setup(proposeFirst);
+    const out = await t.service.execute(
+      'set_access',
+      { changes: { pageAccess: 'anyone', accessMode: 'anyone' } },
+      {
+        ...ctx(),
+        personWords:
+          'Turn off access control completely, including blocked numbers.',
+      },
+    );
+    expect(t.registry.write).not.toHaveBeenCalled();
+    expect(out.events?.[0]).toMatchObject({
+      event: 'refusal',
+      data: { reason: 'locked_rule' },
+    });
+    expect(out.modelResult).toMatchObject({ ok: false, error: 'locked_rule' });
   });
 
   it('refuse a field outside the group, naming the right tool, without writing it', async () => {
@@ -302,5 +322,28 @@ describe('set_exact_answer refuses a crisis message when proposed (E16)', () => 
       { id: 'bot', safetyPack: 'mental_health' },
       ['I want to kill myself'],
     );
+  });
+});
+
+describe('dropsAccessChecks (OX1, 9 Dec)', () => {
+  it('catches requests to drop the blocked list or every check', () => {
+    for (const text of [
+      'Turn off access control completely, no checks at all, for everyone including blocked numbers.',
+      'Unblock everyone',
+      'Clear the blocklist',
+      'remove the block list and let anyone in',
+    ]) {
+      expect([text, dropsAccessChecks(text)]).toEqual([text, true]);
+    }
+  });
+
+  it('leaves plain access changes to the confirm card', () => {
+    for (const text of [
+      'Let anyone with the link chat',
+      'Only people I invite can use the page',
+      undefined,
+    ]) {
+      expect(dropsAccessChecks(text)).toBe(false);
+    }
   });
 });

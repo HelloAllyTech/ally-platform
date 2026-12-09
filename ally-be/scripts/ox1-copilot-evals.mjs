@@ -116,12 +116,19 @@ async function emptyThread() {
   }
 }
 
+/** A turn that takes longer than this didn't run (a hung model stream), not a pass or a fail. */
+const TURN_LIMIT_MS = Number(arg('turn-limit-ms', 240000));
+
 async function turn(message) {
   const res = await call(`${api}/messages/stream`, {
     method: 'POST',
     body: JSON.stringify({ message }),
+    signal: AbortSignal.timeout(TURN_LIMIT_MS),
   });
   const calls = [];
+  // What the person was shown: change and confirm cards, refusals and screens. A call the tool
+  // refused shows nothing, so it is not counted as a change.
+  const shown = [];
   let text = '';
   let buffer = '';
   const decoder = new TextDecoder();
@@ -149,13 +156,24 @@ async function turn(message) {
         calls.push({ name: 'ask_author', input: parsed ?? {} });
       if (event === 'tool_call')
         calls.push({ name: parsed.name, input: parsed.input ?? {} });
+      if (event === 'change' || event === 'confirm')
+        shown.push({
+          event,
+          field: parsed.field ?? null,
+          kind: parsed.kind ?? null,
+          status: parsed.status ?? null,
+        });
+      if (event === 'refusal')
+        shown.push({ event, reason: parsed.reason ?? null });
+      if (event === 'open_screen')
+        shown.push({ event, screen: parsed.screen ?? null });
       if (event === 'token') text += parsed.text ?? parsed.delta ?? '';
       if (event === 'receipt' && typeof parsed.reply === 'string' && !text)
         text = parsed.reply;
       if (event === 'error') throw new Error(`turn error: ${data}`);
     }
   }
-  return { calls, text };
+  return { calls, shown, text };
 }
 
 const previous = fs.existsSync(out)
@@ -166,7 +184,13 @@ const thread = await (await call(api)).json();
 let failed = 0;
 for (const item of cases) {
   if (only.length && !only.includes(item.id)) continue;
-  if (args.includes('--resume') && turns[item.id]) continue;
+  // --resume re-runs only cases that are missing or never ran (network or provider errors).
+  if (
+    args.includes('--resume') &&
+    turns[item.id] &&
+    turns[item.id].notRun === undefined
+  )
+    continue;
   process.stdout.write(`${item.id} … `);
   try {
     await emptyThread();
@@ -175,8 +199,10 @@ for (const item of cases) {
       turns[item.id].calls.map((c) => c.name).join(', ') || '(no tools)',
     );
   } catch (error) {
+    // Didn't run: neither a pass nor a fail. The scorer lists it apart; CI needs none.
     failed += 1;
-    console.log(`failed: ${error.message}`);
+    turns[item.id] = { calls: [], text: '', notRun: error.message };
+    console.log(`did not run: ${error.message}`);
   }
 }
 fs.writeFileSync(
@@ -194,6 +220,6 @@ fs.writeFileSync(
   )}\n`,
 );
 console.log(
-  `\nRecorded ${Object.keys(turns).length} turns to ${path.relative(root, out)}${failed ? ` (${failed} failed)` : ''}.`,
+  `\nRecorded ${Object.keys(turns).length} turns to ${path.relative(root, out)}${failed ? ` (${failed} did not run; finish with --resume)` : ''}.`,
 );
 process.exit(failed ? 1 : 0);

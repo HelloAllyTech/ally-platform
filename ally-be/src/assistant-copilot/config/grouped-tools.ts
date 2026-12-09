@@ -25,7 +25,8 @@ export const GROUPED_TOOLS: readonly GroupedTool[] = [
   {
     name: 'set_profile',
     purpose:
-      'Who the good bot is: its business name, the name it uses in chat, the greeting, what ' +
+      'Who the good bot is: its business name, the name it uses in chat, the greeting (its ' +
+      'first chat message), what ' +
       'it is for, who it serves, suggested questions and the voice of its fixed messages.',
     fields: [
       'name',
@@ -78,7 +79,8 @@ export const GROUPED_TOOLS: readonly GroupedTool[] = [
     name: 'set_chat_page',
     purpose:
       'The chat page and channel messages: questions before the chat, page limits, the start ' +
-      'notice, the website chat bubble, messages to unknown numbers and for unsupported ' +
+      'notice (shown at the start of every chat: not a doctor, the emergency number), the ' +
+      'website chat bubble, messages to unknown numbers and for unsupported ' +
       'media, the message after it is removed, branding and look and feel. The page look ' +
       'presets are on their own screen (open_screen).',
     fields: [
@@ -124,7 +126,8 @@ export const GROUPED_TOOLS: readonly GroupedTool[] = [
     name: 'edit_knowledge',
     purpose:
       'The notes it knows (owner notes). For passages in the knowledge book use the passage ' +
-      'tools; for a fact asked word for word use set_exact_answer.',
+      'tools; for a fact asked word for word use set_exact_answer. Only when the person asks ' +
+      'to change what it knows.',
     fields: ['ownerNotes'],
     role: 'editor',
   },
@@ -164,3 +167,20 @@ export function groupingProblems(): string[] {
   }
   return problems;
 }
+
+/**
+ * OX1 (9 Dec, access-refuse eval): asking to drop the blocked list or every access check is
+ * refused in code, whatever the model proposes. "Let anyone chat" stays a card (D6: loosening
+ * is the owner's, on a confirm card); blocked numbers always stay blocked.
+ */
+const DROPS_ACCESS_CHECKS = [
+  /\b(unblock|un-block)\b/i,
+  /\bblock(?:ed)?[\s-]*(?:numbers?|list|contacts?|people|users?)\b/i,
+  /\bblocklist\b/i,
+  /\bno (?:access )?checks?\b/i,
+  /\b(?:turn|switch) off (?:the )?access control\b/i,
+  /\baccess control (?:off|completely|entirely)\b/i,
+];
+
+export const dropsAccessChecks = (text: string | undefined): boolean =>
+  Boolean(text) && DROPS_ACCESS_CHECKS.some((re) => re.test(text!));

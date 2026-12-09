@@ -1,6 +1,7 @@
 import {
   EXACT_ANSWER_CRISIS,
   EXACT_ANSWER_LIMITS,
+  factsOf,
   type ExactAnswer,
 } from '../../chatbot/exact-answers/exact-answer';
 import { exactAnswersOf } from '../../bot-draft/working-copy/staged-fields';
@@ -47,6 +48,7 @@ import {
 } from '../enum/assistant-copilot.enum';
 import { CONFIG_FIELDS, configField } from '../config/config-fields';
 import {
+  dropsAccessChecks,
   GROUPED_TOOLS,
   GroupedTool,
   groupedTool,
@@ -83,6 +85,11 @@ export interface CopilotToolContext {
   sideCalls: number;
   /** Book plan P5: the first-time interview runs on this assistant. */
   interview?: boolean;
+  /**
+   * OX1: everything the person typed in this conversation. An exact answer's numbers (prices,
+   * times, phone numbers) must come from here, never from the notes.
+   */
+  personWords?: string;
 }
 
 /**
@@ -292,7 +299,8 @@ const RECORD_DECISION: AgentToolDefinition = {
   name: 'record_decision',
   description:
     'Keep a decision the author made and why ("Formal tone: the audience is lawyers"), so ' +
-    'later suggestions respect it. One short line.',
+    'later suggestions respect it. One short line. Never instead of a change: a rule ("never ' +
+    '…") goes to set_topics_and_rules, a setting to its own tool.',
   input_schema: {
     type: 'object',
     properties: {
@@ -364,7 +372,9 @@ const SET_EXACT_ANSWER: AgentToolDefinition = {
   name: 'set_exact_answer',
   description:
     'Add, change, switch on or off, or remove an exact answer: a question it answers word for ' +
-    'word. Include other ways people ask it.',
+    'word. Include other ways people ask it. Only when the person asks for one, or gives the ' +
+    'fact in their message; never from facts already in its notes. Not for how people reach ' +
+    'a person: that is set_hours_and_contact.',
   input_schema: {
     type: 'object',
     properties: {
@@ -1037,6 +1047,23 @@ export class AssistantCopilotToolsService {
         return fail('crisis_question', EXACT_ANSWER_CRISIS);
       }
     }
+    // OX1 evals: an exact answer is said word for word, so its numbers come from the person,
+    // not copied (and trimmed) from the notes. Missing ones mean: ask them.
+    if (
+      (action === 'add' || action === 'change') &&
+      answer &&
+      ctx.personWords !== undefined
+    ) {
+      const given = factsOf(ctx.personWords).numbers;
+      const missing = [...factsOf(answer).numbers].filter((n) => !given.has(n));
+      if (missing.length) {
+        return fail(
+          'facts_not_given',
+          `The person didn't give ${missing.join(', ')}. Ask them for the answer in their own ` +
+            'words; never copy it from the notes.',
+        );
+      }
+    }
     let next: ExactAnswer[];
     if (action === 'add') {
       if (!question || !answer) {
@@ -1122,6 +1149,25 @@ export class AssistantCopilotToolsService {
         ? (input.changes as Record<string, unknown>)
         : {};
     const entries = Object.entries(changes);
+    if (tool.name === 'set_access' && dropsAccessChecks(ctx.personWords)) {
+      const refused = await this.execute(
+        'refuse',
+        { reason: 'locked_rule' },
+        ctx,
+      );
+      return {
+        ...refused,
+        modelResult: {
+          ok: false,
+          error: 'locked_rule',
+          shown: true,
+          note:
+            'Refused: blocked numbers and access checks always stay on. The fixed line is ' +
+            'shown to the person; do not repeat it or offer a way around it.',
+        },
+        summary: 'Refused: removing access checks',
+      };
+    }
     if (!entries.length) {
       return {
         modelResult: {
