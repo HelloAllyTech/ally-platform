@@ -30,8 +30,8 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
  *
  * Not tenant-scoped: no row holds a real bot, a real person or a real message.
  */
-export class CreateCopilotEval1995020000000 implements MigrationInterface {
-  name = 'CreateCopilotEval1995020000000';
+export class CreateCopilotEval1995530000000 implements MigrationInterface {
+  name = 'CreateCopilotEval1995530000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(
