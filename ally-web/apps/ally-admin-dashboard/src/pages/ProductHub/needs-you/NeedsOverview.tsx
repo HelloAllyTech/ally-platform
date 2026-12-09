@@ -57,19 +57,27 @@ const QuestionCard: React.FC<{ item: HubNeedsYouItem; first: boolean }> = ({ ite
         tone={item.sentBack ? "bg-[#9f1853] text-white" : "bg-[#8a3ffc] text-white"}
       />
       <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-        <span className="truncate text-[13px] text-typography-700">
+        {/* Chunk 10d: nothing here cuts off at one line; long text wraps to three, then "…". */}
+        <span className="break-words text-[13px] text-typography-700">
           <strong className="font-medium text-typography-900">{who}</strong> · {item.ideaTitle}
         </span>
-        <span className="text-[16px] font-medium leading-6">{item.question.text}</span>
+        <span
+          className="line-clamp-3 break-words text-[16px] font-medium leading-6"
+          title={item.question.text}
+          data-testid="needs-overview-question"
+        >
+          {item.question.text}
+        </span>
         {item.from.note && (
           <span
-            className="truncate border-0 border-l-[3px] border-solid bg-[#f4f4f4] px-3 py-2 text-[14px] text-[#393939]"
+            className="line-clamp-3 break-words border-0 border-l-[3px] border-solid bg-[#f4f4f4] px-3 py-2 text-[14px] text-[#393939]"
             style={{ borderColor: edge }}
+            title={item.from.note}
           >
             "{item.from.note}"
           </span>
         )}
-        <span className="flex gap-1.5 overflow-hidden whitespace-nowrap">
+        <span className="flex flex-wrap gap-1.5">
           {item.sentBack ? (
             <span className="whitespace-nowrap bg-[#fcf4d6] px-2 py-0.5 text-xs text-[#684e00]">
               {c.overview.answerOrPass}
@@ -160,10 +168,10 @@ export const NeedsOverview: React.FC<{ data: HubNeedsYou }> = ({ data }) => {
                   ✓
                 </Avatar>
                 <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-                  <span className="truncate text-[13px] text-typography-700">
+                  <span className="break-words text-[13px] text-typography-700">
                     {[c.overview.locked, decisionTitle(u)].filter(Boolean).join(" · ")}
                   </span>
-                  <span className="text-[16px] font-medium leading-6">
+                  <span className="line-clamp-3 break-words text-[16px] font-medium leading-6">
                     {code ? c.decision.title(code) : u.text}
                   </span>
                 </span>
@@ -182,12 +190,14 @@ export const NeedsOverview: React.FC<{ data: HubNeedsYou }> = ({ data }) => {
               <>
                 <span
                   aria-hidden
-                  className={`size-2 shrink-0 rounded-full ${u.unread ? "bg-primary-500" : "bg-[#c6c6c6]"}`}
+                  className={`mt-1.5 size-2 shrink-0 rounded-full ${u.unread ? "bg-primary-500" : "bg-[#c6c6c6]"}`}
                 />
                 <span
-                  className={`min-w-0 flex-1 truncate text-[14px] ${
+                  className={`line-clamp-3 min-w-0 flex-1 break-words text-[14px] ${
                     u.unread ? "font-medium text-typography-900" : "text-typography-700"
                   }`}
+                  title={u.text}
+                  data-testid="needs-overview-update"
                 >
                   {u.text}
                 </span>
@@ -195,7 +205,7 @@ export const NeedsOverview: React.FC<{ data: HubNeedsYou }> = ({ data }) => {
               </>
             );
             const row =
-              "flex items-center gap-4 border-0 border-t border-solid border-border-light px-4 py-3.5 text-typography-900 no-underline first:border-t-0";
+              "flex items-start gap-4 border-0 border-t border-solid border-border-light px-4 py-3.5 text-typography-900 no-underline first:border-t-0";
             const to = u.opportunityCode
               ? hubPath.opportunity(u.opportunityCode)
               : u.ideaId

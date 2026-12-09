@@ -266,6 +266,24 @@ describe("NeedsYouPage", () => {
     expect(screen.queryByTestId("product-hub-held-question")).toBeNull();
   });
 
+  it("wraps long questions and updates to three lines instead of cutting them off", () => {
+    // Chunk 10d: the overview follows the list's wrap rule; full text on hover.
+    const long =
+      "James Okafor handed you OPP-9994. You lead it now: you choose how it is built, who reviews it, and you own the result once it ships to every programme.";
+    api.data.current = {
+      ...page([item()]),
+      updates: [decision({ id: "u-x", kind: "leading", text: long, unread: false })],
+    };
+    renderPage();
+    for (const id of ["needs-overview-question", "needs-overview-update"]) {
+      const el = screen.getByTestId(id);
+      expect(el.className).toContain("line-clamp-3");
+      expect(el.className).not.toContain("truncate");
+      expect(el.getAttribute("title")).toBe(el.textContent);
+    }
+    expect(screen.getByTestId("needs-overview-update").textContent).toBe(long);
+  });
+
   it("opens a decision by its own Opportunity code, never by its idea", async () => {
     api.data.current = { ...page([]), updates: [decision()] };
     renderPage("/product-hub/needs-you?d=u-d");
