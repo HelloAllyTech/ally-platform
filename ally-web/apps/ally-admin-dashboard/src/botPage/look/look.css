@@ -248,3 +248,41 @@
   border: 1px solid var(--bp-notice-line);
   border-radius: 10px;
 }
+
+/* The compact crisis line under the message box (not a helpline): small, no box, always there.
+   Still the fixed crisis ink and font, so no look can hide it. */
+.bp-root .bp-crisis.bp-crisis--quiet {
+  margin: 0 18px 10px;
+  padding: 0;
+  gap: 2px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  text-align: center;
+}
+.bp-root .bp-crisis.bp-crisis--quiet .bp-crisis-line,
+.bp-root .bp-crisis.bp-crisis--quiet summary {
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+.bp-root .bp-crisis.bp-crisis--quiet .bp-crisis-line strong {
+  font-weight: 600;
+}
+.bp-root .bp-crisis.bp-crisis--quiet .bp-crisis-more > .bp-stack {
+  text-align: left;
+  margin-top: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--bp-crisis-border);
+  border-radius: 10px;
+}
+.bp-root .bp-crisis.bp-crisis--quiet {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  column-gap: 8px;
+}
+.bp-root .bp-crisis.bp-crisis--quiet .bp-crisis-more[open] {
+  flex-basis: 100%;
+  text-align: center;
+}

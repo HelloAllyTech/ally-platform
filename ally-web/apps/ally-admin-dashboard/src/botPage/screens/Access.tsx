@@ -28,6 +28,7 @@ export function CrisisInfo({
   crisis,
   invited = true,
   full = false,
+  quiet = false,
 }: {
   copy: BotPageCopy;
   crisis?: PublicBotPage["crisis"];
@@ -35,6 +36,8 @@ export function CrisisInfo({
   invited?: boolean;
   /** Always the full block (error screens), whatever the assistant is. */
   full?: boolean;
+  /** The compact line drawn small, without its box: under the chat's message box. */
+  quiet?: boolean;
 }) {
   const numbers = crisis?.numbers?.trim();
   const url = crisis?.helplineUrl?.trim() || copy.crisis.linkUrl;
@@ -67,7 +70,7 @@ export function CrisisInfo({
   return (
     <aside
       // CP1: one fixed style on every look; no preset, colour, font or cover reads into it.
-      className="bp-stack bp-crisis"
+      className={compact && quiet ? "bp-stack bp-crisis bp-crisis--quiet" : "bp-stack bp-crisis"}
       aria-label={copy.crisis.title}
       data-testid="bp-crisis-info"
       data-compact={compact ? "true" : undefined}

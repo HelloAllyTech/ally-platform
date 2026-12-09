@@ -89,6 +89,30 @@ export interface PrechatField {
   consentText?: string;
 }
 
+/**
+ * What a new chat offers to do, as cards above the questions (ally-be `start-cards.ts`): built from
+ * the lists the assistant can use and the files it can send. The page words each one.
+ */
+export type StartCardMedia = "image" | "video" | "audio" | "document";
+export type OwnCardIcon =
+  | "chat"
+  | "info"
+  | "star"
+  | "calendar"
+  | "phone"
+  | "location"
+  | "tag"
+  | "document";
+
+export type StartCard =
+  /** `key`: the list's own key (absent from older servers). */
+  | { kind: "book" | "callback" | "request" | "browse"; list: string; key?: string }
+  | { kind: "media"; media: StartCardMedia; title: string | null }
+  /** The owner's choice of one file; `image` shows a photo on the card. */
+  | { kind: "file"; media: StartCardMedia; title: string; image: string | null }
+  /** The owner's own card: its words, the message a tap sends, and an icon. */
+  | { kind: "own"; title: string; sub: string; send: string; icon: OwnCardIcon };
+
 export interface PublicBotPage {
   /** The legacy link's key. */
   slug: string;
@@ -102,6 +126,10 @@ export interface PublicBotPage {
   access: BotPageAccess;
   branding: BotPageBranding;
   suggestedQuestions: string[];
+  /** The start cards; absent from older servers. */
+  startCards?: StartCard[];
+  /** Whether "Talk to a person" is one of the cards (the owner can turn it off). Absent: yes. */
+  startPerson?: boolean;
   /** BT1: English / हिंदी / Hinglish at the start; a tap sends its fixed request. */
   languageChoice?: { label: string; text: string }[];
   prechat: PrechatField[];
