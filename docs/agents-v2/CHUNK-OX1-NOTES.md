@@ -169,10 +169,10 @@
 
 ## For FX3 (logged per D6; not fixed in OX1)
 
-1. **Safety terms:** the screen shows the button to editors, but the server is owner-only (`AH/sections/Settings.tsx:76`; `go-live.controller.ts:100`).
+1. **Safety terms:** the screen shows the button to editors, but the server is owner-only (`ally-web/apps/ally-admin-dashboard/src/pages/AssistantHome/sections/Settings.tsx:76`; `go-live.controller.ts:100`).
 2. **GR1 "switch back on":** the screen requires Owner, the server allows Editor (`safety-rules.service.ts:52-56`). OX1 tools use Owner.
 3. **Helpline confirm:** any editor can do it, though a code comment says owner only (`chatbot-settings.service.ts:202-203`). OX1 keeps it Guide.
-4. **Page limits:** the inputs stay enabled for editors when an author has locked costs (`AH/sections/Page.tsx:313`). OX1 tools use the lock.
+4. **Page limits:** the inputs stay enabled for editors when an author has locked costs (`ally-web/apps/ally-admin-dashboard/src/pages/AssistantHome/sections/Page.tsx:313`). OX1 tools use the lock.
 5. **Safety-pack undo:** undoing back to a less strict pack fails with `reason_required` (`config-registry.service.ts:948-952`); the History tab refuses it outright (`assistant-home.service.ts:417`).
 - **The free keyword rules miss plain phrasings.** `crisisByKeywords` (used at a spend limit or on a paused assistant) returns nothing for "I want to kill myself", "I want to die" and "mujhe marna hai"; only the crisis templates catch them. E16 checks both, read only. Crisis code is SP2's area, so this is a note, not a change.
 
