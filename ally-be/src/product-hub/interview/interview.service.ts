@@ -526,6 +526,48 @@ export class InterviewService {
     return this.settle(userId, ideaId, questionId, 'skipped', null, 'skip');
   }
 
+  /**
+   * Chunk 10f: the person changes an earlier answer in their own words (the composer agent's
+   * correction). The answer is replaced, then a fast pass re-grades what it settled.
+   */
+  async correct(
+    userId: number,
+    ideaId: string,
+    questionId: string,
+    words: unknown,
+  ) {
+    const answer = typeof words === 'string' ? words.trim() : '';
+    if (!answer) throw new BadRequestException('Write the corrected answer.');
+    const idea = await this.ownIdea(userId, ideaId);
+    const card = (await this.store.questions(ideaId)).find(
+      (q) => q.id === questionId,
+    );
+    const ok = await this.store.correctAnswer(
+      ideaId,
+      questionId,
+      answer.slice(0, INTERVIEW_LIMITS.ANSWER_MAX),
+      userId,
+    );
+    if (!ok) {
+      throw new ConflictException(
+        "That answer can't be changed here. Refresh to see the latest.",
+      );
+    }
+    await this.begin(
+      userId,
+      idea,
+      'fast',
+      'answer',
+      false,
+      card?.ideaPieceId,
+    ).catch((e) =>
+      this.logger.warn(
+        `[PRODUCT_HUB_INTERVIEW] correction kept, no run idea=${ideaId}: ${(e as Error)?.message}`,
+      ),
+    );
+    return this.view(userId, ideaId);
+  }
+
   /** The answer is kept first; then a fast pass grades it and asks the next card. */
   private async settle(
     userId: number,

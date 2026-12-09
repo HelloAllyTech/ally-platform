@@ -76,6 +76,11 @@ import {
 } from './old-roadmap/old-roadmap-import.store';
 import { OldRoadmapImportService } from './old-roadmap/old-roadmap-import.service';
 import { ProductHubFrontDoorController } from './controller/product-hub-front-door.controller';
+import { ComposerAgentService } from './front-door/composer-agent.service';
+import {
+  COMPOSER_AGENT_STORE,
+  ComposerAgentStore,
+} from './front-door/composer-agent.store';
 import { FrontDoorService } from './front-door/front-door.service';
 import {
   FRONT_DOOR_STORE,
@@ -186,6 +191,8 @@ import { HUB_CLASSIFIER, LlmHubClassifier } from './front-door/hub-classifier';
     { provide: HUB_CLASSIFIER, useClass: LlmHubClassifier },
     { provide: HUB_AGENT_AI, useClass: HubAgentAiClient },
     FrontDoorService,
+    { provide: COMPOSER_AGENT_STORE, useClass: ComposerAgentStore },
+    ComposerAgentService,
     HubAgentTools,
   ],
   exports: [ProductHubSettingsService, ProductHubAccessService],
