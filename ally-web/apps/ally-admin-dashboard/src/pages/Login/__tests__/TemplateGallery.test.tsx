@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { SCRATCH } from "../../Onboarding/flow/groups";
 import { STATIC_TILES } from "../../Onboarding/flow/staticTiles";
-import { PAGE, sortTiles, TemplateGallery } from "../TemplateGallery";
+import { INITIAL, PAGE, PAGE_LARGE, sortTiles, TemplateGallery } from "../TemplateGallery";
 
 import type { LandingTile } from "../../Onboarding/flow/staticTiles";
 
@@ -26,8 +26,8 @@ const tile = (id: string, extra: Partial<LandingTile> = {}): LandingTile => ({
   ...extra,
 });
 
-const renderGallery = (onChoose = vi.fn()) => {
-  render(<TemplateGallery tiles={STATIC_TILES} onChoose={onChoose} />);
+const renderGallery = (onChoose = vi.fn(), initialCount?: number) => {
+  render(<TemplateGallery tiles={STATIC_TILES} onChoose={onChoose} initialCount={initialCount} />);
   return onChoose;
 };
 
@@ -67,20 +67,41 @@ describe("TemplateGallery", () => {
     expect(scratch).not.toHaveTextContent(/decide everything/i);
   });
 
-  it("shows Start from scratch, then the ten most popular, then ten more at a time", () => {
+  it("shows up to fifty templates at first, with no button when they all fit", () => {
     renderGallery();
     const first = cards();
     expect(first[0]).toBe("flow-scratch");
-    expect(first).toHaveLength(PAGE + 1);
     expect(first.slice(1, 4)).toEqual(["helpline", "services", "supporters"]);
+    expect(INITIAL).toBe(50);
+    expect(first).toHaveLength(Math.min(INITIAL, STATIC_TILES.length) + 1);
+    expect(screen.queryByTestId("flow-more")).toBeNull();
+  });
 
+  it("past the first page, shows ten more at a time and says how many are showing", () => {
+    renderGallery(vi.fn(), PAGE);
+    expect(cards()).toHaveLength(PAGE + 1);
+    expect(screen.getByTestId("flow-shown")).toHaveTextContent(
+      `Showing ${PAGE} of ${STATIC_TILES.length}`,
+    );
     fireEvent.click(screen.getByTestId("flow-more"));
     expect(cards()).toHaveLength(2 * PAGE + 1);
-    // 23 templates: the last press shows the 3 left, then the button goes.
+    // 23 templates: the last press shows the 3 left, then the buttons go.
     expect(screen.getByTestId("flow-more")).toHaveTextContent("Show 3 more");
+    expect(screen.queryByTestId("flow-more-large")).toBeNull();
     fireEvent.click(screen.getByTestId("flow-more"));
     expect(cards()).toHaveLength(STATIC_TILES.length + 1);
-    expect(screen.queryByTestId("flow-more")).toBeNull();
+    expect(screen.queryByTestId("flow-more-bar")).toBeNull();
+  });
+
+  it("offers a bigger step of up to fifty while more than ten are left", () => {
+    renderGallery(vi.fn(), 5);
+    expect(screen.getByTestId("flow-more")).toHaveTextContent("Show 10 more");
+    expect(screen.getByTestId("flow-more-large")).toHaveTextContent(
+      `Show ${Math.min(PAGE_LARGE, STATIC_TILES.length - 5)} more`,
+    );
+    fireEvent.click(screen.getByTestId("flow-more-large"));
+    expect(cards()).toHaveLength(STATIC_TILES.length + 1);
+    expect(screen.queryByTestId("flow-more-bar")).toBeNull();
   });
 
   it("a tab shows only its use case, with Start from scratch still first", () => {

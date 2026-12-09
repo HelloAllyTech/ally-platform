@@ -469,6 +469,24 @@ export class AppConfigService {
     };
   }
 
+  /**
+   * Who is emailed when a builder asks for credits on the Credits tab: CREDIT_REQUEST_NOTIFY_EMAIL
+   * (one address or several, comma-separated), else the account-request list. Empty means refused
+   * with a 503 rather than accepted and lost.
+   */
+  get creditRequest() {
+    const raw =
+      this.configService.get<string>('CREDIT_REQUEST_NOTIFY_EMAIL')?.trim() ||
+      this.configService.get<string>('ACCOUNT_REQUEST_NOTIFY_EMAIL') ||
+      '';
+    return {
+      notifyEmails: raw
+        .split(',')
+        .map((address) => address.trim())
+        .filter((address) => address.length > 0),
+    };
+  }
+
   get otp() {
     return {
       ttl: this.configService.get<number>(

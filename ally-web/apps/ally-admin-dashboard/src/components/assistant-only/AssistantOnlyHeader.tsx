@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import { useGetFeatureTogglesQuery, useGetMyCreditsQuery } from "@api";
 import { Close } from "@assets";
+import { GoodBotsWordmark } from "@components/brand";
 import { FeatureToggleKey, ROUTES, en } from "@constants";
 import { useUser } from "@hooks";
 import { hasFeature } from "@utils/permissions";
@@ -18,36 +19,27 @@ const linkClass =
 
 const t = en.assistantsShell.cornerMenu;
 
-// The credits content (and its charts) loads only when the Credits tab is first opened.
-const CreditsPanel = lazy(() =>
-  import("../../pages/Credits/MyCredits").then(m => ({ default: m.MyCreditsPanel })),
-);
-
 const ChangeLog = lazy(() => import("./ChangeLogPanel").then(m => ({ default: m.ChangeLogPanel })));
 
 /** About for everyone; the rest are for builders (see the note on `CornerMenu`). */
-type DrawerTab = "about" | "credits" | "changelog";
-const TABS: DrawerTab[] = ["about", "credits", "changelog"];
+type DrawerTab = "about" | "changelog";
+const TABS: DrawerTab[] = ["about", "changelog"];
 const TAB_IDS: Record<DrawerTab, string> = {
   about: "corner-tab-about",
-  credits: "corner-tab-credits",
   changelog: "corner-tab-changelog",
 };
 const TAB_LABELS: Record<DrawerTab, string> = {
   about: t.about,
-  credits: t.planAndCredits,
   changelog: t.changeLog,
 };
 const PANEL_ID = "corner-tab-panel";
 
 /**
- * The one corner menu (stage 2): a menu icon that opens a settings drawer from the right with two
- * tabs. About: who is signed in, and Log out. Credits: the Credits page's content, drawn in the
- * drawer itself rather than linking out to it (CR4 B1: the one money tab; plans and seats are gone).
- * The Credits tab is for every chatbot builder: someone with a credits account (a creator) or
- * anyone with the Assistants switch. A team member who builds nothing sees About alone, with no
- * tabs. Escape, the close button or a click on the dimmed page closes it, and focus returns to the
- * menu icon.
+ * The one corner menu (stage 2): a menu icon that opens a settings drawer from the right. About:
+ * who is signed in, and Log out. Change log: for every chatbot builder (someone with a credits
+ * account, or anyone with the Assistants switch). Credits is no longer here: it is a tab on the
+ * Good Bots home. A team member who builds nothing sees About alone, with no tabs. Escape, the
+ * close button or a click on the dimmed page closes it, and focus returns to the menu icon.
  */
 const CornerMenu: React.FC = () => {
   const { user, logout } = useUser();
@@ -142,16 +134,13 @@ const CornerMenu: React.FC = () => {
             aria-modal="true"
             aria-label={t.label}
             data-testid="corner-menu"
-            className="relative flex h-full w-[560px] max-w-full flex-col bg-white shadow-xl"
+            className="ally-v2 ally-gb corner-drawer relative flex h-full w-[560px] max-w-full flex-col"
           >
-            <div className="flex h-12 shrink-0 items-center justify-between border-b border-border-light pl-4 pr-2">
-              <h2
-                className="min-w-0 truncate text-base font-normal text-typography-900"
-                data-testid="corner-menu-profile"
-              >
+            <div className="corner-drawer__bar flex h-12 shrink-0 items-center justify-between pl-4 pr-2">
+              <h2 className="corner-drawer__who min-w-0 truncate" data-testid="corner-menu-profile">
                 {email ? (
                   <>
-                    {t.signedInAs} <span className="font-medium">{email}</span>
+                    {t.signedInAs} <span className="corner-drawer__email">{email}</span>
                   </>
                 ) : (
                   t.label
@@ -182,7 +171,7 @@ const CornerMenu: React.FC = () => {
               <div
                 role="tablist"
                 aria-label={t.tabsLabel}
-                className="flex shrink-0 gap-1 border-b border-border-light px-3"
+                className="corner-drawer__tabs flex shrink-0 gap-1 px-3"
                 onKeyDown={onTabKeyDown}
               >
                 {TABS.map(id => (
@@ -196,11 +185,7 @@ const CornerMenu: React.FC = () => {
                     tabIndex={tab === id ? 0 : -1}
                     data-testid={`corner-menu-tab-${id}`}
                     onClick={() => setTab(id)}
-                    className={`h-11 border-b-2 px-3 text-sm font-medium ${
-                      tab === id
-                        ? "border-typography-900 text-typography-900"
-                        : "border-transparent text-typography-600 hover:text-typography-900"
-                    }`}
+                    className="corner-drawer__tab"
                   >
                     {TAB_LABELS[id]}
                   </button>
@@ -218,7 +203,7 @@ const CornerMenu: React.FC = () => {
               ) : (
                 <div className="ally-v2 ally-gb corner-drawer__plan" data-testid="corner-menu-plan">
                   <Suspense fallback={<p className="px-3 py-2 text-sm">{t.loading}</p>}>
-                    {activeTab === "credits" ? <CreditsPanel /> : <ChangeLog />}
+                    <ChangeLog />
                   </Suspense>
                 </div>
               )}
@@ -241,20 +226,26 @@ export const AssistantOnlyHeader: React.FC = () => {
   return (
     <header
       data-testid="assistant-only-header"
-      className="sticky top-0 z-30 flex h-12 shrink-0 items-center justify-end gap-3 border-b border-border-light bg-white px-4"
+      className="sticky top-0 z-30 flex h-12 shrink-0 items-center gap-3 border-b border-border-light bg-white px-4"
     >
+      {/* The one logo for every builder screen: the screens below draw none of their own. */}
+      <Link
+        to={ROUTES.WHATSAPP_BOT}
+        className="inline-flex shrink-0 items-center rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500"
+        data-testid="assistant-only-logo"
+      >
+        <GoodBotsWordmark size="sm" />
+      </Link>
       {onPlan && (
-        <Link
-          to={ROUTES.WHATSAPP_BOT}
-          className={`${linkClass} mr-auto`}
-          data-testid="assistant-only-back"
-        >
+        <Link to={ROUTES.WHATSAPP_BOT} className={linkClass} data-testid="assistant-only-back">
           {en.assistantsShell.toYourAssistants}
         </Link>
       )}
       {/* A page's own title and main action (the chatbots list), drawn here by that page. */}
       <div id={ASSISTANT_HEADER_SLOT_ID} className="contents" />
-      <CornerMenu />
+      <div className="ml-auto flex shrink-0 items-center">
+        <CornerMenu />
+      </div>
     </header>
   );
 };

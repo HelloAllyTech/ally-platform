@@ -1310,6 +1310,8 @@ export const ApiEndpoints = {
   /** Credits (stage 6): the builder's own, each chatbot's budget, and Ally admin → Credits. */
   CREDITS: {
     ME: "/v1/me/credits",
+    /** The Credits tab's "Request credits": one email to Ally. */
+    REQUEST: "/v1/me/credits/requests",
     BUDGET: (chatbotId: string) => `/v1/me/credits/chatbots/${chatbotId}/budget`,
     TOP_UP: (chatbotId: string) => `/v1/me/credits/chatbots/${chatbotId}/budget/top-up`,
     /** CR4: the pool and per-visitor cap (creator only). */

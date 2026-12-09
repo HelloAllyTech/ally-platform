@@ -231,7 +231,7 @@ The interview screen itself shows the builder's latest question as its heading.
 
 ## 12. Changing it later (builder on the good bot's page)
 
-- **Panel title:** Change your good bot
+- **Panel title:** Ask for a change (renamed from "Change your good bot", 9 Dec 2026)
 - **Intro line, before anything is asked** *(added in 20a-2)*: Tell me what you'd like to change. I'll show you the change before anything happens.
 - **Placeholder:** Tell me what to change, for example "make it more formal"
 - **Examples (chips):**

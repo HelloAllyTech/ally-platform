@@ -17,11 +17,6 @@
   padding: 12px 24px;
   border-bottom: 1px solid var(--ally-line);
 }
-/* The Good Bots wordmark (components/brand), as a link home. */
-.ally-flow__brand {
-  display: inline-flex;
-  text-decoration: none;
-}
 .ally-flow__step {
   font-size: 12px;
   letter-spacing: 0.06em;
@@ -165,10 +160,12 @@
   color: var(--ally-ink);
 }
 /* The card's own colours win over the shared button's (its hover was white on a pale fill). */
+/* !important: the shared Button's Tailwind hover (a clay fill with white text) is itself important,
+   and would turn the card clay under dark text. Hover is a quiet tint; the text keeps its colours. */
 .ally-v2 .ally-flow__card:hover,
 .ally-v2 .ally-flow__card:active {
-  background: var(--ally-surface-2);
-  color: var(--ally-ink);
+  background: var(--ally-surface-2) !important;
+  color: var(--ally-ink) !important;
 }
 .ally-v2 .ally-flow__card .ally-flow__card-title {
   color: var(--ally-ink);
@@ -212,11 +209,15 @@
   color: var(--ally-ink);
   margin-bottom: 4px;
 }
-.ally-flow__icon-disc {
-  fill: var(--ally-accent-soft);
+.ally-flow__icon-ink {
+  fill: var(--ally-ink);
 }
-.ally-flow__icon .ally-flow__icon-accent {
-  stroke: var(--ally-accent);
+.ally-flow__icon-accent {
+  fill: var(--ally-accent);
+}
+.ally-flow__icon-off {
+  fill: var(--ally-ink);
+  opacity: 0.08;
 }
 .ally-flow__card-title {
   font-weight: 600;

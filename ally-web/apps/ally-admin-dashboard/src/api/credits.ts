@@ -220,6 +220,10 @@ export const creditsApi = baseAPI.injectEndpoints({
       query: id => ({ url: C().BUDGET(id), method: HttpMethod.GET }),
       providesTags: (_r, _e, id) => [budgetTag(id)],
     }),
+    /** Asks Ally for credits: ally-be emails the message to a person; nothing is stored. */
+    requestCredits: builder.mutation<{ received: boolean }, { message: string }>({
+      query: body => ({ url: C().REQUEST, method: HttpMethod.POST, body }),
+    }),
     setChatbotBudget: builder.mutation<ChatbotBudgetResult, { id: string; setAsideUsd: number }>({
       query: ({ id, setAsideUsd }) => ({
         url: C().BUDGET(id),
@@ -326,6 +330,7 @@ export const creditsApi = baseAPI.injectEndpoints({
 
 export const {
   useGetMyCreditsQuery,
+  useRequestCreditsMutation,
   useGetChatbotBudgetQuery,
   useSetChatbotBudgetMutation,
   useTopUpChatbotBudgetMutation,

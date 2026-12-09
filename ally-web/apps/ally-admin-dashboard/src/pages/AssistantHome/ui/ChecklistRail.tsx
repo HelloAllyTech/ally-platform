@@ -219,7 +219,7 @@ const Ring: React.FC<{ done: number; total: number }> = ({ done, total }) => {
 export const ChecklistRail: React.FC<{
   checklist: AssistantChecklist;
   onOpen: (id: ChecklistItemId) => void;
-  /** On a phone: starts folded to the count and what's next, opened with a tap. */
+  /** Starts folded to the count and what's next, opened with a tap (and folded again). */
   compact?: boolean;
 }> = ({ checklist, onOpen, compact = false }) => {
   const [open, setOpen] = useState(false);
@@ -288,13 +288,16 @@ export const ChecklistRail: React.FC<{
             {nextLabel ? fill(C.next, { item: nextLabel.toLowerCase() }) : C.allDone}
           </span>
         </div>
-        {checklist.ready && (
+        {(checklist.ready || compact) && (
           <Button
             variant={ButtonVariant.TEXT}
             size="sm"
             type="button"
             className="ally-check__toggle"
-            onClick={() => setOpen(false)}
+            onClick={() => {
+              setOpen(false);
+              setUnfolded(false);
+            }}
           >
             {C.hide}
           </Button>
