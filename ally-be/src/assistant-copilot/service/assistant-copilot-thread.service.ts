@@ -62,6 +62,7 @@ export class AssistantCopilotThreadService {
     const rows = await this.messages.latest(
       session.id,
       ASSISTANT_COPILOT_LIMITS.thread,
+      userId,
     );
     const visit = reader.viaGrant
       ? null
@@ -114,8 +115,12 @@ export class AssistantCopilotThreadService {
       );
     }
     const session = await this.sessions.ensure(chatbotId, userId);
+    // OX1 D7: only a message in this person's own thread (or a shared row from before D7).
     const message = await this.messages.findOne({
-      where: { id: messageId, sessionId: session.id },
+      where: [
+        { id: messageId, sessionId: session.id, threadUserId: userId },
+        { id: messageId, sessionId: session.id, threadUserId: IsNull() },
+      ],
     });
     if (!message) throw new NotFoundException('That message was not found.');
     if (message.metadata?.streaming) {

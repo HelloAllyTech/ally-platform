@@ -82,6 +82,8 @@
  * | GET  v1/chatbots/:id/how-it-works                       | AssistantHomeController.howItWorks        | setup         | Explainer |
  * | GET  v1/chatbots/:id/history                            | AssistantHomeController.history           | setup         | Change history |
  * | GET  v1/chatbots/:id/scorecard                          | ScorecardController.view                  | setup         | Analytics (counts only) |
+ * | GET  v1/chatbots/:id/gaps                               | GapsController.list                       | conversations | OX1: visitors' unanswered questions, verbatim (masked) |
+ * | GET  v1/chatbots/:id/crisis-numbers                     | CrisisNumbersController.list              | setup         | OX1: the helpline numbers it gives, and their sources |
  * | GET  v1/chatbots/:id/home/overview                      | ScorecardController.overview              | setup         | Overview counts; verbatim questions only with a live grant (see below) |
  * | GET  v1/chatbots/:id/scorecard/sessions                 | ScorecardController.sessions              | setup         | SS1: a guided session's anonymous counts |
  * | GET  v1/chatbots/:id/widget-sites                       | BotPageAdminController.widgetSites        | setup         | Sites the widget loaded on |
@@ -232,6 +234,8 @@ export const STAFF_ACCESS_MATRIX: Readonly<Record<string, StaffMatrixEntry>> = {
   'AssistantHomeController.howItWorks': { policy: S, what: 'How it works' },
   'AssistantHomeController.history': { policy: S, what: 'Change history' },
   'ScorecardController.view': { policy: S, what: 'Scorecard' },
+  'GapsController.list': { policy: C, what: 'Unanswered questions' },
+  'CrisisNumbersController.list': { policy: S, what: 'Helpline numbers' },
   'ScorecardController.overview': { policy: S, what: 'Overview numbers' },
   'ScorecardController.sessions': { policy: S, what: 'Session results' },
   'BotPageAdminController.widgetSites': { policy: S, what: 'Widget sites' },

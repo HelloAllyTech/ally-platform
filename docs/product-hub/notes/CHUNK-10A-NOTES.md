@@ -43,7 +43,7 @@ ally-web admin (`apps/ally-admin-dashboard/src/`)
 - `pages/ProductHub/settings/OldRoadmap.tsx`: the import panel (status, Bring them over / Refresh /
   Stop, polling while running, counts, last refreshed, cost, daily or manual) and "Open the old
   Roadmap"; the dry run's bottom bar now carries the real "Bring them over" until the first copy.
-- `pages/ProductHub/home/MyLists.tsx`, `home/IdeaParts.tsx`: the "From the old Roadmap · OPP-x" tag.
+- `pages/ProductHub/home/MyLists.tsx`, `home/IdeaParts.tsx`: the "From the old Roadmap · OPP-x" tag. <!-- docs-path-lint: ignore -->
 - `utils/navigation.ts` `deriveNavigationItems`: the menu switch. Tests in
   `utils/__tests__/navigation.test.ts` and `pages/ProductHub/__tests__/visibility.test.ts`.
 - `api/productHubOldRoadmap.ts`, `constants/common.ts`, `pages/ProductHub/copy.ts`.

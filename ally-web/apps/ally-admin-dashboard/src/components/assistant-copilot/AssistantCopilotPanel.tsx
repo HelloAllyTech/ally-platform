@@ -5,6 +5,7 @@ import { useDispatch } from "react-redux";
 import { Button, InlineNotification, SkeletonText } from "@ally-ui-mono/ui-shared";
 import {
   useAnswerAssistantCopilotConfirmationMutation,
+  useGetAssistantCopilotBeforeAfterQuery,
   useGetAssistantCopilotThreadQuery,
   useLazyGetAssistantCopilotCatchUpQuery,
   useUndoAssistantChangeMutation,
@@ -24,6 +25,7 @@ import { en } from "@constants";
 import { useAssistantCopilotStream } from "@hooks/useAssistantCopilotStream";
 import { assistantCopilotActions as actions } from "@reducer/assistantCopilotReducer";
 import {
+  AssistantCopilotBeforeAfter,
   AssistantCopilotCatchUp,
   AssistantCopilotChange,
   AssistantCopilotConfirmation,
@@ -114,12 +116,101 @@ const ChangeCard: React.FC<{
   </div>
 );
 
+const BA = S.beforeAfter;
+
+const verdictText = (row: AssistantCopilotBeforeAfter["rows"][number]): string | null => {
+  if (!row.verdict) return null;
+  return row.verdict === "worse" ? BA.verdicts.worse(row.reason) : BA.verdicts[row.verdict];
+};
+
+/** The before and after table, once the self-test has a result (K8–K11). */
+export const BeforeAfterView: React.FC<{ view: AssistantCopilotBeforeAfter }> = ({ view }) => {
+  if (view.status === "failed") {
+    return (
+      <p className="mt-2 text-typography-600" data-testid="copilot-before-after-failed">
+        {BA.failed}
+      </p>
+    );
+  }
+  if (view.status === "running") {
+    return (
+      <p
+        className="mt-2 text-typography-600"
+        role="status"
+        data-testid="copilot-before-after-testing"
+      >
+        {BA.testing(view.rows.length)}
+      </p>
+    );
+  }
+  return (
+    <div className="mt-2" data-testid="copilot-before-after">
+      <p className="font-medium">
+        {BA.heading}
+        {view.worse > 0 && (
+          <span className="ml-2 text-support-error">· {BA.worse(view.worse)}</span>
+        )}
+      </p>
+      <ul className="mt-1 flex flex-col gap-2">
+        {view.rows.map((row, i) => {
+          const verdict = verdictText(row);
+          return (
+            <li key={`${i}-${row.question}`} className="rounded bg-layer-01 p-2">
+              <p className="font-medium break-words">{row.question}</p>
+              {row.written && <p className="text-typography-600">{BA.written}</p>}
+              <p className="mt-1 break-words whitespace-pre-line">
+                <span className="text-typography-600">{BA.before}: </span>
+                {row.before || BA.noAnswer}
+              </p>
+              <p className="break-words whitespace-pre-line">
+                <span className="text-typography-600">{BA.after}: </span>
+                {row.after ?? BA.noAnswer}
+              </p>
+              {verdict && (
+                <p
+                  className={`mt-1 font-medium ${row.verdict === "worse" ? "text-support-error" : ""}`}
+                  data-testid="copilot-before-after-verdict"
+                >
+                  {verdict}
+                </p>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+};
+
+/** OX1 §2: after Approve, it tests the change on the working copy; polled until done. */
+const BeforeAfter: React.FC<{
+  chatbotId: string;
+  messageId: string;
+  card: AssistantCopilotConfirmation;
+}> = ({ chatbotId, messageId, card }) => {
+  const [settled, setSettled] = useState(
+    card.beforeAfter ? card.beforeAfter.status !== "running" : false,
+  );
+  const { data } = useGetAssistantCopilotBeforeAfterQuery(
+    { chatbotId, messageId, confirmationId: card.id },
+    { pollingInterval: settled ? 0 : 3000 },
+  );
+  const view = data ? data.beforeAfter : (card.beforeAfter ?? null);
+  useEffect(() => {
+    // Stop polling once it's done or failed, or when this change has no self-test.
+    if (data && (!data.beforeAfter || data.beforeAfter.status !== "running")) setSettled(true);
+  }, [data]);
+  return view ? <BeforeAfterView view={view} /> : null;
+};
+
 const ConfirmCard: React.FC<{
   card: AssistantCopilotConfirmation;
   onAnswer: (card: AssistantCopilotConfirmation, accept: boolean) => void;
   busy: boolean;
   readOnly: boolean;
-}> = ({ card, onAnswer, busy, readOnly }) => {
+  chatbotId: string;
+  messageId?: string;
+}> = ({ card, onAnswer, busy, readOnly, chatbotId, messageId }) => {
   const headingId = `copilot-confirm-${card.id}`;
   return (
     <div
@@ -148,9 +239,18 @@ const ConfirmCard: React.FC<{
       )}
       {card.reason && <p className="mt-1 text-typography-600">{card.reason}</p>}
       {card.answer ? (
-        <p className="mt-2 font-medium">
-          {card.answer === "confirmed" ? S.confirm.confirmed : S.confirm.declined}
-        </p>
+        <>
+          <p className="mt-2 font-medium">
+            {card.answer === "confirmed" ? S.confirm.confirmed : S.confirm.declined}
+          </p>
+          {card.answer === "confirmed" && (messageId ?? card.messageId) && (
+            <BeforeAfter
+              chatbotId={chatbotId}
+              messageId={(messageId ?? card.messageId)!}
+              card={card}
+            />
+          )}
+        </>
       ) : (
         !readOnly && (
           <div className="mt-2 flex gap-2">
@@ -404,6 +504,8 @@ const AssistantCopilotThreadView: React.FC<
           onAnswer={onConfirm}
           busy={busy}
           readOnly={readOnly}
+          chatbotId={chatbotId}
+          messageId={message.serverId}
         />
       ))}
       {(message.tryIts ?? []).map(tryIt => (

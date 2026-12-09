@@ -41,6 +41,31 @@ export interface AssistantCopilotConfirmation {
   reason: string | null;
   live: boolean;
   answer?: "confirmed" | "declined";
+  /** OX1 §2: the self-test after Approve, kept on the card so a reload shows it. */
+  beforeAfter?: AssistantCopilotBeforeAfter | null;
+  /** The transcript row this card is on (for polling the before/after). */
+  messageId?: string;
+}
+
+export type AssistantCopilotVerdict = "changed_as_asked" | "better" | "same" | "worse";
+
+export interface AssistantCopilotBeforeAfterRow {
+  question: string;
+  written: boolean;
+  before: string;
+  after: string | null;
+  verdict: AssistantCopilotVerdict | null;
+  reason: string | null;
+}
+
+/** OX1 §2: before and after, on the working copy. Carries the assistant (MG1). */
+export interface AssistantCopilotBeforeAfter {
+  id: string;
+  chatbotId: string;
+  status: "running" | "done" | "failed";
+  rows: AssistantCopilotBeforeAfterRow[];
+  worse: number;
+  at: string;
 }
 
 export interface AssistantCopilotTryIt {

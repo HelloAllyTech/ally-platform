@@ -9,6 +9,16 @@ export const CHECKLIST_COPY = {
   allDone: "All done",
   ready: "Ready · {done} of {total}",
   show: "Show the checklist",
+  /** OX1 (8 Dec): the checklist folds into a pill in the header, opened on click. */
+  pill: {
+    left: "{n} left to do",
+    leftOne: "1 left to do",
+    allDone: "All done",
+    needsYou: ", something needs you",
+    todo: "To do",
+    done: "Done ({n})",
+    close: "Close",
+  },
   hide: "Hide",
   stages: {
     about: "Tell it about you",

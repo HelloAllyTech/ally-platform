@@ -128,46 +128,44 @@ describe('Copilot knowledge tools (K10)', () => {
     }
   });
 
-  it('adds a passage through the book service, as the copilot, with an Undo by operation', async () => {
+  it('OX1 propose-first: adding a passage is a change card, written only on Approve', async () => {
     const t = setup();
     const outcome = await t.service.execute(
       'add_passage',
       { text: '  Parking is free.  ', chapterId: 'ch-Hours' },
       ctx(),
     );
-    expect(t.book.addChunk).toHaveBeenCalledWith(
-      'bot',
-      5,
-      { text: 'Parking is free.', chapterId: 'ch-Hours' },
-      { origin: ChangeOrigin.COPILOT, copilotMessageId: 'm2' },
-    );
+    expect(t.book.addChunk).not.toHaveBeenCalled();
+    expect(outcome.endTurn).toBe(false);
     expect(outcome.events?.[0]).toMatchObject({
-      event: 'change',
+      event: 'confirm',
       data: {
-        area: 'knowledge',
-        operationId: 'op-add',
-        eventId: 'op-add',
-        staged: false,
-        undoable: true,
+        kind: 'change',
+        label: 'Add a passage',
+        after: 'Parking is free.',
+        knowledge: {
+          op: 'add',
+          text: 'Parking is free.',
+          chapterId: 'ch-Hours',
+        },
       },
     });
   });
 
-  it('moves a passage and names the chapters, never the section heading', async () => {
+  it('moving a passage is a change card that names the chapters, never the section heading', async () => {
     const t = setup();
     const outcome = await t.service.execute(
       'move_passage',
       { passageId: 'p1', chapterId: 'ch-Hours' },
       ctx(),
     );
-    expect(t.book.moveChunk).toHaveBeenCalledWith('bot', 5, 'p1', 'ch-Hours', {
-      origin: ChangeOrigin.COPILOT,
-      copilotMessageId: 'm2',
-    });
+    expect(t.book.moveChunk).not.toHaveBeenCalled();
     expect(outcome.events?.[0].data).toMatchObject({
+      kind: 'change',
       before: 'Fees',
       after: 'Opening hours',
-      summary: 'Moved a passage to “Opening hours”',
+      label: 'Move a passage to “Opening hours”',
+      knowledge: { op: 'move', passageIds: ['p1'], chapterId: 'ch-Hours' },
     });
     expect(JSON.stringify(outcome)).not.toContain('Page 3');
   });

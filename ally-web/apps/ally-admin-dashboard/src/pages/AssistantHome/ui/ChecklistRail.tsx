@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 
 import type { AssistantChecklist, ChecklistItemId, ChecklistStage, ChecklistState } from "@api";
 import { Button } from "@components/button";
@@ -349,6 +349,130 @@ export const ChecklistRail: React.FC<{
         );
       })}
     </section>
+  );
+};
+
+const isDone = (state: ChecklistState) => state === "done" || state === "noted";
+
+/**
+ * OX1 (8 Dec, Shehbaz): the checklist isn't on screen all the time. A small pill in the header
+ * shows what's left (a dot when something needs you) and opens the list on click: what's left
+ * first, what's done folded underneath. Each item opens its exact place, as the rail did.
+ */
+export const ChecklistPill: React.FC<{
+  checklist: AssistantChecklist;
+  onOpen: (id: ChecklistItemId) => void;
+}> = ({ checklist, onOpen }) => {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const P = C.pill;
+  const left = checklist.items.filter(i => !isDone(i.state));
+  const done = checklist.items.filter(i => isDone(i.state));
+  const needsYou = left.some(i => i.state === "needs" || i.state === "failed");
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const onClick = (e: MouseEvent) => {
+      if (box.current && !box.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("mousedown", onClick);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("mousedown", onClick);
+    };
+  }, [open]);
+
+  const row = (item: AssistantChecklist["items"][number]) => {
+    const line = itemLine(item);
+    return (
+      <li key={item.id}>
+        <Button
+          variant={ButtonVariant.TEXT}
+          type="button"
+          className="ally-check__item"
+          data-state={item.state}
+          data-testid={`checklist-${item.id}`}
+          onClick={() => {
+            setOpen(false);
+            onOpen(item.id);
+          }}
+        >
+          <span className="ally-check__icon" aria-hidden="true">
+            {ICON[item.state]}
+          </span>
+          <span className="ally-check__text">
+            <span className="ally-check__label">{C.items[item.id]}</span>
+            <span className="ally-sr-only"> · {C.states[item.state]}</span>
+            {line && <span className="ally-check__line">{line}</span>}
+          </span>
+        </Button>
+      </li>
+    );
+  };
+
+  return (
+    <div className="ally-check-pill" ref={box}>
+      <Button
+        variant={ButtonVariant.TEXT}
+        type="button"
+        className="ally-check-pill__button"
+        aria-expanded={open}
+        aria-haspopup="dialog"
+        data-testid="checklist-pill"
+        onClick={() => setOpen(o => !o)}
+      >
+        <Ring done={checklist.done} total={checklist.total} />
+        <span data-testid="checklist-progress">
+          {left.length === 0
+            ? P.allDone
+            : left.length === 1
+              ? P.leftOne
+              : fill(P.left, { n: left.length })}
+        </span>
+        {needsYou && (
+          <>
+            <span className="ally-check-pill__dot" aria-hidden="true" />
+            <span className="ally-sr-only">{P.needsYou}</span>
+          </>
+        )}
+      </Button>
+      {open && (
+        <section
+          className="ally-check-pill__panel ally-checklist"
+          role="dialog"
+          aria-label={C.label}
+          data-testid="checklist"
+        >
+          <strong className="ally-check__count">
+            {fill(C.progress, { done: checklist.done, total: checklist.total })}
+          </strong>
+          {left.length > 0 && (
+            <>
+              <h3 className="ally-check__stage-title">{P.todo}</h3>
+              <ul className="ally-check__items">{left.map(row)}</ul>
+            </>
+          )}
+          {done.length > 0 && (
+            <details className="ally-check-pill__done">
+              <summary>{fill(P.done, { n: done.length })}</summary>
+              <ul className="ally-check__items">{done.map(row)}</ul>
+            </details>
+          )}
+          <div className="ally-check-pill__foot">
+            <Button
+              variant={ButtonVariant.TERTIARY}
+              size="sm"
+              type="button"
+              onClick={() => setOpen(false)}
+            >
+              {P.close}
+            </Button>
+          </div>
+        </section>
+      )}
+    </div>
   );
 };
 

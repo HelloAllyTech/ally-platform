@@ -1,5 +1,6 @@
 import React from "react";
 
+import { CrisisNumbers } from "./CrisisNumbers";
 import { SafetyPrivacyFields } from "./SafetyFields";
 import { useSafetySettings } from "./useSafetySettings";
 import { SAFETY_PRIVACY_COPY as C } from "../copy/safetyPrivacy";
@@ -13,19 +14,22 @@ export const SafetyPrivacy: React.FC<{ botId: string; canEdit: boolean; careTeam
 }) => {
   const settings = useSafetySettings(botId);
   return (
-    <Group title={C.title} hint={C.hint} testId="settings-safety-privacy" block="safety">
-      {settings.failed ? (
-        <p className="ally-error" role="alert">
-          {C.saveFailed}
-        </p>
-      ) : (
-        <SafetyPrivacyFields
-          values={settings.values}
-          disabled={!canEdit}
-          save={settings.save}
-          careTeam={careTeam}
-        />
-      )}
-    </Group>
+    <>
+      <CrisisNumbers botId={botId} />
+      <Group title={C.title} hint={C.hint} testId="settings-safety-privacy" block="safety">
+        {settings.failed ? (
+          <p className="ally-error" role="alert">
+            {C.saveFailed}
+          </p>
+        ) : (
+          <SafetyPrivacyFields
+            values={settings.values}
+            disabled={!canEdit}
+            save={settings.save}
+            careTeam={careTeam}
+          />
+        )}
+      </Group>
+    </>
   );
 };
