@@ -11,6 +11,7 @@ import {
 } from '../entity/collection-record.entity';
 import { RecordEvent } from '../entity/record-event.entity';
 import { RecordLink } from '../entity/record-link.entity';
+import { recomputeDerived } from '../tables/derived';
 import {
   ListConstraintKind,
   ListFieldType,
@@ -182,7 +183,13 @@ export class ListRecordsService {
     opts: ListWriteOptions,
   ): Promise<ListWriteResult> {
     return this.run(opts, async (m) => {
-      const list = await this.list(m, chatbotId, listKey, 'share');
+      const list = await this.list(
+        m,
+        chatbotId,
+        listKey,
+        'share',
+        opts.internal,
+      );
       const scope = this.scope(list, actor, opts);
       if (scope === null) throw refuse.notFound();
       this.assertAgentWrites(list, actor);
@@ -215,6 +222,12 @@ export class ListRecordsService {
       });
       await this.writeLinks(m, list, saved.id, record);
       await this.event(m, saved.id, RecordEventOp.CREATE, null, record, actor);
+      await recomputeDerived(m, chatbotId, {
+        listKey: list.collection.key,
+        recordId: saved.id,
+        before: null,
+        after: record,
+      });
       return { record: await this.view(m, chatbotId, list, actor, saved) };
     });
   }
@@ -233,7 +246,13 @@ export class ListRecordsService {
     opts: ListWriteOptions = {},
   ): Promise<ListWriteResult> {
     return this.run(opts, async (m) => {
-      const list = await this.list(m, chatbotId, listKey, 'share');
+      const list = await this.list(
+        m,
+        chatbotId,
+        listKey,
+        'share',
+        opts.internal,
+      );
       const scope = this.scope(list, actor, opts);
       this.assertAgentWrites(list, actor);
       const row = await this.lockRow(
@@ -284,6 +303,12 @@ export class ListRecordsService {
         record,
         actor,
       );
+      await recomputeDerived(m, chatbotId, {
+        listKey: list.collection.key,
+        recordId: row.id,
+        before: row.data,
+        after: record,
+      });
       return {
         record: await this.view(m, chatbotId, list, actor, {
           ...this.entity(row),
@@ -304,7 +329,13 @@ export class ListRecordsService {
     opts: ListWriteOptions & { version?: number } = {},
   ): Promise<ListWriteResult> {
     return this.run(opts, async (m) => {
-      const list = await this.list(m, chatbotId, listKey, 'share');
+      const list = await this.list(
+        m,
+        chatbotId,
+        listKey,
+        'share',
+        opts.internal,
+      );
       const scope = this.scope(list, actor, opts);
       this.assertAgentWrites(list, actor);
       const row = await this.lockRow(
@@ -326,6 +357,12 @@ export class ListRecordsService {
         { deletedAt, version: row.version + 1 },
       );
       await this.event(m, row.id, RecordEventOp.DELETE, row.data, null, actor);
+      await recomputeDerived(m, chatbotId, {
+        listKey: list.collection.key,
+        recordId: row.id,
+        before: row.data,
+        after: null,
+      });
       return {
         record: await this.view(m, chatbotId, list, actor, {
           ...this.entity(row),
@@ -345,7 +382,13 @@ export class ListRecordsService {
     opts: ListWriteOptions = {},
   ): Promise<ListWriteResult> {
     return this.run(opts, async (m) => {
-      const list = await this.list(m, chatbotId, listKey, 'share');
+      const list = await this.list(
+        m,
+        chatbotId,
+        listKey,
+        'share',
+        opts.internal,
+      );
       const scope = this.scope(list, actor, opts);
       this.assertAgentWrites(list, actor);
       const row = await this.lockRow(m, chatbotId, list, recordId, scope, true);
@@ -362,6 +405,12 @@ export class ListRecordsService {
         { deletedAt: null, version: row.version + 1 },
       );
       await this.event(m, row.id, RecordEventOp.RESTORE, null, record, actor);
+      await recomputeDerived(m, chatbotId, {
+        listKey: list.collection.key,
+        recordId: row.id,
+        before: null,
+        after: record,
+      });
       return {
         record: await this.view(m, chatbotId, list, actor, {
           ...this.entity(row),
@@ -382,7 +431,13 @@ export class ListRecordsService {
     opts: ListScope = {},
   ): Promise<ListRecordView> {
     const m = this.dataSource.manager;
-    const list = await this.list(m, chatbotId, listKey);
+    const list = await this.list(
+      m,
+      chatbotId,
+      listKey,
+      undefined,
+      opts.internal,
+    );
     this.assertAgentReads(list, actor);
     const scope = this.scope(list, actor, opts);
     const [row]: RecordRow[] = await m.query(
@@ -409,7 +464,13 @@ export class ListRecordsService {
     opts: ListScope = {},
     manager: EntityManager = this.dataSource.manager,
   ): Promise<ListQueryResult> {
-    const list = await this.list(manager, chatbotId, listKey);
+    const list = await this.list(
+      manager,
+      chatbotId,
+      listKey,
+      undefined,
+      opts.internal,
+    );
     this.assertAgentReads(list, actor);
     const scope = this.scope(list, actor, opts);
     const limit = Math.min(
@@ -763,8 +824,9 @@ export class ListRecordsService {
     chatbotId: string,
     key: string,
     lock?: 'share',
+    internal = false,
   ): Promise<LoadedList> {
-    const list = await loadList(m, chatbotId, key, lock);
+    const list = await loadList(m, chatbotId, key, lock, { internal });
     if (!list) throw refuse.notFound();
     return list;
   }
@@ -829,6 +891,11 @@ export class ListRecordsService {
       const field = list.field(key);
       if (!field) {
         throw refuse.invalidValue(key, key, "it isn't a field of this list");
+      }
+      // TE1: worked-out and counted columns are Ally's; an import skips them (they're worked out).
+      if (field.formula || field.summary) {
+        if (actor.kind === 'import') continue;
+        throw refuse.derivedField(field.key, field.label);
       }
       const person = field.key === list.personField?.key;
       if (isAgent(actor) && !this.agentWrites(list, field)) {

@@ -130,6 +130,7 @@ import {
 } from './caring-decline';
 import { crisisHelplines } from './crisis-helplines';
 import { replyLanguageOf } from './reply-language';
+import { SteeringService } from '../sentences/steering.service';
 import {
   isChildSafeguarding,
   selfHarmHere,
@@ -455,6 +456,8 @@ export class ChatbotEngineService {
     @Optional() private readonly exactAnswers?: ChatbotExactAnswersService,
     // SS1: guided single sessions. Optional for the specs; a no-op for every other assistant.
     @Optional() private readonly sessions?: SessionService,
+    // TE1: the owner's rules in a conversation. Optional for the specs; off unless switched on.
+    @Optional() private readonly steering?: SteeringService,
   ) {}
 
   /**
@@ -1105,7 +1108,17 @@ export class ChatbotEngineService {
     }
 
     // ── 4. Answer ────────────────────────────────────────────────────────
-    return this.answerLogged(turn, live);
+    // TE1: the owner's rules (when → then), only with ASSISTANT_SENTENCES_ENABLED on; off, or with
+    // no rules, `steered` is null and this is exactly today's path. A rule never replaces a reply
+    // before the crisis classifier has decided: `after` leaves every crisis, safeguarding and
+    // upset reply as it is.
+    const steered = (await this.steering?.before(turn)) ?? null;
+    if (!steered) return this.answerLogged(turn, live);
+    const decision = await this.answerLogged(
+      { ...turn, steeringBlock: steered.block },
+      live,
+    );
+    return this.steering!.after(turn, decision, steered);
   }
 
   /** `answer`, with its start and end as stage lines (chunk H1 Part A). Changes nothing. */

@@ -511,7 +511,7 @@ export class AssistantHomeService {
       agent_write: boolean;
     }[] = await this.dataSource.query(
       `SELECT key, name, agent_read, agent_write FROM collections
-        WHERE chatbot_id = $1 AND deleted_at IS NULL
+        WHERE chatbot_id = $1 AND deleted_at IS NULL AND kind = 'list'
         ORDER BY "createdAt"`,
       [chatbotId],
     );
@@ -542,7 +542,7 @@ export class AssistantHomeService {
   ): Promise<string[]> {
     const lists: { key: string; name: string }[] = await this.dataSource.query(
       `SELECT key, name FROM collections
-        WHERE chatbot_id = $1 AND deleted_at IS NULL AND agent_write
+        WHERE chatbot_id = $1 AND deleted_at IS NULL AND agent_write AND kind = 'list'
         ORDER BY "createdAt"`,
       [chatbotId],
     );

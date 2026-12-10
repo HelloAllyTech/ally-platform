@@ -176,6 +176,8 @@ function personaRequest(turn: ChatTurn): KnowledgeAnswerRequest['persona'] {
       : '',
     // Good Bots phase 5: how its replies read, kept whole like the voice.
     replyStyleLines(turn.chatbot.settings?.replyStyle),
+    // TE1: the owner's rules for this reply (switch on only), kept whole and after the style.
+    turn.steeringBlock ?? '',
   ]
     .filter(Boolean)
     .join('\n\n');

@@ -1,3 +1,4 @@
+import { ownerField } from '../tables/lists-only';
 import {
   BadRequestException,
   Body,
@@ -215,7 +216,10 @@ export class ListController {
     const { chatbot } = await this.access.assert(id, EDITOR);
     return this.owner.decorate(
       chatbot,
-      await this.definitions.createList(id, dto),
+      await this.definitions.createList(id, {
+        ...dto,
+        fields: dto.fields?.map(ownerField),
+      }),
     );
   }
 
@@ -306,7 +310,7 @@ export class ListController {
     const { chatbot } = await this.access.assert(id, EDITOR);
     return this.owner.decorate(
       chatbot,
-      await this.definitions.addField(id, key, dto),
+      await this.definitions.addField(id, key, ownerField(dto)),
     );
   }
 

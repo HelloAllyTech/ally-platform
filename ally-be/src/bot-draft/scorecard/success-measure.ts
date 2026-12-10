@@ -131,7 +131,7 @@ export async function bookableListCount(
     .then(() =>
       query(
         `SELECT key FROM collections
-          WHERE chatbot_id = $1 AND deleted_at IS NULL AND agent_write`,
+          WHERE chatbot_id = $1 AND deleted_at IS NULL AND agent_write AND kind = 'list'`,
         [chatbotId],
       ),
     )

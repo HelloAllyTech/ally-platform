@@ -9,7 +9,21 @@ export interface CollectionSettings {
   default_sort?: string;
   /** A relation-to-contact field: the person each record belongs to, mirrored into `contact_id`. */
   person_field?: string;
+  /** TE1: where a template block came from (provenance). */
+  from?: {
+    template: string;
+    version: number | null;
+    block: string;
+    recorded_by?: string;
+  };
 }
+
+/**
+ * TE1 (ENGINE-SPEC §3.1): the kind of table. Every list today is `list`. `people` is one row per
+ * person (created when first needed, key `_people`); `content` and `enrolments` come later. Owner
+ * screens and agent tools only ever see `list` (see `tables/lists-only.ts`).
+ */
+export type CollectionKind = 'list' | 'content' | 'people' | 'enrolments';
 
 /**
  * One of a bot's lists (Agents v2, chunk 5a): Slots, Appointments, Leads… Its fields, rules and
@@ -33,6 +47,9 @@ export class Collection extends BaseWithoutTenantEntity {
 
   @Column({ type: 'jsonb', default: {} })
   settings!: CollectionSettings;
+
+  @Column({ type: 'varchar', length: 12, default: 'list' })
+  kind!: CollectionKind;
 
   /** List-wide: the agent may read records (fields still need their own switch). */
   @Column({ name: 'agent_read', type: 'boolean', default: false })

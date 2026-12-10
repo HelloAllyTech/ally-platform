@@ -37,6 +37,8 @@ export interface ListScope {
    * scoped, except for the agent, which is always scoped (left out counts as `null`).
    */
   contactId?: string | null;
+  /** TE1: Ally's own code reaching a `_` table (People). Never set from a request or the agent. */
+  internal?: boolean;
 }
 
 export interface ListWriteOptions extends ListScope {

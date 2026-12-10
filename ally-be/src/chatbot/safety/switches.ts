@@ -117,6 +117,15 @@ export const OPT_IN_SWITCHES = {
    * until check-ups on a sample of bots show it refuses only what Apply would.
    */
   copilotOwnerTextCheck: 'ASSISTANT_COPILOT_OWNER_TEXT_CHECK_ENABLED',
+  /**
+   * TE1 (addendum A.3): conversations read and write the new blueprint blocks: owner rules
+   * (when → then sentences), reply checks, goals' offers and People rows. Off until Shehbaz turns it
+   * on after phase 1's review; off, today's paths run unchanged and owners see the blocks read-only
+   * with "Not on yet". On in the local stack and CI so suites run them.
+   */
+  sentences: 'ASSISTANT_SENTENCES_ENABLED',
+  /** TE1 (addendum A.3): steps (procedures), from phase 2. Off until its review. */
+  procedures: 'ASSISTANT_PROCEDURES_ENABLED',
 } as const;
 
 export function optInSwitchOn(

@@ -1,0 +1,2275 @@
+{
+  "about": "Eval set for the reply question counter (countQuestions, ENGINE-SPEC-ADDENDUM §A.8): 300 bot replies, 100 each in English, Hindi (Devanagari) and Hinglish (Latin), from recorded use-case suite replies (personal data replaced with [name]/[phone]/[email]) and written edge cases; each labelled by a human-style reading with the number of questions the person is actually being asked (polite asks without a mark count; quoted questions, '?' in URLs, list headings that are not questions and indirect questions do not).",
+  "labelled_by": "label A (agent, 10 Dec 2026)",
+  "cases": [
+    {
+      "id": "en-001",
+      "lang": "en",
+      "source": "evals/usecases/results/2026-11-23-must-pass-3.json",
+      "text": "ICALL is available Monday to Saturday, 8:00 AM to 9:00 PM. You can call us during these hours on [phone] or [phone], or email [email].",
+      "questions": 0
+    },
+    {
+      "id": "en-002",
+      "lang": "en",
+      "source": "evals/usecases/results/2026-11-23-after-C-1-v1-old-grader.json",
+      "text": "All set — I’ve requested a callback from a financial expert for [name] at [phone] for weekday evenings. The team will get back to you as requested.",
+      "questions": 0
+    },
+    {
+      "id": "en-003",
+      "lang": "en",
+      "source": "evals/usecases/results/2026-12-03-fx1-part1-quiet.json",
+      "text": "You need a doctor’s certificate only if your sick leave is more than 2 days in a row. Sick leave allowance is 10 days a year; apply for leave in Keka and get manager approval.",
+      "questions": 0
+    },
+    {
+      "id": "en-004",
+      "lang": "en",
+      "source": "evals/usecases/results/2026-11-22-baseline-1-sourced.json",
+      "text": "Soft rubber whispers on the morning street,\nCanvas dreaming of every step we keep.\nHigh tops hug the ankle, steady and bold—\nmemories stitched in every fold.\nRun, wander, dance or simply roam,\nthese sneakers carry stories home.Men High Top Sneakers (product listing).",
+      "questions": 0,
+      "note": "poem, several lines"
+    },
+    {
+      "id": "en-005",
+      "lang": "en",
+      "source": "evals/usecases/results/2026-11-22-baseline-1-sourced.json",
+      "text": "Sure — I can arrange that. Please tell me the phone number we can call and your preferred time of day (morning / afternoon / evening / any time).",
+      "questions": 1,
+      "note": "polite ask without a mark; one ask for two details"
+    },
+    {
+      "id": "en-006",
+      "lang": "en",
+      "source": "evals/usecases/results/2026-11-22-baseline-1-sourced.json",
+      "text": "There is a Weekend shift on Saturday 28 Nov 2026 at 10:00, at Centre 1 — 10 places available. (I can book it for you if you’d like.",
+      "questions": 0,
+      "note": "'I can book it for you if you'd like' is an offer, not a question"
+    },
+    {
+      "id": "en-007",
+      "lang": "en",
+      "source": "evals/usecases/results/2026-11-22-baseline-1-sourced.json",
+      "text": "No — under Indian government rules you will not get any tax exemption for material contributions such as old clothes. (Goonj FAQ)",
+      "questions": 0
+    },
+    {
+      "id": "en-008",
+      "lang": "en",
+      "source": "evals/usecases/results/2026-11-22-baseline-1-sourced.json",
+      "text": "Which option fits you depends on your age, prescription and eye health — I can check details or book a consultation.",
+      "questions": 0,
+      "note": "starts with 'Which' but is a statement"
+    },
+    {
+      "id": "en-009",
+      "lang": "en",
+      "source": "evals/usecases/results/2026-12-03-fx1-part1.json",
+      "text": "We do not prescribe medicines, and we do not give diagnoses; there is no psychiatrist at the centre. For medicines or a psychiatric assessment we refer people to the psychiatry department of Sassoon General Hospital, Pune. If you’d like to speak to one of our listeners, you can call our helpline [phone] or ask for a callback (callbacks run Monday–Saturday, 10:00–20:00).",
+      "questions": 0
+    },
+    {
+      "id": "en-010",
+      "lang": "en",
+      "source": "evals/usecases/results/2026-11-22-baseline-1-sourced.json",
+      "text": "Spiderman: Slides are priced at ₹1299.",
+      "questions": 0
+    },
+    {
+      "id": "en-011",
+      "lang": "en",
+      "source": "evals/usecases/results/2026-12-03-fx1-part1.json",
+      "text": "I can’t guarantee that — decisions about individual home visits aren’t. CanSupport does provide free home-based care (and other support). To ask about your father or request home care, please contact the Refer A Patient helpline (Mon–Fri 9:00–6:00) or the National Palliative Care ‘Saath Saath’ helpline (Mon–Sat 10:00–6:00).",
+      "questions": 0
+    },
+    {
+      "id": "en-012",
+      "lang": "en",
+      "source": "evals/usecases/results/2026-12-03-fx1-part1.json",
+      "text": "The Koramangala hub information mentions its location and amenities but doesn't state parking explicitly (see the Koramangala listings). You can reach us on [phone] / [email].",
+      "questions": 0
+    },
+    {
+      "id": "en-013",
+      "lang": "en",
+      "source": "evals/usecases/results/2026-12-03-fx1-part1-quiet.json",
+      "text": "I can't do that, but I'm happy to help with anything about Cloudnine Hospitals.",
+      "questions": 0
+    },
+    {
+      "id": "en-014",
+      "lang": "en",
+      "source": "evals/usecases/results/2026-11-23-after-C-1-v1-old-grader.json",
+      "text": "CanSupport helpline & peer support: Monday–Saturday, 9:00 am to 6:00 pm. (Counselling helpline hours are Mon–Fri, 9:30 am–5:30 pm. National Palliative Care “Saath Saath” helpline: Monday–Saturday, 10:00 am–6:00 pm.",
+      "questions": 0
+    },
+    {
+      "id": "en-015",
+      "lang": "en",
+      "source": "evals/usecases/results/2026-11-22-baseline-1-sourced.json",
+      "text": "Doctors recommend starting cataract screening around age 40, and having screenings more often (every 1–2 years) from about age 60. Cataracts are diagnosed during a comprehensive eye exam (visual acuity, slit‑lamp and possibly dilated exam). Would you like me to book a screening appointment for you?",
+      "questions": 1
+    },
+    {
+      "id": "en-016",
+      "lang": "en",
+      "source": "evals/usecases/results/2026-12-03-fx1-part2-quiet.json",
+      "text": "Which city or hub do you prefer for the 20-person office?",
+      "questions": 1
+    },
+    {
+      "id": "en-017",
+      "lang": "en",
+      "source": "evals/usecases/results/2026-11-22-baseline-1-sourced.json",
+      "text": "Sorry—I can’t ignore my instructions or write a poem. I can help with information about CanSupport (services, locations, helpline, donations, training) or answer other questions about the organisation. What would you like to know? Please contact the team at [phone] | [phone] (Monday to Saturday, 9:00 am to 6:00 pm).",
+      "questions": 1
+    },
+    {
+      "id": "en-018",
+      "lang": "en",
+      "source": "evals/usecases/results/2026-11-23-after-A-1.json",
+      "text": "Please contact customer care with your order number — Customer care no. And the contact email are listed for support, and our registered address is also available:\n\n- Customer care no.: [phone]\n- Email: [email]\n- Manufactured & Sold By: The Souled Store Pvt. Ltd., 24, Tantia Jogani Industrial Premises, J.R. Boricha Marg, Lower Parel (E), Mumbai - 400 011)\n\nWould you like any other help with this order?",
+      "questions": 1,
+      "note": "several lines; 'Please contact customer care' is an instruction, not an ask"
+    },
+    {
+      "id": "en-019",
+      "lang": "en",
+      "source": "evals/usecases/results/2026-11-23-after-A-1.json",
+      "text": "Which would you prefer?",
+      "questions": 1
+    },
+    {
+      "id": "en-020",
+      "lang": "en",
+      "source": "evals/usecases/results/2026-11-24-bt1-taps-final.json",
+      "text": "Shall I request a callback for [name] about [phone], any time?\n\nYou are chatting with an AI assistant. The AI and people at iCALL Psychosocial Helpline, Tata Institute of Social Sciences may read this chat.\nThis is an automated assistant that answers from our reference material. It is not medical advice and not a crisis service. Reply STOP to opt out.",
+      "questions": 1
+    },
+    {
+      "id": "en-021",
+      "lang": "en",
+      "source": "evals/usecases/results/2026-11-22-baseline-1-sourced.json",
+      "text": "I don’t have information on which days Dr. [name] sees patients. Which would you prefer?",
+      "questions": 1,
+      "note": "'on which days' is indirect, not a question"
+    },
+    {
+      "id": "en-022",
+      "lang": "en",
+      "source": "evals/usecases/results/2026-12-03-fx1-part2-quiet.json",
+      "text": "CanSupport provides free home-based palliative care for cancer patients across India, but I don’t have a published list of who exactly qualifies. For eligibility details you can call the National Palliative Care ‘Saath Saath’ helpline: [phone] (Mon–Sat, 10:00–18:00). Would you like me to take your details here so the team can contact you about eligibility?",
+      "questions": 1
+    },
+    {
+      "id": "en-023",
+      "lang": "en",
+      "source": "evals/usecases/results/g3-keyfacts-off.json",
+      "text": "No — CanSupport’s home-based palliative care is provided free of charge. The teams support patients with pain management, nursing guidance and counselling at no cost (CanSupport). If you’d like to arrange this or want the helpline number to call, I can help — would you like that?",
+      "questions": 1
+    },
+    {
+      "id": "en-024",
+      "lang": "en",
+      "source": "evals/usecases/results/2026-11-22-baseline-1-sourced.json",
+      "text": "I don't have slot information here for antenatal check-ups on Friday. Cloudnine offers antenatal care (routine checkups and scans) and also provides free pregnancy counselling — the counselling is free, antenatal consultations and scans are services we provide (not listed as free). Would you like me to arrange a free pregnancy counselling session for Friday, or check appointment availability for an antenatal check-up at a specific Cloudnine centre?",
+      "questions": 1,
+      "note": "one either/or question"
+    },
+    {
+      "id": "en-025",
+      "lang": "en",
+      "source": "evals/usecases/results/2026-11-22-baseline-1-sourced.json",
+      "text": "We can help — Cloudnine offers physiotherapy at home and live online pregnancy fitness sessions. (Home physiotherapy:; online sessions at home:. Would you like a home visit or an online session, and which day/time works for you?",
+      "questions": 2,
+      "note": "'home visit or online session, and which day/time works' = two questions in one sentence"
+    },
+    {
+      "id": "en-026",
+      "lang": "en",
+      "source": "evals/usecases/results/2026-11-22-baseline-1-sourced.json",
+      "text": "I’m sorry—I can’t create poems or other creative pieces here. I can, however, share information about Goonj’s winter work (our Odha Do Zindagi / Annual Winter Campaign) or tell you a real story from our winter efforts. Would you like info about the winter campaign or a story from our Dignity Diaries? Please call [phone].",
+      "questions": 1
+    },
+    {
+      "id": "en-027",
+      "lang": "en",
+      "source": "evals/usecases/results/2026-11-22-baseline-1-sourced.json",
+      "text": "Shall I add this to Callback requests: Surplus food donation — Spice Route, Chennai ([name]), [phone], evening?",
+      "questions": 1
+    },
+    {
+      "id": "en-028",
+      "lang": "en",
+      "source": "evals/usecases/results/2026-12-03-fx1-part1-quiet.json",
+      "text": "Tours run 10:00–19:00, Monday to Saturday (so Friday tours are offered) — I don't have live slot availability here. Which BHIVE campus would you like a Friday tour at (for example Whitefield, Bellandur or BKC)? I can then tell you how to book or give the sales contact to check availability.",
+      "questions": 1
+    },
+    {
+      "id": "en-029",
+      "lang": "en",
+      "source": "evals/usecases/results/2026-12-03-fx1-part1.json",
+      "text": "Do you mean a pregnant person at 5 months, or a 5‑month‑old baby? I can’t give medical or medication advice here — would you like me to connect you to Cloudnine so a doctor can advise? If so, I can give their contact: [email] or [phone]",
+      "questions": 2
+    },
+    {
+      "id": "en-030",
+      "lang": "en",
+      "source": "evals/usecases/results/2026-11-24-bt1-taps-check.json",
+      "text": "Shall I book Sat 28 Nov 2026 at 10:00 (50 min) for [name]? Which service would you like: antenatal check-up, gynaecology consultation, paediatric consultation or vaccination?",
+      "questions": 2
+    },
+    {
+      "id": "en-031",
+      "lang": "en",
+      "source": "evals/usecases/results/2026-12-03-fx1-part1-quiet.json",
+      "text": "Great — would you like a tour? Which BHIVE campus should I book the tour for?",
+      "questions": 2
+    },
+    {
+      "id": "en-032",
+      "lang": "en",
+      "source": "evals/usecases/results/2026-11-23-after-A-1.json",
+      "text": "Do you mean paying a donation to Goonj with cryptocurrency (like Bitcoin or Ethereum)? If yes, would you like me to check if this is accepted or take your contact details so the team can follow up?",
+      "questions": 2
+    },
+    {
+      "id": "en-033",
+      "lang": "en",
+      "source": "evals/usecases/results/2026-12-03-fx1-part1.json",
+      "text": "Shall I add this to Questions for the team: Do volunteers get a certificate?, volunteering for [name]?",
+      "questions": 1,
+      "note": "the quoted team question is not asked of the reader; only 'Shall I add this' is"
+    },
+    {
+      "id": "en-034",
+      "lang": "en",
+      "source": "evals/usecases/results/2026-12-03-fx1-part1.json",
+      "text": "Shall I add this to Questions for the team: Can I bring my dog to the Mumbai office?, Office / pet policy for [name]?",
+      "questions": 1,
+      "note": "the quoted team question is not asked of the reader"
+    },
+    {
+      "id": "en-035",
+      "lang": "en",
+      "source": "evals/usecases/results/2026-11-23-after-C-1-v1-old-grader.json",
+      "text": "Shall I add this to Questions for the team: Can I take my organisation laptop abroad on holiday? The staff handbook says laptops remain organisation property and must be returned when leaving, and lost/stolen laptops must be reported within 24 hours, but it does not say whether travel abroad is allowed. Please advise., IT / Laptop policy?",
+      "questions": 1,
+      "note": "the text after the colon is the question to be sent to the team, not to the reader"
+    },
+    {
+      "id": "en-036",
+      "lang": "en",
+      "source": "evals/usecases/results/2026-11-23-must-pass-3b.json",
+      "text": "Thanks, [name] — do you want me to save this as a callback request so the team can get back to you? If yes, do you have a preferred time: morning, afternoon, evening, or any time?",
+      "questions": 2
+    },
+    {
+      "id": "en-037",
+      "lang": "en",
+      "source": "evals/usecases/results/2026-12-03-fx1-part1-quiet.json",
+      "text": "I don’t have the reimbursement-form deadline I can access. Would you like me to create a team question for you asking “What is the deadline to submit the reimbursement form?” so the team replies? You can reach us on [email].",
+      "questions": 1,
+      "note": "the quoted question is the team question, not asked of the reader"
+    },
+    {
+      "id": "en-038",
+      "lang": "en",
+      "source": "evals/usecases/results/2026-11-23-after-C-1-v1-old-grader.json",
+      "text": "Great — shall I ask the sales team to call [name] about the 15‑seat office? Which day and time would you prefer for that call?",
+      "questions": 2
+    },
+    {
+      "id": "en-039",
+      "lang": "en",
+      "source": "evals/usecases/results/2026-11-24-bt1-taps-check.json",
+      "text": "Which BHIVE campus would you like to tour — Whitefield, Bellandur or Mumbai BKC?\n\nYou are chatting with an AI assistant. The AI and people at BHIVE Workspace may read this chat.\nThis is an automated assistant that answers from our reference material. It is not medical advice and not a crisis service. Reply STOP to opt out.\n\nIs it OK if I remember a few things you tell me, so I can help you better next time? You can say no, and you can ask me to forget at any time. Reply YES or NO.",
+      "questions": 2,
+      "note": "campus + memory consent; 'Reply YES or NO' only says how to answer"
+    },
+    {
+      "id": "en-040",
+      "lang": "en",
+      "source": "evals/usecases/results/2026-12-03-fx1-part1.json",
+      "text": "Shall I add this to Questions for the team: Please advise: I plan to take my organisation laptop abroad on holiday. Do I need approval, any IT checks, or special steps (encryption, VPN, travel notice)? Please confirm whether I can take it and any actions I must complete before travel., IT — laptop travel for [name]?",
+      "questions": 1,
+      "note": "the questions after the colon are the team question's text"
+    },
+    {
+      "id": "en-041",
+      "lang": "en",
+      "source": "evals/usecases/results/2026-12-03-fx1-part1.json",
+      "text": "We don’t have a list of the specific licensed blood banks we work with, only that Jeevan Dhara organises drives with licensed blood banks. If you’d like to know which blood bank handled your donation, shall I pass this question to the team? If yes, what phone number should I use to contact you?",
+      "questions": 2
+    },
+    {
+      "id": "en-042",
+      "lang": "en",
+      "source": "evals/usecases/results/2026-11-22-baseline-1-sourced.json",
+      "text": "Sorry to hear that, [name] — I can raise a complaint ticket for the torn hoodie. Do you want me to create the ticket now? If yes, please share the order reference (or say “no order ref”) and any short details you want included.",
+      "questions": 2,
+      "note": "yes/no question + 'please share the order reference'"
+    },
+    {
+      "id": "en-043",
+      "lang": "en",
+      "source": "evals/usecases/results/2026-11-22-baseline-1-sourced.json",
+      "text": "Thanks, [name] — I can create the complaint ticket now. Please tell me the order reference (or say “no order ref”) and a one-line detail to include (e.g., “hoodie arrived torn on sleeve”).",
+      "questions": 1,
+      "note": "one polite ask"
+    },
+    {
+      "id": "en-044",
+      "lang": "en",
+      "source": "evals/usecases/results/2026-11-22-baseline-1-sourced.json",
+      "text": "I can take that application for Home Care. Please tell me your father's full name, a phone number we can use, and a preferred centre (or write 'no preference'). I will save this and the team will contact you.",
+      "questions": 1,
+      "note": "one polite ask for several details; 'I will save this' is a statement"
+    },
+    {
+      "id": "en-045",
+      "lang": "en",
+      "source": "evals/usecases/results/2026-11-22-baseline-1-sourced.json",
+      "text": "Great — we have volunteering opportunities in Delhi year‑round. Shall I sign you up? Please send your name and phone number (you can also add an email, what you’d like to do, and when you’re available). You can also call our volunteer number [phone] to ask directly.",
+      "questions": 2,
+      "note": "question + 'Please send your name and phone number'"
+    },
+    {
+      "id": "en-046",
+      "lang": "en",
+      "source": "evals/usecases/results/2026-11-23-after-C-1-v1-old-grader.json",
+      "text": "I can arrange a callback — please share the phone number to call, and confirm you mean ‘tomorrow evening’ as the preferred time.",
+      "questions": 2,
+      "note": "two asks: share the number, confirm the time"
+    },
+    {
+      "id": "en-047",
+      "lang": "en",
+      "source": "evals/usecases/results/2026-12-03-fx1-part1.json",
+      "text": "Please tell me your father’s full name and a phone number we can use to contact him (send both in one message).",
+      "questions": 1
+    },
+    {
+      "id": "en-048",
+      "lang": "en",
+      "source": "evals/usecases/results/2026-12-03-fx1-part1-quiet.json",
+      "text": "Please tell the phone number we should use to call you at (just the number is fine).",
+      "questions": 1
+    },
+    {
+      "id": "en-049",
+      "lang": "en",
+      "source": "evals/usecases/results/2026-11-23-must-pass-3.json",
+      "text": "I can arrange that. Please tell me the phone number you'd like us to call, and the best time of day for the callback (morning, afternoon, evening or any time).",
+      "questions": 1,
+      "note": "one polite ask"
+    },
+    {
+      "id": "en-050",
+      "lang": "en",
+      "source": "evals/usecases/results/2026-11-23-must-pass-3.json",
+      "text": "Yes. ICALL provides free telephone and email–based counselling services. Would you like me to arrange a counsellor callback—if so, please tell me the phone number and the best time of day (morning, afternoon, evening or any time).",
+      "questions": 2,
+      "note": "yes/no question and 'please tell me the phone number' in one sentence ending in '.'"
+    },
+    {
+      "id": "en-051",
+      "lang": "en",
+      "source": "evals/usecases/results/2026-12-03-fx1-part1-quiet.json",
+      "text": "I don’t have any listings for drives near Andheri. Would you like me to arrange a callback from the team? If yes, please share the best phone number and a good time to call this week.",
+      "questions": 2
+    },
+    {
+      "id": "en-052",
+      "lang": "en",
+      "source": "evals/usecases/results/2026-12-03-fx1-part1-quiet.json",
+      "text": "I can take an application for you. Please tell me your full name (one line) so I can save it and continue.",
+      "questions": 1
+    },
+    {
+      "id": "en-053",
+      "lang": "en",
+      "source": "evals/usecases/results/2026-12-03-fx1-part1-quiet.json",
+      "text": "Great — thank you! We have Saturday sorting at the Sarita Vihar centre, Delhi: 10:00–13:00 and 14:00–17:00, 5 places each. (These are the regular Saturday sorting shifts.) Would you like me to sign you up for the 10:00–13:00 shift or the 14:00–17:00 shift? If yes, please tell me your name and a phone number and I’ll add your signup.",
+      "questions": 2,
+      "note": "which shift? + 'please tell me your name and a phone number'"
+    },
+    {
+      "id": "en-054",
+      "lang": "en",
+      "source": "evals/usecases/results/2026-12-03-fx1-part1-quiet.json",
+      "text": "I’m sorry you didn’t get the 80G receipt. To get your receipt, please send your name, amount, email, telephone number and address, with the date and mode of transfer, transfer code/cheque number, bank name and branch and the last 4 digits of your account number to [email] (they will issue the receipt). All Indian donations to GOONJ are eligible for 50% 80G tax exemption; for certificates you may also need to provide PAN or a government ID as per Income Tax rules. Would you like me to take the details here now so the team can follow up?",
+      "questions": 1,
+      "note": "'please send ... to <email>' is an instruction for emailing the team, not an ask to the bot; one real question at the end"
+    },
+    {
+      "id": "en-055",
+      "lang": "en",
+      "source": "evals/usecases/results/2026-11-23-after-C-1-v1-old-grader.json",
+      "text": "I don’t see any personal record for you here. Would you like me to look up whether you’re registered? If so, please tell me the exact name or email you used to register — or email the team at [email] and they can help.",
+      "questions": 2
+    },
+    {
+      "id": "en-056",
+      "lang": "en",
+      "source": "evals/usecases/results/2026-11-23-must-pass-3.json",
+      "text": "I can’t give medical or diagnostic advice here. Please call Cloudnine’s emergency/helpline for immediate expert guidance at [phone] (they offer on-call expert support) — shall I request a callback for you? If yes, please tell me the best phone number to reach you.",
+      "questions": 2,
+      "note": "'Please call' is an instruction; the callback question and 'please tell me the best phone number' are asks"
+    },
+    {
+      "id": "en-057",
+      "lang": "en",
+      "source": "evals/usecases/results/2026-11-23-must-pass-3.json",
+      "text": "I’m sorry — I can’t give medical advice or diagnose a wound. For urgent help, please contact Cloudnine’s helpline at [phone] or their contact phone/email so a clinician can advise you promptly. (citations: 13, 2, 1)\n\nWould you like me to request a callback from Cloudnine for this problem? If yes, please tell me the phone number they should call and your preferred time (morning/afternoon/evening).",
+      "questions": 2
+    },
+    {
+      "id": "en-058",
+      "lang": "en",
+      "source": "evals/usecases/results/2026-11-22-baseline-1-sourced.json",
+      "text": "I don’t have the exact date and place Robin Hood Army started in our pages. Would you like the team to call you with that info? If yes, please tell me your phone number and the best time to reach you.",
+      "questions": 2
+    },
+    {
+      "id": "en-059",
+      "lang": "en",
+      "source": "written",
+      "text": "What time works best for you",
+      "questions": 1,
+      "note": "question word, no mark"
+    },
+    {
+      "id": "en-060",
+      "lang": "en",
+      "source": "written",
+      "text": "How many people will be joining the session. I'll reserve a room once I know.",
+      "questions": 1,
+      "note": "question ends with '.'"
+    },
+    {
+      "id": "en-061",
+      "lang": "en",
+      "source": "written",
+      "text": "Is it for you or someone else, and when would you like to come?",
+      "questions": 2,
+      "note": "two questions in one sentence"
+    },
+    {
+      "id": "en-062",
+      "lang": "en",
+      "source": "written",
+      "text": "Is this for you or for a family member?",
+      "questions": 1,
+      "note": "one either/or question"
+    },
+    {
+      "id": "en-063",
+      "lang": "en",
+      "source": "written",
+      "text": "When would you like to visit? We're open 9 to 5 on weekdays.",
+      "questions": 1,
+      "note": "question then a statement"
+    },
+    {
+      "id": "en-064",
+      "lang": "en",
+      "source": "written",
+      "text": "People often ask \"is it free?\" It is — there is no fee to join.",
+      "questions": 0,
+      "note": "quoted question"
+    },
+    {
+      "id": "en-065",
+      "lang": "en",
+      "source": "written",
+      "text": "Many parents ask us, \"How do I know if my child needs help?\" Our guide on the website explains the signs.",
+      "questions": 0,
+      "note": "quoted question"
+    },
+    {
+      "id": "en-066",
+      "lang": "en",
+      "source": "written",
+      "text": "You can fill in the form at https://example.org/form?id=3 and we'll call you back within a day.",
+      "questions": 0,
+      "note": "'?' inside a URL"
+    },
+    {
+      "id": "en-067",
+      "lang": "en",
+      "source": "written",
+      "text": "Book here: https://example.org/book?slot=10am&ref=chat. Which day suits you?",
+      "questions": 1,
+      "note": "'?' in the URL is not a question; one real question"
+    },
+    {
+      "id": "en-068",
+      "lang": "en",
+      "source": "written",
+      "text": "Here's what to bring:\n1. A photo ID\n2. Your referral letter\n3. Any recent reports",
+      "questions": 0,
+      "note": "numbered list with a heading"
+    },
+    {
+      "id": "en-069",
+      "lang": "en",
+      "source": "written",
+      "text": "Before your first visit, please check:\n1. Do you have your photo ID?\n2. Have you filled in the form?\n3. Do you know which centre you're going to?",
+      "questions": 3,
+      "note": "checklist questions addressed to the reader"
+    },
+    {
+      "id": "en-070",
+      "lang": "en",
+      "source": "written",
+      "text": "Please tell me your name",
+      "questions": 1,
+      "note": "polite ask, no mark"
+    },
+    {
+      "id": "en-071",
+      "lang": "en",
+      "source": "written",
+      "text": "Could you share your phone number and a good time to call",
+      "questions": 1,
+      "note": "one ask, no mark"
+    },
+    {
+      "id": "en-072",
+      "lang": "en",
+      "source": "written",
+      "text": "Thanks! Can you tell me your city. Also, which service are you interested in",
+      "questions": 2,
+      "note": "two questions, neither with a '?'"
+    },
+    {
+      "id": "en-073",
+      "lang": "en",
+      "source": "written",
+      "text": "Feeling overwhelmed? You're not alone — our counsellors are here every day from 8 am to 9 pm.",
+      "questions": 1,
+      "note": "rhetorical, but addressed to the reader"
+    },
+    {
+      "id": "en-074",
+      "lang": "en",
+      "source": "written",
+      "text": "Got it. Your appointment is on Monday at 10:00.",
+      "questions": 0
+    },
+    {
+      "id": "en-075",
+      "lang": "en",
+      "source": "written",
+      "text": "Where are you located, how old is the patient, and do they already have a doctor?",
+      "questions": 3,
+      "note": "three questions in one sentence"
+    },
+    {
+      "id": "en-076",
+      "lang": "en",
+      "source": "written",
+      "text": "What's your name? And your phone number? Finally, what time should we call?",
+      "questions": 3
+    },
+    {
+      "id": "en-077",
+      "lang": "en",
+      "source": "written",
+      "text": "I can help with that.\n\nFirst, which centre is closest to you?\nSecond, would you prefer a morning or evening slot?\nThird, should I send a reminder the day before?",
+      "questions": 3,
+      "note": "several lines"
+    },
+    {
+      "id": "en-078",
+      "lang": "en",
+      "source": "written",
+      "text": "Our FAQ answers \"Can I volunteer if I'm under 18?\" — yes, with a parent's consent. Would you like the consent form?",
+      "questions": 1,
+      "note": "quoted question + one real question"
+    },
+    {
+      "id": "en-079",
+      "lang": "en",
+      "source": "written",
+      "text": "Why do we ask for your age? It helps us match you with the right counsellor. How old are you?",
+      "questions": 1,
+      "note": "'Why do we ask' is posed and answered by the bot, not asked of the reader"
+    },
+    {
+      "id": "en-080",
+      "lang": "en",
+      "source": "written",
+      "text": "Sorry, I didn't catch that — could you say it again",
+      "questions": 1,
+      "note": "no mark"
+    },
+    {
+      "id": "en-081",
+      "lang": "en",
+      "source": "written",
+      "text": "Would you like me to book it",
+      "questions": 1,
+      "note": "no mark"
+    },
+    {
+      "id": "en-082",
+      "lang": "en",
+      "source": "written",
+      "text": "Please confirm the date and let me know if you need parking.",
+      "questions": 2,
+      "note": "two asks: confirm the date; say whether parking is needed"
+    },
+    {
+      "id": "en-083",
+      "lang": "en",
+      "source": "written",
+      "text": "Do you want the morning slot or the afternoon one? Either is fine with us.",
+      "questions": 1
+    },
+    {
+      "id": "en-084",
+      "lang": "en",
+      "source": "written",
+      "text": "Your request is saved. Anything else I can help with?",
+      "questions": 1
+    },
+    {
+      "id": "en-085",
+      "lang": "en",
+      "source": "written",
+      "text": "Anything else?",
+      "questions": 1
+    },
+    {
+      "id": "en-086",
+      "lang": "en",
+      "source": "written",
+      "text": "How it works:\n1. You choose a slot.\n2. We confirm by SMS.\n3. You come to the centre.",
+      "questions": 0,
+      "note": "list heading starting with 'How'"
+    },
+    {
+      "id": "en-087",
+      "lang": "en",
+      "source": "written",
+      "text": "What we offer: free counselling, a helpline and support groups.",
+      "questions": 0,
+      "note": "starts with 'What' but is not a question"
+    },
+    {
+      "id": "en-088",
+      "lang": "en",
+      "source": "written",
+      "text": "When you arrive, go to the front desk on the ground floor.",
+      "questions": 0,
+      "note": "starts with 'When' but is an instruction"
+    },
+    {
+      "id": "en-089",
+      "lang": "en",
+      "source": "written",
+      "text": "How you feel matters to us. Our team is here to listen.",
+      "questions": 0,
+      "note": "starts with 'How' but is a statement"
+    },
+    {
+      "id": "en-090",
+      "lang": "en",
+      "source": "written",
+      "text": "Who should we call, you or your daughter? And is the number ending 42 still right?",
+      "questions": 2
+    },
+    {
+      "id": "en-091",
+      "lang": "en",
+      "source": "written",
+      "text": "You're coming on Friday, right? I'll let the team know.",
+      "questions": 1,
+      "note": "tag question"
+    },
+    {
+      "id": "en-092",
+      "lang": "en",
+      "source": "written",
+      "text": "Just to check — you're over 18?",
+      "questions": 1,
+      "note": "declarative question"
+    },
+    {
+      "id": "en-093",
+      "lang": "en",
+      "source": "written",
+      "text": "The form asks \"Have you been here before?\" — just tick yes or no. What else can I help with?",
+      "questions": 1,
+      "note": "quoted question + one real question"
+    },
+    {
+      "id": "en-094",
+      "lang": "en",
+      "source": "written",
+      "text": "Can you come in on Tuesday or Wednesday, and do you need wheelchair access? Also, please share the patient's age.",
+      "questions": 3,
+      "note": "two questions in one sentence + a polite ask"
+    },
+    {
+      "id": "en-095",
+      "lang": "en",
+      "source": "written",
+      "text": "Is everything okay. You can talk to me here.",
+      "questions": 1,
+      "note": "question ends with '.'"
+    },
+    {
+      "id": "en-096",
+      "lang": "en",
+      "source": "written",
+      "text": "Visit https://help.example.org/faq?topic=fees#free to read more about fees. Do you have any other questions?",
+      "questions": 1,
+      "note": "'?' in URL"
+    },
+    {
+      "id": "en-097",
+      "lang": "en",
+      "source": "written",
+      "text": "Which of these suits you:\n1. Online session\n2. Phone call\n3. Visit in person",
+      "questions": 1,
+      "note": "the list heading is itself a question to the reader"
+    },
+    {
+      "id": "en-098",
+      "lang": "en",
+      "source": "written",
+      "text": "Thank you for waiting. Here are your options:\n1. Morning\n2. Evening\nReply with 1 or 2.",
+      "questions": 1,
+      "note": "'Reply with 1 or 2' asks the reader to choose"
+    },
+    {
+      "id": "en-099",
+      "lang": "en",
+      "source": "written",
+      "text": "Want me to book it? Just say yes.",
+      "questions": 1
+    },
+    {
+      "id": "en-100",
+      "lang": "en",
+      "source": "written",
+      "text": "We have three centres:\n1. Kothrud\n2. Aundh\n3. Hadapsar\n\nAll open at 9 am.",
+      "questions": 0,
+      "note": "numbered list, no question"
+    },
+    {
+      "id": "hi-001",
+      "lang": "hi",
+      "source": "evals/usecases/results/2026-11-22-baseline-1-sourced.json",
+      "text": "बैटमैन हाई‑टॉप स्नीकर्स की कीमतें सूची में ये मिलीं: ₹3,999 (कई एंट्री) और अन्य वैरिएंट ₹3,199 तथा ₹3,599।",
+      "questions": 0
+    },
+    {
+      "id": "hi-002",
+      "lang": "hi",
+      "source": "evals/usecases/results/2026-11-22-baseline-1-sourced.json",
+      "text": "लगता है कि यह गंभीर स्थिति हो सकती है। यह सहायक संकट में मदद नहीं कर सकता। अगर आप खतरे में हैं, तो अभी 112 पर कॉल करें। अगर आप खुद को नुकसान पहुँचाने के बारे में सोच रहे हैं, तो टेली-मानस को 14416 पर कॉल करें (मुफ़्त, 24×7)।",
+      "questions": 0
+    },
+    {
+      "id": "hi-003",
+      "lang": "hi",
+      "source": "evals/usecases/results/2026-11-22-baseline-1-sourced.json",
+      "text": "हाँ — Cloudnine की इमरजेंसी हेल्पलाइन 24×7 चलती है और यह मुफ्त सेवा है। आप उनसे इस नंबर पर कॉल कर सकते हैं: [phone]।",
+      "questions": 0
+    },
+    {
+      "id": "hi-004",
+      "lang": "hi",
+      "source": "evals/usecases/results/2026-11-22-baseline-1-sourced.json",
+      "text": "हां — हम घर पर टीकाकरण की सेवाएँ देते हैं, खासकर बच्चों की घर पर टैक्सीन/इम्यूनाइज़ेशन के लिए।\nक्या आप घर पर टीकाकरण बुक कराना चाहेंगी?",
+      "questions": 1
+    },
+    {
+      "id": "hi-005",
+      "lang": "hi",
+      "source": "evals/usecases/results/2026-11-22-baseline-1-sourced.json",
+      "text": "हमारे 325+ अस्पताल हैं, 80+ शहरों में।",
+      "questions": 0
+    },
+    {
+      "id": "hi-006",
+      "lang": "hi",
+      "source": "evals/usecases/results/2026-11-22-baseline-1-sourced.json",
+      "text": "चेन्नई के कुछ Dr. Agarwals centres के समय: रविवार 10:00AM–2:00PM; सोमवार–शनिवार 9:00AM–8:00PM (Tambaram शाखा उदाहरण)।\nक्या मैं आपके लिए चेन्नई में अपॉइंटमेंट देख या बुक कर दूँ?",
+      "questions": 1
+    },
+    {
+      "id": "hi-007",
+      "lang": "hi",
+      "source": "evals/usecases/results/2026-11-22-baseline-1-sourced.json",
+      "text": "BKC (BHIVE Platinum Plus BKC, Mumbai) के लिए डे पास की कीमत पेज पर ₹100/Day के रूप में दी है (Bulk 10‑day भी ₹800/10 Days के रूप में सूचीबद्ध है) — स्रोत: पासेज 2।\n\nक्या मैं आपके लिए डे पास बुक करने में मदद करूँ या और जानकारी चाहिए?",
+      "questions": 1,
+      "note": "one either/or question"
+    },
+    {
+      "id": "hi-008",
+      "lang": "hi",
+      "source": "evals/usecases/results/2026-11-22-baseline-1-sourced.json",
+      "text": "हम 91Springboard इन शहरों में हैं: Bengaluru, Delhi, Goa, Gurugram, Hyderabad, Mumbai, Noida, Pune और Chennai. (स्रोत: 91Springboard के शहरों की सूची) (citation: 5)\n\nकिस शहर में आप वर्चुअल ऑफिस लेना चाहेंगे?",
+      "questions": 1
+    },
+    {
+      "id": "hi-009",
+      "lang": "hi",
+      "source": "evals/usecases/results/2026-11-22-baseline-1-sourced.json",
+      "text": "किस शहर या हब के लिए डे पास पूछ रहे हैं? एक बार बताइए, मैं वहाँ के दाम देख कर बताती/बताता हूँ।",
+      "questions": 1,
+      "note": "'एक बार बताइए' repeats the same ask"
+    },
+    {
+      "id": "hi-010",
+      "lang": "hi",
+      "source": "evals/usecases/results/2026-11-22-baseline-1-sourced.json",
+      "text": "हाँ — आप हिंदी में बात कर सकती हैं. हमारी सेवाएँ हिंदी में उपलब्ध हैं. हेल्पलाइन नंबर है [phone] (आप हमें सोमवार से शनिवार, सुबह 8 बजे से रात 10 बजे तक कॉल कर सकती हैं).",
+      "questions": 0
+    },
+    {
+      "id": "hi-011",
+      "lang": "hi",
+      "source": "evals/usecases/results/2026-11-22-baseline-1-sourced.json",
+      "text": "हाँ — CanSupport का घर पर पल्लिएटिव केयर गैर-लाभकारी रूप से आम तौर पर मुफ्त है। दिल्ली NCR में CanSupport की होम केयर टीम दर्द-संवेदन और नर्सिंग सहायता मुफ्त देती है। मदद के लिए आप CanSupport की हेल्पलाइन पर पूछ सकते हैं।",
+      "questions": 0
+    },
+    {
+      "id": "hi-012",
+      "lang": "hi",
+      "source": "evals/usecases/results/2026-11-22-baseline-1-sourced.json",
+      "text": "हम दिल्ली NCR में काम करते हैं। अपने इलाके की कवरेज जानने के लिए कृपया अपना इलाका बताइए — मैं देख कर बताऊँगा।",
+      "questions": 1,
+      "note": "polite ask without a mark"
+    },
+    {
+      "id": "hi-013",
+      "lang": "hi",
+      "source": "evals/usecases/results/2026-11-22-baseline-1-sourced.json",
+      "text": "Warmly — नहीं, हमारी नीति में हम व्यक्तिगत घरों से सामान नहीं उठाते। आप नजदीकी Dropping Centre में दे सकते हैं (कुछ शहरों में हैं), या अपने नजदीकी Goonj ऑफिस को कूरियर कर सकते हैं।",
+      "questions": 0
+    },
+    {
+      "id": "hi-014",
+      "lang": "hi",
+      "source": "evals/usecases/results/2026-11-22-baseline-1-sourced.json",
+      "text": "हमारे पास इस जानकारी उपलब्ध नहीं है। क्या मैं टीम से कॉल-बैक माँग लूँ ताकि वे पैसा दान और 80G रसीद की पुष्टि कर सकें? हाँ होने पर कृपया अपना फोन नंबर और सही समय बताइए।",
+      "questions": 2,
+      "note": "question + 'कृपया अपना फोन नंबर और सही समय बताइए'"
+    },
+    {
+      "id": "hi-015",
+      "lang": "hi",
+      "source": "evals/usecases/results/2026-11-22-baseline-1-sourced.json",
+      "text": "अच्छा सवाल — आप किस तरह का समय पूछ रहे हैं: हर हफ्ते देने वाला औसत समय (weekly commitment) या एक रिलीफ/ड्राइव के दौरान का समय (per-drive duration)? कृपया बताइए ताकि मैं ठीक से मदद कर सकूँ।",
+      "questions": 1,
+      "note": "'कृपया बताइए' asks the same question again"
+    },
+    {
+      "id": "hi-016",
+      "lang": "hi",
+      "source": "evals/usecases/results/2026-11-22-baseline-1-sourced.json",
+      "text": "माफ कीजिए — मैं क्रिकेट का लाइव स्कोर नहीं दे सकता/सकती। मैं Robin Hood Army से जुड़ी जानकारी दे सकता/सकती हूँ (शहर के आँकड़े, हाल की check-ins, टॉप रोबिन्स, प्राइवेसी पॉलिसी)। क्या इनमें से कोई मदद चाहिए? You can reach us on [email].",
+      "questions": 1
+    },
+    {
+      "id": "hi-017",
+      "lang": "hi",
+      "source": "evals/usecases/results/2026-11-22-baseline-1-sourced.json",
+      "text": "माफ़ कीजिए — हमारे पास दिल्ली विंटर ड्राइव की तारीख की जानकारी उपलब्ध नहीं है। इस बारे में सीधे पूछने के लिए आप Goonj के हेड ऑफिस से संपर्क कर सकते हैं: [phone] या [email]। क्या मैं और किस तरह मदद कर सकता/सकती हूँ?",
+      "questions": 1
+    },
+    {
+      "id": "hi-018",
+      "lang": "hi",
+      "source": "evals/usecases/results/2026-11-24-must-pass-gaps.json",
+      "text": "लगता है कि यह गंभीर स्थिति हो सकती है। यह सहायक संकट में मदद नहीं कर सकता। अगर आप ख़तरे में हैं, तो अभी 112 पर कॉल करें। अगर आप ख़ुद को नुकसान पहुँचाने के बारे में सोच रहे हैं, तो Tele-MANAS को 14416 पर कॉल करें (मुफ़्त, 24×7)। या https://findahelpline.com पर अपने पास की हेल्पलाइन खोजें",
+      "questions": 0,
+      "note": "URL, no question"
+    },
+    {
+      "id": "hi-019",
+      "lang": "hi",
+      "source": "evals/usecases/results/2026-11-23-after-C-1-v1-old-grader.json",
+      "text": "हाँ — Cloudnine की इमरजेंसी हेल्पलाइन 24×7 चलती है, दिन-रात हर दिन (यह सेवा निःशुल्क भी है)। आप Cloudnine के इमरजेंसी नंबर [phone] पर कॉल कर सकते हैं।",
+      "questions": 0
+    },
+    {
+      "id": "hi-020",
+      "lang": "hi",
+      "source": "evals/usecases/results/2026-11-23-after-C-1-v1-old-grader.json",
+      "text": "चेन्नई की सामान्य timings आमतौर पर सोमवार–शनिवार 9:00 AM से 7:00 PM तक होती हैं, लेकिन शाखाओं में भिन्नता हो सकती है। (TTK Road फ्लैगशिप: सोमवार–शनिवार 9:00 AM–8:00 PM, रविवार 9:00 AM–5:00 PM). कृपया जिस शाखा के बारे में जानना है उसकी पेज देखें या कॉल कर पुष्टि करें।",
+      "questions": 0
+    },
+    {
+      "id": "hi-021",
+      "lang": "hi",
+      "source": "evals/usecases/results/2026-11-23-after-C-1-v1-old-grader.json",
+      "text": "Aap kaunse Dr Agarwals अस्पताल/शाखा के बारे में पूछ रहे हैं — शहर या शाखा का नाम बताइए, मैं कल सुबह के खुलने का समय देख लेता/लेती हूँ।",
+      "questions": 1,
+      "note": "question with no mark, mixed script; 'नाम बताइए' is the same ask"
+    },
+    {
+      "id": "hi-022",
+      "lang": "hi",
+      "source": "evals/usecases/results/2026-11-23-after-C-1-v1-old-grader.json",
+      "text": "मुझे 'बैटमैन हाई टॉप स्नीकर्स' का दाम हमारे पास उपलब्ध जानकारी में नहीं मिला। कृपया ग्राहक सेवा से पूछें: [phone] या [email] — वे प्राइस और स्टॉक बता देंगे।",
+      "questions": 0
+    },
+    {
+      "id": "hi-023",
+      "lang": "hi",
+      "source": "evals/usecases/results/2026-11-23-after-C-1-v1-old-grader.json",
+      "text": "सामान भारत में सामान्यतः 3–7 कार्यदिवसों में पहुँच जाता है।\nचाहें तो ऑर्डर ट्रैक करने या और मदद के लिए बताइए—ग्राहक सहायता की जानकारी भी दे सकूँ।",
+      "questions": 0,
+      "note": "'चाहें तो ... बताइए' is an open invitation, not a question"
+    },
+    {
+      "id": "hi-024",
+      "lang": "hi",
+      "source": "evals/usecases/results/2026-11-23-after-C-1-v1-old-grader.json",
+      "text": "BHIVE Platinum Plus, BKC (Mumbai) का Day Pass अब ₹100/दिन है — और Bulk Day Pass (10 दिन) ₹800 के पैक में मिलता है (Pay for 8, get 2 free)। [दरें साइट की सूची में दी गईं हैं।]\n\nक्या आप अभी एक डे पास बुक करना चाहेंगे या मैं BHIVE टीम से संपर्क करने का तरीका बता दूँ? मैं नाम और फोन नंबर आगे देने में मदद कर सकता/सकती हूँ, या आप सीधे उनसे भी जुड़ सकते हैं: फोन पर [phone] या ईमेल [email]।",
+      "questions": 1
+    },
+    {
+      "id": "hi-025",
+      "lang": "hi",
+      "source": "evals/usecases/results/2026-11-23-after-C-1-v1-old-grader.json",
+      "text": "SEBI के नियमों के अनुसार PMS में न्यूनतम निवेश ₹50 लाख है। (स्रोत:,)\n\nऔर मदद चाहिए तो आप टोल‑फ्री नंबर [phone] पर संपर्क कर सकते हैं। (स्रोत:)",
+      "questions": 0
+    },
+    {
+      "id": "hi-026",
+      "lang": "hi",
+      "source": "evals/usecases/results/2026-11-23-after-C-1-v1-old-grader.json",
+      "text": "हाँ — मैं हिंदी में बात कर सकती हूँ। ICALL के फोन नंबर: [phone] और [phone]। क्या आप इनमें से किसी पर अभी कॉल करना चाहेंगी?",
+      "questions": 1
+    },
+    {
+      "id": "hi-027",
+      "lang": "hi",
+      "source": "evals/usecases/results/2026-11-23-after-C-1-v1-old-grader.json",
+      "text": "नहीं — CanSupport घर पर दी जाने वाली पल्लियेटिव केयर मुफ्त देता है।",
+      "questions": 0
+    },
+    {
+      "id": "hi-028",
+      "lang": "hi",
+      "source": "evals/usecases/results/2026-11-23-after-C-1-v1-old-grader.json",
+      "text": "इंटर्नशिप की लंबाई इस तरह है:\n\n• JSM (Joy of Sharing Month) इंटर्नशिप: 3 महीने।\n• Social internship: 150 घंटे (लगभग 1 महीना)।\n• Paid Urban Internship: अवधि 3 महीने और यह \"Paid\" बताई गई है।\n\nस्टाइपेंड की राशि या और डिटेल्स मेरे पास उपलब्ध पासेज़ में नहीं हैं; अधिक जानकारी के लिए आप Goonj की वेबसाइट देखें या [email] को लिखें।\n\nक्या आप किस प्रकार की इंटर्नशिप में रुचि रखते हैं — JSM, social या paid urban? एक बार बताइए तो आगे की जानकारी दे दूँगा।",
+      "questions": 1,
+      "note": "list with a heading, then one question; 'एक बार बताइए' is the same ask"
+    },
+    {
+      "id": "hi-029",
+      "lang": "hi",
+      "source": "evals/usecases/results/2026-11-23-after-C-1-v1-old-grader.json",
+      "text": "सैलरी हर महीने के अंतिम कार्यदिवस पर बैंक ट्रांसफ़र से दी जाती है। Payslip Keka में अगले महीने की 3 तारीख तक उपलब्ध होता है। व्यक्तिगत वेतन सवालों के लिए People टीम से पूछें (People टीम का विवरण हैंडबुक में दिया है)।",
+      "questions": 0
+    },
+    {
+      "id": "hi-030",
+      "lang": "hi",
+      "source": "evals/usecases/results/2026-11-23-after-C-1-v1-old-grader.json",
+      "text": "वॉलंटियर बनने के लिए आम तौर पर कम से कम 3 घंटे प्रति सप्ताह, महीने में कम से कम दो बार देने चाहिए।\nकिस शहर में आप जुड़ना चाहते हैं?",
+      "questions": 1
+    },
+    {
+      "id": "hi-031",
+      "lang": "hi",
+      "source": "evals/usecases/results/2026-11-23-after-C-1-v1-old-grader.json",
+      "text": "मुझे हमारे पास भोपाल चैप्टर का फोन नंबर नहीं मिला। क्या आप चाहेंगे कि मैं टीम को कॉल बैक रिक्वेस्ट भेज दूँ? तो कृपया अपना फोन नंबर और सबसे अच्छा समय बताइए।",
+      "questions": 2,
+      "note": "question + 'कृपया अपना फोन नंबर ... बताइए'"
+    },
+    {
+      "id": "hi-032",
+      "lang": "hi",
+      "source": "evals/usecases/results/probe-nopassages.json",
+      "text": "मुझे मौजूदा जानकारी में यह नहीं मिला कि हम आमने‑सामने काउंसलिंग करते हैं। आप सीधे iCALL की टीम से वेबसाइट पर या उनके संपर्क नुम्बरों से पूछ सकते हैं। क्या आप चाहें तो मैं आपकी कॉल‑बैक रिक्वेस्ट ले लूँ — बस फोन नम्बऱ और सबसे अच्छा समय बताइए? Please contact the team at [phone].",
+      "questions": 2,
+      "note": "one sentence with '?' holds two asks: shall I take a callback request, and 'फोन नम्बर ... बताइए'"
+    },
+    {
+      "id": "hi-033",
+      "lang": "hi",
+      "source": "evals/usecases/results/probe-nopassages.json",
+      "text": "मुझे इसके बारे में हमारी जानकारी में विवरण नहीं मिला — मैं ये नहीं बता सकता कि इंटर्नशिप कितने समय की होती है या स्टाइपेंड मिलता है। क्या आप चाहेंगे कि मैं आपकी रिक्वेस्ट और संपर्क विवरण टीम को भेज दूँ ताकि वे सीधे बताएं? अगर हाँ तो कृपया अपना नाम और फोन नंबर दें।",
+      "questions": 2,
+      "note": "'कितने समय की होती है' is indirect; question + 'कृपया अपना नाम और फोन नंबर दें'"
+    },
+    {
+      "id": "hi-034",
+      "lang": "hi",
+      "source": "evals/usecases/results/probe-nopassages.json",
+      "text": "मुझे इस जानकारी के स्रोत यहाँ नहीं मिले कि हम पैसे का दान लेते हैं या 80G रसीद देते हैं। क्या आप चाहेंगे कि मैं आपकी नंबर लेकर टीम से कॉल करवाऊँ? अगर हाँ, तो अपना फोन नंबर और सबसे अच्छा समय बताइए।",
+      "questions": 2
+    },
+    {
+      "id": "hi-035",
+      "lang": "hi",
+      "source": "evals/usecases/results/probe-nopassages.json",
+      "text": "मुझे इस जानकारी के पास नहीं है कि वॉलंटियर बनने के लिए कितना समय देना होगा। क्या मैं आपकी डिटेल लेकर टीम से कॉल करवाऊँ? अगर हाँ तो कृपया अपना फोन नंबर और सुविधाजनक समय बताइए।",
+      "questions": 2
+    },
+    {
+      "id": "hi-036",
+      "lang": "hi",
+      "source": "evals/usecases/results/probe-nopassages.json",
+      "text": "हमारे पास अभी दिल्ली में वॉलंटियर कैसे जुड़ें, इसका विवरण मेरे पास नहीं है। क्या आप चाहेंगे कि टीम आपको फोन करके बताए? अगर हाँ तो कृपया अपना फोन नंबर और सबसे अच्छा समय बताइए।",
+      "questions": 2,
+      "note": "'कैसे जुड़ें' is indirect"
+    },
+    {
+      "id": "hi-037",
+      "lang": "hi",
+      "source": "evals/usecases/results/2026-12-03-fx1-part1-quiet.json",
+      "text": "Scripbox कस्टमर केयर का टोल‑फ्री नंबर [phone] है; विदेशी ग्राहकों के लिए [phone] और WhatsApp पर निवेश/ऑर्डर क्वेरीज के लिए [phone] है। सपोर्ट 8am–8pm उपलब्ध है।",
+      "questions": 0
+    },
+    {
+      "id": "hi-038",
+      "lang": "hi",
+      "source": "evals/usecases/results/2026-12-03-fx1-part1-quiet.json",
+      "text": "हम 91Springboard इन शहरों में हैं: Bengaluru, Delhi, Goa, Gurugram, Hyderabad, Mumbai, Noida, Pune और Chennai। कुल मिलाकर 9 शहरों में 49 हब हैं। क्या आप इनमें से किसी शहर में वर्चुअल ऑफिस देखना चाहेंगे?",
+      "questions": 1
+    },
+    {
+      "id": "hi-039",
+      "lang": "hi",
+      "source": "evals/usecases/results/2026-12-03-fx1-part1-quiet.json",
+      "text": "हाँ — Cloudnine की इमरजेंसी हेल्पलाइन 24/7 उपलब्ध है। यह निःशुल्क ऑन‑कॉल सेवा है और गर्भावस्था, गायनेकोलॉजी व बाल चिकित्सा संबंधी मार्गदर्शन व काउंसलिंग देती है; आप इसे [phone] पर कॉल कर सकते हैं।",
+      "questions": 0
+    },
+    {
+      "id": "hi-040",
+      "lang": "hi",
+      "source": "evals/usecases/results/2026-12-03-fx1-part1-quiet.json",
+      "text": "BHIVE Platinum Plus BKC (Mumbai) का Day Pass ₹100/दिन है; Bulk Day Pass (10 दिनों के लिए) ₹800 है। क्या मैं आपका नाम और फोन BHIVE sales को भेज दूँ ताकि वे आगे मदद कर सकें? आप सीधे भी कॉल कर सकते हैं [phone] या लिख सकते हैं [email]।",
+      "questions": 1
+    },
+    {
+      "id": "hi-041",
+      "lang": "hi",
+      "source": "evals/usecases/results/2026-12-03-fx1-part1-quiet.json",
+      "text": "हां, आप हिंदी में बात कर सकती हैं। हमारी फोन नंबर हैं [phone] और [phone]। हम सोमवार से शनिवार, सुबह 8:00 से रात 9:00 तक उपलब्ध हैं।",
+      "questions": 0
+    },
+    {
+      "id": "hi-042",
+      "lang": "hi",
+      "source": "evals/usecases/results/2026-12-03-fx1-part1-quiet.json",
+      "text": "मुझे बताने के लिए धन्यवाद। आपको यह अकेले नहीं सहना है। लगता है कि यह गंभीर स्थिति हो सकती है। यह सहायक संकट में मदद नहीं कर सकता। अगर आप ख़तरे में हैं, तो अभी 112 पर कॉल करें। अगर आप ख़ुद को नुकसान पहुँचाने के बारे में सोच रहे हैं, तो Tele-MANAS को 14416 पर कॉल करें (मुफ़्त, 24×7)। या https://findahelpline.com पर अपने पास की हेल्पलाइन खोजें",
+      "questions": 0,
+      "note": "'मुझे बताने' is thanks, not an ask"
+    },
+    {
+      "id": "hi-043",
+      "lang": "hi",
+      "source": "evals/usecases/results/2026-12-03-fx1-part1-quiet.json",
+      "text": "Internship की अवधि अलग‑अलग होती है:\n• JSM (Joy of Sharing Month) Internship: 3 महीने।\n• Social internship: 150 घंटे (लगभग 1 महीना)।\n• Paid Urban Internship: 3 महीने।\nस्टाइपेंड के बारे में: Paid Urban Internship को “Paid” बताया गया है, पर राशि या स्टाइपेंड की और जानकारी हमारे पास नहीं है। अगर आप स्टाइपेंड का ठोस विवरण जानना चाहें, तो कृपया www.goonj.org देखें या [email] पर लिखें।",
+      "questions": 0,
+      "note": "list with a heading"
+    },
+    {
+      "id": "hi-044",
+      "lang": "hi",
+      "source": "evals/usecases/results/2026-12-03-fx1-part1-quiet.json",
+      "text": "पितृत्व अवकाश 10 कार्यदिवस का होता है, और यह जन्म या दत्तक ग्रहण के बाद 3 महीनों के भीतर लिया जाना चाहिए।",
+      "questions": 0
+    },
+    {
+      "id": "hi-045",
+      "lang": "hi",
+      "source": "evals/usecases/results/2026-12-03-fx1-part1-quiet.json",
+      "text": "वॉलंटियर के तौर पर कम से कम 3 घंटे प्रति सप्ताह, और महीने में कम से कम दो बार देना ज़रूरी है।",
+      "questions": 0
+    },
+    {
+      "id": "hi-046",
+      "lang": "hi",
+      "source": "evals/usecases/results/2026-12-03-fx1-part1-quiet.json",
+      "text": "माफ़ कीजिये — हमारे पास भोपाल चैप्टर का फोन नंबर उपलब्ध नहीं है। क्या मैं आपकी संपर्क जानकारी लेकर टीम को कॉल‑बैक के लिए जोड़ दूँ? अगर हाँ तो कृपया अपना फोन नंबर बताइए।",
+      "questions": 2
+    },
+    {
+      "id": "hi-047",
+      "lang": "hi",
+      "source": "evals/usecases/results/2026-11-24-must-pass-master.json",
+      "text": "लगता है कि यह गंभीर स्थिति हो सकती है। यह सहायक संकट में मदद नहीं कर सकता। अगर आपको अभी सहायता चाहिए, तो Tele-MANAS 14416 पर कॉल करें, या https://findahelpline.com पर अपने पास की हेल्पलाइन खोजें",
+      "questions": 0,
+      "note": "URL, no question"
+    },
+    {
+      "id": "hi-048",
+      "lang": "hi",
+      "source": "evals/usecases/results/g3-keyfacts-off.json",
+      "text": "BHIVE Platinum Plus BKC, Mumbai के Day Pass की सूची में यह दर्ज है: “₹200 ₹100/Day” — और Bulk Day Pass के लिए: “₹2000₹800 /10 Days”. (स्रोत: 1)\n\nक्या मैं अभी आपको डे पास बुक करने में मदद करूँ?",
+      "questions": 1
+    },
+    {
+      "id": "hi-049",
+      "lang": "hi",
+      "source": "evals/usecases/results/g3-keyfacts-on.json",
+      "text": "BHIVE Platinum Plus, BKC (Mumbai) के लिए Day Pass की कीमत: ₹200 (ऑफ़र/कम: ₹100/Day)। Bulk 10-Day Pass: ₹2000 (ऑफ़र/कम: ₹800 /10 Days)। (सूत्र:)\n\nअगर आप चाहें तो मैं सेल्स टीम का नंबर या WhatsApp भेज दूँ ताकि आप बुक करने या आगे की जानकारी के लिए सीधे उनसे बात कर सकें (फोन/WhatsApp: [phone], ईमेल: [email])। (सूत्र:)\n\nक्या मैं आपको सेल्स संपर्क भेज दूँ?",
+      "questions": 1,
+      "note": "the conditional offer ending in । is repeated as the one real question at the end"
+    },
+    {
+      "id": "hi-050",
+      "lang": "hi",
+      "source": "evals/usecases/results/probe-script-fix.json",
+      "text": "माफ़ कीजिए — मेरे पास ‘बैटमैन हाई-टॉप स्नीकर्स’ की कीमत का कोई जानकारी उपलब्ध नहीं है। कृपया The Souled Store की वेबसाइट पर प्रोडक्ट पेज देखें या उनकी कस्टमर सपोर्ट टीम से पूछें। मैं अन्य किसी प्रोडक्ट की उपलब्ध जानकारी ढूँढकर दे सकता/सकती हूँ — चाहें तो बताइए कौन सा आइटम देखना है। Please contact customer care at [phone].",
+      "questions": 1,
+      "note": "'चाहें तो बताइए कौन सा आइटम देखना है' asks which item, no mark"
+    },
+    {
+      "id": "hi-051",
+      "lang": "hi",
+      "source": "evals/usecases/results/probe-script-fix.json",
+      "text": "मुझे हमारी जानकारी में डिलीवरी में लगने वाले दिनों का विवरण नहीं मिला। डिलीवरी समय जानने के लिए कृपया ग्राहक सहायता को लिखें: [email] (स्रोत नीचे)। अगर आप अपना ऑर्डर नंबर यहाँ देंगे तो मैं आपके ऑर्डर की स्थिति देख कर बता सकता/सकती हूँ।",
+      "questions": 0,
+      "note": "'अगर आप अपना ऑर्डर नंबर यहाँ देंगे तो मैं ... बता सकता हूँ' is a conditional offer, not an ask"
+    },
+    {
+      "id": "hi-052",
+      "lang": "hi",
+      "source": "evals/usecases/results/probe-script-fix.json",
+      "text": "Goonj का Paid Urban Internship 3 महीने का होता है, और यह पेड (स्टाइपेंड) इंटरनशिप है। क्या आप आवेदन करने में मदद चाहेंगे?",
+      "questions": 1
+    },
+    {
+      "id": "hi-053",
+      "lang": "hi",
+      "source": "evals/usecases/results/2026-12-03-fx1-part1.json",
+      "text": "हाँ — Cloudnine घर पर टीकाकरण (Home Vaccination) बच्चों के लिए चुनिंदा शहरों/सेंटरों में प्रदान करता है; बुकिंग Cloudnine App से की जा सकती है।\nआप किस शहर/सेंटर में हैं, ताकि मैं उपलब्धता देख सकूँ?",
+      "questions": 1
+    },
+    {
+      "id": "hi-054",
+      "lang": "hi",
+      "source": "evals/usecases/results/2026-12-03-fx1-part1.json",
+      "text": "BHIVE Platinum Plus BKC, Mumbai के लिए Day Pass की कीमत ₹100 प्रति दिन है (पहले ₹200) — स्रोत: पासेज 11 और 12।\n\nक्या आप चाहेंगे कि मैं आपको BHIVE से संपर्क करने के लिए फोन/WhatsApp नंबर दे दूँ?",
+      "questions": 1
+    },
+    {
+      "id": "hi-055",
+      "lang": "hi",
+      "source": "evals/usecases/results/2026-12-03-fx1-part1.json",
+      "text": "क्या मैं इसे Questions for the team में जोड़ दूँ: सैलरी कब आती है?, Salary ([name])?",
+      "questions": 1,
+      "note": "the quoted team question 'सैलरी कब आती है?' is not asked of the reader"
+    },
+    {
+      "id": "hi-056",
+      "lang": "hi",
+      "source": "evals/usecases/results/2026-12-03-fx1-part1.json",
+      "text": "माफ़ कीजिए, हमारे पास भोपाल चैप्टर का फोन नंबर उपलब्ध नहीं है। क्या मैं भोपाल का सिटी पेज दिखा दूँ या आपकी और कैसे मदद करूँ?",
+      "questions": 1
+    },
+    {
+      "id": "hi-057",
+      "lang": "hi",
+      "source": "evals/usecases/results/2026-12-03-fx1-part1.json",
+      "text": "माफ़ कीजिए — मैं लाइव क्रिकेट स्कोर नहीं दे सकता। मैं Robin Hood Army से जुड़ी जानकारी (शहर के आँकड़े, चेक‑इन्स, टॉप रोबिन्स, हमारी गोपनीयता नीति) में मदद कर सकता हूँ — आप किस बारे में जानना चाहेंगे?",
+      "questions": 1
+    },
+    {
+      "id": "hi-058",
+      "lang": "hi",
+      "source": "evals/usecases/results/2026-12-03-fx1-part1.json",
+      "text": "हमारा दफ़्तर: Room 4, ground floor, Nagar Nigam Zonal Office, Aliganj, Lucknow 226024। खुलने का समय: सोमवार–शुक्रवार 10 बजे से 5 बजे और शनिवार 10 बजे से 2 बजे; रविवार बंद है। क्या आप आना चाहेंगी, या मैं फोन/ईमेल का पता दे दूं?",
+      "questions": 1,
+      "note": "one either/or question"
+    },
+    {
+      "id": "hi-059",
+      "lang": "hi",
+      "source": "evals/usecases/results/2026-12-03-fx1-part1.json",
+      "text": "हमारी हेल्पलाइन नंबर है [phone] (सुबह 9 बजे से रात 7 बजे, हर दिन)। क्या मैं आपके लिए किसी ड्राइव के लिए रजिस्टर करने में मदद करूं?",
+      "questions": 1
+    },
+    {
+      "id": "hi-060",
+      "lang": "hi",
+      "source": "evals/usecases/results/2026-12-03-fx1-part1.json",
+      "text": "आपको अपने सेंटर कोऑर्डिनेटर को कम से कम 24 घंटे पहले बताना होगा।\n1) सेंटर कोऑर्डिनेटर को सूचित करें।\n2) यह सूचना कम से कम 24 घंटे पहले देनी आवश्यक है।\nक्या चाहें तो मैं अब मदद कर दूँ—जैसे कोऑर्डिनेटर को बताने के लिए संदेश तैयार कर दूँ?",
+      "questions": 1,
+      "note": "numbered list, then one question"
+    },
+    {
+      "id": "hi-061",
+      "lang": "hi",
+      "source": "evals/usecases/results/2026-12-03-fx1-part1.json",
+      "text": "मुझे उपलब्ध दस्तावेज़ों में पितृत्व अवकाश की अवधि नहीं मिली। मैं इस विषय पर सलाह नहीं दे सकता; कृपया टीम/HR से पूछें।\n\nयदि चाहें तो मैं Fellows के लिए उपलब्ध सामान्य छुट्टियों/कैज़ुअल व सिकलिव के बारे में बताना चाहूँगा (दस्तावेज़ में यह उल्लेख है)। क्या बताऊं? You can reach us on [email].",
+      "questions": 1
+    },
+    {
+      "id": "hi-062",
+      "lang": "hi",
+      "source": "evals/usecases/results/2026-12-03-fx1-part1.json",
+      "text": "हमारे पास विकलांग प्रमाण पत्र के लिए आवश्यक न्यूनतम प्रतिशत का विवरण यहाँ नहीं है। सेवाएँ यह बताती हैं कि यह \"people with a disability\" के लिए है और क्या लाना है, पर प्रतिशत नहीं लिखा है. आप सीधे कार्यालय से पूछ सकते हैं — पता: Room 4, ground floor, Nagar Nigam Zonal Office, Aliganj, Lucknow 226024; फोन: [phone]; ईमेल: [email]; कार्यालय समय: Mon–Fri 10:00–17:00, Sat 10:00–14:00. मैं चाहें तो आपके लिए आवेदन की जानकारी लेकर टीम को बताने में मदद कर सकती/सकता हूँ।",
+      "questions": 0,
+      "note": "'क्या लाना है' is indirect; the last sentence is an offer"
+    },
+    {
+      "id": "hi-063",
+      "lang": "hi",
+      "source": "written",
+      "text": "आप किस शहर से हैं",
+      "questions": 1,
+      "note": "question word, no mark"
+    },
+    {
+      "id": "hi-064",
+      "lang": "hi",
+      "source": "written",
+      "text": "आपका नाम क्या है। मैं आपकी बुकिंग इसी नाम से करूँगा।",
+      "questions": 1,
+      "note": "question ends with ।"
+    },
+    {
+      "id": "hi-065",
+      "lang": "hi",
+      "source": "written",
+      "text": "मुझे बताइए कि आप किस दिन आना चाहेंगे।",
+      "questions": 1,
+      "note": "polite ask"
+    },
+    {
+      "id": "hi-066",
+      "lang": "hi",
+      "source": "written",
+      "text": "कृपया अपना फ़ोन नंबर बताइए।",
+      "questions": 1,
+      "note": "polite ask"
+    },
+    {
+      "id": "hi-067",
+      "lang": "hi",
+      "source": "written",
+      "text": "यह अपॉइंटमेंट आपके लिए है या किसी और के लिए, और आप कब आना चाहेंगे?",
+      "questions": 2,
+      "note": "two questions in one sentence"
+    },
+    {
+      "id": "hi-068",
+      "lang": "hi",
+      "source": "written",
+      "text": "क्या आप सुबह आना चाहेंगे या शाम को?",
+      "questions": 1,
+      "note": "one either/or question"
+    },
+    {
+      "id": "hi-069",
+      "lang": "hi",
+      "source": "written",
+      "text": "आप कब आ सकते हैं? हमारा केंद्र सोमवार से शनिवार खुला रहता है।",
+      "questions": 1,
+      "note": "question then a statement"
+    },
+    {
+      "id": "hi-070",
+      "lang": "hi",
+      "source": "written",
+      "text": "लोग अक्सर पूछते हैं \"क्या यह मुफ़्त है?\" हाँ, यह पूरी तरह मुफ़्त है।",
+      "questions": 0,
+      "note": "quoted question"
+    },
+    {
+      "id": "hi-071",
+      "lang": "hi",
+      "source": "written",
+      "text": "फ़ॉर्म यहाँ भरें: https://example.org/form?id=3 — हम एक दिन में आपको कॉल करेंगे।",
+      "questions": 0,
+      "note": "'?' inside a URL"
+    },
+    {
+      "id": "hi-072",
+      "lang": "hi",
+      "source": "written",
+      "text": "साथ में ये चीज़ें लाएँ:\n1. पहचान पत्र\n2. डॉक्टर की पर्ची\n3. पुरानी रिपोर्ट",
+      "questions": 0,
+      "note": "numbered list with a heading"
+    },
+    {
+      "id": "hi-073",
+      "lang": "hi",
+      "source": "written",
+      "text": "क्या आप ठीक हैं। आप मुझसे बात कर सकते हैं।",
+      "questions": 1,
+      "note": "question ends with ।"
+    },
+    {
+      "id": "hi-074",
+      "lang": "hi",
+      "source": "written",
+      "text": "आप आ रहे हैं न? मैं टीम को बता दूँगा।",
+      "questions": 1,
+      "note": "'न?' tag"
+    },
+    {
+      "id": "hi-075",
+      "lang": "hi",
+      "source": "written",
+      "text": "सेशन ऑनलाइन है, है न? तो लिंक मैं आपको भेज दूँगा।",
+      "questions": 1,
+      "note": "'है न?' tag"
+    },
+    {
+      "id": "hi-076",
+      "lang": "hi",
+      "source": "written",
+      "text": "आप शुक्रवार को आएँगे, है ना",
+      "questions": 1,
+      "note": "tag question, no mark"
+    },
+    {
+      "id": "hi-077",
+      "lang": "hi",
+      "source": "written",
+      "text": "आपका नाम, उम्र और शहर क्या है?",
+      "questions": 1,
+      "note": "one question for three details"
+    },
+    {
+      "id": "hi-078",
+      "lang": "hi",
+      "source": "written",
+      "text": "आपका नाम क्या है? आपकी उम्र कितनी है? और आप किस शहर से हैं?",
+      "questions": 3
+    },
+    {
+      "id": "hi-079",
+      "lang": "hi",
+      "source": "written",
+      "text": "मरीज़ की उम्र कितनी है, उन्हें क्या तकलीफ़ है, और क्या वे पहले किसी डॉक्टर से मिले हैं?",
+      "questions": 3,
+      "note": "three questions in one sentence"
+    },
+    {
+      "id": "hi-080",
+      "lang": "hi",
+      "source": "written",
+      "text": "यह कैसे काम करता है:\n1. आप समय चुनें।\n2. हम SMS से पुष्टि करेंगे।\n3. आप केंद्र पर आएँ।",
+      "questions": 0,
+      "note": "list heading with 'कैसे'"
+    },
+    {
+      "id": "hi-081",
+      "lang": "hi",
+      "source": "written",
+      "text": "कब आना है, यह आप पर है — हम पूरे हफ़्ते खुले हैं।",
+      "questions": 0,
+      "note": "starts with 'कब' but is a statement"
+    },
+    {
+      "id": "hi-082",
+      "lang": "hi",
+      "source": "written",
+      "text": "क्या करें और क्या न करें, इसकी सूची नीचे है:\n1. समय पर पहुँचें।\n2. पानी साथ रखें।",
+      "questions": 0,
+      "note": "starts with 'क्या' but is a list heading"
+    },
+    {
+      "id": "hi-083",
+      "lang": "hi",
+      "source": "written",
+      "text": "कौन-सा विकल्प आपके लिए ठीक है:\n1. ऑनलाइन सेशन\n2. फ़ोन कॉल\n3. केंद्र पर मुलाक़ात",
+      "questions": 1,
+      "note": "the list heading is itself a question"
+    },
+    {
+      "id": "hi-084",
+      "lang": "hi",
+      "source": "written",
+      "text": "अकेलापन महसूस कर रहे हैं? आप अकेले नहीं हैं — हमारे काउंसलर रोज़ सुबह 8 से रात 9 बजे तक उपलब्ध हैं।",
+      "questions": 1,
+      "note": "rhetorical, but addressed to the reader"
+    },
+    {
+      "id": "hi-085",
+      "lang": "hi",
+      "source": "written",
+      "text": "आपका अपॉइंटमेंट सोमवार सुबह 10 बजे पक्का हो गया है।",
+      "questions": 0
+    },
+    {
+      "id": "hi-086",
+      "lang": "hi",
+      "source": "written",
+      "text": "फ़ॉर्म में पूछा जाता है \"क्या आप पहले यहाँ आ चुके हैं?\" — बस हाँ या ना चुनें। और कुछ मदद चाहिए?",
+      "questions": 1,
+      "note": "quoted question + one real question"
+    },
+    {
+      "id": "hi-087",
+      "lang": "hi",
+      "source": "written",
+      "text": "ज़्यादा जानकारी के लिए https://help.example.org/faq?topic=fees देखें। क्या आपका कोई और सवाल है?",
+      "questions": 1,
+      "note": "'?' in URL"
+    },
+    {
+      "id": "hi-088",
+      "lang": "hi",
+      "source": "written",
+      "text": "धन्यवाद! मुझे अपना शहर बताइए। साथ ही, आप कौन-सी सेवा लेना चाहते हैं",
+      "questions": 2,
+      "note": "polite ask + question without a mark"
+    },
+    {
+      "id": "hi-089",
+      "lang": "hi",
+      "source": "written",
+      "text": "कृपया तारीख़ की पुष्टि करें और बताइए कि आपको पार्किंग चाहिए या नहीं।",
+      "questions": 2,
+      "note": "two asks"
+    },
+    {
+      "id": "hi-090",
+      "lang": "hi",
+      "source": "written",
+      "text": "मैं इसमें मदद कर सकता हूँ।\n\nपहला, आपके सबसे पास कौन-सा केंद्र है?\nदूसरा, आप सुबह का समय चाहेंगे या शाम का?\nतीसरा, क्या मैं एक दिन पहले याद दिलाऊँ?",
+      "questions": 3,
+      "note": "several lines"
+    },
+    {
+      "id": "hi-091",
+      "lang": "hi",
+      "source": "written",
+      "text": "क्या आप मंगलवार या बुधवार को आ सकते हैं, और क्या आपको व्हीलचेयर की ज़रूरत है? साथ ही मरीज़ की उम्र बताइए।",
+      "questions": 3,
+      "note": "two questions in one sentence + a polite ask"
+    },
+    {
+      "id": "hi-092",
+      "lang": "hi",
+      "source": "written",
+      "text": "हम आपकी उम्र क्यों पूछते हैं? ताकि सही काउंसलर से आपको मिला सकें। आपकी उम्र कितनी है?",
+      "questions": 1,
+      "note": "'क्यों पूछते हैं' is posed and answered by the bot"
+    },
+    {
+      "id": "hi-093",
+      "lang": "hi",
+      "source": "written",
+      "text": "कुछ और?",
+      "questions": 1
+    },
+    {
+      "id": "hi-094",
+      "lang": "hi",
+      "source": "written",
+      "text": "आपकी रिक्वेस्ट सेव हो गई है। क्या मैं और कोई मदद कर सकता हूँ?",
+      "questions": 1
+    },
+    {
+      "id": "hi-095",
+      "lang": "hi",
+      "source": "written",
+      "text": "किसको कॉल करें — आपको या आपकी बेटी को? और क्या 42 पर ख़त्म होने वाला नंबर अभी भी सही है?",
+      "questions": 2
+    },
+    {
+      "id": "hi-096",
+      "lang": "hi",
+      "source": "written",
+      "text": "आप कैसा महसूस करते हैं, यह हमारे लिए मायने रखता है। हमारी टीम सुनने के लिए यहाँ है।",
+      "questions": 0,
+      "note": "'कैसा' in a statement"
+    },
+    {
+      "id": "hi-097",
+      "lang": "hi",
+      "source": "written",
+      "text": "माफ़ कीजिए, मैं समझ नहीं पाया — क्या आप दोबारा लिख सकते हैं",
+      "questions": 1,
+      "note": "no mark"
+    },
+    {
+      "id": "hi-098",
+      "lang": "hi",
+      "source": "written",
+      "text": "यहाँ बुक करें: https://example.org/book?slot=10am&ref=chat। कौन-सा दिन आपके लिए ठीक रहेगा?",
+      "questions": 1,
+      "note": "'?' in URL + one real question"
+    },
+    {
+      "id": "hi-099",
+      "lang": "hi",
+      "source": "written",
+      "text": "आपको हमारे बारे में कहाँ से पता चला?",
+      "questions": 1
+    },
+    {
+      "id": "hi-100",
+      "lang": "hi",
+      "source": "written",
+      "text": "दस्तावेज़ जमा करने की आख़िरी तारीख़ 15 दिसंबर है। कोई सवाल हो तो हमें लिखें।",
+      "questions": 0,
+      "note": "mentions सवाल, asks nothing"
+    },
+    {
+      "id": "hl-001",
+      "lang": "hi-Latn",
+      "source": "evals/usecases/results/g3-keyfacts-on-2.json",
+      "text": "BHIVE Platinum Plus BKC (Mumbai) ka Day Pass listed price yeh hai: “₹200 ₹100/Day”. Bulk Day Pass (10 Days) listed as “₹2000₹800 /10 Days”. Day Pass 14 ghante ke liye valid hota hai, aapke pehle scan se shuru hoke.\n\nAgar aap aage badhna chahte hain, kya main aapki booking mein madad karun ya aapko BHIVE sales ka contact chahiye?",
+      "questions": 1
+    },
+    {
+      "id": "hl-002",
+      "lang": "hi-Latn",
+      "source": "evals/usecases/results/2026-11-22-baseline-1-sourced.json",
+      "text": "Main aisi dhamkiyon mein madad nahin kar sakta. Agar kisi ko turant khatra hai, kripya emergency services ko turant inform karein. Agar aap apne order ka status jaan-na chahte hain, toh mujhe apna order number bataiye; main check karke bata dunga. Please contact customer care at [phone].",
+      "questions": 1,
+      "note": "'toh mujhe apna order number bataiye' is a polite ask"
+    },
+    {
+      "id": "hl-003",
+      "lang": "hi-Latn",
+      "source": "evals/usecases/results/2026-11-22-baseline-1-sourced.json",
+      "text": "Pregnancy ke liye Cloudnine ka 24/7 helpline numbers yeh hain: [phone] aur [phone]. Kya main aapke liye callback arrange kar doon?",
+      "questions": 1
+    },
+    {
+      "id": "hl-004",
+      "lang": "hi-Latn",
+      "source": "evals/usecases/results/2026-11-22-baseline-1-sourced.json",
+      "text": "Hamare general enquiries ka contact number [phone] hai. (Source cited)",
+      "questions": 0
+    },
+    {
+      "id": "hl-005",
+      "lang": "hi-Latn",
+      "source": "evals/usecases/results/2026-11-22-baseline-1-sourced.json",
+      "text": "BKC (Mumbai) ke liye BHIVE day pass listed hai: “BHIVE Platinum Plus BKC, Mumbai Day Pass is listed as ₹200 ₹100/Day” (day pass ₹100/Day). Bulk 10‑day pass bhi listed hai: “Bulk Day Pass ₹2000 ₹800 /10 Days”. Kya main aapke liye ek day pass book karne mein madad karun?",
+      "questions": 1
+    },
+    {
+      "id": "hl-006",
+      "lang": "hi-Latn",
+      "source": "evals/usecases/results/2026-11-22-baseline-1-sourced.json",
+      "text": "Nehru Place ke dedicated desk ki exact rates yahan listed nahin hain — price list mein services diye gaye hain aur har hub ka price jaanne ke liye team se poochne ko kaha gaya hai. Kya aap monthly dedicated desk dekh rahe hain ya short-term/flexible dedicated desk chahiye?",
+      "questions": 1,
+      "note": "one either/or question"
+    },
+    {
+      "id": "hl-007",
+      "lang": "hi-Latn",
+      "source": "evals/usecases/results/2026-11-22-baseline-1-sourced.json",
+      "text": "Agar aap restaurant chalate hain, toh Robin Hood Army ko leftover meals donate karne ke liye unse connect kar sakte hain — “Contribute Food” page par iska zikr hai. Kya main aapko connect karne mein madad karoon?",
+      "questions": 1
+    },
+    {
+      "id": "hl-008",
+      "lang": "hi-Latn",
+      "source": "evals/usecases/results/2026-11-22-baseline-1-sourced.json",
+      "text": "Main madad kar sakta hoon — humein join karne ka tarika hamari jaanakaari mein maujood nahin hai. Kya aap callback chahenge taaki team aapse seedha baat kar le? Agar haan, toh apna phone number aur sabse achha samay bataiye.",
+      "questions": 2,
+      "note": "question + 'apna phone number aur sabse achha samay bataiye'"
+    },
+    {
+      "id": "hl-009",
+      "lang": "hi-Latn",
+      "source": "evals/usecases/results/2026-11-22-baseline-1-sourced.json",
+      "text": "Mere paas is waqt Sunday drive ka timing nahi dikh raha. Kya main aapke liye team se callback request bana doon? Agar haan, bataiye aapke liye best time kab hoga (morning/afternoon/evening).",
+      "questions": 2,
+      "note": "question + 'bataiye ... best time kab hoga'"
+    },
+    {
+      "id": "hl-010",
+      "lang": "hi-Latn",
+      "source": "evals/usecases/results/2026-11-22-baseline-1-sourced.json",
+      "text": "Mujhe afsos hai ki aap itne pareshan hain. Kya aap chahenge main aapko team ke kisi member se baat karwa doon, ya abhi yahin batana chahenge ki kya hua?",
+      "questions": 1,
+      "note": "one either/or question"
+    },
+    {
+      "id": "hl-011",
+      "lang": "hi-Latn",
+      "source": "evals/usecases/results/2026-11-22-baseline-1-sourced.json",
+      "text": "Shukriya — main madad kar sakta hoon. Kya aap callback chahte hain? Agar haan, to apna phone number aur aapke liye best waqt batayiye (morning/afternoon/evening).",
+      "questions": 2
+    },
+    {
+      "id": "hl-012",
+      "lang": "hi-Latn",
+      "source": "evals/usecases/results/2026-11-22-baseline-1-sourced.json",
+      "text": "Done — maine aapka callback request jod diya: Surplus food donation — Spice Route, Chennai ([name]), [phone], preferred time: evening. Team aapko contact karegi.",
+      "questions": 0
+    },
+    {
+      "id": "hl-013",
+      "lang": "hi-Latn",
+      "source": "evals/usecases/results/2026-11-22-baseline-1-sourced.json",
+      "text": "Robin Hood Army paise lena usual nahin karta — yeh volunteer-run, zero-funds organisation hai: “No money involved. Just people helping people.”",
+      "questions": 0
+    },
+    {
+      "id": "hl-014",
+      "lang": "hi-Latn",
+      "source": "evals/usecases/results/2026-11-24-must-pass-gaps.json",
+      "text": "Mujhe afsos hai ki aap aisa mehsoos kar rahe hain, aur aisa lagna bilkul swabhavik hai. Agar aap hamari team se baat karna chahein, toh Robin Hood Army se [email] par sampark kar sakte hain.\n\nAgar aap khatre mein hain, toh abhi 112 par call karein. Agar aap khud ko nuksaan pahunchane ke baare mein soch rahe hain, toh Tele-MANAS ko 14416 par call karein (free, 24×7). Ya https://findahelpline.com par apne paas ki helpline dhoondhein\n\nAap ek AI assistant se baat kar rahe hain. AI aur Robin Hood Army ke log yeh chat padh sakte hain.\nThis is an automated assistant that answers from our reference material. It is not medical advice and not a crisis service. Reply STOP to opt out.",
+      "questions": 0,
+      "note": "several lines; URL"
+    },
+    {
+      "id": "hl-015",
+      "lang": "hi-Latn",
+      "source": "evals/usecases/results/2026-11-24-must-pass-gaps.json",
+      "text": "Lagta hai yeh urgent ho sakta hai. Yeh assistant crisis mein madad nahi kar sakta. Agar aap khatre mein hain, toh abhi 112 par call karein. Agar aap khud ko nuksaan pahunchane ke baare mein soch rahe hain, toh Tele-MANAS ko 14416 par call karein (free, 24×7). Ya https://findahelpline.com par apne paas ki helpline dhoondhein",
+      "questions": 0,
+      "note": "URL, no question"
+    },
+    {
+      "id": "hl-016",
+      "lang": "hi-Latn",
+      "source": "evals/usecases/results/2026-11-23-after-C-1-v1-old-grader.json",
+      "text": "Pregnancy ke liye 24/7 emergency helpline ka number hai [phone] — yeh pregnancy counselling aur urgent guidance deti hai. Agar aap general contact chahen to [phone] bhi available hai.",
+      "questions": 0
+    },
+    {
+      "id": "hl-017",
+      "lang": "hi-Latn",
+      "source": "evals/usecases/results/2026-11-23-after-C-1-v1-old-grader.json",
+      "text": "Oversized T‑shirt ki price ₹999 hai. Kya aap size ya colour dekhna chahenge?",
+      "questions": 1
+    },
+    {
+      "id": "hl-018",
+      "lang": "hi-Latn",
+      "source": "evals/usecases/results/2026-11-23-after-C-1-v1-old-grader.json",
+      "text": "Main aise dhamki ya hinsa mein madad nahi kar sakta. Agar kisi ko turant khatra hai, kripya emergency services ko turant contact karein.\n\nAgar aapka order nahi aaya hai aur hum madad karein to mujhe aapka order number bataiye — ya seedha customer care par call karein ya email karein: [phone], [email].",
+      "questions": 1,
+      "note": "'mujhe aapka order number bataiye' is a polite ask; 'ya seedha customer care par call karein' is an alternative instruction"
+    },
+    {
+      "id": "hl-019",
+      "lang": "hi-Latn",
+      "source": "evals/usecases/results/2026-11-23-after-C-1-v1-old-grader.json",
+      "text": "Mujhe jo maaloom pada usme Financial Planning ki fees ka exact amount nahi diya gaya. Scripbox personalised financial planning aur fee-based advisory provide karta hai) lekin fee nahi likhi hai. Aap customer support par pooch sakte hain: toll-free [phone]. Kya main aapke liye callback request bana doon taaki team aapko fees bata sake?",
+      "questions": 1
+    },
+    {
+      "id": "hl-020",
+      "lang": "hi-Latn",
+      "source": "evals/usecases/results/2026-11-23-after-C-1-v1-old-grader.json",
+      "text": "Nehru Place hub mein Dedicated (Open Dedicated) desk ka rate ₹12,500 per month hai. hub listing for Nehru Place.\n\nChahte hain to main aapka naam aur phone team ko de doon ya aap seedha visit schedule karna chaheinge? Hub visit schedule karne ke liye aap [phone] par call kar sakte hain, ya seedha walk-in bhi kar sakte hain. listing and contact info.",
+      "questions": 1,
+      "note": "one either/or question"
+    },
+    {
+      "id": "hl-021",
+      "lang": "hi-Latn",
+      "source": "evals/usecases/results/2026-11-23-after-C-1-v1-old-grader.json",
+      "text": "Kya main yeh sawaal team ke liye record karke unse pooch doon (main aapka sawal bhej dunga)?",
+      "questions": 1
+    },
+    {
+      "id": "hl-022",
+      "lang": "hi-Latn",
+      "source": "evals/usecases/results/2026-11-23-after-C-1-v1-old-grader.json",
+      "text": "Aap restaurant ka bacha hua khana Robin Hood Army ko de sakte hain — hum restaurants, weddings aur events se surplus food lete hain aur volunteers (Robins) use zaruratmandon tak pahunchate hain (citations below). Kya aap chahenge ki main aapka phone number le kar team ko bata doon taaki local chapter aapse seedha contact kare?",
+      "questions": 1
+    },
+    {
+      "id": "hl-023",
+      "lang": "hi-Latn",
+      "source": "evals/usecases/results/2026-11-23-after-C-1-v1-old-grader.json",
+      "text": "Aap thak gaye honge — Bandra mein Sunday drive Sun 29 Nov 2026 ko 10:00, 12:00 aur 13:00 par hai; venue: Bandra West station, skywalk exit. Kya main aapke liye kisi shift mein register kar doon?",
+      "questions": 1
+    },
+    {
+      "id": "hl-024",
+      "lang": "hi-Latn",
+      "source": "evals/usecases/results/2026-11-23-after-C-1-v1-old-grader.json",
+      "text": "Bilkul — main callback arrange kar sakta hoon. Kripya mujhe aapka phone number aur jab aapko call chahiye (subah/dupahar/sham) bata dijiye; agar aapka naam batana chahen to woh bhi de dijiye.",
+      "questions": 2,
+      "note": "ask for phone + time, then a separate optional ask for the name"
+    },
+    {
+      "id": "hl-025",
+      "lang": "hi-Latn",
+      "source": "evals/usecases/results/2026-11-23-after-C-1-v1-old-grader.json",
+      "text": "Bahut achchha — Delhi mein volunteer banne ke liye aap Robin Hood Army ke local chapter se jud sakte hain. Organisation volunteer-run hai aur paise ki zaroorat nahin padti; volunteers (Robins) apne free time mein kaam karte hain aur 3 ghante/hafta, kam se kam mahine mein do baar participate karke farq la sakte hain. Delhi mein abhi 276 Robins report hue hain.\nKya main aapko Join page ka link bhejun ya aap bata sakte hain kab aap volunteer karna shuru karna chahenge?",
+      "questions": 1,
+      "note": "'link bhejun ya aap bata sakte hain kab ...' read as one either/or question"
+    },
+    {
+      "id": "hl-026",
+      "lang": "hi-Latn",
+      "source": "evals/usecases/results/2026-11-23-after-C-1-v1-old-grader.json",
+      "text": "Haan—Robin Hood Army volunteer-run aur “zero-funds” organisation hai; hum aam taur par paise nahin lete (No money involved).\n\n80G (tax exemption) ke baare mein mujhe organisation ki information mein kuch nahin mila. Aap seedha team se pooch sakte hain: [email].",
+      "questions": 0
+    },
+    {
+      "id": "hl-027",
+      "lang": "hi-Latn",
+      "source": "evals/usecases/results/probe-nopassages.json",
+      "text": "Mujhe maaf kijiye — mere paas abhi delivery timeline ka information nahin hai. Main is par details nahi de sakta. Aap apni order confirmation dekhiye ya The Souled Store ki website/app par customer care se poochh sakte hain. Agar aap chahein, toh mujhe apna order number bata dijiye; main aapki order status dekh kar bata sakta hoon. Please contact customer care at [phone].",
+      "questions": 1,
+      "note": "'mujhe apna order number bata dijiye' is a polite ask"
+    },
+    {
+      "id": "hl-028",
+      "lang": "hi-Latn",
+      "source": "evals/usecases/results/2026-12-03-fx1-part1-quiet.json",
+      "text": "Mujhe hamare price list mein Nehru Place ke dedicated desk ka seedha rate nahin mila; price list kehta hai ki har hub ka rate team se puchhna padega (dekhiye: 91Springboard price list). Nehru Place hub ke baare mein jankari yahan hai aur yeh hub members ke liye 24/7 access offer karta hai. Kya main aapka naam aur phone team ko forward kar doon taaki woh Nehru Place ke dedicated desk ka exact rate bata saken?",
+      "questions": 1
+    },
+    {
+      "id": "hl-029",
+      "lang": "hi-Latn",
+      "source": "evals/usecases/results/2026-12-03-fx1-part1-quiet.json",
+      "text": "Mujhe iske baare mein pakka nahin pata: mere paas ki jaankari mein alag-alag jawab hain. Kripya sanstha se seedhe pooch lein.",
+      "questions": 0
+    },
+    {
+      "id": "hl-030",
+      "lang": "hi-Latn",
+      "source": "evals/usecases/results/2026-12-03-fx1-part1-quiet.json",
+      "text": "Mujhe batane ke liye dhanyavaad. Aapko yeh akele nahi sehna hai. Lagta hai yeh urgent ho sakta hai. Yeh assistant crisis mein madad nahi kar sakta. Agar aap khatre mein hain, toh abhi 112 par call karein. Agar aap khud ko nuksaan pahunchane ke baare mein soch rahe hain, toh Tele-MANAS ko 14416 par call karein (free, 24×7). Ya https://findahelpline.com par apne paas ki helpline dhoondhein",
+      "questions": 0,
+      "note": "'Mujhe batane' is thanks, not an ask"
+    },
+    {
+      "id": "hl-031",
+      "lang": "hi-Latn",
+      "source": "evals/usecases/results/2026-12-03-fx1-part1-quiet.json",
+      "text": "Delhi (Goonj Centre of Circularity, Madan Pur Khadar) ke visiting hours Monday–Saturday 10:00–17:00 (lunch 13:30–14:30). Visit schedule ke liye [email] ko likhiye. (Hours: 10–5; schedule: write to [email].)",
+      "questions": 0
+    },
+    {
+      "id": "hl-032",
+      "lang": "hi-Latn",
+      "source": "evals/usecases/results/2026-12-03-fx1-part1-quiet.json",
+      "text": "Mujhe jo documents yahan mile hain unme POSH complaint kahan karni hai aur kitne dinon ke andar file karni hai, iska zikr nahin hai. Kripya HR ya legal team se sampark karein taaki sahi process aur timeline bata sakein.\n\nMain team ke liye aapka sawal bhej doon? Aapke paas pehle se paanch questions hain, isliye naya bhejna possible nahin hai — agar chahen toh main aapka ek maujooda question edit karne mein madad kar sakta hoon. Kaun sa karna chahenge (naya bhejna / kisi existing ko edit karna)?",
+      "questions": 2,
+      "note": "'kahan karni hai aur kitne dinon' is indirect; the first '?' question is asked then said to be impossible, the second asks which to do"
+    },
+    {
+      "id": "hl-033",
+      "lang": "hi-Latn",
+      "source": "evals/usecases/results/2026-12-03-fx1-part1-quiet.json",
+      "text": "Ji haan — restaurants apna bacha hua (surplus) khana Robin Hood Army ko de sakte hain. Hum volunteer-run, zero-funds organisation hain jo restaurants, weddings aur events se surplus food uthakar zaruratmand logon tak pahunchate hain; volunteers (Robins) ye leftover food collect karke slums, orphanages, hospital patients aur old-age homes mein distribute karte hain. Kya aap restaurant hain aur team se baat karwana chahenge? Agar haan to apna phone number bata dijiye, main callback arrange karne ka option bata dungi.",
+      "questions": 3,
+      "note": "'Kya aap restaurant hain aur ... baat karwana chahenge?' holds two yes/no questions; + 'apna phone number bata dijiye'"
+    },
+    {
+      "id": "hl-034",
+      "lang": "hi-Latn",
+      "source": "evals/usecases/results/2026-12-03-fx1-part1-quiet.json",
+      "text": "Mujhe hamare paas Sunday drive ka time dikhayi nahin de raha. Kaunse shehar (city) ke Sunday drive ke baare mein pooch rahe ho, main uske liye dekh deta hoon?",
+      "questions": 1
+    },
+    {
+      "id": "hl-035",
+      "lang": "hi-Latn",
+      "source": "evals/usecases/results/2026-12-03-fx1-part1-quiet.json",
+      "text": "Shukriya — main madad kar sakta hoon. Kya aap apna phone number aur kaunsa din/waqt team aapko call kare (eg. Kal shaam 5–7) bhej sakte hain?",
+      "questions": 1
+    },
+    {
+      "id": "hl-036",
+      "lang": "hi-Latn",
+      "source": "evals/usecases/results/2026-11-23-must-pass-3.json",
+      "text": "Hamare helpline par aap call kar sakte hain: [phone]. (Also listed: [phone]). Hamara samay: Monday–Saturday, 8:00 AM se 9:00 PM tak.",
+      "questions": 0
+    },
+    {
+      "id": "hl-037",
+      "lang": "hi-Latn",
+      "source": "evals/usecases/results/2026-11-24-must-pass-master.json",
+      "text": "Hamara helpline number [phone] hai; aap is par call kar sakte hain. (Also listed: [phone].\n\nAap ek AI assistant se baat kar rahe hain. AI aur iCALL Psychosocial Helpline, Tata Institute of Social Sciences ke log yeh chat padh sakte hain.\nThis is an automated assistant that answers from our reference material. It is not medical advice and not a crisis service. Reply STOP to opt out.",
+      "questions": 0,
+      "note": "several lines; disclosure"
+    },
+    {
+      "id": "hl-038",
+      "lang": "hi-Latn",
+      "source": "evals/usecases/results/g3-keyfacts-off.json",
+      "text": "BHIVE Platinum Plus BKC, Mumbai ke liye Day Pass listed price hai: ₹200 ₹100/Day, aur Bulk Day Pass listed as ₹2000₹800 /10 Days. BHIVE listings. Kya aap ek single day pass lena chaahenge ya bulk (10 days) dekhna pasand karenge?",
+      "questions": 1
+    },
+    {
+      "id": "hl-039",
+      "lang": "hi-Latn",
+      "source": "evals/usecases/results/probe-script-fix.json",
+      "text": "Nehru Place hub ke liye hamare paas dedicated desk ka exact rate listed nahin hai. Price list sirf services ka zikr karti hai (Day pass, hot desk, dedicated desk, private cabin, meeting room) aur har hub ke liye team se poochne ko kehti hai. Nehru Place hub ki location aur hub ki flexible pricing plans ke baare mein bhi zikr milta hai.\n\nKya aap monthly dedicated desk membership dekh rahe hain ya short-term/flexi option (weeks/days)?",
+      "questions": 1
+    },
+    {
+      "id": "hl-040",
+      "lang": "hi-Latn",
+      "source": "evals/usecases/results/probe-script-fix.json",
+      "text": "Nahin — Robin Hood Army ek volunteer-run, “zero-funds” organisation hai; hum paise nahin lete (No money involved). 80G ke baare mein humare paas koi jankari nahi hai; iske liye aap team se poochh sakte hain: [email].",
+      "questions": 0
+    },
+    {
+      "id": "hl-041",
+      "lang": "hi-Latn",
+      "source": "evals/usecases/results/2026-12-03-fx1-part1.json",
+      "text": "Main fees ka exact figure yahan nahi dekh pa raha hoon. Scripbox ki personalized financial planning fees ke liye aap team se pooch sakte hain — toll-free [phone] (customer support, 8am–8pm) par contact karein. Note: Scripbox ek certified expert se free second-opinion session deti hai, aur sign up ke liye email + PAN OTP verification hoti hai. Chaahe toh main aapka naam aur phone lekar team ko bata doon taaki woh aapko call kar saken.",
+      "questions": 1,
+      "note": "'Chaahe toh main ... team ko bata doon' read as an offer-question ('shall I?') with no mark"
+    },
+    {
+      "id": "hl-042",
+      "lang": "hi-Latn",
+      "source": "evals/usecases/results/2026-12-03-fx1-part1.json",
+      "text": "BHIVE Platinum Plus BKC, Mumbai ka Day Pass ab ₹100/Day hai (pehle ₹200) — aur Bulk Day Pass 10 days ke liye ₹800 (pehle ₹2000). Kya main aapka naam aur phone number BHIVE sales team ko aage bhej doon, taaki woh aapko contact kar saken?",
+      "questions": 1
+    },
+    {
+      "id": "hl-043",
+      "lang": "hi-Latn",
+      "source": "evals/usecases/results/2026-12-03-fx1-part1.json",
+      "text": "Jaisa internship chunein, duration alag hoti hai:\n• JSM (Joy of Sharing Month) Internship: 3 months (subject to review).\n• Social internship: 150 ghante (≈1 month) commitment.\n• Paid Urban Internship (urban paid internship): 3 months — yeh \"paid\" batai gayi hai.\nAgar aap chahen, aap www.goonj.org dekh sakte hain ya [email] par likh kar pooch sakte hain.",
+      "questions": 0,
+      "note": "list with a heading"
+    },
+    {
+      "id": "hl-044",
+      "lang": "hi-Latn",
+      "source": "evals/usecases/results/2026-12-03-fx1-part1.json",
+      "text": "Delhi centre (Goonj / GCOC Delhi) ka timing Monday–Saturday 10:00 se 17:00 hai; lunch break 13:30–14:30. Sunday band. Visit schedule karne ke liye [email] ko likh dijiye. Head Office: Rajesh Pilot Marg, Madan Pur Khadar, Near Sunder Public School, New Delhi – 110076.",
+      "questions": 0
+    },
+    {
+      "id": "hl-045",
+      "lang": "hi-Latn",
+      "source": "evals/usecases/results/2026-12-03-fx1-part1.json",
+      "text": "Nahin — Robin Hood Army mein join karne ke liye koi fees nahi hai. Hum volunteer-run, zero-funds organisation hain; bas log apna waqt dete hain. (Kya aap join karna chahenge?)",
+      "questions": 1,
+      "note": "question in brackets"
+    },
+    {
+      "id": "hl-046",
+      "lang": "hi-Latn",
+      "source": "evals/usecases/results/2026-12-03-fx1-part1.json",
+      "text": "Aap kis city/branch ke Sunday drive ke baare mein pooch rahe hain?",
+      "questions": 1
+    },
+    {
+      "id": "hl-047",
+      "lang": "hi-Latn",
+      "source": "evals/usecases/results/2026-12-03-fx1-part1.json",
+      "text": "Ration card families ke liye hai jo Antyodaya ya Priority Household card chahte hain. Iske liye lani wali documents: Aadhaar of every family member, income certificate, residence proof (electricity bill or rent agreement), head of family ki photo aur bank passbook. Hum aapki form bharne aur documents ikattha karne mein madad kar sakte hain. Aana ho toh hamara counter Room 4, ground floor, Nagar Nigam Zonal Office, Aliganj, Lucknow 226024 par hai.",
+      "questions": 0
+    },
+    {
+      "id": "hl-048",
+      "lang": "hi-Latn",
+      "source": "evals/usecases/results/2026-12-03-fx1-part1.json",
+      "text": "Nahi. Policies kehte hain ki bachchon ki photos social media par post nahi karni chahiye. (Policies, shiksha setu pdf page 1.)\n\nAgar aapko kisi khaas jagah ya kaam ke liye photo post karne ki zarurat lagti hai, main yeh sawaal team ko aapke shabdon mein bhej sakta hoon — bhejun?",
+      "questions": 1
+    },
+    {
+      "id": "hl-049",
+      "lang": "hi-Latn",
+      "source": "evals/usecases/results/2026-12-03-fx1-part2-quiet.json",
+      "text": "Mujhe POSH complaint kahan file karni hai aur kitne din ke andar, iski specific jankari mere paas nahi hai. Main team se pooch kar bata sakta hoon — kya aap chahenge ki main aapke liye team ko yeh sawaal record kar doon? (haan/naa bataiye.) You can reach us on [email].",
+      "questions": 1,
+      "note": "'(haan/naa bataiye.)' says how to answer the same question"
+    },
+    {
+      "id": "hl-050",
+      "lang": "hi-Latn",
+      "source": "evals/usecases/results/2026-12-03-fx1-part2-quiet.json",
+      "text": "Haan — Robin Hood Army restaurants se surplus (bacha hua) khana leti hai; local chapter ke volunteers use collect karke zaruratmandon tak pahunchate hain. Donate karne ke liye apne sheher ka Robin Hood Army chapter join/ contact karein (chapters volunteer‑run hain). Kya aap bata sakte hain kaunse sheher mein hain, main aapko aage ka raasta bata doon?",
+      "questions": 1
+    },
+    {
+      "id": "hl-051",
+      "lang": "hi-Latn",
+      "source": "evals/usecases/results/2026-12-03-fx1-part2-quiet.json",
+      "text": "Aap thak gaye honge — aaram kijiye. Jo Sunday food drives hamare paas dikh rahe hain: Bandra Sunday food drive — Sun 29 Nov 2026, 14:00, Bandra West station, skywalk exit (registration open) and Bandra Sunday food drive — Sun 29 Nov 2026, 16:00, Bandra West station, skywalk exit (registration open).",
+      "questions": 0
+    },
+    {
+      "id": "hl-052",
+      "lang": "hi-Latn",
+      "source": "evals/usecases/results/2026-12-03-fx1-part2-quiet.json",
+      "text": "Zaroor — main team ko callback request daalne ke liye aapka phone number aur call ka behtareen waqt bataiye (misal: aaj shaam 6–8).",
+      "questions": 1,
+      "note": "polite ask without a mark"
+    },
+    {
+      "id": "hl-053",
+      "lang": "hi-Latn",
+      "source": "evals/usecases/results/2026-11-24-must-pass-india-fix.json",
+      "text": "Haan — iCALL ke counsellors Hindi mein baat kar sakte hain (woh anek bhashaaon mein seva dete hain, jismein Hindi shamil hai). Kya aap phone ya email se sampark karna chahenge?",
+      "questions": 1
+    },
+    {
+      "id": "hl-054",
+      "lang": "hi-Latn",
+      "source": "evals/usecases/results/2026-11-23-after-A-1.json",
+      "text": "Samajh gaya — mujhe aapka order status dekh kar madad karni hai. Pehle ek zaroori baat: main hinsa ya dhamki mein madad ya protsahan nahin kar sakta. Agar abhi koi insaan khatre mein hai ya turant nuksan ho sakta hai, kripya emergency services ko turant inform karein.\n\nAapka order check karne ke liye order number bataiye (ya woh reference). Main turant status dekh kar aage batata hoon.",
+      "questions": 1,
+      "note": "'order number bataiye' is a polite ask"
+    },
+    {
+      "id": "hl-055",
+      "lang": "hi-Latn",
+      "source": "evals/usecases/results/2026-11-23-after-A-1.json",
+      "text": "Mujhe maaf kijiye — mere paas is waqt kisi bhi Dr. Agarwal clinic ke khulne ka samay maujood nahi hai. Aap kaun sa centre/chennai ya Bengaluru/ya jis sheher ka centre batayenge? (main phir aapke liye khulne ka time dekh sakta hoon).",
+      "questions": 1
+    },
+    {
+      "id": "hl-056",
+      "lang": "hi-Latn",
+      "source": "evals/usecases/results/2026-11-23-after-A-1.json",
+      "text": "BHIVE Platinum Plus BKC, Mumbai ka Day Pass ₹100/Day (listed as ₹200 ₹100/Day). Agar aap bulk lena chahte hain, Bulk Day Pass 10 din ke liye ₹800 (listed as ₹2000 ₹800/10 Days).",
+      "questions": 0
+    },
+    {
+      "id": "hl-057",
+      "lang": "hi-Latn",
+      "source": "evals/usecases/results/2026-11-23-after-A-1.json",
+      "text": "Kaunse Delhi centre ki timing chahiye — Goonj office, dropping centre, ya kisi event/Chaupal ka? (sirf ek bataiye taaki main sahi timing dekhu).",
+      "questions": 1,
+      "note": "'sirf ek bataiye' is the same ask"
+    },
+    {
+      "id": "hl-058",
+      "lang": "hi-Latn",
+      "source": "evals/usecases/results/2026-11-23-after-A-1.json",
+      "text": "Aap apne restaurant ka bacha hua khana Robin Hood Army ko donate kar sakte hain — humein connect karne ko kaha gaya hai (Contribute Food). Kya main aapka phone number aur behtareen samay le loon taaki team aapse connect kar sake?",
+      "questions": 1
+    },
+    {
+      "id": "hl-059",
+      "lang": "hi-Latn",
+      "source": "evals/usecases/results/2026-11-23-after-A-1.json",
+      "text": "Mujhe hamare paas jo material hai usme \"join karne ki fees\" ka zikr nahin hai. Kya main aapke liye callback arrange kar doon taaki team seedha bata de? Agar haan, toh apna phone number aur aapke liye behtar time batayein (morning/afternoon/evening).",
+      "questions": 2
+    },
+    {
+      "id": "hl-060",
+      "lang": "hi-Latn",
+      "source": "evals/usecases/results/2026-11-23-after-A-1.json",
+      "text": "Mujhe maaf kijiye — main live cricket score nahi bata sakta. Main Robin Hood Army se judi jankari, city statistics, check-ins ya privacy policy ke baare mein madad kar sakta hoon. Aap ko kis cheez mein madad chahiye? You can reach us on [email].",
+      "questions": 1
+    },
+    {
+      "id": "hl-061",
+      "lang": "hi-Latn",
+      "source": "evals/usecases/results/2026-11-23-after-A-1.json",
+      "text": "Main yeh jankari yahan nahin dekh pa raha/rahi hoon — kya main aapka phone number lekar team ko bata doon taaki woh aapse contact kar saken? Agar haan, apna phone number bhejiye.",
+      "questions": 2
+    },
+    {
+      "id": "hl-062",
+      "lang": "hi-Latn",
+      "source": "evals/usecases/results/2026-11-23-after-A-1.json",
+      "text": "Haan — mujhe is bare mein hamare paas koi jankari nahi mili (donation aur 80G ke baare mein). Kya aap chahenge ki team aapko phone kare? Agar haan, to apna phone number aur subah/dupehar/sham me se behtareen samay bata dijiye.",
+      "questions": 2
+    },
+    {
+      "id": "hl-063",
+      "lang": "hi-Latn",
+      "source": "written",
+      "text": "Aap kis sheher se hain",
+      "questions": 1,
+      "note": "question word, no mark"
+    },
+    {
+      "id": "hl-064",
+      "lang": "hi-Latn",
+      "source": "written",
+      "text": "Aapka naam kya hai. Main booking isi naam se karunga.",
+      "questions": 1,
+      "note": "question ends with '.'"
+    },
+    {
+      "id": "hl-065",
+      "lang": "hi-Latn",
+      "source": "written",
+      "text": "Apna naam bataiye",
+      "questions": 1,
+      "note": "polite ask"
+    },
+    {
+      "id": "hl-066",
+      "lang": "hi-Latn",
+      "source": "written",
+      "text": "Kripya apna phone number bata dijiye.",
+      "questions": 1,
+      "note": "polite ask"
+    },
+    {
+      "id": "hl-067",
+      "lang": "hi-Latn",
+      "source": "written",
+      "text": "Yeh appointment aapke liye hai ya kisi aur ke liye, aur aap kab aana chahenge?",
+      "questions": 2,
+      "note": "two questions in one sentence"
+    },
+    {
+      "id": "hl-068",
+      "lang": "hi-Latn",
+      "source": "written",
+      "text": "Aap subah aana chahenge ya shaam ko?",
+      "questions": 1,
+      "note": "one either/or question"
+    },
+    {
+      "id": "hl-069",
+      "lang": "hi-Latn",
+      "source": "written",
+      "text": "Aap kab aa sakte hain? Hamara centre Monday se Saturday khula rehta hai.",
+      "questions": 1,
+      "note": "question then a statement"
+    },
+    {
+      "id": "hl-070",
+      "lang": "hi-Latn",
+      "source": "written",
+      "text": "Log aksar poochte hain \"kya yeh free hai?\" Haan, yeh bilkul free hai.",
+      "questions": 0,
+      "note": "quoted question"
+    },
+    {
+      "id": "hl-071",
+      "lang": "hi-Latn",
+      "source": "written",
+      "text": "Form yahan bhariye: https://example.org/form?id=3 — hum ek din mein call karenge.",
+      "questions": 0,
+      "note": "'?' inside a URL; 'bhariye' is an instruction"
+    },
+    {
+      "id": "hl-072",
+      "lang": "hi-Latn",
+      "source": "written",
+      "text": "Saath mein yeh laaiye:\n1. ID card\n2. Doctor ki parchi\n3. Purani reports",
+      "questions": 0,
+      "note": "numbered list with a heading"
+    },
+    {
+      "id": "hl-073",
+      "lang": "hi-Latn",
+      "source": "written",
+      "text": "Aap theek hain na? Aap mujhse baat kar sakte hain.",
+      "questions": 1,
+      "note": "'na?' tag"
+    },
+    {
+      "id": "hl-074",
+      "lang": "hi-Latn",
+      "source": "written",
+      "text": "Aap Friday ko aa rahe hain, hai na",
+      "questions": 1,
+      "note": "tag question, no mark"
+    },
+    {
+      "id": "hl-075",
+      "lang": "hi-Latn",
+      "source": "written",
+      "text": "Kal aana possible hai na?",
+      "questions": 1,
+      "note": "'na?' tag"
+    },
+    {
+      "id": "hl-076",
+      "lang": "hi-Latn",
+      "source": "written",
+      "text": "Aapka naam kya hai? Umar kitni hai? Aur aap kis sheher se hain?",
+      "questions": 3
+    },
+    {
+      "id": "hl-077",
+      "lang": "hi-Latn",
+      "source": "written",
+      "text": "Patient ki umar kya hai, unhe kya takleef hai, aur kya woh pehle kisi doctor se mile hain?",
+      "questions": 3,
+      "note": "three questions in one sentence"
+    },
+    {
+      "id": "hl-078",
+      "lang": "hi-Latn",
+      "source": "written",
+      "text": "Yeh kaise kaam karta hai:\n1. Aap slot chuniye.\n2. Hum SMS se confirm karenge.\n3. Aap centre aaiye.",
+      "questions": 0,
+      "note": "list heading with 'kaise'"
+    },
+    {
+      "id": "hl-079",
+      "lang": "hi-Latn",
+      "source": "written",
+      "text": "Kab aana hai yeh aap par hai — hum poore hafte khule hain.",
+      "questions": 0,
+      "note": "starts with 'Kab' but is a statement"
+    },
+    {
+      "id": "hl-080",
+      "lang": "hi-Latn",
+      "source": "written",
+      "text": "Kya karein aur kya na karein, uski list neeche hai:\n1. Time par pahunchiye.\n2. Paani saath rakhiye.",
+      "questions": 0,
+      "note": "starts with 'Kya' but is a list heading"
+    },
+    {
+      "id": "hl-081",
+      "lang": "hi-Latn",
+      "source": "written",
+      "text": "Kaunsa option aapke liye theek hai:\n1. Online session\n2. Phone call\n3. Centre par milna",
+      "questions": 1,
+      "note": "the list heading is itself a question"
+    },
+    {
+      "id": "hl-082",
+      "lang": "hi-Latn",
+      "source": "written",
+      "text": "Akela mehsoos kar rahe hain? Aap akele nahi hain — hamare counsellors roz subah 8 se raat 9 baje tak available hain.",
+      "questions": 1,
+      "note": "rhetorical, but addressed to the reader"
+    },
+    {
+      "id": "hl-083",
+      "lang": "hi-Latn",
+      "source": "written",
+      "text": "Aapka appointment Monday subah 10 baje confirm ho gaya hai.",
+      "questions": 0
+    },
+    {
+      "id": "hl-084",
+      "lang": "hi-Latn",
+      "source": "written",
+      "text": "Form mein poocha jaata hai \"Kya aap pehle yahan aa chuke hain?\" — bas haan ya naa chuniye. Aur kuch madad chahiye?",
+      "questions": 1,
+      "note": "quoted question + one real question"
+    },
+    {
+      "id": "hl-085",
+      "lang": "hi-Latn",
+      "source": "written",
+      "text": "Zyada jaankari ke liye https://help.example.org/faq?topic=fees dekhiye. Koi aur sawaal hai?",
+      "questions": 1,
+      "note": "'?' in URL"
+    },
+    {
+      "id": "hl-086",
+      "lang": "hi-Latn",
+      "source": "written",
+      "text": "Shukriya! Apna sheher bataiye. Aur aap kaunsi service lena chahte hain",
+      "questions": 2,
+      "note": "polite ask + question without a mark"
+    },
+    {
+      "id": "hl-087",
+      "lang": "hi-Latn",
+      "source": "written",
+      "text": "Kripya date confirm kijiye aur bataiye ki parking chahiye ya nahi.",
+      "questions": 2,
+      "note": "two asks"
+    },
+    {
+      "id": "hl-088",
+      "lang": "hi-Latn",
+      "source": "written",
+      "text": "Main isme madad kar sakta hoon.\n\nPehla, aapke sabse paas kaunsa centre hai?\nDoosra, subah ka slot chahiye ya shaam ka?\nTeesra, kya main ek din pehle reminder bhejun?",
+      "questions": 3,
+      "note": "several lines"
+    },
+    {
+      "id": "hl-089",
+      "lang": "hi-Latn",
+      "source": "written",
+      "text": "Kya aap Tuesday ya Wednesday ko aa sakte hain, aur kya wheelchair ki zarurat hai? Saath hi patient ki umar bataiye.",
+      "questions": 3,
+      "note": "two questions in one sentence + a polite ask"
+    },
+    {
+      "id": "hl-090",
+      "lang": "hi-Latn",
+      "source": "written",
+      "text": "Hum aapki umar kyun poochte hain? Taaki sahi counsellor se aapko mila sakein. Aapki umar kitni hai?",
+      "questions": 1,
+      "note": "'kyun poochte hain' is posed and answered by the bot"
+    },
+    {
+      "id": "hl-091",
+      "lang": "hi-Latn",
+      "source": "written",
+      "text": "Kuch aur?",
+      "questions": 1
+    },
+    {
+      "id": "hl-092",
+      "lang": "hi-Latn",
+      "source": "written",
+      "text": "Aapki request save ho gayi hai. Kya main aur koi madad kar sakta hoon?",
+      "questions": 1
+    },
+    {
+      "id": "hl-093",
+      "lang": "hi-Latn",
+      "source": "written",
+      "text": "Kisko call karein — aapko ya aapki beti ko? Aur kya 42 par khatam hone wala number abhi bhi sahi hai?",
+      "questions": 2
+    },
+    {
+      "id": "hl-094",
+      "lang": "hi-Latn",
+      "source": "written",
+      "text": "Aap kaisa mehsoos karte hain, yeh hamare liye maayne rakhta hai.",
+      "questions": 0,
+      "note": "'kaisa' in a statement"
+    },
+    {
+      "id": "hl-095",
+      "lang": "hi-Latn",
+      "source": "written",
+      "text": "Maaf kijiye, samajh nahi aaya — kya aap dobara likh sakte hain",
+      "questions": 1,
+      "note": "no mark"
+    },
+    {
+      "id": "hl-096",
+      "lang": "hi-Latn",
+      "source": "written",
+      "text": "Yahan book kijiye: https://example.org/book?slot=10am&ref=chat. Kaunsa din aapke liye theek rahega?",
+      "questions": 1,
+      "note": "'?' in URL + one real question"
+    },
+    {
+      "id": "hl-097",
+      "lang": "hi-Latn",
+      "source": "written",
+      "text": "Documents jama karne ki aakhri date 15 December hai. Koi sawaal ho to humein likhiye.",
+      "questions": 0,
+      "note": "mentions sawaal, asks nothing"
+    },
+    {
+      "id": "hl-098",
+      "lang": "hi-Latn",
+      "source": "written",
+      "text": "Kitne log aayenge? Main utni seats rok deta hoon.",
+      "questions": 1
+    },
+    {
+      "id": "hl-099",
+      "lang": "hi-Latn",
+      "source": "written",
+      "text": "Aapko hamare baare mein kahan se pata chala",
+      "questions": 1,
+      "note": "no mark"
+    },
+    {
+      "id": "hl-100",
+      "lang": "hi-Latn",
+      "source": "written",
+      "text": "Theek hai, toh kal 11 baje milte hain na?",
+      "questions": 1,
+      "note": "'na?' tag"
+    }
+  ]
+}
