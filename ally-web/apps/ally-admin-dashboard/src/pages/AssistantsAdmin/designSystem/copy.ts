@@ -24,7 +24,7 @@ export const DESIGN_SYSTEM_COPY = {
   principles: [
     {
       title: "Tokens, not values",
-      body: "Colours, radii, shadows and fonts come from components/v2/core/tokens.css as --ally-* variables. A hex code, a pixel radius or a font stack in a screen's own CSS is a bug.",
+      body: "Colours, radii, shadows and fonts come from components/v2/core/tokens.css as --ally-* variables. A hex code, a pixel radius or a font stack in a screen's own CSS is a bug. Every screen is set in the one serif, --ally-font-serif; only code and URLs use --ally-font-mono.",
     },
     {
       title: "Components, not look-alikes",
@@ -49,6 +49,18 @@ export const DESIGN_SYSTEM_COPY = {
     ],
   },
   tokenColumns: { token: "Token", value: "Value now", use: "Used for" },
+  typeface: {
+    title: "Typeface",
+    lead: "One serif for every Good Bots screen. Change --ally-font-serif in tokens.css and every screen, and this page, follows.",
+    sample: "The quick brown fox jumps over the lazy dog",
+    figures: "0123456789  Aa Bb Cc  & ? ! ( )",
+    stack: "Stack",
+  },
+  roles: {
+    title: "Type roles",
+    columns: { role: "Class", sample: "Sample", now: "Now", use: "Used for" },
+    sample: "Good bots, in your words",
+  },
   usedIn: "See it in",
   from: "Import",
   coverage: "components, with a live sample for",

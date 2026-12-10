@@ -4,8 +4,8 @@ import { useSelector } from "react-redux";
 import { Link, useNavigate } from "react-router-dom";
 
 import { useGetBotPageQuery, useGetInboxCountsQuery } from "@api";
-import { ROUTES } from "@constants";
 
+import { manageBotsPath } from "../../BuilderHome/paths";
 import { COPY } from "../../Onboarding/copy";
 import { fill, HOME } from "../copy";
 import { STRUCTURE } from "../copy/structure";
@@ -129,7 +129,7 @@ export const TeamGroups: React.FC<SectionProps> = ({ bot, home, canEdit, canMana
           botId={bot.id}
           canManage={canManage}
           myUserId={myUserId}
-          onLeft={() => navigate(ROUTES.WHATSAPP_BOT)}
+          onLeft={() => navigate(manageBotsPath())}
         />
       </Group>
     </>

@@ -24,6 +24,10 @@ This page is about *where they live* and *how nobody drifts from them*.
 
 1. **No raw values in a screen.** No hex or `rgb()`, no pixel `border-radius`, no literal `box-shadow`,
    no `font-family` stack, no inline colour styles. Use a `--ally-*` token.
+   **Type is one serif.** `--ally-font-serif` (Newsreader in the Good Bots look) is named once in
+   `tokens.css`; `--ally-font-display`, `-ui` and `-label` point at it, and so do Tailwind's
+   `font-sans`, `font-serif` and `font-secondary`. A screen never sets a typeface of its own. The
+   only other face is `--ally-font-mono`, for code, URLs and IDs. The Design system tab shows both.
 2. **No look-alike controls.** Buttons, fields, chips, pills, switches and pickers come from
    `@components/v2`. Never a native `<select>`, date or time input (Carbon/v2 components only).
 3. **Missing something? Add it to the system first.** Create it in `components/v2`, add its entry in
@@ -39,8 +43,9 @@ reason is the review.
 
 ## How it is enforced
 
-- `designSystem/__tests__/designSystemGuard.test.ts` counts raw colours, radii, shadows, font stacks
-  and inline colour styles in every surface listed in `scope.ts`, per file, against
+- `designSystem/__tests__/designSystemGuard.test.ts` counts raw colours, radii, shadows, font stacks,
+  inline colour styles, `font:` shorthands that name a family, and typeface tokens set outside
+  `tokens.css`, in every surface listed in `scope.ts`, per file, against
   `designSystemBaseline.json`. A file with **more** than its baseline fails; a new file with **any**
   fails. Existing debt stays until someone touches the file, and the number only goes down. After
   paying some off: `UPDATE_DS_BASELINE=1 npx vitest run --root apps/ally-admin-dashboard designSystemGuard`

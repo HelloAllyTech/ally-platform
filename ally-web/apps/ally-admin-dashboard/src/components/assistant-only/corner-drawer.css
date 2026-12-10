@@ -15,6 +15,13 @@
  * Spacing is Carbon's 8px grid (8 / 16 / 24 / 32); there are no radii and no shadows.
  */
 
+/* The top bar wears the same theme, so its logo, breadcrumb and menu take the design system's
+   typeface like every screen below it. It stays white, as it always was (the doubled class
+   outranks the theme's own ivory ground). */
+.ally-v2.ally-gb.assistant-header {
+  background: var(--ally-surface);
+}
+
 /* The drawer shell: ivory ground, a hairline on its left edge, no shadow. */
 .corner-drawer {
   background: var(--ally-bg);

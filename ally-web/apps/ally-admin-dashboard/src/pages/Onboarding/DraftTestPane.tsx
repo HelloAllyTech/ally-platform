@@ -17,7 +17,7 @@ import { LikelyQuestions } from "./LikelyQuestions";
 import { PERSONA_SCRIPTS } from "./personaScripts";
 import { ConfirmationCard, ReplyPartsView, TestOnly } from "../../botPage/components/parts";
 import { pickCopy } from "../../botPage/copy";
-import { surfaceProps } from "../../botPage/theme";
+import { builderSurfaceProps } from "../../botPage/theme";
 import { UX3_COPY } from "../AssistantHome/copy/ux3";
 
 import type { FixTools } from "./FixThis";
@@ -37,19 +37,11 @@ const T_FIX = SPLIT_COPY.fix;
 const T_UNANSWERED = SPLIT_COPY.unanswered;
 const T_TRY = SPLIT_COPY.tryAs;
 const T_LIKELY = SPLIT_COPY.likely;
-const T_CHANNEL = SPLIT_COPY.channel;
 const T_VERSION = SPLIT_COPY.pane.versions;
 const T_BEFORE = SPLIT_COPY.pane.before;
 
 /** Book plan P8 (F2): which version a live assistant's test answers with. */
 export type TestVersion = "working" | "live";
-
-type Channel = "page" | "whatsapp" | "widget";
-const CHANNELS: { id: Channel; label: string }[] = [
-  { id: "page", label: T_CHANNEL.page },
-  { id: "whatsapp", label: T_CHANNEL.whatsapp },
-  { id: "widget", label: T_CHANNEL.widget },
-];
 
 /** Mirrors ally-be CRAWL_LIMITS.maxPages: the most pages one site read will learn. */
 export const CRAWL_MAX_PAGES = 50;
@@ -304,7 +296,6 @@ export const DraftTestPane: React.FC<{
   const afterFixRef = useRef(false);
   const [fixing, setFixing] = useState<string | null>(null);
   const [listOpen, setListOpen] = useState(false);
-  const [channel, setChannel] = useState<Channel>("page");
   const [menuOpen, setMenuOpen] = useState(false);
   const [playing, setPlaying] = useState<string | null>(null);
   const persona = useRef(0);
@@ -657,12 +648,6 @@ export const DraftTestPane: React.FC<{
         </div>
       )}
       <div className="ally-dt__tools">
-        <Segmented<Channel>
-          label={T_CHANNEL.label}
-          value={channel}
-          onChange={setChannel}
-          options={CHANNELS}
-        />
         {!finished && (
           <div className="ally-dt__actions">
             <div
@@ -741,8 +726,8 @@ export const DraftTestPane: React.FC<{
           design (`.brand-surface`, in the bot's own colour), not the builder's. Anything that is
           the builder's own tooling inside it is put back on the builder's system (`.ally-v2`). */}
       <div
-        className="brand-surface ally-dt__stage"
-        {...surfaceProps({
+        className="brand-surface brand-surface--in-builder ally-dt__stage"
+        {...builderSurfaceProps({
           accentColour: view.draft.branding?.accentColour ?? "",
         } as BotPageBranding)}
         data-testid="draft-test-stage"
@@ -759,15 +744,6 @@ export const DraftTestPane: React.FC<{
                 onBusy={setLikelyBusy}
                 onClose={() => setLikelyRun(0)}
               />
-            </div>
-          )}
-          {channel !== "page" && (
-            <div
-              className={`ally-dt__strip ally-dt__strip--${channel}`}
-              data-testid="draft-test-strip"
-            >
-              {channel === "whatsapp" ? T_CHANNEL.whatsappStrip : T_CHANNEL.widgetStrip}
-              {view.draft.assistantName ? ` · ${view.draft.assistantName}` : ""}
             </div>
           )}
           {items.length === 0 &&
@@ -806,10 +782,7 @@ export const DraftTestPane: React.FC<{
               )}
             </div>
           )}
-          <ol
-            className={`ally-dt__list ally-dt__list--${channel}`}
-            data-testid="draft-test-transcript"
-          >
+          <ol className="ally-dt__list" data-testid="draft-test-transcript">
             {items.map(item => {
               if (item.kind === "note") {
                 return (
@@ -829,9 +802,7 @@ export const DraftTestPane: React.FC<{
                 return (
                   <li key={item.id} className="ally-dt__msg ally-dt__msg--user">
                     <span className="ally-dt__who">{T.you}</span>
-                    <p className={channel === "page" ? "bp-bubble bp-bubble--user" : undefined}>
-                      {item.text}
-                    </p>
+                    <p className="bp-bubble bp-bubble--user">{item.text}</p>
                   </li>
                 );
               }
@@ -851,9 +822,7 @@ export const DraftTestPane: React.FC<{
                     )}
                     {olderThanNow(item) && <span className="ally-dt__older"> · {T.older}</span>}
                   </span>
-                  <p className={channel === "page" ? "bp-bubble bp-bubble--assistant" : undefined}>
-                    {item.text}
-                  </p>
+                  <p className="bp-bubble bp-bubble--assistant">{item.text}</p>
                   {(item.parts || item.confirmation) && (
                     // BT1: the bot page's own cards and chips, in its look.
                     <div className="brand-surface ally-dt__parts">

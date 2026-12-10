@@ -26,6 +26,7 @@ const h = vi.hoisted(() => ({
   copilotOn: false,
   interview: undefined as unknown,
   startInterview: null as unknown as Fn,
+  workspace: null as unknown as Fn,
 }));
 
 const { USE_CASES } = vi.hoisted(() => ({
@@ -122,7 +123,10 @@ vi.mock("@api", async importOriginal => ({
 vi.mock("../create/useDraftEvents", () => ({ useDraftEvents: () => undefined }));
 // Book plan P5: the workspace has its own suite; here it is only a place the screen can land.
 vi.mock("@components/assistant-workspace", () => ({
-  AssistantWorkspace: () => <div data-testid="workspace-stub" />,
+  AssistantWorkspace: (props: Record<string, unknown>) => {
+    h.workspace?.(props);
+    return <div data-testid="workspace-stub" />;
+  },
 }));
 vi.mock("../DraftTestPane", () => ({
   DraftTestPane: (props: Record<string, unknown>) => {
@@ -820,5 +824,96 @@ describe("Create and Build with the saved copilot on: the book start (P5)", () =
     fireEvent.click(screen.getByTestId("book-start-template"));
     expect(screen.queryByTestId("book-start")).toBeNull();
     expect(screen.getByTestId("start-use-cases")).toBeInTheDocument();
+  });
+});
+
+describe("Create and Build: a template picked on the Create tab lands already chosen", () => {
+  const landed = (over: Record<string, unknown> = {}) =>
+    workingCopy({
+      blank: true,
+      touched: true,
+      buildMode: "copilot",
+      template: null,
+      fields: { ...workingCopy().fields, instructions: field(""), introduction: field("") },
+      ...over,
+    });
+
+  const renderLanded = (consumed: () => void = vi.fn()) =>
+    render(
+      <MemoryRouter>
+        <BuildScreen
+          draftId="d1"
+          surface="create"
+          startTemplateId="helpline"
+          onStartConsumed={consumed}
+        />
+      </MemoryRouter>,
+    );
+
+  beforeEach(() => {
+    h.copilotOn = true;
+    h.interview = { enabled: true, state: { started: false } };
+    h.startInterview = vi.fn(() => ({ enabled: true, state: { started: true } }));
+    h.workspace = vi.fn();
+    h.useCase = vi.fn().mockResolvedValue({
+      result: { template: { id: "helpline", name: "Helpline and crisis support" } },
+      draft: {},
+    });
+    h.wc = landed();
+  });
+  afterEach(() => {
+    h.copilotOn = false;
+    h.interview = undefined;
+    h.workspace = null as unknown as Fn;
+  });
+
+  it("opens the copilot screen at once: no two choices, no second pick", async () => {
+    renderLanded();
+    expect(screen.queryByTestId("book-start")).toBeNull();
+    expect(screen.queryByTestId("start-use-cases")).toBeNull();
+    expect(await screen.findByTestId("workspace-stub")).toBeInTheDocument();
+  });
+
+  it("applies the template once, with no answers, then the copilot asks only what is open", async () => {
+    const consumed = vi.fn();
+    renderLanded(consumed);
+    await waitFor(() => expect(consumed).toHaveBeenCalledTimes(1));
+    expect(h.useCase).toHaveBeenCalledTimes(1);
+    expect(h.useCase).toHaveBeenCalledWith({ draftId: "d1", template: "helpline", answers: {} });
+    expect(h.startInterview).toHaveBeenCalledWith({ chatbotId: "b1", mode: "template" });
+    await waitFor(() => {
+      const last = h.workspace.mock.calls.at(-1)?.[0] as {
+        initialRequest?: { interview?: { resume?: boolean } };
+      };
+      expect(last.initialRequest?.interview?.resume).toBe(true);
+    });
+  });
+
+  it("does not apply again on a reload that finds the template on the draft", async () => {
+    h.wc = landed({ template: { id: "helpline", name: "Helpline and crisis support" } });
+    const consumed = vi.fn();
+    renderLanded(consumed);
+    await waitFor(() => expect(consumed).toHaveBeenCalledTimes(1));
+    expect(h.useCase).not.toHaveBeenCalled();
+  });
+
+  it("says so and offers Try again when the template could not be applied, keeping the address", async () => {
+    h.useCase = vi
+      .fn()
+      .mockRejectedValueOnce({ status: 500, data: { message: "Something broke." } })
+      .mockResolvedValueOnce({
+        result: { template: { id: "helpline", name: "Helpline and crisis support" } },
+        draft: {},
+      });
+    const consumed = vi.fn();
+    renderLanded(consumed);
+    const note = await screen.findByTestId("template-starting");
+    expect(within(note).getByText("Something broke.")).toBeTruthy();
+    expect(consumed).not.toHaveBeenCalled();
+    await act(async () => {
+      fireEvent.click(within(note).getByRole("button", { name: BUILD_COPY.retry }));
+    });
+    await waitFor(() => expect(consumed).toHaveBeenCalledTimes(1));
+    expect(h.useCase).toHaveBeenCalledTimes(2);
   });
 });

@@ -1,3 +1,5 @@
+import type { CSSProperties } from "react";
+
 import { lookProps } from "./look/style";
 
 import type { BotPageBranding } from "./types";
@@ -14,6 +16,24 @@ export function surfaceProps(
   deviceDark = false,
 ): ReturnType<typeof lookProps> {
   return lookProps(branding, deviceDark);
+}
+
+/** The look's font variables: the owner's choice of typeface, set inline by `lookProps`. */
+const OWNER_FONT_VARS = ["--ally-font-ui", "--ally-font-display", "--brand-heading"] as const;
+
+/**
+ * `surfaceProps` for a visitor surface previewed inside a builder screen: the owner's colours and
+ * corners, but the design system's typeface, never the owner's font. Their font stays on the page
+ * their visitors open. Pair it with the `brand-surface--in-builder` class (components/v2/core).
+ */
+export function builderSurfaceProps(
+  branding: BotPageBranding,
+  deviceDark = false,
+): ReturnType<typeof lookProps> {
+  const props = surfaceProps(branding, deviceDark);
+  const style: Record<string, unknown> = { ...props.style };
+  for (const name of OWNER_FONT_VARS) delete style[name];
+  return { ...props, style: style as CSSProperties };
 }
 
 /** "Sunrise Mind" → "SM": the assistant's avatar when the owner gave none. */

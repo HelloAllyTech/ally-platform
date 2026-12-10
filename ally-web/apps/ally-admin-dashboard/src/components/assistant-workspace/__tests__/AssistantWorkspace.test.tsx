@@ -178,10 +178,14 @@ const show = () =>
     />,
   );
 
+/** The Setup navigator belongs to Edit by hand: switch to it first. */
+const byHand = () => fireEvent.click(screen.getByRole("radio", { name: "Edit by hand" }));
+
 describe("AssistantWorkspace (book plan P6, OX1 shell)", () => {
-  it("starts on the copilot in the centre, the setup navigator left and the test right", () => {
+  it("starts on the copilot in the centre and the test right, with no Setup navigator", () => {
     show();
-    expect(screen.getByTestId("setup-navigator")).toBeTruthy();
+    expect(screen.queryByTestId("setup-navigator")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Open setup menu" })).toBeNull();
     expect(screen.getByRole("region", { name: "Copilot" })).toBeTruthy();
     expect(screen.getByRole("region", { name: "Test" })).toBeTruthy();
     expect(screen.getByRole("radio", { name: "Copilot" }).getAttribute("aria-checked")).toBe(
@@ -191,8 +195,10 @@ describe("AssistantWorkspace (book plan P6, OX1 shell)", () => {
     expect(screen.queryByTestId("form-strip")).toBeNull();
   });
 
-  it("a section in the navigator opens Edit by hand with that section's fields only", () => {
+  it("Edit by hand brings the Setup navigator, and a section in it opens that section's fields only", () => {
     show();
+    byHand();
+    expect(screen.getByTestId("setup-navigator")).toBeTruthy();
     fireEvent.click(screen.getByTestId("nav-profile"));
     expect(screen.getByRole("radio", { name: "Edit by hand" }).getAttribute("aria-checked")).toBe(
       "true",
@@ -203,9 +209,10 @@ describe("AssistantWorkspace (book plan P6, OX1 shell)", () => {
     expect(form.textContent).not.toContain("languages");
     expect(form.querySelector("nav")).toBeNull();
     expect(screen.getByText("Who you are and when people can reach you.")).toBeTruthy();
-    // The switch goes back to the copilot.
+    // The switch goes back to the copilot, and the navigator goes with it.
     fireEvent.click(screen.getByRole("radio", { name: "Copilot" }));
     expect(screen.queryByTestId("registry-form")).toBeNull();
+    expect(screen.queryByTestId("setup-navigator")).toBeNull();
   });
 
   it("shows the Working indicator while a document is read", () => {
@@ -271,7 +278,10 @@ describe("AssistantWorkspace (book plan P6, OX1 shell)", () => {
 });
 
 describe("AssistantWorkspace with the knowledge book (P3 in P6)", () => {
-  const openForm = () => fireEvent.click(screen.getByTestId("nav-knowledge"));
+  const openForm = () => {
+    byHand();
+    fireEvent.click(screen.getByTestId("nav-knowledge"));
+  };
 
   it("without the book: the caller's sources list in the knowledge slot and the old indicator", () => {
     show();
@@ -341,27 +351,6 @@ describe("AssistantWorkspace polish (book P8)", () => {
     rect.mockRestore();
   });
 
-  it("the drawer's title follows its tab: History, not Waiting to go live", () => {
-    render(
-      <AssistantWorkspace
-        chatbotId="bot"
-        canEdit
-        live
-        testPane={<p>test pane</p>}
-        todoCount={0}
-        hasSources
-        askTest={() => true}
-        onConfigChanged={() => undefined}
-      />,
-    );
-    fireEvent.click(screen.getByTestId("open-waiting"));
-    const drawer = screen.getByTestId("workspace-drawer");
-    expect(drawer.querySelector("h2")?.textContent).toBe("Waiting to go live");
-    fireEvent.click(screen.getByRole("radio", { name: "History" }));
-    expect(drawer.querySelector("h2")?.textContent).toBe("History");
-    expect(screen.getByTestId("open-history").getAttribute("aria-pressed")).toBe("true");
-  });
-
   it("a knowledge change from elsewhere makes the book and its Working indicator read again", () => {
     const { rerender } = show();
     expect(dispatched.actions).toEqual([]);
@@ -389,6 +378,9 @@ describe("AssistantWorkspace shell (OX1 §1)", () => {
     media.byQuery = q => !q.includes("1360");
     show();
     expect(screen.queryByTestId("setup-navigator")).toBeNull();
+    // No menu button on the copilot's screen; it comes with Edit by hand.
+    expect(screen.queryByRole("button", { name: "Open setup menu" })).toBeNull();
+    byHand();
     fireEvent.click(screen.getByRole("button", { name: "Open setup menu" }));
     expect(screen.getByTestId("setup-menu")).toBeTruthy();
     fireEvent.click(screen.getByTestId("nav-channels"));
@@ -398,6 +390,7 @@ describe("AssistantWorkspace shell (OX1 §1)", () => {
 
   it("Hide setup folds the navigator to icons and remembers it for this person", () => {
     show();
+    byHand();
     fireEvent.click(screen.getByRole("button", { name: "Hide setup" }));
     expect(window.localStorage.getItem("ally.workspace.nav.7")).toBe("1");
     expect(screen.getByRole("button", { name: "Show setup" })).toBeTruthy();
@@ -405,6 +398,7 @@ describe("AssistantWorkspace shell (OX1 §1)", () => {
 
   it("a section with its own screen shows it; exact answers opens its own screen", () => {
     show();
+    byHand();
     fireEvent.click(screen.getByTestId("nav-exactAnswers"));
     expect(screen.getByTestId("exact-answers-screen")).toBeTruthy();
     expect(screen.queryByTestId("registry-form")).toBeNull();
@@ -433,6 +427,7 @@ describe("AssistantWorkspace shell (OX1 §1)", () => {
         onConfigChanged={() => undefined}
       />,
     );
+    byHand();
     fireEvent.click(screen.getByTestId("nav-profile"));
     expect(screen.queryByTestId("go-live")).toBeNull();
     fireEvent.click(screen.getByTestId("nav-safety"));

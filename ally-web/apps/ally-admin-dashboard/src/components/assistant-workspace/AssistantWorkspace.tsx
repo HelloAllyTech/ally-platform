@@ -6,7 +6,6 @@ import {
   invalidateKnowledgeBook,
   useGetAssistantConfigQuery,
   useGetAssistantInterviewQuery,
-  useGetAssistantWaitingChangesQuery,
   useGetBookSourcesQuery,
   useGetGoLiveChecklistQuery,
   useUndoAssistantChangeMutation,
@@ -28,7 +27,6 @@ import { Button as V2Button } from "@components/v2";
 import type { RootState } from "@store";
 import type { AssistantChangeHistoryRow, AssistantCopilotRequest, InterviewState } from "@types";
 
-import { ChangeCentre } from "./ChangeCentre";
 import { WS } from "./copy";
 import { Essential, WorkingIndicator } from "./FormStrip";
 import { RegistryForm } from "./RegistryForm";
@@ -232,7 +230,9 @@ const ChangeToast: React.FC<{
  *   At 1280 it is a menu button; on a phone the shell is bottom tabs Setup · Copilot · Test.
  * - "Copilot | Edit by hand" in the centre's head; the copilot is the default. Edit by hand shows
  *   the section's own screen (`SECTION_SCREENS`) or its registry fields.
- * - One toast after every change, one History, and "Waiting to go live" with Apply all.
+ * - One toast after every change. History, and "Waiting to go live" with Apply all, are the
+ *   home's History tab, not buttons here.
+ * - The Setup navigator belongs to editing by hand: the copilot's own screen has none.
  * - The "Working" indicator sits in the header; "Catch me up" is in the copilot.
  */
 export const AssistantWorkspace: React.FC<{
@@ -281,7 +281,6 @@ export const AssistantWorkspace: React.FC<{
   const [menuOpen, setMenuOpen] = useState(false);
   const [phoneTab, setPhoneTab] = useState<PhoneTab>("copilot");
   const [focus, setFocus] = useState<{ field: string; n: number } | null>(null);
-  const [drawer, setDrawer] = useState<"history" | "waiting" | null>(null);
   const [toasted, setToasted] = useState<string | null>(null);
   const [noteDismissed, setNoteDismissed] = useState<string | null>(null);
   const [copilotRequest, setCopilotRequest] = useState<AssistantCopilotRequest | null>(
@@ -303,7 +302,6 @@ export const AssistantWorkspace: React.FC<{
   }, [dispatch, chatbotId]);
 
   const config = useGetAssistantConfigQuery(chatbotId);
-  const waiting = useGetAssistantWaitingChangesQuery(chatbotId, { skip: !live });
   const feed = useChangeFeed(chatbotId);
   const [undo] = useUndoAssistantChangeMutation();
 
@@ -311,11 +309,10 @@ export const AssistantWorkspace: React.FC<{
     void config.refetch();
     void feed.refetch();
     void interviewQuery.refetch();
-    if (live) void waiting.refetch();
     // The copilot's knowledge tools (K10) and a knowledge Undo change the book too.
     refreshBook();
     onConfigChanged();
-  }, [config, feed, interviewQuery, live, waiting, onConfigChanged, refreshBook]);
+  }, [config, feed, interviewQuery, onConfigChanged, refreshBook]);
 
   const fold = (next: boolean) => {
     setCollapsed(next);
@@ -397,7 +394,6 @@ export const AssistantWorkspace: React.FC<{
       interview: { resume: true },
     });
   };
-  const waitingCount = waiting.data?.length ?? 0;
   const previewNote = settingRows[0] && settingRows[0].id !== noteDismissed ? settingRows[0] : null;
 
   const copilot = (
@@ -504,6 +500,9 @@ export const AssistantWorkspace: React.FC<{
   );
 
   const phone = layout === "phone";
+  // The Setup navigator is for editing by hand; the copilot's own screen has none (a button, a
+  // menu or a column).
+  const setupShown = mode === "hand";
   const body = phone ? (
     <div className="ally-ws__phone">
       <div
@@ -543,12 +542,12 @@ export const AssistantWorkspace: React.FC<{
     </div>
   ) : (
     <div
-      className={`ally-ws__grid${layout === "full" ? "" : " ally-ws__grid--menu"}${
-        collapsed ? " ally-ws__grid--folded" : ""
+      className={`ally-ws__grid${layout === "full" && setupShown ? "" : " ally-ws__grid--menu"}${
+        collapsed && setupShown ? " ally-ws__grid--folded" : ""
       }`}
     >
-      {layout === "full" && <div className="ally-ws__navcol">{navigator(false)}</div>}
-      {layout === "menu" && menuOpen && (
+      {layout === "full" && setupShown && <div className="ally-ws__navcol">{navigator(false)}</div>}
+      {layout === "menu" && setupShown && menuOpen && (
         <div className="ally-ws__menu" data-testid="setup-menu">
           {navigator(true)}
         </div>
@@ -583,7 +582,7 @@ export const AssistantWorkspace: React.FC<{
       style={height ? { height } : undefined}
     >
       <header className="ally-ws__head">
-        {layout === "menu" && (
+        {layout === "menu" && setupShown && (
           <Button
             variant={ButtonVariant.TEXT}
             type="button"
@@ -610,26 +609,6 @@ export const AssistantWorkspace: React.FC<{
             {INTERVIEW_COPY.resume}
           </V2Button>
         )}
-        <div className="ally-ws__head-actions">
-          {live && (
-            <V2Button
-              variant="secondary"
-              aria-pressed={drawer === "waiting"}
-              onClick={() => setDrawer(d => (d === "waiting" ? null : "waiting"))}
-              data-testid="open-waiting"
-            >
-              {WS.head.waiting(waitingCount)}
-            </V2Button>
-          )}
-          <V2Button
-            variant="ghost"
-            aria-pressed={drawer === "history"}
-            onClick={() => setDrawer(d => (d === "history" ? null : "history"))}
-            data-testid="open-history"
-          >
-            {WS.head.history}
-          </V2Button>
-        </div>
       </header>
 
       {interview?.emergency && (
@@ -645,34 +624,7 @@ export const AssistantWorkspace: React.FC<{
         </p>
       )}
 
-      <div className="ally-ws__body">
-        {body}
-        {drawer && (
-          <aside
-            className="ally-ws__drawer"
-            aria-label={drawer === "waiting" ? WS.waiting.title : WS.history.title}
-            data-testid="workspace-drawer"
-          >
-            <div className="ally-ws__drawer-head">
-              <h2 className="ally-heading ally-ws__drawer-title">
-                {drawer === "waiting" ? WS.waiting.title : WS.history.title}
-              </h2>
-              <V2Button variant="ghost" onClick={() => setDrawer(null)}>
-                {WS.head.close}
-              </V2Button>
-            </div>
-            <ChangeCentre
-              chatbotId={chatbotId}
-              canEdit={canEdit}
-              live={live}
-              initial={drawer}
-              tab={drawer}
-              onTab={setDrawer}
-              onChanged={refresh}
-            />
-          </aside>
-        )}
-      </div>
+      <div className="ally-ws__body">{body}</div>
 
       {newest && newest.id !== toasted && (
         <ChangeToast

@@ -69,7 +69,7 @@ const canUse = (n: number) =>
 
 /**
  * The builder's home: three tabs (`?tab=`). Create new bot shows every template (picking one opens
- * the setup with it chosen); Your bots lists the chatbots to open, in Active / Drafts / Archived
+ * the setup with it chosen); Manage your bots lists the chatbots to open, in Active / Drafts / Archived
  * views (`?view=`), with a count of conversations waiting for a person on the cards of people who
  * can respond, edit or own; Credits is the credits page's content. The title is drawn in the
  * shell's slim top bar (`ASSISTANT_HEADER_SLOT_ID`), or inline when there is none.
@@ -89,6 +89,10 @@ export const BuilderHome: React.FC = () => {
   // While the list loads we do not yet know, so the full row shows rather than jumping in.
   const canSeeAll = canCreate || isLoading;
   const tab = tabFromParams(params, canSeeAll);
+  // With no `?tab=`, whether this is the Create tab or the only tab waits on the list (can they make
+  // bots?), so the panel holds a skeleton rather than flashing the template gallery.
+  const tabUndecided =
+    isLoading && !params.has("tab") && !params.has("view") && !params.has("archived");
   // UX3 Part 2: the new onboarding works on a phone and makes nothing until the first answer,
   // so New assistant opens it at any width (the old 1280px floor is gone).
 
@@ -119,11 +123,13 @@ export const BuilderHome: React.FC = () => {
     setHeaderSlot(document.getElementById(ASSISTANT_HEADER_SLOT_ID));
   }, []);
 
-  // The top tabs and the Your bots views are `?tab=` and `?view=`; the default of each is no param.
+  // The top tabs and the Manage your bots views are `?tab=` and `?view=`. Create new bot is the
+  // default tab (no param) and All the default view; a view is only ever set on the bots tab, so
+  // it keeps `tab=bots`.
   const setTab = (next: BuilderTab) =>
-    setParams(next === "bots" ? {} : { tab: next }, { replace: true });
+    setParams(next === "create" ? {} : { tab: next }, { replace: true });
   const setView = (next: BuilderView) =>
-    setParams(next === "all" ? {} : { view: next }, { replace: true });
+    setParams(next === "all" ? { tab: "bots" } : { tab: "bots", view: next }, { replace: true });
   const create = () => setTab("create");
   // Archived chatbots are fetched only for the views that show them (and count them).
   const archived = useGetArchivedChatbotsQuery(undefined, {
@@ -174,7 +180,7 @@ export const BuilderHome: React.FC = () => {
             />
           </div>
           <div role="tabpanel" id={TAB_PANEL_ID} aria-labelledby={`${TAB_ID}-${tab}`}>
-            {tab === "create" && <CreateTab />}
+            {tab === "create" && (tabUndecided ? <ListSkeleton /> : <CreateTab />)}
             {tab === "credits" && (
               <div className="ally-gb corner-drawer__plan" data-testid="builder-credits">
                 <Suspense fallback={<p className="ally-small">{c.creditsLoading}</p>}>
@@ -251,7 +257,7 @@ const TAB_PANEL_ID = "builder-tab-panel";
 const VIEW_TAB_ID = "builder-view-tab";
 const VIEW_PANEL_ID = "builder-view-panel";
 
-/** People who cannot make bots see Your bots alone: nothing to create, and no credits of their own. */
+/** People who cannot make bots see Manage your bots alone: nothing to create, and no credits of their own. */
 const tabItems = (canCreate: boolean): { id: BuilderTab; label: string }[] =>
   canCreate
     ? [
@@ -261,9 +267,15 @@ const tabItems = (canCreate: boolean): { id: BuilderTab; label: string }[] =>
       ]
     : [{ id: "bots", label: c.tabs.bots }];
 
+/**
+ * Opens on Create new bot. People who cannot make bots only have Manage your bots. An older link
+ * with no `?tab=` but a `?view=` or `?archived=1` is a link to the list, so it stays there.
+ */
 const tabFromParams = (params: URLSearchParams, canCreate: boolean): BuilderTab => {
+  if (!canCreate) return "bots";
   const tab = params.get("tab");
-  return canCreate && (tab === "create" || tab === "credits") ? tab : "bots";
+  if (tab === "create" || tab === "bots" || tab === "credits") return tab;
+  return params.has("view") || params.has("archived") ? "bots" : "create";
 };
 
 /** `?view=` picks the view; the old `?archived=1` link (from a chatbot's page) lands on Archived. */
@@ -384,6 +396,14 @@ const botMatches = (bot: Chatbot, query: string): boolean => {
   return words.every(word => text.includes(word));
 };
 
+const ListSkeleton: React.FC = () => (
+  <div className="ally-list-page__grid" aria-busy="true">
+    {[0, 1, 2].map(n => (
+      <span key={n} className="ally-card ally-list-page__card ally-list-page__card--skeleton" />
+    ))}
+  </div>
+);
+
 /** What the open view shows. */
 const ChatbotList: React.FC<{
   view: BuilderView;
@@ -410,15 +430,7 @@ const ChatbotList: React.FC<{
   canCreate,
   onCreate,
 }) => {
-  if (loading) {
-    return (
-      <div className="ally-list-page__grid" aria-busy="true">
-        {[0, 1, 2].map(n => (
-          <span key={n} className="ally-card ally-list-page__card ally-list-page__card--skeleton" />
-        ))}
-      </div>
-    );
-  }
+  if (loading) return <ListSkeleton />;
   if (error) return <LoadError title={c.open.loadFailed} onRetry={onRetry} />;
 
   const searching = query.trim() !== "";

@@ -25,6 +25,14 @@ const RULES: { id: string; css?: RegExp; tsx?: RegExp }[] = [
   { id: "literal shadow", css: /box-shadow:\s*(?!\s)(?!none|var\()/ },
   { id: "literal radius", css: /border-radius:\s*(?!\s)(?!0\b|var\(|50%|inherit)[\d.]+px/ },
   { id: "font stack", css: /font-family:\s*(?!\s)(?!var\(|inherit)/ },
+  // A `font:` shorthand that names its family on a later line, or a screen re-declaring the
+  // typeface tokens for itself. Only tokens.css may say which typeface a Good Bots screen wears.
+  {
+    id: "font family keyword",
+    css: /^(?!.*(?:font-family|var\(|\/\*|\*\/|^\s*\*)).*\b(?:ui-monospace|system-ui|sans-serif|monospace)\b/,
+  },
+  { id: "typeface token redeclared", css: /--ally-font-(?:serif|display|ui|label|mono)\s*:/ },
+  { id: "inline font family", tsx: /fontFamily:\s*(?:["']|`(?!var\())/ },
   {
     id: "inline style colour",
     tsx: /style=\{\{[^}]*\b(?:color|background|backgroundColor|borderRadius|boxShadow)\s*:\s*(?!\s)(?![`"']?var\()/,

@@ -382,16 +382,6 @@ export const USER_LISTS = {
     create: "Create the list",
   },
 
-  switcher: {
-    label: "Switch good bot",
-    title: "Your good bots",
-    current: "You're here",
-    whatsApp: "WhatsApp",
-    website: "Website",
-    page: "Page",
-    notShared: "Not shared yet",
-  },
-
   tryIt: {
     // Q4 B4: the same words as the reply's own line.
     testOnly: "Test only, not saved: Try it never saves bookings or details.",

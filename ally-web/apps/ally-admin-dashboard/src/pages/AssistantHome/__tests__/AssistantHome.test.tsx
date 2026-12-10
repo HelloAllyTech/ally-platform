@@ -37,9 +37,9 @@ vi.mock("@api", async importOriginal => ({
 // Each section is its own suite; here they are labelled stubs, so the test sees only the frame.
 const stub = (name: string) => () => <div>{`stub:${name}`}</div>;
 vi.mock("../sections/Overview", () => ({ OverviewSection: stub("overview") }));
-vi.mock("../sections/Build", () => ({
-  BuildSection: ({ part }: { part: string }) => <div>{`stub:build:${part}`}</div>,
-}));
+vi.mock("../sections/Build", () => ({ BuildSection: stub("build") }));
+vi.mock("../sections/TestIt", () => ({ TestItSection: stub("checkup") }));
+vi.mock("../sections/History", () => ({ HistorySection: stub("history") }));
 vi.mock("../sections/Conversations", () => ({ ConversationsSection: stub("conversations") }));
 vi.mock("../sections/Channels", () => ({ ChannelsSection: stub("channels") }));
 vi.mock("../sections/Knowledge", () => ({
@@ -51,8 +51,6 @@ vi.mock("../ui/useRestoreAssistant", () => ({
 }));
 vi.mock("../ChangePanel", () => ({ ChangePanel: stub("change") }));
 vi.mock("../TryIt", () => ({ TryIt: stub("try") }));
-vi.mock("../EnginePanel", () => ({ EnginePanel: stub("engine") }));
-vi.mock("../SettingsPanel", () => ({ SettingsPanel: stub("settings-panel") }));
 
 const { AssistantHome } = await import("../AssistantHome");
 
@@ -88,13 +86,22 @@ describe("AssistantHome sections", () => {
     mockBot = bot();
   });
 
-  it("shows six sections in order", () => {
+  it("shows eight sections in order", () => {
     show();
     const labels = [...screen.getByTestId("home-nav").querySelectorAll("button")].map(b =>
       b.textContent?.trim(),
     );
     // UX2: the glossary's words.
-    expect(labels).toEqual(["Home", "Edit", "Inbox", "Share", "What it knows", "Settings"]);
+    expect(labels).toEqual([
+      "Home",
+      "Edit",
+      "Test it",
+      "Inbox",
+      "Share",
+      "What it knows",
+      "History",
+      "Settings",
+    ]);
   });
 
   it("opens Overview by default", () => {
@@ -105,7 +112,8 @@ describe("AssistantHome sections", () => {
   it.each([
     ["?section=settings", "stub:settings"],
     ["?section=channels", "stub:channels"],
-    ["?section=build&part=checkup", "stub:build:checkup"],
+    ["?section=build&part=checkup", "stub:checkup"],
+    ["?section=history", "stub:history"],
     ["?section=knowledge&part=lists", "stub:knowledge:lists"],
     // MM1: What it can send keeps its own part, not What it learned.
     ["?section=knowledge&part=media", "stub:knowledge:media"],
@@ -114,13 +122,13 @@ describe("AssistantHome sections", () => {
     ["?section=page", "stub:channels"],
     ["?section=how", "stub:settings"],
     ["?section=safety", "stub:settings"],
-    ["?section=personality", "stub:build:personality"],
-    ["?section=checkup", "stub:build:checkup"],
+    ["?section=personality", "stub:build"],
+    ["?section=checkup", "stub:checkup"],
     ["?section=knows", "stub:knowledge:knows"],
     ["?section=lists", "stub:knowledge:lists"],
     ["?section=lists&tool=memory", "stub:settings"],
     ["?section=lists&tool=pages", "stub:channels"],
-    ["?tab=persona", "stub:build:personality"],
+    ["?tab=persona", "stub:build"],
     ["?tab=settings&section=people", "stub:settings"],
     ["?tab=conversations", "stub:conversations"],
   ])("old and new links resolve: %s", (query, text) => {

@@ -12,7 +12,6 @@ import { USER_LISTS } from "./userLists";
  * safety card, Look and feel, the copied toast) come from onboarding's COPY instead.
  */
 export const HOME = {
-  breadcrumb: "Good Bots",
   /** A removed assistant, opened from the Archived list: read-only. */
   archived: {
     badge: "Removed",
@@ -24,8 +23,6 @@ export const HOME = {
     banner:
       "Removed on {date}. You can still read what it knew and its conversations, but it can't be changed or chatted with.",
   },
-  tryIt: "Try it",
-  openPage: "Open page",
   status: { live: "On shift", paused: "Paused", draft: "Still learning" },
   sections: {
     overview: "Home",
@@ -331,12 +328,6 @@ export const HOME = {
     close: "Close",
     newChat: "New chat",
   },
-  admin: {
-    engine: "Engine",
-    engineHint: "How this good bot answers. Only platform admins see this.",
-    settings: "Settings",
-    settingsHint: "This good bot's own engine settings. Only platform admins see this.",
-  },
   lists: LISTS,
   userLists: USER_LISTS,
   /** Each section's `?` (chunk 20d-2, deck §25). */
@@ -359,11 +350,6 @@ export const HOME = {
       "Who can use your good bot on your page, on your website and on WhatsApp, and who on your team can change it.",
   },
   /** The header's `···` menu (chunk 20d-2). */
-  more: {
-    more: "More",
-    engine: "How it answers",
-    settings: "Settings",
-  },
   checkupControls: CHECKUP_CONTROLS,
   changeControls: CHANGE_CONTROLS,
   how: HOW,

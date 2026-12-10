@@ -271,46 +271,15 @@ const AnswerNow: React.FC<{ botId: string; answer: AssistantAnswer }> = ({ botId
 export const YourAnswers: React.FC<{
   botId: string;
   canEdit: boolean;
+  /** Which screen is asking: it shows the answers that live there (`placeOf`), the rest show on the other. */
+  where: "knowledge" | "settings";
   go: (section: SectionId, part?: PartId) => void;
-}> = ({ botId, canEdit, go }) => {
-  const { data, isLoading, isError, refetch } = useGetAssistantAnswersQuery(botId);
-  if (isLoading) return null;
-  if (isError || !data?.template || !data.answers.length) {
-    // For an editor this is the whole of How it answers: say why it's empty and where the
-    // answering settings are, never a blank tab. A viewer has the read-only personality below.
-    if (!canEdit) return null;
-    const why = isError
-      ? C.empty.failed
-      : data?.template
-        ? fill(C.empty.noAnswers, { template: data.template })
-        : C.empty.noTemplate;
-    return (
-      <Group title={C.title} testId="your-answers-empty" block="your-answers">
-        <p className="ally-answers__empty">{why}</p>
-        <p className="ally-small">{C.empty.where}</p>
-        <div className="ally-answers__empty-actions">
-          <Button
-            variant={ButtonVariant.PRIMARY}
-            size="sm"
-            type="button"
-            onClick={() => go("build", "tune")}
-          >
-            {C.empty.openTune}
-          </Button>
-          {isError && (
-            <Button
-              variant={ButtonVariant.TEXT}
-              size="sm"
-              type="button"
-              onClick={() => void refetch()}
-            >
-              {C.empty.retry}
-            </Button>
-          )}
-        </div>
-      </Group>
-    );
-  }
+}> = ({ botId, canEdit, where, go }) => {
+  const { data, isLoading, isError } = useGetAssistantAnswersQuery(botId);
+  // One block among many on a screen now, so nothing to say when there is nothing to show: no
+  // template, no setup questions, a failed load, or none of the answers belong here.
+  const answers = (data?.answers ?? []).filter(a => placeOf(a).section === where);
+  if (isLoading || isError || !data?.template || !answers.length) return null;
   return (
     <Group
       title={C.title}
@@ -319,7 +288,7 @@ export const YourAnswers: React.FC<{
       block="your-answers"
     >
       <ul className="ally-answers">
-        {data.answers.map(a => {
+        {answers.map(a => {
           const text = answerText(a.answer);
           const place = placeOf(a);
           const notTurned = a.became.find(b => b.kind === "not_turned");

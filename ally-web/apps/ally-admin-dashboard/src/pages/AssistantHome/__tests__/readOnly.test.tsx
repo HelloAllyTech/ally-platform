@@ -76,20 +76,18 @@ const show = (readOnly: boolean, query = "") =>
   );
 
 describe("AssistantHome readOnly (staff support view)", () => {
-  it("is the control group: an owner sees Try it, Change and More", () => {
+  it("is the control group: an owner is handed edit, manage and Try it", () => {
     show(false);
-    expect(screen.getByRole("button", { name: "Try it" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Ask for a change" })).toBeTruthy();
     expect(screen.getByTestId("flags")).toHaveTextContent("edit=true manage=true try=true");
   });
 
-  it("has no Try it, Change, More menu or switcher, and keeps Open page as a plain link", () => {
-    show(true);
-    expect(screen.queryByRole("button", { name: "Try it" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Ask for a change" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "More" })).toBeNull();
-    const open = screen.getByRole("link", { name: "Open page" });
-    expect(open).toHaveAttribute("href", "https://chat.example/b/sunrise");
+  // The header's action cluster is gone for everyone: what it did lives in the tabs.
+  it.each([false, true])("has no header buttons or menu (readOnly=%s)", readOnly => {
+    show(readOnly);
+    for (const name of ["Try it", "Ask for a change", "More", "Open page"]) {
+      expect(screen.queryByRole("button", { name })).toBeNull();
+    }
+    expect(screen.queryByRole("link", { name: "Open page" })).toBeNull();
   });
 
   it("hands every section edit=false, manage=false and no Try it", () => {

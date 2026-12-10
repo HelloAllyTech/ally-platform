@@ -67,6 +67,8 @@ export const BUILD_COPY = {
     back: "All examples",
     apply: "Set it up",
     applying: "Setting it up…",
+    settingUp: "Setting up {name}…",
+    settingUpPlain: "Setting up your good bot from the template…",
     required: "Fill in your organisation's name.",
     yes: "Yes",
     no: "No",

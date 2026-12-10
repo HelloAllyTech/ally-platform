@@ -1826,6 +1826,9 @@ export const en = {
       // CR4 B1: one tab, "Credits" (the plan tab is gone: credits are the only limit).
       planAndCredits: "Credits",
       changeLog: "Change log",
+      // The Ally-level Terms of Service and Privacy Policy, read from the same source as /terms and /privacy.
+      terms: "Terms",
+      privacy: "Privacy",
       signedInAs: "Signed in as",
       /** The Change log tab: the public change log, narrowed to Ally Assistants. */
       changeLogPanel: {

@@ -14,6 +14,9 @@ vi.mock("@api", async importOriginal => ({
   ...(await importOriginal<typeof import("@api")>()),
   useGetMyCreditsQuery: () => ({ data: plan.data }),
   useGetFeatureTogglesQuery: () => ({ data: plan.features }),
+  // Terms and Privacy come from the same queries as /terms, /privacy and the login's drawer.
+  useGetTermsQuery: () => ({ data: { html: "<p>The terms body</p>" }, isFetching: false }),
+  useGetPrivacyQuery: () => ({ data: { html: "<p>The privacy body</p>" }, isFetching: false }),
 }));
 vi.mock("../ChangeLogPanel", () => ({
   ChangeLogPanel: () => <div data-testid="changelog-panel-stub">Change log content</div>,
@@ -56,12 +59,14 @@ describe("AssistantOnlyHeader", () => {
     expect(screen.queryByRole("link", { name: "Credits" })).not.toBeInTheDocument();
   });
 
-  it("gives a creator two tabs, About and Change log: Credits is on the home page now", () => {
+  it("gives a creator four tabs, About, Change log, Terms and Privacy: Credits is on the home page now", () => {
     renderAt("/assistants");
     openMenu();
     expect(screen.getAllByRole("tab").map(tab => tab.textContent)).toEqual([
       "About",
       "Change log",
+      "Terms",
+      "Privacy",
     ]);
     expect(screen.queryByRole("tab", { name: "Credits" })).not.toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "About" })).toHaveAttribute("aria-selected", "true");
@@ -82,7 +87,7 @@ describe("AssistantOnlyHeader", () => {
     expect(screen.getByRole("tab", { name: "About" })).toHaveAttribute("aria-selected", "true");
   });
 
-  it("draws the Change log in the drawer as the last tab, and ArrowRight wraps back to About", async () => {
+  it("draws the Change log in the drawer, and ArrowRight steps on to Terms", async () => {
     renderAt("/assistants");
     openMenu();
     fireEvent.click(screen.getByRole("tab", { name: "Change log" }));
@@ -92,8 +97,21 @@ describe("AssistantOnlyHeader", () => {
       "true",
     );
     fireEvent.keyDown(screen.getByRole("tablist"), { key: "ArrowRight" });
-    expect(screen.getByRole("tab", { name: "About" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: "Terms" })).toHaveAttribute("aria-selected", "true");
     expect(screen.queryByTestId("changelog-panel-stub")).not.toBeInTheDocument();
+  });
+
+  it("shows the Ally-level Terms and Privacy on their tabs, and ArrowRight wraps back to About", () => {
+    renderAt("/assistants");
+    openMenu();
+    fireEvent.click(screen.getByRole("tab", { name: "Terms" }));
+    expect(screen.getByTestId("legal-content-terms")).toHaveTextContent("The terms body");
+    expect(screen.queryByTestId("legal-content-privacy")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: "Privacy" }));
+    expect(screen.getByTestId("legal-content-privacy")).toHaveTextContent("The privacy body");
+    expect(screen.queryByTestId("legal-content-terms")).not.toBeInTheDocument();
+    fireEvent.keyDown(screen.getByRole("tablist"), { key: "ArrowRight" });
+    expect(screen.getByRole("tab", { name: "About" })).toHaveAttribute("aria-selected", "true");
   });
 
   it("explains the product on the About tab, for builders and teammates alike", () => {
@@ -204,7 +222,7 @@ describe("AssistantOnlyHeader", () => {
     renderAt("/account/credits");
     expect(screen.getByRole("link", { name: "Back to your good bots" })).toHaveAttribute(
       "href",
-      "/assistants",
+      "/assistants?tab=bots",
     );
   });
 

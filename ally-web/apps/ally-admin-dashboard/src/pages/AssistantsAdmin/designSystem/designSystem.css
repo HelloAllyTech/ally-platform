@@ -109,3 +109,23 @@
   color: var(--ally-muted);
   margin: 0 0 16px;
 }
+
+/* The typeface specimen: the one serif, drawn in the token itself. */
+.ds-type {
+  max-width: 720px;
+}
+.ds-type__name {
+  margin: 0;
+  font-family: var(--ally-font-serif);
+  font-size: 40px;
+  line-height: 1.1;
+}
+.ds-type__sample {
+  margin: 0;
+  font-family: var(--ally-font-serif);
+  font-size: 22px;
+  line-height: 1.3;
+}
+.ds-type__sample--italic {
+  font-style: italic;
+}

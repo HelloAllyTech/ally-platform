@@ -3,9 +3,9 @@ import React from "react";
 import { Link } from "react-router-dom";
 
 import { useGetAssistantCopilotStatusQuery } from "@api";
-import { ROUTES } from "@constants";
 
 import { BUILDER_HOME, CREATE_MIN_WIDTH } from "./copy";
+import { manageBotsPath } from "./paths";
 import { useMedia } from "../AssistantHome/userLists/useMedia";
 
 /**
@@ -26,7 +26,7 @@ export const CreateGate: React.FC<{ children: React.ReactNode }> = ({ children }
           <h1 className="ally-heading">{BUILDER_HOME.narrow.title}</h1>
           <p className="ally-small">{BUILDER_HOME.narrow.body}</p>
         </div>
-        <Link to={ROUTES.WHATSAPP_BOT} className="ally-link">
+        <Link to={manageBotsPath()} className="ally-link">
           {BUILDER_HOME.create.openLink}
         </Link>
       </div>

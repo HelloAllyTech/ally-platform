@@ -2,6 +2,7 @@ import React from "react";
 
 import { KnowledgeTools } from "./KnowledgeTools";
 import { KnowsSection } from "./Knows";
+import { YourAnswers } from "./YourAnswers";
 import { MediaLibrary } from "../media/MediaLibrary";
 import { Parts } from "../ui/Parts";
 import { ListsSection } from "../userLists/ListsSection";
@@ -36,6 +37,13 @@ export const KnowledgeSection: React.FC<
       ) : (
         <>
           <KnowsSection {...props} />
+          {/* What was said at setup that became what it knows; the rest is in Settings. */}
+          <YourAnswers
+            botId={props.bot.id}
+            canEdit={props.canEdit}
+            where="knowledge"
+            go={props.go}
+          />
           <KnowledgeTools bot={props.bot} canEdit={props.canEdit} canManage={props.canManage} />
         </>
       )}

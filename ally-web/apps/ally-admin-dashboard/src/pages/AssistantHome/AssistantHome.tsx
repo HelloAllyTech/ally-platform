@@ -16,7 +16,6 @@ import { copilotRequestFor } from "@components/knowledge-book";
 import type { AskCopilot } from "@components/knowledge-book";
 import { ButtonVariant } from "@components/types";
 import { Toast } from "@components/v2";
-import { ROUTES } from "@constants";
 import { Chatbot, ChatbotStatus } from "@types";
 import type { AssistantCopilotRequest } from "@types";
 
@@ -25,12 +24,11 @@ import { ChangePanel } from "./ChangePanel";
 import { fill, HOME } from "./copy";
 import { STRUCTURE } from "./copy/structure";
 import { day } from "./dates";
-import { EnginePanel } from "./EnginePanel";
 import { isNoAccess, NoAccess } from "./NoAccess";
 import { ReadOnlyContext } from "./readOnly";
 import { PartId, SectionId, sectionFromUrl, visibleSections } from "./sections";
-import { SettingsPanel } from "./SettingsPanel";
 import { HomeSaves, HomeSavesContext, SaveState } from "./useHomeField";
+import { manageBotsPath } from "../BuilderHome/paths";
 import { COPY } from "../Onboarding/copy";
 import { ChatbotContext } from "../WhatsAppBot/chatbotContext";
 import { LoadError } from "../WhatsAppBot/shared";
@@ -39,17 +37,17 @@ import { CHECKLIST_COPY } from "./copy/checklist";
 import { BuildSection } from "./sections/Build";
 import { ChannelsSection } from "./sections/Channels";
 import { ConversationsSection } from "./sections/Conversations";
+import { HistorySection } from "./sections/History";
 import { KnowledgeSection } from "./sections/Knowledge";
 import { OverviewSection } from "./sections/Overview";
 import { SettingsSection } from "./sections/Settings";
+import { TestItSection } from "./sections/TestIt";
 import { TryIt } from "./TryIt";
-import { AssistantAvatar, AssistantGreeting } from "./ui/AssistantFace";
-import { AssistantSwitcher } from "./ui/AssistantSwitcher";
+import { BotHeader } from "./ui/BotHeader";
 import { CHECKLIST_TARGET, ChecklistPill, NextStepCard, targetOf } from "./ui/ChecklistRail";
 import { LiveState } from "./ui/LiveState";
-import { MoreMenu } from "./ui/Menu";
 import { Sheet } from "./ui/Sheet";
-import { ResumeNow, TurnOnButton, TurnOnNow } from "./ui/TurnOnNow";
+import { ResumeNow, TurnOnNow } from "./ui/TurnOnNow";
 import { useRestoreAssistant } from "./ui/useRestoreAssistant";
 
 import "./home.css";
@@ -61,7 +59,7 @@ const STATUS_LABEL: Record<ChatbotStatus, string> = {
   [ChatbotStatus.DRAFT]: HOME.status.draft,
 };
 
-type Panel = "try" | "engine" | "settings" | "change" | null;
+type Panel = "try" | "change" | null;
 
 /**
  * Wide enough for the panel to sit beside the section (chunk 20d-2). Below it, Change and Try it
@@ -131,21 +129,15 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
   const shown = visibleSections(access.responderOnly);
   const section: SectionId = shown.includes(fromUrl.section) ? fromUrl.section : shown[0];
   const part: PartId | null =
-    section === "build"
-      ? ((fromUrl.part === "checkup" || fromUrl.part === "tune"
-          ? fromUrl.part
-          : "personality") as PartId)
-      : section === "knowledge"
-        ? ((fromUrl.part === "lists" || fromUrl.part === "media"
+    section === "knowledge"
+      ? ((fromUrl.part === "lists" || fromUrl.part === "media" ? fromUrl.part : "knows") as PartId)
+      : section === "channels"
+        ? ((fromUrl.part === "templates" ||
+          fromUrl.part === "contacts" ||
+          fromUrl.part === "campaigns"
             ? fromUrl.part
-            : "knows") as PartId)
-        : section === "channels"
-          ? ((fromUrl.part === "templates" ||
-            fromUrl.part === "contacts" ||
-            fromUrl.part === "campaigns"
-              ? fromUrl.part
-              : "reach") as PartId)
-          : null;
+            : "reach") as PartId)
+        : null;
   const [panel, setPanel] = useState<Panel>(fromUrl.tryIt && !readOnly ? "try" : null);
   const [tryQuestion, setTryQuestion] = useState<string | undefined>();
   const [copilotRequest, setCopilotRequest] = useState<AssistantCopilotRequest | null>(null);
@@ -207,7 +199,7 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
   // On a phone the section chips scroll sideways: keep the open one in view.
   useEffect(() => {
     document
-      .querySelector<HTMLElement>('.ally-home__nav-item[aria-current="page"]')
+      .querySelector<HTMLElement>('.ally-bot-header__tab[aria-current="page"]')
       ?.scrollIntoView?.({ inline: "center", block: "nearest" });
   }, [section]);
 
@@ -217,25 +209,15 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
   // Build is full width: the split carries its own test chatbot, so nothing docks beside it either.
   const docked = wide && section !== "conversations" && section !== "build";
 
-  const editable = !readOnly && !!bot && !!home.data && access.build && home.data.canEdit;
-  const opened = useRef(false);
-  useEffect(() => {
-    if (!editable || opened.current) return;
-    opened.current = true;
-    if (window.matchMedia?.(WIDE).matches && section !== "conversations" && section !== "build") {
-      setPanel(p => p ?? "change");
-    }
-  }, [editable, section]);
-
   if (isLoading || home.isLoading) {
     // The header and section at their final size, so nothing moves when they arrive.
     return (
       <div className="ally-v2 ally-gb ally-home ally-home--loading" aria-busy="true">
-        <div className="ally-home__top ally-home__top--skeleton">
+        <div className="ally-bot-header ally-bot-header--skeleton">
           <span className="ally-skeleton ally-skeleton--title" />
         </div>
         <div className="ally-home__body">
-          <span className="ally-home__nav ally-skeleton ally-skeleton--nav" />
+          <span className="ally-skeleton ally-skeleton--nav" />
           <span className="ally-skeleton ally-skeleton--card" />
         </div>
       </div>
@@ -315,14 +297,7 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
     askCopilot,
   };
 
-  const panelLabel =
-    panel === "try"
-      ? HOME.tryPanel.title
-      : panel === "change"
-        ? COPY.change.title
-        : panel === "settings"
-          ? HOME.more.settings
-          : HOME.more.engine;
+  const panelLabel = panel === "try" ? HOME.tryPanel.title : COPY.change.title;
 
   const panelContent = readOnly ? null : panel === "change" && copilotOn ? (
     <HomeCopilotPanel
@@ -379,22 +354,14 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
           : undefined
       }
     />
-  ) : panel === "engine" ? (
-    <EnginePanel bot={bot} onClose={() => setPanel(null)} onTry={() => setPanel("try")} />
-  ) : panel === "settings" ? (
-    <SettingsPanel bot={bot} onClose={() => setPanel(null)} />
   ) : null;
 
   const render = (id: SectionId) => {
     switch (id) {
       case "build":
-        return (
-          <BuildSection
-            {...props}
-            part={part === "checkup" || part === "tune" ? part : "personality"}
-            onPart={next => go("build", next)}
-          />
-        );
+        return <BuildSection {...props} />;
+      case "checkup":
+        return <TestItSection {...props} />;
       case "knowledge":
         return (
           <KnowledgeSection
@@ -414,6 +381,8 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
             onPart={next => go("channels", next)}
           />
         );
+      case "history":
+        return <HistorySection {...props} />;
       case "settings":
         return <SettingsSection {...props} />;
       case "conversations":
@@ -436,208 +405,73 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
               data-section={section}
               data-part={part ?? undefined}
             >
-              <header
-                className="ally-home__top ally-home__top--face"
-                style={
-                  {
-                    "--ally-org": orgColour ?? "var(--ally-accent)",
-                  } as React.CSSProperties
+              <BotHeader
+                name={bot.name}
+                backTo={manageBotsPath(archived ? "archived" : undefined)}
+                backLabel={archived ? HOME.archived.back : STRUCTURE.back}
+                colour={orgColour}
+                greeting={greeting}
+                status={
+                  <>
+                    <StatusPill bot={bot} />
+                    {showChecklist && checklist && (
+                      <ChecklistPill checklist={checklist} onOpen={openItem} />
+                    )}
+                  </>
                 }
-              >
-                <nav className="ally-home__crumb ally-small" aria-label="Breadcrumb">
-                  <Link
-                    to={archived ? `${ROUTES.WHATSAPP_BOT}?archived=1` : ROUTES.WHATSAPP_BOT}
-                    className="ally-link"
-                  >
-                    {archived ? HOME.archived.back : HOME.breadcrumb}
-                  </Link>
-                  <span aria-hidden="true"> / </span>
-                  <span aria-current="page">{bot.name}</span>
-                </nav>
-                <div className="ally-home__title-row">
-                  {/* UX2 (§7): the assistant's face: its initial in the organisation's colour,
-                      its name and its greeting. */}
-                  <div className="ally-home__identity">
-                    <AssistantAvatar name={bot.name} colour={orgColour} />
-                    <div className="ally-home__identity-text">
-                      <h1 className="ally-home__title">{bot.name}</h1>
-                      <AssistantGreeting text={greeting} />
-                    </div>
-                  </div>
-                  {!readOnly && <AssistantSwitcher bot={bot} section={section} phone={phone} />}
-                  <StatusPill bot={bot} />
-                  {showChecklist && checklist && (
-                    <ChecklistPill checklist={checklist} onOpen={openItem} />
-                  )}
-                  <span className="ally-small ally-home__saving" aria-live="polite">
-                    {saveState === "saving"
-                      ? HOME.saving.saving
-                      : saveState === "failed"
-                        ? HOME.saving.failed
-                        : saveState === "saved"
-                          ? HOME.saving.saved
-                          : canEdit && bot.status !== "live"
-                            ? HOME.saving.asYouGo
-                            : ""}
-                  </span>
-                  {/* UX3 (U10): once it's on, changes are drafts until Publish changes: say so. */}
-                  {!readOnly && !archived && bot.status === "live" && saveState !== "saving" && (
-                    <LiveState botId={bot.id} canEdit={canEdit} />
-                  )}
-                  {!archived && !access.responderOnly && readOnly && page?.saved && (
-                    <div className="ally-home__actions">
-                      <a
-                        className="ally-btn ally-btn--secondary ally-home__open-page"
-                        href={page.link}
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        {HOME.openPage}
-                      </a>
-                    </div>
-                  )}
-                  {!archived && !access.responderOnly && !readOnly && (
-                    <div className="ally-home__actions">
-                      {canEdit && (
+                saving={
+                  <>
+                    <span className="ally-small ally-home__saving" aria-live="polite">
+                      {saveState === "saving"
+                        ? HOME.saving.saving
+                        : saveState === "failed"
+                          ? HOME.saving.failed
+                          : saveState === "saved"
+                            ? HOME.saving.saved
+                            : canEdit && bot.status !== "live"
+                              ? HOME.saving.asYouGo
+                              : ""}
+                    </span>
+                    {/* UX3 (U10): once it's on, changes are drafts until Publish changes: say so. */}
+                    {!readOnly && !archived && bot.status === "live" && saveState !== "saving" && (
+                      <LiveState botId={bot.id} canEdit={canEdit} />
+                    )}
+                  </>
+                }
+                banner={
+                  archived ? (
+                    <div className="ally-home__archived" role="status">
+                      <p className="ally-small">
+                        {fill(HOME.archived.banner, { date: day(bot.archivedAt!) })}
+                      </p>
+                      {access.manage && (
                         <Button
                           variant={ButtonVariant.TERTIARY}
                           type="button"
-                          aria-pressed={panel === "change"}
-                          onClick={() => setPanel(p => (p === "change" ? null : "change"))}
+                          disabled={restoring}
+                          onClick={async () => {
+                            if (await restore(bot)) {
+                              void refetch();
+                              void home.refetch();
+                            }
+                          }}
                         >
-                          {COPY.change.title}
+                          {HOME.archived.restore}
                         </Button>
                       )}
-                      {page?.saved && (
-                        <a
-                          className="ally-btn ally-btn--secondary ally-home__open-page"
-                          href={page.link}
-                          target="_blank"
-                          rel="noreferrer"
-                        >
-                          {HOME.openPage}
-                        </a>
-                      )}
-                      {/* 2 Dec: turning on in view, once the go-live check passes. */}
-                      {canEdit && bot.status !== "live" && bot.status !== "paused" && (
-                        <TurnOnButton botId={bot.id} />
-                      )}
-                      {canEdit && (
-                        <Button
-                          variant={ButtonVariant.PRIMARY}
-                          type="button"
-                          aria-pressed={panel === "try"}
-                          onClick={() => setPanel(p => (p === "try" ? null : "try"))}
-                        >
-                          {HOME.tryIt}
-                        </Button>
-                      )}
-                      <MoreMenu
-                        label={HOME.more.more}
-                        items={[
-                          ...(page?.saved
-                            ? [
-                                {
-                                  label: HOME.openPage,
-                                  href: page.link,
-                                  external: true,
-                                  phoneOnly: true,
-                                },
-                              ]
-                            : []),
-                          // Owners only (A1; Ally staff before): how it answers, and its own settings.
-                          ...(canManage
-                            ? [
-                                { label: HOME.more.engine, onSelect: () => setPanel("engine") },
-                                { label: HOME.more.settings, onSelect: () => setPanel("settings") },
-                              ]
-                            : []),
-                        ]}
-                      />
                     </div>
-                  )}
-                </div>
-                {archived && (
-                  <div className="ally-home__archived" role="status">
-                    <p className="ally-small">
-                      {fill(HOME.archived.banner, { date: day(bot.archivedAt!) })}
-                    </p>
-                    {access.manage && (
-                      <Button
-                        variant={ButtonVariant.TERTIARY}
-                        type="button"
-                        disabled={restoring}
-                        onClick={async () => {
-                          if (await restore(bot)) {
-                            void refetch();
-                            void home.refetch();
-                          }
-                        }}
-                      >
-                        {HOME.archived.restore}
-                      </Button>
-                    )}
-                  </div>
-                )}
-              </header>
-
-              {/* The sections as tabs across the top, so they're always in view; the checklist has the
-                  side column to itself. */}
-              <nav
-                className="ally-home__nav"
-                aria-label={bot.name}
-                hidden={shown.length < 2}
-                data-testid="home-nav"
-              >
-                <ul>
-                  {shown.map(id => (
-                    <li key={id}>
-                      <button
-                        type="button"
-                        className="ally-home__nav-item"
-                        aria-current={id === section ? "page" : undefined}
-                        onClick={() => go(id)}
-                      >
-                        {STRUCTURE.sections[id]}
-                        {id === "knowledge" && bot.stats.openUnanswered > 0 && (
-                          <span className="ally-home__count">{bot.stats.openUnanswered}</span>
-                        )}
-                        {id === "conversations" && (bot.waitingForPerson ?? 0) > 0 && (
-                          <span className="ally-home__count" data-testid="waiting-count">
-                            {bot.waitingForPerson}
-                          </span>
-                        )}
-                        {id === "conversations" &&
-                          !(bot.waitingForPerson ?? 0) &&
-                          (inboxCounts?.unread ?? 0) > 0 && (
-                            <span
-                              className="ally-home__count ally-home__count--quiet"
-                              data-testid="unread-count"
-                              aria-label={fill(STRUCTURE.inboxTab.unread, {
-                                n: inboxCounts?.unread ?? 0,
-                              })}
-                            >
-                              {inboxCounts?.unread}
-                            </span>
-                          )}
-                        {id === "conversations" && (inboxCounts?.people?.live ?? 0) > 0 && (
-                          <span
-                            className="ally-home__live"
-                            data-testid="live-dot"
-                            role="img"
-                            aria-label={fill(STRUCTURE.inboxTab.live, {
-                              n: inboxCounts?.people?.live ?? 0,
-                            })}
-                            title={fill(STRUCTURE.inboxTab.live, {
-                              n: inboxCounts?.people?.live ?? 0,
-                            })}
-                          />
-                        )}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </nav>
+                  ) : null
+                }
+                sections={shown}
+                current={section}
+                onGo={id => go(id)}
+                counts={{
+                  unanswered: bot.stats.openUnanswered,
+                  waiting: bot.waitingForPerson ?? 0,
+                  unread: inboxCounts?.unread ?? 0,
+                  live: inboxCounts?.people?.live ?? 0,
+                }}
+              />
 
               <div
                 className={`ally-home__body ally-home__body--no-left${

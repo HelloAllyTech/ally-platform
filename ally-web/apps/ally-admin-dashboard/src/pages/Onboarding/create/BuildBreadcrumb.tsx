@@ -2,15 +2,14 @@ import React, { useEffect, useRef, useState } from "react";
 
 import { Link } from "react-router-dom";
 
-import { ROUTES } from "@constants";
-
+import { manageBotsPath } from "../../BuilderHome/paths";
 import { SPLIT_COPY } from "../copy";
 
 const T = SPLIT_COPY.breadcrumb;
 const MAX = 80;
 
 /**
- * "Back to Ally Chatbots / <name>", in the top bar of the Create and Build screen. The name is
+ * "Manage your bots / <name>", in the top bar of the Create and Build screen. The name is
  * edited in place: press it (or Enter on it), type, and Enter or leaving the box saves it as the
  * chatbot's name; Escape puts the old one back. An empty name is not saved. While it saves the new
  * name already shows; if the save fails the box stays open with the reason beside it.
@@ -67,7 +66,7 @@ export const BuildBreadcrumb: React.FC<{
 
   return (
     <nav aria-label={T.label} className="ally-crumb" data-testid="build-breadcrumb">
-      <Link to={ROUTES.WHATSAPP_BOT} className="ally-crumb__back">
+      <Link to={manageBotsPath()} className="ally-crumb__back">
         {T.back}
       </Link>
       <span aria-hidden="true" className="ally-crumb__sep">

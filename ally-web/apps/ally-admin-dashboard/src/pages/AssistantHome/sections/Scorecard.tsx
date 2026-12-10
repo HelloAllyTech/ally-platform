@@ -354,11 +354,7 @@ export const Scorecard: React.FC<{
                 </>
               )}
             </p>
-            <Button
-              variant={ButtonVariant.TERTIARY}
-              type="button"
-              onClick={() => go("build", "checkup")}
-            >
+            <Button variant={ButtonVariant.TERTIARY} type="button" onClick={() => go("checkup")}>
               {t.viewCheckup}
             </Button>
           </div>

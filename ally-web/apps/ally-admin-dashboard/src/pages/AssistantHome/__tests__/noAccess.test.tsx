@@ -25,7 +25,7 @@ describe("A good bot you're not on (A1)", () => {
       "You don't have access to this good bot. Ask its owner to add you.",
     );
     expect(screen.getByRole("link", { name: "Back to your good bots" }).getAttribute("href")).toBe(
-      "/assistants",
+      "/assistants?tab=bots",
     );
   });
 });

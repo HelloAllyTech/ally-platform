@@ -98,7 +98,7 @@ import { AssistantHome } from "../pages/AssistantHome";
 import { AssistantInvite } from "../pages/AssistantInvite";
 import { CHATBOT_SUPPORT_ROUTE, ChatbotSupport } from "../pages/ChatbotSupport/ChatbotSupport";
 import { OrLearning } from "../pages/Learning/OrLearning";
-import { NewAssistantSession, OnboardingFlow } from "../pages/Onboarding";
+import { NewAssistantSession, NewAssistantStart } from "../pages/Onboarding";
 import { ManualHubRedirect } from "../pages/Roadmap/manual/ManualHubRedirect";
 import { ManualRouteFallback } from "../pages/Roadmap/manual/ManualRouteFallback";
 import { StrategyRouteFallback } from "../pages/Roadmap/strategy/StrategyRouteFallback";
@@ -1302,8 +1302,9 @@ export const RouteLayout: React.FC = () => {
                 requiredPermissions={[Permissions.EDIT_WHATSAPP_BOT]}
                 fullBleed
               >
-                {/* UX3 Part 2: the new onboarding, from 390px up; the draft is made at the first answer. */}
-                <OnboardingFlow />
+                {/* UX3 Part 2: the new onboarding, from 390px up; the draft is made at the first answer.
+                    A template picked on the Create tab goes straight to the copilot screen. */}
+                <NewAssistantStart />
               </PrivateLayout>
             }
           />

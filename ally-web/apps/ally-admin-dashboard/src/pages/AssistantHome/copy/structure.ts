@@ -1,20 +1,27 @@
+import { BUILDER_HOME } from "../../BuilderHome/copy";
+
 /**
  * Stage 2 (six sections, two-option home, corner menu). New strings live here, not in `HOME`,
  * which `copy.test.ts` holds word for word to the onboarding deck.
  * Every line below is new wording. // COPY: needs approval
  */
 export const STRUCTURE = {
+  /** The way back in the header; the wordmark above already says "Good Bots", so this names where it goes. */
+  back: BUILDER_HOME.tabs.bots,
   sections: {
     // UX2: the glossary's words (`UX-REVIEW-CREATE.md` §4); the tab and the page are both "Inbox".
     overview: "Home",
     build: "Edit",
+    checkup: "Test it",
     conversations: "Inbox",
     channels: "Share",
     knowledge: "What it knows",
+    history: "History",
     settings: "Settings",
   },
   subtitles: {
-    build: "How your good bot introduces itself and answers, and a test that it answers well.",
+    history: "Every change to your good bot, who made it, and a way to undo it.",
+    build: "How your good bot introduces itself and answers.",
     channels: "Where people reach your good bot, and who can use it.",
     // MM1 (TEXTS-MM1 §1a).
     knowledge:
@@ -24,7 +31,6 @@ export const STRUCTURE = {
   parts: {
     personality: "How it answers",
     tune: "Fine-tune",
-    checkup: "Test it",
     knows: "What it learned",
     lists: "Lists",
     // MM1 (TEXTS-MM1 §1a).
@@ -56,5 +62,11 @@ export const STRUCTURE = {
       "Shown to anyone who messages this good bot after you archive it. The crisis link is always added and can't be removed.",
     archivedPlaceholder: "This good bot is no longer available.",
     archiveTitle: "Archive or remove",
+    // The engine settings that sat behind the header's More menu. // COPY: needs approval
+    engineTitle: "Engine",
+    engineHint:
+      "How this good bot answers (what it answers from, the model) and its own engine settings.",
+    engineShow: "Show engine settings",
+    engineHide: "Hide engine settings",
   },
 } as const;
