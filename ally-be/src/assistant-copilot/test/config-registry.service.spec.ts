@@ -19,6 +19,7 @@ import {
 import { AssistantCopilotConfirmService } from '../service/assistant-copilot-confirm.service';
 import { AssistantCopilotToolsService } from '../service/assistant-copilot-tools.service';
 import { configField } from '../config/config-fields';
+import { summaryOfInput } from '../service/change-event.service';
 import { DEFAULT_WHATSAPP_SETTINGS } from '../../whatsapp/type/whatsapp-settings.type';
 import {
   ChangeActor,
@@ -105,7 +106,13 @@ function setup(
   };
   const changes = {
     record: jest.fn(async (input) => {
-      const event = { id: `e${events.length + 1}`, at: new Date(), ...input };
+      // As the store does: the summary is said in words (`summaryOfInput`).
+      const event = {
+        id: `e${events.length + 1}`,
+        at: new Date(),
+        ...input,
+        summary: summaryOfInput(input),
+      };
       events.push(event);
       return event;
     }),
@@ -455,7 +462,7 @@ describe('ConfigRegistryService', () => {
       'op1',
       'op-undo',
     );
-    expect(result.event.summary).toBe('Undid: Added a passage');
+    expect(result.event.summary).toBe('Undid: Added a passage: “x”. Live now.');
     // A source operation has no Undo here.
     t.events.push({
       id: 'k2',
@@ -492,7 +499,7 @@ describe('ConfigRegistryService', () => {
       'op-back',
     );
     expect(result.event.summary).toBe(
-      'Undid: Switched to the reorganised knowledge',
+      'Undid: Switched to the reorganised knowledge. Live now.',
     );
   });
 
@@ -714,7 +721,10 @@ describe('ConfigRegistryService', () => {
 
     const restored = await t.service.restore('bot', first.event.id, 5);
     expect(t.draftConfig.tone).toBe('formal');
-    expect(restored.event.summary).toMatch(/Restored How it sounds/);
+    // History in plain words: the day it brings back, and from what to what.
+    expect(restored.event.summary).toMatch(
+      /^Restored from \d+ \w+ \d{4}: How it sounds: Friendly → Formal\.$/,
+    );
 
     const undone = await t.service.undo('bot', restored.event.id, 5);
     expect(t.draftConfig.tone).toBe('friendly');
@@ -1098,7 +1108,8 @@ describe('ConfigRegistryService: who may loosen safety, and who confirms', () =>
         area: ChangeArea.KNOWLEDGE,
         state: ChangeState.DISCARDED,
         undoes: 'k1',
-        summary: 'Discarded: Added a passage',
+        summary:
+          'Discarded: Added a passage: “Parking is free.” Never went live.',
         before: { text: 'Parking is free.' },
         after: null,
       });

@@ -107,6 +107,25 @@ import {
 } from 'src/knowledge-base/book/kb-book.service';
 import { SOURCES_FIELD } from 'src/bot-draft/working-copy/staged-fields';
 import { KbBookRegroupService } from 'src/knowledge-base/book/kb-book-regroup.service';
+import { composeSummary, withoutState } from '../history/change-sentence';
+
+/** The History's words for a write: the caller's own headline or prefix, and the bot's state. */
+function historyWords(
+  options: RegistryWriteOptions,
+  botLive: boolean,
+): {
+  summary: string | null;
+  prefix: 'undo' | 'restore' | null;
+  restoredFrom: Date | string | null;
+  botLive: boolean;
+} {
+  return {
+    summary: options.summary ?? null,
+    prefix: options.prefix ?? null,
+    restoredFrom: options.restoredFrom ?? null,
+    botLive,
+  };
+}
 
 /** One field as the copilot and the form read it. */
 export interface ConfigFieldView {
@@ -168,7 +187,13 @@ export interface ConfigWriteOptions {
   confirmedBy?: CallerConfirmation | null;
   /** For an undo or restore: the event this one reverses. */
   undoes?: string | null;
+  /**
+   * A headline of the caller's own for the History ("Guided session: upgraded to …"). Left out,
+   * the History says the change in words (`history/change-sentence.ts`).
+   */
   summary?: string;
+  /** Good Bots phase 2: a template upgrade made it (the History says so). */
+  via?: 'template_upgrade';
   /** SS1: an owner signing off the guided session (only `session`; see `scriptWithSignOff`). */
   signOff?: { by: string; at: string };
 }
@@ -176,6 +201,10 @@ export interface ConfigWriteOptions {
 /** `write`'s options inside the registry, where Undo and Restore confirm as themselves. */
 type RegistryWriteOptions = Omit<ConfigWriteOptions, 'confirmedBy'> & {
   confirmedBy?: ConfirmedBy | null;
+  /** Undo and Restore: how the History row starts ("Undid: …", "Restored from 1 Dec 2026: …"). */
+  prefix?: 'undo' | 'restore';
+  /** Restore: when the version it brings back was made. */
+  restoredFrom?: Date | string;
   /** Undo, Restore: the History may write a retired field's part, as itself. */
   history?: boolean;
 };
@@ -619,16 +648,21 @@ export class ConfigRegistryService {
       label: field.label,
       before,
       after,
-      summary:
-        options.summary ??
-        `${field.label} ${staged ? 'changed, waiting to go live' : 'updated'}`,
+      ...historyWords(options, fresh.live),
       reason: options.reason ?? null,
       costNote,
       state: staged ? ChangeState.WAITING : ChangeState.LIVE,
       undoes: options.undoes ?? null,
       copilotMessageId: options.copilotMessageId ?? null,
-      // Who said yes to a confirm-first field, and by clicking what.
-      ...(confirmedBy ? { detail: { confirmedBy } } : {}),
+      // Who said yes to a confirm-first field, and by clicking what; and a template upgrade.
+      ...(confirmedBy || options.via
+        ? {
+            detail: {
+              ...(confirmedBy ? { confirmedBy } : {}),
+              ...(options.via ? { via: options.via } : {}),
+            },
+          }
+        : {}),
     });
     return {
       event,
@@ -757,11 +791,14 @@ export class ConfigRegistryService {
         label: lever.label,
         before: stored,
         after: stored,
-        summary: options.summary ?? `${lever.label} updated`,
+        ...historyWords(options, ctx.live),
         reason: options.reason ?? null,
         undoes: options.undoes ?? null,
         copilotMessageId: options.copilotMessageId ?? null,
-        detail: { lever: lever.name },
+        detail: {
+          lever: lever.name,
+          ...(options.via ? { via: options.via } : {}),
+        },
       });
       return {
         event,
@@ -908,6 +945,7 @@ export class ConfigRegistryService {
       const detail: Record<string, unknown> = {
         lever: lever.name,
         ...(group ? { group } : {}),
+        ...(options.via ? { via: options.via } : {}),
         // Who said yes to a confirm-first part, and by clicking what.
         ...(needsConfirm(c.field, ctx.live) && options.confirmedBy
           ? { confirmedBy: options.confirmedBy }
@@ -939,9 +977,7 @@ export class ConfigRegistryService {
           label: lever.label,
           before: c.before,
           after,
-          summary:
-            options.summary ??
-            `${lever.label} ${staged ? 'changed, waiting to go live' : 'updated'}`,
+          ...historyWords(options, fresh.live),
           reason: options.reason ?? null,
           costNote: c.field.costRaising ? costNote : null,
           state: staged ? ChangeState.WAITING : ChangeState.LIVE,
@@ -1138,7 +1174,7 @@ export class ConfigRegistryService {
         userId,
         confirmedBy: 'undo',
         undoes: event.id,
-        summary: `Undid: ${event.summary}`,
+        prefix: 'undo',
         history: true,
       },
     );
@@ -1169,7 +1205,7 @@ export class ConfigRegistryService {
       label: event.label ?? 'Detail',
       before: event.after,
       after: event.before,
-      summary: `Undid: ${event.summary}`,
+      prefix: 'undo',
       undoes: event.id,
       detail: { kind: 'fact_correction_undone' },
     });
@@ -1236,7 +1272,7 @@ export class ConfigRegistryService {
           origin: event.origin,
           userId,
           confirmedBy: 'undo',
-          summary: `Undid: ${event.summary}`,
+          prefix: 'undo',
           history: true,
         },
       );
@@ -1299,7 +1335,15 @@ export class ConfigRegistryService {
     );
     return {
       // The undo's own History rows arrive through the change event; the toast reads this one.
-      event: { ...event, summary: `Undid: ${event.summary}` },
+      event: {
+        ...event,
+        summary: composeSummary({
+          ...event,
+          summary: withoutState(event.summary),
+          prefix: 'undo',
+          state: ChangeState.LIVE,
+        }),
+      },
       field: event.field ?? 'knowledge',
       label: event.label ?? 'Knowledge',
       before: event.after,
@@ -1397,8 +1441,6 @@ export class ConfigRegistryService {
         message: 'That change cannot be restored here.',
       });
     }
-    const day = new Date(event.at).toISOString().slice(0, 10);
-    const summary = `Restored ${labelNow(event.field, event.label ?? null) ?? event.field} to its value from ${day}`;
     // Good Bots phase 1: a row on a merged lever's field brings back every part of its group.
     const merge = familyOf(event.field);
     if (merge) {
@@ -1416,7 +1458,8 @@ export class ConfigRegistryService {
           origin: ChangeOrigin.FORM,
           userId,
           confirmedBy: 'restore',
-          summary,
+          prefix: 'restore',
+          restoredFrom: event.at,
           history: true,
         },
       );
@@ -1430,7 +1473,8 @@ export class ConfigRegistryService {
         origin: ChangeOrigin.FORM,
         userId,
         confirmedBy: 'restore',
-        summary,
+        prefix: 'restore',
+        restoredFrom: event.at,
         history: true,
       },
     );
@@ -1463,9 +1507,6 @@ export class ConfigRegistryService {
       label: 'Cost settings lock',
       before: !locked,
       after: locked,
-      summary: locked
-        ? 'Cost settings locked: only Authors can change them'
-        : 'Cost settings unlocked',
     });
     return { costLocked: locked };
   }
@@ -1525,13 +1566,17 @@ export class ConfigRegistryService {
       label,
       before: liveValue,
       after: value,
-      summary: options.summary ?? `${label} changed, waiting to go live`,
+      ...historyWords(options, true),
       reason: options.reason ?? null,
       costNote,
       state: ChangeState.WAITING,
       undoes: options.undoes ?? null,
       copilotMessageId: options.copilotMessageId ?? null,
-      detail: { held: 'outside_working_copy', ...(lever?.detail ?? {}) },
+      detail: {
+        held: 'outside_working_copy',
+        ...(options.via ? { via: options.via } : {}),
+        ...(lever?.detail ?? {}),
+      },
     });
     return {
       event,
@@ -1629,7 +1674,7 @@ export class ConfigRegistryService {
       label: labelNow(field.name, event.label ?? null) ?? field.label,
       before: event.after,
       after: liveValue,
-      summary: `Discarded: ${event.summary}`,
+      prefix: 'discard',
       state: ChangeState.DISCARDED,
       undoes: event.id,
     });
@@ -1715,8 +1760,7 @@ export class ConfigRegistryService {
       label: event.label,
       before: event.after,
       after: null,
-      // COPY: needs approval
-      summary: `Discarded: ${event.summary.replace(/,? waiting to go live$/i, '')}`,
+      prefix: 'discard',
       state: ChangeState.DISCARDED,
       undoes: event.id,
       detail: { kind: 'chunk_discarded', chunkId },
