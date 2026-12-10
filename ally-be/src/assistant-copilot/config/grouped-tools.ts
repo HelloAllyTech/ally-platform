@@ -66,6 +66,8 @@ export const GROUPED_TOOLS: readonly GroupedTool[] = [
       'retrieval',
       // SS1: a guided session (only while sessions are switched on; check it with check_session).
       'session',
+      // Good Bots phase 5: more sessions on the same bot, from a menu.
+      'sessionLibrary',
     ],
     role: 'editor',
   },
@@ -73,9 +75,17 @@ export const GROUPED_TOOLS: readonly GroupedTool[] = [
     name: 'set_hours_and_contact',
     purpose:
       'Opening hours and reaching a person: handing over to a person, how people reach a ' +
-      'person, the time zone and the message when busy. For a timing or fee people ask word ' +
-      'for word, use set_exact_answer instead.',
-    fields: ['handover', 'humanContact', 'timeZone', 'busyText'],
+      'person, the time zone and the message when busy; and follow-ups, WhatsApp check-ins ' +
+      'after a session with quiet hours (always a confirm card). For a timing or fee people ' +
+      'ask word for word, use set_exact_answer instead.',
+    fields: [
+      'handover',
+      'humanContact',
+      'timeZone',
+      'busyText',
+      // Good Bots phase 5: check-ins after a session.
+      'followUps',
+    ],
     role: 'editor',
   },
   {

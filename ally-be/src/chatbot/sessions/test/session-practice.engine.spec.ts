@@ -100,6 +100,7 @@ describe('the practice step, through the engine (Good Bots phase 5)', () => {
       } as never,
       undefined,
       undefined,
+      undefined,
       model as never,
     );
     Object.assign(engine, { sessions });

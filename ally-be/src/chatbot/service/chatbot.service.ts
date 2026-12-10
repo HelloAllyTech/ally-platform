@@ -95,6 +95,10 @@ import { ConnectorService, ConnectorView } from './connector.service';
 import { legacyRole } from '../access/chatbot-roles';
 import { asksFeedback, sessionEndedIn } from '../feedback/feedback-asks';
 import {
+  followUpsPreview,
+  type FollowUpPreview,
+} from '../follow-ups/follow-ups';
+import {
   ChatbotMembersService,
   type ChatbotMemberView,
 } from '../members/chatbot-members.service';
@@ -231,6 +235,11 @@ export interface ChatbotTestResult {
   tapped?: string;
   /** OX1 §5: what the reply used, for the staff-only "Used" chips. */
   used?: ReplyUsed[];
+  /**
+   * Good Bots phase 5: at a session's end, the check-ins WhatsApp would queue (the Follow-ups
+   * lever), so Try it's WhatsApp view can skip ahead and show them. Nothing is scheduled.
+   */
+  followUps?: FollowUpPreview[];
 }
 
 /**
@@ -1309,6 +1318,9 @@ export class ChatbotService {
     });
     if (parts && Object.keys(parts).length) result.parts = parts;
     result.whatsapp = whatsappPreviewFor(result.reply, parts ?? null, language);
+    // Good Bots phase 5: what this session's end would queue on WhatsApp, sent nowhere.
+    const followUps = followUpsPreview(bot.settings, decision, language);
+    if (followUps.length) result.followUps = followUps;
     // MM1: the file this reply would carry, as the page shows it. Nothing is recorded for Try it.
     const media = await this.mediaDelivery?.forReply({
       chatbotId: id,

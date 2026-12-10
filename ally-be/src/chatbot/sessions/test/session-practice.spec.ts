@@ -77,6 +77,7 @@ function build(script: SessionScript = practiceScript()) {
     } as never,
     undefined,
     undefined,
+    undefined,
     model as never,
   );
   const turn = (text: string): ChatTurn =>
@@ -191,7 +192,7 @@ describe('the practice step: what a script may say (Good Bots phase 5)', () => {
       'must be one of: say, ask, rating, plan, safety.',
     );
     // A script stored while it was on still reads, and saving other settings with it is allowed:
-    // nothing new is stored. The session skips the step when it runs (`scriptFor`).
+    // nothing new is stored. The session skips the step when it runs (`libraryFor`).
     expect(storedSessionScript(script)?.steps[1].kind).toBe('practice');
     expect(
       sessionSettingsRefusal(
@@ -200,6 +201,31 @@ describe('the practice step: what a script may say (Good Bots phase 5)', () => {
         true,
       ),
     ).toBeNull();
+  });
+
+  it('with its switch off, a stored practice step is skipped in every session a bot runs', () => {
+    delete process.env[OPT_IN_SWITCHES.practiceStep];
+    const second = {
+      ...practiceScript(),
+      key: 'practice-two',
+      title: 'Saying no to extra work',
+    };
+    const { service } = build();
+    const library = service.libraryFor({
+      chatbot: {
+        purpose: 'session',
+        settings: {
+          session: practiceScript(),
+          sessionLibrary: {
+            sessions: [{ title: second.title, script: second }],
+          },
+        },
+      },
+    } as never);
+    expect(library.map((s) => s.id)).toEqual(['practice', 'practice-two']);
+    for (const { script } of library) {
+      expect(script.steps.some((s) => s.kind === 'practice')).toBe(false);
+    }
   });
 
   it('refuses a character, a difficulty or turns on any other step', () => {

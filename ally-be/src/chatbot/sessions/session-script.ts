@@ -503,7 +503,7 @@ export function parseSessionScript(
 
 /**
  * A stored script, or null when there is none or it no longer validates (it is then not run). A
- * stored practice step is read whatever the switch: `SessionService.scriptFor` skips it while off.
+ * stored practice step is read whatever the switch: `SessionService.libraryFor` skips it while off.
  */
 export function storedSessionScript(value: unknown): SessionScript | null {
   if (value === undefined || value === null) return null;

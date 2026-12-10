@@ -14,6 +14,7 @@ import { WaHandledBy } from '../../whatsapp/enum/whatsapp.enum';
 import type { ChatbotDecision, ChatTurn } from '../engine/chatbot-engine.types';
 import { replyLanguageOf, ReplyLanguage } from '../engine/reply-language';
 import { practiceStepEnabled, SWITCHES, switchOn } from '../safety/switches';
+import { feedbackOf } from '../feedback/feedback-asks';
 import {
   advanceSession,
   asksToRestart,
@@ -44,6 +45,20 @@ import {
   withoutPracticeSteps,
 } from './session-practice';
 import { SessionResultsService } from './session-results.service';
+import {
+  leftSessionLine,
+  libraryAsk,
+  libraryFinishedLine,
+  libraryOf,
+  menuLabel,
+  menuLine,
+  menuPage,
+  seeSessionsLabel,
+  suggestedLine,
+  suggestsSessions,
+  type LibrarySession,
+} from './session-library';
+import { SessionSuggestService } from './session-suggest.service';
 import {
   choicesOf,
   SessionScript,
@@ -94,6 +109,11 @@ interface Base {
   script: SessionScript;
   conversationId: string;
   language: ReplyLanguage;
+  /**
+   * Good Bots phase 5: the bot's sessions, when it has more than one (`session-library.ts`). Its
+   * end offers the menu in place of Start again. Absent for a library of one, which runs as SS1.
+   */
+  library?: LibrarySession[];
 }
 
 /** One turn of a session assistant, as the engine handles it. */
@@ -129,7 +149,42 @@ export type PreparedSession =
       decision: ChatbotDecision;
       /** The crisis lines go with it. */
       crisisInformation: boolean;
-    });
+    })
+  | {
+      /**
+       * Good Bots phase 5, Session library: the menu (MENU, a More row, See sessions), answered in
+       * code with no run once the crisis verdict is in, like a tap. MENU part-way through a
+       * session has already ended it, with its takeaway and safety step.
+       */
+      mode: 'menu';
+      conversationId: string;
+      language: ReplyLanguage;
+      decision: ChatbotDecision;
+    }
+  | {
+      /**
+       * Good Bots phase 5, Session library: no session is running. The run answers with no
+       * session block; the reply then carries the menu, or sessions suggested from what they wrote.
+       */
+      mode: 'library';
+      conversationId: string;
+      language: ReplyLanguage;
+      library: LibrarySession[];
+      /** No reply yet in this chat: the whole menu goes with the answer. */
+      first: boolean;
+      /** The owner turned on suggestions from what a person writes. */
+      suggest: boolean;
+      /** A crisis happened in this chat: no menu, no suggestion, no session starts. */
+      quiet: boolean;
+    };
+
+/** How `route` hands a library turn back to `prepare`. */
+type Routed =
+  | { kind: 'prepared'; prepared: PreparedSession }
+  /** A session picked from the menu: SS1 starts it afresh. */
+  | { kind: 'start'; script: SessionScript }
+  /** The turn belongs to this session: a step's answer, its taps, or Start again. */
+  | { kind: 'session'; script: SessionScript };
 
 /**
  * SS1 S4 to S10: guided single sessions in the engine. Every method is a no-op for an assistant
@@ -145,6 +200,8 @@ export class SessionService {
     @Optional() private readonly config?: ConfigService,
     @Optional() private readonly redis?: RedisService,
     @Optional() private readonly results?: SessionResultsService,
+    // Good Bots phase 5: the session library's suggestion. Optional: without it none is made.
+    @Optional() private readonly suggester?: SessionSuggestService,
     // Good Bots phase 5: the practice step's model calls. Without it a practice line fails kindly.
     @Optional() private readonly practice?: PracticeModelService,
   ) {}
@@ -164,7 +221,7 @@ export class SessionService {
 
   /**
    * The script this turn's assistant runs, or null for every other assistant. Reads nothing. With
-   * the practice switch off, a stored practice step is skipped (`withoutPracticeSteps`).
+   * the practice switch off, a stored practice step is skipped (`withoutPracticeSteps`, as `libraryFor` does).
    */
   scriptFor(turn: Pick<ChatTurn, 'chatbot'>): SessionScript | null {
     if (!this.enabled()) return null;
@@ -186,23 +243,55 @@ export class SessionService {
     chatbot: Pick<ChatTurn['chatbot'], 'purpose' | 'settings'>,
     conversationId: string,
   ): Promise<{ script: SessionScript; step: SessionStep } | null> {
-    const script = this.scriptFor({ chatbot } as Pick<ChatTurn, 'chatbot'>);
-    if (!script) return null;
+    const library = this.libraryFor({ chatbot } as Pick<ChatTurn, 'chatbot'>);
+    if (!library.length) return null;
     const state = await this.load(conversationId);
-    if (!state || state.key !== script.key || isEnded(state)) return null;
+    // Good Bots phase 5: whichever of its sessions this chat is part-way through.
+    const script = state
+      ? library.find((s) => s.id === state.key)?.script
+      : undefined;
+    if (!state || !script || isEnded(state)) return null;
     const step = waitingStep(script, state);
     return step ? { script, step } : null;
   }
 
+  /**
+   * Good Bots phase 5: the sessions this turn's assistant runs, in menu order (`session-library.ts`).
+   * Its own session alone is a library of one; empty for every other assistant. Reads nothing.
+   */
+  libraryFor(turn: Pick<ChatTurn, 'chatbot'>): LibrarySession[] {
+    if (!this.enabled()) return [];
+    if (turn.chatbot?.purpose !== SESSION_PURPOSE) return [];
+    const library = libraryOf(turn.chatbot.settings as never);
+    // With the practice switch off, a stored practice step is skipped in every session it is in.
+    return practiceStepEnabled()
+      ? library
+      : library.map((s) => ({ ...s, script: withoutPracticeSteps(s.script) }));
+  }
+
   /** What this turn is in its session. Null: not a session assistant, and nothing changes. */
   async prepare(turn: ChatTurn): Promise<PreparedSession | null> {
-    const script = this.scriptFor(turn);
+    const library = this.libraryFor(turn);
     const conversationId = turn.conversationId;
-    if (!script || !conversationId) return null;
+    if (!library.length || !conversationId) return null;
     const language = replyLanguageOf(turn.text ?? '', turn.language);
-    const stored = await this.load(conversationId);
+    let stored = await this.load(conversationId);
+    // A library of one runs its one session exactly as SS1 always has.
+    let script = library[0].script;
+    const several = library.length > 1 ? library : undefined;
+    if (several) {
+      const routed = await this.route(turn, several, stored, language);
+      if (routed.kind === 'prepared') return routed.prepared;
+      script = routed.script;
+      if (routed.kind === 'start') stored = null;
+    }
     let state = stored && stored.key === script.key ? stored : null;
-    const base: Base = { script, conversationId, language };
+    const base: Base = {
+      script,
+      conversationId,
+      language,
+      ...(several ? { library: several } : {}),
+    };
     const said = (turn.text ?? '').trim().toLowerCase();
 
     // S8: the answer to "How likely are you to contact one of these now?".
@@ -242,11 +331,9 @@ export class SessionService {
 
     // S10: the answer to the one check-in offered at the end.
     if (state?.checkIn === 'offered') {
-      const [yes, no] = checkInChoices(language).map((c) => c.toLowerCase());
-      const saidYes =
-        said === yes || /^(yes|yeah|ok|okay|haan|han|हाँ|हां)\b/i.test(said);
-      const saidNo = said === no || /^(no|nahi|nahin|नहीं)\b/i.test(said);
-      if (saidYes || saidNo) {
+      const answer = checkInAnswer(said, language);
+      const saidYes = answer === 'yes';
+      if (answer) {
         const next: StoredSessionState = {
           ...state,
           checkIn: saidYes ? 'accepted' : 'declined',
@@ -305,6 +392,236 @@ export class SessionService {
         turn.chatbot.safetyPack === SafetyPackId.MENTAL_HEALTH
           ? crisisContextFor(step.text, turn.text)
           : null,
+    };
+  }
+
+  /**
+   * Good Bots phase 5, Session library: what a turn is on a bot with more than one session.
+   * - Part-way through a session, everything is that session's, except MENU: it ends the session
+   *   (its takeaway and safety step, counted as stopped) and shows the menu.
+   * - With no session running: MENU or See sessions shows the menu, a More row its next page, a
+   *   session's name starts it through SS1, Start again restarts the last one; anything else is
+   *   answered by the run with the menu or suggestions beside it (`afterLibrary`).
+   * - After a crisis in this chat the library stays closed: SS1's crisis follow-up still answers,
+   *   and nothing else is offered or started.
+   */
+  private async route(
+    turn: ChatTurn,
+    library: LibrarySession[],
+    stored: StoredSessionState | null,
+    language: ReplyLanguage,
+  ): Promise<Routed> {
+    const conversationId = turn.conversationId!;
+    const current = stored
+      ? (library.find((s) => s.id === stored.key) ?? null)
+      : null;
+    const idle = (quiet: boolean): Routed => ({
+      kind: 'prepared',
+      prepared: {
+        mode: 'library',
+        conversationId,
+        language,
+        library,
+        first: !(turn.history ?? []).some((m) => m.role === 'assistant'),
+        suggest: suggestsSessions(turn.chatbot.settings as never),
+        quiet,
+      },
+    });
+    if (stored && crisisIn(stored)) {
+      return current && stored.crisisFollowUp === 'asked'
+        ? { kind: 'session', script: current.script }
+        : idle(true);
+    }
+    const said = (turn.text ?? '').trim().toLowerCase();
+    if (
+      current &&
+      stored?.checkIn === 'offered' &&
+      checkInAnswer(said, language)
+    ) {
+      return { kind: 'session', script: current.script };
+    }
+    const ask = libraryAsk(turn.text, library);
+    if (current && stored && !isEnded(stored)) {
+      if (ask?.kind !== 'menu')
+        return { kind: 'session', script: current.script };
+      return this.leaveForMenu(turn, library, current, stored, language);
+    }
+    if (ask?.kind === 'menu' || ask?.kind === 'see') {
+      return this.menu(conversationId, library, 1, language, [
+        menuLine(language),
+      ]);
+    }
+    if (ask?.kind === 'page') {
+      return this.menu(conversationId, library, ask.page, language, [
+        menuLine(language),
+      ]);
+    }
+    if (ask?.kind === 'pick') {
+      return { kind: 'start', script: ask.session.script };
+    }
+    if (current && asksToRestart(turn.text)) {
+      return { kind: 'session', script: current.script };
+    }
+    return idle(false);
+  }
+
+  /** The menu's page as a reply of its own, with `lines` above it. */
+  private menu(
+    conversationId: string,
+    library: LibrarySession[],
+    page: number,
+    language: ReplyLanguage,
+    lines: string[],
+    meta: Record<string, unknown> = {},
+  ): Routed {
+    const shown = menuPage(library, page, language);
+    return {
+      kind: 'prepared',
+      prepared: {
+        mode: 'menu',
+        conversationId,
+        language,
+        decision: {
+          handledBy: WaHandledBy.TEMPLATE,
+          body: composeSessionBody(null, lines),
+          sessionChoices: {
+            label: menuLabel(language),
+            options: shown.options,
+          },
+          retrievalMeta: {
+            ...meta,
+            sessionLibrary: { menu: { page: shown.page, pages: shown.pages } },
+          },
+        },
+      },
+    };
+  }
+
+  /**
+   * MENU part-way through a session: it ends as a stop does (S4: the takeaway and the safety step,
+   * counted as stopped), then the menu. Saved now, as the check-in's answer is; a crisis verdict on
+   * this message still wins in the engine, and `afterCrisis` closes the library.
+   */
+  private async leaveForMenu(
+    turn: ChatTurn,
+    library: LibrarySession[],
+    current: LibrarySession,
+    stored: StoredSessionState,
+    language: ReplyLanguage,
+  ): Promise<Routed> {
+    const now = new Date();
+    const advance = advanceSession(current.script, stored, 'stop', {}, now);
+    const next: StoredSessionState = { ...stored, ...advance.state };
+    await this.save(turn.conversationId!, next);
+    await this.results?.record(
+      turn.chatbot.id,
+      current.script.key,
+      advance.events,
+      now,
+    );
+    return this.menu(
+      turn.conversationId!,
+      library,
+      1,
+      language,
+      [
+        leftSessionLine(language),
+        ...advance.deliver.map((s) => s.text),
+        menuLine(language),
+      ],
+      {
+        session: {
+          key: current.script.key,
+          step: next.stepId,
+          move: 'stop',
+          ended: true,
+        },
+      },
+    );
+  }
+
+  /**
+   * Good Bots phase 5: up to three sessions suggested from what they wrote, when the owner turned
+   * suggestions on and no crisis happened in this chat. Never rejects: a failure is null.
+   */
+  suggest(
+    turn: ChatTurn,
+    prepared: Extract<PreparedSession, { mode: 'library' }>,
+  ): Promise<LibrarySession[] | null> | null {
+    if (!prepared.suggest || prepared.quiet || !this.suggester) return null;
+    return this.suggester
+      .suggest(turn.text ?? '', prepared.library, {
+        chatbotId: turn.chatbot.id,
+        conversationId: prepared.conversationId,
+      })
+      .catch(() => null);
+  }
+
+  /**
+   * Good Bots phase 5: the run's reply when no session is running on a bot with a library. Only
+   * beside a calm reply the run wrote (not upset, unsure or a safeguarding message):
+   * - an answer or a question back carries the sessions suggested from the message, if any;
+   * - otherwise, and beside an honest "I don't have that", the chat's first reply carries the
+   *   whole menu and every later one a single See sessions button.
+   * Everything else is returned as it is: a crisis, a hand-over, a failed run, any reply code
+   * wrote (a decline, a safer run mode, another lever's fixed reply), and every reply after a
+   * crisis in this chat.
+   */
+  async afterLibrary(
+    prepared: Extract<PreparedSession, { mode: 'library' }>,
+    decided: ChatbotDecision,
+    {
+      suggested,
+      calm,
+    }: { suggested?: Promise<LibrarySession[] | null> | null; calm: boolean },
+  ): Promise<ChatbotDecision> {
+    const wrote =
+      decided.handledBy === WaHandledBy.RAG ||
+      decided.handledBy === WaHandledBy.CLARIFIED;
+    if (
+      !calm ||
+      prepared.quiet ||
+      !composable(decided) ||
+      !(wrote || decided.handledBy === WaHandledBy.DECLINED)
+    ) {
+      return decided;
+    }
+    const { language, library } = prepared;
+    const picks = wrote && suggested ? await suggested.catch(() => null) : null;
+    if (picks?.length) {
+      return {
+        ...decided,
+        body: composeSessionBody(decided.body, [
+          suggestedLine(language, picks.length),
+        ]),
+        sessionChoices: {
+          label: menuLabel(language),
+          options: picks.map((s) => s.title),
+        },
+        retrievalMeta: {
+          ...(decided.retrievalMeta ?? {}),
+          sessionLibrary: { suggested: picks.map((s) => s.id) },
+        },
+      };
+    }
+    if (!prepared.first) {
+      return {
+        ...decided,
+        sessionChoices: {
+          label: menuLabel(language),
+          options: [seeSessionsLabel(language)],
+        },
+      };
+    }
+    const shown = menuPage(library, 1, language);
+    return {
+      ...decided,
+      body: composeSessionBody(decided.body, [menuLine(language)]),
+      sessionChoices: { label: menuLabel(language), options: shown.options },
+      retrievalMeta: {
+        ...(decided.retrievalMeta ?? {}),
+        sessionLibrary: { menu: { page: shown.page, pages: shown.pages } },
+      },
     };
   }
 
@@ -407,10 +724,19 @@ export class SessionService {
     if (!state && this.results?.enabled()) {
       lines.push(resultsDisclosureLine(language));
     }
-    const tail = this.tail(turn, script, language, state, advance, delivered);
+    const tail = this.tail(
+      turn,
+      script,
+      language,
+      state,
+      advance,
+      delivered,
+      prepared.library,
+    );
     lines.push(...tail.lines);
     const next = tail.next;
     let choices = tail.choices;
+    const label = tail.label;
     if (!tail.ended && !advance.waiting && step && move === 'stay') {
       choices = choicesOf(step);
     }
@@ -430,7 +756,7 @@ export class SessionService {
         ...decided,
         body,
         ...(choices.length
-          ? { sessionChoices: { label: script.title, options: choices } }
+          ? { sessionChoices: { label, options: choices } }
           : {}),
         retrievalMeta: {
           ...(decided.retrievalMeta ?? {}),
@@ -458,10 +784,12 @@ export class SessionService {
     before: StoredSessionState | null,
     advance: SessionAdvance,
     delivered: string[],
+    library?: LibrarySession[],
   ): {
     lines: string[];
     next: StoredSessionState;
     choices: string[];
+    label: string;
     ended: boolean;
   } {
     const lines = [...delivered];
@@ -470,10 +798,13 @@ export class SessionService {
       ...advance.state,
     });
     let choices: string[] = [];
+    let label = script.title;
     const ended = isEnded(advance.state) && !isEnded(before);
     const waiting = advance.waiting;
     if (ended) {
-      lines.push(sessionFinishedLine(language));
+      lines.push(
+        library ? libraryFinishedLine(language) : sessionFinishedLine(language),
+      );
       const offer =
         Boolean(advance.state.finishedAt) &&
         script.checkIn?.offer === true &&
@@ -485,6 +816,14 @@ export class SessionService {
         lines.push(checkInOfferLine(language, days));
         next = { ...next, checkIn: 'offered' };
         choices = [...checkInChoices(language)];
+      } else if (library) {
+        // Good Bots phase 5: the menu in place of Start again (FP-1363: a choice at the end).
+        // When the bot asks "Was this helpful?" after a session, one See sessions button, so its
+        // two buttons still fit beside it as they do beside Start again.
+        choices = feedbackOf(turn.chatbot.settings)?.afterASession
+          ? [seeSessionsLabel(language)]
+          : menuPage(library, 1, language).options;
+        label = menuLabel(language);
       } else {
         choices = [startAgainLabel(language)];
       }
@@ -503,7 +842,7 @@ export class SessionService {
     } else if (waiting) {
       choices = choicesOf(waiting);
     }
-    return { lines, next, choices, ended };
+    return { lines, next, choices, label, ended };
   }
 
   /**
@@ -532,11 +871,12 @@ export class SessionService {
       next: StoredSessionState,
       choices: string[] = [],
       meta: Record<string, unknown> = {},
+      label = script.title,
     ): ChatbotDecision => ({
       handledBy: WaHandledBy.TEMPLATE,
       body,
       ...(choices.length
-        ? { sessionChoices: { label: script.title, options: choices } }
+        ? { sessionChoices: { label, options: choices } }
         : {}),
       retrievalMeta: {
         session: {
@@ -575,6 +915,7 @@ export class SessionService {
         state,
         advance,
         advance.deliver.map((s) => s.text),
+        prepared.library,
       );
       await this.save(conversationId, tail.next);
       await this.results?.record(
@@ -588,6 +929,7 @@ export class SessionService {
         tail.next,
         tail.choices,
         { move },
+        tail.label,
       );
     };
     /** The scene is over: the end-scene check and the feedback (unless paused), then the choice. */
@@ -695,10 +1037,15 @@ export class SessionService {
     decision: ChatbotDecision,
   ): Promise<ChatbotDecision> {
     if (decision.handledBy !== WaHandledBy.CRISIS) return decision;
-    const script = this.scriptFor(turn);
-    if (!script || !turn.conversationId) return decision;
+    const library = this.libraryFor(turn);
+    if (!library.length || !turn.conversationId) return decision;
     try {
       const stored = await this.load(turn.conversationId);
+      // Good Bots phase 5: the session this chat is in, or (none) its library's first, so the
+      // library stays closed for the rest of the chat. A library of one is SS1's own script.
+      const script =
+        (stored && library.find((s) => s.id === stored.key)?.script) ??
+        library[0].script;
       const now = new Date();
       const running = stored && stored.key === script.key ? stored : null;
       const stopped = running
@@ -799,6 +1146,23 @@ export class SessionService {
 }
 
 const stateKey = (conversationId: string) => `ss1:session:${conversationId}`;
+
+/** A crisis happened in this chat: its session stopped for it (S8). */
+const crisisIn = (state: StoredSessionState): boolean =>
+  state.stopReason === 'crisis' || Boolean(state.crisisFollowUp);
+
+/** S10: what a message says to "Shall I check in?", if it answers it. */
+function checkInAnswer(
+  said: string,
+  language: ReplyLanguage,
+): 'yes' | 'no' | null {
+  const [yes, no] = checkInChoices(language).map((c) => c.toLowerCase());
+  if (said === yes || /^(yes|yeah|ok|okay|haan|han|हाँ|हां)\b/i.test(said)) {
+    return 'yes';
+  }
+  if (said === no || /^(no|nahi|nahin|नहीं)\b/i.test(said)) return 'no';
+  return null;
+}
 
 /** A reply the session adds to: an answer, a decline or a question back. */
 function composable(decided: ChatbotDecision): boolean {

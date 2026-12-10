@@ -120,7 +120,7 @@ export const OPT_IN_SWITCHES = {
   /**
    * Good Bots phase 5: the practice step, a short labelled role-play inside a guided session. Off
    * until an output screen checks every line the character says. Off: a practice step is refused
-   * on every save, and a stored one is skipped when the session runs (`SessionService.scriptFor`).
+   * on every save, and a stored one is skipped when the session runs (`SessionService.libraryFor`).
    */
   practiceStep: 'GOOD_BOTS_PRACTICE_STEP_ENABLED',
 } as const;

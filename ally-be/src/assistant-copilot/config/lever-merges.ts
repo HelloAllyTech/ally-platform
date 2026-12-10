@@ -48,6 +48,20 @@ import {
   feedbackProblem,
 } from '../../chatbot/feedback/feedback-asks';
 import {
+  SESSION_LIBRARY_LIMITS,
+  type LibrarySessionSetting,
+} from '../../chatbot/sessions/session-library';
+import {
+  DEFAULT_CHECK_IN,
+  DEFAULT_FOLLOW_UP_QUIET_HOURS,
+  FOLLOW_UPS_COST_NOTE,
+  FOLLOW_UPS_LIMITS,
+  addsATemplate,
+  followUpsOf,
+  followUpsProblem,
+  type FollowUpCheckIn,
+} from '../../chatbot/follow-ups/follow-ups';
+import {
   MODEL_TIERS,
   modelFor,
   modelTierOf,
@@ -1060,6 +1074,284 @@ const FEEDBACK: LeverMerge = {
   asLever: (field, value) => (field === 'feedback' ? value : null),
 };
 
+// ── 16. Session library (Good Bots phase 5) ─────────────────────────────────────────────────
+
+interface SessionLibraryValue {
+  /** Suggest up to three sessions from what a person writes. */
+  suggest: boolean;
+  /** Each session's menu name, in menu order: the form renames them here. */
+  titles: string[];
+  /** The library as stored: `{ title, description?, script? }`, no script for its own session. */
+  sessions: LibrarySessionSetting[];
+}
+
+const SESSION_LIBRARY: LeverMerge = {
+  main: 'sessionLibrary',
+  fields: ['sessionLibrary'],
+  hint: `{ sessions: [{ title (up to ${SESSION_LIBRARY_LIMITS.titleChars} characters), description?, script? }], suggest: true | false }: up to ${SESSION_LIBRARY_LIMITS.maxSessions} guided sessions opened from a menu; an entry with no script is the bot's own session. Each script is checked like the guided session (check_session). titles: [...] renames them in order; null clears the library, back to its one session.`,
+  form: [
+    // COPY: needs approval
+    {
+      key: 'suggest',
+      label: 'Suggest sessions from what people write',
+      kind: 'toggle',
+    },
+    // COPY: needs approval
+    { key: 'titles', label: 'Session names in the menu', kind: 'lines' },
+  ],
+  compose: (v): SessionLibraryValue => {
+    const stored = isRecord(v.sessionLibrary) ? v.sessionLibrary : {};
+    const sessions = (Array.isArray(stored.sessions)
+      ? stored.sessions
+      : []
+    ).filter(isRecord) as unknown as LibrarySessionSetting[];
+    return {
+      suggest: stored.suggest === true,
+      titles: sessions.map((s) => str(s.title)),
+      sessions,
+    };
+  },
+  // One stored setting. A part left out keeps its value; sessions, when given, win over titles.
+  // Its own rules (`sessionLibraryProblems`, SS1's for each script) run when the part is written.
+  split: (value, v) => {
+    const stored = v.sessionLibrary ?? null;
+    if (value === null) return stored === null ? {} : { sessionLibrary: null };
+    const raw = Array.isArray(value)
+      ? { sessions: value }
+      : record(
+          'sessionLibrary',
+          value,
+          'A session library needs { sessions, suggest }.',
+        );
+    const now = SESSION_LIBRARY.compose(v, {
+      live: false,
+    }) as SessionLibraryValue;
+    const suggest = has(raw, 'suggest') ? raw.suggest : now.suggest;
+    if (typeof suggest !== 'boolean') {
+      invalid('sessionLibrary', 'Suggesting sessions is on or off.');
+    }
+    let sessions: unknown = has(raw, 'sessions') ? raw.sessions : now.sessions;
+    if (!Array.isArray(sessions)) {
+      invalid('sessionLibrary', 'The sessions are a list.');
+    }
+    if (!has(raw, 'sessions') && has(raw, 'titles')) {
+      const titles = raw.titles;
+      if (
+        !Array.isArray(titles) ||
+        titles.some((t) => typeof t !== 'string') ||
+        titles.length !== now.sessions.length
+      ) {
+        invalid(
+          'sessionLibrary',
+          `Give one menu name for each of the ${now.sessions.length} sessions, in order. Add or remove a session with its script.`,
+        );
+      }
+      sessions = now.sessions.map((session, i) => ({
+        ...session,
+        title: (titles as string[])[i].trim(),
+      }));
+    }
+    const next = {
+      sessions: sessions as unknown[],
+      ...(suggest ? { suggest: true } : {}),
+    };
+    return same(next, stored) ? {} : { sessionLibrary: next };
+  },
+  asLever: (field, value) => {
+    if (field !== 'sessionLibrary') return null;
+    if (value === null || value === undefined) return null;
+    const sessions = Array.isArray(value)
+      ? value
+      : isRecord(value) && Array.isArray(value.sessions)
+        ? value.sessions
+        : [];
+    return {
+      sessions,
+      suggest: isRecord(value) && value.suggest === true,
+    };
+  },
+};
+
+// ── 17. Follow-ups (Good Bots phase 5) ──────────────────────────────────────────────────────
+
+/**
+ * The lever as the form and the copilot see it: the first check-in's parts at the top (the form
+ * edits one check-in), every check-in in `checkIns`, and the quiet hours and night mode.
+ */
+export interface FollowUpsLever {
+  on: boolean;
+  delayHours: number | null;
+  text: string | null;
+  textHi: string | null;
+  textHiLatn: string | null;
+  templateName: string | null;
+  quietStart: string | null;
+  quietEnd: string | null;
+  nightMode: boolean;
+  checkIns: FollowUpCheckIn[];
+}
+
+/** The first check-in's texts, by the lever's key. */
+const FOLLOW_UP_TEXT_KEYS = [
+  ['text', 'en'],
+  ['textHi', 'hi'],
+  ['textHiLatn', 'hi-latn'],
+] as const;
+
+const FIRST_CHECK_IN_KEYS = [
+  'delayHours',
+  ...FOLLOW_UP_TEXT_KEYS.map(([key]) => key),
+  'templateName',
+];
+
+export function followUpsLever(stored: unknown): FollowUpsLever {
+  const f = followUpsOf({ followUps: stored });
+  const first = f?.checkIns[0];
+  return {
+    on: Boolean(f),
+    delayHours: first?.delayHours ?? null,
+    text: first?.text.en ?? null,
+    textHi: first?.text.hi ?? null,
+    textHiLatn: first?.text['hi-latn'] ?? null,
+    templateName: first?.templateName ?? null,
+    quietStart: f?.quietHours?.start ?? null,
+    quietEnd: f?.quietHours?.end ?? null,
+    nightMode: f?.nightMode !== false,
+    checkIns: f?.checkIns ?? [],
+  };
+}
+
+const fresh = (checkIn: FollowUpCheckIn): Record<string, unknown> => ({
+  ...checkIn,
+  text: { ...checkIn.text },
+});
+
+/** A text part as written: trimmed, and empty or null to leave it out. */
+const written = (value: unknown): unknown =>
+  value === null
+    ? null
+    : typeof value === 'string'
+      ? value.trim() || null
+      : value;
+
+const FOLLOW_UPS: LeverMerge = {
+  main: 'followUps',
+  fields: ['followUps'],
+  hint: `{ on, delayHours, text, textHi, textHiLatn, templateName, quietStart, quietEnd, nightMode, checkIns }: WhatsApp check-ins after a guided session. on: true starts with one check-in the next day in English, Hindi and Hinglish. delayHours (${FOLLOW_UPS_LIMITS.delayHours.min}–${FOLLOW_UPS_LIMITS.delayHours.max}), the texts (each at most ${FOLLOW_UPS_LIMITS.textChars} characters, Hindi in Devanagari, Hinglish in Latin script) and templateName (a Meta-approved template with no variables, sent outside the 24-hour window; without one the check-in is skipped there) change the first check-in. checkIns: up to ${FOLLOW_UPS_LIMITS.checkIns.max} as [{ id, after: "session", delayHours, text: { en, hi, hi-latn }, templateName?, templateLanguage? }]. Quiet hours are HH:MM in the bot's time zone (unset: the bot's other WhatsApp messages', 21:00 to 08:00); nightMode (on unless false) never sends from 22:00 to 07:00. null turns follow-ups off. A part left out stays as it is`,
+  // COPY: needs approval (every label)
+  form: [
+    { key: 'on', label: 'Check in after a session', kind: 'toggle' },
+    {
+      key: 'delayHours',
+      label: 'Hours after the session',
+      kind: 'number',
+      min: FOLLOW_UPS_LIMITS.delayHours.min,
+      max: FOLLOW_UPS_LIMITS.delayHours.max,
+    },
+    { key: 'text', label: 'What it says (English)', kind: 'long' },
+    { key: 'textHi', label: 'What it says (Hindi)', kind: 'long' },
+    { key: 'textHiLatn', label: 'What it says (Hinglish)', kind: 'long' },
+    {
+      key: 'templateName',
+      label: 'Approved template, for after 24 hours',
+      kind: 'text',
+    },
+    { key: 'quietStart', label: 'Quiet hours from (HH:MM)', kind: 'text' },
+    { key: 'quietEnd', label: 'Quiet hours until (HH:MM)', kind: 'text' },
+    {
+      key: 'nightMode',
+      label: 'Night mode: never from 10 pm to 7 am',
+      kind: 'toggle',
+    },
+  ],
+  compose: (v): FollowUpsLever => followUpsLever(v.followUps),
+  // One stored setting. A part left out keeps its value; the first check-in's parts change the first
+  // check-in (made from the next-day one when there is none); null, or on: false, turns it off.
+  split: (value, v) => {
+    const stored = v.followUps ?? null;
+    if (value === null) return stored === null ? {} : { followUps: null };
+    const raw = record(
+      'followUps',
+      value,
+      'Follow-ups need { on, delayHours, text, templateName, quietStart, quietEnd, nightMode } or { checkIns }.',
+    );
+    const now = followUpsOf({ followUps: stored });
+    let checkIns: unknown[] = (now?.checkIns ?? []).map(fresh);
+    if (has(raw, 'checkIns')) {
+      if (!Array.isArray(raw.checkIns))
+        invalid('followUps', 'checkIns is a list of check-ins.');
+      checkIns = raw.checkIns as unknown[];
+    }
+    if (has(raw, 'on')) {
+      if (typeof raw.on !== 'boolean')
+        invalid('followUps', 'on is true or false.');
+      if (!raw.on) checkIns = [];
+      else if (!checkIns.length) checkIns = [fresh(DEFAULT_CHECK_IN)];
+    }
+    if (raw.on !== false && FIRST_CHECK_IN_KEYS.some((k) => has(raw, k))) {
+      const base = isRecord(checkIns[0])
+        ? checkIns[0]
+        : fresh(DEFAULT_CHECK_IN);
+      const text: Record<string, unknown> = isRecord(base.text)
+        ? { ...base.text }
+        : {};
+      const first: Record<string, unknown> = { ...base, text };
+      if (has(raw, 'delayHours')) first.delayHours = raw.delayHours;
+      for (const [key, language] of FOLLOW_UP_TEXT_KEYS) {
+        if (!has(raw, key)) continue;
+        const said = written(raw[key]);
+        if (said === null) delete text[language];
+        else text[language] = said;
+      }
+      if (has(raw, 'templateName')) {
+        const name = written(raw.templateName);
+        if (name === null) {
+          delete first.templateName;
+          delete first.templateLanguage;
+        } else {
+          first.templateName = name;
+        }
+      }
+      checkIns = [first, ...checkIns.slice(1)];
+    }
+    if (!checkIns.length) return stored === null ? {} : { followUps: null };
+    let quiet: { start: unknown; end: unknown } | null =
+      now?.quietHours ?? null;
+    if (has(raw, 'quietStart') || has(raw, 'quietEnd')) {
+      // One end set alone takes the usual other end; either cleared clears both.
+      const end = (key: string, current: unknown, usual: string) =>
+        has(raw, key) ? written(raw[key]) : (current ?? usual);
+      const start = end(
+        'quietStart',
+        quiet?.start,
+        DEFAULT_FOLLOW_UP_QUIET_HOURS.start,
+      );
+      const until = end(
+        'quietEnd',
+        quiet?.end,
+        DEFAULT_FOLLOW_UP_QUIET_HOURS.end,
+      );
+      quiet = start === null || until === null ? null : { start, end: until };
+    }
+    const next = {
+      checkIns,
+      ...(quiet ? { quietHours: quiet } : {}),
+      nightMode: has(raw, 'nightMode')
+        ? raw.nightMode
+        : now?.nightMode !== false,
+    };
+    const problem = followUpsProblem(next);
+    if (problem) invalid('followUps', problem);
+    return same(next, stored) ? {} : { followUps: next };
+  },
+  asLever: (field, value) =>
+    field === 'followUps'
+      ? value === null
+        ? null
+        : followUpsLever(value)
+      : null,
+};
+
 export const LEVER_MERGES: readonly LeverMerge[] = [
   NAME,
   HOW_IT_SOUNDS,
@@ -1076,6 +1368,8 @@ export const LEVER_MERGES: readonly LeverMerge[] = [
   RISK_LADDER,
   AGE_CHECK,
   FEEDBACK,
+  SESSION_LIBRARY,
+  FOLLOW_UPS,
 ];
 
 const BY_MAIN = new Map(LEVER_MERGES.map((merge) => [merge.main, merge]));
@@ -1123,6 +1417,9 @@ export function leverCostNote(
       (READING_RANK[String(before)] ?? 99)
       ? 'Reading more knowledge per answer makes each answer use a little more credit.'
       : null;
+  }
+  if (main === 'followUps') {
+    return addsATemplate(before, after) ? FOLLOW_UPS_COST_NOTE : null;
   }
   if (main === 'model') {
     return after === 'higher_quality' && before !== 'higher_quality'

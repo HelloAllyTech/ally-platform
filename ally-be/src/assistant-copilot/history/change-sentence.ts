@@ -590,6 +590,32 @@ const memory = (a: unknown, b: unknown): Piece | null => {
 const FEEDBACK_AS_BEFORE =
   'set back to as it was (the chat page asks after answers; WhatsApp never asks)';
 
+// Good Bots phase 5: Follow-ups, said by their check-ins' timing: "Follow-ups: turned on (a check-in
+// 24 hours after a session)". A change to wording, templates, quiet hours or night mode alone reads
+// as edited.
+// COPY: needs approval
+const checkInsSaid = (value: unknown): string | null => {
+  const checkIns = isRecord(value) ? value.checkIns : null;
+  if (!Array.isArray(checkIns) || !checkIns.length) return null;
+  const hours = checkIns
+    .map((c: unknown) => (isRecord(c) ? Number(c.delayHours) : NaN))
+    .filter((h) => Number.isFinite(h))
+    .sort((x, y) => x - y);
+  const when = `${hours.join(hours.length === 2 ? ' and ' : ', ')} hours after a session`;
+  return checkIns.length === 1
+    ? `a check-in ${when}`
+    : `${checkIns.length} check-ins, ${when}`;
+};
+
+const followUps = (a: unknown, b: unknown): Piece | null => {
+  const was = checkInsSaid(a);
+  const now = checkInsSaid(b);
+  if (!now) return was ? { change: W.turnedOff, complete: true } : null;
+  if (!was) return { change: `${W.turnedOn} (${now})`, complete: false };
+  if (was !== now) return { change: `${was} → ${now}`, complete: false };
+  return { change: W.edited.replace(/:$/, ''), spaced: true, complete: false };
+};
+
 const feedback = (a: unknown, b: unknown): Piece | null => {
   if (b === null || b === undefined) {
     return { change: FEEDBACK_AS_BEFORE, spaced: true, complete: true };
@@ -638,6 +664,94 @@ const session = (a: unknown, b: unknown): Piece => {
         complete: false,
       }
     : { change: 'edited', spaced: true, complete: false };
+};
+
+// Good Bots phase 5: the Session library, by what changed in it: sessions added, removed,
+// renamed, reordered or edited, and suggestions turned on or off. Cleared, it says what that means.
+// COPY: needs approval
+const LIBRARY_WORDS = {
+  cleared: 'cleared (back to its one guided session)',
+  added: (what: string) => `added ${what}`,
+  removed: (what: string) => `removed ${what}`,
+  renamed: (x: string, y: string) => `renamed ${x} → ${y}`,
+  renamedMany: (n: number) => `renamed ${n} sessions`,
+  edited: (what: string) => `edited ${what}`,
+  sessions: (n: number) => `${n} sessions`,
+  suggestOn: 'suggestions turned on',
+  suggestOff: 'suggestions turned off',
+} as const;
+
+const sessionLibrary = (a: unknown, b: unknown): Piece => {
+  const entries = (v: unknown): Record<string, unknown>[] =>
+    (Array.isArray(v)
+      ? v
+      : isRecord(v) && Array.isArray(v.sessions)
+        ? v.sessions
+        : []
+    ).filter(isRecord);
+  // A session is known by its script's key; the bot's own session (no script) by ''.
+  const keyOf = (e: Record<string, unknown>) =>
+    isRecord(e.script) ? squash(e.script.key) : '';
+  const titleOf = (e: Record<string, unknown>) => q(clip(squash(e.title)));
+  const named = (list: Record<string, unknown>[]) =>
+    list.length === 1 ? titleOf(list[0]) : LIBRARY_WORDS.sessions(list.length);
+  if (b === null || b === undefined) {
+    return a
+      ? { change: LIBRARY_WORDS.cleared, spaced: true, complete: true }
+      : { change: W.noChange, spaced: true, complete: true };
+  }
+  const [before, after] = [entries(a), entries(b)];
+  const was = new Map(before.map((e) => [keyOf(e), e]));
+  const now = new Map(after.map((e) => [keyOf(e), e]));
+  const added = after.filter((e) => !was.has(keyOf(e)));
+  const removed = before.filter((e) => !now.has(keyOf(e)));
+  const kept = after.filter((e) => was.has(keyOf(e)));
+  const renamed = kept.filter(
+    (e) => squash(e.title) !== squash(was.get(keyOf(e))!.title),
+  );
+  const edited = kept.filter(
+    (e) =>
+      versionOf(e.script ?? null) !==
+        versionOf(was.get(keyOf(e))!.script ?? null) ||
+      squash(e.description) !== squash(was.get(keyOf(e))!.description),
+  );
+  const order = (list: Record<string, unknown>[], keep: Map<string, unknown>) =>
+    list
+      .map(keyOf)
+      .filter((key) => keep.has(key))
+      .join(' ');
+  const changes: string[] = [];
+  if (added.length) changes.push(LIBRARY_WORDS.added(named(added)));
+  if (removed.length) changes.push(LIBRARY_WORDS.removed(named(removed)));
+  if (renamed.length > 2) {
+    changes.push(LIBRARY_WORDS.renamedMany(renamed.length));
+  } else {
+    for (const e of renamed) {
+      changes.push(
+        LIBRARY_WORDS.renamed(titleOf(was.get(keyOf(e))!), titleOf(e)),
+      );
+    }
+  }
+  if (edited.length) changes.push(LIBRARY_WORDS.edited(named(edited)));
+  if (order(before, now) !== order(after, was)) changes.push(W.reordered);
+  const [x, y] = [
+    isRecord(a) && a.suggest === true,
+    isRecord(b) && b.suggest === true,
+  ];
+  if (x !== y) {
+    changes.push(y ? LIBRARY_WORDS.suggestOn : LIBRARY_WORDS.suggestOff);
+  }
+  return changes.length
+    ? {
+        change: changes.join(', '),
+        // A script's edit, or many sessions at once, has more to it than the sentence says.
+        complete:
+          !edited.length &&
+          renamed.length <= 2 &&
+          added.length <= 1 &&
+          removed.length <= 1,
+      }
+    : { change: W.noChange, spaced: true, complete: true };
 };
 
 const opaque: Speech = { kind: 'opaque' };
@@ -916,6 +1030,8 @@ const FIELDS: Readonly<Record<string, { label?: string; speech: Speech }>> = {
   },
   // Good Bots phase 5.
   feedback: { speech: { kind: 'custom', say: feedback } },
+  // Good Bots phase 5.
+  followUps: { speech: { kind: 'custom', say: followUps } },
   successMeasure: {
     speech: {
       kind: 'choice',
@@ -961,6 +1077,8 @@ const FIELDS: Readonly<Record<string, { label?: string; speech: Speech }>> = {
     label: 'Guided session',
     speech: { kind: 'custom', say: session },
   },
+  // Good Bots phase 5.
+  sessionLibrary: { speech: { kind: 'custom', say: sessionLibrary } },
   safetyPack: {
     label: 'Safety pack',
     speech: { kind: 'choice', labels: PACKS },
