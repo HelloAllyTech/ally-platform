@@ -456,7 +456,12 @@ export class RoadmapOpportunityService {
     userId: number,
     tenantId: string | null,
     dto: CreateBugReportDto,
-  ): Promise<{ id: string; stage: RoadmapOpportunityStage; queued: boolean }> {
+  ): Promise<{
+    id: string;
+    code: string;
+    stage: RoadmapOpportunityStage;
+    queued: boolean;
+  }> {
     const intake = { queued: false };
     // The staff form's structured answers become one brief (what happened,
     // expected, steps, where, when, how often, impact, identifiers), the
@@ -489,7 +494,13 @@ export class RoadmapOpportunityService {
         intake,
       },
     );
-    return { id: created.id, stage: created.stage, queued: intake.queued };
+    return {
+      id: created.id,
+      // The report's code, so a reply can name it (the Product Hub's Home, chunk 10l).
+      code: created.code,
+      stage: created.stage,
+      queued: intake.queued,
+    };
   }
 
   /**

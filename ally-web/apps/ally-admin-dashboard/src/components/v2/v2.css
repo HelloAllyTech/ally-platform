@@ -30,17 +30,12 @@
   font-size: 14px;
   color: var(--ally-muted);
 }
-/* The Good Bots wordmark (components/brand), as a link home. */
-.ally-frame__logo {
-  display: inline-flex;
-  align-items: center;
-  text-decoration: none;
-}
 /* At 20px the decorative clay is only ~3:1 on the page, below the 4.5:1 axe wants for text this
-   size, so inside the working frame the product word takes the readable accent (~5:1). The landing
-   page, where the wordmark is larger and set in clay on purpose, keeps the clay. */
-.ally-frame__logo .good-bots-wordmark__product {
-  color: var(--ally-accent);
+   size, so in the shell's top bar (the one logo for every builder screen) the product word takes
+   the readable accent (~5:1). The landing page, where the wordmark is larger and set in clay on
+   purpose, keeps the clay. */
+[data-testid="assistant-only-logo"] .good-bots-wordmark__product {
+  color: #a5522f; /* ds-ok: the shell bar sits outside .ally-v2, where --ally-accent is not defined */
 }
 .ally-frame__crumb {
   overflow: hidden;
@@ -61,7 +56,7 @@
   width: 32px;
   height: 32px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--ally-radius-xs, 8px);
   background: transparent;
   color: var(--ally-ink-2);
   font: 400 24px/1 var(--ally-font-ui);
@@ -241,7 +236,7 @@ a.ally-source:hover {
   justify-content: center;
   width: 40px;
   height: 40px;
-  border-radius: 12px;
+  border-radius: var(--ally-radius-xs, 12px);
   background: var(--ally-good-bg);
   color: var(--ally-good);
   flex: none;
@@ -361,7 +356,7 @@ a.ally-source:hover {
   align-self: flex-end;
   max-width: 85%;
   padding: 6px 10px;
-  border-radius: 12px;
+  border-radius: var(--ally-radius-xs, 12px);
   background: var(--ally-ink);
   color: var(--ally-surface);
 }
@@ -447,7 +442,7 @@ a.ally-source:hover {
   min-height: 36px;
   padding: 0 16px;
   border: 0;
-  border-radius: 9px;
+  border-radius: var(--ally-radius-xs, 9px);
   background: transparent;
   font: 500 14px/1 var(--ally-font-ui);
   color: var(--ally-muted);

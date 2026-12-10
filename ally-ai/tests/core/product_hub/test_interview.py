@@ -701,14 +701,14 @@ def test_a_run_books_only_a_known_hub_label():
     assert usage_task_of(request()) == "product_hub_interview"
 
 
-def test_two_sources_needs_two_different_sources():
+def test_two_sources_needs_a_checkable_source():
     fx = {
         **FIXTURE,
         "criteria": [
             {
                 "key": "independent_evidence",
-                "label": "Two sources",
-                "check": "Two.",
+                "label": "Backed by evidence, or a plan to gather it",
+                "check": "A source.",
                 "required": True,
                 "evidenceRule": "two_sources",
             }
@@ -716,11 +716,195 @@ def test_two_sources_needs_two_different_sources():
     }
     gw = FakeHubGateway(fx)
     gw.evidence["independent_evidence"] = [
-        {"source": "research:a", "grade": "met", "kind": "source", "quote": "x"},
-        {"source": "research:a", "grade": "met", "kind": "source", "quote": "y"},
+        {"source": "answer:q1", "grade": "met", "kind": "answer", "quote": "z"}
     ]
     assert gw.verdict("independent_evidence") == "partly_met"
     gw.evidence["independent_evidence"].append(
-        {"source": "answer:q1", "grade": "met", "kind": "answer", "quote": "z"}
+        {"source": "research:a", "grade": "met", "kind": "source", "quote": "x"}
     )
     assert gw.verdict("independent_evidence") == "met"
+
+
+def test_the_judge_reads_each_evidence_rule_in_words_and_each_source_kind():
+    """Prod 12-09: the rubric said only "(evidence: answer_and_source)", and the judge
+    met names_bet on the owner's answer without quoting the bet it named."""
+    from app.core.product_hub.interview import grader_inputs
+
+    c = {
+        "criteria": [
+            {
+                "key": "names_bet",
+                "label": "Names a strategy bet",
+                "check": "Points to a bet.",
+                "evidenceRule": "answer_and_source",
+            },
+            {
+                "key": "wont_do_check",
+                "label": "Checked against what Ally won't do",
+                "check": "Does not conflict.",
+                "evidenceRule": "source",
+            },
+        ],
+        "sources": [
+            {"id": "answer:q1", "kind": "answer", "label": "Owner", "text": "a"},
+            {"id": "strategy:s1", "kind": "source", "label": "Bets", "text": "b"},
+        ],
+    }
+    out = grader_inputs(c, ["names_bet", "wont_do_check"])
+    bet, wont = out["rubric"].split("\n")
+    assert "(evidence:" not in out["rubric"]
+    assert 'kind="answer"' in bet and 'kind="source"' in bet
+    assert "names a strategy statement" in bet
+    assert "answer alone never meets" in wont
+    assert "why none applies" in wont
+    assert '<source id="answer:q1" kind="answer" label="Owner">' in out["material"]
+    assert '<source id="strategy:s1" kind="source" label="Bets">' in out["material"]
+
+
+def test_the_fake_gateway_gives_each_source_its_kind():
+    gw = FakeHubGateway({**FIXTURE, "criteria": []})
+    ctx = gw.t_hub_interview_context({})
+    assert all(s.get("kind") in ("answer", "source") for s in ctx["sources"])
+
+
+TWO_SOURCES_FX: Dict[str, Any] = {
+    **FIXTURE,
+    "criteria": [
+        {
+            "key": "independent_evidence",
+            "label": "Backed by evidence, or a plan to gather it",
+            "check": "A source, or a plan.",
+            "required": True,
+            "evidenceRule": "two_sources",
+        }
+    ],
+}
+
+
+def _met(source: str, kind: str, ref: Any = None) -> Dict[str, Any]:
+    return {
+        "source": source,
+        "grade": "met",
+        "kind": kind,
+        "quote": "q",
+        "sourceRef": ref,
+    }
+
+
+def test_two_sources_mirrors_ally_be():
+    """Owner, 12-10: any checkable source or an evidence plan; no 2-source count.
+    A person's answer alone, web alone, or the two together never meet it."""
+    gw = FakeHubGateway(TWO_SOURCES_FX)
+    key = "independent_evidence"
+    # One source.
+    gw.evidence[key] = [_met("research:r1", "source", "analytics:x")]
+    assert gw.verdict(key) == "met"
+    # An answer plus one source.
+    gw.evidence[key] = [_met("answer:q1", "answer"), _met("linked:i2", "source")]
+    assert gw.verdict(key) == "met"
+    # An answer alone.
+    gw.evidence[key] = [_met("answer:q1", "answer"), _met("idea:1", "answer")]
+    assert gw.verdict(key) == "partly_met"
+    # Web alone.
+    gw.evidence[key] = [_met("research:r1", "source", "web:https://x")]
+    assert gw.verdict(key) == "partly_met"
+    # An answer plus web.
+    gw.evidence[key] = [
+        _met("answer:q1", "answer"),
+        _met("research:r1", "source", "web:https://x"),
+    ]
+    assert gw.verdict(key) == "partly_met"
+
+
+def test_no_source_found_asks_for_the_evidence_plan_and_its_answer_settles_it():
+    gw = FakeHubGateway(TWO_SOURCES_FX)
+    key = "independent_evidence"
+    assert gw.t_hub_interview_context({})["evidencePlan"] == [key]
+    out = gw.t_hub_ask_question(
+        {"criterionKeys": [key], "text": "Where else is this seen?", "why": "w"}
+    )
+    assert out["ok"]
+    card = gw.questions[-1]
+    assert card["format"] == "evidence_plan"
+    assert card["text"].startswith("There's no evidence for this yet.")
+    card["status"] = "answered"
+    card["answer"] = (
+        "Try it with five supervisors for a month; expect weekly opens; fewer"
+        " than two would change our mind."
+    )
+    plan = next(s for s in gw.sources() if s["id"] == f"answer:{card['id']}")
+    assert plan["label"].startswith("Evidence plan: ")
+    assert plan["sourceRef"] == f"evidence_plan:{card['id']}"
+    gw.evidence[key] = [_met(f"answer:{card['id']}", "answer")]
+    assert gw.verdict(key) == "met"
+    assert gw.two_sources_way(gw.evidence[key]) == "plan"
+    # Asked once: never again for sources.
+    gw.evidence[key] = []
+    assert gw.t_hub_ask_question(
+        {"criterionKeys": [key], "text": "Any data at all?", "why": "w"}
+    ) == {"refused": "asked_before"}
+
+
+def test_the_plan_card_is_asked_even_after_two_asks():
+    """Prod 12-10: the check had been asked twice before 10n, so it sat in
+    askedEnough and the plan card never fired (asked: null). Missing evidence
+    never strands an idea: the plan card is still due."""
+    gw = FakeHubGateway(TWO_SOURCES_FX)
+    key = "independent_evidence"
+    for i in range(2):
+        gw.questions.append(
+            {
+                "id": f"old{i}",
+                "criterionKeys": [key],
+                "text": f"Where else have you seen this? ({i})",
+                "status": "answered",
+                "answer": "Everyone says so.",
+                "format": "open",
+            }
+        )
+    ctx = gw.t_hub_interview_context({})
+    assert ctx["evidencePlan"] == [key]
+    assert key not in ctx["askedEnough"]
+    assert gw.t_hub_ask_question(
+        {"criterionKeys": [key], "text": "Who else asked?", "why": "w"}
+    )["ok"]
+    assert gw.questions[-1]["format"] == "evidence_plan"
+    gw.questions[-1]["status"] = "answered"
+    ctx = gw.t_hub_interview_context({})
+    assert ctx["evidencePlan"] == [] and key in ctx["askedEnough"]
+
+
+def test_record_research_says_why_it_dropped_findings():
+    gw = FakeHubGateway(TWO_SOURCES_FX)
+    out = gw.t_hub_record_research(
+        {
+            "findings": [
+                {"criterionKey": "nope", "text": "t", "sourceLabel": "s"},
+                {
+                    "criterionKey": "independent_evidence",
+                    "text": "t",
+                    "sourceLabel": "A page nobody looked up",
+                },
+            ]
+        }
+    )
+    assert out["recorded"] == [] and out["dropped"] == 2
+    assert [d["reason"] for d in out["droppedReasons"]] == [
+        "unknown_check",
+        "source_not_returned",
+    ]
+
+
+def test_the_judge_reads_two_sources_and_the_evidence_plan_in_words():
+    from app.core.product_hub.interview import grader_inputs
+
+    out = grader_inputs(
+        {"criteria": TWO_SOURCES_FX["criteria"], "sources": []},
+        ["independent_evidence"],
+    )
+    rubric = out["rubric"]
+    assert "(evidence:" not in rubric
+    assert 'kind="source"' in rubric
+    assert "at least one checkable source" in rubric
+    assert "web source alone" in rubric
+    assert "Evidence plan" in rubric and "change their mind" in rubric

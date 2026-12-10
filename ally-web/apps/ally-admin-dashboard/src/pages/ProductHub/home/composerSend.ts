@@ -2,6 +2,7 @@ import { toast } from "sonner";
 
 import { hubErrorMessage } from "@api/productHub";
 import {
+  type HubComposerContext,
   type HubComposerResult,
   type HubComposerTurn,
   useGetHubComposerAgentQuery,
@@ -10,13 +11,15 @@ import {
 } from "@api/productHubFrontDoor";
 import type { HubCaptureResult, HubCaptureSource } from "@api/productHubIdeas";
 import { useAnswerHubQuestionMutation } from "@api/productHubInterview";
+import { collectBugReportContext } from "@pages/Roadmap/components/bugReportContext";
 
 import { homeCopy, interviewCopy } from "../copy";
 
 /** What one composer message did. */
 type ComposerOutcome =
   | { kind: "answered" }
-  | { kind: "captured"; result: HubComposerResult }
+  /** `context`: where it was typed, sent along in case the Hub reads it as a bug (chunk 10l). */
+  | { kind: "captured"; result: HubComposerResult; context: HubComposerContext }
   /** The composer agent read it (the Hub setting is on): what it did, and any ideas it started. */
   | { kind: "agent"; turn: HubComposerTurn; captures: HubCaptureResult[] }
   | { kind: "failed" };
@@ -78,8 +81,12 @@ export const useSendFromComposer = () => {
       }
     }
     try {
-      const result = await sendComposer({ words, source }).unwrap();
-      return { kind: "captured", result };
+      // The screen, browser, OS and time, as the sidebar's "Report a bug" sends them: ally-be
+      // files them with the report only when the message reads as something broken.
+      // The browser's own address: this hook also runs where no router is mounted.
+      const context = collectBugReportContext(window.location);
+      const result = await sendComposer({ words, source, context }).unwrap();
+      return { kind: "captured", result, context };
     } catch (e) {
       toast.error(hubErrorMessage(e, homeCopy.sendFailed));
       return { kind: "failed" };

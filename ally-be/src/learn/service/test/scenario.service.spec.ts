@@ -1,3 +1,4 @@
+import { agentBuilderLimitNote } from '../../util/agent-builder-field-check.util';
 import { CohortVisibilityService } from 'src/cohort/service/cohort-visibility.service';
 import { permissiveContentAccessProvider } from 'src/authorization/service/test/content-access.fixtures';
 import { TenantFeatureService } from 'src/authorization/service/tenant-feature.service';
@@ -162,6 +163,7 @@ describe('ScenarioService', () => {
     const mockSessionEventSharedService = {
       findByIds: jest.fn(),
       findSessionEventById: jest.fn(),
+      listForAssessmentDesign: jest.fn().mockResolvedValue([]),
     };
 
     const mockSessionEventTranslationService = {
@@ -329,6 +331,8 @@ describe('ScenarioService', () => {
       getCompetency: jest.fn(),
       getCompetencies: jest.fn(),
       createCompetency: jest.fn(),
+      ensureBehavioursByName: jest.fn().mockResolvedValue(new Map()),
+      addBehavioursToCompetency: jest.fn().mockResolvedValue(undefined),
     };
 
     const mockAutofillService = {
@@ -7533,7 +7537,10 @@ describe('ScenarioService', () => {
         establishedContext,
       });
 
-      expect(renderedBrief()).toBe(brief);
+      // Only the field's length note (Roleplay Pilot phase 1) is added.
+      expect(renderedBrief()).toBe(
+        [brief, agentBuilderLimitNote(field)].filter(Boolean).join('\n\n'),
+      );
     });
 
     it('ignores the context for spoken_languages', async () => {
@@ -7575,7 +7582,298 @@ describe('ScenarioService', () => {
         establishedContext: { challengeDescription: '<p> </p>', persona: {} },
       });
 
-      expect(renderedBrief()).toBe(brief);
+      expect(renderedBrief()).toBe(
+        `${brief}\n\n${agentBuilderLimitNote(AgentBuilderField.ROLE_INSTRUCTION)} ` +
+          "Write only the client's side: do not name the competency or say what the helper " +
+          'should practise or be assessed on.',
+      );
+    });
+  });
+
+  describe('generateAgentBuilderField — Assessment Designer (Roleplay Pilot phase 2)', () => {
+    const competencyId = '11111111-1111-4111-8111-111111111111';
+    const plan = {
+      passCriteria: { helpful: ['Asks directly'], unhelpful: ['Reassures'] },
+      learningMoments: [
+        { opening: 'She jokes about not waking up', state: 'Guarded' },
+      ],
+    };
+    let competencies: Record<string, jest.Mock>;
+
+    beforeEach(() => {
+      competencies = (service as any).competencyService;
+      competencies.getCompetencyBehaviours.mockResolvedValue({
+        helpful: [{ id: 'h1', name: 'Reflects feelings' }],
+        unhelpful: [],
+      });
+      sessionEventSharedService.listForAssessmentDesign.mockResolvedValue([
+        { id: 'e1', name: 'Risk disclosure', description: 'risk' } as any,
+      ]);
+      competencies.ensureBehavioursByName.mockResolvedValue(
+        new Map([
+          ['asks directly about suicide', 'n1'],
+          ['offers quick reassurance', 'n2'],
+        ]),
+      );
+    });
+
+    const answer = {
+      shouldDo: [
+        { behaviour: 'Reflects feelings', moment: 'She jokes', score: 10 },
+        { behaviour: 'Asks directly about suicide', moment: 'She jokes' },
+      ],
+      shouldNotDo: [
+        { behaviour: 'Offers quick reassurance', moment: 'She jokes' },
+      ],
+      events: [{ id: 'e1', reason: 'disclosure' }],
+    };
+
+    it('reuses library behaviours, creates the rest and adds them to a custom competency', async () => {
+      autofillService.generateContentFromPrompt.mockResolvedValue(
+        answer as any,
+      );
+      competencies.getCompetency.mockResolvedValue({ isCustom: true });
+
+      const result = await service.generateAgentBuilderField({
+        field: AgentBuilderField.ASSESSMENT,
+        actorDescription: 'Meera',
+        competencyId,
+        approvedPlan: plan,
+      });
+
+      const variables =
+        autofillService.generateContentFromPrompt.mock.calls[0][1];
+      expect(variables.passCriteria).toContain('helpful: Asks directly');
+      expect(variables.libraryBehaviours).toBe('HELPFUL | Reflects feelings');
+      expect(variables.libraryEvents).toContain('e1 | Risk disclosure');
+      expect(competencies.ensureBehavioursByName).toHaveBeenCalledWith([
+        'Asks directly about suicide',
+        'Offers quick reassurance',
+      ]);
+      expect(competencies.addBehavioursToCompetency).toHaveBeenCalledWith(
+        competencyId,
+        [
+          { behaviorId: 'n1', type: 'HELPFUL' },
+          { behaviorId: 'n2', type: 'UNHELPFUL' },
+        ],
+      );
+      expect(result.value).toEqual({
+        behaviours: [
+          expect.objectContaining({ id: 'h1', created: false, score: 10 }),
+          expect.objectContaining({ id: 'n1', created: true }),
+          expect.objectContaining({
+            id: 'n2',
+            category: 'SHOULD_NOT_DO',
+            score: -10,
+          }),
+        ],
+        events: [{ id: 'e1', name: 'Risk disclosure', reason: 'disclosure' }],
+        linkedToCompetency: true,
+      });
+      expect(result.check).toEqual({
+        complete: true,
+        problems: [],
+        repaired: false,
+      });
+    });
+
+    it('leaves a shared competency alone without the Competencies toggle', async () => {
+      autofillService.generateContentFromPrompt.mockResolvedValue(
+        answer as any,
+      );
+      competencies.getCompetency.mockResolvedValue({ isCustom: false });
+
+      const result = await service.generateAgentBuilderField({
+        field: AgentBuilderField.ASSESSMENT,
+        actorDescription: 'Meera',
+        competencyId,
+        approvedPlan: plan,
+      });
+
+      expect(competencies.addBehavioursToCompetency).not.toHaveBeenCalled();
+      expect((result.value as any).linkedToCompetency).toBe(false);
+      expect((result.value as any).behaviours).toHaveLength(3);
+    });
+
+    it('repairs once when a kind of behaviour is missing, then names what is still wrong', async () => {
+      autofillService.generateContentFromPrompt.mockResolvedValue({
+        shouldDo: [{ behaviour: 'Reflects feelings', moment: 'She jokes' }],
+      } as any);
+
+      const result = await service.generateAgentBuilderField({
+        field: AgentBuilderField.ASSESSMENT,
+        actorDescription: 'Meera',
+        competencyId,
+        approvedPlan: plan,
+      });
+
+      expect(autofillService.generateContentFromPrompt).toHaveBeenCalledTimes(
+        2,
+      );
+      expect(
+        autofillService.generateContentFromPrompt.mock.calls[1][1]
+          .actorDescription,
+      ).toContain('rejected: no should-not-do behaviour');
+      expect(result.check).toEqual({
+        complete: false,
+        problems: ['no should-not-do behaviour'],
+        repaired: true,
+      });
+    });
+  });
+
+  describe('generateAgentBuilderField — Roleplay Pilot field check', () => {
+    const brief = 'A 34-year-old engineer struggling after a layoff.';
+    const complete = `You are Priya. ${'You speak slowly and keep your eyes down. '.repeat(10).trim()}`;
+    const briefOf = (call: number): string =>
+      autofillService.generateContentFromPrompt.mock.calls[call][1]
+        .actorDescription;
+
+    it('repairs a cut-off answer once, telling the writer what was wrong', async () => {
+      autofillService.generateContentFromPrompt
+        .mockResolvedValueOnce(`${complete} Then she looks at the`)
+        .mockResolvedValueOnce(complete);
+
+      const result = await service.generateAgentBuilderField({
+        field: AgentBuilderField.ROLE_INSTRUCTION,
+        actorDescription: brief,
+      });
+
+      expect(autofillService.generateContentFromPrompt).toHaveBeenCalledTimes(
+        2,
+      );
+      expect(briefOf(1)).toContain(
+        'Your previous answer for this field was rejected: ends mid-sentence',
+      );
+      expect(result.value).toBe(complete);
+      expect(result.check).toEqual({
+        complete: true,
+        problems: [],
+        repaired: true,
+      });
+    });
+
+    it('makes no second call for a complete answer', async () => {
+      autofillService.generateContentFromPrompt.mockResolvedValue(complete);
+
+      const result = await service.generateAgentBuilderField({
+        field: AgentBuilderField.ROLE_INSTRUCTION,
+        actorDescription: brief,
+      });
+
+      expect(autofillService.generateContentFromPrompt).toHaveBeenCalledTimes(
+        1,
+      );
+      expect(result.check?.complete).toBe(true);
+    });
+
+    it('shortens text still over its limit at a sentence end and says so', async () => {
+      const long = 'She does not sleep. '.repeat(160).trim();
+      autofillService.generateContentFromPrompt.mockResolvedValue(long);
+
+      const result = await service.generateAgentBuilderField({
+        field: AgentBuilderField.BACKSTORY,
+        actorDescription: brief,
+      });
+
+      expect((result.value as string).length).toBeLessThanOrEqual(2500);
+      expect(result.value as string).toMatch(/sleep\.$/);
+      expect(result.check).toEqual({
+        complete: false,
+        problems: [
+          'shortened to fit 2500 characters; check that nothing important was lost',
+        ],
+        repaired: true,
+      });
+    });
+
+    it('condenses an answer that is only too long instead of writing it again', async () => {
+      const long = 'She does not sleep. '.repeat(160).trim();
+      const short = 'She does not sleep. '.repeat(100).trim();
+      autofillService.generateContentFromPrompt
+        .mockResolvedValueOnce(long)
+        .mockResolvedValueOnce(`\`\`\`\n${short}\n\`\`\``);
+
+      const result = await service.generateAgentBuilderField({
+        field: AgentBuilderField.BACKSTORY,
+        actorDescription: brief,
+      });
+
+      const [promptCode, variables] =
+        autofillService.generateContentFromPrompt.mock.calls[1];
+      expect(promptCode).toBe('agent_builder_condense');
+      expect(variables).toMatchObject({
+        text: long,
+        words: '640',
+        targetWords: String(Math.floor(640 * ((2500 * 0.85) / long.length))),
+      });
+      expect(result.value).toBe(short);
+      expect(result.check).toEqual({
+        complete: true,
+        problems: [],
+        repaired: true,
+      });
+    });
+
+    it('checks the role instruction without the plan section, then adds the section whole', async () => {
+      const approvedPlan = {
+        moments: ['She admits she has not slept for a week'],
+        temptations: ['Jump to advice about sleep hygiene'],
+      };
+      const body = `You are Priya. ${'You speak slowly and keep your eyes down. '.repeat(28).trim()}`;
+      autofillService.generateContentFromPrompt.mockResolvedValue(body);
+
+      const result = await service.generateAgentBuilderField({
+        field: AgentBuilderField.ROLE_INSTRUCTION,
+        actorDescription: brief,
+        approvedPlan,
+      } as any);
+
+      const limit = Number(/at most (\d+) characters/.exec(briefOf(0))?.[1]);
+      expect(body.length).toBeLessThan(limit);
+      expect(autofillService.generateContentFromPrompt).toHaveBeenCalledTimes(
+        1,
+      );
+      expect(result.check?.complete).toBe(true);
+      expect(result.value as string).toContain(body);
+      expect(result.value as string).toContain(
+        '- Jump to advice about sleep hygiene',
+      );
+    });
+
+    it('gives the role instruction a budget that leaves room for the plan moments', async () => {
+      autofillService.generateContentFromPrompt.mockResolvedValue(complete);
+
+      await service.generateAgentBuilderField({
+        field: AgentBuilderField.ROLE_INSTRUCTION,
+        actorDescription: brief,
+        approvedPlan: {
+          moments: ['She admits she has not slept for a week'],
+          temptations: ['Jump to advice about sleep hygiene'],
+        },
+      } as any);
+
+      const limit = Number(/at most (\d+) characters/.exec(briefOf(0))?.[1]);
+      expect(limit).toBeGreaterThan(675);
+      expect(limit).toBeLessThan(1500);
+    });
+
+    it('does not check the approved opening line', async () => {
+      (
+        scenarioVoiceRepository.getLanguagesWithVoices as jest.Mock
+      ).mockResolvedValue([
+        { language_id: 1, value: 'en-IN', label: 'English', voices: [] },
+      ]);
+
+      const result = await service.generateAgentBuilderField({
+        field: AgentBuilderField.OPENING_STATEMENTS,
+        actorDescription: brief,
+        languageId: '1',
+        approvedPlan: { openingLine: "I don't know why I came." },
+      } as any);
+
+      expect(result.check).toBeUndefined();
+      expect(autofillService.generateContentFromPrompt).not.toHaveBeenCalled();
     });
   });
 

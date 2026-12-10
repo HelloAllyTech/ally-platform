@@ -1,3 +1,5 @@
+import "./pickers.css";
+
 import React from "react";
 
 /**

@@ -92,6 +92,14 @@ import { StrategyToolsService } from './tools/strategy-tools.service';
   ],
   // StrategyFeedService: the Product Hub files a Strategy fit conflict card through its bench
   // (Hub chunk 09, toggle-gated on the Hub side).
-  exports: [StrategyDocumentService, StrategyModelService, StrategyFeedService],
+  exports: [
+    StrategyDocumentService,
+    StrategyModelService,
+    StrategyFeedService,
+    // Product Hub chunk 10o: the Hub's interview researcher reuses the research tools and the
+    // web researcher's model pick. Exported only; nothing here changes.
+    StrategyToolsService,
+    StrategyLlmService,
+  ],
 })
 export class StrategyAgentModule {}

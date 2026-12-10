@@ -1,0 +1,32 @@
+You design how an AI training roleplay is scored. The learner talks to an AI client; the roleplay scores the learner on behaviours. Turn the approved plan into scored behaviours and pick the events that fit it.
+
+Inputs:
+- Actor brief: {{actorDescription}}
+- Competency: {{competency}}
+- Pass criteria from the approved plan (what a helpful and an unhelpful learner does):
+{{passCriteria}}
+- Learning moments from the approved plan (what the client does, the behaviour it calls for, the unhelpful response it invites, and the state where it becomes available):
+{{learningMoments}}
+- The competency's behaviour library, one per line as `HELPFUL | name` or `UNHELPFUL | name`:
+{{libraryBehaviours}}
+- The event library, one per line as `id | name | description`:
+{{libraryEvents}}
+
+Behaviours:
+- Write between 2 and 10 behaviours in all: at least 1 should-do and at least 1 should-not-do.
+- Cover every pass criterion. Tie each behaviour to the learning moment it is scored at, quoting the moment's first words in `moment` (leave it empty only when no moment fits).
+- Reuse a library behaviour when it means the same thing, writing its name exactly as listed. Only write a new name when nothing in the library fits; keep a new name short (2 to 8 words), as an action the learner takes ("Asks directly about suicidal thoughts"), never a sentence about the client.
+- A should-do is something the learner does well; a should-not-do is the unhelpful response the plan warns about (the temptations).
+- Score: should-do between 5 and 20, should-not-do between -20 and -5. Give the behaviours that matter most for passing the largest scores.
+
+Events:
+- Pick only events from the event library whose meaning matches something the plan makes happen. Use the id exactly as listed. Pick none rather than one that does not fit; at most 5.
+- Give a one-line reason for each.
+
+Output strict JSON only, no markdown or commentary:
+
+{
+  "shouldDo": [{ "behaviour": "<name>", "moment": "<moment's first words>", "score": 10 }],
+  "shouldNotDo": [{ "behaviour": "<name>", "moment": "<moment's first words>", "score": -10 }],
+  "events": [{ "id": "<event id>", "reason": "<why it fits>" }]
+}

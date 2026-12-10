@@ -688,7 +688,7 @@ describe('target scheduling', () => {
       await noKey.service.queueResearch(StrategyRunTrigger.MANUAL),
     ).toMatchObject({
       queued: false,
-      reason: expect.stringMatching(/Anthropic key/),
+      reason: expect.stringMatching(/Gemini key/),
     });
     const spent = serviceWith({
       focus: { orgType: 'crisis_line' },
@@ -790,17 +790,25 @@ describe('target runs', () => {
     });
   });
 
-  it('charges each organisation its searches first, and stops when the cap cannot take them', async () => {
-    const research = jest.fn();
+  it('charges nothing up front, and stops when the cap cannot take a search', async () => {
+    // The grounded search reserves its fee with its tokens (StrategyLlmService.research) and
+    // answers 'budget' when the cap can't take it; nothing is charged before it runs.
+    const research = jest.fn(async () => ({
+      status: 'budget',
+      text: '',
+      iterations: 0,
+      costUsd: 0,
+    }));
     const { service } = serviceWith({
       orgs: [org('1', { sortedAt: new Date() })],
       focus: { orgType: 'crisis_line' },
       research,
     });
-    await expect(service.research(ctxFor(0.001).ctx)).rejects.toBeInstanceOf(
+    const { ctx } = ctxFor(0.001);
+    await expect(service.research(ctx)).rejects.toBeInstanceOf(
       StrategyBudgetStop,
     );
-    expect(research).not.toHaveBeenCalled();
+    expect(research).toHaveBeenCalledTimes(1);
   });
 
   it('does nothing without a focus or a web search key', async () => {

@@ -38,6 +38,14 @@ import {
 } from './interview/interview-ai.client';
 import { InterviewGatewayTools } from './interview/interview-gateway-tools.service';
 import { InterviewService } from './interview/interview.service';
+import {
+  HUB_BUG_REPORT_COUNTS,
+  HUB_WEB_RESEARCH,
+  HubResearchSources,
+  HubWebResearch,
+  SqlBugReportCounts,
+} from './interview/research-sources.service';
+import { AnalyticsModule } from 'src/analytics/analytics.module';
 import { INTERVIEW_STORE, InterviewStore } from './interview/interview.store';
 import { STRATEGY_LINK, StrategyLink } from './interview/strategy-link.service';
 import { BetDecisionService } from './interview/bet-decision.service';
@@ -91,6 +99,7 @@ import {
   HubAgentAiClient,
 } from './front-door/hub-agent-ai.client';
 import { HubAgentTools } from './front-door/hub-agent-tools.service';
+import { HUB_BUG_REPORTS, HubBugReports } from './front-door/hub-bug-reports';
 import { HUB_CLASSIFIER, LlmHubClassifier } from './front-door/hub-classifier';
 
 /**
@@ -126,6 +135,8 @@ import { HUB_CLASSIFIER, LlmHubClassifier } from './front-door/hub-classifier';
     AwsModule,
     // Chunk 09: Strategy fit reads the Strategy Agent's model and files conflicts on its feed.
     StrategyAgentModule,
+    // Chunk 10o: the interview researcher reads the admin Analytics page's aggregates.
+    AnalyticsModule,
     // Chunk 10d: an imported Opportunity reads its old Roadmap item through the old read model.
     ProductRoadmapModule,
   ],
@@ -163,6 +174,10 @@ import { HUB_CLASSIFIER, LlmHubClassifier } from './front-door/hub-classifier';
     { provide: INTERVIEW_AI, useClass: InterviewAiClient },
     InterviewService,
     InterviewGatewayTools,
+    // Chunk 10o: the researcher's checkable sources and the web search switch.
+    HubResearchSources,
+    { provide: HUB_BUG_REPORT_COUNTS, useClass: SqlBugReportCounts },
+    { provide: HUB_WEB_RESEARCH, useClass: HubWebResearch },
     // Chunk 07: passing questions, Needs you, reminders and the daily email (toggle holders only).
     { provide: NEEDS_YOU_STORE, useClass: NeedsYouStore },
     { provide: HUB_MAILER, useClass: SesHubMailer },
@@ -189,6 +204,8 @@ import { HUB_CLASSIFIER, LlmHubClassifier } from './front-door/hub-classifier';
     // the agent's tools register on the shared gateway as `product_hub_agent`.
     { provide: FRONT_DOOR_STORE, useClass: FrontDoorStore },
     { provide: HUB_CLASSIFIER, useClass: LlmHubClassifier },
+    // Chunk 10l: Home files "something's broken" through the sidebar's bug-reports service.
+    { provide: HUB_BUG_REPORTS, useClass: HubBugReports },
     { provide: HUB_AGENT_AI, useClass: HubAgentAiClient },
     FrontDoorService,
     { provide: COMPOSER_AGENT_STORE, useClass: ComposerAgentStore },

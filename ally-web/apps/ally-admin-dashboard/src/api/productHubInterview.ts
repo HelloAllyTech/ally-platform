@@ -73,6 +73,8 @@ export interface HubBetDecision {
   /** open: waiting on the product owner; the check is held meanwhile. */
   status: "open" | "accepted" | "declined" | "withdrawn";
   decider: string | null;
+  /** Older ally-be: absent. */
+  deciderUserId?: number | null;
   decidedBy: string | null;
   reason: string;
   note: string | null;
@@ -92,6 +94,8 @@ export interface HubStrategyConflict {
   /** not_filed: no strategy owner with the Hub on; the check still waits. */
   status: "open" | "not_filed" | "answered" | "not_sure" | "skipped" | "withdrawn";
   strategyOwner: string | null;
+  /** Older ally-be: absent. */
+  strategyOwnerUserId?: number | null;
   answer: string | null;
   createdAt: string;
   answeredAt: string | null;
@@ -187,6 +191,21 @@ export const productHubInterviewApi = baseAPI.injectEndpoints({
       }),
       invalidatesTags: onSuccess,
     }),
+    /**
+     * Chunk 10m, "Answer it myself": take back a check asked twice that still waits, so the
+     * interview asks it again and the owner answers it in the chat.
+     */
+    takeBackHubQuestion: builder.mutation<
+      HubInterview,
+      { ideaId: string; questionId: string; criterionKey: string }
+    >({
+      query: ({ ideaId, questionId, criterionKey }) => ({
+        url: q(ideaId, questionId, "take-back"),
+        method: HttpMethod.POST,
+        body: { criterionKey },
+      }),
+      invalidatesTags: onSuccess,
+    }),
   }),
 });
 
@@ -196,4 +215,5 @@ export const {
   useAnswerHubQuestionMutation,
   useNotSureHubQuestionMutation,
   useSkipHubQuestionMutation,
+  useTakeBackHubQuestionMutation,
 } = productHubInterviewApi;
