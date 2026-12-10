@@ -94,6 +94,30 @@ export interface TemplateInstallResult {
   channels: string[] | null;
   /** Starter documents added (titles); one the good bot already had is left out. */
   documents?: string[];
+  /** The levers the template presets, and what became of each. */
+  levers?: TemplateLeverOutcome;
+}
+
+/** One lever a template presets, by its catalogue key and its label. */
+export interface TemplateLeverName {
+  key: string;
+  label: string;
+}
+
+/** What an install did with the template's lever presets (ally-be `TemplateLeverOutcome`). */
+export interface TemplateLeverOutcome {
+  /** Written; each is in History with its Undo. */
+  applied: TemplateLeverName[];
+  /** Already set this way. */
+  same: TemplateLeverName[];
+  /** On a good bot that exists: its builder had set this, so it was kept. */
+  kept: TemplateLeverName[];
+  /** On a good bot that exists: a setting that asks first, offered and not written. */
+  toConfirm: (TemplateLeverName & { field: string; value: unknown })[];
+  /** Refused by the setting's own checks, in their words. */
+  refused: (TemplateLeverName & { message: string })[];
+  /** Not built yet: kept on the template until it is. */
+  later: (TemplateLeverName & { phase: number | "later" })[];
 }
 
 export interface TemplateOrigin {

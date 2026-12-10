@@ -147,6 +147,40 @@
   margin: 0;
   padding-left: 18px;
 }
+/* The settings a template only suggests, each with its own "Use this". */
+.ally-templates__offers {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--ally-line);
+}
+.ally-templates__offers p {
+  margin: 0;
+}
+.ally-templates__offers ul {
+  list-style: none;
+  padding-left: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ally-templates__offer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+.ally-templates__offer > span:first-child {
+  flex: 1 1 260px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ally-templates__offer-error {
+  flex-basis: 100%;
+  color: var(--ally-danger);
+}
 .ally-templates__failed {
   display: flex;
   align-items: center;

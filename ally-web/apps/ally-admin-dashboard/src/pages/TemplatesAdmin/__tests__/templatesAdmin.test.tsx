@@ -168,6 +168,47 @@ const META: TemplatesMeta = {
       waits_for: "Phase 5: the practice step",
     },
   ],
+  levers: [
+    {
+      key: "how_it_sounds",
+      label: "How it sounds",
+      group: "about",
+      changes: "The tone of its replies.",
+      value: { kind: "choice", values: ["warm", "professional", "friendly", "formal"] },
+      status: "live",
+      phase: null,
+      asks_first: false,
+      floor: false,
+    },
+    {
+      key: "suggested_questions",
+      label: "Suggested questions",
+      group: "answers",
+      changes: "Questions shown before the first message.",
+      value: { kind: "list", item: "text", maxItems: 4, maxCharsEach: 120 },
+      status: "live",
+      phase: null,
+      asks_first: false,
+      floor: false,
+    },
+    {
+      key: "age_check",
+      label: "Age check",
+      group: "safety_privacy",
+      changes: "Asks a person's age at the start.",
+      value: {
+        kind: "parts",
+        parts: {
+          on: { kind: "boolean" },
+          minimumAge: { kind: "number", min: 13, max: 21, unit: "years" },
+        },
+      },
+      status: "planned",
+      phase: 5,
+      asks_first: true,
+      floor: true,
+    },
+  ],
 };
 
 const TEST_BOT = "0b7c2a52-6f1e-4d8a-9c3b-2e5f4a1d7c90";
@@ -520,6 +561,72 @@ describe("Draft editor", () => {
     expect(h.save.mock.calls[0][0]).toMatchObject({
       manifest: { recipes: ["answer_from_documents"] },
     });
+  });
+
+  it("presets levers: shows the ones set, adds one, and saves them with the template (Good Bots)", async () => {
+    h.detail = detail({
+      draft: draft({
+        manifest: manifest({
+          levers: { age_check: { on: true, minimumAge: 18, floor: true } },
+        } as Partial<TemplateManifest>),
+        issues: [
+          {
+            severity: "warning",
+            path: "levers.age_check",
+            message: "Age check isn’t built yet (phase 5): it is kept on the template.",
+          },
+        ],
+      }),
+    });
+    h.save.mockImplementation(async ({ manifest: m }: { manifest: TemplateManifest }) =>
+      draft({ manifest: m, issues: [] }),
+    );
+    renderPanel("/x?template=clinic");
+    fireEvent.click(screen.getByTestId("tab-levers"));
+    const age = screen.getByTestId("template-lever-age_check");
+    expect(within(age).getByText("Not built yet: phase 5")).toBeInTheDocument();
+    expect(within(age).getByText("Asked first on a good bot that exists")).toBeInTheDocument();
+    expect(within(age).getByText(/kept on the template/)).toBeInTheDocument();
+
+    const add = screen.getByRole("combobox", { name: /Add a lever/ });
+    fireEvent.click(add);
+    fireEvent.change(add, { target: { value: "How" } });
+    fireEvent.click(await screen.findByRole("option", { name: "How it sounds" }));
+    const tone = await screen.findByTestId("template-lever-how_it_sounds");
+    expect(within(tone).getByText("Set when it’s set up")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId("template-save"));
+    await waitFor(() => expect(h.save).toHaveBeenCalled());
+    expect(h.save.mock.calls[0][0]).toMatchObject({
+      manifest: {
+        levers: {
+          age_check: { on: true, minimumAge: 18, floor: true },
+          how_it_sounds: "warm",
+        },
+      },
+    });
+  });
+
+  it("removes a lever preset, dropping the field when none are left (Good Bots)", async () => {
+    h.detail = detail({
+      draft: draft({
+        manifest: manifest({ levers: { how_it_sounds: "formal" } } as Partial<TemplateManifest>),
+      }),
+    });
+    h.save.mockImplementation(async ({ manifest: m }: { manifest: TemplateManifest }) =>
+      draft({ manifest: m, issues: [] }),
+    );
+    renderPanel("/x?template=clinic");
+    fireEvent.click(screen.getByTestId("tab-levers"));
+    fireEvent.click(
+      within(screen.getByTestId("template-lever-how_it_sounds")).getByRole("button", {
+        name: "Remove",
+      }),
+    );
+    expect(screen.getByText(/presets no levers/)).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("template-save"));
+    await waitFor(() => expect(h.save).toHaveBeenCalled());
+    expect(h.save.mock.calls[0][0].manifest).not.toHaveProperty("levers");
   });
 
   it("publishes after a confirmation that says existing good bots don't change", async () => {
