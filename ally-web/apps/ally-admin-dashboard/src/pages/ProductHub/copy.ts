@@ -692,33 +692,6 @@ export const homeCopy = {
   noMatch: (q: string) => `No ideas match "${q}".`,
 };
 
-/** Home's side column: what moved while you were away, and what waits on you. */
-export const sinceCopy = {
-  label: "What moved without you",
-  title: "Without you",
-  fresh: (n: number) => `${n} new`,
-  since: (day: string) => `Since ${day}`,
-  thisWeek: "Earlier this week",
-  lastWeek: "Last week",
-  older: "Older",
-  quiet: "Nothing has moved on your ideas yet.",
-  needsYou: (n: number) =>
-    n === 1 ? "1 thing only you can answer" : `${n} things only you can answer`,
-  needsYouNone: "Nothing only you can answer",
-  needsYouNoneHint: "Questions passed to you land in Needs you.",
-  open: "Open",
-};
-
-/** "Tuesday" within the last week, otherwise "2 Dec". */
-export const dayName = (iso: string, now = new Date()): string => {
-  const d = new Date(iso);
-  const days = (now.getTime() - d.getTime()) / 86400000;
-  if (d.toDateString() === now.toDateString())
-    return d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
-  if (days < 6.5) return d.toLocaleDateString("en-GB", { weekday: "long" });
-  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
-};
-
 /** An idea's own page (chunk 04). */
 export const ideaCopy = {
   openOpportunity: (code: string) => `Open ${code} on the Roadmap`,
@@ -1849,5 +1822,50 @@ export const prdDocCopy = {
       "Each check the PRD was written from, with the answers and sources that met it. The PRD itself is on the Opportunity.",
     back: "‹ Back to the PRD",
     sameAs: (label: string) => `Same answer as under “${label}”.`,
+  },
+};
+
+/**
+ * The Hub's shell, decluttered (boards E and F, 10 Dec): the collapsible panel and its rail, the
+ * updates bell and toast, Home's waiting line, the idea page's checks chip, the Old Roadmap tools
+ * group, and hints shown only the first times.
+ */
+export const shellCopy = {
+  rail: {
+    openMenu: "Open the menu",
+    collapse: "Collapse the menu",
+    roadmap: "Roadmap",
+    roadmapTip: "Roadmap · opens the list",
+  },
+  bell: {
+    label: (n: number) => (n > 0 ? `Updates you missed: ${n}` : "Updates about your ideas"),
+    tip: "Updates you missed",
+    title: (n: number) => (n > 0 ? `Updates · ${n} you missed` : "Updates"),
+    markAll: "Mark all read",
+    markOne: "Mark as read",
+    none: "Nothing new on your ideas.",
+    older: "Older updates stay in Needs you.",
+    markFailed: "Couldn't mark those read. Try again.",
+  },
+  toast: {
+    view: "View",
+    dismiss: "Dismiss",
+    justNow: "just now",
+    more: (n: number) => (n === 1 ? "and 1 more" : `and ${n} more`),
+  },
+  waiting: {
+    line: (n: number) => (n === 1 ? "1 waiting on you" : `${n} waiting on you`),
+    answer: "Answer now ›",
+  },
+  tools: {
+    title: "Old Roadmap tools",
+  },
+  checks: {
+    chipLabel: (settled: number, total: number) =>
+      `Checks: ${settled} of ${total} settled. Show the list`,
+  },
+  hints: {
+    /** What the reply box says once its hint has been shown twice (board F §5). */
+    replyPlaceholder: "Reply, or tell the Hub something new",
   },
 };

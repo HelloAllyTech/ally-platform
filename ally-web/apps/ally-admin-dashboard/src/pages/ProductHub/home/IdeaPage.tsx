@@ -16,8 +16,9 @@ import { IdeaActivity } from "../ActivityLog";
 import { homeCopy, ideaCopy as c, liveCopy, shortDate } from "../copy";
 import { isNotFound } from "../hubLive";
 import { hubPath } from "../hubRoutes";
-import { InterviewMeasure, ChecksRail } from "./AnswerFirst";
+import { InterviewMeasure } from "./AnswerFirst";
 import { CaseProgress, CaseSoFar } from "./CaseSoFar";
+import { ChecksChip } from "./ChecksChip";
 import { IdeaInterview, InterviewComposer, useInterview } from "./IdeaInterview";
 import { IdeaFacts, IdeaLink, SimilarIdeas } from "./IdeaParts";
 import { IdeaPieces } from "./IdeaPieces";
@@ -120,6 +121,12 @@ export const IdeaPage: React.FC = () => {
       : []),
   ];
   const code = data.opportunity?.code ?? null;
+  // Board F §3: while the interview runs, its checks are a chip by the title, and the chat gets
+  // the width; otherwise the case so far sits beside it as before.
+  const checks =
+    interview.data?.checks?.total && interview.data.ideaState !== "opportunity"
+      ? interview.data.checks
+      : null;
   // "Note · Feature · roleplays": every chat is a note until it is an Opportunity (chunk 10f).
   const meta = [
     c.note,
@@ -149,12 +156,15 @@ export const IdeaPage: React.FC = () => {
         className="flex items-start gap-4 border-0 border-b border-solid border-border-light bg-white px-4 py-3 md:px-6 md:pb-3 md:pt-4"
       >
         <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <h1
-            className="m-0 min-w-0 break-words text-[18px] font-semibold leading-snug text-typography-900 md:text-2xl"
-            data-testid="idea-title"
-          >
-            {idea.title}
-          </h1>
+          <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+            <h1
+              className="m-0 min-w-0 break-words text-[18px] font-semibold leading-snug text-typography-900 md:text-2xl"
+              data-testid="idea-title"
+            >
+              {idea.title}
+            </h1>
+            {checks && <ChecksChip rail={checks} />}
+          </div>
           <span data-testid="idea-meta" className="text-xs text-typography-700 md:text-sm">
             {code ? (
               <Link
@@ -285,11 +295,8 @@ export const IdeaPage: React.FC = () => {
           <div className="min-w-0 flex-[999_1_520px]">
             <IdeaInterview ideaId={idea.id} idea={idea} opportunityCode={code} similar={similar} />
           </div>
-          <div className="hidden min-w-0 max-w-[320px] flex-[1_1_280px] md:block lg:sticky lg:top-0">
-            {/* Chunk 10q: the checks, each once, while the interview runs (board: Remaining). */}
-            {interview.data?.checks?.total && interview.data.ideaState !== "opportunity" ? (
-              <ChecksRail rail={interview.data.checks} />
-            ) : (
+          {!checks && (
+            <div className="hidden min-w-0 max-w-[320px] flex-[1_1_280px] md:block lg:sticky lg:top-0">
               <CaseSoFar
                 ideaId={idea.id}
                 data={interview.data}
@@ -300,8 +307,8 @@ export const IdeaPage: React.FC = () => {
                     : undefined
                 }
               />
-            )}
-          </div>
+            </div>
+          )}
         </div>
       </div>
     </>,
