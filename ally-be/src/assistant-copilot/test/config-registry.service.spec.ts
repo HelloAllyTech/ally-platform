@@ -68,6 +68,12 @@ function setup(
       notApplied: [],
       warnings: [],
     })),
+    addWaitingPassage: jest.fn(async () => ({
+      operationId: 'op-wait',
+      waitingForCredits: false,
+      documentId: 'waiting-doc',
+    })),
+    discardWaitingPassage: jest.fn(async () => undefined),
   };
   const home = {
     get: jest.fn(async () => ({
@@ -954,6 +960,142 @@ describe('ConfigRegistryService: who may loosen safety, and who confirms', () =>
       as(t, OWNER);
       await t.service.restore('bot', loose.event.id, 5);
       expect(t.chatbot.settings.retentionDays).toBe(180);
+    });
+  });
+
+  describe('Good Bots phase 2: a passage the copilot adds', () => {
+    const addChunk = () =>
+      jest.fn(async () => ({
+        operationId: 'op-live',
+        waitingForCredits: false,
+      }));
+    const waitingRow = {
+      id: 'k1',
+      at: new Date(),
+      area: ChangeArea.KNOWLEDGE,
+      field: 'knowledge.chunk_added',
+      label: 'Knowledge',
+      operationId: 'op-wait',
+      detail: { kind: 'chunk_added', chunkId: 'c1' },
+      summary: 'Added a passage, waiting to go live',
+      before: null,
+      after: { text: 'Parking is free.' },
+      state: ChangeState.WAITING,
+    };
+
+    it('goes live at once before go-live, through the book', async () => {
+      const book = { addChunk: addChunk() };
+      const t = setup({ live: false, book });
+      const result = await t.service.addPassage(
+        'bot',
+        5,
+        { text: 'Parking is free.' },
+        { origin: ChangeOrigin.COPILOT },
+      );
+      expect(book.addChunk).toHaveBeenCalledWith(
+        'bot',
+        5,
+        { text: 'Parking is free.' },
+        { origin: ChangeOrigin.COPILOT },
+      );
+      expect(t.workingCopy.addWaitingPassage).not.toHaveBeenCalled();
+      expect(result).toEqual({
+        operationId: 'op-live',
+        waitingForCredits: false,
+        waiting: false,
+      });
+    });
+
+    it('waits for Apply on a live good bot, through the working copy', async () => {
+      const book = { addChunk: addChunk() };
+      const t = setup({ live: true, book });
+      const result = await t.service.addPassage(
+        'bot',
+        5,
+        { text: 'Parking is free.', chapterId: 'ch1' },
+        { origin: ChangeOrigin.COPILOT },
+      );
+      expect(book.addChunk).not.toHaveBeenCalled();
+      expect(t.workingCopy.addWaitingPassage).toHaveBeenCalledWith(
+        expect.objectContaining({ live: true }),
+        5,
+        { text: 'Parking is free.', chapterId: 'ch1' },
+        { origin: ChangeOrigin.COPILOT },
+      );
+      expect(result).toEqual({
+        operationId: 'op-wait',
+        waitingForCredits: false,
+        waiting: true,
+      });
+    });
+
+    it('Discard takes it out of the working copy and says so in the History', async () => {
+      const t = setup({ live: true, book: { addChunk: addChunk() } });
+      t.events.push({ ...waitingRow });
+      const result = await t.service.discard('bot', 'k1', 5);
+      expect(t.workingCopy.discardWaitingPassage).toHaveBeenCalledWith(
+        expect.objectContaining({ live: true }),
+        5,
+        'c1',
+      );
+      expect(t.events[0]).toMatchObject({
+        state: ChangeState.DISCARDED,
+        undoneBy: result.event.id,
+      });
+      expect(result.event).toMatchObject({
+        area: ChangeArea.KNOWLEDGE,
+        state: ChangeState.DISCARDED,
+        undoes: 'k1',
+        summary: 'Discarded: Added a passage',
+        before: { text: 'Parking is free.' },
+        after: null,
+      });
+      expect(t.chatbots.update).not.toHaveBeenCalled();
+    });
+
+    it('Undo on a waiting passage discards it rather than deleting from the live book', async () => {
+      const undoOperation = jest.fn();
+      const t = setup({ live: true, book: { undoOperation } });
+      t.events.push({ ...waitingRow });
+      await t.service.undo('bot', 'k1', 5);
+      expect(undoOperation).not.toHaveBeenCalled();
+      expect(t.workingCopy.discardWaitingPassage).toHaveBeenCalledWith(
+        expect.anything(),
+        5,
+        'c1',
+      );
+      expect(t.events[0].state).toBe(ChangeState.DISCARDED);
+    });
+
+    it('refuses to discard a knowledge change that is already live', async () => {
+      const t = setup({ live: true, book: {} });
+      t.events.push({
+        ...waitingRow,
+        state: ChangeState.LIVE,
+        summary: 'Added a passage',
+      });
+      await expect(t.service.discard('bot', 'k1', 5)).rejects.toMatchObject({
+        response: { errorCode: 'not_waiting' },
+      });
+      expect(t.workingCopy.discardWaitingPassage).not.toHaveBeenCalled();
+    });
+
+    it('Apply all makes it live with the working copy’s sources', async () => {
+      const t = setup({ live: true, book: {} });
+      t.events.push({ ...waitingRow });
+      t.events.push({
+        id: 'w2',
+        at: new Date(),
+        area: ChangeArea.SETTING,
+        field: 'tone',
+        state: ChangeState.WAITING,
+      });
+      const result = await t.service.applyWaiting('bot', 5);
+      expect(t.workingCopy.apply).toHaveBeenCalledWith(expect.anything(), [
+        'tone',
+        'sources',
+      ]);
+      expect(result.applied).toEqual(['tone', 'sources']);
     });
   });
 

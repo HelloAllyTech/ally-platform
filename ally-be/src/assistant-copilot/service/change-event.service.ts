@@ -99,6 +99,25 @@ export class ChangeEventService {
   @OnEvent(ASSISTANT_CHANGES_APPLIED, { async: true })
   async onApplied(event: AssistantChangesApplied): Promise<void> {
     try {
+      if (event.passages?.length) {
+        // Good Bots phase 2: the waiting passages Apply made live.
+        await this.repo()
+          .createQueryBuilder()
+          .update()
+          .set({ state: ChangeState.APPLIED })
+          .where(
+            '"chatbotId" = :chatbotId AND state = :waiting AND area = :area',
+            {
+              chatbotId: event.chatbotId,
+              waiting: ChangeState.WAITING,
+              area: ChangeArea.KNOWLEDGE,
+            },
+          )
+          .andWhere(`detail->>'chunkId' IN (:...passages)`, {
+            passages: event.passages,
+          })
+          .execute();
+      }
       if (!event.fields.length) return;
       await this.repo().update(
         {
@@ -178,7 +197,7 @@ export class ChangeEventService {
       .getMany();
   }
 
-  /** Settings changes waiting to go live, newest first. */
+  /** Changes waiting to go live, newest first: settings, and passages added to a live bot. */
   async waiting(chatbotId: string): Promise<AssistantChangeEvent[]> {
     return this.repo().find({
       where: { chatbotId, state: ChangeState.WAITING, undoneBy: IsNull() },
@@ -267,8 +286,11 @@ export class ChangeEventService {
 export function badgeOf(
   event: Pick<AssistantChangeEvent, 'area' | 'state'>,
 ): AssistantChangeView['badge'] {
-  if (event.area === ChangeArea.KNOWLEDGE) return 'live_now';
   if (event.state === ChangeState.WAITING) return 'waiting';
+  // Good Bots phase 2: a passage can wait for Apply too; one applied or discarded is not "Live now".
+  if (event.area === ChangeArea.KNOWLEDGE && event.state === ChangeState.LIVE) {
+    return 'live_now';
+  }
   return null;
 }
 

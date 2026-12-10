@@ -90,7 +90,11 @@ import {
   knowledgeUndoable,
   REGROUP_KNOWLEDGE_KIND,
 } from './change-event.service';
-import { KbBookService } from 'src/knowledge-base/book/kb-book.service';
+import {
+  KbBookService,
+  type BookChangeOptions,
+} from 'src/knowledge-base/book/kb-book.service';
+import { SOURCES_FIELD } from 'src/bot-draft/working-copy/staged-fields';
 import { KbBookRegroupService } from 'src/knowledge-base/book/kb-book-regroup.service';
 
 /** One field as the copilot and the form read it. */
@@ -993,6 +997,10 @@ export class ConfigRegistryService {
       return this.undoFactCorrection(chatbotId, event, userId);
     }
     if (event.area === ChangeArea.KNOWLEDGE) {
+      // Good Bots phase 2: a passage still waiting to go live is taken out of the waiting list.
+      if (event.state === ChangeState.WAITING && !event.undoneBy) {
+        return this.discard(chatbotId, eventId, userId);
+      }
       return this.undoKnowledge(chatbotId, event, userId);
     }
     if (event.area !== ChangeArea.SETTING || !event.field) {
@@ -1233,6 +1241,14 @@ export class ConfigRegistryService {
         message: 'That change was already undone.',
       });
     }
+    if (
+      row?.area === ChangeArea.KNOWLEDGE &&
+      row.state === ChangeState.WAITING
+    ) {
+      // Good Bots phase 2: the change card's Undo on a passage waiting to go live discards it.
+      const discarded = await this.discard(chatbotId, row.id, userId);
+      return { operationId: discarded.event.id, undone: 1 };
+    }
     if (row?.detail?.kind === REGROUP_KNOWLEDGE_KIND) {
       if (!this.regroup) {
         throw new BadRequestException({
@@ -1447,6 +1463,9 @@ export class ConfigRegistryService {
   ): Promise<ConfigWriteResult> {
     await this.access.assertCan(chatbotId, ChatbotCapability.BUILD, userId);
     const event = await this.changes.get(chatbotId, eventId);
+    if (event.area === ChangeArea.KNOWLEDGE) {
+      return this.discardPassage(chatbotId, event, userId);
+    }
     const result = await this.discardOne(chatbotId, event, userId);
     // Good Bots phase 1: the other parts of the same lever change wait with it, and go with it.
     for (const row of await this.rowsOf(chatbotId, event)) {
@@ -1534,6 +1553,94 @@ export class ConfigRegistryService {
   }
 
   /**
+   * Good Bots phase 2: the copilot adds a passage. Before go-live it is live at once with an Undo
+   * (the book's own add, unchanged). On a live good bot it waits for Apply like every other
+   * change: out of what people get, in "Your version", in the Waiting list.
+   */
+  async addPassage(
+    chatbotId: string,
+    userId: number,
+    input: { text: string; chapterId?: string | null },
+    options: BookChangeOptions = {},
+  ): Promise<{
+    operationId: string;
+    waitingForCredits: boolean;
+    waiting: boolean;
+  }> {
+    if (!this.book) {
+      throw new BadRequestException({
+        errorCode: 'book_off',
+        message:
+          "This good bot's knowledge book is not switched on, so you cannot change knowledge.",
+      });
+    }
+    const ctx = await this.workingCopy.forChatbot(chatbotId);
+    const result = ctx.live
+      ? await this.workingCopy.addWaitingPassage(ctx, userId, input, options)
+      : await this.book.addChunk(chatbotId, userId, input, options);
+    return {
+      operationId: result.operationId,
+      waitingForCredits: result.waitingForCredits,
+      waiting: ctx.live,
+    };
+  }
+
+  /**
+   * Discard (or Undo) a passage waiting to go live: it never goes live, and the History says so
+   * on its own line. Only an added passage waits; any other knowledge change is live already.
+   */
+  private async discardPassage(
+    chatbotId: string,
+    event: AssistantChangeEvent,
+    userId: number,
+  ): Promise<ConfigWriteResult> {
+    const chunkId =
+      typeof event.detail?.chunkId === 'string' ? event.detail.chunkId : null;
+    if (
+      event.state !== ChangeState.WAITING ||
+      event.undoneBy ||
+      event.detail?.kind !== 'chunk_added' ||
+      !chunkId
+    ) {
+      throw new BadRequestException({
+        errorCode: 'not_waiting',
+        message: 'That change is not waiting to go live.',
+      });
+    }
+    const ctx = await this.workingCopy.forChatbot(chatbotId);
+    await this.workingCopy.discardWaitingPassage(ctx, userId, chunkId);
+    await this.changes.setState([event.id], ChangeState.DISCARDED);
+    const record = await this.changes.record({
+      chatbotId,
+      area: ChangeArea.KNOWLEDGE,
+      origin: ChangeOrigin.FORM,
+      actor: ChangeActor.PERSON,
+      userId,
+      field: event.field,
+      label: event.label,
+      before: event.after,
+      after: null,
+      // COPY: needs approval
+      summary: `Discarded: ${event.summary.replace(/,? waiting to go live$/i, '')}`,
+      state: ChangeState.DISCARDED,
+      undoes: event.id,
+      detail: { kind: 'chunk_discarded', chunkId },
+    });
+    await this.changes.markUndone(event.id, record.id);
+    return {
+      event: record,
+      field: event.field ?? 'knowledge',
+      label: event.label ?? 'Passage',
+      before: event.after,
+      after: null,
+      version: '',
+      staged: false,
+      costNote: null,
+      tryIt: false,
+    };
+  }
+
+  /**
    * "Apply all" in the Waiting panel (C7, G4): the working copy's staged fields through its own
    * Apply (its safety check and credits rule unchanged, failing closed), then each held setting
    * through the service that owns it. `ids` narrows it to some waiting changes.
@@ -1579,6 +1686,10 @@ export class ConfigRegistryService {
           .filter((def): def is ConfigFieldDef => !!def && isStagedField(def))
           .map((def) => def.key),
       ),
+      // Good Bots phase 2: a waiting passage goes live with the working copy's sources.
+      ...(rows.some((row) => row.area === ChangeArea.KNOWLEDGE)
+        ? [SOURCES_FIELD]
+        : []),
     ];
     if (workingFields.length && ctx.live) {
       // The working copy's Apply runs the owner rule on each change for the person pressing it

@@ -4,6 +4,7 @@ import {
   knowledgeUndoable,
   toView,
   badgeOf,
+  summaryNow,
 } from '../service/change-event.service';
 import {
   ChangeActor,
@@ -113,6 +114,60 @@ describe('History rows', () => {
     expect(
       badgeOf({ area: ChangeArea.SETTING, state: ChangeState.LIVE }),
     ).toBeNull();
+  });
+
+  it('labels a passage waiting for Apply "Waiting", never "Live now" (Good Bots phase 2)', () => {
+    expect(
+      badgeOf({ area: ChangeArea.KNOWLEDGE, state: ChangeState.WAITING }),
+    ).toBe('waiting');
+    expect(
+      badgeOf({ area: ChangeArea.KNOWLEDGE, state: ChangeState.DISCARDED }),
+    ).toBeNull();
+    expect(
+      summaryNow({
+        summary: 'Added a passage, waiting to go live',
+        state: ChangeState.APPLIED,
+      }),
+    ).toBe('Added a passage, now live');
+  });
+});
+
+describe('Apply settles the waiting passages it made live (Good Bots phase 2)', () => {
+  it('marks only those passages’ waiting rows applied', async () => {
+    const qb: Record<string, jest.Mock> = {
+      execute: jest.fn(async () => ({ affected: 1 })),
+    };
+    for (const step of ['update', 'set', 'where', 'andWhere']) {
+      qb[step] = jest.fn(() => qb);
+    }
+    const update = jest.fn();
+    const repo = { createQueryBuilder: () => qb, update };
+    const service = new ChangeEventService({
+      manager: { getRepository: () => repo },
+    } as never);
+    await service.onApplied({
+      chatbotId: 'c1',
+      fields: ['sources'],
+      passages: ['p1', 'p2'],
+    });
+    expect(qb.set).toHaveBeenCalledWith({ state: ChangeState.APPLIED });
+    expect(qb.where).toHaveBeenCalledWith(expect.any(String), {
+      chatbotId: 'c1',
+      waiting: ChangeState.WAITING,
+      area: ChangeArea.KNOWLEDGE,
+    });
+    expect(qb.andWhere).toHaveBeenCalledWith(
+      expect.stringContaining('chunkId'),
+      {
+        passages: ['p1', 'p2'],
+      },
+    );
+    // The settings rows by field, as before.
+    expect(update).toHaveBeenCalled();
+
+    qb.execute.mockClear();
+    await service.onApplied({ chatbotId: 'c1', fields: ['tone'] });
+    expect(qb.execute).not.toHaveBeenCalled();
   });
 });
 

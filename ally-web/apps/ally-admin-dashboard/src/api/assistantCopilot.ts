@@ -118,6 +118,8 @@ export const assistantCopilotAPI = baseAPI.injectEndpoints({
       invalidatesTags: (_r, _e, { chatbotId }) => [
         { type: TAG_TYPES.ASSISTANT_CHANGE_HISTORY, id: chatbotId },
         { type: TAG_TYPES.CHATBOT_DETAIL, id: `${chatbotId}:book` },
+        // Good Bots phase 2: undoing a passage waiting to go live changes what waits to publish.
+        TAG_TYPES.BOT_DRAFT,
       ],
     }),
   }),

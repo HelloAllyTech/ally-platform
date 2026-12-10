@@ -9,7 +9,7 @@ import {
   useUndoAssistantChangeMutation,
 } from "@api";
 import { Button, Segmented, Skeleton } from "@components/v2";
-import type { AssistantChangeHistoryRow } from "@types";
+import type { AssistantChangeHistoryRow, AssistantWaitingChange } from "@types";
 
 import { WS } from "./copy";
 import { showValue } from "./fieldValue";
@@ -42,6 +42,15 @@ const whoOf = (row: AssistantChangeHistoryRow) =>
 
 const errorText = (error: unknown) =>
   (error as { data?: { message?: string } })?.data?.message ?? H.failed409;
+
+/** Good Bots phase 2: a passage the copilot added to a live good bot, waiting for Apply. */
+const isPassage = (row: AssistantWaitingChange) =>
+  row.area === "knowledge" || Boolean(row.field?.startsWith("knowledge."));
+
+const passageText = (row: AssistantWaitingChange) => {
+  const after = row.after as { text?: unknown } | null;
+  return typeof after?.text === "string" ? after.text : showValue(row.after);
+};
 
 /**
  * One History timeline (story C7): settings and knowledge, newest first, who made each change and
@@ -158,7 +167,8 @@ export const HistoryTimeline: React.FC<{
 
 /**
  * "Waiting to go live" (story C7, G4): each staged change with before and after, Discard on each,
- * and Apply all. Knowledge never waits ("Live now"), and the panel says so.
+ * and Apply all. Knowledge typed in the book never waits ("Live now"), and the panel says so; a
+ * passage the copilot adds to a live good bot does (Good Bots phase 2), shown by its words.
  */
 export const WaitingPanel: React.FC<{
   chatbotId: string;
@@ -178,7 +188,10 @@ export const WaitingPanel: React.FC<{
     try {
       const result = await applyAll({ chatbotId }).unwrap();
       // Name each field as the panel does, not by its internal name.
-      const labelOf = (field: string) => rows.find(r => r.field === field)?.label ?? field;
+      const labelOf = (field: string) =>
+        field === "sources"
+          ? W.passage.sources
+          : (rows.find(r => r.field === field)?.label ?? field);
       const missed = result.notApplied.map(n => W.notApplied(labelOf(n.field), n.errorCode));
       setNotice({
         text: [W.applied(result.applied.length), ...missed].join(" "),
@@ -209,13 +222,25 @@ export const WaitingPanel: React.FC<{
             {rows.map(row => (
               <li key={row.id} className="ally-ws__row" data-testid="waiting-row">
                 <div className="ally-ws__row-main">
-                  <span className="ally-ws__row-title">{row.label ?? row.summary}</span>
-                  <span className="ally-small">
-                    {H.was}: {showValue(row.before)}
-                  </span>
-                  <span className="ally-small">
-                    {W.yours}: {showValue(row.after)}
-                  </span>
+                  {isPassage(row) ? (
+                    <>
+                      <span className="ally-ws__row-title">{W.passage.title}</span>
+                      <span className="ally-small" data-testid="waiting-passage">
+                        {passageText(row)}
+                      </span>
+                      <span className="ally-small">{W.passage.note}</span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="ally-ws__row-title">{row.label ?? row.summary}</span>
+                      <span className="ally-small">
+                        {H.was}: {showValue(row.before)}
+                      </span>
+                      <span className="ally-small">
+                        {W.yours}: {showValue(row.after)}
+                      </span>
+                    </>
+                  )}
                   {row.who && <span className="ally-small ally-ws__row-meta">{row.who}</span>}
                   {row.changedSince && (
                     <div className="ally-ws__conflict" role="note" data-testid="waiting-conflict">
@@ -230,7 +255,7 @@ export const WaitingPanel: React.FC<{
                   <Button
                     variant="ghost"
                     disabled={discardState.isLoading || applyState.isLoading}
-                    aria-label={`${W.discard}: ${row.label ?? row.summary}`}
+                    aria-label={`${W.discard}: ${isPassage(row) ? W.passage.title : (row.label ?? row.summary)}`}
                     onClick={async () => {
                       setNotice(null);
                       try {

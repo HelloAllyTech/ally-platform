@@ -29,7 +29,9 @@ const LOCKED = REGROUP_COPY.locked;
 const regrouping = () =>
   new ConflictException({ errorCode: 'book_regrouping', message: LOCKED });
 
-function setup(options: { bookOn?: boolean; regrouping?: boolean } = {}) {
+function setup(
+  options: { bookOn?: boolean; regrouping?: boolean; live?: boolean } = {},
+) {
   const patched: any[] = [];
   const book = {
     assertUnlocked: jest.fn(async () => {
@@ -72,8 +74,24 @@ function setup(options: { bookOn?: boolean; regrouping?: boolean } = {}) {
       },
     ]),
   };
+  // Good Bots phase 2: the registry decides where an added passage lands (its own spec covers
+  // the routing): live at once before go-live, waiting for Apply on a live good bot.
+  const registry = {
+    write: jest.fn(),
+    snapshot: jest.fn(),
+    addPassage: jest.fn(async (...args: unknown[]) => {
+      const result = options.live
+        ? { operationId: 'op-wait', waitingForCredits: false }
+        : await (book.addChunk as (...a: unknown[]) => Promise<any>)(...args);
+      return {
+        operationId: result.operationId,
+        waitingForCredits: result.waitingForCredits,
+        waiting: Boolean(options.live),
+      };
+    }),
+  };
   const service = new AssistantCopilotToolsService(
-    { write: jest.fn(), snapshot: jest.fn() } as never,
+    registry as never,
     { history: jest.fn(async () => []) } as never,
     knowledge as never,
     { notes: jest.fn(async () => []), addNote: jest.fn() } as never,
@@ -88,7 +106,7 @@ function setup(options: { bookOn?: boolean; regrouping?: boolean } = {}) {
     { getPromptByCode: jest.fn() } as never,
     book as never,
   );
-  return { service, book, knowledge, patched };
+  return { service, book, knowledge, patched, registry };
 }
 
 const ctx = () => ({
@@ -150,6 +168,30 @@ describe('Copilot knowledge tools (K10)', () => {
         },
       },
     });
+    expect(outcome.modelResult).toMatchObject({ ok: true });
+    expect(outcome.modelResult).not.toHaveProperty('waitsForApply');
+  });
+
+  it('on a live good bot, still only proposes the passage: nothing is added until Approve', async () => {
+    const t = setup({ live: true });
+    const outcome = await t.service.execute(
+      'add_passage',
+      { text: 'Parking is free.' },
+      ctx(),
+    );
+    expect(t.book.addChunk).not.toHaveBeenCalled();
+    expect(outcome.events?.[0]).toMatchObject({
+      event: 'confirm',
+      data: { kind: 'change', knowledge: { op: 'add' } },
+    });
+  });
+
+  it('tells the model, in the tool description, that a live bot’s passage waits', () => {
+    const add = setup()
+      .service.definitions({ book: true })
+      .find((d) => d.name === 'add_passage');
+    expect(add?.description).toContain('waits for Apply');
+    expect(add?.description).not.toContain('It goes live at once');
   });
 
   it('moving a passage is a change card that names the chapters, never the section heading', async () => {

@@ -244,11 +244,22 @@ export const WS = {
               ? `${field}: set by Ally, so it was left waiting. Discard it.`
               : code === "lever_held"
                 ? `${field}: left waiting with the rest of this setting, so it never goes live by halves.`
-                : `${field}: not applied.`,
+                : code === "book_regrouping"
+                  ? `${field}: the knowledge is being reorganised. Apply again when that has finished.`
+                  : `${field}: not applied.`,
     // COPY: needs approval
     failed: "Apply didn't finish. Nothing was lost; try again.",
     // COPY: needs approval
-    knowledgeNote: "Knowledge edits are live as soon as they are ready, so they never wait here.",
+    knowledgeNote:
+      "Passages the copilot adds wait here too. Passages you type in the knowledge book go live straight away.",
+    passage: {
+      // COPY: needs approval
+      title: "New passage",
+      // COPY: needs approval
+      note: "Added by the copilot. People don't get it until you apply it. Your version in the test pane already uses it.",
+      // COPY: needs approval. Names the knowledge in Apply's "not applied" line.
+      sources: "New knowledge",
+    },
     // COPY: needs approval
     yours: "Waiting",
     conflict: {
