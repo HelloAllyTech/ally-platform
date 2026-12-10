@@ -223,6 +223,20 @@ export const productHubOldRoadmapApi = baseAPI.injectEndpoints({
         method: HttpMethod.GET,
       }),
       providesTags: all,
+      // Only the run on screen is polled: when it stops running, read the list of runs (and the
+      // "Bring them over" panel it unlocks) again (audit 12-10 #8).
+      async onQueryStarted(runId, { dispatch, getState, queryFulfilled }) {
+        const prev = productHubOldRoadmapApi.endpoints.getOldRoadmapRun.select(runId)(
+          getState() as never,
+        ).data;
+        try {
+          const { data } = await queryFulfilled;
+          if (prev?.status === "running" && data.status !== "running")
+            dispatch(baseAPI.util.invalidateTags(all));
+        } catch {
+          // The run's own error state shows it.
+        }
+      },
     }),
     getOldRoadmapItems: builder.query<
       OldRoadmapItemPage,
@@ -264,6 +278,20 @@ export const productHubOldRoadmapApi = baseAPI.injectEndpoints({
     getOldRoadmapImport: builder.query<OldRoadmapImportState, void>({
       query: () => ({ url: ApiEndpoints.PRODUCT_HUB.OLD_ROADMAP_IMPORT, method: HttpMethod.GET }),
       providesTags: all,
+      // A copy into the Hub that finishes adds and changes ideas and Opportunities: re-read the
+      // Hub's lists (audit 12-10 #9).
+      async onQueryStarted(_arg, { dispatch, getState, queryFulfilled }) {
+        const prev = productHubOldRoadmapApi.endpoints.getOldRoadmapImport.select()(
+          getState() as never,
+        ).data;
+        try {
+          const { data } = await queryFulfilled;
+          if (prev?.latest?.status === "running" && data.latest?.status !== "running")
+            dispatch(baseAPI.util.invalidateTags([TAG_TYPES.PRODUCT_HUB_IDEAS]));
+        } catch {
+          // The panel's own error state shows it.
+        }
+      },
     }),
     /** "Bring them over" the first time, "Refresh" after. 409 while one runs. */
     startOldRoadmapImport: builder.mutation<{ refreshId: string }, void>({

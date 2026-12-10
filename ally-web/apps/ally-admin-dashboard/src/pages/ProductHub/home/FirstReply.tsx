@@ -3,7 +3,8 @@ import React, { useState } from "react";
 import type { HubCaptureResult, HubIdea } from "@api/productHubIdeas";
 import { useGetHubPassPeopleQuery } from "@api/productHubNeedsYou";
 
-import { homeCopy as c } from "../copy";
+import { homeCopy as c, liveCopy } from "../copy";
+import { HubLoadingLine } from "../hubLive";
 import { useInterview } from "./IdeaInterview";
 import { IdeaFacts, SimilarIdeas, useStartIdea } from "./IdeaParts";
 
@@ -27,10 +28,12 @@ const usePeopleWhoKnow = (questionId: string | undefined) => {
 export const FirstReply: React.FC<{
   result: HubCaptureResult;
   onIdea: (idea: HubIdea) => void;
-}> = ({ result, onIdea }) => {
+  /** Home is starting its interview (its pieces set up, the first pass started). */
+  starting?: boolean;
+}> = ({ result, onIdea, starting = false }) => {
   const { idea, understood, similar } = result;
   const [changing, setChanging] = useState(false);
-  const { start } = useStartIdea();
+  const { start, starting: startingHere } = useStartIdea();
   const { data } = useInterview(idea.id);
   const people = usePeopleWhoKnow(data?.current?.id);
   const found = (data?.research ?? []).filter(r => r.outcome === "answered");
@@ -64,6 +67,7 @@ export const FirstReply: React.FC<{
         {understood.skipped !== null && (
           <p className="m-0 text-sm text-typography-900">{c.notUnderstood[understood.skipped]}</p>
         )}
+        {(starting || startingHere) && <HubLoadingLine label={liveCopy.settingUp} />}
         {(changing || needsType) && <IdeaFacts idea={idea} onChange={onFacts} />}
         {needsType && <p className="m-0 text-sm text-typography-700">{c.needsType}</p>}
 

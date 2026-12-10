@@ -130,6 +130,25 @@ export const productHubNeedsYouApi = baseAPI.injectEndpoints({
     getHubNeedsYouCount: builder.query<{ count: number }, void>({
       query: () => ({ url: ApiEndpoints.PRODUCT_HUB.NEEDS_YOU_COUNT, method: HttpMethod.GET }),
       providesTags: all,
+      // The badge is polled; the list isn't. When the count moves, read the list again so the
+      // badge, Needs you and Home's card agree (audit 12-10 #3).
+      async onQueryStarted(_arg, { dispatch, getState, queryFulfilled }) {
+        const prev = productHubNeedsYouApi.endpoints.getHubNeedsYouCount.select()(
+          getState() as never,
+        ).data;
+        try {
+          const { data } = await queryFulfilled;
+          if (prev && prev.count !== data.count)
+            void dispatch(
+              productHubNeedsYouApi.endpoints.getHubNeedsYou.initiate(undefined, {
+                forceRefetch: true,
+                subscribe: false,
+              }),
+            );
+        } catch {
+          // The badge keeps its last count.
+        }
+      },
     }),
     getHubPassPeople: builder.query<{ people: HubPassPerson[] }, string>({
       query: questionId => ({ url: q(questionId, "people"), method: HttpMethod.GET }),

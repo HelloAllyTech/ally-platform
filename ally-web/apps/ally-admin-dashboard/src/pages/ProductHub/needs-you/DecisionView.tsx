@@ -12,7 +12,8 @@ import {
   useGetHubOpportunityQuery,
 } from "@api/productHubRoadmap";
 
-import { needsYouCopy as c, roadmapCopy as rc, shortDate } from "../copy";
+import { liveCopy, needsYouCopy as c, roadmapCopy as rc, shortDate } from "../copy";
+import { HubLoadFailed, isNotFound } from "../hubLive";
 import { hubPath } from "../hubRoutes";
 import { pickerLabeller } from "../pickerLabels";
 import { decisionCode } from "./NeedsQueue";
@@ -42,7 +43,7 @@ const row =
  * "Someone else…" for everyone with the Hub; one button names who you picked.
  */
 const ChooseLeader: React.FC<{ opportunity: HubOpportunity }> = ({ opportunity: o }) => {
-  const { data, isLoading } = useGetHubLeaderOptionsQuery(o.code);
+  const { data, isLoading, isError, refetch } = useGetHubLeaderOptionsQuery(o.code);
   const [choose, saving] = useChooseHubLeaderMutation();
   const people = useMemo(() => (data?.people ?? []).filter(p => !p.current), [data]);
   const suggested = people.filter(p => p.suggested);
@@ -55,6 +56,7 @@ const ChooseLeader: React.FC<{ opportunity: HubOpportunity }> = ({ opportunity: 
   const labelOf = pickerLabeller(people, p => p.name ?? c.someone);
 
   if (isLoading) return <p className="m-0 text-[13px] text-typography-700">{rc.leader.loading}</p>;
+  if (isError && !data) return <HubLoadFailed label={liveCopy.peopleFailed} onRetry={refetch} />;
   if (people.length === 0)
     return <p className="m-0 text-[13px] text-typography-700">{rc.leader.nobody}</p>;
   return (
@@ -122,13 +124,28 @@ const ChooseLeader: React.FC<{ opportunity: HubOpportunity }> = ({ opportunity: 
  */
 export const DecisionView: React.FC<{ update: HubUpdate }> = ({ update }) => {
   const code = decisionCode(update);
-  const { data: o, isLoading, isError } = useGetHubOpportunityQuery(code ?? "", { skip: !code });
+  const {
+    data: o,
+    isLoading,
+    isError,
+    error,
+    refetch,
+  } = useGetHubOpportunityQuery(code ?? "", { skip: !code });
 
-  if (!code || isError)
+  // No Opportunity behind it (or it's gone): the update's own words. Any other failure says so,
+  // with Retry (audit 12-10 #26).
+  if (!code || (isError && !o && isNotFound(error)))
     return (
       <p className="m-0 border border-solid border-border-light bg-white p-5 text-[14px] text-typography-900">
         {update.text}
       </p>
+    );
+  if (isError && !o)
+    return (
+      <div className="flex flex-col gap-2 border border-solid border-border-light bg-white p-5 text-[14px] text-typography-900">
+        <p className="m-0">{update.text}</p>
+        <HubLoadFailed label={liveCopy.opportunityFailed} onRetry={refetch} />
+      </div>
     );
   if (isLoading || !o) return <p className="m-0 text-[14px] text-typography-700">{c.loading}</p>;
 

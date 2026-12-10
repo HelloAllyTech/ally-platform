@@ -13,6 +13,7 @@ import {
 } from "@api/productHubNeedsYou";
 
 import { hubCopy, needsYouCopy as nc } from "../copy";
+import { hubWatch } from "../hubLive";
 import { hubPath, hubTabFor } from "../hubRoutes";
 import { initialsOf } from "../useHubSignedIn";
 
@@ -151,7 +152,7 @@ const updateRow = (u: HubUpdate, openId: string | null, decision = false): Row =
  * I can answer; decisions are Opportunities whose leader I choose; updates are what moved.
  */
 export const NeedsQueue: React.FC<{ onNavigate?: () => void }> = ({ onNavigate }) => {
-  const { data } = useGetHubNeedsYouQuery();
+  const { data } = useGetHubNeedsYouQuery(undefined, hubWatch(false));
   const [params] = useSearchParams();
   const { pathname } = useLocation();
   const [tab, setTab] = useState<Tab>("all");

@@ -25,6 +25,9 @@ const s = vi.hoisted(() => ({
   start: vi.fn(),
   merge: vi.fn(),
   release: vi.fn(),
+  detailError: null as unknown,
+  refetchFinding: vi.fn(),
+  findingPoll: undefined as number | undefined,
 }));
 
 const ok = (value: unknown) => ({ unwrap: () => Promise.resolve(value) });
@@ -39,10 +42,18 @@ vi.mock("@api/bugHunter", () => ({
       refetch: vi.fn(),
     };
   },
-  useGetBugFindingQuery: (_id: string, opts?: { skip?: boolean }) =>
-    opts?.skip || !s.detail
-      ? { data: undefined, isLoading: false, isError: !opts?.skip }
-      : { data: s.detail, isLoading: false, isError: false },
+  useGetBugFindingQuery: (_id: string, opts?: { skip?: boolean; pollingInterval?: number }) => {
+    s.findingPoll = opts?.pollingInterval;
+    return opts?.skip || !s.detail
+      ? {
+          data: undefined,
+          isLoading: false,
+          isError: !opts?.skip,
+          error: s.detailError ?? { status: 404 },
+          refetch: s.refetchFinding,
+        }
+      : { data: s.detail, isLoading: false, isError: false, refetch: s.refetchFinding };
+  },
   useApproveBugFindingMutation: () => [s.approve, { isLoading: false }],
   useRejectBugFindingMutation: () => [s.reject, { isLoading: false }],
   useStartBugFixSessionMutation: () => [s.start, { isLoading: false }],
@@ -126,6 +137,7 @@ const VIEW = Permissions.VIEW_PRODUCT_ROADMAP;
 
 beforeEach(() => {
   resetBugsPane();
+  s.detailError = null;
   s.permissions = [VIEW];
   s.features = ["product_roadmap", "product_hub"];
   s.findings = [
@@ -398,6 +410,16 @@ describe("A bug's page", () => {
   it("says it isn't there, with a way back, when the bug can't be read", () => {
     renderAt("/product-hub/bugs/v2-404");
     expect(screen.getByText(/That bug isn't here/)).toBeTruthy();
+  });
+
+  // Audit 12-10 #12: only a 404 is "not here"; any other failure offers Retry.
+  it("says it couldn't load the bug, with Retry, when reading it failed", () => {
+    s.detailError = { status: 500 };
+    renderAt("/product-hub/bugs/v2-9");
+    expect(screen.getByRole("alert").textContent).toMatch(/Couldn't load this bug/);
+    expect(screen.queryByText(/That bug isn't here/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(s.refetchFinding).toHaveBeenCalled();
   });
 
   it("is not open to people without the old Bugs tab's gate", () => {

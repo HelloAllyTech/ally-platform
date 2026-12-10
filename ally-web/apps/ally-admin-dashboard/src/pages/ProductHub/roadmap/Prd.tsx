@@ -14,7 +14,8 @@ import {
 } from "@api/productHubRoadmap";
 import { TooltipIcon } from "@assets";
 
-import { listCopy, roadmapCopy as c, shortDate } from "../copy";
+import { listCopy, liveCopy, roadmapCopy as c, shortDate } from "../copy";
+import { useInterview } from "../home/IdeaInterview";
 import { hubPath } from "../hubRoutes";
 import { linkButton } from "./OpportunityParts";
 
@@ -233,6 +234,11 @@ export const PrdRow: React.FC<{
   const needed = all.filter(s => s.needed);
   const addable = all.filter(s => !s.needed && s.canAdd && s.ideaPieceId);
   const locked = needed.filter(s => s.state === "locked").length;
+  // A needed section still open is being (or about to be) interviewed: read the interview, which
+  // polls while a pass runs; when one finishes the Opportunity reads again (audit 12-10 #15).
+  const interview = useInterview(ideaId ?? "", !ideaId || locked === needed.length);
+  const running = !!interview.data?.working || interview.settling;
+  const interviewing = running ? (interview.data?.piece?.id ?? null) : null;
   const {
     data: prd,
     isLoading,
@@ -280,7 +286,9 @@ export const PrdRow: React.FC<{
               {s.label}
             </span>
             <span className="whitespace-nowrap text-[13px] text-typography-700">
-              {c.prd.row(s.met, s.total, s.state === "locked" ? shortDate(s.lockedAt) : null)}
+              {s.state !== "locked" && s.ideaPieceId && s.ideaPieceId === interviewing
+                ? liveCopy.interviewing
+                : c.prd.row(s.met, s.total, s.state === "locked" ? shortDate(s.lockedAt) : null)}
             </span>
             {(s.evidenceToGather ?? []).map((plan, i) => (
               <span

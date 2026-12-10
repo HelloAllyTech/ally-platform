@@ -151,6 +151,30 @@ export interface HubInterview {
 const tag = TAG_TYPES.PRODUCT_HUB_IDEAS;
 const all = [tag];
 const onSuccess = (_r: unknown, error: unknown) => (error ? [] : all);
+
+/**
+ * Answer, Not sure and Skip answer with the interview as it now stands: put it on screen at once,
+ * so the card that was answered is gone before the refetch, and a second click can't answer it
+ * again (audit 12-10 #21).
+ */
+const showView = async (
+  ideaId: string,
+  {
+    dispatch,
+    queryFulfilled,
+  }: {
+    dispatch: (action: unknown) => unknown;
+    queryFulfilled: Promise<{ data: HubInterview }>;
+  },
+) => {
+  try {
+    const { data } = await queryFulfilled;
+    if (data?.ideaId)
+      dispatch(productHubInterviewApi.util.upsertQueryData("getHubInterview", ideaId, data));
+  } catch {
+    // The caller's toast says it didn't go through.
+  }
+};
 const q = ApiEndpoints.PRODUCT_HUB.IDEA_INTERVIEW_QUESTION;
 
 /**
@@ -199,6 +223,7 @@ export const productHubInterviewApi = baseAPI.injectEndpoints({
         method: HttpMethod.POST,
         body: { answer },
       }),
+      onQueryStarted: ({ ideaId }, api) => showView(ideaId, api),
       invalidatesTags: onSuccess,
     }),
     notSureHubQuestion: builder.mutation<
@@ -210,6 +235,7 @@ export const productHubInterviewApi = baseAPI.injectEndpoints({
         method: HttpMethod.POST,
         body: note ? { note } : {},
       }),
+      onQueryStarted: ({ ideaId }, api) => showView(ideaId, api),
       invalidatesTags: onSuccess,
     }),
     skipHubQuestion: builder.mutation<HubInterview, { ideaId: string; questionId: string }>({
@@ -217,6 +243,7 @@ export const productHubInterviewApi = baseAPI.injectEndpoints({
         url: q(ideaId, questionId, "skip"),
         method: HttpMethod.POST,
       }),
+      onQueryStarted: ({ ideaId }, api) => showView(ideaId, api),
       invalidatesTags: onSuccess,
     }),
     /**

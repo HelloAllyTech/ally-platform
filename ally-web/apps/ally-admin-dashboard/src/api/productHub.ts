@@ -167,8 +167,13 @@ export interface HubHolderInput {
 }
 
 const settingsTag = [TAG_TYPES.PRODUCT_HUB_SETTINGS];
-/** Refetch only after a write that went through: a refused one changed nothing. */
-const onSuccess = (_r: unknown, error: unknown) => (error ? [] : settingsTag);
+/**
+ * Refetch only after a write that went through: a refused one changed nothing. A Settings write
+ * also changes what the ideas' reads show (the composer agent, idea types, pieces and their
+ * newer versions), so those read again too (audit 12-10 #7).
+ */
+const onSuccess = (_r: unknown, error: unknown) =>
+  error ? [] : [...settingsTag, TAG_TYPES.PRODUCT_HUB_IDEAS];
 
 export const productHubApi = baseAPI.injectEndpoints({
   endpoints: builder => ({

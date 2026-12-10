@@ -6,7 +6,7 @@ import { InlineLoading } from "@ally-ui-mono/ui-shared";
 import { useGetBugFindingQuery } from "@api/bugHunter";
 import { useGetRoadmapOpportunityQuery } from "@api/productRoadmap";
 import { ROUTES } from "@constants";
-import { type BugFindingDetail, BugFindingSource } from "@types";
+import { type BugFindingDetail, BugFindingSource, BugFindingStatus } from "@types";
 
 import {
   BUG_FINDING_SEVERITY_LABELS,
@@ -15,6 +15,7 @@ import {
 } from "../../BugHunter/bugFindingLabels";
 import { duplicateKey } from "../../BugHunter/findingsView";
 import { FindingWorkLog, workLogEntries } from "../../BugHunter/FindingWorkLog";
+import { HubLoadFailed, isNotFound } from "../hubLive";
 import { hubPath } from "../hubRoutes";
 import { BugDecisions } from "./BugDecisions";
 import { firstName, fixPlan, splitReport, statusStep, sureLevel } from "./bugModel";
@@ -30,6 +31,17 @@ const NotOpen: React.FC<{ accessKnown: boolean }> = ({ accessKnown }) =>
       <InlineLoading />
     </div>
   );
+
+/** Bug Hunter is working on it: its page reads it again every few seconds (audit 12-10 #11). */
+const MOVING: string[] = [
+  BugFindingStatus.APPROVED,
+  BugFindingStatus.QUEUED,
+  BugFindingStatus.COORDINATING,
+  BugFindingStatus.FIXING,
+  BugFindingStatus.MERGED,
+  BugFindingStatus.RELEASING,
+];
+export const BUG_POLL_MS = 5000;
 
 const Loading = () => (
   <div className="p-6">
@@ -129,17 +141,36 @@ const DetailRow: React.FC<{ label: string; children: React.ReactNode }> = ({ lab
 export const BugPage: React.FC = () => {
   const { id = "" } = useParams<{ id: string }>();
   const { allowed, accessKnown, canDecide, findings } = useHubBugs();
+  const [moving, setMoving] = React.useState(false);
   const {
     data: finding,
     isLoading,
     isError,
-  } = useGetBugFindingQuery(id, { skip: !allowed || !id });
+    error,
+    refetch,
+  } = useGetBugFindingQuery(id, {
+    skip: !allowed || !id,
+    pollingInterval: moving ? BUG_POLL_MS : 0,
+    skipPollingIfUnfocused: true,
+  });
+  const status = finding?.status;
+  React.useEffect(() => setMoving(!!status && MOVING.includes(status)), [status]);
   const reportId = finding?.source === BugFindingSource.REPORTED_BUG ? finding.reportedBugId : null;
   // The report behind a reported bug: its code, who filed it and when (the old Roadmap's own API).
   const { data: report } = useGetRoadmapOpportunityQuery(reportId ?? "", { skip: !reportId });
 
   if (!allowed) return <NotOpen accessKnown={accessKnown} />;
   if (isLoading) return <Loading />;
+  if (isError && !finding && !isNotFound(error)) {
+    return (
+      <div className="flex flex-col gap-3 p-6">
+        <HubLoadFailed label={c.loadFailed} onRetry={refetch} className="text-sm" />
+        <Link to={hubPath.bugs()} className="text-sm text-primary-500">
+          {c.back}
+        </Link>
+      </div>
+    );
+  }
   if (isError || !finding) {
     return (
       <div className="flex flex-col gap-3 p-6 text-sm text-typography-700">
@@ -286,7 +317,9 @@ export const BugPage: React.FC = () => {
  */
 export const BugReportPage: React.FC = () => {
   const { reportId = "" } = useParams<{ reportId: string }>();
-  const { allowed, accessKnown, findings, loaded } = useHubBugs();
+  const { allowed, accessKnown, findings, loaded } = useHubBugs({
+    pollingInterval: BUG_POLL_MS,
+  });
   const { data: report } = useGetRoadmapOpportunityQuery(reportId, {
     skip: !allowed || !reportId,
   });

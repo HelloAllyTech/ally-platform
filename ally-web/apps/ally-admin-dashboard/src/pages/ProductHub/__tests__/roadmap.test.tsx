@@ -19,6 +19,14 @@ const api = vi.hoisted(() => ({
   optionsSkipped: { current: [] as boolean[] },
   choose: vi.fn(),
   me: { current: null as number | null },
+  interview: { current: undefined as unknown },
+}));
+// The PRD row reads the idea's interview to say which section is being interviewed (12-10).
+vi.mock("@api/productHubInterview", () => ({
+  useGetHubInterviewQuery: (_id: string, o?: { skip?: boolean }) => ({
+    data: o?.skip ? undefined : api.interview.current,
+    isLoading: false,
+  }),
 }));
 // Chunk 10c: the top-bar search and the activity log read the front door.
 vi.mock("@api/productHubFrontDoor", () => ({
@@ -270,6 +278,7 @@ const renderAt = (path: string) =>
   );
 
 beforeEach(() => {
+  api.interview.current = undefined;
   api.roadmap.current = undefined;
   api.roadmapError.current = false;
   api.opportunity.current = opportunity();
@@ -491,6 +500,20 @@ describe("The PRD", () => {
       ),
     );
     expect(api.add).toHaveBeenCalledWith({ ideaId: "i1", ideaPieceId: "ip-prd" });
+  });
+
+  // Audit 12-10 #15: the section being interviewed says so, instead of sitting at "0 of N".
+  it("says Interviewing… on the section whose interview is running", () => {
+    const o = opportunity();
+    o.prd.sections[1] = { ...o.prd.sections[1], needed: true, state: "open", met: 0, total: 5 };
+    api.opportunity.current = o;
+    api.interview.current = {
+      ideaId: "i1",
+      working: true,
+      piece: { id: o.prd.sections[1].ideaPieceId, name: "Requirements & scope", state: "open" },
+    };
+    renderAt("/product-hub/roadmap/OPP-0142");
+    expect(screen.getByText("Interviewing…")).toBeTruthy();
   });
 
   it("says evidence is still to come when a plan settled the evidence check (12-09)", () => {

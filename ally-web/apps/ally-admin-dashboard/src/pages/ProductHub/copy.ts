@@ -507,6 +507,7 @@ export const oldRoadmapCopy = {
     bring: "Bring them over",
     refresh: "Refresh from the old Roadmap",
     stop: "Stop",
+    stopFailed: "The copy didn't stop. Try again.",
     running: (done: number, total: number) => `Copying… ${done} of ${total}`,
     lastRefreshed: (when: string) => `Last refreshed ${when}`,
     inHub: (n: number) =>
@@ -1633,4 +1634,30 @@ export const searchCopy = {
   bug: "Bug",
   /** A bug report's row for someone who can't open Bugs: it is listed, with no link. */
   bugNotOpen: "You can't open Bugs in the Hub.",
+};
+
+/** Loading and status lines shared across the Hub (audit 12-10). */
+export const liveCopy = {
+  loading: "Loading…",
+  failed: "Couldn't load this.",
+  retry: "Retry",
+  saving: "Saving…",
+  saved: "Saved",
+  needsYouFailed: "Couldn't load what needs you.",
+  conversationFailed: "Couldn't load the conversation.",
+  caseFailed: "Couldn't load its checks.",
+  /** Home, while a new idea's pieces are set up and its first pass starts. */
+  settingUp: "Setting it up and looking into it…",
+  /** A PRD section whose interview is running. */
+  interviewing: "Interviewing…",
+  peopleLoading: "Loading people…",
+  peopleFailed: "Couldn't load the people you can pick.",
+  commentsFailed: "Couldn't load the comments.",
+  opportunityFailed: "Couldn't load this Opportunity.",
+  /** The ⋯ menu while its choice saves. */
+  doing: {
+    archive: "Archiving…",
+    unarchive: "Un-archiving…",
+    reopen: "Reopening…",
+  },
 };

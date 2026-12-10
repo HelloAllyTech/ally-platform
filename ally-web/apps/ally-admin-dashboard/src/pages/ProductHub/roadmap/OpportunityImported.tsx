@@ -26,7 +26,7 @@ import { CommentBox, CommentItem, OpenConversationButton } from "../../Roadmap/s
 import { useSessionAnswers } from "../../Roadmap/session/useSessionAnswers";
 import { MarkReleasedButton } from "../../Roadmap/triage/ReviewActions";
 import { statusLine } from "../../Roadmap/utils/copy";
-import { parityCopy as p, shortDate } from "../copy";
+import { liveCopy, parityCopy as p, shortDate } from "../copy";
 import { NotPursuingDialog, OpportunityMenu, copyLink } from "./OpportunityHubBorn";
 import {
   DetailSelect,
@@ -93,8 +93,10 @@ export const ImportedDetailsCard: React.FC<{
   const save = async (change: Parameters<typeof patch>[0]["patch"]) => {
     try {
       await patch({ code: item.code, patch: change }).unwrap();
+      return true;
     } catch (e) {
       toast.error(errorText(e, p.details.failed));
+      return false;
     }
   };
   const goalOptions = [
@@ -145,7 +147,7 @@ export const ImportedDetailsCard: React.FC<{
         options={goalOptions}
         readOnly={!item.can?.editGoal}
         disabled={patchState.isLoading}
-        onChange={v => v && void save({ goalId: v })}
+        onChange={v => (v ? save({ goalId: v }) : false)}
       />
       <DetailSelect
         id={`${item.code}-month`}
@@ -157,7 +159,7 @@ export const ImportedDetailsCard: React.FC<{
         ]}
         readOnly={!item.can?.editMonth}
         disabled={patchState.isLoading}
-        onChange={v => void save({ plannedMonth: v || null })}
+        onChange={v => save({ plannedMonth: v || null })}
       />
       <DetailSelect
         id={`${item.code}-size`}
@@ -169,7 +171,7 @@ export const ImportedDetailsCard: React.FC<{
         ]}
         readOnly={!item.can?.editSize}
         disabled={patchState.isLoading}
-        onChange={v => void save({ size: (v || null) as never })}
+        onChange={v => save({ size: (v || null) as never })}
       />
       <div className="flex items-center justify-between gap-3 py-1.5 text-[14px]">
         <span className="text-typography-700">{p.details.raisedBy}</span>
@@ -245,9 +247,11 @@ export const ImportedMenu: React.FC<{ item: RoadmapItemDetail }> = ({ item }) =>
   const [setStage] = useSetRoadmapItemStageMutation();
   const [review] = useReviewRoadmapItemMutation();
   const [dialog, setDialog] = useState<"notPursuing" | null>(null);
+  const [doing, setDoing] = useState<string | null>(null);
   const stage: RoadmapIdeaStage | undefined = item.ideaStage;
   const archived = stage === "archived";
-  const run = async (fn: () => Promise<unknown>, done: string) => {
+  const run = async (fn: () => Promise<unknown>, done: string, busy: string | null = null) => {
+    setDoing(busy);
     try {
       await fn();
       toast.success(done);
@@ -255,6 +259,8 @@ export const ImportedMenu: React.FC<{ item: RoadmapItemDetail }> = ({ item }) =>
     } catch (e) {
       toast.error(errorText(e, p.stage.failed));
       return false;
+    } finally {
+      setDoing(null);
     }
   };
   const items: React.ComponentProps<typeof OpportunityMenu>["items"] = [
@@ -268,6 +274,7 @@ export const ImportedMenu: React.FC<{ item: RoadmapItemDetail }> = ({ item }) =>
         void run(
           () => review({ code: item.code, decision: "reopen" }).unwrap(),
           p.notPursuing.reopened,
+          liveCopy.doing.reopen,
         ),
     });
   } else if (item.can?.decline) {
@@ -285,6 +292,7 @@ export const ImportedMenu: React.FC<{ item: RoadmapItemDetail }> = ({ item }) =>
             void run(
               () => setStage({ code: item.code, stage: null }).unwrap(),
               p.notPursuing.unarchived,
+              liveCopy.doing.unarchive,
             ),
         }
       : {
@@ -293,12 +301,13 @@ export const ImportedMenu: React.FC<{ item: RoadmapItemDetail }> = ({ item }) =>
             void run(
               () => setStage({ code: item.code, stage: "archived" }).unwrap(),
               p.notPursuing.archived,
+              liveCopy.doing.archive,
             ),
         },
   );
   return (
     <>
-      <OpportunityMenu items={items} />
+      <OpportunityMenu items={items} busy={doing} />
       <NotPursuingDialog
         open={dialog === "notPursuing"}
         onClose={() => setDialog(null)}

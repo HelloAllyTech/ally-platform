@@ -3,7 +3,8 @@ import React, { useEffect, useRef } from "react";
 import type { HubInterview } from "@api/productHubInterview";
 import { type HubCriterionState, useGetHubIdeaPiecesQuery } from "@api/productHubPieces";
 
-import { interviewCopy as c } from "../copy";
+import { interviewCopy as c, liveCopy } from "../copy";
+import { HubLoadFailed } from "../hubLive";
 import { CONFLICT_WAITING, checksLeft } from "./IdeaInterview";
 
 /** The Opportunity case reads "The case"; every other piece by its name (chunk 09). */
@@ -121,7 +122,9 @@ export const CaseSoFar: React.FC<{
   data: HubInterview | undefined;
   /** The interview is still loading: say so, never "not started" (audit #16). */
   loading?: boolean;
-}> = ({ ideaId, data, loading = false }) => {
+  /** The interview couldn't be read: say so, with Retry, never "not started" (audit 12-10 #20). */
+  onRetry?: () => unknown;
+}> = ({ ideaId, data, loading = false, onRetry }) => {
   const pieces = useGetHubIdeaPiecesQuery(ideaId, { skip: !data?.piece });
   const piece = pieces.data?.pieces.find(x => x.id === data?.piece?.id);
   // The interview is polled while a pass runs, the pieces aren't: when the header's count moves
@@ -145,9 +148,17 @@ export const CaseSoFar: React.FC<{
         className="flex flex-col gap-1 border border-border-light bg-white px-4 py-3.5"
       >
         <h2 className="m-0 text-sm font-semibold text-typography-900">{c.caseTitle}</h2>
-        <p className="m-0 text-xs text-typography-700">
-          {stillLoading ? c.caseLoading : c.caseNotYet}
-        </p>
+        {onRetry || (data?.piece && pieces.isError) ? (
+          <HubLoadFailed
+            label={liveCopy.caseFailed}
+            onRetry={onRetry ?? pieces.refetch}
+            className="text-xs"
+          />
+        ) : (
+          <p className="m-0 text-xs text-typography-700">
+            {stillLoading ? c.caseLoading : c.caseNotYet}
+          </p>
+        )}
       </aside>
     );
 

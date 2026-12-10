@@ -13,6 +13,7 @@ import {
 
 import { IdeaActivity } from "../ActivityLog";
 import { homeCopy, ideaCopy as c, shortDate } from "../copy";
+import { isNotFound } from "../hubLive";
 import { hubPath } from "../hubRoutes";
 import { CaseProgress, CaseSoFar } from "./CaseSoFar";
 import { IdeaInterview, InterviewComposer, useInterview } from "./IdeaInterview";
@@ -262,7 +263,16 @@ export const IdeaPage: React.FC = () => {
             <IdeaInterview ideaId={idea.id} idea={idea} opportunityCode={code} similar={similar} />
           </div>
           <div className="hidden min-w-0 max-w-[320px] flex-[1_1_280px] md:block lg:sticky lg:top-0">
-            <CaseSoFar ideaId={idea.id} data={interview.data} loading={interview.isLoading} />
+            <CaseSoFar
+              ideaId={idea.id}
+              data={interview.data}
+              loading={interview.isLoading}
+              onRetry={
+                interview.isError && !interview.data && !isNotFound(interview.error)
+                  ? interview.refetch
+                  : undefined
+              }
+            />
           </div>
         </div>
       </div>

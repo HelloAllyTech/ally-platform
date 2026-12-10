@@ -22,6 +22,22 @@ export const runHubSave = async <T>(
   }
 };
 
+/** `runHubSave`, saying only whether it went through (for controls that hold their value). */
+export const runHubSaveOk = async <T>(
+  write: () => { unwrap: () => Promise<T> },
+  saved?: string | ((result: T) => string),
+): Promise<boolean> => {
+  try {
+    const result = await write().unwrap();
+    const said = saved ?? hubCopy.settings.saved;
+    toast.success(typeof said === "function" ? said(result) : said);
+    return true;
+  } catch (error) {
+    toast.error(hubErrorMessage(error, hubCopy.settings.saveFailed));
+    return false;
+  }
+};
+
 /** "Data & analytics" → "data_analytics": a key for a new tag or piece. Keys never change later. */
 export const keyFromName = (name: string): string => {
   const key = name

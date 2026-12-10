@@ -101,6 +101,7 @@ export const BugDecisions: React.FC<{ finding: BugFindingDetail }> = ({ finding 
       else if (confirm === "merge")
         await merge({ id: finding.attention?.stepId ?? finding.id }).unwrap();
       else await release(finding.id).unwrap();
+      toast.success(c.decided[confirm]);
       setConfirm(null);
       setReason(null);
       setNote("");

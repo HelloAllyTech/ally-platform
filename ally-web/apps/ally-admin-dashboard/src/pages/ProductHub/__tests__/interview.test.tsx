@@ -1,6 +1,6 @@
 import React from "react";
 
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -460,6 +460,49 @@ describe("IdeaInterview", () => {
     render(<IdeaInterview ideaId="i1" />);
     expect(screen.getByRole("status").textContent).toMatch(/Looking into/);
     expect(api.polling.current).toBe(4000);
+  });
+
+  // Audit 12-10 #1: a pass finishing may start the next piece's a moment later. The page keeps
+  // looking (and says so) instead of "No question right now" and a Start again that fails.
+  it("keeps looking for a while after a pass finishes, then says what it found", () => {
+    vi.useFakeTimers();
+    try {
+      api.view.current = view({ working: true, current: null });
+      const { rerender } = render(<IdeaInterview ideaId="i1" />);
+      api.view.current = view({
+        working: false,
+        current: null,
+        lastRun: { pass: "deep", status: "finished", error: null, outcome: null, finishedAt: null },
+      });
+      rerender(<IdeaInterview ideaId="i1" />);
+      expect(screen.getByRole("status").textContent).toMatch(/Looking into/);
+      expect(screen.queryByRole("button", { name: "Start again" })).toBeNull();
+      expect(api.polling.current).toBe(4000);
+      act(() => {
+        vi.advanceTimersByTime(15_000);
+      });
+      expect(screen.getByRole("button", { name: "Start again" })).toBeTruthy();
+      expect(api.polling.current).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  // #2: a card out with a teammate: their answer starts a pass in the background.
+  it("checks back now and then while what's left waits on someone else", () => {
+    api.view.current = view({
+      current: null,
+      passed: [
+        {
+          ...card({ id: "q9", status: "passed" }),
+          holder: { userId: 7, name: "Priya" },
+          heldSince: null,
+          sentBack: false,
+        },
+      ],
+    });
+    render(<IdeaInterview ideaId="i1" />);
+    expect(api.polling.current).toBe(45_000);
   });
 
   it("offers Start again after a failed pass", async () => {

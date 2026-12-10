@@ -24,9 +24,10 @@ import {
   useUpdateHubTagMutation,
 } from "@api/productHub";
 
-import { decisionLabel, hubCopy, personName, roleLabel } from "../copy";
 import { pickerLabeller } from "../pickerLabels";
-import { keyFromName, runHubSave } from "./feedback";
+import { keyFromName, runHubSave, runHubSaveOk } from "./feedback";
+import { decisionLabel, hubCopy, liveCopy, personName, roleLabel } from "../copy";
+import { HubLoadFailed, useHeldValue } from "../hubLive";
 
 const p = hubCopy.people;
 const REMINDER_DAYS = Array.from({ length: 20 }, (_, i) => i + 1);
@@ -71,6 +72,34 @@ const HolderSelect: React.FC<{
   labelOf: (person: HubPersonRef) => string;
   allowNone?: boolean;
   disabled: boolean;
+  /** Resolves false when the save was refused: the pick goes back to what's saved. */
+  onChange: (value: string) => unknown;
+}> = ({ id, label, decision, value, people, labelOf, allowNone, disabled, onChange }) => {
+  const held = useHeldValue(value);
+  return (
+    <HolderSelectView
+      id={id}
+      label={label}
+      decision={decision}
+      value={held.value}
+      people={people}
+      labelOf={labelOf}
+      allowNone={allowNone}
+      disabled={disabled}
+      onChange={v => void held.hold(v, async () => onChange(v))}
+    />
+  );
+};
+
+const HolderSelectView: React.FC<{
+  id: string;
+  label: string;
+  decision: HubDecision;
+  value: string;
+  people: HubPersonRef[];
+  labelOf: (person: HubPersonRef) => string;
+  allowNone?: boolean;
+  disabled: boolean;
   onChange: (value: string) => void;
 }> = ({ id, label, decision, value, people, labelOf, allowNone, disabled, onChange }) => (
   <Select
@@ -107,14 +136,21 @@ const DecisionsSection: React.FC<{
     ...decisions.flatMap(d => [d.holder?.person, d.backup?.person]),
   ]);
   const labelOf = pickerLabeller(pickable);
+  // Each switch and select keeps what was picked on screen while it saves (audit 12-10 #17).
+  const ownerPicks = useHeldValue(general.ownerAssignsLeaders);
+  const readsMessages = useHeldValue(!!general.composerAgent);
+  const reportsBugs = useHeldValue(!!general.composerReportsBugs);
+  const researchWeb = useHeldValue(general.researchWebSearch !== false);
+  const owner = useHeldValue(general.productOwner ? String(general.productOwner.userId) : "");
+  const reminder = useHeldValue(String(general.reminderWorkingDays));
 
   const saveDecision = (
     d: HubDecision,
     holder: HubHolderInput | null,
     backup: HubHolderInput | null,
   ) => {
-    if (!holder) return;
-    void runHubSave(() => setDecision({ key: d.key, holder, backup }));
+    if (!holder) return false;
+    return runHubSaveOk(() => setDecision({ key: d.key, holder, backup }));
   };
   const currentInput = (h: HubHolder | null) => (h ? holderFromValue(holderValue(h)) : null);
   // Audit #9: a decision nobody can make is a dead end; say so on the row, and on the product
@@ -151,10 +187,12 @@ const DecisionsSection: React.FC<{
           className="[&_.cds--toggle\_\_label-text]:sr-only"
           labelA={p.off}
           labelB={p.on}
-          toggled={general.ownerAssignsLeaders}
+          toggled={ownerPicks.value}
           disabled={readOnly || busy}
           onToggle={(on: boolean) =>
-            void runHubSave(() => updateGeneral({ ownerAssignsLeaders: on }))
+            void ownerPicks.hold(on, () =>
+              runHubSaveOk(() => updateGeneral({ ownerAssignsLeaders: on })),
+            )
           }
         />,
       )}
@@ -167,9 +205,13 @@ const DecisionsSection: React.FC<{
           className="[&_.cds--toggle\_\_label-text]:sr-only"
           labelA={p.off}
           labelB={p.on}
-          toggled={!!general.composerAgent}
+          toggled={readsMessages.value}
           disabled={readOnly || busy}
-          onToggle={(on: boolean) => void runHubSave(() => updateGeneral({ composerAgent: on }))}
+          onToggle={(on: boolean) =>
+            void readsMessages.hold(on, () =>
+              runHubSaveOk(() => updateGeneral({ composerAgent: on })),
+            )
+          }
         />,
       )}
       {/* Chunk 10l: "something's broken" on Home goes to Bug Hunter as a bug report. */}
@@ -182,10 +224,12 @@ const DecisionsSection: React.FC<{
           className="[&_.cds--toggle\_\_label-text]:sr-only"
           labelA={p.off}
           labelB={p.on}
-          toggled={!!general.composerReportsBugs}
+          toggled={reportsBugs.value}
           disabled={readOnly || busy}
           onToggle={(on: boolean) =>
-            void runHubSave(() => updateGeneral({ composerReportsBugs: on }))
+            void reportsBugs.hold(on, () =>
+              runHubSaveOk(() => updateGeneral({ composerReportsBugs: on })),
+            )
           }
         />,
       )}
@@ -199,10 +243,12 @@ const DecisionsSection: React.FC<{
           className="[&_.cds--toggle\_\_label-text]:sr-only"
           labelA={p.off}
           labelB={p.on}
-          toggled={general.researchWebSearch !== false}
+          toggled={researchWeb.value}
           disabled={readOnly || busy}
           onToggle={(on: boolean) =>
-            void runHubSave(() => updateGeneral({ researchWebSearch: on }))
+            void researchWeb.hold(on, () =>
+              runHubSaveOk(() => updateGeneral({ researchWebSearch: on })),
+            )
           }
         />,
       )}
@@ -222,15 +268,14 @@ const DecisionsSection: React.FC<{
           id="hub-product-owner"
           labelText={p.productOwner}
           hideLabel
-          value={general.productOwner ? String(general.productOwner.userId) : ""}
+          value={owner.value}
           disabled={readOnly || busy}
-          onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
-            void runHubSave(() =>
-              updateGeneral({
-                productOwnerUserId: e.target.value ? Number(e.target.value) : null,
-              }),
-            )
-          }
+          onChange={(e: React.ChangeEvent<HTMLSelectElement>) => {
+            const v = e.target.value;
+            void owner.hold(v, () =>
+              runHubSaveOk(() => updateGeneral({ productOwnerUserId: v ? Number(v) : null })),
+            );
+          }}
         >
           <SelectItem value="" text={p.nobody} />
           {pickable.map(person => (
@@ -245,11 +290,14 @@ const DecisionsSection: React.FC<{
           id="hub-reminder-days"
           labelText={p.reminder}
           hideLabel
-          value={String(general.reminderWorkingDays)}
+          value={reminder.value}
           disabled={readOnly || busy}
-          onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
-            void runHubSave(() => updateGeneral({ reminderWorkingDays: Number(e.target.value) }))
-          }
+          onChange={(e: React.ChangeEvent<HTMLSelectElement>) => {
+            const v = e.target.value;
+            void reminder.hold(v, () =>
+              runHubSaveOk(() => updateGeneral({ reminderWorkingDays: Number(v) })),
+            );
+          }}
         >
           {REMINDER_DAYS.map(n => (
             <SelectItem key={n} value={String(n)} text={p.workingDays(n)} />
@@ -676,9 +724,11 @@ export const PeopleSettings: React.FC<{ settings: HubSettings; readOnly: boolean
   settings,
   readOnly,
 }) => {
-  const { data: options = [] } = useGetHubPeopleOptionsQuery();
+  const { data: options = [], isError, refetch } = useGetHubPeopleOptionsQuery();
   return (
     <div className="flex flex-col gap-6" data-testid="hub-settings-people">
+      {/* Without the people list, the pickers can only show who is already named (audit #25). */}
+      {isError && <HubLoadFailed label={liveCopy.peopleFailed} onRetry={refetch} />}
       <DecisionsSection settings={settings} people={options} readOnly={readOnly} />
       <ExpertiseSection tags={settings.expertise} people={options} readOnly={readOnly} />
     </div>

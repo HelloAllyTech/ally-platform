@@ -629,7 +629,7 @@ const ImportPanel: React.FC<{
     try {
       await stop(latest.id).unwrap();
     } catch (error) {
-      toast.error(hubErrorMessage(error, c.reviewFailed));
+      toast.error(hubErrorMessage(error, k.stopFailed));
     }
   };
   const when = shortDate(state.lastRefreshedAt);

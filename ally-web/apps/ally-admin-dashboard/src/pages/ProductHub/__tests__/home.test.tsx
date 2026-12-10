@@ -32,6 +32,8 @@ const api = vi.hoisted(() => {
     undoBug: mutation(),
     sent: [] as unknown[],
     needsYou: { current: undefined as unknown },
+    needsYouFailed: { current: false },
+    refetchNeedsYou: vi.fn(),
   };
 });
 
@@ -104,7 +106,12 @@ vi.mock("@api/productHubInterview", () => ({
 }));
 // Home's side column reads chunk 07's updates and what waits on me.
 vi.mock("@api/productHubNeedsYou", () => ({
-  useGetHubNeedsYouQuery: () => ({ data: api.needsYou.current }),
+  useGetHubNeedsYouQuery: () => ({
+    data: api.needsYou.current,
+    isLoading: false,
+    isError: api.needsYouFailed.current,
+    refetch: api.refetchNeedsYou,
+  }),
   useGetHubPassPeopleQuery: () => ({
     data: {
       people: [
@@ -186,6 +193,7 @@ const box = () => screen.getByLabelText("Your idea, question or request") as HTM
 
 beforeEach(() => {
   vi.clearAllMocks();
+  api.needsYouFailed.current = false;
   window.sessionStorage.clear();
   api.ideas = [];
   api.listCalls = [];
@@ -470,6 +478,19 @@ describe("Hub Home", () => {
     expect(within(side).getByText(sinceCopy.needsYouNone)).toBeTruthy();
     // Nothing waits, so nothing links to Needs you.
     expect(within(side).queryByRole("link")).toBeNull();
+  });
+
+  // Audit 12-10 #4: a failed read is never "Nothing only you can answer".
+  it("says the side column couldn't load, with Retry, instead of nothing waiting", () => {
+    api.needsYou.current = undefined;
+    api.needsYouFailed.current = true;
+    renderHome();
+    const side = screen.getByTestId("since-away");
+    expect(within(side).queryByText(sinceCopy.needsYouNone)).toBeNull();
+    expect(within(side).queryByText(sinceCopy.quiet)).toBeNull();
+    expect(within(side).getByRole("alert").textContent).toMatch(/Couldn't load what needs you/);
+    fireEvent.click(within(side).getByRole("button", { name: "Retry" }));
+    expect(api.refetchNeedsYou).toHaveBeenCalled();
   });
 
   it("dismisses a similar idea as not related without storing anything", async () => {

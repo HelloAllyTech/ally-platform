@@ -12,7 +12,7 @@ import {
   useSwitchHubReadingMutation,
   useUndoHubBugMutation,
 } from "@api/productHubFrontDoor";
-import type { HubCaptureSource, HubIdea } from "@api/productHubIdeas";
+import { type HubCaptureSource, type HubIdea, useGetHubIdeaQuery } from "@api/productHubIdeas";
 import { collectBugReportContext } from "@pages/Roadmap/components/bugReportContext";
 
 import { homeBugCopy } from "../bugs/copy";
@@ -99,9 +99,10 @@ export const HubHome: React.FC = () => {
   const [keepReading] = useKeepHubReadingMutation();
   const [undoBug, { isLoading: undoingBug }] = useUndoHubBugMutation();
   const location = useLocation();
-  const isLoading = sending || switching || composing || undoingBug;
+  const { start, starting } = useStartIdea();
+  // Starting a new idea's interview counts as busy: the composer says so (audit 12-10 #14).
+  const isLoading = sending || switching || composing || undoingBug || starting;
   const [example, setExample] = useState(0);
-  const { start } = useStartIdea();
   const boxRef = useRef<HTMLTextAreaElement>(null);
   const threadRef = useRef<HTMLDivElement>(null);
 
@@ -110,7 +111,10 @@ export const HubHome: React.FC = () => {
   const latest = turns[turns.length - 1];
   const earlier = turns.slice(0, -1);
   const latestIdea = latest?.result.capture?.idea;
-  const reply = useInterviewReply(latestIdea?.id ?? "", undefined, !latestIdea);
+  // The idea's Opportunity, once it is one: the chat here ends with it too (audit 12-10 #6).
+  const latestRead = useGetHubIdeaQuery(latestIdea?.id ?? "", { skip: !latestIdea });
+  const opportunityCode = latestRead.data ? (latestRead.data.opportunity?.code ?? null) : undefined;
+  const reply = useInterviewReply(latestIdea?.id ?? "", opportunityCode, !latestIdea);
   const replying = !fresh && !!reply.status && LIVE.includes(reply.status.kind);
   const answered = reply.data?.history.length ?? 0;
 
@@ -400,6 +404,7 @@ export const HubHome: React.FC = () => {
                       key={latest.result.capture.idea.id}
                       result={latest.result.capture}
                       onIdea={replaceIdea(latest.result.capture.idea.id)}
+                      starting={starting}
                     />
                     {answered === 0 && (
                       <button
@@ -415,6 +420,7 @@ export const HubHome: React.FC = () => {
                     <IdeaInterview
                       key={`chat-${latest.result.capture.idea.id}`}
                       ideaId={latest.result.capture.idea.id}
+                      opportunityCode={opportunityCode}
                       underFirstReply
                     />
                     <Link

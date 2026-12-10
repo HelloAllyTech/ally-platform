@@ -23,7 +23,8 @@ vi.mock("@api/productHubFrontDoor", () => ({
   useUndoHubComposerActionMutation: () => [vi.fn(), { isLoading: false }],
   useSearchHubQuery: (q: string, opts?: { skip?: boolean }) => {
     api.searches.push({ q, skip: opts?.skip });
-    return { data: { query: q, results: api.results }, isFetching: false, isError: false };
+    const data = { query: q, results: api.results };
+    return { data, currentData: data, isFetching: false, isError: false };
   },
   useGetHubIdeaActivityQuery: () => ({
     data: {
@@ -99,6 +100,29 @@ describe("Hub search", () => {
     const box = type("opp-0142");
     fireEvent.keyDown(box, { key: "Enter" });
     expect(screen.getByTestId("where").textContent).toBe("/product-hub/roadmap/OPP-0142");
+  });
+
+  // Audit 12-10 #23: the last words' hits never show (or open) while new words are being searched.
+  it("says Searching… while the words change, and Enter opens nothing stale", () => {
+    api.results = [
+      {
+        kind: "idea",
+        id: "i-1",
+        ideaId: "i-1",
+        title: "Offline notes",
+        code: null,
+        state: "in_interview",
+        path: null,
+      },
+    ];
+    renderAt(<HubSearch />);
+    const box = type("offline");
+    expect(screen.getByRole("option", { name: /Offline notes/ })).toBeTruthy();
+    fireEvent.change(box, { target: { value: "offline sync" } });
+    expect(screen.queryByRole("option", { name: /Offline notes/ })).toBeNull();
+    expect(screen.getByText("Searching…")).toBeTruthy();
+    fireEvent.keyDown(box, { key: "Enter" });
+    expect(screen.getByTestId("where").textContent).toBe("/product-hub");
   });
 
   it("lists what I may see and opens it from its id, not a server path", () => {

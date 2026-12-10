@@ -14,6 +14,7 @@ import {
 } from "@api/productHubNeedsYou";
 
 import { needsYouCopy as c } from "../copy";
+import { hubWatch } from "../hubLive";
 import { DecisionView } from "./DecisionView";
 import { NeedsOverview } from "./NeedsOverview";
 import { NEEDS_DECISION_PARAM, NEEDS_QUESTION_PARAM, decisionCode, splitNeeds } from "./NeedsQueue";
@@ -47,7 +48,7 @@ const Avatar: React.FC<{ name: string | null | undefined; tone?: string }> = ({
  * idea stays in that idea's conversation.
  */
 export const NeedsYouPage: React.FC = () => {
-  const { data, isLoading, isError, refetch } = useGetHubNeedsYouQuery();
+  const { data, isLoading, isError, refetch } = useGetHubNeedsYouQuery(undefined, hubWatch(false));
   const [params, setParams] = useSearchParams();
 
   if (isLoading)

@@ -37,7 +37,8 @@ import {
 import { useGetHubOpportunityQuery } from "@api/productHubRoadmap";
 import { ROUTES } from "@constants";
 
-import { homeCopy, interviewCopy as c, needsYouCopy, shortDate } from "../copy";
+import { homeCopy, interviewCopy as c, liveCopy, needsYouCopy, shortDate } from "../copy";
+import { HUB_WATCH_MS, HubLoadFailed, hubWatch, isNotFound, useSettling } from "../hubLive";
 import { hubPath } from "../hubRoutes";
 import { useHubSignedIn } from "../useHubSignedIn";
 import { useSendFromComposer } from "./composerSend";
@@ -70,13 +71,37 @@ export const BECOMING_TRIES = 4;
 /** "2 h ago" → "2 h": how long something has waited. */
 const waited = (iso: string | null) => needsYouCopy.ago(iso).replace(/ ago$/, "");
 
-/** The interview, polled while a pass runs [FP-3136]. */
+/**
+ * Whether what's left waits on someone else: a card passed to them, a conflict with the strategy
+ * owner, or a decision with the product owner. Their answer starts a pass in the background.
+ */
+const waitsOnOthers = (data: HubInterview) =>
+  (data.passed ?? []).some(k => !k.sentBack) ||
+  (data.conflicts ?? []).some(
+    k => CONFLICT_WAITING.includes(k.status) && k.status !== "not_filed",
+  ) ||
+  (data.betDecisions ?? []).some(k => k.status === "open");
+
+/**
+ * The interview, polled while a pass runs [FP-3136], and for a short while after one finishes:
+ * the next piece's pass starts a moment later (audit 12-10 #1). While it waits on someone else, a
+ * slow poll and a read on focus bring their answer in (#2).
+ */
 export const useInterview = (ideaId: string, skip = false) => {
   const [poll, setPoll] = useState(0);
-  const result = useGetHubInterviewQuery(ideaId, { pollingInterval: poll, skip });
+  const result = useGetHubInterviewQuery(ideaId, {
+    ...hubWatch(false),
+    pollingInterval: poll,
+    skip,
+  });
   const working = !!result.data?.working;
-  React.useEffect(() => setPoll(working ? POLL_MS : 0), [working]);
-  return result;
+  const settling = useSettling(working);
+  const watching = !!result.data && waitsOnOthers(result.data);
+  React.useEffect(
+    () => setPoll(working || settling ? POLL_MS : watching ? HUB_WATCH_MS : 0),
+    [working, settling, watching],
+  );
+  return { ...result, settling };
 };
 
 /**
@@ -613,6 +638,8 @@ const interviewStatus = (
   data: HubInterview,
   opportunityCode?: string | null,
   me: number | null = null,
+  /** A pass finished a moment ago: another may follow on, so "nothing yet" isn't said yet. */
+  settling = false,
 ): InterviewStatus => {
   const isMe = (id: number | null | undefined) => me !== null && id != null && id === me;
   if (data.waitingFor) return { kind: "notUnderWay" };
@@ -675,6 +702,8 @@ const interviewStatus = (
   // What's left is out with someone (chunk 07): it waits for them, not for a new pass.
   const out = (data.passed ?? []).find(k => !k.sentBack);
   if (out) return { kind: "passed", who: out.holder.name ?? "someone" };
+  if (settling && data.lastRun?.status !== "failed" && data.lastRun?.status !== "budget_spent")
+    return { kind: "working" };
   return {
     kind: "stopped",
     why:
@@ -842,13 +871,14 @@ const BecomingOpportunity: React.FC<{ piece: string }> = ({ piece }) => {
 };
 
 /** What the chat ends with: the question, a pass running, who it waits for, or why it stopped. */
-const Next: React.FC<{ data: HubInterview; opportunityCode?: string | null }> = ({
-  data,
-  opportunityCode,
-}) => {
+const Next: React.FC<{
+  data: HubInterview;
+  opportunityCode?: string | null;
+  settling?: boolean;
+}> = ({ data, opportunityCode, settling = false }) => {
   const [start, starting] = useStartHubInterviewMutation();
   const { userId: me } = useHubSignedIn();
-  const status = interviewStatus(data, opportunityCode, me);
+  const status = interviewStatus(data, opportunityCode, me, settling);
   switch (status.kind) {
     case "opportunity":
       return <OpportunityClosing code={status.code} />;
@@ -973,7 +1003,7 @@ export const IdeaInterview: React.FC<{
   /** The idea page: similar earlier ideas, for the quiet line after what was looked up. */
   similar?: HubSimilar[];
 }> = ({ ideaId, idea, opportunityCode, underFirstReply = false, similar }) => {
-  const { data, isLoading } = useInterview(ideaId);
+  const { data, isLoading, isError, error, refetch, settling } = useInterview(ideaId);
   const { agentOn } = useSendFromComposer();
   const { data: agentTurns } = useGetHubComposerTurnsQuery(ideaId, { skip: !agentOn });
   // A chat opens at its latest message: bring the waiting question (or what replaced it) into view.
@@ -983,8 +1013,12 @@ export const IdeaInterview: React.FC<{
     endRef.current?.scrollIntoView?.({ block: "nearest" });
   }, [latestKey]);
   if (isLoading) return <InlineLoading />;
-  // An older ally-be has no interview route (404): the page shows the idea without it.
-  if (!data) return null;
+  // An older ally-be has no interview route (404): the page shows the idea without it. Any other
+  // failure says so, with Retry, instead of a blank chat (audit 12-10 #13).
+  if (!data)
+    return isError && !isNotFound(error) ? (
+      <HubLoadFailed label={liveCopy.conversationFailed} onRetry={refetch} />
+    ) : null;
 
   const locked = data.piece?.state === "locked";
   const out = (data.passed ?? []).filter(k => !k.sentBack);
@@ -1064,7 +1098,7 @@ export const IdeaInterview: React.FC<{
       {underWay ? (
         <>
           <Stuck ideaId={ideaId} checks={locked ? [] : (data.stuck ?? [])} />
-          <Next data={data} opportunityCode={opportunityCode} />
+          <Next data={data} opportunityCode={opportunityCode} settling={settling} />
         </>
       ) : underFirstReply ? null : (
         <NotUnderWay data={data} idea={idea} />
@@ -1086,7 +1120,7 @@ export const useInterviewReply = (
   const read = useInterview(ideaId, skip);
   const { userId: me } = useHubSignedIn();
   const data = skip ? undefined : read.data;
-  const status = data ? interviewStatus(data, opportunityCode, me) : null;
+  const status = data ? interviewStatus(data, opportunityCode, me, read.settling) : null;
   const card = status?.kind === "question" ? status.card : null;
   return { data, status, card, reason: status ? noReplyReason(status) : null };
 };
