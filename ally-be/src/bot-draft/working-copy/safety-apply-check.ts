@@ -6,7 +6,7 @@ import { LoggerService } from '../../logger/logger.service';
 import {
   CHECK_UNAVAILABLE_MESSAGE,
   SAFETY_CONFLICT_MESSAGE,
-} from '../home/assistant-home.service';
+} from '../home/apply-messages';
 import { isPackRulesValue, ownerTextsOf } from '../safety-pack/owner-rules';
 
 /** One staged change Apply is about to publish. */
