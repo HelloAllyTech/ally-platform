@@ -73,6 +73,8 @@ export const NeedsYouPage: React.FC = () => {
   const index = items.findIndex(i => i.id === params.get(NEEDS_QUESTION_PARAM));
   const open = index >= 0 ? items[index] : null;
   const decision = decisions.find(u => u.id === params.get(NEEDS_DECISION_PARAM)) ?? null;
+  // Hub-fixes 12-10: an old link to a decision already made says so, above everything else.
+  const staleDecision = !!params.get(NEEDS_DECISION_PARAM) && !decision;
   const go = (key: string, id: string) => setParams({ [key]: id }, { replace: true });
   // After a question: the next one, else the first decision, else everything (the overview).
   const after = (id: string) => {
@@ -90,6 +92,15 @@ export const NeedsYouPage: React.FC = () => {
   return (
     <div data-testid="product-hub-needs-you" className="flex min-h-full">
       <main className="flex min-w-0 flex-1 flex-col gap-3.5 px-4 pb-6 pt-4 md:px-6">
+        {staleDecision && !open && (
+          <p
+            role="status"
+            data-testid="product-hub-decision-gone"
+            className="m-0 border border-solid border-border-light bg-[#f4f4f4] px-4 py-3 text-sm text-typography-900"
+          >
+            {c.decision.gone}
+          </p>
+        )}
         {decision ? (
           <DecisionView key={decision.id} update={decision} />
         ) : open ? (

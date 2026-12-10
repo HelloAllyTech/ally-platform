@@ -5,7 +5,6 @@ import type { HubOpportunityRow, HubStage } from "@api/productHubRoadmap";
 
 import { listCopy as c, oldRoadmapCopy } from "../copy";
 import { hubPath } from "../hubRoutes";
-import { pickerLabeller } from "../pickerLabels";
 
 /**
  * The left panel's one list under "Roadmap" (chunk 10d). Every chat is a note until it becomes an
@@ -243,6 +242,15 @@ export const DEFAULT_FILTERS: Record<ListKind, ListFilters> = {
 const any = <T>(picked: T[], value: T | null) =>
   !picked.length || (value !== null && picked.includes(value));
 
+/**
+ * Not pursuing and Archived show only when the Stage filter picks them, as the old Roadmap hid
+ * Archived until asked (hub-fixes 12-10): with no stage picked, or after Clear, they stay out.
+ */
+export const HIDDEN_UNLESS_PICKED: HubStage[] = ["not_pursuing", "archived"];
+
+const stageShown = (picked: HubStage[], stage: HubStage | null) =>
+  picked.length ? stage !== null && picked.includes(stage) : !HIDDEN_UNLESS_PICKED.includes(stage!);
+
 export const filterRows = (rows: ListRow[], f: ListFilters): ListRow[] =>
   rows.filter(
     r =>
@@ -252,8 +260,8 @@ export const filterRows = (rows: ListRow[], f: ListFilters): ListRow[] =>
       any(f.areas, r.area) &&
       (r.kind !== "notes" || any(f.noteStates, r.noteState)) &&
       (r.kind !== "opps" ||
-        (any(f.stages, r.hubStage) &&
-          any(f.leaders, r.leader) &&
+        (stageShown(f.stages, r.hubStage) &&
+          leaderPicked(f.leaders, r.leader) &&
           any(f.months, r.plannedMonth) &&
           any(f.sizes, r.size))),
   );
@@ -276,15 +284,22 @@ export interface FilterOption {
 const distinct = (values: (string | null)[]) =>
   [...new Set(values.filter((v): v is string => !!v))].sort((a, b) => a.localeCompare(b));
 
-/** The values each filter can take, from the rows of the kind picked (and any already picked). */
+/**
+ * The values each filter can take, from the rows of the kind picked (and any already picked).
+ * Leaders are one option per name (hub-fixes 12-10): two accounts with one name ("Sandeep" #1 and
+ * #208) read as one person here, and the option's value carries both ids (`u:1,208`).
+ */
 export const filterOptions = (rows: ListRow[], f: ListFilters) => {
-  const people = new Map<string, { userId: number; name: string }>();
+  const byName = new Map<string, { ids: number[]; name: string }>();
   rows.forEach(r => {
-    if (r.leader?.startsWith("u:")) {
-      people.set(r.leader, { userId: Number(r.leader.slice(2)), name: r.leaderName ?? c.someone });
-    }
+    if (!r.leader?.startsWith("u:")) return;
+    const id = Number(r.leader.slice(2));
+    const name = r.leaderName ?? c.someone;
+    const key = name.trim().toLowerCase();
+    const p = byName.get(key) ?? { ids: [], name };
+    if (!p.ids.includes(id)) p.ids.push(id);
+    byName.set(key, p);
   });
-  const labelOf = pickerLabeller([...people.values()], p => p.name);
   return {
     types: distinct([...rows.map(r => r.type), ...f.types]),
     areas: distinct([...rows.map(r => r.area), ...f.areas]),
@@ -293,12 +308,24 @@ export const filterOptions = (rows: ListRow[], f: ListFilters) => {
     leaders: [
       { value: "none", label: c.filters.needsLeader },
       { value: "me", label: c.filters.ledByMe },
-      ...[...people]
-        .map(([value, person]) => ({ value, label: labelOf(person) }))
+      ...[...byName.values()]
+        .map(p => ({ value: `u:${[...p.ids].sort((a, b) => a - b).join(",")}`, label: p.name }))
         .sort((a, b) => a.label.localeCompare(b.label)),
     ] as FilterOption[],
   };
 };
+
+/** A picked leader option matches a row's leader: "none", "me", or any id in `u:1,208`. */
+const leaderPicked = (picked: string[], leader: string | null) =>
+  !picked.length ||
+  (leader !== null &&
+    picked.some(
+      v =>
+        v === leader ||
+        (v.startsWith("u:") &&
+          leader.startsWith("u:") &&
+          v.slice(2).split(",").includes(leader.slice(2))),
+    ));
 
 export const searchRows = (rows: ListRow[], q: string): ListRow[] => {
   const needle = q.trim().toLowerCase();

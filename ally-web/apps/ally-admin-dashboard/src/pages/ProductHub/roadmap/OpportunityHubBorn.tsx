@@ -414,7 +414,7 @@ export const OpportunityMenu: React.FC<{
       {open && (
         <ul
           role="menu"
-          className="absolute right-0 z-20 m-0 mt-1 min-w-[200px] list-none border border-solid border-border-light bg-white p-1 shadow-lg"
+          className="absolute right-0 top-full z-30 m-0 mt-1 min-w-[200px] list-none border border-solid border-border-light bg-white p-1 shadow-lg"
         >
           {items.map((it, i) =>
             it === "divider" ? (

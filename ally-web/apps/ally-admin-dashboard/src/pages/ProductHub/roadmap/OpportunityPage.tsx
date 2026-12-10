@@ -119,7 +119,7 @@ export const OpportunityView: React.FC<{ code: string }> = ({ code }) => {
       data-testid="opportunity-page"
     >
       {!o && !isError && isFetching && (
-        <p className="m-0 text-[14px] text-typography-700">{c.loading}</p>
+        <p className="m-0 text-[14px] text-typography-700">{c.loadingOpportunity}</p>
       )}
       {isError && (
         <div className="flex items-center gap-3 text-[14px]" role="alert">
@@ -261,7 +261,7 @@ const OpportunityBody: React.FC<{
               className="m-0 text-[14px] text-typography-700"
               data-testid="opportunity-old-loading"
             >
-              {c.loading}
+              {c.loadingOpportunity}
             </p>
           ) : imported ? (
             <section className={`${card} flex flex-col gap-3 px-5 py-4`}>

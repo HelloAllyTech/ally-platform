@@ -201,7 +201,8 @@ describe("the idea page's interview is one chat (chunk 10f)", () => {
     api.view.current = view();
     renderPage();
     expect(screen.getByTestId("idea-title").className).not.toMatch(/truncate/);
-    expect(screen.getByTestId("idea-meta").textContent).toBe("Note · Improvement");
+    // Hub-fixes 12-10: the header says where the note really is.
+    expect(screen.getByTestId("idea-meta").textContent).toBe("Note · Improvement · in interview");
     expect(screen.getByRole("button", { name: /Details/ }).getAttribute("aria-expanded")).toBe(
       "false",
     );

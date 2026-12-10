@@ -191,10 +191,17 @@ export const PrdBody: React.FC<{
             )}
           </div>
           {s.sections.map(k => {
-            const shown = k.evidence
+            const all = k.evidence
               .filter(e => e.counts && e.grade !== "missing")
-              .map((e, i) => ({ e, entry: entries.get(`${s.pieceKey}:${k.key}:${i}`) }))
-              .filter(x => !x.entry?.skip);
+              .map((e, i) => ({ e, entry: entries.get(`${s.pieceKey}:${k.key}:${i}`) }));
+            const kept = all.filter(x => !x.entry?.skip);
+            // Hub-fixes 12-10: a check met only by a short quote (the grader quoting a phrase of the
+            // idea's words) or by words said twice under it used to read "Nothing recorded yet."
+            // Skipping never empties a check that has evidence: its first quote shows as it is.
+            const shown =
+              kept.length || !all.length
+                ? kept
+                : all.slice(0, 1).map(x => ({ e: x.e, entry: { skip: false, sameAs: null } }));
             return (
               <div key={k.key} className="flex flex-col gap-1.5">
                 <p className="m-0 font-sans text-[14px] font-medium text-typography-900">

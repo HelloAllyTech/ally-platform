@@ -76,6 +76,10 @@ export interface HubIdeaDetail {
    * import). Absent from an older ally-be: no delete offered.
    */
   canDelete?: boolean;
+  /** Hub-fixes 12-10: the owner may close it (Not started or In interview, no Opportunity). */
+  canClose?: boolean;
+  /** The owner may reopen it (Closed, and not closed on the old Roadmap). */
+  canReopen?: boolean;
 }
 
 export interface HubIdeaEdit {
@@ -139,8 +143,11 @@ export const productHubIdeasApi = baseAPI.injectEndpoints({
       }),
       invalidatesTags: onSuccess,
     }),
-    /** Not started → In interview; Closed → Not started (reopen). */
-    hubIdeaAction: builder.mutation<HubIdea, { id: string; action: "start-interview" | "reopen" }>({
+    /** Not started → In interview; Closed → Not started (reopen); close (hub-fixes 12-10). */
+    hubIdeaAction: builder.mutation<
+      HubIdea,
+      { id: string; action: "start-interview" | "reopen" | "close" }
+    >({
       query: ({ id, action }) => ({
         url: ApiEndpoints.PRODUCT_HUB.IDEA_ACTION(id, action),
         method: HttpMethod.POST,

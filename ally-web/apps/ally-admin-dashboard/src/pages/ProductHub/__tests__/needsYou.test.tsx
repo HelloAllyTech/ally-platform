@@ -245,6 +245,16 @@ describe("NeedsYouPage", () => {
     expect(screen.queryByTestId("product-hub-held-question")).toBeNull();
   });
 
+  it("says an old link to a decision already made isn't waiting any more (hub-fixes 12-10)", () => {
+    api.data.current = page([]);
+    renderPage("/product-hub/needs-you?d=leader-OPP-0999");
+    expect(screen.getByTestId("product-hub-decision-gone").textContent).toBe(
+      "This decision isn't waiting on you any more.",
+    );
+    // A link to a decision that does wait shows no such line.
+    expect(screen.getByTestId("product-hub-all-clear")).toBeTruthy();
+  });
+
   it("lists a leader choice that waits on me with no update written (audit #1)", () => {
     api.data.current = {
       ...page([]),

@@ -275,6 +275,14 @@ const buildTable = (): RouteMetaEntry[] => {
       section: "product",
       fullBleed: true,
     },
+    // Deeper Hub pages (an Opportunity's PRD and "How it was decided"): known and edge to edge,
+    // or the shell pads them and titles the tab "Ally Admin" (hub-fixes 12-10).
+    {
+      path: `${ROUTES.PRODUCT_HUB}/:page/:section/*`,
+      title: i.productHub,
+      section: "product",
+      fullBleed: true,
+    },
     {
       path: ROUTES.WHATSAPP_BOT,
       title: en.whatsappBot.navLabel,

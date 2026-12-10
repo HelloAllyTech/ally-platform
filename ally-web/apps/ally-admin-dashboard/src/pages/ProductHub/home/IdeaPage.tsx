@@ -9,10 +9,11 @@ import {
   useDeleteHubIdeaMutation,
   useGetHubIdeaQuery,
   useGetHubIdeasQuery,
+  useHubIdeaActionMutation,
 } from "@api/productHubIdeas";
 
 import { IdeaActivity } from "../ActivityLog";
-import { homeCopy, ideaCopy as c, shortDate } from "../copy";
+import { homeCopy, ideaCopy as c, liveCopy, shortDate } from "../copy";
 import { isNotFound } from "../hubLive";
 import { hubPath } from "../hubRoutes";
 import { InterviewMeasure, ChecksRail } from "./AnswerFirst";
@@ -44,6 +45,7 @@ export const IdeaPage: React.FC = () => {
   const [details, setDetails] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleteIdea, { isLoading: deleting }] = useDeleteHubIdeaMutation();
+  const [ideaAction, { isLoading: acting }] = useHubIdeaActionMutation();
   const navigate = useNavigate();
 
   // Only the page scrolls; the composer, when there is one, stays at the bottom (chunk 10f).
@@ -101,6 +103,22 @@ export const IdeaPage: React.FC = () => {
       toast.error(hubErrorMessage(e, c.remove.failed));
     }
   };
+  const act = async (action: "close" | "reopen") => {
+    const words = action === "close" ? c.close : c.reopen;
+    try {
+      await ideaAction({ id: idea.id, action }).unwrap();
+      toast.success(words.done);
+    } catch (e) {
+      toast.error(hubErrorMessage(e, words.failed));
+    }
+  };
+  const menu = [
+    ...(data.canClose ? [{ label: c.close.menu, onSelect: () => void act("close") }] : []),
+    ...(data.canReopen ? [{ label: c.reopen.menu, onSelect: () => void act("reopen") }] : []),
+    ...(data.canDelete
+      ? [{ label: c.remove.menu, onSelect: () => setConfirmDelete(true), danger: true }]
+      : []),
+  ];
   const code = data.opportunity?.code ?? null;
   // "Note · Feature · roleplays": every chat is a note until it is an Opportunity (chunk 10f).
   const meta = [
@@ -112,7 +130,14 @@ export const IdeaPage: React.FC = () => {
         ? c.metaBecame(code)
         : idea.fromOldRoadmap && idea.state === "not_started"
           ? c.metaOldRoadmap
-          : idea.area,
+          : idea.state === "in_interview"
+            ? c.metaInInterview
+            : idea.state === "not_started"
+              ? c.metaNotStarted
+              : null,
+    code || idea.state === "closed" || (idea.fromOldRoadmap && idea.state === "not_started")
+      ? null
+      : idea.area,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -165,14 +190,10 @@ export const IdeaPage: React.FC = () => {
             </>
           )}
         </button>
-        {data.canDelete && (
+        {menu.length > 0 && (
           <div className="shrink-0" data-testid="idea-menu">
-            {/* The Opportunity page's ⋯ menu, reused: one item here. */}
-            <OpportunityMenu
-              items={[
-                { label: c.remove.menu, onSelect: () => setConfirmDelete(true), danger: true },
-              ]}
-            />
+            {/* The Opportunity page's ⋯ menu, reused: Close or Reopen, and Delete. */}
+            <OpportunityMenu items={menu} busy={acting ? liveCopy.saving : null} />
           </div>
         )}
       </section>

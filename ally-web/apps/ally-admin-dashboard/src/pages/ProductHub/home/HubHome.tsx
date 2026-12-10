@@ -12,11 +12,17 @@ import {
   useSwitchHubReadingMutation,
   useUndoHubBugMutation,
 } from "@api/productHubFrontDoor";
-import { type HubCaptureSource, type HubIdea, useGetHubIdeaQuery } from "@api/productHubIdeas";
+import {
+  type HubCaptureSource,
+  type HubIdea,
+  useGetHubIdeaQuery,
+  useGetHubIdeasQuery,
+} from "@api/productHubIdeas";
 import { collectBugReportContext } from "@pages/Roadmap/components/bugReportContext";
 
 import { homeBugCopy } from "../bugs/copy";
 import { homeCopy as c, interviewCopy } from "../copy";
+import { isNotFound } from "../hubLive";
 import { useHubSignedIn } from "../useHubSignedIn";
 import { AgentReply } from "./AgentReply";
 import { ChecksRail } from "./AnswerFirst";
@@ -71,6 +77,42 @@ const saveTurns = (userId: number | null, turns: Turn[]) => {
   }
 };
 
+/** Turns without the captured idea `id` (it was deleted: hub-fixes 12-10). */
+export const dropIdeaTurns = <T extends { result: { capture?: { idea: { id: string } } | null } }>(
+  turns: T[],
+  id: string,
+): T[] => turns.filter(t => t.result.capture?.idea.id !== id);
+
+/**
+ * An earlier capture's one-line card. Hub-fixes 12-10: the thread is kept in sessionStorage, so a
+ * card can outlive its idea (deleted on its page). When my ideas no longer list it, the card asks
+ * for it once, and a 404 drops it from the thread.
+ */
+const EarlierIdea: React.FC<{
+  idea: HubIdea;
+  suspect: boolean;
+  onGone: (id: string) => void;
+}> = ({ idea, suspect, onGone }) => {
+  const check = useGetHubIdeaQuery(idea.id, { skip: !suspect });
+  const gone = suspect && check.isError && isNotFound(check.error);
+  useEffect(() => {
+    if (gone) onGone(idea.id);
+  }, [gone, idea.id, onGone]);
+  if (gone) return null;
+  return (
+    <IdeaLink
+      idea={idea}
+      className="flex items-start gap-3 border border-border-light bg-white px-4 py-2 text-sm text-typography-900 no-underline hover:bg-[#f4f4f4]"
+    >
+      <span className="whitespace-nowrap text-xs text-typography-700">{c.earlierToday}</span>
+      <strong className="line-clamp-3 min-w-0 flex-1 break-words font-semibold" title={idea.title}>
+        {idea.title}
+      </strong>
+      <span className="text-primary-500">{c.open}</span>
+    </IdeaLink>
+  );
+};
+
 /** While the latest idea's interview is live, the composer replies to it. */
 const LIVE = ["question", "working", "waiting", "passed"];
 
@@ -113,6 +155,14 @@ export const HubHome: React.FC = () => {
   const latestIdea = latest?.result.capture?.idea;
   // The idea's Opportunity, once it is one: the chat here ends with it too (audit 12-10 #6).
   const latestRead = useGetHubIdeaQuery(latestIdea?.id ?? "", { skip: !latestIdea });
+  // Hub-fixes 12-10: a card whose idea was deleted leaves the thread (kept in sessionStorage).
+  const mine = useGetHubIdeasQuery(null);
+  const listed = mine.data ? new Set(mine.data.map(i => i.id)) : null;
+  const dropIdea = React.useCallback((id: string) => setTurns(prev => dropIdeaTurns(prev, id)), []);
+  const latestGone = !!latestIdea && latestRead.isError && isNotFound(latestRead.error);
+  useEffect(() => {
+    if (latestGone && latestIdea) dropIdea(latestIdea.id);
+  }, [latestGone, latestIdea, dropIdea]);
   const opportunityCode = latestRead.data ? (latestRead.data.opportunity?.code ?? null) : undefined;
   const reply = useInterviewReply(latestIdea?.id ?? "", opportunityCode, !latestIdea);
   const replying = !fresh && !!reply.status && LIVE.includes(reply.status.kind);
@@ -345,21 +395,11 @@ export const HubHome: React.FC = () => {
                 {earlier.map(turn => (
                   <li key={turn.result.decisionId}>
                     {turn.result.capture ? (
-                      <IdeaLink
+                      <EarlierIdea
                         idea={turn.result.capture.idea}
-                        className="flex items-start gap-3 border border-border-light bg-white px-4 py-2 text-sm text-typography-900 no-underline hover:bg-[#f4f4f4]"
-                      >
-                        <span className="whitespace-nowrap text-xs text-typography-700">
-                          {c.earlierToday}
-                        </span>
-                        <strong
-                          className="line-clamp-3 min-w-0 flex-1 break-words font-semibold"
-                          title={turn.result.capture.idea.title}
-                        >
-                          {turn.result.capture.idea.title}
-                        </strong>
-                        <span className="text-primary-500">{c.open}</span>
-                      </IdeaLink>
+                        suspect={!!listed && !listed.has(turn.result.capture.idea.id)}
+                        onGone={dropIdea}
+                      />
                     ) : (
                       <div className="flex items-start gap-3 border border-border-light bg-white px-4 py-2 text-sm text-typography-900">
                         <span className="whitespace-nowrap text-xs text-typography-700">

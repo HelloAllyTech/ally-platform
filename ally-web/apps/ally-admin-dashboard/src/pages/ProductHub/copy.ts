@@ -725,6 +725,20 @@ export const ideaCopy = {
   /** Chunk 10f: the header's one line under the title, e.g. "Note · Feature · roleplays". */
   note: "Note",
   metaClosed: "closed",
+  /** Hub-fixes 12-10: the header says where it really is, not only "Note". */
+  metaNotStarted: "not started",
+  metaInInterview: "in interview",
+  /** Hub-fixes 12-10: the owner closes or reopens it from the ⋯ beside Details. */
+  close: {
+    menu: "Close note",
+    done: "Note closed. Anything waiting on it was withdrawn.",
+    failed: "Couldn't close this note.",
+  },
+  reopen: {
+    menu: "Reopen note",
+    done: "Note reopened.",
+    failed: "Couldn't reopen this note.",
+  },
   metaBecame: (code: string) => `became ${code}`,
   metaOldRoadmap: "from the old Roadmap",
   back: "All ideas",
@@ -1074,7 +1088,10 @@ export const interviewCopy = {
   /** Chunk 10f: every note opens as its chat, in every state. */
   lookedUpFirst: "Looked it up first",
   fromOldRoadmapLine: (code: string, when: string, who: string | null) =>
-    `From the old Roadmap · ${code} · raised ${when}${who ? ` by ${who}` : ""}`,
+    // Hub-fixes 12-10: "raised" only with a name; without one, just the date.
+    who
+      ? `From the old Roadmap · ${code} · raised ${when} by ${who}`
+      : `From the old Roadmap · ${code} · ${when}`,
   nobodyYet: (old: boolean) =>
     old
       ? "This came over from the old Roadmap and nobody has looked into it yet."
@@ -1287,6 +1304,8 @@ export const needsYouCopy = {
 export const roadmapCopy = {
   title: "Roadmap",
   loading: "Loading the Roadmap…",
+  /** The Opportunity page while it loads (hub-fixes 12-10: it used to say "the Roadmap"). */
+  loadingOpportunity: "Loading the Opportunity…",
   failed: "The Roadmap didn't load.",
   retry: "Try again",
   oldRoadmap: "Open the old Roadmap",

@@ -13,7 +13,10 @@ import { IdeaPage } from "../home/IdeaPage";
  */
 const api = vi.hoisted(() => ({
   canDelete: { current: true as boolean | undefined },
+  canClose: { current: undefined as boolean | undefined },
+  state: { current: "not_started" },
   remove: vi.fn(),
+  act: vi.fn(),
 }));
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock("sonner", () => ({ toast }));
@@ -25,6 +28,7 @@ vi.mock("@api/productHub", () => ({
 vi.mock("@api/productHubIdeas", () => ({
   useGetHubIdeasQuery: () => ({ data: [] }),
   useDeleteHubIdeaMutation: () => [api.remove, { isLoading: false }],
+  useHubIdeaActionMutation: () => [api.act, { isLoading: false }],
   useGetHubIdeaQuery: () => ({
     data: {
       idea: {
@@ -32,13 +36,14 @@ vi.mock("@api/productHubIdeas", () => ({
         title: "Quiz export",
         type: null,
         area: null,
-        state: "not_started",
+        state: api.state.current,
         createdAt: "2026-12-01T00:00:00Z",
       },
       links: [],
       similar: [],
       opportunity: null,
       canDelete: api.canDelete.current,
+      canClose: api.canClose.current,
     },
     isLoading: false,
     isError: false,
@@ -80,9 +85,43 @@ const openDialog = () => {
 
 beforeEach(() => {
   api.canDelete.current = true;
+  api.canClose.current = undefined;
+  api.state.current = "not_started";
   api.remove.mockReset();
+  api.act.mockReset();
   toast.success.mockReset();
   toast.error.mockReset();
+});
+
+describe("closing a note in interview (hub-fixes 12-10)", () => {
+  it("offers Close note when ally-be allows it, and says where the note really is", async () => {
+    api.state.current = "in_interview";
+    api.canClose.current = true;
+    api.act.mockReturnValue({ unwrap: () => Promise.resolve({}) });
+    renderPage();
+    expect(screen.getByTestId("idea-meta").textContent).toBe("Note · in interview");
+    openMenu();
+    fireEvent.click(screen.getByRole("menuitem", { name: "Close note" }));
+    expect(api.act).toHaveBeenCalledWith({ id: "i-1", action: "close" });
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith(
+        "Note closed. Anything waiting on it was withdrawn.",
+      ),
+    );
+  });
+
+  it("shows ally-be's reason when closing is refused", async () => {
+    api.canClose.current = true;
+    api.act.mockReturnValue({
+      unwrap: () => Promise.reject({ data: { message: "This idea is an Opportunity now." } }),
+    });
+    renderPage();
+    openMenu();
+    fireEvent.click(screen.getByRole("menuitem", { name: "Close note" }));
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith("This idea is an Opportunity now."),
+    );
+  });
 });
 
 describe("deleting a note (chunk 10i)", () => {

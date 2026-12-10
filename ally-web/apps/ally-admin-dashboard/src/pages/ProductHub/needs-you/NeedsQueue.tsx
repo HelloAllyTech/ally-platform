@@ -12,8 +12,8 @@ import {
   useReadHubUpdatesMutation,
 } from "@api/productHubNeedsYou";
 
-import { hubCopy, needsYouCopy as nc } from "../copy";
-import { hubWatch } from "../hubLive";
+import { hubCopy, liveCopy, needsYouCopy as nc } from "../copy";
+import { HubQueryState, hubWatch } from "../hubLive";
 import { hubPath, hubTabFor } from "../hubRoutes";
 import { initialsOf } from "../useHubSignedIn";
 
@@ -152,7 +152,10 @@ const updateRow = (u: HubUpdate, openId: string | null, decision = false): Row =
  * I can answer; decisions are Opportunities whose leader I choose; updates are what moved.
  */
 export const NeedsQueue: React.FC<{ onNavigate?: () => void }> = ({ onNavigate }) => {
-  const { data } = useGetHubNeedsYouQuery(undefined, hubWatch(false));
+  const query = useGetHubNeedsYouQuery(undefined, hubWatch(false));
+  const { data } = query;
+  // Hub-fixes 12-10: a failed read says so (with Retry), never "Nothing is waiting on you".
+  const loaded = data !== undefined;
   const [params] = useSearchParams();
   const { pathname } = useLocation();
   const [tab, setTab] = useState<Tab>("all");
@@ -216,13 +219,17 @@ export const NeedsQueue: React.FC<{ onNavigate?: () => void }> = ({ onNavigate }
                 : "text-typography-700"
             }`}
           >
-            {p.needsTabs[t]} <span className="text-xs text-[#6f6f6f]">{n(t)}</span>
+            {p.needsTabs[t]} {loaded && <span className="text-xs text-[#6f6f6f]">{n(t)}</span>}
           </button>
         ))}
       </div>
       <ul className="relative m-0 min-h-0 flex-1 list-none overflow-y-auto p-0 py-1">
         {shown.length === 0 && (
-          <li className="px-[18px] py-3 text-[13px] text-typography-700">{p.needsNone[tab]}</li>
+          <li className="px-[18px] py-3 text-[13px] text-typography-700">
+            <HubQueryState query={query} failed={liveCopy.needsYouFailed}>
+              {p.needsNone[tab]}
+            </HubQueryState>
+          </li>
         )}
         {shown.map(r => (
           <li key={`${r.kind}-${r.id}`}>

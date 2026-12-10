@@ -176,7 +176,7 @@ export const HubHeader: React.FC<{ needsYouCount?: number; onMenu?: () => void }
       )}
       <span className="hidden shrink-0 text-[14px] font-semibold md:inline">{c.nav}</span>
       <span
-        className="min-w-0 truncate text-[14px] md:hidden"
+        className="line-clamp-2 min-w-0 flex-1 whitespace-normal break-words text-[14px] leading-[18px] md:hidden"
         data-testid="hub-phone-title"
         title={idea?.idea.title ?? phoneTitle(pathname)}
       >

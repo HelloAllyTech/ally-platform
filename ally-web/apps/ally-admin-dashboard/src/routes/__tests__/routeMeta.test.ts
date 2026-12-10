@@ -79,6 +79,17 @@ describe("resolveRouteMeta", () => {
     expect(meta.fullBleed).toBe(true);
   });
 
+  it.each([
+    `${ROUTES.PRODUCT_HUB}/roadmap/OPP-0999`,
+    `${ROUTES.PRODUCT_HUB}/roadmap/OPP-0999/prd`,
+    `${ROUTES.PRODUCT_HUB}/roadmap/OPP-0999/documents/problem_evidence`,
+  ])("draws the Product Hub page %s edge to edge, titled Product Hub", path => {
+    const meta = resolveRouteMeta(path);
+    expect(meta.known).toBe(true);
+    expect(meta.fullBleed).toBe(true);
+    expect(meta.title).toBe("Product Hub");
+  });
+
   it("reports an unknown URL as not known, with a 404 title", () => {
     const meta = resolveRouteMeta("/nope/never");
     expect(meta.known).toBe(false);
