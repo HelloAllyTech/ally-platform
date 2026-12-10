@@ -9,6 +9,7 @@ import {
   AgentBuilderChainError,
   AgentBuilderChainInput,
   AgentBuilderChainService,
+  AGENT_BUILDER_CHAIN_REVIEW_CALLS,
   estimateAgentBuilderChainCalls,
 } from '../agent-builder-chain.service';
 import { AutofillService } from '../autofill.service';
@@ -124,6 +125,9 @@ const CTX = {
   usageMetadata: { courseCopilotSessionId: 'session-1', jobId: 'job-1' },
 };
 
+/** A role instruction that passes its check: long enough, ends on a sentence. */
+const COMPLETE_ROLE_INSTRUCTION = `You are a client. ${'You speak slowly and keep your eyes down. '.repeat(10).trim()}`;
+
 describe('AgentBuilderChainService', () => {
   let log: string[];
   let attempts: Map<string, number>;
@@ -238,8 +242,9 @@ describe('AgentBuilderChainService', () => {
       }
       // The caller named the languages, so the brief is not asked.
       expect(callsFor(AgentBuilderField.SPOKEN_LANGUAGES)).toHaveLength(0);
+      // The estimate also counts the reviewers, which are not field calls.
       expect(scenarioService.generateAgentBuilderField).toHaveBeenCalledTimes(
-        estimateAgentBuilderChainCalls(2),
+        estimateAgentBuilderChainCalls(2) - AGENT_BUILDER_CHAIN_REVIEW_CALLS,
       );
     });
 
@@ -801,13 +806,201 @@ describe('AgentBuilderChainService', () => {
     });
   });
 
+  describe('assessment and review (Roleplay Pilot phases 2 and 3)', () => {
+    const ASSESSMENT = {
+      behaviours: [
+        {
+          id: 'b1',
+          name: 'Reflects the feeling',
+          category: 'SHOULD_DO',
+          score: 10,
+          moment: 'Admits the shame',
+          created: false,
+        },
+      ],
+      events: [{ id: 'e1', name: 'Risk disclosed', reason: 'moment 2' }],
+      linkedToCompetency: false,
+    };
+
+    it('scores the roleplay from the Assessment Designer, maps its events and sets the timer', async () => {
+      overrides[AgentBuilderField.ASSESSMENT] = () => ASSESSMENT;
+      const mapEventsToScenario = jest.fn().mockResolvedValue(undefined);
+      (scenarioService as any).mapEventsToScenario = mapEventsToScenario;
+
+      await service.buildScenarioFromBrief(
+        baseInput({ lengthMinutes: 15, moments: ['Admits the shame'] }),
+        CTX,
+      );
+
+      const [assessmentDto, options] = callsFor(
+        AgentBuilderField.ASSESSMENT,
+      )[0];
+      expect(assessmentDto.competencyId).toBe(baseInput().competencyId);
+      expect(options).toMatchObject({ mayChangeSharedCompetency: false });
+      expect(savedDto().behaviorInstructions).toEqual([
+        { category: 'SHOULD_DO', score: 10, behaviors: ['b1'] },
+      ]);
+      expect(savedDto().timerMode).toBe(true);
+      expect(savedDto().maxTimeValue).toBe('00:18:00');
+      expect(mapEventsToScenario).toHaveBeenCalledWith(
+        expect.objectContaining({
+          scenarioId: 777,
+          events: [expect.objectContaining({ id: 'e1', score: 0 })],
+        }),
+      );
+    });
+
+    it('rewrites the fields the reviewers name once, adds trigger warnings, and returns what still blocks', async () => {
+      const blocking = {
+        reviewer: 'safety',
+        severity: 'blocking',
+        field: 'role_instruction',
+        problem: 'Names a dose',
+      };
+      const selfHarm = {
+        id: '44444444-4444-4444-8444-444444444444',
+        name: 'Self-harm',
+      };
+      const review = jest
+        .fn()
+        .mockResolvedValueOnce({
+          problems: [
+            blocking,
+            {
+              reviewer: 'consistency',
+              severity: 'warning',
+              field: 'backstory',
+              problem: 'Wrong town',
+              fix: 'Use Pune',
+            },
+          ],
+          triggerWarnings: [selfHarm],
+          incomplete: false,
+        })
+        .mockResolvedValueOnce({
+          problems: [blocking],
+          triggerWarnings: [selfHarm],
+          incomplete: false,
+        });
+      service = new AgentBuilderChainService(
+        scenarioService as unknown as ScenarioService,
+        scenarioSharedService as any,
+        moduleRef as any,
+        { review } as any,
+      );
+
+      const result = await service.buildScenarioFromBrief(
+        baseInput({ moments: ['Admits the shame'] }),
+        CTX,
+      );
+
+      expect(review).toHaveBeenCalledTimes(2);
+      expect(review.mock.calls[0][0]).toMatchObject({
+        consistency: true,
+        plan: { moments: ['Admits the shame'] },
+      });
+      const backstory = callsFor(AgentBuilderField.BACKSTORY);
+      expect(backstory).toHaveLength(2);
+      expect(backstory[1][0].reviewNotes).toEqual([
+        'Wrong town (fix: Use Pune)',
+      ]);
+      expect(callsFor(AgentBuilderField.ROLE_INSTRUCTION)).toHaveLength(2);
+      expect(savedDto().triggerWarningIds).toContain(selfHarm.id);
+      expect(result.safetyBlocking).toEqual([
+        'Safety — role instruction: Names a dose',
+      ]);
+      expect(result.checks).toEqual(
+        expect.arrayContaining([
+          'review: trigger warnings added: Self-harm',
+          'review: rewrote role instruction, backstory',
+          'blocks publishing: Safety — role instruction: Names a dose',
+        ]),
+      );
+    });
+
+    it('rewrites the opening dialogues in every language when a reviewer names them', async () => {
+      const review = jest
+        .fn()
+        .mockResolvedValueOnce({
+          problems: [
+            {
+              reviewer: 'consistency',
+              severity: 'warning',
+              field: 'opening_statements',
+              problem: 'Says bottles, the backstory says a tin',
+            },
+          ],
+          triggerWarnings: [],
+          incomplete: false,
+        })
+        .mockResolvedValueOnce({
+          problems: [],
+          triggerWarnings: [],
+          incomplete: false,
+        });
+      service = new AgentBuilderChainService(
+        scenarioService as unknown as ScenarioService,
+        scenarioSharedService as any,
+        moduleRef as any,
+        { review } as any,
+      );
+      overrides[AgentBuilderField.OPENING_STATEMENTS] = (dto) =>
+        dto.reviewNotes
+          ? `Rewritten (${dto.languageId})`
+          : `Hello (${dto.languageId})`;
+
+      const result = await service.buildScenarioFromBrief(
+        baseInput({ moments: ['Admits the shame'] }),
+        CTX,
+      );
+
+      const rewrites = callsFor(AgentBuilderField.OPENING_STATEMENTS).filter(
+        ([dto]) => dto.reviewNotes,
+      );
+      expect(rewrites.map(([dto]) => dto.languageId).sort()).toEqual([
+        '1',
+        '2',
+      ]);
+      expect(rewrites[0][0].reviewNotes).toEqual([
+        'Says bottles, the backstory says a tin',
+      ]);
+      expect(savedDto().openingStatements).toEqual(['Rewritten (1)']);
+      expect(savedDto().translationOpeningStatements).toEqual({
+        '2': ['Rewritten (2)'],
+      });
+      expect(result.checks).toEqual(
+        expect.arrayContaining(['review: rewrote opening statements']),
+      );
+    });
+
+    it('saves the roleplay as built when the review cannot run', async () => {
+      service = new AgentBuilderChainService(
+        scenarioService as unknown as ScenarioService,
+        scenarioSharedService as any,
+        moduleRef as any,
+        { review: jest.fn().mockRejectedValue(new Error('down')) } as any,
+      );
+
+      const result = await service.buildScenarioFromBrief(baseInput(), CTX);
+
+      expect(result.scenarioId).toBe(777);
+      expect(result.safetyBlocking).toBeUndefined();
+      expect(result.checks).toEqual(
+        expect.arrayContaining([
+          'check: the consistency and safety review could not run (down)',
+        ]),
+      );
+    });
+  });
+
   describe('estimateCalls', () => {
     it.each([
-      [0, 12], // spoken_languages + one language
-      [1, 11],
-      [2, 14],
-      [4, 20],
-      [6, 20], // capped at four languages
+      // + the Assessment Designer and the two reviewers' first round
+      [0, 15], // spoken_languages + one language
+      [1, 14],
+      [2, 17],
+      [4, 23],
+      [6, 23], // capped at four languages
     ])('%i languages → %i calls', (languages, calls) => {
       expect(service.estimateCalls(languages)).toBe(calls);
     });
@@ -827,7 +1020,7 @@ describe('ScenarioService.generateAgentBuilderField usage metadata', () => {
 
   beforeEach(() => {
     complete = jest.fn().mockResolvedValue({
-      text: 'You are a client.',
+      text: COMPLETE_ROLE_INSTRUCTION,
       provider: 'openai',
       model: 'gpt-5-mini',
       source: 'tier',
@@ -843,6 +1036,7 @@ describe('ScenarioService.generateAgentBuilderField usage metadata', () => {
     );
     scenarioService = Object.create(ScenarioService.prototype);
     (scenarioService as any).autofillService = autofill;
+    (scenarioService as any).logger = { warn: jest.fn() };
   });
 
   it('records the wizard call exactly as before when no options are given', async () => {
@@ -855,7 +1049,8 @@ describe('ScenarioService.generateAgentBuilderField usage metadata', () => {
 
     expect(result).toEqual({
       field: AgentBuilderField.ROLE_INSTRUCTION,
-      value: 'You are a client.',
+      value: COMPLETE_ROLE_INSTRUCTION,
+      check: { complete: true, problems: [], repaired: false },
     });
     // Same six arguments the controller path always sent.
     expect(spy.mock.calls[0]).toHaveLength(6);
@@ -864,7 +1059,10 @@ describe('ScenarioService.generateAgentBuilderField usage metadata', () => {
         taskId: 'autofill-agent-field',
         task: LlmTask.AUTOFILL_AGENT_FIELD,
         promptCode: 'agent_builder_role_instruction',
-        prompt: 'Brief: A tired nurse.',
+        // The brief, then the field's length note (Roleplay Pilot phase 1).
+        prompt: expect.stringMatching(
+          /^Brief: A tired nurse\.\n\nLength: at most 1500 characters/,
+        ),
       }),
     );
     expect(complete.mock.calls[0][0].usageMetadata).toBeUndefined();

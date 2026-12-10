@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 
 import { GoodBotsWordmark } from "@components/brand";
 import { Button } from "@components/button";
@@ -27,6 +27,7 @@ export const LandingStart: React.FC<{
 }> = ({ onChoose, onLogIn }) => {
   const H = LANDING.hero;
   const G = LANDING.gallery;
+  const [example, setExample] = useState(0);
   return (
     <div className="ally-v2 ally-gb ally-flow ally-landing" data-testid="assistants-landing">
       <header className="ally-flow__top ally-landing__top">
@@ -35,7 +36,7 @@ export const LandingStart: React.FC<{
           variant={ButtonVariant.SECONDARY}
           size="sm"
           type="button"
-          className="ml-auto"
+          className="ml-auto ally-landing__login"
           data-testid="landing-login"
           onClick={onLogIn}
         >
@@ -47,10 +48,22 @@ export const LandingStart: React.FC<{
         <section className="ally-landing__hero" data-testid="landing-hero">
           <div className="ally-landing__pitch">
             <p className="ally-flow__eyebrow">{H.eyebrow}</p>
-            <h1 className="ally-landing__title">{H.title}</h1>
+            <h1 className="ally-landing__title" data-testid="landing-headline">
+              {LANDING.examples.chats.map((chat, i) => (
+                <span
+                  key={chat.name}
+                  className="ally-landing__headline"
+                  data-active={i === example}
+                  aria-hidden={i !== example}
+                >
+                  {H.headline.lead} <span className="ally-landing__does">{chat.does}</span>{" "}
+                  {H.headline.tail}
+                </span>
+              ))}
+            </h1>
           </div>
           <div className="ally-landing__show">
-            <ExampleChats />
+            <ExampleChats onIndexChange={setExample} onChoose={onChoose} />
             <ul className="ally-landing__features" data-testid="landing-features">
               {H.features.map(feature => (
                 <li

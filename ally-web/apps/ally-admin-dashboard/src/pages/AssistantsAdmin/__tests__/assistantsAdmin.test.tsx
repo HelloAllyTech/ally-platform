@@ -104,6 +104,7 @@ describe("AssistantsAdmin", () => {
       "Defaults & library",
       "Support",
       "Launch & data",
+      "Design system",
     ]);
   });
 

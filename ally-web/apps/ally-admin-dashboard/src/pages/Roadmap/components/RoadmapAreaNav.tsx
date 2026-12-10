@@ -131,7 +131,9 @@ export const MoreSheetContent: React.FC<{ role: RoadmapRole; onNavigate: () => v
     ...(hasFeature(features, FeatureToggleKey.PRODUCT_HUB)
       ? []
       : [{ key: "interviews", to: ROUTES.USER_INTERVIEWS, label: en.nav.items.userInterviews }]),
-    ...(hasFeature(features, FeatureToggleKey.PRODUCT_MANUAL)
+    // The Product Manual is in the Hub instead for a Product Hub holder (chunk 10j).
+    ...(hasFeature(features, FeatureToggleKey.PRODUCT_MANUAL) &&
+    !hasFeature(features, FeatureToggleKey.PRODUCT_HUB)
       ? [{ key: "manual", to: ROUTES.ROADMAP_MANUAL, label: en.productManual.tab }]
       : []),
     { key: "strategy", to: ROUTES.ROADMAP_STRATEGY, label: strategyCopy.tabLabel },

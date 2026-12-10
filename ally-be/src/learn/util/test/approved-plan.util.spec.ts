@@ -2,6 +2,7 @@ import {
   approvedOpeningLine,
   PLAN_MOMENTS_HEADING,
   PLAN_TEMPTATIONS_HEADING,
+  shortenAtSentence,
   withPlanMoments,
 } from '../approved-plan.util';
 
@@ -43,6 +44,30 @@ describe('approved plan', () => {
       expect(section.split('\n- ')).toHaveLength(1 + 4 + 3 - 1 + 1);
     });
 
+    it('lets the generated part give way before a moment is cut short', () => {
+      const body = 'Who he is and how he talks. '.repeat(40).trim();
+      const moment = (n: number) =>
+        `He says the pesticide is in the shed behind the house, moment number ${n}, and looks away.`;
+      const moments = [1, 2, 3, 4, 5, 6].map(moment);
+      const out = withPlanMoments(body, moments, []);
+      expect(out.length).toBeLessThanOrEqual(1500);
+      moments.forEach((m) => expect(out).toContain(`- ${m}`));
+      expect(out).not.toContain('…');
+    });
+
+    it('drops a trainer note that has brackets of its own', () => {
+      const body = 'Who he is and how he talks. '.repeat(45).trim();
+      const moment =
+        '"Maybe I can manage." (bring it in once you are "Ready to end"; it calls for follow-up (what will be done, by whom and when).)';
+      const out = withPlanMoments(
+        body,
+        [1, 2, 3, 4, 5].map((n) => `${moment} ${n}`.replace(` ${n}`, '')),
+        [],
+      );
+      expect(out).toContain('- "Maybe I can manage."');
+      expect(out).not.toContain('by whom');
+    });
+
     it('drops a trainer note after a dash, and keeps a dash in what the character says', () => {
       const body = 'Who she is and how she talks. '.repeat(45).trim();
       const out = withPlanMoments(
@@ -75,10 +100,44 @@ describe('approved plan', () => {
     });
   });
 
+  describe('shortenAtSentence', () => {
+    it('never leaves a quote open', () => {
+      const text =
+        'He is tired. He talks slowly. If asked about means say: "I have pesticide at home. It is in the shed." He looks away.';
+      const out = shortenAtSentence(text, 80);
+      expect(out).toBe('He is tired. He talks slowly.');
+    });
+
+    it('cuts after a sentence that ends inside a closed quote', () => {
+      const text =
+        'He says: "I am fine." Then he stops talking for a long while and looks down.';
+      expect(shortenAtSentence(text, 40)).toBe('He says: "I am fine."');
+    });
+  });
+
   describe('approvedOpeningLine', () => {
     it('is one line without wrapping quotes', () => {
       expect(approvedOpeningLine('  "I don\'t know\n why I called."  ')).toBe(
         "I don't know why I called.",
+      );
+    });
+
+    it('keeps the quotes of a line that quotes only part of itself', () => {
+      const line = 'He looks down. "I don\'t know why I\'m here."';
+      expect(approvedOpeningLine(line)).toBe(line);
+      expect(
+        approvedOpeningLine(
+          '"Sometimes," he says, "I think it would be easier."',
+        ),
+      ).toBe('"Sometimes," he says, "I think it would be easier."');
+    });
+
+    it('closes a quote the line opened and never closed', () => {
+      expect(approvedOpeningLine('He sighs. "It is all too much')).toBe(
+        'He sighs. "It is all too much"',
+      );
+      expect(approvedOpeningLine('He sighs. “It is all too much')).toBe(
+        'He sighs. “It is all too much”',
       );
     });
   });

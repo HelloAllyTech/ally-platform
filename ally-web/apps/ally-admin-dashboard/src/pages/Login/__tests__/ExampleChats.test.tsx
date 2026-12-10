@@ -1,9 +1,10 @@
 import React from "react";
 
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { ExampleChats } from "../ExampleChats";
+import { STATIC_TILES } from "../../Onboarding/flow/staticTiles";
 import { LANDING } from "../heroCopy";
 
 const chats = LANDING.examples.chats;
@@ -20,6 +21,36 @@ describe("ExampleChats", () => {
       expect(c.name).not.toMatch(/your good bot/i);
       expect(c.messages.length).toBeGreaterThanOrEqual(2);
     }
+  });
+
+  it("is global: many languages, each non-English chat glossed in English, no one country", () => {
+    expect(chats.length).toBeGreaterThanOrEqual(8);
+    const languages = new Set(chats.map(c => c.language));
+    expect(languages.size).toBeGreaterThanOrEqual(4);
+    for (const c of chats) {
+      if (c.language !== "English") expect("gloss" in c && c.gloss.length > 20).toBe(true);
+    }
+    const text = JSON.stringify(chats);
+    expect(text).not.toMatch(/Tele-MANAS|14416|₹/);
+  });
+
+  it("shows the language and, for a non-English chat, what it is about", () => {
+    render(<ExampleChats />);
+    expect(screen.queryByTestId("landing-example-gloss")).toBeNull();
+    const hindi = chats.findIndex(c => c.language === "हिन्दी");
+    fireEvent.click(screen.getByTestId(`landing-example-dot-${hindi}`));
+    expect(screen.getByTestId("landing-example-gloss")).toHaveTextContent(/Hindi/);
+    expect(slides()[hindi]).toHaveTextContent("हिन्दी");
+  });
+
+  it("every example is one of the templates on the page, and its button starts that template", () => {
+    const ids = new Set(STATIC_TILES.map(t => t.id));
+    for (const c of chats) expect(ids.has(c.template)).toBe(true);
+    const onChoose = vi.fn();
+    render(<ExampleChats onChoose={onChoose} />);
+    fireEvent.click(screen.getByTestId("landing-example-dot-2"));
+    fireEvent.click(screen.getByTestId("landing-example-use"));
+    expect(onChoose).toHaveBeenCalledWith(chats[2].template);
   });
 
   it("puts every example on a track, the first in view", () => {

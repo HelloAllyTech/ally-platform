@@ -4,6 +4,7 @@ import { SessionEvents } from '../entity/session-events.entity';
 import { SessionEventTranslationsRepository } from '../repository/session-event-translation.repository';
 import { SessionEventRepository } from '../repository/session-event.repository';
 import { In } from 'typeorm';
+import { SessionEventVisibilityType } from '../enum/session-event-visibility-type.enum';
 
 @Injectable()
 export class SessionEventSharedService {
@@ -97,6 +98,19 @@ export class SessionEventSharedService {
       checklistVisibilityStatus: event.scenarioEvents_checklistVisibilityStatus,
       detectionConfig: event.scenarioEvents_detectionConfig,
     }));
+  }
+
+  /**
+   * The event library a roleplay can be mapped to (active events, by name), for the roleplay
+   * agent's Assessment Designer to pick from. Capped: the designer reads it in its prompt.
+   */
+  async listForAssessmentDesign(limit = 80): Promise<SessionEvents[]> {
+    return this.sessionEventRepository.find({
+      where: { visibilityType: SessionEventVisibilityType.ACTIVE },
+      select: ['id', 'name', 'description'],
+      order: { name: 'ASC' },
+      take: limit,
+    });
   }
 
   async findByIds(ids: string[]): Promise<SessionEvents[]> {

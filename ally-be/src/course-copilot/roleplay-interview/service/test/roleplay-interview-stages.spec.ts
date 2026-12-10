@@ -223,7 +223,7 @@ describe('practice gate and stage-matched cards', () => {
     });
     expect(atClient.stage.id).toBe('client');
     expect(fieldStageRefusal(atClient, 'languageIds')).toMatch(
-      /languageIds belongs to "Mode, difficulty and length"/,
+      /languageIds belongs to "Mode, difficulty, duration and languages"/,
     );
     expect(fieldStageRefusal(atClient, 'characterId')).toBeNull();
     // Mode now comes after the character (Ankita's order).

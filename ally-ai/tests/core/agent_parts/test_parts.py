@@ -285,26 +285,167 @@ async def test_researcher_budget_and_web_unavailable():
         submit=SUBMIT,
         web_searches=3,
     )
-    assert out.status == "unavailable" and "Anthropic" in out.error
+    assert out.status == "unavailable" and "Gemini" in out.error
+
+
+# ------------------------------------------- web: Gemini grounded on Google Search
+
+GROUNDING = {
+    "grounding_chunks": [
+        {"web": {"uri": "https://vendor.example/hindi", "title": "vendor.example"}},
+    ],
+    "grounding_supports": [
+        {
+            "segment": {"text": "Vendor sells Hindi voice agents."},
+            "grounding_chunk_indices": [0],
+        }
+    ],
+    "web_search_queries": ["hindi voice agent vendor"],
+}
+
+
+def fake_search(monkeypatch, meta=GROUNDING, error=None):
+    calls: List[Dict[str, Any]] = []
+
+    async def search(model, system, user, max_tokens):
+        calls.append({"model": model, "user": user})
+        if error:
+            raise error
+        return researcher_mod.GroundedAnswer(
+            text="Vendor sells Hindi voice agents.",
+            metadata=meta,
+            input_tokens=1000,
+            output_tokens=100,
+        )
+
+    monkeypatch.setattr(researcher_mod, "grounded_search", search)
+    return calls
 
 
 @pytest.mark.asyncio
-async def test_researcher_web_reserves_searches():
-    claude = chat(
-        "claude-sonnet-4-5", script=[tool_call("submit_evidence", {"evidence": []})]
+async def test_web_research_reads_grounded_pages_and_charges_the_fee(monkeypatch):
+    calls = fake_search(monkeypatch)
+    gemini = chat(
+        "gemini-2.5-flash",
+        script=[
+            tool_call(
+                "submit_evidence",
+                {"evidence": [{"source": "https://vendor.example/hindi"}]},
+            )
+        ],
     )
-    g = guard({"claude-sonnet-4-5": claude}, cap=1.0)
+    g = guard({"gemini-2.5-flash": gemini}, cap=1.0)
     out = await research(
         guard=g,
         role_name="web",
-        role=role("claude-sonnet-4-5"),
+        role=role("gemini-2.5-flash"),
+        brief=ResearchBrief(["Who sells Hindi voice agents?", "At what price?"]),
+        tools=[READ],
+        call_tool=None,
+        submit=SUBMIT,
+        web_searches=3,
+    )
+    assert out.status == "ok"
+    # One grounded answer per question, never more than the cap.
+    assert [c["model"] for c in calls] == ["gemini-2.5-flash"] * 2
+    assert out.web_results == [
+        {
+            "url": "https://vendor.example/hindi",
+            "title": "vendor.example",
+            "text": "Vendor sells Hindi voice agents.",
+        }
+    ]
+    # The loop read the pages, and had no tools but the submit tool.
+    seen = str(gemini.seen[0][-1].content)
+    assert "<web_results>" in seen and "https://vendor.example/hindi" in seen
+    # Two fees ($0.035 each on Gemini 2.x) plus every call's tokens.
+    assert out.cost_usd >= 2 * researcher_mod.GROUNDED_REQUEST_USD
+    assert g.spent_usd == pytest.approx(out.cost_usd, abs=1e-3)
+
+
+@pytest.mark.asyncio
+async def test_web_research_caps_the_searches(monkeypatch):
+    calls = fake_search(monkeypatch)
+    gemini = chat(
+        "gemini-2.5-flash", script=[tool_call("submit_evidence", {"evidence": []})]
+    )
+    await research(
+        guard=guard({"gemini-2.5-flash": gemini}),
+        role_name="web",
+        role=role("gemini-2.5-flash"),
+        brief=ResearchBrief([f"q{i}" for i in range(6)]),
+        tools=[],
+        call_tool=None,
+        submit=SUBMIT,
+        web_searches=3,
+    )
+    assert len(calls) == 3
+    # The questions past the cap are folded into the last search.
+    assert "q5" in calls[-1]["user"]
+
+
+@pytest.mark.asyncio
+async def test_a_failed_search_charges_nothing(monkeypatch):
+    fake_search(monkeypatch, error=RuntimeError("429 quota"))
+    gemini = chat(
+        "gemini-2.5-flash", script=[tool_call("submit_evidence", {"evidence": []})]
+    )
+    g = guard({"gemini-2.5-flash": gemini})
+    out = await research(
+        guard=g,
+        role_name="web",
+        role=role("gemini-2.5-flash"),
         brief=ResearchBrief(["q"]),
         tools=[],
         call_tool=None,
         submit=SUBMIT,
-        web_searches=5,
+        web_searches=3,
     )
-    assert out.status == "ok" and out.cost_usd >= 0.05
+    assert out.status == "failed" and "429" in out.error
+    assert out.cost_usd == 0 and g.spent_usd == 0
+    assert out.submission is None and not gemini.seen
+
+
+@pytest.mark.asyncio
+async def test_a_search_with_no_pages_submits_nothing(monkeypatch):
+    fake_search(monkeypatch, meta={})
+    gemini = chat(
+        "gemini-2.5-flash", script=[tool_call("submit_evidence", {"evidence": []})]
+    )
+    out = await research(
+        guard=guard({"gemini-2.5-flash": gemini}),
+        role_name="web",
+        role=role("gemini-2.5-flash"),
+        brief=ResearchBrief(["q"]),
+        tools=[],
+        call_tool=None,
+        submit=SUBMIT,
+        web_searches=1,
+    )
+    assert out.status == "no_submission" and out.submission is None
+    assert out.cost_usd >= researcher_mod.GROUNDED_REQUEST_USD
+
+
+@pytest.mark.asyncio
+async def test_web_search_needs_the_cap_for_its_fee(monkeypatch):
+    calls = fake_search(monkeypatch)
+    gemini = chat("gemini-2.5-flash", script=[])
+    out = await research(
+        guard=guard({"gemini-2.5-flash": gemini}, cap=0.01),
+        role_name="web",
+        role=role("gemini-2.5-flash"),
+        brief=ResearchBrief(["q"]),
+        tools=[],
+        call_tool=None,
+        submit=SUBMIT,
+        web_searches=3,
+    )
+    assert out.status == "budget" and calls == []
+
+
+def test_gemini_grounding_fees():
+    assert researcher_mod.grounding_fee_usd("gemini-2.5-flash", 4) == 0.035
+    assert researcher_mod.grounding_fee_usd("gemini-3-flash-preview", 2) == 0.028
 
 
 # ---------------------------------------------------------------- question engine

@@ -207,6 +207,8 @@ export class OpportunityResponseDto {
  */
 export class BugReportResponseDto {
   @ApiProperty() id!: string;
+  @ApiPropertyOptional({ description: "The report's code, e.g. OPP-1004" })
+  code?: string;
   @ApiProperty({ enum: RoadmapOpportunityStage })
   stage!: RoadmapOpportunityStage;
   @ApiPropertyOptional({
