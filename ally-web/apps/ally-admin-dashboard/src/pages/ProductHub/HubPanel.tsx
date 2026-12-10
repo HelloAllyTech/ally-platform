@@ -3,12 +3,14 @@ import React, { Suspense, lazy, useEffect, useRef } from "react";
 import { Link, useLocation } from "react-router-dom";
 
 import { InlineLoading } from "@ally-ui-mono/ui-shared";
+import { useRoadmapAccess } from "@pages/Roadmap/hooks/useRoadmapAccess";
 
 import { BugsList } from "./bugs/BugsList";
 import { useBugsWaitingCount, useHubBugs } from "./bugs/useHubBugs";
 import { hubCopy, shellCopy } from "./copy";
 import { hubIcon } from "./hubIcons";
 import { type HubTab, hubPath, hubTabFor } from "./hubRoutes";
+import { hubToolLinks } from "./HubTools";
 import { HubUpdatesBell } from "./HubUpdatesBell";
 import { InterviewsList, useCanSeeInterviews } from "./interviews/InterviewsList";
 import { WithRoadmapRole, useManualAccess } from "./manual/access";
@@ -30,8 +32,9 @@ const ManualPane = lazy(() =>
  * its view-and-search field and the one list of ideas and Opportunities (the Needs you queue on
  * Needs you). Settings is pinned at the bottom. On a phone the same panel opens as a drawer from the header's menu button.
  *
- * Board E (10 Dec): on desktop the panel is open only when the person opens it from the rail's ☰;
- * `onCollapse` draws its "Product Hub ‹" row. `roadmapFocus` (the rail's Roadmap icon) shows the
+ * Board E (10 Dec): on desktop the panel collapses to the rail with `onCollapse`'s ‹, top-right
+ * beside the grid (board K: the panel has no "Product Hub" line of its own; it is open until the
+ * person collapses it, `shellPrefs.ts`). `roadmapFocus` (the rail's Roadmap icon) shows the
  * Roadmap list whatever page is open. Board F: the updates bell sits on the Updates row (or the
  * top row, for people without Product updates). Board H (11 Dec): the nav is a 3 × 2 grid, and on
  * desktop the panel's width is the person's to set by dragging its right edge (`HubPanelEdge`).
@@ -170,8 +173,8 @@ export const HubPanel: React.FC<{
       aria-label={p.label}
       data-testid="hub-nav-grid"
       style={{ gridTemplateRows: `repeat(${Math.ceil(items.length / 2)}, 36px)` }}
-      className={`relative grid shrink-0 grid-flow-col grid-cols-2 gap-x-1 px-2 pb-1.5 ${
-        onCollapse ? "pt-1" : "pt-2.5"
+      className={`relative grid shrink-0 grid-flow-col grid-cols-2 gap-x-1 pb-1.5 ${
+        onCollapse ? "pl-2 pr-0 pt-1" : "px-2 pt-2.5"
       }`}
     >
       {items}
@@ -184,10 +187,22 @@ export const HubPanel: React.FC<{
       aria-label={p.label}
       className={`flex h-full min-h-0 w-full flex-col border-0 border-r border-solid border-border-light bg-white ${className}`}
     >
-      {onCollapse && (
-        <div className="flex shrink-0 items-center justify-between pl-[18px] pr-2 pt-2">
-          <span className="text-xs font-semibold text-typography-700">{p.label}</span>
-          <span className="flex items-center">
+      {/* Board K: no "Product Hub" line (the page top names it); the panel starts with the grid,
+          and ‹ keeps its place at the panel's top-right. */}
+      <div className="flex shrink-0 items-start">
+        <div className="min-w-0 flex-1">
+          {manual ? (
+            // The Manual also needs a Roadmap role (the old route's RoadmapGate); without one the
+            // grid closes up as if it weren't there.
+            <WithRoadmapRole fallback={grid(cells)}>
+              {grid([...cells, nav("manual", p.manual, hubPath.manual())])}
+            </WithRoadmapRole>
+          ) : (
+            grid(cells)
+          )}
+        </div>
+        {onCollapse && (
+          <span className="flex shrink-0 items-center pr-1 pt-1">
             {!updates && <HubUpdatesBell place="panel" onNavigate={onNavigate} />}
             <button
               type="button"
@@ -195,22 +210,13 @@ export const HubPanel: React.FC<{
               title={shellCopy.rail.collapse}
               onClick={onCollapse}
               data-testid="hub-panel-collapse"
-              className="flex size-8 cursor-pointer items-center justify-center border-0 bg-transparent text-typography-700 hover:bg-[#e8e8e8]"
+              className="flex size-9 cursor-pointer items-center justify-center border-0 bg-transparent text-typography-700 hover:bg-[#e8e8e8]"
             >
               {hubIcon.collapse}
             </button>
           </span>
-        </div>
-      )}
-      {manual ? (
-        // The Manual also needs a Roadmap role (the old route's RoadmapGate); without one the grid
-        // closes up as if it weren't there.
-        <WithRoadmapRole fallback={grid(cells)}>
-          {grid([...cells, nav("manual", p.manual, hubPath.manual())])}
-        </WithRoadmapRole>
-      ) : (
-        grid(cells)
-      )}
+        )}
+      </div>
       {middle}
       <Link
         to={hubPath.settings()}
@@ -229,7 +235,8 @@ export const HubPanel: React.FC<{
 
 /**
  * The panel as a phone drawer (canvas: MenuMobile): 320px from the left over a dimmed page, with a
- * "Product Hub ×" row. A tap outside, Escape or following a link closes it.
+ * "Product Hub ×" row. A tap outside, Escape or following a link closes it. Board K §4: on a phone
+ * the old Roadmap's Tools live here, at the foot of the drawer, not on the page top.
  */
 export const HubDrawer: React.FC<{ needsYouCount: number; onClose: () => void }> = ({
   needsYouCount,
@@ -238,6 +245,9 @@ export const HubDrawer: React.FC<{ needsYouCount: number; onClose: () => void }>
   const closeRef = useRef<HTMLButtonElement>(null);
   // Board F §2: without Product updates there is no Updates row, so the bell sits up here.
   const updates = useCanSeeUpdates().allowed;
+  const { permissions, features } = useRoadmapAccess();
+  const tools = hubToolLinks(permissions, features);
+  const t = hubCopy.header;
   useEffect(() => {
     closeRef.current?.focus();
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -284,6 +294,32 @@ export const HubDrawer: React.FC<{ needsYouCount: number; onClose: () => void }>
         <div className="flex min-h-0 flex-1">
           <HubPanel needsYouCount={needsYouCount} onNavigate={onClose} className="border-r-0" />
         </div>
+        {tools.length > 0 && (
+          <nav
+            aria-label={t.tools}
+            data-testid="hub-drawer-tools"
+            className="shrink-0 border-0 border-t border-solid border-border-light px-[18px] pb-3 pt-2.5"
+          >
+            <p className="m-0 text-xs font-semibold text-typography-700">{t.tools}</p>
+            <p className="m-0 mt-0.5 text-xs text-typography-700">{t.toolsLeave}</p>
+            <ul className="m-0 mt-1 flex list-none flex-wrap gap-x-4 p-0">
+              {tools.map(link => (
+                <li key={link.key}>
+                  <Link
+                    to={link.to}
+                    onClick={onClose}
+                    className="inline-flex min-h-9 items-center text-sm text-typography-900 no-underline hover:underline"
+                  >
+                    {link.label}
+                    <span aria-hidden className="ml-1 text-typography-700">
+                      ↗
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )}
       </div>
     </div>
   );

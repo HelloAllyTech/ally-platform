@@ -29,8 +29,11 @@ const kindLabel = (r: HubSearchResult): string =>
  * The top-bar search (chunk 10c): ideas and Opportunities the person may see, by title, OPP code
  * or words. Enter on an exact OPP code jumps straight to it; otherwise Enter opens the first
  * result. Arrow keys move through the list; Escape closes it.
+ *
+ * Board K: it sits on the page top's title row (light field, as Carbon draws one on white). On a
+ * phone (`phone`) it is the full-width field the title row's search button opens, focused.
  */
-export const HubSearch: React.FC = () => {
+export const HubSearch: React.FC<{ phone?: boolean }> = ({ phone = false }) => {
   const navigate = useNavigate();
   const { permissions, features } = useRoadmapAccess();
   const bugsOpen = canSeeHubBugs(permissions, features);
@@ -90,7 +93,10 @@ export const HubSearch: React.FC = () => {
   const showList = open && text.trim().length >= 2;
 
   return (
-    <div className="relative hidden w-[min(360px,32vw)] md:block" data-testid="hub-search">
+    <div
+      className={phone ? "relative w-full" : "relative hidden w-[min(360px,32vw)] md:block"}
+      data-testid={phone ? "hub-search-phone" : "hub-search"}
+    >
       <label htmlFor={`${listId}-input`} className="sr-only">
         {c.label}
       </label>
@@ -103,6 +109,8 @@ export const HubSearch: React.FC = () => {
         aria-autocomplete="list"
         aria-activedescendant={showList && results[active] ? `${listId}-${active}` : undefined}
         autoComplete="off"
+        // Opened on purpose from the phone's search button: straight in.
+        autoFocus={phone}
         value={text}
         placeholder={c.placeholder}
         onChange={event => {
@@ -113,14 +121,14 @@ export const HubSearch: React.FC = () => {
         onFocus={() => setOpen(true)}
         onBlur={() => window.setTimeout(() => setOpen(false), 150)}
         onKeyDown={onKeyDown}
-        className="h-8 w-full border-0 bg-gray-800 px-3 text-[14px] text-white placeholder:text-gray-400 outline-none focus:ring-2 focus:ring-white"
+        className="h-9 w-full border-0 border-b border-solid border-[#8d8d8d] bg-[#f4f4f4] px-3 text-[14px] text-typography-900 outline-none placeholder:text-[#6f6f6f] focus:outline focus:outline-2 focus:-outline-offset-2 focus:outline-[#0f62fe]"
       />
       {showList && (
         <ul
           id={listId}
           role="listbox"
           aria-label={c.label}
-          className="absolute left-0 right-0 top-9 z-20 m-0 list-none border border-border-light bg-white p-0 text-typography-900 shadow-lg"
+          className="absolute left-0 right-0 top-10 z-30 m-0 list-none border border-border-light bg-white p-0 text-typography-900 shadow-lg"
         >
           {isError ? (
             <li className="px-3 py-2 text-sm text-typography-700">{c.failed}</li>

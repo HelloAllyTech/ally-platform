@@ -272,6 +272,8 @@ describe("the panel's resizable width (board H §2)", () => {
   });
 
   it("has no edge on the collapsed rail, and ☰ opens at the saved width", () => {
+    // Board K: the panel starts open, so the rail is for someone who collapsed it before.
+    window.localStorage.setItem("product-hub-panel-open:anon", "false");
     window.localStorage.setItem("product-hub-panel-width:anon", "360");
     hubAt();
     expect(screen.getByTestId("hub-rail")).toBeTruthy();

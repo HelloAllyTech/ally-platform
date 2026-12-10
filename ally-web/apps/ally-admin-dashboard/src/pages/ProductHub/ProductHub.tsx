@@ -52,13 +52,15 @@ const manualPage = (
  * The Product Hub (`/product-hub/*`), behind the per-user `product_hub` toggle: RouteLayout's
  * PrivateLayout checks it before this renders, and ally-be refuses every Hub call without it.
  *
- * The top bar and the left panel stay put (canvas: HubNav, IdeasPane); the page beside the panel
- * comes from these routes and scrolls on its own. On a phone the panel is a drawer behind the top
- * bar's menu button. A new Hub page is one `<Route>` here plus its segment in `hubRoutes.ts`.
+ * The page top and the left panel stay put (canvas: IdeasPane); the page beside the panel comes
+ * from these routes and scrolls on its own. Board K (11 Dec): the page top is the admin's own
+ * (breadcrumb, Serif title, search and Tools on the title row), not a bar of the Hub's, and the
+ * middle is white like other admin pages. On a phone the panel is a drawer behind the title row's
+ * Menu button. A new Hub page is one `<Route>` here plus its segment in `hubRoutes.ts`.
  *
- * Board E (10 Dec): on desktop the panel is collapsed by default to a 56px rail of icons; ☰ opens
- * it and pushes the page aside (nothing is covered), "‹" collapses it again, and the choice is kept
- * per person. The rail's Roadmap icon opens the panel straight to the Roadmap list. Board F §2: a
+ * Board E (10 Dec): on desktop "‹" collapses the panel to a 56px rail of icons and ☰ opens it
+ * again, pushing the page aside (nothing is covered); the choice is kept per person, and the panel
+ * starts open for someone who never chose (board K). The rail's Roadmap icon opens the panel straight to the Roadmap list. Board F §2: a
  * toast when something moves on your ideas while you're here.
  */
 export const ProductHub: React.FC = () => {
@@ -78,9 +80,10 @@ export const ProductHub: React.FC = () => {
   const { pathname } = useLocation();
   useEffect(() => setRoadmapFocus(false), [pathname]);
   return (
-    // `hub-sans`: the Hub's boards are set in IBM Plex Sans; the rest of the admin stays serif.
+    // `hub-sans`: the Hub's body text is IBM Plex Sans; its titles are Serif like the rest of the
+    // admin (board K, "Serif titles only": `font-serif` on the page title and the greeting).
     <div
-      className="hub-sans relative flex h-full flex-col overflow-hidden bg-[#f4f4f4]"
+      className="hub-sans relative flex h-full flex-col overflow-hidden bg-white"
       data-testid="product-hub"
     >
       <HubHeader needsYouCount={count} onMenu={() => setMenu(true)} />

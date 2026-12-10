@@ -444,7 +444,10 @@ export const HubHome: React.FC = () => {
       >
         <div className="shrink-0">
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <h1 className="m-0 text-2xl font-light text-typography-900">{c.greeting(name)}</h1>
+            {/* Board K: the greeting is a title, so Serif (body text stays Plex Sans). */}
+            <h1 className="m-0 font-serif text-[20px] font-normal text-typography-900 md:text-2xl">
+              {c.greeting(name)}
+            </h1>
             {latestIdea && reply.data?.checks?.total ? (
               <ChecksChip rail={reply.data.checks} />
             ) : null}

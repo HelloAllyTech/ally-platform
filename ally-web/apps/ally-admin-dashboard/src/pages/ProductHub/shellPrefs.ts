@@ -26,16 +26,18 @@ export const writePref = (key: string, value: unknown) => {
 };
 
 /**
- * The left panel open or collapsed to its rail (board E). First visit: collapsed. Someone who
- * opens it keeps it open on every Hub page until they close it.
+ * The left panel open or collapsed to its rail (board E). First visit: open (board K, owner 12-11).
+ * Someone who collapses it keeps the rail on every Hub page (a saved `false`) until they open it
+ * again. Desktop only: the phone drawer always starts closed.
  */
 export const PANEL_PREF = "panel-open";
 
 export const usePanelOpen = (userId: number | null): [boolean, (open: boolean) => void] => {
   const key = prefKey(PANEL_PREF, userId);
-  const [open, setOpenState] = useState<boolean>(() => readPref<unknown>(key, false) === true);
+  // Only a saved `false` collapses it; nothing saved (or something unreadable) is open.
+  const [open, setOpenState] = useState<boolean>(() => readPref<unknown>(key, true) !== false);
   // The signed-in person can arrive after the first render: read their own choice then.
-  useEffect(() => setOpenState(readPref<unknown>(key, false) === true), [key]);
+  useEffect(() => setOpenState(readPref<unknown>(key, true) !== false), [key]);
   const setOpen = useCallback(
     (next: boolean) => {
       setOpenState(next);

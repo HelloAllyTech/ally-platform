@@ -15,19 +15,6 @@ import type {
 export const hubCopy = {
   search: "Search ideas, Opportunities, people",
   searchLabel: "Search the Hub",
-  /** The phone bar names the page instead of the Hub (canvas: HomeMobile, NeedsYouMobile). */
-  // Audit #17: the phone bar uses the panel's own names ("New idea" for Home, not "Ideas").
-  phoneTitle: {
-    home: "New idea",
-    idea: "Idea",
-    needsYou: "Needs you",
-    interviews: "Interviews",
-    bugs: "Bugs",
-    manual: "Manual",
-    updates: "Updates",
-    roadmap: "Roadmap",
-    settings: "Settings",
-  },
   title: "Product Hub",
   /** The left panel on every Hub page (canvas: IdeasPane). */
   panel: {
@@ -58,7 +45,10 @@ export const hubCopy = {
     roadmapSearch: "Search the Roadmap",
   },
   header: {
-    nav: "Product Hub",
+    /** Phone: the title row's button that opens the Hub's panel as a drawer (board K §4). */
+    menu: "Menu",
+    /** The trail's last step on an idea, until its title has loaded. */
+    idea: "Idea",
     // Audit #25: every Tools link leaves the Hub; the menu says so before you pick.
     toolsLeave: "These open outside the Hub. Product Hub in the side menu brings you back.",
     home: "Ideas",

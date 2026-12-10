@@ -5,8 +5,9 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
- * The Hub's shell (canvas: HubNav with no tabs, IdeasPane, MenuMobile): a top bar with the name and
- * Tools only, a left panel whose middle follows where you are, and the same panel as a phone drawer.
+ * The Hub's shell (board K, IdeasPane, MenuMobile): the admin's own page top (breadcrumb, Serif
+ * title, search and Tools), a left panel whose middle follows where you are, and the same panel as
+ * a phone drawer.
  */
 const api = vi.hoisted(() => ({
   count: { current: 0 },
@@ -42,7 +43,11 @@ vi.mock("@pages/Roadmap/hooks/useRoadmapAccess", () => ({
 }));
 vi.mock("@constants", async importOriginal => ({
   ...(await importOriginal<object>()),
-  ROUTES: { PRODUCT_HUB: "/product-hub" },
+  ROUTES: {
+    PRODUCT_HUB: "/product-hub",
+    ROADMAP: "/roadmap",
+    ROADMAP_STRATEGY: "/roadmap/strategy",
+  },
 }));
 // The panel's middles and the pages have their own suites; here they only say who they are.
 vi.mock("../needs-you/NeedsQueue", () => ({ NeedsQueue: () => <div data-testid="mid-needs" /> }));
@@ -78,6 +83,8 @@ const panel = () => screen.getAllByTestId("hub-panel")[0];
 /** Board E: open or collapsed is kept per person; with no one signed in (a test) it is "anon". */
 const PANEL_KEY = "product-hub-panel-open:anon";
 const openPanel = () => window.localStorage.setItem(PANEL_KEY, "true");
+/** Board K: the panel starts open, so the rail needs someone who collapsed it before. */
+const collapsedBefore = () => window.localStorage.setItem(PANEL_KEY, "false");
 
 beforeEach(() => {
   api.count.current = 0;
@@ -105,23 +112,60 @@ describe("Product Hub shell", () => {
     expect(column.className).toMatch(/(^| )min-h-0( |$)/);
   });
 
-  it("has no tabs in the top bar, and offers no search box it can't use", () => {
+  const trail = () =>
+    within(screen.getByTestId("admin-breadcrumbs"))
+      .getAllByRole("listitem")
+      .map(li => li.textContent?.replace("›", ""));
+
+  it("starts like other admin pages: the admin's breadcrumb, then a Serif title (board K)", () => {
     renderAt("/product-hub");
     const header = screen.getByTestId("product-hub-header");
-    expect(header.textContent).toContain("Product Hub");
+    // The shell's own breadcrumb component, in the sidebar's words.
+    expect(within(header).getByRole("navigation", { name: "Breadcrumb" })).toBeTruthy();
+    expect(trail()).toEqual(["Product", "Product Hub"]);
+    const title = within(header).getByRole("heading", { level: 1, name: "Product Hub" });
+    // The admin hubs' h1 (28px, weight 400), in Serif inside the Hub's Plex Sans.
+    expect(title.className).toMatch(/(^| )hub__title( |$)/);
+    expect(title.className).toMatch(/(^| )font-serif( |$)/);
+    // No description line (the board's wording is a placeholder), no tabs, no black bar.
+    expect(header.querySelector("p")).toBeNull();
     expect(within(header).queryByRole("link")).toBeNull();
-    // The phone bar names the page instead (shown below md).
-    expect(within(header).getByTestId("hub-phone-title").textContent).toBe("New idea");
-    expect(within(header).queryByRole("searchbox")).toBeNull();
+    expect(header.className).not.toMatch(/bg-gray-900/);
     expect(header.textContent).not.toMatch(/Coming soon/);
+    // The search sits on the title row.
+    expect(within(header).getByTestId("hub-search")).toBeTruthy();
   });
 
-  it("names the page in the phone bar, never the last idea I opened (audit #10)", () => {
+  it("extends the trail on an idea and an Opportunity, never with the last idea I opened (audit #10)", () => {
     const { unmount } = renderAt("/product-hub/ideas/i-1");
-    expect(screen.getByTestId("hub-phone-title").textContent).toBe("Last idea I opened");
+    expect(trail()).toEqual(["Product", "Product Hub", "Last idea I opened"]);
+    // The Hub's crumb goes back to the Hub's home.
+    expect(
+      within(screen.getByTestId("admin-breadcrumbs"))
+        .getByRole("link", { name: "Product Hub" })
+        .getAttribute("href"),
+    ).toBe("/product-hub");
     unmount();
+    const opp = renderAt("/product-hub/roadmap/OPP-0001/documents/prd");
+    expect(trail()).toEqual(["Product", "Product Hub", "OPP-0001"]);
+    opp.unmount();
     renderAt("/product-hub/needs-you");
-    expect(screen.getByTestId("hub-phone-title").textContent).toBe("Needs you");
+    expect(trail()).toEqual(["Product", "Product Hub"]);
+  });
+
+  it("cuts a long idea title short in the trail", async () => {
+    const { crumbTitle } = await import("../HubHeader");
+    expect(crumbTitle("Short")).toBe("Short");
+    const long = crumbTitle("A".repeat(80));
+    expect(long).toHaveLength(48);
+    expect(long.endsWith("…")).toBe(true);
+  });
+
+  it("has a white middle, like other admin pages (board K)", () => {
+    renderAt("/product-hub");
+    const hub = screen.getByTestId("product-hub");
+    expect(hub.className).toMatch(/(^| )bg-white( |$)/);
+    expect(hub.className).not.toMatch(/f4f4f4/);
   });
 
   it.each([
@@ -157,7 +201,27 @@ describe("Product Hub shell", () => {
   });
 
   describe("the collapsible panel (board E)", () => {
-    it("starts collapsed to the rail: icons with names, Needs you's count, no list", () => {
+    it("starts open on a first visit, with the grid first and no name of its own (board K)", () => {
+      renderAt("/product-hub");
+      expect(screen.queryByTestId("hub-rail")).toBeNull();
+      const p = panel();
+      expect(within(p).getByTestId("mid-list")).toBeTruthy();
+      expect(p.textContent).not.toContain("Product Hub");
+      expect(p.firstElementChild?.contains(within(p).getByTestId("hub-nav-grid"))).toBe(true);
+      // ‹ keeps its place at the panel's top-right.
+      expect(within(p).getByTestId("hub-panel-collapse")).toBeTruthy();
+      expect(window.localStorage.getItem(PANEL_KEY)).toBeNull();
+    });
+
+    it("starts on the rail for someone who collapsed it before", () => {
+      collapsedBefore();
+      renderAt("/product-hub");
+      expect(screen.getByTestId("hub-rail")).toBeTruthy();
+      expect(screen.queryByTestId("hub-panel")).toBeNull();
+    });
+
+    it("shows the rail when collapsed: icons with names, Needs you's count, no list", () => {
+      collapsedBefore();
       api.count.current = 4;
       renderAt("/product-hub");
       const rail = screen.getByTestId("hub-rail");
@@ -177,6 +241,7 @@ describe("Product Hub shell", () => {
     });
 
     it("opens with ☰, pushing the page aside, and remembers it per person until collapsed", () => {
+      collapsedBefore();
       const { unmount } = renderAt("/product-hub");
       fireEvent.click(screen.getByTestId("hub-rail-open"));
       expect(screen.queryByTestId("hub-rail")).toBeNull();
@@ -198,13 +263,15 @@ describe("Product Hub shell", () => {
     });
 
     it("keeps each person's own choice", () => {
-      window.localStorage.setItem("product-hub-panel-open:42", "true");
+      window.localStorage.setItem("product-hub-panel-open:42", "false");
       renderAt("/product-hub");
-      // Nobody is signed in here, so person 42's open panel is not mine.
-      expect(screen.getByTestId("hub-rail")).toBeTruthy();
+      // Nobody is signed in here, so person 42's collapsed panel is not mine.
+      expect(screen.queryByTestId("hub-rail")).toBeNull();
+      expect(screen.getByTestId("hub-panel")).toBeTruthy();
     });
 
     it("opens the panel straight to the Roadmap list from the Roadmap icon, even on Needs you", () => {
+      collapsedBefore();
       renderAt("/product-hub/needs-you");
       fireEvent.click(screen.getByRole("button", { name: "Roadmap" }));
       expect(within(panel()).getByTestId("mid-list")).toBeTruthy();
@@ -245,6 +312,23 @@ describe("Product Hub shell", () => {
       expect(
         within(screen.getByTestId("product-hub-header")).queryByRole("button", { name: /Tools/ }),
       ).toBeNull();
+      fireEvent.click(screen.getByTestId("hub-menu-button"));
+      expect(screen.queryByTestId("hub-drawer-tools")).toBeNull();
+    });
+
+    it("sit on the title row on desktop, and move into the drawer on a phone (board K §4)", () => {
+      api.access.current = roadmapAccess;
+      renderAt("/product-hub");
+      const header = screen.getByTestId("product-hub-header");
+      // Desktop only: the wrapper is hidden below md.
+      const tools = within(header).getByRole("button", { name: /Tools/ });
+      expect(tools.parentElement?.parentElement?.className).toMatch(/(^| )hidden md:block( |$)/);
+      fireEvent.click(screen.getByTestId("hub-menu-button"));
+      const inDrawer = within(screen.getByTestId("hub-drawer-tools"));
+      expect(inDrawer.getByRole("link", { name: /Old Roadmap/ }).getAttribute("href")).toBe(
+        "/roadmap",
+      );
+      expect(inDrawer.getByRole("link", { name: /Strategy/ })).toBeTruthy();
     });
   });
 
@@ -253,6 +337,10 @@ describe("Product Hub shell", () => {
     renderAt("/product-hub");
     const menu = screen.getByTestId("hub-menu-button");
     expect(menu.getAttribute("aria-label")).toContain("Something is waiting on you");
+    // Board K §4: a small "Menu" button on the title row, not a second bar's ☰ (phone only).
+    expect(menu.textContent).toBe("Menu");
+    expect(menu.className).toMatch(/(^| )md:hidden( |$)/);
+    expect(screen.getByTestId("product-hub-header").contains(menu)).toBe(true);
     expect(screen.queryByTestId("hub-drawer")).toBeNull();
 
     fireEvent.click(menu);
@@ -266,5 +354,15 @@ describe("Product Hub shell", () => {
     // The dimmed page behind the drawer is the first "Close the menu" control.
     fireEvent.click(screen.getAllByRole("button", { name: "Close the menu" })[0]);
     expect(screen.queryByTestId("hub-drawer")).toBeNull();
+  });
+
+  it("opens the search under the title from the phone's search button", () => {
+    renderAt("/product-hub");
+    const button = screen.getByRole("button", { name: "Search the Hub" });
+    expect(screen.queryByTestId("hub-search-phone")).toBeNull();
+    fireEvent.click(button);
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    const field = within(screen.getByTestId("hub-search-phone")).getByRole("combobox");
+    expect(document.activeElement).toBe(field);
   });
 });
