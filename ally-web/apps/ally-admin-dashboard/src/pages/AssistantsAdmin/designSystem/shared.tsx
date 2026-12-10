@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 
+import { GoodBotsWordmark } from "@components/brand";
 import { Button, StatusPill } from "@components/v2";
 
 import "../../../botPage/page.css";
@@ -52,6 +53,8 @@ const useSampleField = <T,>(initial: T): HomeField<T> => {
   const [value, setValue] = useState(initial);
   return { value, set: v => setValue(v), flush: noop, saving: false, error: null, notice: null };
 };
+
+const WordmarkSample: React.FC = () => <GoodBotsWordmark />;
 
 // ── Home blocks ──────────────────────────────────────────────────────────────────────────────
 const GroupSample: React.FC = () => (
@@ -688,5 +691,60 @@ export const SHARED_COMPONENTS: ComponentEntry[] = [
     '"Run 10 likely questions": runs once when it opens and can take about 90 seconds.',
     null,
     { usedIn: "Setup: DraftTestPane, CheckupUpFront" },
+  ),
+  X(
+    "GoodBotsWordmark",
+    "Screen parts",
+    "components/brand/index.ts",
+    'Ally\'s logo beside "Good Bots" in italic clay: the one place the brand is drawn.',
+    WordmarkSample,
+  ),
+  X(
+    "ChatComposer",
+    "Screen parts",
+    "components/agent-chat/index.ts",
+    "The box a person types to a copilot in, with Send and an attach button.",
+    null,
+    { usedIn: "Ask for a change (copilot panel); the setup interview; Inbox replies" },
+  ),
+  X(
+    "AgentAnnouncer",
+    "Screen parts",
+    "components/agent-chat/index.ts",
+    "A hidden live region that tells screen readers what the copilot just did.",
+    null,
+    { usedIn: "Ask for a change (copilot panel); the setup interview" },
+  ),
+  X(
+    "CheckupCaseEditor",
+    "Screen parts",
+    "pages/AssistantHome/sections/CheckupCaseEditor.tsx",
+    "Add or change one check-up question and the answer it should get.",
+    null,
+    { usedIn: "Home → Check-up: CheckupCases; the Inbox's add-to-check-up" },
+  ),
+  X(
+    "LoadError",
+    "Screen parts",
+    "pages/WhatsAppBot/shared.tsx",
+    "What a list or tab shows when it could not load, with a way to try again.",
+    null,
+    { usedIn: "Home; Settings and Connectors tabs; the Good Bots list" },
+  ),
+  X(
+    "RemoveDialog",
+    "Screen parts",
+    "pages/AssistantHome/ui/RemoveDialog.tsx",
+    "The confirm step before something is removed for good.",
+    null,
+    { usedIn: "Home → Settings; the Good Bots list" },
+  ),
+  X(
+    "TemplateGallery",
+    "Screen parts",
+    "pages/Login/TemplateGallery.tsx",
+    "The ready-made bots a person can start from.",
+    null,
+    { usedIn: "Good Bots list; the landing page" },
   ),
 ];
