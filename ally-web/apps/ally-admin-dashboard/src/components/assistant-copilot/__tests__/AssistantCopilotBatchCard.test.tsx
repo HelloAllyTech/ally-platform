@@ -25,6 +25,9 @@ vi.mock("remark-gfm", () => ({ default: () => undefined }));
 
 vi.mock("@api", async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
+  useGetAssistantCopilotCheckQuery: () => ({ data: undefined }),
+  useSetAssistantCopilotReadingMutation: () => [vi.fn(), { isLoading: false }],
+  useAddAssistantCopilotReviewNoticeMutation: () => [vi.fn(), { isLoading: false }],
   useGetAssistantCopilotThreadQuery: () => ({
     data: h.thread,
     isLoading: false,

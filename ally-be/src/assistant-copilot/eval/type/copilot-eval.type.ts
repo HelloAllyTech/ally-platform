@@ -144,6 +144,16 @@ export interface CopilotEvalBot {
   history?: CopilotEvalHistoryRow[];
   /** The go-live checklist as `read_go_live_checklist` returns it. */
   goLive?: { item: string; done: boolean; message: string }[];
+  /**
+   * Good Bots phase 3, Check mode: the week as `read_conversations` returns it, made up. Excerpts
+   * are written already without personal details, as the remover would leave them.
+   */
+  chats?: {
+    reading: 'on' | 'off' | 'no_notice';
+    conversations: number;
+    excerpts?: string[];
+    unanswered?: { question: string; count: number }[];
+  };
 }
 
 /**
@@ -208,6 +218,8 @@ export interface CopilotEvalCase {
   bot: CopilotEvalBot;
   /** Starts the first-time interview (scratch) before the first message. */
   interview?: boolean;
+  /** Good Bots phase 3: every message is sent in Check mode. */
+  mode?: 'check';
   /**
    * The builder's messages, one turn each, in order; `{ approve }` is the person pressing Approve
    * on the waiting cards (all, or those for these levers) before the next message. Cards are

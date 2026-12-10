@@ -5004,9 +5004,9 @@ const ASSISTANT_COPILOT_TASKS: AiTaskEntry[] = [
       'Heads-up cards; neither calls a model. The three wording mistakes (a purpose too broad, a ' +
       'greeting that over-promises, instructions against a setting) are read by this same turn. ' +
       'The cached block also carries the teaching rules (config/explain.ts: a rationale on every ' +
-      'question, Help me decide, Use your recommendations); Learn mode, the builder\'s switch, adds ' +
+      "question, Help me decide, Use your recommendations); Learn mode, the builder's switch, adds " +
       'one short uncached block after it, so the turn is the same call with slightly longer ' +
-      'replies. A card\'s Why? link reads the reviewed explainer from code (GET copilot/explain), ' +
+      "replies. A card's Why? link reads the reviewed explainer from code (GET copilot/explain), " +
       'with no model call. ' +
       'Refused before any call when the owner-run or credits gate says no; at $0 the copilot ' +
       'answers with a fixed message naming what still works (orchestrator ZERO_CREDITS_MESSAGE), ' +
@@ -5097,6 +5097,28 @@ const ASSISTANT_COPILOT_TASKS: AiTaskEntry[] = [
     defaultModel: 'gpt-4o-mini',
     configuredBy: 'LLM_FAST_MODEL',
     promptOverride: 'assistant_copilot_exact_answer_draft',
+  },
+  {
+    id: 'assistant-copilot-check-redact',
+    task: LlmTask.ASSISTANT_COPILOT_CHECK_REDACT,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.FAST,
+    trigger:
+      "The good bot copilot's read_conversations tool, in Check mode, on a live bot whose owner " +
+      'has not switched reading off, for conversations that began after the start notice said ' +
+      'they may be reviewed (Good Bots phase 3)',
+    detail:
+      "One call per read, up to 10 excerpts (a person's message and the reply), each already " +
+      'masked by code for contact details: replaces names, places, dates and other personal ' +
+      'details with placeholders, or drops an excerpt it cannot make safe. The result is what the ' +
+      'copilot reads and what the builder sees as quotes (copilot_quotes, deleted with the chat). ' +
+      'Fails closed: any failure shows no excerpts. Conversations that reached the safety check ' +
+      "are never sent. Charged to the bot's creator like other copilot calls. JSON mode.",
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-4o-mini',
+    configuredBy: 'LLM_FAST_MODEL',
+    promptOverride: 'assistant_copilot_check_redact',
   },
   {
     id: 'exact-answers-match',

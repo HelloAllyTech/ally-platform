@@ -1,4 +1,5 @@
 import { builderFeatures, builderIndex } from '../config/capability-guide';
+import { CHECK_MODE_GUIDE, withoutQuoteText } from '../check/check';
 import { LEARN_MODE_GUIDE, TEACHING_GUIDE } from '../config/explain';
 import { HttpException, Injectable, Optional } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
@@ -106,6 +107,8 @@ export interface CopilotTurnInput {
   interview?: InterviewTurnInput;
   /** Good Bots phase 3: Learn mode, the builder's switch: explain as it goes. */
   learn?: boolean;
+  /** Good Bots phase 3: Check mode, when the builder asks the copilot to check the bot. */
+  mode?: 'check';
 }
 
 /** The interview's instructions when the Skills Store row is unavailable (book plan P5). */
@@ -185,6 +188,8 @@ interface CopilotTurnState extends ValidatedTurnState {
   openSteps: Record<string, any>[];
   /** Good Bots phase 3: Heads-up cards, from read_mistakes or a change that brought one in. */
   headsUps: Record<string, any>[];
+  /** Check mode: the quotes shown, by id only (their words live in copilot_quotes). */
+  quotes: { id: string; ref: string }[];
   receipt: ReturnType<typeof buildAgentTurnReceipt> | null;
 }
 
@@ -362,12 +367,14 @@ export class AssistantCopilotOrchestratorService {
       tryIts: [],
       openSteps: [],
       headsUps: [],
+      quotes: [],
       receipt: null,
     };
     const system = await this.systemBlocks(
       interviewActive,
       assistantNameOf(reader.chatbot),
       input.learn === true,
+      input.mode === 'check',
     );
     // Good Bots phase 3: what the checklist finds now, so a change that brings a mistake in shows it.
     const mistakesBefore = await this.openMistakes(chatbotId);
@@ -393,7 +400,14 @@ export class AssistantCopilotOrchestratorService {
         await this.messages.checkpointMessage(assistantRow.id, {
           content: turn.reply || null,
           toolCalls: turn.toolCalls.length ? [...turn.toolCalls] : null,
-          toolResults: turn.toolResults.length ? [...turn.toolResults] : null,
+          // Check mode: a quote's words never reach the shared thread, only its id.
+          toolResults: turn.toolResults.length
+            ? turn.toolResults.map((r) =>
+                r.name === 'read_conversations'
+                  ? { ...r, result: withoutQuoteText(r.result) as never }
+                  : r,
+              )
+            : null,
           metadata: {
             model,
             provider: providerName,
@@ -416,6 +430,7 @@ export class AssistantCopilotOrchestratorService {
               ? { openSteps: [...turn.openSteps] }
               : {}),
             ...(turn.headsUps.length ? { headsUps: [...turn.headsUps] } : {}),
+            ...(turn.quotes.length ? { quotes: [...turn.quotes] } : {}),
             ...(turn.workingNotes.length
               ? { workingNotes: [...turn.workingNotes] }
               : {}),
@@ -491,6 +506,14 @@ export class AssistantCopilotOrchestratorService {
             if (frame.event === 'try_it') turn.tryIts.push(frame.data);
             if (frame.event === 'open_step') turn.openSteps.push(frame.data);
             if (frame.event === 'heads_up') turn.headsUps.push(frame.data);
+            if (frame.event === 'quotes') {
+              for (const q of (frame.data?.quotes ?? []) as {
+                id: string;
+                ref: string;
+              }[]) {
+                turn.quotes.push({ id: q.id, ref: q.ref });
+              }
+            }
           },
           toolResultData: (name, outcome) => ({
             name,
@@ -643,6 +666,7 @@ export class AssistantCopilotOrchestratorService {
     interview = false,
     assistantName = 'this good bot',
     learn = false,
+    check = false,
   ): Promise<AgentSystemBlock[]> {
     const base = (
       (await this.prompts
@@ -671,6 +695,7 @@ export class AssistantCopilotOrchestratorService {
       },
       // Good Bots phase 3: after the cached prefix, so switching it never breaks the cache.
       ...(learn ? [{ text: LEARN_MODE_GUIDE }] : []),
+      ...(check ? [{ text: CHECK_MODE_GUIDE }] : []),
     ];
   }
 

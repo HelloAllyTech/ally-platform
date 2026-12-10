@@ -1,9 +1,11 @@
 import {
   BadRequestException,
+  Optional,
   ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { CheckReaderService } from '../check/check-reader.service';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource, IsNull } from 'typeorm';
 import { AssistantCopilotDecisionNote } from '../entity/assistant-copilot-decision-note.entity';
@@ -35,6 +37,11 @@ export interface CopilotMessageView {
   openSteps: Record<string, any>[];
   /** Good Bots phase 3: Heads-up cards from the mistakes checklist. */
   headsUps: Record<string, any>[];
+  /**
+   * Check mode: the excerpts the copilot read, by label. `text` is null once the chat it came from
+   * was deleted: the words live only in copilot_quotes, which goes with the chat.
+   */
+  quotes: { id: string; ref: string; text: string | null }[];
   changes: Record<string, any>[];
   receipt: Record<string, any> | null;
   error: { code: string; message: string } | null;
@@ -52,6 +59,7 @@ export class AssistantCopilotThreadService {
     private readonly sessions: AssistantCopilotSessionRepository,
     private readonly messages: AssistantCopilotMessageRepository,
     private readonly access: AssistantCopilotAccessService,
+    @Optional() private readonly check?: CheckReaderService,
   ) {}
 
   /**
@@ -78,8 +86,28 @@ export class AssistantCopilotThreadService {
       /** First time this person opened the copilot: show "Catch me up" (C1, C12). */
       firstVisit: visit ? !visit.previousVisitAt : false,
       lastVisitAt: visit?.previousVisitAt ?? null,
-      messages: rows.map(messageView),
+      messages: await this.withQuotes(rows.map(messageView)),
     };
+  }
+
+  /** Check mode: fills each quote's words from copilot_quotes, while its chat still has them. */
+  private async withQuotes(
+    views: CopilotMessageView[],
+  ): Promise<CopilotMessageView[]> {
+    const ids = views.flatMap((v) => v.quotes.map((q) => q.id));
+    if (!ids.length || !this.check) return views;
+    const words = await this.check.quotesFor(ids).catch(() => new Map());
+    return views.map((v) =>
+      v.quotes.length
+        ? {
+            ...v,
+            quotes: v.quotes.map((q) => ({
+              ...q,
+              text: (words.get(q.id) as string | undefined) ?? null,
+            })),
+          }
+        : v,
+    );
   }
 
   /** Records a visit and returns the previous one. */
@@ -235,6 +263,9 @@ export function messageView(row: AssistantCopilotMessage): CopilotMessageView {
     tryIts: list('tryIts'),
     openSteps: list('openSteps'),
     headsUps: list('headsUps'),
+    quotes: list('quotes')
+      .filter((q) => typeof q?.id === 'string')
+      .map((q) => ({ id: String(q.id), ref: String(q.ref ?? ''), text: null })),
     changes: list('changes'),
     receipt: !deleted && meta.receipt ? meta.receipt : null,
     error:

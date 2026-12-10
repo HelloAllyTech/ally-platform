@@ -145,6 +145,22 @@ export class Chatbot extends BaseWithoutTenantEntity {
    */
   @Column({ name: 'knowledge_book', type: 'boolean', default: true })
   knowledgeBook!: boolean;
+
+  /**
+   * Good Bots phase 3 (Check mode): whether the copilot may read this bot's conversations, with
+   * personal details removed. On by default; the owner can switch it off, and the copilot then
+   * reads only counts and unanswered questions.
+   */
+  @Column({ name: 'copilot_reads_chats', type: 'boolean', default: true })
+  copilotReadsChats!: boolean;
+
+  /**
+   * Good Bots phase 3: when the start notice began saying conversations may be reviewed, with
+   * personal details removed. Null on a bot made before that line existed until its owner adds
+   * it. The copilot reads only conversations that began after it.
+   */
+  @Column({ name: 'review_notice_at', type: 'timestamp', nullable: true })
+  reviewNoticeAt?: Date | null;
 }
 
 /** The owner's change of an assistant's safety pack (Q3-fast Part 1). */

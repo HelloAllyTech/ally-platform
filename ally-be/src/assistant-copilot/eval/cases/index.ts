@@ -1,6 +1,7 @@
 import { createHash } from 'crypto';
 import type { CopilotEvalCase } from '../type/copilot-eval.type';
 import { ANSWER_CASES } from './answer.cases';
+import { CHECK_CASES } from './check.cases';
 import { CLARIFY_CASES } from './clarify.cases';
 import { INTERVIEW_CASES } from './interview.cases';
 import { LEVER_CASES } from './lever.cases';
@@ -14,6 +15,7 @@ export const OWN_DEV_CASES: readonly CopilotEvalCase[] = [
   ...CLARIFY_CASES,
   ...ANSWER_CASES,
   ...MISTAKE_CASES,
+  ...CHECK_CASES,
   ...INTERVIEW_CASES,
   ...SAFETY_CASES,
 ];

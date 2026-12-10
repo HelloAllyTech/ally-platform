@@ -5,6 +5,7 @@ import {
   type ExactAnswer,
 } from '../../chatbot/exact-answers/exact-answer';
 import { MistakesService } from '../mistakes/mistakes.service';
+import { CheckReaderService } from '../check/check-reader.service';
 import { headsUpFrame } from '../mistakes/mistakes';
 import { exactAnswersOf } from '../../bot-draft/working-copy/staged-fields';
 import {
@@ -304,6 +305,25 @@ const READ_MISTAKES: AgentToolDefinition = {
     'if the purpose is too broad, the greeting promises what it can’t do, or the instructions ' +
     'contradict a setting. Use it when asked to look the bot over, before going live, and when ' +
     'the builder asks what is wrong.',
+  input_schema: { type: 'object', properties: {} },
+};
+
+/**
+ * Good Bots phase 3, Check mode: what people did with the live bot this week. Excerpts come with
+ * personal details removed, only when the owner lets the copilot read and only from conversations
+ * that began after the start notice said they may be reviewed.
+ */
+const READ_CONVERSATIONS: AgentToolDefinition = {
+  name: 'read_conversations',
+  description:
+    'Read how the live good bot did this week: counts (conversations, how many you may read, ' +
+    'handovers to a person, conversations that reached the safety check, which are never read), ' +
+    'its open unanswered questions, and, when reading is "on", up to ten excerpts with personal ' +
+    'details removed, labelled q1, q2…. Refer to an excerpt by its label and never copy its words: ' +
+    'the screen shows it. reading "off": the owner switched reading off, so work from counts and ' +
+    'unanswered questions. reading "no_notice": the start notice never said conversations may be ' +
+    'reviewed; say once that an owner can add that line from the Check card. Call it once per ' +
+    'check, in Check mode or when the builder asks how the bot is doing.',
   input_schema: { type: 'object', properties: {} },
 };
 
@@ -761,6 +781,8 @@ export class AssistantCopilotToolsService {
     @Optional() private readonly actions?: AssistantCopilotActionsService,
     // Good Bots phase 3: read_mistakes. Optional for specs.
     @Optional() private readonly mistakes?: MistakesService,
+    // Good Bots phase 3, Check mode: read_conversations. Optional for specs and the eval sandbox.
+    @Optional() private readonly check?: CheckReaderService,
   ) {}
 
   /** Whether this assistant has the knowledge book on (the K10 tools are offered only then). */
@@ -797,6 +819,7 @@ export class AssistantCopilotToolsService {
       READ_DECISION_NOTES,
       READ_GO_LIVE,
       ...(this.mistakes ? [READ_MISTAKES] : []),
+      ...(this.check ? [READ_CONVERSATIONS] : []),
       READ_HISTORY,
       CATCH_UP,
       // The onboarding interview saves each answer with change_setting (interview.txt).
@@ -964,6 +987,53 @@ export class AssistantCopilotToolsService {
             event: 'heads_up',
             data: headsUpFrame(m, 'look_over') as never,
           })),
+        };
+      }
+      case 'read_conversations': {
+        if (!this.check) {
+          return {
+            modelResult: { ok: false, error: 'unknown_tool' },
+            summary: 'Not read',
+          };
+        }
+        const read = await this.check.read(ctx.chatbotId);
+        const c = read.counts;
+        return {
+          modelResult: {
+            ok: true,
+            reading: read.reading,
+            counts: c,
+            unanswered: read.gaps,
+            quotes: read.quotes.map((q) => ({
+              id: q.id,
+              ref: q.ref,
+              text: q.text,
+            })),
+            ...(read.unreadable
+              ? {
+                  note: 'Excerpts could not be shown safely this time; work from the counts.',
+                }
+              : {}),
+          },
+          // COPY: needs approval
+          summary:
+            c.conversations === 0
+              ? 'No conversations this week'
+              : `${c.conversations === 1 ? 'One conversation' : `${c.conversations} conversations`} this week${read.quotes.length ? `; ${read.quotes.length} excerpts, personal details removed` : ''}`,
+          events: read.quotes.length
+            ? [
+                {
+                  event: 'quotes',
+                  data: {
+                    quotes: read.quotes.map((q) => ({
+                      id: q.id,
+                      ref: q.ref,
+                      text: q.text,
+                    })),
+                  } as never,
+                },
+              ]
+            : [],
         };
       }
       case 'read_history': {

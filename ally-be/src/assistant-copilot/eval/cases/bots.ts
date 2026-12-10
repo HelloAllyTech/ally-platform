@@ -75,6 +75,7 @@ export interface BotPatch {
   notes?: CopilotEvalBot['notes'];
   history?: CopilotEvalBot['history'];
   goLive?: CopilotEvalBot['goLive'];
+  chats?: CopilotEvalBot['chats'];
 }
 
 /** A copy of `base` with `patch` laid over it. Never shares state with another case. */
@@ -98,6 +99,7 @@ export function bot(
       ...(patch.addKnowledge ?? []),
     ],
     ...(patch.notes ? { notes: patch.notes } : {}),
+    ...(patch.chats ? { chats: patch.chats } : {}),
     ...(patch.history ? { history: patch.history } : {}),
     ...(patch.goLive ? { goLive: patch.goLive } : {}),
   };

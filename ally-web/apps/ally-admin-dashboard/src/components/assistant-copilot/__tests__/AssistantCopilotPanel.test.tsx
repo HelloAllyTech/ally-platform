@@ -39,6 +39,9 @@ vi.mock("@api", async importOriginal => ({
   useLazyGetAssistantCopilotCatchUpQuery: h.unwrapping(arg => h.catchUp(arg)),
   useGetAssistantCopilotBeforeAfterQuery: (arg: unknown, opts: unknown) => h.beforeAfter(arg, opts),
   useLazyGetAssistantCopilotExplainQuery: () => [vi.fn(), { isFetching: false, isError: false }],
+  useGetAssistantCopilotCheckQuery: () => ({ data: undefined }),
+  useSetAssistantCopilotReadingMutation: () => [vi.fn(), { isLoading: false }],
+  useAddAssistantCopilotReviewNoticeMutation: () => [vi.fn(), { isLoading: false }],
 }));
 
 // eslint-disable-next-line import/first

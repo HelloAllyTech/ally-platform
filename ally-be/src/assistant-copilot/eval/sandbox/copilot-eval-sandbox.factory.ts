@@ -202,6 +202,8 @@ export class CopilotEvalSandboxFactory {
       undefined,
       // Good Bots phase 3: read_mistakes, by the real rules over the made-up bot.
       stores.mistakes as never,
+      // Good Bots phase 3, Check mode: read_conversations over the made-up week.
+      stores.check as never,
     );
     const orchestrator = new AssistantCopilotOrchestratorService(
       stores.dataSource as never,

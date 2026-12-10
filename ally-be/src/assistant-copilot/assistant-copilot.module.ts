@@ -22,6 +22,8 @@ import { ChangeEventService } from './service/change-event.service';
 import { ConfigRegistryService } from './service/config-registry.service';
 import { MistakesService } from './mistakes/mistakes.service';
 import { MistakesController } from './controller/mistakes.controller';
+import { CheckReaderService } from './check/check-reader.service';
+import { CheckController } from './controller/check.controller';
 import { AssistantCopilotAccessService } from './service/assistant-copilot-access.service';
 import { AssistantCopilotThreadService } from './service/assistant-copilot-thread.service';
 import { AssistantCopilotKnowledgeService } from './service/assistant-copilot-knowledge.service';
@@ -82,6 +84,7 @@ import { CopilotEvalModule } from './eval/copilot-eval.module';
     SessionScriptController,
     // Good Bots phase 3: the mistakes checklist and Leave it.
     MistakesController,
+    CheckController,
   ],
   providers: [
     AssistantCopilotSessionRepository,
@@ -89,6 +92,7 @@ import { CopilotEvalModule } from './eval/copilot-eval.module';
     ChangeEventService,
     ConfigRegistryService,
     MistakesService,
+    CheckReaderService,
     AssistantCopilotAccessService,
     AssistantCopilotThreadService,
     AssistantCopilotKnowledgeService,

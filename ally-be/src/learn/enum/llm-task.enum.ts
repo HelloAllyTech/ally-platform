@@ -470,6 +470,8 @@ export enum LlmTask {
   ASSISTANT_COPILOT_COMPARE = 'assistant_copilot_compare',
   /** OX1: an exact answer's other wordings and Hindi/Hinglish drafts. */
   ASSISTANT_COPILOT_EXACT_ANSWER_DRAFT = 'assistant_copilot_exact_answer_draft',
+  /** Good Bots phase 3: Check mode's personal-details remover. */
+  ASSISTANT_COPILOT_CHECK_REDACT = 'assistant_copilot_check_redact',
   /** OX1: whether a borderline visitor message asks an exact answer's question. */
   EXACT_ANSWERS_MATCH = 'exact_answers_match',
   ASSISTANT_COPILOT_CATCH_UP = 'assistant_copilot_catch_up',

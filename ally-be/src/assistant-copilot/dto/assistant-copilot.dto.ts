@@ -111,6 +111,12 @@ export class CopilotMessageDto {
   @IsOptional()
   @IsBoolean()
   learn?: boolean;
+
+  /** Good Bots phase 3: Check mode: look the bot over and, once live, read how it did this week. */
+  @ApiPropertyOptional({ enum: ['check'], description: 'Check mode' })
+  @IsOptional()
+  @IsIn(['check'])
+  mode?: 'check';
 }
 
 export class AnswerConfirmationDto {

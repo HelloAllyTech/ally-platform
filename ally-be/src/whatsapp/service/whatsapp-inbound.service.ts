@@ -749,6 +749,7 @@ export class WhatsAppInboundService {
                 ),
                 language: replyLanguageOf(inbound.text, contact.locale),
                 organisation: chatbot.name,
+                reviewed: Boolean(chatbot.reviewNoticeAt),
               }),
             })
           : decision.body;
