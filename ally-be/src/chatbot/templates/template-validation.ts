@@ -1,10 +1,15 @@
+import { recipeIssues } from '../../assistant-copilot/recipes/recipes';
 import { PurposeId, SafetyPackId } from '../../bot-draft/enum/bot-draft.enum';
 import { sessionsEnabled } from '../safety/switches';
 import { sessionScriptProblems } from '../sessions/session-script';
 import { HEALTH_PACKS } from '../lists/ready-made-lists';
 import { listDefinition } from './template-lists';
 import { planInstall, type SetupAnswers } from './template-plan';
-import type { SetupFill, UseCaseTemplate } from './templates';
+import {
+  TEMPLATE_EVIDENCE,
+  type SetupFill,
+  type UseCaseTemplate,
+} from './templates';
 
 /**
  * What a template must satisfy before staff can publish it (Assistants admin → Templates).
@@ -41,7 +46,23 @@ export const TEMPLATE_LIMITS = {
   ask: [3, 200],
   send: [3, 300],
   sessionSend: [1, 300],
+  /** "About this template" (builders only). */
+  about_what: [40, 700],
+  about_who: [20, 400],
+  about_how: [40, 1200],
+  about_science: [80, 2000],
+  about_limits: [40, 1000],
+  about_before_live: [40, 1000],
+  about_sources: [0, 8],
+  about_source_title: [3, 200],
+  /** Starter documents the template installs as the bot's own. */
+  documents: [0, 3],
+  document_title: [3, 80],
+  document_text: [100, 20000],
 } as const;
+
+/** A run of digits that reads like a phone number (starter documents must not carry one). */
+const PHONE_LIKE = /(?:\+?\d[\d -]{7,}\d)/;
 
 /** Wording that would talk the assistant round the customer's "yes" (H1). */
 export const AROUND_THE_YES =
@@ -178,6 +199,96 @@ export function validateTemplate(manifest: unknown): TemplateIssue[] {
       'suggested_for',
       'This must be a list of industries (it can be empty).',
     );
+  }
+
+  // ---- about this template (builders only) ---------------------------------------------------------
+  if (t.about === undefined) {
+    warn(
+      'about',
+      'Add “About this template”: builders read what it is and the science behind it before they choose it.',
+    );
+  } else if (!isObject(t.about)) {
+    err('about', '“About this template” is not filled in.');
+  } else {
+    const a = t.about;
+    const L = TEMPLATE_LIMITS;
+    text('about.what', a.what, L.about_what, 'What it is');
+    text('about.who', a.who, L.about_who, 'Who it’s for');
+    text('about.how', a.how, L.about_how, 'How it works');
+    text('about.science', a.science, L.about_science, 'The science');
+    text('about.limits', a.limits, L.about_limits, 'What it won’t do');
+    text(
+      'about.before_live',
+      a.before_live,
+      L.about_before_live,
+      'Before it goes live',
+    );
+    if (
+      !(TEMPLATE_EVIDENCE as readonly string[]).includes(a.evidence as string)
+    ) {
+      err('about.evidence', 'Say how strong the evidence is.');
+    }
+    const sources = Array.isArray(a.sources) ? a.sources : null;
+    if (!sources || sources.length > L.about_sources[1]) {
+      err('about.sources', `Give up to ${L.about_sources[1]} sources.`);
+    }
+    (sources ?? []).forEach((raw, i) => {
+      const at = `about.sources.${i}`;
+      if (!isObject(raw)) return err(at, 'This source is not filled in.');
+      text(
+        `${at}.title`,
+        raw.title,
+        L.about_source_title,
+        'The source’s title',
+      );
+      if (
+        typeof raw.url !== 'string' ||
+        raw.url.length > 500 ||
+        !/^https:\/\/[^\s]+$/.test(raw.url)
+      ) {
+        err(`${at}.url`, 'A source’s link starts with https://.');
+      }
+    });
+  }
+
+  // ---- starter documents ------------------------------------------------------------------------
+  if (t.documents !== undefined) {
+    const docs = Array.isArray(t.documents) ? t.documents : null;
+    if (!docs || docs.length > TEMPLATE_LIMITS.documents[1]) {
+      err(
+        'documents',
+        `A template installs up to ${TEMPLATE_LIMITS.documents[1]} starter documents.`,
+      );
+    }
+    const titles: string[] = [];
+    (docs ?? []).forEach((raw, i) => {
+      const at = `documents.${i}`;
+      if (!isObject(raw)) return err(at, 'This document is not filled in.');
+      const title = text(
+        `${at}.title`,
+        raw.title,
+        TEMPLATE_LIMITS.document_title,
+        'The document’s title',
+      );
+      if (title !== null) {
+        if (titles.includes(title.trim().toLowerCase())) {
+          err(`${at}.title`, 'Two starter documents share this title.');
+        }
+        titles.push(title.trim().toLowerCase());
+      }
+      const body = text(
+        `${at}.text`,
+        raw.text,
+        TEMPLATE_LIMITS.document_text,
+        'The document',
+      );
+      if (body !== null && PHONE_LIKE.test(body)) {
+        warn(
+          `${at}.text`,
+          'This document has what looks like a phone number. Leave a gap for the organisation’s own; crisis replies give the confirmed numbers.',
+        );
+      }
+    });
   }
 
   // ---- lists -----------------------------------------------------------------------------------
@@ -407,6 +518,21 @@ export function validateTemplate(manifest: unknown): TemplateIssue[] {
       }
     }
   });
+
+  // ---- recipes (Good Bots phase 4) ---------------------------------------------------------------
+  // Each declared recipe exists, is built, isn't in conflict with another, and the settings give it.
+  if (t.recipes !== undefined) {
+    if (
+      !Array.isArray(t.recipes) ||
+      t.recipes.some((r) => typeof r !== 'string')
+    ) {
+      err('recipes', 'Recipes are a list of recipe names.');
+    } else if (Array.isArray(t.lists) && Array.isArray(t.checkups)) {
+      for (const issue of recipeIssues(t as unknown as UseCaseTemplate)) {
+        (issue.severity === 'error' ? err : warn)('recipes', issue.message);
+      }
+    }
+  }
 
   // ---- the install itself ----------------------------------------------------------------------
   // Skipped questions and fully answered ones must both plan without a leftover `{…}` or `||`.

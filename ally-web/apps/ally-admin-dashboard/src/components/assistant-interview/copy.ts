@@ -14,6 +14,10 @@ export const IV = {
     templateBody: "Pick a ready-made good bot and make it yours.",
     scratchTitle: "Start from scratch",
     scratchBody: "Answer a few questions and we'll set it up with you.",
+    // Good Bots plan, phase 3 ("Set up with forms opens the form pane")
+    formsTitle: "Set up with forms",
+    // COPY: needs approval
+    formsBody: "Fill in each part yourself. The copilot is beside you if you want it.",
     // COPY: needs approval (the busy state of a start card)
     starting: "Starting…",
     // COPY: needs approval (a start that failed: the reason, then one step)

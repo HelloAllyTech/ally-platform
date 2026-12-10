@@ -4,6 +4,7 @@ import {
   ChangeOrigin,
   ChangeState,
 } from '../enum/assistant-copilot.enum';
+import type { SummaryPrefix } from '../history/change-sentence';
 
 /**
  * The one change-event format (G4, C7), shared by settings and knowledge changes so the Undo toast
@@ -21,6 +22,11 @@ export const ASSISTANT_CHANGES_APPLIED = 'assistant.changes-applied';
 export interface AssistantChangesApplied {
   chatbotId: string;
   fields: string[];
+  /**
+   * Good Bots phase 2: the waiting passages Apply made live (chunk ids). Their waiting History
+   * rows become applied.
+   */
+  passages?: string[];
 }
 
 export interface AssistantChangeInput {
@@ -34,7 +40,18 @@ export interface AssistantChangeInput {
   label?: string | null;
   before?: unknown;
   after?: unknown;
-  summary: string;
+  /**
+   * A headline of the writer's own ("Moved a passage to “Fees”"). Left out, the History says the
+   * change in words from the field, its before and after (`history/change-sentence.ts`); either
+   * way the stored summary ends with whether it is live or waiting.
+   */
+  summary?: string | null;
+  /** Undid, Discarded or Restored: the row reverses or brings back another change. */
+  prefix?: SummaryPrefix | null;
+  /** For a restore: when the version it brought back was made. */
+  restoredFrom?: Date | string | null;
+  /** The good bot has gone live, when the writer knows (a draft's changes are never "Live now"). */
+  botLive?: boolean;
   reason?: string | null;
   costNote?: string | null;
   state?: ChangeState;
@@ -52,15 +69,23 @@ export interface AssistantChangeView {
   origin: ChangeOrigin;
   actor: ChangeActor;
   who: string | null;
+  /**
+   * Who or what made it, in words: "You", a teammate's name, "The copilot, after you approved it",
+   * "Ally", "A template upgrade, started by you".
+   */
+  by: string;
   field: string | null;
   label: string | null;
   before: unknown;
   after: unknown;
+  /** The change in words, ending with whether it is live or waiting. */
   summary: string;
+  /** The summary already shows the whole before and after: a Details disclosure would repeat it. */
+  valuesInTitle: boolean;
   reason: string | null;
   costNote: string | null;
   state: ChangeState;
-  /** "Live now" for knowledge, "Waiting to go live" for a staged setting. */
+  /** "Live now" for knowledge, "Waiting to go live" for a staged setting or a waiting passage. */
   badge: 'live_now' | 'waiting' | null;
   undone: boolean;
   /** The one button its row shows: Undo on the newest change to a field, Restore on older ones. */

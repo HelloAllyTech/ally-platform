@@ -197,6 +197,7 @@ describe('Approve with before/after', () => {
   const build = (beforeAfter: Record<string, jest.Mock>) => {
     const order: string[] = [];
     const registry = {
+      leverWrite: (field: string, value: unknown) => ({ field, value }),
       write: jest.fn(async () => {
         order.push('write');
         return {

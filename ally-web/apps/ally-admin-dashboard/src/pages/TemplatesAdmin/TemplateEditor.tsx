@@ -2,13 +2,17 @@ import React, { useMemo, useState } from "react";
 
 import { Tabs } from "@ally-ui-mono/ui-shared";
 
+import { AboutForm } from "./AboutForm";
 import { BasicsForm } from "./BasicsForm";
 import { CheckupsForm } from "./CheckupsForm";
 import { TEMPLATES_ADMIN_COPY as C } from "./copy";
+import { DocumentsForm } from "./DocumentsForm";
 import { buttonClass, dangerClass, errorCode, issuesOfError, secondaryClass } from "./fields";
 import { HistoryPanel } from "./HistoryPanel";
 import { ListsForm } from "./ListsForm";
 import { NewTemplateForm } from "./NewTemplateForm";
+import { SafetyCheck } from "./SafetyCheck";
+import { SafetyFixPanel } from "./SafetyFixPanel";
 import { SetupForm } from "./SetupForm";
 import {
   useCreateTemplateDraftMutation,
@@ -30,17 +34,14 @@ import type {
 
 const E = C.editor;
 
-type TabId = "basics" | "lists" | "setup" | "checkups" | "history";
+type TabId = "basics" | "lists" | "setup" | "checkups" | "about" | "documents" | "history";
 
-/** Which tab a problem's path belongs to. */
+/** The tabs a problem's path can belong to, by its first segment; anything else is Basics. */
+const PATH_TABS: TabId[] = ["lists", "setup", "checkups", "about", "documents"];
+
+/** Which tab a problem's path belongs to: `about.sources.1.url` → about. */
 export const tabOf = (path: string): TabId =>
-  path.startsWith("lists")
-    ? "lists"
-    : path.startsWith("setup")
-      ? "setup"
-      : path.startsWith("checkups")
-        ? "checkups"
-        : "basics";
+  PATH_TABS.find(tab => path === tab || path.startsWith(`${tab}.`)) ?? "basics";
 
 const Banner: React.FC<{ ok: boolean; text: string; testId?: string }> = ({ ok, text, testId }) => (
   <p
@@ -189,7 +190,6 @@ const DraftEditor: React.FC<{
 
   const doPublish = async () => {
     if (!window.confirm(E.publishConfirm(manifest.name, detail.installs))) return;
-    if (dirty && !(await doSave())) return;
     setMessage(null);
     try {
       await publish({ key: detail.key }).unwrap();
@@ -200,7 +200,11 @@ const DraftEditor: React.FC<{
       if (found.length) setIssues(found);
       setMessage({
         ok: false,
-        text: found.length ? E.publishRefused : E.publishFailed,
+        text: found.length
+          ? E.publishRefused
+          : errorCode(error) === "check_needed"
+            ? C.check.publishWaits
+            : E.publishFailed,
       });
     }
   };
@@ -236,7 +240,9 @@ const DraftEditor: React.FC<{
         <button
           type="button"
           className={buttonClass}
-          disabled={publishing || saving}
+          // Good Bots phase 4: the safety check must have passed on the saved draft.
+          disabled={publishing || saving || dirty || draft.check_blocker != null}
+          title={dirty || draft.check_blocker != null ? C.check.publishWaits : undefined}
           onClick={doPublish}
           data-testid="template-publish"
         >
@@ -285,12 +291,16 @@ const DraftEditor: React.FC<{
         )}
       </section>
 
+      <SafetyCheck templateKey={detail.key} draft={draft} dirty={dirty} />
+
       <Tabs items={tabs} activeId={tab} onChange={id => setTab(id as TabId)} showCount={false} />
 
       {tab === "basics" && <BasicsForm {...form} />}
       {tab === "lists" && <ListsForm {...form} />}
       {tab === "setup" && <SetupForm {...form} />}
       {tab === "checkups" && <CheckupsForm {...form} />}
+      {tab === "about" && <AboutForm {...form} />}
+      {tab === "documents" && <DocumentsForm {...form} />}
       {tab === "history" && <HistoryPanel detail={detail} onRestored={onChanged} />}
     </div>
   );
@@ -370,6 +380,8 @@ export const TemplateEditor: React.FC<{
       ) : (
         <>
           <LiveView detail={detail} onChanged={() => refetch()} onCopy={() => setCopying(true)} />
+          {/* Good Bots phase 4: a live version's safety fix, for the good bots set up from it. */}
+          {live && detail.installs > 0 && <SafetyFixPanel templateKey={detail.key} />}
           <HistoryPanel detail={detail} onRestored={() => refetch()} />
         </>
       )}

@@ -6,7 +6,7 @@ import { LoggerService } from '../../logger/logger.service';
 import {
   CHECK_UNAVAILABLE_MESSAGE,
   SAFETY_CONFLICT_MESSAGE,
-} from '../home/assistant-home.service';
+} from '../home/apply-messages';
 import { isPackRulesValue, ownerTextsOf } from '../safety-pack/owner-rules';
 
 /** One staged change Apply is about to publish. */
@@ -49,7 +49,7 @@ export interface SafetyApplyCheck {
 export const SAFETY_APPLY_CHECK = 'BOT_DRAFT_SAFETY_APPLY_CHECK';
 
 /** Text an owner typed that the instruction check reads. */
-const TEXT_FIELDS = new Set([
+export const OWNER_TEXT_FIELDS: ReadonlySet<string> = new Set([
   'instructions',
   'tone',
   'assistantName',
@@ -58,6 +58,17 @@ const TEXT_FIELDS = new Set([
   // GR1: the owner's own rules and stricter or reworded wording.
   'packRules',
   'ownerNotes',
+]);
+
+/**
+ * Every owner-written text a safety check judges: the texts above, plus exact answers (OX1 §3),
+ * which are sent word for word. Apply's judge, the first go-live check and the check on an
+ * approved copilot change all read this one list, so a text that reaches people unread by a model
+ * can't be left out of one of them.
+ */
+export const JUDGED_OWNER_TEXT_FIELDS: ReadonlySet<string> = new Set([
+  ...OWNER_TEXT_FIELDS,
+  'exactAnswers',
 ]);
 
 const asText = (value: unknown): string =>
@@ -91,7 +102,7 @@ export class InstructionSafetyApplyCheck implements SafetyApplyCheck {
   async check(input: SafetyApplyInput): Promise<SafetyApplyResult> {
     const warnings: { field: string; message: string }[] = [];
     for (const change of input.changes) {
-      if (!TEXT_FIELDS.has(change.field)) continue;
+      if (!OWNER_TEXT_FIELDS.has(change.field)) continue;
       const text = asText(change.working).trim();
       if (!text) continue; // clearing a text adds nothing to check
       let result: { refused: string | null; warning: string | null } | null;

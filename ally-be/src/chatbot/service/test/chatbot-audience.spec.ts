@@ -4,6 +4,7 @@ import {
   ChatbotAudienceKind,
 } from '../../enum/chatbot.enum';
 import {
+  accessModeFor,
   ChatbotAudienceService,
   OUTSIDE_ORGANISATION_REFUSAL,
 } from '../chatbot-audience.service';
@@ -34,6 +35,32 @@ describe('ChatbotAudienceService', () => {
 
   const canChat = (accessMode: ChatbotAccessMode, who: ChatSender = sender) =>
     service.canChat({ id: 'bot-1', accessMode }, who);
+
+  describe('WhatsApp has its own access (Good Bots phase 1)', () => {
+    const stranger: ChatSender = { externalId: 'x', label: 'x' };
+    const bot = {
+      id: 'bot-1',
+      accessMode: ChatbotAccessMode.ANYONE,
+      whatsappAccess: ChatbotAccessMode.LISTED,
+    };
+
+    it('WhatsApp reads its own mode, and other channels the bot’s', async () => {
+      await expect(service.canChat(bot, stranger, 'whatsapp')).resolves.toBe(
+        false,
+      );
+      await expect(service.canChat(bot, stranger, 'web')).resolves.toBe(true);
+      await expect(service.canChat(bot, stranger)).resolves.toBe(true);
+    });
+
+    it('an unset WhatsApp mode falls back to the bot’s', () => {
+      expect(
+        accessModeFor(
+          { accessMode: ChatbotAccessMode.RECOGNISED, whatsappAccess: null },
+          'whatsapp',
+        ),
+      ).toBe(ChatbotAccessMode.RECOGNISED);
+    });
+  });
 
   it('lets anyone chat with an open bot', async () => {
     await expect(

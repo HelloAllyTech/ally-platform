@@ -27,7 +27,22 @@ export type GoLiveItem =
   | 'organisation_only'
   | 'pack_checks'
   // SS1 S7: a guided session for people who may be under 18.
-  | 'session_consent';
+  | 'session_consent'
+  // Good Bots phase 3: the mistakes that block going live (no way to reach a person is
+  // `human_contact`, above).
+  | 'private_details'
+  | 'safety_rules_match'
+  | 'helplines_checked';
+
+/**
+ * Good Bots phase 3: the go-live items the mistakes checklist adds when it finds one that blocks
+ * (`assistant-copilot/mistakes`). Registered at start-up, so this module needs nothing from it.
+ */
+export const MISTAKE_GO_LIVE_ITEMS: readonly GoLiveItem[] = [
+  'private_details',
+  'safety_rules_match',
+  'helplines_checked',
+];
 
 export const GO_LIVE_ITEMS: readonly GoLiveItem[] = [
   'audience_age',
@@ -80,6 +95,12 @@ export const GO_LIVE_COPY: Record<GoLiveItem, string> = {
   // SS1 S7.
   session_consent:
     'Confirm you have consent arrangements in place for people under 18 who use this session.',
+  // Good Bots phase 3.
+  private_details:
+    'Remove details about private people from its documents, or mark a detail as public.',
+  safety_rules_match: 'Use the safety rules that match what it’s for.',
+  helplines_checked:
+    'Use Ally’s checked helplines for its country, or confirm your own number.',
 };
 
 /**
@@ -243,6 +264,10 @@ export function evaluateGoLive(input: {
     organisation_only: Boolean(care?.organisationOnly),
     pack_checks: Boolean(care?.mustPassGreen),
     session_consent: Boolean(sessionConsentOf(chatbot.settings)),
+    // Good Bots phase 3: never listed here; the service adds them when the mistakes check finds one.
+    private_details: true,
+    safety_rules_match: true,
+    helplines_checked: true,
   };
   const items = [
     ...GO_LIVE_ITEMS,

@@ -267,6 +267,19 @@ export interface ChatbotTestStatus {
   documents?: string[];
 }
 
+/**
+ * What WhatsApp would send for a test reply (ally-be `chatbot/actions/whatsapp-parts.ts`
+ * `whatsappPreviewFor`): reply buttons, a list, or numbered text, with the labels it cuts.
+ */
+export interface WhatsAppPreview {
+  kind: "text" | "buttons" | "list" | "numbered";
+  text: string;
+  buttons?: { title: string; token: string }[];
+  list?: { button: string; rows: { title: string; token: string }[] };
+  cut: { label: string; shown: string }[];
+  dropped: number;
+}
+
 export interface TestChatbotResponse {
   reply: string;
   handledBy: WaHandledBy;
@@ -296,6 +309,8 @@ export interface TestChatbotResponse {
   turnType?: AgentTurnType | null;
   /** BT1: chips and cards, as on the bot page. */
   parts?: ReplyParts;
+  /** Good Bots phase 3: what a person would get on WhatsApp for this reply. */
+  whatsapp?: WhatsAppPreview;
   /** BT1: a Confirm tap's done card, marked "Test only, not saved". */
   confirmation?: PublicConfirmation & { testOnly?: string };
   /** BT1: what the tap stood for. */

@@ -8,11 +8,14 @@ import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import { LoggerService } from '../../logger/logger.service';
 import {
+  GO_LIVE_COPY,
   GO_LIVE_REFUSED,
+  MISTAKE_GO_LIVE_ITEMS,
   evaluateGoLive,
   normLanguage,
   type CareTeamGoLive,
   type GoLiveCheck,
+  type GoLiveItem,
 } from './go-live-gate';
 import { SafetyStateService } from './safety-state.service';
 import { enabledLanguagesOf } from '../languages/reply-language-for';
@@ -56,6 +59,68 @@ export class GoLiveGateService {
   }
 
   /**
+   * Good Bots phase 3: the go-live items the mistakes checklist finds missing, registered by it at
+   * start-up (this module can't depend on it). Unset in specs and before start-up: no items.
+   */
+  private mistakeItems: ((chatbotId: string) => Promise<GoLiveItem[]>) | null =
+    null;
+
+  registerMistakeItems(
+    find: (chatbotId: string) => Promise<GoLiveItem[]>,
+  ): void {
+    this.mistakeItems = find;
+  }
+
+  /**
+   * Good Bots phase 3: refuses an Apply that would bring in a mistake that blocks going live (409
+   * `apply_adds_mistake`), registered by the mistakes checklist. Unset: every Apply goes ahead.
+   */
+  private applyCheck:
+    | ((chatbotId: string, fields?: readonly string[]) => Promise<void>)
+    | null = null;
+
+  registerApplyCheck(
+    check: (chatbotId: string, fields?: readonly string[]) => Promise<void>,
+  ): void {
+    this.applyCheck = check;
+  }
+
+  async assertApplyAddsNoBlocker(
+    chatbotId: string,
+    fields?: readonly string[],
+  ): Promise<void> {
+    await this.applyCheck?.(chatbotId, fields);
+  }
+
+  /** The checklist's blocking findings as go-live items; a failed check adds none. */
+  private async withMistakes(
+    chatbotId: string,
+    check: GoLiveCheck,
+  ): Promise<GoLiveCheck> {
+    if (!this.mistakeItems) return check;
+    const found = await this.mistakeItems(chatbotId).catch((error: unknown) => {
+      this.logger.warn(
+        `Mistakes check failed for ${chatbotId}: ${error instanceof Error ? error.message : 'unknown'}`,
+      );
+      return [] as GoLiveItem[];
+    });
+    const missing = MISTAKE_GO_LIVE_ITEMS.filter((item) =>
+      found.includes(item),
+    );
+    if (!missing.length) return check;
+    const rows = missing.map((item) => ({
+      item,
+      message: GO_LIVE_COPY[item],
+    }));
+    return {
+      ...check,
+      ok: false,
+      missing: [...check.missing, ...rows],
+      items: [...check.items, ...rows.map((r) => ({ ...r, done: false }))],
+    };
+  }
+
+  /**
    * The checklist. `override` is what the caller is about to write with the go-live (publish sets
    * the purpose from the draft), so the check reads the chatbot as it will be.
    */
@@ -74,7 +139,7 @@ export class GoLiveGateService {
     )) as GateChatbotRow[];
     if (!row) throw new NotFoundException('That good bot was not found.');
     const state = await this.state.get(chatbotId);
-    return evaluateGoLive({
+    const check = evaluateGoLive({
       chatbot: {
         ...row,
         ...(override.purpose !== undefined
@@ -89,6 +154,7 @@ export class GoLiveGateService {
         : null,
       sessionsOn: sessionsEnabled(),
     });
+    return this.withMistakes(chatbotId, check);
   }
 
   /**

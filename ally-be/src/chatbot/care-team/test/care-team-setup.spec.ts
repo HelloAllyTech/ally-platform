@@ -30,7 +30,10 @@ describe('care-team template', () => {
     expect(template.memory).toBe(false);
     expect(template.organisation_only).toBe(true);
     expect(TEMPLATES.filter((t) => t.pack === CARE)).toEqual([template]);
-    expect(validateTemplate(template as never)).toEqual([]);
+    // Only the missing “About this template” note, which is a warning for builders.
+    expect(
+      validateTemplate(template as never).filter((i) => i.path !== 'about'),
+    ).toEqual([]);
   });
 
   it('another template may not use the care-team group, pack or answers', () => {

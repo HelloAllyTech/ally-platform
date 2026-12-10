@@ -229,17 +229,17 @@ for (const size of SIZES) {
   });
 }
 
-// UX3 (approved 2 Dec, reversing 27 Nov): New assistant works at any width. It opens the new
-// onboarding's first question, and nothing is made until the first answer.
-test("at any width Make a bot opens the onboarding and makes nothing yet", async ({ page }) => {
+// Good Bots phase 3: New good bot starts in the copilot. The seven-screen New form is retired, so
+// /assistants/new makes the draft (reusing an untouched blank) and opens it at once.
+test("New good bot makes the draft and opens it", async ({ page }) => {
   const state = { creates: 0, edits: [] as unknown[] };
-  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.setViewportSize({ width: 1440, height: 900 });
   await mockBilling(page);
   await mockBuild(page, state);
   await page.goto("/assistants/new");
   await logIn(page);
   await page.goto("/assistants/new");
-  await expect(page.getByTestId("flow-help-with")).toBeVisible();
-  await expect(page.getByTestId("create-narrow")).toHaveCount(0);
-  expect(state.creates).toBe(0);
+  await expect(page).toHaveURL(/\/assistants\/new\/d1/);
+  await expect(page.getByTestId("build-screen")).toBeVisible();
+  expect(state.creates).toBeGreaterThanOrEqual(1);
 });

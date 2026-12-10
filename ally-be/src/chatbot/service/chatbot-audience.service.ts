@@ -33,6 +33,20 @@ export interface AudienceEntryInput {
  * sender (a user, their organisation, a phone, an email) against the list, so a new channel only
  * has to fill in the sender — it never needs its own access logic.
  */
+/**
+ * Good Bots phase 1: the access mode a channel checks. WhatsApp has its own (`whatsappAccess`), and
+ * falls back to the bot's when it is unset; every other channel reads the bot's.
+ */
+export function accessModeFor(
+  chatbot: Pick<Chatbot, 'accessMode'> &
+    Partial<Pick<Chatbot, 'whatsappAccess'>>,
+  channel?: string | null,
+): ChatbotAccessMode {
+  return channel === 'whatsapp'
+    ? (chatbot.whatsappAccess ?? chatbot.accessMode)
+    : chatbot.accessMode;
+}
+
 @Injectable()
 export class ChatbotAudienceService {
   constructor(
@@ -43,10 +57,12 @@ export class ChatbotAudienceService {
   ) {}
 
   async canChat(
-    chatbot: Pick<Chatbot, 'id' | 'accessMode'>,
+    chatbot: Pick<Chatbot, 'id' | 'accessMode'> &
+      Partial<Pick<Chatbot, 'whatsappAccess'>>,
     sender: ChatSender,
+    channel?: string | null,
   ): Promise<boolean> {
-    switch (chatbot.accessMode) {
+    switch (accessModeFor(chatbot, channel)) {
       case ChatbotAccessMode.ANYONE:
         return true;
       case ChatbotAccessMode.RECOGNISED:

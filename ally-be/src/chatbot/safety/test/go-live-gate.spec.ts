@@ -300,6 +300,48 @@ describe('GoLiveGateService', () => {
     ]);
   });
 
+  // Good Bots phase 3: the mistakes checklist registers the mistakes that block.
+  it('adds the blocking mistakes the checklist finds, and refuses on them', async () => {
+    const { gate } = service({ ...ready, id: 'bot-1' }, state());
+    gate.registerMistakeItems(async () => ['private_details', 'purpose']);
+    const check = await gate.checklist('bot-1');
+    expect(check.ok).toBe(false);
+    // Only its own items: what the gate checks itself is never doubled.
+    expect(check.missing.map((m) => m.item)).toEqual(['private_details']);
+    expect(check.items[check.items.length - 1]).toMatchObject({
+      item: 'private_details',
+      done: false,
+    });
+    await expect(gate.assertCanGoLive('bot-1')).rejects.toBeInstanceOf(
+      ConflictException,
+    );
+  });
+
+  it('a failed mistakes check never stops the checklist', async () => {
+    const { gate } = service({ ...ready, id: 'bot-1' }, state());
+    gate.registerMistakeItems(async () => {
+      throw new Error('down');
+    });
+    await expect(gate.checklist('bot-1')).resolves.toMatchObject({
+      ok: true,
+    });
+  });
+
+  it('runs the registered Apply check, and lets every Apply through without one', async () => {
+    const { gate } = service({ ...ready, id: 'bot-1' }, state());
+    await expect(gate.assertApplyAddsNoBlocker('bot-1')).resolves.toBe(
+      undefined,
+    );
+    const check = jest.fn(async () => {
+      throw new ConflictException('no');
+    });
+    gate.registerApplyCheck(check);
+    await expect(
+      gate.assertApplyAddsNoBlocker('bot-1', ['humanContact']),
+    ).rejects.toBeInstanceOf(ConflictException);
+    expect(check).toHaveBeenCalledWith('bot-1', ['humanContact']);
+  });
+
   it('the kill switch stops enforcing, never the checklist', async () => {
     const { gate } = service(
       { ...ready, id: 'bot-1', purpose: null },

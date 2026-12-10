@@ -1,15 +1,9 @@
 import React from "react";
 
-import { useSearchParams } from "react-router-dom";
-
-import { OnboardingFlow } from "./flow/OnboardingFlow";
 import { OnboardingSession } from "./OnboardingSession";
 
 /**
- * `/assistants/new/:draftId`: the new onboarding (UX3 Part 2). `?classic` opens the Build screen
- * that came before it, for a setup that was started there (it keeps its laptop-only gate).
+ * `/assistants/new/:draftId`: a new good bot's workspace, opening on the copilot's start (Good Bots
+ * phase 3: the seven-screen New form is retired). `?classic`, from before, lands here too.
  */
-export const NewAssistantSession: React.FC = () => {
-  const [params] = useSearchParams();
-  return params.has("classic") ? <OnboardingSession /> : <OnboardingFlow />;
-};
+export const NewAssistantSession: React.FC = () => <OnboardingSession />;

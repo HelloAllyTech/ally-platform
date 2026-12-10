@@ -11,6 +11,9 @@ import {
   Query,
   Res,
 } from '@nestjs/common';
+import { explainFor } from '../config/explain';
+import { builderFeatures } from '../config/capability-guide';
+import { MistakesService } from '../mistakes/mistakes.service';
 import {
   ApiBearerAuth,
   ApiOperation,
@@ -87,6 +90,7 @@ export class AssistantCopilotController {
     private readonly registry: ConfigRegistryService,
     private readonly changes: ChangeEventService,
     private readonly redis: RedisService,
+    private readonly mistakes: MistakesService,
   ) {}
 
   @Get(':id/copilot')
@@ -167,13 +171,20 @@ export class AssistantCopilotController {
   @ApiOperation({
     summary: 'Confirm or decline a change the copilot asked about',
   })
-  answerConfirmation(
+  async answerConfirmation(
     @Param('id', ParseUUIDPipe) id: string,
     @Param('confirmationId', ParseUUIDPipe) confirmationId: string,
     @Body() dto: AnswerConfirmationDto,
     @CurrentUser() user: TokenUser,
   ) {
-    return this.confirm.answer(id, confirmationId, dto.accept, user.id);
+    if (!dto.accept) {
+      return this.confirm.answer(id, confirmationId, false, user.id);
+    }
+    // Good Bots phase 3: a Heads-up card for each mistake the approved change brought in.
+    const { result, headsUps } = await this.mistakes.aroundChange(id, () =>
+      this.confirm.answer(id, confirmationId, true, user.id),
+    );
+    return headsUps.length ? { ...result, headsUps } : result;
   }
 
   @Get(
@@ -223,6 +234,29 @@ export class AssistantCopilotController {
     return this.catchUp.forMember(id, user.id);
   }
 
+  @Get(':id/copilot/explain')
+  @ChatbotCan(ChatbotCapability.BUILD)
+  @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, EDIT)
+  @ApiOperation({
+    summary:
+      'A card\'s Why? link: the reviewed "How bots work" explainer for a setting, lever or topic (from code, no model). `explain: null` when there is none.',
+  })
+  explain(
+    @Param('id', ParseUUIDPipe) _id: string,
+    @Query('field') field?: string,
+    @Query('lever') lever?: string,
+    @Query('topic') topic?: string,
+  ) {
+    const clip = (v?: string) =>
+      typeof v === 'string' && v.length <= 80 ? v : undefined;
+    return {
+      explain: explainFor(
+        { field: clip(field), lever: clip(lever), topic: clip(topic) },
+        builderFeatures(),
+      ),
+    };
+  }
+
   @Get(':id/copilot/since-last-visit')
   @ChatbotCan(ChatbotCapability.BUILD)
   @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, EDIT)
@@ -256,7 +290,7 @@ export class AssistantCopilotController {
     summary:
       'The workspace form saves one setting (book plan P6), through the same registry as the copilot',
     description:
-      'Role checks, the cost lock, versions, confirm-first fields and staging all apply. On a live assistant an answer setting waits for Apply (`staged: true`). 409 `stale_field` / `confirm_required`, 403 `cost_locked` / `author_only` / `read_only_field`.',
+      'Role checks, the cost lock, the owner-only rule on loosening safety, versions, confirm-first fields and staging all apply. On a live assistant an answer setting waits for Apply (`staged: true`). 409 `stale_field` / `confirm_required`, 403 `cost_locked` / `author_only` / `owner_only_loosen` / `read_only_field`.',
   })
   writeField(
     @Param('id', ParseUUIDPipe) id: string,
@@ -270,7 +304,8 @@ export class AssistantCopilotController {
         origin: ChangeOrigin.FORM,
         userId: user.id,
         version: dto.version ?? null,
-        confirmed: Boolean(dto.confirmed),
+        // The form's own confirm step: the person clicked it in this browser.
+        confirmedBy: dto.confirmed ? 'form' : null,
       })
       .then(changeView);
   }
@@ -385,14 +420,19 @@ export class AssistantCopilotController {
   history(
     @Param('id', ParseUUIDPipe) id: string,
     @Query() query: ChangeHistoryQueryDto,
+    @CurrentUser() user: TokenUser,
   ) {
-    return this.changes.history(id, query);
+    // The reader's own changes say "You".
+    return this.changes.history(id, query, user?.id);
   }
 
   @Get(':id/change-history/waiting')
   @ChatbotCan(ChatbotCapability.VIEW)
   @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, VIEW)
-  @ApiOperation({ summary: 'Settings changes waiting to go live' })
+  @ApiOperation({
+    summary:
+      'Changes waiting to go live: settings, and passages the copilot added to a live good bot (area `knowledge`)',
+  })
   async waiting(@Param('id', ParseUUIDPipe) id: string) {
     const rows = await this.changes.waiting(id);
     const names = await this.changes.namesOf(rows.map((r) => r.userId));
@@ -404,6 +444,7 @@ export class AssistantCopilotController {
       ...(moved.has(r.id) ? { changedSince: { now: moved.get(r.id) } } : {}),
       id: r.id,
       at: r.at,
+      area: r.area,
       field: r.field,
       label: r.label,
       before: r.before,
@@ -420,13 +461,18 @@ export class AssistantCopilotController {
     summary:
       '"Apply all" (or `ids`): the changes waiting to go live reach customers',
     description:
-      "The working copy's fields go through its own Apply (safety check, credits rule); held settings through their own services. Returns `{applied, notApplied, warnings}`.",
+      "The working copy's fields go through its own Apply (safety check, credits rule); held settings through their own services. Each change is checked for the person pressing Apply: one that loosens safety stays waiting for an owner (`notApplied` with `owner_only_loosen`). Returns `{applied, notApplied, warnings}`.",
   })
-  applyWaiting(
+  async applyWaiting(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: ApplyWaitingDto,
     @CurrentUser() user: TokenUser,
   ) {
+    // Good Bots phase 3: an Apply can't bring in a mistake that blocks going live.
+    await this.mistakes.assertApplyAddsNone(
+      id,
+      await this.mistakes.fieldsOfWaiting(id, dto?.ids),
+    );
     return this.registry.applyWaiting(id, user.id, dto?.ids);
   }
 
@@ -460,7 +506,11 @@ export class AssistantCopilotController {
   @Post(':id/change-history/:eventId/undo')
   @ChatbotCan(ChatbotCapability.BUILD)
   @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, EDIT)
-  @ApiOperation({ summary: 'Undo the newest change to a field' })
+  @ApiOperation({
+    summary: 'Undo the newest change to a field',
+    description:
+      'The click confirms a confirm-first field. 403 `owner_only_loosen` when the undo would loosen a safety setting and the caller is not an owner.',
+  })
   undo(
     @Param('id', ParseUUIDPipe) id: string,
     @Param('eventId', ParseUUIDPipe) eventId: string,
@@ -474,6 +524,8 @@ export class AssistantCopilotController {
   @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, EDIT)
   @ApiOperation({
     summary: 'Restore the value an older change set, as a new change',
+    description:
+      'The click confirms a confirm-first field. 403 `owner_only_loosen` when the restore would loosen a safety setting and the caller is not an owner.',
   })
   restore(
     @Param('id', ParseUUIDPipe) id: string,

@@ -27,7 +27,8 @@ export const GROUPED_TOOLS: readonly GroupedTool[] = [
     purpose:
       'Who the good bot is: its business name, the name it uses in chat, the greeting (its ' +
       'first chat message), what ' +
-      'it is for, who it serves, suggested questions and the voice of its fixed messages.',
+      'it is for, who it serves, suggested questions and the voice of its fixed messages. ' +
+      'Also its success measure (what counts as a good conversation).',
     fields: [
       'name',
       'assistantName',
@@ -37,6 +38,8 @@ export const GROUPED_TOOLS: readonly GroupedTool[] = [
       'audience',
       'suggestedQuestions',
       'voice',
+      // Good Bots phase 2: suggested from what it is for, so it sits with the purpose.
+      'successMeasure',
     ],
     role: 'editor',
   },
@@ -44,11 +47,13 @@ export const GROUPED_TOOLS: readonly GroupedTool[] = [
     name: 'set_answer_style',
     purpose:
       'How it answers: tone, extra instructions, languages, the main language, what it says ' +
-      'when it cannot answer, what it does with no answer, answer mode, topics, and the AI ' +
-      'model and how much it reads (these two raise cost and get a confirm card).',
+      'when it cannot answer, what it does with no answer, answer mode, topics, how its ' +
+      'replies read (reply style), and the AI model and how much it reads (these two raise ' +
+      'cost and get a confirm card).',
     fields: [
       'tone',
       'instructions',
+      'replyStyle',
       'languages',
       'language',
       'declineText',

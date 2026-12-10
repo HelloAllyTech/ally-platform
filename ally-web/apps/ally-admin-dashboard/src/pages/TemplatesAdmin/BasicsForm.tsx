@@ -1,5 +1,7 @@
 import React from "react";
 
+import { Checkbox } from "@ally-ui-mono/ui-shared";
+
 import { TEMPLATES_ADMIN_COPY as C } from "./copy";
 import { Check, Field, issuesOn, Select, TextArea, TextInput } from "./fields";
 
@@ -87,6 +89,34 @@ export const BasicsForm: React.FC<FormProps> = ({ value: t, onChange, issues, me
           onChange={v => set("organisation_only", v || undefined)}
         />
       </div>
+      {(meta.recipes?.length ?? 0) > 0 && (
+        <Field label={B.recipes} tip={B.recipesTip} issues={on("recipes")}>
+          <fieldset className="space-y-1" data-testid="basics-recipes">
+            <legend className="sr-only">{B.recipes}</legend>
+            {meta.recipes?.map(recipe => {
+              const chosen = t.recipes ?? [];
+              const ticked = chosen.includes(recipe.id);
+              return (
+                <Checkbox
+                  key={recipe.id}
+                  id={`recipe-${recipe.id}`}
+                  labelText={recipe.name}
+                  helperText={recipe.waits_for ? B.recipeWaits(recipe.waits_for) : recipe.behaviour}
+                  checked={ticked}
+                  // A recipe not built yet can't be ticked; one ticked earlier can still be cleared.
+                  disabled={Boolean(recipe.waits_for) && !ticked}
+                  onChange={(_event: unknown, { checked }: { checked: boolean }) => {
+                    const next = checked
+                      ? [...chosen, recipe.id]
+                      : chosen.filter(id => id !== recipe.id);
+                    set("recipes", next.length ? next : undefined);
+                  }}
+                />
+              );
+            })}
+          </fieldset>
+        </Field>
+      )}
       {t.memory && (
         <Field label={B.memoryNotice} hint={B.memoryNoticeHint} issues={on("memory_notice")}>
           <TextArea

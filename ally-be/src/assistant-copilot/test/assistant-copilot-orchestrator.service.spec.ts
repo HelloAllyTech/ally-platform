@@ -1,5 +1,8 @@
 import { HttpException, HttpStatus } from '@nestjs/common';
-import { AssistantCopilotOrchestratorService } from '../service/assistant-copilot-orchestrator.service';
+import {
+  AssistantCopilotOrchestratorService,
+  ZERO_CREDITS_MESSAGE,
+} from '../service/assistant-copilot-orchestrator.service';
 import { ASSISTANT_COPILOT_ERROR_CODES } from '../constants/assistant-copilot.constants';
 
 type Pass = { content: any[]; stopReason: string };
@@ -147,7 +150,7 @@ describe('AssistantCopilotOrchestratorService', () => {
     expect(t.messages.appendMessage).not.toHaveBeenCalled();
   });
 
-  it('refuses at the credits gate before any model call, keeping the message', async () => {
+  it('at $0, refuses before any model call with the fixed message of what still works (Good Bots phase 2)', async () => {
     const t = setup({
       gate: async () => {
         throw new HttpException(
@@ -160,8 +163,9 @@ describe('AssistantCopilotOrchestratorService', () => {
     expect(out.map((f) => f.event)).toEqual(['error', 'done']);
     expect(out[0].data).toEqual({
       code: ASSISTANT_COPILOT_ERROR_CODES.CREDITS_REQUIRED,
-      message: 'Add credits.',
+      message: ZERO_CREDITS_MESSAGE,
     });
+    expect(ZERO_CREDITS_MESSAGE).toMatch(/Undo/);
     expect(t.rows[0]).toMatchObject({ role: 'user', authorName: 'Asha' });
     expect(t.rows[1].metadata).toMatchObject({
       errored: true,

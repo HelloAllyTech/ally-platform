@@ -65,6 +65,7 @@ export interface HomeState {
     | 'safetyPack'
     | 'rules'
     | 'accessMode'
+    | 'whatsappAccess'
   >;
   page: BotPageSettings;
   /** The page row's own columns, and whether "Anyone with the link" may be chosen. */
@@ -77,7 +78,13 @@ interface HomeWrite {
   chatbot?: Partial<
     Pick<
       Chatbot,
-      'name' | 'description' | 'persona' | 'settings' | 'accessMode' | 'status'
+      | 'name'
+      | 'description'
+      | 'persona'
+      | 'settings'
+      | 'accessMode'
+      | 'whatsappAccess'
+      | 'status'
     >
   >;
   page?: Partial<BotPageSettings>;
@@ -338,15 +345,18 @@ export const HOME_FIELDS = {
     }),
   } as HomeField<string[]>,
 
-  /** Who can message on WhatsApp (chunk 20d-2): the bot's own access mode, which WhatsApp's checks read. */
+  /**
+   * Who can message on WhatsApp (chunk 20d-2). Its own column since Good Bots phase 1
+   * (`whatsappAccess`), so it no longer changes who can chat on other channels.
+   */
   whatsappAccess: {
-    read: (s) => s.chatbot.accessMode,
+    read: (s) => s.chatbot.whatsappAccess ?? s.chatbot.accessMode,
     parse: (value) => {
       const mode = Object.values(ChatbotAccessMode).find((m) => m === value);
       if (!mode) throw new HomeFieldInvalid('Choose who can use it.');
       return mode;
     },
-    write: (value) => ({ chatbot: { accessMode: value } }),
+    write: (value) => ({ chatbot: { whatsappAccess: value } }),
   } as HomeField<ChatbotAccessMode>,
 
   /** Questions before the chat: the page only (WhatsApp doesn't ask them). */

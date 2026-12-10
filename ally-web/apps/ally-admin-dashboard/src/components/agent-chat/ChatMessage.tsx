@@ -5,7 +5,12 @@ import remarkGfm from "remark-gfm";
 
 import { Button, InlineLoading, InlineNotification, Tile } from "@ally-ui-mono/ui-shared";
 import { en } from "@constants";
-import { AgentChatMessage, CourseCopilotSuggestedAction, CourseReviewFinding } from "@types";
+import {
+  AgentChatMessage,
+  AgentQuestionEvent,
+  CourseCopilotSuggestedAction,
+  CourseReviewFinding,
+} from "@types";
 
 import { AgentAnswerPayload, QuestionCard } from "./QuestionCard";
 import { citationMarkdownComponents, linkCitations } from "../context-citation";
@@ -35,6 +40,10 @@ export interface ChatMessageProps {
   citations?: boolean;
   /** Question cards with less to read (see QuestionCard's `compact`). */
   compactQuestions?: boolean;
+  /** Good Bots phase 3: the question card's "Help me decide" (the host sends the message). */
+  onHelpDecide?: (question: AgentQuestionEvent) => void;
+  /** Good Bots phase 3: the question card's "Use your recommendation". */
+  offerRecommendation?: boolean;
 }
 
 /**
@@ -58,6 +67,8 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
   formatToolNote,
   citations = false,
   compactQuestions = false,
+  onHelpDecide,
+  offerRecommendation = false,
 }) => {
   const strings: AgentChatStrings = { ...en.agentChat.chat, ...stringOverrides };
 
@@ -70,6 +81,8 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
         onAnswer={onAnswerQuestion}
         disabled={disabled}
         compact={compactQuestions}
+        onHelpDecide={onHelpDecide}
+        offerRecommendation={offerRecommendation}
       />
     );
   }

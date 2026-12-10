@@ -1,5 +1,7 @@
 import React, { useState } from "react";
 
+import { TextInput as CarbonTextInput } from "@ally-ui-mono/ui-shared";
+
 import { TEMPLATES_ADMIN_COPY as C } from "./copy";
 import {
   buttonClass,
@@ -15,6 +17,14 @@ import { useCreateTemplateDraftMutation } from "./templatesAdminApi";
 import type { TemplateRow } from "./templatesAdminApi";
 
 const N = C.create;
+
+/** The "Start from" choice that saves a good bot as the template (Good Bots phase 4). */
+const FROM_BOT = "__good_bot";
+
+/** A good bot's id, from its id or any builder address that holds it. */
+export const botIdFrom = (text: string): string | null =>
+  text.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i)?.[0].toLowerCase() ??
+  null;
 
 /**
  * Starts a draft of a new template: blank, or a copy of another. The key follows the name until
@@ -33,6 +43,9 @@ export const NewTemplateForm: React.FC<{
   const [key, setKey] = useState("");
   const [keyEdited, setKeyEdited] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [bot, setBot] = useState("");
+  const fromBot = source === FROM_BOT;
+  const botId = fromBot ? botIdFrom(bot) : null;
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -41,7 +54,7 @@ export const NewTemplateForm: React.FC<{
       await create({
         key,
         name: name.trim(),
-        ...(source ? { from: { key: source } } : {}),
+        ...(fromBot ? { fromBot: botId ?? "" } : source ? { from: { key: source } } : {}),
       }).unwrap();
       onCreated(key);
     } catch (e) {
@@ -65,8 +78,23 @@ export const NewTemplateForm: React.FC<{
             testId="new-template-source"
             options={[
               { value: "", label: N.blank },
+              { value: FROM_BOT, label: N.fromBot },
               ...templates.map(t => ({ value: t.key, label: N.copyOf(t.name) })),
             ]}
+          />
+        </Field>
+      )}
+      {fromBot && (
+        <Field label={N.bot} tip={N.botTip}>
+          <CarbonTextInput
+            id="new-template-bot"
+            labelText={N.bot}
+            hideLabel
+            value={bot}
+            data-testid="new-template-bot"
+            invalid={bot.trim() !== "" && !botId}
+            invalidText={N.botInvalid}
+            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setBot(e.target.value)}
           />
         </Field>
       )}
@@ -100,7 +128,7 @@ export const NewTemplateForm: React.FC<{
         <button
           type="submit"
           className={buttonClass}
-          disabled={isLoading || !name.trim() || !key}
+          disabled={isLoading || !name.trim() || !key || (fromBot && !botId)}
           data-testid="new-template-start"
         >
           {N.start}

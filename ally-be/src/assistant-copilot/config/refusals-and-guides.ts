@@ -27,7 +27,7 @@ export const REFUSAL_SCREENS: Partial<Record<RefusalReason, GuideScreen>> = {
   terms_or_clinical: 'safety',
 };
 
-/** G1–G13: the screens the copilot opens instead of doing something itself. */
+/** G1–G13, and two more: the screens the copilot opens instead of doing something itself. */
 export const GUIDE_SCREENS = {
   list: '{list}',
   campaigns: 'Campaigns',
@@ -42,6 +42,10 @@ export const GUIDE_SCREENS = {
   whatsapp: 'Channels → WhatsApp',
   knowledge: 'Knowledge',
   safety: 'Safety',
+  // COPY: needs approval (Good Bots phase 2: every live lever reachable)
+  setup_answers: 'Edit → How it answers',
+  // COPY: needs approval
+  chat_page_look: 'Chat page → Look',
 } as const;
 export type GuideScreen = keyof typeof GUIDE_SCREENS;
 export const GUIDE_SCREEN_IDS = Object.keys(GUIDE_SCREENS) as GuideScreen[];

@@ -10,6 +10,7 @@ import {
   Patch,
   Post,
 } from '@nestjs/common';
+import { GoLiveGateService } from '../../chatbot/safety/go-live-gate.service';
 import {
   ApiBearerAuth,
   ApiOperation,
@@ -34,6 +35,7 @@ import {
   OnboardingPatchDto,
   EditFieldDto,
 } from '../dto/working-copy.dto';
+import { BotDraftActor } from '../enum/bot-draft.enum';
 import { BotDraftService } from '../service/bot-draft.service';
 import { LibraryTemplateService } from '../templates/library-template.service';
 import {
@@ -68,6 +70,8 @@ export class WorkingCopyController {
     private readonly templates: LibraryTemplateService,
     private readonly copilot: CopilotService,
     @Optional() @Inject(CREDITS_GATE) private readonly credits?: CreditsGate,
+    // Good Bots phase 3: the Apply check for mistakes that block going live.
+    @Optional() private readonly goLive?: GoLiveGateService,
   ) {}
 
   // ── the working copy ───────────────────────────────────────────────────
@@ -100,7 +104,7 @@ export class WorkingCopyController {
   @ApiOperation({
     summary: 'Edit one working-copy field (per-field version)',
     description:
-      '`version` is the field’s version the edit started from. 409 `stale_field` when it changed since, and 400 (`safety_locked`, `invalid_draft`, `invalid_patch`, `unknown_field`) when refused; both carry `details: {field, value, version}` with the current value so the typed text can be kept. Edits to other fields never conflict. Returns `{field, value, version, settingsHash, staged}`; `staged` is true on a live chatbot (customers get it on Apply).',
+      '`version` is the field’s version the edit started from. 403 `owner_only_loosen` when someone who is not an owner loosens a safety rule (`packRules`). 409 `stale_field` when it changed since, and 400 (`safety_locked`, `invalid_draft`, `invalid_patch`, `unknown_field`) when refused; both carry `details: {field, value, version}` with the current value so the typed text can be kept. Edits to other fields never conflict. Returns `{field, value, version, settingsHash, staged}`; `staged` is true on a live chatbot (customers get it on Apply).',
   })
   async editField(
     @Param('id', ParseUUIDPipe) id: string,
@@ -108,7 +112,15 @@ export class WorkingCopyController {
     @Body() dto: EditFieldDto,
   ) {
     const ctx = await this.workingCopy.forDraft(id);
-    return this.workingCopy.editField(ctx, field, dto.value, dto.version);
+    // A hand edit: loosening a safety rule is an owner's (Good Bots phase 1).
+    return this.workingCopy.editField(
+      ctx,
+      field,
+      dto.value,
+      dto.version,
+      BotDraftActor.OWNER,
+      { ownerRule: true },
+    );
   }
 
   @Get('bot-drafts/:id/pending')
@@ -140,16 +152,16 @@ export class WorkingCopyController {
   @ApiOperation({
     summary: 'Apply the pending changes to the live chatbot',
     description:
-      'Live chatbots only (409 `not_live` before go-live, when edits apply as you type). Runs the safety check only when a safety-relevant field changed (instructions, rules, languages, persona and tone, decline text, notes, sources); it fails closed: 422 `safety_conflict` or 503 `check_unavailable`, and nothing is written. At $0 the safety-relevant fields come back in `notApplied` with `credits_required` and the others apply. Returns `{applied, notApplied, warnings, liveVersion, pending}`.',
+      'Live chatbots only (409 `not_live` before go-live, when edits apply as you type). Runs the safety check only when a safety-relevant field changed (instructions, rules, languages, persona and tone, decline text, notes, sources); it fails closed: 422 `safety_conflict` or 503 `check_unavailable`, and nothing is written. At $0 the safety-relevant fields come back in `notApplied` with `credits_required` and the others apply. A change that loosens safety, pressed by someone who is not an owner, comes back in `notApplied` with `owner_only_loosen` and stays waiting. Returns `{applied, notApplied, warnings, liveVersion, pending}`.',
   })
   async apply(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: ApplyWorkingCopyDto,
   ) {
-    return this.workingCopy.apply(
-      await this.workingCopy.forDraft(id),
-      dto?.fields,
-    );
+    const ctx = await this.workingCopy.forDraft(id);
+    // Good Bots phase 3: an Apply can't bring in a mistake that blocks going live.
+    await this.goLive?.assertApplyAddsNoBlocker(ctx.chatbot.id, dto?.fields);
+    return this.workingCopy.apply(ctx, dto?.fields);
   }
 
   @Post('chatbots/:id/working-copy/apply')
@@ -161,10 +173,9 @@ export class WorkingCopyController {
     @Param('id', ParseUUIDPipe) chatbotId: string,
     @Body() dto: ApplyWorkingCopyDto,
   ) {
-    return this.workingCopy.apply(
-      await this.workingCopy.forChatbot(chatbotId),
-      dto?.fields,
-    );
+    const ctx = await this.workingCopy.forChatbot(chatbotId);
+    await this.goLive?.assertApplyAddsNoBlocker(chatbotId, dto?.fields);
+    return this.workingCopy.apply(ctx, dto?.fields);
   }
 
   @Post('bot-drafts/:id/mode')

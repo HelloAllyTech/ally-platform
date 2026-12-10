@@ -60,20 +60,6 @@ export const startTemplates = (catalogue: TemplateCatalogue | undefined): Templa
     .map(({ t }) => t);
 };
 
-/** A template by id from the whole catalogue, for-profit ones included: older setups used them. */
-export const templateById = (
-  catalogue: TemplateCatalogue | undefined,
-  id: string | null | undefined,
-): TemplateCard | null =>
-  id ? ((catalogue?.groups ?? []).flatMap(g => g.templates).find(t => t.id === id) ?? null) : null;
-
-export const tileOf = (t: TemplateCard): StartTile => ({
-  id: t.id,
-  name: t.name,
-  line: t.one_liner,
-  ...(t.group ? { group: t.group } : {}),
-});
-
 /**
  * The group saved with a choice: the curated one it sits in, or "more". A template the catalogue
  * puts in Self-help sessions (only while guided sessions are on) is saved as "sessions".

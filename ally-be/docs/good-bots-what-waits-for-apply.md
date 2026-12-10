@@ -1,0 +1,87 @@
+# Good Bots: what goes live on the click, and what waits for Apply
+
+On a good bot that is **not live yet**, every change is part of the working copy and goes live with
+it at the first go-live. This page is about a **live** good bot.
+
+The rule, decided for the Good Bots copilot-first builder (phase 2): **every change to a live bot
+waits for Apply.** The only exceptions are changes that make a bot safer in an emergency: pausing
+it, and, once they exist, emergency Run mode and a template's pushed safety fix.
+
+`ally-be/src/assistant-copilot/test/what-waits-for-apply.spec.ts` checks the settings table against
+the code (`isStagedField`, `isOutsideStaged` and `needsConfirm` in
+`ally-be/src/assistant-copilot/config/config-fields.ts`), so it fails when the two disagree.
+
+## Classes
+
+| Class | What happens on a live good bot |
+|---|---|
+| Waits for Apply | Saved to "Your version" (the test pane answers from it) and listed under Waiting to go live. People get it when someone presses Apply (Publish changes). |
+| Confirm, then waits for Apply | Asks for a confirm first (safety, access, privacy), then waits for Apply like the rest. The owner rule for loosening safety runs on the confirm and again at Apply. |
+| Read-only here | Not changed through the settings registry. It has its own screen (safety rules, the chat page's look), or only Ally changes it. |
+| Live when saved | Written through to the live bot as it is saved (`writeThroughToLive` in the working copy). An exception to the rule, still to change. |
+| Live when saved: reaches no one | Changes only what the bot's team sees (its Scorecard), never what people chatting get, so it applies at once (`reachesNoOne` on the field). Not a gap. |
+| Saved; reaches people at the next go-live | Saved to the working copy. Apply does not carry it, so a live bot keeps the old value. A gap, still to fix. |
+
+## Settings
+
+| Setting | Label | Class |
+|---|---|---|
+| `name` | Name | Waits for Apply |
+| `introduction` | Greeting | Waits for Apply |
+| `tone` | How it sounds | Waits for Apply |
+| `instructions` | Instructions | Waits for Apply |
+| `languages` | Languages | Waits for Apply |
+| `suggestedQuestions` | Suggested questions | Waits for Apply |
+| `extraNever` | Your own rules | Waits for Apply |
+| `packRules` | Safety rules | Read-only here |
+| `ownerNotes` | Notes it knows | Waits for Apply |
+| `exactAnswers` | Exact answers | Waits for Apply |
+| `purpose` | What it is for | Live when saved |
+| `purposeNote` | What it is for, in your words | Live when saved |
+| `audience` | Who it serves | Live when saved |
+| `prechat` | Questions before the chat | Saved; reaches people at the next go-live |
+| `pageLook` | Chat page look | Read-only here |
+| `disclaimer` | Start notice | Confirm, then waits for Apply |
+| `crisisText` | Reply to someone who may be at risk | Confirm, then waits for Apply |
+| `avoidTopics` | Topics to avoid | Waits for Apply |
+| `archivedMessage` | Message after it is removed | Waits for Apply |
+| `pageLimits` | Chat page limits | Waits for Apply |
+| `pageStatus` | Chat page on or off | Read-only here |
+| `handover` | Reaching a person | Waits for Apply |
+| `timeZone` | Time zone | Waits for Apply |
+| `memory` | What it keeps | Confirm, then waits for Apply |
+| `widget` | Website chat bubble | Waits for Apply |
+| `busyText` | Message when busy | Waits for Apply |
+| `unknownNumberText` | Message to unknown numbers | Waits for Apply |
+| `unsupportedMediaText` | Message for unsupported media | Waits for Apply |
+| `model` | AI model | Waits for Apply |
+| `answerMode` | How it answers | Waits for Apply |
+| `accessMode` | Who can chat | Confirm, then waits for Apply |
+| `knowledgeSource` | Where its knowledge comes from | Read-only here |
+| `retrieval` | How much it reads | Waits for Apply |
+| `noAnswerMode` | When it doesn’t know | Waits for Apply |
+| `audienceAge` | Who it serves (age) | Confirm, then waits for Apply |
+| `alertPolicy` | Who is alerted about risk | Confirm, then waits for Apply |
+| `crisisResumeRule` | After a risk alert | Confirm, then waits for Apply |
+| `waitBeforeNoOneAvailableMinutes` | Minutes before "no one is available" | Confirm, then waits for Apply |
+| `abilities` | What it may do | Read-only here |
+| `replyStyle` | Reply style | Waits for Apply |
+| `successMeasure` | Success measure | Live when saved: reaches no one |
+| `alwaysRead` | Documents read on every answer | Waits for Apply |
+| `session` | Guided session | Waits for Apply |
+| `safetyPack` | Safety setting | Confirm, then waits for Apply |
+
+## Other changes
+
+| Change | On a live good bot |
+|---|---|
+| Pause or resume | Goes live on the click (the emergency stop). |
+| A passage the copilot adds (after Approve) | Waits for Apply. |
+| A passage typed in the knowledge book | Goes live as it is saved. |
+| New documents and web addresses | Wait for Apply. |
+| What it can send (media) | Waits for Apply. |
+| The copilot's batch card (several settings on one card, approved together) | Each setting as the table above says. One refused setting refuses the whole card, so nothing goes live by halves. |
+| When an item in What it can send goes out (the copilot's `set_media_when` card) | Waits for Apply, like the rest of What it can send. |
+| Quick replies, a correction to what it learned, helpline numbers | Go live as they are saved, on their own screens (Settings, Quick replies; What it learned; Safety). An exception to the rule, still to change. The copilot proposes them only before go-live; on a live good bot it points to the screen. |
+| Run mode (planned) | Will go live on the click: an emergency change. |
+| A template's safety fix (planned, phase 4) | Will reach the bot without Apply, and be written into its working copy too. |

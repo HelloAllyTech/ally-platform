@@ -4,7 +4,11 @@ import {
   AssistantCopilotBeforeAfter,
   AssistantCopilotCatchUp,
   AssistantCopilotChange,
+  AssistantCopilotCheckStatus,
+  AssistantCopilotExplain,
+  AssistantCopilotHeadsUp,
   AssistantCopilotThread,
+  AssistantMistakesView,
 } from "@types";
 
 import { baseAPI } from "./baseApi";
@@ -31,6 +35,8 @@ export const assistantCopilotAPI = baseAPI.injectEndpoints({
         accepted: boolean;
         change: AssistantCopilotChange | null;
         beforeAfter?: AssistantCopilotBeforeAfter;
+        /** Good Bots phase 3: mistakes the approved change brought in. */
+        headsUps?: AssistantCopilotHeadsUp[];
       },
       { chatbotId: string; confirmationId: string; accept: boolean }
     >({
@@ -40,6 +46,79 @@ export const assistantCopilotAPI = baseAPI.injectEndpoints({
         body: { accept },
       }),
       invalidatesTags: (_r, _e, { chatbotId }) => [
+        { type: TAG_TYPES.ASSISTANT_CHANGE_HISTORY, id: chatbotId },
+      ],
+    }),
+
+    // Good Bots phase 3: a card's Why? link (the reviewed explainer; code, no model).
+    getAssistantCopilotExplain: builder.query<
+      { explain: AssistantCopilotExplain | null },
+      { chatbotId: string; field?: string; lever?: string; topic?: string }
+    >({
+      query: ({ chatbotId, field, lever, topic }) => ({
+        url: ApiEndpoints.ASSISTANT_COPILOT.EXPLAIN(chatbotId),
+        method: HttpMethod.GET,
+        params: {
+          ...(field ? { field } : {}),
+          ...(lever ? { lever } : {}),
+          ...(topic ? { topic } : {}),
+        },
+      }),
+    }),
+
+    // Good Bots phase 3: the mistakes checklist, and Leave it with a reason History keeps.
+    // Good Bots phase 3, Check mode: the week's counts and what the copilot may read.
+    getAssistantCopilotCheck: builder.query<AssistantCopilotCheckStatus, string>({
+      query: chatbotId => ({
+        url: ApiEndpoints.ASSISTANT_COPILOT.CHECK(chatbotId),
+        method: HttpMethod.GET,
+      }),
+      providesTags: (_r, _e, chatbotId) => [
+        { type: TAG_TYPES.ASSISTANT_COPILOT_CHECK, id: chatbotId },
+      ],
+    }),
+    setAssistantCopilotReading: builder.mutation<
+      AssistantCopilotCheckStatus,
+      { chatbotId: string; on: boolean }
+    >({
+      query: ({ chatbotId, on }) => ({
+        url: ApiEndpoints.ASSISTANT_COPILOT.CHECK_READING(chatbotId),
+        method: HttpMethod.PATCH,
+        body: { on },
+      }),
+      invalidatesTags: (_r, _e, { chatbotId }) => [
+        { type: TAG_TYPES.ASSISTANT_COPILOT_CHECK, id: chatbotId },
+      ],
+    }),
+    addAssistantCopilotReviewNotice: builder.mutation<AssistantCopilotCheckStatus, string>({
+      query: chatbotId => ({
+        url: ApiEndpoints.ASSISTANT_COPILOT.CHECK_REVIEW_NOTICE(chatbotId),
+        method: HttpMethod.POST,
+      }),
+      invalidatesTags: (_r, _e, chatbotId) => [
+        { type: TAG_TYPES.ASSISTANT_COPILOT_CHECK, id: chatbotId },
+      ],
+    }),
+
+    getAssistantMistakes: builder.query<AssistantMistakesView, string>({
+      query: chatbotId => ({
+        url: ApiEndpoints.ASSISTANT_COPILOT.MISTAKES(chatbotId),
+        method: HttpMethod.GET,
+      }),
+      providesTags: (_r, _e, chatbotId) => [{ type: TAG_TYPES.ASSISTANT_MISTAKES, id: chatbotId }],
+    }),
+
+    leaveAssistantMistake: builder.mutation<
+      AssistantMistakesView,
+      { chatbotId: string; key: string; reason: string }
+    >({
+      query: ({ chatbotId, key, reason }) => ({
+        url: ApiEndpoints.ASSISTANT_COPILOT.LEAVE_MISTAKE(chatbotId, key),
+        method: HttpMethod.POST,
+        body: { reason },
+      }),
+      invalidatesTags: (_r, _e, { chatbotId }) => [
+        { type: TAG_TYPES.ASSISTANT_MISTAKES, id: chatbotId },
         { type: TAG_TYPES.ASSISTANT_CHANGE_HISTORY, id: chatbotId },
       ],
     }),
@@ -118,6 +197,8 @@ export const assistantCopilotAPI = baseAPI.injectEndpoints({
       invalidatesTags: (_r, _e, { chatbotId }) => [
         { type: TAG_TYPES.ASSISTANT_CHANGE_HISTORY, id: chatbotId },
         { type: TAG_TYPES.CHATBOT_DETAIL, id: `${chatbotId}:book` },
+        // Good Bots phase 2: undoing a passage waiting to go live changes what waits to publish.
+        TAG_TYPES.BOT_DRAFT,
       ],
     }),
   }),
@@ -125,6 +206,12 @@ export const assistantCopilotAPI = baseAPI.injectEndpoints({
 
 export const {
   useGetAssistantCopilotThreadQuery,
+  useGetAssistantMistakesQuery,
+  useGetAssistantCopilotCheckQuery,
+  useSetAssistantCopilotReadingMutation,
+  useAddAssistantCopilotReviewNoticeMutation,
+  useLazyGetAssistantCopilotExplainQuery,
+  useLeaveAssistantMistakeMutation,
   useAnswerAssistantCopilotConfirmationMutation,
   useGetAssistantCopilotBeforeAfterQuery,
   useDeleteAssistantCopilotMessageMutation,

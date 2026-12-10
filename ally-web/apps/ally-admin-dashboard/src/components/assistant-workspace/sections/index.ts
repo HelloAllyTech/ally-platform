@@ -1,8 +1,9 @@
 import type React from "react";
 
 import type { GoLiveItem } from "@api";
-import type { AssistantConfigGroup } from "@types";
+import type { AssistantLeverGroup } from "@types";
 
+import { toLeverGroup } from "../formGroups";
 import { ExactAnswersScreen } from "./ExactAnswersScreen";
 import { GapsScreen } from "./GapsScreen";
 
@@ -11,26 +12,21 @@ import type { SectionScreenProps } from "./screenProps";
 export type { SectionScreenProps } from "./screenProps";
 
 /**
- * OX1 §1: the setup navigator's sections, in order (TEXTS-OX1 N7), and the screen each opens in
- * "Edit by hand". A section without its own screen yet shows the registry fields of its groups
- * (`SectionFallback`); a section's own screen (exact answers, gaps) is wired in here, in one place.
+ * OX1 §1, reshaped by Good Bots phase 2: the setup navigator's sections, in order, and the screen
+ * each opens in "Edit by hand". The sections are the lever catalogue's eight groups, the same ones
+ * the form shows, plus Exact answers, which is part of Knowledge with a screen of its own. A section
+ * without its own screen shows its group's registry fields (`RegistryForm`); a section's own screen
+ * (exact answers, gaps) is wired in here, in one place.
  */
-export type WorkspaceSectionId =
-  | "profile"
-  | "exactAnswers"
-  | "knowledge"
-  | "skills"
-  | "safety"
-  | "channels"
-  | "settings";
+export type WorkspaceSectionId = AssistantLeverGroup | "exactAnswers";
 
 /** Screens opened from elsewhere than the navigator (the gaps card). */
 export type WorkspaceScreenId = WorkspaceSectionId | "gaps";
 
 export interface WorkspaceSection {
   id: WorkspaceSectionId;
-  /** The registry groups whose fields the fallback form shows. */
-  groups: AssistantConfigGroup[];
+  /** The group whose fields the form shows. */
+  groups: AssistantLeverGroup[];
   /** Only these registry fields (exact answers is one field of the knowledge group). */
   fields?: string[];
   /** Never these registry fields (they have their own section). */
@@ -39,35 +35,51 @@ export interface WorkspaceSection {
   checklist: GoLiveItem[];
   /** The crisis floor is Ally's: Safety always shows the lock (TEXTS-OX1 N9). */
   locked?: boolean;
+  /** Part of another section, listed under it. */
+  within?: WorkspaceSectionId;
 }
 
 export const WORKSPACE_SECTIONS: WorkspaceSection[] = [
-  { id: "profile", groups: ["personality"], checklist: ["purpose", "human_contact"] },
-  {
-    id: "exactAnswers",
-    groups: ["knowledge"],
-    fields: ["exactAnswers"],
-    checklist: [],
-  },
+  { id: "about", groups: ["about"], checklist: [] },
   {
     id: "knowledge",
     groups: ["knowledge"],
     omit: ["exactAnswers"],
     checklist: ["clinical_approval"],
   },
-  { id: "skills", groups: ["answering"], checklist: [] },
   {
-    id: "safety",
-    groups: ["safety"],
+    id: "exactAnswers",
+    groups: ["knowledge"],
+    fields: ["exactAnswers"],
+    checklist: [],
+    within: "knowledge",
+  },
+  // What it is for is answered here; how people reach a person is under Actions.
+  { id: "answers", groups: ["answers"], checklist: ["purpose"] },
+  { id: "conversations", groups: ["conversations"], checklist: [] },
+  { id: "actions", groups: ["actions"], checklist: ["human_contact"] },
+  {
+    id: "safety_privacy",
+    groups: ["safety_privacy"],
     checklist: ["audience_age", "safety_terms", "crisis_check", "pack_checks"],
     locked: true,
   },
   { id: "channels", groups: ["channels"], checklist: ["organisation_only"] },
-  { id: "settings", groups: ["settings"], checklist: [] },
+  { id: "running", groups: ["running"], checklist: [] },
 ];
 
 export const workspaceSection = (id: string): WorkspaceSection | undefined =>
   WORKSPACE_SECTIONS.find(s => s.id === id);
+
+/**
+ * The screen a section id names, today's or an older one: the seven sections before the eight
+ * groups (Profile, Skills, Safety, Settings …) and the registry's six groups land on the group that
+ * now holds most of what they held. Null for an id that names nothing.
+ */
+export const screenIdOf = (id: string): WorkspaceScreenId | null => {
+  if (id === "exactAnswers" || id === "gaps") return id;
+  return toLeverGroup(id);
+};
 
 /**
  * Section id → its own screen, or null for the plain fallback (the section's registry fields).
@@ -77,12 +89,14 @@ export const SECTION_SCREENS: Record<
   WorkspaceScreenId,
   React.ComponentType<SectionScreenProps> | null
 > = {
-  profile: null,
-  exactAnswers: ExactAnswersScreen,
+  about: null,
   knowledge: null,
-  skills: null,
-  safety: null,
+  exactAnswers: ExactAnswersScreen,
+  answers: null,
+  conversations: null,
+  actions: null,
+  safety_privacy: null,
   channels: null,
-  settings: null,
+  running: null,
   gaps: GapsScreen,
 };

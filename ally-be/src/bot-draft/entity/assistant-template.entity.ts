@@ -1,5 +1,6 @@
 import { Column, Entity, PrimaryGeneratedColumn, Unique } from 'typeorm';
 import type { UseCaseTemplate } from '../../chatbot/templates/templates';
+import type { TemplateCheckResults } from '../templates/template-check';
 
 export type AssistantTemplateStatus = 'draft' | 'published' | 'retired';
 
@@ -48,4 +49,11 @@ export class AssistantTemplate {
 
   @Column({ name: 'retired_at', type: 'timestamptz', nullable: true })
   retiredAt?: Date | null;
+
+  /**
+   * Good Bots phase 4: a draft's last safety check (the crisis suite with the draft injected into a
+   * test bot). Publishing needs one that passed on the same content.
+   */
+  @Column({ name: 'check_results', type: 'jsonb', nullable: true })
+  checkResults?: TemplateCheckResults | null;
 }

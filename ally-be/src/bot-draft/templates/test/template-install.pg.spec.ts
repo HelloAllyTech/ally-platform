@@ -112,30 +112,30 @@ describePg('Use-case templates: install (Postgres)', () => {
   });
 
   it('installs a staff-published version, and records which version it started from', async () => {
-    const clinic = TEMPLATES.find((t) => t.id === 'clinic')!;
+    const supporters = TEMPLATES.find((t) => t.id === 'supporters')!;
     // The published version adds nothing but a smaller set of lists.
     const edited: UseCaseTemplate = {
-      ...clinic,
-      lists: clinic.lists.slice(0, 1),
+      ...supporters,
+      lists: supporters.lists.slice(0, 1),
     };
-    managed.set('clinic', { template: edited, version: 7 });
+    managed.set('supporters', { template: edited, version: 7 });
 
-    await service.installOnAssistant(bot, 'clinic', {});
-    expect(await keys()).toEqual([clinic.lists[0].key]);
+    await service.installOnAssistant(bot, 'supporters', {});
+    expect(await keys()).toEqual([supporters.lists[0].key]);
 
     const [install] = await ds.query(
       `SELECT template_id, template_version, template_kind FROM chatbot_template_installs WHERE chatbot_id = $1`,
       [bot],
     );
     expect(install).toEqual({
-      template_id: 'clinic',
+      template_id: 'supporters',
       template_version: 7,
       template_kind: 'code',
     });
   });
 
   it('records no version for a built-in', async () => {
-    await service.installOnAssistant(bot, 'clinic', {});
+    await service.installOnAssistant(bot, 'supporters', {});
     const [install] = await ds.query(
       `SELECT template_version FROM chatbot_template_installs WHERE chatbot_id = $1`,
       [bot],
@@ -194,63 +194,68 @@ describePg('Use-case templates: install (Postgres)', () => {
   );
 
   it('writes the owner’s answers as entries, and examples only for what was skipped', async () => {
-    await service.installOnAssistant(bot, 'salon', {
-      prices: 'Haircut - 300\nFacial - 1200',
+    await service.installOnAssistant(bot, 'supporters', {
+      give: 'UPI - scan the code at the office\nCheque - posted to the office',
     });
     const rows = await ds.query(
       `SELECT r.data, r.created_by FROM collection_records r JOIN collections c ON c.id = r.collection_id
-        WHERE c.chatbot_id = $1 AND c.key = 'price_list' ORDER BY r.data->>'service'`,
+        WHERE c.chatbot_id = $1 AND c.key = 'ways_to_give' ORDER BY r.data->>'method'`,
       [bot],
     );
     expect(
-      rows.map((r: { data: { service: string } }) => r.data.service),
-    ).toEqual(['Facial', 'Haircut']);
+      rows.map((r: { data: { method: string } }) => r.data.method),
+    ).toEqual(['Cheque', 'UPI']);
     expect(
       rows.every(
         (r: { created_by: { example?: boolean } }) => !r.created_by.example,
       ),
     ).toBe(true);
-    expect((await service.examplesLeft(bot)).total).toBe(0);
+    // Only the shift it wasn't told about is an example.
+    expect((await service.examplesLeft(bot)).lists.map((l) => l.key)).toEqual([
+      'volunteer_shifts',
+    ]);
 
     const other = await seedChatbot(ds, 'Skipped');
-    await service.installOnAssistant(other, 'salon', {});
-    expect(await service.examplesLeft(other)).toEqual({
-      total: 2,
-      lists: [{ key: 'price_list', name: 'Price list', count: 2 }],
+    await service.installOnAssistant(other, 'supporters', {});
+    expect((await service.examplesLeft(other)).lists).toContainEqual({
+      key: 'ways_to_give',
+      name: 'Ways to give',
+      count: 3,
     });
   });
 
   // TF1 F6: the template's example shift was live and bookable.
   it('the assistant never sees an example entry; the owner does', async () => {
-    await service.installOnAssistant(bot, 'salon', {});
-    const agent = await records.query(bot, 'price_list', {
+    await service.installOnAssistant(bot, 'supporters', {});
+    const agent = await records.query(bot, 'ways_to_give', {
       kind: 'agent',
       runId: 'run-1',
     });
     expect(agent.total).toBe(0);
-    const owner = await records.query(bot, 'price_list', {
+    const owner = await records.query(bot, 'ways_to_give', {
       kind: 'user',
       userId: 1,
     });
-    expect(owner.total).toBe(2);
+    expect(owner.total).toBe(3);
   });
 
   it('an example the owner changes is theirs, and stops counting', async () => {
-    await service.installOnAssistant(bot, 'salon', {});
+    await service.installOnAssistant(bot, 'supporters', {});
+    const before = (await service.examplesLeft(bot)).total;
     const [first] = await ds.query(
       `SELECT r.id, r.version FROM collection_records r JOIN collections c ON c.id = r.collection_id
-        WHERE c.chatbot_id = $1 AND c.key = 'price_list' LIMIT 1`,
+        WHERE c.chatbot_id = $1 AND c.key = 'ways_to_give' LIMIT 1`,
       [bot],
     );
     await records.update(
       bot,
-      'price_list',
+      'ways_to_give',
       { kind: 'user', userId: 1 },
       first.id,
-      { price: 450 },
+      { how: 'At the office, any weekday.' },
       first.version,
     );
-    expect((await service.examplesLeft(bot)).total).toBe(1);
+    expect((await service.examplesLeft(bot)).total).toBe(before - 1);
   });
 
   it('on an existing assistant, keeps its lists exactly as they are and names them', async () => {
@@ -261,9 +266,9 @@ describePg('Use-case templates: install (Postgres)', () => {
       { create: 'never' },
       'My own line',
     );
-    const result = await service.installOnAssistant(bot, 'clinic', {});
+    const result = await service.installOnAssistant(bot, 'mh_directory', {});
     expect(result.skipped).toEqual(['Callback requests']);
-    expect(result.added).toEqual(['Slots', 'Appointments']);
+    expect(result.added).toEqual(['Mental health resources']);
     const stored = await row();
     expect(stored.settings.abilities.create_callback_requests).toBe('never');
     const [list] = await ds.query(
@@ -278,7 +283,14 @@ describePg('Use-case templates: install (Postgres)', () => {
       `UPDATE chatbots SET safety_pack = 'mental_health' WHERE id = $1`,
       [bot],
     );
-    const result = await service.installOnAssistant(bot, 'finance_legal', {});
+    // No built-in asks for a weaker pack since the business templates went (Dec 2026); a
+    // staff-published version can.
+    const workshops = TEMPLATES.find((t) => t.id === 'workshops')!;
+    managed.set('workshops', {
+      template: { ...workshops, pack: SafetyPackId.STANDARD },
+      version: 2,
+    });
+    const result = await service.installOnAssistant(bot, 'workshops', {});
     expect(result.pack).toMatchObject({ outcome: 'kept' });
     expect((await row()).safetyPack).toBe('mental_health');
   });
@@ -287,7 +299,7 @@ describePg('Use-case templates: install (Postgres)', () => {
     await ds.query(`UPDATE chatbots SET safety_pack = 'minors' WHERE id = $1`, [
       bot,
     ]);
-    const result = await service.installOnAssistant(bot, 'clinic', {});
+    const result = await service.installOnAssistant(bot, 'carers', {});
     expect(result.pack.outcome).toBe('cant_combine');
     expect((await row()).safetyPack).toBe('minors');
   });
@@ -356,9 +368,9 @@ describePg('Use-case templates: install (Postgres)', () => {
     const spy = jest
       .spyOn(records, 'create')
       .mockRejectedValueOnce(new Error('boom'));
-    await expect(service.installOnAssistant(bot, 'salon', {})).rejects.toThrow(
-      'boom',
-    );
+    await expect(
+      service.installOnAssistant(bot, 'supporters', {}),
+    ).rejects.toThrow('boom');
     spy.mockRestore();
     expect(await keys()).toEqual([]);
     const [{ count }] = await ds.query(
@@ -370,8 +382,8 @@ describePg('Use-case templates: install (Postgres)', () => {
   });
 
   it('installing twice adds no duplicate questions or lists', async () => {
-    await service.installOnAssistant(bot, 'real_estate', {});
-    const again = await service.installOnAssistant(bot, 'real_estate', {});
+    await service.installOnAssistant(bot, 'workshops', {});
+    const again = await service.installOnAssistant(bot, 'workshops', {});
     expect(again.added).toEqual([]);
     expect(again.checkups).toBe(0);
   });
@@ -405,5 +417,175 @@ describePg('Use-case templates: install (Postgres)', () => {
       [bot],
     );
     expect(count).toBe(0);
+  });
+
+  describe('starter documents', () => {
+    const DOCUMENTS = [
+      {
+        title: 'About us',
+        text: 'Welcome to {name}. [Organisation name] fills in what it offers.',
+      },
+      { title: 'Opening hours', text: 'Fill in when you are open.' },
+    ];
+    const knowledge = {
+      createForChatbot: jest.fn(
+        async (chatbotId: string, dto: { title: string; text: string }) => {
+          const [doc] = await ds.query(
+            `INSERT INTO kb_documents (title, raw_text, tags, owner_chatbot_id, created_by)
+             VALUES ($1, $2, $3, $4, 1) RETURNING id`,
+            [
+              dto.title,
+              dto.text,
+              (dto as never as { tags: string[] }).tags,
+              chatbotId,
+            ],
+          );
+          return { id: doc.id as string };
+        },
+      ),
+    };
+    const docDrafts = {
+      findById: jest.fn(),
+      update: jest.fn(),
+      setSafety: jest.fn(),
+      addKnowledgeDocument: jest.fn(async () => undefined),
+      addPendingDocument: jest.fn(async () => undefined),
+      attachDocument: jest.fn(
+        async (d: { chatbotId: string }, documentId: string) =>
+          ds.query(
+            `INSERT INTO chatbot_documents (chatbot_id, document_id, created_by)
+             VALUES ($1, $2, 1) ON CONFLICT DO NOTHING`,
+            [d.chatbotId, documentId],
+          ),
+      ),
+    };
+    const withDocuments = () =>
+      new TemplateService(
+        ds,
+        access as never,
+        owner,
+        records,
+        docDrafts as never,
+        { saveOwnerNotes: jest.fn(async () => ({ staged: false })) } as never,
+        {
+          all: async () => [],
+          byId: async (id: string) => {
+            const over = managed.get(id);
+            const template =
+              over?.template ?? TEMPLATES.find((t) => t.id === id);
+            return template
+              ? { template, version: over?.version ?? null }
+              : undefined;
+          },
+        } as never,
+        undefined,
+        knowledge as never,
+      );
+    const titles = async () =>
+      (await ds.query(
+        `SELECT d.title, d.raw_text, d.tags, (cd.document_id IS NOT NULL) AS attached
+             FROM kb_documents d
+             LEFT JOIN chatbot_documents cd ON cd.document_id = d.id AND cd.chatbot_id = $1
+            WHERE d.owner_chatbot_id = $1 ORDER BY d.title`,
+        [bot],
+      )) as {
+        title: string;
+        raw_text: string;
+        tags: string[];
+        attached: boolean;
+      }[];
+
+    beforeEach(async () => {
+      jest.clearAllMocks();
+      const helpline = TEMPLATES.find((t) => t.id === 'helpline')!;
+      managed.set('helpline', {
+        template: { ...helpline, documents: DOCUMENTS },
+        version: 3,
+      });
+      const [draft] = await ds.query(
+        `INSERT INTO bot_drafts (owner_user_id, chatbot_id, draft_config)
+         VALUES (1, $1, '{"name": "Kind Org", "ownerNotes": ""}'::jsonb) RETURNING id`,
+        [bot],
+      );
+      docDrafts.findById.mockResolvedValue({
+        id: draft.id,
+        chatbotId: bot,
+        ownerUserId: 1,
+        status: 'draft',
+        liveAt: null,
+        draftConfig: { name: 'Kind Org', ownerNotes: '' },
+      });
+    });
+
+    it('copies a published version’s documents as the good bot’s own, once, with its name in', async () => {
+      const service = withDocuments();
+      const result = await service.installOnAssistant(bot, 'helpline', {});
+      expect(result.documents).toEqual(['About us', 'Opening hours']);
+      const docs = await titles();
+      expect(docs.map((d) => d.title)).toEqual(['About us', 'Opening hours']);
+      expect(docs[0].raw_text).toBe(
+        'Welcome to Kind Org. Kind Org fills in what it offers.',
+      );
+      expect(docs.every((d) => d.attached)).toBe(true);
+      expect(docs.every((d) => d.tags.includes('ally-template'))).toBe(true);
+      expect(docDrafts.addKnowledgeDocument).toHaveBeenCalledTimes(2);
+
+      // Again: nothing new.
+      const again = await service.installOnAssistant(bot, 'helpline', {});
+      expect(again.documents).toEqual([]);
+      expect(await titles()).toHaveLength(2);
+    });
+
+    it('skips a title the good bot already has, whatever its case', async () => {
+      await ds.query(
+        `INSERT INTO kb_documents (title, raw_text, owner_chatbot_id, created_by)
+         VALUES ('OPENING  hours', 'Ours.', $1, 1)`,
+        [bot],
+      );
+      const result = await withDocuments().installOnAssistant(
+        bot,
+        'helpline',
+        {},
+      );
+      expect(result.documents).toEqual(['About us']);
+    });
+
+    it('two installs at once still add each document once', async () => {
+      const service = withDocuments();
+      await Promise.all([
+        service.installOnAssistant(bot, 'helpline', {}),
+        service.installOnAssistant(bot, 'helpline', {}),
+      ]);
+      expect((await titles()).map((d) => d.title)).toEqual([
+        'About us',
+        'Opening hours',
+      ]);
+    });
+
+    it('on a live good bot, the documents wait for Publish changes', async () => {
+      await ds.query(`UPDATE chatbots SET status = 'live' WHERE id = $1`, [
+        bot,
+      ]);
+      const result = await withDocuments().installOnAssistant(
+        bot,
+        'helpline',
+        {},
+      );
+      expect(result.documents).toHaveLength(2);
+      expect(docDrafts.addPendingDocument).toHaveBeenCalledTimes(2);
+      expect((await titles()).some((d) => d.attached)).toBe(false);
+    });
+
+    it('a template without documents adds none', async () => {
+      managed.clear();
+      const result = await withDocuments().installOnAssistant(
+        bot,
+        'helpline',
+        {},
+      );
+      expect(result.documents).toEqual([]);
+      expect(await titles()).toEqual([]);
+      expect(knowledge.createForChatbot).not.toHaveBeenCalled();
+    });
   });
 });

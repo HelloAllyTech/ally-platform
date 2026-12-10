@@ -48,17 +48,16 @@ export interface FieldGuide {
   needs?: keyof BuilderFeatures;
 }
 
-/** Every config field (`CONFIG_FIELDS`). A test fails when one is missing. */
+/**
+ * Every config field the copilot is offered (`availableConfigFields`). A test fails when one is
+ * missing. Good Bots phase 1: a merged lever's entry covers all its parts; a retired field has none.
+ */
 export const FIELD_GUIDE: Record<string, FieldGuide> = {
   name: {
-    about: 'The good bot’s name in the dashboard and on its chat page.',
-    when: 'Set once; change when the organisation renames the service.',
-    example: '"Saathi helpline bot"',
-  },
-  assistantName: {
-    about: 'The name it introduces itself with in chat.',
-    when: 'When people should meet a friendly name rather than the organisation’s.',
-    example: '"Asha"',
+    about:
+      'Its name in the dashboard, on its chat page and on WhatsApp, and (nameInChat) a different name it introduces itself with in chat, if any.',
+    when: 'Set the name once; give nameInChat only when people should meet a friendly name rather than the organisation’s.',
+    example: '{"name":"Saathi helpline bot","nameInChat":"Asha"}',
   },
   introduction: {
     about: 'The greeting a person sees first (its welcome message).',
@@ -67,8 +66,10 @@ export const FIELD_GUIDE: Record<string, FieldGuide> = {
       '"Hi, I’m Asha. I can take you through an 8-minute exercise for feeling less alone. Shall we begin?"',
   },
   tone: {
-    about: 'How it sounds: warm, professional, friendly or formal.',
-    when: 'Match the audience: warm for support and sessions, professional or formal for legal and finance.',
+    about:
+      'How it sounds: its tone (warm, professional, friendly or formal) and the voice of its fixed messages (role and wording, set by its template).',
+    when: 'Match the tone to the audience: warm for support and sessions, professional or formal for legal and finance. Leave the voice as its template set it unless the author asks.',
+    example: '{"tone":"warm"}',
   },
   instructions: {
     about:
@@ -78,18 +79,14 @@ export const FIELD_GUIDE: Record<string, FieldGuide> = {
       '"Answer in two or three sentences. Always offer the booking link when someone asks about fees."',
   },
   languages: {
-    about: 'The languages it answers in.',
-    when: 'Add every language its people write in; it replies in the person’s language.',
+    about:
+      'The languages it answers in, the main one first: the main one is its chat page’s language and is used when a person’s language can’t be told.',
+    when: 'Add every language its people write in (it replies in the person’s language); put the one most of its people use first.',
     example: '["en","hi"]',
   },
   suggestedQuestions: {
     about: 'Up to a few starter questions shown as taps on the chat page.',
     when: 'Pick the three questions people ask most; they help people start.',
-  },
-  declineText: {
-    about:
-      'What it says when its knowledge doesn’t cover a question (its tone is followed, not its exact words).',
-    when: 'Include a way to reach the team.',
   },
   extraNever: {
     about: 'The author’s own "never" rules, added to the safety pack’s.',
@@ -110,10 +107,6 @@ export const FIELD_GUIDE: Record<string, FieldGuide> = {
     when: 'For a fact people ask often and must get exactly right. Change one at a time with set_exact_answer.',
     example: '"What are your fees?" → "₹1,500 per session"',
   },
-  topics: {
-    about: 'The topics it covers, as setup understood them.',
-    when: 'Mostly informational; it shapes how the copilot describes the good bot.',
-  },
   purpose: {
     about:
       'What it is for: answer, enquiries, training, guide, session or custom. It changes how the good bot uses what it knows.',
@@ -132,14 +125,6 @@ export const FIELD_GUIDE: Record<string, FieldGuide> = {
       'Questions the chat page asks before the chat starts (a choice, a date, a short answer).',
     when: 'Only when the team truly needs it first; every question loses some people.',
   },
-  branding: {
-    about: 'Logo and colours on the chat page.',
-    when: 'Cosmetic; no effect on answers.',
-  },
-  design: {
-    about: 'Look and feel of the chat page.',
-    when: 'Cosmetic; no effect on answers.',
-  },
   pageLook: {
     about:
       'The chat page look: a preset (Calm, Warm, Clinic, Bold, Minimal), brand colour, fonts, cover, light or dark, and the website bubble. Read-only to the copilot.',
@@ -153,11 +138,6 @@ export const FIELD_GUIDE: Record<string, FieldGuide> = {
     about: 'The reply to someone who may be at risk.',
     when: 'Health and support good bots keep the helplines in it; the author confirms changes.',
   },
-  humanContact: {
-    about:
-      'How a person reaches someone at the organisation (phone, email or link).',
-    when: 'Required before going live.',
-  },
   avoidTopics: {
     about: 'Topics it politely declines.',
     when: 'For subjects outside the service ("legal advice", "politics").',
@@ -166,31 +146,18 @@ export const FIELD_GUIDE: Record<string, FieldGuide> = {
     about: 'What people see after the good bot is removed.',
     when: 'Point them to where help is now.',
   },
-  whatsappAccess: {
-    about: 'Who can chat on WhatsApp.',
-    when: 'Access change: the author confirms.',
-  },
   pageLimits: {
     about: 'Limits on the chat page (spend and messages).',
     when: 'Raise only with the author: it raises cost.',
-  },
-  language: {
-    about: 'The main language, used when a person’s language can’t be told.',
-    when: 'Set to the language most of its people use.',
   },
   pageStatus: {
     about: 'Whether the chat page is on. Read-only to the copilot.',
     when: 'Turning it on makes the good bot live; only the author does that with Go live.',
   },
-  pageAccess: {
-    about:
-      'Who can open the chat page: anyone with the link, or signed-in people.',
-    when: 'Access change: the author confirms.',
-  },
   handover: {
     about:
-      'Handing a chat to a person: reply time, opening hours, when it goes back to the good bot.',
-    when: 'Set when a team watches the Inbox.',
+      'Reaching a person: how people reach someone at the organisation (contact: phone, email or link) and handing a chat to a person (handover: reply time, opening hours, when it goes back to the good bot).',
+    when: 'A contact is required before going live; set the hand-over when a team watches the Inbox.',
   },
   timeZone: {
     about: 'Where the business is, for dates, opening hours and reminders.',
@@ -198,8 +165,8 @@ export const FIELD_GUIDE: Record<string, FieldGuide> = {
   },
   memory: {
     about:
-      'Remembering people between chats (off by default; asks for consent).',
-    when: 'Only when remembering helps (orders, ongoing support); the author confirms. Never on care-team good bots.',
+      'What it keeps: remembering people between chats (off by default; asks for consent), what it never remembers, and how long chats are kept (7 to 365 days).',
+    when: 'Remember people only when it helps (orders, ongoing support), never on care-team good bots; keep chats for less time for sensitive services. The author confirms.',
   },
   widget: {
     about: 'The chat bubble for the organisation’s website.',
@@ -218,15 +185,17 @@ export const FIELD_GUIDE: Record<string, FieldGuide> = {
     when: 'Rarely needs changing.',
   },
   model: {
-    about: 'The AI model that writes its answers.',
-    when: 'Leave on the default unless quality needs more; a larger model costs more per answer.',
+    about:
+      'The AI model that writes its answers: standard or higher_quality. "custom" is Ally’s own setting: you can’t change it.',
+    when: 'Leave on standard unless quality needs more; higher quality costs more per answer.',
   },
   answerMode: {
     about: 'Only its documents, or its documents and general knowledge.',
     when: 'Documents only for health, legal, finance and anything that must be exact; add general knowledge for everyday help.',
   },
   accessMode: {
-    about: 'Who can chat: anyone, recognised people, or only a list.',
+    about:
+      'Who can chat, per channel: on WhatsApp (anyone, recognised people, or only a list) and on the chat page (anyone with the link, people in its organisations, or only invited emails).',
     when: 'Access change: the author confirms.',
   },
   knowledgeSource: {
@@ -234,22 +203,19 @@ export const FIELD_GUIDE: Record<string, FieldGuide> = {
     when: 'Only Ally changes it.',
   },
   retrieval: {
-    about: 'How much knowledge it reads per answer.',
-    when: 'Raise when answers miss details spread across documents; it raises cost slightly.',
+    about:
+      'How much it reads per answer: focused, balanced or thorough. "custom" is Ally’s own setting: you can’t change it.',
+    when: 'Thorough when answers miss details spread across documents; it costs slightly more.',
   },
   noAnswerMode: {
     about:
-      'What it does without an answer: say so and offer a person, only say so, or only offer a person.',
-    when: 'Offer a person when a team answers the Inbox.',
+      'When it doesn’t know: what it does (does: say so and offer a person, only say so, or only offer a person; null replies with its words) and what it says (says: its tone is followed, not its exact words).',
+    when: 'Offer a person when a team answers the Inbox; include a way to reach the team in what it says.',
   },
   audienceAge: {
     about:
       'Whether its people are adults, include under-18s, or it isn’t stated.',
     when: 'Include minors for anything young people use: stricter rules apply, and a session good bot then never takes contact details.',
-  },
-  retentionDays: {
-    about: 'How long chats are kept (7 to 365 days).',
-    when: 'Shorter for sensitive services; the author confirms.',
   },
   alertPolicy: {
     about: 'Who is alerted about a person at risk, and how fast.',
@@ -264,14 +230,22 @@ export const FIELD_GUIDE: Record<string, FieldGuide> = {
     about: 'Minutes before a person at risk is told no one is available yet.',
     when: 'The author confirms.',
   },
-  voice: {
-    about: 'The voice of its fixed messages (role and wording style).',
-    when: 'Set by templates; change to match the good bot’s character.',
-  },
   abilities: {
     about:
       'What it may do through tools (Do it or Never per tool). Read-only to the copilot.',
     when: 'Only Ally changes these.',
+  },
+  replyStyle: {
+    about:
+      'How its replies read: length (short, medium or full), layout (sentences or lists for steps), emoji, reading level (simple words, everyday or expert terms), and whether a long WhatsApp reply goes as a few short messages. Each part left unset keeps replies as they are now; short and medium also cap the reply.',
+    when: 'Use it when the author says replies are too long or wordy, wants bullet points or none, no emoji, or simpler words. Prefer it to writing the same thing in the instructions, and remove an instruction that contradicts it.',
+    example: '{ "length": "short", "emoji": false, "readingLevel": "simple" }',
+  },
+  successMeasure: {
+    about:
+      'Its success measure, what counts as a good conversation: answered, booked (only with a list it can add entries to) or session_finished (only for a guided-session bot). Unset, the one suggested from what it is for is used. The Scorecard leads with it, and your suggestions aim at it.',
+    when: 'Set it when the author says what good looks like ("we want bookings"). Never raise it by making the good bot guess, hand over less, or skip its crisis reply: raise it with knowledge and clearer replies. Rated helpful comes later, with feedback from people.',
+    example: '"booked"',
   },
   safetyPack: {
     about:
@@ -403,7 +377,7 @@ export const TOPIC_GUIDE: Record<string, TopicGuide> = {
   },
   results: {
     title: 'Results',
-    text: 'The Scorecard shows how the good bot is doing: conversations, answered and unanswered questions, hand-overs. With session results on, it also shows anonymous session counts (started, finished, ratings before and after) once 10 or more sessions have run, labelled as change during the session, not proof it worked.',
+    text: 'The Scorecard shows how the good bot is doing. It leads with its success measure (answered, booked or session finished; the field successMeasure): this week’s count and rate, last week’s, and what counts; under 10 conversations a week it gives the count without a rate. Then conversations, answered and unanswered questions, hand-overs. With session results on, it also shows anonymous session counts (started, finished, ratings before and after) once 10 or more sessions have run, labelled as change during the session, not proof it worked.',
   },
   copilot_tools: {
     title: 'What the copilot can do',
@@ -443,6 +417,9 @@ export const TOOL_GUIDE: Record<string, string> = {
     'Check a session script and list its problems, without saving it.',
   check_upgrade:
     'See whether a newer version of its template is waiting, and what it would change.',
+  // Good Bots phase 4: start from a recipe when a builder describes a behaviour.
+  read_recipes:
+    'Read the built recipes (named sets of settings that give one behaviour) before proposing a behaviour.',
   // OX1: the grouped tools propose a card per field; nothing changes until the person approves.
   set_profile:
     'Propose changes to who it is: name, chat name, greeting, purpose, audience.',
@@ -464,6 +441,17 @@ export const TOOL_GUIDE: Record<string, string> = {
     'Propose adding, changing or removing one saved test question.',
   manage_team:
     'Propose inviting, changing a role or removing someone (never above your own role).',
+  // COPY: needs approval (Good Bots phase 2)
+  propose_changes:
+    'Propose several settings as one card, such as a first draft; approved together, all or nothing, with one Undo.',
+  set_quick_replies:
+    'Propose adding, rewording, switching off or removing one quick reply (not on a live good bot).',
+  fix_learned_fact:
+    'Propose correcting one detail it learned (not on a live good bot).',
+  set_media_when:
+    'Propose when one item in What it can send goes out (waits for Apply on a live good bot).',
+  set_helplines:
+    'Propose the helpline numbers crisis replies give, as the person typed them (always a confirm card).',
   refuse:
     'Say plainly what it can’t do and why (crisis floor, locked rules, access).',
   open_screen:
@@ -498,6 +486,7 @@ export function builderIndex(features: BuilderFeatures): string {
     'THE BUILDER (you know all of it; authors don’t, so suggest the right control for what they want):',
     '- Each message: crisis checks first (their fixed reply always wins), then the agent answers from knowledge, following purpose, instructions, tone and the safety pack; code checks every reply.',
     '- Before go-live changes apply at once with Undo; after go-live answer-shaping changes wait for Apply.',
+    '- Its success measure (successMeasure: answered, booked or session finished) is what counts as a good conversation; aim your suggestions at it, never by making it guess or hand over less.',
     `- Purposes:\n- ${purposes}`,
     `- Topics you can explain in full with explain_builder: ${topics}.`,
     '- read_config gives each setting with a one-line guide; explain_builder field="<name>" gives when to use it and an example.',
