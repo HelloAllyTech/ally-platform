@@ -44,7 +44,10 @@ const template = (): UseCaseTemplate => ({
     greeting: 'Hello from {name}.',
     how_it_sounds: 'warm',
     who_can_chat: { whatsapp: 'anyone', chatPage: 'public' },
+    // Good Bots phase 5: live, so written like the rest (the floor mark is the template's own).
     age_check: { on: true, minimumAge: 18, floor: true },
+    // Still planned: kept for later.
+    reminders: [],
   },
 });
 
@@ -62,6 +65,7 @@ describe('TemplateLeverService', () => {
     expect(writes.map((w) => [w.field, w.value])).toEqual([
       ['introduction', 'Hello from Sahara Trust.'],
       ['tone', 'warm'],
+      ['ageCheck', { on: true, minimumAge: 18 }],
       ['accessMode', { whatsapp: 'anyone', chatPage: 'public' }],
     ]);
     expect(writes[0].options).toEqual(
@@ -72,17 +76,22 @@ describe('TemplateLeverService', () => {
         summary: `Greeting: set by the ${template().name} template`,
       }),
     );
-    // Who can chat asks first: in setup the person's choice of the template is that click.
+    // The age check and who can chat ask first: in setup the person's choice of the template is
+    // that click.
     expect(writes[2].options).toEqual(
+      expect.objectContaining({ confirmedBy: 'form' }),
+    );
+    expect(writes[3].options).toEqual(
       expect.objectContaining({ confirmedBy: 'form' }),
     );
     expect(writes[0].options).not.toHaveProperty('confirmedBy');
     expect(outcome.applied.map((a) => a.key)).toEqual([
       'greeting',
       'how_it_sounds',
+      'age_check',
       'who_can_chat',
     ]);
-    expect(outcome.later.map((l) => l.key)).toEqual(['age_check']);
+    expect(outcome.later.map((l) => l.key)).toEqual(['reminders']);
   });
 
   it('on a bot that exists, keeps what its builder set and offers levers that ask first', async () => {
@@ -103,6 +112,12 @@ describe('TemplateLeverService', () => {
     expect(outcome.kept.map((k) => k.key)).toEqual(['greeting']);
     expect(outcome.same.map((k) => k.key)).toEqual(['how_it_sounds']);
     expect(outcome.toConfirm).toEqual([
+      {
+        key: 'age_check',
+        label: 'Age check',
+        field: 'ageCheck',
+        value: { on: true, minimumAge: 18 },
+      },
       {
         key: 'who_can_chat',
         label: 'Who can chat',
@@ -145,7 +160,11 @@ describe('TemplateLeverService', () => {
         message: 'Only an Author can make this less strict.',
       },
     ]);
-    expect(writes.map((w) => w.field)).toEqual(['introduction', 'tone']);
+    expect(writes.map((w) => w.field)).toEqual([
+      'introduction',
+      'tone',
+      'ageCheck',
+    ]);
   });
 
   it('reads a bot’s live template levers by their registry fields', async () => {
@@ -157,7 +176,7 @@ describe('TemplateLeverService', () => {
     expect(levers.greeting).toBe('Hello.');
     expect(levers.how_it_sounds).toBe('formal');
     // Planned levers have no field yet, so nothing is read for them.
-    expect(levers).not.toHaveProperty('age_check');
+    expect(levers).not.toHaveProperty('reminders');
   });
 
   it('registers itself with the template services on start', () => {

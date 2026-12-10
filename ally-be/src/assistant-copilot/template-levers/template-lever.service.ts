@@ -82,7 +82,13 @@ export class TemplateLeverService implements OnModuleInit {
           outcome.same.push(one);
           continue;
         }
-        if (!setup && w.asksFirst) {
+        // Good Bots phase 5: on a bot whose people include under-18s, only its owner turns an age
+        // check on, so the preset is offered, never written, even in setup.
+        if (
+          (!setup && w.asksFirst) ||
+          (w.key === 'age_check' &&
+            (await this.servesMinors(chatbotId, template, w.value)))
+        ) {
           outcome.toConfirm.push({ ...one, field: w.field, value: w.value });
           continue;
         }
@@ -111,6 +117,21 @@ export class TemplateLeverService implements OnModuleInit {
       );
     }
     return outcome;
+  }
+
+  /** An age check this preset turns on, on a bot (as the template leaves it) that serves under-18s. */
+  private async servesMinors(
+    chatbotId: string,
+    template: TemplateLeverInstall['template'],
+    value: unknown,
+  ): Promise<boolean> {
+    if ((value as { on?: unknown } | null)?.on !== true) return false;
+    const preset = template.levers?.audience_age;
+    const audience =
+      preset !== undefined
+        ? preset
+        : (await this.registry.read(chatbotId, 'audienceAge')).value;
+    return audience === 'includes_minors';
   }
 
   /** A bot's values for the levers a template may preset, live ones only, read as a builder sees them. */

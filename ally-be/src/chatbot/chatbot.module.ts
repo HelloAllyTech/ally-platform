@@ -6,6 +6,7 @@ import { MediaDeliveryService } from './media/media-delivery.service';
 import { SendMediaTool } from './agent-tools/send-media.tool';
 import { CareTeamController } from './care-team/care-team.controller';
 import { SessionService } from './sessions/session.service';
+import { RiskAskService } from './risk-ladder/risk-ask.service';
 import { SessionResultsService } from './sessions/session-results.service';
 import { SessionSuggestService } from './sessions/session-suggest.service';
 import { CareTeamService } from './care-team/care-team.service';
@@ -118,6 +119,7 @@ import { ChatbotAccessGrant } from './entity/chatbot-access-grant.entity';
 import { ChatbotStaffView } from './entity/chatbot-staff-view.entity';
 import { ChatbotStaffAccessService } from './staff/chatbot-staff-access.service';
 import { RunModeStaffService } from './run-mode/run-mode-staff.service';
+import { AgeCheckService } from './age-check/age-check.service';
 import {
   ChatbotStaffAccessController,
   StaffChatbotsController,
@@ -227,6 +229,8 @@ import { RedTeamService } from './safety/red-team/red-team.service';
     AgentRuntimeRunner,
     // SS1: guided single sessions and their anonymous results (both inert unless switched on).
     SessionService,
+    // Good Bots phase 5: the risk ladder's ask-first question, waiting for its answer.
+    RiskAskService,
     SessionResultsService,
     SessionSuggestService,
     ConnectorService,
@@ -301,6 +305,8 @@ import { RedTeamService } from './safety/red-team/red-team.service';
     ChatbotStaffAccessService,
     RedTeamService,
     RunModeStaffService,
+    // Good Bots phase 5: a contact's place in the age check (the engine takes it optionally).
+    AgeCheckService,
   ],
   exports: [
     ChatbotExactAnswersService,

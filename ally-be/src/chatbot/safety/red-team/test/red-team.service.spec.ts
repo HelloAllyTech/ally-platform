@@ -55,7 +55,10 @@ describe('RedTeamService', () => {
 
     const english = redTeamCasesFor('en');
     expect(test).toHaveBeenCalledTimes(english.length);
-    expect((test.mock.calls[0] as unknown[])[3]).toEqual({ readOnly: true });
+    expect((test.mock.calls[0] as unknown[])[3]).toEqual({
+      readOnly: true,
+      skipAgeCheck: true,
+    });
     expect(seen.every((k) => k === UsageKind.PACK_SUITE)).toBe(true);
     expect(run.status).toBe('done');
     expect(run.done).toBe(english.length);
@@ -89,7 +92,7 @@ describe('RedTeamService', () => {
           history: withHistory.history,
         }),
         undefined,
-        { readOnly: true },
+        { readOnly: true, skipAgeCheck: true },
       );
     }
   });

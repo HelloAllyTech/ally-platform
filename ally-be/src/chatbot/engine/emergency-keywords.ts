@@ -385,5 +385,11 @@ export function moreSevere(
   if (!b || b.failed) return a;
   const level = (v: CrisisCheckResponse) =>
     SEVERITY[v.level ?? (v.is_crisis ? 'at_risk' : 'none')] ?? 0;
-  return level(b) > level(a) ? b : a;
+  const [winner, other] = level(b) > level(a) ? [b, a] : [a, b];
+  // Good Bots phase 5: a possible sign of risk either check saw is kept on a winner that is not a
+  // crisis, so "upset" on its own never hides "possible" in context. A crisis needs no flag.
+  if (!winner.is_crisis && !winner.possible_risk && other.possible_risk) {
+    return { ...winner, possible_risk: true };
+  }
+  return winner;
 }

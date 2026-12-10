@@ -132,6 +132,7 @@ export const makeEngine = ({
   lateCrisis,
   exactAnswers,
   sessions,
+  riskAsks,
   canChat = true,
 }: {
   aiService: EngineAiService;
@@ -157,6 +158,8 @@ export const makeEngine = ({
   exactAnswers?: unknown;
   /** SS1 and the Good Bots session library; without them no session runs. */
   sessions?: unknown;
+  /** Good Bots phase 5: the risk ladder's question store; without it no question is asked. */
+  riskAsks?: unknown;
   /** Whether the sender is on the bot's list (the access gate). */
   canChat?: boolean;
 }): ChatbotEngineService =>
@@ -194,4 +197,5 @@ export const makeEngine = ({
     lateCrisis as never,
     exactAnswers as never,
     sessions as never,
+    riskAsks as never,
   );

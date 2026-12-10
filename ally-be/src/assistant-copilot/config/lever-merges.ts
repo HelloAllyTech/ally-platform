@@ -4,7 +4,23 @@ import {
   RUN_MODES,
   type RunMode,
 } from '../../chatbot/run-mode/run-mode';
+import {
+  isRiskLevel,
+  normaliseRiskLadder,
+  RISK_LEVEL_LABELS,
+  RISK_LEVELS,
+  RISK_STEP_LABELS,
+  riskLadderProblem,
+  type RiskLevel,
+  type RiskStep,
+  STEPS_FOR,
+} from '../../chatbot/risk-ladder/risk-ladder';
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
+import {
+  AGE_CHECK_LIMITS,
+  ageCheckProblem,
+  storedAgeCheck,
+} from '../../chatbot/age-check/age-check';
 import { BOT_DRAFT_TONES } from '../../bot-draft/enum/bot-draft.enum';
 import { versionOf } from '../../bot-draft/home/home-fields';
 import { BotPageAccess } from '../../chatbot/enum/bot-page.enum';
@@ -862,7 +878,136 @@ const RUN_MODE: LeverMerge = {
   asLever: (field, value) => (field === 'runMode' ? value : null),
 };
 
-// ── 13. Feedback from people (Good Bots phase 5) ─────────────────────────────────────────────
+// ── 13. Risk ladder (Good Bots phase 5) ──────────────────────────────────────────────────────
+
+/** One step per level; null: the level isn't listed, so it keeps today's step, or its pack's floor. */
+type RiskLadderValue = Record<RiskLevel, RiskStep | null>;
+
+// COPY: needs approval
+const RISK_DEFAULT = { value: null, label: 'Default for its safety pack' };
+
+const RISK_LADDER: LeverMerge = {
+  main: 'riskLadder',
+  fields: ['riskLadder'],
+  hint: '{ possible: answer_warmly | ask_first, at_risk: show_resources | hand_over, emergency: show_resources | hand_over, safeguarding: answer_with_line | hand_over }; null for a level keeps its default (today’s step, or its safety pack’s floor)',
+  form: RISK_LEVELS.map((level) => ({
+    key: level,
+    label: RISK_LEVEL_LABELS[level],
+    kind: 'choice' as const,
+    choices: [
+      RISK_DEFAULT,
+      ...STEPS_FOR[level].map((step) => ({
+        value: step,
+        label: RISK_STEP_LABELS[step],
+      })),
+    ],
+  })),
+  // One stored list of rungs; the levels it lists, each with its step.
+  compose: (v): RiskLadderValue => {
+    const rungs = normaliseRiskLadder(v.riskLadder) ?? [];
+    return Object.fromEntries(
+      RISK_LEVELS.map((level) => [
+        level,
+        rungs.find((r) => r.level === level)?.step ?? null,
+      ]),
+    ) as RiskLadderValue;
+  },
+  // A level left out of a write keeps its step, and null clears it. A list of rungs replaces them all.
+  split: (value, v) => {
+    const fromList = (list: unknown[]): RiskLadderValue => {
+      const problem = riskLadderProblem(list);
+      if (problem) invalid('riskLadder', problem);
+      return RISK_LADDER.compose(
+        { riskLadder: list },
+        { live: false },
+      ) as RiskLadderValue;
+    };
+    let next: RiskLadderValue;
+    if (value === null) {
+      next = fromList([]);
+    } else if (Array.isArray(value)) {
+      next = fromList(value);
+    } else {
+      const raw = record(
+        'riskLadder',
+        value,
+        'Risk ladder needs { possible, at_risk, emergency, safeguarding }, each a step or null.',
+      );
+      const unknown = Object.keys(raw).filter((k) => !isRiskLevel(k));
+      if (unknown.length) {
+        invalid(
+          'riskLadder',
+          `Each level is one of: ${RISK_LEVELS.join(', ')}.`,
+        );
+      }
+      next = {
+        ...(RISK_LADDER.compose(v, { live: false }) as RiskLadderValue),
+        ...(raw as Partial<RiskLadderValue>),
+      };
+    }
+    const rungs = RISK_LEVELS.filter(
+      (level) => next[level] !== null && next[level] !== undefined,
+    ).map((level) => ({ level, step: next[level] }));
+    const problem = riskLadderProblem(rungs);
+    if (problem) invalid('riskLadder', problem);
+    const stored = normaliseRiskLadder(rungs);
+    return same(stored, normaliseRiskLadder(v.riskLadder))
+      ? {}
+      : { riskLadder: stored };
+  },
+  asLever: (field, value) =>
+    field === 'riskLadder'
+      ? RISK_LADDER.compose({ riskLadder: value }, { live: false })
+      : null,
+};
+
+// ── 14. Age check (Good Bots phase 5) ────────────────────────────────────────────────────────
+
+interface AgeCheckValue {
+  on: boolean;
+  minimumAge: number | null;
+}
+
+const AGE_CHECK: LeverMerge = {
+  main: 'ageCheck',
+  fields: ['ageCheck'],
+  hint: `{ on: true | false, minimumAge: a whole number from ${AGE_CHECK_LIMITS.minimumAge.min} to ${AGE_CHECK_LIMITS.minimumAge.max} }: asks a person's age at the start of their first conversation and turns away anyone younger, with a referral; minimumAge is needed when on. A part left out stays as it is`,
+  form: [
+    { key: 'on', label: 'Ask their age', kind: 'toggle' },
+    {
+      key: 'minimumAge',
+      label: 'Minimum age',
+      kind: 'number',
+      min: AGE_CHECK_LIMITS.minimumAge.min,
+      max: AGE_CHECK_LIMITS.minimumAge.max,
+    },
+  ],
+  // One stored setting, off until its owner turns it on.
+  compose: (v): AgeCheckValue => storedAgeCheck(v.ageCheck),
+  split: (value, v) => {
+    const raw = record(
+      'ageCheck',
+      value,
+      'The age check needs { on, minimumAge }.',
+    );
+    const now = storedAgeCheck(v.ageCheck);
+    const next = {
+      on: has(raw, 'on') ? raw.on : now.on,
+      minimumAge: has(raw, 'minimumAge') ? raw.minimumAge : now.minimumAge,
+    };
+    const stored =
+      next.minimumAge === null || next.minimumAge === undefined
+        ? { on: next.on }
+        : next;
+    const problem = ageCheckProblem(stored);
+    if (problem) invalid('ageCheck', problem);
+    return same(storedAgeCheck(stored), now) ? {} : { ageCheck: stored };
+  },
+  asLever: (field, value) =>
+    field === 'ageCheck' ? storedAgeCheck(value) : null,
+};
+
+// ── 15. Feedback from people (Good Bots phase 5) ─────────────────────────────────────────────
 
 type FeedbackPart = (typeof FEEDBACK_PARTS)[number];
 
@@ -1030,6 +1175,8 @@ export const LEVER_MERGES: readonly LeverMerge[] = [
   AI_MODEL,
   REPLY_STYLE,
   RUN_MODE,
+  RISK_LADDER,
+  AGE_CHECK,
   FEEDBACK,
   SESSION_LIBRARY,
 ];
