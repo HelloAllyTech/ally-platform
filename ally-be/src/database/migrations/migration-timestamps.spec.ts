@@ -26,7 +26,7 @@ describe('migration timestamps', () => {
    * Only ever lower this. Raising it to make a failure go away grandfathers the
    * very collision this test exists to catch.
    */
-  const LEGACY_COLLISION_WATERMARK = 1962000000000;
+  const LEGACY_COLLISION_WATERMARK = 1995000000000;
   /*
    * Raised once, on 2026-09-09, for `1962000000000`:
    * `CharacterVoicesPerLanguage` and `CreateRoadmapVoteGrants`.
@@ -45,9 +45,10 @@ describe('migration timestamps', () => {
    * "in my local history".
    *
    * Raised on 2026-12-10 for `1995000000000` (`AddProductHubComposerAgent` and
-   * `CreateRoleplayScoreJudgments`, #534), then lowered back the same day: #554 moved
-   * `CreateRoleplayScoreJudgments` to `1995040000000` (production had never run it), so no
-   * collision is left above `1962000000000`.
+   * `CreateRoleplayScoreJudgments`, #534), lowered back the same day when #554 moved
+   * `CreateRoleplayScoreJudgments` to `1995040000000`, and raised again once #555 reverted that
+   * move: be-v1.347.0 shipped the migration under its original name, so production's
+   * `migrations` table holds both names and neither can be renumbered.
    *
    * Still only ever lower this. A NEW collision above the mark is still catchable,
    * because catching it before a release is the only moment renumbering is safe.
