@@ -6,12 +6,11 @@ import {
   useEditBookChunkMutation,
 } from "@api";
 import type { BookChunk, BookEditConflict } from "@api";
-import { Button, Input, Textarea } from "@components/v2";
+import { Button, HelpTip, Input, Textarea } from "@components/v2";
 
 import { chunkBadges, excerpt, PASSAGE_MAX } from "./bookState";
 import { ConflictView, conflictOf } from "./ConflictView";
 import { BOOK, fill } from "./copy";
-import { HelpTip } from "./HelpTip";
 import { errorMessage, PhoneContext } from "./hooks";
 import { InlineConfirm } from "../../pages/AssistantHome/ui/List";
 import { HomeSavesContext } from "../../pages/AssistantHome/useHomeField";
@@ -254,9 +253,7 @@ export const ChunkRow: React.FC<{
               >
                 {phone ? BOOK.chunk.askCopilot : BOOK.chunk.doesntBelong}
               </Button>
-              {!phone && (
-                <HelpTip label={BOOK.chunk.doesntBelongHelp} name={BOOK.chunk.doesntBelong} />
-              )}
+              {!phone && <HelpTip label={BOOK.chunk.doesntBelongHelp} />}
             </span>
           )}
         </div>

@@ -1,11 +1,12 @@
 import React, { useId, useState } from "react";
 
+import { HelpTip } from "@components/v2";
+
 import type { BookChapter, BookChapters } from "@api";
 
 import { AddPassage } from "./AddPassage";
 import { ChunkList } from "./ChunkList";
 import { BOOK, fill, plural } from "./copy";
-import { HelpTip } from "./HelpTip";
 
 import type { AskCopilot } from "./askCopilot";
 
@@ -149,7 +150,7 @@ export const ChapterTree: React.FC<{
         <>
           <h3 className="ally-home__subhead ally-kb__shared-head">
             {BOOK.chapter.shared}
-            <HelpTip label={BOOK.chapter.sharedHelp} name={BOOK.chapter.shared} />
+            <HelpTip label={BOOK.chapter.sharedHelp} />
           </h3>
           <ul className="ally-kb__chapters" aria-label={BOOK.chapter.shared}>
             {rows(shared)}

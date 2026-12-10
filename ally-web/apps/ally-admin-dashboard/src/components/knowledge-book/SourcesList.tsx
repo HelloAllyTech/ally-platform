@@ -6,11 +6,10 @@ import {
   useResyncBookSourceMutation,
 } from "@api";
 import type { BookSource } from "@api";
-import { Button } from "@components/v2";
+import { Button, HelpTip } from "@components/v2";
 
 import { sourceKind, sourceName, sourceState, stepsOf } from "./bookState";
 import { BOOK, fill, plural } from "./copy";
-import { HelpTip } from "./HelpTip";
 import { errorMessage } from "./hooks";
 import { when } from "../../pages/AssistantHome/dates";
 import { InlineConfirm, ListRow, ListRows } from "../../pages/AssistantHome/ui/List";
@@ -123,7 +122,7 @@ const SourceRow: React.FC<{ botId: string; source: BookSource; canEdit: boolean 
                 >
                   {BOOK.sources.resync}
                 </Button>
-                <HelpTip label={BOOK.sources.resyncHelp} name={BOOK.sources.resync} />
+                <HelpTip label={BOOK.sources.resyncHelp} />
               </span>
             )}
             {source.actions.archive && (
@@ -136,7 +135,7 @@ const SourceRow: React.FC<{ botId: string; source: BookSource; canEdit: boolean 
                 >
                   {BOOK.sources.archive}
                 </Button>
-                <HelpTip label={BOOK.sources.archiveHelp} name={BOOK.sources.archive} />
+                <HelpTip label={BOOK.sources.archiveHelp} />
               </span>
             )}
             {source.actions.remove && (

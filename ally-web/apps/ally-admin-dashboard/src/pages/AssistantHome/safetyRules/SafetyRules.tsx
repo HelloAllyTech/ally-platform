@@ -1,7 +1,6 @@
 import React, { useId, useMemo, useState } from "react";
 
-import { RadioButton, RadioButtonGroup } from "@ally-ui-mono/ui-shared";
-import { Button, Input, Textarea } from "@components/v2";
+import { Button, ChoiceRows, Input, Textarea } from "@components/v2";
 
 import {
   type OwnRuleKind,
@@ -344,25 +343,16 @@ const RuleSheet: React.FC<{
             >
               <h3>{t.tightenTitle}</h3>
               <p className="ally-small">{t.tightenPick}</p>
-              <RadioButtonGroup
-                name={ids.tighten}
-                legendText={t.tightenTitle}
-                orientation="vertical"
-                valueSelected={pick ?? undefined}
-                onChange={value => setPick(String(value))}
-              >
-                {[
+              <ChoiceRows
+                label={t.tightenTitle}
+                radio
+                value={pick}
+                rows={[
                   ...rule.tighten.map(o => ({ id: o.id, name: o.name })),
                   { id: "own", name: t.tightenOwn },
-                ].map(option => (
-                  <RadioButton
-                    key={option.id}
-                    id={`${ids.tighten}-${option.id}`}
-                    value={option.id}
-                    labelText={option.name}
-                  />
-                ))}
-              </RadioButtonGroup>
+                ]}
+                onChange={setPick}
+              />
               {pick === "own" && (
                 <div className="ally-field">
                   <label className="ally-field__label" htmlFor={`${ids.tighten}-own`}>

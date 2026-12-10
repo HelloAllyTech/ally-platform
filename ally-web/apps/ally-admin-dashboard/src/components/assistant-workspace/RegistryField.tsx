@@ -1,8 +1,6 @@
 import React, { useEffect, useId, useRef, useState } from "react";
 
-import { Tooltip } from "@ally-ui-mono/ui-shared";
-import { TooltipIcon } from "@assets";
-import { Button, Input, Select, Switch, Textarea } from "@components/v2";
+import { Button, HelpTip, Input, Select, Switch, Textarea } from "@components/v2";
 import type { AssistantConfigField } from "@types";
 
 import { WS } from "./copy";
@@ -12,13 +10,7 @@ const F = WS.form;
 const H = WS.held;
 
 /** A help tooltip for a non-obvious control (ally-web convention). */
-export const Help: React.FC<{ text: string; label?: string }> = ({ text, label }) => (
-  <Tooltip label={text} align="top">
-    <button type="button" className="ally-ws__help" aria-label={label ?? text}>
-      <TooltipIcon />
-    </button>
-  </Tooltip>
-);
+export const Help: React.FC<{ text: string }> = ({ text }) => <HelpTip label={text} />;
 
 /** What a save said back, as the field needs it. */
 export type SaveOutcome =
@@ -240,7 +232,7 @@ export const RegistryField: React.FC<{
             <Help text={F.asksFirstHint} />
           </>
         )}
-        {kind === "json" && <Help text={F.advancedHint} label={F.advanced} />}
+        {kind === "json" && <Help text={F.advancedHint} />}
       </div>
       {control}
       {kind === "lines" && !disabled && <p className="ally-small ally-ws__hint">{F.lines}</p>}

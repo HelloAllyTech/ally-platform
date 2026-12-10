@@ -2,11 +2,10 @@ import React, { useId, useState } from "react";
 
 import { useTryBookQuestionMutation } from "@api";
 import type { BookChapter, BookChunk, BookSource, BookTryHit, BookTryResult } from "@api";
-import { Button, Input } from "@components/v2";
+import { Button, HelpTip, Input } from "@components/v2";
 
 import { ChunkRow } from "./ChunkRow";
 import { BOOK, fill, plural } from "./copy";
-import { HelpTip } from "./HelpTip";
 
 import type { AskCopilot } from "./askCopilot";
 
@@ -104,7 +103,7 @@ export const RetrievalTester: React.FC<{
         >
           {open ? T.close : T.open}
         </Button>
-        <HelpTip label={T.help} name={T.helpName} />
+        <HelpTip label={T.help} />
       </div>
       {open && (
         <div id={panelId} className="ally-kb__tester-panel" role="region" aria-label={T.region}>

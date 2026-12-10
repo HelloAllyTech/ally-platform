@@ -22,13 +22,6 @@
   margin: 0;
 }
 
-/* Help tooltip button: the home's round "?" a little smaller, beside the control it explains. */
-.ally-kb__help {
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  font-size: 13px;
-}
 .ally-kb__with-help {
   display: inline-flex;
   align-items: center;

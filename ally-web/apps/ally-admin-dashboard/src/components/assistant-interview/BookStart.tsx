@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 
-import { Button } from "@ally-ui-mono/ui-shared";
+import { Button } from "@components/v2";
 
 import { IV } from "./copy";
 
@@ -30,12 +30,12 @@ export const BookStart: React.FC<{
       <h2 id="book-start-h" className="ally-heading">
         {IV.start.heading}
       </h2>
-      <div className="ally-iv__choices">
-        <div className="ally-iv__choice">
+      <div className="ally-card ally-iv__choices">
+        <div className="ally-card ally-iv__choice">
           <h3 className="ally-iv__choice-title">{IV.start.templateTitle}</h3>
           <p className="ally-small">{IV.start.templateBody}</p>
           <Button
-            kind="secondary"
+            variant="secondary"
             disabled={busy}
             onClick={() => setView("template")}
             data-testid="book-start-template"
@@ -43,11 +43,11 @@ export const BookStart: React.FC<{
             {IV.start.templateTitle}
           </Button>
         </div>
-        <div className="ally-iv__choice">
+        <div className="ally-card ally-iv__choice">
           <h3 className="ally-iv__choice-title">{IV.start.scratchTitle}</h3>
           <p className="ally-small">{IV.start.scratchBody}</p>
           <Button
-            kind="secondary"
+            variant="secondary"
             disabled={busy}
             onClick={onScratch}
             data-testid="book-start-scratch"

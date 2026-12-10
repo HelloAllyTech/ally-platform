@@ -1,8 +1,7 @@
 import React, { useState } from "react";
 
-import { RadioButton, RadioButtonGroup } from "@ally-ui-mono/ui-shared";
 import { useApplyTemplateUpgradeMutation, useGetTemplateUpgradeQuery } from "@api";
-import { Button } from "@components/v2";
+import { Button, ChoiceRows } from "@components/v2";
 import type { TemplateUpgradeChange, TemplateUpgradeChoices, TemplateUpgradeResult } from "@types";
 
 import { fill } from "../copy";
@@ -74,36 +73,26 @@ export const TemplateUpgrade: React.FC<{ botId: string; live: boolean }> = ({ bo
               <li key={change.part} data-testid={`upgrade-${change.part}`}>
                 <p className="ally-body ally-home__strong">{change.label}</p>
                 {change.edited ? (
-                  <RadioButtonGroup
-                    name={`upgrade-${change.part}`}
-                    legendText={c.edited}
-                    orientation="vertical"
-                    valueSelected={choices[change.part] === "new" ? "new" : "keep"}
+                  <ChoiceRows
+                    label={c.edited}
+                    showLabel
+                    radio
+                    value={choices[change.part] === "new" ? "new" : "keep"}
+                    rows={[
+                      {
+                        id: "keep",
+                        name: c.keepMine,
+                        note: upgradeValue(change, change.current),
+                      },
+                      { id: "new", name: c.useNew, note: upgradeValue(change, change.next) },
+                    ]}
                     onChange={value =>
                       setChoices(now => ({
                         ...now,
                         [change.part]: value === "new" ? "new" : "keep",
                       }))
                     }
-                  >
-                    <RadioButton
-                      id={`upgrade-${change.part}-keep`}
-                      value="keep"
-                      labelText={
-                        <ChoiceText
-                          label={c.keepMine}
-                          text={upgradeValue(change, change.current)}
-                        />
-                      }
-                    />
-                    <RadioButton
-                      id={`upgrade-${change.part}-new`}
-                      value="new"
-                      labelText={
-                        <ChoiceText label={c.useNew} text={upgradeValue(change, change.next)} />
-                      }
-                    />
-                  </RadioButtonGroup>
+                  />
                 ) : (
                   <Before change={change} />
                 )}
@@ -155,14 +144,6 @@ const Before: React.FC<{ change: TemplateUpgradeChange }> = ({ change }) => (
     <dt>{c.next}</dt>
     <dd>{upgradeValue(change, change.next)}</dd>
   </dl>
-);
-
-/** One side of an edited part's choice: what it is, then the text itself. */
-const ChoiceText: React.FC<{ label: string; text: string }> = ({ label, text }) => (
-  <span className="ally-home__upgrade-choice">
-    <span className="ally-body ally-home__strong">{label}</span>
-    <span className="ally-small ally-home__upgrade-text">{text}</span>
-  </span>
 );
 
 const UpgradeDone: React.FC<{ result: TemplateUpgradeResult; live: boolean }> = ({

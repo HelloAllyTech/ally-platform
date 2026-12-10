@@ -8,8 +8,10 @@ import {
   Combobox,
   DatePicker,
   FindingLine,
+  HelpTip,
   Input,
   Kbd,
+  Loading,
   OptionList,
   Orb,
   PrimaryButton,
@@ -72,6 +74,8 @@ const InputSample: React.FC = () => (
 const TextareaSample: React.FC = () => (
   <Textarea placeholder="Longer text" aria-label="Sample text area" />
 );
+const HelpTipSample: React.FC = () => <HelpTip label="Opens on hover and on keyboard focus." />;
+const LoadingSample: React.FC = () => <Loading label="Writing…" />;
 const PrimaryButtonSample: React.FC = () => (
   <PrimaryButton enterHint="press Enter ↵">Continue</PrimaryButton>
 );
@@ -322,6 +326,13 @@ const V2_COMPONENTS: ComponentEntry[] = [
     StatusSample,
   ),
   E("Skeleton", "Status & feedback", "Grey bar while loading.", SkeletonSample),
+  E("Loading", "Status & feedback", "A spinner with its words, for a short wait.", LoadingSample),
+  E(
+    "HelpTip",
+    "Status & feedback",
+    "A ? beside a control whose effect isn't obvious. Shows on hover and focus.",
+    HelpTipSample,
+  ),
   E("ProgressBar", "Status & feedback", "Thin determinate progress.", ProgressSample),
   E("Orb", "Status & feedback", "The signature element beside builder lines.", OrbSample),
   E("Toast", "Status & feedback", "Ink pill confirmation with Undo; auto-dismisses.", null, {

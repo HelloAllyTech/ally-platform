@@ -1,8 +1,7 @@
 import React, { useId, useState } from "react";
 
-import { RadioButton, RadioButtonGroup } from "@ally-ui-mono/ui-shared";
 import { useChangeSafetyPackMutation } from "@api";
-import { Button, Input, SafetyCard, Textarea } from "@components/v2";
+import { Button, ChoiceRows, Input, SafetyCard, Textarea } from "@components/v2";
 import type { HomeSafety } from "@types";
 
 import { COPY, fill } from "../../Onboarding/copy";
@@ -75,7 +74,6 @@ export const PackChoices: React.FC<{
   const [choice, setChoice] = useState<string | null>(currentId);
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const groupId = useId();
   const reasonId = useId();
   const options = choices;
   const picked = options.find(option => option.id === choice && option.id !== currentId);
@@ -114,28 +112,24 @@ export const PackChoices: React.FC<{
         }
       }}
     >
-      <RadioButtonGroup
-        name="safety-pack"
-        legendText={t.choose}
-        orientation="vertical"
-        valueSelected={choice ?? undefined}
-        onChange={value => setChoice(String(value))}
-      >
-        {options.map(option => (
-          <RadioButton
-            key={option.id}
-            id={`${groupId}-${option.id}`}
-            value={option.id}
-            labelText={`${option.name}${
-              option.id === currentId
-                ? ` · ${t.inUse}`
-                : option.lessStrict
-                  ? ` · ${t.lessStrict}`
-                  : ""
-            } — ${option.summary}`}
-          />
-        ))}
-      </RadioButtonGroup>
+      <ChoiceRows
+        label={t.choose}
+        showLabel
+        radio
+        value={choice}
+        rows={options.map(option => ({
+          id: option.id,
+          name: `${option.name}${
+            option.id === currentId
+              ? ` · ${t.inUse}`
+              : option.lessStrict
+                ? ` · ${t.lessStrict}`
+                : ""
+          }`,
+          note: option.summary,
+        }))}
+        onChange={setChoice}
+      />
       {needsReason && (
         <div>
           <label htmlFor={reasonId}>{t.reasonLabel}</label>

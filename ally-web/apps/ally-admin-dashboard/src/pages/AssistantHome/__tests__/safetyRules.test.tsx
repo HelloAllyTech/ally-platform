@@ -127,13 +127,15 @@ describe("Settings → Safety rules (GR1)", () => {
       ),
     ).toBeTruthy();
     expect(within(sheet).queryByText("Switch it off")).toBeNull();
-    const radios = within(sheet).getAllByRole("radio") as HTMLInputElement[];
-    expect(radios.every(r => !r.checked)).toBe(true);
+    const radios = within(sheet).getAllByRole("radio");
+    expect(radios.every(r => r.getAttribute("aria-checked") === "false")).toBe(true);
     const save = within(sheet).getByRole("button", {
       name: "Make it stricter",
     }) as HTMLButtonElement;
     expect(save.disabled).toBe(true);
-    fireEvent.click(within(sheet).getByLabelText("Hand over to a person straight away"));
+    fireEvent.click(
+      within(sheet).getByRole("radio", { name: /Hand over to a person straight away/ }),
+    );
     await act(async () => {
       fireEvent.click(save);
     });

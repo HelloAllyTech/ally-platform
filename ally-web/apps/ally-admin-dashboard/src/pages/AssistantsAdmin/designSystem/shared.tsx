@@ -1,18 +1,5 @@
 import React, { useState } from "react";
 
-import {
-  Button as CarbonButton,
-  RadioButton,
-  RadioButtonGroup,
-  TextInput as CarbonTextInput,
-  Tile,
-  Tooltip,
-} from "@ally-ui-mono/ui-shared";
-import { TooltipIcon } from "@assets";
-import { Button as TailwindButton } from "@components/button";
-import { Input as TailwindInput } from "@components/input";
-import { HelpTip } from "@components/knowledge-book/HelpTip";
-import { ButtonVariant } from "@components/types";
 import { Button, StatusPill } from "@components/v2";
 
 import "../../../botPage/page.css";
@@ -44,9 +31,10 @@ import type { ComponentEntry, ComponentGroup } from "./types";
 import type { HomeField } from "../../AssistantHome/useHomeField";
 
 /**
- * What Good Bots screens use that is not in `components/v2`. The rule on the Rules tab is "use
- * v2", but the screens still lean on Carbon and Tailwind controls and on pieces defined inside one
- * screen, and a design system that hides them is not the system the product runs on.
+ * What Good Bots screens use that is not in `components/v2`: pieces defined for one area (the home's
+ * building blocks, the lists, the visitor page) that two or more screens render. Buttons, fields,
+ * pickers and tooltips are not here: they are v2 only, and the guard fails a screen that reaches for
+ * Carbon or Tailwind ones.
  *
  * `__tests__/coverage.test.ts` keeps this list complete: a component rendered by two or more Good
  * Bots files must have an entry here, matched on `name` + `file` (the module the files import it
@@ -64,72 +52,6 @@ const useSampleField = <T,>(initial: T): HomeField<T> => {
   const [value, setValue] = useState(initial);
   return { value, set: v => setValue(v), flush: noop, saving: false, error: null, notice: null };
 };
-
-// ── Carbon & Tailwind ────────────────────────────────────────────────────────────────────────
-const TailwindButtonSample: React.FC = () => (
-  <Row>
-    {[
-      ButtonVariant.PRIMARY,
-      ButtonVariant.SECONDARY,
-      ButtonVariant.TERTIARY,
-      ButtonVariant.TEXT,
-      ButtonVariant.DESTRUCTIVE,
-    ].map(variant => (
-      <TailwindButton key={variant} variant={variant}>
-        {variant}
-      </TailwindButton>
-    ))}
-  </Row>
-);
-const TailwindInputSample: React.FC = () => (
-  <TailwindInput className="w-full" placeholder="Tailwind input" aria-label="Sample input" />
-);
-const CarbonButtonSample: React.FC = () => (
-  <Row>
-    {(["primary", "secondary", "tertiary", "ghost"] as const).map(kind => (
-      <CarbonButton key={kind} kind={kind} size="sm">
-        {kind}
-      </CarbonButton>
-    ))}
-  </Row>
-);
-const RadioSample: React.FC = () => {
-  const [v, setV] = useState("a");
-  return (
-    <RadioButtonGroup
-      name="ds-carbon-radio"
-      legendText="Reply length"
-      orientation="vertical"
-      valueSelected={v}
-      onChange={value => setV(String(value))}
-    >
-      <RadioButton id="ds-carbon-radio-a" labelText="Short" value="a" />
-      <RadioButton id="ds-carbon-radio-b" labelText="Detailed" value="b" />
-    </RadioButtonGroup>
-  );
-};
-const CarbonTextInputSample: React.FC = () => {
-  const [v, setV] = useState("");
-  return (
-    <CarbonTextInput
-      id="ds-carbon-text"
-      labelText="Your question"
-      size="sm"
-      value={v}
-      onChange={(event: React.ChangeEvent<HTMLInputElement>) => setV(event.target.value)}
-    />
-  );
-};
-const TileSample: React.FC = () => (
-  <Tile>A Carbon tile: a plain surface with a heading and text.</Tile>
-);
-const TooltipSample: React.FC = () => (
-  <Tooltip label="One or two sentences, written for the person filling the form in." align="top">
-    <button type="button" className="ally-help" aria-label="What is this?">
-      <TooltipIcon />
-    </button>
-  </Tooltip>
-);
 
 // ── Home blocks ──────────────────────────────────────────────────────────────────────────────
 const GroupSample: React.FC = () => (
@@ -226,9 +148,6 @@ const MoreMenuSample: React.FC = () => (
     ]}
   />
 );
-const HelpTipSample: React.FC = () => (
-  <HelpTip label="Opens on hover and on keyboard focus." name="What is this?" />
-);
 
 // ── Onboarding ───────────────────────────────────────────────────────────────────────────────
 const ReadingLineSample: React.FC = () => (
@@ -294,75 +213,7 @@ const X = (
   extra: Partial<ComponentEntry> = {},
 ): ComponentEntry => ({ name, group, file, from: fromOf(file), does, sample, ...extra });
 
-const PREFER_V2 = "Prefer the v2 component. Listed because screens still use this one.";
-const UI_SHARED = "@ally-ui-mono/ui-shared";
-
 export const SHARED_COMPONENTS: ComponentEntry[] = [
-  // Carbon & Tailwind
-  X(
-    "Button",
-    "Carbon & Tailwind",
-    "components/button/index.ts",
-    "The Tailwind button in Carbon's kinds: primary, secondary, tertiary, text, destructive.",
-    TailwindButtonSample,
-    { from: "@components/button", rule: PREFER_V2 },
-  ),
-  X(
-    "Input",
-    "Carbon & Tailwind",
-    "components/input/index.ts",
-    "The Tailwind underline text input.",
-    TailwindInputSample,
-    { from: "@components/input", alsoFiles: ["components/input/Input.tsx"], rule: PREFER_V2 },
-  ),
-  X(
-    "Button",
-    "Carbon & Tailwind",
-    UI_SHARED,
-    "Carbon's own button, in the kinds primary, secondary, tertiary and ghost.",
-    CarbonButtonSample,
-    { from: UI_SHARED, rule: PREFER_V2 },
-  ),
-  X(
-    "RadioButtonGroup",
-    "Carbon & Tailwind",
-    UI_SHARED,
-    "Carbon's radio group: one choice from a few, with a legend.",
-    RadioSample,
-    { from: UI_SHARED, rule: PREFER_V2 },
-  ),
-  X("RadioButton", "Carbon & Tailwind", UI_SHARED, "One option inside a RadioButtonGroup.", null, {
-    from: UI_SHARED,
-    usedIn: "Shown inside RadioButtonGroup above",
-  }),
-  X(
-    "TextInput",
-    "Carbon & Tailwind",
-    UI_SHARED,
-    "Carbon's labelled text input.",
-    CarbonTextInputSample,
-    { from: UI_SHARED, rule: PREFER_V2 },
-  ),
-  X("Tile", "Carbon & Tailwind", UI_SHARED, "Carbon's plain surface.", TileSample, {
-    from: UI_SHARED,
-  }),
-  X(
-    "Tooltip",
-    "Carbon & Tailwind",
-    UI_SHARED,
-    "A help tooltip for a control that isn't obvious from its label. Opens on hover and focus.",
-    TooltipSample,
-    { from: UI_SHARED },
-  ),
-  X(
-    "TooltipIcon",
-    "Carbon & Tailwind",
-    "assets/index.ts",
-    "The question-mark icon inside a tooltip's button.",
-    null,
-    { from: "@assets", usedIn: "Shown inside Tooltip above" },
-  ),
-
   // Home blocks
   X(
     "Group",
@@ -472,13 +323,6 @@ export const SHARED_COMPONENTS: ComponentEntry[] = [
     "pages/AssistantHome/ui/Menu.tsx",
     "The header's ··· menu. Enter or Space opens it, arrows move, Esc closes it.",
     MoreMenuSample,
-  ),
-  X(
-    "HelpTip",
-    "Lists, panels & help",
-    "components/knowledge-book/HelpTip.tsx",
-    "A question-mark tooltip for a knowledge-book control whose effect isn't obvious.",
-    HelpTipSample,
   ),
   X(
     "Help",
