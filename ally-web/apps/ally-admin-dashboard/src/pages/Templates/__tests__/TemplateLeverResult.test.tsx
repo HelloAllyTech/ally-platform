@@ -177,6 +177,15 @@ describe("leverValueWords", () => {
         safeguarding: null,
       }),
     ).toBe("A possible sign of risk: ask first; At risk: also hand over to a person");
+    expect(
+      leverValueWords("risk_ladder", [
+        { level: "safeguarding", step: "hand_over" },
+        { level: "emergency", step: "show_resources" },
+      ]),
+    ).toBe(
+      "A worry about a child: also hand over to a person; An emergency: show crisis resources",
+    );
+    expect(leverValueWords("risk_ladder", [])).toBe("Default for its safety pack");
     expect(leverValueWords("risk_ladder", { possible: null, at_risk: null })).toBe(
       "Default for its safety pack",
     );
