@@ -20,7 +20,7 @@
   align-items: flex-start;
   gap: 8px;
   padding: 6px 8px;
-  border-radius: 10px;
+  border-radius: var(--ally-radius-xs, 10px);
   cursor: pointer;
   min-height: 36px;
 }

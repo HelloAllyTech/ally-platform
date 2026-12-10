@@ -379,6 +379,245 @@ export const TEMPLATE_LISTS: ReadyMadeList[] = [
       ),
     ],
   },
+  // ---- Good Bots template library (2026-12) ----------------------------------------------------
+  // Generic lists the nonprofit templates share. Unlike Callback requests (one open request per
+  // person), a person here may have several open at once: a field worker asks for many families, a
+  // volunteer reports for many households. The organisation names the kinds in setup (`options`).
+  {
+    key: 'help_requests',
+    name: 'Requests for help',
+    agent_read: true,
+    settings: { title_field: 'name', person_field: 'requester' },
+    fields: [
+      text('name', 'Name', { ...required, ...agent }),
+      phone('phone', 'Phone', { ...required, ...agent }),
+      relation('requester', 'Asked by', 'contact', required),
+      examples('help_with', 'Help with', ['Help 1', 'Help 2'], agent),
+      text('place', 'Area or village', agent),
+      long('details', 'Short note', agent),
+      select(
+        'best_time',
+        'Best time to call',
+        ['morning', 'afternoon', 'evening', 'any time'],
+        agent,
+      ),
+      status(['new', 'in progress', 'done', 'closed', 'withdrawn'], agent),
+    ],
+    rules: [
+      perPerson('requester', 50, ['new', 'in progress']),
+      moves(
+        {
+          new: ['in progress', 'closed', 'withdrawn'],
+          'in progress': ['done', 'closed', 'withdrawn'],
+        },
+        'new',
+      ),
+    ],
+  },
+  {
+    // A professional refers someone with their agreement. Never the person's story or diagnosis.
+    key: 'referrals',
+    name: 'Referrals',
+    agent_read: true,
+    settings: { title_field: 'person_name', person_field: 'referrer' },
+    fields: [
+      text('referrer_name', 'Referred by', { ...required, ...agent }),
+      text('organisation', 'Organisation', { ...required, ...agent }),
+      phone('referrer_phone', 'Referrer’s phone', { ...required, ...agent }),
+      relation('referrer', 'Referrer', 'contact', required),
+      text('person_name', 'Person’s first name', { ...required, ...agent }),
+      phone('person_phone', 'Person’s phone', agent),
+      select(
+        'agreed',
+        'They agreed to be contacted',
+        ['yes', 'not yet'],
+        agent,
+      ),
+      select(
+        'best_time',
+        'Best time to call them',
+        ['morning', 'afternoon', 'evening', 'any time'],
+        agent,
+      ),
+      status(['new', 'contacted', 'booked', 'closed', 'withdrawn'], agent),
+    ],
+    rules: [
+      perPerson('referrer', 20, ['new']),
+      moves(
+        {
+          new: ['contacted', 'closed', 'withdrawn'],
+          contacted: ['booked', 'closed'],
+          booked: ['closed'],
+        },
+        'new',
+      ),
+    ],
+  },
+  {
+    // Field and community reports: a day's activity, damage and needs after a disaster, an animal
+    // to rescue. One person may send many.
+    key: 'reports',
+    name: 'Reports',
+    agent_read: true,
+    settings: { title_field: 'kind', person_field: 'reporter' },
+    fields: [
+      relation('reporter', 'Sent by', 'contact', required),
+      text('name', 'Name', agent),
+      examples('kind', 'Kind', ['Report 1', 'Report 2'], {
+        ...required,
+        ...agent,
+      }),
+      text('place', 'Place', { ...required, ...agent }),
+      field('count', 'How many', ListFieldType.NUMBER, agent),
+      long('details', 'What they said', agent),
+      status(['new', 'seen', 'acted on', 'closed'], agent),
+    ],
+    rules: [
+      perPerson('reporter', 50, ['new']),
+      moves({ new: ['seen', 'closed'], seen: ['acted on', 'closed'] }, 'new'),
+    ],
+  },
+  {
+    key: 'feedback',
+    name: 'Feedback',
+    agent_read: true,
+    settings: { title_field: 'kind', person_field: 'giver' },
+    fields: [
+      relation('giver', 'From', 'contact', required),
+      select(
+        'kind',
+        'Kind',
+        ['thanks', 'a suggestion', 'a complaint', 'a view'],
+        { ...required, ...agent },
+      ),
+      examples('about', 'About', ['Service 1', 'Service 2'], agent),
+      long('message', 'Message', { ...required, ...agent }),
+      select('wants_reply', 'Wants a reply', ['yes', 'no'], agent),
+      text('contact', 'Phone or email for a reply', agent),
+      status(['new', 'read', 'acted on', 'closed'], agent),
+    ],
+    rules: [
+      perPerson('giver', 10, ['new']),
+      moves({ new: ['read', 'closed'], read: ['acted on', 'closed'] }, 'new'),
+    ],
+  },
+  {
+    // Lived-experience stories, shared only on the storyteller's terms; they may withdraw any time.
+    key: 'stories',
+    name: 'Stories',
+    agent_read: true,
+    settings: { title_field: 'title', person_field: 'storyteller' },
+    fields: [
+      relation('storyteller', 'Shared by', 'contact', required),
+      text('title', 'Title', agent),
+      long('story', 'Story', { ...required, ...agent }),
+      select(
+        'share_as',
+        'Share as',
+        ['my name', 'first name only', 'anonymous'],
+        { ...required, ...agent },
+      ),
+      select(
+        'use_for',
+        'May be used for',
+        ['website and social media', 'reports and talks', 'staff only'],
+        { ...required, ...agent },
+      ),
+      text('contact', 'Phone or email', agent),
+      status(['received', 'reviewed', 'published', 'withdrawn'], agent),
+    ],
+    rules: [
+      perPerson('storyteller', 5, ['received']),
+      moves(
+        {
+          received: ['reviewed', 'withdrawn'],
+          reviewed: ['published', 'withdrawn'],
+          published: ['withdrawn'],
+        },
+        'received',
+      ),
+    ],
+  },
+  {
+    key: 'opportunities',
+    name: 'Opportunities',
+    agent_read: true,
+    settings: { title_field: 'title', default_sort: 'closes_on' },
+    fields: [
+      text('title', 'Title', required),
+      select('kind', 'Kind', [
+        'job',
+        'internship',
+        'placement drive',
+        'scholarship',
+        'course',
+      ]),
+      text('organisation', 'Organisation'),
+      text('place', 'Place'),
+      long('who_can_apply', 'Who can apply'),
+      long('how_to_apply', 'How to apply'),
+      field('closes_on', 'Closes on', ListFieldType.DATE),
+      field('open', 'Open', ListFieldType.BOOLEAN, { default: true }),
+    ],
+    rules: [unique(['title'])],
+  },
+  {
+    key: 'interest',
+    name: 'Interest and applications',
+    agent_read: true,
+    settings: { title_field: 'name', person_field: 'person' },
+    fields: [
+      relation('opportunity', 'Opportunity', 'opportunities', {
+        ...required,
+        ...agent,
+      }),
+      relation('person', 'Contact', 'contact', required),
+      text('name', 'Name', { ...required, ...agent }),
+      phone('phone', 'Phone', { ...required, ...agent }),
+      long('about_them', 'About them', agent),
+      status(
+        ['interested', 'applied', 'selected', 'not selected', 'withdrawn'],
+        agent,
+      ),
+    ],
+    rules: [
+      unique(['opportunity', 'person'], ['withdrawn']),
+      moves(
+        {
+          interested: ['applied', 'withdrawn'],
+          applied: ['selected', 'not selected', 'withdrawn'],
+        },
+        'interested',
+      ),
+    ],
+  },
+  {
+    // Alumni and graduates say what they are doing now, for the programme's follow-up.
+    key: 'alumni_updates',
+    name: 'Alumni updates',
+    agent_read: true,
+    settings: { title_field: 'name', person_field: 'person' },
+    fields: [
+      relation('person', 'Contact', 'contact', required),
+      text('name', 'Name', { ...required, ...agent }),
+      examples('batch', 'Batch or course', ['Batch 1', 'Batch 2'], agent),
+      select(
+        'doing_now',
+        'Doing now',
+        [
+          'working',
+          'studying',
+          'looking for work',
+          'running a business',
+          'something else',
+        ],
+        { ...required, ...agent },
+      ),
+      text('where', 'Where', agent),
+      status(['new', 'seen'], agent),
+    ],
+    rules: [perPerson('person', 3, ['new']), moves({ new: ['seen'] }, 'new')],
+  },
 ];
 
 /** A list's definition by key: a ready-made one or a template-only one. */

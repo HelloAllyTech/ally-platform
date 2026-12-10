@@ -15,8 +15,8 @@ import {
   motionTransition,
   useReducedMotionPreference,
 } from "../../../../motion";
+import { useManualHref } from "../hooks/useManualData";
 import { visibleDrafts } from "../utils/chatState";
-import { manualHref } from "../utils/wikilinks";
 
 const statusOf = (error: unknown): number | undefined =>
   (error as { status?: number } | undefined)?.status;
@@ -27,6 +27,7 @@ const DraftCardView: React.FC<{
   index: number;
   onChange: (patch: { savedCode?: string | null; discarded?: boolean }) => void;
 }> = ({ draft, conversationId, index, onChange }) => {
+  const hrefFor = useManualHref();
   const copy = en.productManual.drafts;
   const reduced = useReducedMotionPreference();
   const [editing, setEditing] = useState(false);
@@ -111,7 +112,7 @@ const DraftCardView: React.FC<{
           {draft.relatedPages.map(page => (
             <li key={page.slug}>
               <Link
-                to={manualHref(page.slug)}
+                to={hrefFor(page.slug)}
                 className="inline-flex rounded-full border border-border-light px-2 py-0.5 text-xs text-typography-700 hover:border-primary-500"
               >
                 {page.title}

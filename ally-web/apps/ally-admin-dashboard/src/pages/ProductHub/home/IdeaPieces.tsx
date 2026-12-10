@@ -368,6 +368,16 @@ const Criterion: React.FC<{
       </div>
       <p className="m-0 text-sm text-typography-700">{criterion.check}</p>
       {criterion.shortfall && <p className="m-0 text-xs text-[#684e00]">{criterion.shortfall}</p>}
+      {criterion.settledBy && (
+        <p
+          className={`m-0 text-xs ${criterion.settledBy.by === "plan" ? "text-[#684e00]" : "text-typography-700"}`}
+          data-testid="hub-criterion-settled"
+        >
+          {criterion.settledBy.by === "plan"
+            ? c.evidenceToGather(criterion.settledBy.plan)
+            : c.backedBy(criterion.settledBy.sources)}
+        </p>
+      )}
       {active.length ? (
         <ul className="m-0 flex list-none flex-col gap-2 p-0">
           {active.map(e => (

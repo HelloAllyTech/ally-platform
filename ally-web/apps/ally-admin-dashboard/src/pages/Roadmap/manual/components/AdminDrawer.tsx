@@ -656,6 +656,20 @@ export const KeysSection: React.FC = () => {
 };
 
 /**
+ * Every Manual settings section, in order. The drawer below shows them; so does the Product Hub's
+ * Settings › Manual (chunk 10j).
+ */
+export const ManualAdminSections: React.FC<{ state: ManualState | undefined }> = ({ state }) => (
+  <>
+    <SettingsSection state={state} />
+    <RunsSection running={state?.agentState === "running"} />
+    <ProposalsSection />
+    <ImportSection />
+    <KeysSection />
+  </>
+);
+
+/**
  * Manual settings, for people who run it (`canAdminister`): weekly updates on/off, the monthly
  * budget and this month's spend, Run now and recent runs, open proposals, and agent keys.
  */
@@ -676,11 +690,7 @@ export const AdminDrawer: React.FC<{
     >
       {open && (
         <div className="ally-v2 flex flex-col gap-5 px-1">
-          <SettingsSection state={state} />
-          <RunsSection running={state?.agentState === "running"} />
-          <ProposalsSection />
-          <ImportSection />
-          <KeysSection />
+          <ManualAdminSections state={state} />
         </div>
       )}
     </SidePanel>

@@ -4,9 +4,25 @@
  * defined once here; the migration's CHECKs repeat the enums.
  */
 
-/** What the composer reads a message as. */
-export const COMPOSER_LABELS = ['idea', 'question', 'request'] as const;
+/**
+ * What the composer reads a message as. `broken` (chunk 10l) is offered to the classifier only
+ * while the Hub setting `composerReportsBugs` is on: such a message is filed as a bug through the
+ * sidebar's bug-reports service, never captured as a Hub idea.
+ */
+export const COMPOSER_LABELS = [
+  'idea',
+  'question',
+  'request',
+  'broken',
+] as const;
 export type ComposerLabel = (typeof COMPOSER_LABELS)[number];
+
+/** The labels the classifier is offered while the bug kind is off (chunk 10c's three). */
+export const BASE_COMPOSER_LABELS: readonly ComposerLabel[] = [
+  'idea',
+  'question',
+  'request',
+];
 
 /** The classifier's kinds. Chunk 13 adds its event wake-up kind here. */
 export const CLASSIFIER_KINDS = ['composer_intent'] as const;
