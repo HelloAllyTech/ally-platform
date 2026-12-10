@@ -65,15 +65,16 @@ export const ROLEPLAY_PILOT_STAGES: readonly RoleplayPilotStage[] = [
   },
   {
     id: 'practice',
-    title: 'Mode, difficulty and length',
+    title: 'Mode, difficulty, duration and languages',
     goal:
       'In this order (Ankita, "Roleplay Brief and Plan"): the mode (learning, practice or ' +
       'assessment), the level of challenge (beginner, intermediate or advanced), the duration ' +
-      '(brief 2-5 min, short 5-10, medium 10-15, extended 15-25) and the language. When the ' +
+      '(brief 2-5 min, short 5-10, medium 10-15, extended 15-25) and the languages. When the ' +
       'trainer\'s words already name one ("practice", "assessment"/"assessed"/"test" = ' +
-      'performance, "guided"/"teach" = learning; "beginner"; "ten minutes"), record it with ' +
-      'update_brief instead of asking. The language defaults to the one the trainer writes in. ' +
-      'Behaviours come from the competency. Then propose the plan.',
+      'performance, "guided"/"teach" = learning; "beginner"; "ten minutes"; "in Hindi"), record ' +
+      'it with update_brief instead of asking. Ask the languages last, as a languageIds card ' +
+      '(list_languages for the options) with the language the trainer writes in recommended; ' +
+      'they may pick more than one. Behaviours come from the competency. Then propose the plan.',
     questions: 4,
     canPlan: true,
   },

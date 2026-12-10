@@ -26,7 +26,9 @@ Rule: colour appears only as clay accents. One italic clay word per headline.
 - Label: 14px, uppercase, tracking 0.1em, weight 500, muted
 
 ## Shape and spacing
-- Radius: buttons 10px, cards 16px, inputs/bubbles 12–14px, chips pill
+- Radius: 0. Square corners on buttons, cards, inputs and bubbles (changed 9 Dec 2026; the
+  `--ally-radius-*` tokens are all 0 under `.ally-gb`). Chips, toggles, avatars, the orb and the phone
+  mock stay round, and the mockups in `screens/` still show the older rounded corners
 - Borders: 1px oat/line; dashed 1.5px for "add" cards
 - Spacing scale: 8 · 12 · 16 · 24 · 32 · 48 · 56
 - Page margin 56px; card grid gap 16–18px

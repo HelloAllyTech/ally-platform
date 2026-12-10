@@ -85,6 +85,10 @@ export const OverviewSection: React.FC<
     checklist?.items.find(i => i.id === "sources" && i.state === "noted") ??
     null;
 
+  // Never published and an editor: the NEXT card above is the one place that says what to do and
+  // carries the go-live button, so the status row would only repeat it.
+  const guidedByNext = neverLive && canEdit && Boolean(checklist?.next);
+
   return (
     <>
       <SectionHead
@@ -94,7 +98,7 @@ export const OverviewSection: React.FC<
       />
 
       <Group testId="overview-status" block="status">
-        <div className="ally-home__row">
+        <div className="ally-home__row" hidden={guidedByNext}>
           <p className="ally-body ally-home__strong">
             {live
               ? nobody

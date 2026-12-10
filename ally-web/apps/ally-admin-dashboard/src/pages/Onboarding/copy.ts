@@ -263,7 +263,7 @@ export const COPY = {
   },
   /** Change your assistant (copy §12), on the assistant home's right (chunk 20a-2). */
   change: {
-    title: "Change your good bot",
+    title: "Ask for a change",
     intro: "Tell me what you'd like to change. I'll show you the change before anything happens.",
     placeholder: 'Tell me what to change, for example "make it more formal"',
     examples: ["Make it more formal", "Add Hindi", "Don't discuss prices", "Add our new branch"],

@@ -59,9 +59,9 @@ import { keyFromName } from "../fields";
 import { TemplatesAdminPanel } from "../TemplatesAdminPanel";
 
 const manifest = (over: Partial<TemplateManifest> = {}): TemplateManifest => ({
-  id: "clinic",
-  group: "businesses",
-  name: "Clinic or doctor",
+  id: "waitlist",
+  group: "organisations",
+  name: "First appointment and waiting list",
   one_liner: "Books visits.",
   for: "Clinics.",
   icon: "🩺",
@@ -89,9 +89,9 @@ const manifest = (over: Partial<TemplateManifest> = {}): TemplateManifest => ({
 });
 
 const row = (over: Partial<TemplateRow>): TemplateRow => ({
-  key: "clinic",
-  name: "Clinic or doctor",
-  group: "businesses",
+  key: "waitlist",
+  name: "First appointment and waiting list",
+  group: "organisations",
   one_liner: "Books visits.",
   icon: "🩺",
   origin: "built_in",
@@ -164,7 +164,7 @@ const draft = (over: Partial<TemplateDraft> = {}): TemplateDraft => ({
 });
 
 const detail = (over: Partial<TemplateDetail> = {}): TemplateDetail => ({
-  key: "clinic",
+  key: "waitlist",
   origin: "built_in",
   built_in: manifest(),
   live: null,
@@ -208,8 +208,8 @@ describe("Templates list", () => {
     h.rows = [
       row({}),
       row({
-        key: "salon",
-        name: "Salon",
+        key: "carers",
+        name: "Family and carers",
         state: "overridden",
         live_version: 2,
         draft_version: 3,
@@ -233,12 +233,12 @@ describe("Templates list", () => {
     ];
     renderPanel();
     expect(
-      within(screen.getByTestId("template-row-clinic")).getByText("Built in"),
+      within(screen.getByTestId("template-row-waitlist")).getByText("Built in"),
     ).toBeInTheDocument();
-    const salon = screen.getByTestId("template-row-salon");
-    expect(within(salon).getByText("Built in, edited · live v2")).toBeInTheDocument();
-    expect(within(salon).getByText("Draft v3 open")).toBeInTheDocument();
-    expect(within(salon).getByText("4 good bots")).toBeInTheDocument();
+    const carers = screen.getByTestId("template-row-carers");
+    expect(within(carers).getByText("Built in, edited · live v2")).toBeInTheDocument();
+    expect(within(carers).getByText("Draft v3 open")).toBeInTheDocument();
+    expect(within(carers).getByText("4 good bots")).toBeInTheDocument();
     expect(
       within(screen.getByTestId("template-row-dental")).getByText("Live · v1"),
     ).toBeInTheDocument();
@@ -254,8 +254,10 @@ describe("Templates list", () => {
     h.rows = [row({})];
     h.detail = detail();
     renderPanel();
-    fireEvent.click(screen.getByRole("button", { name: "Open Clinic or doctor" }));
-    expect(screen.getByTestId("where").textContent).toContain("template=clinic");
+    fireEvent.click(
+      screen.getByRole("button", { name: "Open First appointment and waiting list" }),
+    );
+    expect(screen.getByTestId("where").textContent).toContain("template=waitlist");
     expect(screen.getByTestId("template-editor")).toBeInTheDocument();
   });
 
@@ -264,7 +266,7 @@ describe("Templates list", () => {
     h.detail = detail({ key: "dental_clinic", built_in: null, origin: "custom" });
     renderPanel();
     fireEvent.click(screen.getByTestId("template-new"));
-    fireEvent.change(screen.getByTestId("new-template-source"), { target: { value: "clinic" } });
+    fireEvent.change(screen.getByTestId("new-template-source"), { target: { value: "waitlist" } });
     fireEvent.change(screen.getByTestId("new-template-name"), {
       target: { value: "Dental clinic" },
     });
@@ -276,7 +278,7 @@ describe("Templates list", () => {
       expect(h.create).toHaveBeenCalledWith({
         key: "dental_clinic",
         name: "Dental clinic",
-        from: { key: "clinic" },
+        from: { key: "waitlist" },
       }),
     );
     await waitFor(() =>
@@ -298,11 +300,11 @@ describe("Templates list", () => {
 describe("Live template (no draft)", () => {
   it("offers to edit it, which opens a draft under the same key", async () => {
     h.detail = detail();
-    renderPanel("/x?template=clinic");
+    renderPanel("/x?template=waitlist");
     expect(screen.getByTestId("template-live")).toBeInTheDocument();
     fireEvent.click(screen.getByTestId("template-edit"));
     await waitFor(() =>
-      expect(h.create).toHaveBeenCalledWith({ key: "clinic", from: { key: "clinic" } }),
+      expect(h.create).toHaveBeenCalledWith({ key: "waitlist", from: { key: "waitlist" } }),
     );
   });
 
@@ -328,10 +330,10 @@ describe("Live template (no draft)", () => {
     h.detail = detail({
       live: { ...draft({ id: "l1", status: "published", version: 2 }) },
     });
-    renderPanel("/x?template=clinic");
+    renderPanel("/x?template=waitlist");
     fireEvent.click(screen.getByRole("button", { name: "Take down" }));
     expect(window.confirm).toHaveBeenCalledWith(expect.stringMatching(/built-in one/i));
-    await waitFor(() => expect(h.unpublish).toHaveBeenCalledWith("clinic"));
+    await waitFor(() => expect(h.unpublish).toHaveBeenCalledWith("waitlist"));
   });
 });
 
@@ -349,7 +351,7 @@ describe("Draft editor", () => {
         ],
       }),
     });
-    renderPanel("/x?template=clinic");
+    renderPanel("/x?template=waitlist");
     const banner = screen.getByTestId("template-issues");
     expect(
       within(banner).getByText("2 problems to fix before this can be published."),
@@ -365,7 +367,7 @@ describe("Draft editor", () => {
 
   it("says it is ready when nothing is wrong", () => {
     h.detail = detail({ draft: draft() });
-    renderPanel("/x?template=clinic");
+    renderPanel("/x?template=waitlist");
     expect(screen.getByText("No problems. This can be published.")).toBeInTheDocument();
   });
 
@@ -374,7 +376,7 @@ describe("Draft editor", () => {
     h.save.mockImplementation(async ({ manifest: m }: { manifest: TemplateManifest }) =>
       draft({ manifest: m, issues: [] }),
     );
-    renderPanel("/x?template=clinic");
+    renderPanel("/x?template=waitlist");
     const save = screen.getByTestId("template-save");
     expect(save).toBeDisabled();
     fireEvent.change(screen.getByTestId("basics-name"), { target: { value: "Dental clinic" } });
@@ -382,8 +384,8 @@ describe("Draft editor", () => {
     fireEvent.click(save);
     await waitFor(() => expect(h.save).toHaveBeenCalled());
     expect(h.save.mock.calls[0][0]).toMatchObject({
-      key: "clinic",
-      manifest: { id: "clinic", name: "Dental clinic", lists: [{ key: "services" }] },
+      key: "waitlist",
+      manifest: { id: "waitlist", name: "Dental clinic", lists: [{ key: "services" }] },
     });
     expect(await screen.findByText("Draft saved.")).toBeInTheDocument();
     expect(save).toBeDisabled();
@@ -391,12 +393,12 @@ describe("Draft editor", () => {
 
   it("publishes after a confirmation that says existing good bots don't change", async () => {
     h.detail = detail({ draft: draft(), installs: 3 });
-    renderPanel("/x?template=clinic");
+    renderPanel("/x?template=waitlist");
     fireEvent.click(screen.getByTestId("template-publish"));
     expect(window.confirm).toHaveBeenCalledWith(
       expect.stringMatching(/3 good bots were already set up/),
     );
-    await waitFor(() => expect(h.publish).toHaveBeenCalledWith({ key: "clinic" }));
+    await waitFor(() => expect(h.publish).toHaveBeenCalledWith({ key: "waitlist" }));
     expect(await screen.findByText("Published. Owners see it now.")).toBeInTheDocument();
   });
 
@@ -417,7 +419,7 @@ describe("Draft editor", () => {
         ],
       },
     });
-    renderPanel("/x?template=clinic");
+    renderPanel("/x?template=waitlist");
     fireEvent.change(screen.getByTestId("basics-instructions"), {
       target: { value: "no placeholder" },
     });
@@ -440,7 +442,7 @@ describe("Draft editor", () => {
 
   it("adds a list, and won't offer one the template already has", () => {
     h.detail = detail({ draft: draft() });
-    renderPanel("/x?template=clinic");
+    renderPanel("/x?template=waitlist");
     fireEvent.click(screen.getByTestId("tab-lists"));
     const add = screen.getByTestId("list-add") as HTMLSelectElement;
     const offered = Array.from(add.options).map(o => o.value);
@@ -452,7 +454,7 @@ describe("Draft editor", () => {
 
   it("won't let the good bot add or change on a list it can't fill in", () => {
     h.detail = detail({ draft: draft() });
-    renderPanel("/x?template=clinic");
+    renderPanel("/x?template=waitlist");
     fireEvent.click(screen.getByTestId("tab-lists"));
     const create = screen.getByTestId("list-0-create") as HTMLSelectElement;
     const doIt = Array.from(create.options).find(o => o.value === "do_it")!;
@@ -480,7 +482,7 @@ describe("Draft editor", () => {
     h.save.mockImplementation(async ({ manifest: m }: { manifest: TemplateManifest }) =>
       draft({ manifest: m }),
     );
-    renderPanel("/x?template=clinic");
+    renderPanel("/x?template=waitlist");
     fireEvent.click(screen.getByTestId("tab-setup"));
     const keyInput = within(screen.getByTestId("template-setup-1")).getAllByRole("textbox")[1];
     fireEvent.change(keyInput, { target: { value: "bookings" } });
@@ -492,10 +494,145 @@ describe("Draft editor", () => {
 
   it("discards the draft after asking", async () => {
     h.detail = detail({ draft: draft() });
-    renderPanel("/x?template=clinic");
+    renderPanel("/x?template=waitlist");
     fireEvent.click(screen.getByRole("button", { name: "Discard draft" }));
     expect(window.confirm).toHaveBeenCalled();
-    await waitFor(() => expect(h.discard).toHaveBeenCalledWith("clinic"));
+    await waitFor(() => expect(h.discard).toHaveBeenCalledWith("waitlist"));
+  });
+});
+
+describe("About this template and starter documents", () => {
+  const ABOUT = {
+    what: "A short neutral note about what it is, long enough to pass.",
+    who: "Anyone who sets it up.",
+    how: "It answers, then asks one question, and that is all it does.",
+    science: "A neutral sentence about the evidence.",
+    evidence: "guidance" as const,
+    sources: [{ title: "A source", url: "https://example.org/a" }],
+    limits: "It does not diagnose anything at all.",
+    before_live: "Read the documents first and fill the gaps.",
+  };
+  const saving = () =>
+    h.save.mockImplementation(async ({ manifest: m }: { manifest: TemplateManifest }) =>
+      draft({ manifest: m, issues: [] }),
+    );
+  const sent = (): TemplateManifest => h.save.mock.calls[0][0].manifest;
+
+  it("never drops the session script, the note or the documents when another tab is edited", async () => {
+    const session = { steps: [{ id: "one" }] };
+    const documents = [{ title: "Read me", text: "Some neutral text." }];
+    h.detail = detail({
+      draft: draft({ manifest: manifest({ session, about: ABOUT, documents }) }),
+    });
+    saving();
+    renderPanel("/x?template=waitlist");
+    fireEvent.change(screen.getByTestId("basics-name"), { target: { value: "Renamed" } });
+    fireEvent.click(screen.getByTestId("template-save"));
+    await waitFor(() => expect(h.save).toHaveBeenCalled());
+    expect(sent()).toMatchObject({ name: "Renamed", session, about: ABOUT, documents });
+  });
+
+  it("writes a note from nothing: every part, the evidence from a dropdown, and a source", async () => {
+    h.detail = detail({ draft: draft() });
+    saving();
+    renderPanel("/x?template=waitlist");
+    fireEvent.click(screen.getByTestId("tab-about"));
+    expect(screen.getByText("No note yet. Builders see the card only.")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("about-write"));
+
+    for (const key of ["what", "who", "how", "science", "limits", "before_live"] as const) {
+      fireEvent.change(screen.getByTestId(`about-${key}`), { target: { value: ABOUT[key] } });
+    }
+    const evidence = screen.getByTestId("about-evidence");
+    fireEvent.click(within(evidence).getByRole("combobox"));
+    fireEvent.click(screen.getByRole("option", { name: "Based on expert guidance" }));
+
+    fireEvent.click(screen.getByTestId("about-add-source"));
+    const source = screen.getByTestId("about-source-0");
+    const [title, url] = within(source).getAllByRole("textbox");
+    fireEvent.change(title, { target: { value: "A source" } });
+    fireEvent.change(url, { target: { value: " https://example.org/a " } });
+
+    fireEvent.click(screen.getByTestId("template-save"));
+    await waitFor(() => expect(h.save).toHaveBeenCalled());
+    expect(sent().about).toEqual(ABOUT);
+  });
+
+  it("removes the note after asking, and the draft goes back to having none", async () => {
+    h.detail = detail({ draft: draft({ manifest: manifest({ about: ABOUT }) }) });
+    saving();
+    renderPanel("/x?template=waitlist");
+    fireEvent.click(screen.getByTestId("tab-about"));
+    fireEvent.click(screen.getByTestId("about-remove"));
+    expect(window.confirm).toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId("template-save"));
+    await waitFor(() => expect(h.save).toHaveBeenCalled());
+    expect(sent().about).toBeUndefined();
+  });
+
+  it("shows a problem in the note under its own field, and counts it on the tab", () => {
+    h.detail = detail({
+      draft: draft({
+        manifest: manifest({ about: { ...ABOUT, sources: [{ title: "A source", url: "x" }] } }),
+        issues: [
+          {
+            severity: "error",
+            path: "about.sources.0.url",
+            message: "A source’s link starts with https://.",
+          },
+          {
+            severity: "error",
+            path: "documents.0.text",
+            message: "The document needs at least 100 characters.",
+          },
+        ],
+      }),
+    });
+    renderPanel("/x?template=waitlist");
+    expect(screen.getByTestId("tab-about")).toHaveTextContent(/About this template \(1\)/);
+    expect(screen.getByTestId("tab-documents")).toHaveTextContent(/Starter documents \(1\)/);
+    fireEvent.click(
+      within(screen.getByTestId("template-issues")).getByText(/About this template: A source/),
+    );
+    expect(
+      within(screen.getByTestId("about-source-0")).getByTestId("field-problems"),
+    ).toHaveTextContent("A source’s link starts with https://.");
+  });
+
+  it("adds up to 3 starter documents, and removing the last leaves none", async () => {
+    h.detail = detail({ draft: draft() });
+    saving();
+    renderPanel("/x?template=waitlist");
+    fireEvent.click(screen.getByTestId("tab-documents"));
+    expect(screen.getByText("No starter documents.")).toBeInTheDocument();
+    const add = screen.getByTestId("document-add");
+    fireEvent.click(add);
+    fireEvent.click(add);
+    fireEvent.click(add);
+    expect(add).toBeDisabled();
+    fireEvent.change(screen.getByTestId("document-0-title"), { target: { value: "Read me" } });
+    fireEvent.change(screen.getByTestId("document-0-text"), { target: { value: "Neutral text." } });
+    expect(
+      within(screen.getByTestId("template-document-0")).getByText("Read me"),
+    ).toBeInTheDocument();
+
+    for (const i of [2, 1]) {
+      fireEvent.click(
+        within(screen.getByTestId(`template-document-${i}`)).getByRole("button", {
+          name: "Remove",
+        }),
+      );
+    }
+    fireEvent.click(screen.getByTestId("template-save"));
+    await waitFor(() => expect(h.save).toHaveBeenCalledTimes(1));
+    expect(sent().documents).toEqual([{ title: "Read me", text: "Neutral text." }]);
+
+    fireEvent.click(
+      within(screen.getByTestId("template-document-0")).getByRole("button", { name: "Remove" }),
+    );
+    fireEvent.click(screen.getByTestId("template-save"));
+    await waitFor(() => expect(h.save).toHaveBeenCalledTimes(2));
+    expect(h.save.mock.calls[1][0].manifest.documents).toBeUndefined();
   });
 });
 
@@ -522,9 +659,9 @@ describe("History", () => {
       },
     ];
     h.detail = detail({ versions, live: { ...draft({ status: "published", version: 2 }) } });
-    renderPanel("/x?template=clinic");
+    renderPanel("/x?template=waitlist");
     const buttons = within(screen.getByTestId("history-version-1")).getAllByRole("button");
     fireEvent.click(buttons[0]);
-    await waitFor(() => expect(h.restore).toHaveBeenCalledWith({ key: "clinic", version: 1 }));
+    await waitFor(() => expect(h.restore).toHaveBeenCalledWith({ key: "waitlist", version: 1 }));
   });
 });

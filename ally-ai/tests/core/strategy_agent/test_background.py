@@ -235,9 +235,27 @@ def truth_tagged(fake: FakeGateway) -> None:
 
 
 @pytest.mark.asyncio
-async def test_research_scores_the_focus_one_by_one_and_marks_no_answer_failed():
+async def test_research_scores_the_focus_one_by_one_and_marks_no_answer_failed(
+    monkeypatch,
+):
+    # Web search is Gemini grounded on Google Search (owner, 12-10); faked here.
+    from app.core.agent_parts import researcher as researcher_mod
+
+    async def grounded(model, system, user, max_tokens):
+        return researcher_mod.GroundedAnswer(
+            text="Nothing found.",
+            metadata={
+                "grounding_chunks": [
+                    {"web": {"uri": "https://dir.example/", "title": "dir"}}
+                ]
+            },
+            input_tokens=500,
+            output_tokens=50,
+        )
+
+    monkeypatch.setattr(researcher_mod, "grounded_search", grounded)
     haiku = chat(
-        "claude-haiku-4-5",
+        "gemini-2.5-flash",
         script=[
             tool_call("submit_fit", {"found": False, "note": "Nothing on the web."}),
             tool_call("submit_fit", {"found": True, "fitScore": 140, "note": "n"}, 1),
@@ -249,7 +267,7 @@ async def test_research_scores_the_focus_one_by_one_and_marks_no_answer_failed()
     out, gw = await run(
         "targets_research",
         fake,
-        {"claude-haiku-4-5": haiku},
+        {"gemini-2.5-flash": haiku},
         research_per_run=3,
         research_max_steps=1,
     )
@@ -261,8 +279,8 @@ async def test_research_scores_the_focus_one_by_one_and_marks_no_answer_failed()
     ]
     assert all(o["orgType"] == "peer_support" for o in done)
     assert len([i for i in gw.ids if ":fit:" in i]) == 3
-    # searches are charged up front: 3 orgs × 3 searches × $0.01
-    assert out["estimated_cost_usd"] >= 0.09
+    # one grounded search per organisation, charged when it ran: 3 × $0.035
+    assert out["estimated_cost_usd"] >= 0.105
 
 
 @pytest.mark.asyncio

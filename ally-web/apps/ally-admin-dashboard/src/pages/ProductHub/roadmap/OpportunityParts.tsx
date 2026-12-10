@@ -13,6 +13,7 @@ import {
 } from "@api/productHubRoadmap";
 
 import { roadmapCopy as c, shortDate } from "../copy";
+import { pickerLabeller } from "../pickerLabels";
 
 export const linkButton =
   "border-0 bg-transparent p-0 text-sm text-primary-500 underline-offset-2 hover:underline disabled:opacity-50";
@@ -59,6 +60,7 @@ const LeaderPopup: React.FC<{
   const pickedId =
     picked ?? (others.find(p => p.userId !== suggestedId) ?? others[0])?.userId ?? null;
   const pickedPerson = others.find(p => p.userId === pickedId) ?? null;
+  const labelOf = pickerLabeller(others, p => p.name ?? "Someone");
   const row =
     "flex cursor-pointer items-center gap-2.5 border border-solid px-3 py-2.5 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-primary-500";
   return (
@@ -96,9 +98,7 @@ const LeaderPopup: React.FC<{
                     checked={on}
                     onChange={() => setPicked(p.userId)}
                   />
-                  <span className="flex-1 text-[14px] text-typography-900">
-                    {p.name ?? "Someone"}
-                  </span>
+                  <span className="flex-1 text-[14px] text-typography-900">{labelOf(p)}</span>
                   {p.why && <span className="text-xs text-typography-700">{p.why}</span>}
                 </label>
               );
