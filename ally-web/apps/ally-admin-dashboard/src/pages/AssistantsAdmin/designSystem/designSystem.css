@@ -109,3 +109,12 @@
   color: var(--ally-muted);
   margin: 0 0 16px;
 }
+
+/* A visitor-page sample: the owner's brand tokens, so it reads as it does on the bot page. */
+.ds-visitor {
+  padding: 16px;
+  background: var(--ally-bg);
+  color: var(--ally-ink);
+  border: 1px solid var(--ally-line);
+  border-radius: var(--ally-radius-md);
+}

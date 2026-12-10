@@ -129,12 +129,23 @@ const GROUP_ORDER = [
   "Status & feedback",
   "Content",
   "Composites",
+  "Carbon & Tailwind",
+  "Home blocks",
+  "Lists, panels & help",
+  "Visitor page",
+  "Screen parts",
 ] as const;
+
+/** A shared (non-v2) entry's id on the page: its source module and name, since names repeat. */
+const itemId = (entry: ComponentEntry) =>
+  entry.file
+    ? `ds-shared-${entry.file.replace(/[^A-Za-z0-9]+/g, "-")}-${entry.name}`
+    : `ds-${entry.name}`;
 
 const Item: React.FC<{ entry: ComponentEntry }> = ({ entry }) => {
   const Sample = entry.sample;
   return (
-    <article className="ds-item" data-testid={`ds-${entry.name}`}>
+    <article className="ds-item" data-testid={itemId(entry)}>
       <h3>{entry.name}</h3>
       <p className="ds-meta">{entry.does}</p>
       <p className="ds-meta">
@@ -165,9 +176,12 @@ export const ComponentsPanel: React.FC = () => {
         {GROUP_ORDER.map(group => (
           <section key={group}>
             <h2 className="ds-group">{group}</h2>
+            {C.groupNotes[group as keyof typeof C.groupNotes] && (
+              <p className="ds-meta">{C.groupNotes[group as keyof typeof C.groupNotes]}</p>
+            )}
             <div className="ds-grid">
               {COMPONENTS.filter(c => c.group === group).map(c => (
-                <Item key={c.name} entry={c} />
+                <Item key={itemId(c)} entry={c} />
               ))}
             </div>
           </section>
