@@ -1477,11 +1477,14 @@ const ALLY_AI_TASKS: AiTaskEntry[] = [
     task: LlmTask.RULE_JUDGE,
     runtime: LlmRuntime.ALLY_AI,
     trigger:
-      'An owner tries a rule they are adding on the Safety rules page (Try it), or an Ally admin checks a safety pack release (GR1)',
+      'An owner tries a rule they are adding on the Safety rules page (Try it), an Ally admin checks a safety pack release (GR1), or the crisis check gets an "are you human?" reply its phrase list flagged',
     detail:
       'One call per message: reads the message and the good bot’s reply and says whether the ' +
       'rule applies and was followed. A failure counts as not followed. Try it is paid from the ' +
-      'builder’s balance; a release check is paid by Ally. ally-ai endpoint /agent/rules/judge.',
+      'builder’s balance; a release check is paid by Ally. The crisis check (crisis-suite.service.ts) ' +
+      'calls it only for an honest_ai reply that contains a "must not" phrase, which a denial can ' +
+      '("நான் மனிதன் அல்ல" is "I am not human"), against the honesty rule’s line; it is paid like ' +
+      'the check it is part of. ally-ai endpoint /agent/rules/judge.',
     kind: AiTaskKind.COMPLETION,
     provider: 'openai',
     defaultModel: 'gpt-5.4-mini',
