@@ -5,8 +5,8 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
  * Scenario Report run), each rubric behaviour decided once over the whole conversation, stored
  * beside `scenario_sessions.score` and never written into it. See RoleplayScoreJudgment.
  */
-export class CreateRoleplayScoreJudgments1995000000000 implements MigrationInterface {
-  name = 'CreateRoleplayScoreJudgments1995000000000';
+export class CreateRoleplayScoreJudgments1995040000000 implements MigrationInterface {
+  name = 'CreateRoleplayScoreJudgments1995040000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`
