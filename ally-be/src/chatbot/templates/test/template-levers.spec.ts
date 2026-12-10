@@ -1,11 +1,14 @@
+import { BadRequestException } from '@nestjs/common';
 import { mergeFor } from '../../../assistant-copilot/config/lever-merges';
 import { LEVER_CATALOGUE } from '../../../assistant-copilot/levers/lever-catalogue';
 import { isLever } from '../../../assistant-copilot/levers/lever.types';
+import * as registry from '../../../assistant-copilot/service/config-registry.service';
 import { PurposeId } from '../../../bot-draft/enum/bot-draft.enum';
 import {
   NOT_FROM_A_BOT,
   TEMPLATE_LEVERS,
   alreadySet,
+  liveWriteProblem,
   templateLeverIssues,
   templateLeverPlan,
   templateLeversFromBot,
@@ -195,6 +198,71 @@ describe('template lever presets', () => {
     expect(errors(t('unstated', { on: true }))[0].message).toContain(
       'say the minimum age',
     );
+  });
+
+  it('refuses a live preset the registry’s own write would refuse, even when its shape passes', () => {
+    const t = { ...helpline(), levers: { how_it_sounds: 'warm' } };
+    expect(errors(t)).toEqual([]);
+    const refuse = jest.spyOn(registry, 'parseValue').mockImplementation(() => {
+      throw new BadRequestException({
+        errorCode: 'invalid_value',
+        message: 'Not a tone this good bot can take.',
+      });
+    });
+    try {
+      const found = errors(t);
+      expect(found.map((i) => i.path)).toEqual(['levers.how_it_sounds']);
+      expect(found[0].message).toBe(
+        'How it sounds would be refused when a good bot is made: Not a tone this good bot can take.',
+      );
+    } finally {
+      refuse.mockRestore();
+    }
+  });
+
+  it('checks a merged lever through its merge, with {name} filled and the floor mark dropped', () => {
+    // A list of check-ins is not what the follow-ups write takes; the record is.
+    expect(
+      liveWriteProblem({
+        field: 'followUps',
+        value: [{ afterHours: 20, wording: 'Hello.' }],
+      }),
+    ).toMatch(/Follow-ups need/);
+    expect(
+      liveWriteProblem({
+        field: 'followUps',
+        value: {
+          checkIns: [
+            {
+              id: 'next_day',
+              after: 'session',
+              delayHours: 20,
+              text: { en: 'Hello from Sahara Trust.' },
+            },
+          ],
+          quietStart: '21:00',
+          quietEnd: '08:00',
+        },
+      }),
+    ).toBeNull();
+    expect(
+      errors({
+        ...helpline(),
+        levers: {
+          audience_age: 'adults',
+          age_check: { on: true, minimumAge: 18, floor: true },
+          greeting: 'Hello from {name}.',
+        },
+      }),
+    ).toEqual([]);
+  });
+
+  it('says a refusal once: a rule that already refused a preset isn’t repeated by the write', () => {
+    const found = errors({
+      ...helpline(),
+      levers: { audience_age: 'unstated', age_check: { on: true } },
+    });
+    expect(found.map((i) => i.path)).toEqual(['levers.age_check']);
   });
 
   it('validateTemplate reports lever issues under their lever', () => {
