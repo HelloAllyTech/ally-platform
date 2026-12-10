@@ -2,12 +2,19 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 
 import { useDispatch } from "react-redux";
 
-import { Button, InlineNotification, SkeletonText } from "@ally-ui-mono/ui-shared";
+import {
+  Button,
+  CarbonToggle,
+  InlineLoading,
+  InlineNotification,
+  SkeletonText,
+} from "@ally-ui-mono/ui-shared";
 import {
   useAnswerAssistantCopilotConfirmationMutation,
   useGetAssistantCopilotBeforeAfterQuery,
   useGetAssistantCopilotThreadQuery,
   useLazyGetAssistantCopilotCatchUpQuery,
+  useLeaveAssistantMistakeMutation,
   useUndoAssistantChangeMutation,
   useUndoAssistantKnowledgeOperationMutation,
 } from "@api";
@@ -25,18 +32,49 @@ import { en } from "@constants";
 import { useAssistantCopilotStream } from "@hooks/useAssistantCopilotStream";
 import { assistantCopilotActions as actions } from "@reducer/assistantCopilotReducer";
 import {
+  AssistantCopilotBatchPart,
   AssistantCopilotBeforeAfter,
   AssistantCopilotCatchUp,
   AssistantCopilotChange,
   AssistantCopilotConfirmation,
   AssistantCopilotContext,
   AssistantCopilotFeedItem,
+  AssistantCopilotHeadsUp,
   AssistantCopilotOpenStep,
   AssistantCopilotRequest,
   AssistantCopilotThread,
 } from "@types";
 
+import { activityLabel, suggestedReplies } from "./activity";
+import { AssistantCopilotCheckCard, AssistantCopilotQuotes } from "./AssistantCopilotCheckCard";
+import { AssistantCopilotHeadsUpCard } from "./AssistantCopilotHeadsUpCard";
+import { firstLink, linkHost, useAddKnowledge } from "./useAddKnowledge";
+import { WhyLink } from "./WhyLink";
+import { KNOWLEDGE_FILE_ACCEPT } from "../knowledge-book/upload";
+
+/** Good Bots phase 3: Learn mode is the builder's own choice, kept on this device. */
+const LEARN_MODE_KEY = "ally.goodBots.learnMode";
+const readLearnMode = (): boolean => {
+  try {
+    return window.localStorage.getItem(LEARN_MODE_KEY) === "on";
+  } catch {
+    return false;
+  }
+};
+
 const S = en.assistantCopilot;
+
+/** The owner-text check's own words when it refused an approved change, or couldn't run. */
+const checkRefusalOf = (error: unknown): string | null => {
+  const data = (error as { data?: { errorCode?: string; message?: string } } | null)?.data;
+  return data?.message &&
+    (data.errorCode === "safety_conflict" ||
+      data.errorCode === "check_unavailable" ||
+      // Good Bots phase 2: a batch card refused as a whole, naming the part and why.
+      data.errorCode === "batch_part_refused")
+    ? data.message
+    : null;
+};
 
 export interface AssistantCopilotPanelProps {
   chatbotId: string;
@@ -55,6 +93,11 @@ export interface AssistantCopilotPanelProps {
    * `id`, after any reply in flight, with its context over the panel's own.
    */
   request?: AssistantCopilotRequest | null;
+  /**
+   * Good Bots phase 2: the copilot stopped at $0. The screen opens the form, which still works
+   * (the reply says what else does).
+   */
+  onCreditsOut?: () => void;
 }
 
 const show = (value: unknown): string => {
@@ -64,6 +107,24 @@ const show = (value: unknown): string => {
   if (Array.isArray(value) && value.every(v => typeof v === "string")) return value.join("\n");
   return JSON.stringify(value);
 };
+
+/** Good Bots phase 2: a batch card's settings as a short list, each with what it becomes. */
+const BatchParts: React.FC<{ parts: AssistantCopilotBatchPart[] }> = ({ parts }) => (
+  <ul className="mt-1 flex flex-col gap-1" data-testid="copilot-batch-parts">
+    {parts.map(part => (
+      <li key={part.field} className="break-words whitespace-pre-line">
+        <span className="font-medium">{part.label}</span>
+        <span className="text-typography-600">
+          {" "}
+          · {S.change.from}: {show(part.before)}
+        </span>
+        <br />
+        <span className="text-typography-600">{S.change.to}: </span>
+        {show(part.after)}
+      </li>
+    ))}
+  </ul>
+);
 
 const ChangeCard: React.FC<{
   change: AssistantCopilotChange;
@@ -89,13 +150,14 @@ const ChangeCard: React.FC<{
               : S.change.liveNow}
       </span>
     </p>
-    {(change.before !== null || change.area !== "knowledge") && (
+    {change.parts && <BatchParts parts={change.parts} />}
+    {!change.parts && (change.before !== null || change.area !== "knowledge") && (
       <p className="mt-1 break-words whitespace-pre-line">
         <span className="text-typography-600">{S.change.from}: </span>
         {show(change.before)}
       </p>
     )}
-    {(change.after !== null || change.area !== "knowledge") && (
+    {!change.parts && (change.after !== null || change.area !== "knowledge") && (
       <p className="break-words whitespace-pre-line">
         <span className="text-typography-600">{S.change.to}: </span>
         {show(change.after)}
@@ -220,24 +282,32 @@ const ConfirmCard: React.FC<{
       data-testid="copilot-confirm"
     >
       <p id={headingId} className="font-medium">
-        {card.field === "knowledge"
-          ? S.confirm.knowledgeHeading(card.label)
-          : S.confirm.heading(card.label)}
+        {card.parts
+          ? S.confirm.batchHeading(card.label, card.parts.length)
+          : card.field === "knowledge"
+            ? S.confirm.knowledgeHeading(card.label)
+            : S.confirm.heading(card.label)}
       </p>
-      <p className="mt-1 break-words whitespace-pre-line">
-        <span className="text-typography-600">
-          {card.field === "knowledge" && card.after === null ? S.change.removes : S.change.from}
-          :{" "}
-        </span>
-        {show(card.before)}
-      </p>
-      {!(card.field === "knowledge" && card.after === null) && (
+      {card.parts && <BatchParts parts={card.parts} />}
+      {!card.parts && (
+        <p className="mt-1 break-words whitespace-pre-line">
+          <span className="text-typography-600">
+            {card.field === "knowledge" && card.after === null ? S.change.removes : S.change.from}
+            :{" "}
+          </span>
+          {show(card.before)}
+        </p>
+      )}
+      {!card.parts && !(card.field === "knowledge" && card.after === null) && (
         <p className="break-words whitespace-pre-line">
           <span className="text-typography-600">{S.change.to}: </span>
           {show(card.after)}
         </p>
       )}
       {card.reason && <p className="mt-1 text-typography-600">{card.reason}</p>}
+      {!card.parts && card.field !== "knowledge" && (
+        <WhyLink chatbotId={chatbotId} field={card.field} />
+      )}
       {card.answer ? (
         <>
           <p className="mt-2 font-medium">
@@ -310,12 +380,24 @@ export const AssistantCopilotPanel: React.FC<AssistantCopilotPanelProps> = props
 
 const AssistantCopilotThreadView: React.FC<
   AssistantCopilotPanelProps & { thread: AssistantCopilotThread; refetch: () => unknown }
-> = ({ chatbotId, context, onTryIt, onOpenStep, onConfigChanged, request, thread, refetch }) => {
+> = ({
+  chatbotId,
+  context,
+  onTryIt,
+  onOpenStep,
+  onConfigChanged,
+  request,
+  thread,
+  refetch,
+  onCreditsOut,
+}) => {
   const dispatch = useDispatch();
   const [answerConfirmation, confirmState] = useAnswerAssistantCopilotConfirmationMutation();
   const [undoChange, undoState] = useUndoAssistantChangeMutation();
   const [undoOperation, undoOperationState] = useUndoAssistantKnowledgeOperationMutation();
   const [loadCatchUp, catchUpState] = useLazyGetAssistantCopilotCatchUpQuery();
+  const [leaveMistake] = useLeaveAssistantMistakeMutation();
+  const [learn, setLearn] = useState<boolean>(readLearnMode);
   const [catchUp, setCatchUp] = useState<AssistantCopilotCatchUp | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   // Accessibility spike Q3: one live region for the conversation, each reply or question once.
@@ -330,6 +412,15 @@ const AssistantCopilotThreadView: React.FC<
   useEffect(() => {
     if (thread.messages) hydrate(thread.messages);
   }, [thread, hydrate]);
+
+  // Good Bots phase 2: a turn refused at $0 opens the form, once per refused message.
+  const creditsSeen = useRef<string | null>(null);
+  useEffect(() => {
+    const last = messages[messages.length - 1];
+    if (!last || last.errorCode !== "credits_required" || creditsSeen.current === last.id) return;
+    creditsSeen.current = last.id;
+    onCreditsOut?.();
+  }, [messages, onCreditsOut]);
 
   // A first visit offers the catch-up card at once (C1, C12).
   const offered = useRef(false);
@@ -368,9 +459,10 @@ const AssistantCopilotThreadView: React.FC<
   }, [latest?.key]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const send = useCallback(
-    (text: string) => void stream.send(text, { context }),
-    [stream, context],
+    (text: string) => void stream.send(text, { context, learn }),
+    [stream, context, learn],
   );
+  const knowledge = useAddKnowledge(chatbotId);
 
   // A handed-over request goes out once, when nothing else is streaming. A read-only member never
   // gets one (the knowledge book offers the actions only to those who can build).
@@ -399,6 +491,7 @@ const AssistantCopilotThreadView: React.FC<
         questionId: payload.questionId,
         answer: payload.answer,
         context,
+        learn,
       }),
     [stream, context],
   );
@@ -442,14 +535,34 @@ const AssistantCopilotThreadView: React.FC<
           setAnnouncement({ key: card.id, text: S.announce.changed(result.change.summary) });
           onConfigChanged?.();
         }
-      } catch {
-        setNotice(S.confirm.failed);
+        // Good Bots phase 3: what the approved change got wrong, under its card.
+        if (result.headsUps?.length) {
+          dispatch(
+            actions.addHeadsUpsTo({
+              chatbotId,
+              confirmationId: card.id,
+              headsUps: result.headsUps,
+            }),
+          );
+        }
+      } catch (error) {
+        // Good Bots phase 2: the owner-text check refused it, or couldn't run; the card stays open.
+        setNotice(checkRefusalOf(error) ?? S.confirm.failed);
       }
     },
     [answerConfirmation, chatbotId, dispatch, onConfigChanged],
   );
 
   const readOnly = thread.readOnly;
+
+  // Good Bots phase 3: Leave it, with the reason History keeps.
+  const leaveHeadsUp = useCallback(
+    async (headsUp: AssistantCopilotHeadsUp, reason: string) => {
+      await leaveMistake({ chatbotId, key: headsUp.key, reason }).unwrap();
+      dispatch(actions.leaveHeadsUp({ chatbotId, key: headsUp.key, reason }));
+    },
+    [chatbotId, dispatch, leaveMistake],
+  );
   const busy =
     isStreaming || confirmState.isLoading || undoState.isLoading || undoOperationState.isLoading;
 
@@ -494,6 +607,7 @@ const AssistantCopilotThreadView: React.FC<
           </Button>
         </div>
       )}
+      <AssistantCopilotQuotes quotes={message.quotes ?? []} />
       {(message.changes ?? []).map(change => (
         <ChangeCard key={change.eventId} change={change} onUndo={onUndo} busy={busy || readOnly} />
       ))}
@@ -524,6 +638,16 @@ const AssistantCopilotThreadView: React.FC<
           </p>
         </div>
       ))}
+      {(message.headsUps ?? []).map((headsUp: AssistantCopilotHeadsUp) => (
+        <AssistantCopilotHeadsUpCard
+          key={`${headsUp.key}-${headsUp.source}`}
+          headsUp={headsUp}
+          readOnly={readOnly}
+          onFix={h => send(S.headsUp.fixMessage(h.what, h.fix))}
+          onLeave={leaveHeadsUp}
+          why={<WhyLink chatbotId={chatbotId} lever={headsUp.lever} />}
+        />
+      ))}
       {(message.openSteps ?? []).map((step: AssistantCopilotOpenStep) => (
         <Button
           key={step.item}
@@ -549,6 +673,22 @@ const AssistantCopilotThreadView: React.FC<
     >
       <div className="flex items-center justify-between">
         <h2 className="text-base font-semibold">{S.title}</h2>
+        <CarbonToggle
+          id={`copilot-learn-${chatbotId}`}
+          size="sm"
+          labelText={S.learn.label}
+          hideLabel={false}
+          toggled={learn}
+          onToggle={(on: boolean) => {
+            setLearn(on);
+            try {
+              window.localStorage.setItem(LEARN_MODE_KEY, on ? "on" : "off");
+            } catch {
+              // Private mode: it stays on for this visit only.
+            }
+          }}
+          title={S.learn.help}
+        />
         <Button
           kind="ghost"
           size="sm"
@@ -562,7 +702,25 @@ const AssistantCopilotThreadView: React.FC<
         >
           {S.catchUp.button}
         </Button>
+        {!readOnly && (
+          <Button
+            kind="ghost"
+            size="sm"
+            disabled={busy}
+            data-testid="copilot-check"
+            onClick={() => void stream.send(S.check.message, { context, learn, mode: "check" })}
+          >
+            {S.check.button}
+          </Button>
+        )}
       </div>
+
+      <AssistantCopilotCheckCard
+        chatbotId={chatbotId}
+        busy={busy}
+        readOnly={readOnly}
+        onLookInto={() => void stream.send(S.check.weekMessage, { context, learn, mode: "check" })}
+      />
 
       {catchUp && (
         <div
@@ -597,7 +755,7 @@ const AssistantCopilotThreadView: React.FC<
         aria-live="off"
       >
         {messages.length === 0 && <p className="text-typography-600">{S.empty}</p>}
-        {messages.map(message => (
+        {messages.map((message, index) => (
           <div key={message.id} className="flex flex-col gap-1">
             {message.role === "user" && (
               <p className="text-xs text-typography-600">{message.author ?? S.you}</p>
@@ -606,11 +764,19 @@ const AssistantCopilotThreadView: React.FC<
               <p className="text-sm italic text-typography-600">{S.deleted}</p>
             ) : (
               <ChatMessage
-                message={message}
+                message={
+                  // Suggested replies under the latest message only, and never for a read-only member.
+                  index === messages.length - 1 && !readOnly
+                    ? { ...message, suggestedActions: suggestedReplies(message) }
+                    : message
+                }
+                onSendSuggestion={send}
                 onAnswerQuestion={answer}
                 onRetry={() => void stream.retry()}
                 disabled={busy || readOnly}
                 compactQuestions
+                onHelpDecide={q => send(S.helpDecideMessage(q.prompt))}
+                offerRecommendation
               />
             )}
             {renderExtras(message)}
@@ -623,12 +789,44 @@ const AssistantCopilotThreadView: React.FC<
       {readOnly ? (
         <p className="text-sm text-typography-600">{S.readOnly}</p>
       ) : (
-        <ChatComposer
-          onSend={send}
-          onStop={stream.stop}
-          isStreaming={isStreaming}
-          placeholder={S.placeholder}
-        />
+        <>
+          {isStreaming && (
+            <div className="px-1 text-sm text-typography-600" data-testid="copilot-status">
+              <InlineLoading description={activityLabel(stream.activity)} />
+            </div>
+          )}
+          {knowledge.error && (
+            <InlineNotification
+              kind="error"
+              lowContrast
+              title={knowledge.error}
+              onCloseButtonClick={knowledge.clearError}
+            />
+          )}
+          <ChatComposer
+            onSend={send}
+            onStop={stream.stop}
+            isStreaming={isStreaming}
+            placeholder={S.placeholder}
+            attach={{
+              linkIn: draft => {
+                const url = firstLink(draft);
+                return url ? { url, label: S.attach.link(linkHost(url)) } : null;
+              },
+              onLink: url =>
+                void knowledge.addLink(url).then(title => {
+                  if (title) send(S.attach.added(title));
+                }),
+              onFile: file =>
+                void knowledge.addFile(file).then(title => {
+                  if (title) send(S.attach.added(title));
+                }),
+              accept: KNOWLEDGE_FILE_ACCEPT,
+              busy: knowledge.busy,
+              strings: S.attach,
+            }}
+          />
+        </>
       )}
     </section>
   );

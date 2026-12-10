@@ -708,6 +708,16 @@
 .ally-score__answer {
   margin-top: 8px;
 }
+/* Good Bots phase 2: the success measure the Scorecard leads with. */
+.ally-score__measure p {
+  margin: 0 0 4px;
+}
+.ally-score__measure-number {
+  font: 400 40px/1.1 var(--ally-font-display);
+}
+.ally-score__measure-tag {
+  margin-left: 8px;
+}
 @media (max-width: 959px) {
   .ally-score__stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));

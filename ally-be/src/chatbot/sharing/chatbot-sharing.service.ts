@@ -9,6 +9,7 @@ import { ExecutionManager } from '../../common/execution/execution-manager';
 import { LoggerService } from '../../logger/logger.service';
 import { TEMPLATE_KNOWLEDGE_TAG } from '../../knowledge-base/constants/template-knowledge';
 import { KbIngestProducer } from '../../knowledge-base/producer/kb-ingest.producer';
+import { notWaitingPassages } from '../../knowledge-base/book/waiting-passages';
 import { ChatbotMemberRole } from '../enum/chatbot.enum';
 import { ChatbotAccessService } from '../service/chatbot-access.service';
 
@@ -60,6 +61,7 @@ export async function copyDocumentsTx(
     sourceId
       ? `SELECT d.id FROM kb_documents d
           WHERE d.archived_at IS NULL AND d.corpus = 'whatsapp_qa'
+            AND ${notWaitingPassages('d')}
             AND (d.owner_chatbot_id = $1
                  OR d.id IN (SELECT document_id FROM chatbot_documents WHERE chatbot_id = $1))
             AND ($2::uuid[] IS NULL OR d.id = ANY($2::uuid[]))`

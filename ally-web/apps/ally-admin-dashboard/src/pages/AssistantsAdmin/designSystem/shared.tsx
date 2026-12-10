@@ -349,17 +349,6 @@ export const SHARED_COMPONENTS: ComponentEntry[] = [
     "The one animated motif: a thin line while it reads, what it has read, and the facts counted.",
     ReadingLineSample,
   ),
-  X(
-    "Actions",
-    "Screen parts",
-    "pages/Onboarding/flow/parts.tsx",
-    "Every setup screen's one row of actions: Back, Skip, and one main action Enter also presses.",
-    null,
-    {
-      usedIn:
-        "Setup flow: KeepSafe, Missing, OnboardingFlow, Ready, TryFirst. It binds Enter to the window, so it has no sample here.",
-    },
-  ),
   X("Qr", "Screen parts", "pages/Onboarding/screens/Live.tsx", "The bot page's QR code.", null, {
     alsoFiles: ["pages/Onboarding/Screens.tsx"],
     usedIn: "Home: LinkQr, WhatsAppSetup. Setup: GoLive, Ready",
@@ -560,6 +549,17 @@ export const SHARED_COMPONENTS: ComponentEntry[] = [
     '"Set up from: {template}", and how many example entries are still in a list.',
     null,
     { usedIn: "Home: HowItWorks, Overview" },
+  ),
+  X(
+    "AboutTemplateButton",
+    "Screen parts",
+    "pages/Templates/TemplateAbout.tsx",
+    '"About this template": a quiet button beside a template that opens its builder note and starter documents in a side panel. Renders nothing when the template has neither.',
+    null,
+    {
+      usedIn:
+        "Template cards (TemplateSetup); setup (ReadThenAsk, TemplateCatalog, OnboardingFlow)",
+    },
   ),
   X(
     "AssistantBlock",

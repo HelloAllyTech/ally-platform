@@ -619,7 +619,7 @@ const KnowledgeAdder: React.FC<{
         </p>
       )}
       {problem && (
-        <p className="ally-small text-support-error" role="alert">
+        <p className="ally-small ally-error" role="alert">
           {problem}
         </p>
       )}

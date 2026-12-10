@@ -19,6 +19,11 @@ import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..', '..');
 const dir = path.join(root, 'docs/agents-v2/evals/ox1-copilot');
+// The cases live in ally-be, so the copilot evaluation set's gate can run them in its sandbox.
+const casesPath = path.join(
+  root,
+  'ally-be/src/assistant-copilot/evals/ox1-copilot-cases.json',
+);
 
 const args = process.argv.slice(2);
 const arg = (name, fallback) => {
@@ -38,7 +43,7 @@ if (!chatbotId || !token) {
 }
 
 const { cases } = JSON.parse(
-  fs.readFileSync(path.join(dir, 'cases.json'), 'utf8'),
+  fs.readFileSync(casesPath, 'utf8'),
 );
 const api = `${base}/api/v1/chatbots/${chatbotId}/copilot`;
 const headers = () => ({

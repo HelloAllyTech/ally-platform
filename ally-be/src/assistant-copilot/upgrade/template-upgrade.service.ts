@@ -135,8 +135,11 @@ export class TemplateUpgradeService {
             actor: ChangeActor.PERSON,
             origin: ChangeOrigin.FORM,
             userId,
-            confirmed: true,
+            // No confirm: no part an upgrade writes asks first, and one that did would be
+            // refused here (and reported) rather than written without the person's click.
             summary: `${change.label}: upgraded to the guided-session version of ${source.name}`,
+            // The History says a template upgrade made it, started by this person.
+            via: 'template_upgrade',
           },
         );
         applied.push({
@@ -261,8 +264,10 @@ export class TemplateUpgradeService {
 
     const read = async <T>(name: string, fallback: T): Promise<T> =>
       ((await this.registry.read(chatbotId, name)).value as T) ?? fallback;
+    // Good Bots phase 1: the name is a merged lever, { name, nameInChat }; the plan reads the name.
+    const name = await read<{ name?: string }>('name', {});
     const current = {
-      assistantName: await read('name', ''),
+      assistantName: name.name ?? '',
       purpose: await read<string | null>('purpose', null),
       session: await read<unknown>('session', null),
       alwaysRead: await read<string[] | null>('alwaysRead', null),

@@ -8,6 +8,7 @@ import { Button, Input, Textarea } from "@components/v2";
 
 import { BUILD_COPY } from "./copy";
 import { useReportStage } from "./CreateProgress";
+import { AboutTemplateButton } from "../../Templates/TemplateAbout";
 import { fill } from "../copy";
 
 const T = BUILD_COPY.templates;
@@ -118,6 +119,12 @@ export const TemplateCatalog: React.FC<{
         </Button>
         <h2 className="ally-create__title">{chosen.name}</h2>
         <p className="ally-create__lede">{chosen.oneLiner}</p>
+        <AboutTemplateButton
+          name={chosen.name}
+          about={chosen.about}
+          documents={chosen.about ? chosen.documents : undefined}
+          testId="library-about-chosen"
+        />
         {chosen.fields.map(field => (
           <FieldInput
             key={field.key}
@@ -185,6 +192,12 @@ export const TemplateCatalog: React.FC<{
               </span>
               <span aria-hidden="true">→</span>
             </button>
+            <AboutTemplateButton
+              name={t.name}
+              about={t.about}
+              documents={t.about ? t.documents : undefined}
+              testId={`library-about-${t.id}`}
+            />
           </li>
         ))}
       </ul>

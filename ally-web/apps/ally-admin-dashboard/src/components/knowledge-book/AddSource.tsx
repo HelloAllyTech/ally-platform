@@ -11,28 +11,18 @@ import { Button, Input, Textarea } from "@components/v2";
 import { BOOK } from "./copy";
 import { errorMessage } from "./hooks";
 import {
-  ACCEPT_ATTRIBUTES,
+  KNOWLEDGE_FILE_ACCEPT as ACCEPT,
+  type KnowledgeFileFormat as FileSource,
+  knowledgeFormatOf as formatOf,
+  websiteTitle,
+} from "./upload";
+import {
   DOCUMENT_MAX_PASTE_CHARS,
   DOCUMENT_UPLOAD_FORMATS,
   FILE_SIZE_LIMITS,
 } from "../../constants/file";
 
 type How = "text" | "file" | "website";
-type FileSource = keyof typeof DOCUMENT_UPLOAD_FORMATS;
-
-const ACCEPT = [ACCEPT_ATTRIBUTES.PDF, ACCEPT_ATTRIBUTES.DOCX, ACCEPT_ATTRIBUTES.EPUB].join(",");
-
-/** Which format a file is, by its type or extension (browsers report .epub loosely). */
-const formatOf = (file: File): FileSource | null => {
-  const name = file.name.toLowerCase();
-  return (
-    (Object.keys(DOCUMENT_UPLOAD_FORMATS) as FileSource[]).find(
-      key =>
-        file.type === DOCUMENT_UPLOAD_FORMATS[key].mime ||
-        DOCUMENT_UPLOAD_FORMATS[key].extensions.some(ext => name.endsWith(ext)),
-    ) ?? null
-  );
-};
 
 /**
  * Add knowledge three ways from one place (K2): paste text, upload a file, or give a website. It
@@ -101,7 +91,7 @@ export const AddSource: React.FC<{ botId: string; onDone: () => void; onCancel: 
         const address = url.trim();
         await createDocument({
           id: botId,
-          title: title.trim() || address.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, ""),
+          title: title.trim() || websiteTitle(address),
           sourceType: "url",
           sourceUrl: address,
         }).unwrap();

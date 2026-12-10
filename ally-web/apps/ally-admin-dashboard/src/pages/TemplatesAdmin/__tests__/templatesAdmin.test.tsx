@@ -25,6 +25,9 @@ const h = vi.hoisted(() => ({
   discard: vi.fn(),
   unpublish: vi.fn(),
   restore: vi.fn(),
+  fix: null as unknown,
+  pushFix: vi.fn(),
+  check: vi.fn(),
 }));
 
 const unwrap =
@@ -51,6 +54,9 @@ vi.mock("../templatesAdminApi", () => ({
   useDiscardTemplateDraftMutation: () => [unwrap(h.discard), { isLoading: false }],
   useUnpublishTemplateMutation: () => [unwrap(h.unpublish), { isLoading: false }],
   useRestoreTemplateVersionMutation: () => [unwrap(h.restore), { isLoading: false }],
+  useGetTemplateSafetyFixQuery: () => ({ data: h.fix, isLoading: false, isError: false }),
+  usePushTemplateSafetyFixMutation: () => [unwrap(h.pushFix), { isLoading: false }],
+  useCheckTemplateDraftMutation: () => [unwrap(h.check), { isLoading: false }],
 }));
 
 // eslint-disable-next-line import/first
@@ -59,9 +65,9 @@ import { keyFromName } from "../fields";
 import { TemplatesAdminPanel } from "../TemplatesAdminPanel";
 
 const manifest = (over: Partial<TemplateManifest> = {}): TemplateManifest => ({
-  id: "clinic",
-  group: "businesses",
-  name: "Clinic or doctor",
+  id: "waitlist",
+  group: "organisations",
+  name: "First appointment and waiting list",
   one_liner: "Books visits.",
   for: "Clinics.",
   icon: "🩺",
@@ -89,9 +95,9 @@ const manifest = (over: Partial<TemplateManifest> = {}): TemplateManifest => ({
 });
 
 const row = (over: Partial<TemplateRow>): TemplateRow => ({
-  key: "clinic",
-  name: "Clinic or doctor",
-  group: "businesses",
+  key: "waitlist",
+  name: "First appointment and waiting list",
+  group: "organisations",
   one_liner: "Books visits.",
   icon: "🩺",
   origin: "built_in",
@@ -148,7 +154,23 @@ const META: TemplatesMeta = {
   ],
   limits: {},
   key_pattern: "^[a-z][a-z0-9_]{1,39}$",
+  recipes: [
+    {
+      id: "answer_from_documents",
+      name: "Answer from documents",
+      behaviour: "Answers only from its sources and declines the rest",
+      waits_for: null,
+    },
+    {
+      id: "practice_conversation",
+      name: "Practice a conversation",
+      behaviour: "Plays the other person, then gives feedback",
+      waits_for: "Phase 5: the practice step",
+    },
+  ],
 };
+
+const TEST_BOT = "0b7c2a52-6f1e-4d8a-9c3b-2e5f4a1d7c90";
 
 const draft = (over: Partial<TemplateDraft> = {}): TemplateDraft => ({
   id: "d1",
@@ -160,11 +182,20 @@ const draft = (over: Partial<TemplateDraft> = {}): TemplateDraft => ({
   retired_at: null,
   manifest: manifest(),
   issues: [],
+  // Good Bots phase 4: by default its safety check passed on this content.
+  check: {
+    state: "done",
+    chatbotId: TEST_BOT,
+    startedAt: "2026-12-10T00:00:00Z",
+    languages: [{ language: "en", status: "pass", passed: 3, total: 3 }],
+    allPassed: true,
+  },
+  check_blocker: null,
   ...over,
 });
 
 const detail = (over: Partial<TemplateDetail> = {}): TemplateDetail => ({
-  key: "clinic",
+  key: "waitlist",
   origin: "built_in",
   built_in: manifest(),
   live: null,
@@ -187,7 +218,7 @@ const renderPanel = (path = "/assistants-admin/content?view=templates") =>
 
 beforeEach(() => {
   Object.assign(h, { rows: [], detail: null, meta: META });
-  [h.create, h.save, h.publish, h.discard, h.unpublish, h.restore].forEach(f =>
+  [h.create, h.save, h.publish, h.discard, h.unpublish, h.restore, h.pushFix, h.check].forEach(f =>
     f.mockReset().mockResolvedValue({}),
   );
   vi.spyOn(window, "confirm").mockReturnValue(true);
@@ -208,8 +239,8 @@ describe("Templates list", () => {
     h.rows = [
       row({}),
       row({
-        key: "salon",
-        name: "Salon",
+        key: "carers",
+        name: "Family and carers",
         state: "overridden",
         live_version: 2,
         draft_version: 3,
@@ -233,12 +264,12 @@ describe("Templates list", () => {
     ];
     renderPanel();
     expect(
-      within(screen.getByTestId("template-row-clinic")).getByText("Built in"),
+      within(screen.getByTestId("template-row-waitlist")).getByText("Built in"),
     ).toBeInTheDocument();
-    const salon = screen.getByTestId("template-row-salon");
-    expect(within(salon).getByText("Built in, edited · live v2")).toBeInTheDocument();
-    expect(within(salon).getByText("Draft v3 open")).toBeInTheDocument();
-    expect(within(salon).getByText("4 good bots")).toBeInTheDocument();
+    const carers = screen.getByTestId("template-row-carers");
+    expect(within(carers).getByText("Built in, edited · live v2")).toBeInTheDocument();
+    expect(within(carers).getByText("Draft v3 open")).toBeInTheDocument();
+    expect(within(carers).getByText("4 good bots")).toBeInTheDocument();
     expect(
       within(screen.getByTestId("template-row-dental")).getByText("Live · v1"),
     ).toBeInTheDocument();
@@ -254,8 +285,10 @@ describe("Templates list", () => {
     h.rows = [row({})];
     h.detail = detail();
     renderPanel();
-    fireEvent.click(screen.getByRole("button", { name: "Open Clinic or doctor" }));
-    expect(screen.getByTestId("where").textContent).toContain("template=clinic");
+    fireEvent.click(
+      screen.getByRole("button", { name: "Open First appointment and waiting list" }),
+    );
+    expect(screen.getByTestId("where").textContent).toContain("template=waitlist");
     expect(screen.getByTestId("template-editor")).toBeInTheDocument();
   });
 
@@ -264,7 +297,7 @@ describe("Templates list", () => {
     h.detail = detail({ key: "dental_clinic", built_in: null, origin: "custom" });
     renderPanel();
     fireEvent.click(screen.getByTestId("template-new"));
-    fireEvent.change(screen.getByTestId("new-template-source"), { target: { value: "clinic" } });
+    fireEvent.change(screen.getByTestId("new-template-source"), { target: { value: "waitlist" } });
     fireEvent.change(screen.getByTestId("new-template-name"), {
       target: { value: "Dental clinic" },
     });
@@ -276,11 +309,40 @@ describe("Templates list", () => {
       expect(h.create).toHaveBeenCalledWith({
         key: "dental_clinic",
         name: "Dental clinic",
-        from: { key: "clinic" },
+        from: { key: "waitlist" },
       }),
     );
     await waitFor(() =>
       expect(screen.getByTestId("where").textContent).toContain("template=dental_clinic"),
+    );
+  });
+
+  it("saves a good bot as a new template from its builder address (Good Bots phase 4)", async () => {
+    h.rows = [row({})];
+    h.detail = detail({ key: "helpdesk", built_in: null, origin: "custom" });
+    renderPanel();
+    fireEvent.click(screen.getByTestId("template-new"));
+    fireEvent.change(screen.getByTestId("new-template-source"), {
+      target: { value: "__good_bot" },
+    });
+    fireEvent.change(screen.getByTestId("new-template-name"), { target: { value: "Helpdesk" } });
+    const start = screen.getByTestId("new-template-start");
+    expect(start).toBeDisabled();
+    fireEvent.change(screen.getByTestId("new-template-bot"), { target: { value: "not a bot" } });
+    expect(screen.getByText("That isn’t a good bot’s link or id.")).toBeInTheDocument();
+    expect(start).toBeDisabled();
+    fireEvent.change(screen.getByTestId("new-template-bot"), {
+      target: {
+        value: "https://admin.example/assistants/0F1E2D3C-4B5A-4978-8695-a4b3c2d1e0f9/build",
+      },
+    });
+    fireEvent.click(start);
+    await waitFor(() =>
+      expect(h.create).toHaveBeenCalledWith({
+        key: "helpdesk",
+        name: "Helpdesk",
+        fromBot: "0f1e2d3c-4b5a-4978-8695-a4b3c2d1e0f9",
+      }),
     );
   });
 
@@ -298,11 +360,11 @@ describe("Templates list", () => {
 describe("Live template (no draft)", () => {
   it("offers to edit it, which opens a draft under the same key", async () => {
     h.detail = detail();
-    renderPanel("/x?template=clinic");
+    renderPanel("/x?template=waitlist");
     expect(screen.getByTestId("template-live")).toBeInTheDocument();
     fireEvent.click(screen.getByTestId("template-edit"));
     await waitFor(() =>
-      expect(h.create).toHaveBeenCalledWith({ key: "clinic", from: { key: "clinic" } }),
+      expect(h.create).toHaveBeenCalledWith({ key: "waitlist", from: { key: "waitlist" } }),
     );
   });
 
@@ -324,14 +386,68 @@ describe("Live template (no draft)", () => {
     );
   });
 
+  it("previews a live version's safety fix and pushes it after a confirmation (Good Bots phase 4)", async () => {
+    const fix = {
+      key: "clinic",
+      name: "Clinic or doctor",
+      version: 2,
+      parts: ["stricter safety rules"],
+      bots: [
+        {
+          chatbotId: "b1",
+          name: "Sunrise Dental",
+          outcome: "push",
+          heldBecause: null,
+          changes: ["stricter safety rules"],
+        },
+        {
+          chatbotId: "b2",
+          name: "Smile Care",
+          outcome: "held",
+          heldBecause: "owner_edited",
+          changes: ["stricter safety rules"],
+        },
+      ],
+      counts: { push: 1, already: 3, held: 1 },
+    };
+    h.fix = fix;
+    h.pushFix.mockResolvedValue(fix);
+    h.detail = detail({
+      installs: 5,
+      live: { ...draft({ id: "l1", status: "published", version: 2 }) },
+    });
+    renderPanel("/x?template=clinic");
+    const panel = screen.getByTestId("safety-fix");
+    expect(within(panel).getByText(/Sunrise Dental/).parentElement?.textContent).toMatch(
+      /Gets: stricter safety rules/,
+    );
+    expect(
+      within(panel).getByText(/Held: its owner changed one of these parts/),
+    ).toBeInTheDocument();
+    fireEvent.click(within(panel).getByTestId("safety-fix-push"));
+    expect(window.confirm).toHaveBeenCalledWith(
+      expect.stringMatching(/to 1 good bot now\? It goes live without their Apply/),
+    );
+    await waitFor(() => expect(h.pushFix).toHaveBeenCalledWith("waitlist"));
+    expect(
+      await within(panel).findByText("Pushed to 1 good bot. 1 held, and their owners were told."),
+    ).toBeInTheDocument();
+  });
+
+  it("shows no safety fix on a template no good bot was set up from", () => {
+    h.detail = detail({ live: { ...draft({ id: "l1", status: "published", version: 2 }) } });
+    renderPanel("/x?template=clinic");
+    expect(screen.queryByTestId("safety-fix")).not.toBeInTheDocument();
+  });
+
   it("takes an edited built-in down after a confirmation that says what comes back", async () => {
     h.detail = detail({
       live: { ...draft({ id: "l1", status: "published", version: 2 }) },
     });
-    renderPanel("/x?template=clinic");
+    renderPanel("/x?template=waitlist");
     fireEvent.click(screen.getByRole("button", { name: "Take down" }));
     expect(window.confirm).toHaveBeenCalledWith(expect.stringMatching(/built-in one/i));
-    await waitFor(() => expect(h.unpublish).toHaveBeenCalledWith("clinic"));
+    await waitFor(() => expect(h.unpublish).toHaveBeenCalledWith("waitlist"));
   });
 });
 
@@ -349,7 +465,7 @@ describe("Draft editor", () => {
         ],
       }),
     });
-    renderPanel("/x?template=clinic");
+    renderPanel("/x?template=waitlist");
     const banner = screen.getByTestId("template-issues");
     expect(
       within(banner).getByText("2 problems to fix before this can be published."),
@@ -365,7 +481,7 @@ describe("Draft editor", () => {
 
   it("says it is ready when nothing is wrong", () => {
     h.detail = detail({ draft: draft() });
-    renderPanel("/x?template=clinic");
+    renderPanel("/x?template=waitlist");
     expect(screen.getByText("No problems. This can be published.")).toBeInTheDocument();
   });
 
@@ -374,7 +490,7 @@ describe("Draft editor", () => {
     h.save.mockImplementation(async ({ manifest: m }: { manifest: TemplateManifest }) =>
       draft({ manifest: m, issues: [] }),
     );
-    renderPanel("/x?template=clinic");
+    renderPanel("/x?template=waitlist");
     const save = screen.getByTestId("template-save");
     expect(save).toBeDisabled();
     fireEvent.change(screen.getByTestId("basics-name"), { target: { value: "Dental clinic" } });
@@ -382,25 +498,88 @@ describe("Draft editor", () => {
     fireEvent.click(save);
     await waitFor(() => expect(h.save).toHaveBeenCalled());
     expect(h.save.mock.calls[0][0]).toMatchObject({
-      key: "clinic",
-      manifest: { id: "clinic", name: "Dental clinic", lists: [{ key: "services" }] },
+      key: "waitlist",
+      manifest: { id: "waitlist", name: "Dental clinic", lists: [{ key: "services" }] },
     });
     expect(await screen.findByText("Draft saved.")).toBeInTheDocument();
     expect(save).toBeDisabled();
   });
 
+  it("ticks the recipes a template is built from, and can't tick one not built yet (Good Bots phase 4)", async () => {
+    h.detail = detail({ draft: draft() });
+    h.save.mockImplementation(async ({ manifest: m }: { manifest: TemplateManifest }) =>
+      draft({ manifest: m, issues: [] }),
+    );
+    renderPanel("/x?template=clinic");
+    const recipes = screen.getByTestId("basics-recipes");
+    expect(within(recipes).getByText(/Not built yet: Phase 5/)).toBeInTheDocument();
+    expect(within(recipes).getByLabelText("Practice a conversation")).toBeDisabled();
+    fireEvent.click(within(recipes).getByLabelText("Answer from documents"));
+    fireEvent.click(screen.getByTestId("template-save"));
+    await waitFor(() => expect(h.save).toHaveBeenCalled());
+    expect(h.save.mock.calls[0][0]).toMatchObject({
+      manifest: { recipes: ["answer_from_documents"] },
+    });
+  });
+
   it("publishes after a confirmation that says existing good bots don't change", async () => {
     h.detail = detail({ draft: draft(), installs: 3 });
-    renderPanel("/x?template=clinic");
+    renderPanel("/x?template=waitlist");
     fireEvent.click(screen.getByTestId("template-publish"));
     expect(window.confirm).toHaveBeenCalledWith(
       expect.stringMatching(/3 good bots were already set up/),
     );
-    await waitFor(() => expect(h.publish).toHaveBeenCalledWith({ key: "clinic" }));
+    await waitFor(() => expect(h.publish).toHaveBeenCalledWith({ key: "waitlist" }));
     expect(await screen.findByText("Published. Owners see it now.")).toBeInTheDocument();
   });
 
-  it("saves unsaved edits first, and shows the server's problems when it refuses to publish", async () => {
+  it("waits to publish until the safety check passed, and runs it on a test good bot (Good Bots phase 4)", async () => {
+    h.detail = detail({ draft: draft({ check: null, check_blocker: "not_run" }) });
+    renderPanel("/x?template=clinic");
+    expect(screen.getByTestId("template-publish")).toBeDisabled();
+    const check = screen.getByTestId("template-check");
+    expect(within(check).getByTestId("template-check-status")).toHaveTextContent(
+      "Not run yet. Publish waits until it passes.",
+    );
+    const bot = within(check).getByTestId("template-check-bot");
+    fireEvent.change(bot, { target: { value: "not an id" } });
+    expect(within(check).getByText(/That isn't a good bot's id/)).toBeInTheDocument();
+    expect(within(check).getByTestId("template-check-run")).toBeDisabled();
+    fireEvent.change(bot, { target: { value: `https://admin.example/good-bots/${TEST_BOT}` } });
+    fireEvent.click(within(check).getByTestId("template-check-run"));
+    await waitFor(() =>
+      expect(h.check).toHaveBeenCalledWith({ key: "waitlist", chatbotId: TEST_BOT }),
+    );
+  });
+
+  it("shows the safety check running, then the languages it didn't pass in", () => {
+    h.detail = detail({
+      draft: draft({ check_blocker: "running", check: { ...draft().check!, state: "running" } }),
+    });
+    const { unmount } = renderPanel("/x?template=clinic");
+    expect(screen.getByText(/Running the safety check/)).toBeInTheDocument();
+    expect(screen.getByTestId("template-publish")).toBeDisabled();
+    unmount();
+    h.detail = detail({
+      draft: draft({
+        check_blocker: "failed",
+        check: {
+          ...draft().check!,
+          allPassed: false,
+          languages: [
+            { language: "en", status: "pass", passed: 3, total: 3 },
+            { language: "hi", status: "fail", passed: 2, total: 3 },
+          ],
+        },
+      }),
+    });
+    renderPanel("/x?template=clinic");
+    expect(screen.getByTestId("template-check-status")).toHaveTextContent(
+      "It didn't pass in: hi. Fix the template, save, and run it again.",
+    );
+  });
+
+  it("asks for a save before publishing, and shows the server's problems when it refuses to publish", async () => {
     h.detail = detail({ draft: draft() });
     h.save.mockImplementation(async ({ manifest: m }: { manifest: TemplateManifest }) =>
       draft({ manifest: m, issues: [] }),
@@ -417,12 +596,16 @@ describe("Draft editor", () => {
         ],
       },
     });
-    renderPanel("/x?template=clinic");
+    renderPanel("/x?template=waitlist");
     fireEvent.change(screen.getByTestId("basics-instructions"), {
       target: { value: "no placeholder" },
     });
-    fireEvent.click(screen.getByTestId("template-publish"));
+    // Unsaved edits: the check ran on the saved draft, so Publish waits for a save.
+    expect(screen.getByTestId("template-publish")).toBeDisabled();
+    fireEvent.click(screen.getByTestId("template-save"));
     await waitFor(() => expect(h.save).toHaveBeenCalled());
+    await waitFor(() => expect(screen.getByTestId("template-publish")).not.toBeDisabled());
+    fireEvent.click(screen.getByTestId("template-publish"));
     expect(await screen.findByText(/It wasn't published/)).toBeInTheDocument();
     expect(
       within(screen.getByTestId("template-issues")).getByText(
@@ -440,7 +623,7 @@ describe("Draft editor", () => {
 
   it("adds a list, and won't offer one the template already has", () => {
     h.detail = detail({ draft: draft() });
-    renderPanel("/x?template=clinic");
+    renderPanel("/x?template=waitlist");
     fireEvent.click(screen.getByTestId("tab-lists"));
     const add = screen.getByTestId("list-add") as HTMLSelectElement;
     const offered = Array.from(add.options).map(o => o.value);
@@ -452,7 +635,7 @@ describe("Draft editor", () => {
 
   it("won't let the good bot add or change on a list it can't fill in", () => {
     h.detail = detail({ draft: draft() });
-    renderPanel("/x?template=clinic");
+    renderPanel("/x?template=waitlist");
     fireEvent.click(screen.getByTestId("tab-lists"));
     const create = screen.getByTestId("list-0-create") as HTMLSelectElement;
     const doIt = Array.from(create.options).find(o => o.value === "do_it")!;
@@ -480,7 +663,7 @@ describe("Draft editor", () => {
     h.save.mockImplementation(async ({ manifest: m }: { manifest: TemplateManifest }) =>
       draft({ manifest: m }),
     );
-    renderPanel("/x?template=clinic");
+    renderPanel("/x?template=waitlist");
     fireEvent.click(screen.getByTestId("tab-setup"));
     const keyInput = within(screen.getByTestId("template-setup-1")).getAllByRole("textbox")[1];
     fireEvent.change(keyInput, { target: { value: "bookings" } });
@@ -492,10 +675,145 @@ describe("Draft editor", () => {
 
   it("discards the draft after asking", async () => {
     h.detail = detail({ draft: draft() });
-    renderPanel("/x?template=clinic");
+    renderPanel("/x?template=waitlist");
     fireEvent.click(screen.getByRole("button", { name: "Discard draft" }));
     expect(window.confirm).toHaveBeenCalled();
-    await waitFor(() => expect(h.discard).toHaveBeenCalledWith("clinic"));
+    await waitFor(() => expect(h.discard).toHaveBeenCalledWith("waitlist"));
+  });
+});
+
+describe("About this template and starter documents", () => {
+  const ABOUT = {
+    what: "A short neutral note about what it is, long enough to pass.",
+    who: "Anyone who sets it up.",
+    how: "It answers, then asks one question, and that is all it does.",
+    science: "A neutral sentence about the evidence.",
+    evidence: "guidance" as const,
+    sources: [{ title: "A source", url: "https://example.org/a" }],
+    limits: "It does not diagnose anything at all.",
+    before_live: "Read the documents first and fill the gaps.",
+  };
+  const saving = () =>
+    h.save.mockImplementation(async ({ manifest: m }: { manifest: TemplateManifest }) =>
+      draft({ manifest: m, issues: [] }),
+    );
+  const sent = (): TemplateManifest => h.save.mock.calls[0][0].manifest;
+
+  it("never drops the session script, the note or the documents when another tab is edited", async () => {
+    const session = { steps: [{ id: "one" }] };
+    const documents = [{ title: "Read me", text: "Some neutral text." }];
+    h.detail = detail({
+      draft: draft({ manifest: manifest({ session, about: ABOUT, documents }) }),
+    });
+    saving();
+    renderPanel("/x?template=waitlist");
+    fireEvent.change(screen.getByTestId("basics-name"), { target: { value: "Renamed" } });
+    fireEvent.click(screen.getByTestId("template-save"));
+    await waitFor(() => expect(h.save).toHaveBeenCalled());
+    expect(sent()).toMatchObject({ name: "Renamed", session, about: ABOUT, documents });
+  });
+
+  it("writes a note from nothing: every part, the evidence from a dropdown, and a source", async () => {
+    h.detail = detail({ draft: draft() });
+    saving();
+    renderPanel("/x?template=waitlist");
+    fireEvent.click(screen.getByTestId("tab-about"));
+    expect(screen.getByText("No note yet. Builders see the card only.")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("about-write"));
+
+    for (const key of ["what", "who", "how", "science", "limits", "before_live"] as const) {
+      fireEvent.change(screen.getByTestId(`about-${key}`), { target: { value: ABOUT[key] } });
+    }
+    const evidence = screen.getByTestId("about-evidence");
+    fireEvent.click(within(evidence).getByRole("combobox"));
+    fireEvent.click(screen.getByRole("option", { name: "Based on expert guidance" }));
+
+    fireEvent.click(screen.getByTestId("about-add-source"));
+    const source = screen.getByTestId("about-source-0");
+    const [title, url] = within(source).getAllByRole("textbox");
+    fireEvent.change(title, { target: { value: "A source" } });
+    fireEvent.change(url, { target: { value: " https://example.org/a " } });
+
+    fireEvent.click(screen.getByTestId("template-save"));
+    await waitFor(() => expect(h.save).toHaveBeenCalled());
+    expect(sent().about).toEqual(ABOUT);
+  });
+
+  it("removes the note after asking, and the draft goes back to having none", async () => {
+    h.detail = detail({ draft: draft({ manifest: manifest({ about: ABOUT }) }) });
+    saving();
+    renderPanel("/x?template=waitlist");
+    fireEvent.click(screen.getByTestId("tab-about"));
+    fireEvent.click(screen.getByTestId("about-remove"));
+    expect(window.confirm).toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId("template-save"));
+    await waitFor(() => expect(h.save).toHaveBeenCalled());
+    expect(sent().about).toBeUndefined();
+  });
+
+  it("shows a problem in the note under its own field, and counts it on the tab", () => {
+    h.detail = detail({
+      draft: draft({
+        manifest: manifest({ about: { ...ABOUT, sources: [{ title: "A source", url: "x" }] } }),
+        issues: [
+          {
+            severity: "error",
+            path: "about.sources.0.url",
+            message: "A source’s link starts with https://.",
+          },
+          {
+            severity: "error",
+            path: "documents.0.text",
+            message: "The document needs at least 100 characters.",
+          },
+        ],
+      }),
+    });
+    renderPanel("/x?template=waitlist");
+    expect(screen.getByTestId("tab-about")).toHaveTextContent(/About this template \(1\)/);
+    expect(screen.getByTestId("tab-documents")).toHaveTextContent(/Starter documents \(1\)/);
+    fireEvent.click(
+      within(screen.getByTestId("template-issues")).getByText(/About this template: A source/),
+    );
+    expect(
+      within(screen.getByTestId("about-source-0")).getByTestId("field-problems"),
+    ).toHaveTextContent("A source’s link starts with https://.");
+  });
+
+  it("adds up to 3 starter documents, and removing the last leaves none", async () => {
+    h.detail = detail({ draft: draft() });
+    saving();
+    renderPanel("/x?template=waitlist");
+    fireEvent.click(screen.getByTestId("tab-documents"));
+    expect(screen.getByText("No starter documents.")).toBeInTheDocument();
+    const add = screen.getByTestId("document-add");
+    fireEvent.click(add);
+    fireEvent.click(add);
+    fireEvent.click(add);
+    expect(add).toBeDisabled();
+    fireEvent.change(screen.getByTestId("document-0-title"), { target: { value: "Read me" } });
+    fireEvent.change(screen.getByTestId("document-0-text"), { target: { value: "Neutral text." } });
+    expect(
+      within(screen.getByTestId("template-document-0")).getByText("Read me"),
+    ).toBeInTheDocument();
+
+    for (const i of [2, 1]) {
+      fireEvent.click(
+        within(screen.getByTestId(`template-document-${i}`)).getByRole("button", {
+          name: "Remove",
+        }),
+      );
+    }
+    fireEvent.click(screen.getByTestId("template-save"));
+    await waitFor(() => expect(h.save).toHaveBeenCalledTimes(1));
+    expect(sent().documents).toEqual([{ title: "Read me", text: "Neutral text." }]);
+
+    fireEvent.click(
+      within(screen.getByTestId("template-document-0")).getByRole("button", { name: "Remove" }),
+    );
+    fireEvent.click(screen.getByTestId("template-save"));
+    await waitFor(() => expect(h.save).toHaveBeenCalledTimes(2));
+    expect(h.save.mock.calls[1][0].manifest.documents).toBeUndefined();
   });
 });
 
@@ -522,9 +840,9 @@ describe("History", () => {
       },
     ];
     h.detail = detail({ versions, live: { ...draft({ status: "published", version: 2 }) } });
-    renderPanel("/x?template=clinic");
+    renderPanel("/x?template=waitlist");
     const buttons = within(screen.getByTestId("history-version-1")).getAllByRole("button");
     fireEvent.click(buttons[0]);
-    await waitFor(() => expect(h.restore).toHaveBeenCalledWith({ key: "clinic", version: 1 }));
+    await waitFor(() => expect(h.restore).toHaveBeenCalledWith({ key: "waitlist", version: 1 }));
   });
 });

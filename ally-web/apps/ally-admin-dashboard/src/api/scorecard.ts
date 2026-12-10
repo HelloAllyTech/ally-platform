@@ -42,6 +42,38 @@ export interface Scorecard {
   } | null;
   /** SS1 S9: set only for a guided-session assistant while session results are on. */
   sessions?: true;
+  /** Good Bots phase 2: what counts as a good conversation for it; absent from an older server. */
+  measure?: SuccessMeasureView | null;
+}
+
+/** Good Bots phase 2: one week of the success measure (ally-be `MeasureWeek`). */
+export interface MeasureWeek {
+  /** What it counts; null when too few sessions to show any count. */
+  count: number | null;
+  /** What the rate is out of: conversations, or sessions started. */
+  base: number;
+  /** Per cent of `base`; null under 10. */
+  rate: number | null;
+}
+
+/** ally-be `SuccessMeasureView`: the Scorecard's success measure. */
+export interface SuccessMeasureView {
+  measure: "answered" | "booked" | "session_finished";
+  label: string;
+  /** What counts, in one plain line. */
+  counts: string;
+  unit: string;
+  /** Nothing is set: this is the suggestion, and why. */
+  suggested: boolean;
+  why: string | null;
+  /** False when it can't be counted here (sessions aren't counted). */
+  available: boolean;
+  thisWeek: MeasureWeek;
+  lastWeek: MeasureWeek;
+  /** This week's rate minus last week's, in points; null unless both have one. */
+  change: number | null;
+  /** Too few this week to show a rate. */
+  thin: boolean;
 }
 
 /** SS1 S9: a guided session's anonymous counts (ally-be `SessionResultsSummary`). */

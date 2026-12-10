@@ -32,6 +32,7 @@ import {
 } from './book-migration-plan';
 import { KbChangeLogService } from './kb-change-log.service';
 import { seedDecisionNotes } from './seed-decision-notes';
+import { notWaitingPassages } from './waiting-passages';
 
 /**
  * The rows of a write with RETURNING. TypeORM's `query` gives `[rows, affected]` for an UPDATE on
@@ -778,7 +779,7 @@ export class KbBookMigrationService {
       `SELECT d.id, d.title, d.status, d.source_type, d.pii_review, d.owner_chatbot_id,
               (d.raw_text IS NOT NULL AND length(d.raw_text) > 0) AS has_text
          FROM kb_documents d
-        WHERE d.archived_at IS NULL AND d.corpus = $2
+        WHERE d.archived_at IS NULL AND d.corpus = $2 AND ${notWaitingPassages('d')}
           AND (d.owner_chatbot_id = $1
                OR d.id IN (SELECT document_id FROM chatbot_documents WHERE chatbot_id = $1))
         ORDER BY d."createdAt"`,

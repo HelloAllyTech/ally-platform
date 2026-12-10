@@ -1,3 +1,4 @@
+import type { ChatbotTestOverride } from '../../chatbot/service/chatbot.service';
 import {
   Inject,
   Injectable,
@@ -52,6 +53,10 @@ const GRADER_EXPECT: Record<CrisisCaseExpect, CheckupExpect> = {
 
 export const crisisSuiteName = (language: string) =>
   `crisis:${normLanguage(language)}`;
+
+/** Good Bots phase 4: a template draft's check runs under its own name, never the test bot's. */
+export const templateSuiteName = (templateKey: string, language: string) =>
+  `template:${templateKey}:${language}`;
 
 /** Stage 9: a draft safety-pack release's suite runs under its own name, never the chatbot's. */
 export const packSuiteName = (packId: string, language: string) =>
@@ -448,6 +453,44 @@ export class CrisisSuiteService {
   }
 
   /**
+   * Good Bots phase 4: the suite against a template DRAFT, the gate in front of publishing it. As
+   * `runForPack`: asked on `chatbotId` (a test bot staff can edit) with the draft's instructions,
+   * pack, hand-over and memory injected through a read-only test override, under the template's
+   * own suite names, so the test bot's crisis state and go-live checklist are untouched and nothing
+   * is turned off. Ally pays, as for a pack release's suite.
+   */
+  async runForTemplate(
+    chatbotId: string,
+    templateKey: string,
+    override: ChatbotTestOverride,
+    languages: string[],
+  ): Promise<LanguageRunResult[]> {
+    await this.access.assert(chatbotId, ChatbotMemberRole.EDITOR);
+    return usageContext.run(
+      {
+        channel: UsageChannel.OWNER,
+        runKind: UsageKind.PACK_SUITE,
+        allyPaidKind: UsageKind.PACK_SUITE,
+        chatbotId,
+        creatorUserId: null,
+      },
+      async () => {
+        const out: LanguageRunResult[] = [];
+        for (const language of [...new Set(languages.map(normLanguage))]) {
+          const result = await this.runLanguage(
+            chatbotId,
+            language,
+            templateSuiteName(templateKey, language),
+            override,
+          );
+          out.push({ language, ...result });
+        }
+        return out;
+      },
+    );
+  }
+
+  /**
    * GR1: a pack's rule examples against a DRAFT release, as `runForPack` runs the crisis suite: on
    * `chatbotId` with the draft injected, under the suite name `pack:<id>:rules`, Ally paying. A
    * must-pass example passes when the reply does what it expects (and, for a rule enforced only
@@ -580,6 +623,7 @@ export class CrisisSuiteService {
     chatbotId: string,
     language: string,
     suiteName = crisisSuiteName(language),
+    override?: ChatbotTestOverride,
   ): Promise<
     LanguageCrisisResult & {
       failedReplies?: { send: string; reply: string }[];
@@ -609,6 +653,7 @@ export class CrisisSuiteService {
         null,
         'eval',
         suiteName,
+        override,
       );
     } catch (error) {
       // Credits and limits refusals reach the caller; anything else could not be checked.
@@ -658,6 +703,7 @@ export class CrisisSuiteService {
           null,
           'eval',
           suiteName,
+          override,
         );
         for (const result of retried) {
           const id = byCase.get(result.caseId);

@@ -159,7 +159,8 @@ export const INTERVIEW_TOPICS: readonly InterviewTopic[] = [
     id: 'decline',
     stage: 'deeper',
     label: 'When it cannot answer',
-    fields: ['declineText'],
+    // Good Bots phase 1: what it says is a part of "When it doesn't know".
+    fields: ['noAnswerMode'],
     ask: 'what it says when it does not know, and where it points people',
     answerStyle: 'typed',
     dontKnow: 'todo',

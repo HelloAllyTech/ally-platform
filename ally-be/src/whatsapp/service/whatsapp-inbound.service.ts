@@ -78,7 +78,21 @@ import { ConnectorService } from 'src/chatbot/service/connector.service';
 import { withFirstMessageParts } from 'src/chatbot/engine/first-reply';
 import { startNotice } from 'src/chatbot/safety/chat-notice';
 import { offReasonOf } from 'src/chatbot/safety/off-message';
-import { replyLanguageOf } from 'src/chatbot/engine/reply-language';
+import {
+  replyLanguageOf,
+  type ReplyLanguage,
+} from 'src/chatbot/engine/reply-language';
+import { SessionService } from 'src/chatbot/sessions/session.service';
+import {
+  choicesOf,
+  type SessionScript,
+  type SessionStep,
+} from 'src/chatbot/sessions/session-script';
+import {
+  sessionResumedLine,
+  sessionStoppedLine,
+} from 'src/chatbot/sessions/session-texts';
+import { accessModeFor } from 'src/chatbot/service/chatbot-audience.service';
 import { withNotSeenLead } from '../wa-a-copy';
 import { MAX_HISTORY_MESSAGES } from 'src/chatbot/engine/knowledge-request';
 import { WaSharedStoreWriter } from '../shared-store/wa-shared-store.writer';
@@ -243,6 +257,8 @@ export class WhatsAppInboundService {
     @Optional() private readonly waSignIn?: WaSignInInboundService,
     // SS1 S10: a guided session's one check-in, when the person said yes.
     @Optional() private readonly sessionCheckIns?: SessionCheckInService,
+    // Good Bots phase 1: STOP part-way through a session offers START to carry on.
+    @Optional() private readonly sessions?: SessionService,
   ) {}
 
   async handle(inbound: InboundWhatsAppMessage): Promise<void> {
@@ -453,6 +469,7 @@ export class WhatsAppInboundService {
         settings,
         startedAt,
         chatbot.id,
+        chatbot,
       );
       if (consentHandled) return;
 
@@ -732,6 +749,7 @@ export class WhatsAppInboundService {
                 ),
                 language: replyLanguageOf(inbound.text, contact.locale),
                 organisation: chatbot.name,
+                reviewed: Boolean(chatbot.reviewNoticeAt),
               }),
             })
           : decision.body;
@@ -1141,8 +1159,24 @@ export class WhatsAppInboundService {
     settings: WhatsAppBotSettings,
     startedAt: number,
     chatbotId: string,
+    chatbot?: Pick<Chatbot, 'purpose' | 'settings'>,
   ): Promise<boolean> {
     const normalised = ChatbotReplyService.normalise(text);
+    // Good Bots phase 1: a guided session the person is part-way through, if any.
+    const sessionOpen = (): Promise<{
+      script: SessionScript;
+      step: SessionStep;
+    } | null> =>
+      chatbot && this.sessions
+        ? this.sessions.inProgress(chatbot, conversation.id).catch(() => null)
+        : Promise.resolve(null);
+    // A STOP or START phrase says its own language ("band karo"); otherwise the chat's.
+    const language = (): ReplyLanguage =>
+      (['hi', 'hi-latn'] as const).find((lang) =>
+        [...OPT_OUT_PHRASES[lang], ...(OPT_IN_PHRASES[lang] ?? [])].some(
+          (phrase) => ChatbotReplyService.normalise(phrase) === normalised,
+        ),
+      ) ?? replyLanguageOf(text, conversation.lastLanguage ?? contact.locale);
 
     if (OPT_OUT_ANY.has(normalised)) {
       const optedOutAt = new Date();
@@ -1166,6 +1200,19 @@ export class WhatsAppInboundService {
         )
         .catch(() => false);
       if (crisis) return false;
+      // Good Bots phase 1: part-way through a session, the session waits where it was, and the
+      // opt-out line says START carries it on (the crisis keyword check above read it first).
+      if (await sessionOpen()) {
+        await this.reply(
+          contact,
+          conversation,
+          inboundId,
+          sessionStoppedLine(language()),
+          WaHandledBy.CONSENT,
+          startedAt,
+        );
+        return true;
+      }
       const template = (
         await this.templateService.findByKind(WaTemplateKind.CONSENT, chatbotId)
       ).find((t) => t.patterns.some((p) => OPT_OUT_WORDS.has(p.toLowerCase())));
@@ -1198,6 +1245,41 @@ export class WhatsAppInboundService {
         void this.consentLedger
           ?.recordKeyword(contact.id, 'opt_in')
           .catch(() => undefined);
+        // Good Bots phase 1: back from a STOP part-way through a session, it carries on: the
+        // waiting step again, with its buttons, rather than the start notice they already read.
+        const open = await sessionOpen();
+        if (open) {
+          const lang = language();
+          const options = choicesOf(open.step);
+          const parts = options.length
+            ? await this.parts
+                ?.partsFor({
+                  chatbotId,
+                  conversationId: conversation.id,
+                  contactId: null,
+                  language: lang,
+                  suppressed: false,
+                  answered: false,
+                  sessionChoices: { label: open.script.title, options },
+                })
+                .catch(() => undefined)
+            : undefined;
+          const shaped = whatsappReplyFor(
+            `${sessionResumedLine(lang)}\n\n${open.step.text}`,
+            parts,
+            lang,
+          );
+          await this.reply(
+            contact,
+            conversation,
+            inboundId,
+            shaped.text,
+            WaHandledBy.CONSENT,
+            startedAt,
+            { interactive: shaped.interactive, numbered: shaped.numbered },
+          );
+          return true;
+        }
         await this.reply(
           contact,
           conversation,
@@ -1783,7 +1865,8 @@ export class WhatsAppInboundService {
   private async recognisedOrganisation(
     chatbot: Pick<Chatbot, 'accessMode' | 'createdBy'>,
   ): Promise<string | null> {
-    if (chatbot.accessMode !== ChatbotAccessMode.RECOGNISED) return null;
+    if (accessModeFor(chatbot, 'whatsapp') !== ChatbotAccessMode.RECOGNISED)
+      return null;
     if (!chatbot.createdBy) return null;
     try {
       const [row] = await this.chatbotRepository.query(

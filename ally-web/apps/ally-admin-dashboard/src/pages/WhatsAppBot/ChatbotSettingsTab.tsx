@@ -27,7 +27,6 @@ type TextKey =
   | "disclaimerText"
   | "crisisEscalationText"
   | "declineText"
-  | "fallbackText"
   | "unrecognisedNumberText"
   | "unsupportedMediaText"
   | "rateLimitText";
@@ -52,7 +51,6 @@ const MESSAGE_FIELDS: { key: TextKey; label: string }[] = [
   { key: "crisisEscalationText", label: d.crisisReplyLabel },
   { key: "declineText", label: d.declineLabel },
   { key: "unrecognisedNumberText", label: d.notListedLabel },
-  { key: "fallbackText", label: d.fallbackLabel },
   { key: "unsupportedMediaText", label: d.mediaLabel },
   { key: "rateLimitText", label: d.tooManyLabel },
 ];
@@ -65,8 +63,7 @@ const MESSAGE_FIELDS: { key: TextKey; label: string }[] = [
  * can therefore see at a glance exactly what is different about their bot, and a platform-wide
  * change still reaches every field they never touched.
  *
- * The safety and limit fields mirror the backend's rules: the crisis classifier and consent can
- * only be switched ON here, and rate limits can only go lower.
+ * The limit fields mirror the backend's rules: rate limits can only go lower.
  */
 export const ChatbotSettingsTab: React.FC<{
   chatbotId: string;
@@ -218,26 +215,8 @@ export const ChatbotSettingsTab: React.FC<{
       </Card>
 
       <Card title={t.groupSafety}>
-        <TightenToggle
-          id="wa-org-classifier"
-          label={d.crisisCheckLabel}
-          help={t.crisisClassifierHelp}
-          canEdit={canEdit}
-          platformOn={defaults.crisisClassifierEnabled}
-          value={draft.crisisClassifierEnabled}
-          onChange={on =>
-            on ? set({ crisisClassifierEnabled: true }) : unset("crisisClassifierEnabled")
-          }
-        />
-        <TightenToggle
-          id="wa-org-consent"
-          label={t.consentLabel}
-          help={t.consentHelp}
-          canEdit={canEdit}
-          platformOn={defaults.consentRequired}
-          value={draft.consentRequired}
-          onChange={on => (on ? set({ consentRequired: true }) : unset("consentRequired"))}
-        />
+        {/* Good Bots phase 1 (cuts): the crisis check is on for every good bot, with no switch,
+            and the consent switch is gone (nothing read it; the start notice carries consent). */}
         <RateLimits
           defaults={defaults}
           draft={draft}
@@ -389,32 +368,6 @@ const InheritedText: React.FC<{
     </div>
   );
 };
-
-/**
- * A safety switch an organisation can only turn ON. When Ally already has it on for everyone it
- * shows as on and locked, since there is nothing for the organisation to decide.
- */
-const TightenToggle: React.FC<{
-  id: string;
-  label: string;
-  help: string;
-  platformOn: boolean;
-  value: boolean | undefined;
-  canEdit: boolean;
-  onChange: (on: boolean) => void;
-}> = ({ id, label, help, platformOn, value, canEdit, onChange }) => (
-  <div className="flex flex-col gap-1">
-    <CarbonToggle
-      id={id}
-      labelText={label}
-      size="sm"
-      toggled={platformOn || value === true}
-      disabled={!canEdit || platformOn}
-      onToggle={onChange}
-    />
-    <span className="text-xs text-typography-500">{help}</span>
-  </div>
-);
 
 const RateLimits: React.FC<{
   defaults: WaBotSettings;

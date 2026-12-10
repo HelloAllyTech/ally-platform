@@ -79,7 +79,7 @@ const BANNED_MODULES = new Set([
 ]);
 const NATIVE_FIELDS = new Set(["input", "select", "textarea"]);
 const UTILITY =
-  /^(?:flex|inline-flex|grid|hidden|block|inline-block|contents|absolute|relative|fixed|sticky|truncate|items-.+|justify-.+|gap-.+|space-[xy]-.+|-?[mp][xytblr]?-(?:\d|\[).*|[wh]-(?:\d|\[|full|screen|auto|fit).*|(?:min|max)-[wh]-.+|rounded(?:-.+)?|text-(?:xs|sm|base|lg|[2-9]?xl|left|center|right|(?:typography|primary|secondary|success|error|warning|black|white)(?:-.+)?)|bg-.+|border(?:-.+)?|font-(?:normal|medium|semibold|bold)|shadow(?:-.+)?|inset-.+|z-(?:\d|\[).*|overflow-.+|cursor-.+|(?:hover|focus|focus-visible|disabled|active|sm|md|lg|dark):.+)$/;
+  /^(?:flex|inline-flex|grid|hidden|block|inline-block|contents|absolute|relative|fixed|sticky|truncate|items-.+|justify-.+|gap-.+|space-[xy]-.+|-?[mp][xytblr]?-(?:\d|\[).*|[wh]-(?:\d|\[|full|screen|auto|fit).*|(?:min|max)-[wh]-.+|rounded(?:-.+)?|text-(?:xs|sm|base|lg|[2-9]?xl|left|center|right|(?:typography|primary|secondary|success|error|warning|support|black|white|gray|grey)(?:-.+)?)|bg-.+|border(?:-.+)?|font-(?:normal|medium|semibold|bold)|shadow(?:-.+)?|inset-.+|z-(?:\d|\[).*|overflow-.+|cursor-.+|(?:hover|focus|focus-visible|disabled|active|sm|md|lg|dark):.+)$/;
 
 /** Tailwind utility classes among a className's words. */
 export const utilityClasses = (className: string): string[] =>

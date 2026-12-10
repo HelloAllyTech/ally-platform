@@ -73,7 +73,7 @@ describe('live numbers (checkup-stats)', () => {
   });
 });
 
-function harness() {
+function harness(successMeasure?: unknown) {
   const stored: Record<string, unknown>[] = [];
   const today = {
     chatbot_id: 'bot-1',
@@ -142,6 +142,8 @@ function harness() {
     checkup as never,
     draftCheckup as never,
     feedback as never,
+    undefined,
+    successMeasure as never,
   );
   return { service, query, stored, access, feedback, draftCheckup };
 }
@@ -194,6 +196,21 @@ describe('ScorecardService', () => {
     expect(view.trend[0].answeredPct).toBeNull();
     expect(view.unanswered).toHaveLength(1);
     expect(h.access.assert).toHaveBeenCalledWith('bot-1', 'viewer');
+  });
+
+  it('leads with the success measure, and carries on without it when it cannot be counted', async () => {
+    const measure = { measure: 'answered', label: 'Answered' };
+    const counted = harness({ forChatbot: jest.fn(async () => measure) });
+    expect((await counted.service.view('bot-1', NOW)).measure).toBe(measure);
+    const failing = harness({
+      forChatbot: jest.fn(async () => {
+        throw new Error('db down');
+      }),
+    });
+    const view = await failing.service.view('bot-1', NOW);
+    expect(view.measure).toBeNull();
+    expect(view.thisWeek.conversations).toBe(6);
+    expect((await harness().service.view('bot-1', NOW)).measure).toBeNull();
   });
 
   it('works out a past day the job has not stored yet, instead of reading it as zero', async () => {

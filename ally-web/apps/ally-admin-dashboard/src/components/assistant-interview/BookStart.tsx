@@ -16,8 +16,12 @@ export const BookStart: React.FC<{
   onScratch: () => void;
   /** The template catalogue, with a way back to the two choices. */
   renderTemplates: (back: () => void) => React.ReactNode;
-}> = ({ busy, problem, onScratch, renderTemplates }) => {
-  const [view, setView] = useState<"choose" | "template">("choose");
+  /** Open on the templates: a template picked on the landing page before signing in. */
+  initialView?: "template";
+  /** Set up with forms: the form pane, which does everything, so nothing waits on the copilot. */
+  onForms?: () => void;
+}> = ({ busy, problem, onScratch, renderTemplates, initialView, onForms }) => {
+  const [view, setView] = useState<"choose" | "template">(initialView ?? "choose");
   if (view === "template") {
     return <>{renderTemplates(() => setView("choose"))}</>;
   }
@@ -55,9 +59,23 @@ export const BookStart: React.FC<{
             {busy ? IV.start.starting : IV.start.scratchTitle}
           </Button>
         </div>
+        {onForms && (
+          <div className="ally-iv__choice">
+            <h3 className="ally-iv__choice-title">{IV.start.formsTitle}</h3>
+            <p className="ally-small">{IV.start.formsBody}</p>
+            <Button
+              variant="secondary"
+              disabled={busy}
+              onClick={onForms}
+              data-testid="book-start-forms"
+            >
+              {IV.start.formsTitle}
+            </Button>
+          </div>
+        )}
       </div>
       {problem && (
-        <p className="ally-small text-support-error" role="alert">
+        <p className="ally-small ally-error" role="alert">
           {problem}
         </p>
       )}

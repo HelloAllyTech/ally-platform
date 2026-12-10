@@ -375,8 +375,9 @@ describe('TemplateUpgradeService (SS1 S10)', () => {
         actor: ChangeActor.PERSON,
         origin: ChangeOrigin.FORM,
         userId: 7,
-        confirmed: true,
       });
+      // An upgrade never confirms for the person: a part that asked first would be refused.
+      expect(call[3]).not.toHaveProperty('confirmedBy');
     }
     expect(result.applied.map((a) => a.eventId)).toEqual([
       'e-session',

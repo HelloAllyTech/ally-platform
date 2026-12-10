@@ -81,6 +81,17 @@ describe("ReadThenAsk", () => {
     expect(screen.getByRole("button", { name: C.read.none })).toBeTruthy();
   });
 
+  it("offers “About this template” only when the template has a note or starter documents", () => {
+    const { unmount } = show();
+    expect(screen.queryByTestId("read-first-about")).toBeNull();
+    unmount();
+    show({
+      template: { ...(TEMPLATE as object), documents: [{ title: "Read me" }] } as never,
+    });
+    fireEvent.click(screen.getByTestId("read-first-about"));
+    expect(screen.getByRole("dialog").textContent).toContain("Read me");
+  });
+
   it("shows the reading live, and what it has learned", () => {
     h.documents = [{ id: "doc1", title: "Ghar-Ki-Roti.pdf", status: "indexed" }];
     show({

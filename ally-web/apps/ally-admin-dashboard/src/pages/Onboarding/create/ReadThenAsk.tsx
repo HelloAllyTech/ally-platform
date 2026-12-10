@@ -10,6 +10,7 @@ import type { TemplateAnswers, TemplateCard } from "@types";
 import { READ_FIRST_COPY as C } from "./copy";
 import { useReportStage } from "./CreateProgress";
 import { SOURCE_ACCEPT, filesOk } from "./useSources";
+import { AboutTemplateButton } from "../../Templates/TemplateAbout";
 import { SetupQuestion } from "../../Templates/TemplateSetup";
 import { fill } from "../copy";
 
@@ -119,6 +120,12 @@ export const ReadThenAsk: React.FC<{
         </Button>
         <h2 className="ally-readfirst__title">{C.read.title}</h2>
         <p className="ally-readfirst__lede">{C.read.lede}</p>
+        <AboutTemplateButton
+          name={template.name}
+          about={template.about}
+          documents={template.documents}
+          testId="read-first-about"
+        />
 
         <form
           className="ally-readfirst__card ally-readfirst__card--primary"
@@ -338,6 +345,12 @@ export const ReadThenAsk: React.FC<{
     >
       <h2 className="ally-readfirst__title">{title}</h2>
       <p className="ally-readfirst__lede">{C.found.lede}</p>
+      <AboutTemplateButton
+        name={template.name}
+        about={template.about}
+        documents={template.documents}
+        testId="read-first-about"
+      />
 
       {(askName || missing.length > 0) && (
         <section aria-label={C.found.missing}>

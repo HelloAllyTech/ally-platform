@@ -3,6 +3,7 @@ import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { GoLiveGateService } from '../../chatbot/safety/go-live-gate.service';
 import { TEMPLATE_KNOWLEDGE_TAG } from '../../knowledge-base/constants/template-knowledge';
+import { WAITING_PASSAGES_TAG } from '../../knowledge-base/book/waiting-passages';
 import { isDefaultName } from '../name-placeholders';
 import { TemplateRegistryService } from '../templates/template-registry.service';
 import { TemplateService } from '../templates/template.service';
@@ -100,7 +101,7 @@ export class ChecklistService {
            FROM kb_documents
           WHERE owner_chatbot_id = $1 AND archived_at IS NULL
             AND (source_url IS NOT NULL OR source_type <> 'paste')
-            AND NOT (COALESCE(tags, '{}') && ARRAY['${TEMPLATE_KNOWLEDGE_TAG}', 'owner-notes', 'learned-facts']::text[])`,
+            AND NOT (COALESCE(tags, '{}') && ARRAY['${TEMPLATE_KNOWLEDGE_TAG}', 'owner-notes', 'learned-facts', '${WAITING_PASSAGES_TAG}']::text[])`,
       ),
       q<{ n: number }>(
         `SELECT count(*)::int AS n FROM chatbot_audience WHERE chatbot_id = $1`,

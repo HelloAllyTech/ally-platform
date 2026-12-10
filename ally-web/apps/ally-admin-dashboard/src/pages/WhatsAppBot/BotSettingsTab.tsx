@@ -140,11 +140,6 @@ export const BotSettingsTab: React.FC = () => {
           onChange={value => set("unrecognisedNumberText", value)}
         />
         <Message
-          label={t.fallbackLabel}
-          value={draft.fallbackText}
-          onChange={value => set("fallbackText", value)}
-        />
-        <Message
           label={t.mediaLabel}
           value={draft.unsupportedMediaText}
           onChange={value => set("unsupportedMediaText", value)}

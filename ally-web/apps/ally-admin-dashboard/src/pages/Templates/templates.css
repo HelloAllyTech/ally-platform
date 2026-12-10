@@ -167,3 +167,49 @@
     height: 56px;
   }
 }
+
+/* "About this template": a quiet button under a card or a setup screen, and its side panel. */
+.ally-templates__cards > li {
+  flex-direction: column;
+  gap: 4px;
+}
+.ally-templates__cards > li > .ally-templates__card {
+  flex: 1;
+}
+.ally-templates__about {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.ally-templates__about-title {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ally-templates__about-body {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  font-family: var(--ally-font-body, "IBM Plex Serif", serif);
+}
+.ally-templates__about-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.ally-templates__about-text {
+  margin: 0;
+  white-space: pre-line;
+  line-height: 1.5;
+}
+.ally-templates__about-list {
+  margin: 0 0 6px;
+  padding-left: 18px;
+  list-style: disc;
+  line-height: 1.5;
+}

@@ -64,6 +64,8 @@ export const StartPanel: React.FC<{
   onInterview: () => void;
   /** Book plan P5: open on the template catalogue (the two-choice start's "template"). */
   initialView?: "template";
+  /** With `initialView`: the template picked on the landing page, its questions open. */
+  initialTemplateId?: string | null;
   /** With `initialView`: back to the two choices instead of the old start's choices. */
   onBack?: () => void;
 }> = ({
@@ -78,6 +80,7 @@ export const StartPanel: React.FC<{
   onDocuments,
   onInterview,
   initialView,
+  initialTemplateId,
   onBack,
 }) => {
   const [view, setViewState] = useState<View>(initialView ?? "choose");
@@ -121,6 +124,7 @@ export const StartPanel: React.FC<{
           onBack={() => setView("choose")}
           onSubmit={(template, answers) => onUseCase(template.id, answers)}
           onChoose={onChooseExample}
+          initialId={initialTemplateId ?? undefined}
         />
         <button type="button" className="ally-link ally-small" onClick={() => setView("library")}>
           {TF1_COPY.create.moreStartingPoints}
