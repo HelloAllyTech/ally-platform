@@ -659,7 +659,6 @@ export const homeCopy = {
   newIdeaInstead: "Start a new idea instead",
   replyInstead: "Reply to the question instead",
   newIdeaHint: "Your next message starts something new: an idea, a question or a request.",
-  continueOnPage: "Continue on the idea's page",
   answeredSoFar: (n: number) => (n === 1 ? "1 question answered" : `${n} questions answered`),
   earlierToday: "Earlier today",
   open: "Open",
@@ -883,11 +882,78 @@ export const piecesCopy = {
 };
 
 /** The Idea agent's interview on the Opportunity case (chunk 06). */
+/** Chunk 10q, answer first (boards: Answer first · Home, Options, Confirm, Remaining, Phone). */
+export const answerFirstCopy = {
+  researched: "Researched before asking anything",
+  readWords: "Read your words",
+  showSteps: "Show steps",
+  hideSteps: "Hide steps",
+  workedOut: "Here's what I worked out",
+  settled: (n: number, m: number) => `${n} of ${m} settled`,
+  toConfirm: (n: number) => `${n} to confirm`,
+  needYou: (n: number) => `${n} need${n === 1 ? "s" : ""} you`,
+  notQuite: "Not quite",
+  notQuiteHint: "\u201cNot quite\u201d sends a line back to be asked",
+  sentBack: "Sent back. It will be asked again.",
+  notQuiteFailed: "Couldn't send that back. It's still settled. Try again.",
+  checks: "Checks",
+  askedOnce: "Each check is asked once, even when two pieces need it.",
+  needsYouRow: "needs you",
+  confirmRow: "confirm",
+  partlyRow: "partly",
+  recommended: "Recommended",
+  pickAll: "Pick all that fit. My best guess is already picked.",
+  pickOne: "Pick one. My best guess is already picked.",
+  ownAnswer: "Your own answer",
+  ownPlaceholder: "Something else, or correct this\u2026",
+  freeText: "Free text",
+  freePlaceholder: "In your own words",
+  iThink: (check: string) => `I think ${check.toLowerCase()} is:`,
+  source: "Source:",
+  yesRight: "Yes, that's right",
+  correctIt: "Correct it",
+  correctHint: "Correct it: edit the sentence, or say what's wrong",
+  saveCorrection: "Save correction",
+  cancel: "Cancel",
+  toConfirmHead: "To confirm",
+  questionOf: (i: number, n: number) => `Question ${i} of ${n}`,
+  nOf: (i: number, n: number) => `${i} of ${n}`,
+  settles: (what: string) => `settles ${what}`,
+  confirmN: (n: number) => (n === 1 ? "Confirm 1 answer" : `Confirm ${n} answers`),
+  thenMore: (q: number, c: number) =>
+    [q ? `Then ${q} more` : "Then", c ? `${q ? "and " : ""}${c} to confirm` : ""]
+      .filter(Boolean)
+      .join(" "),
+  roundTitle: (n: number) =>
+    n === 1 ? "1 question left" : `${n} questions left \u00b7 answer them in one go`,
+  roundHint: (n: number) =>
+    n === 1
+      ? "My best guess is already picked. Change it only if it's wrong."
+      : `Each best guess is already picked. Change only what's wrong, then send all ${n === 3 ? "three" : n}.`,
+  ready: (r: number, n: number) => `${r} of ${n} ready`,
+  allRecommended: "all on recommended answers",
+  oneAtATime: "Answer one at a time",
+  allAtOnce: "Answer them in one go",
+  sendN: (n: number) => (n === 1 ? "Send 1 answer" : `Send ${n} answers`),
+  notSure: "Not sure",
+  skip: "Skip",
+  failed: "Couldn't send that. Your answer is still here. Try again.",
+  measure: "How the interview went",
+  mAsked: "Questions asked",
+  mTap: "Answered with one tap",
+  mResearch: "Checks settled by research",
+  mTime: "Time answering",
+  minutes: (ms: number) =>
+    ms < 60_000 ? `${Math.max(0, Math.round(ms / 1000))} s` : `${Math.round(ms / 60_000)} min`,
+  changeTypeArea: "Type and area",
+};
+
 export const interviewCopy = {
   title: "Interview",
   conversation: "Interview with the Hub's agents",
   working:
     "Looking into what's already known, then picking the next question. This can take a minute.",
+  workedOutLink: (n: number) => `What I worked out (${n})`,
   whyAsking: "Why I'm asking:",
   toSettle: "to settle",
   found: "Looked it up first",

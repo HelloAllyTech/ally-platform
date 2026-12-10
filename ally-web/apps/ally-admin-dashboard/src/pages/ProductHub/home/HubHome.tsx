@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 
-import { Link, useLocation } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import { toast } from "sonner";
 
 import { hubErrorMessage } from "@api/productHub";
@@ -17,9 +17,9 @@ import { collectBugReportContext } from "@pages/Roadmap/components/bugReportCont
 
 import { homeBugCopy } from "../bugs/copy";
 import { homeCopy as c, interviewCopy } from "../copy";
-import { hubPath } from "../hubRoutes";
 import { useHubSignedIn } from "../useHubSignedIn";
 import { AgentReply } from "./AgentReply";
+import { ChecksRail } from "./AnswerFirst";
 import { BugKeptAsNote, BugReply } from "./BugReply";
 import { useSendFromComposer } from "./composerSend";
 import { FirstReply } from "./FirstReply";
@@ -400,35 +400,29 @@ export const HubHome: React.FC = () => {
                   />
                 ) : latest.result.capture ? (
                   <>
+                    {/*
+                     * Chunk 10q: "This was a question" lives in the reply's Change menu, and the
+                     * idea's title is the way to its page. The interview goes on inside the reply,
+                     * as one chat, until the idea is an Opportunity.
+                     */}
                     <FirstReply
                       key={latest.result.capture.idea.id}
                       result={latest.result.capture}
                       onIdea={replaceIdea(latest.result.capture.idea.id)}
                       starting={starting}
-                    />
-                    {answered === 0 && (
-                      <button
-                        type="button"
-                        disabled={isLoading}
-                        onClick={() => void switchTo(latest, "question")}
-                        className="self-start border-0 bg-transparent p-0 text-sm text-primary-500 underline disabled:opacity-50"
-                      >
-                        {c.wasQuestion}
-                      </button>
-                    )}
-                    {/* The interview goes on here, as one chat, until the idea is an Opportunity. */}
-                    <IdeaInterview
-                      key={`chat-${latest.result.capture.idea.id}`}
-                      ideaId={latest.result.capture.idea.id}
-                      opportunityCode={opportunityCode}
-                      underFirstReply
-                    />
-                    <Link
-                      to={hubPath.idea(latest.result.capture.idea.id)}
-                      className="self-start text-sm text-primary-500 no-underline hover:underline"
+                      onWasQuestion={
+                        answered === 0 && !isLoading
+                          ? () => void switchTo(latest, "question")
+                          : undefined
+                      }
                     >
-                      {c.continueOnPage}
-                    </Link>
+                      <IdeaInterview
+                        key={`chat-${latest.result.capture.idea.id}`}
+                        ideaId={latest.result.capture.idea.id}
+                        opportunityCode={opportunityCode}
+                        underFirstReply
+                      />
+                    </FirstReply>
                   </>
                 ) : latest.result.request ? (
                   <AgentReply key={latest.result.decisionId} reply={latest.result.request} />
@@ -448,7 +442,15 @@ export const HubHome: React.FC = () => {
         <div className="flex shrink-0 flex-col gap-3">{composer}</div>
       </section>
 
-      <SinceAway className="order-first shrink-0 lg:order-none lg:w-[320px] 2xl:w-[360px]" />
+      {/* Chunk 10q: while an idea's interview is on screen, its checks; otherwise Since you were away. */}
+      {latestIdea && reply.data?.checks?.total ? (
+        <ChecksRail
+          rail={reply.data.checks}
+          className="order-first hidden shrink-0 md:block lg:order-none lg:w-[320px] 2xl:w-[360px]"
+        />
+      ) : (
+        <SinceAway className="order-first shrink-0 lg:order-none lg:w-[320px] 2xl:w-[360px]" />
+      )}
     </main>
   );
 };

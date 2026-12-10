@@ -37,10 +37,18 @@ import {
 import { useGetHubOpportunityQuery } from "@api/productHubRoadmap";
 import { ROUTES } from "@constants";
 
-import { homeCopy, interviewCopy as c, liveCopy, needsYouCopy, shortDate } from "../copy";
+import {
+  answerFirstCopy as af,
+  homeCopy,
+  interviewCopy as c,
+  liveCopy,
+  needsYouCopy,
+  shortDate,
+} from "../copy";
 import { HUB_WATCH_MS, HubLoadFailed, hubWatch, isNotFound, useSettling } from "../hubLive";
 import { hubPath } from "../hubRoutes";
 import { useHubSignedIn } from "../useHubSignedIn";
+import { RoundAllAtOnce, RoundOneByOne, WorkedOut } from "./AnswerFirst";
 import { useSendFromComposer } from "./composerSend";
 import { HubComposerBox, appendSpoken } from "./HubComposerBox";
 import { PassPanel } from "../needs-you/PassPanels";
@@ -870,12 +878,69 @@ const BecomingOpportunity: React.FC<{ piece: string }> = ({ piece }) => {
   );
 };
 
+/**
+ * Chunk 10q: the round waiting for the owner. Home asks it one card at a time inside the reply
+ * (board: Answer first · Home); the idea page shows it on one screen with "Send N answers"
+ * (board: Remaining questions), and "Answer one at a time" switches.
+ */
+const Round: React.FC<{ data: HubInterview; oneByOne: boolean }> = ({ data, oneByOne }) => {
+  const [single, setSingle] = useState(oneByOne);
+  const batch = data.batch ?? [];
+  if (single || batch.length < 2)
+    return oneByOne ? (
+      <RoundOneByOne ideaId={data.ideaId} batch={batch} />
+    ) : (
+      <div className="flex flex-col border border-solid border-[#e0e0e0]">
+        <RoundOneByOne ideaId={data.ideaId} batch={batch} />
+        {batch.length > 1 && (
+          <button
+            type="button"
+            className={`${linkButton} self-start px-4 pb-3`}
+            onClick={() => setSingle(false)}
+          >
+            {af.allAtOnce}
+          </button>
+        )}
+      </div>
+    );
+  return (
+    <RoundAllAtOnce
+      ideaId={data.ideaId}
+      batch={batch}
+      rail={data.checks}
+      onOneByOne={() => setSingle(true)}
+    />
+  );
+};
+
+/** The idea page: "What I worked out (9) ›", opened on demand (board: Remaining questions). */
+const WorkedOutToggle: React.FC<{ data: HubInterview }> = ({ data }) => {
+  const [open, setOpen] = useState(false);
+  const rail = data.checks;
+  if (!rail?.settled) return null;
+  return (
+    <div className="flex flex-col border border-solid border-[#e0e0e0] bg-white">
+      <button
+        type="button"
+        aria-expanded={open}
+        className={`${linkButton} self-start px-4 py-2.5`}
+        onClick={() => setOpen(v => !v)}
+      >
+        {c.workedOutLink(rail.settled)} {open ? "‹" : "›"}
+      </button>
+      {open && <WorkedOut ideaId={data.ideaId} rail={rail} />}
+    </div>
+  );
+};
+
 /** What the chat ends with: the question, a pass running, who it waits for, or why it stopped. */
 const Next: React.FC<{
   data: HubInterview;
   opportunityCode?: string | null;
   settling?: boolean;
-}> = ({ data, opportunityCode, settling = false }) => {
+  /** Home: the round goes one card at a time, inside the first reply. */
+  oneByOne?: boolean;
+}> = ({ data, opportunityCode, settling = false, oneByOne = false }) => {
   const [start, starting] = useStartHubInterviewMutation();
   const { userId: me } = useHubSignedIn();
   const status = interviewStatus(data, opportunityCode, me, settling);
@@ -891,7 +956,12 @@ const Next: React.FC<{
         </p>
       );
     case "question":
-      return <QuestionMessage ideaId={data.ideaId} card={status.card} />;
+      // Chunk 10q: the round (older ally-be has no `batch`: its one card, as before).
+      return data.batch?.length ? (
+        <Round data={data} oneByOne={oneByOne} />
+      ) : (
+        <QuestionMessage ideaId={data.ideaId} card={status.card} />
+      );
     case "waiting":
       if (status.mine)
         return (
@@ -1087,6 +1157,7 @@ export const IdeaInterview: React.FC<{
         </>
       )}
       {!underFirstReply && <Lookups data={data} />}
+      {!underFirstReply && <WorkedOutToggle data={data} />}
       {!underFirstReply && similar?.length ? (
         <SimilarLine ideaId={ideaId} similar={similar} />
       ) : null}
@@ -1098,7 +1169,12 @@ export const IdeaInterview: React.FC<{
       {underWay ? (
         <>
           <Stuck ideaId={ideaId} checks={locked ? [] : (data.stuck ?? [])} />
-          <Next data={data} opportunityCode={opportunityCode} settling={settling} />
+          <Next
+            data={data}
+            opportunityCode={opportunityCode}
+            settling={settling}
+            oneByOne={underFirstReply}
+          />
         </>
       ) : underFirstReply ? null : (
         <NotUnderWay data={data} idea={idea} />
