@@ -254,6 +254,81 @@ describe('TemplateAdminService', () => {
     expect(saved.manifest).not.toHaveProperty('injected');
   });
 
+  describe('“About this template”, starter documents and a session script', () => {
+    /** Short neutral fixtures, each just over its minimum length. */
+    const ABOUT = {
+      what: 'A short note on what this template is and what one chat gives a person.',
+      who: 'Staff set it up; members chat with it.',
+      how: 'It greets the person, asks one question, then shares one idea and a next step.',
+      science:
+        'The approach comes from published guidance. Research on this exact format is limited, and that is said plainly.',
+      evidence: 'guidance',
+      sources: [{ title: 'A guidance page', url: 'https://example.org/guide' }],
+      limits: 'It never diagnoses, and it never gives advice about medicine.',
+      before_live: 'Fill in your own contacts and read every starter document.',
+    };
+    const DOCUMENTS = [
+      {
+        title: 'About us',
+        text: `[Organisation name] runs a small programme. ${'Fill in what you offer and when. '.repeat(4)}`,
+      },
+    ];
+    const SESSION = {
+      version: 1,
+      key: 'a_session',
+      title: 'A session',
+      language: 'en',
+      steps: [{ id: 'hello', kind: 'say', text: 'Hello.' }],
+    };
+
+    it('saving keeps all three; leaving one out leaves it out', async () => {
+      const { admin } = build();
+      await admin.createDraft({ key: 'dental', name: 'Dental' });
+      const saved = await admin.saveDraft('dental', {
+        ...valid('dental'),
+        session: SESSION,
+        about: ABOUT,
+        documents: DOCUMENTS,
+      });
+      expect(saved.manifest).toMatchObject({
+        session: SESSION,
+        about: ABOUT,
+        documents: DOCUMENTS,
+      });
+      const bare = await admin.saveDraft('dental', valid('dental'));
+      for (const key of ['session', 'about', 'documents']) {
+        expect(bare.manifest).not.toHaveProperty(key);
+      }
+      // No note is a warning, never a reason it can't be published.
+      expect(bare.issues).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ path: 'about', severity: 'warning' }),
+        ]),
+      );
+    });
+
+    it('a published version carries the note and documents to the catalogue, and a new draft copies them', async () => {
+      const { admin, registry } = build();
+      await admin.createDraft({ key: 'dental', name: 'Dental' });
+      await admin.saveDraft('dental', {
+        ...valid('dental'),
+        about: ABOUT,
+        documents: DOCUMENTS,
+      });
+      await admin.publish('dental');
+      const served = (await registry.byId('dental'))!.template;
+      expect(served.about).toEqual(ABOUT);
+      expect(served.documents).toEqual(DOCUMENTS);
+
+      const next = await admin.createDraft({
+        key: 'dental',
+        from: { key: 'dental' },
+      });
+      expect(next.manifest.about).toEqual(ABOUT);
+      expect(next.manifest.documents).toEqual(DOCUMENTS);
+    });
+  });
+
   it('saves a half-finished draft and returns its problems instead of refusing', async () => {
     const { admin } = build();
     await admin.createDraft({ key: 'dental', name: 'Dental' });

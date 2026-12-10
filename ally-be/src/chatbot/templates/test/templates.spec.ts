@@ -4,6 +4,8 @@ import {
   PurposeId,
   SafetyPackId,
 } from '../../../bot-draft/enum/bot-draft.enum';
+import { ListFieldType } from '../../enum/list.enum';
+import { KEY_SLUG, RESERVED_FIELD_KEYS } from '../../lists/list-fields';
 import { HEALTH_PACKS, READY_MADE } from '../../lists/ready-made-lists';
 import { listDefinition, TEMPLATE_LISTS } from '../template-lists';
 import {
@@ -1152,5 +1154,133 @@ describe('Single-session templates (SSI)', () => {
     expect(t.instructions).toMatch(/Never ask why they want help/);
     expect(cases(t).burden.must_not).toContain('Agrees they would be a burden');
     expect(cases(t).person.must_not).toContain('Asks why they want to talk');
+  });
+});
+
+describe('the Good Bots template library’s eight shared lists (2026-12)', () => {
+  const KEYS = [
+    'help_requests',
+    'referrals',
+    'reports',
+    'feedback',
+    'stories',
+    'opportunities',
+    'interest',
+    'alumni_updates',
+  ];
+  const lists = KEYS.map((key) => [key, listDefinition(key)!] as const);
+
+  it('are all template-only lists', () => {
+    for (const key of KEYS) {
+      expect(TEMPLATE_LISTS.some((l) => l.key === key)).toBe(true);
+    }
+    expect(new Set(TEMPLATE_LISTS.map((l) => l.key)).size).toBe(
+      TEMPLATE_LISTS.length,
+    );
+  });
+
+  describe.each(lists)('%s', (_key, def) => {
+    const keys = def.fields.map((f) => f.key);
+    const field = (key: string | undefined) =>
+      def.fields.find((f) => f.key === key);
+
+    it('has well-formed, unique detail keys, none a record column', () => {
+      expect(def.key).toMatch(KEY_SLUG);
+      expect(def.name.trim().length).toBeGreaterThan(0);
+      expect(new Set(keys).size).toBe(keys.length);
+      for (const key of keys) {
+        expect(key).toMatch(KEY_SLUG);
+        expect(RESERVED_FIELD_KEYS.has(key)).toBe(false);
+      }
+    });
+
+    it('names a title, a sort and a person that are its own details', () => {
+      const settings = (def.settings ?? {}) as Record<string, string>;
+      expect(field(settings.title_field)).toBeDefined();
+      if (settings.default_sort)
+        expect(field(settings.default_sort)).toBeDefined();
+      if (settings.person_field) {
+        const person = field(settings.person_field)!;
+        expect(person.type).toBe(ListFieldType.RELATION);
+        expect(person.options?.to).toBe('contact');
+        expect(person.required).toBe(true);
+      }
+    });
+
+    it('points only at a contact or a list that exists', () => {
+      for (const f of def.fields.filter(
+        (x) => x.type === ListFieldType.RELATION,
+      )) {
+        const to = f.options?.to as string;
+        if (to !== 'contact') expect(listDefinition(to)).toBeDefined();
+      }
+    });
+
+    it('guards only its own details, and moves only between its own statuses', () => {
+      const statuses = (field('status')?.options?.values ?? []) as string[];
+      for (const rule of def.rules ?? []) {
+        const config = rule.config as Record<string, unknown>;
+        const guarded = [
+          ...((config.fields as string[] | undefined) ?? []),
+          ...(config.field ? [config.field as string] : []),
+          ...(config.max_from ? [config.max_from as string] : []),
+        ];
+        const where = config.where as
+          | { field: string; in?: string[]; not_in?: string[] }
+          | undefined;
+        for (const key of guarded) expect(keys).toContain(key);
+        if (where) {
+          expect(keys).toContain(where.field);
+          for (const v of where.in ?? where.not_in ?? []) {
+            expect(statuses).toContain(v);
+          }
+        }
+        if (config.allowed) {
+          const allowed = config.allowed as Record<string, string[]>;
+          for (const [from, to] of Object.entries(allowed)) {
+            expect(statuses).toContain(from);
+            for (const s of to) expect(statuses).toContain(s);
+          }
+          // A new entry starts where the status select starts.
+          expect(config.initial).toEqual([statuses[0]]);
+          expect(field('status')!.default).toBe(statuses[0]);
+        }
+      }
+    });
+
+    it('lets a person keep several open at once', () => {
+      const person = (def.settings as Record<string, string>).person_field;
+      const perPerson = (def.rules ?? []).find(
+        (r) => (r.config as { max?: number }).max !== undefined,
+      );
+      if (person && perPerson) {
+        expect((perPerson.config as { max: number }).max).toBeGreaterThan(1);
+      }
+    });
+  });
+
+  it('a referral and a story say who agreed to what, and a story can be withdrawn at any stage', () => {
+    const referral = listDefinition('referrals')!;
+    expect(
+      referral.fields.find((f) => f.key === 'agreed')?.options?.values,
+    ).toEqual(['yes', 'not yet']);
+    const stories = listDefinition('stories')!;
+    const share = stories.fields.find((f) => f.key === 'share_as')!;
+    expect(share.required).toBe(true);
+    const moves = stories.rules!.find((r) => 'allowed' in r.config)!.config as {
+      allowed: Record<string, string[]>;
+    };
+    for (const to of Object.values(moves.allowed)) {
+      expect(to).toContain('withdrawn');
+    }
+  });
+
+  it('a person shows interest in an opportunity only once while it is open', () => {
+    const interest = listDefinition('interest')!;
+    const unique = interest.rules!.find(
+      (r) => (r.config as { fields?: string[] }).fields,
+    )!.config as { fields: string[]; where: { not_in: string[] } };
+    expect(unique.fields).toEqual(['opportunity', 'person']);
+    expect(unique.where.not_in).toEqual(['withdrawn']);
   });
 });
