@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import fs from "fs";
 import path from "path";
 
@@ -14,6 +14,37 @@ import { mockWaSetup, openSetup, setupOf, STEPS } from "./waSetup.fixture";
  * docs/agents-v2/wa-g2/screens/ (not compared).
  */
 const SHOTS = path.resolve(__dirname, "../../../../docs/agents-v2/wa-g2/screens");
+
+const MONTHS = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+
+/** Choose a date in the v2 DatePicker: open it, page to the month, click the day. */
+const pickDate = async (scope: Page | Locator, label: string, iso: string) => {
+  const [year, month, day] = iso.split("-").map(Number);
+  await scope.getByRole("button", { name: label }).click();
+  for (let step = 0; step < 48; step++) {
+    const shown = (await scope.getByRole("grid").getAttribute("aria-label")) ?? "";
+    const [name, shownYear] = shown.split(" ");
+    const gap = year * 12 + (month - 1) - (Number(shownYear) * 12 + MONTHS.indexOf(name));
+    if (gap === 0) break;
+    await scope.getByRole("button", { name: gap > 0 ? "Next month" : "Previous month" }).click();
+  }
+  await scope
+    .getByRole("button", { name: new RegExp(`^\\w+ ${day} ${MONTHS[month - 1]} ${year}$`) })
+    .click();
+};
 
 const shot = async (page: Page, name: string, project: string) => {
   fs.mkdirSync(SHOTS, { recursive: true });
@@ -99,7 +130,7 @@ test("the route end to end: app, Customer Secret, the number, other webhooks, co
   await expect(page.getByTestId("wa-setup-gs-secret-shared")).toBeVisible();
   await page.getByLabel("Customer Secret", { exact: true }).fill("fake-customer-secret-0001");
   await expect(page.getByRole("button", { name: "Check with Gupshup" })).toBeDisabled();
-  await page.getByLabel("When does it expire?").fill("2027-02-28");
+  await pickDate(page, "When does it expire?", "2027-02-28");
   await a11y(page);
   await page.getByRole("button", { name: "Check with Gupshup" }).click();
 
@@ -290,7 +321,7 @@ test("a connected own-account number: the expiry warning, and replacing the key"
     ),
   ).toBeVisible();
   await form.getByLabel("Customer Secret", { exact: true }).fill("fake-new-secret-00001");
-  await form.getByLabel("When does it expire?").fill("2027-03-30");
+  await pickDate(form, "When does it expire?", "2027-03-30");
   await a11y(page, '[data-testid="whatsapp-numbers"]');
   await page.screenshot({
     path: `${SHOTS}/${info.project.name}-7-replace-key.png`,
@@ -334,6 +365,6 @@ test("review shots: the app, the key and the number screens", async ({ page }, i
     await pg.getByLabel("App ID").fill("1a2b3c4d-5e6f-4a1b-9c8d-7e6f5a4b3c2d");
     await pg.getByRole("button", { name: "Next" }).click();
     await pg.getByLabel("Customer Secret", { exact: true }).fill("fake-customer-secret-0001");
-    await pg.getByLabel("When does it expire?").fill("2027-02-28");
+    await pickDate(pg, "When does it expire?", "2027-02-28");
   }, "2b-key");
 });
