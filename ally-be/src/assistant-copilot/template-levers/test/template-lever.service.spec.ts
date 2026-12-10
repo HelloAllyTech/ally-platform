@@ -94,6 +94,40 @@ describe('TemplateLeverService', () => {
     expect(outcome.later.map((l) => l.key)).toEqual(['reminders']);
   });
 
+  it('on a bot that exists, keeps feedback its author turned off and fills it where never set', async () => {
+    const withFeedback = (): UseCaseTemplate => ({
+      ...template(),
+      levers: {
+        feedback_from_people: { afterAnAnswer: true, afterASession: false },
+      },
+    });
+    const off = fakeRegistry({
+      feedback: { afterAnAnswer: false, afterASession: false },
+    });
+    const kept = await new TemplateLeverService(off.registry).apply({
+      chatbotId: 'b1',
+      template: withFeedback(),
+      userId: 7,
+      setup: false,
+      name: 'Sahara Trust',
+    });
+    expect(off.writes).toEqual([]);
+    expect(kept.kept.map((k) => k.key)).toEqual(['feedback_from_people']);
+
+    const unset = fakeRegistry({});
+    const filled = await new TemplateLeverService(unset.registry).apply({
+      chatbotId: 'b1',
+      template: withFeedback(),
+      userId: 7,
+      setup: false,
+      name: 'Sahara Trust',
+    });
+    expect(unset.writes.map((w) => [w.field, w.value])).toEqual([
+      ['feedback', { afterAnAnswer: true, afterASession: false }],
+    ]);
+    expect(filled.applied.map((k) => k.key)).toEqual(['feedback_from_people']);
+  });
+
   it('on a bot that exists, keeps what its builder set and offers levers that ask first', async () => {
     const { registry, writes } = fakeRegistry({
       introduction: 'Our own hello.',

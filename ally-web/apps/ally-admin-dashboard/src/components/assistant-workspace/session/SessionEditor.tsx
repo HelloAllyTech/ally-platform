@@ -1,7 +1,7 @@
 import React, { useEffect, useId, useRef, useState } from "react";
 
 import { useCheckSessionScriptMutation, useSignOffSessionMutation } from "@api";
-import { Button, Select } from "@components/v2";
+import { Button, Input, Select, Textarea } from "@components/v2";
 import type { AssistantConfigField } from "@types";
 
 import { SESSION_COPY as S } from "./copy";
@@ -315,9 +315,8 @@ const TextInput: React.FC<{
       <label className="ally-small" htmlFor={id}>
         {label}
       </label>
-      <input
+      <Input
         id={id}
-        className="ally-input"
         value={value}
         disabled={disabled}
         onChange={event => onChange(event.target.value)}
@@ -361,9 +360,9 @@ const StepEditor: React.FC<{
       <label className="ally-small" htmlFor={`${id}-text`}>
         {S.text}
       </label>
-      <textarea
+      <Textarea
         id={`${id}-text`}
-        className="ally-input ally-ws__area"
+        className="ally-ws__area"
         rows={3}
         value={step.text}
         disabled={disabled}
@@ -375,9 +374,9 @@ const StepEditor: React.FC<{
           <label className="ally-small" htmlFor={`${id}-choices`}>
             {S.choices}
           </label>
-          <textarea
+          <Textarea
             id={`${id}-choices`}
-            className="ally-input ally-ws__area"
+            className="ally-ws__area"
             rows={2}
             value={(step.choices ?? []).join("\n")}
             disabled={disabled}
@@ -410,7 +409,7 @@ const StepEditor: React.FC<{
           <legend className="ally-small">{S.fields}</legend>
           {PLAN_FIELDS.map(name => (
             <label key={name} className="ally-small ally-ws__inline">
-              <input
+              <Input
                 type="checkbox"
                 checked={step.fields?.includes(name) ?? false}
                 disabled={disabled || name === "what"}
@@ -428,7 +427,7 @@ const StepEditor: React.FC<{
       )}
       {step.kind !== "safety" && (
         <label className="ally-small ally-ws__inline">
-          <input
+          <Input
             type="checkbox"
             checked={step.important === true}
             disabled={disabled}

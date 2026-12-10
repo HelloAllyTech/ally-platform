@@ -1,8 +1,7 @@
 import React, { useState } from "react";
 
 import { useArchiveChatbotMutation } from "@api";
-import { Button } from "@components/button";
-import { ButtonVariant } from "@components/types";
+import { Button } from "@components/v2";
 
 import { fill, HOME } from "../copy";
 import { Sheet } from "./Sheet";
@@ -45,15 +44,10 @@ export const RemoveDialog: React.FC<{
           </p>
         )}
         <div className="ally-remove__actions">
-          <Button variant={ButtonVariant.TERTIARY} type="button" onClick={onClose}>
+          <Button variant="secondary" type="button" onClick={onClose}>
             {t.removeKeep}
           </Button>
-          <Button
-            variant={ButtonVariant.DESTRUCTIVE}
-            type="button"
-            disabled={isLoading}
-            onClick={() => void remove()}
-          >
+          <Button variant="danger" type="button" disabled={isLoading} onClick={() => void remove()}>
             {t.removeConfirm}
           </Button>
         </div>

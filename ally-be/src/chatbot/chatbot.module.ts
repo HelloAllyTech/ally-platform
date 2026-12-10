@@ -7,6 +7,7 @@ import { SendMediaTool } from './agent-tools/send-media.tool';
 import { CareTeamController } from './care-team/care-team.controller';
 import { SessionService } from './sessions/session.service';
 import { PracticeModelService } from './sessions/practice-model.service';
+import { RiskAskService } from './risk-ladder/risk-ask.service';
 import { SessionResultsService } from './sessions/session-results.service';
 import { CareTeamService } from './care-team/care-team.service';
 import { Module } from '@nestjs/common';
@@ -230,6 +231,8 @@ import { RedTeamService } from './safety/red-team/red-team.service';
     SessionService,
     // Good Bots phase 5: the practice step's model calls.
     PracticeModelService,
+    // Good Bots phase 5: the risk ladder's ask-first question, waiting for its answer.
+    RiskAskService,
     SessionResultsService,
     ConnectorService,
     ChatbotService,

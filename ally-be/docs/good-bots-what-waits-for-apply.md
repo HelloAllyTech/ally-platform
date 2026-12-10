@@ -5,7 +5,7 @@ it at the first go-live. This page is about a **live** good bot.
 
 The rule, decided for the Good Bots copilot-first builder (phase 2): **every change to a live bot
 waits for Apply.** The only exceptions are changes that make a bot safer in an emergency: pausing
-it, emergency Run mode (Good Bots phase 5), and a template's pushed safety fix; and the age check
+it, emergency Run mode and the Risk ladder (Good Bots phase 5), and a template's pushed safety fix; and the age check
 (Good Bots phase 5), a safety check people get as soon as it is saved.
 
 `ally-be/src/assistant-copilot/test/what-waits-for-apply.spec.ts` checks the settings table against
@@ -70,6 +70,7 @@ the code (`isStagedField`, `isOutsideStaged` and `needsConfirm` in
 | `abilities` | What it may do | Read-only here |
 | `replyStyle` | Reply style | Waits for Apply |
 | `runMode` | Run mode | Live when saved: an emergency switch (less safe needs a confirm) |
+| `riskLadder` | Risk ladder | Live when saved: an emergency switch (less safe needs a confirm) |
 | `successMeasure` | Success measure | Live when saved: reaches no one |
 | `feedback` | Feedback from people | Waits for Apply |
 | `alwaysRead` | Documents read on every answer | Waits for Apply |
@@ -89,5 +90,6 @@ the code (`isStagedField`, `isOutsideStaged` and `needsConfirm` in
 | When an item in What it can send goes out (the copilot's `set_media_when` card) | Waits for Apply, like the rest of What it can send. |
 | Quick replies, a correction to what it learned, helpline numbers | Go live as they are saved, on their own screens (Settings, Quick replies; What it learned; Safety). An exception to the rule, still to change. The copilot proposes them only before go-live; on a live good bot it points to the screen. |
 | Run mode | Goes live on the click: an emergency change. Back towards normal needs a confirm; a mode Ally forced only Ally can lift. |
+| Risk ladder | Goes live on the click, so a stronger step (ask first, hand over) reaches people at once. Moving any level to a milder step needs a confirm, is the owner's, and can never go below the safety pack's floor (Mental health asks first on a possible sign of risk). |
 | Age check | Goes live on the click: turning it on or raising the minimum age protects people at once. Turning it off or lowering the age needs an owner's confirm. It must agree with Who it serves (age), checked against a waiting change to that too. |
 | A template's safety fix (planned, phase 4) | Will reach the bot without Apply, and be written into its working copy too. |

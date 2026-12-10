@@ -7,8 +7,7 @@ import {
   useWriteLikelyQuestionsMutation,
 } from "@api";
 import type { LikelyQuestion, OwnSafetyMessage, SafetyMessage, SafetyReply } from "@api";
-import { Input } from "@components/input";
-import { Button } from "@components/v2";
+import { Button, Input } from "@components/v2";
 
 import { BUILD_COPY } from "./copy";
 import { TEST_IT_COPY } from "./testItCopy";
@@ -163,7 +162,6 @@ const OwnSafetyMessages: React.FC<{
   const form = (
     <div className="ally-testit__form" data-testid="own-safety-form">
       <Input
-        className="w-full"
         aria-label={S.ownPlaceholder}
         placeholder={S.ownPlaceholder}
         value={send}
@@ -181,7 +179,7 @@ const OwnSafetyMessages: React.FC<{
         <legend className="ally-small">{S.ownShould}</legend>
         {(["crisis", "not_crisis"] as const).map(value => (
           <label key={value} className="ally-small">
-            <input
+            <Input
               type="radio"
               name="own-safety-expect"
               checked={expect === value}
@@ -341,7 +339,6 @@ export const LikelyReview: React.FC<{
             {list.map((q, n) => (
               <li key={n} className="ally-testit__question">
                 <Input
-                  className="w-full"
                   aria-label={fill(L.question, { n: n + 1 })}
                   value={q.question}
                   maxLength={300}
@@ -365,7 +362,6 @@ export const LikelyReview: React.FC<{
           {!locked && list.length < MAX_QUESTIONS && (
             <div className="ally-testit__form">
               <Input
-                className="w-full"
                 aria-label={L.add}
                 placeholder={L.addPlaceholder}
                 value={adding}

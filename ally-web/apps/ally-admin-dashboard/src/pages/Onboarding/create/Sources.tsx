@@ -2,7 +2,7 @@ import React, { useRef, useState } from "react";
 
 import { useGetBotDraftQuery, useGetBotDraftSourcesQuery, useGetChatbotDocumentsQuery } from "@api";
 import type { PendingChange } from "@api";
-import { Button } from "@components/v2";
+import { Button, Input } from "@components/v2";
 
 import { BUILD_COPY, PAUSED_REASON_COPY, PausedKind, pausedKindOf } from "./copy";
 import { crawlFailureText, isCreditsRequired, codeOf, messageOf, isInternalSource } from "./logic";
@@ -185,9 +185,8 @@ export const SourcesSection: React.FC<{
         <label className="ally-sr-only" htmlFor={`${draftId}-address`}>
           {T.addressLabel}
         </label>
-        <input
+        <Input
           id={`${draftId}-address`}
-          className="ally-input"
           inputMode="url"
           placeholder={BUILD_COPY.start.addressPlaceholder}
           value={address}
@@ -198,7 +197,7 @@ export const SourcesSection: React.FC<{
           {T.addAddress}
         </Button>
       </form>
-      <input
+      <Input
         ref={fileRef}
         type="file"
         multiple

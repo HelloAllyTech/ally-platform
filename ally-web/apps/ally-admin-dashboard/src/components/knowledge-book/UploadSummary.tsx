@@ -2,8 +2,7 @@ import React, { useState } from "react";
 
 import { useGetBookChangesQuery } from "@api";
 import type { BookSource } from "@api";
-import { Button } from "@components/button";
-import { ButtonVariant } from "@components/types";
+import { Button } from "@components/v2";
 
 import { summaryLines } from "./bookState";
 import { BOOK } from "./copy";
@@ -35,15 +34,14 @@ export const UploadSummary: React.FC<{
       <p>{lines.join(" ")}</p>
       <div className="ally-btn-row">
         <Button
-          variant={ButtonVariant.TERTIARY}
-          size="sm"
+          variant="secondary"
           type="button"
           aria-expanded={showing}
           onClick={() => setShowing(s => !s)}
         >
           {showing ? BOOK.summary.hide : BOOK.summary.see}
         </Button>
-        <Button variant={ButtonVariant.TEXT} size="sm" type="button" onClick={onDismiss}>
+        <Button variant="ghost" type="button" onClick={onDismiss}>
           {BOOK.summary.dismiss}
         </Button>
       </div>

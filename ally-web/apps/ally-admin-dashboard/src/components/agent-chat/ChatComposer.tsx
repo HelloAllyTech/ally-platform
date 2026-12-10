@@ -1,7 +1,10 @@
-import React, { useRef, useState } from "react";
+import React, { useLayoutEffect, useRef, useState } from "react";
 
-import { AutoExpandableTextarea, Button } from "@ally-ui-mono/ui-shared";
 import { en } from "@constants";
+
+import { Button, Input, Textarea } from "../v2";
+
+import "./agentChat.css";
 
 interface ChatComposerProps {
   onSend: (text: string) => void;
@@ -34,9 +37,6 @@ export interface ChatComposerAttach {
   strings: { file: string; fileHelp: string; adding: string; drop: string };
 }
 
-/** Sized to its label, so the reply box keeps the width (Carbon's default min-width is wide). */
-const BUTTON_CLASS = "shrink-0 !min-w-[5.5rem] !justify-center !px-4";
-
 /**
  * The free-text way in — shared by Builder, Course Copilot and the character interview. Most turns
  * are answered from a question card instead; this is for what the agent hasn't thought to ask, and
@@ -58,8 +58,17 @@ export const ChatComposer: React.FC<ChatComposerProps> = ({
   const [value, setValue] = useState("");
   const [dragging, setDragging] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
+  const field = useRef<HTMLTextAreaElement>(null);
   const strings = en.agentChat.chat;
   const link = attach && !isStreaming ? attach.linkIn(value) : null;
+
+  // The box grows with the draft (the stylesheet caps it at six lines, then it scrolls).
+  useLayoutEffect(() => {
+    const box = field.current;
+    if (!box) return;
+    box.style.height = "auto";
+    box.style.height = `${box.scrollHeight}px`;
+  }, [value]);
 
   const submit = () => {
     const trimmed = value.trim();
@@ -70,22 +79,20 @@ export const ChatComposer: React.FC<ChatComposerProps> = ({
 
   const row = (
     <div
-      className={`flex items-end gap-3 bg-white px-4 py-3 ${
-        borderless ? "" : "border-t border-neutral-200"
-      }`}
+      className={
+        borderless ? "ally-chat__composer" : "ally-chat__composer ally-chat__composer--bordered"
+      }
     >
-      {/* The shared textarea is built for inline editing (no padding, pulled up 8px); a chat box
-          needs its own frame, padding and a height that lines up with the button beside it. */}
-      <AutoExpandableTextarea
+      <Textarea
+        ref={field}
         id="agent-chat-composer"
+        className="ally-chat__field"
+        rows={1}
         value={value}
-        onChange={setValue}
+        onChange={event => setValue(event.target.value)}
         placeholder={placeholder ?? strings.placeholder}
         disabled={disabled || (isStreaming && !editableWhileStreaming)}
-        minHeight={40}
-        className="!mt-0 block rounded border border-neutral-300 bg-white !px-3 !py-[9px] !leading-5 focus:border-primary-500 disabled:!bg-neutral-50 disabled:text-typography-500"
-        maxLines={6}
-        onKeyDown={(event: React.KeyboardEvent<HTMLTextAreaElement>) => {
+        onKeyDown={event => {
           if (event.key === "Enter" && !event.shiftKey) {
             event.preventDefault();
             submit();
@@ -93,14 +100,13 @@ export const ChatComposer: React.FC<ChatComposerProps> = ({
         }}
       />
       {isStreaming ? (
-        <Button kind="danger--tertiary" size="md" className={BUTTON_CLASS} onClick={onStop}>
+        <Button variant="danger" className="ally-chat__send" onClick={onStop}>
           {strings.stop}
         </Button>
       ) : (
         <Button
-          kind="primary"
-          size="md"
-          className={BUTTON_CLASS}
+          variant="primary"
+          className="ally-chat__send"
           disabled={disabled || !value.trim()}
           onClick={submit}
         >
@@ -113,7 +119,7 @@ export const ChatComposer: React.FC<ChatComposerProps> = ({
   if (!attach) return row;
   return (
     <div
-      className={dragging ? "rounded outline-dashed outline-2 outline-primary-500" : undefined}
+      className={dragging ? "ally-chat__attach ally-chat__attach--over" : "ally-chat__attach"}
       onDragOver={event => {
         if (!Array.from(event.dataTransfer?.types ?? []).includes("Files")) return;
         event.preventDefault();
@@ -129,10 +135,10 @@ export const ChatComposer: React.FC<ChatComposerProps> = ({
       }}
       data-testid="composer-attach"
     >
-      <div className="flex flex-wrap items-center gap-2 bg-white px-4 pt-2">
+      <div className="ally-chat__attach-row">
         <Button
-          kind="ghost"
-          size="sm"
+          variant="ghost"
+          className="ally-chat__btn"
           disabled={disabled || attach.busy || isStreaming}
           title={attach.strings.fileHelp}
           onClick={() => fileInput.current?.click()}
@@ -141,8 +147,8 @@ export const ChatComposer: React.FC<ChatComposerProps> = ({
         </Button>
         {link && (
           <Button
-            kind="tertiary"
-            size="sm"
+            variant="secondary"
+            className="ally-chat__btn"
             disabled={disabled || attach.busy}
             onClick={() => {
               attach.onLink(link.url);
@@ -152,9 +158,9 @@ export const ChatComposer: React.FC<ChatComposerProps> = ({
             {link.label}
           </Button>
         )}
-        {dragging && <span className="text-xs text-typography-600">{attach.strings.drop}</span>}
-        {/* The file picker itself: hidden, opened by the button above (Carbon does the same). */}
-        <input
+        {dragging && <span className="ally-chat__drop">{attach.strings.drop}</span>}
+        {/* The file picker itself: hidden, opened by the button above. */}
+        <Input
           ref={fileInput}
           type="file"
           hidden

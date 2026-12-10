@@ -1,7 +1,6 @@
 import React from "react";
 
-import { Button } from "@components/button";
-import { ButtonVariant } from "@components/types";
+import { Button } from "@components/v2";
 import type { Chatbot } from "@types";
 
 import { HOME } from "./copy";
@@ -23,7 +22,7 @@ export const SettingsPanel: React.FC<{ bot: Chatbot; onClose: () => void }> = ({
         <h2 className="ally-heading ally-home__panel-title">{HOME.admin.settings}</h2>
         <p className="ally-small">{HOME.admin.settingsHint}</p>
       </div>
-      <Button variant={ButtonVariant.TERTIARY} type="button" onClick={onClose}>
+      <Button variant="secondary" type="button" onClick={onClose}>
         {HOME.tryPanel.close}
       </Button>
     </div>

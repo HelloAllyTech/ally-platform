@@ -50,8 +50,7 @@
 }
 .ally-ws__toggle:focus-visible,
 .ally-ws__tab:focus-visible,
-.ally-ws__divider:focus-visible,
-.ally-ws__help:focus-visible {
+.ally-ws__divider:focus-visible {
   outline: 2px solid var(--ally-accent);
   outline-offset: 2px;
 }
@@ -75,7 +74,7 @@
 .ally-ws__working-dot {
   width: 8px;
   height: 8px;
-  border-radius: 999px;
+  border-radius: var(--ally-radius-pill);
   background: var(--ally-accent);
 }
 
@@ -275,14 +274,6 @@
 }
 .ally-ws__tag--quiet {
   color: var(--ally-muted);
-}
-.ally-ws__help {
-  display: inline-flex;
-  align-items: center;
-  padding: 0;
-  border: 0;
-  background: none;
-  cursor: pointer;
 }
 .ally-ws__held,
 .ally-ws__confirm,

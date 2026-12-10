@@ -2,7 +2,15 @@ import React, { useState } from "react";
 
 import { Link } from "react-router-dom";
 
-import { AssistantLine, Button, PrimaryButton, Question, useEnterToSubmit } from "@components/v2";
+import {
+  AssistantLine,
+  Button,
+  Input,
+  PrimaryButton,
+  Question,
+  Textarea,
+  useEnterToSubmit,
+} from "@components/v2";
 import type { TemplateOrigin } from "@types";
 
 import { reasonOf } from "../../AssistantHome/checkupCases";
@@ -102,7 +110,7 @@ export const ShareScreen: React.FC<{
               data-checked={access === option.id}
               style={option.disabled ? { opacity: 0.55, cursor: "not-allowed" } : undefined}
             >
-              <input
+              <Input
                 type="radio"
                 name="access"
                 checked={access === option.id}
@@ -119,9 +127,8 @@ export const ShareScreen: React.FC<{
         {access === "invite" && (
           <div className="ally-field">
             <label htmlFor="invite-emails">{COPY.share.emailsLabel}</label>
-            <textarea
+            <Textarea
               id="invite-emails"
-              className="ally-input"
               value={emails}
               placeholder={COPY.share.emailsPlaceholder}
               onChange={event => setEmails(event.target.value)}

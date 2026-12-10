@@ -1,10 +1,7 @@
 import React, { useId, useState } from "react";
 
-import { RadioButton, RadioButtonGroup } from "@ally-ui-mono/ui-shared";
 import { useChangeSafetyPackMutation } from "@api";
-import { Button } from "@components/button";
-import { ButtonVariant } from "@components/types";
-import { SafetyCard } from "@components/v2";
+import { Button, ChoiceRows, Input, SafetyCard, Textarea } from "@components/v2";
 import type { HomeSafety } from "@types";
 
 import { COPY, fill } from "../../Onboarding/copy";
@@ -77,7 +74,6 @@ export const PackChoices: React.FC<{
   const [choice, setChoice] = useState<string | null>(currentId);
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const groupId = useId();
   const reasonId = useId();
   const options = choices;
   const picked = options.find(option => option.id === choice && option.id !== currentId);
@@ -116,35 +112,30 @@ export const PackChoices: React.FC<{
         }
       }}
     >
-      <RadioButtonGroup
-        name="safety-pack"
-        legendText={t.choose}
-        orientation="vertical"
-        valueSelected={choice ?? undefined}
-        onChange={value => setChoice(String(value))}
-      >
-        {options.map(option => (
-          <RadioButton
-            key={option.id}
-            id={`${groupId}-${option.id}`}
-            value={option.id}
-            labelText={`${option.name}${
-              option.id === currentId
-                ? ` · ${t.inUse}`
-                : option.lessStrict
-                  ? ` · ${t.lessStrict}`
-                  : ""
-            } — ${option.summary}`}
-          />
-        ))}
-      </RadioButtonGroup>
+      <ChoiceRows
+        label={t.choose}
+        showLabel
+        radio
+        value={choice}
+        rows={options.map(option => ({
+          id: option.id,
+          name: `${option.name}${
+            option.id === currentId
+              ? ` · ${t.inUse}`
+              : option.lessStrict
+                ? ` · ${t.lessStrict}`
+                : ""
+          }`,
+          note: option.summary,
+        }))}
+        onChange={setChoice}
+      />
       {needsReason && (
         <div>
           <label htmlFor={reasonId}>{t.reasonLabel}</label>
           <p className="ally-small">{t.reasonHint}</p>
-          <textarea
+          <Textarea
             id={reasonId}
-            className="ally-input"
             value={reason}
             maxLength={300}
             rows={3}
@@ -159,14 +150,10 @@ export const PackChoices: React.FC<{
         </p>
       )}
       <div className="ally-home__rule-actions">
-        <Button
-          variant={ButtonVariant.PRIMARY}
-          type="submit"
-          disabled={!picked || tooShort || busy}
-        >
+        <Button variant="primary" type="submit" disabled={!picked || tooShort || busy}>
           {t.change}
         </Button>
-        <Button variant={ButtonVariant.TERTIARY} type="button" onClick={() => setOpen(false)}>
+        <Button variant="secondary" type="button" onClick={() => setOpen(false)}>
           {t.cancel}
         </Button>
       </div>
@@ -309,9 +296,8 @@ export const HelplineConfirm: React.FC<{ botId: string; canEdit: boolean }> = ({
           <label className="ally-field__label" htmlFor={fieldId}>
             {t1.field}
           </label>
-          <input
+          <Input
             id={fieldId}
-            className="ally-input"
             type="tel"
             inputMode="tel"
             maxLength={200}
@@ -325,7 +311,7 @@ export const HelplineConfirm: React.FC<{ botId: string; canEdit: boolean }> = ({
             </p>
           )}
           <Button
-            variant={ButtonVariant.PRIMARY}
+            variant="primary"
             type="button"
             disabled={settings.saving || !shown}
             onClick={() =>

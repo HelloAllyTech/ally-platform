@@ -12,8 +12,7 @@ import {
   useGetKnowledgeReviewQuery,
   useReadSourceAgainMutation,
 } from "@api";
-import { Button } from "@components/button";
-import { ButtonVariant } from "@components/types";
+import { Button, Select } from "@components/v2";
 import { ChatbotMemberRole } from "@types";
 
 import { SAFETY_PRIVACY_COPY } from "../copy/safetyPrivacy";
@@ -104,7 +103,7 @@ export const Review: React.FC<{
             <p className="ally-small">{K.foundAsk}</p>
             <div className="ally-btn-row">
               <Button
-                variant={ButtonVariant.SECONDARY}
+                variant="secondary"
                 type="button"
                 disabled={!canManage}
                 title={canManage ? undefined : K.ownerApprove}
@@ -113,7 +112,7 @@ export const Review: React.FC<{
                 {K.approve}
               </Button>
               <Button
-                variant={ButtonVariant.TEXT}
+                variant="ghost"
                 type="button"
                 disabled={!canEdit}
                 onClick={() => void run(() => exclude({ id: botId, documentId: doc.id }).unwrap())}
@@ -152,7 +151,7 @@ const Freshness: React.FC<{ botId: string; canEdit: boolean }> = ({ botId, canEd
           <li key={doc.id}>
             <span>{doc.title}</span>
             <Button
-              variant={ButtonVariant.TEXT}
+              variant="ghost"
               type="button"
               disabled={!canEdit || state.isLoading}
               onClick={async () => {
@@ -195,25 +194,22 @@ const CopyFrom: React.FC<{ botId: string; canEdit: boolean }> = ({ botId, canEdi
   );
   return (
     <Group title={K.copyTitle} hint={K.copyHint} testId="knowledge-copy">
-      <label className="ally-field">
-        <span className="ally-sr-only">{K.copyPick}</span>
-        <select
-          className="ally-input"
+      <div className="ally-field">
+        <Select
+          label={K.copyPick}
+          showLabel={false}
           value={otherId}
           disabled={!canEdit}
-          onChange={e => setOtherId(e.target.value)}
-        >
-          <option value="">{K.copyPick}</option>
-          {others.map(b => (
-            <option key={b.id} value={b.id}>
-              {b.name}
-            </option>
-          ))}
-        </select>
-      </label>
+          options={[
+            { value: "", label: K.copyPick },
+            ...others.map(b => ({ value: b.id, label: b.name })),
+          ]}
+          onChange={setOtherId}
+        />
+      </div>
       <div>
         <Button
-          variant={ButtonVariant.SECONDARY}
+          variant="secondary"
           type="button"
           disabled={!canEdit || !otherId || state.isLoading}
           onClick={async () => {
@@ -255,7 +251,7 @@ const Pool: React.FC<{ botId: string; canEdit: boolean }> = ({ botId, canEdit })
           <li key={doc.id}>
             <span>{doc.title}</span>
             <Button
-              variant={ButtonVariant.TEXT}
+              variant="ghost"
               type="button"
               disabled={!canEdit}
               onClick={async () => {

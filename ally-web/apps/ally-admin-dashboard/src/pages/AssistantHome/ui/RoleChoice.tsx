@@ -1,6 +1,6 @@
 import React, { useId } from "react";
 
-import { Input } from "@components/input";
+import { Input } from "@components/v2";
 import { ChatbotMemberRole } from "@types";
 
 import { ROLE_ORDER } from "../access";
@@ -32,7 +32,7 @@ export const RoleChoice: React.FC<{
           <Input
             type="radio"
             name={name}
-            className="ally-role-choice__radio !h-4 !w-4"
+            className="ally-role-choice__radio"
             checked={value === role}
             onChange={() => onChange(role)}
           />

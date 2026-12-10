@@ -2,9 +2,7 @@ import React, { useMemo, useRef, useState } from "react";
 
 import { useGetAssistantHomeQuery, useGetBotImagesQuery, useTestChatbotMutation } from "@api";
 import { UsedChips, improveRequestFor } from "@components/assistant-copilot";
-import { Button } from "@components/button";
-import { ButtonVariant } from "@components/types";
-import { PhonePreview } from "@components/v2";
+import { Button, PhonePreview } from "@components/v2";
 import { en } from "@constants";
 import { ChatbotTestStreamUnavailable, useChatbotTestStream } from "@hooks/useChatbotTestStream";
 import type {
@@ -192,8 +190,7 @@ const WhyList: React.FC<{
         <UsedChips used={why.used} />
         {onImprove && !why.crisis && (
           <Button
-            variant={ButtonVariant.TEXT}
-            size="sm"
+            variant="ghost"
             type="button"
             onClick={() => onImprove(improveRequestFor(why.reply))}
           >
@@ -370,7 +367,7 @@ export const TryIt: React.FC<{
         <div className="ally-btn-row">
           {messages.length > 0 && (
             <Button
-              variant={ButtonVariant.TERTIARY}
+              variant="secondary"
               type="button"
               onClick={() => {
                 stream.cancel();
@@ -382,7 +379,7 @@ export const TryIt: React.FC<{
               {HOME.tryPanel.newChat}
             </Button>
           )}
-          <Button variant={ButtonVariant.TERTIARY} type="button" onClick={onClose}>
+          <Button variant="secondary" type="button" onClick={onClose}>
             {HOME.tryPanel.close}
           </Button>
         </div>
@@ -423,12 +420,7 @@ export const TryIt: React.FC<{
           <p className="ally-proof__text">
             <strong>{proof}</strong> {PROOF_COPY.more}
           </p>
-          <Button
-            variant={ButtonVariant.TEXT}
-            size="sm"
-            type="button"
-            onClick={() => setProof(null)}
-          >
+          <Button variant="ghost" type="button" onClick={() => setProof(null)}>
             {PROOF_COPY.dismiss}
           </Button>
         </div>

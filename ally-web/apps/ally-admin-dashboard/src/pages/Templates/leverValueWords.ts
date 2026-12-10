@@ -23,6 +23,23 @@ export const leverValueWords = (key: string, value: unknown): string | null => {
     ].filter((p): p is string => Boolean(p));
     return parts.length ? parts.join("; ") : null;
   }
+  if (key === "age_check" && isRecord(value) && typeof value.on === "boolean") {
+    if (!value.on) return V.ageOff;
+    return typeof value.minimumAge === "number" ? fillIn(V.ageOn, { n: value.minimumAge }) : null;
+  }
+  if (key === "risk_ladder" && (isRecord(value) || Array.isArray(value))) {
+    // A template may write it by level or as a list of rungs; a level not set keeps its
+    // default, and only the levels it sets are named.
+    const byLevel: Record<string, unknown> = Array.isArray(value)
+      ? Object.fromEntries(value.filter(isRecord).map(rung => [String(rung.level), rung.step]))
+      : value;
+    const rungs = Object.entries(byLevel)
+      .filter(
+        ([level, step]) => typeof step === "string" && V.riskLevels[level] && V.riskSteps[step],
+      )
+      .map(([level, step]) => `${V.riskLevels[level]}: ${V.riskSteps[step as string]}`);
+    return rungs.length ? rungs.join("; ") : V.riskDefault;
+  }
   if (key === "what_it_keeps" && isRecord(value)) {
     const parts: string[] = [];
     if (typeof value.remembersPeople === "boolean") {

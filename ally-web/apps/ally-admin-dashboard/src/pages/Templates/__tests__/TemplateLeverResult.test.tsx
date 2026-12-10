@@ -167,11 +167,34 @@ describe("leverValueWords", () => {
     expect(leverValueWords("start_notice", "  An AI answers here.  ")).toBe(
       "“An AI answers here.”",
     );
+    expect(leverValueWords("age_check", { on: true, minimumAge: 18 })).toBe("On, for 18 and over");
+    expect(leverValueWords("age_check", { on: false })).toBe("Off");
+    expect(
+      leverValueWords("risk_ladder", {
+        possible: "ask_first",
+        at_risk: "hand_over",
+        emergency: null,
+        safeguarding: null,
+      }),
+    ).toBe("A possible sign of risk: ask first; At risk: also hand over to a person");
+    expect(
+      leverValueWords("risk_ladder", [
+        { level: "safeguarding", step: "hand_over" },
+        { level: "emergency", step: "show_resources" },
+      ]),
+    ).toBe(
+      "A worry about a child: also hand over to a person; An emergency: show crisis resources",
+    );
+    expect(leverValueWords("risk_ladder", [])).toBe("Default for its safety pack");
+    expect(leverValueWords("risk_ladder", { possible: null, at_risk: null })).toBe(
+      "Default for its safety pack",
+    );
   });
 
   it("gives nothing for a value it can't read", () => {
     expect(leverValueWords("how_much_it_reads", "custom")).toBeNull();
     expect(leverValueWords("who_can_chat", {})).toBeNull();
     expect(leverValueWords("what_it_keeps", 3)).toBeNull();
+    expect(leverValueWords("age_check", { on: true })).toBeNull();
   });
 });

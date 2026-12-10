@@ -6,6 +6,7 @@
  * Tailwind.
  */
 
+:root,
 .ally-v2,
 .brand-surface {
   --ally-font-display: "Instrument Serif", Georgia, serif;
@@ -32,6 +33,7 @@
  * `.ally-v2` only: `.brand-surface` (visitor screens) keeps the Ally look, and because it matches
  * its own element it wins over this block when nested inside an admin preview.
  */
+:root,
 .ally-v2 {
   --ally-font-display: "IBM Plex Serif", serif;
   --ally-font-ui: "IBM Plex Serif", serif;
@@ -62,6 +64,11 @@
   --ally-info: #0043ce;
   --ally-info-bg: #edf5ff;
   --ally-danger: #da1e28;
+  --ally-on-danger: #ffffff;
+  --ally-scrim: rgba(20, 20, 19, 0.3);
+  --ally-radius-pill: 999px;
+}
+.ally-v2 {
   font-family: var(--ally-font-ui);
   color: var(--ally-ink);
   background: var(--ally-bg);
@@ -104,7 +111,12 @@
   --ally-good-bg: #e8eedd;
   --ally-warn: #8a3800;
   --ally-warn-bg: #fbebe0;
+  --ally-info: #4a4943;
+  --ally-info-bg: #f0eee6;
   --ally-danger: #b3261e;
+  --ally-on-danger: #ffffff;
+  --ally-scrim: rgba(20, 20, 19, 0.3);
+  --ally-radius-pill: 999px;
 }
 
 /*
@@ -136,10 +148,37 @@
   --ally-accent-soft: var(--brand-accent-soft);
   --ally-on-accent: var(--brand-on-accent);
   --ally-danger: #a33a1f;
+  --ally-on-danger: #ffffff;
+  --ally-scrim: rgba(20, 20, 19, 0.3);
+  --ally-radius-pill: 999px;
   font-family: var(--ally-font-ui);
   color: var(--brand-ink);
   background: var(--brand-bg);
   -webkit-font-smoothing: antialiased;
+}
+
+/*
+ * The Good Bots look worn by a visitor surface: `data-look="good-bots"`. The Design system tab draws
+ * the visitor page this way so it matches every other Good Bots screen. Same palette and type as
+ * `.ally-gb`, mapped onto the brand variables the visitor styles read. A real bot page does not set
+ * it: it wears its owner's brand.
+ */
+.brand-surface[data-look="good-bots"] {
+  --brand-accent: #a5522f;
+  --brand-on-accent: #ffffff;
+  --brand-bg: #faf9f5;
+  --brand-surface: #ffffff;
+  --brand-ink: #141413;
+  --brand-muted: #5f5e57;
+  --brand-line: #e3dacc;
+  --ally-font-display: "Newsreader", Georgia, serif;
+  --ally-font-ui: "Newsreader", Georgia, serif;
+  --ally-font-label: "Newsreader", Georgia, serif;
+  --ally-radius-xs: 0;
+  --ally-radius-sm: 0;
+  --ally-radius-md: 0;
+  --ally-radius-lg: 0;
+  --ally-radius-xl: 0;
 }
 
 .brand-surface[data-heading="modern"] {
@@ -284,36 +323,4 @@
     transition-duration: 1ms !important;
     scroll-behavior: auto !important;
   }
-}
-
-/*
- * The shared Button is Tailwind-styled in Carbon blue (`primary-500`). Inside the Good Bots theme
- * it draws in the clay accent instead, so a screen wearing `.ally-gb` has one accent colour.
- */
-.ally-v2.ally-gb .bg-primary-500:not(:disabled) {
-  background: var(--ally-accent);
-  color: var(--ally-on-accent);
-}
-.ally-v2.ally-gb .bg-primary-500:not(:disabled):hover {
-  background: color-mix(in srgb, var(--ally-accent) 88%, black);
-}
-.ally-v2.ally-gb .bg-primary-500:not(:disabled):active {
-  background: color-mix(in srgb, var(--ally-accent) 76%, black);
-}
-.ally-v2.ally-gb .border-primary-500 {
-  border-color: var(--ally-accent);
-}
-/* Text-only (tertiary) buttons: leave any button a screen already styles itself (a local `ally-` or BEM `__` class). */
-.ally-v2.ally-gb .text-primary-500:not([class*="ally-"]):not([class*="__"]) {
-  color: var(--ally-accent);
-}
-.ally-v2.ally-gb .border-primary-500.text-primary-500 {
-  color: var(--ally-accent);
-}
-.ally-v2.ally-gb .hover\:bg-primary-500:hover:not(:disabled) {
-  background: var(--ally-accent);
-  color: var(--ally-on-accent);
-}
-.ally-v2.ally-gb .focus-visible\:outline-primary-500:focus-visible {
-  outline-color: var(--ally-accent);
 }

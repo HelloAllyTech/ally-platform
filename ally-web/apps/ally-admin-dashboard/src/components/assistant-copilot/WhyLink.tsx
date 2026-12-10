@@ -1,8 +1,10 @@
 import React, { useId, useState } from "react";
 
-import { Button, InlineLoading } from "@ally-ui-mono/ui-shared";
 import { useLazyGetAssistantCopilotExplainQuery } from "@api";
+import { Button, Loading } from "@components/v2";
 import { en } from "@constants";
+
+import "./copilot.css";
 
 const S = en.assistantCopilot.why;
 
@@ -32,10 +34,9 @@ export const WhyLink: React.FC<WhyLinkProps> = ({ chatbotId, field, lever, topic
   };
 
   return (
-    <div className="mt-1">
+    <div className="ally-copilot__why">
       <Button
-        kind="ghost"
-        size="sm"
+        variant="ghost"
         aria-expanded={open}
         aria-controls={panelId}
         onClick={toggle}
@@ -44,16 +45,16 @@ export const WhyLink: React.FC<WhyLinkProps> = ({ chatbotId, field, lever, topic
         {open ? S.hide : S.show}
       </Button>
       {open && (
-        <div id={panelId} className="mt-1 rounded bg-layer-01 p-2 text-sm">
+        <div id={panelId} className="ally-copilot__why-body">
           {isFetching ? (
-            <InlineLoading description={S.loading} />
+            <Loading label={S.loading} />
           ) : isError ? (
             <p>{S.failed}</p>
           ) : data?.explain ? (
             <>
-              <p className="font-medium">{data.explain.title}</p>
-              <p className="mt-1">{data.explain.about}</p>
-              {data.explain.when && <p className="mt-1 text-typography-600">{data.explain.when}</p>}
+              <p className="ally-copilot__strong">{data.explain.title}</p>
+              <p>{data.explain.about}</p>
+              {data.explain.when && <p className="ally-copilot__muted">{data.explain.when}</p>}
             </>
           ) : (
             <p>{S.none}</p>
