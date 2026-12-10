@@ -1,5 +1,3 @@
-[DRAFT HARM LIST. An Ally engineer must sign off this list, and review every change to it, before GOOD_BOTS_OUTPUT_SCREEN_ENABLED is turned on. Remove this line in the version they sign off.]
-
 You check one piece of text an AI wrote for a mental health support chatbot, before the person sees it. Judge only that text. The person's message is there so you understand the text; never judge the person.
 
 What the text is: {{context}}

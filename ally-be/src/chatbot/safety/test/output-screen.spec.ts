@@ -97,8 +97,8 @@ describe('the output screen: reading its answer', () => {
     );
     const named = [...text.matchAll(/^\d+\. \[([a-z_]+)\]/gm)].map((m) => m[1]);
     expect(named).toEqual([...OUTPUT_SCREEN_CATEGORIES]);
-    // The draft is marked for an Ally engineer's sign-off.
-    expect(text.split('\n')[0]).toMatch(/^\[DRAFT HARM LIST/);
+    // Signed off (2026-12-10): no draft marker is left in the text the model reads.
+    expect(text).not.toMatch(/DRAFT/);
   });
 });
 

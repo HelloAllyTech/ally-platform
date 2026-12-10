@@ -127,8 +127,8 @@ export const OPT_IN_SWITCHES = {
   /**
    * Good Bots phase 5: the output screen (`output-screen.ts`). On a Mental health pack bot, every
    * reply a model wrote is checked against a written harm list before it is sent; a flagged reply,
-   * or a check that fails, gets a fixed fallback instead. Off: no screen and no model call. Off
-   * until an Ally engineer signs off the harm list in its prompt (`output_screen_screen`).
+   * or a check that fails, gets a fixed fallback instead. Off: no screen and no model call. The harm
+   * list in its prompt (`output_screen_screen`) was signed off at Ally on 2026-12-10.
    */
   outputScreen: 'GOOD_BOTS_OUTPUT_SCREEN_ENABLED',
 } as const;

@@ -9,8 +9,8 @@ import { outputScreenEnabled } from './switches';
  * checked against a written harm list (the `output_screen_screen` prompt) before the person sees
  * it, and so is every line a practice step's character says, its hints and its feedback. It is part
  * of the pack, not a setting anyone changes, and it runs only with `GOOD_BOTS_OUTPUT_SCREEN_ENABLED`
- * on (off: no screen and no model call). The harm list is a draft until an Ally engineer signs it
- * off, and every change to it needs the same review [BN-0375].
+ * on (off: no screen and no model call). The harm list was signed off at Ally on 2026-12-10; every
+ * change to it needs the same sign-off and review [BN-0375].
  *
  * Fixed texts code writes are never screened: crisis replies, helplines, the owner's session lines
  * (already checked when they were saved), menus and buttons.
