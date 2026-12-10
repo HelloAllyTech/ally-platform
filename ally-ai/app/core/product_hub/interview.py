@@ -411,7 +411,21 @@ EVIDENCE_RULES = {
         " does not go against a set of statements (such as what the strategy says the"
         " company won't do): if the idea goes against any of them, or might, it is"
         " never met; only when it plainly goes against none, quote the statement(s)"
-        " you checked it against and say in reason why none applies."
+        " you checked it against and say in reason why none applies. When the"
+        " strategy itself says no such statement has been decided yet, quote that"
+        " statement: with nothing decided, the idea goes against none, so it is"
+        " met. Never quote a researcher's summary in place of the statements."
+    ),
+    # Chunk 10q: the idea is its owner's answer. A check it already states is met
+    # from its words, as a card answer saying the same would be; no repeat card.
+    "answer": (
+        "quote a person's answer (kind=\"answer\"). The idea, in its owner's words, is"
+        " their answer: when it says what the check asks, even briefly or in passing,"
+        " the check is met, exactly as a card answer saying the same would meet it;"
+        " do not ask the owner to repeat themselves. The caution about opinions applies"
+        " to whether users need something, not to what the owner means (who it is for,"
+        " what hurts, the goal, what changes, what is in scope). A checkable source"
+        ' (kind="source") that states it plainly for this idea also meets it.'
     ),
     "answer_and_source": (
         'quote both a person\'s answer (kind="answer") and a checkable source'

@@ -12,6 +12,10 @@ import {
   readClassifier,
 } from '../front-door/front-door.rules';
 import { activityLine } from '../front-door/activity.rules';
+import { LlmHubClassifier } from '../front-door/hub-classifier';
+import { FRONT_DOOR_LIMITS } from '../front-door/front-door.constants';
+import { readFileSync } from 'fs';
+import { join } from 'path';
 import { HUB_EVENT_KINDS, cleanPayload } from '../front-door/hub-events';
 import { FrontDoorService } from '../front-door/front-door.service';
 import { HubAgentTools } from '../front-door/hub-agent-tools.service';
@@ -75,6 +79,73 @@ describe('front door rules', () => {
     );
     expect(readClassifier('not json').label).toBe('question');
     expect(readClassifier(null).label).toBe('question');
+    // Chunk 10q, Gemini: a fenced reply, or words around the JSON, still reads.
+    expect(
+      readClassifier('```json\n{"label":"idea","confidence":0.92}\n```').label,
+    ).toBe('idea');
+  });
+
+  // Chunk 10q: on 12-10 the owner's Skills Store idea was filed as a question. Gemini 3's thinking
+  // used up the 60-token cap, the reply held no JSON, and code took the safe side.
+  describe("the owner's Skills Store idea reads as an idea", () => {
+    const OWNER_IDEA =
+      'Its too complex to read skills from skill store. I need go to prompts and then search for the exact prompt, ask someone if this is the correct one and all. Would be great if we have views in each tabs for skills related to that component. For example all skills related to product hub are visible from product hub and the ones with access could edit those.';
+    const template = readFileSync(
+      join(__dirname, '../../prompts/product_hub/composer_intent.txt'),
+      'utf8',
+    );
+    const classifierWith = (
+      replies: { text: string; model: string; stopReason: string }[],
+    ) => {
+      const calls: { model: string; system: string; maxTokens: number }[] = [];
+      const completion = {
+        complete: async (req: {
+          model: string;
+          system: string;
+          maxTokens: number;
+        }) => {
+          calls.push(req);
+          return replies[calls.length - 1];
+        },
+      };
+      const prompts = { getPromptByCode: async () => template };
+      return {
+        calls,
+        classifier: new LlmHubClassifier(prompts as never, completion as never),
+      };
+    };
+
+    it('gives Gemini room to think, and the prompt says a pain plus "would be great if" is an idea', async () => {
+      const { calls, classifier } = classifierWith([
+        {
+          text: '{"label":"idea","confidence":0.93}',
+          model: 'gemini-3-flash-preview',
+          stopReason: 'stop',
+        },
+      ]);
+      const out = await classifier.classify('composer_intent', OWNER_IDEA);
+      expect(out).toMatchObject({ label: 'idea', modelLabel: 'idea' });
+      expect(calls[0].system).toContain(OWNER_IDEA);
+      expect(calls[0].system).toMatch(/would be great if/);
+      expect(calls[0].maxTokens).toBe(FRONT_DOOR_LIMITS.CLASSIFY_MAX_TOKENS);
+      expect(FRONT_DOOR_LIMITS.CLASSIFY_MAX_TOKENS).toBeGreaterThanOrEqual(
+        1024,
+      );
+    });
+
+    it('a reply cut short goes to the backup model, not to "question"', async () => {
+      const { calls, classifier } = classifierWith([
+        { text: '', model: 'gemini-3-flash-preview', stopReason: 'max_tokens' },
+        {
+          text: '```json\n{"label":"idea","confidence":0.9}\n```',
+          model: 'gemini-2.5-flash',
+          stopReason: 'stop',
+        },
+      ]);
+      const out = await classifier.classify('composer_intent', OWNER_IDEA);
+      expect(calls).toHaveLength(2);
+      expect(out).toMatchObject({ label: 'idea', model: 'gemini-2.5-flash' });
+    });
   });
 
   it('finds OPP codes however they are written', () => {

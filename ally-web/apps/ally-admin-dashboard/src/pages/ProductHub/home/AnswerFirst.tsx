@@ -425,6 +425,27 @@ export const CardBody: React.FC<{
               onChange={e => onDraft({ ...draft, own: e.target.value })}
               className="w-full border border-solid border-primary-500 bg-white p-2 font-[inherit] text-[15px] leading-normal"
             />
+            {/* Board: Confirm card, after Correct it. Other answers from the same option set. */}
+            {(card.options?.length ?? 0) > 0 && (
+              <div
+                className="flex flex-wrap items-center gap-1.5 text-xs text-typography-700"
+                data-testid="quick-fixes"
+              >
+                <span>{a.quickFixes}</span>
+                {card.options.map(o => (
+                  <button
+                    key={o.label}
+                    type="button"
+                    className="cursor-pointer border border-solid border-[#c6c6c6] bg-[#f4f4f4] px-2 py-0.5 text-xs text-typography-900 hover:border-primary-500"
+                    aria-pressed={draft.own === o.label}
+                    title={o.description}
+                    onClick={() => onDraft({ ...draft, own: o.label })}
+                  >
+                    {o.label}
+                  </button>
+                ))}
+              </div>
+            )}
           </>
         ) : (
           <div className="border-0 border-l-4 border-solid border-primary-500 bg-white px-3.5 py-2.5 text-[15px] leading-normal text-typography-900">

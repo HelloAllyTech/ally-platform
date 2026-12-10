@@ -1234,7 +1234,8 @@ export class InterviewService {
       prompts.questions,
       QUESTIONS_SCHEMA.name,
       QUESTIONS_SCHEMA.schema,
-      4000,
+      // Chunk 10q: Gemini 3's thinking counts in the cap; 4000 cut a fast pass's cards off (12-10).
+      8000,
     );
     const researcher = await this.role(
       spec.researcherTaskId,
@@ -1248,7 +1249,7 @@ export class InterviewService {
       PRODUCT_HUB_GRADE_PIECE.code,
       GRADE_SCHEMA.name,
       GRADE_SCHEMA.schema,
-      4000,
+      8000,
     );
     const writerProvider = providerForModel(questions.model);
     // Chunk 10q, Google models only (owner, 12-10): the critic stays on Gemini, independent of

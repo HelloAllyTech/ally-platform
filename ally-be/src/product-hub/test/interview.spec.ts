@@ -1814,6 +1814,14 @@ describe('Opportunity case interview (chunk 06)', () => {
             roles: [{ name: 'Counselor', people: 10 }],
             orgTypes: [{ name: 'Crisis line', targetOrgs: 4 }],
           })),
+          promptEdits: jest.fn(async () => ({
+            days: 90,
+            areas: [
+              { area: 'Helpline', prompts: 4, edits: 9, editors: 2 },
+              { area: 'Product Hub', prompts: 14, edits: 0, editors: 0 },
+            ],
+            roles: [{ role: 'Platform admin', editors: 2 }],
+          })),
           strategyOverview: jest.fn(async () => ({
             ok: true,
             summary: '',
@@ -1828,6 +1836,38 @@ describe('Opportunity case interview (chunk 06)', () => {
         } as never,
       );
       tools.onModuleInit();
+    });
+
+    it('reads Skills Store edits as counts by area and role, a source findings can cite', async () => {
+      await make().start(ME, IDEA);
+      const runId = lastRun().id;
+      const out = (await call('hub_skills_store_edits', {}, runId)) as {
+        items: { title: string; text: string; sourceRef: string }[];
+      };
+      expect(out.items[0]).toMatchObject({
+        title: 'Skills Store edits, last 90 days',
+        sourceRef: 'analytics:prompt-edits last 90 days',
+      });
+      expect(out.items[0].text).toContain(
+        'Helpline: 9 edits to 4 prompts by 2 people',
+      );
+      expect(out.items[1].text).toContain('Platform admin (2)');
+      const recorded = await call(
+        'hub_record_research',
+        {
+          findings: [
+            {
+              criterionKey: 'who_it_affects',
+              text: 'Prompt editors hold the Platform admin role.',
+              sourceLabel: 'Skills Store editors by role',
+              outcome: 'answered',
+              confidence: 0.9,
+            },
+          ],
+        },
+        runId,
+      );
+      expect(recorded.dropped).toBe(0);
     });
 
     it('names Gemini on every role, and keeps the critic on another Gemini model', async () => {

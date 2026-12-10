@@ -18,6 +18,7 @@ import {
   HUB_STRATEGY_CONFLICT_TOOL,
   HUB_SOURCE_TOOLS,
   HUB_CATALOG_TOOL,
+  HUB_PROMPT_EDITS_TOOL,
   HUB_STRATEGY_OVERVIEW_TOOL,
   HUB_STRATEGY_READ_TOOL,
   HUB_WEB_RESULTS_TOOL,
@@ -39,6 +40,7 @@ import {
   evidencePlanKeys,
   evidencePlanAsked,
   askedEnough,
+  awaitingGrade,
   passedOut,
   sourceHits,
   setAside,
@@ -249,6 +251,16 @@ export const HUB_ANSWER_FIRST_TOOL_DEFS = [
       "Names only: Ally's roles (with how many people hold each) and the kinds of organisation Ally serves (with how many target organisations are of each). No people, no organisation names. Use it to propose who an idea affects.",
     input_schema: { type: 'object', properties: {}, required: [] },
   },
+  {
+    name: HUB_PROMPT_EDITS_TOOL,
+    description:
+      "Counts only, no people: the Skills Store's prompts and the edits people made to them in the last N days (default 90), per product area, and how many editors hold each role. Use it for ideas about prompts or skills: who edits them, how often, which areas.",
+    input_schema: {
+      type: 'object',
+      properties: { days: { type: 'number' } },
+      required: [],
+    },
+  },
 ] as const;
 
 const text = (v: unknown, max = 500): string =>
@@ -349,6 +361,14 @@ export class InterviewGatewayTools implements OnModuleInit {
         name: HUB_CATALOG_TOOL,
         kind: 'read',
         run: (_i, c) => this.looked(c, () => this.catalog(c)),
+      },
+      {
+        name: HUB_PROMPT_EDITS_TOOL,
+        kind: 'read',
+        run: (i, c) =>
+          this.looked(c, () =>
+            this.promptEdits(c, typeof i.days === 'number' ? i.days : 90),
+          ),
       },
       // Chunk 10o: each source answers through the service that already defines it.
       ...HUB_SOURCE_TOOLS.map(
@@ -655,6 +675,15 @@ export class InterviewGatewayTools implements OnModuleInit {
        */
       askedEnough: [
         ...new Set([
+          // Chunk 10q: answered since the last grade; a grade reads the answer first.
+          ...awaitingGrade(
+            m.questions,
+            gaps,
+            this.store.lastGradedAt
+              ? await this.store.lastGradedAt(idea.id, piece.id)
+              : undefined,
+            piece.id,
+          ),
           // A check whose evidence-plan card is still due is asked it, asks used up or not.
           ...askedEnough(m.questions, gaps, m.since).filter(
             (k) => !planDue.includes(k),
@@ -762,7 +791,10 @@ export class InterviewGatewayTools implements OnModuleInit {
       this.logger.info(
         `[PRODUCT_HUB_INTERVIEW] research dropped run=${run.id} n=${dropped} ` +
           droppedReasons
-            .map((d) => `${d.criterionKey || '?'}:${d.reason}`)
+            .map(
+              (d) =>
+                `${d.criterionKey || '?'}:${d.reason}:${(d.sourceLabel || '').slice(0, 60)}`,
+            )
             .join(','),
       );
     }
@@ -856,6 +888,14 @@ export class InterviewGatewayTools implements OnModuleInit {
       m.sources,
       { verdicts, model },
     );
+    // Chunk 10q: when this piece was last graded (answers after it wait for the next grade).
+    await this.store
+      .appendToolCall(run.id, {
+        tool: 'graded',
+        pieceId: piece.id,
+        at: new Date().toISOString(),
+      })
+      .catch(() => undefined);
     // Strategy fit: an "outside the bets" answer goes to the product owner now, so this run's
     // questions step already treats the check as held.
     if (agent === 'strategy' && this.bets) {
@@ -949,6 +989,21 @@ export class InterviewGatewayTools implements OnModuleInit {
       .filter((c) => c.required && c.verdict !== 'met')
       .map((c) => c.key)
       .filter((k) => !out.includes(k));
+    // Chunk 10q: a settled check is never asked (not a gap), nor one answered since the last grade.
+    const awaiting = awaitingGrade(
+      m.questions,
+      gaps,
+      this.store.lastGradedAt
+        ? await this.store.lastGradedAt(idea.id, piece.id)
+        : undefined,
+      piece.id,
+    );
+    const askable = wantKeys.filter((k) => gaps.includes(k));
+    if (askable.length && askable.every((k) => awaiting.includes(k))) {
+      throw new AgentGatewayRefusal('awaiting_grade', {
+        detail: `Answered since the last grade: ${askable.join(', ')}.`,
+      });
+    }
     // A confirm card may serve a check research answered or a linked twin's earlier answer.
     const planned = af.plan.find(
       (s) => s.decision === 'confirm' && wantKeys.includes(s.key),
@@ -1082,6 +1137,41 @@ export class InterviewGatewayTools implements OnModuleInit {
             .map((o) => `${o.name} (${o.targetOrgs})`)
             .join(', '),
           sourceRef: 'catalog:org_types',
+        },
+      ],
+    };
+  }
+
+  /** Chunk 10q: the Skills Store's edits, counts only (see HUB_PROMPT_EDITS_TOOL). */
+  private async promptEdits(ctx: AgentGatewayCallContext, days: number) {
+    await this.scope(ctx);
+    if (!this.reads) throw new AgentGatewayRefusal('source_unavailable');
+    const out = await this.reads.promptEdits(days);
+    const active = out.areas.filter((a) => a.edits > 0);
+    return {
+      ok: true,
+      ...out,
+      items: [
+        {
+          title: `Skills Store edits, last ${out.days} days`,
+          text:
+            (active.length
+              ? active
+                  .map(
+                    (a) =>
+                      `${a.area}: ${a.edits} edits to ${a.prompts} prompts by ${a.editors} people`,
+                  )
+                  .join('; ')
+              : 'No prompt was edited by a person') +
+            `. Prompts per area: ${out.areas.map((a) => `${a.area} ${a.prompts}`).join(', ')}.`,
+          sourceRef: `analytics:prompt-edits last ${out.days} days`,
+        },
+        {
+          title: 'Skills Store editors by role',
+          text: out.roles.length
+            ? `Prompt editors in the last ${out.days} days hold these roles: ${out.roles.map((r) => `${r.role} (${r.editors})`).join(', ')}.`
+            : `No person edited a prompt in the last ${out.days} days.`,
+          sourceRef: `analytics:prompt-editors last ${out.days} days`,
         },
       ],
     };

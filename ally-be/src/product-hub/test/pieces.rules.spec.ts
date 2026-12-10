@@ -107,6 +107,23 @@ describe('Product Hub piece rules (chunk 05)', () => {
         ]).verdict,
       ).toBe('missing');
     });
+
+    it("chunk 10q: an answer check is met by Ally's own source, never by the web alone", () => {
+      const c = rule({ evidenceRule: 'answer' });
+      expect(
+        criterionVerdict(c, [
+          ev({
+            kind: 'source',
+            sourceRef: 'analytics:prompt-editors last 90 days',
+          }),
+        ]).verdict,
+      ).toBe('met');
+      expect(
+        criterionVerdict(c, [
+          ev({ kind: 'source', sourceRef: 'web:https://example.com/a' }),
+        ]).verdict,
+      ).toBe('partly_met');
+    });
   });
 
   describe('the lock rule', () => {

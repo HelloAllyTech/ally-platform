@@ -12,6 +12,7 @@ from app.core.agent_parts.critic import independent_model
 from app.core.product_hub.interview import (
     ask_node,
     drafter_message,
+    grader_inputs,
     plan_log,
     research_keys,
 )
@@ -111,6 +112,25 @@ def test_the_critic_is_independent_by_model_on_one_provider():
     out = independent_model(critic, drafter)
     assert out.model == "gemini-2.5-flash" and out.backup_model is None
     assert independent_model(role("gemini-3-flash-preview"), drafter) is None
+
+
+def test_the_idea_is_its_owners_answer_for_an_answer_check():
+    # The 12-10 e2e asked the owner to repeat what their idea already said.
+    c = {
+        "criteria": [
+            {
+                "key": "pain_or_gain",
+                "label": "Names a real pain",
+                "check": "A hurt to remove.",
+                "evidenceRule": "answer",
+            }
+        ],
+        "sources": [{"id": "idea:1", "kind": "answer", "text": "It's too hard."}],
+    }
+    rubric = grader_inputs(c, ["pain_or_gain"])["rubric"]
+    assert "(evidence: answer)" not in rubric
+    assert "The idea, in its owner's words, is their answer" in rubric
+    assert "do not ask the owner to repeat themselves" in rubric
 
 
 def test_the_critic_survives_sharing_the_drafters_backup():

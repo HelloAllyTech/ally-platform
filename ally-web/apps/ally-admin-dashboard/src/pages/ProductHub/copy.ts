@@ -951,6 +951,7 @@ export const answerFirstCopy = {
     ms < 60_000 ? `${Math.max(0, Math.round(ms / 1000))} s` : `${Math.round(ms / 60_000)} min`,
   changeTypeArea: "Type and area",
   answered: "Answered:",
+  quickFixes: "Quick fixes",
   seeChecks: "See \u203a",
   seeLess: "Hide checks",
 };

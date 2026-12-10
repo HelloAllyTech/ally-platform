@@ -291,9 +291,10 @@ export const planLog = (plan: SettleStep[]): string =>
     .join(',');
 
 /**
- * The threshold on grading: a `met` verdict on a check whose rule needs a source, resting only on
- * research findings below the settle bar, is graded partly met instead. Returns the criteria to
- * downgrade. A verdict quoting a person's answer or a non-research source is left alone.
+ * The threshold on grading: a `met` verdict resting only on research findings below the settle
+ * bar is graded partly met instead, whatever the check's rule (an `answer` check met by research
+ * alone is research settling it, so the same bar holds). Returns the criteria to downgrade. A
+ * verdict quoting a person's answer, the idea's words or a non-research source is left alone.
  */
 export function belowSettleBar(input: {
   verdicts: {
@@ -307,8 +308,7 @@ export function belowSettleBar(input: {
   const out: string[] = [];
   for (const v of input.verdicts) {
     if (v.verdict !== 'met') continue;
-    const rule = input.rules[v.criterion];
-    if (rule !== 'source' && rule !== 'two_sources') continue;
+    if (!(v.criterion in input.rules)) continue;
     const ids = v.evidence.map((e) => e.source);
     if (!ids.length || !ids.every((id) => id.startsWith('research:'))) continue;
     const confs = ids.map((id) => {
@@ -432,8 +432,94 @@ export interface OptionCatalog {
   bets: { text: string; decided: boolean }[];
 }
 
-/** "None: outside the bets" (names_bet then needs the product owner's OK, as today). */
-export const OUTSIDE_BETS_OPTION = 'None: outside the bets';
+/** "Outside the current bets" (names_bet then needs the product owner's OK, as today). */
+export const OUTSIDE_BETS_OPTION = 'Outside the current bets';
+
+/**
+ * Chunk 10q: a bet fits an idea clearly when they share at least BET_FIT_MIN_WORDS content words
+ * (words a strategy sentence uses whatever it is about don't count). Measured on the local
+ * strategy: the owner's Skills Store idea shares none with any bet; an idea about actors breaking
+ * character shares 5 with the actor-realism bet, an enterprise-trial idea 6 with the trial bet.
+ */
+export const BET_FIT_MIN_WORDS = 2;
+const BET_STOP_WORDS = new Set([
+  'this',
+  'that',
+  'these',
+  'those',
+  'their',
+  'there',
+  'they',
+  'them',
+  'with',
+  'from',
+  'will',
+  'have',
+  'which',
+  'into',
+  'over',
+  'until',
+  'than',
+  'then',
+  'when',
+  'what',
+  'would',
+  'could',
+  'should',
+  'each',
+  'some',
+  'more',
+  'most',
+  'also',
+  'only',
+  'very',
+  'product',
+  'products',
+  'focus',
+  'focusing',
+  'effort',
+  'prioritise',
+  'priority',
+  'quarter',
+  'commit',
+  'offering',
+  'ally',
+  'users',
+  'user',
+  'make',
+  'better',
+  'great',
+  'need',
+  'needs',
+]);
+const fitWords = (t: string): Set<string> =>
+  new Set(
+    String(t ?? '')
+      .toLowerCase()
+      .replace(/[^a-z0-9 ]+/g, ' ')
+      .split(/\s+/)
+      .filter((w) => w.length > 3 && !BET_STOP_WORDS.has(w))
+      .map((w) => (w.length > 4 && w.endsWith('s') ? w.slice(0, -1) : w)),
+  );
+
+/** How many content words a bet shares with the idea's words. */
+export function betFit(bet: string, ideaWords: string): number {
+  const idea = fitWords(ideaWords);
+  return [...fitWords(bet)].filter((w) => idea.has(w)).length;
+}
+
+/** Bet checks on this card while no bet in the strategy fits the idea clearly. */
+export function noBetFits(
+  keys: string[],
+  catalog: OptionCatalog,
+  ideaWords: string,
+): boolean {
+  return (
+    keys.some((k) => CHECK_OPTION_KINDS[k] === 'bets') &&
+    catalog.bets.length > 0 &&
+    !catalog.bets.some((b) => betFit(b.text, ideaWords) >= BET_FIT_MIN_WORDS)
+  );
+}
 
 /**
  * The system's options for a check the drafter gave none for (user groups from the roles and
@@ -469,31 +555,47 @@ export function systemOptions(
   }
   if (kind === 'bets') {
     const bets = [...catalog.bets]
-      .sort((a, b) => Number(b.decided) - Number(a.decided))
+      .map((b) => ({ ...b, fit: betFit(b.text, ideaWords) }))
+      .sort((a, b) => b.fit - a.fit || Number(b.decided) - Number(a.decided))
       .map((b) => ({
         label: b.text.slice(0, ANSWER_FIRST.OPTION_LABEL_MAX),
         description: b.decided ? 'Decided bet' : 'Working bet',
         sources: ['Strategy page'],
+        fit: b.fit,
       }));
-    const top = rankByWords(bets, ideaWords).slice(
-      0,
-      ANSWER_FIRST.OPTIONS_MAX - 1,
-    );
+    const top = bets.slice(0, ANSWER_FIRST.OPTIONS_MAX - 1);
     if (!top.length) return { options: [], multi: false };
-    return {
-      options: recommendOne(
-        [
-          ...top,
-          {
-            label: OUTSIDE_BETS_OPTION,
-            description: "Needs a product owner's OK",
-            sources: ['Strategy page'],
-          },
-        ],
-        ideaWords,
-      ),
-      multi: false,
-    };
+    // Recommend a bet only when it clearly fits; otherwise "Outside the current bets", saying why.
+    const best = top[0];
+    const fits = best.fit >= BET_FIT_MIN_WORDS;
+    const options: HubOption[] = [
+      ...top.map((b, i): HubOption => {
+        const o = {
+          label: b.label,
+          description: b.description,
+          sources: b.sources,
+        };
+        return fits && i === 0
+          ? {
+              ...o,
+              recommended: true,
+              reason: 'It names what your idea is about.',
+            }
+          : o;
+      }),
+      {
+        label: OUTSIDE_BETS_OPTION,
+        description: "Needs a product owner's OK",
+        sources: ['Strategy page'],
+        ...(fits
+          ? {}
+          : {
+              recommended: true,
+              reason: `No current bet is about what this idea changes; the nearest is "${best.label.slice(0, 80)}".`,
+            }),
+      },
+    ];
+    return { options: recommendOne(options, ideaWords), multi: false };
   }
   return { options: [], multi: false };
 }
@@ -556,6 +658,31 @@ export function shapeCard(input: {
       },
     };
   }
+  // Chunk 10q: a bet nothing in the strategy clearly fits is never proposed as "I think it serves
+  // <bet>": the card lists the bets with "Outside the current bets" recommended.
+  const betsUnclear = noBetFits(
+    checked.criterionKeys,
+    input.catalog,
+    input.ideaWords,
+  );
+  if (betsUnclear) {
+    for (const key of checked.criterionKeys) {
+      const sys = systemOptions(key, input.catalog, input.ideaWords);
+      if (sys.options.length >= ANSWER_FIRST.OPTIONS_MIN) {
+        return {
+          ok: true,
+          card: {
+            format: HUB_PICK_ONE,
+            options: sys.options,
+            multi: false,
+            noOptionsReason: null,
+            researchNote: null,
+            sources: [],
+          },
+        };
+      }
+    }
+  }
   if (checked.confirms) {
     const step = input.plan.find(
       (s) => s.decision === 'confirm' && checked.criterionKeys.includes(s.key),
@@ -571,7 +698,7 @@ export function shapeCard(input: {
       ok: true,
       card: {
         format: HUB_CONFIRM_FORMAT,
-        options: [],
+        options: quickFixes(raw, checked.criterionKeys, statement, input),
         multi: false,
         noOptionsReason: null,
         researchNote: statement,
@@ -624,6 +751,35 @@ export function shapeCard(input: {
       sources: [],
     },
   };
+}
+
+/**
+ * Chunk 10q, "Quick fixes" (board: Confirm card, after Correct it): up to QUICK_FIXES other
+ * answers for a confirm card, from the same option set a question on the check would offer (the
+ * drafter's options, else the system's). None is recommended: the statement is the proposal.
+ */
+export const QUICK_FIXES = 3;
+function quickFixes(
+  raw: Record<string, unknown>,
+  keys: string[],
+  statement: string,
+  input: { catalog: OptionCatalog; ideaWords: string },
+): HubOption[] {
+  let pool = cleanOptions(raw.options, input.ideaWords);
+  if (!pool.length) {
+    for (const key of keys) {
+      pool = systemOptions(key, input.catalog, input.ideaWords).options;
+      if (pool.length) break;
+    }
+  }
+  const said = statement.toLowerCase();
+  return pool
+    .filter((o) => o.label && !said.includes(o.label.toLowerCase()))
+    .slice(0, QUICK_FIXES)
+    .map((o) => ({
+      label: o.label,
+      ...(o.description ? { description: o.description } : {}),
+    }));
 }
 
 /**

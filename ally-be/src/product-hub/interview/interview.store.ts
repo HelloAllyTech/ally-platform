@@ -161,6 +161,8 @@ export interface InterviewStorePort {
   appendToolCall(runId: string, call: Record<string, unknown>): Promise<void>;
   /** The sources the run's lookups returned (rows the read tools wrote as `seen`). */
   seenSources(runId: string): Promise<SeenHit[]>;
+  /** Chunk 10q: when the piece was last graded, from the runs' `graded` marks; null if never. */
+  lastGradedAt?(ideaId: string, pieceId: string): Promise<Date | null>;
   /** Null when the insert lost a race (the batch rules live in the gateway, chunk 10q). */
   insertQuestion(row: NewQuestion): Promise<string | null>;
   /** Only an `asked` card can be answered; false otherwise. */
@@ -418,6 +420,16 @@ export class InterviewStore implements InterviewStorePort {
       `UPDATE "product_hub_interview_runs" SET "toolCalls" = "toolCalls" || $2::jsonb WHERE "id" = $1`,
       [runId, JSON.stringify([call])],
     );
+  }
+
+  async lastGradedAt(ideaId: string, pieceId: string): Promise<Date | null> {
+    const [row]: { at: Date | null }[] = await this.db.query(
+      `SELECT max((c->>'at')::timestamptz) AS at
+         FROM "product_hub_interview_runs" r, jsonb_array_elements(r."toolCalls") c
+        WHERE r."ideaId" = $1 AND c->>'tool' = 'graded' AND c->>'pieceId' = $2`,
+      [ideaId, pieceId],
+    );
+    return row?.at ? new Date(row.at) : null;
   }
 
   async seenSources(runId: string): Promise<SeenHit[]> {

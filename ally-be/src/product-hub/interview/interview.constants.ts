@@ -94,6 +94,11 @@ export const HUB_WEB_RESULTS_TOOL = 'hub_record_web_results';
  */
 export const HUB_STRATEGY_OVERVIEW_TOOL = 'hub_strategy_overview';
 export const HUB_CATALOG_TOOL = 'hub_ally_catalog';
+/**
+ * Chunk 10q: the Skills Store's edits by product area and by role, counts only (no people). For
+ * ideas about prompts: who edits them, how often, and how many each area has.
+ */
+export const HUB_PROMPT_EDITS_TOOL = 'hub_skills_store_edits';
 
 export const HUB_READ_TOOLS = [
   'hub_interview_context',
@@ -103,6 +108,7 @@ export const HUB_READ_TOOLS = [
   ...HUB_SOURCE_TOOLS,
   HUB_STRATEGY_OVERVIEW_TOOL,
   HUB_CATALOG_TOOL,
+  HUB_PROMPT_EDITS_TOOL,
 ] as const;
 export const HUB_WRITE_TOOLS = [
   HUB_WEB_RESULTS_TOOL,
@@ -120,6 +126,7 @@ export const HUB_RESEARCH_TOOLS = [
   ...HUB_SOURCE_TOOLS,
   HUB_STRATEGY_OVERVIEW_TOOL,
   HUB_CATALOG_TOOL,
+  HUB_PROMPT_EDITS_TOOL,
 ] as const;
 
 export const INTERVIEW_TASK_IDS = {

@@ -14,6 +14,11 @@ import {
   type RailPiece,
 } from '../interview/answer-first.rules';
 import type { ResearchFinding } from '../interview/interview.rules';
+import {
+  awaitingGrade,
+  cleanFindings,
+  sourceHits,
+} from '../interview/interview.rules';
 
 /** Chunk 10q's pure rules: settle first, propose answers, ask once, ask in rounds, measure. */
 describe('answer first, ask least (chunk 10q rules)', () => {
@@ -83,7 +88,7 @@ describe('answer first, ask least (chunk 10q rules)', () => {
       });
     });
 
-    it('holds a met verdict resting only on research below the settle bar', () => {
+    it('holds a met verdict resting only on research below the settle bar, whatever the rule', () => {
       const research = [f('src', 0.7, 'answered'), f('two', 0.95, 'answered')];
       const met = (criterion: string, source: string) => ({
         criterion,
@@ -106,7 +111,24 @@ describe('answer first, ask least (chunk 10q rules)', () => {
           },
           research,
         }),
-      ).toEqual(['src']);
+      ).toEqual(['src', 'ans']);
+    });
+
+    it('lets research a checkable source backs settle an answer check with no card', () => {
+      const research = [f('who', 0.85, 'answered')];
+      expect(
+        belowSettleBar({
+          verdicts: [
+            {
+              criterion: 'who',
+              verdict: 'met',
+              evidence: [{ source: 'research:r:who:0.85' }],
+            },
+          ],
+          rules: { who: 'answer' },
+          research,
+        }),
+      ).toEqual([]);
     });
   });
 
@@ -288,7 +310,7 @@ describe('answer first, ask least (chunk 10q rules)', () => {
             { text: 'Make prompt authoring fast', decided: true },
           ],
         },
-        'Finding a prompt in the Skills Store is slow',
+        'Prompt authoring in the Skills Store is slow',
       );
       expect(out.multi).toBe(false);
       expect(out.options.map((o) => o.label)).toEqual([
@@ -301,6 +323,112 @@ describe('answer first, ask least (chunk 10q rules)', () => {
         systemOptions('pain_or_gain', { roles: [], orgTypes: [], bets: [] }, '')
           .options,
       ).toEqual([]);
+    });
+
+    // The 12-10 e2e proposed roleplay goals for the owner's Skills Store idea.
+    const LOCAL_BETS = [
+      {
+        text: 'We commit to offering guided first-week support for enterprise trials.',
+        decided: true,
+      },
+      {
+        text: 'We will pause expanding voice language coverage and focus engineering effort on stabilising a small set of core languages and their TTS reliability until core experience is stable.',
+        decided: false,
+      },
+      {
+        text: "This quarter we will prioritise actor realism (dialog behaviour) over broad TTS feature expansion, focusing product effort on reducing actor 'breaks character' failures.",
+        decided: false,
+      },
+    ];
+    const SKILLS_IDEA =
+      'Its too complex to read skills from skill store. I need go to prompts and then search for the exact prompt, ask someone if this is the correct one and all. Would be great if we have views in each tabs for skills related to that component. For example all skills related to product hub are visible from product hub and the ones with access could edit those.';
+
+    it('recommends "Outside the current bets", with the reason, when no bet clearly fits', () => {
+      const catalog = { roles: [], orgTypes: [], bets: LOCAL_BETS };
+      const out = systemOptions('strategic_fit', catalog, SKILLS_IDEA);
+      const pick = out.options.filter((o) => o.recommended);
+      expect(pick).toHaveLength(1);
+      expect(pick[0].label).toBe(OUTSIDE_BETS_OPTION);
+      expect(pick[0].reason).toMatch(
+        /No current bet is about what this idea changes/,
+      );
+      // A bet that clearly fits is still recommended.
+      const actor = systemOptions(
+        'strategic_fit',
+        catalog,
+        'Roleplay actors break character too often; the dialog behaviour drifts.',
+      );
+      expect(actor.options.find((o) => o.recommended)?.label).toMatch(
+        /actor realism/,
+      );
+    });
+
+    it('gives a confirm card up to 3 quick fixes from the same option set, none recommended', () => {
+      const confirmOn = (key: string, options?: unknown) =>
+        shapeCard({
+          raw: { confirms: true, ...(options ? { options } : {}) },
+          checked: {
+            criterionKeys: [key],
+            confirms: true,
+            format: 'confirm',
+            researchNote: 'Platform admins.',
+          },
+          plan: [],
+          catalog: {
+            roles: [
+              'Platform admin',
+              'Admin',
+              'Trainer',
+              'Learner',
+              'Counsellor',
+            ],
+            orgTypes: [],
+            bets: [],
+          },
+          ideaWords: 'Admins search the Skills Store for prompts',
+        });
+      const drafted = confirmOn('success_signal', [
+        { label: 'Target: under 2 min', recommended: true, reason: 'x' },
+        { label: 'Count "asked someone" instead' },
+        { label: 'Measure per product area' },
+        { label: 'A fourth' },
+      ]);
+      expect(drafted.ok && drafted.card.format).toBe('confirm');
+      expect(drafted.ok && drafted.card.options).toEqual([
+        { label: 'Target: under 2 min' },
+        { label: 'Count "asked someone" instead' },
+        { label: 'Measure per product area' },
+      ]);
+      // No drafted options: the system's list for the check, minus what the statement says.
+      const sys = confirmOn('who_it_affects');
+      const labels = sys.ok ? sys.card.options.map((o) => o.label) : [];
+      expect(labels).toHaveLength(3);
+      expect(labels).not.toContain('Platform admin');
+      expect(sys.ok && sys.card.options.some((o) => o.recommended)).toBe(false);
+    });
+
+    it('never confirms a bet that does not fit: the card lists the bets instead', () => {
+      const shaped = shapeCard({
+        raw: {
+          confirms: true,
+          researchNote:
+            "Efficiency in prompt management supports 'Roleplay Actor Realism'.",
+        },
+        checked: {
+          criterionKeys: ['strategic_fit'],
+          confirms: true,
+          format: 'confirm',
+          researchNote:
+            "Efficiency in prompt management supports 'Roleplay Actor Realism'.",
+        },
+        plan: [],
+        catalog: { roles: [], orgTypes: [], bets: LOCAL_BETS },
+        ideaWords: SKILLS_IDEA,
+      });
+      expect(shaped.ok && shaped.card.format).toBe('pick_one');
+      expect(
+        shaped.ok && shaped.card.options.find((o) => o.recommended)?.label,
+      ).toBe(OUTSIDE_BETS_OPTION);
     });
 
     it('shapes a confirm card from the plan, refuses a bare question, keeps a reasoned open one', () => {
@@ -474,6 +602,109 @@ describe('answer first, ask least (chunk 10q rules)', () => {
           sourceLabel: 'Bug',
         }),
       ).toBe('Bug reports');
+    });
+  });
+
+  describe('answered checks wait for a grade', () => {
+    const answered = (key: string, at: string, piece = 'p1') => ({
+      id: key,
+      criterionKeys: [key],
+      text: `About ${key}?`,
+      status: 'answered' as const,
+      answer: 'Yes',
+      createdAt: new Date('2026-12-10T09:00:00Z'),
+      answeredAt: new Date(at),
+      ideaPieceId: piece,
+    });
+    const qs = [
+      answered('pain', '2026-12-10T09:05:00Z'),
+      answered('why', '2026-12-10T09:20:00Z'),
+      answered('other', '2026-12-10T09:20:00Z', 'p2'),
+    ];
+    const gaps = ['pain', 'why', 'other', 'never_asked'];
+
+    it('holds a check answered after the last grade, not one graded since', () => {
+      expect(
+        awaitingGrade(qs, gaps, new Date('2026-12-10T09:10:00Z'), 'p1'),
+      ).toEqual(['why']);
+    });
+
+    it('holds every answered check while the piece was never graded', () => {
+      expect(awaitingGrade(qs, gaps, null, 'p1')).toEqual(['pain', 'why']);
+    });
+
+    it('holds nothing when the store keeps no grade marks', () => {
+      expect(awaitingGrade(qs, gaps, undefined, 'p1')).toEqual([]);
+    });
+  });
+
+  // The 12-10 e2e: research never settled a check. Catalog and code-knowledge hits were stored
+  // blank (their words sit under `people` and `detail`), so no finding was ever backed and every
+  // confidence was capped at 0.7.
+  describe('research backed by what a lookup returned', () => {
+    const lookup = {
+      roles: [
+        { name: 'Platform admin', people: 'Ally staff who run the platform' },
+        { name: 'Admin', people: "An organisation's administrators" },
+      ],
+      catalog: [
+        {
+          kind: 'capability',
+          repo: 'ally-be',
+          name: 'Skills Store',
+          detail:
+            'Prompt registry. Platform admins edit every prompt; admins edit their own skills.',
+        },
+      ],
+    };
+    const finding = (text: string, sourceLabel: string, confidence = 0.9) => ({
+      criterionKey: 'who_it_affects',
+      text,
+      sourceLabel,
+      outcome: 'answered',
+      confidence,
+    });
+
+    it('reads a hit from its own fields when it has no text field', () => {
+      const seen = sourceHits(lookup);
+      expect(seen.find((h) => h.source === 'Admin')?.text).toBe(
+        "An organisation's administrators",
+      );
+      expect(seen.find((h) => h.source === 'Skills Store')?.text).toMatch(
+        /Prompt registry/,
+      );
+    });
+
+    it('backs a finding the cited source states, plurals included, and keeps its confidence', () => {
+      const { kept } = cleanFindings(
+        'r',
+        0,
+        [
+          finding(
+            'Platform admins edit every prompt in the Skills Store.',
+            'Skills Store',
+          ),
+        ],
+        ['who_it_affects'],
+        sourceHits(lookup),
+      );
+      expect(kept[0]).toMatchObject({ outcome: 'answered', confidence: 0.9 });
+    });
+
+    it('caps a finding its source does not state at 0.7: plausible, so a confirm card', () => {
+      const { kept } = cleanFindings(
+        'r',
+        0,
+        [
+          finding(
+            'Counsellors lose time hunting for the right roleplay prompt each week.',
+            'Skills Store',
+          ),
+        ],
+        ['who_it_affects'],
+        sourceHits(lookup),
+      );
+      expect(kept[0]).toMatchObject({ outcome: 'partly', confidence: 0.7 });
     });
   });
 });

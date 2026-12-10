@@ -602,11 +602,11 @@ export function cleanFindings(
       hits.find((h) => h.ref)
     )?.ref;
     // "Answered" only when what the lookup returned says it; otherwise it is context (partly).
-    const backed = hits.some((h) =>
-      seenForms(h.text).some(
-        (t) => grounded(text, t) >= INTERVIEW_LIMITS.FINDING_GROUNDED,
-      ),
-    );
+    // Chunk 10q: read against everything the cited sources returned together, so a finding that
+    // joins two hits of one lookup (a role list and what that role does) can be backed.
+    const backed =
+      grounded(text, hits.flatMap((h) => seenForms(h.text)).join(' ')) >=
+      INTERVIEW_LIMITS.FINDING_GROUNDED;
     const conf = typeof o.confidence === 'number' ? o.confidence : NaN;
     kept.push({
       id: `${runId}:${startAt + kept.length}`,
@@ -650,6 +650,7 @@ const SOURCE_KEYS = [
 ];
 const TEXT_KEYS = [
   'text',
+  'detail',
   'snippet',
   'summary',
   'content',
@@ -699,11 +700,21 @@ export function sourceHits(
         typeof o.sourceRef === 'string' && refClass(o.sourceRef)
           ? o.sourceRef.trim().slice(0, 500)
           : undefined;
+      // Chunk 10q: a hit whose words sit under other keys (a role's `people`, a catalog row) is
+      // read from its own string fields, not left blank: a blank hit can back no finding.
+      const keyed = TEXT_KEYS.map((k) => flatText(o[k]))
+        .join(' ')
+        .trim();
+      const own = Object.entries(o)
+        .filter(
+          ([k, v]) => k !== key && k !== 'sourceRef' && typeof v === 'string',
+        )
+        .map(([, v]) => v as string)
+        .join(' ')
+        .trim();
       out.push({
         source: (o[key] as string).trim().slice(0, 300),
-        text: TEXT_KEYS.map((k) => flatText(o[k]))
-          .join(' ')
-          .slice(0, 2000),
+        text: (keyed || own).slice(0, 2000),
         ...(ref ? { ref } : {}),
       });
     }
@@ -718,18 +729,47 @@ export function sourceHits(
 
 /** Share of a finding's words that the cited hit's text contains. */
 function grounded(finding: string, hit: string): number {
+  // Plurals count as the word ("admins" is "admin"): a finding names groups, a list names roles.
+  const stem = (w: string) =>
+    w.length > 4 && w.endsWith('s') ? w.slice(0, -1) : w;
   const words = (t: string) =>
     new Set(
       t
         .toLowerCase()
         .replace(/[^a-z0-9 ]+/g, ' ')
         .split(' ')
-        .filter((w) => w.length > 3),
+        .filter((w) => w.length > 3)
+        .map(stem),
     );
   const f = words(finding);
   if (!f.size) return 0;
   const h = words(hit);
   return [...f].filter((w) => h.has(w)).length / f.size;
+}
+
+/**
+ * Chunk 10q: open checks a person answered after the last grade of their piece. They wait for a
+ * grade before anything asks them again: an answer no grade has read is not a gap yet (the 12-10
+ * e2e re-asked four answered checks while grading was down). `gradedAt` null: never graded;
+ * undefined: unknown (a store that keeps no marks), so nothing waits.
+ */
+export function awaitingGrade(
+  questions: QuestionFacts[],
+  gaps: string[],
+  gradedAt: Date | null | undefined,
+  pieceId?: string,
+): string[] {
+  if (gradedAt === undefined) return [];
+  return gaps.filter((k) =>
+    questions.some(
+      (q) =>
+        q.status === 'answered' &&
+        q.criterionKeys.includes(k) &&
+        (!pieceId || !q.ideaPieceId || q.ideaPieceId === pieceId) &&
+        !!q.answeredAt &&
+        (!gradedAt || new Date(q.answeredAt) > gradedAt),
+    ),
+  );
 }
 
 /**

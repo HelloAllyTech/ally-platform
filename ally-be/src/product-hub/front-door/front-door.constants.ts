@@ -86,7 +86,11 @@ export const FRONT_DOOR_LIMITS = {
   WORDS_MAX: 4000,
   /** What reaches the classifier: the words, capped. */
   CLASSIFY_INPUT_CHARS: 1500,
-  CLASSIFY_MAX_TOKENS: 60,
+  /**
+   * Chunk 10q: Gemini 3 counts its thinking in this cap. At 60 the reply could end before any
+   * JSON, and the owner's idea read as a question; the visible answer is still one short line.
+   */
+  CLASSIFY_MAX_TOKENS: 1024,
   CLASSIFY_TIMEOUT_MS: 10_000,
   /** Below this the reading is `question` (PRD §10.1: the safe side). */
   MIN_CONFIDENCE: 0.6,

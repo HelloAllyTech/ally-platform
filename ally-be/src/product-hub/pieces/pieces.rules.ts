@@ -12,8 +12,28 @@ import {
   sourceClassOf,
   twoSourcesWay,
   verifyQuote,
+  WEAK_SOURCE_CLASSES,
   type VerifiedEvidence,
 } from '../old-roadmap/old-roadmap.rules';
+
+/**
+ * Chunk 10q: an `answer` check is also met by a checkable source of Ally's own (not the web) that
+ * the grader found plainly states it, so the owner is not asked what Ally's data already shows.
+ * Research-only grades below the settle bar never reach here as met (`belowSettleBar`).
+ */
+const hubRuleMet = (
+  rule: CriterionRule['evidenceRule'],
+  counting: VerifiedEvidence[],
+): boolean =>
+  ruleMet(rule, counting) ||
+  (rule === 'answer' &&
+    counting.some(
+      (e) =>
+        e.kind === 'source' &&
+        !WEAK_SOURCE_CLASSES.includes(
+          e.sourceClass ?? sourceClassOf({ sourceId: e.sourceId }),
+        ),
+    ));
 import type {
   CriterionVerdict,
   EvidenceGrade,
@@ -244,7 +264,7 @@ export function criterionVerdict(
           ? EVIDENCE_PLAN_CLASS
           : undefined,
   }));
-  if (ruleMet(criterion.evidenceRule, counting)) {
+  if (hubRuleMet(criterion.evidenceRule, counting)) {
     return {
       key: criterion.key,
       verdict: 'met',

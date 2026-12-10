@@ -76,11 +76,25 @@ old live prompt gets `needs_options` refusals and retries (up to 8 tries a round
   confirmed from the earlier answer rather than graded ahead.
 - "It's a bug" in the Change menu: the front door's switch supports idea and question only.
 - `judgeModel` vs `llmModel`: the Hub reads neither; its models are fixed in code above.
-- The board's "Quick fixes" chips under "Correct it" are not built: nothing proposes them yet.
-- No check was settled by research alone in the e2e run (research findings topped out at 0.7,
-  under the 0.8 bar). Worth a look at the researcher's confidence before tuning the bar.
-- The front door filed the owner's Skills Store idea as a question; it had to be saved as an idea
-  by hand.
+- Quick fixes: a confirm card carries up to 3 other answers from the same option set (the
+  drafter's options, else the system's); "Correct it" shows them as chips. No extra model call.
+- Research and settling (rerun): the 0.7 cap came from code, not the bar. "Seen" hits were blank
+  for code_knowledge (`detail`) and catalog rows, grounding was per hit with exact plurals, and
+  `belowSettleBar` skipped `answer` checks. Fixed; the bar stays 0.8 (the rubric's "says it
+  plainly"); an ungrounded finding still caps at 0.7, inside the confirm band (0.55 to 0.8).
+- An `answer` check is also met by a checkable source of Ally's own (never the web alone) that
+  the grader finds plainly states it (`hubRuleMet` in pieces.rules). The idea in its owner's
+  words is their answer (grader rule and `grade_piece`).
+- New read tool `hub_skills_store_edits`: prompts and edits per product area and editors per
+  role over N days, counts only, no people (`analytics:prompt-edits`).
+- Bets: a bet is recommended only when it shares 2+ content words with the idea; otherwise
+  "Outside the current bets" is recommended with the nearest bet named in the reason.
+- Front door: the classifier's 60-token cap cut Gemini 3 off mid-thought (null label, so
+  "question"). Now 1024, fenced JSON is read, and an unreadable reply goes to the backup model.
+- Open: Strategy fit's `wont_do_check` (a `source` check) got a confirm card twice; an owner's yes
+  can't meet a `source` rule. Locally the strategy's only non-goal is "not decided yet".
+- Open: names_bet settled from "Outside the current bets" plus a researcher's sentence claiming a
+  bet; the quote check passes because the finding was recorded as a source.
 
 ## Local end-to-end run (12-10, real Gemini, the owner's Skills Store idea)
 
@@ -107,6 +121,18 @@ Two bugs found and fixed by the run:
   Now only the drafter's primary model is excluded. Round 3 was the first graded pass. Without the
   bug, the run would have been about 9 cards.
 - Manual: proposal 0b472e73-92ec-47e9-bce5-eba81c6b9178
+
+## Rerun (12-10, after the fixes, fresh copy of the same idea)
+
+| Round | Cards | With options | Confirm | Free text |
+|---|---|---|---|---|
+| 1 | 5 | 2 | 3 | 0 |
+| 2 | 2 | 1 | 1 | 0 |
+
+7 cards to an Opportunity (was 13: 6/6/1). pain_or_gain settled from the idea's words with no
+card; round 2 asked only the two checks still open, and no settled check was asked again.
+A third pass failed once with "answer cut off" (questions cap 4000 with Gemini 3 thinking); the
+questions and grader caps are now 8000. Strategy fit then took 2 cards (`wont_do_check` twice).
 
 ## How to test
 

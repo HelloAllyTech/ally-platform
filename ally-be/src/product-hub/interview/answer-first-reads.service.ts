@@ -87,6 +87,57 @@ export class HubAnswerFirstReads {
     };
   }
 
+  /**
+   * Chunk 10q: the Skills Store's edits in the last `days`, counts only. Per product area (the
+   * prompt's category): prompts, edits people made (Skills Store page or CLI, not syncs or
+   * imports) and how many people made them; per role, how many editors hold it. No person.
+   */
+  async promptEdits(days = 90): Promise<{
+    days: number;
+    areas: { area: string; prompts: number; edits: number; editors: number }[];
+    roles: { role: string; editors: number }[];
+  }> {
+    const since = `${Math.max(1, Math.min(365, Math.round(days)))} days`;
+    const areas: Record<string, string>[] = await this.db
+      .query(
+        `SELECT COALESCE(NULLIF(p."category", ''), 'Uncategorised') AS "area",
+                COUNT(DISTINCT p."id") AS "prompts",
+                COUNT(v."id") FILTER (WHERE v."source" IN ('dashboard', 'cli')) AS "edits",
+                COUNT(DISTINCT v."createdBy")
+                  FILTER (WHERE v."source" IN ('dashboard', 'cli') AND v."createdBy" > 0) AS "editors"
+           FROM "prompts" p
+           LEFT JOIN "prompts_versions" v
+             ON v."promptId" = p."id" AND v."createdAt" > now() - $1::interval
+          WHERE NOT COALESCE(p."isObsolete", false)
+          GROUP BY 1 ORDER BY 3 DESC, 2 DESC`,
+        [since],
+      )
+      .catch(() => []);
+    const roles: Record<string, string>[] = await this.db
+      .query(
+        `SELECT g."name" AS "role", COUNT(DISTINCT v."createdBy") AS "editors"
+           FROM "prompts_versions" v
+           JOIN "user_groups" ug ON ug."userId" = v."createdBy"
+           JOIN "groups" g ON g."id" = ug."groupId"
+          WHERE v."source" IN ('dashboard', 'cli') AND v."createdAt" > now() - $1::interval
+          GROUP BY g."name" ORDER BY 2 DESC, 1`,
+        [since],
+      )
+      .catch(() => []);
+    return {
+      days: Number.parseInt(since, 10),
+      areas: areas.map((a) => ({
+        area: a.area,
+        prompts: Number(a.prompts),
+        edits: Number(a.edits),
+        editors: Number(a.editors),
+      })),
+      roles: roles
+        .filter((r) => !NOT_AN_AUDIENCE.test(r.role))
+        .map((r) => ({ role: humanise(r.role), editors: Number(r.editors) })),
+    };
+  }
+
   async statements(): Promise<StrategyStatement[]> {
     return (
       (await this.strategy.statements().catch(() => null))?.statements ?? []

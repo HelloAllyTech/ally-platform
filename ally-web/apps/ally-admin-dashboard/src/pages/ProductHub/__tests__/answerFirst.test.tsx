@@ -151,6 +151,31 @@ describe("answer-first cards (chunk 10q)", () => {
     );
   });
 
+  it('"Correct it" offers quick fixes from the same option set; one tap fills the answer', () => {
+    const withFixes = card({
+      ...confirm,
+      id: "q4",
+      options: [{ label: "Target: under 2 min" }, { label: "Measure per product area" }],
+    });
+    render(<RoundOneByOne ideaId="i-1" batch={[withFixes]} />);
+    expect(screen.queryByTestId("quick-fixes")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Correct it" }));
+    const fixes = within(screen.getByTestId("quick-fixes"));
+    expect(fixes.getByText("Quick fixes")).toBeTruthy();
+    fireEvent.click(fixes.getByRole("button", { name: "Measure per product area" }));
+    expect(
+      (screen.getByLabelText(/Correct it: edit the sentence/) as HTMLTextAreaElement).value,
+    ).toBe("Measure per product area");
+    fireEvent.click(screen.getByRole("button", { name: "Save correction" }));
+    expect(calls.answer).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        questionId: "q4",
+        answer: "Measure per product area",
+        via: "own_words",
+      }),
+    );
+  });
+
   it("the fallback card asks for own words and says why nothing was proposed", () => {
     render(<RoundOneByOne ideaId="i-1" batch={[open]} />);
     expect(screen.getByTestId("no-options-reason").textContent).toMatch(/Only you saw it/);
