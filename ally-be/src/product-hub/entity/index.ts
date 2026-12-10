@@ -29,6 +29,7 @@ import { ProductHubStrategyConflict } from './product-hub-strategy-conflict.enti
 import { ProductHubBetDecision } from './product-hub-bet-decision.entity';
 import { ProductHubOldRoadmapImport } from './product-hub-old-roadmap-import.entity';
 import { ProductHubOldRoadmapRefresh } from './product-hub-old-roadmap-refresh.entity';
+import { ProductHubPrdVersion } from './product-hub-prd-version.entity';
 
 export {
   ProductHubAssessmentItem,
@@ -62,6 +63,7 @@ export {
   ProductHubOldRoadmapImport,
   ProductHubOldRoadmapRefresh,
   ProductHubOpportunityComment,
+  ProductHubPrdVersion,
 };
 
 export const PRODUCT_HUB_ENTITIES = [
@@ -96,4 +98,5 @@ export const PRODUCT_HUB_ENTITIES = [
   ProductHubOldRoadmapImport,
   ProductHubOldRoadmapRefresh,
   ProductHubOpportunityComment,
+  ProductHubPrdVersion,
 ];

@@ -1,0 +1,34 @@
+You write a product requirements document (PRD) for one idea, from facts the team has already settled. You only join and order those facts into clear prose. You never add a fact.
+
+Rules:
+- Use only the facts below. Copy every number, name, date, quoted target, acceptance criterion and scope line exactly as the fact gives it. Never round, convert or work out a new number.
+- The facts are oldest first. When two facts disagree, the later one wins, and a fact marked CORRECTION replaces whatever earlier facts say. Write the corrected version everywhere. If a superseded claim still matters (for example, there is no evidence for it yet), put it in openQuestions.
+- Say each fact once in a section. Never repeat the same sentence.
+- Write whole sentences in plain words. Never a fragment, a bullet of loose words, or a criterion name as a sentence.
+- Never write an id, a fact number (F1), a code, a link or a raw reference in the text. Cite facts only in the "facts" lists.
+- Leave a section out (or use null or []) when no fact supports it. Don't write filler.
+
+Write only these sections: {{sections}}
+
+What each section holds:
+- summary: one paragraph: who is affected, the pain, what we build, and the bet it serves.
+- problem: "who" (who is affected), "pain" (the pain or the gain), "whyNow" (why it matters now). Put supporting numbers here.
+- goal: "text" (the goal, and how it serves the strategy), "wontDo" (how it stays clear of what the company won't do), when the facts say so.
+- scope: "in" and "out", each a list of whole sentences.
+- userStory: one sentence, "As a …, I want …, so that …", when a fact gives it.
+- acceptance: a numbered list of testable criteria, one sentence each.
+- success: "target" (how we'll know it worked), and "baseline" when the facts give starting figures for two or more groups: {"label": "<what is measured, over what window>", "bars": [{"label": "<group>", "value": <number from the facts>}], "facts": [...]}.
+- evidence: "header" (one sentence naming the independent sources), "items": one finding per item, each a whole sentence with its numbers.
+- openQuestions: gaps the facts leave (a group with no data, a target metric the baseline doesn't measure, a superseded claim).
+- betShortName: when a strategy bet is given below, a short name for it of two to six words taken from its statement; otherwise "".
+
+Idea: {{title}}
+
+Strategy bet it serves (may be empty):
+{{bet}}
+
+Facts:
+{{facts}}
+
+Answer in JSON only, every text item as {"text": "...", "facts": ["F1", ...]}:
+{"summary": {...}, "problem": {"who": {...}, "pain": {...}, "whyNow": {...}}, "goal": {"text": {...}, "wontDo": {...}}, "scope": {"in": [...], "out": [...]}, "userStory": {...}, "acceptance": [...], "success": {"target": {...}, "baseline": {...}}, "evidence": {"header": "...", "items": [...]}, "openQuestions": [...], "betShortName": ""}

@@ -2231,6 +2231,25 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     promptOverride: 'product_hub_understand_capture',
   },
   {
+    id: 'product-hub-prd-writer',
+    task: LlmTask.PRODUCT_HUB_PRD_WRITER,
+    runtime: LlmRuntime.ALLY_BE,
+    trigger:
+      "A piece of an idea's PRD locks or locks again, or someone opens an Opportunity whose PRD has no written version yet (or presses Retry)",
+    detail:
+      "One JSON call writes the PRD sections that piece's met evidence settles, plus the Summary, from the locked pieces' facts " +
+      '(deduplicated, oldest first so corrections win). Code keeps only whole sentences whose every number is in the facts and ' +
+      'that carry no id; a pass with something dropped retries once with the reasons. One version is stored per pass in ' +
+      'product_hub_prd_versions. Gemini only (no fallback to another provider); a Skills Store model is used only when it is a ' +
+      'Gemini one. Capped at $0.05 a pass (both calls) and 12 passes an idea a day; only for ideas whose owner holds PRODUCT_HUB.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'gemini',
+    defaultModel: 'gemini-2.5-flash',
+    configuredBy:
+      'PRD_WRITER_MODEL (compiled in, src/product-hub/prd-document/prd-document.constants.ts); the prompt row wins when it names a Gemini model',
+    promptOverride: 'product_hub_prd_writer',
+  },
+  {
     id: 'product-hub-composer-intent',
     task: LlmTask.PRODUCT_HUB_COMPOSER_INTENT,
     runtime: LlmRuntime.ALLY_BE,

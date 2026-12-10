@@ -338,6 +338,8 @@ export const DELETE_CASCADE_TABLES = [
   'product_hub_bet_decisions',
   'product_hub_events',
   'product_hub_composer_turns',
+  // Chunk 10p: the PRD document's versions.
+  'product_hub_prd_versions',
 ] as const;
 
 async function factsOf(

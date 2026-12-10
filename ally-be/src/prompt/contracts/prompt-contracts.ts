@@ -1226,6 +1226,26 @@ export const PRODUCT_HUB_UNDERSTAND_CAPTURE = definePrompt(
   },
 );
 
+/** src/prompts/product_hub/prd_writer.txt */
+export const PRODUCT_HUB_PRD_WRITER = definePrompt(
+  'product_hub_prd_writer',
+  {
+    sections: 'required',
+    title: 'required',
+    facts: 'required',
+    bet: 'optional',
+  },
+  {
+    name: 'Product Hub: write the PRD',
+    description:
+      "When a PRD piece locks (or locks again), joins that piece's met evidence and the idea's answers into the PRD's written sections. Facts stay word for word; code drops any sentence with a number that isn't in the facts, an id or a fragment, and stores one version per pass. Gemini only.",
+    category: 'Product Hub',
+    runtimes: ['ally-be'],
+    output: 'structured',
+    defaultModel: { provider: 'gemini', model: 'gemini-2.5-flash' },
+  },
+);
+
 /** src/prompts/product_hub/composer_intent.txt */
 export const PRODUCT_HUB_COMPOSER_INTENT = definePrompt(
   'product_hub_composer_intent',

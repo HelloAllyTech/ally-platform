@@ -8,6 +8,7 @@ import {
   Param,
   Patch,
   Post,
+  Query,
   Req,
 } from '@nestjs/common';
 import {
@@ -28,6 +29,7 @@ import {
 } from '../dto/product-hub-roadmap.dto';
 import { OpportunitiesService } from '../opportunities/opportunities.service';
 import { OpportunityLifecycleService } from '../opportunities/opportunity-lifecycle.service';
+import { PrdDocumentService } from '../prd-document/prd-document.service';
 
 type AuthedRequest = { user: { id: number } };
 
@@ -49,6 +51,7 @@ export class ProductHubRoadmapController {
   constructor(
     private readonly opportunities: OpportunitiesService,
     private readonly lifecycle: OpportunityLifecycleService,
+    private readonly prdDocument: PrdDocumentService,
   ) {}
 
   @Get()
@@ -84,6 +87,34 @@ export class ProductHubRoadmapController {
     return this.opportunities.prd(req.user.id, code);
   }
 
+  @Get(':code/prd/document')
+  @ApiOperation({
+    summary:
+      'Its PRD as a written document (chunk 10p): a version (the latest by default), the Version menu and whether a pass is writing. With none yet, the first open starts writing it',
+  })
+  prdDocumentRead(
+    @Req() req: AuthedRequest,
+    @Param('code') code: string,
+    @Query('version') version?: string,
+  ) {
+    const n = Number(version);
+    return this.prdDocument.read(
+      req.user.id,
+      code,
+      Number.isInteger(n) && n > 0 ? n : null,
+    );
+  }
+
+  @Post(':code/prd/document/write')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      'Retry: writes the PRD document again from the locked pieces (capped per pass and per idea a day)',
+  })
+  prdDocumentWrite(@Req() req: AuthedRequest, @Param('code') code: string) {
+    return this.prdDocument.retry(req.user.id, code);
+  }
+
   @Get(':code/prd/markdown')
   @Header('Content-Type', 'text/markdown; charset=utf-8')
   @Header('Cache-Control', 'no-store')
@@ -92,6 +123,11 @@ export class ProductHubRoadmapController {
       'The whole PRD as Markdown, each section under its heading: behind Download and Copy for Claude Code',
   })
   async prdMarkdown(@Req() req: AuthedRequest, @Param('code') code: string) {
+    // The written document when it has a version; the check-by-check PRD otherwise.
+    const doc = await this.prdDocument
+      .markdown(req.user.id, code)
+      .catch(() => null);
+    if (doc?.markdown) return doc.markdown;
     return (await this.opportunities.prdText(req.user.id, code)).markdown;
   }
 
