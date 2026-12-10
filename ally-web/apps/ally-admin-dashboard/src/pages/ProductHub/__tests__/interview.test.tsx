@@ -12,6 +12,7 @@ const api = vi.hoisted(() => {
   return {
     view: { current: undefined as unknown },
     polling: { current: 0 as number | undefined },
+    skipUnfocused: { current: undefined as boolean | undefined },
     start: mutation(),
     answer: mutation(),
     notSure: mutation(),
@@ -45,8 +46,12 @@ vi.mock("@api/productHub", () => ({
     e?.data?.message ?? fallback,
 }));
 vi.mock("@api/productHubInterview", () => ({
-  useGetHubInterviewQuery: (_id: string, opts: { pollingInterval?: number }) => {
+  useGetHubInterviewQuery: (
+    _id: string,
+    opts: { pollingInterval?: number; skipPollingIfUnfocused?: boolean },
+  ) => {
     api.polling.current = opts?.pollingInterval;
+    api.skipUnfocused.current = opts?.skipPollingIfUnfocused;
     return { data: api.view.current, isLoading: false };
   },
   useStartHubInterviewMutation: api.start.hook,
@@ -473,8 +478,10 @@ describe("IdeaInterview", () => {
   it("says it is working and polls while a pass runs", () => {
     api.view.current = view({ working: true, current: null });
     render(<IdeaInterview ideaId="i1" />);
-    expect(screen.getByRole("status").textContent).toMatch(/Looking into/);
+    expect(screen.getByTestId("research-live").textContent).toMatch(/Researching your idea/);
     expect(api.polling.current).toBe(4000);
+    // Prod E2E 12-11: a tab loaded in the background never polled again; the fast poll keeps going.
+    expect(api.skipUnfocused.current).toBe(false);
   });
 
   // Audit 12-10 #1: a pass finishing may start the next piece's a moment later. The page keeps
@@ -490,7 +497,7 @@ describe("IdeaInterview", () => {
         lastRun: { pass: "deep", status: "finished", error: null, outcome: null, finishedAt: null },
       });
       rerender(<IdeaInterview ideaId="i1" />);
-      expect(screen.getByRole("status").textContent).toMatch(/Looking into/);
+      expect(screen.getByTestId("research-live").textContent).toMatch(/Researching your idea/);
       expect(screen.queryByRole("button", { name: "Start again" })).toBeNull();
       expect(api.polling.current).toBe(4000);
       act(() => {
@@ -518,6 +525,8 @@ describe("IdeaInterview", () => {
     });
     render(<IdeaInterview ideaId="i1" />);
     expect(api.polling.current).toBe(45_000);
+    // The slow watch still pauses in a hidden tab (it reads again on focus).
+    expect(api.skipUnfocused.current).toBe(true);
   });
 
   it("offers Start again after a failed pass", async () => {
@@ -650,7 +659,7 @@ describe("IdeaInterview", () => {
       expect(screen.getByText("Weekly")).toBeTruthy();
     });
 
-    describe("Answer it myself (chunk 10m)", () => {
+    describe("Ask me again (chunk 10m; was Answer it myself)", () => {
       const stuckView = () =>
         view({
           current: null,
@@ -668,9 +677,9 @@ describe("IdeaInterview", () => {
         api.view.current = stuckView();
         render(<IdeaInterview ideaId="i1" />);
         const stuck = screen.getByTestId("product-hub-stuck");
-        expect(stuck.textContent).toMatch(/or answer it yourself/);
+        expect(stuck.textContent).toMatch(/Have it ask you again/);
         expect(within(stuck).getByRole("button", { name: "Pass to…" })).toBeTruthy();
-        fireEvent.click(within(stuck).getByRole("button", { name: "Answer it myself" }));
+        fireEvent.click(within(stuck).getByRole("button", { name: "Ask me again" }));
         await waitFor(() =>
           expect(api.takeBack.fn).toHaveBeenCalledWith({
             ideaId: "i1",
@@ -692,7 +701,7 @@ describe("IdeaInterview", () => {
         fireEvent.click(screen.getByRole("button", { name: "Pass to…" }));
         const panel = screen.getByTestId("product-hub-pass");
         expect(panel.textContent).toMatch(/Nobody else can see the Product Hub yet/);
-        fireEvent.click(within(panel).getByRole("button", { name: "Answer it myself" }));
+        fireEvent.click(within(panel).getByRole("button", { name: "Ask me again" }));
         await waitFor(() =>
           expect(api.takeBack.fn).toHaveBeenCalledWith({
             ideaId: "i1",
@@ -702,25 +711,7 @@ describe("IdeaInterview", () => {
         );
       });
 
-      it("stacks the check, its question and the actions on narrow screens (a row from sm up)", () => {
-        api.view.current = stuckView();
-        render(<IdeaInterview ideaId="i1" />);
-        const row = screen.getByTestId("product-hub-stuck-row");
-        // jsdom has no layout: check the classes. A column by default, a row only from `sm`.
-        expect(row.className).toMatch(/(^| )flex-col( |$)/);
-        expect(row.className).toMatch(/sm:flex-row/);
-        expect(row.className).not.toMatch(/(^| )flex-wrap( |$)/);
-        const [what, actions] = [...row.children];
-        // The check's name, then its question, one above the other.
-        expect([...what.children].map(el => el.textContent)).toEqual([
-          "Backed by evidence, or a plan to gather it",
-          "Where else have you seen this?",
-        ]);
-        expect(what.className).toMatch(/(^| )flex-col( |$)/);
-        expect(actions.textContent).toBe("Answer it myselfPass to…");
-      });
-
-      it("is a plain card: a title, and one row per stuck check with Carbon buttons", () => {
+      it("each stuck check is the shared card: what it settles, its question, Ask me again · Pass to…", () => {
         api.view.current = view({
           current: null,
           stuck: [
@@ -735,20 +726,19 @@ describe("IdeaInterview", () => {
         });
         render(<IdeaInterview ideaId="i1" />);
         const stuck = screen.getByTestId("product-hub-stuck");
+        // Owner, 12-11: it waits on the owner, not on "someone who knows".
         expect(
-          within(stuck).getByRole("heading", { name: "Waiting on someone who knows" }),
+          within(stuck).getByRole("heading", { name: "Still open after two tries" }),
         ).toBeTruthy();
-        expect(stuck.textContent).not.toMatch(/Asked twice, still open/);
-        expect(screen.getByRole("region", { name: "Waiting on someone who knows" })).toBe(stuck);
+        expect(stuck.textContent).not.toMatch(/Waiting on someone who knows/);
         const rows = within(stuck).getAllByTestId("product-hub-stuck-row");
         expect(rows).toHaveLength(2);
-        expect(rows[0].textContent).toMatch(/^CostWhat would it cost\?/);
+        expect(rows[0].textContent).toMatch(/Asked twice · settles Cost/);
+        expect(rows[0].textContent).toMatch(/What would it cost\?/);
         rows.forEach(row => {
-          const mine = within(row).getByRole("button", { name: "Answer it myself" });
-          const pass = within(row).getByRole("button", { name: "Pass to…" });
-          // Carbon's buttons: primary to answer it, secondary to pass it.
-          expect(mine.className).toMatch(/cds--btn--primary/);
-          expect(pass.className).toMatch(/cds--btn--secondary/);
+          expect(within(row).getByTestId("decision-kind").textContent).toBe("Question");
+          expect(within(row).getByRole("button", { name: "Ask me again" })).toBeTruthy();
+          expect(within(row).getByRole("button", { name: "Pass to…" })).toBeTruthy();
         });
       });
 
@@ -758,7 +748,7 @@ describe("IdeaInterview", () => {
         fireEvent.click(screen.getByRole("button", { name: "Pass to…" }));
         const panel = screen.getByTestId("product-hub-pass");
         expect(within(panel).getByText("Priya")).toBeTruthy();
-        expect(within(panel).queryByRole("button", { name: "Answer it myself" })).toBeNull();
+        expect(within(panel).queryByRole("button", { name: "Ask me again" })).toBeNull();
       });
 
       it("says why when the check can't be taken back", async () => {
@@ -772,7 +762,7 @@ describe("IdeaInterview", () => {
         });
         api.view.current = stuckView();
         render(<IdeaInterview ideaId="i1" />);
-        fireEvent.click(screen.getByRole("button", { name: "Answer it myself" }));
+        fireEvent.click(screen.getByRole("button", { name: "Ask me again" }));
         await waitFor(() =>
           expect(toast.error).toHaveBeenCalledWith(
             "That check isn't waiting on anyone now. Refresh to see the latest.",

@@ -3,7 +3,7 @@ import React, { useId, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button, InlineLoading } from "@ally-ui-mono/ui-shared";
+import { InlineLoading } from "@ally-ui-mono/ui-shared";
 import { hubErrorMessage } from "@api/productHub";
 import {
   type HubComposerTurn,
@@ -37,7 +37,7 @@ import {
 import { useGetHubOpportunityQuery } from "@api/productHubRoadmap";
 import { ROUTES } from "@constants";
 
-import { DecisionCard, type DecisionDraft } from "../components/DecisionCard";
+import { cardPrimary, DecisionCard, type DecisionDraft } from "../components/DecisionCard";
 import { LeaderDecisionCard } from "../components/DecisionCardLeader";
 import {
   answerFirstCopy as af,
@@ -59,11 +59,13 @@ import {
   cardOptions,
   firstDraft as firstQuestionDraft,
   RoundAllAtOnce,
+  ResearchStrip,
   RoundOneByOne,
   WorkedOut,
 } from "./AnswerFirst";
 import { useSendFromComposer } from "./composerSend";
 import { HubComposerBox, appendSpoken } from "./HubComposerBox";
+import { ResearchLive } from "./ResearchLive";
 import { PassPanel } from "../needs-you/PassPanels";
 
 const p = needsYouCopy.idea;
@@ -111,6 +113,10 @@ export const useInterview = (ideaId: string, skip = false) => {
   const result = useGetHubInterviewQuery(ideaId, {
     ...hubWatch(false),
     pollingInterval: poll,
+    // Prod E2E 12-11: a tab that loaded in the background never polled again (RTK's "focused"
+    // stayed false), so the research spinner hung until a reload. The fast poll runs only while a
+    // pass runs or settles, so it keeps going unfocused; the slow watch still pauses.
+    skipPollingIfUnfocused: poll !== POLL_MS,
     skip,
   });
   const working = !!result.data?.working;
@@ -426,52 +432,42 @@ const StuckRow: React.FC<{
   onPassing: (on: boolean) => void;
 }> = ({ ideaId, check, passing, onPassing }) => {
   const [takeBack, taking] = useTakeBackHubQuestionMutation();
-  const answerMyself = (
-    <Button
-      kind="primary"
-      size="sm"
-      disabled={taking.isLoading}
-      onClick={() =>
-        takeBack({ ideaId, questionId: check.questionId, criterionKey: check.key })
-          .unwrap()
-          .then(() => {
-            onPassing(false);
-            toast.success(p.takenBack);
-          })
-          .catch(e => toast.error(hubErrorMessage(e, c.failed)))
-      }
-    >
-      {p.answerMyself}
-    </Button>
-  );
+  const askAgain = () =>
+    takeBack({ ideaId, questionId: check.questionId, criterionKey: check.key })
+      .unwrap()
+      .then(() => {
+        onPassing(false);
+        toast.success(p.takenBack);
+      })
+      .catch(e => toast.error(hubErrorMessage(e, c.failed)));
+  // The shared card (owner, 12-11: one look for everything waiting on you): the check's question,
+  // then Ask me again · Pass to…. Its options come back when the interview asks it again.
   return (
-    <li className="flex flex-col gap-3 border-0 border-t border-solid border-border-light px-4 py-3 first:border-t-0">
-      {/* Narrow screens stack the check and its question above the actions; from `sm` the actions
-          sit to the right of them. */}
-      <div
-        data-testid="product-hub-stuck-row"
-        className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4"
-      >
-        <div className="flex min-w-0 flex-col gap-1 sm:flex-1">
-          <span className="text-sm font-semibold text-typography-900">{check.label}</span>
-          <span className="text-sm text-typography-700">{check.text}</span>
-        </div>
-        {!passing && (
-          <div className="flex shrink-0 flex-wrap gap-2">
-            {answerMyself}
-            <Button kind="secondary" size="sm" onClick={() => onPassing(true)}>
-              {p.passTo}
-            </Button>
-          </div>
-        )}
-      </div>
-      {passing && (
-        <PassPanel
-          questionId={check.questionId}
-          onCancel={() => onPassing(false)}
-          whenNobody={answerMyself}
-        />
-      )}
+    <li data-testid="product-hub-stuck-row" className="list-none">
+      <DecisionCard
+        kind="question"
+        compact
+        context={p.stuckContext(check.label)}
+        question={check.text}
+        options={[]}
+        box={false}
+        busy={taking.isLoading}
+        primary={{ label: p.answerMyself, ready: () => true, onConfirm: () => void askAgain() }}
+        moves={[{ label: p.passTo, tone: "link", onSelect: () => onPassing(!passing) }]}
+        after={
+          passing ? (
+            <PassPanel
+              questionId={check.questionId}
+              onCancel={() => onPassing(false)}
+              whenNobody={
+                <button type="button" className={cardPrimary} onClick={() => void askAgain()}>
+                  {p.answerMyself}
+                </button>
+              }
+            />
+          ) : null
+        }
+      />
     </li>
   );
 };
@@ -487,15 +483,15 @@ const Stuck: React.FC<{ ideaId: string; checks: NonNullable<HubInterview["stuck"
     <section
       data-testid="product-hub-stuck"
       aria-labelledby="product-hub-stuck-title"
-      className="flex flex-col border border-solid border-border-light bg-white"
+      className="flex flex-col gap-2"
     >
-      <header className="flex flex-col gap-1 border-0 border-b border-solid border-border-light px-4 py-3">
+      <header className="flex flex-col gap-1">
         <h3 id="product-hub-stuck-title" className="m-0 text-sm font-semibold text-typography-900">
           {p.stuck}
         </h3>
         <p className="m-0 text-sm text-typography-700">{p.stuckWhat}</p>
       </header>
-      <ul className="m-0 flex list-none flex-col p-0">
+      <ul className="m-0 flex list-none flex-col gap-2 p-0">
         {checks.map(k => (
           <StuckRow
             key={k.key}
@@ -989,7 +985,8 @@ const Next: React.FC<{
     case "passed":
       return <HubLine>{c.waitingPassed(status.who)}</HubLine>;
     case "working":
-      return <WorkingLine>{c.working}</WorkingLine>;
+      // Board I: the research as it happens, not a fixed sentence.
+      return <ResearchLive data={data} />;
     case "stopped": {
       const reason = data.lastRun?.status === "failed" ? stopReason(data.lastRun.error) : null;
       return (
@@ -1164,6 +1161,12 @@ export const IdeaInterview: React.FC<{
         </>
       )}
       {!underFirstReply && <Lookups data={data} />}
+      {/* Board I: once research is done, its steps fold into "Looked at N sources · See". */}
+      {!underFirstReply && (
+        <div className="empty:hidden [&>*]:border [&>*]:border-solid [&>*]:border-[#e0e0e0]">
+          <ResearchStrip data={data} stepsOnly />
+        </div>
+      )}
       {!underFirstReply && <WorkedOutToggle data={data} />}
       {!underFirstReply && similar?.length ? (
         <SimilarLine ideaId={ideaId} similar={similar} />

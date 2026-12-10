@@ -1274,11 +1274,14 @@ export const needsYouCopy = {
     sentBack: "Sent back to you",
     passAgain: "Pass to someone else",
     answerHere: "Answer it",
-    stuck: "Waiting on someone who knows",
+    // Owner, 12-11: "Waiting on someone who knows" read as if it was with someone else. It waits
+    // on the owner: say what happened and what they can do.
+    stuck: "Still open after two tries",
     stuckWhat:
-      "Each of these was asked twice and is still open. Pass it to someone who knows, or answer it yourself.",
+      "The Hub asked these twice and still has no answer it can use. Have it ask you again, or pass it to someone who knows.",
+    stuckContext: (label: string) => `Asked twice · settles ${label}`,
     /** Chunk 10m: the owner takes a stuck check back; the interview asks it again. */
-    answerMyself: "Answer it myself",
+    answerMyself: "Ask me again",
     takenBack: "It's back with you. Its next question will come up in the chat.",
     answeredBy: (name: string) => `Answered by ${name}`,
   },
@@ -2038,4 +2041,14 @@ export const shellCopy = {
     /** What the reply box says once its hint has been shown twice (board F §5). */
     replyPlaceholder: "Reply, or tell the Hub something new",
   },
+};
+
+/** Board I, research you can watch: the live box while a run works (home/ResearchLive.tsx). */
+export const researchLiveCopy = {
+  title: "Researching your idea",
+  starting: "Getting started",
+  then: "Then: drafting the questions only you can answer",
+  drafting: "Drafting the questions only you can answer",
+  longRun:
+    "Still working — you can leave; it carries on and Home will show the questions when you're back.",
 };

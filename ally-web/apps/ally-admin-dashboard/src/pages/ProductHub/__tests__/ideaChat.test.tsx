@@ -191,7 +191,7 @@ describe("the idea page's interview is one chat (chunk 10f)", () => {
   it("with no question waiting, says why in the chat and turns the composer off", () => {
     api.view.current = view({ current: null, working: true });
     renderPage();
-    expect(screen.getByRole("status").textContent).toMatch(/Looking into what's already known/);
+    expect(screen.getByTestId("research-live").textContent).toMatch(/Researching your idea/);
     const box = screen.getByLabelText("Your reply to the Hub's question") as HTMLTextAreaElement;
     expect(box.disabled).toBe(true);
     expect(screen.getByText(/You can reply once it asks the next question/)).toBeTruthy();
@@ -401,7 +401,7 @@ describe("the last piece locks and the idea becomes an Opportunity", () => {
   it("keeps the status line while the pass is still running, even once the piece shows locked", () => {
     api.view.current = lockedView({ working: true });
     renderPage();
-    expect(screen.getByRole("status").textContent).toMatch(/Looking into what's already known/);
+    expect(screen.getByTestId("research-live").textContent).toMatch(/Researching your idea/);
     expect(screen.queryByText(/is complete/)).toBeNull();
   });
 

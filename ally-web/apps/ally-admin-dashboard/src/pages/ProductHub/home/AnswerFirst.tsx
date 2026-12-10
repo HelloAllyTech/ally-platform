@@ -25,6 +25,7 @@ import {
   firstDraft as firstPicks,
 } from "../components/DecisionCard";
 import { answerFirstCopy as a, decisionCardCopy as dc } from "../copy";
+import { ResearchLines, sourcesLookedAt } from "./ResearchLive";
 import { PassPanel } from "../needs-you/PassPanels";
 
 export { SourceChip } from "../components/DecisionCard";
@@ -72,14 +73,23 @@ export const CountLine: React.FC<{ rail: HubChecksRail; className?: string }> = 
  * What the first pass read, as one line (board F §3, Proposed): "Looked at N sources · See".
  * See opens the sources (the owner's words first) and the steps it took.
  */
-export const ResearchStrip: React.FC<{ data: HubInterview }> = ({ data }) => {
+export const ResearchStrip: React.FC<{
+  data: HubInterview;
+  /** Only a run's steps (the idea page, where findings already show as their own lines). */
+  stepsOnly?: boolean;
+}> = ({ data, stepsOnly = false }) => {
   const [open, setOpen] = useState(false);
   const labels = useMemo(
     () => [...new Set(data.research.map(r => r.sourceLabel).filter(Boolean))],
     [data.research],
   );
-  if (!data.research.length) return null;
+  // Board I: a finished run's steps are the trail: the live box folds into this line.
+  const steps = data.researchSteps;
+  const trail = !data.working && steps && !steps.running && steps.lines.length ? steps.lines : null;
+  if (data.working && steps) return null;
+  if (!trail && (stepsOnly || !data.research.length)) return null;
   const sources = [a.readWords, ...labels];
+  const count = trail ? sourcesLookedAt(trail) : sources.length;
   return (
     <div
       data-testid="research-strip"
@@ -89,7 +99,7 @@ export const ResearchStrip: React.FC<{ data: HubInterview }> = ({ data }) => {
         <span aria-hidden="true" className="text-[#24a148]">
           ✓
         </span>
-        <span data-testid="research-count">{dc.research.lookedAt(sources.length)}</span>
+        <span data-testid="research-count">{dc.research.lookedAt(count)}</span>
         <span aria-hidden="true">·</span>
         <button
           type="button"
@@ -100,7 +110,8 @@ export const ResearchStrip: React.FC<{ data: HubInterview }> = ({ data }) => {
           {open ? dc.research.hide : dc.research.see}
         </button>
       </div>
-      {open && (
+      {open && trail && <ResearchLines lines={trail} />}
+      {open && !trail && (
         <>
           <div className="flex flex-wrap gap-x-3.5 gap-y-1 text-[13px] text-[#393939]">
             {sources.map(l => (
