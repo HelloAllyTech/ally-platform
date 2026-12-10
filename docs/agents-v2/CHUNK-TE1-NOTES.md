@@ -228,3 +228,86 @@ Changes:
   - 78% is `evals/usecases/results/2026-12-03-fx1-part2-quiet.md` (66/85, 9 sets, 3 Dec). Non-English in that run was 62% (18/29).
   - 53% is Q4's non-English figure (23 Nov, older grader; 66% under today's grader).
   - Part D re-measures all of them on one grader and one day, so the targets compare like with like.
+
+## Phase 1 build (10 Dec 2026)
+
+### Code map
+
+The ally-be paths are under `ally-be/src/`.
+
+- **Lists:**
+  - `chatbot/lists/`: formulas, conditions, views and derived columns; `kind='list'` filters.
+  - `chatbot/people/`: the lists-only People service.
+- **Rules (sentences):** `chatbot/sentences/`.
+  - `registry`, `lints` (the six save checks), `sentences.service` and the `assistant_sentences` entity.
+  - `steer` and `steering.service`: the reply directives, `end_politely` included.
+  - `question-counter` (A.8), `words`, `hours` and `counter-bar`.
+  - `engine-clock`: the `engine-1min` cron with its own lock, a 40 s budget and a 10 s statement timeout.
+  - `instructions` (rule vs instruction), `see-prompt`, `rules-owner.service` and `rules.controller` (404 while the switch is off).
+- **Templates:**
+  - `chatbot/templates/`:
+    - `templates.ts`: the language lines, Helpline's `books` question with the Free times and Booked sessions lists, and the Create tabs;
+    - `template-sentences.ts`: the rules each template installs.
+  - `bot-draft/templates/`:
+    - `plan.service.ts`: Here's what I'll do, and Put back;
+    - `template.service.ts`: installs the rules after the install transaction.
+- **Screens** (`ally-web/apps/ally-admin-dashboard/src/`):
+  - `pages/AssistantHome/plan/`: the plan card and the Put back dialog;
+  - `components/assistant-workspace/te1/`: Instructions with See the prompt, and Your own rules;
+  - the Stop 1 wording fixes.
+- **Suites:** `evals/usecases/sets/t1-…t6-*.json`, with the new fixtures O7 ARDSI, O8 Akshaya Patra and O9 care team (written).
+
+### Decisions made while building
+
+- **Question counter:** tuned on the dev set, judged on the held-out set (`*.holdout.json`, gitignored).
+
+  | Language | Exact | Multi recall | False flags |
+  |---|---|---|---|
+  | English | 92% | 96.2% | 2.7% |
+  | Hindi | 85% | 80% | 9.3% |
+  | Hinglish | 89% | 80% | 1.3% |
+
+  - None meets the bar, so `COUNTER_ENFORCED` is false everywhere: the counter steers but never cuts.
+  - The spec pins enforcement to "held-out meets and tuning meets".
+- **Instruction conflicts:** phase 1 uses a deterministic check for the rule kinds phase 1 runs. The model check `te1_instruction_conflict` comes with phase 2.
+- **GR1's owner-text check is resolved at call time** (`ModuleRef`) to avoid an import cycle, and it fails closed.
+- **Template rules** are installed after the install transaction, through `SentencesService.save` (the owner's checks). A rule the bot already has is left alone, and a refused rule is logged and skipped.
+- **Helpline has 5 setup questions,** so the template limit is now 2–5 (was 2–4).
+- **The plan card shows with the switch off.** It describes what the bot has today, and rules show as "Not on yet".
+
+### Deferred, for phase 2 (not built)
+
+- The `tell_staff` and `set_cell` thens. Partners' "tell staff" rule needs a named staff member.
+- Row whens.
+- Updates' "an update wins until its end date": there's no registry sentence for it.
+- Aims text for goals other than callback, which falls back to the outcome id.
+- The language sentences are soft instruction lines, because the approved registry has no language whens.
+- Setup's `yes` text is served but not shown.
+- The Lists screen's formula, summary and views: the list definitions API doesn't return them yet.
+- The People empty state.
+- The copilot route for rules, and change cards for rules.
+- Put back for rules.
+
+### Pre-existing failures
+
+These pg specs also fail on base `81e102f3c` with the same names: lists-owner, template-install, first-uses and outbound-sender. Some pg specs drop tables, so the scratch DB has to be rebuilt between runs.
+
+### How to test
+
+- **Backend:**
+  - `npx jest src/chatbot src/bot-draft`;
+  - the pg specs need `CHATBOT_STORE_TEST_DB` pointed at a scratch database;
+  - type check: `NODE_OPTIONS=--max-old-space-size=8192 npx tsc --noEmit -p tsconfig.json`.
+- **Web:** `npx vitest run --config apps/ally-admin-dashboard/vite.config.ts apps/ally-admin-dashboard/src/components/assistant-workspace apps/ally-admin-dashboard/src/pages/AssistantHome`.
+- **Suites:**
+  - check they render: `node evals/usecases/render-sets.mjs` and `node --test evals/usecases/lib.test.mjs`;
+  - recording them needs a running ally-ai.
+
+### Open questions
+
+1. ally-ai's `system.txt` Hindi example.
+2. Hinglish label disagreements hl-032 and hl-041 in the counter's tuning set.
+3. Raising the setup limit to 5.
+4. The wording of the Free times and Booked sessions list lines, marked `COPY: needs approval`.
+5. The suites aren't recorded yet. Recording them needs this worktree's ally-ai on :3021, which means AI calls.
+6. Setting up the O9 care-team fixture needs `ASSISTANT_CARE_TEAM_ENABLED`, and `STRENGTH` in `onboarding_eval.py` has no `care_team_internal` entry.
