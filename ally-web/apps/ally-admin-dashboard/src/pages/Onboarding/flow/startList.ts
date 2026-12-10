@@ -12,6 +12,21 @@ export interface StartTile {
   group?: string;
 }
 
+/**
+ * Ally is for mental health nonprofits, nonprofits and social enterprises, so these are not
+ * starting points here (they stay in the catalogue, for assistants that already use them).
+ */
+const FOR_PROFIT = [
+  "clinic",
+  "salon",
+  "restaurant",
+  "real_estate",
+  "store",
+  "coaching",
+  "gym",
+  "finance_legal",
+  "support",
+];
 /** The internal care-team assistant is set up from a team, not from this screen. */
 const NOT_A_START = ["care_teams"];
 
@@ -31,7 +46,7 @@ export const startTemplates = (catalogue: TemplateCatalogue | undefined): Templa
     .filter(g => !NOT_A_START.includes(g.id))
     .flatMap(g => g.templates)
     .filter(t => {
-      if (seen.has(t.id)) return false;
+      if (FOR_PROFIT.includes(t.id) || seen.has(t.id)) return false;
       seen.add(t.id);
       return true;
     });
@@ -44,20 +59,6 @@ export const startTemplates = (catalogue: TemplateCatalogue | undefined): Templa
     .sort((a, b) => rank(a.t.id) - rank(b.t.id) || a.i - b.i)
     .map(({ t }) => t);
 };
-
-/** A template by id from the whole catalogue, the care-team assistant included. */
-export const templateById = (
-  catalogue: TemplateCatalogue | undefined,
-  id: string | null | undefined,
-): TemplateCard | null =>
-  id ? ((catalogue?.groups ?? []).flatMap(g => g.templates).find(t => t.id === id) ?? null) : null;
-
-export const tileOf = (t: TemplateCard): StartTile => ({
-  id: t.id,
-  name: t.name,
-  line: t.one_liner,
-  ...(t.group ? { group: t.group } : {}),
-});
 
 /**
  * The group saved with a choice: the curated one it sits in, or "more". A template the catalogue

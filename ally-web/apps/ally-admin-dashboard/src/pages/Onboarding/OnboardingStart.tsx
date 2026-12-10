@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 
 import { useCreateBlankBotDraftMutation } from "@api";
 import { Button, Orb } from "@components/v2";
@@ -8,6 +8,7 @@ import { ROUTES } from "@constants";
 
 import { BUILD_COPY } from "./create/copy";
 import { codeOf, messageOf } from "./create/logic";
+import { forgetStart } from "./flow/pendingStart";
 
 import "./create/build.css";
 
@@ -16,6 +17,9 @@ import "./create/build.css";
  * screen opens on it at once. The create is idempotent on the server (the newest untouched blank is
  * reused, at most three), and this asks only once per mount, so a double load makes one blank.
  * The narrow-screen gate is the route's (`CreateGate`), so nothing is created below 1280px.
+ *
+ * A choice made on the landing page before signing in (`?start=<template id or scratch>`) is carried
+ * on to the new bot's start, which opens on it.
  */
 export const OnboardingStart: React.FC<{
   /** Kept for the dev harness's signature; leaving is the header's. */
@@ -23,6 +27,8 @@ export const OnboardingStart: React.FC<{
 }> = () => {
   const navigate = useNavigate();
   const [create] = useCreateBlankBotDraftMutation();
+  const [params] = useSearchParams();
+  const handed = params.get("start");
   const asked = useRef(false);
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -30,7 +36,11 @@ export const OnboardingStart: React.FC<{
     setProblem(null);
     try {
       const blank = await create().unwrap();
-      navigate(ROUTES.CHATBOT_NEW_SESSION(blank.id), { replace: true });
+      forgetStart();
+      const next = ROUTES.CHATBOT_NEW_SESSION(blank.id);
+      navigate(handed ? `${next}?${new URLSearchParams({ start: handed })}` : next, {
+        replace: true,
+      });
     } catch (error) {
       setProblem(
         codeOf(error) === "too_many_blanks"
@@ -38,7 +48,7 @@ export const OnboardingStart: React.FC<{
           : (messageOf(error) ?? BUILD_COPY.loadFailed),
       );
     }
-  }, [create, navigate]);
+  }, [create, navigate, handed]);
 
   useEffect(() => {
     if (asked.current) return;
