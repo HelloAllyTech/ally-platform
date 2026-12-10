@@ -2418,18 +2418,19 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     runtime: LlmRuntime.ALLY_AI,
     tier: LlmModelTier.FAST,
     trigger:
-      'A Hub interview\'s deep pass, when the Hub setting "Research may search the web" is on (the default) and an Anthropic key is configured',
+      'A Hub interview\'s deep pass, when the Hub setting "Research may search the web" is on (the default) and a Gemini key is configured',
     detail:
-      "The shared researcher's web variant (chunk 10o): Anthropic's server-side web search, at most 3 " +
-      "searches a run ($0.01 each, charged to the run's cap), on the interviewing agent's own " +
-      'researcher prompt, ending in submit_findings. For outside facts only (vendors, prices, ' +
-      "standards). ally-ai's code records the pages the search returned; a finding counts only when " +
-      "it cites one of them (web:<url>). Labelled under the agent's product_hub_* usage task.",
+      "The shared researcher's web variant (chunk 10o): Gemini grounded on Google Search, at most 3 " +
+      "grounded searches a run ($0.035 each on Gemini 2.x, charged to the run's cap only when one " +
+      "succeeds), on the interviewing agent's own researcher prompt, ending in submit_findings. For " +
+      "outside facts only (vendors, prices, standards). ally-ai's code records the pages the grounding " +
+      'metadata names; a finding counts only when it cites one of them (web:<url>). Labelled under ' +
+      "the agent's product_hub_* usage task.",
     kind: AiTaskKind.COMPLETION,
-    provider: 'anthropic',
-    defaultModel: 'claude-haiku-5-5',
+    provider: 'gemini',
+    defaultModel: 'gemini-2.5-flash',
     configuredBy:
-      "The Strategy Agent's web researcher pick (StrategyLlmService.webResearchTarget, the cheaper Haiku)",
+      "The Strategy Agent's web researcher pick (StrategyLlmService.webResearchTarget, the cheaper Gemini Flash)",
     promptOverride: 'product_hub_interview_researcher',
   },
   {
@@ -2704,16 +2705,17 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     runtime: LlmRuntime.ALLY_BE,
     tier: LlmModelTier.REASONING,
     trigger:
-      'Discovery and deep passes that need market facts, when an Anthropic key is configured',
+      'Discovery and deep passes that need market facts, when a Gemini key is configured',
     detail:
-      "The provider's server-side web search (at most 5 searches a loop, each charged to the run) on an " +
-      'Anthropic model, ending with submit_evidence. Skipped where no Anthropic key exists.',
+      'One Gemini answer grounded on Google Search (the google_search tool; $0.035 a grounded request on ' +
+      'Gemini 2.x, charged to the run only when it succeeds), then a short loop that reads the pages ' +
+      'the grounding metadata names and ends with submit_evidence. Skipped where no Gemini key exists.',
     kind: AiTaskKind.COMPLETION,
-    provider: 'anthropic',
-    defaultModel: 'claude-sonnet-5-5',
+    provider: 'gemini',
+    defaultModel: 'gemini-2.5-pro',
     configuredBy:
-      "The newest Sonnet in LLM_MODEL_REGISTRY (Haiku when the budget is degraded); the owner's " +
-      'researcher pick on the Strategy settings wins when it is an Anthropic model',
+      "The newest Gemini Pro in LLM_MODEL_REGISTRY (Flash when the budget is degraded); the owner's " +
+      'researcher pick on the Strategy settings wins when it is a Gemini model',
     promptOverride: 'strategy_agent_web_researcher',
   },
   {
@@ -2834,16 +2836,17 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     runtime: LlmRuntime.ALLY_BE,
     tier: LlmModelTier.FAST,
     trigger:
-      "Hourly while the owner has a focus segment, research allowance is left and an Anthropic key is configured; or 'Research next batch'",
+      "Hourly while the owner has a focus segment, research allowance is left and a Gemini key is configured; or 'Research next batch'",
     detail:
-      "Up to 25 organisations a run, each a short loop with the provider's web search (3 searches, each " +
-      "charged to the run) ending with submit_fit. Capped by research's share of the monthly limit (25% by default).",
+      'Up to 25 organisations a run, each a Gemini answer grounded on Google Search (charged to the run ' +
+      "only when it succeeds) then a short loop ending with submit_fit. Capped by research's share of the " +
+      'monthly limit (25% by default).',
     kind: AiTaskKind.COMPLETION,
-    provider: 'anthropic',
-    defaultModel: 'claude-haiku-5-5',
+    provider: 'gemini',
+    defaultModel: 'gemini-2.5-flash',
     configuredBy:
-      "The newest Haiku in LLM_MODEL_REGISTRY; the owner's researcher pick on the Strategy settings wins " +
-      'when it is an Anthropic model',
+      "The newest Gemini Flash in LLM_MODEL_REGISTRY; the owner's researcher pick on the Strategy settings wins " +
+      'when it is a Gemini model',
     promptOverride: 'strategy_agent_target_researcher',
   },
   {

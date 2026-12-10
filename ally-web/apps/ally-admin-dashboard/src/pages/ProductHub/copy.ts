@@ -134,7 +134,7 @@ export const hubCopy = {
     researchWeb: "Research may search the web",
     researchWebOff: "Off: interviews look things up only in Ally's own sources.",
     researchWebOn:
-      "On: an interview's research may also search the web for outside facts, such as what a vendor offers or a standard says. At most 3 searches an interview pass, about $0.03.",
+      "On: an interview's research may also search the web for outside facts, such as what a vendor offers or a standard says. At most 3 Google searches an interview pass, about $0.035 each, charged only when a search runs.",
     theProductOwner: "the product owner",
     on: "On",
     off: "Off",

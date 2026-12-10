@@ -231,13 +231,26 @@ class FakeHubGateway:
             }
         )
 
+    def evidence_plan_due(self) -> List[str]:
+        """Evidence-plan checks whose plan card was never asked (prod 12-10: asked
+        even after ASKS_PER_CHECK asks, so missing evidence never strands an idea)."""
+        asked = {
+            k
+            for q in self.questions
+            if q.get("format") == EVIDENCE_PLAN_FORMAT and q["status"] != "withdrawn"
+            for k in q["criterionKeys"]
+        }
+        return [k for k in self.evidence_plan_keys() if k not in asked]
+
     def asked_enough(self) -> List[str]:
         held = self.held()
+        due = self.evidence_plan_due()
         return [
             k
             for k in self.gaps()
             if k in held
-            or sum(
+            or k not in due
+            and sum(
                 1
                 for q in self.questions
                 if q["status"] != "withdrawn" and k in q["criterionKeys"]
@@ -294,7 +307,7 @@ class FakeHubGateway:
             ],
             "gaps": gaps,
             "researched": [k for k in gaps if k in self.researched()],
-            "evidencePlan": self.evidence_plan_keys(),
+            "evidencePlan": self.evidence_plan_due(),
             "setAside": aside,
             "askedEnough": self.asked_enough(),
             "linkedIdeas": [],
@@ -342,15 +355,30 @@ class FakeHubGateway:
     def t_hub_record_research(self, body):
         keys = {c["key"] for c in self.criteria}
         recorded = []
+        dropped: List[Dict[str, Any]] = []
+
+        def drop(f: Dict[str, Any], reason: str) -> None:
+            dropped.append(
+                {
+                    "criterionKey": str(f.get("criterionKey") or ""),
+                    "sourceLabel": str(f.get("sourceLabel") or ""),
+                    "reason": reason,
+                }
+            )
+
         for f in body.get("findings") or []:
-            if (
-                f.get("criterionKey") not in keys
-                or not f.get("text")
-                or not f.get("sourceLabel")
-            ):
+            if f.get("criterionKey") not in keys:
+                drop(f, "unknown_check")
+                continue
+            if not f.get("text"):
+                drop(f, "no_text")
+                continue
+            if not f.get("sourceLabel"):
+                drop(f, "no_source")
                 continue
             hits = self._cited_hits(f)
             if not hits:
+                drop(f, "source_not_returned")
                 continue
             backed = any(
                 self._grounded(f["text"], h["text"]) >= FINDING_GROUNDED for h in hits
@@ -370,7 +398,12 @@ class FakeHubGateway:
                 }
             )
             recorded.append(fid)
-        return {"ok": True, "recorded": recorded}
+        return {
+            "ok": True,
+            "recorded": recorded,
+            "dropped": len(dropped),
+            "droppedReasons": dropped[:10],
+        }
 
     def t_hub_submit_grades(self, body):
         if self.locked:

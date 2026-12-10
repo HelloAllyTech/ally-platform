@@ -1074,8 +1074,8 @@ export class InterviewService {
       critic.backup_model = null;
     }
     // Chunk 10o: a deep pass may search the web (at most WEB_SEARCHES_PER_RUN searches), on the
-    // researcher's own prompt and answer schema, on the Anthropic model the Strategy Agent's web
-    // researcher uses. Off with the Hub setting, or where no Anthropic key exists.
+    // researcher's own prompt and answer schema, on the Gemini model the Strategy Agent's web
+    // researcher uses. Off with the Hub setting, or where no Gemini key exists.
     const webTarget =
       pass === 'deep' && this.web
         ? await this.web.target().catch(() => null)

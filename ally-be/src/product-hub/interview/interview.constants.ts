@@ -114,7 +114,7 @@ export const HUB_RESEARCH_TOOLS = [
 export const INTERVIEW_TASK_IDS = {
   QUESTIONS: 'product-hub-interview-questions',
   RESEARCHER: 'product-hub-interview-researcher',
-  /** Chunk 10o: the deep pass's web search loop (Anthropic's server-side search). */
+  /** Chunk 10o: the deep pass's web search loop (Gemini grounded on Google Search). */
   WEB_RESEARCHER: 'product-hub-interview-web-researcher',
   CRITIC: 'product-hub-grade-piece',
 } as const;

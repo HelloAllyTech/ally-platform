@@ -35,6 +35,7 @@ import {
   heldByConflict,
   researchedKeys,
   evidencePlanKeys,
+  evidencePlanAsked,
   askedEnough,
   passedOut,
   sourceHits,
@@ -135,8 +136,19 @@ export const HUB_SOURCE_TOOL_DEFS = [
   {
     name: 'analytics_language_quality',
     description:
-      'Roleplay language quality from the language judge: severity-weighted errors per 100 judged AI turns, overall, by language and by dimension (the admin Analytics Language tab). Aggregates only, test organisations excluded; every item states its window and judge version.',
-    input_schema: RANGE_SCHEMA,
+      "Roleplay language quality from the language judge: severity-weighted errors per 100 judged AI turns, overall, for each language (e.g. Hindi, Kannada: one item each) and by dimension (the admin Analytics Language tab). When the idea is about particular languages, pass them in `languages` to get their figures beside the overall rate. Aggregates only, test organisations excluded; every item states its window and judge version. Cite an item's title and sourceRef.",
+    input_schema: {
+      type: 'object',
+      properties: {
+        ...RANGE_SCHEMA.properties,
+        languages: {
+          type: 'array',
+          items: { type: 'string' },
+          description:
+            'Optional: languages to narrow to, by name or code (Hindi, kn). Left out: every language.',
+        },
+      },
+    },
   },
   {
     name: 'analytics_ai_spend',
@@ -443,6 +455,11 @@ export class InterviewGatewayTools implements OnModuleInit {
     const gaps = piece.criteria
       .filter((c) => c.required && c.verdict !== 'met')
       .map((c) => c.key);
+    // Gaps with no source whose evidence-plan card was never asked (owner, 12-10: missing
+    // evidence never strands an idea, so these are askable even after ASKS_PER_CHECK asks).
+    const planDue = evidencePlanKeys(piece.criteria, m.research).filter(
+      (k) => gaps.includes(k) && !evidencePlanAsked(m.questions, k),
+    );
     const spec = INTERVIEW_AGENT_SPECS[agent];
     // The pieces this one builds on (and reads when locked): what they settled, in their words.
     const builtOn = view.pieces
@@ -497,9 +514,7 @@ export class InterviewGatewayTools implements OnModuleInit {
        * Gaps with no source found: the card for them asks for the experiment that would show it
        * (code writes its words), never again for sources (owner, 12-09).
        */
-      evidencePlan: evidencePlanKeys(piece.criteria, m.research).filter((k) =>
-        gaps.includes(k),
-      ),
+      evidencePlan: planDue,
       /** Checks the owner answered Not sure or Skip to, with days since. */
       setAside: setAside(m.questions, new Date()),
       /**
@@ -508,7 +523,10 @@ export class InterviewGatewayTools implements OnModuleInit {
        */
       askedEnough: [
         ...new Set([
-          ...askedEnough(m.questions, gaps, m.since),
+          // A check whose evidence-plan card is still due is asked it, asks used up or not.
+          ...askedEnough(m.questions, gaps, m.since).filter(
+            (k) => !planDue.includes(k),
+          ),
           ...passedOut(m.questions).filter((k) => gaps.includes(k)),
           // Held by a conflict: the strategy owner decides it, not the idea's owner.
           ...m.held.filter((k) => gaps.includes(k)),
@@ -593,7 +611,7 @@ export class InterviewGatewayTools implements OnModuleInit {
   ) {
     const { run, piece } = await this.scope(ctx);
     const before = await this.store.researchCount(run.id);
-    const { kept, dropped } = cleanFindings(
+    const { kept, dropped, droppedReasons } = cleanFindings(
       run.id,
       before,
       input.findings,
@@ -604,7 +622,21 @@ export class InterviewGatewayTools implements OnModuleInit {
       run.id,
       kept.map((f) => ({ ...f, ideaPieceId: piece.id })),
     );
-    return { ok: true, recorded: kept.map((f) => f.id), dropped };
+    if (dropped) {
+      // Why each finding was dropped (never its text): ally-ai puts this in the step's log too.
+      this.logger.info(
+        `[PRODUCT_HUB_INTERVIEW] research dropped run=${run.id} n=${dropped} ` +
+          droppedReasons
+            .map((d) => `${d.criterionKey || '?'}:${d.reason}`)
+            .join(','),
+      );
+    }
+    return {
+      ok: true,
+      recorded: kept.map((f) => f.id),
+      dropped,
+      droppedReasons,
+    };
   }
 
   /**

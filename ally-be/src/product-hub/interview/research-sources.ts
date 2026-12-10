@@ -10,6 +10,8 @@
  * known: the evidence rules can tell analytics from interviews from the web.
  */
 
+import { LANGUAGE_NAME_MAP } from 'src/common/constants/translation.constants';
+import { GROUNDED_REQUEST_USD } from 'src/strategy-agent/util/web-grounding';
 import { SOURCE_CLASS_PREFIXES } from '../old-roadmap/old-roadmap.rules';
 
 type SourceClass = (typeof SOURCE_CLASS_PREFIXES)[number];
@@ -60,9 +62,13 @@ export const researchRange = (v: unknown): ResearchRange =>
     ? (v as ResearchRange)
     : '90d';
 
-/** Web search per deep pass: Anthropic bills each search ($0.01), so the run caps them. */
+/**
+ * Web search per deep pass, on Gemini with Google Search grounding (owner, 12-10): at most 3
+ * grounded searches a run. Gemini 2.x bills $35 per 1,000 grounded requests ($0.035 each, on top
+ * of tokens), charged to the run's cap only when a search succeeds.
+ */
 export const WEB_SEARCHES_PER_RUN = 3;
-export const WEB_SEARCH_USD = 0.01;
+export const WEB_SEARCH_USD = GROUNDED_REQUEST_USD;
 /** How many web results one run may record as seen. */
 export const WEB_RESULTS_PER_RUN = 30;
 
@@ -227,10 +233,11 @@ export function languageQualityItems(q: LanguageQualityInput): SourceItem[] {
   ];
   for (const r of q.rateByLanguage) {
     if (!r.nTurns) continue;
+    const name = languageName(r.language);
     out.push({
-      title: `Analytics: ${r.language} roleplay language quality, ${w.label}`,
+      title: `Analytics: ${name} roleplay language quality, ${w.label}`,
       text:
-        `${r.language}: ${fmt(r.weightedRatePer100, 1)} ${how}, over ${fmt(r.sessionsJudged)} ` +
+        `${name}: ${fmt(r.weightedRatePer100, 1)} ${how}, over ${fmt(r.sessionsJudged)} ` +
         `judged roleplays and ${fmt(r.nTurns)} AI turns between ${w.from} and ${w.to} ` +
         `(${judge}; ${TEST_ORGS}).`,
       sourceRef: analyticsRef(
@@ -257,6 +264,44 @@ export function languageQualityItems(q: LanguageQualityInput): SourceItem[] {
     });
   }
   return out;
+}
+
+/**
+ * A judged language as a person reads it: the judge stores locale codes (`hi-IN`), so the item
+ * names the language too ("Hindi (hi-IN)") and a finding about Hindi can cite it. A value that is
+ * already a name, or an unknown code, is kept as it is.
+ */
+export function languageName(language: string): string {
+  const code = String(language ?? '').trim();
+  const name = LANGUAGE_NAME_MAP[code.split(/[-_]/)[0].toLowerCase()];
+  return name && name.toLowerCase() !== code.toLowerCase()
+    ? `${name} (${code})`
+    : code;
+}
+
+/**
+ * Chunk 10o follow-up: `analytics_language_quality` narrowed to the languages an idea is about
+ * (`languages: ["Hindi", "kn"]`, names or codes). The overall rate and the by-dimension item stay,
+ * so a language's figure is read against the whole; no match leaves every item.
+ */
+export function onlyLanguages(
+  items: SourceItem[],
+  languages: string[],
+): { items: SourceItem[]; matched: boolean } {
+  const wanted = languages
+    .map((l) => String(l).trim().toLowerCase())
+    .filter(Boolean);
+  if (!wanted.length) return { items, matched: true };
+  const perLanguage = (i: SourceItem) =>
+    /^analytics:language-quality\/(?!by-dimension\b)/.test(i.sourceRef);
+  const hit = (i: SourceItem) => {
+    const t = i.title.toLowerCase();
+    // "Analytics: Hindi (hi-IN) roleplay …": the name, or the code's start.
+    return wanted.some((w) => t.includes(`: ${w} `) || t.includes(`(${w}`));
+  };
+  const kept = items.filter((i) => !perLanguage(i) || hit(i));
+  const matched = kept.some(perLanguage);
+  return matched ? { items: kept, matched } : { items, matched };
 }
 
 // ── AI spend ──────────────────────────────────────────────────────────────────

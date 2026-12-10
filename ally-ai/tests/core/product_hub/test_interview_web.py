@@ -1,9 +1,8 @@
 """Product Hub chunk 10o: the deep pass's capped web search, and how the pages a search
-returned are read from the provider's own blocks. No network: `research` is faked."""
+returned are read from Gemini's grounding metadata. No network: `research` is faked."""
 
 from __future__ import annotations
 
-from types import SimpleNamespace
 from typing import Any, Dict, List, Optional
 
 import pytest
@@ -14,7 +13,7 @@ from app.core.product_hub.schemas import InterviewRunRequest
 from app.core.strategy_agent.schemas import RoleSpec
 
 
-def role(model: str = "claude-haiku-5-5") -> RoleSpec:
+def role(model: str = "gemini-2.5-flash") -> RoleSpec:
     return RoleSpec(
         task_id="t",
         prompt_code="p",
@@ -68,41 +67,34 @@ CTX = {
 }
 
 
-def test_web_results_come_from_the_search_blocks_not_the_model_words():
-    msg = SimpleNamespace(
-        content=[
+def test_web_results_come_from_the_grounding_metadata_not_the_model_words():
+    meta = {
+        "grounding_chunks": [
+            {"web": {"uri": "https://a.example/prices", "title": "a.example"}},
+            {"web": {"uri": "javascript:x", "title": "x"}},
+            {"web": {"uri": "https://b.example/", "title": ""}},
+        ],
+        "grounding_supports": [
             {
-                "type": "web_search_tool_result",
-                "content": [
-                    {
-                        "type": "web_search_result",
-                        "url": "https://a.example/prices",
-                        "title": "Prices",
-                    },
-                    {"type": "web_search_result", "url": "javascript:x", "title": "x"},
-                ],
-            },
-            {
-                "type": "text",
-                "text": "The model says anything here.",
-                "citations": [
-                    {
-                        "type": "web_search_result_location",
-                        "url": "https://a.example/prices",
-                        "title": "Prices",
-                        "cited_text": "Plan B costs $20 a month.",
-                    }
-                ],
-            },
+                "segment": {"text": "Plan B costs $20 a month."},
+                "grounding_chunk_indices": [0, 1],
+            }
+        ],
+    }
+    # The REST spelling reads the same.
+    camel = {
+        "groundingChunks": [
+            {"web": {"uri": "https://a.example/prices", "title": "a.example"}}
         ]
-    )
-    out = web_results_of([msg, SimpleNamespace(content="plain text")])
+    }
+    out = web_results_of([meta, camel, {}])
     assert out == [
         {
             "url": "https://a.example/prices",
-            "title": "Prices",
+            "title": "a.example",
             "text": "Plan B costs $20 a month.",
-        }
+        },
+        {"url": "https://b.example/", "title": "https://b.example/", "text": ""},
     ]
 
 
@@ -170,3 +162,34 @@ async def test_a_search_that_returned_no_pages_records_nothing(monkeypatch):
     out = await iv._web_research(ctx, CTX, ["k"])
     assert gw.calls == []
     assert out["recorded"] == 0
+
+
+@pytest.mark.asyncio
+async def test_record_findings_carries_what_ally_be_dropped_and_why():
+    """Prod 12-10: research sent findings and recorded none, and the step log
+    said only `recorded: 0`. It now says what was sent, dropped and why."""
+
+    class Dropping(Gateway):
+        async def call(self, tool, body, call_id=None):
+            self.calls.append({"tool": tool, "body": body, "call_id": call_id})
+            return {
+                "ok": True,
+                "recorded": [],
+                "dropped": 1,
+                "droppedReasons": [
+                    {
+                        "criterionKey": "k",
+                        "sourceLabel": "Analytics: language quality",
+                        "reason": "source_not_returned",
+                    }
+                ],
+            }
+
+    ctx = iv.InterviewContext(request(web=False), guard=None, gateway=Dropping())
+    out = await iv._record_findings(
+        ctx,
+        {"findings": [{"criterionKey": "k", "text": "t", "sourceLabel": "x"}]},
+        "run-1:research",
+    )
+    assert out["sent"] == 1 and out["recorded"] == [] and out["dropped"] == 1
+    assert out["droppedReasons"][0]["reason"] == "source_not_returned"

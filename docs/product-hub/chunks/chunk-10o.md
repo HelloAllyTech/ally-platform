@@ -38,7 +38,7 @@ is not a source.
 ## Test organisations
 
 Every analytics query the tools reach applies `analytics/util/test-tenant.util`; bug report counts
-apply `excludeTestTenants('o."tenantId"')`. The Strategy Agent's `roleplay_themes` source was **not**
+apply `excludeTestTenants('o."tenant_id"')` (the column; `tenantId` is only the entity's property, and the first release used it and failed every call). The Strategy Agent's `roleplay_themes` source was **not**
 reused: its extraction samples sessions without excluding test organisations.
 
 ## Storage
@@ -61,5 +61,38 @@ Nothing outside the Hub: the Strategy module and the Analytics module only expor
 existing providers more. The prefixes are chunk 10n's `SOURCE_CLASS_PREFIXES`
 (`old-roadmap.rules.ts`), which `two_sources` reads through `sourceClassOf`; `web` is its weak
 class. A test checks every ref these tools produce lands in its class there.
+
+## Prod fixes (12-10, after be-v1.344.0)
+
+A deep pass on a PRD read the language-quality and AI-spend analytics, sent findings citing them,
+and recorded none (`recorded: 0`); `bug_reports` failed every call; and the open
+`independent_evidence` check got no evidence-plan card (`asked: null, gapsLeft: 1`).
+
+- **Findings citing analytics were dropped.** The gateway's data fence (`fenceScrubDeep`) rewrites
+  what the model reads: an analytics ref's window `2026-09-11..2026-12-10` is 16 digits, so the
+  phone pattern turns it into `[phone]`. `seen` keeps the hit as the tool returned it, so a finding
+  citing the ref the model was given never matched. `cleanFindings` now matches a hit as stored or
+  as fenced, and an analytics ref by its `analytics:<metric>` head; the finding keeps the real ref.
+  `hub_record_research` answers `dropped` and `droppedReasons` (`unknown_check`, `no_text`,
+  `no_source`, `source_not_returned`, `over_limit`), and ally-ai puts `sent`, `dropped` and
+  `droppedReasons` in the research and web-research steps' logs.
+- **Per-language quality.** Each judged language's item names it ("Hindi (hi-IN)"), and
+  `analytics_language_quality` takes `languages` (names or codes) to narrow to them, keeping the
+  overall rate and the by-dimension item.
+- **`bug_reports`** filtered on `o."tenantId"`; the column is `tenant_id`.
+  `research-sources.pg.spec.ts` runs the real SQL when `PRODUCT_HUB_TEST_DB` is set (read-only).
+- **The evidence-plan card is due even after two asks.** A `two_sources` check with no source whose
+  plan card was never asked is left out of `askedEnough` and listed in `evidencePlan`, and
+  `checkQuestion` asks the plan card for it, so missing evidence never strands an idea. Once the
+  plan card was asked, the check waits as before.
+- **Web search moved to Gemini with Google Search grounding** (owner: Google models, not
+  Anthropic; prod's Anthropic credit ran out). ally-ai's shared researcher makes up to
+  `web_searches` grounded answers (one per question, the rest folded into the last), reads the
+  pages from each answer's grounding metadata (`groundingChunks[].web`), records them as seen, then
+  submits with no tools, citing only those. Fees: $0.035 a grounded request on Gemini 2.x, $0.014 a
+  search query on 3+, reserved first and charged only when a search succeeds. The Strategy Agent's
+  in-process web researcher does the same (`StrategyLlmService.research`,
+  `ally-be/src/strategy-agent/util/web-grounding.ts`). `webResearchTarget` picks Gemini (Flash when
+  cheaper, else Pro, or the owner's Gemini researcher pick). The Anthropic web path is gone.
 
 Manual: none. The Hub is Dark and owner-only.
