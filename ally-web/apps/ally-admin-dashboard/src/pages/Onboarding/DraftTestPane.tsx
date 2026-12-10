@@ -9,12 +9,14 @@ import { TooltipIcon } from "@assets";
 import { Button, Chip, Orb, Segmented } from "@components/v2";
 import { ApiEndpoints } from "@constants";
 import { ChatbotTestStreamUnavailable, useChatbotTestStream } from "@hooks/useChatbotTestStream";
+import type { WhatsAppPreview } from "@types";
 
 import { SPLIT_COPY, fill } from "./copy";
 import { BUILD_COPY } from "./create/copy";
 import { AddFactBox, FixPanel, SaveAsTest } from "./FixThis";
 import { LikelyQuestions } from "./LikelyQuestions";
 import { PERSONA_SCRIPTS } from "./personaScripts";
+import { SkipAheadMenu, WhatsAppReplyView } from "./WhatsAppTestViews";
 import { ConfirmationCard, ReplyPartsView, TestOnly } from "../../botPage/components/parts";
 import { pickCopy } from "../../botPage/copy";
 import { builderSurfaceProps } from "../../botPage/theme";
@@ -37,11 +39,19 @@ const T_FIX = SPLIT_COPY.fix;
 const T_UNANSWERED = SPLIT_COPY.unanswered;
 const T_TRY = SPLIT_COPY.tryAs;
 const T_LIKELY = SPLIT_COPY.likely;
+const T_CHANNEL = SPLIT_COPY.channel;
 const T_VERSION = SPLIT_COPY.pane.versions;
 const T_BEFORE = SPLIT_COPY.pane.before;
 
 /** Book plan P8 (F2): which version a live assistant's test answers with. */
 export type TestVersion = "working" | "live";
+
+type Channel = "page" | "whatsapp" | "widget";
+const CHANNELS: { id: Channel; label: string }[] = [
+  { id: "page", label: T_CHANNEL.page },
+  { id: "whatsapp", label: T_CHANNEL.whatsapp },
+  { id: "widget", label: T_CHANNEL.widget },
+];
 
 /** Mirrors ally-be CRAWL_LIMITS.maxPages: the most pages one site read will learn. */
 export const CRAWL_MAX_PAGES = 50;
@@ -88,13 +98,17 @@ type Item =
       afterFix: boolean;
       /** BT1: chips and cards, as on the bot page (taps are test-only here). */
       parts?: ReplyParts;
+      /** Good Bots phase 3: the same reply as WhatsApp would send it. */
+      whatsapp?: WhatsAppPreview;
       /** BT1: a Confirm tap's done card, marked "Test only, not saved". */
       confirmation?: PublicConfirmation & { testOnly?: string };
       /** Book plan P8: on a live assistant, the version that answered. */
       answeredBy?: TestVersion;
     }
   | { kind: "note"; id: string }
-  | { kind: "info"; id: string; text: string };
+  | { kind: "info"; id: string; text: string }
+  /** Good Bots phase 3: Skip ahead, what the bot's WhatsApp rules do at a later time. */
+  | { kind: "skip"; id: string; title: string; notes: string[] };
 
 interface Pending {
   status: StatusCode;
@@ -296,6 +310,7 @@ export const DraftTestPane: React.FC<{
   const afterFixRef = useRef(false);
   const [fixing, setFixing] = useState<string | null>(null);
   const [listOpen, setListOpen] = useState(false);
+  const [channel, setChannel] = useState<Channel>("page");
   const [menuOpen, setMenuOpen] = useState(false);
   const [playing, setPlaying] = useState<string | null>(null);
   const persona = useRef(0);
@@ -435,6 +450,7 @@ export const DraftTestPane: React.FC<{
               String(result.handledBy) === "declined" && result.wouldFileUnanswered != null,
             afterFix,
             ...(result.parts ? { parts: result.parts } : {}),
+            ...(result.whatsapp ? { whatsapp: result.whatsapp } : {}),
             ...(result.confirmation ? { confirmation: result.confirmation } : {}),
             ...(result.preview?.version ? { answeredBy: result.preview.version } : {}),
           },
@@ -648,6 +664,12 @@ export const DraftTestPane: React.FC<{
         </div>
       )}
       <div className="ally-dt__tools">
+        <Segmented<Channel>
+          label={T_CHANNEL.label}
+          value={channel}
+          onChange={setChannel}
+          options={CHANNELS}
+        />
         {!finished && (
           <div className="ally-dt__actions">
             <div
@@ -683,6 +705,13 @@ export const DraftTestPane: React.FC<{
                 </ul>
               )}
             </div>
+            <SkipAheadMenu
+              chatbotId={view.chatbotId ?? null}
+              disabled={Boolean(pending) || Boolean(playing)}
+              onSkip={line =>
+                setItems(list => [...list, { kind: "skip", id: nextId("s"), ...line }])
+              }
+            />
             <Button
               variant="ghost"
               disabled={likelyBusy || Boolean(pending) || Boolean(playing) || Boolean(aiOff)}
@@ -746,6 +775,15 @@ export const DraftTestPane: React.FC<{
               />
             </div>
           )}
+          {channel !== "page" && (
+            <div
+              className={`ally-dt__strip ally-dt__strip--${channel}`}
+              data-testid="draft-test-strip"
+            >
+              {channel === "whatsapp" ? T_CHANNEL.whatsappStrip : T_CHANNEL.widgetStrip}
+              {view.draft.assistantName ? ` · ${view.draft.assistantName}` : ""}
+            </div>
+          )}
           {items.length === 0 &&
             !pending &&
             !aiOff &&
@@ -782,12 +820,32 @@ export const DraftTestPane: React.FC<{
               )}
             </div>
           )}
-          <ol className="ally-dt__list" data-testid="draft-test-transcript">
+          <ol
+            className={`ally-dt__list ally-dt__list--${channel}`}
+            data-testid="draft-test-transcript"
+          >
             {items.map(item => {
               if (item.kind === "note") {
                 return (
                   <li key={item.id} className="ally-dt__note ally-small">
                     {T.updated}
+                  </li>
+                );
+              }
+              if (item.kind === "skip") {
+                return (
+                  <li
+                    key={item.id}
+                    className="ally-dt__note ally-dt__skip ally-small"
+                    role="status"
+                    data-testid="draft-test-skip"
+                  >
+                    <strong>{item.title}</strong>
+                    <ul>
+                      {item.notes.map(note => (
+                        <li key={note}>{note}</li>
+                      ))}
+                    </ul>
                   </li>
                 );
               }
@@ -802,7 +860,9 @@ export const DraftTestPane: React.FC<{
                 return (
                   <li key={item.id} className="ally-dt__msg ally-dt__msg--user">
                     <span className="ally-dt__who">{T.you}</span>
-                    <p className="bp-bubble bp-bubble--user">{item.text}</p>
+                    <p className={channel === "page" ? "bp-bubble bp-bubble--user" : undefined}>
+                      {item.text}
+                    </p>
                   </li>
                 );
               }
@@ -822,28 +882,41 @@ export const DraftTestPane: React.FC<{
                     )}
                     {olderThanNow(item) && <span className="ally-dt__older"> · {T.older}</span>}
                   </span>
-                  <p className="bp-bubble bp-bubble--assistant">{item.text}</p>
-                  {(item.parts || item.confirmation) && (
-                    // BT1: the bot page's own cards and chips, in its look.
-                    <div className="brand-surface ally-dt__parts">
-                      {item.confirmation && (
-                        <ConfirmationCard
-                          confirmation={item.confirmation}
-                          copy={pageCopy}
-                          when={item.confirmation.title}
-                        >
-                          <TestOnly text={item.confirmation.testOnly} />
-                        </ConfirmationCard>
-                      )}
-                      {item.parts && (
-                        <ReplyPartsView
-                          parts={item.parts}
-                          active={isLast && !pending}
-                          onTap={button => void send(button.label, "new", button.token)}
-                        />
-                      )}
-                    </div>
+                  {channel === "whatsapp" && item.whatsapp ? (
+                    <WhatsAppReplyView
+                      view={item.whatsapp}
+                      active={isLast && !pending}
+                      onTap={(title, token) => void send(title, "new", token)}
+                    />
+                  ) : (
+                    <p
+                      className={channel === "page" ? "bp-bubble bp-bubble--assistant" : undefined}
+                    >
+                      {item.text}
+                    </p>
                   )}
+                  {!(channel === "whatsapp" && item.whatsapp) &&
+                    (item.parts || item.confirmation) && (
+                      // BT1: the bot page's own cards and chips, in its look.
+                      <div className="brand-surface ally-dt__parts">
+                        {item.confirmation && (
+                          <ConfirmationCard
+                            confirmation={item.confirmation}
+                            copy={pageCopy}
+                            when={item.confirmation.title}
+                          >
+                            <TestOnly text={item.confirmation.testOnly} />
+                          </ConfirmationCard>
+                        )}
+                        {item.parts && (
+                          <ReplyPartsView
+                            parts={item.parts}
+                            active={isLast && !pending}
+                            onTap={button => void send(button.label, "new", button.token)}
+                          />
+                        )}
+                      </div>
+                    )}
                   <div className="ally-v2 ally-gb ally-dt__builder">
                     {item.starter && (
                       <p className="ally-small" data-testid="draft-test-starter">

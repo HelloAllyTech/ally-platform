@@ -18,14 +18,25 @@ const kb = vi.hoisted(() => ({
 }));
 
 const dispatched = vi.hoisted(() => ({ actions: [] as unknown[] }));
+const copilotProps = vi.hoisted(() => ({ onOpenStep: null as null | ((item: string) => void) }));
+const cfg = vi.hoisted(() => ({
+  groups: undefined as undefined | { id: string; label: string; question: string }[],
+}));
 vi.mock("react-redux", () => ({
   useSelector: () => 7,
   useDispatch: () => (action: unknown) => dispatched.actions.push(action),
 }));
 vi.mock("@assets", () => ({ TooltipIcon: () => <svg /> }));
 vi.mock("@components/assistant-copilot", () => ({
-  AssistantCopilotPanel: ({ request }: { request?: unknown }) => {
+  AssistantCopilotPanel: ({
+    request,
+    onOpenStep,
+  }: {
+    request?: unknown;
+    onOpenStep?: (item: string) => void;
+  }) => {
     if (request) kb.requests.push(request);
+    copilotProps.onOpenStep = onOpenStep ?? null;
     return <textarea aria-label="copilot message" />;
   },
 }));
@@ -62,10 +73,12 @@ vi.mock("../sections/GapsScreen", () => ({
 }));
 
 vi.mock("@api", () => {
-  const field = (name: string, value: unknown, group = "personality") => ({
+  // `leverGroup` as the server sends it (Good Bots phase 2); undefined, as an older server's.
+  const field = (name: string, value: unknown, group = "personality", leverGroup?: string) => ({
     name,
     label: name === "introduction" ? "Greeting" : name,
     group,
+    leverGroup,
     value,
     version: `v-${name}`,
     staged: false,
@@ -101,12 +114,18 @@ vi.mock("@api", () => {
         live: false,
         costLocked: false,
         isAuthor: true,
+        groups: cfg.groups,
         fields: [
-          field("name", "Saathi"),
-          field("introduction", "Hi"),
-          field("purposeNote", "Help volunteers"),
-          field("languages", ["en"], "answering"),
-          field("audienceAge", null, "safety"),
+          field("name", "Saathi", "personality", "about"),
+          field("introduction", "Hi", "personality", "about"),
+          // The registry filed these elsewhere; the lever that owns each one decides.
+          field("purposeNote", "Help volunteers", "personality", "answers"),
+          field("languages", ["en"], "answering", "about"),
+          field("audienceAge", null, "safety", "safety_privacy"),
+          field("exactAnswers", [], "knowledge", "knowledge"),
+          field("busyText", "Busy", "channels", "channels"),
+          // From a server that sends no lever group: its older group decides.
+          field("timeZone", "Asia/Kolkata", "settings"),
         ],
       },
       isLoading: false,
@@ -149,6 +168,8 @@ beforeEach(() => {
   kb.loading = false;
   kb.requests = [];
   dispatched.actions = [];
+  copilotProps.onOpenStep = null;
+  cfg.groups = undefined;
   window.localStorage.clear();
   vi.stubGlobal(
     "matchMedia",
@@ -178,41 +199,51 @@ const show = () =>
     />,
   );
 
-/** The Setup navigator belongs to Edit by hand: switch to it first. */
+/** In the menu layout (a narrower window) the Setup menu belongs to Edit by hand: switch first. */
 const byHand = () => fireEvent.click(screen.getByRole("radio", { name: "Edit by hand" }));
 
 describe("AssistantWorkspace (book plan P6, OX1 shell)", () => {
-  it("starts on the copilot in the centre and the test right, with no Setup navigator", () => {
+  it("starts with the copilot and the test open, and the form hidden (Good Bots phase 3)", () => {
     show();
-    expect(screen.queryByTestId("setup-navigator")).toBeNull();
-    expect(screen.queryByRole("button", { name: "Open setup menu" })).toBeNull();
-    expect(screen.getByRole("region", { name: "Copilot" })).toBeTruthy();
-    expect(screen.getByRole("region", { name: "Test" })).toBeTruthy();
-    expect(screen.getByRole("radio", { name: "Copilot" }).getAttribute("aria-checked")).toBe(
-      "true",
-    );
-    expect(screen.queryByTestId("registry-form")).toBeNull();
+    expect(screen.getByTestId("pane-copilot").getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByTestId("pane-test").getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByTestId("pane-form").getAttribute("aria-pressed")).toBe("false");
+    // The form pane (the setup navigator and its section) stays mounted, hidden.
+    expect(screen.getByTestId("form-pane").closest("[hidden]")).not.toBeNull();
+    expect(screen.getByTestId("setup-navigator")).toBeTruthy();
     expect(screen.queryByTestId("form-strip")).toBeNull();
   });
 
-  it("Edit by hand brings the Setup navigator, and a section in it opens that section's fields only", () => {
+  it("keeps at least one pane open (Good Bots phase 3)", () => {
     show();
-    byHand();
-    expect(screen.getByTestId("setup-navigator")).toBeTruthy();
-    fireEvent.click(screen.getByTestId("nav-profile"));
-    expect(screen.getByRole("radio", { name: "Edit by hand" }).getAttribute("aria-checked")).toBe(
-      "true",
-    );
-    expect(screen.getByTestId("nav-profile").getAttribute("aria-current")).toBe("page");
+    fireEvent.click(screen.getByTestId("pane-test"));
+    expect(screen.getByTestId("pane-test").getAttribute("aria-pressed")).toBe("false");
+    // The copilot is now the only open pane: its toggle can't hide it.
+    expect((screen.getByTestId("pane-copilot") as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByTestId("pane-form"));
+    expect(screen.getByTestId("form-pane").closest("[hidden]")).toBeNull();
+    expect((screen.getByTestId("pane-copilot") as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("a section in the navigator opens Edit by hand with that group's fields only", () => {
+    show();
+    fireEvent.click(screen.getByTestId("nav-about"));
+    // Asking for a section opens the form pane beside the copilot.
+    expect(screen.getByTestId("pane-form").getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByTestId("pane-copilot").getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByTestId("nav-about").getAttribute("aria-current")).toBe("page");
     const form = screen.getByTestId("registry-form");
     expect(form.textContent).toContain("Greeting");
-    expect(form.textContent).not.toContain("languages");
+    // Grouped by the lever that owns each field, not the registry's older group.
+    expect(form.textContent).toContain("languages");
+    expect(form.textContent).not.toContain("purposeNote");
     expect(form.querySelector("nav")).toBeNull();
-    expect(screen.getByText("Who you are and when people can reach you.")).toBeTruthy();
-    // The switch goes back to the copilot, and the navigator goes with it.
-    fireEvent.click(screen.getByRole("radio", { name: "Copilot" }));
-    expect(screen.queryByTestId("registry-form")).toBeNull();
-    expect(screen.queryByTestId("setup-navigator")).toBeNull();
+    // The group's name heads it, with the one question it answers under it.
+    expect(screen.getByRole("heading", { level: 2, name: "About the bot" })).toBeTruthy();
+    expect(screen.getByText("Who is it, and who is it for?")).toBeTruthy();
+    // Its toggle hides the form again.
+    fireEvent.click(screen.getByTestId("pane-form"));
+    expect(screen.getByTestId("form-pane").closest("[hidden]")).not.toBeNull();
   });
 
   it("shows the Working indicator while a document is read", () => {
@@ -230,9 +261,9 @@ describe("AssistantWorkspace (book plan P6, OX1 shell)", () => {
     ]);
     expect(screen.getByRole("tabpanel", { name: "Copilot" })).toBeTruthy();
     fireEvent.click(screen.getByRole("tab", { name: "Setup" }));
-    fireEvent.click(screen.getByTestId("nav-safety"));
+    fireEvent.click(screen.getByTestId("nav-safety_privacy"));
     expect(screen.getByRole("tabpanel", { name: "Setup" })).toBeTruthy();
-    expect(screen.getByTestId("edit-by-hand").getAttribute("data-section")).toBe("safety");
+    expect(screen.getByTestId("edit-by-hand").getAttribute("data-section")).toBe("safety_privacy");
   });
 
   it("toasts a change made elsewhere with Undo and notes it in the test pane", () => {
@@ -278,10 +309,7 @@ describe("AssistantWorkspace (book plan P6, OX1 shell)", () => {
 });
 
 describe("AssistantWorkspace with the knowledge book (P3 in P6)", () => {
-  const openForm = () => {
-    byHand();
-    fireEvent.click(screen.getByTestId("nav-knowledge"));
-  };
+  const openForm = () => fireEvent.click(screen.getByTestId("nav-knowledge"));
 
   it("without the book: the caller's sources list in the knowledge slot and the old indicator", () => {
     show();
@@ -390,7 +418,7 @@ describe("AssistantWorkspace shell (OX1 §1)", () => {
 
   it("Hide setup folds the navigator to icons and remembers it for this person", () => {
     show();
-    byHand();
+    fireEvent.click(screen.getByTestId("pane-form"));
     fireEvent.click(screen.getByRole("button", { name: "Hide setup" }));
     expect(window.localStorage.getItem("ally.workspace.nav.7")).toBe("1");
     expect(screen.getByRole("button", { name: "Show setup" })).toBeTruthy();
@@ -398,22 +426,21 @@ describe("AssistantWorkspace shell (OX1 §1)", () => {
 
   it("a section with its own screen shows it; exact answers opens its own screen", () => {
     show();
-    byHand();
     fireEvent.click(screen.getByTestId("nav-exactAnswers"));
     expect(screen.getByTestId("exact-answers-screen")).toBeTruthy();
     expect(screen.queryByTestId("registry-form")).toBeNull();
-    const own = SECTION_SCREENS.skills;
-    SECTION_SCREENS.skills = ({ chatbotId }) => <p data-testid="own-screen">{chatbotId}</p>;
+    const own = SECTION_SCREENS.answers;
+    SECTION_SCREENS.answers = ({ chatbotId }) => <p data-testid="own-screen">{chatbotId}</p>;
     try {
-      fireEvent.click(screen.getByTestId("nav-skills"));
+      fireEvent.click(screen.getByTestId("nav-answers"));
       expect(screen.getByTestId("own-screen").textContent).toBe("bot");
       expect(screen.queryByTestId("registry-form")).toBeNull();
     } finally {
-      SECTION_SCREENS.skills = own;
+      SECTION_SCREENS.answers = own;
     }
   });
 
-  it("the Safety section carries Before you go live", () => {
+  it("Safety and privacy carries Before you go live", () => {
     render(
       <AssistantWorkspace
         chatbotId="bot"
@@ -427,11 +454,49 @@ describe("AssistantWorkspace shell (OX1 §1)", () => {
         onConfigChanged={() => undefined}
       />,
     );
-    byHand();
-    fireEvent.click(screen.getByTestId("nav-profile"));
+    fireEvent.click(screen.getByTestId("nav-about"));
     expect(screen.queryByTestId("go-live")).toBeNull();
-    fireEvent.click(screen.getByTestId("nav-safety"));
+    fireEvent.click(screen.getByTestId("nav-safety_privacy"));
     expect(screen.getByTestId("go-live")).toBeTruthy();
+  });
+});
+
+describe("AssistantWorkspace in the eight groups (Good Bots phase 2)", () => {
+  it("leaves a group with nothing to show out of the navigator", () => {
+    show();
+    // No field of Conversations or Actions is offered in this good bot.
+    expect(screen.queryByTestId("nav-conversations")).toBeNull();
+    expect(screen.queryByTestId("nav-actions")).toBeNull();
+    // Knowledge has its slot, and Running it the Author's cost lock, beside their fields.
+    expect(screen.getByTestId("nav-knowledge")).toBeTruthy();
+    expect(screen.getByTestId("nav-running")).toBeTruthy();
+    expect(screen.getByTestId("nav-exactAnswers")).toBeTruthy();
+  });
+
+  it("files a field from a server without lever groups by its older group", () => {
+    show();
+    fireEvent.click(screen.getByTestId("nav-running"));
+    const form = screen.getByTestId("registry-form");
+    expect(form.textContent).toContain("timeZone");
+    expect(form.textContent).toContain("Only Authors change cost settings");
+  });
+
+  it("uses the group names and questions the settings carry", () => {
+    cfg.groups = [
+      { id: "about", label: "The bot", question: "Who is it?" },
+      { id: "knowledge", label: "What it knows", question: "What does it know?" },
+    ];
+    show();
+    expect(screen.getByTestId("nav-about").textContent).toContain("The bot");
+    fireEvent.click(screen.getByTestId("nav-about"));
+    expect(screen.getByRole("heading", { level: 2, name: "The bot" })).toBeTruthy();
+    expect(screen.getByText("Who is it?")).toBeTruthy();
+  });
+
+  it("Before you go live opens the first group that needs you", () => {
+    show();
+    act(() => copilotProps.onOpenStep?.("safety_terms"));
+    expect(screen.getByTestId("edit-by-hand").getAttribute("data-section")).toBe("safety_privacy");
   });
 });
 

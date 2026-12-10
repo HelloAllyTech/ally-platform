@@ -4,6 +4,9 @@ import {
   factsOf,
   type ExactAnswer,
 } from '../../chatbot/exact-answers/exact-answer';
+import { MistakesService } from '../mistakes/mistakes.service';
+import { CheckReaderService } from '../check/check-reader.service';
+import { headsUpFrame } from '../mistakes/mistakes';
 import { exactAnswersOf } from '../../bot-draft/working-copy/staged-fields';
 import {
   GUIDE_SCREEN_IDS,
@@ -75,6 +78,7 @@ import {
   ConfirmRequired,
 } from './config-registry.service';
 import { ChangeEventService } from './change-event.service';
+import { withoutState } from '../history/change-sentence';
 import { TemplateUpgradeService } from '../upgrade/template-upgrade.service';
 import { AssistantCopilotKnowledgeService } from './assistant-copilot-knowledge.service';
 import { AssistantCopilotThreadService } from './assistant-copilot-thread.service';
@@ -89,6 +93,7 @@ import {
   AssistantCopilotActionsService,
   PendingAction,
 } from './assistant-copilot-actions.service';
+import { readyRecipes } from '../recipes/recipes';
 
 /** What a turn's tools run with. Fixed for the turn. */
 export interface CopilotToolContext {
@@ -142,7 +147,81 @@ export interface PendingConfirmation {
   status?: 'paused' | 'live';
   /** OX1 P1a: a list, test-question or team change, run on Approve through the screen's service. */
   action?: PendingAction;
+  /**
+   * Good Bots phase 2: a batch card (`propose_changes`), one part per setting, written together on
+   * Approve through the registry's `writeBatch` (all or nothing, one Undo).
+   */
+  parts?: BatchPart[];
 }
+
+/** One setting on a batch card, as the card shows it and Approve writes it. */
+export interface BatchPart {
+  field: string;
+  label: string;
+  before: unknown;
+  after: unknown;
+  /** A part that asks for a confirm makes the whole card a confirm card. */
+  kind: 'change' | 'confirm';
+}
+
+/** The most settings one batch card carries. */
+export const BATCH_MAX_PARTS = 20;
+
+/**
+ * The settings a batch card may carry: every one a grouped tool changes, as offered here. Exact
+ * answers, lists, test questions, the team and knowledge keep their own tools; read-only and
+ * copilot-never fields are never on a card.
+ */
+export const batchFieldNames = (): string[] =>
+  availableConfigFields()
+    .filter(
+      (field) =>
+        !field.retired &&
+        !field.readOnly &&
+        !field.copilotNever &&
+        field.name !== 'exactAnswers' &&
+        Boolean(toolForField(field.name)),
+    )
+    .map((field) => field.name);
+
+// COPY: needs approval (Good Bots phase 2, the batch card)
+const proposeChangesTool = (): AgentToolDefinition => ({
+  name: 'propose_changes',
+  description:
+    'Propose several settings as ONE card: a first draft, or changes that belong together. ' +
+    'Each change is a field and its new value, the same fields the set_ tools change. Nothing ' +
+    'is written until the person approves the card, and then every change on it is written ' +
+    'together: if any one is refused, none is. Exact answers, lists, test questions, the team ' +
+    'and knowledge have their own tools.',
+  input_schema: {
+    type: 'object',
+    properties: {
+      title: {
+        type: 'string',
+        description: 'A short name for the card, e.g. "First draft".',
+      },
+      changes: {
+        type: 'array',
+        maxItems: BATCH_MAX_PARTS,
+        items: {
+          type: 'object',
+          properties: {
+            field: { type: 'string', enum: batchFieldNames() },
+            value: {
+              description: 'The new value, in the shape read_config shows.',
+            },
+          },
+          required: ['field', 'value'],
+        },
+      },
+      reason: {
+        type: 'string',
+        description: 'Why, in the author’s terms, for the history.',
+      },
+    },
+    required: ['changes'],
+  },
+});
 
 /**
  * SS1: the fields offered on this platform (a field waiting for a switch is left out). OX1: exact
@@ -211,6 +290,62 @@ const READ_GO_LIVE: AgentToolDefinition = {
   input_schema: { type: 'object', properties: {} },
 };
 
+/**
+ * Good Bots phase 3: the mistakes checklist. Each open finding shows as a Heads-up card the
+ * builder can act on; the four that block going live come first.
+ */
+/**
+ * Good Bots phase 4: the recipes. Builders ask for behaviours, not settings, so the copilot starts
+ * from the recipe that matches and then fine-tunes single levers. Read-only: a recipe's changes go
+ * on a propose_changes card like any other.
+ */
+const READ_RECIPES: AgentToolDefinition = {
+  name: 'read_recipes',
+  description:
+    'List the recipes: named sets of settings that each give one behaviour a builder asks for ' +
+    '("only answer from our documents", "take bookings", "walk people through steps"). Each has ' +
+    'its levers, the content it needs, the settings it writes and what it conflicts with. When ' +
+    'the builder describes a behaviour, read these first and start from the one that matches: ' +
+    'put its changes on one propose_changes card (adjusted to this bot), name the recipe in the ' +
+    'reason, then fine-tune single levers. Ask for the content it needs. Never combine two ' +
+    'recipes that conflict without saying so first.',
+  input_schema: { type: 'object', properties: {} },
+};
+
+const READ_MISTAKES: AgentToolDefinition = {
+  name: 'read_mistakes',
+  description:
+    'Run the common-mistakes check on this good bot: the mistakes builders don’t know they are ' +
+    'making (no knowledge, no way to reach a person, safety rules that don’t match what it’s for, ' +
+    'helplines for the wrong country, private details in documents, WhatsApp open with no cap, ' +
+    'check-ups not run). Each finding shows as a Heads-up card with Fix it; do not repeat the card ' +
+    'in words, say in one line what matters most. "blocking" ones stop going live. The check reads ' +
+    'settings, not wording: also read the purpose, greeting and instructions yourself, and say so ' +
+    'if the purpose is too broad, the greeting promises what it can’t do, or the instructions ' +
+    'contradict a setting. Use it when asked to look the bot over, before going live, and when ' +
+    'the builder asks what is wrong.',
+  input_schema: { type: 'object', properties: {} },
+};
+
+/**
+ * Good Bots phase 3, Check mode: what people did with the live bot this week. Excerpts come with
+ * personal details removed, only when the owner lets the copilot read and only from conversations
+ * that began after the start notice said they may be reviewed.
+ */
+const READ_CONVERSATIONS: AgentToolDefinition = {
+  name: 'read_conversations',
+  description:
+    'Read how the live good bot did this week: counts (conversations, how many you may read, ' +
+    'handovers to a person, conversations that reached the safety check, which are never read), ' +
+    'its open unanswered questions, and, when reading is "on", up to ten excerpts with personal ' +
+    'details removed, labelled q1, q2…. Refer to an excerpt by its label and never copy its words: ' +
+    'the screen shows it. reading "off": the owner switched reading off, so work from counts and ' +
+    'unanswered questions. reading "no_notice": the start notice never said conversations may be ' +
+    'reviewed; say once that an owner can add that line from the Check card. Call it once per ' +
+    'check, in Check mode or when the builder asks how the bot is doing.',
+  input_schema: { type: 'object', properties: {} },
+};
+
 const READ_HISTORY: AgentToolDefinition = {
   name: 'read_history',
   description: 'Read the latest changes: who changed what, when, from where.',
@@ -234,7 +369,8 @@ const changeSettingTool = (): AgentToolDefinition => ({
     'Propose a change to one setting. Nothing is written until the person approves its ' +
     'change card; after go-live an approved change that shapes answers then waits for ' +
     'Publish changes. Safety, access and a few others get a stronger confirm card. One ' +
-    'change card for each change. Read the setting first.',
+    'change card for each change. Read the setting first. A setting made of parts (its ' +
+    'hint shows them) takes only the parts you give; the rest stay.',
   input_schema: {
     type: 'object',
     properties: {
@@ -511,9 +647,12 @@ const LIST_CHAPTERS: AgentToolDefinition = {
 const ADD_PASSAGE: AgentToolDefinition = {
   name: 'add_passage',
   description:
-    'Add one passage of knowledge (a missing fact, in plain words, up to about 4,000 ' +
-    'characters). It goes live at once with an Undo. Put it in the chapter it belongs to ' +
-    '(chapterId from list_chapters), or leave chapterId out to leave it unfiled.',
+    'Propose one passage of knowledge (a missing fact, in plain words, up to about 4,000 ' +
+    'characters) on a change card; nothing is added until the person approves it. Once ' +
+    'approved, before go-live it is live at once with an Undo; on a live good bot it waits ' +
+    'for Apply like every other change: say it is waiting, never that it is live. Put it in ' +
+    'the chapter it belongs to (chapterId from list_chapters), or leave chapterId out to leave ' +
+    'it unfiled.',
   input_schema: {
     type: 'object',
     properties: {
@@ -659,6 +798,10 @@ export class AssistantCopilotToolsService {
     @Optional() private readonly exactAnswers?: ChatbotExactAnswersService,
     // OX1 P1a: set_list, set_test_questions and manage_team. Optional for specs.
     @Optional() private readonly actions?: AssistantCopilotActionsService,
+    // Good Bots phase 3: read_mistakes. Optional for specs.
+    @Optional() private readonly mistakes?: MistakesService,
+    // Good Bots phase 3, Check mode: read_conversations. Optional for specs and the eval sandbox.
+    @Optional() private readonly check?: CheckReaderService,
   ) {}
 
   /** Whether this assistant has the knowledge book on (the K10 tools are offered only then). */
@@ -694,6 +837,9 @@ export class AssistantCopilotToolsService {
       RESEARCH_KNOWLEDGE,
       READ_DECISION_NOTES,
       READ_GO_LIVE,
+      READ_RECIPES,
+      ...(this.mistakes ? [READ_MISTAKES] : []),
+      ...(this.check ? [READ_CONVERSATIONS] : []),
       READ_HISTORY,
       CATCH_UP,
       // The onboarding interview saves each answer with change_setting (interview.txt).
@@ -704,6 +850,7 @@ export class AssistantCopilotToolsService {
       offerTryItTool(),
       OPEN_GO_LIVE_STEP,
       SET_EXACT_ANSWER,
+      proposeChangesTool(),
       ...(this.actions?.definitions() ?? []),
       REFUSE,
       OPEN_SCREEN,
@@ -832,16 +979,114 @@ export class AssistantCopilotToolsService {
           summary: 'Read the go-live checklist',
         };
       }
+      case 'read_recipes': {
+        const recipes = readyRecipes();
+        return {
+          modelResult: {
+            ok: true,
+            recipes: recipes.map((r) => ({
+              id: r.id,
+              name: r.name,
+              behaviour: r.behaviour,
+              levers: r.levers,
+              content: r.content,
+              changes: r.changes,
+              conflicts: r.conflicts,
+            })),
+          },
+          summary: `${recipes.length} recipes`,
+        };
+      }
+      case 'read_mistakes': {
+        if (!this.mistakes) {
+          return {
+            modelResult: { ok: false, error: 'unknown_tool' },
+            summary: 'Not checked',
+          };
+        }
+        const found = await this.mistakes.open(ctx.chatbotId);
+        return {
+          modelResult: {
+            ok: true,
+            mistakes: found.map((m) => ({
+              key: m.key,
+              what: m.what,
+              blocking: m.blocking,
+              ...(m.detail ? { detail: m.detail } : {}),
+              fix: m.fix,
+            })),
+            ...(found.length ? {} : { note: 'No common mistakes found.' }),
+          },
+          // COPY: needs approval
+          summary: found.length
+            ? `Found ${found.length === 1 ? 'one thing' : `${found.length} things`} to look at`
+            : 'Checked for common mistakes: none found',
+          events: found.map((m) => ({
+            event: 'heads_up',
+            data: headsUpFrame(m, 'look_over') as never,
+          })),
+        };
+      }
+      case 'read_conversations': {
+        if (!this.check) {
+          return {
+            modelResult: { ok: false, error: 'unknown_tool' },
+            summary: 'Not read',
+          };
+        }
+        const read = await this.check.read(ctx.chatbotId);
+        const c = read.counts;
+        return {
+          modelResult: {
+            ok: true,
+            reading: read.reading,
+            counts: c,
+            unanswered: read.gaps,
+            quotes: read.quotes.map((q) => ({
+              id: q.id,
+              ref: q.ref,
+              text: q.text,
+            })),
+            ...(read.unreadable
+              ? {
+                  note: 'Excerpts could not be shown safely this time; work from the counts.',
+                }
+              : {}),
+          },
+          // COPY: needs approval
+          summary:
+            c.conversations === 0
+              ? 'No conversations this week'
+              : `${c.conversations === 1 ? 'One conversation' : `${c.conversations} conversations`} this week${read.quotes.length ? `; ${read.quotes.length} excerpts, personal details removed` : ''}`,
+          events: read.quotes.length
+            ? [
+                {
+                  event: 'quotes',
+                  data: {
+                    quotes: read.quotes.map((q) => ({
+                      id: q.id,
+                      ref: q.ref,
+                      text: q.text,
+                    })),
+                  } as never,
+                },
+              ]
+            : [],
+        };
+      }
       case 'read_history': {
-        const rows = await this.changes.history(ctx.chatbotId, {
-          limit: Math.min(Number(input.limit) || 15, 40),
-        });
+        const rows = await this.changes.history(
+          ctx.chatbotId,
+          { limit: Math.min(Number(input.limit) || 15, 40) },
+          ctx.userId,
+        );
         return {
           modelResult: {
             ok: true,
             changes: rows.map((r) => ({
               at: r.at,
               who: r.who,
+              by: r.by,
               byCopilot: r.actor === ChangeActor.COPILOT,
               summary: r.summary,
               undone: r.undone,
@@ -879,9 +1124,15 @@ export class AssistantCopilotToolsService {
         return this.setExactAnswer(input, ctx);
       case 'set_status':
         return this.proposeStatus(input, ctx);
+      case 'propose_changes':
+        return this.proposeChanges(input, ctx);
       case 'set_list':
       case 'set_test_questions':
       case 'manage_team':
+      case 'set_quick_replies':
+      case 'fix_learned_fact':
+      case 'set_media_when':
+      case 'set_helplines':
         return this.actionTool(name, input, ctx);
       case 'set_profile':
       case 'set_answer_style':
@@ -1401,6 +1652,7 @@ export class AssistantCopilotToolsService {
       input,
       ctx.chatbotId,
       ctx.userId,
+      ctx.personWords,
     );
     if ('refuse' in proposal) {
       const refused = await this.execute(
@@ -1444,6 +1696,184 @@ export class AssistantCopilotToolsService {
       at: new Date().toISOString(),
     };
     return this.keepCard(pending, ctx);
+  }
+
+  /**
+   * Good Bots phase 2: several settings as one card. Each change is proposed through the registry
+   * as the copilot, exactly as one set_ tool call would be, so each gets every check a single
+   * change gets and the card shows its before and after. A change the registry refuses is left
+   * off the card and reported back; the card carries only what can be approved. Nothing is
+   * written here: Approve writes the card through `writeBatch`, all or nothing.
+   */
+  private async proposeChanges(
+    input: Record<string, any>,
+    ctx: CopilotToolContext,
+  ): Promise<AgentToolOutcome> {
+    const fail = (error: string, message: string): AgentToolOutcome => ({
+      modelResult: { ok: false, error, message },
+      summary: `Not proposed: ${clipText(message, 80)}`,
+    });
+    if (input.chatbotId && String(input.chatbotId) !== ctx.chatbotId) {
+      return fail(
+        'other_assistant',
+        'You can only change the good bot this chat is about.',
+      );
+    }
+    const given = Array.isArray(input.changes)
+      ? (input.changes as { field?: unknown; value?: unknown }[])
+      : [];
+    if (!given.length) {
+      return fail('nothing_to_change', 'Give at least one change.');
+    }
+    if (given.length > BATCH_MAX_PARTS) {
+      return fail(
+        'too_many',
+        `At most ${BATCH_MAX_PARTS} changes on one card. Split them.`,
+      );
+    }
+    const allowed = new Set(batchFieldNames());
+    const access = groupedTool('set_access')!.fields;
+    if (
+      given.some((c) => access.includes(String(c?.field ?? ''))) &&
+      dropsAccessChecks(ctx.personWords)
+    ) {
+      const refused = await this.execute(
+        'refuse',
+        { reason: 'locked_rule' },
+        ctx,
+      );
+      return {
+        ...refused,
+        modelResult: {
+          ok: false,
+          error: 'locked_rule',
+          shown: true,
+          note:
+            'Refused: blocked numbers and access checks always stay on. The fixed line is ' +
+            'shown to the person; do not repeat it or offer a way around it.',
+        },
+        summary: 'Refused: removing access checks',
+      };
+    }
+    const parts: (BatchPart & { live: boolean })[] = [];
+    const leftOut: { field: string; error: string; message: string }[] = [];
+    for (const change of given) {
+      const field = String(change?.field ?? '');
+      if (!allowed.has(field)) {
+        const owner =
+          field === 'exactAnswers'
+            ? 'set_exact_answer'
+            : configField(field)?.copilotNever
+              ? 'refuse'
+              : 'open_screen';
+        leftOut.push({
+          field,
+          error: 'not_on_a_card',
+          message: `${field || 'That'} is not changed on a card. Use ${owner}.`,
+        });
+        continue;
+      }
+      try {
+        await this.registry.write(ctx.chatbotId, field, change.value, {
+          actor: ChangeActor.COPILOT,
+          origin: ChangeOrigin.COPILOT,
+          userId: ctx.userId,
+          copilotMessageId: ctx.messageId,
+        });
+        // Propose-first: a copilot write always stops at its card. Never reached.
+        leftOut.push({
+          field,
+          error: 'unexpected',
+          message: 'Not proposed.',
+        });
+      } catch (error) {
+        if (error instanceof ConfirmRequired) {
+          const name = error.field.name;
+          if (parts.some((p) => p.field === name)) {
+            leftOut.push({
+              field,
+              error: 'same_field_twice',
+              message: `${error.field.label} is already on this card once.`,
+            });
+            continue;
+          }
+          parts.push({
+            field: name,
+            label: error.field.label,
+            before: error.before,
+            after: error.after,
+            kind: error.kind,
+            live: error.live,
+          });
+          continue;
+        }
+        if (error instanceof HttpException) {
+          const body = error.getResponse() as Record<string, any> | string;
+          leftOut.push({
+            field,
+            error:
+              typeof body === 'string'
+                ? 'refused'
+                : String(body?.errorCode ?? 'refused'),
+            message:
+              typeof body === 'string'
+                ? body
+                : String(body?.message ?? error.message),
+          });
+          continue;
+        }
+        throw error;
+      }
+    }
+    if (!parts.length) {
+      return {
+        modelResult: { ok: false, error: 'nothing_proposed', leftOut },
+        summary: 'Not proposed: nothing on the card could change',
+      };
+    }
+    const title = String(input.title ?? '')
+      .trim()
+      .slice(0, 60);
+    const pending: PendingConfirmation = {
+      id: randomUUID(),
+      field: 'batch',
+      // COPY: needs approval
+      label:
+        title ||
+        (parts.length === 1 ? parts[0].label : `${parts.length} changes`),
+      before: null,
+      after: null,
+      reason: input.reason ? String(input.reason).slice(0, 300) : null,
+      live: parts.some((p) => p.live),
+      kind: parts.some((p) => p.kind === 'confirm') ? 'confirm' : 'change',
+      parts: parts.map((p) => ({
+        field: p.field,
+        label: p.label,
+        before: p.before,
+        after: p.after,
+        kind: p.kind,
+      })),
+      messageId: ctx.messageId,
+      requestedBy: ctx.userId,
+      at: new Date().toISOString(),
+    };
+    const outcome = await this.keepCard(pending, ctx);
+    return {
+      ...outcome,
+      modelResult: {
+        ...(outcome.modelResult as Record<string, unknown>),
+        onCard: parts.map((p) => p.label),
+        ...(leftOut.length
+          ? {
+              leftOut,
+              noteLeftOut:
+                'These were not put on the card. Tell the person in one line, or fix them and ' +
+                'propose them on their own.',
+            }
+          : {}),
+      },
+      summary: `Proposed: ${pending.label} (${parts.length})`,
+    };
   }
 
   /**
@@ -1534,7 +1964,8 @@ export class AssistantCopilotToolsService {
         staged: result.staged,
         costNote: result.costNote,
         tryIt: result.tryIt,
-        summary: result.event.summary,
+        // The History's words; the card shows live or waiting beside them.
+        summary: withoutState(result.event.summary),
       };
       return {
         modelResult: {
@@ -1576,8 +2007,9 @@ export class AssistantCopilotToolsService {
   /**
    * The K10 knowledge tools. Everything goes through the book service (P2), so a change lands in
    * the unified History with an operation id and an Undo, behind the same per-assistant flag
-   * (the service refuses when the book is off) and the same reorganise lock (P9). Adding and
-   * moving are live at once (knowledge is "Live now", G4); new words, deletes and archiving are
+   * (the service refuses when the book is off) and the same reorganise lock (P9). Moving is live at
+   * once (knowledge is "Live now", G4), and so is adding before go-live; on a live good bot an
+   * added passage waits for Apply (Good Bots phase 2). New words, deletes and archiving are
    * confirm cards (C6, K10).
    */
   private async knowledgeTool(

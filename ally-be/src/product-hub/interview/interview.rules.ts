@@ -1,6 +1,7 @@
 import { normaliseDraftFormat } from 'src/strategy-agent/engine/strategy-formats';
 import type { JudgeSource } from '../pieces/piece-grading.judge';
-import { refClass } from './research-sources';
+import { fenceScrub } from 'src/strategy-agent/util/strategy-fence.util';
+import { refClass, SOURCE_CLASS } from './research-sources';
 import {
   HUB_OPEN_FORMAT,
   INTERVIEW_AGENT_SPECS,
@@ -323,7 +324,14 @@ export function checkQuestion(
       detail: `Open checks: ${gaps.join(', ') || 'none'}.`,
     };
   }
-  const enough = askedEnough(earlier, open, since);
+  // Missing evidence never strands an idea (owner, 12-10): a check with no source whose plan card
+  // was never asked gets it, even when the check's own asks are used up.
+  const planDue = open.filter(
+    (k) => planKeys.includes(k) && !evidencePlanAsked(earlier, k),
+  );
+  const enough = askedEnough(earlier, open, since).filter(
+    (k) => !planDue.includes(k),
+  );
   let serving = open.filter((k) => !enough.includes(k));
   if (!serving.length) {
     return {
@@ -455,6 +463,57 @@ export function evidencePlanKeys(
     .map((c) => c.key);
 }
 
+/** Why a finding was not recorded (in the research step's log, so a drop can be diagnosed). */
+export type FindingDropReason =
+  | 'unknown_check'
+  | 'no_text'
+  | 'no_source'
+  | 'source_not_returned'
+  | 'over_limit';
+
+export interface DroppedFinding {
+  criterionKey: string;
+  sourceLabel: string;
+  reason: FindingDropReason;
+}
+
+/** How many dropped findings an answer lists one by one (the count is always whole). */
+const DROPPED_LISTED = 10;
+
+/**
+ * The forms of a lookup's value a finding may cite: as code stored it, and as the model read it.
+ * The gateway's data fence (`fenceScrub`) rewrites what the model reads: an analytics ref's window
+ * (`2026-09-11..2026-12-10`, 16 digits) reaches the model as `[phone]`. A finding citing the ref
+ * as the model was given it must still match the hit code stored.
+ */
+const seenForms = (v: string | undefined): string[] =>
+  v ? [...new Set([v, fenceScrub(v)])] : [];
+
+/** `analytics:<metric>`: an analytics ref's head names its metric, whatever window follows. */
+const analyticsHead = (v: string | undefined): string | null => {
+  const head = String(v ?? '')
+    .trim()
+    .split(/\s+/)[0]
+    .toLowerCase();
+  return head.startsWith(`${SOURCE_CLASS.ANALYTICS}:`) &&
+    head.length > SOURCE_CLASS.ANALYTICS.length + 1
+    ? head
+    : null;
+};
+
+/** Whether the evidence-plan card was asked for a check (a withdrawn card doesn't count). */
+export function evidencePlanAsked(
+  questions: Pick<QuestionFacts, 'criterionKeys' | 'status' | 'format'>[],
+  key: string,
+): boolean {
+  return questions.some(
+    (q) =>
+      q.format === HUB_EVIDENCE_PLAN_FORMAT &&
+      q.status !== 'withdrawn' &&
+      q.criterionKeys.includes(key),
+  );
+}
+
 /** Research findings as recorded: each names an open-or-not criterion of the piece and a source. */
 export function cleanFindings(
   runId: string,
@@ -462,59 +521,101 @@ export function cleanFindings(
   input: unknown,
   criterionKeys: string[],
   seen: SeenHit[] = [],
-): { kept: ResearchFinding[]; dropped: number } {
+): {
+  kept: ResearchFinding[];
+  dropped: number;
+  droppedReasons: DroppedFinding[];
+} {
   const raw = Array.isArray(input) ? input : [];
   const kept: ResearchFinding[] = [];
+  const droppedReasons: DroppedFinding[] = [];
   let dropped = 0;
+  const drop = (
+    criterionKey: string,
+    sourceLabel: string,
+    reason: FindingDropReason,
+  ) => {
+    dropped += 1;
+    if (droppedReasons.length < DROPPED_LISTED) {
+      droppedReasons.push({ criterionKey, sourceLabel, reason });
+    }
+  };
   for (const f of raw.slice(0, INTERVIEW_LIMITS.FINDINGS_PER_CALL)) {
     const o = (f ?? {}) as Record<string, unknown>;
-    const criterionKey = str(o.criterionKey, 80);
+    // The brief names each check as `[key]`: a key sent back in its brackets is the same key.
+    const criterionKey = str(o.criterionKey, 80)
+      .replace(/^\[(.*)\]$/, '$1')
+      .trim();
     const text = str(o.text, INTERVIEW_LIMITS.FINDING_MAX);
     const sourceLabel = str(o.sourceLabel, 200);
     // Every claim has a source (rule 5).
-    if (!criterionKeys.includes(criterionKey) || !text || !sourceLabel) {
-      dropped += 1;
+    if (!criterionKeys.includes(criterionKey)) {
+      drop(criterionKey, sourceLabel, 'unknown_check');
+      continue;
+    }
+    if (!text) {
+      drop(criterionKey, sourceLabel, 'no_text');
+      continue;
+    }
+    if (!sourceLabel) {
+      drop(criterionKey, sourceLabel, 'no_source');
       continue;
     }
     // …and that source is one a lookup in this run returned: no invented sources.
-    const cited = [sourceLabel, str(o.sourceRef, 500)]
+    const modelRef = str(o.sourceRef, 500);
+    const cited = [sourceLabel, modelRef]
       .map(normSource)
       .filter((x) => x.length >= 3);
-    const matches = (source: string | undefined) => {
-      const n = normSource(source ?? '');
-      return n.length >= 3 && cited.some((c) => c.includes(n) || n.includes(c));
+    const citedHeads = [sourceLabel, modelRef]
+      .map(analyticsHead)
+      .filter((x): x is string => !!x);
+    const matches = (source: string | undefined) =>
+      seenForms(source).some((form) => {
+        const n = normSource(form);
+        return (
+          n.length >= 3 && cited.some((c) => c.includes(n) || n.includes(c))
+        );
+      });
+    const sameMetric = (ref: string | undefined) => {
+      const head = analyticsHead(ref);
+      return !!head && citedHeads.includes(head);
     };
-    const hits = seen.filter((h) => matches(h.source) || matches(h.ref));
+    const hits = seen.filter(
+      (h) => matches(h.source) || matches(h.ref) || sameMetric(h.ref),
+    );
     if (!hits.length) {
-      dropped += 1;
+      drop(criterionKey, sourceLabel, 'source_not_returned');
       continue;
     }
     // Chunk 10o: a hit with its own class-prefixed ref names the source; the model's ref doesn't.
     // The hit the finding names exactly wins over one a loose match caught.
     const exact = (v: string | undefined) =>
-      !!v && cited.includes(normSource(v));
+      seenForms(v).some((form) => cited.includes(normSource(form)));
     const ref = (
       hits.find((h) => h.ref && (exact(h.ref) || exact(h.source))) ??
+      hits.find((h) => h.ref && sameMetric(h.ref)) ??
       hits.find((h) => h.ref)
     )?.ref;
     // "Answered" only when what the lookup returned says it; otherwise it is context (partly).
-    const backed = hits.some(
-      (h) => grounded(text, h.text) >= INTERVIEW_LIMITS.FINDING_GROUNDED,
+    const backed = hits.some((h) =>
+      seenForms(h.text).some(
+        (t) => grounded(text, t) >= INTERVIEW_LIMITS.FINDING_GROUNDED,
+      ),
     );
     kept.push({
       id: `${runId}:${startAt + kept.length}`,
       criterionKey,
       text,
       sourceLabel,
-      sourceRef: ref ?? (str(o.sourceRef, 500) || null),
+      sourceRef: ref ?? (modelRef || null),
       outcome: o.outcome === 'answered' && backed ? 'answered' : 'partly',
     });
   }
-  return {
-    kept,
-    dropped:
-      dropped + Math.max(0, raw.length - INTERVIEW_LIMITS.FINDINGS_PER_CALL),
-  };
+  for (const f of raw.slice(INTERVIEW_LIMITS.FINDINGS_PER_CALL)) {
+    const o = (f ?? {}) as Record<string, unknown>;
+    drop(str(o.criterionKey, 80), str(o.sourceLabel, 200), 'over_limit');
+  }
+  return { kept, dropped, droppedReasons };
 }
 
 const normSource = (v: string): string =>

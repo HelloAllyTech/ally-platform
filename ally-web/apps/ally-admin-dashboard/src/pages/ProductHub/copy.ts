@@ -134,7 +134,7 @@ export const hubCopy = {
     researchWeb: "Research may search the web",
     researchWebOff: "Off: interviews look things up only in Ally's own sources.",
     researchWebOn:
-      "On: an interview's research may also search the web for outside facts, such as what a vendor offers or a standard says. At most 3 searches an interview pass, about $0.03.",
+      "On: an interview's research may also search the web for outside facts, such as what a vendor offers or a standard says. At most 3 Google searches an interview pass, about $0.035 each, charged only when a search runs.",
     theProductOwner: "the product owner",
     on: "On",
     off: "Off",
@@ -1194,8 +1194,9 @@ export const needsYouCopy = {
     sentBack: "Sent back to you",
     passAgain: "Pass to someone else",
     answerHere: "Answer it",
-    stuck: "Asked twice, still open",
-    stuckWhat: "These checks wait for someone who knows. Pass each to them, or answer it yourself.",
+    stuck: "Waiting on someone who knows",
+    stuckWhat:
+      "Each of these was asked twice and is still open. Pass it to someone who knows, or answer it yourself.",
     /** Chunk 10m: the owner takes a stuck check back; the interview asks it again. */
     answerMyself: "Answer it myself",
     takenBack: "It's back with you. Its next question will come up in the chat.",

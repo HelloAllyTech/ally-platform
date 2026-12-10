@@ -412,4 +412,144 @@ describePg('Knowledge book (Postgres)', () => {
       ['Fees are 300 rupees.'],
     );
   });
+
+  describe('a passage waiting for Apply (Good Bots phase 2)', () => {
+    const attachedTo = async (documentId: string) =>
+      (
+        await ds.query(
+          `SELECT chatbot_id FROM chatbot_documents WHERE document_id = $1`,
+          [documentId],
+        )
+      ).map((r: { chatbot_id: string }) => r.chatbot_id);
+
+    it('is kept out of what people get, the book and its lists, and cannot be edited', async () => {
+      const own = await insertDoc('Guide', botA, [botA]);
+      await insertChunk(own, 0, 'Opening hours are nine to five.');
+      const added = await book.addWaitingChunk(botA, 7, {
+        text: 'Parking is free at the back.',
+      });
+      const [doc] = await ds.query(
+        `SELECT title, tags, owner_chatbot_id, source_type FROM kb_documents WHERE id = $1`,
+        [added.documentId],
+      );
+      expect(doc).toEqual({
+        title: 'Typed by hand',
+        tags: ['waiting-for-apply'],
+        owner_chatbot_id: botA,
+        source_type: 'manual',
+      });
+      // Never attached: the answer path sends only attached documents.
+      expect(await attachedTo(added.documentId)).toEqual([]);
+      expect((await book.scope(botA)).map((d) => d.id)).toEqual([own]);
+      expect((await book.search(botA, 'Parking')).hits).toEqual([]);
+      expect((await book.sources(botA)).map((d) => d.id)).toEqual([own]);
+      await expect(
+        book.editChunk(botA, 7, added.chunk.id, { text: 'Parking is paid.' }),
+      ).rejects.toMatchObject({ status: 404 });
+      await expect(
+        book.deleteChunk(botA, 7, added.chunk.id),
+      ).rejects.toMatchObject({ status: 404 });
+      // Its Undo by operation is a Discard, made elsewhere.
+      await expect(
+        book.undoOperation(botA, 7, added.operationId),
+      ).rejects.toMatchObject({ response: { errorCode: 'waiting' } });
+      expect(await book.waitingPassages(botA)).toEqual({
+        documentId: added.documentId,
+        count: 1,
+      });
+      // A passage typed in the book still goes live at once, in its own source.
+      const typed = await book.addChunk(botA, 7, { text: 'Fees are 200.' });
+      const [typedDoc] = await ds.query(
+        `SELECT document_id FROM kb_document_chunks WHERE id = $1`,
+        [typed.chunk.id],
+      );
+      expect(typedDoc.document_id).not.toBe(added.documentId);
+      expect(await attachedTo(typedDoc.document_id)).toEqual([botA]);
+      // The other assistant never sees it either.
+      expect(await book.waitingPassages(botB)).toEqual({
+        documentId: null,
+        count: 0,
+      });
+    });
+
+    it('Apply moves each, under its own id, into the live typed-by-hand source', async () => {
+      const typed = await book.addChunk(botA, 7, { text: 'Fees are 200.' });
+      const one = await book.addWaitingChunk(botA, 7, {
+        text: 'Parking is free.',
+      });
+      const two = await book.addWaitingChunk(botA, 7, {
+        text: 'Lifts at the back.',
+      });
+      vectorsDeleted.length = 0;
+      indexed.length = 0;
+      const result = await book.publishWaiting(botA);
+      expect(result.chunkIds.sort()).toEqual(
+        [one.chunk.id, two.chunk.id].sort(),
+      );
+      const rows = await ds.query(
+        `SELECT id, document_id, chunk_index, state FROM kb_document_chunks
+          WHERE id = ANY($1::uuid[]) ORDER BY chunk_index`,
+        [[typed.chunk.id, one.chunk.id, two.chunk.id]],
+      );
+      const manual = rows[0].document_id;
+      expect(rows.map((r: { id: string }) => r.id)).toEqual([
+        typed.chunk.id,
+        one.chunk.id,
+        two.chunk.id,
+      ]);
+      expect(
+        rows.every((r: { document_id: string }) => r.document_id === manual),
+      ).toBe(true);
+      expect(rows.map((r: { chunk_index: number }) => r.chunk_index)).toEqual([
+        0, 1, 2,
+      ]);
+      // Re-embedded under the live source.
+      expect(vectorsDeleted.sort()).toEqual(
+        [one.chunk.id, two.chunk.id].sort(),
+      );
+      expect(indexed).toEqual([result.chunkIds]);
+      expect(
+        (await book.search(botA, 'Parking')).hits.map((h) => h.id),
+      ).toEqual([one.chunk.id]);
+      expect(await book.waitingPassages(botA)).toEqual({
+        documentId: one.documentId,
+        count: 0,
+      });
+      // Nothing left to move: a second Apply changes nothing.
+      expect((await book.publishWaiting(botA)).chunkIds).toEqual([]);
+    });
+
+    it('Discard takes it out for good; a live passage is not discarded', async () => {
+      const one = await book.addWaitingChunk(botA, 7, {
+        text: 'Parking is free.',
+      });
+      const two = await book.addWaitingChunk(botA, 7, {
+        text: 'Lifts at the back.',
+      });
+      expect(await book.discardWaitingChunk(botA, 8, one.chunk.id)).toEqual({
+        documentId: one.documentId,
+        remaining: 1,
+      });
+      const [row] = await ds.query(
+        `SELECT state, edited_by FROM kb_document_chunks WHERE id = $1`,
+        [one.chunk.id],
+      );
+      expect(row).toEqual({ state: 'deleted', edited_by: 8 });
+      expect(vectorsDeleted).toContain(one.chunk.id);
+      // Not twice, not another assistant's, not a live passage.
+      await expect(
+        book.discardWaitingChunk(botA, 8, one.chunk.id),
+      ).rejects.toMatchObject({ response: { errorCode: 'not_waiting' } });
+      await expect(
+        book.discardWaitingChunk(botB, 8, two.chunk.id),
+      ).rejects.toMatchObject({ response: { errorCode: 'not_waiting' } });
+      const typed = await book.addChunk(botA, 7, { text: 'Fees are 200.' });
+      await expect(
+        book.discardWaitingChunk(botA, 8, typed.chunk.id),
+      ).rejects.toMatchObject({ response: { errorCode: 'not_waiting' } });
+      expect((await book.publishWaiting(botA)).chunkIds).toEqual([
+        two.chunk.id,
+      ]);
+    });
+  });
 });

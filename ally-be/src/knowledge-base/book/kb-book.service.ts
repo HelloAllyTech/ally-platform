@@ -30,6 +30,11 @@ import { KnowledgeBaseService } from '../service/knowledge-base.service';
 import { KbChangeLogService } from './kb-change-log.service';
 import { KbBookRegroupService } from './kb-book-regroup.service';
 import { ChangeOrigin } from 'src/assistant-copilot/enum/assistant-copilot.enum';
+import {
+  isWaitingPassages,
+  notWaitingPassages,
+  WAITING_PASSAGES_TAG,
+} from './waiting-passages';
 
 /**
  * Who asked for a knowledge change, for its History line (P8): the knowledge screen by default,
@@ -91,7 +96,8 @@ export interface SearchHit extends BookChunkView {
  * and that every document and chunk it touches belongs to the assistant.
  *
  * SCOPE is the assistant's documents: its own and those attached through `chatbot_documents`,
- * never archived. That is the same set the answering path sends to ally-ai as `document_ids`.
+ * never archived, and never its waiting source (passages waiting for Apply, `waiting-passages.ts`).
+ * That is the same set the answering path sends to ally-ai as `document_ids`.
  * A document the assistant does not own is SHARED: it shows read-only, under the owner's
  * chapter titles, and nothing here edits it.
  */
@@ -154,7 +160,7 @@ export class KbBookService {
     const rows: Array<{ id: string; owner_chatbot_id: string | null }> =
       await manager.query(
         `SELECT d.id, d.owner_chatbot_id FROM kb_documents d
-        WHERE d.archived_at IS NULL AND d.corpus = $2
+        WHERE d.archived_at IS NULL AND d.corpus = $2 AND ${notWaitingPassages('d')}
           AND (d.owner_chatbot_id = $1
                OR d.id IN (SELECT document_id FROM chatbot_documents WHERE chatbot_id = $1))`,
         [chatbotId, KbCorpus.WHATSAPP_QA],
@@ -276,27 +282,7 @@ export class KbBookService {
     const chapterId = await this.ownChapterOrNull(chatbotId, input.chapterId);
     const chunk = await this.dataSource.transaction(async (manager) => {
       const manual = await this.typedByHand(chatbotId, userId, manager);
-      const [{ next }] = await manager.query(
-        `SELECT COALESCE(max(chunk_index), -1) + 1 AS next FROM kb_document_chunks
-          WHERE document_id = $1 AND chunk_version = $2`,
-        [manual.id, manual.chunkVersion],
-      );
-      const row = manager.getRepository(KbDocumentChunk).create({
-        documentId: manual.id,
-        chunkIndex: Number(next),
-        text,
-        charStart: 0,
-        charEnd: text.length,
-        tokenCount: encode(text).length,
-        textHash: KbIngestService.hash(text),
-        uploadStatus: KbChunkUploadStatus.PENDING,
-        chunkVersion: manual.chunkVersion,
-        chapterId,
-        origin: KbChunkOrigin.AUTHOR,
-        state: KbChunkState.LIVE,
-        editedBy: userId,
-      });
-      return manager.getRepository(KbDocumentChunk).save(row);
+      return this.insertHandChunk(manager, manual, userId, text, chapterId);
     });
     const outcome = await this.indexNow(
       chatbotId,
@@ -321,6 +307,193 @@ export class KbBookService {
       waitingForCredits: outcome === 'waiting',
       operationId,
     };
+  }
+
+  // ── Passages waiting for Apply (Good Bots phase 2, `waiting-passages.ts`) ──
+
+  /**
+   * The copilot adds a passage to a LIVE assistant: it waits for Apply. It goes into the
+   * assistant's waiting source (never attached, so people never get it) and is indexed there, so
+   * "Your version" in the test pane can answer from it once the caller puts that source on the
+   * working copy's pending list (`documentId`). Its History row is recorded as waiting.
+   */
+  async addWaitingChunk(
+    chatbotId: string,
+    userId: number,
+    input: { text: string; chapterId?: string | null },
+    options: BookChangeOptions = {},
+  ) {
+    const { createdBy } = await this.assertWritable(chatbotId);
+    const text = this.cleanText(input.text);
+    const chapterId = await this.ownChapterOrNull(chatbotId, input.chapterId);
+    const { chunk, documentId } = await this.dataSource.transaction(
+      async (manager) => {
+        const waiting = await this.waitingSource(chatbotId, userId, manager);
+        return {
+          chunk: await this.insertHandChunk(
+            manager,
+            waiting,
+            userId,
+            text,
+            chapterId,
+          ),
+          documentId: waiting.id,
+        };
+      },
+    );
+    const outcome = await this.indexNow(
+      chatbotId,
+      [chunk.id],
+      createdBy ?? userId,
+    );
+    const operationId = await this.changeLog.record({
+      chatbotId,
+      userId,
+      kind: 'chunk_added',
+      // COPY: needs approval. The History says ", now live" once applied (`summaryNow`).
+      summary: options.summary ?? 'Added a passage, waiting to go live',
+      subject: { chunkId: chunk.id, chapterId },
+      after: { text },
+      waiting: true,
+      ...this.logOptions(options),
+    });
+    return {
+      chunk: { ...this.entityView(chunk), indexing: outcome },
+      documentId,
+      waitingForCredits: outcome === 'waiting',
+      operationId,
+    };
+  }
+
+  /** The assistant's waiting source and how many passages wait in it (none: null, 0). */
+  async waitingPassages(
+    chatbotId: string,
+  ): Promise<{ documentId: string | null; count: number }> {
+    const [row] = (await this.dataSource.query(
+      `SELECT d.id,
+              (SELECT count(*)::int FROM kb_document_chunks c
+                WHERE c.document_id = d.id AND c.state = 'live') AS n
+         FROM kb_documents d
+        WHERE d.owner_chatbot_id = $1 AND d.archived_at IS NULL AND ${isWaitingPassages('d')}
+        ORDER BY d."createdAt" LIMIT 1`,
+      [chatbotId],
+    )) as Array<{ id: string; n: number }>;
+    return { documentId: row?.id ?? null, count: Number(row?.n ?? 0) };
+  }
+
+  /**
+   * Apply: the waiting passages go live. Each moves, under its own id, into the assistant's
+   * "typed by hand" source (where it would have gone before go-live) and is indexed there, so its
+   * History row still undoes it and past test citations still resolve. Refused while a reorganise
+   * is in flight (P9), which would lose it at the switch. Returns the passages moved.
+   */
+  async publishWaiting(
+    chatbotId: string,
+  ): Promise<{ chunkIds: string[]; indexing: BookChunkView['indexing'] }> {
+    await this.assertUnlocked(chatbotId);
+    const [bot] = (await this.dataSource.query(
+      `SELECT created_by FROM chatbots WHERE id = $1`,
+      [chatbotId],
+    )) as Array<{ created_by: number | null }>;
+    const moved = await this.dataSource.transaction(async (manager) => {
+      // The add's lock: a passage added meanwhile moves now or waits for the next Apply.
+      await manager.query(`SELECT pg_advisory_xact_lock(hashtext($1))`, [
+        `kb-waiting-passages:${chatbotId}`,
+      ]);
+      const [waiting] = (await manager.query(
+        `SELECT d.id, d.created_by FROM kb_documents d
+          WHERE d.owner_chatbot_id = $1 AND d.archived_at IS NULL AND ${isWaitingPassages('d')}
+            AND EXISTS (SELECT 1 FROM kb_document_chunks c
+                         WHERE c.document_id = d.id AND c.state = 'live')
+          ORDER BY d."createdAt" LIMIT 1`,
+        [chatbotId],
+      )) as Array<{ id: string; created_by: number }>;
+      if (!waiting) return [] as string[];
+      const manual = await this.typedByHand(
+        chatbotId,
+        bot?.created_by ?? waiting.created_by,
+        manager,
+      );
+      const result = await manager.query(
+        `WITH top AS (
+           SELECT COALESCE(max(chunk_index), -1) AS i FROM kb_document_chunks
+            WHERE document_id = $2 AND chunk_version = $3),
+         moving AS (
+           SELECT id, row_number() OVER (ORDER BY chunk_index, id) AS n
+             FROM kb_document_chunks WHERE document_id = $1 AND state = 'live')
+         UPDATE kb_document_chunks c
+            SET document_id = $2, chunk_version = $3, chunk_index = top.i + moving.n,
+                upload_status = $4, upload_error = NULL, "updatedAt" = now()
+           FROM moving, top
+          WHERE c.id = moving.id
+         RETURNING c.id`,
+        [
+          waiting.id,
+          manual.id,
+          manual.chunkVersion,
+          KbChunkUploadStatus.PENDING,
+        ],
+      );
+      const rows = (
+        Array.isArray(result) && Array.isArray(result[0]) ? result[0] : result
+      ) as Array<{ id: string }>;
+      return rows.map((r) => r.id);
+    });
+    if (!moved.length) return { chunkIds: [], indexing: 'indexed' };
+    // Their vectors carry the waiting source's id: replace them under the same ids.
+    for (const id of moved) await this.deleteVector(id);
+    const indexing = await this.indexNow(
+      chatbotId,
+      moved,
+      bot?.created_by ?? null,
+    );
+    return { chunkIds: moved, indexing };
+  }
+
+  /**
+   * Discard: a waiting passage never goes live. Its row stays (deleted) for any test citation;
+   * its vector goes. Returns its source and how many passages still wait there. No History row
+   * here: the caller records the discard.
+   */
+  async discardWaitingChunk(
+    chatbotId: string,
+    userId: number,
+    chunkId: string,
+  ): Promise<{ documentId: string; remaining: number }> {
+    const result = await this.dataSource.transaction(async (manager) => {
+      await manager.query(`SELECT pg_advisory_xact_lock(hashtext($1))`, [
+        `kb-waiting-passages:${chatbotId}`,
+      ]);
+      const [row] = (await manager.query(
+        `SELECT c.id, c.document_id FROM kb_document_chunks c
+           JOIN kb_documents d ON d.id = c.document_id
+          WHERE c.id = $1 AND d.owner_chatbot_id = $2 AND ${isWaitingPassages('d')}
+            AND c.state = 'live'
+          FOR UPDATE OF c`,
+        [chunkId, chatbotId],
+      )) as Array<{ id: string; document_id: string }>;
+      if (!row) {
+        throw new ConflictException({
+          errorCode: 'not_waiting',
+          // COPY: needs approval
+          message:
+            'This passage is no longer waiting to go live. Refresh to see where it is now.',
+        });
+      }
+      await manager.query(
+        `UPDATE kb_document_chunks SET state = $2, edited_by = $3, "updatedAt" = now()
+          WHERE id = $1`,
+        [row.id, KbChunkState.DELETED, userId],
+      );
+      const [{ n }] = (await manager.query(
+        `SELECT count(*)::int AS n FROM kb_document_chunks
+          WHERE document_id = $1 AND state = 'live'`,
+        [row.document_id],
+      )) as Array<{ n: number }>;
+      return { documentId: row.document_id, remaining: Number(n) };
+    });
+    await this.deleteVector(chunkId);
+    return result;
   }
 
   /**
@@ -600,6 +773,15 @@ export class KbBookService {
         case 'chunk_added': {
           const live = await this.isLive(String(subject.chunkId ?? ''));
           if (!live) throw changedSince();
+          if (await this.isWaiting(String(subject.chunkId))) {
+            // Good Bots phase 2: a passage waiting for Apply is discarded, not deleted.
+            throw new ConflictException({
+              errorCode: 'waiting',
+              // COPY: needs approval
+              message:
+                'This passage is waiting to go live. Discard it in Waiting to go live instead.',
+            });
+          }
           await this.deleteChunk(chatbotId, userId, String(subject.chunkId), {
             ...opts,
             summary,
@@ -892,7 +1074,7 @@ export class KbBookService {
                 WHERE c.document_id = d.id AND c.state = 'live'
                   AND c.chunk_version = d.chunk_version) AS chunks
          FROM kb_documents d
-        WHERE d.corpus = $2
+        WHERE d.corpus = $2 AND ${notWaitingPassages('d')}
           AND (d.owner_chatbot_id = $1
                OR d.id IN (SELECT document_id FROM chatbot_documents WHERE chatbot_id = $1))
         ORDER BY d.archived_at NULLS FIRST, d."updatedAt" DESC`,
@@ -1054,6 +1236,17 @@ export class KbBookService {
     return Boolean(row);
   }
 
+  /** The chunk sits in a waiting source (Good Bots phase 2). */
+  private async isWaiting(chunkId: string): Promise<boolean> {
+    if (!chunkId) return false;
+    const [row] = await this.dataSource.query(
+      `SELECT 1 FROM kb_document_chunks c JOIN kb_documents d ON d.id = c.document_id
+        WHERE c.id = $1 AND ${isWaitingPassages('d')}`,
+      [chunkId],
+    );
+    return Boolean(row);
+  }
+
   private async chapterTitles(
     chatbotId: string,
     ids: Array<string | null>,
@@ -1100,12 +1293,14 @@ export class KbBookService {
       `kb-typed-by-hand:${chatbotId}`,
     ]);
     const repo = manager.getRepository(KbDocument);
-    const found = await repo.findOne({
-      where: {
-        ownerChatbotId: chatbotId,
-        sourceType: KbDocumentSourceType.MANUAL,
-      },
-    });
+    // Never the waiting source (Good Bots phase 2), which is hand-typed too.
+    const [hit] = (await manager.query(
+      `SELECT d.id FROM kb_documents d
+        WHERE d.owner_chatbot_id = $1 AND d.source_type = $2 AND ${notWaitingPassages('d')}
+        ORDER BY d."createdAt" LIMIT 1`,
+      [chatbotId, KbDocumentSourceType.MANUAL],
+    )) as Array<{ id: string }>;
+    const found = hit ? await repo.findOne({ where: { id: hit.id } }) : null;
     if (found && !found.archivedAt) return found;
     if (found) {
       await repo.update({ id: found.id }, { archivedAt: null });
@@ -1133,6 +1328,79 @@ export class KbBookService {
     return doc;
   }
 
+  /**
+   * The assistant's waiting source (Good Bots phase 2), made on first use: hand-typed, owned by
+   * the assistant and never attached to it. Titled as the "typed by hand" source, so a test
+   * reply cites a waiting passage as it will once applied.
+   */
+  private async waitingSource(
+    chatbotId: string,
+    userId: number,
+    manager: EntityManager,
+  ): Promise<KbDocument> {
+    await manager.query(`SELECT pg_advisory_xact_lock(hashtext($1))`, [
+      `kb-waiting-passages:${chatbotId}`,
+    ]);
+    const repo = manager.getRepository(KbDocument);
+    const [hit] = (await manager.query(
+      `SELECT d.id FROM kb_documents d
+        WHERE d.owner_chatbot_id = $1 AND ${isWaitingPassages('d')}
+        ORDER BY d."createdAt" LIMIT 1`,
+      [chatbotId],
+    )) as Array<{ id: string }>;
+    const found = hit ? await repo.findOne({ where: { id: hit.id } }) : null;
+    if (found && !found.archivedAt) return found;
+    if (found) {
+      await repo.update({ id: found.id }, { archivedAt: null });
+      return { ...found, archivedAt: null };
+    }
+    return repo.save(
+      repo.create({
+        corpus: KbCorpus.WHATSAPP_QA,
+        // COPY: needs approval (the "typed by hand" source's own title)
+        title: 'Typed by hand',
+        sourceType: KbDocumentSourceType.MANUAL,
+        rawText: '',
+        tags: [WAITING_PASSAGES_TAG],
+        isGlobal: false,
+        ownerChatbotId: chatbotId,
+        status: KbDocumentStatus.INDEXED,
+        createdBy: userId,
+      }),
+    );
+  }
+
+  /** One hand-typed chunk at the end of a hand-typed source, not yet indexed. */
+  private async insertHandChunk(
+    manager: EntityManager,
+    doc: Pick<KbDocument, 'id' | 'chunkVersion'>,
+    userId: number,
+    text: string,
+    chapterId: string | null,
+  ): Promise<KbDocumentChunk> {
+    const [{ next }] = await manager.query(
+      `SELECT COALESCE(max(chunk_index), -1) + 1 AS next FROM kb_document_chunks
+        WHERE document_id = $1 AND chunk_version = $2`,
+      [doc.id, doc.chunkVersion],
+    );
+    const row = manager.getRepository(KbDocumentChunk).create({
+      documentId: doc.id,
+      chunkIndex: Number(next),
+      text,
+      charStart: 0,
+      charEnd: text.length,
+      tokenCount: encode(text).length,
+      textHash: KbIngestService.hash(text),
+      uploadStatus: KbChunkUploadStatus.PENDING,
+      chunkVersion: doc.chunkVersion,
+      chapterId,
+      origin: KbChunkOrigin.AUTHOR,
+      state: KbChunkState.LIVE,
+      editedBy: userId,
+    });
+    return manager.getRepository(KbDocumentChunk).save(row);
+  }
+
   /** A chunk of one of the assistant's OWN documents, locked for update. Shared ones: 404. */
   private async ownChunkForUpdate(
     chatbotId: string,
@@ -1142,6 +1410,7 @@ export class KbBookService {
     const [row] = await manager.query(
       `SELECT c.id FROM kb_document_chunks c JOIN kb_documents d ON d.id = c.document_id
         WHERE c.id = $1 AND d.owner_chatbot_id = $2 AND d.archived_at IS NULL
+          AND ${notWaitingPassages('d')}
         FOR UPDATE OF c`,
       [chunkId, chatbotId],
     );

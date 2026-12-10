@@ -367,7 +367,9 @@ describe("Hub Settings: Research may search the web (chunk 10o)", () => {
     open("people");
     const toggle = document.getElementById("hub-research-web-search") as HTMLButtonElement;
     expect(toggle.getAttribute("aria-checked")).toBe("true");
-    expect(screen.getByText(/At most 3 searches an interview pass/)).toBeTruthy();
+    expect(
+      screen.getByText(/At most 3 Google searches an interview pass, about \$0\.035 each/),
+    ).toBeTruthy();
     api.other.fn.mockReturnValue(resolved({}));
     fireEvent.click(toggle);
     await waitFor(() => expect(api.other.fn).toHaveBeenCalledWith({ researchWebSearch: false }));

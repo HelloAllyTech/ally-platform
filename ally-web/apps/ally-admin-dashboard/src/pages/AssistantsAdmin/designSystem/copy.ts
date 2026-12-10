@@ -14,8 +14,18 @@ export const DESIGN_SYSTEM_COPY = {
     },
     components: {
       label: "Components",
-      hint: "Every shared component with a working sample. Nothing on a Good Bots screen should be missing from this list.",
+      hint: "Every component Good Bots screens use: the v2 set, then what screens still take from Carbon and Tailwind and the pieces they define for themselves. A test keeps this list complete.",
     },
+  },
+  groupNotes: {
+    "Carbon & Tailwind":
+      "Not part of components/v2. Listed because Good Bots screens still use them. Use the v2 component for anything new.",
+    "Home blocks": "Defined in the builder home and reused across its sections.",
+    "Lists, panels & help": "Rows, sheets, menus and help marks the builder screens share.",
+    "Visitor page":
+      "The bot page a visitor sees. Drawn on the owner's brand colours, not the Good Bots look.",
+    "Screen parts":
+      "One job each, used by two or more Good Bots files. Listed so nothing on a screen is missing from this tab. Most need the store or the server, so they show where to find them instead of a sample.",
   },
   rules: {
     oneButton: "One primary button per screen.",

@@ -16,3 +16,11 @@ pages/Plan/ui.tsx
 pages/AssistantHome/sections/Seats.tsx
 ally-be/src/billing/service/plan-view.service.ts
 ally-be/src/billing/service/plan-view.service.ts:113
+
+# The seven-screen New form, retired by Good Bots phase 3 (a new bot starts in the copilot). Older
+# chunk notes and reports name its files as they were; the notes are history and are not rewritten.
+flow/__tests__/missing.test.tsx
+__tests__/flow.test.tsx
+flow/Missing.tsx
+pages/Onboarding/flow/Missing.tsx
+pages/Onboarding/flow/TryFirst.tsx

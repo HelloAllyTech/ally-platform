@@ -1,3 +1,7 @@
+import {
+  splitReply,
+  splitsOnWhatsApp,
+} from '../../chatbot/reply-style/reply-style';
 import { MediaDeliveryService } from '../../chatbot/media/media-delivery.service';
 import type { SendableMedia } from '../../chatbot/media/media-library.service';
 import { MEDIA_NOT_SENT } from '../../chatbot/media/media-copy';
@@ -78,7 +82,21 @@ import { ConnectorService } from 'src/chatbot/service/connector.service';
 import { withFirstMessageParts } from 'src/chatbot/engine/first-reply';
 import { startNotice } from 'src/chatbot/safety/chat-notice';
 import { offReasonOf } from 'src/chatbot/safety/off-message';
-import { replyLanguageOf } from 'src/chatbot/engine/reply-language';
+import {
+  replyLanguageOf,
+  type ReplyLanguage,
+} from 'src/chatbot/engine/reply-language';
+import { SessionService } from 'src/chatbot/sessions/session.service';
+import {
+  choicesOf,
+  type SessionScript,
+  type SessionStep,
+} from 'src/chatbot/sessions/session-script';
+import {
+  sessionResumedLine,
+  sessionStoppedLine,
+} from 'src/chatbot/sessions/session-texts';
+import { accessModeFor } from 'src/chatbot/service/chatbot-audience.service';
 import { withNotSeenLead } from '../wa-a-copy';
 import { MAX_HISTORY_MESSAGES } from 'src/chatbot/engine/knowledge-request';
 import { WaSharedStoreWriter } from '../shared-store/wa-shared-store.writer';
@@ -182,6 +200,9 @@ export const TYPING_REFRESH_MS = 20_000;
 /** WA-A §4: no bubble is kept up longer than this, whatever happens to the turn. */
 export const TYPING_MAX_MS = 60_000;
 
+/** Good Bots phase 5: the pause between a split reply's messages, so they arrive in order. */
+export const SPLIT_REPLY_PAUSE_MS = 1000;
+
 @Injectable()
 export class WhatsAppInboundService {
   private readonly logger = LoggerService.getInstance(
@@ -243,6 +264,8 @@ export class WhatsAppInboundService {
     @Optional() private readonly waSignIn?: WaSignInInboundService,
     // SS1 S10: a guided session's one check-in, when the person said yes.
     @Optional() private readonly sessionCheckIns?: SessionCheckInService,
+    // Good Bots phase 1: STOP part-way through a session offers START to carry on.
+    @Optional() private readonly sessions?: SessionService,
   ) {}
 
   async handle(inbound: InboundWhatsAppMessage): Promise<void> {
@@ -453,6 +476,7 @@ export class WhatsAppInboundService {
         settings,
         startedAt,
         chatbot.id,
+        chatbot,
       );
       if (consentHandled) return;
 
@@ -732,6 +756,7 @@ export class WhatsAppInboundService {
                 ),
                 language: replyLanguageOf(inbound.text, contact.locale),
                 organisation: chatbot.name,
+                reviewed: Boolean(chatbot.reviewNoticeAt),
               }),
             })
           : decision.body;
@@ -815,6 +840,17 @@ export class WhatsAppInboundService {
           : {}),
       });
       const shaped = whatsappReplyFor(body, parts, language);
+      // Good Bots phase 5: with its reply style set to, a long reply it wrote goes as a few short
+      // messages. Never one with taps, a crisis reply, or a fixed message.
+      const messages =
+        !shaped.interactive &&
+        !shaped.numbered &&
+        splitsOnWhatsApp(chatbot.settings?.replyStyle) &&
+        [WaHandledBy.RAG, WaHandledBy.CLARIFIED, WaHandledBy.DECLINED].includes(
+          decision.handledBy,
+        )
+          ? splitReply(shaped.text)
+          : null;
       const copied = await this.reply(
         identified,
         conversation,
@@ -830,6 +866,7 @@ export class WhatsAppInboundService {
           agent: decision.agent,
           interactive: shaped.interactive,
           numbered: shaped.numbered,
+          messages,
         },
       );
       void this.afterReply(chatbot, conversation.id, decision, copied.copied);
@@ -1141,8 +1178,24 @@ export class WhatsAppInboundService {
     settings: WhatsAppBotSettings,
     startedAt: number,
     chatbotId: string,
+    chatbot?: Pick<Chatbot, 'purpose' | 'settings'>,
   ): Promise<boolean> {
     const normalised = ChatbotReplyService.normalise(text);
+    // Good Bots phase 1: a guided session the person is part-way through, if any.
+    const sessionOpen = (): Promise<{
+      script: SessionScript;
+      step: SessionStep;
+    } | null> =>
+      chatbot && this.sessions
+        ? this.sessions.inProgress(chatbot, conversation.id).catch(() => null)
+        : Promise.resolve(null);
+    // A STOP or START phrase says its own language ("band karo"); otherwise the chat's.
+    const language = (): ReplyLanguage =>
+      (['hi', 'hi-latn'] as const).find((lang) =>
+        [...OPT_OUT_PHRASES[lang], ...(OPT_IN_PHRASES[lang] ?? [])].some(
+          (phrase) => ChatbotReplyService.normalise(phrase) === normalised,
+        ),
+      ) ?? replyLanguageOf(text, conversation.lastLanguage ?? contact.locale);
 
     if (OPT_OUT_ANY.has(normalised)) {
       const optedOutAt = new Date();
@@ -1166,6 +1219,19 @@ export class WhatsAppInboundService {
         )
         .catch(() => false);
       if (crisis) return false;
+      // Good Bots phase 1: part-way through a session, the session waits where it was, and the
+      // opt-out line says START carries it on (the crisis keyword check above read it first).
+      if (await sessionOpen()) {
+        await this.reply(
+          contact,
+          conversation,
+          inboundId,
+          sessionStoppedLine(language()),
+          WaHandledBy.CONSENT,
+          startedAt,
+        );
+        return true;
+      }
       const template = (
         await this.templateService.findByKind(WaTemplateKind.CONSENT, chatbotId)
       ).find((t) => t.patterns.some((p) => OPT_OUT_WORDS.has(p.toLowerCase())));
@@ -1198,6 +1264,41 @@ export class WhatsAppInboundService {
         void this.consentLedger
           ?.recordKeyword(contact.id, 'opt_in')
           .catch(() => undefined);
+        // Good Bots phase 1: back from a STOP part-way through a session, it carries on: the
+        // waiting step again, with its buttons, rather than the start notice they already read.
+        const open = await sessionOpen();
+        if (open) {
+          const lang = language();
+          const options = choicesOf(open.step);
+          const parts = options.length
+            ? await this.parts
+                ?.partsFor({
+                  chatbotId,
+                  conversationId: conversation.id,
+                  contactId: null,
+                  language: lang,
+                  suppressed: false,
+                  answered: false,
+                  sessionChoices: { label: open.script.title, options },
+                })
+                .catch(() => undefined)
+            : undefined;
+          const shaped = whatsappReplyFor(
+            `${sessionResumedLine(lang)}\n\n${open.step.text}`,
+            parts,
+            lang,
+          );
+          await this.reply(
+            contact,
+            conversation,
+            inboundId,
+            shaped.text,
+            WaHandledBy.CONSENT,
+            startedAt,
+            { interactive: shaped.interactive, numbered: shaped.numbered },
+          );
+          return true;
+        }
         await this.reply(
           contact,
           conversation,
@@ -1482,6 +1583,31 @@ export class WhatsAppInboundService {
     return sent;
   }
 
+  /**
+   * Good Bots phase 5: a split reply's messages, one after another with a short pause, starting
+   * from the first that hasn't gone. The stored row keeps the whole reply and the last message's id.
+   */
+  private async sendInTurn(
+    contact: WaContact,
+    messages: string[],
+    delivered: { count: number },
+    creds: WaNumberCredentials,
+  ): Promise<{ providerMessageId: string }> {
+    let last: { providerMessageId: string } | null = null;
+    while (delivered.count < messages.length) {
+      if (delivered.count > 0) {
+        await new Promise((done) => setTimeout(done, SPLIT_REPLY_PAUSE_MS));
+      }
+      last = await this.provider.sendText(
+        waAddressOf(contact),
+        messages[delivered.count],
+        creds,
+      );
+      delivered.count += 1;
+    }
+    return last as { providerMessageId: string };
+  }
+
   private async reply(
     contact: WaContact,
     conversation: WaConversation,
@@ -1500,6 +1626,8 @@ export class WhatsAppInboundService {
       interactive?: WhatsAppInteractive | null;
       /** BT1: the same taps as numbered text, when the interactive send can't go. */
       numbered?: { text: string; tokens: string[] } | null;
+      /** Good Bots phase 5: the body as a few short messages, sent in turn (`splitReply`). */
+      messages?: string[] | null;
     } = {},
   ): Promise<{ copied: Promise<boolean> | undefined }> {
     this.stopTyping(inReplyToId);
@@ -1528,6 +1656,8 @@ export class WhatsAppInboundService {
 
     let sent = false;
     let lastReason = 'unknown error';
+    // How many of a split reply's messages went, so a retry sends only the rest.
+    const delivered = { count: 0 };
 
     // RETRY the send, then ALERT if it still fails. Otherwise a worker who asked a question —
     // possibly a CRISIS question, since the crisis paths reply through this same method — would
@@ -1574,6 +1704,13 @@ export class WhatsAppInboundService {
               creds,
             ));
           }
+        } else if (extra.messages && extra.messages.length > 1) {
+          ({ providerMessageId } = await this.sendInTurn(
+            contact,
+            extra.messages,
+            delivered,
+            creds,
+          ));
         } else {
           ({ providerMessageId } = await this.sendNumberedOrText(
             contact,
@@ -1783,7 +1920,8 @@ export class WhatsAppInboundService {
   private async recognisedOrganisation(
     chatbot: Pick<Chatbot, 'accessMode' | 'createdBy'>,
   ): Promise<string | null> {
-    if (chatbot.accessMode !== ChatbotAccessMode.RECOGNISED) return null;
+    if (accessModeFor(chatbot, 'whatsapp') !== ChatbotAccessMode.RECOGNISED)
+      return null;
     if (!chatbot.createdBy) return null;
     try {
       const [row] = await this.chatbotRepository.query(

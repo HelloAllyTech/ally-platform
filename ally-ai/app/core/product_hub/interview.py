@@ -402,7 +402,14 @@ async def _record_findings(
         f for f in (submission or {}).get("findings") or [] if isinstance(f, dict)
     ]
     if not findings:
-        return {"recorded": [], "answered": 0, "conflicts": conflicts}
+        return {
+            "recorded": [],
+            "answered": 0,
+            "conflicts": conflicts,
+            "sent": 0,
+            "dropped": 0,
+            "droppedReasons": [],
+        }
     out = await ctx.gateway.call(
         "hub_record_research", {"findings": findings}, call_id=call_id
     )
@@ -412,6 +419,13 @@ async def _record_findings(
         "recorded": recorded,
         "answered": answered if recorded else 0,
         "conflicts": conflicts,
+        # What ally-be dropped and why (unknown_check, source_not_returned, …), so a
+        # step that sent findings and recorded none says why.
+        "sent": len(findings),
+        "dropped": int(out.get("dropped") or 0) if isinstance(out, dict) else 0,
+        "droppedReasons": (
+            list(out.get("droppedReasons") or [])[:10] if isinstance(out, dict) else []
+        ),
     }
 
 
@@ -470,7 +484,10 @@ async def research_node(state: InterviewState, runtime: Runtime[InterviewContext
                 {
                     "status": out.status,
                     "activity": out.activity[:12],
+                    "sent": stored["sent"],
                     "recorded": len(stored["recorded"]),
+                    "dropped": stored["dropped"],
+                    "droppedReasons": stored["droppedReasons"],
                     "conflicts": stored["conflicts"],
                 }
             ],
@@ -494,11 +511,12 @@ async def _web_research(
 ) -> Optional[Dict[str, Any]]:
     """Chunk 10o: the deep pass's web search, for outside facts only.
 
-    Runs when ally-be sent a `web_researcher` role (the Hub setting is on and an
-    Anthropic key exists), with at most `settings.web_searches` searches. The pages
-    the provider returned go to `hub_record_web_results` first (read from the
-    search's own blocks, never the model's words); ally-be then keeps only findings
-    that cite one of them, with a `web:<url>` ref.
+    Runs when ally-be sent a `web_researcher` role (the Hub setting is on and a
+    Gemini key exists), with at most `settings.web_searches` grounded searches
+    (Gemini with Google Search). The pages the grounding metadata names go to
+    `hub_record_web_results` first (never the model's words); ally-be then keeps
+    only findings that cite one of them, with a `web:<url>` ref. A search that
+    failed charges the run nothing.
     """
     role = ctx.role(WEB_RESEARCHER)
     searches = int(ctx.setting("web_searches", 0) or 0)
@@ -532,7 +550,7 @@ async def _web_research(
     stored = (
         await _record_findings(ctx, out.submission, f"{run_id}:research:web")
         if out.web_results
-        else {"recorded": [], "answered": 0, "conflicts": 0}
+        else {"recorded": [], "answered": 0, "conflicts": 0, "dropped": 0}
     )
     status = {"ok": "done", "budget": "budget"}.get(out.status, out.status)
     return {
@@ -546,6 +564,8 @@ async def _web_research(
                     "status": out.status,
                     "pages": len(out.web_results),
                     "recorded": len(stored["recorded"]),
+                    "dropped": stored["dropped"],
+                    "droppedReasons": stored.get("droppedReasons", []),
                 }
             ],
             error=out.error,

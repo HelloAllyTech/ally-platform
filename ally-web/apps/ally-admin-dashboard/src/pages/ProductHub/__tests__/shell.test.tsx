@@ -75,6 +75,25 @@ beforeEach(() => {
 });
 
 describe("Product Hub shell", () => {
+  it("fills the viewport exactly: nothing inside it can make the admin page scroll (12-10)", () => {
+    // jsdom has no layout, so check the classes. The bug: screen-reader-only text (absolute) in the
+    // Hub's own scrollers was positioned against the admin shell's scroll area, so a long chat
+    // stretched that area and the whole page scrolled into white space under the Hub.
+    renderAt("/product-hub/ideas/i-1");
+    const hub = screen.getByTestId("product-hub");
+    expect(hub.className).toMatch(/(^| )h-full( |$)/);
+    expect(hub.className).toMatch(/(^| )overflow-hidden( |$)/);
+    expect(hub.className).toMatch(/(^| )relative( |$)/);
+    // The page beside the panel and the panel scroll on their own, each a positioned box.
+    const page = screen.getByTestId("hub-page");
+    expect(page.className).toMatch(/(^| )relative( |$)/);
+    expect(page.className).toMatch(/(^| )overflow-y-auto( |$)/);
+    expect(page.className).toMatch(/(^| )min-h-0( |$)/);
+    const column = screen.getByTestId("hub-panel-column");
+    expect(column.className).toMatch(/(^| )relative( |$)/);
+    expect(column.className).toMatch(/(^| )min-h-0( |$)/);
+  });
+
   it("has no tabs in the top bar, and offers no search box it can't use", () => {
     renderAt("/product-hub");
     const header = screen.getByTestId("product-hub-header");

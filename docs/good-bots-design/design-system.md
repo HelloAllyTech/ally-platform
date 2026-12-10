@@ -32,7 +32,9 @@ This page is about *where they live* and *how nobody drifts from them*.
    `@components/v2`. Never a native `<select>`, date or time input (Carbon/v2 components only).
 3. **Missing something? Add it to the system first.** Create it in `components/v2`, add its entry in
    `pages/AssistantsAdmin/designSystem/registry.tsx` with a live sample, then use it. Never fork a
-   copy into a screen and restyle it.
+   copy into a screen and restyle it. A component that two or more Good Bots files render, wherever it
+   is defined, also needs an entry (in `designSystem/shared.tsx`), a live sample if it can run alone
+   and otherwise a "see it in" pointer.
 4. **Change the system, not the screen.** If a screen needs a different look, ask whether every screen
    should. If yes, change the token or component. If no, it is a variant: add a prop.
 5. **New surface?** Add its folder to `GOOD_BOTS_SURFACES` in `designSystem/scope.ts` in the same PR.
@@ -52,6 +54,12 @@ reason is the review.
   and commit the lower baseline. Never raise it to make a failing PR pass.
 - `designSystem/__tests__/registry.test.tsx` fails when a component is exported from `components/v2`
   without an entry on the Design system tab, and renders every live sample.
+- `designSystem/__tests__/coverage.test.ts` reads the surfaces in `scope.ts`, finds every component a
+  file imports from another module and renders, and fails when one that two or more files render has
+  no entry in `designSystem/shared.tsx` (matched on its name and the module it is imported from). It
+  also fails on an entry whose component has gone. One used by a single file is part of that screen
+  and is not listed. The Carbon and Tailwind controls screens still use sit there too, marked "prefer
+  the v2 component": the tab shows what the product runs on, not only what it should.
 
 ## Which screens wear it
 

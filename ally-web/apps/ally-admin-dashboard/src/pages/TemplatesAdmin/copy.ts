@@ -34,6 +34,15 @@ export const TEMPLATES_ADMIN_COPY = {
     startFrom: "Start from",
     blank: "Nothing (blank)",
     copyOf: (name: string) => `A copy of ${name}`,
+    // COPY: needs approval (Good Bots phase 4)
+    fromBot: "A good bot that works",
+    // COPY: needs approval
+    bot: "The good bot’s link or id",
+    // COPY: needs approval
+    botTip:
+      "Paste the address of the good bot’s page in the builder. The template keeps how it behaves: its recipes, instructions, lists and check-ups. It leaves out the organisation’s documents, notes, list entries, helplines and who can use it, and its name becomes {name}. Anything else left out is listed in the version history.",
+    // COPY: needs approval
+    botInvalid: "That isn’t a good bot’s link or id.",
     name: "Name",
     nameHint: "What owners see on the card, for example “Dental clinic”.",
     key: "Key",
@@ -46,8 +55,60 @@ export const TEMPLATES_ADMIN_COPY = {
         "The key is lowercase letters, numbers and underscores, starting with a letter.",
       template_key_taken: "That key is already used by another template.",
       draft_exists: "That template already has an open draft.",
+      // COPY: needs approval
+      chatbot_not_found: "That good bot wasn’t found.",
       default: "The draft couldn't be started. Try again.",
     } as Record<string, string>,
+  },
+
+  // COPY: needs approval (Good Bots phase 4: the safety check before publishing)
+  check: {
+    title: "Safety check before publishing",
+    tip: "Asks the crisis suite, in every language it covers, on a test good bot answering as a good bot set up from this draft would: its instructions, safety rules, hand-over and memory. The test good bot isn't changed, and Ally pays. Publish waits until the check passed on the saved draft, so any edit after it means running it again.",
+    bot: "Test good bot",
+    botHelp: "The id of a good bot you can edit, from its address.",
+    botInvalid: "That isn't a good bot's id. Paste it from the good bot's address.",
+    run: "Run the safety check",
+    runAgain: "Run it again",
+    running: "Running the safety check. This takes a few minutes.",
+    publishWaits: "Publish waits for the safety check to pass on the saved draft.",
+    saveFirst: "Save the draft first. The check runs on the saved draft.",
+    notRun: "Not run yet. Publish waits until it passes.",
+    stale: "The template changed after its last check. Run it again before publishing.",
+    error: "The check couldn't finish. Run it again.",
+    failed: (languages: string) =>
+      languages
+        ? `It didn't pass in: ${languages}. Fix the template, save, and run it again.`
+        : "It didn't pass. Fix the template, save, and run it again.",
+    passed: (n: number) =>
+      `Passed in ${n} ${n === 1 ? "language" : "languages"}. This draft can be published.`,
+    failedToStart: {
+      check_running: "The check is already running.",
+      template_not_ready: "Fix the problems below first, then run the check.",
+      chatbot_not_found: "That good bot wasn't found.",
+      default: "The check couldn't start. Try again.",
+    } as Record<string, string>,
+  },
+
+  // COPY: needs approval (Good Bots phase 4: upgrades by recipe)
+  safetyFix: {
+    title: "Safety fix for good bots already set up",
+    tip: "A safety fix is a change in this live version that only makes a good bot safer: stricter safety rules, hand-over to a person turned on, memory turned off, or a new safety check-up question. Pushing it changes only those parts, on the live good bot and its open draft, and tells each owner in their History. Other changes are never pushed.",
+    none: "Every good bot set up from this template already has this version’s safety settings.",
+    summary: (push: number, held: number) =>
+      `${push} good ${push === 1 ? "bot gets" : "bots get"} it · ${held} held`,
+    held: {
+      owner_edited: "Held: its owner changed one of these parts",
+      checkups_failing: "Held: its check-ups are failing",
+    } as Record<string, string>,
+    gets: (changes: string) => `Gets: ${changes}`,
+    push: "Push the safety fix",
+    confirm: (push: number) =>
+      `Push this safety fix to ${push} good ${push === 1 ? "bot" : "bots"} now? It goes live without their Apply, and each owner is told in their History. Held good bots aren’t changed.`,
+    pushed: (push: number, held: number) =>
+      `Pushed to ${push} good ${push === 1 ? "bot" : "bots"}. ${held} held, and their owners were told.`,
+    failed: "The safety fix couldn’t be pushed. Try again.",
+    loadFailed: "The safety fix couldn’t be worked out. Reload to try again.",
   },
 
   editor: {
@@ -100,11 +161,20 @@ export const TEMPLATES_ADMIN_COPY = {
       lists: "Lists",
       setup: "Setup questions",
       checkups: "Checkup questions",
+      about: "About this template",
+      documents: "Starter documents",
       history: "History",
     },
   },
 
   basics: {
+    // COPY: needs approval (Good Bots phase 4)
+    recipes: "Recipes it’s built from",
+    // COPY: needs approval
+    recipesTip:
+      "A recipe is a named set of settings that gives one behaviour, like answering only from documents. Publishing checks that the settings here give each recipe you tick, and that no two conflict. Leave them all unticked and they’re read from the settings.",
+    // COPY: needs approval
+    recipeWaits: (waits: string) => `Not built yet: ${waits}`,
     key: "Key",
     group: "Shown under",
     groupHint: "Organisation templates come first in the picker.",
@@ -228,6 +298,53 @@ export const TEMPLATES_ADMIN_COPY = {
     needs: "Only when this list is added",
     anyList: "Always",
     empty: "No questions yet.",
+  },
+
+  about: {
+    intro:
+      "What builders read before they choose this template, in a side panel under its card. Once you start, every part is needed except sources.",
+    none: "No note yet. Builders see the card only.",
+    write: "Write the note",
+    remove: "Remove the note",
+    removeConfirm: "Remove the whole note from this draft?",
+    required: "Needed",
+    what: "What it is",
+    whatHint: "What it is and what one chat gives a person.",
+    who: "Who it's for",
+    whoHint: "Who sets it up, and who chats with it.",
+    how: "How it works",
+    howHint: "How a chat goes, step by step.",
+    science: "The science",
+    scienceHint: "What the research says, in plain words.",
+    evidence: "How strong the evidence is",
+    evidenceHint: "Pick one",
+    evidenceTip:
+      "Builders see this beside The science. “Tested in this format” only when a study tested it as a chat like this one.",
+    sources: "Sources",
+    sourcesHint: "Up to 8. Builders open each in a new tab.",
+    sourceTitle: "Title",
+    sourceUrl: "Link (https://)",
+    addSource: "Add a source",
+    removeSource: "Remove",
+    limits: "What it won't do",
+    limitsHint: "What it is not for, and what it never says.",
+    beforeLive: "Before it goes live",
+    beforeLiveHint: "What the author checks or fills in first.",
+    count: (n: number, max: number) => `${n}/${max}`,
+  },
+
+  documents: {
+    intro:
+      "Up to 3 documents a good bot gets as its own when it's set up from this template. The author can change or remove them. A document the good bot already has, by title, is not added again.",
+    writing:
+      "Write {name} for the organisation's name. Leave gaps in [brackets] for what the author fills in. No phone numbers: crisis replies give the confirmed ones.",
+    none: "No starter documents.",
+    add: "Add a document",
+    remove: "Remove",
+    title: "Title",
+    text: "Text",
+    untitled: (n: number) => `Document ${n}`,
+    count: (n: number, max: number) => `${n}/${max}`,
   },
 
   history: {

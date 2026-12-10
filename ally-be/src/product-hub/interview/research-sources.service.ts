@@ -12,6 +12,7 @@ import {
   languageQualityItems,
   manualHitItems,
   manualPageItems,
+  onlyLanguages,
   researchRange,
   roadmapItems,
   spendItems,
@@ -27,9 +28,9 @@ import { type HubSourceTool } from './interview.constants';
 
 /**
  * Chunk 10o: whether a deep pass may search the web, and on which model. The Hub setting
- * `researchWebSearch` (on by default) and an Anthropic key are both needed; the model is the one
+ * `researchWebSearch` (on by default) and a Gemini key are both needed; the model is the one
  * the Strategy Agent's web researcher picks (`StrategyLlmService.webResearchTarget`, the cheaper
- * Haiku, so a search fits inside the interview run's cap).
+ * Gemini Flash, so a search fits inside the interview run's cap).
  */
 export const HUB_WEB_RESEARCH = Symbol('HUB_WEB_RESEARCH');
 export interface HubWebResearchPort {
@@ -75,7 +76,8 @@ export class SqlBugReportCounts implements BugReportCountsPort {
   constructor(private readonly db: DataSource) {}
 
   async counts(query: string): Promise<BugReportCounts> {
-    const base = `o."deletedAt" IS NULL AND o.type = 'bug' AND ${excludeTestTenants('o."tenantId"')}`;
+    // The entity's `tenantId` property is the `tenant_id` column (a varchar: uuid or code).
+    const base = `o."deletedAt" IS NULL AND o.type = 'bug' AND ${excludeTestTenants('o."tenant_id"')}`;
     const byStage: { stage: string; n: string }[] = await this.db.query(
       `SELECT o.stage, count(*)::int AS n FROM roadmap_opportunities o
         WHERE ${base} GROUP BY o.stage ORDER BY n DESC`,
@@ -155,10 +157,31 @@ export class HubResearchSources {
         return this.cached(`usage:${researchRange(input.range)}`, () =>
           this.usage(researchRange(input.range)),
         );
-      case 'analytics_language_quality':
-        return this.cached(`language:${researchRange(input.range)}`, () =>
-          this.languageQuality(researchRange(input.range)),
+      case 'analytics_language_quality': {
+        const all = await this.cached(
+          `language:${researchRange(input.range)}`,
+          () => this.languageQuality(researchRange(input.range)),
         );
+        const languages = (
+          Array.isArray(input.languages) ? input.languages : []
+        )
+          .filter((l): l is string => typeof l === 'string')
+          .slice(0, 10);
+        if (!languages.length) return all;
+        const only = onlyLanguages(
+          (all.items ?? []) as SourceItem[],
+          languages,
+        );
+        return {
+          ...all,
+          items: only.items,
+          ...(only.matched
+            ? {}
+            : {
+                note: `No judged roleplays in ${languages.join(', ')} in this window; every language is listed.`,
+              }),
+        };
+      }
       case 'analytics_ai_spend':
         return this.cached(`spend:${researchRange(input.range)}`, () =>
           this.spend(researchRange(input.range)),

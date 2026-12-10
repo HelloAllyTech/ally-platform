@@ -255,6 +255,53 @@ describe('PromptVersioningService.createVersion', () => {
     ).resolves.toEqual(expect.objectContaining({ version: 3 }));
   });
 
+  it.each(['assistant_copilot_system', 'assistant_copilot_researcher'])(
+    'refuses a dashboard change to the copilot prompt %s unless the copilot eval approved it',
+    async (promptCode) => {
+      const { service } = buildStore({
+        prompt: { promptCode, currentVersion: 2 },
+        versions: twoVersions,
+      });
+
+      await expect(service.createVersion('p1', input())).rejects.toMatchObject({
+        status: 409,
+        message: expect.stringMatching(
+          /copilot evaluation set passes.*\/v1\/assistant-copilot\/eval\/prompt-candidates/,
+        ),
+      });
+      await expect(
+        service.createVersion('p1', input({ evalApproved: true })),
+      ).resolves.toEqual(expect.objectContaining({ version: 3 }));
+    },
+  );
+
+  it('names the interview in its refusal, and lets the reviewed repo default through by sync', async () => {
+    const { service } = buildStore({
+      prompt: { promptCode: 'assistant_copilot_interview', currentVersion: 2 },
+      versions: twoVersions,
+    });
+
+    await expect(service.createVersion('p1', input())).rejects.toThrow(
+      /interview prompt.*copilot evaluation set/,
+    );
+    await expect(
+      service.createVersion('p1', input({ source: PromptVersionSource.SYNC })),
+    ).resolves.toEqual(expect.objectContaining({ version: 3 }));
+  });
+
+  it('leaves the copilot prompts no gate covers alone', async () => {
+    const { service } = buildStore({
+      prompt: {
+        promptCode: 'assistant_copilot_history_summary',
+        currentVersion: 2,
+      },
+      versions: twoVersions,
+    });
+    await expect(service.createVersion('p1', input())).resolves.toEqual(
+      expect.objectContaining({ version: 3 }),
+    );
+  });
+
   it('starts translating the candidate in the background', async () => {
     const { service, translation } = buildStore({
       prompt: { currentVersion: 2 },
@@ -292,6 +339,21 @@ describe('PromptVersioningService.promote', () => {
     expect(state.prompt.model).toBe('gpt-5');
     expect(promptShared.invalidate).toHaveBeenCalled();
     expect(state.versions[1].publishedAt).toBeInstanceOf(Date);
+  });
+
+  it('puts a copilot prompt live only when the copilot eval approved it', async () => {
+    const { service, state } = buildStore({
+      prompt: { promptCode: 'assistant_copilot_system', currentVersion: 1 },
+      versions: candidate(),
+    });
+
+    await expect(service.promote('p1', 2, 1)).rejects.toThrow(
+      /copilot evaluation set/,
+    );
+    expect(state.prompt.currentVersion).toBe(1);
+    await expect(
+      service.promote('p1', 2, 1, { evalApproved: true }),
+    ).resolves.toEqual(expect.objectContaining({ version: 2 }));
   });
 
   it('keeps every earlier version and its translations when one goes live', async () => {

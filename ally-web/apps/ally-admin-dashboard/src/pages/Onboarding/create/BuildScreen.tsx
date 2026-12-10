@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 
 import {
   useApplyBotTemplateMutation,
@@ -50,7 +50,7 @@ import { useSources } from "./useSources";
 import { useWorkingCopy } from "./useWorkingCopy";
 import { SPLIT_COPY, fill } from "../copy";
 import { DraftTestPane } from "../DraftTestPane";
-import { templateById } from "../flow/startList";
+import { SCRATCH } from "../flow/groups";
 import { createSplitBridge } from "../splitBridge";
 
 import type { CreateStage } from "./CreateProgress";
@@ -95,22 +95,7 @@ export const BuildScreen: React.FC<{
   surface: "create" | "build";
   /** The working copy is gone (a blank deleted while this tab was open). */
   onGone?: () => void;
-  /**
-   * A template picked on the Create tab: applied once on landing (no second pick), after which the
-   * copilot asks only what it leaves open. Stays set until it is applied, so a failure can retry.
-   */
-  startTemplateId?: string | null;
-  /** The template is on the draft; the caller drops it from the address. */
-  onStartConsumed?: () => void;
-}> = ({
-  draftId,
-  canEdit = true,
-  archived = false,
-  surface,
-  onGone,
-  startTemplateId = null,
-  onStartConsumed,
-}) => {
+}> = ({ draftId, canEdit = true, archived = false, surface, onGone }) => {
   const copy = useWorkingCopy(draftId);
   const wc = copy.wc;
   const draft = useGetBotDraftQuery(draftId);
@@ -121,6 +106,14 @@ export const BuildScreen: React.FC<{
   const [wentLive, setWentLive] = useState(false);
   const [mode, setMode] = useState<BuildMode | null>(null);
   const [startedPath, setStartedPath] = useState<StartPath | null>(null);
+  // Good Bots phase 3: Set up with forms leaves the start for the form pane.
+  const [formsChosen, setFormsChosen] = useState(false);
+  // A choice made on the Create tab or the landing page: a template is applied once, on landing,
+  // with the copilot-and-preview screen already open; scratch starts the interview, once.
+  const [params, setParams] = useSearchParams();
+  const handedStart = params.get("start");
+  const handedTemplate = handedStart && handedStart !== SCRATCH ? handedStart : null;
+  const handedScratch = useRef(handedStart === SCRATCH);
   // UX2: the example being set up, read first then only the missing questions asked.
   const [example, setExample] = useState<TemplateCard | null>(null);
   const [startBusy, setStartBusy] = useState(false);
@@ -280,20 +273,32 @@ export const BuildScreen: React.FC<{
   // reload finds it applied (or no longer blank) and only drops the address parameter; a failure
   // keeps the parameter, so the screen offers Try again and a reload tries once more.
   const appliedStart = useRef(false);
+  const startTemplateId = handedTemplate;
   const startCatalogue = useGetTemplateCatalogueQuery(undefined, { skip: !startTemplateId });
   const startName = startTemplateId
-    ? templateById(startCatalogue.data, startTemplateId)?.name
+    ? (startCatalogue.data?.groups ?? [])
+        .flatMap(g => g.templates)
+        .find(t => t.id === startTemplateId)?.name
     : null;
+  const consumeStart = () =>
+    setParams(
+      prev => {
+        const next = new URLSearchParams(prev);
+        next.delete("start");
+        return next;
+      },
+      { replace: true },
+    );
   const applyStartTemplate = async () => {
     if (!startTemplateId) return;
-    if (await onUseCaseAsync(startTemplateId, {})) onStartConsumed?.();
+    if (await onUseCaseAsync(startTemplateId, {})) consumeStart();
   };
   useEffect(() => {
     if (!startTemplateId || appliedStart.current) return;
     if (!wc?.chatbotId || copilotThread.isLoading) return;
     appliedStart.current = true;
     if (!wc.blank || wc.template) {
-      onStartConsumed?.();
+      consumeStart();
       return;
     }
     void applyStartTemplate();
@@ -399,6 +404,22 @@ export const BuildScreen: React.FC<{
     [copy, draft, draftId, patchDraft, sources, refreshAll],
   );
 
+  const onForms = () => {
+    setFormsChosen(true);
+    void chooseMode("form");
+  };
+
+  const startShown = Boolean(
+    wc && showsStart(wc) && !startedPath && !formsChosen && copilotThread.data?.enabled,
+  );
+  const interviewReady = Boolean(wc?.chatbotId && interviewQuery.data?.enabled);
+  useEffect(() => {
+    if (!handedScratch.current || !startShown || !interviewReady) return;
+    handedScratch.current = false;
+    void onScratch();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [startShown, interviewReady]);
+
   if (!wc) {
     return (
       <div className="ally-v2 ally-gb ally-build ally-build--loading" data-testid="build-screen">
@@ -427,7 +448,7 @@ export const BuildScreen: React.FC<{
     copy.pending.some(p => p.field === "sources");
   const suggestions = suggestionsFor(copy.values, hasSources);
   // A template already picked on the Create tab skips the start choices altogether.
-  const start = showsStart(wc) && !startedPath && !startTemplateId;
+  const start = showsStart(wc) && !startedPath && !formsChosen && !startTemplateId;
   const currentMode = mode ?? defaultMode(wc);
 
   const paneView = {
@@ -639,6 +660,7 @@ export const BuildScreen: React.FC<{
           busy={startBusy}
           problem={startProblem}
           onScratch={() => void onScratch()}
+          onForms={onForms}
           renderTemplates={back => (
             <div className="ally-build__left ally-build__left--create">
               <StartPanel
@@ -770,6 +792,7 @@ export const BuildScreen: React.FC<{
           askTest={question => bridge.ask(question)}
           onConfigChanged={refreshAll}
           initialRequest={makeItYours}
+          startOnForm={formsChosen || wc.buildMode === "form"}
         />
       </div>
     );

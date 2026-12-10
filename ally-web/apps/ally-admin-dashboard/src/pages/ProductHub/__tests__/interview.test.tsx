@@ -648,13 +648,46 @@ describe("IdeaInterview", () => {
         expect(row.className).toMatch(/(^| )flex-col( |$)/);
         expect(row.className).toMatch(/sm:flex-row/);
         expect(row.className).not.toMatch(/(^| )flex-wrap( |$)/);
-        expect([...row.children].map(el => el.textContent)).toEqual([
+        const [what, actions] = [...row.children];
+        // The check's name, then its question, one above the other.
+        expect([...what.children].map(el => el.textContent)).toEqual([
           "Backed by evidence, or a plan to gather it",
           "Where else have you seen this?",
-          "Pass to…Answer it myself",
         ]);
-        // The question no longer grows to fill a squeezed row on a narrow screen.
-        expect(row.children[1].className).not.toMatch(/(^| )flex-1( |$)/);
+        expect(what.className).toMatch(/(^| )flex-col( |$)/);
+        expect(actions.textContent).toBe("Answer it myselfPass to…");
+      });
+
+      it("is a plain card: a title, and one row per stuck check with Carbon buttons", () => {
+        api.view.current = view({
+          current: null,
+          stuck: [
+            { key: "cost", label: "Cost", questionId: "q8", text: "What would it cost?" },
+            {
+              key: "two_sources",
+              label: "Backed by evidence, or a plan to gather it",
+              questionId: "q9",
+              text: "Where else have you seen this?",
+            },
+          ],
+        });
+        render(<IdeaInterview ideaId="i1" />);
+        const stuck = screen.getByTestId("product-hub-stuck");
+        expect(
+          within(stuck).getByRole("heading", { name: "Waiting on someone who knows" }),
+        ).toBeTruthy();
+        expect(stuck.textContent).not.toMatch(/Asked twice, still open/);
+        expect(screen.getByRole("region", { name: "Waiting on someone who knows" })).toBe(stuck);
+        const rows = within(stuck).getAllByTestId("product-hub-stuck-row");
+        expect(rows).toHaveLength(2);
+        expect(rows[0].textContent).toMatch(/^CostWhat would it cost\?/);
+        rows.forEach(row => {
+          const mine = within(row).getByRole("button", { name: "Answer it myself" });
+          const pass = within(row).getByRole("button", { name: "Pass to…" });
+          // Carbon's buttons: primary to answer it, secondary to pass it.
+          expect(mine.className).toMatch(/cds--btn--primary/);
+          expect(pass.className).toMatch(/cds--btn--secondary/);
+        });
       });
 
       it("keeps Pass to… as it was when someone else can take it", () => {

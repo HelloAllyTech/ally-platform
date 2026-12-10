@@ -44,6 +44,11 @@ describe('migration timestamps', () => {
    * identity — and "merged" has to be read as "shipped by the last release", not
    * "in my local history".
    *
+   * Raised on 2026-12-10 for `1995000000000` (`AddProductHubComposerAgent` and
+   * `CreateRoleplayScoreJudgments`, #534), then lowered back the same day: #554 moved
+   * `CreateRoleplayScoreJudgments` to `1995040000000` (production had never run it), so no
+   * collision is left above `1962000000000`.
+   *
    * Still only ever lower this. A NEW collision above the mark is still catchable,
    * because catching it before a release is the only moment renumbering is safe.
    */

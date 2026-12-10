@@ -153,9 +153,7 @@ vi.mock("../../pages/ChatbotSupport/ChatbotSupport", () => ({
 vi.mock("../../pages/Onboarding", () => ({
   OnboardingStart: () => <div>OnboardingStartPage</div>,
   OnboardingSession: () => <div>OnboardingSessionPage</div>,
-  // UX3 Part 2: the new onboarding's entry components. `/assistants/new` is the start, which
-  // opens the setup or, for a template pick with the copilot on, the copilot screen.
-  NewAssistantStart: () => <div>OnboardingFlowPage</div>,
+  // UX3 Part 2: the new onboarding's entry components.
   NewAssistantSession: () => <div>NewAssistantSessionPage</div>,
 }));
 

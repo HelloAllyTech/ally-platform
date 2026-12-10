@@ -3,7 +3,7 @@ import React, { useId, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
-import { InlineLoading } from "@ally-ui-mono/ui-shared";
+import { Button, InlineLoading } from "@ally-ui-mono/ui-shared";
 import { hubErrorMessage } from "@api/productHub";
 import {
   type HubComposerTurn,
@@ -392,9 +392,9 @@ const StuckRow: React.FC<{
 }> = ({ ideaId, check, passing, onPassing }) => {
   const [takeBack, taking] = useTakeBackHubQuestionMutation();
   const answerMyself = (
-    <button
-      type="button"
-      className={linkButton}
+    <Button
+      kind="primary"
+      size="sm"
       disabled={taking.isLoading}
       onClick={() =>
         takeBack({ ideaId, questionId: check.questionId, criterionKey: check.key })
@@ -407,24 +407,27 @@ const StuckRow: React.FC<{
       }
     >
       {p.answerMyself}
-    </button>
+    </Button>
   );
   return (
-    <li className="flex flex-col gap-2">
-      {/* Narrow screens stack the check, its question, then the actions; wide ones put them in a row. */}
+    <li className="flex flex-col gap-3 border-0 border-t border-solid border-border-light px-4 py-3 first:border-t-0">
+      {/* Narrow screens stack the check and its question above the actions; from `sm` the actions
+          sit to the right of them. */}
       <div
         data-testid="product-hub-stuck-row"
-        className="flex flex-col gap-1 sm:flex-row sm:flex-wrap sm:items-baseline sm:gap-3"
+        className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4"
       >
-        <span className="font-semibold text-typography-900">{check.label}</span>
-        <span className="min-w-0 text-typography-700 sm:flex-1">{check.text}</span>
+        <div className="flex min-w-0 flex-col gap-1 sm:flex-1">
+          <span className="text-sm font-semibold text-typography-900">{check.label}</span>
+          <span className="text-sm text-typography-700">{check.text}</span>
+        </div>
         {!passing && (
-          <span className="flex flex-wrap items-baseline gap-3">
-            <button type="button" className={linkButton} onClick={() => onPassing(true)}>
-              {p.passTo}
-            </button>
+          <div className="flex shrink-0 flex-wrap gap-2">
             {answerMyself}
-          </span>
+            <Button kind="secondary" size="sm" onClick={() => onPassing(true)}>
+              {p.passTo}
+            </Button>
+          </div>
         )}
       </div>
       {passing && (
@@ -446,10 +449,18 @@ const Stuck: React.FC<{ ideaId: string; checks: NonNullable<HubInterview["stuck"
   const [open, setOpen] = useState<string | null>(null);
   if (!checks.length) return null;
   return (
-    <div data-testid="product-hub-stuck" className="flex flex-col gap-2 bg-white p-3">
-      <h3 className="m-0 text-xs font-semibold text-typography-700">{p.stuck}</h3>
-      <p className="m-0 text-sm text-typography-700">{p.stuckWhat}</p>
-      <ul className="m-0 flex list-none flex-col gap-2 p-0 text-sm">
+    <section
+      data-testid="product-hub-stuck"
+      aria-labelledby="product-hub-stuck-title"
+      className="flex flex-col border border-solid border-border-light bg-white"
+    >
+      <header className="flex flex-col gap-1 border-0 border-b border-solid border-border-light px-4 py-3">
+        <h3 id="product-hub-stuck-title" className="m-0 text-sm font-semibold text-typography-900">
+          {p.stuck}
+        </h3>
+        <p className="m-0 text-sm text-typography-700">{p.stuckWhat}</p>
+      </header>
+      <ul className="m-0 flex list-none flex-col p-0">
         {checks.map(k => (
           <StuckRow
             key={k.key}
@@ -460,7 +471,7 @@ const Stuck: React.FC<{ ideaId: string; checks: NonNullable<HubInterview["stuck"
           />
         ))}
       </ul>
-    </div>
+    </section>
   );
 };
 

@@ -845,6 +845,56 @@ def test_no_source_found_asks_for_the_evidence_plan_and_its_answer_settles_it():
     ) == {"refused": "asked_before"}
 
 
+def test_the_plan_card_is_asked_even_after_two_asks():
+    """Prod 12-10: the check had been asked twice before 10n, so it sat in
+    askedEnough and the plan card never fired (asked: null). Missing evidence
+    never strands an idea: the plan card is still due."""
+    gw = FakeHubGateway(TWO_SOURCES_FX)
+    key = "independent_evidence"
+    for i in range(2):
+        gw.questions.append(
+            {
+                "id": f"old{i}",
+                "criterionKeys": [key],
+                "text": f"Where else have you seen this? ({i})",
+                "status": "answered",
+                "answer": "Everyone says so.",
+                "format": "open",
+            }
+        )
+    ctx = gw.t_hub_interview_context({})
+    assert ctx["evidencePlan"] == [key]
+    assert key not in ctx["askedEnough"]
+    assert gw.t_hub_ask_question(
+        {"criterionKeys": [key], "text": "Who else asked?", "why": "w"}
+    )["ok"]
+    assert gw.questions[-1]["format"] == "evidence_plan"
+    gw.questions[-1]["status"] = "answered"
+    ctx = gw.t_hub_interview_context({})
+    assert ctx["evidencePlan"] == [] and key in ctx["askedEnough"]
+
+
+def test_record_research_says_why_it_dropped_findings():
+    gw = FakeHubGateway(TWO_SOURCES_FX)
+    out = gw.t_hub_record_research(
+        {
+            "findings": [
+                {"criterionKey": "nope", "text": "t", "sourceLabel": "s"},
+                {
+                    "criterionKey": "independent_evidence",
+                    "text": "t",
+                    "sourceLabel": "A page nobody looked up",
+                },
+            ]
+        }
+    )
+    assert out["recorded"] == [] and out["dropped"] == 2
+    assert [d["reason"] for d in out["droppedReasons"]] == [
+        "unknown_check",
+        "source_not_returned",
+    ]
+
+
 def test_the_judge_reads_two_sources_and_the_evidence_plan_in_words():
     from app.core.product_hub.interview import grader_inputs
 

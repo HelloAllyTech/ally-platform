@@ -12,6 +12,8 @@ export enum PromptVersionSource {
   IMPORT = 'import',
   DUPLICATE = 'duplicate',
   MIGRATION = 'migration',
+  /** A candidate that passed the good bot copilot's evaluation set. */
+  COPILOT_EVAL = 'copilot_eval',
 }
 
 /**

@@ -1,6 +1,6 @@
 import React from "react";
 
-import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 
 import { useGetTemplateOriginQuery } from "@api";
 import { AssistantLine, Orb, StepFrame, TellMeSomethingElse } from "@components/v2";
@@ -24,7 +24,6 @@ import {
 import { DraftTemplate } from "./screens/DraftTemplate";
 import { ShareScreen } from "./screens/Share";
 import { reached } from "./steps";
-import { TEMPLATE_PARAM } from "./TemplateLanding";
 import { CreateGate } from "../BuilderHome/CreateGate";
 
 import type { OnboardingScreen } from "./flow";
@@ -44,34 +43,18 @@ const WIDTH: Partial<Record<OnboardingScreen, "result" | "wide">> = {
 /**
  * `/assistants/new/:draftId` (stage 3): the Create and Build screen for this chatbot. A setup that
  * was in progress before stage 3 lands here too, with its old step ignored. Below 1280px the
- * "open on a laptop" message shows instead, as on `/assistants/new`, unless the saved copilot is on.
- * A blank deleted while this tab was open starts a new one.
- *
- * `?template=<id>` is a template picked on the Create tab: the screen applies it once, then the
- * parameter is dropped so a reload does not ask again.
+ * "open on a laptop" message shows instead, as on `/assistants/new`. A blank deleted while this
+ * tab was open starts a new one.
  */
 export const OnboardingSession: React.FC = () => {
   const { draftId = "" } = useParams<{ draftId: string }>();
   const navigate = useNavigate();
-  const [params, setParams] = useSearchParams();
-  const startTemplateId = params.get(TEMPLATE_PARAM);
   return (
     <CreateGate>
       <BuildScreen
         key={draftId}
         draftId={draftId}
         surface="create"
-        startTemplateId={startTemplateId}
-        onStartConsumed={() =>
-          setParams(
-            previous => {
-              const next = new URLSearchParams(previous);
-              next.delete(TEMPLATE_PARAM);
-              return next;
-            },
-            { replace: true },
-          )
-        }
         onGone={() => navigate(ROUTES.CHATBOT_NEW, { replace: true })}
       />
     </CreateGate>

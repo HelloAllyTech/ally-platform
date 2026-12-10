@@ -3,7 +3,7 @@ import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { SECTION_SCREENS, WORKSPACE_SECTIONS } from "../sections";
+import { SECTION_SCREENS, WORKSPACE_SECTIONS, screenIdOf, workspaceSection } from "../sections";
 import { SetupNavigator, firstNeedingYou, sectionState } from "../SetupNavigator";
 
 const checklist = vi.hoisted(() => ({
@@ -34,29 +34,45 @@ afterEach(() => vi.restoreAllMocks());
 const nav = (props: Partial<React.ComponentProps<typeof SetupNavigator>> = {}) =>
   render(<SetupNavigator chatbotId="bot" current={null} onSelect={() => undefined} {...props} />);
 
-describe("SetupNavigator (OX1 §1)", () => {
-  it("lists the seven sections in the approved order (TEXTS-OX1 N7)", () => {
+describe("SetupNavigator (OX1 §1, Good Bots phase 2)", () => {
+  it("lists the form's eight groups in catalogue order, with Exact answers under Knowledge", () => {
     nav();
     expect(screen.getAllByRole("button").map(b => b.textContent?.replace(/[✓]/g, ""))).toEqual(
       [
-        "Profile",
-        "Exact answers",
+        "About the bot",
         "Knowledge",
-        "Skills",
-        "SafetyNeeds youLocked",
+        "Exact answers",
+        "Answers",
+        "Conversations",
+        "Actions",
+        "Safety and privacyNeeds youLocked",
         "Channels",
-        "Settings",
+        "Running it",
       ].map(t => expect.stringContaining(t)),
     );
+    expect(screen.getByTestId("nav-exactAnswers").className).toContain("ally-ws-nav__item--within");
   });
 
-  it("marks a section that needs you, the done ones, and always locks Safety", () => {
+  it("names the groups as the settings carry them, and leaves out a group with nothing to show", () => {
+    nav({
+      groups: [{ id: "about", label: "Who it is", question: "Who?" }],
+      hidden: ["conversations"],
+    });
+    expect(screen.getByTestId("nav-about").textContent).toContain("Who it is");
+    // A group the settings didn't name keeps its own copy.
+    expect(screen.getByTestId("nav-answers").textContent).toContain("Answers");
+    expect(screen.queryByTestId("nav-conversations")).toBeNull();
+  });
+
+  it("marks a section that needs you, the done ones, and always locks Safety and privacy", () => {
     nav();
-    const safety = screen.getByTestId("nav-safety");
+    const safety = screen.getByTestId("nav-safety_privacy");
     expect(safety.querySelector("[data-testid=nav-needs-you]")).toBeTruthy();
     expect(safety.querySelector("[data-testid=nav-locked]")).toBeTruthy();
-    expect(screen.getByTestId("nav-profile").textContent).toContain("Done");
-    expect(screen.getByTestId("nav-skills").textContent).toBe("Skills");
+    // What it is for is in Answers; how people reach a person is in Actions.
+    expect(screen.getByTestId("nav-answers").textContent).toContain("Done");
+    expect(screen.getByTestId("nav-actions").textContent).toContain("Done");
+    expect(screen.getByTestId("nav-conversations").textContent).toBe("Conversations");
   });
 
   it("opens a section on select and shows which is open", () => {
@@ -81,8 +97,8 @@ describe("SetupNavigator (OX1 §1)", () => {
         onCollapse={onCollapse}
       />,
     );
-    expect(screen.getByTestId("nav-profile").getAttribute("title")).toBe("Profile");
-    expect(screen.getByRole("button", { name: /Profile/ })).toBeTruthy();
+    expect(screen.getByTestId("nav-about").getAttribute("title")).toBe("About the bot");
+    expect(screen.getByRole("button", { name: /About the bot/ })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Show setup" }));
     expect(onCollapse).toHaveBeenLastCalledWith(false);
   });
@@ -95,10 +111,25 @@ describe("SetupNavigator (OX1 §1)", () => {
 
 describe("section states and screens", () => {
   it("the first section needing you is where Before you go live opens", () => {
-    expect(firstNeedingYou(checklist.items)).toBe("safety");
-    expect(firstNeedingYou([{ item: "purpose", done: false }])).toBe("profile");
+    expect(firstNeedingYou(checklist.items)).toBe("safety_privacy");
+    expect(firstNeedingYou([{ item: "purpose", done: false }])).toBe("answers");
+    expect(firstNeedingYou([{ item: "human_contact", done: false }])).toBe("actions");
     expect(firstNeedingYou([])).toBeNull();
-    expect(sectionState(WORKSPACE_SECTIONS[3], checklist.items)).toBeNull();
+    expect(sectionState(workspaceSection("conversations")!, checklist.items)).toBeNull();
+  });
+
+  it("opens an older section or group name on the group that now holds it", () => {
+    expect(screenIdOf("profile")).toBe("about");
+    expect(screenIdOf("skills")).toBe("answers");
+    expect(screenIdOf("safety")).toBe("safety_privacy");
+    expect(screenIdOf("settings")).toBe("running");
+    expect(screenIdOf("personality")).toBe("about");
+    expect(screenIdOf("answering")).toBe("answers");
+    expect(screenIdOf("knowledge")).toBe("knowledge");
+    expect(screenIdOf("channels")).toBe("channels");
+    expect(screenIdOf("exactAnswers")).toBe("exactAnswers");
+    expect(screenIdOf("gaps")).toBe("gaps");
+    expect(screenIdOf("nowhere")).toBeNull();
   });
 
   it("every navigator section has a slot in SECTION_SCREENS, empty until a screen is wired", () => {

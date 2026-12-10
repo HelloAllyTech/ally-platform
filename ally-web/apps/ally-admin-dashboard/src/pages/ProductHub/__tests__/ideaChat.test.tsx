@@ -165,6 +165,13 @@ describe("the idea page's interview is one chat (chunk 10f)", () => {
     expect(within(chat).queryByRole("textbox")).toBeNull();
     const composer = screen.getByTestId("idea-composer");
     expect(screen.getByText("Problem & evidence so far")).toBeTruthy();
+    // The conversation scrolls inside itself (a positioned box, so nothing in it escapes to the
+    // admin page's scroll); the composer is pinned under it, outside the scroller (12-10).
+    const scroll = screen.getByTestId("idea-scroll");
+    expect(scroll.className).toMatch(/(^| )relative( |$)/);
+    expect(scroll.className).toMatch(/(^| )overflow-y-auto( |$)/);
+    expect(scroll.contains(composer)).toBe(false);
+    expect(scroll.nextElementSibling).toBe(composer);
 
     const box = within(composer).getByLabelText("Your reply to the Hub's question");
     fireEvent.change(box, { target: { value: "Counsellors in Hindi and Tamil" } });

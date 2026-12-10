@@ -503,7 +503,7 @@
   max-width: 85%;
   margin: 0;
   padding: 10px 14px;
-  border-radius: 16px 16px 4px 16px;
+  border-radius: var(--ally-radius-xs, 16px 16px 4px 16px);
   background: var(--ally-surface-2);
 }
 .ally-change__proposal {
@@ -602,6 +602,16 @@
 }
 .ally-score__answer {
   margin-top: 8px;
+}
+/* Good Bots phase 2: the success measure the Scorecard leads with. */
+.ally-score__measure p {
+  margin: 0 0 4px;
+}
+.ally-score__measure-number {
+  font: 400 40px/1.1 var(--ally-font-display);
+}
+.ally-score__measure-tag {
+  margin-left: 8px;
 }
 @media (max-width: 959px) {
   .ally-score__stats {
@@ -1220,7 +1230,7 @@
 .ally-numbers__legend .ally-numbers__swatch {
   width: 10px;
   height: 10px;
-  border-radius: 2px;
+  border-radius: var(--ally-radius-xs, 2px);
 }
 .ally-numbers__days,
 .ally-numbers__docs {
@@ -1441,7 +1451,7 @@ button.ally-home__part:focus-visible {
   padding: 6px 10px;
   border-left: 3px solid var(--ally-warn, #9a3412);
   background: var(--ally-warn-bg, #fdf0e7);
-  border-radius: 6px;
+  border-radius: var(--ally-radius-xs, 6px);
   font-size: 14px;
   color: var(--ally-ink-2, #3c3b42);
 }
@@ -1453,7 +1463,7 @@ button.ally-home__part:focus-visible {
   gap: 10px;
   margin-top: 12px;
   padding: 10px 12px;
-  border-radius: 12px;
+  border-radius: var(--ally-radius-xs, 12px);
   border: 1px solid color-mix(in srgb, #1f8a4c 30%, transparent);
   background: color-mix(in srgb, #1f8a4c 7%, var(--ally-surface, #fff));
 }

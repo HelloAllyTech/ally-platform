@@ -44,6 +44,9 @@ function harness(
     /** OX1 §3: the draft's exact answers, and the service that publishes them. */
     exactAnswers?: unknown[];
     exactService?: { replace: jest.Mock };
+    /** Good Bots phase 2: the owner-text check and whether its switch is on. */
+    safety?: { check: jest.Mock };
+    ownerTextCheck?: boolean;
   } = {},
 ) {
   const config = {
@@ -127,6 +130,13 @@ function harness(
     undefined,
     undefined,
     over.exactService as never,
+    over.safety as never,
+    {
+      get: (key: string) =>
+        key === 'ASSISTANT_GO_LIVE_OWNER_TEXT_CHECK_ENABLED'
+          ? String(Boolean(over.ownerTextCheck))
+          : undefined,
+    } as never,
   );
   const publish = (dto: Record<string, unknown>) =>
     service.publish(store.row(), dto as never);
@@ -197,6 +207,36 @@ describe('BotDraftPublishService', () => {
     expect(h.fakes.pageAccess.add).not.toHaveBeenCalled();
   });
 
+  it('never stages onto a bot that has gone live: its changes wait for Apply', async () => {
+    for (const make of [
+      (h: ReturnType<typeof harness>) => {
+        const row = h.store.row();
+        return { row, status: ChatbotStatus.LIVE };
+      },
+      (h: ReturnType<typeof harness>) => {
+        const row = h.store.row();
+        return { row, status: ChatbotStatus.PAUSED };
+      },
+      (h: ReturnType<typeof harness>) => {
+        const row = h.store.row();
+        row.liveAt = new Date();
+        return { row, status: ChatbotStatus.DRAFT };
+      },
+    ]) {
+      const h = harness();
+      const { row, status } = make(h);
+      const { chatbot } = (await h.fakes.access.assert()) as {
+        chatbot: { status: ChatbotStatus };
+      };
+      chatbot.status = status;
+      await h.service.stage(row);
+      expect(h.fakes.chatbots.update).not.toHaveBeenCalled();
+      expect(h.fakes.settings.updateChatbotSettings).not.toHaveBeenCalled();
+      expect(h.fakes.knowledge.createForChatbot).not.toHaveBeenCalled();
+      expect(h.fakes.knowledge.updateForChatbot).not.toHaveBeenCalled();
+    }
+  });
+
   it("publishes the purpose, and an older draft's design as its purpose", async () => {
     const h = harness();
     const row = h.store.row();
@@ -258,6 +298,94 @@ describe('BotDraftPublishService', () => {
     ][]) {
       expect(patch).not.toHaveProperty('answerMode');
     }
+  });
+
+  describe('the owner-text check at a first go-live (Good Bots phase 2)', () => {
+    const refused = {
+      ok: false,
+      errorCode: 'safety_conflict',
+      field: 'instructions',
+      message: 'This asks it to give medical advice.',
+    };
+
+    it('checks every owner text it starts with, as new, paid by the builder', async () => {
+      const safety = {
+        check: jest.fn(async () => ({ ok: true, warnings: [] })),
+      };
+      const h = harness({ safety, ownerTextCheck: true });
+      await h.publish({ access: 'organisation' });
+      const input = (
+        safety.check.mock.calls as unknown as unknown[][]
+      )[0][0] as {
+        changes: { field: string; live: unknown }[];
+      };
+      expect(input.changes.map((c) => c.field).sort()).toEqual(
+        expect.arrayContaining([
+          'declineText',
+          'extraNever',
+          'instructions',
+          'ownerNotes',
+        ]),
+      );
+      expect(input.changes.every((c) => c.live === null)).toBe(true);
+      // Languages and sources have their own go-live checks.
+      expect(input.changes.map((c) => c.field)).not.toContain('languages');
+    });
+
+    it('checks the exact answers it starts with: they are sent word for word', async () => {
+      const safety = {
+        check: jest.fn(async () => ({ ok: true, warnings: [] })),
+      };
+      const h = harness({
+        safety,
+        ownerTextCheck: true,
+        exactAnswers: [
+          {
+            id: 'ea_1',
+            question: 'When are you open?',
+            wordings: [],
+            answers: { en: 'Monday to Friday, 9 to 5.' },
+            on: true,
+          },
+        ],
+      });
+      await h.publish({ access: 'organisation' });
+      const input = (
+        safety.check.mock.calls as unknown as unknown[][]
+      )[0][0] as { changes: { field: string }[] };
+      expect(input.changes.map((c) => c.field)).toContain('exactAnswers');
+    });
+
+    it('refuses before anything is written, failing closed', async () => {
+      const safety = { check: jest.fn(async () => refused) };
+      const h = harness({ safety, ownerTextCheck: true });
+      await expect(h.publish({ access: 'organisation' })).rejects.toMatchObject(
+        {
+          response: expect.objectContaining({ errorCode: 'safety_conflict' }),
+        },
+      );
+      expect(h.fakes.chatbots.update).not.toHaveBeenCalled();
+
+      const down = harness({
+        safety: {
+          check: jest.fn(async () => Promise.reject(new Error('down'))),
+        },
+        ownerTextCheck: true,
+      });
+      await expect(
+        down.publish({ access: 'organisation' }),
+      ).rejects.toMatchObject({
+        response: expect.objectContaining({ errorCode: 'check_unavailable' }),
+      });
+      expect(down.fakes.chatbots.update).not.toHaveBeenCalled();
+    });
+
+    it('is off until its switch is on', async () => {
+      const safety = { check: jest.fn(async () => refused) };
+      const h = harness({ safety });
+      await h.publish({ access: 'organisation' });
+      expect(safety.check).not.toHaveBeenCalled();
+    });
   });
 
   it('publishes the chatbot, its settings and its page through the 12b services', async () => {
@@ -342,8 +470,9 @@ describe('BotDraftPublishService', () => {
       abilities: { hand_over: 'do_it' },
     };
     const h = harness({ settings });
-    await h.publish({ access: 'invite', emails: [] });
+    // Staging comes before go-live: once published, stage() leaves the bot alone.
     await h.service.stage(h.store.row());
+    await h.publish({ access: 'invite', emails: [] });
     for (const [, sent] of h.fakes.settings.updateChatbotSettings.mock
       .calls as unknown as [unknown, Record<string, unknown>][]) {
       expect(sent.abilities).toEqual({ hand_over: 'do_it' });

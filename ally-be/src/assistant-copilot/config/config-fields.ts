@@ -65,6 +65,11 @@ export interface ConfigFieldDef {
   /** Read-only to the copilot, with the reason it gives. */
   readOnly?: string;
   /**
+   * Good Bots phase 2: it changes only what the bot's own team sees (its Scorecard), never what
+   * people chatting get, so on a live bot it applies at once instead of waiting for Apply.
+   */
+  reachesNoOne?: boolean;
+  /**
    * OX1 D6: a person may change it by hand, but the copilot never writes it (not even behind a
    * confirm card); it says why and points to the screen.
    */
@@ -80,6 +85,19 @@ export interface ConfigFieldDef {
    * form, the copilot's tools or the snapshot, and a write to it is refused.
    */
   needs?: keyof BuilderFeatures;
+  /**
+   * Good Bots phase 1: no longer a setting of its own. `into`: now a part of the lever written
+   * through that field (`config/lever-merges.ts`); `cut`: removed, with what covers it. Not in the
+   * snapshot, the copilot's tools or the form, and a fresh write to it is refused; its History rows
+   * still Undo and Restore, and a change already waiting on it still applies, as itself.
+   */
+  retired?: { into: string } | { cut: string };
+  /**
+   * Its value is a secret (a key, a token, a password): the History and the copilot never show
+   * it, only that it changed (`history/change-sentence.ts`). A part of a value whose key names a
+   * secret (`apiKey`, `accessToken` …) is hidden the same way without this mark.
+   */
+  secret?: boolean;
 }
 
 const wc = (
@@ -138,11 +156,13 @@ export const CONFIG_FIELDS: ConfigFieldDef[] = [
   wc('name', 'Name', 'personality'),
   wc('assistantName', 'Name it uses in chat', 'personality', {
     affectsAnswers: true,
+    retired: { into: 'name' },
   }),
   wc('introduction', 'Greeting', 'personality', { affectsAnswers: true }),
   // Only these four are accepted on save, so the hint lists them: the copilot offers just these,
   // and the workspace form shows a dropdown for any hint written as `a | b | c`.
-  wc('tone', 'Tone', 'personality', {
+  // Good Bots phase 1: the lever "How it sounds", with the voice of its fixed messages.
+  wc('tone', 'How it sounds', 'personality', {
     affectsAnswers: true,
     hint: BOT_DRAFT_TONES.join(' | '),
   }),
@@ -159,6 +179,7 @@ export const CONFIG_FIELDS: ConfigFieldDef[] = [
   }),
   wc('declineText', 'What it says when it cannot answer', 'answering', {
     affectsAnswers: true,
+    retired: { into: 'noAnswerMode' },
   }),
   wc('extraNever', 'Your own rules', 'safety', {
     affectsAnswers: true,
@@ -174,22 +195,28 @@ export const CONFIG_FIELDS: ConfigFieldDef[] = [
   // OX1 §3: answers sent word for word. The copilot changes them one at a time through
   // set_exact_answer (each a change card); change_setting never offers this field.
   wc('exactAnswers', 'Exact answers', 'knowledge', { affectsAnswers: true }),
-  wc('topics', 'Topics', 'answering'),
+  // Good Bots phase 1: cut. Nothing in the answer prompt read it; only the copilot did.
+  wc('topics', 'Topics', 'answering', {
+    retired: {
+      cut: 'The copilot reads the titles of its documents instead, which its answers already use.',
+    },
+  }),
   wc('purpose', 'What it is for', 'personality', { affectsAnswers: true }),
   wc('purposeNote', 'What it is for, in your words', 'personality', {
     affectsAnswers: true,
   }),
   // Book plan D1 (P5): who it serves, in the author's words; an interview essential.
   wc('audience', 'Who it serves', 'personality', {
+    affectsAnswers: true,
     hint: 'a few words, e.g. "volunteers on the night shift"',
   }),
   wc('prechat', 'Questions before the chat', 'channels'),
-  wc('branding', 'Branding', 'channels'),
+  wc('branding', 'Branding', 'channels', { retired: { into: 'pageLook' } }),
   // CP1: changed on Share → Chat page → Look, with its live preview; never by the copilot.
   wc('pageLook', 'Chat page look', 'channels', {
     readOnly: 'The chat page look is changed on Share → Chat page → Look.',
   }),
-  wc('design', 'Look and feel', 'channels'),
+  wc('design', 'Look and feel', 'channels', { retired: { into: 'pageLook' } }),
 
   // ── home fields (live row and page) ──
   home('disclaimer', 'Start notice', 'safety', { confirm: true }),
@@ -201,6 +228,7 @@ export const CONFIG_FIELDS: ConfigFieldDef[] = [
   }),
   home('humanContact', 'How people reach a person', 'safety', {
     confirm: true,
+    retired: { into: 'handover' },
   }),
   home('avoidTopics', 'Topics to avoid', 'safety', {
     affectsAnswers: true,
@@ -209,19 +237,26 @@ export const CONFIG_FIELDS: ConfigFieldDef[] = [
   home('archivedMessage', 'Message after it is removed', 'channels'),
   home('whatsappAccess', 'Who can chat on WhatsApp', 'channels', {
     confirm: true,
+    retired: { into: 'accessMode' },
   }),
   home('pageLimits', 'Chat page limits', 'channels', { costRaising: true }),
-  home('language', 'Main language', 'answering', { affectsAnswers: true }),
+  home('language', 'Main language', 'answering', {
+    affectsAnswers: true,
+    retired: { into: 'languages' },
+  }),
   home('pageStatus', 'Chat page on or off', 'channels', {
     readOnly:
       'Turning the page on makes the good bot live. Only you can do that, with Go live.',
   }),
   home('pageAccess', 'Who can open the chat page', 'channels', {
     confirm: true,
+    retired: { into: 'accessMode' },
   }),
-  home('handover', 'Handing over to a person', 'channels'),
+  // Good Bots phase 1: the lever "Reaching a person", with how people reach someone.
+  home('handover', 'Reaching a person', 'channels', { affectsAnswers: true }),
   home('timeZone', 'Time zone', 'settings'),
-  home('memory', 'Memory between chats', 'settings', { confirm: true }),
+  // Good Bots phase 1: the lever "What it keeps", with how long chats are kept.
+  home('memory', 'What it keeps', 'settings', { confirm: true }),
   home('widget', 'Website chat bubble', 'channels'),
   home('busyText', 'Message when busy', 'channels'),
   home('unknownNumberText', 'Message to unknown numbers', 'channels'),
@@ -239,6 +274,7 @@ export const CONFIG_FIELDS: ConfigFieldDef[] = [
     confirmWhenLive: true,
     costRaising: true,
     affectsAnswers: true,
+    // The stored part. Good Bots phase 1: the lever is a tier (`lever-merges.ts`).
     hint: '{ provider, model } or null for the platform default',
   },
   {
@@ -254,6 +290,7 @@ export const CONFIG_FIELDS: ConfigFieldDef[] = [
     hint: Object.values(ChatbotAnswerMode).join(' | '),
   },
   {
+    // Good Bots phase 1: the lever "Who can chat", per channel: WhatsApp's, and the chat page's.
     name: 'accessMode',
     label: 'Who can chat',
     group: 'channels',
@@ -277,13 +314,15 @@ export const CONFIG_FIELDS: ConfigFieldDef[] = [
   },
 
   // ── settings override ──
-  setting('retrieval', 'How much knowledge it reads per answer', 'answering', {
+  // Good Bots phase 1: the lever is a preset (`lever-merges.ts`); these numbers are its stored part.
+  setting('retrieval', 'How much it reads', 'answering', {
     confirmWhenLive: true,
     costRaising: true,
     affectsAnswers: true,
     hint: '{ topK, maxPassages, minSimilarity, declineSimilarity }',
   }),
-  setting('noAnswerMode', 'When it has no answer', 'answering', {
+  // Good Bots phase 1: the lever "When it doesn't know", with the words it uses.
+  setting('noAnswerMode', 'When it doesn’t know', 'answering', {
     confirmWhenLive: true,
     affectsAnswers: true,
   }),
@@ -296,6 +335,7 @@ export const CONFIG_FIELDS: ConfigFieldDef[] = [
   }),
   setting('retentionDays', 'How long chats are kept', 'safety', {
     confirm: true,
+    retired: { into: 'memory' },
   }),
   setting('alertPolicy', 'Who is alerted about risk', 'safety', {
     confirm: true,
@@ -311,9 +351,22 @@ export const CONFIG_FIELDS: ConfigFieldDef[] = [
   ),
   setting('voice', 'Voice of its fixed messages', 'personality', {
     affectsAnswers: true,
+    retired: { into: 'tone' },
   }),
   setting('abilities', 'What it may do', 'settings', {
+    affectsAnswers: true,
     readOnly: 'Only Ally can change what a good bot may do.',
+  }),
+  // Good Bots phase 2: what counts as a good conversation, which the Scorecard leads with
+  // (`bot-draft/scorecard/success-measure.ts`). The snapshot narrows the hint and the form's choices
+  // to what this bot is offered and carries the suggestion; null goes back to the suggestion.
+  // Good Bots phase 5: how its replies read (`chatbot/reply-style/reply-style.ts`).
+  setting('replyStyle', 'Reply style', 'answering', {
+    affectsAnswers: true,
+  }),
+  setting('successMeasure', 'Success measure', 'settings', {
+    hint: 'answered | booked | session_finished',
+    reachesNoOne: true,
   }),
 
   // CR4: per-person dollar limits are gone (the budget is shared equally among invited people);
@@ -347,15 +400,18 @@ export const CONFIG_FIELDS: ConfigFieldDef[] = [
 
 const BY_NAME = new Map(CONFIG_FIELDS.map((field) => [field.name, field]));
 
-/** Whether a field is offered on this platform (SS1: some wait for a switch). */
+/**
+ * Whether a field is offered on this platform (SS1: some wait for a switch). A retired field never
+ * is (Good Bots phase 1), though the registry still knows it (`configField`).
+ */
 export function fieldAvailable(
   field: ConfigFieldDef,
   features: BuilderFeatures = builderFeatures(),
 ): boolean {
-  return !field.needs || features[field.needs];
+  return !field.retired && (!field.needs || features[field.needs]);
 }
 
-/** The fields offered on this platform, in registry order. */
+/** The fields offered on this platform, in registry order (no retired ones). */
 export function availableConfigFields(
   features: BuilderFeatures = builderFeatures(),
 ): ConfigFieldDef[] {
@@ -364,6 +420,39 @@ export function availableConfigFields(
 
 export function configField(name: string): ConfigFieldDef | null {
   return BY_NAME.get(name) ?? null;
+}
+
+/** The lever field a retired field's part now belongs to, or null (not retired, or cut). */
+export function retiredInto(field: ConfigFieldDef): ConfigFieldDef | null {
+  return field.retired && 'into' in field.retired
+    ? configField(field.retired.into)
+    : null;
+}
+
+/**
+ * The label History shows for a row on a field (Good Bots phase 1): a retired field's row carries
+ * the label of the lever it moved into, so an old change reads as part of today's setting.
+ */
+export function labelNow(
+  field: string | null,
+  recorded: string | null,
+): string | null {
+  const def = field ? configField(field) : null;
+  const into = def ? retiredInto(def) : null;
+  return into?.label ?? recorded;
+}
+
+/**
+ * The refusal for a fresh write to a retired field, naming the lever it moved to.
+ * COPY: needs approval.
+ */
+export function retiredMessage(field: ConfigFieldDef): string {
+  const into = retiredInto(field);
+  if (into) {
+    return `${field.label} is now part of ${into.label}. Change ${into.label} instead.`;
+  }
+  const cut = field.retired && 'cut' in field.retired ? field.retired.cut : '';
+  return `${field.label} was removed. ${cut}`.trim();
 }
 
 /** Waits for Apply on a live assistant: the working copy's staged fields. */
@@ -386,19 +475,24 @@ export function needsConfirm(field: ConfigFieldDef, live: boolean): boolean {
 }
 
 /**
- * Book plan P6: a setting that shapes answers but lives outside the working copy (the model, how
- * it answers, retrieval, the main language, topics to avoid …). On a live assistant a change to it
- * is held in the change history as "waiting to go live" and written through its own service only
- * when someone presses Apply, like a working-copy field. Before P6 these asked for a confirm and
- * then went live at once. Confirm-only fields (safety, access) still ask, and go live on the click.
+ * A setting that lives outside the working copy (the model, how it answers, retrieval, topics to
+ * avoid, reaching a person, who can chat, the safety pack, the crisis reply, fixed messages …). On
+ * a live good bot a change to it is held in the change history as "waiting to go live" and
+ * written through its own service only when someone presses Apply, like a working-copy field
+ * (book plan P6).
+ *
+ * Good Bots phase 2 (decided 2026-12-09): every change to a live bot waits for Apply. Before, only
+ * answer-shaping settings waited; safety and access fields asked for a confirm and went live on
+ * the click, and the rest (fixed messages, time zone, the bubble …) went live at once. They still
+ * ask for their confirm, and then wait. What stays immediate: pausing and resuming the bot
+ * (`setStatus`, outside the registry), read-only fields, a setting that reaches no one
+ * (`reachesNoOne`: the success measure), and, once they exist, emergency Run mode and a template's
+ * pushed safety fix. The whole table is in
+ * `ally-be/docs/good-bots-what-waits-for-apply.md`, which a test keeps true.
  */
 export function isOutsideStaged(field: ConfigFieldDef): boolean {
   return (
-    field.source !== 'working_copy' &&
-    field.source !== 'pack' &&
-    field.affectsAnswers &&
-    !field.confirm &&
-    !field.readOnly
+    field.source !== 'working_copy' && !field.readOnly && !field.reachesNoOne
   );
 }
 

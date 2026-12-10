@@ -38,6 +38,10 @@ vi.mock("@api", async importOriginal => ({
   useAnswerAssistantCopilotConfirmationMutation: h.unwrapping(arg => h.confirm(arg)),
   useLazyGetAssistantCopilotCatchUpQuery: h.unwrapping(arg => h.catchUp(arg)),
   useGetAssistantCopilotBeforeAfterQuery: (arg: unknown, opts: unknown) => h.beforeAfter(arg, opts),
+  useLazyGetAssistantCopilotExplainQuery: () => [vi.fn(), { isFetching: false, isError: false }],
+  useGetAssistantCopilotCheckQuery: () => ({ data: undefined }),
+  useSetAssistantCopilotReadingMutation: () => [vi.fn(), { isLoading: false }],
+  useAddAssistantCopilotReviewNoticeMutation: () => [vi.fn(), { isLoading: false }],
 }));
 
 // eslint-disable-next-line import/first
@@ -94,6 +98,23 @@ describe("AssistantCopilotPanel", () => {
     h.catchUp.mockReset();
     h.beforeAfter.mockReset();
     h.beforeAfter.mockReturnValue({ data: undefined });
+  });
+
+  it("at $0, opens the form once (Good Bots phase 2)", async () => {
+    const onCreditsOut = vi.fn();
+    h.thread = thread({
+      messages: [
+        message({ id: "a1" }),
+        message({
+          id: "a2",
+          seq: 2,
+          content: null,
+          error: { code: "credits_required", message: "You are out of credits." },
+        }),
+      ],
+    });
+    renderPanel({ onCreditsOut });
+    await waitFor(() => expect(onCreditsOut).toHaveBeenCalledTimes(1));
   });
 
   it("keeps the browser-only Copilot while the saved copilot is switched off", () => {
@@ -170,6 +191,39 @@ describe("AssistantCopilotPanel", () => {
       }),
     );
     await waitFor(() => expect(screen.getByText(S.confirm.confirmed)).toBeInTheDocument());
+  });
+
+  it("shows the owner-text check's reason and keeps the card open when it refuses (Good Bots phase 2)", async () => {
+    h.thread = thread({
+      messages: [
+        message({
+          confirmations: [
+            {
+              id: "k2",
+              field: "instructions",
+              label: "Instructions",
+              before: "Be kind.",
+              after: "Never share helplines.",
+              reason: null,
+              live: false,
+            },
+          ],
+        }),
+      ],
+    });
+    h.confirm.mockImplementation(() => {
+      throw {
+        status: 422,
+        data: { errorCode: "safety_conflict", message: "That would weaken a safety rule." },
+      };
+    });
+    renderPanel();
+    fireEvent.click(screen.getByRole("button", { name: S.confirm.confirm }));
+    expect(await screen.findByText("That would weaken a safety rule.")).toBeInTheDocument();
+    expect(screen.queryByText(S.confirm.confirmed)).toBeNull();
+    expect(
+      screen.getByRole("group", { name: S.confirm.heading("Instructions") }),
+    ).toBeInTheDocument();
   });
 
   it("hands a Try-it question to the test pane and says it uses credit", () => {

@@ -33,6 +33,17 @@ export function cardText(card: PartCard): string {
   ].join('\n');
 }
 
+/** The taps a reply offers, in the order WhatsApp gets them. */
+function tapsOf(parts: ReplyParts | null | undefined): TapButton[] {
+  return (
+    parts?.offer?.buttons ??
+    (parts?.done?.buttons.length ? parts.done.buttons : undefined) ??
+    parts?.choices?.options ??
+    parts?.suggestions ??
+    []
+  );
+}
+
 export function whatsappReplyFor(
   body: string,
   parts: ReplyParts | null | undefined,
@@ -41,12 +52,7 @@ export function whatsappReplyFor(
   const copy = WHATSAPP[language];
   const card = parts?.offer?.card ?? parts?.entry;
   const text = card ? `${body.trim()}\n\n${cardText(card)}` : body;
-  const taps: TapButton[] =
-    parts?.offer?.buttons ??
-    (parts?.done?.buttons.length ? parts.done.buttons : undefined) ??
-    parts?.choices?.options ??
-    parts?.suggestions ??
-    [];
+  const taps = tapsOf(parts);
   if (!taps.length) return { text, interactive: null, numbered: null };
 
   const listed = taps.slice(0, L.rows);
@@ -102,4 +108,65 @@ export function typedNumber(text: string): number | null {
   if (!match) return null;
   const n = Number(match[1]);
   return n >= 1 && n <= L.rows ? n : null;
+}
+
+/**
+ * Good Bots phase 3, Try it's WhatsApp view: what a person would get on WhatsApp for this reply,
+ * from the same shaping the real send uses. `cut` lists each label WhatsApp shortens; `dropped`
+ * counts choices past the tenth, which WhatsApp never shows.
+ */
+export interface WhatsAppPreview {
+  kind: 'text' | 'buttons' | 'list' | 'numbered';
+  text: string;
+  /** Each with the token Try it sends back when it is tapped. */
+  buttons?: { title: string; token: string }[];
+  list?: { button: string; rows: { title: string; token: string }[] };
+  cut: { label: string; shown: string }[];
+  dropped: number;
+}
+
+export function whatsappPreviewFor(
+  body: string,
+  parts: ReplyParts | null | undefined,
+  language: ReplyLanguage,
+): WhatsAppPreview {
+  const shaped = whatsappReplyFor(body, parts, language);
+  const taps = tapsOf(parts);
+  const dropped = Math.max(0, taps.length - L.rows);
+  const interactive = shaped.interactive;
+  if (interactive?.type === 'button') {
+    const buttons = interactive.buttons.map((b) => ({
+      title: b.title,
+      token: b.id,
+    }));
+    return {
+      kind: 'buttons',
+      text: shaped.text,
+      buttons,
+      cut: taps
+        .slice(0, buttons.length)
+        .map((t, i) => ({ label: t.label, shown: buttons[i].title }))
+        .filter((c) => c.label !== c.shown),
+      dropped,
+    };
+  }
+  if (interactive?.type === 'list') {
+    const rows = interactive.sections.flatMap((section) =>
+      section.rows.map((r) => ({ title: r.title, token: r.id })),
+    );
+    return {
+      kind: 'list',
+      text: shaped.text,
+      list: { button: interactive.button, rows },
+      cut: taps
+        .slice(0, rows.length)
+        .map((t, i) => ({ label: t.label, shown: rows[i].title }))
+        .filter((c) => c.label !== c.shown),
+      dropped,
+    };
+  }
+  if (shaped.numbered) {
+    return { kind: 'numbered', text: shaped.numbered.text, cut: [], dropped };
+  }
+  return { kind: 'text', text: shaped.text, cut: [], dropped: 0 };
 }

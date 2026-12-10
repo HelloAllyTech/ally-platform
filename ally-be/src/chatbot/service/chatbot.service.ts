@@ -20,6 +20,10 @@ import {
   type ReplyParts,
 } from '../actions/action-parts.service';
 import { TEST_ONLY } from '../actions/action-copy';
+import {
+  whatsappPreviewFor,
+  type WhatsAppPreview,
+} from '../actions/whatsapp-parts';
 import { LedgerService } from 'src/billing/service/ledger.service';
 import { replyLanguageOf } from '../engine/reply-language';
 import {
@@ -46,6 +50,7 @@ import {
   KbDocumentResponseDto,
 } from '../../knowledge-base/dto/knowledge-base.dto';
 import { KnowledgeBaseService } from '../../knowledge-base/service/knowledge-base.service';
+import { notWaitingPassages } from '../../knowledge-base/book/waiting-passages';
 import { LoggerService } from '../../logger/logger.service';
 import { WaHandledBy } from '../../whatsapp/enum/whatsapp.enum';
 import { dashboardReadsShared } from '../../whatsapp/type/whatsapp-settings.type';
@@ -111,6 +116,8 @@ export interface ChatbotSummary {
   description: string | null;
   status: ChatbotStatus;
   accessMode: ChatbotAccessMode;
+  /** Who can chat on WhatsApp, apart from the other channels (Good Bots phase 1). */
+  whatsappAccess: ChatbotAccessMode;
   answerMode: ChatbotAnswerMode;
   knowledgeSource: ChatbotKnowledgeSource;
   persona: Chatbot['persona'];
@@ -171,6 +178,8 @@ export interface ChatbotTestOverride {
    */
   answerMode?: Chatbot['answerMode'];
   model?: Chatbot['model'];
+  /** Good Bots phase 2: a safety setting held until Apply, so the test answers under it. */
+  safetyPack?: Chatbot['safetyPack'];
   /** OX1 §3: the working copy's exact answers, matched instead of the live ones. */
   exactAnswers?: import('../exact-answers/exact-answer').ExactAnswer[];
 }
@@ -207,6 +216,8 @@ export interface ChatbotTestResult {
   wouldRemember?: string[];
   /** BT1: chips and cards, as on the bot page; each button's token is sent back as `action`. */
   parts?: ReplyParts;
+  /** Good Bots phase 3: what a person would get on WhatsApp for this reply (Try it's WhatsApp view). */
+  whatsapp?: WhatsAppPreview;
   /** BT1: a Confirm tap's done card, marked "Test only, not saved". */
   confirmation?: ChatbotDecision['tapDone'] & { testOnly?: string };
   /** BT1: what the tap stood for, shown as the person's message. */
@@ -403,6 +414,7 @@ export class ChatbotService {
       description: bot.description ?? null,
       status: bot.status,
       accessMode: bot.accessMode,
+      whatsappAccess: bot.whatsappAccess ?? bot.accessMode,
       answerMode: bot.answerMode,
       knowledgeSource: bot.knowledgeSource,
       persona: bot.persona ?? {},
@@ -617,6 +629,7 @@ export class ChatbotService {
         description: dto.description?.trim() || null,
         status: ChatbotStatus.DRAFT,
         accessMode: dto.accessMode ?? ChatbotAccessMode.LISTED,
+        whatsappAccess: dto.accessMode ?? ChatbotAccessMode.LISTED,
         answerMode: dto.answerMode ?? ChatbotAnswerMode.DOCUMENTS_ONLY,
         knowledgeSource: ChatbotKnowledgeSource.SELECTED,
         persona: { displayName: dto.name.trim(), ...(dto.persona ?? {}) },
@@ -676,7 +689,12 @@ export class ChatbotService {
     if (dto.persona !== undefined)
       patch.persona = { ...chatbot.persona, ...dto.persona };
     if (dto.answerMode !== undefined) patch.answerMode = dto.answerMode;
-    if (dto.accessMode !== undefined) patch.accessMode = dto.accessMode;
+    // Today's screens set one mode for every channel, so WhatsApp's own column follows it. Only
+    // "Who can chat on WhatsApp" (the home field) sets WhatsApp's alone.
+    if (dto.accessMode !== undefined) {
+      patch.accessMode = dto.accessMode;
+      patch.whatsappAccess = dto.accessMode;
+    }
     if (dto.knowledgeSource !== undefined)
       patch.knowledgeSource = dto.knowledgeSource;
     if (dto.model !== undefined) {
@@ -903,7 +921,7 @@ export class ChatbotService {
     documentIds: string[],
   ): Promise<ChatbotDocumentView[]> {
     await this.access.assert(id, ChatbotMemberRole.EDITOR);
-    const own = await this.ownDocumentIds(id);
+    const own = await this.ownDocumentIds(id, { attachable: true });
     const unique = [...new Set([...documentIds, ...own])];
     // Stage 5 (copy, not share): a builder can no longer attach a shared library document; they
     // copy it instead (Copy knowledge, the curated pool). What is attached already stays allowed,
@@ -1043,10 +1061,19 @@ export class ChatbotService {
     };
   }
 
-  /** The ids of the bot's own documents that aren't archived. */
-  private async ownDocumentIds(id: string): Promise<string[]> {
+  /**
+   * The ids of the bot's own documents that aren't archived. `attachable` leaves out its waiting
+   * source (Good Bots phase 2): `setDocuments` keeps every own document attached, which would
+   * put passages waiting for Apply in front of people.
+   */
+  private async ownDocumentIds(
+    id: string,
+    { attachable = false }: { attachable?: boolean } = {},
+  ): Promise<string[]> {
     const rows = await this.chatbotRepository.manager.query<{ id: string }[]>(
-      `SELECT id FROM kb_documents WHERE owner_chatbot_id = $1 AND archived_at IS NULL`,
+      `SELECT id FROM kb_documents WHERE owner_chatbot_id = $1 AND archived_at IS NULL${
+        attachable ? ` AND ${notWaitingPassages('kb_documents')}` : ''
+      }`,
       [id],
     );
     return rows.map((r) => r.id);
@@ -1157,6 +1184,9 @@ export class ChatbotService {
       accessMode: dto.checkAccess
         ? chatbot.accessMode
         : ChatbotAccessMode.ANYONE,
+      whatsappAccess: dto.checkAccess
+        ? chatbot.whatsappAccess
+        : ChatbotAccessMode.ANYONE,
       // Stage 3: a live chatbot's working copy, built on the server (never from the request).
       ...(server?.name !== undefined ? { name: server.name } : {}),
       ...(server?.persona
@@ -1168,6 +1198,7 @@ export class ChatbotService {
       ...(server?.rules ? { rules: server.rules } : {}),
       ...(server?.answerMode ? { answerMode: server.answerMode } : {}),
       ...(server && server.model !== undefined ? { model: server.model } : {}),
+      ...(server?.safetyPack ? { safetyPack: server.safetyPack } : {}),
     };
     const settings = await this.settingsService.getForChatbot(bot);
     const me = await this.chatbotRepository.manager.query<
@@ -1225,6 +1256,7 @@ export class ChatbotService {
             ),
             language: replyLanguageOf(dto.message ?? ''),
             organisation: bot.name,
+            reviewed: Boolean(bot.reviewNoticeAt),
           }),
         })
       : decision.body;
@@ -1263,6 +1295,7 @@ export class ChatbotService {
         : {}),
     });
     if (parts && Object.keys(parts).length) result.parts = parts;
+    result.whatsapp = whatsappPreviewFor(result.reply, parts ?? null, language);
     // MM1: the file this reply would carry, as the page shows it. Nothing is recorded for Try it.
     const media = await this.mediaDelivery?.forReply({
       chatbotId: id,

@@ -310,6 +310,41 @@ describe('DraftCheckupService', () => {
     draftConfig: { ownerNotes: 'Old note.' },
   } as never;
 
+  it("a live bot's check-up asks its working copy and stages nothing (Good Bots phase 2)", async () => {
+    const h = build(null);
+    const override = { settings: {}, readOnly: true };
+    const preview = {
+      prepare: jest.fn(async () => ({
+        draft,
+        chatbotId: 'bot',
+        editsSearchable: true,
+        override,
+      })),
+    };
+    const start = jest.fn(async () => ({ id: 'run' }));
+    const publisher = { stage: jest.fn() };
+    const service = new DraftCheckupService(
+      { get: jest.fn(async () => draft) } as never,
+      publisher as never,
+      { start } as never,
+      h.ai as never,
+      { assert: jest.fn(async () => ({ chatbot: {} })) } as never,
+      h.cases as never,
+      h.events as never,
+      undefined,
+      undefined,
+      preview as never,
+    );
+    jest.spyOn(service, 'generate').mockResolvedValue();
+    await service.runForDraft('d');
+    expect(preview.prepare).toHaveBeenCalledWith('d');
+    expect(publisher.stage).not.toHaveBeenCalled();
+    expect(start).toHaveBeenCalledWith(
+      'bot',
+      expect.objectContaining({ draftId: 'd', override }),
+    );
+  });
+
   it('refuses to publish before a checkup has finished', async () => {
     await expect(
       build(null).service.assertCanPublish(draft),

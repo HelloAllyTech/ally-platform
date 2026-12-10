@@ -67,6 +67,13 @@ export interface QuestionCardProps {
    * away from a field the author is typing in. Off by default.
    */
   focusOnMount?: boolean;
+  /**
+   * Good Bots phase 3: "Help me decide" asks the agent to set out the options' trade-offs (the host
+   * sends the message); "Use your recommendation" answers with the recommended option(s). Each
+   * shows only when given, and only while the card is open.
+   */
+  onHelpDecide?: (question: AgentQuestionEvent) => void;
+  offerRecommendation?: boolean;
 }
 
 /** Ids tying a card's parts together for assistive tech (accessibility spike Q1, Q4). */
@@ -104,6 +111,8 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
   renderOptions,
   compact = false,
   focusOnMount = false,
+  onHelpDecide,
+  offerRecommendation = false,
 }) => {
   const strings: AgentQuestionStrings = { ...en.agentChat.question, ...stringOverrides };
 
@@ -224,6 +233,26 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
         answer: { selectedOptionIds: [option.id] },
       },
       option.id,
+    );
+  };
+
+  // Good Bots phase 3: the recommended option(s), answered as a pick of them.
+  const recommendedOptions = options.filter(o => o.recommended);
+  const canUseRecommendation =
+    offerRecommendation &&
+    recommendedOptions.length > 0 &&
+    (question.kind === "singleSelect" || question.kind === "multiSelect");
+  const submitRecommended = () => {
+    if (answered || disabled || !recommendedOptions.length) return;
+    const summary = recommendedOptions.map(o => o.label).join(", ");
+    submit(
+      summary,
+      {
+        message: summary,
+        questionId: question.id,
+        answer: { selectedOptionIds: recommendedOptions.map(o => o.id) },
+      },
+      recommendedOptions[0].id,
     );
   };
 
@@ -632,6 +661,20 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
             <p className="mt-1 text-xs italic text-typography-500">{question.rationale}</p>
           ))}
         <div ref={bodyRef}>{renderBody()}</div>
+        {!answered && !disabled && (canUseRecommendation || onHelpDecide) && (
+          <div className="mt-2 flex flex-wrap gap-2">
+            {canUseRecommendation && (
+              <Button kind="tertiary" size="sm" onClick={submitRecommended}>
+                {strings.useRecommendation}
+              </Button>
+            )}
+            {onHelpDecide && (
+              <Button kind="ghost" size="sm" onClick={() => onHelpDecide(question)}>
+                {strings.helpDecide}
+              </Button>
+            )}
+          </div>
+        )}
         {refused && !answered && (
           <p className="mt-2 text-sm text-support-error" role="alert">
             {strings.notSent}

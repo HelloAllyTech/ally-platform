@@ -5,7 +5,6 @@ import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-togg
 import { FeatureToggleService } from 'src/authorization/service/feature-toggle.service';
 import { LoggerService } from 'src/logger/logger.service';
 import {
-  STRATEGY_BUDGET,
   STRATEGY_TARGETS,
   STRATEGY_TASK_IDS,
 } from '../constants/strategy-agent.constants';
@@ -372,7 +371,7 @@ export class StrategyTargetsService {
     level: StrategyBudgetLevel;
   }): string | null {
     if (!input.available) {
-      return "Web research needs an Anthropic key, and this server doesn't have one.";
+      return "Web research needs a Gemini key, and this server doesn't have one.";
     }
     if (input.paused) return 'The agent is paused.';
     if (!input.focus) return 'Pick a focus segment to start research.';
@@ -825,14 +824,8 @@ export class StrategyTargetsService {
     const strategy = await this.researchStrategy();
     let done = 0;
     for (const [i, org] of rows.entries()) {
-      // Each search is billed by the provider: reserve them before the loop starts.
-      if (
-        !ctx.ledger.charge(
-          STRATEGY_TARGETS.SEARCHES_PER_ORG * STRATEGY_BUDGET.WEB_SEARCH_USD,
-        )
-      ) {
-        throw new StrategyBudgetStop();
-      }
+      // The grounded search's fee is reserved with its tokens and charged only when it succeeds
+      // (StrategyLlmService.research); a run that can't reserve it stops below on 'budget'.
       let submitted: unknown = null;
       const outcome = await ctx.step(`research ${i + 1}`, async (log) => {
         const res = await this.llm.research({

@@ -159,22 +159,22 @@
   color: var(--brand-muted);
 }
 /* On the bot page the bubble is the message: the row around it carries no card of its own. */
-.ally-dt__list .ally-dt__msg--user,
-.ally-dt__list .ally-dt__msg--assistant {
+.ally-dt__list--page .ally-dt__msg--user,
+.ally-dt__list--page .ally-dt__msg--assistant {
   padding: 0;
   border: 0;
   background: transparent;
 }
-.ally-dt__list .ally-dt__msg--user {
+.ally-dt__list--page .ally-dt__msg--user {
   align-items: flex-end;
 }
 /* A bubble sizes to its text: the row is as wide as its widest line, so a percentage cap on the
    bubble inside it would collapse a short message ("Hi") to one letter a line. */
-.ally-dt__list .bp-bubble {
+.ally-dt__list--page .bp-bubble {
   max-width: none;
 }
 /* Who said it is for screen readers only: a visitor's chat has bubbles, not labels. */
-.ally-dt__list .ally-dt__who {
+.ally-dt__list--page .ally-dt__who {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -254,12 +254,12 @@
   gap: 8px;
 }
 
-/* Try as and likely questions. These change how the same replies are drawn only. */
+/* Channel look, Try as, likely questions. These change how the same replies are drawn only. */
 .ally-dt__tools {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: flex-start;
+  justify-content: space-between;
   gap: 8px;
   padding: 0 20px 6px;
 }
@@ -371,6 +371,53 @@
 }
 .ally-dt__mark.is-ok {
   color: var(--ally-ink);
+}
+
+/*
+ * Channel looks. WhatsApp's soft green is not a v2 token, so it is defined here, once, as a
+ * variable. Nothing outside this pane uses it.
+ */
+.ally-dt__scroll {
+  --ally-dt-whatsapp: #dcf8c6;
+  --ally-dt-whatsapp-head: #075e54;
+}
+.ally-dt__strip {
+  padding: 8px 12px;
+  border-radius: var(--ally-radius-sm);
+  font: 500 13px/1.3 var(--ally-font-label);
+}
+.ally-dt__strip--whatsapp {
+  background: var(--ally-dt-whatsapp-head);
+  color: #fff;
+}
+.ally-dt__strip--widget {
+  border: 1px solid var(--ally-line);
+  background: var(--ally-surface-2);
+  color: var(--ally-ink);
+}
+.ally-dt__list--whatsapp .ally-dt__msg {
+  border: 0;
+  border-radius: 10px;
+}
+.ally-dt__list--whatsapp .ally-dt__msg--user {
+  background: var(--ally-dt-whatsapp);
+  color: #111;
+}
+.ally-dt__list--whatsapp .ally-dt__msg--assistant {
+  background: var(--ally-surface);
+  box-shadow: 0 1px 1px var(--ally-line);
+}
+.ally-dt__list--widget {
+  padding: 10px;
+  border: 1px solid var(--ally-line);
+  border-radius: var(--ally-radius-md);
+}
+.ally-dt__list--widget .ally-dt__msg {
+  border-radius: 16px;
+}
+.ally-dt__list--widget .ally-dt__msg--user {
+  background: var(--ally-accent);
+  color: #fff;
 }
 
 /* The build half's command line and Make it better card. */
@@ -500,4 +547,31 @@
 .ally-dt__empty .ally-small {
   margin: 0;
   line-height: 1.5;
+}
+
+/* Good Bots phase 3: Try it's WhatsApp view and Skip ahead. */
+.ally-dt__wa {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ally-dt__wa-text {
+  white-space: pre-wrap;
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: var(--ally-radius-sm);
+  background: var(--ally-surface);
+  border: 1px solid var(--ally-line);
+}
+.ally-dt__wa-taps {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ally-dt__wa-warn {
+  color: var(--ally-danger);
+}
+.ally-dt__skip ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
 }

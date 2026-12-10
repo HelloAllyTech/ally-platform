@@ -282,3 +282,125 @@ describe('set_exact_answer (OX1 §3)', () => {
     expect(t.registry.write).not.toHaveBeenCalled();
   });
 });
+
+// Good Bots phase 3: the mistakes checklist as a copilot tool.
+describe('read_mistakes', () => {
+  const withMistakes = (found: unknown[] | null) =>
+    new AssistantCopilotToolsService(
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      found ? ({ open: jest.fn(async () => found) } as never) : undefined,
+    );
+  const mistake = {
+    key: 'no_knowledge',
+    what: 'It has nothing to answer from',
+    why: 'It can only say it doesn’t know.',
+    fix: 'Add a document or a website.',
+    lever: 'documents_and_websites',
+    blocking: false,
+    left: null,
+  };
+
+  it('shows each finding as a Heads-up card and tells the model in one line', async () => {
+    const outcome = await withMistakes([mistake]).execute(
+      'read_mistakes',
+      {},
+      ctx(),
+    );
+    expect(outcome.modelResult).toEqual({
+      ok: true,
+      mistakes: [
+        {
+          key: 'no_knowledge',
+          what: mistake.what,
+          blocking: false,
+          fix: mistake.fix,
+        },
+      ],
+    });
+    expect(outcome.events).toEqual([
+      {
+        event: 'heads_up',
+        data: expect.objectContaining({
+          key: 'no_knowledge',
+          source: 'look_over',
+        }),
+      },
+    ]);
+    expect(outcome.summary).toBe('Found one thing to look at');
+  });
+
+  it('says none were found', async () => {
+    const outcome = await withMistakes([]).execute('read_mistakes', {}, ctx());
+    expect(outcome.modelResult).toMatchObject({
+      ok: true,
+      mistakes: [],
+      note: 'No common mistakes found.',
+    });
+    expect(outcome.events).toEqual([]);
+  });
+
+  it('is offered only when the checklist is there', () => {
+    const names = (s: AssistantCopilotToolsService) =>
+      s.definitions({ interview: false }).map((d) => d.name);
+    expect(names(withMistakes([]))).toContain('read_mistakes');
+    expect(names(withMistakes(null))).not.toContain('read_mistakes');
+  });
+});
+
+describe('read_recipes (Good Bots phase 4)', () => {
+  const service = () =>
+    new AssistantCopilotToolsService(
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+    );
+
+  it('lists only the recipes that are built, with what each writes and conflicts with', async () => {
+    const outcome = await service().execute('read_recipes', {}, ctx());
+    const result = outcome.modelResult as {
+      ok: boolean;
+      recipes: { id: string; changes: unknown[]; conflicts: string[] }[];
+    };
+    expect(result.ok).toBe(true);
+    expect(result.recipes.map((r) => r.id)).toEqual([
+      'answer_from_documents',
+      'take_bookings',
+      'guided_session',
+    ]);
+    expect(result.recipes[0]).toMatchObject({
+      changes: [{ field: 'answerMode', value: 'documents_only' }],
+      conflicts: ['practice_conversation'],
+    });
+    expect(outcome.summary).toBe('3 recipes');
+  });
+
+  it('is offered on every bot, and writes nothing', async () => {
+    const s = service();
+    expect(s.definitions({ interview: false }).map((d) => d.name)).toContain(
+      'read_recipes',
+    );
+    const outcome = await s.execute('read_recipes', {}, ctx());
+    expect(outcome.events ?? []).toEqual([]);
+  });
+});

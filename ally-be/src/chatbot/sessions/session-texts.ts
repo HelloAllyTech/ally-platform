@@ -124,3 +124,28 @@ export const crisisUnlikelyLine = (language: ReplyLanguage): string =>
     },
     language,
   );
+
+// COPY: needs approval (Good Bots phase 1: STOP and START part-way through a session)
+/** STOP part-way through a session (WhatsApp): opted out, and how to carry on later. */
+export const sessionStoppedLine = (language: ReplyLanguage): string =>
+  pick(
+    {
+      en: "You won't get any more messages from us. Reply START at any time to carry on your session where you left off.",
+      hi: 'अब आपको हमारी ओर से कोई संदेश नहीं मिलेगा। अपना सत्र वहीं से जारी रखने के लिए कभी भी START भेजें।',
+      'hi-latn':
+        'Ab aapko humari taraf se koi message nahi milega. Apna session wahin se jaari rakhne ke liye kabhi bhi START bhejein.',
+    },
+    language,
+  );
+
+/** START after a STOP part-way through a session: the waiting step follows this line. */
+export const sessionResumedLine = (language: ReplyLanguage): string =>
+  pick(
+    {
+      en: "Welcome back. Let's carry on where we left off.",
+      hi: 'फिर से स्वागत है। चलिए वहीं से आगे बढ़ते हैं जहाँ हम रुके थे।',
+      'hi-latn':
+        'Phir se swagat hai. Chaliye wahin se aage badhte hain jahan hum ruke the.',
+    },
+    language,
+  );

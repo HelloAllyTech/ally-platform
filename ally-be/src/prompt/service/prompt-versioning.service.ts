@@ -33,6 +33,10 @@ import {
   INTERVIEW_EVAL_GATE_REFUSAL,
   isInterviewEvalGatedPrompt,
 } from 'src/assistant-copilot/constants/interview-eval-gate.constants';
+import {
+  COPILOT_EVAL_GATE_REFUSAL,
+  isCopilotEvalGatedPrompt,
+} from 'src/assistant-copilot/constants/copilot-eval-gate.constants';
 import { LoggerService } from 'src/logger/logger.service';
 import { ErrorCode } from 'src/exception/error-code.enum';
 import { AppConfigService } from 'src/config/config.service';
@@ -41,6 +45,12 @@ import {
   PINNED_PROMPTS,
   PINNED_PROMPT_REFUSAL,
 } from '../constants/pinned-prompts.constants';
+
+/** Why a change to one of the copilot's gated prompts was refused, naming the interview's own. */
+const copilotGateRefusal = (promptCode: string): string =>
+  isInterviewEvalGatedPrompt(promptCode)
+    ? INTERVIEW_EVAL_GATE_REFUSAL
+    : COPILOT_EVAL_GATE_REFUSAL;
 
 /** Error codes a writer can branch on: the response's `errorCode`, with `details`. */
 export const SKILLS_STORE_ERROR = {
@@ -67,7 +77,7 @@ export interface CreateVersionInput {
   note?: string | null;
   evalSummary?: Record<string, unknown> | null;
   createdBy?: number | null;
-  /** Set only by Builder's replay eval for a candidate that passed. */
+  /** Set only by an eval (Builder's replay eval, the copilot evaluation set) for a candidate that passed. */
   evalApproved?: boolean;
 }
 
@@ -153,12 +163,14 @@ export class PromptVersioningService {
       ) {
         throw new ConflictException(BUILDER_EVAL_GATE_REFUSAL);
       }
+      // Good Bots phase 2: the copilot's prompts go live only through the copilot evaluation set.
       if (
-        isInterviewEvalGatedPrompt(prompt.promptCode) &&
+        !input.evalApproved &&
+        isCopilotEvalGatedPrompt(prompt.promptCode) &&
         input.source !== PromptVersionSource.SYNC &&
         input.source !== PromptVersionSource.IMPORT
       ) {
-        throw new ConflictException(INTERVIEW_EVAL_GATE_REFUSAL);
+        throw new ConflictException(copilotGateRefusal(prompt.promptCode));
       }
 
       const latest = await this.latestVersionNumber(manager, promptId);
@@ -245,8 +257,11 @@ export class PromptVersioningService {
       ) {
         throw new ConflictException(BUILDER_EVAL_GATE_REFUSAL);
       }
-      if (isInterviewEvalGatedPrompt(prompt.promptCode)) {
-        throw new ConflictException(INTERVIEW_EVAL_GATE_REFUSAL);
+      if (
+        !options.evalApproved &&
+        isCopilotEvalGatedPrompt(prompt.promptCode)
+      ) {
+        throw new ConflictException(copilotGateRefusal(prompt.promptCode));
       }
       const current = prompt.currentVersion ?? null;
       if ((expectedCurrentVersion ?? null) !== current) {

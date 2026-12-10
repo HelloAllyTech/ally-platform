@@ -2046,23 +2046,6 @@ export const en = {
           },
         },
         {
-          ...organisationUseCase("languages"),
-          detail: {
-            intro:
-              "Information is only useful if people can read it. Your good bot can answer in many languages, on channels like WhatsApp that your community already uses, so language is not a barrier to getting help.",
-            points: [
-              "Answers in the language the person writes in",
-              "Works on WhatsApp, your website and your page",
-              "One set of answers to maintain, not one per language",
-            ],
-            example: {
-              question: "क्या आप हिंदी में स्वास्थ्य शिविर के बारे में बता सकते हैं?",
-              answer:
-                "ज़रूर! स्वास्थ्य शिविर शनिवार को सुबह 9 बजे से गाँव के सामुदायिक केंद्र में लगेगा।",
-            },
-          },
-        },
-        {
           ...organisationUseCase("updates"),
           detail: {
             intro:
@@ -2190,7 +2173,6 @@ export const en = {
         cantHelpTitle: "When a good bot can't help",
         cantHelpIntro: "Each message below is sent in one situation only.",
         declineLabel: "It doesn't know the answer",
-        fallbackLabel: "Something went wrong on our side",
         notListedLabel: "The person isn't allowed to use the good bot",
         notListedHelp: "Say how to get access, e.g. ask their admin to add their number.",
         mediaLabel: "They sent a photo, voice note or file",
@@ -2319,10 +2301,6 @@ export const en = {
       practicalLineLabel: "After the crisis reply (optional)",
       practicalLineHelp:
         "One line of practical help sent after the fixed reply to someone who may be at risk, for example: Tell me your area and I'll point you to the nearest chapter. Never after an emergency reply.",
-      crisisClassifierHelp:
-        "Can only be turned on here. Ally keeps it on for everyone who needs it.",
-      consentLabel: "Ask for consent before answering",
-      consentHelp: "Can only be turned on here.",
       rateLimitLabel: "Message limits per person",
       rateLimitHelp: "Can only be lower than Ally's limits.",
       save: "Save changes",
@@ -6478,6 +6456,9 @@ export const en = {
       heading: (label: string) => `Change ${label.toLowerCase()}?`,
       // COPY: needs approval (K10: "Delete 2 passages?", "Change a passage?")
       knowledgeHeading: (label: string) => `${label}?`,
+      // COPY: needs approval (Good Bots phase 2: a batch card, e.g. "First draft: 6 changes")
+      batchHeading: (label: string, n: number) =>
+        `${label}: ${n} ${n === 1 ? "change" : "changes"}`,
       confirm: "Confirm",
       decline: "Not now",
       confirmed: "Confirmed",
@@ -6547,6 +6528,101 @@ export const en = {
       note: "Sends this question to the test pane. Uses a little credit.",
     },
     openStep: "Open",
+    // Good Bots phase 3: a card's Why? link and Learn mode. COPY: needs approval
+    why: {
+      show: "Why?",
+      hide: "Hide why",
+      loading: "Loading…",
+      none: "There’s nothing more to read on this one yet.",
+      failed: "Couldn’t load this. Try again.",
+    },
+    learn: {
+      label: "Learn mode",
+      help: "The copilot explains each step as it goes. Replies get a little longer.",
+    },
+    helpDecideMessage: (prompt: string) => `Help me decide: ${prompt}`,
+    // Good Bots phase 3, Check mode. COPY: needs approval
+    check: {
+      button: "Check my bot",
+      message: "Check my bot: look it over and tell me what to improve.",
+      weekMessage: "Check how the bot did this week and recommend changes.",
+      title: "This week",
+      counts: (conversations: number, unanswered: number) =>
+        `${conversations === 1 ? "1 conversation" : `${conversations} conversations`} · ${
+          unanswered === 1 ? "1 unanswered question" : `${unanswered} unanswered questions`
+        }`,
+      lookInto: "Look into it",
+      dismiss: "Not now",
+      readingOn: "The copilot reads conversations with personal details removed.",
+      readingOff: "The copilot reads only counts and unanswered questions.",
+      noNotice:
+        "The copilot can’t read conversations yet: the start notice doesn’t say they may be reviewed.",
+      readingToggle: "Copilot reads conversations",
+      readingHelp:
+        "With personal details removed, and only conversations that began after the start notice said so. Off, it reads only counts and unanswered questions.",
+      addNotice: "Add the review line to the start notice",
+      addNoticeHelp:
+        "Adds: “Conversations may be reviewed, with personal details removed, to improve this bot.” The copilot reads only conversations that start after this.",
+      ownerOnly: "Only an owner can change what the copilot reads.",
+      failed: "Couldn’t change that. Try again.",
+      quotesLabel: "Excerpts, personal details removed",
+      quoteGone: "This excerpt was deleted with its chat.",
+    },
+    // Good Bots phase 3, the screen: what the copilot is doing while it works [FP-3136].
+    // COPY: needs approval
+    activity: {
+      thinking: "Thinking…",
+      testing: "Testing in the preview…",
+      changing: "Preparing a change…",
+      looking: "Looking over the bot…",
+      readingKnowledge: "Reading the knowledge…",
+      editingKnowledge: "Editing the knowledge…",
+      readingChats: "Reading this week’s conversations…",
+      readingHistory: "Reading the history…",
+      noting: "Noting your decision…",
+      explaining: "Finding an explanation…",
+      working: "Working…",
+    },
+    // Suggested replies under the copilot's latest message. COPY: needs approval
+    suggest: {
+      tryUpset: "Try it as someone upset",
+      shorter: "Make replies shorter",
+      warmer: "Make it sound warmer",
+      whatNext: "What should I do next?",
+      check: "Check my bot",
+    },
+    // Links and documents from the composer. COPY: needs approval
+    attach: {
+      file: "Add a document",
+      fileHelp:
+        "PDF, Word or EPUB, up to the usual size. It becomes knowledge this bot answers from.",
+      link: (host: string) => `Add ${host} to the knowledge`,
+      adding: "Adding…",
+      wrongType: "Only PDF, Word and EPUB documents can be added.",
+      tooLarge: "That document is too large to add.",
+      failed: "Couldn’t add that. Try again.",
+      drop: "Drop a document to add it to the knowledge",
+      added: (title: string) =>
+        `I added “${title}” to the knowledge. Tell me what it covers once it’s read, and what to do with it.`,
+    },
+    // Good Bots phase 3: a common mistake, as a Heads-up card [FP-1301].
+    // COPY: needs approval
+    headsUp: {
+      label: "Heads-up",
+      blocks: "Blocks going live",
+      recommended: "Recommended",
+      fix: "Fix it",
+      fixMessage: (what: string, fix: string) => `Fix this: ${what}. ${fix}`,
+      leave: "Leave it",
+      keepRules: "Keep these rules",
+      reasonLabel: "Why leave it as is?",
+      reasonHelper: "Your team sees this in History.",
+      reasonPlaceholder: "For example: we lend health books but give no health advice.",
+      confirmLeave: "Leave it as is",
+      cancel: "Cancel",
+      left: (reason: string) => `Left as is: ${reason}`,
+      failed: "Couldn’t save that. Try again.",
+    },
     catchUp: {
       button: "Catch me up",
       heading: "Catch me up",
@@ -6580,6 +6656,9 @@ export const en = {
       // Course Copilot folds the reason for a question behind this toggle.
       whyAsked: "Why this question?",
       recommended: "Recommended",
+      // Good Bots phase 3: only where the host offers them. COPY: needs approval
+      useRecommendation: "Use your recommendation",
+      helpDecide: "Help me decide",
       noneOfThese: "None of these",
       addCustom: "Something else",
       addCustomPlaceholder: "Your own answer…",

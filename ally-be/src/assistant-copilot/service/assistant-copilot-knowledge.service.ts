@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import { maskPersonalText } from 'src/knowledge-base/privacy/pii-scan';
+import { notWaitingPassages } from 'src/knowledge-base/book/waiting-passages';
 import { ASSISTANT_COPILOT_LIMITS } from '../constants/assistant-copilot.constants';
 
 export interface KnowledgeSourceView {
@@ -53,8 +54,9 @@ const HELD =
 export class AssistantCopilotKnowledgeService {
   constructor(@InjectDataSource() private readonly dataSource: DataSource) {}
 
+  // Never the waiting source (Good Bots phase 2): its passages are not knowledge people get yet.
   private static readonly SCOPE = `
-    d.archived_at IS NULL AND (
+    d.archived_at IS NULL AND ${notWaitingPassages('d')} AND (
       d.owner_chatbot_id = $1 OR d.id IN (
         SELECT document_id FROM chatbot_documents WHERE chatbot_id = $1))`;
 
@@ -149,7 +151,9 @@ export async function ownChapters(
   const rows: Record<string, any>[] = await dataSource.query(
     `SELECT ch.id, ch.title, ch.description,
             (SELECT count(*) FROM kb_document_chunks c
-              WHERE c.chapter_id = ch.id AND c.state = 'live') AS passages
+               JOIN kb_documents d ON d.id = c.document_id
+              WHERE c.chapter_id = ch.id AND c.state = 'live'
+                AND ${notWaitingPassages('d')}) AS passages
        FROM kb_chapters ch
       WHERE ch.chatbot_id = $1 AND ch.state = 'live'
       ORDER BY ch.position ASC

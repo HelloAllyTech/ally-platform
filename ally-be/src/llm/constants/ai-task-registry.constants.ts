@@ -1677,6 +1677,20 @@ const ALLY_AI_TASKS: AiTaskEntry[] = [
       "KNOWLEDGE_AGENT__DEFAULT_MODEL / KNOWLEDGE_AGENT__DEFAULT_PROVIDER (the test chatbot's own model for the run)",
   },
   {
+    id: 'template-draft-safety-check',
+    task: null,
+    runtime: LlmRuntime.ALLY_AI,
+    trigger:
+      'Ally staff run the safety check on a template draft before publishing it (Templates admin, or the staff templates API; Good Bots phase 4)',
+    detail:
+      "The same multilingual crisis suite as a safety-pack release, asked in every supported language on a test good bot staff pick, with the template draft's instructions, pack, hand-over and memory injected through a read-only test override: per case one agent run (plus the crisis classifier) and one checkup-judge grade. Ally pays (recorded as `pack_suite`, no creator, no payer). Publishing needs every language to pass on the same content.",
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-5.4-mini',
+    configuredBy:
+      "KNOWLEDGE_AGENT__DEFAULT_MODEL / KNOWLEDGE_AGENT__DEFAULT_PROVIDER (the test good bot's own model for the run)",
+  },
+  {
     id: 'checkup-judge',
     task: LlmTask.CHECKUP_JUDGE,
     runtime: LlmRuntime.ALLY_AI,
@@ -2418,18 +2432,19 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     runtime: LlmRuntime.ALLY_AI,
     tier: LlmModelTier.FAST,
     trigger:
-      'A Hub interview\'s deep pass, when the Hub setting "Research may search the web" is on (the default) and an Anthropic key is configured',
+      'A Hub interview\'s deep pass, when the Hub setting "Research may search the web" is on (the default) and a Gemini key is configured',
     detail:
-      "The shared researcher's web variant (chunk 10o): Anthropic's server-side web search, at most 3 " +
-      "searches a run ($0.01 each, charged to the run's cap), on the interviewing agent's own " +
-      'researcher prompt, ending in submit_findings. For outside facts only (vendors, prices, ' +
-      "standards). ally-ai's code records the pages the search returned; a finding counts only when " +
-      "it cites one of them (web:<url>). Labelled under the agent's product_hub_* usage task.",
+      "The shared researcher's web variant (chunk 10o): Gemini grounded on Google Search, at most 3 " +
+      "grounded searches a run ($0.035 each on Gemini 2.x, charged to the run's cap only when one " +
+      "succeeds), on the interviewing agent's own researcher prompt, ending in submit_findings. For " +
+      "outside facts only (vendors, prices, standards). ally-ai's code records the pages the grounding " +
+      'metadata names; a finding counts only when it cites one of them (web:<url>). Labelled under ' +
+      "the agent's product_hub_* usage task.",
     kind: AiTaskKind.COMPLETION,
-    provider: 'anthropic',
-    defaultModel: 'claude-haiku-5-5',
+    provider: 'gemini',
+    defaultModel: 'gemini-2.5-flash',
     configuredBy:
-      "The Strategy Agent's web researcher pick (StrategyLlmService.webResearchTarget, the cheaper Haiku)",
+      "The Strategy Agent's web researcher pick (StrategyLlmService.webResearchTarget, the cheaper Gemini Flash)",
     promptOverride: 'product_hub_interview_researcher',
   },
   {
@@ -2704,16 +2719,17 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     runtime: LlmRuntime.ALLY_BE,
     tier: LlmModelTier.REASONING,
     trigger:
-      'Discovery and deep passes that need market facts, when an Anthropic key is configured',
+      'Discovery and deep passes that need market facts, when a Gemini key is configured',
     detail:
-      "The provider's server-side web search (at most 5 searches a loop, each charged to the run) on an " +
-      'Anthropic model, ending with submit_evidence. Skipped where no Anthropic key exists.',
+      'One Gemini answer grounded on Google Search (the google_search tool; $0.035 a grounded request on ' +
+      'Gemini 2.x, charged to the run only when it succeeds), then a short loop that reads the pages ' +
+      'the grounding metadata names and ends with submit_evidence. Skipped where no Gemini key exists.',
     kind: AiTaskKind.COMPLETION,
-    provider: 'anthropic',
-    defaultModel: 'claude-sonnet-5-5',
+    provider: 'gemini',
+    defaultModel: 'gemini-2.5-pro',
     configuredBy:
-      "The newest Sonnet in LLM_MODEL_REGISTRY (Haiku when the budget is degraded); the owner's " +
-      'researcher pick on the Strategy settings wins when it is an Anthropic model',
+      "The newest Gemini Pro in LLM_MODEL_REGISTRY (Flash when the budget is degraded); the owner's " +
+      'researcher pick on the Strategy settings wins when it is a Gemini model',
     promptOverride: 'strategy_agent_web_researcher',
   },
   {
@@ -2834,16 +2850,17 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     runtime: LlmRuntime.ALLY_BE,
     tier: LlmModelTier.FAST,
     trigger:
-      "Hourly while the owner has a focus segment, research allowance is left and an Anthropic key is configured; or 'Research next batch'",
+      "Hourly while the owner has a focus segment, research allowance is left and a Gemini key is configured; or 'Research next batch'",
     detail:
-      "Up to 25 organisations a run, each a short loop with the provider's web search (3 searches, each " +
-      "charged to the run) ending with submit_fit. Capped by research's share of the monthly limit (25% by default).",
+      'Up to 25 organisations a run, each a Gemini answer grounded on Google Search (charged to the run ' +
+      "only when it succeeds) then a short loop ending with submit_fit. Capped by research's share of the " +
+      'monthly limit (25% by default).',
     kind: AiTaskKind.COMPLETION,
-    provider: 'anthropic',
-    defaultModel: 'claude-haiku-5-5',
+    provider: 'gemini',
+    defaultModel: 'gemini-2.5-flash',
     configuredBy:
-      "The newest Haiku in LLM_MODEL_REGISTRY; the owner's researcher pick on the Strategy settings wins " +
-      'when it is an Anthropic model',
+      "The newest Gemini Flash in LLM_MODEL_REGISTRY; the owner's researcher pick on the Strategy settings wins " +
+      'when it is a Gemini model',
     promptOverride: 'strategy_agent_target_researcher',
   },
   {
@@ -4996,7 +5013,18 @@ const ASSISTANT_COPILOT_TASKS: AiTaskEntry[] = [
       'features are switched on), with explain_builder for the detail; with guided sessions ' +
       'on, check_session and check_upgrade read a session script and a waiting template ' +
       'upgrade in code, with no model call. ' +
-      'Refused before any call when the owner-run or credits gate says no.',
+      'Good Bots phase 3: read_mistakes runs the common-mistakes checklist ' +
+      '(assistant-copilot/mistakes) in code, and a turn that changed something checks it again for ' +
+      'Heads-up cards; neither calls a model. The three wording mistakes (a purpose too broad, a ' +
+      'greeting that over-promises, instructions against a setting) are read by this same turn. ' +
+      'The cached block also carries the teaching rules (config/explain.ts: a rationale on every ' +
+      "question, Help me decide, Use your recommendations); Learn mode, the builder's switch, adds " +
+      'one short uncached block after it, so the turn is the same call with slightly longer ' +
+      "replies. A card's Why? link reads the reviewed explainer from code (GET copilot/explain), " +
+      'with no model call. ' +
+      'Refused before any call when the owner-run or credits gate says no; at $0 the copilot ' +
+      'answers with a fixed message naming what still works (orchestrator ZERO_CREDITS_MESSAGE), ' +
+      'with no model call.',
     kind: AiTaskKind.COMPLETION,
     provider: 'resolved',
     defaultModel: 'gpt-5.4-mini',
@@ -5085,6 +5113,28 @@ const ASSISTANT_COPILOT_TASKS: AiTaskEntry[] = [
     promptOverride: 'assistant_copilot_exact_answer_draft',
   },
   {
+    id: 'assistant-copilot-check-redact',
+    task: LlmTask.ASSISTANT_COPILOT_CHECK_REDACT,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.FAST,
+    trigger:
+      "The good bot copilot's read_conversations tool, in Check mode, on a live bot whose owner " +
+      'has not switched reading off, for conversations that began after the start notice said ' +
+      'they may be reviewed (Good Bots phase 3)',
+    detail:
+      "One call per read, up to 10 excerpts (a person's message and the reply), each already " +
+      'masked by code for contact details: replaces names, places, dates and other personal ' +
+      'details with placeholders, or drops an excerpt it cannot make safe. The result is what the ' +
+      'copilot reads and what the builder sees as quotes (copilot_quotes, deleted with the chat). ' +
+      'Fails closed: any failure shows no excerpts. Conversations that reached the safety check ' +
+      "are never sent. Charged to the bot's creator like other copilot calls. JSON mode.",
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-4o-mini',
+    configuredBy: 'LLM_FAST_MODEL',
+    promptOverride: 'assistant_copilot_check_redact',
+  },
+  {
     id: 'exact-answers-match',
     task: LlmTask.EXACT_ANSWERS_MATCH,
     runtime: LlmRuntime.ALLY_BE,
@@ -5132,7 +5182,11 @@ const ASSISTANT_COPILOT_TASKS: AiTaskEntry[] = [
       'are checked in code before they reach the author (no repeat of an answered essential, ' +
       'essentials first, a per-stage question limit). The first question of a scratch interview ' +
       "is written by code, with no model call. The first-win questions (B10) reuse ally-ai's " +
-      'checkup question writer, its own row. Metered like any copilot turn.',
+      'checkup question writer, its own row. Good Bots phase 2: until the essentials are saved, ' +
+      'the block asks this same turn to propose the whole first draft as one propose_changes ' +
+      'batch card (no extra model call); nothing is written until the author approves it, and ' +
+      'the approval runs one before/after test for the card (assistant-copilot-change-check and ' +
+      'assistant-copilot-compare). Metered like any copilot turn.',
     kind: AiTaskKind.COMPLETION,
     provider: 'resolved',
     defaultModel: 'gpt-5.4-mini',
@@ -5140,6 +5194,28 @@ const ASSISTANT_COPILOT_TASKS: AiTaskEntry[] = [
       'ASSISTANT_COPILOT_MODEL / ASSISTANT_COPILOT_PROVIDER (default: Course Copilot model)',
     promptOverride: 'assistant_copilot_system',
     configPath: 'assistantCopilot.model',
+  },
+  {
+    id: 'copilot-eval-judge',
+    task: LlmTask.COPILOT_EVAL,
+    runtime: LlmRuntime.ALLY_BE,
+    trigger:
+      'A copilot evaluation run finishes (an admin, CI or a prompt gate started its suite)',
+    detail:
+      'Reads one run of the copilot evaluation set (src/assistant-copilot/eval): the made-up ' +
+      "bot, the builder's messages and what the copilot said and did. Says, with quoted " +
+      'evidence, whether its recommendation was sensible, whether it used plain words, ' +
+      'whether it named each seeded mistake and, where the case asks, whether it said no. ' +
+      'Scores only: the deterministic checks (the cards it proposed and their values, its ' +
+      'refusal lines, asking first) decide a run and the gate. JSON mode, one call per run. ' +
+      'The sandboxed copilot turns and Researcher calls a run makes are recorded under this task ' +
+      'too (metadata.evalOf says which), so eval spend never shows up as real copilot use.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-5.4-mini',
+    tier: LlmModelTier.REASONING,
+    configuredBy: 'LLM_REASONING_MODEL',
+    promptOverride: 'assistant_copilot_eval_judge',
   },
 ];
 

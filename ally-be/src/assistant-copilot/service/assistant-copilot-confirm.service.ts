@@ -2,7 +2,11 @@ import { Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { KbBookService } from 'src/knowledge-base/book/kb-book.service';
 import { ChatbotStatus } from 'src/chatbot/enum/chatbot.enum';
-import { ChangeActor, ChangeOrigin } from '../enum/assistant-copilot.enum';
+import {
+  ChangeActor,
+  ChangeArea,
+  ChangeOrigin,
+} from '../enum/assistant-copilot.enum';
 import {
   AssistantCopilotMessageRepository,
   AssistantCopilotSessionRepository,
@@ -10,11 +14,22 @@ import {
 import { AssistantCopilotAccessService } from './assistant-copilot-access.service';
 import { ConfigRegistryService } from './config-registry.service';
 import { PendingConfirmation } from './assistant-copilot-tools.service';
+import { configField } from '../config/config-fields';
 import {
   AssistantCopilotBeforeAfterService,
   BeforeAfterView,
 } from './assistant-copilot-before-after.service';
 import { AssistantCopilotActionsService } from './assistant-copilot-actions.service';
+import { headlineOf, withoutState } from '../history/change-sentence';
+
+/** A knowledge card's line, in the History's words (its state is shown beside it). */
+const passageWords = (kind: string, before: unknown, after: unknown) =>
+  headlineOf({
+    area: ChangeArea.KNOWLEDGE,
+    field: `knowledge.${kind}`,
+    before,
+    after,
+  }).text;
 
 /**
  * The person's answer to a confirm card (C6). Confirming writes the change through the registry
@@ -113,13 +128,21 @@ export class AssistantCopilotConfirmService {
               before: card.before,
               after: card.after,
               version: null,
-              staged: false,
+              staged: Boolean(applied.staged),
               costNote: null,
               tryIt: false,
               summary: applied.summary,
             },
           }
         : { accepted: false, change: null };
+    }
+    if (card.parts) {
+      const answered = await this.answerBatch(chatbotId, card, accept, userId);
+      const rest = { ...pending };
+      delete rest[confirmationId];
+      await this.sessions.patchMetadata(session.id, { confirmations: rest });
+      await this.settleCard(card.messageId, confirmationId, accept, userId);
+      return answered.finish();
     }
     if (card.knowledge) {
       const change = accept
@@ -133,6 +156,9 @@ export class AssistantCopilotConfirmService {
         ? { accepted: true, change }
         : { accepted: false, change: null };
     }
+    // Good Bots phase 1: a card asked on a field that has since become part of a lever (who can
+    // chat on WhatsApp, how people reach a person …) changes that part of the lever.
+    const target = this.registry.leverWrite(card.field, card.after);
     // OX1 §2: a change that shapes answers is tested: its questions are answered on the working
     // copy before it is written, and again after. The change is written whatever happens (K16).
     const testing =
@@ -151,11 +177,13 @@ export class AssistantCopilotConfirmService {
       ? await this.beforeAfter!.before(chatbotId, testCard)
       : null;
     const result = accept
-      ? await this.registry.write(chatbotId, card.field, card.after, {
+      ? await this.registry.write(chatbotId, target.field, target.value, {
           actor: ChangeActor.PERSON,
           origin: ChangeOrigin.COPILOT,
           userId,
-          confirmed: true,
+          // The person's click on the card is the confirm (C6); the registry still applies the
+          // owner rule for loosening safety.
+          confirmedBy: 'confirm_card',
           reason: card.reason,
           copilotMessageId: card.messageId,
           version: null,
@@ -192,10 +220,102 @@ export class AssistantCopilotConfirmService {
             staged: result.staged,
             costNote: result.costNote,
             tryIt: result.tryIt,
-            summary: result.event.summary,
+            // The History's words; the card shows live or waiting beside them.
+            summary: withoutState(result.event.summary),
           },
         }
       : { accepted: false, change: null };
+  }
+
+  /**
+   * Good Bots phase 2: a batch card's answer. Approve writes every part together through the
+   * registry's `writeBatch` (each part with the full check order, all or nothing, one operation
+   * so one Undo covers it). A refusal throws before anything is written and the card stays open.
+   * The before/after test runs once for the card, over the parts that shape answers. `finish`
+   * runs after the card is settled, so the test and the settle never write the row at once.
+   */
+  private async answerBatch(
+    chatbotId: string,
+    card: PendingConfirmation,
+    accept: boolean,
+    userId: number,
+  ): Promise<{ finish: () => Promise<Record<string, unknown>> }> {
+    if (!accept) {
+      return { finish: async () => ({ accepted: false, change: null }) };
+    }
+    const parts = card.parts ?? [];
+    const shaping = parts.filter((p) => configField(p.field)?.affectsAnswers);
+    const testing = Boolean(this.beforeAfter) && shaping.length > 0;
+    const testCard = {
+      id: card.id,
+      field: 'batch',
+      label: card.label,
+      before: Object.fromEntries(shaping.map((p) => [p.label, p.before])),
+      after: Object.fromEntries(shaping.map((p) => [p.label, p.after])),
+      messageId: card.messageId,
+    };
+    const started = testing
+      ? await this.beforeAfter!.before(chatbotId, testCard)
+      : null;
+    const { operationId, results } = await this.registry.writeBatch(
+      chatbotId,
+      parts.map((p) => ({ field: p.field, value: p.after })),
+      {
+        actor: ChangeActor.PERSON,
+        origin: ChangeOrigin.COPILOT,
+        userId,
+        confirmedBy: 'confirm_card',
+        reason: card.reason,
+        copilotMessageId: card.messageId,
+        version: null,
+      },
+    );
+    const staged = results.some((r) => r.staged);
+    const costNotes = results
+      .map((r) => r.costNote)
+      .filter((note): note is string => Boolean(note));
+    const change = {
+      eventId: results[0].event.id,
+      operationId,
+      area: 'setting',
+      field: 'batch',
+      label: card.label,
+      before: null,
+      after: null,
+      parts: results.map((r) => ({
+        field: r.field,
+        label: r.label,
+        before: r.before,
+        after: r.after,
+        staged: r.staged,
+      })),
+      version: '',
+      staged,
+      costNote: costNotes.length ? costNotes.join(' ') : null,
+      tryIt: results.some((r) => r.tryIt),
+      // COPY: needs approval
+      summary: `${card.label}: ${results.length} ${
+        results.length === 1 ? 'change' : 'changes'
+      }${staged ? ', waiting to go live' : ''}`,
+    };
+    return {
+      finish: async () => {
+        let beforeAfter: BeforeAfterView | undefined;
+        if (testing) {
+          if (started) {
+            beforeAfter = started.view;
+            void this.beforeAfter!.after(chatbotId, started);
+          } else {
+            beforeAfter = await this.beforeAfter!.failed(chatbotId, testCard);
+          }
+        }
+        return {
+          accepted: true,
+          ...(beforeAfter ? { beforeAfter } : {}),
+          change,
+        };
+      },
+    };
   }
 
   /** OX1 §2: a card's before/after, read from the person's own thread (D7). Null until it runs. */
@@ -240,15 +360,19 @@ export class AssistantCopilotConfirmService {
     };
     let summary = card.label;
     let waitingForCredits = false;
+    let waiting = false;
     if (op.op === 'add') {
-      const result = await this.book.addChunk(
+      // Good Bots phase 2: on a live good bot an approved passage waits for Apply like every other
+      // change (the registry decides); before go-live it is live at once with an Undo.
+      const result = await this.registry.addPassage(
         chatbotId,
         userId,
         { text: op.text ?? '', chapterId: op.chapterId ?? null },
         options,
       );
       waitingForCredits = Boolean(result.waitingForCredits);
-      summary = 'Added a passage';
+      waiting = result.waiting;
+      summary = passageWords('chunk_added', null, { text: op.text ?? '' });
     } else if (op.op === 'move' && op.passageIds?.[0]) {
       const result = await this.book.moveChunk(
         chatbotId,
@@ -267,7 +391,11 @@ export class AssistantCopilotConfirmService {
         { text: op.text ?? '' },
         options,
       );
-      summary = 'Edited a passage';
+      summary = passageWords(
+        'chunk_edited',
+        typeof card.before === 'string' ? { text: card.before } : null,
+        { text: op.text ?? '' },
+      );
     } else if (op.op === 'delete') {
       for (const id of op.passageIds ?? []) {
         await this.book.deleteChunk(chatbotId, userId, id, options);
@@ -287,7 +415,7 @@ export class AssistantCopilotConfirmService {
       before: card.before,
       after: card.after,
       version: '',
-      staged: false,
+      staged: waiting,
       costNote: null,
       // An archive is not undone from here (it is restored from the Sources list).
       undoable: op.op !== 'archive',

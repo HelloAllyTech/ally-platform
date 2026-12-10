@@ -1,7 +1,7 @@
 import React from "react";
 
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // `@constants` first: the admin app's barrel does module-load-time work.
@@ -838,17 +838,16 @@ describe("Create and Build: a template picked on the Create tab lands already ch
       ...over,
     });
 
-  const renderLanded = (consumed: () => void = vi.fn()) =>
+  // The template arrives on the address (`?start=`), and is dropped from it once it is on the draft.
+  const Where: React.FC = () => <span data-testid="where">{useLocation().search}</span>;
+  const renderLanded = () =>
     render(
-      <MemoryRouter>
-        <BuildScreen
-          draftId="d1"
-          surface="create"
-          startTemplateId="helpline"
-          onStartConsumed={consumed}
-        />
+      <MemoryRouter initialEntries={["/assistants/new/d1?start=helpline"]}>
+        <BuildScreen draftId="d1" surface="create" />
+        <Where />
       </MemoryRouter>,
     );
+  const address = () => screen.getByTestId("where").textContent;
 
   beforeEach(() => {
     h.copilotOn = true;
@@ -875,9 +874,8 @@ describe("Create and Build: a template picked on the Create tab lands already ch
   });
 
   it("applies the template once, with no answers, then the copilot asks only what is open", async () => {
-    const consumed = vi.fn();
-    renderLanded(consumed);
-    await waitFor(() => expect(consumed).toHaveBeenCalledTimes(1));
+    renderLanded();
+    await waitFor(() => expect(address()).toBe(""));
     expect(h.useCase).toHaveBeenCalledTimes(1);
     expect(h.useCase).toHaveBeenCalledWith({ draftId: "d1", template: "helpline", answers: {} });
     expect(h.startInterview).toHaveBeenCalledWith({ chatbotId: "b1", mode: "template" });
@@ -891,9 +889,8 @@ describe("Create and Build: a template picked on the Create tab lands already ch
 
   it("does not apply again on a reload that finds the template on the draft", async () => {
     h.wc = landed({ template: { id: "helpline", name: "Helpline and crisis support" } });
-    const consumed = vi.fn();
-    renderLanded(consumed);
-    await waitFor(() => expect(consumed).toHaveBeenCalledTimes(1));
+    renderLanded();
+    await waitFor(() => expect(address()).toBe(""));
     expect(h.useCase).not.toHaveBeenCalled();
   });
 
@@ -905,15 +902,14 @@ describe("Create and Build: a template picked on the Create tab lands already ch
         result: { template: { id: "helpline", name: "Helpline and crisis support" } },
         draft: {},
       });
-    const consumed = vi.fn();
-    renderLanded(consumed);
+    renderLanded();
     const note = await screen.findByTestId("template-starting");
     expect(within(note).getByText("Something broke.")).toBeTruthy();
-    expect(consumed).not.toHaveBeenCalled();
+    expect(address()).toBe("?start=helpline");
     await act(async () => {
       fireEvent.click(within(note).getByRole("button", { name: BUILD_COPY.retry }));
     });
-    await waitFor(() => expect(consumed).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(address()).toBe(""));
     expect(h.useCase).toHaveBeenCalledTimes(2);
   });
 });

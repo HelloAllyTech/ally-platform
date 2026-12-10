@@ -39,6 +39,18 @@ export class Chatbot extends BaseWithoutTenantEntity {
   })
   accessMode!: ChatbotAccessMode;
 
+  /**
+   * Who can chat on WhatsApp (Good Bots phase 1), apart from the other channels. Null: the same as
+   * `accessMode` (a row from before the column was backfilled).
+   */
+  @Column({
+    type: 'varchar',
+    length: 16,
+    name: 'whatsapp_access',
+    nullable: true,
+  })
+  whatsappAccess?: ChatbotAccessMode | null;
+
   @Column({
     type: 'varchar',
     length: 32,
@@ -128,10 +140,27 @@ export class Chatbot extends BaseWithoutTenantEntity {
 
   /**
    * Assistant book (P2): knowledge as Assistant → Chapters → Chunks, with chapter-titled
-   * embeddings, hand editing and search. Off by default; set per assistant while it is dark.
+   * embeddings, hand editing and search. On for every bot made since Good Bots phase 1 (migration
+   * `1995510000000`); an older bot is moved by the book migration, which sets it.
    */
-  @Column({ name: 'knowledge_book', type: 'boolean', default: false })
+  @Column({ name: 'knowledge_book', type: 'boolean', default: true })
   knowledgeBook!: boolean;
+
+  /**
+   * Good Bots phase 3 (Check mode): whether the copilot may read this bot's conversations, with
+   * personal details removed. On by default; the owner can switch it off, and the copilot then
+   * reads only counts and unanswered questions.
+   */
+  @Column({ name: 'copilot_reads_chats', type: 'boolean', default: true })
+  copilotReadsChats!: boolean;
+
+  /**
+   * Good Bots phase 3: when the start notice began saying conversations may be reviewed, with
+   * personal details removed. Null on a bot made before that line existed until its owner adds
+   * it. The copilot reads only conversations that began after it.
+   */
+  @Column({ name: 'review_notice_at', type: 'timestamp', nullable: true })
+  reviewNoticeAt?: Date | null;
 }
 
 /** The owner's change of an assistant's safety pack (Q3-fast Part 1). */

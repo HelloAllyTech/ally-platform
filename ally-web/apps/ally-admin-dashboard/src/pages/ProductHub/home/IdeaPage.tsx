@@ -47,7 +47,12 @@ export const IdeaPage: React.FC = () => {
   // Only the page scrolls; the composer, when there is one, stays at the bottom (chunk 10f).
   const frame = (children: React.ReactNode, composer?: React.ReactNode) => (
     <main data-testid="product-hub-idea" className="flex h-full min-h-0 w-full flex-col">
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">{children}</div>
+      <div
+        data-testid="idea-scroll"
+        className="relative flex min-h-0 flex-1 flex-col overflow-y-auto"
+      >
+        {children}
+      </div>
       {composer && (
         <div
           data-testid="idea-composer"
