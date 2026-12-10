@@ -38,6 +38,7 @@ import {
 import { linkButton, metaLine } from "./OpportunityParts";
 import { StageStrip, StageTag, card, cardHead, hubStageOfIdea } from "./OpportunityStage";
 import { PrdRow } from "./Prd";
+import { PrdDocument, PrdSectionsCard } from "./PrdDocument";
 
 /**
  * An Opportunity's own page (board HubOppInList): the Roadmap list stays on the left, so there is
@@ -113,7 +114,10 @@ export const OpportunityView: React.FC<{ code: string }> = ({ code }) => {
     o && raiser && userId !== null && raiser.userId === userId ? hubPath.idea(o.ideaId) : null;
 
   return (
-    <div className="flex w-full flex-col gap-5 px-6 pb-8 pt-4" data-testid="opportunity-page">
+    <div
+      className="flex w-full flex-col gap-5 px-4 pb-8 pt-4 md:px-6 md:pt-5"
+      data-testid="opportunity-page"
+    >
       {!o && !isError && isFetching && (
         <p className="m-0 text-[14px] text-typography-700">{c.loading}</p>
       )}
@@ -168,15 +172,18 @@ const OpportunityBody: React.FC<{
     }
   };
   const title = item?.title ?? o.title;
+  // Chunk 10p: an Opportunity whose PRD was interviewed shows it as a written document.
+  const asDocument = !!o.ideaId && !!o.prd?.sections.some(s => s.needed);
+  const decidedHref = asDocument ? hubPath.opportunityPrd(o.code) : interviewHref;
   return (
     <>
       <div className="flex flex-wrap items-center gap-3">
         <span className="text-[13px] text-typography-700">{metaLine(o)}</span>
         <StageTag stage={stage} />
         <span className="ml-auto flex items-center gap-3">
-          {interviewHref && (
+          {decidedHref && (
             <Link
-              to={interviewHref}
+              to={decidedHref}
               className="text-[13px] text-primary-500 no-underline"
               data-testid="opportunity-how-decided"
             >
@@ -196,7 +203,7 @@ const OpportunityBody: React.FC<{
       </div>
       <div className="-mt-2 flex items-start gap-2">
         <h1
-          className="m-0 min-w-0 break-words text-[24px] font-normal leading-8 text-typography-900"
+          className={`m-0 min-w-0 break-words font-normal text-typography-900 ${asDocument ? "text-[20px] leading-[1.3] md:text-[26px] md:leading-8" : "text-[24px] leading-8"}`}
           data-testid="opportunity-title"
         >
           {title}
@@ -209,26 +216,44 @@ const OpportunityBody: React.FC<{
         </p>
       )}
       <div className="flex flex-wrap items-start gap-6">
-        <div className="flex min-w-0 flex-[999_1_460px] flex-col gap-5">
-          <section className={`${card} p-5`}>
-            <h2 className={`${cardHead} mb-2`}>{c.summary}</h2>
-            <p
-              className="m-0 font-serif text-[16px] leading-[1.6] text-typography-900"
-              data-testid="opportunity-case"
-            >
-              {o.case || item?.summary?.problem || c.noCase}
-            </p>
-          </section>
-          <PrdRow opportunity={o} ideaId={o.ideaId} interviewHref={interviewHref} defaultOpen />
+        <div className="flex min-w-0 flex-[999_1_460px] flex-col gap-4 md:gap-5">
+          {asDocument ? (
+            <PrdDocument code={o.code} title={title} interviewHref={interviewHref} />
+          ) : (
+            <>
+              <section className={`${card} p-5`}>
+                <h2 className={`${cardHead} mb-2`}>{c.summary}</h2>
+                <p
+                  className="m-0 font-serif text-[16px] leading-[1.6] text-typography-900"
+                  data-testid="opportunity-case"
+                >
+                  {o.case || item?.summary?.problem || c.noCase}
+                </p>
+              </section>
+              <PrdRow opportunity={o} ideaId={o.ideaId} interviewHref={interviewHref} defaultOpen />
+            </>
+          )}
           <DecisionLog o={o} />
-          <OpportunityActivity code={o.code} className={`${card} px-5 py-4`} />
-          {item ? <ImportedComments item={item} /> : !imported && <HubBornComments o={o} />}
+          {asDocument ? (
+            <>
+              {item ? <ImportedComments item={item} /> : !imported && <HubBornComments o={o} />}
+              <OpportunityActivity code={o.code} className={`${card} px-5 py-4`} />
+            </>
+          ) : (
+            <>
+              <OpportunityActivity code={o.code} className={`${card} px-5 py-4`} />
+              {item ? <ImportedComments item={item} /> : !imported && <HubBornComments o={o} />}
+            </>
+          )}
         </div>
-        <aside className="flex min-w-0 max-w-[400px] flex-[1_1_320px] flex-col gap-5">
+        <aside
+          className={`flex min-w-0 flex-col ${asDocument ? "max-w-[340px] flex-[1_1_340px] gap-4" : "max-w-[400px] flex-[1_1_320px] gap-5"}`}
+        >
           {item ? (
             <>
               <ImportedStageCard item={item} />
               <ImportedDetailsCard item={item} o={o} currentUserId={userId} />
+              {asDocument && <PrdSectionsCard o={o} />}
               <ImportedBuildCard item={item} />
             </>
           ) : oldLoading ? (
@@ -250,6 +275,7 @@ const OpportunityBody: React.FC<{
             <>
               <HubBornStageCard o={o} />
               <HubBornDetailsCard o={o} />
+              {asDocument && <PrdSectionsCard o={o} />}
               <HubBornBuildCard o={o} />
             </>
           )}

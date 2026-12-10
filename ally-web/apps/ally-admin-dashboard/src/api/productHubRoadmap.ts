@@ -169,6 +169,8 @@ export interface HubDocEvidence {
   by: string | null;
   at: string;
   counts: boolean;
+  /** Chunk 10p: the source as people read it (label and link); null beside a person's answer. */
+  source?: { label: string; href: string | null } | null;
 }
 
 export interface HubOpportunityDocument {
@@ -201,6 +203,87 @@ export interface HubPrd {
   sections: (Omit<HubOpportunityDocument, "fileName" | "markdown"> & { label: string })[];
   fileName: string;
   markdown: string;
+}
+
+/** Chunk 10p: where a source can be read, as people read it (never a raw id). */
+export interface HubPrdSource {
+  label: string;
+  href: string | null;
+  kind: string;
+}
+
+/** A body or a list item of the written PRD, with the keys of its sources. */
+export interface HubPrdItem {
+  text: string;
+  sources: string[];
+}
+
+export type HubPrdSectionKey =
+  | "summary"
+  | "problem"
+  | "goal"
+  | "scope"
+  | "userStory"
+  | "acceptance"
+  | "success"
+  | "evidence"
+  | "openQuestions";
+
+export interface HubPrdContent {
+  summary: HubPrdItem | null;
+  problem: { who: HubPrdItem | null; pain: HubPrdItem | null; whyNow: HubPrdItem | null } | null;
+  goal: {
+    text: HubPrdItem | null;
+    decision: { name: string; bet: string | null; at: string; sources: string[] } | null;
+    wontDo: HubPrdItem | null;
+  } | null;
+  scope: { in: HubPrdItem[]; out: HubPrdItem[] } | null;
+  userStory: HubPrdItem | null;
+  acceptance: HubPrdItem[] | null;
+  success: {
+    target: HubPrdItem | null;
+    baseline: {
+      label: string;
+      bars: { label: string; value: number }[];
+      sources: string[];
+    } | null;
+  } | null;
+  evidence: { header: string | null; items: HubPrdItem[] } | null;
+  openQuestions: HubPrdItem[] | null;
+}
+
+/** The PRD as a written document (chunk 10p): one version, the Version menu, the pass state. */
+export interface HubPrdDocument {
+  code: string;
+  ideaId: string;
+  /** `writing`/`failed`: no version yet; `empty`: nothing has locked. */
+  status: "ready" | "writing" | "failed" | "empty";
+  /** A newer version is being written while this one shows. */
+  writing: boolean;
+  failed: { at: string; message: string } | null;
+  versions: { version: number; writtenAt: string | null; label: string }[];
+  latest: number | null;
+  version: {
+    version: number;
+    writtenAt: string | null;
+    label: string;
+    content: HubPrdContent;
+    evidenceToGather: string[];
+    checks: number;
+    pieces: number;
+    sectionSources: Record<HubPrdSectionKey, string[]>;
+    sources: Record<string, HubPrdSource>;
+  } | null;
+  /** Needed pieces reopened while a version stands: "Being updated: …". */
+  beingUpdated: string[];
+  sections: {
+    key: HubPrdSectionKey;
+    heading: string;
+    waitingOn: { label: string; added: boolean } | null;
+  }[];
+  pieces: { pieceKey: string; label: string; state: "open" | "locked"; lockedAt: string | null }[];
+  fileName: string;
+  markdown: string | null;
 }
 
 export interface HubLeaderOption {
@@ -237,6 +320,18 @@ export const productHubRoadmapApi = baseAPI.injectEndpoints({
     getHubOpportunityPrd: builder.query<HubPrd, string>({
       query: code => ({ url: P.OPPORTUNITY_PRD(code), method: HttpMethod.GET }),
       providesTags: all,
+    }),
+    getHubPrdDocument: builder.query<HubPrdDocument, { code: string; version?: number | null }>({
+      query: ({ code, version }) => ({
+        url: P.OPPORTUNITY_PRD_DOCUMENT(code),
+        method: HttpMethod.GET,
+        params: version ? { version } : undefined,
+      }),
+      providesTags: all,
+    }),
+    writeHubPrdDocument: builder.mutation<HubPrdDocument, string>({
+      query: code => ({ url: P.OPPORTUNITY_PRD_DOCUMENT_WRITE(code), method: HttpMethod.POST }),
+      invalidatesTags: (_r, error) => (error ? [] : all),
     }),
     addHubSection: builder.mutation<
       { added: boolean; started: boolean; pieceKey: string },
@@ -332,6 +427,8 @@ export const {
   useGetHubOpportunityQuery,
   useGetHubOpportunityDocumentQuery,
   useGetHubOpportunityPrdQuery,
+  useGetHubPrdDocumentQuery,
+  useWriteHubPrdDocumentMutation,
   useAddHubSectionMutation,
   useGetHubLeaderOptionsQuery,
   useChooseHubLeaderMutation,

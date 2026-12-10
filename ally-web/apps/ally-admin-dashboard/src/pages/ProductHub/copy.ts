@@ -1661,3 +1661,64 @@ export const liveCopy = {
     reopen: "Reopening…",
   },
 };
+
+/** Chunk 10p: the PRD as a written document (board "Opportunity PRD · document view"). */
+export const prdDocCopy = {
+  title: "PRD",
+  version: "Version",
+  versionOption: (n: number, date: string | null, label: string) =>
+    [`${n} · ${date ?? ""}`.trim(), label].filter(Boolean).join(", "),
+  versionShort: (n: number, date: string | null) => `Version ${n}${date ? ` · ${date}` : ""}`,
+  sectionsNav: "PRD sections",
+  /** Each section's link: its full name, and the short one a phone shows. */
+  nav: {
+    summary: ["Summary", "Summary"],
+    problem: ["Problem", "Problem"],
+    goal: ["Goal and strategy fit", "Goal"],
+    scope: ["Scope", "Scope"],
+    userStory: ["User story", "User story"],
+    acceptance: ["Acceptance criteria", "Criteria"],
+    success: ["How we'll know", "How we'll know"],
+    evidence: ["Evidence", "Evidence"],
+    openQuestions: ["Open questions", "Questions"],
+  } as Record<string, [string, string]>,
+  who: "Who is affected",
+  pain: "The pain",
+  whyNow: "Why it matters now",
+  inScope: "In scope",
+  outOfScope: "Out of scope",
+  sources: "Sources",
+  writing: "Writing the PRD…",
+  writingNext: (n: number) => `Writing version ${n}…`,
+  failed: "Couldn't write the PRD",
+  loading: "Loading the PRD…",
+  loadFailed: "Couldn't load the PRD.",
+  nothingYet: (piece: string) => `Nothing is settled yet. ${piece} is still being asked.`,
+  nothingLocked: "Nothing is settled yet. Its interview is still asking.",
+  /** A section whose pieces have locked, but whose answers say nothing for it. */
+  nothingFor: "Nothing in the answers covers this yet.",
+  notSettled: (piece: string) => `Not settled yet. ${piece} is still being asked.`,
+  notAdded: (piece: string) => `Not part of this PRD: ${piece} hasn't been added.`,
+  toInterview: "Go to the interview ›",
+  beingUpdated: (pieces: string[], n: number) =>
+    `Being updated: ${pieces.join(", ")}. Version ${n} stays the current PRD until it locks again.`,
+  footer: (checks: number, pieces: number, n: number, date: string | null) =>
+    `Written from ${checks} ${checks === 1 ? "check" : "checks"} across ${pieces} ${pieces === 1 ? "section" : "sections"}. Version ${n}${date ? `, ${date}` : ""}.`,
+  howDecided: "How it was decided ›",
+  evidenceToGather: (plan: string) => `Evidence to gather: ${plan}`,
+  betLine: (name: string, bet: string | null, date: string | null) =>
+    bet
+      ? `${name} accepted this as serving the “${bet}” bet${date ? `, ${date}` : ""}.`
+      : `${name} accepted this as worth doing outside the strategy bets${date ? `, ${date}` : ""}.`,
+  whereItStarts: (label: string) => `Where it starts: ${label}`,
+  sideTitle: "PRD sections",
+  lockedOn: (date: string | null) => (date ? `locked ${date}` : "locked"),
+  stillOpen: (met: number, total: number) => `${met} of ${total} · still open`,
+  checkView: {
+    title: "How it was decided",
+    intro:
+      "Each check the PRD was written from, with the answers and sources that met it. The PRD itself is on the Opportunity.",
+    back: "‹ Back to the PRD",
+    sameAs: (label: string) => `Same answer as under “${label}”.`,
+  },
+};
