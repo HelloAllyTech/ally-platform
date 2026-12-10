@@ -14,7 +14,7 @@ const GROUPS: [keyof typeof en.assistantCopilot.activity, readonly string[]][] =
     ["add_passage", "move_passage", "edit_passage", "delete_passages", "archive_source"],
   ],
   ["readingHistory", ["read_history", "catch_up", "read_decision_notes"]],
-  ["looking", ["read_config", "read_go_live_checklist", "read_mistakes", "check_upgrade"]],
+  ["looking", ["read_config", "read_go_live_checklist", "read_mistakes", "read_recipes", "check_upgrade"]],
   ["noting", ["record_decision"]],
   ["explaining", ["explain_builder"]],
   [

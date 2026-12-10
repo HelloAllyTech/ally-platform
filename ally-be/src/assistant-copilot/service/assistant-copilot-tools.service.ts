@@ -93,6 +93,7 @@ import {
   AssistantCopilotActionsService,
   PendingAction,
 } from './assistant-copilot-actions.service';
+import { readyRecipes } from '../recipes/recipes';
 
 /** What a turn's tools run with. Fixed for the turn. */
 export interface CopilotToolContext {
@@ -293,6 +294,24 @@ const READ_GO_LIVE: AgentToolDefinition = {
  * Good Bots phase 3: the mistakes checklist. Each open finding shows as a Heads-up card the
  * builder can act on; the four that block going live come first.
  */
+/**
+ * Good Bots phase 4: the recipes. Builders ask for behaviours, not settings, so the copilot starts
+ * from the recipe that matches and then fine-tunes single levers. Read-only: a recipe's changes go
+ * on a propose_changes card like any other.
+ */
+const READ_RECIPES: AgentToolDefinition = {
+  name: 'read_recipes',
+  description:
+    'List the recipes: named sets of settings that each give one behaviour a builder asks for ' +
+    '("only answer from our documents", "take bookings", "walk people through steps"). Each has ' +
+    'its levers, the content it needs, the settings it writes and what it conflicts with. When ' +
+    'the builder describes a behaviour, read these first and start from the one that matches: ' +
+    'put its changes on one propose_changes card (adjusted to this bot), name the recipe in the ' +
+    'reason, then fine-tune single levers. Ask for the content it needs. Never combine two ' +
+    'recipes that conflict without saying so first.',
+  input_schema: { type: 'object', properties: {} },
+};
+
 const READ_MISTAKES: AgentToolDefinition = {
   name: 'read_mistakes',
   description:
@@ -818,6 +837,7 @@ export class AssistantCopilotToolsService {
       RESEARCH_KNOWLEDGE,
       READ_DECISION_NOTES,
       READ_GO_LIVE,
+      READ_RECIPES,
       ...(this.mistakes ? [READ_MISTAKES] : []),
       ...(this.check ? [READ_CONVERSATIONS] : []),
       READ_HISTORY,
@@ -957,6 +977,24 @@ export class AssistantCopilotToolsService {
               : {}),
           },
           summary: 'Read the go-live checklist',
+        };
+      }
+      case 'read_recipes': {
+        const recipes = readyRecipes();
+        return {
+          modelResult: {
+            ok: true,
+            recipes: recipes.map((r) => ({
+              id: r.id,
+              name: r.name,
+              behaviour: r.behaviour,
+              levers: r.levers,
+              content: r.content,
+              changes: r.changes,
+              conflicts: r.conflicts,
+            })),
+          },
+          summary: `${recipes.length} recipes`,
         };
       }
       case 'read_mistakes': {

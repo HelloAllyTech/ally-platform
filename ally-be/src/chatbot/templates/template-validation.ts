@@ -1,3 +1,4 @@
+import { recipeIssues } from '../../assistant-copilot/recipes/recipes';
 import { PurposeId, SafetyPackId } from '../../bot-draft/enum/bot-draft.enum';
 import { sessionsEnabled } from '../safety/switches';
 import { sessionScriptProblems } from '../sessions/session-script';
@@ -407,6 +408,21 @@ export function validateTemplate(manifest: unknown): TemplateIssue[] {
       }
     }
   });
+
+  // ---- recipes (Good Bots phase 4) ---------------------------------------------------------------
+  // Each declared recipe exists, is built, isn't in conflict with another, and the settings give it.
+  if (t.recipes !== undefined) {
+    if (
+      !Array.isArray(t.recipes) ||
+      t.recipes.some((r) => typeof r !== 'string')
+    ) {
+      err('recipes', 'Recipes are a list of recipe names.');
+    } else if (Array.isArray(t.lists) && Array.isArray(t.checkups)) {
+      for (const issue of recipeIssues(t as unknown as UseCaseTemplate)) {
+        (issue.severity === 'error' ? err : warn)('recipes', issue.message);
+      }
+    }
+  }
 
   // ---- the install itself ----------------------------------------------------------------------
   // Skipped questions and fully answered ones must both plan without a leftover `{…}` or `||`.
