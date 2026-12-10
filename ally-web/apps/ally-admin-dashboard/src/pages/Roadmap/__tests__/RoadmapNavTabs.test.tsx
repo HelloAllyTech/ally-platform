@@ -201,7 +201,51 @@ describe("Roadmap's top tabs", () => {
     expect(screen.getByRole("link", { name: en.nav.items.userInterviews })).toBeInTheDocument();
   });
 
+  describe("the Product updates tab (chunk 10k)", () => {
+    const updatesTab = () =>
+      screen.queryByRole("link", { name: en.nav.items.productUpdates ?? "Product updates" });
+
+    it("is there, unchanged, for blog editors with the product_updates toggle", () => {
+      withStore([FeatureToggleKey.PRODUCT_UPDATES], <RoadmapTopNav phone={false} />, "/roadmap", [
+        Permissions.EDIT_BLOG,
+      ]);
+      expect(updatesTab()).toHaveAttribute("href", ROUTES.PRODUCT_UPDATES);
+    });
+
+    it("needs both the permission and the toggle, as before", () => {
+      withStore([FeatureToggleKey.PRODUCT_UPDATES], <RoadmapTopNav phone={false} />);
+      expect(updatesTab()).toBeNull();
+    });
+
+    it("leaves for a Product Hub holder, who has Updates in the Hub", () => {
+      withStore(
+        [FeatureToggleKey.PRODUCT_UPDATES, FeatureToggleKey.PRODUCT_HUB],
+        <RoadmapTopNav phone={false} />,
+        "/roadmap",
+        [Permissions.EDIT_BLOG],
+      );
+      expect(updatesTab()).toBeNull();
+    });
+  });
+
   it("calls the Builder agent tab by that name", () => {
     expect(en.roadmapV2Tools.tabs.agent).toBe("Builder agent");
+  });
+});
+
+describe("Bugs moved into the Product Hub (chunk 10l)", () => {
+  const bugsTab = () => screen.queryByRole("link", { name: en.roadmapV2.mobile.bugs });
+
+  it("keeps the Bugs tab for everyone without the Product Hub toggle", () => {
+    withStore([FeatureToggleKey.PRODUCT_ROADMAP], <RoadmapTopNav phone={false} />);
+    expect(bugsTab()).toBeTruthy();
+  });
+
+  it("hides the Bugs tab from Product Hub holders", () => {
+    withStore(
+      [FeatureToggleKey.PRODUCT_ROADMAP, FeatureToggleKey.PRODUCT_HUB],
+      <RoadmapTopNav phone={false} />,
+    );
+    expect(bugsTab()).toBeNull();
   });
 });

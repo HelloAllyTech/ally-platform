@@ -84,13 +84,21 @@ const markTone: Record<Mark, string> = {
 /**
  * The quote a met or partly met check rests on, and who or what gave it. A met source code
  * recorded (the product owner's "outside the bets" decision, a strategy owner's answer) is what
- * settled the check, so it is shown ahead of the earlier answers.
+ * settled the check, so it is shown ahead of the earlier answers. Otherwise met evidence comes
+ * before partly met (a met check never rests on an earlier partly met quote), and a met source
+ * before a met answer where the check's rule needs a source.
  */
 const restsOn = (k: HubCriterionState): string | null => {
   const counted = k.evidence.filter(
     x => !x.withdrawn && x.counts && x.grade !== "missing" && x.quote,
   );
-  const e = counted.find(x => x.recordedBy === "code_check" && x.grade === "met") ?? counted[0];
+  const met = counted.filter(x => x.grade === "met");
+  const needsSource = k.evidenceRule !== "answer";
+  const e =
+    met.find(x => x.recordedBy === "code_check") ??
+    (needsSource ? met.find(x => x.kind === "source") : undefined) ??
+    met[0] ??
+    counted[0];
   if (!e?.quote) return k.verdict === "partly_met" ? k.shortfall : null;
   const quote = e.quote;
   const who =

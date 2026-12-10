@@ -507,6 +507,7 @@ export class CourseCopilotJobExecutorService {
           coverImageUrl: imageryOn ? (track?.coverImageUrl ?? null) : null,
           titleHint: actor.title ?? item.title,
           moments: actor.structured.opportunities,
+          lengthMinutes: actor.structured.lengthMinutes,
           characterId: newCharacter ? undefined : casting.characterId,
           saveCharacter: newCharacter || spec.saveCharacter === true,
           category: COURSE_COPILOT_SCENARIO_CATEGORY,
@@ -534,7 +535,12 @@ export class CourseCopilotJobExecutorService {
         created.characterId,
       );
     }
-    const summary = created.summary || `Created roleplay "${created.title}"`;
+    const built = created.summary || `Created roleplay "${created.title}"`;
+    // A safety problem left after the review's one fix: the trainer must fix it in the studio,
+    // and the course is not published until they do.
+    const summary = created.safetyBlocking?.length
+      ? `${built}. Safety review: ${created.safetyBlocking.join('; ')}. Fix this in the roleplay; the course cannot be published until it is fixed`
+      : built;
     return {
       scenarioId: created.scenarioId,
       ...(created.characterId ? { characterId: created.characterId } : {}),
@@ -557,6 +563,9 @@ export class CourseCopilotJobExecutorService {
           supervisorNotes: Boolean(design.settings?.supervisorNotesEnabled),
         },
         checks: created.checks ?? [],
+        ...(created.safetyBlocking?.length
+          ? { safetyBlocking: created.safetyBlocking }
+          : {}),
       },
       ...(context.referenceLabels?.length
         ? { references: context.referenceLabels }

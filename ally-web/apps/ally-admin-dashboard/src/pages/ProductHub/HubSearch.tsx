@@ -3,16 +3,27 @@ import React, { useEffect, useId, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { type HubSearchResult, useSearchHubQuery } from "@api/productHubFrontDoor";
+import { useRoadmapAccess } from "@pages/Roadmap/hooks/useRoadmapAccess";
 
+import { canSeeHubBugs } from "./bugs/bugModel";
 import { searchCopy as c } from "./copy";
 import { hubPath } from "./hubRoutes";
 
 const OPP_CODE = /^\s*OPP-\d+\s*$/i;
 const DEBOUNCE_MS = 250;
 
-/** Where a result opens: built here from its id, never from a path the server sent. */
-const pathOf = (r: HubSearchResult): string =>
-  r.kind === "opportunity" && r.code ? hubPath.opportunity(r.code) : hubPath.idea(r.ideaId);
+/**
+ * Where a result opens: built here from its id, never from a path the server sent. A bug report
+ * opens the Hub's bug page, and only for someone who may open Bugs (anyone else would land on "not
+ * open"), so for them it has no link: null.
+ */
+const pathOf = (r: HubSearchResult, bugsOpen: boolean): string | null => {
+  if (r.bugReportId) return bugsOpen ? hubPath.bugReport(r.bugReportId) : null;
+  return r.kind === "opportunity" && r.code ? hubPath.opportunity(r.code) : hubPath.idea(r.ideaId);
+};
+
+const kindLabel = (r: HubSearchResult): string =>
+  r.bugReportId ? c.bug : r.kind === "opportunity" ? c.opportunity : c.idea;
 
 /**
  * The top-bar search (chunk 10c): ideas and Opportunities the person may see, by title, OPP code
@@ -21,6 +32,8 @@ const pathOf = (r: HubSearchResult): string =>
  */
 export const HubSearch: React.FC = () => {
   const navigate = useNavigate();
+  const { permissions, features } = useRoadmapAccess();
+  const bugsOpen = canSeeHubBugs(permissions, features);
   const listId = useId();
   const [text, setText] = useState("");
   const [query, setQuery] = useState("");
@@ -56,9 +69,18 @@ export const HubSearch: React.FC = () => {
     }
     if (event.key === "Enter") {
       event.preventDefault();
-      if (OPP_CODE.test(text)) return go(hubPath.opportunity(text.trim().toUpperCase()));
+      if (OPP_CODE.test(text)) {
+        const code = text.trim().toUpperCase();
+        // An old Roadmap bug report's code is not an Opportunity: open (or don't) as its row does.
+        const bug = results.find(r => r.bugReportId && r.code?.toUpperCase() === code);
+        if (!bug) return go(hubPath.opportunity(code));
+        const to = pathOf(bug, bugsOpen);
+        if (to) go(to);
+        return;
+      }
       const pick = results[active];
-      if (pick) go(pathOf(pick));
+      const to = pick ? pathOf(pick, bugsOpen) : null;
+      if (to) go(to);
     }
   };
 
@@ -100,30 +122,33 @@ export const HubSearch: React.FC = () => {
           {isError ? (
             <li className="px-3 py-2 text-sm text-typography-700">{c.failed}</li>
           ) : results.length ? (
-            results.map((r, i) => (
-              <li
-                key={`${r.kind}:${r.id}`}
-                id={`${listId}-${i}`}
-                role="option"
-                aria-selected={i === active}
-                onMouseDown={event => {
-                  event.preventDefault();
-                  go(pathOf(r));
-                }}
-                onMouseEnter={() => setActive(i)}
-                className={`flex cursor-pointer items-center gap-2 px-3 py-2 text-sm ${
-                  i === active ? "bg-[#e8e8e8]" : ""
-                }`}
-              >
-                <span className="min-w-0 flex-1 truncate">
-                  {r.code ? `${r.code} ` : ""}
-                  {r.title}
-                </span>
-                <span className="text-xs text-typography-700">
-                  {r.kind === "opportunity" ? c.opportunity : c.idea}
-                </span>
-              </li>
-            ))
+            results.map((r, i) => {
+              const to = pathOf(r, bugsOpen);
+              return (
+                <li
+                  key={`${r.kind}:${r.id}`}
+                  id={`${listId}-${i}`}
+                  role="option"
+                  aria-selected={i === active}
+                  aria-disabled={to ? undefined : true}
+                  title={to ? undefined : c.bugNotOpen}
+                  onMouseDown={event => {
+                    event.preventDefault();
+                    if (to) go(to);
+                  }}
+                  onMouseEnter={() => setActive(i)}
+                  className={`flex items-center gap-2 px-3 py-2 text-sm ${
+                    to ? "cursor-pointer" : "cursor-default text-typography-700"
+                  } ${i === active ? "bg-[#e8e8e8]" : ""}`}
+                >
+                  <span className="min-w-0 flex-1 truncate">
+                    {r.code ? `${r.code} ` : ""}
+                    {r.title}
+                  </span>
+                  <span className="text-xs text-typography-700">{kindLabel(r)}</span>
+                </li>
+              );
+            })
           ) : (
             <li className="px-3 py-2 text-sm text-typography-700">
               {isFetching || query !== text.trim() ? c.searching : c.none}

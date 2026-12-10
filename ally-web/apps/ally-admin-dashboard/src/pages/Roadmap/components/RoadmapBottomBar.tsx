@@ -5,11 +5,13 @@ import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
 
 import { IdeaCaptureLauncher } from "@components/idea-capture/IdeaCapture";
-import { ROUTES, en } from "@constants";
+import { FeatureToggleKey, ROUTES, en } from "@constants";
+import { hasFeature } from "@utils";
 
 import { BottomSheet } from "./BottomSheet";
 import { MoreSheetContent } from "./RoadmapAreaNav";
 import { motionTransition, useReducedMotionPreference } from "../../../motion";
+import { useRoadmapAccess } from "../hooks/useRoadmapAccess";
 import { useRoadmapNeedsYou } from "../hooks/useRoadmapNeedsYou";
 import { useRoadmapRole } from "../RoadmapGate";
 
@@ -40,6 +42,8 @@ export const RoadmapBottomBar: React.FC<RoadmapBottomBarProps> = ({
   const needsYou = useRoadmapNeedsYou();
   const count = forYouCount ?? needsYou.count;
   const [moreOpen, setMoreOpen] = useState(false);
+  // Bugs moved into the Product Hub for its holders (chunk 10l); everyone else keeps the link.
+  const bugsInHub = hasFeature(useRoadmapAccess().features, FeatureToggleKey.PRODUCT_HUB);
   const item = "flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-xs";
   return (
     <motion.nav
@@ -87,16 +91,18 @@ export const RoadmapBottomBar: React.FC<RoadmapBottomBarProps> = ({
         <li className="flex flex-1 items-start justify-center">
           <IdeaCaptureLauncher size="lg" className="-mt-4 bg-white shadow-lg" />
         </li>
-        <li className="flex flex-1">
-          <Link
-            to={ROUTES.ROADMAP_BUGS}
-            className={`${item} text-typography-secondary`}
-            tabIndex={hidden ? -1 : 0}
-          >
-            <Debug size={20} aria-hidden />
-            {copy.bugs}
-          </Link>
-        </li>
+        {!bugsInHub && (
+          <li className="flex flex-1">
+            <Link
+              to={ROUTES.ROADMAP_BUGS}
+              className={`${item} text-typography-secondary`}
+              tabIndex={hidden ? -1 : 0}
+            >
+              <Debug size={20} aria-hidden />
+              {copy.bugs}
+            </Link>
+          </li>
+        )}
         <li className="flex flex-1">
           <button
             type="button"

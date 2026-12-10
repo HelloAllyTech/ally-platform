@@ -146,6 +146,16 @@ export const PrdBody: React.FC<{
                     <span className="font-normal text-typography-700"> · {c.doc.optional}</span>
                   )}
                 </p>
+                {k.settledBy && (
+                  <p
+                    className={`m-0 font-sans text-[13px] ${k.settledBy.by === "plan" ? "text-[#684e00]" : "text-typography-700"}`}
+                    data-testid={`prd-settled-${k.key}`}
+                  >
+                    {k.settledBy.by === "plan"
+                      ? c.doc.evidenceToGather(k.settledBy.plan)
+                      : c.doc.backedBy(k.settledBy.sources)}
+                  </p>
+                )}
                 {shown.length === 0 ? (
                   <p className="m-0 text-typography-700">{c.doc.nothing}</p>
                 ) : (
@@ -263,7 +273,7 @@ export const PrdRow: React.FC<{
         {needed.map(s => (
           <li
             key={s.pieceKey}
-            className="flex items-center gap-3 border-0 border-t border-solid border-border-light px-5 py-2.5"
+            className="flex flex-wrap items-center gap-x-3 gap-y-1 border-0 border-t border-solid border-border-light px-5 py-2.5"
           >
             <Lock locked={s.state === "locked"} size={14} />
             <span className="min-w-0 flex-1 break-words text-[14px] text-typography-900">
@@ -272,6 +282,15 @@ export const PrdRow: React.FC<{
             <span className="whitespace-nowrap text-[13px] text-typography-700">
               {c.prd.row(s.met, s.total, s.state === "locked" ? shortDate(s.lockedAt) : null)}
             </span>
+            {(s.evidenceToGather ?? []).map((plan, i) => (
+              <span
+                key={i}
+                className="basis-full pl-[26px] text-[13px] text-[#684e00]"
+                data-testid="prd-evidence-to-gather"
+              >
+                {c.doc.evidenceToGather(plan)}
+              </span>
+            ))}
           </li>
         ))}
         {addable.map(s => (

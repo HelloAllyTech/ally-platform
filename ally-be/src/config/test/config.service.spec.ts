@@ -56,6 +56,15 @@ describe('AppConfigService', () => {
     });
   });
 
+  describe('courseCopilot.roleplayCritic', () => {
+    it("is on when unset, and off only for 'false'", () => {
+      expect(make({}).courseCopilot.roleplayCritic).toBe(true);
+      expect(
+        make({ ROLEPLAY_PILOT_CRITIC: 'false' }).courseCopilot.roleplayCritic,
+      ).toBe(false);
+    });
+  });
+
   describe('courseCopilot.answerCheck', () => {
     it('is on when unset, and for any value but false', () => {
       expect(make({}).courseCopilot.answerCheck).toBe(true);
@@ -119,17 +128,17 @@ describe('AppConfigService', () => {
   });
 
   describe('openai', () => {
-    it.each(['gpt-image-1', 'dall-e-2', 'dall-e-3'])(
-      'replaces the retired image model %s from a stale env with gpt-image-1.5',
+    it.each(['gpt-image-1', 'gpt-image-1.5', 'dall-e-2', 'dall-e-3'])(
+      'replaces the retired image model %s from a stale env with gpt-image-2',
       (model) => {
         const service = make({ OPENAI_IMAGE_MODEL: model });
-        expect(service.openai.imageModel).toBe('gpt-image-1.5');
+        expect(service.openai.imageModel).toBe('gpt-image-2');
       },
     );
 
     it('returns the default when the env var is not set', () => {
       const service = make({});
-      expect(service.openai.imageModel).toBe('gpt-image-1.5');
+      expect(service.openai.imageModel).toBe('gpt-image-2');
     });
 
     it('returns a different model when the env var is set to it', () => {

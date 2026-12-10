@@ -1,8 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import {
-  STRATEGY_BUDGET,
-  STRATEGY_TASK_IDS,
-} from '../constants/strategy-agent.constants';
+import { STRATEGY_TASK_IDS } from '../constants/strategy-agent.constants';
 import { StrategyModelRole } from '../enum/strategy-agent.enum';
 import { StrategyEvidence } from '../entity/strategy-evidence.entity';
 import {
@@ -79,17 +76,15 @@ export class StrategyResearchService {
     });
   }
 
-  /** Market research on the web; null when no Anthropic key is configured here. */
+  /** Market research on the web (Gemini with Google Search grounding); null when no Gemini key is configured here. */
   async web(
     input: ResearchRunInput & { searches?: number },
   ): Promise<StrategyResearchOutcome | null> {
     const target = this.llm.webResearchTarget(input.choices, input.cheaper);
     if (!target) return null;
     const searches = input.searches ?? 5;
-    // The provider bills each search; reserve the whole allowance up front.
-    if (!input.ledger.charge(searches * STRATEGY_BUDGET.WEB_SEARCH_USD)) {
-      return { evidence: [], answers: [], status: 'budget', activity: [] };
-    }
+    // The grounded search reserves its fee with its tokens and is charged only when it succeeds
+    // (StrategyLlmService.research): a failed search costs the run nothing.
     const system = await this.llm.loadPrompt('strategy_agent_web_researcher');
     return this.loop({
       ...input,

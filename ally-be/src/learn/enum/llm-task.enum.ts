@@ -443,6 +443,14 @@ export enum LlmTask {
   COURSE_COPILOT_ROLEPLAY_BRIEF = 'course_copilot_roleplay_brief',
   COURSE_COPILOT_ROLEPLAY_FIT_CHECK = 'course_copilot_roleplay_fit_check',
   AGENT_BUILDER_REVISE_PLAN = 'agent_builder_revise_plan',
+  /** Roleplay Pilot phase 3: the reviewers of a built roleplay, and the plan's critic. */
+  AGENT_BUILDER_CONSISTENCY_REVIEW = 'agent_builder_consistency_review',
+  /** A generated field still over its length limit, tightened (fast tier: no reasoning). */
+  AGENT_BUILDER_CONDENSE = 'agent_builder_condense',
+  AGENT_BUILDER_SAFETY_REVIEW = 'agent_builder_safety_review',
+  COURSE_COPILOT_ROLEPLAY_PLAN_CRITIC = 'course_copilot_roleplay_plan_critic',
+  /** Scoring v2: one judgement of a whole ended roleplay against its rubric (shadow mode). */
+  ROLEPLAY_SCORING_SESSION_JUDGE = 'roleplay_scoring_session_judge',
   COURSE_COPILOT_IMAGE_PROMPT = 'course_copilot_image_prompt',
   COURSE_COPILOT_IMAGE = 'course_copilot_image',
   // The one Course Copilot call made outside a session: an admin's click on the
