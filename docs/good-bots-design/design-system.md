@@ -16,7 +16,7 @@ This page is about *where they live* and *how nobody drifts from them*.
 
 | Layer | Where | What it holds |
 |---|---|---|
-| **Tokens** | `ally-web/apps/ally-admin-dashboard/src/components/v2/core/tokens.css` | `--ally-*` variables: colour, radius, shadow, font. The look is `.ally-v2.ally-gb` (ivory, clay, Newsreader). `.brand-surface` maps the same names onto an owner's brand for the visitor bot page. (`.ally-v2` alone is Carbon, for Ally staff admin; not part of this system. The Carbon values are also set on `:root`, so a v2 component renders correctly on any screen, including the shared copilot chat that staff screens use.) |
+| **Tokens** | `ally-web/apps/ally-admin-dashboard/src/components/v2/core/tokens.css` | `--ally-*` variables: colour, radius, shadow, font. The look is `.ally-v2.ally-gb` (ivory, clay, Newsreader). `.brand-surface` maps the same names onto an owner's brand for the visitor bot page; `data-look="good-bots"` on it gives the Good Bots palette and type, which is how the Design system tab shows the visitor page. (`.ally-v2` alone is Carbon, for Ally staff admin; not part of this system. The Carbon values are also set on `:root`, so a v2 component renders correctly on any screen, including the shared copilot chat that staff screens use.) |
 | **Core classes** | `components/v2/core/core.css` | `.ally-display`, `.ally-body`, `.ally-input`, `.ally-card`, `.ally-btn` and friends, written only in tokens. |
 | **Components** | `components/v2/` (`@components/v2`) | `Button`, `Input`, `Textarea`, `Select`, `DatePicker`, `TimePicker`, `Chip`, `Switch`, `ChoiceRows` (radios), `HelpTip`, `Loading`, `Notice`, `StatusPill`, cards… |
 

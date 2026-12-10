@@ -157,6 +157,30 @@
   -webkit-font-smoothing: antialiased;
 }
 
+/*
+ * The Good Bots look worn by a visitor surface: `data-look="good-bots"`. The Design system tab draws
+ * the visitor page this way so it matches every other Good Bots screen. Same palette and type as
+ * `.ally-gb`, mapped onto the brand variables the visitor styles read. A real bot page does not set
+ * it: it wears its owner's brand.
+ */
+.brand-surface[data-look="good-bots"] {
+  --brand-accent: #a5522f;
+  --brand-on-accent: #ffffff;
+  --brand-bg: #faf9f5;
+  --brand-surface: #ffffff;
+  --brand-ink: #141413;
+  --brand-muted: #5f5e57;
+  --brand-line: #e3dacc;
+  --ally-font-display: "Newsreader", Georgia, serif;
+  --ally-font-ui: "Newsreader", Georgia, serif;
+  --ally-font-label: "Newsreader", Georgia, serif;
+  --ally-radius-xs: 0;
+  --ally-radius-sm: 0;
+  --ally-radius-md: 0;
+  --ally-radius-lg: 0;
+  --ally-radius-xl: 0;
+}
+
 .brand-surface[data-heading="modern"] {
   --brand-heading: var(--ally-font-ui);
 }

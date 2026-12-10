@@ -165,9 +165,9 @@ const ReadingLineSample: React.FC = () => (
   />
 );
 
-// ── Visitor page: drawn on the owner's brand, not the Good Bots look ────────────────────────
+// ── Visitor page: shown in the Good Bots look; a real bot page wears its owner's brand ───────
 const Visitor: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <div className="brand-surface ds-visitor">
+  <div className="brand-surface ds-visitor" data-look="good-bots">
     <FocusHeadings.Provider value={false}>{children}</FocusHeadings.Provider>
   </div>
 );
@@ -369,7 +369,7 @@ export const SHARED_COMPONENTS: ComponentEntry[] = [
     "PrimaryButton",
     "Visitor page",
     "botPage/components/parts.tsx",
-    "The visitor page's main button, on the owner's brand colour.",
+    "The visitor page's main button, in the page's brand colour (clay here).",
     VisitorButtonsSample,
   ),
   X(

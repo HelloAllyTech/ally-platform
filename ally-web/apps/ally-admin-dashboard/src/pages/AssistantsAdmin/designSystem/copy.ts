@@ -21,7 +21,7 @@ export const DESIGN_SYSTEM_COPY = {
     "Home blocks": "Defined in the builder home and reused across its sections.",
     "Lists, panels & help": "Rows, sheets, menus and help marks the builder screens share.",
     "Visitor page":
-      "The bot page a visitor sees. Drawn on the owner's brand colours, not the Good Bots look.",
+      "The bot page a visitor sees, shown here in the Good Bots look. A real bot page wears its owner's brand colours instead.",
     "Screen parts":
       "One job each, used by two or more Good Bots files. Listed so nothing on a screen is missing from this tab. Most need the store or the server, so they show where to find them instead of a sample.",
   },
