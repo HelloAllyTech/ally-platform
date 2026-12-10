@@ -38,6 +38,15 @@ import {
 
 const S = en.assistantCopilot;
 
+/** The owner-text check's own words when it refused an approved change, or couldn't run. */
+const checkRefusalOf = (error: unknown): string | null => {
+  const data = (error as { data?: { errorCode?: string; message?: string } } | null)?.data;
+  return data?.message &&
+    (data.errorCode === "safety_conflict" || data.errorCode === "check_unavailable")
+    ? data.message
+    : null;
+};
+
 export interface AssistantCopilotPanelProps {
   chatbotId: string;
   /** Where the person is (C2), sent with each message. */
@@ -466,8 +475,9 @@ const AssistantCopilotThreadView: React.FC<
           setAnnouncement({ key: card.id, text: S.announce.changed(result.change.summary) });
           onConfigChanged?.();
         }
-      } catch {
-        setNotice(S.confirm.failed);
+      } catch (error) {
+        // Good Bots phase 2: the owner-text check refused it, or couldn't run; the card stays open.
+        setNotice(checkRefusalOf(error) ?? S.confirm.failed);
       }
     },
     [answerConfirmation, chatbotId, dispatch, onConfigChanged],

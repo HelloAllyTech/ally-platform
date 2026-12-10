@@ -111,6 +111,12 @@ export const OPT_IN_SWITCHES = {
    * a sample of bots show it refuses only what Apply would.
    */
   goLiveOwnerTextCheck: 'ASSISTANT_GO_LIVE_OWNER_TEXT_CHECK_ENABLED',
+  /**
+   * Good Bots phase 2: approving a copilot card that changes owner text (instructions, tone, rules,
+   * notes …) runs Apply's owner-text check first, failing closed (`ConfigRegistryService`). Off
+   * until check-ups on a sample of bots show it refuses only what Apply would.
+   */
+  copilotOwnerTextCheck: 'ASSISTANT_COPILOT_OWNER_TEXT_CHECK_ENABLED',
 } as const;
 
 export function optInSwitchOn(

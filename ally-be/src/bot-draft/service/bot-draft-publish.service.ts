@@ -21,7 +21,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { OPT_IN_SWITCHES, optInSwitchOn } from '../../chatbot/safety/switches';
 import {
-  OWNER_TEXT_FIELDS,
+  JUDGED_OWNER_TEXT_FIELDS,
   SAFETY_APPLY_CHECK,
   type SafetyApplyCheck,
 } from '../working-copy/safety-apply-check';
@@ -155,7 +155,7 @@ export class BotDraftPublishService {
     if (!first) return;
     const values = workingValues(config);
     const changes = Object.entries(values)
-      .filter(([field]) => OWNER_TEXT_FIELDS.has(field))
+      .filter(([field]) => JUDGED_OWNER_TEXT_FIELDS.has(field))
       .filter(([, value]) =>
         Array.isArray(value) ? value.length > 0 : Boolean(value),
       )
