@@ -23,7 +23,14 @@ export const TemplateAdd: React.FC<{
   const [error, setError] = useState<string | null>(null);
 
   if (result) {
-    return <TemplateResult result={result} onRunCheckup={onRunCheckup} onDone={onClose} />;
+    return (
+      <TemplateResult
+        result={result}
+        chatbotId={bot.id}
+        onRunCheckup={onRunCheckup}
+        onDone={onClose}
+      />
+    );
   }
   return (
     <div className="ally-card" data-testid="template-add">
