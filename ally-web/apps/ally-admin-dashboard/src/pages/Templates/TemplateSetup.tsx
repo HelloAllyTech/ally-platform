@@ -10,7 +10,7 @@ import type {
 
 import { TEMPLATE_COPY as C, fillIn } from "./copy";
 import { AboutTemplateButton } from "./TemplateAbout";
-import { BUSINESS_TONES, Motif, TONES, hasMotif } from "../Login/Motifs";
+import { Motif, TONES, hasMotif } from "../Login/Motifs";
 import { useReportStage } from "../Onboarding/create/CreateProgress";
 
 import "./templates.css";
@@ -162,12 +162,11 @@ export const TemplateSetup: React.FC<{
 };
 
 const Card: React.FC<{ card: TemplateCard; onChoose: () => void }> = ({ card, onChoose }) => {
-  // Organisation templates name their motif in `icon`; business ones carry an emoji there,
-  // so their motif is keyed by template id.
-  // MD1: the care-team assistant (its own group) names a motif in `icon` too.
-  const artKey = card.group === "businesses" ? card.id : card.icon;
+  // A template names its motif in `icon` (MD1: the care-team assistant too); one that carries an
+  // emoji there, as a staff-made template may, shows the emoji.
+  const artKey = card.icon;
   const drawn = hasMotif(artKey);
-  const tone = TONES[artKey] ?? BUSINESS_TONES[artKey];
+  const tone = TONES[artKey];
   const lists = card.lists.map(l => l.name).join(", ");
   return (
     <button

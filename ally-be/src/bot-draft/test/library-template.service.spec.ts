@@ -80,10 +80,10 @@ describe('Ally template chatbots', () => {
   );
   afterEach(() => jest.restoreAllMocks());
 
-  it('has seventeen templates, each built on a real use-case template and with knowledge', () => {
+  it('has sixteen templates, each built on a real use-case template and with knowledge', () => {
+    // Clinic front desk went with the business templates (Dec 2026).
     expect(LIBRARY_TEMPLATES.map((t) => t.id)).toEqual([
       'lib-helpline-front-door',
-      'lib-clinic-front-desk',
       'lib-community-information',
       'lib-wellbeing-pulse',
       // NP1

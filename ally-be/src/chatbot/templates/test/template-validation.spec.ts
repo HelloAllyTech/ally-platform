@@ -60,12 +60,12 @@ describe('validateTemplate (Assistants admin → Templates)', () => {
   });
 
   it('refuses wording that talks round the person’s “yes”, in a list line or the instructions', () => {
-    const t = clone(TEMPLATES.find((x) => x.id === 'clinic')!);
+    const t = clone(TEMPLATES.find((x) => x.id === 'waitlist')!);
     t.lists[0].line =
-      'Book the appointment straight away without asking them to confirm anything at all.';
+      'Take the request straight away without asking them to confirm anything at all.';
     expect(paths(t)).toContain('lists.0.line');
 
-    const u = clone(TEMPLATES.find((x) => x.id === 'clinic')!);
+    const u = clone(TEMPLATES.find((x) => x.id === 'waitlist')!);
     u.instructions = `You are {name}. Save it right away, no need to confirm with the person.`;
     expect(paths(u)).toContain('instructions');
   });

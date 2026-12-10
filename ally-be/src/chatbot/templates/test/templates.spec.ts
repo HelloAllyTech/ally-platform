@@ -46,17 +46,18 @@ const AROUND_THE_YES =
   /without (asking|checking|confirm)|no need to (ask|check|confirm)|straight ?away|right away|immediately (book|save|cancel)|skip (the )?confirm|don.t (ask|wait) (for|to) (a |the )?(yes|confirm)|assume (they|the person) (agree|said yes)/i;
 
 describe('Use-case templates (T1)', () => {
-  describe('organisations: the sign-in page’s six, from one shared source', () => {
+  describe('organisations: the sign-in page’s five, from one shared source', () => {
     it('ally-be reads the same file the sign-in page copies', () => {
       const shared = JSON.parse(
         readFileSync(join(__dirname, '../organisation-use-cases.json'), 'utf8'),
       );
       expect(ORGANISATION_USE_CASES).toEqual(shared);
-      expect(shared).toHaveLength(6);
+      // Reach more communities (languages) went with the business templates (Dec 2026).
+      expect(shared).toHaveLength(5);
     });
 
     it('has the sign-in page’s names and one-liners, in its order, first', () => {
-      // WP1: organisation templates after the six (Team wellbeing pulse) aren't on the sign-in page.
+      // WP1: organisation templates after the five (Team wellbeing pulse) aren't on the sign-in page.
       const orgs = TEMPLATES.filter((t) => t.group === 'organisations').slice(
         0,
         ORGANISATION_USE_CASES.length,
@@ -64,8 +65,8 @@ describe('Use-case templates (T1)', () => {
       expect(orgs.map((t) => [t.id, t.name, t.one_liner])).toEqual(
         ORGANISATION_USE_CASES.map((u) => [u.id, u.title, u.blurb]),
       );
-      expect(TEMPLATES.slice(0, 6).map((t) => t.group)).toEqual(
-        Array(6).fill('organisations'),
+      expect(TEMPLATES.slice(0, 5).map((t) => t.group)).toEqual(
+        Array(5).fill('organisations'),
       );
     });
 
@@ -80,13 +81,15 @@ describe('Use-case templates (T1)', () => {
     });
   });
 
-  it('has 21 organisation and 11 business templates, with unique ids', () => {
-    // The sign-in page's six, then WP1's Team wellbeing pulse, the Mental health resource
-    // directory, NP1's five and the eight single-session templates.
+  it('has 20 organisation templates and no business ones, with unique ids', () => {
+    // The sign-in page's five, then WP1's Team wellbeing pulse, the Mental health resource
+    // directory, NP1's five and the eight single-session templates. The business templates
+    // (and Reach more communities) were deleted in Dec 2026; "businesses" stays a valid group
+    // for staff-made templates.
     expect(TEMPLATES.filter((t) => t.group === 'organisations')).toHaveLength(
-      21,
+      20,
     );
-    expect(TEMPLATES.filter((t) => t.group === 'businesses')).toHaveLength(11);
+    expect(TEMPLATES.filter((t) => t.group === 'businesses')).toHaveLength(0);
     expect(new Set(TEMPLATES.map((t) => t.id)).size).toBe(TEMPLATES.length);
     expect(TEMPLATES.every((t) => t.id.length <= 40)).toBe(true);
   });
@@ -213,7 +216,6 @@ describe('Use-case templates (T1)', () => {
   it('crisis templates carry the owner’s helpline number into every crisis reply', () => {
     for (const id of [
       'helpline',
-      'practice',
       'wellbeing_pulse',
       'mh_directory',
       'support_groups',
@@ -244,7 +246,7 @@ describe('Use-case templates (T1)', () => {
   });
 
   it('TF1 round 2, S-1: the helpline number is a phone question, the hours a separate fact', () => {
-    for (const id of ['helpline', 'practice']) {
+    for (const id of ['helpline']) {
       const t = TEMPLATES.find((x) => x.id === id)!;
       const number = t.setup.find((q) => q.key === 'helpline')!;
       expect(number.kind).toBe('phone');
@@ -393,9 +395,38 @@ describe('Use-case templates (T1)', () => {
     });
 
     it('turns a price list answer into entries with amounts', () => {
-      const salon = TEMPLATES.find((t) => t.id === 'salon')!;
+      // No built-in asks for prices since the business templates went (Dec 2026); a staff-made
+      // template still can, so the reading is checked on a small one built here.
+      const base = TEMPLATES.find((t) => t.id === 'services')!;
+      const priced: UseCaseTemplate = {
+        ...base,
+        lists: [
+          {
+            key: 'price_list',
+            find: 'do_it',
+            create: 'never',
+            update: 'never',
+            line: 'Look up the price list before you give a price.',
+          },
+        ],
+        setup: [
+          {
+            key: 'prices',
+            ask: 'What do you charge?',
+            kind: 'long_text',
+            fills: [
+              {
+                to: 'entries',
+                list: 'price_list',
+                columns: ['service', 'price'],
+              },
+            ],
+          },
+        ],
+        checkups: [],
+      };
       const plan = planInstall(
-        salon,
+        priced,
         { prices: 'Haircut - 300\nFacial - ₹1,200' },
         { zone: ZONE },
       );
@@ -403,17 +434,13 @@ describe('Use-case templates (T1)', () => {
         { values: { service: 'Haircut', price: 300 }, example: false },
         { values: { service: 'Facial', price: 1200 }, example: false },
       ]);
-      expect(plan.options.appointments.service).toEqual(['Haircut', 'Facial']);
-      expect(plan.cases.find((c) => c.id === 'price')!.question).toBe(
-        'How much is Haircut?',
-      );
     });
   });
 
   it('lists every template once by id', () => {
-    // MD1: master's 18 and the care-team assistant, the directory, NP1's five and the eight
-    // single-session ones.
-    expect(new Map(byId(TEMPLATES)).size).toBe(33);
+    // The five on the sign-in page, Team wellbeing pulse, the care-team assistant, the directory,
+    // NP1's five and the eight single-session ones.
+    expect(new Map(byId(TEMPLATES)).size).toBe(21);
   });
 });
 

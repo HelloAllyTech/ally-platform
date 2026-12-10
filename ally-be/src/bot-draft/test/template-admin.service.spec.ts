@@ -60,7 +60,7 @@ function build() {
   const dataSource = {
     transaction: async <T>(fn: (m: typeof manager) => Promise<T>) =>
       fn(manager),
-    query: async () => [{ template_id: 'clinic', n: 3 }],
+    query: async () => [{ template_id: 'waitlist', n: 3 }],
   };
   const registry = new TemplateRegistryService(repo as never);
   const admin = new TemplateAdminService(
@@ -73,20 +73,20 @@ function build() {
 
 const builtIn = (id: string) => TEMPLATES.find((t) => t.id === id)!;
 
-/** A valid new template: the clinic one under its own key and name. */
+/** A valid new template: the waitlist one under its own key and name. */
 const valid = (key: string): UseCaseTemplate => ({
-  ...structuredClone(builtIn('clinic')),
+  ...structuredClone(builtIn('waitlist')),
   id: key,
   name: 'Dental clinic',
 });
 
 describe('TemplateAdminService', () => {
-  it('lists the 17 built-ins with their install counts, then staff-made ones', async () => {
+  it('lists the built-ins with their install counts, then staff-made ones', async () => {
     const { admin } = build();
     await admin.createDraft({ key: 'dental', name: 'Dental' });
     const { templates } = await admin.list();
     expect(templates).toHaveLength(builtInTemplates().length + 1);
-    const clinic = templates.find((t) => t.key === 'clinic')!;
+    const clinic = templates.find((t) => t.key === 'waitlist')!;
     expect(clinic).toMatchObject({
       origin: 'built_in',
       state: 'built_in',
@@ -113,12 +113,12 @@ describe('TemplateAdminService', () => {
 
   it('refuses a second open draft, and a blank draft over a built-in key', async () => {
     const { admin } = build();
-    await admin.createDraft({ key: 'clinic', from: { key: 'clinic' } });
+    await admin.createDraft({ key: 'waitlist', from: { key: 'waitlist' } });
     await expect(
-      admin.createDraft({ key: 'clinic', from: { key: 'clinic' } }),
+      admin.createDraft({ key: 'waitlist', from: { key: 'waitlist' } }),
     ).rejects.toMatchObject({ response: { errorCode: 'draft_exists' } });
     await expect(
-      admin.createDraft({ key: 'clinic', name: 'Mine' }),
+      admin.createDraft({ key: 'waitlist', name: 'Mine' }),
     ).rejects.toMatchObject({ response: { errorCode: 'template_key_taken' } });
   });
 
@@ -130,28 +130,28 @@ describe('TemplateAdminService', () => {
       response: { errorCode: 'template_key_invalid' },
     });
     await expect(
-      admin.createDraft({ key: 'salon', from: { key: 'clinic' } }),
+      admin.createDraft({ key: 'carers', from: { key: 'waitlist' } }),
     ).rejects.toMatchObject({ response: { errorCode: 'template_key_taken' } });
   });
 
   it('editing a built-in starts from its code and, once published, overrides it', async () => {
     const { admin, registry } = build();
     const draft = await admin.createDraft({
-      key: 'clinic',
-      from: { key: 'clinic' },
+      key: 'waitlist',
+      from: { key: 'waitlist' },
     });
-    expect(draft.manifest.name).toBe(builtIn('clinic').name);
+    expect(draft.manifest.name).toBe(builtIn('waitlist').name);
     expect(draft.issues.filter((i) => i.severity === 'error')).toEqual([]);
 
     const edited = {
       ...draft.manifest,
       one_liner: 'Books visits at our two clinics.',
     };
-    await admin.saveDraft('clinic', edited, 'New one-liner');
-    const published = await admin.publish('clinic');
+    await admin.saveDraft('waitlist', edited, 'New one-liner');
+    const published = await admin.publish('waitlist');
     expect(published).toMatchObject({ version: 1, status: 'published' });
 
-    const live = (await registry.byId('clinic'))!;
+    const live = (await registry.byId('waitlist'))!;
     expect(live).toMatchObject({
       source: 'managed',
       version: 1,
@@ -159,33 +159,33 @@ describe('TemplateAdminService', () => {
     });
     expect(live.template.one_liner).toBe('Books visits at our two clinics.');
     // Same position as the built-in, not appended.
-    expect((await registry.all()).findIndex((t) => t.id === 'clinic')).toBe(
-      builtInTemplates().findIndex((t) => t.id === 'clinic'),
+    expect((await registry.all()).findIndex((t) => t.id === 'waitlist')).toBe(
+      builtInTemplates().findIndex((t) => t.id === 'waitlist'),
     );
   });
 
   it('publishing a second version retires the first; only one is live', async () => {
     const { admin, repo, registry } = build();
-    await admin.createDraft({ key: 'clinic', from: { key: 'clinic' } });
-    await admin.publish('clinic');
-    await admin.createDraft({ key: 'clinic', from: { key: 'clinic' } });
-    await admin.publish('clinic');
+    await admin.createDraft({ key: 'waitlist', from: { key: 'waitlist' } });
+    await admin.publish('waitlist');
+    await admin.createDraft({ key: 'waitlist', from: { key: 'waitlist' } });
+    await admin.publish('waitlist');
     const states = repo.rows
-      .filter((r) => r.templateKey === 'clinic')
+      .filter((r) => r.templateKey === 'waitlist')
       .sort((a, b) => a.version - b.version)
       .map((r) => r.status);
     expect(states).toEqual(['retired', 'published']);
-    expect((await registry.byId('clinic'))!.version).toBe(2);
+    expect((await registry.byId('waitlist'))!.version).toBe(2);
   });
 
   it('unpublishing a built-in’s override brings the code version back', async () => {
     const { admin, registry } = build();
-    await admin.createDraft({ key: 'clinic', from: { key: 'clinic' } });
-    await admin.publish('clinic');
-    await admin.unpublish('clinic');
-    const back = (await registry.byId('clinic'))!;
+    await admin.createDraft({ key: 'waitlist', from: { key: 'waitlist' } });
+    await admin.publish('waitlist');
+    await admin.unpublish('waitlist');
+    const back = (await registry.byId('waitlist'))!;
     expect(back).toMatchObject({ source: 'code', version: null });
-    await expect(admin.unpublish('clinic')).rejects.toMatchObject({
+    await expect(admin.unpublish('waitlist')).rejects.toMatchObject({
       response: { errorCode: 'not_published' },
     });
   });
@@ -195,7 +195,7 @@ describe('TemplateAdminService', () => {
     const draft = await admin.createDraft({
       key: 'dental_clinic',
       name: 'Dental clinic',
-      from: { key: 'clinic' },
+      from: { key: 'waitlist' },
     });
     expect(draft.manifest).toMatchObject({
       id: 'dental_clinic',
@@ -217,7 +217,7 @@ describe('TemplateAdminService', () => {
     await admin.createDraft({
       key: 'dental_clinic',
       name: 'Dental clinic',
-      from: { key: 'clinic' },
+      from: { key: 'waitlist' },
     });
     await admin.publish('dental_clinic');
     await admin.unpublish('dental_clinic');
@@ -338,23 +338,23 @@ describe('TemplateAdminService', () => {
 
   it('restores an older version into a new draft, and keeps history', async () => {
     const { admin } = build();
-    await admin.createDraft({ key: 'clinic', from: { key: 'clinic' } });
-    await admin.saveDraft('clinic', {
-      ...builtIn('clinic'),
+    await admin.createDraft({ key: 'waitlist', from: { key: 'waitlist' } });
+    await admin.saveDraft('waitlist', {
+      ...builtIn('waitlist'),
       name: 'Clinic v1',
     });
-    await admin.publish('clinic');
-    await admin.createDraft({ key: 'clinic', from: { key: 'clinic' } });
-    await admin.saveDraft('clinic', {
-      ...builtIn('clinic'),
+    await admin.publish('waitlist');
+    await admin.createDraft({ key: 'waitlist', from: { key: 'waitlist' } });
+    await admin.saveDraft('waitlist', {
+      ...builtIn('waitlist'),
       name: 'Clinic v2',
     });
-    await admin.publish('clinic');
+    await admin.publish('waitlist');
 
-    const restored = await admin.restore('clinic', 1);
+    const restored = await admin.restore('waitlist', 1);
     expect(restored).toMatchObject({ version: 3, status: 'draft' });
     expect(restored.manifest.name).toBe('Clinic v1');
-    const detail = await admin.get('clinic');
+    const detail = await admin.get('waitlist');
     expect(detail.versions.map((v) => `${v.version}:${v.status}`)).toEqual([
       '3:draft',
       '2:published',
@@ -364,11 +364,11 @@ describe('TemplateAdminService', () => {
 
   it('discarding a draft removes only the draft', async () => {
     const { admin } = build();
-    await admin.createDraft({ key: 'clinic', from: { key: 'clinic' } });
-    await admin.publish('clinic');
-    await admin.createDraft({ key: 'clinic', from: { key: 'clinic' } });
-    await admin.discardDraft('clinic');
-    const detail = await admin.get('clinic');
+    await admin.createDraft({ key: 'waitlist', from: { key: 'waitlist' } });
+    await admin.publish('waitlist');
+    await admin.createDraft({ key: 'waitlist', from: { key: 'waitlist' } });
+    await admin.discardDraft('waitlist');
+    const detail = await admin.get('waitlist');
     expect(detail.draft).toBeNull();
     expect(detail.live?.version).toBe(1);
   });
@@ -409,9 +409,12 @@ describe('TemplateAdminService', () => {
 
 describe('mergeTemplates', () => {
   it('replaces a built-in in place and appends new keys oldest first', () => {
-    const a = { ...structuredClone(builtIn('clinic')), name: 'Clinic edited' };
-    const x = { ...structuredClone(builtIn('salon')), id: 'x_new' };
-    const y = { ...structuredClone(builtIn('salon')), id: 'y_new' };
+    const a = {
+      ...structuredClone(builtIn('waitlist')),
+      name: 'Clinic edited',
+    };
+    const x = { ...structuredClone(builtIn('carers')), id: 'x_new' };
+    const y = { ...structuredClone(builtIn('carers')), id: 'y_new' };
     const merged = mergeTemplates(TEMPLATES, [
       { manifest: y, version: 1, publishedAt: new Date('2026-11-02') },
       { manifest: a, version: 4, publishedAt: new Date('2026-11-03') },
@@ -422,13 +425,13 @@ describe('mergeTemplates', () => {
       'x_new',
       'y_new',
     ]);
-    const clinic = merged.find((m) => m.template.id === 'clinic')!;
+    const clinic = merged.find((m) => m.template.id === 'waitlist')!;
     expect(clinic).toMatchObject({
       source: 'managed',
       version: 4,
       overrides: true,
     });
-    expect(merged.find((m) => m.template.id === 'salon')!.source).toBe('code');
+    expect(merged.find((m) => m.template.id === 'carers')!.source).toBe('code');
   });
 });
 
@@ -448,13 +451,13 @@ describe('TemplateRegistryService', () => {
 
   it('skips a published version that no longer passes the checks', async () => {
     const broken = {
-      ...structuredClone(builtIn('clinic')),
+      ...structuredClone(builtIn('waitlist')),
       instructions: 'no placeholder here at all, sorry',
     };
     const registry = new TemplateRegistryService({
       find: async () => [
         {
-          templateKey: 'clinic',
+          templateKey: 'waitlist',
           version: 2,
           manifest: broken,
           publishedAt: new Date(),
@@ -462,7 +465,7 @@ describe('TemplateRegistryService', () => {
         },
       ],
     } as never);
-    expect((await registry.byId('clinic'))!.source).toBe('code');
+    expect((await registry.byId('waitlist'))!.source).toBe('code');
   });
 
   it('caches for a moment so a catalogue request does not hit the table every time', async () => {

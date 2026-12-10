@@ -35,7 +35,7 @@ const card = (id: string, group: "organisations" | "businesses", extra = {}) => 
 });
 
 const CATALOGUE: TemplateCatalogue = {
-  suggested: "clinic",
+  suggested: "dental",
   groups: [
     {
       id: "organisations",
@@ -45,7 +45,8 @@ const CATALOGUE: TemplateCatalogue = {
     {
       id: "businesses",
       name: "For businesses",
-      templates: [card("clinic", "businesses", { suggested: true, pack: "Medical safety" })],
+      // A staff-made one: the built-in business templates were deleted in Dec 2026.
+      templates: [card("dental", "businesses", { suggested: true, pack: "Medical safety" })],
     },
   ],
 };
@@ -58,14 +59,14 @@ describe("TemplateSetup", () => {
       "For organisations",
       "For businesses",
     ]);
-    const clinic = screen.getByTestId("template-card-clinic");
-    expect(within(clinic).getByText("Suggested for you")).toBeTruthy();
-    expect(within(clinic).getByText("Safety: Medical safety")).toBeTruthy();
-    expect(within(clinic).getByText("Sets up: Callback requests")).toBeTruthy();
-    expect(within(clinic).getByText("Asks you 3 questions")).toBeTruthy();
+    const dental = screen.getByTestId("template-card-dental");
+    expect(within(dental).getByText("Suggested for you")).toBeTruthy();
+    expect(within(dental).getByText("Safety: Medical safety")).toBeTruthy();
+    expect(within(dental).getByText("Sets up: Callback requests")).toBeTruthy();
+    expect(within(dental).getByText("Asks you 3 questions")).toBeTruthy();
   });
 
-  it("draws a motif for a business template it knows, and falls back to the emoji otherwise", () => {
+  it("draws the motif a template names, and falls back to its emoji otherwise", () => {
     const catalogue: TemplateCatalogue = {
       ...CATALOGUE,
       groups: [
@@ -73,14 +74,13 @@ describe("TemplateSetup", () => {
         {
           id: "businesses",
           name: "For businesses",
-          templates: [card("clinic", "businesses"), card("brand_new", "businesses")],
+          templates: [card("brand_new", "businesses")],
         },
       ],
     };
     render(<TemplateSetup catalogue={catalogue} onSubmit={vi.fn()} />);
-    const clinic = screen.getByTestId("template-card-clinic");
-    expect(clinic.querySelector("svg.ally-templates__motif")).toBeTruthy();
-    expect(within(clinic).queryByText("🩺")).toBeNull();
+    const helpline = screen.getByTestId("template-card-helpline");
+    expect(helpline.querySelector("svg.ally-templates__motif")).toBeTruthy();
     const unknown = screen.getByTestId("template-card-brand_new");
     expect(unknown.querySelector("svg")).toBeNull();
     expect(within(unknown).getByText("🩺")).toBeTruthy();
@@ -173,8 +173,8 @@ describe("TemplateSetup", () => {
 
 describe("TemplateResult", () => {
   const result = (pack: TemplateInstallResult["pack"]): TemplateInstallResult => ({
-    template: { id: "clinic", name: "Clinic or doctor" },
-    added: ["Slots", "Appointments"],
+    template: { id: "supporters", name: "Donors and volunteers" },
+    added: ["Ways to give", "Volunteer shifts"],
     skipped: ["Callback requests"],
     pack,
     checkups: 7,
@@ -190,7 +190,7 @@ describe("TemplateResult", () => {
         onRunCheckup={vi.fn()}
       />,
     );
-    expect(screen.getByText("Added: Slots, Appointments.")).toBeTruthy();
+    expect(screen.getByText("Added: Ways to give, Volunteer shifts.")).toBeTruthy();
     expect(
       screen.getByText("You already have Callback requests, so we left it as it is."),
     ).toBeTruthy();
