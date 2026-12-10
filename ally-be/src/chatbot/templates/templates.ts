@@ -98,6 +98,57 @@ export interface StarterCase {
   session_step?: string;
 }
 
+/**
+ * How strong the evidence behind a template is, for the format it runs in (one bot conversation):
+ * - `tested_as_is`: trials of this kind of digital, single-conversation format.
+ * - `tested_other_format`: the approach was tested, but led by people or over several weeks.
+ * - `guidance`: expert or official guidance (WHO, a ministry, a professional body), not a trial.
+ * - `practice`: what organisations already do; no research on outcomes.
+ */
+export const TEMPLATE_EVIDENCE = [
+  'tested_as_is',
+  'tested_other_format',
+  'guidance',
+  'practice',
+] as const;
+export type TemplateEvidence = (typeof TEMPLATE_EVIDENCE)[number];
+
+export interface TemplateSource {
+  title: string;
+  /** https only. */
+  url: string;
+}
+
+/**
+ * "About this template": the note a builder reads before choosing a template and while setting it
+ * up. Plain words for non-technical builders; it never reaches the people who chat with the bot.
+ */
+export interface TemplateAbout {
+  /** What it is and what one conversation gives a person. */
+  what: string;
+  /** Who sets it up, and who chats with it. */
+  who: string;
+  /** How a conversation goes, in a few short lines. */
+  how: string;
+  /** The science: the approach, where it comes from, what research found, and what isn't known. */
+  science: string;
+  evidence: TemplateEvidence;
+  sources: TemplateSource[];
+  /** What it must never do, and what it can't do. */
+  limits: string;
+  /** What the organisation must do before it goes live. */
+  before_live: string;
+}
+
+/**
+ * A starter document a template installs as the bot's own: the organisation fills the bracketed
+ * gaps and the bot answers from it. Never a helpline number of any country.
+ */
+export interface TemplateDocument {
+  title: string;
+  text: string;
+}
+
 export interface UseCaseTemplate {
   id: string;
   /**
@@ -132,6 +183,10 @@ export interface UseCaseTemplate {
   session?: SessionScript;
   /** Setup's industries this template is suggested for, first. */
   suggested_for: string[];
+  /** "About this template", for builders. Staff-made templates carry one; built-ins may not. */
+  about?: TemplateAbout;
+  /** Starter documents installed as the bot's own, at most three. */
+  documents?: TemplateDocument[];
 }
 
 const useCase = (id: string) => {
