@@ -191,6 +191,10 @@ export type ChatbotSettingsOverride = Partial<
   successMeasure?: import('../../bot-draft/scorecard/success-measure').SuccessMeasure;
   /** Good Bots phase 5: how its replies read. Unset parts leave replies as they are. */
   replyStyle?: import('../reply-style/reply-style').ReplyStyle | null;
+  /** Good Bots phase 5: normal, scripted only or safety only (`run-mode/run-mode.ts`). */
+  runMode?: import('../run-mode/run-mode').RunMode;
+  /** Good Bots phase 5: a mode Ally forced; staff only, kept by every settings save. */
+  runModeForced?: import('../run-mode/run-mode').RunModeForced | null;
 };
 
 export interface ChatbotSettingsView {

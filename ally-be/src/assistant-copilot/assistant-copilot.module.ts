@@ -43,6 +43,7 @@ import { AssistantCopilotFirstWinService } from './service/assistant-copilot-fir
 import { AssistantCopilotActionsService } from './service/assistant-copilot-actions.service';
 import { TemplateUpgradeController } from './upgrade/template-upgrade.controller';
 import { SessionScriptController } from './session/session-script.controller';
+import { TemplateLeverService } from './template-levers/template-lever.service';
 import { TemplateUpgradeService } from './upgrade/template-upgrade.service';
 import { CopilotEvalModule } from './eval/copilot-eval.module';
 
@@ -107,6 +108,8 @@ import { CopilotEvalModule } from './eval/copilot-eval.module';
     AssistantCopilotFirstWinService,
     AssistantCopilotActionsService,
     TemplateUpgradeService,
+    // Good Bots: template lever presets, written and read through the registry.
+    TemplateLeverService,
   ],
   exports: [ChangeEventService, ConfigRegistryService],
 })

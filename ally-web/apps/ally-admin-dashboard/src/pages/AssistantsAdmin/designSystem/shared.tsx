@@ -722,7 +722,7 @@ export const SHARED_COMPONENTS: ComponentEntry[] = [
     "TemplateResult",
     "Screen parts",
     "pages/Templates/TemplateSetup.tsx",
-    "What a template did, in the owner's words: added, kept, the pack, the checkup.",
+    "What a template did, in the owner's words: added, kept, the pack, the checkup, the settings it set. On a good bot that exists, the settings it only suggests, each with its own Use this.",
     null,
     { usedIn: "Lists (TemplateAdd); setup (DraftTemplate)" },
   ),

@@ -1,3 +1,9 @@
+import {
+  isRunMode,
+  ownRunMode,
+  RUN_MODES,
+  type RunMode,
+} from '../../chatbot/run-mode/run-mode';
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { BOT_DRAFT_TONES } from '../../bot-draft/enum/bot-draft.enum';
 import { versionOf } from '../../bot-draft/home/home-fields';
@@ -809,6 +815,44 @@ const REPLY_STYLE: LeverMerge = {
     field === 'replyStyle' ? (isRecord(value) ? value : {}) : null,
 };
 
+// ── 12. Run mode (Good Bots phase 5) ─────────────────────────────────────────────────────────
+
+export const RUN_MODE_LABELS: Record<RunMode, string> = {
+  // COPY: needs approval
+  normal: 'Normal',
+  // COPY: needs approval
+  scripted_only: 'Scripted only: no AI-written replies',
+  // COPY: needs approval
+  safety_only: 'Safety only: crisis resources only',
+};
+
+const RUN_MODE: LeverMerge = {
+  main: 'runMode',
+  fields: ['runMode'],
+  hint: 'normal | scripted_only | safety_only',
+  form: [
+    {
+      key: null,
+      label: 'Run mode',
+      kind: 'choice',
+      choices: RUN_MODES.map((value) => ({
+        value,
+        label: RUN_MODE_LABELS[value],
+      })),
+    },
+  ],
+  compose: (v) => ownRunMode({ runMode: v.runMode }),
+  split: (value, v) => {
+    if (!isRunMode(value)) {
+      invalid('runMode', 'Run mode is normal, scripted_only or safety_only.');
+    }
+    return value === ownRunMode({ runMode: v.runMode })
+      ? {}
+      : { runMode: value };
+  },
+  asLever: (field, value) => (field === 'runMode' ? value : null),
+};
+
 export const LEVER_MERGES: readonly LeverMerge[] = [
   NAME,
   HOW_IT_SOUNDS,
@@ -821,6 +865,7 @@ export const LEVER_MERGES: readonly LeverMerge[] = [
   HOW_MUCH_IT_READS,
   AI_MODEL,
   REPLY_STYLE,
+  RUN_MODE,
 ];
 
 const BY_MAIN = new Map(LEVER_MERGES.map((merge) => [merge.main, merge]));

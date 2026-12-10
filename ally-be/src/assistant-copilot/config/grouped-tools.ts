@@ -114,12 +114,14 @@ export const GROUPED_TOOLS: readonly GroupedTool[] = [
   {
     name: 'set_safety_settings',
     purpose:
-      'Safety and privacy settings: the safety pack, audience age, how long chats are kept, ' +
+      'Safety and privacy settings: the safety pack, run mode (a safer mode applies at once), ' +
+      'audience age, how long chats are kept, ' +
       'alerts, when it resumes after a crisis, the wait before "no one is available", and ' +
       'memory between chats. Always a confirm card; loosening is owner-only. Never the ' +
       'crisis reply text or locked rules (refuse).',
     fields: [
       'safetyPack',
+      'runMode',
       'audienceAge',
       'retentionDays',
       'alertPolicy',
