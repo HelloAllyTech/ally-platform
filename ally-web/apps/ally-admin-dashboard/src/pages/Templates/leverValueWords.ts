@@ -27,6 +27,15 @@ export const leverValueWords = (key: string, value: unknown): string | null => {
     if (!value.on) return V.ageOff;
     return typeof value.minimumAge === "number" ? fillIn(V.ageOn, { n: value.minimumAge }) : null;
   }
+  if (key === "risk_ladder" && isRecord(value)) {
+    // A level left null keeps its default; only the levels it sets are named.
+    const rungs = Object.entries(value)
+      .filter(
+        ([level, step]) => typeof step === "string" && V.riskLevels[level] && V.riskSteps[step],
+      )
+      .map(([level, step]) => `${V.riskLevels[level]}: ${V.riskSteps[step as string]}`);
+    return rungs.length ? rungs.join("; ") : V.riskDefault;
+  }
   if (key === "what_it_keeps" && isRecord(value)) {
     const parts: string[] = [];
     if (typeof value.remembersPeople === "boolean") {

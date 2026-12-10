@@ -169,6 +169,17 @@ describe("leverValueWords", () => {
     );
     expect(leverValueWords("age_check", { on: true, minimumAge: 18 })).toBe("On, for 18 and over");
     expect(leverValueWords("age_check", { on: false })).toBe("Off");
+    expect(
+      leverValueWords("risk_ladder", {
+        possible: "ask_first",
+        at_risk: "hand_over",
+        emergency: null,
+        safeguarding: null,
+      }),
+    ).toBe("A possible sign of risk: ask first; At risk: also hand over to a person");
+    expect(leverValueWords("risk_ladder", { possible: null, at_risk: null })).toBe(
+      "Default for its safety pack",
+    );
   });
 
   it("gives nothing for a value it can't read", () => {

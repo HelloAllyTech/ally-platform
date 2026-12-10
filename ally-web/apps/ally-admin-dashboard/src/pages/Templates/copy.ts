@@ -77,6 +77,21 @@ export const TEMPLATE_COPY = {
         never: "Never remembers: {items}",
         ageOn: "On, for {n} and over",
         ageOff: "Off",
+        /** The risk ladder, as Settings words it (ally-be `RISK_LEVEL_LABELS`, `RISK_STEP_LABELS`). */
+        riskLevels: {
+          possible: "A possible sign of risk",
+          at_risk: "At risk",
+          emergency: "An emergency",
+          safeguarding: "A worry about a child",
+        } as Record<string, string>,
+        riskSteps: {
+          answer_warmly: "answer warmly",
+          ask_first: "ask first",
+          answer_with_line: "answer with the child-protection line",
+          show_resources: "show crisis resources",
+          hand_over: "also hand over to a person",
+        } as Record<string, string>,
+        riskDefault: "Default for its safety pack",
       },
     },
   },
