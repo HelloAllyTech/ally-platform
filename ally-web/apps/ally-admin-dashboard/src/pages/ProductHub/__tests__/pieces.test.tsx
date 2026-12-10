@@ -263,10 +263,14 @@ describe("An idea's pieces (chunk 05)", () => {
     ]);
     api.decide.fn.mockReturnValue(resolved(view()));
     render(<IdeaPieces ideaId="i-1" />);
-    open();
+    // A piece with a proposal waiting starts open: the review card is answered in place.
     const card = screen.getByTestId("hub-proposal");
-    expect(within(card).getByText("The survey link is dead. Reopen?")).toBeTruthy();
-    fireEvent.click(within(card).getByRole("button", { name: "Keep it locked" }));
+    expect(within(card).getByTestId("decision-kind").textContent).toBe("Review");
+    expect(within(card).getByText(/The survey link is dead. Reopen\?/)).toBeTruthy();
+    const keep = within(card).getByRole("radio", { name: /Keep it locked/ });
+    expect(keep.getAttribute("aria-checked")).toBe("true");
+    expect(within(keep).getByText("Recommended")).toBeTruthy();
+    fireEvent.click(within(card).getByRole("button", { name: "Confirm" }));
     expect(api.decide.fn).toHaveBeenCalledWith({
       ideaId: "i-1",
       pieceId: "ip-case",

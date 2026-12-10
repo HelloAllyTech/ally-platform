@@ -1,15 +1,16 @@
 import React from "react";
 
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { HubChecksRail, HubQuestionCard } from "@api/productHubInterview";
+import type { HubChecksRail, HubInterview, HubQuestionCard } from "@api/productHubInterview";
 
 import {
   answerOf,
   ChecksRail,
   firstDraft,
   RoundAllAtOnce,
+  ResearchStrip,
   RoundOneByOne,
   WorkedOut,
 } from "../home/AnswerFirst";
@@ -20,6 +21,7 @@ const calls = vi.hoisted(() => ({
   notQuite: vi.fn(),
   notSure: vi.fn(),
   skip: vi.fn(),
+  notQuiteResult: vi.fn((): unknown => ({})),
 }));
 const mutation = vi.hoisted(() => (fn: ReturnType<typeof vi.fn>) => () => [
   (arg: unknown) => {
@@ -31,7 +33,13 @@ const mutation = vi.hoisted(() => (fn: ReturnType<typeof vi.fn>) => () => [
 vi.mock("@api/productHubInterview", () => ({
   useAnswerHubQuestionMutation: mutation(calls.answer),
   useAnswerHubRoundMutation: mutation(calls.round),
-  useNotQuiteHubCheckMutation: mutation(calls.notQuite),
+  useNotQuiteHubCheckMutation: () => [
+    (arg: unknown) => {
+      calls.notQuite(arg);
+      return { unwrap: () => Promise.resolve(calls.notQuiteResult()) };
+    },
+    { isLoading: false },
+  ],
   useNotSureHubQuestionMutation: mutation(calls.notSure),
   useSkipHubQuestionMutation: mutation(calls.skip),
 }));
@@ -114,11 +122,11 @@ describe("answer-first cards (chunk 10q)", () => {
       answer: "Ally staff who own a product area; Trainers too",
       via: "mixed",
     });
-    expect(answerOf(card(), { picked: [], own: "Trainers", correcting: false })).toEqual({
+    expect(answerOf(card(), { picked: [], own: "Trainers" })).toEqual({
       answer: "Trainers",
       via: "own_words",
     });
-    expect(answerOf(card(), { picked: [], own: "", correcting: false })).toBeNull();
+    expect(answerOf(card(), { picked: [], own: "" })).toBeNull();
   });
 
   it("a single pick is a radio group: picking another replaces it", () => {
@@ -129,11 +137,17 @@ describe("answer-first cards (chunk 10q)", () => {
     );
   });
 
-  it('a confirm card: "Yes, that\'s right" sends the statement; "Correct it" sends own words', () => {
+  it("a confirm is the same card: the finding picked and Recommended, Confirm sends it", () => {
     render(<RoundOneByOne ideaId="i-1" batch={[confirm]} />);
-    expect(screen.getByTestId("confirm-card")).toBeTruthy();
+    const c = screen.getByTestId("confirm-card");
+    expect(within(c).getByTestId("decision-kind").textContent).toBe("Confirm");
     expect(screen.getByText("Skills Store analytics")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Yes, that's right" }));
+    const found = screen.getByRole("radio", { name: /Time to edit a prompt/ });
+    expect(found.getAttribute("aria-checked")).toBe("true");
+    expect(within(found).getByText("Recommended")).toBeTruthy();
+    // No "Yes, that's right / Correct it" pair any more (board A).
+    expect(screen.queryByRole("button", { name: "Yes, that's right" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
     expect(calls.answer).toHaveBeenCalledWith(
       expect.objectContaining({
         questionId: "q2",
@@ -141,47 +155,40 @@ describe("answer-first cards (chunk 10q)", () => {
         via: "confirm",
       }),
     );
-    fireEvent.click(screen.getByRole("button", { name: "Correct it" }));
-    fireEvent.change(screen.getByLabelText(/Correct it: edit the sentence/), {
-      target: { value: "Under 2 min." },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Save correction" }));
-    expect(calls.answer).toHaveBeenLastCalledWith(
-      expect.objectContaining({ answer: "Under 2 min.", via: "own_words" }),
-    );
   });
 
-  it('"Correct it" offers quick fixes from the same option set; one tap fills the answer', () => {
-    const withFixes = card({
+  it("a confirm lists the alternatives as options; the box corrects it in own words", () => {
+    const withAlts = card({
       ...confirm,
       id: "q4",
       options: [{ label: "Target: under 2 min" }, { label: "Measure per product area" }],
     });
-    render(<RoundOneByOne ideaId="i-1" batch={[withFixes]} />);
-    expect(screen.queryByTestId("quick-fixes")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Correct it" }));
-    const fixes = within(screen.getByTestId("quick-fixes"));
-    expect(fixes.getByText("Quick fixes")).toBeTruthy();
-    fireEvent.click(fixes.getByRole("button", { name: "Measure per product area" }));
-    expect(
-      (screen.getByLabelText(/Correct it: edit the sentence/) as HTMLTextAreaElement).value,
-    ).toBe("Measure per product area");
-    fireEvent.click(screen.getByRole("button", { name: "Save correction" }));
+    render(<RoundOneByOne ideaId="i-1" batch={[withAlts]} />);
+    expect(screen.getAllByRole("radio")).toHaveLength(3);
+    fireEvent.click(screen.getByRole("radio", { name: /Measure per product area/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
     expect(calls.answer).toHaveBeenLastCalledWith(
       expect.objectContaining({
         questionId: "q4",
         answer: "Measure per product area",
-        via: "own_words",
+        via: "option",
       }),
+    );
+    fireEvent.change(screen.getByLabelText("Correct it in your own words"), {
+      target: { value: "Under 2 min." },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    expect(calls.answer).toHaveBeenLastCalledWith(
+      expect.objectContaining({ answer: "Under 2 min.", via: "own_words" }),
     );
   });
 
   it("the fallback card asks for own words and says why nothing was proposed", () => {
     render(<RoundOneByOne ideaId="i-1" batch={[open]} />);
     expect(screen.getByTestId("no-options-reason").textContent).toMatch(/Only you saw it/);
-    const send = screen.getByRole("button", { name: "Confirm 1 answer" });
+    const send = screen.getByRole("button", { name: "Confirm" });
     expect((send as HTMLButtonElement).disabled).toBe(true);
-    fireEvent.change(screen.getByLabelText("Your own answer"), { target: { value: "Debrief" } });
+    fireEvent.change(screen.getByLabelText("In your own words"), { target: { value: "Debrief" } });
     fireEvent.click(send);
     expect(calls.answer).toHaveBeenCalledWith(
       expect.objectContaining({ answer: "Debrief", via: "own_words" }),
@@ -194,6 +201,24 @@ describe("answer-first cards (chunk 10q)", () => {
     expect(calls.skip).toHaveBeenCalledWith({ ideaId: "i-1", questionId: "q1" });
     fireEvent.click(screen.getByRole("button", { name: "Pass to…" }));
     expect(screen.getByTestId("pass-panel")).toBeTruthy();
+  });
+});
+
+describe("what was looked up (board F §3)", () => {
+  it('is one line, "Looked at N sources · See", that opens the sources and steps', () => {
+    const data = {
+      research: [
+        { text: "Read the Skills Store analytics", sourceLabel: "Skills Store analytics" },
+        { text: "Searched past ideas", sourceLabel: "Past ideas" },
+        { text: "Checked the analytics again", sourceLabel: "Skills Store analytics" },
+      ],
+    } as unknown as HubInterview;
+    render(<ResearchStrip data={data} />);
+    expect(screen.getByTestId("research-count").textContent).toBe("Looked at 3 sources");
+    expect(screen.queryByText("Searched past ideas")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "See" }));
+    expect(screen.getByText("Past ideas")).toBeTruthy();
+    expect(screen.getByText(/Searched past ideas/)).toBeTruthy();
   });
 });
 
@@ -260,18 +285,49 @@ describe("what was worked out, and the checks", () => {
     ],
   };
 
-  it('lists settled checks with their sources; "Not quite" sends one back', () => {
+  it('lists settled checks with their sources; "Not quite" sends one back', async () => {
     render(<WorkedOut ideaId="i-1" rail={rail} />);
     expect(screen.getByTestId("checks-count").textContent).toBe(
       "1 of 3 settled · 1 to confirm · 1 needs you",
     );
     expect(screen.getByText("Your idea")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Not quite" }));
-    expect(calls.notQuite).toHaveBeenCalledWith({
-      ideaId: "i-1",
-      ideaPieceId: "p1",
-      criterionKey: "pain_or_gain",
+    // "Not quite" opens the shared card: ask again is picked, the box says what's wrong.
+    const nq = screen.getByTestId("not-quite-card");
+    expect(
+      within(nq)
+        .getByRole("radio", { name: /ask me again/ })
+        .getAttribute("aria-checked"),
+    ).toBe("true");
+    fireEvent.click(within(nq).getByRole("button", { name: "Confirm" }));
+    await waitFor(() =>
+      expect(calls.notQuite).toHaveBeenCalledWith({
+        ideaId: "i-1",
+        ideaPieceId: "p1",
+        criterionKey: "pain_or_gain",
+      }),
+    );
+  });
+
+  it('"Not quite" with words answers the check when it is asked again', async () => {
+    calls.notQuiteResult.mockReturnValueOnce({
+      batch: [card({ id: "q9", checks: [{ key: "pain_or_gain", label: "pain" }] })],
+      current: null,
     });
+    render(<WorkedOut ideaId="i-1" rail={rail} />);
+    fireEvent.click(screen.getByRole("button", { name: "Not quite" }));
+    fireEvent.change(screen.getByLabelText("Say what's wrong, or correct it"), {
+      target: { value: "It's four steps, not three." },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    await waitFor(() =>
+      expect(calls.answer).toHaveBeenCalledWith({
+        ideaId: "i-1",
+        questionId: "q9",
+        answer: "It's four steps, not three.",
+        via: "own_words",
+      }),
+    );
   });
 
   it("the rail shows each check once, with its twin and what it waits for", () => {

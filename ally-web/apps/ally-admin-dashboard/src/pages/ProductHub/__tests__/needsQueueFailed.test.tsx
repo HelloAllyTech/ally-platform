@@ -28,8 +28,11 @@ describe("Needs you list, when it fails to load", () => {
     );
     expect(screen.queryByText(/Nothing is waiting on you/)).toBeNull();
     expect(screen.getByRole("alert").textContent).toMatch(/Couldn't load what needs you\./);
-    const tabs = screen.getAllByRole("button", { pressed: false }).map(b => b.textContent);
-    expect(tabs.some(t => /\d/.test(t ?? ""))).toBe(false);
+    // No counts beside the list's name, and none in its options.
+    expect(screen.queryByTestId("needs-count")).toBeNull();
+    fireEvent.focus(screen.getByRole("combobox"));
+    const options = screen.getAllByRole("option").map(o => o.textContent);
+    expect(options.some(t => /\d/.test(t ?? ""))).toBe(false);
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(refetch).toHaveBeenCalled();
   });

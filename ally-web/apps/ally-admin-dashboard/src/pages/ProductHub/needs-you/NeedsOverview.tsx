@@ -1,227 +1,260 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 
-import { Link } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
+import { toast } from "sonner";
 
-import type { HubNeedsYou, HubNeedsYouItem } from "@api/productHubNeedsYou";
-
-import { BetDecisions } from "./BetDecisions";
-import { needsYouCopy as c } from "../copy";
-import { hubPath } from "../hubRoutes";
-import { initialsOf } from "../useHubSignedIn";
+import { hubErrorMessage } from "@api/productHub";
 import {
+  type HubNeedsYou,
+  useAnswerHeldQuestionMutation,
+  useReadHubUpdatesMutation,
+} from "@api/productHubNeedsYou";
+
+import { AnsweredLine, useUndoableSend } from "../components/DecisionCard";
+import { decisionCardCopy as dc, needsYouCopy as c } from "../copy";
+import { useHubSignedIn } from "../useHubSignedIn";
+import { BetDecision } from "./BetDecisions";
+import { DecisionView } from "./DecisionView";
+import { HeldQuestionCard } from "./HeldQuestionCard";
+import { useReadOne } from "./needsLocal";
+import {
+  MarkReadButton,
   NEEDS_DECISION_PARAM,
   NEEDS_QUESTION_PARAM,
-  decisionCode,
   decisionTitle,
+  needsCardId,
   splitNeeds,
+  updateHref,
 } from "./NeedsQueue";
 
 const age = (iso: string | null) => c.ago(iso).replace(" ago", "");
 
-const card =
-  "flex items-start gap-4 border-0 border-t border-solid border-border-light p-4 text-typography-900 no-underline first:border-t-0 hover:bg-[#f4f4f4]";
-const greyChip =
-  "whitespace-nowrap border border-solid border-[#c6c6c6] bg-[#f4f4f4] px-2 py-px text-xs text-typography-700";
-const blueChip = "whitespace-nowrap bg-[#edf5ff] px-2 py-0.5 text-xs text-[#0043ce]";
-const ageText = "whitespace-nowrap text-[13px] text-typography-700";
-
-const Avatar: React.FC<{ name: string | null; tone: string; children?: React.ReactNode }> = ({
-  name,
-  tone,
-  children,
-}) => (
-  <span
-    aria-hidden
-    className={`flex size-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${tone}`}
-  >
-    {children ?? initialsOf(name ?? "?")}
-  </span>
-);
-
-const QuestionCard: React.FC<{ item: HubNeedsYouItem; first: boolean }> = ({ item, first }) => {
-  const passer = item.from.name ?? c.someone;
-  const chain = item.chain.filter(Boolean);
-  const who = item.sentBack
-    ? c.overview.sentBackBy(passer)
-    : chain.length > 2
-      ? `${chain.join(" → ")} → ${c.overview.you}`
-      : c.overview.passedBy(passer);
-  const edge = item.sentBack ? "#9f1853" : chain.length > 2 ? "#b28600" : "#8a3ffc";
-  return (
-    <Link
-      to={`${hubPath.needsYou()}?${NEEDS_QUESTION_PARAM}=${encodeURIComponent(item.id)}`}
-      className={`${card} ${first ? "shadow-[inset_3px_0_0_#0f62fe]" : ""}`}
-    >
-      <Avatar
-        name={item.from.name}
-        tone={item.sentBack ? "bg-[#9f1853] text-white" : "bg-[#8a3ffc] text-white"}
-      />
-      <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-        {/* Chunk 10d: nothing here cuts off at one line; long text wraps to three, then "…". */}
-        <span className="break-words text-[13px] text-typography-700">
-          <strong className="font-medium text-typography-900">{who}</strong> · {item.ideaTitle}
-        </span>
-        <span
-          className="line-clamp-3 break-words text-[16px] font-medium leading-6"
-          title={item.question.text}
-          data-testid="needs-overview-question"
-        >
-          {item.question.text}
-        </span>
-        {item.from.note && (
-          <span
-            className="line-clamp-3 break-words border-0 border-l-[3px] border-solid bg-[#f4f4f4] px-3 py-2 text-[14px] text-[#393939]"
-            style={{ borderColor: edge }}
-            title={item.from.note}
-          >
-            "{item.from.note}"
-          </span>
-        )}
-        <span className="flex flex-wrap gap-1.5">
-          {item.sentBack ? (
-            <span className="whitespace-nowrap bg-[#fcf4d6] px-2 py-0.5 text-xs text-[#684e00]">
-              {c.overview.answerOrPass}
-            </span>
-          ) : (
-            item.piece && (
-              <span className={blueChip}>
-                {item.piece.name} · {item.piece.met} of {item.piece.total}
-              </span>
-            )
-          )}
-          {item.checks.length > 0 && !item.sentBack && (
-            <span className={greyChip}>
-              {c.overview.settles(item.checks.map(k => k.label).join(", "))}
-            </span>
-          )}
-          {item.passes > 1 && (
-            <span className={greyChip}>{c.overview.passedTimes(item.passes)}</span>
-          )}
-        </span>
-      </span>
-      <span className={ageText}>{age(item.heldSince)}</span>
-    </Link>
-  );
+const without = <T,>(m: Record<string, T>, id: string) => {
+  const next = { ...m };
+  delete next[id];
+  return next;
 };
 
-const Section: React.FC<{ title: React.ReactNode; children: React.ReactNode }> = ({
-  title,
-  children,
-}) => (
-  <section>
-    <h2 className="m-0 mb-2 text-[14px] font-semibold text-typography-700">{title}</h2>
-    <div className="flex flex-col border border-solid border-border-light bg-white">{children}</div>
-  </section>
-);
+interface Answered {
+  text: string;
+  title: string;
+}
+
+/** One waiting item on the page, in the order it is drawn. */
+type Waiting =
+  | { type: "question"; id: string; at: string | null; node: (lit: boolean) => React.ReactNode }
+  | { type: "decision"; id: string; at: string | null; node: (lit: boolean) => React.ReactNode };
 
 /**
- * Needs you with nothing open (canvas: NeedsYouPriya): everything waiting on me, newest first,
- * grouped as the board groups it: questions passed to me, sent back to me, interviews for my
- * expertise (not built yet: shown, marked Coming soon), decisions that are mine, then what moved.
+ * Needs you with inline cards (board B): every waiting item is the shared decision card in place,
+ * answerable here, newest first; nothing to open. A `?q=` or `?d=` link (the panel's rows, old
+ * links) scrolls to its card and lights it, nothing more. An answered card folds to one line with
+ * Undo for a moment [FP-1425], then leaves on the next visit; a send that fails brings the card
+ * back [BL-0062]. Updates are one line each: the title goes to the idea or Opportunity, ✓ marks it
+ * read in place, and Mark all read clears them. What only repeats a decision is folded into it.
  */
-export const NeedsOverview: React.FC<{ data: HubNeedsYou }> = ({ data }) => {
-  const passed = data.items.filter(i => !i.sentBack);
-  const back = data.items.filter(i => i.sentBack);
+export const NeedsOverview: React.FC<{ data: HubNeedsYou; stale?: React.ReactNode }> = ({
+  data,
+  stale,
+}) => {
+  const [params] = useSearchParams();
+  const { key: visit } = useLocation();
+  const { userId: me } = useHubSignedIn();
+  const { readIds, markRead } = useReadOne(me);
+  const [readAll, readingAll] = useReadHubUpdatesMutation();
+  const [answer] = useAnswerHeldQuestionMutation();
+  const { schedule, undo, waiting } = useUndoableSend();
+  const [answered, setAnswered] = useState<Record<string, Answered>>({});
   const { decisions, updates } = splitNeeds(data);
   const bets = data.betDecisions ?? [];
-  const waiting = data.items.length + decisions.length + bets.length;
+  const lit = params.get(NEEDS_DECISION_PARAM) ?? params.get(NEEDS_QUESTION_PARAM);
+
+  // A link to a card scrolls to it (board B: "links scroll to the card and highlight it").
+  useEffect(() => {
+    if (!lit) return;
+    const el = document.getElementById(needsCardId(lit));
+    el?.scrollIntoView?.({ block: "center", behavior: "smooth" });
+  }, [lit, visit]);
+
+  const fold = (id: string, a: Answered, run: () => Promise<boolean>) => {
+    setAnswered(m => ({ ...m, [id]: a }));
+    schedule(id, async () => {
+      const ok = await run();
+      if (!ok) setAnswered(m => without(m, id));
+    });
+  };
+  const unfold = (id: string) => {
+    undo(id);
+    setAnswered(m => without(m, id));
+  };
+
+  const items: Waiting[] = [
+    ...data.items.map(
+      (i): Waiting => ({
+        type: "question",
+        id: i.id,
+        at: i.heldSince,
+        node: on => (
+          <HeldQuestionCard
+            item={i}
+            highlight={on}
+            onAnswer={(summary, words) =>
+              fold(i.id, { text: summary, title: i.question.text }, () =>
+                answer({ questionId: i.id, answer: words })
+                  .unwrap()
+                  .then(() => {
+                    toast.success(c.thanks);
+                    return true;
+                  })
+                  .catch(e => {
+                    toast.error(hubErrorMessage(e, c.failed));
+                    return false;
+                  }),
+              )
+            }
+          />
+        ),
+      }),
+    ),
+    ...bets.map(
+      (b): Waiting => ({
+        type: "decision",
+        id: b.id,
+        at: b.createdAt,
+        node: on => (
+          <BetDecision
+            d={b}
+            highlight={on}
+            onDecide={(accept, run) =>
+              fold(
+                b.id,
+                {
+                  text: `${accept ? c.bet.accept : c.bet.decline} · ${b.ideaTitle}`,
+                  title: c.bet.question(b.ideaTitle),
+                },
+                run,
+              )
+            }
+          />
+        ),
+      }),
+    ),
+    ...decisions.map(
+      (u): Waiting => ({
+        type: "decision",
+        id: u.id,
+        at: u.createdAt,
+        node: on => (
+          <DecisionView
+            update={u}
+            highlight={on}
+            onChoose={(person, run) =>
+              fold(
+                u.id,
+                {
+                  text: `${person.name} · ${decisionTitle(u) ?? ""}`.replace(/ · $/, ""),
+                  title: u.text,
+                },
+                run,
+              )
+            }
+          />
+        ),
+      }),
+    ),
+  ].sort((x, y) => (y.at ?? "").localeCompare(x.at ?? ""));
+
+  const open = items.filter(i => !answered[i.id]).length;
+  const shownUpdates = updates.filter(u => !readIds.has(u.id));
 
   return (
-    <div data-testid="needs-overview" className="flex max-w-[1240px] flex-col gap-7">
-      <div className="flex flex-wrap items-baseline justify-between gap-4">
-        <h1 className="m-0 text-[20px] font-medium leading-7 text-typography-900">{c.title}</h1>
-        <span className="text-[14px] text-typography-700">
-          {waiting ? c.overview.waiting(waiting) : c.allClearWhat}
-        </span>
+    <div data-testid="needs-overview" className="flex max-w-[860px] flex-col gap-3.5">
+      <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+        <h1 className="m-0 text-2xl font-light leading-8 text-typography-900">{c.title}</h1>
+        <span className="text-[14px] text-typography-700">{dc.needs.sub(open)}</span>
       </div>
-      {passed.length > 0 && (
-        <Section title={c.overview.passedToYou}>
-          {passed.map((i, n) => (
-            <QuestionCard key={i.id} item={i} first={n === 0} />
-          ))}
-        </Section>
-      )}
-      {back.length > 0 && (
-        <Section title={c.overview.sentBackToYou}>
-          {back.map(i => (
-            <QuestionCard key={i.id} item={i} first={false} />
-          ))}
-        </Section>
-      )}
-      {bets.length > 0 && (
-        <Section title={c.bet.title}>
-          <BetDecisions decisions={bets} />
-        </Section>
-      )}
-      {decisions.length > 0 && (
-        <Section title={c.overview.decisions}>
-          {decisions.map(u => {
-            const code = decisionCode(u);
-            return (
-              <Link
-                key={u.id}
-                to={`${hubPath.needsYou()}?${NEEDS_DECISION_PARAM}=${encodeURIComponent(u.id)}`}
-                className={card}
-              >
-                <Avatar name={null} tone="bg-[#defbe6] text-[#0e6027]">
-                  ✓
-                </Avatar>
-                <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-                  <span className="break-words text-[13px] text-typography-700">
-                    {[c.overview.locked, decisionTitle(u)].filter(Boolean).join(" · ")}
-                  </span>
-                  <span className="line-clamp-3 break-words text-[16px] font-medium leading-6">
-                    {code ? c.decision.title(code) : u.text}
-                  </span>
-                </span>
-                <span className={ageText}>{age(u.createdAt)}</span>
-              </Link>
-            );
-          })}
-        </Section>
-      )}
-      <Section title={c.updates}>
-        {updates.length === 0 ? (
-          <p className="m-0 px-4 py-3.5 text-[14px] text-typography-700">{c.noUpdates}</p>
+      {stale}
+      <div className="flex flex-col gap-3">
+        {Object.entries(answered).map(([id, a]) => (
+          <AnsweredLine
+            key={`answered-${id}`}
+            text={a.text}
+            title={a.title}
+            onUndo={waiting.has(id) ? () => unfold(id) : undefined}
+          />
+        ))}
+        {items.map(i => (
+          <div key={`${i.type}-${i.id}`} hidden={!!answered[i.id]}>
+            {i.node(lit === i.id)}
+          </div>
+        ))}
+      </div>
+      <section
+        aria-label={c.updates}
+        className="border border-solid border-[#e0e0e0] bg-white"
+        data-testid="needs-updates"
+      >
+        <div className="flex items-center gap-2.5 px-4 py-2.5">
+          <h2 className="m-0 flex-1 text-sm font-semibold text-typography-900">
+            {dc.needs.updatesTitle(shownUpdates.length)}
+          </h2>
+          {shownUpdates.length > 0 && (
+            <button
+              type="button"
+              disabled={readingAll.isLoading}
+              className="cursor-pointer border-0 bg-transparent p-0 text-[13px] text-primary-500 underline-offset-2 hover:underline disabled:opacity-50"
+              onClick={() => {
+                shownUpdates.forEach(u => markRead(u.id));
+                void readAll()
+                  .unwrap()
+                  .catch(e => toast.error(hubErrorMessage(e, c.failed)));
+              }}
+            >
+              {dc.needs.markAllRead}
+            </button>
+          )}
+        </div>
+        {shownUpdates.length === 0 ? (
+          <p className="m-0 border-0 border-t border-solid border-[#e0e0e0] px-4 py-2.5 text-[14px] text-typography-700">
+            {c.noUpdates}
+          </p>
         ) : (
-          updates.map(u => {
-            const body = (
-              <>
+          shownUpdates.map(u => {
+            const to = updateHref(u);
+            const words = (
+              <span
+                className={`break-words ${u.unread ? "font-medium" : ""}`}
+                title={u.text}
+                data-testid="needs-overview-update"
+              >
+                {u.text}
+              </span>
+            );
+            return (
+              <div
+                key={u.id}
+                className="flex items-center gap-3 border-0 border-t border-solid border-[#e0e0e0] px-4 py-2.5 text-[14px]"
+              >
                 <span
                   aria-hidden
-                  className={`mt-1.5 size-2 shrink-0 rounded-full ${u.unread ? "bg-primary-500" : "bg-[#c6c6c6]"}`}
+                  className={`size-2 shrink-0 rounded-full ${u.unread ? "bg-primary-500" : "bg-[#c6c6c6]"}`}
                 />
-                <span
-                  className={`line-clamp-3 min-w-0 flex-1 break-words text-[14px] ${
-                    u.unread ? "font-medium text-typography-900" : "text-typography-700"
-                  }`}
-                  title={u.text}
-                  data-testid="needs-overview-update"
-                >
-                  {u.text}
+                <span className="min-w-0 flex-1 text-typography-900">
+                  {to ? (
+                    <Link to={to} className="text-typography-900 no-underline hover:underline">
+                      {words}
+                    </Link>
+                  ) : (
+                    words
+                  )}
                 </span>
-                <span className={ageText}>{age(u.createdAt)}</span>
-              </>
-            );
-            const row =
-              "flex items-start gap-4 border-0 border-t border-solid border-border-light px-4 py-3.5 text-typography-900 no-underline first:border-t-0";
-            const to = u.opportunityCode
-              ? hubPath.opportunity(u.opportunityCode)
-              : u.ideaId
-                ? hubPath.idea(u.ideaId)
-                : null;
-            return to ? (
-              <Link key={u.id} to={to} className={`${row} hover:bg-[#f4f4f4]`}>
-                {body}
-              </Link>
-            ) : (
-              <div key={u.id} className={row}>
-                {body}
+                <span className="whitespace-nowrap text-xs text-[#6f6f6f]">{age(u.createdAt)}</span>
+                <MarkReadButton size="md" onClick={() => markRead(u.id)} />
               </div>
             );
           })
         )}
-      </Section>
+      </section>
     </div>
   );
 };

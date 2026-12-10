@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React from "react";
 
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
@@ -7,21 +7,36 @@ import { hubErrorMessage } from "@api/productHub";
 import { useDecideHubBetMutation } from "@api/productHubBetDecisions";
 import type { HubHeldBetDecision } from "@api/productHubNeedsYou";
 
-import { needsYouCopy } from "../copy";
+import { DecisionCard, type DecisionOption } from "../components/DecisionCard";
+import { decisionCardCopy as dc, needsYouCopy } from "../copy";
 import { hubPath } from "../hubRoutes";
 
 const c = needsYouCopy.bet;
 
+const ACCEPT = "accept";
+const DECLINE = "decline";
+
+export const betOptions: DecisionOption[] = [
+  { key: ACCEPT, label: c.accept, description: dc.bet.acceptWhat },
+  { key: DECLINE, label: c.decline, description: dc.bet.declineWhat },
+];
+
+/** How long a bet decision has waited ("5 h"). */
+const waited = (iso: string) => needsYouCopy.ago(iso).replace(/ ago$/, "");
+
 /**
- * One "outside the strategy bets" decision for the product owner: the idea owner's reason, and a
- * direct yes/no. The rule is code's (a named bet needs a strategy source); this only says whether
- * the reason is enough without one.
+ * One "outside the strategy bets" decision for the product owner, as the shared card (board A,
+ * instance 4): Accept and Decline are the options, nothing recommended (it's their call), the box
+ * is the reason, one Confirm. The rule is code's (a named bet needs a strategy source); this only
+ * says whether the reason is enough without one. `onDecide` lets Needs you hold the send for Undo.
  */
-const BetDecision: React.FC<{ d: HubHeldBetDecision }> = ({ d }) => {
+export const BetDecision: React.FC<{
+  d: HubHeldBetDecision;
+  highlight?: boolean;
+  onDecide?: (accept: boolean, send: () => Promise<boolean>) => void;
+}> = ({ d, highlight, onDecide }) => {
   const [decide, { isLoading }] = useDecideHubBetMutation();
-  const [declining, setDeclining] = useState(false);
-  const [note, setNote] = useState("");
-  const send = async (accept: boolean) => {
+  const send = (accept: boolean, note: string) => async () => {
     try {
       await decide({
         decisionId: d.id,
@@ -29,53 +44,50 @@ const BetDecision: React.FC<{ d: HubHeldBetDecision }> = ({ d }) => {
         note: accept ? undefined : note.trim() || undefined,
       }).unwrap();
       toast.success(accept ? c.accepted : c.declined);
+      return true;
     } catch (e) {
       toast.error(hubErrorMessage(e as never, c.failed));
+      return false;
     }
   };
+  const owner = d.ownerName ?? c.theOwner;
   return (
-    <div
-      data-testid="bet-decision"
-      className="flex flex-col gap-3 border-0 border-t border-solid border-border-light p-4 first:border-t-0"
-    >
-      <Link
-        to={hubPath.idea(d.ideaId)}
-        className="text-[16px] font-medium leading-6 text-typography-900 no-underline hover:underline"
-      >
-        {c.question(d.ideaTitle)}
-      </Link>
-      <p className="m-0 text-[14px] text-typography-700">
-        {c.why(d.ownerName ?? c.theOwner)} <q>{d.reason}</q>
-      </p>
-      {declining && (
-        <textarea
-          aria-label={c.noteLabel}
-          placeholder={c.notePlaceholder}
-          maxLength={500}
-          value={note}
-          onChange={e => setNote(e.target.value)}
-          className="min-h-16 border border-solid border-border-light p-2 text-[14px]"
-        />
-      )}
-      <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          disabled={isLoading}
-          onClick={() => void send(true)}
-          className="cursor-pointer border-0 bg-primary-500 px-4 py-2 text-[14px] text-white disabled:opacity-50"
+    <DecisionCard
+      kind="decision"
+      compact
+      id={`needs-${d.id}`}
+      testId="bet-decision"
+      highlight={highlight}
+      context={
+        <Link
+          to={hubPath.idea(d.ideaId)}
+          className="text-typography-700 no-underline hover:underline"
         >
-          {c.accept}
-        </button>
-        <button
-          type="button"
-          disabled={isLoading}
-          onClick={() => (declining ? void send(false) : setDeclining(true))}
-          className="cursor-pointer border border-solid border-primary-500 bg-white px-4 py-2 text-[14px] text-primary-500 disabled:opacity-50"
-        >
-          {declining ? c.sendDecline : c.decline}
-        </button>
-      </div>
-    </div>
+          {dc.bet.context(owner)}
+        </Link>
+      }
+      age={waited(d.createdAt)}
+      question={c.question(d.ideaTitle)}
+      quote={
+        <>
+          {c.why(owner)} <q>{d.reason}</q>
+        </>
+      }
+      hint={dc.bet.hint}
+      options={betOptions}
+      box={dc.bet.box}
+      busy={isLoading}
+      primary={{
+        label: dc.confirm,
+        ready: x => x.picked.length > 0,
+        onConfirm: x => {
+          const accept = x.picked[0] === ACCEPT;
+          const run = send(accept, x.own);
+          if (onDecide) onDecide(accept, run);
+          else void run();
+        },
+      }}
+    />
   );
 };
 

@@ -321,7 +321,10 @@ describe("A Hub-born Opportunity", () => {
     renderPage("OPP-0995");
     expect(screen.getByTestId("opportunity-stage-tag").textContent).toBe("Building");
     expect(screen.getByTestId("stage-why").textContent).toBe("Set by hand by Asha Rao on 9 Dec.");
+    // Board F §4: the details fold under one line that says what's in them.
     const details = screen.getByTestId("opportunity-details");
+    expect(within(details).getByTestId("opportunity-details-summary").textContent).toMatch(/· M$/);
+    fireEvent.click(within(details).getByRole("button", { name: /Details/ }));
     expect((within(details).getByLabelText("Planned month") as HTMLSelectElement).value).toBe(
       "2027-01",
     );

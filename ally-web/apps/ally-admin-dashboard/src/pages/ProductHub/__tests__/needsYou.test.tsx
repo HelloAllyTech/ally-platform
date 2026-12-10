@@ -162,52 +162,92 @@ beforeEach(() => {
 });
 
 describe("NeedsYouPage", () => {
-  it("lands on the question, with why you and what the owner will see", () => {
+  it("shows every question in place, with why you and what the owner will see", () => {
     api.data.current = page([
       item(),
       item({ id: "q2", question: { ...item().question, text: "Second one?" } }),
     ]);
-    renderPage("/product-hub/needs-you?q=q1");
-    const card = screen.getByTestId("product-hub-held-question");
+    renderPage();
+    const cards = screen.getAllByTestId("product-hub-held-question");
+    expect(cards).toHaveLength(2);
+    const card = cards[0];
+    expect(within(card).getByTestId("decision-kind").textContent).toBe("Question");
+    expect(card.textContent).toMatch(/Asha Rao passed you a question/);
     expect(card.textContent).toMatch(/How long do notes take/);
     expect(card.textContent).toMatch(/Why you: Tagged Clinical/);
     expect(card.textContent).toMatch(/Asha Rao will see:/);
     expect(card.textContent).toMatch(/Answered by Priya, Clinical/);
-    expect(screen.getByText("1 of 2 only you can answer")).toBeTruthy();
-    expect(screen.getByText("About 30 seconds")).toBeTruthy();
-    expect(screen.getByText("You ran the time study.")).toBeTruthy();
-    // The next one is named, so the end is in sight.
-    expect(screen.getByText("Second one?", { selector: "strong" })).toBeTruthy();
+    expect(card.textContent).toMatch(/Asha: “You ran the time study.”/);
+    expect(screen.getByText("2 waiting on you · answer here, nothing to open")).toBeTruthy();
   });
 
-  it("opens the card named in ?q=", () => {
+  it("a ?q= link scrolls to its card and lights it", () => {
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
     api.data.current = page([
       item(),
       item({ id: "q2", question: { ...item().question, text: "Second one?" } }),
     ]);
     renderPage("/product-hub/needs-you?q=q2");
-    expect(screen.getByTestId("product-hub-held-question").textContent).toMatch(/Second one\?/);
-    expect(screen.getByText("2 of 2 only you can answer")).toBeTruthy();
+    const lit = document.getElementById("needs-q2")!;
+    expect(lit.textContent).toMatch(/Second one\?/);
+    expect(lit.className).toContain("border-l-primary-500");
+    expect(document.getElementById("needs-q1")!.className).not.toContain("border-l-primary-500");
+    expect(scroll).toHaveBeenCalled();
   });
 
-  it("answers with a quick pick", async () => {
+  it("answers with an option; the card folds to Answered with Undo, then sends", async () => {
     api.data.current = page([item()]);
-    renderPage("/product-hub/needs-you?q=q1");
-    expect(screen.getByText(/This is the last one/)).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: /Over 20 minutes/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    const { unmount } = renderPage();
+    fireEvent.click(screen.getByRole("radio", { name: /Over 20 minutes/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    expect(screen.getByTestId("decision-answered").textContent).toMatch(/Over 20 minutes/);
+    expect(screen.getByText("Nothing is waiting on you")).toBeTruthy();
+    expect(api.answer.fn).not.toHaveBeenCalled();
+    unmount();
     await waitFor(() =>
       expect(api.answer.fn).toHaveBeenCalledWith({ questionId: "q1", answer: "Over 20 minutes" }),
     );
   });
 
-  it("confirms Not sure, like every other action (audit #27)", async () => {
+  it("Undo brings the question back and sends nothing", () => {
     api.data.current = page([item()]);
-    renderPage("/product-hub/needs-you?q=q1");
+    const { unmount } = renderPage();
+    fireEvent.click(screen.getByRole("radio", { name: /Under 10 minutes/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(screen.queryByTestId("decision-answered")).toBeNull();
+    expect(screen.getByTestId("product-hub-held-question")).toBeTruthy();
+    unmount();
+    expect(api.answer.fn).not.toHaveBeenCalled();
+  });
+
+  it("own words in the box answer it too", async () => {
+    api.data.current = page([item()]);
+    const { unmount } = renderPage();
+    fireEvent.change(screen.getByLabelText("Something else, or correct it"), {
+      target: { value: "About 15 minutes" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    unmount();
+    await waitFor(() =>
+      expect(api.answer.fn).toHaveBeenCalledWith({ questionId: "q1", answer: "About 15 minutes" }),
+    );
+  });
+
+  it("Not sure sends the box as its note", async () => {
+    api.data.current = page([item()]);
+    renderPage();
+    fireEvent.change(screen.getByLabelText("Something else, or correct it"), {
+      target: { value: "Ask the clinic leads" },
+    });
     fireEvent.click(screen.getByRole("button", { name: "Not sure" }));
-    const panel = screen.getByText("Anything you do know? (optional)").parentElement!;
-    fireEvent.click(within(panel).getByRole("button", { name: "Send" }));
-    await waitFor(() => expect(api.notSure.fn).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(api.notSure.fn).toHaveBeenCalledWith({
+        questionId: "q1",
+        note: "Ask the clinic leads",
+      }),
+    );
     await waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith("Sent back to Asha Rao as not sure."),
     );
@@ -215,25 +255,33 @@ describe("NeedsYouPage", () => {
 
   it("passes it on, or sends it back to whoever passed it", async () => {
     api.data.current = page([item()]);
-    renderPage("/product-hub/needs-you?q=q1");
+    renderPage();
     fireEvent.click(screen.getByRole("button", { name: "Pass on…" }));
-    fireEvent.click(screen.getByRole("radio", { name: /Ravi Kumar/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Pass it" }));
+    const pass = screen.getByTestId("product-hub-pass");
+    // The suggested person is Recommended and already picked.
+    expect(
+      within(pass)
+        .getByRole("radio", { name: /Ravi Kumar/ })
+        .getAttribute("aria-checked"),
+    ).toBe("true");
+    fireEvent.click(within(pass).getByRole("button", { name: "Pass to Ravi Kumar" }));
     await waitFor(() =>
       expect(api.pass.fn).toHaveBeenCalledWith(
         expect.objectContaining({ questionId: "q1", toUserId: 9 }),
       ),
     );
+    fireEvent.change(screen.getAllByLabelText("Something else, or correct it")[0], {
+      target: { value: "Not my area" },
+    });
     fireEvent.click(screen.getByRole("button", { name: "Send back to Asha Rao" }));
-    fireEvent.click(screen.getByRole("button", { name: "Send it back" }));
     await waitFor(() =>
-      expect(api.sendBack.fn).toHaveBeenCalledWith(expect.objectContaining({ questionId: "q1" })),
+      expect(api.sendBack.fn).toHaveBeenCalledWith({ questionId: "q1", reason: "Not my area" }),
     );
   });
 
   it("hides Pass on at the end of the chain", () => {
     api.data.current = page([item({ canPassOn: false })]);
-    renderPage("/product-hub/needs-you?q=q1");
+    renderPage();
     expect(screen.getByTestId("product-hub-held-question")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Pass on…" })).toBeNull();
   });
@@ -271,7 +319,7 @@ describe("NeedsYouPage", () => {
     renderPage();
     expect(screen.queryByTestId("product-hub-all-clear")).toBeNull();
     expect(screen.getByTestId("needs-overview").textContent).toMatch(/1 waiting on you/);
-    expect(screen.getByText("Pick a leader for OPP-9995")).toBeTruthy();
+    expect(screen.getByText("Who leads OPP-9995?")).toBeTruthy();
   });
 
   it("shows a made choice's old update as news, not as a decision", () => {
@@ -294,7 +342,7 @@ describe("NeedsYouPage", () => {
       ],
     };
     renderPage();
-    expect(screen.queryByText("Pick a leader for OPP-0150")).toBeNull();
+    expect(screen.queryByText("Who leads OPP-0150?")).toBeNull();
     expect(screen.getByTestId("needs-overview").textContent).toMatch(/Nothing is waiting on you/);
   });
 
@@ -312,50 +360,88 @@ describe("NeedsYouPage", () => {
     ...over,
   });
 
-  it("with nothing open, lists what waits on you as the board groups it", () => {
+  it("lists every waiting card newest first, then the updates", () => {
     api.data.current = {
       ...page([
-        item(),
-        item({ id: "q3", sentBack: true, from: { userId: 4, name: "Shubham", note: null } }),
+        item({ heldSince: "2026-12-08T01:00:00Z" }),
+        item({
+          id: "q3",
+          sentBack: true,
+          heldSince: "2026-12-09T01:00:00Z",
+          from: { userId: 4, name: "Shubham", note: null },
+        }),
       ]),
-      updates: [decision()],
+      updates: [decision({ createdAt: "2026-12-10T01:00:00Z" })],
     };
     renderPage();
     const all = screen.getByTestId("needs-overview");
-    expect(all.textContent).toMatch(/3 waiting on you · newest first/);
-    expect(screen.getByText("Questions passed to you")).toBeTruthy();
-    expect(screen.getByText("Sent back to you")).toBeTruthy();
-    expect(screen.getByText("Pick a leader for OPP-0150")).toBeTruthy();
-    // Interviews for your expertise aren't built, so the section isn't offered.
-    expect(screen.queryByText("Interviews for your expertise")).toBeNull();
-    expect(screen.queryByTestId("product-hub-held-question")).toBeNull();
+    expect(all.textContent).toMatch(/3 waiting on you · answer here, nothing to open/);
+    const kinds = within(all)
+      .getAllByTestId("decision-question")
+      .map(q => q.textContent);
+    expect(kinds).toEqual([
+      "Who leads OPP-0150?",
+      "How long do notes take after a session today?",
+      "How long do notes take after a session today?",
+    ]);
+    expect(all.textContent).toMatch(/Shubham sent back the question you passed them/);
+    expect(screen.getByText("Updates · 0")).toBeTruthy();
   });
 
-  it("wraps long questions and updates to three lines instead of cutting them off", () => {
-    // Chunk 10d: the overview follows the list's wrap rule; full text on hover.
-    const long =
-      "James Okafor handed you OPP-9994. You lead it now: you choose how it is built, who reviews it, and you own the result once it ships to every programme.";
+  it("folds an update that only asks for a leader into the decision (board B)", () => {
     api.data.current = {
-      ...page([item()]),
-      updates: [decision({ id: "u-x", kind: "leading", text: long, unread: false })],
+      ...page([]),
+      updates: [
+        decision(),
+        decision({
+          id: "u-opp",
+          kind: "opportunity",
+          unread: true,
+          text: 'Your idea "Quiz scores" is an Opportunity: OPP-0150. Choose its leader.',
+        }),
+        decision({ id: "u-news", kind: "leading", text: "You lead OPP-0001 now.", unread: true }),
+      ],
     };
     renderPage();
-    for (const id of ["needs-overview-question", "needs-overview-update"]) {
-      const el = screen.getByTestId(id);
-      expect(el.className).toContain("line-clamp-3");
-      expect(el.className).not.toContain("truncate");
-      expect(el.getAttribute("title")).toBe(el.textContent);
-    }
-    expect(screen.getByTestId("needs-overview-update").textContent).toBe(long);
+    expect(screen.getAllByTestId("needs-decision")).toHaveLength(1);
+    const updates = screen.getAllByTestId("needs-overview-update").map(u => u.textContent);
+    expect(updates).toEqual(["You lead OPP-0001 now."]);
   });
 
-  it("opens a decision by its own Opportunity code, never by its idea", async () => {
+  it("an update is one line: ✓ marks it read in place, Mark all read clears them", () => {
+    api.data.current = {
+      ...page([]),
+      updates: [
+        decision({ id: "u1", kind: "leading", text: "You lead OPP-0001 now." }),
+        decision({ id: "u2", kind: "leading", text: "You lead OPP-0002 now." }),
+      ],
+    };
+    renderPage();
+    expect(screen.getByText("Updates · 2")).toBeTruthy();
+    fireEvent.click(screen.getAllByRole("button", { name: "Mark as read" })[0]);
+    expect(screen.getAllByTestId("needs-overview-update").map(u => u.textContent)).toEqual([
+      "You lead OPP-0002 now.",
+    ]);
+    fireEvent.click(screen.getByRole("button", { name: "Mark all read" }));
+    expect(api.read.fn).toHaveBeenCalled();
+    expect(screen.queryByTestId("needs-overview-update")).toBeNull();
+  });
+
+  it("chooses a leader in place: people as options, the suggested one Recommended", async () => {
     api.data.current = { ...page([]), updates: [decision()] };
-    renderPage("/product-hub/needs-you?d=u-d");
-    expect(screen.getByTestId("needs-decision").textContent).toMatch(/Pick a leader for OPP-0150/);
+    const { unmount } = renderPage("/product-hub/needs-you?d=u-d");
+    const card = screen.getByTestId("needs-decision");
+    expect(within(card).getByTestId("decision-question").textContent).toBe("Who leads OPP-0150?");
+    const shubham = within(card).getByRole("radio", { name: /Shubham/ });
+    expect(shubham.getAttribute("aria-checked")).toBe("true");
+    expect(within(shubham).getByText("Recommended")).toBeTruthy();
+    // Context opens the Opportunity's summary in the card, by its own code.
+    fireEvent.click(within(card).getByRole("button", { name: "Context ›" }));
     expect(roadmap.opened).toContain("OPP-0150");
-    expect(screen.getByRole("radio", { name: /Shubham/ })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Make Shubham the leader" }));
+    expect(card.textContent).toMatch(/Programme managers rebuild quiz results by hand/);
+    fireEvent.click(within(card).getByRole("button", { name: "Make Shubham the leader" }));
+    expect(screen.getByTestId("decision-answered").textContent).toMatch(/Shubham/);
+    unmount();
     await waitFor(() =>
       expect(roadmap.choose).toHaveBeenCalledWith({ code: "OPP-0150", leaderUserId: 5 }),
     );
@@ -373,12 +459,12 @@ describe("NeedsYouPage", () => {
       ],
     };
     renderPage("/product-hub/needs-you?d=u-d");
-    expect(roadmap.opened).toContain("OPP-0099");
+    expect(screen.getByText("Who leads OPP-0099?")).toBeTruthy();
   });
 
   it("offers nothing on the card that it can't open yet", () => {
     api.data.current = page([item()]);
-    renderPage("/product-hub/needs-you?q=q1");
+    renderPage();
     expect(screen.queryByText(/Coming soon/)).toBeNull();
     expect(screen.queryByText(/Open the idea/)).toBeNull();
   });

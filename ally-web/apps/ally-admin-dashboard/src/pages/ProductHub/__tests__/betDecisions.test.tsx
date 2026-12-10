@@ -1,10 +1,10 @@
 import React from "react";
 
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-/** The product owner's "outside the strategy bets" card in Needs you. */
+/** The product owner's "outside the strategy bets" card in Needs you, as the shared card. */
 const api = vi.hoisted(() => ({ decide: vi.fn() }));
 
 vi.mock("@api/productHub", () => ({
@@ -13,6 +13,13 @@ vi.mock("@api/productHub", () => ({
 vi.mock("@api/productHubBetDecisions", () => ({
   useDecideHubBetMutation: () => [api.decide, { isLoading: false }],
 }));
+vi.mock("@api/productHubNeedsYou", () => ({
+  useAnswerHeldQuestionMutation: () => [vi.fn(), { isLoading: false }],
+  useReadHubUpdatesMutation: () => [vi.fn(), { isLoading: false }],
+  useNotSureHeldQuestionMutation: () => [vi.fn(), { isLoading: false }],
+  useSendBackHubQuestionMutation: () => [vi.fn(), { isLoading: false }],
+}));
+vi.mock("../needs-you/DecisionView", () => ({ DecisionView: () => null }));
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock("sonner", () => ({ toast }));
 
@@ -49,34 +56,57 @@ beforeEach(() => {
 });
 
 describe("Outside the strategy bets", () => {
-  it("asks a direct question with the owner's reason, and counts it as waiting", () => {
+  it("asks a direct question with the owner's reason; nothing is recommended", () => {
     renderIt();
+    const card = screen.getByTestId("bet-decision");
+    expect(within(card).getByTestId("decision-kind").textContent).toBe("Decision");
     expect(
       screen.getByText(
         '"Quiz scores for funder reports" doesn\'t name a strategy bet. Accept it as worth doing outside the bets?',
       ),
     ).toBeTruthy();
-    expect(screen.getByText("Funders ask for it every quarter")).toBeTruthy();
-    expect(screen.getByText("1 waiting on you · newest first")).toBeTruthy();
+    expect(card.textContent).toMatch(/Funders ask for it every quarter/);
+    expect(within(card).queryByText("Recommended")).toBeNull();
+    expect(screen.getByText("1 waiting on you · answer here, nothing to open")).toBeTruthy();
+    // Nothing picked, so Confirm waits for a choice.
+    expect(
+      (within(card).getByRole("button", { name: "Confirm" }) as HTMLButtonElement).disabled,
+    ).toBe(true);
   });
 
-  it("Accept sends the decision", async () => {
-    renderIt();
-    fireEvent.click(screen.getByText("Accept: worth doing outside the bets"));
+  it("Accept folds to an answered line with Undo, and sends after the moment passes", async () => {
+    const { unmount } = renderIt();
+    fireEvent.click(screen.getByRole("radio", { name: /Accept: worth doing outside the bets/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    expect(screen.getByTestId("decision-answered").textContent).toMatch(/Accept/);
+    expect(api.decide).not.toHaveBeenCalled();
+    // Leaving the page sends what was waiting.
+    unmount();
     await waitFor(() =>
       expect(api.decide).toHaveBeenCalledWith({ decisionId: "b1", accept: true, note: undefined }),
     );
-    expect(toast.success).toHaveBeenCalledWith("Accepted. The interview carries on.");
   });
 
-  it("Decline takes an optional note, then sends", async () => {
-    renderIt();
-    fireEvent.click(screen.getByText("Decline: it should name a bet"));
+  it("Undo brings the card back and sends nothing", () => {
+    const { unmount } = renderIt();
+    fireEvent.click(screen.getByRole("radio", { name: /Accept/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(screen.queryByTestId("decision-answered")).toBeNull();
+    expect(screen.getByTestId("bet-decision")).toBeTruthy();
+    unmount();
     expect(api.decide).not.toHaveBeenCalled();
-    fireEvent.change(screen.getByLabelText("Why it should name a bet (optional)"), {
-      target: { value: "It serves the reporting bet" },
-    });
-    fireEvent.click(screen.getByText("Send decline"));
+  });
+
+  it("Decline sends the box as its note", async () => {
+    const { unmount } = renderIt();
+    fireEvent.click(screen.getByRole("radio", { name: /Decline: it should name a bet/ }));
+    fireEvent.change(
+      screen.getByLabelText("Why (optional): which bet it might serve, or what's missing"),
+      { target: { value: "It serves the reporting bet" } },
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    unmount();
     await waitFor(() =>
       expect(api.decide).toHaveBeenCalledWith({
         decisionId: "b1",

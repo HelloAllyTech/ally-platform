@@ -1,0 +1,486 @@
+import React, { useCallback, useEffect, useId, useRef, useState } from "react";
+
+import { decisionCardCopy as dc } from "../copy";
+
+/**
+ * One shared decision card (board A, "One card for everything that waits on you"): questions,
+ * confirms, "Not quite", a leader to pick, a bet to decide, a passed question, a Pieces review and
+ * the PRD's new material are all options plus a way to correct them. Its parts, top to bottom:
+ *
+ * 1. the context line: what kind it is, what it belongs to, how long it has waited;
+ * 2. the question, one sentence;
+ * 3. options as rows (radio for one, checkbox for several); at most one is Recommended, with its
+ *    reason and source chips, and it starts picked;
+ * 4. "Something else, or correct it": one box under the options (the correction on a confirm, the
+ *    reason on a decline, the only input when nothing can be proposed);
+ * 5. the actions: one primary button that says what happens, then the moves that apply (moves
+ *    that don't apply are left out, not greyed).
+ *
+ * Once answered it folds to one line in place: "✓ Answered: … · Undo" [FP-1425: immediate,
+ * unambiguous feedback]. Variants are data, not designs: callers pass options and moves.
+ */
+
+export type DecisionCardKind = "question" | "confirm" | "decision" | "review";
+
+export interface DecisionOption {
+  /** What the option stands for; what `picked` holds. */
+  key: string;
+  label: string;
+  description?: string | null;
+  recommended?: boolean;
+  reason?: string | null;
+  sources?: string[];
+}
+
+export interface DecisionDraft {
+  picked: string[];
+  own: string;
+}
+
+export interface DecisionMove {
+  label: string;
+  onSelect: () => void;
+  /** Pass to… and Pass on… are blue; the rest are quiet. */
+  tone?: "link" | "quiet";
+  disabled?: boolean;
+}
+
+/** The best guess, already picked [chunk 10q: one recommended option per card]. */
+export const firstDraft = (options: DecisionOption[], multi = false): DecisionDraft => {
+  const rec = options.filter(o => o.recommended).map(o => o.key);
+  return { picked: multi ? rec : rec.slice(0, 1), own: "" };
+};
+
+const KIND_TONE: Record<DecisionCardKind, string> = {
+  question: "bg-[#e8daff] text-[#6929c4]",
+  confirm: "bg-[#fcf4d6] text-[#684e00]",
+  decision: "bg-[#defbe6] text-[#0e6027]",
+  review: "bg-[#d0e2ff] text-[#0043ce]",
+};
+
+export const moveLink =
+  "cursor-pointer border-0 bg-transparent p-0 text-[13px] text-primary-500 underline-offset-2 hover:underline disabled:cursor-default disabled:opacity-50";
+export const moveQuiet =
+  "cursor-pointer border-0 bg-transparent p-0 text-[13px] text-typography-700 underline-offset-2 hover:underline disabled:cursor-default disabled:opacity-50";
+export const cardPrimary =
+  "cursor-pointer border-0 bg-primary-500 px-4 py-[9px] text-sm text-white hover:bg-primary-600 disabled:cursor-default disabled:opacity-50";
+
+export const SourceChip: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <span className="inline-flex items-center whitespace-nowrap border border-solid border-[#e0e0e0] bg-[#f4f4f4] px-1.5 text-xs leading-[18px] text-[#393939]">
+    {children}
+  </span>
+);
+
+export const Chips: React.FC<{ chips?: string[] | null }> = ({ chips }) =>
+  chips?.length ? (
+    <span className="inline-flex flex-wrap gap-1 align-[1px]">
+      {chips.map(x => (
+        <SourceChip key={x}>{x}</SourceChip>
+      ))}
+    </span>
+  ) : null;
+
+/** One answer as a row: radio or checkbox, label, what it means, and Recommended with why. */
+export const OptionRow: React.FC<{
+  option: DecisionOption;
+  multi: boolean;
+  checked: boolean;
+  disabled?: boolean;
+  compact?: boolean;
+  onToggle: () => void;
+}> = ({ option: o, multi, checked, disabled, compact, onToggle }) => (
+  <button
+    type="button"
+    role={multi ? "checkbox" : "radio"}
+    aria-checked={checked}
+    disabled={disabled}
+    onClick={onToggle}
+    className={`flex w-full cursor-pointer items-start gap-2.5 border border-solid text-left text-typography-900 disabled:cursor-default ${
+      compact ? "px-2.5 py-2" : "px-3 py-2.5"
+    } ${checked ? "border-primary-500 bg-[#edf5ff]" : "border-[#c6c6c6] bg-white hover:bg-[#f4f4f4]"}`}
+  >
+    {multi ? (
+      <span
+        aria-hidden="true"
+        className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center ${
+          checked ? "bg-primary-500" : "border border-solid border-[#8d8d8d] bg-white"
+        }`}
+      >
+        {checked && (
+          <svg width="12" height="12" viewBox="0 0 12 12">
+            <path d="M2.5 6.2l2.3 2.3 4.7-5" fill="none" stroke="#fff" strokeWidth="1.8" />
+          </svg>
+        )}
+      </span>
+    ) : (
+      <span
+        aria-hidden="true"
+        className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-solid ${
+          checked ? "border-primary-500" : "border-[#8d8d8d]"
+        } bg-white`}
+      >
+        {checked && <span className="h-2 w-2 rounded-full bg-primary-500" />}
+      </span>
+    )}
+    <span className="min-w-0 flex-1 break-words">
+      <span className="block text-sm">{o.label}</span>
+      {o.description && (
+        <span className="block text-xs leading-[1.4] text-typography-700">{o.description}</span>
+      )}
+      {o.recommended && (
+        <span className="mt-1.5 block text-xs leading-[1.45] text-[#393939]">
+          <span className="whitespace-nowrap bg-primary-500 px-1.5 text-xs leading-[18px] text-white">
+            {dc.recommended}
+          </span>
+          {o.reason ? <span> {o.reason}</span> : null} <Chips chips={o.sources} />
+        </span>
+      )}
+    </span>
+  </button>
+);
+
+/** The card once answered: "✓ Answered: … · Undo", in place. */
+export const AnsweredLine: React.FC<{
+  text: React.ReactNode;
+  /** The question, on hover. */
+  title?: string;
+  onUndo?: () => void;
+  label?: string;
+}> = ({ text, title, onUndo, label = dc.answered }) => (
+  <div
+    data-testid="decision-answered"
+    title={title}
+    className="flex flex-wrap items-baseline gap-2.5 border border-solid border-[#e0e0e0] bg-white px-4 py-2.5 text-sm"
+  >
+    <span aria-hidden="true" className="font-semibold text-[#24a148]">
+      ✓
+    </span>
+    <span className="text-typography-700">{label}</span>
+    <span className="min-w-0 flex-1 break-words text-typography-900">{text}</span>
+    {onUndo && (
+      <button type="button" className={moveQuiet} onClick={onUndo}>
+        {dc.undo}
+      </button>
+    )}
+  </div>
+);
+
+export interface DecisionCardProps {
+  kind: DecisionCardKind;
+  /** The context line after the kind: what it belongs to, who passed it, what it settles. */
+  context?: React.ReactNode;
+  /** How long it has waited ("2 h"). */
+  age?: string | null;
+  question?: React.ReactNode;
+  /** A small line under the question (why, or what picking means). */
+  hint?: React.ReactNode;
+  /** Someone's words: a passer's note, an owner's reason (purple edge). */
+  quote?: React.ReactNode;
+  /** Anything to read before the options (what research found, a preview). */
+  before?: React.ReactNode;
+  options: DecisionOption[];
+  multi?: boolean;
+  /** Controlled draft; without it the card keeps its own, starting on the Recommended option. */
+  draft?: DecisionDraft;
+  onDraft?: (d: DecisionDraft) => void;
+  /** The box's label and placeholder; `false` leaves it out. */
+  box?: string | false;
+  /** The box is the only input (nothing to propose): a textarea. */
+  boxMultiline?: boolean;
+  /** Under the box and before the actions (a people list, a note). */
+  after?: React.ReactNode;
+  /** The primary button: its words follow the draft. Omitted on a round that sends together. */
+  primary?: {
+    label: string | ((d: DecisionDraft) => string);
+    onConfirm: (d: DecisionDraft) => void;
+    /** Default: something picked or typed. */
+    ready?: (d: DecisionDraft) => boolean;
+  };
+  moves?: (DecisionMove | null | false | undefined)[];
+  /** At the far end of the actions row ("Then 2 more"). */
+  trailing?: React.ReactNode;
+  busy?: boolean;
+  /** Opened from a link: a blue left edge. */
+  highlight?: boolean;
+  /** Needs you, Home and the right column: 15px question, tighter rows. */
+  compact?: boolean;
+  id?: string;
+  testId?: string;
+  ariaLabel?: string;
+  className?: string;
+}
+
+const kindOf = (k: DecisionCardKind) => dc.kind[k];
+
+export const DecisionCard: React.FC<DecisionCardProps> = ({
+  kind,
+  context,
+  age,
+  question,
+  hint,
+  quote,
+  before,
+  options,
+  multi = false,
+  draft: controlled,
+  onDraft,
+  box = dc.somethingElse,
+  boxMultiline = false,
+  after,
+  primary,
+  moves,
+  trailing,
+  busy,
+  highlight,
+  compact,
+  id,
+  testId = "decision-card",
+  ariaLabel,
+  className = "",
+}) => {
+  const uid = useId();
+  const [own, setOwn] = useState<DecisionDraft>(() => firstDraft(options, multi));
+  const draft = controlled ?? own;
+  const setDraft = (d: DecisionDraft) => (onDraft ? onDraft(d) : setOwn(d));
+  // An uncontrolled card whose options arrive later (people loading) starts on the new Recommended.
+  const optionKeys = options.map(o => o.key).join("\u0000");
+  const seeded = useRef(optionKeys);
+  useEffect(() => {
+    if (controlled || seeded.current === optionKeys) return;
+    seeded.current = optionKeys;
+    setOwn(d =>
+      d.picked.some(k => options.some(o => o.key === k))
+        ? d
+        : { ...firstDraft(options, multi), own: d.own },
+    );
+  }, [optionKeys]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const label =
+    ariaLabel ?? `${kindOf(kind)}${typeof question === "string" ? `: ${question}` : ""}`.trim();
+  const ready = primary?.ready ?? (d => d.picked.length > 0 || d.own.trim().length > 0);
+  const toggle = (key: string) => {
+    const on = draft.picked.includes(key);
+    setDraft({
+      ...draft,
+      picked: multi
+        ? on
+          ? draft.picked.filter(x => x !== key)
+          : [...draft.picked, key]
+        : on
+          ? []
+          : [key],
+    });
+  };
+  const shownMoves = (moves ?? []).filter((m): m is DecisionMove => !!m);
+
+  return (
+    <article
+      id={id}
+      aria-label={label}
+      data-testid={testId}
+      className={`flex flex-col border border-solid border-[#e0e0e0] bg-white ${
+        compact ? "gap-2 px-3.5 py-3" : "gap-2.5 px-4 py-3.5"
+      } ${highlight ? "border-l-[3px] border-l-primary-500" : ""} ${className}`}
+    >
+      <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+        <span
+          className={`whitespace-nowrap px-1.5 py-px text-xs font-semibold ${KIND_TONE[kind]}`}
+          data-testid="decision-kind"
+        >
+          {kindOf(kind)}
+        </span>
+        {context && (
+          <span className="min-w-0 flex-1 break-words text-[13px] text-typography-700">
+            {context}
+          </span>
+        )}
+        {age && <span className="ml-auto whitespace-nowrap text-xs text-[#6f6f6f]">{age}</span>}
+      </div>
+      {question && (
+        <div
+          className={`break-words font-medium leading-[1.4] text-typography-900 ${
+            compact ? "text-[15px]" : "text-base"
+          }`}
+          data-testid="decision-question"
+        >
+          {question}
+        </div>
+      )}
+      {quote && (
+        <div className="break-words border-0 border-l-[3px] border-solid border-[#8a3ffc] bg-[#f4f4f4] px-2.5 py-1.5 text-[13px] text-[#393939]">
+          {quote}
+        </div>
+      )}
+      {hint && <div className="text-xs leading-[1.45] text-typography-700">{hint}</div>}
+      {before}
+      {options.length > 0 && (
+        <div
+          role={multi ? "group" : "radiogroup"}
+          aria-label={typeof question === "string" ? question : kindOf(kind)}
+          className="flex flex-col gap-1.5"
+        >
+          {options.map(o => (
+            <OptionRow
+              key={o.key}
+              option={o}
+              multi={multi}
+              compact={compact}
+              checked={draft.picked.includes(o.key)}
+              disabled={busy}
+              onToggle={() => toggle(o.key)}
+            />
+          ))}
+        </div>
+      )}
+      {box !== false &&
+        (boxMultiline ? (
+          <>
+            <label htmlFor={`${uid}-box`} className="sr-only">
+              {box}
+            </label>
+            <textarea
+              id={`${uid}-box`}
+              rows={3}
+              maxLength={4000}
+              value={draft.own}
+              disabled={busy}
+              placeholder={box}
+              onChange={e => setDraft({ ...draft, own: e.target.value })}
+              className="w-full border border-dashed border-[#8d8d8d] bg-white p-2 font-[inherit] text-sm leading-normal"
+            />
+          </>
+        ) : (
+          <div className="flex items-center gap-1.5 border border-dashed border-[#8d8d8d] bg-white py-0.5 pl-2.5 pr-0.5">
+            <label htmlFor={`${uid}-box`} className="sr-only">
+              {box}
+            </label>
+            <input
+              id={`${uid}-box`}
+              value={draft.own}
+              maxLength={4000}
+              disabled={busy}
+              placeholder={box}
+              onChange={e => setDraft({ ...draft, own: e.target.value })}
+              onKeyDown={e => {
+                if (e.key === "Enter" && primary && ready(draft) && !busy) {
+                  e.preventDefault();
+                  primary.onConfirm(draft);
+                }
+              }}
+              className="min-w-0 flex-1 border-0 bg-transparent py-[7px] font-[inherit] text-sm text-typography-900 outline-none"
+            />
+          </div>
+        ))}
+      {after}
+      {(primary || shownMoves.length > 0 || trailing) && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          {primary && (
+            <button
+              type="button"
+              className={cardPrimary}
+              disabled={busy || !ready(draft)}
+              onClick={() => primary.onConfirm(draft)}
+            >
+              {typeof primary.label === "function" ? primary.label(draft) : primary.label}
+            </button>
+          )}
+          {shownMoves.map(m => (
+            <button
+              key={m.label}
+              type="button"
+              className={m.tone === "link" ? moveLink : moveQuiet}
+              disabled={busy || m.disabled}
+              onClick={m.onSelect}
+            >
+              {m.label}
+            </button>
+          ))}
+          {trailing && (
+            <>
+              <span className="flex-1" />
+              <span className="text-[13px] text-typography-700">{trailing}</span>
+            </>
+          )}
+        </div>
+      )}
+    </article>
+  );
+};
+
+/** What one card says once answered: the picked labels and own words. */
+export const draftSummary = (options: DecisionOption[], d: DecisionDraft): string =>
+  [...d.picked.map(k => options.find(o => o.key === k)?.label ?? k), d.own.trim() || null]
+    .filter(Boolean)
+    .join(" · ");
+
+/** The answer a free-text API takes: picked labels, then own words. */
+export const draftAnswer = (options: DecisionOption[], d: DecisionDraft): string =>
+  [...d.picked.map(k => options.find(o => o.key === k)?.label ?? k), d.own.trim() || null]
+    .filter(Boolean)
+    .join("; ");
+
+/** How long an answered card can be undone before it is sent (board B: "Undo"). */
+export const UNDO_MS = 8000;
+
+interface Pending {
+  run: () => Promise<unknown>;
+  timer: number;
+}
+
+/**
+ * Answers that wait a moment before they are sent, so "Undo" on the folded line can take them
+ * back. Leaving the page sends whatever is still waiting; a send that fails brings the card back
+ * with the error [BL-0062: roll back on failure and say why].
+ */
+export const useUndoableSend = (ms = UNDO_MS) => {
+  const pending = useRef(new Map<string, Pending>());
+  const [waiting, setWaiting] = useState<Set<string>>(new Set());
+  const drop = useCallback((key: string) => {
+    pending.current.delete(key);
+    setWaiting(s => {
+      if (!s.has(key)) return s;
+      const n = new Set(s);
+      n.delete(key);
+      return n;
+    });
+  }, []);
+  const fire = useCallback(
+    (key: string) => {
+      const p = pending.current.get(key);
+      if (!p) return;
+      window.clearTimeout(p.timer);
+      drop(key);
+      void p.run();
+    },
+    [drop],
+  );
+  const schedule = useCallback(
+    (key: string, run: () => Promise<unknown>) => {
+      const old = pending.current.get(key);
+      if (old) window.clearTimeout(old.timer);
+      const timer = window.setTimeout(() => fire(key), ms);
+      pending.current.set(key, { run, timer });
+      setWaiting(s => new Set(s).add(key));
+    },
+    [fire, ms],
+  );
+  const undo = useCallback(
+    (key: string) => {
+      const p = pending.current.get(key);
+      if (p) window.clearTimeout(p.timer);
+      drop(key);
+    },
+    [drop],
+  );
+  useEffect(() => {
+    const map = pending.current;
+    return () => {
+      for (const [, p] of map) {
+        window.clearTimeout(p.timer);
+        void p.run();
+      }
+      map.clear();
+    };
+  }, []);
+  return { schedule, undo, waiting };
+};

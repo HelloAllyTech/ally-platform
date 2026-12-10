@@ -161,10 +161,11 @@ describe("the idea page's interview is one chat (chunk 10f)", () => {
     const messages = within(chat).getByTestId("product-hub-question");
     expect(chat.lastElementChild?.previousElementSibling).toBe(messages);
     expect(
-      within(messages).getByRole("button", { name: "Trainers building roleplays" }),
+      within(messages).getByRole("radio", { name: /Trainers building roleplays/ }),
     ).toBeTruthy();
-    // No answer box inside the question: the composer is outside the chat, at the bottom.
-    expect(within(chat).queryByRole("textbox")).toBeNull();
+    // Board A: the card's only text box is its own "Something else"; the composer is outside
+    // the chat, at the bottom.
+    expect(within(chat).getAllByRole("textbox")).toHaveLength(1);
     const composer = screen.getByTestId("idea-composer");
     expect(screen.getByText("Problem & evidence so far")).toBeTruthy();
     // The conversation scrolls inside itself (a positioned box, so nothing in it escapes to the

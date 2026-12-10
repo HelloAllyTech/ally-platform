@@ -37,18 +37,29 @@ import {
 import { useGetHubOpportunityQuery } from "@api/productHubRoadmap";
 import { ROUTES } from "@constants";
 
+import { DecisionCard, type DecisionDraft } from "../components/DecisionCard";
+import { LeaderDecisionCard } from "../components/DecisionCardLeader";
 import {
   answerFirstCopy as af,
+  decisionCardCopy as dc,
   homeCopy,
   interviewCopy as c,
   liveCopy,
   needsYouCopy,
+  roadmapCopy as rc,
   shortDate,
 } from "../copy";
 import { HUB_WATCH_MS, HubLoadFailed, hubWatch, isNotFound, useSettling } from "../hubLive";
 import { hubPath } from "../hubRoutes";
 import { useHubSignedIn } from "../useHubSignedIn";
-import { RoundAllAtOnce, RoundOneByOne, WorkedOut } from "./AnswerFirst";
+import {
+  answerOf,
+  cardOptions,
+  firstDraft as firstQuestionDraft,
+  RoundAllAtOnce,
+  RoundOneByOne,
+  WorkedOut,
+} from "./AnswerFirst";
 import { useSendFromComposer } from "./composerSend";
 import { HubComposerBox, appendSpoken } from "./HubComposerBox";
 import { PassPanel } from "../needs-you/PassPanels";
@@ -58,8 +69,6 @@ const homeSend = homeCopy.send;
 
 const linkButton =
   "border-0 bg-transparent p-0 text-sm text-primary-500 underline-offset-2 hover:underline disabled:opacity-50";
-const primaryButton =
-  "min-h-9 border-0 bg-primary-500 px-4 text-sm text-white hover:bg-primary-600 disabled:opacity-50";
 const secondaryButton =
   "min-h-9 border border-border-light bg-white px-4 text-sm text-typography-900 hover:bg-gray-50 disabled:opacity-50";
 const agentBubble =
@@ -124,10 +133,10 @@ export const checksLeft = (data: HubInterview | undefined) =>
 
 /**
  * The waiting question as the latest message in the chat (chunk 06, chunk 10f: the interview is one
- * chat). The quick picks are whole answers: one click sends it, and its consequence says why it
- * matters. The owner's own words go in the composer under the chat. Not sure takes an optional
- * note, Skip asks the next one, and Pass to… sends it to someone who knows (chunk 07). "Why I'm
- * asking" is the smaller line under the question.
+ * chat), drawn as the shared decision card (board A): the quick picks are option rows with the
+ * best guess Recommended and picked, the box takes own words, and one Confirm sends. Not sure sends
+ * what's in the box as its note, Skip asks the next one, and Pass to… sends it to someone who knows
+ * (chunk 07). "Why I'm asking" is the hint under the question. The composer stays for chat.
  */
 const QuestionMessage: React.FC<{
   ideaId: string;
@@ -135,131 +144,97 @@ const QuestionMessage: React.FC<{
   /** "Pass to Priya" when someone is suggested; "Pass to…" otherwise. */
   passLabel?: string;
 }> = ({ ideaId, card, passLabel = p.passTo }) => {
-  const id = useId();
   const [passing, setPassing] = useState(false);
-  const [unsure, setUnsure] = useState(false);
-  const [note, setNote] = useState("");
   const [answer, answering] = useAnswerHubQuestionMutation();
   const [notSure, sendingNotSure] = useNotSureHubQuestionMutation();
   const [skip, skipping] = useSkipHubQuestionMutation();
   const busy = answering.isLoading || sendingNotSure.isLoading || skipping.isLoading;
   const fail = (e: unknown) => toast.error(hubErrorMessage(e, c.failed));
   const questionId = card.id;
-  const send = (words: string) =>
-    answer({ ideaId, questionId, answer: words }).unwrap().catch(fail);
   const settles = card.checks.map(k => k.label.toLowerCase()).join(", ");
+  const options = cardOptions(card);
+  const [draft, setDraft] = useState<DecisionDraft>(() => firstQuestionDraft(card));
 
   return (
-    <article
-      aria-label={c.title}
+    <div
+      className="flex w-full max-w-[85%] flex-col gap-2 self-start"
       data-testid="product-hub-question"
-      className="flex max-w-[85%] flex-col gap-2.5 self-start border border-border-light bg-white px-4 py-3"
     >
-      <p className="m-0 whitespace-pre-wrap text-[15px] leading-normal text-typography-900">
-        {card.text}
-      </p>
-      <p className="m-0 text-[13px] text-typography-700">
-        {c.whyAsking}{" "}
-        {settles ? (
+      <DecisionCard
+        kind={card.format === "confirm" ? "confirm" : "question"}
+        testId="question-card"
+        ariaLabel={c.title}
+        context={
+          settles ? (
+            <>
+              {c.toSettle} <strong className="font-semibold text-typography-900">{settles}</strong>
+            </>
+          ) : null
+        }
+        question={<span className="whitespace-pre-wrap">{card.text}</span>}
+        hint={
           <>
-            {c.toSettle} <strong className="font-semibold text-typography-900">{settles}</strong>
-            .{" "}
+            {c.whyAsking} {card.why}
           </>
-        ) : null}
-        {card.why}
-      </p>
-      {card.passFirst && (
-        <div className="flex flex-wrap items-center gap-3 border-l-4 border-[#f1c21b] bg-[#fff8e1] px-3 py-2 text-sm">
-          <span className="text-typography-900">{p.passFirst}</span>
-          {!passing && (
-            <button type="button" className={secondaryButton} onClick={() => setPassing(true)}>
-              {p.passTo}
-            </button>
-          )}
-        </div>
-      )}
-      {card.researchNote && (
-        <div className="border-l-4 border-primary-500 bg-[#f4f4f4] px-3 py-2 text-sm">
-          <span className="font-semibold text-typography-900">{c.found}: </span>
-          <span className="text-typography-900">{card.researchNote}</span>
-        </div>
-      )}
-      {card.options.length > 0 && (
-        <div className="flex flex-wrap gap-2">
-          {card.options.map(o => (
-            <button
-              key={o.label}
-              type="button"
-              disabled={busy}
-              onClick={() => void send(o.label)}
-              className="flex min-h-9 flex-col items-start gap-0.5 border border-primary-500 bg-white px-3 py-1.5 text-left hover:bg-[#edf5ff] disabled:opacity-50"
-            >
-              <span className="text-sm text-primary-500">{o.label}</span>
-              {o.consequence && (
-                <span className="text-xs text-typography-700">{o.consequence}</span>
-              )}
-            </button>
-          ))}
-        </div>
-      )}
-      {unsure ? (
-        <div className="flex flex-col gap-2">
-          <label htmlFor={`${id}-n`} className="text-sm text-typography-900">
-            {c.notSureNote}
-          </label>
-          <textarea
-            id={`${id}-n`}
-            value={note}
-            onChange={e => setNote(e.target.value)}
-            rows={2}
-            maxLength={4000}
-            className="w-full border border-border-light p-2 text-sm"
-          />
-          <div className="flex gap-3">
-            <button
-              type="button"
-              className={primaryButton}
-              disabled={busy}
-              onClick={() =>
-                notSure({ ideaId, questionId, note: note.trim() || undefined })
-                  .unwrap()
-                  .catch(fail)
-              }
-            >
-              {c.notSureSend}
-            </button>
-            <button type="button" className={linkButton} onClick={() => setUnsure(false)}>
-              {c.cancel}
-            </button>
-          </div>
-        </div>
-      ) : (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          {!card.passFirst && !passing && (
-            <button type="button" className={linkButton} onClick={() => setPassing(true)}>
-              {passLabel}
-            </button>
-          )}
-          <button
-            type="button"
-            className={linkButton}
-            disabled={busy}
-            onClick={() => setUnsure(true)}
-          >
-            {c.notSure}
-          </button>
-          <button
-            type="button"
-            className={linkButton}
-            disabled={busy}
-            onClick={() => skip({ ideaId, questionId }).unwrap().catch(fail)}
-          >
-            {c.skip}
-          </button>
-        </div>
-      )}
-      {passing && <PassPanel questionId={questionId} onCancel={() => setPassing(false)} />}
-    </article>
+        }
+        before={
+          <>
+            {card.passFirst && (
+              <div className="flex flex-wrap items-center gap-3 border-l-4 border-[#f1c21b] bg-[#fff8e1] px-3 py-2 text-sm">
+                <span className="text-typography-900">{p.passFirst}</span>
+              </div>
+            )}
+            {card.researchNote && card.format !== "confirm" && (
+              <div className="border-l-4 border-primary-500 bg-[#f4f4f4] px-3 py-2 text-sm">
+                <span className="font-semibold text-typography-900">{c.found}: </span>
+                <span className="text-typography-900">{card.researchNote}</span>
+              </div>
+            )}
+          </>
+        }
+        options={options}
+        multi={!!card.multi && card.format !== "confirm"}
+        draft={draft}
+        onDraft={setDraft}
+        box={options.length ? dc.somethingElse : dc.freePlaceholder}
+        busy={busy}
+        after={passing && <PassPanel questionId={questionId} onCancel={() => setPassing(false)} />}
+        primary={{
+          label: d =>
+            card.format === "confirm"
+              ? dc.confirm
+              : options.length
+                ? dc.confirmN(Math.max(d.picked.length + (d.own.trim() ? 1 : 0), 1))
+                : dc.confirm,
+          ready: d => !!answerOf(card, d),
+          onConfirm: d => {
+            const out = answerOf(card, d);
+            if (out)
+              void answer({ ideaId, questionId, ...out })
+                .unwrap()
+                .catch(fail);
+          },
+        }}
+        moves={[
+          !passing && {
+            label: card.passFirst ? p.passTo : passLabel,
+            tone: "link",
+            onSelect: () => setPassing(true),
+          },
+          {
+            label: c.notSure,
+            onSelect: () =>
+              void notSure({ ideaId, questionId, note: draft.own.trim() || undefined })
+                .unwrap()
+                .catch(fail),
+          },
+          {
+            label: c.skip,
+            onSelect: () => void skip({ ideaId, questionId }).unwrap().catch(fail),
+          },
+        ]}
+      />
+    </div>
   );
 };
 
@@ -382,64 +357,56 @@ const PieceDivider: React.FC<{ name: string }> = ({ name }) => (
   </div>
 );
 
-/** A card that came back: the owner answers it here, or passes it to someone else. */
+/**
+ * A card that came back, as the shared card (board A, "Passed or sent-back question"): the options
+ * as asked, own words in the box; the owner answers it here, says Not sure, or passes it again.
+ */
 const SentBack: React.FC<{ card: HubPassedCard }> = ({ card }) => {
-  const id = useId();
-  const [text, setText] = useState("");
   const [passing, setPassing] = useState(false);
   const [answer, answering] = useAnswerHeldQuestionMutation();
   const [notSure, sendingNotSure] = useNotSureHeldQuestionMutation();
   const busy = answering.isLoading || sendingNotSure.isLoading;
   const fail = (e: unknown) => toast.error(hubErrorMessage(e, c.failed));
+  const options = cardOptions(card);
+  const [draft, setDraft] = useState<DecisionDraft>(() => firstQuestionDraft(card));
+  const ago = waited(card.heldSince);
   return (
-    <div
-      data-testid="product-hub-sent-back"
-      className="flex flex-col gap-2 border border-[#f1c21b] bg-[#fff8e1] p-3"
-    >
-      <span className="text-xs font-semibold text-typography-700">{p.sentBack}</span>
-      <p className="m-0 text-sm font-semibold text-typography-900">{card.text}</p>
-      <label htmlFor={`${id}-a`} className="sr-only">
-        {p.answerHere}
-      </label>
-      <textarea
-        id={`${id}-a`}
-        value={text}
-        onChange={e => setText(e.target.value)}
-        placeholder={c.answerPlaceholder}
-        rows={2}
-        maxLength={4000}
-        className="w-full border border-border-light bg-white p-2 text-sm"
-      />
-      <div className="flex flex-wrap items-center gap-3">
-        <button
-          type="button"
-          className={primaryButton}
-          disabled={busy || !text.trim()}
-          onClick={() =>
-            answer({ questionId: card.id, answer: text.trim() })
+    <DecisionCard
+      kind="question"
+      testId="product-hub-sent-back"
+      context={card.holder.name ? dc.held.sentBackBy(card.holder.name) : p.sentBack}
+      age={ago || null}
+      question={card.text}
+      options={options}
+      multi={!!card.multi && card.format !== "confirm"}
+      draft={draft}
+      onDraft={setDraft}
+      box={options.length ? dc.somethingElse : c.answerPlaceholder}
+      busy={busy}
+      after={passing && <PassPanel questionId={card.id} onCancel={() => setPassing(false)} />}
+      primary={{
+        label: options.length ? dc.confirm : p.answerHere,
+        ready: d => !!answerOf(card, d),
+        onConfirm: d => {
+          const out = answerOf(card, d);
+          if (!out) return;
+          void answer({ questionId: card.id, answer: out.answer })
+            .unwrap()
+            .then(() => toast.success(c.sent))
+            .catch(fail);
+        },
+      }}
+      moves={[
+        !passing && { label: p.passAgain, tone: "link", onSelect: () => setPassing(true) },
+        {
+          label: c.notSure,
+          onSelect: () =>
+            void notSure({ questionId: card.id, note: draft.own.trim() || undefined })
               .unwrap()
-              .then(() => toast.success(c.sent))
-              .catch(fail)
-          }
-        >
-          {p.answerHere}
-        </button>
-        <button
-          type="button"
-          className={secondaryButton}
-          disabled={busy}
-          onClick={() => notSure({ questionId: card.id }).unwrap().catch(fail)}
-        >
-          {c.notSure}
-        </button>
-        {!passing && (
-          <button type="button" className={linkButton} onClick={() => setPassing(true)}>
-            {p.passAgain}
-          </button>
-        )}
-      </div>
-      {passing && <PassPanel questionId={card.id} onCancel={() => setPassing(false)} />}
-    </div>
+              .catch(fail),
+        },
+      ]}
+    />
   );
 };
 
@@ -634,6 +601,15 @@ const OpportunityClosing: React.FC<{ code: string }> = ({ code }) => {
         {c.nowOpportunity} <strong className="font-semibold">{code}</strong>
       </p>
       {who && <p className="m-0 text-sm text-typography-700">{who}</p>}
+      {/* Audit row 9: when the reader chooses, Pick a leader is here, not behind a link. */}
+      {o && l && !l.current && l.canChoose && (
+        <LeaderDecisionCard
+          code={code}
+          title={o.title}
+          why={l.asBackup ? rc.leader.asBackup : (rc.leader.why[l.decider.reason] ?? null)}
+          testId="closing-leader-card"
+        />
+      )}
       <div className="mt-1 flex flex-wrap items-center gap-3">
         <Link
           to={hubPath.opportunity(code)}

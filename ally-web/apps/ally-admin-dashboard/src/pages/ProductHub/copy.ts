@@ -1851,3 +1851,152 @@ export const prdDocCopy = {
     sameAs: (label: string) => `Same answer as under “${label}”.`,
   },
 };
+
+// ---------------------------------------------------------------------------------------------
+// One shared decision card (10 Dec boards A–D, F §4): every "something waits on you" moment.
+// ---------------------------------------------------------------------------------------------
+
+/** The shared decision card and the places that use it (boards A, B, C, D, F §4). */
+export const decisionCardCopy = {
+  kind: { question: "Question", confirm: "Confirm", decision: "Decision", review: "Review" },
+  recommended: "Recommended",
+  somethingElse: "Something else, or correct it",
+  correctIt: "Correct it in your own words",
+  confirm: "Confirm",
+  confirmN: (n: number) => (n === 1 ? "Confirm 1 answer" : `Confirm ${n} answers`),
+  send: "Send",
+  passTo: "Pass to…",
+  passOn: "Pass on…",
+  passToNamed: (name: string) => `Pass to ${name}`,
+  sendBack: (name: string) => `Send back to ${name}`,
+  notSure: "Not sure",
+  skip: "Skip",
+  cancel: "Cancel",
+  answered: "Answered:",
+  undo: "Undo",
+  context: "Context ›",
+  hideContext: "Context ‹",
+  /** A confirm reads like every other card: one option picked, the rest listed. */
+  confirmHint: "I think this is it. One tap settles the check; pick another or correct it below.",
+  pickAll: "Pick all that fit",
+  pickOne: "Pick one",
+  freeText: "Nothing to propose",
+  freePlaceholder: "In your own words",
+  quoteFrom: (name: string, words: string) => `${name}: “${words}”`,
+  firstName: (name: string | null | undefined) => (name ?? "Someone").split(/\s+/)[0],
+  /** "Not quite" on a worked-out line (board A, table row 4). */
+  notQuite: {
+    context: (piece: string) => `Worked out · ${piece}`,
+    question: "Is this right?",
+    hint: "Keep it, or say what's wrong. Sending it back asks this check again.",
+    keep: "Yes, keep it",
+    keepWhat: "It stays settled",
+    askAgain: "No, ask me again",
+    askAgainWhat: "The check opens and the interview asks it again",
+    box: "Say what's wrong, or correct it",
+  },
+  /** People as options: Pass to… itself (board A, last table row). */
+  pass: {
+    context: "Pass this question to someone who knows",
+    question: "Who should answer it?",
+    reason: (tags: string[], counts: string) =>
+      [tags.length ? `Tagged ${tags.join(", ")}` : null, counts].filter(Boolean).join(" · "),
+    suggestedReason: "Suggested by what they know.",
+    box: "Why them, or what to look at (optional)",
+  },
+  /** Pick a leader (boards A, B, D). */
+  leader: {
+    contextCode: "Every piece of",
+    contextRest: (title: string) => `is locked · ${title}`,
+    question: (code: string) => `Who leads ${code}?`,
+    hint: "They choose how it's built and own the result. You can change the leader later.",
+    changeHint: "The new leader chooses how it's built from here. They'll be told.",
+    suggestedReason: "Suggested from who raised it and who answered.",
+    someoneElse: "Someone else: type a name",
+    noMatch: (q: string) => `Nobody with the Product Hub matches “${q}”.`,
+    pickSomeone: "Pick someone",
+    answered: (name: string, code: string) => `${name} leads ${code}`,
+    summary: "Summary",
+  },
+  /** Outside the strategy bets (boards A, B). */
+  bet: {
+    context: (owner: string) => `Outside the strategy bets · ${owner}'s idea`,
+    hint: "Your call as product owner, so nothing is recommended.",
+    acceptWhat: "The interview carries on",
+    declineWhat: "The owner is asked to name one",
+    box: "Why (optional): which bet it might serve, or what's missing",
+  },
+  /** A passed or sent-back question in Needs you (board B). */
+  held: {
+    passedBy: (name: string) => `${name} passed you a question`,
+    sentBackBy: (name: string) => `${name} sent back the question you passed them`,
+    chain: (names: string) => `${names} → you`,
+    willSee: (owner: string, credit: string) => `${owner} will see: “${credit}”`,
+    whyYou: (why: string) => `Why you: ${why}`,
+    found: (note: string) => `Looked it up first: ${note}`,
+    sentBackNamed: (name: string) => `Sent back to ${name}`,
+  },
+  /** A Pieces review: reopen a locked piece (board A). */
+  review: {
+    context: (by: string) => `${by} proposes reopening a locked piece`,
+    question: (piece: string) => `Reopen “${piece}”?`,
+    keep: "Keep it locked",
+    keepWhat: "The PRD stays as written",
+    reopen: "Reopen it",
+    reopenWhat: "Its checks are asked again; the PRD section waits",
+    kept: "Kept locked.",
+  },
+  /** The PRD's "the Hub has new material", inline (board D). */
+  prd: {
+    context: (who: string, date: string | null) =>
+      `${who}${date ? `, ${date}` : ""} · a later pass wrote new text from the interview`,
+    edit: (name: string | null) => `${name ?? "Someone"}'s edit`,
+    question: "Keep your text, or use the Hub's?",
+    keepWhat: "Your edit stays; the Hub's text is dropped",
+    keepReason: "People's words win unless you choose the Hub's.",
+    hubWhat: "The section takes the Hub's text and its sources",
+    showHub: "Show the Hub's text ›",
+    hideHub: "Hide the Hub's text",
+    version: (n: number) => `Version ${n}`,
+  },
+  /** Needs you with inline cards (boards B, C). */
+  needs: {
+    sub: (n: number) =>
+      n === 0 ? "Nothing is waiting on you" : `${n} waiting on you · answer here, nothing to open`,
+    updatesTitle: (n: number) => `Updates · ${n}`,
+    markAllRead: "Mark all read",
+    markRead: "Mark as read",
+    heading: (n: number) => (n === 0 ? "Needs you" : `Needs you · ${n} only you can answer`),
+    kinds: {
+      all: "All waiting",
+      questions: "Questions",
+      decisions: "Decisions",
+      updates: "Updates",
+    },
+    field: "Show what's waiting",
+    placeholder: "Type to search, or pick a list",
+    hint: "A review counts as a decision. Typing searches what's waiting.",
+    noMatch: (q: string) => `Nothing waiting matches “${q}”.`,
+    betTitle: "Accept outside the bets?",
+  },
+  /** The Opportunity's right column (board F §4). */
+  /** "Researched before asking anything", as one line (board F §3, Proposed). */
+  research: {
+    lookedAt: (n: number) => (n === 1 ? "Looked at 1 source" : `Looked at ${n} sources`),
+    see: "See",
+    hide: "Hide",
+  },
+  opportunity: {
+    details: "Details",
+    notPlanned: "not planned",
+    notSized: "not sized",
+    howDecided: "How it was decided ›",
+    howDecidedOpen: "How it was decided ‹",
+    howDecidedWhat: "The interview, check by check, and the decision log",
+    openInterview: "The interview, check by check ›",
+    buildLater: "Build & ship shows here once it has a pull request or a release.",
+    buildShow: "Build & ship ›",
+    buildHide: "Build & ship ‹",
+    buildNone: "No pull request or release yet",
+  },
+};

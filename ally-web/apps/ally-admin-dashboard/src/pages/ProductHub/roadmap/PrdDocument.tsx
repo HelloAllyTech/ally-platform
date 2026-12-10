@@ -17,7 +17,14 @@ import {
   useWriteHubPrdDocumentMutation,
 } from "@api/productHubRoadmap";
 
-import { liveCopy, prdDocCopy as d, roadmapCopy as c, shortDate } from "../copy";
+import { DecisionCard } from "../components/DecisionCard";
+import {
+  decisionCardCopy as dc,
+  liveCopy,
+  prdDocCopy as d,
+  roadmapCopy as c,
+  shortDate,
+} from "../copy";
 import { useInterview } from "../home/IdeaInterview";
 import { HubLoadingLine, HubQueryState, hubWatch } from "../hubLive";
 import { hubPath } from "../hubRoutes";
@@ -453,9 +460,14 @@ const SectionEditor: React.FC<{
   );
 };
 
+const KEEP_MINE = "mine";
+const USE_HUB = "hub";
+
 /**
- * Under a section a person edited: who and when, and, when a later pass wrote new text for it,
- * "the Hub has new material · Review" with the Hub's text and the choice.
+ * Under a section a person edited: who and when. When a later pass wrote new text for it and the
+ * reader decides (board D), the choice is the shared card inline: Keep mine (Recommended: people's
+ * words win) or Use the Hub's text, with the Hub's text one click away. Anyone else keeps the quiet
+ * "the Hub has new material · Review" line and can read the Hub's text.
  */
 const EditedNote: React.FC<{
   code: string;
@@ -484,6 +496,61 @@ const EditedNote: React.FC<{
         edits: {},
       }
     : null;
+  const hubText = open && hubView && (
+    <div
+      className="flex flex-col gap-2.5 border-0 border-l-[3px] border-solid border-[#f1c21b] bg-[#fafafa] px-3.5 py-3"
+      data-testid="prd-review"
+    >
+      <p className="m-0 text-[13px] text-[#525252]">{d.reviewIntro}</p>
+      <Body k={k} v={hubView} />
+      <Sources ids={proposal!.sources} v={v} />
+    </div>
+  );
+
+  if (proposal && canChoose)
+    return (
+      <div className="flex flex-col gap-2" data-testid="prd-edited-note">
+        <DecisionCard
+          kind="review"
+          compact
+          testId="prd-review-card"
+          context={
+            <>
+              {dc.prd.context(dc.prd.edit(edit.name), shortDate(edit.at))} ·{" "}
+              <span className="text-[#8e6a00]">{d.hubHasNew}</span>
+            </>
+          }
+          question={dc.prd.question}
+          options={[
+            {
+              key: KEEP_MINE,
+              label: d.keepMine,
+              description: dc.prd.keepWhat,
+              recommended: true,
+              reason: dc.prd.keepReason,
+              sources: [dc.prd.version(v.version)],
+            },
+            { key: USE_HUB, label: d.useHub, description: dc.prd.hubWhat },
+          ]}
+          box={false}
+          after={hubText}
+          busy={isLoading}
+          primary={{
+            label: dc.confirm,
+            ready: x => x.picked.length > 0,
+            onConfirm: x => void choose(x.picked[0] === USE_HUB ? "hub" : "mine"),
+          }}
+          moves={[
+            {
+              label: open ? dc.prd.hideHub : dc.prd.showHub,
+              tone: "link",
+              onSelect: () => setOpen(o => !o),
+            },
+          ]}
+        />
+      </div>
+    );
+
   return (
     <div className="flex flex-col gap-2" data-testid="prd-edited-note">
       <p className="m-0 text-[12px] text-[#525252]">
@@ -504,36 +571,7 @@ const EditedNote: React.FC<{
           </>
         )}
       </p>
-      {open && hubView && (
-        <div
-          className="flex flex-col gap-2.5 border-0 border-l-[3px] border-solid border-[#f1c21b] bg-[#fafafa] px-3.5 py-3"
-          data-testid="prd-review"
-        >
-          <p className="m-0 text-[13px] text-[#525252]">{d.reviewIntro}</p>
-          <Body k={k} v={hubView} />
-          <Sources ids={proposal!.sources} v={v} />
-          {canChoose && (
-            <div className="flex gap-2">
-              <button
-                type="button"
-                disabled={isLoading}
-                onClick={() => void choose("hub")}
-                className="h-8 cursor-pointer border-0 bg-[#0f62fe] px-4 text-[14px] text-white hover:bg-[#0353e9] disabled:opacity-50"
-              >
-                {d.useHub}
-              </button>
-              <button
-                type="button"
-                disabled={isLoading}
-                onClick={() => void choose("mine")}
-                className="h-8 cursor-pointer border border-solid border-[#c6c6c6] bg-transparent px-4 text-[14px] text-[#161616] disabled:opacity-50"
-              >
-                {d.keepMine}
-              </button>
-            </div>
-          )}
-        </div>
-      )}
+      {hubText}
     </div>
   );
 };

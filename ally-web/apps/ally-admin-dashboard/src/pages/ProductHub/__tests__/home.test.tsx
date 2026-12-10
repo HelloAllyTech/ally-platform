@@ -350,15 +350,19 @@ describe("Hub Home", () => {
     for (const action of ["Pass to…", "Not sure", "Skip"])
       expect(within(question).getByRole("button", { name: action })).toBeTruthy();
 
+    // Board A: the quick picks are option rows; pick one, then Confirm.
     fireEvent.click(
-      within(question).getByRole("button", { name: /Screenshotted the results page/ }),
+      within(question).getByRole("radio", { name: /Screenshotted the results page/ }),
     );
+    fireEvent.click(within(question).getByRole("button", { name: /^Confirm/ }));
     await waitFor(() =>
-      expect(api.answer.fn).toHaveBeenCalledWith({
-        ideaId: "i-1",
-        questionId: "q1",
-        answer: "Screenshotted the results page",
-      }),
+      expect(api.answer.fn).toHaveBeenCalledWith(
+        expect.objectContaining({
+          ideaId: "i-1",
+          questionId: "q1",
+          answer: "Screenshotted the results page",
+        }),
+      ),
     );
   });
 
