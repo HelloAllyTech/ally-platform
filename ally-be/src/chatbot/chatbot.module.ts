@@ -83,6 +83,8 @@ import { PeopleService } from './tables/people.service';
 import { AssistantSentence, SentenceFiring } from './sentences/sentence.entity';
 import { SentencesService } from './sentences/sentences.service';
 import { EngineClockService } from './sentences/engine-clock';
+import { RulesController } from './sentences/rules.controller';
+import { RulesOwnerService } from './sentences/rules-owner.service';
 import { SteeringService } from './sentences/steering.service';
 import { CollectionField } from './entity/collection-field.entity';
 import { CollectionRecord } from './entity/collection-record.entity';
@@ -188,6 +190,7 @@ import {
     AwsModule,
   ],
   controllers: [
+    RulesController,
     ChatbotController,
     // The media library, "What it can send" (MM1).
     MediaLibraryController,
@@ -285,6 +288,7 @@ import {
     SentencesService,
     SteeringService,
     EngineClockService,
+    RulesOwnerService,
     ListCsvService,
     // The owner's Lists section (chunk 5b): ready-made lists, Repeat weekly, switches.
     ListOwnerService,

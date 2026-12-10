@@ -156,37 +156,58 @@ function hasCreateTool(
 const MAX_PURPOSE_NOTE_CHARS = 600;
 const MAX_AUDIENCE_CHARS = 300;
 
-function personaRequest(turn: ChatTurn): KnowledgeAnswerRequest['persona'] {
+/**
+ * The instruction parts of a run's system prompt, in order: the owner's own text, then Ally's voice
+ * and reply-style lines, then (switch on) the owner's rules for this reply. `personaRequest` joins
+ * them, and "See the prompt" (TE1 §10.2) shows them, so what it shows is what the model gets.
+ */
+export function instructionParts(turn: ChatTurn): {
+  own: string;
+  voice: string;
+  style: string;
+  rules: string;
+} {
   const persona = turn.chatbot.persona ?? {};
-  // Stage 9: the pack is read from its current release (`packFor`); a curator's suite run on a
-  // draft release tests the draft pack on whichever chatbot it runs against.
-  const packId = packOverride()?.packId ?? turn.chatbot.safetyPack;
   // TF1 round 2 (Saathi B-13): the template's voice, as guidance beside the owner's instructions.
   const voice = turn.chatbot.settings?.voice;
-  const voiceLines = [
-    voice?.role
-      ? [
-          `Your voice: ${voice.role}. Never claim or imply you are a person.`,
-          voice.never?.length
-            ? `Never say or do: ${voice.never.join('; ')}.`
-            : '',
-        ]
-          .filter(Boolean)
-          .join('\n')
-      : '',
-    // Good Bots phase 5: how its replies read, kept whole like the voice.
-    replyStyleLines(turn.chatbot.settings?.replyStyle),
-    // TE1: the owner's rules for this reply (switch on only), kept whole and after the style.
-    turn.steeringBlock ?? '',
-  ]
-    .filter(Boolean)
-    .join('\n\n');
+  const voiceText = voice?.role
+    ? [
+        `Your voice: ${voice.role}. Never claim or imply you are a person.`,
+        voice.never?.length
+          ? `Never say or do: ${voice.never.join('; ')}.`
+          : '',
+      ]
+        .filter(Boolean)
+        .join('\n')
+    : '';
+  // Good Bots phase 5: how its replies read, kept whole like the voice.
+  const style = replyStyleLines(turn.chatbot.settings?.replyStyle) || '';
+  // TE1: the owner's rules for this reply (switch on only), kept whole and after the style.
+  const rules = turn.steeringBlock ?? '';
+  const voiceLines = [voiceText, style, rules].filter(Boolean).join('\n\n');
   // ally-ai caps `system_prompt` at 4000: the voice lines are kept whole, the owner's text trimmed.
   const own = (persona.systemPrompt?.trim() ?? '').slice(
     0,
     Math.max(0, 4000 - (voiceLines ? voiceLines.length + 2 : 0)),
   );
-  const instructions = [own, voiceLines].filter(Boolean).join('\n\n');
+  return { own, voice: voiceText, style, rules };
+}
+
+export function personaRequest(
+  turn: ChatTurn,
+): KnowledgeAnswerRequest['persona'] {
+  const persona = turn.chatbot.persona ?? {};
+  // Stage 9: the pack is read from its current release (`packFor`); a curator's suite run on a
+  // draft release tests the draft pack on whichever chatbot it runs against.
+  const packId = packOverride()?.packId ?? turn.chatbot.safetyPack;
+  const voice = turn.chatbot.settings?.voice;
+  const parts = instructionParts(turn);
+  const instructions = [
+    parts.own,
+    [parts.voice, parts.style, parts.rules].filter(Boolean).join('\n\n'),
+  ]
+    .filter(Boolean)
+    .join('\n\n');
   const out = {
     display_name: persona.displayName?.trim() || undefined,
     system_prompt: instructions || undefined,
