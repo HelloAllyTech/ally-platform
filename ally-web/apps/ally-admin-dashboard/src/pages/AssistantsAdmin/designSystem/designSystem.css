@@ -1,0 +1,111 @@
+/* The Design system tab. Tokens only: this file is under the guard like every other. */
+.ds-looks {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 16px;
+}
+.ds-stage {
+  background: var(--ally-bg);
+  color: var(--ally-ink);
+  border: 1px solid var(--ally-line);
+  border-radius: var(--ally-radius-lg);
+  padding: 24px;
+}
+.ds-grid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+}
+.ds-item {
+  background: var(--ally-surface);
+  border: 1px solid var(--ally-line);
+  border-radius: var(--ally-radius-lg);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ds-item h3 {
+  margin: 0;
+  font-family: var(--ally-font-display);
+  font-size: 18px;
+}
+.ds-meta {
+  color: var(--ally-muted);
+  font-size: 13px;
+  margin: 0;
+}
+.ds-meta code,
+.ds-code {
+  font-family: inherit;
+  font-size: 12px;
+  background: var(--ally-surface-2);
+  padding: 1px 4px;
+}
+.ds-rule {
+  color: var(--ally-warn);
+  background: var(--ally-warn-bg);
+  padding: 4px 8px;
+  font-size: 13px;
+  margin: 0;
+}
+.ds-sample {
+  border-top: 1px solid var(--ally-line);
+  padding-top: 12px;
+  min-height: 48px;
+}
+.ds-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.ds-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ds-group {
+  margin: 32px 0 12px;
+  font-family: var(--ally-font-display);
+}
+.ds-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--ally-surface);
+}
+.ds-table th,
+.ds-table td {
+  text-align: left;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--ally-line);
+  font-size: 14px;
+}
+.ds-swatch {
+  display: inline-block;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--ally-line-strong);
+  vertical-align: middle;
+  margin-right: 8px;
+}
+.ds-radius {
+  display: inline-block;
+  width: 48px;
+  height: 32px;
+  border: 2px solid var(--ally-accent);
+  vertical-align: middle;
+  margin-right: 8px;
+}
+.ds-list {
+  display: grid;
+  gap: 12px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.ds-note {
+  color: var(--ally-muted);
+  margin: 0 0 16px;
+}

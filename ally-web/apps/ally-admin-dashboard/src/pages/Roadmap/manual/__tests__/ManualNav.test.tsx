@@ -58,6 +58,20 @@ describe("Product Manual tab", () => {
     expect(screen.getByRole("link", { name: en.productManual.tab })).toBeInTheDocument();
   });
 
+  // Chunk 10j: a Product Hub holder reads the manual in the Hub; nobody else sees a change.
+  it("leaves the tab row and the More sheet for a Product Hub holder only", () => {
+    const both = [FeatureToggleKey.PRODUCT_MANUAL, FeatureToggleKey.PRODUCT_HUB];
+    const { unmount } = withStore(both, <RoadmapTopNav phone={false} />);
+    expect(screen.queryByRole("link", { name: en.productManual.tab })).toBeNull();
+    unmount();
+    const sheet = withStore(both, <MoreSheetContent role="idea" onNavigate={vi.fn()} />);
+    expect(screen.queryByRole("link", { name: en.productManual.tab })).toBeNull();
+    sheet.unmount();
+    // The Hub toggle alone (no product_manual) changes nothing either: still no tab.
+    withStore([FeatureToggleKey.PRODUCT_HUB], <RoadmapTopNav phone={false} />);
+    expect(screen.queryByRole("link", { name: en.productManual.tab })).toBeNull();
+  });
+
   it("has a title and hangs off the Roadmap in the route table", () => {
     expect(FeatureToggleKey.PRODUCT_MANUAL).toBe("product_manual");
     expect(ROUTES.ROADMAP_MANUAL_PAGE("scores")).toBe("/roadmap/manual/scores");

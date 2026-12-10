@@ -1,6 +1,7 @@
 /* The Ally Good Bots wordmark (GoodBotsWordmark.tsx). Self-contained, so it looks the same on any
    surface: its own font import and its own colours, with the Good Bots tokens winning where set. */
 @import "@fontsource/newsreader/latin-400-italic.css";
+@import "@fontsource/newsreader/latin-600-italic.css";
 
 .good-bots-wordmark {
   --good-bots-size: 24px;
@@ -27,7 +28,7 @@
 .good-bots-wordmark__product {
   font-family: "Newsreader", Georgia, serif;
   font-style: italic;
-  font-weight: 400;
+  font-weight: 600;
   font-size: var(--good-bots-size);
   line-height: 1;
   color: var(--ally-clay, #d97757);

@@ -12,15 +12,15 @@ import {
   motionTransition,
   useReducedMotionPreference,
 } from "../../../../motion";
-import { useManualData } from "../hooks/useManualData";
+import { useManualData, useManualHref } from "../hooks/useManualData";
 import { buildTree } from "../utils/tree";
-import { manualHref } from "../utils/wikilinks";
 
 /** The manual's front page: what it is, then its sections as cards. */
 export const ManualHome: React.FC = () => {
   const copy = en.productManual;
   const reduced = useReducedMotionPreference();
   const { pages } = useManualData();
+  const hrefFor = useManualHref();
   const tree = useMemo(() => buildTree(pages), [pages]);
   if (tree.length === 0) {
     return <ManualMessage title={copy.emptyManual} hint={copy.emptyManualHint} />;
@@ -59,7 +59,7 @@ export const ManualHome: React.FC = () => {
               }}
             >
               <Link
-                to={manualHref(node.slug)}
+                to={hrefFor(node.slug)}
                 className="flex h-full flex-col gap-1.5 border border-border-light bg-white p-4 transition-colors duration-100 hover:border-primary-500"
               >
                 <span className="text-base font-semibold text-typography-900">{node.title}</span>
