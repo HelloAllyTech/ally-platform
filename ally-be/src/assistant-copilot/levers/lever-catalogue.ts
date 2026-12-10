@@ -1528,18 +1528,35 @@ const ENTRIES: LeverEntry[] = [
     key: 'risk_ladder',
     label: 'Risk ladder',
     group: 'safety_privacy',
-    status: { kind: 'planned', phase: 5 },
-    value: { kind: 'list', item: 'record', maxItems: 4 },
+    status: {
+      kind: 'live',
+      reach: { by: 'field' },
+      fields: ['riskLadder'],
+      today:
+        'Stored as a list of up to four rungs { level, step }; a level not listed keeps today’s step. A possible sign of risk is found only once the crisis check’s new text is published in the Skills Store. The 24-hour hold on outbound messages after a risk flag stays fixed.',
+    },
+    value: {
+      kind: 'parts',
+      parts: {
+        possible: { kind: 'choice', values: ['answer_warmly', 'ask_first'] },
+        at_risk: { kind: 'choice', values: ['show_resources', 'hand_over'] },
+        emergency: { kind: 'choice', values: ['show_resources', 'hand_over'] },
+        safeguarding: {
+          kind: 'choice',
+          values: ['answer_with_line', 'hand_over'],
+        },
+      },
+    },
     default: { from: 'its safety pack' },
     floors: [
       {
         setBy: 'pack',
         packs: [SafetyPackId.MENTAL_HEALTH],
-        rule: 'No step can be set below the pack’s for that level of risk.',
+        rule: 'No step can be set below the pack’s for that level of risk: Mental health asks first on a possible sign of risk.',
       },
     ],
     changes:
-      'What each level of risk does: ask first, show resources, hand over, or hold outbound messages.',
+      'What each level of risk does: answer warmly or ask first, show resources, or also hand over to a person.',
     worksAs: 'code',
     whenToUse: [
       'someone seems low',

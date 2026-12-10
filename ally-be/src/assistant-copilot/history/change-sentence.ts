@@ -13,6 +13,12 @@ import {
   AUDIENCE_AGES,
   CRISIS_RESUME_RULES,
 } from '../../chatbot/safety/safety-settings';
+import {
+  normaliseRiskLadder,
+  RISK_LEVEL_LABELS,
+  RISK_LEVELS,
+  RISK_STEP_LABELS,
+} from '../../chatbot/risk-ladder/risk-ladder';
 import { configField } from '../config/config-fields';
 import {
   ACCESS_LABELS,
@@ -370,6 +376,37 @@ function partsPiece(
     change: clauses.join('; '),
     complete: said.every((p) => p.complete),
   };
+}
+
+// COPY: needs approval (the default's name, as the form shows it).
+const RISK_LADDER_SPEECH: Extract<Speech, { kind: 'parts' }> = {
+  kind: 'parts',
+  parts: Object.fromEntries(
+    RISK_LEVELS.map((level) => [
+      level,
+      {
+        label: RISK_LEVEL_LABELS[level],
+        speech: {
+          kind: 'choice',
+          labels: { ...RISK_STEP_LABELS, null: 'Default for its safety pack' },
+        },
+      },
+    ]),
+  ),
+};
+
+/** Good Bots phase 5: a risk ladder's rungs as one step (or null) per level, then said as parts. */
+function riskLadder(a: unknown, b: unknown): Piece | null {
+  const steps = (value: unknown) => {
+    const rungs = normaliseRiskLadder(value) ?? [];
+    return Object.fromEntries(
+      RISK_LEVELS.map((level) => [
+        level,
+        rungs.find((r) => r.level === level)?.step ?? null,
+      ]),
+    );
+  };
+  return partsPiece(steps(a), steps(b), RISK_LADDER_SPEECH);
 }
 
 function inferSpeech(a: unknown, b: unknown): Speech {
@@ -840,6 +877,9 @@ const FIELDS: Readonly<Record<string, { label?: string; speech: Speech }>> = {
       },
     },
   },
+  // Good Bots phase 5: the stored rungs, said level by level ("at risk Show crisis resources →
+  // Also hand over to a person").
+  riskLadder: { speech: { kind: 'custom', say: riskLadder } },
   // Good Bots phase 5.
   replyStyle: {
     speech: {

@@ -348,6 +348,15 @@ export const CONFIG_FIELDS: ConfigFieldDef[] = [
     emergency: true,
     confirmToLoosen: true,
   }),
+  // Good Bots phase 5: what each level of risk does (`chatbot/risk-ladder/risk-ladder.ts`). A safety
+  // switch like Run mode: on a live bot it never waits for Apply, so a stronger step reaches people
+  // at once; moving any level to a milder step asks a person to confirm, and never goes below the
+  // safety pack's floor (`assertRiskLadderFloor`).
+  setting('riskLadder', 'Risk ladder', 'safety', {
+    affectsAnswers: true,
+    emergency: true,
+    confirmToLoosen: true,
+  }),
   setting('audienceAge', 'Who it serves (age)', 'safety', {
     confirm: true,
     affectsAnswers: true,

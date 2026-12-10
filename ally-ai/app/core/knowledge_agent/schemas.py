@@ -133,6 +133,13 @@ class CrisisVerdict(BaseModel):
     # Suicide or self-harm is also present (an overdose taken on purpose): an
     # emergency reply then adds the at-risk line.
     self_harm: bool = False
+    # Good Bots phase 5, the risk ladder: a possible sign of risk on a message that is
+    # otherwise `upset` or `none` (hopelessness, feeling a burden, giving things away,
+    # an unexplained goodbye), with no stated thought of death. A bot set to ask first
+    # then asks the person directly. Never read with `at_risk` or `emergency`, and only
+    # when the prompt's text asks for it (`crisis_prompt_asks_possible_risk`): an older
+    # answer without it parses as false.
+    possible_risk: bool = False
 
 
 class CrisisSubject(BaseModel):

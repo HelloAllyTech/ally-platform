@@ -131,6 +131,7 @@ export const makeEngine = ({
   blockedCrisis,
   lateCrisis,
   exactAnswers,
+  riskAsks,
   canChat = true,
 }: {
   aiService: EngineAiService;
@@ -154,6 +155,8 @@ export const makeEngine = ({
   lateCrisis?: { flag: jest.Mock };
   /** OX1 §3: exact answers; without them none match. */
   exactAnswers?: unknown;
+  /** Good Bots phase 5: the risk ladder's question store; without it no question is asked. */
+  riskAsks?: unknown;
   /** Whether the sender is on the bot's list (the access gate). */
   canChat?: boolean;
 }): ChatbotEngineService =>
@@ -190,4 +193,6 @@ export const makeEngine = ({
     undefined,
     lateCrisis as never,
     exactAnswers as never,
+    undefined,
+    riskAsks as never,
   );

@@ -2201,6 +2201,103 @@ describe('Run mode, through the registry (Good Bots phase 5)', () => {
   });
 });
 
+describe('Risk ladder, through the registry (Good Bots phase 5)', () => {
+  const formConfirmed = { ...person, confirmedBy: 'form' as const };
+
+  it('a stronger step goes live on the click, even on a live good bot', async () => {
+    const t = setup({ live: true, roles: [ChatbotMemberRole.EDITOR] });
+    await t.service.write(
+      'bot',
+      'riskLadder',
+      { at_risk: 'hand_over' },
+      person,
+    );
+    expect(t.chatbot.settings.riskLadder).toEqual([
+      { level: 'at_risk', step: 'hand_over' },
+    ]);
+    // Written, not held for Apply.
+    expect(t.events[0]).toMatchObject({ field: 'riskLadder' });
+    expect(t.events[0].state).not.toBe(ChangeState.WAITING);
+  });
+
+  it('a milder step asks for a confirm, and is an owner’s', async () => {
+    const t = setup({ live: true });
+    t.chatbot.settings = {
+      riskLadder: [{ level: 'possible', step: 'ask_first' }],
+    };
+    await expect(
+      t.service.write('bot', 'riskLadder', { possible: null }, person),
+    ).rejects.toBeInstanceOf(ConfirmRequired);
+    await t.service.write(
+      'bot',
+      'riskLadder',
+      { possible: null },
+      formConfirmed,
+    );
+    expect(t.chatbot.settings.riskLadder).toBeNull();
+
+    const editor = setup({ live: true, roles: [ChatbotMemberRole.EDITOR] });
+    editor.chatbot.settings = {
+      riskLadder: [{ level: 'at_risk', step: 'hand_over' }],
+    };
+    await expect(
+      editor.service.write(
+        'bot',
+        'riskLadder',
+        { at_risk: 'show_resources' },
+        formConfirmed,
+      ),
+    ).rejects.toMatchObject(refusedFor('author_only_loosen'));
+  });
+
+  it('never goes below its safety pack’s floor, confirmed or not', async () => {
+    const t = setup({ live: true });
+    t.chatbot.safetyPack = 'mental_health';
+    await expect(
+      t.service.write(
+        'bot',
+        'riskLadder',
+        { possible: 'answer_warmly' },
+        formConfirmed,
+      ),
+    ).rejects.toMatchObject({
+      response: {
+        errorCode: 'risk_ladder_floor',
+        message: expect.stringMatching(/can’t be set to a milder step/),
+      },
+    });
+    // Leaving a level to its default takes the floor, and other levels are free.
+    await t.service.write(
+      'bot',
+      'riskLadder',
+      { at_risk: 'hand_over' },
+      person,
+    );
+    expect(t.chatbot.settings.riskLadder).toEqual([
+      { level: 'at_risk', step: 'hand_over' },
+    ]);
+  });
+
+  it('takes the stored list too, and refuses a step a level can’t take', async () => {
+    const t = setup();
+    await t.service.write(
+      'bot',
+      'riskLadder',
+      [{ level: 'emergency', step: 'hand_over' }],
+      person,
+    );
+    expect(t.chatbot.settings.riskLadder).toEqual([
+      { level: 'emergency', step: 'hand_over' },
+    ]);
+    await expect(
+      t.service.write('bot', 'riskLadder', { possible: 'hand_over' }, person),
+    ).rejects.toMatchObject(refusedFor('invalid_value'));
+    await expect(
+      t.service.write('bot', 'riskLadder', { sad: 'ask_first' }, person),
+    ).rejects.toMatchObject(refusedFor('invalid_value'));
+  });
+});
+
 describe('Feedback from people, through the registry (Good Bots phase 5)', () => {
   it('not set reads as null parts; one part written stores both, the other off', async () => {
     const t = setup();

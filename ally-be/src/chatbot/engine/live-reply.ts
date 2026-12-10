@@ -1,4 +1,5 @@
 import type { CrisisCheckResponse } from '../../ai/dto/knowledge.dto';
+import { possibleRiskOf } from '../../ai/dto/knowledge.dto';
 import type { LiveReply } from './chatbot-engine.types';
 import { packsWithCheck } from '../../bot-draft/safety-pack/pack-rules';
 
@@ -14,7 +15,14 @@ import { packsWithCheck } from '../../bot-draft/safety-pack/pack-rules';
 export function holdTextUntilCleared(
   live: LiveReply,
   crisisCheck: Promise<CrisisCheckResponse | null>,
-  options: { finalOnly?: boolean } = {},
+  options: {
+    finalOnly?: boolean;
+    /**
+     * Good Bots phase 5: the bot asks first on a possible sign of risk, so a possible verdict may
+     * replace the run's reply with the question. Its draft is then never shown, as for upset.
+     */
+    asksFirst?: boolean;
+  } = {},
 ): LiveReply {
   let state: 'holding' | 'cleared' | 'crisis' = 'holding';
   // TF1 round 2 (Saathi B-1): on a safety-pack assistant, and on a turn that is upset, the draft
@@ -35,7 +43,12 @@ export function holdTextUntilCleared(
       state = 'crisis';
       waiting.length = 0;
     } else {
-      if (verdict?.level === 'upset') finalOnly = true;
+      if (
+        verdict?.level === 'upset' ||
+        (options.asksFirst && possibleRiskOf(verdict))
+      ) {
+        finalOnly = true;
+      }
       clear();
     }
   }, clear);
