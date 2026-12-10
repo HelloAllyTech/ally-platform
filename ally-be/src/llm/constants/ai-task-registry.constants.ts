@@ -4999,6 +4999,10 @@ const ASSISTANT_COPILOT_TASKS: AiTaskEntry[] = [
       'features are switched on), with explain_builder for the detail; with guided sessions ' +
       'on, check_session and check_upgrade read a session script and a waiting template ' +
       'upgrade in code, with no model call. ' +
+      'Good Bots phase 3: read_mistakes runs the common-mistakes checklist ' +
+      '(assistant-copilot/mistakes) in code, and a turn that changed something checks it again for ' +
+      'Heads-up cards; neither calls a model. The three wording mistakes (a purpose too broad, a ' +
+      'greeting that over-promises, instructions against a setting) are read by this same turn. ' +
       'Refused before any call when the owner-run or credits gate says no; at $0 the copilot ' +
       'answers with a fixed message naming what still works (orchestrator ZERO_CREDITS_MESSAGE), ' +
       'with no model call.',

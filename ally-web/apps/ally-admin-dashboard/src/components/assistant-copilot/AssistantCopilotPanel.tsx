@@ -8,6 +8,7 @@ import {
   useGetAssistantCopilotBeforeAfterQuery,
   useGetAssistantCopilotThreadQuery,
   useLazyGetAssistantCopilotCatchUpQuery,
+  useLeaveAssistantMistakeMutation,
   useUndoAssistantChangeMutation,
   useUndoAssistantKnowledgeOperationMutation,
 } from "@api";
@@ -32,10 +33,13 @@ import {
   AssistantCopilotConfirmation,
   AssistantCopilotContext,
   AssistantCopilotFeedItem,
+  AssistantCopilotHeadsUp,
   AssistantCopilotOpenStep,
   AssistantCopilotRequest,
   AssistantCopilotThread,
 } from "@types";
+
+import { AssistantCopilotHeadsUpCard } from "./AssistantCopilotHeadsUpCard";
 
 const S = en.assistantCopilot;
 
@@ -368,6 +372,7 @@ const AssistantCopilotThreadView: React.FC<
   const [undoChange, undoState] = useUndoAssistantChangeMutation();
   const [undoOperation, undoOperationState] = useUndoAssistantKnowledgeOperationMutation();
   const [loadCatchUp, catchUpState] = useLazyGetAssistantCopilotCatchUpQuery();
+  const [leaveMistake] = useLeaveAssistantMistakeMutation();
   const [catchUp, setCatchUp] = useState<AssistantCopilotCatchUp | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   // Accessibility spike Q3: one live region for the conversation, each reply or question once.
@@ -503,6 +508,16 @@ const AssistantCopilotThreadView: React.FC<
           setAnnouncement({ key: card.id, text: S.announce.changed(result.change.summary) });
           onConfigChanged?.();
         }
+        // Good Bots phase 3: what the approved change got wrong, under its card.
+        if (result.headsUps?.length) {
+          dispatch(
+            actions.addHeadsUpsTo({
+              chatbotId,
+              confirmationId: card.id,
+              headsUps: result.headsUps,
+            }),
+          );
+        }
       } catch (error) {
         // Good Bots phase 2: the owner-text check refused it, or couldn't run; the card stays open.
         setNotice(checkRefusalOf(error) ?? S.confirm.failed);
@@ -512,6 +527,15 @@ const AssistantCopilotThreadView: React.FC<
   );
 
   const readOnly = thread.readOnly;
+
+  // Good Bots phase 3: Leave it, with the reason History keeps.
+  const leaveHeadsUp = useCallback(
+    async (headsUp: AssistantCopilotHeadsUp, reason: string) => {
+      await leaveMistake({ chatbotId, key: headsUp.key, reason }).unwrap();
+      dispatch(actions.leaveHeadsUp({ chatbotId, key: headsUp.key, reason }));
+    },
+    [chatbotId, dispatch, leaveMistake],
+  );
   const busy =
     isStreaming || confirmState.isLoading || undoState.isLoading || undoOperationState.isLoading;
 
@@ -585,6 +609,15 @@ const AssistantCopilotThreadView: React.FC<
             {S.tryIt.note}
           </p>
         </div>
+      ))}
+      {(message.headsUps ?? []).map((headsUp: AssistantCopilotHeadsUp) => (
+        <AssistantCopilotHeadsUpCard
+          key={`${headsUp.key}-${headsUp.source}`}
+          headsUp={headsUp}
+          readOnly={readOnly}
+          onFix={h => send(S.headsUp.fixMessage(h.what, h.fix))}
+          onLeave={leaveHeadsUp}
+        />
       ))}
       {(message.openSteps ?? []).map((step: AssistantCopilotOpenStep) => (
         <Button

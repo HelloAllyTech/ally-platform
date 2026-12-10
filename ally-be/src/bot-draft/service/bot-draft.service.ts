@@ -937,6 +937,15 @@ export class BotDraftService {
    * The chatbot's working copy (one draft per chatbot, `uq_bot_drafts_chatbot`). A setup left
    * abandoned comes back as the working copy: the chatbot is being built again.
    */
+  /**
+   * Good Bots phase 3: the working copy for a read that writes nothing (an abandoned one reads as
+   * none: the live values stand). `findWorkingCopy` revives an abandoned one; this never does.
+   */
+  async peekWorkingCopy(chatbotId: string): Promise<BotDraftEntity | null> {
+    const draft = await this.drafts.findOne({ where: { chatbotId } });
+    return draft && draft.status !== BotDraftStatus.ABANDONED ? draft : null;
+  }
+
   async findWorkingCopy(chatbotId: string): Promise<BotDraftEntity | null> {
     const draft = await this.drafts.findOne({ where: { chatbotId } });
     if (!draft || draft.status !== BotDraftStatus.ABANDONED) return draft;

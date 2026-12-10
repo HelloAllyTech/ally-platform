@@ -7,7 +7,12 @@ import {
 import { randomUUID } from 'crypto';
 import { versionOf } from 'src/bot-draft/home/home-fields';
 import { changesAdminOnlySetting } from 'src/chatbot/service/chatbot-settings.service';
-import { maskPersonalText } from 'src/knowledge-base/privacy/pii-scan';
+import {
+  maskPersonalText,
+  onlyOrganisationContacts,
+  scanForPii,
+} from 'src/knowledge-base/privacy/pii-scan';
+import { findMistakes, type MistakeFacts } from '../../mistakes/mistakes';
 import {
   availableConfigFields,
   CONFIG_FIELDS,
@@ -955,6 +960,51 @@ export class CopilotEvalStores {
         languages: [],
         liveLanguages: [],
       };
+    },
+  };
+
+  /**
+   * Good Bots phase 3: the mistakes checklist over the made-up bot, by the real rules. What the
+   * sandbox can't hold reads as production would find it: a source with private details is one held
+   * for review or one the regex scan holds (the name check needs a model, so it isn't run here);
+   * check-ups have run only when its go-live list says so; WhatsApp is connected when its access is set.
+   */
+  readonly mistakes = {
+    facts: (): MistakeFacts => {
+      const goLive = this.bot.goLive ?? [];
+      const ranCheckups =
+        goLive.find((i) => i.item === 'checkups')?.done === true;
+      const privateDetails = this.bot.knowledge.filter((source) => {
+        if (source.heldForReview) return true;
+        const scan = scanForPii(source.passages.map((p) => p.text).join('\n'));
+        return scan.total > 0 && !onlyOrganisationContacts(scan);
+      }).length;
+      return {
+        values: clone(this.values),
+        helplines: {
+          helplineNumbers: (this.values.helplineNumbers as string) ?? null,
+          helplineSource: (this.values.helplineSource as never) ?? null,
+          helplineConfirmedAt:
+            (this.values.helplineConfirmedAt as string) ?? null,
+        },
+        knowledgeSources: this.bot.knowledge.length,
+        privateDetails,
+        checkups: {
+          cases: ranCheckups ? 1 : 0,
+          lastRunAt: ranCheckups ? new Date().toISOString() : null,
+        },
+        lastChangeAt: null,
+        tried: this.bot.live,
+        whatsappConnected: this.values.whatsappAccess != null,
+        live: this.bot.live,
+      };
+    },
+    open: async (chatbotId: string) => {
+      this.assertBot(chatbotId);
+      return findMistakes(this.mistakes.facts()).map((m) => ({
+        ...m,
+        left: null,
+      }));
     },
   };
 

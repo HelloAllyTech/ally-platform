@@ -94,6 +94,30 @@ export interface AssistantCopilotOpenStep {
   done: boolean;
 }
 
+/** Good Bots phase 3: a common mistake the checklist found, as a Heads-up card. */
+export interface AssistantCopilotHeadsUp {
+  key: string;
+  /** What is wrong (the card's title). */
+  what: string;
+  /** Why it matters, in one line. */
+  why: string;
+  /** The recommended fix. */
+  fix: string;
+  lever: string;
+  /** It stops going live until it is fixed. */
+  blocking: boolean;
+  detail?: string;
+  source: "look_over" | "after_change";
+  /** Set here once it is left with a reason. */
+  left?: { reason: string } | null;
+}
+
+/** `GET v1/chatbots/:id/mistakes`. */
+export interface AssistantMistakesView {
+  mistakes: (AssistantCopilotHeadsUp & { left: { reason: string; at: string } | null })[];
+  blocking: string[];
+}
+
 /** One row of the copilot feed. */
 export interface AssistantCopilotFeedItem extends AgentChatMessage {
   /** Who wrote a person's message (C1). */
@@ -102,6 +126,7 @@ export interface AssistantCopilotFeedItem extends AgentChatMessage {
   confirmations?: AssistantCopilotConfirmation[];
   tryIts?: AssistantCopilotTryIt[];
   openSteps?: AssistantCopilotOpenStep[];
+  headsUps?: AssistantCopilotHeadsUp[];
   receipt?: unknown;
   deleted?: boolean;
   /** The server row id, once known (for delete). */
@@ -125,6 +150,7 @@ export interface AssistantCopilotServerMessage {
   confirmations: AssistantCopilotConfirmation[];
   tryIts: AssistantCopilotTryIt[];
   openSteps: AssistantCopilotOpenStep[];
+  headsUps?: AssistantCopilotHeadsUp[];
   changes: AssistantCopilotChange[];
   receipt: unknown;
   error: { code: string; message: string } | null;
@@ -222,6 +248,7 @@ export type AssistantCopilotStreamEvent =
   | { type: "change"; data: AssistantCopilotChange }
   | { type: "try_it"; data: AssistantCopilotTryIt }
   | { type: "open_step"; data: AssistantCopilotOpenStep }
+  | { type: "heads_up"; data: AssistantCopilotHeadsUp }
   | { type: "decision_note"; data: { id: string; text: string; reason: string | null } }
   | { type: "catch_up"; data: AssistantCopilotCatchUp }
   | { type: "receipt"; data: unknown }

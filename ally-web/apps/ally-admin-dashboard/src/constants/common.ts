@@ -1102,6 +1102,10 @@ export const ApiEndpoints = {
     BEFORE_AFTER: (chatbotId: string, messageId: string, confirmationId: string) =>
       `/v1/chatbots/${chatbotId}/copilot/messages/${messageId}/confirmations/${confirmationId}/before-after`,
     CATCH_UP: (chatbotId: string) => `/v1/chatbots/${chatbotId}/copilot/catch-up`,
+    // Good Bots phase 3: the mistakes checklist and Leave it.
+    MISTAKES: (chatbotId: string) => `/v1/chatbots/${chatbotId}/mistakes`,
+    LEAVE_MISTAKE: (chatbotId: string, key: string) =>
+      `/v1/chatbots/${chatbotId}/mistakes/${encodeURIComponent(key)}/leave`,
     SINCE_LAST_VISIT: (chatbotId: string) => `/v1/chatbots/${chatbotId}/copilot/since-last-visit`,
     HISTORY: (chatbotId: string) => `/v1/chatbots/${chatbotId}/change-history`,
     UNDO: (chatbotId: string, eventId: string) =>
@@ -2177,6 +2181,7 @@ export const TAG_TYPES = {
   BUILDER_THREAD: "builderThread",
   // The assistant copilot. Also registered in baseApi.ts's `tagTypes`.
   ASSISTANT_COPILOT_THREAD: "assistantCopilotThread",
+  ASSISTANT_MISTAKES: "assistantMistakes",
   ASSISTANT_CHANGE_HISTORY: "assistantChangeHistory",
   ASSISTANT_CONFIG: "assistantConfig",
   ASSISTANT_INTERVIEW: "assistantInterview",

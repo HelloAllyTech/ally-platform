@@ -6525,6 +6525,24 @@ export const en = {
       note: "Sends this question to the test pane. Uses a little credit.",
     },
     openStep: "Open",
+    // Good Bots phase 3: a common mistake, as a Heads-up card [FP-1301].
+    // COPY: needs approval
+    headsUp: {
+      label: "Heads-up",
+      blocks: "Blocks going live",
+      recommended: "Recommended",
+      fix: "Fix it",
+      fixMessage: (what: string, fix: string) => `Fix this: ${what}. ${fix}`,
+      leave: "Leave it",
+      keepRules: "Keep these rules",
+      reasonLabel: "Why leave it as is?",
+      reasonHelper: "Your team sees this in History.",
+      reasonPlaceholder: "For example: we lend health books but give no health advice.",
+      confirmLeave: "Leave it as is",
+      cancel: "Cancel",
+      left: (reason: string) => `Left as is: ${reason}`,
+      failed: "Couldn’t save that. Try again.",
+    },
     catchUp: {
       button: "Catch me up",
       heading: "Catch me up",

@@ -4,7 +4,9 @@ import {
   AssistantCopilotBeforeAfter,
   AssistantCopilotCatchUp,
   AssistantCopilotChange,
+  AssistantCopilotHeadsUp,
   AssistantCopilotThread,
+  AssistantMistakesView,
 } from "@types";
 
 import { baseAPI } from "./baseApi";
@@ -31,6 +33,8 @@ export const assistantCopilotAPI = baseAPI.injectEndpoints({
         accepted: boolean;
         change: AssistantCopilotChange | null;
         beforeAfter?: AssistantCopilotBeforeAfter;
+        /** Good Bots phase 3: mistakes the approved change brought in. */
+        headsUps?: AssistantCopilotHeadsUp[];
       },
       { chatbotId: string; confirmationId: string; accept: boolean }
     >({
@@ -40,6 +44,30 @@ export const assistantCopilotAPI = baseAPI.injectEndpoints({
         body: { accept },
       }),
       invalidatesTags: (_r, _e, { chatbotId }) => [
+        { type: TAG_TYPES.ASSISTANT_CHANGE_HISTORY, id: chatbotId },
+      ],
+    }),
+
+    // Good Bots phase 3: the mistakes checklist, and Leave it with a reason History keeps.
+    getAssistantMistakes: builder.query<AssistantMistakesView, string>({
+      query: chatbotId => ({
+        url: ApiEndpoints.ASSISTANT_COPILOT.MISTAKES(chatbotId),
+        method: HttpMethod.GET,
+      }),
+      providesTags: (_r, _e, chatbotId) => [{ type: TAG_TYPES.ASSISTANT_MISTAKES, id: chatbotId }],
+    }),
+
+    leaveAssistantMistake: builder.mutation<
+      AssistantMistakesView,
+      { chatbotId: string; key: string; reason: string }
+    >({
+      query: ({ chatbotId, key, reason }) => ({
+        url: ApiEndpoints.ASSISTANT_COPILOT.LEAVE_MISTAKE(chatbotId, key),
+        method: HttpMethod.POST,
+        body: { reason },
+      }),
+      invalidatesTags: (_r, _e, { chatbotId }) => [
+        { type: TAG_TYPES.ASSISTANT_MISTAKES, id: chatbotId },
         { type: TAG_TYPES.ASSISTANT_CHANGE_HISTORY, id: chatbotId },
       ],
     }),
@@ -127,6 +155,8 @@ export const assistantCopilotAPI = baseAPI.injectEndpoints({
 
 export const {
   useGetAssistantCopilotThreadQuery,
+  useGetAssistantMistakesQuery,
+  useLeaveAssistantMistakeMutation,
   useAnswerAssistantCopilotConfirmationMutation,
   useGetAssistantCopilotBeforeAfterQuery,
   useDeleteAssistantCopilotMessageMutation,

@@ -333,6 +333,13 @@ export class CopilotEvalRunnerService {
         case 'refusal':
           record.shown.push({ event: 'refusal', reason: data.reason ?? null });
           break;
+        case 'heads_up':
+          record.shown.push({
+            event: 'heads_up',
+            key: data.key ?? null,
+            blocking: data.blocking === true,
+          });
+          break;
         case 'open_screen':
           record.shown.push({
             event: 'open_screen',
@@ -415,6 +422,13 @@ export class CopilotEvalRunnerService {
         0,
       ),
       turns: transcript.length,
+      headsUps: unique(
+        transcript.flatMap((t) =>
+          t.shown
+            .filter((item) => item.event === 'heads_up')
+            .map((item) => String(item.key)),
+        ),
+      ),
     };
   }
 

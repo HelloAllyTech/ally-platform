@@ -20,6 +20,8 @@ import {
 } from './repository/assistant-copilot.repository';
 import { ChangeEventService } from './service/change-event.service';
 import { ConfigRegistryService } from './service/config-registry.service';
+import { MistakesService } from './mistakes/mistakes.service';
+import { MistakesController } from './controller/mistakes.controller';
 import { AssistantCopilotAccessService } from './service/assistant-copilot-access.service';
 import { AssistantCopilotThreadService } from './service/assistant-copilot-thread.service';
 import { AssistantCopilotKnowledgeService } from './service/assistant-copilot-knowledge.service';
@@ -78,12 +80,15 @@ import { CopilotEvalModule } from './eval/copilot-eval.module';
     TemplateUpgradeController,
     // SS1 S11: the step editor's live checks, and an owner's sign-off.
     SessionScriptController,
+    // Good Bots phase 3: the mistakes checklist and Leave it.
+    MistakesController,
   ],
   providers: [
     AssistantCopilotSessionRepository,
     AssistantCopilotMessageRepository,
     ChangeEventService,
     ConfigRegistryService,
+    MistakesService,
     AssistantCopilotAccessService,
     AssistantCopilotThreadService,
     AssistantCopilotKnowledgeService,

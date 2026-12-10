@@ -10,6 +10,7 @@ import {
   Patch,
   Post,
 } from '@nestjs/common';
+import { GoLiveGateService } from '../../chatbot/safety/go-live-gate.service';
 import {
   ApiBearerAuth,
   ApiOperation,
@@ -69,6 +70,8 @@ export class WorkingCopyController {
     private readonly templates: LibraryTemplateService,
     private readonly copilot: CopilotService,
     @Optional() @Inject(CREDITS_GATE) private readonly credits?: CreditsGate,
+    // Good Bots phase 3: the Apply check for mistakes that block going live.
+    @Optional() private readonly goLive?: GoLiveGateService,
   ) {}
 
   // ── the working copy ───────────────────────────────────────────────────
@@ -155,10 +158,10 @@ export class WorkingCopyController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: ApplyWorkingCopyDto,
   ) {
-    return this.workingCopy.apply(
-      await this.workingCopy.forDraft(id),
-      dto?.fields,
-    );
+    const ctx = await this.workingCopy.forDraft(id);
+    // Good Bots phase 3: an Apply can't bring in a mistake that blocks going live.
+    await this.goLive?.assertApplyAddsNoBlocker(ctx.chatbot.id, dto?.fields);
+    return this.workingCopy.apply(ctx, dto?.fields);
   }
 
   @Post('chatbots/:id/working-copy/apply')
@@ -170,10 +173,9 @@ export class WorkingCopyController {
     @Param('id', ParseUUIDPipe) chatbotId: string,
     @Body() dto: ApplyWorkingCopyDto,
   ) {
-    return this.workingCopy.apply(
-      await this.workingCopy.forChatbot(chatbotId),
-      dto?.fields,
-    );
+    const ctx = await this.workingCopy.forChatbot(chatbotId);
+    await this.goLive?.assertApplyAddsNoBlocker(chatbotId, dto?.fields);
+    return this.workingCopy.apply(ctx, dto?.fields);
   }
 
   @Post('bot-drafts/:id/mode')

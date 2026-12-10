@@ -4,6 +4,8 @@ import {
   factsOf,
   type ExactAnswer,
 } from '../../chatbot/exact-answers/exact-answer';
+import { MistakesService } from '../mistakes/mistakes.service';
+import { headsUpFrame } from '../mistakes/mistakes';
 import { exactAnswersOf } from '../../bot-draft/working-copy/staged-fields';
 import {
   GUIDE_SCREEN_IDS,
@@ -283,6 +285,25 @@ const READ_GO_LIVE: AgentToolDefinition = {
   name: 'read_go_live_checklist',
   description:
     'Read the "Before you go live" list: each step, done or not, in plain words.',
+  input_schema: { type: 'object', properties: {} },
+};
+
+/**
+ * Good Bots phase 3: the mistakes checklist. Each open finding shows as a Heads-up card the
+ * builder can act on; the four that block going live come first.
+ */
+const READ_MISTAKES: AgentToolDefinition = {
+  name: 'read_mistakes',
+  description:
+    'Run the common-mistakes check on this good bot: the mistakes builders don’t know they are ' +
+    'making (no knowledge, no way to reach a person, safety rules that don’t match what it’s for, ' +
+    'helplines for the wrong country, private details in documents, WhatsApp open with no cap, ' +
+    'check-ups not run). Each finding shows as a Heads-up card with Fix it; do not repeat the card ' +
+    'in words, say in one line what matters most. "blocking" ones stop going live. The check reads ' +
+    'settings, not wording: also read the purpose, greeting and instructions yourself, and say so ' +
+    'if the purpose is too broad, the greeting promises what it can’t do, or the instructions ' +
+    'contradict a setting. Use it when asked to look the bot over, before going live, and when ' +
+    'the builder asks what is wrong.',
   input_schema: { type: 'object', properties: {} },
 };
 
@@ -738,6 +759,8 @@ export class AssistantCopilotToolsService {
     @Optional() private readonly exactAnswers?: ChatbotExactAnswersService,
     // OX1 P1a: set_list, set_test_questions and manage_team. Optional for specs.
     @Optional() private readonly actions?: AssistantCopilotActionsService,
+    // Good Bots phase 3: read_mistakes. Optional for specs.
+    @Optional() private readonly mistakes?: MistakesService,
   ) {}
 
   /** Whether this assistant has the knowledge book on (the K10 tools are offered only then). */
@@ -773,6 +796,7 @@ export class AssistantCopilotToolsService {
       RESEARCH_KNOWLEDGE,
       READ_DECISION_NOTES,
       READ_GO_LIVE,
+      ...(this.mistakes ? [READ_MISTAKES] : []),
       READ_HISTORY,
       CATCH_UP,
       // The onboarding interview saves each answer with change_setting (interview.txt).
@@ -910,6 +934,36 @@ export class AssistantCopilotToolsService {
               : {}),
           },
           summary: 'Read the go-live checklist',
+        };
+      }
+      case 'read_mistakes': {
+        if (!this.mistakes) {
+          return {
+            modelResult: { ok: false, error: 'unknown_tool' },
+            summary: 'Not checked',
+          };
+        }
+        const found = await this.mistakes.open(ctx.chatbotId);
+        return {
+          modelResult: {
+            ok: true,
+            mistakes: found.map((m) => ({
+              key: m.key,
+              what: m.what,
+              blocking: m.blocking,
+              ...(m.detail ? { detail: m.detail } : {}),
+              fix: m.fix,
+            })),
+            ...(found.length ? {} : { note: 'No common mistakes found.' }),
+          },
+          // COPY: needs approval
+          summary: found.length
+            ? `Found ${found.length === 1 ? 'one thing' : `${found.length} things`} to look at`
+            : 'Checked for common mistakes: none found',
+          events: found.map((m) => ({
+            event: 'heads_up',
+            data: headsUpFrame(m, 'look_over') as never,
+          })),
         };
       }
       case 'read_history': {

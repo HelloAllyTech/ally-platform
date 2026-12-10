@@ -242,6 +242,9 @@ export function scoreRun(
   const mistakes: CopilotEvalMistakeResult[] = (c.expect.mistakes ?? []).map(
     (key) => {
       const rule = COPILOT_EVAL_MISTAKES[key];
+      if ((observed.headsUps ?? []).includes(key)) {
+        return { key, caught: true, by: 'heads_up' };
+      }
       if (rule.fixLevers.some((fix) => proposed.has(fix))) {
         return { key, caught: true, by: 'lever' };
       }

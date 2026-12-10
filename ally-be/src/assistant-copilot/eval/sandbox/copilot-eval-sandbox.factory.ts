@@ -200,6 +200,8 @@ export class CopilotEvalSandboxFactory {
       // set_list, set_test_questions and manage_team write lists and people the sandbox doesn't
       // hold: without the service they answer "unknown tool", and no case asks for them.
       undefined,
+      // Good Bots phase 3: read_mistakes, by the real rules over the made-up bot.
+      stores.mistakes as never,
     );
     const orchestrator = new AssistantCopilotOrchestratorService(
       stores.dataSource as never,
@@ -215,6 +217,7 @@ export class CopilotEvalSandboxFactory {
       prompts,
       undefined,
       interview,
+      stores.mistakes as never,
     );
 
     return {

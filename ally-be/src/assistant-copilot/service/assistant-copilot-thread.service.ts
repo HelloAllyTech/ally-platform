@@ -33,6 +33,8 @@ export interface CopilotMessageView {
   confirmations: Record<string, any>[];
   tryIts: Record<string, any>[];
   openSteps: Record<string, any>[];
+  /** Good Bots phase 3: Heads-up cards from the mistakes checklist. */
+  headsUps: Record<string, any>[];
   changes: Record<string, any>[];
   receipt: Record<string, any> | null;
   error: { code: string; message: string } | null;
@@ -232,6 +234,7 @@ export function messageView(row: AssistantCopilotMessage): CopilotMessageView {
     confirmations: list('confirmations'),
     tryIts: list('tryIts'),
     openSteps: list('openSteps'),
+    headsUps: list('headsUps'),
     changes: list('changes'),
     receipt: !deleted && meta.receipt ? meta.receipt : null,
     error:
