@@ -16,7 +16,8 @@ export type AgentBuilderField =
   | "linguistic_style_samples"
   | "allowed_filler_words"
   | "spoken_languages"
-  | "language_voices";
+  | "language_voices"
+  | "assessment";
 
 /** Mirrors the server's EstablishedContextDto. */
 export interface AgentBuilderApprovedPlan {
@@ -24,6 +25,35 @@ export interface AgentBuilderApprovedPlan {
   persona?: { name?: string; age?: number; gender?: string };
   moments?: string[];
   temptations?: string[];
+  /** The plan's pass criteria: the `assessment` field scores them as behaviours. */
+  passCriteria?: { helpful: string[]; unhelpful: string[] };
+  /** The plan's moments, structured: `assessment` ties each behaviour to one. */
+  learningMoments?: AgentBuilderPlanMoment[];
+}
+
+export interface AgentBuilderPlanMoment {
+  opening: string;
+  targetBehaviour?: string;
+  temptation?: string;
+  state?: string;
+}
+
+/** The `assessment` field's value (Roleplay Pilot phase 2, the Assessment Designer). */
+export interface AgentBuilderAssessment {
+  behaviours: {
+    /** A behaviour-library id. */
+    id: string;
+    name: string;
+    category: "SHOULD_DO" | "SHOULD_NOT_DO";
+    score: number;
+    /** The plan's moment it is scored at. */
+    moment: string;
+    /** New to the competency's library, written for this roleplay. */
+    created: boolean;
+  }[];
+  events: { id: string; name: string; reason: string }[];
+  /** The new behaviours were also added to the competency's library. */
+  linkedToCompetency: boolean;
 }
 
 export interface AgentBuilderEstablishedContext {
@@ -109,6 +139,10 @@ export interface GenerateAgentBuilderFieldRequest {
    * role instruction lists the moments and temptations.
    */
   approvedPlan?: AgentBuilderApprovedPlan;
+  /** `assessment` only: the roleplay's competency, whose behaviour library it reads. */
+  competencyId?: string;
+  /** Roleplay Pilot phase 3: what the build reviewers found in this field; it is written again. */
+  reviewNotes?: string[];
   /**
    * `states` only: the roleplay mode picked in the wizard. The server lays the states out for it
    * (a rupture state below 0, then bands sized for the mode).
@@ -182,9 +216,71 @@ export interface AgentBuilderState {
  *  - spoken_languages → AgentBuilderSpokenLanguage[]
  *  - language_voices → AgentBuilderVoicePick[]
  */
+/** Roleplay Pilot phase 3: the built roleplay, as its Consistency and Safety reviewers read it. */
+export interface AgentBuilderReviewedRoleplay {
+  title?: string;
+  challengeDescription?: string;
+  persona?: {
+    name?: string;
+    age?: number | string;
+    gender?: string;
+    profession?: string;
+    currentLocation?: string;
+  };
+  roleInstruction?: string;
+  backstory?: string;
+  openingStatements?: string;
+  reminders?: string;
+  states?: {
+    name?: string;
+    guidelines?: string;
+    scoreLower?: number | null;
+    scoreUpper?: number | null;
+  }[];
+  knowledgeSources?: { title?: string; content?: string }[];
+  scoring?: { name?: string; category?: string; score?: number }[];
+  triggerWarningIds?: string[];
+  guardrailsOn?: boolean;
+}
+
+export type AgentBuilderReviewField =
+  | "title"
+  | "challenge_description"
+  | "persona"
+  | "role_instruction"
+  | "backstory"
+  | "opening_statements"
+  | "reminders"
+  | "states"
+  | "knowledge_sources"
+  | "scoring"
+  | "trigger_warnings"
+  | "guardrails";
+
+export interface AgentBuilderReviewProblem {
+  reviewer: "consistency" | "safety";
+  severity: "blocking" | "warning";
+  field: AgentBuilderReviewField;
+  problem: string;
+  fix?: string;
+}
+
+export interface AgentBuilderReview {
+  problems: AgentBuilderReviewProblem[];
+  /** Every library trigger warning the roleplay needs, the ones already set included. */
+  triggerWarnings: { id: string; name: string }[];
+  /** A reviewer call failed: the review is incomplete, not clean. */
+  incomplete: boolean;
+}
+
 export interface GenerateAgentBuilderFieldResponse {
   field: AgentBuilderField;
   value: unknown;
+  /**
+   * The server's check of the value (Roleplay Pilot phase 1): `complete` false names what is
+   * still wrong after its one repair call (over the limit, ends mid-sentence, too few items).
+   */
+  check?: { complete: boolean; problems: string[]; repaired: boolean };
 }
 
 const agentBuilderAPI = baseAPI.injectEndpoints({
@@ -231,6 +327,18 @@ const agentBuilderAPI = baseAPI.injectEndpoints({
       }),
     }),
 
+    /** Roleplay Pilot phase 3: the Consistency and Safety reviewers of a built roleplay. */
+    reviewAgentBuilderBuild: builder.mutation<
+      AgentBuilderReview,
+      { plan?: object; roleplay: AgentBuilderReviewedRoleplay; consistency?: boolean }
+    >({
+      query: body => ({
+        url: ApiEndpoints.SIMULATION_STUDIO.AGENT_BUILDER_REVIEW,
+        method: HttpMethod.POST,
+        body,
+      }),
+    }),
+
     /** Which fields a trainer's change request touches, and what to change in each. */
     revisePlan: builder.mutation<
       { fields: { id: string; change: string }[]; reply: string },
@@ -259,5 +367,6 @@ export const {
   useLazyGetRoleplayDesignQuery,
   useSuggestAgentBuilderCharactersMutation,
   useRevisePlanMutation,
+  useReviewAgentBuilderBuildMutation,
   useTranslateForAgentBuilderMutation,
 } = agentBuilderAPI;

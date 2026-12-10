@@ -151,7 +151,14 @@ export interface HubPrdSection {
   addLabel: string | null;
   /** The viewer may add it (the idea's owner, its leader or the product owner). */
   canAdd: boolean;
+  /** Experiments checks were settled on: their evidence is still to come. Older ally-be: absent. */
+  evidenceToGather?: string[];
 }
+
+/** How an evidence check was settled: by evidence, or by a plan to gather it. */
+export type HubEvidenceSettlement =
+  | { by: "evidence"; sources: string[] }
+  | { by: "plan"; plan: string };
 
 export interface HubDocEvidence {
   kind: "answer" | "source";
@@ -180,6 +187,7 @@ export interface HubOpportunityDocument {
     check: string;
     required: boolean;
     verdict: "met" | "partly_met" | "missing";
+    settledBy?: HubEvidenceSettlement | null;
     evidence: HubDocEvidence[];
   }[];
   fileName: string;

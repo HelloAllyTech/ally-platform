@@ -427,7 +427,7 @@ export const ReplaceGupshupKey: React.FC<{
     }
   };
   return (
-    <div className="wa-setup ally-v2 wa-setup--inline" data-testid="wa-replace-gupshup-key">
+    <div className="wa-setup ally-v2 ally-gb wa-setup--inline" data-testid="wa-replace-gupshup-key">
       <h4 className="ally-home__subhead">{T.replace.title}</h4>
       <p className="wa-setup__small">
         {T.replace.sub} {T.replace.allNumbers}

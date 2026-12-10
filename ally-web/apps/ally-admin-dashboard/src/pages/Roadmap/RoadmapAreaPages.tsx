@@ -65,3 +65,20 @@ export const UserInterviewsRoute: React.FC = () => {
     </RoadmapFrame>
   );
 };
+
+/**
+ * `/roadmap/bugs`: a Product Hub holder is sent to the Hub's Bugs, which lists the same bugs
+ * (chunk 10l). Everyone else gets the old tab exactly as before. The route's own gate
+ * (VIEW_PRODUCT_ROADMAP + PRODUCT_ROADMAP) runs first, so only people who pass it are redirected.
+ */
+export const RoadmapBugsRoute: React.FC = () => {
+  const { features } = useUser();
+  if (hasFeature(features ?? [], FeatureToggleKey.PRODUCT_HUB)) {
+    return <Navigate to={`${ROUTES.PRODUCT_HUB}/bugs`} replace />;
+  }
+  return (
+    <RoadmapFrame>
+      <RoadmapBugsPage />
+    </RoadmapFrame>
+  );
+};

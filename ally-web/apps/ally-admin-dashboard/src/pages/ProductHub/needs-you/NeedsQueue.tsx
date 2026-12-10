@@ -219,7 +219,7 @@ export const NeedsQueue: React.FC<{ onNavigate?: () => void }> = ({ onNavigate }
           </button>
         ))}
       </div>
-      <ul className="m-0 min-h-0 flex-1 list-none overflow-y-auto p-0 py-1">
+      <ul className="relative m-0 min-h-0 flex-1 list-none overflow-y-auto p-0 py-1">
         {shown.length === 0 && (
           <li className="px-[18px] py-3 text-[13px] text-typography-700">{p.needsNone[tab]}</li>
         )}

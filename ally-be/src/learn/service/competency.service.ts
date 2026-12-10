@@ -342,6 +342,38 @@ export class CompetencyService {
     ];
   }
 
+  /**
+   * Library ids for behaviour names, creating the names the library does not have (matched
+   * case-insensitively). Keyed by the lower-cased name. Used by the roleplay agent's Assessment
+   * Designer, which may name a behaviour the competency's library lacks.
+   */
+  async ensureBehavioursByName(names: string[]): Promise<Map<string, string>> {
+    // Creates the missing names; the read below then sees every name.
+    await this.resolveBehaviourIds(names);
+    const cleaned = [
+      ...new Set(names.map((n) => n.trim()).filter((n) => n.length > 0)),
+    ];
+    const existing = await this.behaviorRepository.getBehaviorsByNames(cleaned);
+    const byLowerName = new Map(
+      existing.map((b) => [b.name.toLowerCase(), b.id] as const),
+    );
+    return byLowerName;
+  }
+
+  /**
+   * Adds behaviours to a competency's library, keeping what is there (a behaviour already linked
+   * keeps its type). The caller checks it may change this competency.
+   */
+  async addBehavioursToCompetency(
+    competencyId: string,
+    items: { behaviorId: string; type: CompetencyBehaviorType }[],
+  ): Promise<void> {
+    await this.competencyBehaviorRepository.addBehavioursIgnoreConflicts(
+      competencyId,
+      items,
+    );
+  }
+
   private async resolveBehaviourIds(names: string[]): Promise<string[]> {
     const cleaned = [
       ...new Set(names.map((n) => n.trim()).filter((n) => n.length > 0)),

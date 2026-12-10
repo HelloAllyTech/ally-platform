@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useState } from "react";
+import React, { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useState } from "react";
 
 import { createPortal } from "react-dom";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -7,13 +7,11 @@ import {
   useGetArchivedChatbotsQuery,
   useGetChatbotsQuery,
   useGetChecklistSummariesQuery,
+  useGetTemplateCatalogueQuery,
 } from "@api";
 import type { AssistantChecklistSummary } from "@api";
-import { Plus } from "@assets";
 import { EmptyState } from "@components";
 import { ASSISTANT_HEADER_SLOT_ID } from "@components/assistant-only/headerSlot";
-import { Button } from "@components/button";
-import { ButtonVariant } from "@components/types";
 import { en, ROUTES } from "@constants";
 import { Chatbot } from "@types";
 
@@ -30,10 +28,24 @@ import { MoreMenu } from "../AssistantHome/ui/Menu";
 import { RemoveDialog } from "../AssistantHome/ui/RemoveDialog";
 import { useRestoreAssistant } from "../AssistantHome/ui/useRestoreAssistant";
 import { LowBudgetBanner } from "../Credits/LowBudgetBanner";
+import { TemplateGallery } from "../Login/TemplateGallery";
+import { startPath } from "../Onboarding/flow/pendingStart";
+import { groupOf, startTemplates } from "../Onboarding/flow/startList";
+import { STATIC_TILES } from "../Onboarding/flow/staticTiles";
 import { fill, LoadError } from "../WhatsAppBot/shared";
 
+import type { LandingTab, LandingTile } from "../Onboarding/flow/staticTiles";
+
+import "../../components/v2/core/tokens.css";
 import "../AssistantHome/ui/scale.css";
+import "../Login/landing.css";
+import "../Onboarding/flow/flow.css";
 import "../WhatsAppBot/list-page.css";
+
+// The credits content (and its charts) loads only when the Credits tab is first opened.
+const CreditsPanel = lazy(() =>
+  import("../Credits/MyCredits").then(m => ({ default: m.MyCreditsPanel })),
+);
 
 const t = en.whatsappBot.bots;
 const c = BUILDER_HOME;
@@ -56,11 +68,11 @@ const canUse = (n: number) =>
       : fill(UX3_COPY.card.canUse, { n });
 
 /**
- * The builder's home (stage 2; replaces the old tabbed page): the chatbots to open, in All /
- * Active / Archived views, and a count of conversations waiting for a person on the cards of
- * people who can respond, edit or own. The title is drawn in the shell's slim top bar
- * (`ASSISTANT_HEADER_SLOT_ID`), or inline when there is none; the Create new chatbot button sits at
- * the right end of the tab row.
+ * The builder's home: three tabs (`?tab=`). Create new bot shows every template (picking one opens
+ * the setup with it chosen); Your bots lists the chatbots to open, in Active / Drafts / Archived
+ * views (`?view=`), with a count of conversations waiting for a person on the cards of people who
+ * can respond, edit or own; Credits is the credits page's content. The title is drawn in the
+ * shell's slim top bar (`ASSISTANT_HEADER_SLOT_ID`), or inline when there is none.
  * Inbox, Connectors, Defaults and Library are gone from here (Defaults, Library and Connectors
  * are the staff page, `ROUTES.ASSISTANT_DEFAULTS`).
  *
@@ -72,7 +84,11 @@ export const BuilderHome: React.FC = () => {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const view = viewFromParams(params);
+  const [query, setQuery] = useState("");
   const canCreate = Boolean(data?.canCreate);
+  // While the list loads we do not yet know, so the full row shows rather than jumping in.
+  const canSeeAll = canCreate || isLoading;
+  const tab = tabFromParams(params, canSeeAll);
   // UX3 Part 2: the new onboarding works on a phone and makes nothing until the first answer,
   // so New assistant opens it at any width (the old 1280px floor is gone).
 
@@ -85,7 +101,12 @@ export const BuilderHome: React.FC = () => {
   // On exactly one chatbot with no right to create another: open it straight (here, not in
   // DefaultRedirect, and with `replace`, so Back never bounces off this page into it again).
   const openStraight =
-    !isLoading && !isError && !canCreate && !params.has("view") && !params.has("archived")
+    !isLoading &&
+    !isError &&
+    !canCreate &&
+    !params.has("view") &&
+    !params.has("archived") &&
+    !params.has("tab")
       ? bots.length === 1
       : false;
   useEffect(() => {
@@ -98,36 +119,27 @@ export const BuilderHome: React.FC = () => {
     setHeaderSlot(document.getElementById(ASSISTANT_HEADER_SLOT_ID));
   }, []);
 
-  const create = () => navigate(ROUTES.CHATBOT_NEW);
-
-  // The tabs are filtered views of one list: All (the default, so no param), Active, Archived.
+  // The top tabs and the Your bots views are `?tab=` and `?view=`; the default of each is no param.
+  const setTab = (next: BuilderTab) =>
+    setParams(next === "bots" ? {} : { tab: next }, { replace: true });
   const setView = (next: BuilderView) =>
     setParams(next === "all" ? {} : { view: next }, { replace: true });
-  // Archived chatbots are fetched only for the views that show them.
-  const archived = useGetArchivedChatbotsQuery(undefined, { skip: view === "active" });
-  const archivedBots = archived.data?.chatbots ?? [];
-
-  const createButton = canCreate ? (
-    <Button
-      variant={ButtonVariant.PRIMARY}
-      size="sm"
-      className="shrink-0"
-      type="button"
-      onClick={create}
-    >
-      <Plus className="h-4 w-4" aria-hidden="true" />
-      {c.create.button}
-    </Button>
-  ) : null;
+  const create = () => setTab("create");
+  // Archived chatbots are fetched only for the views that show them (and count them).
+  const archived = useGetArchivedChatbotsQuery(undefined, {
+    skip: tab !== "bots" || (view !== "archived" && view !== "all"),
+  });
+  // The search box narrows every view and every count, as the template gallery's does.
+  const found = bots.filter(bot => botMatches(bot, query));
+  const archivedBots = (archived.data?.chatbots ?? []).filter(bot => botMatches(bot, query));
 
   return (
     <div className="ally-v2 ally-gb ally-list-page" data-testid="builder-home">
       {headerSlot ? (
         createPortal(
           <>
-            <h1 className="mr-auto min-w-0 truncate text-xl font-normal text-typography-900">
-              {c.title}
-            </h1>
+            {/* The logo beside it already says "Good Bots", so the title is kept for screen readers only. */}
+            <h1 className="sr-only">{c.title}</h1>
           </>,
           headerSlot,
         )
@@ -152,26 +164,77 @@ export const BuilderHome: React.FC = () => {
 
         <section data-testid="choice-open">
           <div className="ally-list-page__tabbar">
-            <ViewTabs view={view} onChange={setView} />
-            {createButton}
-          </div>
-          <div role="tabpanel" id={VIEW_PANEL_ID} aria-labelledby={`${VIEW_TAB_ID}-${view}`}>
-            <ChatbotList
-              view={view}
-              loading={
-                view === "archived"
-                  ? archived.isLoading
-                  : isLoading || openStraight || (view === "all" && archived.isLoading)
-              }
-              error={view !== "archived" && isError}
-              onRetry={() => void refetch()}
-              bots={bots}
-              archivedBots={archivedBots}
-              archivedError={archived.isError}
-              onRetryArchived={() => void archived.refetch()}
-              canCreate={canCreate}
-              onCreate={create}
+            <TabStrip
+              items={tabItems(canSeeAll)}
+              value={tab}
+              onChange={setTab}
+              label={c.tabs.label}
+              idPrefix={TAB_ID}
+              panelId={TAB_PANEL_ID}
             />
+          </div>
+          <div role="tabpanel" id={TAB_PANEL_ID} aria-labelledby={`${TAB_ID}-${tab}`}>
+            {tab === "create" && <CreateTab />}
+            {tab === "credits" && (
+              <div className="ally-gb corner-drawer__plan" data-testid="builder-credits">
+                <Suspense fallback={<p className="ally-small">{c.creditsLoading}</p>}>
+                  <CreditsPanel />
+                </Suspense>
+              </div>
+            )}
+            {tab === "bots" && (
+              <>
+                <input
+                  type="search"
+                  className="ally-flow__search ally-landing__search"
+                  aria-label={c.search}
+                  placeholder={c.search}
+                  value={query}
+                  data-testid="bots-search"
+                  onChange={e => setQuery(e.target.value)}
+                />
+                <TabStrip
+                  items={VIEWS.map(id => ({
+                    id,
+                    label: c.views[id],
+                    count:
+                      id === "archived"
+                        ? archived.data
+                          ? archivedBots.length
+                          : undefined
+                        : id === "all"
+                          ? found.length + (archived.data ? archivedBots.length : 0)
+                          : found.filter(bot => (bot.status === "draft") === (id === "drafts"))
+                              .length,
+                  }))}
+                  value={view}
+                  onChange={setView}
+                  label={c.views.label}
+                  idPrefix={VIEW_TAB_ID}
+                  panelId={VIEW_PANEL_ID}
+                  sub
+                />
+                <div role="tabpanel" id={VIEW_PANEL_ID} aria-labelledby={`${VIEW_TAB_ID}-${view}`}>
+                  <ChatbotList
+                    view={view}
+                    query={query}
+                    loading={
+                      view === "archived"
+                        ? archived.isLoading
+                        : isLoading || openStraight || (view === "all" && archived.isLoading)
+                    }
+                    error={view !== "archived" && isError}
+                    onRetry={() => void refetch()}
+                    bots={found}
+                    archivedBots={archivedBots}
+                    archivedError={archived.isError}
+                    onRetryArchived={() => void archived.refetch()}
+                    canCreate={canCreate}
+                    onCreate={create}
+                  />
+                </div>
+              </>
+            )}
           </div>
         </section>
       </div>
@@ -179,61 +242,152 @@ export const BuilderHome: React.FC = () => {
   );
 };
 
-type BuilderView = "all" | "active" | "archived";
+type BuilderTab = "create" | "bots" | "credits";
+type BuilderView = "all" | "active" | "drafts" | "archived";
 
-const VIEWS: BuilderView[] = ["all", "active", "archived"];
+const VIEWS: BuilderView[] = ["all", "active", "drafts", "archived"];
+const TAB_ID = "builder-tab";
+const TAB_PANEL_ID = "builder-tab-panel";
 const VIEW_TAB_ID = "builder-view-tab";
 const VIEW_PANEL_ID = "builder-view-panel";
 
-/** `?view=` picks the tab; the old `?archived=1` link (from a chatbot's page) lands on Archived. */
+/** People who cannot make bots see Your bots alone: nothing to create, and no credits of their own. */
+const tabItems = (canCreate: boolean): { id: BuilderTab; label: string }[] =>
+  canCreate
+    ? [
+        { id: "create", label: c.tabs.create },
+        { id: "bots", label: c.tabs.bots },
+        { id: "credits", label: c.tabs.credits },
+      ]
+    : [{ id: "bots", label: c.tabs.bots }];
+
+const tabFromParams = (params: URLSearchParams, canCreate: boolean): BuilderTab => {
+  const tab = params.get("tab");
+  return canCreate && (tab === "create" || tab === "credits") ? tab : "bots";
+};
+
+/** `?view=` picks the view; the old `?archived=1` link (from a chatbot's page) lands on Archived. */
 const viewFromParams = (params: URLSearchParams): BuilderView => {
   const view = params.get("view");
-  if (view === "active" || view === "archived") return view;
+  if (view === "drafts" || view === "archived") return view;
+  if (view === "active") return view;
   return params.get("archived") === "1" ? "archived" : "all";
 };
 
-/** All / Active / Archived: filtered views of the same chatbots, with arrow-key movement. */
-const ViewTabs: React.FC<{ view: BuilderView; onChange: (view: BuilderView) => void }> = ({
-  view,
+/** A row of tabs with arrow-key movement; `sub` is the smaller row inside a tab. */
+function TabStrip<T extends string>({
+  items,
+  value,
   onChange,
-}) => {
+  label,
+  idPrefix,
+  panelId,
+  sub = false,
+}: {
+  items: { id: T; label: string; count?: number }[];
+  value: T;
+  onChange: (next: T) => void;
+  label: string;
+  idPrefix: string;
+  panelId: string;
+  sub?: boolean;
+}) {
   const onKeyDown = (event: React.KeyboardEvent) => {
     const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
     if (!step) return;
     event.preventDefault();
-    const next = VIEWS[(VIEWS.indexOf(view) + step + VIEWS.length) % VIEWS.length];
+    const at = items.findIndex(item => item.id === value);
+    const next = items[(at + step + items.length) % items.length].id;
     onChange(next);
-    document.getElementById(`${VIEW_TAB_ID}-${next}`)?.focus();
+    document.getElementById(`${idPrefix}-${next}`)?.focus();
   };
-  return (
+  // The second row wears the template gallery's category tabs (label, count, accent underline).
+  const row = (
     <div
-      className="ally-list-page__tabs"
+      className={sub ? "ally-landing__tabs" : "ally-list-page__tabs"}
       role="tablist"
-      aria-label={c.tabs.label}
+      aria-label={label}
       onKeyDown={onKeyDown}
     >
-      {VIEWS.map(id => (
+      {items.map(item => (
         <button
-          key={id}
+          key={item.id}
           type="button"
           role="tab"
-          id={`${VIEW_TAB_ID}-${id}`}
-          aria-selected={view === id}
-          aria-controls={VIEW_PANEL_ID}
-          tabIndex={view === id ? 0 : -1}
-          className="ally-list-page__tab"
-          onClick={() => onChange(id)}
+          id={`${idPrefix}-${item.id}`}
+          aria-selected={value === item.id}
+          aria-controls={panelId}
+          tabIndex={value === item.id ? 0 : -1}
+          className={sub ? "ally-landing__tab" : "ally-list-page__tab"}
+          onClick={() => onChange(item.id)}
         >
-          {c.tabs[id]}
+          {item.label}
+          {sub && item.count !== undefined && (
+            <span className="ally-landing__count">{item.count}</span>
+          )}
         </button>
       ))}
     </div>
   );
+  return sub ? (
+    <div className="ally-landing__bar" style={{ marginBottom: 20 }}>
+      {row}
+    </div>
+  ) : (
+    row
+  );
+}
+
+/** A template the signed-out list has no row for still gets a tab: the one its group belongs to. */
+const tabOf = (group: string): LandingTab =>
+  group === "support" || group === "sessions" || group === "services" || group === "supporters"
+    ? group
+    : "team";
+
+/**
+ * Every template the account can start from, as the landing page's tiles: the catalogue decides
+ * which exist, and the landing page's list supplies each one's tab, popularity and date.
+ */
+const galleryTiles = (catalogue: Parameters<typeof startTemplates>[0]): LandingTile[] => {
+  if (!catalogue) return STATIC_TILES;
+  return startTemplates(catalogue).map(t => {
+    const known = STATIC_TILES.find(tile => tile.id === t.id);
+    return {
+      id: t.id,
+      name: t.name,
+      line: t.one_liner,
+      group: t.group,
+      tab: known?.tab ?? tabOf(groupOf(t.id, t.group)),
+      added: known?.added ?? "0000-00-00",
+      installs: known?.installs ?? 0,
+    };
+  });
 };
 
-/** What the open tab shows. Archived chatbots follow the active ones on All. */
+/** The landing page's template gallery (search, a tab per use case, sort); a pick opens the setup. */
+const CreateTab: React.FC = () => {
+  const navigate = useNavigate();
+  const catalogue = useGetTemplateCatalogueQuery();
+  const tiles = useMemo(() => galleryTiles(catalogue.data), [catalogue.data]);
+  return (
+    <div data-testid="builder-create">
+      <TemplateGallery tiles={tiles} onChoose={id => navigate(startPath(ROUTES.CHATBOT_NEW, id))} />
+    </div>
+  );
+};
+
+/** The search box: every word typed is in the bot's name, description or persona name. */
+const botMatches = (bot: Chatbot, query: string): boolean => {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const text =
+    `${bot.name} ${bot.description ?? ""} ${bot.persona?.displayName ?? ""}`.toLowerCase();
+  return words.every(word => text.includes(word));
+};
+
+/** What the open view shows. */
 const ChatbotList: React.FC<{
   view: BuilderView;
+  query: string;
   loading: boolean;
   error: boolean;
   onRetry: () => void;
@@ -245,6 +399,7 @@ const ChatbotList: React.FC<{
   onCreate: () => void;
 }> = ({
   view,
+  query,
   loading,
   error,
   onRetry,
@@ -266,36 +421,61 @@ const ChatbotList: React.FC<{
   }
   if (error) return <LoadError title={c.open.loadFailed} onRetry={onRetry} />;
 
-  const archivedPart = archivedError ? (
-    <LoadError title={c.archivedLoadFailed} onRetry={onRetryArchived} />
-  ) : (
-    <ArchivedCards bots={archivedBots} />
+  const searching = query.trim() !== "";
+  const noMatch = (
+    <p className="ally-small" role="status" data-testid="bots-none">
+      {fill(c.noMatch, { query: query.trim() })}
+    </p>
   );
-
-  if (view === "active") {
-    return <ChatbotGrid bots={bots} canCreate={canCreate} onCreate={onCreate} />;
-  }
   if (view === "archived") {
-    return archivedBots.length || archivedError ? (
-      archivedPart
+    if (searching && !archivedBots.length && !archivedError) return noMatch;
+    return archivedError ? (
+      <LoadError title={c.archivedLoadFailed} onRetry={onRetryArchived} />
+    ) : archivedBots.length ? (
+      <ArchivedCards bots={archivedBots} />
     ) : (
       <p className="ally-small" data-testid="archived-empty">
         {t.archived.empty}. {t.archived.emptyHint}
       </p>
     );
   }
-  // All: one empty state when there is nothing at all, else the active grid then the archived one.
-  if (!bots.length && !archivedBots.length && !archivedError) {
-    return <ChatbotGrid bots={bots} canCreate={canCreate} onCreate={onCreate} />;
+  if (view === "all") {
+    // Every good bot: the active and draft ones, then the archived ones.
+    if (!bots.length && !archivedBots.length && !archivedError) {
+      return searching ? (
+        noMatch
+      ) : (
+        <ChatbotGrid bots={bots} canCreate={canCreate} onCreate={onCreate} />
+      );
+    }
+    return (
+      <>
+        {bots.length > 0 && <ChatbotGrid bots={bots} canCreate={canCreate} onCreate={onCreate} />}
+        {(archivedBots.length > 0 || archivedError) && (
+          <div style={bots.length ? { marginTop: 16 } : undefined}>
+            {archivedError ? (
+              <LoadError title={c.archivedLoadFailed} onRetry={onRetryArchived} />
+            ) : (
+              <ArchivedCards bots={archivedBots} />
+            )}
+          </div>
+        )}
+      </>
+    );
   }
-  return (
-    <>
-      {bots.length > 0 && <ChatbotGrid bots={bots} canCreate={canCreate} onCreate={onCreate} />}
-      {(archivedBots.length > 0 || archivedError) && (
-        <div style={bots.length ? { marginTop: 16 } : undefined}>{archivedPart}</div>
-      )}
-    </>
-  );
+  // Drafts are the bots still being set up; Active is every other one (live or paused).
+  const shown = bots.filter(bot => (bot.status === "draft") === (view === "drafts"));
+  if (!shown.length) {
+    if (searching) return noMatch;
+    if (bots.length) {
+      return (
+        <p className="ally-small" data-testid={`${view}-empty`}>
+          {c.empty[view]}
+        </p>
+      );
+    }
+  }
+  return <ChatbotGrid bots={shown} canCreate={canCreate} onCreate={onCreate} />;
 };
 
 /** Removed chatbots, most recent first. Opening one shows its page read-only. */

@@ -14,6 +14,7 @@ import {
 
 import { needsYouCopy as c, roadmapCopy as rc, shortDate } from "../copy";
 import { hubPath } from "../hubRoutes";
+import { pickerLabeller } from "../pickerLabels";
 import { decisionCode } from "./NeedsQueue";
 
 const LockIcon: React.FC<{ locked: boolean }> = ({ locked }) => (
@@ -51,6 +52,7 @@ const ChooseLeader: React.FC<{ opportunity: HubOpportunity }> = ({ opportunity: 
   const person = people.find(p => p.userId === pickedId) ?? null;
   const shown = everyone || suggested.length === 0 ? people : suggested;
   const name = person?.name ?? rc.leader.someoneElse;
+  const labelOf = pickerLabeller(people, p => p.name ?? c.someone);
 
   if (isLoading) return <p className="m-0 text-[13px] text-typography-700">{rc.leader.loading}</p>;
   if (people.length === 0)
@@ -74,7 +76,7 @@ const ChooseLeader: React.FC<{ opportunity: HubOpportunity }> = ({ opportunity: 
                 checked={on}
                 onChange={() => setPicked(p.userId)}
               />
-              <span className="text-[15px] text-typography-900">{p.name ?? c.someone}</span>
+              <span className="text-[15px] text-typography-900">{labelOf(p)}</span>
               {p.why && <span className="text-[13px] text-typography-700">{p.why}</span>}
             </label>
           );

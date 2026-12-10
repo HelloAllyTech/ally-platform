@@ -41,8 +41,12 @@ export const STRATEGY_BUDGET = {
   },
   /** What one analytics_ask is assumed to cost: it bills its own model calls outside llm_usage. */
   ANALYTICS_ASK_USD: 0.05,
-  /** What one web search is assumed to cost on top of its tokens. */
-  WEB_SEARCH_USD: 0.01,
+  /**
+   * What one grounded web search (Gemini with Google Search) is assumed to cost on top of its
+   * tokens: Gemini 2.x bills $35 per 1,000 grounded requests (util/web-grounding.ts). Charged only
+   * when the search succeeds.
+   */
+  WEB_SEARCH_USD: 0.035,
 } as const;
 
 /** The feed (decision D16 / spec §7.5). */
