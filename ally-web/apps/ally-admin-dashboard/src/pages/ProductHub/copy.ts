@@ -1666,8 +1666,22 @@ export const liveCopy = {
 export const prdDocCopy = {
   title: "PRD",
   version: "Version",
-  versionOption: (n: number, date: string | null, label: string) =>
-    [`${n} · ${date ?? ""}`.trim(), label].filter(Boolean).join(", "),
+  /** "3 · 10 Dec, Asha Rao: Shorter summary"; "2 · 10 Dec, the Hub: all sections locked". */
+  versionOption: (
+    n: number,
+    date: string | null,
+    label: string,
+    author?: { kind: "hub" | "person"; name: string | null },
+    summary?: string | null,
+  ) =>
+    [
+      `${n} · ${date ?? ""}`.trim(),
+      author
+        ? `${author.kind === "hub" ? "the Hub" : (author.name ?? "Someone")}: ${summary || label}`
+        : label,
+    ]
+      .filter(Boolean)
+      .join(", "),
   versionShort: (n: number, date: string | null) => `Version ${n}${date ? ` · ${date}` : ""}`,
   sectionsNav: "PRD sections",
   /** Each section's link: its full name, and the short one a phone shows. */
@@ -1714,6 +1728,28 @@ export const prdDocCopy = {
   sideTitle: "PRD sections",
   lockedOn: (date: string | null) => (date ? `locked ${date}` : "locked"),
   stillOpen: (met: number, total: number) => `${met} of ${total} · still open`,
+  /** 12-10: a person edits a section as Markdown; the Hub never writes over it. */
+  edit: "Edit",
+  editLabel: (heading: string) => `Edit ${heading}`,
+  markdownLabel: (heading: string) => `${heading}, as Markdown`,
+  whatChanged: "What changed (optional)",
+  whatChangedHint: "One line, shown in the Version menu",
+  save: "Save",
+  cancel: "Cancel",
+  saving: "Saving…",
+  saved: (n: number) => `Saved as version ${n}.`,
+  saveFailed: "Couldn't save the section.",
+  emptyEdit: "Write the section first.",
+  editedBy: (name: string | null, date: string | null) =>
+    `Edited by ${name ?? "someone"}${date ? `, ${date}` : ""}`,
+  hubHasNew: "the Hub has new material",
+  review: "Review",
+  hideReview: "Hide",
+  reviewIntro:
+    "The Hub wrote this from the interview after your edit. Your text stays until you choose.",
+  useHub: "Use the Hub's text",
+  keepMine: "Keep mine",
+  reviewFailed: "Couldn't save your choice.",
   checkView: {
     title: "How it was decided",
     intro:

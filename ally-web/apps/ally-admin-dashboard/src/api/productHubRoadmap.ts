@@ -261,8 +261,17 @@ export interface HubPrdDocument {
   /** A newer version is being written while this one shows. */
   writing: boolean;
   failed: { at: string; message: string } | null;
-  versions: { version: number; writtenAt: string | null; label: string }[];
+  versions: {
+    version: number;
+    writtenAt: string | null;
+    label: string;
+    /** Who wrote it: the Hub's writer, or a person ("You" for the viewer). */
+    author: { kind: "hub" | "person"; name: string | null };
+    changeSummary: string | null;
+  }[];
   latest: number | null;
+  /** The idea's owner, the Opportunity's leader and the product owner may edit a section. */
+  canEdit: boolean;
   version: {
     version: number;
     writtenAt: string | null;
@@ -273,6 +282,14 @@ export interface HubPrdDocument {
     pieces: number;
     sectionSources: Record<HubPrdSectionKey, string[]>;
     sources: Record<string, HubPrdSource>;
+    /** Each section's body as Markdown: what Edit opens. */
+    sectionMarkdown: Record<HubPrdSectionKey, string>;
+    /** Sections a person edited: their Markdown is the section. */
+    edits: Partial<Record<HubPrdSectionKey, { markdown: string; name: string | null; at: string }>>;
+    /** The Hub's newer text for an edited section, waiting for review. */
+    proposals: Partial<
+      Record<HubPrdSectionKey, { content: unknown; sources: string[]; at: string }>
+    >;
   } | null;
   /** Needed pieces reopened while a version stands: "Being updated: …". */
   beingUpdated: string[];
@@ -331,6 +348,34 @@ export const productHubRoadmapApi = baseAPI.injectEndpoints({
     }),
     writeHubPrdDocument: builder.mutation<HubPrdDocument, string>({
       query: code => ({ url: P.OPPORTUNITY_PRD_DOCUMENT_WRITE(code), method: HttpMethod.POST }),
+      invalidatesTags: (_r, error) => (error ? [] : all),
+    }),
+    editHubPrdSection: builder.mutation<
+      HubPrdDocument,
+      {
+        code: string;
+        key: HubPrdSectionKey;
+        markdown: string;
+        summary?: string;
+        baseVersion: number;
+      }
+    >({
+      query: ({ code, key, ...body }) => ({
+        url: P.OPPORTUNITY_PRD_SECTION(code, key),
+        method: HttpMethod.PATCH,
+        body,
+      }),
+      invalidatesTags: (_r, error) => (error ? [] : all),
+    }),
+    reviewHubPrdSection: builder.mutation<
+      HubPrdDocument,
+      { code: string; key: HubPrdSectionKey; choice: "hub" | "mine"; baseVersion: number }
+    >({
+      query: ({ code, key, ...body }) => ({
+        url: P.OPPORTUNITY_PRD_SECTION_REVIEW(code, key),
+        method: HttpMethod.POST,
+        body,
+      }),
       invalidatesTags: (_r, error) => (error ? [] : all),
     }),
     addHubSection: builder.mutation<
@@ -429,6 +474,8 @@ export const {
   useGetHubOpportunityPrdQuery,
   useGetHubPrdDocumentQuery,
   useWriteHubPrdDocumentMutation,
+  useEditHubPrdSectionMutation,
+  useReviewHubPrdSectionMutation,
   useAddHubSectionMutation,
   useGetHubLeaderOptionsQuery,
   useChooseHubLeaderMutation,

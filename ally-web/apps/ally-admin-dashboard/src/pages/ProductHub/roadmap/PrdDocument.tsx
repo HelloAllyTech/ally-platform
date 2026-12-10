@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from "react";
 
+import ReactMarkdown, { type Components } from "react-markdown";
 import { Link } from "react-router-dom";
+import remarkGfm from "remark-gfm";
 import { toast } from "sonner";
 
 import { hubErrorMessage } from "@api/productHub";
@@ -9,7 +11,9 @@ import {
   type HubPrdDocument,
   type HubPrdItem,
   type HubPrdSectionKey,
+  useEditHubPrdSectionMutation,
   useGetHubPrdDocumentQuery,
+  useReviewHubPrdSectionMutation,
   useWriteHubPrdDocumentMutation,
 } from "@api/productHubRoadmap";
 
@@ -330,12 +334,209 @@ const VersionMenu: React.FC<{
     >
       {doc.versions.map(o => (
         <option key={o.version} value={o.version}>
-          {d.versionOption(o.version, shortDate(o.writtenAt), o.label)}
+          {d.versionOption(o.version, shortDate(o.writtenAt), o.label, o.author, o.changeSummary)}
         </option>
       ))}
     </select>
   </label>
 );
+
+/** A section a person wrote: their Markdown, set like the rest of the document. */
+const md: Components = {
+  p: ({ children }) => <p className={serif}>{children}</p>,
+  ul: ({ children }) => (
+    <ul className={`${serif} flex list-disc flex-col gap-1 pl-5`}>{children}</ul>
+  ),
+  ol: ({ children }) => (
+    <ol className={`${serif} flex list-decimal flex-col gap-1 pl-5`}>{children}</ol>
+  ),
+  blockquote: ({ children }) => (
+    <blockquote className="m-0 bg-[#edf5ff] px-3.5 py-2.5 [&>p]:m-0">{children}</blockquote>
+  ),
+  h1: ({ children }) => <h3 className={h3}>{children}</h3>,
+  h2: ({ children }) => <h3 className={h3}>{children}</h3>,
+  h3: ({ children }) => <h3 className={h3}>{children}</h3>,
+  a: ({ href, children }) => (
+    <a href={href} target="_blank" rel="noreferrer" className="text-[#0f62fe]">
+      {children}
+    </a>
+  ),
+};
+
+const EditedBody: React.FC<{ markdown: string }> = ({ markdown }) => (
+  <div className="flex flex-col gap-2.5" data-testid="prd-edited-body">
+    <ReactMarkdown remarkPlugins={[remarkGfm]} components={md}>
+      {markdown}
+    </ReactMarkdown>
+  </div>
+);
+
+const quiet =
+  "cursor-pointer border-0 bg-transparent p-0 text-[13px] text-[#0f62fe] hover:underline disabled:cursor-default disabled:opacity-50";
+
+/** Edit, in place: the section's Markdown, a line on what changed, Save and Cancel. */
+const SectionEditor: React.FC<{
+  code: string;
+  heading: string;
+  k: HubPrdSectionKey;
+  v: Version;
+  onClose: () => void;
+}> = ({ code, heading, k, v, onClose }) => {
+  const [text, setText] = useState(v.sectionMarkdown[k] ?? "");
+  const [summary, setSummary] = useState("");
+  const [save, { isLoading }] = useEditHubPrdSectionMutation();
+  const submit = async () => {
+    if (!text.trim()) {
+      toast.error(d.emptyEdit);
+      return;
+    }
+    try {
+      const doc = await save({
+        code,
+        key: k,
+        markdown: text,
+        summary: summary.trim() || undefined,
+        baseVersion: v.version,
+      }).unwrap();
+      toast.success(d.saved(doc.latest ?? v.version + 1));
+      onClose();
+    } catch (e) {
+      toast.error(hubErrorMessage(e, d.saveFailed));
+    }
+  };
+  return (
+    <form
+      className="flex flex-col gap-2.5"
+      data-testid="prd-section-editor"
+      onSubmit={e => {
+        e.preventDefault();
+        void submit();
+      }}
+    >
+      <textarea
+        aria-label={d.markdownLabel(heading)}
+        value={text}
+        onChange={e => setText(e.target.value)}
+        rows={Math.min(18, Math.max(5, text.split("\n").length + 1))}
+        maxLength={8000}
+        autoFocus
+        className="w-full resize-y border-0 border-b border-solid border-[#8d8d8d] bg-[#f4f4f4] px-3 py-2.5 font-mono text-[13px] leading-[1.55] text-[#161616] outline-none focus:outline focus:outline-2 focus:outline-[#0f62fe]"
+      />
+      <label className="flex flex-col gap-1 text-[12px] text-[#525252]">
+        {d.whatChanged}
+        <input
+          value={summary}
+          onChange={e => setSummary(e.target.value)}
+          maxLength={200}
+          placeholder={d.whatChangedHint}
+          className="h-8 border-0 border-b border-solid border-[#8d8d8d] bg-[#f4f4f4] px-3 text-[14px] text-[#161616] outline-none focus:outline focus:outline-2 focus:outline-[#0f62fe]"
+        />
+      </label>
+      <div className="flex gap-2">
+        <button
+          type="submit"
+          disabled={isLoading}
+          className="h-8 cursor-pointer border-0 bg-[#0f62fe] px-4 text-[14px] text-white hover:bg-[#0353e9] disabled:opacity-50"
+        >
+          {isLoading ? d.saving : d.save}
+        </button>
+        <button
+          type="button"
+          onClick={onClose}
+          disabled={isLoading}
+          className="h-8 cursor-pointer border border-solid border-[#c6c6c6] bg-transparent px-4 text-[14px] text-[#161616]"
+        >
+          {d.cancel}
+        </button>
+      </div>
+    </form>
+  );
+};
+
+/**
+ * Under a section a person edited: who and when, and, when a later pass wrote new text for it,
+ * "the Hub has new material · Review" with the Hub's text and the choice.
+ */
+const EditedNote: React.FC<{
+  code: string;
+  k: HubPrdSectionKey;
+  v: Version;
+  canChoose: boolean;
+}> = ({ code, k, v, canChoose }) => {
+  const edit = v.edits[k];
+  const proposal = v.proposals[k];
+  const [open, setOpen] = useState(false);
+  const [review, { isLoading }] = useReviewHubPrdSectionMutation();
+  if (!edit) return null;
+  const choose = async (choice: "hub" | "mine") => {
+    try {
+      await review({ code, key: k, choice, baseVersion: v.version }).unwrap();
+      setOpen(false);
+    } catch (e) {
+      toast.error(hubErrorMessage(e, d.reviewFailed));
+    }
+  };
+  const hubView: Version | null = proposal
+    ? {
+        ...v,
+        content: { ...v.content, [k]: proposal.content } as Version["content"],
+        sectionSources: { ...v.sectionSources, [k]: proposal.sources },
+        edits: {},
+      }
+    : null;
+  return (
+    <div className="flex flex-col gap-2" data-testid="prd-edited-note">
+      <p className="m-0 text-[12px] text-[#525252]">
+        {d.editedBy(edit.name, shortDate(edit.at))}
+        {proposal && (
+          <>
+            {" · "}
+            <span className="text-[#8e6a00]">{d.hubHasNew}</span>
+            {" · "}
+            <button
+              type="button"
+              className={`${quiet} text-[12px]`}
+              aria-expanded={open}
+              onClick={() => setOpen(o => !o)}
+            >
+              {open ? d.hideReview : d.review}
+            </button>
+          </>
+        )}
+      </p>
+      {open && hubView && (
+        <div
+          className="flex flex-col gap-2.5 border-0 border-l-[3px] border-solid border-[#f1c21b] bg-[#fafafa] px-3.5 py-3"
+          data-testid="prd-review"
+        >
+          <p className="m-0 text-[13px] text-[#525252]">{d.reviewIntro}</p>
+          <Body k={k} v={hubView} />
+          <Sources ids={proposal!.sources} v={v} />
+          {canChoose && (
+            <div className="flex gap-2">
+              <button
+                type="button"
+                disabled={isLoading}
+                onClick={() => void choose("hub")}
+                className="h-8 cursor-pointer border-0 bg-[#0f62fe] px-4 text-[14px] text-white hover:bg-[#0353e9] disabled:opacity-50"
+              >
+                {d.useHub}
+              </button>
+              <button
+                type="button"
+                disabled={isLoading}
+                onClick={() => void choose("mine")}
+                className="h-8 cursor-pointer border border-solid border-[#c6c6c6] bg-transparent px-4 text-[14px] text-[#161616] disabled:opacity-50"
+              >
+                {d.keepMine}
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};
 
 const Refresh = () => (
   <svg
@@ -362,6 +563,9 @@ export const PrdDocumentView: React.FC<{
   retrying: boolean;
 }> = ({ doc, title, interviewHref, onPick, onRetry, retrying }) => {
   const v = doc.version;
+  const [editing, setEditing] = useState<HubPrdSectionKey | null>(null);
+  // Only the latest version is edited; an older one is read as it was.
+  const editable = doc.canEdit && !!v && v.version === doc.latest;
   const header = (
     <div className="flex items-center gap-2 border-0 border-b border-solid border-[#e0e0e0] px-4 py-2.5 md:gap-2.5 md:px-5 md:py-3">
       <span className="hidden md:inline-flex">
@@ -496,17 +700,30 @@ export const PrdDocumentView: React.FC<{
         ))}
       </nav>
       {doc.sections.map((s, i) => {
-        const written = has(s.key, v);
+        const edit = v.edits[s.key];
+        const written = !!edit || has(s.key, v);
         const ids = v.sectionSources[s.key] ?? [];
-        const head =
-          s.key === "evidence" && v.content.evidence?.header ? (
-            <div className="flex flex-wrap items-baseline gap-2.5">
-              <h2 className={h2}>{s.heading}</h2>
-              <span className="text-[13px] text-[#525252]">{v.content.evidence.header}</span>
-            </div>
-          ) : (
+        const editButton =
+          editable && editing !== s.key ? (
+            <button
+              type="button"
+              className={`${quiet} ml-auto`}
+              aria-label={d.editLabel(s.heading)}
+              onClick={() => setEditing(s.key)}
+              data-testid={`prd-edit-${s.key}`}
+            >
+              {d.edit}
+            </button>
+          ) : null;
+        const head = (
+          <div className="flex flex-wrap items-baseline gap-2.5">
             <h2 className={h2}>{s.heading}</h2>
-          );
+            {s.key === "evidence" && !edit && v.content.evidence?.header && (
+              <span className="text-[13px] text-[#525252]">{v.content.evidence.header}</span>
+            )}
+            {editButton}
+          </div>
+        );
         return (
           <section
             key={s.key}
@@ -515,7 +732,21 @@ export const PrdDocumentView: React.FC<{
             data-testid={`prd-section-${s.key}`}
           >
             {head}
-            {written ? (
+            {editing === s.key ? (
+              <SectionEditor
+                code={doc.code}
+                heading={s.heading}
+                k={s.key}
+                v={v}
+                onClose={() => setEditing(null)}
+              />
+            ) : edit ? (
+              <>
+                <EditedBody markdown={edit.markdown} />
+                {s.key !== "evidence" && <Sources ids={ids} v={v} />}
+                <EditedNote code={doc.code} k={s.key} v={v} canChoose={editable} />
+              </>
+            ) : written ? (
               <>
                 <Body k={s.key} v={v} />
                 {s.key !== "evidence" && <Sources ids={ids} v={v} />}
