@@ -718,6 +718,17 @@ export const SHARED_COMPONENTS: ComponentEntry[] = [
     { usedIn: "Home: HowItWorks, Overview" },
   ),
   X(
+    "AboutTemplateButton",
+    "Screen parts",
+    "pages/Templates/TemplateAbout.tsx",
+    '"About this template": a quiet button beside a template that opens its builder note and starter documents in a side panel. Renders nothing when the template has neither.',
+    null,
+    {
+      usedIn:
+        "Template cards (TemplateSetup); setup (ReadThenAsk, TemplateCatalog, OnboardingFlow)",
+    },
+  ),
+  X(
     "AssistantBlock",
     "Screen parts",
     "pages/AssistantHome/userLists/AssistantBlock.tsx",

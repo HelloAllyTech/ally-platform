@@ -34,34 +34,28 @@ const catalogue = {
     {
       id: "businesses",
       name: "",
-      templates: [
-        card("clinic", "Clinic or doctor"),
-        card("salon"),
-        card("practice", "Practice"),
-        card("handbook"),
-      ],
+      // The built-in business templates are gone (Dec 2026); staff can still make one.
+      templates: [card("dental", "Dental clinic"), card("helpline")],
     },
     { id: "care_teams", name: "", templates: [card("care_team")] },
   ],
 } as unknown as TemplateCatalogue;
 
 describe("startTemplates", () => {
-  it("is every template the account has, except for-profit ones and the care-team assistant", () => {
+  it("is every template the account has, except the care-team assistant", () => {
     const ids = startTemplates(catalogue).map(t => t.id);
     expect(ids).toContain("zz_new");
-    expect(ids).not.toContain("clinic");
-    expect(ids).not.toContain("salon");
+    expect(ids).toContain("dental");
     expect(ids).not.toContain("care_team");
   });
 
   it("keeps the curated order, then anything new as listed", () => {
     expect(startTemplates(catalogue).map(t => t.id)).toEqual([
       "helpline",
-      "practice",
       "services",
       "workshops",
-      "handbook",
       "zz_new",
+      "dental",
     ]);
   });
 
@@ -77,8 +71,11 @@ describe("startTemplates", () => {
     expect(startTemplates(undefined)).toEqual([]);
   });
 
-  it("finds a template by id in the whole catalogue, for-profit ones too (older setups)", () => {
-    expect(templateById(catalogue, "clinic")?.name).toBe("Clinic or doctor");
+  it("finds a template by id in the whole catalogue, the care-team one too", () => {
+    expect(templateById(catalogue, "dental")?.name).toBe("Dental clinic");
+    expect(templateById(catalogue, "care_team")).not.toBeNull();
+    // A setup begun on a template that was since deleted finds nothing, and goes back to step 1.
+    expect(templateById(catalogue, "clinic")).toBeNull();
     expect(templateById(catalogue, "nope")).toBeNull();
     expect(templateById(catalogue, null)).toBeNull();
   });
@@ -87,7 +84,7 @@ describe("startTemplates", () => {
     expect(groupOf("helpline")).toBe("support");
     expect(groupOf("workshops")).toBe("services");
     expect(groupOf("partners")).toBe("supporters");
-    expect(groupOf("handbook")).toBe("team");
+    expect(groupOf("training")).toBe("team");
     expect(groupOf("ssi_values")).toBe("support");
     expect(groupOf("zz_new")).toBe("more");
     expect(iconOf("helpline")).toBe("helpline");
@@ -149,11 +146,12 @@ describe("the landing page's tiles", () => {
     for (const g of GROUPS) for (const id of g.templates) expect(ids).toContain(id);
   });
 
-  it("are nonprofit templates only, each once, with words", () => {
+  it("are live templates only, each once, with words", () => {
     const ids = STATIC_TILES.map(t => t.id);
     expect(new Set(ids).size).toBe(ids.length);
-    for (const forProfit of ["clinic", "salon", "restaurant", "gym", "store", "finance_legal"]) {
-      expect(ids).not.toContain(forProfit);
+    // Deleted in Dec 2026.
+    for (const gone of ["practice", "handbook", "languages", "clinic", "salon", "support"]) {
+      expect(ids).not.toContain(gone);
     }
     expect(ids).not.toContain(SCRATCH);
     for (const t of STATIC_TILES) {

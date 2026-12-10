@@ -80,10 +80,10 @@ describe('Ally template chatbots', () => {
   );
   afterEach(() => jest.restoreAllMocks());
 
-  it('has seventeen templates, each built on a real use-case template and with knowledge', () => {
+  it('has sixteen templates, each built on a real use-case template and with knowledge', () => {
+    // Clinic front desk went with the business templates (Dec 2026).
     expect(LIBRARY_TEMPLATES.map((t) => t.id)).toEqual([
       'lib-helpline-front-door',
-      'lib-clinic-front-desk',
       'lib-community-information',
       'lib-wellbeing-pulse',
       // NP1
@@ -112,6 +112,26 @@ describe('Ally template chatbots', () => {
     }
   });
 
+  it('a card carries its base’s note as served (a published version counts), and its own documents', async () => {
+    const h = harness();
+    const about = { what: 'What it is.', evidence: 'guidance' };
+    const helpline = templateById('helpline')!;
+    (h.templates as unknown as { served: jest.Mock }).served = jest
+      .fn()
+      .mockResolvedValue([{ ...helpline, about }]);
+    const { templates } = await h.service.catalogue();
+    const card = templates.find((t) => t.id === 'lib-helpline-front-door')!;
+    expect(card.about).toEqual(about);
+    expect(card.documents.length).toBeGreaterThan(0);
+    expect(card.documents.every((d) => Object.keys(d).join() === 'title')).toBe(
+      true,
+    );
+    // A base with no note sends none.
+    expect(
+      templates.find((t) => t.id === 'lib-community-information')!.about,
+    ).toBeNull();
+  });
+
   it('offers setup questions as form fields, with the name first', () => {
     const h = harness();
     const card = h.service.card(
@@ -135,6 +155,7 @@ describe('Ally template chatbots', () => {
       expect.anything(),
       'helpline',
       { helpline: '0123 456 789, 24 hours' },
+      { starterDocuments: false },
     );
     const config = (
       result.draft as unknown as { draftConfig: Record<string, unknown> }
@@ -235,6 +256,7 @@ describe('Ally template chatbots', () => {
       expect.anything(),
       'wellbeing_pulse',
       { helpline: '1800 123 4567' },
+      { starterDocuments: false },
     );
     const config = (
       result.draft as unknown as { draftConfig: Record<string, unknown> }
@@ -333,6 +355,7 @@ describe('Ally template chatbots', () => {
           expect.anything(),
           base,
           {},
+          { starterDocuments: false },
         );
         const config = (
           result.draft as unknown as { draftConfig: Record<string, unknown> }
@@ -505,6 +528,7 @@ describe('Ally template chatbots', () => {
         expect.anything(),
         'ssi_small_steps',
         { helpline: '1800 123 4567' },
+        { starterDocuments: false },
       );
       const config = (
         result.draft as unknown as { draftConfig: Record<string, unknown> }

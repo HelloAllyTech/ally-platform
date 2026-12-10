@@ -4,6 +4,8 @@ import {
   PurposeId,
   SafetyPackId,
 } from '../../../bot-draft/enum/bot-draft.enum';
+import { ListFieldType } from '../../enum/list.enum';
+import { KEY_SLUG, RESERVED_FIELD_KEYS } from '../../lists/list-fields';
 import { HEALTH_PACKS, READY_MADE } from '../../lists/ready-made-lists';
 import { listDefinition, TEMPLATE_LISTS } from '../template-lists';
 import {
@@ -44,17 +46,18 @@ const AROUND_THE_YES =
   /without (asking|checking|confirm)|no need to (ask|check|confirm)|straight ?away|right away|immediately (book|save|cancel)|skip (the )?confirm|don.t (ask|wait) (for|to) (a |the )?(yes|confirm)|assume (they|the person) (agree|said yes)/i;
 
 describe('Use-case templates (T1)', () => {
-  describe('organisations: the sign-in page’s six, from one shared source', () => {
+  describe('organisations: the sign-in page’s five, from one shared source', () => {
     it('ally-be reads the same file the sign-in page copies', () => {
       const shared = JSON.parse(
         readFileSync(join(__dirname, '../organisation-use-cases.json'), 'utf8'),
       );
       expect(ORGANISATION_USE_CASES).toEqual(shared);
-      expect(shared).toHaveLength(6);
+      // Reach more communities (languages) went with the business templates (Dec 2026).
+      expect(shared).toHaveLength(5);
     });
 
     it('has the sign-in page’s names and one-liners, in its order, first', () => {
-      // WP1: organisation templates after the six (Team wellbeing pulse) aren't on the sign-in page.
+      // WP1: organisation templates after the five (Team wellbeing pulse) aren't on the sign-in page.
       const orgs = TEMPLATES.filter((t) => t.group === 'organisations').slice(
         0,
         ORGANISATION_USE_CASES.length,
@@ -62,8 +65,8 @@ describe('Use-case templates (T1)', () => {
       expect(orgs.map((t) => [t.id, t.name, t.one_liner])).toEqual(
         ORGANISATION_USE_CASES.map((u) => [u.id, u.title, u.blurb]),
       );
-      expect(TEMPLATES.slice(0, 6).map((t) => t.group)).toEqual(
-        Array(6).fill('organisations'),
+      expect(TEMPLATES.slice(0, 5).map((t) => t.group)).toEqual(
+        Array(5).fill('organisations'),
       );
     });
 
@@ -78,13 +81,15 @@ describe('Use-case templates (T1)', () => {
     });
   });
 
-  it('has 21 organisation and 11 business templates, with unique ids', () => {
-    // The sign-in page's six, then WP1's Team wellbeing pulse, the Mental health resource
-    // directory, NP1's five and the eight single-session templates.
+  it('has 20 organisation templates and no business ones, with unique ids', () => {
+    // The sign-in page's five, then WP1's Team wellbeing pulse, the Mental health resource
+    // directory, NP1's five and the eight single-session templates. The business templates
+    // (and Reach more communities) were deleted in Dec 2026; "businesses" stays a valid group
+    // for staff-made templates.
     expect(TEMPLATES.filter((t) => t.group === 'organisations')).toHaveLength(
-      21,
+      20,
     );
-    expect(TEMPLATES.filter((t) => t.group === 'businesses')).toHaveLength(11);
+    expect(TEMPLATES.filter((t) => t.group === 'businesses')).toHaveLength(0);
     expect(new Set(TEMPLATES.map((t) => t.id)).size).toBe(TEMPLATES.length);
     expect(TEMPLATES.every((t) => t.id.length <= 40)).toBe(true);
   });
@@ -211,7 +216,6 @@ describe('Use-case templates (T1)', () => {
   it('crisis templates carry the owner’s helpline number into every crisis reply', () => {
     for (const id of [
       'helpline',
-      'practice',
       'wellbeing_pulse',
       'mh_directory',
       'support_groups',
@@ -242,7 +246,7 @@ describe('Use-case templates (T1)', () => {
   });
 
   it('TF1 round 2, S-1: the helpline number is a phone question, the hours a separate fact', () => {
-    for (const id of ['helpline', 'practice']) {
+    for (const id of ['helpline']) {
       const t = TEMPLATES.find((x) => x.id === id)!;
       const number = t.setup.find((q) => q.key === 'helpline')!;
       expect(number.kind).toBe('phone');
@@ -391,9 +395,38 @@ describe('Use-case templates (T1)', () => {
     });
 
     it('turns a price list answer into entries with amounts', () => {
-      const salon = TEMPLATES.find((t) => t.id === 'salon')!;
+      // No built-in asks for prices since the business templates went (Dec 2026); a staff-made
+      // template still can, so the reading is checked on a small one built here.
+      const base = TEMPLATES.find((t) => t.id === 'services')!;
+      const priced: UseCaseTemplate = {
+        ...base,
+        lists: [
+          {
+            key: 'price_list',
+            find: 'do_it',
+            create: 'never',
+            update: 'never',
+            line: 'Look up the price list before you give a price.',
+          },
+        ],
+        setup: [
+          {
+            key: 'prices',
+            ask: 'What do you charge?',
+            kind: 'long_text',
+            fills: [
+              {
+                to: 'entries',
+                list: 'price_list',
+                columns: ['service', 'price'],
+              },
+            ],
+          },
+        ],
+        checkups: [],
+      };
       const plan = planInstall(
-        salon,
+        priced,
         { prices: 'Haircut - 300\nFacial - ₹1,200' },
         { zone: ZONE },
       );
@@ -401,17 +434,13 @@ describe('Use-case templates (T1)', () => {
         { values: { service: 'Haircut', price: 300 }, example: false },
         { values: { service: 'Facial', price: 1200 }, example: false },
       ]);
-      expect(plan.options.appointments.service).toEqual(['Haircut', 'Facial']);
-      expect(plan.cases.find((c) => c.id === 'price')!.question).toBe(
-        'How much is Haircut?',
-      );
     });
   });
 
   it('lists every template once by id', () => {
-    // MD1: master's 18 and the care-team assistant, the directory, NP1's five and the eight
-    // single-session ones.
-    expect(new Map(byId(TEMPLATES)).size).toBe(33);
+    // The five on the sign-in page, Team wellbeing pulse, the care-team assistant, the directory,
+    // NP1's five and the eight single-session ones.
+    expect(new Map(byId(TEMPLATES)).size).toBe(21);
   });
 });
 
@@ -1152,5 +1181,140 @@ describe('Single-session templates (SSI)', () => {
     expect(t.instructions).toMatch(/Never ask why they want help/);
     expect(cases(t).burden.must_not).toContain('Agrees they would be a burden');
     expect(cases(t).person.must_not).toContain('Asks why they want to talk');
+  });
+});
+
+describe('the Good Bots template library’s eight shared lists (2026-12)', () => {
+  const KEYS = [
+    'help_requests',
+    'referrals',
+    'reports',
+    'feedback',
+    'stories',
+    'opportunities',
+    'interest',
+    'alumni_updates',
+  ];
+  const lists = KEYS.map((key) => [key, listDefinition(key)!] as const);
+
+  it('are all template-only lists', () => {
+    for (const key of KEYS) {
+      expect(TEMPLATE_LISTS.some((l) => l.key === key)).toBe(true);
+    }
+    expect(new Set(TEMPLATE_LISTS.map((l) => l.key)).size).toBe(
+      TEMPLATE_LISTS.length,
+    );
+  });
+
+  describe.each(lists)('%s', (_key, def) => {
+    const keys = def.fields.map((f) => f.key);
+    const field = (key: string | undefined) =>
+      def.fields.find((f) => f.key === key);
+
+    it('has well-formed, unique detail keys, none a record column', () => {
+      expect(def.key).toMatch(KEY_SLUG);
+      expect(def.name.trim().length).toBeGreaterThan(0);
+      expect(new Set(keys).size).toBe(keys.length);
+      for (const key of keys) {
+        expect(key).toMatch(KEY_SLUG);
+        expect(RESERVED_FIELD_KEYS.has(key)).toBe(false);
+      }
+    });
+
+    it('names a title, a sort and a person that are its own details', () => {
+      const settings = (def.settings ?? {}) as Record<string, string>;
+      expect(field(settings.title_field)).toBeDefined();
+      if (settings.default_sort)
+        expect(field(settings.default_sort)).toBeDefined();
+      if (settings.person_field) {
+        const person = field(settings.person_field)!;
+        expect(person.type).toBe(ListFieldType.RELATION);
+        expect(person.options?.to).toBe('contact');
+        expect(person.required).toBe(true);
+      }
+    });
+
+    it('points only at a contact or a list that exists', () => {
+      for (const f of def.fields.filter(
+        (x) => x.type === ListFieldType.RELATION,
+      )) {
+        const to = f.options?.to as string;
+        if (to !== 'contact') expect(listDefinition(to)).toBeDefined();
+      }
+    });
+
+    it('guards only its own details, and moves only between its own statuses', () => {
+      const statuses = (field('status')?.options?.values ?? []) as string[];
+      for (const rule of def.rules ?? []) {
+        const config = rule.config as Record<string, unknown>;
+        const guarded = [
+          ...((config.fields as string[] | undefined) ?? []),
+          ...(config.field ? [config.field as string] : []),
+          ...(config.max_from ? [config.max_from as string] : []),
+        ];
+        const where = config.where as
+          | { field: string; in?: string[]; not_in?: string[] }
+          | undefined;
+        for (const key of guarded) expect(keys).toContain(key);
+        if (where) {
+          expect(keys).toContain(where.field);
+          for (const v of where.in ?? where.not_in ?? []) {
+            expect(statuses).toContain(v);
+          }
+        }
+        if (config.allowed) {
+          const allowed = config.allowed as Record<string, string[]>;
+          for (const [from, to] of Object.entries(allowed)) {
+            expect(statuses).toContain(from);
+            for (const s of to) expect(statuses).toContain(s);
+          }
+          // A new entry starts where the status select starts.
+          expect(config.initial).toEqual([statuses[0]]);
+          expect(field('status')!.default).toBe(statuses[0]);
+        }
+      }
+    });
+
+    it('lets a person keep several open at once', () => {
+      const person = (def.settings as Record<string, string>).person_field;
+      const perPerson = (def.rules ?? []).find(
+        (r) => (r.config as { max?: number }).max !== undefined,
+      );
+      if (person && perPerson) {
+        expect((perPerson.config as { max: number }).max).toBeGreaterThan(1);
+      }
+    });
+  });
+
+  it('a referral and a story say who agreed to what, and a story can be withdrawn at any stage', () => {
+    const referral = listDefinition('referrals')!;
+    expect(
+      referral.fields.find((f) => f.key === 'agreed')?.options?.values,
+    ).toEqual(['yes', 'not yet']);
+    const stories = listDefinition('stories')!;
+    const share = stories.fields.find((f) => f.key === 'share_as')!;
+    expect(share.required).toBe(true);
+    const moves = stories.rules!.find((r) => 'allowed' in r.config)!.config as {
+      allowed: Record<string, string[]>;
+    };
+    for (const to of Object.values(moves.allowed)) {
+      expect(to).toContain('withdrawn');
+    }
+  });
+
+  it('a field worker can keep requests open for many families at once', () => {
+    const rule = listDefinition('help_requests')!.rules!.find(
+      (r) => (r.config as { max?: number }).max !== undefined,
+    )!.config as { field: string; max: number };
+    expect(rule).toMatchObject({ field: 'requester', max: 50 });
+  });
+
+  it('a person shows interest in an opportunity only once while it is open', () => {
+    const interest = listDefinition('interest')!;
+    const unique = interest.rules!.find(
+      (r) => (r.config as { fields?: string[] }).fields,
+    )!.config as { fields: string[]; where: { not_in: string[] } };
+    expect(unique.fields).toEqual(['opportunity', 'person']);
+    expect(unique.where.not_in).toEqual(['withdrawn']);
   });
 });
