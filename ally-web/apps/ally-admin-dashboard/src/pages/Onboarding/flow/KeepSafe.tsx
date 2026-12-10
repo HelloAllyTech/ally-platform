@@ -1,8 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 
 import { useGetGoLiveChecklistQuery, useRunCrisisCheckMutation } from "@api";
-import { Button } from "@components/button";
-import { ButtonVariant } from "@components/types";
+import { Button } from "@components/v2";
 
 import { FLOW_COPY } from "./copy";
 import { Actions, fill } from "./parts";
@@ -105,12 +104,7 @@ export const KeepSafeScreen: React.FC<{
           ))}
         </ul>
         {!checking && data?.languages?.some(l => l.status !== "pass") && (
-          <Button
-            variant={ButtonVariant.SECONDARY}
-            size="sm"
-            type="button"
-            onClick={() => void run()}
-          >
+          <Button variant="secondary" type="button" onClick={() => void run()}>
             {C.testAgain}
           </Button>
         )}

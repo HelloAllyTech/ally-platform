@@ -10,9 +10,7 @@ import {
   useGetAssistantAnswersQuery,
 } from "@api";
 import type { ChangeProposal } from "@api";
-import { Button } from "@components/button";
-import { ButtonVariant } from "@components/types";
-import { AssistantLine, Chip, Segmented } from "@components/v2";
+import { AssistantLine, Button, Chip, Segmented } from "@components/v2";
 
 import { ChangeHistory } from "./ChangeHistory";
 import { HOME } from "./copy";
@@ -116,7 +114,7 @@ export const ChangePanel: React.FC<{
     <div className="ally-change" data-testid="change-panel">
       <header className="ally-home__panel-head">
         <h2 className="ally-home__panel-title">{t.title}</h2>
-        <Button variant={ButtonVariant.TERTIARY} type="button" onClick={onClose}>
+        <Button variant="secondary" type="button" onClick={onClose}>
           {HOME.tryPanel.close}
         </Button>
       </header>
@@ -168,7 +166,7 @@ export const ChangePanel: React.FC<{
                     ))}
                     <div className="ally-btn-row">
                       <Button
-                        variant={ButtonVariant.PRIMARY}
+                        variant="primary"
                         type="button"
                         onClick={() => void applyIt()}
                         disabled={applying.isLoading}
@@ -176,7 +174,7 @@ export const ChangePanel: React.FC<{
                         {t.apply}
                       </Button>
                       <Button
-                        variant={ButtonVariant.TERTIARY}
+                        variant="secondary"
                         type="button"
                         onClick={() => {
                           setProposal(null);
@@ -202,12 +200,7 @@ export const ChangePanel: React.FC<{
                 data-testid="change-applied"
               >
                 <span>{c.afterApply}</span>
-                <Button
-                  variant={ButtonVariant.TERTIARY}
-                  size="sm"
-                  type="button"
-                  onClick={() => void runCheckup(botId)}
-                >
+                <Button variant="secondary" type="button" onClick={() => void runCheckup(botId)}>
                   {c.runCheckup}
                 </Button>
               </div>
@@ -223,7 +216,7 @@ export const ChangePanel: React.FC<{
                     <span>{changeLabel(entry.summary)}</span>
                     {canEdit && !entry.undone && (
                       <Button
-                        variant={ButtonVariant.TEXT}
+                        variant="ghost"
                         type="button"
                         onClick={() =>
                           setConfirming({ id: entry.id, summary: changeLabel(entry.summary) })
@@ -240,7 +233,7 @@ export const ChangePanel: React.FC<{
                   <p className="ally-body">{fill(t.undoConfirm, { change: confirming.summary })}</p>
                   <div className="ally-btn-row">
                     <Button
-                      variant={ButtonVariant.PRIMARY}
+                      variant="primary"
                       type="button"
                       disabled={undoing.isLoading}
                       onClick={async () => {
@@ -251,11 +244,7 @@ export const ChangePanel: React.FC<{
                     >
                       {t.undo}
                     </Button>
-                    <Button
-                      variant={ButtonVariant.TERTIARY}
-                      type="button"
-                      onClick={() => setConfirming(null)}
-                    >
+                    <Button variant="secondary" type="button" onClick={() => setConfirming(null)}>
                       {t.cancel}
                     </Button>
                   </div>
@@ -299,7 +288,7 @@ export const ChangePanel: React.FC<{
                   }}
                 />
                 <Button
-                  variant={ButtonVariant.TERTIARY}
+                  variant="secondary"
                   type="submit"
                   disabled={!request.trim() || proposing.isLoading}
                 >

@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from "react";
 
-import { Button } from "@components/button";
-import { ButtonVariant } from "@components/types";
+import { Button } from "@components/v2";
 
 import { CardIcon } from "./CardIcon";
 import { FLOW_COPY } from "./copy";
@@ -53,7 +52,7 @@ export const StartGrid: React.FC<{
       <div className="ally-flow__cards" role="group" aria-label={C.title}>
         {!searching && (
           <Button
-            variant={ButtonVariant.TERTIARY}
+            variant="bare"
             type="button"
             className="ally-flow__card"
             aria-pressed={chosen === SCRATCH}
@@ -68,7 +67,7 @@ export const StartGrid: React.FC<{
         {visible.map(t => (
           <Button
             key={t.id}
-            variant={ButtonVariant.TERTIARY}
+            variant="bare"
             type="button"
             className="ally-flow__card"
             aria-pressed={chosen === t.id}
@@ -88,8 +87,7 @@ export const StartGrid: React.FC<{
       )}
       {left > 0 && (
         <Button
-          variant={ButtonVariant.SECONDARY}
-          size="sm"
+          variant="secondary"
           type="button"
           className="ally-flow__more"
           data-testid="flow-more"

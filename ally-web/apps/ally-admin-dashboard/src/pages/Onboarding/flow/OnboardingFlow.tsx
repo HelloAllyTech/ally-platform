@@ -7,9 +7,8 @@ import {
   useGetTemplateCatalogueQuery,
   useSaveOnboardingMutation,
 } from "@api";
-import { Button } from "@components/button";
 import { Input } from "@components/input";
-import { ButtonVariant } from "@components/types";
+import { Button } from "@components/v2";
 import { ROUTES } from "@constants";
 import type { TemplateCard } from "@types";
 
@@ -206,7 +205,7 @@ export const OnboardingFlow: React.FC = () => {
       </div>
       {preview && (
         <Button
-          variant={ButtonVariant.PRIMARY}
+          variant="primary"
           type="button"
           className="ally-flow__preview-toggle"
           aria-expanded={previewOpen}
@@ -430,11 +429,7 @@ const LearnScreen: React.FC<{
       />
       <p className="ally-flow__or">{C.or}</p>
       <div className="ally-flow__drop">
-        <Button
-          variant={ButtonVariant.SECONDARY}
-          type="button"
-          onClick={() => picker.current?.click()}
-        >
+        <Button variant="secondary" type="button" onClick={() => picker.current?.click()}>
           {C.document}
         </Button>
         <p className="ally-small">
@@ -531,8 +526,7 @@ const NameScreen: React.FC<{
           </span>
         )}
         <Button
-          variant={ButtonVariant.SECONDARY}
-          size="sm"
+          variant="secondary"
           type="button"
           disabled={Boolean(editor.uploading.logo)}
           onClick={() => picker.current?.click()}

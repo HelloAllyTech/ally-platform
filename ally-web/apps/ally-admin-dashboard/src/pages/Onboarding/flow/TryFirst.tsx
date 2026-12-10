@@ -2,9 +2,8 @@ import React, { useEffect, useRef, useState } from "react";
 
 import { useGetFirstQuestionsQuery, useTestBotDraftMutation } from "@api";
 import type { DraftTestResponse } from "@api";
-import { Button } from "@components/button";
 import { Input } from "@components/input";
-import { ButtonVariant } from "@components/types";
+import { Button } from "@components/v2";
 
 import { FLOW_COPY } from "./copy";
 import { Actions, fill } from "./parts";
@@ -169,7 +168,7 @@ export const TryFirstScreen: React.FC<{
             questions.map(q => (
               <Button
                 key={q.question}
-                variant={ButtonVariant.TERTIARY}
+                variant="secondary"
                 type="button"
                 className="ally-flow__ask"
                 disabled={busy || turns.some(t => t.question === q.question)}
@@ -197,7 +196,7 @@ export const TryFirstScreen: React.FC<{
               placeholder={C.ownPlaceholder}
               onChange={e => setOwn(e.target.value)}
             />
-            <Button variant={ButtonVariant.SECONDARY} type="submit" disabled={busy || !own.trim()}>
+            <Button variant="secondary" type="submit" disabled={busy || !own.trim()}>
               {C.send}
             </Button>
           </form>

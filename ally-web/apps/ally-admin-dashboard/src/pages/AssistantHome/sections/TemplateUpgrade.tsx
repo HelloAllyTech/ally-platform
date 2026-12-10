@@ -2,8 +2,7 @@ import React, { useState } from "react";
 
 import { RadioButton, RadioButtonGroup } from "@ally-ui-mono/ui-shared";
 import { useApplyTemplateUpgradeMutation, useGetTemplateUpgradeQuery } from "@api";
-import { Button } from "@components/button";
-import { ButtonVariant } from "@components/types";
+import { Button } from "@components/v2";
 import type { TemplateUpgradeChange, TemplateUpgradeChoices, TemplateUpgradeResult } from "@types";
 
 import { fill } from "../copy";
@@ -65,7 +64,7 @@ export const TemplateUpgrade: React.FC<{ botId: string; live: boolean }> = ({ bo
     >
       <p className="ally-body">{c.body}</p>
       {!open ? (
-        <Button variant={ButtonVariant.SECONDARY} type="button" onClick={() => setOpen(true)}>
+        <Button variant="secondary" type="button" onClick={() => setOpen(true)}>
           {c.see}
         </Button>
       ) : (
@@ -132,14 +131,14 @@ export const TemplateUpgrade: React.FC<{ botId: string; live: boolean }> = ({ bo
           )}
           <div className="ally-home__row">
             <Button
-              variant={ButtonVariant.PRIMARY}
+              variant="primary"
               type="button"
               disabled={state.isLoading}
               onClick={() => void upgrade()}
             >
               {state.isLoading ? c.applying : c.apply}
             </Button>
-            <Button variant={ButtonVariant.TERTIARY} type="button" onClick={() => setOpen(false)}>
+            <Button variant="secondary" type="button" onClick={() => setOpen(false)}>
               {c.cancel}
             </Button>
           </div>

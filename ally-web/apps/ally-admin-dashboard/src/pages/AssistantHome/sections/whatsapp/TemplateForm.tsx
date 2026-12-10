@@ -11,10 +11,8 @@ import {
   type TemplateVariableMapping,
   type TemplateVariableSource,
 } from "@api";
-import { Button } from "@components/button";
 import { Input } from "@components/input";
-import { ButtonVariant } from "@components/types";
-import { Select } from "@components/v2";
+import { Button, Select } from "@components/v2";
 
 import { refusalOf } from "./shared";
 import { fill } from "../../copy";
@@ -276,11 +274,11 @@ export const TemplateForm: React.FC<{
       )}
       <div className="ally-home__row">
         {(isNew || template?.status === "draft") && (
-          <Button variant={ButtonVariant.TERTIARY} disabled={busy} onClick={() => void save(false)}>
+          <Button variant="secondary" disabled={busy} onClick={() => void save(false)}>
             {t.save}
           </Button>
         )}
-        <Button variant={ButtonVariant.PRIMARY} type="submit" disabled={busy}>
+        <Button variant="primary" type="submit" disabled={busy}>
           {isNew || template?.status === "draft" ? t.submit : t.resubmit}
         </Button>
       </div>

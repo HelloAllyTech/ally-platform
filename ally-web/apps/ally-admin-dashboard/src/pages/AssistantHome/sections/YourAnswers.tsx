@@ -7,8 +7,7 @@ import {
   usePreviewAnswerRowsMutation,
 } from "@api";
 import type { AnswerBecame, AnswerRowsPreview, AssistantAnswer } from "@api";
-import { Button } from "@components/button";
-import { ButtonVariant } from "@components/types";
+import { Button } from "@components/v2";
 
 import { BUILD_COPY } from "../../Onboarding/create/copy";
 import { ANSWERS_COPY as C } from "../copy/answers";
@@ -137,13 +136,7 @@ const RowsOffer: React.FC<{ botId: string; answer: AssistantAnswer }> = ({ botId
   if (!shown) {
     return (
       <div className="ally-answers__rows">
-        <Button
-          variant={ButtonVariant.SECONDARY}
-          size="sm"
-          type="button"
-          disabled={reading}
-          onClick={() => void turn()}
-        >
+        <Button variant="secondary" type="button" disabled={reading} onClick={() => void turn()}>
           {reading ? R.reading : fill(R.turn, { list: target.listName })}
         </Button>
         {problem && <p className="ally-small ally-answers__problem">{problem}</p>}
@@ -176,17 +169,11 @@ const RowsOffer: React.FC<{ botId: string; answer: AssistantAnswer }> = ({ botId
       {shown.leftover && <p className="ally-small">{fill(R.leftover, { text: shown.leftover })}</p>}
       <div className="ally-answers__rows-actions">
         {n > 0 && (
-          <Button
-            variant={ButtonVariant.PRIMARY}
-            size="sm"
-            type="button"
-            disabled={adding}
-            onClick={() => void confirm()}
-          >
+          <Button variant="primary" type="button" disabled={adding} onClick={() => void confirm()}>
             {adding ? R.adding : n === 1 ? R.addOne : fill(R.add, { n })}
           </Button>
         )}
-        <Button variant={ButtonVariant.TEXT} size="sm" type="button" onClick={() => setShown(null)}>
+        <Button variant="ghost" type="button" onClick={() => setShown(null)}>
           {R.notNow}
         </Button>
       </div>
@@ -211,8 +198,7 @@ const AnswerNow: React.FC<{ botId: string; answer: AssistantAnswer }> = ({ botId
   if (!open) {
     return (
       <Button
-        variant={ButtonVariant.TEXT}
-        size="sm"
+        variant="bare"
         type="button"
         className="ally-answers__link"
         onClick={() => setOpen(true)}
@@ -247,10 +233,10 @@ const AnswerNow: React.FC<{ botId: string; answer: AssistantAnswer }> = ({ botId
         autoFocus
       />
       <div className="ally-btn-row">
-        <Button variant={ButtonVariant.PRIMARY} size="sm" type="submit" disabled={saving}>
+        <Button variant="primary" type="submit" disabled={saving}>
           {saving ? C.later.saving : C.later.save}
         </Button>
-        <Button variant={ButtonVariant.TEXT} size="sm" type="button" onClick={() => setOpen(false)}>
+        <Button variant="ghost" type="button" onClick={() => setOpen(false)}>
           {C.later.cancel}
         </Button>
       </div>
@@ -289,21 +275,11 @@ export const YourAnswers: React.FC<{
         <p className="ally-answers__empty">{why}</p>
         <p className="ally-small">{C.empty.where}</p>
         <div className="ally-answers__empty-actions">
-          <Button
-            variant={ButtonVariant.PRIMARY}
-            size="sm"
-            type="button"
-            onClick={() => go("build", "tune")}
-          >
+          <Button variant="primary" type="button" onClick={() => go("build", "tune")}>
             {C.empty.openTune}
           </Button>
           {isError && (
-            <Button
-              variant={ButtonVariant.TEXT}
-              size="sm"
-              type="button"
-              onClick={() => void refetch()}
-            >
+            <Button variant="ghost" type="button" onClick={() => void refetch()}>
               {C.empty.retry}
             </Button>
           )}
@@ -343,8 +319,7 @@ export const YourAnswers: React.FC<{
                   {becameLine(notTurned)}{" "}
                   {canEdit && (
                     <Button
-                      variant={ButtonVariant.TEXT}
-                      size="sm"
+                      variant="bare"
                       type="button"
                       className="ally-answers__link"
                       onClick={() => go("knowledge", "lists")}
@@ -358,8 +333,7 @@ export const YourAnswers: React.FC<{
               {canEdit && !text && writtenHere(a) && <AnswerNow botId={botId} answer={a} />}
               {canEdit && !notTurned && (text || !writtenHere(a)) && (
                 <Button
-                  variant={ButtonVariant.TEXT}
-                  size="sm"
+                  variant="bare"
                   type="button"
                   className="ally-answers__link"
                   onClick={() => go(place.section, place.part)}

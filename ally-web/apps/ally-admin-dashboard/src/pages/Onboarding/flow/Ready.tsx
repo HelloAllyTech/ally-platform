@@ -6,9 +6,8 @@ import {
   useGetBotPageQuery,
   usePublishBotDraftMutation,
 } from "@api";
-import { Button } from "@components/button";
 import { Input } from "@components/input";
-import { ButtonVariant } from "@components/types";
+import { Button } from "@components/v2";
 
 import { FLOW_COPY } from "./copy";
 import { Actions, fill } from "./parts";
@@ -71,7 +70,7 @@ const WhoCanChat: React.FC<{ chatbotId: string }> = ({ chatbotId }) => {
           placeholder={C.whoPlaceholder}
           onChange={e => setText(e.target.value)}
         />
-        <Button variant={ButtonVariant.SECONDARY} type="submit" disabled={adding}>
+        <Button variant="secondary" type="submit" disabled={adding}>
           {C.whoAdd}
         </Button>
       </div>
@@ -164,7 +163,7 @@ export const ReadyScreen: React.FC<{
                 <p className="ally-flow__link">{link}</p>
                 <div className="ally-flow__share-actions">
                   <Button
-                    variant={ButtonVariant.SECONDARY}
+                    variant="secondary"
                     type="button"
                     onClick={() => {
                       void copyToClipboard(link);
@@ -183,7 +182,7 @@ export const ReadyScreen: React.FC<{
                   >
                     {C.whatsapp}
                   </a>
-                  <Button variant={ButtonVariant.TEXT} type="button" onClick={downloadQr}>
+                  <Button variant="ghost" type="button" onClick={downloadQr}>
                     {C.qr}
                   </Button>
                 </div>
@@ -196,7 +195,7 @@ export const ReadyScreen: React.FC<{
           <p className="ally-flow__lede">{C.lede}</p>
           <div className="ally-flow__choices">
             <Button
-              variant={ButtonVariant.PRIMARY}
+              variant="primary"
               type="button"
               disabled={turningOn}
               onClick={() => void turnOn()}
@@ -204,7 +203,7 @@ export const ReadyScreen: React.FC<{
             >
               {turningOn ? C.turningOn : C.turnOn}
             </Button>
-            <Button variant={ButtonVariant.SECONDARY} type="button" onClick={onHome}>
+            <Button variant="secondary" type="button" onClick={onHome}>
               {C.keepTesting}
             </Button>
           </div>
@@ -224,7 +223,7 @@ export const ReadyScreen: React.FC<{
           {[1, 2, 3, 4, 5].map(n => (
             <Button
               key={n}
-              variant={ease === n ? ButtonVariant.PRIMARY : ButtonVariant.SECONDARY}
+              variant={ease === n ? "primary" : "secondary"}
               type="button"
               aria-pressed={ease === n}
               onClick={() => void flow.update({ ease: n })}

@@ -1,7 +1,6 @@
 import React, { useId } from "react";
 
-import { Button } from "@components/button";
-import { ButtonVariant } from "@components/types";
+import { Button } from "@components/v2";
 import { ChatbotStatus } from "@types";
 import type { BotPageLimits, PrechatField } from "@types";
 
@@ -185,7 +184,7 @@ const PrechatEditor: React.FC<{ field: HomeField<PrechatField[]>; disabled: bool
       {!disabled && questions.length < MAX_PRECHAT && (
         <div>
           <Button
-            variant={ButtonVariant.TERTIARY}
+            variant="secondary"
             type="button"
             onClick={() =>
               // A new question waits for its wording before it's saved.
@@ -273,7 +272,7 @@ export const PageStatusGroups: React.FC<SectionProps> = ({ bot, home, canEdit, g
             </p>
           </div>
           {canEdit && (
-            <Button variant={ButtonVariant.TERTIARY} type="button" onClick={() => go("overview")}>
+            <Button variant="secondary" type="button" onClick={() => go("overview")}>
               {t.toOverview}
             </Button>
           )}

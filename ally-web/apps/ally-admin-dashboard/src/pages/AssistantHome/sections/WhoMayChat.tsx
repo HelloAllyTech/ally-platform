@@ -8,9 +8,8 @@ import {
   useUpdateChatbotMutation,
 } from "@api";
 import type { AccessEntryInput } from "@api";
-import { Button } from "@components/button";
 import { Input } from "@components/input";
-import { ButtonVariant } from "@components/types";
+import { Button } from "@components/v2";
 import { ChatbotAccessMode } from "@types";
 
 import { ACCESS_COPY as C } from "../../Credits/copy";
@@ -173,7 +172,7 @@ export const WhoMayChat: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
           <p className="ally-field__hint" data-testid="access-share-note">
             {C.shareNote}
           </p>
-          <Button variant={ButtonVariant.SECONDARY} type="submit" disabled={adding}>
+          <Button variant="secondary" type="submit" disabled={adding}>
             {C.add.action}
           </Button>
         </form>
@@ -181,7 +180,7 @@ export const WhoMayChat: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
       {link && (
         <div className="ally-btn-row" data-testid="access-share">
           <Button
-            variant={ButtonVariant.SECONDARY}
+            variant="secondary"
             type="button"
             onClick={() => {
               void copyToClipboard(link);
@@ -280,7 +279,7 @@ export const WhoMayChat: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
                       />
                     ) : (
                       <Button
-                        variant={ButtonVariant.TEXT}
+                        variant="ghost"
                         type="button"
                         aria-label={C.list.remove(entry.value)}
                         onClick={() => setConfirming(entry.id)}
@@ -449,7 +448,7 @@ const PhoneInvite: React.FC<{
         {WA_C.invite.shareInvite}
       </a>
       <Button
-        variant={ButtonVariant.TEXT}
+        variant="ghost"
         type="button"
         onClick={() => {
           void copyToClipboard(link);

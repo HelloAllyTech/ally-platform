@@ -2,8 +2,7 @@ import React, { useId, useState } from "react";
 
 import { useAddBookChunkMutation } from "@api";
 import type { BookChapter } from "@api";
-import { Button } from "@components/button";
-import { ButtonVariant } from "@components/types";
+import { Button } from "@components/v2";
 
 import { PASSAGE_MAX } from "./bookState";
 import { BOOK } from "./copy";
@@ -53,8 +52,7 @@ export const AddPassage: React.FC<{
     <div className="ally-kb__add" data-testid="add-passage">
       {!open ? (
         <Button
-          variant={ButtonVariant.TERTIARY}
-          size="sm"
+          variant="secondary"
           type="button"
           onClick={() => {
             setNote(null);
@@ -108,14 +106,10 @@ export const AddPassage: React.FC<{
             </>
           )}
           <div className="ally-btn-row">
-            <Button
-              variant={ButtonVariant.PRIMARY}
-              type="submit"
-              disabled={invalid || state.isLoading}
-            >
+            <Button variant="primary" type="submit" disabled={invalid || state.isLoading}>
               {state.isLoading ? BOOK.chunk.saving : BOOK.addPassage.submit}
             </Button>
-            <Button variant={ButtonVariant.TERTIARY} type="button" onClick={() => setOpen(false)}>
+            <Button variant="secondary" type="button" onClick={() => setOpen(false)}>
               {BOOK.chunk.cancel}
             </Button>
           </div>

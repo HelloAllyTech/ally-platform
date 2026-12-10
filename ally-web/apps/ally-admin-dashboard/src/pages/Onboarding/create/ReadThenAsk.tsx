@@ -4,8 +4,7 @@ import { ArrowLeft } from "@carbon/icons-react";
 
 import { useGetChatbotDocumentsQuery, useGetUseCaseAnswersMutation } from "@api";
 import type { FoundSetupAnswer } from "@api";
-import { Button } from "@components/button";
-import { ButtonVariant } from "@components/types";
+import { Button } from "@components/v2";
 import type { TemplateAnswers, TemplateCard } from "@types";
 
 import { READ_FIRST_COPY as C } from "./copy";
@@ -114,12 +113,7 @@ export const ReadThenAsk: React.FC<{
   if (step === "read") {
     return (
       <div className="ally-readfirst" data-testid="read-first">
-        <Button
-          variant={ButtonVariant.TEXT}
-          type="button"
-          className="ally-create__back"
-          onClick={onBack}
-        >
+        <Button variant="bare" type="button" className="ally-create__back" onClick={onBack}>
           <ArrowLeft size={16} aria-hidden="true" />
           {C.read.back}
         </Button>
@@ -160,7 +154,7 @@ export const ReadThenAsk: React.FC<{
               disabled={creditsOut}
             />
             <Button
-              variant={ButtonVariant.PRIMARY}
+              variant="primary"
               type="submit"
               disabled={!address.trim() || adding || creditsOut}
             >
@@ -194,7 +188,7 @@ export const ReadThenAsk: React.FC<{
             }}
           />
           <Button
-            variant={ButtonVariant.SECONDARY}
+            variant="secondary"
             type="button"
             disabled={creditsOut}
             onClick={() => fileRef.current?.click()}
@@ -267,7 +261,7 @@ export const ReadThenAsk: React.FC<{
 
         <div className="ally-readfirst__actions">
           <Button
-            variant={ButtonVariant.PRIMARY}
+            variant="primary"
             type="button"
             disabled={!added || facts === 0}
             onClick={() => void toFound(true)}
@@ -275,7 +269,7 @@ export const ReadThenAsk: React.FC<{
           >
             {reading ? C.read.nextWhileReading : C.read.next}
           </Button>
-          <Button variant={ButtonVariant.TEXT} type="button" onClick={() => void toFound(false)}>
+          <Button variant="ghost" type="button" onClick={() => void toFound(false)}>
             {C.read.none}
           </Button>
         </div>
@@ -379,15 +373,10 @@ export const ReadThenAsk: React.FC<{
         </p>
       )}
       <div className="ally-readfirst__actions">
-        <Button
-          variant={ButtonVariant.PRIMARY}
-          type="submit"
-          disabled={busy}
-          data-testid="read-first-set-up"
-        >
+        <Button variant="primary" type="submit" disabled={busy} data-testid="read-first-set-up">
           {busy ? C.found.settingUp : C.found.setUp}
         </Button>
-        <Button variant={ButtonVariant.TEXT} type="button" onClick={() => setStep("read")}>
+        <Button variant="ghost" type="button" onClick={() => setStep("read")}>
           {C.found.back}
         </Button>
       </div>

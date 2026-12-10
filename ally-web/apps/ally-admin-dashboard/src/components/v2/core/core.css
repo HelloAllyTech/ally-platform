@@ -139,6 +139,54 @@
 .ally-btn--ghost:hover:not(:disabled) {
   background: var(--ally-sunken);
 }
+.ally-btn--danger {
+  background: var(--ally-danger);
+  color: var(--ally-on-danger);
+}
+.ally-btn--danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ally-danger) 88%, black);
+}
+.ally-btn--icon {
+  min-width: 44px;
+  padding: 0;
+  background: transparent;
+  color: var(--ally-ink-2);
+}
+.ally-btn--icon:hover:not(:disabled) {
+  background: var(--ally-sunken);
+}
+.ally-btn--block {
+  width: 100%;
+}
+/*
+ * Button variant "bare": the reset a clickable tab, row, card or menu item starts from. Zero
+ * specificity (:where) so the screen's own class always wins; it keeps the centred flex layout
+ * the old shared button gave, which several screen classes lean on.
+ */
+:where(.ally-bare) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+  text-align: inherit;
+  cursor: pointer;
+}
+:where(.ally-bare):disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+:where(.ally-bare):focus-visible {
+  outline: 2px solid var(--ally-accent);
+  outline-offset: -2px;
+}
 .ally-btn-row {
   display: flex;
   flex-wrap: wrap;

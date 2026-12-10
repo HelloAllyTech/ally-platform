@@ -5,9 +5,8 @@ import {
   useRestoreUserListMutation,
   useUpdateUserListMutation,
 } from "@api";
-import { Button } from "@components/button";
 import { Input } from "@components/input";
-import { ButtonVariant } from "@components/types";
+import { Button } from "@components/v2";
 import type { UserList } from "@types";
 
 import { HOME, fill } from "../copy";
@@ -104,10 +103,10 @@ const RenameDialog: React.FC<{ botId: string; list: UserList; onClose: () => voi
           </p>
         )}
         <div className="ally-remove__actions">
-          <Button variant={ButtonVariant.TERTIARY} type="button" onClick={onClose}>
+          <Button variant="secondary" type="button" onClick={onClose}>
             {t().cancel}
           </Button>
-          <Button variant={ButtonVariant.PRIMARY} type="submit" disabled={isLoading}>
+          <Button variant="primary" type="submit" disabled={isLoading}>
             {t().save}
           </Button>
         </div>
@@ -207,11 +206,11 @@ const DeleteDialog: React.FC<{
           </p>
         )}
         <div className="ally-remove__actions">
-          <Button variant={ButtonVariant.TERTIARY} type="button" onClick={onClose}>
+          <Button variant="secondary" type="button" onClick={onClose}>
             {t().keep}
           </Button>
           <Button
-            variant={ButtonVariant.PRIMARY}
+            variant="bare"
             type="button"
             className="ally-remove__confirm"
             disabled={isLoading}

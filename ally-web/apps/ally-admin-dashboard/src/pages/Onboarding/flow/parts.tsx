@@ -1,7 +1,6 @@
 import React, { useEffect, useRef } from "react";
 
-import { Button } from "@components/button";
-import { ButtonVariant } from "@components/types";
+import { Button } from "@components/v2";
 
 import { FLOW_COPY } from "./copy";
 
@@ -44,20 +43,20 @@ export const Actions: React.FC<{
   return (
     <div className="ally-flow__actions" data-testid={testId ?? "flow-actions"}>
       {onBack && (
-        <Button variant={ButtonVariant.SECONDARY} type="button" onClick={onBack}>
+        <Button variant="secondary" type="button" onClick={onBack}>
           {FLOW_COPY.back}
         </Button>
       )}
       <span className="ally-flow__spacer" />
       {skip && onSkip && (
-        <Button variant={ButtonVariant.TEXT} type="button" onClick={onSkip}>
+        <Button variant="ghost" type="button" onClick={onSkip}>
           {skip}
         </Button>
       )}
       {primary && (
         <>
           <Button
-            variant={ButtonVariant.PRIMARY}
+            variant="primary"
             type="button"
             disabled={blocked}
             onClick={() => onPrimary?.()}

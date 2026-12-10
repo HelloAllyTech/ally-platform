@@ -1,7 +1,6 @@
 import React, { useId, useState } from "react";
 
-import { Button } from "@components/button";
-import { ButtonVariant } from "@components/types";
+import { Button } from "@components/v2";
 
 /**
  * The home's list pattern (chunk 20d-2): one row per entry with its words on the left and its
@@ -111,7 +110,7 @@ export const AddRow: React.FC<{
       />
       {extra}
       <Button
-        variant={ButtonVariant.TERTIARY}
+        variant="secondary"
         type="button"
         onClick={() => void add()}
         disabled={disabled || !value.trim() || busy}
@@ -133,10 +132,10 @@ export const InlineConfirm: React.FC<{
   <div className="ally-inline-confirm" role="group" aria-label={question}>
     <p className="ally-small">{question}</p>
     <div className="ally-btn-row">
-      <Button variant={ButtonVariant.DESTRUCTIVE} type="button" onClick={onConfirm}>
+      <Button variant="danger" type="button" onClick={onConfirm}>
         {confirmLabel}
       </Button>
-      <Button variant={ButtonVariant.TEXT} type="button" onClick={onCancel}>
+      <Button variant="ghost" type="button" onClick={onCancel}>
         {cancelLabel}
       </Button>
     </div>

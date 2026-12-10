@@ -2,9 +2,7 @@ import React, { useId, useState } from "react";
 
 import { RadioButton, RadioButtonGroup } from "@ally-ui-mono/ui-shared";
 import { useChangeSafetyPackMutation } from "@api";
-import { Button } from "@components/button";
-import { ButtonVariant } from "@components/types";
-import { SafetyCard } from "@components/v2";
+import { Button, SafetyCard } from "@components/v2";
 import type { HomeSafety } from "@types";
 
 import { COPY, fill } from "../../Onboarding/copy";
@@ -159,14 +157,10 @@ export const PackChoices: React.FC<{
         </p>
       )}
       <div className="ally-home__rule-actions">
-        <Button
-          variant={ButtonVariant.PRIMARY}
-          type="submit"
-          disabled={!picked || tooShort || busy}
-        >
+        <Button variant="primary" type="submit" disabled={!picked || tooShort || busy}>
           {t.change}
         </Button>
-        <Button variant={ButtonVariant.TERTIARY} type="button" onClick={() => setOpen(false)}>
+        <Button variant="secondary" type="button" onClick={() => setOpen(false)}>
           {t.cancel}
         </Button>
       </div>
@@ -325,7 +319,7 @@ export const HelplineConfirm: React.FC<{ botId: string; canEdit: boolean }> = ({
             </p>
           )}
           <Button
-            variant={ButtonVariant.PRIMARY}
+            variant="primary"
             type="button"
             disabled={settings.saving || !shown}
             onClick={() =>

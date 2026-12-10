@@ -8,10 +8,9 @@ import {
   type Campaign,
   type CampaignPreview as Preview,
 } from "@api";
-import { Button } from "@components/button";
 import { Input } from "@components/input";
 import { SegmentedToggle } from "@components/toggle-switch/SegmentedToggle";
-import { ButtonVariant } from "@components/types";
+import { Button } from "@components/v2";
 
 import { refusalOf, shortDate } from "./shared";
 import { fill } from "../../copy";
@@ -166,7 +165,7 @@ export const CampaignPreview: React.FC<{
       <div className="ally-home__stack">
         {target?.last4 ? (
           <Button
-            variant={ButtonVariant.TERTIARY}
+            variant="secondary"
             onClick={() => void runTest()}
             disabled={testing.isLoading || !!result.templateProblem}
             data-testid="wa-campaign-test"
@@ -222,14 +221,14 @@ export const CampaignPreview: React.FC<{
       )}
       <div className="ally-home__row">
         <Button
-          variant={ButtonVariant.PRIMARY}
+          variant="primary"
           onClick={() => void go()}
           disabled={blocked || sending.isLoading || (when === "later" && !at)}
           data-testid="wa-campaign-send"
         >
           {sending.isLoading ? t.sending : sendLabel}
         </Button>
-        <Button variant={ButtonVariant.TEXT} onClick={onBack}>
+        <Button variant="ghost" onClick={onBack}>
           {t.back}
         </Button>
       </div>

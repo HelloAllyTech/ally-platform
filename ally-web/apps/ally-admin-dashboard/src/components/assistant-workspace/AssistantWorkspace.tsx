@@ -13,7 +13,6 @@ import {
 } from "@api";
 import { AssistantCopilotPanel } from "@components/assistant-copilot";
 import { IV as INTERVIEW_COPY } from "@components/assistant-interview/copy";
-import { Button } from "@components/button";
 import {
   KnowledgeBook,
   WORKING_POLL_MS,
@@ -23,8 +22,7 @@ import {
   useKnowledgeBookEnabled,
 } from "@components/knowledge-book";
 import type { AskCopilot } from "@components/knowledge-book";
-import { ButtonVariant } from "@components/types";
-import { Button as V2Button } from "@components/v2";
+import { Button, Button as V2Button } from "@components/v2";
 import type { RootState } from "@store";
 import type { AssistantChangeHistoryRow, AssistantCopilotRequest, InterviewState } from "@types";
 
@@ -457,7 +455,7 @@ export const AssistantWorkspace: React.FC<{
       {(["copilot", "hand"] as CentreMode[]).map(m => (
         <Button
           key={m}
-          variant={ButtonVariant.TEXT}
+          variant="bare"
           type="button"
           role="radio"
           aria-checked={mode === m}
@@ -479,7 +477,7 @@ export const AssistantWorkspace: React.FC<{
             {WS.preview.changed(previewNote.summary)}
           </span>
           <Button
-            variant={ButtonVariant.TEXT}
+            variant="bare"
             type="button"
             className="ally-ws__note-close"
             aria-label={WS.preview.dismiss}
@@ -527,7 +525,7 @@ export const AssistantWorkspace: React.FC<{
         {(["setup", "copilot", "test"] as PhoneTab[]).map(t => (
           <Button
             key={t}
-            variant={ButtonVariant.TEXT}
+            variant="bare"
             type="button"
             role="tab"
             aria-selected={phoneTab === t}
@@ -585,7 +583,7 @@ export const AssistantWorkspace: React.FC<{
       <header className="ally-ws__head">
         {layout === "menu" && (
           <Button
-            variant={ButtonVariant.TEXT}
+            variant="bare"
             type="button"
             className="ally-ws__menu-button"
             aria-label={WS.nav.menu}

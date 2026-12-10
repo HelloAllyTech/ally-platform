@@ -1,8 +1,7 @@
 import React, { useId, useState } from "react";
 
-import { Button } from "@components/button";
 import { Input } from "@components/input";
-import { ButtonVariant } from "@components/types";
+import { Button } from "@components/v2";
 
 import { SAFETY_DEFAULTS, SAFETY_LIMITS } from "./useSafetySettings";
 import { SAFETY_PRIVACY_COPY as C } from "../copy/safetyPrivacy";
@@ -92,7 +91,7 @@ export const HumanContactField: React.FC<{
       ))}
       <div>
         <Button
-          variant={ButtonVariant.SECONDARY}
+          variant="secondary"
           type="button"
           disabled={disabled}
           onClick={async () => {
@@ -250,11 +249,7 @@ export const AlertPolicyField: React.FC<{
       </label>
       <p className="ally-small">{C.alerts.recipientsHint}</p>
       <div>
-        <Button
-          variant={ButtonVariant.SECONDARY}
-          type="button"
-          onClick={() => void write(policy.mode)}
-        >
+        <Button variant="secondary" type="button" onClick={() => void write(policy.mode)}>
           {C.alerts.save}
         </Button>
       </div>

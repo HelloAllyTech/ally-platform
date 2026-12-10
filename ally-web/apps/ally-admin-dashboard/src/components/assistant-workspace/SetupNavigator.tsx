@@ -1,8 +1,7 @@
 import React, { useEffect, useState } from "react";
 
 import { useGetGoLiveChecklistQuery } from "@api";
-import { Button } from "@components/button";
-import { ButtonVariant } from "@components/types";
+import { Button } from "@components/v2";
 
 import { WS } from "./copy";
 import { WORKSPACE_SECTIONS } from "./sections";
@@ -148,7 +147,7 @@ export const SetupNavigator: React.FC<{
           return (
             <li key={section.id}>
               <Button
-                variant={ButtonVariant.TEXT}
+                variant="bare"
                 type="button"
                 className="ally-ws-nav__item"
                 aria-current={current === section.id ? "page" : undefined}
@@ -166,7 +165,7 @@ export const SetupNavigator: React.FC<{
       </ul>
       {onCollapse && (
         <Button
-          variant={ButtonVariant.TEXT}
+          variant="bare"
           type="button"
           className="ally-ws-nav__fold"
           aria-expanded={!collapsed}

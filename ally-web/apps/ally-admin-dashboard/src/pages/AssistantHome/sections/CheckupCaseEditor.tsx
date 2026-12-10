@@ -1,7 +1,6 @@
 import React, { useId, useState } from "react";
 
-import { Button } from "@components/button";
-import { ButtonVariant } from "@components/types";
+import { Button } from "@components/v2";
 
 import { HOME, fill } from "../copy";
 
@@ -72,13 +71,7 @@ const ChipsInput: React.FC<{
               }
             }}
           />
-          <Button
-            variant={ButtonVariant.TERTIARY}
-            size="sm"
-            type="button"
-            onClick={add}
-            disabled={!draft.trim()}
-          >
+          <Button variant="secondary" type="button" onClick={add} disabled={!draft.trim()}>
             {t.editor.addChip}
           </Button>
         </div>
@@ -225,10 +218,10 @@ export const CheckupCaseEditor: React.FC<{
         </p>
       )}
       <div className="ally-btn-row">
-        <Button variant={ButtonVariant.PRIMARY} type="submit" disabled={!ready || busy}>
+        <Button variant="primary" type="submit" disabled={!ready || busy}>
           {t.editor.save}
         </Button>
-        <Button variant={ButtonVariant.TEXT} type="button" onClick={onCancel}>
+        <Button variant="ghost" type="button" onClick={onCancel}>
           {t.editor.cancel}
         </Button>
       </div>

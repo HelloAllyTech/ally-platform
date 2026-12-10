@@ -14,9 +14,8 @@ import type {
   ChatbotBudgetStatus,
   VisitorCapPeriod,
 } from "@api";
-import { Button } from "@components/button";
 import { Input } from "@components/input";
-import { ButtonVariant } from "@components/types";
+import { Button } from "@components/v2";
 
 import { BUDGET_COPY as C } from "../../Credits/copy";
 import { money, parseDollars } from "../../Credits/format";
@@ -187,7 +186,7 @@ const BudgetForm: React.FC<SectionProps & { data: BudgetData }> = ({ bot, canMan
               value={add}
               onChange={e => setAdd(e.target.value)}
             />
-            <Button variant={ButtonVariant.SECONDARY} type="submit">
+            <Button variant="secondary" type="submit">
               {C.topUp.action}
             </Button>
           </form>
@@ -203,7 +202,7 @@ const BudgetForm: React.FC<SectionProps & { data: BudgetData }> = ({ bot, canMan
               onChange={e => setTotal(e.target.value)}
             />
             <p className="ally-field__hint">{C.setAside.hint}</p>
-            <Button variant={ButtonVariant.SECONDARY} type="submit">
+            <Button variant="secondary" type="submit">
               {C.setAside.action}
             </Button>
           </form>
@@ -367,7 +366,7 @@ const SharingForm: React.FC<{
       <p className="ally-field__hint" id={`${capId}-hint`}>
         {S.capHint}
       </p>
-      <Button variant={ButtonVariant.SECONDARY} type="submit" disabled={saving}>
+      <Button variant="secondary" type="submit" disabled={saving}>
         {S.action}
       </Button>
       {noteView(note, "sharing-note")}

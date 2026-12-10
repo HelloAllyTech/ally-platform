@@ -6,11 +6,9 @@ import {
   type ExactAnswerLanguage,
   useDraftExactAnswerMutation,
 } from "@api/assistantGaps";
-import { Button } from "@components/button";
 import { useConfirm } from "@components/confirm-dialog";
 import { Input } from "@components/input";
-import { ButtonVariant } from "@components/types";
-import { Skeleton, Switch } from "@components/v2";
+import { Button, Skeleton, Switch } from "@components/v2";
 
 import { outcomeOfError } from "../RegistryForm";
 import { EA, STATES } from "./exactAnswersGapsCopy";
@@ -208,7 +206,7 @@ export const ExactAnswersScreen: React.FC<SectionScreenProps> = ({
     return (
       <section className="ally-ea" role="alert">
         <p className="ally-error">{STATES.loadFailed}</p>
-        <Button variant={ButtonVariant.TERTIARY} size="sm" onClick={() => void config.refetch()}>
+        <Button variant="secondary" onClick={() => void config.refetch()}>
           {STATES.tryAgain}
         </Button>
       </section>
@@ -225,7 +223,7 @@ export const ExactAnswersScreen: React.FC<SectionScreenProps> = ({
           {EA.title}
         </h2>
         {editable && !draft && (
-          <Button variant={ButtonVariant.PRIMARY} size="sm" onClick={() => setDraft(emptyDraft())}>
+          <Button variant="primary" onClick={() => setDraft(emptyDraft())}>
             {EA.add}
           </Button>
         )}
@@ -234,7 +232,7 @@ export const ExactAnswersScreen: React.FC<SectionScreenProps> = ({
 
       {openScreen && (
         <div className="ally-ea__links">
-          <Button variant={ButtonVariant.TEXT} size="sm" onClick={() => openScreen("gaps")}>
+          <Button variant="ghost" onClick={() => openScreen("gaps")}>
             {EA.openGaps}
           </Button>
         </div>
@@ -300,18 +298,10 @@ export const ExactAnswersScreen: React.FC<SectionScreenProps> = ({
                 />
                 {editable && !draft && (
                   <span className="ally-ea__actions">
-                    <Button
-                      variant={ButtonVariant.TEXT}
-                      size="sm"
-                      onClick={() => setDraft(draftOf(item))}
-                    >
+                    <Button variant="ghost" onClick={() => setDraft(draftOf(item))}>
                       {EA.edit}
                     </Button>
-                    <Button
-                      variant={ButtonVariant.TEXT}
-                      size="sm"
-                      onClick={() => void remove(item)}
-                    >
+                    <Button variant="ghost" onClick={() => void remove(item)}>
                       {EA.delete}
                     </Button>
                   </span>
@@ -377,8 +367,7 @@ const DraftForm: React.FC<{
       {onSuggest && (
         <Button
           type="button"
-          variant={ButtonVariant.TEXT}
-          size="sm"
+          variant="ghost"
           disabled={drafting || busy}
           onClick={() => onSuggest(["wordings"])}
         >
@@ -405,8 +394,7 @@ const DraftForm: React.FC<{
       {onSuggest && (
         <Button
           type="button"
-          variant={ButtonVariant.TEXT}
-          size="sm"
+          variant="ghost"
           disabled={drafting || busy}
           onClick={() => onSuggest(["hi", "hinglish"])}
         >
@@ -420,16 +408,10 @@ const DraftForm: React.FC<{
       )}
 
       <div className="ally-ea__form-actions">
-        <Button variant={ButtonVariant.PRIMARY} size="sm" type="submit" disabled={busy}>
+        <Button variant="primary" type="submit" disabled={busy}>
           {EA.save}
         </Button>
-        <Button
-          type="button"
-          variant={ButtonVariant.TERTIARY}
-          size="sm"
-          onClick={onCancel}
-          disabled={busy}
-        >
+        <Button type="button" variant="secondary" onClick={onCancel} disabled={busy}>
           {EA.cancel}
         </Button>
       </div>

@@ -7,10 +7,8 @@ import {
   type ContactListItem,
   type OutboundPurpose,
 } from "@api";
-import { Button } from "@components/button";
 import { Input } from "@components/input";
-import { ButtonVariant } from "@components/types";
-import { Select } from "@components/v2";
+import { Button, Select } from "@components/v2";
 
 import { ContactSheet } from "./ContactSheet";
 import { ImportSheet } from "./ImportSheet";
@@ -89,7 +87,7 @@ export const ContactsPart: React.FC<{ botId: string; canEdit: boolean }> = ({ bo
           />
           {canEdit && (
             <Button
-              variant={ButtonVariant.PRIMARY}
+              variant="primary"
               onClick={() => setImporting(true)}
               data-testid="wa-import-open"
             >
@@ -120,7 +118,7 @@ export const ContactsPart: React.FC<{ botId: string; canEdit: boolean }> = ({ bo
                 {items.map(contact => (
                   <tr key={contact.id} data-testid="wa-contact-row">
                     <td>
-                      <Button variant={ButtonVariant.TEXT} onClick={() => setOpen(contact.id)}>
+                      <Button variant="ghost" onClick={() => setOpen(contact.id)}>
                         {contact.name ?? t.noName}
                       </Button>
                     </td>
@@ -137,7 +135,7 @@ export const ContactsPart: React.FC<{ botId: string; canEdit: boolean }> = ({ bo
               </tbody>
             </table>
             {(data?.total ?? 0) > items.length && (
-              <Button variant={ButtonVariant.TEXT} onClick={() => setLimit(l => l + PAGE)}>
+              <Button variant="ghost" onClick={() => setLimit(l => l + PAGE)}>
                 {t.more}
               </Button>
             )}

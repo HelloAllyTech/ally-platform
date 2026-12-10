@@ -11,10 +11,8 @@ import {
   type CampaignAudience,
   type CampaignVariable,
 } from "@api";
-import { Button } from "@components/button";
 import { Input } from "@components/input";
-import { ButtonVariant } from "@components/types";
-import { Select } from "@components/v2";
+import { Button, Select } from "@components/v2";
 
 import { refusalOf } from "./shared";
 import { WA_C } from "../../copy/waC";
@@ -272,14 +270,14 @@ export const CampaignForm: React.FC<{
       <div className="ally-home__row">
         <Button
           type="submit"
-          variant={ButtonVariant.PRIMARY}
+          variant="primary"
           disabled={busy || !name.trim()}
           data-testid="wa-campaign-next"
         >
           {busy ? t.saving : t.next}
         </Button>
         <Button
-          variant={ButtonVariant.TERTIARY}
+          variant="secondary"
           onClick={() => void save(false)}
           disabled={busy || !name.trim()}
         >
@@ -287,7 +285,7 @@ export const CampaignForm: React.FC<{
         </Button>
         {campaign && (
           <Button
-            variant={ButtonVariant.TEXT}
+            variant="ghost"
             onClick={() =>
               void remove({ id: botId, campaignId: campaign.id }).unwrap().then(onDeleted)
             }

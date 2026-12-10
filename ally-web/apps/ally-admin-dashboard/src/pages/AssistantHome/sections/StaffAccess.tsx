@@ -1,8 +1,7 @@
 import React, { useId, useState } from "react";
 
-import { Button } from "@components/button";
 import { Input } from "@components/input";
-import { ButtonVariant } from "@components/types";
+import { Button } from "@components/v2";
 
 import { STAFF_SUPPORT_COPY } from "../../ChatbotSupport/copy";
 import {
@@ -75,7 +74,7 @@ export const StaffAccessPanel: React.FC<{ botId: string }> = ({ botId }) => {
       </p>
       {live ? (
         <Button
-          variant={ButtonVariant.TERTIARY}
+          variant="secondary"
           type="button"
           disabled={revoking}
           onClick={() => void stop(live.id)}
@@ -109,7 +108,7 @@ export const StaffAccessPanel: React.FC<{ botId: string }> = ({ botId }) => {
             onChange={event => setReason(event.target.value)}
           />
           <Button
-            variant={ButtonVariant.TERTIARY}
+            variant="secondary"
             type="button"
             disabled={granting}
             onClick={() => void allow()}

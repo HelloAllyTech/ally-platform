@@ -1,7 +1,6 @@
 import React, { useEffect, useId, useState } from "react";
 
-import { Button } from "@components/button";
-import { ButtonVariant } from "@components/types";
+import { Button } from "@components/v2";
 
 import { HOME, fill } from "./copy";
 import { HelpToggle } from "./ui/Help";
@@ -184,11 +183,7 @@ export const LinesField: React.FC<{
       ))}
       {!disabled && lines.length < max && (
         <div>
-          <Button
-            variant={ButtonVariant.TERTIARY}
-            type="button"
-            onClick={() => update([...lines, ""])}
-          >
+          <Button variant="secondary" type="button" onClick={() => update([...lines, ""])}>
             {addLabel}
           </Button>
         </div>
@@ -237,9 +232,9 @@ export const CollapsibleGroup: React.FC<{
     <section className="ally-card ally-home__group ally-collapsible" data-testid={testId}>
       <h3 className="ally-home__group-title">
         <Button
-          variant={ButtonVariant.TEXT}
+          variant="bare"
           type="button"
-          className="ally-collapsible__toggle !h-auto"
+          className="ally-collapsible__toggle"
           aria-expanded={open}
           aria-controls={`${id}-body`}
           onClick={() => setOpen(o => !o)}

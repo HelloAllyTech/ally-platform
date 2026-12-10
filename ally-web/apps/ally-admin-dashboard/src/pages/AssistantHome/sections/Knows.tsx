@@ -8,10 +8,8 @@ import {
   useGetChatbotDocumentsQuery,
   useUpdateChatbotDocumentMutation,
 } from "@api";
-import { Button } from "@components/button";
 import { KnowledgeBook, useKnowledgeBookEnabled } from "@components/knowledge-book";
-import { ButtonVariant } from "@components/types";
-import { SourceChip } from "@components/v2";
+import { Button, SourceChip } from "@components/v2";
 import type { HomeFact } from "@types";
 
 import { COPY } from "../../Onboarding/copy";
@@ -106,18 +104,10 @@ const Fact: React.FC<{ botId: string; fact: HomeFact; canEdit: boolean }> = ({
             }}
           />
           <div className="ally-btn-row">
-            <Button
-              variant={ButtonVariant.PRIMARY}
-              type="submit"
-              disabled={!value.trim() || state.isLoading}
-            >
+            <Button variant="primary" type="submit" disabled={!value.trim() || state.isLoading}>
               {t.saveCorrection}
             </Button>
-            <Button
-              variant={ButtonVariant.TERTIARY}
-              type="button"
-              onClick={() => setEditing(false)}
-            >
+            <Button variant="secondary" type="button" onClick={() => setEditing(false)}>
               {t.cancel}
             </Button>
           </div>
@@ -257,11 +247,7 @@ const LearnedCheck: React.FC<{ botId: string; canEdit: boolean }> = ({ botId, ca
   return (
     <div className="ally-learned-check" data-testid="learned-check">
       <p className="ally-field__hint">{READS_FROM_COPY.check.ask}</p>
-      <Button
-        variant={ButtonVariant.SECONDARY}
-        type="button"
-        onClick={() => mark("learned_checked")}
-      >
+      <Button variant="secondary" type="button" onClick={() => mark("learned_checked")}>
         {READS_FROM_COPY.check.action}
       </Button>
     </div>

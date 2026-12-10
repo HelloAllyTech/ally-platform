@@ -5,9 +5,8 @@ import {
   useGetCareTeamQuery,
   useSetCareTeamProcedureMutation,
 } from "@api";
-import { Button } from "@components/button";
 import { Input } from "@components/input";
-import { ButtonVariant } from "@components/types";
+import { Button } from "@components/v2";
 
 import { fill } from "../copy";
 import { MD1 } from "../copy/md1";
@@ -117,7 +116,7 @@ export const CareTeamPanel: React.FC<{ botId: string; canManage: boolean }> = ({
           </label>
           <Button
             type="submit"
-            variant={ButtonVariant.PRIMARY}
+            variant="primary"
             disabled={!ticked || !name.trim() || approving.isLoading}
           >
             {approving.isLoading ? t.approving : t.approve}
@@ -151,7 +150,7 @@ export const CareTeamPanel: React.FC<{ botId: string; canManage: boolean }> = ({
           onChange={event => setProcedure(event.target.value)}
         />
         {canManage && (
-          <Button type="submit" variant={ButtonVariant.SECONDARY} disabled={saving.isLoading}>
+          <Button type="submit" variant="secondary" disabled={saving.isLoading}>
             {t.save}
           </Button>
         )}

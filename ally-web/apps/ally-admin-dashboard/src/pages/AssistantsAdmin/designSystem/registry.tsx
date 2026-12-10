@@ -8,6 +8,7 @@ import {
   Combobox,
   DatePicker,
   FindingLine,
+  Input,
   Kbd,
   OptionList,
   Orb,
@@ -21,6 +22,7 @@ import {
   StatusPill,
   Switch,
   TimePicker,
+  Textarea,
   BuildSteps,
   ChoiceRows,
   SwatchPicker,
@@ -55,10 +57,20 @@ const ButtonSample: React.FC = () => (
     <Button variant="primary">Primary</Button>
     <Button>Secondary</Button>
     <Button variant="ghost">Ghost</Button>
+    <Button variant="danger">Delete</Button>
+    <Button variant="icon" aria-label="Close">
+      ×
+    </Button>
     <Button variant="primary" disabled>
       Disabled
     </Button>
   </Row>
+);
+const InputSample: React.FC = () => (
+  <Input placeholder="Type here" aria-label="Sample text field" />
+);
+const TextareaSample: React.FC = () => (
+  <Textarea placeholder="Longer text" aria-label="Sample text area" />
 );
 const PrimaryButtonSample: React.FC = () => (
   <PrimaryButton enterHint="press Enter ↵">Continue</PrimaryButton>
@@ -266,9 +278,15 @@ const E = (
  * `__tests__/coverage.test.ts`; `COMPONENTS` is both lists.
  */
 const V2_COMPONENTS: ComponentEntry[] = [
-  E("Button", "Actions", "Every button. One primary per screen.", ButtonSample, {
-    rule: C.rules.oneButton,
-  }),
+  E(
+    "Button",
+    "Actions",
+    "Every button, one height. primary, secondary, ghost, danger, icon; bare for a clickable tab, row or card the screen draws.",
+    ButtonSample,
+    {
+      rule: C.rules.oneButton,
+    },
+  ),
   E(
     "PrimaryButton",
     "Actions",
@@ -285,6 +303,8 @@ const V2_COMPONENTS: ComponentEntry[] = [
   E("PresetPicker", "Choices", "Look presets as light/dark cards.", null, {
     usedIn: "Look tab (Good Bots home → Look)",
   }),
+  E("Input", "Fields", "Single-line text field (text, number, search, url...).", InputSample),
+  E("Textarea", "Fields", "Multi-line text field.", TextareaSample),
   E("Select", "Fields", "Listbox select. Never a native <select>.", SelectSample, {
     rule: C.rules.noNative,
   }),

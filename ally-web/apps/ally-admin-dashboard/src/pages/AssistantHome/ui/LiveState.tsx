@@ -5,8 +5,7 @@ import {
   useGetChatbotWorkingCopyQuery,
   useGetPendingChangesQuery,
 } from "@api";
-import { Button } from "@components/button";
-import { ButtonVariant } from "@components/types";
+import { Button } from "@components/v2";
 
 import { UX3_COPY } from "../copy/ux3";
 
@@ -67,8 +66,7 @@ export const LiveState: React.FC<{ botId: string; canEdit: boolean }> = ({ botId
       {said === "failed" ? H.failed : n === 1 ? H.pendingOne : fill(H.pending, { n })}
       {canEdit && (
         <Button
-          variant={ButtonVariant.TEXT}
-          size="sm"
+          variant="bare"
           type="button"
           className="ally-home__publish"
           onClick={() => void publish()}

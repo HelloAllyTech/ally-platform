@@ -1,8 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 
 import type { AssistantChecklist, ChecklistItemId, ChecklistStage, ChecklistState } from "@api";
-import { Button } from "@components/button";
-import { ButtonVariant } from "@components/types";
+import { Button } from "@components/v2";
 
 import { BUILD_COPY } from "../../Onboarding/create/copy";
 import { CHECKLIST_COPY as C } from "../copy/checklist";
@@ -236,8 +235,7 @@ export const ChecklistRail: React.FC<{
           {fill(C.ready, { done: checklist.done, total: checklist.total })}
         </span>
         <Button
-          variant={ButtonVariant.TEXT}
-          size="sm"
+          variant="bare"
           type="button"
           className="ally-check__toggle"
           onClick={() => setOpen(true)}
@@ -262,8 +260,7 @@ export const ChecklistRail: React.FC<{
             </span>
           </div>
           <Button
-            variant={ButtonVariant.TEXT}
-            size="sm"
+            variant="bare"
             type="button"
             className="ally-check__toggle"
             aria-expanded={false}
@@ -290,8 +287,7 @@ export const ChecklistRail: React.FC<{
         </div>
         {(checklist.ready || compact) && (
           <Button
-            variant={ButtonVariant.TEXT}
-            size="sm"
+            variant="bare"
             type="button"
             className="ally-check__toggle"
             onClick={() => {
@@ -326,7 +322,7 @@ export const ChecklistRail: React.FC<{
                 return (
                   <li key={item.id}>
                     <Button
-                      variant={ButtonVariant.TEXT}
+                      variant="bare"
                       type="button"
                       className="ally-check__item"
                       data-state={item.state}
@@ -392,7 +388,7 @@ export const ChecklistPill: React.FC<{
     return (
       <li key={item.id}>
         <Button
-          variant={ButtonVariant.TEXT}
+          variant="bare"
           type="button"
           className="ally-check__item"
           data-state={item.state}
@@ -418,7 +414,7 @@ export const ChecklistPill: React.FC<{
   return (
     <div className="ally-check-pill" ref={box}>
       <Button
-        variant={ButtonVariant.TEXT}
+        variant="bare"
         type="button"
         className="ally-check-pill__button"
         aria-expanded={open}
@@ -464,12 +460,7 @@ export const ChecklistPill: React.FC<{
             </details>
           )}
           <div className="ally-check-pill__foot">
-            <Button
-              variant={ButtonVariant.TERTIARY}
-              size="sm"
-              type="button"
-              onClick={() => setOpen(false)}
-            >
+            <Button variant="secondary" type="button" onClick={() => setOpen(false)}>
               {P.close}
             </Button>
           </div>
@@ -512,7 +503,7 @@ export const NextStepCard: React.FC<{
       ) : next === "turn_on" && item?.state === "needs" && resume ? (
         resume
       ) : (
-        <Button variant={ButtonVariant.PRIMARY} type="button" onClick={() => onOpen(next)}>
+        <Button variant="primary" type="button" onClick={() => onOpen(next)}>
           {C.nextCard.action[next]}
         </Button>
       )}

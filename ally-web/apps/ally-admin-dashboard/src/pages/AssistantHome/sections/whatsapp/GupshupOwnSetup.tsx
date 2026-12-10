@@ -8,9 +8,8 @@ import {
   useReplaceGupshupKeyMutation,
 } from "@api";
 import type { GupshupOwnAuthKind, GupshupOwnFound } from "@api";
-import { Button } from "@components/button";
 import { Input } from "@components/input/Input";
-import { ButtonVariant } from "@components/types";
+import { Button } from "@components/v2";
 
 import { fill } from "../../copy";
 import { WA_G, WA_G_ADDED } from "../../copy/waG";
@@ -96,7 +95,7 @@ export const CredentialFields: React.FC<{
           <Button
             key={kind}
             type="button"
-            variant={ButtonVariant.TEXT}
+            variant="bare"
             className="wa-setup__opt"
             aria-pressed={draft.kind === kind}
             data-testid={`wa-setup-gs-kind-${kind}`}
@@ -282,7 +281,7 @@ export const GupshupOwnSetupScreen: React.FC<{
         <p>
           <Button
             type="button"
-            variant={ButtonVariant.TEXT}
+            variant="bare"
             className="wa-setup__link wa-setup__link--quiet"
             onClick={() => {
               patch({ appId: "", found: null });
@@ -331,7 +330,7 @@ export const GupshupOwnSetupScreen: React.FC<{
                   ) : (
                     <Button
                       type="button"
-                      variant={ButtonVariant.TERTIARY}
+                      variant="secondary"
                       className="wa-setup__tap"
                       onClick={() => setRemoving(o.id)}
                     >
@@ -380,7 +379,7 @@ export const GupshupOwnSetupScreen: React.FC<{
           <code aria-labelledby="wa-setup-gs-url">{url}</code>
           <Button
             type="button"
-            variant={ButtonVariant.TERTIARY}
+            variant="secondary"
             className="wa-setup__tap"
             onClick={() => frame.copy("gs-url", url)}
           >
@@ -452,7 +451,7 @@ export const ReplaceGupshupKey: React.FC<{
         <span className="wa-setup__spacer" />
         <Button
           type="button"
-          variant={ButtonVariant.PRIMARY}
+          variant="primary"
           className="wa-setup__tap"
           disabled={isLoading || !credentialReady(draft)}
           onClick={() => void submit()}

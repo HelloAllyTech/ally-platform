@@ -9,10 +9,8 @@ import {
   type ImportResult,
   type OutboundPurpose,
 } from "@api";
-import { Button } from "@components/button";
 import { Input } from "@components/input";
-import { ButtonVariant } from "@components/types";
-import { Select, Switch } from "@components/v2";
+import { Button, Select, Switch } from "@components/v2";
 
 import { refusalOf } from "./shared";
 import { fill } from "../../copy";
@@ -148,7 +146,7 @@ export const ImportSheet: React.FC<{ botId: string; onDone: () => void }> = ({ b
         />
       </label>
       <Button
-        variant={ButtonVariant.TERTIARY}
+        variant="secondary"
         onClick={() => void read(csv)}
         disabled={!csv.trim() || checking.isLoading}
         data-testid="wa-import-check"
@@ -234,7 +232,7 @@ export const ImportSheet: React.FC<{ botId: string; onDone: () => void }> = ({ b
             />
           </label>
           <Button
-            variant={ButtonVariant.PRIMARY}
+            variant="primary"
             disabled={!canImport || importing.isLoading}
             onClick={() => void doImport()}
             data-testid="wa-import-run"

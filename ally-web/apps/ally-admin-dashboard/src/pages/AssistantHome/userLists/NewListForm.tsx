@@ -1,9 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
 
 import { listRefusalOf, useCreateUserListMutation } from "@api";
-import { Button } from "@components/button";
 import { Input } from "@components/input";
-import { ButtonVariant } from "@components/types";
+import { Button } from "@components/v2";
 import type { UserList } from "@types";
 
 import { HOME } from "../copy";
@@ -78,10 +77,10 @@ export const NewListForm: React.FC<{
         </p>
       )}
       <div className="ally-btn-row">
-        <Button variant={ButtonVariant.PRIMARY} type="submit" disabled={!name.trim() || isLoading}>
+        <Button variant="primary" type="submit" disabled={!name.trim() || isLoading}>
           {isLoading ? t().form.saving : t().scratch.create}
         </Button>
-        <Button variant={ButtonVariant.TERTIARY} type="button" onClick={() => onClose()}>
+        <Button variant="secondary" type="button" onClick={() => onClose()}>
           {t().form.cancel}
         </Button>
       </div>

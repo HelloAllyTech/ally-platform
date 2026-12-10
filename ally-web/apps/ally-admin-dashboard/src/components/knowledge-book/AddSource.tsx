@@ -6,8 +6,7 @@ import {
   useCreateChatbotDocumentUploadUrlMutation,
   useCreatePrivateChatbotDocumentMutation,
 } from "@api";
-import { Button } from "@components/button";
-import { ButtonVariant } from "@components/types";
+import { Button } from "@components/v2";
 
 import { BOOK } from "./copy";
 import { errorMessage } from "./hooks";
@@ -230,10 +229,10 @@ export const AddSource: React.FC<{ botId: string; onDone: () => void; onCancel: 
         </p>
       )}
       <div className="ally-btn-row">
-        <Button variant={ButtonVariant.PRIMARY} type="submit" disabled={!ready || busy}>
+        <Button variant="primary" type="submit" disabled={!ready || busy}>
           {busy ? BOOK.add.adding : BOOK.add.submit}
         </Button>
-        <Button variant={ButtonVariant.TERTIARY} type="button" onClick={onCancel}>
+        <Button variant="secondary" type="button" onClick={onCancel}>
           {BOOK.add.cancel}
         </Button>
       </div>

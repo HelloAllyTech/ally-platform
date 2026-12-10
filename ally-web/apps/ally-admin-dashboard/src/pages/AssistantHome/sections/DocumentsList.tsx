@@ -8,8 +8,7 @@ import {
   useCreatePrivateChatbotDocumentMutation,
   useGetKbDocumentsQuery,
 } from "@api";
-import { Button } from "@components/button";
-import { ButtonVariant } from "@components/types";
+import { Button } from "@components/v2";
 import type { RootState } from "@store";
 import { KbCorpus } from "@types";
 import type { HomeDocument } from "@types";
@@ -76,8 +75,7 @@ const LibraryPicker: React.FC<{
           title={doc.title}
           actions={
             <Button
-              variant={ButtonVariant.TERTIARY}
-              size="sm"
+              variant="secondary"
               type="button"
               disabled={disabled}
               onClick={() => onAdd(doc.id)}
@@ -197,7 +195,7 @@ export const DocumentsList: React.FC<{ botId: string; canEdit: boolean }> = ({
               }}
             />
             <Button
-              variant={ButtonVariant.TERTIARY}
+              variant="secondary"
               type="button"
               disabled={Boolean(uploading)}
               onClick={() => input.current?.click()}

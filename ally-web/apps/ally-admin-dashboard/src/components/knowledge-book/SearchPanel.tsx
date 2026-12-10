@@ -2,8 +2,7 @@ import React, { useEffect, useId, useState } from "react";
 
 import { useSearchBookQuery } from "@api";
 import type { BookChapter, BookSearchHit, BookSearchStatus, BookSource } from "@api";
-import { Button } from "@components/button";
-import { ButtonVariant } from "@components/types";
+import { Button } from "@components/v2";
 
 import { sourceName } from "./bookState";
 import { ChunkRow } from "./ChunkRow";
@@ -80,12 +79,12 @@ export const SearchPanel: React.FC<{
           placeholder={BOOK.search.placeholder}
           onChange={event => setDraft(event.target.value)}
         />
-        <Button variant={ButtonVariant.TERTIARY} type="submit" disabled={!draft.trim()}>
+        <Button variant="secondary" type="submit" disabled={!draft.trim()}>
           {BOOK.search.submit}
         </Button>
         {q && (
           <Button
-            variant={ButtonVariant.TEXT}
+            variant="ghost"
             type="button"
             onClick={() => {
               setDraft("");
@@ -160,7 +159,7 @@ export const SearchPanel: React.FC<{
       ) : q && result.isError ? (
         <div role="alert" className="ally-kb__state">
           <p className="ally-error">{BOOK.search.failed}</p>
-          <Button variant={ButtonVariant.TERTIARY} size="sm" type="button" onClick={result.refetch}>
+          <Button variant="secondary" type="button" onClick={result.refetch}>
             {BOOK.retry}
           </Button>
         </div>

@@ -7,10 +7,8 @@ import {
   useUpdateContactMutation,
   type OutboundPurpose,
 } from "@api";
-import { Button } from "@components/button";
 import { Input } from "@components/input";
-import { ButtonVariant } from "@components/types";
-import { Select, Switch } from "@components/v2";
+import { Button, Select, Switch } from "@components/v2";
 
 import { refusalOf, shortDate } from "./shared";
 import { fill } from "../../copy";
@@ -133,18 +131,14 @@ export const ContactSheet: React.FC<{ botId: string; contactId: string; canEdit:
           </div>
         ))}
         {canEdit && (
-          <Button variant={ButtonVariant.TEXT} onClick={() => setFields(f => [...f, ["", ""]])}>
+          <Button variant="ghost" onClick={() => setFields(f => [...f, ["", ""]])}>
             {t.addField}
           </Button>
         )}
       </fieldset>
       {canEdit && (
         <div className="ally-home__row">
-          <Button
-            variant={ButtonVariant.PRIMARY}
-            onClick={() => void save()}
-            disabled={updating.isLoading}
-          >
+          <Button variant="primary" onClick={() => void save()} disabled={updating.isLoading}>
             {t.save}
           </Button>
           {note && (
@@ -202,14 +196,14 @@ export const ContactSheet: React.FC<{ botId: string; contactId: string; canEdit:
           )}
           <div className="ally-home__row">
             <Button
-              variant={ButtonVariant.PRIMARY}
+              variant="primary"
               disabled={!purposes.length || recording.isLoading}
               onClick={() => void recordConsent("opt_in")}
             >
               {t.record}
             </Button>
             <Button
-              variant={ButtonVariant.TERTIARY}
+              variant="secondary"
               disabled={!purposes.length || recording.isLoading}
               onClick={() => void recordConsent("opt_out")}
             >

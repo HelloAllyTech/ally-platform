@@ -9,8 +9,7 @@ import {
   useUndoBookRegroupMutation,
 } from "@api";
 import type { BookRegroup, BookRegroupAnswer } from "@api";
-import { Button } from "@components/button";
-import { ButtonVariant } from "@components/types";
+import { Button } from "@components/v2";
 
 import { fill, plural } from "./copy";
 import { errorMessage } from "./hooks";
@@ -115,8 +114,7 @@ export const Reorganise: React.FC<{
         <p className="ally-small">{REORGANISE.locked}</p>
         {regroup.state !== "applying" && (
           <Button
-            variant={ButtonVariant.TERTIARY}
-            size="sm"
+            variant="secondary"
             type="button"
             disabled={discarding.isLoading}
             onClick={() => act(() => discard(botId).unwrap(), REORGANISE.done.kept)}
@@ -171,7 +169,7 @@ export const Reorganise: React.FC<{
         <p className="ally-small">{REORGANISE.review.switchHelp}</p>
         <div className="ally-btn-row">
           <Button
-            variant={ButtonVariant.PRIMARY}
+            variant="primary"
             type="button"
             disabled={applying.isLoading}
             onClick={() => act(() => apply(botId).unwrap())}
@@ -179,7 +177,7 @@ export const Reorganise: React.FC<{
             {REORGANISE.review.switch}
           </Button>
           <Button
-            variant={ButtonVariant.TERTIARY}
+            variant="secondary"
             type="button"
             disabled={discarding.isLoading}
             onClick={() => act(() => discard(botId).unwrap(), REORGANISE.done.kept)}
@@ -199,7 +197,7 @@ export const Reorganise: React.FC<{
         <p>{regroup.error}</p>
         <div className="ally-btn-row">
           <Button
-            variant={ButtonVariant.PRIMARY}
+            variant="primary"
             type="button"
             disabled={retrying.isLoading}
             onClick={() => act(() => retry(botId).unwrap())}
@@ -207,7 +205,7 @@ export const Reorganise: React.FC<{
             {REORGANISE.failed.retry}
           </Button>
           <Button
-            variant={ButtonVariant.TERTIARY}
+            variant="secondary"
             type="button"
             disabled={discarding.isLoading}
             onClick={() => act(() => discard(botId).unwrap(), REORGANISE.done.kept)}
@@ -234,20 +232,14 @@ export const Reorganise: React.FC<{
             {regroup.undoUntil && fill(REORGANISE.done.undoUntil, { when: day(regroup.undoUntil) })}
           </span>
           <Button
-            variant={ButtonVariant.TERTIARY}
-            size="sm"
+            variant="secondary"
             type="button"
             disabled={undoing.isLoading}
             onClick={() => act(() => undo(botId).unwrap(), REORGANISE.done.undone)}
           >
             {REORGANISE.done.undo}
           </Button>
-          <Button
-            variant={ButtonVariant.TEXT}
-            size="sm"
-            type="button"
-            onClick={() => setHidden(regroup.id)}
-          >
+          <Button variant="ghost" type="button" onClick={() => setHidden(regroup.id)}>
             {REORGANISE.done.dismiss}
           </Button>
         </div>
@@ -260,8 +252,7 @@ export const Reorganise: React.FC<{
       {!asking ? (
         <div className="ally-kb__regroup-offer">
           <Button
-            variant={ButtonVariant.TERTIARY}
-            size="sm"
+            variant="secondary"
             type="button"
             title={REORGANISE.buttonHelp}
             onClick={() => {
@@ -336,14 +327,14 @@ export const Reorganise: React.FC<{
           )}
           <div className="ally-btn-row">
             <Button
-              variant={ButtonVariant.PRIMARY}
+              variant="primary"
               type="button"
               disabled={!plan || !plan.available || plan.busy.length > 0 || starting.isLoading}
               onClick={() => act(() => start(botId).unwrap())}
             >
               {REORGANISE.start}
             </Button>
-            <Button variant={ButtonVariant.TERTIARY} type="button" onClick={() => setAsking(false)}>
+            <Button variant="secondary" type="button" onClick={() => setAsking(false)}>
               {REORGANISE.cancel}
             </Button>
           </div>

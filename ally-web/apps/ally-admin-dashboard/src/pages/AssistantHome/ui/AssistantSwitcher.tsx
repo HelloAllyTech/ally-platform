@@ -3,8 +3,7 @@ import React, { useEffect, useId, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import { useGetChatbotsQuery } from "@api";
-import { Button } from "@components/button";
-import { ButtonVariant } from "@components/types";
+import { Button } from "@components/v2";
 import type { Chatbot } from "@types";
 
 import { HOME } from "../copy";
@@ -86,10 +85,10 @@ export const AssistantSwitcher: React.FC<{ bot: Chatbot; section: SectionId; pho
       {bots.map(other => (
         <li key={other.id} role="none">
           <Button
-            variant={ButtonVariant.TEXT}
+            variant="bare"
             type="button"
             role="menuitem"
-            className="ally-switcher__item !h-auto"
+            className="ally-switcher__item"
             aria-current={other.id === bot.id ? "true" : undefined}
             onClick={() => go(other)}
           >
@@ -107,7 +106,7 @@ export const AssistantSwitcher: React.FC<{ bot: Chatbot; section: SectionId; pho
   return (
     <div className="ally-switcher">
       <Button
-        variant={ButtonVariant.TEXT}
+        variant="bare"
         ref={button}
         type="button"
         className="ally-switcher__button"

@@ -1,7 +1,6 @@
 import React, { useId, useState } from "react";
 
-import { Button } from "@components/button";
-import { ButtonVariant } from "@components/types";
+import { Button } from "@components/v2";
 import type { HomeQuickReply } from "@types";
 
 import { HOME, fill } from "../copy";
@@ -81,10 +80,10 @@ const ReplyForm: React.FC<{
         />
       </div>
       <div className="ally-btn-row">
-        <Button variant={ButtonVariant.TERTIARY} type="submit" disabled={disabled || !ready}>
+        <Button variant="secondary" type="submit" disabled={disabled || !ready}>
           {t.save}
         </Button>
-        <Button variant={ButtonVariant.TEXT} type="button" onClick={onCancel}>
+        <Button variant="ghost" type="button" onClick={onCancel}>
           {t.cancel}
         </Button>
       </div>
@@ -129,7 +128,7 @@ const NumbersForm: React.FC<{
           onChange={event => setText(event.target.value)}
         />
       </div>
-      <Button variant={ButtonVariant.TERTIARY} type="submit" disabled={disabled}>
+      <Button variant="secondary" type="submit" disabled={disabled}>
         {L.save}
       </Button>
     </form>
@@ -187,28 +186,17 @@ export const QuickReplies: React.FC<{ botId: string; canEdit: boolean }> = ({ bo
               editing !== reply.id && (
                 <>
                   {isLocked(reply) ? (
-                    <Button
-                      variant={ButtonVariant.TERTIARY}
-                      size="sm"
-                      type="button"
-                      onClick={() => setEditing(reply.id)}
-                    >
+                    <Button variant="secondary" type="button" onClick={() => setEditing(reply.id)}>
                       {L.numbers}
                     </Button>
                   ) : (
-                    <Button
-                      variant={ButtonVariant.TERTIARY}
-                      size="sm"
-                      type="button"
-                      onClick={() => setEditing(reply.id)}
-                    >
+                    <Button variant="secondary" type="button" onClick={() => setEditing(reply.id)}>
                       {t.reword}
                     </Button>
                   )}
                   {reply.state !== "own" && !reply.required && !isLocked(reply) && (
                     <Button
-                      variant={ButtonVariant.TEXT}
-                      size="sm"
+                      variant="ghost"
                       type="button"
                       disabled={list.saving}
                       onClick={() =>
@@ -298,11 +286,7 @@ export const QuickReplies: React.FC<{ botId: string; canEdit: boolean }> = ({ bo
           />
         ) : (
           <div>
-            <Button
-              variant={ButtonVariant.TERTIARY}
-              type="button"
-              onClick={() => setEditing("new")}
-            >
+            <Button variant="secondary" type="button" onClick={() => setEditing("new")}>
               {t.add}
             </Button>
           </div>

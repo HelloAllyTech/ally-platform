@@ -6,9 +6,7 @@ import {
   type SafeCount,
   useGetHomeOverviewQuery,
 } from "@api";
-import { Button } from "@components/button";
-import { ButtonVariant } from "@components/types";
-import { Segmented } from "@components/v2";
+import { Button, Segmented } from "@components/v2";
 
 import { Sparkline } from "../../Analytics/chartKit";
 import { fill } from "../copy";
@@ -98,7 +96,7 @@ export const HowItsDoing: React.FC<{
         {head}
         <div className="ally-home__row" role="alert">
           <p className="ally-error">{t.loadFailed}</p>
-          <Button variant={ButtonVariant.TERTIARY} type="button" onClick={() => void refetch()}>
+          <Button variant="secondary" type="button" onClick={() => void refetch()}>
             {t.retry}
           </Button>
         </div>
@@ -127,12 +125,12 @@ export const HowItsDoing: React.FC<{
         <div className="ally-empty" data-testid="overview-empty">
           <p style={{ margin: 0 }}>{onFinish ? UX3_COPY.notOnYet.empty : t.empty}</p>
           {onFinish ? (
-            <Button variant={ButtonVariant.SECONDARY} onClick={onFinish}>
+            <Button variant="secondary" onClick={onFinish}>
               {UX3_COPY.notOnYet.action}
             </Button>
           ) : (
             onShare && (
-              <Button variant={ButtonVariant.SECONDARY} onClick={onShare}>
+              <Button variant="secondary" onClick={onShare}>
                 {t.emptyAction}
               </Button>
             )

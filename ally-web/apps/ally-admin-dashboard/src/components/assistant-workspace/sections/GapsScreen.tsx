@@ -7,9 +7,7 @@ import {
   useDismissAssistantGapMutation,
   useGetAssistantGapsQuery,
 } from "@api/assistantGaps";
-import { Button } from "@components/button";
-import { ButtonVariant } from "@components/types";
-import { Skeleton } from "@components/v2";
+import { Button, Skeleton } from "@components/v2";
 
 import { EA, GAPS, STATES } from "./exactAnswersGapsCopy";
 
@@ -102,7 +100,7 @@ export const GapsScreen: React.FC<SectionScreenProps> = ({ chatbotId, canEdit, o
     return (
       <section className="ally-gaps" role="alert">
         <p className="ally-error">{STATES.loadFailed}</p>
-        <Button variant={ButtonVariant.TERTIARY} size="sm" onClick={() => void gaps.refetch()}>
+        <Button variant="secondary" onClick={() => void gaps.refetch()}>
           {STATES.tryAgain}
         </Button>
       </section>
@@ -127,8 +125,7 @@ export const GapsScreen: React.FC<SectionScreenProps> = ({ chatbotId, canEdit, o
           {notice.text}
           {notice.tone === "ok" && notice.undo && (
             <Button
-              variant={ButtonVariant.TEXT}
-              size="sm"
+              variant="ghost"
               className="ally-gaps__undo"
               disabled={busy}
               onClick={() => void undo(notice.undo as string)}
@@ -150,8 +147,7 @@ export const GapsScreen: React.FC<SectionScreenProps> = ({ chatbotId, canEdit, o
               {canEdit && open !== gap.id && (
                 <div className="ally-gaps__actions">
                   <Button
-                    variant={ButtonVariant.TERTIARY}
-                    size="sm"
+                    variant="secondary"
                     disabled={busy}
                     onClick={() => {
                       setOpen(gap.id);
@@ -160,20 +156,10 @@ export const GapsScreen: React.FC<SectionScreenProps> = ({ chatbotId, canEdit, o
                   >
                     {GAPS.addAnswer}
                   </Button>
-                  <Button
-                    variant={ButtonVariant.TEXT}
-                    size="sm"
-                    disabled={busy}
-                    onClick={() => void shouldNotAnswer(gap)}
-                  >
+                  <Button variant="ghost" disabled={busy} onClick={() => void shouldNotAnswer(gap)}>
                     {GAPS.shouldNotAnswer}
                   </Button>
-                  <Button
-                    variant={ButtonVariant.TEXT}
-                    size="sm"
-                    disabled={busy}
-                    onClick={() => void dismissGap(gap)}
-                  >
+                  <Button variant="ghost" disabled={busy} onClick={() => void dismissGap(gap)}>
                     {GAPS.dismiss}
                   </Button>
                 </div>
@@ -233,20 +219,15 @@ const AnswerForm: React.FC<{
         onChange={event => setText(event.target.value)}
       />
       <div className="ally-gaps__form-actions">
-        <Button
-          variant={ButtonVariant.PRIMARY}
-          size="sm"
-          type="submit"
-          disabled={busy || !text.trim()}
-        >
+        <Button variant="primary" type="submit" disabled={busy || !text.trim()}>
           {GAPS.saveAsExact}
         </Button>
         {onAskCopilot && (
-          <Button type="button" variant={ButtonVariant.TEXT} size="sm" onClick={onAskCopilot}>
+          <Button type="button" variant="ghost" onClick={onAskCopilot}>
             {GAPS.askCopilot}
           </Button>
         )}
-        <Button type="button" variant={ButtonVariant.TERTIARY} size="sm" onClick={onCancel}>
+        <Button type="button" variant="secondary" onClick={onCancel}>
           {EA.cancel}
         </Button>
       </div>

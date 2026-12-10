@@ -10,10 +10,8 @@ import {
   useUpdateMediaMutation,
   useUploadMediaMutation,
 } from "@api";
-import { Button } from "@components/button";
 import { Input } from "@components/input";
-import { ButtonVariant } from "@components/types";
-import { Toast } from "@components/v2";
+import { Button, Toast } from "@components/v2";
 import type { MediaItemView, MediaKind, MediaPatch, MediaRefusal } from "@types";
 
 import { MEDIA, MEDIA_LANGUAGES, fillMedia } from "../copy/media";
@@ -226,7 +224,7 @@ export const MediaLibrary: React.FC<{ botId: string; canEdit: boolean }> = ({ bo
                           ? MEDIA.mismatch.once
                           : fillMedia(MEDIA.mismatch.several, { n: item.mismatchCount })}{" "}
                         <Button
-                          variant={ButtonVariant.TEXT}
+                          variant="bare"
                           type="button"
                           className="mm-link"
                           aria-expanded={Boolean(shown)}
@@ -249,7 +247,7 @@ export const MediaLibrary: React.FC<{ botId: string; canEdit: boolean }> = ({ bo
                   </div>
                   <div className="mm-item__side">
                     <Button
-                      variant={ButtonVariant.ICON}
+                      variant="bare"
                       type="button"
                       role="switch"
                       className="mm-switch"
@@ -269,8 +267,7 @@ export const MediaLibrary: React.FC<{ botId: string; canEdit: boolean }> = ({ bo
                     </Button>
                     {canEdit && item.status !== "removed" && (
                       <Button
-                        variant={ButtonVariant.TERTIARY}
-                        size="sm"
+                        variant="bare"
                         type="button"
                         className="mm-btn"
                         onClick={() => setEditing({ id: item.id, isNew: false })}
@@ -281,8 +278,7 @@ export const MediaLibrary: React.FC<{ botId: string; canEdit: boolean }> = ({ bo
                     )}
                     {canEdit && item.status === "removed" && (
                       <Button
-                        variant={ButtonVariant.TERTIARY}
-                        size="sm"
+                        variant="bare"
                         type="button"
                         className="mm-btn"
                         onClick={() => void restore({ id: botId, mediaId: item.id })}
@@ -343,17 +339,11 @@ export const MediaLibrary: React.FC<{ botId: string; canEdit: boolean }> = ({ bo
 
 const Actions: React.FC<{ onAdd: () => void; onPick: () => void }> = ({ onAdd, onPick }) => (
   <div className="mm-actions">
-    <Button
-      variant={ButtonVariant.PRIMARY}
-      type="button"
-      className="mm-btn"
-      onClick={onAdd}
-      data-testid="media-add"
-    >
+    <Button variant="bare" type="button" className="mm-btn" onClick={onAdd} data-testid="media-add">
       {L.add}
     </Button>
     <Button
-      variant={ButtonVariant.TERTIARY}
+      variant="bare"
       type="button"
       className="mm-btn"
       onClick={onPick}
@@ -400,7 +390,7 @@ const AddDialog: React.FC<{
         <div className="mm-dialog__head">
           <h2>{MEDIA.add.title}</h2>
           <Button
-            variant={ButtonVariant.ICON}
+            variant="bare"
             type="button"
             className="mm-x"
             aria-label={MEDIA.edit.close}
@@ -426,7 +416,7 @@ const AddDialog: React.FC<{
             <strong className="mm-drop__hint">{MEDIA.add.drop}</strong>
             <span className="mm-drop__hint">{MEDIA.add.or}</span>
             <Button
-              variant={ButtonVariant.PRIMARY}
+              variant="bare"
               type="button"
               className="mm-btn"
               disabled={isLoading}
@@ -493,7 +483,7 @@ const PickDialog: React.FC<{
         <div className="mm-dialog__head">
           <h2>{MEDIA.pick.title}</h2>
           <Button
-            variant={ButtonVariant.ICON}
+            variant="bare"
             type="button"
             className="mm-x"
             aria-label={MEDIA.edit.close}
@@ -549,16 +539,11 @@ const PickDialog: React.FC<{
           )}
         </div>
         <div className="mm-dialog__foot">
-          <Button
-            variant={ButtonVariant.TERTIARY}
-            type="button"
-            className="mm-btn"
-            onClick={onClose}
-          >
+          <Button variant="bare" type="button" className="mm-btn" onClick={onClose}>
             {MEDIA.pick.cancel}
           </Button>
           <Button
-            variant={ButtonVariant.PRIMARY}
+            variant="bare"
             type="button"
             className="mm-btn"
             disabled={!chosen || isLoading}
@@ -725,7 +710,7 @@ const EditDrawer: React.FC<{
             </span>
           )}
           <Button
-            variant={ButtonVariant.ICON}
+            variant="bare"
             type="button"
             className="mm-x"
             aria-label={E.close}
@@ -756,7 +741,7 @@ const EditDrawer: React.FC<{
             <p className="mm-hint">{E.fields.languages[1]}</p>
             <div className="mm-chips">
               <Button
-                variant={ButtonVariant.ICON}
+                variant="icon"
                 type="button"
                 aria-pressed={item.languages.length === 0}
                 onClick={() => toggleLanguage(null)}
@@ -765,7 +750,7 @@ const EditDrawer: React.FC<{
               </Button>
               {MEDIA_LANGUAGES.map(([code, label]) => (
                 <Button
-                  variant={ButtonVariant.ICON}
+                  variant="icon"
                   key={code}
                   type="button"
                   aria-pressed={item.languages.includes(code)}
@@ -784,7 +769,7 @@ const EditDrawer: React.FC<{
               {E.fields.on[1]}
             </p>
             <Button
-              variant={ButtonVariant.ICON}
+              variant="bare"
               type="button"
               role="switch"
               className="mm-switch"
@@ -824,12 +809,7 @@ const EditDrawer: React.FC<{
                 value={question}
                 onChange={event => setQuestion(event.target.value)}
               />
-              <Button
-                variant={ButtonVariant.PRIMARY}
-                type="submit"
-                className="mm-btn"
-                disabled={trying}
-              >
+              <Button variant="bare" type="submit" className="mm-btn" disabled={trying}>
                 {E.try.run}
               </Button>
             </div>
@@ -860,12 +840,7 @@ const EditDrawer: React.FC<{
           </form>
 
           <div className="mm-danger">
-            <Button
-              variant={ButtonVariant.TEXT}
-              type="button"
-              className="mm-btn"
-              onClick={onRemove}
-            >
+            <Button variant="bare" type="button" className="mm-btn" onClick={onRemove}>
               {E.remove}
             </Button>
             <p className="mm-hint">{E.removeNote}</p>

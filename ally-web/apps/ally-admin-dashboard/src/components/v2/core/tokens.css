@@ -62,6 +62,7 @@
   --ally-info: #0043ce;
   --ally-info-bg: #edf5ff;
   --ally-danger: #da1e28;
+  --ally-on-danger: #ffffff;
   font-family: var(--ally-font-ui);
   color: var(--ally-ink);
   background: var(--ally-bg);
@@ -105,6 +106,7 @@
   --ally-warn: #8a3800;
   --ally-warn-bg: #fbebe0;
   --ally-danger: #b3261e;
+  --ally-on-danger: #ffffff;
 }
 
 /*
@@ -136,6 +138,7 @@
   --ally-accent-soft: var(--brand-accent-soft);
   --ally-on-accent: var(--brand-on-accent);
   --ally-danger: #a33a1f;
+  --ally-on-danger: #ffffff;
   font-family: var(--ally-font-ui);
   color: var(--brand-ink);
   background: var(--brand-bg);

@@ -2,8 +2,7 @@ import React, { useMemo, useState } from "react";
 
 import { useDeleteBookChunkMutation, useGetBookChapterChunksQuery } from "@api";
 import type { BookChapter } from "@api";
-import { Button } from "@components/button";
-import { ButtonVariant } from "@components/types";
+import { Button } from "@components/v2";
 
 import { AddPassage } from "./AddPassage";
 import { ChunkRow } from "./ChunkRow";
@@ -57,7 +56,7 @@ export const ChunkList: React.FC<{
     return (
       <div className="ally-kb__state" role="alert">
         <p className="ally-error">{BOOK.chapter.chunksFailed}</p>
-        <Button variant={ButtonVariant.TERTIARY} size="sm" type="button" onClick={query.refetch}>
+        <Button variant="secondary" type="button" onClick={query.refetch}>
           {BOOK.retry}
         </Button>
       </div>
@@ -90,20 +89,10 @@ export const ChunkList: React.FC<{
           </label>
           {selected.length > 0 && !confirming && (
             <>
-              <Button
-                variant={ButtonVariant.DESTRUCTIVE}
-                size="sm"
-                type="button"
-                onClick={() => setConfirming(true)}
-              >
+              <Button variant="danger" type="button" onClick={() => setConfirming(true)}>
                 {fill(BOOK.bulk.delete, { n: selected.length })}
               </Button>
-              <Button
-                variant={ButtonVariant.TEXT}
-                size="sm"
-                type="button"
-                onClick={() => setPicked(new Set())}
-              >
+              <Button variant="ghost" type="button" onClick={() => setPicked(new Set())}>
                 {BOOK.bulk.clear}
               </Button>
             </>

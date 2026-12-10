@@ -11,9 +11,8 @@ import {
   useTransferChatbotMutation,
 } from "@api";
 import type { TeamMember } from "@api";
-import { Button } from "@components/button";
 import { Input } from "@components/input";
-import { ButtonVariant } from "@components/types";
+import { Button } from "@components/v2";
 import { ChatbotMemberRole } from "@types";
 
 import "../ui/team.css";
@@ -121,7 +120,7 @@ const InviteBlock: React.FC<{ botId: string }> = ({ botId }) => {
           }}
         />
         <Button
-          variant={ButtonVariant.TERTIARY}
+          variant="secondary"
           type="button"
           disabled={!email.trim() || !role || sending}
           onClick={() => void send()}
@@ -164,8 +163,7 @@ const InviteBlock: React.FC<{ botId: string }> = ({ botId }) => {
                   />
                 ) : (
                   <Button
-                    variant={ButtonVariant.TEXT}
-                    size="sm"
+                    variant="ghost"
                     type="button"
                     disabled={revoking}
                     aria-label={fill(PEOPLE.invite.revoke, { email: invite.email })}
@@ -243,7 +241,7 @@ const TransferBlock: React.FC<{ botId: string; others: TeamMember[] }> = ({ botI
             />
           ) : (
             <Button
-              variant={ButtonVariant.TERTIARY}
+              variant="secondary"
               type="button"
               disabled={!chosen || isLoading}
               onClick={() => setConfirming(true)}
@@ -406,7 +404,7 @@ export const TeamList: React.FC<{
             />
           ) : (
             <Button
-              variant={ButtonVariant.TEXT}
+              variant="ghost"
               type="button"
               disabled={leaving}
               onClick={() => setLeavingNow(true)}

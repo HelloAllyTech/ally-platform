@@ -9,9 +9,7 @@ import {
   useResumeCampaignMutation,
   type Campaign,
 } from "@api";
-import { Button } from "@components/button";
-import { ButtonVariant } from "@components/types";
-import { StatusPill } from "@components/v2";
+import { Button, StatusPill } from "@components/v2";
 
 import { CAMPAIGN_TONE } from "./campaignTone";
 import { shortDate } from "./shared";
@@ -63,7 +61,7 @@ export const CampaignResults: React.FC<{
           <p>{WA_C.paused[campaign.pausedReason ?? "owner"]}</p>
           {canEdit && (
             <Button
-              variant={ButtonVariant.PRIMARY}
+              variant="primary"
               onClick={() => void resume(ref)}
               disabled={resuming.isLoading}
               data-testid="wa-campaign-resume"
@@ -125,7 +123,7 @@ export const CampaignResults: React.FC<{
         <div className="ally-home__row">
           {campaign.status === "sending" && (
             <Button
-              variant={ButtonVariant.TERTIARY}
+              variant="secondary"
               onClick={() => void pause(ref)}
               disabled={pausing.isLoading}
             >
@@ -137,7 +135,7 @@ export const CampaignResults: React.FC<{
               <span className="ally-home__row" role="group">
                 <span className="ally-small">{t.cancelConfirm}</span>
                 <Button
-                  variant={ButtonVariant.TERTIARY}
+                  variant="secondary"
                   onClick={() => void cancel(ref).then(() => setConfirmStop(false))}
                   disabled={cancelling.isLoading}
                 >
@@ -145,14 +143,14 @@ export const CampaignResults: React.FC<{
                 </Button>
               </span>
             ) : (
-              <Button variant={ButtonVariant.TEXT} onClick={() => setConfirmStop(true)}>
+              <Button variant="ghost" onClick={() => setConfirmStop(true)}>
                 {t.cancel}
               </Button>
             ))}
           {["sending", "paused", "done"].includes(campaign.status) && notRead > 0 && (
             <span className="ally-home__stack">
               <Button
-                variant={ButtonVariant.TERTIARY}
+                variant="secondary"
                 onClick={() => void resend(ref).unwrap().then(onResent)}
                 disabled={resending.isLoading}
                 data-testid="wa-campaign-resend"
@@ -165,7 +163,7 @@ export const CampaignResults: React.FC<{
         </div>
       )}
 
-      <Button variant={ButtonVariant.TEXT} onClick={() => setShowPeople(s => !s)}>
+      <Button variant="ghost" onClick={() => setShowPeople(s => !s)}>
         {t.peopleTitle}
       </Button>
       {showPeople && people && (
