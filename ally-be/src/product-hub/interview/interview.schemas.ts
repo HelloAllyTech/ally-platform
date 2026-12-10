@@ -15,9 +15,11 @@ export const QUESTIONS_SCHEMA = {
   schema: {
     type: 'object',
     properties: {
+      // No maxItems and every field required (empty when unused): Gemini's constrained decoding
+      // refuses a schema whose optional fields multiply into "too many states" (chunk 10q e2e).
+      // Code caps the counts (MAX_ROUND_TRIES candidates, cleanOptions keeps 5).
       candidates: {
         type: 'array',
-        maxItems: 8,
         items: {
           type: 'object',
           properties: {
@@ -64,7 +66,6 @@ export const QUESTIONS_SCHEMA = {
             },
             options: {
               type: 'array',
-              maxItems: 5,
               description:
                 '2 to 5 proposed answers, exactly one recommended. Required unless noOptionsReason says why nothing can be proposed.',
               items: {
@@ -95,7 +96,13 @@ export const QUESTIONS_SCHEMA = {
                       'Where the option comes from: "Your idea", "Strategy page", "Ally roles", "Analytics", "Code", "Roadmap search".',
                   },
                 },
-                required: ['label'],
+                required: [
+                  'label',
+                  'description',
+                  'recommended',
+                  'reason',
+                  'sources',
+                ],
               },
             },
             noOptionsReason: {
@@ -113,7 +120,14 @@ export const QUESTIONS_SCHEMA = {
             'topic',
             'text',
             'why',
+            'researchQuery',
+            'confirms',
+            'researchNote',
+            'sources',
             'format',
+            'multi',
+            'options',
+            'noOptionsReason',
             'impact',
             'ownerOnly',
             'readiness',

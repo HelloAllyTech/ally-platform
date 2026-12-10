@@ -51,10 +51,14 @@ def independent_role(
 
 
 def independent_model(role: RoleSpec, writer: Optional[RoleSpec]) -> Optional[RoleSpec]:
-    """The role limited to models the writer doesn't use (same provider allowed); None
-    when none is left. For callers that keep every model on one provider (the Product
-    Hub is Google only since chunk 10q) and want independence by model instead."""
-    used = {n for n in ((writer.model, writer.backup_model) if writer else ()) if n}
+    """The role limited to models other than the writer's drafting model (same provider
+    allowed); None when none is left. For callers that keep every model on one provider
+    (the Product Hub is Google only since chunk 10q) and want independence by model.
+
+    Only the writer's primary model counts: its backup is the one retry, and the Hub's
+    backup is the critic's own model, so excluding it too left no critic at all and no
+    answer was ever graded (chunk 10q e2e)."""
+    used = {writer.model} if writer and writer.model else set()
     names = [n for n in (role.model, role.backup_model) if n and n not in used]
     if not names:
         return None

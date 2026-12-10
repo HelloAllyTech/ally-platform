@@ -113,6 +113,13 @@ def test_the_critic_is_independent_by_model_on_one_provider():
     assert independent_model(role("gemini-3-flash-preview"), drafter) is None
 
 
+def test_the_critic_survives_sharing_the_drafters_backup():
+    # The Hub's roles: drafter 3-flash with a 2.5-flash backup, critic 2.5-flash twice.
+    drafter = role("gemini-3-flash-preview", "gemini-2.5-flash")
+    out = independent_model(role("gemini-2.5-flash", "gemini-2.5-flash"), drafter)
+    assert out is not None and out.model == "gemini-2.5-flash"
+
+
 class RoundGateway:
     """ally-be's round rules, trimmed: 3 questions and 3 confirms, a card a check."""
 
