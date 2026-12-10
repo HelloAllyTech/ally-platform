@@ -6,6 +6,7 @@ import {
   invalidateKnowledgeBook,
   useGetAssistantConfigQuery,
   useGetAssistantInterviewQuery,
+  useGetAssistantWaitingChangesQuery,
   useGetBookSourcesQuery,
   useGetGoLiveChecklistQuery,
   useUndoAssistantChangeMutation,
@@ -27,6 +28,7 @@ import { Button as V2Button } from "@components/v2";
 import type { RootState } from "@store";
 import type { AssistantChangeHistoryRow, AssistantCopilotRequest, InterviewState } from "@types";
 
+import { ChangeCentre } from "./ChangeCentre";
 import { WS } from "./copy";
 import { formGroups, groupInfoOf, toLeverGroup } from "./formGroups";
 import { Essential, WorkingIndicator } from "./FormStrip";
@@ -259,8 +261,9 @@ const ChangeToast: React.FC<{
  *   At 1280 it is a menu button; on a phone the shell is bottom tabs Setup · Copilot · Test.
  * - "Copilot | Edit by hand" in the centre's head; the copilot is the default. Edit by hand shows
  *   the section's own screen (`SECTION_SCREENS`) or its registry fields.
- * - One toast after every change. History, and "Waiting to go live" with Apply all, are the
- *   home's History tab, not buttons here.
+ * - One toast after every change, one History, and "Waiting to go live" with Apply all, from the
+ *   header (`changeCentre`). A good bot's home has them as its History tab instead, so it turns
+ *   them off.
  * - The Setup navigator belongs to editing by hand: the copilot's own screen has none.
  * - The "Working" indicator sits in the header; "Catch me up" is in the copilot.
  */
@@ -289,6 +292,11 @@ export const AssistantWorkspace: React.FC<{
   initialRequest?: AssistantCopilotRequest | null;
   /** Set up with forms: open with the form pane shown (the setup tab on a phone). */
   startOnForm?: boolean;
+  /**
+   * The header's History and "Waiting to go live" buttons. On the Create screen they are the only
+   * way to either; on a good bot's home they are the History tab, so it passes false.
+   */
+  changeCentre?: boolean;
 }> = ({
   chatbotId,
   canEdit,
@@ -300,6 +308,7 @@ export const AssistantWorkspace: React.FC<{
   onConfigChanged,
   initialRequest = null,
   startOnForm = false,
+  changeCentre = true,
 }) => {
   const userId = useSelector((state: RootState) => state.user?.user?.id) as
     | string
@@ -330,6 +339,7 @@ export const AssistantWorkspace: React.FC<{
   const [menuOpen, setMenuOpen] = useState(false);
   const [phoneTab, setPhoneTab] = useState<PhoneTab>(startOnForm ? "setup" : "copilot");
   const [focus, setFocus] = useState<{ field: string; n: number } | null>(null);
+  const [drawer, setDrawer] = useState<"history" | "waiting" | null>(null);
   const [toasted, setToasted] = useState<string | null>(null);
   const [noteDismissed, setNoteDismissed] = useState<string | null>(null);
   const [copilotRequest, setCopilotRequest] = useState<AssistantCopilotRequest | null>(
@@ -351,6 +361,7 @@ export const AssistantWorkspace: React.FC<{
   }, [dispatch, chatbotId]);
 
   const config = useGetAssistantConfigQuery(chatbotId);
+  const waiting = useGetAssistantWaitingChangesQuery(chatbotId, { skip: !live || !changeCentre });
   const feed = useChangeFeed(chatbotId);
   const [undo] = useUndoAssistantChangeMutation();
 
@@ -358,10 +369,11 @@ export const AssistantWorkspace: React.FC<{
     void config.refetch();
     void feed.refetch();
     void interviewQuery.refetch();
+    if (live && changeCentre) void waiting.refetch();
     // The copilot's knowledge tools (K10) and a knowledge Undo change the book too.
     refreshBook();
     onConfigChanged();
-  }, [config, feed, interviewQuery, onConfigChanged, refreshBook]);
+  }, [config, feed, interviewQuery, live, changeCentre, waiting, onConfigChanged, refreshBook]);
 
   const fold = (next: boolean) => {
     setCollapsed(next);
@@ -465,6 +477,7 @@ export const AssistantWorkspace: React.FC<{
       interview: { resume: true },
     });
   };
+  const waitingCount = waiting.data?.length ?? 0;
   const previewNote = settingRows[0] && settingRows[0].id !== noteDismissed ? settingRows[0] : null;
 
   const copilot = (
@@ -763,6 +776,28 @@ export const AssistantWorkspace: React.FC<{
             })}
           </div>
         )}
+        {changeCentre && (
+          <div className="ally-ws__head-actions">
+            {live && (
+              <V2Button
+                variant="secondary"
+                aria-pressed={drawer === "waiting"}
+                onClick={() => setDrawer(d => (d === "waiting" ? null : "waiting"))}
+                data-testid="open-waiting"
+              >
+                {WS.head.waiting(waitingCount)}
+              </V2Button>
+            )}
+            <V2Button
+              variant="ghost"
+              aria-pressed={drawer === "history"}
+              onClick={() => setDrawer(d => (d === "history" ? null : "history"))}
+              data-testid="open-history"
+            >
+              {WS.head.history}
+            </V2Button>
+          </div>
+        )}
       </header>
 
       <ProgressStrip chatbotId={chatbotId} live={live} checklist={checklist.data} onJump={jumpTo} />
@@ -780,7 +815,34 @@ export const AssistantWorkspace: React.FC<{
         </p>
       )}
 
-      <div className="ally-ws__body">{body}</div>
+      <div className="ally-ws__body">
+        {body}
+        {changeCentre && drawer && (
+          <aside
+            className="ally-ws__drawer"
+            aria-label={drawer === "waiting" ? WS.waiting.title : WS.history.title}
+            data-testid="workspace-drawer"
+          >
+            <div className="ally-ws__drawer-head">
+              <h2 className="ally-heading ally-ws__drawer-title">
+                {drawer === "waiting" ? WS.waiting.title : WS.history.title}
+              </h2>
+              <V2Button variant="ghost" onClick={() => setDrawer(null)}>
+                {WS.head.close}
+              </V2Button>
+            </div>
+            <ChangeCentre
+              chatbotId={chatbotId}
+              canEdit={canEdit}
+              live={live}
+              initial={drawer}
+              tab={drawer}
+              onTab={setDrawer}
+              onChanged={refresh}
+            />
+          </aside>
+        )}
+      </div>
 
       {newest && newest.id !== toasted && (
         <ChangeToast

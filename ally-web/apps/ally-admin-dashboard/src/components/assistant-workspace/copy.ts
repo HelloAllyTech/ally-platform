@@ -97,6 +97,9 @@ export const WS = {
   head: {
     // stories C7
     history: "History",
+    waiting: (count: number) => `Waiting to go live (${count})`,
+    // COPY: needs approval
+    close: "Close",
   },
   working: {
     // P0 copy, long-job step names

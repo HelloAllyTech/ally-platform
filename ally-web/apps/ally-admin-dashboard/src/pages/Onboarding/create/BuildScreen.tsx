@@ -753,6 +753,8 @@ export const BuildScreen: React.FC<{
         )}
         <AssistantWorkspace
           chatbotId={wc.chatbotId}
+          // A good bot's home has History as a tab of its own; the Create screen has no such tab.
+          changeCentre={surface === "create"}
           canEdit={canEdit && !archived}
           live={copy.live}
           testPane={testPane}

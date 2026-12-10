@@ -379,6 +379,45 @@ describe("AssistantWorkspace polish (book P8)", () => {
     rect.mockRestore();
   });
 
+  it("the drawer's title follows its tab: History, not Waiting to go live", () => {
+    render(
+      <AssistantWorkspace
+        chatbotId="bot"
+        canEdit
+        live
+        testPane={<p>test pane</p>}
+        todoCount={0}
+        hasSources
+        askTest={() => true}
+        onConfigChanged={() => undefined}
+      />,
+    );
+    fireEvent.click(screen.getByTestId("open-waiting"));
+    const drawer = screen.getByTestId("workspace-drawer");
+    expect(drawer.querySelector("h2")?.textContent).toBe("Waiting to go live");
+    fireEvent.click(screen.getByRole("radio", { name: "History" }));
+    expect(drawer.querySelector("h2")?.textContent).toBe("History");
+    expect(screen.getByTestId("open-history").getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("has no History or Waiting buttons where the home carries them as a tab", () => {
+    render(
+      <AssistantWorkspace
+        chatbotId="bot"
+        canEdit
+        live
+        changeCentre={false}
+        testPane={<p>test pane</p>}
+        todoCount={0}
+        hasSources
+        askTest={() => true}
+        onConfigChanged={() => undefined}
+      />,
+    );
+    expect(screen.queryByTestId("open-history")).toBeNull();
+    expect(screen.queryByTestId("open-waiting")).toBeNull();
+  });
+
   it("a knowledge change from elsewhere makes the book and its Working indicator read again", () => {
     const { rerender } = show();
     expect(dispatched.actions).toEqual([]);

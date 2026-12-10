@@ -122,9 +122,6 @@ test("a list with entries, its form, details, rules and abilities", async ({ pag
   await expect(page.getByTestId("repeat-count")).toContainText("This adds");
   await shot(page, "12-repeat", p, false);
   await page.keyboard.press("Escape");
-
-  await page.getByRole("button", { name: "Switch good bot" }).click();
-  await shot(page, "13-switcher", p, false);
 });
 
 test("states: refusal at its field, no matches, a slot in use, loading error", async ({

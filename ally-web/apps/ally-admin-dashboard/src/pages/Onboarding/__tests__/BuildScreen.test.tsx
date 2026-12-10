@@ -873,6 +873,22 @@ describe("Create and Build: a template picked on the Create tab lands already ch
     expect(await screen.findByTestId("workspace-stub")).toBeInTheDocument();
   });
 
+  it("keeps History and Waiting in the workspace's header on Create, and not on a home's Edit", async () => {
+    const changeCentre = () =>
+      (h.workspace.mock.calls.at(-1)?.[0] as { changeCentre?: boolean }).changeCentre;
+    const created = renderLanded();
+    await screen.findByTestId("workspace-stub");
+    expect(changeCentre()).toBe(true);
+    created.unmount();
+    render(
+      <MemoryRouter initialEntries={["/assistants/d1?section=build"]}>
+        <BuildScreen draftId="d1" surface="build" />
+      </MemoryRouter>,
+    );
+    await screen.findByTestId("workspace-stub");
+    expect(changeCentre()).toBe(false);
+  });
+
   it("applies the template once, with no answers, then the copilot asks only what is open", async () => {
     renderLanded();
     await waitFor(() => expect(address()).toBe(""));
