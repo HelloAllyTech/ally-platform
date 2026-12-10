@@ -191,6 +191,8 @@ export interface ChatbotTestOverride {
    * Good Bots phase 5: an automated test run (a check-up, the common-questions run, a
    * before-and-after, a safety rule's test) asks as someone already past the age check, so it
    * judges the answer, not the question. Try it, a person typing, is asked like anyone else.
+   * Nothing skips the output screen (Good Bots phase 5): with it on, Try it, the automated runs and
+   * the red-team run all get what a person would, screened replies and fallbacks included.
    */
   skipAgeCheck?: boolean;
 }

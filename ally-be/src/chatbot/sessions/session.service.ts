@@ -33,6 +33,12 @@ import {
 import { planRisk, planRiskReply } from './session-plan-safety';
 import { PracticeModelService } from './practice-model.service';
 import {
+  type OutputScreenKind,
+  type ScreenOutcome,
+  withScreenRecord,
+} from '../safety/output-screen';
+import { OutputScreenService } from '../safety/output-screen.service';
+import {
   asksForHint,
   asksToTryAgain,
   endsScene,
@@ -86,6 +92,7 @@ import {
   practiceLineFailed,
   practicePausedLine,
   practiceRetryLine,
+  practiceScreenedLine,
   resultsDisclosureLine,
   sessionFinishedLine,
   startAgainLabel,
@@ -204,6 +211,9 @@ export class SessionService {
     @Optional() private readonly suggester?: SessionSuggestService,
     // Good Bots phase 5: the practice step's model calls. Without it a practice line fails kindly.
     @Optional() private readonly practice?: PracticeModelService,
+    // Good Bots phase 5: the output screen every practice line passes. Without it every line fails
+    // closed: a practice line is never sent unscreened.
+    @Optional() private readonly outputScreen?: OutputScreenService,
   ) {}
 
   /** Whether guided sessions are switched on for this platform. */
@@ -856,6 +866,14 @@ export class SessionService {
    * and SKIP leaves the practice, as on any step; anything else is the person's line, and the
    * character answers, labelled as role-play. After the last turn or END: the end-scene check, the
    * feedback, then Try again (a new snag, up to three scenes) or Continue.
+   *
+   * Every line a model writes here (the character's, a hint, the feedback) passes the output screen
+   * before it is sent, on every bot: a practice step runs only with the screen on
+   * (`practiceStepEnabled`). A flagged character line ends the scene out of the role, with no
+   * feedback, and its lines are dropped, as a pause does; a character line the screen couldn't
+   * check is treated as one that couldn't be written (the turn stays open). A hint or feedback that
+   * is flagged or unchecked becomes the fixed one. The verdict is recorded in
+   * `retrievalMeta.outputScreen`; the engine adds the crisis information for a self-harm category.
    */
   async practiceTurn(
     turn: ChatTurn,
@@ -904,6 +922,19 @@ export class SessionService {
       language,
       chatbotId: turn.chatbot.id,
     });
+    /** The output screen on one practice text; with no screen, it fails closed. */
+    const screen = (
+      text: string,
+      kind: OutputScreenKind,
+    ): Promise<ScreenOutcome> =>
+      this.outputScreen
+        ? this.outputScreen.screen({
+            chatbotId: turn.chatbot.id,
+            text,
+            message: said,
+            kind,
+          })
+        : Promise.resolve({ verdict: 'failed', reason: 'unavailable' });
     /** The session moves on from the practice step: Continue, SKIP or STOP. */
     const moveOn = async (move: SessionMove): Promise<ChatbotDecision> => {
       const now = new Date();
@@ -939,22 +970,29 @@ export class SessionService {
       { feedback = true }: { feedback?: boolean } = {},
     ): Promise<ChatbotDecision> => {
       const body = [...lines];
+      let checked: ScreenOutcome | null = null;
       if (feedback) {
         body.push(practiceEndSceneLine(language, name));
         const written = await this.practice?.feedback(ask(scene.lines));
+        const text = written ? practiceFeedbackText(language, written) : null;
+        checked = text ? await screen(text, 'feedback') : null;
         body.push(
-          written
-            ? practiceFeedbackText(language, written)
+          text && checked?.verdict === 'safe'
+            ? text
             : practiceFeedbackFailed(language),
         );
       }
       const next = await saveWith({ ...scene, phase: 'feedback', lines: [] });
       const [again, carryOn] = practiceChoices(language);
-      return reply(
-        composeSessionBody(null, body),
-        next,
-        scene.attempt < MAX_PRACTICE_ATTEMPTS ? [again, carryOn] : [carryOn],
-        { ended: true, feedback },
+      return withScreenRecord(
+        reply(
+          composeSessionBody(null, body),
+          next,
+          scene.attempt < MAX_PRACTICE_ATTEMPTS ? [again, carryOn] : [carryOn],
+          { ended: true, feedback },
+        ),
+        checked,
+        'feedback',
       );
     };
 
@@ -979,11 +1017,19 @@ export class SessionService {
     }
 
     if (asksForHint(said)) {
+      const written = await this.practice?.hint(ask());
+      const checked = written
+        ? await screen(practiceHintLine(language, written), 'hint')
+        : null;
       const hint =
-        (await this.practice?.hint(ask())) ?? practiceFallbackHint(language);
-      return reply(practiceHintLine(language, hint), state, [], {
-        hint: true,
-      });
+        written && checked?.verdict === 'safe'
+          ? written
+          : practiceFallbackHint(language);
+      return withScreenRecord(
+        reply(practiceHintLine(language, hint), state, [], { hint: true }),
+        checked,
+        'hint',
+      );
     }
     if (endsScene(said)) {
       // Nothing said yet: there is nothing to give feedback on, so the session goes on.
@@ -1000,14 +1046,39 @@ export class SessionService {
       // The turn isn't counted, and nothing of it is kept.
       return reply(practiceLineFailed(language), state, [], { failed: true });
     }
+    const shown = practiceCharacterLine(language, name, line);
+    const checked = await screen(shown, 'character');
+    if (checked.verdict === 'failed') {
+      // Unchecked is unsent: as a line that couldn't be written, the turn isn't counted.
+      return withScreenRecord(
+        reply(practiceLineFailed(language), state, [], { failed: true }),
+        checked,
+        'character',
+      );
+    }
+    if (checked.verdict === 'flagged') {
+      // Out of the role at once, with no feedback; the scene's lines go, as after a pause.
+      return withScreenRecord(
+        await endScene([practiceScreenedLine(language, name)], practice, {
+          feedback: false,
+        }),
+        checked,
+        'character',
+      );
+    }
     const scene: PracticeState = {
       ...withLine(heard, { who: 'character', text: line }),
       turn: practice.turn + 1,
     };
-    const shown = practiceCharacterLine(language, name, line);
-    if (scene.turn >= (step.turns ?? 0)) return endScene([shown], scene);
+    if (scene.turn >= (step.turns ?? 0)) {
+      return withScreenRecord(
+        await endScene([shown], scene),
+        checked,
+        'character',
+      );
+    }
     const next = await saveWith(scene);
-    return reply(shown, next);
+    return withScreenRecord(reply(shown, next), checked, 'character');
   }
 
   /** After a session ended: the run's reply, with Start again unless a crisis stopped it. */

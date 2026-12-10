@@ -1043,7 +1043,8 @@ const ENTRIES: LeverEntry[] = [
     key: 'practice_step',
     label: 'Practice step',
     group: 'conversations',
-    // Built and switched off (GOOD_BOTS_PRACTICE_STEP_ENABLED): it waits for the output screen.
+    // Built and switched off: it runs only with GOOD_BOTS_PRACTICE_STEP_ENABLED and the output
+    // screen (GOOD_BOTS_OUTPUT_SCREEN_ENABLED, built and also off) both on.
     status: { kind: 'planned', phase: 5 },
     value: {
       kind: 'parts',
