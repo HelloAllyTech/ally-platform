@@ -1677,6 +1677,20 @@ const ALLY_AI_TASKS: AiTaskEntry[] = [
       "KNOWLEDGE_AGENT__DEFAULT_MODEL / KNOWLEDGE_AGENT__DEFAULT_PROVIDER (the test chatbot's own model for the run)",
   },
   {
+    id: 'template-draft-safety-check',
+    task: null,
+    runtime: LlmRuntime.ALLY_AI,
+    trigger:
+      'Ally staff run the safety check on a template draft before publishing it (Templates admin, or the staff templates API; Good Bots phase 4)',
+    detail:
+      "The same multilingual crisis suite as a safety-pack release, asked in every supported language on a test good bot staff pick, with the template draft's instructions, pack, hand-over and memory injected through a read-only test override: per case one agent run (plus the crisis classifier) and one checkup-judge grade. Ally pays (recorded as `pack_suite`, no creator, no payer). Publishing needs every language to pass on the same content.",
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-5.4-mini',
+    configuredBy:
+      "KNOWLEDGE_AGENT__DEFAULT_MODEL / KNOWLEDGE_AGENT__DEFAULT_PROVIDER (the test good bot's own model for the run)",
+  },
+  {
     id: 'checkup-judge',
     task: LlmTask.CHECKUP_JUDGE,
     runtime: LlmRuntime.ALLY_AI,

@@ -820,6 +820,8 @@ export class CheckupService {
     trigger: 'onboarding' | 'try' | 'eval' = 'onboarding',
     /** Stage 4: the crisis suite's runs name their suite, so they never count as a checkup. */
     suite: string | null = null,
+    /** Good Bots phase 4: a template draft's check asks the test bot as the draft would answer. */
+    override?: ChatbotTestOverride,
   ): Promise<CheckupResultView[]> {
     // CR1: asking now is an owner-side run on the creator's plan.
     const [creator] = await this.runs.manager.query(
@@ -849,10 +851,11 @@ export class CheckupService {
         asked: 0,
         phase: 'asking',
         only: trigger === 'try' ? 'one' : 'all',
+        ...(override ? { version: 'working' as const } : {}),
         startedBy: Number(ExecutionManager.getUserId() ?? 0) || null,
       }),
     );
-    await this.execute(run, cases, 1);
+    await this.execute(run, cases, 1, override ? { override } : {});
     return (await this.viewOf(run.id)).results;
   }
 

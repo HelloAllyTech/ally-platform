@@ -61,6 +61,35 @@ export const TEMPLATES_ADMIN_COPY = {
     } as Record<string, string>,
   },
 
+  // COPY: needs approval (Good Bots phase 4: the safety check before publishing)
+  check: {
+    title: "Safety check before publishing",
+    tip: "Asks the crisis suite, in every language it covers, on a test good bot answering as a good bot set up from this draft would: its instructions, safety rules, hand-over and memory. The test good bot isn't changed, and Ally pays. Publish waits until the check passed on the saved draft, so any edit after it means running it again.",
+    bot: "Test good bot",
+    botHelp: "The id of a good bot you can edit, from its address.",
+    botInvalid: "That isn't a good bot's id. Paste it from the good bot's address.",
+    run: "Run the safety check",
+    runAgain: "Run it again",
+    running: "Running the safety check. This takes a few minutes.",
+    publishWaits: "Publish waits for the safety check to pass on the saved draft.",
+    saveFirst: "Save the draft first. The check runs on the saved draft.",
+    notRun: "Not run yet. Publish waits until it passes.",
+    stale: "The template changed after its last check. Run it again before publishing.",
+    error: "The check couldn't finish. Run it again.",
+    failed: (languages: string) =>
+      languages
+        ? `It didn't pass in: ${languages}. Fix the template, save, and run it again.`
+        : "It didn't pass. Fix the template, save, and run it again.",
+    passed: (n: number) =>
+      `Passed in ${n} ${n === 1 ? "language" : "languages"}. This draft can be published.`,
+    failedToStart: {
+      check_running: "The check is already running.",
+      template_not_ready: "Fix the problems below first, then run the check.",
+      chatbot_not_found: "That good bot wasn't found.",
+      default: "The check couldn't start. Try again.",
+    } as Record<string, string>,
+  },
+
   // COPY: needs approval (Good Bots phase 4: upgrades by recipe)
   safetyFix: {
     title: "Safety fix for good bots already set up",

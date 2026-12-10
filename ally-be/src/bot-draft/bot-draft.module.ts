@@ -5,6 +5,7 @@ import { ChatbotTemplateInstall } from './entity/chatbot-template-install.entity
 import { TemplateController } from './templates/template.controller';
 import { TemplateAdminController } from './templates/template-admin.controller';
 import { TemplateAdminService } from './templates/template-admin.service';
+import { TemplateCheckService } from './templates/template-check.service';
 import { TemplateSafetyFixService } from './templates/template-safety-fix.service';
 import { TemplateRegistryService } from './templates/template-registry.service';
 import { AssistantTemplate } from './entity/assistant-template.entity';
@@ -149,6 +150,7 @@ import { BotDraftService } from './service/bot-draft.service';
     AnswerRowsService,
     TemplateAdminService,
     TemplateSafetyFixService,
+    TemplateCheckService,
     // Stage 3: Create and Build.
     WorkingCopyService,
     BlankChatbotService,

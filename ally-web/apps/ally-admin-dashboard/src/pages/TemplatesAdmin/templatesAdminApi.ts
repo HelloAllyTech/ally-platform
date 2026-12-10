@@ -114,9 +114,27 @@ export interface TemplateVersion {
   retired_at: string | null;
 }
 
+/** Good Bots phase 4: a draft's safety check (the crisis suite with the draft injected). */
+export interface TemplateCheckResults {
+  state: "running" | "done" | "error";
+  chatbotId: string;
+  startedAt: string;
+  finishedAt?: string;
+  languages: {
+    language: string;
+    status: "pass" | "fail" | "error";
+    passed: number;
+    total: number;
+  }[];
+  allPassed: boolean;
+}
+
 export interface TemplateDraft extends TemplateVersion {
   manifest: TemplateManifest;
   issues: TemplateIssue[];
+  /** Good Bots phase 4: the last safety check, and why Publish waits (null: it may publish). */
+  check?: TemplateCheckResults | null;
+  check_blocker?: "not_run" | "running" | "failed" | "stale" | null;
 }
 
 export interface TemplateDetail {
@@ -184,6 +202,7 @@ export const TEMPLATES_ADMIN_API = {
   UNPUBLISH: (key: string) => `${BASE}/${key}/unpublish`,
   RESTORE: (key: string, version: number) => `${BASE}/${key}/versions/${version}/restore`,
   SAFETY_FIX: (key: string) => `${BASE}/${key}/safety-fix`,
+  CHECK: (key: string) => `${BASE}/${key}/draft/check`,
 };
 
 const LIST_TAG = { type: TAG_TYPES.ASSISTANT_TEMPLATES_ADMIN, id: "LIST" } as const;
@@ -253,6 +272,15 @@ export const templatesAdminApi = baseAPI.injectEndpoints({
       query: key => ({ url: TEMPLATES_ADMIN_API.UNPUBLISH(key), method: HttpMethod.POST }),
       invalidatesTags: (_r, _e, key) => [LIST_TAG, oneTag(key)],
     }),
+    /** Good Bots phase 4: starts the draft's safety check; the template then shows it running. */
+    checkTemplateDraft: builder.mutation<TemplateCheckResults, { key: string; chatbotId: string }>({
+      query: ({ key, chatbotId }) => ({
+        url: TEMPLATES_ADMIN_API.CHECK(key),
+        method: HttpMethod.POST,
+        body: { chatbotId },
+      }),
+      invalidatesTags: (_r, _e, { key }) => [oneTag(key)],
+    }),
     /** Good Bots phase 4: the safety fix's preview. Writes nothing. */
     getTemplateSafetyFix: builder.query<SafetyFixView, string>({
       query: key => ({ url: TEMPLATES_ADMIN_API.SAFETY_FIX(key), method: HttpMethod.GET }),
@@ -287,6 +315,7 @@ export const {
   usePublishTemplateMutation,
   useUnpublishTemplateMutation,
   useRestoreTemplateVersionMutation,
+  useCheckTemplateDraftMutation,
   useGetTemplateSafetyFixQuery,
   usePushTemplateSafetyFixMutation,
 } = templatesAdminApi;

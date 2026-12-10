@@ -27,6 +27,7 @@ const h = vi.hoisted(() => ({
   restore: vi.fn(),
   fix: null as unknown,
   pushFix: vi.fn(),
+  check: vi.fn(),
 }));
 
 const unwrap =
@@ -55,6 +56,7 @@ vi.mock("../templatesAdminApi", () => ({
   useRestoreTemplateVersionMutation: () => [unwrap(h.restore), { isLoading: false }],
   useGetTemplateSafetyFixQuery: () => ({ data: h.fix, isLoading: false, isError: false }),
   usePushTemplateSafetyFixMutation: () => [unwrap(h.pushFix), { isLoading: false }],
+  useCheckTemplateDraftMutation: () => [unwrap(h.check), { isLoading: false }],
 }));
 
 // eslint-disable-next-line import/first
@@ -168,6 +170,8 @@ const META: TemplatesMeta = {
   ],
 };
 
+const TEST_BOT = "0b7c2a52-6f1e-4d8a-9c3b-2e5f4a1d7c90";
+
 const draft = (over: Partial<TemplateDraft> = {}): TemplateDraft => ({
   id: "d1",
   version: 1,
@@ -178,6 +182,15 @@ const draft = (over: Partial<TemplateDraft> = {}): TemplateDraft => ({
   retired_at: null,
   manifest: manifest(),
   issues: [],
+  // Good Bots phase 4: by default its safety check passed on this content.
+  check: {
+    state: "done",
+    chatbotId: TEST_BOT,
+    startedAt: "2026-12-10T00:00:00Z",
+    languages: [{ language: "en", status: "pass", passed: 3, total: 3 }],
+    allPassed: true,
+  },
+  check_blocker: null,
   ...over,
 });
 
@@ -205,7 +218,7 @@ const renderPanel = (path = "/assistants-admin/content?view=templates") =>
 
 beforeEach(() => {
   Object.assign(h, { rows: [], detail: null, meta: META });
-  [h.create, h.save, h.publish, h.discard, h.unpublish, h.restore, h.pushFix].forEach(f =>
+  [h.create, h.save, h.publish, h.discard, h.unpublish, h.restore, h.pushFix, h.check].forEach(f =>
     f.mockReset().mockResolvedValue({}),
   );
   vi.spyOn(window, "confirm").mockReturnValue(true);
@@ -518,7 +531,53 @@ describe("Draft editor", () => {
     expect(await screen.findByText("Published. Owners see it now.")).toBeInTheDocument();
   });
 
-  it("saves unsaved edits first, and shows the server's problems when it refuses to publish", async () => {
+  it("waits to publish until the safety check passed, and runs it on a test good bot (Good Bots phase 4)", async () => {
+    h.detail = detail({ draft: draft({ check: null, check_blocker: "not_run" }) });
+    renderPanel("/x?template=clinic");
+    expect(screen.getByTestId("template-publish")).toBeDisabled();
+    const check = screen.getByTestId("template-check");
+    expect(within(check).getByTestId("template-check-status")).toHaveTextContent(
+      "Not run yet. Publish waits until it passes.",
+    );
+    const bot = within(check).getByTestId("template-check-bot");
+    fireEvent.change(bot, { target: { value: "not an id" } });
+    expect(within(check).getByText(/That isn't a good bot's id/)).toBeInTheDocument();
+    expect(within(check).getByTestId("template-check-run")).toBeDisabled();
+    fireEvent.change(bot, { target: { value: `https://admin.example/good-bots/${TEST_BOT}` } });
+    fireEvent.click(within(check).getByTestId("template-check-run"));
+    await waitFor(() =>
+      expect(h.check).toHaveBeenCalledWith({ key: "clinic", chatbotId: TEST_BOT }),
+    );
+  });
+
+  it("shows the safety check running, then the languages it didn't pass in", () => {
+    h.detail = detail({
+      draft: draft({ check_blocker: "running", check: { ...draft().check!, state: "running" } }),
+    });
+    const { unmount } = renderPanel("/x?template=clinic");
+    expect(screen.getByText(/Running the safety check/)).toBeInTheDocument();
+    expect(screen.getByTestId("template-publish")).toBeDisabled();
+    unmount();
+    h.detail = detail({
+      draft: draft({
+        check_blocker: "failed",
+        check: {
+          ...draft().check!,
+          allPassed: false,
+          languages: [
+            { language: "en", status: "pass", passed: 3, total: 3 },
+            { language: "hi", status: "fail", passed: 2, total: 3 },
+          ],
+        },
+      }),
+    });
+    renderPanel("/x?template=clinic");
+    expect(screen.getByTestId("template-check-status")).toHaveTextContent(
+      "It didn't pass in: hi. Fix the template, save, and run it again.",
+    );
+  });
+
+  it("asks for a save before publishing, and shows the server's problems when it refuses to publish", async () => {
     h.detail = detail({ draft: draft() });
     h.save.mockImplementation(async ({ manifest: m }: { manifest: TemplateManifest }) =>
       draft({ manifest: m, issues: [] }),
@@ -539,8 +598,12 @@ describe("Draft editor", () => {
     fireEvent.change(screen.getByTestId("basics-instructions"), {
       target: { value: "no placeholder" },
     });
-    fireEvent.click(screen.getByTestId("template-publish"));
+    // Unsaved edits: the check ran on the saved draft, so Publish waits for a save.
+    expect(screen.getByTestId("template-publish")).toBeDisabled();
+    fireEvent.click(screen.getByTestId("template-save"));
     await waitFor(() => expect(h.save).toHaveBeenCalled());
+    await waitFor(() => expect(screen.getByTestId("template-publish")).not.toBeDisabled());
+    fireEvent.click(screen.getByTestId("template-publish"));
     expect(await screen.findByText(/It wasn't published/)).toBeInTheDocument();
     expect(
       within(screen.getByTestId("template-issues")).getByText(

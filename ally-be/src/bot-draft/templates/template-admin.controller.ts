@@ -12,6 +12,7 @@ import {
 import {
   ApiBearerAuth,
   ApiOperation,
+  ApiProperty,
   ApiPropertyOptional,
   ApiSecurity,
   ApiTags,
@@ -32,6 +33,7 @@ import { PERMISSIONS } from '../../authorization/constants/permissions.constants
 import { AssistantScope } from '../../chatbot/access/chatbot-role.decorator';
 import { TEMPLATE_KEY_PATTERN } from '../../chatbot/templates/template-validation';
 import { TemplateAdminService } from './template-admin.service';
+import { TemplateCheckService } from './template-check.service';
 import { TemplateSafetyFixService } from './template-safety-fix.service';
 
 const KEY = TEMPLATE_KEY_PATTERN;
@@ -96,6 +98,15 @@ export class SaveTemplateDraftDto {
   note?: string | null;
 }
 
+export class CheckTemplateDraftDto {
+  @ApiProperty({
+    description:
+      'A good bot you can edit, used as the test bot: the draft is injected into it read-only.',
+  })
+  @IsUUID()
+  chatbotId!: string;
+}
+
 export class PublishTemplateDto {
   @ApiPropertyOptional()
   @IsOptional()
@@ -125,6 +136,7 @@ export class TemplateAdminController {
   constructor(
     private readonly admin: TemplateAdminService,
     private readonly safetyFixes: TemplateSafetyFixService,
+    private readonly checks: TemplateCheckService,
   ) {}
 
   @Get()
@@ -219,12 +231,23 @@ export class TemplateAdminController {
     return this.admin.discardDraft(key);
   }
 
+  @Post(':key/draft/check')
+  @Staff()
+  @ApiOperation({
+    summary: 'Good Bots phase 4: run the safety check on the open draft',
+    description:
+      'Asks the crisis suite in every language it covers on a test bot answering with the draft’s instructions, pack, hand-over and memory (read-only; Ally pays). Returns at once; the result appears on the template as draft.check. Publishing needs a check that passed on the same content.',
+  })
+  checkDraft(@Param('key') key: string, @Body() dto: CheckTemplateDraftDto) {
+    return this.checks.start(key, dto.chatbotId);
+  }
+
   @Post(':key/draft/publish')
   @Staff()
   @ApiOperation({
     summary: 'Publish the open draft',
     description:
-      'Refused with the list of problems until the template passes every check. Owners see it in the catalogue at once; assistants already set up from the template are not changed.',
+      'Refused with the list of problems until the template passes every check, and (Good Bots phase 4) until its safety check passed on the same content. Owners see it in the catalogue at once; assistants already set up from the template are not changed, except for a safety fix pushed from it.',
   })
   publish(@Param('key') key: string, @Body() dto: PublishTemplateDto) {
     return this.admin.publish(key, dto.note);

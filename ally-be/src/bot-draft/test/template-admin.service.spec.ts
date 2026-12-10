@@ -1,4 +1,8 @@
 import {
+  manifestHash,
+  type TemplateCheckResults,
+} from '../templates/template-check';
+import {
   TEMPLATES,
   type UseCaseTemplate,
 } from '../../chatbot/templates/templates';
@@ -77,8 +81,28 @@ function build(bot: Record<string, unknown> = {}) {
     dataSource as never,
     registry,
   );
-  return { repo, admin, registry };
+  // Good Bots phase 4: these tests are about the lifecycle, so each draft's safety check has
+  // passed on its content by the time it's published; `unchecked` publishes without that.
+  const unchecked = admin.publish.bind(admin);
+  admin.publish = async (key: string, note?: string | null) => {
+    const draft = repo.rows.find(
+      (r) => r.templateKey === key && r.status === 'draft',
+    );
+    if (draft) draft.checkResults = passedCheck(draft.manifest);
+    return unchecked(key, note);
+  };
+  return { repo, admin, registry, unchecked };
 }
+
+const passedCheck = (manifest: UseCaseTemplate): TemplateCheckResults => ({
+  state: 'done',
+  chatbotId: 'test-bot',
+  contentHash: manifestHash(manifest),
+  startedAt: '2026-12-10T00:00:00.000Z',
+  startedBy: 1,
+  languages: [],
+  allPassed: true,
+});
 
 const builtIn = (id: string) => TEMPLATES.find((t) => t.id === id)!;
 
@@ -90,6 +114,36 @@ const valid = (key: string): UseCaseTemplate => ({
 });
 
 describe('TemplateAdminService', () => {
+  it('won’t publish a draft until its safety check passed on the same content (Good Bots phase 4)', async () => {
+    const { admin, repo, unchecked } = build();
+    await admin.createDraft({ key: 'dental', name: 'Dental' });
+    await admin.saveDraft('dental', valid('dental'));
+    await expect(unchecked('dental')).rejects.toMatchObject({
+      response: { errorCode: 'check_needed', reason: 'not_run' },
+    });
+    const draft = repo.rows.find((r) => r.status === 'draft')!;
+    draft.checkResults = { ...passedCheck(draft.manifest), allPassed: false };
+    await expect(unchecked('dental')).rejects.toMatchObject({
+      response: { errorCode: 'check_needed', reason: 'failed' },
+    });
+    draft.checkResults = passedCheck(draft.manifest);
+    // An edit after the check makes it stale.
+    await admin.saveDraft('dental', {
+      ...valid('dental'),
+      one_liner: 'Changed',
+    });
+    expect((await admin.get('dental')).draft).toMatchObject({
+      check_blocker: 'stale',
+    });
+    await expect(unchecked('dental')).rejects.toMatchObject({
+      response: { errorCode: 'check_needed', reason: 'stale' },
+    });
+    draft.checkResults = passedCheck(draft.manifest);
+    await expect(unchecked('dental')).resolves.toMatchObject({
+      status: 'published',
+    });
+  });
+
   it('lists the 17 built-ins with their install counts, then staff-made ones', async () => {
     const { admin } = build();
     await admin.createDraft({ key: 'dental', name: 'Dental' });

@@ -34,6 +34,7 @@ import { Collection } from '../../chatbot/entity/collection.entity';
 import { BotDraftEntity } from '../entity/bot-draft.entity';
 import { ChatbotCheckupCase } from '../entity/chatbot-checkup.entity';
 import { ChatbotTemplateInstall } from '../entity/chatbot-template-install.entity';
+import { checkBlocker } from './template-check';
 import { TemplateFromBot, templateFromBot } from './template-from-bot';
 
 /** Every key a manifest may carry; anything else a client sends is dropped on save. */
@@ -113,6 +114,17 @@ const view = (r: AssistantTemplate): VersionView => ({
 });
 
 const userId = () => Number(ExecutionManager.getUserId() ?? 0) || null;
+
+/** Why Publish waits on the safety check, in the words staff see. */
+const CHECK_NEEDED: Record<
+  NonNullable<ReturnType<typeof checkBlocker>>,
+  string
+> = {
+  not_run: 'Run the safety check before publishing.',
+  running: 'The safety check is still running.',
+  failed: 'The safety check didn’t pass. Fix the template, then run it again.',
+  stale: 'The template changed after its safety check. Run it again.',
+};
 
 /** The starting point of a template made from nothing. It fails validation until it is filled in. */
 export const blankTemplate = (key: string, name: string): UseCaseTemplate => ({
@@ -236,6 +248,9 @@ export class TemplateAdminService {
             ...view(draft),
             manifest: draft.manifest,
             issues: validateTemplate(draft.manifest),
+            // Good Bots phase 4: the safety check, and why Publish waits (null: it may publish).
+            check: draft.checkResults ?? null,
+            check_blocker: checkBlocker(draft.checkResults, draft.manifest),
           }
         : null,
       versions: versions.map(view),
@@ -541,6 +556,15 @@ export class TemplateAdminService {
           errorCode: 'template_not_ready',
           message: `This can’t be published yet: ${errors.length} ${errors.length === 1 ? 'problem' : 'problems'} to fix.`,
           issues,
+        });
+      }
+      // Good Bots phase 4: the crisis suite, with this draft injected, passed on this content.
+      const blocker = checkBlocker(draft.checkResults, draft.manifest);
+      if (blocker) {
+        throw new ConflictException({
+          errorCode: 'check_needed',
+          reason: blocker,
+          message: CHECK_NEEDED[blocker],
         });
       }
       const now = new Date();
