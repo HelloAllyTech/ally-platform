@@ -135,6 +135,7 @@ describe('Ally template chatbots', () => {
       expect.anything(),
       'helpline',
       { helpline: '0123 456 789, 24 hours' },
+      { starterDocuments: false },
     );
     const config = (
       result.draft as unknown as { draftConfig: Record<string, unknown> }
@@ -235,6 +236,7 @@ describe('Ally template chatbots', () => {
       expect.anything(),
       'wellbeing_pulse',
       { helpline: '1800 123 4567' },
+      { starterDocuments: false },
     );
     const config = (
       result.draft as unknown as { draftConfig: Record<string, unknown> }
@@ -333,6 +335,7 @@ describe('Ally template chatbots', () => {
           expect.anything(),
           base,
           {},
+          { starterDocuments: false },
         );
         const config = (
           result.draft as unknown as { draftConfig: Record<string, unknown> }
@@ -505,6 +508,7 @@ describe('Ally template chatbots', () => {
         expect.anything(),
         'ssi_small_steps',
         { helpline: '1800 123 4567' },
+        { starterDocuments: false },
       );
       const config = (
         result.draft as unknown as { draftConfig: Record<string, unknown> }

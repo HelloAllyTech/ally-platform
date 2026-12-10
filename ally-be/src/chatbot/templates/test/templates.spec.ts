@@ -1275,6 +1275,13 @@ describe('the Good Bots template library’s eight shared lists (2026-12)', () =
     }
   });
 
+  it('a field worker can keep requests open for many families at once', () => {
+    const rule = listDefinition('help_requests')!.rules!.find(
+      (r) => (r.config as { max?: number }).max !== undefined,
+    )!.config as { field: string; max: number };
+    expect(rule).toMatchObject({ field: 'requester', max: 50 });
+  });
+
   it('a person shows interest in an opportunity only once while it is open', () => {
     const interest = listDefinition('interest')!;
     const unique = interest.rules!.find(

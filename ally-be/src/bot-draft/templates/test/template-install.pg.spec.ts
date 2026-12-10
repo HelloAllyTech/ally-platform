@@ -406,4 +406,174 @@ describePg('Use-case templates: install (Postgres)', () => {
     );
     expect(count).toBe(0);
   });
+
+  describe('starter documents', () => {
+    const DOCUMENTS = [
+      {
+        title: 'About us',
+        text: 'Welcome to {name}. [Organisation name] fills in what it offers.',
+      },
+      { title: 'Opening hours', text: 'Fill in when you are open.' },
+    ];
+    const knowledge = {
+      createForChatbot: jest.fn(
+        async (chatbotId: string, dto: { title: string; text: string }) => {
+          const [doc] = await ds.query(
+            `INSERT INTO kb_documents (title, raw_text, tags, owner_chatbot_id, created_by)
+             VALUES ($1, $2, $3, $4, 1) RETURNING id`,
+            [
+              dto.title,
+              dto.text,
+              (dto as never as { tags: string[] }).tags,
+              chatbotId,
+            ],
+          );
+          return { id: doc.id as string };
+        },
+      ),
+    };
+    const docDrafts = {
+      findById: jest.fn(),
+      update: jest.fn(),
+      setSafety: jest.fn(),
+      addKnowledgeDocument: jest.fn(async () => undefined),
+      addPendingDocument: jest.fn(async () => undefined),
+      attachDocument: jest.fn(
+        async (d: { chatbotId: string }, documentId: string) =>
+          ds.query(
+            `INSERT INTO chatbot_documents (chatbot_id, document_id, created_by)
+             VALUES ($1, $2, 1) ON CONFLICT DO NOTHING`,
+            [d.chatbotId, documentId],
+          ),
+      ),
+    };
+    const withDocuments = () =>
+      new TemplateService(
+        ds,
+        access as never,
+        owner,
+        records,
+        docDrafts as never,
+        { saveOwnerNotes: jest.fn(async () => ({ staged: false })) } as never,
+        {
+          all: async () => [],
+          byId: async (id: string) => {
+            const over = managed.get(id);
+            const template =
+              over?.template ?? TEMPLATES.find((t) => t.id === id);
+            return template
+              ? { template, version: over?.version ?? null }
+              : undefined;
+          },
+        } as never,
+        undefined,
+        knowledge as never,
+      );
+    const titles = async () =>
+      (await ds.query(
+        `SELECT d.title, d.raw_text, d.tags, (cd.document_id IS NOT NULL) AS attached
+             FROM kb_documents d
+             LEFT JOIN chatbot_documents cd ON cd.document_id = d.id AND cd.chatbot_id = $1
+            WHERE d.owner_chatbot_id = $1 ORDER BY d.title`,
+        [bot],
+      )) as {
+        title: string;
+        raw_text: string;
+        tags: string[];
+        attached: boolean;
+      }[];
+
+    beforeEach(async () => {
+      jest.clearAllMocks();
+      const helpline = TEMPLATES.find((t) => t.id === 'helpline')!;
+      managed.set('helpline', {
+        template: { ...helpline, documents: DOCUMENTS },
+        version: 3,
+      });
+      const [draft] = await ds.query(
+        `INSERT INTO bot_drafts (owner_user_id, chatbot_id, draft_config)
+         VALUES (1, $1, '{"name": "Kind Org", "ownerNotes": ""}'::jsonb) RETURNING id`,
+        [bot],
+      );
+      docDrafts.findById.mockResolvedValue({
+        id: draft.id,
+        chatbotId: bot,
+        ownerUserId: 1,
+        status: 'draft',
+        liveAt: null,
+        draftConfig: { name: 'Kind Org', ownerNotes: '' },
+      });
+    });
+
+    it('copies a published version’s documents as the good bot’s own, once, with its name in', async () => {
+      const service = withDocuments();
+      const result = await service.installOnAssistant(bot, 'helpline', {});
+      expect(result.documents).toEqual(['About us', 'Opening hours']);
+      const docs = await titles();
+      expect(docs.map((d) => d.title)).toEqual(['About us', 'Opening hours']);
+      expect(docs[0].raw_text).toBe(
+        'Welcome to Kind Org. Kind Org fills in what it offers.',
+      );
+      expect(docs.every((d) => d.attached)).toBe(true);
+      expect(docs.every((d) => d.tags.includes('ally-template'))).toBe(true);
+      expect(docDrafts.addKnowledgeDocument).toHaveBeenCalledTimes(2);
+
+      // Again: nothing new.
+      const again = await service.installOnAssistant(bot, 'helpline', {});
+      expect(again.documents).toEqual([]);
+      expect(await titles()).toHaveLength(2);
+    });
+
+    it('skips a title the good bot already has, whatever its case', async () => {
+      await ds.query(
+        `INSERT INTO kb_documents (title, raw_text, owner_chatbot_id, created_by)
+         VALUES ('OPENING  hours', 'Ours.', $1, 1)`,
+        [bot],
+      );
+      const result = await withDocuments().installOnAssistant(
+        bot,
+        'helpline',
+        {},
+      );
+      expect(result.documents).toEqual(['About us']);
+    });
+
+    it('two installs at once still add each document once', async () => {
+      const service = withDocuments();
+      await Promise.all([
+        service.installOnAssistant(bot, 'helpline', {}),
+        service.installOnAssistant(bot, 'helpline', {}),
+      ]);
+      expect((await titles()).map((d) => d.title)).toEqual([
+        'About us',
+        'Opening hours',
+      ]);
+    });
+
+    it('on a live good bot, the documents wait for Publish changes', async () => {
+      await ds.query(`UPDATE chatbots SET status = 'live' WHERE id = $1`, [
+        bot,
+      ]);
+      const result = await withDocuments().installOnAssistant(
+        bot,
+        'helpline',
+        {},
+      );
+      expect(result.documents).toHaveLength(2);
+      expect(docDrafts.addPendingDocument).toHaveBeenCalledTimes(2);
+      expect((await titles()).some((d) => d.attached)).toBe(false);
+    });
+
+    it('a template without documents adds none', async () => {
+      managed.clear();
+      const result = await withDocuments().installOnAssistant(
+        bot,
+        'helpline',
+        {},
+      );
+      expect(result.documents).toEqual([]);
+      expect(await titles()).toEqual([]);
+      expect(knowledge.createForChatbot).not.toHaveBeenCalled();
+    });
+  });
 });

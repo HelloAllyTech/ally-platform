@@ -8,11 +8,7 @@ import { randomUUID } from 'crypto';
 import { DataSource } from 'typeorm';
 import { ExecutionManager } from '../../common/execution/execution-manager';
 import { templateById } from '../../chatbot/templates/templates';
-import { TEMPLATE_KNOWLEDGE_TAG } from '../../knowledge-base/constants/template-knowledge';
-import {
-  KbDocumentSourceType,
-  KbDocumentStatus,
-} from '../../knowledge-base/enum/knowledge-base.enum';
+import { KbDocumentStatus } from '../../knowledge-base/enum/knowledge-base.enum';
 import { KnowledgeBaseService } from '../../knowledge-base/service/knowledge-base.service';
 import { LoggerService } from '../../logger/logger.service';
 import { ChatbotTemplateInstall } from '../entity/chatbot-template-install.entity';
@@ -29,6 +25,7 @@ import {
 } from './library-session-templates';
 import { builtInTemplates } from './template-registry.service';
 import { sessionsEnabled } from '../../chatbot/safety/switches';
+import { copyTemplateDocuments } from './template-documents';
 import { TemplateService } from './template.service';
 
 /**
@@ -158,10 +155,12 @@ export class LibraryTemplateService {
       },
     });
     // The base use-case template: lists, setup answers into notes, starter checkup, pack, purpose.
+    // Its own documents below stand in for the base's starter documents.
     const installed = await this.templates.installOnDraft(
       draft,
       template.base,
       answers,
+      { starterDocuments: false },
     );
     draft = installed.draft;
 
@@ -213,21 +212,17 @@ export class LibraryTemplateService {
     }
 
     // The knowledge: each document copied as the chatbot's own, indexed at Ally's cost.
-    const documentIds: string[] = [];
-    for (const document of template.documents) {
-      const created = await this.knowledge.createForChatbot(ctx.chatbot.id, {
-        sourceType: KbDocumentSourceType.PASTE,
-        title: document.title,
-        text: fill(document.text).replace(
-          /\[Organisation name\]|\[Clinic name\]/g,
+    const documentIds = (
+      await copyTemplateDocuments(
+        { knowledge: this.knowledge, drafts: this.drafts },
+        {
+          chatbotId: ctx.chatbot.id,
+          draft,
+          documents: template.documents,
           name,
-        ),
-        tags: ['onboarding', TEMPLATE_KNOWLEDGE_TAG],
-      } as never);
-      await this.drafts.addKnowledgeDocument(draft.id, created.id);
-      await this.drafts.attachDocument(draft, created.id);
-      documentIds.push(created.id);
-    }
+        },
+      )
+    ).map((d) => d.id);
 
     // SS1 S1: a session version's About and Getting help are read on every answer.
     const alwaysRead = alwaysReadIdsFor(template, documentIds);

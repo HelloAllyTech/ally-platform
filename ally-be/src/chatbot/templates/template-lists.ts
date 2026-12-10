@@ -404,7 +404,7 @@ export const TEMPLATE_LISTS: ReadyMadeList[] = [
       status(['new', 'in progress', 'done', 'closed', 'withdrawn'], agent),
     ],
     rules: [
-      perPerson('requester', 10, ['new', 'in progress']),
+      perPerson('requester', 50, ['new', 'in progress']),
       moves(
         {
           new: ['in progress', 'closed', 'withdrawn'],
