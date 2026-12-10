@@ -16,7 +16,10 @@ import { en } from "@constants";
 const LOOKS_LIKE_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** Who gets the daily email: add and remove addresses. The server is the source of truth. */
-export const DigestRecipients: FC = () => {
+const RECIPIENTS_FRAME = "mt-4 md:mt-6 p-4 border border-border-light bg-background-secondary";
+
+/** `className` replaces the section's frame (the Hub shows the editor inside a dialog). */
+export const DigestRecipients: FC<{ className?: string }> = ({ className = RECIPIENTS_FRAME }) => {
   const t = en.productUpdates.recipients;
   const { data, isLoading, isError } = useGetDigestRecipientsQuery();
   const [addRecipient, { isLoading: isAdding }] = useAddDigestRecipientMutation();
@@ -55,10 +58,7 @@ export const DigestRecipients: FC = () => {
   const recipients = data?.recipients ?? [];
 
   return (
-    <section
-      className="mt-4 md:mt-6 p-4 shrink-0 border border-border-light bg-background-secondary"
-      data-testid="digest-recipients"
-    >
+    <section className={`shrink-0 ${className}`} data-testid="digest-recipients">
       <h2 className="text-base text-typography-900 font-secondary">{t.title}</h2>
       <p className="text-sm text-typography-700 mt-1 max-w-3xl">{t.description}</p>
 

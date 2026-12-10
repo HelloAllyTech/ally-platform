@@ -9,6 +9,7 @@ import type {
   CriterionVerdict,
   IdeaPieceState,
 } from '../pieces/pieces.constants';
+import type { EvidenceSettlement } from '../pieces/pieces.rules';
 import {
   OPPORTUNITY_LIMITS,
   type FeedStatus,
@@ -463,7 +464,23 @@ export interface DocSection {
   check: string;
   required: boolean;
   verdict: CriterionVerdict;
+  /**
+   * A met `two_sources` check: "Backed by: …" or, when a plan settled it, "Evidence to gather:
+   * <the experiment>" (owner, 12-09). Null otherwise.
+   */
+  settledBy?: EvidenceSettlement | null;
   evidence: DocEvidence[];
+}
+
+/** The line that says how a `two_sources` check was settled; a plan never reads as evidence. */
+export function settledLine(
+  s: EvidenceSettlement | null | undefined,
+): string | null {
+  if (!s) return null;
+  if (s.by === 'plan') {
+    return `Evidence to gather: ${s.plan.replace(/\s+/g, ' ').trim()}`;
+  }
+  return s.sources.length ? `Backed by: ${s.sources.join('; ')}` : null;
 }
 
 export interface HubDocument {
@@ -487,6 +504,8 @@ function sectionLines(doc: HubDocument, heading: string): string[] {
   for (const s of doc.sections) {
     lines.push(`${heading} ${s.label}${s.required ? '' : ' (optional)'}`, '');
     lines.push(`_Check: ${s.check}_ · ${verdictWord(s.verdict)}`, '');
+    const settled = settledLine(s.settledBy);
+    if (settled) lines.push(`**${settled}**`, '');
     const shown = s.evidence.filter((e) => e.counts && e.grade !== 'missing');
     if (!shown.length) lines.push('Nothing recorded yet.', '');
     for (const e of shown) {

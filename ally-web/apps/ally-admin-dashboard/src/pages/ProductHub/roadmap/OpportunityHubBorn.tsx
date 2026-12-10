@@ -16,6 +16,7 @@ import {
 } from "@api/productHubRoadmap";
 
 import { parityCopy as p, personName, shortDate, stageLabel } from "../copy";
+import { pickerLabeller } from "../pickerLabels";
 import { LeaderChoice, linkButton, primaryButton, secondaryButton } from "./OpportunityParts";
 import {
   DetailSelect,
@@ -146,6 +147,7 @@ export const HandOverDialog: React.FC<{
   const people = (data?.people ?? []).filter(x => x.userId !== o.leader.current?.userId);
   const [picked, setPicked] = useState<number | null>(null);
   const person = people.find(x => x.userId === picked) ?? null;
+  const labelOf = pickerLabeller(people, x => x.name ?? `#${x.userId}`);
   return (
     <Modal
       open={open}
@@ -180,7 +182,7 @@ export const HandOverDialog: React.FC<{
             <option value="">—</option>
             {people.map(x => (
               <option key={x.userId} value={x.userId}>
-                {x.name ?? `#${x.userId}`}
+                {labelOf(x)}
               </option>
             ))}
           </select>

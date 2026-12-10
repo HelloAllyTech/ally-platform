@@ -14,6 +14,9 @@
   --ally-font-label: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --ally-font-friendly: "Nunito", "Geist", system-ui, sans-serif;
   --ally-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* `--ally-radius-xs` has no value of its own here: each use carries its own fallback. `initial`
+     resets it, so a visitor preview nested in a Good Bots screen does not inherit the 0. */
+  --ally-radius-xs: initial;
   --ally-radius-sm: 12px;
   --ally-radius-md: 16px;
   --ally-radius-lg: 20px;
@@ -68,7 +71,7 @@
 /*
  * Ally Good Bots look (docs/good-bots-design/README.md). Opt-in: add `ally-gb` beside `ally-v2` on a
  * screen's root (the builder home and the setup flow wear it). Same variables, new values: ivory
- * ground, slate ink, one clay accent, Newsreader throughout, soft corners, no shadows. The accent is
+ * ground, slate ink, one clay accent, Newsreader throughout, square corners, no shadows. The accent is
  * the deeper clay (#a5522f) so text and fills meet 4.5:1 on ivory and white; the brighter clay
  * (#d97757, `--ally-clay`) is for decoration only (the logo dot, the progress fill).
  */
@@ -76,10 +79,11 @@
   --ally-font-display: "Newsreader", Georgia, serif;
   --ally-font-ui: "Newsreader", Georgia, serif;
   --ally-font-label: "Newsreader", Georgia, serif;
-  --ally-radius-sm: 10px;
-  --ally-radius-md: 12px;
-  --ally-radius-lg: 16px;
-  --ally-radius-xl: 24px;
+  --ally-radius-xs: 0;
+  --ally-radius-sm: 0;
+  --ally-radius-md: 0;
+  --ally-radius-lg: 0;
+  --ally-radius-xl: 0;
   --ally-shadow-hover: 0 0 0 1px #c9c5b8;
   --ally-shadow-float: 0 0 0 1px #c9c5b8;
   --ally-bg: #faf9f5;
@@ -280,4 +284,36 @@
     transition-duration: 1ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/*
+ * The shared Button is Tailwind-styled in Carbon blue (`primary-500`). Inside the Good Bots theme
+ * it draws in the clay accent instead, so a screen wearing `.ally-gb` has one accent colour.
+ */
+.ally-v2.ally-gb .bg-primary-500:not(:disabled) {
+  background: var(--ally-accent);
+  color: var(--ally-on-accent);
+}
+.ally-v2.ally-gb .bg-primary-500:not(:disabled):hover {
+  background: color-mix(in srgb, var(--ally-accent) 88%, black);
+}
+.ally-v2.ally-gb .bg-primary-500:not(:disabled):active {
+  background: color-mix(in srgb, var(--ally-accent) 76%, black);
+}
+.ally-v2.ally-gb .border-primary-500 {
+  border-color: var(--ally-accent);
+}
+/* Text-only (tertiary) buttons: leave any button a screen already styles itself (a local `ally-` or BEM `__` class). */
+.ally-v2.ally-gb .text-primary-500:not([class*="ally-"]):not([class*="__"]) {
+  color: var(--ally-accent);
+}
+.ally-v2.ally-gb .border-primary-500.text-primary-500 {
+  color: var(--ally-accent);
+}
+.ally-v2.ally-gb .hover\:bg-primary-500:hover:not(:disabled) {
+  background: var(--ally-accent);
+  color: var(--ally-on-accent);
+}
+.ally-v2.ally-gb .focus-visible\:outline-primary-500:focus-visible {
+  outline-color: var(--ally-accent);
 }

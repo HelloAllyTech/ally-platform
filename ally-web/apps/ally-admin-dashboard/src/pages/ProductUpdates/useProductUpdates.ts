@@ -13,6 +13,32 @@ export const PRODUCT_UPDATES_PAGE_SIZE = 25;
 export const PRODUCT_UPDATES_STATUS_POLL_MS = 15_000;
 
 /**
+ * The automation's status (the strip above the list). It is polled only while a run is in flight;
+ * the first fetch tells us if one is. `onRunFinished` is called once when a run ends, so whatever
+ * lists the updates can fetch them again. Shared by this page and the Product Hub's Updates.
+ */
+export function useProductUpdatesAutomation(onRunFinished: () => void) {
+  const [pollMs, setPollMs] = useState(0);
+  const { data: automation, isError: isStatusError } = useGetProductUpdatesStatusQuery(undefined, {
+    pollingInterval: pollMs,
+  });
+  const running = automation?.running ?? false;
+  useEffect(() => {
+    setPollMs(running ? PRODUCT_UPDATES_STATUS_POLL_MS : 0);
+  }, [running]);
+
+  const wasRunning = useRef(false);
+  const finished = useRef(onRunFinished);
+  finished.current = onRunFinished;
+  useEffect(() => {
+    if (wasRunning.current && !running) finished.current();
+    wasRunning.current = running;
+  }, [running]);
+
+  return { automation, isStatusError, running };
+}
+
+/**
  * State + query wiring for the Product updates table: debounced search, status / audience /
  * surface / hidden filters and offset pagination. Any filter change resets paging to page one.
  */
@@ -47,22 +73,8 @@ export function useProductUpdates() {
 
   const { data, isLoading, isFetching, isError, refetch } = useGetProductUpdatesQuery(params);
 
-  // Status is polled only while a run is in flight; the first fetch tells us if one is.
-  const [pollMs, setPollMs] = useState(0);
-  const { data: automation, isError: isStatusError } = useGetProductUpdatesStatusQuery(undefined, {
-    pollingInterval: pollMs,
-  });
-  const running = automation?.running ?? false;
-  useEffect(() => {
-    setPollMs(running ? PRODUCT_UPDATES_STATUS_POLL_MS : 0);
-  }, [running]);
-
   // When a run finishes, the table is stale (new or changed updates): refetch it once.
-  const wasRunning = useRef(false);
-  useEffect(() => {
-    if (wasRunning.current && !running) refetch();
-    wasRunning.current = running;
-  }, [running, refetch]);
+  const { automation, isStatusError, running } = useProductUpdatesAutomation(refetch);
 
   const updates = data?.updates ?? [];
   const total = data?.count ?? 0;

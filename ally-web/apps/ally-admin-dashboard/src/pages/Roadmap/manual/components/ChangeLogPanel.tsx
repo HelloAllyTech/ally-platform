@@ -17,12 +17,13 @@ import { en } from "@constants";
 import type { ManualChangeRow } from "@types";
 import { formatDate, formatRelativeTime } from "@utils";
 
-import { manualHref } from "../utils/wikilinks";
+import { useManualHref } from "../hooks/useManualData";
 
 const ChangeList: React.FC<{
   slug?: string;
   onRestore?: (change: ManualChangeRow) => void;
 }> = ({ slug, onRestore }) => {
+  const hrefFor = useManualHref();
   const copy = en.productManual.changes;
   const { data, isLoading, isError, refetch } = useGetManualChangesQuery({ slug, limit: 30 });
   if (isLoading) return <SkeletonText paragraph lineCount={6} />;
@@ -48,7 +49,7 @@ const ChangeList: React.FC<{
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             {!slug && (
               <Link
-                to={manualHref(change.slug)}
+                to={hrefFor(change.slug)}
                 className="text-sm font-semibold text-typography-900 hover:underline"
               >
                 {change.pageTitle}

@@ -5,6 +5,7 @@ import {
   Optional,
   NotFoundException,
 } from '@nestjs/common';
+import { AgentBuilderReviewService } from 'src/learn/service/agent-builder-review.service';
 import { CoursePilotAnalystService } from './course-pilot-analyst.service';
 import { CourseCopilotJob } from '../entity/course-copilot-job.entity';
 import {
@@ -400,6 +401,7 @@ export class CourseCopilotEditToolsService {
     private readonly bucketSort: BucketSortSpecialist,
     @Optional() private readonly analytics?: CourseCopilotAnalyticsService,
     @Optional() private readonly analystService?: CoursePilotAnalystService,
+    @Optional() private readonly reviewService?: AgentBuilderReviewService,
   ) {}
 
   async execute(
@@ -1314,6 +1316,32 @@ export class CourseCopilotEditToolsService {
         summary: 'Not ready to publish yet',
       };
     }
+    // Roleplay Pilot phase 3: a roleplay the build's safety review flagged blocks publishing until
+    // its saved version passes the review again.
+    const safety = await this.roleplaySafetyBlocking(context);
+    if (safety.length) {
+      await this.recordPublish(context, {
+        ready: false,
+        published: false,
+        checks: safety.map((line) => ({
+          label: 'Roleplay safety review',
+          result: 'fail' as const,
+          detail: line,
+        })),
+      });
+      return {
+        modelResult: {
+          ok: false,
+          error: 'safety_blocking',
+          missing: safety,
+          note:
+            'Tell the trainer which roleplay has the safety problem and what it is. They fix it ' +
+            'in that roleplay (Roleplays, then the roleplay, then Edit) and ask to publish again; ' +
+            'the review runs again then.',
+        },
+        summary: 'Not ready to publish: a roleplay has a safety problem',
+      };
+    }
     // Course Pilot's publish stage: what the build left unresolved, on the card. Never blocking.
     const quality = await this.publishQuality(context);
     const warning = publishWarningText(quality);
@@ -1361,6 +1389,48 @@ export class CourseCopilotEditToolsService {
   }
 
   /** The build's unresolved problems, from its jobs and the plan critic. */
+  /**
+   * The safety problems still on this session's roleplays: each one the build flagged is
+   * reviewed again as it is saved now (the trainer may have fixed it). A re-check that cannot
+   * run keeps the build's finding.
+   */
+  private async roleplaySafetyBlocking(
+    context: CourseCopilotToolContext,
+  ): Promise<string[]> {
+    let jobs: CourseCopilotJob[] = [];
+    try {
+      jobs = await this.dataSource
+        .getRepository(CourseCopilotJob)
+        .find({ where: { sessionId: context.session.id } });
+    } catch {
+      return [];
+    }
+    const flagged = jobs
+      .map((job) => job.result as any)
+      .filter(
+        (result) =>
+          result?.scenarioId &&
+          Array.isArray(result?.roleplayCard?.safetyBlocking) &&
+          result.roleplayCard.safetyBlocking.length > 0,
+      );
+    const seen = new Set<number>();
+    const lines: string[] = [];
+    for (const result of flagged) {
+      const scenarioId = Number(result.scenarioId);
+      if (seen.has(scenarioId)) continue;
+      seen.add(scenarioId);
+      const now = this.reviewService
+        ? await this.reviewService
+            .blockingForSavedScenario(scenarioId)
+            .catch(() => null)
+        : null;
+      const left: string[] = now ?? result.roleplayCard.safetyBlocking;
+      const title = result.roleplayCard.title ?? `Roleplay ${scenarioId}`;
+      lines.push(...left.map((line: string) => `"${title}": ${line}`));
+    }
+    return lines;
+  }
+
   private async publishQuality(
     context: CourseCopilotToolContext,
   ): Promise<PublishCheck[]> {

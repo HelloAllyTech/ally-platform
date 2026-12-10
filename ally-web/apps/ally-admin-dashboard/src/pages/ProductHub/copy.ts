@@ -22,6 +22,9 @@ export const hubCopy = {
     idea: "Idea",
     needsYou: "Needs you",
     interviews: "Interviews",
+    bugs: "Bugs",
+    manual: "Manual",
+    updates: "Updates",
     roadmap: "Roadmap",
     settings: "Settings",
   },
@@ -32,6 +35,10 @@ export const hubCopy = {
     newIdea: "New idea",
     needsYou: "Needs you",
     interviews: "Interviews",
+    bugs: "Bugs",
+    bugsWaiting: (n: number) => (n === 1 ? "1 bug waiting on you" : `${n} bugs waiting on you`),
+    manual: "Manual",
+    updates: "Updates",
     roadmap: "Roadmap",
     settings: "Settings",
     openMenu: "Open the menu",
@@ -64,9 +71,7 @@ export const hubCopy = {
   },
   tools: {
     oldRoadmap: "Old Roadmap",
-    bugs: "Bugs",
     strategy: "Strategy",
-    manual: "Product Manual",
   },
   empty: {
     needsYou: {
@@ -92,6 +97,7 @@ export const hubCopy = {
       budget: "Budget",
       // Audit #25: "Old Roadmap" is also the Tools link to the old Roadmap itself.
       oldRoadmap: "Old Roadmap import",
+      manual: "Manual",
     },
     readOnly:
       "You can look at these Settings but not change them. Ask the product owner for Settings access.",
@@ -121,6 +127,14 @@ export const hubCopy = {
       "Off: a message answers the question waiting, or starts a new idea when nothing waits.",
     readsMessagesOn:
       "On: the Hub works out what each message is (an answer, a new idea, a change to an earlier answer, a question back) and acts on it. Anything unexpected gets one line saying what it did, with Undo.",
+    reportsBugs: "Home reports bugs",
+    reportsBugsOff: "Off: every message is read as an idea, a question or a request, as before.",
+    reportsBugsOn:
+      "On: a message about something broken is filed as a bug report straight to Bug Hunter, with the screen, browser and time. No idea is made and nobody is interviewed.",
+    researchWeb: "Research may search the web",
+    researchWebOff: "Off: interviews look things up only in Ally's own sources.",
+    researchWebOn:
+      "On: an interview's research may also search the web for outside facts, such as what a vendor offers or a standard says. At most 3 Google searches an interview pass, about $0.035 each, charged only when a search runs.",
     theProductOwner: "the product owner",
     on: "On",
     off: "Off",
@@ -256,7 +270,7 @@ export const evidenceLabel: Record<HubEvidenceRule, string> = {
   answer: "An answer",
   source: "A source",
   answer_and_source: "An answer and a source",
-  two_sources: "2 independent sources",
+  two_sources: "Evidence, or a plan to gather it",
 };
 
 /** The four cell values, in the words the brief asks for. */
@@ -724,6 +738,16 @@ export const ideaCopy = {
   noSimilar: "No earlier ideas look similar.",
   notFound: "We couldn't find that idea.",
   loadFailed: "Couldn't load this idea.",
+  /** Chunk 10i: the owner deletes a note for good, from the ⋯ beside Details. */
+  remove: {
+    menu: "Delete note",
+    title: "Delete this note?",
+    body: "Its chat, answers and pieces are removed for good. This can't be undone.",
+    cancel: "Cancel",
+    confirm: "Delete",
+    done: "Note deleted",
+    failed: "Couldn't delete this note.",
+  },
   /** The idea page as one conversation (canvas: Ideas · interview open). */
   cardSoFar: "The card so far",
   /** The header button that opens the idea's words, what it understood, its pieces, what's linked
@@ -790,8 +814,11 @@ export const piecesCopy = {
     answer: "Needs an answer",
     source: "Needs a source",
     answer_and_source: "Needs an answer and a source",
-    two_sources: "Needs two sources",
+    two_sources: "Needs evidence, or a plan to gather it",
   } as Record<string, string>,
+  /** How an evidence check was settled: by evidence, or by a plan (owner, 12-09, 12-10). */
+  backedBy: (sources: string[]) => `Backed by: ${sources.join("; ")}`,
+  evidenceToGather: (plan: string) => `Evidence to gather: ${plan}`,
   noEvidence: "No evidence yet.",
   answerKind: "Answer",
   sourceKind: "Source",
@@ -907,6 +934,11 @@ export const interviewCopy = {
   productOwner: "the product owner",
   waitingOnStrategy: (owner: string) =>
     `Waiting for ${owner}. Nothing is needed from you until they answer.`,
+  /** The decision it waits on is the reader's own: where to make it. */
+  waitingOnYouDecision: "This waits on your decision in",
+  waitingOnYouStrategy: "This waits on your answer in",
+  needsYouLink: "Needs you",
+  strategyLink: "Strategy",
   more: (n: number) => (n === 1 ? "about 1 more question" : `about ${n} more questions`),
   nothingYet: "No question right now. Start again to look for what's still missing.",
   stoppedFailed: "The last pass stopped before it could ask anything.",
@@ -931,6 +963,8 @@ export const interviewCopy = {
   noReply: {
     working: "The Hub is looking into it. You can reply once it asks the next question.",
     waiting: (name: string) => `Nothing to answer: waiting for ${name}.`,
+    waitingOnYouDecision: "Nothing to answer here: your decision waits in Needs you.",
+    waitingOnYouStrategy: "Nothing to answer here: your answer waits in Strategy.",
     passed: (name: string) => `Nothing to answer: the open question is with ${name}.`,
     locked: "Nothing to answer: this part is complete.",
     opportunity: "Nothing to answer: this idea is now an Opportunity.",
@@ -1160,8 +1194,12 @@ export const needsYouCopy = {
     sentBack: "Sent back to you",
     passAgain: "Pass to someone else",
     answerHere: "Answer it",
-    stuck: "Asked twice, still open",
-    stuckWhat: "These checks wait for someone who knows. Pass each to them.",
+    stuck: "Waiting on someone who knows",
+    stuckWhat:
+      "Each of these was asked twice and is still open. Pass it to someone who knows, or answer it yourself.",
+    /** Chunk 10m: the owner takes a stuck check back; the interview asks it again. */
+    answerMyself: "Answer it myself",
+    takenBack: "It's back with you. Its next question will come up in the chat.",
     answeredBy: (name: string) => `Answered by ${name}`,
   },
 };
@@ -1375,6 +1413,8 @@ export const roadmapCopy = {
       `Written from answers and sources in the interview. ${met} of ${total} checks met, against version ${version} of this piece's checks.`,
     optional: "optional",
     nothing: "Nothing recorded yet.",
+    backedBy: (sources: string[]) => `Backed by: ${sources.join("; ")}`,
+    evidenceToGather: (plan: string) => `Evidence to gather: ${plan}`,
     lockedOn: (date: string | null) => (date ? `Locked ${date}` : "Locked"),
     stillOpen: "Still open",
     metaShort: (met: number, total: number, version: number) =>
@@ -1545,7 +1585,7 @@ export const listCopy = {
     clear: "Clear",
     mine: "Mine",
     mineHint: "Raised or led by me",
-    waiting: "Waiting on you",
+    waiting: "Waiting on me",
     type: "Type",
     area: "Area",
     status: "Status",
@@ -1586,4 +1626,7 @@ export const searchCopy = {
   failed: "Couldn't search just now.",
   opportunity: "Opportunity",
   idea: "Idea",
+  bug: "Bug",
+  /** A bug report's row for someone who can't open Bugs: it is listed, with no link. */
+  bugNotOpen: "You can't open Bugs in the Hub.",
 };

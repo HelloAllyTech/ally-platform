@@ -15,8 +15,8 @@ import {
   useReducedMotionPreference,
 } from "../../../../motion";
 import { ThinkingLine } from "../../drafts/DraftConversation";
+import { useManualHref } from "../hooks/useManualData";
 import { ManualChatEdit, ManualChatMessage, activityText } from "../utils/chatState";
-import { manualHref } from "../utils/wikilinks";
 
 type UndoState = "idle" | "working" | "done" | "failed";
 
@@ -26,6 +26,7 @@ const EditChip: React.FC<{
   onUndo: (edit: ManualChatEdit) => Promise<boolean>;
   onViewChange: (slug: string) => void;
 }> = ({ edit, onUndo, onViewChange }) => {
+  const hrefFor = useManualHref();
   const copy = en.productManual.chat;
   const reduced = useReducedMotionPreference();
   const [state, setState] = useState<UndoState>("idle");
@@ -43,7 +44,7 @@ const EditChip: React.FC<{
       title={edit.reason ?? undefined}
     >
       <Edit size={12} aria-hidden />
-      <Link to={manualHref(edit.slug)} className="font-medium text-typography-900 hover:underline">
+      <Link to={hrefFor(edit.slug)} className="font-medium text-typography-900 hover:underline">
         {copy.edited(edit.title)}
       </Link>
       <span aria-hidden>·</span>
@@ -141,6 +142,7 @@ export const ManualChatMessageView: React.FC<ManualChatMessageViewProps> = ({
 }) => {
   const copy = en.productManual.chat;
   const reduced = useReducedMotionPreference();
+  const hrefFor = useManualHref();
   const motionProps = {
     variants: fadeUpVariants(reduced, 6),
     initial: "initial" as const,
@@ -194,7 +196,7 @@ export const ManualChatMessageView: React.FC<ManualChatMessageViewProps> = ({
                 transition={motionTransition("fast", "productive", reduced)}
               >
                 <Link
-                  to={manualHref(citation.slug)}
+                  to={hrefFor(citation.slug)}
                   className="inline-flex items-center gap-1 rounded-full border border-border-light bg-white px-2.5 py-0.5 text-xs text-typography-800 hover:border-primary-500"
                 >
                   <Document size={12} aria-hidden />

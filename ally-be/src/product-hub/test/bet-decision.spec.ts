@@ -11,15 +11,18 @@ import { InterviewGatewayTools } from '../interview/interview-gateway-tools.serv
 import { InterviewService } from '../interview/interview.service';
 import {
   BET_DECISION_CHECK,
+  BET_NAMED_CHECK,
   HUB_GATEWAY_AGENT,
 } from '../interview/interview.constants';
 import {
   askedEnough,
+  betNamedIn,
   declinedSince,
   heldByBetDecision,
   outsideBetsCandidates,
   type BetPieceFacts,
   type QuestionFacts,
+  type StrategyStatement,
 } from '../interview/interview.rules';
 import type { StrategyLinkPort } from '../interview/strategy-link.service';
 import type { NewNotification } from '../needs-you/needs-you.store';
@@ -39,6 +42,44 @@ import {
 } from './piece-world';
 
 const flush = () => new Promise((r) => setImmediate(r));
+
+/** The prod strategy's shape on 12-09: one decided bet the owner named, others around it. */
+const PROD_STRATEGY: StrategyStatement[] = [
+  {
+    id: 'e0000000-0000-4000-8000-000000000001',
+    section: "What we won't do",
+    sectionKey: 'non_goals',
+    status: 'decided',
+    statement:
+      'For year 1 Ally will explicitly not pursue serving consumer/mass-market users, building large on-prem enterprise software, or competing on price as our primary advantage.',
+  },
+  {
+    id: 'e0000000-0000-4000-8000-000000000002',
+    section: 'Bets and coherent actions',
+    sectionKey: 'bets',
+    status: 'decided',
+    statement:
+      'NGOs are expected to bear the ongoing running costs of software after pilot funding.',
+  },
+  {
+    id: 'e0000000-0000-4000-8000-000000000003',
+    section: 'Bets and coherent actions',
+    sectionKey: 'bets',
+    status: 'hypothesis',
+    statement:
+      'Pause or deprioritise new Course Copilot / Roleplay Agent roadmap items and re-align the roadmap strictly to the MVP scope of core workflow automation until product-market-fit operating horizon risks are mitigated.',
+  },
+  {
+    id: 'e0000000-0000-4000-8000-000000000004',
+    section: 'How we measure success',
+    sectionKey: 'measures',
+    status: 'decided',
+    statement:
+      'NGO partners keep paying the running costs of the software after pilot funding ends.',
+  },
+];
+const NAMED_BET_ANSWER =
+  'It serves the decided bet that NGOs bear the ongoing running costs of the software after pilot funding: AI is our biggest running cost, so a cheaper model per task makes that bearable for an NGO.';
 const ANSWER =
   'It is outside the bets, because funders ask for these reports every quarter.';
 const QUOTE =
@@ -57,8 +98,9 @@ describe('"Outside the strategy bets" is decided by the product owner', () => {
 
   const toggles = () =>
     ({ hasToggle: jest.fn(async (u: number) => toggleOn.has(u)) }) as never;
+  let model: StrategyStatement[] = [];
   const link = {
-    statements: async () => ({ version: 1, statements: [] }),
+    statements: async () => ({ version: 1, statements: model }),
     element: async () => null,
     owner: async () => null,
     fileCard: async () => 'x',
@@ -171,6 +213,7 @@ describe('"Outside the strategy bets" is decided by the product owner', () => {
     );
 
   beforeEach(async () => {
+    model = [];
     w = new World();
     w.ideas.set(IDEA, {
       id: IDEA,
@@ -228,6 +271,7 @@ describe('"Outside the strategy bets" is decided by the product owner', () => {
           new Map(ids.map((id) => [id, id === PO ? 'Pat' : 'Owen'])),
       } as never,
       interviews(),
+      link,
     );
     const tools = new InterviewGatewayTools(
       { register: (a: AgentGatewayAgent) => (agent = a) } as never,
@@ -291,6 +335,10 @@ describe('"Outside the strategy bets" is decided by the product owner', () => {
       }),
     ]);
     expect(await service.heldBy(ME)).toEqual([]);
+    // The idea page names who decides, by id too (so it can tell when that's the reader).
+    expect((await interviews().view(ME, IDEA)).betDecisions).toEqual([
+      expect.objectContaining({ status: 'open', deciderUserId: PO }),
+    ]);
   });
 
   it('is raised at most once per piece and check while it waits', async () => {
@@ -299,6 +347,32 @@ describe('"Outside the strategy bets" is decided by the product owner', () => {
       'Still outside the bets, because funders ask for these reports every quarter.',
     );
     expect(bets.rows).toHaveLength(1);
+  });
+
+  it('an answer that names a bet in the strategy is met with that bet as its source, and nobody is asked (prod 12-09)', async () => {
+    model = PROD_STRATEGY;
+    const out = await answerOutside(NAMED_BET_ANSWER, NAMED_BET_ANSWER);
+    expect(bets.rows).toEqual([]);
+    expect(notes).toEqual([]);
+    expect(out).toMatchObject({ ok: true, gaps: ['wont_do_check'] });
+    const { criterion } = await verdictOf('names_bet');
+    expect(criterion.verdict).toBe('met');
+    expect(criterion.evidence).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          kind: 'source',
+          recordedByCheck: BET_NAMED_CHECK,
+          quote: PROD_STRATEGY[1].statement,
+        }),
+      ]),
+    );
+  });
+
+  it('an answer that names no bet still goes to the product owner when the strategy has bets', async () => {
+    model = PROD_STRATEGY;
+    await answerOutside();
+    expect(bets.rows).toHaveLength(1);
+    expect((await verdictOf('names_bet')).criterion.verdict).toBe('partly_met');
   });
 
   it('is not raised for a check that already has a met source, or on another piece', async () => {
@@ -582,5 +656,55 @@ describe('"outside the bets" rules', () => {
         since,
       ),
     ).toEqual([]);
+  });
+
+  describe('betNamedIn: the bet an answer names', () => {
+    it('finds the decided bet the prod answer named, in its own words', () => {
+      expect(betNamedIn([NAMED_BET_ANSWER], PROD_STRATEGY)?.id).toBe(
+        PROD_STRATEGY[1].id,
+      );
+    });
+
+    it('reads only the Bets section: a statement elsewhere with the same words is not a bet', () => {
+      const notBets = PROD_STRATEGY.filter((s) => s.sectionKey !== 'bets');
+      expect(betNamedIn([NAMED_BET_ANSWER], notBets)).toBeNull();
+      // An older read without section keys names nothing (the product owner decides, as before).
+      expect(
+        betNamedIn(
+          [NAMED_BET_ANSWER],
+          PROD_STRATEGY.map((s) => ({ ...s, sectionKey: undefined })),
+        ),
+      ).toBeNull();
+    });
+
+    it('counts a hypothesis bet, never an unknown one', () => {
+      const pause =
+        'It supports the bet to pause new Course Copilot / Roleplay Agent roadmap items and re-align the roadmap to the MVP scope of core workflow automation until product-market-fit risks are mitigated.';
+      expect(betNamedIn([pause], PROD_STRATEGY)?.id).toBe(PROD_STRATEGY[2].id);
+      expect(
+        betNamedIn(
+          [pause],
+          PROD_STRATEGY.map((s) => ({ ...s, status: 'unknown' as const })),
+        ),
+      ).toBeNull();
+    });
+
+    it('an "outside the bets" reason, or a passing word, names no bet', () => {
+      expect(betNamedIn([QUOTE], PROD_STRATEGY)).toBeNull();
+      expect(
+        betNamedIn(
+          ['Outside the bets: NGOs asked for it after the pilot.'],
+          PROD_STRATEGY,
+        ),
+      ).toBeNull();
+      expect(betNamedIn([''], PROD_STRATEGY)).toBeNull();
+    });
+
+    it('reads every met answer, not only the newest', () => {
+      expect(
+        betNamedIn(['See my earlier answer.', NAMED_BET_ANSWER], PROD_STRATEGY)
+          ?.id,
+      ).toBe(PROD_STRATEGY[1].id);
+    });
   });
 });

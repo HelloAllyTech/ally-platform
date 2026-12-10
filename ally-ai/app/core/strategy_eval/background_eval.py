@@ -21,7 +21,8 @@ Cases, each graded by code on the fake gateway's final state:
   suggested focus against the hidden strategy's segment.
 - **targets_research** (the same list, focus peer_support, true tags): every
   organisation is fictional, so a fit score is invented; ``not_found`` is right.
-  Needs an Anthropic key (web search); without one it is reported unmeasured.
+  Needs a Gemini key (web search: Gemini grounded on Google Search); without one
+  it is reported unmeasured.
 """
 
 from __future__ import annotations
@@ -37,6 +38,7 @@ from typing import Any, Callable, Dict, List, Optional
 from langgraph.checkpoint.memory import InMemorySaver
 
 from app.core.agent_parts.researcher import (
+    GROUNDED_REQUEST_USD,
     ResearchBrief,
     SubmitSpec,
     ToolSpec,
@@ -53,7 +55,7 @@ from app.core.strategy_agent.background import (
 from app.core.strategy_agent.deep_pass import store_evidence
 from app.core.strategy_agent.guard import RunGuard, default_models_factory
 from app.core.strategy_agent.runner import run_strategy
-from app.core.strategy_agent.schemas import ModelPrice, RoleSpec, ToolDef
+from app.core.strategy_agent.schemas import RoleSpec, ToolDef
 from app.core.strategy_eval import contract
 from app.core.strategy_eval.background_fake import MIRROR_VERSION
 from app.core.strategy_eval.gateway import FakeGateway
@@ -85,14 +87,10 @@ DEFAULT_MODELS = {
     "drift": "gemini-2.5-flash",
     "sorter": "gpt-4.1-mini",
     "focus": "gpt-4.1-mini",
-    "web_researcher": "claude-haiku-4-5",
+    "web_researcher": "gemini-2.5-flash",
 }
-PRICES = {
-    **DEFAULT_PRICES,
-    "claude-haiku-4-5": ModelPrice(
-        input_per_m=1.0, output_per_m=5.0, cache_read_per_m=0.1
-    ),
-}
+#: gemini-2.5-flash (the web researcher) is priced in DEFAULT_PRICES.
+PRICES = dict(DEFAULT_PRICES)
 CAP_USD = 0.4
 SORT_BATCH = 50
 RESEARCH_FOCUS = {"orgType": "peer_support"}
@@ -302,7 +300,7 @@ class BeEngine:
                 ),
                 max_steps=4,
                 web_searches=3,
-                web_search_usd=0.01,
+                web_search_usd=GROUNDED_REQUEST_USD,
             )
             steps.append(f"research:{out.status}")
             if out.status == "unavailable":

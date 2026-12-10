@@ -121,6 +121,7 @@ vi.mock("@api", () => ({
     data: { data: Array.from({ length: mockMappedEvents.count }, (_, i) => ({ id: String(i) })) },
   }),
   useGetScenarioVersionsQuery: () => ({ data: [] }),
+  useMapScenarioEventsMutation: () => [vi.fn()],
   useUpdateScenarioVersionMutation: () => [vi.fn(() => ({ unwrap: async () => ({}) }))],
   usePublishScenarioVersionMutation: () => [
     vi.fn(() => ({ unwrap: async () => ({}) })),

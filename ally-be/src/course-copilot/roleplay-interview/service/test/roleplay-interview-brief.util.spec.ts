@@ -107,6 +107,27 @@ describe('roleplay interview brief', () => {
       });
     });
 
+    it('sends back a moment whose opening is longer than one short line', () => {
+      const long =
+        'She talks for a long time about the harvest, the loan, the bank and her husband, and then goes quiet.'.repeat(
+          2,
+        );
+      const result = validatePlan(
+        {
+          ...PLAN_INPUT,
+          moments: PLAN_INPUT.moments.map((m: any, i: number) =>
+            i === 0 ? { ...m, opening: long } : m,
+          ),
+        },
+        COMPLETE_BRIEF,
+        1,
+      );
+      expect(result.ok).toBe(false);
+      expect(!result.ok && result.errors.join(' ')).toContain(
+        `moments[0].opening is ${long.length} characters`,
+      );
+    });
+
     it('gives an assessment no supports', () => {
       const result = validatePlan(
         PLAN_INPUT,
