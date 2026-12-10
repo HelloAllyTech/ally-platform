@@ -8,7 +8,7 @@ import {
 } from '../template-check';
 import { TemplateCheckService } from '../template-check.service';
 
-const clinic = structuredClone(TEMPLATES.find((t) => t.id === 'clinic')!);
+const clinic = structuredClone(TEMPLATES.find((t) => t.id === 'waitlist')!);
 
 const done = (
   over: Partial<TemplateCheckResults> = {},
@@ -134,7 +134,7 @@ describe('TemplateCheckService', () => {
       expect.objectContaining({ readOnly: true }),
       expect.any(Array),
     ]);
-    const stored = queries.at(-1)!;
+    const stored = queries[queries.length - 1];
     expect(stored.sql).toMatch(/check_results->>'startedAt' = \$3/);
     expect(JSON.parse(stored.params[1] as string)).toMatchObject({
       allPassed: true,

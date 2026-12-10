@@ -83,10 +83,8 @@ describe("TemplateGallery", () => {
     expect(screen.getByTestId("flow-shown")).toHaveTextContent(
       `Showing ${PAGE} of ${STATIC_TILES.length}`,
     );
-    fireEvent.click(screen.getByTestId("flow-more"));
-    expect(cards()).toHaveLength(2 * PAGE + 1);
-    // 23 templates: the last press shows the 3 left, then the buttons go.
-    expect(screen.getByTestId("flow-more")).toHaveTextContent("Show 3 more");
+    // 20 templates: ten left, so no bigger step; the press shows them all, then the buttons go.
+    expect(screen.getByTestId("flow-more")).toHaveTextContent("Show 10 more");
     expect(screen.queryByTestId("flow-more-large")).toBeNull();
     fireEvent.click(screen.getByTestId("flow-more"));
     expect(cards()).toHaveLength(STATIC_TILES.length + 1);
@@ -121,7 +119,7 @@ describe("TemplateGallery", () => {
   it("every tab has its count, and the arrow keys move between tabs", () => {
     renderGallery();
     expect(screen.getByTestId("landing-tab-all")).toHaveTextContent(`All${STATIC_TILES.length}`);
-    expect(screen.getByTestId("landing-tab-team")).toHaveTextContent("For your team3");
+    expect(screen.getByTestId("landing-tab-team")).toHaveTextContent("For your team2");
     fireEvent.keyDown(screen.getByTestId("landing-tab-all"), { key: "ArrowRight" });
     expect(screen.getByTestId("landing-tab-support")).toHaveAttribute("aria-selected", "true");
     expect(screen.getByTestId("landing-tab-support")).toHaveFocus();

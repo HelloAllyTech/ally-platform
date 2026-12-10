@@ -1,4 +1,5 @@
 import { HttpMethod, TAG_TYPES } from "@constants";
+import type { TemplateAbout, TemplateDocument, TemplateEvidence } from "@types";
 
 import { baseAPI } from "../../api/baseApi";
 
@@ -56,6 +57,11 @@ export interface StarterCase {
   needs?: string;
 }
 
+/** "About this template" while it is being written: the evidence may not be picked yet. */
+export type TemplateAboutDraft = Omit<TemplateAbout, "evidence"> & {
+  evidence: TemplateEvidence | "";
+};
+
 /** A whole template (`UseCaseTemplate` in ally-be). */
 export interface TemplateManifest {
   id: string;
@@ -77,6 +83,12 @@ export interface TemplateManifest {
   suggested_for: string[];
   /** Good Bots phase 4: the recipes it is built from; left out, read from its settings. */
   recipes?: string[];
+  /** A guided-session template's script. No form edits it; saving sends it back as it came. */
+  session?: Record<string, unknown>;
+  /** "About this template", for builders. */
+  about?: TemplateAboutDraft;
+  /** Up to 3 starter documents a good bot gets as its own. */
+  documents?: TemplateDocument[];
 }
 
 export interface TemplateIssue {

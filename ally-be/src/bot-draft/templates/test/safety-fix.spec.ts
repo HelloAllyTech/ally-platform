@@ -10,7 +10,7 @@ import {
   safetyFixSentence,
 } from '../safety-fix';
 
-const clinic = TEMPLATES.find((t) => t.id === 'clinic')!;
+const clinic = TEMPLATES.find((t) => t.id === 'waitlist')!;
 
 /** Version 1: the clinic template with the standard pack, hand-over off and memory on. */
 const v1: UseCaseTemplate = {

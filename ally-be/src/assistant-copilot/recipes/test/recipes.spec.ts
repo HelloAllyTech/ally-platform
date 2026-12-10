@@ -110,7 +110,7 @@ describe('gate: every built-in template, re-expressed as recipes, passes its own
       'answer_from_documents',
       'take_bookings',
     ]);
-    expect(byId('handbook')).toEqual(['answer_from_documents']);
+    expect(byId('updates')).toEqual(['answer_from_documents']);
     expect(byId('ssi_small_steps')).toContain('guided_session');
   });
 });

@@ -6,7 +6,7 @@ import {
 import { SafetyPackId } from '../../enum/bot-draft.enum';
 import { TemplateSafetyFixService } from '../template-safety-fix.service';
 
-const clinic = TEMPLATES.find((t) => t.id === 'clinic')!;
+const clinic = TEMPLATES.find((t) => t.id === 'waitlist')!;
 const v1: UseCaseTemplate = {
   ...structuredClone(clinic),
   pack: SafetyPackId.STANDARD,

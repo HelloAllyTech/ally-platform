@@ -71,7 +71,7 @@ describe('templateFromBot (Good Bots phase 4: save a bot as a template)', () => 
   );
 
   it('keeps how it behaves and leaves out what is the organisation’s', () => {
-    const template = TEMPLATES.find((t) => t.id === 'clinic')!;
+    const template = TEMPLATES.find((t) => t.id === 'waitlist')!;
     const bot = installed(template);
     bot.lists.push({
       key: 'our_vip_patients',
@@ -99,7 +99,7 @@ describe('templateFromBot (Good Bots phase 4: save a bot as a template)', () => 
   });
 
   it('writes the bot’s own check-ups with its name as {name}, the ones that must pass first', () => {
-    const template = TEMPLATES.find((t) => t.id === 'clinic')!;
+    const template = TEMPLATES.find((t) => t.id === 'waitlist')!;
     const bot = {
       ...installed(template),
       source: null,

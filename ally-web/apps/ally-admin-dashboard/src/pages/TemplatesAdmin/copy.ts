@@ -161,6 +161,8 @@ export const TEMPLATES_ADMIN_COPY = {
       lists: "Lists",
       setup: "Setup questions",
       checkups: "Checkup questions",
+      about: "About this template",
+      documents: "Starter documents",
       history: "History",
     },
   },
@@ -296,6 +298,53 @@ export const TEMPLATES_ADMIN_COPY = {
     needs: "Only when this list is added",
     anyList: "Always",
     empty: "No questions yet.",
+  },
+
+  about: {
+    intro:
+      "What builders read before they choose this template, in a side panel under its card. Once you start, every part is needed except sources.",
+    none: "No note yet. Builders see the card only.",
+    write: "Write the note",
+    remove: "Remove the note",
+    removeConfirm: "Remove the whole note from this draft?",
+    required: "Needed",
+    what: "What it is",
+    whatHint: "What it is and what one chat gives a person.",
+    who: "Who it's for",
+    whoHint: "Who sets it up, and who chats with it.",
+    how: "How it works",
+    howHint: "How a chat goes, step by step.",
+    science: "The science",
+    scienceHint: "What the research says, in plain words.",
+    evidence: "How strong the evidence is",
+    evidenceHint: "Pick one",
+    evidenceTip:
+      "Builders see this beside The science. “Tested in this format” only when a study tested it as a chat like this one.",
+    sources: "Sources",
+    sourcesHint: "Up to 8. Builders open each in a new tab.",
+    sourceTitle: "Title",
+    sourceUrl: "Link (https://)",
+    addSource: "Add a source",
+    removeSource: "Remove",
+    limits: "What it won't do",
+    limitsHint: "What it is not for, and what it never says.",
+    beforeLive: "Before it goes live",
+    beforeLiveHint: "What the author checks or fills in first.",
+    count: (n: number, max: number) => `${n}/${max}`,
+  },
+
+  documents: {
+    intro:
+      "Up to 3 documents a good bot gets as its own when it's set up from this template. The author can change or remove them. A document the good bot already has, by title, is not added again.",
+    writing:
+      "Write {name} for the organisation's name. Leave gaps in [brackets] for what the author fills in. No phone numbers: crisis replies give the confirmed ones.",
+    none: "No starter documents.",
+    add: "Add a document",
+    remove: "Remove",
+    title: "Title",
+    text: "Text",
+    untitled: (n: number) => `Document ${n}`,
+    count: (n: number, max: number) => `${n}/${max}`,
   },
 
   history: {

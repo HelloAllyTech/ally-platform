@@ -55,9 +55,11 @@ const MANIFEST_KEYS = [
   'lists',
   'setup',
   'checkups',
-  // SS1: a guided-session template's script. Without it here, saving one dropped its script.
+  // SS1: a guided-session template's script. Dropping it on save broke every session draft.
   'session',
   'suggested_for',
+  'about',
+  'documents',
   // Good Bots phase 4: the recipes it is built from.
   'recipes',
 ] as const;

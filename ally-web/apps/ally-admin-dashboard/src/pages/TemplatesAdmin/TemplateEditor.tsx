@@ -2,9 +2,11 @@ import React, { useMemo, useState } from "react";
 
 import { Tabs } from "@ally-ui-mono/ui-shared";
 
+import { AboutForm } from "./AboutForm";
 import { BasicsForm } from "./BasicsForm";
 import { CheckupsForm } from "./CheckupsForm";
 import { TEMPLATES_ADMIN_COPY as C } from "./copy";
+import { DocumentsForm } from "./DocumentsForm";
 import { buttonClass, dangerClass, errorCode, issuesOfError, secondaryClass } from "./fields";
 import { HistoryPanel } from "./HistoryPanel";
 import { ListsForm } from "./ListsForm";
@@ -32,17 +34,14 @@ import type {
 
 const E = C.editor;
 
-type TabId = "basics" | "lists" | "setup" | "checkups" | "history";
+type TabId = "basics" | "lists" | "setup" | "checkups" | "about" | "documents" | "history";
 
-/** Which tab a problem's path belongs to. */
+/** The tabs a problem's path can belong to, by its first segment; anything else is Basics. */
+const PATH_TABS: TabId[] = ["lists", "setup", "checkups", "about", "documents"];
+
+/** Which tab a problem's path belongs to: `about.sources.1.url` → about. */
 export const tabOf = (path: string): TabId =>
-  path.startsWith("lists")
-    ? "lists"
-    : path.startsWith("setup")
-      ? "setup"
-      : path.startsWith("checkups")
-        ? "checkups"
-        : "basics";
+  PATH_TABS.find(tab => path === tab || path.startsWith(`${tab}.`)) ?? "basics";
 
 const Banner: React.FC<{ ok: boolean; text: string; testId?: string }> = ({ ok, text, testId }) => (
   <p
@@ -300,6 +299,8 @@ const DraftEditor: React.FC<{
       {tab === "lists" && <ListsForm {...form} />}
       {tab === "setup" && <SetupForm {...form} />}
       {tab === "checkups" && <CheckupsForm {...form} />}
+      {tab === "about" && <AboutForm {...form} />}
+      {tab === "documents" && <DocumentsForm {...form} />}
       {tab === "history" && <HistoryPanel detail={detail} onRestored={onChanged} />}
     </div>
   );
