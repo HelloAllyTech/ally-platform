@@ -791,6 +791,17 @@ const FIELDS: Readonly<Record<string, { label?: string; speech: Speech }>> = {
   },
   audienceAge: { speech: { kind: 'choice', labels: AGES } },
   // Good Bots phase 5.
+  runMode: {
+    speech: {
+      kind: 'choice',
+      labels: {
+        normal: 'Normal',
+        scripted_only: 'Scripted only',
+        safety_only: 'Safety only',
+      },
+    },
+  },
+  // Good Bots phase 5.
   replyStyle: {
     speech: {
       kind: 'parts',

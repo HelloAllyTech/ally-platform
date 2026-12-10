@@ -76,6 +76,13 @@ export interface ConfigFieldDef {
   copilotNever?: string;
   /** Raising it raises cost: the copilot shows a cost note and the History keeps it. */
   costRaising?: boolean;
+  /**
+   * Good Bots phase 5: an emergency switch (Run mode). On a live bot it never waits for Apply, so
+   * a safer mode reaches people in minutes; making it less safe still needs a confirm.
+   */
+  emergency?: boolean;
+  /** Good Bots phase 5: a change that loosens safety needs a person's confirm, every time. */
+  confirmToLoosen?: boolean;
   /** A change can be tried in the test pane ("Try it", C5). */
   affectsAnswers: boolean;
   /** For the model: the values it may set, in a few words. */
@@ -329,6 +336,12 @@ export const CONFIG_FIELDS: ConfigFieldDef[] = [
   // OX1 D6: loosening any of these five (adults only, keeping chats longer, digesting alerts, letting
   // a flagged chat resume, waiting longer) is Authors only; `ConfigRegistryService.write` refuses it
   // for an Editor with the same rule as the settings route (`changesAdminOnlySetting`).
+  // Good Bots phase 5: normal, scripted only or safety only (`chatbot/run-mode/run-mode.ts`).
+  setting('runMode', 'Run mode', 'safety', {
+    affectsAnswers: true,
+    emergency: true,
+    confirmToLoosen: true,
+  }),
   setting('audienceAge', 'Who it serves (age)', 'safety', {
     confirm: true,
     affectsAnswers: true,
@@ -492,7 +505,10 @@ export function needsConfirm(field: ConfigFieldDef, live: boolean): boolean {
  */
 export function isOutsideStaged(field: ConfigFieldDef): boolean {
   return (
-    field.source !== 'working_copy' && !field.readOnly && !field.reachesNoOne
+    field.source !== 'working_copy' &&
+    !field.readOnly &&
+    !field.reachesNoOne &&
+    !field.emergency
   );
 }
 

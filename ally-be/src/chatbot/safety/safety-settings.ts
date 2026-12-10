@@ -1,3 +1,5 @@
+import { loosensRunMode } from '../run-mode/run-mode';
+
 /**
  * The per-chatbot safety settings (assistants build, stage 1b): who the audience is, how long chats
  * are kept, how a miss is answered, which languages are on, who is alerted, how long a flagged chat
@@ -242,6 +244,11 @@ export function loosensSafetySetting(
     b.retentionDays > a.retentionDays ||
     b.waitBeforeNoOneAvailableMinutes > a.waitBeforeNoOneAvailableMinutes ||
     (a.crisisResumeRule === 'never' && b.crisisResumeRule !== 'never') ||
-    (a.alertPolicy.mode === 'immediate' && b.alertPolicy.mode === 'digest')
+    (a.alertPolicy.mode === 'immediate' && b.alertPolicy.mode === 'digest') ||
+    // Good Bots phase 5: a less safe run mode.
+    loosensRunMode(
+      stored as { runMode?: unknown } | null,
+      next as { runMode?: unknown } | null,
+    )
   );
 }
