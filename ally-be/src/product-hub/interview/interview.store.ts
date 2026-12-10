@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import type { IdeaState } from '../capture/capture.constants';
 import { recordHubEvent, returnedRows } from '../front-door/hub-events';
-import { quotesAnswer } from './interview.rules';
+import { YOUR_WORDS, quotesAnswer, yourWords } from './interview.rules';
 import type {
   InterviewPass,
   InterviewRunStatus,
@@ -250,6 +250,13 @@ const RUN_SELECT = `SELECT "id", "ideaId", "ideaPieceId", "pass", "trigger", "st
 
 const isUniqueViolation = (e: unknown): boolean =>
   (e as { code?: string })?.code === '23505';
+
+/** Chunk 10q + 10p: a corrected answer's "Your words, <date>" label carries the new date. */
+function redateYourWords(label: string | null): string | null {
+  if (!label || !label.startsWith(YOUR_WORDS)) return label;
+  const i = label.indexOf(':');
+  return i < 0 ? label : `${yourWords(new Date())}${label.slice(i)}`;
+}
 
 @Injectable()
 export class InterviewStore implements InterviewStorePort {
@@ -578,10 +585,10 @@ export class InterviewStore implements InterviewStorePort {
   ): Promise<boolean> {
     return this.db.transaction(async (m) => {
       const [before] = (await m.query(
-        `SELECT "answer", "ideaPieceId" FROM "product_hub_interview_questions"
+        `SELECT "answer", "ideaPieceId", "text" FROM "product_hub_interview_questions"
           WHERE "id" = $2 AND "ideaId" = $1 FOR UPDATE`,
         [ideaId, questionId],
-      )) as { answer: string | null; ideaPieceId: string }[];
+      )) as { answer: string | null; ideaPieceId: string; text?: string }[];
       const list = returnedRows(
         await m.query(
           `UPDATE "product_hub_interview_questions"
@@ -596,13 +603,16 @@ export class InterviewStore implements InterviewStorePort {
       // 12-10: the evidence taken from the old words goes with them. Each row is withdrawn
       // (evidence is never edited) and recorded again with the corrected words, so the check
       // stays met and the PRD writer reads what the person says now.
+      // Chunk 10q reads every answer against every open check on every piece, so the evidence
+      // may sit on another piece: there it is taken only when its source label names this card.
       if (before?.answer) {
         const rows = (await m.query(
-          `SELECT "id", "ideaPieceId", "criterionKey", "criteriaSetId", "grade", "quote", "counts"
+          `SELECT "id", "ideaPieceId", "criterionKey", "criteriaSetId", "grade", "quote", "counts",
+                  "sourceRef", "sourceLabel", "linkedIdeaId"
              FROM "product_hub_criterion_evidence"
-            WHERE "ideaId" = $1 AND "ideaPieceId" = $2 AND "kind" = 'answer'
+            WHERE "ideaId" = $1 AND "kind" = 'answer'
               AND "withdrawnAt" IS NULL AND "quote" IS NOT NULL`,
-          [ideaId, before.ideaPieceId],
+          [ideaId],
         )) as {
           id: string;
           ideaPieceId: string;
@@ -611,8 +621,18 @@ export class InterviewStore implements InterviewStorePort {
           grade: string;
           quote: string;
           counts: boolean;
+          sourceRef?: string | null;
+          sourceLabel?: string | null;
+          linkedIdeaId?: string | null;
         }[];
-        const taken = rows.filter((r) => quotesAnswer(r.quote, before.answer!));
+        const card = (before.text ?? '').trim().slice(0, 40);
+        const taken = rows.filter(
+          (r) =>
+            quotesAnswer(r.quote, before.answer!) &&
+            (r.ideaPieceId === before.ideaPieceId ||
+              (!!card &&
+                String(r.sourceLabel ?? '').includes(`answer to "${card}`))),
+        );
         if (taken.length) {
           await m.query(
             `UPDATE "product_hub_criterion_evidence"
@@ -625,8 +645,9 @@ export class InterviewStore implements InterviewStorePort {
             await m.query(
               `INSERT INTO "product_hub_criterion_evidence"
                  ("ideaId", "ideaPieceId", "criterionKey", "criteriaSetId", "kind", "grade",
-                  "quote", "recordedBy", "recordedByUserId", "counts")
-               VALUES ($1, $2, $3, $4, 'answer', $5, $6, 'person', $7, $8)`,
+                  "quote", "recordedBy", "recordedByUserId", "counts", "sourceRef",
+                  "sourceLabel", "linkedIdeaId")
+               VALUES ($1, $2, $3, $4, 'answer', $5, $6, 'person', $7, $8, $9, $10, $11)`,
               [
                 ideaId,
                 r.ideaPieceId,
@@ -636,6 +657,11 @@ export class InterviewStore implements InterviewStorePort {
                 answer,
                 userId,
                 r.counts,
+                // Chunk 10q: the source stays the same card ("Your words, <date>" now dated
+                // the correction, as the card's answeredAt is), so the chips read the same.
+                r.sourceRef ?? null,
+                redateYourWords(r.sourceLabel ?? null),
+                r.linkedIdeaId ?? null,
               ],
             );
           }

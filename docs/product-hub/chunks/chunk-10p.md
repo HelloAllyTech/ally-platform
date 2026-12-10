@@ -73,6 +73,12 @@ it again with the corrected words (same check, grade and counts; recorded by the
 `PrdDocumentHook.afterCorrection` writes the PRD again (trigger `corrected`, label "an answer
 corrected") when a version exists. `IdeaInterview.tsx` is untouched.
 
+With chunk 10q (batched 12-10): 10q reads every answer against every open check on every piece, so
+the correction also takes the evidence on other pieces whose source label names the corrected card
+(`answer to "<card>"`), and the new rows keep the old row's `sourceRef`, `sourceLabel` (a "Your
+words, <date>" label re-dated to the correction) and `linkedIdeaId`, so the confirm cards, chips
+and an evidence plan's `sourceRef` read the same after a correction.
+
 ## How to test
 
 - ally-be: `npx jest src/product-hub/test/prd-document.spec.ts src/product-hub/test/interview-correction.spec.ts`
