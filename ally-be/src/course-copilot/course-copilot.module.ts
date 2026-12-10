@@ -67,6 +67,7 @@ import { LandingPageSpecialist } from './service/specialists/landing-page.specia
 import { QuizSpecialist } from './service/specialists/quiz.specialist';
 import { RoleplayBriefSpecialist } from './service/specialists/roleplay-brief.specialist';
 import { RoleplayFitCheckSpecialist } from './service/specialists/roleplay-fit-check.specialist';
+import { RoleplayPlanCriticSpecialist } from './service/specialists/roleplay-plan-critic.specialist';
 import { SpecialistLlmService } from './service/specialists/specialist-llm.service';
 import { RoleplayInterviewSession } from './entity/roleplay-interview-session.entity';
 import { RoleplayInterviewMessage } from './entity/roleplay-interview-message.entity';
@@ -169,6 +170,7 @@ import { CourseCopilotMetricsService } from './service/course-copilot-metrics.se
     ImagePromptSpecialist,
     RoleplayBriefSpecialist,
     RoleplayFitCheckSpecialist,
+    RoleplayPlanCriticSpecialist,
     AgentBuilderRevisionService,
     LandingPageSpecialist,
     AllyNotesSpecialist,

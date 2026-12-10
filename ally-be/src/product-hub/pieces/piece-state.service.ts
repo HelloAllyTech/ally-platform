@@ -1201,6 +1201,7 @@ export class PieceStateService {
           expertiseTagId: c.expertiseTagId ?? null,
           verdict: outcome?.verdict ?? 'missing',
           shortfall: outcome?.shortfall ?? null,
+          settledBy: outcome?.settledBy ?? null,
           youAnswer: answererAllowed(c, {
             userId,
             ideaOwnerId: idea.ownerUserId,

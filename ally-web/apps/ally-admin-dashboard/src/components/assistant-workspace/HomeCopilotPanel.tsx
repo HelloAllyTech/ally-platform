@@ -32,7 +32,7 @@ export const HomeCopilotPanel: React.FC<{
     if (request) setTab("copilot");
   }, [request]);
   return (
-    <div className="ally-v2 ally-ws__home" data-testid="home-copilot-panel">
+    <div className="ally-v2 ally-gb ally-ws__home" data-testid="home-copilot-panel">
       {header}
       <Segmented<"copilot" | "history">
         label={WS.home.tabs}

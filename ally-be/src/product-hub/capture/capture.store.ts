@@ -2,7 +2,11 @@ import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { CAPTURE_LIMITS } from './capture.constants';
 import type { CaptureSource, IdeaState } from './capture.constants';
-import type { TypeOption } from './capture.rules';
+import {
+  deleteBlocker,
+  type DeleteBlocker,
+  type TypeOption,
+} from './capture.rules';
 import { recordHubEvent } from '../front-door/hub-events';
 
 export interface IdeaRow {
@@ -50,7 +54,10 @@ export type IdeaPatch = Partial<
   >
 >;
 
-/** Every read and write capture makes. Writes go only to `product_hub_ideas` and `_idea_links`. */
+/**
+ * Every read and write capture makes. Writes go only to `product_hub_ideas` and `_idea_links`,
+ * except chunk 10i's delete, which removes an idea's own Hub rows with it.
+ */
 export interface CaptureStorePort {
   currentTypes(): Promise<TypeOption[]>;
   /** The idea's Opportunity code, when it is one (the idea page's closing card links to it). */
@@ -81,7 +88,23 @@ export interface CaptureStorePort {
     createdBy: number;
   }): Promise<void>;
   removeLink(ideaId: string, linkedId: string): Promise<void>;
+  /** Chunk 10i: whether the idea has an Opportunity row or an old Roadmap import row. */
+  deleteFacts(ideaId: string): Promise<DeleteFacts>;
+  /**
+   * Chunk 10i: deletes the idea and every Hub row hanging off it in one transaction, after
+   * re-checking `deleteBlocker` on the locked row. Never touches an old Roadmap table.
+   */
+  deleteIdea(ideaId: string, userId: number): Promise<DeleteOutcome>;
 }
+
+export interface DeleteFacts {
+  opportunity: boolean;
+  imported: boolean;
+}
+
+export type DeleteOutcome =
+  | { deleted: true; title: string }
+  | { deleted: false; reason: DeleteBlocker | 'not_found' };
 
 export const CAPTURE_STORE = Symbol('CAPTURE_STORE');
 
@@ -265,4 +288,69 @@ export class CaptureStore implements CaptureStorePort {
       [ideaId, linkedId],
     );
   }
+
+  async deleteFacts(ideaId: string): Promise<DeleteFacts> {
+    return factsOf(this.dataSource, ideaId);
+  }
+
+  /**
+   * Every Hub row that hangs off an idea goes with it through the FKs' ON DELETE CASCADE
+   * (`DELETE_CASCADE_TABLES`; capture-delete.spec.ts reads the migrations to keep that list
+   * true). The one FK that doesn't cascade is evidence on ANOTHER idea that points here
+   * (`linkedIdeaId`, ON DELETE SET NULL): a row whose only content is that pointer would break
+   * its CHECK once nulled, so it is deleted first; one with a quote or source keeps them.
+   */
+  async deleteIdea(ideaId: string, userId: number): Promise<DeleteOutcome> {
+    return this.dataSource.transaction(async (m) => {
+      const [idea] = await m.query(
+        `SELECT "id", "title", "state", "ownerUserId", "oldRoadmapCode"
+           FROM "product_hub_ideas" WHERE "id" = $1 AND "archivedAt" IS NULL FOR UPDATE`,
+        [ideaId],
+      );
+      if (!idea) return { deleted: false, reason: 'not_found' } as const;
+      const blocker = deleteBlocker(idea, await factsOf(m, ideaId), userId);
+      if (blocker) return { deleted: false, reason: blocker } as const;
+      await m.query(
+        `DELETE FROM "product_hub_criterion_evidence"
+          WHERE "linkedIdeaId" = $1 AND "ideaId" <> $1
+            AND "quote" IS NULL AND "sourceRef" IS NULL`,
+        [ideaId],
+      );
+      await m.query(`DELETE FROM "product_hub_ideas" WHERE "id" = $1`, [
+        ideaId,
+      ]);
+      return { deleted: true, title: idea.title as string } as const;
+    });
+  }
+}
+
+/** Chunk 10i: every table whose rows go with a deleted idea, by FK cascade from it or its rows. */
+export const DELETE_CASCADE_TABLES = [
+  'product_hub_idea_links',
+  'product_hub_idea_pieces',
+  'product_hub_criterion_evidence',
+  'product_hub_piece_events',
+  'product_hub_interview_runs',
+  'product_hub_interview_questions',
+  'product_hub_question_moves',
+  'product_hub_notifications',
+  'product_hub_strategy_conflicts',
+  'product_hub_bet_decisions',
+  'product_hub_events',
+  'product_hub_composer_turns',
+] as const;
+
+async function factsOf(
+  q: { query(sql: string, params?: unknown[]): Promise<unknown> },
+  ideaId: string,
+): Promise<DeleteFacts> {
+  const rows = (await q.query(
+    `SELECT EXISTS (SELECT 1 FROM "product_hub_opportunities" WHERE "ideaId" = $1) AS "opportunity",
+            EXISTS (SELECT 1 FROM "product_hub_old_roadmap_imports" WHERE "ideaId" = $1) AS "imported"`,
+    [ideaId],
+  )) as { opportunity: boolean; imported: boolean }[];
+  return {
+    opportunity: Boolean(rows[0]?.opportunity),
+    imported: Boolean(rows[0]?.imported),
+  };
 }

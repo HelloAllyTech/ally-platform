@@ -49,6 +49,11 @@ export enum AgentBuilderField {
   // Settings field: the wizard fires this FIRST and uses the answer to fan the
   // language-scoped fields out one call per language.
   SPOKEN_LANGUAGES = 'spoken_languages',
+  // Roleplay Pilot phase 2, the Assessment Designer: the scored behaviour rows (from the approved
+  // plan's pass criteria and moments, matched to the competency's behaviour library, missing ones
+  // created) and the library events that fit the plan. Not a text field: the answer is ids the
+  // wizard puts in the behaviour table and the event map.
+  ASSESSMENT = 'assessment',
 }
 
 /**

@@ -187,6 +187,10 @@ export interface RoleplayInterviewGeneration {
   /** The plan's moments, which the role instruction always lists. */
   moments?: string[];
   temptations?: string[];
+  /** The plan's pass criteria: the Assessment Designer scores them as behaviours. */
+  passCriteria?: { helpful: string[]; unhelpful: string[] };
+  /** The plan's moments, structured: each behaviour is tied to one. */
+  learningMoments?: RoleplayInterviewMoment[];
 }
 
 // ── Question cards: Course Copilot's shape, so the web renders one QuestionCard ──

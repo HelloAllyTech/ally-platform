@@ -11,8 +11,11 @@ import { iconOf, matches } from "../Onboarding/flow/startList";
 
 import type { LandingTab, LandingTile } from "../Onboarding/flow/staticTiles";
 
-/** How many templates a tab shows at first, and how many more each "Show more" adds. */
+/** How many templates a tab shows at first. */
+export const INITIAL = 50;
+/** The two "Show more" steps: a few more, or a lot more. */
 export const PAGE = 10;
+export const PAGE_LARGE = 50;
 
 type TabId = "all" | LandingTab;
 export type SortId = "popular" | "newest" | "oldest" | "az";
@@ -66,19 +69,21 @@ const UseLabel: React.FC<{ icon: "arrow" | "plus"; children: React.ReactNode }> 
 );
 
 /**
- * The landing page's templates: search, a tab per use case, a sort, and ten cards at a time. Start
+ * The landing page's templates: search, a tab per use case, a sort, and fifty cards at first, with more on request. Start
  * from scratch leads every tab, whatever the search or sort, and looks a little different from the
  * templates so it reads as the other way in.
  */
 export const TemplateGallery: React.FC<{
   tiles: readonly LandingTile[];
   onChoose: (id: string) => void;
-}> = ({ tiles, onChoose }) => {
+  /** How many cards show before any "Show more"; the page uses INITIAL. */
+  initialCount?: number;
+}> = ({ tiles, onChoose, initialCount = INITIAL }) => {
   const C = LANDING.gallery;
   const [tab, setTab] = useState<TabId>("all");
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<SortId>("popular");
-  const [shown, setShown] = useState(PAGE);
+  const [shown, setShown] = useState(initialCount);
 
   const found = useMemo(() => tiles.filter(t => matches(t, query)), [tiles, query]);
   const counts = useMemo(() => {
@@ -105,7 +110,7 @@ export const TemplateGallery: React.FC<{
 
   const openTab = (next: TabId) => {
     setTab(next);
-    setShown(PAGE);
+    setShown(initialCount);
   };
   const onTabKeys = (event: React.KeyboardEvent) => {
     const step =
@@ -141,7 +146,7 @@ export const TemplateGallery: React.FC<{
           data-testid="flow-search"
           onChange={e => {
             setQuery(e.target.value);
-            setShown(PAGE);
+            setShown(initialCount);
           }}
         />
         <div className="ally-landing__sort" data-testid="landing-sort">
@@ -157,7 +162,7 @@ export const TemplateGallery: React.FC<{
             onChange={({ selectedItem }: { selectedItem: SortChoice | null }) => {
               if (!selectedItem) return;
               setSort(selectedItem.value);
-              setShown(PAGE);
+              setShown(initialCount);
             }}
           />
         </div>
@@ -224,16 +229,42 @@ export const TemplateGallery: React.FC<{
           </p>
         )}
         {left > 0 && (
-          <Button
-            variant={ButtonVariant.SECONDARY}
-            size="sm"
-            type="button"
-            className="ally-landing__more"
-            data-testid="flow-more"
-            onClick={() => setShown(shown + PAGE)}
-          >
-            {C.more.replace("{n}", String(Math.min(PAGE, left)))}
-          </Button>
+          <div className="ally-landing__more" data-testid="flow-more-bar">
+            <p className="ally-landing__shown" data-testid="flow-shown">
+              {C.shown
+                .replace("{shown}", String(visible.length))
+                .replace("{total}", String(inTab.length))}
+            </p>
+            <div className="ally-landing__more-buttons">
+              <button
+                type="button"
+                className="ally-landing__more-btn"
+                data-testid="flow-more"
+                onClick={() => setShown(shown + PAGE)}
+              >
+                <svg
+                  viewBox="0 0 12 12"
+                  width="12"
+                  height="12"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <path d="M6 1.5v9M1.5 6h9" stroke="currentColor" strokeWidth="1.5" fill="none" />
+                </svg>
+                {C.more.replace("{n}", String(Math.min(PAGE, left)))}
+              </button>
+              {left > PAGE && (
+                <button
+                  type="button"
+                  className="ally-landing__more-btn ally-landing__more-btn--quiet"
+                  data-testid="flow-more-large"
+                  onClick={() => setShown(shown + PAGE_LARGE)}
+                >
+                  {C.more.replace("{n}", String(Math.min(PAGE_LARGE, left)))}
+                </button>
+              )}
+            </div>
+          </div>
         )}
       </div>
     </div>

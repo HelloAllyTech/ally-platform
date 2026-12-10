@@ -12,6 +12,12 @@ export const MOVE_KINDS = [
   'not_sure',
   'skipped',
   'withdrawn',
+  /**
+   * Chunk 10m: the idea's owner took a check asked enough back to answer it themselves ("Answer
+   * it myself"). Recorded on its last card; `note` holds the check's key. Asks before it don't
+   * count, so the interview asks it again. Migration 1995020000000 adds it to the CHECK.
+   */
+  'take_back',
 ] as const;
 export type MoveKind = (typeof MOVE_KINDS)[number];
 

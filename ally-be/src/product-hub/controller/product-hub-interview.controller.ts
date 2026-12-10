@@ -20,6 +20,7 @@ import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-togg
 import {
   ProductHubAnswerDto,
   ProductHubNotSureDto,
+  ProductHubTakeBackDto,
 } from '../dto/product-hub-interview.dto';
 import { InterviewService } from '../interview/interview.service';
 
@@ -107,5 +108,25 @@ export class ProductHubInterviewController {
     @Req() req: AuthedRequest,
   ) {
     return this.interviews.skip(req.user.id, id, questionId);
+  }
+
+  @Post('questions/:questionId/take-back')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      'Answer it myself: take back a check asked twice that still waits, so the interview asks it again',
+  })
+  takeBack(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('questionId', ParseUUIDPipe) questionId: string,
+    @Body() dto: ProductHubTakeBackDto,
+    @Req() req: AuthedRequest,
+  ) {
+    return this.interviews.takeBack(
+      req.user.id,
+      id,
+      questionId,
+      dto.criterionKey,
+    );
   }
 }
