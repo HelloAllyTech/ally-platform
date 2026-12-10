@@ -236,6 +236,24 @@ export const practicePausedLine = (
   );
 
 // COPY: needs approval
+/**
+ * Good Bots phase 5: the output screen stopped the character's next line. Out of the role, with no
+ * feedback; the person chooses Try again or Continue.
+ */
+export const practiceScreenedLine = (
+  language: ReplyLanguage,
+  name: string,
+): string =>
+  pick(
+    {
+      en: `Let's stop the scene here. I'm not playing ${name} any more: I couldn't write a suitable next line for them. You can try the scene again, or carry on.`,
+      hi: `चलिए दृश्य यहीं रोकते हैं। अब मैं ${name} की भूमिका नहीं निभा रहा: मैं उनकी अगली बात ठीक से नहीं लिख पाया। आप दृश्य फिर से कर सकते हैं, या आगे बढ़ सकते हैं।`,
+      'hi-latn': `Chaliye scene yahin rokte hain. Ab main ${name} ka role nahi nibha raha: main unki agli line theek se nahi likh paaya. Aap scene phir se kar sakte hain, ya aage badh sakte hain.`,
+    },
+    language,
+  );
+
+// COPY: needs approval
 /** The feedback, in its fixed shape. */
 export const practiceFeedbackText = (
   language: ReplyLanguage,

@@ -489,6 +489,9 @@ export enum LlmTask {
   // Good Bots phase 5: a guided session's practice step (the character's lines, a hint, the
   // feedback). Every row carries metadata.chatbotId.
   PRACTICE_STEP = 'practice_step',
+  // Good Bots phase 5: the output screen, one check of an AI-written reply (or a practice line)
+  // against the harm list before it is sent. Every row carries metadata.chatbotId and the kind.
+  OUTPUT_SCREEN = 'output_screen',
 
   // The Ally guide (src/guide): the learner-facing course companion. One label
   // per role; every row carries metadata.guideThreadId and guideTurnId, and

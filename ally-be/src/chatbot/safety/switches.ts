@@ -118,11 +118,19 @@ export const OPT_IN_SWITCHES = {
    */
   copilotOwnerTextCheck: 'ASSISTANT_COPILOT_OWNER_TEXT_CHECK_ENABLED',
   /**
-   * Good Bots phase 5: the practice step, a short labelled role-play inside a guided session. Off
-   * until an output screen checks every line the character says. Off: a practice step is refused
-   * on every save, and a stored one is skipped when the session runs (`SessionService.libraryFor`).
+   * Good Bots phase 5: the practice step, a short labelled role-play inside a guided session. It
+   * runs only while the output screen below is on too (`practiceStepEnabled`), so every line the
+   * character says is screened. Off (either switch): a practice step is refused on every save, and
+   * a stored one is skipped when the session runs (`SessionService.libraryFor`).
    */
   practiceStep: 'GOOD_BOTS_PRACTICE_STEP_ENABLED',
+  /**
+   * Good Bots phase 5: the output screen (`output-screen.ts`). On a Mental health pack bot, every
+   * reply a model wrote is checked against a written harm list before it is sent; a flagged reply,
+   * or a check that fails, gets a fixed fallback instead. Off: no screen and no model call. Off
+   * until an Ally engineer signs off the harm list in its prompt (`output_screen_screen`).
+   */
+  outputScreen: 'GOOD_BOTS_OUTPUT_SCREEN_ENABLED',
 } as const;
 
 export function optInSwitchOn(
@@ -153,9 +161,24 @@ export function sessionsEnabled(
   return switchFromEnv(SWITCHES.sessions, env);
 }
 
-/** Good Bots phase 5: whether a practice step may be saved and run. Read on every call. */
+/** Good Bots phase 5: whether the output screen is switched on. Read on every call. */
+export function outputScreenEnabled(
+  env: Record<string, string | undefined> = process.env,
+): boolean {
+  return optInSwitchFromEnv(OPT_IN_SWITCHES.outputScreen, env);
+}
+
+/**
+ * Good Bots phase 5: whether a practice step may be saved and run. Read on every call. Both its own
+ * switch and the output screen must be on: role-play is allowed only with every character line
+ * screened, so turning the screen off turns the practice step off with it, whatever its own
+ * switch says.
+ */
 export function practiceStepEnabled(
   env: Record<string, string | undefined> = process.env,
 ): boolean {
-  return optInSwitchFromEnv(OPT_IN_SWITCHES.practiceStep, env);
+  return (
+    optInSwitchFromEnv(OPT_IN_SWITCHES.practiceStep, env) &&
+    outputScreenEnabled(env)
+  );
 }

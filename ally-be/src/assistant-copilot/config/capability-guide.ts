@@ -358,7 +358,8 @@ export interface TopicGuide {
 
 /**
  * The step kinds the copilot offers. Not practice: that lever is planned (it waits for the output
- * screen), and a practice step is refused on save while `GOOD_BOTS_PRACTICE_STEP_ENABLED` is off.
+ * screen to be switched on), and a practice step is refused on save unless both
+ * `GOOD_BOTS_PRACTICE_STEP_ENABLED` and `GOOD_BOTS_OUTPUT_SCREEN_ENABLED` are on.
  */
 const OFFERED_STEP_KINDS = SESSION_STEP_KINDS.filter(
   (kind) => kind !== 'practice',

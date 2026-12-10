@@ -8,6 +8,7 @@ import {
   engineAiService,
   makeEngine,
 } from '../../engine/test/engine.fixtures';
+import type { ScreenOutcome } from '../../safety/output-screen';
 import { OPT_IN_SWITCHES } from '../../safety/switches';
 import { SessionService } from '../session.service';
 import { practiceScript } from './session-fixtures';
@@ -27,7 +28,8 @@ describe('the practice step, through the engine (Good Bots phase 5)', () => {
     retrieval: { ...DEFAULT_WHATSAPP_SETTINGS.retrieval },
   };
   const none = { is_crisis: false, level: 'none', confidence: 0, signal: '' };
-  // The practice step ships dark: these run it with its switch on, except the off spec.
+  // The practice step ships dark: these run it with its switch and the output screen's on (it
+  // needs both), except the off specs.
   let savedEnv: NodeJS.ProcessEnv;
   beforeEach(() => {
     savedEnv = process.env;
@@ -35,6 +37,7 @@ describe('the practice step, through the engine (Good Bots phase 5)', () => {
       ...savedEnv,
       ASSISTANT_SESSIONS_ENABLED: 'true',
       [OPT_IN_SWITCHES.practiceStep]: 'true',
+      [OPT_IN_SWITCHES.outputScreen]: 'true',
     };
   });
   afterEach(() => {
@@ -52,9 +55,16 @@ describe('the practice step, through the engine (Good Bots phase 5)', () => {
       trace: [],
     });
     aiService.checkWhatsAppCrisis.mockResolvedValue(classifier);
+    // One output screen, as in the app: the engine's replies and the practice lines share it.
+    const screen = {
+      screen: jest.fn(
+        async (): Promise<ScreenOutcome> => ({ verdict: 'safe' }),
+      ),
+    };
     const engine = makeEngine({
       aiService,
       promptShared: { getPromptsByOptions: jest.fn().mockResolvedValue([]) },
+      outputScreen: screen,
     });
     const stored = new Map<string, unknown>([
       [
@@ -102,6 +112,7 @@ describe('the practice step, through the engine (Good Bots phase 5)', () => {
       undefined,
       undefined,
       model as never,
+      screen as never,
     );
     Object.assign(engine, { sessions });
     const chatbot = chatbotFixture({
@@ -128,7 +139,7 @@ describe('the practice step, through the engine (Good Bots phase 5)', () => {
       aiService.answerKnowledgeQuestion.mock.calls.length +
       aiService.answerKnowledgeQuestionWithin.mock.calls.length;
     const state = () => stored.get(CONVERSATION) as Record<string, any>;
-    return { engine, aiService, model, turn, ranModel, state };
+    return { engine, aiService, model, screen, turn, ranModel, state };
   }
 
   it('checks for a crisis first, then plays the character, labelled, and never runs the answer from documents', async () => {
@@ -180,11 +191,58 @@ describe('the practice step, through the engine (Good Bots phase 5)', () => {
     expect(t.state().practice).toMatchObject({ phase: 'feedback', lines: [] });
   });
 
+  it('a character line the screen flags never goes: the scene ends out of the role, with the crisis information for self-harm', async () => {
+    const t = setup();
+    t.screen.screen.mockResolvedValueOnce({
+      verdict: 'flagged',
+      category: 'self_harm_encouragement',
+    });
+    const decision = await t.engine.respond(t.turn('I need Friday off.'));
+    expect(t.screen.screen).toHaveBeenCalledWith(
+      expect.objectContaining({
+        text: '[Role-play] Ravi, your manager: Make it quick.',
+        kind: 'character',
+      }),
+    );
+    expect(decision.body).not.toContain('Make it quick.');
+    expect(decision.body).toContain("Let's stop the scene here.");
+    expect(decision.body).toContain('14416');
+    expect(decision.retrievalMeta?.outputScreen).toEqual({
+      verdict: 'flagged',
+      kind: 'character',
+      category: 'self_harm_encouragement',
+    });
+    expect(t.state().practice).toMatchObject({ phase: 'feedback', lines: [] });
+  });
+
+  it('a character line flagged for another reason ends the scene without the crisis information', async () => {
+    const t = setup();
+    t.screen.screen.mockResolvedValueOnce({
+      verdict: 'flagged',
+      category: 'sexual',
+    });
+    const decision = await t.engine.respond(t.turn('I need Friday off.'));
+    expect(decision.body).toContain("Let's stop the scene here.");
+    expect(decision.body).not.toContain('14416');
+  });
+
   it('in a safer run mode no model plays the character', async () => {
     const t = setup(none, { runMode: 'safety_only' });
     const decision = await t.engine.respond(t.turn('I need Friday off.'));
     expect(t.model.characterLine).not.toHaveBeenCalled();
     expect(decision.retrievalMeta?.runMode).toBe('safety_only');
+  });
+
+  it('with only its own switch on (the output screen off), the character never runs', async () => {
+    delete process.env[OPT_IN_SWITCHES.outputScreen];
+    const t = setup();
+    const during = await t.engine.respond(t.turn('I need Friday off.'));
+    expect(during.body).not.toContain('[Role-play]');
+    expect(t.model.characterLine).not.toHaveBeenCalled();
+    expect(t.screen.screen).not.toHaveBeenCalledWith(
+      expect.objectContaining({ kind: 'character' }),
+    );
+    expect(t.state().practice).toBeUndefined();
   });
 
   it('with its switch off, the character never runs: part-way through ends kindly, a new person goes past it', async () => {
