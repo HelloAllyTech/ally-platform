@@ -431,12 +431,24 @@ export const NOT_FROM_A_BOT: ReadonlySet<LeverKey> = new Set<LeverKey>([
   'always_read',
 ]);
 
-const isEmpty = (v: unknown) =>
+/** Nothing set: no value, blank text, an empty list, or a set of parts none of which is set. */
+const isEmpty = (v: unknown): boolean =>
   v === null ||
   v === undefined ||
   (typeof v === 'string' && !v.trim()) ||
   (Array.isArray(v) && v.length === 0) ||
-  (isRecord(v) && Object.keys(v).length === 0);
+  (isRecord(v) && Object.values(v).every(isEmpty));
+
+/**
+ * Levers whose default is a choice an author makes, not what a bot does before it is set: for
+ * these a stored value equal to the default is the author's and is kept. Feedback's default (asks
+ * after neither) turns off the chat page's thumbs, which ask while it is unset; "When it doesn't
+ * know" unset replies with its own words, while its default offers a person.
+ */
+const DEFAULT_IS_A_CHOICE: ReadonlySet<LeverKey> = new Set<LeverKey>([
+  'feedback_from_people',
+  'when_it_doesnt_know',
+]);
 
 const same = (a: unknown, b: unknown): boolean =>
   JSON.stringify(a) === JSON.stringify(b);
@@ -455,6 +467,7 @@ export function alreadySet(current: unknown, next: unknown): boolean {
 /** Whether a bot's value is still its starting one: empty, or the lever's default value. */
 export function untouched(key: LeverKey, current: unknown): boolean {
   if (isEmpty(current)) return true;
+  if (DEFAULT_IS_A_CHOICE.has(key)) return false;
   const entry = leverEntry(key);
   if (!entry || !isLever(entry) || !('value' in entry.default)) return false;
   return alreadySet(current, entry.default.value);

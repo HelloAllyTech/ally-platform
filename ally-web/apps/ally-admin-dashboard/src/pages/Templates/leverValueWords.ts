@@ -23,6 +23,10 @@ export const leverValueWords = (key: string, value: unknown): string | null => {
     ].filter((p): p is string => Boolean(p));
     return parts.length ? parts.join("; ") : null;
   }
+  if (key === "age_check" && isRecord(value) && typeof value.on === "boolean") {
+    if (!value.on) return V.ageOff;
+    return typeof value.minimumAge === "number" ? fillIn(V.ageOn, { n: value.minimumAge }) : null;
+  }
   if (key === "what_it_keeps" && isRecord(value)) {
     const parts: string[] = [];
     if (typeof value.remembersPeople === "boolean") {

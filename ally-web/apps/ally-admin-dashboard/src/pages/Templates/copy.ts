@@ -75,6 +75,8 @@ export const TEMPLATE_COPY = {
         forgets: "Doesn’t remember people between chats",
         keepDays: "Keeps chats for {n} days",
         never: "Never remembers: {items}",
+        ageOn: "On, for {n} and over",
+        ageOff: "Off",
       },
     },
   },

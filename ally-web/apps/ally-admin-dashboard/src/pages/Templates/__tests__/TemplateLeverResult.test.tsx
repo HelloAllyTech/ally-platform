@@ -167,11 +167,14 @@ describe("leverValueWords", () => {
     expect(leverValueWords("start_notice", "  An AI answers here.  ")).toBe(
       "“An AI answers here.”",
     );
+    expect(leverValueWords("age_check", { on: true, minimumAge: 18 })).toBe("On, for 18 and over");
+    expect(leverValueWords("age_check", { on: false })).toBe("Off");
   });
 
   it("gives nothing for a value it can't read", () => {
     expect(leverValueWords("how_much_it_reads", "custom")).toBeNull();
     expect(leverValueWords("who_can_chat", {})).toBeNull();
     expect(leverValueWords("what_it_keeps", 3)).toBeNull();
+    expect(leverValueWords("age_check", { on: true })).toBeNull();
   });
 });
