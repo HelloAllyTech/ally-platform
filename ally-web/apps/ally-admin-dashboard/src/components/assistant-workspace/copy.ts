@@ -14,6 +14,28 @@ const n = (count: number, one: string, many: string) => (count === 1 ? one : man
 export const WS = {
   // COPY: needs approval
   region: "Good bot workspace",
+  // Good Bots phase 3: the progress strip across the top. COPY: needs approval
+  progress: {
+    label: "Progress",
+    steps: {
+      purpose: "Purpose",
+      people: "People",
+      knowledge: "Knowledge",
+      answers: "Answers",
+      safety: "Safety",
+      sessions: "Sessions",
+      testing: "Testing",
+      goLive: "Go live",
+    },
+    state: {
+      done: "done",
+      next: "next",
+      blocks: "needed before going live",
+      todo: "not yet",
+      live: "live",
+    },
+    jump: (step: string) => `Go to ${step}`,
+  },
   panes: {
     // stories F1: "the form, the copilot and the test"
     form: "Form",

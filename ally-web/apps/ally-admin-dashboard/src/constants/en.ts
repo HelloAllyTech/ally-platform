@@ -6559,6 +6559,43 @@ export const en = {
       quotesLabel: "Excerpts, personal details removed",
       quoteGone: "This excerpt was deleted with its chat.",
     },
+    // Good Bots phase 3, the screen: what the copilot is doing while it works [FP-3136].
+    // COPY: needs approval
+    activity: {
+      thinking: "Thinking…",
+      testing: "Testing in the preview…",
+      changing: "Preparing a change…",
+      looking: "Looking over the bot…",
+      readingKnowledge: "Reading the knowledge…",
+      editingKnowledge: "Editing the knowledge…",
+      readingChats: "Reading this week’s conversations…",
+      readingHistory: "Reading the history…",
+      noting: "Noting your decision…",
+      explaining: "Finding an explanation…",
+      working: "Working…",
+    },
+    // Suggested replies under the copilot's latest message. COPY: needs approval
+    suggest: {
+      tryUpset: "Try it as someone upset",
+      shorter: "Make replies shorter",
+      warmer: "Make it sound warmer",
+      whatNext: "What should I do next?",
+      check: "Check my bot",
+    },
+    // Links and documents from the composer. COPY: needs approval
+    attach: {
+      file: "Add a document",
+      fileHelp:
+        "PDF, Word or EPUB, up to the usual size. It becomes knowledge this bot answers from.",
+      link: (host: string) => `Add ${host} to the knowledge`,
+      adding: "Adding…",
+      wrongType: "Only PDF, Word and EPUB documents can be added.",
+      tooLarge: "That document is too large to add.",
+      failed: "Couldn’t add that. Try again.",
+      drop: "Drop a document to add it to the knowledge",
+      added: (title: string) =>
+        `I added “${title}” to the knowledge. Tell me what it covers once it’s read, and what to do with it.`,
+    },
     // Good Bots phase 3: a common mistake, as a Heads-up card [FP-1301].
     // COPY: needs approval
     headsUp: {

@@ -2,7 +2,13 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 
 import { useDispatch } from "react-redux";
 
-import { Button, CarbonToggle, InlineNotification, SkeletonText } from "@ally-ui-mono/ui-shared";
+import {
+  Button,
+  CarbonToggle,
+  InlineLoading,
+  InlineNotification,
+  SkeletonText,
+} from "@ally-ui-mono/ui-shared";
 import {
   useAnswerAssistantCopilotConfirmationMutation,
   useGetAssistantCopilotBeforeAfterQuery,
@@ -39,9 +45,12 @@ import {
   AssistantCopilotThread,
 } from "@types";
 
+import { activityLabel, suggestedReplies } from "./activity";
 import { AssistantCopilotCheckCard, AssistantCopilotQuotes } from "./AssistantCopilotCheckCard";
 import { AssistantCopilotHeadsUpCard } from "./AssistantCopilotHeadsUpCard";
+import { firstLink, linkHost, useAddKnowledge } from "./useAddKnowledge";
 import { WhyLink } from "./WhyLink";
+import { KNOWLEDGE_FILE_ACCEPT } from "../knowledge-book/upload";
 
 /** Good Bots phase 3: Learn mode is the builder's own choice, kept on this device. */
 const LEARN_MODE_KEY = "ally.goodBots.learnMode";
@@ -453,6 +462,7 @@ const AssistantCopilotThreadView: React.FC<
     (text: string) => void stream.send(text, { context, learn }),
     [stream, context, learn],
   );
+  const knowledge = useAddKnowledge(chatbotId);
 
   // A handed-over request goes out once, when nothing else is streaming. A read-only member never
   // gets one (the knowledge book offers the actions only to those who can build).
@@ -745,7 +755,7 @@ const AssistantCopilotThreadView: React.FC<
         aria-live="off"
       >
         {messages.length === 0 && <p className="text-typography-600">{S.empty}</p>}
-        {messages.map(message => (
+        {messages.map((message, index) => (
           <div key={message.id} className="flex flex-col gap-1">
             {message.role === "user" && (
               <p className="text-xs text-typography-600">{message.author ?? S.you}</p>
@@ -754,7 +764,13 @@ const AssistantCopilotThreadView: React.FC<
               <p className="text-sm italic text-typography-600">{S.deleted}</p>
             ) : (
               <ChatMessage
-                message={message}
+                message={
+                  // Suggested replies under the latest message only, and never for a read-only member.
+                  index === messages.length - 1 && !readOnly
+                    ? { ...message, suggestedActions: suggestedReplies(message) }
+                    : message
+                }
+                onSendSuggestion={send}
                 onAnswerQuestion={answer}
                 onRetry={() => void stream.retry()}
                 disabled={busy || readOnly}
@@ -773,12 +789,44 @@ const AssistantCopilotThreadView: React.FC<
       {readOnly ? (
         <p className="text-sm text-typography-600">{S.readOnly}</p>
       ) : (
-        <ChatComposer
-          onSend={send}
-          onStop={stream.stop}
-          isStreaming={isStreaming}
-          placeholder={S.placeholder}
-        />
+        <>
+          {isStreaming && (
+            <div className="px-1 text-sm text-typography-600" data-testid="copilot-status">
+              <InlineLoading description={activityLabel(stream.activity)} />
+            </div>
+          )}
+          {knowledge.error && (
+            <InlineNotification
+              kind="error"
+              lowContrast
+              title={knowledge.error}
+              onCloseButtonClick={knowledge.clearError}
+            />
+          )}
+          <ChatComposer
+            onSend={send}
+            onStop={stream.stop}
+            isStreaming={isStreaming}
+            placeholder={S.placeholder}
+            attach={{
+              linkIn: draft => {
+                const url = firstLink(draft);
+                return url ? { url, label: S.attach.link(linkHost(url)) } : null;
+              },
+              onLink: url =>
+                void knowledge.addLink(url).then(title => {
+                  if (title) send(S.attach.added(title));
+                }),
+              onFile: file =>
+                void knowledge.addFile(file).then(title => {
+                  if (title) send(S.attach.added(title));
+                }),
+              accept: KNOWLEDGE_FILE_ACCEPT,
+              busy: knowledge.busy,
+              strings: S.attach,
+            }}
+          />
+        </>
       )}
     </section>
   );

@@ -821,3 +821,36 @@
   gap: 4px;
   margin-top: 6px;
 }
+
+/* Good Bots phase 3: the progress strip across the top. */
+.ally-ws-strip {
+  border-bottom: 1px solid var(--ally-line);
+  background: var(--ally-surface);
+  padding: 0 16px;
+  overflow-x: auto;
+}
+.ally-ws-strip__list {
+  display: flex;
+  gap: 4px;
+  margin: 0;
+  padding: 4px 0;
+  list-style: none;
+}
+.ally-ws-strip__mark {
+  display: inline-block;
+  width: 1.25em;
+  margin-right: 4px;
+  text-align: center;
+}
+.ally-ws-strip__step--done .ally-ws-strip__mark,
+.ally-ws-strip__step--live .ally-ws-strip__mark {
+  color: var(--ally-good);
+}
+.ally-ws-strip__step--blocks .ally-ws-strip__mark {
+  color: var(--ally-danger);
+  font-weight: 600;
+}
+.ally-ws-strip [aria-current="step"] {
+  font-weight: 600;
+  box-shadow: inset 0 -2px 0 var(--ally-accent);
+}
