@@ -1,0 +1,85 @@
+# Chunk 10q: Answer first, ask least
+
+**The gap (2026-12-10):** in prod every card was an open question (31 cards over 5 ideas, 6.2 an
+idea, 0% with options, 0% confirm). OPP-0999 took 14 cards. Research settled 1–2 of its 15 checks;
+on the newest idea, four checks stayed open with eight research quotes each, because their rule
+needs a person's word and nothing let the owner give it with one tap.
+
+## What changed
+
+- **Settle first.** Every pass (fast ones too, `research_every_pass`, 4 steps) researches the checks
+  not yet researched. Findings carry a `confidence` (0–1; an ungrounded one is capped at 0.7). The
+  gateway's `hub_interview_context` gives each open check a **settle plan** decision, logged as
+  `[PRODUCT_HUB_INTERVIEW] settle plan …`:
+  - `settled` (met), `held` ("Not quite" with no newer answer),
+  - `confirm` when a finding is at least **0.55** or a linked twin was answered (the card states it,
+    the owner taps "Yes, that's right" or "Correct it"; the tap is the owner's answer),
+  - `ask` otherwise.
+  Research alone meets a `source`/`two_sources` check only at **0.8**; below it the judge's `met` is
+  held at `partly_met` (`settle held` log). Rules: `interview/answer-first.rules.ts`.
+- **Options on every card.** `hub_ask_question` refuses a card with no options and no
+  `noOptionsReason` (`needs_options`). 2–5 options in Builder's `ask_admin` shape (label,
+  description), exactly one `recommended` with its `reason` and source chips, `multi` where several
+  fit. Code fills two checks itself: who it affects (Ally's role and org-type names) and the bet
+  (the strategy's bets, decided first, plus "Outside the current bets").
+- **Ask once.** Linked checks, in code (`LINKED_CHECKS`): strategic fit ↔ names a bet, success signal
+  ↔ success measure, scope boundary ↔ non-goals. The later piece's twin comes as a confirm card from
+  the earlier answer; the rail shows the twin folded into its primary ("also Strategy fit").
+- **Rounds.** One run may leave up to 3 questions plus 3 confirm cards, one card per check. A later
+  run waits until the round is answered (`question_waiting`). An answer is kept at once; the next
+  pass starts when no card of the round waits. `POST …/interview/answers` sends a whole round.
+- **New read tools:** `hub_strategy_overview` (the old Roadmap copilot's strategy loaders, strategy
+  and product goals, goal impact of the idea's old Roadmap item) and `hub_ally_catalog` (role and
+  org-type names with counts; no people).
+- **Google models only.** Every Hub model call names `gemini-3-flash-preview`
+  (`src/product-hub/hub-models.ts`); the critic is `gemini-2.5-flash`, independent by model. The
+  completion-service rows (assess-item, understand-capture, composer-intent, composer-agent) lose
+  their tier, so nothing falls back to the OpenAI tier; composer-intent retries once on
+  `gemini-2.5-flash`. No temperature is sent. The registry rows say so.
+- **Admin.** Home asks the round inside the Hub's reply, one card at a time; the idea page shows it on
+  one screen with "Send N answers" and "Answer one at a time". "Researched before asking anything",
+  "Here's what I worked out" with "Not quite", the count line, and a Checks rail. "This was a
+  question" moved to the reply's Change menu; "Continue on the idea's page" is gone (the title is
+  the link). Details shows the measure.
+- **Measure per idea** (`metrics` on the interview view): questions asked, answered with one tap
+  (an option as proposed, or a confirm), share of cards with options, checks settled by research,
+  time answering (`answerVia`, `answerMs` on each card).
+
+## Migration
+
+`1995590000000-AddProductHubAnswerFirst`: five columns on `product_hub_interview_questions`
+(`multi`, `sources`, `noOptionsReason`, `answerVia`, `answerMs`), the table
+`product_hub_check_reopens`, and **drops** the partial unique index
+`uq_product_hub_interview_questions_one_asked` (a round holds several cards; code enforces one card
+per check). `down` withdraws all but the oldest waiting card per idea and recreates it.
+
+## Prompts (Skills Store: sync never updates existing prompts)
+
+Changed default texts, to publish by hand in the Skills Store:
+
+| Code | File |
+|---|---|
+| `product_hub_interview_questions` | `ally-be/src/prompts/product_hub/interview_questions.txt` |
+| `product_hub_strategy_fit_questions` | `ally-be/src/prompts/product_hub/strategy_fit_questions.txt` |
+| `product_hub_prd_questions` | `ally-be/src/prompts/product_hub/prd_questions.txt` |
+| `product_hub_interview_researcher` | `ally-be/src/prompts/product_hub/interview_researcher.txt` |
+| `product_hub_strategy_fit_researcher` | `ally-be/src/prompts/product_hub/strategy_fit_researcher.txt` |
+| `product_hub_prd_researcher` | `ally-be/src/prompts/product_hub/prd_researcher.txt` |
+
+"Prefer `open`" is gone; the question prompts require options (or a reason), read the settle plan,
+and ask a round. Until the live texts are published, code still refuses option-less cards, so an
+old live prompt gets `needs_options` refusals and retries (up to 8 tries a round).
+
+## Not done / follow-ups
+
+- No look-ahead grading of later pieces: a run's token is scoped to one piece, so linked twins are
+  confirmed from the earlier answer rather than graded ahead.
+- "It's a bug" in the Change menu: the front door's switch supports idea and question only.
+- `judgeModel` vs `llmModel`: the Hub reads neither; its models are fixed in code above.
+- Screenshots against the boards and a local end-to-end run were not done in this chunk.
+- Manual: proposal 0b472e73-92ec-47e9-bce5-eba81c6b9178
+
+## How to test
+
+`npx jest src/product-hub` (ally-be; `answer-first.spec.ts`, `interview.spec.ts` "chunk 10q"),
+`pytest tests/core/product_hub` (ally-ai), `vitest` `pages/ProductHub/__tests__/answerFirst.test.tsx`.
