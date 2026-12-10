@@ -125,11 +125,11 @@ export const homeBugCopy = {
   openBug: "Open the bug",
   isIdea: "It's an idea, not a bug",
   undo: "Undo",
-  keptAsNote: (title: string) => `Saved as a note in your ideas: ${title}.`,
+  keptAsNote: (title: string) => `Saved as an idea: ${title}.`,
   reportStays: (code: string | null) =>
     `The bug report${code ? ` ${code}` : ""} stays with Bug Hunter: a report can't be withdrawn yet.`,
   undone:
     "Your words are back in the box. The bug report stays with Bug Hunter: a report can't be withdrawn yet.",
   failed: "That didn't go through. Try again.",
-  openNote: "Open the note",
+  openNote: "Open the idea",
 };

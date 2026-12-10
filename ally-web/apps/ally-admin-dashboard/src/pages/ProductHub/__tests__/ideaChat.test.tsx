@@ -203,7 +203,7 @@ describe("the idea page's interview is one chat (chunk 10f)", () => {
     renderPage();
     expect(screen.getByTestId("idea-title").className).not.toMatch(/truncate/);
     // Hub-fixes 12-10: the header says where the note really is.
-    expect(screen.getByTestId("idea-meta").textContent).toBe("Note · Improvement · in interview");
+    expect(screen.getByTestId("idea-meta").textContent).toBe("Idea · Improvement · in interview");
     expect(screen.getByRole("button", { name: /Details/ }).getAttribute("aria-expanded")).toBe(
       "false",
     );
@@ -226,7 +226,7 @@ describe("the idea page's interview is one chat (chunk 10f)", () => {
   });
 });
 
-describe("every note opens as its chat, in every state (chunk 10f)", () => {
+describe("every idea opens as its chat, in every state (chunk 10f)", () => {
   it("not started (an old Roadmap import): the words, one Hub message, and a reply starts it", async () => {
     api.idea.current = {
       state: "not_started",
@@ -252,7 +252,7 @@ describe("every note opens as its chat, in every state (chunk 10f)", () => {
     expect(screen.queryByRole("button", { name: /Look into it/ })).toBeNull();
     expect(screen.queryByText(/Pick a type/)).toBeNull();
     expect(screen.getByTestId("idea-meta").textContent).toBe(
-      "Note · Feature · from the old Roadmap",
+      "Idea · Feature · from the old Roadmap",
     );
     const box = screen.getByLabelText("Your reply to the Hub's question") as HTMLTextAreaElement;
     expect(box.placeholder).toBe("Reply to start…");
@@ -331,7 +331,7 @@ describe("every note opens as its chat, in every state (chunk 10f)", () => {
     expect(screen.queryByLabelText("Your reply to the Hub's question")).toBeNull();
     const bar = screen.getByTestId("idea-closed-bar");
     expect(bar.textContent).toMatch(/Closed on 9 Dec\. The chat is read-only\./);
-    expect(screen.getByTestId("idea-meta").textContent).toBe("Note · Improvement · closed");
+    expect(screen.getByTestId("idea-meta").textContent).toBe("Idea · Improvement · closed");
     fireEvent.click(within(bar).getByRole("button", { name: "Reopen" }));
     await waitFor(() => expect(api.action).toHaveBeenCalledWith({ id: "i1", action: "reopen" }));
   });
@@ -356,7 +356,7 @@ describe("every note opens as its chat, in every state (chunk 10f)", () => {
     renderPage();
     expect(screen.getByTestId("product-hub-interview")).toBeTruthy();
     expect(screen.getByTestId("idea-meta").textContent).toBe(
-      "Note · Improvement · became OPP-0996",
+      "Idea · Improvement · became OPP-0996",
     );
     expect(screen.queryByLabelText("Your reply to the Hub's question")).toBeNull();
     expect(screen.getByTestId("idea-opportunity-bar").textContent).toBe(
@@ -433,7 +433,7 @@ describe("the last piece locks and the idea becomes an Opportunity", () => {
         "/product-hub/roadmap/OPP-0999",
       );
       expect(screen.getByTestId("idea-meta").textContent).toBe(
-        "Note · Improvement · became OPP-0999",
+        "Idea · Improvement · became OPP-0999",
       );
       expect(screen.getByTestId("idea-opportunity-bar").textContent).toMatch(
         /This is now OPP-0999/,

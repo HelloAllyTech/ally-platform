@@ -20,6 +20,7 @@ import { hubPath } from "../hubRoutes";
 import { BugDecisions } from "./BugDecisions";
 import { firstName, fixPlan, splitReport, statusStep, sureLevel } from "./bugModel";
 import { BugsList, severityChip, statusChip } from "./BugsList";
+import { shortDateTime } from "../copy";
 import { bugsCopy as c } from "./copy";
 import { useHubBugs } from "./useHubBugs";
 
@@ -66,15 +67,7 @@ export const BugsHome: React.FC = () => {
   );
 };
 
-const when = (iso: string | null | undefined) => {
-  if (!iso) return null;
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return null;
-  return `${d.toLocaleDateString("en-GB", { day: "numeric", month: "short" })} ${d.toLocaleTimeString(
-    "en-GB",
-    { hour: "2-digit", minute: "2-digit" },
-  )}`;
-};
+const when = shortDateTime;
 
 const Section: React.FC<{ title: string; children: React.ReactNode; testId?: string }> = ({
   title,

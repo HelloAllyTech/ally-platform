@@ -2,6 +2,8 @@ import { FeatureToggleKey, Permissions } from "@constants";
 import { type BugFinding, BugFindingStatus } from "@types";
 import { hasFeature, hasPermissions } from "@utils";
 
+import { shortDateTime } from "../copy";
+
 /**
  * The Hub's Bugs section (chunk 10l): pure rules, no React. The data and its labels are Bug
  * Hunter's (`pages/BugHunter/*`); this file only says who sees what and how a bug's page reads.
@@ -126,15 +128,8 @@ export const contextParts = (context: {
   if (context.os) parts.push(context.os);
   if (context.screen) parts.push(`page ${context.screen}`);
   if (context.clientTimestamp) {
-    const d = new Date(context.clientTimestamp);
-    if (!Number.isNaN(d.getTime())) {
-      parts.push(
-        `${d.toLocaleDateString("en-GB", { day: "numeric", month: "short" })} ${d.toLocaleTimeString(
-          "en-GB",
-          { hour: "2-digit", minute: "2-digit" },
-        )}`,
-      );
-    }
+    const at = shortDateTime(context.clientTimestamp);
+    if (at) parts.push(at);
   }
   return parts;
 };

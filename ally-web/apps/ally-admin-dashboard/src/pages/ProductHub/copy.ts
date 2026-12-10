@@ -316,12 +316,30 @@ export const roleLabel: Record<HubDecisionRole, string> = {
 export const personName = (p: { userId: number; name: string | null } | null | undefined) =>
   p ? p.name?.trim() || `Admin #${p.userId}` : "";
 
-/** "4 Dec" style, the canvas's date. */
-export const shortDate = (iso: string | null | undefined): string | null => {
+/**
+ * "4 Dec" style, the canvas's date. Every Hub date chip goes through here, so they all read the
+ * same day: the viewer's own time zone, never UTC (12-11: an idea read "10 Dec" and its
+ * Opportunity "11 Dec" for one moment just after midnight in India).
+ */
+export const shortDate = (iso: string | Date | null | undefined): string | null => {
   if (!iso) return null;
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return null;
   return d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+};
+
+/** "14:05", the viewer's own time zone, beside a `shortDate`. */
+export const shortTime = (iso: string | Date | null | undefined): string | null => {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  return d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+};
+
+/** "4 Dec 14:05": a date chip with its time. */
+export const shortDateTime = (iso: string | Date | null | undefined): string | null => {
+  const day = shortDate(iso);
+  return day ? `${day} ${shortTime(iso)}` : null;
 };
 
 /**
@@ -332,7 +350,7 @@ export const eventWhen = (iso: string | null | undefined, now = new Date()): str
   if (!iso) return null;
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return null;
-  const time = d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  const time = shortTime(d);
   if (d.toDateString() === now.toDateString()) return `Today ${time}`;
   const yesterday = new Date(now);
   yesterday.setDate(now.getDate() - 1);
@@ -705,22 +723,23 @@ export const homeCopy = {
 /** An idea's own page (chunk 04). */
 export const ideaCopy = {
   openOpportunity: (code: string) => `Open ${code} on the Roadmap`,
-  /** Chunk 10f: the header's one line under the title, e.g. "Note · Feature · roleplays". */
-  note: "Note",
+  /** Chunk 10f: the header's one line under the title, e.g. "Idea · Feature · roleplays". Ideas only
+   * since plan HP10; the key stays `note`. */
+  note: "Idea",
   metaClosed: "closed",
-  /** Hub-fixes 12-10: the header says where it really is, not only "Note". */
+  /** Hub-fixes 12-10: the header says where it really is, not only "Idea". */
   metaNotStarted: "not started",
   metaInInterview: "in interview",
   /** Hub-fixes 12-10: the owner closes or reopens it from the ⋯ beside Details. */
   close: {
-    menu: "Close note",
-    done: "Note closed. Anything waiting on it was withdrawn.",
-    failed: "Couldn't close this note.",
+    menu: "Close idea",
+    done: "Idea closed. Anything waiting on it was withdrawn.",
+    failed: "Couldn't close this idea.",
   },
   reopen: {
-    menu: "Reopen note",
-    done: "Note reopened.",
-    failed: "Couldn't reopen this note.",
+    menu: "Reopen idea",
+    done: "Idea reopened.",
+    failed: "Couldn't reopen this idea.",
   },
   metaBecame: (code: string) => `became ${code}`,
   metaOldRoadmap: "from the old Roadmap",
@@ -735,15 +754,15 @@ export const ideaCopy = {
   noSimilar: "No earlier ideas look similar.",
   notFound: "We couldn't find that idea.",
   loadFailed: "Couldn't load this idea.",
-  /** Chunk 10i: the owner deletes a note for good, from the ⋯ beside Details. */
+  /** Chunk 10i: the owner deletes an idea for good, from the ⋯ beside Details. */
   remove: {
-    menu: "Delete note",
-    title: "Delete this note?",
+    menu: "Delete idea",
+    title: "Delete this idea?",
     body: "Its chat, answers and pieces are removed for good. This can't be undone.",
     cancel: "Cancel",
     confirm: "Delete",
-    done: "Note deleted",
-    failed: "Couldn't delete this note.",
+    done: "Idea deleted",
+    failed: "Couldn't delete this idea.",
   },
   /** The idea page as one conversation (canvas: Ideas · interview open). */
   cardSoFar: "The card so far",
@@ -1050,11 +1069,8 @@ export const interviewCopy = {
   },
   sentIdea: (iso: string, now = new Date()) => {
     const d = new Date(iso);
-    const time = d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
-    const day =
-      d.toDateString() === now.toDateString()
-        ? "Today"
-        : d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+    const time = shortTime(d);
+    const day = d.toDateString() === now.toDateString() ? "Today" : shortDate(d);
     return `${day}, ${time} · you sent this idea`;
   },
   lookedUp: "Looked it up:",
@@ -1643,11 +1659,12 @@ export const listCopy = {
   field: "Roadmap list and search",
   placeholder: "Type to search",
   hint: "Typing searches titles in the list you pick.",
-  /** Chunk 10d: two kinds. Every chat is a note until it becomes an Opportunity. */
-  kinds: { notes: "Notes", opps: "Opportunities" } as Record<string, string>,
+  /** Chunk 10d: two kinds. Every chat is an idea until it becomes an Opportunity (plan HP10: ideas
+   * only). The `notes` key stays so saved list choices keep working. */
+  kinds: { notes: "Ideas", opps: "Opportunities" } as Record<string, string>,
   waitingDot: "Waiting on you",
-  note: "Note",
-  noteClosed: "Note · Closed",
+  note: "Idea",
+  noteClosed: "Idea · Closed",
   someone: "Someone",
   needsLeader: (code: string) => `${code} · Needs a leader`,
   ledByYou: (code: string) => `${code} · Led by you`,
@@ -1657,14 +1674,14 @@ export const listCopy = {
   raisedBy: (name: string | null) => `raised by ${name ?? "someone"}`,
   noKindMatch: "No list matches. Press Enter to search the current list.",
   empty: {
-    notes: "No notes yet. Every chat on Home starts as one.",
+    notes: "No ideas yet. Every chat on Home starts as one.",
     opps: "No Opportunities yet.",
   } as Record<string, string>,
   emptyFiltered: "Nothing matches these filters.",
   clearFilters: "Clear filters",
   filters: {
     button: "Filters",
-    title: { notes: "Filter notes", opps: "Filter opportunities" } as Record<string, string>,
+    title: { notes: "Filter ideas", opps: "Filter opportunities" } as Record<string, string>,
     also: "Also",
     on: (n: number) => `Filters, ${n} on`,
     clear: "Clear",

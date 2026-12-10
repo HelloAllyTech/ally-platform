@@ -803,7 +803,7 @@ describe("Hub Home", () => {
       expect(api.action.fn).not.toHaveBeenCalled();
     });
 
-    it("It's an idea, not a bug: keeps the words as a note, starts no interview, and says the report stays", async () => {
+    it("It's an idea, not a bug: keeps the words as an idea, starts no interview, and says the report stays", async () => {
       api.reply.current = bugReply;
       api.switchReading.fn.mockReturnValue(
         resolved({
@@ -823,7 +823,7 @@ describe("Hub Home", () => {
         ),
       );
       const note = await screen.findByTestId("hub-bug-note");
-      expect(note.textContent).toContain("Saved as a note in your ideas: Export with filters.");
+      expect(note.textContent).toContain("Saved as an idea: Export with filters.");
       expect(note.textContent).toContain("The bug report OPP-0311 stays with Bug Hunter");
       // The note is Not started: nobody is interviewed about it.
       expect(api.action.fn).not.toHaveBeenCalled();

@@ -16,6 +16,7 @@ import {
   type BetDecisionStatus,
 } from './interview.constants';
 import { EVIDENCE_PLAN_REF } from '../old-roadmap/old-roadmap.rules';
+import { hubDayLabel } from '../hub-day';
 
 /**
  * Pure rules of the Opportunity case interview (chunk 06). No I/O: the service and the gateway
@@ -72,10 +73,9 @@ export interface QuestionFacts {
  */
 export const YOUR_WORDS = 'Your words';
 export const yourWords = (at: Date | string | null | undefined): string => {
-  const d = at ? new Date(at) : null;
-  return d && !Number.isNaN(d.getTime())
-    ? `${YOUR_WORDS}, ${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })}`
-    : YOUR_WORDS;
+  // 12-11: the same day as the Opportunity's chips (India time), not UTC.
+  const day = at ? hubDayLabel(at) : '';
+  return day ? `${YOUR_WORDS}, ${day}` : YOUR_WORDS;
 };
 
 export function buildSources(input: {

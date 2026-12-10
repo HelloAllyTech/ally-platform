@@ -33,7 +33,7 @@ import { OpportunityMenu } from "../roadmap/OpportunityHubBorn";
  * conversation is the page. Chunk 10f: the conversation is one chat until the idea is an
  * Opportunity, with a composer fixed at the bottom that answers its waiting question.
  * Only its owner can open it; anyone else gets "We couldn't find that idea."
- * Chunk 10i: a ⋯ beside Details offers "Delete note" when ally-be says it can go (never an
+ * Chunk 10i: a ⋯ beside Details offers "Delete idea" when ally-be says it can go (never an
  * Opportunity or an old Roadmap import); it asks first, then goes back to Hub Home.
  */
 export const IdeaPage: React.FC = () => {
@@ -127,7 +127,7 @@ export const IdeaPage: React.FC = () => {
     interview.data?.checks?.total && interview.data.ideaState !== "opportunity"
       ? interview.data.checks
       : null;
-  // "Note · Feature · roleplays": every chat is a note until it is an Opportunity (chunk 10f).
+  // "Idea · Feature · roleplays": every chat is an idea until it is an Opportunity (chunk 10f, HP10).
   const meta = [
     c.note,
     idea.type?.name,
