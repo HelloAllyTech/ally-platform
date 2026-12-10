@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 
 import ts from "typescript";
@@ -40,9 +40,15 @@ const walk = (dir: string): string[] =>
     return [path];
   });
 
+/** A surface is a folder (everything under it) or one file. */
+const expand = (surface: string): string[] => {
+  const path = join(SRC, surface);
+  return statSync(path).isDirectory() ? walk(path) : [path];
+};
+
 export const countLiterals = (): Record<string, number> => {
   const out: Record<string, number> = {};
-  const files = GOOD_BOTS_SURFACES.flatMap(s => walk(join(SRC, s)));
+  const files = GOOD_BOTS_SURFACES.flatMap(expand);
   for (const file of files) {
     const rel = relative(SRC, file);
     if (TOKEN_FILES.includes(rel) || !/\.(css|tsx)$/.test(rel) || rel.endsWith(".test.tsx")) {
@@ -133,7 +139,7 @@ export const inspect = (rel: string, text: string): Used => {
 };
 
 const scopedTsx = (): { rel: string; used: Used }[] =>
-  GOOD_BOTS_SURFACES.flatMap(s => walk(join(SRC, s)))
+  GOOD_BOTS_SURFACES.flatMap(expand)
     .map(file => ({ rel: relative(SRC, file), file }))
     .filter(({ rel }) => rel.endsWith(".tsx") && !rel.endsWith(".test.tsx"))
     .map(({ rel, file }) => ({ rel, used: inspect(rel, readFileSync(file, "utf8")) }));
@@ -231,6 +237,6 @@ describe("Good Bots design-system guard", () => {
   });
 
   it("covers surfaces that exist", () => {
-    for (const s of GOOD_BOTS_SURFACES) expect(statSync(join(SRC, s)).isDirectory()).toBe(true);
+    for (const s of GOOD_BOTS_SURFACES) expect(existsSync(join(SRC, s)), s).toBe(true);
   });
 });

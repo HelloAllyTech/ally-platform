@@ -6,6 +6,7 @@
  * Tailwind.
  */
 
+:root,
 .ally-v2,
 .brand-surface {
   --ally-font-display: "Instrument Serif", Georgia, serif;
@@ -32,6 +33,7 @@
  * `.ally-v2` only: `.brand-surface` (visitor screens) keeps the Ally look, and because it matches
  * its own element it wins over this block when nested inside an admin preview.
  */
+:root,
 .ally-v2 {
   --ally-font-display: "IBM Plex Serif", serif;
   --ally-font-ui: "IBM Plex Serif", serif;
@@ -65,6 +67,8 @@
   --ally-on-danger: #ffffff;
   --ally-scrim: rgba(20, 20, 19, 0.3);
   --ally-radius-pill: 999px;
+}
+.ally-v2 {
   font-family: var(--ally-font-ui);
   color: var(--ally-ink);
   background: var(--ally-bg);
@@ -107,6 +111,8 @@
   --ally-good-bg: #e8eedd;
   --ally-warn: #8a3800;
   --ally-warn-bg: #fbebe0;
+  --ally-info: #4a4943;
+  --ally-info-bg: #f0eee6;
   --ally-danger: #b3261e;
   --ally-on-danger: #ffffff;
   --ally-scrim: rgba(20, 20, 19, 0.3);

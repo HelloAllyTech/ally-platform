@@ -10,6 +10,8 @@ export { HelpTip } from "./HelpTip";
 export { Input, Textarea } from "./Input";
 export { Chip } from "./Chip";
 export { Loading } from "./Loading";
+export { Notice } from "./Notice";
+export type { NoticeKind } from "./Notice";
 export { ImageSlot } from "./ImageSlot";
 export type { ImageSlotLabels } from "./ImageSlot";
 export { isTypingTarget, optionKey, useEnterToSubmit } from "./keys";

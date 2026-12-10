@@ -3,15 +3,24 @@
  * (`__tests__/designSystemGuard.test.ts`) and quoted by `docs/good-bots-design/design-system.md`.
  * A new Good Bots surface goes here the day it is created, so the guard covers it.
  *
- * Paths are relative to the admin app's `src/`. A trailing `/` means "everything under it".
+ * Paths are relative to the admin app's `src/`. A trailing `/` means "everything under it"; without
+ * one it is a single file (for a screen that shares its folder with Ally staff tooling).
  */
 export const GOOD_BOTS_SURFACES: readonly string[] = [
   "components/v2/",
+  "components/assistant-copilot/",
   "components/assistant-only/",
   "components/assistant-workspace/",
   "components/assistant-interview/",
   "components/knowledge-book/",
   "pages/AssistantHome/",
+  "pages/AssistantInvite/",
+  "pages/BuilderHome/",
+  "pages/Credits/MyCredits.tsx",
+  "pages/Inbox/",
+  "pages/Login/LandingStart.tsx",
+  "pages/Login/landing.css",
+  "pages/WhatsAppBot/list-page.css",
   "pages/AssistantsAdmin/designSystem/",
   "pages/Onboarding/",
   "botPage/",

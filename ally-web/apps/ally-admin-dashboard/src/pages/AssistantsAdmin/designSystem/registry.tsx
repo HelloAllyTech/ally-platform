@@ -12,6 +12,7 @@ import {
   Input,
   Kbd,
   Loading,
+  Notice,
   OptionList,
   Orb,
   PrimaryButton,
@@ -75,6 +76,12 @@ const TextareaSample: React.FC = () => (
   <Textarea placeholder="Longer text" aria-label="Sample text area" />
 );
 const HelpTipSample: React.FC = () => <HelpTip label="Opens on hover and on keyboard focus." />;
+const NoticeSample: React.FC = () => (
+  <div className="ds-stack">
+    <Notice kind="error" title="That didn't save. Try again." />
+    <Notice kind="warning" title="Two changes are waiting for you." onClose={() => undefined} />
+  </div>
+);
 const LoadingSample: React.FC = () => <Loading label="Writing…" />;
 const PrimaryButtonSample: React.FC = () => (
   <PrimaryButton enterHint="press Enter ↵">Continue</PrimaryButton>
@@ -322,6 +329,12 @@ const V2_COMPONENTS: ComponentEntry[] = [
     StatusSample,
   ),
   E("Skeleton", "Status & feedback", "Grey bar while loading.", SkeletonSample),
+  E(
+    "Notice",
+    "Status & feedback",
+    "A message that stays until dealt with: error, warning or info.",
+    NoticeSample,
+  ),
   E("Loading", "Status & feedback", "A spinner with its words, for a short wait.", LoadingSample),
   E(
     "HelpTip",
