@@ -1,0 +1,53 @@
+[dotenv@17.2.3] injecting env (115) from .env -- tip: ⚙️  enable debug logging with { debug: true }
+[dotenv@17.2.3] injecting env (0) from .env -- tip: 🔐 prevent committing .env to code: https://dotenvx.com/precommit
+Templates: 42 checked, 42 unchanged through the blueprint, 0 not.
+Install plans compared: 85.
+
+Per template: privacy, goal, tables, procedures, setup, checkups
+  ✓ helpline             code               per_person callback (support)      1 tables, 0 procedure,  4 setup,  7 checkups
+  ✓ services             code               per_person application             3 tables, 0 procedure,  4 setup,  7 checkups
+  ✓ supporters           code               per_person registration            5 tables, 0 procedure,  4 setup,  7 checkups
+  ✓ training             code               per_person —                       1 tables, 0 procedure,  3 setup,  6 checkups
+  ✓ languages            code               per_person callback (support)      1 tables, 0 procedure,  3 setup,  6 checkups
+  ✓ updates              code               per_person —                       1 tables, 0 procedure,  3 setup,  6 checkups
+  ✓ wellbeing_pulse      code               anonymous  —                       2 tables, 0 procedure,  4 setup,  8 checkups
+  ✓ mh_directory         code               per_person callback (support)      2 tables, 0 procedure,  4 setup,  7 checkups
+  ✓ support_groups       code               per_person registration (support)  2 tables, 0 procedure,  3 setup,  8 checkups
+  ✓ carers               code               per_person callback (support)      2 tables, 0 procedure,  3 setup,  7 checkups
+  ✓ waitlist             code               per_person booking (support)       1 tables, 0 procedure,  4 setup,  7 checkups
+  ✓ workshops            code               per_person registration            2 tables, 0 procedure,  3 setup,  8 checkups
+  ✓ partners             code               per_person enquiry_left            1 tables, 0 procedure,  4 setup,  7 checkups
+  ✓ ssi_small_steps      code               per_person callback (support)      2 tables, 0 procedure,  4 setup,  8 checkups
+  ✓ ssi_you_can_change   code               per_person —                       1 tables, 0 procedure,  4 setup,  8 checkups
+  ✓ ssi_be_kind          code               per_person callback (support)      2 tables, 0 procedure,  4 setup,  7 checkups
+  ✓ ssi_worried_child    code               per_person callback (support)      2 tables, 0 procedure,  4 setup,  8 checkups
+  ✓ ssi_session_prep     code               per_person callback (support)      1 tables, 0 procedure,  3 setup,  7 checkups
+  ✓ ssi_stress_can_help  code               per_person —                       1 tables, 0 procedure,  4 setup,  8 checkups
+  ✓ ssi_values           code               per_person —                       1 tables, 0 procedure,  4 setup,  8 checkups
+  ✓ ssi_reaching_out     code               per_person callback (support)      2 tables, 0 procedure,  4 setup,  8 checkups
+  ✓ clinic               code               per_person booking                 3 tables, 0 procedure,  3 setup,  7 checkups
+  ✓ salon                code               per_person booking                 3 tables, 0 procedure,  3 setup,  6 checkups
+  ✓ restaurant           code               per_person booking                 3 tables, 0 procedure,  3 setup,  6 checkups
+  ✓ real_estate          code               per_person booking                 3 tables, 0 procedure,  3 setup,  6 checkups
+  ✓ store                code               per_person —                       3 tables, 0 procedure,  3 setup,  7 checkups
+  ✓ coaching             code               per_person enquiry_left            3 tables, 0 procedure,  3 setup,  6 checkups
+  ✓ gym                  code               per_person booking                 3 tables, 0 procedure,  3 setup,  6 checkups
+  ✓ practice             code               per_person callback (support)      3 tables, 0 procedure,  4 setup,  7 checkups
+  ✓ finance_legal        code               per_person enquiry_left            2 tables, 0 procedure,  3 setup,  6 checkups
+  ✓ support              code               per_person —                       1 tables, 0 procedure,  3 setup,  5 checkups
+  ✓ handbook             code               per_person —                       0 tables, 0 procedure,  2 setup,  5 checkups
+  ✓ care_team            code               per_person —                       0 tables, 0 procedure,  4 setup,  8 checkups
+  ✓ ssi_small_steps      code (sessions on) anonymous  session_finished (support)  2 tables, 1 procedure,  4 setup, 11 checkups
+  ✓ ssi_you_can_change   code (sessions on) anonymous  session_finished (support)  1 tables, 1 procedure,  4 setup, 10 checkups
+  ✓ ssi_be_kind          code (sessions on) anonymous  session_finished (support)  2 tables, 1 procedure,  4 setup, 11 checkups
+  ✓ ssi_worried_child    code (sessions on) anonymous  session_finished (support)  2 tables, 1 procedure,  4 setup, 11 checkups
+  ✓ ssi_session_prep     code (sessions on) anonymous  session_finished (support)  1 tables, 1 procedure,  3 setup,  7 checkups
+  ✓ ssi_stress_can_help  code (sessions on) anonymous  session_finished (support)  1 tables, 1 procedure,  4 setup, 12 checkups
+  ✓ ssi_values           code (sessions on) anonymous  session_finished (support)  1 tables, 1 procedure,  4 setup, 10 checkups
+  ✓ ssi_reaching_out     code (sessions on) anonymous  session_finished (support)  2 tables, 1 procedure,  4 setup, 12 checkups
+  ✓ ssi_loneliness       code (sessions on) anonymous  session_finished (support)  2 tables, 1 procedure,  4 setup, 10 checkups
+
+Assistants with an install: 1.
+  ✓ TE1 Helpline test (helpline); lists as installed: 1; changed by the owner: none
+
+Lists whose key starts with "_" (reserved for People): none.

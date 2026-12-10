@@ -3,7 +3,7 @@
 > Brief for Claude Code. Read `CONTEXT.md`, then `TEMPLATE-ENGINE-DESIGN.md` (the design; §3a is the core, §6a the stress tests, §7a "easy for everyone"), `TEMPLATES-V2.md`, `PLAN-SPRINT2.md`, the design review `Ally Assistants Design.md`, `CHUNK-OX1-NOTES.md` (the copilot's tool registry, change cards, exact answers, the workspace, "For MG1"), `CHUNK-GR1-NOTES.md`, the SS1 notes on guided sessions, `CHUNK-WA-B-NOTES.md` and `CHUNK-WA-C-NOTES.md`, then this file. <!-- docs-path-lint: planned -->
 > **When:** now. OX1 is merged (#537); this is the only block running. Own worktree from up-to-date master, branch `feat/agents-v2-te1`, own database and ports, off Docker. Tag commits `[TE1]`.
 > **This is the product's moat.** Take the time to get the core right. It ships in phases, each as its own PR, each leaving a set of templates fully working.
-> **Stops:** (1) findings and the template sheets; (2) the engine specification with dry runs; then for each phase: (3) plan and migration dry run, (4) a clickable mock of new screens at 1440 and 390, (5) every new fixed text and prompt line in `TEXTS-TE1.md`. Send each to Shehbaz and wait.
+> **Stops:** (1) findings and the template sheets; (2) the engine specification with dry runs; then for each phase (1, 1b, 2 to 6): (3) plan and migration dry run, (4) a clickable mock of new screens at 1440 and 390, (5) every new fixed text and prompt line in `TEXTS-TE1.md`. Send each to Shehbaz and wait.
 > **Never relaxed:** no table, step, "when → then" sentence, instruction or prompt an owner writes can reach, weaken or delay the crisis check, the safety pack, GR1's locked rules, consent, opt-out (STOP), access control or "no write without a yes"; code decides every limit, count, time, branch, score and write, and the model only phrases and understands; nothing reaches people without Publish changes; people only ever see their own rows; **no template gets its own code**.
 > **Built on:** OX1's copilot (tool registry, change cards, before/after), exact answers, the workspace and its Skills section; today's template manifests, staff-managed template versions and installs; lists; `SessionScript`; the WA-B send engine and WA-C campaigns. Extend these; don't build beside them.
 
@@ -137,6 +137,25 @@ This is the heart of the block (Shehbaz, 9 Dec: "I can tell it to stop after 2 q
 - Every sentence is tried on the template's made-up people before Publish, and the **Used** chips (OX1) show which sentence shaped a reply.
 - "Paused" is a real state: the person can say "continue" any time; at most one check-in later; reports show paused people separately from drop-outs.
 
+**Goals: when the aim is a booking, an appointment or a registration, lean towards it** (Shehbaz, 10 Dec: "the bot should be slightly pushy for it").
+- **Each template declares its goal**, and so does each assistant: the outcome it is there to reach (a booking made, a registration, a callback requested, a session finished). Answer-only templates have none.
+- **The owner picks how keen it is:** *Off* (only when asked), *Gentle* (the default), or *Active*. One setting on the goal's skill; the copilot can change it.
+- **What leaning in means,** all of it as shipped when → then sentences the owner can see and edit:
+  - after answering a question the goal's skill covers, end with the next step and its button ("Shall I book you in? **Book a slot**");
+  - if they showed interest and stopped, ask once more in a different way (another time, a callback, a shorter option);
+  - if they give a reason ("too far", "not this week"), answer that reason from what the assistant knows, then offer the closest alternative;
+  - *Active* only: one follow-up later, inside the 24-hour window ("Still want that appointment? Tomorrow 10:00 is free");
+  - when the goal is reached, stop offering.
+- **Limits, in code, that no setting can lift:**
+  - at most 2 offers in a conversation on *Gentle* and 3 on *Active*, and never two in a row;
+  - a clear "no" or "not now" ends offers for that conversation;
+  - never when the person is upset, in a crisis, or was flagged at risk in the last 24 hours;
+  - never on helpline, crisis, carers' or guided-session templates beyond *Gentle*, and their offers are for support (a callback), never a sale;
+  - only true statements: "2 seats left" only when the table says so; no invented urgency, discounts or deadlines;
+  - the answer always comes first: it never withholds an answer to get a booking.
+- **Results show the funnel:** interested → offered → started → done, per goal, so the owner sees what the setting does.
+- **Tested:** each goal template's suite includes someone who says no (offers stop), someone hesitant (one different offer), and someone upset (no offers).
+
 **Every template ships with its own steering sentences** (the "When → then" column in §6), and owners can change, remove or add to them.
 
 ## 3b. Buttons people can tap (chips), and approved WhatsApp messages (added 10 Dec)
@@ -179,6 +198,54 @@ Shehbaz, 10 Dec: make it easier for the person chatting. If they show interest i
 - Cost preview includes these sends.
 
 **Tests:** in each template's suite: the right button appears on interest and not otherwise; a tap starts the right steps; unavailable actions aren't offered; no buttons on crisis replies; the numbered fallback works; labels fit each channel; a schedule whose message isn't approved doesn't send on WhatsApp and says so to the owner.
+
+## 3c. What it knows, sorted: smart reading of websites and documents (added 10 Dec)
+
+Shehbaz, 10 Dec: when something is added to **What it knows**, the assistant should sort what it finds (services, costs, images and so on), show it in clear groups, and let the owner see, change, update or delete each thing. With media in replies (MM1) this now matters more.
+
+**Today:** a website or document becomes passages the assistant searches. The owner sees sources and a count of facts, not what was actually learned.
+
+**After:** reading a source produces **found items**, sorted into groups, each shown as a card the owner can check.
+
+| Group | Examples | Where an approved item goes |
+|---|---|---|
+| About | What the organisation does, who it serves | Profile, knowledge |
+| Services and programmes | Name, who it's for, what's included | A Services table (a row each) |
+| Prices and fees | "Consultation ₹500", "Free for students" | A Price list table, linked to the service |
+| Hours | Opening times, closed days, holidays | Hours (as exact answers) |
+| Places | Addresses, areas served, map links | A Locations table |
+| Contacts | Phones, emails, WhatsApp, who to ask | Contact details (as exact answers) |
+| People | Doctors, counsellors, trainers and what they do | A Team table |
+| Events and dates | Camps, workshops, deadlines | An Events table, with an end date so old ones stop being used |
+| Eligibility and what to bring | Who qualifies, documents needed | Rules on the Services table; knowledge |
+| How things work | Steps to apply, book, return, cancel | Knowledge; offered as draft steps for a procedure |
+| Policies | Refunds, privacy, cancellations | Knowledge |
+| Common questions | FAQs on the site or in the document | Suggested exact answers |
+| Pictures and files | Photos, a menu, a brochure, a map, a price sheet, a logo | The media library (MM1), with a drafted title, alt text and "Send this when…" |
+| Everything else | Text that fits no group | Knowledge, as today |
+
+**How it behaves:**
+- **A summary first:** "From yourclinic.in I found 6 services, 14 prices, 2 places, 3 people, 9 pictures and 12 common questions." Then the groups, each a short list of cards.
+- **Every card shows** what was found, where it came from (the page or the page number, with a link), and when. The owner can **keep, change, merge or remove** it, one by one or a whole group at once.
+- **Nothing found is used as fact until kept.** Until then the passages still answer as today, so the assistant is no worse while the owner hasn't reviewed.
+- **Tables fill themselves:** kept services, prices, places and people become rows in the template's tables, so skills and buttons can use them at once (a "Book" skill offers the services it found; a button list shows them).
+- **Setup gets shorter:** a template's setup questions are pre-filled from what was found ("I found your hours: Mon–Sat 9 to 6. Is that right?").
+- **Conflicts are shown, not guessed:** two different prices for one service, or hours that disagree between pages, appear as "Which is right?".
+- **When a source is read again:** "3 things changed on your website" with before and after for each; the owner accepts or keeps their own. Something the owner changed by hand is never overwritten silently.
+- **Removing a source** shows what it would take with it, as today, now by item.
+- **One place to look:** What it knows becomes the groups above, with search across all of them and a filter for "needs your check".
+
+**Pictures and files, carefully:**
+- Only from the owner's own website and uploads. Each needs the owner's **Keep** before the assistant can send it; nothing is sent automatically.
+- Pictures showing people's faces, children, or anything that looks like a patient or client are flagged and off by default.
+- Tiny images, icons, stock decoration and duplicates are left out; a price sheet or menu in an image is read into the price or menu table as well as kept as a picture.
+- The MM1 rules stand: one item per reply, never with crisis replies, size and type limits per channel.
+
+**How it works underneath:** one more step after today's extract and personal-details scan: a sorter that labels each passage and pulls out typed items (code checks formats such as phones, amounts and dates; the model proposes, never invents: every item must point to the text it came from). Found items live in a review table until kept. It uses credits; the cost is shown before a large site is read.
+
+**Safety:** the personal-details scan runs first, as today; details about a named individual never become a row without review; health claims are never turned into exact answers; a found helpline number is never used as a crisis number (those stay confirmed by the owner, with a date).
+
+**Tests:** five real sites and five documents (an NGO, a clinic, a school, a helpline, a workshop page): at least 90% of services, prices, hours and contacts found, with 0 invented items; every item traces to its source; conflicts surfaced; re-reading shows only real changes; no picture sent before it was kept; 1440 and 390, axe clean.
 
 ## 4. Instructions and custom prompts
 
@@ -293,13 +360,14 @@ Each phase is its own PR with its own Stops 3–5, and ends with a set of templa
 |---|---|---|
 | **0. Findings and specification** | Stop 1: `TE1-FINDINGS.md` (what exists, mapped to the three primitives, gaps) and a template sheet for every template. Stop 2: `ENGINE-SPEC.md` (the format; the fixed vocabulary; the run order; state, pause and resume; the safety boundary; data and migration; simulation; the registry) with the six proof templates, a course and "two children on one phone" walked through message by message | None (documents only) |
 | **1. Tables, sentences and instructions** | Tables on today's lists (links, formulas, summaries, views), the People table; when → then for rules and follow-ups; instructions at three levels with the Advanced view; all templates moved to the format with no behaviour change; "Here's what I'll do"; put back to the template | Answer-desk templates: Helpline, Reach more communities, Campaigns and updates, Family and carers, Staff handbook, Staff onboarding (without the quiz), Partners and funders, Care team |
+| **1b. What it knows, sorted** | §3c: the sorter, found items and their review screens; tables filled from what was found; pictures and files into the media library; setup questions pre-filled; re-read with changes | Every template: setup from a website or document fills its tables and exact answers |
 | **2. Steps** | The step format, generalising `SessionScript`; interruptions, resume, time budgets; the simulator with made-up people | Booking and intake templates: Clinic, Salon, Restaurant, Gym, Real estate, Coaching, Finance or legal, Customer support, Online store, Mental-health practice, Services and eligibility, Donors and volunteers, Directory, Peer support groups; all guided sessions as single sessions |
 | **3. Schedules, reminders and courses** | Time and date "when"s; courses (join, day, preferred time, pause, skip, stop); owner broadcasts as a start; quiet hours, caps, cost preview; Meta message templates in Needs; the movable clock | Every reminder and follow-up above; First appointment and waiting list; Workshops and events; guided sessions as daily or weekly courses; onboarding's lesson-a-day |
 | **4. Surveys and results** | Survey question types, consent, pacing, pause; results pages, outcomes, anonymity; the health line | Team wellbeing pulse; all feedback surveys; the four survey templates; before/after in guided sessions; the quiz |
 | **5. Make your own** | Add your own table, steps, sentences and skills from scratch; add-ons; Save as template (private, organisation); "Update available"; the Create tab gallery showing each template's skills, steps and schedules before you pick it | The teaching course; every template re-checked against §2 in full |
 | **6. Sharing** | Export and import by file or link, with checks and the template's tests on import; trust labels | A template exported from one account and running in another |
 
-**Size, honestly:** this is the largest block so far, roughly 10–14 weeks. Field-worker mode and staff roles (A5), voice and connectors stay outside it and arrive later as registry entries.
+**Size, honestly:** this is the largest block so far, roughly 12–16 weeks with phase 1b. Field-worker mode and staff roles (A5), voice and connectors stay outside it and arrive later as registry entries.
 
 ## 9. Tests
 
