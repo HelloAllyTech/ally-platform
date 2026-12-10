@@ -58,6 +58,14 @@ export class ProductHubInterviewRun {
   @Column({ type: 'jsonb', default: () => `'[]'::jsonb` })
   toolCalls!: Record<string, unknown>[];
 
+  /**
+   * Board I: one plain line per research step, written by code as each tool call starts and ends
+   * (`research-steps.ts`): `{ id, tool, source, status, label, detail, at, endedAt }`. Counts,
+   * item codes and page titles only. Null on runs from before it existed.
+   */
+  @Column({ type: 'jsonb', nullable: true })
+  researchSteps?: Record<string, unknown>[] | null;
+
   @Column({ type: 'jsonb', nullable: true })
   outcome?: Record<string, unknown> | null;
 

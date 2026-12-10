@@ -100,6 +100,7 @@ import {
   type InterviewStorePort,
   type QuestionRow,
 } from './interview.store';
+import { trailOf } from './research-steps';
 import { STRATEGY_LINK, type StrategyLinkPort } from './strategy-link.service';
 import {
   BET_DECISION_STORE,
@@ -256,6 +257,11 @@ export class InterviewService {
         this.takeBacks(ideaId),
       ]);
     const last = runs[0] ?? null;
+    // Board I: the running run's steps live; else the latest run's trail that has any.
+    const trailRun =
+      last?.status === 'running'
+        ? last
+        : ((await this.store.latestTrail?.(ideaId).catch(() => null)) ?? null);
     const waitingCard = questions.find((q) => q.status === 'asked');
     // Chunk 10q: the round waiting (up to BATCH_QUESTIONS questions plus confirms).
     const round = questions.filter((q) => q.status === 'asked');
@@ -435,6 +441,27 @@ export class InterviewService {
             ? ('type' as const)
             : null,
       working: last?.status === 'running',
+      /**
+       * Board I: what research looked at, one plain line per step. Live (`running`) while the
+       * run works, with seconds since it started; else the latest finished run's trail. Null
+       * when no run has steps (runs from before they were recorded).
+       */
+      researchSteps: trailRun
+        ? {
+            runId: trailRun.id,
+            running: trailRun.status === 'running',
+            elapsedSec: Math.max(
+              0,
+              Math.round(
+                (Date.now() - new Date(trailRun.createdAt).getTime()) / 1000,
+              ),
+            ),
+            lines: trailOf(
+              trailRun.researchSteps,
+              trailRun.status === 'running',
+            ),
+          }
+        : null,
       lastRun: last
         ? {
             pass: last.pass,
