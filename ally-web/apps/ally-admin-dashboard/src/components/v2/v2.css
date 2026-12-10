@@ -56,7 +56,7 @@
   width: 32px;
   height: 32px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--ally-radius-xs, 8px);
   background: transparent;
   color: var(--ally-ink-2);
   font: 400 24px/1 var(--ally-font-ui);
@@ -236,7 +236,7 @@ a.ally-source:hover {
   justify-content: center;
   width: 40px;
   height: 40px;
-  border-radius: 12px;
+  border-radius: var(--ally-radius-xs, 12px);
   background: var(--ally-good-bg);
   color: var(--ally-good);
   flex: none;
@@ -356,7 +356,7 @@ a.ally-source:hover {
   align-self: flex-end;
   max-width: 85%;
   padding: 6px 10px;
-  border-radius: 12px;
+  border-radius: var(--ally-radius-xs, 12px);
   background: var(--ally-ink);
   color: var(--ally-surface);
 }
@@ -442,7 +442,7 @@ a.ally-source:hover {
   min-height: 36px;
   padding: 0 16px;
   border: 0;
-  border-radius: 9px;
+  border-radius: var(--ally-radius-xs, 9px);
   background: transparent;
   font: 500 14px/1 var(--ally-font-ui);
   color: var(--ally-muted);
