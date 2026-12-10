@@ -265,6 +265,13 @@ export const FIELD_GUIDE: Record<string, FieldGuide> = {
     when: 'Use it when the author wants to know whether replies help, wants ratings or thumbs, or wants WhatsApp to ask too. Suggest afterASession for a guided-session bot. Turning both off stops the chat page’s thumbs as well.',
     example: '{ "afterAnAnswer": true, "afterASession": false }',
   },
+  followUps: {
+    about:
+      'Follow-ups: WhatsApp check-ins after a guided session ends (not when the person stops it, never after a crisis). Each goes delayHours (1 to 72) later, in the person’s language (English, Hindi or Hinglish). Inside WhatsApp’s 24-hour window it sends the text; outside it, only an approved template with no variables (templateName), and only to someone who opted in, else it is skipped. It is skipped too if the person wrote since, opted out, is with a person, or was ever flagged at risk (unless After a risk alert lets a flagged chat resume). Never in quiet hours (moved to their end) or, with night mode on, from 10 pm to 7 am. Try it shows the check-ins at the end of a session; nothing is sent. Always a confirm card; a template can raise cost.',
+    when: 'Use it when the author wants the good bot to check in the next day, follow up on a plan, or remind someone after a session. Only a guided-session good bot ends sessions. Keep the default text unless they give their own, and ask for the template name rather than guessing one.',
+    example:
+      '{ "on": true, "delayHours": 24, "quietStart": "21:00", "quietEnd": "08:00", "nightMode": true }',
+  },
   successMeasure: {
     about:
       'Its success measure, what counts as a good conversation: answered, booked (only with a list it can add entries to) or session_finished (only for a guided-session bot). Unset, the one suggested from what it is for is used. The Scorecard leads with it, and your suggestions aim at it.',
@@ -290,6 +297,17 @@ export const FIELD_GUIDE: Record<string, FieldGuide> = {
     suits: 'session good bots (purpose "session")',
     example:
       '{"key":"loneliness","title":"Feeling less alone","language":"en","steps":[{"id":"welcome","kind":"say","text":"…"},{"id":"before","kind":"rating","text":"How connected do you feel, 1 to 5?","measure":"before"},{"id":"plan","kind":"plan","text":"Who could you contact this week, and when?","fields":["what","when"]},{"id":"help","kind":"safety","text":"If you need more help…"}]}',
+    needs: 'sessions',
+  },
+  // Good Bots phase 5.
+  sessionLibrary: {
+    about:
+      'More guided sessions on the same good bot: people pick one from a menu (a WhatsApp list, buttons on the chat page, or typing MENU), and it can suggest up to three from what they write.',
+    when: 'When the good bot has a guided session and the author wants a few more short activities beside it. Check each script with check_session first. An entry with no script is the bot’s own session, placed where it should sit in the menu. Turning suggest on adds one small AI call to some messages.',
+    suits:
+      'session good bots (purpose "session") that already have a guided session',
+    example:
+      '{"sessions":[{"title":"Feeling less alone"},{"title":"Sleeping better","description":"Small steps for a better night","script":{"key":"sleep","title":"Sleeping better","language":"en","steps":[…]}}],"suggest":true}',
     needs: 'sessions',
   },
 };

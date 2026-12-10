@@ -12,8 +12,28 @@ import {
   sourceClassOf,
   twoSourcesWay,
   verifyQuote,
+  WEAK_SOURCE_CLASSES,
   type VerifiedEvidence,
 } from '../old-roadmap/old-roadmap.rules';
+
+/**
+ * Chunk 10q: an `answer` check is also met by a checkable source of Ally's own (not the web) that
+ * the grader found plainly states it, so the owner is not asked what Ally's data already shows.
+ * Research-only grades below the settle bar never reach here as met (`belowSettleBar`).
+ */
+const hubRuleMet = (
+  rule: CriterionRule['evidenceRule'],
+  counting: VerifiedEvidence[],
+): boolean =>
+  ruleMet(rule, counting) ||
+  (rule === 'answer' &&
+    counting.some(
+      (e) =>
+        e.kind === 'source' &&
+        !WEAK_SOURCE_CLASSES.includes(
+          e.sourceClass ?? sourceClassOf({ sourceId: e.sourceId }),
+        ),
+    ));
 import type {
   CriterionVerdict,
   EvidenceGrade,
@@ -228,7 +248,24 @@ export function criterionVerdict(
   if (!active.length) {
     return { key: criterion.key, verdict: 'missing', shortfall: null };
   }
-  const met = active.filter((e) => e.grade === 'met' && e.counts);
+  // Chunk 10q: once the product owner accepted "Outside the current bets", the owner's answer
+  // saying so counts with that decision, even where the grader found it short of a reason.
+  const accepted = active.some(
+    (e) =>
+      e.kind === 'source' &&
+      e.grade === 'met' &&
+      String(e.sourceRef ?? '').startsWith('bet_decision:'),
+  );
+  const met = active.filter(
+    (e) =>
+      e.counts &&
+      (e.grade === 'met' ||
+        (accepted &&
+          e.kind === 'answer' &&
+          String(e.quote ?? '')
+            .trim()
+            .startsWith('Outside the current bets'))),
+  );
   const counting: VerifiedEvidence[] = met.map((e) => ({
     sourceId: sourceIdOf(e),
     kind: e.kind,
@@ -244,7 +281,7 @@ export function criterionVerdict(
           ? EVIDENCE_PLAN_CLASS
           : undefined,
   }));
-  if (ruleMet(criterion.evidenceRule, counting)) {
+  if (hubRuleMet(criterion.evidenceRule, counting)) {
     return {
       key: criterion.key,
       verdict: 'met',

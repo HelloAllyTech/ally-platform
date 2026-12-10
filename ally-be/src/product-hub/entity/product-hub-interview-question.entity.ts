@@ -47,9 +47,39 @@ export class ProductHubInterviewQuestion {
   @Column({ type: 'varchar', length: 20 })
   format!: string;
 
-  /** Quick picks: `[{ label, consequence? }]`. */
+  /**
+   * Proposed answers: `[{ label, description?, consequence?, recommended?, reason?, sources? }]`.
+   * Chunk 10q: exactly one is recommended, with its reason and source chips.
+   */
   @Column({ type: 'jsonb', default: () => `'[]'::jsonb` })
-  options!: { label: string; consequence?: string }[];
+  options!: {
+    label: string;
+    description?: string;
+    consequence?: string;
+    recommended?: boolean;
+    reason?: string;
+    sources?: string[];
+  }[];
+
+  /** Chunk 10q: several options may be picked. */
+  @Column({ type: 'boolean', default: false })
+  multi!: boolean;
+
+  /** Chunk 10q: a confirm card's source chips ("Your idea", "Analytics", …). */
+  @Column({ type: 'jsonb', default: () => `'[]'::jsonb` })
+  sources!: string[];
+
+  /** Chunk 10q: why a free-text card proposes nothing (shown on the card). */
+  @Column({ type: 'varchar', length: 300, nullable: true })
+  noOptionsReason?: string | null;
+
+  /** Chunk 10q: how it was answered: option, confirm, own_words or mixed. */
+  @Column({ type: 'varchar', length: 12, nullable: true })
+  answerVia?: string | null;
+
+  /** Chunk 10q: time spent answering, in ms (measured by the client, capped at 30 min). */
+  @Column({ type: 'int', nullable: true })
+  answerMs?: number | null;
 
   @Column({ type: 'varchar', length: 12, default: 'asked' })
   status!: QuestionStatus;

@@ -297,7 +297,7 @@ html.dark .wa-setup {
 }
 .wa-setup__copy code {
   flex: 1;
-  font-family: ui-monospace, Menlo, monospace;
+  font-family: var(--ally-font-mono);
   font-size: 13px;
   background: var(--ally-surface-2);
   padding: 12px 14px;
@@ -430,7 +430,7 @@ html.dark .wa-setup {
   font-size: 24px;
 }
 .wa-setup__url {
-  font-family: ui-monospace, Menlo, monospace;
+  font-family: var(--ally-font-mono);
   font-size: 13px;
   word-break: break-all;
 }

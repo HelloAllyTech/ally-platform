@@ -12,7 +12,8 @@ import {
   useGetHubLeaderOptionsQuery,
 } from "@api/productHubRoadmap";
 
-import { roadmapCopy as c, shortDate } from "../copy";
+import { liveCopy, roadmapCopy as c, shortDate } from "../copy";
+import { HubLoadFailed } from "../hubLive";
 import { pickerLabeller } from "../pickerLabels";
 
 export const linkButton =
@@ -47,13 +48,15 @@ const LeaderPopup: React.FC<{
   opportunity: HubOpportunity;
   people: HubLeaderOption[];
   loading: boolean;
+  /** The people couldn't be read: Retry, never "nobody can lead it". */
+  onRetry?: () => unknown;
   open: boolean;
   saving: boolean;
   onClose: () => void;
   onMake: (userId: number, name: string | null) => void;
   /** The suggestion "Make leader" already offers: "someone else" starts on the next person. */
   suggestedId?: number | null;
-}> = ({ opportunity: o, people, loading, open, saving, onClose, onMake, suggestedId }) => {
+}> = ({ opportunity: o, people, loading, onRetry, open, saving, onClose, onMake, suggestedId }) => {
   const l = o.leader;
   const others = people.filter(p => !p.current);
   const [picked, setPicked] = useState<number | null>(null);
@@ -78,6 +81,8 @@ const LeaderPopup: React.FC<{
         <p className="m-0 text-[14px] leading-normal text-typography-700">{c.leader.intro}</p>
         {loading ? (
           <p className="m-0 text-[13px] text-typography-700">{c.leader.loading}</p>
+        ) : onRetry ? (
+          <HubLoadFailed label={liveCopy.peopleFailed} onRetry={onRetry} />
         ) : others.length === 0 ? (
           <p className="m-0 text-[13px] text-typography-700">{c.leader.nobody}</p>
         ) : (
@@ -128,7 +133,9 @@ export const LeaderChoice: React.FC<{ opportunity: HubOpportunity }> = ({ opport
   const l = o.leader;
   const [popup, setPopup] = useState(false);
   const wantsOptions = l.canChoose && (!l.current || popup);
-  const { data, isLoading } = useGetHubLeaderOptionsQuery(o.code, { skip: !wantsOptions });
+  const { data, isLoading, isError, refetch } = useGetHubLeaderOptionsQuery(o.code, {
+    skip: !wantsOptions,
+  });
   const [choose, saving] = useChooseHubLeaderMutation();
   const people = useMemo(() => data?.people ?? [], [data]);
   const suggested = people.find(p => p.suggested && !p.current) ?? null;
@@ -150,6 +157,7 @@ export const LeaderChoice: React.FC<{ opportunity: HubOpportunity }> = ({ opport
       opportunity={o}
       people={people}
       loading={isLoading}
+      onRetry={isError && !data ? refetch : undefined}
       open={popup}
       saving={saving.isLoading}
       onClose={() => setPopup(false)}

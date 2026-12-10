@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Tooltip } from "@ally-ui-mono/ui-shared";
 import { hubErrorMessage } from "@api/productHub";
 import {
+  type HubDocEvidence,
   type HubOpportunity,
   type HubPrd,
   type HubPrdSection,
@@ -14,7 +15,8 @@ import {
 } from "@api/productHubRoadmap";
 import { TooltipIcon } from "@assets";
 
-import { listCopy, roadmapCopy as c, shortDate } from "../copy";
+import { listCopy, liveCopy, prdDocCopy, roadmapCopy as c, shortDate } from "../copy";
+import { useInterview } from "../home/IdeaInterview";
 import { hubPath } from "../hubRoutes";
 import { linkButton } from "./OpportunityParts";
 
@@ -102,6 +104,57 @@ export const PrdActions: React.FC<{ prd: HubPrd; full?: boolean }> = ({ prd, ful
   </div>
 );
 
+const norm = (t: string) =>
+  t
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+
+/** A piece of a sentence rather than an answer: too short, or starting mid-sentence. */
+const isFragment = (t: string) => {
+  const x = t.trim();
+  return x.split(/\s+/).length < 4 || /^[a-z,;:)]/.test(x);
+};
+
+/**
+ * Chunk 10p, the check view: one entry per distinct quote. A quote already shown under an earlier
+ * check (or one that an earlier, longer quote contains) becomes "Same answer as under …";
+ * fragments are skipped. Keys are `<check key>:<index>` into its shown evidence.
+ */
+export const checkViewEntries = (
+  prd: HubPrd,
+): Map<string, { skip: boolean; sameAs: string | null }> => {
+  const out = new Map<string, { skip: boolean; sameAs: string | null }>();
+  const seen: { text: string; under: string }[] = [];
+  for (const s of prd.sections)
+    for (const k of s.sections) {
+      const shown = k.evidence.filter(e => e.counts && e.grade !== "missing");
+      shown.forEach((e, i) => {
+        const id = `${s.pieceKey}:${k.key}:${i}`;
+        if (!e.text || isFragment(e.text)) {
+          out.set(id, { skip: !!e.text, sameAs: null });
+          return;
+        }
+        const t = norm(e.text);
+        const before = seen.find(x => x.text === t || x.text.includes(t));
+        if (before) {
+          // Said again under the same check: once is enough.
+          out.set(id, { skip: before.under === k.label, sameAs: before.under });
+          return;
+        }
+        seen.push({ text: t, under: k.label });
+        out.set(id, { skip: false, sameAs: null });
+      });
+    }
+  return out;
+};
+
+/** The chip under one piece of evidence: its readable source, never a raw reference. */
+const sourceChip = (e: HubDocEvidence) => {
+  if (e.source !== undefined) return e.source;
+  return e.sourceLabel ? { label: e.sourceLabel, href: null } : null;
+};
+
 /** Each section's text: its checks, the evidence behind each, in the PRD's order. */
 export const PrdBody: React.FC<{
   prd: HubPrd;
@@ -110,6 +163,7 @@ export const PrdBody: React.FC<{
   interviewHref?: string | null;
 }> = ({ prd, headingLevel = "h3", interviewHref }) => {
   const H = headingLevel;
+  const entries = checkViewEntries(prd);
   if (!prd.sections.length) return <p className="m-0 text-typography-700">{c.prd.none}</p>;
   return (
     <>
@@ -137,7 +191,10 @@ export const PrdBody: React.FC<{
             )}
           </div>
           {s.sections.map(k => {
-            const shown = k.evidence.filter(e => e.counts && e.grade !== "missing");
+            const shown = k.evidence
+              .filter(e => e.counts && e.grade !== "missing")
+              .map((e, i) => ({ e, entry: entries.get(`${s.pieceKey}:${k.key}:${i}`) }))
+              .filter(x => !x.entry?.skip);
             return (
               <div key={k.key} className="flex flex-col gap-1.5">
                 <p className="m-0 font-sans text-[14px] font-medium text-typography-900">
@@ -159,19 +216,47 @@ export const PrdBody: React.FC<{
                 {shown.length === 0 ? (
                   <p className="m-0 text-typography-700">{c.doc.nothing}</p>
                 ) : (
-                  shown.map((e, i) => (
-                    <div key={i} className="flex flex-col gap-1">
-                      {e.text && <p className="m-0">{e.text}</p>}
-                      <span className="flex flex-wrap gap-2 font-sans text-xs text-[#6f6f6f]">
-                        {(e.sourceLabel || e.sourceRef) && (
-                          <span className="bg-[#f4f4f4] px-1.5 py-0.5">
-                            {[e.sourceLabel, e.sourceRef].filter(Boolean).join(", ")}
-                          </span>
-                        )}
-                        {[e.by, shortDate(e.at)].filter(Boolean).join(" · ")}
-                      </span>
-                    </div>
-                  ))
+                  shown.map(({ e, entry }, i) => {
+                    const chip = sourceChip(e);
+                    if (entry?.sameAs)
+                      return (
+                        <p
+                          key={i}
+                          className="m-0 font-sans text-[13px] text-typography-700"
+                          data-testid="prd-same-as"
+                        >
+                          {prdDocCopy.checkView.sameAs(entry.sameAs)}
+                        </p>
+                      );
+                    return (
+                      <div key={i} className="flex flex-col gap-1" data-testid="prd-check-evidence">
+                        {e.text && <p className="m-0">{e.text}</p>}
+                        <span className="flex flex-wrap gap-2 font-sans text-xs text-[#6f6f6f]">
+                          {chip &&
+                            (chip.href?.startsWith("/") ? (
+                              <Link
+                                to={chip.href}
+                                className="bg-[#f4f4f4] px-1.5 py-0.5 text-[#0043ce] no-underline hover:underline"
+                              >
+                                {chip.label}
+                              </Link>
+                            ) : chip.href ? (
+                              <a
+                                href={chip.href}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="bg-[#f4f4f4] px-1.5 py-0.5 text-[#0043ce] no-underline hover:underline"
+                              >
+                                {chip.label}
+                              </a>
+                            ) : (
+                              <span className="bg-[#f4f4f4] px-1.5 py-0.5">{chip.label}</span>
+                            ))}
+                          {[e.by, shortDate(e.at)].filter(Boolean).join(" · ")}
+                        </span>
+                      </div>
+                    );
+                  })
                 )}
               </div>
             );
@@ -233,6 +318,11 @@ export const PrdRow: React.FC<{
   const needed = all.filter(s => s.needed);
   const addable = all.filter(s => !s.needed && s.canAdd && s.ideaPieceId);
   const locked = needed.filter(s => s.state === "locked").length;
+  // A needed section still open is being (or about to be) interviewed: read the interview, which
+  // polls while a pass runs; when one finishes the Opportunity reads again (audit 12-10 #15).
+  const interview = useInterview(ideaId ?? "", !ideaId || locked === needed.length);
+  const running = !!interview.data?.working || interview.settling;
+  const interviewing = running ? (interview.data?.piece?.id ?? null) : null;
   const {
     data: prd,
     isLoading,
@@ -280,7 +370,9 @@ export const PrdRow: React.FC<{
               {s.label}
             </span>
             <span className="whitespace-nowrap text-[13px] text-typography-700">
-              {c.prd.row(s.met, s.total, s.state === "locked" ? shortDate(s.lockedAt) : null)}
+              {s.state !== "locked" && s.ideaPieceId && s.ideaPieceId === interviewing
+                ? liveCopy.interviewing
+                : c.prd.row(s.met, s.total, s.state === "locked" ? shortDate(s.lockedAt) : null)}
             </span>
             {(s.evidenceToGather ?? []).map((plan, i) => (
               <span

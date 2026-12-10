@@ -37,6 +37,7 @@ import {
   InterviewAiClient,
 } from './interview/interview-ai.client';
 import { InterviewGatewayTools } from './interview/interview-gateway-tools.service';
+import { HubAnswerFirstReads } from './interview/answer-first-reads.service';
 import { InterviewService } from './interview/interview.service';
 import {
   HUB_BUG_REPORT_COUNTS,
@@ -101,6 +102,13 @@ import {
 import { HubAgentTools } from './front-door/hub-agent-tools.service';
 import { HUB_BUG_REPORTS, HubBugReports } from './front-door/hub-bug-reports';
 import { HUB_CLASSIFIER, LlmHubClassifier } from './front-door/hub-classifier';
+import { PRD_DOCUMENT_HOOK } from './prd-document/prd-document.hook';
+import { PrdDocumentService } from './prd-document/prd-document.service';
+import {
+  PRD_DOCUMENT_STORE,
+  PrdDocumentStore,
+} from './prd-document/prd-document.store';
+import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
 
 /**
  * The Product Hub (docs/product-hub/plan.md): the Roadmap's successor, behind the Dark
@@ -176,6 +184,8 @@ import { HUB_CLASSIFIER, LlmHubClassifier } from './front-door/hub-classifier';
     InterviewGatewayTools,
     // Chunk 10o: the researcher's checkable sources and the web search switch.
     HubResearchSources,
+    // Chunk 10q: the catalog and strategy reads that let the interview propose answers.
+    HubAnswerFirstReads,
     { provide: HUB_BUG_REPORT_COUNTS, useClass: SqlBugReportCounts },
     { provide: HUB_WEB_RESEARCH, useClass: HubWebResearch },
     // Chunk 07: passing questions, Needs you, reminders and the daily email (toggle holders only).
@@ -211,6 +221,12 @@ import { HUB_CLASSIFIER, LlmHubClassifier } from './front-door/hub-classifier';
     { provide: COMPOSER_AGENT_STORE, useClass: ComposerAgentStore },
     ComposerAgentService,
     HubAgentTools,
+    // Chunk 10p: the PRD as a written document. A writer pass (Gemini only) runs after a piece
+    // write commits when a needed piece locked, and on an Opportunity's first open.
+    { provide: PRD_DOCUMENT_STORE, useClass: PrdDocumentStore },
+    { provide: PRD_WRITER, useClass: GeminiPrdWriter },
+    PrdDocumentService,
+    { provide: PRD_DOCUMENT_HOOK, useExisting: PrdDocumentService },
   ],
   exports: [ProductHubSettingsService, ProductHubAccessService],
 })

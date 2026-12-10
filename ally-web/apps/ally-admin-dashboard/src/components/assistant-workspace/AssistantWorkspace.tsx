@@ -260,7 +260,10 @@ const ChangeToast: React.FC<{
  *   At 1280 it is a menu button; on a phone the shell is bottom tabs Setup · Copilot · Test.
  * - "Copilot | Edit by hand" in the centre's head; the copilot is the default. Edit by hand shows
  *   the section's own screen (`SECTION_SCREENS`) or its registry fields.
- * - One toast after every change, one History, and "Waiting to go live" with Apply all.
+ * - One toast after every change, one History, and "Waiting to go live" with Apply all, from the
+ *   header (`changeCentre`). A good bot's home has them as its History tab instead, so it turns
+ *   them off.
+ * - The Setup navigator belongs to editing by hand: the copilot's own screen has none.
  * - The "Working" indicator sits in the header; "Catch me up" is in the copilot.
  */
 export const AssistantWorkspace: React.FC<{
@@ -288,6 +291,11 @@ export const AssistantWorkspace: React.FC<{
   initialRequest?: AssistantCopilotRequest | null;
   /** Set up with forms: open with the form pane shown (the setup tab on a phone). */
   startOnForm?: boolean;
+  /**
+   * The header's History and "Waiting to go live" buttons. On the Create screen they are the only
+   * way to either; on a good bot's home they are the History tab, so it passes false.
+   */
+  changeCentre?: boolean;
 }> = ({
   chatbotId,
   canEdit,
@@ -299,6 +307,7 @@ export const AssistantWorkspace: React.FC<{
   onConfigChanged,
   initialRequest = null,
   startOnForm = false,
+  changeCentre = true,
 }) => {
   const userId = useSelector((state: RootState) => state.user?.user?.id) as
     | string
@@ -353,7 +362,7 @@ export const AssistantWorkspace: React.FC<{
   const config = useGetAssistantConfigQuery(chatbotId);
   // TE1: the owner's rules sit in Conversations (absent, 404, while Ally's switch is off).
   const rulesShown = Boolean(useGetAssistantRulesQuery(chatbotId).data);
-  const waiting = useGetAssistantWaitingChangesQuery(chatbotId, { skip: !live });
+  const waiting = useGetAssistantWaitingChangesQuery(chatbotId, { skip: !live || !changeCentre });
   const feed = useChangeFeed(chatbotId);
   const [undo] = useUndoAssistantChangeMutation();
 
@@ -361,11 +370,11 @@ export const AssistantWorkspace: React.FC<{
     void config.refetch();
     void feed.refetch();
     void interviewQuery.refetch();
-    if (live) void waiting.refetch();
+    if (live && changeCentre) void waiting.refetch();
     // The copilot's knowledge tools (K10) and a knowledge Undo change the book too.
     refreshBook();
     onConfigChanged();
-  }, [config, feed, interviewQuery, live, waiting, onConfigChanged, refreshBook]);
+  }, [config, feed, interviewQuery, live, changeCentre, waiting, onConfigChanged, refreshBook]);
 
   const fold = (next: boolean) => {
     setCollapsed(next);
@@ -610,6 +619,9 @@ export const AssistantWorkspace: React.FC<{
   );
 
   const phone = layout === "phone";
+  // The Setup navigator is for editing by hand: in the menu layout its button and menu come with
+  // Edit by hand, and the wide layout keeps it in the Form pane.
+  const setupShown = mode === "hand";
   const body = phone ? (
     <div className="ally-ws__phone">
       <div
@@ -679,7 +691,7 @@ export const AssistantWorkspace: React.FC<{
     <div
       className={`ally-ws__grid ally-ws__grid--menu${collapsed ? " ally-ws__grid--folded" : ""}`}
     >
-      {menuOpen && (
+      {setupShown && menuOpen && (
         <div className="ally-ws__menu" data-testid="setup-menu">
           {navigator(true)}
         </div>
@@ -714,7 +726,7 @@ export const AssistantWorkspace: React.FC<{
       style={height ? { height } : undefined}
     >
       <header className="ally-ws__head">
-        {layout === "menu" && (
+        {layout === "menu" && setupShown && (
           <Button
             variant="bare"
             type="button"
@@ -767,26 +779,28 @@ export const AssistantWorkspace: React.FC<{
             })}
           </div>
         )}
-        <div className="ally-ws__head-actions">
-          {live && (
+        {changeCentre && (
+          <div className="ally-ws__head-actions">
+            {live && (
+              <V2Button
+                variant="secondary"
+                aria-pressed={drawer === "waiting"}
+                onClick={() => setDrawer(d => (d === "waiting" ? null : "waiting"))}
+                data-testid="open-waiting"
+              >
+                {WS.head.waiting(waitingCount)}
+              </V2Button>
+            )}
             <V2Button
-              variant="secondary"
-              aria-pressed={drawer === "waiting"}
-              onClick={() => setDrawer(d => (d === "waiting" ? null : "waiting"))}
-              data-testid="open-waiting"
+              variant="ghost"
+              aria-pressed={drawer === "history"}
+              onClick={() => setDrawer(d => (d === "history" ? null : "history"))}
+              data-testid="open-history"
             >
-              {WS.head.waiting(waitingCount)}
+              {WS.head.history}
             </V2Button>
-          )}
-          <V2Button
-            variant="ghost"
-            aria-pressed={drawer === "history"}
-            onClick={() => setDrawer(d => (d === "history" ? null : "history"))}
-            data-testid="open-history"
-          >
-            {WS.head.history}
-          </V2Button>
-        </div>
+          </div>
+        )}
       </header>
 
       <ProgressStrip chatbotId={chatbotId} live={live} checklist={checklist.data} onJump={jumpTo} />
@@ -806,7 +820,7 @@ export const AssistantWorkspace: React.FC<{
 
       <div className="ally-ws__body">
         {body}
-        {drawer && (
+        {changeCentre && drawer && (
           <aside
             className="ally-ws__drawer"
             aria-label={drawer === "waiting" ? WS.waiting.title : WS.history.title}

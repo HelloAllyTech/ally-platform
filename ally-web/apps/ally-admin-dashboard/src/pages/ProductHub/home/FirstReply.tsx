@@ -1,9 +1,14 @@
 import React, { useState } from "react";
 
+import { Link } from "react-router-dom";
+
 import type { HubCaptureResult, HubIdea } from "@api/productHubIdeas";
 import { useGetHubPassPeopleQuery } from "@api/productHubNeedsYou";
 
-import { homeCopy as c } from "../copy";
+import { answerFirstCopy as af, homeCopy as c, liveCopy } from "../copy";
+import { HubLoadingLine } from "../hubLive";
+import { hubPath } from "../hubRoutes";
+import { ResearchStrip, WorkedOut } from "./AnswerFirst";
 import { useInterview } from "./IdeaInterview";
 import { IdeaFacts, SimilarIdeas, useStartIdea } from "./IdeaParts";
 
@@ -27,10 +32,20 @@ const usePeopleWhoKnow = (questionId: string | undefined) => {
 export const FirstReply: React.FC<{
   result: HubCaptureResult;
   onIdea: (idea: HubIdea) => void;
-}> = ({ result, onIdea }) => {
+  /** Home is starting its interview (its pieces set up, the first pass started). */
+  starting?: boolean;
+  /**
+   * Chunk 10q: "This was a question", in the Change menu only (before anything is answered).
+   * Left out: the menu offers only the type and area.
+   */
+  onWasQuestion?: () => void;
+  /** The interview's round, asked inside this reply (board: Answer first · Home). */
+  children?: React.ReactNode;
+}> = ({ result, onIdea, starting = false, onWasQuestion, children }) => {
   const { idea, understood, similar } = result;
   const [changing, setChanging] = useState(false);
-  const { start } = useStartIdea();
+  const [menu, setMenu] = useState(false);
+  const { start, starting: startingHere } = useStartIdea();
   const { data } = useInterview(idea.id);
   const people = usePeopleWhoKnow(data?.current?.id);
   const found = (data?.research ?? []).filter(r => r.outcome === "answered");
@@ -51,24 +66,76 @@ export const FirstReply: React.FC<{
     >
       <div className="flex flex-col gap-3 p-4">
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-          <span className="text-[15px] font-semibold text-typography-900" data-testid="idea-title">
-            {idea.title}
-          </span>
+          {/* Chunk 10q: the title is the way to the idea's page. */}
+          <Link
+            to={hubPath.idea(idea.id)}
+            className="text-[15px] font-semibold text-typography-900 underline decoration-[#c6c6c6] underline-offset-[3px] hover:decoration-current"
+          >
+            <span data-testid="idea-title">{idea.title}</span>
+            <span aria-hidden="true"> ›</span>
+          </Link>
           <span className="text-xs text-typography-700">
             {[meta, c.savedAsYourIdea].filter(Boolean).join(" · ")}
           </span>
-          <button type="button" className={linkButton} onClick={() => setChanging(v => !v)}>
-            {changing ? c.done : c.change}
-          </button>
+          {changing ? (
+            <button type="button" className={linkButton} onClick={() => setChanging(false)}>
+              {c.done}
+            </button>
+          ) : (
+            <span className="relative">
+              <button
+                type="button"
+                className={`${linkButton} text-xs`}
+                aria-haspopup="menu"
+                aria-expanded={menu}
+                onClick={() => setMenu(v => !v)}
+              >
+                {c.change}
+                <span aria-hidden="true"> ▾</span>
+              </button>
+              {menu && (
+                <span
+                  role="menu"
+                  className="absolute left-0 top-full z-10 mt-1 flex min-w-[180px] flex-col border border-solid border-[#e0e0e0] bg-white py-1 shadow-md"
+                >
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="border-0 bg-transparent px-3 py-2 text-left text-sm text-typography-900 hover:bg-[#f4f4f4]"
+                    onClick={() => {
+                      setMenu(false);
+                      setChanging(true);
+                    }}
+                  >
+                    {af.changeTypeArea}
+                  </button>
+                  {onWasQuestion && (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="border-0 bg-transparent px-3 py-2 text-left text-sm text-typography-900 hover:bg-[#f4f4f4]"
+                      onClick={() => {
+                        setMenu(false);
+                        onWasQuestion();
+                      }}
+                    >
+                      {c.wasQuestion}
+                    </button>
+                  )}
+                </span>
+              )}
+            </span>
+          )}
         </div>
         {understood.skipped !== null && (
           <p className="m-0 text-sm text-typography-900">{c.notUnderstood[understood.skipped]}</p>
         )}
+        {(starting || startingHere) && <HubLoadingLine label={liveCopy.settingUp} />}
         {(changing || needsType) && <IdeaFacts idea={idea} onChange={onFacts} />}
         {needsType && <p className="m-0 text-sm text-typography-700">{c.needsType}</p>}
 
-        {/* Never an empty "What I found" (audit #15). */}
-        {(found.length > 0 || similar.length > 0) && (
+        {/* Never an empty "What I found" (audit #15). Chunk 10q: an older ally-be only. */}
+        {!data?.checks && (found.length > 0 || similar.length > 0) && (
           <div className="flex flex-col gap-2">
             <div className="text-xs font-semibold text-typography-700">{c.found}</div>
             {found.length > 0 && (
@@ -96,6 +163,19 @@ export const FirstReply: React.FC<{
           </p>
         )}
       </div>
+      {/* Phone leaves the research strip out (board: Phone); the question comes first. */}
+      {data?.checks && (
+        <div className="hidden md:block">
+          <ResearchStrip data={data} />
+        </div>
+      )}
+      {data?.checks && <WorkedOut ideaId={idea.id} rail={data.checks} />}
+      {data?.checks && similar.length > 0 && (
+        <div className="px-4 pb-3">
+          <SimilarIdeas ideaId={idea.id} similar={similar} />
+        </div>
+      )}
+      {children && <div className="flex flex-col gap-3">{children}</div>}
     </article>
   );
 };

@@ -27,6 +27,7 @@ import {
   useNotSureHubQuestionMutation,
   useSkipHubQuestionMutation,
   useStartHubInterviewMutation,
+  useRefreshHubIdea,
   useTakeBackHubQuestionMutation,
 } from "@api/productHubInterview";
 import {
@@ -36,9 +37,18 @@ import {
 import { useGetHubOpportunityQuery } from "@api/productHubRoadmap";
 import { ROUTES } from "@constants";
 
-import { homeCopy, interviewCopy as c, needsYouCopy, shortDate } from "../copy";
+import {
+  answerFirstCopy as af,
+  homeCopy,
+  interviewCopy as c,
+  liveCopy,
+  needsYouCopy,
+  shortDate,
+} from "../copy";
+import { HUB_WATCH_MS, HubLoadFailed, hubWatch, isNotFound, useSettling } from "../hubLive";
 import { hubPath } from "../hubRoutes";
 import { useHubSignedIn } from "../useHubSignedIn";
+import { RoundAllAtOnce, RoundOneByOne, WorkedOut } from "./AnswerFirst";
 import { useSendFromComposer } from "./composerSend";
 import { HubComposerBox, appendSpoken } from "./HubComposerBox";
 import { PassPanel } from "../needs-you/PassPanels";
@@ -60,16 +70,46 @@ const ownBubble =
 /** While a pass runs, check back every few seconds; the card appears when it's ready. */
 export const POLL_MS = 4000;
 
+/**
+ * After the last needed piece locks, how many times the page re-reads the idea (every POLL_MS)
+ * waiting for its Opportunity before it says so plainly, instead of waiting silently.
+ */
+export const BECOMING_TRIES = 4;
+
 /** "2 h ago" → "2 h": how long something has waited. */
 const waited = (iso: string | null) => needsYouCopy.ago(iso).replace(/ ago$/, "");
 
-/** The interview, polled while a pass runs [FP-3136]. */
+/**
+ * Whether what's left waits on someone else: a card passed to them, a conflict with the strategy
+ * owner, or a decision with the product owner. Their answer starts a pass in the background.
+ */
+const waitsOnOthers = (data: HubInterview) =>
+  (data.passed ?? []).some(k => !k.sentBack) ||
+  (data.conflicts ?? []).some(
+    k => CONFLICT_WAITING.includes(k.status) && k.status !== "not_filed",
+  ) ||
+  (data.betDecisions ?? []).some(k => k.status === "open");
+
+/**
+ * The interview, polled while a pass runs [FP-3136], and for a short while after one finishes:
+ * the next piece's pass starts a moment later (audit 12-10 #1). While it waits on someone else, a
+ * slow poll and a read on focus bring their answer in (#2).
+ */
 export const useInterview = (ideaId: string, skip = false) => {
   const [poll, setPoll] = useState(0);
-  const result = useGetHubInterviewQuery(ideaId, { pollingInterval: poll, skip });
+  const result = useGetHubInterviewQuery(ideaId, {
+    ...hubWatch(false),
+    pollingInterval: poll,
+    skip,
+  });
   const working = !!result.data?.working;
-  React.useEffect(() => setPoll(working ? POLL_MS : 0), [working]);
-  return result;
+  const settling = useSettling(working);
+  const watching = !!result.data && waitsOnOthers(result.data);
+  React.useEffect(
+    () => setPoll(working || settling ? POLL_MS : watching ? HUB_WATCH_MS : 0),
+    [working, settling, watching],
+  );
+  return { ...result, settling };
 };
 
 /**
@@ -224,7 +264,33 @@ const QuestionMessage: React.FC<{
 };
 
 /** One earlier card in the conversation: the question, then how it was answered. */
-const Exchange: React.FC<{ card: HubQuestionCard }> = ({ card }) => {
+const Exchange: React.FC<{ card: HubQuestionCard; compact?: boolean }> = ({
+  card,
+  compact = false,
+}) => {
+  // Chunk 10q (board: Answer first · Options): inside the Hub's reply on Home, an answered card is
+  // one line, "Answered: …"; the question it answered is on hover.
+  if (compact && card.status !== "withdrawn")
+    return (
+      <div
+        data-testid="answered-line"
+        title={card.text}
+        className="border-0 border-t border-solid border-[#e0e0e0] px-4 py-2 text-[13px] text-typography-700"
+      >
+        {card.status === "answered" ? (
+          <>
+            {af.answered}{" "}
+            <strong className="font-semibold text-typography-900">{card.answer}</strong>
+          </>
+        ) : (
+          <>
+            {c.status[card.status] ?? card.status}
+            {card.answer ? ` · ${card.answer}` : ""}
+          </>
+        )}
+        {card.answeredBy?.name ? ` · ${p.answeredBy(card.answeredBy.name)}` : ""}
+      </div>
+    );
   if (card.status === "withdrawn")
     return (
       <div className={`${agentBubble} text-typography-700`}>
@@ -587,6 +653,8 @@ const OpportunityClosing: React.FC<{ code: string }> = ({ code }) => {
  */
 type InterviewStatus =
   | { kind: "opportunity"; code: string }
+  /** Every needed piece is locked, but the page doesn't have its Opportunity yet. */
+  | { kind: "becoming"; piece: string }
   | { kind: "locked"; piece: string; next?: string }
   | { kind: "question"; card: NonNullable<HubInterview["current"]> }
   /** `mine`: the reader is the one it waits on (a decision in Needs you, an answer in Strategy). */
@@ -596,10 +664,16 @@ type InterviewStatus =
   | { kind: "stopped"; why: string }
   | { kind: "notUnderWay" };
 
+/**
+ * `opportunityCode`: the idea's Opportunity, as the idea page read it (null: none yet). Left out
+ * (Home) when the caller doesn't read it, so the chat never waits on it there.
+ */
 const interviewStatus = (
   data: HubInterview,
   opportunityCode?: string | null,
   me: number | null = null,
+  /** A pass finished a moment ago: another may follow on, so "nothing yet" isn't said yet. */
+  settling = false,
 ): InterviewStatus => {
   const isMe = (id: number | null | undefined) => me !== null && id != null && id === me;
   if (data.waitingFor) return { kind: "notUnderWay" };
@@ -613,6 +687,21 @@ const interviewStatus = (
     toCome.length === 0
   )
     return { kind: "opportunity", code: opportunityCode };
+  // A pass still running keeps its status line, even once a poll sees the piece lock: what it
+  // ends with (an Opportunity, the next piece) isn't known until it finishes.
+  if (data.working && !data.current) return { kind: "working" };
+  // The last needed piece locked, and the idea is (or is about to be) an Opportunity the page
+  // hasn't read yet: say so, and wait for it.
+  const needed = (data.pieces ?? []).filter(x => x.needed === true);
+  if (
+    opportunityCode !== undefined &&
+    !opportunityCode &&
+    !data.current &&
+    data.piece?.state === "locked" &&
+    toCome.length === 0 &&
+    (data.ideaState === "opportunity" || needed.length > 0)
+  )
+    return { kind: "becoming", piece: data.piece.name };
   if (data.piece?.state === "locked")
     return {
       kind: "locked",
@@ -647,6 +736,8 @@ const interviewStatus = (
   // What's left is out with someone (chunk 07): it waits for them, not for a new pass.
   const out = (data.passed ?? []).find(k => !k.sentBack);
   if (out) return { kind: "passed", who: out.holder.name ?? "someone" };
+  if (settling && data.lastRun?.status !== "failed" && data.lastRun?.status !== "budget_spent")
+    return { kind: "working" };
   return {
     kind: "stopped",
     why:
@@ -675,6 +766,8 @@ const noReplyReason = (status: InterviewStatus): string | null => {
       return c.noReply.locked;
     case "opportunity":
       return c.noReply.opportunity;
+    case "becoming":
+      return c.noReply.becoming;
     case "stopped":
       return c.noReply.stopped;
     default:
@@ -760,17 +853,131 @@ export const stopReason = (error: string | null | undefined): string | null => {
     : c.stoppedError;
 };
 
+/** The Hub's status line with its spinner: a pass running, or the Opportunity on its way. */
+const WorkingLine: React.FC<{ children: React.ReactNode; testId?: string }> = ({
+  children,
+  testId,
+}) => (
+  <div
+    role="status"
+    data-testid={testId}
+    className={`${agentBubble} flex items-center gap-2 text-sm`}
+  >
+    <span className="w-6 shrink-0 overflow-hidden">
+      <InlineLoading />
+    </span>
+    <span className="text-typography-700">{children}</span>
+  </div>
+);
+
+/**
+ * The last needed piece locked; the idea's Opportunity is on its way. Re-reads the idea a few
+ * times (the Opportunity is normally there on the first), then says plainly that it couldn't open
+ * it yet, rather than leaving the chat looking stuck.
+ */
+const BecomingOpportunity: React.FC<{ piece: string }> = ({ piece }) => {
+  const refresh = useRefreshHubIdea();
+  const [tries, setTries] = useState(0);
+  const gaveUp = tries >= BECOMING_TRIES;
+  React.useEffect(() => {
+    if (gaveUp) return undefined;
+    const t = window.setTimeout(
+      () => {
+        refresh();
+        setTries(n => n + 1);
+      },
+      tries === 0 ? 0 : POLL_MS,
+    );
+    return () => window.clearTimeout(t);
+  }, [tries, gaveUp, refresh]);
+  return (
+    <>
+      <p className="m-0 bg-[#defbe6] px-4 py-3 text-sm text-[#0e6027]">{c.locked(piece)}</p>
+      {gaveUp ? (
+        <HubLine>
+          <span data-testid="idea-becoming-failed">{c.becomingFailed}</span>
+        </HubLine>
+      ) : (
+        <WorkingLine testId="idea-becoming">{c.becoming}</WorkingLine>
+      )}
+    </>
+  );
+};
+
+/**
+ * Chunk 10q: the round waiting for the owner. Home asks it one card at a time inside the reply
+ * (board: Answer first · Home); the idea page shows it on one screen with "Send N answers"
+ * (board: Remaining questions), and "Answer one at a time" switches.
+ */
+const Round: React.FC<{ data: HubInterview; oneByOne: boolean }> = ({ data, oneByOne }) => {
+  const [single, setSingle] = useState(oneByOne);
+  // Questions first, then confirm cards (boards: Home, Remaining).
+  const batch = [...(data.batch ?? [])].sort(
+    (x, y) => Number(x.format === "confirm") - Number(y.format === "confirm"),
+  );
+  if (single || batch.length < 2)
+    return oneByOne ? (
+      <RoundOneByOne ideaId={data.ideaId} batch={batch} />
+    ) : (
+      <div className="flex flex-col border border-solid border-[#e0e0e0]">
+        <RoundOneByOne ideaId={data.ideaId} batch={batch} />
+        {batch.length > 1 && (
+          <button
+            type="button"
+            className={`${linkButton} self-start px-4 pb-3`}
+            onClick={() => setSingle(false)}
+          >
+            {af.allAtOnce}
+          </button>
+        )}
+      </div>
+    );
+  return (
+    <RoundAllAtOnce
+      ideaId={data.ideaId}
+      batch={batch}
+      rail={data.checks}
+      onOneByOne={() => setSingle(true)}
+    />
+  );
+};
+
+/** The idea page: "What I worked out (9) ›", opened on demand (board: Remaining questions). */
+const WorkedOutToggle: React.FC<{ data: HubInterview }> = ({ data }) => {
+  const [open, setOpen] = useState(false);
+  const rail = data.checks;
+  if (!rail?.settled) return null;
+  return (
+    <div className="flex flex-col border border-solid border-[#e0e0e0] bg-white">
+      <button
+        type="button"
+        aria-expanded={open}
+        className={`${linkButton} self-start px-4 py-2.5`}
+        onClick={() => setOpen(v => !v)}
+      >
+        {c.workedOutLink(rail.settled)} {open ? "‹" : "›"}
+      </button>
+      {open && <WorkedOut ideaId={data.ideaId} rail={rail} />}
+    </div>
+  );
+};
+
 /** What the chat ends with: the question, a pass running, who it waits for, or why it stopped. */
-const Next: React.FC<{ data: HubInterview; opportunityCode?: string | null }> = ({
-  data,
-  opportunityCode,
-}) => {
+const Next: React.FC<{
+  data: HubInterview;
+  opportunityCode?: string | null;
+  settling?: boolean;
+  /** Home: the round goes one card at a time, inside the first reply. */
+  oneByOne?: boolean;
+}> = ({ data, opportunityCode, settling = false, oneByOne = false }) => {
   const [start, starting] = useStartHubInterviewMutation();
   const { userId: me } = useHubSignedIn();
-  const status = interviewStatus(data, opportunityCode, me);
+  const status = interviewStatus(data, opportunityCode, me, settling);
   switch (status.kind) {
     case "opportunity":
       return <OpportunityClosing code={status.code} />;
+    case "becoming":
+      return <BecomingOpportunity piece={status.piece} />;
     case "locked":
       return (
         <p className="m-0 bg-[#defbe6] px-4 py-3 text-sm text-[#0e6027]">
@@ -778,7 +985,12 @@ const Next: React.FC<{ data: HubInterview; opportunityCode?: string | null }> = 
         </p>
       );
     case "question":
-      return <QuestionMessage ideaId={data.ideaId} card={status.card} />;
+      // Chunk 10q: the round (older ally-be has no `batch`: its one card, as before).
+      return data.batch?.length ? (
+        <Round data={data} oneByOne={oneByOne} />
+      ) : (
+        <QuestionMessage ideaId={data.ideaId} card={status.card} />
+      );
     case "waiting":
       if (status.mine)
         return (
@@ -799,14 +1011,7 @@ const Next: React.FC<{ data: HubInterview; opportunityCode?: string | null }> = 
     case "passed":
       return <HubLine>{c.waitingPassed(status.who)}</HubLine>;
     case "working":
-      return (
-        <div role="status" className={`${agentBubble} flex items-center gap-2 text-sm`}>
-          <span className="w-6 shrink-0 overflow-hidden">
-            <InlineLoading />
-          </span>
-          <span className="text-typography-700">{c.working}</span>
-        </div>
-      );
+      return <WorkingLine>{c.working}</WorkingLine>;
     case "stopped": {
       const reason = data.lastRun?.status === "failed" ? stopReason(data.lastRun.error) : null;
       return (
@@ -897,7 +1102,7 @@ export const IdeaInterview: React.FC<{
   /** The idea page: similar earlier ideas, for the quiet line after what was looked up. */
   similar?: HubSimilar[];
 }> = ({ ideaId, idea, opportunityCode, underFirstReply = false, similar }) => {
-  const { data, isLoading } = useInterview(ideaId);
+  const { data, isLoading, isError, error, refetch, settling } = useInterview(ideaId);
   const { agentOn } = useSendFromComposer();
   const { data: agentTurns } = useGetHubComposerTurnsQuery(ideaId, { skip: !agentOn });
   // A chat opens at its latest message: bring the waiting question (or what replaced it) into view.
@@ -907,8 +1112,12 @@ export const IdeaInterview: React.FC<{
     endRef.current?.scrollIntoView?.({ block: "nearest" });
   }, [latestKey]);
   if (isLoading) return <InlineLoading />;
-  // An older ally-be has no interview route (404): the page shows the idea without it.
-  if (!data) return null;
+  // An older ally-be has no interview route (404): the page shows the idea without it. Any other
+  // failure says so, with Retry, instead of a blank chat (audit 12-10 #13).
+  if (!data)
+    return isError && !isNotFound(error) ? (
+      <HubLoadFailed label={liveCopy.conversationFailed} onRetry={refetch} />
+    ) : null;
 
   const locked = data.piece?.state === "locked";
   const out = (data.passed ?? []).filter(k => !k.sentBack);
@@ -918,7 +1127,7 @@ export const IdeaInterview: React.FC<{
       at: card.createdAt,
       piece: card.piece ?? null,
       key: card.id,
-      el: <Exchange key={card.id} card={card} />,
+      el: <Exchange key={card.id} card={card} compact={underFirstReply} />,
     })),
     ...out.map(card => ({
       at: card.createdAt,
@@ -977,6 +1186,7 @@ export const IdeaInterview: React.FC<{
         </>
       )}
       {!underFirstReply && <Lookups data={data} />}
+      {!underFirstReply && <WorkedOutToggle data={data} />}
       {!underFirstReply && similar?.length ? (
         <SimilarLine ideaId={ideaId} similar={similar} />
       ) : null}
@@ -988,7 +1198,12 @@ export const IdeaInterview: React.FC<{
       {underWay ? (
         <>
           <Stuck ideaId={ideaId} checks={locked ? [] : (data.stuck ?? [])} />
-          <Next data={data} opportunityCode={opportunityCode} />
+          <Next
+            data={data}
+            opportunityCode={opportunityCode}
+            settling={settling}
+            oneByOne={underFirstReply}
+          />
         </>
       ) : underFirstReply ? null : (
         <NotUnderWay data={data} idea={idea} />
@@ -1010,7 +1225,7 @@ export const useInterviewReply = (
   const read = useInterview(ideaId, skip);
   const { userId: me } = useHubSignedIn();
   const data = skip ? undefined : read.data;
-  const status = data ? interviewStatus(data, opportunityCode, me) : null;
+  const status = data ? interviewStatus(data, opportunityCode, me, read.settling) : null;
   const card = status?.kind === "question" ? status.card : null;
   return { data, status, card, reason: status ? noReplyReason(status) : null };
 };

@@ -75,6 +75,16 @@
   border: 1px solid var(--ally-line);
   background: var(--ally-warn-bg);
 }
+/* A template being set up on landing: a quiet note, not a warning. */
+.ally-build__starting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--ally-line);
+  background: var(--ally-surface-2);
+}
 .ally-build__pending {
   position: sticky;
   top: 0;
@@ -222,7 +232,22 @@
   white-space: pre-wrap;
 }
 
-/* The breadcrumb in the top bar: "Back to Ally Chatbots / name", the name edited in place. */
+/* The breadcrumb in the top bar: "Manage your bots / name", the name edited in place. */
+/* The Create screen's own first row: the way back and the name, under the page's top bar. */
+.ally-build--crumb {
+  display: flex;
+  flex-direction: column;
+}
+.ally-build--crumb > .ally-split {
+  flex: 1 1 0;
+  height: auto;
+}
+.ally-build__crumbrow {
+  flex: none;
+  padding: 8px 20px;
+  border-bottom: 1px solid var(--ally-line);
+  background: var(--ally-bg);
+}
 .ally-crumb {
   display: flex;
   align-items: center;

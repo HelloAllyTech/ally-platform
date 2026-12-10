@@ -41,9 +41,20 @@ export const SHAPE_TOKENS: TokenDef[] = [
 ];
 
 export const TYPE_TOKENS: TokenDef[] = [
+  { name: "--ally-font-serif", use: "The one typeface. Display, UI and label all point at it" },
   { name: "--ally-font-display", use: "Headlines (.ally-display)" },
   { name: "--ally-font-ui", use: "Body and controls" },
   { name: "--ally-font-label", use: "Eyebrows and key caps (.ally-label)" },
+  { name: "--ally-font-mono", use: "Code, URLs and IDs: the only non-serif" },
+];
+
+/** The type roles, each a class in `components/v2/core/core.css`. The showcase draws them live. */
+export const TYPE_ROLES: { cls: string; use: string }[] = [
+  { cls: "ally-display", use: "Page and hero headlines" },
+  { cls: "ally-heading", use: "Section and card headings" },
+  { cls: "ally-body", use: "Paragraphs and answers" },
+  { cls: "ally-small", use: "Captions and helper text" },
+  { cls: "ally-label", use: "Eyebrows and key caps" },
 ];
 
 /**

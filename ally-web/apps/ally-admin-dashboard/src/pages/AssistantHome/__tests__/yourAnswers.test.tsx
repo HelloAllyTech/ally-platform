@@ -72,7 +72,7 @@ describe("YourAnswers", () => {
       ],
     };
     const go = vi.fn();
-    render(<YourAnswers botId="b1" canEdit go={go} />);
+    render(<YourAnswers botId="b1" canEdit where="knowledge" go={go} />);
     const items = screen.getAllByTestId("your-answer");
     expect(items[0].textContent).toContain("UPI - scan the code");
     expect(items[0].textContent).toContain("→ 2 entries in Ways to give");
@@ -83,48 +83,83 @@ describe("YourAnswers", () => {
     expect(items[2].textContent).toContain("Skipped");
   });
 
-  // How it answers is an editor's first Edit tab: without setup answers it says why and opens
-  // Fine-tune, never a blank tab.
-  it("without a template, tells an editor why there are no answers and opens Fine-tune", () => {
-    h.data = { template: null, answers: [] };
-    const go = vi.fn();
-    render(<YourAnswers botId="b1" canEdit go={go} />);
-    const empty = screen.getByTestId("your-answers-empty");
-    expect(empty.textContent).toContain(C.empty.noTemplate);
-    expect(empty.textContent).toContain(C.empty.where);
-    expect(screen.queryByRole("button", { name: C.empty.retry })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: C.empty.openTune }));
-    expect(go).toHaveBeenCalledWith("build", "tune");
-  });
-
-  it("names the template when it asked no setup questions", () => {
-    h.data = { template: "Clinic or doctor", answers: [] };
-    render(<YourAnswers botId="b1" canEdit go={vi.fn()} />);
-    expect(screen.getByTestId("your-answers-empty").textContent).toContain(
-      "Clinic or doctor didn't ask any setup questions",
+  // One block among many on What it knows and Settings: with nothing to show, it shows nothing,
+  // whether there is no template, no setup questions, a failed load or still loading.
+  it.each([
+    ["no template", { template: null, answers: [] }],
+    ["a template that asked nothing", { template: "Clinic or doctor", answers: [] }],
+  ])("shows nothing for %s, an editor or not", (_label, data) => {
+    h.data = data;
+    const { container, rerender } = render(
+      <YourAnswers botId="b1" canEdit where="knowledge" go={vi.fn()} />,
     );
-  });
-
-  it("shows a viewer nothing without answers (the read-only personality is below it)", () => {
-    h.data = { template: null, answers: [] };
-    const { container } = render(<YourAnswers botId="b1" canEdit={false} go={vi.fn()} />);
+    expect(container.textContent).toBe("");
+    rerender(<YourAnswers botId="b1" canEdit={false} where="knowledge" go={vi.fn()} />);
     expect(container.textContent).toBe("");
   });
 
-  it("shows nothing while loading, and a retry when the answers didn't load", () => {
+  it("shows nothing while loading, or when the answers didn't load", () => {
     h.data = undefined;
     h.loading = true;
-    const { container, rerender } = render(<YourAnswers botId="b1" canEdit go={vi.fn()} />);
+    const { container, rerender } = render(
+      <YourAnswers botId="b1" canEdit where="knowledge" go={vi.fn()} />,
+    );
     expect(container.textContent).toBe("");
     h.loading = false;
     h.error = true;
-    rerender(<YourAnswers botId="b1" canEdit go={vi.fn()} />);
-    expect(screen.getByTestId("your-answers-empty").textContent).toContain(C.empty.failed);
-    // A failed load never claims the assistant had no template.
-    expect(screen.getByTestId("your-answers-empty").textContent).not.toContain(C.empty.noTemplate);
-    fireEvent.click(screen.getByRole("button", { name: C.empty.retry }));
-    expect(h.refetch).toHaveBeenCalled();
+    rerender(<YourAnswers botId="b1" canEdit where="knowledge" go={vi.fn()} />);
+    expect(container.textContent).toBe("");
     h.error = false;
+  });
+
+  // The setup answers split by where they live now: safety ones in Settings, the rest in What it
+  // knows. Each screen shows only its own, so nothing appears twice.
+  it("shows What it knows the answers that became knowledge or lists, and Settings the safety ones", () => {
+    h.data = {
+      template: "Donors and volunteers",
+      answers: [
+        {
+          key: "give",
+          ask: "How can people give?",
+          kind: "long_text",
+          answer: "UPI",
+          became: [{ kind: "entries", list: "ways_to_give", listName: "Ways to give", n: 1 }],
+        },
+        {
+          key: "about",
+          ask: "What do you do?",
+          kind: "long_text",
+          answer: "We feed people",
+          became: [{ kind: "fact" }],
+        },
+        {
+          key: "line",
+          ask: "Which helpline?",
+          kind: "short_text",
+          answer: "1800 000",
+          became: [{ kind: "helpline" }],
+        },
+        {
+          key: "rules",
+          ask: "Anything it must never say?",
+          kind: "long_text",
+          answer: "Prices",
+          became: [{ kind: "pack" }],
+        },
+      ],
+    };
+    const go = vi.fn();
+    const { unmount } = render(<YourAnswers botId="b1" canEdit where="knowledge" go={go} />);
+    expect(
+      screen.getAllByTestId("your-answer").map(li => li.querySelector("p")?.textContent),
+    ).toEqual(["How can people give?", "What do you do?"]);
+    unmount();
+    render(<YourAnswers botId="b1" canEdit where="settings" go={go} />);
+    expect(
+      screen.getAllByTestId("your-answer").map(li => li.querySelector("p")?.textContent),
+    ).toEqual(["Which helpline?", "Anything it must never say?"]);
+    fireEvent.click(screen.getAllByRole("button", { name: C.change })[0]);
+    expect(go).toHaveBeenCalledWith("settings", undefined);
   });
 
   it("names every language the assistant can reply in, not its code", () => {
@@ -161,7 +196,7 @@ describe("YourAnswers", () => {
       leftover: "",
     });
     h.add.mockResolvedValue({ added: 2, list: "volunteer_shifts", listName: "Volunteer shifts" });
-    render(<YourAnswers botId="b1" canEdit go={vi.fn()} />);
+    render(<YourAnswers botId="b1" canEdit where="knowledge" go={vi.fn()} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Turn into Volunteer shifts" }));
     const preview = await screen.findByTestId("answer-rows-preview");
@@ -202,7 +237,7 @@ describe("YourAnswers", () => {
       refused: 0,
       leftover: "Whenever people are free",
     });
-    render(<YourAnswers botId="b1" canEdit go={vi.fn()} />);
+    render(<YourAnswers botId="b1" canEdit where="knowledge" go={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "Turn into Volunteer shifts" }));
     const preview = await screen.findByTestId("answer-rows-preview");
     expect(preview.textContent).toContain("We couldn't turn this into Volunteer shifts");
@@ -232,7 +267,7 @@ describe("YourAnswers", () => {
       ],
     };
     const go = vi.fn();
-    render(<YourAnswers botId="b1" canEdit go={go} />);
+    render(<YourAnswers botId="b1" canEdit where="knowledge" go={go} />);
     const [tax, phone] = screen.getAllByTestId("your-answer");
     fireEvent.click(tax.querySelector("button")!);
     // Not sent off to another page: answered right here.

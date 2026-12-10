@@ -5,12 +5,14 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useGetFeatureTogglesQuery, useGetMyCreditsQuery } from "@api";
 import { Close } from "@assets";
 import { GoodBotsWordmark } from "@components/brand";
+import { LegalContent } from "@components/legal-page";
 import { FeatureToggleKey, ROUTES, en } from "@constants";
 import { useUser } from "@hooks";
 import { hasFeature } from "@utils/permissions";
 
 import { AboutPanel } from "./AboutPanel";
 import { ASSISTANT_HEADER_SLOT_ID } from "./headerSlot";
+import { manageBotsPath } from "../../pages/BuilderHome/paths";
 
 import "./corner-drawer.css";
 
@@ -19,23 +21,28 @@ const t = en.assistantsShell.cornerMenu;
 const ChangeLog = lazy(() => import("./ChangeLogPanel").then(m => ({ default: m.ChangeLogPanel })));
 
 /** About for everyone; the rest are for builders (see the note on `CornerMenu`). */
-type DrawerTab = "about" | "changelog";
-const TABS: DrawerTab[] = ["about", "changelog"];
+type DrawerTab = "about" | "changelog" | "terms" | "privacy";
+const TABS: DrawerTab[] = ["about", "changelog", "terms", "privacy"];
 const TAB_IDS: Record<DrawerTab, string> = {
   about: "corner-tab-about",
   changelog: "corner-tab-changelog",
+  terms: "corner-tab-terms",
+  privacy: "corner-tab-privacy",
 };
 const TAB_LABELS: Record<DrawerTab, string> = {
   about: t.about,
   changelog: t.changeLog,
+  terms: t.terms,
+  privacy: t.privacy,
 };
 const PANEL_ID = "corner-tab-panel";
 
 /**
  * The one corner menu (stage 2): a menu icon that opens a settings drawer from the right. About:
- * who is signed in, and Log out. Change log: for every chatbot builder (someone with a credits
- * account, or anyone with the Assistants switch). Credits is no longer here: it is a tab on the
- * Good Bots home. A team member who builds nothing sees About alone, with no tabs. Escape, the
+ * who is signed in, and Log out. Change log, Terms and Privacy: for every chatbot builder (someone
+ * with a credits account, or anyone with the Assistants switch). Terms and Privacy are the
+ * Ally-level documents, the same ones the login and `/terms` and `/privacy` show. Credits is no
+ * longer here: it is a tab on the Good Bots home. A team member who builds nothing sees About alone, with no tabs. Escape, the
  * close button or a click on the dimmed page closes it, and focus returns to the menu icon.
  */
 const CornerMenu: React.FC = () => {
@@ -197,13 +204,17 @@ const CornerMenu: React.FC = () => {
             >
               {activeTab === "about" ? (
                 <AboutPanel />
-              ) : (
+              ) : activeTab === "changelog" ? (
                 <div className="ally-v2 ally-gb corner-drawer__plan" data-testid="corner-menu-plan">
                   <Suspense
                     fallback={<p className="ally-small corner-drawer__loading">{t.loading}</p>}
                   >
                     <ChangeLog />
                   </Suspense>
+                </div>
+              ) : (
+                <div className="ally-corner__pane" data-testid={`corner-menu-${activeTab}`}>
+                  <LegalContent kind={activeTab} />
                 </div>
               )}
             </div>
@@ -217,7 +228,7 @@ const CornerMenu: React.FC = () => {
 /**
  * The frame around the assistants area, which has no Sidebar for anyone. For everyone, Ally staff
  * included, it is the corner menu and nothing that leads out to the rest of Ally admin: the
- * assistant builder is its own product. The assistant switcher is in each assistant's own header.
+ * assistant builder is its own product.
  */
 export const AssistantOnlyHeader: React.FC = () => {
   const { pathname } = useLocation();
@@ -233,11 +244,7 @@ export const AssistantOnlyHeader: React.FC = () => {
         <GoodBotsWordmark size="sm" />
       </Link>
       {onPlan && (
-        <Link
-          to={ROUTES.WHATSAPP_BOT}
-          className="ally-topbar__link"
-          data-testid="assistant-only-back"
-        >
+        <Link to={manageBotsPath()} className="ally-topbar__link" data-testid="assistant-only-back">
           {en.assistantsShell.toYourAssistants}
         </Link>
       )}

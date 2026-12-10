@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import type { IdeaState } from '../capture/capture.constants';
 import { recordHubEvent, returnedRows } from '../front-door/hub-events';
+import { YOUR_WORDS, quotesAnswer, yourWords } from './interview.rules';
 import type {
   InterviewPass,
   InterviewRunStatus,
@@ -16,6 +17,7 @@ import type {
   SeenHit,
   TakeBackFacts,
 } from './interview.rules';
+import type { AnswerVia, HubOption } from './answer-first.rules';
 
 export interface InterviewIdea {
   id: string;
@@ -23,6 +25,8 @@ export interface InterviewIdea {
   state: IdeaState;
   title: string;
   words: string;
+  /** Chunk 10q: when the person wrote it ("Your words, <date>"). */
+  createdAt?: Date;
 }
 
 export interface QuestionRow extends QuestionFacts {
@@ -31,9 +35,18 @@ export interface QuestionRow extends QuestionFacts {
   why: string;
   researchNote: string | null;
   format: string;
-  options: { label: string; consequence?: string }[];
+  options: HubOption[];
   holderName?: string | null;
   heldSince?: Date | null;
+  /** Chunk 10q: several options may be picked. */
+  multi?: boolean;
+  /** Chunk 10q: a confirm card's source chips. */
+  sources?: string[];
+  /** Chunk 10q: why a free-text card proposes nothing. */
+  noOptionsReason?: string | null;
+  /** Chunk 10q: how it was answered (option, confirm, own_words, mixed) and how long it took. */
+  answerVia?: string | null;
+  answerMs?: number | null;
 }
 
 export interface RunRow {
@@ -70,7 +83,16 @@ export interface NewQuestion {
   why: string;
   researchNote: string | null;
   format: string;
-  options: { label: string; consequence?: string }[];
+  options: HubOption[];
+  multi?: boolean;
+  sources?: string[];
+  noOptionsReason?: string | null;
+}
+
+/** How an answer was given (chunk 10q's measure). */
+export interface AnswerHow {
+  via?: AnswerVia | null;
+  ms?: number | null;
 }
 
 /** A Strategy fit conflict (chunk 09), as the interview reads it. */
@@ -141,7 +163,14 @@ export interface InterviewStorePort {
   appendToolCall(runId: string, call: Record<string, unknown>): Promise<void>;
   /** The sources the run's lookups returned (rows the read tools wrote as `seen`). */
   seenSources(runId: string): Promise<SeenHit[]>;
-  /** Null when a card is already waiting on the idea (one card at a time). */
+  /** Chunk 10q: when the piece was last graded, from the runs' `graded` marks; null if never. */
+  lastGradedAt?(ideaId: string, pieceId: string): Promise<Date | null>;
+  /** Chunk 10q: what the owner typed to the Hub about the idea, outside any card. */
+  composerWords?(
+    ideaId: string,
+    ownerUserId?: number,
+  ): Promise<{ id: string; words: string; createdAt: Date }[]>;
+  /** Null when the insert lost a race (the batch rules live in the gateway, chunk 10q). */
   insertQuestion(row: NewQuestion): Promise<string | null>;
   /** Only an `asked` card can be answered; false otherwise. */
   settleQuestion(
@@ -150,7 +179,19 @@ export interface InterviewStorePort {
     status: Exclude<QuestionStatus, 'asked' | 'withdrawn'>,
     answer: string | null,
     userId: number,
+    how?: AnswerHow,
   ): Promise<boolean>;
+  /** Chunk 10q: "Not quite" on a settled check (the agent asks it again). */
+  recordReopen?(row: {
+    ideaId: string;
+    ideaPieceId: string;
+    criterionKey: string;
+    userId: number;
+  }): Promise<void>;
+  /** Chunk 10q: each check's latest "Not quite", per piece. */
+  reopens?(
+    ideaId: string,
+  ): Promise<{ ideaPieceId: string; criterionKey: string; createdAt: Date }[]>;
   /** Chunk 10f: replaces an answered card's answer, for the person who answered it. */
   correctAnswer(
     ideaId: string,
@@ -210,13 +251,20 @@ const RUN_SELECT = `SELECT "id", "ideaId", "ideaPieceId", "pass", "trigger", "st
 const isUniqueViolation = (e: unknown): boolean =>
   (e as { code?: string })?.code === '23505';
 
+/** Chunk 10q + 10p: a corrected answer's "Your words, <date>" label carries the new date. */
+function redateYourWords(label: string | null): string | null {
+  if (!label || !label.startsWith(YOUR_WORDS)) return label;
+  const i = label.indexOf(':');
+  return i < 0 ? label : `${yourWords(new Date())}${label.slice(i)}`;
+}
+
 @Injectable()
 export class InterviewStore implements InterviewStorePort {
   constructor(private readonly db: DataSource) {}
 
   async idea(ideaId: string): Promise<InterviewIdea | null> {
     const [row] = await this.db.query(
-      `SELECT "id", "ownerUserId", "state", "title", "words" FROM "product_hub_ideas"
+      `SELECT "id", "ownerUserId", "state", "title", "words", "createdAt" FROM "product_hub_ideas"
         WHERE "id" = $1 AND "archivedAt" IS NULL`,
       [ideaId],
     );
@@ -239,7 +287,8 @@ export class InterviewStore implements InterviewStorePort {
       `SELECT q."id", q."ideaPieceId", q."runId", q."criterionKeys", q."text", q."why", q."researchNote",
               q."format", q."options", q."status", q."answer", q."createdAt", q."answeredAt",
               q."answeredByUserId", a."name" AS "answeredByName",
-              q."holderUserId", h."name" AS "holderName", q."heldSince"
+              q."holderUserId", h."name" AS "holderName", q."heldSince",
+              q."multi", q."sources", q."noOptionsReason", q."answerVia", q."answerMs"
          FROM "product_hub_interview_questions" q
          LEFT JOIN "users" a ON a."id" = q."answeredByUserId"
          LEFT JOIN "users" h ON h."id" = q."holderUserId"
@@ -387,6 +436,28 @@ export class InterviewStore implements InterviewStorePort {
     );
   }
 
+  async composerWords(
+    ideaId: string,
+    ownerUserId?: number,
+  ): Promise<{ id: string; words: string; createdAt: Date }[]> {
+    return this.db.query(
+      `SELECT "id", "words", "createdAt" FROM "product_hub_composer_turns"
+        WHERE "ideaId" = $1 AND "questionId" IS NULL AND ($2::int IS NULL OR "askerUserId" = $2)
+        ORDER BY "createdAt" LIMIT 20`,
+      [ideaId, ownerUserId ?? null],
+    );
+  }
+
+  async lastGradedAt(ideaId: string, pieceId: string): Promise<Date | null> {
+    const [row]: { at: Date | null }[] = await this.db.query(
+      `SELECT max((c->>'at')::timestamptz) AS at
+         FROM "product_hub_interview_runs" r, jsonb_array_elements(r."toolCalls") c
+        WHERE r."ideaId" = $1 AND c->>'tool' = 'graded' AND c->>'pieceId' = $2`,
+      [ideaId, pieceId],
+    );
+    return row?.at ? new Date(row.at) : null;
+  }
+
   async seenSources(runId: string): Promise<SeenHit[]> {
     const rows: { hit: SeenHit }[] = await this.db.query(
       `SELECT jsonb_array_elements(c->'hits') AS hit
@@ -403,8 +474,9 @@ export class InterviewStore implements InterviewStorePort {
         const [out] = await m.query(
           `INSERT INTO "product_hub_interview_questions"
              ("ideaId", "ideaPieceId", "runId", "criterionKeys", "text", "why", "researchNote",
-              "format", "options")
-           VALUES ($1, $2, $3, $4::text[], $5, $6, $7, $8, $9::jsonb) RETURNING "id"`,
+              "format", "options", "multi", "sources", "noOptionsReason")
+           VALUES ($1, $2, $3, $4::text[], $5, $6, $7, $8, $9::jsonb, $10, $11::jsonb, $12)
+           RETURNING "id"`,
           [
             row.ideaId,
             row.ideaPieceId,
@@ -415,6 +487,9 @@ export class InterviewStore implements InterviewStorePort {
             row.researchNote,
             row.format,
             JSON.stringify(row.options),
+            row.multi ?? false,
+            JSON.stringify(row.sources ?? []),
+            row.noOptionsReason ?? null,
           ],
         );
         await recordHubEvent(m, {
@@ -441,15 +516,25 @@ export class InterviewStore implements InterviewStorePort {
     status: Exclude<QuestionStatus, 'asked' | 'withdrawn'>,
     answer: string | null,
     userId: number,
+    how: AnswerHow = {},
   ): Promise<boolean> {
     return this.db.transaction(async (m) => {
       const list = returnedRows(
         await m.query(
           `UPDATE "product_hub_interview_questions"
-              SET "status" = $3, "answer" = $4, "answeredByUserId" = $5, "answeredAt" = now()
+              SET "status" = $3, "answer" = $4, "answeredByUserId" = $5, "answeredAt" = now(),
+                  "answerVia" = $6, "answerMs" = $7
             WHERE "id" = $2 AND "ideaId" = $1 AND "status" = 'asked'
             RETURNING "id"`,
-          [ideaId, questionId, status, answer, userId],
+          [
+            ideaId,
+            questionId,
+            status,
+            answer,
+            userId,
+            how.via ?? null,
+            how.ms ?? null,
+          ],
         ),
       );
       if (!list.length) return false;
@@ -464,6 +549,30 @@ export class InterviewStore implements InterviewStorePort {
     });
   }
 
+  async recordReopen(row: {
+    ideaId: string;
+    ideaPieceId: string;
+    criterionKey: string;
+    userId: number;
+  }): Promise<void> {
+    await this.db.query(
+      `INSERT INTO "product_hub_check_reopens" ("ideaId", "ideaPieceId", "criterionKey", "userId")
+       VALUES ($1, $2, $3, $4)`,
+      [row.ideaId, row.ideaPieceId, row.criterionKey, row.userId],
+    );
+  }
+
+  async reopens(
+    ideaId: string,
+  ): Promise<{ ideaPieceId: string; criterionKey: string; createdAt: Date }[]> {
+    return this.db.query(
+      `SELECT DISTINCT ON ("ideaPieceId", "criterionKey") "ideaPieceId", "criterionKey", "createdAt"
+         FROM "product_hub_check_reopens" WHERE "ideaId" = $1
+        ORDER BY "ideaPieceId", "criterionKey", "createdAt" DESC`,
+      [ideaId],
+    );
+  }
+
   /**
    * Chunk 10f: a correction in the person's own words replaces an earlier answer of theirs. Only
    * an answered card this person answered; logged as an answer event marked corrected.
@@ -475,6 +584,11 @@ export class InterviewStore implements InterviewStorePort {
     userId: number,
   ): Promise<boolean> {
     return this.db.transaction(async (m) => {
+      const [before] = (await m.query(
+        `SELECT "answer", "ideaPieceId", "text" FROM "product_hub_interview_questions"
+          WHERE "id" = $2 AND "ideaId" = $1 FOR UPDATE`,
+        [ideaId, questionId],
+      )) as { answer: string | null; ideaPieceId: string; text?: string }[];
       const list = returnedRows(
         await m.query(
           `UPDATE "product_hub_interview_questions"
@@ -486,6 +600,73 @@ export class InterviewStore implements InterviewStorePort {
         ),
       );
       if (!list.length) return false;
+      // 12-10: the evidence taken from the old words goes with them. Each row is withdrawn
+      // (evidence is never edited) and recorded again with the corrected words, so the check
+      // stays met and the PRD writer reads what the person says now.
+      // Chunk 10q reads every answer against every open check on every piece, so the evidence
+      // may sit on another piece: there it is taken only when its source label names this card.
+      if (before?.answer) {
+        const rows = (await m.query(
+          `SELECT "id", "ideaPieceId", "criterionKey", "criteriaSetId", "grade", "quote", "counts",
+                  "sourceRef", "sourceLabel", "linkedIdeaId"
+             FROM "product_hub_criterion_evidence"
+            WHERE "ideaId" = $1 AND "kind" = 'answer'
+              AND "withdrawnAt" IS NULL AND "quote" IS NOT NULL`,
+          [ideaId],
+        )) as {
+          id: string;
+          ideaPieceId: string;
+          criterionKey: string;
+          criteriaSetId: string;
+          grade: string;
+          quote: string;
+          counts: boolean;
+          sourceRef?: string | null;
+          sourceLabel?: string | null;
+          linkedIdeaId?: string | null;
+        }[];
+        const card = (before.text ?? '').trim().slice(0, 40);
+        const taken = rows.filter(
+          (r) =>
+            quotesAnswer(r.quote, before.answer!) &&
+            (r.ideaPieceId === before.ideaPieceId ||
+              (!!card &&
+                String(r.sourceLabel ?? '').includes(`answer to "${card}`))),
+        );
+        if (taken.length) {
+          await m.query(
+            `UPDATE "product_hub_criterion_evidence"
+                SET "withdrawnAt" = now(), "withdrawnBy" = $1,
+                    "withdrawnReason" = 'The answer was corrected.'
+              WHERE "id" = ANY($2::uuid[]) AND "withdrawnAt" IS NULL`,
+            [userId, taken.map((r) => r.id)],
+          );
+          for (const r of taken) {
+            await m.query(
+              `INSERT INTO "product_hub_criterion_evidence"
+                 ("ideaId", "ideaPieceId", "criterionKey", "criteriaSetId", "kind", "grade",
+                  "quote", "recordedBy", "recordedByUserId", "counts", "sourceRef",
+                  "sourceLabel", "linkedIdeaId")
+               VALUES ($1, $2, $3, $4, 'answer', $5, $6, 'person', $7, $8, $9, $10, $11)`,
+              [
+                ideaId,
+                r.ideaPieceId,
+                r.criterionKey,
+                r.criteriaSetId,
+                r.grade,
+                answer,
+                userId,
+                r.counts,
+                // Chunk 10q: the source stays the same card ("Your words, <date>" now dated
+                // the correction, as the card's answeredAt is), so the chips read the same.
+                r.sourceRef ?? null,
+                redateYourWords(r.sourceLabel ?? null),
+                r.linkedIdeaId ?? null,
+              ],
+            );
+          }
+        }
+      }
       await recordHubEvent(m, {
         kind: 'question_answered',
         ideaId,

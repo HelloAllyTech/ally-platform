@@ -1694,6 +1694,16 @@ export const ApiEndpoints = {
       `/v1/product-hub/roadmap/${encodeURIComponent(code)}/documents/${encodeURIComponent(pieceKey)}`,
     /** The whole PRD: its sections with checks and evidence, and its Markdown. */
     OPPORTUNITY_PRD: (code: string) => `/v1/product-hub/roadmap/${encodeURIComponent(code)}/prd`,
+    /** Chunk 10p: the PRD as a written document (a version, the Version menu), and Retry. */
+    OPPORTUNITY_PRD_DOCUMENT: (code: string) =>
+      `/v1/product-hub/roadmap/${encodeURIComponent(code)}/prd/document`,
+    OPPORTUNITY_PRD_DOCUMENT_WRITE: (code: string) =>
+      `/v1/product-hub/roadmap/${encodeURIComponent(code)}/prd/document/write`,
+    /** 12-10: a person edits one section as Markdown, or reviews the Hub's newer text for it. */
+    OPPORTUNITY_PRD_SECTION: (code: string, key: string) =>
+      `/v1/product-hub/roadmap/${encodeURIComponent(code)}/prd/document/sections/${encodeURIComponent(key)}`,
+    OPPORTUNITY_PRD_SECTION_REVIEW: (code: string, key: string) =>
+      `/v1/product-hub/roadmap/${encodeURIComponent(code)}/prd/document/sections/${encodeURIComponent(key)}/review`,
     /** Add a section the idea's type leaves optional, and start its interview. */
     IDEA_ADD_SECTION: (id: string, ideaPieceId: string) =>
       `/v1/product-hub/ideas/${encodeURIComponent(id)}/interview/sections/${encodeURIComponent(ideaPieceId)}`,

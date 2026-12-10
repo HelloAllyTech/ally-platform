@@ -319,6 +319,10 @@ describe('Product Hub with the toggle off', () => {
         'leaderOptions',
         'markdown',
         'prd',
+        'prdDocumentRead',
+        'prdDocumentWrite',
+        'prdSectionEdit',
+        'prdSectionReview',
         'prdMarkdown',
         // Chunk 10d: a Hub-born Opportunity's lifecycle, details, leader and comments.
         'goals',

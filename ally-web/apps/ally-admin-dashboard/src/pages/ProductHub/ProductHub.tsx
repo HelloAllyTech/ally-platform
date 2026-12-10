@@ -9,6 +9,7 @@ import { BugPage, BugReportPage, BugsHome } from "./bugs/BugsPages";
 import { HubHome } from "./home/HubHome";
 import { IdeaPage } from "./home/IdeaPage";
 import { HubHeader } from "./HubHeader";
+import { useHubListeners, hubWatch } from "./hubLive";
 import { HubDrawer, HubPanel } from "./HubPanel";
 import { HUB_SEGMENTS, hubPath } from "./hubRoutes";
 import {
@@ -52,7 +53,9 @@ const manualPage = (
  */
 export const ProductHub: React.FC = () => {
   // Needs you's count: cards waiting on me, never my own ideas' (chunk 07).
-  const { data: needsYou } = useGetHubNeedsYouCountQuery(undefined, { pollingInterval: 120_000 });
+  // Hub reads refetch when the tab comes back into focus, while the Hub is on screen.
+  useHubListeners();
+  const { data: needsYou } = useGetHubNeedsYouCountQuery(undefined, hubWatch(true, 120_000));
   const count = needsYou?.count ?? 0;
   const [menu, setMenu] = useState(false);
   const closeMenu = useCallback(() => setMenu(false), []);

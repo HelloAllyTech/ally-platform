@@ -1,0 +1,161 @@
+/*
+ * The bot home's one header (ui/BotHeader.tsx): a bar with the way back, the face, the name and
+ * where it stands, then the tabs. It sticks under the page's top bar while the section scrolls.
+ * Type and colour come from the Good Bots tokens; nothing here names a family or a hex.
+ */
+.ally-bot-header {
+  position: sticky;
+  top: var(--ally-sticky-top, 0);
+  z-index: 5;
+  background: var(--ally-bg);
+  border-bottom: 1px solid var(--ally-line);
+}
+.ally-bot-header__bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 0 4px;
+}
+.ally-bot-header__crumb {
+  flex: none;
+  padding-right: 12px;
+  margin-right: 0;
+  border-right: 1px solid var(--ally-line);
+  font-size: 14px;
+  line-height: 1.2;
+}
+.ally-bot-header__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ally-muted);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.ally-bot-header__back:hover {
+  color: var(--ally-ink);
+  text-decoration: underline;
+}
+/* A chevron drawn, not typed: the arrow glyph would fall outside the one serif. */
+.ally-bot-header__back::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-left: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg);
+}
+.ally-bot-header__title {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font: 400 22px/1.2 var(--ally-font-display);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* The greeting takes whatever room the name and the pills leave, and gives it back first. */
+.ally-bot-header__bar .ally-face__greeting {
+  flex: 1 1 0;
+  min-width: 0;
+  margin: 0;
+  font-size: 14px;
+}
+.ally-bot-header__status,
+.ally-bot-header__saving {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+}
+.ally-bot-header__bar > .ally-bot-header__status {
+  margin-left: auto;
+}
+.ally-bot-header__bar .ally-face__greeting ~ .ally-bot-header__status {
+  margin-left: 0;
+}
+
+.ally-bot-header__tabs ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ally-bot-header__tabs .ally-bot-header__tab {
+  display: flex;
+  height: auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  margin-bottom: -1px;
+  padding: 8px 14px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--ally-ink-2);
+  font: 500 15px/1.3 var(--ally-font-ui);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ally-bot-header__tabs .ally-bot-header__tab:hover {
+  background: var(--ally-sunken);
+  color: var(--ally-ink);
+}
+.ally-bot-header__tabs .ally-bot-header__tab[aria-current="page"] {
+  border-bottom-color: var(--ally-ink);
+  color: var(--ally-ink);
+}
+.ally-bot-header__tabs .ally-bot-header__tab:focus-visible {
+  outline: 2px solid var(--ally-accent);
+  outline-offset: -2px;
+}
+
+@media (max-width: 959px) {
+  .ally-bot-header__bar {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+  .ally-bot-header__bar .ally-face__greeting {
+    display: none;
+  }
+  .ally-bot-header__title {
+    font-size: 20px;
+  }
+  /* The tabs scroll sideways as chips; a fade says there is more. */
+  .ally-bot-header__tabs {
+    position: relative;
+    min-height: 44px;
+    padding: 4px 0;
+  }
+  .ally-bot-header__tabs ul {
+    flex-wrap: nowrap;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .ally-bot-header__tabs::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 32px;
+    pointer-events: none;
+    background: linear-gradient(to right, transparent, var(--ally-bg));
+  }
+  .ally-bot-header__tabs .ally-bot-header__tab {
+    min-height: 0;
+    margin-bottom: 0;
+    padding: 7px 14px;
+    border: 1px solid var(--ally-line);
+    border-radius: var(--ally-radius-xl);
+    font-size: 14px;
+  }
+  .ally-bot-header__tabs .ally-bot-header__tab[aria-current="page"] {
+    border-color: var(--ally-ink);
+    background: var(--ally-surface);
+  }
+}

@@ -65,10 +65,14 @@ export const useBugsPane = (): [BugsPaneState, (patch: Partial<BugsPaneState>) =
 };
 
 /** Who sees Bugs, who may decide, and the list. Skipped (no request) for anyone who can't see it. */
-export const useHubBugs = () => {
+export const useHubBugs = (opts: { pollingInterval?: number } = {}) => {
   const { permissions, features } = useRoadmapAccess();
   const allowed = canSeeHubBugs(permissions, features);
-  const list = useGetBugFindingsQuery(BUGS_ARGS, { skip: !allowed });
+  const list = useGetBugFindingsQuery(BUGS_ARGS, {
+    skip: !allowed,
+    pollingInterval: opts.pollingInterval ?? 0,
+    skipPollingIfUnfocused: true,
+  });
   const findings = useMemo(() => list.data?.items ?? [], [list.data]);
   return {
     allowed,

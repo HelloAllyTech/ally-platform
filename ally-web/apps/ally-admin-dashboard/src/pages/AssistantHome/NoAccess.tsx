@@ -3,8 +3,8 @@ import React from "react";
 import { Link } from "react-router-dom";
 
 // The constants' own files, not the `@constants` barrel: this is drawn in tests without the store.
-import { ROUTES } from "../../constants/common";
 import { en } from "../../constants/en";
+import { manageBotsPath } from "../BuilderHome/paths";
 
 /** 404 (how ally-be hides a bot from someone not on its team) or 403: no access (A1). */
 export const isNoAccess = (error: unknown): boolean => {
@@ -16,7 +16,7 @@ export const isNoAccess = (error: unknown): boolean => {
 export const NoAccess: React.FC = () => (
   <div className="ally-no-access" data-testid="assistant-no-access" role="status">
     <p className="ally-body">{en.assistantsShell.noAccess}</p>
-    <Link className="ally-link" to={ROUTES.WHATSAPP_BOT}>
+    <Link className="ally-link" to={manageBotsPath()}>
       {en.assistantsShell.toYourAssistants}
     </Link>
   </div>

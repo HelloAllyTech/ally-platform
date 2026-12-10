@@ -107,6 +107,38 @@ describe('Product Hub piece rules (chunk 05)', () => {
         ]).verdict,
       ).toBe('missing');
     });
+
+    it('chunk 10q: an accepted "outside the bets" decision meets the check with the answer saying so', () => {
+      const c = rule({ evidenceRule: 'answer_and_source' });
+      const answer = ev({
+        grade: 'partly_met',
+        quote: 'Outside the current bets',
+      });
+      expect(criterionVerdict(c, [answer]).verdict).toBe('partly_met');
+      expect(
+        criterionVerdict(c, [
+          answer,
+          ev({ kind: 'source', sourceRef: 'bet_decision:d1' }),
+        ]).verdict,
+      ).toBe('met');
+    });
+
+    it("chunk 10q: an answer check is met by Ally's own source, never by the web alone", () => {
+      const c = rule({ evidenceRule: 'answer' });
+      expect(
+        criterionVerdict(c, [
+          ev({
+            kind: 'source',
+            sourceRef: 'analytics:prompt-editors last 90 days',
+          }),
+        ]).verdict,
+      ).toBe('met');
+      expect(
+        criterionVerdict(c, [
+          ev({ kind: 'source', sourceRef: 'web:https://example.com/a' }),
+        ]).verdict,
+      ).toBe('partly_met');
+    });
   });
 
   describe('the lock rule', () => {

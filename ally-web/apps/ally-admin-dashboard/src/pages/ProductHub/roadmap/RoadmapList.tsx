@@ -17,6 +17,7 @@ import { useGetHubNeedsYouQuery } from "@api/productHubNeedsYou";
 import { useGetHubRoadmapQuery } from "@api/productHubRoadmap";
 
 import { listCopy as c, stageLabel } from "../copy";
+import { hubWatch } from "../hubLive";
 import { useHubSignedIn } from "../useHubSignedIn";
 import {
   LIST_KINDS,
@@ -304,9 +305,11 @@ export const RoadmapList: React.FC<{ onNavigate?: () => void }> = ({ onNavigate 
   const filtersId = useId();
   const { pathname } = useLocation();
 
-  const ideas = useGetHubIdeasQuery(null);
-  const roadmap = useGetHubRoadmapQuery();
-  const needs = useGetHubNeedsYouQuery();
+  // Others move ideas and Opportunities on (and imports land) while the list is on screen: read it
+  // again on focus and every so often (audit 12-10 #5). Its own changes refresh it at once.
+  const ideas = useGetHubIdeasQuery(null, hubWatch(true));
+  const roadmap = useGetHubRoadmapQuery(undefined, hubWatch(true));
+  const needs = useGetHubNeedsYouQuery(undefined, hubWatch(false));
 
   const lists = useMemo(
     () =>

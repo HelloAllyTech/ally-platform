@@ -13,7 +13,9 @@ import {
 
 import { IdeaActivity } from "../ActivityLog";
 import { homeCopy, ideaCopy as c, shortDate } from "../copy";
+import { isNotFound } from "../hubLive";
 import { hubPath } from "../hubRoutes";
+import { InterviewMeasure, ChecksRail } from "./AnswerFirst";
 import { CaseProgress, CaseSoFar } from "./CaseSoFar";
 import { IdeaInterview, InterviewComposer, useInterview } from "./IdeaInterview";
 import { IdeaFacts, IdeaLink, SimilarIdeas } from "./IdeaParts";
@@ -217,6 +219,7 @@ export const IdeaPage: React.FC = () => {
               <IdeaActivity ideaId={idea.id} />
             </div>
             <div className="flex min-w-0 flex-col gap-4">
+              <InterviewMeasure metrics={interview.data?.metrics} />
               <div className="flex flex-col gap-2 border border-border-light bg-white p-4">
                 <h2 className="m-0 text-sm font-semibold text-typography-900">{c.evidence}</h2>
                 {links.length ? (
@@ -262,7 +265,21 @@ export const IdeaPage: React.FC = () => {
             <IdeaInterview ideaId={idea.id} idea={idea} opportunityCode={code} similar={similar} />
           </div>
           <div className="hidden min-w-0 max-w-[320px] flex-[1_1_280px] md:block lg:sticky lg:top-0">
-            <CaseSoFar ideaId={idea.id} data={interview.data} loading={interview.isLoading} />
+            {/* Chunk 10q: the checks, each once, while the interview runs (board: Remaining). */}
+            {interview.data?.checks?.total && interview.data.ideaState !== "opportunity" ? (
+              <ChecksRail rail={interview.data.checks} />
+            ) : (
+              <CaseSoFar
+                ideaId={idea.id}
+                data={interview.data}
+                loading={interview.isLoading}
+                onRetry={
+                  interview.isError && !interview.data && !isNotFound(interview.error)
+                    ? interview.refetch
+                    : undefined
+                }
+              />
+            )}
           </div>
         </div>
       </div>

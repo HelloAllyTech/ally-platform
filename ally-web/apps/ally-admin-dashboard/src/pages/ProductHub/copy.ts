@@ -507,6 +507,7 @@ export const oldRoadmapCopy = {
     bring: "Bring them over",
     refresh: "Refresh from the old Roadmap",
     stop: "Stop",
+    stopFailed: "The copy didn't stop. Try again.",
     running: (done: number, total: number) => `Copying… ${done} of ${total}`,
     lastRefreshed: (when: string) => `Last refreshed ${when}`,
     inHub: (n: number) =>
@@ -658,7 +659,6 @@ export const homeCopy = {
   newIdeaInstead: "Start a new idea instead",
   replyInstead: "Reply to the question instead",
   newIdeaHint: "Your next message starts something new: an idea, a question or a request.",
-  continueOnPage: "Continue on the idea's page",
   answeredSoFar: (n: number) => (n === 1 ? "1 question answered" : `${n} questions answered`),
   earlierToday: "Earlier today",
   open: "Open",
@@ -882,11 +882,86 @@ export const piecesCopy = {
 };
 
 /** The Idea agent's interview on the Opportunity case (chunk 06). */
+/** Chunk 10q, answer first (boards: Answer first · Home, Options, Confirm, Remaining, Phone). */
+export const answerFirstCopy = {
+  researched: "Researched before asking anything",
+  readWords: "Read your words",
+  showSteps: "Show steps",
+  hideSteps: "Hide steps",
+  workedOut: "Here's what I worked out",
+  settled: (n: number, m: number) => `${n} of ${m} settled`,
+  toConfirm: (n: number) => `${n} to confirm`,
+  needYou: (n: number) => `${n} need${n === 1 ? "s" : ""} you`,
+  notQuite: "Not quite",
+  notQuiteHint: "\u201cNot quite\u201d sends a line back to be asked",
+  sentBack: "Sent back. It will be asked again.",
+  notQuiteFailed: "Couldn't send that back. It's still settled. Try again.",
+  checks: "Checks",
+  askedOnce: "Each check is asked once, even when two pieces need it.",
+  needsYouRow: "needs you",
+  confirmRow: "confirm",
+  partlyRow: "partly",
+  recommended: "Recommended",
+  pickAll: "Pick all that fit. My best guess is already picked.",
+  pickOne: "Pick one. My best guess is already picked.",
+  ownAnswer: "Your own answer",
+  ownPlaceholder: "Something else, or correct this\u2026",
+  freeText: "Free text",
+  freePlaceholder: "In your own words",
+  iThink: "I think:",
+  source: "Source:",
+  yesRight: "Yes, that's right",
+  correctIt: "Correct it",
+  correctHint: "Correct it: edit the sentence, or say what's wrong",
+  saveCorrection: "Save correction",
+  cancel: "Cancel",
+  toConfirmHead: "To confirm",
+  questionOf: (i: number, n: number) => `Question ${i} of ${n}`,
+  nOf: (i: number, n: number) => `${i} of ${n}`,
+  settles: (what: string) => `settles ${what}`,
+  confirmN: (n: number) => (n === 1 ? "Confirm 1 answer" : `Confirm ${n} answers`),
+  thenMore: (q: number, c: number) =>
+    [q ? `Then ${q} more` : "Then", c ? `${q ? "and " : ""}${c} to confirm` : ""]
+      .filter(Boolean)
+      .join(" "),
+  roundTitle: (n: number) =>
+    n === 0
+      ? "Check what I worked out"
+      : n === 1
+        ? "1 question left"
+        : `${n} questions left \u00b7 answer them in one go`,
+  roundHint: (n: number) =>
+    n <= 1
+      ? "My best guess is already picked. Change it only if it's wrong."
+      : `Each best guess is already picked. Change only what's wrong, then send all ${n === 3 ? "three" : n}.`,
+  ready: (r: number, n: number) => `${r} of ${n} ready`,
+  allRecommended: "all on recommended answers",
+  oneAtATime: "Answer one at a time",
+  allAtOnce: "Answer them in one go",
+  sendN: (n: number) => (n === 1 ? "Send 1 answer" : `Send ${n} answers`),
+  notSure: "Not sure",
+  skip: "Skip",
+  failed: "Couldn't send that. Your answer is still here. Try again.",
+  measure: "How the interview went",
+  mAsked: "Questions asked",
+  mTap: "Answered with one tap",
+  mResearch: "Checks settled by research",
+  mTime: "Time answering",
+  minutes: (ms: number) =>
+    ms < 60_000 ? `${Math.max(0, Math.round(ms / 1000))} s` : `${Math.round(ms / 60_000)} min`,
+  changeTypeArea: "Type and area",
+  answered: "Answered:",
+  quickFixes: "Quick fixes",
+  seeChecks: "See \u203a",
+  seeLess: "Hide checks",
+};
+
 export const interviewCopy = {
   title: "Interview",
   conversation: "Interview with the Hub's agents",
   working:
     "Looking into what's already known, then picking the next question. This can take a minute.",
+  workedOutLink: (n: number) => `What I worked out (${n})`,
   whyAsking: "Why I'm asking:",
   toSettle: "to settle",
   found: "Looked it up first",
@@ -905,6 +980,9 @@ export const interviewCopy = {
   locked: (name: string) => `${name} is complete: every required check has evidence.`,
   /** A section locked while another is still to come. */
   lockedNext: (name: string, next: string) => `${name} is complete. Next: ${next}`,
+  /** The last needed piece locked; the page is fetching the Opportunity it made. */
+  becoming: "Making it an Opportunity…",
+  becomingFailed: "Couldn't open the Opportunity yet. Reload in a moment.",
   /** The closing card once the idea is an Opportunity. */
   allLocked: "Every needed part is locked",
   nowOpportunity: "Your idea is now an Opportunity:",
@@ -968,6 +1046,7 @@ export const interviewCopy = {
     passed: (name: string) => `Nothing to answer: the open question is with ${name}.`,
     locked: "Nothing to answer: this part is complete.",
     opportunity: "Nothing to answer: this idea is now an Opportunity.",
+    becoming: "Nothing to answer: this idea is becoming an Opportunity.",
     stopped: "Nothing to answer right now. Start again above to look for what's still missing.",
     notUnderWay: "Nothing to answer: this idea isn't being looked into yet.",
   },
@@ -1629,4 +1708,127 @@ export const searchCopy = {
   bug: "Bug",
   /** A bug report's row for someone who can't open Bugs: it is listed, with no link. */
   bugNotOpen: "You can't open Bugs in the Hub.",
+};
+
+/** Loading and status lines shared across the Hub (audit 12-10). */
+export const liveCopy = {
+  loading: "Loading…",
+  failed: "Couldn't load this.",
+  retry: "Retry",
+  saving: "Saving…",
+  saved: "Saved",
+  needsYouFailed: "Couldn't load what needs you.",
+  conversationFailed: "Couldn't load the conversation.",
+  caseFailed: "Couldn't load its checks.",
+  /** Home, while a new idea's pieces are set up and its first pass starts. */
+  settingUp: "Setting it up and looking into it…",
+  /** A PRD section whose interview is running. */
+  interviewing: "Interviewing…",
+  peopleLoading: "Loading people…",
+  peopleFailed: "Couldn't load the people you can pick.",
+  commentsFailed: "Couldn't load the comments.",
+  opportunityFailed: "Couldn't load this Opportunity.",
+  /** The ⋯ menu while its choice saves. */
+  doing: {
+    archive: "Archiving…",
+    unarchive: "Un-archiving…",
+    reopen: "Reopening…",
+  },
+};
+
+/** Chunk 10p: the PRD as a written document (board "Opportunity PRD · document view"). */
+export const prdDocCopy = {
+  title: "PRD",
+  version: "Version",
+  /** "3 · 10 Dec, Asha Rao: Shorter summary"; "2 · 10 Dec, the Hub: all sections locked". */
+  versionOption: (
+    n: number,
+    date: string | null,
+    label: string,
+    author?: { kind: "hub" | "person"; name: string | null },
+    summary?: string | null,
+  ) =>
+    [
+      `${n} · ${date ?? ""}`.trim(),
+      author
+        ? `${author.kind === "hub" ? "the Hub" : (author.name ?? "Someone")}: ${summary || label}`
+        : label,
+    ]
+      .filter(Boolean)
+      .join(", "),
+  versionShort: (n: number, date: string | null) => `Version ${n}${date ? ` · ${date}` : ""}`,
+  sectionsNav: "PRD sections",
+  /** Each section's link: its full name, and the short one a phone shows. */
+  nav: {
+    summary: ["Summary", "Summary"],
+    problem: ["Problem", "Problem"],
+    goal: ["Goal and strategy fit", "Goal"],
+    scope: ["Scope", "Scope"],
+    userStory: ["User story", "User story"],
+    acceptance: ["Acceptance criteria", "Criteria"],
+    success: ["How we'll know", "How we'll know"],
+    evidence: ["Evidence", "Evidence"],
+    openQuestions: ["Open questions", "Questions"],
+  } as Record<string, [string, string]>,
+  who: "Who is affected",
+  pain: "The pain",
+  whyNow: "Why it matters now",
+  inScope: "In scope",
+  outOfScope: "Out of scope",
+  sources: "Sources",
+  writing: "Writing the PRD…",
+  writingNext: (n: number) => `Writing version ${n}…`,
+  failed: "Couldn't write the PRD",
+  loading: "Loading the PRD…",
+  loadFailed: "Couldn't load the PRD.",
+  nothingYet: (piece: string) => `Nothing is settled yet. ${piece} is still being asked.`,
+  nothingLocked: "Nothing is settled yet. Its interview is still asking.",
+  /** A section whose pieces have locked, but whose answers say nothing for it. */
+  nothingFor: "Nothing in the answers covers this yet.",
+  notSettled: (piece: string) => `Not settled yet. ${piece} is still being asked.`,
+  notAdded: (piece: string) => `Not part of this PRD: ${piece} hasn't been added.`,
+  toInterview: "Go to the interview ›",
+  beingUpdated: (pieces: string[], n: number) =>
+    `Being updated: ${pieces.join(", ")}. Version ${n} stays the current PRD until it locks again.`,
+  footer: (checks: number, pieces: number, n: number, date: string | null) =>
+    `Written from ${checks} ${checks === 1 ? "check" : "checks"} across ${pieces} ${pieces === 1 ? "section" : "sections"}. Version ${n}${date ? `, ${date}` : ""}.`,
+  howDecided: "How it was decided ›",
+  evidenceToGather: (plan: string) => `Evidence to gather: ${plan}`,
+  betLine: (name: string, bet: string | null, date: string | null) =>
+    bet
+      ? `${name} accepted this as serving the “${bet}” bet${date ? `, ${date}` : ""}.`
+      : `${name} accepted this as worth doing outside the strategy bets${date ? `, ${date}` : ""}.`,
+  whereItStarts: (label: string) => `Where it starts: ${label}`,
+  sideTitle: "PRD sections",
+  lockedOn: (date: string | null) => (date ? `locked ${date}` : "locked"),
+  stillOpen: (met: number, total: number) => `${met} of ${total} · still open`,
+  /** 12-10: a person edits a section as Markdown; the Hub never writes over it. */
+  edit: "Edit",
+  editLabel: (heading: string) => `Edit ${heading}`,
+  markdownLabel: (heading: string) => `${heading}, as Markdown`,
+  whatChanged: "What changed (optional)",
+  whatChangedHint: "One line, shown in the Version menu",
+  save: "Save",
+  cancel: "Cancel",
+  saving: "Saving…",
+  saved: (n: number) => `Saved as version ${n}.`,
+  saveFailed: "Couldn't save the section.",
+  emptyEdit: "Write the section first.",
+  editedBy: (name: string | null, date: string | null) =>
+    `Edited by ${name ?? "someone"}${date ? `, ${date}` : ""}`,
+  hubHasNew: "the Hub has new material",
+  review: "Review",
+  hideReview: "Hide",
+  reviewIntro:
+    "The Hub wrote this from the interview after your edit. Your text stays until you choose.",
+  useHub: "Use the Hub's text",
+  keepMine: "Keep mine",
+  reviewFailed: "Couldn't save your choice.",
+  checkView: {
+    title: "How it was decided",
+    intro:
+      "Each check the PRD was written from, with the answers and sources that met it. The PRD itself is on the Opportunity.",
+    back: "‹ Back to the PRD",
+    sameAs: (label: string) => `Same answer as under “${label}”.`,
+  },
 };

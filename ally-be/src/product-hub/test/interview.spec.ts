@@ -190,13 +190,7 @@ class MemoryInterviewStore implements InterviewStorePort {
     );
   }
   async insertQuestion(row: NewQuestion) {
-    if (
-      this.questionRows.some(
-        (q) => q.ideaId === row.ideaId && q.status === 'asked',
-      )
-    ) {
-      return null;
-    }
+    // Chunk 10q dropped the one-waiting-card index: the gateway holds the round's caps.
     const id = this.id('q');
     this.questionRows.push({
       id,
@@ -213,13 +207,39 @@ class MemoryInterviewStore implements InterviewStorePort {
     qid: string,
     status: 'answered' | 'not_sure' | 'skipped',
     answer: string | null,
+    _userId?: number,
+    how: { via?: string | null; ms?: number | null } = {},
   ) {
     const q = this.questionRows.find(
       (x) => x.id === qid && x.ideaId === ideaId && x.status === 'asked',
     );
     if (!q) return false;
-    Object.assign(q, { status, answer, answeredAt: new Date() });
+    Object.assign(q, {
+      status,
+      answer,
+      answeredAt: new Date(),
+      answerVia: how.via ?? null,
+      answerMs: how.ms ?? null,
+    });
     return true;
+  }
+  reopenRows: {
+    ideaId: string;
+    ideaPieceId: string;
+    criterionKey: string;
+    userId: number;
+    createdAt: Date;
+  }[] = [];
+  async recordReopen(row: {
+    ideaId: string;
+    ideaPieceId: string;
+    criterionKey: string;
+    userId: number;
+  }) {
+    this.reopenRows.push({ ...row, createdAt: new Date() });
+  }
+  async reopens(ideaId: string) {
+    return this.reopenRows.filter((r) => r.ideaId === ideaId);
   }
   async correctAnswer(
     ideaId: string,
@@ -373,6 +393,18 @@ class FakeAi implements InterviewAiPort {
 
 const flush = () => new Promise((r) => setImmediate(r));
 
+/**
+ * Chunk 10q: a card must propose answers or say why it can't. These older specs ask open cards
+ * about first-hand stories, so their calls carry that reason (answer-first.spec covers options).
+ */
+const withReason = (tool: string, input: Record<string, unknown>) =>
+  tool === 'hub_ask_question' &&
+  !input.options &&
+  !input.confirms &&
+  !input.noOptionsReason
+    ? { ...input, noOptionsReason: 'Only you saw this happen.' }
+    : input;
+
 describe('Opportunity case interview (chunk 06)', () => {
   let w: World;
   let store: MemoryInterviewStore;
@@ -416,7 +448,7 @@ describe('Opportunity case interview (chunk 06)', () => {
       tool,
     };
     try {
-      return agent.fence(await t.run(input, ctx));
+      return agent.fence(await t.run(withReason(tool, input), ctx));
     } catch (e) {
       if (e instanceof AgentGatewayRefusal)
         return { refused: e.reason, ...e.extra };
@@ -428,6 +460,11 @@ describe('Opportunity case interview (chunk 06)', () => {
 
   beforeEach(async () => {
     w = new World();
+    // Chunk 10q: a `source` check gets no card, so these card tests ask how_we_know as a
+    // check a card may serve (an answer, borne out by a source).
+    w.criteria = w.criteria.map((c) =>
+      c.key === 'how_we_know' ? { ...c, evidenceRule: 'answer_and_source' } : c,
+    );
     w.ideas.set(IDEA, {
       id: IDEA,
       ownerUserId: ME,
@@ -751,6 +788,62 @@ describe('Opportunity case interview (chunk 06)', () => {
     const grade = (runId: string, verdicts: unknown[]) =>
       call('hub_submit_grades', { model: 'fake-critic', verdicts }, runId);
 
+    it('one answer settles two checks, quoted as "Your words, <date>" (chunk 10q)', async () => {
+      const svc = make();
+      await svc.start(ME, IDEA);
+      const runId = lastRun().id;
+      await call(
+        'hub_ask_question',
+        {
+          criterionKeys: ['who_it_affects'],
+          text: 'Who is it for?',
+          why: 'Names the people.',
+          format: 'open',
+          noOptionsReason: 'Only the owner knows.',
+        },
+        runId,
+      );
+      const card = store.questionRows[store.questionRows.length - 1];
+      await svc.answer(
+        ME,
+        IDEA,
+        card.id,
+        'Night-shift counsellors, and it is nice to have for supervisors',
+      );
+      const next = lastRun().id;
+      const ctx = (await call('hub_interview_context', {}, next)) as {
+        sources: { id: string; label: string }[];
+      };
+      const mine = ctx.sources.find((s) => s.id === `answer:${card.id}`);
+      expect(mine?.label).toMatch(
+        /^Your words, \d{1,2} \w{3}: your answer to "Who is it for\?"/,
+      );
+      // The grader reads that one answer against every open check: it settles two.
+      const out = await grade(next, [
+        {
+          criterion: 'who_it_affects',
+          verdict: 'met',
+          evidence: [
+            { source: `answer:${card.id}`, quote: 'Night-shift counsellors' },
+          ],
+          reason: 'Names them.',
+        },
+        {
+          criterion: 'nice_to_have',
+          verdict: 'met',
+          evidence: [
+            {
+              source: `answer:${card.id}`,
+              quote: 'nice to have for supervisors',
+            },
+          ],
+          reason: 'Said in passing.',
+        },
+      ]);
+      expect(out).toMatchObject({ recorded: 2, ignored: 0 });
+      expect(out.gaps).toEqual(['how_we_know']);
+    });
+
     it('records verified quotes, ignores invented ones, and code locks the case', async () => {
       await make().start(ME, IDEA);
       const runId = lastRun().id;
@@ -809,6 +902,7 @@ describe('Opportunity case interview (chunk 06)', () => {
               source: `research:${runId}:0`,
               quote: 'retyped from the voice note',
             },
+            { source: `idea:${IDEA}`, quote: 'Counsellors in Pune' },
           ],
           reason: 'A source shows the retyping.',
         },
@@ -917,8 +1011,9 @@ describe('Opportunity case interview (chunk 06)', () => {
         runId,
       );
       expect(ok.ok).toBe(true);
+      // Chunk 10q: a confirm card is shown as one ("Yes, that's right" / "Correct it").
       expect(store.questionRows[0]).toMatchObject({
-        format: 'yes_no',
+        format: 'confirm',
         researchNote: 'Scribe is used by counsellors.',
       });
     });
@@ -1404,9 +1499,12 @@ describe('Opportunity case interview (chunk 06)', () => {
         agent: 'idea',
         usage_task: 'product_hub_interview',
       });
-      // The case's run has no strategy tools.
+      // Chunk 10q: the case's run reads the strategy (to propose the bet), never files conflicts.
+      expect(ai.requests[0].research_tools.map((t) => t.name)).toContain(
+        'hub_strategy_overview',
+      );
       expect(ai.requests[0].research_tools.map((t) => t.name)).not.toContain(
-        'hub_strategy_statements',
+        'hub_flag_strategy_conflict',
       );
       await flush();
       await flush();
@@ -1432,9 +1530,8 @@ describe('Opportunity case interview (chunk 06)', () => {
       hang();
       await make().start(ME, IDEA);
       const runId = lastRun().id;
-      expect((await call('hub_strategy_statements', {}, runId)).refused).toBe(
-        'not_strategy_fit',
-      );
+      // Chunk 10q: it may read the strategy (to propose the bet), never file a conflict.
+      expect((await call('hub_strategy_statements', {}, runId)).ok).toBe(true);
       expect(
         (
           await call(
@@ -1734,6 +1831,466 @@ describe('Opportunity case interview (chunk 06)', () => {
       await make().answer(ME, IDEA, store.questionRows[0].id, 'words');
       expect(store.runRows).toEqual([]);
       expect(ai.requests).toEqual([]);
+    });
+  });
+  describe('answer first, ask least (chunk 10q)', () => {
+    const CATALOG = {
+      roles: ['Counselor', 'Helpline supervisor', 'Admin'],
+      orgTypes: ['Crisis line', 'Counselling'],
+      bets: [{ text: 'Make authoring fast', decided: true }],
+    };
+    const finding = (
+      key: string,
+      text: string,
+      confidence: number,
+      outcome: 'answered' | 'partly' = 'partly',
+    ): ResearchFinding => ({
+      id: `${lastRun().id}:${lastRun().research.length}`,
+      criterionKey: key,
+      text,
+      sourceLabel: 'Analytics usage',
+      sourceRef: 'analytics:usage:90d',
+      outcome,
+      confidence,
+      ideaPieceId: casePiece().id,
+    });
+
+    beforeEach(() => {
+      // The same gateway, with the catalog and strategy reads.
+      tools = new InterviewGatewayTools(
+        { register: (a: AgentGatewayAgent) => (agent = a) } as never,
+        store,
+        pieces,
+        {
+          knowledge: jest.fn(async () => ({ ok: true, hits: [] })),
+          searchCode: jest.fn(async () => ({ ok: true, results: [] })),
+          wikiSearch: jest.fn(async () => ({ ok: true, results: [] })),
+        } as never,
+        { hasToggle: jest.fn(async (u: number) => toggleOn.has(u)) } as never,
+        link,
+        undefined,
+        undefined,
+        {
+          optionCatalog: jest.fn(async () => CATALOG),
+          catalog: jest.fn(async () => ({
+            roles: [{ name: 'Counselor', people: 10 }],
+            orgTypes: [{ name: 'Crisis line', targetOrgs: 4 }],
+          })),
+          promptEdits: jest.fn(async () => ({
+            days: 90,
+            areas: [
+              { area: 'Helpline', prompts: 4, edits: 9, editors: 2 },
+              { area: 'Product Hub', prompts: 14, edits: 0, editors: 0 },
+            ],
+            roles: [{ role: 'Platform admin', editors: 2 }],
+          })),
+          strategyOverview: jest.fn(async () => ({
+            ok: true,
+            summary: '',
+            bets: [],
+            wontDo: [],
+            whoWeServe: [],
+            measures: [],
+            strategyGoals: [],
+            productGoals: [],
+            goalImpact: [],
+          })),
+        } as never,
+      );
+      tools.onModuleInit();
+    });
+
+    it('reads Skills Store edits as counts by area and role, a source findings can cite', async () => {
+      await make().start(ME, IDEA);
+      const runId = lastRun().id;
+      const out = (await call('hub_skills_store_edits', {}, runId)) as {
+        items: { title: string; text: string; sourceRef: string }[];
+      };
+      expect(out.items[0]).toMatchObject({
+        title: 'Skills Store edits, last 90 days',
+        sourceRef: 'analytics:prompt-edits last 90 days',
+      });
+      expect(out.items[0].text).toContain(
+        'Helpline: 9 edits to 4 prompts by 2 people',
+      );
+      expect(out.items[1].text).toContain('Platform admin (2)');
+      const recorded = await call(
+        'hub_record_research',
+        {
+          findings: [
+            {
+              criterionKey: 'who_it_affects',
+              text: 'Prompt editors hold the Platform admin role.',
+              sourceLabel: 'Skills Store editors by role',
+              outcome: 'answered',
+              confidence: 0.9,
+            },
+          ],
+        },
+        runId,
+      );
+      expect(recorded.dropped).toBe(0);
+    });
+
+    it('names Gemini on every role, and keeps the critic on another Gemini model', async () => {
+      const resolve = jest.fn(async ({ model }: { model?: string }) => ({
+        model: model!,
+        provider: 'gemini',
+        tierModel: 'gemini-2.5-flash',
+      }));
+      const svc = new InterviewService(
+        store,
+        ai,
+        pieces,
+        { hasToggle: jest.fn(async () => true) } as never,
+        { gatewayUrl: () => 'u', sign: jest.fn(() => 't') } as never,
+        { resolve } as never,
+        { getPromptByCode: jest.fn(async (c: string) => `p ${c}`) } as never,
+        link,
+      );
+      await svc.start(ME, IDEA);
+      const req = ai.requests[0];
+      expect(req.roles.questions.model).toBe('gemini-3-flash-preview');
+      expect(req.roles.researcher.model).toBe('gemini-3-flash-preview');
+      expect(req.roles.critic.model).toBe('gemini-2.5-flash');
+      expect(req.settings).toMatchObject({
+        writer_provider: null,
+        critic_independence: 'model',
+        research_every_pass: true,
+        precheck_owner_only_below: 1.01,
+        batch_questions: 3,
+      });
+      expect(
+        resolve.mock.calls.every(([o]) => String(o.model).startsWith('gemini')),
+      ).toBe(true);
+    });
+
+    it('a card without options or a reason is refused; the system fills a check it lists', async () => {
+      await make().start(ME, IDEA);
+      const runId = lastRun().id;
+      const refused = await call(
+        'hub_ask_question',
+        {
+          criterionKeys: ['how_we_know'],
+          text: 'Where did you see the ten minutes?',
+          why: 'Needs a source.',
+          noOptionsReason: '',
+          options: [],
+        },
+        runId,
+      );
+      expect(refused.refused).toBe('needs_options');
+      // who_it_affects: Ally's roles and org types, the closest to the idea recommended.
+      const ok = await call(
+        'hub_ask_question',
+        {
+          criterionKeys: ['who_it_affects'],
+          text: 'Who loses the time?',
+          why: 'Names the group.',
+          options: [],
+        },
+        runId,
+      );
+      expect(ok).toMatchObject({ ok: true, format: 'pick_several' });
+      const card = store.questionRows[0];
+      expect(card.multi).toBe(true);
+      expect(card.options.map((o) => o.label)).toContain('Counselor');
+      expect(card.options.filter((o) => o.recommended)).toHaveLength(1);
+      expect(card.options.find((o) => o.recommended)).toMatchObject({
+        reason: expect.any(String),
+        sources: expect.any(Array),
+      });
+    });
+
+    it("keeps the drafter's options, one recommended with its reason and sources", async () => {
+      await make().start(ME, IDEA);
+      const ok = await call(
+        'hub_ask_question',
+        {
+          criterionKeys: ['how_we_know'],
+          text: 'Where did the ten minutes come from?',
+          why: 'Needs a source.',
+          format: 'pick_one',
+          options: [
+            { label: 'Session timing analytics', description: 'Measured' },
+            {
+              label: 'What counsellors told me',
+              recommended: true,
+              reason: 'Your idea says counsellors lose ten minutes.',
+              sources: ['Your idea'],
+            },
+            { label: 'What counsellors told me' },
+          ],
+        },
+        lastRun().id,
+      );
+      expect(ok.format).toBe('pick_one');
+      expect(store.questionRows[0].options).toEqual([
+        { label: 'Session timing analytics', description: 'Measured' },
+        {
+          label: 'What counsellors told me',
+          recommended: true,
+          reason: 'Your idea says counsellors lose ten minutes.',
+          sources: ['Your idea'],
+        },
+      ]);
+    });
+
+    it('a round holds several cards, one per check; a new run waits for the round', async () => {
+      await make().start(ME, IDEA);
+      const runId = lastRun().id;
+      const ask = (keys: string[], text: string, rid = runId) =>
+        call(
+          'hub_ask_question',
+          {
+            criterionKeys: keys,
+            text,
+            why: 'w',
+            options: [{ label: 'A' }, { label: 'B' }],
+          },
+          rid,
+        );
+      expect((await ask(['who_it_affects'], 'Who loses time?')).ok).toBe(true);
+      expect((await ask(['how_we_know'], 'How do we know?')).ok).toBe(true);
+      expect((await ask(['who_it_affects'], 'Which team?')).refused).toBe(
+        'check_waiting',
+      );
+      const view = await make().view(ME, IDEA);
+      expect(view.batch.map((q) => q.text)).toEqual([
+        'Who loses time?',
+        'How do we know?',
+      ]);
+      expect(view.checks).toMatchObject({ total: 2, settled: 0, needYou: 2 });
+      // One answered while the other waits: kept, and nothing runs until the round is done.
+      const runs = store.runRows.length;
+      await make().answer(ME, IDEA, store.questionRows[0].id, 'A', {
+        via: 'option',
+        ms: 4000,
+      });
+      expect(store.runRows.length).toBe(runs);
+      expect(store.questionRows[0]).toMatchObject({
+        answerVia: 'option',
+        answerMs: 4000,
+      });
+    });
+
+    it('"Send N answers" keeps each answer with how it was given, then runs one pass', async () => {
+      await make().start(ME, IDEA);
+      const runId = lastRun().id;
+      for (const [k, t] of [
+        ['who_it_affects', 'Who loses time?'],
+        ['how_we_know', 'How do we know?'],
+      ])
+        await call(
+          'hub_ask_question',
+          {
+            criterionKeys: [k],
+            text: t,
+            why: 'w',
+            options: [{ label: 'A' }, { label: 'B' }],
+          },
+          runId,
+        );
+      await flush();
+      const before = ai.requests.length;
+      const view = await make().answerMany(ME, IDEA, [
+        {
+          questionId: store.questionRows[0].id,
+          answer: 'Counselor',
+          via: 'option',
+          ms: 3000,
+        },
+        {
+          questionId: store.questionRows[1].id,
+          answer: 'Our session logs',
+          via: 'bogus',
+          ms: 99_999_999,
+        },
+      ]);
+      expect(store.questionRows.map((q) => [q.answerVia, q.answerMs])).toEqual([
+        ['option', 3000],
+        // An unknown way reads as own words; the time is capped at 30 minutes.
+        ['own_words', 30 * 60 * 1000],
+      ]);
+      expect(ai.requests.length).toBe(before + 1);
+      expect(ai.requests[before].pass).toBe('fast');
+      expect(view.metrics).toMatchObject({
+        questionsAsked: 2,
+        answered: 2,
+        oneTap: 1,
+        oneTapShare: 0.5,
+        withOptionsShare: 1,
+      });
+    });
+
+    it('a likely finding becomes a confirm card; a question on that check is refused', async () => {
+      await make().start(ME, IDEA);
+      lastRun().research.push(
+        finding('who_it_affects', 'Counsellors in Pune use Scribe daily.', 0.7),
+      );
+      const ctx = await call('hub_interview_context', {}, lastRun().id);
+      expect(ctx.plan).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            key: 'who_it_affects',
+            decision: 'confirm',
+            confidence: 0.7,
+          }),
+          expect.objectContaining({ key: 'how_we_know', decision: 'ask' }),
+        ]),
+      );
+      expect(
+        (
+          await call(
+            'hub_ask_question',
+            {
+              criterionKeys: ['who_it_affects'],
+              text: 'Who loses time?',
+              why: 'w',
+              options: [{ label: 'A' }, { label: 'B' }],
+            },
+            lastRun().id,
+          )
+        ).refused,
+      ).toBe('research_answered');
+      const ok = await call(
+        'hub_ask_question',
+        {
+          criterionKeys: ['who_it_affects'],
+          confirms: true,
+          text: 'Is this who it affects?',
+          why: 'Your word on who it affects.',
+        },
+        lastRun().id,
+      );
+      expect(ok).toMatchObject({ ok: true, format: 'confirm' });
+      expect(store.questionRows[0]).toMatchObject({
+        format: 'confirm',
+        researchNote: 'Counsellors in Pune use Scribe daily.',
+        sources: ['Analytics'],
+      });
+      // Its answer (one tap on "Yes, that's right") is the owner's word.
+      await make().answer(
+        ME,
+        IDEA,
+        store.questionRows[0].id,
+        'Counsellors in Pune use Scribe daily.',
+        { via: 'confirm' },
+      );
+      expect(store.questionRows[0].answerVia).toBe('confirm');
+    });
+
+    it('below the confirm bar, research proposes nothing: the check is asked', async () => {
+      await make().start(ME, IDEA);
+      lastRun().research.push(finding('who_it_affects', 'Maybe teams.', 0.3));
+      const ctx = await call('hub_interview_context', {}, lastRun().id);
+      expect(
+        (ctx.plan as { key: string; decision: string }[]).find(
+          (s) => s.key === 'who_it_affects',
+        )?.decision,
+      ).toBe('ask');
+    });
+
+    it('research alone settles a source check only at the settle bar', async () => {
+      w.criteria = w.criteria.map((c) =>
+        c.key === 'how_we_know' ? { ...c, evidenceRule: 'source' } : c,
+      );
+      await make().start(ME, IDEA);
+      const run = lastRun();
+      await call('code_knowledge', { query: 'x' }, run.id);
+      run.research.push(
+        finding(
+          'how_we_know',
+          'Median note time is ten minutes a session.',
+          0.6,
+          'answered',
+        ),
+      );
+      const grade = () =>
+        call(
+          'hub_submit_grades',
+          {
+            model: 'fake-critic',
+            verdicts: [
+              {
+                criterion: 'how_we_know',
+                verdict: 'met',
+                evidence: [
+                  {
+                    source: `research:${run.research[0].id}`,
+                    quote: 'Median note time is ten minutes a session.',
+                  },
+                ],
+                reason: 'r',
+              },
+            ],
+          },
+          run.id,
+        );
+      let out = await grade();
+      expect(out.gaps).toContain('how_we_know');
+      run.research[0].confidence = 0.9;
+      out = await grade();
+      expect(out.gaps).not.toContain('how_we_know');
+    });
+
+    it('"Not quite" withdraws a settled check and holds it until a newer answer', async () => {
+      await make().start(ME, IDEA);
+      const run = lastRun();
+      await call(
+        'hub_submit_grades',
+        {
+          model: 'fake-critic',
+          verdicts: [
+            {
+              criterion: 'who_it_affects',
+              verdict: 'met',
+              evidence: [
+                { source: `idea:${IDEA}`, quote: 'Counsellors in Pune' },
+              ],
+              reason: 'r',
+            },
+          ],
+        },
+        run.id,
+      );
+      let view = await make().view(ME, IDEA);
+      const row = view.checks.rows.find((r) => r.key === 'who_it_affects')!;
+      expect(row).toMatchObject({
+        status: 'settled',
+        chips: ['Your idea'],
+        canReopen: true,
+      });
+      await flush();
+      view = await make().notQuite(ME, IDEA, casePiece().id, 'who_it_affects');
+      expect(store.reopenRows).toHaveLength(1);
+      expect(
+        view.checks.rows.find((r) => r.key === 'who_it_affects')!.status,
+      ).not.toBe('settled');
+      // The judge can't settle it again from the idea's words alone.
+      const again = await call(
+        'hub_submit_grades',
+        {
+          model: 'fake-critic',
+          verdicts: [
+            {
+              criterion: 'who_it_affects',
+              verdict: 'met',
+              evidence: [
+                { source: `idea:${IDEA}`, quote: 'Counsellors in Pune' },
+              ],
+              reason: 'r',
+            },
+          ],
+        },
+        lastRun().id,
+      );
+      expect(again.gaps).toContain('who_it_affects');
+      // Someone else's idea, or the toggle off: refused.
+      toggleOn.delete(ME);
+      await expect(
+        make().notQuite(ME, IDEA, casePiece().id, 'who_it_affects'),
+      ).rejects.toBeInstanceOf(ForbiddenException);
     });
   });
 });

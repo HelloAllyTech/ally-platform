@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { LlmTask } from 'src/learn/enum/llm-task.enum';
-import { LlmModelTier } from 'src/llm/constants/llm-tier.constants';
+import { HUB_GOOGLE_MODELS } from '../hub-models';
 import { LlmTargetResolverService } from 'src/llm/service/llm-target-resolver.service';
 import { LlmCompletionService } from 'src/llm-agent/service/llm-completion.service';
 import { PRODUCT_HUB_ASSESS_ITEM, renderPrompt } from 'src/prompt/contracts';
@@ -45,8 +45,9 @@ export class OldRoadmapGrader implements OldRoadmapGraderPort {
   async model(): Promise<string> {
     const target = await this.resolver.resolve({
       taskId: PRODUCT_HUB_ASSESS_TASK_ID,
-      tier: LlmModelTier.FAST,
       promptCode: PRODUCT_HUB_ASSESS_ITEM.code,
+      // Chunk 10q: Google only.
+      model: HUB_GOOGLE_MODELS.DRAFTER,
     });
     return target.model;
   }
@@ -65,6 +66,7 @@ export class OldRoadmapGrader implements OldRoadmapGraderPort {
       taskId: PRODUCT_HUB_ASSESS_TASK_ID,
       task: LlmTask.PRODUCT_HUB_ASSESS_ITEM,
       promptCode: PRODUCT_HUB_ASSESS_ITEM.code,
+      model: HUB_GOOGLE_MODELS.DRAFTER,
       system: call.system,
       prompt: 'Grade every criterion now.',
       maxTokens: OLD_ROADMAP_LIMITS.MAX_OUTPUT_TOKENS,

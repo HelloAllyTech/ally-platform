@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 
-import { Link, useLocation } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import { toast } from "sonner";
 
 import { hubErrorMessage } from "@api/productHub";
@@ -12,14 +12,14 @@ import {
   useSwitchHubReadingMutation,
   useUndoHubBugMutation,
 } from "@api/productHubFrontDoor";
-import type { HubCaptureSource, HubIdea } from "@api/productHubIdeas";
+import { type HubCaptureSource, type HubIdea, useGetHubIdeaQuery } from "@api/productHubIdeas";
 import { collectBugReportContext } from "@pages/Roadmap/components/bugReportContext";
 
 import { homeBugCopy } from "../bugs/copy";
 import { homeCopy as c, interviewCopy } from "../copy";
-import { hubPath } from "../hubRoutes";
 import { useHubSignedIn } from "../useHubSignedIn";
 import { AgentReply } from "./AgentReply";
+import { ChecksRail } from "./AnswerFirst";
 import { BugKeptAsNote, BugReply } from "./BugReply";
 import { useSendFromComposer } from "./composerSend";
 import { FirstReply } from "./FirstReply";
@@ -99,9 +99,10 @@ export const HubHome: React.FC = () => {
   const [keepReading] = useKeepHubReadingMutation();
   const [undoBug, { isLoading: undoingBug }] = useUndoHubBugMutation();
   const location = useLocation();
-  const isLoading = sending || switching || composing || undoingBug;
+  const { start, starting } = useStartIdea();
+  // Starting a new idea's interview counts as busy: the composer says so (audit 12-10 #14).
+  const isLoading = sending || switching || composing || undoingBug || starting;
   const [example, setExample] = useState(0);
-  const { start } = useStartIdea();
   const boxRef = useRef<HTMLTextAreaElement>(null);
   const threadRef = useRef<HTMLDivElement>(null);
 
@@ -110,7 +111,10 @@ export const HubHome: React.FC = () => {
   const latest = turns[turns.length - 1];
   const earlier = turns.slice(0, -1);
   const latestIdea = latest?.result.capture?.idea;
-  const reply = useInterviewReply(latestIdea?.id ?? "", null, !latestIdea);
+  // The idea's Opportunity, once it is one: the chat here ends with it too (audit 12-10 #6).
+  const latestRead = useGetHubIdeaQuery(latestIdea?.id ?? "", { skip: !latestIdea });
+  const opportunityCode = latestRead.data ? (latestRead.data.opportunity?.code ?? null) : undefined;
+  const reply = useInterviewReply(latestIdea?.id ?? "", opportunityCode, !latestIdea);
   const replying = !fresh && !!reply.status && LIVE.includes(reply.status.kind);
   const answered = reply.data?.history.length ?? 0;
 
@@ -396,33 +400,29 @@ export const HubHome: React.FC = () => {
                   />
                 ) : latest.result.capture ? (
                   <>
+                    {/*
+                     * Chunk 10q: "This was a question" lives in the reply's Change menu, and the
+                     * idea's title is the way to its page. The interview goes on inside the reply,
+                     * as one chat, until the idea is an Opportunity.
+                     */}
                     <FirstReply
                       key={latest.result.capture.idea.id}
                       result={latest.result.capture}
                       onIdea={replaceIdea(latest.result.capture.idea.id)}
-                    />
-                    {answered === 0 && (
-                      <button
-                        type="button"
-                        disabled={isLoading}
-                        onClick={() => void switchTo(latest, "question")}
-                        className="self-start border-0 bg-transparent p-0 text-sm text-primary-500 underline disabled:opacity-50"
-                      >
-                        {c.wasQuestion}
-                      </button>
-                    )}
-                    {/* The interview goes on here, as one chat, until the idea is an Opportunity. */}
-                    <IdeaInterview
-                      key={`chat-${latest.result.capture.idea.id}`}
-                      ideaId={latest.result.capture.idea.id}
-                      underFirstReply
-                    />
-                    <Link
-                      to={hubPath.idea(latest.result.capture.idea.id)}
-                      className="self-start text-sm text-primary-500 no-underline hover:underline"
+                      starting={starting}
+                      onWasQuestion={
+                        answered === 0 && !isLoading
+                          ? () => void switchTo(latest, "question")
+                          : undefined
+                      }
                     >
-                      {c.continueOnPage}
-                    </Link>
+                      <IdeaInterview
+                        key={`chat-${latest.result.capture.idea.id}`}
+                        ideaId={latest.result.capture.idea.id}
+                        opportunityCode={opportunityCode}
+                        underFirstReply
+                      />
+                    </FirstReply>
                   </>
                 ) : latest.result.request ? (
                   <AgentReply key={latest.result.decisionId} reply={latest.result.request} />
@@ -442,7 +442,15 @@ export const HubHome: React.FC = () => {
         <div className="flex shrink-0 flex-col gap-3">{composer}</div>
       </section>
 
-      <SinceAway className="order-first shrink-0 lg:order-none lg:w-[320px] 2xl:w-[360px]" />
+      {/* Chunk 10q: while an idea's interview is on screen, its checks; otherwise Since you were away. */}
+      {latestIdea && reply.data?.checks?.total ? (
+        <ChecksRail
+          rail={reply.data.checks}
+          className="order-first hidden shrink-0 md:block lg:order-none lg:w-[320px] 2xl:w-[360px]"
+        />
+      ) : (
+        <SinceAway className="order-first shrink-0 lg:order-none lg:w-[320px] 2xl:w-[360px]" />
+      )}
     </main>
   );
 };

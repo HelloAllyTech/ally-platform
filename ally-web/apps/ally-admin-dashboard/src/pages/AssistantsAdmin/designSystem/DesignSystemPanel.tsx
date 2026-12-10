@@ -4,7 +4,14 @@ import "@components/v2";
 
 import { DESIGN_SYSTEM_COPY as C } from "./copy";
 import { COMPONENTS } from "./registry";
-import { COLOUR_TOKENS, GOOD_BOTS_LOOK, SHAPE_TOKENS, TYPE_TOKENS, type TokenDef } from "./tokens";
+import {
+  COLOUR_TOKENS,
+  GOOD_BOTS_LOOK,
+  SHAPE_TOKENS,
+  TYPE_ROLES,
+  TYPE_TOKENS,
+  type TokenDef,
+} from "./tokens";
 
 import type { ComponentEntry } from "./types";
 
@@ -79,6 +86,73 @@ const TokenTable: React.FC<{
   </>
 );
 
+/** The first family of a font stack, without its quotes: "Newsreader", Georgia, serif → Newsreader. */
+const firstFamily = (stack: string) => (stack.split(",")[0] ?? "").replace(/["']/g, "").trim();
+
+/** The typeface, drawn in the token itself, so it shows whatever tokens.css names today. */
+const TypefaceSpecimen: React.FC<{ stack: string }> = ({ stack }) => (
+  <section className="ds-item ds-type" data-testid="ds-typeface">
+    <p className="ds-meta">{C.typeface.lead}</p>
+    <p className="ds-type__name" data-testid="ds-typeface-name">
+      {firstFamily(stack)}
+    </p>
+    <p className="ds-type__sample">{C.typeface.sample}</p>
+    <p className="ds-type__sample ds-type__sample--italic">{C.typeface.sample}</p>
+    <p className="ds-meta">{C.typeface.figures}</p>
+    <p className="ds-meta">
+      {C.typeface.stack}: <code>{stack}</code>
+    </p>
+  </section>
+);
+
+/** Each type role, drawn with its own class; the size and weight are read from what it renders. */
+const TypeRoles: React.FC = () => {
+  const ref = useRef<HTMLTableSectionElement>(null);
+  const [now, setNow] = useState<Record<string, string>>({});
+  useEffect(() => {
+    const rows = ref.current?.querySelectorAll<HTMLElement>("[data-role]") ?? [];
+    setNow(
+      Object.fromEntries(
+        [...rows].map(el => {
+          const cs = getComputedStyle(el);
+          return [el.dataset.role ?? "", `${cs.fontSize} · ${cs.fontWeight}`];
+        }),
+      ),
+    );
+  }, []);
+  return (
+    <>
+      <h2 className="ds-group">{C.roles.title}</h2>
+      <table className="ds-table" data-testid="ds-roles">
+        <thead>
+          <tr>
+            <th>{C.roles.columns.role}</th>
+            <th>{C.roles.columns.sample}</th>
+            <th>{C.roles.columns.now}</th>
+            <th>{C.roles.columns.use}</th>
+          </tr>
+        </thead>
+        <tbody ref={ref}>
+          {TYPE_ROLES.map(r => (
+            <tr key={r.cls}>
+              <td>
+                <code className="ds-code">{`.${r.cls}`}</code>
+              </td>
+              <td>
+                <span className={r.cls} data-role={r.cls}>
+                  {C.roles.sample}
+                </span>
+              </td>
+              <td>{now[r.cls]}</td>
+              <td>{r.use}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </>
+  );
+};
+
 export const TokensPanel: React.FC = () => {
   const all = [...COLOUR_TOKENS, ...SHAPE_TOKENS, ...TYPE_TOKENS].map(t => t.name);
   const { ref, values } = useComputed(all, []);
@@ -109,8 +183,10 @@ export const TokensPanel: React.FC = () => {
             )
           }
         />
+        <h2 className="ds-group">{C.typeface.title}</h2>
+        <TypefaceSpecimen stack={values["--ally-font-serif"] ?? ""} />
         <TokenTable
-          title="Type"
+          title="Type tokens"
           tokens={TYPE_TOKENS}
           values={values}
           preview={n => (
@@ -119,6 +195,7 @@ export const TokensPanel: React.FC = () => {
             </span>
           )}
         />
+        <TypeRoles />
       </div>
     </div>
   );

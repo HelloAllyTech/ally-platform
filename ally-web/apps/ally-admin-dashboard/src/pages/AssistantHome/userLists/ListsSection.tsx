@@ -90,7 +90,7 @@ export const ListsSection: React.FC<
         <TemplateAdd
           bot={bot}
           onClose={() => setMode({ kind: "lists" })}
-          onRunCheckup={() => go("build", "checkup")}
+          onRunCheckup={() => go("checkup")}
         />
       ) : mode.kind === "scratch" ? (
         <NewListForm

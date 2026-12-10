@@ -32,6 +32,8 @@ const api = vi.hoisted(() => {
     undoBug: mutation(),
     sent: [] as unknown[],
     needsYou: { current: undefined as unknown },
+    needsYouFailed: { current: false },
+    refetchNeedsYou: vi.fn(),
   };
 });
 
@@ -104,7 +106,12 @@ vi.mock("@api/productHubInterview", () => ({
 }));
 // Home's side column reads chunk 07's updates and what waits on me.
 vi.mock("@api/productHubNeedsYou", () => ({
-  useGetHubNeedsYouQuery: () => ({ data: api.needsYou.current }),
+  useGetHubNeedsYouQuery: () => ({
+    data: api.needsYou.current,
+    isLoading: false,
+    isError: api.needsYouFailed.current,
+    refetch: api.refetchNeedsYou,
+  }),
   useGetHubPassPeopleQuery: () => ({
     data: {
       people: [
@@ -186,6 +193,7 @@ const box = () => screen.getByLabelText("Your idea, question or request") as HTM
 
 beforeEach(() => {
   vi.clearAllMocks();
+  api.needsYouFailed.current = false;
   window.sessionStorage.clear();
   api.ideas = [];
   api.listCalls = [];
@@ -285,6 +293,7 @@ describe("Hub Home", () => {
 
     // The type and area change from "Change".
     fireEvent.click(within(card).getByRole("button", { name: "Change" }));
+    fireEvent.click(within(card).getByRole("menuitem", { name: "Type and area" }));
     expect((within(card).getByLabelText("Type") as HTMLSelectElement).value).toBe("t-feature");
 
     api.link.fn.mockReturnValue(resolved(undefined));
@@ -334,9 +343,8 @@ describe("Hub Home", () => {
     expect(within(card).getByText(/41 export attempts/)).toBeTruthy();
     expect(within(card).getByText("Priya")).toBeTruthy();
     expect(within(card).queryByText("Kriti")).toBeNull();
-    // Chunk 10f: the question is the latest message in the chat under the reply, not a card in it.
-    expect(within(card).queryByTestId("product-hub-question")).toBeNull();
-    const question = screen.getByTestId("product-hub-question");
+    // Chunk 10q (board: Answer first · Home): the round is asked inside the reply.
+    const question = within(card).getByTestId("product-hub-question");
     expect(within(question).getByText(/what did they do\?/)).toBeTruthy();
     expect(within(question).getByText(/Why I'm asking/)).toBeTruthy();
     for (const action of ["Pass to…", "Not sure", "Skip"])
@@ -472,6 +480,19 @@ describe("Hub Home", () => {
     expect(within(side).queryByRole("link")).toBeNull();
   });
 
+  // Audit 12-10 #4: a failed read is never "Nothing only you can answer".
+  it("says the side column couldn't load, with Retry, instead of nothing waiting", () => {
+    api.needsYou.current = undefined;
+    api.needsYouFailed.current = true;
+    renderHome();
+    const side = screen.getByTestId("since-away");
+    expect(within(side).queryByText(sinceCopy.needsYouNone)).toBeNull();
+    expect(within(side).queryByText(sinceCopy.quiet)).toBeNull();
+    expect(within(side).getByRole("alert").textContent).toMatch(/Couldn't load what needs you/);
+    fireEvent.click(within(side).getByRole("button", { name: "Retry" }));
+    expect(api.refetchNeedsYou).toHaveBeenCalled();
+  });
+
   it("dismisses a similar idea as not related without storing anything", async () => {
     api.capture.fn.mockReturnValue(
       resolved({
@@ -571,6 +592,7 @@ describe("Hub Home", () => {
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
     const card = await screen.findByTestId("understood-card");
     fireEvent.click(within(card).getByRole("button", { name: "Change" }));
+    fireEvent.click(within(card).getByRole("menuitem", { name: "Type and area" }));
     fireEvent.click(within(card).getByRole("button", { name: "Change title" }));
     fireEvent.change(within(card).getByLabelText("Title"), { target: { value: "  " } });
     fireEvent.click(within(card).getByRole("button", { name: "Save" }));
@@ -637,7 +659,9 @@ describe("Hub Home", () => {
       );
       renderHome();
       await send("Trainers keep asking how to get quiz scores out");
-      fireEvent.click(await screen.findByRole("button", { name: "This was a question" }));
+      // Chunk 10q: in the reply's Change menu only.
+      fireEvent.click(await screen.findByRole("button", { name: "Change" }));
+      fireEvent.click(await screen.findByRole("menuitem", { name: "This was a question" }));
       await waitFor(() =>
         expect(api.switchReading.fn).toHaveBeenCalledWith(
           expect.objectContaining({ decisionId: "d-1", to: "question", ideaId: "i-1" }),
@@ -764,7 +788,9 @@ describe("Hub Home", () => {
       expect(screen.getByTestId("understood-card")).toBeTruthy();
       expect(screen.getByText("Who specifically will benefit from this?")).toBeTruthy();
       expect(reply().placeholder).toBe("Reply to the Hub…");
-      expect(screen.getByRole("link", { name: "Continue on the idea's page" })).toBeTruthy();
+      // Chunk 10q: the idea's title is the way to its page.
+      expect(screen.getByTestId("idea-title").closest("a")?.getAttribute("href")).toMatch(/i-1/);
+      expect(screen.queryByText("Continue on the idea's page")).toBeNull();
     });
 
     it("goes on past the first question, in the same chat", async () => {

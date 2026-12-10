@@ -266,7 +266,7 @@ describe('Passing questions and Needs you (chunk 07)', () => {
         ownerUserId: ME,
       });
       expect(sources.find((s) => s.id === 'answer:a')).toMatchObject({
-        label: 'Owner\'s answer to "Who?"',
+        label: expect.stringMatching(/^Your words, .*: your answer to "Who\?"/),
       });
       expect(sources.find((s) => s.id === 'answer:a')).not.toHaveProperty(
         'answeredByUserId',

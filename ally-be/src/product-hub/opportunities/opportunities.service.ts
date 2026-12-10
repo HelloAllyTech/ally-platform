@@ -5,6 +5,7 @@ import {
   Inject,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
 import { FeatureToggleService } from 'src/authorization/service/feature-toggle.service';
@@ -49,6 +50,12 @@ import {
   type OpportunityStorePort,
 } from './opportunities.store';
 import { deciderFrom } from './opportunity-generator';
+import { checkViewEvidence } from '../prd-document/prd-document.rules';
+import type { StrategyStatement } from '../interview/interview.rules';
+import {
+  STRATEGY_LINK,
+  type StrategyLinkPort,
+} from '../interview/strategy-link.service';
 import {
   OLD_ROADMAP_LINK,
   type OldItemView,
@@ -101,6 +108,10 @@ export class OpportunitiesService {
     private readonly settings: ProductHubSettingsService,
     private readonly toggles: FeatureToggleService,
     @Inject(OLD_ROADMAP_LINK) private readonly oldLink: OldRoadmapLinkPort,
+    /** Chunk 10p: the strategy's bets, to say which one a bet decision serves. */
+    @Optional()
+    @Inject(STRATEGY_LINK)
+    private readonly strategy?: StrategyLinkPort,
   ) {}
 
   // ── The feed ─────────────────────────────────────────────────────────────────
@@ -483,7 +494,7 @@ export class OpportunitiesService {
   /** The whole PRD, every section with its checks and evidence, and its Markdown. */
   async prd(userId: number, code: string) {
     await this.assertHub(userId);
-    const doc = this.prdOf(await this.load(code));
+    const doc = this.prdOf(await this.load(code), await this.statements());
     return {
       ...doc,
       fileName: documentFileName(doc.code, PRD_TITLE),
@@ -501,14 +512,17 @@ export class OpportunitiesService {
     };
   }
 
-  private prdOf(loaded: Loaded): PrdDocument {
+  private prdOf(
+    loaded: Loaded,
+    statements: StrategyStatement[] = [],
+  ): PrdDocument {
     return {
       code: loaded.facts.code,
       title: loaded.facts.title,
       sections: this.sections(loaded)
         .filter((s) => s.needed)
         .map((s) => ({
-          ...this.documentOf(loaded, s.pieceKey),
+          ...this.documentOf(loaded, s.pieceKey, statements),
           label: s.label,
         })),
     };
@@ -561,7 +575,11 @@ export class OpportunitiesService {
       .filter((s) => s.needed || s.addable);
   }
 
-  private documentOf(loaded: Loaded, pieceKey: string): HubDocument {
+  private documentOf(
+    loaded: Loaded,
+    pieceKey: string,
+    statements: StrategyStatement[] = [],
+  ): HubDocument {
     const { facts, pieces, criteria, evidence } = loaded;
     const piece = pieces.find(
       (p) => p.pieceKey === pieceKey && p.needed !== false,
@@ -593,23 +611,35 @@ export class OpportunitiesService {
         settledBy: settled.get(c.key) ?? null,
         evidence: own
           .filter((e) => e.criterionKey === c.key && !e.withdrawnAt)
-          .map((e) => ({
-            kind: e.kind,
-            grade: e.grade,
-            text: e.quote,
-            sourceLabel: e.sourceLabel,
-            sourceRef: e.sourceRef,
-            by:
-              e.recordedBy === 'person'
-                ? e.recordedByName
-                : e.recordedBy === 'judge'
-                  ? 'Checked by the Hub'
-                  : 'Found by the Hub',
-            at: e.createdAt,
-            counts: e.counts,
-          })),
+          .map((e) => {
+            // Chunk 10p: a readable source (never a raw id) and a bet decision in plain words.
+            const shown = checkViewEvidence(e, statements);
+            return {
+              kind: e.kind,
+              grade: e.grade,
+              text: shown.text,
+              sourceLabel: e.sourceLabel,
+              sourceRef: e.sourceRef,
+              source: shown.source,
+              by:
+                e.recordedBy === 'person'
+                  ? e.recordedByName
+                  : e.recordedBy === 'judge'
+                    ? 'Checked by the Hub'
+                    : 'Found by the Hub',
+              at: e.createdAt,
+              counts: e.counts,
+            };
+          }),
       })),
     };
+  }
+
+  private async statements(): Promise<StrategyStatement[]> {
+    if (!this.strategy) return [];
+    return (
+      (await this.strategy.statements().catch(() => null))?.statements ?? []
+    );
   }
 
   // ── Choosing a leader ────────────────────────────────────────────────────────

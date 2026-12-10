@@ -17,6 +17,9 @@ import {
   HUB_GATEWAY_AGENT,
   HUB_STRATEGY_CONFLICT_TOOL,
   HUB_SOURCE_TOOLS,
+  HUB_CATALOG_TOOL,
+  HUB_PROMPT_EDITS_TOOL,
+  HUB_STRATEGY_OVERVIEW_TOOL,
   HUB_STRATEGY_READ_TOOL,
   HUB_WEB_RESULTS_TOOL,
   INTERVIEW_AGENT_SPECS,
@@ -37,6 +40,7 @@ import {
   evidencePlanKeys,
   evidencePlanAsked,
   askedEnough,
+  awaitingGrade,
   passedOut,
   sourceHits,
   setAside,
@@ -51,6 +55,24 @@ import type { PieceView } from './interview.service';
 import { STRATEGY_LINK, type StrategyLinkPort } from './strategy-link.service';
 import { BetDecisionService } from './bet-decision.service';
 import { HubResearchSources } from './research-sources.service';
+import { HubAnswerFirstReads } from './answer-first-reads.service';
+import {
+  ANSWER_FIRST,
+  batchRefusal,
+  belowSettleBar,
+  confirmKeys,
+  HUB_CONFIRM_FORMAT,
+  linkForPrimary,
+  linkedAnswers,
+  planLog,
+  settlePlan,
+  impliedByWords,
+  linkForTwin,
+  dropStrategyForOutside,
+  OUTSIDE_BETS_OPTION,
+  shapeCard,
+  type OptionCatalog,
+} from './answer-first.rules';
 import {
   SOURCE_CLASS,
   WEB_RESULTS_PER_RUN,
@@ -216,6 +238,35 @@ export const HUB_STRATEGY_TOOL_DEF = {
   input_schema: { type: 'object', properties: {}, required: [] },
 } as const;
 
+/**
+ * Chunk 10q: what lets the interview propose answers instead of asking. Every agent's researcher
+ * and drafter may read them.
+ */
+export const HUB_ANSWER_FIRST_TOOL_DEFS = [
+  {
+    name: HUB_STRATEGY_OVERVIEW_TOOL,
+    description:
+      "Ally's strategy in one read: the strategy summary, the bets, what we won't do, who we serve, how we measure success, the strategy and product goals, and (for an idea from the old Roadmap) its stored goal impact. Read-only. Use it to propose the goal, bet or won't-do an idea serves.",
+    input_schema: { type: 'object', properties: {}, required: [] },
+  },
+  {
+    name: HUB_CATALOG_TOOL,
+    description:
+      "Names only: Ally's roles (with how many people hold each) and the kinds of organisation Ally serves (with how many target organisations are of each). No people, no organisation names. Use it to propose who an idea affects.",
+    input_schema: { type: 'object', properties: {}, required: [] },
+  },
+  {
+    name: HUB_PROMPT_EDITS_TOOL,
+    description:
+      "Counts only, no people: the Skills Store's prompts and the edits people made to them in the last N days (default 90), per product area, and how many editors hold each role. Use it for ideas about prompts or skills: who edits them, how often, which areas.",
+    input_schema: {
+      type: 'object',
+      properties: { days: { type: 'number' } },
+      required: [],
+    },
+  },
+] as const;
+
 const text = (v: unknown, max = 500): string =>
   typeof v === 'string' ? v.trim().slice(0, max) : '';
 
@@ -251,6 +302,8 @@ export class InterviewGatewayTools implements OnModuleInit {
     @Optional() private readonly bets?: BetDecisionService,
     /** Chunk 10o: analytics, the Manual, interviews, bugs, the old Roadmap (absent in older specs). */
     @Optional() private readonly sources?: HubResearchSources,
+    /** Chunk 10q: the role and org-type catalog and the strategy read (absent in older specs). */
+    @Optional() private readonly reads?: HubAnswerFirstReads,
   ) {}
 
   onModuleInit(): void {
@@ -302,6 +355,24 @@ export class InterviewGatewayTools implements OnModuleInit {
         name: HUB_STRATEGY_READ_TOOL,
         kind: 'read',
         run: (_i, c) => this.strategyStatements(c),
+      },
+      {
+        name: HUB_STRATEGY_OVERVIEW_TOOL,
+        kind: 'read',
+        run: (_i, c) => this.looked(c, () => this.strategyOverview(c)),
+      },
+      {
+        name: HUB_CATALOG_TOOL,
+        kind: 'read',
+        run: (_i, c) => this.looked(c, () => this.catalog(c)),
+      },
+      {
+        name: HUB_PROMPT_EDITS_TOOL,
+        kind: 'read',
+        run: (i, c) =>
+          this.looked(c, () =>
+            this.promptEdits(c, typeof i.days === 'number' ? i.days : 90),
+          ),
       },
       // Chunk 10o: each source answers through the service that already defines it.
       ...HUB_SOURCE_TOOLS.map(
@@ -394,7 +465,13 @@ export class InterviewGatewayTools implements OnModuleInit {
    */
   private async material(
     run: RunRow,
-    idea: { id: string; title: string; words: string; ownerUserId?: number },
+    idea: {
+      id: string;
+      title: string;
+      words: string;
+      ownerUserId?: number;
+      createdAt?: Date | string | null;
+    },
     piece: PieceView['pieces'][number],
     agent: InterviewAgent,
   ) {
@@ -407,6 +484,12 @@ export class InterviewGatewayTools implements OnModuleInit {
         this.bets ? this.bets.forIdea(idea.id) : Promise.resolve([]),
         this.store.takeBacks?.(idea.id) ?? Promise.resolve([]),
       ]);
+    const reopens = (await this.store.reopens?.(idea.id).catch(() => [])) ?? [];
+    // Chunk 10q: what the owner typed to the Hub about this idea, read against every check.
+    const composer =
+      (await this.store
+        .composerWords?.(idea.id, idea.ownerUserId)
+        .catch(() => [])) ?? [];
     const strategy =
       agent === 'strategy'
         ? ((await this.strategy.statements().catch(() => null))?.statements ??
@@ -435,6 +518,7 @@ export class InterviewGatewayTools implements OnModuleInit {
       since: askAgainSince(decisions, takeBacks, piece.id),
       sources: buildSources({
         idea,
+        composer,
         linked,
         questions,
         research,
@@ -442,8 +526,79 @@ export class InterviewGatewayTools implements OnModuleInit {
         strategy,
         conflicts: mine,
       }),
+      /** Every card on the idea (any piece): linked checks read the primary's answer. */
+      allQuestions: questions,
+      /** Chunk 10q: checks a person sent back with "Not quite" on this piece, and when. */
+      reopened: reopens.filter((r) => r.ideaPieceId === piece.id),
       runId: run.id,
     };
+  }
+
+  /**
+   * Chunk 10q: what settles each open check before anyone is asked, and the catalog the cards
+   * propose answers from. One log line per run step: every decision with its confidence.
+   */
+  private async answerFirst(
+    view: PieceView,
+    piece: PieceView['pieces'][number],
+    m: Awaited<ReturnType<InterviewGatewayTools['material']>>,
+    log: boolean,
+  ) {
+    const keyOf = (id: string | undefined) =>
+      view.pieces.find((p) => p.id === id)?.piece.key ?? null;
+    const labelOf = (key: string) =>
+      view.pieces.flatMap((p) => p.criteria).find((c) => c.key === key)
+        ?.label ?? key;
+    const linked = linkedAnswers({
+      pieceKey: piece.piece.key,
+      keys: piece.criteria.map((c) => c.key),
+      questions: m.allQuestions,
+      pieceKeyOf: keyOf,
+      labelOf,
+    });
+    // A check sent back with "Not quite" proposes nothing from research until a person answers.
+    const reopened = m.reopened.map((r) => r.criterionKey);
+    const plan = settlePlan({
+      criteria: piece.criteria,
+      research: m.research.filter((r) => !reopened.includes(r.criterionKey)),
+      held: m.held,
+      linked: linked.filter((l) => !reopened.includes(l.key)),
+      // Words written elsewhere that imply a check; not the answer to that check's own card,
+      // which the grader already found short (that check is asked again, differently).
+      implied: impliedByWords(piece.criteria).filter(
+        (i) =>
+          !reopened.includes(i.key) &&
+          !m.allQuestions.some(
+            (q) =>
+              q.criterionKeys.includes(i.key) &&
+              !!q.answer &&
+              q.answer.includes(i.quote),
+          ),
+      ),
+      // Chunk 10q: a confirm on this piece already answered for the check (since any reopen).
+      confirmedOnce: piece.criteria
+        .map((c) => c.key)
+        .filter((key) =>
+          m.questions.some(
+            (q) =>
+              q.status === 'answered' &&
+              q.format === HUB_CONFIRM_FORMAT &&
+              q.criterionKeys.includes(key) &&
+              !reopened.includes(key),
+          ),
+        ),
+    });
+    if (log) {
+      this.logger.info(
+        `[PRODUCT_HUB_INTERVIEW] settle plan run=${m.runId} piece=${piece.piece.key} ${planLog(plan)}`,
+      );
+    }
+    const catalog: OptionCatalog = this.reads
+      ? await this.reads
+          .optionCatalog()
+          .catch(() => ({ roles: [], orgTypes: [], bets: [] }))
+      : { roles: [], orgTypes: [], bets: [] };
+    return { plan, linked, catalog };
   }
 
   // ── Reads ────────────────────────────────────────────────────────────────────
@@ -451,7 +606,11 @@ export class InterviewGatewayTools implements OnModuleInit {
   private async context(ctx: AgentGatewayCallContext) {
     const { run, idea, piece, agent, view } = await this.scope(ctx);
     const m = await this.material(run, idea, piece, agent);
-    const researched = researchedKeys(m.research);
+    const af = await this.answerFirst(view, piece, m, true);
+    // Chunk 10q: a check the plan proposes an answer for is asked only as a confirm card.
+    const researched = [
+      ...new Set([...researchedKeys(m.research), ...confirmKeys(af.plan)]),
+    ];
     const gaps = piece.criteria
       .filter((c) => c.required && c.verdict !== 'met')
       .map((c) => c.key);
@@ -511,6 +670,39 @@ export class InterviewGatewayTools implements OnModuleInit {
       /** Gaps research answered: only a confirm card may touch them. */
       researched: gaps.filter((k) => researched.includes(k)),
       /**
+       * Chunk 10q, answer first: one decision per required check. settled = met; held = someone
+       * else decides it; confirm = a source or an earlier answer proposes `statement` (ask only
+       * "Is that right?" on a confirm card); ask = nothing to propose yet (a card with options).
+       */
+      plan: af.plan,
+      /** Open gaps research has not looked at yet (every pass researches these first). */
+      unresearched: gaps.filter(
+        (k) =>
+          !m.research.some((r) => r.criterionKey === k) &&
+          !m.held.includes(k) &&
+          !af.linked.some((l) => l.key === k),
+      ),
+      /** Checks asked once on another piece: their answer, to confirm here (never ask afresh). */
+      linkedAnswers: af.linked.map((l) => ({
+        criterionKey: l.key,
+        answeredAs: l.from,
+        answer: l.answer,
+      })),
+      /** Checks this piece settles for a later one too ("also Strategy fit"). */
+      alsoSettles: piece.criteria
+        .map((c) => ({
+          key: c.key,
+          link: linkForPrimary(piece.piece.key, c.key),
+        }))
+        .filter((x) => x.link)
+        .map((x) => ({ criterionKey: x.key, also: x.link!.also })),
+      /** What options can come from (names only). Use it to propose answers. */
+      catalog: af.catalog,
+      batch: {
+        questions: ANSWER_FIRST.BATCH_QUESTIONS,
+        confirms: ANSWER_FIRST.BATCH_CONFIRMS,
+      },
+      /**
        * Gaps with no source found: the card for them asks for the experiment that would show it
        * (code writes its words), never again for sources (owner, 12-09).
        */
@@ -523,6 +715,15 @@ export class InterviewGatewayTools implements OnModuleInit {
        */
       askedEnough: [
         ...new Set([
+          // Chunk 10q: answered since the last grade; a grade reads the answer first.
+          ...awaitingGrade(
+            m.questions,
+            gaps,
+            this.store.lastGradedAt
+              ? await this.store.lastGradedAt(idea.id, piece.id)
+              : undefined,
+            piece.id,
+          ),
           // A check whose evidence-plan card is still due is asked it, asks used up or not.
           ...askedEnough(m.questions, gaps, m.since).filter(
             (k) => !planDue.includes(k),
@@ -544,6 +745,9 @@ export class InterviewGatewayTools implements OnModuleInit {
         text: r.text,
         sourceLabel: r.sourceLabel,
         outcome: r.outcome,
+        ...(typeof r.confidence === 'number'
+          ? { confidence: r.confidence }
+          : {}),
       })),
       // `kind` tells the judge a person's answer from a checkable source: the evidence rules
       // (`source`, `answer_and_source`) count them apart.
@@ -627,7 +831,10 @@ export class InterviewGatewayTools implements OnModuleInit {
       this.logger.info(
         `[PRODUCT_HUB_INTERVIEW] research dropped run=${run.id} n=${dropped} ` +
           droppedReasons
-            .map((d) => `${d.criterionKey || '?'}:${d.reason}`)
+            .map(
+              (d) =>
+                `${d.criterionKey || '?'}:${d.reason}:${(d.sourceLabel || '').slice(0, 60)}`,
+            )
             .join(','),
       );
     }
@@ -680,6 +887,41 @@ export class InterviewGatewayTools implements OnModuleInit {
         v.verdict = 'partly_met';
       }
     }
+    // Chunk 10q, the threshold: research alone meets a source check only at SETTLE_CONFIDENCE.
+    // A check a person sent back with "Not quite" waits for a newer answer of theirs.
+    const weak = belowSettleBar({
+      verdicts,
+      rules: Object.fromEntries(
+        piece.criteria.map((c) => [c.key, c.evidenceRule]),
+      ),
+      research: m.research,
+    });
+    const reopenedSince = (key: string) =>
+      m.reopened.find((r) => r.criterionKey === key)?.createdAt ?? null;
+    for (const key of dropStrategyForOutside(verdicts)) {
+      this.logger.info(
+        `[PRODUCT_HUB_INTERVIEW] outside the bets run=${run.id} check=${key}: strategy source dropped; the product owner decides`,
+      );
+    }
+    for (const v of verdicts) {
+      if (v.verdict !== 'met') continue;
+      const since = reopenedSince(v.criterion);
+      const answeredAfter =
+        since &&
+        m.questions.some(
+          (q) =>
+            q.status === 'answered' &&
+            q.criterionKeys.includes(v.criterion) &&
+            q.answeredAt &&
+            new Date(q.answeredAt) > new Date(since),
+        );
+      if (weak.includes(v.criterion) || (since && !answeredAfter)) {
+        v.verdict = 'partly_met';
+        this.logger.info(
+          `[PRODUCT_HUB_INTERVIEW] settle held run=${run.id} check=${v.criterion} reason=${weak.includes(v.criterion) ? 'below_settle_bar' : 'not_quite'}`,
+        );
+      }
+    }
     const criteriaSetId = await this.pieces.pinnedCriteriaSetId(
       idea.id,
       piece.id,
@@ -691,6 +933,14 @@ export class InterviewGatewayTools implements OnModuleInit {
       m.sources,
       { verdicts, model },
     );
+    // Chunk 10q: when this piece was last graded (answers after it wait for the next grade).
+    await this.store
+      .appendToolCall(run.id, {
+        tool: 'graded',
+        pieceId: piece.id,
+        at: new Date().toISOString(),
+      })
+      .catch(() => undefined);
     // Strategy fit: an "outside the bets" answer goes to the product owner now, so this run's
     // questions step already treats the check as held.
     if (agent === 'strategy' && this.bets) {
@@ -747,16 +997,36 @@ export class InterviewGatewayTools implements OnModuleInit {
     input: Record<string, unknown>,
     ctx: AgentGatewayCallContext,
   ) {
-    const { run, idea, piece, agent } = await this.scope(ctx);
+    const { run, idea, piece, agent, view } = await this.scope(ctx);
     if (piece.state === 'locked') throw new AgentGatewayRefusal('piece_locked');
     const [all, m] = await Promise.all([
       this.store.questions(idea.id),
       this.material(run, idea, piece, agent),
     ]);
-    // One card waits per idea, whichever piece it serves (HP4).
-    const waiting = all.find((q) => q.status === 'asked');
-    if (waiting)
-      throw new AgentGatewayRefusal('question_waiting', { text: waiting.text });
+    // Chunk 10q: one round waits per idea: the cards one run asked, on one piece, at most
+    // BATCH_QUESTIONS questions and BATCH_CONFIRMS confirms, one card per check.
+    const waiting = all.filter((q) => q.status === 'asked');
+    const wantKeys = Array.isArray(input.criterionKeys)
+      ? input.criterionKeys.map((k) => text(k, 80))
+      : [];
+    const full = batchRefusal({
+      waiting: waiting.map((q) => ({
+        runId: q.runId,
+        ideaPieceId: q.ideaPieceId,
+        format: q.format,
+        criterionKeys: q.criterionKeys,
+      })),
+      runId: run.id,
+      ideaPieceId: piece.id,
+      confirms: input.confirms === true,
+      criterionKeys: wantKeys,
+    });
+    if (full)
+      throw new AgentGatewayRefusal(full, {
+        text: waiting[0]?.text ?? '',
+        waiting: waiting.length,
+      });
+    const af = await this.answerFirst(view, piece, m, false);
     // A check out with someone on a passed card isn't asked of the owner meanwhile (chunk 07),
     // nor one held by a conflict with the strategy (chunk 09).
     const out = [...passedOut(m.questions), ...m.held];
@@ -764,11 +1034,41 @@ export class InterviewGatewayTools implements OnModuleInit {
       .filter((c) => c.required && c.verdict !== 'met')
       .map((c) => c.key)
       .filter((k) => !out.includes(k));
+    // Chunk 10q: a settled check is never asked (not a gap), nor one answered since the last grade.
+    const awaiting = awaitingGrade(
+      m.questions,
+      gaps,
+      this.store.lastGradedAt
+        ? await this.store.lastGradedAt(idea.id, piece.id)
+        : undefined,
+      piece.id,
+    );
+    const askable = wantKeys.filter((k) => gaps.includes(k));
+    // Chunk 10q: a check only a checkable source meets never gets a card (a yes can't meet it).
+    const sourceOnly = piece.criteria
+      .filter((c) => c.evidenceRule === 'source')
+      .map((c) => c.key);
+    if (wantKeys.some((k) => sourceOnly.includes(k))) {
+      throw new AgentGatewayRefusal('source_only', {
+        detail: `Only a checkable source meets ${wantKeys.filter((k) => sourceOnly.includes(k)).join(', ')}: record research or flag a conflict instead.`,
+      });
+    }
+    if (askable.length && askable.every((k) => awaiting.includes(k))) {
+      throw new AgentGatewayRefusal('awaiting_grade', {
+        detail: `Answered since the last grade: ${askable.join(', ')}.`,
+      });
+    }
+    // A confirm card may serve a check research answered or a linked twin's earlier answer.
+    const planned = af.plan.find(
+      (s) => s.decision === 'confirm' && wantKeys.includes(s.key),
+    );
     const checked = checkQuestion(
-      input,
+      planned && input.confirms === true && !text(input.researchNote, 10)
+        ? { ...input, researchNote: planned.statement }
+        : input,
       gaps,
       m.questions,
-      researchedKeys(m.research),
+      [...new Set([...researchedKeys(m.research), ...confirmKeys(af.plan)])],
       m.since,
       evidencePlanKeys(piece.criteria, m.research),
     );
@@ -778,6 +1078,35 @@ export class InterviewGatewayTools implements OnModuleInit {
         checked.detail ? { detail: checked.detail } : {},
       );
     }
+    // Chunk 10q: every card proposes answers (options with one recommended, or a statement to
+    // confirm); free text only with the reason nothing could be proposed.
+    const shaped = shapeCard({
+      raw: input,
+      checked: checked.question,
+      plan: af.plan,
+      catalog: af.catalog,
+      ideaWords: `${idea.title} ${idea.words}`,
+      // On this check, or on the check it is linked to (strategic_fit ↔ names_bet).
+      outsideChosen: m.allQuestions.some(
+        (q) =>
+          q.status === 'answered' &&
+          String(q.answer ?? '').startsWith(OUTSIDE_BETS_OPTION) &&
+          q.criterionKeys.some(
+            (k) =>
+              wantKeys.includes(k) ||
+              wantKeys.some(
+                (w) => linkForTwin(piece.piece.key, w)?.primary.key === k,
+              ),
+          ),
+      ),
+    });
+    if (!shaped.ok) {
+      throw new AgentGatewayRefusal(
+        shaped.refused,
+        shaped.detail ? { detail: shaped.detail } : {},
+      );
+    }
+    const card = shaped.card;
     const id = await this.store.insertQuestion({
       ideaId: idea.id,
       ideaPieceId: piece.id,
@@ -785,15 +1114,18 @@ export class InterviewGatewayTools implements OnModuleInit {
       criterionKeys: checked.question.criterionKeys,
       text: checked.question.text,
       why: checked.question.why,
-      researchNote: checked.question.researchNote,
-      format: checked.question.format,
-      options: checked.question.options,
+      researchNote: card.researchNote,
+      format: card.format,
+      options: card.options,
+      multi: card.multi,
+      sources: card.sources,
+      noOptionsReason: card.noOptionsReason,
     });
     if (!id) throw new AgentGatewayRefusal('question_waiting');
     this.logger.info(
-      `[PRODUCT_HUB_INTERVIEW] asked run=${run.id} idea=${idea.id} checks=${checked.question.criterionKeys.join(',')}`,
+      `[PRODUCT_HUB_INTERVIEW] asked run=${run.id} idea=${idea.id} checks=${checked.question.criterionKeys.join(',')} format=${card.format} options=${card.options.length}${card.format === HUB_CONFIRM_FORMAT ? ' confirm' : ''}`,
     );
-    return { ok: true, questionId: id };
+    return { ok: true, questionId: id, format: card.format };
   }
 
   // ── Chunk 09: the Strategy Agent's model ─────────────────────────────────────
@@ -801,7 +1133,9 @@ export class InterviewGatewayTools implements OnModuleInit {
   /** The Strategy fit agent's read of the strategy: statements with their state. Read-only. */
   private async strategyStatements(ctx: AgentGatewayCallContext) {
     const { agent } = await this.scope(ctx);
-    if (agent !== 'strategy') throw new AgentGatewayRefusal('not_strategy_fit');
+    // Chunk 10q: the idea agent reads it too, to propose the bet an idea serves.
+    if (agent !== 'strategy' && agent !== 'idea')
+      throw new AgentGatewayRefusal('not_strategy_fit');
     const out = await this.strategy.statements();
     return {
       ok: true,
@@ -813,6 +1147,100 @@ export class InterviewGatewayTools implements OnModuleInit {
         status: st.status,
         text: st.statement,
       })),
+    };
+  }
+
+  /** Chunk 10q: the strategy in one read (see HUB_ANSWER_FIRST_TOOL_DEFS). */
+  private async strategyOverview(ctx: AgentGatewayCallContext) {
+    const { idea } = await this.scope(ctx);
+    if (!this.reads) throw new AgentGatewayRefusal('source_unavailable');
+    const out = await this.reads.strategyOverview(idea.id);
+    // `items` make each part a source a finding may cite (sourceHits).
+    return {
+      ...out,
+      items: [
+        ...(out.summary
+          ? [
+              {
+                title: 'Strategy page',
+                text: out.summary,
+                sourceRef: 'strategy:summary',
+              },
+            ]
+          : []),
+        ...[...out.bets, ...out.wontDo, ...out.whoWeServe, ...out.measures].map(
+          (s) => ({
+            title: 'Strategy page',
+            text: s.text,
+            sourceRef: `strategy_element:${s.id}`,
+          }),
+        ),
+        ...out.goalImpact.map((g) => ({
+          title: 'Old Roadmap goal impact',
+          text: `${g.goal}: ${g.helped ? 'helps' : 'does not help'}. ${g.reason ?? ''}`.trim(),
+          sourceRef: 'roadmap:goal_impact',
+        })),
+      ],
+    };
+  }
+
+  /** Chunk 10q: Ally's roles and org types, names and counts only. */
+  private async catalog(ctx: AgentGatewayCallContext) {
+    await this.scope(ctx);
+    if (!this.reads) throw new AgentGatewayRefusal('source_unavailable');
+    const out = await this.reads.catalog();
+    return {
+      ok: true,
+      ...out,
+      items: [
+        {
+          title: "Ally's roles",
+          text: out.roles.map((r) => `${r.name} (${r.people})`).join(', '),
+          sourceRef: 'catalog:roles',
+        },
+        {
+          title: 'Org types Ally serves',
+          text: out.orgTypes
+            .map((o) => `${o.name} (${o.targetOrgs})`)
+            .join(', '),
+          sourceRef: 'catalog:org_types',
+        },
+      ],
+    };
+  }
+
+  /** Chunk 10q: the Skills Store's edits, counts only (see HUB_PROMPT_EDITS_TOOL). */
+  private async promptEdits(ctx: AgentGatewayCallContext, days: number) {
+    await this.scope(ctx);
+    if (!this.reads) throw new AgentGatewayRefusal('source_unavailable');
+    const out = await this.reads.promptEdits(days);
+    const active = out.areas.filter((a) => a.edits > 0);
+    return {
+      ok: true,
+      ...out,
+      items: [
+        {
+          title: `Skills Store edits, last ${out.days} days`,
+          text:
+            (active.length
+              ? active
+                  .map(
+                    (a) =>
+                      `${a.area}: ${a.edits} edits to ${a.prompts} prompts by ${a.editors} people`,
+                  )
+                  .join('; ')
+              : 'No prompt was edited by a person') +
+            `. Prompts per area: ${out.areas.map((a) => `${a.area} ${a.prompts}`).join(', ')}.`,
+          sourceRef: `analytics:prompt-edits last ${out.days} days`,
+        },
+        {
+          title: 'Skills Store editors by role',
+          text: out.roles.length
+            ? `Prompt editors in the last ${out.days} days hold these roles: ${out.roles.map((r) => `${r.role} (${r.editors})`).join(', ')}.`
+            : `No person edited a prompt in the last ${out.days} days.`,
+          sourceRef: `analytics:prompt-editors last ${out.days} days`,
+        },
+      ],
     };
   }
 

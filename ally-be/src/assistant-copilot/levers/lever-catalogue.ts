@@ -8,6 +8,7 @@ import {
   AGE_CHECK_LIMITS,
 } from '../../chatbot/age-check/age-check';
 import { MAX_WIDGET_DOMAINS } from '../../chatbot/bot-page/widget-host';
+import { FOLLOW_UPS_LIMITS } from '../../chatbot/follow-ups/follow-ups';
 import { CARE_TEAM_MAX_RETENTION_DAYS } from '../../chatbot/care-team/care-team';
 import { BotPageAccess, BotPageStatus } from '../../chatbot/enum/bot-page.enum';
 import {
@@ -28,6 +29,7 @@ import {
   SAFETY_LIMITS,
 } from '../../chatbot/safety/safety-settings';
 import { SESSION_LIMITS } from '../../chatbot/sessions/session-script';
+import { SESSION_LIBRARY_LIMITS } from '../../chatbot/sessions/session-library';
 import {
   BOT_PAGE_BOUNDS,
   DEFAULT_BOT_PAGE_LIMITS,
@@ -938,8 +940,18 @@ const ENTRIES: LeverEntry[] = [
     key: 'session_library',
     label: 'Session library',
     group: 'conversations',
-    status: { kind: 'planned', phase: 5 },
-    value: { kind: 'collection', of: 'guided sessions' },
+    status: {
+      kind: 'live',
+      reach: { by: 'field' },
+      fields: ['sessionLibrary'],
+      today:
+        'Stored as { sessions: [{ title, description?, script? }], suggest? }: an entry with no script is the bot’s own guided session (`session`), which stays where it is. Unset, its one session runs as before.',
+    },
+    value: {
+      kind: 'collection',
+      of: 'guided sessions',
+      maxItems: SESSION_LIBRARY_LIMITS.maxSessions,
+    },
     default: { from: 'its one guided session, if it has one' },
     changes:
       'Many sessions on one bot, opened from a menu, with up to three suggested from what a person writes.',
@@ -967,6 +979,7 @@ const ENTRIES: LeverEntry[] = [
       whatsappLimits: ['listRows', 'listRowChars'],
     },
     affectsReplies: true,
+    needsSwitch: 'sessions',
   },
   {
     key: 'session_steps',
@@ -1102,10 +1115,17 @@ const ENTRIES: LeverEntry[] = [
     key: 'follow_ups',
     label: 'Follow-ups',
     group: 'conversations',
-    status: { kind: 'planned', phase: 5 },
+    status: {
+      kind: 'live',
+      reach: { by: 'field' },
+      fields: ['followUps'],
+      today:
+        'After a guided session on WhatsApp only (finished, not stopped, never after a crisis). Outside the 24-hour window a template goes only to someone opted in for follow-ups.',
+    },
     value: {
       kind: 'collection',
       of: 'check-ins: when each is sent, its wording, quiet hours and night mode',
+      maxItems: FOLLOW_UPS_LIMITS.checkIns.max,
     },
     default: { value: null },
     changes:

@@ -46,6 +46,7 @@ export const bugsCopy = {
   pick: "Pick a bug on the left to read it.",
   notOpen: "Bugs aren't open to you. Ask the product owner if you need them.",
   notFound: "That bug isn't here. It may be on Bug Hunter's page.",
+  loadFailed: "Couldn't load this bug.",
   back: "‹ Bugs",
   /** The header's first line: code, type and area. */
   kind: "Bug",
@@ -100,6 +101,14 @@ export const bugsCopy = {
   releaseBody: "The app's production release runs with this fix in it.",
   cancel: "Cancel",
   decisionFailed: "That didn't go through. Try again.",
+  /** What a decision started, said once it went through. */
+  decided: {
+    approve: "Approved. Bug Hunter is opening a pull request with its fix.",
+    reject: "Rejected. Bug Hunter won't fix it.",
+    start: "Started. Bug Hunter is working on a fix.",
+    merge: "Merging the fix into master.",
+    release: "Release started.",
+  },
   /** The report-page link from Home: Bug Hunter may not have the report yet. */
   waitingForBugHunter: (code: string | null) =>
     code

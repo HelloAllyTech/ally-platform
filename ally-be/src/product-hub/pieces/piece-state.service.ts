@@ -42,6 +42,10 @@ import {
   type OpportunityHook,
 } from '../opportunities/opportunity-generator';
 import {
+  PRD_DOCUMENT_HOOK,
+  type PrdDocumentHook,
+} from '../prd-document/prd-document.hook';
+import {
   addSectionLabel,
   mayAddSection,
   prdSectionLabel,
@@ -127,18 +131,25 @@ export class PieceStateService {
     @Optional()
     @Inject(OPPORTUNITY_HOOK)
     private readonly opportunities?: OpportunityHook,
+    /** Chunk 10p: after a write commits, the PRD document checks for a piece that locked. */
+    @Optional()
+    @Inject(PRD_DOCUMENT_HOOK)
+    private readonly prdDocument?: PrdDocumentHook,
   ) {}
 
   /**
    * Every piece write runs in the idea's transaction, then (chunk 08) lets the Opportunity rule
    * act on the result in that same transaction: generate, return or move back.
    */
-  private write<T>(ideaId: string, fn: (tx: PieceTx) => Promise<T>) {
-    return this.store.write(ideaId, async (tx) => {
-      const out = await fn(tx);
+  private async write<T>(ideaId: string, fn: (tx: PieceTx) => Promise<T>) {
+    const out = await this.store.write(ideaId, async (tx) => {
+      const result = await fn(tx);
       if (this.opportunities) await this.opportunities.afterWrite(tx);
-      return out;
+      return result;
     });
+    // After the commit, never inside it: the writer pass reads what was committed.
+    this.prdDocument?.afterPieceWrite(ideaId);
+    return out;
   }
 
   // ── Reads ────────────────────────────────────────────────────────────────────

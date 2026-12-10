@@ -4,7 +4,7 @@ import { Link, useLocation, useParams } from "react-router-dom";
 
 import { useGetHubOpportunityPrdQuery, useGetHubOpportunityQuery } from "@api/productHubRoadmap";
 
-import { roadmapCopy as c, shortDate } from "../copy";
+import { prdDocCopy, roadmapCopy as c, shortDate } from "../copy";
 import { hubPath } from "../hubRoutes";
 import { useHubSignedIn } from "../useHubSignedIn";
 import { linkButton } from "./OpportunityParts";
@@ -52,12 +52,18 @@ export const DocumentPage: React.FC = () => {
             to={hubPath.opportunity(code)}
             className="self-start text-[13px] text-primary-500 no-underline"
           >
-            ← {o ? `${o.code} · ${o.title}` : code}
+            {prdDocCopy.checkView.back}
           </Link>
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="m-0 min-w-0 flex-1 break-words text-[28px] font-light leading-9 text-typography-900">
-              {c.prd.title}
-            </h1>
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
+              <span className="text-[13px] text-typography-700">
+                {o ? `${o.code} · ${o.title}` : code}
+              </span>
+              <h1 className="m-0 break-words text-[26px] font-normal leading-8 text-typography-900">
+                {prdDocCopy.checkView.title}
+              </h1>
+              <p className="m-0 text-[13px] text-typography-700">{prdDocCopy.checkView.intro}</p>
+            </div>
             {prd && <PrdActions prd={prd} full />}
             {reopenHref && (
               <Link

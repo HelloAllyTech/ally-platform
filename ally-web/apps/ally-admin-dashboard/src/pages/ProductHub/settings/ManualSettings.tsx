@@ -5,6 +5,8 @@ import { useGetManualStateQuery } from "@api";
 import { ManualAdminSections } from "@pages/Roadmap/manual/components/AdminDrawer";
 
 import "../../../components/v2/core/tokens.css";
+import { liveCopy } from "../copy";
+import { HubLoadFailed } from "../hubLive";
 import { manualCopy } from "../manual/copy";
 
 const c = manualCopy.settings;
@@ -16,9 +18,11 @@ const c = manualCopy.settings;
  * `product_roadmap_manage` holders; `canAdminister` from `GET /state` (ally-be's own check) decides.
  */
 export const ManualSettings: React.FC = () => {
-  const { data: state, isLoading } = useGetManualStateQuery();
+  const { data: state, isLoading, isError, refetch } = useGetManualStateQuery();
   let body: React.ReactNode;
   if (isLoading) body = <InlineLoading description={c.loading} />;
+  else if (isError && !state)
+    body = <HubLoadFailed label={liveCopy.failed} onRetry={refetch} className="text-[14px]" />;
   else if (!state?.canAdminister) {
     body = (
       <p

@@ -453,6 +453,8 @@ export interface DocEvidence {
   text: string | null;
   sourceLabel: string | null;
   sourceRef: string | null;
+  /** Chunk 10p: the source as people read it (label and link); null for a person's answer. */
+  source?: { label: string; href: string | null } | null;
   by: string | null;
   at: Date;
   counts: boolean;
@@ -509,7 +511,10 @@ function sectionLines(doc: HubDocument, heading: string): string[] {
     const shown = s.evidence.filter((e) => e.counts && e.grade !== 'missing');
     if (!shown.length) lines.push('Nothing recorded yet.', '');
     for (const e of shown) {
-      const source = [e.sourceLabel, e.sourceRef].filter(Boolean).join(', ');
+      const source =
+        e.source !== undefined
+          ? (e.source?.label ?? '')
+          : [e.sourceLabel, e.sourceRef].filter(Boolean).join(', ');
       const who = [e.by, day(e.at)].filter(Boolean).join(', ');
       const body = e.text ? e.text.replace(/\s+/g, ' ').trim() : source;
       const tail = [e.kind === 'source' && e.text ? source : null, who]

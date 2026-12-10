@@ -46,8 +46,11 @@ export const HubSearch: React.FC = () => {
   }, [text]);
 
   const skip = query.length < 2;
-  const { data, isFetching, isError } = useSearchHubQuery(query, { skip });
-  const results = skip ? [] : (data?.results ?? []).slice(0, 8);
+  const { currentData, isFetching, isError } = useSearchHubQuery(query, { skip });
+  // While the words change, or the search for them runs, the last words' hits aren't shown, and
+  // Enter doesn't open one (audit 12-10 #23).
+  const pending = query !== text.trim() || (isFetching && !currentData);
+  const results = skip || pending ? [] : (currentData?.results ?? []).slice(0, 8);
 
   const go = (path: string) => {
     setOpen(false);
@@ -151,7 +154,7 @@ export const HubSearch: React.FC = () => {
             })
           ) : (
             <li className="px-3 py-2 text-sm text-typography-700">
-              {isFetching || query !== text.trim() ? c.searching : c.none}
+              {pending ? c.searching : c.none}
             </li>
           )}
         </ul>

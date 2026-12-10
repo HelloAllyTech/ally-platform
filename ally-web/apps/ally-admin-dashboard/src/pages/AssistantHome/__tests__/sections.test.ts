@@ -5,13 +5,15 @@ import { PARTS, SECTION_IDS, sectionFromUrl, visibleSections } from "../sections
 const at = (query: string) => sectionFromUrl(new URLSearchParams(query));
 
 describe("sections from the URL", () => {
-  it("has six sections", () => {
+  it("has eight sections: Test it and History are tabs of their own", () => {
     expect([...SECTION_IDS]).toEqual([
       "overview",
       "build",
+      "checkup",
       "conversations",
       "channels",
       "knowledge",
+      "history",
       "settings",
     ]);
   });
@@ -28,6 +30,9 @@ describe("sections from the URL", () => {
 
   it("ignores a part the section does not have", () => {
     expect(at("section=build&part=lists").part).toBeNull();
+    // Edit is the builder alone: its old parts are gone, so a link to one just opens Edit.
+    expect(at("section=build&part=tune")).toMatchObject({ section: "build", part: null });
+    expect(at("section=build&part=personality")).toMatchObject({ section: "build", part: null });
     expect(at("section=settings&part=lists").part).toBeNull();
   });
 
@@ -36,11 +41,11 @@ describe("sections from the URL", () => {
     ["section=overview", "overview", null],
     ["section=knows", "knowledge", "knows"],
     ["section=lists", "knowledge", "lists"],
-    ["section=personality", "build", "personality"],
+    ["section=personality", "build", null],
     ["section=safety", "settings", null],
     ["section=how", "settings", null],
     ["section=page", "channels", null],
-    ["section=checkup", "build", "checkup"],
+    ["section=checkup", "checkup", null],
     ["section=conversations", "conversations", null],
     ["section=share", "channels", null],
   ])("lands an old section link (%s) on %s", (query, section, part) => {
@@ -73,6 +78,14 @@ describe("sections from the URL", () => {
     expect(at(query).section).toBe(section);
   });
 
+  it("lands the old Edit > Test it link on the Test it tab", () => {
+    expect(at("section=build&part=checkup")).toMatchObject({ section: "checkup", part: null });
+  });
+
+  it("opens History by its own id", () => {
+    expect(at("section=history")).toMatchObject({ section: "history", part: null });
+  });
+
   it("opens Try it for the old Preview tab", () => {
     expect(at("tab=test")).toMatchObject({ section: "build", tryIt: true });
   });
@@ -96,7 +109,7 @@ describe("sections from the URL", () => {
   });
 
   it("knows each part of a split section", () => {
-    expect(PARTS.build).toEqual(["personality", "tune", "checkup"]);
+    expect("build" in PARTS).toBe(false);
     expect(PARTS.knowledge).toEqual(["knows", "lists", "media"]);
   });
 

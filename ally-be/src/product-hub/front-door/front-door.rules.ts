@@ -70,7 +70,13 @@ export function readClassifier(
   try {
     parsed = text ? JSON.parse(text) : null;
   } catch {
-    parsed = null;
+    // Chunk 10q, Gemini: the JSON can come fenced (```json … ```) or with words around it.
+    const m = /\{[\s\S]*\}/.exec(text ?? '');
+    try {
+      parsed = m ? JSON.parse(m[0]) : null;
+    } catch {
+      parsed = null;
+    }
   }
   const obj = (parsed ?? {}) as { label?: unknown; confidence?: unknown };
   const label = allowed.includes(obj.label as ComposerLabel)

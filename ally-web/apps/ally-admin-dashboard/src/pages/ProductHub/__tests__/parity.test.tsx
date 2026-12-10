@@ -108,6 +108,9 @@ vi.mock("../../Roadmap/utils/copy", () => ({
 }));
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock("sonner", () => ({ toast }));
+vi.mock("@api/productHubInterview", () => ({
+  useGetHubInterviewQuery: () => ({ data: undefined, isLoading: false }),
+}));
 
 const { OpportunityPage } = await import("../roadmap/OpportunityPage");
 

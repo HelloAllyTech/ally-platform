@@ -132,6 +132,6 @@ test("someone not on an assistant's team is told so, with the way back", async (
     "You don't have access to this good bot. Ask its owner to add you.",
   );
   await page.getByRole("link", { name: "Back to your good bots" }).click();
-  // With exactly one assistant, the list opens it straight away.
-  await expect(page).toHaveURL(new RegExp(`/assistants(/${BOT_ID})?$`));
+  // The way back is the Manage your bots tab (or, with exactly one good bot, that bot itself).
+  await expect(page).toHaveURL(new RegExp(`/assistants(\\?tab=bots|/${BOT_ID})?$`));
 });

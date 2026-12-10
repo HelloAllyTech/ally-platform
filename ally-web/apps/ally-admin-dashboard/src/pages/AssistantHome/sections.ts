@@ -1,13 +1,18 @@
 /**
- * The home's six sections, in the left list's order (stage 2: six replace the ten). Build and
- * Knowledge hold two parts each; Channels and Settings stack theirs.
+ * The home's sections, in the tab order: Home, Edit, Test it, Inbox, Share, What it knows,
+ * History, Settings. Knowledge and Channels hold parts; the rest stack theirs. Edit was
+ * three parts once; it is the builder alone now (Copilot beside the preview), Test it is a tab of
+ * its own (`?section=build&part=checkup` still lands on it) and the setup answers moved to
+ * What it knows and Settings.
  */
 export const SECTION_IDS = [
   "overview",
   "build",
+  "checkup",
   "conversations",
   "channels",
   "knowledge",
+  "history",
   "settings",
 ] as const;
 
@@ -15,8 +20,6 @@ export type SectionId = (typeof SECTION_IDS)[number];
 
 /** The parts of a section that is split in two (`?part=`). */
 export const PARTS = {
-  // How it answers (setup answers), Fine-tune (the builder beside Try it), Test it.
-  build: ["personality", "tune", "checkup"],
   // MM1: What it can send, the assistant's media library.
   knowledge: ["knows", "lists", "media"],
   // WA-B: Channels' WhatsApp templates and contacts, beside where people find the assistant.
@@ -24,10 +27,9 @@ export const PARTS = {
   channels: ["reach", "templates", "contacts", "campaigns"],
 } as const;
 
-export type BuildPart = (typeof PARTS.build)[number];
 export type KnowledgePart = (typeof PARTS.knowledge)[number];
 export type ChannelsPart = (typeof PARTS.channels)[number];
-export type PartId = BuildPart | KnowledgePart | ChannelsPart;
+export type PartId = KnowledgePart | ChannelsPart;
 
 interface Target {
   section: SectionId;
@@ -45,16 +47,16 @@ const OLD_LINKS: Record<string, Target> = {
   overview: { section: "overview" },
   knows: { section: "knowledge", part: "knows" },
   lists: { section: "knowledge", part: "lists" },
-  personality: { section: "build", part: "personality" },
+  personality: { section: "build" },
   safety: { section: "settings" },
   how: { section: "settings" },
   page: { section: "channels" },
-  checkup: { section: "build", part: "checkup" },
+  checkup: { section: "checkup" },
   share: { section: "channels" },
   // The classic tabs.
   usage: { section: "overview" },
   agent: { section: "overview" },
-  persona: { section: "build", part: "personality" },
+  persona: { section: "build" },
   replies: { section: "settings" },
   knowledge: { section: "knowledge", part: "knows" },
   unanswered: { section: "knowledge", part: "knows" },
@@ -65,7 +67,7 @@ const OLD_LINKS: Record<string, Target> = {
   inbox: { section: "conversations" },
   people: { section: "settings" },
   connectors: { section: "channels" },
-  test: { section: "build", part: "tune", tryIt: true },
+  test: { section: "build", tryIt: true },
 };
 
 /** `?tool=` on the old Lists section: the built-in tools moved out of it. */
@@ -91,6 +93,10 @@ export const sectionFromUrl = (
   const tab = params.get("tab");
   const part = params.get("part");
   const tool = params.get("tool");
+  // Test it was Edit's third part: an old link to it lands on its own tab.
+  if (section === "build" && part === "checkup") {
+    return { section: "checkup", part: null, tryIt: false, tool: null };
+  }
   if (isSection(section)) {
     return {
       section,

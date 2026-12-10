@@ -1226,6 +1226,26 @@ export const PRODUCT_HUB_UNDERSTAND_CAPTURE = definePrompt(
   },
 );
 
+/** src/prompts/product_hub/prd_writer.txt */
+export const PRODUCT_HUB_PRD_WRITER = definePrompt(
+  'product_hub_prd_writer',
+  {
+    sections: 'required',
+    title: 'required',
+    facts: 'required',
+    bet: 'optional',
+  },
+  {
+    name: 'Product Hub: write the PRD',
+    description:
+      "When a PRD piece locks (or locks again), joins that piece's met evidence and the idea's answers into the PRD's written sections. Facts stay word for word; code drops any sentence with a number that isn't in the facts, an id or a fragment, and stores one version per pass. Gemini only.",
+    category: 'Product Hub',
+    runtimes: ['ally-be'],
+    output: 'structured',
+    defaultModel: { provider: 'gemini', model: 'gemini-2.5-flash' },
+  },
+);
+
 /** src/prompts/product_hub/composer_intent.txt */
 export const PRODUCT_HUB_COMPOSER_INTENT = definePrompt(
   'product_hub_composer_intent',
@@ -2820,6 +2840,20 @@ export const EXACT_ANSWERS_MATCH = definePrompt(
     name: 'Exact answers — Borderline match',
     description:
       "OX1: whether a visitor's message asks the same thing as one of the good bot's exact answers, so its fixed answer is sent word for word. Called only when the words are close but not the same and the facts (days, dates, numbers, names) agree, after the crisis check. False when unsure. JSON mode.",
+    category: 'Good bots',
+    runtimes: ['ally-be'],
+    output: 'structured',
+  },
+);
+
+/** src/prompts/session_library/suggest.txt */
+export const SESSION_LIBRARY_SUGGEST = definePrompt(
+  'session_library_suggest',
+  { message: 'required', sessions: 'required' },
+  {
+    name: 'Session library — Suggest sessions',
+    description:
+      "Good Bots phase 5: up to three of a good bot's guided sessions that fit what a person wrote, by id, or none. Called only when no session is running and the owner turned suggestions on; code drops any id not in the library, and never shows suggestions beside a crisis reply. JSON mode.",
     category: 'Good bots',
     runtimes: ['ally-be'],
     output: 'structured',

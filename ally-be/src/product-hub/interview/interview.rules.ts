@@ -31,6 +31,11 @@ export interface ResearchFinding {
   sourceRef: string | null;
   /** answered: research settles the check; partly: some of it. */
   outcome: 'answered' | 'partly';
+  /**
+   * Chunk 10q: how sure the researcher is that this answers the check (0–1). Absent before 10q
+   * (read as `ANSWER_FIRST.LEGACY_CONFIDENCE`). Code caps an ungrounded "answered" at partly.
+   */
+  confidence?: number;
   /** Chunk 09: the idea piece it was researched for (absent on chunk 06 findings). */
   ideaPieceId?: string;
 }
@@ -60,8 +65,28 @@ export interface QuestionFacts {
  * from the allowlisted source tools. The same builder serves the context tool and the grading
  * tool, so the ids the critic quotes are the ids code checks.
  */
+/**
+ * Chunk 10q (owner, 12-10): every message the person writes is read against every open check,
+ * on every piece. Their words are quotable as "Your words, <date>": the capture, each answer
+ * (own words, picks, corrections) and what they typed in the composer about this idea.
+ */
+export const YOUR_WORDS = 'Your words';
+export const yourWords = (at: Date | string | null | undefined): string => {
+  const d = at ? new Date(at) : null;
+  return d && !Number.isNaN(d.getTime())
+    ? `${YOUR_WORDS}, ${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })}`
+    : YOUR_WORDS;
+};
+
 export function buildSources(input: {
-  idea: { id: string; title: string; words: string };
+  idea: {
+    id: string;
+    title: string;
+    words: string;
+    createdAt?: Date | string | null;
+  };
+  /** Chunk 10q: what the owner typed to the Hub about this idea, outside a card. */
+  composer?: { id: string; words: string; createdAt: Date | string }[];
   linked: { id: string; title: string; words: string }[];
   questions: QuestionFacts[];
   research: ResearchFinding[];
@@ -76,12 +101,20 @@ export function buildSources(input: {
     {
       id: `idea:${input.idea.id}`,
       kind: 'answer',
-      label: `The idea, in its owner's words: ${input.idea.title}`.slice(
-        0,
-        200,
-      ),
+      label: (input.idea.createdAt
+        ? `${yourWords(input.idea.createdAt)}: the idea "${input.idea.title}"`
+        : `The idea, in its owner's words: ${input.idea.title}`
+      ).slice(0, 200),
       text: input.idea.words,
     },
+    ...(input.composer ?? [])
+      .filter((t) => t.words.trim())
+      .map((t) => ({
+        id: `words:${t.id}`,
+        kind: 'answer' as const,
+        label: `${yourWords(t.createdAt)}: what you wrote to the Hub`,
+        text: t.words,
+      })),
   ];
   for (const l of input.linked) {
     out.push({
@@ -105,7 +138,9 @@ export function buildSources(input: {
       label: `${plan ? 'Evidence plan: ' : ''}${
         other
           ? `${q.answeredByName || 'A colleague'}'s answer to "${q.text}"`
-          : `Owner's answer to "${q.text}"`
+          : q.answeredAt
+            ? `${yourWords(q.answeredAt)}: your answer to "${q.text}"`
+            : `Owner's answer to "${q.text}"`
       }`.slice(0, 200),
       text: q.answer,
       ...(plan ? { sourceRef: `${EVIDENCE_PLAN_REF}:${q.id}` } : {}),
@@ -597,11 +632,12 @@ export function cleanFindings(
       hits.find((h) => h.ref)
     )?.ref;
     // "Answered" only when what the lookup returned says it; otherwise it is context (partly).
-    const backed = hits.some((h) =>
-      seenForms(h.text).some(
-        (t) => grounded(text, t) >= INTERVIEW_LIMITS.FINDING_GROUNDED,
-      ),
-    );
+    // Chunk 10q: read against everything the cited sources returned together, so a finding that
+    // joins two hits of one lookup (a role list and what that role does) can be backed.
+    const backed =
+      grounded(text, hits.flatMap((h) => seenForms(h.text)).join(' ')) >=
+      INTERVIEW_LIMITS.FINDING_GROUNDED;
+    const conf = typeof o.confidence === 'number' ? o.confidence : NaN;
     kept.push({
       id: `${runId}:${startAt + kept.length}`,
       criterionKey,
@@ -609,6 +645,14 @@ export function cleanFindings(
       sourceLabel,
       sourceRef: ref ?? (modelRef || null),
       outcome: o.outcome === 'answered' && backed ? 'answered' : 'partly',
+      // Chunk 10q: the researcher's confidence, 0–1; an ungrounded finding never counts as sure.
+      ...(Number.isFinite(conf)
+        ? {
+            confidence:
+              Math.round(Math.max(0, Math.min(backed ? 1 : 0.7, conf)) * 100) /
+              100,
+          }
+        : {}),
     });
   }
   for (const f of raw.slice(INTERVIEW_LIMITS.FINDINGS_PER_CALL)) {
@@ -636,6 +680,7 @@ const SOURCE_KEYS = [
 ];
 const TEXT_KEYS = [
   'text',
+  'detail',
   'snippet',
   'summary',
   'content',
@@ -685,11 +730,21 @@ export function sourceHits(
         typeof o.sourceRef === 'string' && refClass(o.sourceRef)
           ? o.sourceRef.trim().slice(0, 500)
           : undefined;
+      // Chunk 10q: a hit whose words sit under other keys (a role's `people`, a catalog row) is
+      // read from its own string fields, not left blank: a blank hit can back no finding.
+      const keyed = TEXT_KEYS.map((k) => flatText(o[k]))
+        .join(' ')
+        .trim();
+      const own = Object.entries(o)
+        .filter(
+          ([k, v]) => k !== key && k !== 'sourceRef' && typeof v === 'string',
+        )
+        .map(([, v]) => v as string)
+        .join(' ')
+        .trim();
       out.push({
         source: (o[key] as string).trim().slice(0, 300),
-        text: TEXT_KEYS.map((k) => flatText(o[k]))
-          .join(' ')
-          .slice(0, 2000),
+        text: (keyed || own).slice(0, 2000),
         ...(ref ? { ref } : {}),
       });
     }
@@ -704,18 +759,47 @@ export function sourceHits(
 
 /** Share of a finding's words that the cited hit's text contains. */
 function grounded(finding: string, hit: string): number {
+  // Plurals count as the word ("admins" is "admin"): a finding names groups, a list names roles.
+  const stem = (w: string) =>
+    w.length > 4 && w.endsWith('s') ? w.slice(0, -1) : w;
   const words = (t: string) =>
     new Set(
       t
         .toLowerCase()
         .replace(/[^a-z0-9 ]+/g, ' ')
         .split(' ')
-        .filter((w) => w.length > 3),
+        .filter((w) => w.length > 3)
+        .map(stem),
     );
   const f = words(finding);
   if (!f.size) return 0;
   const h = words(hit);
   return [...f].filter((w) => h.has(w)).length / f.size;
+}
+
+/**
+ * Chunk 10q: open checks a person answered after the last grade of their piece. They wait for a
+ * grade before anything asks them again: an answer no grade has read is not a gap yet (the 12-10
+ * e2e re-asked four answered checks while grading was down). `gradedAt` null: never graded;
+ * undefined: unknown (a store that keeps no marks), so nothing waits.
+ */
+export function awaitingGrade(
+  questions: QuestionFacts[],
+  gaps: string[],
+  gradedAt: Date | null | undefined,
+  pieceId?: string,
+): string[] {
+  if (gradedAt === undefined) return [];
+  return gaps.filter((k) =>
+    questions.some(
+      (q) =>
+        q.status === 'answered' &&
+        q.criterionKeys.includes(k) &&
+        (!pieceId || !q.ideaPieceId || q.ideaPieceId === pieceId) &&
+        !!q.answeredAt &&
+        (!gradedAt || new Date(q.answeredAt) > gradedAt),
+    ),
+  );
 }
 
 /**
@@ -1007,6 +1091,9 @@ export function betNamedIn(
  * product owner or accepted, not one a strategy conflict holds, and after a decline only once the
  * owner has answered a card on it again.
  */
+/** The card option's label (answer-first.rules' OUTSIDE_BETS_OPTION; no import cycle). */
+const OUTSIDE_BETS_ANSWER = 'Outside the current bets';
+
 export function outsideBetsCandidates(input: {
   piece: BetPieceFacts;
   decisions: BetDecisionFacts[];
@@ -1020,8 +1107,19 @@ export function outsideBetsCandidates(input: {
     if (!c.required || c.evidenceRule !== 'answer_and_source') continue;
     if (c.verdict !== 'partly_met') continue;
     if (input.conflictHeld.includes(c.key)) continue;
+    // Chunk 10q: "Outside the current bets" picked from a card is the owner saying so, even when
+    // the grader finds it short of a reason (12-10 e2e: graded partly, so the piece stranded).
+    // Whether it is worth doing anyway is the product owner's call.
     const live = (c.evidence ?? []).filter(
-      (e) => !e.withdrawn && e.counts && e.grade === 'met',
+      (e) =>
+        !e.withdrawn &&
+        e.counts &&
+        (e.grade === 'met' ||
+          (e.kind === 'answer' &&
+            e.grade === 'partly_met' &&
+            String(e.quote ?? '')
+              .trim()
+              .startsWith(OUTSIDE_BETS_ANSWER))),
     );
     const answers = live.filter((e) => e.kind === 'answer' && e.id);
     if (!answers.length || live.some((e) => e.kind === 'source')) continue;
@@ -1055,4 +1153,24 @@ export function outsideBetsCandidates(input: {
     });
   }
   return out.filter((x) => x.reason);
+}
+
+const answerWords = (t: string) =>
+  t
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
+
+/**
+ * 12-10: whether a piece of evidence was taken from an answer: the quote is the answer, or a part
+ * of it at least a few words long (the judge quotes the part that meets a check). A correction
+ * carries these over to the corrected words, so the PRD stops repeating what was corrected.
+ */
+export function quotesAnswer(quote: string | null, answer: string): boolean {
+  if (!quote) return false;
+  const q = answerWords(quote);
+  const a = answerWords(answer);
+  if (!q || !a) return false;
+  if (q === a) return true;
+  return q.split(' ').length >= 3 && (a.includes(q) || q.includes(a));
 }

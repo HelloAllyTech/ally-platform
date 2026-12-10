@@ -3,8 +3,8 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { useGetGoLiveChecklistQuery } from "@api";
-import { ROUTES } from "@constants";
 
+import { manageBotsPath } from "../../BuilderHome/paths";
 import { HOME } from "../copy";
 import { SAFETY_PRIVACY_COPY } from "../copy/safetyPrivacy";
 import { Group, SectionHead, TextField } from "../fields";
@@ -14,8 +14,11 @@ import { QuickReplies } from "./QuickReplies";
 import { HelplineConfirm, SafetySection } from "./Safety";
 import { TeamGroups } from "./Share";
 import { StaffAccess } from "./StaffAccess";
+import { YourAnswers } from "./YourAnswers";
 import { BUILD_COPY } from "../../Onboarding/create/copy";
 import { SafetyTermsAgree, SessionConsentConfirm } from "../../Onboarding/create/GoLive";
+import { AgentTab } from "../../WhatsAppBot/AgentTab";
+import { ChatbotSettingsTab } from "../../WhatsAppBot/ChatbotSettingsTab";
 import { isCareTeam } from "../careTeam";
 import { STRUCTURE } from "../copy/structure";
 import { DuplicateChatbot } from "../safety/DuplicateChatbot";
@@ -111,6 +114,37 @@ const SettingsSessionConsent: React.FC<{ botId: string; canEdit: boolean }> = ({
 };
 
 /**
+ * How the assistant answers (answer mode, model) and its own engine settings (replies, typing,
+ * helpline lines, crisis check, consent, limits, retrieval). They used to open in a side panel from
+ * the header's More menu; they live here with the rest of the settings now. Owners only, as the
+ * menu was, and closed until asked for: they are the longest forms on the page.
+ */
+const EngineSettings: React.FC<Pick<SectionProps, "bot" | "tryIt">> = ({ bot, tryIt }) => {
+  const [open, setOpen] = useState(false);
+  return (
+    <Group title={s.engineTitle} hint={s.engineHint} testId="settings-engine">
+      <div>
+        <button
+          type="button"
+          className="ally-link"
+          aria-expanded={open}
+          onClick={() => setOpen(o => !o)}
+        >
+          {open ? s.engineHide : s.engineShow}
+        </button>
+      </div>
+      {open && (
+        <div className="ally-home__classic">
+          <AgentTab bot={bot} canEdit onTest={() => tryIt?.()} />
+          {/* Owners change Show typing too: it moved from platform admins to owners in A1. */}
+          <ChatbotSettingsTab chatbotId={bot.id} chatbotName={bot.name} canEdit isPlatformAdmin />
+        </div>
+      )}
+    </Group>
+  );
+};
+
+/**
  * Settings (stage 2): everything about how the assistant behaves and who runs it, by pure
  * relocation — Safety, Quick replies (carved out of Personality), How it works, Hand over and
  * Memory (the old tools), people (from Share), what an archived chatbot says, and
@@ -126,6 +160,8 @@ export const SettingsSection: React.FC<SectionProps> = props => {
       <SafetySection {...props} />
       {/* TF1 S4: the helpline number a template wrote, waiting for the owner's confirm. */}
       <HelplineConfirm botId={props.bot.id} canEdit={props.canEdit} />
+      {/* The setup answers that became safety: the helpline and extra rules. The rest are in What it knows. */}
+      <YourAnswers botId={bot.id} canEdit={canEdit} where="settings" go={props.go} />
       <SafetyPrivacy botId={bot.id} canEdit={canEdit} careTeam={isCareTeam(props.home)} />
       <SettingsTerms botId={bot.id} canEdit={canEdit} />
       <SettingsSessionConsent botId={bot.id} canEdit={canEdit} />
@@ -156,6 +192,7 @@ export const SettingsSection: React.FC<SectionProps> = props => {
       <TeamGroups {...props} />
       <BudgetLimits {...props} />
       <StaffAccess {...props} />
+      {canManage && <EngineSettings bot={bot} tryIt={props.tryIt} />}
       <ArchivedMessage bot={bot} home={props.home} canEdit={canEdit} />
       <DuplicateChatbot botId={bot.id} canEdit={canEdit} />
       {canManage && (
@@ -172,7 +209,7 @@ export const SettingsSection: React.FC<SectionProps> = props => {
               <RemoveDialog
                 bot={bot}
                 onClose={() => setRemoving(false)}
-                onRemoved={() => navigate(ROUTES.WHATSAPP_BOT)}
+                onRemoved={() => navigate(manageBotsPath())}
               />
             )}
           </div>

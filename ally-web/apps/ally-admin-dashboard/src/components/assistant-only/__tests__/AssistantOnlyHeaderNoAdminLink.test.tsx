@@ -34,7 +34,7 @@ describe("AssistantOnlyHeader never links out to Ally admin", () => {
     renderAt(path);
     expect(screen.queryByRole("link", { name: /ally admin/i })).not.toBeInTheDocument();
     for (const link of within(screen.getByTestId("assistant-only-header")).queryAllByRole("link")) {
-      expect(link.getAttribute("href")).toMatch(/^\/assistants(\/|$)/);
+      expect(link.getAttribute("href")).toMatch(/^\/assistants(\/|\?|$)/);
     }
     expect(screen.getByTestId("corner-menu-button")).toBeInTheDocument();
   });

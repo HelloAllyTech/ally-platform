@@ -3,6 +3,8 @@ const { join } = require("path");
 
 const { withDarkMode } = require("./dark-mode.tailwind");
 
+const SERIF = 'var(--ally-font-serif, "IBM Plex Serif")';
+
 /** @type {import('tailwindcss').Config} */
 module.exports = withDarkMode({
   content: [
@@ -11,18 +13,21 @@ module.exports = withDarkMode({
   ],
   theme: {
     fontFamily: {
-      // Serif-only design language: every UI font resolves to IBM Plex Serif.
+      // Serif-only design language: every UI font resolves to the one serif the design system
+      // names (`--ally-font-serif`, components/v2/core/tokens.css): IBM Plex Serif across the
+      // console, Newsreader inside a Good Bots screen (`.ally-gb`). The quoted name is only the
+      // fallback for a page that sits outside every `.ally-v2` scope (the sign-in page).
       // `sans`/`serif` are defined so Tailwind preflight and any `font-sans`
       // utility are serif too; `secondary`/`tertiary` are kept as aliases so the
       // existing `font-secondary` (was Replay Pro) and `font-tertiary` (was
       // Roboto, sans-serif) class usages across the app become serif with no
       // per-file edits. `mono` stays monospaced — code/IDs keep their legibility.
-      sans: ["IBM Plex Serif", "serif"],
-      serif: ["IBM Plex Serif", "serif"],
+      sans: [SERIF, "serif"],
+      serif: [SERIF, "serif"],
       mono: ["IBM Plex Mono", "monospace"],
-      primary: ["IBM Plex Serif", "serif"],
-      secondary: ["IBM Plex Serif", "serif"],
-      tertiary: ["IBM Plex Serif", "serif"],
+      primary: [SERIF, "serif"],
+      secondary: [SERIF, "serif"],
+      tertiary: [SERIF, "serif"],
     },
     fontWeight: {
       // Carbon sets IBM Plex in three weights only — Light 300, Regular 400 and

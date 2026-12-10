@@ -131,13 +131,7 @@
   border: 1px solid #e0e0e0;
   overflow: hidden;
 }
-/* Serif only: the visitor surface's own faces are set aside here, as everywhere in the console. */
-.brand-surface.ally-dt__stage {
-  --ally-font-display: "IBM Plex Serif", serif;
-  --ally-font-ui: "IBM Plex Serif", serif;
-  --ally-font-label: "IBM Plex Serif", serif;
-  font-family: var(--ally-font-ui);
-}
+/* The stage wears the builder's typeface (`brand-surface--in-builder`, components/v2/core/tokens.css). */
 /* Builder tooling inside the stage keeps the builder's system, on the stage's own background. */
 /* Doubled class: `.ally-v2` paints its own white, and loads after this file. */
 .ally-v2.ally-dt__builder {

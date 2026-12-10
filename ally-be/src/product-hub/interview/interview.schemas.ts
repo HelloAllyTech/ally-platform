@@ -3,16 +3,11 @@
  * as the Strategy Agent's engine does, so the shared parts in ally-ai stay generic.
  */
 
-const FORMATS = [
-  'open',
-  'pick_one',
-  'pick_several',
-  'rank',
-  'this_vs_that',
-  'scale',
-  'allocate',
-  'yes_no',
-];
+/**
+ * Chunk 10q: the Hub's card formats. Every card proposes answers (pick one / pick several), or
+ * states one to confirm; `open` only with a reason nothing can be proposed (`noOptionsReason`).
+ */
+const FORMATS = ['pick_one', 'pick_several', 'confirm', 'open'];
 
 /** The question engine's drafter: candidates with the ranker's factor scores. */
 export const QUESTIONS_SCHEMA = {
@@ -20,9 +15,11 @@ export const QUESTIONS_SCHEMA = {
   schema: {
     type: 'object',
     properties: {
+      // No maxItems and every field required (empty when unused): Gemini's constrained decoding
+      // refuses a schema whose optional fields multiply into "too many states" (chunk 10q e2e).
+      // Code caps the counts (MAX_ROUND_TRIES candidates, cleanOptions keeps 5).
       candidates: {
         type: 'array',
-        maxItems: 8,
         items: {
           type: 'object',
           properties: {
@@ -48,24 +45,70 @@ export const QUESTIONS_SCHEMA = {
             confirms: {
               type: 'boolean',
               description:
-                'True only for a card that shows what research found (in researchNote) and asks the owner to confirm it.',
+                'True for a confirm card: it states a proposed answer (researchNote) with its sources and asks only whether it is right. Use it for every check the plan marks "confirm".',
             },
             researchNote: {
               type: 'string',
               description:
-                'What research found that this card builds on, in one sentence.',
+                'On a confirm card, the proposed answer as one sentence the owner can accept as their own. Otherwise what research found that the card builds on.',
+            },
+            sources: {
+              type: 'array',
+              items: { type: 'string' },
+              description:
+                'On a confirm card: short source chips for the statement, e.g. "Your idea", "Analytics", "Strategy page", "Code".',
             },
             format: { type: 'string', enum: FORMATS },
+            multi: {
+              type: 'boolean',
+              description:
+                'True when several options can be true at once (user groups, things out of scope): the owner picks all that fit.',
+            },
             options: {
               type: 'array',
+              description:
+                '2 to 5 proposed answers, exactly one recommended. Required unless noOptionsReason says why nothing can be proposed.',
               items: {
                 type: 'object',
                 properties: {
-                  label: { type: 'string' },
-                  consequence: { type: 'string' },
+                  label: {
+                    type: 'string',
+                    description: 'The answer, at most 80 characters.',
+                  },
+                  description: {
+                    type: 'string',
+                    description:
+                      'One line: what picking it means, or an example.',
+                  },
+                  recommended: {
+                    type: 'boolean',
+                    description: 'True on exactly one option: your best guess.',
+                  },
+                  reason: {
+                    type: 'string',
+                    description:
+                      'On the recommended option: why, in one sentence, quoting the idea or the source.',
+                  },
+                  sources: {
+                    type: 'array',
+                    items: { type: 'string' },
+                    description:
+                      'Where the option comes from: "Your idea", "Strategy page", "Ally roles", "Analytics", "Code", "Roadmap search".',
+                  },
                 },
-                required: ['label'],
+                required: [
+                  'label',
+                  'description',
+                  'recommended',
+                  'reason',
+                  'sources',
+                ],
               },
+            },
+            noOptionsReason: {
+              type: 'string',
+              description:
+                'Only when nothing can be proposed (no system list, no data, no reasonable hypothesis, e.g. a personal story): why, in one sentence the owner reads.',
             },
             impact: { type: 'number' },
             ownerOnly: { type: 'number' },
@@ -77,7 +120,14 @@ export const QUESTIONS_SCHEMA = {
             'topic',
             'text',
             'why',
+            'researchQuery',
+            'confirms',
+            'researchNote',
+            'sources',
             'format',
+            'multi',
+            'options',
+            'noOptionsReason',
             'impact',
             'ownerOnly',
             'readiness',
@@ -108,8 +158,19 @@ export const RESEARCH_SCHEMA = {
             sourceLabel: { type: 'string' },
             sourceRef: { type: 'string' },
             outcome: { type: 'string', enum: ['answered', 'partly'] },
+            confidence: {
+              type: 'number',
+              description:
+                'How sure you are this answers the check for this idea, 0 to 1. 0.8 or more: the source says it plainly. 0.55 to 0.8: a likely answer the owner should confirm. Below: context only.',
+            },
           },
-          required: ['criterionKey', 'text', 'sourceLabel', 'outcome'],
+          required: [
+            'criterionKey',
+            'text',
+            'sourceLabel',
+            'outcome',
+            'confidence',
+          ],
         },
       },
       notFound: { type: 'array', items: { type: 'string' } },

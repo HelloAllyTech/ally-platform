@@ -96,6 +96,12 @@ export class LlmHubClassifier implements HubClassifier {
           timeoutMs: FRONT_DOOR_LIMITS.CLASSIFY_TIMEOUT_MS,
         });
         const reading = readClassifier(result.text, labels);
+        // Chunk 10q: a reply with no readable label (cut short, or not JSON) is a failed call, not
+        // a "question": the backup model gets the message before code takes the safe side.
+        if (reading.modelLabel === null || reading.confidence === null) {
+          lastError = `unreadable reply (${result.stopReason ?? 'stop'}) from ${result.model}`;
+          continue;
+        }
         return { ...reading, model: result.model, error: null };
       } catch (e) {
         lastError = (e as Error)?.message?.slice(0, 200) ?? 'failed';

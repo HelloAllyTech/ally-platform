@@ -22,17 +22,6 @@ export const ANSWERS_COPY = {
   },
   change: "Change it",
   answerNow: "Answer it",
-  /** No setup answers to show (an editor's How it answers would otherwise be blank). */
-  empty: {
-    noTemplate:
-      "This good bot wasn't set up from a template, so there are no setup answers to show.",
-    noAnswers: "{template} didn't ask any setup questions, so there are no answers to show.",
-    failed: "We couldn't load your setup answers.",
-    where:
-      "Its greeting, tone, instructions and what it says when it doesn't know are all in Fine-tune.",
-    openTune: "Open Fine-tune",
-    retry: "Try again",
-  },
   /** UX3 (U2): answering a skipped question here. */
   later: {
     placeholder: "Write your answer",

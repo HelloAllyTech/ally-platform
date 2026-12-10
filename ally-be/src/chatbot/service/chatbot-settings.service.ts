@@ -30,6 +30,7 @@ import type {
 } from '../type/chatbot.type';
 import { packFor } from '../../bot-draft/safety-pack/safety-packs';
 import { ageCheckConflict } from '../age-check/age-check';
+import { followUpsProblem } from '../follow-ups/follow-ups';
 import {
   loosensSafetySetting,
   validateSafetySettings,
@@ -227,7 +228,11 @@ export class ChatbotSettingsService {
         });
       }
     }
-    if (overrides?.session || overrides?.alwaysRead) {
+    if (
+      overrides?.session ||
+      overrides?.alwaysRead ||
+      overrides?.sessionLibrary
+    ) {
       overrides = normaliseSessionSettings(overrides);
     }
     const invalid =
@@ -302,6 +307,9 @@ export class ChatbotSettingsService {
               'riskLadder',
               'ageCheck',
               'feedback',
+              // Good Bots phase 5, Session library: set in the workspace form or by the copilot.
+              'sessionLibrary',
+              'followUps',
             ] as const
           )
             .filter((k) => rest[k] === undefined && chatbot.settings?.[k])
@@ -338,6 +346,20 @@ export class ChatbotSettingsService {
         ? { runModeForced: chatbot.settings.runModeForced }
         : {}),
     });
+    // Good Bots phase 5: follow-ups the engine couldn't read are refused (only a changed value, as
+    // a screen sends every stored key back).
+    const followUpsRefusal =
+      JSON.stringify(settings.followUps ?? null) !==
+      JSON.stringify(chatbot.settings?.followUps ?? null)
+        ? followUpsProblem(settings.followUps)
+        : null;
+    if (followUpsRefusal) {
+      throw new BadRequestException({
+        errorCode: 'invalid_value',
+        message: followUpsRefusal,
+        details: { field: 'followUps' },
+      });
+    }
     // Good Bots phase 5: an age check that contradicts who the bot serves is refused, whichever of
     // the two this save changes.
     const ageConflict = ageCheckConflict(

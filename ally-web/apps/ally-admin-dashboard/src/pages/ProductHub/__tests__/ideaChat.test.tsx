@@ -1,6 +1,6 @@
 import React from "react";
 
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -13,6 +13,7 @@ const api = vi.hoisted(() => ({
   startFromChat: vi.fn(),
   action: vi.fn(),
   agentOn: { current: false },
+  refresh: vi.fn(),
 }));
 
 vi.mock("@api/productHub", () => ({
@@ -54,6 +55,7 @@ vi.mock("@api/productHubInterview", () => ({
   useNotSureHubQuestionMutation: () => [vi.fn(), { isLoading: false }],
   useSkipHubQuestionMutation: () => [vi.fn(), { isLoading: false }],
   useTakeBackHubQuestionMutation: () => [vi.fn(), { isLoading: false }],
+  useRefreshHubIdea: () => api.refresh,
 }));
 vi.mock("@api/productHubNeedsYou", () => ({
   useAnswerHeldQuestionMutation: () => [vi.fn(), { isLoading: false }],
@@ -358,5 +360,102 @@ describe("every note opens as its chat, in every state (chunk 10f)", () => {
     expect(screen.getByTestId("idea-opportunity-bar").textContent).toBe(
       "This is now OPP-0996. Work goes on there; this chat stays as how it was decided.",
     );
+  });
+});
+
+// Owner, 12-10 (prod): "Start again" locked the last piece and made OPP-0999, but the chat stopped
+// at "Requirements & scope is complete" until a reload. The page now keeps the status line while
+// the pass runs, waits for the Opportunity in plain words, and ends with it once it's read.
+describe("the last piece locks and the idea becomes an Opportunity", () => {
+  const lockedView = (over: Record<string, unknown> = {}) =>
+    view({
+      current: null,
+      piece: { id: "p3", name: "Requirements & scope", state: "locked", checks: 5, met: 5 },
+      pieces: [
+        {
+          id: "p1",
+          key: "a",
+          name: "Problem & evidence",
+          state: "locked",
+          checks: 4,
+          met: 4,
+          needed: true,
+          status: "locked",
+        },
+        {
+          id: "p3",
+          key: "c",
+          name: "Requirements & scope",
+          state: "locked",
+          checks: 5,
+          met: 5,
+          needed: true,
+          status: "locked",
+        },
+      ],
+      ...over,
+    });
+
+  it("keeps the status line while the pass is still running, even once the piece shows locked", () => {
+    api.view.current = lockedView({ working: true });
+    renderPage();
+    expect(screen.getByRole("status").textContent).toMatch(/Looking into what's already known/);
+    expect(screen.queryByText(/is complete/)).toBeNull();
+  });
+
+  it("says it is making it an Opportunity, re-reads the idea, then ends with it once read", () => {
+    api.idea.current = { state: "opportunity" };
+    api.view.current = lockedView({ ideaState: "opportunity" });
+    const { rerender } = renderPage();
+    expect(screen.getByTestId("idea-becoming").textContent).toMatch(/Making it an Opportunity…$/);
+    expect(
+      screen.getByText("Requirements & scope is complete: every required check has evidence."),
+    ).toBeTruthy();
+    expect(
+      screen.getByText("Nothing to answer: this idea is becoming an Opportunity."),
+    ).toBeTruthy();
+    return waitFor(() => expect(api.refresh).toHaveBeenCalled()).then(() => {
+      // The re-read brings the Opportunity: no reload.
+      api.opportunity.current = { code: "OPP-0999" };
+      rerender(
+        <MemoryRouter initialEntries={["/product-hub/ideas/i1"]}>
+          <Routes>
+            <Route path="/product-hub/ideas/:id" element={<IdeaPage />} />
+          </Routes>
+        </MemoryRouter>,
+      );
+      expect(screen.queryByTestId("idea-becoming")).toBeNull();
+      const card = screen.getByTestId("idea-opportunity-closing");
+      expect(within(card).getByText("OPP-0999")).toBeTruthy();
+      expect(within(card).getByRole("link", { name: "Open OPP-0999" }).getAttribute("href")).toBe(
+        "/product-hub/roadmap/OPP-0999",
+      );
+      expect(screen.getByTestId("idea-meta").textContent).toBe(
+        "Note · Improvement · became OPP-0999",
+      );
+      expect(screen.getByTestId("idea-opportunity-bar").textContent).toMatch(
+        /This is now OPP-0999/,
+      );
+    });
+  });
+
+  it("every needed piece locked but no Opportunity after a few tries: says so plainly", () => {
+    vi.useFakeTimers();
+    try {
+      api.view.current = lockedView();
+      renderPage();
+      expect(screen.getByTestId("idea-becoming")).toBeTruthy();
+      for (let i = 0; i < 5; i++)
+        act(() => {
+          vi.advanceTimersByTime(4000);
+        });
+      expect(api.refresh).toHaveBeenCalledTimes(4);
+      expect(screen.queryByTestId("idea-becoming")).toBeNull();
+      expect(screen.getByTestId("idea-becoming-failed").textContent).toBe(
+        "Couldn't open the Opportunity yet. Reload in a moment.",
+      );
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

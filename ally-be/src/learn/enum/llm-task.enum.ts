@@ -223,6 +223,7 @@ export enum LlmTask {
   // product_hub_grade_piece). Same caps.
   PRODUCT_HUB_STRATEGY_FIT = 'product_hub_strategy_fit',
   PRODUCT_HUB_PRD = 'product_hub_prd',
+  PRODUCT_HUB_PRD_WRITER = 'product_hub_prd_writer',
   // Chunk 10c: the Hub classifier (composer_intent) and the Hub agent's answer and request runs.
   PRODUCT_HUB_COMPOSER_INTENT = 'product_hub_composer_intent',
   PRODUCT_HUB_AGENT = 'product_hub_agent',
@@ -474,6 +475,8 @@ export enum LlmTask {
   ASSISTANT_COPILOT_CHECK_REDACT = 'assistant_copilot_check_redact',
   /** OX1: whether a borderline visitor message asks an exact answer's question. */
   EXACT_ANSWERS_MATCH = 'exact_answers_match',
+  /** Good Bots phase 5: up to three library sessions that fit what a person wrote. */
+  SESSION_LIBRARY_SUGGEST = 'session_library_suggest',
   ASSISTANT_COPILOT_CATCH_UP = 'assistant_copilot_catch_up',
   ASSISTANT_COPILOT_INTERVIEW_TURN = 'assistant_copilot_interview_turn',
   // The copilot evaluation set (Good Bots phase 2): every model call a run makes. The sandboxed

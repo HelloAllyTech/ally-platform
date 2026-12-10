@@ -19,6 +19,19 @@ const api = vi.hoisted(() => ({
   optionsSkipped: { current: [] as boolean[] },
   choose: vi.fn(),
   me: { current: null as number | null },
+  interview: { current: undefined as unknown },
+  prdDoc: { current: undefined as unknown },
+  prdDocArgs: { current: [] as unknown[] },
+  writePrd: vi.fn(),
+  editPrd: vi.fn(),
+  reviewPrd: vi.fn(),
+}));
+// The PRD row reads the idea's interview to say which section is being interviewed (12-10).
+vi.mock("@api/productHubInterview", () => ({
+  useGetHubInterviewQuery: (_id: string, o?: { skip?: boolean }) => ({
+    data: o?.skip ? undefined : api.interview.current,
+    isLoading: false,
+  }),
 }));
 // Chunk 10c: the top-bar search and the activity log read the front door.
 vi.mock("@api/productHubFrontDoor", () => ({
@@ -75,6 +88,19 @@ vi.mock("@api/productHubRoadmap", () => ({
     };
   },
   useAddHubSectionMutation: () => [api.add, { isLoading: false }],
+  // Chunk 10p: the PRD as a written document.
+  useGetHubPrdDocumentQuery: (args: unknown) => {
+    api.prdDocArgs.current.push(args);
+    return {
+      data: api.prdDoc.current,
+      isLoading: api.prdDoc.current === undefined,
+      isError: false,
+      refetch: vi.fn(),
+    };
+  },
+  useWriteHubPrdDocumentMutation: () => [api.writePrd, { isLoading: false }],
+  useEditHubPrdSectionMutation: () => [api.editPrd, { isLoading: false }],
+  useReviewHubPrdSectionMutation: () => [api.reviewPrd, { isLoading: false }],
   useGetHubLeaderOptionsQuery: (_code: string, o: { skip?: boolean }) => {
     api.optionsSkipped.current.push(!!o?.skip);
     return { data: o?.skip ? undefined : api.options.current, isLoading: false };
@@ -174,6 +200,137 @@ const prdDoc = () => ({
   markdown: "# OPP-0142 · Faster session notes\n\n## PRD\n\n### Problem & evidence",
 });
 
+/** Chunk 10p: the PRD as a written document, version 2 of 2. */
+const writtenPrd = (over: Record<string, unknown> = {}) => ({
+  code: "OPP-0142",
+  ideaId: "i1",
+  status: "ready",
+  writing: false,
+  failed: null,
+  versions: [
+    {
+      version: 2,
+      writtenAt: "2026-12-10T10:00:00Z",
+      label: "all sections locked",
+      author: { kind: "hub", name: null },
+      changeSummary: null,
+    },
+    {
+      version: 1,
+      writtenAt: "2026-12-09T10:00:00Z",
+      label: "Problem & evidence locked",
+      author: { kind: "hub", name: null },
+      changeSummary: null,
+    },
+  ],
+  latest: 2,
+  canEdit: true,
+  version: {
+    version: 2,
+    writtenAt: "2026-12-10T10:00:00Z",
+    label: "all sections locked",
+    content: {
+      summary: {
+        text: "Counsellors spend twenty minutes on notes after each session.",
+        sources: ["a1"],
+      },
+      problem: {
+        who: { text: "Counsellors who write notes after a session.", sources: ["a1"] },
+        pain: { text: "Notes take over 20 minutes.", sources: ["an1"] },
+        whyNow: null,
+      },
+      goal: {
+        text: { text: "Notes in under five minutes.", sources: ["a1"] },
+        decision: {
+          name: "Asha",
+          bet: "NGOs bear running costs",
+          at: "2026-12-09T10:00:00Z",
+          sources: ["d1"],
+        },
+        wontDo: null,
+      },
+      scope: {
+        in: [{ text: "Drafting notes from the transcript.", sources: ["a1"] }],
+        out: [{ text: "Billing.", sources: ["a1"] }],
+      },
+      userStory: null,
+      acceptance: [{ text: "A draft appears after the session.", sources: ["a1"] }],
+      success: {
+        target: { text: "Median time on notes drops by half.", sources: ["a1"] },
+        baseline: {
+          label: "minutes per note, last 30 days",
+          bars: [
+            { label: "English", value: 12 },
+            { label: "Hindi", value: 24 },
+          ],
+          sources: ["an1"],
+        },
+      },
+      evidence: {
+        header: "Two sources",
+        items: [{ text: "Notes take 21 minutes on average.", sources: ["an1"] }],
+      },
+      openQuestions: [{ text: "Tamil has no data yet.", sources: ["a1"] }],
+    },
+    evidenceToGather: [] as string[],
+    checks: 9,
+    pieces: 2,
+    sectionSources: {
+      summary: ["a1"],
+      problem: ["a1", "an1"],
+      goal: ["a1", "d1"],
+      scope: ["a1"],
+      userStory: [],
+      acceptance: ["a1"],
+      success: ["a1", "an1"],
+      evidence: ["an1"],
+      openQuestions: ["a1"],
+    },
+    sources: {
+      a1: { label: "Your answer, 9 Dec", href: null, kind: "answer" },
+      an1: {
+        label: "Analytics · Notes time, 30 days",
+        href: "/analytics?page=scribe",
+        kind: "analytics",
+      },
+      d1: { label: "Asha's decision, 9 Dec", href: null, kind: "decision" },
+    },
+    sectionMarkdown: {
+      summary: "Counsellors spend twenty minutes on notes after each session.",
+      problem: "**Who is affected.** Counsellors who write notes after a session.",
+      goal: "Notes in under five minutes.",
+      scope: "**In scope**\n\n- Drafting notes from the transcript.",
+      userStory: "",
+      acceptance: "1. A draft appears after the session.",
+      success: "> Median time on notes drops by half.",
+      evidence: "1. Notes take 21 minutes on average.",
+      openQuestions: "- Tamil has no data yet.",
+    },
+    edits: {} as Record<string, unknown>,
+    proposals: {} as Record<string, unknown>,
+  },
+  beingUpdated: [] as string[],
+  sections: [
+    ["summary", "Summary"],
+    ["problem", "Problem"],
+    ["goal", "Goal and strategy fit"],
+    ["scope", "Scope"],
+    ["userStory", "User story"],
+    ["acceptance", "Acceptance criteria"],
+    ["success", "How we'll know it worked"],
+    ["evidence", "Evidence"],
+    ["openQuestions", "Open questions"],
+  ].map(([key, heading]) => ({
+    key,
+    heading,
+    waitingOn: key === "userStory" ? { label: "Requirements & scope", added: true } : null,
+  })),
+  pieces: [],
+  fileName: "OPP-0142-prd.md",
+  markdown: "# OPP-0142 · Faster session notes\n\nVersion 2",
+  ...over,
+});
+
 const opportunity = (over: Record<string, unknown> = {}) => ({
   code: "OPP-0142",
   ideaId: "i1",
@@ -270,6 +427,7 @@ const renderAt = (path: string) =>
   );
 
 beforeEach(() => {
+  api.interview.current = undefined;
   api.roadmap.current = undefined;
   api.roadmapError.current = false;
   api.opportunity.current = opportunity();
@@ -278,6 +436,11 @@ beforeEach(() => {
   api.doc.current = undefined;
   api.prd.current = prdDoc();
   api.prdSkipped.current = [];
+  api.prdDoc.current = writtenPrd();
+  api.prdDocArgs.current = [];
+  api.writePrd.mockReset();
+  api.editPrd.mockReset();
+  api.reviewPrd.mockReset();
   api.add.mockReset();
   api.options.current = {
     people: [
@@ -329,7 +492,8 @@ describe("Roadmap feed", () => {
   it("shows the Opportunity in full: case, PRD and the leader, with no way back", () => {
     renderAt("/product-hub/roadmap/OPP-0142");
     const page = screen.getByTestId("opportunity-page");
-    for (const id of ["opportunity-case", "opportunity-leader", "opportunity-documents"])
+    // Chunk 10p: the PRD is the page's document, and its sections sit in the right column.
+    for (const id of ["prd-document", "opportunity-leader", "prd-sections-card"])
       expect(within(page).getByTestId(id)).toBeTruthy();
     // One line at the top of the right column, the suggestion one click away.
     expect(within(page).getByText("Needs a leader · Suggested: Ravi Kumar")).toBeTruthy();
@@ -338,22 +502,28 @@ describe("Roadmap feed", () => {
     expect(within(page).queryByText(/← /)).toBeNull();
   });
 
-  it("links to how it was decided for the person who raised it, and only for them", () => {
+  it("links to how it was decided: the check-by-check view, for everyone (chunk 10p)", () => {
+    api.me.current = 9;
+    renderAt("/product-hub/roadmap/OPP-0142");
+    expect(screen.getByTestId("opportunity-how-decided").getAttribute("href")).toBe(
+      "/product-hub/roadmap/OPP-0142/prd",
+    );
+    expect(screen.getByTestId("opportunity-how-decided").textContent).toBe("How it was decided ›");
+  });
+
+  it("without an interviewed PRD, links to the interview for the person who raised it only", () => {
     api.me.current = 1;
+    const noDoc = opportunity();
+    noDoc.prd.sections[0] = { ...noDoc.prd.sections[0], needed: false };
+    api.opportunity.current = noDoc;
     const { unmount } = renderAt("/product-hub/roadmap/OPP-0142");
     expect(screen.getByTestId("opportunity-how-decided").getAttribute("href")).toBe(
       "/product-hub/ideas/i1",
     );
-    expect(screen.getByTestId("opportunity-how-decided").textContent).toBe("How it was decided ›");
-    // Each PRD section links back to the interview too.
-    expect(screen.getAllByTestId("prd-from-interview").map(a => a.getAttribute("href"))).toEqual([
-      "/product-hub/ideas/i1",
-    ]);
     unmount();
     api.me.current = 9;
     renderAt("/product-hub/roadmap/OPP-0142");
     expect(screen.queryByTestId("opportunity-how-decided")).toBeNull();
-    expect(screen.queryByTestId("prd-from-interview")).toBeNull();
   });
 
   it("makes the suggested person the leader in one click", async () => {
@@ -455,27 +625,20 @@ describe("An Opportunity's page", () => {
 });
 
 describe("The PRD", () => {
-  it("is one row on the Opportunity page, open, that closes in place", () => {
+  it("stays one row that closes in place on an Opportunity with no idea behind it", () => {
+    api.opportunity.current = opportunity({ ideaId: "" });
     renderAt("/product-hub/roadmap/OPP-0142");
     const prd = screen.getByTestId("opportunity-documents");
     expect(within(prd).getByText("PRD")).toBeTruthy();
     expect(within(prd).getByText("1 section, locked")).toBeTruthy();
-    expect(within(prd).getAllByText("Problem & evidence").length).toBeGreaterThan(0);
-    // Old document names and pieces nothing writes are never shown.
-    expect(screen.queryByText("Opportunity case")).toBeNull();
     expect(screen.queryByText("Engineering doc")).toBeNull();
-    // Open on the Opportunity's page (board HubOppInList), with its actions; it closes in place.
     const toggle = within(prd).getByRole("button", { name: /Hide the PRD/ });
-    expect(toggle.getAttribute("aria-expanded")).toBe("true");
     const open = screen.getByTestId("prd-expanded");
     expect(within(open).getByText("Counsellors writing notes after each session.")).toBeTruthy();
-    expect(within(open).getByText("Copy for Claude Code")).toBeTruthy();
-    expect(within(open).getByText("Download")).toBeTruthy();
     expect(within(open).getByText("Open full page").getAttribute("href")).toBe(
       "/product-hub/roadmap/OPP-0142/prd",
     );
     fireEvent.click(toggle);
-    expect(toggle.getAttribute("aria-expanded")).toBe("false");
     expect(screen.queryByTestId("prd-expanded")).toBeNull();
   });
 
@@ -491,6 +654,20 @@ describe("The PRD", () => {
       ),
     );
     expect(api.add).toHaveBeenCalledWith({ ideaId: "i1", ideaPieceId: "ip-prd" });
+  });
+
+  // Audit 12-10 #15: the section being interviewed says so, instead of sitting at "0 of N".
+  it("says Interviewing… on the section whose interview is running", () => {
+    const o = opportunity();
+    o.prd.sections[1] = { ...o.prd.sections[1], needed: true, state: "open", met: 0, total: 5 };
+    api.opportunity.current = o;
+    api.interview.current = {
+      ideaId: "i1",
+      working: true,
+      piece: { id: o.prd.sections[1].ideaPieceId, name: "Requirements & scope", state: "open" },
+    };
+    renderAt("/product-hub/roadmap/OPP-0142");
+    expect(screen.getByText("Interviewing…")).toBeTruthy();
   });
 
   it("says evidence is still to come when a plan settled the evidence check (12-09)", () => {
@@ -517,11 +694,19 @@ describe("The PRD", () => {
       evidence: [],
     } as (typeof doc.sections)[0]["sections"][0]);
     api.prd.current = doc;
-    renderAt("/product-hub/roadmap/OPP-0142");
-    // On the row, without opening it, and again in the section's text.
-    expect(screen.getByTestId("prd-evidence-to-gather").textContent).toBe(
-      `Evidence to gather: ${plan}`,
-    );
+    const written = writtenPrd();
+    written.version.evidenceToGather = [plan];
+    api.prdDoc.current = written;
+    const { unmount } = renderAt("/product-hub/roadmap/OPP-0142");
+    // In the document's Evidence and Open questions sections...
+    for (const key of ["evidence", "openQuestions"])
+      expect(
+        within(screen.getByTestId(`prd-section-${key}`)).getByTestId("prd-evidence-to-gather")
+          .textContent,
+      ).toBe(`Evidence to gather: ${plan}`);
+    unmount();
+    // ...and on the check view, under the check.
+    renderAt("/product-hub/roadmap/OPP-0142/prd");
     expect(screen.getByTestId("prd-settled-independent_evidence").textContent).toBe(
       `Evidence to gather: ${plan}`,
     );
@@ -540,7 +725,7 @@ describe("The PRD", () => {
       evidence: [],
     } as (typeof doc.sections)[0]["sections"][0]);
     api.prd.current = doc;
-    renderAt("/product-hub/roadmap/OPP-0142");
+    renderAt("/product-hub/roadmap/OPP-0142/prd");
     expect(screen.getByTestId("prd-settled-independent_evidence").textContent).toBe(
       "Backed by: Analytics; Linked idea",
     );
@@ -561,10 +746,10 @@ describe("A document", () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.assign(navigator, { clipboard: { writeText } });
     renderAt("/product-hub/roadmap/OPP-0142/prd");
-    expect(screen.getByRole("heading", { level: 1, name: "PRD" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "How it was decided" })).toBeTruthy();
     expect(screen.getByRole("heading", { level: 2, name: "Problem & evidence" })).toBeTruthy();
     expect(screen.getByText("Counsellors writing notes after each session.")).toBeTruthy();
-    expect(screen.getByText("Checks")).toBeTruthy();
+    expect(screen.getAllByText("Checks").length).toBeGreaterThan(0);
     fireEvent.click(screen.getByText("Copy for Claude Code"));
     await waitFor(() => expect(writeText).toHaveBeenCalled());
     expect(writeText.mock.calls[0][0]).toContain("This is the PRD for OPP-0142");
@@ -581,6 +766,304 @@ describe("A document", () => {
 
   it("an older document link opens the PRD", () => {
     renderAt("/product-hub/roadmap/OPP-0142/documents/opportunity_case");
-    expect(screen.getByRole("heading", { level: 1, name: "PRD" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "How it was decided" })).toBeTruthy();
+  });
+});
+
+describe("The PRD document (chunk 10p)", () => {
+  it("shows each written section, readable sources, the bet line, the bars and the footer", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.assign(navigator, { clipboard: { writeText } });
+    renderAt("/product-hub/roadmap/OPP-0142");
+    const doc = screen.getByTestId("prd-document");
+    expect(
+      within(screen.getByTestId("prd-section-summary")).getByText(/twenty minutes/),
+    ).toBeTruthy();
+    expect(within(doc).getByText("Who is affected")).toBeTruthy();
+    expect(within(doc).getByText("In scope")).toBeTruthy();
+    expect(within(doc).getByText("Out of scope")).toBeTruthy();
+    expect(screen.getByTestId("prd-bet-line").textContent).toBe(
+      "Asha accepted this as serving the “NGOs bear running costs” bet, 9 Dec.",
+    );
+    expect(
+      within(screen.getByTestId("prd-baseline")).getByText(
+        "Where it starts: minutes per note, last 30 days",
+      ),
+    ).toBeTruthy();
+    // Chips are labels with links, never raw ids; one chip per distinct label in a section.
+    const chips = screen.getAllByTestId("prd-chip").map(c => c.textContent ?? "");
+    expect(chips).toContain("Your answer, 9 Dec");
+    expect(chips).toContain("Analytics · Notes time, 30 days");
+    expect(chips.join(" ")).not.toMatch(/\ba1\b|\ban1\b|\bd1\b/);
+    expect(screen.getAllByText("Analytics · Notes time, 30 days")[0].getAttribute("href")).toBe(
+      "/analytics?page=scribe",
+    );
+    // A section nothing settled yet says why, instead of being blank.
+    expect(
+      within(screen.getByTestId("prd-section-userStory")).getByTestId("prd-section-waiting")
+        .textContent,
+    ).toContain("Requirements & scope is still being asked");
+    expect(screen.getByTestId("prd-footer").textContent).toBe(
+      "Written from 9 checks across 2 sections. Version 2, 10 Dec.",
+    );
+    expect(within(doc).getByText("How it was decided ›").getAttribute("href")).toBe(
+      "/product-hub/roadmap/OPP-0142/prd",
+    );
+    // Copy for Claude Code carries this version's document.
+    fireEvent.click(within(doc).getAllByText("Copy for Claude Code")[0]);
+    await waitFor(() => expect(writeText).toHaveBeenCalled());
+    expect(writeText.mock.calls[0][0]).toContain("Version 2");
+  });
+
+  it("reads another version from the Version menu", () => {
+    renderAt("/product-hub/roadmap/OPP-0142");
+    const menu = screen.getByTestId("prd-version-menu") as HTMLSelectElement;
+    expect([...menu.options].map(o => o.textContent)).toEqual([
+      "2 · 10 Dec, the Hub: all sections locked",
+      "1 · 9 Dec, the Hub: Problem & evidence locked",
+    ]);
+    fireEvent.change(menu, { target: { value: "1" } });
+    expect(api.prdDocArgs.current.at(-1)).toEqual({ code: "OPP-0142", version: 1 });
+  });
+
+  it("says Writing the PRD… while the first version is written", () => {
+    api.prdDoc.current = writtenPrd({
+      status: "writing",
+      version: null,
+      versions: [],
+      latest: null,
+    });
+    renderAt("/product-hub/roadmap/OPP-0142");
+    expect(screen.getByTestId("prd-state-writing").textContent).toContain("Writing the PRD…");
+    // The check view stays reachable.
+    expect(
+      within(screen.getByTestId("prd-document")).getByText("How it was decided ›"),
+    ).toBeTruthy();
+  });
+
+  it("says Couldn't write the PRD, and Retry writes it", async () => {
+    api.writePrd.mockReturnValue({ unwrap: () => Promise.resolve({}) });
+    api.prdDoc.current = writtenPrd({
+      status: "failed",
+      version: null,
+      versions: [],
+      latest: null,
+      failed: { at: "2026-12-10T10:00:00Z", message: "Couldn't write the PRD." },
+    });
+    renderAt("/product-hub/roadmap/OPP-0142");
+    const state = screen.getByTestId("prd-state-failed");
+    expect(state.textContent).toContain("Couldn't write the PRD");
+    fireEvent.click(within(state).getByRole("button", { name: "Retry" }));
+    await waitFor(() => expect(api.writePrd).toHaveBeenCalledWith("OPP-0142"));
+    expect(
+      within(screen.getByTestId("prd-document"))
+        .getByText("How it was decided ›")
+        .getAttribute("href"),
+    ).toBe("/product-hub/roadmap/OPP-0142/prd");
+  });
+
+  it("says nothing is settled yet when no section has locked", () => {
+    api.prdDoc.current = writtenPrd({ status: "empty", version: null, versions: [], latest: null });
+    api.me.current = 1;
+    renderAt("/product-hub/roadmap/OPP-0142");
+    const state = screen.getByTestId("prd-state-empty");
+    expect(state.textContent).toContain("Nothing is settled yet");
+    expect(within(state).getByText("Go to the interview ›").getAttribute("href")).toBe(
+      "/product-hub/ideas/i1",
+    );
+  });
+
+  it("says which section is being updated while a piece is reopened", () => {
+    api.prdDoc.current = writtenPrd({ beingUpdated: ["Requirements & scope"] });
+    renderAt("/product-hub/roadmap/OPP-0142");
+    expect(screen.getByTestId("prd-being-updated").textContent).toBe(
+      "Being updated: Requirements & scope. Version 2 stays the current PRD until it locks again.",
+    );
+  });
+});
+
+describe("The check-by-check view (chunk 10p)", () => {
+  it("shows a quote once, skips fragments, and uses readable sources", () => {
+    const answer = (text: string, over: Record<string, unknown> = {}) => ({
+      kind: "answer",
+      grade: "met",
+      text,
+      sourceLabel: null,
+      sourceRef: null,
+      by: "Asha Rao",
+      at: "2026-12-09T10:00:00Z",
+      counts: true,
+      ...over,
+    });
+    const check = (key: string, label: string, evidence: unknown[]) => ({
+      key,
+      label,
+      check: `${label}?`,
+      required: true,
+      verdict: "met",
+      evidence,
+    });
+    const doc = prdDoc();
+    doc.sections[0].sections = [
+      check("who", "Who it affects", [
+        answer("Counsellors who write notes after each session."),
+        answer("Counsellors who write notes after each session."),
+        answer("for better notes"),
+      ]),
+      check("why", "Why it matters", [
+        answer("Counsellors who write notes after each session."),
+        answer("Notes take 21 minutes on average.", {
+          kind: "source",
+          sourceLabel: "Analytics",
+          sourceRef: "analytics:notes /analytics?page=scribe 2026-11-10..2026-12-09",
+          source: { label: "Analytics · Notes time, 30 days", href: "/analytics?page=scribe" },
+        }),
+      ]),
+    ] as (typeof doc.sections)[0]["sections"];
+    api.prd.current = doc;
+    renderAt("/product-hub/roadmap/OPP-0142/prd");
+    expect(screen.getAllByText("Counsellors who write notes after each session.")).toHaveLength(1);
+    expect(screen.queryByText("for better notes")).toBeNull();
+    expect(screen.getByTestId("prd-same-as").textContent).toBe(
+      "Same answer as under “Who it affects”.",
+    );
+    expect(screen.getByText("Analytics · Notes time, 30 days").getAttribute("href")).toBe(
+      "/analytics?page=scribe",
+    );
+    expect(document.body.textContent).not.toContain("analytics:notes");
+  });
+});
+
+describe("Editing a PRD section (12-10)", () => {
+  const edited = () => {
+    const doc = writtenPrd();
+    return writtenPrd({
+      versions: [
+        {
+          version: 3,
+          writtenAt: "2026-12-10T12:00:00Z",
+          label: "Summary edited",
+          author: { kind: "person", name: "Asha Rao" },
+          changeSummary: "Shorter summary",
+        },
+        ...doc.versions,
+      ],
+      latest: 3,
+      version: {
+        ...doc.version,
+        version: 3,
+        writtenAt: "2026-12-10T12:00:00Z",
+        edits: {
+          summary: {
+            markdown: "Notes take **too long**.\n\n- twenty minutes\n- every session",
+            name: "Asha Rao",
+            at: "2026-12-10T12:00:00Z",
+          },
+        },
+        proposals: {
+          summary: {
+            content: { text: "Counsellors in Hindi spend longest on notes.", sources: ["an1"] },
+            sources: ["an1"],
+            at: "2026-12-10T13:00:00Z",
+          },
+        },
+      },
+    });
+  };
+
+  it("opens the section as Markdown in place and saves it with a line on what changed", async () => {
+    api.editPrd.mockReturnValue({ unwrap: () => Promise.resolve({ latest: 3 }) });
+    renderAt("/product-hub/roadmap/OPP-0142");
+    fireEvent.click(screen.getByTestId("prd-edit-summary"));
+    const section = screen.getByTestId("prd-section-summary");
+    const box = within(section).getByLabelText("Summary, as Markdown") as HTMLTextAreaElement;
+    expect(box.value).toBe("Counsellors spend twenty minutes on notes after each session.");
+    fireEvent.change(box, { target: { value: "Notes take **too long**." } });
+    fireEvent.change(within(section).getByLabelText("What changed (optional)"), {
+      target: { value: "Shorter summary" },
+    });
+    fireEvent.click(within(section).getByText("Save"));
+    await waitFor(() =>
+      expect(api.editPrd).toHaveBeenCalledWith({
+        code: "OPP-0142",
+        key: "summary",
+        markdown: "Notes take **too long**.",
+        summary: "Shorter summary",
+        baseVersion: 2,
+      }),
+    );
+    await waitFor(() => expect(screen.queryByTestId("prd-section-editor")).toBeNull());
+  });
+
+  it("Cancel leaves the section as it was", () => {
+    renderAt("/product-hub/roadmap/OPP-0142");
+    fireEvent.click(screen.getByTestId("prd-edit-goal"));
+    expect(screen.getByTestId("prd-section-editor")).toBeTruthy();
+    fireEvent.click(within(screen.getByTestId("prd-section-editor")).getByText("Cancel"));
+    expect(screen.queryByTestId("prd-section-editor")).toBeNull();
+    expect(api.editPrd).not.toHaveBeenCalled();
+  });
+
+  it("offers Edit only to those who may, and only on the latest version", () => {
+    api.prdDoc.current = writtenPrd({ canEdit: false });
+    const { unmount } = renderAt("/product-hub/roadmap/OPP-0142");
+    expect(screen.queryByTestId("prd-edit-summary")).toBeNull();
+    unmount();
+    const doc = writtenPrd();
+    api.prdDoc.current = writtenPrd({ version: { ...doc.version, version: 1 } });
+    renderAt("/product-hub/roadmap/OPP-0142");
+    expect(screen.queryByTestId("prd-edit-summary")).toBeNull();
+  });
+
+  it("shows who wrote each version in the Version menu", () => {
+    api.prdDoc.current = edited();
+    renderAt("/product-hub/roadmap/OPP-0142");
+    const menu = screen.getByTestId("prd-version-menu") as HTMLSelectElement;
+    expect([...menu.options].map(o => o.textContent)).toEqual([
+      "3 · 10 Dec, Asha Rao: Shorter summary",
+      "2 · 10 Dec, the Hub: all sections locked",
+      "1 · 9 Dec, the Hub: Problem & evidence locked",
+    ]);
+  });
+
+  it("keeps a person's edit, says the Hub has new material, and reviews it", async () => {
+    api.prdDoc.current = edited();
+    api.reviewPrd.mockReturnValue({ unwrap: () => Promise.resolve({}) });
+    renderAt("/product-hub/roadmap/OPP-0142");
+    const section = screen.getByTestId("prd-section-summary");
+    expect(within(section).getByTestId("prd-edited-body").textContent).toContain(
+      "Notes take too long.",
+    );
+    expect(within(section).getByText("too long").tagName).toBe("STRONG");
+    expect(within(section).queryByText(/twenty minutes on notes after/)).toBeNull();
+    expect(within(section).getByTestId("prd-edited-note").textContent).toBe(
+      "Edited by Asha Rao, 10 Dec · the Hub has new material · Review",
+    );
+    // The Hub's text only shows on Review.
+    expect(within(section).queryByText(/Hindi spend longest/)).toBeNull();
+    fireEvent.click(within(section).getByText("Review"));
+    expect(
+      within(within(section).getByTestId("prd-review")).getByText(/Hindi spend longest/),
+    ).toBeTruthy();
+    fireEvent.click(within(section).getByText("Use the Hub's text"));
+    await waitFor(() =>
+      expect(api.reviewPrd).toHaveBeenCalledWith({
+        code: "OPP-0142",
+        key: "summary",
+        choice: "hub",
+        baseVersion: 3,
+      }),
+    );
+  });
+
+  it("Keep mine sends that choice", async () => {
+    api.prdDoc.current = edited();
+    api.reviewPrd.mockReturnValue({ unwrap: () => Promise.resolve({}) });
+    renderAt("/product-hub/roadmap/OPP-0142");
+    fireEvent.click(screen.getByText("Review"));
+    fireEvent.click(screen.getByText("Keep mine"));
+    await waitFor(() =>
+      expect(api.reviewPrd).toHaveBeenCalledWith(expect.objectContaining({ choice: "mine" })),
+    );
   });
 });

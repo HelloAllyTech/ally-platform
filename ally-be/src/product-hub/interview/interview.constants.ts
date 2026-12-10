@@ -88,12 +88,27 @@ export type HubSourceTool = (typeof HUB_SOURCE_TOOLS)[number];
 /** Chunk 10o: ally-ai's code records the pages a web search returned (never the model). */
 export const HUB_WEB_RESULTS_TOOL = 'hub_record_web_results';
 
+/**
+ * Chunk 10q, answer first: the strategy in one read (bets, won't-do, who we serve, goals, goal
+ * impact) and the names-only catalog of roles and org types. Every agent reads them.
+ */
+export const HUB_STRATEGY_OVERVIEW_TOOL = 'hub_strategy_overview';
+export const HUB_CATALOG_TOOL = 'hub_ally_catalog';
+/**
+ * Chunk 10q: the Skills Store's edits by product area and by role, counts only (no people). For
+ * ideas about prompts: who edits them, how often, and how many each area has.
+ */
+export const HUB_PROMPT_EDITS_TOOL = 'hub_skills_store_edits';
+
 export const HUB_READ_TOOLS = [
   'hub_interview_context',
   'code_knowledge',
   'search_code',
   'wiki_search',
   ...HUB_SOURCE_TOOLS,
+  HUB_STRATEGY_OVERVIEW_TOOL,
+  HUB_CATALOG_TOOL,
+  HUB_PROMPT_EDITS_TOOL,
 ] as const;
 export const HUB_WRITE_TOOLS = [
   HUB_WEB_RESULTS_TOOL,
@@ -109,6 +124,9 @@ export const HUB_RESEARCH_TOOLS = [
   'search_code',
   'wiki_search',
   ...HUB_SOURCE_TOOLS,
+  HUB_STRATEGY_OVERVIEW_TOOL,
+  HUB_CATALOG_TOOL,
+  HUB_PROMPT_EDITS_TOOL,
 ] as const;
 
 export const INTERVIEW_TASK_IDS = {
@@ -159,7 +177,8 @@ export const INTERVIEW_AGENT_SPECS: Record<InterviewAgent, InterviewAgentSpec> =
       questionsTaskId: 'product-hub-interview-questions',
       researcherTaskId: 'product-hub-interview-researcher',
       usageTask: 'product_hub_interview',
-      extraTools: [],
+      // Chunk 10q: reads the strategy's statements to propose the bet an idea serves.
+      extraTools: [HUB_STRATEGY_READ_TOOL],
     },
     strategy: {
       buildsOn: ['idea'],

@@ -4,7 +4,8 @@ import { Link } from "react-router-dom";
 
 import { type HubUpdate, useGetHubNeedsYouQuery } from "@api/productHubNeedsYou";
 
-import { dayName, sinceCopy as c } from "../copy";
+import { dayName, liveCopy, sinceCopy as c } from "../copy";
+import { HubLoadFailed, HubLoadingLine, hubWatch } from "../hubLive";
 import { hubPath } from "../hubRoutes";
 import { decisionTitle, splitNeeds } from "../needs-you/NeedsQueue";
 
@@ -78,7 +79,7 @@ const target = (u: HubUpdate): string =>
  * conversation keeps the screen.
  */
 export const SinceAway: React.FC<{ className?: string }> = ({ className = "" }) => {
-  const { data } = useGetHubNeedsYouQuery();
+  const { data, isLoading, isError, refetch } = useGetHubNeedsYouQuery(undefined, hubWatch(false));
   const groups = groupMoved(data?.updates ?? []);
   const fresh = groups.find(g => g.fresh)?.updates.length ?? 0;
   // Everything only I can answer, as Needs you counts it: questions, leader choices, bet decisions.
@@ -95,7 +96,15 @@ export const SinceAway: React.FC<{ className?: string }> = ({ className = "" }) 
 
   return (
     <aside data-testid="since-away" className={`flex min-h-0 min-w-0 flex-col gap-4 ${className}`}>
-      {waiting.length > 0 ? (
+      {!data && isLoading ? (
+        <HubLoadingLine className="shrink-0 border border-border-light bg-white px-4 py-2" />
+      ) : !data && isError ? (
+        <HubLoadFailed
+          label={liveCopy.needsYouFailed}
+          onRetry={refetch}
+          className="shrink-0 border border-border-light bg-white px-4 py-2"
+        />
+      ) : waiting.length > 0 ? (
         <Link
           to={hubPath.needsYou()}
           className="flex shrink-0 items-center gap-3 border border-border-light border-l-[3px] border-l-[#da1e28] bg-white px-4 py-3 text-typography-900 no-underline hover:bg-[#f4f4f4]"
@@ -143,7 +152,7 @@ export const SinceAway: React.FC<{ className?: string }> = ({ className = "" }) 
         <div
           className={`${open ? "flex" : "hidden"} relative max-h-[50vh] min-h-0 flex-1 flex-col overflow-y-auto lg:flex lg:max-h-none`}
         >
-          {groups.length === 0 && (
+          {data && groups.length === 0 && (
             <p className="m-0 border-t border-border-light px-4 py-2.5 text-[13px] text-typography-700">
               {c.quiet}
             </p>

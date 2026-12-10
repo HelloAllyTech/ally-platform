@@ -3,6 +3,7 @@ import React from "react";
 import type { HubStage } from "@api/productHubRoadmap";
 
 import { parityCopy as p, stageLabel } from "../copy";
+import { SaveState, useHeldValue } from "../hubLive";
 
 export const card = "border border-solid border-border-light bg-white";
 export const cardHead = "m-0 text-[14px] font-semibold uppercase text-typography-700";
@@ -92,7 +93,11 @@ export const monthLabel = (ym: string): string => {
 
 export const SIZES = ["s", "m", "l", "xl", "xxl"];
 
-/** One labelled select on the Details card; read-only text when it can't be changed. */
+/**
+ * One labelled select on the Details card; read-only text when it can't be changed. It keeps the
+ * picked value on screen while it saves (`onChange` resolves false when the save was refused),
+ * then says Saved for a moment (audit 12-10 #16).
+ */
 export const DetailSelect: React.FC<{
   id: string;
   label: string;
@@ -100,30 +105,39 @@ export const DetailSelect: React.FC<{
   options: { value: string; label: string }[];
   disabled?: boolean;
   readOnly?: boolean;
-  onChange: (value: string) => void;
-}> = ({ id, label, value, options, disabled, readOnly, onChange }) => (
-  <div className="flex items-center justify-between gap-3 py-1.5 text-[14px]">
-    <label htmlFor={id} className="text-typography-700">
-      {label}
-    </label>
-    {readOnly ? (
-      <span id={id} className="text-typography-900">
-        {options.find(o => o.value === value)?.label ?? "—"}
-      </span>
-    ) : (
-      <select
-        id={id}
-        value={value}
-        disabled={disabled}
-        onChange={e => onChange(e.target.value)}
-        className="min-h-8 max-w-[200px] border border-solid border-[#c6c6c6] bg-white px-2 text-[14px] text-typography-900"
-      >
-        {options.map(o => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </select>
-    )}
-  </div>
-);
+  onChange: (value: string) => unknown;
+}> = ({ id, label, value, options, disabled, readOnly, onChange }) => {
+  const held = useHeldValue(value);
+  return (
+    <div className="flex items-center justify-between gap-3 py-1.5 text-[14px]">
+      <label htmlFor={id} className="text-typography-700">
+        {label}
+      </label>
+      {readOnly ? (
+        <span id={id} className="text-typography-900">
+          {options.find(o => o.value === value)?.label ?? "—"}
+        </span>
+      ) : (
+        <span className="flex items-center gap-2">
+          <SaveState saving={held.saving} saved={held.saved} />
+          <select
+            id={id}
+            value={held.value}
+            disabled={disabled}
+            onChange={e => {
+              const next = e.target.value;
+              void held.hold(next, async () => onChange(next));
+            }}
+            className="min-h-8 max-w-[200px] border border-solid border-[#c6c6c6] bg-white px-2 text-[14px] text-typography-900"
+          >
+            {options.map(o => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+        </span>
+      )}
+    </div>
+  );
+};

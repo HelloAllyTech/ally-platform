@@ -2196,7 +2196,6 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     id: 'product-hub-assess-item',
     task: LlmTask.PRODUCT_HUB_ASSESS_ITEM,
     runtime: LlmRuntime.ALLY_BE,
-    tier: LlmModelTier.FAST,
     trigger:
       'The Product Hub owner starts an Old Roadmap dry run by hand (Hub Settings › Old Roadmap)',
     detail:
@@ -2206,16 +2205,16 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
       'Notes and end-person text (app bug reports, Debrief items) are never sent. JSON mode. ' +
       'The run refuses to start over $10 estimated and stops before the call that would pass $10.',
     kind: AiTaskKind.COMPLETION,
-    provider: 'openai',
-    defaultModel: 'gpt-4o-mini',
-    configuredBy: 'LLM_FAST_MODEL',
+    provider: 'gemini',
+    defaultModel: 'gemini-3-flash-preview',
+    configuredBy:
+      'Fixed in code (HUB_GOOGLE_MODELS.DRAFTER, src/product-hub/hub-models.ts), no tier: never falls back to the OpenAI tier',
     promptOverride: 'product_hub_assess_item',
   },
   {
     id: 'product-hub-understand-capture',
     task: LlmTask.PRODUCT_HUB_UNDERSTAND_CAPTURE,
     runtime: LlmRuntime.ALLY_BE,
-    tier: LlmModelTier.FAST,
     trigger:
       'The Product Hub toggle holder sends an idea or pain point from Hub Home (typed or spoken)',
     detail:
@@ -2225,35 +2224,54 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
       'JSON mode. Capped at 60 calls a person per IST day in code; past it, captures save ' +
       'without the call.',
     kind: AiTaskKind.COMPLETION,
-    provider: 'openai',
-    defaultModel: 'gpt-4o-mini',
-    configuredBy: 'LLM_FAST_MODEL',
+    provider: 'gemini',
+    defaultModel: 'gemini-3-flash-preview',
+    configuredBy:
+      'Fixed in code (HUB_GOOGLE_MODELS.DRAFTER, src/product-hub/hub-models.ts), no tier: never falls back to the OpenAI tier',
     promptOverride: 'product_hub_understand_capture',
+  },
+  {
+    id: 'product-hub-prd-writer',
+    task: LlmTask.PRODUCT_HUB_PRD_WRITER,
+    runtime: LlmRuntime.ALLY_BE,
+    trigger:
+      "A piece of an idea's PRD locks or locks again, or someone opens an Opportunity whose PRD has no written version yet (or presses Retry)",
+    detail:
+      "One JSON call writes the PRD sections that piece's met evidence settles, plus the Summary, from the locked pieces' facts " +
+      '(deduplicated, oldest first so corrections win). Code keeps only whole sentences whose every number is in the facts and ' +
+      'that carry no id; a pass with something dropped retries once with the reasons. One version is stored per pass in ' +
+      'product_hub_prd_versions. Gemini only (no fallback to another provider); a Skills Store model is used only when it is a ' +
+      'Gemini one. Capped at $0.05 a pass (both calls) and 12 passes an idea a day; only for ideas whose owner holds PRODUCT_HUB.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'gemini',
+    defaultModel: 'gemini-2.5-flash',
+    configuredBy:
+      'PRD_WRITER_MODEL (compiled in, src/product-hub/prd-document/prd-document.constants.ts); the prompt row wins when it names a Gemini model',
+    promptOverride: 'product_hub_prd_writer',
   },
   {
     id: 'product-hub-composer-intent',
     task: LlmTask.PRODUCT_HUB_COMPOSER_INTENT,
     runtime: LlmRuntime.ALLY_BE,
-    tier: LlmModelTier.FAST,
     trigger:
       'The Product Hub toggle holder sends a message from the one box on Hub Home (typed or spoken)',
     detail:
       'The HubClassifier interface, kind composer_intent: one small structured call reads the message ' +
       'as idea, question or request with a confidence; below 0.6, or on any failure, code reads it as ' +
-      'a question. On a failed call it retries once on gpt-4.1-mini. Every decision (input hash, label, ' +
+      'a question. On a failed call it retries once on gemini-2.5-flash. Every decision (input hash, label, ' +
       'confidence, model) and what the person did next is logged in product_hub_classifier_decisions. ' +
       'Capped at 300 calls a person per IST day.',
     kind: AiTaskKind.COMPLETION,
-    provider: 'openai',
-    defaultModel: 'gpt-4o-mini',
-    configuredBy: 'Fixed in code (CLASSIFIER_MODEL), backup gpt-4.1-mini',
+    provider: 'gemini',
+    defaultModel: 'gemini-3-flash-preview',
+    configuredBy:
+      'Fixed in code (CLASSIFIER_MODEL = HUB_GOOGLE_MODELS.DRAFTER), backup gemini-2.5-flash; no tier',
     promptOverride: 'product_hub_composer_intent',
   },
   {
     id: 'product-hub-composer-agent',
     task: LlmTask.PRODUCT_HUB_COMPOSER_AGENT,
     runtime: LlmRuntime.ALLY_BE,
-    tier: LlmModelTier.FAST,
     trigger:
       'The Product Hub toggle holder sends a message from a composer (Hub Home or an idea page) while the Hub setting "composer agent" is on',
     detail:
@@ -2266,10 +2284,10 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
       'capture). Every turn is logged in product_hub_composer_turns. Capped at 300 calls a person per ' +
       'IST day; past it, the simple rule applies.',
     kind: AiTaskKind.COMPLETION,
-    provider: 'openai',
-    defaultModel: 'gpt-4o-mini',
+    provider: 'gemini',
+    defaultModel: 'gemini-3-flash-preview',
     configuredBy:
-      'LLM_FAST_MODEL tier, resolved by LlmCompletionService (the prompt row wins)',
+      'Fixed in code (HUB_GOOGLE_MODELS.DRAFTER, src/product-hub/hub-models.ts), no tier: never falls back to the OpenAI tier',
     promptOverride: 'product_hub_composer_agent',
   },
   {
@@ -2286,10 +2304,10 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
       'a request run may also call one allowlisted action, as the asker. Ends in submit_answer; code ' +
       'keeps only citations a tool returned. Capped at $0.08 a run, $2 a person a day and $40 a month.',
     kind: AiTaskKind.COMPLETION,
-    provider: 'openai',
-    defaultModel: 'gpt-4o-mini',
+    provider: 'gemini',
+    defaultModel: 'gemini-3-flash-preview',
     configuredBy:
-      'LLM_FAST_MODEL tier, resolved by ally-be (the prompt row wins) and sent with the run',
+      'Fixed in code (HUB_GOOGLE_MODELS.DRAFTER, src/product-hub/hub-models.ts), backup gemini-2.5-flash; named in the run ally-be sends, so it beats a prompt row',
     promptOverride: 'product_hub_agent_answer',
   },
   {
@@ -2319,14 +2337,14 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     detail:
       "The Idea agent's question drafter on the shared question engine (app/core/product_hub): one " +
       "structured call drafts candidate questions for the Opportunity case's unmet criteria; research " +
-      'pre-checks the look-up-able ones and code ranks them; one card reaches the owner. ally-be checks ' +
+      'pre-checks the look-up-able ones and code ranks them; a round of up to 3 questions with proposed answers (plus confirm cards) reaches the owner (chunk 10q). ally-be checks ' +
       'every card (format, a real gap, not asked before, not answered by research). Each run is capped ' +
       '($0.30 deep, $0.12 fast) and each person at $3 an IST day, in ally-be code.',
     kind: AiTaskKind.COMPLETION,
-    provider: 'openai',
-    defaultModel: 'gpt-4o-mini',
+    provider: 'gemini',
+    defaultModel: 'gemini-3-flash-preview',
     configuredBy:
-      'LLM_FAST_MODEL, resolved by ally-be (the prompt row wins) and sent with the run',
+      'Fixed in code (HUB_GOOGLE_MODELS.DRAFTER, src/product-hub/hub-models.ts), backup gemini-2.5-flash; named in the run ally-be sends, so it beats a prompt row',
     promptOverride: 'product_hub_interview_questions',
   },
   {
@@ -2344,10 +2362,10 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
       'learner or end-person data is reachable (the Idea agent allowlist). Inside the ' +
       "interview run's cap.",
     kind: AiTaskKind.COMPLETION,
-    provider: 'openai',
-    defaultModel: 'gpt-4o-mini',
+    provider: 'gemini',
+    defaultModel: 'gemini-3-flash-preview',
     configuredBy:
-      'LLM_FAST_MODEL, resolved by ally-be (the prompt row wins) and sent with the run',
+      'Fixed in code (HUB_GOOGLE_MODELS.DRAFTER, src/product-hub/hub-models.ts), backup gemini-2.5-flash; named in the run ally-be sends, so it beats a prompt row',
     promptOverride: 'product_hub_interview_researcher',
   },
   {
@@ -2364,10 +2382,10 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
       "files it on the strategy owner's feed. Under the interview's caps ($0.30 deep, $0.12 fast, $3 a " +
       'person an IST day).',
     kind: AiTaskKind.COMPLETION,
-    provider: 'openai',
-    defaultModel: 'gpt-4o-mini',
+    provider: 'gemini',
+    defaultModel: 'gemini-3-flash-preview',
     configuredBy:
-      'LLM_FAST_MODEL, resolved by ally-be (the prompt row wins) and sent with the run',
+      'Fixed in code (HUB_GOOGLE_MODELS.DRAFTER, src/product-hub/hub-models.ts), backup gemini-2.5-flash; named in the run ally-be sends, so it beats a prompt row',
     promptOverride: 'product_hub_strategy_fit_questions',
   },
   {
@@ -2383,10 +2401,10 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
       'wiki and (chunk 10o) the analytics, Manual, interview, bug, Roadmap and UX sources, ending in submit_findings with findings and any decided statements the idea goes against. ' +
       "Inside the interview run's cap.",
     kind: AiTaskKind.COMPLETION,
-    provider: 'openai',
-    defaultModel: 'gpt-4o-mini',
+    provider: 'gemini',
+    defaultModel: 'gemini-3-flash-preview',
     configuredBy:
-      'LLM_FAST_MODEL, resolved by ally-be (the prompt row wins) and sent with the run',
+      'Fixed in code (HUB_GOOGLE_MODELS.DRAFTER, src/product-hub/hub-models.ts), backup gemini-2.5-flash; named in the run ally-be sends, so it beats a prompt row',
     promptOverride: 'product_hub_strategy_fit_researcher',
   },
   {
@@ -2402,10 +2420,10 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
       'locked); research pre-checks them and code ranks them; one card reaches the owner, who can pass ' +
       "it on. Under the interview's caps.",
     kind: AiTaskKind.COMPLETION,
-    provider: 'openai',
-    defaultModel: 'gpt-4o-mini',
+    provider: 'gemini',
+    defaultModel: 'gemini-3-flash-preview',
     configuredBy:
-      'LLM_FAST_MODEL, resolved by ally-be (the prompt row wins) and sent with the run',
+      'Fixed in code (HUB_GOOGLE_MODELS.DRAFTER, src/product-hub/hub-models.ts), backup gemini-2.5-flash; named in the run ally-be sends, so it beats a prompt row',
     promptOverride: 'product_hub_prd_questions',
   },
   {
@@ -2420,10 +2438,10 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
       'analytics aggregates, the Product Manual, interview summaries, bug report counts and titles, ' +
       "the old Roadmap and UX signals. Inside the interview run's cap.",
     kind: AiTaskKind.COMPLETION,
-    provider: 'openai',
-    defaultModel: 'gpt-4o-mini',
+    provider: 'gemini',
+    defaultModel: 'gemini-3-flash-preview',
     configuredBy:
-      'LLM_FAST_MODEL, resolved by ally-be (the prompt row wins) and sent with the run',
+      'Fixed in code (HUB_GOOGLE_MODELS.DRAFTER, src/product-hub/hub-models.ts), backup gemini-2.5-flash; named in the run ally-be sends, so it beats a prompt row',
     promptOverride: 'product_hub_prd_researcher',
   },
   {
@@ -2454,7 +2472,7 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     tier: LlmModelTier.FAST,
     trigger: 'Every interview run, after research or an answer',
     detail:
-      'The grading judge on the shared critic, on a different provider from the question drafter: ' +
+      'The grading judge on the shared critic, on a different model from the question drafter (both Google since chunk 10q): ' +
       "grades each of the piece's criteria as met, partly met or missing with exact quotes from Hub " +
       "sources (the idea's words, linked ideas, the owner's answers, research findings). ally-be " +
       'keeps only quotes found word for word in the named source, applies the evidence rule and ' +
@@ -2463,7 +2481,7 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     provider: 'gemini',
     defaultModel: 'gemini-2.5-flash',
     configuredBy:
-      'The prompt row, else the FAST tier; moved to another provider than the drafter by ally-be',
+      "Fixed in code (HUB_GOOGLE_MODELS.CRITIC, src/product-hub/hub-models.ts); ally-be swaps it to the drafter model's twin when they match",
     promptOverride: 'product_hub_grade_piece',
   },
   {
@@ -5150,6 +5168,25 @@ const ASSISTANT_COPILOT_TASKS: AiTaskEntry[] = [
     defaultModel: 'gpt-4o-mini',
     configuredBy: 'LLM_FAST_MODEL',
     promptOverride: 'exact_answers_match',
+  },
+  {
+    id: 'session-library-suggest',
+    task: LlmTask.SESSION_LIBRARY_SUGGEST,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.FAST,
+    trigger:
+      'A person writes to a good bot with a session library and suggestions on, while no session is running',
+    detail:
+      'Returns up to three session ids, or none; code drops any id not in the library. At most one ' +
+      'call per such message, made beside the answer run once the crisis check finds the message ' +
+      'calm: never for a crisis, an upset or safeguarding message, a failed check, a menu tap or ' +
+      'after a crisis in the chat. Shown only beside an answer the run wrote; a failure or a ' +
+      '3-second timeout shows nothing. JSON mode.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-4o-mini',
+    configuredBy: 'LLM_FAST_MODEL',
+    promptOverride: 'session_library_suggest',
   },
   {
     id: 'assistant-copilot-catch-up',

@@ -305,7 +305,46 @@ describe('template lever presets', () => {
       expect(untouched('greeting', '')).toBe(true);
       expect(untouched('suggested_questions', [])).toBe(true);
       expect(untouched('greeting', 'Our own hello')).toBe(false);
+      // Unset parts read as nulls and blanks: nothing the author set.
+      expect(untouched('when_it_doesnt_know', { does: null, says: '' })).toBe(
+        true,
+      );
+      expect(untouched('reply_style', { length: null, layout: null })).toBe(
+        true,
+      );
     });
+
+    it('keeps an author’s choice that happens to equal the default where the default is a choice', () => {
+      // Feedback off everywhere turns off the chat page's thumbs, which ask while it is unset.
+      expect(untouched('feedback_from_people', null)).toBe(true);
+      expect(
+        untouched('feedback_from_people', {
+          afterAnAnswer: false,
+          afterASession: false,
+        }),
+      ).toBe(false);
+      // Unset, it replies with its own words; the default offers a person.
+      expect(
+        untouched('when_it_doesnt_know', {
+          does: 'say_unknown_offer_person',
+          says: '',
+        }),
+      ).toBe(false);
+      // Elsewhere the default is what an unset bot does, so it is still filled in.
+      expect(untouched('run_mode', 'normal')).toBe(true);
+      expect(untouched('age_check', { on: false })).toBe(true);
+    });
+  });
+
+  it('a bot saved as a template keeps its author’s feedback choice, even when it is off', () => {
+    expect(
+      templateLeversFromBot({
+        feedback_from_people: { afterAnAnswer: false, afterASession: false },
+      }),
+    ).toEqual({
+      feedback_from_people: { afterAnAnswer: false, afterASession: false },
+    });
+    expect(templateLeversFromBot({ feedback_from_people: null })).toEqual({});
   });
 
   it('a bot saved as a template keeps the levers it changed, never its organisation’s', () => {

@@ -19,6 +19,8 @@ import { RequireFeatureToggle } from 'src/auth/decorators/feature-toggle.decorat
 import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
 import {
   ProductHubAnswerDto,
+  ProductHubAnswersDto,
+  ProductHubNotQuiteDto,
   ProductHubNotSureDto,
   ProductHubTakeBackDto,
 } from '../dto/product-hub-interview.dto';
@@ -81,7 +83,43 @@ export class ProductHubInterviewController {
     @Body() dto: ProductHubAnswerDto,
     @Req() req: AuthedRequest,
   ) {
-    return this.interviews.answer(req.user.id, id, questionId, dto.answer);
+    return this.interviews.answer(req.user.id, id, questionId, dto.answer, {
+      via: dto.via,
+      ms: dto.ms,
+    });
+  }
+
+  @Post('answers')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      'Send the round: every waiting card answered at once (picked options, a confirm, or your own words), then one pass grades them',
+  })
+  answers(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ProductHubAnswersDto,
+    @Req() req: AuthedRequest,
+  ) {
+    return this.interviews.answerMany(req.user.id, id, dto.answers);
+  }
+
+  @Post('checks/not-quite')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      'Not quite: send back a check the interview worked out, so it is asked again (open sections only)',
+  })
+  notQuite(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ProductHubNotQuiteDto,
+    @Req() req: AuthedRequest,
+  ) {
+    return this.interviews.notQuite(
+      req.user.id,
+      id,
+      dto.ideaPieceId,
+      dto.criterionKey,
+    );
   }
 
   @Post('questions/:questionId/not-sure')

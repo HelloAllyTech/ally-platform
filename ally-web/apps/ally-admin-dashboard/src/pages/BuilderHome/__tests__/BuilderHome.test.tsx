@@ -96,6 +96,9 @@ const setWidth = (px: number) => {
   }) as unknown as typeof window.matchMedia;
 };
 
+/** The home opens on Create new bot; the bots list is `?tab=bots`. */
+const BOTS = "/assistants?tab=bots";
+
 const renderHome = (path = "/assistants") =>
   render(
     <MemoryRouter initialEntries={[path]}>
@@ -119,19 +122,52 @@ describe("BuilderHome", () => {
     delete window.matchMedia;
   });
 
-  it("has three tabs, Create new bot, Your bots and Credits, and opens on Your bots", () => {
+  it("has three tabs, Create new bot, Manage your bots and Credits, and opens on Create new bot", () => {
     renderHome();
     const tabs = screen.getByRole("tablist", { name: "Good Bots" });
-    expect(within(tabs).getAllByRole("tab").map(tab => tab.textContent)).toEqual([
-      "Create new bot",
-      "Your bots",
-      "Credits",
-    ]);
-    expect(within(tabs).getByRole("tab", { name: "Your bots" }).getAttribute("aria-selected")).toBe(
-      "true",
-    );
+    expect(
+      within(tabs)
+        .getAllByRole("tab")
+        .map(tab => tab.textContent),
+    ).toEqual(["Create new bot", "Manage your bots", "Credits"]);
+    expect(
+      within(tabs).getByRole("tab", { name: "Create new bot" }).getAttribute("aria-selected"),
+    ).toBe("true");
+    expect(screen.getByTestId("builder-create")).toBeTruthy();
+    expect(screen.queryByTestId("bots-search")).toBeNull();
     expect(screen.getByTestId("choice-open")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Make a bot" })).toBeNull();
+  });
+
+  it("opens Manage your bots from ?tab=bots, and keeps that tab while the views change", () => {
+    renderHome(BOTS);
+    expect(
+      within(screen.getByRole("tablist", { name: "Good Bots" }))
+        .getByRole("tab", { name: "Manage your bots" })
+        .getAttribute("aria-selected"),
+    ).toBe("true");
+    expect(screen.getByTestId("bots-search")).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: /^Drafts/ }));
+    expect(screen.getByTestId("where").textContent).toBe("/assistants?tab=bots&view=drafts");
+    fireEvent.click(screen.getByRole("tab", { name: /^All/ }));
+    expect(screen.getByTestId("where").textContent).toBe("/assistants?tab=bots");
+    expect(screen.getByTestId("bots-search")).toBeTruthy();
+  });
+
+  it("opens a link to a view (?view=, or the old ?archived=1) on Manage your bots, not Create", () => {
+    renderHome("/assistants?view=drafts");
+    expect(screen.getByTestId("bots-search")).toBeTruthy();
+    cleanup();
+    renderHome("/assistants?archived=1");
+    expect(screen.getByTestId("bots-search")).toBeTruthy();
+    expect(screen.queryByTestId("builder-create")).toBeNull();
+  });
+
+  it("goes back to the bare address when Create new bot is chosen again", () => {
+    renderHome(BOTS);
+    fireEvent.click(screen.getByRole("tab", { name: "Create new bot" }));
+    expect(screen.getByTestId("where").textContent).toBe("/assistants");
+    expect(screen.getByTestId("builder-create")).toBeTruthy();
   });
 
   it("keeps its title in the shell's top bar, for screen readers only, when there is one, ", () => {
@@ -150,11 +186,11 @@ describe("BuilderHome", () => {
 
   it("shows an illustration when there is no chatbot to open, and not when there are some", () => {
     mockList = { chatbots: [], canCreate: true };
-    renderHome();
+    renderHome(BOTS);
     expect(screen.getByTestId("empty-chatbots-art")).toBeTruthy();
     cleanup();
     mockList = { chatbots: [bot()], canCreate: true };
-    renderHome();
+    renderHome(BOTS);
     expect(screen.queryByTestId("empty-chatbots-art")).toBeNull();
   });
 
@@ -164,11 +200,12 @@ describe("BuilderHome", () => {
       within(screen.getByRole("tablist", { name: "Good Bots" }))
         .getAllByRole("tab")
         .map(tab => tab.textContent),
-    ).toEqual(["Create new bot", "Your bots", "Credits"]);
+    ).toEqual(["Create new bot", "Manage your bots", "Credits"]);
     for (const name of ["Inbox", "Connectors", "Channels", "Defaults", "Knowledge library"]) {
       expect(screen.queryByRole("tab", { name })).toBeNull();
     }
-    expect(screen.getByText("Policy helper")).toBeTruthy();
+    // An unknown tab falls back to the default one, Create new bot.
+    expect(screen.getByTestId("builder-create")).toBeTruthy();
   });
 
   // UX3 (U12, U14): the card's checklist count and its first problem, in the checklist's words.
@@ -187,7 +224,7 @@ describe("BuilderHome", () => {
         },
       },
     ];
-    renderHome();
+    renderHome(BOTS);
     expect(screen.getByTestId("card-progress").textContent).toContain("3 of 13 done · Open");
     expect(screen.getByTestId("card-problem").textContent).toBe(
       "! What it reads from: 1 document · 1 couldn't be read",
@@ -196,7 +233,7 @@ describe("BuilderHome", () => {
   });
 
   it("lists the chatbots as cards with status and activity", () => {
-    renderHome();
+    renderHome(BOTS);
     expect(screen.getByText("Policy helper")).toBeTruthy();
     // UX3 (U13): On / Not on yet / Paused everywhere.
     expect(screen.getAllByText("On shift").length).toBeGreaterThan(0);
@@ -312,7 +349,7 @@ describe("BuilderHome", () => {
       ],
       canCreate: true,
     };
-    renderHome();
+    renderHome(BOTS);
     expect(screen.queryByText("Blank flagged")).toBeNull();
   });
 
@@ -331,7 +368,7 @@ describe("BuilderHome", () => {
         ],
         canCreate: true,
       };
-      renderHome();
+      renderHome(BOTS);
       expect(screen.getByTestId("waiting-own").textContent).toContain("3");
       expect(screen.getByTestId("waiting-rsp").textContent).toContain("2");
       expect(screen.getByTestId("waiting-edt").textContent).toContain("1");
@@ -346,7 +383,7 @@ describe("BuilderHome", () => {
         ],
         canCreate: true,
       };
-      renderHome();
+      renderHome(BOTS);
       expect(screen.queryByTestId("waiting-v")).toBeNull();
       expect(screen.queryByTestId("waiting-z")).toBeNull();
       expect(screen.queryByTestId("waiting-u")).toBeNull();
@@ -364,7 +401,7 @@ describe("BuilderHome", () => {
 
     it("has the four views, opens on All, and Active shows the live bots but not drafts", () => {
       mockList = { chatbots: [bot(), draft()], canCreate: true };
-      renderHome();
+      renderHome(BOTS);
       expect(
         within(screen.getByRole("tablist", { name: "Show good bots" }))
           .getAllByRole("tab")
@@ -380,7 +417,7 @@ describe("BuilderHome", () => {
 
     it("searches every view and its counts, like the template gallery", () => {
       mockList = { chatbots: [bot(), draft()], canCreate: true };
-      renderHome();
+      renderHome(BOTS);
       fireEvent.change(screen.getByTestId("bots-search"), { target: { value: "half" } });
       expect(screen.getByText("Half built")).toBeTruthy();
       expect(screen.queryByText("Policy helper")).toBeNull();
@@ -392,7 +429,7 @@ describe("BuilderHome", () => {
     it("Drafts shows only the bots still being set up, and does not load the archived ones", () => {
       mockList = { chatbots: [bot(), draft()], canCreate: true };
       mockArchived = { chatbots: [old()] };
-      renderHome();
+      renderHome(BOTS);
       archivedCalls.mockClear();
       fireEvent.click(screen.getByRole("tab", { name: /^Drafts/ }));
       expect(selected()).toBe("Drafts");
@@ -412,7 +449,7 @@ describe("BuilderHome", () => {
 
     it("Archived shows only the removed chatbots, to open and read", () => {
       mockArchived = { chatbots: [old()] };
-      renderHome();
+      renderHome(BOTS);
       fireEvent.click(screen.getByRole("tab", { name: /^Archived/ }));
       expect(selected()).toBe("Archived");
       expect(screen.getByText("Old helper")).toBeTruthy();
@@ -422,7 +459,7 @@ describe("BuilderHome", () => {
     });
 
     it("moves between the views with the arrow keys", () => {
-      renderHome();
+      renderHome(BOTS);
       fireEvent.keyDown(screen.getByRole("tab", { name: /^All/ }), { key: "ArrowRight" });
       expect(selected()).toBe("Active");
       fireEvent.keyDown(screen.getByRole("tab", { name: /^Active/ }), { key: "ArrowLeft" });
@@ -463,7 +500,7 @@ describe("BuilderHome", () => {
 
     it("shows one empty state when there are no bots at all", () => {
       mockList = { chatbots: [], canCreate: true };
-      renderHome();
+      renderHome(BOTS);
       expect(screen.getByText("You don't have any good bots yet.")).toBeTruthy();
     });
   });
@@ -487,9 +524,11 @@ describe("BuilderHome", () => {
 
     it("is the empty state's way in", () => {
       mockList = { chatbots: [], canCreate: true };
-      renderHome();
+      renderHome(BOTS);
       fireEvent.click(screen.getByRole("button", { name: "Make your first good bot" }));
-      expect(screen.getByTestId("where").textContent).toBe("/assistants?tab=create");
+      // Create new bot is the default tab, so it is the bare address.
+      expect(screen.getByTestId("where").textContent).toBe("/assistants");
+      expect(screen.getByTestId("builder-create")).toBeTruthy();
     });
 
     it("is hidden, with Credits, from someone who cannot create", () => {
@@ -503,7 +542,7 @@ describe("BuilderHome", () => {
 
   it("lets an author remove a chatbot from its menu", async () => {
     mockArchive.mockClear();
-    renderHome();
+    renderHome(BOTS);
     fireEvent.click(screen.getByRole("button", { name: "More for Policy helper" }));
     fireEvent.click(screen.getByRole("menuitem", { name: "Remove good bot" }));
     fireEvent.click(screen.getByRole("button", { name: "Remove" }));
@@ -516,7 +555,7 @@ describe("BuilderHome", () => {
       chatbots: [bot({ myRole: ChatbotMemberRole.EDITOR }), bot({ id: "bot-2", name: "Second" })],
       canCreate: true,
     };
-    renderHome();
+    renderHome(BOTS);
     expect(screen.queryByRole("button", { name: "More for Policy helper" })).toBeNull();
   });
 

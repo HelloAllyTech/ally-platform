@@ -1,3 +1,7 @@
+import { useCallback } from "react";
+
+import { useDispatch } from "react-redux";
+
 import { ApiEndpoints, HttpMethod, TAG_TYPES } from "@constants";
 
 import { baseAPI } from "./baseApi";
@@ -27,8 +31,20 @@ export interface HubQuestionCard {
   /** What research already found, when the card asks the owner to confirm it. */
   researchNote: string | null;
   format: string;
-  /** Quick picks; the owner can always write their own words instead. */
-  options: { label: string; consequence?: string }[];
+  /**
+   * Proposed answers; the owner can always write their own words instead. Chunk 10q: Builder's
+   * `ask_admin` option shape (label, description), exactly one `recommended` with its reason and
+   * source chips; `consequence` is kept for cards drafted before 10q.
+   */
+  options: HubCardOption[];
+  /** Chunk 10q: several may be picked (older ally-be: absent). */
+  multi?: boolean;
+  /** Chunk 10q: where a confirm card's statement came from ("Analytics", "Your answer"). */
+  sources?: string[];
+  /** Chunk 10q: why the card proposes nothing, when it can't. */
+  noOptionsReason?: string | null;
+  /** Chunk 10q: how it was answered: an option as proposed, a confirm, or own words. */
+  answerVia?: HubAnswerVia | null;
   checks: { key: string; label: string }[];
   status: HubQuestionStatus;
   answer: string | null;
@@ -38,6 +54,57 @@ export interface HubQuestionCard {
   answeredBy?: { userId: number; name: string | null } | null;
   /** Chunk 09: the piece the card serves (older ally-be: absent). */
   piece?: string | null;
+}
+
+export interface HubCardOption {
+  label: string;
+  description?: string;
+  consequence?: string;
+  recommended?: boolean;
+  reason?: string;
+  sources?: string[];
+}
+
+export type HubAnswerVia = "option" | "confirm" | "own_words" | "mixed";
+
+/** Chunk 10q: one check on the rail, each asked once (a linked twin folds into it: `also`). */
+export interface HubCheckRow {
+  pieceId: string;
+  piece: string;
+  key: string;
+  label: string;
+  also: string | null;
+  status: "settled" | "confirm" | "needs_you" | "open" | "partly";
+  quote: string | null;
+  chips: string[];
+  canReopen: boolean;
+}
+
+export interface HubChecksRail {
+  rows: HubCheckRow[];
+  settled: number;
+  total: number;
+  toConfirm: number;
+  needYou: number;
+}
+
+/** Chunk 10q: the interview's measure for this idea. */
+export interface HubInterviewMetrics {
+  questionsAsked: number;
+  answered: number;
+  oneTap: number;
+  oneTapShare: number | null;
+  withOptionsShare: number | null;
+  settledByResearch: number;
+  answeringMs: number;
+}
+
+/** One answer of a round: what was sent, how, and how long it took. */
+export interface HubRoundAnswer {
+  questionId: string;
+  answer: string;
+  via?: HubAnswerVia;
+  ms?: number;
 }
 
 /** A card out with someone (chunk 07), or sent all the way back to the owner. */
@@ -128,6 +195,11 @@ export interface HubInterview {
   } | null;
   /** `passFirst`: this check was asked before; offer passing it to someone who knows (07). */
   current: (HubQuestionCard & { passFirst?: boolean }) | null;
+  /** Chunk 10q: every card of the round waiting; `current` is its first (older ally-be: absent). */
+  batch?: HubQuestionCard[];
+  /** Chunk 10q: the checks, each once, with how they stand. */
+  checks?: HubChecksRail;
+  metrics?: HubInterviewMetrics;
   /** Chunk 07 (older ally-be: absent). */
   passed?: HubPassedCard[];
   /** Checks asked twice that wait for someone who knows (07). */
@@ -141,19 +213,69 @@ export interface HubInterview {
     sourceLabel: string;
     sourceRef: string | null;
     outcome: "answered" | "partly";
+    /** Chunk 10q: 0–1. */
+    confidence?: number;
   }[];
 }
 
 const tag = TAG_TYPES.PRODUCT_HUB_IDEAS;
 const all = [tag];
 const onSuccess = (_r: unknown, error: unknown) => (error ? [] : all);
+
+/**
+ * Answer, Not sure and Skip answer with the interview as it now stands: put it on screen at once,
+ * so the card that was answered is gone before the refetch, and a second click can't answer it
+ * again (audit 12-10 #21).
+ */
+const showView = async (
+  ideaId: string,
+  {
+    dispatch,
+    queryFulfilled,
+  }: {
+    dispatch: (action: unknown) => unknown;
+    queryFulfilled: Promise<{ data: HubInterview }>;
+  },
+) => {
+  try {
+    const { data } = await queryFulfilled;
+    if (data?.ideaId)
+      dispatch(productHubInterviewApi.util.upsertQueryData("getHubInterview", ideaId, data));
+  } catch {
+    // The caller's toast says it didn't go through.
+  }
+};
 const q = ApiEndpoints.PRODUCT_HUB.IDEA_INTERVIEW_QUESTION;
+
+/**
+ * Whether a fresh read of the interview shows a pass that just finished, or the idea changing
+ * state (In interview → Opportunity, or back). Either can change the idea itself: its Opportunity,
+ * its pieces, My ideas. Only the interview is polled while a pass runs, so its answer is the one
+ * place that sees this; nothing else would re-read the idea, and the page kept showing it without
+ * its Opportunity until a reload.
+ */
+export const interviewSettled = (
+  prev: Pick<HubInterview, "working" | "ideaState"> | undefined,
+  next: Pick<HubInterview, "working" | "ideaState">,
+) => !!prev && ((prev.working && !next.working) || prev.ideaState !== next.ideaState);
 
 export const productHubInterviewApi = baseAPI.injectEndpoints({
   endpoints: builder => ({
     getHubInterview: builder.query<HubInterview, string>({
       query: id => ({ url: ApiEndpoints.PRODUCT_HUB.IDEA_INTERVIEW(id), method: HttpMethod.GET }),
       providesTags: all,
+      async onQueryStarted(id, { dispatch, getState, queryFulfilled }) {
+        const prev = productHubInterviewApi.endpoints.getHubInterview.select(id)(
+          getState() as never,
+        ).data;
+        try {
+          const { data } = await queryFulfilled;
+          // Re-read the idea (and its Opportunity) once, as the pass settles.
+          if (interviewSettled(prev, data)) dispatch(baseAPI.util.invalidateTags(all));
+        } catch {
+          // The query's own error state shows the failure.
+        }
+      },
     }),
     startHubInterview: builder.mutation<HubInterview, string>({
       query: id => ({
@@ -164,13 +286,14 @@ export const productHubInterviewApi = baseAPI.injectEndpoints({
     }),
     answerHubQuestion: builder.mutation<
       HubInterview,
-      { ideaId: string; questionId: string; answer: string }
+      { ideaId: string; questionId: string; answer: string; via?: HubAnswerVia; ms?: number }
     >({
-      query: ({ ideaId, questionId, answer }) => ({
+      query: ({ ideaId, questionId, answer, via, ms }) => ({
         url: q(ideaId, questionId, "answer"),
         method: HttpMethod.POST,
-        body: { answer },
+        body: { answer, ...(via ? { via } : {}), ...(ms != null ? { ms } : {}) },
       }),
+      onQueryStarted: ({ ideaId }, api) => showView(ideaId, api),
       invalidatesTags: onSuccess,
     }),
     notSureHubQuestion: builder.mutation<
@@ -182,6 +305,7 @@ export const productHubInterviewApi = baseAPI.injectEndpoints({
         method: HttpMethod.POST,
         body: note ? { note } : {},
       }),
+      onQueryStarted: ({ ideaId }, api) => showView(ideaId, api),
       invalidatesTags: onSuccess,
     }),
     skipHubQuestion: builder.mutation<HubInterview, { ideaId: string; questionId: string }>({
@@ -189,6 +313,30 @@ export const productHubInterviewApi = baseAPI.injectEndpoints({
         url: q(ideaId, questionId, "skip"),
         method: HttpMethod.POST,
       }),
+      onQueryStarted: ({ ideaId }, api) => showView(ideaId, api),
+      invalidatesTags: onSuccess,
+    }),
+    /** Chunk 10q, "Send N answers": the whole round at once; one pass grades it. */
+    answerHubRound: builder.mutation<HubInterview, { ideaId: string; answers: HubRoundAnswer[] }>({
+      query: ({ ideaId, answers }) => ({
+        url: `${ApiEndpoints.PRODUCT_HUB.IDEA_INTERVIEW(ideaId)}/answers`,
+        method: HttpMethod.POST,
+        body: { answers },
+      }),
+      onQueryStarted: ({ ideaId }, api) => showView(ideaId, api),
+      invalidatesTags: onSuccess,
+    }),
+    /** Chunk 10q, "Not quite": send a worked-out check back to be asked. */
+    notQuiteHubCheck: builder.mutation<
+      HubInterview,
+      { ideaId: string; ideaPieceId: string; criterionKey: string }
+    >({
+      query: ({ ideaId, ideaPieceId, criterionKey }) => ({
+        url: `${ApiEndpoints.PRODUCT_HUB.IDEA_INTERVIEW(ideaId)}/checks/not-quite`,
+        method: HttpMethod.POST,
+        body: { ideaPieceId, criterionKey },
+      }),
+      onQueryStarted: ({ ideaId }, api) => showView(ideaId, api),
       invalidatesTags: onSuccess,
     }),
     /**
@@ -216,4 +364,17 @@ export const {
   useNotSureHubQuestionMutation,
   useSkipHubQuestionMutation,
   useTakeBackHubQuestionMutation,
+  useAnswerHubRoundMutation,
+  useNotQuiteHubCheckMutation,
 } = productHubInterviewApi;
+
+/**
+ * Re-read the idea and everything that hangs off it (its interview, its Opportunity), for the
+ * short wait while a finished interview turns it into an Opportunity.
+ */
+export const useRefreshHubIdea = () => {
+  const dispatch = useDispatch();
+  return useCallback(() => {
+    dispatch(baseAPI.util.invalidateTags(all));
+  }, [dispatch]);
+};

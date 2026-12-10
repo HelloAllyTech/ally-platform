@@ -18,6 +18,7 @@ import {
   PRODUCT_HUB_AGENT_REQUEST,
 } from 'src/prompt/contracts';
 import { PromptSharedService } from 'src/prompt/service/prompt-shared.service';
+import { HUB_GOOGLE_MODELS } from '../hub-models';
 import type { ReporterContextDto } from 'src/product-roadmap/dto/roadmap-opportunity.dto';
 import { CaptureService } from '../capture/capture.service';
 import {
@@ -594,10 +595,13 @@ export class FrontDoorService {
   private async role(promptCode: string): Promise<InterviewRoleSpec> {
     const system = (await this.prompts.getPromptByCode(promptCode)) ?? '';
     if (!system.trim()) throw new Error(`No text for prompt ${promptCode}.`);
+    // Chunk 10q: Google only (the named model beats a prompt row's and the tier).
     const target = await this.resolver.resolve({
       taskId: PRODUCT_HUB_AGENT_TASK_ID,
       tier: LlmModelTier.FAST,
       promptCode,
+      model: HUB_GOOGLE_MODELS.DRAFTER,
+      fallbackModel: HUB_GOOGLE_MODELS.BACKUP,
     });
     const backup =
       target.tierModel && target.tierModel !== target.model

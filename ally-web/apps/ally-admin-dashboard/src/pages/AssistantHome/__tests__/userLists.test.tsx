@@ -1,7 +1,6 @@
 import React from "react";
 
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // `@constants` first: the admin app's barrel does module-load-time work.
@@ -11,7 +10,7 @@ import "@constants";
  * Lists on the assistant's home (chunk 5b): the empty state and the guided ready-made setup; the
  * table's search, filters, sort and paging; adding and editing an entry, a refusal at its detail
  * with free times to tap, a version conflict, delete then Undo; details, rules as sentences and
- * the entries a new rule breaks; what the assistant may do; Repeat weekly; switching assistant.
+ * the entries a new rule breaks; what the assistant may do; Repeat weekly.
  */
 const h = vi.hoisted(() => ({
   lists: { current: [] as unknown[] },
@@ -19,7 +18,6 @@ const h = vi.hoisted(() => ({
   queries: [] as unknown[],
   calls: {} as Record<string, ReturnType<typeof vi.fn>>,
   results: {} as Record<string, (arg: unknown) => Promise<unknown>>,
-  chatbots: { current: [] as unknown[] },
   catalogue: { current: null as unknown },
 }));
 
@@ -68,7 +66,6 @@ vi.mock("@api", async importOriginal => ({
   useDeleteListEntryMutation: mutation("delete"),
   useRestoreListEntryMutation: mutation("restore"),
   useRepeatWeeklyMutation: mutation("repeat"),
-  useGetChatbotsQuery: () => ({ data: { chatbots: h.chatbots.current } }),
 }));
 vi.mock("react-redux", async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
@@ -80,7 +77,6 @@ import { HOME } from "../copy";
 // eslint-disable-next-line import/first
 import { testOnlyNotice } from "../TryIt";
 // eslint-disable-next-line import/first
-import { AssistantSwitcher } from "../ui/AssistantSwitcher";
 // eslint-disable-next-line import/first
 import { HomeSavesContext } from "../useHomeField";
 // eslint-disable-next-line import/first
@@ -181,7 +177,6 @@ beforeEach(() => {
   h.entries.current = { records: [entry(0), entry(1), entry(2)], total: 3, next_cursor: null };
   h.queries.length = 0;
   h.results = {};
-  h.chatbots.current = [];
   saves.changed.mockReset();
 });
 
@@ -747,55 +742,12 @@ describe("Repeat weekly", () => {
   });
 });
 
-describe("Try it and switching assistant", () => {
+describe("Try it", () => {
   it("says a Try it write wasn't saved", () => {
     expect(testOnlyNotice({ previewWrite: true })[0]).toMatchObject({
       role: "notice",
       text: "Test only, not saved: Try it never saves bookings or details.",
     });
     expect(testOnlyNotice({ previewWrite: false })).toEqual([]);
-  });
-
-  const Where = () => {
-    const at = useLocation();
-    return <p data-testid="at">{`${at.pathname}${at.search}`}</p>;
-  };
-  const switcher = () =>
-    render(
-      <MemoryRouter initialEntries={["/chatbots/bot-1?section=lists"]}>
-        <Routes>
-          <Route
-            path="/chatbots/:botId"
-            element={
-              <>
-                <AssistantSwitcher bot={BOT} section="lists" phone={false} />
-                <Where />
-              </>
-            }
-          />
-        </Routes>
-      </MemoryRouter>,
-    );
-
-  it("shows only with more than one assistant", () => {
-    h.chatbots.current = [BOT];
-    switcher();
-    expect(screen.queryByRole("button", { name: t.switcher.label })).toBeNull();
-  });
-
-  it("lists the owner's assistants with their channels, and keeps the section", () => {
-    h.chatbots.current = [
-      BOT,
-      { id: "bot-2", name: "Glow Salon", connectors: [{ typeLabel: "WhatsApp" }] },
-    ];
-    switcher();
-    expect(screen.getByRole("tooltip").textContent).toBe(t.switcher.label);
-    fireEvent.click(screen.getByRole("button", { name: t.switcher.label }));
-    expect(screen.getByRole("menuitem", { name: /Glow Salon\s*WhatsApp/ })).toBeTruthy();
-    expect(
-      screen.getByRole("menuitem", { name: /Sunrise Mind\s*You're here · Not shared yet/ }),
-    ).toBeTruthy();
-    fireEvent.click(screen.getByRole("menuitem", { name: /Glow Salon/ }));
-    expect(screen.getByTestId("at").textContent).toBe("/chatbots/bot-2?section=lists");
   });
 });

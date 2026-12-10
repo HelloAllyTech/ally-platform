@@ -15,7 +15,8 @@ import {
   usePostHubCommentMutation,
 } from "@api/productHubRoadmap";
 
-import { parityCopy as p, personName, shortDate, stageLabel } from "../copy";
+import { liveCopy, parityCopy as p, personName, shortDate, stageLabel } from "../copy";
+import { HubQueryState, hubWatch } from "../hubLive";
 import { pickerLabeller } from "../pickerLabels";
 import { LeaderChoice, linkButton, primaryButton, secondaryButton } from "./OpportunityParts";
 import {
@@ -142,7 +143,8 @@ export const HandOverDialog: React.FC<{
   open: boolean;
   onClose: () => void;
 }> = ({ o, open, onClose }) => {
-  const { data } = useGetHubPeopleQuery(o.code, { skip: !open });
+  const peopleRead = useGetHubPeopleQuery(o.code, { skip: !open });
+  const { data } = peopleRead;
   const { act, busy } = useAction(o);
   const people = (data?.people ?? []).filter(x => x.userId !== o.leader.current?.userId);
   const [picked, setPicked] = useState<number | null>(null);
@@ -172,6 +174,13 @@ export const HandOverDialog: React.FC<{
     >
       <div className="flex flex-col gap-3" data-testid="hand-over-dialog">
         <p className="m-0 text-[14px] text-typography-700">{p.handOver.intro}</p>
+        <HubQueryState
+          query={peopleRead}
+          loading={liveCopy.peopleLoading}
+          failed={liveCopy.peopleFailed}
+        >
+          {null}
+        </HubQueryState>
         <label className="flex flex-col gap-1 text-[13px] text-typography-700">
           {p.handOver.pick}
           <select
@@ -205,8 +214,10 @@ export const HubBornDetailsCard: React.FC<{ o: HubOpportunity }> = ({ o }) => {
   const save = async (change: Parameters<typeof patch>[0]["patch"]) => {
     try {
       await patch({ code: o.code, patch: change }).unwrap();
+      return true;
     } catch (e) {
       toast.error(hubErrorMessage(e, p.details.failed));
+      return false;
     }
   };
 
@@ -256,7 +267,7 @@ export const HubBornDetailsCard: React.FC<{ o: HubOpportunity }> = ({ o }) => {
         options={goals}
         readOnly={!canEdit}
         disabled={patchState.isLoading}
-        onChange={v => void save({ goalId: v || null })}
+        onChange={v => save({ goalId: v || null })}
       />
       <DetailSelect
         id={`${o.code}-month`}
@@ -268,7 +279,7 @@ export const HubBornDetailsCard: React.FC<{ o: HubOpportunity }> = ({ o }) => {
         ]}
         readOnly={!canEdit}
         disabled={patchState.isLoading}
-        onChange={v => void save({ plannedMonth: v || null })}
+        onChange={v => save({ plannedMonth: v || null })}
       />
       <DetailSelect
         id={`${o.code}-size`}
@@ -280,7 +291,7 @@ export const HubBornDetailsCard: React.FC<{ o: HubOpportunity }> = ({ o }) => {
         ]}
         readOnly={!canEdit}
         disabled={patchState.isLoading}
-        onChange={v => void save({ size: v || null })}
+        onChange={v => save({ size: v || null })}
       />
       <div className="flex items-center justify-between gap-3 py-1.5 text-[14px]">
         <span className="text-typography-700">{p.details.raisedBy}</span>
@@ -363,7 +374,9 @@ export const NotPursuingDialog: React.FC<{
 /** The ⋯ in the header: Copy link, Hand over…, then Not pursuing… (or Reopen) and Archive. */
 export const OpportunityMenu: React.FC<{
   items: ({ label: string; onSelect: () => void; danger?: boolean } | "divider")[];
-}> = ({ items }) => {
+  /** What a chosen action is doing ("Archiving…"): the menu waits until it's done. */
+  busy?: string | null;
+}> = ({ items, busy = null }) => {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -380,9 +393,15 @@ export const OpportunityMenu: React.FC<{
     };
   }, [open]);
   return (
-    <div className="relative" ref={ref}>
+    <div className="relative flex items-center gap-2" ref={ref}>
+      {busy && (
+        <span role="status" className="text-[13px] text-typography-700">
+          {busy}
+        </span>
+      )}
       <button
         type="button"
+        disabled={!!busy}
         aria-label={p.menu.label}
         aria-haspopup="menu"
         aria-expanded={open}
@@ -436,7 +455,24 @@ export const copyLink = async () => {
 /** The Hub-born header menu and its dialogs. */
 export const HubBornMenu: React.FC<{ o: HubOpportunity }> = ({ o }) => {
   const stage = stageOf(o);
-  const { act } = useAction(o);
+  const { act: run } = useAction(o);
+  const [doing, setDoing] = useState<string | null>(null);
+  const act = async (...args: Parameters<typeof run>) => {
+    const label =
+      args[0] === "archive"
+        ? liveCopy.doing.archive
+        : args[0] === "unarchive"
+          ? liveCopy.doing.unarchive
+          : args[0] === "reopen"
+            ? liveCopy.doing.reopen
+            : null;
+    setDoing(label);
+    try {
+      return await run(...args);
+    } finally {
+      setDoing(null);
+    }
+  };
   const [dialog, setDialog] = useState<"handOver" | "notPursuing" | null>(null);
   const canEdit = !!o.can?.edit;
   const items: React.ComponentProps<typeof OpportunityMenu>["items"] = [
@@ -472,7 +508,7 @@ export const HubBornMenu: React.FC<{ o: HubOpportunity }> = ({ o }) => {
   }
   return (
     <>
-      <OpportunityMenu items={items} />
+      <OpportunityMenu items={items} busy={doing} />
       <HandOverDialog o={o} open={dialog === "handOver"} onClose={() => setDialog(null)} />
       <NotPursuingDialog
         open={dialog === "notPursuing"}
@@ -488,7 +524,8 @@ export const mentionsIn = (text: string, people: { userId: number; name: string 
   people.filter(x => x.name && text.includes(`@${x.name}`)).map(x => x.userId);
 
 export const HubBornComments: React.FC<{ o: HubOpportunity }> = ({ o }) => {
-  const { data } = useGetHubCommentsQuery(o.code);
+  const commentsRead = useGetHubCommentsQuery(o.code, hubWatch(true));
+  const { data } = commentsRead;
   const { data: peopleData } = useGetHubPeopleQuery(o.code);
   const [post, state] = usePostHubCommentMutation();
   const [text, setText] = useState("");
@@ -510,7 +547,11 @@ export const HubBornComments: React.FC<{ o: HubOpportunity }> = ({ o }) => {
   return (
     <section className={`${card} flex flex-col gap-3 px-5 py-4`} data-testid="opportunity-comments">
       <h2 className={cardHead}>{p.comments.title}</h2>
-      {comments.length === 0 ? (
+      {!data ? (
+        <HubQueryState query={commentsRead} failed={liveCopy.commentsFailed}>
+          {null}
+        </HubQueryState>
+      ) : comments.length === 0 ? (
         <p className="m-0 text-[14px] text-typography-700">{p.comments.none}</p>
       ) : (
         <ul className="m-0 flex list-none flex-col gap-2 p-0">
