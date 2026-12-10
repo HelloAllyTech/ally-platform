@@ -181,7 +181,7 @@ describe("Product Hub shell", () => {
       fireEvent.click(screen.getByTestId("hub-rail-open"));
       expect(screen.queryByTestId("hub-rail")).toBeNull();
       expect(within(panel()).getByTestId("mid-list")).toBeTruthy();
-      expect(screen.getByTestId("hub-panel-column").className).toMatch(/w-\[300px\]/);
+      expect(screen.getByTestId("hub-panel-column").style.width).toBe("300px");
       expect(window.localStorage.getItem(PANEL_KEY)).toBe("true");
       unmount();
 

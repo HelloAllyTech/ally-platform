@@ -33,7 +33,8 @@ const ManualPane = lazy(() =>
  * Board E (10 Dec): on desktop the panel is open only when the person opens it from the rail's ☰;
  * `onCollapse` draws its "Product Hub ‹" row. `roadmapFocus` (the rail's Roadmap icon) shows the
  * Roadmap list whatever page is open. Board F: the updates bell sits on the Updates row (or the
- * top row, for people without Product updates), and the old Roadmap's tools above Settings.
+ * top row, for people without Product updates). Board H (11 Dec): the nav is a 3 × 2 grid, and on
+ * desktop the panel's width is the person's to set by dragging its right edge (`HubPanelEdge`).
  */
 export const HubPanel: React.FC<{
   needsYouCount: number;
@@ -47,19 +48,35 @@ export const HubPanel: React.FC<{
   // "New idea" is lit on the capture box only; an open idea lights nothing (canvas: Interview).
   const lit: HubTab | null = tab === "home" && pathname !== hubPath.home() ? null : tab;
 
-  const nav = (key: HubTab, label: string, to: string, extra?: React.ReactNode) => (
+  // Board H §1: a cell of the 3 × 2 nav grid. Lit: grey fill, medium weight; hover: a light fill
+  // and an edge. A long label truncates, its full name in `title`.
+  // 6px between icon, label and count (the board's 8px cut "Needs you" by 2px at 300px).
+  const cellLook = (key: HubTab) =>
+    lit === key
+      ? "bg-[#e8e8e8] font-medium"
+      : "font-normal hover:bg-[#f4f4f4] hover:outline hover:outline-1 hover:outline-[#c6c6c6]";
+  const nav = (
+    key: HubTab,
+    label: string,
+    to: string,
+    extra?: React.ReactNode,
+    look: string = cellLook(key),
+  ) => (
     <Link
+      key={key}
       to={to}
       // "New idea" always opens a clean Home, not the last conversation (owner, 12-10).
       state={key === "home" ? { freshHome: Date.now() } : undefined}
       onClick={onNavigate}
+      title={label}
       aria-current={lit === key ? "page" : undefined}
-      className={`flex h-9 items-center gap-2.5 px-2.5 text-[14px] text-typography-900 no-underline hover:bg-[#e8e8e8] ${
-        lit === key ? "bg-[#e8e8e8] font-medium" : "font-normal"
-      }`}
+      data-testid={`hub-nav-${key}`}
+      className={`relative flex h-9 min-w-0 items-center gap-1.5 px-2.5 text-[14px] text-typography-900 no-underline ${look}`}
     >
-      {hubIcon[key === "home" ? "newIdea" : (key as Exclude<HubTab, "home">)]}
-      <span className="flex-1">{label}</span>
+      <span className="flex shrink-0">
+        {hubIcon[key === "home" ? "newIdea" : (key as Exclude<HubTab, "home">)]}
+      </span>
+      <span className="min-w-0 flex-1 truncate">{label}</span>
       {extra}
     </Link>
   );
@@ -98,6 +115,69 @@ export const HubPanel: React.FC<{
   } else if (middleFor === "updates" && updates) middle = <UpdatesList onNavigate={onNavigate} />;
   else if (middleFor === "bugs" && bugs) middle = <BugsList onNavigate={onNavigate} />;
 
+  // Board H §1: the nav as a 3 × 2 grid, filled down the left column, then the right, so Tab
+  // follows the columns: New idea, Needs you, Interviews | Bugs, Updates, Manual. Someone who
+  // can't see an item has no gap: the cells close up and the grid keeps half as many rows.
+  const cells: React.ReactNode[] = [
+    nav("home", p.newIdea, hubPath.home()),
+    nav(
+      "needsYou",
+      p.needsYou,
+      hubPath.needsYou(),
+      needsYouCount > 0 ? (
+        <span
+          aria-label={hubCopy.header.needsYouCount(needsYouCount)}
+          className="shrink-0 rounded-[10px] bg-[#da1e28] px-[7px] py-px text-xs font-semibold text-white"
+        >
+          {needsYouCount}
+        </span>
+      ) : undefined,
+    ),
+  ];
+  // User interviews (chunk 10e), for whoever could open them in the old Roadmap.
+  if (interviews) cells.push(nav("interviews", p.interviews, hubPath.interviews()));
+  if (bugs)
+    cells.push(
+      nav(
+        "bugs",
+        p.bugs,
+        hubPath.bugs(),
+        bugsWaiting > 0 ? (
+          <span
+            aria-label={p.bugsWaiting(bugsWaiting)}
+            data-testid="hub-bugs-waiting"
+            className="shrink-0 rounded-[10px] bg-[#e0e0e0] px-[7px] py-px text-xs font-semibold text-typography-900"
+          >
+            {bugsWaiting}
+          </span>
+        ) : undefined,
+      ),
+    );
+  // Product updates (chunk 10k), with the updates bell in its cell (board F §2). The cell, not the
+  // link, carries the fill, so the bell sits inside it. Not positioned: the bell's list opens under
+  // the whole grid from its left, never off the screen's left from this right-hand cell.
+  if (updates)
+    cells.push(
+      <div key="updates" className={`flex min-w-0 items-center pr-0.5 ${cellLook("updates")}`}>
+        <div className="min-w-0 flex-1">
+          {nav("updates", p.updates, hubPath.updates(), undefined, "")}
+        </div>
+        <HubUpdatesBell place="grid" onNavigate={onNavigate} />
+      </div>,
+    );
+  const grid = (items: React.ReactNode[]) => (
+    <nav
+      aria-label={p.label}
+      data-testid="hub-nav-grid"
+      style={{ gridTemplateRows: `repeat(${Math.ceil(items.length / 2)}, 36px)` }}
+      className={`relative grid shrink-0 grid-flow-col grid-cols-2 gap-x-1 px-2 pb-1.5 ${
+        onCollapse ? "pt-1" : "pt-2.5"
+      }`}
+    >
+      {items}
+    </nav>
+  );
+
   return (
     <aside
       data-testid="hub-panel"
@@ -122,53 +202,15 @@ export const HubPanel: React.FC<{
           </span>
         </div>
       )}
-      <nav
-        aria-label={p.label}
-        className={`flex shrink-0 flex-col px-2 pb-1.5 ${onCollapse ? "pt-1" : "pt-2.5"}`}
-      >
-        {nav("home", p.newIdea, hubPath.home())}
-        {nav(
-          "needsYou",
-          p.needsYou,
-          hubPath.needsYou(),
-          needsYouCount > 0 ? (
-            <span
-              aria-label={hubCopy.header.needsYouCount(needsYouCount)}
-              className="rounded-[10px] bg-[#da1e28] px-[7px] py-px text-xs font-semibold text-white"
-            >
-              {needsYouCount}
-            </span>
-          ) : undefined,
-        )}
-        {/* User interviews (chunk 10e), for whoever could open them in the old Roadmap. */}
-        {interviews && nav("interviews", p.interviews, hubPath.interviews())}
-        {bugs &&
-          nav(
-            "bugs",
-            p.bugs,
-            hubPath.bugs(),
-            bugsWaiting > 0 ? (
-              <span
-                aria-label={p.bugsWaiting(bugsWaiting)}
-                data-testid="hub-bugs-waiting"
-                className="rounded-[10px] bg-[#e0e0e0] px-[7px] py-px text-xs font-semibold text-typography-900"
-              >
-                {bugsWaiting}
-              </span>
-            ) : undefined,
-          )}
-        {/* Product updates (chunk 10k): after Bugs and before Manual. */}
-        {updates && (
-          <div className="relative flex items-center">
-            <div className="min-w-0 flex-1">{nav("updates", p.updates, hubPath.updates())}</div>
-            {/* Board F §2: the bell sits on the Updates row, beside its label. */}
-            <HubUpdatesBell place="panel" onNavigate={onNavigate} />
-          </div>
-        )}
-        {/* The Product Manual (chunk 10j), last: New idea, Needs you, Interviews, Bugs, Updates,
-            Manual. Same gates as `/roadmap/manual`. */}
-        {manual && <WithRoadmapRole>{nav("manual", p.manual, hubPath.manual())}</WithRoadmapRole>}
-      </nav>
+      {manual ? (
+        // The Manual also needs a Roadmap role (the old route's RoadmapGate); without one the grid
+        // closes up as if it weren't there.
+        <WithRoadmapRole fallback={grid(cells)}>
+          {grid([...cells, nav("manual", p.manual, hubPath.manual())])}
+        </WithRoadmapRole>
+      ) : (
+        grid(cells)
+      )}
       {middle}
       <Link
         to={hubPath.settings()}

@@ -11,6 +11,7 @@ import { IdeaPage } from "./home/IdeaPage";
 import { HubHeader } from "./HubHeader";
 import { useHubListeners, hubWatch } from "./hubLive";
 import { HubDrawer, HubPanel } from "./HubPanel";
+import { HubPanelEdge } from "./HubPanelEdge";
 import { HubRail } from "./HubRail";
 import { HUB_SEGMENTS, hubPath } from "./hubRoutes";
 import { HubUpdateToast } from "./HubUpdatesBell";
@@ -25,7 +26,7 @@ import { DocumentPage } from "./roadmap/DocumentPage";
 import { OpportunityPage } from "./roadmap/OpportunityPage";
 import { RoadmapPage } from "./roadmap/RoadmapPage";
 import { HubSettings } from "./settings/HubSettings";
-import { usePanelOpen } from "./shellPrefs";
+import { usePanelOpen, usePanelWidth } from "./shellPrefs";
 import { UpdatePage, UpdatesHome } from "./updates/UpdatesPages";
 import { useHubSignedIn } from "./useHubSignedIn";
 
@@ -70,6 +71,8 @@ export const ProductHub: React.FC = () => {
   const closeMenu = useCallback(() => setMenu(false), []);
   const { userId } = useHubSignedIn();
   const [open, setOpen] = usePanelOpen(userId);
+  // Board H §2: the open panel's width is the person's own (260–480px); the rail stays 56px.
+  const [width, setWidth] = usePanelWidth(userId);
   // Opened from the rail's Roadmap icon: the list, until the page changes or the panel closes.
   const [roadmapFocus, setRoadmapFocus] = useState(false);
   const { pathname } = useLocation();
@@ -83,7 +86,8 @@ export const ProductHub: React.FC = () => {
       <HubHeader needsYouCount={count} onMenu={() => setMenu(true)} />
       <div className="flex min-h-0 flex-1">
         <div
-          className={`relative z-20 hidden min-h-0 shrink-0 md:flex ${open ? "w-[300px]" : "w-14"}`}
+          className={`relative z-20 hidden min-h-0 shrink-0 md:flex ${open ? "" : "w-14"}`}
+          style={open ? { width } : undefined}
           data-testid="hub-panel-column"
         >
           {open ? (
@@ -105,6 +109,7 @@ export const ProductHub: React.FC = () => {
               }}
             />
           )}
+          {open && <HubPanelEdge width={width} onWidth={setWidth} />}
         </div>
         <div className="relative min-h-0 min-w-0 flex-1 overflow-y-auto" data-testid="hub-page">
           <Routes>

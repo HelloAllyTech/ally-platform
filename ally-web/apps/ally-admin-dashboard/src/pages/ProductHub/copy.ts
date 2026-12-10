@@ -1998,6 +1998,11 @@ export const shellCopy = {
     roadmap: "Roadmap",
     roadmapTip: "Roadmap · opens the list",
   },
+  /** The open panel's right edge (board H §2). */
+  resize: {
+    label: "Resize the panel",
+    tip: "Drag to resize · double-click to reset",
+  },
   bell: {
     label: (n: number) => (n > 0 ? `Updates you missed: ${n}` : "Updates about your ideas"),
     tip: "Updates you missed",

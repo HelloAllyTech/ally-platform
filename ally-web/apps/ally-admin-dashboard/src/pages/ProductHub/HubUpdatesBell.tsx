@@ -20,10 +20,12 @@ const subline = (u: HubUpdate) => [quotedTitle(u), age(u.createdAt)].filter(Bool
 /**
  * The updates bell (board F §2): a dot when you missed something, and a small list of what moved
  * on your ideas, each with ✓, plus Mark all read. Decisions and questions never show here; they
- * are in Needs you. `place` says where the list opens: beside the rail, or under the panel row.
+ * are in Needs you. `place` says where the list opens: beside the rail, under the panel row, or
+ * (`grid`, the Updates cell of the panel's nav grid, board H) under the whole grid from its left, so
+ * it never runs off the left of the screen from the right-hand column.
  */
 export const HubUpdatesBell: React.FC<{
-  place: "rail" | "panel";
+  place: "rail" | "panel" | "grid";
   onNavigate?: () => void;
 }> = ({ place, onNavigate }) => {
   const { missed, markOne, markAll, marking } = useMissedUpdates();
@@ -60,7 +62,13 @@ export const HubUpdatesBell: React.FC<{
   return (
     <div
       ref={wrapRef}
-      className={place === "rail" ? "group relative" : "relative flex shrink-0"}
+      className={
+        place === "rail"
+          ? "group relative"
+          : place === "grid"
+            ? "flex shrink-0"
+            : "relative flex shrink-0"
+      }
       data-testid={`hub-bell-${place}`}
     >
       <button
@@ -70,10 +78,10 @@ export const HubUpdatesBell: React.FC<{
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls={open ? id : undefined}
-        title={place === "panel" ? b.tip : undefined}
+        title={place === "rail" ? undefined : b.tip}
         onClick={() => setOpen(v => !v)}
         className={`relative flex cursor-pointer items-center justify-center border-0 text-typography-900 hover:bg-[#e8e8e8] ${
-          place === "rail" ? "size-11" : "size-9"
+          place === "rail" ? "size-11" : place === "grid" ? "size-8" : "size-9"
         } ${open ? "bg-[#e8e8e8]" : "bg-transparent"}`}
       >
         {hubIcon.bell}
@@ -102,7 +110,11 @@ export const HubUpdatesBell: React.FC<{
           aria-label={b.title(n)}
           data-testid="hub-bell-list"
           className={`absolute z-40 flex w-[340px] max-w-[calc(100vw-2rem)] flex-col border border-solid border-[#c6c6c6] bg-white shadow-[0_4px_12px_rgba(0,0,0,0.18)] ${
-            place === "rail" ? "bottom-0 left-[50px]" : "right-0 top-full mt-1"
+            place === "rail"
+              ? "bottom-0 left-[50px]"
+              : place === "grid"
+                ? "left-2 top-full"
+                : "right-0 top-full mt-1"
           }`}
         >
           <div className="flex items-baseline gap-3 px-3 py-2.5">
