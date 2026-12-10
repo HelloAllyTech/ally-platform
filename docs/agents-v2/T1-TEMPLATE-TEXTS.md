@@ -39,6 +39,7 @@
 | Before publishing, while examples remain | "Some lists still have example entries. Your good bot may share them as if they were yours. **Replace them** or **Publish anyway**" |
 | Installing never publishes | (no text; the good bot stays a draft or as it was) |
 | **Added in the build (20 Nov), for review** | Setup from nothing, first question: "What's it called?" · Buttons: "Back", "Set it up", "Done", "Try again" · Yes/No answers: "Yes", "No" · While loading: "Getting the templates…" · If they don't load: "The templates didn't load. Try again." |
+| **Added (10 Dec), for review: About this template** | Under a card that has one, and on its setup screens: **About this template** (it opens a side panel of the same name) · Headings: "What it is" · "Who it's for" · "How it works" · "The science" · "Sources" · "What it won't do" · "Before it goes live" · "Starter documents it adds" · Evidence, beside The science: "Tested in this format" · "Tested in another format" · "Based on expert guidance" · "Based on practice, not research" · Under the documents: "They become your good bot's own. Fill in the gaps in [brackets] before it goes live." · After each source, for screen readers: "opens in a new tab" · The panel's close button: "Close" · Result, documents added: "Starter documents added: {documents}." |
 
 ## New lists
 

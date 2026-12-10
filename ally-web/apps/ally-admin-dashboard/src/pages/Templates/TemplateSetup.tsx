@@ -9,6 +9,7 @@ import type {
 } from "@types";
 
 import { TEMPLATE_COPY as C, fillIn } from "./copy";
+import { AboutTemplateButton } from "./TemplateAbout";
 import { BUSINESS_TONES, Motif, TONES, hasMotif } from "../Login/Motifs";
 import { useReportStage } from "../Onboarding/create/CreateProgress";
 
@@ -67,6 +68,12 @@ export const TemplateSetup: React.FC<{
             onSubmit(chosen, answers, name.trim());
           }}
         >
+          <AboutTemplateButton
+            name={chosen.name}
+            about={chosen.about}
+            documents={chosen.documents}
+            testId="template-about-chosen"
+          />
           {askName && (
             <label className="ally-templates__question">
               <span className="ally-templates__ask">{C.name}</span>
@@ -134,6 +141,12 @@ export const TemplateSetup: React.FC<{
             {group.templates.map(card => (
               <li key={card.id}>
                 <Card card={card} onChoose={() => (onChoose ? onChoose(card) : setChosen(card))} />
+                <AboutTemplateButton
+                  name={card.name}
+                  about={card.about}
+                  documents={card.documents}
+                  testId={`template-about-${card.id}`}
+                />
               </li>
             ))}
           </ul>
@@ -296,6 +309,9 @@ export const TemplateResult: React.FC<{
     lines.push(result.pack.message);
   }
   if (result.checkups) lines.push(fillIn(C.result.checkups, { n: result.checkups }));
+  if (result.documents?.length) {
+    lines.push(fillIn(C.result.documents, { documents: result.documents.join(", ") }));
+  }
   return (
     <div className="ally-card ally-templates__result" data-testid="template-result" role="status">
       <h3 className="ally-templates__group-title">{result.template.name}</h3>

@@ -115,6 +115,54 @@ describe("TemplateSetup", () => {
     );
   });
 
+  it("offers “About this template” beside a card that has a note, without making it part of the card", () => {
+    const about = {
+      what: "A short neutral note about what it is.",
+      who: "Anyone who sets it up.",
+      how: "It answers, then asks one question.",
+      science: "A neutral sentence about the evidence.",
+      evidence: "guidance" as const,
+      sources: [{ title: "A source", url: "https://example.org/a" }],
+      limits: "It does not diagnose.",
+      before_live: "Read the documents first.",
+    };
+    const onSubmit = vi.fn();
+    const catalogue: TemplateCatalogue = {
+      ...CATALOGUE,
+      groups: [
+        {
+          id: "organisations",
+          name: "For organisations",
+          templates: [
+            card("helpline", "organisations", { about, documents: [{ title: "Read me" }] }),
+            card("other", "organisations"),
+          ],
+        },
+      ],
+    };
+    render(<TemplateSetup catalogue={catalogue} onSubmit={onSubmit} />);
+
+    expect(screen.queryByTestId("template-about-other")).toBeNull();
+    const open = screen.getByTestId("template-about-helpline");
+    expect(
+      within(screen.getByTestId("template-card-helpline")).queryByText("About this template"),
+    ).toBeNull();
+
+    fireEvent.click(open);
+    const panel = screen.getByRole("dialog");
+    expect(within(panel).getByText("Based on expert guidance")).toBeTruthy();
+    expect(within(panel).getByText("Read me")).toBeTruthy();
+    // Opening the note doesn't choose the template.
+    expect(screen.queryByTestId("template-set-up")).toBeNull();
+
+    fireEvent.click(within(panel).getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    // Chosen, its setup screen offers the same note.
+    fireEvent.click(screen.getByTestId("template-card-helpline"));
+    expect(screen.getByTestId("template-about-chosen")).toBeTruthy();
+  });
+
   it("says when the templates didn't load, with Try again", () => {
     const onRetry = vi.fn();
     render(<TemplateSetup catalogue={undefined} failed onRetry={onRetry} onSubmit={vi.fn()} />);
@@ -148,6 +196,16 @@ describe("TemplateResult", () => {
     ).toBeTruthy();
     expect(screen.getByText("7 checkup questions added.")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Run the checkup" })).toBeTruthy();
+  });
+
+  it("names the starter documents it added", () => {
+    render(
+      <TemplateResult
+        result={{ ...result({ outcome: "none" }), documents: ["How we work", "Our rules"] }}
+        onDone={vi.fn()}
+      />,
+    );
+    expect(screen.getByText("Starter documents added: How we work, Our rules.")).toBeTruthy();
   });
 
   it("tells the owner when a stricter pack was kept", () => {
