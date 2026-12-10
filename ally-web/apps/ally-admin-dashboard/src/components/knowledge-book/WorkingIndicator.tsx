@@ -1,8 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 
 import type { BookSource } from "@api";
-import { Button } from "@components/button";
-import { ButtonVariant } from "@components/types";
+import { Button } from "@components/v2";
 
 import { sourceName, sourceState, workingOf } from "./bookState";
 import { BOOK, fill } from "./copy";
@@ -113,8 +112,7 @@ export const WorkingIndicator: React.FC<{
             {fill(BOOK.working.readyNotice, { name: item.name })}
           </span>
           <Button
-            variant={ButtonVariant.TEXT}
-            size="sm"
+            variant="ghost"
             type="button"
             onClick={() => setReady(prev => prev.filter(p => p.id !== item.id))}
           >

@@ -3,9 +3,7 @@ import React, { useContext, useState } from "react";
 import { useGetPutBackOptionsQuery, usePutBackMutation } from "@api";
 import { TE1_COPY } from "@components/assistant-workspace/te1/copy";
 import { fillIn } from "@components/assistant-workspace/te1/rich";
-import { Button } from "@components/button";
-import { ButtonVariant } from "@components/types";
-import { Skeleton, Switch } from "@components/v2";
+import { Button, Skeleton, Switch } from "@components/v2";
 
 import { HOME } from "../copy";
 import { Sheet } from "../ui/Sheet";
@@ -107,14 +105,14 @@ export const PutBackDialog: React.FC<{
         )}
         <div className="ally-btn-row">
           <Button
-            variant={ButtonVariant.PRIMARY}
+            variant="primary"
             type="button"
             disabled={!chosen.length || state.isLoading}
             onClick={() => void apply()}
           >
             {fillIn(T.apply, { n: chosen.length })}
           </Button>
-          <Button variant={ButtonVariant.TERTIARY} type="button" onClick={onClose}>
+          <Button variant="ghost" type="button" onClick={onClose}>
             {HOME.knows.cancel}
           </Button>
         </div>

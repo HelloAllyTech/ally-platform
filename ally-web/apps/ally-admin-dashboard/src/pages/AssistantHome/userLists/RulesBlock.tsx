@@ -6,10 +6,7 @@ import {
   useDeleteListRuleMutation,
   useLazyGetListEntryQuery,
 } from "@api";
-import { Button } from "@components/button";
-import { Input } from "@components/input";
-import { ButtonVariant } from "@components/types";
-import { Chip, Segmented, Select } from "@components/v2";
+import { Button, Chip, Input, Segmented, Select } from "@components/v2";
 import type { Chatbot, ListEntry, ListRefusal, ListRule, ListWhere, UserList } from "@types";
 
 import { HOME, fill } from "../copy";
@@ -63,7 +60,7 @@ export const RulesBlock: React.FC<{
                 </div>
                 {canEdit && (
                   <Button
-                    variant={ButtonVariant.TEXT}
+                    variant="ghost"
                     type="button"
                     aria-label={`${t().rules.remove}: ${sentence.text}`}
                     disabled={removing.isLoading}
@@ -102,7 +99,7 @@ export const RulesBlock: React.FC<{
           />
         ) : (
           <div>
-            <Button variant={ButtonVariant.TERTIARY} type="button" onClick={() => setAdding(true)}>
+            <Button variant="secondary" type="button" onClick={() => setAdding(true)}>
               <span aria-hidden="true">+ </span>
               {t().rules.add}
             </Button>
@@ -394,8 +391,7 @@ const RuleEditor: React.FC<{
               {broken.map(record => (
                 <li key={record.id}>
                   <Button
-                    variant={ButtonVariant.TEXT}
-                    size="sm"
+                    variant="bare"
                     type="button"
                     className="ally-link ally-link--inline"
                     onClick={() => onOpenEntry(record.id)}
@@ -414,10 +410,10 @@ const RuleEditor: React.FC<{
         </p>
       )}
       <div className="ally-btn-row">
-        <Button variant={ButtonVariant.PRIMARY} type="submit" disabled={isLoading}>
+        <Button variant="primary" type="submit" disabled={isLoading}>
           {isLoading ? t().form.saving : r.save}
         </Button>
-        <Button variant={ButtonVariant.TERTIARY} type="button" onClick={onDone}>
+        <Button variant="secondary" type="button" onClick={onDone}>
           {r.cancel}
         </Button>
       </div>
@@ -434,7 +430,6 @@ const NumberInput: React.FC<{ label: string; value: string; onChange: (v: string
     <label htmlFor="rule-number">{label}</label>
     <Input
       id="rule-number"
-      className="ally-input"
       inputMode="numeric"
       value={value}
       onChange={e => onChange(e.target.value.replace(/\D/g, ""))}

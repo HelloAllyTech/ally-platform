@@ -1,7 +1,6 @@
 import React, { useId, useState } from "react";
 
-import { Button } from "@components/button";
-import { ButtonVariant } from "@components/types";
+import { Button, Input, Textarea } from "@components/v2";
 import type { HomeQuickReply } from "@types";
 
 import { HOME, fill } from "../copy";
@@ -45,9 +44,8 @@ const ReplyForm: React.FC<{
       {withName && (
         <div className="ally-field">
           <label htmlFor={`${id}-name`}>{t.nameLabel}</label>
-          <input
+          <Input
             id={`${id}-name`}
-            className="ally-input"
             maxLength={80}
             value={draft.name}
             onChange={event => setDraft({ ...draft, name: event.target.value })}
@@ -60,9 +58,8 @@ const ReplyForm: React.FC<{
           <span id={`${id}-words-hint`} className="ally-field__hint">
             {t.patternsHint}
           </span>
-          <input
+          <Input
             id={`${id}-words`}
-            className="ally-input"
             aria-describedby={`${id}-words-hint`}
             value={draft.patterns}
             onChange={event => setDraft({ ...draft, patterns: event.target.value })}
@@ -71,9 +68,8 @@ const ReplyForm: React.FC<{
       )}
       <div className="ally-field">
         <label htmlFor={`${id}-reply`}>{t.replyLabel}</label>
-        <textarea
+        <Textarea
           id={`${id}-reply`}
-          className="ally-input"
           rows={3}
           maxLength={1000}
           value={draft.responseText}
@@ -81,10 +77,10 @@ const ReplyForm: React.FC<{
         />
       </div>
       <div className="ally-btn-row">
-        <Button variant={ButtonVariant.TERTIARY} type="submit" disabled={disabled || !ready}>
+        <Button variant="secondary" type="submit" disabled={disabled || !ready}>
           {t.save}
         </Button>
-        <Button variant={ButtonVariant.TEXT} type="button" onClick={onCancel}>
+        <Button variant="ghost" type="button" onClick={onCancel}>
           {t.cancel}
         </Button>
       </div>
@@ -120,16 +116,15 @@ const NumbersForm: React.FC<{
       <div className="ally-field">
         <label htmlFor={`${id}-numbers`}>{L.numbers}</label>
         <span className="ally-field__hint">{L.numbersHint}</span>
-        <textarea
+        <Textarea
           id={`${id}-numbers`}
-          className="ally-input"
           rows={2}
           value={text}
           disabled={disabled}
           onChange={event => setText(event.target.value)}
         />
       </div>
-      <Button variant={ButtonVariant.TERTIARY} type="submit" disabled={disabled}>
+      <Button variant="secondary" type="submit" disabled={disabled}>
         {L.save}
       </Button>
     </form>
@@ -187,28 +182,17 @@ export const QuickReplies: React.FC<{ botId: string; canEdit: boolean }> = ({ bo
               editing !== reply.id && (
                 <>
                   {isLocked(reply) ? (
-                    <Button
-                      variant={ButtonVariant.TERTIARY}
-                      size="sm"
-                      type="button"
-                      onClick={() => setEditing(reply.id)}
-                    >
+                    <Button variant="secondary" type="button" onClick={() => setEditing(reply.id)}>
                       {L.numbers}
                     </Button>
                   ) : (
-                    <Button
-                      variant={ButtonVariant.TERTIARY}
-                      size="sm"
-                      type="button"
-                      onClick={() => setEditing(reply.id)}
-                    >
+                    <Button variant="secondary" type="button" onClick={() => setEditing(reply.id)}>
                       {t.reword}
                     </Button>
                   )}
                   {reply.state !== "own" && !reply.required && !isLocked(reply) && (
                     <Button
-                      variant={ButtonVariant.TEXT}
-                      size="sm"
+                      variant="ghost"
                       type="button"
                       disabled={list.saving}
                       onClick={() =>
@@ -298,11 +282,7 @@ export const QuickReplies: React.FC<{ botId: string; canEdit: boolean }> = ({ bo
           />
         ) : (
           <div>
-            <Button
-              variant={ButtonVariant.TERTIARY}
-              type="button"
-              onClick={() => setEditing("new")}
-            >
+            <Button variant="secondary" type="button" onClick={() => setEditing("new")}>
               {t.add}
             </Button>
           </div>

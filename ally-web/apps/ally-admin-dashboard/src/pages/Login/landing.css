@@ -145,7 +145,7 @@
 .ally-landing__chat-use:hover {
   background: var(--ally-accent);
   border-color: var(--ally-accent);
-  color: #fff;
+  color: var(--ally-on-accent);
 }
 .ally-landing__chat-use:focus-visible {
   outline: 2px solid var(--ally-accent);
@@ -299,8 +299,8 @@
 }
 /* WhatsApp's own colours for the visitor's side, so the example reads as WhatsApp at a glance. */
 .ally-landing__chat {
-  --landing-wa-sent: #d9fdd3;
-  --landing-wa-wall: #efeae2;
+  --landing-wa-sent: #d9fdd3; /* ds-ok: WhatsApp's own colour */
+  --landing-wa-wall: #efeae2; /* ds-ok: WhatsApp's own colour */
 }
 .ally-landing__chat .ally-landing__chat-body {
   background: var(--landing-wa-wall);
@@ -400,7 +400,7 @@
   font-weight: 400;
   min-width: 22px;
   padding: 1px 7px;
-  border-radius: 999px;
+  border-radius: var(--ally-radius-pill);
   background: var(--ally-surface-2);
   color: var(--ally-muted);
   text-align: center;
@@ -549,7 +549,7 @@
 }
 .ally-landing__more-btn:hover {
   background: var(--ally-accent);
-  color: #fff;
+  color: var(--ally-on-accent);
 }
 .ally-landing__more-btn:focus-visible {
   outline: 2px solid var(--ally-accent);
@@ -629,7 +629,7 @@
 }
 .ally-v2 .ally-landing__top .ally-landing__login:hover {
   background: var(--ally-accent);
-  color: #fff;
+  color: var(--ally-on-accent);
 }
 .ally-v2 .ally-landing__top .ally-landing__login:focus-visible {
   outline: 2px solid var(--ally-accent);

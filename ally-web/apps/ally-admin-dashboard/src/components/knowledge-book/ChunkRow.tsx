@@ -6,13 +6,11 @@ import {
   useEditBookChunkMutation,
 } from "@api";
 import type { BookChunk, BookEditConflict } from "@api";
-import { Button } from "@components/button";
-import { ButtonVariant } from "@components/types";
+import { Button, HelpTip, Input, Textarea } from "@components/v2";
 
 import { chunkBadges, excerpt, PASSAGE_MAX } from "./bookState";
 import { ConflictView, conflictOf } from "./ConflictView";
 import { BOOK, fill } from "./copy";
-import { HelpTip } from "./HelpTip";
 import { errorMessage, PhoneContext } from "./hooks";
 import { InlineConfirm } from "../../pages/AssistantHome/ui/List";
 import { HomeSavesContext } from "../../pages/AssistantHome/useHomeField";
@@ -110,7 +108,7 @@ export const ChunkRow: React.FC<{
   return (
     <li className="ally-kb__chunk" data-testid={`chunk-${chunk.id}`}>
       {selection && (
-        <input
+        <Input
           type="checkbox"
           className="ally-kb__check"
           checked={selection.selected}
@@ -128,9 +126,8 @@ export const ChunkRow: React.FC<{
             }}
           >
             <label htmlFor={textId}>{BOOK.chunk.textLabel}</label>
-            <textarea
+            <Textarea
               id={textId}
-              className="ally-input"
               rows={6}
               value={draft}
               maxLength={PASSAGE_MAX + 200}
@@ -164,14 +161,10 @@ export const ChunkRow: React.FC<{
               />
             ) : (
               <div className="ally-btn-row">
-                <Button
-                  variant={ButtonVariant.PRIMARY}
-                  type="submit"
-                  disabled={invalid || editing.isLoading}
-                >
+                <Button variant="primary" type="submit" disabled={invalid || editing.isLoading}>
                   {editing.isLoading ? BOOK.chunk.saving : BOOK.chunk.save}
                 </Button>
-                <Button variant={ButtonVariant.TERTIARY} type="button" onClick={close}>
+                <Button variant="secondary" type="button" onClick={close}>
                   {BOOK.chunk.cancel}
                 </Button>
               </div>
@@ -224,8 +217,7 @@ export const ChunkRow: React.FC<{
             <>
               <Button
                 ref={editButton}
-                variant={ButtonVariant.TERTIARY}
-                size="sm"
+                variant="secondary"
                 type="button"
                 aria-label={fill(BOOK.chunk.editLabel, { text: name })}
                 onClick={() => {
@@ -236,8 +228,7 @@ export const ChunkRow: React.FC<{
                 {BOOK.chunk.edit}
               </Button>
               <Button
-                variant={ButtonVariant.TEXT}
-                size="sm"
+                variant="ghost"
                 type="button"
                 disabled={removing.isLoading}
                 aria-label={fill(BOOK.chunk.deleteLabel, { text: name })}
@@ -250,8 +241,7 @@ export const ChunkRow: React.FC<{
           {onAskCopilot && (
             <span className="ally-kb__with-help">
               <Button
-                variant={ButtonVariant.TEXT}
-                size="sm"
+                variant="ghost"
                 type="button"
                 aria-label={fill(
                   phone ? BOOK.chunk.askCopilotLabel : BOOK.chunk.doesntBelongLabel,
@@ -263,9 +253,7 @@ export const ChunkRow: React.FC<{
               >
                 {phone ? BOOK.chunk.askCopilot : BOOK.chunk.doesntBelong}
               </Button>
-              {!phone && (
-                <HelpTip label={BOOK.chunk.doesntBelongHelp} name={BOOK.chunk.doesntBelong} />
-              )}
+              {!phone && <HelpTip label={BOOK.chunk.doesntBelongHelp} />}
             </span>
           )}
         </div>

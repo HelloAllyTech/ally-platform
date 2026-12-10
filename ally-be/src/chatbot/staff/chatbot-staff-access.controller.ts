@@ -7,23 +7,27 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Put,
   Query,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiOperation,
+  ApiProperty,
   ApiPropertyOptional,
   ApiSecurity,
   ApiTags,
 } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
+  IsIn,
   IsInt,
   IsOptional,
   IsString,
   Max,
   MaxLength,
   Min,
+  MinLength,
 } from 'class-validator';
 import { CallerScopedRoute } from '../../auth/decorators/caller-scoped-route.decorator';
 import { RequireFeatureToggle } from '../../auth/decorators/feature-toggle.decorator';
@@ -38,6 +42,7 @@ import {
   STAFF_GRANT_DEFAULT_HOURS,
   STAFF_GRANT_MAX_HOURS,
 } from './chatbot-staff-access.service';
+import { RunModeStaffService } from '../run-mode/run-mode-staff.service';
 
 const VIEW = { permissions: [PERMISSIONS.VIEW_WHATSAPP_BOT] };
 const EDIT = { permissions: [PERMISSIONS.EDIT_WHATSAPP_BOT] };
@@ -72,6 +77,26 @@ export class StaffViewsQueryDto {
   @Min(1)
   @Max(500)
   limit?: number;
+}
+
+export class ForceRunModeDto {
+  @ApiPropertyOptional({
+    enum: ['scripted_only', 'safety_only'],
+    nullable: true,
+    description: 'The safer mode to force, or null to lift a forced mode',
+  })
+  @IsOptional()
+  @IsIn(['scripted_only', 'safety_only'])
+  mode!: 'scripted_only' | 'safety_only' | null;
+
+  @ApiProperty({
+    description:
+      'Why, in a sentence: the good bot’s team sees it in its History',
+  })
+  @IsString()
+  @MinLength(3)
+  @MaxLength(300)
+  reason!: string;
 }
 
 export class StaffSearchQueryDto {
@@ -151,7 +176,37 @@ export class ChatbotStaffAccessController {
 @ApiSecurity('access-token')
 @Controller('v1/staff/chatbots')
 export class StaffChatbotsController {
-  constructor(private readonly staff: ChatbotStaffAccessService) {}
+  constructor(
+    private readonly staff: ChatbotStaffAccessService,
+    private readonly runModes: RunModeStaffService,
+  ) {}
+
+  @Get(':id/run-mode')
+  @StaffOnly()
+  @AssistantScope('platform')
+  @ApiOperation({
+    summary:
+      'Good Bots phase 5: the run mode a good bot is in, its own, and any mode Ally forced',
+  })
+  runMode(@Param('id', ParseUUIDPipe) id: string) {
+    return this.runModes.view(id);
+  }
+
+  @Put(':id/run-mode')
+  @StaffOnly()
+  @AssistantScope('platform')
+  @ApiOperation({
+    summary:
+      'Good Bots phase 5: force a good bot into scripted only or safety only, or lift it (mode null)',
+    description:
+      'Applies at once on every channel. The crisis check still runs. The bot runs in the safer of the forced mode and its own; its builder can’t make it less safe until this is lifted, and sees the reason in its History.',
+  })
+  forceRunMode(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ForceRunModeDto,
+  ) {
+    return this.runModes.force(id, dto.mode ?? null, dto.reason, userId());
+  }
 
   @Get()
   @StaffOnly()

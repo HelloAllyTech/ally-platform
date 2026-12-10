@@ -212,10 +212,28 @@ export const FIELD_GUIDE: Record<string, FieldGuide> = {
       'When it doesn’t know: what it does (does: say so and offer a person, only say so, or only offer a person; null replies with its words) and what it says (says: its tone is followed, not its exact words).',
     when: 'Offer a person when a team answers the Inbox; include a way to reach the team in what it says.',
   },
+  runMode: {
+    about:
+      'Run mode: normal; scripted_only, where no AI writes a reply (fixed replies, exact answers and a guided session’s taps still answer, anything else gets a fixed line); or safety_only, where every message gets the crisis resources only. The crisis check runs in every mode. A safer mode applies at once, even on a live good bot; going back towards normal needs the person’s confirm. A mode Ally set can only be lifted by Ally.',
+    when: 'Offer it when the author says the bot is saying something harmful, wants the AI stopped, or there is an emergency: suggest safety_only or scripted_only first, then find and fix the cause. Never suggest going back to normal until the cause is fixed and the check-ups pass.',
+    example: '"safety_only"',
+  },
+  riskLadder: {
+    about:
+      'Risk ladder: what it does at each level of risk the crisis check finds. A possible sign of risk (hopelessness, feeling a burden, giving things away): answer_warmly, as now, or ask_first, which asks the person directly whether they are having thoughts of hurting themselves, with Yes / No / Not sure buttons (Yes or Not sure gets the crisis reply; No, the warm answer). At risk and an emergency: show_resources, the crisis reply as now, or hand_over, which adds the hand-over to the team (only where the good bot hands over; otherwise as now). A worry about a child: answer_with_line, as now, or hand_over. A level left out keeps its default; a safety pack can set a floor (Mental health asks first) and nothing goes below it. A stronger step applies at once, even on a live good bot; a milder one needs the person’s confirm.',
+    when: 'Offer ask_first for support and wellbeing good bots, and hand_over where a team answers the Inbox and the author wants a person to follow up every at-risk chat. Never suggest a milder step than the one it has.',
+    example: '{ "possible": "ask_first", "at_risk": "hand_over" }',
+  },
   audienceAge: {
     about:
       'Whether its people are adults, include under-18s, or it isn’t stated.',
     when: 'Include minors for anything young people use: stricter rules apply, and a session good bot then never takes contact details.',
+  },
+  ageCheck: {
+    about:
+      'Age check: when on, it asks a person’s age at the start of their first conversation and turns away anyone younger than minimumAge (a whole number from 13 to 21) with a kind line and its own helplines. The crisis check always comes first. WhatsApp asks once per number, the chat page once per browser; Try it shows it. Turning it on or raising the age applies at once, even on a live good bot; turning it off or lowering the age needs the owner’s confirm. On a good bot that serves under-18s the minimum age must be below 18, and on an adults-only one 18 or more.',
+    when: 'Only when the author asks for it, or says the good bot must not talk to people below an age; never switch it on yourself, and ask for the minimum age rather than guessing one.',
+    example: '{ "on": true, "minimumAge": 16 }',
   },
   alertPolicy: {
     about: 'Who is alerted about a person at risk, and how fast.',
@@ -240,6 +258,12 @@ export const FIELD_GUIDE: Record<string, FieldGuide> = {
       'How its replies read: length (short, medium or full), layout (sentences or lists for steps), emoji, reading level (simple words, everyday or expert terms), and whether a long WhatsApp reply goes as a few short messages. Each part left unset keeps replies as they are now; short and medium also cap the reply.',
     when: 'Use it when the author says replies are too long or wordy, wants bullet points or none, no emoji, or simpler words. Prefer it to writing the same thing in the instructions, and remove an instruction that contradicts it.',
     example: '{ "length": "short", "emoji": false, "readingLevel": "simple" }',
+  },
+  feedback: {
+    about:
+      'Feedback from people: whether it asks "Was this helpful?" after an answer (afterAnAnswer) and after a guided session ends (afterASession), on every channel: two buttons under the reply on the chat page and on WhatsApp. Not set (both null), the chat page asks after answers and WhatsApp never asks; once set, every channel follows it. Never after a crisis reply. On WhatsApp the two buttons take the place of any starter questions, and a session’s own buttons win at its end.',
+    when: 'Use it when the author wants to know whether replies help, wants ratings or thumbs, or wants WhatsApp to ask too. Suggest afterASession for a guided-session bot. Turning both off stops the chat page’s thumbs as well.',
+    example: '{ "afterAnAnswer": true, "afterASession": false }',
   },
   successMeasure: {
     about:

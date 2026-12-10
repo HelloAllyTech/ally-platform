@@ -4,8 +4,7 @@ import { useGetAssistantPlanQuery } from "@api";
 import type { AssistantPlan } from "@api";
 import { TE1_COPY } from "@components/assistant-workspace/te1/copy";
 import { fillIn, rich } from "@components/assistant-workspace/te1/rich";
-import { Button } from "@components/button";
-import { ButtonVariant } from "@components/types";
+import { Button } from "@components/v2";
 
 import { PutBackDialog } from "./PutBackDialog";
 
@@ -103,7 +102,11 @@ export const PlanCard: React.FC<{
               <li key={`${b.chip}:${b.text}`}>
                 {b.text}{" "}
                 <span
-                  className={`ally-badge ally-plan__chip${b.chip === "fixed" ? " ally-plan__chip--fixed" : ""}`}
+                  className={
+                    b.chip === "rule"
+                      ? "ally-badge ally-plan__chip"
+                      : "ally-badge ally-plan__chip ally-plan__chip--fixed"
+                  }
                 >
                   {b.chip === "rule" ? P.ruleChip : P.fixedChip}
                 </span>
@@ -142,12 +145,12 @@ export const PlanCard: React.FC<{
       {canEdit && (
         <div className="ally-btn-row ally-plan__actions">
           {onChange && (
-            <Button variant={ButtonVariant.PRIMARY} type="button" onClick={onChange}>
+            <Button variant="primary" type="button" onClick={onChange}>
               {P.change}
             </Button>
           )}
           {plan.template && !plan.gone && (
-            <Button variant={ButtonVariant.TERTIARY} type="button" onClick={() => setPutBack(true)}>
+            <Button variant="ghost" type="button" onClick={() => setPutBack(true)}>
               {P.putBack}
             </Button>
           )}

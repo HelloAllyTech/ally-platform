@@ -6,9 +6,14 @@ import {
   useGetMediaLibraryQuery,
   useUploadBotImageMutation,
 } from "@api";
-import { Button } from "@components/button";
-import { ButtonVariant } from "@components/types";
-import { ChoiceRows, ImageSlot, PresetPicker, Segmented, SwatchPicker } from "@components/v2";
+import {
+  Button,
+  ChoiceRows,
+  ImageSlot,
+  PresetPicker,
+  Segmented,
+  SwatchPicker,
+} from "@components/v2";
 
 import { LookPreview, type PreviewDevice, type PreviewScreen } from "./LookPreview";
 import { StartCardsEditor, previewStartCards } from "./StartCardsEditor";
@@ -304,12 +309,7 @@ export const LookTab: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
                   maxLength={7}
                 />
               </div>
-              <Button
-                variant={ButtonVariant.TERTIARY}
-                type="button"
-                disabled={disabled}
-                onClick={exact.flush}
-              >
+              <Button variant="secondary" type="button" disabled={disabled} onClick={exact.flush}>
                 {C.colour.use}
               </Button>
             </div>
@@ -319,7 +319,7 @@ export const LookTab: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
                 <div className="cp1-row">
                   {editor.refusal.darker && (
                     <Button
-                      variant={ButtonVariant.TERTIARY}
+                      variant="secondary"
                       type="button"
                       onClick={() => pickShade(editor.refusal!.darker!)}
                     >
@@ -333,7 +333,7 @@ export const LookTab: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
                   )}
                   {editor.refusal.lighter && (
                     <Button
-                      variant={ButtonVariant.TERTIARY}
+                      variant="secondary"
                       type="button"
                       onClick={() => pickShade(editor.refusal!.lighter!)}
                     >
@@ -383,7 +383,7 @@ export const LookTab: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
               </span>
             )}
             <Button
-              variant={ButtonVariant.TERTIARY}
+              variant="secondary"
               type="button"
               disabled={disabled}
               onClick={() => setPicker(true)}
@@ -392,7 +392,7 @@ export const LookTab: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
             </Button>
             {chosenMedia && (
               <Button
-                variant={ButtonVariant.TEXT}
+                variant="ghost"
                 type="button"
                 disabled={disabled}
                 onClick={() => set({ welcomeMediaId: null })}
@@ -495,7 +495,7 @@ export const LookTab: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
         {canEdit && (
           <div className="cp1-back">
             <Button
-              variant={ButtonVariant.TERTIARY}
+              variant="secondary"
               type="button"
               onClick={() => {
                 const before = look;
@@ -512,8 +512,7 @@ export const LookTab: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
               <p className="ally-small cp1-ok cp1-row" role="status">
                 {fill(C.back.done, { preset: presetName }).replace(/\s*Undo$/, "")}
                 <Button
-                  variant={ButtonVariant.TEXT}
-                  size="sm"
+                  variant="ghost"
                   type="button"
                   onClick={() => {
                     const { accent: a, font, theme, bubbleColour } = backFrom;
@@ -536,12 +535,7 @@ export const LookTab: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
       </aside>
 
       <div className="cp1-mobile-preview">
-        <Button
-          variant={ButtonVariant.PRIMARY}
-          fullWidth
-          type="button"
-          onClick={() => setSheet(true)}
-        >
+        <Button variant="primary" fullWidth type="button" onClick={() => setSheet(true)}>
           {C.preview.open}
         </Button>
       </div>
@@ -549,7 +543,7 @@ export const LookTab: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
         <div className="cp1-sheet" role="dialog" aria-modal="true" aria-label={C.preview.label}>
           <div className="cp1-sheet__head">
             {previewControls(false)}
-            <Button variant={ButtonVariant.TERTIARY} type="button" onClick={() => setSheet(false)}>
+            <Button variant="secondary" type="button" onClick={() => setSheet(false)}>
               {C.preview.close}
             </Button>
           </div>
@@ -577,11 +571,7 @@ export const LookTab: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
               <p className="ally-body">{C.welcome.none}</p>
             )}
             <div className="cp1-row">
-              <Button
-                variant={ButtonVariant.TERTIARY}
-                type="button"
-                onClick={() => setPicker(false)}
-              >
+              <Button variant="secondary" type="button" onClick={() => setPicker(false)}>
                 {C.welcome.cancel}
               </Button>
             </div>

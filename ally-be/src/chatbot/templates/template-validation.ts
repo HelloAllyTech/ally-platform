@@ -4,6 +4,7 @@ import { sessionsEnabled } from '../safety/switches';
 import { sessionScriptProblems } from '../sessions/session-script';
 import { HEALTH_PACKS } from '../lists/ready-made-lists';
 import { listDefinition } from './template-lists';
+import { templateLeverIssues } from './template-levers';
 import { planInstall, type SetupAnswers } from './template-plan';
 import {
   TEMPLATE_EVIDENCE,
@@ -533,6 +534,11 @@ export function validateTemplate(manifest: unknown): TemplateIssue[] {
         (issue.severity === 'error' ? err : warn)('recipes', issue.message);
       }
     }
+  }
+
+  // ---- lever presets (Good Bots) ---------------------------------------------------------------
+  for (const issue of templateLeverIssues(t)) {
+    (issue.severity === 'error' ? err : warn)(issue.path, issue.message);
   }
 
   // ---- the install itself ----------------------------------------------------------------------

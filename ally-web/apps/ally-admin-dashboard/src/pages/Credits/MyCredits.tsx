@@ -6,6 +6,7 @@ import { Link } from "react-router-dom";
 import { useGetMyCreditsQuery, useRequestCreditsMutation } from "@api";
 import type { CreditAccountView, CreditBudgetLine, MyCredits as MyCreditsView } from "@api";
 import { SimpleBarChart } from "@components/charts";
+import { Button, Textarea } from "@components/v2";
 import { ROUTES } from "@constants";
 
 import { CREDITS_COPY as C } from "./copy";
@@ -231,19 +232,18 @@ export const RequestCredits: React.FC<{ label?: string }> = ({ label = C.more.ac
   }
   if (!open) {
     return (
-      <button
-        type="button"
-        className="ally-btn ally-btn--secondary"
+      <Button
+        variant="secondary"
         data-testid="credits-contact-button"
         onClick={() => setOpen(true)}
       >
         {label}
-      </button>
+      </Button>
     );
   }
   return (
     <form
-      className="flex flex-col gap-2"
+      className="ally-credits__request"
       data-testid="credits-request-form"
       onSubmit={event => {
         event.preventDefault();
@@ -253,9 +253,8 @@ export const RequestCredits: React.FC<{ label?: string }> = ({ label = C.more.ac
       <label className="ally-field__label" htmlFor="credits-request-message">
         {C.request.label}
       </label>
-      <textarea
+      <Textarea
         id="credits-request-message"
-        className="ally-input"
         rows={3}
         maxLength={1000}
         placeholder={C.request.placeholder}
@@ -268,17 +267,13 @@ export const RequestCredits: React.FC<{ label?: string }> = ({ label = C.more.ac
           {C.request.failed}
         </p>
       )}
-      <div className="flex gap-2">
-        <button
-          type="submit"
-          className="ally-btn ally-btn--primary"
-          disabled={!message.trim() || isLoading}
-        >
+      <div className="ally-btn-row">
+        <Button type="submit" variant="primary" disabled={!message.trim() || isLoading}>
           {isLoading ? C.request.sending : C.request.send}
-        </button>
-        <button type="button" className="ally-btn ally-btn--secondary" onClick={close}>
+        </Button>
+        <Button variant="secondary" onClick={close}>
           {C.request.cancel}
-        </button>
+        </Button>
       </div>
     </form>
   );
@@ -318,7 +313,7 @@ export const MyCreditsBody: React.FC<{ credits: MyCreditsView }> = ({ credits })
         </div>
       )}
       <Card testId="credits-totals">
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 24 }}>
+        <div className="ally-credits__figures">
           <Figure
             label={C.totals.granted}
             value={money(credits.grantedUsd)}

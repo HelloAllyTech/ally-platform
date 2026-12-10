@@ -101,7 +101,7 @@ const saved = (version: string, value: unknown): SaveOutcome => ({
 });
 
 describe("LeverField (Good Bots phase 1)", () => {
-  it("shows each part with Carbon controls, never a native select", () => {
+  it("shows each part with v2 controls, never a native select", () => {
     const { container } = render(
       <LeverField
         field={whoCanChat({ whatsapp: "listed", chatPage: "invite" })}
@@ -111,10 +111,8 @@ describe("LeverField (Good Bots phase 1)", () => {
     );
     expect(container.querySelector("select")).toBeNull();
     expect(screen.getByRole("group", { name: "Who can chat" })).toBeTruthy();
-    expect((screen.getByLabelText("Only people on its list") as HTMLInputElement).checked).toBe(
-      true,
-    );
-    expect((screen.getByLabelText("Only invited emails") as HTMLInputElement).checked).toBe(true);
+    expect(screen.getByRole("radio", { name: "Only people on its list" })).toBeChecked();
+    expect(screen.getByRole("radio", { name: "Only invited emails" })).toBeChecked();
   });
 
   it("saves only the part that changed", async () => {
@@ -126,7 +124,7 @@ describe("LeverField (Good Bots phase 1)", () => {
         save={save}
       />,
     );
-    fireEvent.click(screen.getByLabelText("Anyone with the link"));
+    fireEvent.click(screen.getByRole("radio", { name: "Anyone with the link" }));
     await waitFor(() => expect(save).toHaveBeenCalledWith({ chatPage: "public" }, "v1", false));
     expect(await screen.findByText("Saved")).toBeTruthy();
   });
@@ -143,7 +141,7 @@ describe("LeverField (Good Bots phase 1)", () => {
         save={save}
       />,
     );
-    fireEvent.click(screen.getByLabelText("Anyone"));
+    fireEvent.click(screen.getByRole("radio", { name: "Anyone" }));
     fireEvent.click(await screen.findByRole("button", { name: "Confirm" }));
     await waitFor(() => expect(save).toHaveBeenLastCalledWith({ whatsapp: "anyone" }, "v1", true));
   });
@@ -221,18 +219,18 @@ describe("LeverField (Good Bots phase 1)", () => {
     );
     expect(screen.getByText("Custom")).toBeTruthy();
     expect(screen.getByText("Set by Ally.")).toBeTruthy();
-    expect(screen.queryByLabelText("Custom")).toBeNull();
+    expect(screen.queryByRole("radio", { name: "Custom" })).toBeNull();
     for (const label of ["Focused", "Balanced", "Thorough"]) {
-      const radio = screen.getByLabelText(label) as HTMLInputElement;
-      expect(radio.checked).toBe(false);
-      expect(radio.disabled).toBe(true);
+      const radio = screen.getByRole("radio", { name: label });
+      expect(radio).not.toBeChecked();
+      expect(radio).toBeDisabled();
     }
   });
 
   it("saves a single-value lever as the value itself", async () => {
     const save = vi.fn(async () => saved("v2", "thorough"));
     render(<LeverField field={reading("balanced")} disabledReason={null} save={save} />);
-    fireEvent.click(screen.getByLabelText("Thorough"));
+    fireEvent.click(screen.getByRole("radio", { name: "Thorough" }));
     await waitFor(() => expect(save).toHaveBeenCalledWith("thorough", "v1", false));
   });
 });
@@ -263,7 +261,7 @@ describe("LeverField: a suggested value (Good Bots phase 2)", () => {
   it("shows the suggestion picked, says it is suggested and why, and Keep this sets it", async () => {
     const save = vi.fn(async () => saved("v2", "booked"));
     render(<LeverField field={measure(null)} disabledReason={null} save={save} />);
-    expect((screen.getByLabelText("Booked") as HTMLInputElement).checked).toBe(true);
+    expect(screen.getByRole("radio", { name: "Booked" })).toBeChecked();
     expect(screen.getByTestId("ws-suggested-successMeasure").textContent).toContain(
       "Suggested from what it's for. It can add entries to a list.",
     );
@@ -277,12 +275,12 @@ describe("LeverField: a suggested value (Good Bots phase 2)", () => {
     const { unmount } = render(
       <LeverField field={measure(null)} disabledReason={null} save={save} />,
     );
-    fireEvent.click(screen.getByLabelText("Answered"));
+    fireEvent.click(screen.getByRole("radio", { name: "Answered" }));
     await waitFor(() => expect(save).toHaveBeenCalledWith("answered", "v1", false));
     unmount();
     render(<LeverField field={measure("answered")} disabledReason={null} save={save} />);
     expect(screen.queryByTestId("ws-suggested-successMeasure")).toBeNull();
-    expect((screen.getByLabelText("Answered") as HTMLInputElement).checked).toBe(true);
+    expect(screen.getByRole("radio", { name: "Answered" })).toBeChecked();
   });
 
   it("offers no Keep this while the form is locked", () => {

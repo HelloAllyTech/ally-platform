@@ -131,7 +131,6 @@ const GROUP_ORDER = [
   "Status & feedback",
   "Content",
   "Composites",
-  "Carbon & Tailwind",
   "Home blocks",
   "Lists, panels & help",
   "Visitor page",

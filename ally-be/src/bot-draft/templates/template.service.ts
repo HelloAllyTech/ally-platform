@@ -66,6 +66,10 @@ import { isLiveDraft } from '../working-copy/staged-fields';
 import type { DraftEvent } from '../type/bot-draft.type';
 import { installedThread } from '../../chatbot/sessions/session-checkup';
 import { scriptWithName } from '../../chatbot/templates/session-templates';
+import type {
+  TemplateLeverApplier,
+  TemplateLeverOutcome,
+} from '../../chatbot/templates/template-levers';
 
 /** What happened to the safety pack. */
 export type PackOutcome =
@@ -86,6 +90,8 @@ export interface InstallResult {
   channels: string[] | null;
   /** Starter documents added as the good bot's own (titles); one it already had is left out. */
   documents: string[];
+  /** Good Bots: what happened to the template's lever presets (none when it has none). */
+  levers?: TemplateLeverOutcome;
 }
 
 /** Where an assistant came from, for Overview and How it works. */
@@ -166,6 +172,42 @@ export class TemplateService {
     // TE1 step 7: the template's rules. Specs that don't install rules omit it.
     @Optional() private readonly sentences?: SentencesService,
   ) {}
+
+  /**
+   * Good Bots: writes a template's lever presets through the config registry. Registered by the
+   * copilot module, which owns the registry and already imports this one (as the go-live gate's
+   * Apply check is); without it, presets are left out and the install is otherwise the same.
+   */
+  private leverApplier?: TemplateLeverApplier;
+
+  registerLeverPresets(applier: TemplateLeverApplier): void {
+    this.leverApplier = applier;
+  }
+
+  /** Applies the presets after everything else is in place. A failure never undoes the install. */
+  private async applyLevers(
+    chatbotId: string,
+    template: UseCaseTemplate,
+    setup: boolean,
+    name: string,
+  ): Promise<TemplateLeverOutcome | undefined> {
+    const userId = Number(ExecutionManager.getUserId() ?? 0);
+    if (!this.leverApplier || !template.levers || !userId) return undefined;
+    try {
+      return await this.leverApplier({
+        chatbotId,
+        template,
+        userId,
+        setup,
+        name,
+      });
+    } catch (error) {
+      this.logger.warn(
+        `Template ${template.id}: its lever presets were not applied to ${chatbotId}: ${(error as Error).message}`,
+      );
+      return undefined;
+    }
+  }
 
   /** MD1: whether the care-team template may be offered and installed (stop 3, the sign-off). */
   private careTeamOn(): boolean {
@@ -297,7 +339,13 @@ export class TemplateService {
     if (draft) {
       result.documents = await this.addStarterDocuments(template, draft);
     }
-    return result;
+    const levers = await this.applyLevers(
+      chatbotId,
+      template,
+      false,
+      realName(draft?.draftConfig.name, 'the organisation'),
+    );
+    return levers ? { ...result, levers } : result;
   }
 
   /**
@@ -460,7 +508,15 @@ export class TemplateService {
     if (starterDocuments) {
       result.documents = await this.addStarterDocuments(template, fresh);
     }
-    return { result, draft: fresh };
+    // Last, so the registry writes on top of the draft as the template left it.
+    const levers = await this.applyLevers(
+      draft.chatbotId,
+      template,
+      true,
+      realName(config.name, 'the organisation'),
+    );
+    if (levers) fresh = (await this.drafts.findById(draft.id)) ?? fresh;
+    return { result: levers ? { ...result, levers } : result, draft: fresh };
   }
 
   /**

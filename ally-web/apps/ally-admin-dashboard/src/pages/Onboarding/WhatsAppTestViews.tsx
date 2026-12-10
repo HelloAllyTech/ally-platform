@@ -1,8 +1,7 @@
 import React, { useState } from "react";
 
-import { Button } from "@ally-ui-mono/ui-shared";
 import { type OutboundSettings, useGetOutboundSettingsQuery } from "@api";
-import { Button as V2Button } from "@components/v2";
+import { Button } from "@components/v2";
 import type { WhatsAppPreview } from "@types";
 
 import { SPLIT_COPY } from "./copy";
@@ -32,8 +31,7 @@ export const WhatsAppReplyView: React.FC<{
           {taps.map(t => (
             <Button
               key={t.token}
-              kind={view.kind === "buttons" ? "tertiary" : "ghost"}
-              size="sm"
+              variant={view.kind === "buttons" ? "secondary" : "ghost"}
               disabled={!active}
               onClick={() => onTap(t.title, t.token)}
             >
@@ -109,14 +107,14 @@ const SkipOptions: React.FC<{
     <ul id="ally-dt-skip" className="ally-dt__menu-list" aria-label={K.button}>
       {SKIP_TO.map(to => (
         <li key={to}>
-          <button
-            type="button"
+          <Button
+            variant="bare"
             className="ally-dt__menu-item"
             disabled={settings.isFetching}
             onClick={() => onPick(to, settings.data)}
           >
             <span>{K.options[to]}</span>
-          </button>
+          </Button>
         </li>
       ))}
     </ul>
@@ -140,7 +138,7 @@ export const SkipAheadMenu: React.FC<{
         if (event.key === "Escape") setOpen(false);
       }}
     >
-      <V2Button
+      <Button
         variant="ghost"
         aria-haspopup="true"
         aria-expanded={open}
@@ -151,7 +149,7 @@ export const SkipAheadMenu: React.FC<{
         data-testid="draft-test-skip-ahead"
       >
         {K.button}
-      </V2Button>
+      </Button>
       {open && (
         <SkipOptions
           chatbotId={chatbotId}

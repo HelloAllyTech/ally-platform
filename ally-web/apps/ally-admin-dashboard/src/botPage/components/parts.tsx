@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 
 // By path: the bot page imports only self-contained modules (see eslint.config.mjs).
+import { Input } from "../../components/v2/core/Input";
 import { Orb } from "../../components/v2/core/Orb";
 import { AssistantAvatar } from "../look/parts";
 import { initials } from "../theme";
@@ -239,7 +240,7 @@ export function Feedback({
               </button>
             ))}
           </div>
-          <input
+          <Input
             className="bp-feedback__note"
             aria-label={t.notePlaceholder}
             placeholder={t.notePlaceholder}

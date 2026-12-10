@@ -12,9 +12,7 @@ import {
   useStartWaSetupMutation,
 } from "@api";
 import type { SetupRoute, SetupStep, StepState, WaSetup } from "@api";
-import { Button } from "@components/button";
-import { Input } from "@components/input/Input";
-import { ButtonVariant } from "@components/types";
+import { Button, Input, Textarea } from "@components/v2";
 
 import {
   GUPSHUP_OWN_SCREENS,
@@ -374,12 +372,7 @@ export const WhatsAppSetup: React.FC<{ botId: string; onClose: () => void }> = (
   const actions = (primary: React.ReactNode, withBack = true) => (
     <div className="wa-setup__actions">
       {withBack && (
-        <Button
-          type="button"
-          variant={ButtonVariant.TERTIARY}
-          className="wa-setup__tap"
-          onClick={back}
-        >
+        <Button type="button" variant="secondary" className="wa-setup__tap" onClick={back}>
           {T.common.back}
         </Button>
       )}
@@ -391,7 +384,7 @@ export const WhatsAppSetup: React.FC<{ botId: string; onClose: () => void }> = (
   const primary = (label: string, onClick: () => void, disabled = false) => (
     <Button
       type="button"
-      variant={ButtonVariant.PRIMARY}
+      variant="primary"
       className="wa-setup__tap"
       onClick={onClick}
       disabled={disabled}
@@ -428,7 +421,7 @@ export const WhatsAppSetup: React.FC<{ botId: string; onClose: () => void }> = (
             <Button
               key={key}
               type="button"
-              variant={ButtonVariant.TEXT}
+              variant="bare"
               className="wa-setup__opt"
               aria-pressed={q1 === key}
               onClick={() => setQ1(key)}
@@ -462,7 +455,7 @@ export const WhatsAppSetup: React.FC<{ botId: string; onClose: () => void }> = (
         <Button
           key={key}
           type="button"
-          variant={ButtonVariant.TEXT}
+          variant="bare"
           className="wa-setup__opt"
           aria-pressed={route === key}
           aria-disabled={closed || undefined}
@@ -520,7 +513,7 @@ export const WhatsAppSetup: React.FC<{ botId: string; onClose: () => void }> = (
           <p className="wa-setup__wait">{T.connect.waiting}</p>
           <Button
             type="button"
-            variant={ButtonVariant.TEXT}
+            variant="bare"
             className="wa-setup__link"
             onClick={() => void connectWithMeta()}
           >
@@ -532,7 +525,7 @@ export const WhatsAppSetup: React.FC<{ botId: string; onClose: () => void }> = (
       <p>
         <Button
           type="button"
-          variant={ButtonVariant.TEXT}
+          variant="bare"
           className="wa-setup__link wa-setup__link--quiet"
           onClick={() => void toAskAlly()}
         >
@@ -597,7 +590,7 @@ export const WhatsAppSetup: React.FC<{ botId: string; onClose: () => void }> = (
           <code aria-labelledby={`wa-setup-${id}`}>{value}</code>
           <Button
             type="button"
-            variant={ButtonVariant.TERTIARY}
+            variant="secondary"
             className="wa-setup__tap"
             onClick={() => copy(id, value)}
           >
@@ -646,7 +639,7 @@ export const WhatsAppSetup: React.FC<{ botId: string; onClose: () => void }> = (
             <Button
               key={key}
               type="button"
-              variant={ButtonVariant.TEXT}
+              variant="bare"
               className="wa-setup__chip"
               aria-pressed={ask.callTime === key}
               onClick={() => setAsk(a => ({ ...a, callTime: key }))}
@@ -658,7 +651,7 @@ export const WhatsAppSetup: React.FC<{ botId: string; onClose: () => void }> = (
       </div>
       <div className="wa-setup__field">
         <label htmlFor="wa-setup-note">{T.askAlly.note}</label>
-        <textarea
+        <Textarea
           id="wa-setup-note"
           className="wa-setup__input"
           rows={2}
@@ -752,7 +745,7 @@ export const WhatsAppSetup: React.FC<{ botId: string; onClose: () => void }> = (
                     <div className="wa-setup__do">
                       <Button
                         type="button"
-                        variant={ButtonVariant.TERTIARY}
+                        variant="secondary"
                         className="wa-setup__tap"
                         onClick={() => doIt(reason as string)}
                       >
@@ -784,7 +777,7 @@ export const WhatsAppSetup: React.FC<{ botId: string; onClose: () => void }> = (
             ) : (
               <Button
                 type="button"
-                variant={ButtonVariant.TEXT}
+                variant="bare"
                 className="wa-setup__link wa-setup__link--quiet"
                 onClick={() => setConfirmingCancel(true)}
               >
@@ -865,7 +858,7 @@ export const WhatsAppSetup: React.FC<{ botId: string; onClose: () => void }> = (
           <div className="wa-setup__actions" style={{ marginTop: 12 }}>
             <Button
               type="button"
-              variant={ButtonVariant.TERTIARY}
+              variant="secondary"
               className="wa-setup__tap"
               onClick={() => copy("link", waLink)}
             >
@@ -873,7 +866,7 @@ export const WhatsAppSetup: React.FC<{ botId: string; onClose: () => void }> = (
             </Button>
             <Button
               type="button"
-              variant={ButtonVariant.TERTIARY}
+              variant="secondary"
               className="wa-setup__tap"
               onClick={downloadQr}
             >
@@ -940,7 +933,7 @@ export const WhatsAppSetup: React.FC<{ botId: string; onClose: () => void }> = (
         {screen && screen !== "start" && <span className="wa-setup__saved">{T.common.saved}</span>}
         <Button
           type="button"
-          variant={ButtonVariant.TERTIARY}
+          variant="bare"
           className="wa-setup__tap wa-setup__close"
           onClick={onClose}
         >
@@ -957,7 +950,7 @@ export const WhatsAppSetup: React.FC<{ botId: string; onClose: () => void }> = (
               <p>{A.loadFailed}</p>
               <Button
                 type="button"
-                variant={ButtonVariant.TEXT}
+                variant="bare"
                 className="wa-setup__link"
                 onClick={() => void refetch()}
               >

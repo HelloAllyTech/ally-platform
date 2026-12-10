@@ -1,3 +1,4 @@
+import type { TemplateLevers } from './template-levers';
 import { PurposeId, SafetyPackId } from '../../bot-draft/enum/bot-draft.enum';
 import USE_CASES = require('./organisation-use-cases.json');
 import type { SessionScript } from '../sessions/session-script';
@@ -200,6 +201,11 @@ export interface UseCaseTemplate {
   about?: TemplateAbout;
   /** Starter documents installed as the bot's own, at most three. */
   documents?: TemplateDocument[];
+  /**
+   * Good Bots: the lever values it presets, by lever catalogue key (`template-levers.ts`). Live
+   * ones are written through the config registry on install; planned ones wait for their phase.
+   */
+  levers?: TemplateLevers;
 }
 
 const useCase = (id: string) => {

@@ -1,16 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
-import {
-  Button,
-  Checkbox,
-  FilterableMultiSelect,
-  Tag,
-  TextArea,
-  TextInput,
-  Tile,
-} from "@ally-ui-mono/ui-shared";
 import { en } from "@constants";
 import { AgentQuestionEvent, AgentQuestionOption, AgentStructuredAnswer } from "@types";
+
+import { Button, Input, Textarea } from "../v2";
+
+import "./agentChat.css";
 
 /** What the chat sends back for an answered card. */
 export interface AgentAnswerPayload {
@@ -86,6 +81,26 @@ export const questionCardIds = (questionId: string) => {
     option: (optionId: string) => `${base}-opt-${String(optionId).replace(/[^A-Za-z0-9_-]/g, "_")}`,
   };
 };
+
+/** A checkbox with its words: one line of a multi-select, or the "None of these" entry. */
+const CheckLine: React.FC<{
+  id: string;
+  label: string;
+  checked: boolean;
+  disabled: boolean;
+  onChange: (checked: boolean) => void;
+}> = ({ id, label, checked, disabled, onChange }) => (
+  <label className="ally-chat__check" htmlFor={id}>
+    <Input
+      id={id}
+      type="checkbox"
+      checked={checked}
+      disabled={disabled}
+      onChange={event => onChange(event.target.checked)}
+    />
+    <span>{label}</span>
+  </label>
+);
 
 /**
  * A question from the agent, rendered as an answer card — shared by Builder, Course Copilot and
@@ -316,19 +331,16 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
   };
 
   const renderCustomEntry = (onAdd: () => void) => (
-    <div className="mt-3 flex items-end gap-2">
-      <TextInput
+    <div className="ally-chat__custom">
+      <Input
         id={`agent-chat-custom-${question.id}`}
-        labelText={strings.addCustom}
-        hideLabel
-        size="sm"
+        type="text"
+        aria-label={strings.addCustom}
         placeholder={strings.addCustomPlaceholder}
         value={customDraft}
         disabled={disabled || answered}
-        onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
-          setCustomDraft(event.target.value)
-        }
-        onKeyDown={(event: React.KeyboardEvent) => {
+        onChange={event => setCustomDraft(event.target.value)}
+        onKeyDown={event => {
           if (event.key === "Enter") {
             event.preventDefault();
             onAdd();
@@ -336,8 +348,8 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
         }}
       />
       <Button
-        kind="tertiary"
-        size="sm"
+        variant="secondary"
+        className="ally-chat__btn"
         disabled={disabled || answered || !customDraft.trim()}
         onClick={onAdd}
       >
@@ -353,12 +365,12 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
    */
   const renderNoneOption = () =>
     question.allowNone ? (
-      <Checkbox
+      <CheckLine
         id={`agent-chat-none-${question.id}`}
-        labelText={strings.noneOfThese}
+        label={strings.noneOfThese}
         checked={noneSelected}
         disabled={disabled}
-        onChange={(_event: unknown, { checked }: { checked: boolean }) => {
+        onChange={checked => {
           setNoneSelected(checked);
           if (checked) {
             setSelected([]);
@@ -369,16 +381,16 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
     ) : null;
 
   const renderConfirmRow = () => (
-    <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-      <span className="text-xs text-typography-500" aria-live="polite">
+    <div className="ally-chat__confirm">
+      <span className="ally-chat__count" aria-live="polite">
         {noneSelected ? strings.noneOfThese : strings.selectedCountLabel(selectedCount)}
         {!noneSelected && minSelections > 1 && selectedCount < minSelections
           ? ` · ${strings.minSelectionsHint(minSelections)}`
           : ""}
       </span>
       <Button
-        kind="primary"
-        size="sm"
+        variant="primary"
+        className="ally-chat__btn"
         disabled={disabled || !canConfirmMulti}
         onClick={confirmMulti}
       >
@@ -390,16 +402,14 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
   const renderBody = () => {
     if (answered) {
       return (
-        <div className="mt-2 flex items-center gap-2">
-          <Tag type="green" size="sm">
-            {strings.answeredLabel}
-          </Tag>
+        <div className="ally-chat__answered">
+          <span className="ally-chat__answered-tag">{strings.answeredLabel}</span>
           <p
             id={ids.summary}
             ref={summaryRef}
             tabIndex={-1}
             aria-labelledby={`${ids.prompt} ${ids.summary}`}
-            className="text-sm italic text-typography-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+            className="ally-chat__answered-text"
           >
             {lockedSummary}
           </p>
@@ -409,33 +419,32 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
 
     if (!isSelect) {
       return (
-        <div className="mt-3 flex flex-col gap-2">
-          <TextArea
+        <div className="ally-chat__body">
+          <Textarea
             id={`agent-chat-question-${question.id}`}
-            labelText={strings.freeTextPlaceholder}
-            hideLabel
-            // Q4: named by the question, not the placeholder. Q10: the Enter hint is Carbon's
-            // helper text, which it ties to the box as its description.
+            // Q4: named by the question, not the placeholder. Q10: the Enter hint below is tied to
+            // the box as its description.
             aria-labelledby={ids.prompt}
-            helperText={strings.enterHint}
+            aria-describedby={`agent-chat-question-${question.id}-hint`}
             value={freeText}
-            onChange={(event: React.ChangeEvent<HTMLTextAreaElement>) =>
-              setFreeText(event.target.value)
-            }
+            onChange={event => setFreeText(event.target.value)}
             placeholder={strings.freeTextPlaceholder}
             disabled={disabled}
             rows={2}
-            onKeyDown={(event: React.KeyboardEvent) => {
+            onKeyDown={event => {
               if (event.key === "Enter" && !event.shiftKey) {
                 event.preventDefault();
                 submitFreeText();
               }
             }}
           />
-          <div className="flex justify-end">
+          <p id={`agent-chat-question-${question.id}-hint`} className="ally-chat__hint">
+            {strings.enterHint}
+          </p>
+          <div className="ally-chat__end">
             <Button
-              kind="primary"
-              size="sm"
+              variant="primary"
+              className="ally-chat__btn"
               disabled={disabled || !freeText.trim()}
               onClick={submitFreeText}
             >
@@ -452,7 +461,7 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
     if (renderOptions) {
       const answersOnClick = question.kind === "singleSelect";
       return (
-        <div className="mt-3 flex flex-col gap-2" role="group" aria-labelledby={ids.prompt}>
+        <div className="ally-chat__body" role="group" aria-labelledby={ids.prompt}>
           {renderOptions({
             options,
             selected: answersOnClick ? [] : selected,
@@ -469,7 +478,12 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
           {answersOnClick ? (
             question.allowNone && (
               <div>
-                <Button kind="ghost" size="sm" disabled={disabled} onClick={submitNone}>
+                <Button
+                  variant="ghost"
+                  className="ally-chat__btn"
+                  disabled={disabled}
+                  onClick={submitNone}
+                >
                   {strings.noneOfThese}
                 </Button>
               </div>
@@ -492,13 +506,13 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
           {/* Q1: the options are a group named by the question, so tabbing into one says what it
               answers. Each option is named by its label (and "Recommended"); its trade-off is
               its description, not part of its name. */}
-          <div className="mt-3 flex flex-col gap-2" role="group" aria-labelledby={ids.prompt}>
+          <div className="ally-chat__body" role="group" aria-labelledby={ids.prompt}>
             {options.map(option => {
               const optionId = ids.option(option.id);
               return (
-                <button
+                <Button
                   key={option.id}
-                  type="button"
+                  variant="bare"
                   data-option-id={option.id}
                   // Q7: still in the tab order while a reply streams, with the reason.
                   aria-disabled={disabled || undefined}
@@ -509,30 +523,20 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
                       .join(" ") || undefined
                   }
                   onClick={() => submitSingle(option)}
-                  className={[
-                    "group w-full rounded border px-3 py-2 text-left transition-colors",
-                    "hover:border-primary-500 hover:bg-primary-50",
-                    "focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500",
-                    "aria-disabled:cursor-not-allowed aria-disabled:opacity-60",
+                  className={
                     option.recommended
-                      ? "border-primary-400 bg-primary-50/40"
-                      : "border-neutral-300",
-                  ].join(" ")}
+                      ? "ally-chat__option ally-chat__option--recommended"
+                      : "ally-chat__option"
+                  }
                 >
-                  <span className="flex items-center gap-2">
-                    <span
-                      id={`${optionId}-label`}
-                      className="text-sm font-medium text-typography-900"
-                    >
+                  <span className="ally-chat__option-head">
+                    <span id={`${optionId}-label`} className="ally-chat__option-label">
                       {option.label}
                     </span>
-                    {/* A plain span, not a Carbon <Tag>: Tag renders a <button>, and a button
-                        inside this option button is invalid DOM that also steals the click. */}
+                    {/* A span, not a button: a button inside this option button is invalid DOM that
+                        also steals the click. */}
                     {option.recommended && (
-                      <span
-                        id={`${optionId}-rec`}
-                        className="rounded-full bg-primary-100 px-2 py-0.5 text-xs font-medium text-primary-700"
-                      >
+                      <span id={`${optionId}-rec`} className="ally-chat__option-rec">
                         {strings.recommended}
                       </span>
                     )}
@@ -541,19 +545,26 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
                     <span
                       id={`${optionId}-desc`}
                       // Q8: the full text also shows to a keyboard user on focus, not only on hover.
-                      className={`mt-0.5 block text-xs text-typography-600 ${
-                        compact ? "line-clamp-1 group-focus-visible:line-clamp-none" : ""
-                      }`}
+                      className={
+                        compact
+                          ? "ally-chat__option-desc ally-chat__option-desc--clamp"
+                          : "ally-chat__option-desc"
+                      }
                       title={compact ? option.description : undefined}
                     >
                       {option.description}
                     </span>
                   )}
-                </button>
+                </Button>
               );
             })}
             {question.allowNone && (
-              <Button kind="ghost" size="sm" disabled={disabled} onClick={submitNone}>
+              <Button
+                variant="ghost"
+                className="ally-chat__btn"
+                disabled={disabled}
+                onClick={submitNone}
+              >
                 {strings.noneOfThese}
               </Button>
             )}
@@ -564,30 +575,27 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
     }
 
     if (question.kind === "dropdown") {
-      const selectedItems = options.filter(o => selected.includes(o.id));
+      // A list of ticks in a scrolling box: the same pick as a multi-select, with the options
+      // drawn by the card itself (a feature that needs more than a label uses `renderOptions`).
       return (
-        <div className="mt-3 flex flex-col gap-2" role="group" aria-labelledby={ids.prompt}>
-          <FilterableMultiSelect
-            id={`agent-chat-dropdown-${question.id}`}
-            titleText=""
-            placeholder={strings.selectPlaceholder}
-            items={options}
-            itemToString={(item: AgentQuestionOption | null) => item?.label ?? ""}
-            selectedItems={selectedItems}
-            disabled={disabled}
-            onChange={({
-              selectedItems: next,
-            }: {
-              selectedItems: AgentQuestionOption[] | null;
-            }) => {
-              setNoneSelected(false);
-              setSelected((next ?? []).map(item => item.id));
-            }}
-          />
+        <div className="ally-chat__body" role="group" aria-labelledby={ids.prompt}>
+          <div className="ally-chat__checks">
+            {options.map(option => (
+              <CheckLine
+                key={option.id}
+                id={`agent-chat-opt-${question.id}-${option.id}`}
+                label={option.label}
+                checked={selected.includes(option.id)}
+                disabled={disabled}
+                onChange={checked => {
+                  setNoneSelected(false);
+                  toggleOption(option.id, checked);
+                }}
+              />
+            ))}
+          </div>
           {question.allowCustom && renderCustomEntry(addCustomValue)}
-          {customValues.length > 0 && (
-            <p className="text-xs text-typography-600">{customValues.join(", ")}</p>
-          )}
+          {customValues.length > 0 && <p className="ally-chat__hint">{customValues.join(", ")}</p>}
           {renderNoneOption()}
           {renderConfirmRow()}
         </div>
@@ -595,29 +603,25 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
     }
 
     return (
-      <div className="mt-3 flex flex-col gap-1.5" role="group" aria-labelledby={ids.prompt}>
+      <div className="ally-chat__body" role="group" aria-labelledby={ids.prompt}>
         {options.map(option => (
-          <Checkbox
+          <CheckLine
             key={option.id}
             id={`agent-chat-opt-${question.id}-${option.id}`}
-            labelText={
-              option.description ? `${option.label} — ${option.description}` : option.label
-            }
+            label={option.description ? `${option.label} — ${option.description}` : option.label}
             checked={selected.includes(option.id)}
             disabled={disabled}
-            onChange={(_event: unknown, { checked }: { checked: boolean }) =>
-              toggleOption(option.id, checked)
-            }
+            onChange={checked => toggleOption(option.id, checked)}
           />
         ))}
         {customValues.map(value => (
-          <Checkbox
+          <CheckLine
             key={`custom-${value}`}
             id={`agent-chat-custom-opt-${question.id}-${value}`}
-            labelText={value}
+            label={value}
             checked
             disabled={disabled}
-            onChange={(_event: unknown, { checked }: { checked: boolean }) => {
+            onChange={checked => {
               if (!checked) setCustomValues(prev => prev.filter(v => v !== value));
             }}
           />
@@ -630,62 +634,58 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
   };
 
   return (
-    <div className="flex justify-start">
-      <Tile
-        className={[
-          "w-full max-w-[92%]",
-          emphasised && !answered ? "border-l-4 border-l-primary-500" : null,
-        ]
-          .filter(Boolean)
-          .join(" ")}
+    <div className="ally-chat__card-row">
+      <div
+        className={
+          emphasised && !answered
+            ? "ally-chat__card ally-chat__card--emphasised"
+            : "ally-chat__card"
+        }
       >
-        <p
-          id={ids.prompt}
-          ref={promptRef}
-          tabIndex={-1}
-          className="text-sm font-medium text-typography-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
-        >
+        <p id={ids.prompt} ref={promptRef} tabIndex={-1} className="ally-chat__prompt">
           {question.prompt}
         </p>
         {/* Why this question, now — tells a clarification apart from a fresh line of enquiry,
             which is otherwise invisible to the reader. */}
         {question.rationale &&
           (compact ? (
-            <details className="mt-1 text-xs text-typography-500">
-              <summary className="cursor-pointer select-none hover:text-typography-700">
-                {strings.whyAsked}
-              </summary>
-              <p className="mt-1">{question.rationale}</p>
+            <details className="ally-chat__why">
+              <summary className="ally-chat__why-toggle">{strings.whyAsked}</summary>
+              <p>{question.rationale}</p>
             </details>
           ) : (
-            <p className="mt-1 text-xs italic text-typography-500">{question.rationale}</p>
+            <p className="ally-chat__why ally-chat__why--italic">{question.rationale}</p>
           ))}
         <div ref={bodyRef}>{renderBody()}</div>
         {!answered && !disabled && (canUseRecommendation || onHelpDecide) && (
-          <div className="mt-2 flex flex-wrap gap-2">
+          <div className="ally-chat__more">
             {canUseRecommendation && (
-              <Button kind="tertiary" size="sm" onClick={submitRecommended}>
+              <Button variant="secondary" className="ally-chat__btn" onClick={submitRecommended}>
                 {strings.useRecommendation}
               </Button>
             )}
             {onHelpDecide && (
-              <Button kind="ghost" size="sm" onClick={() => onHelpDecide(question)}>
+              <Button
+                variant="ghost"
+                className="ally-chat__btn"
+                onClick={() => onHelpDecide(question)}
+              >
                 {strings.helpDecide}
               </Button>
             )}
           </div>
         )}
         {refused && !answered && (
-          <p className="mt-2 text-sm text-support-error" role="alert">
+          <p className="ally-chat__refused" role="alert">
             {strings.notSent}
           </p>
         )}
         {disabled && !answered && (
-          <span id={ids.waiting} className="sr-only">
+          <span id={ids.waiting} className="ally-sr-only">
             {strings.waitingForReply}
           </span>
         )}
-      </Tile>
+      </div>
     </div>
   );
 };

@@ -1,7 +1,7 @@
 import React from "react";
 
-import { Button } from "@ally-ui-mono/ui-shared";
 import { type GoLiveChecklist, type GoLiveItem, useGetChatbotDocumentsQuery } from "@api";
+import { Button } from "@components/v2";
 
 import { WS } from "./copy";
 
@@ -100,8 +100,7 @@ export const ProgressStrip: React.FC<{
           return (
             <li key={id} className={`ally-ws-strip__step ally-ws-strip__step--${state}`}>
               <Button
-                kind="ghost"
-                size="sm"
+                variant="ghost"
                 aria-current={i === next ? "step" : undefined}
                 title={S.jump(label)}
                 onClick={() => onJump(id)}

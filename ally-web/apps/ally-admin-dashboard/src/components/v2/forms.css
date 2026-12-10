@@ -140,7 +140,7 @@
   margin-top: 1px;
   padding: 0;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--ally-radius-pill);
   background: var(--ally-line-strong);
   cursor: pointer;
   transition: background 0.2s var(--ally-ease);
@@ -182,7 +182,7 @@
   align-items: center;
   gap: 6px;
   padding: 3px 10px;
-  border-radius: 999px;
+  border-radius: var(--ally-radius-pill);
   font: 500 13px/1.4 var(--ally-font-ui);
   white-space: nowrap;
 }

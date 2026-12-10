@@ -331,7 +331,8 @@ describe('CheckupService asking a question', () => {
       'bot',
       expect.anything(),
       undefined,
-      { ...override, readOnly: true },
+      // Good Bots phase 5: a check-up is graded on answers, never stopped by the age check.
+      { ...override, readOnly: true, skipAgeCheck: true },
     );
     await ask(
       { id: 'run-12345678', chatbotId: 'bot' },
@@ -344,7 +345,7 @@ describe('CheckupService asking a question', () => {
       'bot',
       expect.anything(),
       undefined,
-      { readOnly: true },
+      { readOnly: true, skipAgeCheck: true },
     );
   });
 });

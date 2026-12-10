@@ -378,10 +378,6 @@
   gap: var(--ally-space-2);
   margin-top: var(--ally-space-2);
 }
-.ally-btn--primary.ally-remove__confirm {
-  min-height: 44px;
-  background: var(--ally-danger);
-}
 
 /* UX2 (§7): "16 px body text minimum on the builder". Reading text is 16px here; hints 14px;
    metadata, labels and buttons keep their sizes. Scoped, so the rest of the dashboard is untouched. */

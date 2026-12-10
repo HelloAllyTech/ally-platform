@@ -184,6 +184,9 @@ import { BotDraftService } from './service/bot-draft.service';
     HomeListsService,
     // Good Bots phase 2: the copilot's catch-up gives the success measure's number.
     SuccessMeasureService,
+    // Good Bots: the copilot module registers the template lever presets' writer and reader.
+    TemplateService,
+    TemplateAdminService,
   ],
 })
 export class BotDraftModule {}

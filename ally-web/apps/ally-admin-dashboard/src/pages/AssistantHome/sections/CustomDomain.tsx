@@ -7,8 +7,7 @@ import {
   useRemoveBotPageDomainMutation,
 } from "@api";
 import type { BotPageDomain, DomainStepResult } from "@api";
-import { Button } from "@components/button";
-import { ButtonVariant } from "@components/types";
+import { Button, Input } from "@components/v2";
 
 import { fill } from "../../Onboarding/copy";
 import { CHANNELS_COPY } from "../copy/channels";
@@ -81,7 +80,7 @@ const RecordStep: React.FC<{
             <dt>{label}</dt>
             <dd>
               <code>{value}</code>{" "}
-              <Button variant={ButtonVariant.TERTIARY} onClick={() => copy(value)}>
+              <Button variant="secondary" onClick={() => copy(value)}>
                 {copied === value ? t.copied : t.copy}
               </Button>
             </dd>
@@ -124,7 +123,7 @@ const DomainSteps: React.FC<{ botId: string; domain: BotPageDomain; canEdit: boo
           {canEdit && (
             <div className="ally-btn-row">
               <Button
-                variant={ButtonVariant.SECONDARY}
+                variant="secondary"
                 type="button"
                 disabled={checking}
                 onClick={() => {
@@ -137,7 +136,7 @@ const DomainSteps: React.FC<{ botId: string; domain: BotPageDomain; canEdit: boo
                 {checking ? t.checking : t.check}
               </Button>
               <Button
-                variant={ButtonVariant.TERTIARY}
+                variant="secondary"
                 type="button"
                 disabled={removing}
                 onClick={() => {
@@ -205,9 +204,8 @@ export const CustomDomain: React.FC<{ botId: string; canEdit: boolean }> = ({ bo
         <div className="ally-field">
           <label htmlFor={`${id}-host`}>{t.hostLabel}</label>
           <div className="ally-home__line">
-            <input
+            <Input
               id={`${id}-host`}
-              className="ally-input"
               placeholder={t.placeholder}
               value={draft}
               maxLength={253}
@@ -220,7 +218,7 @@ export const CustomDomain: React.FC<{ botId: string; canEdit: boolean }> = ({ bo
               }}
             />
             <Button
-              variant={ButtonVariant.TERTIARY}
+              variant="secondary"
               type="button"
               onClick={submit}
               disabled={!draft.trim() || adding}

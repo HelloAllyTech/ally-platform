@@ -174,7 +174,7 @@ button.ally-lists__tab:focus-visible {
 .ally-lists__tab-count {
   min-width: 20px;
   padding: 2px 6px;
-  border-radius: 999px;
+  border-radius: var(--ally-radius-pill);
   background: var(--ally-sunken);
   font: 500 12px/1.2 var(--ally-font-label);
   text-align: center;
@@ -349,7 +349,7 @@ button.ally-lists__sort {
   gap: 4px;
   margin-left: 8px;
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: var(--ally-radius-pill);
   background: var(--ally-info-bg);
   color: var(--ally-info);
   font: 500 12px/1.4 var(--ally-font-ui);
@@ -633,7 +633,7 @@ button.ally-collapsible__toggle[aria-expanded="true"] .ally-collapsible__chevron
   min-height: 36px;
   padding: 0 4px 0 14px;
   border: 1px solid var(--ally-line-strong);
-  border-radius: 999px;
+  border-radius: var(--ally-radius-pill);
   background: var(--ally-surface);
   font-size: 14px;
 }
@@ -827,7 +827,7 @@ button.ally-collapsible__toggle[aria-expanded="true"] .ally-collapsible__chevron
   align-items: center;
   gap: 4px;
   padding: 4px 4px 4px 12px;
-  border-radius: 999px;
+  border-radius: var(--ally-radius-pill);
   background: var(--ally-surface-2);
   border: 1px solid var(--ally-line);
   font-size: 14px;
@@ -838,7 +838,7 @@ button.ally-repeat__value-remove {
   width: 24px;
   height: 24px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--ally-radius-pill);
   background: transparent;
   color: var(--ally-muted, inherit);
   font-size: 16px;
@@ -870,7 +870,7 @@ button.ally-repeat__value-remove:hover {
 }
 .ally-repeat__first li {
   padding: 4px 10px;
-  border-radius: 999px;
+  border-radius: var(--ally-radius-pill);
   background: var(--ally-surface);
   border: 1px solid var(--ally-line);
   font-size: 13px;
@@ -954,7 +954,7 @@ button.ally-repeat__value-remove:hover {
 }
 .ally-setup__badge {
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: var(--ally-radius-pill);
   background: var(--ally-info-bg);
   color: var(--ally-info);
   font-size: 12px;
@@ -1189,7 +1189,7 @@ button.ally-repeat__value-remove:hover {
   align-items: center;
   min-height: 32px;
   padding: 4px 14px;
-  border-radius: 999px;
+  border-radius: var(--ally-radius-pill);
   background: var(--ally-accent-soft);
   color: var(--ally-ink);
   font-size: 0.9rem;
@@ -1221,6 +1221,6 @@ input.ally-input {
   font-size: 12px;
   color: var(--ally-warn);
   background: var(--ally-warn-bg);
-  border-radius: 999px;
+  border-radius: var(--ally-radius-pill);
   vertical-align: middle;
 }

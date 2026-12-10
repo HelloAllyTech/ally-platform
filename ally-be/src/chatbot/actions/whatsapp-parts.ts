@@ -4,7 +4,7 @@ import {
   type WhatsAppInteractive,
 } from '../../whatsapp/type/whatsapp-provider.interface';
 import type { ReplyLanguage } from '../engine/reply-language';
-import { WHATSAPP } from './action-copy';
+import { FEEDBACK_ASK, WHATSAPP } from './action-copy';
 import type { PartCard, ReplyParts, TapButton } from './action-parts.service';
 
 /**
@@ -39,6 +39,7 @@ function tapsOf(parts: ReplyParts | null | undefined): TapButton[] {
     parts?.offer?.buttons ??
     (parts?.done?.buttons.length ? parts.done.buttons : undefined) ??
     parts?.choices?.options ??
+    (parts?.rate?.length ? parts.rate : undefined) ??
     parts?.suggestions ??
     []
   );
@@ -51,8 +52,15 @@ export function whatsappReplyFor(
 ): WhatsAppReply {
   const copy = WHATSAPP[language];
   const card = parts?.offer?.card ?? parts?.entry;
-  const text = card ? `${body.trim()}\n\n${cardText(card)}` : body;
   const taps = tapsOf(parts);
+  // Good Bots phase 5: "Was this helpful?" goes above its two buttons (and the numbered fallback).
+  const rate = parts?.rate ?? [];
+  const asks = rate.length > 0 && taps.some((t) => rate.includes(t));
+  const text = card
+    ? `${body.trim()}\n\n${cardText(card)}`
+    : asks
+      ? `${body.trim()}\n\n${FEEDBACK_ASK[language].question}`
+      : body;
   if (!taps.length) return { text, interactive: null, numbered: null };
 
   const listed = taps.slice(0, L.rows);

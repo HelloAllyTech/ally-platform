@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 
 import { useGetHowItWorksQuery } from "@api";
-import { Segmented } from "@components/v2";
+import { Segmented, Select } from "@components/v2";
 import type { HowItWorks, HowLayer } from "@types";
 
 import { TONES, toneOf } from "../../Onboarding/MakeItYours";
@@ -132,26 +132,17 @@ const TimeZoneSelect: React.FC<{
   onChange(zone: string): void;
 }> = ({ value, disabled, onChange }) => (
   <div className="ally-field" data-testid="time-zone">
-    <label className="ally-field__label" htmlFor="how-time-zone">
-      {t.timeZone}
-    </label>
+    <Select
+      label={t.timeZone}
+      value={value}
+      disabled={disabled}
+      describedBy="how-time-zone-hint"
+      options={zonesWith(value).map(zone => ({ value: zone, label: zoneLabel(zone) }))}
+      onChange={onChange}
+    />
     <span className="ally-field__hint" id="how-time-zone-hint">
       {t.timeZoneHint}
     </span>
-    <select
-      id="how-time-zone"
-      className="ally-input ally-home__select"
-      value={value}
-      disabled={disabled}
-      aria-describedby="how-time-zone-hint"
-      onChange={event => onChange(event.target.value)}
-    >
-      {zonesWith(value).map(zone => (
-        <option key={zone} value={zone}>
-          {zoneLabel(zone)}
-        </option>
-      ))}
-    </select>
   </div>
 );
 

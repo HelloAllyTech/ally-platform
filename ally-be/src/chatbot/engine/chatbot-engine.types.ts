@@ -140,6 +140,13 @@ export interface ChatTurn {
    * its text.
    */
   tap?: TapTurn;
+  /**
+   * Good Bots phase 5: answer as someone already past the age check (`age-check/age-check.ts`).
+   * Set only for automated test runs (check-ups, the common-questions run, the copilot's
+   * before-and-after, a safety rule's test), which ask a question and judge its answer; Try it, a
+   * person typing, is asked like anyone else.
+   */
+  ageCheckPassed?: boolean;
 }
 
 /** A redeemed tap (BT1), or why it couldn't be. */

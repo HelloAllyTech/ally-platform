@@ -8,6 +8,8 @@ import { en } from "@constants";
 import { citationCodeFromHref, citationHref, splitCitations } from "./citations";
 import { sharedMarkdownComponents } from "../markdown/markdownComponents";
 
+import "../markdown/markdown.css";
+
 /**
  * A cited Context Library entry — a principle, a catalogue item — drawn as a small chip that opens
  * it in the Context Library. In a new tab, so following a citation never takes you out of the
@@ -21,7 +23,7 @@ export const CitationChip: React.FC<{ code: string }> = ({ code }) => (
     aria-label={en.contextLibrary.citationOpen(code)}
     title={en.contextLibrary.citationOpen(code)}
     data-testid="context-citation"
-    className="mx-0.5 inline-flex items-center rounded border border-primary-200 bg-primary-50 px-1 py-px align-baseline font-mono text-[11px] leading-4 text-primary-700 no-underline hover:bg-primary-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500"
+    className="ally-md__citation"
   >
     {code}
   </Link>

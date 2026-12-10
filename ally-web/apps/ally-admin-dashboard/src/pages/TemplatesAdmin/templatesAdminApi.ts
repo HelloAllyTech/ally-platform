@@ -89,6 +89,34 @@ export interface TemplateManifest {
   about?: TemplateAboutDraft;
   /** Up to 3 starter documents a good bot gets as its own. */
   documents?: TemplateDocument[];
+  /** Good Bots: lever presets, by lever key, each in that lever's value shape. */
+  levers?: Record<string, unknown>;
+}
+
+/** A lever's value shape, as the lever catalogue describes it. */
+export type LeverValueShape =
+  | { kind: "boolean" }
+  | { kind: "choice"; values: string[] }
+  | { kind: "number"; min: number; max: number; unit: string }
+  | { kind: "text"; maxChars: number }
+  | { kind: "list"; item: "text" | "record"; maxItems: number; maxCharsEach?: number }
+  | { kind: "parts"; parts: Record<string, LeverValueShape> }
+  | { kind: "collection"; of: string; maxItems?: number };
+
+/** Good Bots: one lever a template may preset. */
+export interface TemplateLeverMeta {
+  key: string;
+  label: string;
+  group: string;
+  changes: string;
+  value: LeverValueShape;
+  /** Live: applied when a bot is set up. Planned: kept, applied once built. */
+  status: "live" | "planned";
+  phase: number | "later" | null;
+  /** On a bot that exists, offered rather than written. */
+  asks_first: boolean;
+  /** The template may make its value a floor organisations can't go below. */
+  floor: boolean;
 }
 
 export interface TemplateIssue {
@@ -183,6 +211,8 @@ export interface TemplatesMeta {
   key_pattern: string;
   /** Good Bots phase 4: the recipe registry; `waits_for` set means not built yet. */
   recipes?: { id: string; name: string; behaviour: string; waits_for: string | null }[];
+  /** Good Bots: the levers a template may preset. */
+  levers?: TemplateLeverMeta[];
 }
 
 /** Good Bots phase 4: what pushing the live version's safety fix does to each bot set up from it. */

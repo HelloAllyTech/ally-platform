@@ -19,6 +19,12 @@ const classOf = (name: string): string => {
   const field = CONFIG_FIELDS.find((f) => f.name === name)!;
   if (field.readOnly) return 'Read-only here';
   if (field.reachesNoOne) return 'Live when saved: reaches no one';
+  if (field.emergency) {
+    return 'Live when saved: an emergency switch (less safe needs a confirm)';
+  }
+  if (field.liveSafety) {
+    return 'Live when saved: a safety check (less strict needs a confirm)';
+  }
   if (isStagedField(field) || isOutsideStaged(field)) {
     return needsConfirm(field, true)
       ? 'Confirm, then waits for Apply'

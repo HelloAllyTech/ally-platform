@@ -6,12 +6,10 @@ import {
   useResyncBookSourceMutation,
 } from "@api";
 import type { BookSource } from "@api";
-import { Button } from "@components/button";
-import { ButtonVariant } from "@components/types";
+import { Button, HelpTip } from "@components/v2";
 
 import { sourceKind, sourceName, sourceState, stepsOf } from "./bookState";
 import { BOOK, fill, plural } from "./copy";
-import { HelpTip } from "./HelpTip";
 import { errorMessage } from "./hooks";
 import { when } from "../../pages/AssistantHome/dates";
 import { InlineConfirm, ListRow, ListRows } from "../../pages/AssistantHome/ui/List";
@@ -104,8 +102,7 @@ const SourceRow: React.FC<{ botId: string; source: BookSource; canEdit: boolean 
           <>
             {state === "failed" && source.actions.resync && (
               <Button
-                variant={ButtonVariant.PRIMARY}
-                size="sm"
+                variant="primary"
                 type="button"
                 disabled={resyncing.isLoading}
                 aria-label={fill(BOOK.sources.retryLabel, { name })}
@@ -117,8 +114,7 @@ const SourceRow: React.FC<{ botId: string; source: BookSource; canEdit: boolean 
             {source.actions.resync && state !== "failed" && (
               <span className="ally-kb__with-help">
                 <Button
-                  variant={ButtonVariant.TERTIARY}
-                  size="sm"
+                  variant="secondary"
                   type="button"
                   disabled={resyncing.isLoading || state === "reading"}
                   aria-label={fill(BOOK.sources.resyncLabel, { name })}
@@ -126,27 +122,25 @@ const SourceRow: React.FC<{ botId: string; source: BookSource; canEdit: boolean 
                 >
                   {BOOK.sources.resync}
                 </Button>
-                <HelpTip label={BOOK.sources.resyncHelp} name={BOOK.sources.resync} />
+                <HelpTip label={BOOK.sources.resyncHelp} />
               </span>
             )}
             {source.actions.archive && (
               <span className="ally-kb__with-help">
                 <Button
-                  variant={ButtonVariant.TEXT}
-                  size="sm"
+                  variant="ghost"
                   type="button"
                   aria-label={fill(BOOK.sources.archiveLabel, { name })}
                   onClick={() => setConfirm("archive")}
                 >
                   {BOOK.sources.archive}
                 </Button>
-                <HelpTip label={BOOK.sources.archiveHelp} name={BOOK.sources.archive} />
+                <HelpTip label={BOOK.sources.archiveHelp} />
               </span>
             )}
             {source.actions.remove && (
               <Button
-                variant={ButtonVariant.TEXT}
-                size="sm"
+                variant="ghost"
                 type="button"
                 aria-label={fill(BOOK.sources.removeLabel, { name })}
                 onClick={() => setConfirm("remove")}

@@ -36,6 +36,10 @@ import { ChatbotCheckupCase } from '../entity/chatbot-checkup.entity';
 import { ChatbotTemplateInstall } from '../entity/chatbot-template-install.entity';
 import { checkBlocker } from './template-check';
 import { TemplateFromBot, templateFromBot } from './template-from-bot';
+import {
+  templateLeverMeta,
+  type TemplateLeverReader,
+} from '../../chatbot/templates/template-levers';
 
 /** Every key a manifest may carry; anything else a client sends is dropped on save. */
 const MANIFEST_KEYS = [
@@ -62,6 +66,8 @@ const MANIFEST_KEYS = [
   'documents',
   // Good Bots phase 4: the recipes it is built from.
   'recipes',
+  // Good Bots: its lever presets (`template-levers.ts`).
+  'levers',
 ] as const;
 
 /** A manifest is a few KB; this only stops someone saving a book. */
@@ -168,6 +174,17 @@ export class TemplateAdminService {
     @InjectDataSource() private readonly dataSource: DataSource,
     private readonly registry: TemplateRegistryService,
   ) {}
+
+  /**
+   * Good Bots: reads a bot's lever values through the config registry, for "save a bot as a
+   * template". Registered by the copilot module, which owns the registry; without it a template
+   * made from a bot has no lever presets.
+   */
+  private leverReader?: TemplateLeverReader;
+
+  registerLeverReader(reader: TemplateLeverReader): void {
+    this.leverReader = reader;
+  }
 
   // ---- reading ---------------------------------------------------------------------------------
 
@@ -320,6 +337,8 @@ export class TemplateAdminService {
         behaviour: r.behaviour,
         waits_for: r.waitsFor,
       })),
+      // Good Bots: the levers a template may preset, for the editor's Levers tab.
+      levers: templateLeverMeta(),
     };
   }
 
@@ -475,8 +494,17 @@ export class TemplateAdminService {
     const source = install
       ? ((await this.registry.byId(install.templateId))?.template ?? null)
       : null;
+    const levers = this.leverReader
+      ? await this.leverReader(chatbotId).catch((error: Error) => {
+          this.logger.warn(
+            `Template from ${chatbotId}: its levers were not read: ${error.message}`,
+          );
+          return undefined;
+        })
+      : undefined;
     return templateFromBot(key, name, {
       name: config?.name || chatbot.name,
+      ...(levers ? { levers } : {}),
       purpose: config?.purpose ?? null,
       audience: config?.audience ?? '',
       instructions: config?.instructions ?? '',

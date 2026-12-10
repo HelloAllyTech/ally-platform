@@ -1,8 +1,7 @@
 import React, { useState } from "react";
 
 import { useAcceptResponderAgreementMutation, useGetResponderAgreementQuery } from "@api";
-import { Button } from "@components/button";
-import { ButtonVariant } from "@components/types";
+import { Button } from "@components/v2";
 
 import { fill } from "../copy";
 import { PEOPLE } from "../copy/people";
@@ -50,11 +49,11 @@ export const ResponderAgreementPanel: React.FC<{
       <p className="ally-small">{fill(t.version, { version: data.currentVersion })}</p>
       <ListError error={error} />
       <div className="ally-btn-row">
-        <Button type="button" disabled={saving} onClick={() => void agree()}>
+        <Button variant="primary" type="button" disabled={saving} onClick={() => void agree()}>
           {saving ? t.accepting : t.accept}
         </Button>
         {onClose && (
-          <Button variant={ButtonVariant.TEXT} type="button" onClick={onClose}>
+          <Button variant="ghost" type="button" onClick={onClose}>
             {t.close}
           </Button>
         )}

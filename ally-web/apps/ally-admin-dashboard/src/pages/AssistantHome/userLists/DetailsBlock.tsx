@@ -7,10 +7,7 @@ import {
   useUpdateListFieldMutation,
   useUpdateUserListMutation,
 } from "@api";
-import { Button } from "@components/button";
-import { Input } from "@components/input";
-import { ButtonVariant } from "@components/types";
-import { Select, Switch } from "@components/v2";
+import { Button, Input, Select, Switch } from "@components/v2";
 import type { ListField, ListFieldType, UserList } from "@types";
 
 import { HOME, fill } from "../copy";
@@ -125,7 +122,7 @@ export const DetailsBlock: React.FC<{
               {canEdit && (
                 <div className="ally-details__actions">
                   <Button
-                    variant={ButtonVariant.ICON}
+                    variant="bare"
                     type="button"
                     className="ally-icon-btn"
                     aria-label={fill(t().details.up, { detail: field.label })}
@@ -135,7 +132,7 @@ export const DetailsBlock: React.FC<{
                     ↑
                   </Button>
                   <Button
-                    variant={ButtonVariant.ICON}
+                    variant="bare"
                     type="button"
                     className="ally-icon-btn"
                     aria-label={fill(t().details.down, { detail: field.label })}
@@ -145,7 +142,7 @@ export const DetailsBlock: React.FC<{
                     ↓
                   </Button>
                   <Button
-                    variant={ButtonVariant.TEXT}
+                    variant="ghost"
                     type="button"
                     aria-label={fill(t().details.edit, { detail: field.label })}
                     onClick={() => setEditing(field.key)}
@@ -176,7 +173,7 @@ export const DetailsBlock: React.FC<{
       )}
       {canEdit && editing === null && (
         <div>
-          <Button variant={ButtonVariant.TERTIARY} type="button" onClick={() => setEditing("")}>
+          <Button variant="secondary" type="button" onClick={() => setEditing("")}>
             <span aria-hidden="true">+ </span>
             {t().details.add}
           </Button>
@@ -309,7 +306,6 @@ const DetailEditor: React.FC<{
         <Input
           ref={name}
           id={`detail-name-${field?.key ?? "new"}`}
-          className="ally-input"
           value={draft.label}
           maxLength={60}
           onChange={e => set({ label: e.target.value })}
@@ -346,7 +342,7 @@ const DetailEditor: React.FC<{
               <span key={value} className="ally-choice">
                 {human(value)}
                 <Button
-                  variant={ButtonVariant.TEXT}
+                  variant="ghost"
                   type="button"
                   aria-label={fill(d.removeChoice, { value: human(value) })}
                   onClick={() => set({ values: draft.values.filter(v => v !== value) })}
@@ -358,7 +354,6 @@ const DetailEditor: React.FC<{
           </div>
           <div className="ally-details__add-choice">
             <Input
-              className="ally-input"
               aria-label={d.addChoice}
               placeholder={d.addChoice}
               value={choice}
@@ -373,7 +368,7 @@ const DetailEditor: React.FC<{
               }}
             />
             <Button
-              variant={ButtonVariant.TERTIARY}
+              variant="secondary"
               type="button"
               onClick={() => {
                 const v = choice.trim();
@@ -437,23 +432,14 @@ const DetailEditor: React.FC<{
         </p>
       )}
       <div className="ally-btn-row">
-        <Button
-          variant={ButtonVariant.PRIMARY}
-          type="submit"
-          disabled={busy || !draft.label.trim()}
-        >
+        <Button variant="primary" type="submit" disabled={busy || !draft.label.trim()}>
           {busy ? t().form.saving : d.save}
         </Button>
-        <Button variant={ButtonVariant.TERTIARY} type="button" onClick={onDone}>
+        <Button variant="secondary" type="button" onClick={onDone}>
           {d.cancel}
         </Button>
         {field && (
-          <Button
-            variant={ButtonVariant.DESTRUCTIVE}
-            type="button"
-            onClick={() => void remove()}
-            disabled={busy}
-          >
+          <Button variant="danger" type="button" onClick={() => void remove()} disabled={busy}>
             {fill(d.remove, { detail: lower(field.label) })}
           </Button>
         )}

@@ -1,3 +1,4 @@
+import { riskLadderRefusal } from '../risk-ladder/risk-ladder';
 import { careTeamSettingsRefusal } from '../care-team/care-team';
 import {
   normaliseSessionSettings,
@@ -28,6 +29,7 @@ import type {
   ChatbotSettingsView,
 } from '../type/chatbot.type';
 import { packFor } from '../../bot-draft/safety-pack/safety-packs';
+import { ageCheckConflict } from '../age-check/age-check';
 import {
   loosensSafetySetting,
   validateSafetySettings,
@@ -172,6 +174,16 @@ export class ChatbotSettingsService {
       overrides as Parameters<typeof careTeamSettingsRefusal>[1],
     );
     if (careTeam) throw new BadRequestException(careTeam);
+    // Good Bots phase 5: the risk ladder is checked, and never saved below its pack's floor. Only a
+    // value that changed is refused, so a screen that sends every stored key back still saves. The
+    // floor is also enforced where it is read (`stepFor`).
+    if (
+      overrides?.riskLadder !== undefined &&
+      !same(overrides.riskLadder, chatbot.settings?.riskLadder)
+    ) {
+      const refusal = riskLadderRefusal(pack, overrides.riskLadder);
+      if (refusal) throw new BadRequestException(refusal);
+    }
     // What the agent may do (chunk 3b): only the values the gateway knows.
     const abilities = overrides?.abilities;
     if (
@@ -286,6 +298,10 @@ export class ChatbotSettingsService {
               'successMeasure',
               // Good Bots phase 5: set in the workspace form or by the copilot.
               'replyStyle',
+              'runMode',
+              'riskLadder',
+              'ageCheck',
+              'feedback',
             ] as const
           )
             .filter((k) => rest[k] === undefined && chatbot.settings?.[k])
@@ -294,16 +310,20 @@ export class ChatbotSettingsService {
       : {};
     // MD1: `careTeam` is written only by the care-team routes; a settings save keeps what's stored.
     // SS1 S7: so is `sessionConsent`, written only by the owner's confirm at go-live.
+    // Good Bots phase 5: so is `runModeForced`, set and lifted only by Ally's staff route.
     const {
       careTeam: _sent,
       sessionConsent: _consent,
+      runModeForced: _forced,
       ...sent
     } = rest as typeof rest & {
       careTeam?: unknown;
       sessionConsent?: unknown;
+      runModeForced?: unknown;
     };
     void _sent;
     void _consent;
+    void _forced;
     const settings = cleanOverride({
       ...kept,
       ...sent,
@@ -314,7 +334,23 @@ export class ChatbotSettingsService {
       ...(chatbot.settings?.sessionConsent
         ? { sessionConsent: chatbot.settings.sessionConsent }
         : {}),
+      ...(chatbot.settings?.runModeForced
+        ? { runModeForced: chatbot.settings.runModeForced }
+        : {}),
     });
+    // Good Bots phase 5: an age check that contradicts who the bot serves is refused, whichever of
+    // the two this save changes.
+    const ageConflict = ageCheckConflict(
+      settings.ageCheck,
+      settings.audienceAge,
+    );
+    if (ageConflict) {
+      throw new BadRequestException({
+        errorCode: 'age_check_conflict',
+        message: ageConflict,
+        details: { field: 'ageCheck' },
+      });
+    }
     await this.chatbotRepository.update(
       { id: chatbot.id },
       { settings, updatedBy: userId },
@@ -437,6 +473,13 @@ export class ChatbotSettingsService {
     if (patch && Object.prototype.hasOwnProperty.call(patch, 'abilities')) {
       throw new BadRequestException(
         "abilities is set per good bot, in that good bot's settings",
+      );
+    }
+    // Good Bots phase 5: so is the age check. Only a bot's owner turns one on, never a platform
+    // default (the engine reads the bot's own stored value only).
+    if (patch && Object.prototype.hasOwnProperty.call(patch, 'ageCheck')) {
+      throw new BadRequestException(
+        "The age check is set per good bot, in that good bot's settings",
       );
     }
     const userId = Number(ExecutionManager.getUserId() ?? 0);

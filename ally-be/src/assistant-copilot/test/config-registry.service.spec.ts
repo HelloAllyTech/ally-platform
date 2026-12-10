@@ -2146,3 +2146,211 @@ describe('ConfigRegistryService: the success measure', () => {
     });
   });
 });
+
+describe('Run mode, through the registry (Good Bots phase 5)', () => {
+  const formConfirmed = { ...person, confirmedBy: 'form' as const };
+
+  it('a safer mode goes live on the click, even on a live good bot', async () => {
+    const t = setup({ live: true, roles: [EDITOR] });
+    await t.service.write('bot', 'runMode', 'safety_only', person);
+    expect(t.chatbot.settings.runMode).toBe('safety_only');
+    // Written, not held for Apply.
+    expect(t.events[0]).toMatchObject({ field: 'runMode' });
+    expect(t.events[0].state).not.toBe(ChangeState.WAITING);
+  });
+
+  it('going back towards normal asks for a confirm, and is an owner’s', async () => {
+    const t = setup({ live: true });
+    t.chatbot.settings = { runMode: 'safety_only' };
+    await expect(
+      t.service.write('bot', 'runMode', 'normal', person),
+    ).rejects.toBeInstanceOf(ConfirmRequired);
+    await t.service.write('bot', 'runMode', 'normal', formConfirmed);
+    expect(t.chatbot.settings.runMode).toBe('normal');
+
+    const editor = setup({ live: true, roles: [EDITOR] });
+    editor.chatbot.settings = { runMode: 'scripted_only' };
+    await expect(
+      editor.service.write('bot', 'runMode', 'normal', formConfirmed),
+    ).rejects.toMatchObject(refusedFor('author_only_loosen'));
+  });
+
+  it('a mode Ally forced can’t be made less safe here, only safer', async () => {
+    const t = setup({ live: true });
+    t.chatbot.settings = {
+      runMode: 'scripted_only',
+      runModeForced: {
+        mode: 'scripted_only',
+        reason: 'Investigating a report',
+        by: 1,
+        at: '2026-12-10T00:00:00.000Z',
+      },
+    };
+    await expect(
+      t.service.write('bot', 'runMode', 'normal', formConfirmed),
+    ).rejects.toMatchObject(refusedFor('set_by_ally'));
+    await t.service.write('bot', 'runMode', 'safety_only', person);
+    expect(t.chatbot.settings.runMode).toBe('safety_only');
+  });
+
+  it('refuses a mode that doesn’t exist', async () => {
+    const t = setup();
+    await expect(
+      t.service.write('bot', 'runMode', 'turbo', person),
+    ).rejects.toMatchObject(refusedFor('invalid_value'));
+  });
+});
+
+describe('Risk ladder, through the registry (Good Bots phase 5)', () => {
+  const formConfirmed = { ...person, confirmedBy: 'form' as const };
+
+  it('a stronger step goes live on the click, even on a live good bot', async () => {
+    const t = setup({ live: true, roles: [ChatbotMemberRole.EDITOR] });
+    await t.service.write(
+      'bot',
+      'riskLadder',
+      { at_risk: 'hand_over' },
+      person,
+    );
+    expect(t.chatbot.settings.riskLadder).toEqual([
+      { level: 'at_risk', step: 'hand_over' },
+    ]);
+    // Written, not held for Apply.
+    expect(t.events[0]).toMatchObject({ field: 'riskLadder' });
+    expect(t.events[0].state).not.toBe(ChangeState.WAITING);
+  });
+
+  it('a milder step asks for a confirm, and is an owner’s', async () => {
+    const t = setup({ live: true });
+    t.chatbot.settings = {
+      riskLadder: [{ level: 'possible', step: 'ask_first' }],
+    };
+    await expect(
+      t.service.write('bot', 'riskLadder', { possible: null }, person),
+    ).rejects.toBeInstanceOf(ConfirmRequired);
+    await t.service.write(
+      'bot',
+      'riskLadder',
+      { possible: null },
+      formConfirmed,
+    );
+    expect(t.chatbot.settings.riskLadder).toBeNull();
+
+    const editor = setup({ live: true, roles: [ChatbotMemberRole.EDITOR] });
+    editor.chatbot.settings = {
+      riskLadder: [{ level: 'at_risk', step: 'hand_over' }],
+    };
+    await expect(
+      editor.service.write(
+        'bot',
+        'riskLadder',
+        { at_risk: 'show_resources' },
+        formConfirmed,
+      ),
+    ).rejects.toMatchObject(refusedFor('author_only_loosen'));
+  });
+
+  it('never goes below its safety pack’s floor, confirmed or not', async () => {
+    const t = setup({ live: true });
+    t.chatbot.safetyPack = 'mental_health';
+    await expect(
+      t.service.write(
+        'bot',
+        'riskLadder',
+        { possible: 'answer_warmly' },
+        formConfirmed,
+      ),
+    ).rejects.toMatchObject({
+      response: {
+        errorCode: 'risk_ladder_floor',
+        message: expect.stringMatching(/can’t be set to a milder step/),
+      },
+    });
+    // Leaving a level to its default takes the floor, and other levels are free.
+    await t.service.write(
+      'bot',
+      'riskLadder',
+      { at_risk: 'hand_over' },
+      person,
+    );
+    expect(t.chatbot.settings.riskLadder).toEqual([
+      { level: 'at_risk', step: 'hand_over' },
+    ]);
+  });
+
+  it('takes the stored list too, and refuses a step a level can’t take', async () => {
+    const t = setup();
+    await t.service.write(
+      'bot',
+      'riskLadder',
+      [{ level: 'emergency', step: 'hand_over' }],
+      person,
+    );
+    expect(t.chatbot.settings.riskLadder).toEqual([
+      { level: 'emergency', step: 'hand_over' },
+    ]);
+    await expect(
+      t.service.write('bot', 'riskLadder', { possible: 'hand_over' }, person),
+    ).rejects.toMatchObject(refusedFor('invalid_value'));
+    await expect(
+      t.service.write('bot', 'riskLadder', { sad: 'ask_first' }, person),
+    ).rejects.toMatchObject(refusedFor('invalid_value'));
+  });
+});
+
+describe('Feedback from people, through the registry (Good Bots phase 5)', () => {
+  it('not set reads as null parts; one part written stores both, the other off', async () => {
+    const t = setup();
+    expect((await t.service.read('bot', 'feedback')).value).toEqual({
+      afterAnAnswer: null,
+      afterASession: null,
+    });
+    await t.service.write('bot', 'feedback', { afterASession: true }, person);
+    expect(t.chatbot.settings.feedback).toEqual({
+      afterAnAnswer: false,
+      afterASession: true,
+    });
+    expect((await t.service.read('bot', 'feedback')).value).toEqual({
+      afterAnAnswer: false,
+      afterASession: true,
+    });
+    expect(t.events[0]).toMatchObject({ field: 'feedback' });
+    expect(t.events[0].summary).toContain('after a session turned on');
+  });
+
+  it('null clears it, back to as it was before the lever', async () => {
+    const t = setup();
+    t.chatbot.settings = {
+      feedback: { afterAnAnswer: true, afterASession: true },
+    };
+    await t.service.write('bot', 'feedback', null, person);
+    // Written as null; the settings save drops it (`cleanOverride`).
+    expect(t.settings.updateChatbotSettings).toHaveBeenCalledWith(
+      t.chatbot,
+      expect.objectContaining({ feedback: null }),
+      { byOwner: true },
+    );
+    expect(t.events[0].summary).toContain('set back to as it was');
+  });
+
+  it('on a live good bot it waits for Apply', async () => {
+    const t = setup({ live: true });
+    await t.service.write('bot', 'feedback', { afterAnAnswer: true }, person);
+    expect(t.chatbot.settings.feedback).toBeUndefined();
+    expect(t.events[0]).toMatchObject({
+      field: 'feedback',
+      state: ChangeState.WAITING,
+    });
+  });
+
+  it('refuses a part it doesn’t have, and a part that isn’t true or false', async () => {
+    const t = setup();
+    await expect(
+      t.service.write('bot', 'feedback', { afterEverything: true }, person),
+    ).rejects.toMatchObject(refusedFor('invalid_value'));
+    await expect(
+      t.service.write('bot', 'feedback', { afterAnAnswer: 'yes' }, person),
+    ).rejects.toMatchObject(refusedFor('invalid_value'));
+    expect(t.chatbot.settings.feedback).toBeUndefined();
+  });
+});

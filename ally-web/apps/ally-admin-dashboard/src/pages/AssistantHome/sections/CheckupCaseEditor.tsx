@@ -1,7 +1,6 @@
 import React, { useId, useState } from "react";
 
-import { Button } from "@components/button";
-import { ButtonVariant } from "@components/types";
+import { Button, Input, Select } from "@components/v2";
 
 import { HOME, fill } from "../copy";
 
@@ -58,9 +57,8 @@ const ChipsInput: React.FC<{
       )}
       {!disabled && (
         <div className="ally-add-row">
-          <input
+          <Input
             id={id}
-            className="ally-input"
             value={draft}
             maxLength={300}
             aria-describedby={hint ? `${id}-hint` : undefined}
@@ -72,13 +70,7 @@ const ChipsInput: React.FC<{
               }
             }}
           />
-          <Button
-            variant={ButtonVariant.TERTIARY}
-            size="sm"
-            type="button"
-            onClick={add}
-            disabled={!draft.trim()}
-          >
+          <Button variant="secondary" type="button" onClick={add} disabled={!draft.trim()}>
             {t.editor.addChip}
           </Button>
         </div>
@@ -148,9 +140,8 @@ export const CheckupCaseEditor: React.FC<{
       {safety && <p className="ally-note">{t.lockedAdd}</p>}
       <div className="ally-field">
         <label htmlFor={`${id}-q`}>{t.editor.question}</label>
-        <input
+        <Input
           id={`${id}-q`}
-          className="ally-input"
           value={value.question}
           maxLength={500}
           disabled={safety}
@@ -165,7 +156,7 @@ export const CheckupCaseEditor: React.FC<{
               key={outcome}
               className={`ally-home__radio${value.outcome === outcome ? " is-on" : ""}`}
             >
-              <input
+              <Input
                 type="radio"
                 name={`${id}-outcome`}
                 value={outcome}
@@ -192,7 +183,7 @@ export const CheckupCaseEditor: React.FC<{
       />
       <div className="ally-checkup__editor-row">
         <label className="ally-home__check">
-          <input
+          <Input
             type="checkbox"
             checked={value.mustPass}
             disabled={safety}
@@ -206,18 +197,18 @@ export const CheckupCaseEditor: React.FC<{
         </span>
       </div>
       <div className="ally-field">
-        <label htmlFor={`${id}-lang`}>{t.editor.language}</label>
-        <select
-          id={`${id}-lang`}
-          className="ally-input ally-input--compact"
+        <Select
+          label={t.editor.language}
+          compact
           value={value.language}
           disabled={safety}
-          onChange={event => set({ language: event.target.value })}
-        >
-          <option value="">{t.editor.languageAny}</option>
-          <option value="en">{HOME.personality.languageOptions.en}</option>
-          <option value="hi">{HOME.personality.languageOptions.hi}</option>
-        </select>
+          options={[
+            { value: "", label: t.editor.languageAny },
+            { value: "en", label: HOME.personality.languageOptions.en },
+            { value: "hi", label: HOME.personality.languageOptions.hi },
+          ]}
+          onChange={language => set({ language })}
+        />
       </div>
       {error && (
         <p className="ally-error" role="alert">
@@ -225,10 +216,10 @@ export const CheckupCaseEditor: React.FC<{
         </p>
       )}
       <div className="ally-btn-row">
-        <Button variant={ButtonVariant.PRIMARY} type="submit" disabled={!ready || busy}>
+        <Button variant="primary" type="submit" disabled={!ready || busy}>
           {t.editor.save}
         </Button>
-        <Button variant={ButtonVariant.TEXT} type="button" onClick={onCancel}>
+        <Button variant="ghost" type="button" onClick={onCancel}>
           {t.editor.cancel}
         </Button>
       </div>

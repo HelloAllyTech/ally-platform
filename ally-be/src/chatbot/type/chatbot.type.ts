@@ -191,6 +191,26 @@ export type ChatbotSettingsOverride = Partial<
   successMeasure?: import('../../bot-draft/scorecard/success-measure').SuccessMeasure;
   /** Good Bots phase 5: how its replies read. Unset parts leave replies as they are. */
   replyStyle?: import('../reply-style/reply-style').ReplyStyle | null;
+  /** Good Bots phase 5: normal, scripted only or safety only (`run-mode/run-mode.ts`). */
+  runMode?: import('../run-mode/run-mode').RunMode;
+  /** Good Bots phase 5: a mode Ally forced; staff only, kept by every settings save. */
+  runModeForced?: import('../run-mode/run-mode').RunModeForced | null;
+  /**
+   * Good Bots phase 5: what each level of risk does, up to four rungs (`risk-ladder/risk-ladder.ts`).
+   * A level not listed keeps today's step; a pack floor raises it. Kept by every settings save.
+   */
+  riskLadder?: import('../risk-ladder/risk-ladder').RiskRung[] | null;
+  /**
+   * Good Bots phase 5: ask a person's age at the start of their first conversation and turn away
+   * anyone younger than `minimumAge` (13 to 21), with a referral (`age-check/age-check.ts`). Off when
+   * unset. Per bot only: no pack, template default or platform setting switches it on.
+   */
+  ageCheck?: import('../age-check/age-check').AgeCheck | null;
+  /**
+   * Good Bots phase 5: "Was this helpful?" after an answer and after a session, on every channel.
+   * Unset: the chat page asks after answers and WhatsApp never asks (`feedback/feedback-asks.ts`).
+   */
+  feedback?: import('../feedback/feedback-asks').FeedbackSetting | null;
 };
 
 export interface ChatbotSettingsView {

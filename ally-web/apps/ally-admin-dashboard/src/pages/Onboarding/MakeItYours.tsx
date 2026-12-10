@@ -3,10 +3,12 @@ import React, { useState } from "react";
 import {
   ColourPicker,
   ImageSlot,
+  Input,
   PhonePreview,
   PrimaryButton,
   Question,
   Segmented,
+  Textarea,
   Toast,
   useEnterToSubmit,
 } from "@components/v2";
@@ -156,9 +158,8 @@ export const MakeItYoursScreen: React.FC<{
         <Question title={COPY.make.title} subtitle={COPY.make.subtitle} />
         <div className="ally-field">
           <label htmlFor="make-name">{COPY.make.name}</label>
-          <input
+          <Input
             id="make-name"
-            className="ally-input"
             value={name}
             maxLength={60}
             onChange={event => setName(event.target.value)}
@@ -184,9 +185,8 @@ export const MakeItYoursScreen: React.FC<{
         </div>
         <div className="ally-field">
           <label htmlFor="make-opening">{COPY.make.opening}</label>
-          <textarea
+          <Textarea
             id="make-opening"
-            className="ally-input"
             value={opening}
             maxLength={600}
             onChange={event => setOpening(event.target.value)}
