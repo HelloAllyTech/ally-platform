@@ -1,6 +1,6 @@
 /**
- * UX3 Part 2, screen 1. The tiles are every template this account has, except for-profit ones
- * (`startList.ts`). These four groups are only the order they come in, the icon each gets, and the
+ * UX3 Part 2, screen 1. The tiles are every template this account has, except the care-team
+ * assistant (`startList.ts`). These four groups are only the order they come in, the icon each gets, and the
  * group name saved with the choice (so onboarding numbers still read the same). Ids are ally-be's
  * template ids (`chatbot/templates/templates.ts`).
  */
@@ -21,7 +21,6 @@ export const GROUPS = [
     id: "support",
     templates: [
       "helpline",
-      "practice",
       "mh_directory",
       "support_groups",
       "carers",
@@ -32,13 +31,13 @@ export const GROUPS = [
   { id: "services", templates: ["services", "workshops"] },
   { id: "supporters", templates: ["supporters", "partners"] },
   // WP1: Team wellbeing pulse, check-ins for the organisation's own staff.
-  { id: "team", templates: ["training", "handbook", "wellbeing_pulse"] },
+  { id: "team", templates: ["training", "wellbeing_pulse"] },
 ] as const;
 
 /**
  * SS1 S12: while guided sessions are on, the catalogue puts the single-session templates in its
  * `sessions` group. They then get their own icon and are saved as "sessions", and support goes
- * back to its six. Off, they stay in support, exactly as before.
+ * back to its five. Off, they stay in support, exactly as before.
  */
 export const SESSIONS_GROUP = {
   id: "sessions",

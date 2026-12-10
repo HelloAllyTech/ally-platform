@@ -26,7 +26,7 @@ describe('migration timestamps', () => {
    * Only ever lower this. Raising it to make a failure go away grandfathers the
    * very collision this test exists to catch.
    */
-  const LEGACY_COLLISION_WATERMARK = 1995000000000;
+  const LEGACY_COLLISION_WATERMARK = 1962000000000;
   /*
    * Raised once, on 2026-09-09, for `1962000000000`:
    * `CharacterVoicesPerLanguage` and `CreateRoadmapVoteGrants`.
@@ -44,10 +44,10 @@ describe('migration timestamps', () => {
    * identity — and "merged" has to be read as "shipped by the last release", not
    * "in my local history".
    *
-   * Raised again, on 2026-12-10, for `1995000000000`: `AddProductHubComposerAgent`
-   * and `CreateRoleplayScoreJudgments` (#534). Same shape as above: production's
-   * `migrations` table already held BOTH names when the guard failed the next
-   * release, so neither can be renumbered.
+   * Raised on 2026-12-10 for `1995000000000` (`AddProductHubComposerAgent` and
+   * `CreateRoleplayScoreJudgments`, #534), then lowered back the same day: #554 moved
+   * `CreateRoleplayScoreJudgments` to `1995040000000` (production had never run it), so no
+   * collision is left above `1962000000000`.
    *
    * Still only ever lower this. A NEW collision above the mark is still catchable,
    * because catching it before a release is the only moment renumbering is safe.
