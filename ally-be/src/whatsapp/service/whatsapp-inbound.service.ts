@@ -7,6 +7,7 @@ import type { SendableMedia } from '../../chatbot/media/media-library.service';
 import { MEDIA_NOT_SENT } from '../../chatbot/media/media-copy';
 import { usageContext } from 'src/billing/context/usage-context';
 import { SessionCheckInService } from '../outbound/uses/session-check-in.service';
+import { FollowUpsService } from '../outbound/uses/follow-ups.service';
 import { ConsentLedgerService } from '../outbound/contacts/consent-ledger.service';
 import {
   OUTBOUND_PAYLOAD_PREFIX,
@@ -270,6 +271,8 @@ export class WhatsAppInboundService {
     @Optional() private readonly sessionCheckIns?: SessionCheckInService,
     // Good Bots phase 1: STOP part-way through a session offers START to carry on.
     @Optional() private readonly sessions?: SessionService,
+    // Good Bots phase 5: the Follow-ups lever's check-ins, queued when a session ends.
+    @Optional() private readonly followUps?: FollowUpsService,
   ) {}
 
   async handle(inbound: InboundWhatsAppMessage): Promise<void> {
@@ -886,6 +889,16 @@ export class WhatsAppInboundService {
           contactId: sharedContactId,
           conversationId: conversation.id,
           ...decision.sessionCheckIn,
+        });
+      }
+      // Good Bots phase 5: a session ended; queue the bot's follow-ups (each checked again when due).
+      if (sharedContactId && inboundId) {
+        await this.followUps?.afterReply({
+          chatbot,
+          contactId: sharedContactId,
+          endedBy: inboundId,
+          decision,
+          language,
         });
       }
       // WA-A §2: a source document the run chose to send (`send_source_file`), after the reply.

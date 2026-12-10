@@ -171,7 +171,8 @@ export const RECIPES: readonly Recipe[] = [
     checkups: ['answer'],
     conflicts: [],
     firstUsedBy: 'Wellbeing skills coach',
-    waitsFor: 'Phase 5: follow-up timing, quiet hours and plan saving',
+    // Good Bots phase 5 built follow-ups (timing, quiet hours, night mode); plan saving waits.
+    waitsFor: 'Phase 5: plan saving',
     fits: () => false,
   },
   {

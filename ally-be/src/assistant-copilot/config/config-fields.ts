@@ -4,6 +4,10 @@ import {
 } from '../../chatbot/enum/chatbot.enum';
 import { BOT_DRAFT_TONES } from '../../bot-draft/enum/bot-draft.enum';
 import { STAGED_FIELDS } from '../../bot-draft/working-copy/staged-fields';
+import {
+  addsATemplate,
+  FOLLOW_UPS_COST_NOTE,
+} from '../../chatbot/follow-ups/follow-ups';
 import { BuilderFeatures, builderFeatures } from './capability-guide';
 
 /**
@@ -407,6 +411,13 @@ export const CONFIG_FIELDS: ConfigFieldDef[] = [
   setting('feedback', 'Feedback from people', 'settings', {
     affectsAnswers: true,
   }),
+  // Good Bots phase 5: WhatsApp check-ins after a session (`chatbot/follow-ups/follow-ups.ts`).
+  // Always a confirm card; outside the 24-hour window a check-in is a paid template message.
+  setting('followUps', 'Follow-ups', 'channels', {
+    confirm: true,
+    costRaising: true,
+    affectsAnswers: true,
+  }),
 
   // CR4: per-person dollar limits are gone (the budget is shared equally among invited people);
   // the pool and per-visitor cap are set on Budget and sharing by the creator only (D4).
@@ -601,6 +612,9 @@ export function costNoteFor(
         ? 'Higher limits let each person use more, so the good bot can spend more of your credit.'
         : null;
     }
+    // Good Bots phase 5: a check-in that can go as a template outside the 24-hour window.
+    case 'followUps':
+      return addsATemplate(before, after) ? FOLLOW_UPS_COST_NOTE : null;
     default:
       return null;
   }

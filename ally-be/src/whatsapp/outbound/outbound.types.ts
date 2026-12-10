@@ -22,7 +22,14 @@ export type OutboundPurpose =
    * SS1 S10: the one check-in a person asked for at the end of a guided session. Not in
    * `OUTBOUND_PURPOSES`: an owner never sets it on a contact; only the person's own yes records it.
    */
-  | 'check_in';
+  | 'check_in'
+  /**
+   * Good Bots phase 5, the Follow-ups lever: a check-in the bot's owner set up, after a session
+   * (`chatbot/follow-ups/follow-ups.ts`). Inside the 24-hour window only an opt-out stops its text;
+   * outside it the template needs an opt-in for this purpose, like every other message. Not in
+   * `OUTBOUND_PURPOSES` either.
+   */
+  | 'bot_check_in';
 
 export const OUTBOUND_PURPOSES: readonly OutboundPurpose[] = [
   'reminder',
@@ -110,7 +117,16 @@ export type SkipReason =
   /** The owner blocked this number. */
   | 'blocked'
   /** WA-C: the owner cancelled the campaign before this send went. */
-  | 'campaign_cancelled';
+  | 'campaign_cancelled'
+  /** Good Bots phase 5, a follow-up: the person wrote after it was scheduled, so it isn't needed. */
+  | 'wrote_since'
+  /**
+   * Good Bots phase 5, a follow-up: the person was flagged at risk with this bot, and its owner
+   * doesn't let a flagged chat resume (`crisisResumeRule` never, the default).
+   */
+  | 'crisis_hold'
+  /** Good Bots phase 5, a follow-up: a person on the team has the chat, or it is waiting for one. */
+  | 'with_a_person';
 
 export type SendResult =
   | {

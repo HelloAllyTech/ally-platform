@@ -211,6 +211,11 @@ export type ChatbotSettingsOverride = Partial<
    * Unset: the chat page asks after answers and WhatsApp never asks (`feedback/feedback-asks.ts`).
    */
   feedback?: import('../feedback/feedback-asks').FeedbackSetting | null;
+  /**
+   * Good Bots phase 5: WhatsApp check-ins after a session, with quiet hours and night mode
+   * (`follow-ups/follow-ups.ts`), queued through the outbound engine. Off when unset. Per bot only.
+   */
+  followUps?: import('../follow-ups/follow-ups').FollowUps | null;
 };
 
 export interface ChatbotSettingsView {

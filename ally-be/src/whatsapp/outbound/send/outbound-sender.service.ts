@@ -5,6 +5,11 @@ import { LoggerService } from 'src/logger/logger.service';
 import { assistantZone } from 'src/chatbot/agent-tools/list-tools';
 import { whatsappWindowOpen } from 'src/chatbot/handover/handover';
 import { SWITCHES, switchOn } from 'src/chatbot/safety/switches';
+import { safetySettingsOf } from 'src/chatbot/safety/safety-settings';
+import {
+  followUpQuietHours,
+  followUpStillSet,
+} from 'src/chatbot/follow-ups/follow-ups';
 import {
   CREDITS_STATE,
   CreditsStateProvider,
@@ -355,6 +360,11 @@ export class OutboundSenderService implements OutboundSender {
     ) {
       return { kind: 'skip', reason: 'switch_off' };
     }
+    // Good Bots phase 5: a follow-up goes only while its bot still has that check-in.
+    const followUp = row.purpose === 'bot_check_in';
+    if (followUp && !followUpStillSet(bot.settings, row.idempotency_key)) {
+      return { kind: 'skip', reason: 'switch_off' };
+    }
     const recipient = await this.recipient(row, number);
     if (!recipient) return { kind: 'skip', reason: 'no_whatsapp_address' };
     if (recipient.blocked) return { kind: 'skip', reason: 'blocked' };
@@ -368,9 +378,16 @@ export class OutboundSenderService implements OutboundSender {
       row.entry_id,
     );
     if (consent === 'opted_out') return { kind: 'skip', reason: 'opted_out' };
-    if (consent !== 'opted_in') return { kind: 'skip', reason: 'no_opt_in' };
+    // A follow-up's text inside the 24-hour window goes on in the conversation the person had
+    // there, so only an opt-out stops it; its template outside the window needs an opt-in (below).
+    if (consent !== 'opted_in' && !followUp)
+      return { kind: 'skip', reason: 'no_opt_in' };
 
     if (await this.atRisk(row, now)) return { kind: 'skip', reason: 'at_risk' };
+    if (followUp) {
+      const held = await this.followUpHeld(row, bot.settings);
+      if (held) return { kind: 'skip', reason: held };
+    }
 
     const lastInbound = await this.lastInbound(row);
     const windowOpen = whatsappWindowOpen(lastInbound, now);
@@ -378,6 +395,7 @@ export class OutboundSenderService implements OutboundSender {
     if (!(windowOpen && row.text)) {
       if (!row.template_name)
         return { kind: 'skip', reason: 'window_closed_no_template' };
+      if (consent !== 'opted_in') return { kind: 'skip', reason: 'no_opt_in' };
       template = await this.templates.findApproved(number.wabaId, {
         name: row.template_name,
         language: row.template_language ?? 'en',
@@ -394,12 +412,17 @@ export class OutboundSenderService implements OutboundSender {
       !!lastInbound &&
       now.getTime() - lastInbound.getTime() < CHATTING_NOW_MS;
     if (!chattingNow) {
-      const until = quietUntil(
-        now,
-        assistantZone(bot.settings as Parameters<typeof assistantZone>[0]),
-        settings.outbound?.quietHours,
+      const zone = assistantZone(
+        bot.settings as Parameters<typeof assistantZone>[0],
       );
-      if (until) return { kind: 'defer', until, why: 'quiet_hours' };
+      // Good Bots phase 5: a follow-up waits out its own quiet hours, then night mode's.
+      const windows = followUp
+        ? followUpQuietHours(bot.settings)
+        : [settings.outbound?.quietHours];
+      for (const hours of windows) {
+        const until = quietUntil(now, zone, hours);
+        if (until) return { kind: 'defer', until, why: 'quiet_hours' };
+      }
     }
 
     if (this.credits) {
@@ -595,6 +618,46 @@ export class OutboundSenderService implements OutboundSender {
       [row.chatbot_id, row.contact_id, new Date(now.getTime() - 24 * 3600_000)],
     );
     return rows.length > 0;
+  }
+
+  /**
+   * Good Bots phase 5: why a follow-up must not go, beyond the engine's own checks, or null.
+   * - `crisis_hold`: the person was ever flagged at risk with this bot, and its owner doesn't let
+   *   a flagged chat resume (`crisisResumeRule` never, the default). With `after_idle` the
+   *   24-hour at-risk rule above is the hold.
+   * - `with_a_person`: someone on the team has the chat, or it is waiting for one.
+   * - `wrote_since`: the person wrote after the check-in was scheduled.
+   */
+  private async followUpHeld(
+    row: SendRow,
+    settings: Record<string, unknown> | null,
+  ): Promise<SkipReason | null> {
+    const [state]: {
+      flagged: boolean | null;
+      with_person: boolean | null;
+      wrote_since: boolean | null;
+    }[] = await this.dataSource.query(
+      `SELECT bool_or(c.safety_first_at IS NOT NULL) AS flagged,
+              bool_or(c.handled_by_user_id IS NOT NULL OR c.needs_person_since IS NOT NULL)
+                AS with_person,
+              EXISTS (SELECT 1 FROM chatbot_messages m
+                        JOIN chatbot_conversations k ON k.id = m.conversation_id
+                       WHERE k.chatbot_id = $1 AND k.contact_id = $2 AND m.direction = 'inbound'
+                         AND m."createdAt" > (SELECT s."createdAt" FROM wa_outbound_sends s
+                                               WHERE s.id = $3)) AS wrote_since
+         FROM chatbot_conversations c
+        WHERE c.chatbot_id = $1 AND c.contact_id = $2`,
+      [row.chatbot_id, row.contact_id, row.id || null],
+    );
+    if (
+      state?.flagged &&
+      safetySettingsOf(settings as never).crisisResumeRule !== 'after_idle'
+    ) {
+      return 'crisis_hold';
+    }
+    if (state?.with_person) return 'with_a_person';
+    if (state?.wrote_since) return 'wrote_since';
+    return null;
   }
 
   private async lastInbound(row: SendRow): Promise<Date | null> {
