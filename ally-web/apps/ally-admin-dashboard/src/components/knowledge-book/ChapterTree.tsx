@@ -1,8 +1,7 @@
 import React, { useId, useState } from "react";
 
-import { HelpTip } from "@components/v2";
-
 import type { BookChapter, BookChapters } from "@api";
+import { HelpTip } from "@components/v2";
 
 import { AddPassage } from "./AddPassage";
 import { ChunkList } from "./ChunkList";

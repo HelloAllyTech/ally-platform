@@ -61,7 +61,9 @@ describe("agent-chat QuestionCard", () => {
   it("is not compact unless asked (Builder and the character interview)", () => {
     render(<QuestionCard question={single()} onAnswer={vi.fn()} />);
     expect(screen.queryByText(strings.whyAsked)).toBeNull();
-    expect(screen.getByText("First month on a helpline")).not.toHaveClass("ally-chat__option-desc--clamp");
+    expect(screen.getByText("First month on a helpline")).not.toHaveClass(
+      "ally-chat__option-desc--clamp",
+    );
   });
 
   it("answers a single-select in one click with the option's id", () => {
@@ -243,12 +245,16 @@ describe("agent-chat QuestionCard", () => {
       expect(tileOf("Who is this course for?").className).toContain("ally-chat__card--emphasised");
 
       fireEvent.click(screen.getByText("New volunteers"));
-      expect(tileOf("Who is this course for?").className).not.toContain("ally-chat__card--emphasised");
+      expect(tileOf("Who is this course for?").className).not.toContain(
+        "ally-chat__card--emphasised",
+      );
     });
 
     it("leaves an inline card unmarked", () => {
       render(<QuestionCard question={single()} onAnswer={vi.fn()} />);
-      expect(tileOf("Who is this course for?").className).not.toContain("ally-chat__card--emphasised");
+      expect(tileOf("Who is this course for?").className).not.toContain(
+        "ally-chat__card--emphasised",
+      );
     });
   });
 
