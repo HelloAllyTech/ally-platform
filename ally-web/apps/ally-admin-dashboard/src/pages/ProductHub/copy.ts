@@ -921,12 +921,13 @@ export const answerFirstCopy = {
     [q ? `Then ${q} more` : "Then", c ? `${q ? "and " : ""}${c} to confirm` : ""]
       .filter(Boolean)
       .join(" "),
-  roundTitle: (n: number) =>
+  // The confirm cards on screen are counted too, so the title matches what's below (12-10 check).
+  roundTitle: (n: number, confirms = 0) =>
     n === 0
       ? "Check what I worked out"
-      : n === 1
-        ? "1 question left"
-        : `${n} questions left \u00b7 answer them in one go`,
+      : `${n === 1 ? "1 question" : `${n} questions`}${
+          confirms ? ` and ${confirms} to confirm` : ""
+        } left${n + confirms > 1 ? " \u00b7 answer them in one go" : ""}`,
   roundHint: (n: number) =>
     n <= 1
       ? "My best guess is already picked. Change it only if it's wrong."
@@ -1951,7 +1952,8 @@ export const decisionCardCopy = {
     markRead: "Mark as read",
     heading: (n: number) => (n === 0 ? "Needs you" : `Needs you · ${n} only you can answer`),
     kinds: {
-      all: "All waiting",
+      // Counts updates too, so it isn't "waiting" (the heading counts only what waits on you).
+      all: "Everything",
       questions: "Questions",
       decisions: "Decisions",
       updates: "Updates",

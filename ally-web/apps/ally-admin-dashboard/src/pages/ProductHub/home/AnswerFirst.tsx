@@ -593,12 +593,14 @@ export const RoundAllAtOnce: React.FC<{
   };
   return (
     <section
-      aria-label={a.roundTitle(questions)}
+      aria-label={a.roundTitle(questions, batch.length - questions)}
       data-testid="round-all"
       className="flex flex-col gap-3"
     >
       <div className="flex flex-col gap-1">
-        <h2 className="m-0 text-lg font-semibold text-typography-900">{a.roundTitle(questions)}</h2>
+        <h2 className="m-0 text-lg font-semibold text-typography-900">
+          {a.roundTitle(questions, batch.length - questions)}
+        </h2>
         {rail && <CountLine rail={rail} />}
         <p className="m-0 text-[13px] text-typography-700">{a.roundHint(questions)}</p>
       </div>

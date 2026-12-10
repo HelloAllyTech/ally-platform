@@ -60,7 +60,7 @@ describe("Needs you list", () => {
     fireEvent.focus(field);
     const options = within(screen.getByRole("listbox")).getAllByRole("option");
     expect(options.map(o => o.textContent)).toEqual([
-      "All waiting2",
+      "Everything2",
       "Questions0",
       "Decisions1",
       "Updates1",

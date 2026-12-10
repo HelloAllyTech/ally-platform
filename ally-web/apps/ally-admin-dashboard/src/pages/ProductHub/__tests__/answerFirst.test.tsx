@@ -226,8 +226,10 @@ describe("the round on one screen", () => {
   it('"Send N answers" sends every ready card with how it was answered', () => {
     const one = vi.fn();
     render(<RoundAllAtOnce ideaId="i-1" batch={[card(), confirm, open]} onOneByOne={one} />);
-    // Two questions; the confirm card is counted apart (board: Remaining).
-    expect(screen.getByText("2 questions left · answer them in one go")).toBeTruthy();
+    // Two questions and the confirm card: the title counts what is on screen (12-10 check).
+    expect(
+      screen.getByText("2 questions and 1 to confirm left · answer them in one go"),
+    ).toBeTruthy();
     expect(screen.getByText("2 of 3 ready")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Send 2 answers" }));
     expect(calls.round).toHaveBeenCalledWith({
