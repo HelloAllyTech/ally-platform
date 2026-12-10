@@ -117,6 +117,7 @@ import { ChatbotAccessGrant } from './entity/chatbot-access-grant.entity';
 import { ChatbotStaffView } from './entity/chatbot-staff-view.entity';
 import { ChatbotStaffAccessService } from './staff/chatbot-staff-access.service';
 import { RunModeStaffService } from './run-mode/run-mode-staff.service';
+import { AgeCheckService } from './age-check/age-check.service';
 import {
   ChatbotStaffAccessController,
   StaffChatbotsController,
@@ -299,6 +300,8 @@ import { RedTeamService } from './safety/red-team/red-team.service';
     ChatbotStaffAccessService,
     RedTeamService,
     RunModeStaffService,
+    // Good Bots phase 5: a contact's place in the age check (the engine takes it optionally).
+    AgeCheckService,
   ],
   exports: [
     ChatbotExactAnswersService,

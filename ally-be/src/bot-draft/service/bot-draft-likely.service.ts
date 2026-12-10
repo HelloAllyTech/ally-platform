@@ -265,8 +265,9 @@ export class BotDraftLikelyService {
           chatbotId,
           { message: item.question, conversationId: `likely-${randomUUID()}` },
           { onEvent: () => undefined, signal },
-          // UX3 (U4): ticks "Test with common questions", never "Try it".
-          { readOnly: true },
+          // UX3 (U4): ticks "Test with common questions", never "Try it". Judged on the answer,
+          // so the age check doesn't come first.
+          { readOnly: true, skipAgeCheck: true },
         ),
         signal,
       );

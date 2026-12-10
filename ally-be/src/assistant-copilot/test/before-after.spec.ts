@@ -109,6 +109,8 @@ describe('before/after after Approve (OX1 §2)', () => {
     expect(t.chatbots.test.mock.calls[0][3]).toEqual({
       readOnly: true,
       name: 'working',
+      // Good Bots phase 5: compared on answers, never stopped by the age check.
+      skipAgeCheck: true,
     });
   });
 

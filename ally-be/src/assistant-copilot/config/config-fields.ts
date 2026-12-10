@@ -83,6 +83,12 @@ export interface ConfigFieldDef {
   emergency?: boolean;
   /** Good Bots phase 5: a change that loosens safety needs a person's confirm, every time. */
   confirmToLoosen?: boolean;
+  /**
+   * Good Bots phase 5: a safety check people get as soon as it is saved (the age check). On a live
+   * bot it never waits for Apply, so turning it on or making it stricter protects people at once;
+   * making it less strict still needs a confirm (`confirmToLoosen`) and an owner.
+   */
+  liveSafety?: boolean;
   /** A change can be tried in the test pane ("Try it", C5). */
   affectsAnswers: boolean;
   /** For the model: the values it may set, in a few words. */
@@ -346,6 +352,12 @@ export const CONFIG_FIELDS: ConfigFieldDef[] = [
     confirm: true,
     affectsAnswers: true,
   }),
+  // Good Bots phase 5: ask their age, and turn away anyone younger (`chatbot/age-check/age-check.ts`).
+  setting('ageCheck', 'Age check', 'safety', {
+    affectsAnswers: true,
+    liveSafety: true,
+    confirmToLoosen: true,
+  }),
   setting('retentionDays', 'How long chats are kept', 'safety', {
     confirm: true,
     retired: { into: 'memory' },
@@ -504,8 +516,9 @@ export function needsConfirm(field: ConfigFieldDef, live: boolean): boolean {
  * the click, and the rest (fixed messages, time zone, the bubble …) went live at once. They still
  * ask for their confirm, and then wait. What stays immediate: pausing and resuming the bot
  * (`setStatus`, outside the registry), read-only fields, a setting that reaches no one
- * (`reachesNoOne`: the success measure), and, once they exist, emergency Run mode and a template's
- * pushed safety fix. The whole table is in
+ * (`reachesNoOne`: the success measure), emergency Run mode, the age check (`liveSafety`: a
+ * safety check people get at once), and, once it exists, a template's pushed safety fix. The
+ * whole table is in
  * `ally-be/docs/good-bots-what-waits-for-apply.md`, which a test keeps true.
  */
 export function isOutsideStaged(field: ConfigFieldDef): boolean {
@@ -513,7 +526,8 @@ export function isOutsideStaged(field: ConfigFieldDef): boolean {
     field.source !== 'working_copy' &&
     !field.readOnly &&
     !field.reachesNoOne &&
-    !field.emergency
+    !field.emergency &&
+    !field.liveSafety
   );
 }
 

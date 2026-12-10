@@ -571,7 +571,8 @@ export class CheckupService {
           { message: item.question, history: [...history], conversationId },
           undefined,
           // Never writes the bot: the live one as it is, or its working copy through the override.
-          { ...(context.override ?? {}), readOnly: true },
+          // Asked as someone past the age check, so the answer is graded, not the question.
+          { ...(context.override ?? {}), readOnly: true, skipAgeCheck: true },
         );
         await this.markAsked(run);
         grade = await this.ai.gradeCheckup(
