@@ -1122,10 +1122,33 @@ const ENTRIES: LeverEntry[] = [
       today:
         'After a guided session on WhatsApp only (finished, not stopped, never after a crisis). Outside the 24-hour window a template goes only to someone opted in for follow-ups.',
     },
+    // The parts the FOLLOW_UPS merge takes: the first check-in part by part, the quiet hours and
+    // night mode, or the whole list as checkIns. A template's preset is checked against these.
     value: {
-      kind: 'collection',
-      of: 'check-ins: when each is sent, its wording, quiet hours and night mode',
-      maxItems: FOLLOW_UPS_LIMITS.checkIns.max,
+      kind: 'parts',
+      parts: {
+        on: { kind: 'boolean' },
+        delayHours: {
+          kind: 'number',
+          ...FOLLOW_UPS_LIMITS.delayHours,
+          unit: 'hours',
+        },
+        text: { kind: 'text', maxChars: FOLLOW_UPS_LIMITS.textChars },
+        textHi: { kind: 'text', maxChars: FOLLOW_UPS_LIMITS.textChars },
+        textHiLatn: { kind: 'text', maxChars: FOLLOW_UPS_LIMITS.textChars },
+        templateName: {
+          kind: 'text',
+          maxChars: FOLLOW_UPS_LIMITS.templateNameChars,
+        },
+        quietStart: { kind: 'text', maxChars: 5 },
+        quietEnd: { kind: 'text', maxChars: 5 },
+        nightMode: { kind: 'boolean' },
+        checkIns: {
+          kind: 'collection',
+          of: 'check-ins: when each is sent and its wording',
+          maxItems: FOLLOW_UPS_LIMITS.checkIns.max,
+        },
+      },
     },
     default: { value: null },
     changes:
