@@ -9,7 +9,7 @@ import { IdeaPage } from "../home/IdeaPage";
 /**
  * Chunk 10i: the owner deletes a note for good from the ⋯ beside Details. The item shows only when
  * ally-be says the note can go (`canDelete`), asks first in a danger modal, and after deleting goes
- * back to Hub Home with "Note deleted".
+ * back to Hub Home with "Idea deleted".
  */
 const api = vi.hoisted(() => ({
   canDelete: { current: true as boolean | undefined },
@@ -80,7 +80,7 @@ const openMenu = () =>
 
 const openDialog = () => {
   openMenu();
-  fireEvent.click(screen.getByRole("menuitem", { name: "Delete note" }));
+  fireEvent.click(screen.getByRole("menuitem", { name: "Delete idea" }));
 };
 
 beforeEach(() => {
@@ -93,19 +93,19 @@ beforeEach(() => {
   toast.error.mockReset();
 });
 
-describe("closing a note in interview (hub-fixes 12-10)", () => {
-  it("offers Close note when ally-be allows it, and says where the note really is", async () => {
+describe("closing an idea in interview (hub-fixes 12-10)", () => {
+  it("offers Close idea when ally-be allows it, and says where the idea really is", async () => {
     api.state.current = "in_interview";
     api.canClose.current = true;
     api.act.mockReturnValue({ unwrap: () => Promise.resolve({}) });
     renderPage();
-    expect(screen.getByTestId("idea-meta").textContent).toBe("Note · in interview");
+    expect(screen.getByTestId("idea-meta").textContent).toBe("Idea · in interview");
     openMenu();
-    fireEvent.click(screen.getByRole("menuitem", { name: "Close note" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Close idea" }));
     expect(api.act).toHaveBeenCalledWith({ id: "i-1", action: "close" });
     await waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith(
-        "Note closed. Anything waiting on it was withdrawn.",
+        "Idea closed. Anything waiting on it was withdrawn.",
       ),
     );
   });
@@ -117,19 +117,19 @@ describe("closing a note in interview (hub-fixes 12-10)", () => {
     });
     renderPage();
     openMenu();
-    fireEvent.click(screen.getByRole("menuitem", { name: "Close note" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Close idea" }));
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith("This idea is an Opportunity now."),
     );
   });
 });
 
-describe("deleting a note (chunk 10i)", () => {
-  it("offers Delete note in the ⋯ beside Details, in danger style, when ally-be allows it", () => {
+describe("deleting an idea (chunk 10i)", () => {
+  it("offers Delete idea in the ⋯ beside Details, in danger style, when ally-be allows it", () => {
     renderPage();
     expect(screen.getByRole("button", { name: /Details/ })).toBeTruthy();
     openMenu();
-    const item = screen.getByRole("menuitem", { name: "Delete note" });
+    const item = screen.getByRole("menuitem", { name: "Delete idea" });
     expect(item.className).toContain("text-[#a2191f]");
   });
 
@@ -137,13 +137,13 @@ describe("deleting a note (chunk 10i)", () => {
     api.canDelete.current = value;
     renderPage();
     expect(screen.queryByTestId("idea-menu")).toBeNull();
-    expect(screen.queryByRole("menuitem", { name: "Delete note" })).toBeNull();
+    expect(screen.queryByRole("menuitem", { name: "Delete idea" })).toBeNull();
   });
 
   it("asks first in a danger modal, and Cancel deletes nothing", () => {
     renderPage();
     openDialog();
-    expect(screen.getByRole("heading", { name: "Delete this note?" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Delete this idea?" })).toBeTruthy();
     expect(screen.getByTestId("idea-delete-dialog").textContent).toBe(
       "Its chat, answers and pieces are removed for good. This can't be undone.",
     );
@@ -153,14 +153,14 @@ describe("deleting a note (chunk 10i)", () => {
     expect(api.remove).not.toHaveBeenCalled();
   });
 
-  it("deletes, goes back to Hub Home and says Note deleted", async () => {
+  it("deletes, goes back to Hub Home and says Idea deleted", async () => {
     api.remove.mockReturnValue({ unwrap: () => Promise.resolve(undefined) });
     renderPage();
     openDialog();
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     await waitFor(() => expect(screen.getByText("Hub Home")).toBeTruthy());
     expect(api.remove).toHaveBeenCalledWith("i-1");
-    expect(toast.success).toHaveBeenCalledWith("Note deleted");
+    expect(toast.success).toHaveBeenCalledWith("Idea deleted");
   });
 
   it("stays on the note and says why when ally-be refuses", async () => {

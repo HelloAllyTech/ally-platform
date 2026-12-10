@@ -124,14 +124,14 @@ const openFilters = () => {
 const saved = () => JSON.parse(window.localStorage.getItem("productHub.list.1") ?? "null");
 
 describe("The Roadmap list", () => {
-  it("opens on Notes, Mine on: everything not yet an Opportunity, tagged Note with its type", () => {
+  it("opens on Ideas, Mine on: everything not yet an Opportunity, tagged Idea with its type", () => {
     show();
     expect(screen.getByRole("heading", { name: "Roadmap" })).toBeTruthy();
-    expect(field().placeholder).toBe("Notes");
+    expect(field().placeholder).toBe("Ideas");
     expect(screen.getByTestId("hub-list-count").textContent).toBe("3");
     // The idea that became OPP-0995 is listed under Opportunities, not here; closed notes go last.
     expect(titles()).toEqual(["Hindi roleplays", "Reminders", "Dark mode"]);
-    expect(tags()).toEqual(["Note", "Note", "Note · Closed"]);
+    expect(tags()).toEqual(["Idea", "Idea", "Idea · Closed"]);
     const rows = screen.getAllByTestId("hub-list-row");
     // The interview's progress is on the idea's page, not in the list.
     expect(rows[0].textContent).not.toMatch(/interview|of 3/i);
@@ -149,7 +149,7 @@ describe("The Roadmap list", () => {
     expect(saved()).toBeNull();
   });
 
-  it("offers two lists, Notes and Opportunities, each with its count, and no groups", () => {
+  it("offers two lists, Ideas and Opportunities, each with its count, and no groups", () => {
     show();
     fireEvent.focus(field());
     expect(field().getAttribute("aria-expanded")).toBe("true");
@@ -160,7 +160,7 @@ describe("The Roadmap list", () => {
       within(menu)
         .getAllByRole("option")
         .map(o => o.textContent),
-    ).toEqual(["Notes3", "Opportunities3"]);
+    ).toEqual(["Ideas3", "Opportunities3"]);
     fireEvent.keyDown(field(), { key: "Escape" });
     expect(screen.queryByRole("listbox")).toBeNull();
   });
@@ -192,7 +192,7 @@ describe("The Roadmap list", () => {
     expect(field().placeholder).toBe("Opportunities");
     expect(field().value).toBe("");
 
-    pickKind(/^Notes/);
+    pickKind(/^Ideas/);
     fireEvent.focus(field());
     fireEvent.change(field(), { target: { value: "hindi" } });
     // No list is called that: both stay offered, and the list is searched.
@@ -201,14 +201,14 @@ describe("The Roadmap list", () => {
     expect(titles()).toEqual(["Hindi roleplays"]);
     fireEvent.keyDown(field(), { key: "Escape" });
     expect(field().value).toBe("hindi");
-    expect(screen.getByText("in Notes")).toBeTruthy();
+    expect(screen.getByText("in Ideas")).toBeTruthy();
   });
 
   describe("filters", () => {
-    it("offers Notes their filters: Mine, Waiting on me, status, type", () => {
+    it("offers Ideas their filters: Mine, Waiting on me, status, type", () => {
       show();
       const panel = openFilters();
-      expect(within(panel).getByText("Filter notes")).toBeTruthy();
+      expect(within(panel).getByText("Filter ideas")).toBeTruthy();
       expect(within(panel).getByRole("checkbox", { name: /Mine/ })).toHaveProperty("checked", true);
       expect(within(panel).getByRole("checkbox", { name: "Waiting on me" })).toBeTruthy();
       expect(within(panel).getByRole("group", { name: "Status" })).toBeTruthy();
@@ -304,8 +304,8 @@ describe("The Roadmap list", () => {
       show();
       expect(field().placeholder).toBe("Opportunities");
       expect(titles()).toEqual(["Certificates"]);
-      // Notes kept their own.
-      pickKind(/^Notes/);
+      // Ideas kept their own.
+      pickKind(/^Ideas/);
       expect(badge()).toBe("1");
     });
 
@@ -322,7 +322,7 @@ describe("The Roadmap list", () => {
       window.localStorage.setItem("productHub.listView.1", "released");
       window.localStorage.setItem("productHub.list.1", "{not json");
       show();
-      expect(field().placeholder).toBe("Notes");
+      expect(field().placeholder).toBe("Ideas");
       expect(badge()).toBe("1");
     });
   });
@@ -335,8 +335,8 @@ describe("The Roadmap list", () => {
     expect(field().placeholder).toBe("Opportunities");
     expect(window.localStorage.getItem("productHub.list.1")).toBe(before);
     // Picking a list is the person's choice again, and is saved.
-    pickKind(/^Notes/);
-    expect(field().placeholder).toBe("Notes");
+    pickKind(/^Ideas/);
+    expect(field().placeholder).toBe("Ideas");
     expect(saved().kind).toBe("notes");
   });
 
@@ -427,7 +427,7 @@ describe("The Roadmap list", () => {
   });
 
   describe("order (chunk 10d): active by latest activity, then finished", () => {
-    it("puts a just-captured idea first in Notes", () => {
+    it("puts a just-captured idea first in Ideas", () => {
       api.ideas.current = [
         idea({ id: "i-2", state: "in_interview", title: "Hindi roleplays" }),
         idea({ id: "i-new", title: "Just captured", activityAt: "2026-12-09T10:00:00Z" }),

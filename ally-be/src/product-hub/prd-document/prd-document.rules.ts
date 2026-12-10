@@ -14,6 +14,7 @@ import {
   type StrategyStatement,
 } from '../interview/interview.rules';
 import { isEvidencePlanRef } from '../old-roadmap/old-roadmap.rules';
+import { HUB_TIME_ZONE, hubDayLabel } from '../hub-day';
 import {
   normalisedSentence,
   prdSectionLabel,
@@ -203,22 +204,13 @@ export interface DocAnswer {
 const iso = (d: Date | string | null | undefined): string | null =>
   d == null ? null : new Date(d).toISOString();
 
-/** "9 Dec", in India time (the team's). */
-export const dayLabel = (d: Date | string | null | undefined): string => {
-  if (d == null) return '';
-  const t = new Date(d);
-  if (Number.isNaN(t.getTime())) return '';
-  return t.toLocaleDateString('en-GB', {
-    day: 'numeric',
-    month: 'short',
-    timeZone: 'Asia/Kolkata',
-  });
-};
+/** "9 Dec", in India time (the team's): the Hub's one day label, shared with the interview. */
+export const dayLabel = hubDayLabel;
 
 const dayKey = (d: Date | string | null | undefined): string =>
   d == null
     ? ''
-    : new Date(d).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+    : new Date(d).toLocaleDateString('en-CA', { timeZone: HUB_TIME_ZONE });
 
 const firstName = (name: string | null | undefined): string => {
   const n = String(name ?? '').trim();
