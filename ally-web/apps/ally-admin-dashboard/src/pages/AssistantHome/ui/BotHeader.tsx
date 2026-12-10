@@ -2,8 +2,7 @@ import React from "react";
 
 import { Link } from "react-router-dom";
 
-import { Button } from "@components/button";
-import { ButtonVariant } from "@components/types";
+import { Button } from "@components/v2";
 
 import { fill } from "../copy";
 import { AssistantAvatar, AssistantGreeting } from "./AssistantFace";
@@ -80,7 +79,7 @@ export const BotHeader: React.FC<{
         {sections.map(id => (
           <li key={id}>
             <Button
-              variant={ButtonVariant.TEXT}
+              variant="bare"
               type="button"
               className="ally-bot-header__tab"
               aria-current={id === current ? "page" : undefined}

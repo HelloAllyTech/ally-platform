@@ -11,13 +11,12 @@ import {
   type CampaignAudience,
   type CampaignVariable,
 } from "@api";
-import { Button } from "@components/button";
-import { Input } from "@components/input";
-import { ButtonVariant } from "@components/types";
-import { Select } from "@components/v2";
+import { Button, DatePicker, Input, Select } from "@components/v2";
 
 import { refusalOf } from "./shared";
+import { HOME } from "../../copy";
 import { WA_C } from "../../copy/waC";
+import { formatDate, todayIn } from "../../userLists/format";
 
 const t = WA_C.form;
 
@@ -106,7 +105,6 @@ export const CampaignForm: React.FC<{
         <span>{t.name}</span>
         <span className="ally-field__hint">{t.nameHint}</span>
         <Input
-          className="ally-input !w-full"
           value={name}
           maxLength={120}
           onChange={e => setName(e.target.value)}
@@ -169,26 +167,26 @@ export const CampaignForm: React.FC<{
           />
         )}
         {audience.listEntries && (
-          <label className="ally-field">
-            <span>{t.startsOn}</span>
-            <Input
-              className="ally-input"
-              type="date"
+          <div className="ally-field">
+            <DatePicker
+              label={t.startsOn}
               value={audience.listEntries.startsOn ?? ""}
-              onChange={e =>
+              onChange={value =>
                 setAudience(a => ({
                   ...a,
-                  listEntries: { ...a.listEntries!, startsOn: e.target.value || undefined },
+                  listEntries: { ...a.listEntries!, startsOn: value || undefined },
                 }))
               }
+              labels={HOME.userLists.picker}
+              format={formatDate}
+              today={todayIn(Intl.DateTimeFormat().resolvedOptions().timeZone)}
             />
-          </label>
+          </div>
         )}
         <label className="ally-field">
           <span>{t.lastChat}</span>
           <span className="ally-home__row">
             <Input
-              className="ally-input"
               type="number"
               min={1}
               max={365}
@@ -251,7 +249,6 @@ export const CampaignForm: React.FC<{
               />
               {source === "text" && (
                 <Input
-                  className="ally-input"
                   aria-label={`{{${n}}}`}
                   value={value && "text" in value ? value.text : ""}
                   maxLength={200}
@@ -272,14 +269,14 @@ export const CampaignForm: React.FC<{
       <div className="ally-home__row">
         <Button
           type="submit"
-          variant={ButtonVariant.PRIMARY}
+          variant="primary"
           disabled={busy || !name.trim()}
           data-testid="wa-campaign-next"
         >
           {busy ? t.saving : t.next}
         </Button>
         <Button
-          variant={ButtonVariant.TERTIARY}
+          variant="secondary"
           onClick={() => void save(false)}
           disabled={busy || !name.trim()}
         >
@@ -287,7 +284,7 @@ export const CampaignForm: React.FC<{
         </Button>
         {campaign && (
           <Button
-            variant={ButtonVariant.TEXT}
+            variant="ghost"
             onClick={() =>
               void remove({ id: botId, campaignId: campaign.id }).unwrap().then(onDeleted)
             }

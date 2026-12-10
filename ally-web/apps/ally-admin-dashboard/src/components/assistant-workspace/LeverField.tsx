@@ -1,15 +1,6 @@
 import React, { useEffect, useId, useRef, useState } from "react";
 
-import {
-  CarbonDropdown,
-  CarbonToggle,
-  NumberInput,
-  RadioButton,
-  RadioButtonGroup,
-  TextArea,
-  TextInput,
-} from "@ally-ui-mono/ui-shared";
-import { Button } from "@components/v2";
+import { Button, ChoiceRows, Input, Select, Switch, Textarea } from "@components/v2";
 import type { AssistantConfigField, AssistantLeverPart } from "@types";
 
 import { WS } from "./copy";
@@ -192,109 +183,97 @@ export const LeverField: React.FC<{
         if (choices.length <= RADIO_MAX) {
           return (
             <div key={key}>
-              <RadioButtonGroup
-                name={partId}
-                legendText={part.label}
-                valueSelected={custom ? undefined : text}
-                orientation="vertical"
+              <ChoiceRows
+                label={part.label}
+                showLabel
+                radio
                 disabled={disabled}
-                onChange={(next: unknown) => pick(part, String(next))}
-              >
-                {choices.map(c => (
-                  <RadioButton
-                    key={c.value}
-                    id={`${partId}-${c.value}`}
-                    labelText={c.label}
-                    value={c.value}
-                    disabled={disabled}
-                  />
-                ))}
-              </RadioButtonGroup>
+                value={custom ? null : text}
+                rows={choices.map(c => ({ id: c.value, name: c.label }))}
+                onChange={next => pick(part, next)}
+              />
               {custom && <p className="ally-small ally-ws__hint">{F.custom}</p>}
             </div>
           );
         }
         return (
-          <CarbonDropdown
+          <Select
             key={key}
-            id={partId}
-            titleText={part.label}
-            label={custom ? F.custom : part.label}
+            label={part.label}
+            value={custom ? "" : text}
+            placeholder={custom ? F.custom : undefined}
+            options={choices.map(c => ({ value: c.value, label: c.label }))}
             disabled={disabled}
-            items={choices}
-            selectedItem={choices.find(c => c.value === text) ?? null}
-            itemToString={(item: Choice | null) => item?.label ?? ""}
-            onChange={({ selectedItem }: { selectedItem: Choice | null }) => {
-              if (selectedItem) pick(part, selectedItem.value);
-            }}
+            onChange={next => pick(part, next)}
           />
         );
       }
       case "toggle":
         return (
-          <CarbonToggle
+          <Switch
             key={key}
-            id={partId}
-            labelText={part.label}
-            toggled={text === "true"}
+            label={part.label}
+            checked={text === "true"}
             disabled={disabled}
-            onToggle={(checked: boolean) => pick(part, checked ? "true" : "false")}
+            onChange={checked => pick(part, checked ? "true" : "false")}
           />
         );
       case "number":
         return (
-          <NumberInput
-            key={key}
-            id={partId}
-            label={part.label}
-            value={text === "" ? "" : Number(text)}
-            min={part.min}
-            max={part.max}
-            allowEmpty
-            hideSteppers
-            disabled={disabled}
-            onChange={(_event: unknown, state: { value: number | string }) =>
-              type(part, String(state?.value ?? ""))
-            }
-            onBlur={() => leave(part)}
-          />
+          <div key={key} className="ally-field">
+            <label className="ally-field__label" htmlFor={partId}>
+              {part.label}
+            </label>
+            <Input
+              id={partId}
+              type="number"
+              value={text}
+              min={part.min}
+              max={part.max}
+              disabled={disabled}
+              onChange={event => type(part, event.target.value)}
+              onBlur={() => leave(part)}
+            />
+          </div>
         );
       case "long":
       case "lines":
         return (
-          <TextArea
-            key={key}
-            id={partId}
-            labelText={part.label}
-            helperText={part.kind === "lines" && !disabled ? F.lines : undefined}
-            rows={part.kind === "lines" ? 3 : 4}
-            value={text}
-            disabled={disabled}
-            onChange={(event: React.ChangeEvent<HTMLTextAreaElement>) =>
-              type(part, event.target.value)
-            }
-            onBlur={() => leave(part)}
-          />
+          <div key={key} className="ally-field">
+            <label className="ally-field__label" htmlFor={partId}>
+              {part.label}
+            </label>
+            <Textarea
+              id={partId}
+              rows={part.kind === "lines" ? 3 : 4}
+              value={text}
+              disabled={disabled}
+              onChange={event => type(part, event.target.value)}
+              onBlur={() => leave(part)}
+            />
+            {part.kind === "lines" && !disabled && <p className="ally-field__hint">{F.lines}</p>}
+          </div>
         );
       default:
         return (
-          <TextInput
-            key={key}
-            id={partId}
-            labelText={part.label}
-            value={text}
-            disabled={disabled}
-            onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
-              type(part, event.target.value)
-            }
-            onBlur={() => leave(part)}
-            onKeyDown={(event: React.KeyboardEvent<HTMLInputElement>) => {
-              if (event.key === "Enter") {
-                event.preventDefault();
-                leave(part);
-              }
-            }}
-          />
+          <div key={key} className="ally-field">
+            <label className="ally-field__label" htmlFor={partId}>
+              {part.label}
+            </label>
+            <Input
+              id={partId}
+              value={text}
+              disabled={disabled}
+              onChange={event => type(part, event.target.value)}
+              onBlur={() => leave(part)}
+              onKeyDown={event => {
+                if (event.key === "Enter") {
+                  event.preventDefault();
+                  leave(part);
+                }
+              }}
+            />
+          </div>
         );
     }
   };

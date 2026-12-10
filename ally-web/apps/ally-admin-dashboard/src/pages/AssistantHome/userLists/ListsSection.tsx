@@ -6,9 +6,7 @@ import {
   useGetReadyMadeListsQuery,
   useGetUserListsQuery,
 } from "@api";
-import { Button } from "@components/button";
-import { ButtonVariant } from "@components/types";
-import { Skeleton } from "@components/v2";
+import { Button, Skeleton } from "@components/v2";
 import type { UserList } from "@types";
 
 import { isInternalSource } from "../../Onboarding/create/logic";
@@ -108,7 +106,7 @@ export const ListsSection: React.FC<
       ) : isError ? (
         <div className="ally-card ally-lists__problem" role="alert">
           <p>{t().table.loadFailed}</p>
-          <Button variant={ButtonVariant.TERTIARY} type="button" onClick={() => void refetch()}>
+          <Button variant="secondary" type="button" onClick={() => void refetch()}>
             {t().table.retry}
           </Button>
         </div>
@@ -191,9 +189,9 @@ const StartChoices: React.FC<{
   <div className="ally-lists__starts">
     {onTemplate && (
       <Button
-        variant={ButtonVariant.TEXT}
+        variant="bare"
         type="button"
-        className="ally-lists__start ally-press !h-auto"
+        className="ally-lists__start ally-press"
         onClick={onTemplate}
         data-testid="lists-start-template"
       >
@@ -205,9 +203,9 @@ const StartChoices: React.FC<{
       </Button>
     )}
     <Button
-      variant={ButtonVariant.TEXT}
+      variant="bare"
       type="button"
-      className="ally-lists__start ally-press !h-auto"
+      className="ally-lists__start ally-press"
       onClick={onReadyMade}
     >
       <span className="ally-lists__start-icon" aria-hidden="true">
@@ -217,9 +215,9 @@ const StartChoices: React.FC<{
       <span className="ally-small">{t().empty.readyMadeHint}</span>
     </Button>
     <Button
-      variant={ButtonVariant.TEXT}
+      variant="bare"
       type="button"
-      className="ally-lists__start ally-press !h-auto"
+      className="ally-lists__start ally-press"
       onClick={onScratch}
     >
       <span className="ally-lists__start-icon" aria-hidden="true">
@@ -315,7 +313,7 @@ const ListTabs: React.FC<{
           const selected = tab.id === selectedId;
           return (
             <Button
-              variant={ButtonVariant.TEXT}
+              variant="bare"
               key={tab.id}
               type="button"
               role="tab"
@@ -323,7 +321,7 @@ const ListTabs: React.FC<{
               aria-selected={selected}
               aria-controls={tab.domId.replace("-tab-", "-panel-")}
               tabIndex={selected || (!selectedId && index === 0) ? 0 : -1}
-              className={`ally-lists__tab${tab.id.startsWith("@") ? " ally-lists__tab--tool" : ""} !h-auto`}
+              className={`ally-lists__tab${tab.id.startsWith("@") ? " ally-lists__tab--tool" : ""}`}
               onClick={() => onOpen(tab.id)}
               onKeyDown={event => {
                 if (event.key === "ArrowRight") focusTab(index + 1);
@@ -337,12 +335,7 @@ const ListTabs: React.FC<{
         })}
       </div>
       {onAdd && (
-        <Button
-          variant={ButtonVariant.TERTIARY}
-          type="button"
-          className="ally-lists__add-list"
-          onClick={onAdd}
-        >
+        <Button variant="secondary" type="button" className="ally-lists__add-list" onClick={onAdd}>
           <span aria-hidden="true">+ </span>
           {t().tools.add}
         </Button>
@@ -390,11 +383,7 @@ export const BuiltInPanel: React.FC<{
             </p>
           )}
           <div>
-            <Button
-              variant={ButtonVariant.TERTIARY}
-              type="button"
-              onClick={() => go("knowledge", "knows")}
-            >
+            <Button variant="secondary" type="button" onClick={() => go("knowledge", "knows")}>
               {t().tools.pagesManage}
             </Button>
           </div>
@@ -404,11 +393,7 @@ export const BuiltInPanel: React.FC<{
         <>
           <MemorySettings botId={bot.id} home={home} canEdit={canEdit} />
           <div>
-            <Button
-              variant={ButtonVariant.TERTIARY}
-              type="button"
-              onClick={() => go("conversations")}
-            >
+            <Button variant="secondary" type="button" onClick={() => go("conversations")}>
               {t().tools.memoryInbox}
             </Button>
           </div>
@@ -421,7 +406,7 @@ export const BuiltInPanel: React.FC<{
           <HandOverAbility botId={bot.id} canManage={canManage} />
           {!standalone && (
             <div>
-              <Button variant={ButtonVariant.TERTIARY} type="button" onClick={() => go("settings")}>
+              <Button variant="secondary" type="button" onClick={() => go("settings")}>
                 {t().tools.handoverChange}
               </Button>
             </div>
@@ -451,11 +436,7 @@ const Choices: React.FC<{ list: UserList; canEdit: boolean; onEdit: (field: stri
               {fill(t().choices.title, { detail: lower(field.label) })}
             </h3>
             {canEdit && (
-              <Button
-                variant={ButtonVariant.TERTIARY}
-                type="button"
-                onClick={() => onEdit(field.key)}
-              >
+              <Button variant="secondary" type="button" onClick={() => onEdit(field.key)}>
                 {t().choices.edit}
               </Button>
             )}
@@ -500,7 +481,7 @@ const OpenList: React.FC<{
         <div className="ally-lists__notice" role="status">
           <p>{fill(t().table.replaceOptions, { detail: lower(needsOptions.label) })}</p>
           <Button
-            variant={ButtonVariant.TERTIARY}
+            variant="secondary"
             type="button"
             onClick={() => setFocusDetail(needsOptions.field)}
           >

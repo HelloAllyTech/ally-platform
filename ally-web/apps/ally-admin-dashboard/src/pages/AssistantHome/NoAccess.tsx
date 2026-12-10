@@ -14,11 +14,7 @@ export const isNoAccess = (error: unknown): boolean => {
 
 /** "You don't have access to this assistant", with a link to the caller's own (A1). */
 export const NoAccess: React.FC = () => (
-  <div
-    className="flex flex-col items-start gap-3 p-6"
-    data-testid="assistant-no-access"
-    role="status"
-  >
+  <div className="ally-no-access" data-testid="assistant-no-access" role="status">
     <p className="ally-body">{en.assistantsShell.noAccess}</p>
     <Link className="ally-link" to={manageBotsPath()}>
       {en.assistantsShell.toYourAssistants}

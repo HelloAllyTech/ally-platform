@@ -1,8 +1,7 @@
 import React, { useRef, useEffect } from "react";
 
 import type { BookEditConflict } from "@api";
-import { Button } from "@components/button";
-import { ButtonVariant } from "@components/types";
+import { Button } from "@components/v2";
 
 import { BOOK } from "./copy";
 
@@ -43,20 +42,10 @@ export const ConflictView: React.FC<{
             </section>
           </div>
           <div className="ally-btn-row">
-            <Button
-              variant={ButtonVariant.PRIMARY}
-              type="button"
-              disabled={busy}
-              onClick={onKeepMine}
-            >
+            <Button variant="primary" type="button" disabled={busy} onClick={onKeepMine}>
               {BOOK.conflict.keepMine}
             </Button>
-            <Button
-              variant={ButtonVariant.TERTIARY}
-              type="button"
-              disabled={busy}
-              onClick={onUseTheirs}
-            >
+            <Button variant="secondary" type="button" disabled={busy} onClick={onUseTheirs}>
               {BOOK.conflict.useTheirs}
             </Button>
           </div>
@@ -65,7 +54,7 @@ export const ConflictView: React.FC<{
         <>
           <p className="ally-small">{BOOK.conflict.gone}</p>
           <div className="ally-btn-row">
-            <Button variant={ButtonVariant.TERTIARY} type="button" onClick={onUseTheirs}>
+            <Button variant="secondary" type="button" onClick={onUseTheirs}>
               {BOOK.conflict.close}
             </Button>
           </div>

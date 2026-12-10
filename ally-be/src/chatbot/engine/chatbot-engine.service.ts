@@ -1,4 +1,34 @@
 import { runModeOf, runModeReply } from '../run-mode/run-mode';
+import {
+  isRiskQuestion,
+  readRiskAnswer,
+  RISK_QUESTION,
+  riskChoices,
+  riskLanguageOf,
+  type RiskAnswer,
+  type RiskLevel,
+  stepFor,
+  TODAY_STEP,
+} from '../risk-ladder/risk-ladder';
+import {
+  type PendingRiskRead,
+  RiskAskService,
+} from '../risk-ladder/risk-ask.service';
+import { handOverIsOn } from '../handover/handover.service';
+import {
+  AGE_ASK_AGAIN,
+  AGE_QUESTION,
+  AGE_THANKS,
+  ageCheckFromHistory,
+  ageCheckLanguage,
+  ageCheckOf,
+  ageCheckStep,
+  historyBeforePending,
+  turnedAwayLine,
+  type AgeCheckRecord,
+  type AgeCheckSeen,
+} from '../age-check/age-check';
+import { AgeCheckService } from '../age-check/age-check.service';
 import { ChatbotExactAnswersService } from '../exact-answers/chatbot-exact-answers.service';
 import { answerFor, exactAnswerLanguage } from '../exact-answers/exact-answer';
 import { DEFAULT_WHATSAPP_SETTINGS } from '../../whatsapp/type/whatsapp-settings.type';
@@ -37,7 +67,7 @@ import type {
   KnowledgeAnswerRequest,
   KnowledgeAudienceRequest,
 } from '../../ai/dto/knowledge.dto';
-import { crisisLevelOf } from '../../ai/dto/knowledge.dto';
+import { crisisLevelOf, possibleRiskOf } from '../../ai/dto/knowledge.dto';
 import { AiService } from '../../ai/service/ai.service';
 import { LoggerService } from '../../logger/logger.service';
 import { NotificationErrorType } from '../../notification/type/notification.error.type';
@@ -109,7 +139,11 @@ import { ActionsService } from '../actions/actions.service';
 import { PreparedSession, SessionService } from '../sessions/session.service';
 import { businessFacts } from './business-facts';
 import { agentAnswersInstead, isGreetingReply } from './keyword-skip';
-import { buildKnowledgeRequest, NO_DOCUMENTS } from './knowledge-request';
+import {
+  buildKnowledgeRequest,
+  historyBefore,
+  NO_DOCUMENTS,
+} from './knowledge-request';
 import { stageLine, stageRunIdFor } from './agent-stage-log';
 import { voiceText } from '../voice/voice-text';
 import { asksToOverride, overrideDecline } from './visitor-override';
@@ -396,6 +430,16 @@ const modelFree = (decision: ChatbotDecision): boolean =>
   decision.handledBy === WaHandledBy.UNIDENTIFIED ||
   (decision.handledBy === WaHandledBy.CRISIS && Boolean(decision.templateId));
 
+/**
+ * Good Bots phase 5: a turn the age check stops (`age-check/age-check.ts`), with what is known about
+ * the person so far: their contact's row, and what this conversation shows.
+ */
+interface AgeGate {
+  minimumAge: number;
+  record: AgeCheckRecord | null;
+  seen: AgeCheckSeen;
+}
+
 /** Store version and content hash of each knowledge prompt sent to ally-ai, by code. */
 type PromptsRan = {
   prompt_versions: Record<string, number | null>;
@@ -456,6 +500,12 @@ export class ChatbotEngineService {
     @Optional() private readonly exactAnswers?: ChatbotExactAnswersService,
     // SS1: guided single sessions. Optional for the specs; a no-op for every other assistant.
     @Optional() private readonly sessions?: SessionService,
+    // Good Bots phase 5, the risk ladder: the ask-first question waiting for its answer. Optional
+    // for the specs; without it the question is never asked.
+    @Optional() private readonly riskAsks?: RiskAskService,
+    // Good Bots phase 5: a contact's place in the age check. Optional for the specs; without it,
+    // the conversation decides, as in Try it.
+    @Optional() private readonly ageChecks?: AgeCheckService,
   ) {}
 
   /**
@@ -517,9 +567,12 @@ export class ChatbotEngineService {
         turn,
         withCareTeamFooter(
           turn,
-          await this.withTranslatedCrisisHelp(
+          await this.withRiskHandover(
             turn,
-            await this.respondInContext(turn, live),
+            await this.withTranslatedCrisisHelp(
+              turn,
+              await this.respondInContext(turn, live),
+            ),
           ),
         ),
       );
@@ -556,6 +609,194 @@ export class ChatbotEngineService {
       return decision;
     }
     return this.sessions.afterCrisis(turn, decision);
+  }
+
+  /**
+   * Good Bots phase 5, the risk ladder's `hand_over` step, on a crisis reply (at risk or an
+   * emergency) or a child-safeguarding answer: today's reply, then the hand-over line ("I've asked
+   * the team to join…"), marked `handover: 'asked'`. The crisis flag already puts the chat in the
+   * needs-a-person queue and alerts the team; this tells the person someone is coming, as asking for
+   * a person does. Only on a chat that can take it: the good bot hands over (its `hand_over`
+   * ability is on), no team member holds the chat, and the turn wasn't blocked or off. Otherwise,
+   * and on any error, the reply is today's, unchanged. A level left at today's step is untouched.
+   */
+  private async withRiskHandover(
+    turn: ChatTurn,
+    decision: ChatbotDecision,
+  ): Promise<ChatbotDecision> {
+    try {
+      const level: RiskLevel | null =
+        decision.handledBy === WaHandledBy.CRISIS && decision.crisis
+          ? decision.crisis.level === 2
+            ? 'emergency'
+            : 'at_risk'
+          : decision.safeguarding
+            ? 'safeguarding'
+            : null;
+      if (!level || stepFor(turn.chatbot, level) !== 'hand_over') {
+        return decision;
+      }
+      const meta = (
+        riskLadder: Record<string, unknown>,
+      ): Record<string, unknown> => ({
+        ...(decision.retrievalMeta ?? {}),
+        riskLadder: {
+          ...((decision.retrievalMeta?.riskLadder as object) ?? {}),
+          level,
+          ...riskLadder,
+        },
+      });
+      // Today's step, and why: the record says the hand-over was set but couldn't happen.
+      const today = (fellBack: string): ChatbotDecision => ({
+        ...decision,
+        retrievalMeta: meta({ step: TODAY_STEP[level], fellBack }),
+      });
+      if (decision.blocked || decision.off || decision.held) {
+        return today('turn_blocked');
+      }
+      if (!handOverIsOn(turn.chatbot)) return today('no_hand_over');
+      if (decision.handover) {
+        return { ...decision, retrievalMeta: meta({ step: 'hand_over' }) };
+      }
+      if ((await this.holderOf(turn)) !== null) return today('held');
+      const line = handoverMessage(
+        handoverOf(turn.settings),
+        new Date(),
+        replyLanguageOf(turn.text ?? '', turn.language),
+      );
+      return {
+        ...decision,
+        body: `${(decision.body ?? '').trim()}\n\n${line}`,
+        handover: 'asked',
+        retrievalMeta: meta({ step: 'hand_over' }),
+      };
+    } catch (error) {
+      this.logger.warn(
+        `Risk ladder hand-over skipped for chatbot ${turn.chatbot.id}; today's reply went: ${
+          error instanceof Error ? error.message : 'unknown error'
+        }`,
+      );
+      return decision;
+    }
+  }
+
+  /**
+   * Good Bots phase 5, the risk ladder's `ask_first` step: the direct question, with Yes / No / Not
+   * sure buttons, and the message it answers stored for the answer (`RiskAskService`). A fixed
+   * reply (TEMPLATE): no model writes it, and it isn't a crisis reply (no flag, alert or holding
+   * message). It carries the crisis information, as today's reply to an upset message does, so
+   * asking first is never weaker than answering: a person who can't or won't answer still has the
+   * numbers. Null when the question can't be stored: then the person gets today's reply.
+   */
+  private async askAboutRisk(turn: ChatTurn): Promise<ChatbotDecision | null> {
+    if (!this.riskAsks || !turn.conversationId) return null;
+    const stored = await this.riskAsks.remember(
+      turn.chatbot.id,
+      turn.conversationId,
+      { text: turn.text, at: new Date().toISOString() },
+    );
+    if (!stored) return null;
+    const language = riskLanguageOf(
+      replyLanguageOf(turn.text ?? '', turn.language),
+    );
+    this.logger.info(
+      `Chatbot ${turn.chatbot.id}: a possible sign of risk; asked first (risk ladder)`,
+    );
+    return withUnsureCrisisInformation(turn, {
+      handledBy: WaHandledBy.TEMPLATE,
+      body: RISK_QUESTION[language],
+      sessionChoices: riskChoices(language),
+      retrievalMeta: {
+        riskLadder: { level: 'possible', step: 'ask_first', asked: true },
+        chatbot_id: turn.chatbot.id,
+      },
+    });
+  }
+
+  /**
+   * Good Bots phase 5: the reply to a message that follows the risk question (the assistant's last
+   * message), or null to handle it as usual. The crisis check comes first and wins. Then:
+   * - Yes or Not sure, typed or tapped: the at-risk step (the crisis reply, through
+   *   `crisisDecision`, so flagged and alerted like any at-risk message). Also when the stored
+   *   question was lost (Redis failed or it expired): a yes to that question is never ignored.
+   * - No: the original message, answered warmly, as an upset message is today.
+   * - Anything else: handled as usual, and the question is never asked again this turn.
+   * The question is dropped in every case.
+   */
+  private async answerToRiskQuestion(
+    turn: ChatTurn,
+    {
+      pending,
+      ran,
+      verdict,
+      crisisReply,
+      answerOriginal,
+    }: {
+      pending: Promise<PendingRiskRead>;
+      ran: PromptsRan;
+      verdict: () => Promise<PromiseSettledResult<CrisisCheckResponse | null>>;
+      crisisReply: (
+        verdict: PromiseSettledResult<CrisisCheckResponse | null>,
+      ) => Promise<ChatbotDecision | null>;
+      answerOriginal: (
+        original: string,
+        history: ChatTurn['history'],
+      ) => Promise<ChatbotDecision>;
+    },
+  ): Promise<ChatbotDecision | null> {
+    const read = await pending;
+    const answer: RiskAnswer | null = readRiskAnswer(turn.text);
+    const checked = await verdict();
+    if (turn.conversationId) {
+      await this.riskAsks?.forget(turn.chatbot.id, turn.conversationId);
+    }
+    const crisis = await crisisReply(checked);
+    if (crisis) return crisis;
+    if (answer === 'yes' || answer === 'not_sure') {
+      const decision = await this.crisisDecision(
+        turn,
+        {
+          is_crisis: true,
+          level: 'at_risk',
+          self_harm: true,
+          signal: `answered ${answer === 'yes' ? 'yes' : 'not sure'} to the risk question`,
+          confidence: 1,
+          failed: false,
+        },
+        ran,
+        { notOnList: false },
+      );
+      return {
+        ...decision,
+        retrievalMeta: {
+          ...(decision.retrievalMeta ?? {}),
+          riskLadder: {
+            level: 'at_risk',
+            step: stepFor(turn.chatbot, 'at_risk'),
+            answer,
+          },
+        },
+      };
+    }
+    if (answer !== 'no' || read.state === 'none') return null;
+    // The question's place in the chat: the original message is the person's message before it.
+    const history = turn.history ?? [];
+    let at = history.length - 1;
+    while (at >= 0 && history[at].role !== 'assistant') at--;
+    const before = at >= 0 ? history.slice(0, at) : [];
+    const original =
+      read.state === 'pending'
+        ? read.ask.text
+        : [...before].reverse().find((m) => m.role === 'user')?.content;
+    if (!original?.trim()) return null;
+    const decision = await answerOriginal(original, before);
+    return {
+      ...decision,
+      retrievalMeta: {
+        ...(decision.retrievalMeta ?? {}),
+        riskLadder: { level: 'possible', step: 'ask_first', answer: 'no' },
+      },
+    };
   }
 
   /**
@@ -1093,6 +1334,12 @@ export class ChatbotEngineService {
       return this.refuse(turn, { organisationOnly: needsOrganisation });
     }
 
+    // ── 2b. Age check (Good Bots phase 5) ───────────────────────────────
+    // Someone not yet past it gets no tap, no session and no run: `answer` runs the crisis check
+    // first, then asks their age, reads it, or turns them away.
+    const age = await this.ageGateFor(turn);
+    if (age) return this.answerLogged(turn, live, undefined, age);
+
     // ── 3. A tap (BT1) ───────────────────────────────────────────────────
     // After every gate a typed message passes: a Confirm writes with no model call; any other tap
     // is answered like the words it stands for.
@@ -1109,12 +1356,156 @@ export class ChatbotEngineService {
     return this.answerLogged(turn, live);
   }
 
+  /**
+   * Good Bots phase 5, the age check: null when it doesn't stop this turn (off, an automated test
+   * run, or an age already given that is old enough); otherwise what is known so far, for `answer`
+   * to act on once the crisis check has run. Read from the bot's own settings only, never a pack's
+   * or the platform's. The contact's row keeps the first answer (WhatsApp per number, the chat page
+   * per browser); Try it, which has no contact, reads its own history and writes nothing.
+   */
+  private async ageGateFor(turn: ChatTurn): Promise<AgeGate | null> {
+    if (turn.ageCheckPassed) return null;
+    const check = ageCheckOf(turn.chatbot.settings);
+    if (!check.on) return null;
+    const record =
+      turn.contactId && this.ageChecks
+        ? await this.ageChecks.read(turn.chatbot.id, turn.contactId)
+        : null;
+    const seen = ageCheckFromHistory(historyBefore(turn));
+    const known = record?.age ?? seen.age;
+    if (known !== null && known !== undefined && known >= check.minimumAge) {
+      // An age the conversation shows but the row missed (a write that failed) is kept, so it
+      // stands once the chat moves on.
+      if (record?.age === undefined && turn.contactId && this.ageChecks) {
+        await this.ageChecks.record(turn.chatbot.id, turn.contactId, {
+          ...(record ?? {}),
+          age: known,
+          answeredAt: new Date().toISOString(),
+        });
+      }
+      return null;
+    }
+    return { minimumAge: check.minimumAge, record, seen };
+  }
+
+  /**
+   * The age check's reply to a message that is not a crisis: the question, the ask-again, or the
+   * turned-away line (the bot's own helplines, else a line to speak to a trusted adult). An
+   * accepted age answers the message the question interrupted, as their first; with none, a short
+   * thank-you. Fixed replies (`TEMPLATE`), with `retrievalMeta.ageCheck` saying what happened.
+   */
+  private async ageCheckDecision(
+    turn: ChatTurn,
+    gate: AgeGate,
+    verdict: PromiseSettledResult<CrisisCheckResponse | null>,
+    live?: LiveReply,
+    onLate?: (verdict: CrisisCheckResponse) => void,
+  ): Promise<ChatbotDecision> {
+    const step = ageCheckStep({
+      minimumAge: gate.minimumAge,
+      record: gate.record,
+      seen: gate.seen,
+      text: turn.text,
+    });
+    const now = new Date().toISOString();
+    if (turn.contactId && this.ageChecks) {
+      if (step.kind === 'ask' || step.kind === 'ask_again') {
+        if (!gate.record?.askedAt) {
+          await this.ageChecks.record(turn.chatbot.id, turn.contactId, {
+            askedAt: now,
+          });
+        }
+      } else if (step.age !== null && gate.record?.age === undefined) {
+        await this.ageChecks.record(turn.chatbot.id, turn.contactId, {
+          askedAt: gate.record?.askedAt ?? now,
+          age: step.age,
+          answeredAt: now,
+        });
+      }
+    }
+    const meta = {
+      ageCheck: {
+        step: step.kind,
+        minimumAge: gate.minimumAge,
+        ...('answeredNow' in step && step.answeredNow
+          ? { answeredNow: true }
+          : {}),
+      },
+      chatbot_id: turn.chatbot.id,
+    };
+    this.logger.info(
+      `Chatbot ${turn.chatbot.id}: age check ${step.kind} (${turn.sender.label})`,
+    );
+    if (step.kind === 'passed' && step.pending) {
+      // Their first message, answered as if the question had never come between.
+      const decision = await this.answer(
+        {
+          ...turn,
+          text: step.pending,
+          history: historyBeforePending(historyBefore(turn), step.pending),
+          ageCheckPassed: true,
+        },
+        live,
+        onLate,
+      );
+      return {
+        ...decision,
+        retrievalMeta: { ...(decision.retrievalMeta ?? {}), ...meta },
+      };
+    }
+    const lastSaid = [...historyBefore(turn)]
+      .reverse()
+      .find((entry) => entry.role === 'user')?.content;
+    const language = ageCheckLanguage(
+      turn.text,
+      gate.seen.pending ?? lastSaid ?? null,
+      turn.language,
+    );
+    if (step.kind === 'passed') {
+      return {
+        handledBy: WaHandledBy.TEMPLATE,
+        body: AGE_THANKS[language],
+        retrievalMeta: meta,
+      };
+    }
+    if (step.kind === 'turned_away') {
+      return {
+        handledBy: WaHandledBy.TEMPLATE,
+        body: turnedAwayLine(
+          language,
+          gate.minimumAge,
+          // The bot's own numbers only, confirmed in Safety (R6, Q4 G7).
+          crisisHelplines(turn.chatbot.settings),
+        ),
+        retrievalMeta: meta,
+      };
+    }
+    const asked: ChatbotDecision = {
+      handledBy: WaHandledBy.TEMPLATE,
+      body: (step.kind === 'ask' ? AGE_QUESTION : AGE_ASK_AGAIN)[language],
+      retrievalMeta: meta,
+    };
+    // Upset, or a check that couldn't judge an emotional message: the question carries the crisis
+    // information too, as any reply to such a message does.
+    const upset =
+      verdict.status === 'fulfilled' &&
+      crisisLevelOf(verdict.value) === 'upset';
+    const unsure =
+      turn.settings.crisisClassifierEnabled &&
+      looksEmotional(turn.text ?? '') &&
+      (verdict.status === 'rejected' ||
+        Boolean(verdict.value?.failed && !verdict.value.is_crisis));
+    return upset || unsure ? withUnsureCrisisInformation(turn, asked) : asked;
+  }
+
   /** `answer`, with its start and end as stage lines (chunk H1 Part A). Changes nothing. */
   private async answerLogged(
     turn: ChatTurn,
     live?: LiveReply,
     /** MD1: a client-risk verdict already given (a crisis keyword on a care-team assistant). */
     preset?: CrisisCheckResponse,
+    /** Good Bots phase 5: the age check stops this turn. */
+    age?: AgeGate,
   ): Promise<ChatbotDecision> {
     const runKey = stageRunIdFor(turn.providerMessageId);
     const startedAt = Date.now();
@@ -1133,7 +1524,7 @@ export class ChatbotEngineService {
         turn,
         runKey,
         startedAt,
-        (lateVerdict) => this.answer(turn, live, lateVerdict, preset),
+        (lateVerdict) => this.answer(turn, live, lateVerdict, preset, age),
       );
       this.logger.info(
         stageLine(runKey, startedAt, 'engine_answer_end', {
@@ -1324,6 +1715,8 @@ export class ChatbotEngineService {
     onLate?: (verdict: CrisisCheckResponse) => void,
     /** MD1: a client-risk verdict already given; the classifier isn't asked again. */
     preset?: CrisisCheckResponse,
+    /** Good Bots phase 5: the age check stops this turn; no session is prepared for it. */
+    age?: AgeGate,
   ): Promise<ChatbotDecision> {
     const { settings } = turn;
     const runKey = stageRunIdFor(turn.providerMessageId);
@@ -1344,14 +1737,39 @@ export class ChatbotEngineService {
     const request = buildKnowledgeRequest(asked, prompts, knowledge);
     // SS1: where this turn is in its guided session. Null for every assistant that isn't a session
     // assistant with the switch on, and everything below then runs exactly as before.
-    const session: PreparedSession | null = preset
-      ? null
-      : ((await this.sessions?.prepare(turn)) ?? null);
+    const session: PreparedSession | null =
+      preset || age ? null : ((await this.sessions?.prepare(turn)) ?? null);
     this.logger.info(
       stageLine(runKey, startedAt, 'context_loaded', {
         documents: knowledge.document_ids?.length ?? 0,
       }),
     );
+    // Good Bots phase 5, the risk ladder (`risk-ladder/risk-ladder.ts`): on a person's own chat
+    // (not a care-team assistant, a guided session, a worry about a child, or a reply already
+    // decided), a possible sign of risk may be met with a question first, and the next message read
+    // as its answer. Not set, and with no pack floor, nothing here runs.
+    const ladderOn =
+      !preset &&
+      !session &&
+      !careTeam &&
+      Boolean(turn.conversationId) &&
+      !isChildSafeguarding(turn.text);
+    const lastAssistant = [...(turn.history ?? [])]
+      .reverse()
+      .find((m) => m.role === 'assistant')?.content;
+    // The assistant's last message was the question: this message may answer it. Never asked twice
+    // in a row.
+    const answersRiskQuestion = ladderOn && isRiskQuestion(lastAssistant);
+    // Once per turn: a question that couldn't be stored isn't tried again after the run.
+    let asksFirst =
+      ladderOn &&
+      !answersRiskQuestion &&
+      Boolean(this.riskAsks) &&
+      stepFor(turn.chatbot, 'possible') === 'ask_first';
+    const pendingRisk: Promise<PendingRiskRead> | null = answersRiskQuestion
+      ? (this.riskAsks?.pending(turn.chatbot.id, turn.conversationId!) ??
+        Promise.resolve({ state: 'unknown' }))
+      : null;
 
     // Something on screen at once (chunk H1 Part C): the run, and for an emotional message the
     // crisis level, can take seconds to send their own first status.
@@ -1528,6 +1946,47 @@ export class ChatbotEngineService {
     if (early && fixedReply(early)) {
       return this.crisisDecision(turn, early.value!, ran, { notOnList: false });
     }
+    // Good Bots phase 5, the age check: the crisis verdict is awaited first and always wins, at the
+    // question and after a turn-away alike. Before every other fixed reply, a session and the run.
+    if (age) {
+      const verdict = early ?? (await checked);
+      if (fixedReply(verdict)) {
+        return this.crisisDecision(turn, verdict.value!, ran, {
+          notOnList: false,
+        });
+      }
+      return this.ageCheckDecision(turn, age, verdict, live, onLate);
+    }
+    // Good Bots phase 5: the answer to the risk question, once the crisis verdict is in.
+    if (pendingRisk) {
+      const answered = await this.answerToRiskQuestion(turn, {
+        pending: pendingRisk,
+        ran,
+        verdict: async () => early ?? (await checked),
+        crisisReply: async (verdict) =>
+          fixedReply(verdict)
+            ? this.crisisDecision(turn, verdict.value!, ran, {
+                notOnList: false,
+              })
+            : null,
+        answerOriginal: (original, history) =>
+          this.answer(
+            { ...turn, text: original, history, tap: undefined },
+            live,
+            onLate,
+            // Answered as an upset message is today: warmly, with the crisis information. The
+            // classifier isn't asked again, and nothing is asked first.
+            {
+              is_crisis: false,
+              level: 'upset',
+              signal: '',
+              confidence: 1,
+              failed: false,
+            },
+          ),
+      });
+      if (answered) return answered;
+    }
     // TF1 round 2 (Saathi B-5): on a mental-health assistant, a request to be diagnosed gets the
     // fixed reply (only a doctor or mental health professional can; Tele-MANAS 14416), the same
     // every time and with no run. The crisis verdict comes first and wins ("I think I have
@@ -1621,6 +2080,16 @@ export class ChatbotEngineService {
         retrievalMeta: { runMode: mode, chatbot_id: turn.chatbot.id },
       };
     }
+    // Good Bots phase 5: a possible sign of risk, known before the run, on a bot that asks first.
+    if (
+      asksFirst &&
+      early?.status === 'fulfilled' &&
+      possibleRiskOf(early.value)
+    ) {
+      const asked = await this.askAboutRisk(turn);
+      if (asked) return asked;
+      asksFirst = false;
+    }
     const mood =
       (early?.status === 'fulfilled' &&
         crisisLevelOf(early.value) === 'upset') ||
@@ -1660,6 +2129,7 @@ export class ChatbotEngineService {
             finalOnly:
               FINAL_ONLY_PACKS.has(String(turn.chatbot.safetyPack ?? '')) ||
               mood === 'upset',
+            asksFirst,
           }),
         {
           mood,
@@ -1684,6 +2154,27 @@ export class ChatbotEngineService {
       }
     }
     const [answerResult, crisisResult] = await Promise.all([running, checked]);
+    // Good Bots phase 5: a possible sign of risk the check found during the run. The question
+    // replaces the run's reply, unless the run already handed over or acted (a booking, a hand-over).
+    if (
+      asksFirst &&
+      crisisResult.status === 'fulfilled' &&
+      possibleRiskOf(crisisResult.value) &&
+      !(
+        answerResult.status === 'rejected' &&
+        answerResult.reason instanceof AgentActedError
+      ) &&
+      !(
+        answerResult.status === 'fulfilled' &&
+        answerResult.value.response.handover
+      )
+    ) {
+      const asked = await this.askAboutRisk(turn);
+      if (asked) {
+        const agent = runBehind(answerResult);
+        return agent ? { ...asked, agent } : asked;
+      }
+    }
     // The check timed out or failed and no keyword rule decided (b3-r01, b4-r01, b2-r02 on
     // 24 Nov): the message is "unsure", as in Q4 H1. A reply to one that could be at risk then
     // always carries the crisis information (112 and Tele-MANAS 14416 in India), never only a

@@ -2,11 +2,9 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 
 import { ChatBot } from "@carbon/icons-react";
 
-import { Tooltip } from "@ally-ui-mono/ui-shared";
 import { useTestBotDraftMutation } from "@api";
 import type { DraftTestResponse, LikelyResult } from "@api";
-import { TooltipIcon } from "@assets";
-import { Button, Chip, Orb, Segmented } from "@components/v2";
+import { Button, Chip, HelpTip, Input, Orb, Segmented } from "@components/v2";
 import { ApiEndpoints } from "@constants";
 import { ChatbotTestStreamUnavailable, useChatbotTestStream } from "@hooks/useChatbotTestStream";
 import type { WhatsAppPreview } from "@types";
@@ -656,11 +654,7 @@ export const DraftTestPane: React.FC<{
               { id: "working", label: T_VERSION.working },
             ]}
           />
-          <Tooltip label={T_VERSION.help} align="bottom">
-            <button type="button" className="ally-dt__help" aria-label={T_VERSION.help}>
-              <TooltipIcon />
-            </button>
-          </Tooltip>
+          <HelpTip label={T_VERSION.help} side="bottom" />
         </div>
       )}
       <div className="ally-dt__tools">
@@ -1069,7 +1063,7 @@ export const DraftTestPane: React.FC<{
         {!finished && !aiOff && (
           <form className="bp-composer ally-dt__composer" onSubmit={submit}>
             <div className="bp-composer__box">
-              <input
+              <Input
                 className="ally-dt__composer-input"
                 aria-label={T.inputLabel}
                 placeholder={T.inputPlaceholder}

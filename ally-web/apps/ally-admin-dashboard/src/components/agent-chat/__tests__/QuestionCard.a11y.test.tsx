@@ -108,7 +108,6 @@ describe("QuestionCard accessibility (spike Q1–Q10)", () => {
     const onAnswer = vi.fn().mockResolvedValue(false);
     render(<QuestionCard question={single()} onAnswer={onAnswer} />);
     fireEvent.click(screen.getByRole("button", { name: "Young people" }));
-    // Carbon's custom-answer input carries its own (empty) alert region; ours has the words.
     expect(await screen.findByText(strings.notSent)).toHaveAttribute("role", "alert");
     await waitFor(() =>
       expect(document.activeElement).toBe(screen.getByRole("button", { name: "Young people" })),

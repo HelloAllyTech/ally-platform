@@ -16,9 +16,6 @@ import { manageBotsPath } from "../../pages/BuilderHome/paths";
 
 import "./corner-drawer.css";
 
-const linkClass =
-  "inline-flex h-11 items-center rounded-md px-3 text-sm font-medium text-typography-800 hover:bg-background-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500";
-
 const t = en.assistantsShell.cornerMenu;
 
 const ChangeLog = lazy(() => import("./ChangeLogPanel").then(m => ({ default: m.ChangeLogPanel })));
@@ -104,7 +101,7 @@ const CornerMenu: React.FC = () => {
       <button
         ref={trigger}
         type="button"
-        className={`${linkClass} w-11 justify-center px-0`}
+        className="ally-topbar__link ally-topbar__icon"
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls={open ? id : undefined}
@@ -118,7 +115,7 @@ const CornerMenu: React.FC = () => {
         <svg
           aria-hidden="true"
           viewBox="0 0 24 24"
-          className="h-6 w-6"
+          className="ally-topbar__glyph"
           fill="none"
           stroke="currentColor"
           strokeWidth="2"
@@ -128,9 +125,9 @@ const CornerMenu: React.FC = () => {
         </svg>
       </button>
       {open && (
-        <div className="fixed inset-0 z-50 flex justify-end" data-testid="corner-menu-overlay">
+        <div className="ally-v2 ally-gb ally-scrim" data-testid="corner-menu-overlay">
           <div
-            className="absolute inset-0 bg-black/30"
+            className="ally-scrim__backdrop"
             aria-hidden="true"
             data-testid="corner-menu-backdrop"
             onClick={() => setOpen(false)}
@@ -141,10 +138,10 @@ const CornerMenu: React.FC = () => {
             aria-modal="true"
             aria-label={t.label}
             data-testid="corner-menu"
-            className="ally-v2 ally-gb corner-drawer relative flex h-full w-[560px] max-w-full flex-col"
+            className="ally-v2 ally-gb corner-drawer"
           >
-            <div className="corner-drawer__bar flex h-12 shrink-0 items-center justify-between pl-4 pr-2">
-              <h2 className="corner-drawer__who min-w-0 truncate" data-testid="corner-menu-profile">
+            <div className="corner-drawer__bar">
+              <h2 className="corner-drawer__who" data-testid="corner-menu-profile">
                 {email ? (
                   <>
                     {t.signedInAs} <span className="corner-drawer__email">{email}</span>
@@ -153,24 +150,24 @@ const CornerMenu: React.FC = () => {
                   t.label
                 )}
               </h2>
-              <div className="flex shrink-0 items-center gap-1">
+              <div className="corner-drawer__actions">
                 <button
                   type="button"
                   onClick={signOut}
                   data-testid="assistant-only-logout"
-                  className={linkClass}
+                  className="ally-topbar__link"
                 >
                   {en.assistantsShell.logOut}
                 </button>
                 <button
                   ref={closeButton}
                   type="button"
-                  className={`${linkClass} w-11 justify-center px-0`}
+                  className="ally-topbar__link ally-topbar__icon"
                   aria-label={t.close}
                   data-testid="corner-menu-close"
                   onClick={() => setOpen(false)}
                 >
-                  <Close className="h-4 w-4" aria-hidden="true" />
+                  <Close className="ally-topbar__glyph ally-topbar__glyph--sm" aria-hidden="true" />
                 </button>
               </div>
             </div>
@@ -178,7 +175,7 @@ const CornerMenu: React.FC = () => {
               <div
                 role="tablist"
                 aria-label={t.tabsLabel}
-                className="corner-drawer__tabs flex shrink-0 gap-1 px-3"
+                className="corner-drawer__tabs"
                 onKeyDown={onTabKeyDown}
               >
                 {TABS.map(id => (
@@ -203,18 +200,20 @@ const CornerMenu: React.FC = () => {
               role={builder ? "tabpanel" : undefined}
               id={PANEL_ID}
               aria-labelledby={builder ? TAB_IDS[activeTab] : undefined}
-              className="flex flex-1 flex-col gap-1 overflow-y-auto p-3"
+              className="corner-drawer__body"
             >
               {activeTab === "about" ? (
                 <AboutPanel />
               ) : activeTab === "changelog" ? (
                 <div className="ally-v2 ally-gb corner-drawer__plan" data-testid="corner-menu-plan">
-                  <Suspense fallback={<p className="px-3 py-2 text-sm">{t.loading}</p>}>
+                  <Suspense
+                    fallback={<p className="ally-small corner-drawer__loading">{t.loading}</p>}
+                  >
                     <ChangeLog />
                   </Suspense>
                 </div>
               ) : (
-                <div className="px-3 py-2" data-testid={`corner-menu-${activeTab}`}>
+                <div className="ally-corner__pane" data-testid={`corner-menu-${activeTab}`}>
                   <LegalContent kind={activeTab} />
                 </div>
               )}
@@ -235,26 +234,23 @@ export const AssistantOnlyHeader: React.FC = () => {
   const { pathname } = useLocation();
   const onPlan = pathname === ROUTES.MY_CREDITS;
   return (
-    <header
-      data-testid="assistant-only-header"
-      className="ally-v2 ally-gb assistant-header sticky top-0 z-30 flex h-12 shrink-0 items-center gap-3 border-b border-border-light px-4"
-    >
+    <header data-testid="assistant-only-header" className="ally-v2 ally-gb ally-topbar">
       {/* The one logo for every builder screen: the screens below draw none of their own. */}
       <Link
         to={ROUTES.WHATSAPP_BOT}
-        className="inline-flex shrink-0 items-center rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500"
+        className="ally-topbar__logo"
         data-testid="assistant-only-logo"
       >
         <GoodBotsWordmark size="sm" />
       </Link>
       {onPlan && (
-        <Link to={manageBotsPath()} className={linkClass} data-testid="assistant-only-back">
+        <Link to={manageBotsPath()} className="ally-topbar__link" data-testid="assistant-only-back">
           {en.assistantsShell.toYourAssistants}
         </Link>
       )}
       {/* A page's own title and main action (the chatbots list), drawn here by that page. */}
-      <div id={ASSISTANT_HEADER_SLOT_ID} className="contents" />
-      <div className="ml-auto flex shrink-0 items-center">
+      <div id={ASSISTANT_HEADER_SLOT_ID} className="ally-topbar__slot" />
+      <div className="ally-topbar__end">
         <CornerMenu />
       </div>
     </header>

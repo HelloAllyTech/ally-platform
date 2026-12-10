@@ -8,6 +8,7 @@ import { CampaignForm, detailCount } from "../sections/whatsapp/CampaignForm";
 import { CampaignPreview, costLine, creditsCover } from "../sections/whatsapp/CampaignPreview";
 import { CampaignResults } from "../sections/whatsapp/CampaignResults";
 import { CampaignsPart } from "../sections/whatsapp/CampaignsPart";
+import { todayIn } from "../userLists/format";
 
 const api = vi.hoisted(() => ({
   campaigns: { data: undefined as unknown, isLoading: false, isError: false },
@@ -212,15 +213,18 @@ describe("WA-C: the preview, the one step before Send", () => {
     await screen.findByTestId("wa-campaign-will-send");
     fireEvent.click(screen.getByText(WA_C.preview.later));
     expect(screen.getByText("In the good bot's time zone (Asia/Kolkata).")).toBeTruthy();
-    fireEvent.change(screen.getByTestId("wa-campaign-at"), {
-      target: { value: "2026-12-05T09:00" },
-    });
+    // The v2 pickers: choose today in the calendar, then 09:00 from the time list.
+    const at = within(screen.getByTestId("wa-campaign-at"));
+    fireEvent.click(at.getByRole("button", { name: /^Choose a date/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Today" }));
+    fireEvent.click(at.getByRole("button", { name: /^Time/ }));
+    fireEvent.click(screen.getByRole("option", { name: "09:00" }));
     fireEvent.click(screen.getByTestId("wa-campaign-send"));
     await waitFor(() =>
       expect(api.send).toHaveBeenCalledWith({
         id: "b1",
         campaignId: "c1",
-        scheduledLocal: "2026-12-05T09:00",
+        scheduledLocal: `${todayIn("Asia/Kolkata")}T09:00`,
       }),
     );
   });

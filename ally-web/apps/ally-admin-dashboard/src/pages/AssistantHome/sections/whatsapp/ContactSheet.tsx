@@ -7,10 +7,7 @@ import {
   useUpdateContactMutation,
   type OutboundPurpose,
 } from "@api";
-import { Button } from "@components/button";
-import { Input } from "@components/input";
-import { ButtonVariant } from "@components/types";
-import { Select, Switch } from "@components/v2";
+import { Button, Input, Select, Switch, Textarea } from "@components/v2";
 
 import { refusalOf, shortDate } from "./shared";
 import { fill } from "../../copy";
@@ -92,28 +89,17 @@ export const ContactSheet: React.FC<{ botId: string; contactId: string; canEdit:
     <div className="ally-home__stack" data-testid="wa-contact">
       <label className="ally-field">
         <span>{t.name}</span>
-        <Input
-          className="ally-input !w-full"
-          value={name}
-          disabled={!canEdit}
-          onChange={e => setName(e.target.value)}
-        />
+        <Input value={name} disabled={!canEdit} onChange={e => setName(e.target.value)} />
       </label>
       <label className="ally-field">
         <span>{t.tags}</span>
-        <Input
-          className="ally-input !w-full"
-          value={tags}
-          disabled={!canEdit}
-          onChange={e => setTags(e.target.value)}
-        />
+        <Input value={tags} disabled={!canEdit} onChange={e => setTags(e.target.value)} />
       </label>
       <fieldset className="ally-field">
         <legend>{t.fields}</legend>
         {fields.map(([key, value], index) => (
           <div key={index} className="ally-home__row">
             <Input
-              className="ally-input !w-full"
               aria-label={t.fieldName}
               value={key}
               disabled={!canEdit}
@@ -122,7 +108,6 @@ export const ContactSheet: React.FC<{ botId: string; contactId: string; canEdit:
               }
             />
             <Input
-              className="ally-input !w-full"
               aria-label={t.fieldValue}
               value={value}
               disabled={!canEdit}
@@ -133,18 +118,14 @@ export const ContactSheet: React.FC<{ botId: string; contactId: string; canEdit:
           </div>
         ))}
         {canEdit && (
-          <Button variant={ButtonVariant.TEXT} onClick={() => setFields(f => [...f, ["", ""]])}>
+          <Button variant="ghost" onClick={() => setFields(f => [...f, ["", ""]])}>
             {t.addField}
           </Button>
         )}
       </fieldset>
       {canEdit && (
         <div className="ally-home__row">
-          <Button
-            variant={ButtonVariant.PRIMARY}
-            onClick={() => void save()}
-            disabled={updating.isLoading}
-          >
+          <Button variant="primary" onClick={() => void save()} disabled={updating.isLoading}>
             {t.save}
           </Button>
           {note && (
@@ -188,12 +169,7 @@ export const ContactSheet: React.FC<{ botId: string; contactId: string; canEdit:
           <label className="ally-field">
             <span>{t.statement}</span>
             <span className="ally-field__hint">{t.statementHint}</span>
-            <textarea
-              className="ally-input !w-full"
-              rows={2}
-              value={statement}
-              onChange={e => setStatement(e.target.value)}
-            />
+            <Textarea rows={2} value={statement} onChange={e => setStatement(e.target.value)} />
           </label>
           {consentError && (
             <p className="ally-error" role="alert">
@@ -202,14 +178,14 @@ export const ContactSheet: React.FC<{ botId: string; contactId: string; canEdit:
           )}
           <div className="ally-home__row">
             <Button
-              variant={ButtonVariant.PRIMARY}
+              variant="primary"
               disabled={!purposes.length || recording.isLoading}
               onClick={() => void recordConsent("opt_in")}
             >
               {t.record}
             </Button>
             <Button
-              variant={ButtonVariant.TERTIARY}
+              variant="secondary"
               disabled={!purposes.length || recording.isLoading}
               onClick={() => void recordConsent("opt_out")}
             >

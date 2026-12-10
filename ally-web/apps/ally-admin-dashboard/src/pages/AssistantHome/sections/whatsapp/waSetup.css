@@ -128,10 +128,6 @@ html.dark .wa-setup {
 }
 /* Buttons are the dashboard's shared Button (primary, tertiary, text); the setup only sets the
    mock's 48px tap height and lets the choice cards and chips keep their card look. */
-.wa-setup .wa-setup__tap {
-  min-height: 48px;
-  height: auto;
-}
 .wa-setup .wa-setup__link {
   height: auto;
   min-height: 44px;

@@ -45,4 +45,12 @@ export class ChatbotContact extends BaseWithoutTenantEntity {
     nullable: true,
   })
   displayNameSource?: 'whatsapp_profile' | 'chat' | null;
+
+  /**
+   * Good Bots phase 5: where they are in the bot's age check (`chatbot/age-check/age-check.ts`):
+   * when they were asked, and the first age they gave, which stands. Null: never asked. Read and
+   * written only by `AgeCheckService`; cleared when the contact is erased.
+   */
+  @Column({ type: 'jsonb', name: 'age_check', nullable: true })
+  ageCheck?: import('../age-check/age-check').AgeCheckRecord | null;
 }

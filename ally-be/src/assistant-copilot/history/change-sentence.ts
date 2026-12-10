@@ -13,10 +13,17 @@ import {
   AUDIENCE_AGES,
   CRISIS_RESUME_RULES,
 } from '../../chatbot/safety/safety-settings';
+import {
+  normaliseRiskLadder,
+  RISK_LEVEL_LABELS,
+  RISK_LEVELS,
+  RISK_STEP_LABELS,
+} from '../../chatbot/risk-ladder/risk-ladder';
 import { configField } from '../config/config-fields';
 import {
   ACCESS_LABELS,
   AS_TODAY,
+  FEEDBACK_LABELS,
   LAYOUT_LABELS,
   LENGTH_LABELS,
   MODEL_LABELS,
@@ -371,6 +378,37 @@ function partsPiece(
   };
 }
 
+// COPY: needs approval (the default's name, as the form shows it).
+const RISK_LADDER_SPEECH: Extract<Speech, { kind: 'parts' }> = {
+  kind: 'parts',
+  parts: Object.fromEntries(
+    RISK_LEVELS.map((level) => [
+      level,
+      {
+        label: RISK_LEVEL_LABELS[level],
+        speech: {
+          kind: 'choice',
+          labels: { ...RISK_STEP_LABELS, null: 'Default for its safety pack' },
+        },
+      },
+    ]),
+  ),
+};
+
+/** Good Bots phase 5: a risk ladder's rungs as one step (or null) per level, then said as parts. */
+function riskLadder(a: unknown, b: unknown): Piece | null {
+  const steps = (value: unknown) => {
+    const rungs = normaliseRiskLadder(value) ?? [];
+    return Object.fromEntries(
+      RISK_LEVELS.map((level) => [
+        level,
+        rungs.find((r) => r.level === level)?.step ?? null,
+      ]),
+    );
+  };
+  return partsPiece(steps(a), steps(b), RISK_LADDER_SPEECH);
+}
+
 function inferSpeech(a: unknown, b: unknown): Speech {
   const sample = blank(b) ? a : b;
   if (typeof sample === 'boolean') return { kind: 'toggle' };
@@ -545,6 +583,31 @@ const memory = (a: unknown, b: unknown): Piece | null => {
     whole: sentences.join('. '),
     complete: !list || list.complete,
   };
+};
+
+// Good Bots phase 5: Feedback from people, part by part; cleared, it says what that means.
+// COPY: needs approval
+const FEEDBACK_AS_BEFORE =
+  'set back to as it was (the chat page asks after answers; WhatsApp never asks)';
+
+const feedback = (a: unknown, b: unknown): Piece | null => {
+  if (b === null || b === undefined) {
+    return { change: FEEDBACK_AS_BEFORE, spaced: true, complete: true };
+  }
+  if (!isRecord(b)) return { change: W.changed, spaced: true, complete: false };
+  return partsPiece(isRecord(a) ? a : null, b, {
+    kind: 'parts',
+    parts: {
+      afterAnAnswer: {
+        label: FEEDBACK_LABELS.afterAnAnswer,
+        speech: { kind: 'toggle' },
+      },
+      afterASession: {
+        label: FEEDBACK_LABELS.afterASession,
+        speech: { kind: 'toggle' },
+      },
+    },
+  });
 };
 
 const tierName = (value: unknown) => {
@@ -790,6 +853,19 @@ const FIELDS: Readonly<Record<string, { label?: string; speech: Speech }>> = {
     },
   },
   audienceAge: { speech: { kind: 'choice', labels: AGES } },
+  // Good Bots phase 5: "Age check: Asks their age: off → on; Minimum age: 16 years".
+  ageCheck: {
+    speech: {
+      kind: 'parts',
+      parts: {
+        on: { label: 'Asks their age', speech: { kind: 'toggle' } },
+        minimumAge: {
+          label: 'Minimum age',
+          speech: { kind: 'number', unit: 'years' },
+        },
+      },
+    },
+  },
   // Good Bots phase 5.
   runMode: {
     speech: {
@@ -801,6 +877,9 @@ const FIELDS: Readonly<Record<string, { label?: string; speech: Speech }>> = {
       },
     },
   },
+  // Good Bots phase 5: the stored rungs, said level by level ("at risk Show crisis resources →
+  // Also hand over to a person").
+  riskLadder: { speech: { kind: 'custom', say: riskLadder } },
   // Good Bots phase 5.
   replyStyle: {
     speech: {
@@ -835,6 +914,8 @@ const FIELDS: Readonly<Record<string, { label?: string; speech: Speech }>> = {
       },
     },
   },
+  // Good Bots phase 5.
+  feedback: { speech: { kind: 'custom', say: feedback } },
   successMeasure: {
     speech: {
       kind: 'choice',

@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from "react";
 
 import type { AgentChatMessage } from "@types";
 
+import "../v2/core/styles.css";
+
 /** One thing to say, once. A new `key` is a new announcement; the same key is never re-read. */
 export interface AgentAnnouncement {
   key: string;
@@ -62,7 +64,7 @@ export const AgentAnnouncer: React.FC<{
     setSpoken(announcement.text);
   }, [announcement]);
   return (
-    <p className="sr-only" role="status" aria-live="polite" data-testid="agent-announcer">
+    <p className="ally-sr-only" role="status" aria-live="polite" data-testid="agent-announcer">
       {spoken}
     </p>
   );

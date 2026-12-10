@@ -1,10 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 
 import { listRefusalOf, useRepeatWeeklyMutation } from "@api";
-import { Button } from "@components/button";
-import { Input } from "@components/input";
-import { ButtonVariant } from "@components/types";
-import { Chip, DatePicker, Select, TimePicker } from "@components/v2";
+import { Button, Chip, DatePicker, Input, Select, TimePicker } from "@components/v2";
 import type { Chatbot, ListField, ListRefusal, RepeatWeeklyResult, UserList } from "@types";
 
 import { HOME, fill } from "../copy";
@@ -294,7 +291,7 @@ export const RepeatWeekly: React.FC<{
       {added === null && (
         <div className="ally-btn-row">
           <Button
-            variant={ButtonVariant.PRIMARY}
+            variant="primary"
             type="button"
             disabled={
               !preview || preview.count === 0 || tooMany || missing.length > 0 || state.isLoading
@@ -358,7 +355,7 @@ const EachInput: React.FC<{
                 <li key={value} className="ally-repeat__value">
                   <span>{value}</span>
                   <Button
-                    variant={ButtonVariant.TEXT}
+                    variant="bare"
                     type="button"
                     className="ally-repeat__value-remove"
                     aria-label={fill(t().repeat.eachRemove, { value })}
@@ -373,7 +370,6 @@ const EachInput: React.FC<{
           )}
           <div className="ally-repeat__value-add">
             <Input
-              className="ally-input"
               aria-label={fill(t().repeat.eachAdd, { detail: lower(field.label) })}
               value={draft}
               maxLength={80}
@@ -387,7 +383,7 @@ const EachInput: React.FC<{
               }}
             />
             <Button
-              variant={ButtonVariant.TERTIARY}
+              variant="secondary"
               type="button"
               onClick={add}
               disabled={disabled || !draft.trim()}

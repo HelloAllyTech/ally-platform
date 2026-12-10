@@ -80,6 +80,15 @@ describe("AssistantCopilotCheckCard (Good Bots phase 3)", () => {
     expect(h.addNotice).toHaveBeenCalledWith("b1");
   });
 
+  it("lets an owner switch reading off, with the switch reading as on while it reads", () => {
+    h.data = status();
+    render(<AssistantCopilotCheckCard chatbotId="b1" onLookInto={vi.fn()} />);
+    const toggle = screen.getByRole("switch", { name: S.readingToggle });
+    expect(toggle).toHaveAttribute("aria-checked", "true");
+    fireEvent.click(toggle);
+    expect(h.setReading).toHaveBeenCalledWith({ chatbotId: "b1", on: false });
+  });
+
   it("gives a non-owner no controls", () => {
     h.data = status({ canManage: false, reading: "off" });
     render(<AssistantCopilotCheckCard chatbotId="b1" onLookInto={vi.fn()} />);

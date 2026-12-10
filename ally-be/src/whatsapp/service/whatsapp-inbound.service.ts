@@ -46,6 +46,10 @@ import {
 import { ActionsService } from 'src/chatbot/actions/actions.service';
 import { ActionPartsService } from 'src/chatbot/actions/action-parts.service';
 import { whatsappReplyFor } from 'src/chatbot/actions/whatsapp-parts';
+import {
+  asksFeedback,
+  sessionEndedIn,
+} from 'src/chatbot/feedback/feedback-asks';
 import { WhatsAppBotSettings } from '../type/whatsapp-settings.type';
 import {
   ResolvedWaNumber,
@@ -838,6 +842,11 @@ export class WhatsAppInboundService {
         ...(decision.sessionChoices
           ? { sessionChoices: decision.sessionChoices }
           : {}),
+        // Good Bots phase 5: "Was this helpful?" with two buttons, as its owner set it.
+        rate: asksFeedback(chatbot.settings, 'whatsapp', {
+          handledBy: decision.handledBy,
+          sessionEnded: sessionEndedIn(decision.retrievalMeta),
+        }),
       });
       const shaped = whatsappReplyFor(body, parts, language);
       // Good Bots phase 5: with its reply style set to, a long reply it wrote goes as a few short

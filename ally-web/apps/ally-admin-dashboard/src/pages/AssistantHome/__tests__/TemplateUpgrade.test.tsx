@@ -85,8 +85,7 @@ describe("TemplateUpgrade (SS1 S10)", () => {
     expect(screen.getByText(c.purposeSession)).toBeTruthy();
     // One question, for the part the owner wrote themselves; theirs is chosen to start with.
     expect(screen.getAllByText(c.edited)).toHaveLength(1);
-    const keep = screen.getByLabelText(new RegExp(c.keepMine)) as HTMLInputElement;
-    expect(keep.checked).toBe(true);
+    expect(screen.getByRole("radio", { name: new RegExp(c.keepMine) })).toBeChecked();
     expect(screen.getByText(/Adds 8 checkup questions/)).toBeTruthy();
     expect(screen.getByText(/Pauses 5/)).toBeTruthy();
     expect(screen.getByText(VIEW.notes[0])).toBeTruthy();
@@ -105,7 +104,7 @@ describe("TemplateUpgrade (SS1 S10)", () => {
     });
     render(<TemplateUpgrade botId="b1" live={false} />);
     fireEvent.click(screen.getByText(c.see));
-    fireEvent.click(screen.getByLabelText(new RegExp(c.useNew)));
+    fireEvent.click(screen.getByRole("radio", { name: new RegExp(c.useNew) }));
     fireEvent.click(screen.getByText(c.apply));
     await waitFor(() =>
       expect(h.apply).toHaveBeenCalledWith({ id: "b1", choices: { instructions: "new" } }),

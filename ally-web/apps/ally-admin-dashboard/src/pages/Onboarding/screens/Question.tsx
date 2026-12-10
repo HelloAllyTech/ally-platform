@@ -6,6 +6,7 @@ import {
   OptionList,
   PrimaryButton,
   Question,
+  Textarea,
   keysHintFor,
   useEnterToSubmit,
 } from "@components/v2";
@@ -68,8 +69,7 @@ export const QuestionScreen: React.FC<{
         submitText();
       }}
     >
-      <textarea
-        className="ally-input"
+      <Textarea
         aria-label={title}
         placeholder={COPY.gaps.answerPlaceholder}
         value={text}

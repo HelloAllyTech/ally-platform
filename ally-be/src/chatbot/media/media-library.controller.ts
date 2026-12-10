@@ -250,7 +250,13 @@ export class MediaLibraryController {
     const item = await this.library.get(id, mediaId);
     const question = dto.question.trim();
     if (!question) throw new BadRequestException('Ask a question');
-    const result = await this.chatbots.test(id, { message: question } as never);
+    // Whether the answer carries the file, so the age check doesn't come first.
+    const result = await this.chatbots.test(
+      id,
+      { message: question } as never,
+      undefined,
+      { skipAgeCheck: true },
+    );
     const attached = result.media?.id === item.id;
     return {
       attached,

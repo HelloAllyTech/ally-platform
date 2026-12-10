@@ -5,6 +5,8 @@ import { Link } from "react-router-dom";
 import { en } from "@constants";
 import type { AssistantCopilotRequest, ReplyUsed } from "@types";
 
+import "./copilot.css";
+
 const U = en.assistantCopilot.used;
 
 /** Where each chip's link goes on the assistant home (`?section=`, `?part=`). */
@@ -128,23 +130,18 @@ export const UsedChips: React.FC<{ used: ReplyUsed[] | undefined }> = ({ used })
   const chips = chipsFor(used);
   if (!chips.length) return null;
   return (
-    <div className="flex flex-wrap items-start gap-1 text-xs" data-testid="used-chips">
-      <span className="py-0.5 font-medium text-typography-600">{U.label}</span>
+    <div className="ally-copilot__used" data-testid="used-chips">
+      <span className="ally-copilot__used-label">{U.label}</span>
       {chips.map(chip => (
-        <details key={chip.key} className="relative" data-testid="used-chip">
-          <summary className="cursor-pointer list-none rounded-full border border-border-strong-01 px-2 py-0.5">
-            {chip.label}
-          </summary>
-          <div
-            className="absolute left-0 z-10 mt-1 w-64 rounded border border-border-strong-01 bg-layer-01 p-2 shadow"
-            role="note"
-          >
+        <details key={chip.key} className="ally-copilot__used-chip" data-testid="used-chip">
+          <summary>{chip.label}</summary>
+          <div className="ally-copilot__used-note" role="note">
             {chip.popover.map(line => (
               <p key={line}>{line}</p>
             ))}
             {chip.link?.href && (
               <a
-                className="mt-1 inline-block underline"
+                className="ally-copilot__used-link"
                 href={chip.link.href}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -153,7 +150,7 @@ export const UsedChips: React.FC<{ used: ReplyUsed[] | undefined }> = ({ used })
               </a>
             )}
             {chip.link?.to && (
-              <Link className="mt-1 inline-block underline" to={{ search: chip.link.to }}>
+              <Link className="ally-copilot__used-link" to={{ search: chip.link.to }}>
                 {chip.link.text}
               </Link>
             )}

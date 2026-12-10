@@ -6,6 +6,7 @@ import { MediaDeliveryService } from './media/media-delivery.service';
 import { SendMediaTool } from './agent-tools/send-media.tool';
 import { CareTeamController } from './care-team/care-team.controller';
 import { SessionService } from './sessions/session.service';
+import { RiskAskService } from './risk-ladder/risk-ask.service';
 import { SessionResultsService } from './sessions/session-results.service';
 import { CareTeamService } from './care-team/care-team.service';
 import { Module } from '@nestjs/common';
@@ -117,10 +118,13 @@ import { ChatbotAccessGrant } from './entity/chatbot-access-grant.entity';
 import { ChatbotStaffView } from './entity/chatbot-staff-view.entity';
 import { ChatbotStaffAccessService } from './staff/chatbot-staff-access.service';
 import { RunModeStaffService } from './run-mode/run-mode-staff.service';
+import { AgeCheckService } from './age-check/age-check.service';
 import {
   ChatbotStaffAccessController,
   StaffChatbotsController,
 } from './staff/chatbot-staff-access.controller';
+import { RedTeamController } from './safety/red-team/red-team.controller';
+import { RedTeamService } from './safety/red-team/red-team.service';
 
 /**
  * Chatbots: configurable bots reached through connectors.
@@ -199,6 +203,7 @@ import {
     // Stage 8: staff read-only view (owner grants + who looked; staff search).
     ChatbotStaffAccessController,
     StaffChatbotsController,
+    RedTeamController,
     // Safety core (stage 4): go-live checklist, safety terms, unpublish backfill.
     GoLiveController,
     CrisisNumbersController,
@@ -223,6 +228,8 @@ import {
     AgentRuntimeRunner,
     // SS1: guided single sessions and their anonymous results (both inert unless switched on).
     SessionService,
+    // Good Bots phase 5: the risk ladder's ask-first question, waiting for its answer.
+    RiskAskService,
     SessionResultsService,
     ConnectorService,
     ChatbotService,
@@ -294,7 +301,10 @@ import {
     ChatbotSharingService,
     // Stage 8: the staff read-only view (ChatbotAccessService takes it optionally).
     ChatbotStaffAccessService,
+    RedTeamService,
     RunModeStaffService,
+    // Good Bots phase 5: a contact's place in the age check (the engine takes it optionally).
+    AgeCheckService,
   ],
   exports: [
     ChatbotExactAnswersService,

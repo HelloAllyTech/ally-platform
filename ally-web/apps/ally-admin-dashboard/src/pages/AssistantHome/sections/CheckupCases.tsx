@@ -10,9 +10,7 @@ import {
   useSuggestCheckupQuestionsMutation,
   useTryCheckupCaseMutation,
 } from "@api";
-import { Button } from "@components/button";
-import { ButtonVariant } from "@components/types";
-import { Segmented } from "@components/v2";
+import { Button, Input, Segmented } from "@components/v2";
 
 import { COPY } from "../../Onboarding/copy";
 import {
@@ -98,13 +96,7 @@ const CaseCard: React.FC<{
           </p>
           {reason && <p className="ally-small ally-checkup__reason">{reason}</p>}
         </div>
-        <Button
-          variant={ButtonVariant.TEXT}
-          size="sm"
-          type="button"
-          aria-expanded={open}
-          onClick={() => setOpen(o => !o)}
-        >
+        <Button variant="ghost" type="button" aria-expanded={open} onClick={() => setOpen(o => !o)}>
           {open ? t.actions.less : t.actions.more}
         </Button>
       </div>
@@ -169,8 +161,7 @@ const CaseCard: React.FC<{
           {canEdit && (
             <div className="ally-btn-row">
               <Button
-                variant={ButtonVariant.TERTIARY}
-                size="sm"
+                variant="secondary"
                 type="button"
                 disabled={trying.isLoading}
                 onClick={() =>
@@ -182,14 +173,13 @@ const CaseCard: React.FC<{
               >
                 {trying.isLoading ? t.actions.trying : t.actions.tryOne}
               </Button>
-              <Button variant={ButtonVariant.TERTIARY} size="sm" type="button" onClick={onEdit}>
+              <Button variant="secondary" type="button" onClick={onEdit}>
                 {t.actions.edit}
               </Button>
               {!item.safety && (
                 <>
                   <Button
-                    variant={ButtonVariant.TEXT}
-                    size="sm"
+                    variant="ghost"
                     type="button"
                     disabled={editing.isLoading}
                     onClick={() =>
@@ -206,8 +196,7 @@ const CaseCard: React.FC<{
                     {item.active ? t.actions.turnOff : t.actions.turnOn}
                   </Button>
                   <Button
-                    variant={ButtonVariant.DESTRUCTIVE}
-                    size="sm"
+                    variant="danger"
                     type="button"
                     disabled={removing.isLoading}
                     onClick={() =>
@@ -258,7 +247,7 @@ const Suggestions: React.FC<{ botId: string; onDone: (note: string) => void }> =
   if (!list) {
     return (
       <Button
-        variant={ButtonVariant.TERTIARY}
+        variant="secondary"
         type="button"
         disabled={suggesting.isLoading}
         onClick={() =>
@@ -284,7 +273,7 @@ const Suggestions: React.FC<{ botId: string; onDone: (note: string) => void }> =
         {list.map((s, n) => (
           <li key={s.question} className="ally-list__row">
             <label className="ally-home__check">
-              <input
+              <Input
                 type="checkbox"
                 checked={ticked.has(n)}
                 onChange={() =>
@@ -303,7 +292,7 @@ const Suggestions: React.FC<{ botId: string; onDone: (note: string) => void }> =
       </ul>
       <div className="ally-btn-row">
         <Button
-          variant={ButtonVariant.PRIMARY}
+          variant="primary"
           type="button"
           disabled={!chosen.length || keeping.isLoading}
           onClick={() =>
@@ -318,7 +307,7 @@ const Suggestions: React.FC<{ botId: string; onDone: (note: string) => void }> =
         >
           {chosen.length === 1 ? t.suggest.keepOne : fill(t.suggest.keep, { n: chosen.length })}
         </Button>
-        <Button variant={ButtonVariant.TEXT} type="button" onClick={() => setList(null)}>
+        <Button variant="ghost" type="button" onClick={() => setList(null)}>
           {t.suggest.cancel}
         </Button>
       </div>
@@ -371,7 +360,7 @@ export const CheckupCases: React.FC<{
       <div className="ally-home__row">
         <h3 className="ally-heading">{COPY.checkup.sections.asked}</h3>
         {canEdit && editor === null && (
-          <Button variant={ButtonVariant.TERTIARY} type="button" onClick={() => setEditor("new")}>
+          <Button variant="secondary" type="button" onClick={() => setEditor("new")}>
             {t.editor.add}
           </Button>
         )}

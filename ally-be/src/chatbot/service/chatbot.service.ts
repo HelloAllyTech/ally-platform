@@ -93,6 +93,7 @@ import { ChatbotAccessService } from './chatbot-access.service';
 import { ChatbotSettingsService } from './chatbot-settings.service';
 import { ConnectorService, ConnectorView } from './connector.service';
 import { legacyRole } from '../access/chatbot-roles';
+import { asksFeedback, sessionEndedIn } from '../feedback/feedback-asks';
 import {
   ChatbotMembersService,
   type ChatbotMemberView,
@@ -182,6 +183,12 @@ export interface ChatbotTestOverride {
   safetyPack?: Chatbot['safetyPack'];
   /** OX1 §3: the working copy's exact answers, matched instead of the live ones. */
   exactAnswers?: import('../exact-answers/exact-answer').ExactAnswer[];
+  /**
+   * Good Bots phase 5: an automated test run (a check-up, the common-questions run, a
+   * before-and-after, a safety rule's test) asks as someone already past the age check, so it
+   * judges the answer, not the question. Try it, a person typing, is asked like anyone else.
+   */
+  skipAgeCheck?: boolean;
 }
 
 export interface ChatbotTestResult {
@@ -1229,6 +1236,7 @@ export class ChatbotService {
         channel: PREVIEW_CHANNEL,
         documentIds: server?.documentIds ?? draft.documentIds,
         ...(server?.exactAnswers ? { exactAnswers: server.exactAnswers } : {}),
+        ...(server?.skipAgeCheck ? { ageCheckPassed: true } : {}),
         conversationId,
       },
       live,
@@ -1293,6 +1301,11 @@ export class ChatbotService {
       ...(decision.sessionChoices
         ? { sessionChoices: decision.sessionChoices }
         : {}),
+      // Good Bots phase 5: what WhatsApp would ask, so Try it's WhatsApp view shows the buttons.
+      rate: asksFeedback(bot.settings, 'whatsapp', {
+        handledBy: decision.handledBy,
+        sessionEnded: sessionEndedIn(decision.retrievalMeta),
+      }),
     });
     if (parts && Object.keys(parts).length) result.parts = parts;
     result.whatsapp = whatsappPreviewFor(result.reply, parts ?? null, language);

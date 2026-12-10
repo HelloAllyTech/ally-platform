@@ -22,6 +22,9 @@ const classOf = (name: string): string => {
   if (field.emergency) {
     return 'Live when saved: an emergency switch (less safe needs a confirm)';
   }
+  if (field.liveSafety) {
+    return 'Live when saved: a safety check (less strict needs a confirm)';
+  }
   if (isStagedField(field) || isOutsideStaged(field)) {
     return needsConfirm(field, true)
       ? 'Confirm, then waits for Apply'

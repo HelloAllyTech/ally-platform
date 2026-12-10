@@ -8,8 +8,7 @@ import {
   useGetScorecardQuery,
   useMarkFeedbackFineMutation,
 } from "@api";
-import { Button } from "@components/button";
-import { ButtonVariant } from "@components/types";
+import { Button, Input, Textarea } from "@components/v2";
 
 import { Sparkline } from "../../Analytics/chartKit";
 import { COPY } from "../../Onboarding/copy";
@@ -58,9 +57,8 @@ const AnswerBox: React.FC<{
       <label className="ally-field__label" htmlFor={id}>
         {t.yourAnswer}
       </label>
-      <textarea
+      <Textarea
         id={id}
-        className="ally-input"
         rows={3}
         maxLength={1000}
         placeholder={t.answerPlaceholder}
@@ -68,7 +66,7 @@ const AnswerBox: React.FC<{
         onChange={event => setText(event.target.value)}
       />
       <label className="ally-home__check">
-        <input
+        <Input
           type="checkbox"
           checked={addToCheckup}
           onChange={event => setAddToCheckup(event.target.checked)}
@@ -76,10 +74,10 @@ const AnswerBox: React.FC<{
         <span>{HOME.checkupControls.alsoAdd}</span>
       </label>
       <div className="ally-btn-row">
-        <Button variant={ButtonVariant.PRIMARY} type="submit" disabled={busy || !text.trim()}>
+        <Button variant="primary" type="submit" disabled={busy || !text.trim()}>
           {t.save}
         </Button>
-        <Button variant={ButtonVariant.TERTIARY} type="button" onClick={onCancel}>
+        <Button variant="secondary" type="button" onClick={onCancel}>
           {t.cancel}
         </Button>
       </div>
@@ -123,11 +121,7 @@ export const UnansweredList: React.FC<{ botId: string; canEdit: boolean; testId?
               <div className="ally-home__row">
                 <p className="ally-body">“{q.question}”</p>
                 {canEdit && open !== q.id && (
-                  <Button
-                    variant={ButtonVariant.TERTIARY}
-                    type="button"
-                    onClick={() => setOpen(q.id)}
-                  >
+                  <Button variant="secondary" type="button" onClick={() => setOpen(q.id)}>
                     {t.answerIt}
                   </Button>
                 )}
@@ -306,15 +300,11 @@ export const Scorecard: React.FC<{
                 )}
                 {canEdit && open !== f.id && (
                   <div className="ally-btn-row">
-                    <Button
-                      variant={ButtonVariant.TERTIARY}
-                      type="button"
-                      onClick={() => setOpen(f.id)}
-                    >
+                    <Button variant="secondary" type="button" onClick={() => setOpen(f.id)}>
                       {t.correct}
                     </Button>
                     <Button
-                      variant={ButtonVariant.TEXT}
+                      variant="ghost"
                       type="button"
                       disabled={finishing.isLoading}
                       onClick={() =>
@@ -358,7 +348,7 @@ export const Scorecard: React.FC<{
                 </>
               )}
             </p>
-            <Button variant={ButtonVariant.TERTIARY} type="button" onClick={() => go("checkup")}>
+            <Button variant="secondary" type="button" onClick={() => go("checkup")}>
               {t.viewCheckup}
             </Button>
           </div>

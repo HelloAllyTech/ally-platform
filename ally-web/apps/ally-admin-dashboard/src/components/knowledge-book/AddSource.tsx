@@ -6,8 +6,7 @@ import {
   useCreateChatbotDocumentUploadUrlMutation,
   useCreatePrivateChatbotDocumentMutation,
 } from "@api";
-import { Button } from "@components/button";
-import { ButtonVariant } from "@components/types";
+import { Button, Input, Textarea } from "@components/v2";
 
 import { BOOK } from "./copy";
 import { errorMessage } from "./hooks";
@@ -142,7 +141,7 @@ export const AddSource: React.FC<{ botId: string; onDone: () => void; onCancel: 
         <legend className="ally-sr-only">{BOOK.add.tabs.label}</legend>
         {(["text", "file", "website"] as const).map(option => (
           <label key={option} className="ally-kb__how-option">
-            <input
+            <Input
               type="radio"
               name={groupName}
               value={option}
@@ -160,9 +159,8 @@ export const AddSource: React.FC<{ botId: string; onDone: () => void; onCancel: 
       {how !== "website" && (
         <div className="ally-field">
           <label htmlFor={titleId}>{BOOK.add.titleLabel}</label>
-          <input
+          <Input
             id={titleId}
-            className="ally-input"
             value={title}
             maxLength={200}
             onChange={event => setTitle(event.target.value)}
@@ -174,9 +172,8 @@ export const AddSource: React.FC<{ botId: string; onDone: () => void; onCancel: 
       {how === "text" && (
         <div className="ally-field">
           <label htmlFor={textId}>{BOOK.add.textLabel}</label>
-          <textarea
+          <Textarea
             id={textId}
-            className="ally-input"
             rows={8}
             value={text}
             onChange={event => setText(event.target.value)}
@@ -187,12 +184,11 @@ export const AddSource: React.FC<{ botId: string; onDone: () => void; onCancel: 
       {how === "file" && (
         <div className="ally-field">
           <label htmlFor={fileId}>{BOOK.add.fileLabel}</label>
-          <input
+          <Input
             id={fileId}
             ref={input}
             type="file"
             accept={ACCEPT}
-            className="ally-input"
             onChange={event => choose(event.target.files?.[0])}
           />
           <span className="ally-small">{BOOK.add.fileHint}</span>
@@ -201,9 +197,8 @@ export const AddSource: React.FC<{ botId: string; onDone: () => void; onCancel: 
       {how === "website" && (
         <div className="ally-field">
           <label htmlFor={urlId}>{BOOK.add.urlLabel}</label>
-          <input
+          <Input
             id={urlId}
-            className="ally-input"
             type="url"
             inputMode="url"
             placeholder="https://"
@@ -220,10 +215,10 @@ export const AddSource: React.FC<{ botId: string; onDone: () => void; onCancel: 
         </p>
       )}
       <div className="ally-btn-row">
-        <Button variant={ButtonVariant.PRIMARY} type="submit" disabled={!ready || busy}>
+        <Button variant="primary" type="submit" disabled={!ready || busy}>
           {busy ? BOOK.add.adding : BOOK.add.submit}
         </Button>
-        <Button variant={ButtonVariant.TERTIARY} type="button" onClick={onCancel}>
+        <Button variant="secondary" type="button" onClick={onCancel}>
           {BOOK.add.cancel}
         </Button>
       </div>

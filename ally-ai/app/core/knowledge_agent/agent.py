@@ -37,6 +37,7 @@ from app.core.knowledge_agent.prompt import (
     build_crisis_prompt,
     build_crisis_subject_prompt,
     build_translate_prompt,
+    crisis_prompt_asks_possible_risk,
 )
 from app.core.knowledge_agent.schemas import (
     AnswerIntent,
@@ -357,11 +358,19 @@ class KnowledgeAgentService:
             )
 
         level = crisis_level(parsed)
+        # Good Bots phase 5, the risk ladder: a possible sign of risk counts only on an
+        # `upset` or `none` message, and only when the text in use asked for it.
+        possible_risk = (
+            bool(getattr(parsed, "possible_risk", False))
+            and level in ("upset", "none")
+            and crisis_prompt_asks_possible_risk(prompts)
+        )
         return {
             # Either fixed reply is a crisis for every caller that reads only this.
             "is_crisis": level in ("at_risk", "emergency"),
             "level": level,
             "self_harm": bool(parsed.self_harm) or level == "at_risk",
+            "possible_risk": possible_risk,
             "signal": (parsed.signal or "").strip(),
             "confidence": float(parsed.confidence or 0.0),
             "failed": False,

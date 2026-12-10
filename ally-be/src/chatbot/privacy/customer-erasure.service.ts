@@ -145,10 +145,12 @@ export class CustomerErasureService {
             [chatbotId, contactIds, keptConversationIds],
           ),
         );
-        // Name and details blanked, unless kept with a flagged conversation. Identities stay.
+        // Name and details blanked (the age they gave too, Good Bots phase 5), unless kept with a
+        // flagged conversation. Identities stay.
         await m.query(
-          `UPDATE chatbot_contacts c SET display_name = NULL, "updatedAt" = now()
-            WHERE c.chatbot_id = $1 AND c.id = ANY($2::uuid[]) AND c.display_name IS NOT NULL
+          `UPDATE chatbot_contacts c SET display_name = NULL, age_check = NULL, "updatedAt" = now()
+            WHERE c.chatbot_id = $1 AND c.id = ANY($2::uuid[])
+              AND (c.display_name IS NOT NULL OR c.age_check IS NOT NULL)
               AND NOT EXISTS (SELECT 1 FROM chatbot_conversations k
                                WHERE k.contact_id = c.id AND k.id = ANY($3::uuid[]))`,
           [chatbotId, contactIds, keptConversationIds],

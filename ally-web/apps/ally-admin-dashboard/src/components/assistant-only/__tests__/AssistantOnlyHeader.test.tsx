@@ -172,7 +172,7 @@ describe("AssistantOnlyHeader", () => {
     openMenu();
     const drawer = screen.getByRole("dialog", { name: "Account menu" });
     expect(drawer).toHaveAttribute("aria-modal", "true");
-    expect(drawer.parentElement?.className).toContain("justify-end");
+    expect(drawer.parentElement).toHaveClass("ally-scrim");
     expect(drawer).toContainElement(screen.getByTestId("corner-menu-profile"));
     expect(drawer).toContainElement(screen.getByRole("tablist"));
   });
@@ -226,10 +226,10 @@ describe("AssistantOnlyHeader", () => {
     );
   });
 
-  it("is sticky and holds a slot where a page can draw its own title and action", () => {
+  it("wears the topbar look and holds a slot where a page can draw its own title and action", () => {
     renderAt("/assistants");
     const header = screen.getByTestId("assistant-only-header");
-    expect(header.className).toContain("sticky");
+    expect(header).toHaveClass("ally-topbar", "ally-v2", "ally-gb");
     expect(header.querySelector(`#${ASSISTANT_HEADER_SLOT_ID}`)).not.toBeNull();
   });
 

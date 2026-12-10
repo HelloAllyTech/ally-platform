@@ -331,6 +331,12 @@ class CrisisCheckResponse(BaseModel):
     level: Literal["at_risk", "emergency", "upset", "none"] = "none"
     #: Suicide or self-harm is present too: an emergency reply adds the at-risk line.
     self_harm: bool = False
+    #: Good Bots phase 5, the risk ladder: a possible sign of risk (hopelessness,
+    #: feeling a burden, giving things away) on an `upset` or `none` message, with no
+    #: stated thought of death. Always false with `at_risk` or `emergency`, and false
+    #: until the live prompt text asks for it. Additive: a caller that ignores it
+    #: behaves as before.
+    possible_risk: bool = False
     #: MD1 (D1): who is at risk, only when `ask_subject` was sent; left out otherwise,
     #: so every other caller gets exactly the old response.
     subject: Optional[Literal["self", "other", "unclear"]] = None

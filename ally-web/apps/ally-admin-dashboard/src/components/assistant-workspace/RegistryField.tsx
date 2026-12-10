@@ -1,8 +1,6 @@
 import React, { useEffect, useId, useRef, useState } from "react";
 
-import { Tooltip } from "@ally-ui-mono/ui-shared";
-import { TooltipIcon } from "@assets";
-import { Button, Select, Switch } from "@components/v2";
+import { Button, HelpTip, Input, Select, Switch, Textarea } from "@components/v2";
 import type { AssistantConfigField } from "@types";
 
 import { WS } from "./copy";
@@ -12,13 +10,7 @@ const F = WS.form;
 const H = WS.held;
 
 /** A help tooltip for a non-obvious control (ally-web convention). */
-export const Help: React.FC<{ text: string; label?: string }> = ({ text, label }) => (
-  <Tooltip label={text} align="top">
-    <button type="button" className="ally-ws__help" aria-label={label ?? text}>
-      <TooltipIcon />
-    </button>
-  </Tooltip>
-);
+export const Help: React.FC<{ text: string }> = ({ text }) => <HelpTip label={text} />;
 
 /** What a save said back, as the field needs it. */
 export type SaveOutcome =
@@ -179,10 +171,9 @@ export const RegistryField: React.FC<{
     );
   } else if (kind === "text") {
     control = (
-      <input
+      <Input
         id={id}
         ref={box}
-        className="ally-input"
         value={text}
         disabled={disabled}
         aria-describedby={describedBy}
@@ -202,10 +193,10 @@ export const RegistryField: React.FC<{
     );
   } else {
     control = (
-      <textarea
+      <Textarea
         id={id}
         ref={box}
-        className={`ally-input ally-ws__area${kind === "json" ? " ally-ws__area--code" : ""}`}
+        className={` ally-ws__area${kind === "json" ? " ally-ws__area--code" : ""}`}
         value={text}
         rows={kind === "json" ? 5 : kind === "lines" ? 3 : 4}
         disabled={disabled}
@@ -241,7 +232,7 @@ export const RegistryField: React.FC<{
             <Help text={F.asksFirstHint} />
           </>
         )}
-        {kind === "json" && <Help text={F.advancedHint} label={F.advanced} />}
+        {kind === "json" && <Help text={F.advancedHint} />}
       </div>
       {control}
       {kind === "lines" && !disabled && <p className="ally-small ally-ws__hint">{F.lines}</p>}

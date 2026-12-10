@@ -208,6 +208,8 @@ export class SafetyRulesService {
       ...(override.rules ?? { never: [] }),
       packRules: candidate as never,
     };
+    // The rule is judged on its answer, so the age check doesn't come first.
+    override.skipAgeCheck = true;
     const result = await this.chatbots.test(
       chatbotId,
       { message: send } as never,

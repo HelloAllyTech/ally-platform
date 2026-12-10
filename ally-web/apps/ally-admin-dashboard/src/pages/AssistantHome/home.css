@@ -97,7 +97,7 @@
 .ally-home__count {
   min-width: 22px;
   padding: 1px 7px;
-  border-radius: 999px;
+  border-radius: var(--ally-radius-pill);
   background: var(--ally-warn-bg);
   color: var(--ally-warn);
   font: 600 12px/1.6 var(--ally-font-ui);
@@ -460,7 +460,7 @@
 .ally-checkup__ring {
   width: 112px;
   height: 112px;
-  border-radius: 999px;
+  border-radius: var(--ally-radius-pill);
   border: 10px solid var(--ally-accent);
   display: flex;
   flex-direction: column;
@@ -705,7 +705,7 @@
   width: 28px;
   height: 28px;
   border: 1px solid var(--ally-line-strong);
-  border-radius: 999px;
+  border-radius: var(--ally-radius-pill);
   background: var(--ally-surface);
   color: var(--ally-muted);
   font: 600 14px/1 var(--ally-font-ui);
@@ -889,7 +889,7 @@
   width: 28px;
   height: 28px;
   flex: none;
-  border-radius: 999px;
+  border-radius: var(--ally-radius-pill);
   border: 1px solid var(--ally-line-strong);
   font: 600 13px/1 var(--ally-font-ui);
 }
@@ -1019,7 +1019,7 @@
 .ally-checkup__dot {
   width: 10px;
   height: 10px;
-  border-radius: 999px;
+  border-radius: var(--ally-radius-pill);
   background: var(--ally-line-strong);
 }
 .ally-checkup__dot--passed {
@@ -1113,7 +1113,7 @@
   width: 26px;
   height: 26px;
   flex: none;
-  border-radius: 999px;
+  border-radius: var(--ally-radius-pill);
   background: var(--ally-sunken);
   font: 600 13px/1 var(--ally-font-ui);
 }
@@ -1151,7 +1151,7 @@
   border: 0;
   background: var(--ally-accent);
   color: var(--ally-on-accent, #fff);
-  border-radius: 999px;
+  border-radius: var(--ally-radius-pill);
   padding: 1px 8px;
   font: 600 11px/1.6 var(--ally-font-ui);
   cursor: pointer;
@@ -1534,6 +1534,8 @@ button.ally-home__part:focus-visible {
   display: flex;
   gap: 16px;
   align-items: flex-start;
+  justify-content: flex-start;
+  white-space: normal;
   width: 100%;
   padding: 14px 16px;
   text-align: left;
@@ -1644,6 +1646,8 @@ button.ally-home__part:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  align-items: flex-start;
+  white-space: normal;
   width: 100%;
   padding: 14px 16px;
   margin-top: 8px;

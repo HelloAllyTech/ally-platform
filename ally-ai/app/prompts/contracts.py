@@ -243,10 +243,17 @@ class KnowledgeCrisisClassifyInputs(PromptInputs):
         description=(
             "Decides whether an inbound WhatsApp message is about a crisis happening "
             "now, so the bot points to a supervisor or crisis line instead of answering"
-            " a reference question. Biased towards false positives on purpose."
+            " a reference question. Biased towards false positives on purpose. Also "
+            "flags a possible risk (possible_risk: hopelessness, feeling a burden, "
+            "giving things away) on an upset or ordinary message, so a good bot set to "
+            "ask first can ask the person directly."
         ),
     )
 
+    # The answer is `CrisisVerdict` (app/core/knowledge_agent/schemas.py). Good Bots
+    # phase 5 added `possible_risk`, additive: the code reads it only from a text that
+    # names it (`crisis_prompt_asks_possible_risk`), so a live version from before it
+    # keeps today's answers.
     output_format: ClassVar[Optional[str]] = "structured"
 
     message: str

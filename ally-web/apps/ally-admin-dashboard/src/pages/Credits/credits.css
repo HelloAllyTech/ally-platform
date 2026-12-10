@@ -36,3 +36,14 @@
   color: var(--ally-ink);
   font-size: 14px;
 }
+
+.ally-credits__request {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ally-credits__figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+}

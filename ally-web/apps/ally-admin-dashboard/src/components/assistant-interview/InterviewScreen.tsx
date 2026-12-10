@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { Button, TextArea, TextInput, Tile } from "@ally-ui-mono/ui-shared";
 import {
   useAddBookChunkMutation,
   useExitAssistantInterviewMutation,
@@ -14,6 +13,7 @@ import {
   ChatComposer,
   QuestionCard,
 } from "@components/agent-chat";
+import { Button, Input, Textarea } from "@components/v2";
 import { useAssistantCopilotStream } from "@hooks/useAssistantCopilotStream";
 import type { AssistantCopilotFeedItem, InterviewState, InterviewTurnInput } from "@types";
 
@@ -269,17 +269,17 @@ export const InterviewScreen: React.FC<InterviewScreenProps> = ({
       />
 
       {state.unlocked && !state.emergency && !summary && !readySeen && (
-        <Tile className="ally-iv__ready" data-testid="interview-ready">
+        <div className="ally-card ally-iv__ready" data-testid="interview-ready">
           <p className="ally-iv__ready-title" role="status">
             <span className="ally-iv__ready-wide">{IV.ready}</span>
             <span className="ally-iv__ready-phone">{IV.readyPhone}</span>
           </p>
-          <div className="ally-iv__row">
-            <Button kind="primary" onClick={() => onLeave("test")} data-testid="interview-try">
+          <div className="ally-card ally-iv__row">
+            <Button variant="primary" onClick={() => onLeave("test")} data-testid="interview-try">
               {IV.tryNow}
             </Button>
             <Button
-              kind="secondary"
+              variant="secondary"
               disabled={!next || busy}
               onClick={() => {
                 setReadySeen(true);
@@ -289,37 +289,37 @@ export const InterviewScreen: React.FC<InterviewScreenProps> = ({
               {IV.keepGoing}
             </Button>
             {state.canFinish && (
-              <Button kind="ghost" onClick={() => void onFinish()} disabled={busy}>
+              <Button variant="ghost" onClick={() => void onFinish()} disabled={busy}>
                 {IV.finish}
               </Button>
             )}
           </div>
-        </Tile>
+        </div>
       )}
 
       {summary && (
-        <Tile className="ally-iv__ready" data-testid="interview-summary">
+        <div className="ally-card ally-iv__ready" data-testid="interview-summary">
           <p role="status">{summary}</p>
-          <Button kind="primary" onClick={() => onLeave("copilot")}>
+          <Button variant="primary" onClick={() => onLeave("copilot")}>
             {IV.openForm}
           </Button>
-        </Tile>
+        </div>
       )}
 
       {(creditsOut || aiDown) && (
-        <Tile className="ally-iv__exit" data-testid="interview-exit">
+        <div className="ally-card ally-iv__exit" data-testid="interview-exit">
           <p role="alert">{creditsOut ? IV.creditsOut : IV.aiDown}</p>
           <Button
-            kind="primary"
+            variant="primary"
             onClick={() => void openFormEarly(creditsOut ? "credits" : "ai_unavailable")}
           >
             {IV.openForm}
           </Button>
-        </Tile>
+        </div>
       )}
 
-      <div className="ally-iv__body">
-        <div className="ally-iv__main">
+      <div className="ally-card ally-iv__body">
+        <div className="ally-card ally-iv__main">
           {/* What the copilot said with this question (what it saved, why it asks), or its
               last reply when it asked nothing. */}
           {saidWith && (
@@ -328,9 +328,9 @@ export const InterviewScreen: React.FC<InterviewScreenProps> = ({
             </p>
           )}
           {reply?.error && !creditsOut && !aiDown && (
-            <div className="ally-iv__row" role="alert">
+            <div className="ally-card ally-iv__row" role="alert">
               <span className="ally-small">{reply.error}</span>
-              <Button kind="ghost" size="sm" onClick={() => void stream.retry()}>
+              <Button variant="ghost" onClick={() => void stream.retry()}>
                 {IV.tryAgain}
               </Button>
             </div>
@@ -353,7 +353,7 @@ export const InterviewScreen: React.FC<InterviewScreenProps> = ({
           )}
 
           {pending?.question && (
-            <div className="ally-iv__card">
+            <div className="ally-card ally-iv__card">
               <QuestionCard
                 key={pending.question.id}
                 question={pending.question}
@@ -366,11 +366,10 @@ export const InterviewScreen: React.FC<InterviewScreenProps> = ({
           )}
 
           {pending?.question && topic && (
-            <div className="ally-iv__row" role="group" aria-label={stageLine}>
+            <div className="ally-card ally-iv__row" role="group" aria-label={stageLine}>
               {!pendingIsChoice && next?.dontKnow !== "later" && (
                 <Button
-                  kind="ghost"
-                  size="sm"
+                  variant="ghost"
                   disabled={busy}
                   onClick={() => void send(IV.suggest, { settles: pending?.question?.id })}
                 >
@@ -379,8 +378,7 @@ export const InterviewScreen: React.FC<InterviewScreenProps> = ({
               )}
               {pendingIsChoice && (
                 <Button
-                  kind="ghost"
-                  size="sm"
+                  variant="ghost"
                   disabled={busy}
                   onClick={() => void send(IV.youDecide, { settles: pending?.question?.id })}
                 >
@@ -388,8 +386,7 @@ export const InterviewScreen: React.FC<InterviewScreenProps> = ({
                 </Button>
               )}
               <Button
-                kind="ghost"
-                size="sm"
+                variant="ghost"
                 disabled={busy}
                 onClick={skip}
                 aria-describedby={!isEssential ? "iv-skip-hint" : undefined}
@@ -403,7 +400,7 @@ export const InterviewScreen: React.FC<InterviewScreenProps> = ({
                 </span>
               )}
               {state.canFinish && (
-                <Button kind="ghost" size="sm" disabled={busy} onClick={() => void onFinish()}>
+                <Button variant="ghost" disabled={busy} onClick={() => void onFinish()}>
                   {IV.finish}
                 </Button>
               )}
@@ -412,8 +409,7 @@ export const InterviewScreen: React.FC<InterviewScreenProps> = ({
 
           {!pending && !isStreaming && next && messages.length > 0 && !lastError && (
             <Button
-              kind="secondary"
-              size="sm"
+              variant="secondary"
               onClick={() => void send(IV.carryOn, { interview: { resume: true } })}
             >
               {IV.continueButton}
@@ -433,7 +429,7 @@ export const InterviewScreen: React.FC<InterviewScreenProps> = ({
             />
           )}
 
-          <div className="ally-iv__composer">
+          <div className="ally-card ally-iv__composer">
             <ChatComposer
               onSend={text => void send(text)}
               onStop={stream.stop}
@@ -541,13 +537,13 @@ const KnowledgeAdder: React.FC<{
   };
 
   return (
-    <Tile className="ally-iv__knowledge" data-testid="interview-knowledge">
+    <div className="ally-card ally-iv__knowledge" data-testid="interview-knowledge">
       <h3 className="ally-iv__knowledge-title">{K.heading}</h3>
-      <div className="ally-iv__row">
-        <Button kind="secondary" size="sm" disabled={busy} onClick={() => fileRef.current?.click()}>
+      <div className="ally-card ally-iv__row">
+        <Button variant="secondary" disabled={busy} onClick={() => fileRef.current?.click()}>
           {K.file}
         </Button>
-        <input
+        <Input
           ref={fileRef}
           type="file"
           multiple
@@ -572,16 +568,19 @@ const KnowledgeAdder: React.FC<{
           if (site.trim()) void run(() => addAddress(site.trim()));
         }}
       >
-        <TextInput
-          id="iv-site"
-          labelText={K.siteLabel}
-          placeholder={K.sitePlaceholder}
-          size="sm"
-          value={site}
-          disabled={busy}
-          onChange={(event: React.ChangeEvent<HTMLInputElement>) => setSite(event.target.value)}
-        />
-        <Button kind="secondary" size="sm" type="submit" disabled={busy || !site.trim()}>
+        <div className="ally-field">
+          <label className="ally-field__label" htmlFor="iv-site">
+            {K.siteLabel}
+          </label>
+          <Input
+            id="iv-site"
+            placeholder={K.sitePlaceholder}
+            value={site}
+            disabled={busy}
+            onChange={event => setSite(event.target.value)}
+          />
+        </div>
+        <Button variant="secondary" type="submit" disabled={busy || !site.trim()}>
           {K.siteAdd}
         </Button>
       </form>
@@ -595,18 +594,20 @@ const KnowledgeAdder: React.FC<{
             }
           }}
         >
-          <TextArea
-            id="iv-text"
-            labelText={K.textLabel}
-            rows={4}
-            value={text}
-            disabled={busy}
-            onChange={(event: React.ChangeEvent<HTMLTextAreaElement>) =>
-              setText(event.target.value)
-            }
-          />
+          <div className="ally-field">
+            <label className="ally-field__label" htmlFor="iv-text">
+              {K.textLabel}
+            </label>
+            <Textarea
+              id="iv-text"
+              rows={4}
+              value={text}
+              disabled={busy}
+              onChange={event => setText(event.target.value)}
+            />
+          </div>
           <div>
-            <Button kind="secondary" size="sm" type="submit" disabled={busy || !text.trim()}>
+            <Button variant="secondary" type="submit" disabled={busy || !text.trim()}>
               {K.textAdd}
             </Button>
           </div>
@@ -618,10 +619,10 @@ const KnowledgeAdder: React.FC<{
         </p>
       )}
       {problem && (
-        <p className="ally-small text-support-error" role="alert">
+        <p className="ally-small ally-error" role="alert">
           {problem}
         </p>
       )}
-    </Tile>
+    </div>
   );
 };

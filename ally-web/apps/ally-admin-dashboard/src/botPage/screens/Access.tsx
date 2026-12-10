@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 
+import { Input } from "../../components/v2/core/Input";
 import {
   ErrorText,
   PageHeader,
@@ -168,7 +169,7 @@ export function AccessEmail({
         <label htmlFor="bp-email" className="bp-label">
           {copy.access.emailLabel}
         </label>
-        <input
+        <Input
           id="bp-email"
           type="email"
           inputMode="email"
@@ -178,7 +179,6 @@ export function AccessEmail({
           placeholder={copy.access.emailPlaceholder}
           aria-invalid={invalid || undefined}
           aria-describedby={invalid ? "bp-email-error" : undefined}
-          className="ally-input"
         />
         {invalid && (
           <p id="bp-email-error" className="bp-error">
@@ -323,7 +323,7 @@ export function AccessCode({
         <label htmlFor="bp-code" className="bp-label">
           {copy.access.codeLabel}
         </label>
-        <input
+        <Input
           id="bp-code"
           inputMode="numeric"
           autoComplete="one-time-code"
@@ -331,7 +331,7 @@ export function AccessCode({
           maxLength={6}
           value={code}
           onChange={e => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-          className="ally-input bp-code"
+          className="bp-code"
         />
         <PrimaryButton type="submit" disabled={busy || code.length !== 6}>
           {busy ? copy.loading : copy.access.verify}

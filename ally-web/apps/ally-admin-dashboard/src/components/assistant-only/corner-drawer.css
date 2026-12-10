@@ -41,14 +41,6 @@
 .corner-drawer__email {
   font-weight: 600;
 }
-.corner-drawer .corner-drawer__bar button {
-  border-radius: var(--ally-radius-sm);
-  color: var(--ally-ink);
-  font-family: var(--ally-font-ui);
-}
-.corner-drawer .corner-drawer__bar button:hover {
-  background: var(--ally-surface-2);
-}
 .corner-drawer__tab {
   height: 44px;
   padding: 0 12px;
@@ -407,7 +399,7 @@
 /* Tag: pill, 12/16, on a tinted background (blue for new, green for improved, red for fixed). */
 .corner-changelog__tag {
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: var(--ally-radius-pill);
   background: var(--ally-accent-soft);
   color: var(--ally-accent);
   font-weight: 600;
@@ -434,4 +426,138 @@
   font: inherit;
   text-decoration: underline;
   cursor: pointer;
+}
+
+/* ── The builder's top bar and the corner drawer's frame: tokens only, no utility classes. ── */
+.ally-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 12px;
+  height: 48px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--ally-line);
+  background: var(--ally-surface);
+  color: var(--ally-ink);
+  font-family: var(--ally-font-ui);
+}
+.ally-topbar__logo {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+}
+.ally-topbar__link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  color: var(--ally-ink);
+  font: 500 14px/1 var(--ally-font-ui);
+  text-decoration: none;
+  cursor: pointer;
+}
+.ally-topbar__link:hover {
+  background: var(--ally-sunken);
+}
+.ally-topbar__icon {
+  width: 44px;
+  padding: 0;
+}
+.ally-topbar__logo:focus-visible,
+.ally-topbar__link:focus-visible {
+  outline: 2px solid var(--ally-accent);
+  outline-offset: 2px;
+}
+.ally-topbar__glyph {
+  width: 24px;
+  height: 24px;
+}
+.ally-topbar__glyph--sm {
+  width: 16px;
+  height: 16px;
+}
+.ally-topbar__slot {
+  display: contents;
+}
+.ally-topbar__end {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  margin-left: auto;
+}
+.ally-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  justify-content: flex-end;
+  background: transparent;
+}
+.ally-scrim__backdrop {
+  position: absolute;
+  inset: 0;
+  background: var(--ally-scrim);
+}
+.corner-drawer {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 560px;
+  max-width: 100%;
+  height: 100%;
+}
+.corner-drawer__bar {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  height: 48px;
+  padding: 0 8px 0 16px;
+}
+.corner-drawer__who {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.corner-drawer__actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+}
+.corner-drawer__tabs {
+  display: flex;
+  flex-shrink: 0;
+  gap: 4px;
+  padding: 0 12px;
+}
+.corner-drawer__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  overflow-y: auto;
+  padding: 12px;
+}
+.corner-drawer__loading {
+  padding: 8px 12px;
+}
+.ally-no-access {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 24px;
+}
+
+/* The Terms and Privacy tabs' text, set in from the drawer's edge. */
+.ally-corner__pane {
+  padding: 8px 12px;
 }

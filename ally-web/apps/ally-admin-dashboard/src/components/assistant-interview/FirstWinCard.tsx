@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from "react";
 
-import { Button, InlineLoading, TextInput, Tile } from "@ally-ui-mono/ui-shared";
 import {
   useGetFirstWinStatusQuery,
   useLazyGetCopilotPassageQuery,
   useTestBotDraftMutation,
   useWriteFirstWinQuestionsMutation,
 } from "@api";
+import { Button, Input, Loading } from "@components/v2";
 import type { CopilotPassage, FirstWinView } from "@types";
 
 import { IV } from "./copy";
@@ -103,7 +103,7 @@ export const FirstWinCard: React.FC<{
   };
 
   return (
-    <Tile className="ally-iv__firstwin" data-testid="first-win">
+    <div className="ally-card ally-iv__firstwin" data-testid="first-win">
       <h3 className="ally-iv__firstwin-title">{F.card(source.title)}</h3>
       <p className="ally-small" id="first-win-cost">
         {F.cost}
@@ -119,14 +119,13 @@ export const FirstWinCard: React.FC<{
         </p>
       ) : questions === null ? (
         <Button
-          kind="tertiary"
-          size="sm"
+          variant="secondary"
           disabled={writing.isLoading}
           aria-describedby="first-win-cost"
           onClick={() => void getQuestions()}
           data-testid="first-win-get"
         >
-          {writing.isLoading ? <InlineLoading description={F.writing} /> : F.getQuestions}
+          {writing.isLoading ? <Loading label={F.writing} /> : F.getQuestions}
         </Button>
       ) : (
         <>
@@ -135,8 +134,7 @@ export const FirstWinCard: React.FC<{
             {questions.map(q => (
               <li key={q.question}>
                 <Button
-                  kind="ghost"
-                  size="sm"
+                  variant="ghost"
                   disabled={asking}
                   aria-describedby="first-win-cost"
                   onClick={() => void ask(q.question)}
@@ -153,14 +151,17 @@ export const FirstWinCard: React.FC<{
               if (own.trim()) void ask(own.trim());
             }}
           >
-            <TextInput
-              id="first-win-own"
-              labelText={F.ownLabel}
-              size="sm"
-              value={own}
-              onChange={(event: React.ChangeEvent<HTMLInputElement>) => setOwn(event.target.value)}
-            />
-            <Button kind="secondary" size="sm" type="submit" disabled={asking || !own.trim()}>
+            <div className="ally-field">
+              <label className="ally-field__label" htmlFor="first-win-own">
+                {F.ownLabel}
+              </label>
+              <Input
+                id="first-win-own"
+                value={own}
+                onChange={event => setOwn(event.target.value)}
+              />
+            </div>
+            <Button variant="secondary" type="submit" disabled={asking || !own.trim()}>
               {F.ask}
             </Button>
           </form>
@@ -177,7 +178,7 @@ export const FirstWinCard: React.FC<{
         >
           <p className="ally-small ally-iv__answer-q">{answer.question}</p>
           {asking ? (
-            <InlineLoading description={F.asking} />
+            <Loading label={F.asking} />
           ) : answer.failed ? (
             <p className="ally-small">{F.answerFailed}</p>
           ) : (
@@ -199,8 +200,7 @@ export const FirstWinCard: React.FC<{
                 <p className="ally-small">{F.noSource}</p>
               )}
               <Button
-                kind="ghost"
-                size="sm"
+                variant="ghost"
                 onClick={() =>
                   onWrong(
                     `${F.wrong}: I asked "${answer.question}" and it said "${(answer.reply ?? "").slice(0, 300)}"`,
@@ -215,10 +215,10 @@ export const FirstWinCard: React.FC<{
       )}
 
       <div>
-        <Button kind="ghost" size="sm" onClick={onSkip}>
+        <Button variant="ghost" onClick={onSkip}>
           {F.skip}
         </Button>
       </div>
-    </Tile>
+    </div>
   );
 };
