@@ -262,15 +262,12 @@ export const DecisionCard: React.FC<DecisionCardProps> = ({
   const ready = primary?.ready ?? (d => d.picked.length > 0 || d.own.trim().length > 0);
   const toggle = (key: string) => {
     const on = draft.picked.includes(key);
+    // One answer is a radio: clicking the picked one keeps it (prod 12-11: a click on a confirm
+    // card's preselected answer cleared it, and Confirm went off with nothing sent).
+    if (!multi && on) return;
     setDraft({
       ...draft,
-      picked: multi
-        ? on
-          ? draft.picked.filter(x => x !== key)
-          : [...draft.picked, key]
-        : on
-          ? []
-          : [key],
+      picked: multi ? (on ? draft.picked.filter(x => x !== key) : [...draft.picked, key]) : [key],
     });
   };
   const shownMoves = (moves ?? []).filter((m): m is DecisionMove => !!m);

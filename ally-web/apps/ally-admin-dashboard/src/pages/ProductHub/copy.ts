@@ -928,6 +928,8 @@ export const answerFirstCopy = {
       : `${n === 1 ? "1 question" : `${n} questions`}${
           confirms ? ` and ${confirms} to confirm` : ""
         } left${n + confirms > 1 ? " \u00b7 answer them in one go" : ""}`,
+  // `n` counts every card of the round (questions and confirms), as "Send N answers" does: prod
+  // 12-11 said "send all 2" over a "Send 5 answers" button.
   roundHint: (n: number) =>
     n <= 1
       ? "My best guess is already picked. Change it only if it's wrong."
@@ -952,6 +954,56 @@ export const answerFirstCopy = {
   quickFixes: "Quick fixes",
   seeChecks: "See \u203a",
   seeLess: "Hide checks",
+};
+
+/**
+ * Board J (12-11): the interview's history you can follow. Each answered card is one row: the
+ * check it settles, what the Hub proposed and what the person did with it; sent rounds fold to one
+ * line, and one Hub line says what changed. A question asked while a round waits gets its reply
+ * right above the composer, with a way back to the round.
+ */
+export const historyCopy = {
+  round: (n: number) => `Round ${n}`,
+  answered: (n: number) => `${n} answered`,
+  see: "See",
+  hide: "Hide",
+  askingNow: (n: number) => `Round ${n} \u00b7 asking now`,
+  youAgreed: "\u2713 You agreed",
+  proposed: "proposed",
+  youChose: "you chose",
+  inYourWords: "in your words:",
+  passedWith: (name: string, ago: string) => `\u2192 With ${name}${ago ? ` \u00b7 ${ago}` : ""}`,
+  answerWillShow: "\u00b7 their answer will show here",
+  notSure: "Not sure \u00b7 asked again later",
+  skipped: "Skipped",
+  answeredBy: (name: string) => `\u00b7 answered by ${name}`,
+  hub: "Hub",
+  /** "Noted. Goal updated; 2 checks settled, 3 to go." Built from counts, never by a model. */
+  noted: (updated: string[], settled: number, toGo: number) => {
+    const names =
+      updated.length <= 1
+        ? updated.join("")
+        : `${updated.slice(0, -1).join(", ")} and ${updated[updated.length - 1]}`;
+    const counts = [
+      settled > 0 ? `${settled === 1 ? "1 check" : `${settled} checks`} settled` : "",
+      toGo > 0 ? `${toGo} to go` : "none to go",
+    ]
+      .filter(Boolean)
+      .join(", ");
+    return `Noted. ${names ? `${names} updated; ` : ""}${counts}.`;
+  },
+  you: "You",
+  youAsked: "You asked:",
+  seeReply: "See reply",
+  hideReply: "Hide reply",
+  continueInterview: (n: number) =>
+    `Continue the interview \u00b7 ${n === 1 ? "1 answer" : `${n} answers`} waiting`,
+  continueShort: (n: number) => `Continue \u00b7 ${n === 1 ? "1 answer" : `${n} answers`} waiting`,
+  continueOn: (title: string) => `Continue on ${title} \u203a`,
+  roundWaits: (round: number | null, n: number) =>
+    `${round ? `Round ${round} of this idea` : "This idea's round"} waits on you \u00b7 ${
+      n === 1 ? "1 answer" : `${n} answers`
+    }`,
 };
 
 export const interviewCopy = {

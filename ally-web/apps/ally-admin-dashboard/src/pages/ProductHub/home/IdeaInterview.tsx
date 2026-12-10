@@ -42,6 +42,7 @@ import { LeaderDecisionCard } from "../components/DecisionCardLeader";
 import {
   answerFirstCopy as af,
   decisionCardCopy as dc,
+  historyCopy as hc,
   homeCopy,
   interviewCopy as c,
   liveCopy,
@@ -65,6 +66,16 @@ import {
 } from "./AnswerFirst";
 import { useSendFromComposer } from "./composerSend";
 import { HubComposerBox, appendSpoken } from "./HubComposerBox";
+import {
+  AskedLine,
+  AskedMidRound,
+  byAsked,
+  focusRound,
+  HistoryRow,
+  roundNote,
+  roundsOf,
+  SentRoundBlock,
+} from "./InterviewHistory";
 import { ResearchLive } from "./ResearchLive";
 import { PassPanel } from "../needs-you/PassPanels";
 
@@ -757,9 +768,18 @@ const SHOWN_AS_EXCHANGE = new Set(["answer", "not_sure", "skip"]);
  * already show them as an answer, then the Hub's reply, with a quiet Undo for a started idea or a
  * link. A plain answer has no reply and shows nothing here.
  */
+const isExchange = (turn: HubComposerTurn) => turn.actions.some(a => SHOWN_AS_EXCHANGE.has(a.kind));
+
+/**
+ * Board J §5: a message typed while a round waits that asked something (no answer, nothing to
+ * undo). Its reply goes right above the composer, not above the round.
+ */
+const isAside = (turn: HubComposerTurn) =>
+  !isExchange(turn) && !!turn.reply && !turn.actions.some(a => a.undoable);
+
 const AgentTurn: React.FC<{ turn: HubComposerTurn }> = ({ turn }) => {
   const [undo, { isLoading }] = useUndoHubComposerActionMutation();
-  const shownAsExchange = turn.actions.some(a => SHOWN_AS_EXCHANGE.has(a.kind));
+  const shownAsExchange = isExchange(turn);
   const undoable = turn.actions.map((a, index) => ({ ...a, index })).filter(a => a.undoable);
   if (shownAsExchange && !turn.reply && !undoable.length) return null;
   const doUndo = (index: number) =>
@@ -1074,18 +1094,36 @@ export const IdeaInterview: React.FC<{
    * the chat shows only the questions and what happens next.
    */
   underFirstReply?: boolean;
+  /** Home: the idea's title, for "Continue on <idea> ›" after a question asked mid-round. */
+  ideaTitle?: string;
   /** The idea page: similar earlier ideas, for the quiet line after what was looked up. */
   similar?: HubSimilar[];
-}> = ({ ideaId, idea, opportunityCode, underFirstReply = false, similar }) => {
+}> = ({ ideaId, idea, opportunityCode, underFirstReply = false, ideaTitle, similar }) => {
   const { data, isLoading, isError, error, refetch, settling } = useInterview(ideaId);
   const { agentOn } = useSendFromComposer();
   const { data: agentTurns } = useGetHubComposerTurnsQuery(ideaId, { skip: !agentOn });
+  const { userId: me } = useHubSignedIn();
+  // Board J §5: questions asked mid-round that "Continue the interview" folded into the history.
+  const [continued, setContinued] = useState<Set<string>>(() => new Set());
+  const roundRef = React.useRef<HTMLElement>(null);
   // A chat opens at its latest message: bring the waiting question (or what replaced it) into view.
   const endRef = React.useRef<HTMLDivElement>(null);
   const latestKey = `${data?.current?.id ?? ""}|${data?.working ?? ""}|${data?.history.length ?? 0}|${agentTurns?.turns.length ?? 0}`;
   React.useEffect(() => {
     endRef.current?.scrollIntoView?.({ block: "nearest" });
   }, [latestKey]);
+  // Home's "Continue on <idea> ›" opens the idea page at its round (`#round`): once, when it shows.
+  // Read from the browser: this chat also renders where no router is mounted.
+  const toRound = !underFirstReply && window.location.hash === "#round";
+  const hasRound = !!data?.current;
+  const wentToRound = React.useRef(false);
+  React.useEffect(() => {
+    if (!toRound || !hasRound || wentToRound.current) return undefined;
+    wentToRound.current = true;
+    // After the scroll to the end above.
+    const t = window.setTimeout(() => focusRound(roundRef.current), 0);
+    return () => window.clearTimeout(t);
+  }, [toRound, hasRound]);
   if (isLoading) return <InlineLoading />;
   // An older ally-be has no interview route (404): the page shows the idea without it. Any other
   // failure says so, with Retry, instead of a blank chat (audit 12-10 #13).
@@ -1097,25 +1135,80 @@ export const IdeaInterview: React.FC<{
   const locked = data.piece?.state === "locked";
   const out = (data.passed ?? []).filter(k => !k.sentBack);
   const back = locked ? [] : (data.passed ?? []).filter(k => k.sentBack);
+  const status = interviewStatus(data, opportunityCode, me, settling);
+  const asking = status.kind === "question";
+  const batch = data.batch?.length ? data.batch : data.current ? [data.current] : [];
+  // Board J §1–3 (idea page): cards grouped by the pass that asked them; sent rounds fold.
+  const allRounds = roundsOf(data.history, out, asking ? batch : []);
+  const rounds = underFirstReply ? { sent: [], asking: null } : allRounds;
+  const grouped = new Set(rounds.sent.map(r => r.runId));
+  if (rounds.asking) grouped.add(rounds.asking.runId);
+  const lastSent = rounds.sent[rounds.sent.length - 1];
+  // The round being asked: questions typed since it was asked get their reply under it (§5).
+  const askingSince = asking
+    ? batch.reduce<string | null>((m, b) => (!m || b.createdAt < m ? b.createdAt : m), null)
+    : null;
+  const turnsShown = agentOn ? (agentTurns?.turns ?? []) : [];
+  const lastAnswerAt = askingSince
+    ? turnsShown
+        .filter(t => isExchange(t) && t.createdAt >= askingSince)
+        .reduce<string | null>((m, t) => (!m || t.createdAt > m ? t.createdAt : m), null)
+    : null;
+  const asides = askingSince
+    ? turnsShown.filter(
+        t =>
+          isAside(t) &&
+          t.createdAt >= askingSince &&
+          !continued.has(t.id) &&
+          !(lastAnswerAt && t.createdAt < lastAnswerAt),
+      )
+    : [];
+  const asideIds = new Set(asides.map(t => t.id));
+  // A question asked while an earlier round waited, now answered or moved past: one line.
+  const foldedAside = (t: HubComposerTurn) =>
+    isAside(t) && !!askingSince && t.createdAt >= askingSince && !asideIds.has(t.id);
   const sorted = [
-    ...data.history.map(card => ({
-      at: card.createdAt,
-      piece: card.piece ?? null,
-      key: card.id,
-      el: <Exchange key={card.id} card={card} compact={underFirstReply} />,
+    ...data.history
+      .filter(card => !card.runId || !grouped.has(card.runId) || card.status === "withdrawn")
+      .map(card => ({
+        at: card.createdAt,
+        piece: card.piece ?? null,
+        key: card.id,
+        el: <Exchange key={card.id} card={card} compact={underFirstReply} />,
+      })),
+    ...out
+      .filter(card => !card.runId || !grouped.has(card.runId))
+      .map(card => ({
+        at: card.createdAt,
+        piece: card.piece ?? null,
+        key: card.id,
+        el: <OutWithSomeone key={card.id} card={card} />,
+      })),
+    ...rounds.sent.map(r => ({
+      at: r.at,
+      piece: r.piece,
+      key: `round-${r.runId}`,
+      el: (
+        <SentRoundBlock
+          key={`round-${r.runId}`}
+          round={r}
+          note={r === lastSent ? roundNote(r, data.checks) : null}
+          defaultOpen={r === lastSent}
+        />
+      ),
     })),
-    ...out.map(card => ({
-      at: card.createdAt,
-      piece: card.piece ?? null,
-      key: card.id,
-      el: <OutWithSomeone key={card.id} card={card} />,
-    })),
-    ...(agentOn ? (agentTurns?.turns ?? []) : []).map(t => ({
-      at: t.createdAt,
-      piece: null,
-      key: `turn-${t.id}`,
-      el: <AgentTurn key={`turn-${t.id}`} turn={t} />,
-    })),
+    ...turnsShown
+      .filter(t => !asideIds.has(t.id))
+      .map(t => ({
+        at: t.createdAt,
+        piece: null,
+        key: `turn-${t.id}`,
+        el: foldedAside(t) ? (
+          <AskedLine key={`turn-${t.id}`} turn={t} />
+        ) : (
+          <AgentTurn key={`turn-${t.id}`} turn={t} />
+        ),
+      })),
     ...(data.conflicts ?? []).map(k => ({
       at: k.createdAt,
       piece: k.piece,
@@ -1136,9 +1229,14 @@ export const IdeaInterview: React.FC<{
   if (current && shown && current !== shown)
     turns.push({ key: "div-current", el: <PieceDivider key="div-current" name={current} /> });
   const underWay = !data.waitingFor;
+  const continueRound = () => {
+    setContinued(prev => new Set([...prev, ...asides.map(t => t.id)]));
+    focusRound(roundRef.current);
+  };
 
   return (
     <section
+      ref={roundRef}
       aria-label={c.conversation}
       data-testid="product-hub-interview"
       className="flex min-w-0 flex-col gap-3"
@@ -1179,12 +1277,47 @@ export const IdeaInterview: React.FC<{
       {underWay ? (
         <>
           <Stuck ideaId={ideaId} checks={locked ? [] : (data.stuck ?? [])} />
+          {rounds.asking && rounds.sent.length > 0 && (
+            <div data-testid="round-asking" className="text-xs font-semibold text-[#6f6f6f]">
+              {hc.askingNow(rounds.asking.n)}
+            </div>
+          )}
+          {/* The round's cards already answered one at a time, as rows above what's left. */}
+          {rounds.asking &&
+            (() => {
+              const done = data.history
+                .filter(k => k.runId === rounds.asking!.runId && k.status !== "withdrawn")
+                .sort(byAsked);
+              return done.length ? (
+                <ul className="m-0 list-none border border-solid border-[#e0e0e0] bg-white px-3.5 py-1 [&>li:first-child]:border-t-0">
+                  {done.map(k => (
+                    <HistoryRow key={k.id} card={k} />
+                  ))}
+                </ul>
+              ) : null;
+            })()}
           <Next
             data={data}
             opportunityCode={opportunityCode}
             settling={settling}
             oneByOne={underFirstReply}
           />
+          {asides.length > 0 && (
+            <AskedMidRound
+              turns={asides}
+              waiting={batch.length}
+              onContinue={underFirstReply ? undefined : continueRound}
+              idea={
+                underFirstReply
+                  ? {
+                      id: ideaId,
+                      title: ideaTitle ?? idea?.title ?? "",
+                      round: allRounds.asking?.n ?? null,
+                    }
+                  : undefined
+              }
+            />
+          )}
         </>
       ) : underFirstReply ? null : (
         <NotUnderWay data={data} idea={idea} />
