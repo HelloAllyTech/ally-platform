@@ -299,6 +299,7 @@ export class ChatbotSettingsService {
               'replyStyle',
               'runMode',
               'riskLadder',
+              'feedback',
             ] as const
           )
             .filter((k) => rest[k] === undefined && chatbot.settings?.[k])

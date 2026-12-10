@@ -200,6 +200,11 @@ export type ChatbotSettingsOverride = Partial<
    * A level not listed keeps today's step; a pack floor raises it. Kept by every settings save.
    */
   riskLadder?: import('../risk-ladder/risk-ladder').RiskRung[] | null;
+  /**
+   * Good Bots phase 5: "Was this helpful?" after an answer and after a session, on every channel.
+   * Unset: the chat page asks after answers and WhatsApp never asks (`feedback/feedback-asks.ts`).
+   */
+  feedback?: import('../feedback/feedback-asks').FeedbackSetting | null;
 };
 
 export interface ChatbotSettingsView {

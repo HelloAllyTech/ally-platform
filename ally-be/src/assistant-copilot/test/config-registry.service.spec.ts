@@ -2297,3 +2297,60 @@ describe('Risk ladder, through the registry (Good Bots phase 5)', () => {
     ).rejects.toMatchObject(refusedFor('invalid_value'));
   });
 });
+
+describe('Feedback from people, through the registry (Good Bots phase 5)', () => {
+  it('not set reads as null parts; one part written stores both, the other off', async () => {
+    const t = setup();
+    expect((await t.service.read('bot', 'feedback')).value).toEqual({
+      afterAnAnswer: null,
+      afterASession: null,
+    });
+    await t.service.write('bot', 'feedback', { afterASession: true }, person);
+    expect(t.chatbot.settings.feedback).toEqual({
+      afterAnAnswer: false,
+      afterASession: true,
+    });
+    expect((await t.service.read('bot', 'feedback')).value).toEqual({
+      afterAnAnswer: false,
+      afterASession: true,
+    });
+    expect(t.events[0]).toMatchObject({ field: 'feedback' });
+    expect(t.events[0].summary).toContain('after a session turned on');
+  });
+
+  it('null clears it, back to as it was before the lever', async () => {
+    const t = setup();
+    t.chatbot.settings = {
+      feedback: { afterAnAnswer: true, afterASession: true },
+    };
+    await t.service.write('bot', 'feedback', null, person);
+    // Written as null; the settings save drops it (`cleanOverride`).
+    expect(t.settings.updateChatbotSettings).toHaveBeenCalledWith(
+      t.chatbot,
+      expect.objectContaining({ feedback: null }),
+      { byOwner: true },
+    );
+    expect(t.events[0].summary).toContain('set back to as it was');
+  });
+
+  it('on a live good bot it waits for Apply', async () => {
+    const t = setup({ live: true });
+    await t.service.write('bot', 'feedback', { afterAnAnswer: true }, person);
+    expect(t.chatbot.settings.feedback).toBeUndefined();
+    expect(t.events[0]).toMatchObject({
+      field: 'feedback',
+      state: ChangeState.WAITING,
+    });
+  });
+
+  it('refuses a part it doesn’t have, and a part that isn’t true or false', async () => {
+    const t = setup();
+    await expect(
+      t.service.write('bot', 'feedback', { afterEverything: true }, person),
+    ).rejects.toMatchObject(refusedFor('invalid_value'));
+    await expect(
+      t.service.write('bot', 'feedback', { afterAnAnswer: 'yes' }, person),
+    ).rejects.toMatchObject(refusedFor('invalid_value'));
+    expect(t.chatbot.settings.feedback).toBeUndefined();
+  });
+});

@@ -131,6 +131,11 @@ import {
   type PublicStep,
 } from './live-steps';
 import { FEEDBACK_UPSERT } from './answer-feedback.sql';
+import {
+  asksFeedback,
+  canBeRated,
+  sessionEndedIn,
+} from '../feedback/feedback-asks';
 import { ChatPrivacyService } from '../privacy/chat-privacy.service';
 import { AnswerConflictService } from '../knowledge/answer-conflict.service';
 import { CRISIS_LINK } from '../safety/crisis-copy';
@@ -472,13 +477,6 @@ interface ReadyVisitor {
    */
   removed?: boolean;
 }
-
-/** Answers a visitor can rate (chunk Q2a): the assistant's own, never a crisis reply or template. */
-const RATEABLE = new Set<string>([
-  WaHandledBy.RAG,
-  WaHandledBy.DECLINED,
-  WaHandledBy.CLARIFIED,
-]);
 
 /**
  * The bot page's public side (chunk 12b): sessions, codes, pre-chat answers and messages.
@@ -883,9 +881,13 @@ export class BotPagePublicService {
           ),
         }),
         createdAt: row.createdAt.toISOString(),
+        // Good Bots phase 5: as the bot's Feedback from people setting says (`feedback-asks.ts`).
         rateable:
           row.role !== ConversationMessageRole.USER &&
-          RATEABLE.has(row.handledBy ?? ''),
+          asksFeedback(available.chatbot.settings, 'web', {
+            handledBy: row.handledBy ?? '',
+            sessionEnded: sessionEndedIn(row.retrievalMeta),
+          }),
         ...(row.role === ConversationMessageRole.ASSISTANT &&
         row.handledBy === WaHandledBy.CRISIS
           ? { crisis: true as const }
@@ -1411,7 +1413,10 @@ export class BotPagePublicService {
       }),
       messageId: outbound.id,
       conversationId: conversation.id,
-      rateable: RATEABLE.has(decision.handledBy),
+      rateable: asksFeedback(chatbot.settings, 'web', {
+        handledBy: decision.handledBy,
+        sessionEnded: sessionEndedIn(decision.retrievalMeta),
+      }),
       ...(decision.handledBy === WaHandledBy.CRISIS
         ? { crisis: true as const }
         : {}),
@@ -1463,8 +1468,9 @@ export class BotPagePublicService {
 
   /**
    * "Was this helpful?" (chunk Q2a): the visitor's thumbs up or down on one of the answers in
-   * their own conversation. Rating again changes it. Crisis replies, templates and the consent
-   * gate can't be rated. Nothing they wrote is logged. How a repeat is stored:
+   * their own conversation, or (Good Bots phase 5) on the reply that ended a guided session.
+   * Rating again changes it. Crisis replies, templates and the consent gate can't be rated.
+   * Nothing they wrote is logged. How a repeat is stored:
    * `answer-feedback.sql.ts`.
    */
   async feedback(
@@ -1480,7 +1486,7 @@ export class BotPagePublicService {
     const db = this.unansweredRepository.manager;
     const [message] = contact
       ? ((await db.query(
-          `SELECT m.id, m.conversation_id, m.direction, m.handled_by
+          `SELECT m.id, m.conversation_id, m.direction, m.handled_by, m.retrieval_meta
              FROM chatbot_messages m
              JOIN chatbot_conversations c ON c.id = m.conversation_id
             WHERE m.id = $1 AND c.chatbot_id = $2 AND c.contact_id = $3`,
@@ -1490,12 +1496,19 @@ export class BotPagePublicService {
           conversation_id: string;
           direction: string;
           handled_by: string | null;
+          retrieval_meta: Record<string, unknown> | null;
         }[])
       : [];
     if (!message || message.direction !== WaMessageDirection.OUTBOUND) {
       throw publicError(HttpStatus.NOT_FOUND, 'not_found');
     }
-    if (!RATEABLE.has(message.handled_by ?? '')) {
+    // An answer, or (Good Bots phase 5) the reply that ended a guided session; never a crisis reply.
+    if (
+      !canBeRated({
+        handledBy: message.handled_by ?? '',
+        sessionEnded: sessionEndedIn(message.retrieval_meta),
+      })
+    ) {
       throw publicError(HttpStatus.CONFLICT, 'not_rateable');
     }
     const down = dto.rating === 'down';

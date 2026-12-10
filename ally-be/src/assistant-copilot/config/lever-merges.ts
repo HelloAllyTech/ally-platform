@@ -38,6 +38,11 @@ import {
   replyStyleProblem,
 } from '../../chatbot/reply-style/reply-style';
 import {
+  FEEDBACK_PARTS,
+  feedbackOf,
+  feedbackProblem,
+} from '../../chatbot/feedback/feedback-asks';
+import {
   MODEL_TIERS,
   modelFor,
   modelTierOf,
@@ -947,6 +952,63 @@ const RISK_LADDER: LeverMerge = {
       : null,
 };
 
+// ── 14. Feedback from people (Good Bots phase 5) ─────────────────────────────────────────────
+
+type FeedbackPart = (typeof FEEDBACK_PARTS)[number];
+
+// COPY: needs approval (both labels)
+export const FEEDBACK_LABELS: Record<FeedbackPart, string> = {
+  afterAnAnswer: 'After an answer',
+  afterASession: 'After a session',
+};
+
+const FEEDBACK: LeverMerge = {
+  main: 'feedback',
+  fields: ['feedback'],
+  hint: '{ afterAnAnswer: true | false, afterASession: true | false }: whether it asks "Was this helpful?" on every channel. Both null (not set) is as it is now: the chat page asks after answers, WhatsApp never asks. Setting one part sets the other to false unless it is given.',
+  form: FEEDBACK_PARTS.map((key) => ({
+    key,
+    label: FEEDBACK_LABELS[key],
+    kind: 'toggle' as const,
+  })),
+  // Not set reads as null parts, so "as it is now" stays apart from both turned off.
+  compose: (v): Record<FeedbackPart, boolean | null> =>
+    feedbackOf({ feedback: v.feedback }) ?? {
+      afterAnAnswer: null,
+      afterASession: null,
+    },
+  // One stored setting, always whole once set: a part left out keeps its value (false when it
+  // was never set, the catalogue's default); null for the whole value, or for every part, clears it.
+  split: (value, v) => {
+    const stored = v.feedback ?? null;
+    if (value === null) return stored === null ? {} : { feedback: null };
+    const raw = record(
+      'feedback',
+      value,
+      'Feedback from people needs { afterAnAnswer, afterASession }.',
+    );
+    const now = FEEDBACK.compose(v, { live: false }) as Record<
+      FeedbackPart,
+      unknown
+    >;
+    const parts = { ...now, ...raw };
+    const problem = feedbackProblem({
+      ...Object.fromEntries(FEEDBACK_PARTS.map((part) => [part, false])),
+      ...Object.fromEntries(
+        Object.entries(parts).filter(([, part]) => part !== null),
+      ),
+    });
+    if (problem) invalid('feedback', problem);
+    const next = FEEDBACK_PARTS.every((part) => parts[part] === null)
+      ? null
+      : Object.fromEntries(
+          FEEDBACK_PARTS.map((part) => [part, parts[part] === true]),
+        );
+    return same(next, stored) ? {} : { feedback: next };
+  },
+  asLever: (field, value) => (field === 'feedback' ? value : null),
+};
+
 export const LEVER_MERGES: readonly LeverMerge[] = [
   NAME,
   HOW_IT_SOUNDS,
@@ -961,6 +1023,7 @@ export const LEVER_MERGES: readonly LeverMerge[] = [
   REPLY_STYLE,
   RUN_MODE,
   RISK_LADDER,
+  FEEDBACK,
 ];
 
 const BY_MAIN = new Map(LEVER_MERGES.map((merge) => [merge.main, merge]));

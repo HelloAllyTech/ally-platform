@@ -16,7 +16,9 @@ export type ActionKind =
   | 'cancel'
   | 'move'
   | 'keep'
-  | 'ask';
+  | 'ask'
+  /** Good Bots phase 5: "Helpful" or "Not helpful" under a reply (Feedback from people). */
+  | 'rate';
 
 /** What a token stands for: the action, who may tap it, and where. */
 export interface ActionClaims {
@@ -36,6 +38,8 @@ export interface ActionClaims {
    * in, everything else the person already gave kept. Proposed in code: its card comes next.
    */
   fill?: { tool: string; input: Record<string, string | number> };
+  /** rate: the person's thumbs up or down on the reply the buttons came with. */
+  rating?: 'up' | 'down';
 }
 
 export type RedeemFailure = 'invalid' | 'expired' | 'not_yours';

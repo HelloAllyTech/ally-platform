@@ -1,5 +1,8 @@
 import { Injectable, Optional } from '@nestjs/common';
+import { InjectDataSource } from '@nestjs/typeorm';
+import { DataSource } from 'typeorm';
 import { AgentRuntimeUsed } from '../enum/chatbot.enum';
+import { LoggerService } from '../../logger/logger.service';
 import type { AgentActivity } from '../../ai/dto/knowledge.dto';
 import { WaHandledBy } from '../../whatsapp/enum/whatsapp.enum';
 import {
@@ -9,7 +12,12 @@ import {
 import { ListConsentService } from '../agent-tools/list-consent.service';
 import type { WriteOffer } from '../agent-tools/list-consent';
 import { isPlainYes, questionShown } from '../agent-tools/list-consent';
-import { ListToolsService } from '../agent-tools/list-tools.service';
+import {
+  isPreviewConversation,
+  ListToolsService,
+} from '../agent-tools/list-tools.service';
+import { FEEDBACK_UPSERT } from '../bot-page/answer-feedback.sql';
+import { asksFeedback, sessionEndedIn } from '../feedback/feedback-asks';
 import type { CardHeadline } from '../agent-tools/entry-words';
 import { replyLanguageOf } from '../engine/reply-language';
 import type { ReplyLanguage } from '../engine/reply-language';
@@ -24,13 +32,14 @@ import {
   CALLBACK_CANCELLED_LINE,
   CANCELLED_LINE,
   DONE_LINE,
+  FEEDBACK_ASK,
   SIGNED_UP_LINE,
   NEXT_STEP,
   TAP_REPLY,
   fillCopy,
 } from './action-copy';
 import type { ReplyParts } from './action-parts.service';
-import { ActionTokenService } from './action-token.service';
+import { ActionTokenService, type ActionClaims } from './action-token.service';
 
 /** What a tap answered in code returns: the reply, and parts to show instead of the run's. */
 export type TapDecision = ChatbotDecision & { parts?: ReplyParts };
@@ -41,16 +50,20 @@ export type TapDecision = ChatbotDecision & { parts?: ReplyParts };
  * - Confirm writes the offer the card showed through the gateway (same tool, list rules,
  *   per-person scope, consent, idempotency), with no model call, and returns the done line;
  * - Keep it drops the pending cancel;
+ * - Helpful or Not helpful (Good Bots phase 5) rates the reply the buttons came with, and thanks;
  * - a button that no longer works says so.
  * Every other tap returns null: the engine answers it like the words it stands for.
  */
 @Injectable()
 export class ActionsService {
+  private readonly logger = LoggerService.getInstance(ActionsService.name);
+
   constructor(
     private readonly gateway: AgentGatewayService,
     private readonly listTools: ListToolsService,
     private readonly tokens: ActionTokenService,
     @Optional() private readonly consent?: ListConsentService,
+    @Optional() @InjectDataSource() private readonly dataSource?: DataSource,
   ) {}
 
   /** Redeems a token for a channel, which then stores the tap's words as the person's message. */
@@ -125,6 +138,17 @@ export class ActionsService {
       await this.consent?.consume(turn.chatbot.id, turn.conversationId ?? '');
       return { handledBy: WaHandledBy.TAP, body: words.kept };
     }
+    if (claims.kind === 'rate') {
+      await this.rate(turn, claims);
+      // Thanked in the language of the button tapped ("Madadgaar" reads as no language at all).
+      const asked =
+        (Object.keys(FEEDBACK_ASK) as ReplyLanguage[]).find(
+          (l) =>
+            FEEDBACK_ASK[l].up === claims.text ||
+            FEEDBACK_ASK[l].down === claims.text,
+        ) ?? language;
+      return { handledBy: WaHandledBy.TAP, body: FEEDBACK_ASK[asked].thanks };
+    }
     // choose, change, cancel, move, ask: the agent answers the words the tap stands for.
     return null;
   }
@@ -151,6 +175,64 @@ export class ActionsService {
       offer,
       replyLanguageOf(turn.text ?? '', turn.language),
     );
+  }
+
+  /**
+   * Good Bots phase 5: a Helpful or Not helpful tap rates the conversation's latest reply that
+   * asked for it (the buttons' token is issued before their reply is stored, so it can't name the
+   * message). Stored like the chat page's thumbs (`answer-feedback.sql.ts`); tapping the other
+   * button afterwards changes the rating. Try it's test chat stores nothing. A failure is only
+   * logged: the thanks still goes.
+   */
+  private async rate(turn: ChatTurn, claims: ActionClaims): Promise<void> {
+    const conversationId = turn.conversationId ?? '';
+    const rating = claims.rating;
+    if (
+      !this.dataSource ||
+      (rating !== 'up' && rating !== 'down') ||
+      !turn.contactId ||
+      !conversationId ||
+      isPreviewConversation(conversationId)
+    ) {
+      return;
+    }
+    const channel = turn.channel?.type === 'whatsapp' ? 'whatsapp' : 'web';
+    try {
+      const rows = (await this.dataSource.query(
+        `SELECT m.id, m.handled_by, m.retrieval_meta
+           FROM chatbot_messages m
+           JOIN chatbot_conversations c ON c.id = m.conversation_id
+          WHERE m.conversation_id = $1 AND c.chatbot_id = $2
+            AND m.direction = 'outbound'
+          ORDER BY m."createdAt" DESC
+          LIMIT ${RATE_LOOKBACK}`,
+        [conversationId, turn.chatbot.id],
+      )) as {
+        id: string;
+        handled_by: string | null;
+        retrieval_meta: Record<string, unknown> | null;
+      }[];
+      const rated = rows.find((row) =>
+        asksFeedback(turn.chatbot.settings, channel, {
+          handledBy: row.handled_by ?? '',
+          sessionEnded: sessionEndedIn(row.retrieval_meta),
+        }),
+      );
+      if (!rated) return;
+      await this.dataSource.query(FEEDBACK_UPSERT, [
+        rated.id,
+        turn.chatbot.id,
+        conversationId,
+        rating,
+        null,
+        null,
+      ]);
+    } catch (error) {
+      // The rating is extra: the person still gets the thanks.
+      this.logger.warn(
+        `Could not store a rating tap: ${error instanceof Error ? error.message : 'unknown'}`,
+      );
+    }
   }
 
   /** A chip that completes a waiting write: its card next (no model), else the agent answers. */
@@ -325,6 +407,12 @@ export class ActionsService {
     };
   }
 }
+
+/**
+ * How many of a conversation's latest replies a rating tap looks through for the one that asked:
+ * after a reply come at most its source files and its library file.
+ */
+const RATE_LOOKBACK = 5;
 
 /**
  * A refusal's reason as a person can read it, or null: never an error code, a field or option key

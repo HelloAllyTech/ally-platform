@@ -69,6 +69,7 @@ the code (`isStagedField`, `isOutsideStaged` and `needsConfirm` in
 | `runMode` | Run mode | Live when saved: an emergency switch (less safe needs a confirm) |
 | `riskLadder` | Risk ladder | Live when saved: an emergency switch (less safe needs a confirm) |
 | `successMeasure` | Success measure | Live when saved: reaches no one |
+| `feedback` | Feedback from people | Waits for Apply |
 | `alwaysRead` | Documents read on every answer | Waits for Apply |
 | `session` | Guided session | Waits for Apply |
 | `safetyPack` | Safety setting | Confirm, then waits for Apply |

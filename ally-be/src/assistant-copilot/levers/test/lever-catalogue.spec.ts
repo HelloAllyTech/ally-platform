@@ -431,10 +431,10 @@ describe('the lever catalogue', () => {
       expect(phaseOf('reply_style')).toBe('live');
       expect(phaseOf('run_mode')).toBe('live');
       expect(phaseOf('risk_ladder')).toBe('live');
+      expect(phaseOf('feedback_from_people')).toBe('live');
       expect(phaseOf('commands')).toBe(1);
       for (const key of [
         'age_check',
-        'feedback_from_people',
         'session_library',
         'practice_step',
         'follow_ups',

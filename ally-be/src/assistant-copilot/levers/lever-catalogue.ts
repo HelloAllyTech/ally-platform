@@ -2544,7 +2544,13 @@ const ENTRIES: LeverEntry[] = [
     key: 'feedback_from_people',
     label: 'Feedback from people',
     group: 'running',
-    status: { kind: 'planned', phase: 5 },
+    status: {
+      kind: 'live',
+      reach: { by: 'field' },
+      fields: ['feedback'],
+      today:
+        'Not set: the chat page asks after answers and WhatsApp never asks. Once set, every channel follows it; never after a crisis reply.',
+    },
     value: {
       kind: 'parts',
       parts: {

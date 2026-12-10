@@ -122,6 +122,8 @@ import {
   ChatbotStaffAccessController,
   StaffChatbotsController,
 } from './staff/chatbot-staff-access.controller';
+import { RedTeamController } from './safety/red-team/red-team.controller';
+import { RedTeamService } from './safety/red-team/red-team.service';
 
 /**
  * Chatbots: configurable bots reached through connectors.
@@ -200,6 +202,7 @@ import {
     // Stage 8: staff read-only view (owner grants + who looked; staff search).
     ChatbotStaffAccessController,
     StaffChatbotsController,
+    RedTeamController,
     // Safety core (stage 4): go-live checklist, safety terms, unpublish backfill.
     GoLiveController,
     CrisisNumbersController,
@@ -297,6 +300,7 @@ import {
     ChatbotSharingService,
     // Stage 8: the staff read-only view (ChatbotAccessService takes it optionally).
     ChatbotStaffAccessService,
+    RedTeamService,
     RunModeStaffService,
   ],
   exports: [

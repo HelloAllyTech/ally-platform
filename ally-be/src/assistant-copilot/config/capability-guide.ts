@@ -253,6 +253,12 @@ export const FIELD_GUIDE: Record<string, FieldGuide> = {
     when: 'Use it when the author says replies are too long or wordy, wants bullet points or none, no emoji, or simpler words. Prefer it to writing the same thing in the instructions, and remove an instruction that contradicts it.',
     example: '{ "length": "short", "emoji": false, "readingLevel": "simple" }',
   },
+  feedback: {
+    about:
+      'Feedback from people: whether it asks "Was this helpful?" after an answer (afterAnAnswer) and after a guided session ends (afterASession), on every channel: two buttons under the reply on the chat page and on WhatsApp. Not set (both null), the chat page asks after answers and WhatsApp never asks; once set, every channel follows it. Never after a crisis reply. On WhatsApp the two buttons take the place of any starter questions, and a session’s own buttons win at its end.',
+    when: 'Use it when the author wants to know whether replies help, wants ratings or thumbs, or wants WhatsApp to ask too. Suggest afterASession for a guided-session bot. Turning both off stops the chat page’s thumbs as well.',
+    example: '{ "afterAnAnswer": true, "afterASession": false }',
+  },
   successMeasure: {
     about:
       'Its success measure, what counts as a good conversation: answered, booked (only with a list it can add entries to) or session_finished (only for a guided-session bot). Unset, the one suggested from what it is for is used. The Scorecard leads with it, and your suggestions aim at it.',

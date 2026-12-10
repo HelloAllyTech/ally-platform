@@ -9,6 +9,7 @@ import {
   riskLadderProblem,
   riskLadderRefusal,
 } from '../../chatbot/risk-ladder/risk-ladder';
+import { feedbackProblem } from '../../chatbot/feedback/feedback-asks';
 import { FACT_CORRECTION_KIND } from './change-event.service';
 import {
   ExactAnswersInvalid,
@@ -2537,6 +2538,12 @@ export function parseValue(field: ConfigFieldDef, value: unknown): unknown {
     // Good Bots phase 5: how its replies read.
     case 'replyStyle': {
       const problem = replyStyleProblem(value);
+      if (problem) throw refuse(problem);
+      return value;
+    }
+    // Good Bots phase 5: "Was this helpful?" after an answer and after a session; null clears it.
+    case 'feedback': {
+      const problem = feedbackProblem(value);
       if (problem) throw refuse(problem);
       return value;
     }
