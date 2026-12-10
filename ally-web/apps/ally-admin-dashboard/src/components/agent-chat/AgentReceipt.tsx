@@ -4,6 +4,8 @@ import { en } from "@constants";
 
 import { normalizeAgentReceipt } from "../../utils/agentReceipt";
 
+import "./agentChat.css";
+
 export type AgentReceiptStrings = typeof en.agentChat.receipt;
 
 interface AgentReceiptProps {
@@ -21,8 +23,12 @@ const List: React.FC<{ heading: string; items: string[]; mono?: boolean }> = ({
   mono,
 }) => (
   <div>
-    <p className="font-medium text-typography-600">{heading}</p>
-    <ul className={`list-disc pl-4 ${mono ? "break-all font-mono" : "break-words"}`}>
+    <p className="ally-chat__receipt-heading">{heading}</p>
+    <ul
+      className={
+        mono ? "ally-chat__receipt-list ally-chat__receipt-list--mono" : "ally-chat__receipt-list"
+      }
+    >
       {items.map((item, index) => (
         <li key={`${item}-${index}`}>{item}</li>
       ))}
@@ -80,17 +86,11 @@ export const AgentReceipt: React.FC<AgentReceiptProps> = ({
   if (!summary && !failed.length && !warnings.length && !unchangedBecause) return null;
 
   return (
-    <div
-      role="group"
-      aria-label={strings.label}
-      className="flex w-full max-w-[92%] flex-col gap-1 px-1 text-xs text-typography-500"
-    >
+    <div role="group" aria-label={strings.label} className="ally-chat__receipt">
       {hasDetails ? (
         <details>
-          <summary className="cursor-pointer select-none hover:text-typography-700">
-            {summary}
-          </summary>
-          <div className="mt-2 flex flex-col gap-2 border-l border-border-light pl-3">
+          <summary className="ally-chat__receipt-summary">{summary}</summary>
+          <div className="ally-chat__receipt-detail">
             {read.length > 0 && <List heading={strings.readHeading} items={read} mono />}
             {searched.length > 0 && <List heading={strings.searchedHeading} items={searched} />}
             {changed.length > 0 && <List heading={strings.changedHeading} items={changed} />}
@@ -101,9 +101,9 @@ export const AgentReceipt: React.FC<AgentReceiptProps> = ({
       )}
 
       {failed.length > 0 && (
-        <div className="text-destructive-600">
-          <p className="font-medium">{strings.failedHeading}</p>
-          <ul className="list-disc break-words pl-4">
+        <div className="ally-chat__receipt-failed">
+          <p className="ally-chat__receipt-heading">{strings.failedHeading}</p>
+          <ul className="ally-chat__receipt-list">
             {failed.map((line, index) => (
               <li key={`${line}-${index}`}>{line}</li>
             ))}
@@ -112,9 +112,9 @@ export const AgentReceipt: React.FC<AgentReceiptProps> = ({
       )}
 
       {warnings.length > 0 && (
-        <div className="text-warning-text">
-          <p className="font-medium">{strings.warningsHeading}</p>
-          <ul className="list-disc break-words pl-4">
+        <div className="ally-chat__receipt-warn">
+          <p className="ally-chat__receipt-heading">{strings.warningsHeading}</p>
+          <ul className="ally-chat__receipt-list">
             {warnings.map((line, index) => (
               <li key={`${line}-${index}`}>{line}</li>
             ))}
@@ -122,7 +122,7 @@ export const AgentReceipt: React.FC<AgentReceiptProps> = ({
         </div>
       )}
 
-      {unchangedBecause && <p className="break-words">{strings.unchanged(unchangedBecause)}</p>}
+      {unchangedBecause && <p>{strings.unchanged(unchangedBecause)}</p>}
     </div>
   );
 };

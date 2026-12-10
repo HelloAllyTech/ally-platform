@@ -242,9 +242,8 @@ describe("adding a passage by hand", () => {
     const add = screen.getByTestId("add-passage");
     fireEvent.click(within(add).getByRole("button", { name: "Add a passage" }));
     fireEvent.change(within(add).getByLabelText("New passage"), { target: { value: "Hi" } });
-    fireEvent.change(within(add).getByLabelText("Chapter (optional)"), {
-      target: { value: "ch-1" },
-    });
+    fireEvent.click(within(add).getByRole("button", { name: /^Chapter \(optional\)/ }));
+    fireEvent.click(within(add).getByRole("option", { name: "Volunteering" }));
     fireEvent.click(within(add).getByRole("button", { name: "Add passage" }));
     expect(await within(add).findByRole("status")).toHaveTextContent("Passage added.");
     expect(book.calls[0].arg).toEqual({ id: BOT, text: "Hi", chapterId: "ch-1" });

@@ -44,7 +44,7 @@
 }
 .ally-inbox__tab {
   border: 1px solid var(--ally-line);
-  border-radius: 999px;
+  border-radius: var(--ally-radius-pill);
   padding: 6px 12px;
   background: var(--ally-surface);
   color: var(--ally-ink);
@@ -70,7 +70,7 @@
 .ally-inbox__channels .ally-inbox__tab {
   height: auto;
   min-height: 36px;
-  border-radius: 999px;
+  border-radius: var(--ally-radius-pill);
   border: 1px solid var(--ally-line);
   background: var(--ally-surface);
   color: var(--ally-ink);
@@ -140,7 +140,7 @@
   margin-left: auto;
   min-width: 22px;
   padding: 0 6px;
-  border-radius: 999px;
+  border-radius: var(--ally-radius-pill);
   background: var(--ally-accent);
   color: var(--ally-on-accent);
   font-size: 12px;
@@ -536,13 +536,13 @@
 .ally-inbox__ticks {
   margin-inline-start: 0.25rem;
   font-size: 0.75rem;
-  color: var(--ally-text-muted, #6b7280);
+  color: var(--ally-muted);
 }
 .ally-inbox__ticks--read {
-  color: var(--ally-link, #1d6fd8);
+  color: var(--ally-accent);
 }
 .ally-inbox__failed {
-  color: var(--ally-danger, #b42318);
+  color: var(--ally-danger);
 }
 .ally-inbox__file {
   margin-top: 0.25rem;

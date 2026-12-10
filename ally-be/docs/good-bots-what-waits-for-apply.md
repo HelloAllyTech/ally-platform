@@ -73,6 +73,7 @@ the code (`isStagedField`, `isOutsideStaged` and `needsConfirm` in
 | `riskLadder` | Risk ladder | Live when saved: an emergency switch (less safe needs a confirm) |
 | `successMeasure` | Success measure | Live when saved: reaches no one |
 | `feedback` | Feedback from people | Waits for Apply |
+| `followUps` | Follow-ups | Confirm, then waits for Apply |
 | `alwaysRead` | Documents read on every answer | Waits for Apply |
 | `session` | Guided session | Waits for Apply |
 | `sessionLibrary` | Session library | Waits for Apply |
@@ -93,4 +94,5 @@ the code (`isStagedField`, `isOutsideStaged` and `needsConfirm` in
 | Run mode | Goes live on the click: an emergency change. Back towards normal needs a confirm; a mode Ally forced only Ally can lift. |
 | Risk ladder | Goes live on the click, so a stronger step (ask first, hand over) reaches people at once. Moving any level to a milder step needs a confirm, is the owner's, and can never go below the safety pack's floor (Mental health asks first on a possible sign of risk). |
 | Age check | Goes live on the click: turning it on or raising the minimum age protects people at once. Turning it off or lowering the age needs an owner's confirm. It must agree with Who it serves (age), checked against a waiting change to that too. |
+| Follow-ups | Confirm, then wait for Apply. Check-ins already queued keep the words they were queued with; one whose check-in was removed, or whose bot turned follow-ups off, is dropped when it is due. |
 | A template's safety fix (planned, phase 4) | Will reach the bot without Apply, and be written into its working copy too. |

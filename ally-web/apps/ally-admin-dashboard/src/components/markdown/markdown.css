@@ -1,0 +1,130 @@
+/*
+ * Markdown in chat bubbles and side panels (components/markdown). Tokens only, so it takes the
+ * look of whatever surface it sits in: Good Bots' ivory and clay under `.ally-gb`, Carbon elsewhere.
+ */
+.ally-md__h1,
+.ally-md__h2,
+.ally-md__h3 {
+  margin: 16px 0 8px;
+  font-weight: 600;
+  color: var(--ally-ink);
+}
+.ally-md__h1 {
+  font-size: 1.125rem;
+}
+.ally-md__h2 {
+  font-size: 1rem;
+}
+.ally-md__h3 {
+  margin-top: 12px;
+  margin-bottom: 4px;
+  font-size: 0.875rem;
+}
+.ally-md__p,
+.ally-md__li {
+  font-size: 0.875rem;
+  line-height: 1.625;
+  color: var(--ally-ink);
+}
+.ally-md__p {
+  margin: 0 0 8px;
+}
+.ally-md__p:last-child {
+  margin-bottom: 0;
+}
+.ally-md__list {
+  margin: 0 0 8px;
+  padding-inline-start: 8px;
+  list-style-position: inside;
+}
+.ally-md__list--bullets {
+  list-style-type: disc;
+}
+.ally-md__list--numbers {
+  list-style-type: decimal;
+}
+.ally-md__list > .ally-md__li + .ally-md__li {
+  margin-top: 4px;
+}
+.ally-md__hr {
+  margin: 12px 0;
+  border: 0;
+  border-top: 1px solid var(--ally-line);
+}
+.ally-md__strong {
+  font-weight: 600;
+  color: var(--ally-ink);
+}
+.ally-md__em {
+  font-style: italic;
+}
+.ally-md__link {
+  color: var(--ally-accent);
+  text-decoration: underline;
+}
+.ally-md__code,
+.ally-md__pre {
+  background: var(--ally-surface-2);
+  font-family: var(--ally-font-label);
+  font-size: 0.75rem;
+}
+.ally-md__code {
+  padding: 2px 4px;
+}
+.ally-md__pre {
+  margin: 0 0 8px;
+  padding: 12px;
+  overflow-x: auto;
+}
+.ally-md__table-wrap {
+  margin-bottom: 8px;
+  overflow-x: auto;
+}
+.ally-md__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+.ally-md__th,
+.ally-md__td {
+  padding: 4px 8px;
+  border: 1px solid var(--ally-line);
+  color: var(--ally-ink);
+  text-align: start;
+}
+.ally-md__th {
+  font-weight: 600;
+}
+.ally-md__citation {
+  display: inline-flex;
+  align-items: center;
+  margin: 0 2px;
+  padding: 1px 4px;
+  border: 1px solid var(--ally-line);
+  background: var(--ally-accent-soft);
+  color: var(--ally-accent);
+  font-family: var(--ally-font-label);
+  font-size: 0.6875rem;
+  line-height: 1rem;
+  text-decoration: none;
+  vertical-align: baseline;
+}
+.ally-md__citation:hover {
+  border-color: var(--ally-accent);
+}
+.ally-md__citation:focus-visible {
+  outline: 2px solid var(--ally-accent);
+  outline-offset: 2px;
+}
+
+.ally-md__note {
+  margin-bottom: 8px;
+  font-size: 0.75rem;
+  color: var(--ally-muted);
+}
+.ally-md__chart {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 8px;
+  overflow-x: auto;
+}

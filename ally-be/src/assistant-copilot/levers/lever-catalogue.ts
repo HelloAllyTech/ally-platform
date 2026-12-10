@@ -8,6 +8,7 @@ import {
   AGE_CHECK_LIMITS,
 } from '../../chatbot/age-check/age-check';
 import { MAX_WIDGET_DOMAINS } from '../../chatbot/bot-page/widget-host';
+import { FOLLOW_UPS_LIMITS } from '../../chatbot/follow-ups/follow-ups';
 import { CARE_TEAM_MAX_RETENTION_DAYS } from '../../chatbot/care-team/care-team';
 import { BotPageAccess, BotPageStatus } from '../../chatbot/enum/bot-page.enum';
 import {
@@ -1114,10 +1115,17 @@ const ENTRIES: LeverEntry[] = [
     key: 'follow_ups',
     label: 'Follow-ups',
     group: 'conversations',
-    status: { kind: 'planned', phase: 5 },
+    status: {
+      kind: 'live',
+      reach: { by: 'field' },
+      fields: ['followUps'],
+      today:
+        'After a guided session on WhatsApp only (finished, not stopped, never after a crisis). Outside the 24-hour window a template goes only to someone opted in for follow-ups.',
+    },
     value: {
       kind: 'collection',
       of: 'check-ins: when each is sent, its wording, quiet hours and night mode',
+      maxItems: FOLLOW_UPS_LIMITS.checkIns.max,
     },
     default: { value: null },
     changes:

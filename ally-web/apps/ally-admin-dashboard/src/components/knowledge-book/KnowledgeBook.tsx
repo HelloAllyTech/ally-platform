@@ -1,8 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 
 import { useGetBookChaptersQuery, useGetBookRegroupQuery, useGetBookSourcesQuery } from "@api";
-import { Button } from "@components/button";
-import { ButtonVariant } from "@components/types";
+import { Button } from "@components/v2";
 
 import { AddSource } from "./AddSource";
 import { isBusy, latestSummary, newChapterIds } from "./bookState";
@@ -100,7 +99,7 @@ export const KnowledgeBook: React.FC<{
       <Group testId="knowledge-book" title={BOOK.title}>
         <div className="ally-kb__state" role="alert">
           <p className="ally-error">{BOOK.loadFailed}</p>
-          <Button variant={ButtonVariant.TERTIARY} type="button" onClick={chapters.refetch}>
+          <Button variant="secondary" type="button" onClick={chapters.refetch}>
             {BOOK.retry}
           </Button>
         </div>
@@ -128,7 +127,7 @@ export const KnowledgeBook: React.FC<{
           </div>
           {editing && !adding && !regroupLocked && (
             <Button
-              variant={ButtonVariant.PRIMARY}
+              variant="primary"
               type="button"
               onClick={() => {
                 setAdded(false);
@@ -190,7 +189,7 @@ export const KnowledgeBook: React.FC<{
           <div className="ally-kb__empty" data-testid="book-empty">
             <p>{editing ? BOOK.empty.text : BOOK.empty.readOnlyText}</p>
             {editing && !adding && (
-              <Button variant={ButtonVariant.PRIMARY} type="button" onClick={() => setAdding(true)}>
+              <Button variant="primary" type="button" onClick={() => setAdding(true)}>
                 {BOOK.empty.add}
               </Button>
             )}
@@ -267,12 +266,7 @@ export const KnowledgeBook: React.FC<{
                     ) : sources.isError ? (
                       <div className="ally-kb__state" role="alert">
                         <p className="ally-error">{BOOK.loadFailed}</p>
-                        <Button
-                          variant={ButtonVariant.TERTIARY}
-                          size="sm"
-                          type="button"
-                          onClick={sources.refetch}
-                        >
+                        <Button variant="secondary" type="button" onClick={sources.refetch}>
                           {BOOK.retry}
                         </Button>
                       </div>

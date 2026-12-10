@@ -8,8 +8,7 @@ import {
   useReadSourceAgainMutation,
   useSetChatbotStatusMutation,
 } from "@api";
-import { Button } from "@components/button";
-import { ButtonVariant } from "@components/types";
+import { Button } from "@components/v2";
 import { Permissions } from "@constants";
 import { useUser } from "@hooks";
 import { ChatbotStatus } from "@types";
@@ -121,7 +120,7 @@ export const OverviewSection: React.FC<
           )}
           {canEdit && (
             <Button
-              variant={live ? ButtonVariant.TERTIARY : ButtonVariant.PRIMARY}
+              variant={live ? "secondary" : "primary"}
               type="button"
               disabled={statusState.isLoading}
               onClick={() => void toggle()}
@@ -205,7 +204,7 @@ const StaleNudge: React.FC<{ botId: string; days: number; documentId: string }> 
       <div className="ally-home__row">
         <p className="ally-body">{fill(o.staleBody, { n: days })}</p>
         <Button
-          variant={ButtonVariant.SECONDARY}
+          variant="secondary"
           type="button"
           disabled={state.isLoading}
           onClick={async () => {

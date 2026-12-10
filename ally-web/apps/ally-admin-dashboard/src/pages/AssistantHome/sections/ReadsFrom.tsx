@@ -7,9 +7,7 @@ import {
   useGetChatbotWorkingCopyQuery,
   useGetSourcesQuery,
 } from "@api";
-import { Button } from "@components/button";
-import { Input } from "@components/input";
-import { ButtonVariant } from "@components/types";
+import { Button, Input } from "@components/v2";
 import type { HomeDocument, HomeFact } from "@types";
 
 import { crawlFailureText, looksLikeAddress } from "../../Onboarding/create/logic";
@@ -144,13 +142,12 @@ const AddSource: React.FC<{
         <div className="ally-reads__add-row">
           <Input
             id={`add-site-${botId}`}
-            className="ally-input"
             inputMode="url"
             value={address}
             placeholder={C.add.websitePlaceholder}
             onChange={e => setAddress(e.target.value)}
           />
-          <Button variant={ButtonVariant.SECONDARY} type="submit" disabled={Boolean(busy)}>
+          <Button variant="secondary" type="submit" disabled={Boolean(busy)}>
             {C.add.read}
           </Button>
         </div>
@@ -159,7 +156,7 @@ const AddSource: React.FC<{
         <span className="ally-field__label">{C.add.document}</span>
         <div className="ally-reads__add-row">
           <Button
-            variant={ButtonVariant.SECONDARY}
+            variant="secondary"
             type="button"
             disabled={Boolean(busy)}
             onClick={() => file.current?.click()}
@@ -301,8 +298,7 @@ export const ReadsFrom: React.FC<{ botId: string; facts: HomeFact[]; canEdit?: b
             {canEdit && (
               <span className="ally-btn-row">
                 <Button
-                  variant={ButtonVariant.SECONDARY}
-                  size="sm"
+                  variant="secondary"
                   type="button"
                   disabled={retrying}
                   onClick={() => {
@@ -313,8 +309,7 @@ export const ReadsFrom: React.FC<{ botId: string; facts: HomeFact[]; canEdit?: b
                   {C.site.retry}
                 </Button>
                 <Button
-                  variant={ButtonVariant.TEXT}
-                  size="sm"
+                  variant="ghost"
                   type="button"
                   disabled={forgetting}
                   onClick={() => void forget(botId)}
@@ -355,8 +350,7 @@ export const ReadsFrom: React.FC<{ botId: string; facts: HomeFact[]; canEdit?: b
                   {/* UX3 (U17): a file that couldn't be read can be removed from here. */}
                   {canEdit && row.kind === "document" && row.status === "failed" && (
                     <Button
-                      variant={ButtonVariant.TEXT}
-                      size="sm"
+                      variant="ghost"
                       type="button"
                       aria-label={fill(C.removeFileNamed, { name: row.title })}
                       onClick={() => void documents.change({ op: "remove", id: row.key })}

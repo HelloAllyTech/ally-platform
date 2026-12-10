@@ -8,10 +8,17 @@ import {
   useLazySearchListContactsQuery,
   useUpdateListEntryMutation,
 } from "@api";
-import { Button } from "@components/button";
-import { Input } from "@components/input";
-import { ButtonVariant } from "@components/types";
-import { Chip, Combobox, DatePicker, Select, Switch, TimePicker } from "@components/v2";
+import {
+  Button,
+  Chip,
+  Combobox,
+  DatePicker,
+  Input,
+  Select,
+  Switch,
+  Textarea,
+  TimePicker,
+} from "@components/v2";
 import type { SelectOption } from "@components/v2";
 import type { Chatbot, ListEntry, ListField, ListRefusal, UserList } from "@types";
 
@@ -142,7 +149,7 @@ export const EntryForm: React.FC<{
       <form className="ally-lists__sheet ally-lists__form" onSubmit={save} noValidate>
         <div className="ally-home__panel-head">
           <h2 className="ally-heading ally-home__panel-title">{title}</h2>
-          <Button variant={ButtonVariant.TERTIARY} type="button" onClick={onClose}>
+          <Button variant="secondary" type="button" onClick={onClose}>
             {t().form.close}
           </Button>
         </div>
@@ -154,7 +161,7 @@ export const EntryForm: React.FC<{
             <p>{formRefusal.message}</p>
             {formRefusal.code === "version_conflict" && (
               <Button
-                variant={ButtonVariant.TERTIARY}
+                variant="secondary"
                 type="button"
                 onClick={() => void doReload()}
                 disabled={reloading.isFetching}
@@ -192,10 +199,10 @@ export const EntryForm: React.FC<{
 
         {canEdit && (
           <div className="ally-lists__form-actions">
-            <Button variant={ButtonVariant.PRIMARY} type="submit" disabled={saving}>
+            <Button variant="primary" type="submit" disabled={saving}>
               {saving ? t().form.saving : entry ? t().form.save : t().form.add}
             </Button>
-            <Button variant={ButtonVariant.TERTIARY} type="button" onClick={onClose}>
+            <Button variant="secondary" type="button" onClick={onClose}>
               {t().form.cancel}
             </Button>
             <span className="ally-small" aria-live="polite">
@@ -203,7 +210,7 @@ export const EntryForm: React.FC<{
             </span>
             {onDelete && (
               <Button
-                variant={ButtonVariant.DESTRUCTIVE}
+                variant="danger"
                 type="button"
                 className="ally-lists__form-delete"
                 onClick={onDelete}
@@ -291,9 +298,8 @@ export const FieldInput: React.FC<{
   switch (field.type) {
     case "long_text":
       control = (
-        <textarea
+        <Textarea
           id={id}
-          className="ally-input"
           rows={3}
           value={String(value ?? "")}
           disabled={disabled}
@@ -309,7 +315,6 @@ export const FieldInput: React.FC<{
       control = (
         <Input
           id={id}
-          className="ally-input"
           inputMode="numeric"
           value={value === null || value === undefined ? "" : String(value)}
           disabled={disabled}
@@ -439,7 +444,6 @@ export const FieldInput: React.FC<{
       control = (
         <Input
           id={id}
-          className="ally-input"
           type={
             field.type === "email"
               ? "email"

@@ -1,6 +1,11 @@
 import React, { useState } from "react";
 
-import { AssistantLine, DesignCard as DesignCardView, PrimaryButton } from "@components/v2";
+import {
+  AssistantLine,
+  DesignCard as DesignCardView,
+  PrimaryButton,
+  Textarea,
+} from "@components/v2";
 
 import { COPY } from "../copy";
 
@@ -77,9 +82,8 @@ const DescribePurpose: React.FC<{ onDescribe: (text: string) => void }> = ({ onD
       <label className="ally-field__label" htmlFor="purpose-note">
         {COPY.purposes.customPrompt}
       </label>
-      <textarea
+      <Textarea
         id="purpose-note"
-        className="ally-input"
         maxLength={600}
         value={text}
         onChange={event => setText(event.target.value)}

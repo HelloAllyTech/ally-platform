@@ -3,7 +3,6 @@ import React from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
-import { Button, InlineLoading, InlineNotification, Tile } from "@ally-ui-mono/ui-shared";
 import { en } from "@constants";
 import {
   AgentChatMessage,
@@ -15,6 +14,9 @@ import {
 import { AgentAnswerPayload, QuestionCard } from "./QuestionCard";
 import { citationMarkdownComponents, linkCitations } from "../context-citation";
 import { sharedMarkdownComponents } from "../markdown/markdownComponents";
+import { Button, Loading, Notice } from "../v2";
+
+import "./agentChat.css";
 
 export type AgentChatStrings = typeof en.agentChat.chat;
 
@@ -91,10 +93,8 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
 
   if (message.role === "user") {
     return (
-      <div className="flex justify-end">
-        <div className="max-w-[85%] whitespace-pre-wrap break-words rounded-lg bg-primary-600 px-3 py-2 text-sm text-white">
-          {content}
-        </div>
+      <div className="ally-chat__user-row">
+        <div className="ally-chat__user">{content}</div>
       </div>
     );
   }
@@ -122,16 +122,13 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
   }
 
   return (
-    <div className="flex flex-col items-start gap-1">
+    <div className="ally-chat__turn">
       {toolNotes.length > 0 && (
-        <div className="flex flex-wrap gap-1">
+        <div className="ally-chat__notes">
           {toolNotes.map((note, noteIndex) => (
             // A span, not Carbon's <Tag>: Tag renders a <button>, and a note that looks
             // clickable and does nothing is a worse affordance than plain text.
-            <span
-              key={`${note}-${noteIndex}`}
-              className="rounded bg-neutral-100 px-2 py-0.5 text-xs text-typography-600"
-            >
+            <span key={`${note}-${noteIndex}`} className="ally-chat__note">
               {note}
             </span>
           ))}
@@ -140,15 +137,15 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
 
       {/* Nothing written yet: a small inline "Thinking…" rather than an empty box. */}
       {showBubble && !hasBody && message.isStreaming && !message.interrupted && (
-        <div className="px-1 py-1 text-sm text-typography-600" data-testid="agent-thinking">
-          <InlineLoading description={strings.thinking} />
+        <div className="ally-chat__thinking" data-testid="agent-thinking">
+          <Loading label={strings.thinking} />
         </div>
       )}
 
       {showBubble && (hasBody || message.interrupted) && (
-        <Tile className="w-full max-w-[92%]">
+        <div className="ally-chat__tile">
           {hasBody ? (
-            <div className="prose prose-sm max-w-none break-words text-sm text-typography-900">
+            <div className="ally-chat__prose">
               <ReactMarkdown
                 remarkPlugins={[remarkGfm]}
                 components={citations ? citationMarkdownComponents : sharedMarkdownComponents}
@@ -157,46 +154,38 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
               </ReactMarkdown>
             </div>
           ) : message.isStreaming ? (
-            <InlineLoading description={strings.thinking} />
+            <Loading label={strings.thinking} />
           ) : null}
-          {message.interrupted && (
-            <p className="mt-2 text-xs italic text-typography-500">{strings.interrupted}</p>
-          )}
-        </Tile>
+          {message.interrupted && <p className="ally-chat__interrupted">{strings.interrupted}</p>}
+        </div>
       )}
 
       {findings.length > 0 && (
-        <Tile className="w-full max-w-[92%]">
-          <p className="text-xs font-medium tracking-wide text-typography-500">
-            {strings.reviewHeading}
-          </p>
-          <ul className="mt-2 flex flex-col gap-2">
+        <div className="ally-chat__tile">
+          <p className="ally-chat__heading">{strings.reviewHeading}</p>
+          <ul className="ally-chat__findings">
             {findings.map((finding, index) => (
-              <li
-                key={`${finding.itemId ?? "course"}-${index}`}
-                className="flex flex-wrap items-start justify-between gap-2"
-              >
-                <div className="flex min-w-0 flex-1 items-start gap-2">
+              <li key={`${finding.itemId ?? "course"}-${index}`} className="ally-chat__finding">
+                <div className="ally-chat__finding-main">
                   {/* Plain span for the severity, not a Tag (a <button>) — it is a label. */}
                   <span
-                    className={[
-                      "mt-0.5 shrink-0 rounded-full px-2 py-0.5 text-xs font-medium",
+                    className={
                       finding.severity === "fix"
-                        ? "bg-destructive-50 text-destructive-600"
-                        : "bg-neutral-100 text-typography-600",
-                    ].join(" ")}
+                        ? "ally-chat__sev ally-chat__sev--fix"
+                        : "ally-chat__sev"
+                    }
                   >
                     {finding.severity === "fix" ? strings.findingFix : strings.findingConsider}
                   </span>
-                  <p className="min-w-0 break-words text-sm text-typography-800">{finding.note}</p>
+                  <p className="ally-chat__finding-note">{finding.note}</p>
                 </div>
                 {/* Only a finding the reviewer could express as a tool call gets an action: the
                     chip sends it as a chat turn, so the same edit path (and structural-lock
                     handling) runs as for any other request. */}
                 {finding.suggestedAction && onSendSuggestion && (
                   <Button
-                    kind="tertiary"
-                    size="sm"
+                    variant="secondary"
+                    className="ally-chat__btn"
                     disabled={disabled}
                     onClick={() =>
                       onSendSuggestion(strings.applyFindingMessage(finding.note, finding.itemId))
@@ -208,20 +197,19 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
               </li>
             ))}
           </ul>
-        </Tile>
+        </div>
       )}
 
       {message.error && (
-        <div className="flex w-full max-w-[92%] flex-col items-start gap-1">
-          <InlineNotification
-            kind="error"
-            lowContrast
-            hideCloseButton
-            title={message.error}
-            className="w-full"
-          />
+        <div className="ally-chat__error">
+          <Notice kind="error" title={message.error} />
           {canRetry && (
-            <Button kind="tertiary" size="sm" disabled={disabled} onClick={onRetry}>
+            <Button
+              variant="secondary"
+              className="ally-chat__btn"
+              disabled={disabled}
+              onClick={onRetry}
+            >
               {strings.retry}
             </Button>
           )}
@@ -229,16 +217,12 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
       )}
 
       {actions.length > 0 && onSendSuggestion && (
-        <div
-          role="group"
-          className="flex max-w-[92%] flex-wrap gap-2"
-          aria-label={strings.suggestedActionsLabel}
-        >
+        <div role="group" className="ally-chat__actions" aria-label={strings.suggestedActionsLabel}>
           {actions.map((action, index) => (
             <Button
               key={`${action.label}-${index}`}
-              kind="tertiary"
-              size="sm"
+              variant="secondary"
+              className="ally-chat__btn"
               disabled={disabled}
               onClick={() => onSendSuggestion(action.message)}
             >

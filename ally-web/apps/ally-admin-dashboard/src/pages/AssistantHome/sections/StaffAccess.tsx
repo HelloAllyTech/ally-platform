@@ -1,8 +1,6 @@
 import React, { useId, useState } from "react";
 
-import { Button } from "@components/button";
-import { Input } from "@components/input";
-import { ButtonVariant } from "@components/types";
+import { Button, Input, Select } from "@components/v2";
 
 import { STAFF_SUPPORT_COPY } from "../../ChatbotSupport/copy";
 import {
@@ -34,7 +32,6 @@ export const StaffAccess: React.FC<Pick<SectionProps, "bot" | "canManage">> = ({
 };
 
 export const StaffAccessPanel: React.FC<{ botId: string }> = ({ botId }) => {
-  const hoursId = useId();
   const reasonId = useId();
   const [hours, setHours] = useState(24);
   const [reason, setReason] = useState("");
@@ -75,7 +72,7 @@ export const StaffAccessPanel: React.FC<{ botId: string }> = ({ botId }) => {
       </p>
       {live ? (
         <Button
-          variant={ButtonVariant.TERTIARY}
+          variant="secondary"
           type="button"
           disabled={revoking}
           onClick={() => void stop(live.id)}
@@ -84,32 +81,25 @@ export const StaffAccessPanel: React.FC<{ botId: string }> = ({ botId }) => {
         </Button>
       ) : (
         <div className="ally-add-row">
-          <label htmlFor={hoursId}>{c.allowLabel}</label>
-          <select
-            id={hoursId}
-            className="ally-input ally-input--compact"
-            value={hours}
-            onChange={event => setHours(Number(event.target.value))}
-          >
-            {c.durations.map(d => (
-              <option key={d.hours} value={d.hours}>
-                {d.label}
-              </option>
-            ))}
-          </select>
+          <Select
+            label={c.allowLabel}
+            compact
+            value={String(hours)}
+            options={c.durations.map(d => ({ value: String(d.hours), label: d.label }))}
+            onChange={value => setHours(Number(value))}
+          />
           <label htmlFor={reasonId} className="ally-sr-only">
             {c.reasonLabel}
           </label>
           <Input
             id={reasonId}
-            className="!w-full"
             value={reason}
             maxLength={500}
             placeholder={c.reasonLabel}
             onChange={event => setReason(event.target.value)}
           />
           <Button
-            variant={ButtonVariant.TERTIARY}
+            variant="secondary"
             type="button"
             disabled={granting}
             onClick={() => void allow()}

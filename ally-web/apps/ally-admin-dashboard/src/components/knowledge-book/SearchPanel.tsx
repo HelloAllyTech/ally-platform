@@ -2,8 +2,7 @@ import React, { useEffect, useId, useState } from "react";
 
 import { useSearchBookQuery } from "@api";
 import type { BookChapter, BookSearchHit, BookSearchStatus, BookSource } from "@api";
-import { Button } from "@components/button";
-import { ButtonVariant } from "@components/types";
+import { Button, Input, Select } from "@components/v2";
 
 import { sourceName } from "./bookState";
 import { ChunkRow } from "./ChunkRow";
@@ -71,21 +70,20 @@ export const SearchPanel: React.FC<{
         <label htmlFor={inputId} className="ally-sr-only">
           {BOOK.search.label}
         </label>
-        <input
+        <Input
           id={inputId}
-          className="ally-input"
           type="search"
           value={draft}
           maxLength={500}
           placeholder={BOOK.search.placeholder}
           onChange={event => setDraft(event.target.value)}
         />
-        <Button variant={ButtonVariant.TERTIARY} type="submit" disabled={!draft.trim()}>
+        <Button variant="secondary" type="submit" disabled={!draft.trim()}>
           {BOOK.search.submit}
         </Button>
         {q && (
           <Button
-            variant={ButtonVariant.TEXT}
+            variant="ghost"
             type="button"
             onClick={() => {
               setDraft("");
@@ -98,50 +96,45 @@ export const SearchPanel: React.FC<{
       </form>
 
       <div className="ally-kb__filters">
-        <label className="ally-kb__filter">
-          <span className="ally-small">{BOOK.search.chapter}</span>
-          <select
-            className="ally-input ally-input--compact"
+        <div className="ally-kb__filter">
+          <Select
+            label={BOOK.search.chapter}
+            compact
             value={chapterId}
-            onChange={event => setChapterId(event.target.value)}
-          >
-            <option value="">{BOOK.search.any}</option>
-            {chapters.map(chapter => (
-              <option key={chapter.id} value={chapter.id}>
-                {chapter.title}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="ally-kb__filter">
-          <span className="ally-small">{BOOK.search.source}</span>
-          <select
-            className="ally-input ally-input--compact"
+            options={[
+              { value: "", label: BOOK.search.any },
+              ...chapters.map(chapter => ({ value: chapter.id, label: chapter.title })),
+            ]}
+            onChange={setChapterId}
+          />
+        </div>
+        <div className="ally-kb__filter">
+          <Select
+            label={BOOK.search.source}
+            compact
             value={documentId}
-            onChange={event => setDocumentId(event.target.value)}
-          >
-            <option value="">{BOOK.search.any}</option>
-            {sources
-              .filter(s => !s.archived)
-              .map(source => (
-                <option key={source.id} value={source.id}>
-                  {sourceName(source)}
-                </option>
-              ))}
-          </select>
-        </label>
-        <label className="ally-kb__filter">
-          <span className="ally-small">{BOOK.search.status}</span>
-          <select
-            className="ally-input ally-input--compact"
+            options={[
+              { value: "", label: BOOK.search.any },
+              ...sources
+                .filter(s => !s.archived)
+                .map(source => ({ value: source.id, label: sourceName(source) })),
+            ]}
+            onChange={setDocumentId}
+          />
+        </div>
+        <div className="ally-kb__filter">
+          <Select
+            label={BOOK.search.status}
+            compact
             value={status}
-            onChange={event => setStatus(event.target.value as "" | BookSearchStatus)}
-          >
-            <option value="">{BOOK.search.any}</option>
-            <option value="indexed">{BOOK.search.statusReady}</option>
-            <option value="waiting">{BOOK.search.statusWaiting}</option>
-          </select>
-        </label>
+            options={[
+              { value: "", label: BOOK.search.any },
+              { value: "indexed", label: BOOK.search.statusReady },
+              { value: "waiting", label: BOOK.search.statusWaiting },
+            ]}
+            onChange={value => setStatus(value as "" | BookSearchStatus)}
+          />
+        </div>
       </div>
 
       {q && meaning === "paused" && (
@@ -160,7 +153,7 @@ export const SearchPanel: React.FC<{
       ) : q && result.isError ? (
         <div role="alert" className="ally-kb__state">
           <p className="ally-error">{BOOK.search.failed}</p>
-          <Button variant={ButtonVariant.TERTIARY} size="sm" type="button" onClick={result.refetch}>
+          <Button variant="secondary" type="button" onClick={result.refetch}>
             {BOOK.retry}
           </Button>
         </div>

@@ -572,7 +572,11 @@ describe('CHECK constraints cover their enums', () => {
     ['CHK_chatbots_safety_pack', Object.values(SafetyPackId)],
     // Guided single sessions (SS1): the fifth purpose, the check-in send and the results.
     ['CHK_chatbots_purpose', Object.values(PurposeId)],
-    ['chk_wa_outbound_sends_purpose', [...OUTBOUND_PURPOSES, 'check_in']],
+    // Good Bots phase 5: the Follow-ups lever's check-ins.
+    [
+      'chk_wa_outbound_sends_purpose',
+      [...OUTBOUND_PURPOSES, 'check_in', 'bot_check_in'],
+    ],
     ['CHK_chatbot_session_results_metric', [...SESSION_RESULT_METRICS]],
     // Roadmap release tracking (Roadmap v2, P1).
     ['CHK_item_linked_prs_source', Object.values(ItemLinkSource)],

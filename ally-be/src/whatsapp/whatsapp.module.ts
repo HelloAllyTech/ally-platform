@@ -69,6 +69,7 @@ import { SegmentService } from './outbound/contacts/segment.service';
 import { EntryFactsService } from './outbound/uses/entry-facts.service';
 import { OutboundSenderService } from './outbound/send/outbound-sender.service';
 import { SessionCheckInService } from './outbound/uses/session-check-in.service';
+import { FollowUpsService } from './outbound/uses/follow-ups.service';
 import { OutboundActionsService } from './outbound/uses/outbound-actions.service';
 import { FirstUsesService } from './outbound/uses/first-uses.service';
 import { OutboundController } from './outbound/outbound.controller';
@@ -156,6 +157,8 @@ import { LlmAgentModule } from '../llm-agent/llm-agent.module';
     OutboundSenderService,
     // SS1 S10: a guided session's one check-in.
     SessionCheckInService,
+    // Good Bots phase 5: the Follow-ups lever's check-ins after a session.
+    FollowUpsService,
     OutboundActionsService,
     FirstUsesService,
     CampaignsService,

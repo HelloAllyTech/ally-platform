@@ -8,14 +8,13 @@ import {
   useReplaceGupshupKeyMutation,
 } from "@api";
 import type { GupshupOwnAuthKind, GupshupOwnFound } from "@api";
-import { Button } from "@components/button";
-import { Input } from "@components/input/Input";
-import { ButtonVariant } from "@components/types";
+import { Button, DatePicker, Input } from "@components/v2";
 
-import { fill } from "../../copy";
+import { HOME, fill } from "../../copy";
 import { WA_G, WA_G_ADDED } from "../../copy/waG";
 import { WA_G2, WA_G2_ADDED } from "../../copy/waG2";
 import { InlineConfirm } from "../../ui/List";
+import { formatDate, todayIn } from "../../userLists/format";
 
 const T = WA_G2;
 const A = WA_G2_ADDED.screens;
@@ -96,7 +95,7 @@ export const CredentialFields: React.FC<{
           <Button
             key={kind}
             type="button"
-            variant={ButtonVariant.TEXT}
+            variant="bare"
             className="wa-setup__opt"
             aria-pressed={draft.kind === kind}
             data-testid={`wa-setup-gs-kind-${kind}`}
@@ -128,14 +127,14 @@ export const CredentialFields: React.FC<{
       </div>
       {secret && (
         <div className="wa-setup__field">
-          <label htmlFor={`${idPrefix}-expires`}>{T.key.expiresLabel}</label>
-          <Input
-            id={`${idPrefix}-expires`}
-            className="wa-setup__input"
-            type="date"
+          <DatePicker
+            label={T.key.expiresLabel}
             value={draft.expiresOn}
-            aria-describedby={`${idPrefix}-expires-where`}
-            onChange={e => onChange({ expiresOn: e.target.value })}
+            describedBy={`${idPrefix}-expires-where`}
+            onChange={expiresOn => onChange({ expiresOn })}
+            labels={HOME.userLists.picker}
+            format={formatDate}
+            today={todayIn(Intl.DateTimeFormat().resolvedOptions().timeZone)}
           />
           <span id={`${idPrefix}-expires-where`} className="wa-setup__where">
             {T.key.expiresWhere}
@@ -282,7 +281,7 @@ export const GupshupOwnSetupScreen: React.FC<{
         <p>
           <Button
             type="button"
-            variant={ButtonVariant.TEXT}
+            variant="bare"
             className="wa-setup__link wa-setup__link--quiet"
             onClick={() => {
               patch({ appId: "", found: null });
@@ -331,7 +330,7 @@ export const GupshupOwnSetupScreen: React.FC<{
                   ) : (
                     <Button
                       type="button"
-                      variant={ButtonVariant.TERTIARY}
+                      variant="secondary"
                       className="wa-setup__tap"
                       onClick={() => setRemoving(o.id)}
                     >
@@ -380,7 +379,7 @@ export const GupshupOwnSetupScreen: React.FC<{
           <code aria-labelledby="wa-setup-gs-url">{url}</code>
           <Button
             type="button"
-            variant={ButtonVariant.TERTIARY}
+            variant="secondary"
             className="wa-setup__tap"
             onClick={() => frame.copy("gs-url", url)}
           >
@@ -452,7 +451,7 @@ export const ReplaceGupshupKey: React.FC<{
         <span className="wa-setup__spacer" />
         <Button
           type="button"
-          variant={ButtonVariant.PRIMARY}
+          variant="primary"
           className="wa-setup__tap"
           disabled={isLoading || !credentialReady(draft)}
           onClick={() => void submit()}

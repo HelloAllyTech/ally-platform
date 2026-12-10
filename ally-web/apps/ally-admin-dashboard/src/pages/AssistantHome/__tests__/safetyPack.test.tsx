@@ -56,14 +56,14 @@ describe("PackChooser", () => {
 
   it("offers every other pack, marking the less strict one", () => {
     open();
-    expect(screen.getByLabelText(/Medical safety/)).toBeInTheDocument();
-    expect(screen.getByLabelText(/Facts only/)).toHaveAccessibleName(/Less strict/);
+    expect(screen.getByRole("radio", { name: /Medical safety/ })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: /Facts only/ })).toHaveAccessibleName(/Less strict/);
   });
 
   // TF1 round 2 (Sahyog P2): it opened with nothing selected.
   it("opens on the pack in use, and changes nothing until another is picked", () => {
     open();
-    const current = screen.getByLabelText(/Care for young people/);
+    const current = screen.getByRole("radio", { name: /Care for young people/ });
     expect(current).toBeChecked();
     expect(current).toHaveAccessibleName(/In use now/);
     expect(screen.getByRole("button", { name: t.change })).toBeDisabled();
@@ -71,7 +71,7 @@ describe("PackChooser", () => {
 
   it("changes to a stricter pack at once, with no reason", async () => {
     open();
-    fireEvent.click(screen.getByLabelText(/Medical safety/));
+    fireEvent.click(screen.getByRole("radio", { name: /Medical safety/ }));
     expect(screen.queryByLabelText(t.reasonLabel)).not.toBeInTheDocument();
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: t.change }));
@@ -81,7 +81,7 @@ describe("PackChooser", () => {
 
   it("asks why before a less strict pack, and sends the reason", async () => {
     open();
-    fireEvent.click(screen.getByLabelText(/Facts only/));
+    fireEvent.click(screen.getByRole("radio", { name: /Facts only/ }));
     const submit = screen.getByRole("button", { name: t.change });
     expect(submit).toBeDisabled();
     fireEvent.change(screen.getByLabelText(t.reasonLabel), { target: { value: "too short" } });

@@ -9,9 +9,7 @@ import {
   useGetPersonMemoryQuery,
   type MemoryLine,
 } from "@api";
-import { Button } from "@components/button";
-import { Input } from "@components/input";
-import { ButtonVariant } from "@components/types";
+import { Button, Input } from "@components/v2";
 
 import { INBOX, fill } from "./copy";
 import { useReadOnly } from "../AssistantHome/readOnly";
@@ -67,7 +65,6 @@ const Line: React.FC<{
       {editing ? (
         <div className="ally-memory__edit">
           <Input
-            className="ally-input"
             aria-label={t.edit}
             value={text}
             maxLength={200}
@@ -80,8 +77,7 @@ const Line: React.FC<{
           />
           <div className="ally-btn-row">
             <Button
-              variant={ButtonVariant.TERTIARY}
-              size="sm"
+              variant="secondary"
               type="button"
               disabled={editing$.isLoading}
               onClick={() => void save()}
@@ -89,8 +85,7 @@ const Line: React.FC<{
               {t.save}
             </Button>
             <Button
-              variant={ButtonVariant.TERTIARY}
-              size="sm"
+              variant="secondary"
               type="button"
               onClick={() => {
                 setEditing(false);
@@ -108,8 +103,7 @@ const Line: React.FC<{
       <p className="ally-small ally-memory__meta">
         {line.sourceMessageId ? (
           <Button
-            variant={ButtonVariant.TEXT}
-            size="sm"
+            variant="bare"
             type="button"
             className="ally-link ally-link--inline"
             onClick={() => onOpenSource(line)}
@@ -133,8 +127,7 @@ const Line: React.FC<{
       {canEdit && !editing && (
         <div className="ally-btn-row">
           <Button
-            variant={ButtonVariant.TEXT}
-            size="sm"
+            variant="bare"
             type="button"
             className="ally-link ally-link--inline ally-small"
             aria-label={fill(t.forgetLine, { line: line.text })}
@@ -151,8 +144,7 @@ const Line: React.FC<{
             {t.forget}
           </Button>
           <Button
-            variant={ButtonVariant.TEXT}
-            size="sm"
+            variant="bare"
             type="button"
             className="ally-link ally-link--inline ally-small"
             onClick={() => setEditing(true)}
@@ -187,11 +179,11 @@ const ForgetPersonDialog: React.FC<{
           </p>
         )}
         <div className="ally-remove__actions">
-          <Button variant={ButtonVariant.TERTIARY} type="button" onClick={onClose}>
+          <Button variant="secondary" type="button" onClick={onClose}>
             {t.keep}
           </Button>
           <Button
-            variant={ButtonVariant.PRIMARY}
+            variant="bare"
             type="button"
             className="ally-remove__confirm"
             disabled={isLoading}
@@ -249,8 +241,7 @@ export const MemoryPanel: React.FC<{
       <p className="ally-note ally-note--warn" role="alert">
         {t.loadFailed}{" "}
         <Button
-          variant={ButtonVariant.TEXT}
-          size="sm"
+          variant="bare"
           type="button"
           className="ally-link ally-link--inline"
           onClick={() => void refetch()}
@@ -366,8 +357,7 @@ export const MemoryPanel: React.FC<{
       )}
       {canEdit && data && data.lines.length > 0 && (
         <Button
-          variant={ButtonVariant.TEXT}
-          size="sm"
+          variant="bare"
           type="button"
           className="ally-link ally-link--inline ally-small ally-memory__forget-person"
           onClick={() => setConfirming(true)}

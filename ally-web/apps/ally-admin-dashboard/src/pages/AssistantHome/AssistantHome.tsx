@@ -11,11 +11,9 @@ import {
   useGetInboxCountsQuery,
 } from "@api";
 import { HomeCopilotPanel } from "@components/assistant-workspace";
-import { Button } from "@components/button";
 import { copilotRequestFor } from "@components/knowledge-book";
 import type { AskCopilot } from "@components/knowledge-book";
-import { ButtonVariant } from "@components/types";
-import { Toast } from "@components/v2";
+import { Button, Toast } from "@components/v2";
 import { ROUTES } from "@constants";
 import { Chatbot, ChatbotStatus } from "@types";
 import type { AssistantCopilotRequest } from "@types";
@@ -339,7 +337,7 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
       header={
         <header className="ally-home__panel-head">
           <h2 className="ally-home__panel-title">{COPY.change.title}</h2>
-          <Button variant={ButtonVariant.TERTIARY} type="button" onClick={() => setPanel(null)}>
+          <Button variant="secondary" type="button" onClick={() => setPanel(null)}>
             {HOME.tryPanel.close}
           </Button>
         </header>
@@ -500,7 +498,7 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
                     <div className="ally-home__actions">
                       {canEdit && (
                         <Button
-                          variant={ButtonVariant.TERTIARY}
+                          variant="secondary"
                           type="button"
                           aria-pressed={panel === "change"}
                           onClick={() => setPanel(p => (p === "change" ? null : "change"))}
@@ -524,7 +522,7 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
                       )}
                       {canEdit && (
                         <Button
-                          variant={ButtonVariant.PRIMARY}
+                          variant="primary"
                           type="button"
                           aria-pressed={panel === "try"}
                           onClick={() => setPanel(p => (p === "try" ? null : "try"))}
@@ -564,7 +562,7 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
                     </p>
                     {access.manage && (
                       <Button
-                        variant={ButtonVariant.TERTIARY}
+                        variant="secondary"
                         type="button"
                         disabled={restoring}
                         onClick={async () => {

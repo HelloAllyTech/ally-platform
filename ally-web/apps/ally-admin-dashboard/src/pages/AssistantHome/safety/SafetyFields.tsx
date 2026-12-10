@@ -1,8 +1,6 @@
 import React, { useId, useState } from "react";
 
-import { Button } from "@components/button";
-import { Input } from "@components/input";
-import { ButtonVariant } from "@components/types";
+import { Button, Input, Select, Textarea } from "@components/v2";
 
 import { SAFETY_DEFAULTS, SAFETY_LIMITS } from "./useSafetySettings";
 import { SAFETY_PRIVACY_COPY as C } from "../copy/safetyPrivacy";
@@ -38,7 +36,6 @@ export const AudienceAgeField: React.FC<{
       {(["adults", "includes_minors"] as const).map(id => (
         <label key={id} className="ally-build__choice">
           <Input
-            className="!h-4 !w-4"
             type="radio"
             name={name}
             checked={current === id}
@@ -80,7 +77,6 @@ export const HumanContactField: React.FC<{
           <span className="ally-small">{C.contact[key]}</span>
           <Input
             id={`${id}-${key}`}
-            className="!w-full"
             value={draft[key] ?? ""}
             disabled={disabled}
             onChange={e => {
@@ -92,7 +88,7 @@ export const HumanContactField: React.FC<{
       ))}
       <div>
         <Button
-          variant={ButtonVariant.SECONDARY}
+          variant="secondary"
           type="button"
           disabled={disabled}
           onClick={async () => {
@@ -151,7 +147,6 @@ const NumberField: React.FC<{
       <span className="ally-field__hint">{hint}</span>
       <Input
         id={id}
-        className="!w-full"
         type="number"
         min={min}
         max={max}
@@ -178,26 +173,16 @@ const ChoiceField: React.FC<{
   disabled: boolean;
   save: Save;
 }> = ({ label, value, options, field, disabled, save }) => {
-  const id = useId();
   const [problem, setProblem] = useState<string | null>(null);
   return (
     <div className="ally-field">
-      <label className="ally-field__label" htmlFor={id}>
-        {label}
-      </label>
-      <select
-        id={id}
-        className="ally-input"
+      <Select
+        label={label}
         value={value}
         disabled={disabled}
-        onChange={e => void save({ [field]: e.target.value }).then(setProblem)}
-      >
-        {Object.entries(options).map(([key, text]) => (
-          <option key={key} value={key}>
-            {text}
-          </option>
-        ))}
-      </select>
+        options={Object.entries(options).map(([key, text]) => ({ value: key, label: text }))}
+        onChange={next => void save({ [field]: next }).then(setProblem)}
+      />
       <Problem text={problem} />
     </div>
   );
@@ -230,7 +215,6 @@ export const AlertPolicyField: React.FC<{
       {(["immediate", "digest"] as const).map(mode => (
         <label key={mode} className="ally-build__choice">
           <Input
-            className="!h-4 !w-4"
             type="radio"
             name={name}
             checked={policy.mode === mode}
@@ -241,20 +225,11 @@ export const AlertPolicyField: React.FC<{
       ))}
       <label className="ally-field">
         <span className="ally-small">{C.alerts.recipients}</span>
-        <textarea
-          className="ally-input"
-          rows={2}
-          value={text}
-          onChange={e => setText(e.target.value)}
-        />
+        <Textarea rows={2} value={text} onChange={e => setText(e.target.value)} />
       </label>
       <p className="ally-small">{C.alerts.recipientsHint}</p>
       <div>
-        <Button
-          variant={ButtonVariant.SECONDARY}
-          type="button"
-          onClick={() => void write(policy.mode)}
-        >
+        <Button variant="secondary" type="button" onClick={() => void write(policy.mode)}>
           {C.alerts.save}
         </Button>
       </div>
@@ -284,7 +259,6 @@ const TimeZoneField: React.FC<{ value: string; disabled: boolean; save: Save }> 
       <span className="ally-field__hint">{C.timeZone.hint}</span>
       <Input
         id={id}
-        className="!w-full"
         value={text}
         disabled={disabled}
         onChange={e => setText(e.target.value)}

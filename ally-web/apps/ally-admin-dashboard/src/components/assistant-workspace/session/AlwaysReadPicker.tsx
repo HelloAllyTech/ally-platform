@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 
 import { useGetChatbotDocumentsQuery } from "@api";
+import { Input } from "@components/v2";
 import type { AssistantConfigField } from "@types";
 
 import { SESSION_COPY } from "./copy";
@@ -70,7 +71,7 @@ export const AlwaysReadPicker: React.FC<{
           const on = chosen.includes(document.id);
           return (
             <label key={document.id} className="ally-small ally-ws__inline">
-              <input
+              <Input
                 type="checkbox"
                 checked={on}
                 disabled={disabled || (!on && full)}

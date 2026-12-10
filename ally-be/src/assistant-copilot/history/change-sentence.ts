@@ -590,6 +590,32 @@ const memory = (a: unknown, b: unknown): Piece | null => {
 const FEEDBACK_AS_BEFORE =
   'set back to as it was (the chat page asks after answers; WhatsApp never asks)';
 
+// Good Bots phase 5: Follow-ups, said by their check-ins' timing: "Follow-ups: turned on (a check-in
+// 24 hours after a session)". A change to wording, templates, quiet hours or night mode alone reads
+// as edited.
+// COPY: needs approval
+const checkInsSaid = (value: unknown): string | null => {
+  const checkIns = isRecord(value) ? value.checkIns : null;
+  if (!Array.isArray(checkIns) || !checkIns.length) return null;
+  const hours = checkIns
+    .map((c: unknown) => (isRecord(c) ? Number(c.delayHours) : NaN))
+    .filter((h) => Number.isFinite(h))
+    .sort((x, y) => x - y);
+  const when = `${hours.join(hours.length === 2 ? ' and ' : ', ')} hours after a session`;
+  return checkIns.length === 1
+    ? `a check-in ${when}`
+    : `${checkIns.length} check-ins, ${when}`;
+};
+
+const followUps = (a: unknown, b: unknown): Piece | null => {
+  const was = checkInsSaid(a);
+  const now = checkInsSaid(b);
+  if (!now) return was ? { change: W.turnedOff, complete: true } : null;
+  if (!was) return { change: `${W.turnedOn} (${now})`, complete: false };
+  if (was !== now) return { change: `${was} → ${now}`, complete: false };
+  return { change: W.edited.replace(/:$/, ''), spaced: true, complete: false };
+};
+
 const feedback = (a: unknown, b: unknown): Piece | null => {
   if (b === null || b === undefined) {
     return { change: FEEDBACK_AS_BEFORE, spaced: true, complete: true };
@@ -1004,6 +1030,8 @@ const FIELDS: Readonly<Record<string, { label?: string; speech: Speech }>> = {
   },
   // Good Bots phase 5.
   feedback: { speech: { kind: 'custom', say: feedback } },
+  // Good Bots phase 5.
+  followUps: { speech: { kind: 'custom', say: followUps } },
   successMeasure: {
     speech: {
       kind: 'choice',

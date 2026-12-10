@@ -3,8 +3,7 @@ import React, { useState } from "react";
 import { Link } from "react-router-dom";
 
 import { useDuplicateChatbotMutation } from "@api";
-import { Button } from "@components/button";
-import { ButtonVariant } from "@components/types";
+import { Button } from "@components/v2";
 import { ROUTES } from "@constants";
 
 import { SAFETY_PRIVACY_COPY as C } from "../copy/safetyPrivacy";
@@ -22,7 +21,7 @@ export const DuplicateChatbot: React.FC<{ botId: string; canEdit: boolean }> = (
     <Group title={C.duplicate.title} hint={C.duplicate.hint} testId="settings-duplicate">
       <div>
         <Button
-          variant={ButtonVariant.SECONDARY}
+          variant="secondary"
           type="button"
           disabled={!canEdit || state.isLoading}
           onClick={async () => {

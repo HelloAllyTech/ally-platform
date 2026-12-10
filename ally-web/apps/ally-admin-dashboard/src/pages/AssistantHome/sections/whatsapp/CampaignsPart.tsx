@@ -6,9 +6,7 @@ import {
   useGetCampaignsQuery,
   type Campaign,
 } from "@api";
-import { Button } from "@components/button";
-import { ButtonVariant } from "@components/types";
-import { StatusPill } from "@components/v2";
+import { Button, StatusPill, Textarea } from "@components/v2";
 
 import { CampaignForm } from "./CampaignForm";
 import { CampaignPreview } from "./CampaignPreview";
@@ -66,14 +64,14 @@ export const CampaignsPart: React.FC<{ botId: string; canEdit: boolean }> = ({
         {canEdit && (
           <div className="ally-home__row">
             <Button
-              variant={ButtonVariant.PRIMARY}
+              variant="primary"
               onClick={() => setOpen({ kind: "new" })}
               data-testid="wa-campaign-new"
             >
               {t.add}
             </Button>
             <Button
-              variant={ButtonVariant.TERTIARY}
+              variant="secondary"
               onClick={() => setOpen({ kind: "describe" })}
               data-testid="wa-campaign-describe"
             >
@@ -100,7 +98,7 @@ export const CampaignsPart: React.FC<{ botId: string; canEdit: boolean }> = ({
               {campaigns.map(campaign => (
                 <tr key={campaign.id} data-testid="wa-campaign-row">
                   <td>
-                    <Button variant={ButtonVariant.TEXT} onClick={() => openCampaign(campaign)}>
+                    <Button variant="ghost" onClick={() => openCampaign(campaign)}>
                       {campaign.name}
                     </Button>
                   </td>
@@ -200,8 +198,7 @@ const Describe: React.FC<{ botId: string; onDrafted: (campaign: Campaign) => voi
     >
       <label className="ally-field">
         <span>{d.label}</span>
-        <textarea
-          className="ally-input !w-full"
+        <Textarea
           rows={3}
           maxLength={1000}
           placeholder={d.placeholder}
@@ -220,14 +217,14 @@ const Describe: React.FC<{ botId: string; onDrafted: (campaign: Campaign) => voi
         <div className="ally-note" data-testid="wa-campaign-suggested">
           <p>{d.suggested}</p>
           <blockquote>{suggested.body}</blockquote>
-          <Button variant={ButtonVariant.PRIMARY} onClick={() => onDrafted(suggested.campaign)}>
+          <Button variant="primary" onClick={() => onDrafted(suggested.campaign)}>
             {fill(WA_C.form.editTitle, { name: suggested.campaign.name })}
           </Button>
         </div>
       ) : (
         <Button
           type="submit"
-          variant={ButtonVariant.PRIMARY}
+          variant="primary"
           disabled={describing.isLoading || text.trim().length < 5}
         >
           {describing.isLoading ? d.going : d.go}

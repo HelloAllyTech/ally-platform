@@ -1,8 +1,6 @@
 import React, { useState } from "react";
 
-import { Button } from "@components/button";
-import { ButtonVariant } from "@components/types";
-import { Segmented, Select, Switch } from "@components/v2";
+import { Button, Segmented, Select, Switch } from "@components/v2";
 
 import { fill } from "../copy";
 import { START_CARDS_COPY as C } from "../copy/startCards";
@@ -215,8 +213,7 @@ export const StartCardsEditor: React.FC<{
                   {gone && <span className="ally-small cp1-start__gone">{C.gone}</span>}
                 </span>
                 <Button
-                  variant={ButtonVariant.TEXT}
-                  size="sm"
+                  variant="ghost"
                   type="button"
                   aria-label={`${C.up}: ${name}`}
                   disabled={disabled || i === 0}
@@ -225,8 +222,7 @@ export const StartCardsEditor: React.FC<{
                   ↑
                 </Button>
                 <Button
-                  variant={ButtonVariant.TEXT}
-                  size="sm"
+                  variant="ghost"
                   type="button"
                   aria-label={`${C.down}: ${name}`}
                   disabled={disabled || i === cards.length - 1}
@@ -235,8 +231,7 @@ export const StartCardsEditor: React.FC<{
                   ↓
                 </Button>
                 <Button
-                  variant={ButtonVariant.TEXT}
-                  size="sm"
+                  variant="ghost"
                   type="button"
                   aria-label={`${C.remove}: ${name}`}
                   disabled={disabled}
@@ -264,8 +259,7 @@ export const StartCardsEditor: React.FC<{
                 {unusedLists.map(o => (
                   <Button
                     key={o.key}
-                    variant={ButtonVariant.TERTIARY}
-                    size="sm"
+                    variant="secondary"
                     type="button"
                     disabled={disabled}
                     onClick={() => add({ type: "list", key: o.key! })}
@@ -283,8 +277,7 @@ export const StartCardsEditor: React.FC<{
                 {unusedFiles.map(f => (
                   <Button
                     key={f.id}
-                    variant={ButtonVariant.TERTIARY}
-                    size="sm"
+                    variant="secondary"
                     type="button"
                     disabled={disabled}
                     onClick={() => add({ type: "file", mediaId: f.id })}
@@ -330,12 +323,11 @@ export const StartCardsEditor: React.FC<{
                 </p>
               )}
               <div className="cp1-row">
-                <Button variant={ButtonVariant.PRIMARY} size="sm" type="button" onClick={saveOwn}>
+                <Button variant="primary" type="button" onClick={saveOwn}>
                   {C.ownCard.save}
                 </Button>
                 <Button
-                  variant={ButtonVariant.TEXT}
-                  size="sm"
+                  variant="ghost"
                   type="button"
                   onClick={() => {
                     setAdding(null);
@@ -348,8 +340,7 @@ export const StartCardsEditor: React.FC<{
             </div>
           ) : (
             <Button
-              variant={ButtonVariant.TERTIARY}
-              size="sm"
+              variant="secondary"
               type="button"
               disabled={disabled}
               onClick={() => setAdding("own")}

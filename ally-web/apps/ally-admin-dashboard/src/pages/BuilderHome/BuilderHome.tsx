@@ -12,6 +12,7 @@ import {
 import type { AssistantChecklistSummary } from "@api";
 import { EmptyState } from "@components";
 import { ASSISTANT_HEADER_SLOT_ID } from "@components/assistant-only/headerSlot";
+import { Input } from "@components/v2";
 import { en, ROUTES } from "@constants";
 import { Chatbot } from "@types";
 
@@ -184,7 +185,7 @@ export const BuilderHome: React.FC = () => {
             )}
             {tab === "bots" && (
               <>
-                <input
+                <Input
                   type="search"
                   className="ally-flow__search ally-landing__search"
                   aria-label={c.search}

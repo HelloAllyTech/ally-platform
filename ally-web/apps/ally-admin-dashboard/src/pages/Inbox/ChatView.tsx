@@ -9,8 +9,7 @@ import {
   useAddCheckupCaseMutation,
 } from "@api";
 import type { InboxThread } from "@api";
-import { Button } from "@components/button";
-import { ButtonVariant } from "@components/types";
+import { Button, Textarea } from "@components/v2";
 
 import { channelLabel, fill, INBOX } from "./copy";
 import { MemoryPanel } from "./MemoryPanel";
@@ -178,8 +177,7 @@ export const ChatView: React.FC<{
           {/* On the name's line, right-aligned (chunk 20d-2). Never in the read-only view. */}
           {readOnly ? null : !thread.heldBy ? (
             <Button
-              variant={ButtonVariant.TERTIARY}
-              size="sm"
+              variant="secondary"
               type="button"
               disabled={taking.isLoading}
               onClick={() => void run(() => takeOver({ chatbotId, id }).unwrap())}
@@ -188,8 +186,7 @@ export const ChatView: React.FC<{
             </Button>
           ) : (
             <Button
-              variant={ButtonVariant.TERTIARY}
-              size="sm"
+              variant="secondary"
               type="button"
               disabled={handing.isLoading}
               onClick={() => void run(() => handBack({ chatbotId, id }).unwrap())}
@@ -204,8 +201,7 @@ export const ChatView: React.FC<{
         </p>
         {memory && (
           <Button
-            variant={ButtonVariant.TEXT}
-            size="sm"
+            variant="bare"
             type="button"
             className="ally-link ally-link--inline ally-small ally-inbox__memory-toggle"
             onClick={() => setMemoryOpen(true)}
@@ -241,8 +237,7 @@ export const ChatView: React.FC<{
             {thread.otherChats!.map(other => (
               <li key={other.id}>
                 <Button
-                  variant={ButtonVariant.TEXT}
-                  size="sm"
+                  variant="bare"
                   type="button"
                   className="ally-link ally-link--inline"
                   onClick={() => onOpenConversation?.(other.id)}
@@ -364,8 +359,7 @@ export const ChatView: React.FC<{
         <p className="ally-small" role="note" data-testid="inbox-newer-chat">
           {TF1_COPY.inbox.newerChat}{" "}
           <Button
-            variant={ButtonVariant.TEXT}
-            size="sm"
+            variant="bare"
             type="button"
             className="ally-link ally-link--inline"
             onClick={() => onOpenConversation?.(thread.newerChatId!)}
@@ -408,9 +402,8 @@ export const ChatView: React.FC<{
           <label htmlFor="inbox-reply" className="sr-only">
             {INBOX.replyPlaceholder}
           </label>
-          <textarea
+          <Textarea
             id="inbox-reply"
-            className="ally-input"
             rows={3}
             maxLength={4000}
             placeholder={INBOX.replyPlaceholder}
@@ -435,7 +428,7 @@ export const ChatView: React.FC<{
             />
           )}
           <Button
-            variant={ButtonVariant.PRIMARY}
+            variant="primary"
             type="submit"
             disabled={
               (!text.trim() && !file) || replying.isLoading || attaching.isLoading || windowClosed

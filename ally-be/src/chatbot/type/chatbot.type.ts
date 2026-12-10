@@ -219,6 +219,11 @@ export type ChatbotSettingsOverride = Partial<
   sessionLibrary?:
     | import('../sessions/session-library').SessionLibrarySetting
     | null;
+  /**
+   * Good Bots phase 5: WhatsApp check-ins after a session, with quiet hours and night mode
+   * (`follow-ups/follow-ups.ts`), queued through the outbound engine. Off when unset. Per bot only.
+   */
+  followUps?: import('../follow-ups/follow-ups').FollowUps | null;
 };
 
 export interface ChatbotSettingsView {

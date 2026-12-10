@@ -1,8 +1,7 @@
 import React, { useState } from "react";
 
 import { GoodBotsWordmark } from "@components/brand";
-import { Button } from "@components/button";
-import { ButtonVariant } from "@components/types";
+import { Button } from "@components/v2";
 
 import { ExampleChats } from "./ExampleChats";
 import { LANDING } from "./heroCopy";
@@ -33,8 +32,7 @@ export const LandingStart: React.FC<{
       <header className="ally-flow__top ally-landing__top">
         <GoodBotsWordmark data-testid="assistants-login-wordmark" />
         <Button
-          variant={ButtonVariant.SECONDARY}
-          size="sm"
+          variant="bare"
           type="button"
           className="ml-auto ally-landing__login"
           data-testid="landing-login"

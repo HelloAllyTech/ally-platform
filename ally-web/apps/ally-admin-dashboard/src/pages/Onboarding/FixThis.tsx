@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 
 import { useAddCheckupCaseMutation } from "@api";
-import { Button } from "@components/v2";
+import { Button, Input, Textarea } from "@components/v2";
 
 import { SPLIT_COPY, fill } from "./copy";
 import {
@@ -70,9 +70,8 @@ export const AddFactBox: React.FC<{
       <label className="ally-field__label" htmlFor={`ally-dt-addfact-text-${id}`}>
         {A.label}
       </label>
-      <textarea
+      <Textarea
         id={`ally-dt-addfact-text-${id}`}
-        className="ally-input"
         rows={3}
         value={answer}
         onChange={event => setAnswer(event.target.value)}
@@ -164,7 +163,7 @@ export const FixPanel: React.FC<{
       <div role="radiogroup" aria-label={F.choicesLabel} className="ally-dt__choices">
         {options.map(option => (
           <label key={option.id} className="ally-dt__choice">
-            <input
+            <Input
               type="radio"
               name={`fix-choice-${id}`}
               checked={choice === option.id}
@@ -183,7 +182,7 @@ export const FixPanel: React.FC<{
           <div role="radiogroup" aria-label={F.factsLabel} className="ally-dt__choices">
             {near.map(({ fact, index }) => (
               <label key={fact.id} className="ally-dt__choice">
-                <input
+                <Input
                   type="radio"
                   name={`fix-fact-${id}`}
                   checked={factPick === index}
@@ -197,7 +196,7 @@ export const FixPanel: React.FC<{
               </label>
             ))}
             <label className="ally-dt__choice">
-              <input
+              <Input
                 type="radio"
                 name={`fix-fact-${id}`}
                 checked={factPick === "new"}
@@ -218,9 +217,8 @@ export const FixPanel: React.FC<{
               <label className="ally-field__label" htmlFor={`fix-fact-text-${id}`}>
                 {F.factEdit}
               </label>
-              <textarea
+              <Textarea
                 id={`fix-fact-text-${id}`}
-                className="ally-input"
                 rows={3}
                 value={factEdit}
                 onChange={event => setFactEdit(event.target.value)}
@@ -259,9 +257,8 @@ export const FixPanel: React.FC<{
           <label className="ally-field__label" htmlFor={`fix-topic-${id}`}>
             {F.avoidLabel}
           </label>
-          <input
+          <Input
             id={`fix-topic-${id}`}
-            className="ally-input"
             value={topic}
             maxLength={TOPIC_MAX_CHARS}
             disabled={rulesFull}
@@ -291,7 +288,7 @@ export const FixPanel: React.FC<{
           <div role="radiogroup" aria-label={F.toneLabel} className="ally-dt__choices">
             {TONES.map(t => (
               <label key={t.id} className="ally-dt__choice">
-                <input
+                <Input
                   type="radio"
                   name={`fix-tone-${id}`}
                   checked={tone === t.id}
@@ -312,7 +309,7 @@ export const FixPanel: React.FC<{
       {choice === "page" && (
         <div className="ally-dt__fix-body">
           <p className="ally-small">{F.pageHint}</p>
-          <input
+          <Input
             ref={fileRef}
             type="file"
             multiple
