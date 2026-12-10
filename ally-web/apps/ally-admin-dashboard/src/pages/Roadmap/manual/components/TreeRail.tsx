@@ -67,6 +67,10 @@ export interface TreeRailProps {
   onOpenRecentChanges?: () => void;
   /** Footer content (the "Checked against the code" note, the gaps link). */
   footer?: React.ReactNode;
+  /** Show the Role and Surface chips (default). The Hub keeps them behind its filter button. */
+  showFilters?: boolean;
+  /** Let long titles wrap instead of cutting them off (the Hub's Manual). */
+  wrapTitles?: boolean;
 }
 
 /**
@@ -80,6 +84,8 @@ export const TreeRail: React.FC<TreeRailProps> = ({
   onNavigate,
   onOpenRecentChanges,
   footer,
+  showFilters = true,
+  wrapTitles = false,
 }) => {
   const copy = en.productManual.tree;
   const reduced = useReducedMotionPreference();
@@ -230,7 +236,9 @@ export const TreeRail: React.FC<TreeRailProps> = ({
           ) : (
             <span className="w-5 shrink-0" aria-hidden />
           )}
-          <span className="min-w-0 flex-1 truncate">{node.title}</span>
+          <span className={`min-w-0 flex-1 ${wrapTitles ? "break-words" : "truncate"}`}>
+            {node.title}
+          </span>
           {node.releaseState === "next" && (
             <span
               className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary-600"
@@ -251,7 +259,7 @@ export const TreeRail: React.FC<TreeRailProps> = ({
 
   return (
     <nav aria-label={copy.label} className="flex h-full min-h-0 flex-col">
-      {(facets.roles.length > 0 || facets.surfaces.length > 0) && (
+      {showFilters && (facets.roles.length > 0 || facets.surfaces.length > 0) && (
         <div className="flex flex-col gap-2 border-b border-border-light px-3 py-3">
           <FacetChips
             label={copy.role}

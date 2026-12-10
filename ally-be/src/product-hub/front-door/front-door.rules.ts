@@ -2,7 +2,7 @@ import { createHash } from 'crypto';
 import type { IdeaState } from '../capture/capture.constants';
 import { contentWords } from '../capture/capture.rules';
 import {
-  COMPOSER_LABELS,
+  BASE_COMPOSER_LABELS,
   FRONT_DOOR_LIMITS,
   type ComposerLabel,
 } from './front-door.constants';
@@ -59,9 +59,13 @@ export interface ClassifierReading {
 
 /**
  * Checks the classifier's JSON: a label from the fixed set and a confidence in [0, 1]. Anything
- * else, or a confidence below the bar, reads as a question (PRD §10.1).
+ * else, or a confidence below the bar, reads as a question (PRD §10.1). `allowed` is the set the
+ * classifier was offered: `broken` counts only while the Hub's bug setting is on (chunk 10l).
  */
-export function readClassifier(text: string | null): ClassifierReading {
+export function readClassifier(
+  text: string | null,
+  allowed: readonly ComposerLabel[] = BASE_COMPOSER_LABELS,
+): ClassifierReading {
   let parsed: unknown = null;
   try {
     parsed = text ? JSON.parse(text) : null;
@@ -69,7 +73,7 @@ export function readClassifier(text: string | null): ClassifierReading {
     parsed = null;
   }
   const obj = (parsed ?? {}) as { label?: unknown; confidence?: unknown };
-  const label = COMPOSER_LABELS.includes(obj.label as ComposerLabel)
+  const label = allowed.includes(obj.label as ComposerLabel)
     ? (obj.label as ComposerLabel)
     : null;
   const raw = Number(obj.confidence);
@@ -101,6 +105,11 @@ export interface SearchCandidate {
   /** Text the score reads: title, words or summary, locked pieces' evidence. */
   text: string;
   code: string | null;
+  /**
+   * The old Roadmap row's id when this candidate is an old Roadmap bug report (type 'bug'), so the
+   * admin can tag it Bug and open the Hub's bug page for it; null otherwise.
+   */
+  bugReportId?: string | null;
 }
 
 /**
@@ -179,4 +188,6 @@ export const hubPaths = {
   document: (code: string, pieceKey: string) =>
     `/product-hub/roadmap/${code}/documents/${pieceKey}`,
   needsYou: () => `/product-hub/needs-you`,
+  /** A filed bug report, by its Roadmap report id (chunk 10l: the Hub's Bugs finds its bug). */
+  bugReport: (reportId: string) => `/product-hub/bugs/report/${reportId}`,
 } as const;

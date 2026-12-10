@@ -176,7 +176,9 @@ export const CreateTrack: FC = () => {
   // Deleting is reversible here: the removed content is held for the toast's Undo instead of
   // asking "are you sure?" first (a confirm on every delete is the friction; losing work is the harm).
   const handleDeleteSection = (sectionIndex: number) => {
-    const removed = cloneSectionWithNewIds(getValues(`sections.${sectionIndex}`));
+    const removed = cloneSectionWithNewIds(getValues(`sections.${sectionIndex}`), {
+      keepServerIds: true,
+    });
     const original = getValues(`sections.${sectionIndex}`);
     sectionArray.remove(sectionIndex);
     setSelection("settings");

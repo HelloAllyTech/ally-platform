@@ -1,5 +1,7 @@
 import {
   BadRequestException,
+  ConflictException,
+  ForbiddenException,
   Inject,
   Injectable,
   NotFoundException,
@@ -20,6 +22,7 @@ import {
   cleanArea,
   cleanTitle,
   cleanWords,
+  deleteBlocker,
   fallbackTitle,
   istDayStart,
   rankSimilar,
@@ -237,9 +240,10 @@ export class CaptureService {
 
   async detail(userId: number, id: string) {
     const idea = await this.mustOwn(userId, id);
-    const [types, links] = await Promise.all([
+    const [types, links, facts] = await Promise.all([
       this.store.currentTypes(),
       this.store.links(id),
+      this.store.deleteFacts(id),
     ]);
     const linked = new Set(links.map((l) => l.linkedId));
     const code =
@@ -250,6 +254,8 @@ export class CaptureService {
       idea: await this.withFullOldTitle(userId, this.view(idea, types), idea),
       /** Its Opportunity, while it is one: the closing card and the header chip link to it. */
       opportunity: code ? { code } : null,
+      /** Chunk 10i: the owner may delete it for good (never an Opportunity, never imported). */
+      canDelete: deleteBlocker(idea, facts, userId) === null,
       links: links.map((l) => ({
         id: l.linkedId,
         state: l.linkedState,
@@ -331,6 +337,36 @@ export class CaptureService {
     }
     await this.store.update(id, { state: 'closed' }, userId);
     return this.reread(userId, id);
+  }
+
+  /**
+   * Chunk 10i: the owner deletes their idea for good, so they can start again: the idea and every
+   * Hub row hanging off it (its chat, answers, pieces, evidence, Needs you cards, links, activity)
+   * in one transaction. Never an Opportunity, never an old Roadmap import, never someone else's.
+   */
+  async remove(userId: number, id: string): Promise<void> {
+    const out = await this.store.deleteIdea(id, userId);
+    if (!out.deleted) {
+      switch (out.reason) {
+        case 'not_found':
+          throw new NotFoundException(NOT_FOUND);
+        case 'not_owner':
+          throw new ForbiddenException(
+            'Only the person who wrote this note can delete it.',
+          );
+        case 'opportunity':
+          throw new ConflictException(
+            "This note became an Opportunity, so it can't be deleted.",
+          );
+        case 'imported':
+          throw new ConflictException(
+            "This note came from the old Roadmap, so it can't be deleted.",
+          );
+      }
+    }
+    this.logger.info(
+      `[PRODUCT_HUB_IDEA] deleted: user ${userId} deleted idea ${id} "${out.title}"`,
+    );
   }
 
   /** Undo a close: the owner's Closed idea goes back to Not started. */

@@ -1,5 +1,15 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsIn, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
+import { Type } from 'class-transformer';
+import {
+  IsIn,
+  IsObject,
+  IsOptional,
+  IsString,
+  IsUUID,
+  MaxLength,
+  ValidateNested,
+} from 'class-validator';
+import { ReporterContextDto } from 'src/product-roadmap/dto/roadmap-opportunity.dto';
 import { CAPTURE_SOURCES } from '../capture/capture.constants';
 import { FRONT_DOOR_LIMITS } from '../front-door/front-door.constants';
 
@@ -16,6 +26,17 @@ export class ProductHubComposerDto {
   @IsOptional()
   @IsIn(CAPTURE_SOURCES as unknown as string[])
   source?: string;
+
+  /**
+   * Chunk 10l: the screen, browser, OS and time, collected as the sidebar's "Report a bug" does.
+   * Used only when the message is filed as a bug (the Hub setting `composerReportsBugs`).
+   */
+  @ApiPropertyOptional({ type: ReporterContextDto })
+  @IsOptional()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => ReporterContextDto)
+  context?: ReporterContextDto;
 }
 
 /** Chunk 10f: one message from a composer, in the chat it was sent from. */

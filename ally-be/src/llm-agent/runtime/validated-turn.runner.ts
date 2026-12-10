@@ -617,7 +617,7 @@ async function replyProblems(
         `The ${user}'s message ("${clipText(agent.userWordsToApply, 160)}") has not ` +
         'changed anything. Record what it settles before you end the turn — or, if it ' +
         `changes nothing, say why in ${field}.`,
-      toUser: `Your message hasn't changed anything, and ${name} didn't say why.`,
+      toUser: `${name} didn't act on your message, and didn't say why.`,
     });
   }
 

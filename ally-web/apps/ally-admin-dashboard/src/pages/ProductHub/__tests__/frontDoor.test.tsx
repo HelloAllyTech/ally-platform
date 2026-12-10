@@ -8,6 +8,11 @@ const api = vi.hoisted(() => ({
   searches: [] as { q: string; skip?: boolean }[],
   results: [] as unknown[],
   oppActivity: [] as { code: string; skip?: boolean }[],
+  access: { permissions: [] as string[], features: [] as string[] },
+}));
+
+vi.mock("@pages/Roadmap/hooks/useRoadmapAccess", () => ({
+  useRoadmapAccess: () => api.access,
 }));
 
 vi.mock("@api/productHubFrontDoor", () => ({
@@ -50,6 +55,7 @@ vi.mock("@api/productHubFrontDoor", () => ({
 }));
 
 const { HubSearch } = await import("../HubSearch");
+const { FeatureToggleKey, Permissions } = await import("@constants");
 const { IdeaActivity, OpportunityActivity } = await import("../ActivityLog");
 
 const Where = () => <span data-testid="where">{useLocation().pathname}</span>;
@@ -74,6 +80,7 @@ beforeEach(() => {
   api.searches = [];
   api.results = [];
   api.oppActivity = [];
+  api.access = { permissions: [], features: [] };
   vi.useFakeTimers();
 });
 
@@ -111,6 +118,56 @@ describe("Hub search", () => {
     expect(screen.getByRole("option", { name: /Offline notes/ })).toBeTruthy();
     fireEvent.keyDown(box, { key: "Enter" });
     expect(screen.getByTestId("where").textContent).toBe("/product-hub/ideas/i-1");
+  });
+
+  const bugResult = {
+    kind: "old_roadmap",
+    id: "i-9",
+    ideaId: "i-9",
+    title: "An app user's report (OPP-0993)",
+    code: "OPP-0993",
+    state: "not_started",
+    path: "/product-hub/ideas/i-9",
+    bugReportId: "rep-993",
+  };
+
+  it("tags an old Roadmap bug report Bug and opens the Hub's bug page for it", () => {
+    api.access = {
+      permissions: [Permissions.VIEW_PRODUCT_ROADMAP],
+      features: [FeatureToggleKey.PRODUCT_ROADMAP, FeatureToggleKey.PRODUCT_HUB],
+    };
+    api.results = [bugResult];
+    renderAt(<HubSearch />);
+    type("report");
+    const row = screen.getByRole("option", { name: /OPP-0993/ });
+    expect(row.textContent).toContain("Bug");
+    expect(row.textContent).not.toContain("Idea");
+    fireEvent.mouseDown(row);
+    expect(screen.getByTestId("where").textContent).toBe("/product-hub/bugs/report/rep-993");
+  });
+
+  it("Enter on a bug report's exact code opens the bug, not an Opportunity", () => {
+    api.access = {
+      permissions: [Permissions.VIEW_PRODUCT_ROADMAP],
+      features: [FeatureToggleKey.PRODUCT_ROADMAP],
+    };
+    api.results = [bugResult];
+    renderAt(<HubSearch />);
+    const box = type("OPP-0993");
+    fireEvent.keyDown(box, { key: "Enter" });
+    expect(screen.getByTestId("where").textContent).toBe("/product-hub/bugs/report/rep-993");
+  });
+
+  it("lists a bug report without a link for someone who can't open Bugs", () => {
+    api.results = [bugResult];
+    renderAt(<HubSearch />);
+    const box = type("OPP-0993");
+    const row = screen.getByRole("option", { name: /OPP-0993/ });
+    expect(row.textContent).toContain("Bug");
+    expect(row.getAttribute("aria-disabled")).toBe("true");
+    fireEvent.mouseDown(row);
+    fireEvent.keyDown(box, { key: "Enter" });
+    expect(screen.getByTestId("where").textContent).toBe("/product-hub");
   });
 
   it("does not search one letter", () => {

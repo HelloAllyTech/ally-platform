@@ -71,6 +71,11 @@ export interface HubIdeaDetail {
   similar: HubSimilar[];
   /** Its Opportunity, while it is one (absent from an older ally-be). */
   opportunity?: { code: string } | null;
+  /**
+   * Chunk 10i: the owner may delete it for good (never an Opportunity, never an old Roadmap
+   * import). Absent from an older ally-be: no delete offered.
+   */
+  canDelete?: boolean;
 }
 
 export interface HubIdeaEdit {
@@ -157,6 +162,11 @@ export const productHubIdeasApi = baseAPI.injectEndpoints({
       }),
       invalidatesTags: onSuccess,
     }),
+    /** Chunk 10i: the owner deletes the idea for good, with its chat, answers and pieces. */
+    deleteHubIdea: builder.mutation<void, string>({
+      query: id => ({ url: ApiEndpoints.PRODUCT_HUB.IDEA(id), method: HttpMethod.DELETE }),
+      invalidatesTags: onSuccess,
+    }),
     /** The Home mic: one clip to editable text. Needs only the Hub toggle. */
     hubDictate: builder.mutation<{ text: string; durationMs: number }, FormData>({
       query: body => ({
@@ -178,5 +188,6 @@ export const {
   useStartHubIdeaFromChatMutation,
   useLinkHubIdeaMutation,
   useUnlinkHubIdeaMutation,
+  useDeleteHubIdeaMutation,
   useHubDictateMutation,
 } = productHubIdeasApi;

@@ -29,8 +29,8 @@
   },
   {
     "key": "independent_evidence",
-    "label": "Backed by at least 2 independent sources",
-    "check": "The need is shown by at least two sources that don't depend on each other.",
+    "label": "Backed by evidence, or a plan to gather it",
+    "check": "The need is shown by a source that can be checked, or a plan names the experiment that will show it: what we'll try, with whom, the result we expect, and the result that would change our mind.",
     "required": true,
     "evidenceRule": "two_sources"
   }

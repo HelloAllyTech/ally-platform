@@ -3,7 +3,7 @@
   display: grid;
   gap: 16px;
   padding: 20px;
-  border-radius: 12px;
+  border-radius: var(--ally-radius-xs, 12px);
   border: 1px solid color-mix(in srgb, #1f8a4c 30%, transparent);
   background: color-mix(in srgb, #1f8a4c 6%, var(--ally-bg, #fff));
 }
@@ -34,7 +34,7 @@
 .ally-on__qr {
   padding: 8px;
   background: #fff;
-  border-radius: 8px;
+  border-radius: var(--ally-radius-xs, 8px);
   border: 1px solid var(--ally-line, #e3e5e8);
 }
 .ally-on__link {
