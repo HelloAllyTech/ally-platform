@@ -1,49 +1,25 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect } from "react";
 
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 
 import { hubErrorMessage } from "@api/productHub";
-import {
-  type HubNeedsYou,
-  useAnswerHeldQuestionMutation,
-  useReadHubUpdatesMutation,
-} from "@api/productHubNeedsYou";
+import { type HubNeedsYou, useReadHubUpdatesMutation } from "@api/productHubNeedsYou";
 
-import { AnsweredLine, useUndoableSend } from "../components/DecisionCard";
 import { decisionCardCopy as dc, needsYouCopy as c } from "../copy";
 import { useHubSignedIn } from "../useHubSignedIn";
-import { BetDecision } from "./BetDecisions";
-import { DecisionView } from "./DecisionView";
-import { HeldQuestionCard } from "./HeldQuestionCard";
 import { useReadOne } from "./needsLocal";
 import {
   MarkReadButton,
   NEEDS_DECISION_PARAM,
   NEEDS_QUESTION_PARAM,
-  decisionTitle,
   needsCardId,
   splitNeeds,
   updateHref,
 } from "./NeedsQueue";
+import { useWaitingCards } from "./useWaitingCards";
 
 const age = (iso: string | null) => c.ago(iso).replace(" ago", "");
-
-const without = <T,>(m: Record<string, T>, id: string) => {
-  const next = { ...m };
-  delete next[id];
-  return next;
-};
-
-interface Answered {
-  text: string;
-  title: string;
-}
-
-/** One waiting item on the page, in the order it is drawn. */
-type Waiting =
-  | { type: "question"; id: string; at: string | null; node: (lit: boolean) => React.ReactNode }
-  | { type: "decision"; id: string; at: string | null; node: (lit: boolean) => React.ReactNode };
 
 /**
  * Needs you with inline cards (board B): every waiting item is the shared decision card in place,
@@ -62,11 +38,7 @@ export const NeedsOverview: React.FC<{ data: HubNeedsYou; stale?: React.ReactNod
   const { userId: me } = useHubSignedIn();
   const { readIds, markRead } = useReadOne(me);
   const [readAll, readingAll] = useReadHubUpdatesMutation();
-  const [answer] = useAnswerHeldQuestionMutation();
-  const { schedule, undo, waiting } = useUndoableSend();
-  const [answered, setAnswered] = useState<Record<string, Answered>>({});
-  const { decisions, updates } = splitNeeds(data);
-  const bets = data.betDecisions ?? [];
+  const { updates } = splitNeeds(data);
   const lit = params.get(NEEDS_DECISION_PARAM) ?? params.get(NEEDS_QUESTION_PARAM);
 
   // A link to a card scrolls to it (board B: "links scroll to the card and highlight it").
@@ -76,115 +48,21 @@ export const NeedsOverview: React.FC<{ data: HubNeedsYou; stale?: React.ReactNod
     el?.scrollIntoView?.({ block: "center", behavior: "smooth" });
   }, [lit, visit]);
 
-  const fold = (id: string, a: Answered, run: () => Promise<boolean>) => {
-    setAnswered(m => ({ ...m, [id]: a }));
-    schedule(id, async () => {
-      const ok = await run();
-      if (!ok) setAnswered(m => without(m, id));
-    });
-  };
-  const unfold = (id: string) => {
-    undo(id);
-    setAnswered(m => without(m, id));
-  };
-
-  const items: Waiting[] = [
-    ...data.items.map(
-      (i): Waiting => ({
-        type: "question",
-        id: i.id,
-        at: i.heldSince,
-        node: on => (
-          <HeldQuestionCard
-            item={i}
-            highlight={on}
-            onAnswer={(summary, words) =>
-              fold(i.id, { text: summary, title: i.question.text }, () =>
-                answer({ questionId: i.id, answer: words })
-                  .unwrap()
-                  .then(() => {
-                    toast.success(c.thanks);
-                    return true;
-                  })
-                  .catch(e => {
-                    toast.error(hubErrorMessage(e, c.failed));
-                    return false;
-                  }),
-              )
-            }
-          />
-        ),
-      }),
-    ),
-    ...bets.map(
-      (b): Waiting => ({
-        type: "decision",
-        id: b.id,
-        at: b.createdAt,
-        node: on => (
-          <BetDecision
-            d={b}
-            highlight={on}
-            onDecide={(accept, run) =>
-              fold(
-                b.id,
-                {
-                  text: `${accept ? c.bet.accept : c.bet.decline} · ${b.ideaTitle}`,
-                  title: c.bet.question(b.ideaTitle),
-                },
-                run,
-              )
-            }
-          />
-        ),
-      }),
-    ),
-    ...decisions.map(
-      (u): Waiting => ({
-        type: "decision",
-        id: u.id,
-        at: u.createdAt,
-        node: on => (
-          <DecisionView
-            update={u}
-            highlight={on}
-            onChoose={(person, run) =>
-              fold(
-                u.id,
-                {
-                  text: `${person.name} · ${decisionTitle(u) ?? ""}`.replace(/ · $/, ""),
-                  title: u.text,
-                },
-                run,
-              )
-            }
-          />
-        ),
-      }),
-    ),
-  ].sort((x, y) => (y.at ?? "").localeCompare(x.at ?? ""));
-
-  const open = items.filter(i => !answered[i.id]).length;
+  // Answered cards fold here and their sends wait for Undo (shared with Home, board G).
+  const { items, open, isAnswered, answeredLines } = useWaitingCards(data, "newest");
   const shownUpdates = updates.filter(u => !readIds.has(u.id));
 
   return (
     <div data-testid="needs-overview" className="flex max-w-[860px] flex-col gap-3.5">
       <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
         <h1 className="m-0 text-2xl font-light leading-8 text-typography-900">{c.title}</h1>
-        <span className="text-[14px] text-typography-700">{dc.needs.sub(open)}</span>
+        <span className="text-[14px] text-typography-700">{dc.needs.sub(open.length)}</span>
       </div>
       {stale}
       <div className="flex flex-col gap-3">
-        {Object.entries(answered).map(([id, a]) => (
-          <AnsweredLine
-            key={`answered-${id}`}
-            text={a.text}
-            title={a.title}
-            onUndo={waiting.has(id) ? () => unfold(id) : undefined}
-          />
-        ))}
+        {answeredLines}
         {items.map(i => (
-          <div key={`${i.type}-${i.id}`} hidden={!!answered[i.id]}>
+          <div key={`${i.type}-${i.id}`} hidden={isAnswered(i.id)}>
             {i.node(lit === i.id)}
           </div>
         ))}

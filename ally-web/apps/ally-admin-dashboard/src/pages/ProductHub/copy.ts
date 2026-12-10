@@ -690,6 +690,16 @@ export const homeCopy = {
   search: "Search my ideas",
   searchPlaceholder: "Search my ideas",
   noMatch: (q: string) => `No ideas match "${q}".`,
+  /**
+   * Board G (10 Dec): a fresh Home opens on what waits on you, as the shared cards, at most three,
+   * oldest first; the rest are one link away.
+   */
+  waitingCards: {
+    prompt: "Here's what waits on you. Answer here, or tell the Hub something new below.",
+    label: "Waiting on you",
+    more: (n: number) => `${n} more waiting`,
+    toNeedsYou: "Needs you ›",
+  },
 };
 
 /** An idea's own page (chunk 04). */

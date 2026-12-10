@@ -18,17 +18,19 @@ import {
   useGetHubIdeaQuery,
   useGetHubIdeasQuery,
 } from "@api/productHubIdeas";
+import { useGetHubNeedsYouQuery } from "@api/productHubNeedsYou";
 import { collectBugReportContext } from "@pages/Roadmap/components/bugReportContext";
 
 import { homeBugCopy } from "../bugs/copy";
 import { homeCopy as c, interviewCopy, shellCopy } from "../copy";
-import { isNotFound } from "../hubLive";
+import { hubWatch, isNotFound } from "../hubLive";
 import { useHubSignedIn } from "../useHubSignedIn";
 import { AgentReply } from "./AgentReply";
 import { BugKeptAsNote, BugReply } from "./BugReply";
 import { ChecksChip } from "./ChecksChip";
 import { useSendFromComposer } from "./composerSend";
 import { FirstReply } from "./FirstReply";
+import { HomeWaiting, waitingCount } from "./HomeWaiting";
 import { HubComposerBox, appendSpoken } from "./HubComposerBox";
 import { IdeaInterview, useInterviewReply } from "./IdeaInterview";
 import { IdeaLink, useStartIdea } from "./IdeaParts";
@@ -153,6 +155,16 @@ export const HubHome: React.FC = () => {
   const boxRef = useRef<HTMLTextAreaElement>(null);
   const threadRef = useRef<HTMLDivElement>(null);
 
+  /**
+   * Board G (10 Dec): a fresh Home (no turns) opens on what waits on you, as the shared cards. Any
+   * send starts the conversation and the cards leave the middle; the slim waiting line above the
+   * composer takes over. They come back on the next fresh Home (New idea, or opening the Hub with
+   * an empty thread); nothing about them is kept in sessionStorage.
+   */
+  const [chatting, setChatting] = useState(false);
+  // Once shown, the cards (and their answered lines) stay while you stay, even when the last one
+  // is answered and nothing waits any more.
+  const [cardsShown, setCardsShown] = useState(false);
   // "New idea" in the panel starts a clean Home (owner, 12-10): the earlier conversation is
   // cleared here; its ideas stay in the Roadmap list and on their own pages.
   const freshHome = (location.state as { freshHome?: number } | null)?.freshHome;
@@ -161,8 +173,20 @@ export const HubHome: React.FC = () => {
       setTurns([]);
       setFresh(false);
       setText("");
+      setChatting(false);
+      setCardsShown(false);
     }
   }, [freshHome]);
+
+  const needs = useGetHubNeedsYouQuery(undefined, hubWatch(false));
+  const freshThread = !chatting && turns.length === 0;
+  const waitingN = waitingCount(needs.data);
+  const showCards = freshThread && !!needs.data && (waitingN > 0 || cardsShown);
+  useEffect(() => {
+    if (showCards && !cardsShown) setCardsShown(true);
+  }, [showCards, cardsShown]);
+  // The slim line only while the cards aren't showing (and not while a fresh Home still reads).
+  const showLine = !showCards && !(freshThread && needs.isLoading);
 
   useEffect(() => saveTurns(userId, turns), [userId, turns]);
 
@@ -298,6 +322,7 @@ export const HubHome: React.FC = () => {
   const sendNew = async () => {
     const words = text.trim();
     if (!words || isLoading) return;
+    setChatting(true);
     try {
       const context = collectBugReportContext(location);
       await addTurn(
@@ -321,6 +346,7 @@ export const HubHome: React.FC = () => {
     const card = replying ? reply.card : null;
     // With the agent on, anything can be said in the chat (a correction, a question back).
     if (replying && !card && !agentOn) return;
+    setChatting(true);
     // The hint was on screen for this send: it counts as one of its first uses.
     if (hint?.show && !reply.reason) hint.used();
     const out = await sendFromComposer({
@@ -423,7 +449,9 @@ export const HubHome: React.FC = () => {
               <ChecksChip rail={reply.data.checks} />
             ) : null}
           </div>
-          <p className="m-0 mt-0.5 text-sm text-typography-700">{c.prompt}</p>
+          <p className="m-0 mt-0.5 text-sm text-typography-700">
+            {showCards ? c.waitingCards.prompt : c.prompt}
+          </p>
         </div>
 
         <div
@@ -431,6 +459,8 @@ export const HubHome: React.FC = () => {
           data-testid="hub-thread"
           className="relative flex min-h-0 flex-1 flex-col overflow-y-auto"
         >
+          {/* Board G: a fresh Home's middle is what waits on you, from the top; it scrolls. */}
+          {showCards && needs.data && <HomeWaiting key={freshHome ?? 0} data={needs.data} />}
           {/* `mt-auto` anchors the thread to the bottom, next to the composer. */}
           <div className="mt-auto flex flex-col gap-3.5">
             {earlier.length > 0 && (
@@ -523,7 +553,7 @@ export const HubHome: React.FC = () => {
         </div>
 
         <div className="flex shrink-0 flex-col gap-2">
-          <WaitingLine />
+          {showLine && <WaitingLine />}
           <div className="flex flex-col gap-3">{composer}</div>
         </div>
       </section>
