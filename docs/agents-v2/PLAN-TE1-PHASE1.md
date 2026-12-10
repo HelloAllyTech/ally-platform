@@ -178,4 +178,4 @@ Good Bots (phases 1–5, merged today) describes every way to change a bot as a 
 - **A recipe is a named set of blueprint blocks.** A blueprint keeps the template's `recipes`, and Templates admin's publish checks keep working unchanged.
   - When a TE1 block makes a waiting recipe possible, phase 1 marks the lever live and the recipe stops waiting, in the same PR. For example, `check_in_tomorrow` waits for follow-ups, which arrive with phase 3's clock.
 - The copilot keeps reaching levers through `read_recipes` and `propose_changes`. TE1's registry gives each new lever its tool entry (spec §2), so there is one way per lever, as Good Bots phase 2 requires.
-- **One question for Shehbaz:** Good Bots deleted the business templates and Practice. Is Helpline's "Do you also book sessions?" (Q2) still wanted? It adds Slots and Appointments to Helpline, the only booking path left in a built-in.
+- **Decided at Stop 4/5:** Helpline keeps "Do you also book sessions?" (it adds Slots and Appointments, the only booking path left in a built-in). Its goal stays "a call back"; booking offers stay Gentle.

@@ -33,7 +33,7 @@ Suggested, one per tab:
 - Donors and partners: Donors and volunteers.
 - For your team: Staff and volunteer onboarding (Staff handbook was deleted on master).
 
-## 2. Setup: Helpline (if kept: plan §8)
+## 2. Setup: Helpline (kept, Stop 4/5 answer 1)
 
 | Key | Text |
 |---|---|
@@ -241,25 +241,58 @@ The two mode names are the ones the WhatsApp bot page already uses (`answerModeD
 
 ## 9. Lines people chatting see
 
-They are needed now because they are declared in phase 1. They are sent from phase 2 (privacy lines, offers) and phase 3 (course end). Placeholders are filled by code.
+They are needed now because they are declared in phase 1 (`ally-be/src/chatbot/blueprint/person-lines.ts`). They are sent from phase 2 (privacy lines, offers, pause) and phase 3 (course end). Placeholders are filled by code. **Hindi and Hinglish are gender-neutral** ("हम … सकते हैं" / "hum … sakte hain"; Stop 4/5 answer 2).
 
 | Key | English | हिन्दी | Hinglish |
 |---|---|---|---|
 | `person.privacy.anonymous` | Your answers here aren't kept with your name: we only count them. | यहाँ आपके जवाब आपके नाम के साथ नहीं रखे जाते: हम बस उन्हें गिनते हैं। | Yahan aapke jawab aapke naam ke saath nahi rakhe jaate: hum bas unhe ginte hain. |
-| `person.privacy.per_person` | {organisation} keeps your answers so the team can help you. Say FORGET ME any time. | {organisation} आपके जवाब रखता है ताकि टीम आपकी मदद कर सके। कभी भी FORGET ME लिखें। | {organisation} aapke jawab rakhta hai taaki team aapki madad kar sake. Kabhi bhi FORGET ME likhiye. |
+| `person.privacy.per_person` | {organisation} keeps your answers so the team can help you. Say "forget me" any time. | {organisation} में आपके जवाब रखे जाते हैं ताकि टीम आपकी मदद कर सके। कभी भी "मुझे भूल जाओ" लिखें। | {organisation} mein aapke jawab rakhe jaate hain taaki team aapki madad kar sake. Kabhi bhi "mujhe bhool jao" likhiye. |
 | `person.separate_callback` | This is separate from your answers. | यह आपके जवाबों से अलग है। | Yeh aapke jawabon se alag hai. |
-| `person.button.callback` | Ask for a call back | कॉल बैक माँगें | Call back maangein |
-| `person.button.not_now` | Not now | अभी नहीं | Abhi nahi |
-| `person.button.register` | Register | रजिस्टर करें | Register karein |
-| `person.button.waitlist` | Join the waiting list | वेटिंग लिस्ट में जुड़ें | Waiting list mein judein |
-| `person.button.book` | Book a slot | समय बुक करें | Slot book karein |
-| `person.button.leave_course` | Leave the course | कोर्स छोड़ें | Course chhodein |
-| `person.button.start_again` | Start again | फिर से शुरू करें | Phir se shuru karein |
-| `person.pause.kind` | Let's stop here. We can carry on whenever you feel like it: just say "continue". | चलिए यहीं रुकते हैं। जब मन करे, हम आगे बढ़ सकते हैं: बस "continue" लिखें। | Chaliye yahin rukte hain. Jab mann kare, hum aage badh sakte hain: bas "continue" likhiye. |
+| `person.pause.kind` | Let's stop here. We can carry on whenever you feel like it: just say "continue". | चलिए यहीं रुकते हैं। जब मन करे, हम आगे बढ़ सकते हैं: बस "आगे" या "continue" लिखें। | Chaliye yahin rukte hain. Jab mann kare, hum aage badh sakte hain: bas "aage" ya "continue" likhiye. |
 | `person.course.ended` | This course has ended. To start again, send START COURSE. | यह कोर्स ख़त्म हो गया है। फिर से शुरू करने के लिए START COURSE भेजें। | Yeh course khatam ho gaya hai. Phir se shuru karne ke liye START COURSE bhejiye. |
-| `person.outside_hours` | We're open {hours}. I can ask the team to call you back. | हम {hours} खुले रहते हैं। मैं टीम से आपको कॉल बैक करने को कह सकता हूँ। | Hum {hours} khule rehte hain. Main team se aapko call back karne ko keh sakta hoon. |
+| `person.outside_hours` | We're open {hours}. I can ask the team to call you back. | हम {hours} खुले रहते हैं। हम टीम से आपको कॉल बैक करने को कह सकते हैं। | Hum {hours} khule rehte hain. Hum team se aapko call back karne ko keh sakte hain. |
+
+**Buttons.** Length is counted as WhatsApp counts it: every code point after NFC, combining marks included (addendum A.11).
+
+| Key | English | हिन्दी | Hinglish |
+|---|---|---|---|
+| `person.button.callback` | Ask for a call back (19) | कॉल बैक माँगें (14) | Call back maangein (18) |
+| `person.button.not_now` | Not now (7) | अभी नहीं (8) | Abhi nahi (9) |
+| `person.button.register` | Register (8) | रजिस्टर करें (12) | Register karein (15) |
+| `person.button.waitlist` | Join the waiting list (21) · WhatsApp: **Join waiting list** (17) | वेटिंग लिस्ट में जुड़ें (23) · WhatsApp: **वेटलिस्ट में जुड़ें** (19) | Waiting list mein judein (24) · WhatsApp: **Waitlist mein judein** (20) |
+| `person.button.book` | Book a slot (11) | समय बुक करें (12) | Slot book karein (16) |
+| `person.button.leave_course` | Leave the course (16) | कोर्स छोड़ें (12) | Course chhodein (15) |
+| `person.button.start_again` | Start again (11) | फिर से शुरू करें (16) | Phir se shuru karein (20) |
 
 Rules:
-- Labels have no emoji and fit WhatsApp's 20 characters and chat-page chips' 40 (§20.3). The longest, "Join the waiting list" (21), becomes **"Join waiting list"** on WhatsApp: a per-channel short label, checked at save.
-- **Hindi verbs are gendered** ("मैं … सकता हूँ" / "सकती हूँ"). The bot's Hindi today mostly uses "सकता हूँ" (6 places), with "सकती हूँ" in 2 (the health-worker decline and Debrief). `person.outside_hours` follows the majority. **Which should the bot use?** One choice for all its Hindi; I'll apply it everywhere TE1 adds a line.
-- FORGET ME, START COURSE and "continue" stay in Latin script in all three, as typed commands.
+- Labels have no emoji. Each fits WhatsApp's 20 **in every language**, or has its own WhatsApp short label in that language; the chat page's chips allow 40. Save refuses a label over 20 with no short one (`whatsAppLabelProblem`), and a test checks every built-in label in all three languages.
+- **Erase phrase:** `person.privacy.per_person` names the phrase the existing "delete my data" feature (`erase-intent.ts`) recognises in each language: "forget me", "मुझे भूल जाओ", "mujhe bhool jao". A test runs each quoted phrase through `isEraseRequest`.
+- **Resume words:** `person.pause.kind` names "continue" in all three, plus "आगे" (Hindi) and "aage" (Hinglish). A test checks each named word resumes a paused run. While a session is *running*, a message that is only "आगे" / "aage" still means skip this step, as in SS1 today (addendum A.10).
+- START COURSE stays in Latin script in all three, as a typed command.
+
+## 10. Hindi lines changed to gender-neutral (for the Hindi reader)
+
+Answer 2 at Stop 4/5: "हम … कर सकते हैं" instead of "मैं … सकता/सकती हूँ", in every line TE1 adds (§9) and in these 8 existing lines. The consent and notice wording versions are not bumped: the meaning is unchanged, so no one who has already answered is asked again.
+
+| # | Where | Before | After |
+|---|---|---|---|
+| 1 | `chatbot/privacy/memory-consent-copy.ts` (consent, adults), hi | क्या मैं आपकी बताई बातें, जैसे आपकी पसंद, याद रख सकता हूँ ताकि अगली बार आपकी मदद कर सकूँ? | क्या हम आपकी बताई बातें, जैसे आपकी पसंद, याद रख सकते हैं ताकि अगली बार आपकी मदद कर सकें? |
+| 1 | same, Hinglish | Kya main … yaad rakh sakta hoon taaki agli baar aapki madad kar sakoon? | Kya hum … yaad rakh sakte hain taaki agli baar aapki madad kar sakein? |
+| 2 | `memory-consent-copy.ts` (the template notice), hi | मैं आपका नाम और आपकी बताई ज़रूरी बातें याद रख सकता हूँ, … | हम आपका नाम और आपकी बताई ज़रूरी बातें याद रख सकते हैं, … |
+| 2 | same, Hinglish | Main aapka naam … yaad rakh sakta hoon, … | Hum aapka naam … yaad rakh sakte hain, … |
+| 3 | `chatbot/voice/template-voices.ts` (handbook decline), hi | मैं आपका सवाल कोऑर्डिनेटर को भेज सकता हूँ। | हम आपका सवाल कोऑर्डिनेटर को भेज सकते हैं। |
+| 3 | same, Hinglish | Main aapka sawaal coordinators ko bhej sakta hoon. | Hum aapka sawaal coordinators ko bhej sakte hain. |
+| 4 | `template-voices.ts` (health-worker decline), hi | … मैं उनसे आपको कॉल करवा सकती हूँ। | … हम उनसे आपको कॉल करवा सकते हैं। |
+| 4 | same, Hinglish | … main unse aapko call karwa sakti hoon. | … hum unse aapko call karwa sakte hain. |
+| 5 | `chatbot/knowledge/no-answer-reply.ts` (offer a person), hi | अगर आप चाहें, तो मैं टीम के किसी व्यक्ति से जवाब देने को कह सकता हूँ। | अगर आप चाहें, तो हम टीम के किसी व्यक्ति से जवाब देने को कह सकते हैं। |
+| 5 | same, Hinglish | Agar aap chahein, to main team ke … keh sakta hoon. | Agar aap chahein, to hum team ke … keh sakte hain. |
+| 6 | `debrief/service/debrief-reply.service.ts` (debrief question limit), hi | इस डीब्रीफ़ पर मैं इतने ही सवाल ले सकती हूँ। … आप मुझसे फिर पूछ सकते हैं। | इस डीब्रीफ़ पर हम इतने ही सवाल ले सकते हैं। … आप हमसे फिर पूछ सकते हैं। |
+| 7 | `ally-web/.../botPage/copy/hi.ts` (bot page heading) | मैं इनमें मदद कर सकता हूँ | हम इनमें मदद कर सकते हैं |
+| 8 | `ally-web/.../helpline-dashboard/.../hi.json` (`fallbackMore`) | अभी मैं इनमें मदद कर सकता हूँ, या सीधे टीम को लिखें। | अभी हम इनमें मदद कर सकते हैं, या सीधे टीम को लिखें। |
+| new | `person.outside_hours` (§9), hi / Hinglish | मैं … कह सकता हूँ / Main … keh sakta hoon | हम … कह सकते हैं / Hum … keh sakte hain |
+
+Not changed, and why:
+- the Young consent line ("याद रखूँ … कर सकूँ") isn't gendered;
+- the owner-facing label "जिन भाषाओं में मैं चैट कर सकता/सकती हूँ" (helpline dashboard settings) is owner text, not a bot line;
+- test inputs where a *person* writes "ले सकता/सकती हूँ".
+- **One to decide:** the model's own Hindi. ally-ai's knowledge-answer prompt (`app/prompts/agent/system.txt`) shows "मैं मदद कर सकता हूँ" / "main madad kar sakta hoon" as its example of matching the script. Changing it is a Skills Store prompt version, outside phase 1's code; I've left it and ask in the PR.

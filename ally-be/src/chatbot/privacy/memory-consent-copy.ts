@@ -15,9 +15,9 @@ export const CONSENT_WORDING_VERSION = {
 // COPY: needs approval
 const ADULTS: Record<ReplyLanguage, string> = {
   en: 'Can I remember things you tell me, such as your preferences, to help you next time? You can ask me to forget them at any time. Reply YES or NO.',
-  hi: 'क्या मैं आपकी बताई बातें, जैसे आपकी पसंद, याद रख सकता हूँ ताकि अगली बार आपकी मदद कर सकूँ? आप कभी भी उन्हें भूलने के लिए कह सकते हैं। हाँ या नहीं लिखें।',
+  hi: 'क्या हम आपकी बताई बातें, जैसे आपकी पसंद, याद रख सकते हैं ताकि अगली बार आपकी मदद कर सकें? आप कभी भी उन्हें भूलने के लिए कह सकते हैं। हाँ या नहीं लिखें।',
   'hi-latn':
-    'Kya main aapki batayi baatein, jaise aapki pasand, yaad rakh sakta hoon taaki agli baar aapki madad kar sakoon? Aap kabhi bhi unhe bhoolne ke liye keh sakte hain. HAAN ya NAHIN likhein.',
+    'Kya hum aapki batayi baatein, jaise aapki pasand, yaad rakh sakte hain taaki agli baar aapki madad kar sakein? Aap kabhi bhi unhe bhoolne ke liye keh sakte hain. HAAN ya NAHIN likhein.',
 };
 
 // COPY: needs approval
@@ -33,9 +33,9 @@ export const NOTICE_WORDING_VERSION = 'memory-notice-v1';
 
 // COPY: needs approval (TF1 B1). The notice in Hindi and Hinglish; English is the template's own.
 const NOTICE_OTHER: Record<Exclude<ReplyLanguage, 'en'>, string> = {
-  hi: 'मैं आपका नाम और आपकी बताई ज़रूरी बातें याद रख सकता हूँ, ताकि आपको दोबारा न बताना पड़े। कभी भी ‘मुझे भूल जाओ’ लिखें।',
+  hi: 'हम आपका नाम और आपकी बताई ज़रूरी बातें याद रख सकते हैं, ताकि आपको दोबारा न बताना पड़े। कभी भी ‘मुझे भूल जाओ’ लिखें।',
   'hi-latn':
-    'Main aapka naam aur aapki batayi zaroori baatein yaad rakh sakta hoon, taaki aapko dobara na batana pade. Kabhi bhi ‘mujhe bhool jao’ likhein.',
+    'Hum aapka naam aur aapki batayi zaroori baatein yaad rakh sakte hain, taaki aapko dobara na batana pade. Kabhi bhi ‘mujhe bhool jao’ likhein.',
 };
 
 /** The notice in the person's language: the template's English line, else the fixed Hindi one. */

@@ -19,9 +19,9 @@ const UNKNOWN: Record<ReplyLanguage, string> = {
 // COPY: needs approval
 const PERSON: Record<ReplyLanguage, string> = {
   en: 'If you would like, I can ask a person from the team to reply.',
-  hi: 'अगर आप चाहें, तो मैं टीम के किसी व्यक्ति से जवाब देने को कह सकता हूँ।',
+  hi: 'अगर आप चाहें, तो हम टीम के किसी व्यक्ति से जवाब देने को कह सकते हैं।',
   'hi-latn':
-    'Agar aap chahein, to main team ke kisi vyakti se jawab dene ko keh sakta hoon.',
+    'Agar aap chahein, to hum team ke kisi vyakti se jawab dene ko keh sakte hain.',
 };
 
 // COPY: needs approval

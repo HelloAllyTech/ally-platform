@@ -168,3 +168,32 @@ Next: phase 1, Stop 3 (the plan and the blueprint dry run), then the mock and `T
   - only 1 "Tools" hint remains after master's deletions;
   - there are two answer modes, which already have names;
   - the bot's Hindi uses both verb genders (a question for Shehbaz).
+
+### Stop 4 and Stop 5 (10 Dec 2026, Shehbaz): approved, with answers and changes
+
+Answers:
+1. **Helpline keeps "Do you also book sessions?"** Its goal stays "a call back"; booking offers stay Gentle.
+2. **Hindi is gender-neutral everywhere:** "हम … कर सकते हैं" (Hinglish "hum … kar sakte hain") instead of "मैं … सकता/सकती हूँ". Applied to every line TE1 adds and to the 8 existing lines. All changed lines are listed for the Hindi reader in `TEXTS-TE1.md` §10.
+   - The consent and notice wording versions are **not** bumped: the meaning is unchanged, and bumping `NOTICE_WORDING_VERSION` would re-ask everyone who has already seen the notice.
+   - **Open:** ally-ai's knowledge-answer prompt (`app/prompts/agent/system.txt`) uses "मैं मदद कर सकता हूँ" as its example of matching the script, so the model's own Hindi still says "सकता हूँ". Changing it is a Skills Store prompt version. Asked in the PR; not changed.
+3. **The two missing documents, chosen** (public; one with a table, one scanned):
+   - helpline, **scanned**: the Lok Sabha annexure on Tele-MANAS cells (`sansad.in/getFile/loksabhaquestions/annex/1714/AU1021.pdf`). Three image-only pages: a text extractor returns almost nothing, so it needs OCR. The pages hold a state-wise table, so it also tests a scanned table;
+   - events, **with a table**: the TAS 2026 conference agenda (`tas-2026.com/assets/images/Agenda PDF.pdf`), a mental-health conference in India on 12 Nov 2026; its programme is a time-slot table.
+
+Changes:
+- **a.** A paused or idle **anonymous run expires after 48 hours**, not 14 days. Per-person runs keep 14 days. Addendum A.9; `runIdleLimitMs` in `blueprint/person-lines.ts`, with a test.
+- **b.** `person.pause.kind` names "आगे" / "aage" as well as "continue". **Conflict found:** in a running SS1 session today, "आगे" / "aage" alone means *skip this step*. Resolved in addendum A.10: while a run is **paused**, a resume word resumes and is consumed, never also read as a skip; while it's **running**, "आगे" keeps meaning skip. A test pins both.
+- **c.** Button labels are checked in **every language** at WhatsApp's 20, counted as WhatsApp counts (every code point after NFC, combining marks included). "Join the waiting list" is over in all three (21 / 23 / 24), so each gets a WhatsApp short label: "Join waiting list" (17), "वेटलिस्ट में जुड़ें" (19), "Waitlist mein judein" (20). `whatsAppLabelProblem` refuses a long label with no short one at save. Addendum A.11.
+- **d.** `person.privacy.per_person` names the erase phrase the existing feature recognises (`erase-intent.ts`) in each language: "forget me", "मुझे भूल जाओ", "mujhe bhool jao". A test runs each through `isEraseRequest`.
+- **e.** Phase 1b sites: goonj.org, dragarwal.com and icallhelpline.org stay. The two fictional ones are **replaced** by:
+  - school: Silver Oaks International School, Bachupally (`silveroaks.co.in/campus/bachupally-hyderabad`): fees by term, admissions steps, contacts and hours;
+  - workshops or events: TAS 2026 (`tas-2026.com`), the conference whose agenda is the events document. A site and its own document together also test conflicts between sources (C.5).
+  
+  The fictional fixtures stay in the onboarding tests, where they are now.
+- **f.** **The brief's "For businesses" table (§6) is out of date.** Master deleted every business template, plus Mental-health practice, Staff handbook and Reach more communities (Good Bots, 10 Dec). The "For businesses" group still exists but holds no built-in. **TE1 now covers the 21 built-ins on master:**
+  - For organisations (12): helpline, services, supporters, training, updates, wellbeing_pulse, mh_directory, support_groups, carers, waitlist, workshops, partners;
+  - guided sessions (8): ssi_small_steps, ssi_you_can_change, ssi_be_kind, ssi_worried_child, ssi_session_prep, ssi_stress_can_help, ssi_values, ssi_reaching_out;
+  - For care teams (1): care_team.
+
+  §6's business rows (clinic, salon, restaurant, real estate, store, coaching or school, gym, finance or legal, customer support) and the Staff handbook row have no template to apply to. Booking, registration and callback are still built generically. The **27 local bots** made from deleted templates keep working as installed: Put back shows "The template it came from isn't offered any more" (`putback.gone`).
+- **Plan step 6 shrinks:** `practice` and `languages` were deleted on master, so there's nothing to merge or retire. Step 6 is now Helpline's question, the two language sentences in the shared base, the suggested mark per gallery tab, and `on_create_tab` in the manifest.

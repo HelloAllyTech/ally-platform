@@ -102,9 +102,9 @@ export const TEMPLATE_VOICES: Record<string, ChatbotVoice> = {
     texts: {
       decline: {
         en: "That's not in the handbook. I can send your question to the coordinators.",
-        hi: 'यह हैंडबुक में नहीं है। मैं आपका सवाल कोऑर्डिनेटर को भेज सकता हूँ।',
+        hi: 'यह हैंडबुक में नहीं है। हम आपका सवाल कोऑर्डिनेटर को भेज सकते हैं।',
         'hi-latn':
-          'Yeh handbook mein nahi hai. Main aapka sawaal coordinators ko bhej sakta hoon.',
+          'Yeh handbook mein nahi hai. Hum aapka sawaal coordinators ko bhej sakte hain.',
       },
       contact_line: {
         en: 'You can reach the coordinators on {contact}.',
@@ -125,9 +125,9 @@ export const TEMPLATE_VOICES: Record<string, ChatbotVoice> = {
     texts: {
       decline: {
         en: "I don't have that. Our health worker can tell you; I can ask her to call you.",
-        hi: 'यह जानकारी मेरे पास नहीं है। हमारी हेल्थ वर्कर बता सकती हैं; मैं उनसे आपको कॉल करवा सकती हूँ।',
+        hi: 'यह जानकारी मेरे पास नहीं है। हमारी हेल्थ वर्कर बता सकती हैं; हम उनसे आपको कॉल करवा सकते हैं।',
         'hi-latn':
-          'Yeh jaankari mere paas nahi hai. Hamari health worker bata sakti hain; main unse aapko call karwa sakti hoon.',
+          'Yeh jaankari mere paas nahi hai. Hamari health worker bata sakti hain; hum unse aapko call karwa sakte hain.',
       },
       contact_line: {
         en: 'You can call us on {contact}.',

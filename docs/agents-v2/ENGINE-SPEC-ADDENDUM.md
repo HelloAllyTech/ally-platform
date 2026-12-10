@@ -18,6 +18,9 @@
   - A.6 Anonymous stays anonymous (§12)
   - A.7 WA-B's triggers as sentences, log-only first (§13.2 step 4)
   - A.8 The question counter's eval (§5.4)
+  - A.9 Anonymous runs expire after 48 hours (§7)
+  - A.10 Resume words while paused (§7)
+  - A.11 WhatsApp label lengths, every language (§8, §20.3)
 - B. Goals (§3a)
 - C. What it knows, sorted (§3c, phase 1b)
 
@@ -161,6 +164,28 @@ Phase: built in phase 3 with clock whens. Phase 1 writes the sentence definition
   Below the bar, "one question at a time" stays a soft sentence (an instruction plus the reply check's rewrite, never a cut) for that language until it passes.
 - **Reported** in the PR and in `TE1-SCORECARD.md` as accuracy per language, the confusions, and the bar met or not.
 - Phase 1 builds the counter and the eval; "at most N questions" is relied on only where the bar is met.
+
+
+### A.9 Anonymous runs expire after 48 hours (Stop 4/5 change a, 10 Dec; changes §7 "Expired")
+
+- A **paused or idle anonymous run expires after 48 hours**, not 14 days. Then its `values` and `contact_id` are erased as §7 says, so "Your answers here aren't kept with your name" is true within two days.
+- **Per-person runs** keep the 14-day default.
+- The limit is code (`ANONYMOUS_RUN_IDLE_LIMIT_MS`), not a setting: no procedure or owner can lengthen it.
+- Test: an anonymous run idle 48 h + 1 min is `expired` with no `contact_id`; a per-person run idle the same time is still `paused`.
+
+### A.10 Resume words while paused (Stop 4/5 change b, 10 Dec; extends §7 "Paused")
+
+- The person line `person.pause.kind` names the words the engine accepts: "continue" in all three languages, plus "आगे" (Hindi) and "aage" (Hinglish).
+- **A conflict found while applying this:** in a *running* SS1 session today, a message that is only "आगे" / "aage" means **skip this step** (`session-progress.ts`, `SKIP`). So:
+  - while a run is **paused**, a resume word (continue, carry on, आगे, आगे बढ़ें, aage, aage badho, chalo) resumes at the saved step and is consumed: it is never also read as a skip;
+  - while a run is **running**, "आगे" / "aage" keeps today's meaning (skip). SS1's behaviour doesn't change.
+- `isResumeWord(text)` is pure, beside `moveFromMessage`; a test pins both meanings.
+
+### A.11 WhatsApp label lengths, every language (Stop 4/5 change c, 10 Dec; extends §8 and §20.3)
+
+- Every button label is checked in **every language**, not only English, against WhatsApp's 20 for a reply button, counted **as WhatsApp counts**: every Unicode code point after NFC, so combining marks (Devanagari vowel signs, virama, anusvara, nukta) count.
+- A label over 20 in any language needs a **WhatsApp short label** in that language. Save refuses a label without one (`whatsAppLabelProblem`), and a test checks every built-in label.
+- The chat page's chips keep their 40.
 
 ---
 
