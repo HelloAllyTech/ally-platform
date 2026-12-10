@@ -1,8 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 
 import { useInstallReadyMadeListMutation, useUpdateListFieldMutation } from "@api";
-import { Input } from "@components/input";
-import { Button, ProgressBar } from "@components/v2";
+import { Button, Input, ProgressBar } from "@components/v2";
 import type { Chatbot, ReadyMadeCatalogue, ReadyMadeItem, UserList } from "@types";
 
 import { HOME, fill } from "../copy";
@@ -368,7 +367,6 @@ const MakeItYours: React.FC<{
           </div>
           <div className="ally-details__add-choice">
             <Input
-              className="ally-input"
               aria-label={fill(t().setup.choicePlaceholder, { detail: lower(need.label) })}
               placeholder={fill(t().setup.choicePlaceholder, { detail: lower(need.label) })}
               value={typed}

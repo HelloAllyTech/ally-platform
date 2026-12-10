@@ -2,8 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 
 import { useGetFirstQuestionsQuery, useTestBotDraftMutation } from "@api";
 import type { DraftTestResponse } from "@api";
-import { Input } from "@components/input";
-import { Button } from "@components/v2";
+import { Button, Input } from "@components/v2";
 
 import { FLOW_COPY } from "./copy";
 import { Actions, fill } from "./parts";
@@ -191,7 +190,6 @@ export const TryFirstScreen: React.FC<{
             </label>
             <Input
               id="flow-own"
-              className="ally-input"
               value={own}
               placeholder={C.ownPlaceholder}
               onChange={e => setOwn(e.target.value)}

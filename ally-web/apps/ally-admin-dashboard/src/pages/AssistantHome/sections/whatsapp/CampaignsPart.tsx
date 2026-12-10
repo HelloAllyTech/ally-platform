@@ -6,7 +6,7 @@ import {
   useGetCampaignsQuery,
   type Campaign,
 } from "@api";
-import { Button, StatusPill } from "@components/v2";
+import { Button, StatusPill, Textarea } from "@components/v2";
 
 import { CampaignForm } from "./CampaignForm";
 import { CampaignPreview } from "./CampaignPreview";
@@ -198,8 +198,7 @@ const Describe: React.FC<{ botId: string; onDrafted: (campaign: Campaign) => voi
     >
       <label className="ally-field">
         <span>{d.label}</span>
-        <textarea
-          className="ally-input !w-full"
+        <Textarea
           rows={3}
           maxLength={1000}
           placeholder={d.placeholder}

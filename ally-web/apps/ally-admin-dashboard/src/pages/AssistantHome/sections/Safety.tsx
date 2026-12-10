@@ -2,7 +2,7 @@ import React, { useId, useState } from "react";
 
 import { RadioButton, RadioButtonGroup } from "@ally-ui-mono/ui-shared";
 import { useChangeSafetyPackMutation } from "@api";
-import { Button, SafetyCard } from "@components/v2";
+import { Button, Input, SafetyCard, Textarea } from "@components/v2";
 import type { HomeSafety } from "@types";
 
 import { COPY, fill } from "../../Onboarding/copy";
@@ -140,9 +140,8 @@ export const PackChoices: React.FC<{
         <div>
           <label htmlFor={reasonId}>{t.reasonLabel}</label>
           <p className="ally-small">{t.reasonHint}</p>
-          <textarea
+          <Textarea
             id={reasonId}
-            className="ally-input"
             value={reason}
             maxLength={300}
             rows={3}
@@ -303,9 +302,8 @@ export const HelplineConfirm: React.FC<{ botId: string; canEdit: boolean }> = ({
           <label className="ally-field__label" htmlFor={fieldId}>
             {t1.field}
           </label>
-          <input
+          <Input
             id={fieldId}
-            className="ally-input"
             type="tel"
             inputMode="tel"
             maxLength={200}

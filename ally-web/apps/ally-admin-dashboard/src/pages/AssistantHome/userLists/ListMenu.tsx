@@ -5,8 +5,7 @@ import {
   useRestoreUserListMutation,
   useUpdateUserListMutation,
 } from "@api";
-import { Input } from "@components/input";
-import { Button } from "@components/v2";
+import { Button, Input } from "@components/v2";
 import type { UserList } from "@types";
 
 import { HOME, fill } from "../copy";
@@ -90,7 +89,6 @@ const RenameDialog: React.FC<{ botId: string; list: UserList; onClose: () => voi
         <label className="ally-field">
           <span className="ally-field__label">{t().name}</span>
           <Input
-            className="ally-input"
             value={name}
             maxLength={60}
             autoFocus

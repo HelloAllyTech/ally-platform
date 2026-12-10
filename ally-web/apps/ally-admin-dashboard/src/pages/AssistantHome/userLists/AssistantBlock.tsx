@@ -1,7 +1,7 @@
 import React, { useId, useRef, useState } from "react";
 
 import { useSetListAbilitiesMutation } from "@api";
-import { Button, Segmented } from "@components/v2";
+import { Button, Segmented, Textarea } from "@components/v2";
 import type { ListAbility, UserList } from "@types";
 
 import { HOME, fill } from "../copy";
@@ -177,9 +177,8 @@ export const AssistantBlock: React.FC<{
             {a.instructionLabel}
           </label>
           <p className="ally-field__hint">{a.instructionHint}</p>
-          <textarea
+          <Textarea
             id={instructionId}
-            className="ally-input"
             rows={2}
             value={instruction}
             aria-describedby={`${instructionId}-count`}

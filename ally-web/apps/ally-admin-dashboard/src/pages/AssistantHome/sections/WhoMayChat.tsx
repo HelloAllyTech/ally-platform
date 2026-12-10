@@ -8,8 +8,7 @@ import {
   useUpdateChatbotMutation,
 } from "@api";
 import type { AccessEntryInput } from "@api";
-import { Input } from "@components/input";
-import { Button } from "@components/v2";
+import { Button, Input, Textarea } from "@components/v2";
 import { ChatbotAccessMode } from "@types";
 
 import { ACCESS_COPY as C } from "../../Credits/copy";
@@ -159,9 +158,8 @@ export const WhoMayChat: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
               {WA_C.invite.label}
             </label>
           </div>
-          <textarea
+          <Textarea
             id={`access-add-${bot.id}`}
-            className="ally-input"
             rows={3}
             value={text}
             placeholder={WA_C.invite.placeholder}
@@ -322,7 +320,6 @@ const AccessChoices: React.FC<{
           data-testid="access-organisation"
         >
           <Input
-            className="!h-4 !w-4"
             type="radio"
             name={`access-mode-${botId}`}
             checked={pageAccess === "organisation"}
@@ -336,7 +333,6 @@ const AccessChoices: React.FC<{
       )}
       <label className={`ally-home__choice${pageAccess === "invite" ? " is-on" : ""}`}>
         <Input
-          className="!h-4 !w-4"
           type="radio"
           name={`access-mode-${botId}`}
           checked={pageAccess === "invite"}
@@ -354,7 +350,6 @@ const AccessChoices: React.FC<{
           data-testid="access-public"
         >
           <Input
-            className="!h-4 !w-4"
             type="radio"
             name={`access-mode-${botId}`}
             checked={pageAccess === "public"}

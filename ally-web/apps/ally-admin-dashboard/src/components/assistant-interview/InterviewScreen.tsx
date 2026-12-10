@@ -14,6 +14,7 @@ import {
   ChatComposer,
   QuestionCard,
 } from "@components/agent-chat";
+import { Input } from "@components/v2";
 import { useAssistantCopilotStream } from "@hooks/useAssistantCopilotStream";
 import type { AssistantCopilotFeedItem, InterviewState, InterviewTurnInput } from "@types";
 
@@ -547,7 +548,7 @@ const KnowledgeAdder: React.FC<{
         <Button kind="secondary" size="sm" disabled={busy} onClick={() => fileRef.current?.click()}>
           {K.file}
         </Button>
-        <input
+        <Input
           ref={fileRef}
           type="file"
           multiple

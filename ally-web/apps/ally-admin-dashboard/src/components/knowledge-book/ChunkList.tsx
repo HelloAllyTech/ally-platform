@@ -2,7 +2,7 @@ import React, { useMemo, useState } from "react";
 
 import { useDeleteBookChunkMutation, useGetBookChapterChunksQuery } from "@api";
 import type { BookChapter } from "@api";
-import { Button } from "@components/v2";
+import { Button, Input } from "@components/v2";
 
 import { AddPassage } from "./AddPassage";
 import { ChunkRow } from "./ChunkRow";
@@ -72,7 +72,7 @@ export const ChunkList: React.FC<{
           aria-label={fill(BOOK.chunk.label, { title: chapter.title })}
         >
           <label className="ally-kb__select-all">
-            <input
+            <Input
               type="checkbox"
               checked={selected.length > 0 && selected.length === chunks.length}
               ref={el => {

@@ -1,7 +1,6 @@
 import React, { useId, useState } from "react";
 
-import { Input } from "@components/input";
-import { Button } from "@components/v2";
+import { Button, Input } from "@components/v2";
 
 import { STAFF_SUPPORT_COPY } from "../../ChatbotSupport/copy";
 import {
@@ -101,7 +100,6 @@ export const StaffAccessPanel: React.FC<{ botId: string }> = ({ botId }) => {
           </label>
           <Input
             id={reasonId}
-            className="!w-full"
             value={reason}
             maxLength={500}
             placeholder={c.reasonLabel}

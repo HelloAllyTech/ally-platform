@@ -6,8 +6,7 @@ import {
   useGetBotPageQuery,
   usePublishBotDraftMutation,
 } from "@api";
-import { Input } from "@components/input";
-import { Button } from "@components/v2";
+import { Button, Input } from "@components/v2";
 
 import { FLOW_COPY } from "./copy";
 import { Actions, fill } from "./parts";
@@ -62,7 +61,6 @@ const WhoCanChat: React.FC<{ chatbotId: string }> = ({ chatbotId }) => {
       <div className="ally-flow__own">
         <Input
           id="flow-who"
-          className="ally-input"
           type="text"
           inputMode="email"
           autoComplete="email"

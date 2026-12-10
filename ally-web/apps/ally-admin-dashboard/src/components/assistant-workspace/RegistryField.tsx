@@ -2,7 +2,7 @@ import React, { useEffect, useId, useRef, useState } from "react";
 
 import { Tooltip } from "@ally-ui-mono/ui-shared";
 import { TooltipIcon } from "@assets";
-import { Button, Select, Switch } from "@components/v2";
+import { Button, Input, Select, Switch, Textarea } from "@components/v2";
 import type { AssistantConfigField } from "@types";
 
 import { WS } from "./copy";
@@ -179,10 +179,9 @@ export const RegistryField: React.FC<{
     );
   } else if (kind === "text") {
     control = (
-      <input
+      <Input
         id={id}
         ref={box}
-        className="ally-input"
         value={text}
         disabled={disabled}
         aria-describedby={describedBy}
@@ -202,10 +201,10 @@ export const RegistryField: React.FC<{
     );
   } else {
     control = (
-      <textarea
+      <Textarea
         id={id}
         ref={box}
-        className={`ally-input ally-ws__area${kind === "json" ? " ally-ws__area--code" : ""}`}
+        className={` ally-ws__area${kind === "json" ? " ally-ws__area--code" : ""}`}
         value={text}
         rows={kind === "json" ? 5 : kind === "lines" ? 3 : 4}
         disabled={disabled}

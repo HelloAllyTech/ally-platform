@@ -7,8 +7,7 @@ import {
   type ContactListItem,
   type OutboundPurpose,
 } from "@api";
-import { Input } from "@components/input";
-import { Button, Select } from "@components/v2";
+import { Button, Input, Select } from "@components/v2";
 
 import { ContactSheet } from "./ContactSheet";
 import { ImportSheet } from "./ImportSheet";
@@ -57,7 +56,6 @@ export const ContactsPart: React.FC<{ botId: string; canEdit: boolean }> = ({ bo
           <label className="ally-field">
             <span className="ally-sr-only">{t.search}</span>
             <Input
-              className="ally-input !w-full"
               type="search"
               placeholder={t.search}
               value={search}

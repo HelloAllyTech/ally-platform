@@ -7,8 +7,7 @@ import {
   useGetTemplateCatalogueQuery,
   useSaveOnboardingMutation,
 } from "@api";
-import { Input } from "@components/input";
-import { Button } from "@components/v2";
+import { Button, Input } from "@components/v2";
 import { ROUTES } from "@constants";
 import type { TemplateCard } from "@types";
 
@@ -420,7 +419,6 @@ const LearnScreen: React.FC<{
       </label>
       <Input
         id="flow-site"
-        className="ally-input"
         inputMode="url"
         autoComplete="url"
         value={address}
@@ -510,13 +508,7 @@ const NameScreen: React.FC<{
       <label className="ally-field__label" htmlFor="flow-name">
         {C.label}
       </label>
-      <Input
-        id="flow-name"
-        className="ally-input"
-        value={value}
-        maxLength={80}
-        onChange={e => setValue(e.target.value)}
-      />
+      <Input id="flow-name" value={value} maxLength={80} onChange={e => setValue(e.target.value)} />
       <div className="ally-flow__logo">
         {logo ? (
           <img className="ally-flow__logo-img" src={logo.urls[256]} alt="" />

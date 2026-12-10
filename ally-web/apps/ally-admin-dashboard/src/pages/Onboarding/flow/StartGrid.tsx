@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 
-import { Button } from "@components/v2";
+import { Button, Input } from "@components/v2";
 
 import { CardIcon } from "./CardIcon";
 import { FLOW_COPY } from "./copy";
@@ -37,7 +37,7 @@ export const StartGrid: React.FC<{
 
   return (
     <div className="ally-flow__start" data-testid="flow-start">
-      <input
+      <Input
         type="search"
         className="ally-flow__search"
         aria-label={C.search}

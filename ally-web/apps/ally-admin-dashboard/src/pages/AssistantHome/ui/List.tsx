@@ -1,6 +1,6 @@
 import React, { useId, useState } from "react";
 
-import { Button } from "@components/v2";
+import { Button, Input } from "@components/v2";
 
 /**
  * The home's list pattern (chunk 20d-2): one row per entry with its words on the left and its
@@ -92,9 +92,8 @@ export const AddRow: React.FC<{
       <label htmlFor={id} className="ally-sr-only">
         {label}
       </label>
-      <input
+      <Input
         id={id}
-        className="ally-input"
         type={type}
         value={value}
         placeholder={placeholder ?? label}

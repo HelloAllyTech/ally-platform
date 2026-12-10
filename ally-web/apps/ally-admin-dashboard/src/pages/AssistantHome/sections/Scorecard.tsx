@@ -8,7 +8,7 @@ import {
   useGetScorecardQuery,
   useMarkFeedbackFineMutation,
 } from "@api";
-import { Button } from "@components/v2";
+import { Button, Input, Textarea } from "@components/v2";
 
 import { Sparkline } from "../../Analytics/chartKit";
 import { COPY } from "../../Onboarding/copy";
@@ -56,9 +56,8 @@ const AnswerBox: React.FC<{
       <label className="ally-field__label" htmlFor={id}>
         {t.yourAnswer}
       </label>
-      <textarea
+      <Textarea
         id={id}
-        className="ally-input"
         rows={3}
         maxLength={1000}
         placeholder={t.answerPlaceholder}
@@ -66,7 +65,7 @@ const AnswerBox: React.FC<{
         onChange={event => setText(event.target.value)}
       />
       <label className="ally-home__check">
-        <input
+        <Input
           type="checkbox"
           checked={addToCheckup}
           onChange={event => setAddToCheckup(event.target.checked)}

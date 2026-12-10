@@ -14,8 +14,7 @@ import type {
   ChatbotBudgetStatus,
   VisitorCapPeriod,
 } from "@api";
-import { Input } from "@components/input";
-import { Button } from "@components/v2";
+import { Button, Input } from "@components/v2";
 
 import { BUDGET_COPY as C } from "../../Credits/copy";
 import { money, parseDollars } from "../../Credits/format";
@@ -180,7 +179,6 @@ const BudgetForm: React.FC<SectionProps & { data: BudgetData }> = ({ bot, canMan
             </label>
             <Input
               id={`budget-add-${bot.id}`}
-              className="!w-full"
               inputMode="decimal"
               placeholder={C.topUp.placeholder}
               value={add}
@@ -196,7 +194,6 @@ const BudgetForm: React.FC<SectionProps & { data: BudgetData }> = ({ bot, canMan
             </label>
             <Input
               id={`budget-total-${bot.id}`}
-              className="!w-full"
               inputMode="decimal"
               value={total}
               onChange={e => setTotal(e.target.value)}
@@ -305,7 +302,6 @@ const SharingForm: React.FC<{
       </label>
       <Input
         id={poolId}
-        className="!w-full"
         inputMode="decimal"
         value={sharing.locked ? "100" : pool}
         disabled={sharing.locked}

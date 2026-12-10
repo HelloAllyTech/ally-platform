@@ -2,11 +2,13 @@ import React, { useEffect, useRef, useState } from "react";
 
 import {
   Button,
+  Input,
   LearnedCard as LearnedRow,
   OptionList,
   Orb,
   PrimaryButton,
   Question,
+  Textarea,
   keysHintFor,
   useEnterToSubmit,
 } from "@components/v2";
@@ -186,9 +188,8 @@ const NothingFound: React.FC<
             if (description.trim().length >= 20) sent(await onDescribe(description));
           }}
         >
-          <textarea
+          <Textarea
             aria-label={N.describe}
-            className="ally-input"
             rows={5}
             value={description}
             onChange={event => setDescription(event.target.value)}
@@ -238,7 +239,7 @@ const NothingFound: React.FC<
           else onSkip();
         }}
       />
-      <input
+      <Input
         ref={fileRef}
         type="file"
         multiple

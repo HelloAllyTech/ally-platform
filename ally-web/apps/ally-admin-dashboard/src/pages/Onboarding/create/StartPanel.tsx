@@ -11,7 +11,7 @@ import {
 
 import { useGetTemplateCatalogueQuery } from "@api";
 import type { BotTemplateCard } from "@api";
-import { Button, PrimaryButton } from "@components/v2";
+import { Button, Input, PrimaryButton } from "@components/v2";
 import type { TemplateAnswers, TemplateCard } from "@types";
 
 import { BUILD_COPY } from "./copy";
@@ -157,9 +157,8 @@ export const StartPanel: React.FC<{
             {S.addressLabel}
           </label>
           <div className="ally-readfirst__row">
-            <input
+            <Input
               id="build-start-address"
-              className="ally-input"
               inputMode="url"
               placeholder={S.addressPlaceholder}
               value={address}
@@ -200,7 +199,7 @@ export const StartPanel: React.FC<{
           <DocumentMultiple_01 size={32} aria-hidden="true" className="ally-create__drop-icon" />
           <p className="ally-readfirst__label">{S.dropHere}</p>
           <p className="ally-small">{S.fileLimits}</p>
-          <input
+          <Input
             ref={fileRef}
             type="file"
             multiple

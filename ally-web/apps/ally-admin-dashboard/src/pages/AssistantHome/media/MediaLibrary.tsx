@@ -10,8 +10,7 @@ import {
   useUpdateMediaMutation,
   useUploadMediaMutation,
 } from "@api";
-import { Input } from "@components/input";
-import { Button, Toast } from "@components/v2";
+import { Button, Input, Textarea, Toast } from "@components/v2";
 import type { MediaItemView, MediaKind, MediaPatch, MediaRefusal } from "@types";
 
 import { MEDIA, MEDIA_LANGUAGES, fillMedia } from "../copy/media";
@@ -507,7 +506,6 @@ const PickDialog: React.FC<{
                 <li key={doc.id}>
                   <label className={disabled ? "mm-docs--off" : ""}>
                     <Input
-                      className="!h-auto !w-auto"
                       type="radio"
                       name={name}
                       disabled={disabled}
@@ -686,11 +684,7 @@ const EditDrawer: React.FC<{
         <p className="mm-hint" id={`${id}-hint`}>
           {hint}
         </p>
-        {options.multiline ? (
-          <textarea {...props} />
-        ) : (
-          <Input {...props} className="mm-input !w-full" />
-        )}
+        {options.multiline ? <Textarea {...props} /> : <Input {...props} className="mm-input" />}
         {field === "sendWhen" && (
           <div className="mm-count" aria-hidden="true">
             {values.sendWhen.length} / {options.max}
@@ -809,7 +803,7 @@ const EditDrawer: React.FC<{
             </p>
             <div className="mm-try__row">
               <Input
-                className="mm-input !w-full"
+                className="mm-input"
                 aria-label={E.try.sub}
                 placeholder={E.try.placeholder}
                 value={question}

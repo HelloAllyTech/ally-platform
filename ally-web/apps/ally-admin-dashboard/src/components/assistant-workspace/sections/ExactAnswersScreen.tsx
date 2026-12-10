@@ -7,8 +7,7 @@ import {
   useDraftExactAnswerMutation,
 } from "@api/assistantGaps";
 import { useConfirm } from "@components/confirm-dialog";
-import { Input } from "@components/input";
-import { Button, Skeleton, Switch } from "@components/v2";
+import { Button, Input, Skeleton, Switch, Textarea } from "@components/v2";
 
 import { outcomeOfError } from "../RegistryForm";
 import { EA, STATES } from "./exactAnswersGapsCopy";
@@ -356,7 +355,7 @@ const DraftForm: React.FC<{
       <span className="ally-ea__hint" id={`${id}-w-hint`}>
         {EA.wordingsHint}
       </span>
-      <textarea
+      <Textarea
         id={`${id}-w`}
         className="ally-ea__text"
         rows={3}
@@ -380,7 +379,7 @@ const DraftForm: React.FC<{
           <label className="ally-ea__label" htmlFor={`${id}-${language}`}>
             {EA.answerLabels[language]}
           </label>
-          <textarea
+          <Textarea
             id={`${id}-${language}`}
             className="ally-ea__text"
             rows={3}

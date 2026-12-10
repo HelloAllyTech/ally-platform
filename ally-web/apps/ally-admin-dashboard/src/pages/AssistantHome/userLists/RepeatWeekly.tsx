@@ -1,8 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 
 import { listRefusalOf, useRepeatWeeklyMutation } from "@api";
-import { Input } from "@components/input";
-import { Button, Chip, DatePicker, Select, TimePicker } from "@components/v2";
+import { Button, Chip, DatePicker, Input, Select, TimePicker } from "@components/v2";
 import type { Chatbot, ListField, ListRefusal, RepeatWeeklyResult, UserList } from "@types";
 
 import { HOME, fill } from "../copy";
@@ -371,7 +370,6 @@ const EachInput: React.FC<{
           )}
           <div className="ally-repeat__value-add">
             <Input
-              className="ally-input"
               aria-label={fill(t().repeat.eachAdd, { detail: lower(field.label) })}
               value={draft}
               maxLength={80}

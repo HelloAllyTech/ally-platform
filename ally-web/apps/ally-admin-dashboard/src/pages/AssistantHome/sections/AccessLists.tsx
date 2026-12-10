@@ -1,6 +1,6 @@
 import React, { useId, useState } from "react";
 
-import { Button } from "@components/v2";
+import { Button, Input, Textarea } from "@components/v2";
 import { ChatbotAccessMode } from "@types";
 import type { BotPageAccess, HomeListEntry } from "@types";
 
@@ -46,9 +46,8 @@ const AddMany: React.FC<{
     <Collapsed summary={summary}>
       <div className="ally-field">
         <label htmlFor={id}>{label}</label>
-        <textarea
+        <Textarea
           id={id}
-          className="ally-input"
           rows={4}
           value={text}
           disabled={disabled}
@@ -190,7 +189,7 @@ export const WhatsAppAudience: React.FC<{
               key={option.id}
               className={`ally-home__radio${mode.value === option.id ? " is-on" : ""}`}
             >
-              <input
+              <Input
                 type="radio"
                 name={name}
                 value={option.id}

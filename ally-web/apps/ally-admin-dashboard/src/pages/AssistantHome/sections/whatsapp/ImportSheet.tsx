@@ -9,8 +9,7 @@ import {
   type ImportResult,
   type OutboundPurpose,
 } from "@api";
-import { Input } from "@components/input";
-import { Button, Select, Switch } from "@components/v2";
+import { Button, Input, Select, Switch, Textarea } from "@components/v2";
 
 import { refusalOf } from "./shared";
 import { fill } from "../../copy";
@@ -128,8 +127,7 @@ export const ImportSheet: React.FC<{ botId: string; onDone: () => void }> = ({ b
       </label>
       <label className="ally-field">
         <span>{t.paste}</span>
-        <textarea
-          className="ally-input !w-full"
+        <Textarea
           rows={4}
           value={csv}
           onChange={e => setCsv(e.target.value)}
@@ -139,7 +137,6 @@ export const ImportSheet: React.FC<{ botId: string; onDone: () => void }> = ({ b
       <label className="ally-field">
         <span>{t.countryCode}</span>
         <Input
-          className="ally-input !w-full"
           inputMode="numeric"
           value={countryCode}
           onChange={e => setCountryCode(e.target.value.replace(/\D/g, "").slice(0, 3))}
@@ -215,8 +212,7 @@ export const ImportSheet: React.FC<{ botId: string; onDone: () => void }> = ({ b
           <label className="ally-field">
             <span>{t.statement}</span>
             <span className="ally-field__hint">{t.statementHint}</span>
-            <textarea
-              className="ally-input !w-full"
+            <Textarea
               rows={3}
               value={statement}
               onChange={e => setStatement(e.target.value)}
@@ -225,11 +221,7 @@ export const ImportSheet: React.FC<{ botId: string; onDone: () => void }> = ({ b
           </label>
           <label className="ally-field">
             <span>{t.extraTags}</span>
-            <Input
-              className="ally-input !w-full"
-              value={extraTags}
-              onChange={e => setExtraTags(e.target.value)}
-            />
+            <Input value={extraTags} onChange={e => setExtraTags(e.target.value)} />
           </label>
           <Button
             variant="primary"

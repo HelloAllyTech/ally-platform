@@ -4,7 +4,7 @@ import { ArrowLeft } from "@carbon/icons-react";
 
 import { useGetBotTemplatesQuery } from "@api";
 import type { BotTemplateCard, BotTemplateField } from "@api";
-import { Button } from "@components/v2";
+import { Button, Input, Textarea } from "@components/v2";
 
 import { BUILD_COPY } from "./copy";
 import { useReportStage } from "./CreateProgress";
@@ -27,7 +27,7 @@ const FieldInput: React.FC<{
         {field.hint && <p className="ally-small">{field.hint}</p>}
         {[true, false].map(v => (
           <label key={String(v)} className="ally-build__choice">
-            <input type="radio" name={id} checked={value === v} onChange={() => onChange(v)} />
+            <Input type="radio" name={id} checked={value === v} onChange={() => onChange(v)} />
             <span>{v ? T.yes : T.no}</span>
           </label>
         ))}
@@ -42,7 +42,7 @@ const FieldInput: React.FC<{
         {field.hint && <p className="ally-small">{field.hint}</p>}
         {field.choices.map(choice => (
           <label key={choice} className="ally-build__choice">
-            <input
+            <Input
               type="checkbox"
               checked={picked.includes(choice)}
               onChange={() =>
@@ -64,17 +64,15 @@ const FieldInput: React.FC<{
       </label>
       {field.hint && <p className="ally-small">{field.hint}</p>}
       {field.kind === "long_text" || field.kind === "choices" ? (
-        <textarea
+        <Textarea
           id={id}
-          className="ally-input"
           rows={3}
           value={typeof value === "string" ? value : ""}
           onChange={e => onChange(e.target.value)}
         />
       ) : (
-        <input
+        <Input
           id={id}
-          className="ally-input"
           value={typeof value === "string" ? value : ""}
           onChange={e => onChange(e.target.value)}
         />

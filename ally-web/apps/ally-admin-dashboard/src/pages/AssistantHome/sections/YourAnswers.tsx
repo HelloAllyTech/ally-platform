@@ -7,7 +7,7 @@ import {
   usePreviewAnswerRowsMutation,
 } from "@api";
 import type { AnswerBecame, AnswerRowsPreview, AssistantAnswer } from "@api";
-import { Button } from "@components/v2";
+import { Button, Textarea } from "@components/v2";
 
 import { BUILD_COPY } from "../../Onboarding/create/copy";
 import { ANSWERS_COPY as C } from "../copy/answers";
@@ -223,9 +223,8 @@ const AnswerNow: React.FC<{ botId: string; answer: AssistantAnswer }> = ({ botId
       <label className="ally-sr-only" htmlFor={id}>
         {answer.ask}
       </label>
-      <textarea
+      <Textarea
         id={id}
-        className="ally-input"
         rows={answer.kind === "long_text" ? 4 : 2}
         value={text}
         placeholder={C.later.placeholder}

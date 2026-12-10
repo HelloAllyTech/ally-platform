@@ -5,8 +5,7 @@ import {
   useGetCareTeamQuery,
   useSetCareTeamProcedureMutation,
 } from "@api";
-import { Input } from "@components/input";
-import { Button } from "@components/v2";
+import { Button, Input, Textarea } from "@components/v2";
 
 import { fill } from "../copy";
 import { MD1 } from "../copy/md1";
@@ -99,14 +98,12 @@ export const CareTeamPanel: React.FC<{ botId: string; canManage: boolean }> = ({
           </label>
           <Input
             id={nameId}
-            className="ally-input"
             value={name}
             maxLength={120}
             onChange={event => setName(event.target.value)}
           />
           <label className="ally-home__choice">
             <Input
-              className="!h-4 !w-4"
               type="checkbox"
               checked={ticked}
               onChange={event => setTicked(event.target.checked)}
@@ -140,9 +137,8 @@ export const CareTeamPanel: React.FC<{ botId: string; canManage: boolean }> = ({
           {t.procedureLabel}
         </label>
         <p className="ally-field__hint">{t.procedureHint}</p>
-        <textarea
+        <Textarea
           id={procedureId}
-          className="ally-input"
           value={procedure}
           maxLength={500}
           rows={3}

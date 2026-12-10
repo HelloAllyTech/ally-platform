@@ -4,7 +4,7 @@ import { ArrowLeft } from "@carbon/icons-react";
 
 import { useGetChatbotDocumentsQuery, useGetUseCaseAnswersMutation } from "@api";
 import type { FoundSetupAnswer } from "@api";
-import { Button } from "@components/v2";
+import { Button, Input } from "@components/v2";
 import type { TemplateAnswers, TemplateCard } from "@types";
 
 import { READ_FIRST_COPY as C } from "./copy";
@@ -144,9 +144,8 @@ export const ReadThenAsk: React.FC<{
             {C.read.websiteLabel}
           </label>
           <div className="ally-readfirst__row">
-            <input
+            <Input
               id="read-first-website"
-              className="ally-input"
               inputMode="url"
               placeholder={C.read.websitePlaceholder}
               value={address}
@@ -174,7 +173,7 @@ export const ReadThenAsk: React.FC<{
         >
           <p className="ally-readfirst__label">{C.read.filesTitle}</p>
           <p className="ally-small">{C.read.filesHint}</p>
-          <input
+          <Input
             ref={fileRef}
             type="file"
             multiple
@@ -346,8 +345,7 @@ export const ReadThenAsk: React.FC<{
           {askName && (
             <label className="ally-readfirst__question">
               <span className="ally-templates__ask">{C.found.name}</span>
-              <input
-                className="ally-input"
+              <Input
                 value={name}
                 maxLength={120}
                 onChange={event => setName(event.target.value)}

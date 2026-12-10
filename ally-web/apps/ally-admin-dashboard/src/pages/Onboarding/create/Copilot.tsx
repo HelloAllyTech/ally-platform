@@ -4,7 +4,7 @@ import { Attachment } from "@carbon/icons-react";
 
 import { useApplyBotDraftChangeMutation, useProposeBotDraftChangeMutation } from "@api";
 import type { DraftChangeProposal, ProposedChange } from "@api";
-import { Button, Chip } from "@components/v2";
+import { Button, Chip, Input } from "@components/v2";
 
 import { BUILD_COPY } from "./copy";
 import {
@@ -516,7 +516,7 @@ export const Copilot: React.FC<{
           void send(text);
         }}
       >
-        <input
+        <Input
           ref={fileRef}
           type="file"
           multiple
@@ -539,8 +539,7 @@ export const Copilot: React.FC<{
         >
           <Attachment size={20} aria-hidden="true" />
         </Button>
-        <input
-          className="ally-input"
+        <Input
           aria-label={C.inputLabel}
           placeholder={C.placeholder}
           value={text}

@@ -7,8 +7,7 @@ import {
   useLazyGetListEntriesQuery,
   useRestoreListEntryMutation,
 } from "@api";
-import { Input } from "@components/input";
-import { Button, Select, Skeleton, StatusPill } from "@components/v2";
+import { Button, Input, Select, Skeleton, StatusPill } from "@components/v2";
 import type { Chatbot, ListEntry, ListField, ListFilter, ListRefusal, UserList } from "@types";
 
 import { TEMPLATE_COPY } from "../../Templates/copy";
@@ -126,7 +125,6 @@ export const EntriesTable: React.FC<{
           </label>
           <Input
             id={`search-${list.key}`}
-            className="ally-input"
             type="search"
             placeholder={fill(t().table.search, { list: list.name })}
             value={typed}

@@ -11,8 +11,7 @@ import {
   useTransferChatbotMutation,
 } from "@api";
 import type { TeamMember } from "@api";
-import { Input } from "@components/input";
-import { Button } from "@components/v2";
+import { Button, Input } from "@components/v2";
 import { ChatbotMemberRole } from "@types";
 
 import "../ui/team.css";
@@ -106,7 +105,6 @@ const InviteBlock: React.FC<{ botId: string }> = ({ botId }) => {
         </label>
         <Input
           id={emailId}
-          className="!w-full"
           type="email"
           value={email}
           placeholder={PEOPLE.invite.emailLabel}

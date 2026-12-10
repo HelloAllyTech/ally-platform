@@ -7,7 +7,7 @@ import {
   useDismissAssistantGapMutation,
   useGetAssistantGapsQuery,
 } from "@api/assistantGaps";
-import { Button, Skeleton } from "@components/v2";
+import { Button, Skeleton, Textarea } from "@components/v2";
 
 import { EA, GAPS, STATES } from "./exactAnswersGapsCopy";
 
@@ -208,7 +208,7 @@ const AnswerForm: React.FC<{
       <label className="ally-gaps__label" htmlFor={id}>
         {GAPS.whatShouldItSay(gap.question)}
       </label>
-      <textarea
+      <Textarea
         id={id}
         className="ally-gaps__text"
         rows={3}

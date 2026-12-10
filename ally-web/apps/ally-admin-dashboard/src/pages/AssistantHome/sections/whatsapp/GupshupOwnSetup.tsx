@@ -8,8 +8,7 @@ import {
   useReplaceGupshupKeyMutation,
 } from "@api";
 import type { GupshupOwnAuthKind, GupshupOwnFound } from "@api";
-import { Input } from "@components/input/Input";
-import { Button } from "@components/v2";
+import { Button, Input } from "@components/v2";
 
 import { fill } from "../../copy";
 import { WA_G, WA_G_ADDED } from "../../copy/waG";

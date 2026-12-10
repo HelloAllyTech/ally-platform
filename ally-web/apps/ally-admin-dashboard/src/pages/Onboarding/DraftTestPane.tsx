@@ -6,7 +6,7 @@ import { Tooltip } from "@ally-ui-mono/ui-shared";
 import { useTestBotDraftMutation } from "@api";
 import type { DraftTestResponse, LikelyResult } from "@api";
 import { TooltipIcon } from "@assets";
-import { Button, Chip, Orb, Segmented } from "@components/v2";
+import { Button, Chip, Input, Orb, Segmented } from "@components/v2";
 import { ApiEndpoints } from "@constants";
 import { ChatbotTestStreamUnavailable, useChatbotTestStream } from "@hooks/useChatbotTestStream";
 
@@ -1027,7 +1027,7 @@ export const DraftTestPane: React.FC<{
         {!finished && !aiOff && (
           <form className="bp-composer ally-dt__composer" onSubmit={submit}>
             <div className="bp-composer__box">
-              <input
+              <Input
                 className="ally-dt__composer-input"
                 aria-label={T.inputLabel}
                 placeholder={T.inputPlaceholder}

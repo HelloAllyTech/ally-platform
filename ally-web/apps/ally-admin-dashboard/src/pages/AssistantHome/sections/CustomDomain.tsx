@@ -7,7 +7,7 @@ import {
   useRemoveBotPageDomainMutation,
 } from "@api";
 import type { BotPageDomain, DomainStepResult } from "@api";
-import { Button } from "@components/v2";
+import { Button, Input } from "@components/v2";
 
 import { fill } from "../../Onboarding/copy";
 import { CHANNELS_COPY } from "../copy/channels";
@@ -204,9 +204,8 @@ export const CustomDomain: React.FC<{ botId: string; canEdit: boolean }> = ({ bo
         <div className="ally-field">
           <label htmlFor={`${id}-host`}>{t.hostLabel}</label>
           <div className="ally-home__line">
-            <input
+            <Input
               id={`${id}-host`}
-              className="ally-input"
               placeholder={t.placeholder}
               value={draft}
               maxLength={253}

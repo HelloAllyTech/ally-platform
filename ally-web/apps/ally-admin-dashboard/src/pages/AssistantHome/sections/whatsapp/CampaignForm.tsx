@@ -11,8 +11,7 @@ import {
   type CampaignAudience,
   type CampaignVariable,
 } from "@api";
-import { Input } from "@components/input";
-import { Button, Select } from "@components/v2";
+import { Button, Input, Select } from "@components/v2";
 
 import { refusalOf } from "./shared";
 import { WA_C } from "../../copy/waC";
@@ -104,7 +103,6 @@ export const CampaignForm: React.FC<{
         <span>{t.name}</span>
         <span className="ally-field__hint">{t.nameHint}</span>
         <Input
-          className="ally-input !w-full"
           value={name}
           maxLength={120}
           onChange={e => setName(e.target.value)}
@@ -170,7 +168,6 @@ export const CampaignForm: React.FC<{
           <label className="ally-field">
             <span>{t.startsOn}</span>
             <Input
-              className="ally-input"
               type="date"
               value={audience.listEntries.startsOn ?? ""}
               onChange={e =>
@@ -186,7 +183,6 @@ export const CampaignForm: React.FC<{
           <span>{t.lastChat}</span>
           <span className="ally-home__row">
             <Input
-              className="ally-input"
               type="number"
               min={1}
               max={365}
@@ -249,7 +245,6 @@ export const CampaignForm: React.FC<{
               />
               {source === "text" && (
                 <Input
-                  className="ally-input"
                   aria-label={`{{${n}}}`}
                   value={value && "text" in value ? value.text : ""}
                   maxLength={200}

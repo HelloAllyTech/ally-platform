@@ -1,6 +1,6 @@
 import React, { useId } from "react";
 
-import { Button } from "@components/v2";
+import { Button, Input, Textarea } from "@components/v2";
 import { ChatbotStatus } from "@types";
 import type { BotPageLimits, PrechatField } from "@types";
 
@@ -36,9 +36,8 @@ const Question: React.FC<{
     <li className="ally-card ally-home__question" data-testid={`prechat-${field.id}`}>
       <div className="ally-field">
         <label htmlFor={`${id}-label`}>{fill(t.question, { n: index + 1 })}</label>
-        <input
+        <Input
           id={`${id}-label`}
-          className="ally-input"
           value={field.label}
           disabled={disabled}
           maxLength={200}
@@ -78,7 +77,7 @@ const Question: React.FC<{
         </select>
         {field.type !== "consent" && (
           <label className="ally-home__check">
-            <input
+            <Input
               type="checkbox"
               checked={field.required}
               disabled={disabled}
@@ -101,9 +100,8 @@ const Question: React.FC<{
       {field.type === "choice" && (
         <div className="ally-field">
           <label htmlFor={`${id}-options`}>{t.options}</label>
-          <textarea
+          <Textarea
             id={`${id}-options`}
-            className="ally-input"
             rows={3}
             disabled={disabled}
             value={(field.options ?? []).join("\n")}
@@ -115,9 +113,8 @@ const Question: React.FC<{
       {field.type === "consent" && (
         <div className="ally-field">
           <label htmlFor={`${id}-consent`}>{t.consentText}</label>
-          <textarea
+          <Textarea
             id={`${id}-consent`}
-            className="ally-input"
             rows={2}
             disabled={disabled}
             value={field.consentText ?? ""}
@@ -216,9 +213,8 @@ const LimitsEditor: React.FC<{ field: HomeField<BotPageLimits>; disabled: boolea
   const row = (key: keyof BotPageLimits, label: string, min: number, max: number) => (
     <div className="ally-field ally-home__limit">
       <label htmlFor={`${id}-${key}`}>{label}</label>
-      <input
+      <Input
         id={`${id}-${key}`}
-        className="ally-input"
         type="number"
         inputMode="numeric"
         min={min}

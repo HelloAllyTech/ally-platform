@@ -8,8 +8,17 @@ import {
   useLazySearchListContactsQuery,
   useUpdateListEntryMutation,
 } from "@api";
-import { Input } from "@components/input";
-import { Button, Chip, Combobox, DatePicker, Select, Switch, TimePicker } from "@components/v2";
+import {
+  Button,
+  Chip,
+  Combobox,
+  DatePicker,
+  Input,
+  Select,
+  Switch,
+  Textarea,
+  TimePicker,
+} from "@components/v2";
 import type { SelectOption } from "@components/v2";
 import type { Chatbot, ListEntry, ListField, ListRefusal, UserList } from "@types";
 
@@ -289,9 +298,8 @@ export const FieldInput: React.FC<{
   switch (field.type) {
     case "long_text":
       control = (
-        <textarea
+        <Textarea
           id={id}
-          className="ally-input"
           rows={3}
           value={String(value ?? "")}
           disabled={disabled}
@@ -307,7 +315,6 @@ export const FieldInput: React.FC<{
       control = (
         <Input
           id={id}
-          className="ally-input"
           inputMode="numeric"
           value={value === null || value === undefined ? "" : String(value)}
           disabled={disabled}
@@ -437,7 +444,6 @@ export const FieldInput: React.FC<{
       control = (
         <Input
           id={id}
-          className="ally-input"
           type={
             field.type === "email"
               ? "email"

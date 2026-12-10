@@ -7,8 +7,7 @@ import {
   useGetChatbotWorkingCopyQuery,
   useGetSourcesQuery,
 } from "@api";
-import { Input } from "@components/input";
-import { Button } from "@components/v2";
+import { Button, Input } from "@components/v2";
 import type { HomeDocument, HomeFact } from "@types";
 
 import { crawlFailureText, looksLikeAddress } from "../../Onboarding/create/logic";
@@ -143,7 +142,6 @@ const AddSource: React.FC<{
         <div className="ally-reads__add-row">
           <Input
             id={`add-site-${botId}`}
-            className="ally-input"
             inputMode="url"
             value={address}
             placeholder={C.add.websitePlaceholder}

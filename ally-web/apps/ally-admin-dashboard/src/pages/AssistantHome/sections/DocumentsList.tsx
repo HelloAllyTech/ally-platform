@@ -8,7 +8,7 @@ import {
   useCreatePrivateChatbotDocumentMutation,
   useGetKbDocumentsQuery,
 } from "@api";
-import { Button } from "@components/v2";
+import { Button, Input } from "@components/v2";
 import type { RootState } from "@store";
 import { KbCorpus } from "@types";
 import type { HomeDocument } from "@types";
@@ -182,7 +182,7 @@ export const DocumentsList: React.FC<{ botId: string; canEdit: boolean }> = ({
       {canEdit && (
         <>
           <div className="ally-btn-row">
-            <input
+            <Input
               ref={input}
               type="file"
               accept={ACCEPT}

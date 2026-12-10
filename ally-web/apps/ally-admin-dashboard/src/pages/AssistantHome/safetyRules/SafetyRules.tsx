@@ -1,8 +1,7 @@
 import React, { useId, useMemo, useState } from "react";
 
 import { RadioButton, RadioButtonGroup } from "@ally-ui-mono/ui-shared";
-import { Input } from "@components/input";
-import { Button } from "@components/v2";
+import { Button, Input, Textarea } from "@components/v2";
 
 import {
   type OwnRuleKind,
@@ -369,9 +368,8 @@ const RuleSheet: React.FC<{
                   <label className="ally-field__label" htmlFor={`${ids.tighten}-own`}>
                     {t.tightenOwnLabel}
                   </label>
-                  <textarea
+                  <Textarea
                     id={`${ids.tighten}-own`}
-                    className="ally-input w-full"
                     maxLength={200}
                     value={own}
                     onChange={e => setOwn(e.target.value)}
@@ -404,9 +402,8 @@ const RuleSheet: React.FC<{
                 <label className="ally-field__label" htmlFor={ids.reword}>
                   {t.rewriteLabel}
                 </label>
-                <textarea
+                <Textarea
                   id={ids.reword}
-                  className="ally-input w-full"
                   maxLength={300}
                   value={wording}
                   onChange={e => setWording(e.target.value)}
@@ -446,9 +443,8 @@ const RuleSheet: React.FC<{
                   <label className="ally-field__label" htmlFor={ids.reason}>
                     {t.offReason}
                   </label>
-                  <textarea
+                  <Textarea
                     id={ids.reason}
-                    className="ally-input w-full"
                     value={reason}
                     onChange={e => setReason(e.target.value)}
                   />
@@ -592,7 +588,6 @@ const AddRuleSheet: React.FC<{
             </label>
             <Input
               id={ids.a}
-              className="ally-input w-full"
               maxLength={kind === "never" ? 185 : 200}
               placeholder={
                 kind === "never" ? a.neverPh : kind === "always" ? a.whenPh : a.handoverPh
@@ -611,7 +606,6 @@ const AddRuleSheet: React.FC<{
               </label>
               <Input
                 id={ids.b}
-                className="ally-input w-full"
                 maxLength={200}
                 placeholder={a.sayPh}
                 value={say}
@@ -632,7 +626,6 @@ const AddRuleSheet: React.FC<{
             <Input
               id={ids.try}
               aria-label={a.tryTitle}
-              className="ally-input w-full"
               maxLength={500}
               placeholder={a.tryPh}
               value={message}

@@ -12,8 +12,7 @@ import {
   useStartWaSetupMutation,
 } from "@api";
 import type { SetupRoute, SetupStep, StepState, WaSetup } from "@api";
-import { Input } from "@components/input/Input";
-import { Button } from "@components/v2";
+import { Button, Input, Textarea } from "@components/v2";
 
 import {
   GUPSHUP_OWN_SCREENS,
@@ -652,7 +651,7 @@ export const WhatsAppSetup: React.FC<{ botId: string; onClose: () => void }> = (
       </div>
       <div className="wa-setup__field">
         <label htmlFor="wa-setup-note">{T.askAlly.note}</label>
-        <textarea
+        <Textarea
           id="wa-setup-note"
           className="wa-setup__input"
           rows={2}

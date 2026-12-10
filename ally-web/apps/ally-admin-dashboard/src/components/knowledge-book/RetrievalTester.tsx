@@ -2,7 +2,7 @@ import React, { useId, useState } from "react";
 
 import { useTryBookQuestionMutation } from "@api";
 import type { BookChapter, BookChunk, BookSource, BookTryHit, BookTryResult } from "@api";
-import { Button } from "@components/v2";
+import { Button, Input } from "@components/v2";
 
 import { ChunkRow } from "./ChunkRow";
 import { BOOK, fill, plural } from "./copy";
@@ -118,9 +118,8 @@ export const RetrievalTester: React.FC<{
             <label htmlFor={inputId} className="ally-sr-only">
               {T.label}
             </label>
-            <input
+            <Input
               id={inputId}
-              className="ally-input"
               value={draft}
               maxLength={500}
               placeholder={T.placeholder}

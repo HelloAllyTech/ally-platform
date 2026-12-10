@@ -9,7 +9,7 @@ import {
   useUpdateChatbotDocumentMutation,
 } from "@api";
 import { KnowledgeBook, useKnowledgeBookEnabled } from "@components/knowledge-book";
-import { Button, SourceChip } from "@components/v2";
+import { Button, SourceChip, Textarea } from "@components/v2";
 import type { HomeFact } from "@types";
 
 import { COPY } from "../../Onboarding/copy";
@@ -92,9 +92,8 @@ const Fact: React.FC<{ botId: string; fact: HomeFact; canEdit: boolean }> = ({
           }}
         >
           <label htmlFor={id}>{t.correctionLabel}</label>
-          <textarea
+          <Textarea
             id={id}
-            className="ally-input"
             value={value}
             autoFocus
             maxLength={500}
@@ -197,9 +196,8 @@ const Notes: React.FC<{ botId: string; canEdit: boolean }> = ({ botId, canEdit }
       <label htmlFor={id} className="ally-sr-only">
         {t.notes}
       </label>
-      <textarea
+      <Textarea
         id={id}
-        className="ally-input"
         rows={6}
         value={text}
         disabled={!canEdit}

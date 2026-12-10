@@ -8,9 +8,8 @@ import {
   type Campaign,
   type CampaignPreview as Preview,
 } from "@api";
-import { Input } from "@components/input";
 import { SegmentedToggle } from "@components/toggle-switch/SegmentedToggle";
-import { Button } from "@components/v2";
+import { Button, Input } from "@components/v2";
 
 import { refusalOf, shortDate } from "./shared";
 import { fill } from "../../copy";
@@ -199,7 +198,6 @@ export const CampaignPreview: React.FC<{
           <label className="ally-field">
             <span>{t.at}</span>
             <Input
-              className="ally-input"
               type="datetime-local"
               value={at}
               onChange={e => setAt(e.target.value)}

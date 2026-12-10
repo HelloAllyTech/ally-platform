@@ -2,7 +2,7 @@ import React, { useId, useState } from "react";
 
 import { useAddBookChunkMutation } from "@api";
 import type { BookChapter } from "@api";
-import { Button } from "@components/v2";
+import { Button, Textarea } from "@components/v2";
 
 import { PASSAGE_MAX } from "./bookState";
 import { BOOK } from "./copy";
@@ -70,9 +70,8 @@ export const AddPassage: React.FC<{
           }}
         >
           <label htmlFor={textId}>{BOOK.addPassage.label}</label>
-          <textarea
+          <Textarea
             id={textId}
-            className="ally-input"
             rows={5}
             value={text}
             autoFocus

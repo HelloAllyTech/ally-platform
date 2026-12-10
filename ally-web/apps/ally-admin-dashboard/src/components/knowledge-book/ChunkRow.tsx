@@ -6,7 +6,7 @@ import {
   useEditBookChunkMutation,
 } from "@api";
 import type { BookChunk, BookEditConflict } from "@api";
-import { Button } from "@components/v2";
+import { Button, Input, Textarea } from "@components/v2";
 
 import { chunkBadges, excerpt, PASSAGE_MAX } from "./bookState";
 import { ConflictView, conflictOf } from "./ConflictView";
@@ -109,7 +109,7 @@ export const ChunkRow: React.FC<{
   return (
     <li className="ally-kb__chunk" data-testid={`chunk-${chunk.id}`}>
       {selection && (
-        <input
+        <Input
           type="checkbox"
           className="ally-kb__check"
           checked={selection.selected}
@@ -127,9 +127,8 @@ export const ChunkRow: React.FC<{
             }}
           >
             <label htmlFor={textId}>{BOOK.chunk.textLabel}</label>
-            <textarea
+            <Textarea
               id={textId}
-              className="ally-input"
               rows={6}
               value={draft}
               maxLength={PASSAGE_MAX + 200}

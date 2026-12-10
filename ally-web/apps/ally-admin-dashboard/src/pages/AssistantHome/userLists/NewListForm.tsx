@@ -1,8 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 
 import { listRefusalOf, useCreateUserListMutation } from "@api";
-import { Input } from "@components/input";
-import { Button } from "@components/v2";
+import { Button, Input } from "@components/v2";
 import type { UserList } from "@types";
 
 import { HOME } from "../copy";
@@ -60,7 +59,6 @@ export const NewListForm: React.FC<{
         <Input
           ref={input}
           id="new-list-name"
-          className="ally-input"
           maxLength={120}
           placeholder={t().scratch.placeholder}
           value={name}

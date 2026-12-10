@@ -7,8 +7,7 @@ import {
   useUpdateListFieldMutation,
   useUpdateUserListMutation,
 } from "@api";
-import { Input } from "@components/input";
-import { Button, Select, Switch } from "@components/v2";
+import { Button, Input, Select, Switch } from "@components/v2";
 import type { ListField, ListFieldType, UserList } from "@types";
 
 import { HOME, fill } from "../copy";
@@ -307,7 +306,6 @@ const DetailEditor: React.FC<{
         <Input
           ref={name}
           id={`detail-name-${field?.key ?? "new"}`}
-          className="ally-input"
           value={draft.label}
           maxLength={60}
           onChange={e => set({ label: e.target.value })}
@@ -356,7 +354,6 @@ const DetailEditor: React.FC<{
           </div>
           <div className="ally-details__add-choice">
             <Input
-              className="ally-input"
               aria-label={d.addChoice}
               placeholder={d.addChoice}
               value={choice}

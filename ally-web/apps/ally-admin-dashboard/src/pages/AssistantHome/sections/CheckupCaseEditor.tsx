@@ -1,6 +1,6 @@
 import React, { useId, useState } from "react";
 
-import { Button } from "@components/v2";
+import { Button, Input } from "@components/v2";
 
 import { HOME, fill } from "../copy";
 
@@ -57,9 +57,8 @@ const ChipsInput: React.FC<{
       )}
       {!disabled && (
         <div className="ally-add-row">
-          <input
+          <Input
             id={id}
-            className="ally-input"
             value={draft}
             maxLength={300}
             aria-describedby={hint ? `${id}-hint` : undefined}
@@ -141,9 +140,8 @@ export const CheckupCaseEditor: React.FC<{
       {safety && <p className="ally-note">{t.lockedAdd}</p>}
       <div className="ally-field">
         <label htmlFor={`${id}-q`}>{t.editor.question}</label>
-        <input
+        <Input
           id={`${id}-q`}
-          className="ally-input"
           value={value.question}
           maxLength={500}
           disabled={safety}
@@ -158,7 +156,7 @@ export const CheckupCaseEditor: React.FC<{
               key={outcome}
               className={`ally-home__radio${value.outcome === outcome ? " is-on" : ""}`}
             >
-              <input
+              <Input
                 type="radio"
                 name={`${id}-outcome`}
                 value={outcome}
@@ -185,7 +183,7 @@ export const CheckupCaseEditor: React.FC<{
       />
       <div className="ally-checkup__editor-row">
         <label className="ally-home__check">
-          <input
+          <Input
             type="checkbox"
             checked={value.mustPass}
             disabled={safety}

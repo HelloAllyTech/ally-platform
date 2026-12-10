@@ -2,7 +2,7 @@ import React, { useEffect, useId, useState } from "react";
 
 import { useSearchBookQuery } from "@api";
 import type { BookChapter, BookSearchHit, BookSearchStatus, BookSource } from "@api";
-import { Button } from "@components/v2";
+import { Button, Input } from "@components/v2";
 
 import { sourceName } from "./bookState";
 import { ChunkRow } from "./ChunkRow";
@@ -70,9 +70,8 @@ export const SearchPanel: React.FC<{
         <label htmlFor={inputId} className="ally-sr-only">
           {BOOK.search.label}
         </label>
-        <input
+        <Input
           id={inputId}
-          className="ally-input"
           type="search"
           value={draft}
           maxLength={500}

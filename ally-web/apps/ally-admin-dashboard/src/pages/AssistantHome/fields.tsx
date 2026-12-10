@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useState } from "react";
 
-import { Button } from "@components/v2";
+import { Button, Input, Textarea } from "@components/v2";
 
 import { HOME, fill } from "./copy";
 import { HelpToggle } from "./ui/Help";
@@ -90,9 +90,9 @@ export const TextField: React.FC<{
         </span>
       )}
       {multiline ? (
-        <textarea {...props} rows={rows} onChange={event => field.set(event.target.value)} />
+        <Textarea {...props} rows={rows} onChange={event => field.set(event.target.value)} />
       ) : (
-        <input {...props} onChange={event => field.set(event.target.value)} />
+        <Input {...props} onChange={event => field.set(event.target.value)} />
       )}
       <FieldError id={`${id}-error`} error={field.error} />
     </div>
@@ -149,8 +149,7 @@ export const LinesField: React.FC<{
       )}
       {lines.map((line, index) => (
         <div className="ally-home__line" key={index}>
-          <input
-            className="ally-input"
+          <Input
             aria-label={`${label} ${index + 1}`}
             value={line}
             disabled={disabled}

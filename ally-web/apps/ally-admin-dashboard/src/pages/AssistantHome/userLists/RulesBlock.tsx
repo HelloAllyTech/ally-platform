@@ -6,8 +6,7 @@ import {
   useDeleteListRuleMutation,
   useLazyGetListEntryQuery,
 } from "@api";
-import { Input } from "@components/input";
-import { Button, Chip, Segmented, Select } from "@components/v2";
+import { Button, Chip, Input, Segmented, Select } from "@components/v2";
 import type { Chatbot, ListEntry, ListRefusal, ListRule, ListWhere, UserList } from "@types";
 
 import { HOME, fill } from "../copy";
@@ -431,7 +430,6 @@ const NumberInput: React.FC<{ label: string; value: string; onChange: (v: string
     <label htmlFor="rule-number">{label}</label>
     <Input
       id="rule-number"
-      className="ally-input"
       inputMode="numeric"
       value={value}
       onChange={e => onChange(e.target.value.replace(/\D/g, ""))}

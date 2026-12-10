@@ -10,7 +10,7 @@ import {
   useSuggestCheckupQuestionsMutation,
   useTryCheckupCaseMutation,
 } from "@api";
-import { Button, Segmented } from "@components/v2";
+import { Button, Input, Segmented } from "@components/v2";
 
 import { COPY } from "../../Onboarding/copy";
 import {
@@ -273,7 +273,7 @@ const Suggestions: React.FC<{ botId: string; onDone: (note: string) => void }> =
         {list.map((s, n) => (
           <li key={s.question} className="ally-list__row">
             <label className="ally-home__check">
-              <input
+              <Input
                 type="checkbox"
                 checked={ticked.has(n)}
                 onChange={() =>

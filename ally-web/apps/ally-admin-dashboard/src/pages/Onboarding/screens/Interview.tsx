@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 
-import { AssistantLine, Button, PrimaryButton, Question } from "@components/v2";
+import { AssistantLine, Button, PrimaryButton, Question, Textarea } from "@components/v2";
 
 import { COPY } from "../copy";
 
@@ -38,9 +38,8 @@ export const InterviewScreen: React.FC<{
           setAnswer("");
         }}
       >
-        <textarea
+        <Textarea
           aria-label={COPY.start.interviewAnswer}
-          className="ally-input"
           rows={5}
           value={answer}
           onChange={event => setAnswer(event.target.value)}
