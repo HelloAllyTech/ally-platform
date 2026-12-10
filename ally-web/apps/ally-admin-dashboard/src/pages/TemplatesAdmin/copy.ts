@@ -105,6 +105,13 @@ export const TEMPLATES_ADMIN_COPY = {
   },
 
   basics: {
+    // COPY: needs approval (Good Bots phase 4)
+    recipes: "Recipes it’s built from",
+    // COPY: needs approval
+    recipesTip:
+      "A recipe is a named set of settings that gives one behaviour, like answering only from documents. Publishing checks that the settings here give each recipe you tick, and that no two conflict. Leave them all unticked and they’re read from the settings.",
+    // COPY: needs approval
+    recipeWaits: (waits: string) => `Not built yet: ${waits}`,
     key: "Key",
     group: "Shown under",
     groupHint: "Organisation templates come first in the picker.",

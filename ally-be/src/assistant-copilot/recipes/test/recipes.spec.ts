@@ -98,7 +98,8 @@ describe('gate: every built-in template, re-expressed as recipes, passes its own
       recipeIssues(declared).filter((i) => i.severity === 'error'),
     ).toEqual([]);
     // Nothing a template does changes: content and check-ups are untouched by the re-expression.
-    const { recipes: _r, ...rest } = declared;
+    const rest: Partial<typeof declared> = { ...declared };
+    delete rest.recipes;
     expect(rest).toEqual(clone(template));
   });
 

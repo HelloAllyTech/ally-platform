@@ -148,6 +148,20 @@ const META: TemplatesMeta = {
   ],
   limits: {},
   key_pattern: "^[a-z][a-z0-9_]{1,39}$",
+  recipes: [
+    {
+      id: "answer_from_documents",
+      name: "Answer from documents",
+      behaviour: "Answers only from its sources and declines the rest",
+      waits_for: null,
+    },
+    {
+      id: "practice_conversation",
+      name: "Practice a conversation",
+      behaviour: "Plays the other person, then gives feedback",
+      waits_for: "Phase 5: the practice step",
+    },
+  ],
 };
 
 const draft = (over: Partial<TemplateDraft> = {}): TemplateDraft => ({
@@ -387,6 +401,23 @@ describe("Draft editor", () => {
     });
     expect(await screen.findByText("Draft saved.")).toBeInTheDocument();
     expect(save).toBeDisabled();
+  });
+
+  it("ticks the recipes a template is built from, and can't tick one not built yet (Good Bots phase 4)", async () => {
+    h.detail = detail({ draft: draft() });
+    h.save.mockImplementation(async ({ manifest: m }: { manifest: TemplateManifest }) =>
+      draft({ manifest: m, issues: [] }),
+    );
+    renderPanel("/x?template=clinic");
+    const recipes = screen.getByTestId("basics-recipes");
+    expect(within(recipes).getByText(/Not built yet: Phase 5/)).toBeInTheDocument();
+    expect(within(recipes).getByLabelText("Practice a conversation")).toBeDisabled();
+    fireEvent.click(within(recipes).getByLabelText("Answer from documents"));
+    fireEvent.click(screen.getByTestId("template-save"));
+    await waitFor(() => expect(h.save).toHaveBeenCalled());
+    expect(h.save.mock.calls[0][0]).toMatchObject({
+      manifest: { recipes: ["answer_from_documents"] },
+    });
   });
 
   it("publishes after a confirmation that says existing good bots don't change", async () => {

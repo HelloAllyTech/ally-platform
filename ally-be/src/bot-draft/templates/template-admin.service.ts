@@ -27,6 +27,7 @@ import {
   builtInTemplates,
   TemplateRegistryService,
 } from './template-registry.service';
+import { RECIPES } from '../../assistant-copilot/recipes/recipes';
 
 /** Every key a manifest may carry; anything else a client sends is dropped on save. */
 const MANIFEST_KEYS = [
@@ -47,6 +48,8 @@ const MANIFEST_KEYS = [
   'setup',
   'checkups',
   'suggested_for',
+  // Good Bots phase 4: the recipes it is built from.
+  'recipes',
 ] as const;
 
 /** A manifest is a few KB; this only stops someone saving a book. */
@@ -284,6 +287,13 @@ export class TemplateAdminService {
       ),
       limits: TEMPLATE_LIMITS,
       key_pattern: TEMPLATE_KEY_PATTERN.source,
+      // Good Bots phase 4: what a template may be built from. One not built yet is shown, not offered.
+      recipes: RECIPES.map((r) => ({
+        id: r.id,
+        name: r.name,
+        behaviour: r.behaviour,
+        waits_for: r.waitsFor,
+      })),
     };
   }
 

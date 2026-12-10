@@ -75,6 +75,8 @@ export interface TemplateManifest {
   setup: SetupQuestion[];
   checkups: StarterCase[];
   suggested_for: string[];
+  /** Good Bots phase 4: the recipes it is built from; left out, read from its settings. */
+  recipes?: string[];
 }
 
 export interface TemplateIssue {
@@ -149,6 +151,8 @@ export interface TemplatesMeta {
   groups: { id: TemplateGroup; name: string }[];
   limits: Record<string, [number, number]>;
   key_pattern: string;
+  /** Good Bots phase 4: the recipe registry; `waits_for` set means not built yet. */
+  recipes?: { id: string; name: string; behaviour: string; waits_for: string | null }[];
 }
 
 const BASE = "/v1/staff/assistant-templates";

@@ -254,6 +254,36 @@ describe('TemplateAdminService', () => {
     expect(saved.manifest).not.toHaveProperty('injected');
   });
 
+  it('keeps a template’s recipes on save, and checks them (Good Bots phase 4)', async () => {
+    const { admin } = build();
+    await admin.createDraft({ key: 'dental', name: 'Dental' });
+    const saved = await admin.saveDraft('dental', {
+      ...valid('dental'),
+      recipes: ['answer_from_documents', 'practice_conversation'],
+    });
+    expect(saved.manifest.recipes).toEqual([
+      'answer_from_documents',
+      'practice_conversation',
+    ]);
+    expect(saved.issues.map((i) => i.message).join()).toMatch(
+      /isn’t ready yet/,
+    );
+  });
+
+  it('offers the recipe registry in the editor’s meta', () => {
+    const { admin } = build();
+    const recipes = admin.meta().recipes;
+    expect(recipes.find((r) => r.id === 'answer_from_documents')).toMatchObject(
+      {
+        name: 'Answer from documents',
+        waits_for: null,
+      },
+    );
+    expect(
+      recipes.find((r) => r.id === 'practice_conversation')?.waits_for,
+    ).toMatch(/^Phase 5/);
+  });
+
   it('saves a half-finished draft and returns its problems instead of refusing', async () => {
     const { admin } = build();
     await admin.createDraft({ key: 'dental', name: 'Dental' });
