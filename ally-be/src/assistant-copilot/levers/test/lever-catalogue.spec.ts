@@ -427,12 +427,13 @@ describe('the lever catalogue', () => {
       };
       // Good Bots phase 2 built it; rated helpful waits for feedback from people.
       expect(phaseOf('success_measure')).toBe('live');
+      // Good Bots phase 5 built it.
+      expect(phaseOf('reply_style')).toBe('live');
+      expect(phaseOf('run_mode')).toBe('live');
       expect(phaseOf('commands')).toBe(1);
       for (const key of [
         'age_check',
-        'reply_style',
         'feedback_from_people',
-        'run_mode',
         'session_library',
         'practice_step',
         'follow_ups',

@@ -5,7 +5,7 @@ it at the first go-live. This page is about a **live** good bot.
 
 The rule, decided for the Good Bots copilot-first builder (phase 2): **every change to a live bot
 waits for Apply.** The only exceptions are changes that make a bot safer in an emergency: pausing
-it, and, once they exist, emergency Run mode and a template's pushed safety fix.
+it, emergency Run mode (Good Bots phase 5), and a template's pushed safety fix.
 
 `ally-be/src/assistant-copilot/test/what-waits-for-apply.spec.ts` checks the settings table against
 the code (`isStagedField`, `isOutsideStaged` and `needsConfirm` in
@@ -65,6 +65,8 @@ the code (`isStagedField`, `isOutsideStaged` and `needsConfirm` in
 | `crisisResumeRule` | After a risk alert | Confirm, then waits for Apply |
 | `waitBeforeNoOneAvailableMinutes` | Minutes before "no one is available" | Confirm, then waits for Apply |
 | `abilities` | What it may do | Read-only here |
+| `replyStyle` | Reply style | Waits for Apply |
+| `runMode` | Run mode | Live when saved: an emergency switch (less safe needs a confirm) |
 | `successMeasure` | Success measure | Live when saved: reaches no one |
 | `alwaysRead` | Documents read on every answer | Waits for Apply |
 | `session` | Guided session | Waits for Apply |
@@ -82,5 +84,5 @@ the code (`isStagedField`, `isOutsideStaged` and `needsConfirm` in
 | The copilot's batch card (several settings on one card, approved together) | Each setting as the table above says. One refused setting refuses the whole card, so nothing goes live by halves. |
 | When an item in What it can send goes out (the copilot's `set_media_when` card) | Waits for Apply, like the rest of What it can send. |
 | Quick replies, a correction to what it learned, helpline numbers | Go live as they are saved, on their own screens (Settings, Quick replies; What it learned; Safety). An exception to the rule, still to change. The copilot proposes them only before go-live; on a live good bot it points to the screen. |
-| Run mode (planned) | Will go live on the click: an emergency change. |
+| Run mode | Goes live on the click: an emergency change. Back towards normal needs a confirm; a mode Ally forced only Ally can lift. |
 | A template's safety fix (planned, phase 4) | Will reach the bot without Apply, and be written into its working copy too. |

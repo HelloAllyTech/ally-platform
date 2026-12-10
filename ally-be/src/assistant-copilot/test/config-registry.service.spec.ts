@@ -2146,3 +2146,57 @@ describe('ConfigRegistryService: the success measure', () => {
     });
   });
 });
+
+describe('Run mode, through the registry (Good Bots phase 5)', () => {
+  const formConfirmed = { ...person, confirmedBy: 'form' as const };
+
+  it('a safer mode goes live on the click, even on a live good bot', async () => {
+    const t = setup({ live: true, roles: [EDITOR] });
+    await t.service.write('bot', 'runMode', 'safety_only', person);
+    expect(t.chatbot.settings.runMode).toBe('safety_only');
+    // Written, not held for Apply.
+    expect(t.events[0]).toMatchObject({ field: 'runMode' });
+    expect(t.events[0].state).not.toBe(ChangeState.WAITING);
+  });
+
+  it('going back towards normal asks for a confirm, and is an owner’s', async () => {
+    const t = setup({ live: true });
+    t.chatbot.settings = { runMode: 'safety_only' };
+    await expect(
+      t.service.write('bot', 'runMode', 'normal', person),
+    ).rejects.toBeInstanceOf(ConfirmRequired);
+    await t.service.write('bot', 'runMode', 'normal', formConfirmed);
+    expect(t.chatbot.settings.runMode).toBe('normal');
+
+    const editor = setup({ live: true, roles: [EDITOR] });
+    editor.chatbot.settings = { runMode: 'scripted_only' };
+    await expect(
+      editor.service.write('bot', 'runMode', 'normal', formConfirmed),
+    ).rejects.toMatchObject(refusedFor('author_only_loosen'));
+  });
+
+  it('a mode Ally forced can’t be made less safe here, only safer', async () => {
+    const t = setup({ live: true });
+    t.chatbot.settings = {
+      runMode: 'scripted_only',
+      runModeForced: {
+        mode: 'scripted_only',
+        reason: 'Investigating a report',
+        by: 1,
+        at: '2026-12-10T00:00:00.000Z',
+      },
+    };
+    await expect(
+      t.service.write('bot', 'runMode', 'normal', formConfirmed),
+    ).rejects.toMatchObject(refusedFor('set_by_ally'));
+    await t.service.write('bot', 'runMode', 'safety_only', person);
+    expect(t.chatbot.settings.runMode).toBe('safety_only');
+  });
+
+  it('refuses a mode that doesn’t exist', async () => {
+    const t = setup();
+    await expect(
+      t.service.write('bot', 'runMode', 'turbo', person),
+    ).rejects.toMatchObject(refusedFor('invalid_value'));
+  });
+});

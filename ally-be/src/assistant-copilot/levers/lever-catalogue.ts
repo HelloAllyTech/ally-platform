@@ -785,7 +785,11 @@ const ENTRIES: LeverEntry[] = [
     key: 'reply_style',
     label: 'Reply style',
     group: 'answers',
-    status: { kind: 'planned', phase: 5 },
+    status: {
+      kind: 'live',
+      reach: { by: 'field' },
+      fields: ['replyStyle'],
+    },
     value: {
       kind: 'parts',
       parts: {
@@ -1818,7 +1822,11 @@ const ENTRIES: LeverEntry[] = [
     key: 'run_mode',
     label: 'Run mode',
     group: 'safety_privacy',
-    status: { kind: 'planned', phase: 5 },
+    status: {
+      kind: 'live',
+      reach: { by: 'field' },
+      fields: ['runMode'],
+    },
     value: {
       kind: 'choice',
       values: ['normal', 'scripted_only', 'safety_only'],

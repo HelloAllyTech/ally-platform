@@ -54,6 +54,32 @@ describe('buildKnowledgeRequest', () => {
     expect(body.persona?.safety_rules).toMatch(/^<safety_rules fixed="true">/);
   });
 
+  it('adds the reply style to its instructions, kept whole, and caps a short reply (Good Bots phase 5)', () => {
+    const chatbot = chatbotFixture({
+      persona: { systemPrompt: 'x'.repeat(5000) },
+      settings: { replyStyle: { length: 'short', emoji: false } },
+    } as Partial<Chatbot>);
+    const body = buildKnowledgeRequest(turn({ chatbot }), {}, KNOWLEDGE);
+    const prompt = body.persona?.system_prompt ?? '';
+    expect(prompt.length).toBeLessThanOrEqual(4000);
+    expect(
+      prompt.endsWith(
+        'How your replies read:\nKeep replies short: two or three sentences.\nDon’t use emoji.',
+      ),
+    ).toBe(true);
+    expect(body.max_answer_chars).toBe(
+      Math.min(500, DEFAULT_WHATSAPP_SETTINGS.maxAnswerChars),
+    );
+    // Unset, nothing changes.
+    const plain = buildKnowledgeRequest(turn(), {}, KNOWLEDGE);
+    expect(plain.max_answer_chars).toBe(
+      DEFAULT_WHATSAPP_SETTINGS.maxAnswerChars,
+    );
+    expect(plain.persona?.system_prompt ?? '').not.toMatch(
+      /How your replies read/,
+    );
+  });
+
   it('sends the purpose, and the note only as written (chunk 20a-2)', () => {
     const chatbot = chatbotFixture({
       purpose: 'custom',

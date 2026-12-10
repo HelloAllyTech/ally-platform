@@ -116,6 +116,7 @@ import { LlmAgentModule } from '../llm-agent/llm-agent.module';
 import { ChatbotAccessGrant } from './entity/chatbot-access-grant.entity';
 import { ChatbotStaffView } from './entity/chatbot-staff-view.entity';
 import { ChatbotStaffAccessService } from './staff/chatbot-staff-access.service';
+import { RunModeStaffService } from './run-mode/run-mode-staff.service';
 import {
   ChatbotStaffAccessController,
   StaffChatbotsController,
@@ -293,6 +294,7 @@ import {
     ChatbotSharingService,
     // Stage 8: the staff read-only view (ChatbotAccessService takes it optionally).
     ChatbotStaffAccessService,
+    RunModeStaffService,
   ],
   exports: [
     ChatbotExactAnswersService,

@@ -1,4 +1,6 @@
 import { templateRecipes } from '../../assistant-copilot/recipes/recipes';
+import type { LeverKey } from '../../assistant-copilot/levers/lever.types';
+import { templateLeversFromBot } from '../../chatbot/templates/template-levers';
 import { READY_MADE } from '../../chatbot/lists/ready-made-lists';
 import type { SessionScript } from '../../chatbot/sessions/session-script';
 import { TEMPLATE_LISTS } from '../../chatbot/templates/template-lists';
@@ -18,7 +20,10 @@ import { PurposeId, SafetyPackId } from '../enum/bot-draft.enum';
  * What a bot holds that is its organisation's own, and is never copied: its documents and owner
  * notes, its lists' entries, its helpline numbers, who can use it, its page's look and its
  * conversations. What is copied is how it behaves: what it's for, its instructions, its pack, its
- * lists' shape and switches, hand-over, memory, its session script, and its check-up questions.
+ * lists' shape and switches, hand-over, memory, its session script, its check-up questions, and
+ * the lever values a template may preset that it changed (not who can use it, its exact answers
+ * or the documents it always reads), and its source template's "About this template" (never that
+ * template's starter documents).
  * Its own name becomes `{name}`, so each organisation that sets it up gets its own.
  */
 export interface BotForTemplate {
@@ -52,6 +57,8 @@ export interface BotForTemplate {
   }[];
   /** The template it was set up from, if any: its setup questions and its own check-up wording. */
   source: UseCaseTemplate | null;
+  /** Good Bots: its lever values, by lever key, as the config registry reads them. */
+  levers?: Partial<Record<LeverKey, unknown>>;
 }
 
 export interface TemplateFromBot {
@@ -199,7 +206,16 @@ export function templateFromBot(
     checkups,
     ...(session ? { session: withPlaceholder(bot.session!, bot.name) } : {}),
     suggested_for: [...(bot.source?.suggested_for ?? [])],
+    // The builder note of the template it came from, if any: what it is and its science still hold.
+    // Never its starter documents, which a bot holds as its organisation's own.
+    ...(bot.source?.about ? { about: structuredClone(bot.source.about) } : {}),
   };
   manifest.recipes = templateRecipes(manifest);
+  // Its lever values a template can carry, the ones it changed from the start (`template-levers.ts`).
+  const levers = withPlaceholder(
+    templateLeversFromBot(bot.levers ?? {}),
+    bot.name,
+  );
+  if (Object.keys(levers).length) manifest.levers = levers;
   return { manifest, leftOut };
 }

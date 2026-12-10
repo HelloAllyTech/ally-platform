@@ -212,6 +212,12 @@ export const FIELD_GUIDE: Record<string, FieldGuide> = {
       'When it doesn’t know: what it does (does: say so and offer a person, only say so, or only offer a person; null replies with its words) and what it says (says: its tone is followed, not its exact words).',
     when: 'Offer a person when a team answers the Inbox; include a way to reach the team in what it says.',
   },
+  runMode: {
+    about:
+      'Run mode: normal; scripted_only, where no AI writes a reply (fixed replies, exact answers and a guided session’s taps still answer, anything else gets a fixed line); or safety_only, where every message gets the crisis resources only. The crisis check runs in every mode. A safer mode applies at once, even on a live good bot; going back towards normal needs the person’s confirm. A mode Ally set can only be lifted by Ally.',
+    when: 'Offer it when the author says the bot is saying something harmful, wants the AI stopped, or there is an emergency: suggest safety_only or scripted_only first, then find and fix the cause. Never suggest going back to normal until the cause is fixed and the check-ups pass.',
+    example: '"safety_only"',
+  },
   audienceAge: {
     about:
       'Whether its people are adults, include under-18s, or it isn’t stated.',
@@ -234,6 +240,12 @@ export const FIELD_GUIDE: Record<string, FieldGuide> = {
     about:
       'What it may do through tools (Do it or Never per tool). Read-only to the copilot.',
     when: 'Only Ally changes these.',
+  },
+  replyStyle: {
+    about:
+      'How its replies read: length (short, medium or full), layout (sentences or lists for steps), emoji, reading level (simple words, everyday or expert terms), and whether a long WhatsApp reply goes as a few short messages. Each part left unset keeps replies as they are now; short and medium also cap the reply.',
+    when: 'Use it when the author says replies are too long or wordy, wants bullet points or none, no emoji, or simpler words. Prefer it to writing the same thing in the instructions, and remove an instruction that contradicts it.',
+    example: '{ "length": "short", "emoji": false, "readingLevel": "simple" }',
   },
   successMeasure: {
     about:

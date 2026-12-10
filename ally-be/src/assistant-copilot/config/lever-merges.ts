@@ -1,3 +1,9 @@
+import {
+  isRunMode,
+  ownRunMode,
+  RUN_MODES,
+  type RunMode,
+} from '../../chatbot/run-mode/run-mode';
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { BOT_DRAFT_TONES } from '../../bot-draft/enum/bot-draft.enum';
 import { versionOf } from '../../bot-draft/home/home-fields';
@@ -12,6 +18,14 @@ import {
   SAFETY_DEFAULTS,
   SAFETY_LIMITS,
 } from '../../chatbot/safety/safety-settings';
+import {
+  READING_LEVELS,
+  REPLY_LAYOUTS,
+  REPLY_LENGTHS,
+  REPLY_STYLE_PARTS,
+  replyStyleOf,
+  replyStyleProblem,
+} from '../../chatbot/reply-style/reply-style';
 import {
   MODEL_TIERS,
   modelFor,
@@ -714,6 +728,131 @@ const AI_MODEL: LeverMerge = {
   asLever: () => null,
 };
 
+// ── 11. Reply style (Good Bots phase 5) ──────────────────────────────────────────────────────
+
+type ReplyStyleValue = Record<(typeof REPLY_STYLE_PARTS)[number], unknown>;
+
+// COPY: needs approval (every label below)
+export const AS_TODAY = { value: null, label: 'As it is now' };
+export const LENGTH_LABELS = { short: 'Short', medium: 'Medium', long: 'Full' };
+export const LAYOUT_LABELS = { prose: 'Sentences', lists: 'Lists for steps' };
+export const READING_LEVEL_LABELS = {
+  simple: 'Simple words',
+  everyday: 'Everyday',
+  expert: 'Expert terms',
+};
+
+const REPLY_STYLE: LeverMerge = {
+  main: 'replyStyle',
+  fields: ['replyStyle'],
+  hint: '{ length: short | medium | long, layout: prose | lists, emoji: true | false, readingLevel: simple | everyday | expert, splitOnWhatsApp: true | false }; null for a part leaves it as it is now',
+  form: [
+    {
+      key: 'length',
+      label: 'Length',
+      kind: 'choice',
+      choices: [
+        AS_TODAY,
+        ...REPLY_LENGTHS.map((v) => ({ value: v, label: LENGTH_LABELS[v] })),
+      ],
+    },
+    {
+      key: 'layout',
+      label: 'Lists or sentences',
+      kind: 'choice',
+      choices: [
+        AS_TODAY,
+        ...REPLY_LAYOUTS.map((v) => ({ value: v, label: LAYOUT_LABELS[v] })),
+      ],
+    },
+    {
+      key: 'readingLevel',
+      label: 'Reading level',
+      kind: 'choice',
+      choices: [
+        AS_TODAY,
+        ...READING_LEVELS.map((v) => ({
+          value: v,
+          label: READING_LEVEL_LABELS[v],
+        })),
+      ],
+    },
+    { key: 'emoji', label: 'Uses emoji now and then', kind: 'toggle' },
+    {
+      key: 'splitOnWhatsApp',
+      label: 'Splits long WhatsApp replies into short messages',
+      kind: 'toggle',
+    },
+  ],
+  // One stored setting; a part left out of a write keeps its value, and null clears it.
+  compose: (v): ReplyStyleValue => {
+    const style = replyStyleOf(v.replyStyle) as Record<string, unknown>;
+    return Object.fromEntries(
+      REPLY_STYLE_PARTS.map((part) => [part, style[part] ?? null]),
+    ) as ReplyStyleValue;
+  },
+  split: (value, v) => {
+    const raw = record(
+      'replyStyle',
+      value,
+      'Reply style needs { length, layout, emoji, readingLevel, splitOnWhatsApp }.',
+    );
+    const problem = replyStyleProblem(raw);
+    if (problem) invalid('replyStyle', problem);
+    const next = {
+      ...(REPLY_STYLE.compose(v, { live: false }) as object),
+      ...raw,
+    };
+    const kept = Object.fromEntries(
+      Object.entries(next).filter(
+        ([, part]) => part !== null && part !== undefined,
+      ),
+    );
+    const stored = Object.keys(kept).length ? kept : null;
+    return same(stored, v.replyStyle ?? null) ? {} : { replyStyle: stored };
+  },
+  asLever: (field, value) =>
+    field === 'replyStyle' ? (isRecord(value) ? value : {}) : null,
+};
+
+// ── 12. Run mode (Good Bots phase 5) ─────────────────────────────────────────────────────────
+
+export const RUN_MODE_LABELS: Record<RunMode, string> = {
+  // COPY: needs approval
+  normal: 'Normal',
+  // COPY: needs approval
+  scripted_only: 'Scripted only: no AI-written replies',
+  // COPY: needs approval
+  safety_only: 'Safety only: crisis resources only',
+};
+
+const RUN_MODE: LeverMerge = {
+  main: 'runMode',
+  fields: ['runMode'],
+  hint: 'normal | scripted_only | safety_only',
+  form: [
+    {
+      key: null,
+      label: 'Run mode',
+      kind: 'choice',
+      choices: RUN_MODES.map((value) => ({
+        value,
+        label: RUN_MODE_LABELS[value],
+      })),
+    },
+  ],
+  compose: (v) => ownRunMode({ runMode: v.runMode }),
+  split: (value, v) => {
+    if (!isRunMode(value)) {
+      invalid('runMode', 'Run mode is normal, scripted_only or safety_only.');
+    }
+    return value === ownRunMode({ runMode: v.runMode })
+      ? {}
+      : { runMode: value };
+  },
+  asLever: (field, value) => (field === 'runMode' ? value : null),
+};
+
 export const LEVER_MERGES: readonly LeverMerge[] = [
   NAME,
   HOW_IT_SOUNDS,
@@ -725,6 +864,8 @@ export const LEVER_MERGES: readonly LeverMerge[] = [
   WHAT_IT_KEEPS,
   HOW_MUCH_IT_READS,
   AI_MODEL,
+  REPLY_STYLE,
+  RUN_MODE,
 ];
 
 const BY_MAIN = new Map(LEVER_MERGES.map((merge) => [merge.main, merge]));
