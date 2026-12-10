@@ -1,3 +1,6 @@
+import { HUB_SOURCE_TOOL_DEFS } from '../interview/interview-gateway-tools.service';
+import { HUB_AGENT_SOURCE_TOOLS } from './front-door.constants';
+
 /** The Hub agent's tools as the model reads them (chunk 10c). The allowlist is the token's. */
 const obj = (
   properties: Record<string, unknown>,
@@ -39,7 +42,7 @@ export const HUB_AGENT_TOOL_DEFS: {
   {
     name: 'hub_waiting_on_me',
     description:
-      'What is waiting on the person asking: question cards passed to them, their own ideas’ waiting questions, decisions they must make.',
+      'What is waiting on the person asking, as their Needs you page shows it: the questions passed to them on other people’s ideas, decisions they must make, Opportunities whose leader they choose, and how many unread updates they have. Separately, the questions the Hub is asking on their own ideas, which they answer on each idea’s page and which Needs you does not count.',
     input_schema: obj({}),
   },
   {
@@ -93,4 +96,13 @@ export const HUB_AGENT_TOOL_DEFS: {
       'Say the request is not something the Hub agent can do yet. Name what was asked in a few words.',
     input_schema: obj({ what: { type: 'string' } }, ['what']),
   },
+  // hub-qa 12-11: the Product Manual and the Analytics aggregates, defined once with the
+  // interview researcher's (the run's token carries them only for an asker who may see them).
+  ...HUB_SOURCE_TOOL_DEFS.filter((t) =>
+    (HUB_AGENT_SOURCE_TOOLS as readonly string[]).includes(t.name),
+  ).map((t) => ({
+    name: t.name,
+    description: t.description,
+    input_schema: t.input_schema as unknown as Record<string, unknown>,
+  })),
 ];

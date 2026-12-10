@@ -78,8 +78,12 @@ export interface ActivityRow {
   createdAt: Date;
 }
 
-export interface WaitingRow {
-  kind: 'held_card' | 'own_card' | 'bet_decision';
+/**
+ * A question the Hub's interview is asking on one of the asker's own ideas (hub-qa 12-11). Needs
+ * you never counts these (it holds cards passed to you on other people's ideas); they wait on the
+ * idea's own page.
+ */
+export interface OwnIdeaQuestionRow {
   id: string;
   ideaId: string;
   ideaTitle: string;
@@ -114,7 +118,7 @@ export interface FrontDoorStorePort {
     where: { ideaId: string; opportunityId: string },
     limit: number,
   ): Promise<ActivityRow[]>;
-  waitingOn(userId: number): Promise<WaitingRow[]>;
+  ownIdeaQuestions(userId: number): Promise<OwnIdeaQuestionRow[]>;
 
   classifyCallsSince(userId: number, since: Date): Promise<number>;
   insertDecision(row: {
@@ -349,25 +353,18 @@ export class FrontDoorStore implements FrontDoorStorePort {
     );
   }
 
-  async waitingOn(userId: number): Promise<WaitingRow[]> {
+  async ownIdeaQuestions(userId: number): Promise<OwnIdeaQuestionRow[]> {
+    // The open questions on the asker's own live ideas, on a piece that is not locked (the same
+    // open-piece rule Needs you applies to held cards).
     return this.db.query(
-      `SELECT * FROM (
-         SELECT 'held_card' AS "kind", q."id", q."ideaId", i."title" AS "ideaTitle",
-                left(q."text", 300) AS "text", COALESCE(q."heldSince", q."createdAt") AS "since"
-           FROM "product_hub_interview_questions" q
-           JOIN "product_hub_ideas" i ON i."id" = q."ideaId"
-          WHERE q."status" = 'passed' AND q."holderUserId" = $1
-         UNION ALL
-         SELECT 'own_card', q."id", q."ideaId", i."title", left(q."text", 300), q."createdAt"
-           FROM "product_hub_interview_questions" q
-           JOIN "product_hub_ideas" i ON i."id" = q."ideaId"
-          WHERE q."status" = 'asked' AND i."ownerUserId" = $1
-         UNION ALL
-         SELECT 'bet_decision', d."id", d."ideaId", i."title", d."criterionKey", d."createdAt"
-           FROM "product_hub_bet_decisions" d
-           JOIN "product_hub_ideas" i ON i."id" = d."ideaId"
-          WHERE d."status" = 'open' AND d."deciderUserId" = $1
-       ) w ORDER BY "since" ASC LIMIT 50`,
+      `SELECT q."id", q."ideaId", i."title" AS "ideaTitle", left(q."text", 300) AS "text",
+              q."createdAt" AS "since"
+         FROM "product_hub_interview_questions" q
+         JOIN "product_hub_ideas" i ON i."id" = q."ideaId" AND i."archivedAt" IS NULL
+        WHERE q."status" = 'asked' AND i."ownerUserId" = $1
+          AND NOT EXISTS (SELECT 1 FROM "product_hub_idea_pieces" lp
+                           WHERE lp."id" = q."ideaPieceId" AND lp."state" = 'locked')
+        ORDER BY q."createdAt" ASC LIMIT 50`,
       [userId],
     );
   }

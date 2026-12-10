@@ -64,6 +64,7 @@ import {
 } from './front-door.store';
 import { HUB_AGENT_AI, type HubAgentAiPort } from './hub-agent-ai.client';
 import { HUB_AGENT_TOOL_DEFS } from './hub-agent-tool-defs';
+import { HubAgentSourceAccess } from './hub-agent-sources';
 import {
   HUB_BUG_REPORTS,
   type FiledBugReport,
@@ -118,6 +119,8 @@ export class FrontDoorService {
     @Optional()
     @Inject(HUB_BUG_REPORTS)
     private readonly bugs?: HubBugReportsPort,
+    /** hub-qa 12-11: the Manual and Analytics reads. Absent (a test world) means none. */
+    @Optional() private readonly sources?: HubAgentSourceAccess,
   ) {}
 
   // ── The composer ────────────────────────────────────────────────────────────
@@ -466,8 +469,9 @@ export class FrontDoorService {
     return idea && canSeeIdea(asker, idea) ? idea : null;
   }
 
-  async waiting(asker: Asker) {
-    return this.store.waitingOn(asker.userId);
+  /** The open questions on the asker's own ideas (not part of Needs you; see the store). */
+  async ownIdeaQuestions(asker: Asker) {
+    return this.store.ownIdeaQuestions(asker.userId);
   }
 
   // ── Running the Hub agent ───────────────────────────────────────────────────
@@ -521,7 +525,7 @@ export class FrontDoorService {
     let result;
     try {
       result = await this.ai.run(
-        await this.request(runId, mode, words, capUsd),
+        await this.request(userId, runId, mode, words, capUsd),
       );
     } catch (e) {
       this.logger.warn(
@@ -586,6 +590,7 @@ export class FrontDoorService {
   }
 
   private async request(
+    userId: number,
     runId: string,
     mode: AgentMode,
     words: string,
@@ -597,6 +602,10 @@ export class FrontDoorService {
         : PRODUCT_HUB_AGENT_ANSWER.code;
     const role = await this.role(promptCode);
     const tools: string[] = [...HUB_AGENT_READ_TOOLS];
+    // hub-qa 12-11: the Manual and Analytics, only for an asker who may open those screens.
+    if (this.sources) {
+      tools.push(...(await this.sources.allowed(userId).catch(() => [])));
+    }
     if (mode === 'request') tools.push(...HUB_AGENT_ACTIONS, HUB_AGENT_CANNOT);
     return {
       run_id: runId,

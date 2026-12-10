@@ -2300,7 +2300,9 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     detail:
       'The Hub agent (app/core/product_hub/hub_agent.py, LangGraph on the shared researcher): a ' +
       'tool loop (at most 6 model calls) over read tools on the agent gateway (search, idea, ' +
-      'Opportunity, activity, waiting on me, old Roadmap copy), filtered by what the asker can see; ' +
+      'Opportunity, activity, waiting on me, old Roadmap copy), filtered by what the asker can see, ' +
+      'plus the Product Manual and Analytics aggregate reads for an asker who may open those screens ' +
+      "(the interview researcher's own reads; no model call behind them); " +
       'a request run may also call one allowlisted action, as the asker. Ends in submit_answer; code ' +
       'keeps only citations a tool returned. Capped at $0.08 a run, $2 a person a day and $40 a month.',
     kind: AiTaskKind.COMPLETION,
