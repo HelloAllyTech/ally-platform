@@ -181,6 +181,7 @@ export const ApiEndpoints = {
     AGENT_BUILDER_CHARACTER_SUGGESTIONS: "/v1/learn/agent-builder/character-suggestions",
     AGENT_BUILDER_REVISE_PLAN: "/v1/learn/agent-builder/revise-plan",
     AGENT_BUILDER_TRANSLATE: "/v1/learn/agent-builder/translate",
+    AGENT_BUILDER_REVIEW: "/v1/learn/agent-builder/review",
     ROLEPLAY_INTERVIEW_SESSIONS: "/v1/learn/roleplay-interview/sessions",
     ROLEPLAY_INTERVIEW_SESSION: (id: string) => `/v1/learn/roleplay-interview/sessions/${id}`,
     ROLEPLAY_INTERVIEW_STREAM: (id: string) =>

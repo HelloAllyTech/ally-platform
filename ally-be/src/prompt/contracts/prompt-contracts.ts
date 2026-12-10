@@ -56,6 +56,48 @@ export const AGENT_BUILDER_KNOWLEDGE_SOURCES = definePrompt(
   { output: 'structured' },
 );
 
+/** src/prompts/agent_builder/condense.txt (a generated field still over its length limit, tightened) */
+export const AGENT_BUILDER_CONDENSE = definePrompt('agent_builder_condense', {
+  fieldName: 'required',
+  text: 'required',
+  words: 'required',
+  targetWords: 'required',
+  cutPercent: 'required',
+});
+
+/** src/prompts/agent_builder/consistency_review.txt (Roleplay Pilot phase 3) */
+export const AGENT_BUILDER_CONSISTENCY_REVIEW = definePrompt(
+  'agent_builder_consistency_review',
+  { plan: 'required', roleplay: 'required', maxProblems: 'required' },
+  { output: 'structured' },
+);
+
+/** src/prompts/agent_builder/safety_review.txt (Roleplay Pilot phase 3) */
+export const AGENT_BUILDER_SAFETY_REVIEW = definePrompt(
+  'agent_builder_safety_review',
+  {
+    plan: 'optional',
+    roleplay: 'required',
+    triggerWarnings: 'optional',
+    maxProblems: 'required',
+  },
+  { output: 'structured' },
+);
+
+/** src/prompts/agent_builder/assessment.txt (Roleplay Pilot phase 2: the Assessment Designer) */
+export const AGENT_BUILDER_ASSESSMENT = definePrompt(
+  'agent_builder_assessment',
+  {
+    actorDescription: 'required',
+    competency: 'optional',
+    passCriteria: 'required',
+    learningMoments: 'optional',
+    libraryBehaviours: 'optional',
+    libraryEvents: 'optional',
+  },
+  { output: 'structured' },
+);
+
 /** src/prompts/agent_builder/language_voices.txt */
 export const AGENT_BUILDER_LANGUAGE_VOICES = definePrompt(
   'agent_builder_language_voices',
@@ -836,6 +878,34 @@ export const AGENT_BUILDER_WIZARD_REVISE_PLAN = definePrompt(
     name: 'Agent Builder — Revise Plan',
     description:
       "Studio's Agent Builder wizard, after a roleplay is generated: reads the trainer's change request and the roleplay's current fields, and picks only the fields that must change, each with what to change. The wizard then rewrites just those through enhance-field; every other field is kept. JSON mode.",
+    category: 'Agent Builder',
+    runtimes: ['ally-be'],
+    output: 'structured',
+  },
+);
+
+/** src/prompts/roleplay_scoring/session_judge.txt (Roleplay Pilot phase 4: scoring v2) */
+export const ROLEPLAY_SCORING_SESSION_JUDGE = definePrompt(
+  'roleplay_scoring_session_judge',
+  { scenario: 'required', transcript: 'required', behaviours: 'required' },
+  {
+    name: 'Roleplay Scoring v2 — Session Judge',
+    description:
+      "Reads a whole ended roleplay conversation once and decides, for each behaviour in the roleplay's rubric, whether the helper showed it (good practice) or did it (poor practice, including steps left undone), citing the lines. Scoring v2 counts each behaviour once. Shadow mode: stored beside the learner's score, never replacing it. JSON mode.",
+    category: 'evaluation',
+    runtimes: ['ally-be'],
+    output: 'structured',
+  },
+);
+
+/** src/prompts/course_copilot/roleplay_plan_critic.txt (Roleplay Pilot phase 3) */
+export const COURSE_COPILOT_ROLEPLAY_PLAN_CRITIC = definePrompt(
+  'course_copilot_roleplay_plan_critic',
+  { brief: 'required', plan: 'required', maxFindings: 'required' },
+  {
+    name: 'Roleplay Agent — Plan Critic',
+    description:
+      "Reads the Roleplay Agent's proposed plan against the trainer's brief before the trainer sees it: pass criteria each called for by a moment, moments that build and fit the mode and difficulty, temptations from the competency, a character who can create every moment, states and opening line, moments for the length. Blocking findings send the plan back to the agent once. JSON mode.",
     category: 'Agent Builder',
     runtimes: ['ally-be'],
     output: 'structured',

@@ -532,6 +532,8 @@ export const en = {
     takeOfflineTitleItalic: "offline?",
     takeOfflineDescription:
       "Saving it as a draft takes it offline for learners until you publish it again. To keep it live, use Publish instead.",
+    agentBuilderEventsFailed:
+      "The agent picked events for this roleplay but couldn't add them. Add them in Advanced Settings.",
     saveAsDraft: "Save as draft",
     keepEditing: "Keep editing",
     versions: {
@@ -16829,6 +16831,17 @@ export const en = {
   },
 
   // Agent Builder wizard: casting from the Character Library (same search and fit check as Course Copilot).
+  /** Roleplay Pilot phase 3: the build's Consistency and Safety reviewers. */
+  agentBuilderReview: {
+    blockingTitle: "Publishing is blocked until these are fixed:",
+    blockingHelp:
+      "The safety review found these after one automatic fix. Edit the fields on the left, then check again. You can still save a draft.",
+    checkAgain: "Check again",
+    checking: "Checking…",
+    recheckFailed: "The review could not run. Try again in a moment.",
+    publishBlocked:
+      "A safety problem from the review blocks publishing. Fix it in the Agent Builder tab and check again.",
+  },
   agentBuilderCharacter: {
     question: "Choose the client",
     searching: "Looking for a matching character in the Character Library…",

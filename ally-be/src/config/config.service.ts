@@ -869,12 +869,17 @@ export class AppConfigService {
       imageModel: (() => {
         const model = this.configService.get<string>(
           'OPENAI_IMAGE_MODEL',
-          'gpt-image-1.5',
+          'gpt-image-2',
         );
         // OpenAI retired these on the Images API ('model does not exist'), so
         // a stale env value must not bring image generation down with it.
-        const retired = ['gpt-image-1', 'dall-e-2', 'dall-e-3'];
-        return retired.includes(model) ? 'gpt-image-1.5' : model;
+        const retired = [
+          'gpt-image-1',
+          'gpt-image-1.5',
+          'dall-e-2',
+          'dall-e-3',
+        ];
+        return retired.includes(model) ? 'gpt-image-2' : model;
       })(),
     };
   }
@@ -1060,6 +1065,30 @@ export class AppConfigService {
    * seeing it, and live for tenants switched on in the Console; `off` stops
    * new runs everywhere — an emergency stop, not a rollback.
    */
+  /**
+   * Roleplay scoring v2 (Roleplay Pilot phase 4). `off` (default): nothing is judged.
+   * `shadow`: every ended session is judged once more over its whole conversation and the v2
+   * score stored in roleplay_score_judgments beside the learner's score, which it never
+   * changes. ROLEPLAY_SCORING_V2_RUNS reasoning-tier calls per session (~$0.02 each).
+   */
+  get roleplayScoringV2Mode(): 'off' | 'shadow' {
+    return this.configService.get<string>('ROLEPLAY_SCORING_V2') === 'shadow'
+      ? 'shadow'
+      : 'off';
+  }
+
+  /**
+   * How many times the scoring v2 judge reads each session (majority per behaviour). One run
+   * agreed with a repeat on 96% of verdicts, but a single flip on a heavy row moved a score by a
+   * third; three runs vote that away at three times the cost. 1–5, default 3.
+   */
+  get roleplayScoringV2Runs(): number {
+    const n = Number(
+      this.configService.get<string>('ROLEPLAY_SCORING_V2_RUNS'),
+    );
+    return Number.isInteger(n) && n >= 1 && n <= 5 ? n : 3;
+  }
+
   get debriefAgentMode(): 'off' | 'shadow' {
     return this.configService.get<string>('DEBRIEF_AGENT_MODE') === 'off'
       ? 'off'
@@ -1267,6 +1296,13 @@ export class AppConfigService {
       roleplayStages:
         String(
           this.configService.get<string>('ROLEPLAY_PILOT_STAGES', 'true'),
+        ).toLowerCase() !== 'false',
+      // Roleplay Pilot phase 3: the plan critic reads the Roleplay Agent's first plan in a turn
+      // before the trainer sees it; the agent revises once from blocking findings. On by
+      // default; ROLEPLAY_PILOT_CRITIC=false turns it off (the plan goes to the trainer as written).
+      roleplayCritic:
+        String(
+          this.configService.get<string>('ROLEPLAY_PILOT_CRITIC', 'true'),
         ).toLowerCase() !== 'false',
       // Course Pilot answer-key check: a second model answers each quiz without the key; a
       // disputed question goes back to the quiz writer once. On by default (eval: 68/68
