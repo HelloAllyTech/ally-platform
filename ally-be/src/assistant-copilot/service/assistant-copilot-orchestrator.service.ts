@@ -798,6 +798,16 @@ function errorFrame(code: string, message: string): AgentTurnFrame {
   return { event: 'error', data: { code, message } };
 }
 
+/**
+ * Good Bots phase 2: what the copilot says at $0, fixed and with no model call. Fixing a live good
+ * bot stays free, so it names what still works. COPY: needs approval.
+ */
+export const ZERO_CREDITS_MESSAGE =
+  'You are out of credits, so the copilot can’t help right now. These still work: pausing ' +
+  'your good bot, Undo, restoring an earlier version, and changing settings in the form. ' +
+  'New changes to its instructions, rules, tone and knowledge wait to go live until you add ' +
+  'credits.';
+
 /** The gate's own words: credits required, the plan's runs used up, the spend cap. */
 export function gateRefusal(error: unknown): { code: string; message: string } {
   if (error instanceof HttpException) {
@@ -805,6 +815,12 @@ export function gateRefusal(error: unknown): { code: string; message: string } {
     const message =
       typeof body === 'string' ? body : String(body?.message ?? error.message);
     const raw = typeof body === 'string' ? '' : String(body?.errorCode ?? '');
+    if (raw === 'credits_required') {
+      return {
+        code: ASSISTANT_COPILOT_ERROR_CODES.CREDITS_REQUIRED,
+        message: ZERO_CREDITS_MESSAGE,
+      };
+    }
     return {
       code:
         raw === 'credits_required'

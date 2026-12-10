@@ -4999,7 +4999,9 @@ const ASSISTANT_COPILOT_TASKS: AiTaskEntry[] = [
       'features are switched on), with explain_builder for the detail; with guided sessions ' +
       'on, check_session and check_upgrade read a session script and a waiting template ' +
       'upgrade in code, with no model call. ' +
-      'Refused before any call when the owner-run or credits gate says no.',
+      'Refused before any call when the owner-run or credits gate says no; at $0 the copilot ' +
+      'answers with a fixed message naming what still works (orchestrator ZERO_CREDITS_MESSAGE), ' +
+      'with no model call.',
     kind: AiTaskKind.COMPLETION,
     provider: 'resolved',
     defaultModel: 'gpt-5.4-mini',

@@ -96,6 +96,23 @@ describe("AssistantCopilotPanel", () => {
     h.beforeAfter.mockReturnValue({ data: undefined });
   });
 
+  it("at $0, opens the form once (Good Bots phase 2)", async () => {
+    const onCreditsOut = vi.fn();
+    h.thread = thread({
+      messages: [
+        message({ id: "a1" }),
+        message({
+          id: "a2",
+          seq: 2,
+          content: null,
+          error: { code: "credits_required", message: "You are out of credits." },
+        }),
+      ],
+    });
+    renderPanel({ onCreditsOut });
+    await waitFor(() => expect(onCreditsOut).toHaveBeenCalledTimes(1));
+  });
+
   it("keeps the browser-only Copilot while the saved copilot is switched off", () => {
     h.thread = thread({ enabled: false });
     renderPanel({ fallback: <p>old copilot</p> });

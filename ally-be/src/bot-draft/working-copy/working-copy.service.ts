@@ -868,11 +868,56 @@ export class WorkingCopyService {
   }
 
   /**
+   * Good Bots phase 2: the pending changes whose value the field already had on the live bot since
+   * it went live (an Undo or a Restore puts one back), read from the change history. Such a value
+   * went through Apply's safety check before, so putting it back is a fix, free at $0.
+   */
+  private async alreadyLive(
+    ctx: WorkingCopyContext,
+    changes: { field: string; working: unknown }[],
+  ): Promise<Set<string>> {
+    const fixes = new Set<string>();
+    if (!changes.length) return fixes;
+    try {
+      const rows: { field: string; before: unknown; after: unknown }[] =
+        await this.chatbotDocuments.manager.query(
+          `SELECT field, before, after FROM assistant_change_events
+            WHERE "chatbotId" = $1 AND area = 'setting' AND state = 'live'
+              AND field = ANY($2)
+              AND ($3::timestamptz IS NULL OR at >= $3)`,
+          [
+            ctx.chatbot.id,
+            changes.map((c) => c.field),
+            ctx.draft.liveAt ?? null,
+          ],
+        );
+      for (const change of changes) {
+        const wanted = fieldVersion(change.working);
+        const seen = rows.some(
+          (row) =>
+            row.field === change.field &&
+            (fieldVersion(row.after) === wanted ||
+              fieldVersion(row.before) === wanted),
+        );
+        if (seen) fixes.add(change.field);
+      }
+    } catch (error) {
+      // No history to read: nothing counts as a fix, so the $0 rule stays as strict as before.
+      this.logger.warn(
+        `Could not read the change history for ${ctx.chatbot.id}: ${error instanceof Error ? error.name : 'error'}`,
+      );
+    }
+    return fixes;
+  }
+
+  /**
    * Apply: publish the pending working-copy changes to the live chatbot.
    *
    * 1. Every pending value is parsed as the live side will store it; one invalid value refuses the
    *    whole Apply (400 with the field) before anything is written.
    * 2. At $0 the safety-relevant fields are not applied (`credits_required` each); the rest are.
+   *    Good Bots phase 2: fixing a live bot stays free. A value the field already had on the live
+   *    bot (an Undo, a Restore) is applied at $0 too, and Ally pays for its safety check.
    * 3. The safety check runs once, only when a safety-relevant field is applied, and fails closed:
    *    refused (422 `safety_conflict`) or not checked (503 `check_unavailable`) writes nothing.
    * 4. The fields are written; the merge base moves to the values written.
@@ -973,8 +1018,14 @@ export class WorkingCopyService {
       : true;
     let toApply = changes;
     if (!hasCredits) {
-      toApply = changes.filter((c) => !c.safetyRelevant);
-      for (const c of changes.filter((c) => c.safetyRelevant)) {
+      const fixes = await this.alreadyLive(
+        ctx,
+        changes.filter((c) => c.safetyRelevant),
+      );
+      toApply = changes.filter((c) => !c.safetyRelevant || fixes.has(c.field));
+      for (const c of changes.filter(
+        (c) => c.safetyRelevant && !fixes.has(c.field),
+      )) {
         notApplied.push({ field: c.field, errorCode: CREDITS_REQUIRED });
       }
     }
@@ -991,7 +1042,8 @@ export class WorkingCopyService {
         .check({
           chatbotId: ctx.chatbot.id,
           draftId: draft.id,
-          builderUserId: builder,
+          // At $0 only values that were live before reach the check: Ally pays for it.
+          builderUserId: hasCredits ? builder : null,
           safetyPackId: draft.draftConfig.safetyPackId ?? null,
           changes: safetyChanges.map((c) => ({
             field: c.field,

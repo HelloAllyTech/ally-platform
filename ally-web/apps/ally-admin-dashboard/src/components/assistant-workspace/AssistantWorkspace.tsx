@@ -411,6 +411,8 @@ export const AssistantWorkspace: React.FC<{
       // "Before you go live": the go-live items sit in Safety, or the first section needing you.
       onOpenStep={() => openSection(firstNeedingYou(checklist.data?.items) ?? "safety", "goLive")}
       onConfigChanged={refresh}
+      // Good Bots phase 2: at zero credits the copilot says what still works; the form opens.
+      onCreditsOut={() => openSection(section)}
     />
   );
 
