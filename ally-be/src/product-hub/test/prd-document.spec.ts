@@ -669,6 +669,13 @@ describe('PRD document (chunk 10p)', () => {
     const pieces = [
       piece('idea'),
       piece('strategy', { state: 'open', lockedAt: null }),
+      // A needed piece the PRD isn't written from: never "being updated".
+      piece('engineering', {
+        pieceKey: 'engineering_doc',
+        piecePosition: 5,
+        state: 'open',
+        lockedAt: null,
+      }),
     ];
     const tx = {
       idea: async () => ({

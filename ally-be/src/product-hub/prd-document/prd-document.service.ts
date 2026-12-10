@@ -1,3 +1,4 @@
+import { INTERVIEW_AGENTS } from '../interview/interview.constants';
 import {
   ForbiddenException,
   Inject,
@@ -186,7 +187,10 @@ export class PrdDocumentService implements PrdDocumentHook {
     trigger: PrdTrigger,
   ): Promise<void> {
     const locked = facts.pieces.filter(
-      (p) => p.needed === true && p.state === 'locked',
+      (p) =>
+        p.needed === true &&
+        p.state === 'locked' &&
+        (INTERVIEW_AGENTS as readonly string[]).includes(p.pieceAgent),
     );
     const first =
       !previous?.body || trigger === 'retry' || trigger === 'first_open';
@@ -271,7 +275,11 @@ export class PrdDocumentService implements PrdDocumentHook {
       checks: input.checks,
       pieces: input.pieces,
     };
-    const needed = facts.pieces.filter((p) => p.needed === true);
+    const needed = facts.pieces.filter(
+      (p) =>
+        p.needed === true &&
+        (INTERVIEW_AGENTS as readonly string[]).includes(p.pieceAgent),
+    );
     const label = triggerLabel({
       trigger,
       pieceLabels: (changed.length ? changed : locked).map((p) =>
@@ -351,8 +359,13 @@ export class PrdDocumentService implements PrdDocumentHook {
       (!latest || passes[0].createdAt > latest.createdAt)
         ? passes[0]
         : null;
+    // The PRD's pieces: the interviewed ones it needs (an engineering doc is not part of it).
     const needed = facts.pieces
-      .filter((p) => p.needed === true)
+      .filter(
+        (p) =>
+          p.needed === true &&
+          (INTERVIEW_AGENTS as readonly string[]).includes(p.pieceAgent),
+      )
       .sort((a, b) => a.piecePosition - b.piecePosition);
     const open = needed.filter((p) => p.state !== 'locked');
     const body = shown?.body ?? null;
