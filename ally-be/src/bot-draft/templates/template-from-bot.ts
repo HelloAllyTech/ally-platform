@@ -22,7 +22,8 @@ import { PurposeId, SafetyPackId } from '../enum/bot-draft.enum';
  * conversations. What is copied is how it behaves: what it's for, its instructions, its pack, its
  * lists' shape and switches, hand-over, memory, its session script, its check-up questions, and
  * the lever values a template may preset that it changed (not who can use it, its exact answers
- * or the documents it always reads).
+ * or the documents it always reads), and its source template's "About this template" (never that
+ * template's starter documents).
  * Its own name becomes `{name}`, so each organisation that sets it up gets its own.
  */
 export interface BotForTemplate {
@@ -205,6 +206,9 @@ export function templateFromBot(
     checkups,
     ...(session ? { session: withPlaceholder(bot.session!, bot.name) } : {}),
     suggested_for: [...(bot.source?.suggested_for ?? [])],
+    // The builder note of the template it came from, if any: what it is and its science still hold.
+    // Never its starter documents, which a bot holds as its organisation's own.
+    ...(bot.source?.about ? { about: structuredClone(bot.source.about) } : {}),
   };
   manifest.recipes = templateRecipes(manifest);
   // Its lever values a template can carry, the ones it changed from the start (`template-levers.ts`).

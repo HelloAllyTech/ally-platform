@@ -156,4 +156,30 @@ describe('templateFromBot (Good Bots phase 4: save a bot as a template)', () => 
     });
     expect(manifest).not.toHaveProperty('levers');
   });
+
+  it('keeps the source template’s builder note and never its starter documents', () => {
+    const template = TEMPLATES.find((t) => t.id === 'services')!;
+    const about = {
+      what: 'Answers questions about services.',
+      who: 'Set up by an organisation; people who need its services chat.',
+      how: 'They ask; it answers from the organisation’s documents.',
+      science: 'Plain-language information reduces barriers to access.',
+      evidence: 'moderate',
+      sources: [],
+      limits: 'It never gives medical advice.',
+      before_live: 'Add your services and hours.',
+    } as unknown as NonNullable<UseCaseTemplate['about']>;
+    const source = {
+      ...template,
+      about,
+      documents: [{ title: 'Services', text: 'Our services.' }],
+    } as unknown as UseCaseTemplate;
+    const { manifest } = templateFromBot('saved', 'Saved', {
+      ...installed(source),
+      source,
+    });
+    expect(manifest.about).toEqual(about);
+    expect(manifest.about).not.toBe(about);
+    expect(manifest).not.toHaveProperty('documents');
+  });
 });
