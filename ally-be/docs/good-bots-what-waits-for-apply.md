@@ -65,6 +65,7 @@ the code (`isStagedField`, `isOutsideStaged` and `needsConfirm` in
 | `crisisResumeRule` | After a risk alert | Confirm, then waits for Apply |
 | `waitBeforeNoOneAvailableMinutes` | Minutes before "no one is available" | Confirm, then waits for Apply |
 | `abilities` | What it may do | Read-only here |
+| `replyStyle` | Reply style | Waits for Apply |
 | `successMeasure` | Success measure | Live when saved: reaches no one |
 | `alwaysRead` | Documents read on every answer | Waits for Apply |
 | `session` | Guided session | Waits for Apply |

@@ -235,6 +235,12 @@ export const FIELD_GUIDE: Record<string, FieldGuide> = {
       'What it may do through tools (Do it or Never per tool). Read-only to the copilot.',
     when: 'Only Ally changes these.',
   },
+  replyStyle: {
+    about:
+      'How its replies read: length (short, medium or full), layout (sentences or lists for steps), emoji, reading level (simple words, everyday or expert terms), and whether a long WhatsApp reply goes as a few short messages. Each part left unset keeps replies as they are now; short and medium also cap the reply.',
+    when: 'Use it when the author says replies are too long or wordy, wants bullet points or none, no emoji, or simpler words. Prefer it to writing the same thing in the instructions, and remove an instruction that contradicts it.',
+    example: '{ "length": "short", "emoji": false, "readingLevel": "simple" }',
+  },
   successMeasure: {
     about:
       'Its success measure, what counts as a good conversation: answered, booked (only with a list it can add entries to) or session_finished (only for a guided-session bot). Unset, the one suggested from what it is for is used. The Scorecard leads with it, and your suggestions aim at it.',

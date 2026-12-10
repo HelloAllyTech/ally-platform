@@ -49,6 +49,7 @@ import {
   WaUnansweredReason,
 } from '../../whatsapp/enum/whatsapp.enum';
 import { composeReply } from '../../whatsapp/util/reply-composer';
+import { replyStyleMaxChars } from '../reply-style/reply-style';
 import {
   asksAboutMedicines,
   CLIENT_RISK_RUN_LINE,
@@ -2334,7 +2335,11 @@ export class ChatbotEngineService {
       citations: turn.channel.capabilities?.showsSources
         ? []
         : answer.citations,
-      maxAnswerChars: settings.maxAnswerChars,
+      // Good Bots phase 5: a short or medium reply style lowers the cap.
+      maxAnswerChars: replyStyleMaxChars(
+        chatbot.settings?.replyStyle,
+        settings.maxAnswerChars,
+      ),
       maxReplyChars,
       maxCitations: settings.maxCitations,
     });
