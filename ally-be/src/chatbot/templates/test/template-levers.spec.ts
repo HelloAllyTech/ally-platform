@@ -1,0 +1,261 @@
+import { LEVER_CATALOGUE } from '../../../assistant-copilot/levers/lever-catalogue';
+import { isLever } from '../../../assistant-copilot/levers/lever.types';
+import { PurposeId } from '../../../bot-draft/enum/bot-draft.enum';
+import {
+  NOT_FROM_A_BOT,
+  TEMPLATE_LEVERS,
+  alreadySet,
+  templateLeverIssues,
+  templateLeverPlan,
+  templateLeversFromBot,
+  untouched,
+  withName,
+} from '../template-levers';
+import { validateTemplate } from '../template-validation';
+import { TEMPLATES, type UseCaseTemplate } from '../templates';
+
+const HEALTH =
+  'This is an automated bot. It is not a crisis service or medical advice: in an emergency, contact your local emergency number.';
+
+const clone = <T>(v: T): T => structuredClone(v);
+const helpline = () => clone(TEMPLATES.find((t) => t.id === 'helpline')!);
+const errors = (t: unknown) =>
+  templateLeverIssues(t as Record<string, unknown>).filter(
+    (i) => i.severity === 'error',
+  );
+const warnings = (t: unknown) =>
+  templateLeverIssues(t as Record<string, unknown>).filter(
+    (i) => i.severity === 'warning',
+  );
+
+describe('template lever presets', () => {
+  it('every lever a template may preset is in the catalogue and not retired', () => {
+    for (const key of TEMPLATE_LEVERS) {
+      const entry = LEVER_CATALOGUE.find((e) => e.key === key);
+      expect(entry).toBeDefined();
+      expect(isLever(entry!)).toBe(true);
+    }
+  });
+
+  it('never lets a template preset what is one organisation’s own', () => {
+    for (const key of [
+      'name',
+      'helplines',
+      'people',
+      'whatsapp',
+      'budget',
+      'ai_model',
+      'time_zone',
+      'risk_alerts',
+      'crisis_reply',
+      'care_team_procedure',
+      'instructions',
+      'lists',
+      'safety_pack',
+      'checkups',
+      'session_steps',
+    ]) {
+      expect(TEMPLATE_LEVERS).not.toContain(key);
+    }
+  });
+
+  it('a template without presets has no issues', () => {
+    expect(templateLeverIssues(helpline() as never)).toEqual([]);
+  });
+
+  it('accepts presets in each lever’s own shape', () => {
+    const t = {
+      ...helpline(),
+      levers: {
+        greeting: 'Hello. I answer questions about {name}.',
+        how_it_sounds: 'warm',
+        suggested_questions: ['What are your hours?'],
+        answer_mode: 'documents_only',
+        when_it_doesnt_know: { does: 'say_unknown', says: 'I don’t know.' },
+        what_it_keeps: { remembersPeople: false, keepChatsDays: 30 },
+        who_can_chat: { whatsapp: 'anyone', chatPage: 'public' },
+        start_notice: `${HEALTH} People at the organisation may read this chat.`,
+      },
+    };
+    expect(errors(t)).toEqual([]);
+  });
+
+  it('refuses an unknown, retired or organisation-only lever', () => {
+    const t = {
+      ...helpline(),
+      levers: { colour: 'blue', retention: 30, helplines: ['112'] },
+    };
+    const paths = errors(t).map((i) => [i.path, i.message]);
+    expect(paths).toEqual([
+      ['levers.colour', expect.stringContaining('no lever')],
+      ['levers.retention', expect.stringContaining('now part of')],
+      ['levers.helplines', expect.stringContaining('can’t preset')],
+    ]);
+  });
+
+  it('refuses a value of the wrong shape, naming the part', () => {
+    const t = {
+      ...helpline(),
+      levers: {
+        how_it_sounds: 'grumpy',
+        suggested_questions: ['x'.repeat(121)],
+        what_it_keeps: { remembersPeople: 'yes', keepChatsDays: 2 },
+        who_can_chat: { everyone: true },
+      },
+    };
+    const messages = errors(t).map((i) => i.message);
+    expect(messages).toEqual(
+      expect.arrayContaining([
+        expect.stringContaining('is one of: warm'),
+        expect.stringContaining('at most 120 characters'),
+        expect.stringContaining('remembersPeople is true or false'),
+        expect.stringContaining('keepChatsDays is a number from 7'),
+        expect.stringContaining('no part “everyone”'),
+      ]),
+    );
+  });
+
+  it('keeps a planned lever as a warning, and allows a template floor only where the catalogue has one', () => {
+    const t = {
+      ...helpline(),
+      levers: {
+        age_check: { on: true, minimumAge: 18, floor: true },
+        reply_style: { length: 'short', floor: true },
+      },
+    };
+    expect(warnings(t).map((i) => i.path)).toEqual([
+      'levers.age_check',
+      'levers.reply_style',
+    ]);
+    expect(errors(t)).toEqual([
+      expect.objectContaining({
+        path: 'levers.reply_style',
+        message: expect.stringContaining('can’t make reply style a floor'),
+      }),
+    ]);
+  });
+
+  it('refuses a start notice the pack or the platform would refuse at install', () => {
+    const missingPack = {
+      ...helpline(),
+      levers: { start_notice: 'An AI bot answers. People may read this.' },
+    };
+    expect(errors(missingPack)[0].message).toContain(HEALTH);
+    const noMeaning = {
+      ...helpline(),
+      pack: null,
+      levers: { start_notice: 'Welcome to our service.' },
+    };
+    expect(errors(noMeaning)[0].message).toContain('an AI answers');
+  });
+
+  it('refuses a success measure the template can’t give', () => {
+    const t = {
+      ...helpline(),
+      lists: [],
+      levers: { success_measure: 'booked' },
+    };
+    expect(errors(t)[0].message).toContain('Booked needs');
+    const notSession = {
+      ...helpline(),
+      purpose: PurposeId.ANSWER,
+      levers: { success_measure: 'session_finished' },
+    };
+    expect(errors(notSession)[0].message).toContain('guided-session');
+  });
+
+  it('refuses an 18+ age check on an audience that includes minors', () => {
+    const t = {
+      ...helpline(),
+      levers: {
+        audience_age: 'includes_minors',
+        age_check: { on: true, minimumAge: 18 },
+      },
+    };
+    expect(errors(t).map((i) => i.path)).toEqual(['levers.age_check']);
+  });
+
+  it('validateTemplate reports lever issues under their lever', () => {
+    const t = { ...helpline(), levers: { how_it_sounds: 'grumpy' } };
+    expect(
+      validateTemplate(t).find((i) => i.path === 'levers.how_it_sounds'),
+    ).toEqual(expect.objectContaining({ severity: 'error' }));
+  });
+
+  describe('the install plan', () => {
+    const t = {
+      ...helpline(),
+      levers: {
+        greeting: 'Hello from {name}.',
+        who_can_chat: { whatsapp: 'anyone', chatPage: 'public' },
+        age_check: { on: true, minimumAge: 18, floor: true },
+        what_it_keeps: { remembersPeople: false, keepChatsDays: 30 },
+      },
+    } as UseCaseTemplate;
+
+    it('writes live presets to their registry field, with {name} filled', () => {
+      const { writes } = templateLeverPlan(t, 'Sahara Trust');
+      expect(writes.map((w) => [w.key, w.field, w.asksFirst])).toEqual([
+        ['greeting', 'introduction', false],
+        ['what_it_keeps', 'memory', true],
+        ['who_can_chat', 'accessMode', true],
+      ]);
+      expect(writes[0].value).toBe('Hello from Sahara Trust.');
+    });
+
+    it('keeps planned presets for later', () => {
+      expect(templateLeverPlan(t, 'X').later).toEqual([
+        { key: 'age_check', label: 'Age check', phase: 5 },
+      ]);
+    });
+
+    it('never sends the floor mark to the registry', () => {
+      const withFloor = {
+        ...t,
+        levers: { what_it_keeps: { remembersPeople: true, floor: true } },
+      } as unknown as UseCaseTemplate;
+      expect(templateLeverPlan(withFloor, 'X').writes[0].value).toEqual({
+        remembersPeople: true,
+      });
+    });
+  });
+
+  describe('comparing with what a bot has', () => {
+    it('a preset naming some parts is already set when those parts match', () => {
+      expect(
+        alreadySet(
+          { remembersPeople: false, neverRemember: ['x'], keepChatsDays: 30 },
+          { remembersPeople: false, keepChatsDays: 30 },
+        ),
+      ).toBe(true);
+      expect(alreadySet('warm', 'formal')).toBe(false);
+    });
+
+    it('a bot’s value is untouched when empty or still the lever’s default', () => {
+      expect(untouched('greeting', '')).toBe(true);
+      expect(untouched('suggested_questions', [])).toBe(true);
+      expect(untouched('greeting', 'Our own hello')).toBe(false);
+    });
+  });
+
+  it('a bot saved as a template keeps the levers it changed, never its organisation’s', () => {
+    const levers = templateLeversFromBot({
+      greeting: 'Hello from Sunrise.',
+      suggested_questions: [],
+      who_can_chat: { whatsapp: 'anyone', chatPage: 'public' },
+      exact_answers: [{ q: 'fee', a: '₹200' }],
+      topics_to_avoid: ['Medicine doses'],
+    });
+    expect(levers).toEqual({
+      greeting: 'Hello from Sunrise.',
+      topics_to_avoid: ['Medicine doses'],
+    });
+    for (const key of NOT_FROM_A_BOT) expect(levers).not.toHaveProperty(key);
+  });
+
+  it('fills {name} in every string of a value', () => {
+    expect(withName({ a: '{name} here', b: ['{name}'], c: 3 }, 'Asha')).toEqual(
+      { a: 'Asha here', b: ['Asha'], c: 3 },
+    );
+  });
+});

@@ -126,4 +126,34 @@ describe('templateFromBot (Good Bots phase 4: save a bot as a template)', () => 
     // With no source template, there are no setup questions to copy.
     expect(manifest.setup).toEqual([]);
   });
+
+  it('keeps the lever values it changed, its name made {name}, never its organisation’s', () => {
+    const template = TEMPLATES.find((t) => t.id === 'services')!;
+    const bot = {
+      ...installed(template),
+      levers: {
+        greeting: `Hello, I answer questions about ${NAME}.`,
+        how_it_sounds: 'friendly',
+        suggested_questions: [],
+        who_can_chat: { whatsapp: 'anyone', chatPage: 'public' },
+        exact_answers: [{ question: 'Fee?', answer: '₹200' }],
+        always_read: ['Price list'],
+      },
+    };
+    const { manifest } = templateFromBot('saved', 'Saved', bot);
+    expect(manifest.levers).toEqual({
+      greeting: 'Hello, I answer questions about {name}.',
+      how_it_sounds: 'friendly',
+    });
+    expect(errors(manifest)).toEqual([]);
+  });
+
+  it('carries no levers when the bot changed none', () => {
+    const template = TEMPLATES.find((t) => t.id === 'services')!;
+    const { manifest } = templateFromBot('saved', 'Saved', {
+      ...installed(template),
+      levers: { suggested_questions: [], greeting: '' },
+    });
+    expect(manifest).not.toHaveProperty('levers');
+  });
 });
