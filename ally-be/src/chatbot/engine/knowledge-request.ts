@@ -16,6 +16,7 @@ import type { ChatTurn } from './chatbot-engine.types';
 import { crisisHelplines } from './crisis-helplines';
 import { replyChecksFor } from '../../bot-draft/safety-pack/pack-rules';
 import { abilityFor } from '../agent-tools/list-tools';
+import { withoutSourcesFooter } from '../../whatsapp/util/reply-composer';
 
 /**
  * Messages of conversation sent with a question, most recent last. Older ones are dropped: a long
@@ -48,7 +49,14 @@ export function historyBefore(
   if (last?.role === 'user' && last.content?.trim() === turn.text.trim()) {
     turns.pop();
   }
-  return turns;
+  // 10 Dec findings (#2): a reply sent with WhatsApp's plain-text "Sources:" footer (WhatsApp, Try
+  // it) is stored with it, and the model, reading it back, wrote its own "page 1. Sources: —".
+  // It reads what was said, without the footer.
+  return turns.map((t) =>
+    t.role === 'assistant' && t.content
+      ? { ...t, content: withoutSourcesFooter(t.content) }
+      : t,
+  );
 }
 
 /**

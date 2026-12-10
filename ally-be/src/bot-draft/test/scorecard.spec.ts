@@ -213,6 +213,47 @@ describe('ScorecardService', () => {
     expect((await harness().service.view('bot-1', NOW)).measure).toBeNull();
   });
 
+  it('masks ID numbers, phone numbers and dates of birth in every quote (TE1 findings #5)', async () => {
+    const h = harness();
+    h.query.mockImplementation(async (sql: string) => {
+      if (
+        sql.includes('FROM wa_unanswered_questions q') &&
+        sql.includes('LIMIT')
+      ) {
+        return [
+          {
+            id: 'q-1',
+            question:
+              'my aadhaar is 4521 8890 1234, check my ration card status pls',
+            at: new Date(),
+          },
+        ];
+      }
+      if (sql.includes('FROM chatbot_message_feedback f')) {
+        return [
+          {
+            id: 'f-1',
+            reason: null,
+            note: 'call me 9822012345',
+            at: new Date(),
+            reply: 'I have noted DOB 12/03/1958.',
+            question: 'pension? my DOB 12/03/1958, phone 9822012345',
+          },
+        ];
+      }
+      return [];
+    });
+    const view = await h.service.view('bot-1', NOW);
+    expect(view.unanswered[0].question).toBe(
+      'my aadhaar is [id number], check my ration card status pls',
+    );
+    expect(view.thumbsDown[0]).toMatchObject({
+      question: 'pension? my DOB [date of birth], phone [phone]',
+      reply: 'I have noted DOB [date of birth].',
+      note: 'call me [phone]',
+    });
+  });
+
   it('works out a past day the job has not stored yet, instead of reading it as zero', async () => {
     const h = harness();
     await h.service.view('bot-1', NOW);

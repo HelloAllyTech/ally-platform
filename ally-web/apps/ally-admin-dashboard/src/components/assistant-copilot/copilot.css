@@ -25,6 +25,55 @@
   align-items: center;
   gap: 4px;
 }
+/* TE1 UI audit (W6): Catch me up and Check my bot sit together at the toolbar's right end. */
+.ally-copilot__tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  margin-left: auto;
+}
+.ally-btn.ally-copilot__tool {
+  min-height: 32px;
+  padding: 0 10px;
+  font-size: 13px;
+}
+
+/*
+ * TE1 UI audit (W6): the message box takes the panel's full width; under it one row with Add a
+ * document (and a found link) on the left and Send on the right. The shared composer's own row is
+ * flattened into this grid, so the box's frame moves to the composer as a whole.
+ */
+.ally-copilot .ally-chat__attach {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "field field"
+    "tools send";
+  align-items: center;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--ally-line);
+  background: var(--ally-surface);
+}
+.ally-copilot .ally-chat__attach > .ally-chat__composer {
+  display: contents;
+}
+.ally-copilot .ally-chat__attach .ally-input.ally-chat__field {
+  grid-area: field;
+  width: 100%;
+}
+.ally-copilot .ally-chat__attach .ally-btn.ally-chat__send {
+  grid-area: send;
+  min-height: 36px;
+}
+.ally-copilot .ally-chat__attach > .ally-chat__attach-row {
+  grid-area: tools;
+  min-width: 0;
+  padding: 0;
+  background: transparent;
+}
 .ally-copilot__log {
   display: flex;
   flex: 1;
@@ -247,4 +296,17 @@
   margin-top: 4px;
   color: var(--ally-ink-2);
   text-decoration: underline;
+}
+
+/* TE1 UI: out of credits, in one short line with the way to more. */
+.ally-copilot__credits {
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--ally-line);
+  border-radius: var(--ally-radius-sm);
+  background: var(--ally-surface);
+  color: var(--ally-ink-2);
+  font: 400 14px/1.5 var(--ally-font-ui);
+  white-space: normal;
+  overflow-wrap: anywhere;
 }

@@ -16,12 +16,13 @@ const h = vi.hoisted(() => ({
   setStatus: vi.fn(),
   permissions: { current: [] as string[] },
   access: { current: [{ id: "e1" }] as unknown[] | undefined },
+  checklist: { current: undefined as unknown },
 }));
 
 vi.mock("@api", async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
   // UX3 (U14): the Home card reads the checklist for its problem line.
-  useGetAssistantChecklistQuery: () => ({ data: undefined }),
+  useGetAssistantChecklistQuery: () => ({ data: h.checklist.current }),
   useGetTemplateCatalogueQuery: () => ({ data: undefined, isLoading: false, isError: false }),
   useGetTemplateOriginQuery: () => ({ data: undefined }),
   // TE1: "Here's what I'll do" has its own tests (plan.test.tsx).
@@ -112,6 +113,33 @@ beforeEach(() => {
   h.setStatus.mockReset().mockResolvedValue({});
   h.permissions.current = [];
   h.access.current = [{ id: "e1" }];
+  h.checklist.current = undefined;
+});
+
+/** TE1 UI audit (W4): the problem line never repeats the NEXT card right above it. */
+describe("the problem line", () => {
+  const failing = (next: string) => ({
+    next,
+    items: [{ id: "safety_test", state: "failed", counts: {} }],
+  });
+
+  it("is left out when the NEXT card names the same item", () => {
+    h.checklist.current = failing("safety_test");
+    view();
+    expect(screen.queryByTestId("overview-problem")).toBeNull();
+  });
+
+  it("still shows when the NEXT card is about something else", () => {
+    h.checklist.current = failing("who");
+    view();
+    expect(screen.getByTestId("overview-problem")).toBeTruthy();
+  });
+
+  it("still shows for someone who can't edit (they have no NEXT card)", () => {
+    h.checklist.current = failing("safety_test");
+    view({}, { canEdit: false });
+    expect(screen.getByTestId("overview-problem")).toBeTruthy();
+  });
 });
 
 describe("the live line", () => {

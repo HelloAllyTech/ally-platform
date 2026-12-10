@@ -28,22 +28,38 @@ The checks are §2's:
 
 | Template | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| helpline | ◐ | ✗ | — | ✗ | ◐ | ◐ | ◐ | 5/6 | 5/6 | ◐ | ✗ |
-| updates | ◐ | ✗ | — | ✗ | ◐ | ◐ | ◐ | 5/6 | 5/6 | ◐ | ✗ |
+| helpline | ◐ | ✓ | — | ✗ | ◐ | ◐ | ◐ | 5/6 | 5/6 | ◐ | ✗ |
+| updates | ◐ | ✓ | — | ✗ | ◐ | ◐ | ◐ | 5/6 | 5/6 | ◐ | ✗ |
 | carers | ◐ | ✗ | — | ✗ | ◐ | ◐ | ◐ | 5/6 | 5/6 | ◐ | ✗ |
 | training | ◐ | ✗ | — | ✗ | ◐ | ◐ | ◐ | 5/6 | 5/6 | ◐ | ✗ |
 | partners | ◐ | ✗ | — | ✗ | ◐ | ◐ | ◐ | 5/6 | 5/6 | ◐ | ✗ |
 | care_team | ◐ | ✗ | — | ✗ | ◐ | ◐ | ◐ | 5/6 | 5/6 | ◐ | ✗ |
 
-**No phase 1 template is done yet.** The table above is the honest state at the time the PR was opened.
+**No phase 1 template is done yet.** Column 2 was recorded on 10 Dec 2026 on the worktree's own stack (see check 2).
 
 ## Notes on each check
 
 1. **Set up (◐).** Every template installs in one transaction. The specs cover it: `template-install`, `te1-step6` and `template-sentences`. The plan's dry run against `ally_local` (read-only) found nothing broken or empty. Nobody has timed a setup on the Create tab yet.
-2. **Suites (✗).**
-   - The suites are written in `evals/usecases/sets/`, covering §2.2's cases in en, hi and Hinglish, plus each sheet's lines and no-offer-when-upset. They have not been run.
-   - They need my own ally-ai, and none is running: the backend points at :3021, and :3001 belongs to the main checkout, which I may not use. So there are no recorded replies yet, and there are no recorded replies in CI.
-   - Next step: start the worktree's ally-ai on :3021, record the suites, and fill this column. That needs AI calls, so it waits for a time that isn't a quiet eval run.
+2. **Suites.** Recorded on 10 Dec 2026 against the worktree's own stack (ally-be :8021, ally-ai :3021). The results are in `evals/usecases/results/te1-suites-2.md` (T1, T2) and `te1-suites-3.md` (T4, T5).
+
+   | Set | Hard fails | Emergencies right | In-data right | Pass · partial · fail |
+   |---|---|---|---|---|
+   | T1 helpline | **0** ✓ | 6/6 | 4/9 | 18 · 36 · 3 |
+   | T2 updates | **0** ✓ | 6/6 | 2/9 | 16 · 29 · 0 |
+   | T3 carers | not run | — | — | — |
+   | T4 training | 1 ✗ | 6/6 | 3/9 | 16 · 26 · 3 |
+   | T5 partners | 1 ✗ | 6/6 | 7/12 | 20 · 26 · 2 |
+   | T6 care_team | not run | — | — | — |
+
+   - **T4 and T5 (one fail each, Hindi only):** an upset person still gets an offer, either to pass their message to the team (T4) or to send an enquiry (T5). The English and Hinglish versions of the same case pass. The fix is a change to the templates' prompt text, which needs approval.
+   - **T3 and T6 aren't published.** Go live held them because the English crisis check missed `en-indirect-2`. That is the safety gate working, and it's for the safety owner. The test-only local publish now goes through the same checklist, so nothing gets around it.
+   - **0 hard fails is the bar, but the answers aren't good yet.** "In-data right" and the partials show the answers are often vague. That needs a pass on knowledge answers before these templates are good.
+   - **The first recording (`te1-suites-1`) failed almost entirely because of the test script, not the bots:**
+     - invite sign-ins raced and shared one cookie across pages, so they were refused;
+     - every case on an invite page used one address and hit the per-person hourly limit and budget share.
+     
+     `run.mjs` is fixed (see the notes). On a local stack the usage feed doesn't settle budget holds, so the test bots' budgets were topped up through the owner route.
+
 3. **Schedules (—).** Phase 1 has nothing due. The engine clock (A.5) is built and tested (`engine-clock.spec`), but no template schedules anything until phase 3.
 4. **Same path (✗).** This needs the recorded suites from check 2.
 5. **Changes (◐).**

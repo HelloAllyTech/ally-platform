@@ -5,7 +5,6 @@ import { useDispatch, useSelector } from "react-redux";
 import {
   invalidateKnowledgeBook,
   useGetAssistantConfigQuery,
-  useGetAssistantRulesQuery,
   useGetAssistantInterviewQuery,
   useGetAssistantWaitingChangesQuery,
   useGetBookSourcesQuery,
@@ -29,13 +28,15 @@ import type { AssistantChangeHistoryRow, AssistantCopilotRequest, InterviewState
 
 import { ChangeCentre } from "./ChangeCentre";
 import { WS } from "./copy";
-import { formGroups, groupInfoOf, toLeverGroup } from "./formGroups";
+import { groupInfoOf, toLeverGroup } from "./formGroups";
 import { Essential, WorkingIndicator } from "./FormStrip";
 import { ProgressStrip, STRIP_STEPS, type StripStepId } from "./ProgressStrip";
 import { RegistryForm } from "./RegistryForm";
-import { SECTION_SCREENS, WORKSPACE_SECTIONS, screenIdOf, workspaceSection } from "./sections";
+import { SECTION_SCREENS, screenIdOf, workspaceSection } from "./sections";
 import { SetupNavigator, firstNeedingYou, useWorkspaceLayout } from "./SetupNavigator";
+import { useWorkspaceShell } from "./shell";
 import { useChangeFeed } from "./useChangeFeed";
+import { useHiddenSections } from "./useHiddenSections";
 import { WorkspacePanes } from "./WorkspacePanes";
 
 import type { WorkspaceScreenId } from "./sections";
@@ -99,6 +100,29 @@ const writeNavCollapsed = (key: string, collapsed: boolean) => {
  */
 export const essentialsFrom = (state: InterviewState | null | undefined): Essential[] =>
   (state?.essentials ?? []).map(e => ({ id: e.id, label: e.label, done: e.done }));
+
+/**
+ * B7: whether "Resume interview" shows: the interview has started, has a next question (or is
+ * finished but not closed), and this person may edit. Shared with the Create screen's header.
+ */
+export const canResumeInterview = (
+  interview: InterviewState | null | undefined,
+  canEdit: boolean,
+): boolean =>
+  Boolean(
+    canEdit &&
+    interview?.started &&
+    (interview.next || interview.finished) &&
+    interview.stage !== "done",
+  );
+
+/** The copilot's message that carries the interview on, at the next unanswered question. */
+export const resumeInterviewRequest = (): AssistantCopilotRequest => ({
+  id: `resume-${Date.now()}`,
+  message: INTERVIEW_COPY.carryOn,
+  context: { screen: "workspace" },
+  interview: { resume: true },
+});
 
 /** The workspace never gets shorter than this, however small the window (it scrolls instead). */
 export const WORKSPACE_MIN_HEIGHT = 480;
@@ -333,7 +357,10 @@ export const AssistantWorkspace: React.FC<{
   useEffect(() => {
     setPane(mode === "hand" ? "form" : "copilot", true);
   }, [mode, setPane]);
-  const [section, setSection] = useState<WorkspaceScreenId>("about");
+  // TE1 UI: on a good bot's page the page's menu chooses the section and the header the panel.
+  const shell = useWorkspaceShell();
+  const [ownSection, setSection] = useState<WorkspaceScreenId>("about");
+  const section: WorkspaceScreenId = shell ? shell.screen : ownSection;
   const [collapsed, setCollapsed] = useState(() => readNavCollapsed(foldKey));
   const [menuOpen, setMenuOpen] = useState(false);
   const [phoneTab, setPhoneTab] = useState<PhoneTab>(startOnForm ? "setup" : "copilot");
@@ -360,8 +387,6 @@ export const AssistantWorkspace: React.FC<{
   }, [dispatch, chatbotId]);
 
   const config = useGetAssistantConfigQuery(chatbotId);
-  // TE1: the owner's rules sit in Conversations (absent, 404, while Ally's switch is off).
-  const rulesShown = Boolean(useGetAssistantRulesQuery(chatbotId).data);
   const waiting = useGetAssistantWaitingChangesQuery(chatbotId, { skip: !live || !changeCentre });
   const feed = useChangeFeed(chatbotId);
   const [undo] = useUndoAssistantChangeMutation();
@@ -385,7 +410,8 @@ export const AssistantWorkspace: React.FC<{
     setMode("copilot");
     setPane("copilot", true);
     setPhoneTab("copilot");
-  }, []);
+    shell?.setPanel("copilot");
+  }, [shell, setPane]);
 
   /**
    * Open a section by hand; with a field, put focus on it; "goLive" or a group scrolls to it. An
@@ -394,6 +420,11 @@ export const AssistantWorkspace: React.FC<{
    */
   const openSection = useCallback(
     (id: string, target?: string | null) => {
+      if (shell) {
+        // The page records the section in the address; the effect below scrolls once it is drawn.
+        shell.openScreen(screenIdOf(id) ?? "about", target ?? null);
+        return;
+      }
       setSection(screenIdOf(id) ?? "about");
       setMode("hand");
       setPane("form", true);
@@ -409,8 +440,53 @@ export const AssistantWorkspace: React.FC<{
         setFocus({ field: target, n: Date.now() });
       }
     },
-    [setPane],
+    [setPane, shell],
   );
+
+  // In the page shell, the workspace carries the panel while it is drawn.
+  const attach = shell?.attach;
+  useEffect(() => attach?.(), [attach]);
+
+  // In the page shell, a text box grows with its words, so instructions are never cut off. CSS
+  // does it where the browser can (`field-sizing`); elsewhere this sizes each box as it is typed
+  // in and when the section is drawn.
+  const shellMain = useRef<HTMLDivElement>(null);
+  const shellScreen = shell?.screen ?? null;
+  useEffect(() => {
+    const main = shellMain.current;
+    if (!main || (typeof CSS !== "undefined" && CSS.supports?.("field-sizing", "content"))) {
+      return undefined;
+    }
+    const grow = (box: HTMLTextAreaElement) => {
+      box.style.height = "auto";
+      box.style.height = `${box.scrollHeight + 2}px`;
+    };
+    const onInput = (event: Event) => {
+      if (event.target instanceof HTMLTextAreaElement) grow(event.target);
+    };
+    const frame = requestAnimationFrame(() => main.querySelectorAll("textarea").forEach(grow));
+    main.addEventListener("input", onInput);
+    return () => {
+      cancelAnimationFrame(frame);
+      main.removeEventListener("input", onInput);
+    };
+  }, [shellScreen]);
+
+  // In the page shell: a target that came with the section (the menu's Go live, a field the
+  // copilot named) is scrolled to, or focused, once the section is drawn.
+  const shellTarget = shell?.target ?? null;
+  useEffect(() => {
+    if (!shellTarget) return undefined;
+    const anchor = shellTarget === "goLive" ? shellTarget : toLeverGroup(shellTarget);
+    if (!anchor) {
+      setFocus({ field: shellTarget, n: Date.now() });
+      return undefined;
+    }
+    const frame = requestAnimationFrame(() =>
+      document.getElementById(`ws-section-${anchor}`)?.scrollIntoView?.({ block: "start" }),
+    );
+    return () => cancelAnimationFrame(frame);
+  }, [shellTarget, shellScreen]);
 
   /** A step on the progress strip: its section in the form, or the test pane. */
   const jumpTo = (id: StripStepId) => {
@@ -463,20 +539,10 @@ export const AssistantWorkspace: React.FC<{
   const settingRows = feed.fresh.filter(r => r.area === "setting" && r.field);
 
   // B7: the interview continues in the copilot pane, at the next unanswered or skipped question.
-  const canResume = Boolean(
-    canEdit &&
-    interview?.started &&
-    (interview.next || interview.finished) &&
-    interview.stage !== "done",
-  );
+  const canResume = canResumeInterview(interview, canEdit);
   const resumeInterview = () => {
     showCopilot();
-    setCopilotRequest({
-      id: `resume-${Date.now()}`,
-      message: INTERVIEW_COPY.carryOn,
-      context: { screen: "workspace" },
-      interview: { resume: true },
-    });
+    setCopilotRequest(resumeInterviewRequest());
   };
   const waitingCount = waiting.data?.length ?? 0;
   const previewNote = settingRows[0] && settingRows[0].id !== noteDismissed ? settingRows[0] : null;
@@ -488,6 +554,7 @@ export const AssistantWorkspace: React.FC<{
       request={copilotRequest}
       onTryIt={question => {
         if (askTest(question) && layout === "phone") setPhoneTab("test");
+        shell?.setPanel("try");
       }}
       // "Before you go live": the go-live items sit in Safety and privacy, or the first section
       // needing you.
@@ -496,7 +563,8 @@ export const AssistantWorkspace: React.FC<{
       }
       onConfigChanged={refresh}
       // Good Bots phase 2: at zero credits the copilot says what still works; the form opens.
-      onCreditsOut={() => openSection(section)}
+      // In the page shell the section is always open beside it.
+      onCreditsOut={shell ? undefined : () => openSection(section)}
     />
   );
 
@@ -508,26 +576,7 @@ export const AssistantWorkspace: React.FC<{
   const title = group?.label ?? WS.nav.sections[section];
   const lead = group?.question ?? WS.nav.leads[section];
   // A section with nothing to show in this good bot is left out of the navigator.
-  const snapshot = config.data;
-  const hiddenSections = snapshot
-    ? WORKSPACE_SECTIONS.filter(
-        s =>
-          !formGroups(
-            snapshot,
-            s,
-            // The section's own content beside its fields: the knowledge slot, the Author's cost
-            // lock, Before you go live. A section showing only named fields has none.
-            s.fields
-              ? {}
-              : {
-                  knowledge: true,
-                  running: snapshot.isAuthor && canEdit,
-                  safety_privacy: Boolean(goLive) && !snapshot.live,
-                  conversations: rulesShown,
-                },
-          ).length,
-      ).map(s => s.id)
-    : [];
+  const hiddenSections = useHiddenSections(chatbotId, { canEdit, goLiveShown: Boolean(goLive) });
   const handView = (
     <div className="ally-ws__hand" data-testid="edit-by-hand" data-section={section}>
       {/* A section's own screen carries its own heading, Add button and lead line. */}
@@ -715,6 +764,157 @@ export const AssistantWorkspace: React.FC<{
     </div>
   );
 
+  const toast = newest && newest.id !== toasted && (
+    <ChangeToast
+      row={newest}
+      canUndo={canEdit && newest.action === "undo"}
+      onUndo={() =>
+        void undo({ chatbotId, eventId: newest.id })
+          .unwrap()
+          .then(refresh)
+          .catch(() => undefined)
+      }
+      onDone={() => setToasted(newest.id)}
+    />
+  );
+
+  // History and Waiting to go live, over the section (the Create screen's header opens them).
+  const changeDrawer = (
+    open: "history" | "waiting" | null,
+    setOpen: (next: "history" | "waiting" | null) => void,
+  ) =>
+    open && (
+      <aside
+        className="ally-ws__drawer"
+        aria-label={open === "waiting" ? WS.waiting.title : WS.history.title}
+        data-testid="workspace-drawer"
+      >
+        <div className="ally-ws__drawer-head">
+          <h2 className="ally-heading ally-ws__drawer-title">
+            {open === "waiting" ? WS.waiting.title : WS.history.title}
+          </h2>
+          <V2Button variant="ghost" onClick={() => setOpen(null)}>
+            {WS.head.close}
+          </V2Button>
+        </div>
+        <ChangeCentre
+          chatbotId={chatbotId}
+          canEdit={canEdit}
+          live={live}
+          initial={open}
+          tab={open}
+          onTab={setOpen}
+          onChanged={refresh}
+        />
+      </aside>
+    );
+
+  const emergency = interview?.emergency && (
+    <p className="ally-ws__banner" role="status" data-testid="interview-emergency">
+      {interview.unlockReason === "credits"
+        ? INTERVIEW_COPY.creditsOut
+        : INTERVIEW_COPY.aiDownBanner}{" "}
+      {interview.unlockReason !== "credits" && canResume && (
+        <button type="button" className="ally-link" onClick={resumeInterview}>
+          {INTERVIEW_COPY.tryAgain}
+        </button>
+      )}
+    </p>
+  );
+
+  if (shell) {
+    // TE1 UI: one section, full height, and one side panel (Try it or the Copilot) that the
+    // header opens. Both stay mounted while closed, so neither conversation is lost.
+    const panel = shell.panel;
+    const place = shell.phone ? "sheet" : shell.docked ? "docked" : "over";
+    const panelTitle = panel === "try" ? WS.shell.tryIt : WS.panes.copilot;
+    return (
+      <div
+        ref={root}
+        className={`ally-v2 ally-gb ally-ws ally-ws--builder ally-ws--shell${
+          shell.phone ? " ally-ws--shell-phone" : ""
+        }`}
+        data-testid="assistant-workspace"
+        data-layout="shell"
+        data-panel={panel ?? "none"}
+        aria-label={WS.region}
+        role="region"
+        style={height && !shell.phone ? { height } : undefined}
+      >
+        <div className="ally-ws__body ally-ws__body--shell">
+          <div ref={shellMain} className="ally-ws__shell-main" data-testid="workspace-section">
+            {/* What is being read and the way back to the interview sit over the section. */}
+            <div className="ally-ws__shell-status">
+              {book.enabled ? (
+                <BookWorking
+                  chatbotId={chatbotId}
+                  onOpenSources={() => openSection("knowledge", "knowledge")}
+                />
+              ) : (
+                <WorkingIndicator chatbotId={chatbotId} />
+              )}
+              {canResume && !shell.resumeInHeader && (
+                <V2Button
+                  variant="secondary"
+                  onClick={resumeInterview}
+                  data-testid="resume-interview"
+                >
+                  {INTERVIEW_COPY.resume}
+                </V2Button>
+              )}
+            </div>
+            {emergency}
+            {handView}
+          </div>
+          {panel && place === "over" && (
+            <div
+              className="ally-ws__side-scrim"
+              aria-hidden="true"
+              onClick={() => shell.setPanel(null)}
+            />
+          )}
+          <aside
+            className={`ally-ws__side ally-ws__side--${place}`}
+            hidden={!panel}
+            aria-label={panelTitle}
+            data-testid="workspace-side"
+            onKeyDown={event => {
+              if (event.key === "Escape" && place !== "docked") shell.setPanel(null);
+            }}
+          >
+            <div className="ally-ws__side-head">
+              <h2 className="ally-ws__side-title">{panelTitle}</h2>
+              {panel === "copilot" && shell.openHistory && (
+                <V2Button variant="ghost" onClick={shell.openHistory} data-testid="side-history">
+                  {WS.head.history}
+                </V2Button>
+              )}
+              <Button
+                variant="bare"
+                type="button"
+                className="ally-ws__side-close"
+                aria-label={WS.head.close}
+                title={WS.head.close}
+                onClick={() => shell.setPanel(null)}
+                data-testid="side-close"
+              >
+                <span aria-hidden="true">×</span>
+              </Button>
+            </div>
+            <div className="ally-ws__side-body ally-ws__col--copilot" hidden={panel !== "copilot"}>
+              {copilot}
+            </div>
+            <div className="ally-ws__side-body" hidden={panel !== "try"}>
+              {testColumn}
+            </div>
+          </aside>
+          {changeCentre && shell.changes && changeDrawer(shell.changes.open, shell.changes.set)}
+        </div>
+        {toast}
+      </div>
+    );
+  }
+
   return (
     <div
       ref={root}
@@ -805,61 +1005,14 @@ export const AssistantWorkspace: React.FC<{
 
       <ProgressStrip chatbotId={chatbotId} live={live} checklist={checklist.data} onJump={jumpTo} />
 
-      {interview?.emergency && (
-        <p className="ally-ws__banner" role="status" data-testid="interview-emergency">
-          {interview.unlockReason === "credits"
-            ? INTERVIEW_COPY.creditsOut
-            : INTERVIEW_COPY.aiDownBanner}{" "}
-          {interview.unlockReason !== "credits" && canResume && (
-            <button type="button" className="ally-link" onClick={resumeInterview}>
-              {INTERVIEW_COPY.tryAgain}
-            </button>
-          )}
-        </p>
-      )}
+      {emergency}
 
       <div className="ally-ws__body">
         {body}
-        {changeCentre && drawer && (
-          <aside
-            className="ally-ws__drawer"
-            aria-label={drawer === "waiting" ? WS.waiting.title : WS.history.title}
-            data-testid="workspace-drawer"
-          >
-            <div className="ally-ws__drawer-head">
-              <h2 className="ally-heading ally-ws__drawer-title">
-                {drawer === "waiting" ? WS.waiting.title : WS.history.title}
-              </h2>
-              <V2Button variant="ghost" onClick={() => setDrawer(null)}>
-                {WS.head.close}
-              </V2Button>
-            </div>
-            <ChangeCentre
-              chatbotId={chatbotId}
-              canEdit={canEdit}
-              live={live}
-              initial={drawer}
-              tab={drawer}
-              onTab={setDrawer}
-              onChanged={refresh}
-            />
-          </aside>
-        )}
+        {changeCentre && changeDrawer(drawer, setDrawer)}
       </div>
 
-      {newest && newest.id !== toasted && (
-        <ChangeToast
-          row={newest}
-          canUndo={canEdit && newest.action === "undo"}
-          onUndo={() =>
-            void undo({ chatbotId, eventId: newest.id })
-              .unwrap()
-              .then(refresh)
-              .catch(() => undefined)
-          }
-          onDone={() => setToasted(newest.id)}
-        />
-      )}
+      {toast}
     </div>
   );
 };

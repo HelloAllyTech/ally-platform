@@ -1,0 +1,211 @@
+import React, { useEffect } from "react";
+
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import "@constants";
+
+import { useWorkspaceShell } from "@components/assistant-workspace";
+import { ChatbotMemberRole as R, ChatbotStatus, type Chatbot } from "@types";
+
+/**
+ * TE1 UI: with the copilot on, an editor's good bot page is one shell: one header (Try it,
+ * Copilot, ···), one menu on the left (Setup's sections, Go live, then More), one section and one
+ * side panel. Nothing that was reachable from the tabs becomes unreachable.
+ */
+const mockBot: Partial<Chatbot> = {
+  id: "b1",
+  name: "Sunrise",
+  status: ChatbotStatus.DRAFT,
+  myRole: R.OWNER,
+  connectors: [],
+  persona: {},
+  stats: {
+    messages: 0,
+    people: 0,
+    answered: 0,
+    declined: 0,
+    openUnanswered: 0,
+    lastMessageAt: null,
+  },
+};
+const copilot = vi.hoisted(() => ({ enabled: true }));
+
+vi.mock("@api", async importOriginal => ({
+  ...(await importOriginal<typeof import("@api")>()),
+  useGetChatbotQuery: () => ({ data: mockBot, isLoading: false, isError: false, refetch: vi.fn() }),
+  useGetAssistantChecklistQuery: () => ({ data: undefined }),
+  useGetChatbotWorkingCopyQuery: () => ({ data: undefined }),
+  useGetPendingChangesQuery: () => ({ data: undefined }),
+  useApplyWorkingCopyMutation: () => [vi.fn(), { isLoading: false }],
+  useGetAssistantAnswersQuery: () => ({ data: undefined }),
+  useGetAssistantHomeQuery: () => ({
+    data: { canEdit: true, fields: {}, safety: {} },
+    isLoading: false,
+    isError: false,
+    refetch: vi.fn(),
+  }),
+  useGetBotPageQuery: () => ({ data: { saved: true } }),
+  useGetInboxCountsQuery: () => ({ data: { unread: 2, people: { live: 0 } } }),
+  useGetChatbotsQuery: () => ({ data: { chatbots: [mockBot] } }),
+  useGetAssistantCopilotThreadQuery: () => ({
+    data: copilot.enabled ? { enabled: true } : undefined,
+  }),
+  useGetAssistantConfigQuery: () => ({ data: undefined }),
+  useGetAssistantRulesQuery: () => ({ data: undefined }),
+  useGetGoLiveChecklistQuery: () => ({
+    data: { ok: false, items: [{ item: "safety_terms", done: false, message: "Accept" }] },
+  }),
+}));
+
+vi.mock("../sections/Overview", () => ({ OverviewSection: () => <div>overview</div> }));
+// Edit: a stand-in for the workspace that shows what the page's shell hands it.
+vi.mock("../sections/Build", () => ({
+  BuildSection: () => {
+    const shell = useWorkspaceShell();
+    const attach = shell?.attach;
+    useEffect(() => attach?.(), [attach]);
+    return (
+      <div data-testid="workspace-stand-in">
+        {shell ? `screen=${shell.screen} target=${shell.target} panel=${shell.panel}` : "no shell"}
+      </div>
+    );
+  },
+}));
+vi.mock("../sections/Conversations", () => ({ ConversationsSection: () => <div>inbox</div> }));
+vi.mock("../sections/Channels", () => ({ ChannelsSection: () => <div>share</div> }));
+vi.mock("../sections/Knowledge", () => ({ KnowledgeSection: () => <div>knows</div> }));
+vi.mock("../sections/Settings", () => ({ SettingsSection: () => <div>settings</div> }));
+vi.mock("../sections/History", () => ({ HistorySection: () => <div>history</div> }));
+vi.mock("../sections/TestIt", () => ({ TestItSection: () => <div>checkup</div> }));
+vi.mock("../ui/useRestoreAssistant", () => ({
+  useRestoreAssistant: () => ({ restore: vi.fn(), restoring: false }),
+}));
+vi.mock("../ChangePanel", () => ({ ChangePanel: () => <div>change-panel</div> }));
+vi.mock("../TryIt", () => ({ TryIt: () => <div>try-panel</div> }));
+vi.mock("@components/assistant-workspace/HomeCopilotPanel", () => ({
+  HomeCopilotPanel: () => <div>home-copilot</div>,
+}));
+
+const { AssistantHome } = await import("../AssistantHome");
+
+const Where = () => <p data-testid="where">{useLocation().search}</p>;
+const show = (query = "") =>
+  render(
+    <MemoryRouter initialEntries={[`/assistants/b1${query}`]}>
+      <Routes>
+        <Route
+          path="/assistants/:botId"
+          element={
+            <>
+              <AssistantHome />
+              <Where />
+            </>
+          }
+        />
+      </Routes>
+    </MemoryRouter>,
+  );
+
+const width = { px: 1440 };
+beforeEach(() => {
+  copilot.enabled = true;
+  width.px = 1440;
+  vi.stubGlobal(
+    "matchMedia",
+    vi.fn((query: string) => {
+      const min = /min-width:\s*(\d+)/.exec(query);
+      const max = /max-width:\s*(\d+)/.exec(query);
+      return {
+        matches: min ? width.px >= Number(min[1]) : max ? width.px <= Number(max[1]) : false,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+      };
+    }),
+  );
+});
+afterEach(() => vi.unstubAllGlobals());
+
+describe("AssistantHome as one shell (TE1 UI)", () => {
+  it("has one menu instead of the tabs: Setup's sections, Go live, then More", () => {
+    show("?section=build");
+    // The tab row is gone: hidden, with no tabs in it.
+    expect(screen.getByTestId("home-nav")).toHaveAttribute("hidden");
+    expect(within(screen.getByTestId("home-nav")).queryAllByRole("button")).toHaveLength(0);
+    const menu = screen.getByTestId("home-menu");
+    expect(within(menu).getByTestId("setup-navigator")).toBeInTheDocument();
+    expect(within(menu).getByTestId("nav-goLive")).toBeInTheDocument();
+    // Every other section stays reachable, under More, with its count.
+    for (const id of ["overview", "checkup", "conversations", "channels", "knowledge"]) {
+      expect(within(menu).getByTestId(`menu-${id}`)).toBeInTheDocument();
+    }
+    expect(within(menu).getByTestId("menu-history")).toBeInTheDocument();
+    expect(within(menu).getByTestId("menu-settings")).toBeInTheDocument();
+    expect(within(menu).getByTestId("unread-count")).toHaveTextContent("2");
+    expect(within(menu).queryByTestId("menu-build")).toBeNull();
+  });
+
+  it("opens a setup section in the address and hands it to the workspace", () => {
+    show("?section=build");
+    expect(screen.getByTestId("workspace-stand-in")).toHaveTextContent("screen=about");
+    fireEvent.click(screen.getByTestId("nav-answers"));
+    expect(screen.getByTestId("where")).toHaveTextContent("section=build&screen=answers");
+    expect(screen.getByTestId("workspace-stand-in")).toHaveTextContent("screen=answers");
+  });
+
+  it("Go live opens Before you go live in the first section that needs you", () => {
+    show("?section=overview");
+    fireEvent.click(screen.getByTestId("nav-goLive"));
+    expect(screen.getByTestId("where")).toHaveTextContent("screen=safety_privacy");
+    expect(screen.getByTestId("workspace-stand-in")).toHaveTextContent("target=goLive");
+  });
+
+  it("More's pages open the page's own sections", () => {
+    show("?section=build");
+    fireEvent.click(screen.getByTestId("menu-conversations"));
+    expect(screen.getByText("inbox")).toBeInTheDocument();
+    expect(screen.getByTestId("menu-conversations")).toHaveAttribute("aria-current", "page");
+  });
+
+  it("on Edit the header's Try it and Copilot open the workspace's one panel", () => {
+    show("?section=build");
+    fireEvent.click(screen.getByTestId("header-copilot"));
+    expect(screen.getByTestId("workspace-stand-in")).toHaveTextContent("panel=copilot");
+    expect(screen.queryByText("home-copilot")).toBeNull();
+    fireEvent.click(screen.getByTestId("header-try"));
+    expect(screen.getByTestId("workspace-stand-in")).toHaveTextContent("panel=try");
+    expect(screen.queryByText("try-panel")).toBeNull();
+    // A second press closes it.
+    fireEvent.click(screen.getByTestId("header-try"));
+    expect(screen.getByTestId("workspace-stand-in")).toHaveTextContent("panel=null");
+  });
+
+  it("elsewhere the header's Copilot opens the page's copilot panel", () => {
+    show("?section=overview");
+    fireEvent.click(screen.getByTestId("header-copilot"));
+    expect(screen.getByText("home-copilot")).toBeInTheDocument();
+  });
+
+  it("History is in the ··· menu", () => {
+    show("?section=build");
+    fireEvent.click(screen.getByRole("button", { name: "More for Sunrise" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "History" }));
+    expect(screen.getByText("history")).toBeInTheDocument();
+  });
+
+  it("on a phone the menu is one Section picker", () => {
+    width.px = 390;
+    show("?section=build&screen=answers");
+    expect(screen.queryByTestId("setup-navigator")).toBeNull();
+    expect(screen.getByTestId("home-menu-picker")).toBeInTheDocument();
+  });
+
+  it("with the copilot switch off, the tabs stay and there is no menu", () => {
+    copilot.enabled = false;
+    show("?section=build");
+    expect(screen.getByTestId("home-nav")).not.toHaveAttribute("hidden");
+    expect(screen.queryByTestId("home-menu")).toBeNull();
+    expect(screen.getByTestId("workspace-stand-in")).toHaveTextContent("no shell");
+  });
+});

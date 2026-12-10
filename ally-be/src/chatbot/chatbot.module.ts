@@ -83,7 +83,10 @@ import { Collection } from './entity/collection.entity';
 import { CollectionConstraint } from './entity/collection-constraint.entity';
 import { CollectionView } from './entity/collection-view.entity';
 import { PeopleService } from './tables/people.service';
-import { AssistantSentence, SentenceFiring } from './sentences/sentence.entity';
+import {
+  AssistantSentence,
+  SentenceFiring,
+} from './entity/assistant-sentence.entity';
 import { SentencesService } from './sentences/sentences.service';
 import { EngineClockService } from './sentences/engine-clock';
 import { RulesController } from './sentences/rules.controller';

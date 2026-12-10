@@ -107,6 +107,31 @@ describe('AssistantCopilotInterviewService', () => {
     expect(state.todo.map((t) => t.id)).toEqual(['knowledge', 'tone']);
   });
 
+  it('counts answers given word for word as something it knows, with no source', async () => {
+    const none = harness({}, 0);
+    await none.service.start('bot', 7, 'scratch');
+    const before = await none.service.state('bot', 7);
+    expect(before.essentials.find((e) => e.id === 'knowledge')?.done).toBe(
+      false,
+    );
+    const some = harness(
+      {
+        exactAnswers: [
+          {
+            id: 'ea_1',
+            on: true,
+            question: 'What are your timings?',
+            answers: { en: '4 to 6 pm' },
+          },
+        ],
+      },
+      0,
+    );
+    await some.service.start('bot', 7, 'scratch');
+    const after = await some.service.state('bot', 7);
+    expect(after.essentials.find((e) => e.id === 'knowledge')?.done).toBe(true);
+  });
+
   it('refuses a question about an answered essential, and counts one it allows', async () => {
     const { service, session } = harness({ purposeNote: 'Helps volunteers' });
     await service.start('bot', 7, 'scratch');

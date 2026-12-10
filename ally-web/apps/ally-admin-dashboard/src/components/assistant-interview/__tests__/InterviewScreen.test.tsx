@@ -179,12 +179,137 @@ beforeEach(() => {
 describe("InterviewScreen", () => {
   it("shows where it stands, the lock, and one question with focus on its prompt", async () => {
     renderScreen(state());
-    expect(screen.getByTestId("interview-stage")).toHaveTextContent(
-      "Essentials 1 of 5 · then: Going deeper",
-    );
-    expect(screen.getByTestId("interview-locked")).toHaveTextContent(IV.locked(5));
-    expect(screen.getByText(IV.filledEmpty)).toBeInTheDocument();
+    expect(screen.getByTestId("interview-stage")).toHaveTextContent("Step 1 of 5 · What it is for");
+    expect(screen.getByTestId("interview-locked")).toHaveTextContent(IV.afterEssentials);
+    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "0");
+    // The steps, in the order asked, the current one marked.
+    const steps = screen.getByTestId("interview-strip");
+    expect(steps.querySelectorAll("li")).toHaveLength(5);
+    expect(steps.querySelector('[aria-current="step"]')).toHaveTextContent("purpose");
     await waitFor(() => expect(document.activeElement?.textContent).toBe(question.prompt));
+  });
+
+  it("one box and one row: Next is off until something is typed, then sends the answer", async () => {
+    renderScreen(state());
+    const next = await screen.findByTestId("interview-next");
+    expect(next).toBeDisabled();
+    // The old second and third places to answer are gone until asked for.
+    expect(screen.queryByPlaceholderText(IV.composerLabel)).toBeNull();
+    const box = screen.getByRole("textbox", { name: question.prompt });
+    fireEvent.change(box, { target: { value: "Help carers find respite" } });
+    expect(next).toBeEnabled();
+    const row = next.closest('[role="group"]') as HTMLElement;
+    expect(row).toHaveTextContent(IV.suggest);
+    expect(row).toHaveTextContent(IV.dontKnow);
+    fireEvent.click(next);
+    expect(h.sent).toContainEqual({
+      text: "Help carers find respite",
+      opts: expect.objectContaining({ questionId: "q1" }),
+    });
+  });
+
+  it("Enter sends; Shift+Enter does not", async () => {
+    renderScreen(state());
+    const box = await screen.findByRole("textbox", { name: question.prompt });
+    fireEvent.change(box, { target: { value: "Carers" } });
+    fireEvent.keyDown(box, { key: "Enter", shiftKey: true });
+    expect(h.sent).toHaveLength(0);
+    fireEvent.keyDown(box, { key: "Enter" });
+    expect(h.sent).toContainEqual({
+      text: "Carers",
+      opts: expect.objectContaining({ questionId: "q1" }),
+    });
+  });
+
+  it("Suggest a few asks the copilot, settling the open card", async () => {
+    renderScreen(state());
+    fireEvent.click(await screen.findByRole("button", { name: IV.suggest }));
+    expect(h.sent).toContainEqual({
+      text: IV.suggest,
+      opts: expect.objectContaining({ questionId: "q1" }),
+    });
+  });
+
+  it("suggestions are chips that fill the box; Next sends the pick as that option", async () => {
+    h.thread = {
+      messages: [
+        row({
+          questions: [
+            {
+              ...question,
+              id: "q2",
+              kind: "singleSelect",
+              allowCustom: true,
+              options: [
+                { id: "a", label: "Respite for carers" },
+                { id: "b", label: "Benefits advice", recommended: true },
+              ],
+            },
+          ],
+        }),
+      ],
+    };
+    renderScreen(state());
+    fireEvent.click(await screen.findByRole("button", { name: /Benefits advice/ }));
+    const box = screen.getByRole("textbox", { name: question.prompt });
+    expect(box).toHaveValue("Benefits advice");
+    fireEvent.click(screen.getByTestId("interview-next"));
+    expect(h.sent).toContainEqual({
+      text: "Benefits advice",
+      opts: expect.objectContaining({ questionId: "q2", answer: { selectedOptionIds: ["b"] } }),
+    });
+  });
+
+  it("an edited suggestion is sent as the author's own words", async () => {
+    h.thread = {
+      messages: [
+        row({
+          questions: [
+            {
+              ...question,
+              id: "q3",
+              kind: "singleSelect",
+              allowCustom: true,
+              options: [{ id: "a", label: "Respite for carers" }],
+            },
+          ],
+        }),
+      ],
+    };
+    renderScreen(state());
+    fireEvent.click(await screen.findByRole("button", { name: /Respite for carers/ }));
+    const box = screen.getByRole("textbox", { name: question.prompt });
+    fireEvent.change(box, { target: { value: "Respite for young carers" } });
+    fireEvent.click(screen.getByTestId("interview-next"));
+    expect(h.sent).toContainEqual({
+      text: "Respite for young carers",
+      opts: expect.objectContaining({
+        questionId: "q3",
+        answer: { customValues: ["Respite for young carers"] },
+      }),
+    });
+  });
+
+  it("the copilot box opens in place only when asked, instead of the answer box", async () => {
+    renderScreen(state());
+    const toggle = await screen.findByTestId("interview-ask-copilot");
+    expect(toggle).toHaveTextContent(IV.askCopilot);
+    fireEvent.click(toggle);
+    expect(screen.getByPlaceholderText(IV.composerLabel)).toBeInTheDocument();
+    expect(screen.queryByTestId("interview-next")).toBeNull();
+    expect(screen.getByRole("heading", { name: question.prompt })).toBeInTheDocument();
+    expect(toggle).toHaveTextContent(IV.answerHere);
+    fireEvent.click(toggle);
+    expect(screen.getByTestId("interview-next")).toBeInTheDocument();
+  });
+
+  it("a failed turn shows its reason in full, with a way to try again", async () => {
+    h.thread = {
+      messages: [row({ content: null, error: { code: "x", message: "The copilot timed out." } })],
+    };
+    renderScreen(state());
+    expect(await screen.findByText("The copilot timed out.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: IV.tryAgain })).toBeInTheDocument();
   });
 
   it('"I don\'t know yet" on an essential sends a skip step for that topic', async () => {
@@ -197,14 +322,17 @@ describe("InterviewScreen", () => {
     });
   });
 
-  it("each answered essential has Change, which goes back to it", async () => {
+  it("each answered essential is a ticked step that goes back to it", async () => {
     renderScreen(
       state({
         essentials: essentials(["purpose"]),
         essentialsDone: 1,
         filled: [{ id: "purpose", label: "purpose" }],
+        next: { ...state().next!, id: "audience", label: "Who it serves", position: 2 },
       }),
     );
+    expect(screen.getByTestId("interview-stage")).toHaveTextContent("Step 2 of 5 · Who it serves");
+    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "1");
     fireEvent.click(screen.getByRole("button", { name: IV.change("purpose") }));
     expect(h.sent).toContainEqual({
       text: IV.change("purpose"),

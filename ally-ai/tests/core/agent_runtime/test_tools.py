@@ -127,3 +127,82 @@ class TestSearchKnowledge:
             self.ctx(chunk_service, [], log_retrieval=True),
         )
         assert retrieval_log.call_args.kwargs["disposition"] == "declined_no_hits"
+
+
+class TestSearchInEnglish:
+    """10 Dec findings (#2): a query the agent wrote in Hinglish is searched in
+    English too, so an English document still answers it."""
+
+    HINGLISH = "mujhe 3 din bukhar tha, sick leave ke liye kya chahiye?"
+
+    def ctx(self, service):
+        return ToolContext(
+            service=service,
+            bot=make_bot(),
+            limits=LIMITS,
+            passages=[],
+            prompts={"p": 1},
+        )
+
+    def queries(self, chunk_service):
+        return [c.kwargs["query"] for c in chunk_service.search.call_args_list]
+
+    async def test_a_hinglish_query_is_searched_in_english_too(
+        self, chunk_service, monkeypatch
+    ):
+        service = KnowledgeAgentService(chunk_service)
+        calls = []
+
+        async def prepare_query(question, *, prompts=None):
+            calls.append((question, prompts))
+            english = "What is needed for sick leave after 3 days of fever?"
+            return english, "hi", english, False
+
+        monkeypatch.setattr(service, "prepare_query", prepare_query)
+
+        def search(query, **_):
+            if query.startswith("What is needed"):
+                return [passage(CHUNK_A, 0.62)]
+            return [passage(CHUNK_B, 0.31)]
+
+        chunk_service.search.side_effect = search
+        result = await REGISTRY["search_knowledge"].handler(
+            SearchKnowledgeInput(query=self.HINGLISH), self.ctx(service)
+        )
+        assert calls == [(self.HINGLISH, {"p": 1})]
+        assert sorted(self.queries(chunk_service)) == sorted(
+            [self.HINGLISH, "What is needed for sick leave after 3 days of fever?"]
+        )
+        assert result.gate is None
+        assert [p["chunk_id"] for p in result.passages] == [CHUNK_A]
+
+    async def test_an_english_query_costs_no_translation(
+        self, chunk_service, monkeypatch
+    ):
+        service = KnowledgeAgentService(chunk_service)
+
+        async def prepare_query(question, *, prompts=None):
+            raise AssertionError("not called for English")
+
+        monkeypatch.setattr(service, "prepare_query", prepare_query)
+        await REGISTRY["search_knowledge"].handler(
+            SearchKnowledgeInput(query="What do I need for sick leave?"),
+            self.ctx(service),
+        )
+        assert self.queries(chunk_service) == ["What do I need for sick leave?"]
+
+    async def test_a_failed_translation_still_searches_as_written(
+        self, chunk_service, monkeypatch
+    ):
+        service = KnowledgeAgentService(chunk_service)
+
+        async def prepare_query(question, *, prompts=None):
+            raise RuntimeError("down")
+
+        monkeypatch.setattr(service, "prepare_query", prepare_query)
+        chunk_service.search.return_value = [passage(CHUNK_A, 0.7)]
+        result = await REGISTRY["search_knowledge"].handler(
+            SearchKnowledgeInput(query=self.HINGLISH), self.ctx(service)
+        )
+        assert self.queries(chunk_service) == [self.HINGLISH]
+        assert [p["chunk_id"] for p in result.passages] == [CHUNK_A]

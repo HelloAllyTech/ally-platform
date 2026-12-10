@@ -1,6 +1,10 @@
 import { WaTemplateKind } from '../../../whatsapp/enum/whatsapp.enum';
 import type { Chatbot } from '../../entity/chatbot.entity';
-import { agentAnswersInstead, isGreetingReply } from '../keyword-skip';
+import {
+  agentAnswersInstead,
+  isGreetingReply,
+  sessionTakesConsentWord,
+} from '../keyword-skip';
 
 const reply = (kind: WaTemplateKind, patterns: string[] = ['x']) => ({
   kind,
@@ -53,5 +57,33 @@ describe('agentAnswersInstead', () => {
     ],
   ])('%s → %s', (_, template, text, options, expected) => {
     expect(agentAnswersInstead(template, turn(text, options))).toBe(expected);
+  });
+});
+
+describe('sessionTakesConsentWord (TE1 findings 5a)', () => {
+  const CONSENT = reply(WaTemplateKind.CONSENT, ['stop']);
+  const on = (type: string) => ({ channel: { type } }) as never;
+  it.each([
+    ['a session bot on the web page', CONSENT, 'page', true, true],
+    ['a session bot in Try it', CONSENT, 'test', true, true],
+    [
+      'a session bot on WhatsApp (opt-out unchanged)',
+      CONSENT,
+      'whatsapp',
+      true,
+      false,
+    ],
+    ['any other bot on the web page', CONSENT, 'page', false, false],
+    [
+      'a crisis keyword on a session bot',
+      reply(WaTemplateKind.CRISIS),
+      'page',
+      true,
+      false,
+    ],
+  ])('%s → %s', (_, template, channel, session, expected) => {
+    expect(sessionTakesConsentWord(template, on(channel), session)).toBe(
+      expected,
+    );
   });
 });

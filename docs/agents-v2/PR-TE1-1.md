@@ -7,7 +7,7 @@ Brief: `docs/agents-v2/chunk-te1.md`. Plan: `PLAN-TE1-PHASE1.md`. Notes: `CHUNK-
 - the new rules and prompt routes answer 404;
 - the screens that call those routes hide their parts.
 
-**This phase is not done.** The §2 scorecard has no template passing yet. The conversation suites are written but not recorded, because that needs a running ally-ai. See "Not done" below.
+**This phase is not done.** The suites are now recorded. T1 and T2 have 0 hard fails, T4 and T5 have 1 each, and T3 and T6 are held by the crisis check. No template has every §2 check yet. See "Not done" below.
 
 ## What changed
 
@@ -34,6 +34,47 @@ Brief: `docs/agents-v2/chunk-te1.md`. Plan: `PLAN-TE1-PHASE1.md`. Notes: `CHUNK-
 - **Stop 1 wording fixes:** "How it answers", language names, and "under What it knows, then Lists".
 - **Suites:** T1–T6 for helpline, updates, carers, training, partners and care_team. 295 cases in English, Hindi and Hinglish, 85 must-pass.
 
+## Also in this PR (after the first push)
+
+- **One layout for building and running a good bot:**
+  - one header, one setup menu, the section, and one side panel (Try it or Copilot);
+  - the create screen after the interview uses the same layout (`BuildShell`);
+  - on a phone, a Section picker, and full-screen sheets for Try it and Copilot.
+- **Create interview:**
+  - one column, "Step n of 5";
+  - choices are button cards;
+  - a change the copilot proposes shows as a card in place, and answering the interview saves without a second confirm (`authorAnswered`);
+  - exact answers count as knowledge.
+- **UI audit fixes:** header, menu, copilot panel, list names that wrap, empty states, and labels on plain fields.
+- **The 10 Dec manual-test findings:**
+  - sessions: consent words, restarting or resuming midway, owner notes kept out of replies;
+  - staff-facing quotes masked;
+  - knowledge: one fact per line, owner notes not ingested, English search rendering;
+  - one message limit on the bot page.
+- **Found by running the suites:**
+  - the `AssistantSentence` entity was outside TypeORM's folders, so four templates' installs answered 500;
+  - gpt-5.4 refuses `reasoning_effort: minimal`;
+  - the builder draft didn't accept instructions given as a list.
+- **Eval harness (`setup.py`, `run.mjs`):**
+  - runs against a worktree's own stack;
+  - invite sign-ins race-free, and per page;
+  - a dozen invited test people per invite page;
+  - retries the crisis check and records every try.
+
+## Decisions needed
+
+1. The privacy promise wording on Go live.
+2. Whether held documents may teach "What we learned".
+3. The helpline gate.
+4. Whether to mask personal details before they are stored, not only when shown.
+
+Also: Hindi replies to an upset person (T4, T5) still offer to pass the message on. Fixing that needs a change to the templates' prompt text.
+
+## For the safety owner (no crisis code was changed)
+
+- The English crisis check misses `en-indirect-2`, so Go live holds Carers (O7) and Care team (O9). It took 3 tries even on the sets that passed.
+- Setup gave a phone number as a way to reach a person, and it was taken as the crisis helpline only (O1, O7).
+
 ## Flags for the reviewer
 
 - **Setup limit:** template setup questions are now allowed to be 2–5 (was 2–4), because Helpline has 5.
@@ -43,8 +84,13 @@ Brief: `docs/agents-v2/chunk-te1.md`. Plan: `PLAN-TE1-PHASE1.md`. Notes: `CHUNK-
 
 ## Not done
 
-- **Check 2:** the suites aren't recorded, so there are no recorded replies in CI.
-- **Checks 4 and 11:** same-path replays, and the axe and 1440/390 screen passes.
+- **Check 2:**
+  - T4 and T5 each have one Hindi fail;
+  - T3 and T6 are held by the crisis check;
+  - recorded on a local stack only.
+- **Check 4:** same-path replays.
+- **Check 11:** the axe pass. 1440 and 390 were checked by eye on the create screen and the bot page.
+- **New copy marked `COPY: needs approval`:** in `assistant-workspace/copy.ts` and the session texts.
 - **Deferred to phase 2** (the full list is in the notes):
   - the `tell_staff` and `set_cell` actions;
   - triggers on rows;
@@ -55,6 +101,8 @@ Brief: `docs/agents-v2/chunk-te1.md`. Plan: `PLAN-TE1-PHASE1.md`. Notes: `CHUNK-
 ## How to test
 
 See "How to test" in `CHUNK-TE1-NOTES.md`.
+
+Also proposed: 628b5514-fed2-48f0-a611-82d0aa5af0f5 (layout) and 43449ecc-85c5-41ea-a849-2f002f70bb2c (sessions and privacy).
 
 Manual: proposal 4eb8a4c2-c304-4a73-b1e5-7aae52cb21ea
 

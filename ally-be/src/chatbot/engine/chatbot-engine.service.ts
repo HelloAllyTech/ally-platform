@@ -138,7 +138,12 @@ import { looksEmotional } from './looks-emotional';
 import { ActionsService } from '../actions/actions.service';
 import { PreparedSession, SessionService } from '../sessions/session.service';
 import { businessFacts } from './business-facts';
-import { agentAnswersInstead, isGreetingReply } from './keyword-skip';
+import { withoutOwnerNotes } from './owner-notes-guard';
+import {
+  agentAnswersInstead,
+  isGreetingReply,
+  sessionTakesConsentWord,
+} from './keyword-skip';
 import {
   buildKnowledgeRequest,
   historyBefore,
@@ -597,6 +602,15 @@ export class ChatbotEngineService {
           }
         : decision;
     });
+  }
+
+  /** Whether this turn's assistant runs guided sessions. Never throws: a failure reads as no. */
+  private runsSessions(turn: ChatTurn): boolean {
+    try {
+      return Boolean(this.sessions?.libraryFor?.(turn).length);
+    } catch {
+      return false;
+    }
   }
 
   /**
@@ -1280,7 +1294,13 @@ export class ChatbotEngineService {
       match.bypassRag &&
       (allowed || match.template.kind !== WaTemplateKind.FAQ) &&
       // The agent answers greetings, help and FAQ-style messages itself.
-      !agentAnswersInstead(match.template, turn);
+      !agentAnswersInstead(match.template, turn) &&
+      // TE1 findings (5a): a session's "stop" off WhatsApp stops the session, not the opt-out.
+      // Read only for a consent match, so no other keyword reply (a crisis above all) depends on it.
+      !(
+        match.template.kind === WaTemplateKind.CONSENT &&
+        sessionTakesConsentWord(match.template, turn, this.runsSessions(turn))
+      );
     if (match && usable) {
       const isCrisis = match.template.kind === WaTemplateKind.CRISIS;
       // A bot with its own welcome message greets with THAT, not the generic shared greeting —
@@ -2904,7 +2924,11 @@ export class ChatbotEngineService {
     const turnType = answer.turn_type;
     const body = composeReply({
       intent: answer.intent,
-      answer: answer.answer,
+      // TE1 findings (5a): the owner's setup notes guide the run but are never read out.
+      answer: withoutOwnerNotes(answer.answer ?? '', [
+        chatbot.purposeNote,
+        chatbot.persona?.audience,
+      ]),
       declineText: settings.declineText,
       // A channel that lists sources itself gets the answer without the text footer; the
       // decision still carries every citation.

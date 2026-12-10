@@ -24,6 +24,8 @@ import { SPLIT_COPY } from "../copy";
 // eslint-disable-next-line import/first
 import { BUILD_COPY } from "../create/copy";
 // eslint-disable-next-line import/first
+import { WorkspaceShellContext } from "@components/assistant-workspace/shell";
+
 import { DraftTestPane } from "../DraftTestPane";
 
 const T = SPLIT_COPY.pane;
@@ -406,5 +408,41 @@ describe("DraftTestPane version switch and before (book plan P8, story F2)", () 
     const compare = await screen.findByTestId("draft-test-compare");
     expect(within(compare).getByText(B.customers)).toBeTruthy();
     expect(await within(compare).findByText("Old words.")).toBeTruthy();
+  });
+});
+
+describe("DraftTestPane in a good bot's side panel (TE1 UI)", () => {
+  const shell = {
+    screen: "about" as const,
+    target: null,
+    openScreen: () => undefined,
+    panel: "try" as const,
+    setPanel: () => undefined,
+    docked: true,
+    phone: false,
+  };
+
+  it("tucks How it looks, Try as and Skip ahead behind one Options row", () => {
+    render(
+      <WorkspaceShellContext.Provider value={shell}>
+        <DraftTestPane draftId="d1" view={view()} />
+      </WorkspaceShellContext.Provider>,
+    );
+    // Common questions stay one action away; the rest wait behind Options.
+    expect(screen.getByRole("button", { name: SPLIT_COPY.likely.button })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: SPLIT_COPY.tryAs.button })).toBeNull();
+    const options = screen.getByTestId("draft-test-options");
+    expect(options).toHaveAttribute("aria-expanded", "false");
+    expect(options).toHaveTextContent(SPLIT_COPY.channel.page);
+    fireEvent.click(options);
+    expect(screen.getByRole("button", { name: SPLIT_COPY.tryAs.button })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: SPLIT_COPY.skipAhead.button })).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: SPLIT_COPY.likely.button })).toHaveLength(1);
+  });
+
+  it("keeps its own tools in view outside the panel (the Create screen)", () => {
+    render(<DraftTestPane draftId="d1" view={view()} />);
+    expect(screen.queryByTestId("draft-test-options")).toBeNull();
+    expect(screen.getByRole("button", { name: SPLIT_COPY.tryAs.button })).toBeInTheDocument();
   });
 });

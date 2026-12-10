@@ -2,7 +2,7 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import { DataSource, IsNull } from 'typeorm';
 import { PurposeId } from '../../bot-draft/enum/bot-draft.enum';
 import { type LintContext, lintSentence } from './lints';
-import { AssistantSentence } from './sentence.entity';
+import { AssistantSentence } from '../entity/assistant-sentence.entity';
 import type {
   Lint,
   Sentence,

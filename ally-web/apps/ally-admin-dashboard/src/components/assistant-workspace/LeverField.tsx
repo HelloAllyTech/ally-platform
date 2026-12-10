@@ -153,6 +153,10 @@ export const LeverField: React.FC<{
 
   const disabled = Boolean(disabledReason);
   const single = parts.length === 1 && parts[0].key === null;
+  // TE1 UI audit (W7): a small "NAME" over a "Name" field said it twice. When the lever is one part,
+  // or a part already carries its name, the part's own label is the heading (the group keeps it).
+  const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+  const echoed = parts.length === 1 || parts.some(part => same(part.label, field.label));
   const type = (part: AssistantLeverPart, text: string) => {
     setTexts(now => ({ ...now, [keyOf(part)]: text }));
     setTyping(keyOf(part));
@@ -298,7 +302,7 @@ export const LeverField: React.FC<{
       aria-label={field.label}
     >
       <div className="ally-ws__field-head">
-        {!single && <span className="ally-label">{field.label}</span>}
+        {!single && !echoed && <span className="ally-label">{field.label}</span>}
         {field.pending && <span className="ally-badge ally-ws__tag">{F.waiting}</span>}
         {field.staged && !field.pending && <Help text={F.stagedHint} />}
         {field.confirm && (

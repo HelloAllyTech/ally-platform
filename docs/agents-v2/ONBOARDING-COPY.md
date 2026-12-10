@@ -474,7 +474,7 @@ says when a save can't be made. More lines for the home's sections are added her
   - Needs you: Needs your input · {n} questions it couldn't answer · 1 question it couldn't answer · Review · Nothing needs you right now.
   - Remove: Remove good bot · More for {name} (the `···` on its card in the good bots list) · a dialog: Remove {name}? · Its page stops working and nobody can chat with it. Any WhatsApp number it uses is freed for another good bot. Its conversations are kept. · Keep it · Remove · Couldn't remove it. Try again.
   - Removed (opened from the Archived tab, read-only): Removed · Archived good bots (the breadcrumb) · Removed on {date}. You can still read what it knew and its conversations, but it can't be changed or chatted with.
-  - Restore (an owner, from the banner or the card's `···` on the Archived tab): Restore good bot · {name} is back, paused. Turn it on from its Overview, and reconnect WhatsApp under Share if it used a number. · Couldn't restore it. Try again.
+  - Restore (an owner, from the banner or the card's `···` on the Archived tab): Restore good bot · {name} is back, paused. Turn it on from its Home, and reconnect WhatsApp under Share if it used a number. · Couldn't restore it. Try again.
 - **What it knows:**
   - Groups: From your website · Your notes · Documents · Needs your input
   - Facts: Correct this · Show original · Hide original · Corrected by you · Original

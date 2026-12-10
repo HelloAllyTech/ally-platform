@@ -81,6 +81,35 @@ describe('AssistantCopilotToolsService', () => {
     });
   });
 
+  it("marks an interview answer as the author's own, and only in the interview", async () => {
+    const t = setup(async () => {
+      throw new ConfirmRequired(
+        configField('tone')!,
+        'warm',
+        'formal',
+        false,
+        'change',
+      );
+    });
+    await t.service.execute(
+      'change_setting',
+      { field: 'purposeNote', value: 'x' },
+      {
+        ...ctx(),
+        interview: true,
+      } as never,
+    );
+    await t.service.execute(
+      'change_setting',
+      { field: 'purposeNote', value: 'x' },
+      ctx(),
+    );
+    expect(t.registry.write.mock.calls[0][3]).toMatchObject({
+      authorAnswered: true,
+    });
+    expect(t.registry.write.mock.calls[1][3].authorAnswered).toBeUndefined();
+  });
+
   it('hands a refusal back to the model in its own words', async () => {
     const t = setup(async () => {
       throw new ForbiddenException({

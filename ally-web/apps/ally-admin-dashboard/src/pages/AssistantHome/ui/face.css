@@ -7,6 +7,11 @@
   font-weight: 600;
   line-height: 1;
 }
+/* TE1 UI audit (W2): the page's warm accent, so the face belongs to the screen it sits on. */
+.ally-face__avatar--accent {
+  background: var(--ally-accent);
+  color: var(--ally-on-accent);
+}
 .ally-face__avatar--logo {
   object-fit: contain;
   background: var(--ally-surface);

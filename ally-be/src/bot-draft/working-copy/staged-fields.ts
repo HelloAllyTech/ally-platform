@@ -185,6 +185,12 @@ export function mergeWithLive(
     const w = fieldVersion(working[field]);
     const l = fieldVersion(live[field]);
     const b = base[field];
+    // TE1 findings (#10): a look never set in the working copy (null) is no change: it follows the
+    // live look. Read as a change, it failed every Publish with `The look's "preset" isn't valid`.
+    if (field === 'pageLook' && working[field] == null) {
+      nextBase[field] = l;
+      continue;
+    }
     if (w === l) {
       nextBase[field] = l;
     } else if (b === undefined || w === b) {

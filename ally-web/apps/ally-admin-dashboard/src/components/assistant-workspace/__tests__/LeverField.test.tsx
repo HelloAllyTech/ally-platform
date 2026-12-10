@@ -295,3 +295,50 @@ describe("LeverField: a suggested value (Good Bots phase 2)", () => {
     expect(screen.queryByRole("button", { name: "Keep this" })).toBeNull();
   });
 });
+
+/** TE1 UI audit (W7): the lever's small heading is dropped when a part already says it. */
+describe("LeverField: no heading that repeats a field's label", () => {
+  const named = (form: AssistantConfigField["form"]): AssistantConfigField => ({
+    ...base,
+    name: "name",
+    label: "Name",
+    group: "about",
+    value: { name: "Sunrise" },
+    form,
+  });
+
+  it("drops the small heading when a part carries the same label", () => {
+    render(
+      <LeverField
+        field={named([
+          { key: "name", label: "Name", kind: "text" },
+          { key: "nameInChat", label: "Name it uses in chat", kind: "text" },
+        ])}
+        disabledReason={null}
+        save={vi.fn()}
+      />,
+    );
+    expect(document.querySelector(".ally-ws__field-head .ally-label")).toBeNull();
+    // The group is still named, and each part keeps its own label.
+    expect(screen.getByRole("group", { name: "Name" })).toBeTruthy();
+    expect(screen.getByLabelText("Name it uses in chat")).toBeTruthy();
+  });
+
+  it("drops it for a lever of one part", () => {
+    render(
+      <LeverField
+        field={named([{ key: "introduction", label: "Greeting", kind: "long" }])}
+        disabledReason={null}
+        save={vi.fn()}
+      />,
+    );
+    expect(document.querySelector(".ally-ws__field-head .ally-label")).toBeNull();
+  });
+
+  it("keeps it over parts with labels of their own", () => {
+    render(<LeverField field={whoCanChat({})} disabledReason={null} save={vi.fn()} />);
+    expect(document.querySelector(".ally-ws__field-head .ally-label")?.textContent).toBe(
+      "Who can chat",
+    );
+  });
+});

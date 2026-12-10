@@ -90,6 +90,9 @@ export const OverviewSection: React.FC<
   // Never published and an editor: the NEXT card above is the one place that says what to do and
   // carries the go-live button, so the status row would only repeat it.
   const guidedByNext = neverLive && canEdit && Boolean(checklist?.next);
+  // TE1 UI audit (W4): an editor sees the NEXT card above; when it names the same item, this line
+  // would only repeat it.
+  const problemIsNext = canEdit && Boolean(problem) && checklist?.next === problem?.id;
 
   return (
     <>
@@ -132,7 +135,7 @@ export const OverviewSection: React.FC<
             </Button>
           )}
         </div>
-        {problem && (
+        {problem && !problemIsNext && (
           <p className="ally-small ally-home__problem" data-testid="overview-problem">
             {fill(UX3_COPY.problem, {
               problem: `${CHECKLIST_COPY.items[problem.id]}: ${itemLine(problem) ?? ""}`,
@@ -181,7 +184,14 @@ export const OverviewSection: React.FC<
         />
       )}
 
-      <Scorecard botId={bot.id} canEdit={canEdit} go={go} notOn={!live} />
+      <Scorecard
+        botId={bot.id}
+        canEdit={canEdit}
+        go={go}
+        notOn={!live}
+        // TE1 UI audit (W4): How it's doing already says "Nobody has chatted yet…" with its button.
+        emptySaidAbove={canEdit && neverLive}
+      />
 
       {/* Latency, languages and document use: Ally staff only. */}
       {isStaff && (

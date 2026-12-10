@@ -10,7 +10,15 @@ import {
   useGetChatbotQuery,
   useGetInboxCountsQuery,
 } from "@api";
-import { HomeCopilotPanel } from "@components/assistant-workspace";
+import {
+  HomeCopilotPanel,
+  SHELL_PHONE_QUERY,
+  SHELL_WIDE_QUERY,
+  WORKSPACE_COPY,
+  WorkspaceShellContext,
+  screenIdOf,
+} from "@components/assistant-workspace";
+import type { ShellPanel, WorkspaceShell } from "@components/assistant-workspace";
 import { copilotRequestFor } from "@components/knowledge-book";
 import type { AskCopilot } from "@components/knowledge-book";
 import { Button, Toast } from "@components/v2";
@@ -43,7 +51,9 @@ import { TestItSection } from "./sections/TestIt";
 import { TryIt } from "./TryIt";
 import { BotHeader } from "./ui/BotHeader";
 import { CHECKLIST_TARGET, ChecklistPill, NextStepCard, targetOf } from "./ui/ChecklistRail";
+import { HomeMenu } from "./ui/HomeMenu";
 import { LiveState } from "./ui/LiveState";
+import { MoreMenu } from "./ui/Menu";
 import { Sheet } from "./ui/Sheet";
 import { ResumeNow, TurnOnNow } from "./ui/TurnOnNow";
 import { useRestoreAssistant } from "./ui/useRestoreAssistant";
@@ -66,6 +76,13 @@ type Panel = "try" | "change" | null;
  */
 const WIDE = "(min-width: 1600px)";
 const PHONE = "(max-width: 959px)";
+/**
+ * TE1 UI: with the copilot on, the page is one shell (menu | section | panel). From SHELL_WIDE the
+ * side panel sits beside the section; below it, it lies over the page. Below SHELL_PHONE the menu
+ * is one picker and the panel a full-screen sheet. The Create screen shares the widths.
+ */
+const SHELL_WIDE = SHELL_WIDE_QUERY;
+const SHELL_PHONE = SHELL_PHONE_QUERY;
 
 const useMedia = (query: string): boolean => {
   const [matches, setMatches] = useState(() => Boolean(window.matchMedia?.(query).matches));
@@ -203,9 +220,42 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
 
   const wide = useMedia(WIDE);
   const phone = useMedia(PHONE);
-  // The inbox is two columns of its own: the panel never docks beside it.
-  // Build is full width: the split carries its own test chatbot, so nothing docks beside it either.
-  const docked = wide && section !== "conversations" && section !== "build";
+  const shellWide = useMedia(SHELL_WIDE);
+  const shellPhone = useMedia(SHELL_PHONE);
+  // TE1 UI: the workspace screen the menu has open (`?section=build&screen=`), and where in it.
+  const screen = screenIdOf(params.get("screen") ?? "") ?? "about";
+  const [shellTarget, setShellTarget] = useState<string | null>(null);
+  // While the workspace is drawn it carries the side panel; before that (its start choices, the
+  // interview) the page shows its own.
+  const [workspaceDrawn, setWorkspaceDrawn] = useState(0);
+  const attach = useCallback(() => {
+    setWorkspaceDrawn(n => n + 1);
+    return () => setWorkspaceDrawn(n => n - 1);
+  }, []);
+  const openScreen = useCallback(
+    (id: string, target?: string | null) => {
+      setParams({ section: "build", screen: screenIdOf(id) ?? "about" });
+      setShellTarget(target ?? null);
+      requestAnimationFrame(() => mainRef.current?.scrollTo?.({ top: 0 }));
+    },
+    [setParams],
+  );
+  const shellPanel: ShellPanel | null =
+    panel === "try" ? "try" : panel === "change" ? "copilot" : null;
+  const shell = useMemo<WorkspaceShell>(
+    () => ({
+      screen,
+      target: shellTarget,
+      openScreen,
+      panel: shellPanel,
+      setPanel: next => setPanel(next === "copilot" ? "change" : next),
+      docked: shellWide,
+      phone: shellPhone,
+      openHistory: () => go("history"),
+      attach,
+    }),
+    [screen, shellTarget, openScreen, shellPanel, shellWide, shellPhone, go, attach],
+  );
 
   if (isLoading || home.isLoading) {
     // The header and section at their final size, so nothing moves when they arrive.
@@ -243,6 +293,16 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
   // The side column holds only the checklist; without one, the page uses the full width.
   const showChecklist = Boolean(checklist && !archived && !access.responderOnly);
   const canEdit = !readOnly && !archived && access.build && home.data.canEdit;
+  // TE1 UI: with the copilot on, an editor's page is one shell: one header with Try it, Copilot and
+  // ···, one menu on the left, one section and one side panel. Everyone else keeps the tabs.
+  const shellOn = copilotOn && canEdit && !access.responderOnly;
+  // The workspace carries the panel on Edit; elsewhere (and before it is drawn) the page does.
+  const panelInWorkspace = shellOn && section === "build" && workspaceDrawn > 0;
+  // The inbox is two columns of its own: the panel never docks beside it. Without the shell, Build
+  // is full width: the split carries its own test chatbot, so nothing docks beside it either.
+  const docked = shellOn
+    ? shellWide && section !== "conversations"
+    : wide && section !== "conversations" && section !== "build";
   const canManage = !readOnly && !archived && access.manage;
   const brand = (
     page?.settings as { brand?: { accent?: string; accentContrast?: string } } | undefined
@@ -295,7 +355,46 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
     askCopilot,
   };
 
-  const panelLabel = panel === "try" ? HOME.tryPanel.title : COPY.change.title;
+  // With the copilot on, the change panel is the Copilot: the same name as the header's button.
+  const changeTitle = copilotOn ? WORKSPACE_COPY.panes.copilot : COPY.change.title;
+  const panelLabel = panel === "try" ? HOME.tryPanel.title : changeTitle;
+  // The page's own panel; on Edit the workspace carries it instead.
+  const pagePanel = panel && !panelInWorkspace ? panel : null;
+  const toggle = (next: "try" | "change") => {
+    if (next === "try") setTryQuestion(undefined);
+    setPanel(current => (current === next ? null : next));
+  };
+
+  // TE1 UI: the header's one row of actions: Try it, Copilot (the change panel while the copilot
+  // switch is off) and ··· with History. "Ask for a change" is the Copilot now.
+  const actions = canEdit ? (
+    <>
+      <Button
+        variant={panel === "try" ? "primary" : "secondary"}
+        type="button"
+        aria-pressed={panel === "try"}
+        onClick={() => toggle("try")}
+        data-testid="header-try"
+      >
+        {WORKSPACE_COPY.shell.tryIt}
+      </Button>
+      <Button
+        variant={panel === "change" ? "primary" : "secondary"}
+        type="button"
+        aria-pressed={panel === "change"}
+        onClick={() => toggle("change")}
+        data-testid="header-copilot"
+      >
+        {WORKSPACE_COPY.panes.copilot}
+      </Button>
+      <MoreMenu
+        label={fill(HOME.overview.moreFor, { name: bot.name })}
+        items={[{ label: STRUCTURE.sections.history, onSelect: () => go("history") }]}
+      />
+    </>
+  ) : undefined;
+  // The page's other sections, under More in the menu (Edit is the setup group above them).
+  const pages = shown.filter(id => id !== "build");
 
   const panelContent = readOnly ? null : panel === "change" && copilotOn ? (
     <HomeCopilotPanel
@@ -311,7 +410,7 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
       }}
       header={
         <header className="ally-home__panel-head">
-          <h2 className="ally-home__panel-title">{COPY.change.title}</h2>
+          <h2 className="ally-home__panel-title">{changeTitle}</h2>
           <Button variant="secondary" type="button" onClick={() => setPanel(null)}>
             {HOME.tryPanel.close}
           </Button>
@@ -404,7 +503,9 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
           {/* The embedded classic pieces report unsaved edits; the home saves as it goes. */}
           <UnsavedChangesContext.Provider value={noop}>
             <div
-              className="ally-v2 ally-gb ally-home"
+              // TE1 UI audit (W1): in the shell the page is the window's height under the header;
+              // the menu, the section and the side panel each scroll on their own.
+              className={`ally-v2 ally-gb ally-home${shellOn && !shellPhone ? " ally-home--fill" : ""}`}
               data-testid="assistant-home"
               data-section={section}
               data-part={part ?? undefined}
@@ -417,7 +518,14 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
                 greeting={greeting}
                 status={
                   <>
-                    <StatusPill bot={bot} />
+                    {/* TE1 UI audit (W2): in the shell, "Still learning" and the ring's "8 left
+                        to do" say the same thing; the ring stays. On shift and Paused still show. */}
+                    {!(
+                      shellOn &&
+                      showChecklist &&
+                      checklist &&
+                      bot.status === ChatbotStatus.DRAFT
+                    ) && <StatusPill bot={bot} />}
                     {showChecklist && checklist && (
                       <ChecklistPill checklist={checklist} onOpen={openItem} />
                     )}
@@ -466,7 +574,7 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
                     </div>
                   ) : null
                 }
-                sections={shown}
+                sections={shellOn ? [] : shown}
                 current={section}
                 onGo={id => go(id)}
                 counts={{
@@ -475,13 +583,35 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
                   unread: inboxCounts?.unread ?? 0,
                   live: inboxCounts?.people?.live ?? 0,
                 }}
+                actions={actions}
               />
 
               <div
-                className={`ally-home__body ally-home__body--no-left${
-                  panel ? " ally-home__body--panel" : ""
+                className={`ally-home__body${shellOn ? " ally-home__body--shell" : " ally-home__body--no-left"}${
+                  pagePanel && docked ? " ally-home__body--panel" : ""
                 }`}
               >
+                {shellOn && (
+                  <HomeMenu
+                    chatbotId={bot.id}
+                    name={bot.name}
+                    canEdit={canEdit}
+                    live={bot.status === ChatbotStatus.LIVE}
+                    goLiveShown={bot.status !== ChatbotStatus.LIVE}
+                    section={section}
+                    screen={screen}
+                    pages={pages}
+                    counts={{
+                      unanswered: bot.stats.openUnanswered,
+                      waiting: bot.waitingForPerson ?? 0,
+                      unread: inboxCounts?.unread ?? 0,
+                      live: inboxCounts?.people?.live ?? 0,
+                    }}
+                    phone={shellPhone}
+                    onScreen={openScreen}
+                    onPage={id => go(id)}
+                  />
+                )}
                 <main className="ally-home__main" ref={mainRef} data-testid={`section-${section}`}>
                   {section === "overview" && checklist && canEdit && (
                     <NextStepCard
@@ -502,21 +632,27 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
                       }
                     />
                   )}
-                  {render(section)}
+                  {shellOn && section === "build" ? (
+                    <WorkspaceShellContext.Provider value={shell}>
+                      {render(section)}
+                    </WorkspaceShellContext.Provider>
+                  ) : (
+                    render(section)
+                  )}
                 </main>
 
-                {panel && docked && (
+                {pagePanel && docked && (
                   <aside className="ally-home__panel" aria-label={panelLabel}>
                     {panelContent}
                   </aside>
                 )}
               </div>
 
-              {panel && !docked && (
+              {pagePanel && !docked && (
                 <Sheet
                   label={panelLabel}
                   onClose={() => setPanel(null)}
-                  side={phone ? "bottom" : "right"}
+                  side={phone && !shellOn ? "bottom" : "right"}
                   testId="home-sheet"
                 >
                   {panelContent}

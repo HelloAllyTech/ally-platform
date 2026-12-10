@@ -5,7 +5,7 @@ import {
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from 'typeorm';
-import type { SentenceDef, SentenceScope } from './sentence.types';
+import type { SentenceDef, SentenceScope } from '../sentences/sentence.types';
 
 /** TE1 (ENGINE-SPEC §5.1, §13.1): one of a bot's rules. `key` is unique per bot among live rules. */
 @Entity('assistant_sentences')

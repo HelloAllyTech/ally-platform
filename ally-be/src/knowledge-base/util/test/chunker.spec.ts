@@ -495,7 +495,8 @@ describe('headingsWithPassage (assistant book)', () => {
   it('keeps every offset honest and loses no words', () => {
     const text =
       'Home\nAbout\nOpening hours\n' +
-      longProse(6) +
+      // Longer than one chunk, so it is packed (a shorter one is cut into its facts).
+      longProse(10) +
       '\nContact us\nEmail\n' +
       longProse(2);
     const heads = ['Home', 'About', 'Opening hours', 'Contact us', 'Email'];
@@ -513,5 +514,89 @@ describe('headingsWithPassage (assistant book)', () => {
     const words = new Set(chunks.flatMap((c) => c.text.split(/\s+/)));
     for (const w of text.split(/\s+/).filter(Boolean))
       expect(words.has(w)).toBe(true);
+  });
+});
+
+describe('short documents and owner notes: one passage per fact (10 Dec findings, #2)', () => {
+  const notes = [
+    'What courses do you run, and what do they cost? Acting course Rs 1500, starts 5 Jan',
+    'Do you hold free workshops? Sunday 4–6 pm, Nehru Park, no registration',
+    'How can people reach you? Call 98200 12345, 10 am to 6 pm',
+  ].join('\n');
+
+  it('cuts the owner notes into one passage a line, even without end punctuation', () => {
+    const chunks = chunkDocument(doc({ text: notes }), undefined, {
+      linePerFact: true,
+    });
+    expect(chunks.map((c) => c.text)).toEqual(notes.split('\n'));
+    for (const c of chunks) {
+      expect(notes.slice(c.charStart, c.charEnd)).toBe(c.text);
+    }
+  });
+
+  it('keeps owner notes one passage a line when they are longer than one chunk', () => {
+    const many = Array.from(
+      { length: 60 },
+      (_, i) => `Question ${i}? The answer to question number ${i} is here`,
+    ).join('\n');
+    expect(countTokens(many)).toBeGreaterThan(KB_CHUNK_TARGET_TOKENS);
+    const chunks = chunkDocument(doc({ text: many }), undefined, {
+      linePerFact: true,
+    });
+    expect(chunks).toHaveLength(60);
+    expect(chunks[59].text).toBe(
+      'Question 59? The answer to question number 59 is here',
+    );
+  });
+
+  it('cuts a short page into its sentences, joining lines a PDF wrapped', () => {
+    const page =
+      'Volunteer handbook\n' +
+      'Volunteers must sign in at the front desk before every\n' +
+      'shift and sign out when they leave.\n' +
+      'The safeguarding lead is Meera Shah; report any concern to her\n' +
+      'within 24 hours.\n\n' +
+      'Bring:\nan ID card\na water bottle.';
+    const chunks = chunkDocument(doc({ text: page }));
+    expect(chunks.map((c) => c.text)).toEqual([
+      'Volunteer handbook\nVolunteers must sign in at the front desk before every\nshift and sign out when they leave.',
+      'The safeguarding lead is Meera Shah; report any concern to her\nwithin 24 hours.',
+      'Bring:\nan ID card\na water bottle.',
+    ]);
+    expect(chunks.map((c) => c.chunkIndex)).toEqual([0, 1, 2]);
+  });
+
+  it('joins a short last line to the fact before it', () => {
+    const text =
+      'The workshop is on Sunday from 4 to 6 pm at Nehru Park.\nThank you';
+    const chunks = chunkDocument(doc({ text }));
+    expect(chunks).toHaveLength(1);
+    expect(chunks[0].text).toBe(text);
+  });
+
+  it('still keeps a short document in its sections and pages', () => {
+    const text =
+      'Fees\nThe acting course costs Rs 1500 and starts on 5 January.\n' +
+      'Where\nThe Sunday workshop is in Nehru Park, from 4 to 6 pm.';
+    const second = text.indexOf('Where');
+    const chunks = chunkDocument(
+      doc({
+        text,
+        sections: [
+          { path: 'Fees', start: 0, end: second },
+          { path: 'Where', start: second, end: text.length },
+        ],
+        pages: [{ number: 1, start: 0, end: text.length }],
+      }),
+    );
+    expect(chunks.map((c) => c.sectionPath)).toEqual(['Fees', 'Where']);
+    expect(chunks.every((c) => c.pageFrom === 1)).toBe(true);
+  });
+
+  it('packs a document longer than one chunk exactly as before', () => {
+    const text = longProse(12);
+    expect(countTokens(text)).toBeGreaterThan(KB_CHUNK_TARGET_TOKENS);
+    const chunks = chunkDocument(doc({ text }));
+    for (const c of chunks) expect(c.tokenCount).toBeGreaterThan(100);
   });
 });

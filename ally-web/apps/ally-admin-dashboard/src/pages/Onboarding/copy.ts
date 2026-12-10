@@ -495,6 +495,8 @@ export const SPLIT_COPY = {
     title: "Try it",
     placeholder: "Your good bot will appear here",
     newChat: "New chat",
+    // COPY: needs approval (TE1 UI). How it looks, Try as and Skip ahead, folded into one row.
+    options: "Options",
     inputLabel: "Ask your good bot something",
     inputPlaceholder: "Ask a question",
     send: "Send",

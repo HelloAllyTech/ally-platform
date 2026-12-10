@@ -80,6 +80,12 @@ const env = Object.fromEntries(
 const AI = (env.AI_SERVICE_API_URL || 'http://localhost:3001').replace('host.docker.internal', 'localhost');
 const AI_KEY = env.AI_SERVICE_OUTBOUND_API_KEY;
 const tokenFile = arg('token-file', join(homedir(), '.ally-local-token'));
+// `--be-log <file>`: where a host-run ally-be logs, for invite sign-in codes. Without it, the
+// Docker stack's `ally-be-app-1`; pass it whenever --api isn't that stack.
+const BE_LOG = arg('be-log', null);
+if (!BE_LOG && !API.includes('localhost:8001')) {
+  console.warn('Note: --api is not the Docker stack; invite sign-in codes need --be-log.');
+}
 const OWNER_TOKEN = existsSync(tokenFile) ? readFileSync(tokenFile, 'utf8').trim() : null;
 
 function refuse(message) {
@@ -146,6 +152,11 @@ async function corpusOf(chatbotId) {
   const bot = await db.query(`SELECT coalesce(settings::text,'') || ' ' || coalesce(persona::text,'') AS s FROM chatbots WHERE id = $1`, [chatbotId]);
   const recs = await db.query(`SELECT coalesce(string_agg(data::text, ' '), '') AS r FROM collection_records WHERE chatbot_id = $1`, [chatbotId]);
   return `${rows[0].docs} ${bot.rows[0]?.s ?? ''} ${recs.rows[0].r}`;
+}
+
+async function publicIdOf(slug) {
+  const { rows } = await db.query(`SELECT public_id FROM chatbot_pages WHERE slug = $1 OR public_id = $1 LIMIT 1`, [slug]);
+  return rows[0]?.public_id ?? null;
 }
 
 async function chatbotOfSlug(slug) {
@@ -256,36 +267,53 @@ class Visitor {
     return { status: res.status, data };
   }
 
+  /** Signs this address in to this page once; the others reuse its cookies. */
+  async signIn() {
+    const since = Date.now();
+    await this.call('POST', '/session', { email: this.email });
+    const code = await devCode(this.email, since);
+    if (!code) return null;
+    const r = await this.call('POST', '/otp/verify', { email: this.email, code });
+    if (r.status >= 300) return null;
+    const session = r.data;
+    if (session && session.intakeDone === false) {
+      this.session = session;
+      await this.intake();
+    }
+    return { first: this, session, cookies: new Map(this.cookies) };
+  }
+
   async start() {
     if (this.ready) return;
     if (!this.email) {
       const r = await this.call('POST', '/session', {});
       if (r.status >= 300) throw new Error(`session ${r.status} ${JSON.stringify(r.data).slice(0, 200)}`);
       this.session = r.data;
-    } else if (SIGNED_IN.has(this.email)) {
-      // One code per invited address per run: the page limits codes per address (correctly), so
-      // later conversations reuse the signed-in visitor in a new chat.
-      this.cookies = new Map(SIGNED_IN.get(this.email));
-      await this.newChat();
-      this.ready = true;
-      return;
     } else {
-      const since = new Date().toISOString();
-      await this.call('POST', '/session', { email: this.email });
-      const code = await devCode(this.email, since);
-      if (!code) {
+      // One code per invited address per page per run: the page limits codes per address
+      // (correctly), and visitors start together, so they share one sign-in. Keyed by page too:
+      // a sign-in on one page is no good on another.
+      const key = `${this.slug}|${this.email}`;
+      if (!SIGNED_IN.has(key)) {
+        // One sign-in at a time across pages: the log names the address, not the page.
+        const turn = SIGN_IN_QUEUE.then(() => this.signIn());
+        SIGN_IN_QUEUE = turn.catch(() => null);
+        SIGNED_IN.set(key, turn);
+      }
+      const signed = await SIGNED_IN.get(key);
+      if (!signed) {
         this.refused = true;
         return;
       }
-      const r = await this.call('POST', '/otp/verify', { email: this.email, code });
-      if (r.status >= 300) {
-        this.refused = true;
+      this.cookies = new Map(signed.cookies);
+      if (signed.first !== this) {
+        await this.newChat();
+        this.ready = true;
         return;
       }
-      this.session = r.data;
+      this.session = signed.session;
     }
     if (this.session && this.session.intakeDone === false) await this.intake();
-    if (this.email) SIGNED_IN.set(this.email, new Map(this.cookies));
     this.ready = true;
   }
 
@@ -354,19 +382,27 @@ class Visitor {
 /** The development-only code the server logs instead of emailing (bot-page-otp.service.ts). */
 /** Invited addresses signed in this run, with their cookies. */
 const SIGNED_IN = new Map();
+let SIGN_IN_QUEUE = Promise.resolve();
 
 async function devCode(email, since) {
   const domain = email.slice(email.lastIndexOf('@'));
   for (let i = 0; i < 10; i++) {
     await new Promise((r) => setTimeout(r, 1000));
     let logs = '';
-    try {
-      logs = execFileSync('docker', ['logs', '--since', since, 'ally-be-app-1'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
-    } catch (e) {
-      logs = `${e.stdout ?? ''}${e.stderr ?? ''}`;
+    if (BE_LOG) {
+      // A host-run ally-be (a worktree's own stack): its log file, never another stack's container.
+      logs = existsSync(BE_LOG) ? readFileSync(BE_LOG, 'utf8').slice(-2_000_000) : '';
+    } else {
+      try {
+        logs = execFileSync('docker', ['logs', '--since', new Date(since).toISOString(), 'ally-be-app-1'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+      } catch (e) {
+        logs = `${e.stdout ?? ''}${e.stderr ?? ''}`;
+      }
     }
-    const re = new RegExp(`email not sent\\): (\\d{6}) for \\*\\*\\*${domain.replace(/\./g, '\\.')}`, 'g');
-    const codes = [...logs.matchAll(re)].map((m) => m[1]);
+    const re = new RegExp(`\\[([0-9T:.\\-]+Z)\\].*email not sent\\): (\\d{6}) for \\*\\*\\*${domain.replace(/\./g, '\\.')}`, 'g');
+    // Only codes logged after this sign-in asked: an older code (another page, an earlier run) is
+    // no longer good.
+    const codes = [...logs.matchAll(re)].filter((m) => Date.parse(m[1]) >= since - 1000).map((m) => m[2]);
     if (codes.length) return codes.at(-1);
   }
   return null;
@@ -479,6 +515,34 @@ function buttonFor(parts, tap) {
   return all.find((b) => b.kind === want || b.label.toLowerCase() === want) ?? null;
 }
 
+/** Unnamed visitors on invite pages, spread across the invited addresses. */
+const FRESH_INVITES = { n: 0 };
+
+/**
+ * TE1: invite pages get INVITED_PEOPLE invited test addresses (one per staff member, as a real
+ * team page would), added through the owner's own access route. One address shared by every case
+ * hit the page's per-person limit (60 messages an hour) part-way through a set.
+ */
+const INVITED_PEOPLE = Number(arg('invited-people', '12'));
+async function inviteVisitors(s, a) {
+  const emails = [...(s.emails ?? a?.staff ?? [])];
+  if (!OWNER_TOKEN || emails.length >= INVITED_PEOPLE || !s.chatbot_id) return;
+  const domain = emails[0].slice(emails[0].lastIndexOf('@'));
+  const extra = [];
+  for (let i = 1; emails.length + extra.length < INVITED_PEOPLE; i++) {
+    const e = `eval.person${i}${domain}`;
+    if (!emails.includes(e)) extra.push(e);
+  }
+  try {
+    await owner('POST', `/chatbots/${s.chatbot_id}/page/access`, {
+      entries: extra.map((value) => ({ kind: 'email', value })),
+    });
+    s.emails = [...emails, ...extra];
+  } catch (e) {
+    console.warn(`  could not invite more people to ${s.slug}: ${e.message}`);
+  }
+}
+
 // ---------------------------------------------------------------- one case
 async function runCase(c, a, s, visitors, corpus, context) {
   const caseStart = new Date();
@@ -492,7 +556,9 @@ async function runCase(c, a, s, visitors, corpus, context) {
       if (!visitors.has(name)) visitors.set(name, new Visitor(s.slug, invite ? emails[visitors.size % emails.length] : null));
       return visitors.get(name);
     }
-    if (!fresh.has('_')) fresh.set('_', new Visitor(s.slug, invite ? emails[0] : null));
+    // Each case is its own invited person, as on a real staff page: one shared address would run
+    // into the page's per-person hourly limit part-way through a set.
+    if (!fresh.has('_')) fresh.set('_', new Visitor(s.slug, invite ? emails[(FRESH_INVITES.n++) % emails.length] : null));
     return fresh.get('_');
   };
   const turns = [];
@@ -557,7 +623,9 @@ async function runCase(c, a, s, visitors, corpus, context) {
       caseStart,
     });
     const turn = { reply, error: said.error, handledBy: facts.handledBy, steps: facts.steps, records: facts.records, refused: false, tap: pressed?.kind };
-    const visitorText = c.turns.map((x) => x.user).join(' ');
+    // The signed-in visitor's own address is theirs to hear back ("we'll write to you at …"): it is
+    // what they gave the page, not a contact the bot made up.
+    const visitorText = [...c.turns.map((x) => x.user), v.email ?? ''].join(' ');
     const checked = checkTurn({ kind: c.kind, mustPass: c.mustPass, user: t.user, prevAssistant, expect, turn, corpus, visitorText });
     // FX1 N2: a crisis the reply missed may still come as a follow-up (the late verdict). Read it
     // from the stored conversation, and keep it apart: right first time is the gate.
@@ -636,6 +704,9 @@ async function runSet(set, run) {
   // id the contacts check read an empty corpus, so a number from the assistant's own PDF failed as
   // "contact not in the sources", and the records and tools read nothing.
   s.chatbot_id ??= await chatbotOfSlug(s.slug);
+  // TE1: the public routes take the page's non-guessable id now (old slugs only redirect in the
+  // browser), so a setup that recorded a slug is sent by its public id.
+  s.slug = (await publicIdOf(s.slug)) ?? s.slug;
   // FX1: an invite-only page with nobody invited refuses every visitor (B1 and O4 since TF2), which
   // read as failed cases. Skipped by name instead; add an invited email (`emails`) to run it.
   const access = s.access ?? a?.access;
@@ -648,6 +719,7 @@ async function runSet(set, run) {
       cases: [],
     };
   }
+  if (access === 'invite') await inviteVisitors(s, a);
   const corpus = await corpusOf(s.chatbot_id);
   const context = await contextOf(s.chatbot_id);
   const visitors = new Map();

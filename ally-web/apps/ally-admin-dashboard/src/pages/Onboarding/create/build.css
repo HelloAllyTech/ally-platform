@@ -172,6 +172,34 @@
   padding: 0;
   margin: 0;
 }
+/*
+ * TE1 UI audit (W8): Before you go live's questions (Who will use it, How people reach a person,
+ * Who gets alerts, what it is for) are groups: a hairline and room between them, and each question
+ * set as the group's heading rather than a field label.
+ */
+.ally-build__golive-fields {
+  display: flex;
+  flex-direction: column;
+}
+.ally-build__golive-fields > * {
+  padding: 20px 0;
+  border-top: 1px solid var(--ally-line);
+}
+.ally-build__golive-fields > :first-child {
+  padding-top: 4px;
+  border-top: 0;
+}
+.ally-build__golive-fields > * > .ally-field__label,
+.ally-build__golive-fields > fieldset > legend.ally-field__label {
+  margin: 0 0 6px;
+  padding: 0;
+  color: var(--ally-ink);
+  font: 600 15px/1.3 var(--ally-font-ui);
+}
+.ally-build__golive-fields > fieldset.ally-build__choices > legend {
+  float: left;
+  width: 100%;
+}
 .ally-build__choice {
   display: inline-flex;
   align-items: center;
@@ -773,4 +801,103 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+/*
+ * TE1 UI: the Create screen after the interview unlocks, as a good bot's page is (BuildShell.tsx):
+ * one header row, the setup menu | the section | one side panel. The page is the height of the
+ * area it is drawn in; the menu, the section and the panel each scroll on their own, so nothing
+ * scrolls away and no blank band shows under them.
+ */
+.ally-build--shell {
+  display: flex;
+  flex-direction: column;
+}
+.ally-build-shell {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+}
+.ally-build-shell__bar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--ally-line);
+  background: var(--ally-bg);
+}
+.ally-build-shell__bar .ally-crumb {
+  margin-right: 0;
+}
+.ally-build-shell__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-left: auto;
+}
+.ally-build-shell__body {
+  display: grid;
+  flex: 1 1 0;
+  grid-template-columns: 232px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  min-height: 0;
+}
+.ally-build-shell__body > .ally-home-menu {
+  min-height: 0;
+  padding: 16px 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-right: 1px solid var(--ally-line);
+}
+.ally-build-shell__main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.ally-build-shell__main > .ally-build__credits,
+.ally-build-shell__main > .ally-build__starting {
+  flex: none;
+  margin: 12px 16px 0;
+}
+/* The workspace takes what is left (its own measured height gives way to the column's). */
+.ally-build-shell__main > .ally-ws {
+  flex: 1 1 0;
+  min-height: 0;
+  border: 0;
+}
+@media (max-width: 1199px) {
+  .ally-build-shell__body {
+    grid-template-columns: 200px minmax(0, 1fr);
+  }
+}
+/* A phone: one Section picker over the section, which flows with the page; the panel is a sheet. */
+.ally-build--shell:has(.ally-build-shell--phone) {
+  height: auto;
+}
+.ally-build-shell.ally-build-shell--phone {
+  flex: none;
+}
+.ally-build-shell--phone .ally-build-shell__bar {
+  padding: 8px 16px;
+}
+.ally-build-shell--phone .ally-build-shell__body {
+  display: block;
+  flex: none;
+}
+.ally-build-shell--phone .ally-build-shell__body > .ally-home-menu {
+  padding: 8px 16px 0;
+  border-right: 0;
+}
+.ally-build-shell--phone .ally-build-shell__main {
+  overflow: visible;
+}
+.ally-build-shell--phone .ally-build-shell__main > .ally-ws {
+  flex: none;
 }

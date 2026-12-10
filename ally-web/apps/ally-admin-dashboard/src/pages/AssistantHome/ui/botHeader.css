@@ -159,3 +159,44 @@
     background: var(--ally-surface);
   }
 }
+
+/*
+ * TE1 UI: the header with its actions on the right (Try it, Copilot, ···). The name and a quiet
+ * save line under it, where it stands beside them, the actions at the far end.
+ */
+.ally-bot-header__name {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+.ally-bot-header__saving--under {
+  min-height: 18px;
+  color: var(--ally-muted);
+  font-size: 13px;
+}
+.ally-bot-header__saving--under .ally-home__saving {
+  font-size: 13px;
+}
+.ally-bot-header--actions .ally-bot-header__bar > .ally-bot-header__status {
+  margin-left: 4px;
+}
+.ally-bot-header__actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+.ally-bot-header--actions .ally-bot-header__bar {
+  padding-bottom: 8px;
+}
+@media (max-width: 719px) {
+  .ally-bot-header__actions {
+    width: 100%;
+    margin-left: 0;
+  }
+  .ally-bot-header__actions > .ally-btn {
+    flex: 1 1 0;
+  }
+}

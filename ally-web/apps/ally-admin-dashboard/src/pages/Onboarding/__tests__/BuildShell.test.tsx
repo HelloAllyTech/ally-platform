@@ -1,0 +1,146 @@
+import React from "react";
+
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import "@constants";
+
+import { useWorkspaceShell } from "@components/assistant-workspace";
+
+/**
+ * TE1 UI: the Create screen after the interview unlocks is one shell, as a good bot's page is: one
+ * header (the way back and the name, the progress as one line, Try it, Copilot, History), the setup
+ * menu, the section and ONE side panel. On a phone the menu is a Section picker.
+ */
+const media = vi.hoisted(() => ({ phone: false }));
+
+vi.mock("@api", async importOriginal => ({
+  ...(await importOriginal<typeof import("@api")>()),
+  useGetAssistantConfigQuery: () => ({ data: undefined }),
+  useGetAssistantRulesQuery: () => ({ data: undefined }),
+  useGetChatbotDocumentsQuery: () => ({ data: [] }),
+  useGetAssistantWaitingChangesQuery: () => ({ data: [{ id: "w1" }, { id: "w2" }] }),
+  useGetGoLiveChecklistQuery: () => ({
+    data: { ok: false, items: [{ item: "purpose", done: true }], languages: [] },
+  }),
+}));
+
+/** A stand-in for the workspace: what the shell hands it. */
+const Workspace: React.FC = () => {
+  const shell = useWorkspaceShell();
+  if (!shell) return <div data-testid="stand-in">no shell</div>;
+  return (
+    <div data-testid="stand-in">
+      {`screen=${shell.screen} target=${shell.target} panel=${shell.panel} changes=${shell.changes?.open} resume=${shell.resumeInHeader}`}
+    </div>
+  );
+};
+
+// eslint-disable-next-line import/first
+import { BuildShell } from "../create/BuildShell";
+
+const renderShell = (over: Partial<React.ComponentProps<typeof BuildShell>> = {}) =>
+  render(
+    <MemoryRouter>
+      <BuildShell
+        chatbotId="b1"
+        name="Sunrise"
+        onRename={async () => true}
+        canEdit
+        live={false}
+        initialPanel="copilot"
+        onResume={null}
+        {...over}
+      >
+        <Workspace />
+      </BuildShell>
+    </MemoryRouter>,
+  );
+const said = () => screen.getByTestId("stand-in").textContent ?? "";
+
+beforeEach(() => {
+  media.phone = false;
+  window.matchMedia = ((query: string) => ({
+    matches: query.includes("max-width") ? media.phone : !media.phone,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  })) as unknown as typeof window.matchMedia;
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe("The Create screen as one shell (TE1 UI)", () => {
+  it("has one header with the name, the progress as one line, Try it, Copilot and History", () => {
+    renderShell();
+    const header = screen.getByTestId("build-shell-header");
+    expect(header.textContent).toContain("Sunrise");
+    expect(screen.getByTestId("progress-line").textContent).toContain("Step: Knowledge");
+    expect(screen.getByTestId("progress-line").textContent).toContain("1 of 6 done");
+    expect(screen.getByTestId("header-try")).toBeTruthy();
+    expect(screen.getByTestId("header-copilot")).toBeTruthy();
+    expect(screen.getByTestId("open-history")).toBeTruthy();
+    // No second strip of steps, no pane links, no Resume while the interview can't carry on.
+    expect(screen.queryByTestId("progress-strip")).toBeNull();
+    expect(screen.queryByTestId("pane-form")).toBeNull();
+    expect(screen.queryByTestId("resume-interview")).toBeNull();
+    expect(screen.queryByTestId("open-waiting")).toBeNull();
+  });
+
+  it("opens with the Copilot, and the two buttons switch between one panel or none", () => {
+    renderShell();
+    expect(said()).toContain("panel=copilot");
+    expect(screen.getByTestId("header-copilot")).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByTestId("header-try"));
+    expect(said()).toContain("panel=try");
+    expect(screen.getByTestId("header-copilot")).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(screen.getByTestId("header-try"));
+    expect(said()).toContain("panel=null");
+  });
+
+  it("lists the setup sections on the left, and a section opens in the middle", () => {
+    renderShell();
+    expect(screen.getByTestId("home-menu")).toBeTruthy();
+    expect(screen.queryByText("Hide setup")).toBeNull();
+    expect(said()).toContain("screen=about");
+    fireEvent.click(screen.getByTestId("nav-goLive"));
+    expect(said()).toContain("target=goLive");
+  });
+
+  it("a step on the progress line opens its section", () => {
+    renderShell();
+    fireEvent.click(screen.getByTestId("progress-line"));
+    expect(said()).toContain("screen=knowledge");
+  });
+
+  it("History opens over the section from the header, and the header carries Resume interview", () => {
+    const onResume = vi.fn();
+    renderShell({ onResume, initialPanel: "try" });
+    expect(said()).toContain("resume=true");
+    fireEvent.click(screen.getByTestId("open-history"));
+    expect(said()).toContain("changes=history");
+    act(() => {
+      fireEvent.click(screen.getByTestId("resume-interview"));
+    });
+    expect(onResume).toHaveBeenCalled();
+    expect(said()).toContain("panel=copilot");
+  });
+
+  it("shows Waiting to go live once it is live", () => {
+    renderShell({ live: true });
+    fireEvent.click(screen.getByTestId("open-waiting"));
+    expect(screen.getByTestId("open-waiting").textContent).toContain("(2)");
+    expect(said()).toContain("changes=waiting");
+  });
+
+  it("on a phone: a Section picker for the menu, and no panel until a button opens one", () => {
+    media.phone = true;
+    renderShell();
+    expect(screen.getByTestId("build-shell").className).toContain("ally-build-shell--phone");
+    expect(screen.getByTestId("home-menu").className).toContain("ally-home-menu--phone");
+    expect(said()).toContain("panel=null");
+    fireEvent.click(screen.getByTestId("header-copilot"));
+    expect(said()).toContain("panel=copilot");
+  });
+});

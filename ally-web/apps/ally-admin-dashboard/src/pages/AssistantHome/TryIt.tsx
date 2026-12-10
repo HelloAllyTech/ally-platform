@@ -1,9 +1,16 @@
 import React, { useMemo, useRef, useState } from "react";
 
-import { useGetAssistantHomeQuery, useGetBotImagesQuery, useTestChatbotMutation } from "@api";
+import {
+  useGetAssistantHomeQuery,
+  useGetBotImagesQuery,
+  useGetChatbotWorkingCopyQuery,
+  useTestBotDraftMutation,
+  useTestChatbotMutation,
+} from "@api";
+import type { WorkingCopyView } from "@api";
 import { UsedChips, improveRequestFor } from "@components/assistant-copilot";
 import { Button, PhonePreview } from "@components/v2";
-import { en } from "@constants";
+import { ApiEndpoints, en } from "@constants";
 import { ChatbotTestStreamUnavailable, useChatbotTestStream } from "@hooks/useChatbotTestStream";
 import type {
   AssistantCopilotRequest,
@@ -124,6 +131,20 @@ const markProofSeen = (botId: string) => {
   } catch {
     // Private mode: it may show again next time, which is fine.
   }
+};
+
+/**
+ * TE1 findings (Guided sessions, round 2): the draft a guided-session bot's Try it answers through,
+ * or null. Before go-live the draft is the session bot's truth (its purpose and script reach the
+ * assistant only when the draft is projected), so Try it runs the same path as Edit's Test column
+ * (`/v1/bot-drafts/:id/test`), which projects it first. A live bot, and every other bot, keeps the
+ * assistant's own test.
+ */
+export const sessionDraftOf = (
+  wc: Pick<WorkingCopyView, "draftId" | "live" | "fields"> | undefined,
+): string | null => {
+  if (!wc?.draftId || wc.live) return null;
+  return wc.fields?.purpose?.value === "session" ? wc.draftId : null;
 };
 
 const citationsOf = (result: TestChatbotResponse) =>
@@ -265,8 +286,13 @@ export const TryIt: React.FC<{
 }> = ({ bot, page, onClose, question, onImprove }) => {
   const preview = usePreviewPage(bot, page);
   const copy = useMemo(() => pickCopy(preview?.language ?? "en", "en"), [preview?.language]);
-  const stream = useChatbotTestStream();
-  const [test] = useTestChatbotMutation();
+  const { data: wc } = useGetChatbotWorkingCopyQuery(bot.id);
+  const sessionDraft = sessionDraftOf(wc);
+  const stream = useChatbotTestStream(
+    sessionDraft ? ApiEndpoints.BOT_DRAFTS.TEST_STREAM : ApiEndpoints.CHATBOTS.TEST_STREAM,
+  );
+  const [testBot] = useTestChatbotMutation();
+  const [testDraft] = useTestBotDraftMutation();
   const [messages, setMessages] = useState<ChatItem[]>([]);
   const [pending, setPending] = useState<PendingReply | null>(null);
   const live = useLiveSteps();
@@ -288,7 +314,7 @@ export const TryIt: React.FC<{
     live.start();
     setError(null);
     const request = {
-      id: bot.id,
+      id: sessionDraft ?? bot.id,
       message: text,
       history,
       conversationId: conversation.current,
@@ -323,7 +349,9 @@ export const TryIt: React.FC<{
         });
       } catch (failure) {
         if (!(failure instanceof ChatbotTestStreamUnavailable)) throw failure;
-        result = await test(request).unwrap();
+        result = sessionDraft
+          ? ((await testDraft(request).unwrap()) as TestChatbotResponse)
+          : await testBot(request).unwrap();
       }
       conversation.current = result.conversationId;
       setWhys(list => [...list, whyOf(text, result, topics)]);

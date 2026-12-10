@@ -229,3 +229,27 @@ def test_fx1_citations_sentence_mid_reply_is_removed():
     # A real count after "Sources:" mid-reply stays.
     kept = "Sources: 2. Both are hospitals in Pune."
     assert marker_numbers(kept) == []
+
+
+def test_a_copied_sources_line_and_a_lone_page_are_dropped():
+    """10 Dec findings (#2): "a year.page 1. Sources: —" reached the person."""
+    clean = without_citation_marks
+    assert (
+        clean("You get 10 days of sick leave a year.page 1. Sources: —")
+        == "You get 10 days of sick leave a year."
+    )
+    assert (
+        clean("Tell your manager; it stays in confidence. Page 1. Sources: —")
+        == "Tell your manager; it stays in confidence."
+    )
+    assert (
+        clean("You get 10 days a year. Sources: — Staff handbook, p. 1")
+        == "You get 10 days a year."
+    )
+    # A page that is part of what is said stays.
+    for kept in (
+        "See page 4 of the guide for the form.",
+        "The form is on page 4. Fill it in.",
+        "It costs Rs 500. Page 2 has the details.",
+    ):
+        assert clean(kept) == kept

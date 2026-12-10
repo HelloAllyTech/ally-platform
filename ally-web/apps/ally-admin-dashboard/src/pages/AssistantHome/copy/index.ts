@@ -18,7 +18,7 @@ export const HOME = {
     back: "Archived good bots",
     restore: "Restore good bot",
     restored:
-      "{name} is back, paused. Turn it on from its Overview, and reconnect WhatsApp under Share if it used a number.",
+      "{name} is back, paused. Turn it on from its Home, and reconnect WhatsApp under Share if it used a number.",
     restoreFailed: "Couldn't restore it. Try again.",
     banner:
       "Removed on {date}. You can still read what it knew and its conversations, but it can't be changed or chatted with.",

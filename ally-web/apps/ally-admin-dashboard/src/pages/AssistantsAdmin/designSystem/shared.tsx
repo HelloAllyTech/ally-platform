@@ -669,6 +669,22 @@ export const SHARED_COMPONENTS: ComponentEntry[] = [
     { usedIn: "Setup: OnboardingSession, ChatbotBuild" },
   ),
   X(
+    "BuildBreadcrumb",
+    "Screen parts",
+    "pages/Onboarding/create/BuildBreadcrumb.tsx",
+    "The way back and the chatbot's name, renamed in place.",
+    null,
+    { usedIn: "Create and build: BuildScreen, BuildShell (the header)" },
+  ),
+  X(
+    "HomeMenu",
+    "Screen parts",
+    "pages/AssistantHome/ui/HomeMenu.tsx",
+    "A good bot's one menu: the setup sections and Go live (and More on its page); a Section picker on a phone.",
+    null,
+    { usedIn: "Home (the shell); Create and build (BuildShell)" },
+  ),
+  X(
     "GoLiveSection",
     "Screen parts",
     "pages/Onboarding/create/GoLive.tsx",
