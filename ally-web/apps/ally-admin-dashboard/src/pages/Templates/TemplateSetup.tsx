@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 
 import { Button, PrimaryButton, Question } from "@components/v2";
 import type {
@@ -37,6 +37,8 @@ export const TemplateSetup: React.FC<{
    * UX2: the caller takes over once a card is chosen (setup reads the website or documents
    * first, then asks only what's missing). Without it, the questions follow here as before.
    */
+  /** A template already picked (on the landing page, before signing in): its questions open. */
+  initialId?: string;
   onChoose?: (template: TemplateCard) => void;
 }> = ({
   catalogue,
@@ -50,8 +52,19 @@ export const TemplateSetup: React.FC<{
   onSubmit,
   onBack,
   onChoose,
+  initialId,
 }) => {
   const [chosen, setChosen] = useState<TemplateCard | null>(null);
+  // A template picked before signing in is chosen once, as if its card had been tapped.
+  const handed = useRef(false);
+  useEffect(() => {
+    if (handed.current || !initialId || !catalogue) return;
+    const card = catalogue.groups.flatMap(g => g.templates).find(c => c.id === initialId);
+    handed.current = true;
+    if (!card) return;
+    if (onChoose) onChoose(card);
+    else setChosen(card);
+  }, [catalogue, initialId, onChoose]);
   const [answers, setAnswers] = useState<TemplateAnswers>({});
   const [name, setName] = useState("");
   // In Create, the questions are the "Make it yours" step; elsewhere nothing listens.

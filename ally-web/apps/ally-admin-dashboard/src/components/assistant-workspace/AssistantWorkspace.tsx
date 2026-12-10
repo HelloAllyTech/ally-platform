@@ -287,6 +287,8 @@ export const AssistantWorkspace: React.FC<{
   onConfigChanged: () => void;
   /** Book plan P5: a first message for the copilot pane (a template's "make it yours"). */
   initialRequest?: AssistantCopilotRequest | null;
+  /** Set up with forms: open with the form pane shown (the setup tab on a phone). */
+  startOnForm?: boolean;
 }> = ({
   chatbotId,
   canEdit,
@@ -297,6 +299,7 @@ export const AssistantWorkspace: React.FC<{
   askTest,
   onConfigChanged,
   initialRequest = null,
+  startOnForm = false,
 }) => {
   const userId = useSelector((state: RootState) => state.user?.user?.id) as
     | string
@@ -304,7 +307,7 @@ export const AssistantWorkspace: React.FC<{
     | undefined;
   const foldKey = navKey(userId);
   const layout = useWorkspaceLayout();
-  const [mode, setMode] = useState<CentreMode>("copilot");
+  const [mode, setMode] = useState<CentreMode>(startOnForm ? "hand" : "copilot");
   const [panesOpen, setPanesOpen] = useState<WorkspacePaneId[]>(readPanes);
   /** Show a pane (in its place, left to right); hide one unless it is the last open. */
   const setPane = useCallback((id: WorkspacePaneId, show: boolean) => {
@@ -325,7 +328,7 @@ export const AssistantWorkspace: React.FC<{
   const [section, setSection] = useState<WorkspaceScreenId>("about");
   const [collapsed, setCollapsed] = useState(() => readNavCollapsed(foldKey));
   const [menuOpen, setMenuOpen] = useState(false);
-  const [phoneTab, setPhoneTab] = useState<PhoneTab>("copilot");
+  const [phoneTab, setPhoneTab] = useState<PhoneTab>(startOnForm ? "setup" : "copilot");
   const [focus, setFocus] = useState<{ field: string; n: number } | null>(null);
   const [drawer, setDrawer] = useState<"history" | "waiting" | null>(null);
   const [toasted, setToasted] = useState<string | null>(null);

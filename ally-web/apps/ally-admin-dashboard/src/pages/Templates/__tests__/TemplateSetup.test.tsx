@@ -86,6 +86,21 @@ describe("TemplateSetup", () => {
     expect(within(unknown).getByText("🩺")).toBeTruthy();
   });
 
+  it("opens on a template picked before signing in, once its catalogue is in", () => {
+    const { rerender } = render(
+      <TemplateSetup catalogue={undefined} loading initialId="helpline" onSubmit={vi.fn()} />,
+    );
+    expect(screen.queryByText("A few questions to make it yours")).toBeNull();
+    rerender(<TemplateSetup catalogue={CATALOGUE} initialId="helpline" onSubmit={vi.fn()} />);
+    expect(screen.getByText("A few questions to make it yours")).toBeTruthy();
+    expect(screen.getByText("Name helpline")).toBeTruthy();
+  });
+
+  it("shows the catalogue when the picked template isn't in it", () => {
+    render(<TemplateSetup catalogue={CATALOGUE} initialId="gone" onSubmit={vi.fn()} />);
+    expect(screen.getByTestId("template-card-helpline")).toBeTruthy();
+  });
+
   it("asks the setup questions, each skippable, and sends only what was answered", () => {
     const onSubmit = vi.fn();
     render(<TemplateSetup catalogue={CATALOGUE} askName onSubmit={onSubmit} />);

@@ -1,7 +1,7 @@
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { createPortal } from "react-dom";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 
 import {
   useApplyBotTemplateMutation,
@@ -51,6 +51,7 @@ import { useSources } from "./useSources";
 import { useWorkingCopy } from "./useWorkingCopy";
 import { SPLIT_COPY, fill } from "../copy";
 import { DraftTestPane } from "../DraftTestPane";
+import { SCRATCH } from "../flow/groups";
 import { createSplitBridge } from "../splitBridge";
 
 import type { CreateStage } from "./CreateProgress";
@@ -106,6 +107,14 @@ export const BuildScreen: React.FC<{
   const [wentLive, setWentLive] = useState(false);
   const [mode, setMode] = useState<BuildMode | null>(null);
   const [startedPath, setStartedPath] = useState<StartPath | null>(null);
+  // Good Bots phase 3: Set up with forms leaves the start for the form pane.
+  const [formsChosen, setFormsChosen] = useState(false);
+  // A choice made on the landing page before signing in: a template opens its questions, scratch
+  // starts the interview, once.
+  const [params] = useSearchParams();
+  const handedStart = params.get("start");
+  const handedTemplate = handedStart && handedStart !== SCRATCH ? handedStart : null;
+  const handedScratch = useRef(handedStart === SCRATCH);
   // UX2: the example being set up, read first then only the missing questions asked.
   const [example, setExample] = useState<TemplateCard | null>(null);
   const [startBusy, setStartBusy] = useState(false);
@@ -365,6 +374,22 @@ export const BuildScreen: React.FC<{
     [copy, draft, draftId, patchDraft, sources, refreshAll],
   );
 
+  const onForms = () => {
+    setFormsChosen(true);
+    void chooseMode("form");
+  };
+
+  const startShown = Boolean(
+    wc && showsStart(wc) && !startedPath && !formsChosen && copilotThread.data?.enabled,
+  );
+  const interviewReady = Boolean(wc?.chatbotId && interviewQuery.data?.enabled);
+  useEffect(() => {
+    if (!handedScratch.current || !startShown || !interviewReady) return;
+    handedScratch.current = false;
+    void onScratch();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [startShown, interviewReady]);
+
   if (!wc) {
     return (
       <div className="ally-v2 ally-gb ally-build ally-build--loading" data-testid="build-screen">
@@ -392,7 +417,7 @@ export const BuildScreen: React.FC<{
     Boolean(draft.data?.crawl.domain) ||
     copy.pending.some(p => p.field === "sources");
   const suggestions = suggestionsFor(copy.values, hasSources);
-  const start = showsStart(wc) && !startedPath;
+  const start = showsStart(wc) && !startedPath && !formsChosen;
   const currentMode = mode ?? defaultMode(wc);
 
   const paneView = {
@@ -606,6 +631,8 @@ export const BuildScreen: React.FC<{
           busy={startBusy}
           problem={startProblem}
           onScratch={() => void onScratch()}
+          onForms={onForms}
+          initialView={handedTemplate ? "template" : undefined}
           renderTemplates={back => (
             <div className="ally-build__left ally-build__left--create">
               <StartPanel
@@ -619,6 +646,7 @@ export const BuildScreen: React.FC<{
                 onDocuments={onDocuments}
                 onInterview={() => void onScratch()}
                 initialView="template"
+                initialTemplateId={handedTemplate}
                 onBack={back}
               />
             </div>
@@ -717,6 +745,7 @@ export const BuildScreen: React.FC<{
           askTest={question => bridge.ask(question)}
           onConfigChanged={refreshAll}
           initialRequest={makeItYours}
+          startOnForm={formsChosen || wc.buildMode === "form"}
         />
       </div>
     );

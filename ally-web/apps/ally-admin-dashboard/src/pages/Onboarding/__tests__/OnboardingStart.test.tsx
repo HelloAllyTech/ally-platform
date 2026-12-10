@@ -1,7 +1,7 @@
 import React from "react";
 
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // `@constants` first: the admin app's barrel does module-load-time work.
@@ -18,13 +18,18 @@ import { BUILD_COPY } from "../create/copy";
 // eslint-disable-next-line import/first
 import { OnboardingStart } from "../OnboardingStart";
 
-const renderStart = () =>
+const Landed: React.FC = () => {
+  const location = useLocation();
+  return <div>build screen{location.search}</div>;
+};
+
+const renderStart = (entry = "/assistants/new") =>
   render(
     <React.StrictMode>
-      <MemoryRouter initialEntries={["/assistants/new"]}>
+      <MemoryRouter initialEntries={[entry]}>
         <Routes>
           <Route path="/assistants/new" element={<OnboardingStart />} />
-          <Route path="/assistants/new/:id" element={<div>build screen</div>} />
+          <Route path="/assistants/new/:id" element={<Landed />} />
         </Routes>
       </MemoryRouter>
     </React.StrictMode>,
@@ -39,6 +44,15 @@ describe("/assistants/new: a blank chatbot at the click", () => {
     expect(await screen.findByText("build screen")).toBeTruthy();
     // StrictMode runs effects twice: one create still (and the server reuses a blank anyway).
     expect(h.create).toHaveBeenCalledTimes(1);
+  });
+
+  it("carries a choice made on the landing page on to the new bot's start (Good Bots phase 3)", async () => {
+    h.create.mockResolvedValue({ id: "d1", blank: true, reused: false });
+    window.sessionStorage.setItem("ally.assistants.pendingStart", "helpline");
+    renderStart("/assistants/new?start=helpline&go=1");
+    expect(await screen.findByText("build screen?start=helpline")).toBeTruthy();
+    // Used up: a later New good bot doesn't reopen it.
+    expect(window.sessionStorage.getItem("ally.assistants.pendingStart")).toBeNull();
   });
 
   it("says plainly when the builder already holds three empty chatbots, and can retry", async () => {
