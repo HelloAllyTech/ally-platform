@@ -2,7 +2,7 @@
 
 - `screens/`: what an owner sees today on the Create tab and after setting up the Helpline template (Stop 1, own stack).
 - `sheets_data.py`: the "After TE1" half of each template sheet.
-- `gen.py`: builds `../TE1-TEMPLATE-SHEETS.md` from the code and `sheets_data.py`.
+- `gen.py`: builds `docs/agents-v2/TE1-TEMPLATE-SHEETS.md` from the code and `sheets_data.py`.
 
 Regenerate the sheets:
 

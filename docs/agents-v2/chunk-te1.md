@@ -139,6 +139,47 @@ This is the heart of the block (Shehbaz, 9 Dec: "I can tell it to stop after 2 q
 
 **Every template ships with its own steering sentences** (the "When → then" column in §6), and owners can change, remove or add to them.
 
+## 3b. Buttons people can tap (chips), and approved WhatsApp messages (added 10 Dec)
+
+Shehbaz, 10 Dec: make it easier for the person chatting. If they show interest in registering, show a **Register** button; tapping it starts the registration steps. The same for booking, a callback, or whatever the template offers.
+
+**Four kinds of button, one mechanism.** A button is how a step's choices or a skill's offer is shown; tapping one is exactly the same as typing it.
+
+| Kind | Example | Comes from |
+|---|---|---|
+| **Action** | **Register** · **Book a slot** · **Ask for a callback** · **Join this group** | A skill that is on. Tapping starts its steps |
+| **Choice** | Slots ("Tue 10:00", "Tue 11:30"), Yes / No, a 1–5 scale, a list of services | A "show choices" or "ask" step |
+| **Control** | **Continue** · **Later** · **Talk to a person** · **Stop** | The engine, during steps, sessions and surveys |
+| **Suggested questions** | "What are your timings?" | The chat page's suggested questions (today) |
+
+**When an action button appears:**
+- **On interest:** the person asks about something a skill covers ("how do I join?", "is there a slot tomorrow?"). The model notices the interest; **code decides** whether the button may show.
+- **By a sentence:** "**When** slots were shown and nothing is booked, **then** offer **Ask for a callback**."
+- **Code only offers what is truly possible right now:** the skill is on; there is a free slot or seat; it's within the hours the owner set; the person hasn't already done it; any eligibility rule passes. A full workshop shows **Join the waiting list** instead of **Register**.
+- **Never** on a crisis, emergency or safeguarding reply (those stay fixed text), and never more than the channel allows.
+- The reply must still make sense without the button (the text says "You can register here" and the person can type "register").
+
+**Per channel:**
+- **Chat page and bubble:** buttons under the reply, styled by CP1's presets; keyboard and screen-reader friendly. Nothing to approve.
+- **WhatsApp, inside the 24-hour window:** WhatsApp's own reply buttons and list messages. They have tight limits on how many buttons and how long a label can be; **confirm Meta's and Gupshup's current limits at Stop 2** and enforce them when a label is saved. More choices than buttons allow become a list message; more than a list allows are paged ("More times").
+- **Fallback everywhere:** numbered text ("Reply 1 to register, 2 for a callback"), used when buttons aren't available, and the form voice will read aloud later.
+- Labels exist in each of the assistant's languages and are checked for length per channel when saved.
+
+**For owners:** each skill's card has "Show a button when someone is interested" (on by default), the label, and when to offer it. The copilot can change these. The test column shows buttons as each channel would. Results count shown, tapped and completed for each button, so owners see what converts.
+
+**Approved WhatsApp messages (for anything Ally starts).** The chat page can send anything at once. On WhatsApp, a message Ally starts outside the 24-hour window (a reminder, a daily session invitation, a survey invite, a waiting-list offer, a broadcast) must be a **Meta-approved message template**.
+- **Every template declares the WhatsApp messages it needs,** with their wording, variables and buttons ("Start today's session" · "Later" · "Stop"), in each language.
+- **Needs shows each one's status:** not submitted, waiting for Meta, approved, rejected (with Meta's reason and a suggested fix). The owner submits them in one step from there (WA-B's submission flow, reused).
+- **Until a message is approved:**
+  - the chat page and replies inside 24 hours work normally;
+  - that reminder or schedule doesn't send on WhatsApp;
+  - the owner is told plainly which feature is waiting and why. Nothing fails silently.
+- **Changing the wording** of an approved message sends it back to Meta; the owner is warned before saving, and the old approved version keeps sending until the new one is approved.
+- **A tap on an approved message's button** is an ordinary start: "Start today's session" begins the steps; "Stop" opts out.
+- Cost preview includes these sends.
+
+**Tests:** in each template's suite: the right button appears on interest and not otherwise; a tap starts the right steps; unavailable actions aren't offered; no buttons on crisis replies; the numbered fallback works; labels fit each channel; a schedule whose message isn't approved doesn't send on WhatsApp and says so to the owner.
+
 ## 4. Instructions and custom prompts
 
 Owners asked for control over how it behaves, in their own words. Three levels, all plain language:
