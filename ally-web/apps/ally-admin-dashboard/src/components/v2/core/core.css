@@ -405,6 +405,22 @@ textarea.ally-input {
   resize: vertical;
   min-height: 96px;
 }
+/* Checkbox and radio: one small box in the accent colour. Zero specificity, so a screen's class wins. */
+:where(.ally-box) {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--ally-accent);
+  cursor: pointer;
+}
+:where(.ally-box):disabled {
+  cursor: not-allowed;
+}
+:where(.ally-box):focus-visible {
+  outline: 2px solid var(--ally-accent);
+  outline-offset: 2px;
+}
 
 /* ── Toast ── */
 .ally-toast {

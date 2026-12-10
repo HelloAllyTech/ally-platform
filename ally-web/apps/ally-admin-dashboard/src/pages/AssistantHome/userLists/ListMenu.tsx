@@ -210,9 +210,8 @@ const DeleteDialog: React.FC<{
             {t().keep}
           </Button>
           <Button
-            variant="bare"
+            variant="danger"
             type="button"
-            className="ally-remove__confirm"
             disabled={isLoading}
             onClick={() => void confirm()}
           >

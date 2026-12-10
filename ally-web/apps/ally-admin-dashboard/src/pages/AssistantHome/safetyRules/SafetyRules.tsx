@@ -454,12 +454,7 @@ const RuleSheet: React.FC<{
                   />
                   <p className="ally-field__hint">{t.offReasonHint}</p>
                 </div>
-                <Button
-                  variant="bare"
-                  type="submit"
-                  className="ally-home__danger"
-                  disabled={busy || reason.trim().length < 10}
-                >
+                <Button variant="danger" type="submit" disabled={busy || reason.trim().length < 10}>
                   {t.offSave}
                 </Button>
               </form>
@@ -496,9 +491,8 @@ const OwnRuleSheet: React.FC<{
       )}
       {canEdit && (
         <Button
-          variant="bare"
+          variant="danger"
           type="button"
-          className="ally-home__danger"
           disabled={busy}
           onClick={async () => {
             const ok = await run(

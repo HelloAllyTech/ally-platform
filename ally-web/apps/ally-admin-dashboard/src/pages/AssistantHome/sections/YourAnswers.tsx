@@ -200,7 +200,7 @@ const AnswerNow: React.FC<{ botId: string; answer: AssistantAnswer }> = ({ botId
       <Button
         variant="bare"
         type="button"
-        className="ally-answers__link"
+        className="ally-link ally-answers__link"
         onClick={() => setOpen(true)}
       >
         {C.answerNow}
@@ -321,7 +321,7 @@ export const YourAnswers: React.FC<{
                     <Button
                       variant="bare"
                       type="button"
-                      className="ally-answers__link"
+                      className="ally-link ally-answers__link"
                       onClick={() => go("knowledge", "lists")}
                     >
                       {C.became.addNow}
@@ -335,7 +335,7 @@ export const YourAnswers: React.FC<{
                 <Button
                   variant="bare"
                   type="button"
-                  className="ally-answers__link"
+                  className="ally-link ally-answers__link"
                   onClick={() => go(place.section, place.part)}
                 >
                   {text ? C.change : C.answerNow}

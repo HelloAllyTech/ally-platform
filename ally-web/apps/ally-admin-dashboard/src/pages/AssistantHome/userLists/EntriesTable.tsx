@@ -472,7 +472,7 @@ const EntryCard: React.FC<{
   const rest = fields.filter(f => f.key !== titleKey).slice(0, 3);
   return (
     <li>
-      <Button variant="bare" type="button" className="ally-lists__card" onClick={onOpen}>
+      <Button variant="bare" type="button" className="ally-lists__card ally-press" onClick={onOpen}>
         <span className="ally-lists__card-title">{titleOf(list, entry)}</span>
         {entry.created_by?.kind === "agent" && (
           <span className="ally-lists__by-assistant">{t().table.byAssistant}</span>

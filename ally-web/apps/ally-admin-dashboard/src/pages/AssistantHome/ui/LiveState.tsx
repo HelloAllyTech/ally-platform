@@ -68,7 +68,7 @@ export const LiveState: React.FC<{ botId: string; canEdit: boolean }> = ({ botId
         <Button
           variant="bare"
           type="button"
-          className="ally-home__publish"
+          className="ally-link ally-home__publish"
           onClick={() => void publish()}
         >
           {H.publish}

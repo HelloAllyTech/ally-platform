@@ -237,7 +237,7 @@ export const ChecklistRail: React.FC<{
         <Button
           variant="bare"
           type="button"
-          className="ally-check__toggle"
+          className="ally-link ally-check__toggle"
           onClick={() => setOpen(true)}
         >
           {C.show}
@@ -262,7 +262,7 @@ export const ChecklistRail: React.FC<{
           <Button
             variant="bare"
             type="button"
-            className="ally-check__toggle"
+            className="ally-link ally-check__toggle"
             aria-expanded={false}
             onClick={() => setUnfolded(true)}
           >
@@ -289,7 +289,7 @@ export const ChecklistRail: React.FC<{
           <Button
             variant="bare"
             type="button"
-            className="ally-check__toggle"
+            className="ally-link ally-check__toggle"
             onClick={() => {
               setOpen(false);
               setUnfolded(false);

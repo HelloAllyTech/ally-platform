@@ -191,7 +191,7 @@ const StartChoices: React.FC<{
       <Button
         variant="bare"
         type="button"
-        className="ally-lists__start"
+        className="ally-lists__start ally-press"
         onClick={onTemplate}
         data-testid="lists-start-template"
       >
@@ -202,14 +202,24 @@ const StartChoices: React.FC<{
         <span className="ally-small">{TEMPLATE_COPY.tools.hint}</span>
       </Button>
     )}
-    <Button variant="bare" type="button" className="ally-lists__start" onClick={onReadyMade}>
+    <Button
+      variant="bare"
+      type="button"
+      className="ally-lists__start ally-press"
+      onClick={onReadyMade}
+    >
       <span className="ally-lists__start-icon" aria-hidden="true">
         ✦
       </span>
       <span className="ally-lists__start-title">{t().empty.readyMade}</span>
       <span className="ally-small">{t().empty.readyMadeHint}</span>
     </Button>
-    <Button variant="bare" type="button" className="ally-lists__start" onClick={onScratch}>
+    <Button
+      variant="bare"
+      type="button"
+      className="ally-lists__start ally-press"
+      onClick={onScratch}
+    >
       <span className="ally-lists__start-icon" aria-hidden="true">
         +
       </span>
@@ -311,7 +321,7 @@ const ListTabs: React.FC<{
               aria-selected={selected}
               aria-controls={tab.domId.replace("-tab-", "-panel-")}
               tabIndex={selected || (!selectedId && index === 0) ? 0 : -1}
-              className={`ally-lists__tab${tab.id.startsWith("@") ? "ally-lists__tab--tool" : ""}`}
+              className={`ally-lists__tab${tab.id.startsWith("@") ? " ally-lists__tab--tool" : ""}`}
               onClick={() => onOpen(tab.id)}
               onKeyDown={event => {
                 if (event.key === "ArrowRight") focusTab(index + 1);

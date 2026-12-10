@@ -267,7 +267,7 @@ export const MediaLibrary: React.FC<{ botId: string; canEdit: boolean }> = ({ bo
                     </Button>
                     {canEdit && item.status !== "removed" && (
                       <Button
-                        variant="bare"
+                        variant="secondary"
                         type="button"
                         className="mm-btn"
                         onClick={() => setEditing({ id: item.id, isNew: false })}
@@ -278,7 +278,7 @@ export const MediaLibrary: React.FC<{ botId: string; canEdit: boolean }> = ({ bo
                     )}
                     {canEdit && item.status === "removed" && (
                       <Button
-                        variant="bare"
+                        variant="secondary"
                         type="button"
                         className="mm-btn"
                         onClick={() => void restore({ id: botId, mediaId: item.id })}
@@ -339,11 +339,17 @@ export const MediaLibrary: React.FC<{ botId: string; canEdit: boolean }> = ({ bo
 
 const Actions: React.FC<{ onAdd: () => void; onPick: () => void }> = ({ onAdd, onPick }) => (
   <div className="mm-actions">
-    <Button variant="bare" type="button" className="mm-btn" onClick={onAdd} data-testid="media-add">
+    <Button
+      variant="primary"
+      type="button"
+      className="mm-btn"
+      onClick={onAdd}
+      data-testid="media-add"
+    >
       {L.add}
     </Button>
     <Button
-      variant="bare"
+      variant="secondary"
       type="button"
       className="mm-btn"
       onClick={onPick}
@@ -416,7 +422,7 @@ const AddDialog: React.FC<{
             <strong className="mm-drop__hint">{MEDIA.add.drop}</strong>
             <span className="mm-drop__hint">{MEDIA.add.or}</span>
             <Button
-              variant="bare"
+              variant="primary"
               type="button"
               className="mm-btn"
               disabled={isLoading}
@@ -539,11 +545,11 @@ const PickDialog: React.FC<{
           )}
         </div>
         <div className="mm-dialog__foot">
-          <Button variant="bare" type="button" className="mm-btn" onClick={onClose}>
+          <Button variant="secondary" type="button" className="mm-btn" onClick={onClose}>
             {MEDIA.pick.cancel}
           </Button>
           <Button
-            variant="bare"
+            variant="primary"
             type="button"
             className="mm-btn"
             disabled={!chosen || isLoading}
@@ -809,7 +815,7 @@ const EditDrawer: React.FC<{
                 value={question}
                 onChange={event => setQuestion(event.target.value)}
               />
-              <Button variant="bare" type="submit" className="mm-btn" disabled={trying}>
+              <Button variant="primary" type="submit" className="mm-btn" disabled={trying}>
                 {E.try.run}
               </Button>
             </div>
@@ -840,7 +846,7 @@ const EditDrawer: React.FC<{
           </form>
 
           <div className="mm-danger">
-            <Button variant="bare" type="button" className="mm-btn" onClick={onRemove}>
+            <Button variant="ghost" type="button" className="mm-btn" onClick={onRemove}>
               {E.remove}
             </Button>
             <p className="mm-hint">{E.removeNote}</p>

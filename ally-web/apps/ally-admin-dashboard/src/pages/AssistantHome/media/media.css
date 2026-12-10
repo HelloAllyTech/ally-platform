@@ -69,19 +69,7 @@ html.dark [data-testid="media-edit"] {
   margin: 0 0 6px;
 }
 
-/* Buttons */
-.mm-btn {
-  min-height: 44px;
-  padding: 0 18px;
-  border: 1px solid transparent;
-  cursor: pointer;
-  font: 500 15px var(--ally-font-ui);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-}
-.mm-btn:focus-visible,
+/* Buttons: the v2 Button draws them; `.mm-btn` is only where the media pages place one. */
 .mm-link:focus-visible,
 .mm-switch:focus-visible,
 .mm-chips button:focus-visible,

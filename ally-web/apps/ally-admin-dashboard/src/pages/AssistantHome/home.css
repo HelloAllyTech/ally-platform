@@ -1797,6 +1797,8 @@ button.ally-home__part:focus-visible {
   display: flex;
   gap: 16px;
   align-items: flex-start;
+  justify-content: flex-start;
+  white-space: normal;
   width: 100%;
   padding: 14px 16px;
   text-align: left;
@@ -1907,6 +1909,8 @@ button.ally-home__part:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  align-items: flex-start;
+  white-space: normal;
   width: 100%;
   padding: 14px 16px;
   margin-top: 8px;
