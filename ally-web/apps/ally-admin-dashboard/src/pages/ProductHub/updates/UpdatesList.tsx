@@ -512,7 +512,7 @@ export const UpdatesList: React.FC<{ onNavigate?: () => void; phone?: boolean }>
           )}
         </div>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto">{body}</div>
+      <div className="relative min-h-0 flex-1 overflow-y-auto">{body}</div>
     </section>
   );
 };

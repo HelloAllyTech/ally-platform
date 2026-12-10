@@ -58,13 +58,19 @@ export const ProductHub: React.FC = () => {
   const closeMenu = useCallback(() => setMenu(false), []);
   return (
     // `hub-sans`: the Hub's boards are set in IBM Plex Sans; the rest of the admin stays serif.
-    <div className="hub-sans flex h-full flex-col bg-[#f4f4f4]" data-testid="product-hub">
+    <div
+      className="hub-sans relative flex h-full flex-col overflow-hidden bg-[#f4f4f4]"
+      data-testid="product-hub"
+    >
       <HubHeader needsYouCount={count} onMenu={() => setMenu(true)} />
       <div className="flex min-h-0 flex-1">
-        <div className="hidden w-[300px] shrink-0 md:flex">
+        <div
+          className="relative hidden min-h-0 w-[300px] shrink-0 md:flex"
+          data-testid="hub-panel-column"
+        >
           <HubPanel needsYouCount={count} />
         </div>
-        <div className="min-h-0 min-w-0 flex-1 overflow-y-auto" data-testid="hub-page">
+        <div className="relative min-h-0 min-w-0 flex-1 overflow-y-auto" data-testid="hub-page">
           <Routes>
             <Route index element={<HubHome />} />
             <Route path={`${HUB_SEGMENTS.ideas}/:id`} element={<IdeaPage />} />

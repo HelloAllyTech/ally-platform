@@ -573,7 +573,7 @@ const HubManualReader: React.FC = () => {
             {c.search}
           </Button>
         </div>
-        <div ref={scrollerRef} className="manual-scroll min-h-0 flex-1 overflow-y-auto">
+        <div ref={scrollerRef} className="manual-scroll relative min-h-0 flex-1 overflow-y-auto">
           {main}
         </div>
         <AskBar

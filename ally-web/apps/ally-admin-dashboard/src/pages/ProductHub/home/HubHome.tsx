@@ -332,7 +332,7 @@ export const HubHome: React.FC = () => {
         <div
           ref={threadRef}
           data-testid="hub-thread"
-          className="flex min-h-0 flex-1 flex-col overflow-y-auto"
+          className="relative flex min-h-0 flex-1 flex-col overflow-y-auto"
         >
           {/* `mt-auto` anchors the thread to the bottom, next to the composer. */}
           <div className="mt-auto flex flex-col gap-3.5">

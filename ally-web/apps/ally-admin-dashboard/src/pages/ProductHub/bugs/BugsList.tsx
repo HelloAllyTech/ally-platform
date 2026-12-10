@@ -457,7 +457,7 @@ export const BugsList: React.FC<{ onNavigate?: () => void; phone?: boolean }> = 
           )}
         </div>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto">{body}</div>
+      <div className="relative min-h-0 flex-1 overflow-y-auto">{body}</div>
       {v.windowed && (
         <p className="m-0 shrink-0 px-[18px] pb-1 pt-2 text-xs text-typography-700">
           {c.windowed(v.findings.length, v.total)}
