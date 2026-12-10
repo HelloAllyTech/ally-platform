@@ -9,8 +9,8 @@ import type { LeverKey } from '../levers/lever.types';
  * matters, a recommended fix, and Fix it or Leave it [FP-1301].
  *
  * Pure: `MistakesService` gathers the facts, this decides. Most mistakes are code rules over the
- * levers; three need the wording read against the levers (`MODEL_MISTAKES`), which the copilot reads
- * in a look-over. The keys are the evaluation set's seeded mistakes, so a Heads-up card is a
+ * levers; three need the wording read against the levers (purpose_too_broad, greeting_overpromises,
+ * instructions_contradict_setting), which the copilot reads itself in a look-over. The keys are the evaluation set's seeded mistakes, so a Heads-up card is a
  * sure catch there.
  */
 export type MistakeKey =
@@ -77,13 +77,6 @@ export const BLOCKER_FIELDS: Readonly<
     'timeZone',
   ],
 };
-
-/** Read from the wording against the levers: the copilot reads the wording for these in a look-over. */
-export const MODEL_MISTAKES: ReadonlySet<MistakeKey> = new Set([
-  'purpose_too_broad',
-  'greeting_overpromises',
-  'instructions_contradict_setting',
-]);
 
 export interface MistakeCopy {
   /** What is wrong, as the card's title. */
