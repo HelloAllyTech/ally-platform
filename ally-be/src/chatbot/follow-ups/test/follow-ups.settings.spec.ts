@@ -16,6 +16,10 @@ import { GROUPED_TOOLS } from '../../../assistant-copilot/config/grouped-tools';
 import { composeSummary } from '../../../assistant-copilot/history/change-sentence';
 import { leverEntry } from '../../../assistant-copilot/levers/lever-catalogue';
 import {
+  templateLeverIssues,
+  templateLeverPlan,
+} from '../../templates/template-levers';
+import {
   ChangeActor,
   ChangeArea,
   ChangeOrigin,
@@ -215,6 +219,46 @@ describe('Follow-ups, through the registry (Good Bots phase 5)', () => {
     // Turning it off clears it.
     await t.service.write('bot', 'followUps', { on: false }, formConfirmed);
     expect(t.chatbot.settings.followUps).toBeNull();
+  });
+
+  it('takes a template’s preset in the shape its catalogue entry declares', async () => {
+    const preset = {
+      on: true,
+      delayHours: 24,
+      text: 'How did yesterday go, {name}?',
+      quietStart: '21:00',
+      quietEnd: '08:00',
+      nightMode: true,
+    };
+    // The template check accepts the merge's record and refuses a list of check-ins.
+    expect(templateLeverIssues({ levers: { follow_ups: preset } })).toEqual([]);
+    expect(
+      templateLeverIssues({
+        levers: { follow_ups: [{ afterHours: 24, wording: 'Hi' }] },
+      }).map((i) => i.message),
+    ).toEqual(['Follow-ups is a set of named parts.']);
+    // What install writes is what the registry stores.
+    const [write] = templateLeverPlan(
+      { levers: { follow_ups: preset } } as never,
+      'Coach',
+    ).writes;
+    expect(write).toMatchObject({ field: 'followUps', asksFirst: true });
+    const t = registry();
+    await t.service.write('bot', 'followUps', write.value, formConfirmed);
+    expect(t.chatbot.settings.followUps).toEqual({
+      checkIns: [
+        {
+          ...DEFAULT_CHECK_IN,
+          delayHours: 24,
+          text: {
+            ...DEFAULT_CHECK_IN_TEXT,
+            en: 'How did yesterday go, Coach?',
+          },
+        },
+      ],
+      quietHours: { start: '21:00', end: '08:00' },
+      nightMode: true,
+    });
   });
 
   it('waits for Apply on a live good bot, after its confirm', async () => {
