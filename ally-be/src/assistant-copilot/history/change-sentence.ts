@@ -17,6 +17,7 @@ import { configField } from '../config/config-fields';
 import {
   ACCESS_LABELS,
   AS_TODAY,
+  FEEDBACK_LABELS,
   LAYOUT_LABELS,
   LENGTH_LABELS,
   MODEL_LABELS,
@@ -547,6 +548,31 @@ const memory = (a: unknown, b: unknown): Piece | null => {
   };
 };
 
+// Good Bots phase 5: Feedback from people, part by part; cleared, it says what that means.
+// COPY: needs approval
+const FEEDBACK_AS_BEFORE =
+  'set back to as it was (the chat page asks after answers; WhatsApp never asks)';
+
+const feedback = (a: unknown, b: unknown): Piece | null => {
+  if (b === null || b === undefined) {
+    return { change: FEEDBACK_AS_BEFORE, spaced: true, complete: true };
+  }
+  if (!isRecord(b)) return { change: W.changed, spaced: true, complete: false };
+  return partsPiece(isRecord(a) ? a : null, b, {
+    kind: 'parts',
+    parts: {
+      afterAnAnswer: {
+        label: FEEDBACK_LABELS.afterAnAnswer,
+        speech: { kind: 'toggle' },
+      },
+      afterASession: {
+        label: FEEDBACK_LABELS.afterASession,
+        speech: { kind: 'toggle' },
+      },
+    },
+  });
+};
+
 const tierName = (value: unknown) => {
   const tier = modelTierOf(value as never);
   return tier === 'custom' ? W.customByAlly : MODEL_LABELS[tier];
@@ -848,6 +874,8 @@ const FIELDS: Readonly<Record<string, { label?: string; speech: Speech }>> = {
       },
     },
   },
+  // Good Bots phase 5.
+  feedback: { speech: { kind: 'custom', say: feedback } },
   successMeasure: {
     speech: {
       kind: 'choice',

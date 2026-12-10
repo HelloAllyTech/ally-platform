@@ -93,6 +93,7 @@ import { ChatbotAccessService } from './chatbot-access.service';
 import { ChatbotSettingsService } from './chatbot-settings.service';
 import { ConnectorService, ConnectorView } from './connector.service';
 import { legacyRole } from '../access/chatbot-roles';
+import { asksFeedback, sessionEndedIn } from '../feedback/feedback-asks';
 import {
   ChatbotMembersService,
   type ChatbotMemberView,
@@ -1300,6 +1301,11 @@ export class ChatbotService {
       ...(decision.sessionChoices
         ? { sessionChoices: decision.sessionChoices }
         : {}),
+      // Good Bots phase 5: what WhatsApp would ask, so Try it's WhatsApp view shows the buttons.
+      rate: asksFeedback(bot.settings, 'whatsapp', {
+        handledBy: decision.handledBy,
+        sessionEnded: sessionEndedIn(decision.retrievalMeta),
+      }),
     });
     if (parts && Object.keys(parts).length) result.parts = parts;
     result.whatsapp = whatsappPreviewFor(result.reply, parts ?? null, language);

@@ -201,6 +201,11 @@ export type ChatbotSettingsOverride = Partial<
    * unset. Per bot only: no pack, template default or platform setting switches it on.
    */
   ageCheck?: import('../age-check/age-check').AgeCheck | null;
+  /**
+   * Good Bots phase 5: "Was this helpful?" after an answer and after a session, on every channel.
+   * Unset: the chat page asks after answers and WhatsApp never asks (`feedback/feedback-asks.ts`).
+   */
+  feedback?: import('../feedback/feedback-asks').FeedbackSetting | null;
 };
 
 export interface ChatbotSettingsView {

@@ -9,6 +9,7 @@ import {
   ageCheckProblem,
   storedAgeCheck,
 } from '../../chatbot/age-check/age-check';
+import { feedbackProblem } from '../../chatbot/feedback/feedback-asks';
 import { FACT_CORRECTION_KIND } from './change-event.service';
 import {
   ExactAnswersInvalid,
@@ -2588,6 +2589,12 @@ export function parseValue(field: ConfigFieldDef, value: unknown): unknown {
       if (problem) throw refuse(problem);
       const { on, minimumAge } = storedAgeCheck(value);
       return minimumAge === null ? { on } : { on, minimumAge };
+    }
+    // Good Bots phase 5: "Was this helpful?" after an answer and after a session; null clears it.
+    case 'feedback': {
+      const problem = feedbackProblem(value);
+      if (problem) throw refuse(problem);
+      return value;
     }
     case 'successMeasure': {
       const problem = measureValueProblem(value);
