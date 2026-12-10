@@ -7,7 +7,7 @@ import { CrisisSuiteService } from '../checkup/crisis-suite.service';
 import {
   CHECK_UNAVAILABLE_MESSAGE,
   SAFETY_CONFLICT_MESSAGE,
-} from '../home/assistant-home.service';
+} from '../home/apply-messages';
 import { BASE_SAFETY_RULES, packFor } from '../safety-pack/safety-packs';
 import {
   InstructionSafetyApplyCheck,
