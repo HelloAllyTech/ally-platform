@@ -298,6 +298,35 @@ describe("Templates list", () => {
     );
   });
 
+  it("saves a good bot as a new template from its builder address (Good Bots phase 4)", async () => {
+    h.rows = [row({})];
+    h.detail = detail({ key: "helpdesk", built_in: null, origin: "custom" });
+    renderPanel();
+    fireEvent.click(screen.getByTestId("template-new"));
+    fireEvent.change(screen.getByTestId("new-template-source"), {
+      target: { value: "__good_bot" },
+    });
+    fireEvent.change(screen.getByTestId("new-template-name"), { target: { value: "Helpdesk" } });
+    const start = screen.getByTestId("new-template-start");
+    expect(start).toBeDisabled();
+    fireEvent.change(screen.getByTestId("new-template-bot"), { target: { value: "not a bot" } });
+    expect(screen.getByText("That isn’t a good bot’s link or id.")).toBeInTheDocument();
+    expect(start).toBeDisabled();
+    fireEvent.change(screen.getByTestId("new-template-bot"), {
+      target: {
+        value: "https://admin.example/assistants/0F1E2D3C-4B5A-4978-8695-a4b3c2d1e0f9/build",
+      },
+    });
+    fireEvent.click(start);
+    await waitFor(() =>
+      expect(h.create).toHaveBeenCalledWith({
+        key: "helpdesk",
+        name: "Helpdesk",
+        fromBot: "0f1e2d3c-4b5a-4978-8695-a4b3c2d1e0f9",
+      }),
+    );
+  });
+
   it("says plainly when the key is already taken", async () => {
     h.rows = [row({})];
     h.create.mockRejectedValue({ data: { errorCode: "template_key_taken" } });

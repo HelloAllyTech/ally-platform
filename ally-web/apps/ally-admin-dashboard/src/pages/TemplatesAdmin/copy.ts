@@ -34,6 +34,15 @@ export const TEMPLATES_ADMIN_COPY = {
     startFrom: "Start from",
     blank: "Nothing (blank)",
     copyOf: (name: string) => `A copy of ${name}`,
+    // COPY: needs approval (Good Bots phase 4)
+    fromBot: "A good bot that works",
+    // COPY: needs approval
+    bot: "The good bot’s link or id",
+    // COPY: needs approval
+    botTip:
+      "Paste the address of the good bot’s page in the builder. The template keeps how it behaves: its recipes, instructions, lists and check-ups. It leaves out the organisation’s documents, notes, list entries, helplines and who can use it, and its name becomes {name}. Anything else left out is listed in the version history.",
+    // COPY: needs approval
+    botInvalid: "That isn’t a good bot’s link or id.",
     name: "Name",
     nameHint: "What owners see on the card, for example “Dental clinic”.",
     key: "Key",
@@ -46,6 +55,8 @@ export const TEMPLATES_ADMIN_COPY = {
         "The key is lowercase letters, numbers and underscores, starting with a letter.",
       template_key_taken: "That key is already used by another template.",
       draft_exists: "That template already has an open draft.",
+      // COPY: needs approval
+      chatbot_not_found: "That good bot wasn’t found.",
       default: "The draft couldn't be started. Try again.",
     } as Record<string, string>,
   },

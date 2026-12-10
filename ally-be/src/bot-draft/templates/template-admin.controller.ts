@@ -18,6 +18,7 @@ import {
 } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
+  IsUUID,
   IsObject,
   IsOptional,
   IsString,
@@ -68,6 +69,14 @@ export class CreateTemplateDraftDto {
   @ValidateNested()
   @Type(() => TemplateSourceDto)
   from?: TemplateSourceDto;
+
+  @ApiPropertyOptional({
+    description:
+      'Good Bots phase 4: start from a working good bot (its id). Keeps how it behaves (recipes, instructions, lists, check-ups) and leaves out its organisation’s data. Needs a name.',
+  })
+  @IsOptional()
+  @IsUUID()
+  fromBot?: string;
 }
 
 export class SaveTemplateDraftDto {
@@ -137,7 +146,8 @@ export class TemplateAdminController {
   @Post()
   @Staff()
   @ApiOperation({
-    summary: 'Start a draft: blank, or a copy of a template',
+    summary:
+      'Start a draft: blank, a copy of a template, or a good bot saved as a template',
     description:
       'The same key as the source edits that template (once published it replaces it); a new key makes a new template.',
   })

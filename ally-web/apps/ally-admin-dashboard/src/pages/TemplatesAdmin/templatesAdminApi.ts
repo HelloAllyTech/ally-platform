@@ -196,7 +196,13 @@ export const templatesAdminApi = baseAPI.injectEndpoints({
     /** Blank, or a copy: the same key as the source edits it; a new key makes a new template. */
     createTemplateDraft: builder.mutation<
       TemplateDraft,
-      { key: string; name?: string; from?: { key: string; version?: number } }
+      {
+        key: string;
+        name?: string;
+        from?: { key: string; version?: number };
+        /** Good Bots phase 4: a good bot's id, saved as the template's first draft. */
+        fromBot?: string;
+      }
     >({
       query: body => ({ url: TEMPLATES_ADMIN_API.LIST, method: HttpMethod.POST, body }),
       invalidatesTags: (_r, _e, { key }) => [LIST_TAG, oneTag(key)],
