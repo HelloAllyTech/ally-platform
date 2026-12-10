@@ -1,188 +1,142 @@
-import React, { useState } from "react";
+import React, { useCallback, useSyncExternalStore } from "react";
 
 import { Link } from "react-router-dom";
 
-import { type HubUpdate, useGetHubNeedsYouQuery } from "@api/productHubNeedsYou";
+import {
+  type HubUpdate,
+  useGetHubNeedsYouCountQuery,
+  useGetHubNeedsYouQuery,
+  useReadHubUpdatesMutation,
+} from "@api/productHubNeedsYou";
 
-import { dayName, liveCopy, sinceCopy as c } from "../copy";
-import { HubLoadFailed, HubLoadingLine, hubWatch } from "../hubLive";
+import { shellCopy } from "../copy";
+import { hubWatch } from "../hubLive";
 import { hubPath } from "../hubRoutes";
-import { decisionTitle, splitNeeds } from "../needs-you/NeedsQueue";
-
-/** Updates that are things that moved without you; the rest are things for you to do. */
-const MOVED: HubUpdate["kind"][] = ["answered", "withdrawn", "opportunity", "leading"];
-
-const tone: Record<string, string> = {
-  answered: "bg-[#24a148]",
-  opportunity: "bg-[#24a148]",
-  leading: "bg-primary-500",
-  withdrawn: "bg-[#a8a8a8]",
-};
-
-const DAY = 86_400_000;
-
-export interface FeedGroup {
-  label: string;
-  /** Unread: since you last looked. Older groups are de-emphasised. */
-  fresh: boolean;
-  updates: HubUpdate[];
-}
+import { prefKey, readPref, writePref } from "../shellPrefs";
+import { useHubSignedIn } from "../useHubSignedIn";
 
 /**
- * What moved without you, grouped: what you haven't read under "Since <its oldest day>", then
- * what you have, by age (earlier this week, last week, older). Newest first within each group.
+ * What moved while you were away (board F §1–2, 10 Dec). Home's right column is gone: what waits
+ * on you is one line above the composer (`WaitingLine`), and what moved without you comes to you
+ * as a toast while you're in the Hub and as a bell with a dot for what you missed
+ * (`HubUpdatesBell.tsx`). This file holds the rules both read.
  */
-export const groupMoved = (updates: HubUpdate[], now = new Date()): FeedGroup[] => {
-  const moved = updates
-    .filter(u => MOVED.includes(u.kind))
-    .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
-  const unread = moved.filter(u => u.unread);
-  const groups: FeedGroup[] = [];
-  if (unread.length)
-    groups.push({
-      label: c.since(dayName(unread[unread.length - 1].createdAt, now)),
-      fresh: true,
-      updates: unread,
-    });
-  const buckets: [string, number][] = [
-    [c.thisWeek, 7],
-    [c.lastWeek, 14],
-    [c.older, Infinity],
-  ];
-  let from = 0;
-  for (const [label, days] of buckets) {
-    const these = moved.filter(u => {
-      if (u.unread) return false;
-      const age = (now.getTime() - new Date(u.createdAt).getTime()) / DAY;
-      return age >= from && age < days;
-    });
-    if (these.length) groups.push({ label, fresh: false, updates: these });
-    from = days;
-  }
-  return groups;
-};
 
-const target = (u: HubUpdate): string =>
+/**
+ * Updates that ask you to act are decisions or questions, never updates (board F §2): a leader to
+ * choose, a question passed or sent back to you, a reminder about one, and the "is an Opportunity
+ * … Choose its leader." update, which Needs you shows as the leader decision.
+ */
+const ASKS_YOU: HubUpdate["kind"][] = ["choose_leader", "passed_to_you", "sent_back", "reminder"];
+
+export const asksYou = (u: HubUpdate): boolean =>
+  ASKS_YOU.includes(u.kind) ||
+  (u.kind === "opportunity" && /choose its leader\.?\s*$/i.test(u.text));
+
+/** Where an update opens: its Opportunity, else its idea, else Needs you. */
+export const updateTarget = (u: HubUpdate): string =>
   u.opportunityCode
     ? hubPath.opportunity(u.opportunityCode)
     : u.ideaId
       ? hubPath.idea(u.ideaId)
       : hubPath.needsYou();
 
+/** The idea or Opportunity title ally-be quotes in an update's text (`… "Its title" …`). */
+export const quotedTitle = (u: HubUpdate): string | null =>
+  /"([^"]+)"|“([^”]+)”/.exec(u.text)?.slice(1).find(Boolean) ?? null;
+
+/** Unread updates that only tell you something moved, newest first, minus those ✓'d here. */
+export const missedUpdates = (
+  updates: HubUpdate[] | undefined,
+  readHere: ReadonlySet<string> = new Set(),
+): HubUpdate[] =>
+  (updates ?? [])
+    .filter(u => u.unread && !asksYou(u) && !readHere.has(u.id))
+    .sort((a, b) => (a.createdAt === b.createdAt ? 0 : a.createdAt < b.createdAt ? 1 : -1));
+
+// ---------------------------------------------------------------------------------------------
+// One update marked read here. ally-be marks all of a person's updates read at once
+// (`POST needs-you/updates/read`) and has no route for one, so a single ✓ is kept in this browser,
+// per person, until "Mark all read" (or Needs you) marks them read on the server.
+// ---------------------------------------------------------------------------------------------
+
+const READ_PREF = "updates-read";
+const KEEP_READ = 200;
+const listeners = new Set<() => void>();
+let readCache: { key: string; raw: string[]; set: ReadonlySet<string> } | null = null;
+
+const readHereFor = (key: string): ReadonlySet<string> => {
+  const raw = readPref<string[]>(key, []);
+  if (readCache && readCache.key === key && readCache.raw.join() === raw.join())
+    return readCache.set;
+  readCache = { key, raw, set: new Set(Array.isArray(raw) ? raw : []) };
+  return readCache.set;
+};
+
+const setReadHere = (key: string, ids: string[]) => {
+  writePref(key, ids.slice(-KEEP_READ));
+  readCache = null;
+  listeners.forEach(l => l());
+};
+
+const subscribe = (l: () => void) => {
+  listeners.add(l);
+  return () => listeners.delete(l);
+};
+
 /**
- * Home's right column (canvas: Home · right column fills to the bottom). At the top, what only you
- * can answer: a card when something waits, a one-line quiet state when nothing does. Under it,
- * "Without you" stretches to the bottom of the column with a scrolling feed of what moved on your
- * ideas, from chunk 07's updates [FP-1430: the first screen shows that work moved]. With nothing
- * in it the card still fills the column, its quiet line at the top. There is no "all activity"
- * page, so no link to one [FP-1228]. On a phone the feed folds behind its header so the
- * conversation keeps the screen.
+ * The bell's list: updates you missed, read as the panel's Needs you reads them, with a slow
+ * watch while the Hub is on screen so a new one can arrive as a toast. ✓ hides one here; Mark all
+ * read marks every update read on the server.
  */
-export const SinceAway: React.FC<{ className?: string }> = ({ className = "" }) => {
-  const { data, isLoading, isError, refetch } = useGetHubNeedsYouQuery(undefined, hubWatch(false));
-  const groups = groupMoved(data?.updates ?? []);
-  const fresh = groups.find(g => g.fresh)?.updates.length ?? 0;
-  // Everything only I can answer, as Needs you counts it: questions, leader choices, bet decisions.
-  const waiting: { ideaTitle: string }[] = [
-    ...(data?.items ?? []),
-    ...splitNeeds(data).decisions.map(u => ({ ideaTitle: decisionTitle(u) ?? u.text })),
-    ...(data?.betDecisions ?? []),
-  ];
-  const waitingTitles = waiting
-    .slice(0, 2)
-    .map(i => i.ideaTitle)
-    .join(" · ");
-  const [open, setOpen] = useState(false);
+export const useMissedUpdates = () => {
+  const { userId } = useHubSignedIn();
+  const key = prefKey(READ_PREF, userId);
+  const query = useGetHubNeedsYouQuery(undefined, hubWatch(true, 120_000));
+  const readHere = useSyncExternalStore(
+    subscribe,
+    () => readHereFor(key),
+    () => readHereFor(key),
+  );
+  const [readAll, { isLoading: marking }] = useReadHubUpdatesMutation();
+  const missed = missedUpdates(query.data?.updates, readHere);
+  const markOne = useCallback((id: string) => setReadHere(key, [...readHereFor(key), id]), [key]);
+  const markAll = useCallback(async () => {
+    try {
+      await readAll().unwrap();
+      setReadHere(key, []);
+      return true;
+    } catch {
+      return false;
+    }
+  }, [readAll, key]);
+  return { missed, updates: query.data?.updates, loaded: !!query.data, markOne, markAll, marking };
+};
 
+/**
+ * Home's one line above the composer (board F §1): "N waiting on you · Answer now ›", opening
+ * Needs you. Only when something waits, using the count the panel's badge shows; nothing at all
+ * when nothing does.
+ */
+export const WaitingLine: React.FC = () => {
+  const { data } = useGetHubNeedsYouCountQuery(undefined, hubWatch(true, 120_000));
+  const n = data?.count ?? 0;
+  if (n <= 0) return null;
+  const c = shellCopy.waiting;
   return (
-    <aside data-testid="since-away" className={`flex min-h-0 min-w-0 flex-col gap-4 ${className}`}>
-      {!data && isLoading ? (
-        <HubLoadingLine className="shrink-0 border border-border-light bg-white px-4 py-2" />
-      ) : !data && isError ? (
-        <HubLoadFailed
-          label={liveCopy.needsYouFailed}
-          onRetry={refetch}
-          className="shrink-0 border border-border-light bg-white px-4 py-2"
-        />
-      ) : waiting.length > 0 ? (
-        <Link
-          to={hubPath.needsYou()}
-          className="flex shrink-0 items-center gap-3 border border-border-light border-l-[3px] border-l-[#da1e28] bg-white px-4 py-3 text-typography-900 no-underline hover:bg-[#f4f4f4]"
-        >
-          <span className="flex min-w-0 flex-1 flex-col">
-            <span className="text-sm font-semibold">{c.needsYou(waiting.length)}</span>
-            <span
-              className="line-clamp-3 break-words text-xs text-typography-700"
-              title={waitingTitles}
-            >
-              {waitingTitles}
-            </span>
-          </span>
-          <span className="text-[13px] text-primary-500">{c.open}</span>
-        </Link>
-      ) : (
-        <p
-          title={c.needsYouNoneHint}
-          className="m-0 shrink-0 border border-border-light bg-white px-4 py-2 text-[13px] text-typography-700"
-        >
-          {c.needsYouNone}
-        </p>
-      )}
-
-      <section
-        aria-label={c.label}
-        className="flex min-h-0 flex-1 flex-col border border-border-light bg-white"
+    <Link
+      to={hubPath.needsYou()}
+      data-testid="hub-waiting-line"
+      className="flex items-center gap-2.5 border border-border-light border-l-[3px] border-l-[#da1e28] bg-white px-3 py-2 text-sm text-typography-900 no-underline hover:bg-[#f4f4f4]"
+    >
+      <span
+        aria-hidden
+        className="rounded-[10px] bg-[#da1e28] px-[7px] py-px text-xs font-semibold text-white"
       >
-        <h2 className="m-0 shrink-0 text-sm font-semibold text-typography-900">
-          <button
-            type="button"
-            aria-expanded={open}
-            onClick={() => setOpen(o => !o)}
-            className="flex w-full items-center gap-2 border-0 bg-transparent px-4 pb-2 pt-3 text-left font-semibold text-typography-900 lg:pointer-events-none"
-          >
-            <span className="flex-1">{c.title}</span>
-            {fresh > 0 && (
-              <span className="text-xs font-normal text-typography-700">{c.fresh(fresh)}</span>
-            )}
-            <span aria-hidden className="text-typography-700 lg:hidden">
-              {open ? "−" : "+"}
-            </span>
-          </button>
-        </h2>
-        <div
-          className={`${open ? "flex" : "hidden"} relative max-h-[50vh] min-h-0 flex-1 flex-col overflow-y-auto lg:flex lg:max-h-none`}
-        >
-          {data && groups.length === 0 && (
-            <p className="m-0 border-t border-border-light px-4 py-2.5 text-[13px] text-typography-700">
-              {c.quiet}
-            </p>
-          )}
-          {groups.map(g => (
-            <div key={g.label} role="group" aria-label={g.label}>
-              <div className="border-t border-border-light bg-[#fafafa] px-4 pb-1 pt-2 text-xs font-semibold text-typography-700">
-                {g.label}
-              </div>
-              {g.updates.map(u => (
-                <Link
-                  key={u.id}
-                  to={target(u)}
-                  className={`flex items-start gap-2.5 border-t border-border-light px-4 py-2.5 no-underline hover:bg-[#f4f4f4] ${
-                    g.fresh ? "text-typography-900" : "text-typography-700"
-                  }`}
-                >
-                  <span
-                    aria-hidden
-                    className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${
-                      g.fresh ? tone[u.kind] : "bg-[#c6c6c6]"
-                    }`}
-                  />
-                  <span className="min-w-0 flex-1 text-sm">{u.text}</span>
-                </Link>
-              ))}
-            </div>
-          ))}
-        </div>
-      </section>
-    </aside>
+        {n}
+      </span>
+      <span className="min-w-0 flex-1">{c.line(n)}</span>
+      <span className="text-primary-500">{c.answer}</span>
+    </Link>
   );
 };

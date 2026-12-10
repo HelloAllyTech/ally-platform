@@ -8,7 +8,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  * The Hub's shell (canvas: HubNav with no tabs, IdeasPane, MenuMobile): a top bar with the name and
  * Tools only, a left panel whose middle follows where you are, and the same panel as a phone drawer.
  */
-const api = vi.hoisted(() => ({ count: { current: 0 } }));
+const api = vi.hoisted(() => ({
+  count: { current: 0 },
+  access: { current: { permissions: [] as string[], features: [] as string[] } },
+}));
 
 // Chunk 10c: the top-bar search and the activity log read the front door.
 vi.mock("@api/productHubFrontDoor", () => ({
@@ -35,7 +38,7 @@ vi.mock("@api/productHubNeedsYou", () => ({
   useGetHubNeedsYouCountQuery: () => ({ data: { count: api.count.current } }),
 }));
 vi.mock("@pages/Roadmap/hooks/useRoadmapAccess", () => ({
-  useRoadmapAccess: () => ({ permissions: [], features: [] }),
+  useRoadmapAccess: () => api.access.current,
 }));
 vi.mock("@constants", async importOriginal => ({
   ...(await importOriginal<object>()),
@@ -43,6 +46,8 @@ vi.mock("@constants", async importOriginal => ({
 }));
 // The panel's middles and the pages have their own suites; here they only say who they are.
 vi.mock("../needs-you/NeedsQueue", () => ({ NeedsQueue: () => <div data-testid="mid-needs" /> }));
+// The updates bell and toast (board F §2) have their own suite (shellDeclutter.test.tsx).
+vi.mock("../HubUpdatesBell", () => ({ HubUpdatesBell: () => null, HubUpdateToast: () => null }));
 vi.mock("../roadmap/RoadmapList", () => ({ RoadmapList: () => <div data-testid="mid-list" /> }));
 // Bugs in the panel (chunk 10l) has its own suite (bugs.test.tsx).
 vi.mock("../bugs/useHubBugs", () => ({
@@ -70,8 +75,14 @@ const renderAt = (path: string) =>
 
 const panel = () => screen.getAllByTestId("hub-panel")[0];
 
+/** Board E: open or collapsed is kept per person; with no one signed in (a test) it is "anon". */
+const PANEL_KEY = "product-hub-panel-open:anon";
+const openPanel = () => window.localStorage.setItem(PANEL_KEY, "true");
+
 beforeEach(() => {
   api.count.current = 0;
+  api.access.current = { permissions: [], features: [] };
+  window.localStorage.clear();
 });
 
 describe("Product Hub shell", () => {
@@ -123,6 +134,7 @@ describe("Product Hub shell", () => {
     ["/product-hub/roadmap/OPP-0001/documents/prd", "mid-list", null],
     ["/product-hub/settings", "mid-list", "Settings"],
   ])("on %s the panel shows %s and lights %s", (path, middle, lit) => {
+    openPanel();
     renderAt(path);
     const p = panel();
     expect(within(p).getByTestId(middle)).toBeTruthy();
@@ -134,6 +146,7 @@ describe("Product Hub shell", () => {
   });
 
   it("counts what waits on you beside Needs you, and shows nothing when it is zero", () => {
+    openPanel();
     api.count.current = 2;
     const { unmount } = renderAt("/product-hub");
     expect(within(panel()).getByLabelText("2 waiting on you").textContent).toBe("2");
@@ -141,6 +154,105 @@ describe("Product Hub shell", () => {
     api.count.current = 0;
     renderAt("/product-hub");
     expect(within(panel()).queryByLabelText(/waiting on you/)).toBeNull();
+  });
+
+  describe("the collapsible panel (board E)", () => {
+    it("starts collapsed to the rail: icons with names, Needs you's count, no list", () => {
+      api.count.current = 4;
+      renderAt("/product-hub");
+      const rail = screen.getByTestId("hub-rail");
+      expect(screen.queryByTestId("hub-panel")).toBeNull();
+      expect(screen.getByTestId("hub-panel-column").className).toMatch(/(^| )w-14( |$)/);
+      expect(within(rail).getByRole("button", { name: "Open the menu" })).toBeTruthy();
+      expect(
+        within(rail).getByRole("link", { name: "New idea" }).getAttribute("aria-current"),
+      ).toBe("page");
+      const needs = within(rail).getByRole("link", { name: "Needs you, 4 waiting on you" });
+      expect(needs.getAttribute("href")).toBe("/product-hub/needs-you");
+      expect(needs.textContent).toBe("4");
+      expect(within(rail).getByRole("button", { name: "Roadmap" })).toBeTruthy();
+      expect(within(rail).getByRole("link", { name: "Settings" })).toBeTruthy();
+      // The names show on hover too (aria-hidden: the label already says it).
+      expect(rail.textContent).toContain("Roadmap · opens the list");
+    });
+
+    it("opens with ☰, pushing the page aside, and remembers it per person until collapsed", () => {
+      const { unmount } = renderAt("/product-hub");
+      fireEvent.click(screen.getByTestId("hub-rail-open"));
+      expect(screen.queryByTestId("hub-rail")).toBeNull();
+      expect(within(panel()).getByTestId("mid-list")).toBeTruthy();
+      expect(screen.getByTestId("hub-panel-column").className).toMatch(/w-\[300px\]/);
+      expect(window.localStorage.getItem(PANEL_KEY)).toBe("true");
+      unmount();
+
+      // Another Hub page, another visit: still open.
+      const again = renderAt("/product-hub/settings");
+      expect(screen.getByTestId("hub-panel")).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: "Collapse the menu" }));
+      expect(screen.queryByTestId("hub-panel")).toBeNull();
+      expect(screen.getByTestId("hub-rail")).toBeTruthy();
+      expect(window.localStorage.getItem(PANEL_KEY)).toBe("false");
+      again.unmount();
+      renderAt("/product-hub");
+      expect(screen.getByTestId("hub-rail")).toBeTruthy();
+    });
+
+    it("keeps each person's own choice", () => {
+      window.localStorage.setItem("product-hub-panel-open:42", "true");
+      renderAt("/product-hub");
+      // Nobody is signed in here, so person 42's open panel is not mine.
+      expect(screen.getByTestId("hub-rail")).toBeTruthy();
+    });
+
+    it("opens the panel straight to the Roadmap list from the Roadmap icon, even on Needs you", () => {
+      renderAt("/product-hub/needs-you");
+      fireEvent.click(screen.getByRole("button", { name: "Roadmap" }));
+      expect(within(panel()).getByTestId("mid-list")).toBeTruthy();
+      expect(within(panel()).queryByTestId("mid-needs")).toBeNull();
+      // Collapsed and opened again with ☰: Needs you's own middle is back.
+      fireEvent.click(screen.getByRole("button", { name: "Collapse the menu" }));
+      fireEvent.click(screen.getByTestId("hub-rail-open"));
+      expect(within(panel()).getByTestId("mid-needs")).toBeTruthy();
+    });
+  });
+
+  describe("the old Roadmap's tools (board F §6)", () => {
+    const roadmapAccess = {
+      permissions: ["view:admin:product-roadmap"],
+      features: ["product_roadmap", "product_hub"],
+    };
+
+    it("are gone from the header and sit in the open panel above Settings, marked as leaving", () => {
+      api.access.current = roadmapAccess;
+      openPanel();
+      renderAt("/product-hub");
+      const header = screen.getByTestId("product-hub-header");
+      expect(header.textContent).not.toMatch(/Tools/);
+      const group = within(panel()).getByTestId("hub-old-roadmap-tools");
+      expect(within(group).getByRole("heading", { name: "Old Roadmap tools" })).toBeTruthy();
+      expect(
+        within(group)
+          .getAllByRole("link")
+          .map(a => a.textContent),
+      ).toEqual(["Old Roadmap↗", "Strategy↗"]);
+      expect(group.textContent).toContain("These open outside the Hub.");
+      // Above Settings.
+      const settings = within(panel()).getByRole("link", { name: /Settings/ });
+      expect(
+        group.compareDocumentPosition(settings) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
+
+    it("are not on the collapsed rail, and not shown without the old Roadmap", () => {
+      api.access.current = roadmapAccess;
+      const { unmount } = renderAt("/product-hub");
+      expect(screen.queryByTestId("hub-old-roadmap-tools")).toBeNull();
+      unmount();
+      api.access.current = { permissions: [], features: [] };
+      openPanel();
+      renderAt("/product-hub");
+      expect(screen.queryByTestId("hub-old-roadmap-tools")).toBeNull();
+    });
   });
 
   it("opens the panel as a drawer from the menu button, and closes it on Escape or outside", () => {

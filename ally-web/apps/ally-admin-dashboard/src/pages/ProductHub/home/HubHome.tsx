@@ -21,18 +21,19 @@ import {
 import { collectBugReportContext } from "@pages/Roadmap/components/bugReportContext";
 
 import { homeBugCopy } from "../bugs/copy";
-import { homeCopy as c, interviewCopy } from "../copy";
+import { homeCopy as c, interviewCopy, shellCopy } from "../copy";
 import { isNotFound } from "../hubLive";
 import { useHubSignedIn } from "../useHubSignedIn";
 import { AgentReply } from "./AgentReply";
-import { ChecksRail } from "./AnswerFirst";
 import { BugKeptAsNote, BugReply } from "./BugReply";
+import { ChecksChip } from "./ChecksChip";
 import { useSendFromComposer } from "./composerSend";
 import { FirstReply } from "./FirstReply";
 import { HubComposerBox, appendSpoken } from "./HubComposerBox";
 import { IdeaInterview, useInterviewReply } from "./IdeaInterview";
 import { IdeaLink, useStartIdea } from "./IdeaParts";
-import { SinceAway } from "./SinceAway";
+import { WaitingLine } from "./SinceAway";
+import { useHintOnce } from "./useHintOnce";
 
 interface Turn {
   words: string;
@@ -123,10 +124,14 @@ const LIVE = ["question", "working", "waiting", "passed"];
  * the foot of the column; only the thread scrolls. Type or speak; the Hub reads each message as an
  * idea (saved, its interview starts: chunk 06), a question (the Hub agent answers with sources) or
  * a request (done as you, with Undo), chunk 10c; every reading is one click to correct. Every
- * capture is in My ideas beside it. The right column runs the full height: what only you can
- * answer, then what moved without you. On a phone the column folds above the conversation and the
- * composer stays at the bottom. Blank input is ignored [FP-3138], and a failed send keeps the
+ * capture is in My ideas beside it. Blank input is ignored [FP-3138], and a failed send keeps the
  * words in the box.
+ *
+ * Board F (10 Dec): Home has no right column; the conversation gets the width. What waits on you
+ * is one line above the composer, only when something does; what moved without you comes as a
+ * toast and under the bell (`HubUpdatesBell.tsx`). While an idea's interview is on screen its
+ * checks are a chip by the greeting. The hint under the reply box shows the first two times, then
+ * the box's placeholder carries it (`useHintOnce`).
  */
 export const HubHome: React.FC = () => {
   const { name, userId } = useHubSignedIn();
@@ -177,6 +182,10 @@ export const HubHome: React.FC = () => {
   const opportunityCode = latestRead.data ? (latestRead.data.opportunity?.code ?? null) : undefined;
   const reply = useInterviewReply(latestIdea?.id ?? "", opportunityCode, !latestIdea);
   const replying = !fresh && !!reply.status && LIVE.includes(reply.status.kind);
+  // Board F §5: the hints that only explain the Hub show the first two times (per person).
+  const replyHint = useHintOnce("home-reply");
+  const agentHint = useHintOnce("home-agent");
+  const hint = !fresh && replying ? (agentOn && !reply.card ? agentHint : replyHint) : null;
   const answered = reply.data?.history.length ?? 0;
 
   // A new exchange, or a new message in the interview, lands at the bottom: keep it in view.
@@ -312,6 +321,8 @@ export const HubHome: React.FC = () => {
     const card = replying ? reply.card : null;
     // With the agent on, anything can be said in the chat (a correction, a question back).
     if (replying && !card && !agentOn) return;
+    // The hint was on screen for this send: it counts as one of its first uses.
+    if (hint?.show && !reply.reason) hint.used();
     const out = await sendFromComposer({
       ideaId: replying ? latestIdea?.id : undefined,
       questionId: card?.id,
@@ -348,7 +359,13 @@ export const HubHome: React.FC = () => {
         }}
         onSpoken={onSpoken}
         onSend={() => void send()}
-        placeholder={replying ? c.replyPlaceholder : c.examples[example]}
+        placeholder={
+          replying
+            ? hint && !hint.show && !reply.reason
+              ? shellCopy.hints.replyPlaceholder
+              : c.replyPlaceholder
+            : c.examples[example]
+        }
         disabled={replying && !reply.card && !agentOn}
         busy={isLoading}
         sendLabel={c.send}
@@ -356,12 +373,16 @@ export const HubHome: React.FC = () => {
       />
       {(replying || (fresh && reply.card)) && (
         <div className="-mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-typography-700">
+          {/* "Start a new idea" mode and why the box is off are state, not hints: they stay. */}
           <span className="min-w-0 flex-1">
             {fresh
               ? c.newIdeaHint
-              : agentOn && !reply.card
-                ? interviewCopy.agentHint
-                : (reply.reason ?? c.replyHint)}
+              : (reply.reason ??
+                (hint?.show
+                  ? agentOn && !reply.card
+                    ? interviewCopy.agentHint
+                    : c.replyHint
+                  : null))}
           </span>
           {fresh ? (
             <button
@@ -389,14 +410,19 @@ export const HubHome: React.FC = () => {
   return (
     <main
       data-testid="product-hub-home"
-      className="mx-auto flex h-full w-full max-w-[1400px] flex-col gap-4 px-4 py-4 md:px-6 md:py-5 lg:flex-row lg:gap-6"
+      className="mx-auto flex h-full w-full max-w-[1400px] flex-col gap-4 px-4 py-4 md:px-6 md:py-5"
     >
       <section
         aria-label={c.hub}
         className="flex min-h-[60vh] min-w-0 flex-1 flex-col gap-3.5 lg:min-h-0"
       >
         <div className="shrink-0">
-          <h1 className="m-0 text-2xl font-light text-typography-900">{c.greeting(name)}</h1>
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <h1 className="m-0 text-2xl font-light text-typography-900">{c.greeting(name)}</h1>
+            {latestIdea && reply.data?.checks?.total ? (
+              <ChecksChip rail={reply.data.checks} />
+            ) : null}
+          </div>
           <p className="m-0 mt-0.5 text-sm text-typography-700">{c.prompt}</p>
         </div>
 
@@ -496,18 +522,11 @@ export const HubHome: React.FC = () => {
           </div>
         </div>
 
-        <div className="flex shrink-0 flex-col gap-3">{composer}</div>
+        <div className="flex shrink-0 flex-col gap-2">
+          <WaitingLine />
+          <div className="flex flex-col gap-3">{composer}</div>
+        </div>
       </section>
-
-      {/* Chunk 10q: while an idea's interview is on screen, its checks; otherwise Since you were away. */}
-      {latestIdea && reply.data?.checks?.total ? (
-        <ChecksRail
-          rail={reply.data.checks}
-          className="order-first hidden shrink-0 md:block lg:order-none lg:w-[320px] 2xl:w-[360px]"
-        />
-      ) : (
-        <SinceAway className="order-first shrink-0 lg:order-none lg:w-[320px] 2xl:w-[360px]" />
-      )}
     </main>
   );
 };

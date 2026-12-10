@@ -47,8 +47,10 @@ import {
   liveCopy,
   needsYouCopy,
   roadmapCopy as rc,
+  shellCopy,
   shortDate,
 } from "../copy";
+import { useHintOnce } from "./useHintOnce";
 import { HUB_WATCH_MS, HubLoadFailed, hubWatch, isNotFound, useSettling } from "../hubLive";
 import { hubPath } from "../hubRoutes";
 import { useHubSignedIn } from "../useHubSignedIn";
@@ -1227,6 +1229,7 @@ export const InterviewComposer: React.FC<{
   const { sendFromComposer, sending, agentOn } = useSendFromComposer();
   const [startFromChat, starting] = useStartHubIdeaFromChatMutation();
   const [act, reopening] = useHubIdeaActionMutation();
+  const replyHint = useHintOnce("interview-reply");
 
   if (idea?.state === "closed")
     return (
@@ -1266,6 +1269,10 @@ export const InterviewComposer: React.FC<{
   // With the agent on, any message can be sent: it may be a new idea, a correction or a question.
   const open = toStart || !!reply.card || agentOn;
   const busy = sending || starting.isLoading;
+  // "Replying answers the question above…" explains the Hub: shown the first times, then the
+  // placeholder carries it (board F §5). The reason the box is off is state, not a hint, and stays.
+  const hintOrNothing = replyHint.show ? c.replyHint : undefined;
+  const showsReplyHint = replyHint.show && !toStart && !agentOn && (!!reply.card || !reply.reason);
   const send = async () => {
     if (!text.trim() || busy || !open) return;
     if (toStart) {
@@ -1278,13 +1285,17 @@ export const InterviewComposer: React.FC<{
       }
       return;
     }
+    // The reply hint was on screen for this send: one of its first uses (board F §5).
+    if (showsReplyHint) replyHint.used();
     const out = await sendFromComposer({ ideaId, questionId: reply.card?.id, text });
     if (out.kind !== "failed") setText("");
   };
   const placeholder = toStart
     ? c.startPlaceholder
     : !agentOn
-      ? c.replyPlaceholder
+      ? replyHint.show
+        ? c.replyPlaceholder
+        : shellCopy.hints.replyPlaceholder
       : reply.card
         ? c.askedPlaceholder
         : c.idlePlaceholder;
@@ -1293,10 +1304,10 @@ export const InterviewComposer: React.FC<{
     : reply.card
       ? agentOn
         ? undefined
-        : c.replyHint
+        : hintOrNothing
       : agentOn
         ? c.nothingWaiting
-        : (reply.reason ?? c.replyHint);
+        : (reply.reason ?? hintOrNothing);
   return (
     <HubComposerBox
       id={`${id}-reply`}
