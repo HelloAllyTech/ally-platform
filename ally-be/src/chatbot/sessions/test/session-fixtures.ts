@@ -54,3 +54,39 @@ export function sampleScript(
     ...overrides,
   };
 }
+
+/** Good Bots phase 5: say, practice (3 turns), rating, safety. */
+export function practiceScript(): SessionScript {
+  return {
+    version: 1,
+    key: 'practice',
+    title: 'Asking for time off',
+    language: 'en',
+    steps: [
+      { id: 'welcome', kind: 'say', text: 'Welcome. Let’s get you ready.' },
+      {
+        id: 'practice',
+        kind: 'practice',
+        text: 'Let’s practise asking your manager for a day off.',
+        character: {
+          name: 'Ravi, your manager',
+          brief: 'Busy and a little impatient, but fair.',
+          snags: ['He says the team is short-staffed that week.'],
+        },
+        difficulty: 'realistic',
+        turns: 3,
+      },
+      {
+        id: 'after',
+        kind: 'rating',
+        text: 'How did that feel, from 1 to 5?',
+        measure: 'after',
+      },
+      {
+        id: 'safety',
+        kind: 'safety',
+        text: 'If you need more help, call Tele-MANAS on 14416.',
+      },
+    ],
+  };
+}

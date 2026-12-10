@@ -4,6 +4,7 @@ import {
   SessionStep,
   takeawayOf,
 } from './session-script';
+import { PracticeState, withoutPractice } from './session-practice';
 
 /**
  * SS1 S4: where a person is in a session, and how it moves on. Pure code: the model says only how
@@ -19,7 +20,10 @@ import {
 export const SESSION_MOVES = ['answered', 'skip', 'stay', 'stop'] as const;
 export type SessionMove = (typeof SESSION_MOVES)[number];
 
-/** Kept per conversation, in `chatbot_conversations.metadata.session`. No message text. */
+/**
+ * Kept per conversation, in `chatbot_conversations.metadata.session`. No message text, except a
+ * practice scene's own lines while it runs (`practice.lines`, cleared when the scene ends).
+ */
 export interface SessionState {
   /** The script's key, so an edited or replaced script starts afresh. */
   key: string;
@@ -33,6 +37,8 @@ export interface SessionState {
   ratings?: { before?: number; after?: number };
   /** S10: the one check-in, offered at the end. */
   checkIn?: 'offered' | 'accepted' | 'declined';
+  /** Good Bots phase 5: the practice step that is waiting, while it runs. */
+  practice?: PracticeState;
 }
 
 /** What happened, for the anonymous results (S9). */
@@ -232,8 +238,13 @@ export function stopForCrisis(
   now: Date = new Date(),
 ): { state: SessionState; events: SessionEvent[] } {
   if (isEnded(state)) return { state, events: [] };
+  // A practice scene stops with it, and its lines go.
   return {
-    state: { ...state, stoppedAt: now.toISOString(), stopReason: 'crisis' },
+    state: {
+      ...withoutPractice(state),
+      stoppedAt: now.toISOString(),
+      stopReason: 'crisis',
+    },
     events: [{ metric: 'stopped' }, { metric: 'asked_help' }],
   };
 }

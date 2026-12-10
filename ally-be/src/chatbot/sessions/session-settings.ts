@@ -1,6 +1,8 @@
 import type { ChatbotSettingsOverride } from '../type/chatbot.type';
+import { practiceStepEnabled } from '../safety/switches';
 import { alwaysReadIds, alwaysReadProblem } from './always-read';
 import { parseSessionScript, sessionScriptProblems } from './session-script';
+import { newPracticeBriefs } from './session-practice';
 import {
   libraryWithSession,
   parseSessionLibrary,
@@ -17,6 +19,7 @@ export interface SessionSettingsRefusal {
     | 'sessions_unavailable'
     | 'session_invalid'
     | 'always_read_invalid'
+    | 'practice_unchecked'
     | 'session_library_invalid';
   message: string;
   details: Record<string, unknown>;
@@ -29,6 +32,11 @@ export function sessionSettingsRefusal(
   stored: ChatbotSettingsOverride | null | undefined,
   overrides: ChatbotSettingsOverride | null | undefined,
   sessionsOn: boolean,
+  /**
+   * Good Bots phase 5: the registry ran the owner-text check on the script's new practice
+   * characters (`ConfigRegistryService.assertPracticeBriefsSafe`). Any other path is refused one.
+   */
+  practiceChecked = false,
 ): SessionSettingsRefusal | null {
   for (const key of ['session', 'alwaysRead', 'sessionLibrary'] as const) {
     const value = overrides?.[key];
@@ -45,12 +53,28 @@ export function sessionSettingsRefusal(
     }
   }
   if (overrides?.session !== undefined && overrides.session !== null) {
-    const problems = sessionScriptProblems(overrides.session);
+    // Practice steps wait for their switch; a stored script sent back unchanged is not a new one.
+    const problems = sessionScriptProblems(overrides.session, {
+      practice:
+        practiceStepEnabled() || same(overrides.session, stored?.session),
+    });
     if (problems.length) {
       return {
         errorCode: 'session_invalid',
         message: problems[0].message,
         details: { field: 'session', problems },
+      };
+    }
+    if (
+      !practiceChecked &&
+      newPracticeBriefs(stored?.session, overrides.session).length
+    ) {
+      // COPY: needs approval
+      return {
+        errorCode: 'practice_unchecked',
+        message:
+          'A practice character is checked for safety before it is saved: save it from the guided session editor or the copilot.',
+        details: { field: 'session' },
       };
     }
   }
@@ -90,12 +114,17 @@ export function sessionSettingsRefusal(
   return null;
 }
 
-/** The values as stored: the script trimmed to its keys, the document ids de-duplicated. */
+/**
+ * The values as stored: the script trimmed to its keys, the document ids de-duplicated. Runs after
+ * `sessionSettingsRefusal`, which already held a practice step to its switch.
+ */
 export function normaliseSessionSettings(
   overrides: ChatbotSettingsOverride,
 ): ChatbotSettingsOverride {
   const next = { ...overrides };
-  if (next.session) next.session = parseSessionScript(next.session);
+  if (next.session) {
+    next.session = parseSessionScript(next.session, { practice: true });
+  }
   // A library saved under older rules is kept as it was stored (it was not checked again).
   if (
     next.sessionLibrary &&

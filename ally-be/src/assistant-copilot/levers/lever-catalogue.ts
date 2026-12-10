@@ -28,7 +28,10 @@ import {
   SAFETY_DEFAULTS,
   SAFETY_LIMITS,
 } from '../../chatbot/safety/safety-settings';
-import { SESSION_LIMITS } from '../../chatbot/sessions/session-script';
+import {
+  PRACTICE_DIFFICULTIES,
+  SESSION_LIMITS,
+} from '../../chatbot/sessions/session-script';
 import { SESSION_LIBRARY_LIMITS } from '../../chatbot/sessions/session-library';
 import {
   BOT_PAGE_BOUNDS,
@@ -1040,13 +1043,19 @@ const ENTRIES: LeverEntry[] = [
     key: 'practice_step',
     label: 'Practice step',
     group: 'conversations',
+    // Built and switched off (GOOD_BOTS_PRACTICE_STEP_ENABLED): it waits for the output screen.
     status: { kind: 'planned', phase: 5 },
     value: {
       kind: 'parts',
       parts: {
         character: { kind: 'collection', of: 'a character brief' },
-        difficulty: { kind: 'choice', values: ['gentle', 'realistic', 'hard'] },
-        turns: { kind: 'number', min: 3, max: 8, unit: 'turns' },
+        difficulty: { kind: 'choice', values: PRACTICE_DIFFICULTIES },
+        turns: {
+          kind: 'number',
+          min: SESSION_LIMITS.practiceMinTurns,
+          max: SESSION_LIMITS.practiceMaxTurns,
+          unit: 'turns',
+        },
       },
     },
     default: { value: null },
@@ -1062,7 +1071,7 @@ const ENTRIES: LeverEntry[] = [
     worksWith: {
       needs: ['session_steps'],
       conflictsWith: ['answer_mode'],
-      note: 'A practice turn is never answered from documents.',
+      note: 'A practice turn is never answered from documents. It waits for the output screen that checks every line the character says.',
     },
     control: FREE,
     cost: {

@@ -356,6 +356,14 @@ export interface TopicGuide {
   needs?: keyof BuilderFeatures;
 }
 
+/**
+ * The step kinds the copilot offers. Not practice: that lever is planned (it waits for the output
+ * screen), and a practice step is refused on save while `GOOD_BOTS_PRACTICE_STEP_ENABLED` is off.
+ */
+const OFFERED_STEP_KINDS = SESSION_STEP_KINDS.filter(
+  (kind) => kind !== 'practice',
+);
+
 /** The larger shape of the builder, by topic, for `explain_builder`. */
 export const TOPIC_GUIDE: Record<string, TopicGuide> = {
   architecture: {
@@ -408,7 +416,7 @@ export const TOPIC_GUIDE: Record<string, TopicGuide> = {
     needs: 'sessions',
     text: [
       'A session good bot (purpose "session") takes a person through a short script, one step at a time. Code delivers every step exactly as written and in order; the AI only acknowledges what the person said, answers a side question, and reads their answer.',
-      `Step kinds: ${SESSION_STEP_KINDS.join(', ')}. say: told, runs on to the next step. ask: a question (optional buttons, up to ${SESSION_LIMITS.choices} of ${SESSION_LIMITS.choiceChars} characters). rating: 1 to 5 buttons; mark one "before" and one "after" to compare. plan: a small next step with fields ${PLAN_FIELDS.join(', ')}; a plan that could harm (skipping meals, cutting sleep, alcohol or drugs, weight targets, changing medicine, self-harm) is asked again kindly. safety: who to contact for more help; exactly one, last; it ends the session.`,
+      `Step kinds: ${OFFERED_STEP_KINDS.join(', ')}. say: told, runs on to the next step. ask: a question (optional buttons, up to ${SESSION_LIMITS.choices} of ${SESSION_LIMITS.choiceChars} characters). rating: 1 to 5 buttons; mark one "before" and one "after" to compare. plan: a small next step with fields ${PLAN_FIELDS.join(', ')}; a plan that could harm (skipping meals, cutting sleep, alcohol or drugs, weight targets, changing medicine, self-harm) is asked again kindly. safety: who to contact for more help; exactly one, last; it ends the session.`,
       `${SESSION_LIMITS.minSteps} to ${SESSION_LIMITS.maxSteps} steps, each up to ${SESSION_LIMITS.textChars} characters. Mark key messages important: a person who stops early still gets them, then the safety step.`,
       'People can type stop or skip, or tap Start again when it ends. A crisis reply stops the session for good. The step text is shown in the person’s language when it differs from the script’s.',
       'To build one: draft the steps with the author, check them with check_session, save with change_setting field "session", mark the session guide always read, and add checkups in one thread that walk through the steps.',

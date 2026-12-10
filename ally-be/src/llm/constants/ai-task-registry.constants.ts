@@ -5256,6 +5256,61 @@ const ASSISTANT_COPILOT_TASKS: AiTaskEntry[] = [
   },
 ];
 
+/* Good Bots phase 5 — the practice step in a guided session (ally-be src/chatbot/sessions). */
+const PRACTICE_STEP_TASKS: AiTaskEntry[] = [
+  {
+    id: 'practice-step-character',
+    task: LlmTask.PRACTICE_STEP,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.FAST,
+    trigger:
+      "A person says their line in a good bot's practice step (a role-play inside a guided session)",
+    detail:
+      "One call per turn, 3 to 8 turns a scene, up to 3 scenes: the character's next line from the " +
+      "owner's brief, the difficulty and the scene so far, labelled [Role-play] by code. Only after " +
+      'the crisis check cleared the message; never with documents; skipped in a safer run mode. A ' +
+      'failure or a 10 s timeout keeps the turn open. Recorded in llm_usage with the chatbot id; not ' +
+      "on the bot's credits ledger. SessionService.practiceTurn.",
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-4o-mini',
+    configuredBy: 'LLM_FAST_MODEL',
+    promptOverride: 'practice_step_character_turn',
+  },
+  {
+    id: 'practice-step-hint',
+    task: LlmTask.PRACTICE_STEP,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.FAST,
+    trigger: 'A person types HINT during a practice scene',
+    detail:
+      'One short hint; the scene goes on and the turn is not counted. A failure or timeout sends a ' +
+      'fixed hint instead.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-4o-mini',
+    configuredBy: 'LLM_FAST_MODEL',
+    promptOverride: 'practice_step_hint',
+  },
+  {
+    id: 'practice-step-feedback',
+    task: LlmTask.PRACTICE_STEP,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.FAST,
+    trigger:
+      'A practice scene ends: its last turn, or the person types END (once per scene)',
+    detail:
+      'Two things that worked, one to try, one of their lines rewritten (JSON mode), formatted by ' +
+      'code under fixed headings and followed by Try again (a new snag) or Continue. A failure or ' +
+      'timeout says the feedback could not be written and still offers the choice.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-4o-mini',
+    configuredBy: 'LLM_FAST_MODEL',
+    promptOverride: 'practice_step_feedback',
+  },
+];
+
 export const AI_TASK_REGISTRY: AiTaskEntry[] = [
   ...AI_LEARN_TASKS,
   ...ALLY_AI_TASKS,
@@ -5265,6 +5320,7 @@ export const AI_TASK_REGISTRY: AiTaskEntry[] = [
   ...COURSE_COPILOT_TASKS,
   ...ASSISTANT_COPILOT_TASKS,
   ...WHATSAPP_CAMPAIGN_TASKS,
+  ...PRACTICE_STEP_TASKS,
   ...GUIDE_TASKS,
   ...CONTEXT_LIBRARY_TASKS,
 ];

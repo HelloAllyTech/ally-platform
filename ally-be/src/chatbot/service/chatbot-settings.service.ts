@@ -151,7 +151,11 @@ export class ChatbotSettingsService {
     chatbot: Pick<Chatbot, 'id'> &
       Partial<Pick<Chatbot, 'safetyPack' | 'settings'>>,
     overrides: ChatbotSettingsOverride,
-    options: { byOwner?: boolean } = {},
+    options: {
+      byOwner?: boolean;
+      /** Good Bots phase 5: the registry checked the session's new practice characters. */
+      practiceChecked?: boolean;
+    } = {},
   ): Promise<ChatbotSettingsView> {
     // A safety pack's settings can't be turned off (chunk 20a): refused, not silently floored, so
     // the editor knows why the switch didn't move.
@@ -205,6 +209,7 @@ export class ChatbotSettingsService {
       chatbot.settings,
       overrides,
       sessionsEnabled(),
+      options.practiceChecked,
     );
     if (session) throw new BadRequestException(session);
     const pinned = alwaysReadIds(overrides?.alwaysRead);
