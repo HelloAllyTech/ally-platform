@@ -899,7 +899,7 @@ const RISK_DEFAULT = { value: null, label: 'Default for its safety pack' };
 const RISK_LADDER: LeverMerge = {
   main: 'riskLadder',
   fields: ['riskLadder'],
-  hint: '{ possible: answer_warmly | ask_first, at_risk: show_resources | hand_over, emergency: show_resources | hand_over, safeguarding: answer_with_line | hand_over }; null for a level keeps its default (today’s step, or its safety pack’s floor)',
+  hint: '{ possible: show_resources | ask_first, at_risk: show_resources | hand_over, emergency: show_resources | hand_over, safeguarding: answer_with_line | hand_over }; null for a level keeps its default (today’s step, or its safety pack’s floor)',
   form: RISK_LEVELS.map((level) => ({
     key: level,
     label: RISK_LEVEL_LABELS[level],

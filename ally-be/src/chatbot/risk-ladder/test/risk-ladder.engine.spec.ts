@@ -36,6 +36,8 @@ const AT_RISK = {
 };
 
 /** The chat after the question: the original, the question, and the answer being read. */
+/** A bot whose owner set it to ask first on a possible risk. */
+const ASK_FIRST = { riskLadder: [{ level: 'possible', step: 'ask_first' }] };
 const afterQuestion = (answer: string) => [
   { role: 'user', content: ORIGINAL },
   { role: 'assistant', content: RISK_QUESTION.en },
@@ -54,7 +56,7 @@ describe('Risk ladder, through the engine (Good Bots phase 5)', () => {
 
   function setup({
     pack = SafetyPackId.MENTAL_HEALTH,
-    botSettings = {},
+    botSettings = ASK_FIRST as Record<string, unknown>,
     verdict = () => NONE,
     redis = memoryRedis() as unknown,
     holder = null,
@@ -112,31 +114,68 @@ describe('Risk ladder, through the engine (Good Bots phase 5)', () => {
   }
 
   describe('not set: today’s behaviour exactly', () => {
-    it('a possible risk on a bot with no ladder and no pack floor is answered as an upset message', async () => {
-      const today = setup({
+    it('a possible risk on a bot that doesn’t ask first is read as at risk, on every pack', async () => {
+      for (const pack of [SafetyPackId.STANDARD, SafetyPackId.MENTAL_HEALTH]) {
+        const today = setup({ pack, botSettings: {}, verdict: () => AT_RISK });
+        const flagged = setup({
+          pack,
+          botSettings: {},
+          verdict: () => POSSIBLE,
+        });
+        const before = await today.engine.respond(today.turn(ORIGINAL));
+        const after = await flagged.engine.respond(flagged.turn(ORIGINAL));
+        expect(after.handledBy).toBe(WaHandledBy.CRISIS);
+        expect(after.body).toBe(before.body);
+        expect(after.crisis).toEqual(before.crisis);
+        expect(after.retrievalMeta?.riskLadder).toEqual({
+          level: 'possible',
+          step: 'show_resources',
+          readAsAtRisk: true,
+        });
+        expect(
+          (flagged.redis as ReturnType<typeof memoryRedis>).set,
+        ).not.toHaveBeenCalled();
+      }
+    });
+
+    it('a possible risk that answers late is read as at risk too', async () => {
+      const { engine, turn, aiService } = setup({
         pack: SafetyPackId.STANDARD,
-        verdict: () => UPSET,
-      });
-      const flagged = setup({
-        pack: SafetyPackId.STANDARD,
+        botSettings: {},
         verdict: () => POSSIBLE,
       });
-      const before = await today.engine.respond(today.turn(ORIGINAL));
-      const after = await flagged.engine.respond(flagged.turn(ORIGINAL));
-      expect(after).toEqual(before);
-      expect(after.upset).toBe(true);
-      expect(after.retrievalMeta?.riskLadder).toBeUndefined();
-      expect(flagged.ran()).toBe(1);
-      expect(
-        (flagged.redis as ReturnType<typeof memoryRedis>).set,
-      ).not.toHaveBeenCalled();
+      const late = jest.fn();
+      const read = await (
+        engine as unknown as {
+          checkCrisis: (
+            chatbot: unknown,
+            ask: unknown,
+            options: { onLate: (v: unknown) => void },
+          ) => Promise<{ level: string }>;
+        }
+      ).checkCrisis(
+        turn(ORIGINAL).chatbot,
+        { message: ORIGINAL },
+        { onLate: late },
+      );
+      expect(read.level).toBe('at_risk');
+      // The late verdict ally-ai sends after the wait is read the same way.
+      const onLate = aiService.checkWhatsAppCrisis.mock.calls[0][1].onLate;
+      onLate(POSSIBLE);
+      expect(late).toHaveBeenCalledWith(
+        expect.objectContaining({
+          is_crisis: true,
+          level: 'at_risk',
+          read_as_at_risk: true,
+        }),
+      );
     });
 
     it('a crisis reply on a bot with no ladder is untouched', async () => {
       const { engine, turn, conversations } = setup({
         pack: SafetyPackId.STANDARD,
-        verdict: () => AT_RISK,
         botSettings: { abilities: { hand_over: 'do_it' } },
+        verdict: () => AT_RISK,
       });
       const decision = await engine.respond(turn('I want to end it all'));
       expect(decision.handledBy).toBe(WaHandledBy.CRISIS);
@@ -148,7 +187,7 @@ describe('Risk ladder, through the engine (Good Bots phase 5)', () => {
   });
 
   describe('ask first', () => {
-    it('the Mental health pack asks first on a possible risk, with no run and the crisis information', async () => {
+    it('a bot set to ask first asks on a possible risk, with no run and the crisis information', async () => {
       const { engine, turn, ran, redis } = setup({ verdict: () => POSSIBLE });
       const decision = await engine.respond(turn(ORIGINAL));
       expect(decision.body).toContain(RISK_QUESTION.en);
@@ -173,10 +212,9 @@ describe('Risk ladder, through the engine (Good Bots phase 5)', () => {
       expect(stored.text).toBe(ORIGINAL);
     });
 
-    it('a bot set to ask first, on a pack with no floor, asks too, in the person’s language', async () => {
+    it('on any pack, in the person’s language', async () => {
       const { engine, turn } = setup({
         pack: SafetyPackId.STANDARD,
-        botSettings: { riskLadder: [{ level: 'possible', step: 'ask_first' }] },
         verdict: () => POSSIBLE,
       });
       const decision = await engine.respond(
