@@ -247,6 +247,13 @@
   flex-direction: column;
   gap: 12px;
 }
+/* Good Bots phase 2: a suggested value nobody has set yet, with "Keep this". */
+.ally-ws__suggested {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
 .ally-ws__area {
   resize: vertical;
   min-height: 64px;

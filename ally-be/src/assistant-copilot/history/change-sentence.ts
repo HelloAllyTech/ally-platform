@@ -3,6 +3,7 @@ import {
   PurposeId,
 } from '../../bot-draft/enum/bot-draft.enum';
 import { versionOf } from '../../bot-draft/home/home-fields';
+import { MEASURE_COPY } from '../../bot-draft/scorecard/success-measure';
 import {
   ChatbotAnswerMode,
   ChatbotKnowledgeSource,
@@ -785,6 +786,18 @@ const FIELDS: Readonly<Record<string, { label?: string; speech: Speech }>> = {
     },
   },
   audienceAge: { speech: { kind: 'choice', labels: AGES } },
+  successMeasure: {
+    speech: {
+      kind: 'choice',
+      labels: {
+        answered: MEASURE_COPY.answered.label,
+        booked: MEASURE_COPY.booked.label,
+        session_finished: MEASURE_COPY.session_finished.label,
+        // COPY: needs approval
+        null: 'The suggested one',
+      },
+    },
+  },
   retentionDays: { speech: { kind: 'number', unit: 'days' } },
   alertPolicy: {
     speech: {

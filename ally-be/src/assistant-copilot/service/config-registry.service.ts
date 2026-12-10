@@ -113,6 +113,16 @@ import {
 } from 'src/knowledge-base/book/kb-book.service';
 import { SOURCES_FIELD } from 'src/bot-draft/working-copy/staged-fields';
 import { KbBookRegroupService } from 'src/knowledge-base/book/kb-book-regroup.service';
+import { purposeOf } from 'src/bot-draft/enum/bot-draft.enum';
+import {
+  measureChoices,
+  measureFitProblem,
+  measureOptionsFor,
+  type MeasureOptions,
+  measureValueProblem,
+  storedMeasure,
+  SUCCESS_MEASURE_FIELD,
+} from 'src/bot-draft/scorecard/success-measure';
 import { composeSummary, withoutState } from '../history/change-sentence';
 
 /** The History's words for a write: the caller's own headline or prefix, and the bot's state. */
@@ -170,6 +180,11 @@ export interface ConfigFieldView {
    * (`config/lever-merges.ts`); null for a field with one value.
    */
   form: readonly LeverFormPart[] | null;
+  /**
+   * Good Bots phase 2: nothing is set, so this value is used, for the reason given (the success
+   * measure's suggestion). Absent or null for every other field, and once one is set.
+   */
+  suggested?: { value: string; why: string } | null;
 }
 
 export interface ConfigSnapshot {
@@ -372,7 +387,13 @@ export class ConfigRegistryService {
       }
       const held = waiting.get(field.name);
       const value = held ? held.after : this.readFrom(field, ctx, homeFields);
-      fields.push(this.view(field, value, ctx.live, Boolean(held)));
+      const view = this.view(field, value, ctx.live, Boolean(held));
+      // Good Bots phase 2: the success measure's choices and suggestion are this bot's own.
+      fields.push(
+        field.name === SUCCESS_MEASURE_FIELD
+          ? await this.measureView(view, ctx)
+          : view,
+      );
     }
     return {
       chatbotId,
@@ -581,6 +602,22 @@ export class ConfigRegistryService {
       parseValue(field, value),
       options,
     );
+    // Good Bots phase 2: only a success measure this bot is offered (Undo and Restore put back
+    // what it had).
+    if (field.name === SUCCESS_MEASURE_FIELD && !options.history) {
+      const problem = measureFitProblem(
+        parsed,
+        await this.measureOptions(ctx),
+        before,
+      );
+      if (problem) {
+        throw new BadRequestException({
+          errorCode: 'invalid_value',
+          message: problem,
+          details: { field: name },
+        });
+      }
+    }
     // OX1 D6: the copilot never writes the crisis reply, even when a person confirms its card.
     if (field.copilotNever && options.origin === ChangeOrigin.COPILOT) {
       throw new ForbiddenException({
@@ -2006,6 +2043,41 @@ export class ConfigRegistryService {
     };
   }
 
+  /** Good Bots phase 2: what this bot may pick as its success measure, and its suggestion. */
+  private measureOptions(ctx: WorkingCopyContext): Promise<MeasureOptions> {
+    const chatbot = ctx.chatbot as Chatbot;
+    return measureOptionsFor(
+      (sql, params) => this.dataSource.query(sql, params),
+      {
+        id: chatbot.id,
+        purpose: purposeOf(ctx.draft.draftConfig ?? {}) ?? chatbot.purpose,
+        settings: chatbot.settings,
+      },
+    );
+  }
+
+  /**
+   * The success measure as the form and the copilot read it: the choices this bot is offered (and
+   * the one it has, if no longer offered), and, while none is set, the suggestion and why.
+   */
+  private async measureView(
+    view: ConfigFieldView,
+    ctx: WorkingCopyContext,
+  ): Promise<ConfigFieldView> {
+    const options = await this.measureOptions(ctx);
+    const choices = measureChoices(
+      options,
+      storedMeasure({ successMeasure: view.value }),
+    );
+    const unset = view.value === null || view.value === undefined;
+    return {
+      ...view,
+      hint: `${choices.map((c) => c.value).join(' | ')}, or null for the suggestion (${options.suggested})`,
+      form: [{ key: null, label: view.label, kind: 'choice', choices }],
+      suggested: unset ? { value: options.suggested, why: options.why } : null,
+    };
+  }
+
   private async session(
     chatbotId: string,
   ): Promise<AssistantCopilotSession | null> {
@@ -2181,6 +2253,12 @@ export function parseValue(field: ConfigFieldDef, value: unknown): unknown {
     case 'alwaysRead': {
       if (value === null) return null;
       const problem = alwaysReadProblem(value);
+      if (problem) throw refuse(problem);
+      return value;
+    }
+    // Good Bots phase 2: rated_helpful waits for feedback from people (phase 5).
+    case 'successMeasure': {
+      const problem = measureValueProblem(value);
       if (problem) throw refuse(problem);
       return value;
     }

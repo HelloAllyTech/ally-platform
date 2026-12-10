@@ -282,6 +282,8 @@ export class ChatbotSettingsService {
               // SS1: set on their own screens (the session editor, Knowledge).
               'session',
               'alwaysRead',
+              // Good Bots phase 2: set in the workspace form or by the copilot, never here.
+              'successMeasure',
             ] as const
           )
             .filter((k) => rest[k] === undefined && chatbot.settings?.[k])

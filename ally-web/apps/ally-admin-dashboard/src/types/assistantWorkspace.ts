@@ -59,6 +59,11 @@ export interface AssistantConfigField {
    * edits it; null (or absent, from an older server) for a setting with one value.
    */
   form?: AssistantLeverPart[] | null;
+  /**
+   * Good Bots phase 2: nothing is set, so this value is used, for the reason given (the success
+   * measure's suggestion); null or absent otherwise.
+   */
+  suggested?: { value: string; why: string } | null;
 }
 
 /** One part of a merged lever. `key` names it inside the value; null for the value itself. */

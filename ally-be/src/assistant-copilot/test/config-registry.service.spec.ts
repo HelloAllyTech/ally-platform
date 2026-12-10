@@ -2020,3 +2020,127 @@ describe('owner-text check on a change the copilot proposed (Good Bots phase 2)'
     expect(t.workingCopy.editField).toHaveBeenCalled();
   });
 });
+
+/**
+ * Good Bots phase 2: the success measure, a setting like any other (written to the chatbot's
+ * settings, held for Apply on a live bot, proposed first by the copilot), whose choices and
+ * suggestion are the bot's own.
+ */
+describe('ConfigRegistryService: the success measure', () => {
+  /** A bot with a bookings list it may add to, when `lists` is true. */
+  const withLists = (t: ReturnType<typeof setup>, lists: boolean) => {
+    t.chatbot.settings = lists
+      ? { abilities: { create_bookings: 'do_it' } }
+      : {};
+    (
+      t.service as unknown as { dataSource: { query: jest.Mock } }
+    ).dataSource.query.mockImplementation(async (sql: string) =>
+      lists && sql.includes('FROM collections') ? [{ key: 'bookings' }] : [],
+    );
+  };
+  const measureOf = async (t: ReturnType<typeof setup>) =>
+    (await t.service.snapshot('bot', 5)).fields.find(
+      (f) => f.name === 'successMeasure',
+    )!;
+
+  it('offers answered alone and shows it as suggested while nothing is set', async () => {
+    const t = setup();
+    withLists(t, false);
+    expect(await measureOf(t)).toMatchObject({
+      value: null,
+      group: 'settings',
+      confirm: false,
+      form: [
+        {
+          key: null,
+          kind: 'choice',
+          choices: [{ value: 'answered', label: 'Answered' }],
+        },
+      ],
+      suggested: { value: 'answered', why: 'It answers questions.' },
+      hint: 'answered, or null for the suggestion (answered)',
+    });
+  });
+
+  it('offers and suggests booked to a bot with a list it can add to', async () => {
+    const t = setup();
+    withLists(t, true);
+    const field = await measureOf(t);
+    expect(field.form?.[0].choices?.map((c) => c.value)).toEqual([
+      'answered',
+      'booked',
+    ]);
+    expect(field.suggested).toMatchObject({ value: 'booked' });
+  });
+
+  it('refuses rated helpful with a plain reason, and booked without a list', async () => {
+    const t = setup();
+    withLists(t, false);
+    await expect(
+      t.service.write('bot', 'successMeasure', 'rated_helpful', person),
+    ).rejects.toMatchObject({
+      response: {
+        errorCode: 'invalid_value',
+        message: expect.stringMatching(/feedback|Was this helpful/),
+      },
+    });
+    await expect(
+      t.service.write('bot', 'successMeasure', 'booked', person),
+    ).rejects.toMatchObject({
+      response: { message: expect.stringMatching(/list/) },
+    });
+    expect(t.settings.updateChatbotSettings).not.toHaveBeenCalled();
+  });
+
+  it('writes a measure to the settings, after which it is no longer suggested', async () => {
+    const t = setup();
+    withLists(t, true);
+    const result = await t.service.write(
+      'bot',
+      'successMeasure',
+      'booked',
+      person,
+    );
+    expect(result).toMatchObject({ before: null, after: 'booked' });
+    expect(t.settings.updateChatbotSettings).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ successMeasure: 'booked' }),
+      { byOwner: true },
+    );
+    expect(await measureOf(t)).toMatchObject({
+      value: 'booked',
+      suggested: null,
+    });
+  });
+
+  it('applies at once on a live bot: it reaches no one, only the Scorecard', async () => {
+    const t = setup({ live: true });
+    withLists(t, false);
+    const result = await t.service.write(
+      'bot',
+      'successMeasure',
+      'answered',
+      person,
+    );
+    expect(result.staged).toBeFalsy();
+    expect(t.settings.updateChatbotSettings).toHaveBeenCalled();
+    expect(t.events[0]).toMatchObject({ field: 'successMeasure' });
+    expect(t.events[0].state).not.toBe(ChangeState.WAITING);
+  });
+
+  it('is proposed first by the copilot, on a change card', async () => {
+    const t = setup();
+    withLists(t, false);
+    const error = await t.service
+      .write('bot', 'successMeasure', 'answered', proposal)
+      .catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ConfirmRequired);
+    expect((error as ConfirmRequired).kind).toBe('change');
+    // Never a card for a measure it isn't offered.
+    await expect(
+      t.service.write('bot', 'successMeasure', 'session_finished', proposal),
+    ).rejects.toMatchObject({
+      response: { errorCode: 'invalid_value' },
+    });
+  });
+});
