@@ -59,6 +59,24 @@ export const HUB_AGENT_READ_TOOLS = [
 ] as const;
 
 /**
+ * hub-qa 12-11: read-only sources the Hub agent shares with the interview researcher
+ * (`HubResearchSources`, same tool names and definitions). Each goes into a run's token only when
+ * the asker may open the screen that shows it (`HubAgentSourceAccess`): the Product Manual, and
+ * the admin Analytics aggregates (usage, language quality, AI spend).
+ */
+export const HUB_AGENT_MANUAL_TOOLS = ['manual_search', 'manual_read'] as const;
+export const HUB_AGENT_ANALYTICS_TOOLS = [
+  'analytics_usage',
+  'analytics_language_quality',
+  'analytics_ai_spend',
+] as const;
+export const HUB_AGENT_SOURCE_TOOLS = [
+  ...HUB_AGENT_MANUAL_TOOLS,
+  ...HUB_AGENT_ANALYTICS_TOOLS,
+] as const;
+export type HubAgentSourceTool = (typeof HUB_AGENT_SOURCE_TOOLS)[number];
+
+/**
  * The allowlist (PRD §10.3 "only when a person asks"): each calls the same service method the
  * screens call, as the asker. Nothing else can be done; a new action is added here, in code, with
  * its toggle-off test.

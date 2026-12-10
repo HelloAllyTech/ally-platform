@@ -100,6 +100,8 @@ import {
   HubAgentAiClient,
 } from './front-door/hub-agent-ai.client';
 import { HubAgentTools } from './front-door/hub-agent-tools.service';
+import { HubAgentSourceAccess } from './front-door/hub-agent-sources';
+import { ProductPlanningModule } from 'src/product-planning/product-planning.module';
 import { HUB_BUG_REPORTS, HubBugReports } from './front-door/hub-bug-reports';
 import { HUB_CLASSIFIER, LlmHubClassifier } from './front-door/hub-classifier';
 import { PRD_DOCUMENT_HOOK } from './prd-document/prd-document.hook';
@@ -147,6 +149,8 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     AnalyticsModule,
     // Chunk 10d: an imported Opportunity reads its old Roadmap item through the old read model.
     ProductRoadmapModule,
+    // hub-qa 12-11: the Hub agent's Manual reads follow the Manual's Roadmap-role rule.
+    ProductPlanningModule,
   ],
   controllers: [
     ProductHubSettingsController,
@@ -221,6 +225,8 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     { provide: COMPOSER_AGENT_STORE, useClass: ComposerAgentStore },
     ComposerAgentService,
     HubAgentTools,
+    // hub-qa 12-11: who may ask the Hub agent about the Manual and the Analytics aggregates.
+    HubAgentSourceAccess,
     // Chunk 10p: the PRD as a written document. A writer pass (Gemini only) runs after a piece
     // write commits when a needed piece locked, and on an Opportunity's first open.
     { provide: PRD_DOCUMENT_STORE, useClass: PrdDocumentStore },
