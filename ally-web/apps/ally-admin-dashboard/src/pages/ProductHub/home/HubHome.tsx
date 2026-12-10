@@ -1,21 +1,26 @@
 import React, { useEffect, useRef, useState } from "react";
 
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { toast } from "sonner";
 
 import { hubErrorMessage } from "@api/productHub";
 import {
+  type HubComposerContext,
   type HubComposerResult,
   useKeepHubReadingMutation,
   useSendHubComposerMutation,
   useSwitchHubReadingMutation,
+  useUndoHubBugMutation,
 } from "@api/productHubFrontDoor";
 import type { HubCaptureSource, HubIdea } from "@api/productHubIdeas";
+import { collectBugReportContext } from "@pages/Roadmap/components/bugReportContext";
 
+import { homeBugCopy } from "../bugs/copy";
 import { homeCopy as c, interviewCopy } from "../copy";
 import { hubPath } from "../hubRoutes";
 import { useHubSignedIn } from "../useHubSignedIn";
 import { AgentReply } from "./AgentReply";
+import { BugKeptAsNote, BugReply } from "./BugReply";
 import { useSendFromComposer } from "./composerSend";
 import { FirstReply } from "./FirstReply";
 import { HubComposerBox, appendSpoken } from "./HubComposerBox";
@@ -27,6 +32,8 @@ interface Turn {
   words: string;
   source: HubCaptureSource;
   result: HubComposerResult;
+  /** Where it was typed (chunk 10l): shown under a bug the Hub filed, as attached on its own. */
+  context?: HubComposerContext;
 }
 
 const EXAMPLE_MS = 4000;
@@ -90,7 +97,9 @@ export const HubHome: React.FC = () => {
   const { sendFromComposer, sending: composing, agentOn } = useSendFromComposer();
   const [switchReading, { isLoading: switching }] = useSwitchHubReadingMutation();
   const [keepReading] = useKeepHubReadingMutation();
-  const isLoading = sending || switching || composing;
+  const [undoBug, { isLoading: undoingBug }] = useUndoHubBugMutation();
+  const location = useLocation();
+  const isLoading = sending || switching || composing || undoingBug;
   const [example, setExample] = useState(0);
   const { start } = useStartIdea();
   const boxRef = useRef<HTMLTextAreaElement>(null);
@@ -135,6 +144,8 @@ export const HubHome: React.FC = () => {
 
   /** Answering is the interview: research starts now, so the reply comes back researched. */
   const startIfNew = async (result: HubComposerResult) => {
+    // "It's an idea, not a bug" keeps the words as a note: nobody is interviewed about it.
+    if (result.fromBug) return;
     const idea = result.capture?.idea;
     if (idea?.state === "not_started") {
       const started = await start(idea);
@@ -153,7 +164,12 @@ export const HubHome: React.FC = () => {
         source: turn.source,
       }).unwrap();
       setTurns(prev =>
-        prev.map(t => (t.result.decisionId === turn.result.decisionId ? { ...t, result } : t)),
+        prev.map(t =>
+          t.result.decisionId === turn.result.decisionId
+            ? // A bug kept as a note still names its report.
+              { ...t, result: { ...result, bug: result.bug ?? t.result.bug } }
+            : t,
+        ),
       );
       await startIfNew(result);
     } catch (error) {
@@ -161,15 +177,37 @@ export const HubHome: React.FC = () => {
     }
   };
 
+  /**
+   * Undo on a bug the Hub filed: logged, and the words go back in the box. The report itself stays
+   * with Bug Hunter, because no route can withdraw a bug report yet; the toast says so.
+   */
+  const undoBugTurn = async (turn: Turn) => {
+    try {
+      await undoBug(turn.result.decisionId).unwrap();
+      setTurns(prev => prev.filter(t => t.result.decisionId !== turn.result.decisionId));
+      setText(turn.words);
+      setSource(turn.source);
+      toast.success(homeBugCopy.undone);
+      boxRef.current?.focus();
+    } catch (error) {
+      toast.error(hubErrorMessage(error, homeBugCopy.failed));
+    }
+  };
+
   /** A front-door reply lands as the newest turn; the one before keeps its reading. */
-  const addTurn = async (words: string, from: HubCaptureSource, result: HubComposerResult) => {
+  const addTurn = async (
+    words: string,
+    from: HubCaptureSource,
+    result: HubComposerResult,
+    context?: HubComposerContext,
+  ) => {
     const previous = turns[turns.length - 1];
     // Moving on without undoing keeps the last reading (logged for the classifier's evals).
     if (previous)
       void keepReading(previous.result.decisionId)
         .unwrap()
         .catch(() => undefined);
-    setTurns(prev => [...prev, { words, source: from, result }]);
+    setTurns(prev => [...prev, { words, source: from, result, context }]);
     setText("");
     setSource("typed");
     setFresh(false);
@@ -181,7 +219,13 @@ export const HubHome: React.FC = () => {
     const words = text.trim();
     if (!words || isLoading) return;
     try {
-      await addTurn(words, source, await sendComposer({ words, source }).unwrap());
+      const context = collectBugReportContext(location);
+      await addTurn(
+        words,
+        source,
+        await sendComposer({ words, source, context }).unwrap(),
+        context,
+      );
     } catch (error) {
       toast.error(hubErrorMessage(error, c.sendFailed));
     }
@@ -203,7 +247,7 @@ export const HubHome: React.FC = () => {
       text: words,
       source,
     });
-    if (out.kind === "captured") await addTurn(words, source, out.result);
+    if (out.kind === "captured") await addTurn(words, source, out.result, out.context);
     // The agent's reply (and any idea it started, with Undo) shows in the chat below.
     else if (out.kind === "answered" || out.kind === "agent") {
       setText("");
@@ -288,7 +332,7 @@ export const HubHome: React.FC = () => {
         <div
           ref={threadRef}
           data-testid="hub-thread"
-          className="flex min-h-0 flex-1 flex-col overflow-y-auto"
+          className="relative flex min-h-0 flex-1 flex-col overflow-y-auto"
         >
           {/* `mt-auto` anchors the thread to the bottom, next to the composer. */}
           <div className="mt-auto flex flex-col gap-3.5">
@@ -336,7 +380,21 @@ export const HubHome: React.FC = () => {
                   <span className="sr-only">{c.you}: </span>
                   {latest.words}
                 </div>
-                {latest.result.capture ? (
+                {latest.result.fromBug && latest.result.capture ? (
+                  <BugKeptAsNote
+                    idea={latest.result.capture.idea}
+                    code={latest.result.bug?.code ?? null}
+                  />
+                ) : latest.result.bug ? (
+                  <BugReply
+                    key={latest.result.decisionId}
+                    bug={latest.result.bug}
+                    context={latest.context}
+                    busy={isLoading}
+                    onIsIdea={() => void switchTo(latest, "idea")}
+                    onUndo={() => void undoBugTurn(latest)}
+                  />
+                ) : latest.result.capture ? (
                   <>
                     <FirstReply
                       key={latest.result.capture.idea.id}

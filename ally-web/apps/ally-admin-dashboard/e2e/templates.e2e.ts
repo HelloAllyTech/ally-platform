@@ -19,21 +19,24 @@ const json = (route: Route, body: unknown, status = 200) =>
   route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
 
 const RESULT = {
-  template: { id: "clinic", name: "Clinic or doctor" },
-  added: ["Slots", "Appointments"],
-  skipped: ["Callback requests"],
-  pack: { outcome: "kept", pack: "Mental health safety", asked: "Medical safety" },
+  template: { id: "services", name: "Services and eligibility" },
+  added: ["Services", "Applications"],
+  skipped: ["Service locations"],
+  pack: { outcome: "none" },
   checkups: 7,
   examples: 0,
   channels: null,
 };
 
-/** Suggested for an assistant: the clinic first among the businesses. */
+/** Suggested for an assistant: Services and eligibility, first in its group as ally-be serves it. */
 const SUGGESTED = {
-  suggested: "clinic",
+  suggested: "services",
   groups: CATALOGUE.groups.map(group => ({
     ...group,
-    templates: group.templates.map(t => ({ ...t, suggested: t.id === "clinic" })),
+    templates: [
+      ...group.templates.filter(t => t.id === "services"),
+      ...group.templates.filter(t => t.id !== "services"),
+    ].map(t => ({ ...t, suggested: t.id === "services" })),
   })),
 };
 
@@ -47,8 +50,11 @@ const mockTemplates = async (page: Page) => {
     if (path === `/chatbots/${BOT_ID}/templates` && method === "GET") return json(route, SUGGESTED);
     if (path === `/chatbots/${BOT_ID}/templates/origin`) {
       return json(route, {
-        template: { id: "clinic", name: "Clinic or doctor" },
-        examples_left: { total: 2, lists: [{ key: "price_list", name: "Price list", count: 2 }] },
+        template: { id: "services", name: "Services and eligibility" },
+        examples_left: {
+          total: 2,
+          lists: [{ key: "service_locations", name: "Service locations", count: 2 }],
+        },
       });
     }
     if (path.startsWith(`/chatbots/${BOT_ID}/templates/`) && method === "POST") {
@@ -86,9 +92,9 @@ test.describe("Templates in setup", () => {
       .getByTestId("draft-template")
       .getByRole("button", { name: "Start from a template" })
       .click();
-    await page.getByTestId("template-card-clinic").click();
+    await page.getByTestId("template-card-services").click();
     await page.getByTestId("template-set-up").click();
-    await expect(page.getByTestId("template-result")).toContainText("Clinic or doctor");
+    await expect(page.getByTestId("template-result")).toContainText("Services and eligibility");
     await check(page);
   });
 });
@@ -104,27 +110,26 @@ test.describe("Templates in Tools", () => {
     await expect(page.getByTestId("lists-empty")).toBeVisible();
     await page.getByTestId("lists-start-template").first().click();
 
-    const businesses = page.getByTestId("template-group-businesses");
-    await expect(businesses.locator(".ally-templates__name").first()).toHaveText(
-      "Clinic or doctor",
+    // The business templates were deleted (Dec 2026): no empty "For businesses" group.
+    await expect(page.getByTestId("template-group-businesses")).toHaveCount(0);
+    const organisations = page.getByTestId("template-group-organisations");
+    await expect(organisations.locator(".ally-templates__name").first()).toHaveText(
+      "Services and eligibility",
     );
-    await expect(page.getByTestId("template-card-clinic")).toContainText("Suggested for you");
+    await expect(page.getByTestId("template-card-services")).toContainText("Suggested for you");
     await page.evaluate(() => document.fonts.ready);
     await expect(page).toHaveScreenshot("templates-tools-cards.png", { fullPage: true });
     await check(page);
 
-    await page.getByTestId("template-card-clinic").click();
+    await page.getByTestId("template-card-services").click();
     await expect(
       page.getByText("This adds to your good bot. Nothing you already have is changed."),
     ).toBeVisible();
     await page.getByTestId("template-set-up").click();
     const result = page.getByTestId("template-result");
-    await expect(result).toContainText("Added: Slots, Appointments.");
+    await expect(result).toContainText("Added: Services, Applications.");
     await expect(result).toContainText(
-      "You already have Callback requests, so we left it as it is.",
-    );
-    await expect(result).toContainText(
-      "Your good bot already uses Mental health safety, which is stricter. We kept it.",
+      "You already have Service locations, so we left it as it is.",
     );
     await expect(page).toHaveScreenshot("templates-tools-result.png");
     await check(page);
@@ -135,8 +140,8 @@ test.describe("Templates in Tools", () => {
     await mockTemplates(page);
     await page.goto(`/dev/assistant-home/${BOT_ID}?section=overview`);
     const origin = page.getByTestId("template-origin");
-    await expect(origin).toContainText("Set up from: Clinic or doctor");
-    await expect(origin).toContainText("Samples to replace in Price list: 2.");
+    await expect(origin).toContainText("Set up from: Services and eligibility");
+    await expect(origin).toContainText("Samples to replace in Service locations: 2.");
     await check(page);
   });
 });

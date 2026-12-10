@@ -12,7 +12,13 @@ interface StatusStripProps {
   status: ProductUpdatesStatus | undefined;
   running: boolean;
   isError: boolean;
+  /** Replaces the strip's own frame (spacing, border, background); the Hub draws it as a bar. */
+  className?: string;
+  /** Beside "Run now" (the Hub's "Daily email" link). */
+  trailing?: React.ReactNode;
 }
+
+const STRIP_FRAME = "mt-4 md:mt-6 p-4 border border-border-light bg-background-secondary";
 
 const Stat: FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
   <div className="flex flex-col gap-0.5 min-w-[120px]">
@@ -31,7 +37,13 @@ const lastRunOutcome = (status: ProductUpdatesStatus) => {
 };
 
 /** Automation health at a glance, plus the "Run now" trigger. */
-export const StatusStrip: FC<StatusStripProps> = ({ status, running, isError }) => {
+export const StatusStrip: FC<StatusStripProps> = ({
+  status,
+  running,
+  isError,
+  className = STRIP_FRAME,
+  trailing,
+}) => {
   const t = en.productUpdates;
   const [runNow, { isLoading: isStarting }] = useRunProductUpdatesMutation();
 
@@ -57,7 +69,7 @@ export const StatusStrip: FC<StatusStripProps> = ({ status, running, isError }) 
 
   return (
     <div
-      className="flex flex-wrap items-end gap-x-6 md:gap-x-8 gap-y-3 mt-4 md:mt-6 p-4 border border-border-light bg-background-secondary"
+      className={`flex flex-wrap items-end gap-x-6 md:gap-x-8 gap-y-3 ${className}`}
       data-testid="product-updates-status"
     >
       <Stat label={t.status.schedule}>
@@ -82,7 +94,7 @@ export const StatusStrip: FC<StatusStripProps> = ({ status, running, isError }) 
       </Stat>
       <Stat label={t.status.publicUpdates}>{status ? status.updates.public : "—"}</Stat>
       <Stat label={t.status.waitingUpdates}>{status ? status.updates.waiting : "—"}</Stat>
-      <div className="ml-auto">
+      <div className="ml-auto flex items-center gap-4">
         <Button
           variant={ButtonVariant.SECONDARY}
           onClick={handleRun}
@@ -90,6 +102,7 @@ export const StatusStrip: FC<StatusStripProps> = ({ status, running, isError }) 
         >
           {running ? t.status.running : t.status.runNow}
         </Button>
+        {trailing}
       </div>
       {lastRun?.error && (
         <p className="basis-full text-sm text-destructive-500 break-words">{lastRun.error}</p>

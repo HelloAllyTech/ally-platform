@@ -7,4 +7,4 @@ Inputs:
 
 Write a direct instruction to the actor in second person ("You are…") that keeps it in character as the client, describes how this person speaks and behaves, and makes it a realistic training partner for the competency. Leave fixed biographical facts to other fields.
 
-Output PLAIN TEXT only — no markdown, no headings, no JSON, no code fences, no preamble or sign-off. Keep the whole instruction under 1400 characters.
+Output PLAIN TEXT only — no markdown, no headings, no JSON, no code fences, no preamble or sign-off. Keep the whole instruction within the length limit you are given; when none is given, under 1400 characters.

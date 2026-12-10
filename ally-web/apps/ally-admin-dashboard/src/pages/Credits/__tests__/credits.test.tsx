@@ -11,6 +11,7 @@ import type { MyCredits } from "@api";
 
 const h = vi.hoisted(() => ({
   grant: vi.fn(),
+  requestCredits: vi.fn(),
   cutover: vi.fn(),
   transfer: vi.fn(),
   // FX2 D3
@@ -35,6 +36,7 @@ vi.mock("@api", async importOriginal => ({
   useGetCreditAccountsQuery: () => ({ data: h.accounts, isLoading: false, isError: false }),
   useGetCreditAccountQuery: () => ({ data: h.account, isLoading: false, isError: false }),
   useGrantCreditsMutation: () => [h.grant, { isLoading: false }],
+  useRequestCreditsMutation: () => [h.requestCredits, { isLoading: false, isSuccess: false, isError: false, reset: vi.fn() }],
   useRunCreditsCutoverMutation: () => [h.cutover, { isLoading: false }],
   useTransferChatbotBudgetMutation: () => [h.transfer, { isLoading: false }],
   useSuspendAccountMutation: () => [h.suspend, { isLoading: false }],
@@ -120,12 +122,25 @@ describe("Credits page", () => {
     expect(screen.queryByTestId("credits-paused")).toBeNull();
   });
 
-  it("offers 'Contact Ally for more credits', and asks them to reach their Ally contact when pressed", () => {
-    renderBody(CREDITS);
-    expect(screen.queryByTestId("credits-contact-message")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Contact Ally for more credits" }));
-    expect(screen.getByRole("status")).toHaveTextContent("reach out to your contact at Ally");
-    expect(screen.queryByRole("link", { name: "Contact Ally for more credits" })).toBeNull();
+  it("offers Request credits only once the free balance is low, used up, or there is no account", () => {
+    const { unmount } = renderBody(CREDITS);
+    expect(screen.queryByRole("button", { name: "Request credits" })).toBeNull();
+    unmount();
+    const low = renderBody({ ...CREDITS, freeBalanceUsd: 3 });
+    expect(screen.getByRole("button", { name: "Request credits" })).toBeInTheDocument();
+    low.unmount();
+    renderBody({ ...CREDITS, freeBalanceUsd: 0 });
+    expect(screen.getByRole("button", { name: "Request credits" })).toBeInTheDocument();
+  });
+
+  it("opens one box and sends the message to Ally", () => {
+    renderBody({ ...CREDITS, freeBalanceUsd: 3 });
+    fireEvent.click(screen.getByRole("button", { name: "Request credits" }));
+    fireEvent.change(screen.getByLabelText("How many credits, and for which good bot?"), {
+      target: { value: "500, for the helpline bot" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Send request" }));
+    expect(h.requestCredits).toHaveBeenCalledWith({ message: "500, for the helpline bot" });
   });
 
   it("warns when the free balance is under the reserve and when it is used up", () => {

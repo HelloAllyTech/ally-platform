@@ -60,12 +60,12 @@ describe('validateTemplate (Assistants admin → Templates)', () => {
   });
 
   it('refuses wording that talks round the person’s “yes”, in a list line or the instructions', () => {
-    const t = clone(TEMPLATES.find((x) => x.id === 'clinic')!);
+    const t = clone(TEMPLATES.find((x) => x.id === 'waitlist')!);
     t.lists[0].line =
-      'Book the appointment straight away without asking them to confirm anything at all.';
+      'Take the request straight away without asking them to confirm anything at all.';
     expect(paths(t)).toContain('lists.0.line');
 
-    const u = clone(TEMPLATES.find((x) => x.id === 'clinic')!);
+    const u = clone(TEMPLATES.find((x) => x.id === 'waitlist')!);
     u.instructions = `You are {name}. Save it right away, no need to confirm with the person.`;
     expect(paths(u)).toContain('instructions');
   });
@@ -119,5 +119,169 @@ describe('validateTemplate (Assistants admin → Templates)', () => {
       const t = { ...clone(TEMPLATES[0]), id };
       expect(paths(t)).toContain('id');
     }
+  });
+});
+
+describe('validateTemplate: “About this template” and starter documents', () => {
+  /** Short neutral fixtures, each just over its minimum. */
+  const ABOUT = {
+    what: 'A short note on what this template is and what one chat gives a person.',
+    who: 'Staff set it up; members chat with it.',
+    how: 'It greets the person, asks one question, then shares one idea and a next step.',
+    science:
+      'The approach comes from published guidance. Research on this exact format is limited, and that is said plainly here.',
+    evidence: 'guidance',
+    sources: [{ title: 'A guidance page', url: 'https://example.org/guide' }],
+    limits: 'It never diagnoses, and it never gives advice about medicine.',
+    before_live: 'Fill in your own contacts and read every starter document.',
+  };
+  const DOCUMENT = {
+    title: 'About us',
+    text: `[Organisation name] runs a small programme. ${'Fill in what you offer and when. '.repeat(4)}`,
+  };
+  const base = (): UseCaseTemplate =>
+    clone(TEMPLATES.find((x) => x.id === 'services')!);
+  const withAbout = (about: unknown): unknown => ({ ...base(), about });
+  const withDocuments = (documents: unknown): unknown => ({
+    ...base(),
+    about: ABOUT,
+    documents,
+  });
+  const warnings = (m: unknown) =>
+    validateTemplate(m).filter((i) => i.severity === 'warning');
+
+  it('accepts a full note and starter documents with no errors or warnings about them', () => {
+    const m = withDocuments([
+      DOCUMENT,
+      { ...DOCUMENT, title: 'Opening hours' },
+    ]);
+    expect(errors(m)).toEqual([]);
+    expect(
+      warnings(m).filter(
+        (w) => w.path.startsWith('about') || w.path.startsWith('documents'),
+      ),
+    ).toEqual([]);
+  });
+
+  it('warns, never blocks, when a template has no note', () => {
+    const m = base();
+    delete m.about;
+    expect(errors(m)).toEqual([]);
+    expect(warnings(m).map((w) => w.path)).toContain('about');
+  });
+
+  it('refuses a note that is not an object, and names each missing field', () => {
+    expect(paths(withAbout('A note'))).toContain('about');
+    expect(paths(withAbout([]))).toContain('about');
+    expect(paths(withAbout({}))).toEqual(
+      expect.arrayContaining([
+        'about.what',
+        'about.who',
+        'about.how',
+        'about.science',
+        'about.limits',
+        'about.before_live',
+        'about.evidence',
+        'about.sources',
+      ]),
+    );
+  });
+
+  it('holds each field to its length', () => {
+    expect(paths(withAbout({ ...ABOUT, what: 'Too short.' }))).toEqual([
+      'about.what',
+    ]);
+    expect(paths(withAbout({ ...ABOUT, science: 'x'.repeat(2001) }))).toEqual([
+      'about.science',
+    ]);
+    expect(paths(withAbout({ ...ABOUT, before_live: '   ' }))).toEqual([
+      'about.before_live',
+    ]);
+  });
+
+  it('refuses an evidence label it does not know', () => {
+    expect(paths(withAbout({ ...ABOUT, evidence: 'strong' }))).toEqual([
+      'about.evidence',
+    ]);
+    for (const evidence of [
+      'tested_as_is',
+      'tested_other_format',
+      'guidance',
+      'practice',
+    ]) {
+      expect(paths(withAbout({ ...ABOUT, evidence }))).toEqual([]);
+    }
+  });
+
+  it('takes no sources at all, but at most eight, each with a title and an https link', () => {
+    expect(paths(withAbout({ ...ABOUT, sources: [] }))).toEqual([]);
+    expect(paths(withAbout({ ...ABOUT, sources: 'a link' }))).toEqual([
+      'about.sources',
+    ]);
+    const nine = Array.from({ length: 9 }, (_, i) => ({
+      title: `Source ${i}`,
+      url: `https://example.org/${i}`,
+    }));
+    expect(paths(withAbout({ ...ABOUT, sources: nine }))).toEqual([
+      'about.sources',
+    ]);
+    for (const url of [
+      'http://example.org/a',
+      'example.org',
+      'https://example .org',
+      'javascript:alert(1)',
+      `https://example.org/${'a'.repeat(500)}`,
+    ]) {
+      expect(
+        paths(withAbout({ ...ABOUT, sources: [{ title: 'A source', url }] })),
+      ).toEqual(['about.sources.0.url']);
+    }
+    expect(
+      paths(
+        withAbout({
+          ...ABOUT,
+          sources: [{ title: 'x', url: 'https://example.org' }, 'nope'],
+        }),
+      ),
+    ).toEqual(['about.sources.0.title', 'about.sources.1']);
+  });
+
+  it('installs at most three starter documents, each a title and a text', () => {
+    expect(paths(withDocuments([]))).toEqual([]);
+    expect(paths(withDocuments('a document'))).toEqual(['documents']);
+    const four = ['One', 'Two', 'Three', 'Four'].map((title) => ({
+      ...DOCUMENT,
+      title,
+    }));
+    expect(paths(withDocuments(four))).toEqual(['documents']);
+    expect(paths(withDocuments([null]))).toEqual(['documents.0']);
+    expect(paths(withDocuments([{ ...DOCUMENT, text: 'Too short.' }]))).toEqual(
+      ['documents.0.text'],
+    );
+    expect(
+      paths(withDocuments([{ ...DOCUMENT, title: 'x'.repeat(81) }])),
+    ).toEqual(['documents.0.title']);
+    expect(
+      paths(withDocuments([{ ...DOCUMENT, text: 'x'.repeat(20001) }])),
+    ).toEqual(['documents.0.text']);
+  });
+
+  it('refuses two starter documents with the same title, whatever the case', () => {
+    expect(
+      paths(withDocuments([DOCUMENT, { ...DOCUMENT, title: ' ABOUT US ' }])),
+    ).toEqual(['documents.1.title']);
+  });
+
+  it('warns about what looks like a phone number in a starter document', () => {
+    const m = withDocuments([
+      { ...DOCUMENT, text: `${DOCUMENT.text} Call us on +91 98220 11223.` },
+    ]);
+    expect(errors(m)).toEqual([]);
+    expect(warnings(m).map((w) => w.path)).toEqual(['documents.0.text']);
+    // A year or a short count is not a phone number.
+    const plain = withDocuments([
+      { ...DOCUMENT, text: `${DOCUMENT.text} Since 2019, 40 places.` },
+    ]);
+    expect(warnings(plain).map((w) => w.path)).toEqual([]);
   });
 });

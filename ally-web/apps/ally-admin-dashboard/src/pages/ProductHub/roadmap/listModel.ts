@@ -5,6 +5,7 @@ import type { HubOpportunityRow, HubStage } from "@api/productHubRoadmap";
 
 import { listCopy as c, oldRoadmapCopy } from "../copy";
 import { hubPath } from "../hubRoutes";
+import { pickerLabeller } from "../pickerLabels";
 
 /**
  * The left panel's one list under "Roadmap" (chunk 10d). Every chat is a note until it becomes an
@@ -277,10 +278,13 @@ const distinct = (values: (string | null)[]) =>
 
 /** The values each filter can take, from the rows of the kind picked (and any already picked). */
 export const filterOptions = (rows: ListRow[], f: ListFilters) => {
-  const people = new Map<string, string>();
+  const people = new Map<string, { userId: number; name: string }>();
   rows.forEach(r => {
-    if (r.leader?.startsWith("u:")) people.set(r.leader, r.leaderName ?? c.someone);
+    if (r.leader?.startsWith("u:")) {
+      people.set(r.leader, { userId: Number(r.leader.slice(2)), name: r.leaderName ?? c.someone });
+    }
   });
+  const labelOf = pickerLabeller([...people.values()], p => p.name);
   return {
     types: distinct([...rows.map(r => r.type), ...f.types]),
     areas: distinct([...rows.map(r => r.area), ...f.areas]),
@@ -290,7 +294,7 @@ export const filterOptions = (rows: ListRow[], f: ListFilters) => {
       { value: "none", label: c.filters.needsLeader },
       { value: "me", label: c.filters.ledByMe },
       ...[...people]
-        .map(([value, label]) => ({ value, label }))
+        .map(([value, person]) => ({ value, label: labelOf(person) }))
         .sort((a, b) => a.label.localeCompare(b.label)),
     ] as FilterOption[],
   };

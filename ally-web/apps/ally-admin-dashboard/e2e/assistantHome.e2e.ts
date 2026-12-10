@@ -71,7 +71,7 @@ test("change your good bot: a proposal as before and after", async ({ page }) =>
   const panel = page.getByTestId("change-panel");
   // Open by default from 1600 px for an editor; a header button (a sheet) below that.
   if (!(await panel.isVisible())) {
-    await page.getByRole("button", { name: "Change your good bot" }).click();
+    await page.getByRole("button", { name: "Ask for a change" }).click();
   }
   await panel.getByRole("button", { name: "Make it more formal" }).click();
   await expect(page.getByTestId("change-proposal")).toBeVisible();

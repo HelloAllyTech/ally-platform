@@ -205,12 +205,12 @@ describe("The Roadmap list", () => {
   });
 
   describe("filters", () => {
-    it("offers Notes their filters: Mine, Waiting on you, status, type", () => {
+    it("offers Notes their filters: Mine, Waiting on me, status, type", () => {
       show();
       const panel = openFilters();
       expect(within(panel).getByText("Filter notes")).toBeTruthy();
       expect(within(panel).getByRole("checkbox", { name: /Mine/ })).toHaveProperty("checked", true);
-      expect(within(panel).getByRole("checkbox", { name: "Waiting on you" })).toBeTruthy();
+      expect(within(panel).getByRole("checkbox", { name: "Waiting on me" })).toBeTruthy();
       expect(within(panel).getByRole("group", { name: "Status" })).toBeTruthy();
       expect(within(panel).getByRole("group", { name: "Type" })).toBeTruthy();
       // Opportunity-only filters aren't offered for notes.
@@ -274,7 +274,7 @@ describe("The Roadmap list", () => {
       expect(titles()).toEqual(["Quiz export", "Offline mode", "Certificates", "Shipped import"]);
     });
 
-    it("shows a note waiting on me from someone else's idea under Waiting on you", () => {
+    it("shows a note waiting on me from someone else's idea under Waiting on me", () => {
       api.needs.current = {
         items: [
           { ideaId: "i-z", ideaTitle: "Someone's question", owner: { userId: 7, name: "Priya" } },
@@ -286,7 +286,7 @@ describe("The Roadmap list", () => {
       expect(titles()).not.toContain("Someone's question");
       const panel = openFilters();
       fireEvent.click(within(panel).getByRole("checkbox", { name: /Mine/ }));
-      fireEvent.click(within(panel).getByRole("checkbox", { name: "Waiting on you" }));
+      fireEvent.click(within(panel).getByRole("checkbox", { name: "Waiting on me" }));
       expect(titles()).toEqual(["Someone's question"]);
       // It opens Needs you, not their idea.
       expect(screen.getByTestId("hub-list-row").getAttribute("href")).toBe(
@@ -312,7 +312,7 @@ describe("The Roadmap list", () => {
     it("says when filters hide everything, with a way to clear them", () => {
       show();
       const panel = openFilters();
-      fireEvent.click(within(panel).getByRole("checkbox", { name: "Waiting on you" }));
+      fireEvent.click(within(panel).getByRole("checkbox", { name: "Waiting on me" }));
       expect(screen.getByText("Nothing matches these filters.")).toBeTruthy();
       fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
       expect(titles()).toHaveLength(3);

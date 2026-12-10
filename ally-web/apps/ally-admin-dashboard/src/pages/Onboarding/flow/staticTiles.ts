@@ -32,14 +32,6 @@ export const STATIC_TILES: LandingTile[] = [
     installs: 8,
   },
   {
-    id: "practice",
-    name: "Mental-health helpline or practice",
-    line: "Shares your therapists, fees and how to reach you. Safety comes first.",
-    tab: "support",
-    added: "2026-11-20",
-    installs: 2,
-  },
-  {
     id: "mh_directory",
     name: "Mental health resource directory",
     line: "Help people find counsellors, helplines and support groups near them, on your website and WhatsApp.",
@@ -176,28 +168,12 @@ export const STATIC_TILES: LandingTile[] = [
     installs: 0,
   },
   {
-    id: "handbook",
-    name: "Staff handbook",
-    line: "Your team asks; it answers from your handbook.",
-    tab: "team",
-    added: "2026-11-20",
-    installs: 1,
-  },
-  {
     id: "wellbeing_pulse",
     name: "Team wellbeing pulse",
     line: "Check in with frontline staff on WhatsApp and reply with one small, safe self-help tip.",
     tab: "team",
     added: "2026-12-05",
     installs: 1,
-  },
-  {
-    id: "languages",
-    name: "Reach more communities",
-    line: "Meet people in the languages they speak, on the apps they already use.",
-    tab: "services",
-    added: "2026-11-20",
-    installs: 0,
   },
   {
     id: "updates",

@@ -122,12 +122,44 @@
 }
 .ally-landing__chat-controls {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: 8px 12px;
   margin-top: 12px;
 }
+/* The tag takes its own line (some template names are long), then the button, the bars, pause. */
+.ally-landing__chat-use {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: auto;
+  padding: 6px 12px;
+  border: 1px solid var(--ally-line-strong);
+  background: transparent;
+  color: var(--ally-accent);
+  font-family: var(--ally-font-ui);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ally-landing__chat-use:hover {
+  background: var(--ally-accent);
+  border-color: var(--ally-accent);
+  color: #fff;
+}
+.ally-landing__chat-use:focus-visible {
+  outline: 2px solid var(--ally-accent);
+  outline-offset: 2px;
+}
+/* What a non-English chat says, in English, under its tag. */
+.ally-landing__gloss {
+  flex: 1 1 100%;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ally-muted);
+}
 .ally-landing__chat-tag {
-  flex: 1;
+  flex: 1 1 100%;
   min-width: 0;
   font-size: 12px;
   letter-spacing: 0.08em;
@@ -140,7 +172,7 @@
 /* Each bar picks an example; the current one fills up as its time runs out, then the next slides in. */
 .ally-landing__dot {
   position: relative;
-  width: 36px;
+  width: 26px;
   height: 24px;
   padding: 0;
   border: 0;
@@ -225,6 +257,15 @@
 .ally-landing__chat-head strong {
   display: block;
   font-size: 15px;
+}
+/* The chat's language, at the head's right edge. */
+.ally-landing__chat-lang {
+  margin-left: auto;
+  padding: 2px 8px;
+  border: 1px solid var(--ally-line-strong);
+  font-size: 12px;
+  color: var(--ally-muted);
+  white-space: nowrap;
 }
 .ally-landing__chat-status {
   display: block;
@@ -388,6 +429,20 @@
   color: var(--ally-ink);
   font-size: 15px;
 }
+/* The sort sits at the right edge of the page, so its menu opens right-aligned under the trigger
+   and is only as wide as its options. Carbon's inline menu otherwise grows to the right and runs
+   past the page's edge. */
+.ally-landing__sort .cds--list-box__wrapper--inline,
+.ally-landing__sort .cds--dropdown__wrapper--inline {
+  position: relative;
+}
+.ally-landing__sort .cds--list-box__menu {
+  left: auto;
+  right: 0;
+  width: max-content;
+  min-width: 100%;
+  max-width: min(240px, calc(100vw - 32px));
+}
 
 .ally-landing__cards {
   display: grid;
@@ -447,7 +502,7 @@
 }
 .ally-v2 .ally-landing__cards .ally-landing__scratch:hover,
 .ally-v2 .ally-landing__cards .ally-landing__scratch:active {
-  background: color-mix(in srgb, var(--ally-accent) 15%, transparent);
+  background: color-mix(in srgb, var(--ally-accent) 15%, transparent) !important;
 }
 .ally-v2 .ally-landing__cards .ally-landing__scratch .ally-flow__card-title {
   color: var(--ally-accent);
@@ -456,9 +511,60 @@
   margin: 16px 0 0;
   color: var(--ally-muted);
 }
+/* Under the cards: how many are showing, then the buttons, on the cards' left edge. */
 .ally-landing__more {
   display: flex;
-  margin: 28px auto 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 28px 0 0;
+}
+.ally-landing__shown {
+  margin: 0;
+  font-size: 14px;
+  color: var(--ally-muted);
+}
+.ally-landing__more-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.ally-landing__more-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 18px;
+  border: 1.5px solid var(--ally-accent);
+  background: transparent;
+  color: var(--ally-accent);
+  font-family: var(--ally-font-ui);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+.ally-landing__more-btn:hover {
+  background: var(--ally-accent);
+  color: #fff;
+}
+.ally-landing__more-btn:focus-visible {
+  outline: 2px solid var(--ally-accent);
+  outline-offset: 2px;
+}
+/* The bigger step is the quieter one: text and a rule, no box. */
+.ally-landing__more-btn--quiet {
+  border-color: transparent;
+  padding: 0 4px;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.ally-landing__more-btn--quiet:hover {
+  background: transparent;
+  color: var(--ally-ink);
 }
 
 @media (max-width: 1023px) {
@@ -502,5 +608,67 @@
   }
   .ally-v2 .ally-landing__cards .ally-flow__card {
     min-height: 0;
+  }
+}
+
+/* Log in (top right): a quiet outlined button in the accent, filling in on hover, instead of a
+   heavy dark block that outweighs the wordmark. */
+.ally-v2 .ally-landing__top .ally-landing__login {
+  min-height: 40px;
+  padding: 0 20px;
+  border: 1.5px solid var(--ally-accent);
+  background: transparent;
+  color: var(--ally-accent);
+  font-family: var(--ally-font-ui);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+.ally-v2 .ally-landing__top .ally-landing__login:hover {
+  background: var(--ally-accent);
+  color: #fff;
+}
+.ally-v2 .ally-landing__top .ally-landing__login:focus-visible {
+  outline: 2px solid var(--ally-accent);
+  outline-offset: 2px;
+}
+
+/* The headline: one sentence per example, stacked in one grid cell so the cell is as tall as the
+   longest and the page never jumps. Each wraps as a normal headline; only the active one shows, and
+   only its changing phrase (italic, accent, underlined) fades. It follows the example chat below. */
+.ally-landing__title {
+  display: grid;
+}
+.ally-landing__headline {
+  grid-area: 1 / 1;
+  visibility: hidden;
+}
+.ally-landing__headline[data-active="true"] {
+  visibility: visible;
+}
+.ally-landing__does {
+  font-style: italic;
+  color: var(--ally-accent);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.14em;
+}
+.ally-landing__headline[data-active="true"] .ally-landing__does {
+  animation: ally-landing-does-in 0.4s ease both;
+}
+@keyframes ally-landing-does-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ally-landing__headline[data-active="true"] .ally-landing__does {
+    animation: none;
   }
 }

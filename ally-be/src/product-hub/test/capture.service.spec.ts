@@ -132,6 +132,12 @@ class MemoryStore implements CaptureStorePort {
       (l) => !(l.ideaId === ideaId && l.linkedId === linkedId),
     );
   }
+  async deleteFacts() {
+    return { opportunity: false, imported: false };
+  }
+  async deleteIdea(): Promise<never> {
+    throw new Error('capture-delete.spec.ts covers deletes');
+  }
 }
 
 const answer = (body: Record<string, unknown>) =>

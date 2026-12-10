@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 
 import { LANDING } from "./heroCopy";
 
@@ -12,12 +12,21 @@ const DWELL_S = 9;
  * while the pointer or focus is on it, and from the Pause button; with reduced motion there is no
  * autoplay and no pause button, and the bars still pick an example.
  */
-export const ExampleChats: React.FC = () => {
+export const ExampleChats: React.FC<{
+  /** Starts from the template the example on show is about. */
+  onChoose?: (templateId: string) => void;
+  /** Called with the index of the example on show, now and each time it changes. */
+  onIndexChange?: (index: number) => void;
+}> = ({ onIndexChange, onChoose }) => {
   const E = LANDING.examples;
   const count = E.chats.length;
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const [engaged, setEngaged] = useState(false);
+  useEffect(() => {
+    onIndexChange?.(index);
+  }, [index, onIndexChange]);
+  const gloss = (E.chats[index] as { gloss?: string }).gloss;
   const next = () => setIndex(i => (i + 1) % count);
 
   return (
@@ -54,6 +63,7 @@ export const ExampleChats: React.FC = () => {
                   <strong>{chat.name}</strong>
                   <span className="ally-landing__chat-status">{chat.status}</span>
                 </span>
+                <span className="ally-landing__chat-lang">{chat.language}</span>
               </div>
               <div className="ally-landing__chat-body">
                 {chat.messages.map((message, n) => (
@@ -75,6 +85,29 @@ export const ExampleChats: React.FC = () => {
         <span className="ally-landing__chat-tag" data-testid="landing-example-tag">
           {E.chats[index].tag}
         </span>
+        {gloss && (
+          <span className="ally-landing__gloss" data-testid="landing-example-gloss">
+            {gloss}
+          </span>
+        )}
+        {onChoose && (
+          <button
+            type="button"
+            className="ally-landing__chat-use"
+            data-testid="landing-example-use"
+            onClick={() => onChoose(E.chats[index].template)}
+          >
+            {E.use}
+            <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" focusable="false">
+              <path
+                d="M1.5 6h9M6.5 2l4 4-4 4"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                fill="none"
+              />
+            </svg>
+          </button>
+        )}
         <div className="ally-landing__dots" role="group" aria-label={E.pick}>
           {E.chats.map((chat, i) => (
             <button

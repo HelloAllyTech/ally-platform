@@ -77,7 +77,7 @@
   gap: 8px;
   min-height: 44px;
   padding: 8px 10px;
-  border-radius: 9px;
+  border-radius: var(--ally-radius-xs, 9px);
   cursor: pointer;
   font-size: 15px;
 }
@@ -214,7 +214,7 @@
 /* Skeleton */
 .ally-skeleton {
   display: inline-block;
-  border-radius: 6px;
+  border-radius: var(--ally-radius-xs, 6px);
   background: linear-gradient(90deg, var(--ally-sunken), var(--ally-surface-2), var(--ally-sunken));
   background-size: 200% 100%;
   animation: ally-shimmer 1.4s linear infinite;
@@ -272,7 +272,7 @@
   width: 40px;
   height: 40px;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--ally-radius-xs, 10px);
   background: transparent;
   color: var(--ally-ink);
   font: 400 14px/1 var(--ally-font-ui);

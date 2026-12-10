@@ -1,5 +1,10 @@
 import { AgentBuilderTranslateDto } from '../dto/agent-builder-translate.dto';
 import {
+  AgentBuilderReviewResponseDto,
+  ReviewAgentBuilderBuildDto,
+} from '../dto/review-agent-builder-build.dto';
+import { AgentBuilderReviewService } from '../service/agent-builder-review.service';
+import {
   ROLEPLAY_DESIGN_MODES,
   RoleplayDesignMode,
 } from '../util/roleplay-design.util';
@@ -123,6 +128,8 @@ import { EndScenarioSessionRequestBodyDto } from '../dto/end-scenario-session-re
 import { StartV2VTestSessionDto } from '../dto/start-v2v-test-session.dto';
 import { RequireFeatureToggle } from 'src/auth/decorators/feature-toggle.decorator';
 import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
+import { FeatureToggleService } from 'src/authorization/service/feature-toggle.service';
+import { AgentBuilderField } from '../enum/agent-builder-field.enum';
 
 @ApiTags('Learn')
 @ApiBearerAuth()
@@ -138,6 +145,8 @@ export class LearnController {
     private readonly ttsCatalogService: TtsCatalogService,
     private readonly videoActorCatalogService: VideoActorCatalogService,
     private readonly scenarioService: ScenarioService,
+    private readonly featureToggleService: FeatureToggleService,
+    private readonly agentBuilderReviewService: AgentBuilderReviewService,
     private readonly scenarioSessionService: ScenarioSessionService,
     private readonly scenarioTenantService: ScenarioTenantService,
     private readonly triggerWarningService: TriggerWarningsService,
@@ -518,9 +527,38 @@ export class LearnController {
   @AuthPermissions([PERMISSIONS.EDIT_SCENARIO])
   @Post('agent-builder/generate-field')
   async generateAgentBuilderField(
+    @CurrentUser() tokenUser: TokenUser,
     @Body() dto: GenerateAgentBuilderFieldDto,
   ): Promise<GenerateAgentBuilderFieldResponseDto> {
+    // Only the assessment field changes a library (it may add behaviours to the competency):
+    // a shared competency's library needs the Competencies toggle, as the Competencies tab does.
+    if (dto.field === AgentBuilderField.ASSESSMENT) {
+      const mayChangeSharedCompetency = await this.featureToggleService
+        .hasToggle(tokenUser.id, FeatureToggleKey.COMPETENCIES)
+        .catch(() => false);
+      return this.scenarioService.generateAgentBuilderField(dto, {
+        mayChangeSharedCompetency,
+      });
+    }
     return this.scenarioService.generateAgentBuilderField(dto);
+  }
+
+  @ApiOperation({
+    summary:
+      'Agent Builder Copilot: the Consistency and Safety reviewers of a built roleplay ' +
+      '(Roleplay Pilot phase 3)',
+  })
+  @ApiResponse({ status: 200, type: AgentBuilderReviewResponseDto })
+  @AuthPermissions([PERMISSIONS.EDIT_SCENARIO])
+  @Post('agent-builder/review')
+  async reviewAgentBuilderBuild(
+    @Body() dto: ReviewAgentBuilderBuildDto,
+  ): Promise<AgentBuilderReviewResponseDto> {
+    return this.agentBuilderReviewService.review({
+      plan: dto.plan,
+      roleplay: dto.roleplay,
+      consistency: dto.consistency,
+    });
   }
 
   @ApiOperation({ summary: 'Create multiple scenarios' })
