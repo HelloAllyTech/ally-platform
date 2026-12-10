@@ -54,6 +54,8 @@ export interface HubQuestionCard {
   answeredBy?: { userId: number; name: string | null } | null;
   /** Chunk 09: the piece the card serves (older ally-be: absent). */
   piece?: string | null;
+  /** Board J: the pass that asked it, so a sent round can be grouped (older ally-be: absent). */
+  runId?: string | null;
 }
 
 export interface HubCardOption {

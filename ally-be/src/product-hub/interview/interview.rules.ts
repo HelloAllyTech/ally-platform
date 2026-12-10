@@ -993,7 +993,9 @@ export function askAgainSince(
 /**
  * A piece's checks asked enough that wait for someone who knows (chunk 07's "Asked twice, still
  * open"): open, asked ASKS_PER_CHECK times since `since`, not out with someone on a passed card,
- * and not held by a conflict or a bet decision. The owner may pass each, or take it back.
+ * not held by a conflict or a bet decision, and not on a card being asked right now (prod 12-11:
+ * a re-asked check showed as a card and as stuck at once). The owner may pass each, or take it
+ * back.
  */
 export function stuckChecks(input: {
   cards: QuestionFacts[];
@@ -1002,9 +1004,32 @@ export function stuckChecks(input: {
   held: string[];
 }): string[] {
   const out = passedOut(input.cards);
-  return askedEnough(input.cards, input.gaps, input.since).filter(
-    (k) => !out.includes(k) && !input.held.includes(k),
+  const live = new Set(
+    input.cards
+      .filter((q) => q.status === 'asked')
+      .flatMap((q) => q.criterionKeys),
   );
+  return askedEnough(input.cards, input.gaps, input.since).filter(
+    (k) => !out.includes(k) && !input.held.includes(k) && !live.has(k),
+  );
+}
+
+/**
+ * "Not quite" (chunk 10q) as a restart of a check's asks, like a take-back: the owner asked to be
+ * asked again, so the asks before it don't count towards "asked twice" (prod 12-11).
+ */
+export function reopensAsTakeBacks(
+  reopens: {
+    ideaPieceId: string;
+    criterionKey: string;
+    createdAt: Date | string;
+  }[],
+): TakeBackFacts[] {
+  return reopens.map((r) => ({
+    ideaPieceId: r.ideaPieceId,
+    criterionKey: r.criterionKey,
+    at: r.createdAt,
+  }));
 }
 
 /** A piece as the "outside the bets" rule reads it (chunk 05's view). */

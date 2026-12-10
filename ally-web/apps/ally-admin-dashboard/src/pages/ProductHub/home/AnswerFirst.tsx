@@ -373,7 +373,16 @@ export const cardOptions = (card: HubQuestionCard): DecisionOption[] => {
     reason: o.reason ?? null,
     sources: o.sources,
   }));
-  if (!isConfirm(card) || !card.researchNote) return alt;
+  if (!isConfirm(card)) return alt;
+  // A confirm always starts on its answer (prod 12-11): with no finding of its own (a check asked
+  // again), the recommended alternative, else the first, is the answer picked.
+  if (!card.researchNote) {
+    const rec = Math.max(
+      0,
+      (card.options ?? []).findIndex(o => o.recommended),
+    );
+    return alt.map((o, i) => ({ ...o, recommended: i === rec }));
+  }
   return [
     {
       key: FOUND,
@@ -550,7 +559,10 @@ export const RoundOneByOne: React.FC<{ ideaId: string; batch: HubQuestionCard[] 
   return (
     <div
       data-testid="product-hub-question"
-      className="flex flex-col gap-2.5 border-0 border-t border-solid border-[#e0e0e0] bg-[#f6f9ff] px-4 py-3.5"
+      data-round-card=""
+      data-ready={answerOf(card, draft) ? "true" : "false"}
+      tabIndex={-1}
+      className="flex flex-col gap-2.5 border-0 border-t border-solid border-[#e0e0e0] bg-[#f6f9ff] px-4 py-3.5 outline-none"
     >
       <RoundCard
         ideaId={ideaId}
@@ -613,18 +625,26 @@ export const RoundAllAtOnce: React.FC<{
           {a.roundTitle(questions, batch.length - questions)}
         </h2>
         {rail && <CountLine rail={rail} />}
-        <p className="m-0 text-[13px] text-typography-700">{a.roundHint(questions)}</p>
+        <p className="m-0 text-[13px] text-typography-700">{a.roundHint(batch.length)}</p>
       </div>
       {batch.map((card, i) => (
-        <RoundCard
+        // Board J: "Continue the interview" focuses the first card not ready, else Send.
+        <div
           key={card.id}
-          ideaId={ideaId}
-          card={card}
-          context={`${isConfirm(card) ? a.toConfirmHead : a.nOf(i + 1, questions)} · ${a.settles(settlesLine(card))}`}
-          draft={draftOf(card)}
-          onDraft={d => setDrafts(m => ({ ...m, [card.id]: d }))}
-          busy={sending.isLoading}
-        />
+          data-round-card=""
+          data-ready={answerOf(card, draftOf(card)) ? "true" : "false"}
+          tabIndex={-1}
+          className="outline-none"
+        >
+          <RoundCard
+            ideaId={ideaId}
+            card={card}
+            context={`${isConfirm(card) ? a.toConfirmHead : a.nOf(i + 1, questions)} · ${a.settles(settlesLine(card))}`}
+            draft={draftOf(card)}
+            onDraft={d => setDrafts(m => ({ ...m, [card.id]: d }))}
+            busy={sending.isLoading}
+          />
+        </div>
       ))}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border border-solid border-[#e0e0e0] bg-white px-4 py-3 text-[13px]">
         <span className="text-typography-900">
@@ -638,6 +658,7 @@ export const RoundAllAtOnce: React.FC<{
           <button
             type="button"
             className={`${primaryButton} whitespace-nowrap`}
+            data-round-send=""
             disabled={!ready.length || sending.isLoading}
             onClick={send}
           >

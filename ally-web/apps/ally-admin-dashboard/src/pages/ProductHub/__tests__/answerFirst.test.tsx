@@ -341,3 +341,65 @@ describe("what was worked out, and the checks", () => {
     );
   });
 });
+
+describe("prod test 12-11", () => {
+  it("a. the round's header and its Send button count the same cards", () => {
+    const q = (id: string) => card({ id, multi: false, format: "pick_one" });
+    const c = (id: string) => ({ ...confirm, id });
+    render(
+      <RoundAllAtOnce
+        ideaId="i-1"
+        batch={[q("a"), q("b"), c("c"), c("d"), c("e")]}
+        onOneByOne={vi.fn()}
+      />,
+    );
+    // Prod said "then send all 2" over "Send 5 answers".
+    expect(screen.getByText(/then send all 5\./)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Send 5 answers" })).toBeTruthy();
+    expect(screen.queryByText(/send all 2/)).toBeNull();
+  });
+
+  it("b. a re-asked confirm card starts on its answer, and a click on it keeps it", () => {
+    // Asked again after "Not quite": no finding of its own, only alternatives.
+    const reasked = card({
+      id: "q9",
+      format: "confirm",
+      multi: false,
+      researchNote: null,
+      options: [
+        { label: "Supervisors in the pilot", recommended: true },
+        { label: "Every supervisor" },
+      ],
+    });
+    render(<RoundOneByOne ideaId="i-1" batch={[reasked]} />);
+    const picked = screen.getByRole("radio", { name: /Supervisors in the pilot/ });
+    expect(picked.getAttribute("aria-checked")).toBe("true");
+    const send = screen.getByRole("button", { name: "Confirm" }) as HTMLButtonElement;
+    expect(send.disabled).toBe(false);
+    // A click on the picked answer, or anywhere in the card, doesn't clear it.
+    fireEvent.click(picked);
+    fireEvent.click(screen.getByText(reasked.text));
+    expect(picked.getAttribute("aria-checked")).toBe("true");
+    expect(send.disabled).toBe(false);
+    fireEvent.click(send);
+    expect(calls.answer).toHaveBeenCalledWith(
+      expect.objectContaining({ questionId: "q9", answer: "Supervisors in the pilot" }),
+    );
+  });
+
+  it("b. with no recommended alternative, a confirm card still starts on one", () => {
+    const reasked = card({
+      id: "q8",
+      format: "confirm",
+      multi: false,
+      researchNote: null,
+      options: [{ label: "Hindi pilot only" }, { label: "Everyone" }],
+    });
+    expect(firstDraft(reasked).picked).toEqual(["Hindi pilot only"]);
+    // A confirm with its finding keeps the finding picked, as before.
+    expect(answerOf(confirm, firstDraft(confirm))).toEqual({
+      answer: confirm.researchNote,
+      via: "confirm",
+    });
+  });
+});

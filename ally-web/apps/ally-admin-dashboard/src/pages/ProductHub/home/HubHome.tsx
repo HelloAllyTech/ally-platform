@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 
-import { useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { toast } from "sonner";
 
 import { hubErrorMessage } from "@api/productHub";
@@ -22,8 +22,9 @@ import { useGetHubNeedsYouQuery } from "@api/productHubNeedsYou";
 import { collectBugReportContext } from "@pages/Roadmap/components/bugReportContext";
 
 import { homeBugCopy } from "../bugs/copy";
-import { homeCopy as c, interviewCopy, shellCopy } from "../copy";
+import { homeCopy as c, historyCopy, interviewCopy, shellCopy } from "../copy";
 import { hubWatch, isNotFound } from "../hubLive";
+import { hubPath } from "../hubRoutes";
 import { useHubSignedIn } from "../useHubSignedIn";
 import { AgentReply } from "./AgentReply";
 import { BugKeptAsNote, BugReply } from "./BugReply";
@@ -34,6 +35,7 @@ import { HomeWaiting, waitingCount } from "./HomeWaiting";
 import { HubComposerBox, appendSpoken } from "./HubComposerBox";
 import { IdeaInterview, useInterviewReply } from "./IdeaInterview";
 import { IdeaLink, useStartIdea } from "./IdeaParts";
+import { roundsOf } from "./InterviewHistory";
 import { WaitingLine } from "./SinceAway";
 import { useHintOnce } from "./useHintOnce";
 
@@ -116,6 +118,33 @@ const EarlierIdea: React.FC<{
   );
 };
 
+/**
+ * Board J §5 (Home): a question answered here while the thread's idea has a round waiting on you:
+ * "Continue on <idea> ›" opens the idea at its round.
+ */
+const ContinueOnIdea: React.FC<{ idea: HubIdea }> = ({ idea }) => {
+  const read = useInterviewReply(idea.id);
+  if (read.status?.kind !== "question" || !read.data) return null;
+  const batch = read.data.batch?.length
+    ? read.data.batch
+    : read.data.current
+      ? [read.data.current]
+      : [];
+  const n = roundsOf(read.data.history, read.data.passed ?? [], batch).asking?.n ?? null;
+  return (
+    <div className="flex flex-col gap-1.5">
+      <Link
+        to={`${hubPath.idea(idea.id)}#round`}
+        data-testid="continue-on-idea"
+        className="max-w-full self-start truncate bg-primary-500 px-4 py-[9px] text-sm text-white no-underline hover:bg-primary-600 md:max-w-[560px]"
+      >
+        {historyCopy.continueOn(idea.title)}
+      </Link>
+      <div className="text-xs text-typography-700">{historyCopy.roundWaits(n, batch.length)}</div>
+    </div>
+  );
+};
+
 /** While the latest idea's interview is live, the composer replies to it. */
 const LIVE = ["question", "working", "waiting", "passed"];
 
@@ -193,6 +222,10 @@ export const HubHome: React.FC = () => {
   const latest = turns[turns.length - 1];
   const earlier = turns.slice(0, -1);
   const latestIdea = latest?.result.capture?.idea;
+  // The thread's idea, when the latest turn is a question answered here (Board J §5, Home).
+  const threadIdea = latest?.result.answer
+    ? [...earlier].reverse().find(t => t.result.capture && !t.result.fromBug)?.result.capture?.idea
+    : undefined;
   // The idea's Opportunity, once it is one: the chat here ends with it too (audit 12-10 #6).
   const latestRead = useGetHubIdeaQuery(latestIdea?.id ?? "", { skip: !latestIdea });
   // Hub-fixes 12-10: a card whose idea was deleted leaves the thread (kept in sessionStorage).
@@ -537,18 +570,22 @@ export const HubHome: React.FC = () => {
                         ideaId={latest.result.capture.idea.id}
                         opportunityCode={opportunityCode}
                         underFirstReply
+                        ideaTitle={latest.result.capture.idea.title}
                       />
                     </FirstReply>
                   </>
                 ) : latest.result.request ? (
                   <AgentReply key={latest.result.decisionId} reply={latest.result.request} />
                 ) : latest.result.answer ? (
-                  <AgentReply
-                    key={latest.result.decisionId}
-                    reply={latest.result.answer}
-                    saving={isLoading}
-                    onSaveAsIdea={() => void switchTo(latest, "idea")}
-                  />
+                  <>
+                    <AgentReply
+                      key={latest.result.decisionId}
+                      reply={latest.result.answer}
+                      saving={isLoading}
+                      onSaveAsIdea={() => void switchTo(latest, "idea")}
+                    />
+                    {threadIdea && <ContinueOnIdea idea={threadIdea} />}
+                  </>
                 ) : null}
               </div>
             )}
