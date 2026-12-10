@@ -105,6 +105,66 @@ Next: phase 1, Stop 3 (the plan and the blueprint dry run), then the mock and `T
 - Written and run:
   - `chatbot/blueprint/` (`fromV1`/`toV1`, goals, the dry-run lib, 54 tests);
   - `npm run te1:blueprint-dry-run`: 42 templates and 85 install plans unchanged; output in `te1/blueprint-dry-run.txt`;
-  - migration `1995110000000-AddBlueprintBlocks`: up, up again and down on a copy of `ally_te1`, with schema and data identical after down.
+  - migration `1995600000000-AddBlueprintBlocks`: up, up again and down on a copy of `ally_te1`, with schema and data identical after down.
 - **Changed from the spec:** People tables are created lazily, not by the migration (plan §3.3).
 - **Pre-existing on this branch's base:** `migration-timestamps.spec.ts` fails its watermark check. Master fixed it in `b74a8a78a`; master is merged in at the start of the build.
+
+### Stop 3 (10 Dec 2026, Shehbaz): approved
+
+1. People tables are created only when first needed.
+2. The sorter replaces today's fact extraction; existing facts carry over as kept items. **Before the old extraction is removed:** run both on the phase 1b test sites and show Shehbaz that the sorter finds everything the old one did, plus what it adds. Passages keep answering as today throughout.
+3. I propose the five sites and five documents: prefer ones already in our eval suites (so results compare with earlier rounds), covering an NGO, a clinic, a school, a helpline and a workshop or events page. Public pages only.
+4. Where the question counter is below 95% in a language, "one question at a time" stays a soft instruction there. The rule's card tells the owner it's enforced in some languages and only asked for in others.
+5. §2 checks 8 and 9 are marked "from phase 5/6" for phase 1's templates.
+- The template dry run may run against `ally_local`, read-only (no writes, no migration there).
+- Merge master before building. Both switches stay off. Next: Stop 4 (the mock), then `TEXTS-TE1.md`.
+
+### After Stop 3: master merged (10 Dec, 179 commits), and what it changed for TE1
+
+- **Good Bots deleted 12 built-in templates** (`8b99bcc5c`): Clinic, Salon, Restaurant, Real estate, Store, Coaching, Gym, Mental-health practice, Finance or legal, Customer support, Staff handbook, and Reach more communities.
+  - Bots made from them keep what they were given; their "Set up from" line goes.
+  - Built-ins are now **21** (30 forms with the session versions and Loneliness), not 33 (42).
+- Effects on TE1 decisions:
+  - Q1's "9 hidden business templates" no longer exist.
+  - Q2's merge of Practice into Helpline and retirement of Reach more communities are already done by deletion. What's left of Q2 is Helpline's "Do you also book sessions?" question and the two language sentences in the shared base.
+  - Q5's Clinic no-regression check is gone. No built-in takes bookings now; First appointment (appointment requests) and Workshops (registrations) cover booking-like steps.
+  - Phase 1's Staff handbook is gone. Staff onboarding covers "answer from the guides only".
+- **Good Bots' levers and recipes** (phases 1–5) overlap with TE1's registry and skills:
+  - an 83-lever catalogue (`assistant-copilot/levers`);
+  - 8 recipes (`assistant-copilot/recipes`), which a template may declare;
+  - template "About", starter documents, and a new builder screen.
+  
+  The blueprint now carries `recipes`, `meta.about` and `knowledge.starter_documents` (round-trip proved). The plan for fitting the two together is in `PLAN-TE1-PHASE1.md` §8.
+- Words: "assistant" is retired in anything a person reads ("good bot", "bot"). Design: Good Bots' locked design system (serif, ivory and clay, square corners). The mock and `TEXTS-TE1.md` follow both.
+- The migration is renumbered `1995600000000-AddBlueprintBlocks`, above master's newest (`1995550000000`). The timestamp guard passes.
+
+### Template dry run on `ally_local` (read-only, 10 Dec)
+
+- Connection: `default_transaction_read_only=on`; nothing written.
+- **Templates:** 30 forms checked, 30 unchanged through the blueprint. **Install plans compared:** 122, all identical.
+- **Bots with an install:** 88.
+  - 61 made from a template that still exists: same plan, 0 differences.
+  - 27 made from templates deleted on master (Clinic 12, Salon 4, Reach more communities 3, Real estate 2, Store 2, Finance or legal 2, Practice 2). Their blocks stay as installed; their blueprints are read from the blocks, with `from` naming the deleted key.
+  - 11 Appointments lists differ from today's list: they lack `booked_for`, which Q4 added after they were installed. That's an older version, not an owner edit. Their blocks keep `changed: true`.
+- No list key starts with `_` (the People table's reserved prefix).
+
+### Stop 4 and Stop 5 (10 Dec 2026): sent, waiting
+
+- **Mock:** `te1/mock/index.html`, and `te1/mock/phone.html` for 390. 8 screens, built inside today's Good Bots screens (Fine-tune's Form groups, the Create tab's five gallery tabs). axe is clean on every screen at 1440 and 390, with no sideways scroll at 390.
+- **Texts:** `TEXTS-TE1.md`. Owner strings are English; lines people chatting see are in en, hi and Hinglish.
+- **Phase 1b test sources, proposed** (from our eval suites; public pages):
+  - Sites:
+    - NGO: goonj.org (use-case suite o3);
+    - clinic: dragarwal.com (b1);
+    - helpline: icallhelpline.org (o1);
+    - school: Bright Minds Academy (onboarding fixture site, fictional; no real school is in our suites);
+    - events: Prana Yoga Studio (onboarding fixture; classes and workshops).
+  - Documents:
+    - `evals/usecases/fixtures/tfi-staff-handbook.md`;
+    - `fixtures/checkups/sunrise-mind-clinic.pdf`;
+    - `plans/assistant-book/spikes/chaptering/fixtures/jalraksha-no-headings.pdf`;
+    - plus a helpline and an events document to choose: none exists in our suites yet.
+- Checked against the code while writing the texts:
+  - only 1 "Tools" hint remains after master's deletions;
+  - there are two answer modes, which already have names;
+  - the bot's Hindi uses both verb genders (a question for Shehbaz).

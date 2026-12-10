@@ -13,8 +13,8 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
  *
  * `down` drops only what `up` added.
  */
-export class AddBlueprintBlocks1995110000000 implements MigrationInterface {
-  name = 'AddBlueprintBlocks1995110000000';
+export class AddBlueprintBlocks1995600000000 implements MigrationInterface {
+  name = 'AddBlueprintBlocks1995600000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`
@@ -123,7 +123,7 @@ export class AddBlueprintBlocks1995110000000 implements MigrationInterface {
                'template', i.template_id,
                'version', i.template_version,
                'block', 'table:' || c."key",
-               'recorded_by', 'AddBlueprintBlocks1995110000000'))
+               'recorded_by', 'AddBlueprintBlocks1995600000000'))
         FROM (
           SELECT DISTINCT ON (chatbot_id, key) chatbot_id, template_id, template_version, key
             FROM "chatbot_template_installs", jsonb_array_elements_text("added") AS key
@@ -137,7 +137,7 @@ export class AddBlueprintBlocks1995110000000 implements MigrationInterface {
   public async down(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`
       UPDATE "collections" SET "settings" = "settings" - 'from'
-       WHERE "settings"->'from'->>'recorded_by' = 'AddBlueprintBlocks1995110000000'
+       WHERE "settings"->'from'->>'recorded_by' = 'AddBlueprintBlocks1995600000000'
     `);
     await queryRunner.query(`DROP TABLE IF EXISTS "sentence_firings"`);
     await queryRunner.query(`DROP TABLE IF EXISTS "assistant_sentences"`);

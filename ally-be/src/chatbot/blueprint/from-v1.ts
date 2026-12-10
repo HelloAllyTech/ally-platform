@@ -102,7 +102,12 @@ export function fromV1(
       icon: t.icon,
       group: t.group,
       suggested_for: [...t.suggested_for],
+      ...optional(t, ['about']),
     },
+    ...optional(t, ['recipes']),
+    ...('documents' in t
+      ? { knowledge: { starter_documents: t.documents! } }
+      : {}),
     profile: {
       purpose: t.purpose,
       hand_over: t.hand_over,
@@ -190,5 +195,8 @@ export function toV1(b: Blueprint): UseCaseTemplate {
     checkups: b.proof.cases.map(bare),
     ...(session ? { session: session.script } : {}),
     suggested_for: [...b.meta.suggested_for],
+    ...optional(b, ['recipes']),
+    ...optional(b.meta, ['about']),
+    ...(b.knowledge ? { documents: b.knowledge.starter_documents } : {}),
   };
 }

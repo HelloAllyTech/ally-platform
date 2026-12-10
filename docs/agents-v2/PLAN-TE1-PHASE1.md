@@ -10,16 +10,15 @@
 
 | Template | What phase 1 adds to it |
 |---|---|
-| **Helpline and crisis support** (merged with Mental-health practice) | "Do you also book sessions?" setup question (adds Slots and Appointments). Sentences: one question at a time (where the counter's eval passes, A.8); when upset → helpline and support contacts first (A.1); after hours → say when it opens and offer a callback; never diagnose (reply check). Goal: callback (support, Gentle) |
+| **Helpline and crisis support** (Mental-health practice was deleted on master, 10 Dec) | "Do you also book sessions?" setup question (adds Slots and Appointments). Sentences: one question at a time (where the counter's eval passes, A.8); when upset → helpline and support contacts first (A.1); after hours → say when it opens and offer a callback; never diagnose (reply check). Goal: callback (support, Gentle) |
 | **Campaigns and urgent updates** | The *Current updates* view (end date today or later) that answers use first; the sentence "an update wins over older facts until its end date" |
 | **Family and carers' support** | "When the carer mentions their own distress (upset) → support contacts first". Goal: callback (support) |
-| **Staff handbook** | "Answer from the guides only" as a hard reply check (figures and policies only from sources) |
 | **Staff and volunteer onboarding** (without the quiz) | "Answer from the guides only"; "when the guides don't cover it → add to Team questions and tell the named staff member" |
 | **Partners and funders** | "New enquiry → tell the named contact"; "only figures the owner entered" (reply check). Goal: enquiry left (Gentle) |
 | **Care team** | Moves to the format with no change. "A client at risk described → tell the clinical lead" stays MD1's crisis path, shown on "Here's what I'll do" as fixed, not as an editable sentence (crisis code untouched) |
 
-- **Reach more communities** is retired in this phase (Q2). Its two language sentences ship with every template.
-- **All 34 templates move to the format with no behaviour change**, proved by the dry run (§4).
+- **Reach more communities**, **Mental-health practice** and **Staff handbook** were deleted on master by Good Bots (10 Dec). Reach more communities' two language sentences ship with every template.
+- **All 21 built-ins (30 forms) move to the format with no behaviour change**, proved by the dry run (§4), on `ally_te1` and on your `ally_local`.
 - **Every template** gains:
   - instructions at three levels;
   - its goal declared (addendum B.1);
@@ -55,7 +54,7 @@ Each step is a commit (`[TE1]`). Tests and lint run before each. The switches ar
 
 ## 3. Migrations
 
-### 3.1 `1995110000000-AddBlueprintBlocks` (written; dry run in §4.2)
+### 3.1 `1995600000000-AddBlueprintBlocks` (written; dry run in §4.2)
 
 | Change | Existing rows |
 |---|---|
@@ -161,3 +160,22 @@ The blueprint dry run opens a read-only connection (`default_transaction_read_on
 4. **The question counter below its bar** in a language: "one question at a time" stays soft there (an instruction plus a rewrite, never a cut) until it passes. Recommend: yes.
 5. **§2 checks 8 and 9** for phase 1's templates are marked "from phase 5/6" and re-checked then. Recommend: yes, as the brief's phase 5 says.
 6. **A pre-existing test failure** on this branch's base: `migration-timestamps.spec.ts` (the watermark check). Master fixed it after I branched (`b74a8a78a`). I'll merge master into the branch at the start of the build; it isn't caused by TE1.
+
+## 8. Fitting with Good Bots' levers and recipes (merged 10 Dec)
+
+Good Bots (phases 1–5, merged today) describes every way to change a bot as a **lever** (83, in `assistant-copilot/levers`) and names behaviours as **recipes** (8, in `assistant-copilot/recipes`). TE1 builds on them rather than beside them:
+
+| TE1 block | Good Bots lever it is | How |
+|---|---|---|
+| Tables, formulas, views | `lists` (actions) | A registry `column` / `formula_fn` entry names `lever: 'lists'`, so History, the copilot's `propose_changes` and the form pane describe it the same way |
+| People | `people` (running) | Its first real content: the person's row |
+| When → then sentences | `own_rules` (answers), `follow_ups` and `reminders` (conversations) | Rule kinds are `own_rules`; "nothing for N hours" is `follow_ups`; date and schedule whens (phase 3) are `reminders` |
+| Instructions, three levels | `instructions` | Skill and step levels are new places of the same lever |
+| Procedures (phase 2) | `session_steps` | A session script is already the first procedure |
+| Goals | **new lever `goal`** (actions, planned → live in phase 1 step 3) | Registered in the catalogue in phase 1 |
+| Reply checks | `safety_rules` / `own_rules` | |
+
+- **A recipe is a named set of blueprint blocks.** A blueprint keeps the template's `recipes`, and Templates admin's publish checks keep working unchanged.
+  - When a TE1 block makes a waiting recipe possible, phase 1 marks the lever live and the recipe stops waiting, in the same PR. For example, `check_in_tomorrow` waits for follow-ups, which arrive with phase 3's clock.
+- The copilot keeps reaching levers through `read_recipes` and `propose_changes`. TE1's registry gives each new lever its tool entry (spec §2), so there is one way per lever, as Good Bots phase 2 requires.
+- **One question for Shehbaz:** Good Bots deleted the business templates and Practice. Is Helpline's "Do you also book sessions?" (Q2) still wanted? It adds Slots and Appointments to Helpline, the only booking path left in a built-in.

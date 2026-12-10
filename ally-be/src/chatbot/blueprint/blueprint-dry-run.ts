@@ -144,7 +144,10 @@ export interface AssistantReport {
   templateMissing: boolean;
   /** Same plan through the blueprint, with this install's answers. */
   samePlan: boolean;
-  /** Lists as installed, and lists the owner changed since (they keep `changed: true`). */
+  /**
+   * Lists as installed, and lists that differ from the template's list today: the owner changed them,
+   * or they were installed from an older version. Either way their blocks keep `changed: true`.
+   */
   unchanged: string[];
   changed: { key: string; why: string }[];
 }
@@ -234,7 +237,7 @@ export function dryRunText(
     out.push(
       `  ${a.samePlan && !a.templateMissing ? '✓' : '✗'} ${a.chatbotName ?? a.chatbotId} (${a.templateId})${
         a.templateMissing ? ': template not found' : ''
-      }${a.samePlan ? '' : ': plan differs'}; lists as installed: ${a.unchanged.length}; changed by the owner: ${
+      }${a.samePlan ? '' : ': plan differs'}; lists as installed: ${a.unchanged.length}; differ from the list today (an owner change or an older version): ${
         a.changed.length
           ? a.changed.map((c) => `${c.key} (${c.why})`).join('; ')
           : 'none'

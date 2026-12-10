@@ -1,4 +1,4 @@
-import { TEMPLATES } from '../../templates/templates';
+import { TEMPLATE_EVIDENCE, TEMPLATES } from '../../templates/templates';
 import { withSessionTemplates } from '../../templates/session-templates';
 import { planInstall } from '../../templates/template-plan';
 import {
@@ -16,8 +16,9 @@ const ALL = [
 ];
 
 describe('TE1 blueprint: fromV1 / toV1', () => {
-  it('covers all 34 templates (33 built-ins, their session versions and Loneliness)', () => {
-    expect(new Set(ALL.map((t) => t.id)).size).toBe(34);
+  it('covers all 22 templates (21 built-ins and Loneliness; 30 forms with the session versions)', () => {
+    expect(new Set(ALL.map((t) => t.id)).size).toBe(22);
+    expect(ALL).toHaveLength(30);
   });
 
   it.each(ALL.map((t) => [`${t.id}${t.session ? ' (session)' : ''}`, t]))(
@@ -30,17 +31,19 @@ describe('TE1 blueprint: fromV1 / toV1', () => {
   );
 
   it('catches a change: a rewritten line or a dropped setup question plans a different install', () => {
-    const clinic = TEMPLATES.find((t) => t.id === 'clinic')!;
-    const b = fromV1(clinic);
+    const workshops = TEMPLATES.find((t) => t.id === 'workshops')!;
+    const b = fromV1(workshops);
     b.skills[0] = { ...b.skills[0], line: 'Something else' };
     const changed = toV1(b);
     expect(proveTemplate(changed, { source: 'code' }).roundTrip).toBe(true);
-    expect(sameValues(changed, clinic)).toBe(false);
-    const fewer = { ...clinic, setup: clinic.setup.slice(1) };
+    expect(sameValues(changed, workshops)).toBe(false);
+    const fewer = { ...workshops, setup: workshops.setup.slice(1) };
     expect(
       sameValues(
-        planInstall(fewer, everyAnswer(clinic.setup), { zone: 'Asia/Kolkata' }),
-        planInstall(clinic, everyAnswer(clinic.setup), {
+        planInstall(fewer, everyAnswer(workshops.setup), {
+          zone: 'Asia/Kolkata',
+        }),
+        planInstall(workshops, everyAnswer(workshops.setup), {
           zone: 'Asia/Kolkata',
         }),
       ),
@@ -48,7 +51,9 @@ describe('TE1 blueprint: fromV1 / toV1', () => {
   });
 
   it('keeps provenance on every block', () => {
-    const b = fromV1(TEMPLATES.find((t) => t.id === 'clinic')!, { version: 4 });
+    const b = fromV1(TEMPLATES.find((t) => t.id === 'workshops')!, {
+      version: 4,
+    });
     for (const block of [
       ...b.tables,
       ...b.skills,
@@ -56,9 +61,34 @@ describe('TE1 blueprint: fromV1 / toV1', () => {
       ...b.proof.cases,
     ]) {
       expect(block.from).toEqual(
-        expect.objectContaining({ template: 'clinic', version: 4 }),
+        expect.objectContaining({ template: 'workshops', version: 4 }),
       );
     }
+  });
+
+  it('carries Good Bots’ recipes, About and starter documents through (staff versions have them)', () => {
+    const base = TEMPLATES.find((x) => x.id === 'helpline')!;
+    const t = {
+      ...base,
+      recipes: ['answer_from_documents', 'crisis_first_care'],
+      about: {
+        what: 'What',
+        who: 'Who',
+        how: 'How',
+        science: 'Science',
+        evidence: TEMPLATE_EVIDENCE[0],
+        sources: [],
+        limits: 'Limits',
+        before_live: 'Before',
+      },
+      documents: [{ title: 'Guide', text: 'Text for {name}' }],
+    };
+    const b = fromV1(t);
+    expect(b.recipes).toEqual(t.recipes);
+    expect(b.meta.about).toEqual(t.about);
+    expect(b.knowledge?.starter_documents).toEqual(t.documents);
+    expect(sameValues(toV1(b), t)).toBe(true);
+    expect(proveTemplate(t, { source: 'managed' }).differing).toEqual([]);
   });
 
   it('is pure: the template is not changed', () => {
@@ -69,7 +99,7 @@ describe('TE1 blueprint: fromV1 / toV1', () => {
   });
 
   it('every answer installs every only_if list', () => {
-    const helpline = TEMPLATES.find((t) => t.id === 'clinic')!;
+    const helpline = TEMPLATES.find((t) => t.id === 'helpline')!;
     const answers = everyAnswer(helpline.setup);
     for (const q of helpline.setup.filter((x) => x.kind === 'yes_no')) {
       expect(answers[q.key]).toBe(true);
@@ -86,19 +116,19 @@ describe('TE1 blueprint: privacy and goals', () => {
     expect(anonymous.filter((id) => !id.startsWith('ssi_'))).toEqual([
       'wellbeing_pulse',
     ]);
-    expect(privacyOf(TEMPLATES.find((t) => t.id === 'clinic')!)).toBe(
+    expect(privacyOf(TEMPLATES.find((t) => t.id === 'workshops')!)).toBe(
       'per_person',
     );
   });
 
-  it('a booking template aims at a booking, Gentle by default', () => {
+  it('an events template aims at a registration, Gentle by default', () => {
     const [goal] = goalsOf(
-      TEMPLATES.find((t) => t.id === 'clinic')!,
+      TEMPLATES.find((t) => t.id === 'workshops')!,
       undefined,
     );
     expect(goal).toEqual(
       expect.objectContaining({
-        outcome: 'booking',
+        outcome: 'registration',
         keenness: 'gentle',
         max_keenness: 'active',
         support_only: false,

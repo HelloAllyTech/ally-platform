@@ -7,6 +7,8 @@ import type {
   SetupQuestion,
   StarterCase,
   TemplateAbility,
+  TemplateAbout,
+  TemplateDocument,
 } from '../templates/templates';
 
 /**
@@ -105,7 +107,16 @@ export interface Blueprint {
     group: 'organisations' | 'businesses' | 'care_teams' | 'sessions';
     /** Setup's industries this template is suggested for, first. */
     suggested_for: string[];
+    /** Good Bots: "About this template" (what, who, how, the science, sources, limits). */
+    about?: TemplateAbout;
   };
+  /**
+   * Good Bots phase 4: the recipes (`assistant-copilot/recipes`) the template declares. A recipe
+   * names levers; a blueprint's blocks are what those levers set (PLAN-TE1-PHASE1 §8).
+   */
+  recipes?: string[];
+  /** Good Bots: up to three starter documents, copied as the bot's own on install. */
+  knowledge?: { starter_documents: TemplateDocument[] };
   profile: {
     purpose: PurposeId;
     hand_over: boolean;

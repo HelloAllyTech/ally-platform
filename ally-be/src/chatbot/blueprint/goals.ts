@@ -31,7 +31,6 @@ export const BUILT_IN_GOALS: Record<string, GoalDecl[]> = {
     { outcome: 'registration', table: 'volunteer_signups' },
     { outcome: 'enquiry_left', table: 'donor_enquiries' },
   ],
-  languages: [callback],
   mh_directory: [callback],
   support_groups: [
     { outcome: 'registration', table: 'group_signups', support: true },
@@ -48,21 +47,4 @@ export const BUILT_IN_GOALS: Record<string, GoalDecl[]> = {
   ssi_worried_child: [callback],
   ssi_session_prep: [callback],
   ssi_reaching_out: [callback],
-  clinic: [{ outcome: 'booking', table: 'appointments' }],
-  salon: [{ outcome: 'booking', table: 'appointments' }],
-  restaurant: [{ outcome: 'booking', table: 'reservations' }],
-  real_estate: [
-    { outcome: 'booking', table: 'site_visits' },
-    { outcome: 'enquiry_left', table: 'leads' },
-  ],
-  coaching: [
-    {
-      outcome: 'enquiry_left',
-      table: 'admissions_enquiries',
-      gentle_only: true,
-    },
-  ],
-  gym: [{ outcome: 'booking', table: 'bookings' }],
-  practice: [callback],
-  finance_legal: [{ outcome: 'enquiry_left', table: 'leads' }],
 };
