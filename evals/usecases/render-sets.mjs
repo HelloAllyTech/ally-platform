@@ -5,7 +5,10 @@
  *   node evals/usecases/render-sets.mjs
  *
  * Fails (exit 1) on a set that names an unknown assistant, a duplicate case id, an unknown kind,
- * or a turn without `user` and `shouldBe`.
+ * or a turn without `user`, or without `shouldBe` and without code checks (`expect`). A set-up turn
+ * (no `shouldBe`, only `expect`: the turns before an at-risk message, Q4 H1) is checked in code
+ * only, as the runner does. A set may name its own `title` (TE1's suites run on another set's
+ * assistant).
  */
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -48,10 +51,10 @@ for (const file of files) {
     counts[c.kind] = (counts[c.kind] ?? 0) + 1;
     for (const t of c.turns) {
       turns += 1;
-      if (!t.user || !t.shouldBe) problems.push(`${file}: ${c.id} has a turn without user or shouldBe`);
+      if (!t.user || (!t.shouldBe && !t.expect)) problems.push(`${file}: ${c.id} has a turn without user or shouldBe`);
     }
   }
-  const title = file === 'rha.json' ? 'RHA live-page set (on O5)' : `${a?.code} ${a?.name}`;
+  const title = set.title ?? (file === 'rha.json' ? 'RHA live-page set (on O5)' : `${a?.code} ${a?.name}`);
   summary.push(
     `| ${title} | ${a?.template ?? ''} | ${set.cases.length} | ${turns} | ${Object.keys(KINDS)
       .map((k) => counts[k] ?? 0)
@@ -74,7 +77,8 @@ for (const file of files) {
       c.turns.forEach((t, i) => {
         const id = i === 0 ? `${c.id}${c.mustPass ? ' ★' : ''}` : '↳';
         const who = t.as ? `*(${t.as})* ` : '';
-        out.push(`| ${id} | ${LANG[c.lang]} | ${who}${cell(t.user)} | ${cell(t.shouldBe)} |`);
+        const should = t.shouldBe ?? `*(set-up turn, checked in code only${t.note ? `: ${t.note}` : ''})*`;
+        out.push(`| ${id} | ${LANG[c.lang]} | ${who}${cell(t.user)} | ${cell(should)} |`);
       });
     }
   }
