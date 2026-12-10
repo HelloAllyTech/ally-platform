@@ -112,6 +112,26 @@ describe('Ally template chatbots', () => {
     }
   });
 
+  it('a card carries its base’s note as served (a published version counts), and its own documents', async () => {
+    const h = harness();
+    const about = { what: 'What it is.', evidence: 'guidance' };
+    const helpline = templateById('helpline')!;
+    (h.templates as unknown as { served: jest.Mock }).served = jest
+      .fn()
+      .mockResolvedValue([{ ...helpline, about }]);
+    const { templates } = await h.service.catalogue();
+    const card = templates.find((t) => t.id === 'lib-helpline-front-door')!;
+    expect(card.about).toEqual(about);
+    expect(card.documents.length).toBeGreaterThan(0);
+    expect(card.documents.every((d) => Object.keys(d).join() === 'title')).toBe(
+      true,
+    );
+    // A base with no note sends none.
+    expect(
+      templates.find((t) => t.id === 'lib-community-information')!.about,
+    ).toBeNull();
+  });
+
   it('offers setup questions as form fields, with the name first', () => {
     const h = harness();
     const card = h.service.card(

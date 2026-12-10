@@ -7,7 +7,10 @@ import { InjectDataSource } from '@nestjs/typeorm';
 import { randomUUID } from 'crypto';
 import { DataSource } from 'typeorm';
 import { ExecutionManager } from '../../common/execution/execution-manager';
-import { templateById } from '../../chatbot/templates/templates';
+import {
+  templateById,
+  type UseCaseTemplate,
+} from '../../chatbot/templates/templates';
 import { KbDocumentStatus } from '../../knowledge-base/enum/knowledge-base.enum';
 import { KnowledgeBaseService } from '../../knowledge-base/service/knowledge-base.service';
 import { LoggerService } from '../../logger/logger.service';
@@ -51,15 +54,28 @@ export class LibraryTemplateService {
     @InjectDataSource() private readonly dataSource: DataSource,
   ) {}
 
-  /** The cards, each with its setup questions as form fields. */
-  catalogue() {
-    return { templates: servedLibraryTemplates().map((t) => this.card(t)) };
+  /**
+   * The cards, each with its setup questions as form fields. Each base is the one an install uses
+   * (the registry's, so a version staff published counts), as are its note and questions.
+   */
+  async catalogue() {
+    const served = new Map(
+      (await this.templates.served()).map((t) => [t.id, t] as const),
+    );
+    return {
+      templates: servedLibraryTemplates().map((t) =>
+        this.card(t, served.get(t.base)),
+      ),
+    };
   }
 
-  card(t: LibraryTemplate) {
+  card(
+    t: LibraryTemplate,
     // SS1: with guided sessions on, a base may be a session version (or Loneliness, new in v3).
-    const base =
-      builtInTemplates().find((x) => x.id === t.base) ?? templateById(t.base);
+    base: UseCaseTemplate | undefined = builtInTemplates().find(
+      (x) => x.id === t.base,
+    ) ?? templateById(t.base),
+  ) {
     return {
       id: t.id,
       version: t.version,
@@ -70,6 +86,8 @@ export class LibraryTemplateService {
       languages: t.languages,
       suggestedQuestions: t.suggestedQuestions,
       documents: t.documents.map((d) => ({ title: d.title })),
+      /** "About this template": its base's note, for the builder choosing. */
+      about: base?.about ?? null,
       lists: (base?.lists ?? []).map((l) => l.key),
       /**
        * Setup questions as form fields. `kind`: text, long_text, yes_no or choices. Answers go in

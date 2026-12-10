@@ -208,6 +208,10 @@ export class TemplateService {
       })),
       checkups: t.checkups.length,
       suggested: suggested?.id === t.id,
+      // "About this template", for the builder choosing; null when staff haven't written one.
+      about: t.about ?? null,
+      // The starter documents it adds: titles only, the text is the bot's once installed.
+      documents: (t.documents ?? []).map((d) => ({ title: d.title })),
     });
     return {
       suggested: suggested?.id ?? null,
@@ -226,6 +230,11 @@ export class TemplateService {
         };
       }),
     };
+  }
+
+  /** The templates as owners are served them: built-ins with staff's published versions over them. */
+  served(): Promise<readonly UseCaseTemplate[]> {
+    return this.registry.all();
   }
 
   /** The catalogue for an assistant: what it already has, suggested from its setup's industry. */
