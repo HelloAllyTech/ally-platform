@@ -2043,23 +2043,6 @@ export const en = {
           },
         },
         {
-          ...organisationUseCase("languages"),
-          detail: {
-            intro:
-              "Information is only useful if people can read it. Your good bot can answer in many languages, on channels like WhatsApp that your community already uses, so language is not a barrier to getting help.",
-            points: [
-              "Answers in the language the person writes in",
-              "Works on WhatsApp, your website and your page",
-              "One set of answers to maintain, not one per language",
-            ],
-            example: {
-              question: "क्या आप हिंदी में स्वास्थ्य शिविर के बारे में बता सकते हैं?",
-              answer:
-                "ज़रूर! स्वास्थ्य शिविर शनिवार को सुबह 9 बजे से गाँव के सामुदायिक केंद्र में लगेगा।",
-            },
-          },
-        },
-        {
           ...organisationUseCase("updates"),
           detail: {
             intro:

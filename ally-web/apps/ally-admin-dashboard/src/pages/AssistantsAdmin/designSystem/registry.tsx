@@ -29,30 +29,9 @@ import {
 } from "@components/v2";
 
 import { DESIGN_SYSTEM_COPY as C } from "./copy";
+import { SHARED_COMPONENTS } from "./shared";
 
-/**
- * Every exported member of `components/v2` has one entry here. `__tests__/registry.test.tsx` fails
- * when a component is exported and not listed, so a new component cannot reach Good Bots without
- * appearing on the Design system tab. `sample: null` means "no live sample yet" and needs a
- * `usedIn` so a reader knows where to see it.
- */
-export type ComponentGroup =
-  | "Actions"
-  | "Choices"
-  | "Fields"
-  | "Status & feedback"
-  | "Content"
-  | "Composites";
-
-export interface ComponentEntry {
-  name: string;
-  group: ComponentGroup;
-  from: string;
-  does: string;
-  rule?: string;
-  sample: React.FC | null;
-  usedIn?: string;
-}
+import type { ComponentEntry, ComponentGroup } from "./types";
 
 const OPTIONS: SelectOption[] = [
   { value: "warm", label: "Warm" },
@@ -277,7 +256,16 @@ const E = (
   extra: Partial<ComponentEntry> = {},
 ): ComponentEntry => ({ name, group, from: "@components/v2", does, sample, ...extra });
 
-export const COMPONENTS: ComponentEntry[] = [
+/**
+ * Every exported member of `components/v2` has one entry here. `__tests__/registry.test.tsx` fails
+ * when a component is exported and not listed, so a new component cannot reach Good Bots without
+ * appearing on the Design system tab. `sample: null` means "no live sample yet" and needs a
+ * `usedIn` so a reader knows where to see it.
+ *
+ * What screens use from outside `components/v2` is in `shared.tsx`, kept complete by
+ * `__tests__/coverage.test.ts`; `COMPONENTS` is both lists.
+ */
+const V2_COMPONENTS: ComponentEntry[] = [
   E("Button", "Actions", "Every button. One primary per screen.", ButtonSample, {
     rule: C.rules.oneButton,
   }),
@@ -364,3 +352,5 @@ export const COMPONENTS: ComponentEntry[] = [
     FieldSample,
   ),
 ];
+
+export const COMPONENTS: ComponentEntry[] = [...V2_COMPONENTS, ...SHARED_COMPONENTS];

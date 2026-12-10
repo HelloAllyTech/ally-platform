@@ -46,7 +46,11 @@ const MANIFEST_KEYS = [
   'lists',
   'setup',
   'checkups',
+  // SS1: a guided-session template's script. Dropping it on save broke every session draft.
+  'session',
   'suggested_for',
+  'about',
+  'documents',
 ] as const;
 
 /** A manifest is a few KB; this only stops someone saving a book. */

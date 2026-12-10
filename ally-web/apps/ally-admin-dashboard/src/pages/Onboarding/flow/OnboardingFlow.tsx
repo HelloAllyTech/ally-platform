@@ -27,6 +27,7 @@ import { TryFirstScreen } from "./TryFirst";
 import { useFlow } from "./useFlow";
 import { useBrandEditor } from "../../../hooks/brand/useBrandEditor";
 import { fileProblem } from "../../AssistantHome/sections/ReadsFrom";
+import { AboutTemplateButton } from "../../Templates/TemplateAbout";
 import { looksLikeAddress, messageOf } from "../create/logic";
 import { useSources, SOURCE_ACCEPT, SOURCE_MAX_MB } from "../create/useSources";
 import { useWorkingCopy } from "../create/useWorkingCopy";
@@ -343,6 +344,16 @@ const HelpWithScreen: React.FC<{
       </h1>
       <p className="ally-flow__lede">{C.lede}</p>
       <StartGrid tiles={tiles} chosen={chosen} onChoose={setChosen} />
+      {/* The picked template's note sits under the grid, never on the tiles [FP-1022]. */}
+      {template && (
+        <AboutTemplateButton
+          key={template.id}
+          name={template.name}
+          about={template.about}
+          documents={template.documents}
+          testId="flow-about"
+        />
+      )}
       {problem && (
         <p className="ally-error" role="alert">
           {problem}
