@@ -27,7 +27,7 @@ import {
 import { ComposerAgentService } from '../front-door/composer-agent.service';
 import { FrontDoorService } from '../front-door/front-door.service';
 
-type AuthedRequest = { user: { id: number } };
+type AuthedRequest = { user: { id: number; tenantId?: string | null } };
 
 /**
  * The Hub's front door (chunk 10c): the one composer on Home, one-click corrections and undo,
@@ -93,10 +93,25 @@ export class ProductHubFrontDoorController {
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary:
-      'One box: read the message as an idea (captured), a question (answered with links) or a request (carried out as you)',
+      'One box: read the message as an idea (captured), a question (answered with links), a request (carried out as you) or, with the Hub setting on, something broken (filed as a bug, chunk 10l)',
   })
   composer(@Body() dto: ProductHubComposerDto, @Req() req: AuthedRequest) {
-    return this.frontDoor.composer(req.user.id, dto);
+    return this.frontDoor.composer(
+      req.user.id,
+      dto,
+      undefined,
+      req.user.tenantId ?? null,
+    );
+  }
+
+  @Post('composer/decisions/:id/undo-bug')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      'Chunk 10l: Undo on a bug filed from Home. The report stays with Bug Hunter (no route withdraws one); the undo is logged',
+  })
+  undoBug(@Param('id', ParseUUIDPipe) id: string, @Req() req: AuthedRequest) {
+    return this.frontDoor.undoBugReading(req.user.id, id);
   }
 
   @Post('composer/decisions/:id/switch')

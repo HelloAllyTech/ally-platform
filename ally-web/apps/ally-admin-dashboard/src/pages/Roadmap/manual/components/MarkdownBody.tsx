@@ -17,8 +17,8 @@ import { sharedMarkdownComponents } from "@components/markdown";
 import { en } from "@constants";
 
 import { motionTransition, popVariants, useReducedMotionPreference } from "../../../../motion";
-import { useManualData } from "../hooks/useManualData";
-import { headingId, manualHref, preprocessWikilinks, slugFromManualHref } from "../utils/wikilinks";
+import { useManualData, useManualHref } from "../hooks/useManualData";
+import { headingId, preprocessWikilinks, slugFromManualHref } from "../utils/wikilinks";
 
 /** Plain text of rendered children, for a heading's id. */
 const textOf = (node: React.ReactNode): string =>
@@ -41,6 +41,7 @@ export const WikiLink: React.FC<{ slug: string; children: React.ReactNode }> = (
   children,
 }) => {
   const { bySlug } = useManualData();
+  const hrefFor = useManualHref();
   const reduced = useReducedMotionPreference();
   const page = bySlug.get(slug);
   const [open, setOpen] = useState(false);
@@ -63,7 +64,7 @@ export const WikiLink: React.FC<{ slug: string; children: React.ReactNode }> = (
   return (
     <span className="relative inline">
       <Link
-        to={manualHref(slug)}
+        to={hrefFor(slug)}
         className="manual-wikilink"
         aria-describedby={open && page ? cardId : undefined}
         onMouseEnter={() => show(280)}

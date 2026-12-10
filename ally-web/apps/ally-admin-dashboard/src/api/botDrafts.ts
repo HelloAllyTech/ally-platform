@@ -1,5 +1,5 @@
 import { ApiEndpoints, HttpMethod, TAG_TYPES } from "@constants";
-import type { TestChatbotRequest, TestChatbotResponse } from "@types";
+import type { TemplateAbout, TestChatbotRequest, TestChatbotResponse } from "@types";
 
 import { baseAPI } from "./baseApi";
 
@@ -112,6 +112,8 @@ export interface BotTemplateCard {
   languages: string[];
   suggestedQuestions: string[];
   documents: { title: string }[];
+  /** "About this template": its base template's note, when staff wrote one. */
+  about?: TemplateAbout | null;
   lists: string[];
   fields: BotTemplateField[];
 }

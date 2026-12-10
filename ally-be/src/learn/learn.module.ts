@@ -18,6 +18,8 @@ import { ScenarioEvents } from './entity/scenario-events.entity';
 import { SessionEventModule } from 'src/session-event/session-event.module';
 import { AiModule } from 'src/ai/ai.module';
 import { ScenarioSessionMessages } from './entity/scenario-session-messages.entity';
+import { RoleplayScoreJudgment } from './entity/roleplay-score-judgment.entity';
+import { RoleplayScoreJudgeService } from './service/roleplay-score-judge.service';
 import { LearnMessageAndEventConsumer } from './consumer/learn-message-and-event.consumer';
 import { LearnMessageProcessor } from './processor/learn-message.processor';
 import { LearnEventProcessor } from './processor/learn-event.processor';
@@ -141,6 +143,7 @@ import { BehaviorTranslationService } from './service/behavior-translation.servi
 import { ScenarioBehaviorInstructionTranslationService } from './service/scenario-behavior-instruction-translation.service';
 import { BehaviorInstructionTranslationService } from './service/behavior-instruction-translation.service';
 import { AutofillService } from './service/autofill.service';
+import { AgentBuilderReviewService } from './service/agent-builder-review.service';
 import { AgentBuilderChainService } from './service/agent-builder-chain.service';
 import { ScenarioTranslationGateway } from './gateway/scenario-translation.gateway';
 import { ScenarioDescriptionAudioService } from './service/scenario-description-audio.service';
@@ -170,6 +173,7 @@ import { SettingsModule } from 'src/settings/settings.module';
       ScenarioSessionFeedbacks,
       ScenarioSessionLifecycleEvent,
       ScenarioSessionMessages,
+      RoleplayScoreJudgment,
       ScenarioSessionEvents,
       ScenarioVoices,
       SimulationCredits,
@@ -316,6 +320,8 @@ import { SettingsModule } from 'src/settings/settings.module';
     BehaviorTranslationService,
     ScenarioBehaviorInstructionTranslationService,
     AutofillService,
+    AgentBuilderReviewService,
+    RoleplayScoreJudgeService,
     AgentBuilderChainService,
     ScenarioSessionRecordingRepository,
     ScenarioSessionRecordingService,
@@ -349,6 +355,8 @@ import { SettingsModule } from 'src/settings/settings.module';
     // Exported for CourseCopilotModule, which builds each new roleplay a
     // course needs through the Agent Builder field chain, server-side.
     AgentBuilderChainService,
+    AgentBuilderReviewService,
+    RoleplayScoreJudgeService,
     // Exported for CourseCopilotModule: the interview grounds outcomes and
     // annotation labels in each competency's helpful/unhelpful behaviours.
     CompetencyService,

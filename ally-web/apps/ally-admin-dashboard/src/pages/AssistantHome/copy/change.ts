@@ -65,7 +65,7 @@ export const CHANGE_CONTROLS = {
 } as const;
 
 /**
- * UX2 (§9): the suggestions under "Change your good bot", fitting what the assistant is for.
+ * UX2 (§9): the suggestions under "Ask for a change", fitting what the assistant is for.
  * A helpline was offered "Don't discuss prices" and "Add our new branch". Assistants made from an
  * organisation's template get these; businesses keep the deck's (`COPY.change.examples`).
  */

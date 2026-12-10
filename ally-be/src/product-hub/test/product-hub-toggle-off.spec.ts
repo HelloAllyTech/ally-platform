@@ -415,7 +415,7 @@ describe('Product Hub with the toggle off', () => {
     ]);
   });
 
-  it('front door routes (composer, undo, search, activity; the composer agent, chunk 10f) open with PRODUCT_HUB alone, and refuse without it (chunk 10c)', async () => {
+  it('front door routes (composer, undo, search, activity; the composer agent, chunk 10f; undo a bug filed from Home, chunk 10l) open with PRODUCT_HUB alone, and refuse without it (chunk 10c)', async () => {
     const routes = routesOf(ProductHubFrontDoorController).map(([, r]) => r);
     expect(routes.sort()).toEqual(
       [
@@ -424,6 +424,7 @@ describe('Product Hub with the toggle off', () => {
         'composerTurn',
         'composerTurns',
         'undoComposerTurn',
+        'undoBug',
         'ideaActivity',
         'keep',
         'opportunityActivity',

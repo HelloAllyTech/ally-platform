@@ -203,6 +203,43 @@ describe("AgentBuilderCopilotWizard suggestions", () => {
     );
   });
 
+  it("names what is still missing once generation is done", async () => {
+    mocks.generation = {
+      phase: "done",
+      tasks: [
+        {
+          key: "role_instruction",
+          label: "Role instruction",
+          status: "done",
+          problems: ["ends mid-sentence"],
+        },
+      ],
+      checks: [],
+      missing: ["Opening dialogues (Hindi): 1 of 3", "Voice (Hindi): none"],
+    };
+    render(<AgentBuilderCopilotWizard defaultFlow="steps" formMethods={form()} />);
+    fireEvent.change(screen.getByLabelText("actor"), { target: { value: "Meera calls" } });
+    fireEvent.click(screen.getByText("Next"));
+    fireEvent.click(screen.getByText("Next"));
+    await act(async () => {
+      fireEvent.click(screen.getByText("Next"));
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByText("Next"));
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByText("Next"));
+    });
+    fireEvent.click(screen.getByText("Client deflects"));
+    fireEvent.click(screen.getByText("Generate"));
+
+    await waitFor(() => expect(screen.getByTestId("completeness-check")).toBeTruthy());
+    const text = screen.getByTestId("completeness-check").textContent ?? "";
+    expect(text).toContain("Opening dialogues (Hindi): 1 of 3");
+    expect(text).toContain("Voice (Hindi): none");
+    expect(screen.getByText("· needs a look: ends mid-sentence")).toBeTruthy();
+  });
+
   it("goes on without test cases when they can't be listed", async () => {
     mocks.goals = { data: undefined, isLoading: false, isError: true };
     render(<AgentBuilderCopilotWizard defaultFlow="steps" formMethods={form()} />);

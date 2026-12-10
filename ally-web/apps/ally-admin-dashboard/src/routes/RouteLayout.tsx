@@ -37,7 +37,7 @@ import {
   RoadmapDraftsPage,
   RoadmapVotingPage,
   RoadmapAgentPage,
-  RoadmapBugsPage,
+  RoadmapBugsRoute,
   RoadmapFrame,
   RoadmapGate,
   RoadmapSuggestedPage,
@@ -46,7 +46,7 @@ import {
   RoadmapLegacyRedirect,
   RoadmapPickPage,
   RoadmapQueuePage,
-  RoadmapProductUpdatesPage,
+  ProductUpdatesRoute,
   RoadmapSettingsPage,
   RoadmapMeasuresPage,
   UserInterviewsRoute,
@@ -99,6 +99,7 @@ import { AssistantInvite } from "../pages/AssistantInvite";
 import { CHATBOT_SUPPORT_ROUTE, ChatbotSupport } from "../pages/ChatbotSupport/ChatbotSupport";
 import { OrLearning } from "../pages/Learning/OrLearning";
 import { NewAssistantSession, OnboardingFlow } from "../pages/Onboarding";
+import { ManualHubRedirect } from "../pages/Roadmap/manual/ManualHubRedirect";
 import { ManualRouteFallback } from "../pages/Roadmap/manual/ManualRouteFallback";
 import { StrategyRouteFallback } from "../pages/Roadmap/strategy/StrategyRouteFallback";
 
@@ -742,12 +743,9 @@ export const RouteLayout: React.FC = () => {
                 requiredFeature={FeatureToggleKey.PRODUCT_UPDATES}
                 fullBleed
               >
-                {/* A page of the Roadmap's top menu; without a Roadmap role it is the page alone. */}
-                <RoadmapGate fallback={<RoadmapProductUpdatesPage />}>
-                  <RoadmapFrame>
-                    <RoadmapProductUpdatesPage />
-                  </RoadmapFrame>
-                </RoadmapGate>
+                {/* A page of the Roadmap's top menu; without a Roadmap role it is the page alone.
+                    A Product Hub holder lands on the Hub's Updates (chunk 10k). */}
+                <ProductUpdatesRoute />
               </PrivateLayout>
             }
           />
@@ -917,11 +915,14 @@ export const RouteLayout: React.FC = () => {
                 fullBleed
               >
                 <RoadmapGate fallback={<NotFound />}>
-                  <RoadmapFrame>
-                    <Suspense fallback={<ManualRouteFallback />}>
-                      <RoadmapManualPage />
-                    </Suspense>
-                  </RoadmapFrame>
+                  {/* A Product Hub holder lands on the Hub's Manual (chunk 10j). */}
+                  <ManualHubRedirect>
+                    <RoadmapFrame>
+                      <Suspense fallback={<ManualRouteFallback />}>
+                        <RoadmapManualPage />
+                      </Suspense>
+                    </RoadmapFrame>
+                  </ManualHubRedirect>
                 </RoadmapGate>
               </PrivateLayout>
             }
@@ -935,11 +936,13 @@ export const RouteLayout: React.FC = () => {
                 fullBleed
               >
                 <RoadmapGate fallback={<NotFound />}>
-                  <RoadmapFrame>
-                    <Suspense fallback={<ManualRouteFallback />}>
-                      <RoadmapManualPage />
-                    </Suspense>
-                  </RoadmapFrame>
+                  <ManualHubRedirect>
+                    <RoadmapFrame>
+                      <Suspense fallback={<ManualRouteFallback />}>
+                        <RoadmapManualPage />
+                      </Suspense>
+                    </RoadmapFrame>
+                  </ManualHubRedirect>
                 </RoadmapGate>
               </PrivateLayout>
             }
@@ -973,9 +976,8 @@ export const RouteLayout: React.FC = () => {
                 fullBleed
               >
                 <RoadmapGate fallback={<NotFound />}>
-                  <RoadmapFrame>
-                    <RoadmapBugsPage />
-                  </RoadmapFrame>
+                  {/* Product Hub holders go to the Hub's Bugs (chunk 10l); everyone else, as before. */}
+                  <RoadmapBugsRoute />
                 </RoadmapGate>
               </PrivateLayout>
             }
