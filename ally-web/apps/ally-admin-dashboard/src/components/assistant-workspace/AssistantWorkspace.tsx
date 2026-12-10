@@ -37,6 +37,7 @@ import { RegistryForm } from "./RegistryForm";
 import { SECTION_SCREENS, WORKSPACE_SECTIONS, screenIdOf, workspaceSection } from "./sections";
 import { SetupNavigator, firstNeedingYou, useWorkspaceLayout } from "./SetupNavigator";
 import { useChangeFeed } from "./useChangeFeed";
+import { WorkspacePanes } from "./WorkspacePanes";
 
 import type { WorkspaceScreenId } from "./sections";
 
@@ -44,6 +45,30 @@ import "./workspace.css";
 
 /** OX1 §1: the centre column shows the copilot (the default) or a section, edited by hand. */
 export type CentreMode = "copilot" | "hand";
+
+/** Good Bots phase 3: the three panes on a wide screen, left to right. The form starts hidden. */
+export type WorkspacePaneId = "copilot" | "form" | "test";
+const PANE_ORDER: WorkspacePaneId[] = ["copilot", "form", "test"];
+const PANES_KEY = "ally.goodBots.panes";
+const DEFAULT_PANES: WorkspacePaneId[] = ["copilot", "test"];
+const readPanes = (): WorkspacePaneId[] => {
+  try {
+    const raw = JSON.parse(window.localStorage.getItem(PANES_KEY) ?? "null") as unknown;
+    const ids = Array.isArray(raw)
+      ? PANE_ORDER.filter(id => (raw as unknown[]).includes(id))
+      : DEFAULT_PANES;
+    return ids.length ? ids : DEFAULT_PANES;
+  } catch {
+    return DEFAULT_PANES;
+  }
+};
+const writePanes = (ids: WorkspacePaneId[]) => {
+  try {
+    window.localStorage.setItem(PANES_KEY, JSON.stringify(ids));
+  } catch {
+    // no storage: the panes last until the page closes
+  }
+};
 /** The phone's bottom tabs (TEXTS-OX1 N12). */
 export type PhoneTab = "setup" | "copilot" | "test";
 /** How long the change toast stays (story C7: "about ten seconds"). */
@@ -280,6 +305,23 @@ export const AssistantWorkspace: React.FC<{
   const foldKey = navKey(userId);
   const layout = useWorkspaceLayout();
   const [mode, setMode] = useState<CentreMode>("copilot");
+  const [panesOpen, setPanesOpen] = useState<WorkspacePaneId[]>(readPanes);
+  /** Show a pane (in its place, left to right); hide one unless it is the last open. */
+  const setPane = useCallback((id: WorkspacePaneId, show: boolean) => {
+    setPanesOpen(open => {
+      if (show === open.includes(id)) return open;
+      const next = show
+        ? PANE_ORDER.filter(p => p === id || open.includes(p))
+        : open.filter(p => p !== id);
+      if (!next.length) return open;
+      writePanes(next);
+      return next;
+    });
+  }, []);
+  // Asking for the form (a section, Before you go live) or the copilot opens its pane.
+  useEffect(() => {
+    setPane(mode === "hand" ? "form" : "copilot", true);
+  }, [mode, setPane]);
   const [section, setSection] = useState<WorkspaceScreenId>("about");
   const [collapsed, setCollapsed] = useState(() => readNavCollapsed(foldKey));
   const [menuOpen, setMenuOpen] = useState(false);
@@ -328,6 +370,7 @@ export const AssistantWorkspace: React.FC<{
 
   const showCopilot = useCallback(() => {
     setMode("copilot");
+    setPane("copilot", true);
     setPhoneTab("copilot");
   }, []);
 
@@ -336,21 +379,25 @@ export const AssistantWorkspace: React.FC<{
    * older section or group name (Profile, Skills, Safety, Settings, personality …) opens the group
    * that now holds it (`screenIdOf`), so a caller written before the eight groups still lands.
    */
-  const openSection = useCallback((id: string, target?: string | null) => {
-    setSection(screenIdOf(id) ?? "about");
-    setMode("hand");
-    setPhoneTab("setup");
-    setMenuOpen(false);
-    // A group (by today's name or an older one) or the go-live items; anything else is a field.
-    const anchor = target === "goLive" ? target : toLeverGroup(target);
-    if (anchor) {
-      requestAnimationFrame(() =>
-        document.getElementById(`ws-section-${anchor}`)?.scrollIntoView?.({ block: "start" }),
-      );
-    } else if (target) {
-      setFocus({ field: target, n: Date.now() });
-    }
-  }, []);
+  const openSection = useCallback(
+    (id: string, target?: string | null) => {
+      setSection(screenIdOf(id) ?? "about");
+      setMode("hand");
+      setPane("form", true);
+      setPhoneTab("setup");
+      setMenuOpen(false);
+      // A group (by today's name or an older one) or the go-live items; anything else is a field.
+      const anchor = target === "goLive" ? target : toLeverGroup(target);
+      if (anchor) {
+        requestAnimationFrame(() =>
+          document.getElementById(`ws-section-${anchor}`)?.scrollIntoView?.({ block: "start" }),
+        );
+      } else if (target) {
+        setFocus({ field: target, n: Date.now() });
+      }
+    },
+    [setPane],
+  );
 
   /** A step on the progress strip: its section in the form, or the test pane. */
   const jumpTo = (id: StripStepId) => {
@@ -594,14 +641,39 @@ export const AssistantWorkspace: React.FC<{
         ))}
       </div>
     </div>
+  ) : layout === "full" ? (
+    <WorkspacePanes
+      label={WS.panes.toggles}
+      storageKey="ally.goodBots.paneWidths"
+      open={panesOpen}
+      defaultWeights={{ copilot: 1.2, form: 1.3, test: 1 }}
+      panes={[
+        {
+          id: "copilot",
+          label: WS.panes.copilot,
+          content: <section className="ally-ws__col ally-ws__col--copilot">{copilot}</section>,
+        },
+        {
+          id: "form",
+          label: WS.panes.form,
+          content: (
+            <div
+              className={`ally-ws__formpane${collapsed ? " ally-ws__formpane--folded" : ""}`}
+              data-testid="form-pane"
+            >
+              <div className="ally-ws__navcol">{navigator(false)}</div>
+              {handView}
+            </div>
+          ),
+        },
+        { id: "test", label: WS.panes.test, content: testColumn },
+      ]}
+    />
   ) : (
     <div
-      className={`ally-ws__grid${layout === "full" ? "" : " ally-ws__grid--menu"}${
-        collapsed ? " ally-ws__grid--folded" : ""
-      }`}
+      className={`ally-ws__grid ally-ws__grid--menu${collapsed ? " ally-ws__grid--folded" : ""}`}
     >
-      {layout === "full" && <div className="ally-ws__navcol">{navigator(false)}</div>}
-      {layout === "menu" && menuOpen && (
+      {menuOpen && (
         <div className="ally-ws__menu" data-testid="setup-menu">
           {navigator(true)}
         </div>
@@ -662,6 +734,32 @@ export const AssistantWorkspace: React.FC<{
           <V2Button variant="secondary" onClick={resumeInterview} data-testid="resume-interview">
             {INTERVIEW_COPY.resume}
           </V2Button>
+        )}
+        {layout === "full" && (
+          <div className="ally-ws__pane-toggles" role="group" aria-label={WS.panes.toggles}>
+            {PANE_ORDER.map(id => {
+              const open = panesOpen.includes(id);
+              const label = WS.panes[id];
+              return (
+                <V2Button
+                  key={id}
+                  variant="ghost"
+                  aria-pressed={open}
+                  // At least one pane always stays open.
+                  disabled={open && panesOpen.length === 1}
+                  title={WS.panes.toggleHint(label, open)}
+                  onClick={() => {
+                    setPane(id, !open);
+                    if (!open && id === "form") setMode("hand");
+                    if (!open && id === "copilot") setMode("copilot");
+                  }}
+                  data-testid={`pane-${id}`}
+                >
+                  {label}
+                </V2Button>
+              );
+            })}
+          </div>
         )}
         <div className="ally-ws__head-actions">
           {live && (

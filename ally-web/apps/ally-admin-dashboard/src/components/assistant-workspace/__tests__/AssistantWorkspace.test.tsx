@@ -200,24 +200,34 @@ const show = () =>
   );
 
 describe("AssistantWorkspace (book plan P6, OX1 shell)", () => {
-  it("starts on the copilot in the centre, the setup navigator left and the test right", () => {
+  it("starts with the copilot and the test open, and the form hidden (Good Bots phase 3)", () => {
     show();
+    expect(screen.getByTestId("pane-copilot").getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByTestId("pane-test").getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByTestId("pane-form").getAttribute("aria-pressed")).toBe("false");
+    // The form pane (the setup navigator and its section) stays mounted, hidden.
+    expect(screen.getByTestId("form-pane").closest("[hidden]")).not.toBeNull();
     expect(screen.getByTestId("setup-navigator")).toBeTruthy();
-    expect(screen.getByRole("region", { name: "Copilot" })).toBeTruthy();
-    expect(screen.getByRole("region", { name: "Test" })).toBeTruthy();
-    expect(screen.getByRole("radio", { name: "Copilot" }).getAttribute("aria-checked")).toBe(
-      "true",
-    );
-    expect(screen.queryByTestId("registry-form")).toBeNull();
     expect(screen.queryByTestId("form-strip")).toBeNull();
+  });
+
+  it("keeps at least one pane open (Good Bots phase 3)", () => {
+    show();
+    fireEvent.click(screen.getByTestId("pane-test"));
+    expect(screen.getByTestId("pane-test").getAttribute("aria-pressed")).toBe("false");
+    // The copilot is now the only open pane: its toggle can't hide it.
+    expect((screen.getByTestId("pane-copilot") as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByTestId("pane-form"));
+    expect(screen.getByTestId("form-pane").closest("[hidden]")).toBeNull();
+    expect((screen.getByTestId("pane-copilot") as HTMLButtonElement).disabled).toBe(false);
   });
 
   it("a section in the navigator opens Edit by hand with that group's fields only", () => {
     show();
     fireEvent.click(screen.getByTestId("nav-about"));
-    expect(screen.getByRole("radio", { name: "Edit by hand" }).getAttribute("aria-checked")).toBe(
-      "true",
-    );
+    // Asking for a section opens the form pane beside the copilot.
+    expect(screen.getByTestId("pane-form").getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByTestId("pane-copilot").getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByTestId("nav-about").getAttribute("aria-current")).toBe("page");
     const form = screen.getByTestId("registry-form");
     expect(form.textContent).toContain("Greeting");
@@ -228,9 +238,9 @@ describe("AssistantWorkspace (book plan P6, OX1 shell)", () => {
     // The group's name heads it, with the one question it answers under it.
     expect(screen.getByRole("heading", { level: 2, name: "About the bot" })).toBeTruthy();
     expect(screen.getByText("Who is it, and who is it for?")).toBeTruthy();
-    // The switch goes back to the copilot.
-    fireEvent.click(screen.getByRole("radio", { name: "Copilot" }));
-    expect(screen.queryByTestId("registry-form")).toBeNull();
+    // Its toggle hides the form again.
+    fireEvent.click(screen.getByTestId("pane-form"));
+    expect(screen.getByTestId("form-pane").closest("[hidden]")).not.toBeNull();
   });
 
   it("shows the Working indicator while a document is read", () => {
@@ -423,6 +433,7 @@ describe("AssistantWorkspace shell (OX1 §1)", () => {
 
   it("Hide setup folds the navigator to icons and remembers it for this person", () => {
     show();
+    fireEvent.click(screen.getByTestId("pane-form"));
     fireEvent.click(screen.getByRole("button", { name: "Hide setup" }));
     expect(window.localStorage.getItem("ally.workspace.nav.7")).toBe("1");
     expect(screen.getByRole("button", { name: "Show setup" })).toBeTruthy();

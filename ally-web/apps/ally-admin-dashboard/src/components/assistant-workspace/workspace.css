@@ -854,3 +854,26 @@
   font-weight: 600;
   box-shadow: inset 0 -2px 0 var(--ally-accent);
 }
+
+/* Good Bots phase 3: the form pane (navigator beside the section) and the pane toggles. */
+.ally-ws__formpane {
+  display: grid;
+  grid-template-columns: minmax(180px, 240px) minmax(0, 1fr);
+  height: 100%;
+  min-height: 0;
+}
+.ally-ws__formpane--folded {
+  grid-template-columns: 56px minmax(0, 1fr);
+}
+.ally-ws__formpane > .ally-ws__navcol,
+.ally-ws__formpane > .ally-ws__hand {
+  min-height: 0;
+  overflow-y: auto;
+}
+.ally-ws__pane-toggles {
+  display: flex;
+  gap: 2px;
+}
+.ally-ws__pane-toggles [aria-pressed="true"] {
+  box-shadow: inset 0 -2px 0 var(--ally-accent);
+}
