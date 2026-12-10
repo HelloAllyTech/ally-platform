@@ -1,3 +1,4 @@
+import { mergeFor } from '../../../assistant-copilot/config/lever-merges';
 import { LEVER_CATALOGUE } from '../../../assistant-copilot/levers/lever-catalogue';
 import { isLever } from '../../../assistant-copilot/levers/lever.types';
 import { PurposeId } from '../../../bot-draft/enum/bot-draft.enum';
@@ -201,6 +202,38 @@ describe('template lever presets', () => {
         ['who_can_chat', 'accessMode', true],
       ]);
       expect(writes[0].value).toBe('Hello from Sahara Trust.');
+    });
+
+    it('sends each merged lever a value its own merge accepts, the shape the library writes', () => {
+      // The install tests use a stand-in registry; this runs the real split rules a write meets.
+      const library = {
+        ...helpline(),
+        levers: {
+          who_can_chat: { whatsapp: 'listed', chatPage: 'organisation' },
+          what_it_keeps: {
+            remembersPeople: false,
+            neverRemember: ['Health details'],
+            keepChatsDays: 30,
+          },
+          how_much_it_reads: 'focused',
+          when_it_doesnt_know: {
+            does: 'say_unknown_offer_person',
+            says: 'I don’t know that one. Shall I ask a person at {name}?',
+          },
+        },
+      } as UseCaseTemplate;
+      const { writes } = templateLeverPlan(library, 'Sahara Trust');
+      const merged = writes.filter((w) => mergeFor(w.field));
+      expect(merged.map((w) => w.key).sort()).toEqual([
+        'how_much_it_reads',
+        'what_it_keeps',
+        'when_it_doesnt_know',
+        'who_can_chat',
+      ]);
+      for (const w of merged) {
+        const parts = mergeFor(w.field)!.split(w.value, {}, { live: false });
+        expect(Object.keys(parts).length).toBeGreaterThan(0);
+      }
     });
 
     it('keeps planned presets for later', () => {
