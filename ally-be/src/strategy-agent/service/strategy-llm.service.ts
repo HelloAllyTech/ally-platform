@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { GoogleGenAI } from '@google/genai';
 import { LlmUsageService } from 'src/analytics/service/llm-usage.service';
 import { AppConfigService } from 'src/config/config.service';
 import { LlmTask } from 'src/learn/enum/llm-task.enum';
@@ -34,6 +35,13 @@ import {
   estimateCallMaxUsd,
   StrategySpendGate,
 } from '../util/strategy-ledger';
+import {
+  groundedPages,
+  groundingFeeUsd,
+  groundingQueries,
+  webResultsBlock,
+  type GroundedPage,
+} from '../util/web-grounding';
 
 /** Which model serves a call, and where a failing provider may retry. */
 export interface StrategyTarget {
@@ -83,8 +91,14 @@ export interface StrategyResearchRequest {
   describe(name: string, input: Record<string, any>): string;
   ledger: StrategySpendGate;
   runId: string | null;
-  /** Adds Anthropic's server-run web search (only when the target is Anthropic). */
+  /**
+   * Web research: one Gemini answer grounded on Google Search runs first (its pages go into the
+   * loop's message); the target must be a Gemini model. The number is the Gemini 3+ query
+   * allowance the reservation assumes.
+   */
   webSearchUses?: number;
+  /** The pages the grounded search returned (the provider's own record). */
+  onWebResults?(pages: GroundedPage[]): void;
   maxIterations?: number;
   signal?: AbortSignal;
 }
@@ -492,15 +506,31 @@ export class StrategyLlmService {
 
   /** A bounded research loop (a sub-agent): read-only tools, then a submit tool. */
   async research(request: StrategyResearchRequest): Promise<AgentLoopResult> {
-    const useWeb =
-      Boolean(request.webSearchUses) &&
-      normaliseAgentProvider(request.target.provider) === 'anthropic';
+    let user = request.user;
+    let searchUsd = 0;
+    // Web research (owner, 12-10: Google models): one Gemini answer grounded on Google Search
+    // first; the loop then reads the pages it returned and submits, citing only those.
+    if (request.webSearchUses) {
+      const found = await this.groundedSearch(request);
+      if (found.status !== 'ok') {
+        return {
+          status: found.status === 'budget' ? 'budget' : 'provider_failed',
+          text: '',
+          iterations: 0,
+          costUsd: found.costUsd,
+          ...(found.status === 'failed' ? { error: found.error } : {}),
+        };
+      }
+      request.onWebResults?.(found.pages);
+      user = `${request.user}\n\n${webResultsBlock(found.text, found.pages)}`;
+      searchUsd = found.costUsd;
+    }
     const run = this.loop.run({
       taskId: request.taskId,
       usageTask: LlmTask.STRATEGY_AGENT,
       target: request.target,
       system: [{ text: request.system, cache: true }],
-      messages: [{ role: 'user', content: request.user }],
+      messages: [{ role: 'user', content: user }],
       tools: request.tools,
       maxIterations:
         request.maxIterations ?? STRATEGY_RUNTIME.RESEARCHER_MAX_ITERATIONS,
@@ -518,30 +548,127 @@ export class StrategyLlmService {
       },
       gate: request.ledger,
       signal: request.signal,
-      ...(useWeb
-        ? {
-            serverTools: [
-              {
-                type: 'web_search_20250305',
-                name: 'web_search',
-                max_uses: request.webSearchUses,
-              },
-            ],
-          }
-        : {}),
     });
     for (;;) {
       const next = await run.next();
-      if (next.done) return next.value;
+      if (next.done)
+        return searchUsd
+          ? {
+              ...next.value,
+              costUsd: Math.round((next.value.costUsd + searchUsd) * 1e4) / 1e4,
+            }
+          : next.value;
     }
   }
 
-  /** Whether the web researcher can run here (it needs an Anthropic key). */
-  webSearchAvailable(): boolean {
-    return this.factory.isConfigured('anthropic');
+  /** The Gemini client a grounded search uses (a seam for tests). */
+  protected groundingClient(): {
+    models: { generateContent(params: unknown): Promise<unknown> };
+  } {
+    return new GoogleGenAI({ apiKey: this.configService.gemini.apiKey });
   }
 
-  /** The Anthropic model the web researcher runs on: the owner's researcher pick if Anthropic. */
+  /**
+   * One Gemini answer grounded on Google Search: its tokens and the provider's search fee are
+   * reserved first and charged only when the call succeeds (a failed search costs the run 0).
+   * One `llm_usage` row, as every other call.
+   */
+  private async groundedSearch(request: StrategyResearchRequest): Promise<
+    | {
+        status: 'ok';
+        text: string;
+        pages: GroundedPage[];
+        costUsd: number;
+      }
+    | { status: 'budget'; costUsd: 0 }
+    | { status: 'failed'; error: string; costUsd: 0 }
+  > {
+    const model = request.target.model;
+    if (normaliseAgentProvider(request.target.provider) !== 'gemini') {
+      return {
+        status: 'failed',
+        error: `Web search runs on Gemini, not ${request.target.provider}.`,
+        costUsd: 0,
+      };
+    }
+    const fee = groundingFeeUsd(model, request.webSearchUses ?? 1);
+    const reservation = request.ledger.reserve(
+      estimateCallMaxUsd(
+        model,
+        request.system.length + request.user.length,
+        STRATEGY_RUNTIME.RESEARCHER_MAX_TOKENS,
+      ) + fee,
+    );
+    if (!reservation) return { status: 'budget', costUsd: 0 };
+    let response: any;
+    try {
+      response = await this.groundingClient().models.generateContent({
+        model,
+        contents: request.user,
+        config: {
+          systemInstruction: request.system,
+          tools: [{ googleSearch: {} }],
+          maxOutputTokens: STRATEGY_RUNTIME.RESEARCHER_MAX_TOKENS,
+          httpOptions: { timeout: STRATEGY_RUNTIME.CALL_TIMEOUT_MS },
+        },
+      });
+    } catch (error) {
+      request.ledger.release(reservation);
+      const message = error instanceof Error ? error.message : String(error);
+      this.logger.warn(
+        `[STRATEGY_AGENT] ${request.taskId} grounded search on ${model} failed: ${message}`,
+      );
+      return { status: 'failed', error: message.slice(0, 300), costUsd: 0 };
+    }
+    const usage = response?.usageMetadata ?? {};
+    const input = Number(usage.promptTokenCount ?? 0);
+    // Thinking is billed at the output rate.
+    const output =
+      Number(usage.candidatesTokenCount ?? 0) +
+      Number(usage.thoughtsTokenCount ?? 0);
+    const cached = Number(usage.cachedContentTokenCount ?? 0);
+    const queries = groundingQueries(response);
+    const costUsd =
+      actualCallUsd(model, input, output, cached) +
+      groundingFeeUsd(model, queries);
+    request.ledger.settle(reservation, costUsd);
+    void this.llmUsage.record({
+      provider: 'gemini',
+      model,
+      task: LlmTask.STRATEGY_AGENT,
+      promptTokens: input,
+      completionTokens: output,
+      totalTokens: input + output,
+      cachedTokens: cached || undefined,
+      metadata: {
+        feature: 'strategy-agent',
+        aiTaskId: request.taskId,
+        promptCode: request.promptCode,
+        runId: request.runId,
+        role: StrategyModelRole.RESEARCHER,
+        grounding: { queries, feeUsd: groundingFeeUsd(model, queries) },
+      },
+    });
+    const text = (response?.candidates?.[0]?.content?.parts ?? [])
+      .map((p: any) => (typeof p?.text === 'string' ? p.text : ''))
+      .join('');
+    return {
+      status: 'ok',
+      text,
+      pages: groundedPages(response),
+      costUsd: Math.round(costUsd * 1e4) / 1e4,
+    };
+  }
+
+  /** Whether the web researcher can run here (Gemini with Google Search grounding needs a key). */
+  webSearchAvailable(): boolean {
+    return this.factory.isConfigured('gemini');
+  }
+
+  /**
+   * The Gemini model the web researcher runs on (owner, 12-10: Google models, not Anthropic): the
+   * owner's researcher pick when it is a Gemini model, else Gemini Flash (cheaper) or Pro.
+   */
   webResearchTarget(
     choices: StrategyModelChoices,
     cheaper: boolean,
@@ -552,18 +679,18 @@ export class StrategyLlmService {
       owner?.model &&
       normaliseAgentProvider(
         owner.provider ?? providerForModel(owner.model) ?? '',
-      ) === 'anthropic'
+      ) === 'gemini'
     ) {
-      return { provider: 'anthropic', model: owner.model };
+      return { provider: 'gemini', model: owner.model };
     }
     // The registry lists the newest generation last.
     const models = getLlmModels(LlmRuntime.ALLY_BE)
-      .filter((m) => normaliseAgentProvider(m.provider) === 'anthropic')
+      .filter((m) => normaliseAgentProvider(m.provider) === 'gemini')
       .reverse();
     const pick = cheaper
-      ? models.find((m) => /haiku/i.test(m.model))
-      : models.find((m) => /sonnet/i.test(m.model));
+      ? models.find((m) => /flash/i.test(m.model) && !/lite/i.test(m.model))
+      : models.find((m) => /pro/i.test(m.model));
     const chosen = pick ?? models[0];
-    return chosen ? { provider: 'anthropic', model: chosen.model } : null;
+    return chosen ? { provider: 'gemini', model: chosen.model } : null;
   }
 }

@@ -69,11 +69,12 @@ export const OnboardingSession: React.FC = () => {
 export const OnboardingView: React.FC<{
   s: OnboardingSessionState;
   editor?: BrandEditor;
-  onLeave: () => void;
+  /** Unused now the shell header carries the way home; kept so the dev harness still compiles. */
+  onLeave?: () => void;
   /** Back to the start, after "Try a different website" removed this unfinished assistant. */
   onStartOver?: () => void;
   onConnectWhatsApp: (chatbotId: string) => void;
-}> = ({ s, editor, onLeave, onStartOver, onConnectWhatsApp }) => {
+}> = ({ s, editor, onStartOver, onConnectWhatsApp }) => {
   const view = s.view;
   const flow = s.flow;
   // T1: a template's examples still in a list are asked about before going live.
@@ -82,7 +83,10 @@ export const OnboardingView: React.FC<{
 
   if (!view || !flow) {
     return (
-      <div className="ally-v2" style={{ height: "100%", display: "grid", placeItems: "center" }}>
+      <div
+        className="ally-v2 ally-gb"
+        style={{ height: "100%", display: "grid", placeItems: "center" }}
+      >
         <Orb size={56} working />
       </div>
     );
@@ -251,7 +255,6 @@ export const OnboardingView: React.FC<{
       width={WIDTH[screen] ?? "question"}
       canGoBack={flow.canBack}
       onBack={() => void s.backScreen()}
-      onLeave={onLeave}
       below={
         <>
           {builderLine}

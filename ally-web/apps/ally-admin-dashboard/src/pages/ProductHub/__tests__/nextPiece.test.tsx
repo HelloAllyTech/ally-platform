@@ -23,6 +23,7 @@ vi.mock("@api/productHubInterview", () => ({
   useAnswerHubQuestionMutation: () => [vi.fn(), { isLoading: false }],
   useNotSureHubQuestionMutation: () => [vi.fn(), { isLoading: false }],
   useSkipHubQuestionMutation: () => [vi.fn(), { isLoading: false }],
+  useTakeBackHubQuestionMutation: () => [vi.fn(), { isLoading: false }],
 }));
 vi.mock("@api/productHubNeedsYou", () => ({
   useAnswerHeldQuestionMutation: () => [vi.fn(), { isLoading: false }],
@@ -260,6 +261,55 @@ describe("the case so far", () => {
     const row = within(screen.getByTestId("case-so-far")).getAllByRole("listitem")[0];
     expect(row.textContent).toContain("Outside the bets: funders ask for it");
     expect(row.textContent).not.toContain("partner-retention");
+  });
+
+  it("a met check rests on its met source, not an earlier partly met one", () => {
+    // Prod 12-09: "Checked against what Ally won't do" showed met, citing an unrelated
+    // hypothesis bet the judge had graded partly met before it found the non-goal.
+    const ev = (over: Record<string, unknown>) => ({
+      kind: "source",
+      grade: "met",
+      quote: "",
+      recordedBy: "judge",
+      recordedByName: null,
+      sourceLabel: null,
+      sourceRef: null,
+      counts: true,
+      withdrawn: null,
+      ...over,
+    });
+    api.pieces.current = {
+      ideaId: "i1",
+      pieces: [
+        {
+          id: "p1",
+          state: "locked",
+          criteria: [
+            {
+              ...crit("wont_do_check", "Checked against what Ally won't do", "met"),
+              evidenceRule: "source",
+              evidence: [
+                ev({
+                  grade: "partly_met",
+                  quote: "Pause or deprioritise new Course Copilot roadmap items",
+                  sourceLabel: "Strategy · Bets and coherent actions (hypothesis)",
+                }),
+                ev({ kind: "answer", quote: "No. None of the non-goals applies." }),
+                ev({
+                  quote: "Ally will explicitly not pursue serving consumer users",
+                  sourceLabel: "Strategy · What we won't do (decided)",
+                }),
+              ],
+            },
+          ],
+        },
+      ],
+    };
+    render(<CaseSoFar ideaId="i1" data={view() as never} />);
+    const row = within(screen.getByTestId("case-so-far")).getAllByRole("listitem")[0];
+    expect(row.textContent).toContain("explicitly not pursue serving consumer users");
+    expect(row.textContent).toContain("What we won't do");
+    expect(row.textContent).not.toContain("Course Copilot");
   });
 
   it("marks a check the product owner is deciding as with them, and says the owner waits", () => {

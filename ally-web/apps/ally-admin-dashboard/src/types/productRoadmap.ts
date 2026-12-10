@@ -75,6 +75,8 @@ export interface RoadmapBugReportBody {
 /** What filing a bug returns. `queued` false means saved, and retried into Bug Hunter within the hour. */
 export interface RoadmapBugReportResponse {
   id: string;
+  /** The report's code (OPP-…). */
+  code?: string;
   stage: string;
   queued?: boolean;
 }

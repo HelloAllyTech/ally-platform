@@ -54,7 +54,7 @@ describe('OpenAiImageProvider', () => {
     expect(image.toString()).toBe('png');
   });
 
-  it('uses gpt-image-1.5 as the default model for image generation', async () => {
+  it('uses gpt-image-2 as the default model for image generation', async () => {
     const configService = new ConfigService();
     jest
       .spyOn(configService, 'get')
@@ -72,7 +72,7 @@ describe('OpenAiImageProvider', () => {
     await provider.generateImage('a bench', '1024x1024');
 
     expect(mockGenerate).toHaveBeenCalledWith(
-      expect.objectContaining({ model: 'gpt-image-1.5' }),
+      expect.objectContaining({ model: 'gpt-image-2' }),
     );
   });
 });

@@ -4,10 +4,13 @@ import { FetchBaseQueryError } from "@reduxjs/toolkit/query";
 import { useLocation } from "react-router-dom";
 import { toast } from "sonner";
 
-import { BugReportForm, BugReportSubmitError, detectDeviceOs } from "@ally-ui-mono/ui-shared";
+import { BugReportForm, BugReportSubmitError } from "@ally-ui-mono/ui-shared";
 import { useCreateRoadmapBugReportMutation } from "@api";
 import { en } from "@constants";
-import { RoadmapBugReportContext } from "@types";
+
+import { collectBugReportContext } from "./bugReportContext";
+
+export { collectBugReportContext };
 
 interface ReportBugModalProps {
   onClose: () => void;
@@ -35,13 +38,7 @@ export const ReportBugModal: React.FC<ReportBugModalProps> = ({ onClose, onSeeRe
   const queued = useRef(true);
 
   const handleSubmit = async (description: string) => {
-    const context: RoadmapBugReportContext = {
-      // The query string too: on the roadmap the open tab and drawer live in ?view= and
-      // friends, so a bare path would not say which of its screens broke.
-      screen: `${location.pathname}${location.search}`,
-      ...detectDeviceOs(),
-      clientTimestamp: new Date().toISOString(),
-    };
+    const context = collectBugReportContext(location);
     try {
       const result = await createBugReport({ description, context }).unwrap();
       queued.current = result?.queued !== false;

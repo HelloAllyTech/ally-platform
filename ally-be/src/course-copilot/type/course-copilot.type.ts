@@ -333,4 +333,9 @@ export interface CourseCopilotRoleplayCard {
   };
   /** What the validator repaired or found, in words. */
   checks: string[];
+  /**
+   * Safety problems the build's review left (Roleplay Pilot phase 3): the course is not
+   * published while one remains. Checked again against the saved roleplay at publish.
+   */
+  safetyBlocking?: string[];
 }

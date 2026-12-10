@@ -210,7 +210,7 @@
 .ally-inbox__bubble {
   margin: 0;
   padding: 10px 14px;
-  border-radius: 14px;
+  border-radius: var(--ally-radius-xs, 14px);
   background: var(--ally-surface);
   border: 1px solid var(--ally-line);
   white-space: pre-wrap;
@@ -552,7 +552,7 @@
 }
 .ally-inbox__image {
   max-width: min(240px, 100%);
-  border-radius: 6px;
+  border-radius: var(--ally-radius-xs, 6px);
 }
 .ally-inbox__transcript {
   font-style: italic;

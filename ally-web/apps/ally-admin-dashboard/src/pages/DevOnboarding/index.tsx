@@ -231,10 +231,10 @@ const DevOnboardingFlow: React.FC = () => {
       backScreen: async () => undefined,
       // T1: "Start from a template" after reading, answered with a fixed result.
       applyTemplate: async template => ({
-        template: { id: template, name: "Clinic or doctor" },
-        added: ["Slots", "Appointments", "Callback requests"],
+        template: { id: template, name: "Services and eligibility" },
+        added: ["Services", "Applications"],
         skipped: [],
-        pack: { outcome: "raised" as const, pack: "Medical safety" },
+        pack: { outcome: "none" as const },
         checkups: 7,
         examples: 0,
         channels: null,

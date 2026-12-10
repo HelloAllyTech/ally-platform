@@ -148,6 +148,8 @@ class World implements FrontDoorStorePort {
   runs: AgentRunRow[] = [];
   acts: AgentActionRow[] = [];
   archived = new Set<string>();
+  /** Idea id → the old Roadmap bug report it was copied from (chunk 10a imports of type 'bug'). */
+  bugReports = new Map<string, string>();
   n = 0;
 
   constructor() {
@@ -219,7 +221,8 @@ class World implements FrontDoorStorePort {
       ideaId: i.id,
       title: i.title,
       text: i.words,
-      code: i.opportunityCode,
+      code: i.opportunityCode ?? i.oldRoadmapCode,
+      bugReportId: this.bugReports.get(i.id) ?? null,
     }));
   }
   async activity() {
@@ -311,9 +314,19 @@ function setup(
     label?: string;
     confidence?: number;
     toggle?: (u: number) => boolean;
+    /** Chunk 10l: the Hub setting `composerReportsBugs` (off unless set). */
+    bugsOn?: boolean;
   } = {},
 ) {
   const world = new World();
+  const bugs = {
+    on: jest.fn(async () => !!opts.bugsOn),
+    file: jest.fn(async () => ({
+      id: 'report-1',
+      code: 'OPP-1004',
+      queued: true,
+    })),
+  };
   const holders = new Set([OWNER, OTHER, PO, HOLDER]);
   const toggles = {
     hasToggle: jest.fn(async (u: number) =>
@@ -404,6 +417,7 @@ function setup(
     {
       resolve: async () => ({ model: 'gpt-4o-mini', tierModel: 'gpt-4o-mini' }),
     } as never,
+    bugs,
   );
   tools = new HubAgentTools(
     { register: jest.fn() } as never,
@@ -438,6 +452,7 @@ function setup(
   );
   return {
     world,
+    bugs,
     service,
     tools,
     classifier,
@@ -656,6 +671,34 @@ describe('planted private ideas never leak', () => {
     ).toHaveLength(3);
   });
 
+  it('search marks an old Roadmap bug report with its report id, and leaves ideas alone', async () => {
+    const t = setup();
+    const BUG_IDEA = '00000000-0000-4000-8000-0000000000b9';
+    const REPORT = '00000000-0000-4000-8000-0000000000aa';
+    t.world.ideas.push({
+      ...t.world.ideas[2],
+      id: BUG_IDEA,
+      title: 'An app user’s report (OPP-0993)',
+      words: 'An app user’s report from the old Roadmap.',
+      state: 'not_started',
+      opportunityCode: null,
+      oldRoadmapCode: 'OPP-0993',
+    });
+    t.world.bugReports.set(BUG_IDEA, REPORT);
+    const { results } = (await t.service.search(OWNER, 'OPP-0993')) as {
+      results: { ideaId: string; bugReportId: string | null }[];
+    };
+    expect(results.find((r) => r.ideaId === BUG_IDEA)?.bugReportId).toBe(
+      REPORT,
+    );
+    const ideas = (await t.service.search(OWNER, 'funder reports')) as {
+      results: { ideaId: string; bugReportId: string | null }[];
+    };
+    const others = ideas.results.filter((r) => r.ideaId !== BUG_IDEA);
+    expect(others.length).toBeGreaterThan(0);
+    expect(others.every((r) => r.bugReportId === null)).toBe(true);
+  });
+
   it("an answer run can't read, cite or act on another person's private idea", async () => {
     const t = setup({ label: 'question' });
     t.script(
@@ -757,5 +800,160 @@ describe('requests are refused when the asker lacks the permission', () => {
       tools: { name: string }[];
     };
     expect(body.tools.map((x) => x.name)).not.toContain('hub_close_idea');
+  });
+});
+
+// ── Chunk 10l: "something's broken" from Home ─────────────────────────────────
+
+describe('the composer: a bug from Home (chunk 10l)', () => {
+  const words =
+    'Certificates still show the old course name after I renamed it';
+  const context = {
+    screen: '/product-hub',
+    device: 'Chrome 131',
+    os: 'macOS',
+    clientTimestamp: '2026-12-09T08:50:00.000Z',
+  };
+
+  it('is off by default: the classifier is offered the three labels, and nothing is filed', async () => {
+    const t = setup({ label: 'idea' });
+    await t.service.composer(OWNER, { words, context });
+    expect(t.classifier.classify).toHaveBeenCalledWith(
+      'composer_intent',
+      words,
+      { labels: ['idea', 'question', 'request'] },
+    );
+    expect(t.bugs.file).not.toHaveBeenCalled();
+    expect(t.captures.capture).toHaveBeenCalled();
+  });
+
+  it('with the setting off, a "broken" answer files nothing and creates no idea', async () => {
+    const t = setup({ label: 'broken' });
+    const out = await t.service.composer(OWNER, { words, context });
+    expect(t.bugs.file).not.toHaveBeenCalled();
+    expect(t.captures.capture).not.toHaveBeenCalled();
+    expect(out).not.toHaveProperty('bug');
+  });
+
+  it('with the setting on, files through the bug-reports service with the context, and never captures an idea', async () => {
+    const t = setup({ label: 'broken', bugsOn: true });
+    const out = await t.service.composer(
+      OWNER,
+      { words, context },
+      new Date(),
+      'tenant-1',
+    );
+    expect(t.classifier.classify).toHaveBeenCalledWith(
+      'composer_intent',
+      words,
+      { labels: ['idea', 'question', 'request', 'broken'] },
+    );
+    expect(t.bugs.file).toHaveBeenCalledWith({
+      userId: OWNER,
+      tenantId: 'tenant-1',
+      words,
+      context,
+    });
+    expect(t.captures.capture).not.toHaveBeenCalled();
+    expect(t.ai.run).not.toHaveBeenCalled();
+    expect(out).toMatchObject({
+      reading: 'broken',
+      bug: {
+        id: 'report-1',
+        code: 'OPP-1004',
+        queued: true,
+        path: '/product-hub/bugs/report/report-1',
+      },
+    });
+    expect(t.world.decisions[0]).toMatchObject({ label: 'broken' });
+  });
+
+  it('a failed read of the setting is off (the safe side)', async () => {
+    const t = setup({ label: 'broken', bugsOn: true });
+    t.bugs.on.mockRejectedValueOnce(new Error('db down'));
+    await t.service.composer(OWNER, { words });
+    expect(t.bugs.file).not.toHaveBeenCalled();
+  });
+
+  it('without PRODUCT_HUB it is refused, and nothing is filed', async () => {
+    const t = setup({ label: 'broken', bugsOn: true, toggle: () => false });
+    await expect(
+      t.service.composer(OWNER, { words, context }),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(t.bugs.file).not.toHaveBeenCalled();
+    expect(t.classifier.classify).not.toHaveBeenCalled();
+  });
+
+  it('"It\'s an idea, not a bug": the report stays, and the words are kept as a note (Not started, no interview)', async () => {
+    const t = setup({ label: 'broken', bugsOn: true });
+    const out = await t.service.composer(OWNER, { words, context });
+    const switched = await t.service.switchReading(OWNER, out.decisionId, {
+      to: 'idea',
+      words,
+    });
+    expect(switched).toMatchObject({
+      reading: 'idea',
+      fromBug: { reportKept: true },
+      capture: { idea: { id: 'new-idea' } },
+    });
+    expect(t.captures.capture).toHaveBeenCalledTimes(1);
+    expect(t.captures.startInterview).not.toHaveBeenCalled();
+    // No withdraw: the bug-reports service was called once, to file, and nothing else.
+    expect(t.bugs.file).toHaveBeenCalledTimes(1);
+    expect(t.world.decisions[0]).toMatchObject({
+      outcome: 'switch',
+      switchedTo: 'idea',
+    });
+  });
+
+  it('a bug can only be switched to an idea, and only once', async () => {
+    const t = setup({ label: 'broken', bugsOn: true });
+    const out = await t.service.composer(OWNER, { words });
+    await expect(
+      t.service.switchReading(OWNER, out.decisionId, { to: 'question', words }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    await expect(
+      t.service.switchReading(OWNER, out.decisionId, { to: 'broken', words }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    await t.service.switchReading(OWNER, out.decisionId, { to: 'idea', words });
+    await expect(
+      t.service.switchReading(OWNER, out.decisionId, { to: 'idea', words }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('Undo logs the undo and keeps the report; refused for other readings and other people', async () => {
+    const t = setup({ label: 'broken', bugsOn: true });
+    const out = await t.service.composer(OWNER, { words });
+    await expect(
+      t.service.undoBugReading(OTHER, out.decisionId),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(await t.service.undoBugReading(OWNER, out.decisionId)).toEqual({
+      decisionId: out.decisionId,
+      reportKept: true,
+    });
+    expect(t.world.decisions[0]).toMatchObject({ outcome: 'undo' });
+    await expect(
+      t.service.undoBugReading(OWNER, out.decisionId),
+    ).rejects.toBeInstanceOf(BadRequestException);
+
+    const idea = setup({ label: 'idea', bugsOn: true });
+    const captured = await idea.service.composer(OWNER, { words: 'Dark mode' });
+    await expect(
+      idea.service.undoBugReading(OWNER, captured.decisionId),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('reads "broken" only when it was offered', () => {
+    expect(readClassifier('{"label":"broken","confidence":0.9}').label).toBe(
+      'question',
+    );
+    expect(
+      readClassifier('{"label":"broken","confidence":0.9}', [
+        'idea',
+        'question',
+        'request',
+        'broken',
+      ]).label,
+    ).toBe('broken');
   });
 });

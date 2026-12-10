@@ -187,7 +187,7 @@ const toggle = <T,>(list: T[], value: T, on: boolean) =>
 const OPP_STAGES = ["to_build", "building", "released", "not_pursuing", "archived"] as const;
 
 /**
- * The filters that fit the kind picked. For both: Mine, Waiting on you, Type and Area; notes add
+ * The filters that fit the kind picked. For both: Mine, Waiting on me, Type and Area; notes add
  * their status; Opportunities add Stage, Leader, Planned month and Size. A choice whose values the
  * rows don't have (no area set anywhere) isn't offered.
  */
@@ -606,7 +606,7 @@ export const RoadmapList: React.FC<{ onNavigate?: () => void }> = ({ onNavigate 
           )}
         </div>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto">{body}</div>
+      <div className="relative min-h-0 flex-1 overflow-y-auto">{body}</div>
     </section>
   );
 };
