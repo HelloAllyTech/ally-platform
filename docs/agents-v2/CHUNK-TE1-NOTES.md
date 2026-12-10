@@ -197,3 +197,34 @@ Changes:
 
   §6's business rows (clinic, salon, restaurant, real estate, store, coaching or school, gym, finance or legal, customer support) and the Staff handbook row have no template to apply to. Booking, registration and callback are still built generically. The **27 local bots** made from deleted templates keep working as installed: Put back shows "The template it came from isn't offered any more" (`putback.gone`).
 - **Plan step 6 shrinks:** `practice` and `languages` were deleted on master, so there's nothing to merge or retire. Step 6 is now Helpline's question, the two language sentences in the shared base, the suggested mark per gallery tab, and `on_create_tab` in the manifest.
+
+### Brief re-copied (10 Dec): §3d "Reading that understands", phase 1c
+
+- New §3d, built as **phase 1c after 1b**, with its own Stops 3–5:
+  - layout-aware reading: tables kept whole, OCR for scans, text in pictures, transcripts for audio and video;
+  - a label and a "where this is from" line on every piece;
+  - splitting by meaning;
+  - structured-first, filtered, cross-language search.
+  
+  It shares one pass over each source with §3c's sorter. PDF reading and cross-script search move here from Q5. The brief's size is now 14–19 weeks with 1b and 1c.
+- **Before phase 1c**, the spec addendum gains a Part D. It covers:
+  - what today's extract, chunk and index steps do;
+  - the proposed reader and OCR, and their cost;
+  - how labels are stored and used in search;
+  - how existing sources are re-read with a before/after check;
+  - the baseline numbers for §3d's measures, **measured first**.
+- **Order:**
+  1. Phase 1's PR.
+  2. Part D, with the baseline measured on my own stack. It comes before phase 1b's plan, because the sorter and the reader share one pass, so 1b's design has to know 1c's.
+  3. Then 1b.
+- **Already mapped (read-only, 10 Dec)**, for Part D's "today" section:
+  - Extract is pdfjs (text only, no layout, **no OCR anywhere**; a scanned PDF fails), mammoth for Word, and a sanitize-html walk. Table cells become newlines.
+  - The personal-details scan holds a document for review; it doesn't change the text.
+  - Chunks are 400 tokens (320–520, 60 overlap), cut at section, then paragraph, then sentence.
+  - Weaviate `KnowledgeChunk` uses `text-embedding-3-small`, hybrid search at alpha 0.5, top_k 8, and no reranker.
+  - There's no transliteration step, and no top-k retrieval metric for bots.
+  - Pictures, audio, video and CSV aren't knowledge today.
+- **Where the brief's numbers come from:**
+  - 78% is `evals/usecases/results/2026-12-03-fx1-part2-quiet.md` (66/85, 9 sets, 3 Dec). Non-English in that run was 62% (18/29).
+  - 53% is Q4's non-English figure (23 Nov, older grader; 66% under today's grader).
+  - Part D re-measures all of them on one grader and one day, so the targets compare like with like.

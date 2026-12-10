@@ -3,7 +3,7 @@
 > Brief for Claude Code. Read `CONTEXT.md`, then `TEMPLATE-ENGINE-DESIGN.md` (the design; §3a is the core, §6a the stress tests, §7a "easy for everyone"), `TEMPLATES-V2.md`, `PLAN-SPRINT2.md`, the design review `Ally Assistants Design.md`, `CHUNK-OX1-NOTES.md` (the copilot's tool registry, change cards, exact answers, the workspace, "For MG1"), `CHUNK-GR1-NOTES.md`, the SS1 notes on guided sessions, `CHUNK-WA-B-NOTES.md` and `CHUNK-WA-C-NOTES.md`, then this file. <!-- docs-path-lint: planned -->
 > **When:** now. OX1 is merged (#537); this is the only block running. Own worktree from up-to-date master, branch `feat/agents-v2-te1`, own database and ports, off Docker. Tag commits `[TE1]`.
 > **This is the product's moat.** Take the time to get the core right. It ships in phases, each as its own PR, each leaving a set of templates fully working.
-> **Stops:** (1) findings and the template sheets; (2) the engine specification with dry runs; then for each phase (1, 1b, 2 to 6): (3) plan and migration dry run, (4) a clickable mock of new screens at 1440 and 390, (5) every new fixed text and prompt line in `TEXTS-TE1.md`. Send each to Shehbaz and wait.
+> **Stops:** (1) findings and the template sheets; (2) the engine specification with dry runs; then for each phase (1, 1b, 1c, 2 to 6): (3) plan and migration dry run, (4) a clickable mock of new screens at 1440 and 390, (5) every new fixed text and prompt line in `TEXTS-TE1.md`. Send each to Shehbaz and wait.
 > **Never relaxed:** no table, step, "when → then" sentence, instruction or prompt an owner writes can reach, weaken or delay the crisis check, the safety pack, GR1's locked rules, consent, opt-out (STOP), access control or "no write without a yes"; code decides every limit, count, time, branch, score and write, and the model only phrases and understands; nothing reaches people without Publish changes; people only ever see their own rows; **no template gets its own code**.
 > **Built on:** OX1's copilot (tool registry, change cards, before/after), exact answers, the workspace and its Skills section; today's template manifests, staff-managed template versions and installs; lists; `SessionScript`; the WA-B send engine and WA-C campaigns. Extend these; don't build beside them.
 
@@ -247,6 +247,62 @@ Shehbaz, 10 Dec: when something is added to **What it knows**, the assistant sho
 
 **Tests:** five real sites and five documents (an NGO, a clinic, a school, a helpline, a workshop page): at least 90% of services, prices, hours and contacts found, with 0 invented items; every item traces to its source; conflicts surfaced; re-reading shows only real changes; no picture sent before it was kept; 1440 and 390, axe clean.
 
+## 3d. Reading that understands: better ingestion for better answers (added 10 Dec)
+
+Shehbaz, 10 Dec: today's reading step "just reads things; it doesn't understand and separate them for better retrieval", and with images, video and PDFs now in play it can be far better.
+
+**Today:** extract text → scan for personal details → cut into pieces of about 400 tokens → index. A table is shredded into lines, a scanned PDF or a price sheet in a picture reads as nothing, website menus and footers are indexed as if they were facts, and every piece looks the same to search. Measured: 78% right on questions the sources do answer, 53% outside English.
+
+**After: four stages.** §3c's sorter and this share one pass over each source: the owner gets cards, and search gets well-labelled pieces.
+
+**1. Read it properly, whatever it is.**
+
+| Source | What changes |
+|---|---|
+| PDF and Word | Layout is kept: headings, lists, columns, page numbers. **Tables stay tables.** Scanned pages are read with OCR, including Devanagari and other Indian scripts |
+| Website | Menus, footers, cookie banners and text repeated on every page are dropped; the same content on two pages is kept once; each page keeps its title and place in the site |
+| Pictures | A short description, plus any text in the picture (a menu, a poster, a price sheet, a timetable) read out as text or a table |
+| Audio and video | A transcript with time marks, using the speech-to-text already used for voice notes; the owner's title and "Send this when…" (MM1) are kept with it |
+| Spreadsheets and CSV | Read as tables, offered as a table to keep (§3c) |
+
+Anything it couldn't read is said plainly ("pages 4–6 are scans I couldn't read clearly"), never skipped silently.
+
+**2. Understand it.** For each source an outline of its sections; for each piece:
+- its group (the groups of §3c: services, prices, hours, places, people, events, policies, how things work, common questions);
+- what it is about (which service, place or person);
+- its language and script;
+- any dates it depends on (an event date, "valid until");
+- a one-line "where this is from" ("Fees › Counselling › Students") kept with the piece, so a line like "₹500 per session" is never indexed without what it's the price of.
+
+**3. Split by meaning, not by length.**
+- A question stays with its answer; a table row stays whole, with its column headings; a step list stays together; a section isn't cut mid-thought.
+- Small pieces are what search matches; the section around them is what the assistant reads, so answers have context.
+
+**4. Search that uses the understanding.**
+- **Structured first:** questions about price, hours, contact, place or dates are answered from kept tables and exact answers, then from passages.
+- **Filters:** by group, language and validity, so a past event or an expired update is never served as current, and a fees question looks in fees first.
+- **Across languages and scripts:** a Hindi or Hinglish question finds English content and the reverse (transliteration and both-script search). *This and PDF reading move here from Q5, so they are built once.*
+- **Conflicts:** the owner's kept item wins over a page; a newer reading wins over an older one; the rest is shown to the owner as "Which is right?" (§3c).
+- **Media is knowledge too:** a kept picture, file or video is found by its description, the text in it, or its transcript, and is linked to the passage it belongs with, so a reply can answer in words and offer the picture (MM1's rules stand: only kept items, one per reply, never with crisis replies).
+- **Used chips** (OX1) show the group and the exact place ("Price list › Counselling, page 3").
+
+**For owners:** each source shows a short "How well I read this": sections, tables and pictures found, and what couldn't be read, with a one-tap fix (upload a clearer copy, type it in). The knowledge book's search tester shows why a passage was chosen.
+
+**Existing sources** are read again in the background, one assistant at a time, with a before/after comparison on that assistant's saved test questions; the new index replaces the old only when it is at least as good. Nothing an owner edited by hand is lost.
+
+**Unchanged:** the personal-details scan runs first; each assistant can only search its own documents; credits are checked, with the cost shown before a large re-read; no crisis code is touched.
+
+**Measured, on the existing answer suites plus a new one for tables, scans, pictures and video:**
+
+| Measure | Today | Target |
+|---|---|---|
+| Right answers on questions the sources do answer | 78% | 90% |
+| The same outside English | 53% | 75% |
+| The right piece is in the top 3 results | (measure first) | 95% |
+| Facts from tables, scanned pages and pictures | mostly missed | 85% |
+| Invented facts; wrong declines | — | 0 new |
+| Median reply time | — | no slower |
+
 ## 4. Instructions and custom prompts
 
 Owners asked for control over how it behaves, in their own words. Three levels, all plain language:
@@ -361,13 +417,14 @@ Each phase is its own PR with its own Stops 3–5, and ends with a set of templa
 | **0. Findings and specification** | Stop 1: `TE1-FINDINGS.md` (what exists, mapped to the three primitives, gaps) and a template sheet for every template. Stop 2: `ENGINE-SPEC.md` (the format; the fixed vocabulary; the run order; state, pause and resume; the safety boundary; data and migration; simulation; the registry) with the six proof templates, a course and "two children on one phone" walked through message by message | None (documents only) |
 | **1. Tables, sentences and instructions** | Tables on today's lists (links, formulas, summaries, views), the People table; when → then for rules and follow-ups; instructions at three levels with the Advanced view; all templates moved to the format with no behaviour change; "Here's what I'll do"; put back to the template | Answer-desk templates: Helpline, Reach more communities, Campaigns and updates, Family and carers, Staff handbook, Staff onboarding (without the quiz), Partners and funders, Care team |
 | **1b. What it knows, sorted** | §3c: the sorter, found items and their review screens; tables filled from what was found; pictures and files into the media library; setup questions pre-filled; re-read with changes | Every template: setup from a website or document fills its tables and exact answers |
+| **1c. Reading that understands** | §3d: layout-aware reading, OCR, tables kept whole, pictures, audio and video; labels and "where this is from" on every piece; splitting by meaning; structured-first and filtered search across languages; media found by description and transcript; background re-reading with before/after | Every template: measured gains on the answer suites (90% in data, 75% outside English) |
 | **2. Steps** | The step format, generalising `SessionScript`; interruptions, resume, time budgets; the simulator with made-up people | Booking and intake templates: Clinic, Salon, Restaurant, Gym, Real estate, Coaching, Finance or legal, Customer support, Online store, Mental-health practice, Services and eligibility, Donors and volunteers, Directory, Peer support groups; all guided sessions as single sessions |
 | **3. Schedules, reminders and courses** | Time and date "when"s; courses (join, day, preferred time, pause, skip, stop); owner broadcasts as a start; quiet hours, caps, cost preview; Meta message templates in Needs; the movable clock | Every reminder and follow-up above; First appointment and waiting list; Workshops and events; guided sessions as daily or weekly courses; onboarding's lesson-a-day |
 | **4. Surveys and results** | Survey question types, consent, pacing, pause; results pages, outcomes, anonymity; the health line | Team wellbeing pulse; all feedback surveys; the four survey templates; before/after in guided sessions; the quiz |
 | **5. Make your own** | Add your own table, steps, sentences and skills from scratch; add-ons; Save as template (private, organisation); "Update available"; the Create tab gallery showing each template's skills, steps and schedules before you pick it | The teaching course; every template re-checked against §2 in full |
 | **6. Sharing** | Export and import by file or link, with checks and the template's tests on import; trust labels | A template exported from one account and running in another |
 
-**Size, honestly:** this is the largest block so far, roughly 12–16 weeks with phase 1b. Field-worker mode and staff roles (A5), voice and connectors stay outside it and arrive later as registry entries.
+**Size, honestly:** this is the largest block so far, roughly 14–19 weeks with phases 1b and 1c. Field-worker mode and staff roles (A5), voice and connectors stay outside it and arrive later as registry entries.
 
 ## 9. Tests
 
