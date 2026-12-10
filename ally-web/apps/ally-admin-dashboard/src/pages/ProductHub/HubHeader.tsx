@@ -1,15 +1,16 @@
-import React from "react";
+import React, { useEffect, useId, useRef, useState } from "react";
 
-import { useLocation } from "react-router-dom";
+import { ChevronDown } from "@carbon/icons-react";
+import { Link, useLocation } from "react-router-dom";
 
 import { useGetHubIdeaQuery } from "@api/productHubIdeas";
+import { FeatureToggleKey, Permissions, ROUTES } from "@constants";
+import { useRoadmapAccess } from "@pages/Roadmap/hooks/useRoadmapAccess";
+import { hasFeature, hasPermissions } from "@utils";
 
 import { hubCopy } from "./copy";
 import { HubSearch } from "./HubSearch";
 import { useHubSignedIn } from "./useHubSignedIn";
-
-// The Tools menu moved into the open panel (board F §6); its links still come from here for callers.
-export { hubToolLinks } from "./OldRoadmapTools";
 
 const phoneTitle = (path: string) => {
   const t = hubCopy.phoneTitle;
@@ -27,9 +28,101 @@ const phoneTitle = (path: string) => {
 const c = hubCopy.header;
 
 /**
- * The Product Hub's top bar, the same on every Hub page (canvas: HubNav with no tabs): the name
- * and search. Where to go lives in the left panel, and the old Roadmap's tools sit in the open
- * panel above Settings (board F §6). On a phone a menu button at the left opens that panel as a drawer, with a red
+ * The old Roadmap's tools the person can open today, for the Tools menu during the transition.
+ * User Interviews, Bugs and the Product Manual are not among them: they are in the Hub's own
+ * panel (chunks 10e, 10l, 10j).
+ */
+export const hubToolLinks = (
+  permissions: string[],
+  features: string[],
+): { key: string; label: string; to: string }[] => {
+  const roadmap =
+    hasPermissions(permissions, [Permissions.VIEW_PRODUCT_ROADMAP]) &&
+    hasFeature(features, FeatureToggleKey.PRODUCT_ROADMAP);
+  if (!roadmap) return [];
+  const t = hubCopy.tools;
+  return [
+    { key: "roadmap", label: t.oldRoadmap, to: ROUTES.ROADMAP },
+    { key: "strategy", label: t.strategy, to: ROUTES.ROADMAP_STRATEGY },
+  ];
+};
+
+/** A small menu button: Escape and a click outside close it, and focus goes back to the button. */
+const ToolsMenu: React.FC<{ links: ReturnType<typeof hubToolLinks> }> = ({ links }) => {
+  const [open, setOpen] = useState(false);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const menuId = useId();
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onDown = (e: MouseEvent) => {
+      if (!wrapRef.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setOpen(false);
+        buttonRef.current?.focus();
+      }
+    };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  return (
+    <div ref={wrapRef} className="relative shrink-0">
+      <button
+        ref={buttonRef}
+        type="button"
+        title={c.toolsHint}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-controls={open ? menuId : undefined}
+        onClick={() => setOpen(v => !v)}
+        className="inline-flex h-9 items-center gap-1 px-3 text-sm text-white hover:bg-gray-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+      >
+        {c.tools}
+        <ChevronDown size={16} aria-hidden />
+      </button>
+      {open && (
+        <ul
+          id={menuId}
+          role="menu"
+          aria-label={c.tools}
+          className="fixed right-4 z-20 mt-1 min-w-[200px] border border-border-light bg-white py-1 text-sm text-typography-900 shadow-lg"
+        >
+          <li role="none" className="px-4 pb-1.5 pt-2 text-xs text-typography-700">
+            {c.toolsLeave}
+          </li>
+          {links.map(link => (
+            <li key={link.key} role="none">
+              <Link
+                role="menuitem"
+                to={link.to}
+                onClick={() => setOpen(false)}
+                className="block px-4 py-2.5 text-typography-900 no-underline hover:bg-gray-100"
+              >
+                {link.label}
+                <span aria-hidden className="ml-1 text-typography-700">
+                  ↗
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+};
+
+/**
+ * The Product Hub's top bar, the same on every Hub page (canvas: HubNav with no tabs): the name,
+ * and Tools (the old Roadmap's tools while the Hub takes over) on the right. Where to go lives in
+ * the left panel. On a phone a menu button at the left opens that panel as a drawer, with a red
  * dot when something is waiting on you.
  *
  * The Hub search (chunk 10c) sits in the middle on wider screens: ideas and Opportunities the
@@ -39,6 +132,8 @@ export const HubHeader: React.FC<{ needsYouCount?: number; onMenu?: () => void }
   needsYouCount = 0,
   onMenu,
 }) => {
+  const { permissions, features } = useRoadmapAccess();
+  const tools = hubToolLinks(permissions, features);
   const p = hubCopy.panel;
   const { pathname } = useLocation();
   const me = useHubSignedIn();
@@ -89,6 +184,7 @@ export const HubHeader: React.FC<{ needsYouCount?: number; onMenu?: () => void }
       </span>
       <span className="flex-1" />
       <HubSearch />
+      {tools.length > 0 && <ToolsMenu links={tools} />}
       {/* Phone bar: who is signed in, 28px, as the phone boards draw it. */}
       <span
         aria-hidden

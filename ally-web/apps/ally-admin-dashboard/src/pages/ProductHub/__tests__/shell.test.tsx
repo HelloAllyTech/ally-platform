@@ -216,42 +216,35 @@ describe("Product Hub shell", () => {
     });
   });
 
-  describe("the old Roadmap's tools (board F §6)", () => {
+  describe("the old Roadmap's tools", () => {
     const roadmapAccess = {
       permissions: ["view:admin:product-roadmap"],
       features: ["product_roadmap", "product_hub"],
     };
 
-    it("are gone from the header and sit in the open panel above Settings, marked as leaving", () => {
+    // Owner, 12-10: back in the header's Tools menu; in the panel they took the lists' space.
+    it("are in the header's Tools menu, marked as leaving, and not in the panel", () => {
       api.access.current = roadmapAccess;
       openPanel();
       renderAt("/product-hub");
       const header = screen.getByTestId("product-hub-header");
-      expect(header.textContent).not.toMatch(/Tools/);
-      const group = within(panel()).getByTestId("hub-old-roadmap-tools");
-      expect(within(group).getByRole("heading", { name: "Old Roadmap tools" })).toBeTruthy();
+      fireEvent.click(within(header).getByRole("button", { name: /Tools/ }));
+      const menu = within(header).getByRole("menu");
       expect(
-        within(group)
-          .getAllByRole("link")
+        within(menu)
+          .getAllByRole("menuitem")
           .map(a => a.textContent),
       ).toEqual(["Old Roadmap↗", "Strategy↗"]);
-      expect(group.textContent).toContain("These open outside the Hub.");
-      // Above Settings.
-      const settings = within(panel()).getByRole("link", { name: /Settings/ });
-      expect(
-        group.compareDocumentPosition(settings) & Node.DOCUMENT_POSITION_FOLLOWING,
-      ).toBeTruthy();
+      expect(menu.textContent).toContain("These open outside the Hub.");
+      expect(within(panel()).queryByText("Old Roadmap")).toBeNull();
     });
 
-    it("are not on the collapsed rail, and not shown without the old Roadmap", () => {
-      api.access.current = roadmapAccess;
-      const { unmount } = renderAt("/product-hub");
-      expect(screen.queryByTestId("hub-old-roadmap-tools")).toBeNull();
-      unmount();
+    it("are not shown without the old Roadmap", () => {
       api.access.current = { permissions: [], features: [] };
-      openPanel();
       renderAt("/product-hub");
-      expect(screen.queryByTestId("hub-old-roadmap-tools")).toBeNull();
+      expect(
+        within(screen.getByTestId("product-hub-header")).queryByRole("button", { name: /Tools/ }),
+      ).toBeNull();
     });
   });
 

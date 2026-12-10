@@ -2018,9 +2018,6 @@ export const shellCopy = {
     line: (n: number) => (n === 1 ? "1 waiting on you" : `${n} waiting on you`),
     answer: "Answer now ›",
   },
-  tools: {
-    title: "Old Roadmap tools",
-  },
   checks: {
     chipLabel: (settled: number, total: number) =>
       `Checks: ${settled} of ${total} settled. Show the list`,

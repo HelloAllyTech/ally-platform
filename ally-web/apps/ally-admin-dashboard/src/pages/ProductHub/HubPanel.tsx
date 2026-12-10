@@ -13,7 +13,6 @@ import { HubUpdatesBell } from "./HubUpdatesBell";
 import { InterviewsList, useCanSeeInterviews } from "./interviews/InterviewsList";
 import { WithRoadmapRole, useManualAccess } from "./manual/access";
 import { NeedsQueue } from "./needs-you/NeedsQueue";
-import { OldRoadmapTools } from "./OldRoadmapTools";
 import { RoadmapList } from "./roadmap/RoadmapList";
 import { UpdatesList } from "./updates/UpdatesList";
 import { useCanSeeUpdates } from "./updates/useHubUpdates";
@@ -171,7 +170,6 @@ export const HubPanel: React.FC<{
         {manual && <WithRoadmapRole>{nav("manual", p.manual, hubPath.manual())}</WithRoadmapRole>}
       </nav>
       {middle}
-      <OldRoadmapTools onNavigate={onNavigate} />
       <Link
         to={hubPath.settings()}
         onClick={onNavigate}
