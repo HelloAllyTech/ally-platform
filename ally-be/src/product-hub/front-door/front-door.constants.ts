@@ -3,6 +3,7 @@
  * runs, its read tools and the allowlist of actions it may take for the asker. Every value is
  * defined once here; the migration's CHECKs repeat the enums.
  */
+import { HUB_GOOGLE_MODELS } from '../hub-models';
 
 /**
  * What the composer reads a message as. `broken` (chunk 10l) is offered to the classifier only
@@ -118,6 +119,6 @@ export const PRODUCT_HUB_COMPOSER_INTENT_TASK_ID =
   'product-hub-composer-intent';
 export const PRODUCT_HUB_AGENT_TASK_ID = 'product-hub-agent';
 
-/** The classifier's model and its backup. Never a gpt-5 model (shut down 2026-12-11). */
-export const CLASSIFIER_MODEL = 'gpt-4o-mini';
-export const CLASSIFIER_BACKUP_MODEL = 'gpt-4.1-mini';
+/** The classifier's model and its backup: Google only (chunk 10q, owner 12-10). No temperature. */
+export const CLASSIFIER_MODEL = HUB_GOOGLE_MODELS.DRAFTER;
+export const CLASSIFIER_BACKUP_MODEL = HUB_GOOGLE_MODELS.BACKUP;

@@ -37,6 +37,7 @@ import {
   InterviewAiClient,
 } from './interview/interview-ai.client';
 import { InterviewGatewayTools } from './interview/interview-gateway-tools.service';
+import { HubAnswerFirstReads } from './interview/answer-first-reads.service';
 import { InterviewService } from './interview/interview.service';
 import {
   HUB_BUG_REPORT_COUNTS,
@@ -183,6 +184,8 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     InterviewGatewayTools,
     // Chunk 10o: the researcher's checkable sources and the web search switch.
     HubResearchSources,
+    // Chunk 10q: the catalog and strategy reads that let the interview propose answers.
+    HubAnswerFirstReads,
     { provide: HUB_BUG_REPORT_COUNTS, useClass: SqlBugReportCounts },
     { provide: HUB_WEB_RESEARCH, useClass: HubWebResearch },
     // Chunk 07: passing questions, Needs you, reminders and the daily email (toggle holders only).

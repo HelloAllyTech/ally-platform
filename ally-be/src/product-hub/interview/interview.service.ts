@@ -52,16 +52,27 @@ import {
   type InterviewTrigger,
 } from './interview.constants';
 import {
+  HUB_ANSWER_FIRST_TOOL_DEFS,
   HUB_RESEARCH_TOOL_DEFS,
   HUB_SOURCE_TOOL_DEFS,
   HUB_STRATEGY_TOOL_DEF,
   HUB_WEB_RESEARCH_NOTE,
 } from './interview-gateway-tools.service';
 import {
+  ANSWER_FIRST,
+  checksRail,
+  clampAnswerMs,
+  interviewMetrics,
+  isAnswerVia,
+  type AnswerVia,
+  type RailPiece,
+} from './answer-first.rules';
+import {
   HUB_WEB_RESEARCH,
   type HubWebResearchPort,
 } from './research-sources.service';
 import { WEB_SEARCH_USD, WEB_SEARCHES_PER_RUN } from './research-sources';
+import { HUB_GOOGLE_MODELS } from '../hub-models';
 import {
   GRADE_SCHEMA,
   QUESTIONS_SCHEMA,
@@ -119,6 +130,12 @@ export interface PieceView {
         grade: string;
         counts: boolean;
         withdrawn: unknown;
+        /** Chunk 10q: for source chips and "Not quite". */
+        id?: string;
+        kind?: string;
+        sourceLabel?: string | null;
+        sourceRef?: string | null;
+        linkedNote?: unknown;
       }[];
     }[];
   }[];
@@ -240,6 +257,8 @@ export class InterviewService {
       ]);
     const last = runs[0] ?? null;
     const waitingCard = questions.find((q) => q.status === 'asked');
+    // Chunk 10q: the round waiting (up to BATCH_QUESTIONS questions plus confirms).
+    const round = questions.filter((q) => q.status === 'asked');
     // The piece the page is about: the waiting card's, else the one running or next to run, else
     // the last one that ran, else the Opportunity case.
     const turns = this.turns(
@@ -273,6 +292,11 @@ export class InterviewService {
       researchNote: q.researchNote,
       format: q.format,
       options: q.options,
+      /** Chunk 10q: pick several; a confirm card's source chips; why a card proposes nothing. */
+      multi: q.multi ?? false,
+      sources: q.sources ?? [],
+      noOptionsReason: q.noOptionsReason ?? null,
+      answerVia: q.answerVia ?? null,
       checks: q.criterionKeys.map((k) => ({
         key: k,
         label: labelOf.get(k) ?? k,
@@ -290,6 +314,25 @@ export class InterviewService {
           : null,
     });
     const current = waitingCard;
+    // Chunk 10q: every required check of the interviewed pieces, each once (linked twins folded),
+    // with how it stands, and the measure.
+    const rail = checksRail({
+      pieces: pieces.map(
+        (p): RailPiece => ({
+          id: p.id,
+          key: p.piece.key,
+          name: sectionOf(p),
+          state: p.state,
+          needed: p.needed ?? (agentOf(p) === 'idea' ? true : null),
+          criteria: p.criteria,
+        }),
+      ),
+      waiting: round.map((q) => ({
+        criterionKeys: q.criterionKeys,
+        ideaPieceId: q.ideaPieceId,
+        format: q.format,
+      })),
+    });
     // Checks asked twice, per piece (each piece's cards count only for its own checks).
     const stuck = pieces
       .filter((p) => p.state === 'open')
@@ -414,6 +457,12 @@ export class InterviewService {
               ).length > 0,
           }
         : null,
+      /** Chunk 10q: every card of the round waiting (`current` is its first). */
+      batch: round.map(card),
+      /** Chunk 10q: "N of M settled · K to confirm · J need you", and each check with its chips. */
+      checks: rail,
+      /** Chunk 10q: questions asked, the share answered with one tap, settled by research, time. */
+      metrics: interviewMetrics({ questions, rail: rail.rows }),
       /** Cards out with someone (chunk 07); `sentBack` when one came back to the owner. */
       passed: questions
         // Audit #6: a card on a piece that has locked is no longer needed (it is withdrawn on
@@ -520,6 +569,7 @@ export class InterviewService {
     ideaId: string,
     questionId: string,
     words: unknown,
+    how: { via?: unknown; ms?: unknown } = {},
   ) {
     const answer = typeof words === 'string' ? words.trim() : '';
     if (!answer) throw new BadRequestException('Write your answer first.');
@@ -530,7 +580,117 @@ export class InterviewService {
       'answered',
       answer.slice(0, INTERVIEW_LIMITS.ANSWER_MAX),
       'answer',
+      {
+        via: isAnswerVia(how.via) ? how.via : 'own_words',
+        ms: clampAnswerMs(how.ms),
+      },
     );
+  }
+
+  /**
+   * Chunk 10q, "Send N answers": the round's answers at once. Each is kept as the person's words
+   * (with how it was given); one fast pass then grades them all and asks the next round.
+   */
+  async answerMany(
+    userId: number,
+    ideaId: string,
+    answers: {
+      questionId: string;
+      answer: unknown;
+      via?: unknown;
+      ms?: unknown;
+    }[],
+  ) {
+    const idea = await this.ownIdea(userId, ideaId);
+    const list = (Array.isArray(answers) ? answers : [])
+      .slice(0, ANSWER_FIRST.BATCH_QUESTIONS + ANSWER_FIRST.BATCH_CONFIRMS)
+      .map((a) => ({
+        questionId: String(a?.questionId ?? ''),
+        answer: typeof a?.answer === 'string' ? a.answer.trim() : '',
+        via: (isAnswerVia(a?.via) ? a.via : 'own_words') as AnswerVia,
+        ms: clampAnswerMs(a?.ms),
+      }))
+      .filter((a) => a.questionId && a.answer);
+    if (!list.length)
+      throw new BadRequestException('Write your answers first.');
+    const cards = await this.store.questions(ideaId);
+    let kept = 0;
+    let pieceId: string | undefined;
+    for (const a of list) {
+      const ok = await this.store.settleQuestion(
+        ideaId,
+        a.questionId,
+        'answered',
+        a.answer.slice(0, INTERVIEW_LIMITS.ANSWER_MAX),
+        userId,
+        { via: a.via, ms: a.ms },
+      );
+      if (ok) {
+        kept += 1;
+        pieceId ??= cards.find((q) => q.id === a.questionId)?.ideaPieceId;
+      }
+    }
+    if (!kept) {
+      throw new ConflictException(
+        'These questions were already answered or put away. Refresh to see the latest.',
+      );
+    }
+    this.logger.info(
+      `[PRODUCT_HUB_INTERVIEW] round answered idea=${ideaId} n=${kept} via=${list.map((a) => a.via).join(',')}`,
+    );
+    await this.afterRound(userId, idea, 'answer', pieceId);
+    return this.view(userId, ideaId);
+  }
+
+  /**
+   * Chunk 10q, "Not quite" on a check the interview worked out: its evidence on this piece is
+   * withdrawn (chunk 05), the check is marked sent back so research alone can't settle it again,
+   * and a fast pass asks it, with options. Open pieces only.
+   */
+  async notQuite(
+    userId: number,
+    ideaId: string,
+    ideaPieceId: string,
+    criterionKey: unknown,
+  ) {
+    if (!(await this.hasToggle(userId))) {
+      throw new ForbiddenException('The Product Hub is not on for you.');
+    }
+    const idea = await this.ownIdea(userId, ideaId);
+    if (!this.store.recordReopen) throw new NotFoundException(NOT_FOUND);
+    const key = typeof criterionKey === 'string' ? criterionKey.trim() : '';
+    const piece = (await this.interviewPieces(userId, ideaId)).find(
+      (p) => p.id === ideaPieceId,
+    );
+    const criterion = piece?.criteria.find((c) => c.key === key);
+    if (!piece || !criterion || piece.state !== 'open') {
+      throw new ConflictException(
+        "That check can't be changed now. Refresh to see the latest.",
+      );
+    }
+    const ids = (criterion.evidence ?? [])
+      .filter((e) => !e.withdrawn && e.id)
+      .map((e) => e.id!);
+    const withdrawn = ids.length
+      ? await this.pieces.withdrawFromCheck(
+          ideaId,
+          piece.id,
+          ids,
+          userId,
+          'Not quite: the owner sent this check back.',
+        )
+      : 0;
+    await this.store.recordReopen({
+      ideaId,
+      ideaPieceId: piece.id,
+      criterionKey: key,
+      userId,
+    });
+    this.logger.info(
+      `[PRODUCT_HUB_INTERVIEW] not quite idea=${ideaId} piece=${piece.piece.key} check=${key} withdrawn=${withdrawn}`,
+    );
+    await this.afterRound(userId, idea, 'answer', piece.id);
+    return this.view(userId, ideaId);
   }
 
   async notSure(
@@ -667,6 +827,7 @@ export class InterviewService {
     status: 'answered' | 'not_sure' | 'skipped',
     answer: string | null,
     trigger: InterviewTrigger,
+    how: { via?: AnswerVia | null; ms?: number | null } = {},
   ) {
     const idea = await this.ownIdea(userId, ideaId);
     const card = (await this.store.questions(ideaId)).find(
@@ -678,25 +839,37 @@ export class InterviewService {
       status,
       answer,
       userId,
+      how,
     );
     if (!ok) {
       throw new ConflictException(
         'This question was already answered or put away. Refresh to see the latest.',
       );
     }
-    await this.begin(
-      userId,
-      idea,
-      'fast',
-      trigger,
-      false,
-      card?.ideaPieceId,
-    ).catch((e) =>
-      this.logger.warn(
-        `[PRODUCT_HUB_INTERVIEW] answer kept, no run idea=${ideaId}: ${(e as Error)?.message}`,
-      ),
-    );
+    await this.afterRound(userId, idea, trigger, card?.ideaPieceId);
     return this.view(userId, ideaId);
+  }
+
+  /**
+   * Chunk 10q: a fast pass once the round is done. While another card of the round still waits
+   * ("Answer one at a time"), nothing runs: the pass grades the whole round together.
+   */
+  private async afterRound(
+    userId: number,
+    idea: InterviewIdea,
+    trigger: InterviewTrigger,
+    ideaPieceId?: string,
+  ) {
+    const left = (await this.store.questions(idea.id)).filter(
+      (q) => q.status === 'asked',
+    ).length;
+    if (left > 0) return;
+    await this.begin(userId, idea, 'fast', trigger, false, ideaPieceId).catch(
+      (e) =>
+        this.logger.warn(
+          `[PRODUCT_HUB_INTERVIEW] answer kept, no run idea=${idea.id}: ${(e as Error)?.message}`,
+        ),
+    );
   }
 
   /**
@@ -1078,7 +1251,22 @@ export class InterviewService {
       4000,
     );
     const writerProvider = providerForModel(questions.model);
-    if (writerProvider && providerForModel(critic.model) === writerProvider) {
+    // Chunk 10q, Google models only (owner, 12-10): the critic stays on Gemini, independent of
+    // the drafter by model rather than provider. Any other provider keeps the old rule.
+    const googleOnly =
+      writerProvider === 'gemini' &&
+      providerForModel(critic.model) === 'gemini';
+    if (googleOnly && critic.model === questions.model) {
+      critic.model =
+        questions.model === HUB_GOOGLE_MODELS.CRITIC
+          ? HUB_GOOGLE_MODELS.DRAFTER
+          : HUB_GOOGLE_MODELS.CRITIC;
+      critic.backup_model = null;
+    } else if (
+      !googleOnly &&
+      writerProvider &&
+      providerForModel(critic.model) === writerProvider
+    ) {
       critic.model = OTHER_PROVIDER_CRITIC[writerProvider] ?? critic.model;
       critic.backup_model = null;
     }
@@ -1123,17 +1311,30 @@ export class InterviewService {
         ...(webResearcher ? { web_researcher: webResearcher } : {}),
       },
       research_tools: [
-        ...(agent === 'strategy' ? [HUB_STRATEGY_TOOL_DEF] : []),
+        ...(agent === 'strategy' || agent === 'idea'
+          ? [HUB_STRATEGY_TOOL_DEF]
+          : []),
+        ...HUB_ANSWER_FIRST_TOOL_DEFS,
         ...HUB_RESEARCH_TOOL_DEFS,
         ...HUB_SOURCE_TOOL_DEFS,
       ].map((t) => ({ ...t })),
       settings: {
         agent,
         usage_task: spec.usageTask,
-        writer_provider: writerProvider ?? null,
+        // Google only: the critic is independent by model (ally-ai `critic_independence`).
+        writer_provider: googleOnly ? null : (writerProvider ?? null),
+        critic_independence: googleOnly ? 'model' : 'provider',
         researcher_max_steps: 8,
         precheck_max_steps: 5,
         precheck_top: pass === 'deep' ? 4 : 2,
+        // Chunk 10q, answer first: every pass researches what is still unresearched (fewer steps
+        // on a fast pass), every candidate with a lookup is prechecked, and one round asks up to
+        // BATCH_QUESTIONS questions and BATCH_CONFIRMS confirms.
+        research_every_pass: true,
+        fast_researcher_max_steps: 4,
+        precheck_owner_only_below: 1.01,
+        batch_questions: ANSWER_FIRST.BATCH_QUESTIONS,
+        batch_confirms: ANSWER_FIRST.BATCH_CONFIRMS,
         ...(webResearcher
           ? {
               web_searches: WEB_SEARCHES_PER_RUN,
@@ -1154,10 +1355,18 @@ export class InterviewService {
   ): Promise<InterviewRoleSpec> {
     const system = (await this.prompts.getPromptByCode(promptCode)) ?? '';
     if (!system.trim()) throw new Error(`No text for prompt ${promptCode}.`);
+    // Chunk 10q, Google models only: every Hub interview role names its Gemini model, which beats
+    // a prompt row's model (the resolver's REQUEST layer). The critic names its own.
+    const model =
+      taskId === INTERVIEW_TASK_IDS.CRITIC
+        ? HUB_GOOGLE_MODELS.CRITIC
+        : HUB_GOOGLE_MODELS.DRAFTER;
     const target = await this.resolver.resolve({
       taskId,
       tier: LlmModelTier.FAST,
       promptCode,
+      model,
+      fallbackModel: HUB_GOOGLE_MODELS.BACKUP,
     });
     const backup =
       target.tierModel && target.tierModel !== target.model

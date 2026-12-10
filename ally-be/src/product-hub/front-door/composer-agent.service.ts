@@ -12,6 +12,7 @@ import { LlmCompletionService } from 'src/llm-agent/service/llm-completion.servi
 import { LoggerService } from 'src/logger/logger.service';
 import { PRODUCT_HUB_COMPOSER_AGENT, renderPrompt } from 'src/prompt/contracts';
 import { PromptSharedService } from 'src/prompt/service/prompt-shared.service';
+import { HUB_GOOGLE_MODELS } from '../hub-models';
 import { CaptureService, type CaptureResult } from '../capture/capture.service';
 import { cleanWords, istDayStart } from '../capture/capture.rules';
 import { InterviewService } from '../interview/interview.service';
@@ -285,11 +286,12 @@ export class ComposerAgentService {
       taskId: PRODUCT_HUB_COMPOSER_AGENT_TASK_ID,
       task: LlmTask.PRODUCT_HUB_COMPOSER_AGENT,
       promptCode: PRODUCT_HUB_COMPOSER_AGENT.code,
+      // Chunk 10q: Google only; Gemini 3 takes no temperature.
+      model: HUB_GOOGLE_MODELS.DRAFTER,
       system,
       prompt: 'Decide now.',
       maxTokens: L.MAX_TOKENS,
       jsonMode: true,
-      temperature: 0,
       timeoutMs: L.TIMEOUT_MS,
     });
     return {

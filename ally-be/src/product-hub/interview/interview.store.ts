@@ -17,6 +17,7 @@ import type {
   SeenHit,
   TakeBackFacts,
 } from './interview.rules';
+import type { AnswerVia, HubOption } from './answer-first.rules';
 
 export interface InterviewIdea {
   id: string;
@@ -32,9 +33,18 @@ export interface QuestionRow extends QuestionFacts {
   why: string;
   researchNote: string | null;
   format: string;
-  options: { label: string; consequence?: string }[];
+  options: HubOption[];
   holderName?: string | null;
   heldSince?: Date | null;
+  /** Chunk 10q: several options may be picked. */
+  multi?: boolean;
+  /** Chunk 10q: a confirm card's source chips. */
+  sources?: string[];
+  /** Chunk 10q: why a free-text card proposes nothing. */
+  noOptionsReason?: string | null;
+  /** Chunk 10q: how it was answered (option, confirm, own_words, mixed) and how long it took. */
+  answerVia?: string | null;
+  answerMs?: number | null;
 }
 
 export interface RunRow {
@@ -71,7 +81,16 @@ export interface NewQuestion {
   why: string;
   researchNote: string | null;
   format: string;
-  options: { label: string; consequence?: string }[];
+  options: HubOption[];
+  multi?: boolean;
+  sources?: string[];
+  noOptionsReason?: string | null;
+}
+
+/** How an answer was given (chunk 10q's measure). */
+export interface AnswerHow {
+  via?: AnswerVia | null;
+  ms?: number | null;
 }
 
 /** A Strategy fit conflict (chunk 09), as the interview reads it. */
@@ -142,7 +161,7 @@ export interface InterviewStorePort {
   appendToolCall(runId: string, call: Record<string, unknown>): Promise<void>;
   /** The sources the run's lookups returned (rows the read tools wrote as `seen`). */
   seenSources(runId: string): Promise<SeenHit[]>;
-  /** Null when a card is already waiting on the idea (one card at a time). */
+  /** Null when the insert lost a race (the batch rules live in the gateway, chunk 10q). */
   insertQuestion(row: NewQuestion): Promise<string | null>;
   /** Only an `asked` card can be answered; false otherwise. */
   settleQuestion(
@@ -151,7 +170,19 @@ export interface InterviewStorePort {
     status: Exclude<QuestionStatus, 'asked' | 'withdrawn'>,
     answer: string | null,
     userId: number,
+    how?: AnswerHow,
   ): Promise<boolean>;
+  /** Chunk 10q: "Not quite" on a settled check (the agent asks it again). */
+  recordReopen?(row: {
+    ideaId: string;
+    ideaPieceId: string;
+    criterionKey: string;
+    userId: number;
+  }): Promise<void>;
+  /** Chunk 10q: each check's latest "Not quite", per piece. */
+  reopens?(
+    ideaId: string,
+  ): Promise<{ ideaPieceId: string; criterionKey: string; createdAt: Date }[]>;
   /** Chunk 10f: replaces an answered card's answer, for the person who answered it. */
   correctAnswer(
     ideaId: string,
@@ -240,7 +271,8 @@ export class InterviewStore implements InterviewStorePort {
       `SELECT q."id", q."ideaPieceId", q."runId", q."criterionKeys", q."text", q."why", q."researchNote",
               q."format", q."options", q."status", q."answer", q."createdAt", q."answeredAt",
               q."answeredByUserId", a."name" AS "answeredByName",
-              q."holderUserId", h."name" AS "holderName", q."heldSince"
+              q."holderUserId", h."name" AS "holderName", q."heldSince",
+              q."multi", q."sources", q."noOptionsReason", q."answerVia", q."answerMs"
          FROM "product_hub_interview_questions" q
          LEFT JOIN "users" a ON a."id" = q."answeredByUserId"
          LEFT JOIN "users" h ON h."id" = q."holderUserId"
@@ -404,8 +436,9 @@ export class InterviewStore implements InterviewStorePort {
         const [out] = await m.query(
           `INSERT INTO "product_hub_interview_questions"
              ("ideaId", "ideaPieceId", "runId", "criterionKeys", "text", "why", "researchNote",
-              "format", "options")
-           VALUES ($1, $2, $3, $4::text[], $5, $6, $7, $8, $9::jsonb) RETURNING "id"`,
+              "format", "options", "multi", "sources", "noOptionsReason")
+           VALUES ($1, $2, $3, $4::text[], $5, $6, $7, $8, $9::jsonb, $10, $11::jsonb, $12)
+           RETURNING "id"`,
           [
             row.ideaId,
             row.ideaPieceId,
@@ -416,6 +449,9 @@ export class InterviewStore implements InterviewStorePort {
             row.researchNote,
             row.format,
             JSON.stringify(row.options),
+            row.multi ?? false,
+            JSON.stringify(row.sources ?? []),
+            row.noOptionsReason ?? null,
           ],
         );
         await recordHubEvent(m, {
@@ -442,15 +478,25 @@ export class InterviewStore implements InterviewStorePort {
     status: Exclude<QuestionStatus, 'asked' | 'withdrawn'>,
     answer: string | null,
     userId: number,
+    how: AnswerHow = {},
   ): Promise<boolean> {
     return this.db.transaction(async (m) => {
       const list = returnedRows(
         await m.query(
           `UPDATE "product_hub_interview_questions"
-              SET "status" = $3, "answer" = $4, "answeredByUserId" = $5, "answeredAt" = now()
+              SET "status" = $3, "answer" = $4, "answeredByUserId" = $5, "answeredAt" = now(),
+                  "answerVia" = $6, "answerMs" = $7
             WHERE "id" = $2 AND "ideaId" = $1 AND "status" = 'asked'
             RETURNING "id"`,
-          [ideaId, questionId, status, answer, userId],
+          [
+            ideaId,
+            questionId,
+            status,
+            answer,
+            userId,
+            how.via ?? null,
+            how.ms ?? null,
+          ],
         ),
       );
       if (!list.length) return false;
@@ -463,6 +509,30 @@ export class InterviewStore implements InterviewStorePort {
       });
       return true;
     });
+  }
+
+  async recordReopen(row: {
+    ideaId: string;
+    ideaPieceId: string;
+    criterionKey: string;
+    userId: number;
+  }): Promise<void> {
+    await this.db.query(
+      `INSERT INTO "product_hub_check_reopens" ("ideaId", "ideaPieceId", "criterionKey", "userId")
+       VALUES ($1, $2, $3, $4)`,
+      [row.ideaId, row.ideaPieceId, row.criterionKey, row.userId],
+    );
+  }
+
+  async reopens(
+    ideaId: string,
+  ): Promise<{ ideaPieceId: string; criterionKey: string; createdAt: Date }[]> {
+    return this.db.query(
+      `SELECT DISTINCT ON ("ideaPieceId", "criterionKey") "ideaPieceId", "criterionKey", "createdAt"
+         FROM "product_hub_check_reopens" WHERE "ideaId" = $1
+        ORDER BY "ideaPieceId", "criterionKey", "createdAt" DESC`,
+      [ideaId],
+    );
   }
 
   /**

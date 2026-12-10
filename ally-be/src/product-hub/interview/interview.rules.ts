@@ -31,6 +31,11 @@ export interface ResearchFinding {
   sourceRef: string | null;
   /** answered: research settles the check; partly: some of it. */
   outcome: 'answered' | 'partly';
+  /**
+   * Chunk 10q: how sure the researcher is that this answers the check (0–1). Absent before 10q
+   * (read as `ANSWER_FIRST.LEGACY_CONFIDENCE`). Code caps an ungrounded "answered" at partly.
+   */
+  confidence?: number;
   /** Chunk 09: the idea piece it was researched for (absent on chunk 06 findings). */
   ideaPieceId?: string;
 }
@@ -602,6 +607,7 @@ export function cleanFindings(
         (t) => grounded(text, t) >= INTERVIEW_LIMITS.FINDING_GROUNDED,
       ),
     );
+    const conf = typeof o.confidence === 'number' ? o.confidence : NaN;
     kept.push({
       id: `${runId}:${startAt + kept.length}`,
       criterionKey,
@@ -609,6 +615,14 @@ export function cleanFindings(
       sourceLabel,
       sourceRef: ref ?? (modelRef || null),
       outcome: o.outcome === 'answered' && backed ? 'answered' : 'partly',
+      // Chunk 10q: the researcher's confidence, 0–1; an ungrounded finding never counts as sure.
+      ...(Number.isFinite(conf)
+        ? {
+            confidence:
+              Math.round(Math.max(0, Math.min(backed ? 1 : 0.7, conf)) * 100) /
+              100,
+          }
+        : {}),
     });
   }
   for (const f of raw.slice(INTERVIEW_LIMITS.FINDINGS_PER_CALL)) {

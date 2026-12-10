@@ -50,6 +50,19 @@ def independent_role(
     )
 
 
+def independent_model(role: RoleSpec, writer: Optional[RoleSpec]) -> Optional[RoleSpec]:
+    """The role limited to models the writer doesn't use (same provider allowed); None
+    when none is left. For callers that keep every model on one provider (the Product
+    Hub is Google only since chunk 10q) and want independence by model instead."""
+    used = {n for n in ((writer.model, writer.backup_model) if writer else ()) if n}
+    names = [n for n in (role.model, role.backup_model) if n and n not in used]
+    if not names:
+        return None
+    return role.model_copy(
+        update={"model": names[0], "backup_model": names[1] if len(names) > 1 else None}
+    )
+
+
 def critic_message(rubric: str, material: str) -> str:
     parts = []
     if rubric:

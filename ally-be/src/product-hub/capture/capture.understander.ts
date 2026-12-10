@@ -6,6 +6,7 @@ import {
   renderPrompt,
 } from 'src/prompt/contracts';
 import { PromptSharedService } from 'src/prompt/service/prompt-shared.service';
+import { HUB_GOOGLE_MODELS } from '../hub-models';
 import {
   CAPTURE_LIMITS,
   PRODUCT_HUB_UNDERSTAND_TASK_ID,
@@ -59,6 +60,8 @@ export class CaptureUnderstander implements CaptureUnderstanderPort {
       taskId: PRODUCT_HUB_UNDERSTAND_TASK_ID,
       task: LlmTask.PRODUCT_HUB_UNDERSTAND_CAPTURE,
       promptCode: PRODUCT_HUB_UNDERSTAND_CAPTURE.code,
+      // Chunk 10q: Google only.
+      model: HUB_GOOGLE_MODELS.DRAFTER,
       system,
       prompt: 'Say what you understood now.',
       maxTokens: CAPTURE_LIMITS.UNDERSTAND_MAX_TOKENS,

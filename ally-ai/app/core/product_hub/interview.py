@@ -51,7 +51,7 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 from langgraph.runtime import Runtime
 
-from app.core.agent_parts.critic import critique
+from app.core.agent_parts.critic import critique, independent_model
 from app.core.agent_parts.question_engine import (
     QuestionEngineContext,
     build_question_engine,
@@ -76,6 +76,9 @@ WEB_RESEARCHER = "web_researcher"
 CRITIC = "critic"
 #: How many ranked candidates `ask` tries before giving up.
 MAX_ASK_TRIES = 4
+#: Chunk 10q: cards one round may try to ask (up to 3 questions plus confirms; ally-be
+#: enforces the round's caps and refuses the rest with `batch_full`).
+MAX_ROUND_TRIES = 8
 MODEL_NODE_TIMEOUT_S = 300.0
 RESEARCH_TIMEOUT_S = 600.0
 SOURCE_CHARS = 4000
@@ -91,6 +94,8 @@ class InterviewState(TypedDict, total=False):
     found_by_precheck: int
     bench: List[Dict[str, Any]]
     asked: Optional[str]
+    #: Chunk 10q: every card of the round this run asked.
+    asked_all: List[str]
     findings: int
     answered_by_research: int
     status: str
@@ -202,9 +207,19 @@ def drafter_message(c: Dict[str, Any]) -> str:
         "",
         "<open_checks>",
     ]
+    plan_of = {s.get("key"): s for s in c.get("plan") or [] if isinstance(s, dict)}
     for x in _criteria(c, gaps):
         note = []
-        if x["key"] in researched:
+        step = plan_of.get(x["key"]) or {}
+        if step.get("decision") == "confirm":
+            note.append(
+                "plan: confirm (one tap). Propose this answer on a confirm card: "
+                f"\"{step.get('statement', '')}\" "
+                f"(from {step.get('source', 'research')})"
+            )
+        elif step.get("decision") == "ask":
+            note.append("plan: ask, with 2-5 options and one recommended")
+        if x["key"] in researched and step.get("decision") != "confirm":
             note.append(
                 "research answered this: only a confirm card"
                 " (confirms=true, the finding in researchNote)"
@@ -224,10 +239,17 @@ def drafter_message(c: Dict[str, Any]) -> str:
             + (f" [{'; '.join(note)}]" if note else "")
         )
     lines.append("</open_checks>")
+    lines += answer_first_lines(c)
     if c.get("research"):
         lines += ["", "<research_found>"]
         lines += [
-            f"- {r['criterionKey']} ({r['outcome']}, {r['sourceLabel']}): {r['text']}"
+            f"- {r['criterionKey']} ({r['outcome']}"
+            + (
+                f", confidence {float(r['confidence']):.2f}"
+                if isinstance(r.get("confidence"), (int, float))
+                else ""
+            )
+            + f", {r['sourceLabel']}): {r['text']}"
             for r in c["research"]
         ]
         lines.append("</research_found>")
@@ -242,6 +264,68 @@ def drafter_message(c: Dict[str, Any]) -> str:
         lines.append("</asked_before>")
     lines.append("\n" + draft_rule(open_keys(c)))
     return "\n".join(lines)
+
+
+def answer_first_lines(c: Dict[str, Any]) -> List[str]:
+    """Chunk 10q: what the drafter proposes answers from: answers to linked checks,
+    what this piece also settles, and the names-only catalog and the strategy's bets."""
+    lines: List[str] = []
+    linked = c.get("linkedAnswers") or []
+    if linked:
+        lines += ["", "<answered_once>"]
+        lines += [
+            f"- {x.get('criterionKey')}: asked once as \"{x.get('answeredAs')}\"; "
+            f"the answer: {x.get('answer')} (confirm it, never ask afresh)"
+            for x in linked
+        ]
+        lines.append("</answered_once>")
+    also = c.get("alsoSettles") or []
+    if also:
+        lines += ["", "<asked_once_for_later_pieces>"]
+        lines += [f"- {x.get('criterionKey')}: {x.get('also')}" for x in also]
+        lines.append("</asked_once_for_later_pieces>")
+    cat = c.get("catalog") or {}
+    if cat.get("roles") or cat.get("orgTypes") or cat.get("bets"):
+        lines += ["", "<option_sources>"]
+        if cat.get("roles"):
+            lines.append("Ally's roles: " + ", ".join(cat["roles"]))
+        if cat.get("orgTypes"):
+            lines.append("Org types Ally serves: " + ", ".join(cat["orgTypes"]))
+        for b in cat.get("bets") or []:
+            lines.append(
+                f"Bet ({'decided' if b.get('decided') else 'working'}): {b.get('text')}"
+            )
+        lines.append("</option_sources>")
+    batch = c.get("batch") or {}
+    if batch:
+        lines.append(
+            f"\nOne round asks at most {batch.get('questions', 3)} questions plus "
+            f"{batch.get('confirms', 3)} confirm cards: rank the best first."
+        )
+    return lines
+
+
+def plan_log(c: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """The settle plan as the run record keeps it: every decision and its confidence
+    (never a statement's words)."""
+    return [
+        {
+            "key": s.get("key"),
+            "decision": s.get("decision"),
+            "confidence": s.get("confidence"),
+            "reason": str(s.get("reason") or "")[:120],
+        }
+        for s in c.get("plan") or []
+        if isinstance(s, dict)
+    ]
+
+
+def research_keys(c: Dict[str, Any], deep: bool) -> List[str]:
+    """What research looks up this pass. A deep pass: every gap research hasn't
+    answered. Any other pass (chunk 10q): the gaps nothing has looked at yet."""
+    if deep:
+        return [k for k in c.get("gaps") or [] if k not in (c.get("researched") or [])]
+    return [k for k in c.get("unresearched") or [] if k in (c.get("gaps") or [])]
 
 
 def open_keys(c: Dict[str, Any]) -> List[str]:
@@ -454,10 +538,14 @@ async def _flag_conflicts(
 async def research_node(state: InterviewState, runtime: Runtime[InterviewContext]):
     ctx = runtime.context
     started = time.monotonic()
-    if ctx.request.pass_ != "deep" or ctx.role(RESEARCHER) is None:
+    deep = ctx.request.pass_ == "deep"
+    every_pass = bool(ctx.setting("research_every_pass", False))
+    if (not deep and not every_pass) or ctx.role(RESEARCHER) is None:
         return {"steps": [_step("research", "skipped", started)], "findings": 0}
     c = await _context(ctx)
-    keys = [k for k in c.get("gaps") or [] if k not in (c.get("researched") or [])]
+    # Chunk 10q, answer first: research runs before every round, on what is still
+    # unresearched (fewer steps on a fast pass).
+    keys = research_keys(c, deep)
     if not keys:
         return {"steps": [_step("research", "skipped", started)], "findings": 0}
     out = await research(
@@ -468,7 +556,11 @@ async def research_node(state: InterviewState, runtime: Runtime[InterviewContext
         tools=_tools(ctx),
         call_tool=lambda name, args: ctx.gateway.call(name, args),
         submit=_submit_spec(ctx),
-        max_steps=int(ctx.setting("researcher_max_steps", 8)),
+        max_steps=int(
+            ctx.setting("researcher_max_steps", 8)
+            if deep
+            else ctx.setting("fast_researcher_max_steps", 4)
+        ),
     )
     stored = await _record_findings(
         ctx, out.submission, f"{ctx.request.run_id}:research"
@@ -594,6 +686,12 @@ async def _grade_only(ctx: InterviewContext, name: str, n: int) -> Dict[str, Any
         if ctx.role(QUESTIONS)
         else None
     )
+    if ctx.setting("critic_independence", "provider") == "model":
+        # Chunk 10q, Google only: the critic is independent of the drafter by model.
+        writer = None
+        role = independent_model(role, ctx.role(QUESTIONS))
+        if role is None:
+            return {"steps": [_step(name, "no_verdict", started)], "gaps": gaps}
     with _usage_task(ctx.guard, LLMTask.PRODUCT_HUB_GRADE_PIECE.value):
         verdict = await critique(
             guard=ctx.guard,
@@ -726,6 +824,12 @@ async def questions_node(state: InterviewState, runtime: Runtime[InterviewContex
 
     known = [str(q.get("text") or "") for q in c.get("questions") or []]
     keys = open_keys(c)
+    # Chunk 10q: every settle decision (with its confidence) goes in the run record.
+    settle = (
+        [_step("settle", "done", time.monotonic(), log=plan_log(c))]
+        if c.get("plan")
+        else []
+    )
     result = await build_question_engine().ainvoke(
         {"prompt": drafter_message(c), "steps": [], "prechecks": []},
         context=QuestionEngineContext(
@@ -741,11 +845,15 @@ async def questions_node(state: InterviewState, runtime: Runtime[InterviewContex
                 },
                 existing_texts=known,
             ),
-            limit=MAX_ASK_TRIES,
+            limit=MAX_ROUND_TRIES,
             precheck_top=int(ctx.setting("precheck_top", 2)),
+            # Chunk 10q: the Hub prechecks every candidate with a lookup.
+            precheck_owner_only_below=float(
+                ctx.setting("precheck_owner_only_below", 0.6)
+            ),
         ),
     )
-    steps = list(result.get("steps") or [])
+    steps = settle + list(result.get("steps") or [])
     if result.get("status") in ("failed", "budget_spent"):
         return {
             "steps": steps,
@@ -766,7 +874,23 @@ async def ask_node(state: InterviewState, runtime: Runtime[InterviewContext]):
     if state.get("locked"):
         return {"steps": [_step("ask", "skipped", started)], "asked": None}
     refusals: List[Dict[str, Any]] = []
-    for i, draft in enumerate((state.get("bench") or [])[:MAX_ASK_TRIES]):
+    # Chunk 10q: one round, up to `batch_questions` questions plus `batch_confirms`
+    # confirm cards, one card per check. ally-be holds the caps (`batch_full`).
+    want_q = int(ctx.setting("batch_questions", 1))
+    want_c = int(ctx.setting("batch_confirms", 0))
+    asked: List[str] = []
+    got = {"question": 0, "confirm": 0}
+    served: set = set()
+    tries = 0
+    for i, draft in enumerate((state.get("bench") or [])[:MAX_ROUND_TRIES]):
+        if got["question"] >= want_q and got["confirm"] >= want_c:
+            break
+        keys = [str(k) for k in draft.get("criterionKeys") or []]
+        if keys and all(k in served for k in keys):
+            continue
+        kind = "confirm" if draft.get("confirms") else "question"
+        if want_c > 0 and got[kind] >= (want_c if kind == "confirm" else want_q):
+            continue
         body = {
             k: draft.get(k)
             for k in (
@@ -775,26 +899,45 @@ async def ask_node(state: InterviewState, runtime: Runtime[InterviewContext]):
                 "why",
                 "researchNote",
                 "confirms",
+                "sources",
                 "format",
+                "multi",
                 "options",
+                "noOptionsReason",
                 "formatConfig",
                 "researchCheck",
             )
             if draft.get(k) is not None
         }
+        tries += 1
         out = await ctx.gateway.call(
             "hub_ask_question", body, call_id=f"{ctx.request.run_id}:ask:{i}"
         )
         if isinstance(out, dict) and out.get("ok"):
-            return {
-                "steps": [_step("ask", "done", started, log=[{"tries": i + 1}])],
-                "refusals": refusals,
-                "asked": str(out.get("questionId")),
-            }
+            asked.append(str(out.get("questionId")))
+            got["confirm" if out.get("format") == "confirm" else "question"] += 1
+            served.update(keys)
+            if want_q <= 1 and want_c <= 0:
+                break
+            continue
         if r := _refusal("hub_ask_question", out):
             refusals.append(r)
             if r["reason"] in ("question_waiting", "piece_locked"):
                 break
+    if asked:
+        return {
+            "steps": [
+                _step(
+                    "ask",
+                    "done",
+                    started,
+                    log=[{"tries": tries, "asked": len(asked), **got}],
+                )
+            ],
+            "refusals": refusals,
+            "asked": asked[0],
+            "asked_all": asked,
+        }
     return {
         "steps": [_step("ask", "nothing", started, log=[{"refusals": refusals}])],
         "refusals": refusals,
@@ -873,6 +1016,9 @@ def build_interview_graph(
 def outcome_of(state: Dict[str, Any]) -> Dict[str, Any]:
     return {
         "asked": state.get("asked"),
+        "askedCount": len(
+            state.get("asked_all") or ([1] if state.get("asked") else [])
+        ),
         "locked": bool(state.get("locked")),
         "gapsLeft": len(state.get("gaps") or []),
         "findings": int(state.get("findings") or 0),
