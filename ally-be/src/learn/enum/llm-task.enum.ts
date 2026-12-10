@@ -483,6 +483,9 @@ export enum LlmTask {
 
   // WA-C: "Describe it" drafts a WhatsApp campaign from the owner's words (nothing is sent).
   WHATSAPP_CAMPAIGN_DRAFT = 'whatsapp_campaign_draft',
+  // Good Bots phase 5: a guided session's practice step (the character's lines, a hint, the
+  // feedback). Every row carries metadata.chatbotId.
+  PRACTICE_STEP = 'practice_step',
 
   // The Ally guide (src/guide): the learner-facing course companion. One label
   // per role; every row carries metadata.guideThreadId and guideTurnId, and

@@ -1783,6 +1783,37 @@ export class ChatbotEngineService {
         ? withUnsureCrisisInformation(turn, session.decision)
         : session.decision;
     }
+    // Good Bots phase 5: a practice step answers in code and its own model calls, never the run, so
+    // never from documents. The crisis verdict is awaited first and wins: a crisis ends the practice
+    // with the crisis reply (`afterCrisis`). Upset, or a check that couldn't judge an emotional
+    // message: the scene pauses, out of the role, and carries the crisis information. In a safer
+    // run mode no model writes a reply, so the practice waits and the run-mode reply goes out. On a
+    // care-team assistant the models read the message with identifiers masked (`asked`).
+    if (
+      session?.mode === 'practice' &&
+      runModeOf(turn.chatbot.settings) === 'normal'
+    ) {
+      const verdict = early ?? (await checked);
+      if (fixedReply(verdict)) {
+        return this.crisisDecision(turn, verdict.value!, ran, {
+          notOnList: false,
+        });
+      }
+      const upset =
+        verdict.status === 'fulfilled' &&
+        crisisLevelOf(verdict.value) === 'upset';
+      const unsure =
+        settings.crisisClassifierEnabled &&
+        looksEmotional(turn.text ?? '') &&
+        (verdict.status === 'rejected' ||
+          Boolean(verdict.value?.failed && !verdict.value.is_crisis));
+      const decision = await this.sessions!.practiceTurn(asked, session, {
+        pause: upset || unsure,
+      });
+      return upset || unsure
+        ? withUnsureCrisisInformation(turn, decision)
+        : decision;
+    }
     // OX1 §3: an exact answer, word for word and with no run. Only after every check above, and
     // the crisis verdict is awaited first and wins: an exact answer never replaces a crisis reply.
     const exact = await this.exactAnswerFor(turn);

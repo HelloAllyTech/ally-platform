@@ -22,6 +22,7 @@ import {
   sessionScriptProblems,
 } from '../../chatbot/sessions/session-script';
 import { alwaysReadProblem } from '../../chatbot/sessions/always-read';
+import { newPracticeBriefs } from '../../chatbot/sessions/session-practice';
 import {
   BadRequestException,
   ConflictException,
@@ -48,6 +49,7 @@ import {
 import { BotDraftActor } from 'src/bot-draft/enum/bot-draft.enum';
 import {
   JUDGED_OWNER_TEXT_FIELDS,
+  PRACTICE_BRIEFS_FIELD,
   SAFETY_APPLY_CHECK,
   SafetyApplyCheck,
   SafetyApplyChange,
@@ -692,6 +694,55 @@ export class ConfigRegistryService {
   }
 
   /**
+   * Good Bots phase 5: a practice step's character brief is owner text a model acts on, so a
+   * session saved with a new or changed one gets Apply's owner-text check first, from every path
+   * (the form, the copilot's card, a template upgrade). It is not behind a switch: a session goes
+   * live on save, so this is the only check a brief gets. Fails closed like Apply: refused is 422
+   * `safety_conflict`, not checked is 503 `check_unavailable`, and nothing is written. Briefs the
+   * session already had, and Undo and Restore, are not checked again.
+   */
+  private async assertPracticeBriefsSafe(
+    ctx: WorkingCopyContext,
+    field: ConfigFieldDef,
+    before: unknown,
+    after: unknown,
+    options: RegistryWriteOptions,
+  ): Promise<void> {
+    if (field.name !== 'session' || options.history) return;
+    const briefs = newPracticeBriefs(before, after);
+    if (!briefs.length) return;
+    const chatbot = ctx.chatbot as Chatbot;
+    const config = (ctx.draft.draftConfig ?? {}) as {
+      safetyPackId?: string | null;
+    };
+    const result = this.ownerTextCheck
+      ? await this.ownerTextCheck
+          .check({
+            chatbotId: chatbot.id,
+            draftId: ctx.draft.id,
+            builderUserId: chatbot.createdBy ?? null,
+            safetyPackId: chatbot.safetyPack ?? config.safetyPackId ?? null,
+            changes: [
+              { field: PRACTICE_BRIEFS_FIELD, live: null, working: briefs },
+            ],
+          })
+          .catch(() => null)
+      : null;
+    if (result?.ok) return;
+    const body = {
+      errorCode: result && !result.ok ? result.errorCode : 'check_unavailable',
+      message:
+        result && !result.ok
+          ? result.message
+          : "Couldn't check this right now. Try again in a minute.",
+      details: { field: field.name, part: 'practice_character' },
+    };
+    throw body.errorCode === 'safety_conflict'
+      ? new UnprocessableEntityException(body)
+      : new ServiceUnavailableException(body);
+  }
+
+  /**
    * Where a change made to one field now goes (Good Bots phase 1): a retired field's part, as a
    * value of the lever it moved into; any other field as it is. A confirm card asked before the
    * merge is answered through this, so a yes still changes what it showed.
@@ -859,6 +910,7 @@ export class ConfigRegistryService {
       [{ field, before, after: parsed }],
       options,
     );
+    await this.assertPracticeBriefsSafe(ctx, field, before, parsed, options);
 
     if (outside) {
       return this.hold(chatbotId, field, liveValue, parsed, options);
@@ -2500,7 +2552,10 @@ export class ConfigRegistryService {
             ...((chatbot.settings ?? {}) as Record<string, unknown>),
             [field.key]: value,
           } as never,
-          { byOwner: true },
+          // A session's new practice characters were checked above (`assertPracticeBriefsSafe`).
+          field.key === 'session'
+            ? { byOwner: true, practiceChecked: true }
+            : { byOwner: true },
         );
         return;
       }

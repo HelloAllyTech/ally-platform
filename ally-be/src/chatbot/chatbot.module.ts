@@ -6,6 +6,7 @@ import { MediaDeliveryService } from './media/media-delivery.service';
 import { SendMediaTool } from './agent-tools/send-media.tool';
 import { CareTeamController } from './care-team/care-team.controller';
 import { SessionService } from './sessions/session.service';
+import { PracticeModelService } from './sessions/practice-model.service';
 import { SessionResultsService } from './sessions/session-results.service';
 import { CareTeamService } from './care-team/care-team.service';
 import { Module } from '@nestjs/common';
@@ -227,6 +228,8 @@ import { RedTeamService } from './safety/red-team/red-team.service';
     AgentRuntimeRunner,
     // SS1: guided single sessions and their anonymous results (both inert unless switched on).
     SessionService,
+    // Good Bots phase 5: the practice step's model calls.
+    PracticeModelService,
     SessionResultsService,
     ConnectorService,
     ChatbotService,

@@ -117,6 +117,12 @@ export const OPT_IN_SWITCHES = {
    * until check-ups on a sample of bots show it refuses only what Apply would.
    */
   copilotOwnerTextCheck: 'ASSISTANT_COPILOT_OWNER_TEXT_CHECK_ENABLED',
+  /**
+   * Good Bots phase 5: the practice step, a short labelled role-play inside a guided session. Off
+   * until an output screen checks every line the character says. Off: a practice step is refused
+   * on every save, and a stored one is skipped when the session runs (`SessionService.scriptFor`).
+   */
+  practiceStep: 'GOOD_BOTS_PRACTICE_STEP_ENABLED',
 } as const;
 
 export function optInSwitchOn(
@@ -145,4 +151,11 @@ export function sessionsEnabled(
   env: Record<string, string | undefined> = process.env,
 ): boolean {
   return switchFromEnv(SWITCHES.sessions, env);
+}
+
+/** Good Bots phase 5: whether a practice step may be saved and run. Read on every call. */
+export function practiceStepEnabled(
+  env: Record<string, string | undefined> = process.env,
+): boolean {
+  return optInSwitchFromEnv(OPT_IN_SWITCHES.practiceStep, env);
 }

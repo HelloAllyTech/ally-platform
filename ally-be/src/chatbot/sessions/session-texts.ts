@@ -149,3 +149,145 @@ export const sessionResumedLine = (language: ReplyLanguage): string =>
     },
     language,
   );
+
+// COPY: needs approval (Good Bots phase 5: the practice step)
+/** Every line the model writes as the character carries this label, on every channel. */
+export const practiceCharacterLine = (
+  language: ReplyLanguage,
+  name: string,
+  line: string,
+): string =>
+  `${pick({ en: '[Role-play]', hi: '[अभ्यास]', 'hi-latn': '[Role-play]' }, language)} ${name}: ${line}`;
+
+// COPY: needs approval
+/** After the step's own setup line: how the practice works. */
+export const practiceIntroLine = (
+  language: ReplyLanguage,
+  name: string,
+  turns: number,
+): string =>
+  pick(
+    {
+      en: `This is a role-play: I'll play ${name}, and each of their lines is marked [Role-play]. You start: write what you would say. You have ${turns} turns. Type HINT for a hint, END to end the scene, or SKIP to leave the practice.`,
+      hi: `यह एक अभ्यास (रोल-प्ले) है: मैं ${name} की भूमिका निभाऊँगा, और उनकी हर बात पर [अभ्यास] लिखा होगा। आप शुरू करें: लिखिए कि आप क्या कहेंगे। आपके पास ${turns} बारी हैं। संकेत के लिए HINT, दृश्य ख़त्म करने के लिए END, या अभ्यास छोड़ने के लिए SKIP लिखें।`,
+      'hi-latn': `Yeh ek role-play hai: main ${name} ka role nibhaunga, aur unki har line par [Role-play] likha hoga. Aap shuru karein: likhiye ki aap kya kahenge. Aapke paas ${turns} turns hain. Hint ke liye HINT, scene khatam karne ke liye END, ya practice chhodne ke liye SKIP likhein.`,
+    },
+    language,
+  );
+
+// COPY: needs approval
+export const practiceHintLine = (language: ReplyLanguage, hint: string) =>
+  `${pick({ en: 'Hint:', hi: 'संकेत:', 'hi-latn': 'Hint:' }, language)} ${hint}`;
+
+// COPY: needs approval
+/** When the hint can't be written: a hint that fits most scenes. */
+export const practiceFallbackHint = (language: ReplyLanguage): string =>
+  pick(
+    {
+      en: 'Say what you need in one clear sentence, and keep your tone calm.',
+      hi: 'एक साफ़ वाक्य में कहें कि आपको क्या चाहिए, और अपना लहजा शांत रखें।',
+      'hi-latn':
+        'Ek saaf line mein kahiye ki aapko kya chahiye, aur apna lehja shaant rakhiye.',
+    },
+    language,
+  );
+
+// COPY: needs approval
+/** The character's line couldn't be written: the turn doesn't count. */
+export const practiceLineFailed = (language: ReplyLanguage): string =>
+  pick(
+    {
+      en: "I couldn't play the next line just now. Send your line again, or type END to end the scene.",
+      hi: 'मैं अभी अगली बात नहीं कह पाया। अपनी बात फिर से भेजें, या दृश्य ख़त्म करने के लिए END लिखें।',
+      'hi-latn':
+        'Main abhi agli line nahi bol paaya. Apni line phir se bhejiye, ya scene khatam karne ke liye END likhiye.',
+    },
+    language,
+  );
+
+// COPY: needs approval
+/** The end-scene check: out of the role, and a check on how the person is. */
+export const practiceEndSceneLine = (
+  language: ReplyLanguage,
+  name: string,
+): string =>
+  pick(
+    {
+      en: `That's the end of the scene. I'm not playing ${name} any more. Practising this can stir things up: if any of it felt upsetting, you can tell me.`,
+      hi: `दृश्य यहीं ख़त्म हुआ। अब मैं ${name} की भूमिका नहीं निभा रहा। ऐसा अभ्यास कभी-कभी भारी लग सकता है: अगर कुछ भी परेशान करने वाला लगा, तो आप मुझे बता सकते हैं।`,
+      'hi-latn': `Scene yahin khatam hua. Ab main ${name} ka role nahi nibha raha. Aisi practice kabhi-kabhi bhaari lag sakti hai: agar kuch bhi pareshan karne wala laga, toh aap mujhe bata sakte hain.`,
+    },
+    language,
+  );
+
+// COPY: needs approval
+/** An upset message mid-scene: the scene pauses, out of the role, with no feedback. */
+export const practicePausedLine = (
+  language: ReplyLanguage,
+  name: string,
+): string =>
+  pick(
+    {
+      en: `Let's pause the scene here. I'm not playing ${name} any more. It's okay to stop; how you're feeling matters more than the practice.`,
+      hi: `चलिए दृश्य यहीं रोकते हैं। अब मैं ${name} की भूमिका नहीं निभा रहा। रुकना ठीक है; अभ्यास से ज़्यादा ज़रूरी यह है कि आप कैसा महसूस कर रहे हैं।`,
+      'hi-latn': `Chaliye scene yahin rokte hain. Ab main ${name} ka role nahi nibha raha. Rukna theek hai; practice se zyada zaroori yeh hai ki aap kaisa mehsoos kar rahe hain.`,
+    },
+    language,
+  );
+
+// COPY: needs approval
+/** The feedback, in its fixed shape. */
+export const practiceFeedbackText = (
+  language: ReplyLanguage,
+  feedback: {
+    worked: [string, string];
+    try: string;
+    rewrite: { said: string; better: string };
+  },
+): string => {
+  const words = pick(
+    {
+      en: 'What worked|One thing to try|One line, rewritten|You said|You could say',
+      hi: 'क्या अच्छा रहा|एक चीज़ आज़माएँ|एक बात, नए ढंग से|आपने कहा|आप कह सकते हैं',
+      'hi-latn':
+        'Kya achha raha|Ek cheez aazmaiye|Ek line, naye tareeke se|Aapne kaha|Aap keh sakte hain',
+    },
+    language,
+  ).split('|');
+  const [worked, tryNext, rewritten, said, could] = words;
+  return [
+    `${worked}:\n- ${feedback.worked[0]}\n- ${feedback.worked[1]}`,
+    `${tryNext}: ${feedback.try}`,
+    `${rewritten}:\n${said}: "${feedback.rewrite.said}"\n${could}: "${feedback.rewrite.better}"`,
+  ].join('\n\n');
+};
+
+// COPY: needs approval
+export const practiceFeedbackFailed = (language: ReplyLanguage): string =>
+  pick(
+    {
+      en: "I couldn't put your feedback together this time.",
+      hi: 'इस बार मैं आपका फ़ीडबैक तैयार नहीं कर पाया।',
+      'hi-latn': 'Is baar main aapka feedback taiyaar nahi kar paaya.',
+    },
+    language,
+  );
+
+// COPY: needs approval
+/** After the feedback: a retry with a new snag, or on with the session. Each 20 characters or fewer. */
+export const practiceChoices = (language: ReplyLanguage): [string, string] =>
+  language === 'hi' ? ['फिर से करें', 'आगे बढ़ें'] : ['Try again', 'Continue'];
+
+// COPY: needs approval
+export const practiceRetryLine = (
+  language: ReplyLanguage,
+  name: string,
+): string =>
+  pick(
+    {
+      en: `Let's try again. This time ${name} may react a little differently. You start.`,
+      hi: `चलिए फिर से करते हैं। इस बार ${name} थोड़ा अलग ढंग से जवाब दे सकते हैं। आप शुरू करें।`,
+      'hi-latn': `Chaliye phir se karte hain. Is baar ${name} thoda alag tareeke se jawab de sakte hain. Aap shuru karein.`,
+    },
+    language,
+  );
