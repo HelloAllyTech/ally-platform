@@ -1,4 +1,8 @@
+import { HttpException } from '@nestjs/common';
+import { configField } from '../../assistant-copilot/config/config-fields';
+import { mergeFor } from '../../assistant-copilot/config/lever-merges';
 import { leverEntry } from '../../assistant-copilot/levers/lever-catalogue';
+import { parseValue } from '../../assistant-copilot/service/config-registry.service';
 import {
   LEVER_KEYS,
   isLever,
@@ -328,6 +332,27 @@ export function templateLeverIssues(
       );
     }
   }
+  // Last, each live preset through the registry's own write, unless a rule above already refused
+  // it: the catalogue's shape and the write can disagree (follow-ups was a list to the one and a
+  // record to the other).
+  const failed = new Set(
+    issues.filter((i) => i.severity === 'error').map((i) => i.path),
+  );
+  const { writes } = templateLeverPlan(
+    { levers: levers as TemplateLevers },
+    'Organisation',
+  );
+  for (const write of writes) {
+    const path = `levers.${write.key}`;
+    if (failed.has(path)) continue;
+    const problem = liveWriteProblem(write);
+    if (problem) {
+      err(
+        path,
+        `${write.label} would be refused when a good bot is made: ${problem}`,
+      );
+    }
+  }
   return issues;
 }
 
@@ -383,6 +408,35 @@ export function templateLeverPlan(
     });
   }
   return { writes, later };
+}
+
+/**
+ * Why the registry would refuse a live preset's write, or null: its value split into its fields by
+ * the lever's merge, and each field's value parsed as a write of that field parses it. Checked on a
+ * bot with nothing set; a check against the bot's own values (the owner and confirm rules) is the
+ * install's.
+ */
+export function liveWriteProblem(
+  write: Pick<TemplateLeverWrite, 'field' | 'value'>,
+): string | null {
+  if (!configField(write.field)) return null;
+  try {
+    const merge = mergeFor(write.field);
+    const parts: [string, unknown][] = merge
+      ? Object.entries(merge.split(write.value, {}, { live: false }))
+      : [[write.field, write.value]];
+    for (const [name, part] of parts) {
+      const field = configField(name);
+      if (field) parseValue(field, part);
+    }
+    return null;
+  } catch (e) {
+    const said =
+      e instanceof HttpException
+        ? (e.getResponse() as { message?: unknown }).message
+        : (e as Error).message;
+    return Array.isArray(said) ? said.join(' ') : String(said ?? 'refused');
+  }
 }
 
 /** What an install did with a template's presets (`InstallResult.levers`). */

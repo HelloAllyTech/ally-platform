@@ -5315,6 +5315,25 @@ const PRACTICE_STEP_TASKS: AiTaskEntry[] = [
   },
 ];
 
+/* Good Bots phase 5 — the output screen (ally-be src/chatbot/safety/output-screen.service.ts). */
+const OUTPUT_SCREEN_TASKS: AiTaskEntry[] = [
+  {
+    id: 'output-screen',
+    task: LlmTask.OUTPUT_SCREEN,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.FAST,
+    trigger:
+      "A Mental health good bot is about to send a reply a model wrote, or a practice step is about to send a character's line, a hint or feedback",
+    detail:
+      "One call per AI-written reply, once the reply is final and before anyone sees it (a streamed reply's text is held until it clears): the bot's text, with the person's last message as context, checked against the harm list in its prompt (signed off at Ally on 2026-12-10). JSON mode, temperature 0, no retry. Covers the agent's answer (and a session's translated next step in the same call), exact answers a model matched, and every practice line, hint and feedback; never fixed texts (crisis replies, helplines, the owner's session lines, menus, buttons). Flagged, failed or past its 4 s timeout: a fixed fallback goes instead (fail closed). Only with GOOD_BOTS_OUTPUT_SCREEN_ENABLED on, which the practice step also needs; off, no call. Recorded in llm_usage with the chatbot id; not on the bot's credits ledger. ChatbotEngineService.screened and SessionService.practiceTurn.",
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-4o-mini',
+    configuredBy: 'LLM_FAST_MODEL',
+    promptOverride: 'output_screen_screen',
+  },
+];
+
 export const AI_TASK_REGISTRY: AiTaskEntry[] = [
   ...AI_LEARN_TASKS,
   ...ALLY_AI_TASKS,
@@ -5325,6 +5344,7 @@ export const AI_TASK_REGISTRY: AiTaskEntry[] = [
   ...ASSISTANT_COPILOT_TASKS,
   ...WHATSAPP_CAMPAIGN_TASKS,
   ...PRACTICE_STEP_TASKS,
+  ...OUTPUT_SCREEN_TASKS,
   ...GUIDE_TASKS,
   ...CONTEXT_LIBRARY_TASKS,
 ];

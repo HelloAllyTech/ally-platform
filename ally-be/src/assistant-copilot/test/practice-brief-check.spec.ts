@@ -174,7 +174,8 @@ const person = {
  * with it is saved, on every path and without a switch, failing closed.
  */
 describe('the owner-text check reads each practice character brief (Good Bots phase 5)', () => {
-  // The practice step ships dark: these save one with its switch on, except the off spec.
+  // The practice step ships dark: these save one with its switch and the output screen's on (it
+  // needs both), except the off spec.
   let savedEnv: NodeJS.ProcessEnv;
   beforeEach(() => {
     savedEnv = process.env;
@@ -182,6 +183,7 @@ describe('the owner-text check reads each practice character brief (Good Bots ph
       ...savedEnv,
       ASSISTANT_SESSIONS_ENABLED: 'true',
       [OPT_IN_SWITCHES.practiceStep]: 'true',
+      [OPT_IN_SWITCHES.outputScreen]: 'true',
     };
   });
   afterEach(() => {

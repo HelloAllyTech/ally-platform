@@ -141,8 +141,9 @@ const text = (value: unknown): string =>
   typeof value === 'string' ? value.replace(/\r\n/g, '\n').trim() : '';
 
 /**
- * How a script is checked. `practice`: whether it may have a practice step; by default the
- * `GOOD_BOTS_PRACTICE_STEP_ENABLED` switch, read on every check, so no save stores one while off.
+ * How a script is checked. `practice`: whether it may have a practice step; by default
+ * `practiceStepEnabled()` (its own switch and the output screen's, both read on every check), so no
+ * save stores one while either is off.
  */
 export interface SessionScriptCheck {
   practice?: boolean;

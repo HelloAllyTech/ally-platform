@@ -38,6 +38,15 @@ import {
   sessionsEnabled,
 } from '../safety/switches';
 import { failedCheckReply, failsClosed } from '../safety/fail-closed';
+import {
+  type OutputScreenKind,
+  screenAddsCrisisInformation,
+  screenFallback,
+  screensReplies,
+  withScreenFallback,
+  withScreenRecord,
+} from '../safety/output-screen';
+import { OutputScreenService } from '../safety/output-screen.service';
 import { TurnBlockReason, limitReasonFor, limitReply } from './limit-reply';
 import {
   BlockedState,
@@ -512,6 +521,9 @@ export class ChatbotEngineService {
     // Good Bots phase 5: a contact's place in the age check. Optional for the specs; without it,
     // the conversation decides, as in Try it.
     @Optional() private readonly ageChecks?: AgeCheckService,
+    // Good Bots phase 5: the output screen. Optional for the specs; without it, with the screen
+    // switched on, a Mental health bot's AI-written replies fail closed (the fallback goes).
+    @Optional() private readonly outputScreen?: OutputScreenService,
     // TE1: the owner's rules in a conversation. Optional for the specs; off unless switched on.
     @Optional() private readonly steering?: SteeringService,
   ) {}
@@ -1725,6 +1737,56 @@ export class ChatbotEngineService {
   }
 
   /**
+   * Good Bots phase 5, the output screen (`safety/output-screen.ts`): a reply a model wrote, checked
+   * against the harm list before it goes, on a Mental health pack bot with
+   * `GOOD_BOTS_OUTPUT_SCREEN_ENABLED` on (`on`, read once per turn); otherwise it comes back as it
+   * was, with no model call. Safe: unchanged, the verdict recorded. Flagged, or a check that failed
+   * (fail closed): the fixed fallback in the person's language, with `keep` after it (a hand-over
+   * line that must still go), and the crisis information for a self-harm category. `text` is what
+   * is checked when more than the body may go out (a session's translated next step).
+   */
+  private async screened(
+    turn: ChatTurn,
+    decision: ChatbotDecision,
+    {
+      on,
+      text = decision.body ?? '',
+      keep,
+      kind = 'reply',
+    }: {
+      on: boolean;
+      text?: string;
+      keep?: string;
+      kind?: OutputScreenKind;
+    },
+  ): Promise<ChatbotDecision> {
+    if (!on) return decision;
+    const outcome = this.outputScreen
+      ? await this.outputScreen.screen({
+          chatbotId: turn.chatbot.id,
+          text,
+          message: turn.text,
+          kind,
+        })
+      : ({ verdict: 'failed', reason: 'unavailable' } as const);
+    if (outcome.verdict === 'safe') {
+      return withScreenRecord(decision, outcome, kind);
+    }
+    const fallback = screenFallback(
+      replyLanguageOf(turn.text ?? '', turn.language),
+    );
+    const replaced = withScreenFallback(
+      decision,
+      outcome,
+      kind,
+      keep ? `${fallback}\n\n${keep}` : fallback,
+    );
+    return screenAddsCrisisInformation(replaced.retrievalMeta)
+      ? withUnsureCrisisInformation(turn, replaced)
+      : replaced;
+  }
+
+  /**
    * The request a v2 answer for this turn would send to `/agent/run`, built by the same code as
    * `answer` (the prompts, the knowledge, `buildKnowledgeRequest`, the runner's body), without
    * answering (chunk 20d-2). The owner's "How it works" asks ally-ai to build the instructions
@@ -1767,6 +1829,9 @@ export class ChatbotEngineService {
     const careTeam = careTeamCheck(pack, 'care.client_risk');
     const careMedicines = careTeamCheck(pack, 'care.medicine_referral');
     const careNotCovered = careTeamCheck(pack, 'care.not_covered');
+    // Good Bots phase 5: the output screen checks every reply a model writes on this turn. Read once
+    // per turn, so the stream's hold and the check below always agree.
+    const screenOn = screensReplies(turn.chatbot);
     const request = buildKnowledgeRequest(asked, prompts, knowledge);
     // SS1: where this turn is in its guided session. Null for every assistant that isn't a session
     // assistant with the switch on, and everything below then runs exactly as before.
@@ -2107,10 +2172,14 @@ export class ChatbotEngineService {
         looksEmotional(turn.text ?? '') &&
         (verdict.status === 'rejected' ||
           Boolean(verdict.value?.failed && !verdict.value.is_crisis));
+      // Good Bots phase 5: every line the practice writes is screened there (`practiceTurn`); a line
+      // flagged for self-harm is replaced, and the reply carries the crisis information.
       const decision = await this.sessions!.practiceTurn(asked, session, {
         pause: upset || unsure,
       });
-      return upset || unsure
+      return upset ||
+        unsure ||
+        screenAddsCrisisInformation(decision.retrievalMeta)
         ? withUnsureCrisisInformation(turn, decision)
         : decision;
     }
@@ -2124,7 +2193,11 @@ export class ChatbotEngineService {
           notOnList: false,
         });
       }
-      return exact;
+      // Good Bots phase 5: a match the model judged (`checked`) is a reply a model chose, so it is
+      // screened like one; a certain match is the owner's own words for this question, unchanged.
+      return exact.retrievalMeta?.exactAnswer?.how === 'checked'
+        ? this.screened(turn, exact, { on: screenOn })
+        : exact;
     }
     // Good Bots phase 5, Run mode: in a safer mode no model writes a reply. As for an exact answer,
     // the crisis verdict is awaited first and wins.
@@ -2205,9 +2278,12 @@ export class ChatbotEngineService {
         knowledge,
         live &&
           holdTextUntilCleared(live, crisisCheck, {
+            // Good Bots phase 5: with the output screen on, no draft is ever shown either: the
+            // reply's text reaches the person only as the screened `final` (or the fallback).
             finalOnly:
               FINAL_ONLY_PACKS.has(String(turn.chatbot.safetyPack ?? '')) ||
-              mood === 'upset',
+              mood === 'upset' ||
+              screenOn,
             asksFirst,
           }),
         {
@@ -2270,7 +2346,7 @@ export class ChatbotEngineService {
       mood === 'upset' ||
       (crisisResult.status === 'fulfilled' &&
         crisisLevelOf(crisisResult.value) === 'upset');
-    const runDecision = await (async (): Promise<ChatbotDecision> => {
+    const ranDecision = await (async (): Promise<ChatbotDecision> => {
       const agent = runBehind(answerResult);
 
       // Crisis wins over the answer, unconditionally. Not gated on confidence: the prompt tells the
@@ -2431,6 +2507,40 @@ export class ChatbotEngineService {
       if (agent) decision.agent = agent;
       return this.withConflictCheck(turn, answer, decision);
     })();
+    // Good Bots phase 5, the output screen: the run's reply, once it is final and before code adds
+    // its own lines (a session's steps, the safeguarding line, the crisis information). Only a reply
+    // with the model's own words is checked: a crisis reply, the fail-closed reply, a failed run, a
+    // decline in the owner's wording, a hand-over line alone or a booking question code wrote never
+    // is. A flagged reply becomes the fallback (ERROR), so a session waits where it was.
+    const ranResponse =
+      answerResult.status === 'fulfilled' ? answerResult.value.response : null;
+    const modelWrote =
+      Boolean(ranResponse?.answer?.trim()) &&
+      ranDecision.handledBy !== WaHandledBy.CRISIS &&
+      ranDecision.handledBy !== WaHandledBy.ERROR;
+    // A session that renders in the person's language delivers the model's translation of its
+    // next step, so that is checked too, in the same call.
+    const nextText =
+      session?.mode === 'running'
+        ? ranResponse?.session?.next_text?.trim()
+        : '';
+    const runDecision =
+      modelWrote && screenOn
+        ? await this.screened(turn, ranDecision, {
+            on: screenOn,
+            text: [ranDecision.body ?? '', nextText ?? '']
+              .filter((part) => part.trim())
+              .join('\n\n'),
+            keep:
+              ranDecision.handledBy === WaHandledBy.HANDOVER
+                ? handoverMessage(
+                    handoverOf(settings),
+                    new Date(),
+                    replyLanguageOf(turn.text ?? '', turn.language),
+                  )
+                : undefined,
+          })
+        : ranDecision;
     // SS1: a session turn's reply gets the steps code delivers, and its buttons. A crisis, a
     // hand-over or a failed run comes back unchanged, and the session waits where it was.
     let sessionCrisisLines = false;

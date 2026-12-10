@@ -214,8 +214,9 @@ export function parseFeedback(
 // ── the owner-text check ───────────────────────────────────────────────
 
 /**
- * The script as it runs while `GOOD_BOTS_PRACTICE_STEP_ENABLED` is off: without its practice
- * steps, so the character never runs. A person who hasn't reached one goes straight past it (its
+ * The script as it runs while the practice step is off (`practiceStepEnabled`: its own switch,
+ * `GOOD_BOTS_PRACTICE_STEP_ENABLED`, or the output screen's is off): without its practice steps,
+ * so the character never runs. A person who hasn't reached one goes straight past it (its
  * setup text isn't sent either); a person part-way through one has their step gone, and the
  * session ends kindly with its safety step, as when a script is edited under them.
  */

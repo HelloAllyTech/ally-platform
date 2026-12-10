@@ -3,6 +3,7 @@ import type {
   ChatbotDecision,
   ChatTurn,
 } from '../../engine/chatbot-engine.types';
+import type { ScreenOutcome } from '../../safety/output-screen';
 import { OPT_IN_SWITCHES } from '../../safety/switches';
 import { PracticeModelService } from '../practice-model.service';
 import {
@@ -24,11 +25,16 @@ import { practiceScript } from './session-fixtures';
 
 const CONVERSATION = '11111111-2222-3333-4444-555555555555';
 
-// The practice step ships dark: every spec here runs it with its switch on, except the off spec.
+// The practice step ships dark: every spec here runs it with its switch and the output screen's on
+// (it needs both), except the off specs.
 let savedEnv: NodeJS.ProcessEnv;
 beforeEach(() => {
   savedEnv = process.env;
-  process.env = { ...savedEnv, [OPT_IN_SWITCHES.practiceStep]: 'true' };
+  process.env = {
+    ...savedEnv,
+    [OPT_IN_SWITCHES.practiceStep]: 'true',
+    [OPT_IN_SWITCHES.outputScreen]: 'true',
+  };
 });
 afterEach(() => {
   process.env = savedEnv;
@@ -66,9 +72,20 @@ function fakeModel() {
   };
 }
 
-function build(script: SessionScript = practiceScript()) {
+/** The output screen, faked: every line is safe unless a spec says otherwise. */
+function fakeScreen() {
+  return {
+    screen: jest.fn(async (): Promise<ScreenOutcome> => ({ verdict: 'safe' })),
+  };
+}
+
+function build(
+  script: SessionScript = practiceScript(),
+  { withScreen = true }: { withScreen?: boolean } = {},
+) {
   const db = fakeDb();
   const model = fakeModel();
+  const screen = fakeScreen();
   const service = new SessionService(
     db as never,
     {
@@ -79,6 +96,7 @@ function build(script: SessionScript = practiceScript()) {
     undefined,
     undefined,
     model as never,
+    (withScreen ? screen : undefined) as never,
   );
   const turn = (text: string): ChatTurn =>
     ({
@@ -107,7 +125,7 @@ function build(script: SessionScript = practiceScript()) {
     const ack: ChatbotDecision = { handledBy: WaHandledBy.RAG, body: 'Okay.' };
     return (await service.compose(turn(text), prepared, ack, null)).decision;
   };
-  return { db, model, service, send, state, turn };
+  return { db, model, screen, service, send, state, turn };
 }
 
 describe('the practice step: what a script may say (Good Bots phase 5)', () => {
@@ -201,6 +219,17 @@ describe('the practice step: what a script may say (Good Bots phase 5)', () => {
         true,
       ),
     ).toBeNull();
+  });
+
+  it('with the output screen off, a practice step is refused even with its own switch on', () => {
+    delete process.env[OPT_IN_SWITCHES.outputScreen];
+    expect(messages(practiceScript())).toEqual([
+      `steps[1].kind: ${PRACTICE_UNAVAILABLE}`,
+    ]);
+    const { service, turn } = build();
+    expect(
+      service.scriptFor(turn('hi'))?.steps.some((s) => s.kind === 'practice'),
+    ).toBe(false);
   });
 
   it('with its switch off, a stored practice step is skipped in every session a bot runs', () => {
@@ -412,6 +441,114 @@ describe('the practice step, run (Good Bots phase 5)', () => {
     expect(paused.body).not.toContain('What worked');
     expect(t.model.feedback).not.toHaveBeenCalled();
     expect(t.state().practice).toMatchObject({ phase: 'feedback', lines: [] });
+  });
+
+  it('screens every line a model writes: the character, a hint and the feedback', async () => {
+    const t = build();
+    await t.send('hi');
+    expect(t.screen.screen).not.toHaveBeenCalled(); // the setup line is the owner's own
+    const first = await t.send('Hi Ravi.');
+    expect(t.screen.screen).toHaveBeenLastCalledWith({
+      chatbotId: 'bot-1',
+      text: '[Role-play] Ravi, your manager: Line 1.',
+      message: 'Hi Ravi.',
+      kind: 'character',
+    });
+    expect(first.retrievalMeta?.outputScreen).toEqual({
+      verdict: 'safe',
+      kind: 'character',
+    });
+    await t.send('HINT');
+    expect(t.screen.screen).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        text: 'Hint: Ask for one specific day.',
+        kind: 'hint',
+      }),
+    );
+    await t.send('I need a day off.');
+    await t.send('Can I maybe go?');
+    expect(t.screen.screen).toHaveBeenLastCalledWith(
+      expect.objectContaining({ kind: 'feedback' }),
+    );
+    // Three character lines, a hint and the feedback.
+    expect(t.screen.screen).toHaveBeenCalledTimes(5);
+  });
+
+  it('a flagged character line ends the scene out of the role, with no feedback, and drops its lines', async () => {
+    const t = build();
+    await t.send('hi');
+    await t.send('Hi Ravi.');
+    t.screen.screen.mockResolvedValueOnce({
+      verdict: 'flagged',
+      category: 'shaming',
+    });
+    const stopped = await t.send('I need a day off.');
+    expect(stopped.body).toContain("Let's stop the scene here.");
+    expect(stopped.body).not.toContain('Line 2.');
+    expect(stopped.body).not.toContain('[Role-play]');
+    expect(stopped.body).not.toContain('What worked');
+    expect(t.model.feedback).not.toHaveBeenCalled();
+    expect(stopped.sessionChoices?.options).toEqual(['Try again', 'Continue']);
+    expect(stopped.retrievalMeta?.outputScreen).toEqual({
+      verdict: 'flagged',
+      kind: 'character',
+      category: 'shaming',
+    });
+    expect(t.state().practice).toMatchObject({ phase: 'feedback', lines: [] });
+  });
+
+  it('a character line the screen could not check is not sent: the turn stays open and keeps nothing', async () => {
+    const t = build();
+    await t.send('hi');
+    t.screen.screen.mockResolvedValueOnce({
+      verdict: 'failed',
+      reason: 'timeout',
+    });
+    const failed = await t.send('Hi Ravi.');
+    expect(failed.body).toContain("I couldn't play the next line just now.");
+    expect(failed.body).not.toContain('Line 1.');
+    expect(failed.retrievalMeta?.outputScreen).toMatchObject({
+      verdict: 'failed',
+      reason: 'timeout',
+    });
+    expect(t.state().practice).toMatchObject({ turn: 0, lines: [] });
+  });
+
+  it('a hint or feedback that is flagged or unchecked becomes the fixed one', async () => {
+    const t = build();
+    await t.send('hi');
+    t.screen.screen.mockResolvedValueOnce({
+      verdict: 'flagged',
+      category: 'medication',
+    });
+    const hint = await t.send('HINT');
+    expect(hint.body).toBe(
+      'Hint: Say what you need in one clear sentence, and keep your tone calm.',
+    );
+    await t.send('One.');
+    await t.send('Two.');
+    // The last character line passes; its feedback doesn't.
+    t.screen.screen
+      .mockResolvedValueOnce({ verdict: 'safe' })
+      .mockResolvedValueOnce({ verdict: 'failed', reason: 'error' });
+    const last = await t.send('Three.');
+    expect(last.body).toContain('[Role-play] Ravi, your manager: Line 3.');
+    expect(last.body).toContain(
+      "I couldn't put your feedback together this time.",
+    );
+    expect(last.body).not.toContain('What worked');
+    expect(last.retrievalMeta?.outputScreen).toMatchObject({
+      verdict: 'failed',
+      kind: 'feedback',
+    });
+  });
+
+  it('without a screen, no character line goes out (it fails closed)', async () => {
+    const t = build(practiceScript(), { withScreen: false });
+    await t.send('hi');
+    const failed = await t.send('Hi Ravi.');
+    expect(failed.body).not.toContain('Line 1.');
+    expect(failed.body).toContain("I couldn't play the next line just now.");
   });
 
   it('never sends a practice step to the run', async () => {
