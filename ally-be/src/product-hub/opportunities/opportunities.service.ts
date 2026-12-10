@@ -213,6 +213,11 @@ export class OpportunitiesService {
       : [];
 
     const answers = await this.store.answers(facts.ideaId);
+    // Hub-fixes 12-10: the PRD's Summary once one is written (it is rewritten when an answer is
+    // corrected); until then the case paragraph assembled from the case piece's quotes.
+    const prdSummary = await this.store
+      .prdSummary(facts.ideaId)
+      .catch(() => null);
     const personAnswers = evidence.filter(
       (e) => e.kind === 'answer' && e.recordedBy === 'person' && !e.withdrawnAt,
     );
@@ -370,18 +375,20 @@ export class OpportunitiesService {
       can: { edit: mayAct },
       becameAt: facts.becameAt,
       lockedAt: facts.lockedAt,
-      case: caseParagraph(
-        caseCriteria,
-        caseEvidence.map((e) => ({
-          criterionKey: e.criterionKey,
-          kind: e.kind,
-          grade: e.grade,
-          quote: e.quote,
-          counts: e.counts,
-          withdrawn: !!e.withdrawnAt,
-          createdAt: e.createdAt,
-        })),
-      ),
+      case:
+        prdSummary ??
+        caseParagraph(
+          caseCriteria,
+          caseEvidence.map((e) => ({
+            criterionKey: e.criterionKey,
+            kind: e.kind,
+            grade: e.grade,
+            quote: e.quote,
+            counts: e.counts,
+            withdrawn: !!e.withdrawnAt,
+            createdAt: e.createdAt,
+          })),
+        ),
       evidence: evidenceNumbers({
         sourceRefs: caseEvidence
           .filter(

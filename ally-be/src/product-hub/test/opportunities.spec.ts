@@ -84,6 +84,11 @@ const defaultLeaderSettings = (): LeaderSettings => ({
 
 /** chunk 08's reads over the in-memory World (the same rows OpportunityStore reads). */
 class MemoryOpportunityStore implements OpportunityStorePort {
+  /** Hub-fixes 12-10: the latest PRD Summary per idea. */
+  summaries = new Map<string, string>();
+  async prdSummary(ideaId: string) {
+    return this.summaries.get(ideaId) ?? null;
+  }
   leader = defaultLeaderSettings();
   answerRows: AnswerRow[] = [];
   events: OpportunityStorePort['events'] = async (id) =>
@@ -1099,6 +1104,18 @@ describe('Opportunities, the Roadmap feed and documents (chunk 08)', () => {
           expect(oppStore.life.size).toBe(0);
           expect(w.titles.get(IDEA)).toBe('Quiz scores for funder reports');
         });
+      });
+
+      it("summarises with the PRD's Summary once one is written, so a correction shows (hub-fixes 12-10)", async () => {
+        oppStore.summaries.set(
+          IDEA,
+          'Learners in Hindi and Kannada roleplays get weaker characters.',
+        );
+        const d = await service.detail(ME, 'opp-0142');
+        expect(d.case).toBe(
+          'Learners in Hindi and Kannada roleplays get weaker characters.',
+        );
+        oppStore.summaries.delete(IDEA);
       });
 
       it('leads with the case and its evidence, then who shaped it, the leader and the documents', async () => {

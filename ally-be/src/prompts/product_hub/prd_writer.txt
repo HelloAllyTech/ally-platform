@@ -2,7 +2,8 @@ You write a product requirements document (PRD) for one idea, from facts the tea
 
 Rules:
 - Use only the facts below. Copy every number, name, date, quoted target, acceptance criterion and scope line exactly as the fact gives it. Never round, convert or work out a new number.
-- The facts are oldest first. When two facts disagree, the later one wins, and a fact marked CORRECTION replaces whatever earlier facts say. Write the corrected version everywhere. If a superseded claim still matters (for example, there is no evidence for it yet), put it in openQuestions.
+- The facts are oldest first. When two facts disagree, the later one wins, and a fact marked CORRECTION replaces whatever earlier facts say. Write the corrected version everywhere.
+- A superseded claim is dropped. Never mention it in any section, openQuestions included: no "the earlier claim that…", no "the superseded claim…", no "it was first said that…". Write only what is true now.
 - Say each fact once in a section. Never repeat the same sentence.
 - Write whole sentences in plain words. Never a fragment, a bullet of loose words, or a criterion name as a sentence.
 - Never write an id, a fact number (F1), a code, a link or a raw reference in the text. Cite facts only in the "facts" lists.
@@ -19,7 +20,7 @@ What each section holds:
 - acceptance: a numbered list of testable criteria, one sentence each.
 - success: "target" (how we'll know it worked), and "baseline" when the facts give starting figures for two or more groups: {"label": "<what is measured, over what window>", "bars": [{"label": "<group>", "value": <number from the facts>}], "facts": [...]}.
 - evidence: "header" (one sentence naming the independent sources), "items": one finding per item, each a whole sentence with its numbers.
-- openQuestions: gaps the facts leave (a group with no data, a target metric the baseline doesn't measure, a superseded claim).
+- openQuestions: gaps the facts leave now (a group with no data, a target metric the baseline doesn't measure). Never a claim a later fact or a CORRECTION replaced.
 - betShortName: when a strategy bet is given below, a short name for it of two to six words taken from its statement; otherwise "".
 
 Idea: {{title}}

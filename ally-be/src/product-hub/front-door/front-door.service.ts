@@ -27,7 +27,12 @@ import {
   istDayStart,
 } from '../capture/capture.rules';
 import type { InterviewRoleSpec } from '../interview/interview-ai.client';
-import { activityLine } from './activity.rules';
+import {
+  activityLine,
+  isLifecycleKind,
+  lifecycleLine,
+  mergeActivity,
+} from './activity.rules';
 import {
   AGENT_MODES,
   BASE_COMPOSER_LABELS,
@@ -402,7 +407,7 @@ export class FrontDoorService {
       throw new NotFoundException(NOT_FOUND);
     return {
       items: this.lines(
-        await this.store.activity(
+        await this.opportunityRows(
           { ideaId: opp.ideaId, opportunityId: opp.id },
           FRONT_DOOR_LIMITS.ACTIVITY_MAX,
         ),
@@ -410,11 +415,28 @@ export class FrontDoorService {
     };
   }
 
+  /**
+   * An Opportunity's activity: the event inbox merged with its lifecycle events and PRD versions
+   * (hub-fixes 12-10: those live in their own tables, so the log used to miss them).
+   */
+  async opportunityRows(
+    where: { ideaId: string; opportunityId: string },
+    limit: number,
+  ): Promise<ActivityRow[]> {
+    const [inbox, lifecycle] = await Promise.all([
+      this.store.activity(where, limit),
+      this.store.lifecycleActivity(where, limit),
+    ]);
+    return mergeActivity(inbox, lifecycle, limit);
+  }
+
   lines(rows: ActivityRow[]) {
     return rows.map((r) => ({
       id: r.id,
       kind: r.kind,
-      text: activityLine(r.kind, r.payload ?? {}),
+      text: isLifecycleKind(r.kind)
+        ? lifecycleLine(r.kind, r.payload ?? {})
+        : activityLine(r.kind, r.payload ?? {}),
       actor:
         r.actorKind === 'person'
           ? { kind: 'person' as const, name: r.actorName ?? 'Someone' }

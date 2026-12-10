@@ -22,6 +22,19 @@ const squash = (value: string): string => value.replace(/\s+/g, ' ').trim();
 const cap = (value: string, max: number): string =>
   value.length <= max ? value : `${value.slice(0, max - 1).trimEnd()}…`;
 
+/**
+ * Hub-fixes 12-10: a title is stored whole, never with "…" (the admin truncates where it must).
+ * Only the column's limit cuts it, at the last word that fits.
+ */
+const fitTitle = (value: string, max: number): string => {
+  if (value.length <= max) return value;
+  const cut = value.slice(0, max);
+  const space = cut.lastIndexOf(' ');
+  return (space >= max / 2 ? cut.slice(0, space) : cut)
+    .replace(/[\s.,;:!?-]+$/, '')
+    .trimEnd();
+};
+
 /** The person's words, tidied: trimmed, never empty, capped. */
 export function cleanWords(words: unknown): string | null {
   if (typeof words !== 'string') return null;
@@ -30,23 +43,17 @@ export function cleanWords(words: unknown): string | null {
   return text.slice(0, CAPTURE_LIMITS.WORDS_MAX);
 }
 
-/** A title cut from the words, for when nothing was understood. */
+/** A title from the words, for when nothing was understood: their first sentence, whole. */
 export function fallbackTitle(words: string): string {
   const firstSentence = squash(words).split(/(?<=[.!?])\s/)[0] ?? '';
-  const all = firstSentence.split(' ');
-  const cut = all.slice(0, CAPTURE_LIMITS.FALLBACK_TITLE_WORDS).join(' ');
-  const title = cut.replace(/[.!?,;:]+$/, '');
-  const shortened = all.length > CAPTURE_LIMITS.FALLBACK_TITLE_WORDS;
-  return cap(
-    title ? `${title}${shortened ? '…' : ''}` : squash(words),
-    CAPTURE_LIMITS.TITLE_MAX,
-  );
+  const title = firstSentence.replace(/[.!?,;:]+$/, '');
+  return fitTitle(title || squash(words), CAPTURE_LIMITS.TITLE_MAX);
 }
 
 export function cleanTitle(value: unknown): string | null {
   if (typeof value !== 'string') return null;
   const text = squash(value).replace(/^["'“”]+|["'“”]+$/g, '');
-  return text ? cap(text, CAPTURE_LIMITS.TITLE_MAX) : null;
+  return text ? fitTitle(text, CAPTURE_LIMITS.TITLE_MAX) : null;
 }
 
 export function cleanArea(value: unknown): string | null {

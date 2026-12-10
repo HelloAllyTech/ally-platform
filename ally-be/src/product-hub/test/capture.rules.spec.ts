@@ -62,7 +62,7 @@ describe('capture rules', () => {
   });
 
   describe('fallbackTitle (nothing understood)', () => {
-    it('takes the first sentence, at most 12 words', () => {
+    it('takes the first sentence whole, with no "…" (hub-fixes 12-10)', () => {
       expect(
         fallbackTitle(
           'Trainers keep asking how to get quiz scores out. They screenshot it.',
@@ -72,7 +72,14 @@ describe('capture rules', () => {
         fallbackTitle(
           'one two three four five six seven eight nine ten eleven twelve thirteen',
         ),
-      ).toBe('one two three four five six seven eight nine ten eleven twelve…');
+      ).toBe(
+        'one two three four five six seven eight nine ten eleven twelve thirteen',
+      );
+      const long = `${'word '.repeat(40)}end`;
+      const t = fallbackTitle(long);
+      expect(t.length).toBeLessThanOrEqual(CAPTURE_LIMITS.TITLE_MAX);
+      expect(t).not.toContain('…');
+      expect(t.endsWith('word')).toBe(true);
     });
   });
 

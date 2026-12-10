@@ -11,7 +11,11 @@ import {
   rankSearch,
   readClassifier,
 } from '../front-door/front-door.rules';
-import { activityLine } from '../front-door/activity.rules';
+import {
+  LIFECYCLE_ACTIVITY_KINDS,
+  activityLine,
+  lifecycleLine,
+} from '../front-door/activity.rules';
 import { LlmHubClassifier } from '../front-door/hub-classifier';
 import { FRONT_DOOR_LIMITS } from '../front-door/front-door.constants';
 import { readFileSync } from 'fs';
@@ -20,6 +24,7 @@ import { HUB_EVENT_KINDS, cleanPayload } from '../front-door/hub-events';
 import { FrontDoorService } from '../front-door/front-door.service';
 import { HubAgentTools } from '../front-door/hub-agent-tools.service';
 import type {
+  ActivityRow,
   AgentActionRow,
   AgentRunRow,
   FrontDoorStorePort,
@@ -194,6 +199,23 @@ describe('front door rules', () => {
   it('every inbox kind has a readable line, and payloads keep short labels only', () => {
     for (const k of HUB_EVENT_KINDS)
       expect(activityLine(k, {})).not.toBe('Something happened');
+    for (const k of [...LIFECYCLE_ACTIVITY_KINDS, 'prd_version' as const])
+      expect(lifecycleLine(k, {})).not.toBe('Something happened');
+    expect(lifecycleLine('details_edited', { fields: ['title'] })).toBe(
+      'Title changed',
+    );
+    expect(
+      lifecycleLine('details_edited', { fields: ['plannedMonth', 'size'] }),
+    ).toBe('Details edited: month and size');
+    expect(lifecycleLine('stage_set', { to: 'building' })).toBe(
+      'Stage set to Building',
+    );
+    expect(lifecycleLine('prd_version', { version: 2, author: 'person' })).toBe(
+      'PRD version 2 saved after an edit',
+    );
+    expect(
+      lifecycleLine('not_pursuing', { reason: 'secret words' }),
+    ).not.toContain('secret');
     expect(cleanPayload({ a: 'x'.repeat(500), b: undefined, c: 3 })).toEqual({
       a: 'x'.repeat(80),
       c: 3,
@@ -296,8 +318,13 @@ class World implements FrontDoorStorePort {
       bugReportId: this.bugReports.get(i.id) ?? null,
     }));
   }
+  inboxRows: ActivityRow[] = [];
+  lifecycleRows: ActivityRow[] = [];
   async activity() {
-    return [];
+    return this.inboxRows;
+  }
+  async lifecycleActivity() {
+    return this.lifecycleRows;
   }
   async waitingOn() {
     return [];
@@ -420,8 +447,8 @@ function setup(
     close: jest.fn(async (u: number, id: string) => {
       const i = world.ideas.find((x) => x.id === id);
       if (!i || i.ownerUserId !== u) throw new NotFoundException();
-      if (i.state !== 'not_started')
-        throw new BadRequestException('Only Not started');
+      if (i.state !== 'not_started' && i.state !== 'in_interview')
+        throw new BadRequestException('Only an idea without an Opportunity');
       i.state = 'closed';
     }),
     reopen: jest.fn(async (u: number, id: string) => {
@@ -793,6 +820,56 @@ describe('planted private ideas never leak', () => {
     expect(out.answer.citations.map((c) => c.id)).toEqual(['OPP-0142']);
   });
 
+  it("an Opportunity's activity merges its lifecycle events and PRD versions, newest first", async () => {
+    const t = setup();
+    const row = (
+      id: string,
+      kind: ActivityRow['kind'],
+      at: string,
+      payload: Record<string, unknown> = {},
+      actorKind: ActivityRow['actorKind'] = 'person',
+    ): ActivityRow => ({
+      id,
+      kind,
+      actorKind,
+      actorUserId: actorKind === 'person' ? OWNER : null,
+      actorName: actorKind === 'person' ? 'Owner' : null,
+      ideaId: IDEA_OPP,
+      opportunityId: `opp-${IDEA_OPP}`,
+      payload,
+      createdAt: new Date(at),
+    });
+    t.world.inboxRows = [
+      row('a', 'leader_chosen', '2026-12-10T10:00:00Z'),
+      row('b', 'opportunity_generated', '2026-12-09T10:00:00Z', {
+        code: 'OPP-0142',
+      }),
+    ];
+    t.world.lifecycleRows = [
+      row('c', 'stage_set', '2026-12-10T12:00:00Z', { to: 'building' }),
+      row('d', 'details_edited', '2026-12-10T11:00:00Z', {
+        fields: ['goal'],
+      }),
+      row(
+        'e',
+        'prd_version',
+        '2026-12-09T12:00:00Z',
+        { version: 1, author: 'hub', label: 'all sections locked' },
+        'agent',
+      ),
+      row('f', 'leader_removed', '2026-12-10T13:00:00Z'),
+    ];
+    const out = await t.service.opportunityActivity(PO, 'OPP-0142');
+    expect(out.items.map((i) => i.text)).toEqual([
+      'Leader removed',
+      'Stage set to Building',
+      'Details edited: goal',
+      'Leader chosen',
+      'PRD version 1 written (all sections locked)',
+      'Became an Opportunity: OPP-0142',
+    ]);
+  });
+
   it('activity on a private idea is not found for anyone else', async () => {
     const t = setup();
     await expect(
@@ -821,7 +898,7 @@ describe('requests are refused when the asker lacks the permission', () => {
       { tool: 'hub_close_idea', input: { ideaId: IDEA_OPP } },
     ],
     [
-      'close an idea that is in interview',
+      'close an idea in interview they only hold a card on',
       HOLDER,
       { tool: 'hub_close_idea', input: { ideaId: IDEA_HELD } },
     ],

@@ -35,8 +35,6 @@ export const CAPTURE_LIMITS = {
   /** The person's own words. Two minutes of speech is well under this. */
   WORDS_MAX: 4000,
   TITLE_MAX: 120,
-  /** A title cut from the words when nothing was understood. */
-  FALLBACK_TITLE_WORDS: 12,
   AREA_MAX: 80,
   /** Understanding calls per person per IST day; past it, captures save without one. */
   DAILY_UNDERSTAND_CAP: 60,

@@ -349,7 +349,7 @@ export class HubAgentTools implements OnModuleInit {
       const idea = opp ? await this.frontDoor.visibleIdea(a, opp.ideaId) : null;
       if (!opp || !idea) throw new AgentGatewayRefusal('not_found');
       await this.seen(c, [this.ideaSource(idea)]);
-      const rows = await this.store.activity(
+      const rows = await this.frontDoor.opportunityRows(
         { ideaId: opp.ideaId, opportunityId: opp.id },
         30,
       );

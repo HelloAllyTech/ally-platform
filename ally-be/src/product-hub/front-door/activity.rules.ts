@@ -1,3 +1,4 @@
+import type { OpportunityEventKind } from '../opportunities/opportunities.constants';
 import type { HubEventKind } from './hub-events';
 
 /**
@@ -70,4 +71,115 @@ export function activityLine(
     default:
       return 'Something happened';
   }
+}
+
+/**
+ * Hub-fixes 12-10: an Opportunity's own lifecycle (`product_hub_opportunity_events`) and its PRD
+ * versions (`product_hub_prd_versions`) join its activity log. Generated, returned and leader
+ * chosen/changed are left out: the event inbox already has a line for each.
+ */
+export const LIFECYCLE_ACTIVITY_KINDS = [
+  'moved_back',
+  'stage_set',
+  'released',
+  'not_pursuing',
+  'reopened',
+  'archived',
+  'unarchived',
+  'details_edited',
+  'leader_removed',
+  'handed_over',
+] as const satisfies readonly OpportunityEventKind[];
+export type LifecycleActivityKind = (typeof LIFECYCLE_ACTIVITY_KINDS)[number];
+
+/** The kinds the activity log shows beside the inbox's. */
+export type ActivityKind = HubEventKind | LifecycleActivityKind | 'prd_version';
+
+const STAGE_LABEL: Record<string, string> = {
+  to_build: 'To build',
+  building: 'Building',
+  released: 'Released',
+};
+
+const FIELD_LABEL: Record<string, string> = {
+  title: 'title',
+  plannedMonth: 'month',
+  size: 'size',
+  goal: 'goal',
+};
+
+/** "a", "a and b", "a, b and c". */
+function listed(words: string[]): string {
+  if (words.length <= 1) return words.join('');
+  return `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`;
+}
+
+/** One plain line for a lifecycle event or a PRD version (never the free text a person wrote). */
+export function lifecycleLine(
+  kind: LifecycleActivityKind | 'prd_version',
+  payload: Record<string, unknown>,
+): string {
+  switch (kind) {
+    case 'details_edited': {
+      const fields = (Array.isArray(payload.fields) ? payload.fields : [])
+        .map((f) => FIELD_LABEL[str(f)])
+        .filter(Boolean);
+      if (fields.length === 1 && fields[0] === 'title') return 'Title changed';
+      return fields.length
+        ? `Details edited: ${listed(fields)}`
+        : 'Details edited';
+    }
+    case 'stage_set':
+      return `Stage set to ${STAGE_LABEL[str(payload.to)] ?? 'a new stage'}`;
+    case 'released':
+      return 'Marked released';
+    case 'not_pursuing':
+      return 'Marked Not pursuing';
+    case 'reopened':
+      return 'Reopened';
+    case 'archived':
+      return 'Archived';
+    case 'unarchived':
+      return 'Un-archived';
+    case 'leader_removed':
+      return 'Leader removed';
+    case 'handed_over':
+      return payload.toName
+        ? `Handed over to ${str(payload.toName)}`
+        : 'Handed over to a new leader';
+    case 'moved_back':
+      return 'Moved back: a section was reopened';
+    case 'prd_version': {
+      const n =
+        typeof payload.version === 'number' ? ` ${payload.version}` : '';
+      return payload.author === 'person'
+        ? `PRD version${n} saved after an edit`
+        : `PRD version${n} written${payload.label ? ` (${str(payload.label)})` : ''}`;
+    }
+    default:
+      return 'Something happened';
+  }
+}
+
+export function isLifecycleKind(
+  kind: ActivityKind,
+): kind is LifecycleActivityKind | 'prd_version' {
+  return (
+    kind === 'prd_version' ||
+    (LIFECYCLE_ACTIVITY_KINDS as readonly string[]).includes(kind)
+  );
+}
+
+/** Both sources, newest first, cut to `limit`. */
+export function mergeActivity<T extends { createdAt: Date | string }>(
+  a: T[],
+  b: T[],
+  limit: number,
+): T[] {
+  return [...a, ...b]
+    .sort(
+      (x, y) =>
+        new Date(y.createdAt).getTime() - new Date(x.createdAt).getTime(),
+    )
+    .slice(0, limit);
 }

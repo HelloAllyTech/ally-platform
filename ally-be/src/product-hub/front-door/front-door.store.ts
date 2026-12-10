@@ -10,7 +10,8 @@ import {
   type DecisionOutcome,
   type HubAgentAction,
 } from './front-door.constants';
-import type { HubEventActor, HubEventKind } from './hub-events';
+import type { HubEventActor } from './hub-events';
+import { LIFECYCLE_ACTIVITY_KINDS, type ActivityKind } from './activity.rules';
 import { returnedRows } from './hub-events';
 import { visibleIdeaSql, type SearchCandidate } from './front-door.rules';
 
@@ -67,7 +68,7 @@ export interface AgentActionRow {
 
 export interface ActivityRow {
   id: string;
-  kind: HubEventKind;
+  kind: ActivityKind;
   actorKind: HubEventActor;
   actorUserId: number | null;
   actorName: string | null;
@@ -103,6 +104,14 @@ export interface FrontDoorStorePort {
   ): Promise<(SearchCandidate & { ideaId: string })[]>;
   activity(
     where: { ideaId?: string; opportunityId?: string },
+    limit: number,
+  ): Promise<ActivityRow[]>;
+  /**
+   * Hub-fixes 12-10: an Opportunity's lifecycle events and its written PRD versions, as activity
+   * rows (newest first). The Opportunity's activity log merges them with `activity`.
+   */
+  lifecycleActivity(
+    where: { ideaId: string; opportunityId: string },
     limit: number,
   ): Promise<ActivityRow[]>;
   waitingOn(userId: number): Promise<WaitingRow[]>;
@@ -298,6 +307,46 @@ export class FrontDoorStore implements FrontDoorStorePort {
       [where.ideaId ?? null, where.opportunityId ?? null, limit],
     );
     return rows;
+  }
+
+  async lifecycleActivity(
+    where: { ideaId: string; opportunityId: string },
+    limit: number,
+  ) {
+    const rows: ActivityRow[] = await this.db.query(
+      `SELECT * FROM (
+         SELECT e."id", e."kind", 'person' AS "actorKind", e."actorUserId",
+                u."name" AS "actorName", $2::uuid AS "ideaId", e."opportunityId",
+                CASE WHEN e."kind" = 'handed_over'
+                     THEN e."detail" || jsonb_build_object('toName', t."name")
+                     ELSE e."detail" END AS "payload",
+                e."createdAt"
+           FROM "product_hub_opportunity_events" e
+           LEFT JOIN "users" u ON u."id" = e."actorUserId"
+           LEFT JOIN "users" t ON e."kind" = 'handed_over'
+                              AND t."id" = (e."detail"->>'to')::int
+          WHERE e."opportunityId" = $1::uuid AND e."kind" = ANY($3::text[])
+         UNION ALL
+         SELECT v."id", 'prd_version',
+                CASE WHEN v."author" = 'person' THEN 'person' ELSE 'agent' END,
+                v."authorUserId", u."name", v."ideaId", $1::uuid,
+                jsonb_build_object('version', v."version", 'author', v."author",
+                                   'label', v."label"),
+                COALESCE(v."writtenAt", v."createdAt")
+           FROM "product_hub_prd_versions" v
+           LEFT JOIN "users" u ON u."id" = v."authorUserId"
+          WHERE v."ideaId" = $2::uuid AND v."status" = 'written'
+       ) a
+       ORDER BY a."createdAt" DESC
+       LIMIT $4`,
+      [where.opportunityId, where.ideaId, [...LIFECYCLE_ACTIVITY_KINDS], limit],
+    );
+    // A lifecycle event with no recorded actor (moved back by code) is the Hub's.
+    return rows.map((r) =>
+      r.actorKind === 'person' && r.actorUserId == null
+        ? { ...r, actorKind: 'code' as const }
+        : r,
+    );
   }
 
   async waitingOn(userId: number): Promise<WaitingRow[]> {
