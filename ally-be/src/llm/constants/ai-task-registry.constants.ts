@@ -5152,6 +5152,25 @@ const ASSISTANT_COPILOT_TASKS: AiTaskEntry[] = [
     promptOverride: 'exact_answers_match',
   },
   {
+    id: 'session-library-suggest',
+    task: LlmTask.SESSION_LIBRARY_SUGGEST,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.FAST,
+    trigger:
+      'A person writes to a good bot with a session library and suggestions on, while no session is running',
+    detail:
+      'Returns up to three session ids, or none; code drops any id not in the library. At most one ' +
+      'call per such message, made beside the answer run once the crisis check finds the message ' +
+      'calm: never for a crisis, an upset or safeguarding message, a failed check, a menu tap or ' +
+      'after a crisis in the chat. Shown only beside an answer the run wrote; a failure or a ' +
+      '3-second timeout shows nothing. JSON mode.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-4o-mini',
+    configuredBy: 'LLM_FAST_MODEL',
+    promptOverride: 'session_library_suggest',
+  },
+  {
     id: 'assistant-copilot-catch-up',
     task: LlmTask.ASSISTANT_COPILOT_CATCH_UP,
     runtime: LlmRuntime.ALLY_BE,

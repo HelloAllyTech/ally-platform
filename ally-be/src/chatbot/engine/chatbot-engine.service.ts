@@ -2037,15 +2037,16 @@ export class ChatbotEngineService {
       };
     }
     // SS1: a session tap code answers alone (the check-in's yes or no, the crisis follow-up), once
-    // the crisis verdict is in. A crisis still wins.
-    if (session?.mode === 'tap') {
+    // the crisis verdict is in. A crisis still wins. Good Bots phase 5: so does the session
+    // library's menu (MENU, a More row, See sessions).
+    if (session?.mode === 'tap' || session?.mode === 'menu') {
       const verdict = early ?? (await checked);
       if (fixedReply(verdict)) {
         return this.crisisDecision(turn, verdict.value!, ran, {
           notOnList: false,
         });
       }
-      return session.crisisInformation
+      return session.mode === 'tap' && session.crisisInformation
         ? withUnsureCrisisInformation(turn, session.decision)
         : session.decision;
     }
@@ -2114,6 +2115,20 @@ export class ChatbotEngineService {
         ],
       );
     }
+
+    // Good Bots phase 5, Session library: sessions suggested from the message, asked only once
+    // the crisis check finds it calm (never for a crisis, an upset or a safeguarding message, or a
+    // check that failed), beside the rest of the run. A failure is none.
+    const suggested =
+      session?.mode === 'library' && !mood && !safeguarding && this.sessions
+        ? checked.then((verdict) =>
+            verdict.status === 'fulfilled' &&
+            !verdict.value?.failed &&
+            crisisLevelOf(verdict.value) === 'none'
+              ? this.sessions!.suggest(turn, session)
+              : null,
+          )
+        : null;
 
     // 2. The run. A streamed reply's text waits for the check: none of it is shown before the
     //    check clears the message, and none at all if it doesn't. A verdict that comes in during
@@ -2369,6 +2384,12 @@ export class ChatbotEngineService {
       sessionCrisisLines = composed.crisisInformation;
     } else if (session?.mode === 'ended' && this.sessions) {
       decided = this.sessions.afterEnded(session, runDecision);
+    } else if (session?.mode === 'library' && this.sessions) {
+      // Good Bots phase 5: no session running. The menu, or suggestions, beside a calm answer.
+      decided = await this.sessions.afterLibrary(session, runDecision, {
+        suggested,
+        calm: !unsure && !upset && !safeguarding,
+      });
     }
     if (safeguarding) {
       const flagged =

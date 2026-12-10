@@ -228,7 +228,11 @@ export class ChatbotSettingsService {
         });
       }
     }
-    if (overrides?.session || overrides?.alwaysRead) {
+    if (
+      overrides?.session ||
+      overrides?.alwaysRead ||
+      overrides?.sessionLibrary
+    ) {
       overrides = normaliseSessionSettings(overrides);
     }
     const invalid =
@@ -303,6 +307,8 @@ export class ChatbotSettingsService {
               'riskLadder',
               'ageCheck',
               'feedback',
+              // Good Bots phase 5, Session library: set in the workspace form or by the copilot.
+              'sessionLibrary',
               'followUps',
             ] as const
           )

@@ -299,6 +299,17 @@ export const FIELD_GUIDE: Record<string, FieldGuide> = {
       '{"key":"loneliness","title":"Feeling less alone","language":"en","steps":[{"id":"welcome","kind":"say","text":"…"},{"id":"before","kind":"rating","text":"How connected do you feel, 1 to 5?","measure":"before"},{"id":"plan","kind":"plan","text":"Who could you contact this week, and when?","fields":["what","when"]},{"id":"help","kind":"safety","text":"If you need more help…"}]}',
     needs: 'sessions',
   },
+  // Good Bots phase 5.
+  sessionLibrary: {
+    about:
+      'More guided sessions on the same good bot: people pick one from a menu (a WhatsApp list, buttons on the chat page, or typing MENU), and it can suggest up to three from what they write.',
+    when: 'When the good bot has a guided session and the author wants a few more short activities beside it. Check each script with check_session first. An entry with no script is the bot’s own session, placed where it should sit in the menu. Turning suggest on adds one small AI call to some messages.',
+    suits:
+      'session good bots (purpose "session") that already have a guided session',
+    example:
+      '{"sessions":[{"title":"Feeling less alone"},{"title":"Sleeping better","description":"Small steps for a better night","script":{"key":"sleep","title":"Sleeping better","language":"en","steps":[…]}}],"suggest":true}',
+    needs: 'sessions',
+  },
 };
 
 export interface PurposeGuide {

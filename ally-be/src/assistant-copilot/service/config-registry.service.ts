@@ -27,6 +27,10 @@ import {
   type SessionScript,
   sessionScriptProblems,
 } from '../../chatbot/sessions/session-script';
+import {
+  parseSessionLibrary,
+  SessionLibraryInvalid,
+} from '../../chatbot/sessions/session-library';
 import { alwaysReadProblem } from '../../chatbot/sessions/always-read';
 import {
   BadRequestException,
@@ -2572,6 +2576,20 @@ export function parseValue(field: ConfigFieldDef, value: unknown): unknown {
       }
       return parseSessionScript(value);
     }
+    // Good Bots phase 5: the session library, each script by SS1's rules; null clears it.
+    case 'sessionLibrary':
+      try {
+        return parseSessionLibrary(value);
+      } catch (error) {
+        if (error instanceof SessionLibraryInvalid) {
+          throw new BadRequestException({
+            errorCode: 'invalid_value',
+            message: error.problems[0].message,
+            details: { field: field.name, problems: error.problems },
+          });
+        }
+        throw error;
+      }
     case 'alwaysRead': {
       if (value === null) return null;
       const problem = alwaysReadProblem(value);

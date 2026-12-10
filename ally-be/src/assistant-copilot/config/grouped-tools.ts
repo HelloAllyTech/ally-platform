@@ -66,6 +66,8 @@ export const GROUPED_TOOLS: readonly GroupedTool[] = [
       'retrieval',
       // SS1: a guided session (only while sessions are switched on; check it with check_session).
       'session',
+      // Good Bots phase 5: more sessions on the same bot, from a menu.
+      'sessionLibrary',
     ],
     role: 'editor',
   },

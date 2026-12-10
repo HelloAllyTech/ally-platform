@@ -106,6 +106,22 @@ describe('ChatbotEngineService streaming a reply', () => {
     live = { onEvent: (event) => seen.push(event) };
   });
 
+  /**
+   * Waits until the run has started (up to 3 s), then lets its first events land. A fixed short
+   * sleep raced the work before the run (access, age, risk and session reads), which a loaded CI
+   * runner can take longer than 20 ms to finish.
+   */
+  const runStarted = async () => {
+    for (
+      let i = 0;
+      i < 300 && aiService.runAgentStreaming.mock.calls.length === 0;
+      i++
+    ) {
+      await new Promise((r) => setTimeout(r, 10));
+    }
+    await new Promise((r) => setTimeout(r, 20));
+  };
+
   it('relays status and steps in order, then the text once the crisis check clears', async () => {
     await engine.respond(turn(), live);
 
@@ -130,7 +146,7 @@ describe('ChatbotEngineService streaming a reply', () => {
     aiService.checkWhatsAppCrisis.mockReturnValue(crisis.promise);
 
     const decided = engine.respond(turn(), live);
-    await new Promise((r) => setTimeout(r, 20));
+    await runStarted();
     expect(seen.map((e) => e.event)).toEqual([
       'status',
       'run_started',
@@ -164,7 +180,7 @@ describe('ChatbotEngineService streaming a reply', () => {
     );
 
     const decided = engine.respond(turn(), live);
-    await new Promise((r) => setTimeout(r, 20));
+    await runStarted();
     expect(cancelled).toBeDefined(); // the run had started
     crisis.resolve({
       is_crisis: true,
@@ -201,7 +217,7 @@ describe('ChatbotEngineService streaming a reply', () => {
       turn({ text: 'What time do you open on Sunday?' }),
       live,
     );
-    await new Promise((r) => setTimeout(r, 20));
+    await runStarted();
     // The run is going and has produced its text, but none of it reached the person.
     expect(cancelled).toBeDefined();
     expect(seen.some((e) => e.event === 'token')).toBe(false);
