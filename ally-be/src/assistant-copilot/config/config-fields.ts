@@ -401,6 +401,12 @@ export const CONFIG_FIELDS: ConfigFieldDef[] = [
     hint: 'a session script: { key, title, language, steps: [{ id, kind: say | ask | rating | plan | safety, text, choices?, fields?, measure?, important? }], takeaway?, checkIn? }; check it with check_session first',
     needs: 'sessions',
   }),
+  // Good Bots phase 5, Session library: more sessions on the same bot, from a menu. The lever
+  // (`lever-merges.ts`) composes it; each script is checked by SS1's rules.
+  setting('sessionLibrary', 'Session library', 'answering', {
+    affectsAnswers: true,
+    needs: 'sessions',
+  }),
 
   // ── safety pack ──
   {

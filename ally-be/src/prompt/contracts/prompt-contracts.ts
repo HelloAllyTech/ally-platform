@@ -2826,6 +2826,20 @@ export const EXACT_ANSWERS_MATCH = definePrompt(
   },
 );
 
+/** src/prompts/session_library/suggest.txt */
+export const SESSION_LIBRARY_SUGGEST = definePrompt(
+  'session_library_suggest',
+  { message: 'required', sessions: 'required' },
+  {
+    name: 'Session library — Suggest sessions',
+    description:
+      "Good Bots phase 5: up to three of a good bot's guided sessions that fit what a person wrote, by id, or none. Called only when no session is running and the owner turned suggestions on; code drops any id not in the library, and never shows suggestions beside a crisis reply. JSON mode.",
+    category: 'Good bots',
+    runtimes: ['ally-be'],
+    output: 'structured',
+  },
+);
+
 /** src/prompts/assistant_copilot/researcher.txt */
 export const ASSISTANT_COPILOT_RESEARCHER = definePrompt(
   'assistant_copilot_researcher',

@@ -7,6 +7,7 @@ import { SendMediaTool } from './agent-tools/send-media.tool';
 import { CareTeamController } from './care-team/care-team.controller';
 import { SessionService } from './sessions/session.service';
 import { SessionResultsService } from './sessions/session-results.service';
+import { SessionSuggestService } from './sessions/session-suggest.service';
 import { CareTeamService } from './care-team/care-team.service';
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
@@ -227,6 +228,7 @@ import { RedTeamService } from './safety/red-team/red-team.service';
     // SS1: guided single sessions and their anonymous results (both inert unless switched on).
     SessionService,
     SessionResultsService,
+    SessionSuggestService,
     ConnectorService,
     ChatbotService,
     AgentRuntimeAlertThrottle,

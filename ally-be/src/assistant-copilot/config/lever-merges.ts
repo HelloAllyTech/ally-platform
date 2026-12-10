@@ -32,6 +32,10 @@ import {
   feedbackProblem,
 } from '../../chatbot/feedback/feedback-asks';
 import {
+  SESSION_LIBRARY_LIMITS,
+  type LibrarySessionSetting,
+} from '../../chatbot/sessions/session-library';
+import {
   MODEL_TIERS,
   modelFor,
   modelTierOf,
@@ -915,6 +919,104 @@ const FEEDBACK: LeverMerge = {
   asLever: (field, value) => (field === 'feedback' ? value : null),
 };
 
+// ── 14. Session library (Good Bots phase 5) ─────────────────────────────────────────────────
+
+interface SessionLibraryValue {
+  /** Suggest up to three sessions from what a person writes. */
+  suggest: boolean;
+  /** Each session's menu name, in menu order: the form renames them here. */
+  titles: string[];
+  /** The library as stored: `{ title, description?, script? }`, no script for its own session. */
+  sessions: LibrarySessionSetting[];
+}
+
+const SESSION_LIBRARY: LeverMerge = {
+  main: 'sessionLibrary',
+  fields: ['sessionLibrary'],
+  hint: `{ sessions: [{ title (up to ${SESSION_LIBRARY_LIMITS.titleChars} characters), description?, script? }], suggest: true | false }: up to ${SESSION_LIBRARY_LIMITS.maxSessions} guided sessions opened from a menu; an entry with no script is the bot's own session. Each script is checked like the guided session (check_session). titles: [...] renames them in order; null clears the library, back to its one session.`,
+  form: [
+    // COPY: needs approval
+    {
+      key: 'suggest',
+      label: 'Suggest sessions from what people write',
+      kind: 'toggle',
+    },
+    // COPY: needs approval
+    { key: 'titles', label: 'Session names in the menu', kind: 'lines' },
+  ],
+  compose: (v): SessionLibraryValue => {
+    const stored = isRecord(v.sessionLibrary) ? v.sessionLibrary : {};
+    const sessions = (Array.isArray(stored.sessions)
+      ? stored.sessions
+      : []
+    ).filter(isRecord) as unknown as LibrarySessionSetting[];
+    return {
+      suggest: stored.suggest === true,
+      titles: sessions.map((s) => str(s.title)),
+      sessions,
+    };
+  },
+  // One stored setting. A part left out keeps its value; sessions, when given, win over titles.
+  // Its own rules (`sessionLibraryProblems`, SS1's for each script) run when the part is written.
+  split: (value, v) => {
+    const stored = v.sessionLibrary ?? null;
+    if (value === null) return stored === null ? {} : { sessionLibrary: null };
+    const raw = Array.isArray(value)
+      ? { sessions: value }
+      : record(
+          'sessionLibrary',
+          value,
+          'A session library needs { sessions, suggest }.',
+        );
+    const now = SESSION_LIBRARY.compose(v, {
+      live: false,
+    }) as SessionLibraryValue;
+    const suggest = has(raw, 'suggest') ? raw.suggest : now.suggest;
+    if (typeof suggest !== 'boolean') {
+      invalid('sessionLibrary', 'Suggesting sessions is on or off.');
+    }
+    let sessions: unknown = has(raw, 'sessions') ? raw.sessions : now.sessions;
+    if (!Array.isArray(sessions)) {
+      invalid('sessionLibrary', 'The sessions are a list.');
+    }
+    if (!has(raw, 'sessions') && has(raw, 'titles')) {
+      const titles = raw.titles;
+      if (
+        !Array.isArray(titles) ||
+        titles.some((t) => typeof t !== 'string') ||
+        titles.length !== now.sessions.length
+      ) {
+        invalid(
+          'sessionLibrary',
+          `Give one menu name for each of the ${now.sessions.length} sessions, in order. Add or remove a session with its script.`,
+        );
+      }
+      sessions = now.sessions.map((session, i) => ({
+        ...session,
+        title: (titles as string[])[i].trim(),
+      }));
+    }
+    const next = {
+      sessions: sessions as unknown[],
+      ...(suggest ? { suggest: true } : {}),
+    };
+    return same(next, stored) ? {} : { sessionLibrary: next };
+  },
+  asLever: (field, value) => {
+    if (field !== 'sessionLibrary') return null;
+    if (value === null || value === undefined) return null;
+    const sessions = Array.isArray(value)
+      ? value
+      : isRecord(value) && Array.isArray(value.sessions)
+        ? value.sessions
+        : [];
+    return {
+      sessions,
+      suggest: isRecord(value) && value.suggest === true,
+    };
+  },
+};
+
 export const LEVER_MERGES: readonly LeverMerge[] = [
   NAME,
   HOW_IT_SOUNDS,
@@ -929,6 +1031,7 @@ export const LEVER_MERGES: readonly LeverMerge[] = [
   REPLY_STYLE,
   RUN_MODE,
   FEEDBACK,
+  SESSION_LIBRARY,
 ];
 
 const BY_MAIN = new Map(LEVER_MERGES.map((merge) => [merge.main, merge]));

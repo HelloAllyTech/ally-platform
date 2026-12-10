@@ -71,6 +71,7 @@ the code (`isStagedField`, `isOutsideStaged` and `needsConfirm` in
 | `feedback` | Feedback from people | Waits for Apply |
 | `alwaysRead` | Documents read on every answer | Waits for Apply |
 | `session` | Guided session | Waits for Apply |
+| `sessionLibrary` | Session library | Waits for Apply |
 | `safetyPack` | Safety setting | Confirm, then waits for Apply |
 
 ## Other changes

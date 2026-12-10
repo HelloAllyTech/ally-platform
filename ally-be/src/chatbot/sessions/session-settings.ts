@@ -1,6 +1,11 @@
 import type { ChatbotSettingsOverride } from '../type/chatbot.type';
 import { alwaysReadIds, alwaysReadProblem } from './always-read';
 import { parseSessionScript, sessionScriptProblems } from './session-script';
+import {
+  libraryWithSession,
+  parseSessionLibrary,
+  sessionLibraryProblems,
+} from './session-library';
 
 /**
  * SS1: the checks on a settings save that sets `session` or `alwaysRead`. A screen sends every
@@ -8,7 +13,11 @@ import { parseSessionScript, sessionScriptProblems } from './session-script';
  * sessions were on keeps saving its other settings after they are turned off.
  */
 export interface SessionSettingsRefusal {
-  errorCode: 'sessions_unavailable' | 'session_invalid' | 'always_read_invalid';
+  errorCode:
+    | 'sessions_unavailable'
+    | 'session_invalid'
+    | 'always_read_invalid'
+    | 'session_library_invalid';
   message: string;
   details: Record<string, unknown>;
 }
@@ -21,16 +30,16 @@ export function sessionSettingsRefusal(
   overrides: ChatbotSettingsOverride | null | undefined,
   sessionsOn: boolean,
 ): SessionSettingsRefusal | null {
-  for (const key of ['session', 'alwaysRead'] as const) {
+  for (const key of ['session', 'alwaysRead', 'sessionLibrary'] as const) {
     const value = overrides?.[key];
     if (value === undefined || value === null) continue;
     if (!sessionsOn && !same(value, stored?.[key])) {
       return {
         errorCode: 'sessions_unavailable',
         message:
-          key === 'session'
-            ? 'Guided sessions are not switched on yet, so a session cannot be saved.'
-            : 'Always-read documents are not switched on yet.',
+          key === 'alwaysRead'
+            ? 'Always-read documents are not switched on yet.'
+            : 'Guided sessions are not switched on yet, so a session cannot be saved.',
         details: { field: key },
       };
     }
@@ -42,6 +51,31 @@ export function sessionSettingsRefusal(
         errorCode: 'session_invalid',
         message: problems[0].message,
         details: { field: 'session', problems },
+      };
+    }
+  }
+  // Good Bots phase 5: the session library, each script by SS1's own rules, checked when it
+  // changes. A screen sends the stored one back with every save, so a library saved under older
+  // rules never blocks the rest, and clearing the bot's own session later is never refused for it
+  // (an entry for it is then left out when the menu is read).
+  const library = overrides?.sessionLibrary;
+  if (
+    library !== undefined &&
+    library !== null &&
+    !same(library, stored?.sessionLibrary)
+  ) {
+    const problems = [
+      ...sessionLibraryProblems(library),
+      ...libraryWithSession(
+        library,
+        overrides?.session !== undefined ? overrides.session : stored?.session,
+      ),
+    ];
+    if (problems.length) {
+      return {
+        errorCode: 'session_library_invalid',
+        message: problems[0].message,
+        details: { field: 'sessionLibrary', problems },
       };
     }
   }
@@ -62,6 +96,13 @@ export function normaliseSessionSettings(
 ): ChatbotSettingsOverride {
   const next = { ...overrides };
   if (next.session) next.session = parseSessionScript(next.session);
+  // A library saved under older rules is kept as it was stored (it was not checked again).
+  if (
+    next.sessionLibrary &&
+    !sessionLibraryProblems(next.sessionLibrary).length
+  ) {
+    next.sessionLibrary = parseSessionLibrary(next.sessionLibrary);
+  }
   if (Array.isArray(next.alwaysRead))
     next.alwaysRead = alwaysReadIds(next.alwaysRead);
   return next;

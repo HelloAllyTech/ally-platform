@@ -200,6 +200,14 @@ export type ChatbotSettingsOverride = Partial<
    * Unset: the chat page asks after answers and WhatsApp never asks (`feedback/feedback-asks.ts`).
    */
   feedback?: import('../feedback/feedback-asks').FeedbackSetting | null;
+  /**
+   * Good Bots phase 5: more guided sessions, opened from a menu and optionally suggested from what
+   * a person writes (`sessions/session-library.ts`). Unset: its one session (`session`), as SS1.
+   * Run only where `session` is. Written through the config registry; kept by every settings save.
+   */
+  sessionLibrary?:
+    | import('../sessions/session-library').SessionLibrarySetting
+    | null;
 };
 
 export interface ChatbotSettingsView {

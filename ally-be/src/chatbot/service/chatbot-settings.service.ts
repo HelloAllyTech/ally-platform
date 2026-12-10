@@ -215,7 +215,11 @@ export class ChatbotSettingsService {
         });
       }
     }
-    if (overrides?.session || overrides?.alwaysRead) {
+    if (
+      overrides?.session ||
+      overrides?.alwaysRead ||
+      overrides?.sessionLibrary
+    ) {
       overrides = normaliseSessionSettings(overrides);
     }
     const invalid =
@@ -288,6 +292,8 @@ export class ChatbotSettingsService {
               'replyStyle',
               'runMode',
               'feedback',
+              // Good Bots phase 5, Session library: set in the workspace form or by the copilot.
+              'sessionLibrary',
             ] as const
           )
             .filter((k) => rest[k] === undefined && chatbot.settings?.[k])
