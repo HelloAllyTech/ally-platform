@@ -14,9 +14,7 @@ import type {
   ChatbotBudgetStatus,
   VisitorCapPeriod,
 } from "@api";
-import { Button } from "@components/button";
-import { Input } from "@components/input";
-import { ButtonVariant } from "@components/types";
+import { Button, Input, Select } from "@components/v2";
 
 import { BUDGET_COPY as C } from "../../Credits/copy";
 import { money, parseDollars } from "../../Credits/format";
@@ -181,13 +179,12 @@ const BudgetForm: React.FC<SectionProps & { data: BudgetData }> = ({ bot, canMan
             </label>
             <Input
               id={`budget-add-${bot.id}`}
-              className="!w-full"
               inputMode="decimal"
               placeholder={C.topUp.placeholder}
               value={add}
               onChange={e => setAdd(e.target.value)}
             />
-            <Button variant={ButtonVariant.SECONDARY} type="submit">
+            <Button variant="secondary" type="submit">
               {C.topUp.action}
             </Button>
           </form>
@@ -197,13 +194,12 @@ const BudgetForm: React.FC<SectionProps & { data: BudgetData }> = ({ bot, canMan
             </label>
             <Input
               id={`budget-total-${bot.id}`}
-              className="!w-full"
               inputMode="decimal"
               value={total}
               onChange={e => setTotal(e.target.value)}
             />
             <p className="ally-field__hint">{C.setAside.hint}</p>
-            <Button variant={ButtonVariant.SECONDARY} type="submit">
+            <Button variant="secondary" type="submit">
               {C.setAside.action}
             </Button>
           </form>
@@ -298,7 +294,6 @@ const SharingForm: React.FC<{
 
   const poolId = `sharing-pool-${botId}`;
   const capId = `sharing-cap-${botId}`;
-  const periodId = `sharing-period-${botId}`;
   return (
     <form onSubmit={submit} noValidate data-testid="budget-sharing">
       <label className="ally-field__label" htmlFor={poolId}>
@@ -306,7 +301,6 @@ const SharingForm: React.FC<{
       </label>
       <Input
         id={poolId}
-        className="!w-full"
         inputMode="decimal"
         value={sharing.locked ? "100" : pool}
         disabled={sharing.locked}
@@ -349,25 +343,22 @@ const SharingForm: React.FC<{
           onChange={e => setCap(e.target.value)}
           data-testid="sharing-cap"
         />
-        <label className="ally-sr-only" htmlFor={periodId}>
-          {S.capPeriod}
-        </label>
-        <select
-          id={periodId}
-          className="ally-input"
-          style={{ width: "auto" }}
+        <Select
+          label={S.capPeriod}
+          showLabel={false}
           value={period}
-          onChange={e => setPeriod(e.target.value as VisitorCapPeriod)}
-          data-testid="sharing-cap-period"
-        >
-          <option value="day">{S.periods.day}</option>
-          <option value="month">{S.periods.month}</option>
-        </select>
+          options={[
+            { value: "day", label: S.periods.day },
+            { value: "month", label: S.periods.month },
+          ]}
+          onChange={value => setPeriod(value as VisitorCapPeriod)}
+          testId="sharing-cap-period"
+        />
       </div>
       <p className="ally-field__hint" id={`${capId}-hint`}>
         {S.capHint}
       </p>
-      <Button variant={ButtonVariant.SECONDARY} type="submit" disabled={saving}>
+      <Button variant="secondary" type="submit" disabled={saving}>
         {S.action}
       </Button>
       {noteView(note, "sharing-note")}

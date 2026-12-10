@@ -1,8 +1,7 @@
 import React, { useState } from "react";
 
 import { useBindConnectorMutation, useCheckWaNumberMutation, useGetWaSetupQuery } from "@api";
-import { Button } from "@components/button";
-import { ButtonVariant } from "@components/types";
+import { Button } from "@components/v2";
 import { WaBusinessNumberStatus } from "@types";
 import type { Chatbot, WaBusinessNumber } from "@types";
 
@@ -123,8 +122,7 @@ export const WhatsAppNumbers: React.FC<{ bot: Chatbot; canManage: boolean }> = (
                     <>
                       {number.status === WaBusinessNumberStatus.AWAITING_WEBHOOK ? (
                         <Button
-                          variant={ButtonVariant.TERTIARY}
-                          size="sm"
+                          variant="secondary"
                           type="button"
                           onClick={() => setConnecting(true)}
                         >
@@ -132,8 +130,7 @@ export const WhatsAppNumbers: React.FC<{ bot: Chatbot; canManage: boolean }> = (
                         </Button>
                       ) : (
                         <Button
-                          variant={ButtonVariant.TERTIARY}
-                          size="sm"
+                          variant="secondary"
                           type="button"
                           onClick={() => void runCheck(number)}
                         >
@@ -142,8 +139,7 @@ export const WhatsAppNumbers: React.FC<{ bot: Chatbot; canManage: boolean }> = (
                       )}
                       {ownGupshup && (
                         <Button
-                          variant={ButtonVariant.TERTIARY}
-                          size="sm"
+                          variant="secondary"
                           type="button"
                           aria-expanded={replacing === number.id}
                           onClick={() => setReplacing(r => (r === number.id ? null : number.id))}
@@ -152,8 +148,7 @@ export const WhatsAppNumbers: React.FC<{ bot: Chatbot; canManage: boolean }> = (
                         </Button>
                       )}
                       <Button
-                        variant={ButtonVariant.TEXT}
-                        size="sm"
+                        variant="ghost"
                         type="button"
                         disabled={moving}
                         onClick={() => setStopping(number.id)}
@@ -189,11 +184,7 @@ export const WhatsAppNumbers: React.FC<{ bot: Chatbot; canManage: boolean }> = (
         <div className="ally-home__list-block" data-testid="wa-setup-resume">
           <p className="ally-small">{WA_G_ADDED.screens.resumeTitle}</p>
           <div>
-            <Button
-              variant={ButtonVariant.TERTIARY}
-              type="button"
-              onClick={() => setSettingUp(true)}
-            >
+            <Button variant="secondary" type="button" onClick={() => setSettingUp(true)}>
               {WA_G_ADDED.screens.resume}
             </Button>
           </div>
@@ -201,7 +192,7 @@ export const WhatsAppNumbers: React.FC<{ bot: Chatbot; canManage: boolean }> = (
       )}
       {canManage && !openSetup && (
         <div>
-          <Button variant={ButtonVariant.TERTIARY} type="button" onClick={() => setSettingUp(true)}>
+          <Button variant="secondary" type="button" onClick={() => setSettingUp(true)}>
             {t.numbers.connect}
           </Button>
         </div>
@@ -220,11 +211,7 @@ export const WhatsAppNumbers: React.FC<{ bot: Chatbot; canManage: boolean }> = (
         <Sheet label={t.numbers.connectTitle} onClose={() => setConnecting(false)}>
           <header className="ally-sheet__head">
             <h2 className="ally-heading">{t.numbers.connectTitle}</h2>
-            <Button
-              variant={ButtonVariant.TERTIARY}
-              type="button"
-              onClick={() => setConnecting(false)}
-            >
+            <Button variant="secondary" type="button" onClick={() => setConnecting(false)}>
               {t.documents.close}
             </Button>
           </header>

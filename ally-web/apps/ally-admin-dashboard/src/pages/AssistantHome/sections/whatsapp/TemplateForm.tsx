@@ -11,10 +11,7 @@ import {
   type TemplateVariableMapping,
   type TemplateVariableSource,
 } from "@api";
-import { Button } from "@components/button";
-import { Input } from "@components/input";
-import { ButtonVariant } from "@components/types";
-import { Select } from "@components/v2";
+import { Button, Input, Select, Textarea } from "@components/v2";
 
 import { refusalOf } from "./shared";
 import { fill } from "../../copy";
@@ -150,7 +147,6 @@ export const TemplateForm: React.FC<{
             <span>{t.name}</span>
             <span className="ally-field__hint">{t.nameHint}</span>
             <Input
-              className="ally-input !w-full"
               value={content.name}
               onChange={e => set({ name: e.target.value })}
               data-testid="wa-template-name"
@@ -159,11 +155,7 @@ export const TemplateForm: React.FC<{
           <label className="ally-field">
             <span>{t.language}</span>
             <span className="ally-field__hint">{t.languageHint}</span>
-            <Input
-              className="ally-input !w-full"
-              value={content.language}
-              onChange={e => set({ language: e.target.value })}
-            />
+            <Input value={content.language} onChange={e => set({ language: e.target.value })} />
           </label>
         </>
       )}
@@ -179,17 +171,12 @@ export const TemplateForm: React.FC<{
       <p className="ally-field__hint">{t.categoryHint}</p>
       <label className="ally-field">
         <span>{t.header}</span>
-        <Input
-          className="ally-input !w-full"
-          value={content.header ?? ""}
-          onChange={e => set({ header: e.target.value })}
-        />
+        <Input value={content.header ?? ""} onChange={e => set({ header: e.target.value })} />
       </label>
       <label className="ally-field">
         <span>{t.body}</span>
         <span className="ally-field__hint">{t.bodyHint}</span>
-        <textarea
-          className="ally-input !w-full"
+        <Textarea
           rows={5}
           value={content.body}
           onChange={e => set({ body: e.target.value })}
@@ -206,7 +193,6 @@ export const TemplateForm: React.FC<{
           <label className="ally-field">
             <span>{`${t.example} {{${n}}}`}</span>
             <Input
-              className="ally-input !w-full"
               value={content.bodyExamples[n - 1] ?? ""}
               onChange={e => {
                 const examples = [...content.bodyExamples];
@@ -246,21 +232,12 @@ export const TemplateForm: React.FC<{
       ))}
       <label className="ally-field">
         <span>{t.footer}</span>
-        <Input
-          className="ally-input !w-full"
-          value={content.footer ?? ""}
-          onChange={e => set({ footer: e.target.value })}
-        />
+        <Input value={content.footer ?? ""} onChange={e => set({ footer: e.target.value })} />
       </label>
       <label className="ally-field">
         <span>{t.buttons}</span>
         <span className="ally-field__hint">{t.buttonsHint}</span>
-        <textarea
-          className="ally-input !w-full"
-          rows={3}
-          value={buttons}
-          onChange={e => setButtons(e.target.value)}
-        />
+        <Textarea rows={3} value={buttons} onChange={e => setButtons(e.target.value)} />
       </label>
       {problems.length > 0 && (
         <ul className="ally-error" role="alert" data-testid="wa-template-problems">
@@ -276,11 +253,11 @@ export const TemplateForm: React.FC<{
       )}
       <div className="ally-home__row">
         {(isNew || template?.status === "draft") && (
-          <Button variant={ButtonVariant.TERTIARY} disabled={busy} onClick={() => void save(false)}>
+          <Button variant="secondary" disabled={busy} onClick={() => void save(false)}>
             {t.save}
           </Button>
         )}
-        <Button variant={ButtonVariant.PRIMARY} type="submit" disabled={busy}>
+        <Button variant="primary" type="submit" disabled={busy}>
           {isNew || template?.status === "draft" ? t.submit : t.resubmit}
         </Button>
       </div>

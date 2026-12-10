@@ -185,7 +185,8 @@ describe("Budget and sharing", () => {
         "Each invited person's share: $4.00 (10 people). It changes as soon as you add or remove someone.",
       );
       expect(screen.getByLabelText("Limit per visitor (optional)")).toHaveValue("0.5");
-      expect(screen.getByTestId("sharing-cap-period")).toHaveValue("day");
+      expect(screen.getByRole("button", { name: /^Per: a day/ })).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: /^Per:/ }));
       expect(screen.getByRole("option", { name: "a day" })).toBeInTheDocument();
       expect(screen.getByRole("option", { name: "a month" })).toBeInTheDocument();
       expect(screen.queryByTestId("sharing-locked")).toBeNull();
@@ -261,7 +262,8 @@ describe("Budget and sharing", () => {
       fireEvent.change(screen.getByLabelText("Limit per visitor (optional)"), {
         target: { value: "" },
       });
-      fireEvent.change(screen.getByTestId("sharing-cap-period"), { target: { value: "month" } });
+      fireEvent.click(screen.getByRole("button", { name: /^Per:/ }));
+      fireEvent.click(screen.getByRole("option", { name: "a month" }));
       fireEvent.click(screen.getByRole("button", { name: "Save sharing" }));
       await waitFor(() =>
         expect(h.sharing).toHaveBeenCalledWith({

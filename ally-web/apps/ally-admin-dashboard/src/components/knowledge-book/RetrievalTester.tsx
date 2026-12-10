@@ -2,12 +2,10 @@ import React, { useId, useState } from "react";
 
 import { useTryBookQuestionMutation } from "@api";
 import type { BookChapter, BookChunk, BookSource, BookTryHit, BookTryResult } from "@api";
-import { Button } from "@components/button";
-import { ButtonVariant } from "@components/types";
+import { Button, HelpTip, Input } from "@components/v2";
 
 import { ChunkRow } from "./ChunkRow";
 import { BOOK, fill, plural } from "./copy";
-import { HelpTip } from "./HelpTip";
 
 import type { AskCopilot } from "./askCopilot";
 
@@ -97,8 +95,7 @@ export const RetrievalTester: React.FC<{
     <div className="ally-kb__tester" data-testid="retrieval-tester">
       <div className="ally-kb__with-help">
         <Button
-          variant={ButtonVariant.TERTIARY}
-          size="sm"
+          variant="secondary"
           type="button"
           aria-expanded={open}
           aria-controls={panelId}
@@ -106,7 +103,7 @@ export const RetrievalTester: React.FC<{
         >
           {open ? T.close : T.open}
         </Button>
-        <HelpTip label={T.help} name={T.helpName} />
+        <HelpTip label={T.help} />
       </div>
       {open && (
         <div id={panelId} className="ally-kb__tester-panel" role="region" aria-label={T.region}>
@@ -120,19 +117,14 @@ export const RetrievalTester: React.FC<{
             <label htmlFor={inputId} className="ally-sr-only">
               {T.label}
             </label>
-            <input
+            <Input
               id={inputId}
-              className="ally-input"
               value={draft}
               maxLength={500}
               placeholder={T.placeholder}
               onChange={event => setDraft(event.target.value)}
             />
-            <Button
-              variant={ButtonVariant.TERTIARY}
-              type="submit"
-              disabled={!draft.trim() || trying.isLoading}
-            >
+            <Button variant="secondary" type="submit" disabled={!draft.trim() || trying.isLoading}>
               {trying.isLoading ? T.trying : T.submit}
             </Button>
           </form>

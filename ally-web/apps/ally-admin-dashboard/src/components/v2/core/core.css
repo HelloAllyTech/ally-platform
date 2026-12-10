@@ -76,7 +76,7 @@
 .ally-orb {
   display: inline-block;
   flex: none;
-  border-radius: 999px;
+  border-radius: var(--ally-radius-pill);
   background: radial-gradient(
     circle at 35% 30%,
     #ffffff 0%,
@@ -138,6 +138,54 @@
 }
 .ally-btn--ghost:hover:not(:disabled) {
   background: var(--ally-sunken);
+}
+.ally-btn--danger {
+  background: var(--ally-danger);
+  color: var(--ally-on-danger);
+}
+.ally-btn--danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ally-danger) 88%, black);
+}
+.ally-btn--icon {
+  min-width: 44px;
+  padding: 0;
+  background: transparent;
+  color: var(--ally-ink-2);
+}
+.ally-btn--icon:hover:not(:disabled) {
+  background: var(--ally-sunken);
+}
+.ally-btn--block {
+  width: 100%;
+}
+/*
+ * Button variant "bare": the reset a clickable tab, row, card or menu item starts from. Zero
+ * specificity (:where) so the screen's own class always wins; it keeps the centred flex layout
+ * the old shared button gave, which several screen classes lean on.
+ */
+:where(.ally-bare) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+  text-align: inherit;
+  cursor: pointer;
+}
+:where(.ally-bare):disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+:where(.ally-bare):focus-visible {
+  outline: 2px solid var(--ally-accent);
+  outline-offset: -2px;
 }
 .ally-btn-row {
   display: flex;
@@ -256,7 +304,7 @@
 .ally-chip {
   min-height: 40px;
   padding: 0 16px;
-  border-radius: 999px;
+  border-radius: var(--ally-radius-pill);
   border: 1px solid var(--ally-line-strong);
   background: var(--ally-surface);
   color: var(--ally-ink);
@@ -357,6 +405,22 @@ textarea.ally-input {
   resize: vertical;
   min-height: 96px;
 }
+/* Checkbox and radio: one small box in the accent colour. Zero specificity, so a screen's class wins. */
+:where(.ally-box) {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--ally-accent);
+  cursor: pointer;
+}
+:where(.ally-box):disabled {
+  cursor: not-allowed;
+}
+:where(.ally-box):focus-visible {
+  outline: 2px solid var(--ally-accent);
+  outline-offset: 2px;
+}
 
 /* ── Toast ── */
 .ally-toast {
@@ -368,7 +432,7 @@ textarea.ally-input {
   align-items: center;
   gap: 14px;
   padding: 10px 12px 10px 18px;
-  border-radius: 999px;
+  border-radius: var(--ally-radius-pill);
   background: var(--ally-ink);
   color: var(--ally-surface);
   font: 400 14px/1.3 var(--ally-font-ui);
@@ -460,10 +524,108 @@ textarea.ally-input {
   display: inline-block;
   width: 18px;
   height: 18px;
-  border-radius: 999px;
+  border-radius: var(--ally-radius-pill);
   border: 2px solid var(--ally-line-strong);
   border-top-color: var(--ally-accent);
   animation: ally-spin 900ms linear infinite;
+}
+/* ── Notice ── */
+.ally-notice {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-left: 3px solid var(--ally-info);
+  background: var(--ally-info-bg);
+  color: var(--ally-ink);
+}
+.ally-notice--error {
+  border-left-color: var(--ally-danger);
+  background: var(--ally-warn-bg);
+}
+.ally-notice--warning {
+  border-left-color: var(--ally-warn);
+  background: var(--ally-warn-bg);
+}
+.ally-notice__title {
+  margin: 0;
+  font-weight: 600;
+}
+.ally-notice__close {
+  min-width: 32px;
+  height: 32px;
+  border: 0;
+  background: transparent;
+  color: var(--ally-ink-2);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+.ally-notice__close:focus-visible {
+  outline: 2px solid var(--ally-accent);
+  outline-offset: 2px;
+}
+
+/* ── HelpTip ── */
+.ally-helptip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.ally-helptip__button {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--ally-line-strong);
+  border-radius: var(--ally-radius-pill);
+  background: var(--ally-surface);
+  color: var(--ally-muted);
+  font: 600 13px/1 var(--ally-font-ui);
+  cursor: pointer;
+}
+.ally-helptip__button:hover {
+  color: var(--ally-ink);
+  border-color: var(--ally-ink-2);
+}
+.ally-helptip__button:focus-visible {
+  outline: none;
+  border-color: var(--ally-accent);
+  box-shadow: 0 0 0 4px var(--ally-accent-soft);
+}
+.ally-helptip__bubble {
+  position: absolute;
+  left: 50%;
+  z-index: 30;
+  width: max-content;
+  max-width: 260px;
+  padding: 8px 10px;
+  background: var(--ally-ink);
+  color: var(--ally-surface);
+  font: 400 13px/1.4 var(--ally-font-ui);
+  text-align: left;
+  white-space: normal;
+  transform: translateX(-50%);
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms var(--ally-ease);
+}
+.ally-helptip__bubble--top {
+  bottom: calc(100% + 6px);
+}
+.ally-helptip__bubble--bottom {
+  top: calc(100% + 6px);
+}
+.ally-helptip:hover .ally-helptip__bubble,
+.ally-helptip:focus-within .ally-helptip__bubble {
+  visibility: visible;
+  opacity: 1;
+}
+.ally-loading {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
 .ally-tick {
   display: inline-flex;
@@ -471,7 +633,7 @@ textarea.ally-input {
   justify-content: center;
   width: 22px;
   height: 22px;
-  border-radius: 999px;
+  border-radius: var(--ally-radius-pill);
   background: var(--ally-good);
   color: #ffffff;
   font-size: 13px;
@@ -481,7 +643,7 @@ textarea.ally-input {
   display: inline-block;
   width: 22px;
   height: 22px;
-  border-radius: 999px;
+  border-radius: var(--ally-radius-pill);
   border: 1.5px solid var(--ally-line-strong);
   flex: none;
 }

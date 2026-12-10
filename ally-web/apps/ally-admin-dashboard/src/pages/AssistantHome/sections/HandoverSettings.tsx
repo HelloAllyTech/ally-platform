@@ -1,5 +1,6 @@
 import React, { useId } from "react";
 
+import { Input, TimePicker } from "@components/v2";
 import type { HandoverSettings as Settings } from "@types";
 
 import { HOME } from "../copy";
@@ -32,9 +33,8 @@ export const HandoverSettingsGroup: React.FC<{
         <label className="ally-field__label" htmlFor={`${id}-within`}>
           {t.replyWithin}
         </label>
-        <input
+        <Input
           id={`${id}-within`}
-          className="ally-input"
           value={value.replyWithin}
           maxLength={40}
           disabled={disabled}
@@ -47,7 +47,7 @@ export const HandoverSettingsGroup: React.FC<{
         <legend className="ally-field__label">{t.hours}</legend>
         <span className="ally-field__hint">{t.hoursHint}</span>
         <label className="ally-home__check">
-          <input
+          <Input
             type="checkbox"
             checked={hours !== null}
             onChange={event =>
@@ -73,7 +73,7 @@ export const HandoverSettingsGroup: React.FC<{
             <div className="ally-home__days" role="group" aria-label={t.days}>
               {DAYS.map(day => (
                 <label key={day} className="ally-home__check">
-                  <input
+                  <Input
                     type="checkbox"
                     checked={hours.days.includes(day)}
                     onChange={event =>
@@ -95,24 +95,16 @@ export const HandoverSettingsGroup: React.FC<{
               ))}
             </div>
             <div className="ally-home__times">
-              <label>
-                {t.from}{" "}
-                <input
-                  type="time"
-                  className="ally-input"
-                  value={hours.from}
-                  onChange={event => set({ hours: { ...hours, from: event.target.value } }, true)}
-                />
-              </label>
-              <label>
-                {t.to}{" "}
-                <input
-                  type="time"
-                  className="ally-input"
-                  value={hours.to}
-                  onChange={event => set({ hours: { ...hours, to: event.target.value } }, true)}
-                />
-              </label>
+              <TimePicker
+                label={t.from}
+                value={hours.from}
+                onChange={from => set({ hours: { ...hours, from } }, true)}
+              />
+              <TimePicker
+                label={t.to}
+                value={hours.to}
+                onChange={to => set({ hours: { ...hours, to } }, true)}
+              />
             </div>
           </>
         )}
@@ -121,9 +113,8 @@ export const HandoverSettingsGroup: React.FC<{
       <div className="ally-home__numbers">
         <label className="ally-field">
           <span className="ally-field__label">{t.autoHandBack}</span>
-          <input
+          <Input
             type="number"
-            className="ally-input"
             min={1}
             max={72}
             value={value.autoHandBackHours}
@@ -134,9 +125,8 @@ export const HandoverSettingsGroup: React.FC<{
         </label>
         <label className="ally-field">
           <span className="ally-field__label">{t.emailAfter}</span>
-          <input
+          <Input
             type="number"
-            className="ally-input"
             min={5}
             max={240}
             value={value.emailAfterMinutes}
@@ -148,7 +138,7 @@ export const HandoverSettingsGroup: React.FC<{
       </div>
 
       <label className="ally-home__check">
-        <input
+        <Input
           type="checkbox"
           checked={value.showFirstName}
           disabled={disabled}

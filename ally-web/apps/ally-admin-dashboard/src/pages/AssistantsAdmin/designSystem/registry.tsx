@@ -8,7 +8,11 @@ import {
   Combobox,
   DatePicker,
   FindingLine,
+  HelpTip,
+  Input,
   Kbd,
+  Loading,
+  Notice,
   OptionList,
   Orb,
   PrimaryButton,
@@ -21,6 +25,7 @@ import {
   StatusPill,
   Switch,
   TimePicker,
+  Textarea,
   BuildSteps,
   ChoiceRows,
   SwatchPicker,
@@ -55,11 +60,29 @@ const ButtonSample: React.FC = () => (
     <Button variant="primary">Primary</Button>
     <Button>Secondary</Button>
     <Button variant="ghost">Ghost</Button>
+    <Button variant="danger">Delete</Button>
+    <Button variant="icon" aria-label="Close">
+      ×
+    </Button>
     <Button variant="primary" disabled>
       Disabled
     </Button>
   </Row>
 );
+const InputSample: React.FC = () => (
+  <Input placeholder="Type here" aria-label="Sample text field" />
+);
+const TextareaSample: React.FC = () => (
+  <Textarea placeholder="Longer text" aria-label="Sample text area" />
+);
+const HelpTipSample: React.FC = () => <HelpTip label="Opens on hover and on keyboard focus." />;
+const NoticeSample: React.FC = () => (
+  <div className="ds-stack">
+    <Notice kind="error" title="That didn't save. Try again." />
+    <Notice kind="warning" title="Two changes are waiting for you." onClose={() => undefined} />
+  </div>
+);
+const LoadingSample: React.FC = () => <Loading label="Writing…" />;
 const PrimaryButtonSample: React.FC = () => (
   <PrimaryButton enterHint="press Enter ↵">Continue</PrimaryButton>
 );
@@ -155,11 +178,7 @@ const DateSample: React.FC = () => {
 };
 const FieldSample: React.FC = () => (
   <div className="ds-stack">
-    <input
-      className="ally-input"
-      placeholder="ally-input: text field"
-      aria-label="Sample text field"
-    />
+    <Input placeholder="Input: text field" aria-label="Sample text field" />
     <div className="ally-card">ally-card: a plain surface</div>
   </div>
 );
@@ -266,9 +285,15 @@ const E = (
  * `__tests__/coverage.test.ts`; `COMPONENTS` is both lists.
  */
 const V2_COMPONENTS: ComponentEntry[] = [
-  E("Button", "Actions", "Every button. One primary per screen.", ButtonSample, {
-    rule: C.rules.oneButton,
-  }),
+  E(
+    "Button",
+    "Actions",
+    "Every button, one height. primary, secondary, ghost, danger, icon; bare for a clickable tab, row or card the screen draws.",
+    ButtonSample,
+    {
+      rule: C.rules.oneButton,
+    },
+  ),
   E(
     "PrimaryButton",
     "Actions",
@@ -285,6 +310,8 @@ const V2_COMPONENTS: ComponentEntry[] = [
   E("PresetPicker", "Choices", "Look presets as light/dark cards.", null, {
     usedIn: "Look tab (Good Bots home → Look)",
   }),
+  E("Input", "Fields", "Single-line text field (text, number, search, url...).", InputSample),
+  E("Textarea", "Fields", "Multi-line text field.", TextareaSample),
   E("Select", "Fields", "Listbox select. Never a native <select>.", SelectSample, {
     rule: C.rules.noNative,
   }),
@@ -302,6 +329,19 @@ const V2_COMPONENTS: ComponentEntry[] = [
     StatusSample,
   ),
   E("Skeleton", "Status & feedback", "Grey bar while loading.", SkeletonSample),
+  E(
+    "Notice",
+    "Status & feedback",
+    "A message that stays until dealt with: error, warning or info.",
+    NoticeSample,
+  ),
+  E("Loading", "Status & feedback", "A spinner with its words, for a short wait.", LoadingSample),
+  E(
+    "HelpTip",
+    "Status & feedback",
+    "A ? beside a control whose effect isn't obvious. Shows on hover and focus.",
+    HelpTipSample,
+  ),
   E("ProgressBar", "Status & feedback", "Thin determinate progress.", ProgressSample),
   E("Orb", "Status & feedback", "The signature element beside builder lines.", OrbSample),
   E("Toast", "Status & feedback", "Ink pill confirmation with Undo; auto-dismisses.", null, {

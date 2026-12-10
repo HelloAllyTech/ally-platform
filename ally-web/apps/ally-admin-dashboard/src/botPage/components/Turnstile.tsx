@@ -54,5 +54,5 @@ export function Turnstile({
       if (widget) window.turnstile?.remove(widget);
     };
   }, [siteKey, onToken]);
-  return <div ref={ref} className="mt-6 min-h-[65px]" />;
+  return <div ref={ref} className="bp-turnstile" />;
 }

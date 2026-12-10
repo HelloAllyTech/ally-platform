@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 
 import { Link } from "react-router-dom";
 
+import { Input } from "@components/v2";
 import { ROUTES } from "@constants";
 
 import { SPLIT_COPY } from "../copy";
@@ -75,7 +76,7 @@ export const BuildBreadcrumb: React.FC<{
       </span>
       {editing ? (
         <span className="ally-crumb__edit">
-          <input
+          <Input
             ref={input}
             className="ally-crumb__input"
             aria-label={T.rename}

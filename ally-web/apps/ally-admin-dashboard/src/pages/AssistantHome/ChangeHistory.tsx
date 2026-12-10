@@ -2,8 +2,7 @@ import React, { useState } from "react";
 
 import { useGetHistoryQuery, useRevertEditMutation, useUndoChangeMutation } from "@api";
 import type { HistoryEntry } from "@api";
-import { Button } from "@components/button";
-import { ButtonVariant } from "@components/types";
+import { Button } from "@components/v2";
 
 import { HOME, fill } from "./copy";
 import { when } from "./dates";
@@ -103,8 +102,7 @@ export const ChangeHistory: React.FC<{
                 <div className="ally-list__actions">
                   {entry.kind === "change" ? (
                     <Button
-                      variant={ButtonVariant.TEXT}
-                      size="sm"
+                      variant="ghost"
                       type="button"
                       disabled={undoing.isLoading}
                       onClick={() =>
@@ -115,8 +113,7 @@ export const ChangeHistory: React.FC<{
                     </Button>
                   ) : (
                     <Button
-                      variant={ButtonVariant.TEXT}
-                      size="sm"
+                      variant="ghost"
                       type="button"
                       disabled={reverting.isLoading}
                       onClick={() =>

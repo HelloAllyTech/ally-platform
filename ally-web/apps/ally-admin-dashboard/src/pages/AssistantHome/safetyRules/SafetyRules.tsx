@@ -1,9 +1,6 @@
 import React, { useId, useMemo, useState } from "react";
 
-import { RadioButton, RadioButtonGroup } from "@ally-ui-mono/ui-shared";
-import { Button } from "@components/button";
-import { Input } from "@components/input";
-import { ButtonVariant } from "@components/types";
+import { Button, ChoiceRows, Input, Textarea } from "@components/v2";
 
 import {
   type OwnRuleKind,
@@ -72,9 +69,9 @@ const Row: React.FC<{
   return (
     <li>
       <Button
-        variant={ButtonVariant.TEXT}
+        variant="bare"
         type="button"
-        className="ally-rules__row !h-auto !whitespace-normal !justify-start !items-start !text-left"
+        className="ally-rules__row"
         onClick={onOpen}
         data-testid={`safety-rule-${rule.id}`}
       >
@@ -149,7 +146,7 @@ export const SafetyRules: React.FC<{
           </h4>
           <p className="ally-small">{GR1.groups.crisis.hint}</p>
           <Button
-            variant={ButtonVariant.TEXT}
+            variant="bare"
             type="button"
             className="ally-link"
             onClick={() => setShowFloor(v => !v)}
@@ -189,9 +186,9 @@ export const SafetyRules: React.FC<{
             {data.own.map(rule => (
               <li key={rule.id}>
                 <Button
-                  variant={ButtonVariant.TEXT}
+                  variant="bare"
                   type="button"
-                  className="ally-rules__row !h-auto !whitespace-normal !justify-start !items-start !text-left"
+                  className="ally-rules__row"
                   onClick={() => setOpen(rule.id)}
                 >
                   <span className="ally-rules__main">
@@ -216,7 +213,7 @@ export const SafetyRules: React.FC<{
       </div>
       {canEdit && (
         <div>
-          <Button variant={ButtonVariant.PRIMARY} type="button" onClick={() => setAdding(true)}>
+          <Button variant="primary" type="button" onClick={() => setAdding(true)}>
             {GR1.addRule}
           </Button>
         </div>
@@ -322,7 +319,7 @@ const RuleSheet: React.FC<{
               {rule.text && <p className="ally-rules__quote">{rule.text}</p>}
               {canManage && (
                 <Button
-                  variant={ButtonVariant.TEXT}
+                  variant="bare"
                   type="button"
                   className="ally-link"
                   disabled={busy}
@@ -346,33 +343,23 @@ const RuleSheet: React.FC<{
             >
               <h3>{t.tightenTitle}</h3>
               <p className="ally-small">{t.tightenPick}</p>
-              <RadioButtonGroup
-                name={ids.tighten}
-                legendText={t.tightenTitle}
-                orientation="vertical"
-                valueSelected={pick ?? undefined}
-                onChange={value => setPick(String(value))}
-              >
-                {[
+              <ChoiceRows
+                label={t.tightenTitle}
+                radio
+                value={pick}
+                rows={[
                   ...rule.tighten.map(o => ({ id: o.id, name: o.name })),
                   { id: "own", name: t.tightenOwn },
-                ].map(option => (
-                  <RadioButton
-                    key={option.id}
-                    id={`${ids.tighten}-${option.id}`}
-                    value={option.id}
-                    labelText={option.name}
-                  />
-                ))}
-              </RadioButtonGroup>
+                ]}
+                onChange={setPick}
+              />
               {pick === "own" && (
                 <div className="ally-field">
                   <label className="ally-field__label" htmlFor={`${ids.tighten}-own`}>
                     {t.tightenOwnLabel}
                   </label>
-                  <textarea
+                  <Textarea
                     id={`${ids.tighten}-own`}
-                    className="ally-input w-full"
                     maxLength={200}
                     value={own}
                     onChange={e => setOwn(e.target.value)}
@@ -381,7 +368,7 @@ const RuleSheet: React.FC<{
                 </div>
               )}
               <Button
-                variant={ButtonVariant.PRIMARY}
+                variant="primary"
                 type="submit"
                 disabled={busy || !pick || (pick === "own" && !own.trim())}
               >
@@ -405,19 +392,14 @@ const RuleSheet: React.FC<{
                 <label className="ally-field__label" htmlFor={ids.reword}>
                   {t.rewriteLabel}
                 </label>
-                <textarea
+                <Textarea
                   id={ids.reword}
-                  className="ally-input w-full"
                   maxLength={300}
                   value={wording}
                   onChange={e => setWording(e.target.value)}
                 />
               </div>
-              <Button
-                variant={ButtonVariant.SECONDARY}
-                type="submit"
-                disabled={busy || !wording.trim()}
-              >
+              <Button variant="secondary" type="submit" disabled={busy || !wording.trim()}>
                 {t.rewriteSave}
               </Button>
             </form>
@@ -427,7 +409,7 @@ const RuleSheet: React.FC<{
             canManage &&
             (rule.status === "off" ? (
               <Button
-                variant={ButtonVariant.SECONDARY}
+                variant="secondary"
                 type="button"
                 disabled={busy}
                 onClick={async () => {
@@ -451,20 +433,14 @@ const RuleSheet: React.FC<{
                   <label className="ally-field__label" htmlFor={ids.reason}>
                     {t.offReason}
                   </label>
-                  <textarea
+                  <Textarea
                     id={ids.reason}
-                    className="ally-input w-full"
                     value={reason}
                     onChange={e => setReason(e.target.value)}
                   />
                   <p className="ally-field__hint">{t.offReasonHint}</p>
                 </div>
-                <Button
-                  variant={ButtonVariant.PRIMARY}
-                  type="submit"
-                  className="ally-home__danger"
-                  disabled={busy || reason.trim().length < 10}
-                >
+                <Button variant="danger" type="submit" disabled={busy || reason.trim().length < 10}>
                   {t.offSave}
                 </Button>
               </form>
@@ -501,9 +477,8 @@ const OwnRuleSheet: React.FC<{
       )}
       {canEdit && (
         <Button
-          variant={ButtonVariant.SECONDARY}
+          variant="danger"
           type="button"
-          className="ally-home__danger"
           disabled={busy}
           onClick={async () => {
             const ok = await run(
@@ -564,10 +539,10 @@ const AddRuleSheet: React.FC<{
       {!kind ? (
         (["never", "always", "handover"] as const).map(k => (
           <Button
-            variant={ButtonVariant.TEXT}
+            variant="bare"
             key={k}
             type="button"
-            className="ally-rules__starter !h-auto !whitespace-normal !items-start !text-left"
+            className="ally-rules__starter"
             onClick={() => setKind(k)}
             data-testid={`add-rule-${k}`}
           >
@@ -603,7 +578,6 @@ const AddRuleSheet: React.FC<{
             </label>
             <Input
               id={ids.a}
-              className="ally-input w-full"
               maxLength={kind === "never" ? 185 : 200}
               placeholder={
                 kind === "never" ? a.neverPh : kind === "always" ? a.whenPh : a.handoverPh
@@ -622,7 +596,6 @@ const AddRuleSheet: React.FC<{
               </label>
               <Input
                 id={ids.b}
-                className="ally-input w-full"
                 maxLength={200}
                 placeholder={a.sayPh}
                 value={say}
@@ -643,7 +616,6 @@ const AddRuleSheet: React.FC<{
             <Input
               id={ids.try}
               aria-label={a.tryTitle}
-              className="ally-input w-full"
               maxLength={500}
               placeholder={a.tryPh}
               value={message}
@@ -654,7 +626,7 @@ const AddRuleSheet: React.FC<{
             />
           </div>
           <Button
-            variant={ButtonVariant.SECONDARY}
+            variant="secondary"
             type="button"
             disabled={!ready || !message.trim() || tried.isLoading}
             onClick={async () => {
@@ -702,11 +674,7 @@ const AddRuleSheet: React.FC<{
             </p>
           )}
           <div className="ally-rules__actions">
-            <Button
-              variant={ButtonVariant.PRIMARY}
-              type="submit"
-              disabled={!result?.followed || busy}
-            >
+            <Button variant="primary" type="submit" disabled={!result?.followed || busy}>
               {a.save}
             </Button>
             {!result?.followed && <span className="ally-small">{a.needTry}</span>}

@@ -76,10 +76,11 @@ describe("Owner: Ally support", () => {
 
   it("offers nothing longer than 7 days", () => {
     render(<StaffAccessPanel botId={BOT} />);
-    const values = Array.from(
-      screen.getByLabelText(STAFF_SUPPORT_COPY.owner.allowLabel).querySelectorAll("option"),
-    ).map(o => Number((o as HTMLOptionElement).value));
-    expect(Math.max(...values)).toBe(168);
+    const { durations, allowLabel } = STAFF_SUPPORT_COPY.owner;
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${allowLabel}`) }));
+    const offered = screen.getAllByRole("option").map(o => o.textContent);
+    expect(offered).toEqual(durations.map(d => d.label));
+    expect(Math.max(...durations.map(d => d.hours))).toBe(168);
   });
 
   it("shows a live grant and stops it at once", async () => {
