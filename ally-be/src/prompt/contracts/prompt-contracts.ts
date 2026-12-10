@@ -3006,8 +3006,8 @@ export const PRACTICE_STEP_FEEDBACK = definePrompt(
 );
 
 /**
- * src/prompts/output_screen/screen.txt. Its harm list is a DRAFT: an Ally engineer signs it off,
- * and reviews every change to it, before `GOOD_BOTS_OUTPUT_SCREEN_ENABLED` is turned on.
+ * src/prompts/output_screen/screen.txt. Its harm list was signed off at Ally on 2026-12-10; every
+ * change to it needs the same sign-off and review [BN-0375].
  */
 export const OUTPUT_SCREEN = definePrompt(
   'output_screen_screen',
@@ -3019,7 +3019,7 @@ export const OUTPUT_SCREEN = definePrompt(
   {
     name: 'Output screen',
     description:
-      "Good Bots phase 5: on a Mental health pack bot, checks every reply a model wrote (and every practice line, hint and feedback) against a written harm list before the person sees it. Judges the bot's text only; the person's last message is context. A flagged or failed check sends a fixed fallback instead. The harm list is a draft until an Ally engineer signs it off; changes to it need that review too. JSON mode.",
+      "Good Bots phase 5: on a Mental health pack bot, checks every reply a model wrote (and every practice line, hint and feedback) against a written harm list before the person sees it. Judges the bot's text only; the person's last message is context. A flagged or failed check sends a fixed fallback instead. The harm list was signed off at Ally; changes to it need the same sign-off and review. JSON mode.",
     category: 'Good bots',
     runtimes: ['ally-be'],
     output: 'structured',
