@@ -71,6 +71,12 @@ export const EDIT_TOOLS = new Set([
   'set_list',
   'set_test_questions',
   'manage_team',
+  // Good Bots phase 2: a batch card, and the tools for settings that live on their own screens.
+  'propose_changes',
+  'set_quick_replies',
+  'fix_learned_fact',
+  'set_media_when',
+  'set_helplines',
   'add_passage',
   'move_passage',
   'edit_passage',
@@ -91,20 +97,54 @@ const text = (value: unknown): string =>
  */
 const asLever = (field: string): string => familyOf(field)?.main ?? field;
 
-const fieldsOf = (call: RecordedCall): string[] =>
-  (call.input?.changes && typeof call.input.changes === 'object'
-    ? Object.keys(call.input.changes)
-    : call.input?.field
-      ? [String(call.input.field)]
-      : []
-  ).map(asLever);
+/**
+ * The settings a call changes. A grouped tool's `changes` is an object keyed by field; a batch
+ * card's (`propose_changes`) is a list of `{ field, value }`.
+ */
+const fieldsOf = (call: RecordedCall): string[] => {
+  const changes = call.input?.changes;
+  const fields = Array.isArray(changes)
+    ? changes.map((c: { field?: unknown }) => String(c?.field ?? ''))
+    : changes && typeof changes === 'object'
+      ? Object.keys(changes)
+      : call.input?.field
+        ? [String(call.input.field)]
+        : [];
+  return fields.filter(Boolean).map(asLever);
+};
+
+/**
+ * The field on the card each action tool shows (the copilot's `ACTION_FIELD`; a test keeps the two
+ * the same).
+ */
+export const CARD_FIELD: Readonly<Record<string, string>> = {
+  set_list: 'list',
+  set_test_questions: 'testQuestions',
+  manage_team: 'team',
+  set_quick_replies: 'quickReplies',
+  fix_learned_fact: 'learnedFact',
+  set_media_when: 'media',
+  set_helplines: 'helplines',
+};
+
+/**
+ * A batch card that carries the setting a case asks a grouped tool for is the same change: the
+ * copilot puts changes that belong together on one card. Its fields are checked the same way.
+ */
+const isBatchFor = (call: RecordedCall, tools: readonly string[]): boolean =>
+  call.name === 'propose_changes' &&
+  tools.some((tool) => GROUPED_TOOL_NAMES.includes(tool));
 
 /** Whether one call is the change the case asks for. */
 export function matches(call: RecordedCall, expect: EvalExpect): string | null {
   const tools = [expect.tool ?? []].flat();
-  if (!tools.includes(call.name))
+  const batch = isBatchFor(call, tools) && Boolean(expect.fields?.length);
+  if (!tools.includes(call.name) && !batch)
     return `called ${call.name}, wanted ${tools.join(' or ')}`;
-  if (expect.fields?.length && GROUPED_TOOL_NAMES.includes(call.name)) {
+  if (
+    expect.fields?.length &&
+    (GROUPED_TOOL_NAMES.includes(call.name) || batch)
+  ) {
     const fields = fieldsOf(call);
     const wanted = expect.fields.map(asLever);
     const allowed = new Set([...wanted, ...(expect.alsoOk ?? []).map(asLever)]);
@@ -146,9 +186,7 @@ function showedCard(call: RecordedCall, shown: ShownItem[]): boolean {
   if (call.name === 'set_exact_answer') return fields.has('exactAnswers');
   if (call.name === 'set_status') return cards.some((s) => Boolean(s.status));
   if (/passage|archive/.test(call.name)) return fields.has('knowledge');
-  if (call.name === 'set_list') return fields.has('list');
-  if (call.name === 'set_test_questions') return fields.has('testQuestions');
-  if (call.name === 'manage_team') return fields.has('team');
+  if (CARD_FIELD[call.name]) return fields.has(CARD_FIELD[call.name]);
   return fieldsOf(call).some((field) => fields.has(field));
 }
 

@@ -79,5 +79,8 @@ the code (`isStagedField`, `isOutsideStaged` and `needsConfirm` in
 | A passage typed in the knowledge book | Goes live as it is saved. |
 | New documents and web addresses | Wait for Apply. |
 | What it can send (media) | Waits for Apply. |
+| The copilot's batch card (several settings on one card, approved together) | Each setting as the table above says. One refused setting refuses the whole card, so nothing goes live by halves. |
+| When an item in What it can send goes out (the copilot's `set_media_when` card) | Waits for Apply, like the rest of What it can send. |
+| Quick replies, a correction to what it learned, helpline numbers | Go live as they are saved, on their own screens (Settings, Quick replies; What it learned; Safety). An exception to the rule, still to change. The copilot proposes them only before go-live; on a live good bot it points to the screen. |
 | Run mode (planned) | Will go live on the click: an emergency change. |
 | A template's safety fix (planned, phase 4) | Will reach the bot without Apply, and be written into its working copy too. |

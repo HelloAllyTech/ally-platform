@@ -25,6 +25,7 @@ import { en } from "@constants";
 import { useAssistantCopilotStream } from "@hooks/useAssistantCopilotStream";
 import { assistantCopilotActions as actions } from "@reducer/assistantCopilotReducer";
 import {
+  AssistantCopilotBatchPart,
   AssistantCopilotBeforeAfter,
   AssistantCopilotCatchUp,
   AssistantCopilotChange,
@@ -42,7 +43,10 @@ const S = en.assistantCopilot;
 const checkRefusalOf = (error: unknown): string | null => {
   const data = (error as { data?: { errorCode?: string; message?: string } } | null)?.data;
   return data?.message &&
-    (data.errorCode === "safety_conflict" || data.errorCode === "check_unavailable")
+    (data.errorCode === "safety_conflict" ||
+      data.errorCode === "check_unavailable" ||
+      // Good Bots phase 2: a batch card refused as a whole, naming the part and why.
+      data.errorCode === "batch_part_refused")
     ? data.message
     : null;
 };
@@ -79,6 +83,24 @@ const show = (value: unknown): string => {
   return JSON.stringify(value);
 };
 
+/** Good Bots phase 2: a batch card's settings as a short list, each with what it becomes. */
+const BatchParts: React.FC<{ parts: AssistantCopilotBatchPart[] }> = ({ parts }) => (
+  <ul className="mt-1 flex flex-col gap-1" data-testid="copilot-batch-parts">
+    {parts.map(part => (
+      <li key={part.field} className="break-words whitespace-pre-line">
+        <span className="font-medium">{part.label}</span>
+        <span className="text-typography-600">
+          {" "}
+          · {S.change.from}: {show(part.before)}
+        </span>
+        <br />
+        <span className="text-typography-600">{S.change.to}: </span>
+        {show(part.after)}
+      </li>
+    ))}
+  </ul>
+);
+
 const ChangeCard: React.FC<{
   change: AssistantCopilotChange;
   onUndo: (change: AssistantCopilotChange) => void;
@@ -103,13 +125,14 @@ const ChangeCard: React.FC<{
               : S.change.liveNow}
       </span>
     </p>
-    {(change.before !== null || change.area !== "knowledge") && (
+    {change.parts && <BatchParts parts={change.parts} />}
+    {!change.parts && (change.before !== null || change.area !== "knowledge") && (
       <p className="mt-1 break-words whitespace-pre-line">
         <span className="text-typography-600">{S.change.from}: </span>
         {show(change.before)}
       </p>
     )}
-    {(change.after !== null || change.area !== "knowledge") && (
+    {!change.parts && (change.after !== null || change.area !== "knowledge") && (
       <p className="break-words whitespace-pre-line">
         <span className="text-typography-600">{S.change.to}: </span>
         {show(change.after)}
@@ -234,18 +257,23 @@ const ConfirmCard: React.FC<{
       data-testid="copilot-confirm"
     >
       <p id={headingId} className="font-medium">
-        {card.field === "knowledge"
-          ? S.confirm.knowledgeHeading(card.label)
-          : S.confirm.heading(card.label)}
+        {card.parts
+          ? S.confirm.batchHeading(card.label, card.parts.length)
+          : card.field === "knowledge"
+            ? S.confirm.knowledgeHeading(card.label)
+            : S.confirm.heading(card.label)}
       </p>
-      <p className="mt-1 break-words whitespace-pre-line">
-        <span className="text-typography-600">
-          {card.field === "knowledge" && card.after === null ? S.change.removes : S.change.from}
-          :{" "}
-        </span>
-        {show(card.before)}
-      </p>
-      {!(card.field === "knowledge" && card.after === null) && (
+      {card.parts && <BatchParts parts={card.parts} />}
+      {!card.parts && (
+        <p className="mt-1 break-words whitespace-pre-line">
+          <span className="text-typography-600">
+            {card.field === "knowledge" && card.after === null ? S.change.removes : S.change.from}
+            :{" "}
+          </span>
+          {show(card.before)}
+        </p>
+      )}
+      {!card.parts && !(card.field === "knowledge" && card.after === null) && (
         <p className="break-words whitespace-pre-line">
           <span className="text-typography-600">{S.change.to}: </span>
           {show(card.after)}

@@ -239,7 +239,34 @@ type RegistryWriteOptions = Omit<ConfigWriteOptions, 'confirmedBy'> & {
   restoredFrom?: Date | string;
   /** Undo, Restore: the History may write a retired field's part, as itself. */
   history?: boolean;
+  /** Good Bots phase 2, a batch card: every row it records shares this id (one Undo). */
+  operationId?: string | null;
+  /** A batch card's first pass: run every check, then stop before writing (`PartChecked`). */
+  checkOnly?: boolean;
+  /** A batch card's second pass: the owner-text check already ran once over every part. */
+  textChecked?: boolean;
 };
+
+/** One part of a batch card as its checks saw it: the field, what people have, what it becomes. */
+export interface CheckedPart {
+  field: ConfigFieldDef;
+  before: unknown;
+  after: unknown;
+}
+
+/**
+ * Thrown by a write in `checkOnly` mode where it would start writing: every check passed. Carries
+ * what each part would change, so the batch can run the owner-text check once over all of them.
+ */
+class PartChecked extends Error {
+  constructor(readonly parts: CheckedPart[]) {
+    super('checked');
+  }
+}
+
+/** COPY: needs approval. A batch card refused: nothing was written, and which part, and why. */
+export const batchRefusedMessage = (label: string, reason: string) =>
+  `Nothing was changed. ${label}: ${reason}`;
 
 /** One part a lever write, an Undo or a Restore changes: a registry field and its stored value. */
 interface PartWrite {
@@ -441,6 +468,16 @@ export class ConfigRegistryService {
     value: unknown,
     options: ConfigWriteOptions,
   ): Promise<ConfigWriteResult> {
+    return this.writeAny(chatbotId, name, value, options);
+  }
+
+  /** `write`, with the registry's own options (a batch card's two passes). */
+  private async writeAny(
+    chatbotId: string,
+    name: string,
+    value: unknown,
+    options: RegistryWriteOptions,
+  ): Promise<ConfigWriteResult> {
     const field = configField(name);
     if (field?.retired) {
       await this.access.assertCan(
@@ -462,6 +499,76 @@ export class ConfigRegistryService {
   }
 
   /**
+   * Good Bots phase 2: the copilot's batch card (`propose_changes`), approved. Every part runs the
+   * whole check order a write of that field alone runs (access, role, cost lock, stale version,
+   * copilot-never, the Author rule, the owner rule for loosening safety, the confirm rule), first
+   * for every part without writing anything; then Apply's owner-text check once over all the text
+   * parts; then each part is written, each checked again as it is written.
+   *
+   * All or nothing, like Apply's `lever_held`: one refused part refuses the whole card, naming the
+   * part and the reason, and nothing is written (422 `batch_part_refused`; the owner-text check's
+   * own 422 / 503 as they are). A part its own service refuses while writing puts back the parts
+   * already written, through Undo. Every row it records shares one `operationId`, so one Undo
+   * covers the card.
+   */
+  async writeBatch(
+    chatbotId: string,
+    parts: { field: string; value: unknown }[],
+    options: ConfigWriteOptions,
+  ): Promise<{ operationId: string; results: ConfigWriteResult[] }> {
+    const targets = parts.map((part) =>
+      this.leverWrite(part.field, part.value),
+    );
+    if (!targets.length) {
+      throw new BadRequestException({
+        errorCode: 'nothing_to_change',
+        message: 'There is nothing on this card to change.',
+      });
+    }
+    const checked: CheckedPart[] = [];
+    for (const target of targets) {
+      try {
+        await this.writeAny(chatbotId, target.field, target.value, {
+          ...options,
+          checkOnly: true,
+        });
+      } catch (error) {
+        if (error instanceof PartChecked) {
+          checked.push(...error.parts);
+          continue;
+        }
+        throw batchRefusal(error, target.field);
+      }
+    }
+    await this.assertCopilotTextSafe(
+      await this.workingCopy.forChatbot(chatbotId),
+      checked,
+      options,
+    );
+    const operationId = randomUUID();
+    const results: ConfigWriteResult[] = [];
+    try {
+      for (const target of targets) {
+        results.push(
+          await this.writeAny(chatbotId, target.field, target.value, {
+            ...options,
+            operationId,
+            textChecked: true,
+          }),
+        );
+      }
+    } catch (error) {
+      for (const result of [...results].reverse()) {
+        await this.undo(chatbotId, result.event.id, options.userId, {
+          one: true,
+        }).catch(() => undefined);
+      }
+      throw batchRefusal(error, targets[results.length].field);
+    }
+    return { operationId, results };
+  }
+
+  /**
    * Good Bots phase 2: text the copilot proposed (instructions, tone, the name it uses, the
    * "can't answer" wording, the owner's rules and notes) gets Apply's owner-text check when the
    * person approves its card, before anything is written, even to the working copy. Before this
@@ -478,6 +585,7 @@ export class ConfigRegistryService {
     options: RegistryWriteOptions,
   ): Promise<void> {
     if (options.origin !== ChangeOrigin.COPILOT || options.history) return;
+    if (options.textChecked) return;
     if (!this.ownerTextCheck) return;
     if (!optInSwitchOn(this.config, OPT_IN_SWITCHES.copilotOwnerTextCheck)) {
       return;
@@ -673,6 +781,9 @@ export class ConfigRegistryService {
         rule === 'confirm_required' ? 'confirm' : 'change',
       );
     }
+    if (options.checkOnly) {
+      throw new PartChecked([{ field, before, after: parsed }]);
+    }
     const confirmedBy =
       needsConfirm(field, ctx.live) && options.confirmedBy
         ? options.confirmedBy
@@ -709,6 +820,7 @@ export class ConfigRegistryService {
       state: staged ? ChangeState.WAITING : ChangeState.LIVE,
       undoes: options.undoes ?? null,
       copilotMessageId: options.copilotMessageId ?? null,
+      operationId: options.operationId ?? null,
       // Who said yes to a confirm-first field, and by clicking what; and a template upgrade.
       ...(confirmedBy || options.via
         ? {
@@ -835,6 +947,7 @@ export class ConfigRegistryService {
     if (!parts.length) {
       // Nothing changes. As a same-value write always has, it is recorded, with no write.
       refuseAccess(lever);
+      if (options.checkOnly) throw new PartChecked([]);
       const stored = state.values[lever.name] ?? null;
       const event = await this.changes.record({
         chatbotId,
@@ -850,6 +963,7 @@ export class ConfigRegistryService {
         reason: options.reason ?? null,
         undoes: options.undoes ?? null,
         copilotMessageId: options.copilotMessageId ?? null,
+        operationId: options.operationId ?? null,
         detail: {
           lever: lever.name,
           ...(options.via ? { via: options.via } : {}),
@@ -961,6 +1075,15 @@ export class ConfigRegistryService {
         confirm ? 'confirm' : 'change',
       );
     }
+    if (options.checkOnly) {
+      throw new PartChecked(
+        checked.map((c) => ({
+          field: c.field,
+          before: c.before,
+          after: c.parsed,
+        })),
+      );
+    }
     await this.assertCopilotTextSafe(
       ctx,
       checked.map((c) => ({
@@ -1038,6 +1161,7 @@ export class ConfigRegistryService {
           state: staged ? ChangeState.WAITING : ChangeState.LIVE,
           undoes: partOptions.undoes ?? null,
           copilotMessageId: options.copilotMessageId ?? null,
+          operationId: options.operationId ?? null,
           detail,
         }),
       );
@@ -1178,8 +1302,21 @@ export class ConfigRegistryService {
     chatbotId: string,
     eventId: string,
     userId: number,
+    /** Undo this row alone, not the batch card it was part of (the batch's own roll-back). */
+    options: { one?: boolean } = {},
   ): Promise<ConfigWriteResult> {
     const event = await this.changes.get(chatbotId, eventId);
+    // Good Bots phase 2: a row of an approved batch card: one Undo covers the whole card.
+    if (
+      event.area === ChangeArea.SETTING &&
+      event.operationId &&
+      !event.undoes &&
+      !options.one
+    ) {
+      return (
+        await this.undoSettingOperation(chatbotId, event.operationId, userId)
+      ).result;
+    }
     if (event.detail?.kind === FACT_CORRECTION_KIND) {
       return this.undoFactCorrection(chatbotId, event, userId);
     }
@@ -1236,6 +1373,56 @@ export class ConfigRegistryService {
     );
     await this.changes.markUndone(event.id, result.event.id);
     return result;
+  }
+
+  /**
+   * Good Bots phase 2: Undo of an approved batch card. Every part still in force is undone, newest
+   * first, each as its own Undo would (a waiting part is discarded, a merged lever's parts go
+   * together). Refused before anything is undone when a part has been changed since: then
+   * "Restore this version" brings values back one by one.
+   */
+  private async undoSettingOperation(
+    chatbotId: string,
+    operationId: string,
+    userId: number,
+  ): Promise<{ result: ConfigWriteResult; undone: number }> {
+    await this.access.assertCan(chatbotId, ChatbotCapability.BUILD, userId);
+    const rows = (
+      await this.changes.inOperation(chatbotId, operationId)
+    ).filter(
+      (row) =>
+        row.area === ChangeArea.SETTING &&
+        !row.undoes &&
+        !row.undoneBy &&
+        row.state !== ChangeState.DISCARDED,
+    );
+    if (!rows.length) {
+      throw new ConflictException({
+        errorCode: 'already_undone',
+        message: 'That change was already undone.',
+      });
+    }
+    for (const row of rows) {
+      const latest = await this.changes.latestFor(chatbotId, row.field!);
+      if (latest?.id !== row.id) {
+        throw new ConflictException({
+          errorCode: 'not_newest',
+          message:
+            'Something changed this since. Use "Restore this version" to bring a value back.',
+          details: { field: row.field },
+        });
+      }
+    }
+    let result: ConfigWriteResult | null = null;
+    let undone = 0;
+    for (const row of [...rows].reverse()) {
+      // A merged lever's other parts were undone with the first of them.
+      const now = await this.changes.get(chatbotId, row.id);
+      if (now.undoneBy || now.state === ChangeState.DISCARDED) continue;
+      result = await this.undo(chatbotId, row.id, userId, { one: true });
+      undone += 1;
+    }
+    return { result: result!, undone };
   }
 
   /** OX1: a fact correction's page sentence, detail and notes line, put back from the History. */
@@ -1421,6 +1608,18 @@ export class ConfigRegistryService {
     userId: number,
   ): Promise<{ operationId: string; undone: number }> {
     await this.access.assertCan(chatbotId, ChatbotCapability.BUILD, userId);
+    // Good Bots phase 2: a batch card's settings, undone together from its change card.
+    const first = await this.dataSource
+      .getRepository(AssistantChangeEvent)
+      .findOne({ where: { chatbotId, operationId } });
+    if (first?.area === ChangeArea.SETTING) {
+      const { result, undone } = await this.undoSettingOperation(
+        chatbotId,
+        operationId,
+        userId,
+      );
+      return { operationId: result.event.id, undone };
+    }
     if (!this.book) {
       throw new BadRequestException({
         errorCode: 'not_undoable',
@@ -1628,6 +1827,7 @@ export class ConfigRegistryService {
       state: ChangeState.WAITING,
       undoes: options.undoes ?? null,
       copilotMessageId: options.copilotMessageId ?? null,
+      operationId: options.operationId ?? null,
       detail: {
         held: 'outside_working_copy',
         ...(options.via ? { via: options.via } : {}),
@@ -2167,6 +2367,9 @@ export class ConfigRegistryService {
           options.actor === ChangeActor.COPILOT
             ? BotDraftActor.COPILOT
             : BotDraftActor.OWNER,
+          // The registry records its own History row (with its origin and confirm): without this
+          // the working copy recorded a second, form-origin row for the same change.
+          { record: false },
         );
         return;
       case 'home':
@@ -2299,4 +2502,24 @@ export function parseValue(field: ConfigFieldDef, value: unknown): unknown {
     default:
       return value;
   }
+}
+
+/**
+ * A batch card's refusal (Good Bots phase 2): the part's own refusal, named, as 422
+ * `batch_part_refused`. The owner-text check's refusals pass through as they are (the panel
+ * already shows them), and so does anything that is not a refusal.
+ */
+function batchRefusal(error: unknown, field: string): unknown {
+  if (!(error instanceof HttpException)) return error;
+  const body = error.getResponse() as Record<string, any> | string;
+  const code = typeof body === 'string' ? null : (body?.errorCode ?? null);
+  if (code === 'safety_conflict' || code === 'check_unavailable') return error;
+  const reason =
+    typeof body === 'string' ? body : String(body?.message ?? error.message);
+  const label = configField(field)?.label ?? field;
+  return new UnprocessableEntityException({
+    errorCode: 'batch_part_refused',
+    message: batchRefusedMessage(label, reason),
+    details: { field, refusal: code, reason },
+  });
 }

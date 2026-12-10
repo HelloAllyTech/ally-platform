@@ -261,6 +261,8 @@ describe('ConfigRegistryService', () => {
       'formal',
       versionOf('warm'),
       BotDraftActor.OWNER,
+      // One History row: the registry's own, not a second form-origin one from the working copy.
+      { record: false },
     );
     expect(result).toMatchObject({
       before: 'warm',

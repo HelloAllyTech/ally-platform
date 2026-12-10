@@ -5137,7 +5137,11 @@ const ASSISTANT_COPILOT_TASKS: AiTaskEntry[] = [
       'are checked in code before they reach the author (no repeat of an answered essential, ' +
       'essentials first, a per-stage question limit). The first question of a scratch interview ' +
       "is written by code, with no model call. The first-win questions (B10) reuse ally-ai's " +
-      'checkup question writer, its own row. Metered like any copilot turn.',
+      'checkup question writer, its own row. Good Bots phase 2: until the essentials are saved, ' +
+      'the block asks this same turn to propose the whole first draft as one propose_changes ' +
+      'batch card (no extra model call); nothing is written until the author approves it, and ' +
+      'the approval runs one before/after test for the card (assistant-copilot-change-check and ' +
+      'assistant-copilot-compare). Metered like any copilot turn.',
     kind: AiTaskKind.COMPLETION,
     provider: 'resolved',
     defaultModel: 'gpt-5.4-mini',

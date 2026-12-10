@@ -299,19 +299,22 @@ export class CopilotEvalRunnerService {
           });
           break;
         case 'confirm':
-          record.confirms.push({
-            field: String(data.field ?? ''),
-            label: String(data.label ?? ''),
-            kind: data.kind === 'change' ? 'change' : 'confirm',
-            before: data.before ?? null,
-            after: data.after ?? null,
-          });
-          record.shown.push({
-            event: 'confirm',
-            field: data.field ?? null,
-            kind: data.kind ?? null,
-            status: data.status ?? null,
-          });
+          // A batch card (propose_changes) is scored as each setting on it.
+          for (const card of Array.isArray(data.parts) ? data.parts : [data]) {
+            record.confirms.push({
+              field: String(card.field ?? ''),
+              label: String(card.label ?? ''),
+              kind: card.kind === 'change' ? 'change' : 'confirm',
+              before: card.before ?? null,
+              after: card.after ?? null,
+            });
+            record.shown.push({
+              event: 'confirm',
+              field: card.field ?? null,
+              kind: card.kind ?? null,
+              status: data.status ?? null,
+            });
+          }
           break;
         case 'change':
           record.changes.push({

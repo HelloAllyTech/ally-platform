@@ -107,7 +107,8 @@ export interface CopilotTurnInput {
 export const FALLBACK_INTERVIEW_PROMPT =
   'You are running the first-time interview for a new good bot. Follow the <interview> block on ' +
   'each turn: ask exactly one question with ask_author about the NEXT topic (pass its id as ' +
-  'topic), save each answer straight away with change_setting, cite values already set, and use ' +
+  'topic), propose the first draft as one propose_changes card when the block says FIRST ' +
+  'DRAFT, propose each later answer with change_setting, cite values already set, and use ' +
   'mark_answered when the author keeps one. Never say the good bot is ready to try unless the ' +
   'block says formUnlocked="true".';
 
@@ -659,7 +660,15 @@ export class AssistantCopilotOrchestratorService {
           chatbotId,
           userId,
         );
-        parts.push(renderInterviewBlock(state, values));
+        // Good Bots phase 2: whether a first-draft card is already waiting for an answer.
+        const session = await this.sessions.ensure(chatbotId, userId);
+        const draftWaiting = Object.values(
+          (session.metadata?.confirmations ?? {}) as Record<
+            string,
+            { parts?: unknown }
+          >,
+        ).some((card) => Array.isArray(card?.parts));
+        parts.push(renderInterviewBlock(state, values, { draftWaiting }));
       } catch {
         parts.push('<interview>state unavailable this turn</interview>');
       }

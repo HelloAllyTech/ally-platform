@@ -174,6 +174,8 @@ import { BotDraftService } from './service/bot-draft.service';
     CheckupService,
     // Good Bots phase 2: the config registry runs it on every change the copilot proposed.
     SAFETY_APPLY_CHECK,
+    // Good Bots phase 2: the copilot's set_quick_replies runs through it.
+    HomeListsService,
     // Good Bots phase 2: the copilot's catch-up gives the success measure's number.
     SuccessMeasureService,
   ],
