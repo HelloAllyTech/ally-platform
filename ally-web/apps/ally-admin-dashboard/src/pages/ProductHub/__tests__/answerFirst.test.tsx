@@ -93,7 +93,7 @@ describe("answer-first cards (chunk 10q)", () => {
     expect(within(picked).getByText("Recommended")).toBeTruthy();
     expect(within(picked).getByText("Your idea")).toBeTruthy();
     expect(
-      screen.getByText("Question 1 of 2 · settles Names the user group it affects"),
+      screen.getByText("Question 1 of 1 · settles Names the user group it affects"),
     ).toBeTruthy();
     expect(screen.getByText("Then 1 to confirm")).toBeTruthy();
     // Multi-select: a second pick, then one tap sends both as the owner's answer.
@@ -176,7 +176,8 @@ describe("the round on one screen", () => {
   it('"Send N answers" sends every ready card with how it was answered', () => {
     const one = vi.fn();
     render(<RoundAllAtOnce ideaId="i-1" batch={[card(), confirm, open]} onOneByOne={one} />);
-    expect(screen.getByText("3 questions left · answer them in one go")).toBeTruthy();
+    // Two questions; the confirm card is counted apart (board: Remaining).
+    expect(screen.getByText("2 questions left · answer them in one go")).toBeTruthy();
     expect(screen.getByText("2 of 3 ready")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Send 2 answers" }));
     expect(calls.round).toHaveBeenCalledWith({

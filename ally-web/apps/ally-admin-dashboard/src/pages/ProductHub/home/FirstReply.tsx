@@ -163,7 +163,12 @@ export const FirstReply: React.FC<{
           </p>
         )}
       </div>
-      {data?.checks && <ResearchStrip data={data} />}
+      {/* Phone leaves the research strip out (board: Phone); the question comes first. */}
+      {data?.checks && (
+        <div className="hidden md:block">
+          <ResearchStrip data={data} />
+        </div>
+      )}
       {data?.checks && <WorkedOut ideaId={idea.id} rail={data.checks} />}
       {data?.checks && similar.length > 0 && (
         <div className="px-4 pb-3">

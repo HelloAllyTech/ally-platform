@@ -159,17 +159,28 @@ const sentence = (label: string) => {
 /** "Here's what I worked out": every settled check, so the owner reads before being asked. */
 export const WorkedOut: React.FC<{ ideaId: string; rail: HubChecksRail }> = ({ ideaId, rail }) => {
   const settled = rail.rows.filter(r => r.status === "settled");
+  // Phone (board: Phone): the rail is hidden, so "See ›" opens it here.
+  const [seeAll, setSeeAll] = useState(false);
   if (!rail.total) return null;
   return (
     <div data-testid="worked-out" className="flex flex-col gap-1.5 px-4 pb-2.5 pt-3.5">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <span className="text-base font-semibold text-typography-900">{a.workedOut}</span>
         <CountLine rail={rail} />
+        <button
+          type="button"
+          className={`${quietLink} md:hidden`}
+          aria-expanded={seeAll}
+          onClick={() => setSeeAll(v => !v)}
+        >
+          {seeAll ? a.seeLess : a.seeChecks}
+        </button>
         <span className="flex-1" />
         {settled.some(r => r.canReopen) && (
           <span className="text-xs text-typography-700">{a.notQuiteHint}</span>
         )}
       </div>
+      {seeAll && <ChecksRail rail={rail} className="w-full md:hidden" />}
       {settled.length > 0 && (
         <ul className="m-0 list-none p-0">
           {settled.map(r => (
@@ -400,7 +411,7 @@ export const CardBody: React.FC<{
   if (isConfirm(card))
     return (
       <div className="flex flex-col gap-2.5" data-testid="confirm-card">
-        <div className="text-sm text-[#393939]">{a.iThink(card.checks[0]?.label ?? "")}</div>
+        <div className="text-sm text-[#393939]">{a.iThink}</div>
         {draft.correcting ? (
           <>
             <label htmlFor={`${id}-fix`} className="text-xs text-typography-700">
@@ -425,7 +436,7 @@ export const CardBody: React.FC<{
             {a.source} <Chips chips={card.sources} />
           </div>
         )}
-        {!draft.correcting && (
+        {!draft.correcting && !onConfirm && (
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
@@ -527,13 +538,16 @@ export const CardBody: React.FC<{
   );
 };
 
-/** Ids seen in this round, so "Question 2 of 3" holds while answered cards leave the batch. */
+/**
+ * Questions seen in this round (confirm cards are counted apart, as "1 to confirm"), so
+ * "Question 2 of 3" holds while answered cards leave the batch.
+ */
 const useRoundSize = (batch: HubQuestionCard[]) => {
   const seen = useRef<string[]>([]);
-  const ids = batch.map(b => b.id);
+  const ids = batch.filter(b => !isConfirm(b)).map(b => b.id);
   if (ids.length && !ids.some(i => seen.current.includes(i))) seen.current = [];
   for (const i of ids) if (!seen.current.includes(i)) seen.current.push(i);
-  return seen.current.length;
+  return { total: seen.current.length, left: ids.length };
 };
 
 /**
@@ -546,7 +560,7 @@ export const RoundOneByOne: React.FC<{ ideaId: string; batch: HubQuestionCard[] 
   batch,
 }) => {
   const card = batch[0];
-  const total = useRoundSize(batch);
+  const { total, left } = useRoundSize(batch);
   const [draft, setDraft] = useState<CardDraft>(() => firstDraft(card));
   const [passing, setPassing] = useState(false);
   const shownAt = useRef(Date.now());
@@ -576,7 +590,7 @@ export const RoundOneByOne: React.FC<{ ideaId: string; batch: HubQuestionCard[] 
       className="flex flex-col gap-2.5 border-0 border-t border-solid border-[#e0e0e0] bg-[#f6f9ff] px-4 py-3.5"
     >
       <div className="text-xs font-semibold text-[#0043ce]">
-        {confirm ? a.toConfirmHead : a.questionOf(total - batch.length + 1, total)} ·{" "}
+        {confirm ? a.toConfirmHead : a.questionOf(total - left + 1, total)} ·{" "}
         {a.settles(settlesLine(card))}
       </div>
       {!confirm && (
@@ -590,6 +604,29 @@ export const RoundOneByOne: React.FC<{ ideaId: string; batch: HubQuestionCard[] 
         onConfirm={() => send({ ...draft, correcting: false })}
       />
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px]">
+        {/* A confirm card's two answers sit on the row with Pass to… (board: Confirm card). */}
+        {confirm && !draft.correcting && (
+          <>
+            <button
+              type="button"
+              className={primaryButton}
+              disabled={answering.isLoading}
+              onClick={() => send({ ...draft, correcting: false })}
+            >
+              {a.yesRight}
+            </button>
+            <button
+              type="button"
+              className={secondaryButton}
+              disabled={answering.isLoading}
+              onClick={() =>
+                setDraft({ ...draft, correcting: true, own: draft.own || card.researchNote || "" })
+              }
+            >
+              {a.correctIt}
+            </button>
+          </>
+        )}
         {(!confirm || draft.correcting) && (
           <button
             type="button"
@@ -641,6 +678,8 @@ export const RoundAllAtOnce: React.FC<{
   const shownAt = useRef(Date.now());
   const [sendRound, sending] = useAnswerHubRoundMutation();
   const draftOf = (c: HubQuestionCard) => drafts[c.id] ?? firstDraft(c);
+  // The board counts questions; confirm cards are counted apart and come after them.
+  const questions = batch.filter(c => !isConfirm(c)).length;
   const ready = batch
     .map(c => ({ c, out: answerOf(c, draftOf(c)) }))
     .filter((x): x is { c: HubQuestionCard; out: NonNullable<typeof x.out> } => !!x.out);
@@ -658,16 +697,14 @@ export const RoundAllAtOnce: React.FC<{
   };
   return (
     <section
-      aria-label={a.roundTitle(batch.length)}
+      aria-label={a.roundTitle(questions)}
       data-testid="round-all"
       className="flex flex-col gap-3"
     >
       <div className="flex flex-col gap-1">
-        <h2 className="m-0 text-lg font-semibold text-typography-900">
-          {a.roundTitle(batch.length)}
-        </h2>
+        <h2 className="m-0 text-lg font-semibold text-typography-900">{a.roundTitle(questions)}</h2>
         {rail && <CountLine rail={rail} />}
-        <p className="m-0 text-[13px] text-typography-700">{a.roundHint(batch.length)}</p>
+        <p className="m-0 text-[13px] text-typography-700">{a.roundHint(questions)}</p>
       </div>
       {batch.map((card, i) => (
         <article
@@ -677,7 +714,7 @@ export const RoundAllAtOnce: React.FC<{
         >
           <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-[13px]">
             <span className="text-xs font-semibold text-[#0043ce]">
-              {isConfirm(card) ? a.toConfirmHead : a.nOf(i + 1, batch.length)}
+              {isConfirm(card) ? a.toConfirmHead : a.nOf(i + 1, questions)}
             </span>
             <span className="text-xs text-typography-700">{a.settles(settlesLine(card))}</span>
             <span className="flex-1" />
@@ -709,18 +746,19 @@ export const RoundAllAtOnce: React.FC<{
           <strong className="font-semibold">{a.ready(ready.length, batch.length)}</strong>
           {allRecommended && <span className="text-typography-700"> · {a.allRecommended}</span>}
         </span>
-        <span className="flex-1" />
-        <button type="button" className={secondaryButton} onClick={onOneByOne}>
-          {a.oneAtATime}
-        </button>
-        <button
-          type="button"
-          className={primaryButton}
-          disabled={!ready.length || sending.isLoading}
-          onClick={send}
-        >
-          {a.sendN(ready.length)}
-        </button>
+        <span className="ml-auto flex shrink-0 items-center gap-3">
+          <button type="button" className={secondaryButton} onClick={onOneByOne}>
+            {a.oneAtATime}
+          </button>
+          <button
+            type="button"
+            className={`${primaryButton} whitespace-nowrap`}
+            disabled={!ready.length || sending.isLoading}
+            onClick={send}
+          >
+            {a.sendN(ready.length)}
+          </button>
+        </span>
       </div>
     </section>
   );

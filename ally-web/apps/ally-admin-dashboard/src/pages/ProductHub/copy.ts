@@ -908,7 +908,7 @@ export const answerFirstCopy = {
   ownPlaceholder: "Something else, or correct this\u2026",
   freeText: "Free text",
   freePlaceholder: "In your own words",
-  iThink: (check: string) => `I think ${check.toLowerCase()} is:`,
+  iThink: "I think:",
   source: "Source:",
   yesRight: "Yes, that's right",
   correctIt: "Correct it",
@@ -925,9 +925,13 @@ export const answerFirstCopy = {
       .filter(Boolean)
       .join(" "),
   roundTitle: (n: number) =>
-    n === 1 ? "1 question left" : `${n} questions left \u00b7 answer them in one go`,
+    n === 0
+      ? "Check what I worked out"
+      : n === 1
+        ? "1 question left"
+        : `${n} questions left \u00b7 answer them in one go`,
   roundHint: (n: number) =>
-    n === 1
+    n <= 1
       ? "My best guess is already picked. Change it only if it's wrong."
       : `Each best guess is already picked. Change only what's wrong, then send all ${n === 3 ? "three" : n}.`,
   ready: (r: number, n: number) => `${r} of ${n} ready`,
@@ -946,6 +950,9 @@ export const answerFirstCopy = {
   minutes: (ms: number) =>
     ms < 60_000 ? `${Math.max(0, Math.round(ms / 1000))} s` : `${Math.round(ms / 60_000)} min`,
   changeTypeArea: "Type and area",
+  answered: "Answered:",
+  seeChecks: "See \u203a",
+  seeLess: "Hide checks",
 };
 
 export const interviewCopy = {

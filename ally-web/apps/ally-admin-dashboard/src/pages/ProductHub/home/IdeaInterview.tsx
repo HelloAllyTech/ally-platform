@@ -264,7 +264,33 @@ const QuestionMessage: React.FC<{
 };
 
 /** One earlier card in the conversation: the question, then how it was answered. */
-const Exchange: React.FC<{ card: HubQuestionCard }> = ({ card }) => {
+const Exchange: React.FC<{ card: HubQuestionCard; compact?: boolean }> = ({
+  card,
+  compact = false,
+}) => {
+  // Chunk 10q (board: Answer first · Options): inside the Hub's reply on Home, an answered card is
+  // one line, "Answered: …"; the question it answered is on hover.
+  if (compact && card.status !== "withdrawn")
+    return (
+      <div
+        data-testid="answered-line"
+        title={card.text}
+        className="border-0 border-t border-solid border-[#e0e0e0] px-4 py-2 text-[13px] text-typography-700"
+      >
+        {card.status === "answered" ? (
+          <>
+            {af.answered}{" "}
+            <strong className="font-semibold text-typography-900">{card.answer}</strong>
+          </>
+        ) : (
+          <>
+            {c.status[card.status] ?? card.status}
+            {card.answer ? ` · ${card.answer}` : ""}
+          </>
+        )}
+        {card.answeredBy?.name ? ` · ${p.answeredBy(card.answeredBy.name)}` : ""}
+      </div>
+    );
   if (card.status === "withdrawn")
     return (
       <div className={`${agentBubble} text-typography-700`}>
@@ -885,7 +911,10 @@ const BecomingOpportunity: React.FC<{ piece: string }> = ({ piece }) => {
  */
 const Round: React.FC<{ data: HubInterview; oneByOne: boolean }> = ({ data, oneByOne }) => {
   const [single, setSingle] = useState(oneByOne);
-  const batch = data.batch ?? [];
+  // Questions first, then confirm cards (boards: Home, Remaining).
+  const batch = [...(data.batch ?? [])].sort(
+    (x, y) => Number(x.format === "confirm") - Number(y.format === "confirm"),
+  );
   if (single || batch.length < 2)
     return oneByOne ? (
       <RoundOneByOne ideaId={data.ideaId} batch={batch} />
@@ -1098,7 +1127,7 @@ export const IdeaInterview: React.FC<{
       at: card.createdAt,
       piece: card.piece ?? null,
       key: card.id,
-      el: <Exchange key={card.id} card={card} />,
+      el: <Exchange key={card.id} card={card} compact={underFirstReply} />,
     })),
     ...out.map(card => ({
       at: card.createdAt,

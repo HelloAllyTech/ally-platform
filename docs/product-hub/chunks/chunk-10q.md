@@ -76,7 +76,36 @@ old live prompt gets `needs_options` refusals and retries (up to 8 tries a round
   confirmed from the earlier answer rather than graded ahead.
 - "It's a bug" in the Change menu: the front door's switch supports idea and question only.
 - `judgeModel` vs `llmModel`: the Hub reads neither; its models are fixed in code above.
-- Screenshots against the boards and a local end-to-end run were not done in this chunk.
+- The board's "Quick fixes" chips under "Correct it" are not built: nothing proposes them yet.
+- No check was settled by research alone in the e2e run (research findings topped out at 0.7,
+  under the 0.8 bar). Worth a look at the researcher's confidence before tuning the bar.
+- The front door filed the owner's Skills Store idea as a question; it had to be saved as an idea
+  by hand.
+
+## Local end-to-end run (12-10, real Gemini, the owner's Skills Store idea)
+
+Answered as an owner tapping the recommended answer on every card.
+
+| Round | Cards | With options | Confirm | Free text |
+|---|---|---|---|---|
+| 1 | 6 | 3 | 3 | 0 |
+| 2 | 6 | 3 | 3 | 0 |
+| 3 | 1 | 1 | 0 | 0 |
+
+13 cards to an Opportunity (Problem & evidence locked, 8 of 8): 54% with options, 46% confirm
+cards, 0 free text, 0 checks settled by research alone. Before 10q (prod): 6.2 cards per idea,
+OPP-0999 took 14, 0% options, 0% confirm.
+
+Two bugs found and fixed by the run:
+
+- QUESTIONS_SCHEMA: Gemini's constrained decoding refused it ("too many states") because of
+  optional fields and `maxItems`. Every field is now required (empty when unused), with no
+  `maxItems`; code caps the counts.
+- The critic was never run. Google only, `independent_model` excluded the drafter's backup
+  (`gemini-2.5-flash`), which is also the critic's model, so no critic was left and every grade
+  step said `no_verdict`. Answers then settled nothing, and round 2 re-asked 4 of round 1's checks.
+  Now only the drafter's primary model is excluded. Round 3 was the first graded pass. Without the
+  bug, the run would have been about 9 cards.
 - Manual: proposal 0b472e73-92ec-47e9-bce5-eba81c6b9178
 
 ## How to test
