@@ -1,4 +1,6 @@
 import { builderFeatures, builderIndex } from '../config/capability-guide';
+import { CHECK_MODE_GUIDE, withoutQuoteText } from '../check/check';
+import { LEARN_MODE_GUIDE, TEACHING_GUIDE } from '../config/explain';
 import { HttpException, Injectable, Optional } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
@@ -74,6 +76,8 @@ import {
 } from './assistant-copilot-tools.service';
 import { AssistantCopilotMeteringService } from './assistant-copilot-metering.service';
 import { ConfigRegistryService } from './config-registry.service';
+import { MistakesService } from '../mistakes/mistakes.service';
+import { headsUpFrame, Mistake, newMistakes } from '../mistakes/mistakes';
 import {
   AssistantCopilotInterviewService,
   InterviewTurnInput,
@@ -101,13 +105,18 @@ export interface CopilotTurnInput {
   };
   /** Book plan P5: an interview step (skip, change an earlier answer, resume), applied first. */
   interview?: InterviewTurnInput;
+  /** Good Bots phase 3: Learn mode, the builder's switch: explain as it goes. */
+  learn?: boolean;
+  /** Good Bots phase 3: Check mode, when the builder asks the copilot to check the bot. */
+  mode?: 'check';
 }
 
 /** The interview's instructions when the Skills Store row is unavailable (book plan P5). */
 export const FALLBACK_INTERVIEW_PROMPT =
   'You are running the first-time interview for a new good bot. Follow the <interview> block on ' +
   'each turn: ask exactly one question with ask_author about the NEXT topic (pass its id as ' +
-  'topic), save each answer straight away with change_setting, cite values already set, and use ' +
+  'topic), propose the first draft as one propose_changes card when the block says FIRST ' +
+  'DRAFT, propose each later answer with change_setting, cite values already set, and use ' +
   'mark_answered when the author keeps one. Never say the good bot is ready to try unless the ' +
   'block says formUnlocked="true".';
 
@@ -177,6 +186,10 @@ interface CopilotTurnState extends ValidatedTurnState {
   confirmations: Record<string, any>[];
   tryIts: Record<string, any>[];
   openSteps: Record<string, any>[];
+  /** Good Bots phase 3: Heads-up cards, from read_mistakes or a change that brought one in. */
+  headsUps: Record<string, any>[];
+  /** Check mode: the quotes shown, by id only (their words live in copilot_quotes). */
+  quotes: { id: string; ref: string }[];
   receipt: ReturnType<typeof buildAgentTurnReceipt> | null;
 }
 
@@ -213,6 +226,8 @@ export class AssistantCopilotOrchestratorService {
     private readonly prompts: PromptSharedService,
     @Optional() private readonly turnSettings?: AgentTurnSettingsService,
     @Optional() private readonly interview?: AssistantCopilotInterviewService,
+    // Good Bots phase 3: the mistakes checklist after every change. Optional for specs.
+    @Optional() private readonly mistakes?: MistakesService,
   ) {}
 
   /** The kill switch and the per-agent validated-turns key, read per turn. */
@@ -351,12 +366,18 @@ export class AssistantCopilotOrchestratorService {
       confirmations: [],
       tryIts: [],
       openSteps: [],
+      headsUps: [],
+      quotes: [],
       receipt: null,
     };
     const system = await this.systemBlocks(
       interviewActive,
       assistantNameOf(reader.chatbot),
+      input.learn === true,
+      input.mode === 'check',
     );
+    // Good Bots phase 3: what the checklist finds now, so a change that brings a mistake in shows it.
+    const mistakesBefore = await this.openMistakes(chatbotId);
     // K10: the knowledge tools ride only on assistants with the knowledge book on.
     const book = await this.tools.bookEnabled(chatbotId).catch(() => false);
     const messages: any[] = [
@@ -379,7 +400,14 @@ export class AssistantCopilotOrchestratorService {
         await this.messages.checkpointMessage(assistantRow.id, {
           content: turn.reply || null,
           toolCalls: turn.toolCalls.length ? [...turn.toolCalls] : null,
-          toolResults: turn.toolResults.length ? [...turn.toolResults] : null,
+          // Check mode: a quote's words never reach the shared thread, only its id.
+          toolResults: turn.toolResults.length
+            ? turn.toolResults.map((r) =>
+                r.name === 'read_conversations'
+                  ? { ...r, result: withoutQuoteText(r.result) as never }
+                  : r,
+              )
+            : null,
           metadata: {
             model,
             provider: providerName,
@@ -401,6 +429,8 @@ export class AssistantCopilotOrchestratorService {
             ...(turn.openSteps.length
               ? { openSteps: [...turn.openSteps] }
               : {}),
+            ...(turn.headsUps.length ? { headsUps: [...turn.headsUps] } : {}),
+            ...(turn.quotes.length ? { quotes: [...turn.quotes] } : {}),
             ...(turn.workingNotes.length
               ? { workingNotes: [...turn.workingNotes] }
               : {}),
@@ -475,6 +505,15 @@ export class AssistantCopilotOrchestratorService {
             if (frame.event === 'confirm') turn.confirmations.push(frame.data);
             if (frame.event === 'try_it') turn.tryIts.push(frame.data);
             if (frame.event === 'open_step') turn.openSteps.push(frame.data);
+            if (frame.event === 'heads_up') turn.headsUps.push(frame.data);
+            if (frame.event === 'quotes') {
+              for (const q of (frame.data?.quotes ?? []) as {
+                id: string;
+                ref: string;
+              }[]) {
+                turn.quotes.push({ id: q.id, ref: q.ref });
+              }
+            }
           },
           toolResultData: (name, outcome) => ({
             name,
@@ -525,6 +564,16 @@ export class AssistantCopilotOrchestratorService {
     }
 
     if (!turn.delivered) yield* flushHeldFrames(turn);
+    if (!turn.errored && changed().length && mistakesBefore) {
+      for (const frame of await this.headsUpsAfter(
+        chatbotId,
+        mistakesBefore,
+        turn,
+      )) {
+        turn.headsUps.push(frame.data);
+        yield frame;
+      }
+    }
     if (!turn.errored && !turn.reply && !turn.questions.length) {
       const worked = turn.toolCalls.length > 0;
       turn.errored = true;
@@ -554,6 +603,36 @@ export class AssistantCopilotOrchestratorService {
   }
 
   // ── pieces ─────────────────────────────────────────────────────────────
+
+  /** The Heads-ups open now; null when the checklist can't run (it never stops a turn). */
+  private async openMistakes(chatbotId: string): Promise<Mistake[] | null> {
+    if (!this.mistakes) return null;
+    try {
+      return await this.mistakes.open(chatbotId);
+    } catch (error) {
+      this.logger.warn(
+        `Copilot ${chatbotId}: mistakes check failed: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      return null;
+    }
+  }
+
+  /** A Heads-up card for each mistake this turn's changes brought in, not already shown. */
+  private async headsUpsAfter(
+    chatbotId: string,
+    before: Mistake[],
+    turn: CopilotTurnState,
+  ): Promise<{ event: 'heads_up'; data: Record<string, any> }[]> {
+    const after = await this.openMistakes(chatbotId);
+    if (!after) return [];
+    const shown = new Set(turn.headsUps.map((h) => String(h.key)));
+    return newMistakes(before, after)
+      .filter((m) => !shown.has(m.key))
+      .map((m) => ({
+        event: 'heads_up' as const,
+        data: headsUpFrame(m, 'after_change'),
+      }));
+  }
 
   private async resolveModel(): Promise<{ provider: string; model: string }> {
     try {
@@ -586,6 +665,8 @@ export class AssistantCopilotOrchestratorService {
   private async systemBlocks(
     interview = false,
     assistantName = 'this good bot',
+    learn = false,
+    check = false,
   ): Promise<AgentSystemBlock[]> {
     const base = (
       (await this.prompts
@@ -609,9 +690,12 @@ export class AssistantCopilotOrchestratorService {
     const builder = builderIndex(builderFeatures());
     return [
       {
-        text: `${prompt}\n\n${COPILOT_VOICE_GUIDE}\n\n${builder}\n\n${protocol}`,
+        text: `${prompt}\n\n${COPILOT_VOICE_GUIDE}\n\n${TEACHING_GUIDE}\n\n${builder}\n\n${protocol}`,
         cache: true,
       },
+      // Good Bots phase 3: after the cached prefix, so switching it never breaks the cache.
+      ...(learn ? [{ text: LEARN_MODE_GUIDE }] : []),
+      ...(check ? [{ text: CHECK_MODE_GUIDE }] : []),
     ];
   }
 
@@ -659,7 +743,15 @@ export class AssistantCopilotOrchestratorService {
           chatbotId,
           userId,
         );
-        parts.push(renderInterviewBlock(state, values));
+        // Good Bots phase 2: whether a first-draft card is already waiting for an answer.
+        const session = await this.sessions.ensure(chatbotId, userId);
+        const draftWaiting = Object.values(
+          (session.metadata?.confirmations ?? {}) as Record<
+            string,
+            { parts?: unknown }
+          >,
+        ).some((card) => Array.isArray(card?.parts));
+        parts.push(renderInterviewBlock(state, values, { draftWaiting }));
       } catch {
         parts.push('<interview>state unavailable this turn</interview>');
       }
@@ -798,6 +890,16 @@ function errorFrame(code: string, message: string): AgentTurnFrame {
   return { event: 'error', data: { code, message } };
 }
 
+/**
+ * Good Bots phase 2: what the copilot says at $0, fixed and with no model call. Fixing a live good
+ * bot stays free, so it names what still works. COPY: needs approval.
+ */
+export const ZERO_CREDITS_MESSAGE =
+  'You are out of credits, so the copilot can’t help right now. These still work: pausing ' +
+  'your good bot, Undo, restoring an earlier version, and changing settings in the form. ' +
+  'New changes to its instructions, rules, tone and knowledge wait to go live until you add ' +
+  'credits.';
+
 /** The gate's own words: credits required, the plan's runs used up, the spend cap. */
 export function gateRefusal(error: unknown): { code: string; message: string } {
   if (error instanceof HttpException) {
@@ -805,6 +907,12 @@ export function gateRefusal(error: unknown): { code: string; message: string } {
     const message =
       typeof body === 'string' ? body : String(body?.message ?? error.message);
     const raw = typeof body === 'string' ? '' : String(body?.errorCode ?? '');
+    if (raw === 'credits_required') {
+      return {
+        code: ASSISTANT_COPILOT_ERROR_CODES.CREDITS_REQUIRED,
+        message: ZERO_CREDITS_MESSAGE,
+      };
+    }
     return {
       code:
         raw === 'credits_required'

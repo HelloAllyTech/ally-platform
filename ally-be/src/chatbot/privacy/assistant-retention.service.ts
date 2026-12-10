@@ -32,6 +32,7 @@ export const RETENTION_STORES = [
   'wa_unanswered_questions',
   'wa_contacts',
   'kb_retrieval_queries',
+  'copilot_quotes',
 ] as const;
 export type RetentionStore = (typeof RETENTION_STORES)[number];
 
@@ -399,6 +400,19 @@ export class AssistantRetentionService {
               WHERE x.query_sensitive AND x.query <> p.erased
                 AND x."createdAt" < ${waCutoff} AND NOT ${EXEMPT('c')}`,
         set: `query = (SELECT erased FROM p), "updatedAt" = now()`,
+      },
+      {
+        // Good Bots phase 3: a quote the copilot showed goes once its message's words are erased
+        // (a deleted message takes it by FK). Runs after chatbot_messages, which erases them.
+        store: 'copilot_quotes',
+        table: 'copilot_quotes',
+        from: `FROM copilot_quotes x
+               JOIN chatbot_messages m ON m.id = x.message_id
+               LEFT JOIN chatbot_conversations c ON c.id = x.conversation_id
+               CROSS JOIN p
+              WHERE (m.text = p.erased OR left(m.text, length(p.prefix)) = p.prefix)
+                AND NOT COALESCE(${EXEMPT('c')}, false)`,
+        set: null,
       },
     ];
   }

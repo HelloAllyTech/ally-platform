@@ -5,6 +5,8 @@ import { ChatbotTemplateInstall } from './entity/chatbot-template-install.entity
 import { TemplateController } from './templates/template.controller';
 import { TemplateAdminController } from './templates/template-admin.controller';
 import { TemplateAdminService } from './templates/template-admin.service';
+import { TemplateCheckService } from './templates/template-check.service';
+import { TemplateSafetyFixService } from './templates/template-safety-fix.service';
 import { TemplateRegistryService } from './templates/template-registry.service';
 import { AssistantTemplate } from './entity/assistant-template.entity';
 import { SetupAnswersService } from './templates/setup-answers.service';
@@ -48,6 +50,7 @@ import { ScorecardController } from './scorecard/scorecard.controller';
 import { GapsController } from './gaps/gaps.controller';
 import { GapsService } from './gaps/gaps.service';
 import { ScorecardService } from './scorecard/scorecard.service';
+import { SuccessMeasureService } from './scorecard/success-measure.service';
 import { ChatbotMessageFeedback } from '../chatbot/entity/chatbot-message-feedback.entity';
 import { CRAWL_LEARNER } from './crawl/site-crawl.service';
 import { BotDraftPreviewService } from './service/bot-draft-preview.service';
@@ -130,6 +133,8 @@ import { BotDraftService } from './service/bot-draft.service';
     SourcesService,
     HomeListsService,
     ScorecardService,
+    // Good Bots phase 2: the success measure the Scorecard leads with.
+    SuccessMeasureService,
     GapsService,
     CheckupService,
     DraftCheckupService,
@@ -144,6 +149,8 @@ import { BotDraftService } from './service/bot-draft.service';
     OnboardingMetricsService,
     AnswerRowsService,
     TemplateAdminService,
+    TemplateSafetyFixService,
+    TemplateCheckService,
     // Stage 3: Create and Build.
     WorkingCopyService,
     BlankChatbotService,
@@ -169,6 +176,15 @@ import { BotDraftService } from './service/bot-draft.service';
     CheckupCasesService,
     // SS1 S10: the template upgrade runs the checkup again.
     CheckupService,
+    // Good Bots phase 2: the config registry runs it on every change the copilot proposed.
+    SAFETY_APPLY_CHECK,
+    // Good Bots phase 2: the copilot's set_quick_replies runs through it.
+    HomeListsService,
+    // Good Bots phase 2: the copilot's catch-up gives the success measure's number.
+    SuccessMeasureService,
+    // Good Bots: the copilot module registers the template lever presets' writer and reader.
+    TemplateService,
+    TemplateAdminService,
   ],
 })
 export class BotDraftModule {}

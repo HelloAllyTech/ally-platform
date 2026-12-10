@@ -1,12 +1,19 @@
 import { ForbiddenException, HttpException } from '@nestjs/common';
 import { AssistantCopilotToolsService } from '../service/assistant-copilot-tools.service';
 import { AssistantCopilotConfirmService } from '../service/assistant-copilot-confirm.service';
-import { AssistantCopilotActionsService } from '../service/assistant-copilot-actions.service';
+import {
+  ACTION_FIELD,
+  AssistantCopilotActionsService,
+} from '../service/assistant-copilot-actions.service';
 import {
   ASSISTANT_COPILOT_EDIT_TOOLS,
   describeAssistantCopilotAttempt,
 } from '../util/assistant-copilot-turn.util';
-import { EDIT_TOOLS, effectiveCalls } from '../evals/ox1-copilot-score';
+import {
+  CARD_FIELD,
+  EDIT_TOOLS,
+  effectiveCalls,
+} from '../evals/ox1-copilot-score';
 import { ChatbotMemberRole } from 'src/chatbot/enum/chatbot.enum';
 
 const { VIEWER, EDITOR, OWNER } = ChatbotMemberRole;
@@ -565,5 +572,14 @@ describe('the eval scorer counts these only when a card was shown', () => {
       shown: [{ event: 'change', field: 'list' }],
     } as never);
     expect(kept.map((c) => c.name)).toEqual(['set_list']);
+  });
+
+  it('scores every edit tool the copilot has, so a new one is never silently dropped', () => {
+    // record_decision writes a decision note, never a card: nothing to score.
+    const unscored = [...ASSISTANT_COPILOT_EDIT_TOOLS].filter(
+      (name) => !EDIT_TOOLS.has(name) && name !== 'record_decision',
+    );
+    expect(unscored).toEqual([]);
+    expect(CARD_FIELD).toEqual(ACTION_FIELD);
   });
 });

@@ -32,6 +32,9 @@ vi.mock("@hooks/useAssistantCopilotStream", () => ({
 }));
 vi.mock("@api", async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
+  useGetAssistantCopilotCheckQuery: () => ({ data: undefined }),
+  useSetAssistantCopilotReadingMutation: () => [vi.fn(), { isLoading: false }],
+  useAddAssistantCopilotReviewNoticeMutation: () => [vi.fn(), { isLoading: false }],
   useGetAssistantCopilotThreadQuery: () => ({
     data: {
       sessionId: "s1",

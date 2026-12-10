@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 
 import { Button, PrimaryButton, Question } from "@components/v2";
 import type {
@@ -9,7 +9,9 @@ import type {
 } from "@types";
 
 import { TEMPLATE_COPY as C, fillIn } from "./copy";
-import { BUSINESS_TONES, Motif, TONES, hasMotif } from "../Login/Motifs";
+import { AboutTemplateButton } from "./TemplateAbout";
+import { TemplateLeverOffers } from "./TemplateLeverOffers";
+import { Motif, TONES, hasMotif } from "../Login/Motifs";
 import { useReportStage } from "../Onboarding/create/CreateProgress";
 
 import "./templates.css";
@@ -37,6 +39,8 @@ export const TemplateSetup: React.FC<{
    * UX2: the caller takes over once a card is chosen (setup reads the website or documents
    * first, then asks only what's missing). Without it, the questions follow here as before.
    */
+  /** A template already picked (on the landing page, before signing in): its questions open. */
+  initialId?: string;
   onChoose?: (template: TemplateCard) => void;
 }> = ({
   catalogue,
@@ -50,8 +54,19 @@ export const TemplateSetup: React.FC<{
   onSubmit,
   onBack,
   onChoose,
+  initialId,
 }) => {
   const [chosen, setChosen] = useState<TemplateCard | null>(null);
+  // A template picked before signing in is chosen once, as if its card had been tapped.
+  const handed = useRef(false);
+  useEffect(() => {
+    if (handed.current || !initialId || !catalogue) return;
+    const card = catalogue.groups.flatMap(g => g.templates).find(c => c.id === initialId);
+    handed.current = true;
+    if (!card) return;
+    if (onChoose) onChoose(card);
+    else setChosen(card);
+  }, [catalogue, initialId, onChoose]);
   const [answers, setAnswers] = useState<TemplateAnswers>({});
   const [name, setName] = useState("");
   // In Create, the questions are the "Make it yours" step; elsewhere nothing listens.
@@ -67,6 +82,12 @@ export const TemplateSetup: React.FC<{
             onSubmit(chosen, answers, name.trim());
           }}
         >
+          <AboutTemplateButton
+            name={chosen.name}
+            about={chosen.about}
+            documents={chosen.documents}
+            testId="template-about-chosen"
+          />
           {askName && (
             <label className="ally-templates__question">
               <span className="ally-templates__ask">{C.name}</span>
@@ -134,6 +155,12 @@ export const TemplateSetup: React.FC<{
             {group.templates.map(card => (
               <li key={card.id}>
                 <Card card={card} onChoose={() => (onChoose ? onChoose(card) : setChosen(card))} />
+                <AboutTemplateButton
+                  name={card.name}
+                  about={card.about}
+                  documents={card.documents}
+                  testId={`template-about-${card.id}`}
+                />
               </li>
             ))}
           </ul>
@@ -149,12 +176,11 @@ export const TemplateSetup: React.FC<{
 };
 
 const Card: React.FC<{ card: TemplateCard; onChoose: () => void }> = ({ card, onChoose }) => {
-  // Organisation templates name their motif in `icon`; business ones carry an emoji there,
-  // so their motif is keyed by template id.
-  // MD1: the care-team assistant (its own group) names a motif in `icon` too.
-  const artKey = card.group === "businesses" ? card.id : card.icon;
+  // A template names its motif in `icon` (MD1: the care-team assistant too); one that carries an
+  // emoji there, as a staff-made template may, shows the emoji.
+  const artKey = card.icon;
   const drawn = hasMotif(artKey);
-  const tone = TONES[artKey] ?? BUSINESS_TONES[artKey];
+  const tone = TONES[artKey];
   const lists = card.lists.map(l => l.name).join(", ");
   return (
     <button
@@ -279,12 +305,18 @@ export const SetupQuestion: React.FC<{
   );
 };
 
-/** What a template did, in the owner's words: added, kept, the pack, the checkup. */
+const names = (list: { label: string }[]) => list.map(l => l.label).join(", ");
+
+/**
+ * What a template did, in the author's words: added, kept, the pack, the checkup, the settings it
+ * set. On a good bot that exists (`chatbotId`), the settings it only suggests are offered below.
+ */
 export const TemplateResult: React.FC<{
   result: TemplateInstallResult;
+  chatbotId?: string;
   onRunCheckup?: () => void;
   onDone: () => void;
-}> = ({ result, onRunCheckup, onDone }) => {
+}> = ({ result, chatbotId, onRunCheckup, onDone }) => {
   const lines: string[] = [];
   if (result.added.length) lines.push(fillIn(C.result.added, { lists: result.added.join(", ") }));
   for (const list of result.skipped) lines.push(fillIn(C.result.kept, { list }));
@@ -296,6 +328,19 @@ export const TemplateResult: React.FC<{
     lines.push(result.pack.message);
   }
   if (result.checkups) lines.push(fillIn(C.result.checkups, { n: result.checkups }));
+  if (result.documents?.length) {
+    lines.push(fillIn(C.result.documents, { documents: result.documents.join(", ") }));
+  }
+  const levers = result.levers;
+  if (levers?.applied.length) {
+    lines.push(fillIn(C.result.levers.applied, { settings: names(levers.applied) }));
+  }
+  if (levers?.kept.length) {
+    lines.push(fillIn(C.result.levers.kept, { settings: names(levers.kept) }));
+  }
+  for (const r of levers?.refused ?? []) {
+    lines.push(fillIn(C.result.levers.refused, { setting: r.label, reason: r.message }));
+  }
   return (
     <div className="ally-card ally-templates__result" data-testid="template-result" role="status">
       <h3 className="ally-templates__group-title">{result.template.name}</h3>
@@ -304,6 +349,9 @@ export const TemplateResult: React.FC<{
           <li key={line}>{line}</li>
         ))}
       </ul>
+      {chatbotId && levers?.toConfirm.length ? (
+        <TemplateLeverOffers chatbotId={chatbotId} offers={levers.toConfirm} />
+      ) : null}
       <div className="ally-templates__actions">
         {onRunCheckup && result.checkups > 0 && (
           <Button variant="ghost" onClick={onRunCheckup}>

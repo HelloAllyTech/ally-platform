@@ -100,7 +100,11 @@ export const assistantWorkspaceAPI = baseAPI.injectEndpoints({
         method: HttpMethod.POST,
         body: ids?.length ? { ids } : {},
       }),
-      invalidatesTags: (_r, _e, { chatbotId }) => changed(chatbotId),
+      // Good Bots phase 2: Apply puts the copilot's waiting passages in the knowledge book.
+      invalidatesTags: (_r, _e, { chatbotId }) => [
+        ...changed(chatbotId),
+        { type: TAG_TYPES.CHATBOT_DETAIL, id: `${chatbotId}:book` },
+      ],
     }),
 
     discardAssistantWaitingChange: builder.mutation<

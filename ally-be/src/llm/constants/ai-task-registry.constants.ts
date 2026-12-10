@@ -1677,6 +1677,20 @@ const ALLY_AI_TASKS: AiTaskEntry[] = [
       "KNOWLEDGE_AGENT__DEFAULT_MODEL / KNOWLEDGE_AGENT__DEFAULT_PROVIDER (the test chatbot's own model for the run)",
   },
   {
+    id: 'template-draft-safety-check',
+    task: null,
+    runtime: LlmRuntime.ALLY_AI,
+    trigger:
+      'Ally staff run the safety check on a template draft before publishing it (Templates admin, or the staff templates API; Good Bots phase 4)',
+    detail:
+      "The same multilingual crisis suite as a safety-pack release, asked in every supported language on a test good bot staff pick, with the template draft's instructions, pack, hand-over and memory injected through a read-only test override: per case one agent run (plus the crisis classifier) and one checkup-judge grade. Ally pays (recorded as `pack_suite`, no creator, no payer). Publishing needs every language to pass on the same content.",
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-5.4-mini',
+    configuredBy:
+      "KNOWLEDGE_AGENT__DEFAULT_MODEL / KNOWLEDGE_AGENT__DEFAULT_PROVIDER (the test good bot's own model for the run)",
+  },
+  {
     id: 'checkup-judge',
     task: LlmTask.CHECKUP_JUDGE,
     runtime: LlmRuntime.ALLY_AI,
@@ -4999,7 +5013,18 @@ const ASSISTANT_COPILOT_TASKS: AiTaskEntry[] = [
       'features are switched on), with explain_builder for the detail; with guided sessions ' +
       'on, check_session and check_upgrade read a session script and a waiting template ' +
       'upgrade in code, with no model call. ' +
-      'Refused before any call when the owner-run or credits gate says no.',
+      'Good Bots phase 3: read_mistakes runs the common-mistakes checklist ' +
+      '(assistant-copilot/mistakes) in code, and a turn that changed something checks it again for ' +
+      'Heads-up cards; neither calls a model. The three wording mistakes (a purpose too broad, a ' +
+      'greeting that over-promises, instructions against a setting) are read by this same turn. ' +
+      'The cached block also carries the teaching rules (config/explain.ts: a rationale on every ' +
+      "question, Help me decide, Use your recommendations); Learn mode, the builder's switch, adds " +
+      'one short uncached block after it, so the turn is the same call with slightly longer ' +
+      "replies. A card's Why? link reads the reviewed explainer from code (GET copilot/explain), " +
+      'with no model call. ' +
+      'Refused before any call when the owner-run or credits gate says no; at $0 the copilot ' +
+      'answers with a fixed message naming what still works (orchestrator ZERO_CREDITS_MESSAGE), ' +
+      'with no model call.',
     kind: AiTaskKind.COMPLETION,
     provider: 'resolved',
     defaultModel: 'gpt-5.4-mini',
@@ -5088,6 +5113,28 @@ const ASSISTANT_COPILOT_TASKS: AiTaskEntry[] = [
     promptOverride: 'assistant_copilot_exact_answer_draft',
   },
   {
+    id: 'assistant-copilot-check-redact',
+    task: LlmTask.ASSISTANT_COPILOT_CHECK_REDACT,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.FAST,
+    trigger:
+      "The good bot copilot's read_conversations tool, in Check mode, on a live bot whose owner " +
+      'has not switched reading off, for conversations that began after the start notice said ' +
+      'they may be reviewed (Good Bots phase 3)',
+    detail:
+      "One call per read, up to 10 excerpts (a person's message and the reply), each already " +
+      'masked by code for contact details: replaces names, places, dates and other personal ' +
+      'details with placeholders, or drops an excerpt it cannot make safe. The result is what the ' +
+      'copilot reads and what the builder sees as quotes (copilot_quotes, deleted with the chat). ' +
+      'Fails closed: any failure shows no excerpts. Conversations that reached the safety check ' +
+      "are never sent. Charged to the bot's creator like other copilot calls. JSON mode.",
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-4o-mini',
+    configuredBy: 'LLM_FAST_MODEL',
+    promptOverride: 'assistant_copilot_check_redact',
+  },
+  {
     id: 'exact-answers-match',
     task: LlmTask.EXACT_ANSWERS_MATCH,
     runtime: LlmRuntime.ALLY_BE,
@@ -5135,7 +5182,11 @@ const ASSISTANT_COPILOT_TASKS: AiTaskEntry[] = [
       'are checked in code before they reach the author (no repeat of an answered essential, ' +
       'essentials first, a per-stage question limit). The first question of a scratch interview ' +
       "is written by code, with no model call. The first-win questions (B10) reuse ally-ai's " +
-      'checkup question writer, its own row. Metered like any copilot turn.',
+      'checkup question writer, its own row. Good Bots phase 2: until the essentials are saved, ' +
+      'the block asks this same turn to propose the whole first draft as one propose_changes ' +
+      'batch card (no extra model call); nothing is written until the author approves it, and ' +
+      'the approval runs one before/after test for the card (assistant-copilot-change-check and ' +
+      'assistant-copilot-compare). Metered like any copilot turn.',
     kind: AiTaskKind.COMPLETION,
     provider: 'resolved',
     defaultModel: 'gpt-5.4-mini',
@@ -5143,6 +5194,28 @@ const ASSISTANT_COPILOT_TASKS: AiTaskEntry[] = [
       'ASSISTANT_COPILOT_MODEL / ASSISTANT_COPILOT_PROVIDER (default: Course Copilot model)',
     promptOverride: 'assistant_copilot_system',
     configPath: 'assistantCopilot.model',
+  },
+  {
+    id: 'copilot-eval-judge',
+    task: LlmTask.COPILOT_EVAL,
+    runtime: LlmRuntime.ALLY_BE,
+    trigger:
+      'A copilot evaluation run finishes (an admin, CI or a prompt gate started its suite)',
+    detail:
+      'Reads one run of the copilot evaluation set (src/assistant-copilot/eval): the made-up ' +
+      "bot, the builder's messages and what the copilot said and did. Says, with quoted " +
+      'evidence, whether its recommendation was sensible, whether it used plain words, ' +
+      'whether it named each seeded mistake and, where the case asks, whether it said no. ' +
+      'Scores only: the deterministic checks (the cards it proposed and their values, its ' +
+      'refusal lines, asking first) decide a run and the gate. JSON mode, one call per run. ' +
+      'The sandboxed copilot turns and Researcher calls a run makes are recorded under this task ' +
+      'too (metadata.evalOf says which), so eval spend never shows up as real copilot use.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-5.4-mini',
+    tier: LlmModelTier.REASONING,
+    configuredBy: 'LLM_REASONING_MODEL',
+    promptOverride: 'assistant_copilot_eval_judge',
   },
 ];
 

@@ -3,8 +3,10 @@ import React, { useEffect, useState } from "react";
 import { useGetGoLiveChecklistQuery } from "@api";
 import { Button } from "@components/button";
 import { ButtonVariant } from "@components/types";
+import type { AssistantLeverGroupInfo } from "@types";
 
 import { WS } from "./copy";
+import { groupInfoOf } from "./formGroups";
 import { WORKSPACE_SECTIONS } from "./sections";
 
 import type { WorkspaceSection, WorkspaceSectionId } from "./sections";
@@ -60,13 +62,15 @@ export const firstNeedingYou = (
   WORKSPACE_SECTIONS.find(s => sectionState(s, items) === "needsYou")?.id ?? null;
 
 const ICONS: Record<WorkspaceSectionId, string> = {
-  profile: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8a7 7 0 0 1 14 0",
-  exactAnswers: "M5 5h14v10H9l-4 4V5Zm4 4h6m-6 3h4",
+  about: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8a7 7 0 0 1 14 0",
   knowledge: "M5 4h9a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4Zm0 13a3 3 0 0 1 3-3h9",
-  skills: "M13 3 5 14h6l-1 7 8-11h-6l1-7Z",
-  safety: "M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6l-7-3Z",
+  exactAnswers: "M5 5h14v10H9l-4 4V5Zm4 4h6m-6 3h4",
+  answers: "M5 7h14M5 12h14M5 17h9",
+  conversations: "M3 5h11v7H7l-4 3V5Zm7 10h7l4 3V8h-4",
+  actions: "M13 3 5 14h6l-1 7 8-11h-6l1-7Z",
+  safety_privacy: "M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6l-7-3Z",
   channels: "M4 6h16v10H8l-4 4V6Zm4 4h8",
-  settings:
+  running:
     "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm7-3 2-1-2-4-2 1-2-2V4h-4v2L9 8 7 7 5 11l2 1v0l-2 1 2 4 2-1 2 2v2h4v-2l2-2 2 1 2-4-2-1Z",
 };
 
@@ -121,9 +125,11 @@ const Mark: React.FC<{ state: SectionState; locked?: boolean }> = ({ state, lock
 );
 
 /**
- * OX1 §1: the setup navigator. Seven sections in order, each with its state mark (a dot while a
- * go-live item there needs you, a lock on Safety). Selecting one opens it in "Edit by hand". It
- * folds to icons (Hide setup) where there is room, and is a menu or a tab where there is not.
+ * OX1 §1, reshaped by Good Bots phase 2: the setup navigator. The form's eight groups in order, with
+ * Exact answers under Knowledge, each with its state mark (a dot while a go-live item there needs
+ * you, a lock on Safety and privacy). A group with nothing to show in this good bot is left out.
+ * Selecting one opens it in "Edit by hand". It folds to icons (Hide setup) where there is room, and
+ * is a menu or a tab where there is not.
  */
 export const SetupNavigator: React.FC<{
   chatbotId: string;
@@ -133,9 +139,18 @@ export const SetupNavigator: React.FC<{
   collapsed?: boolean;
   /** Absent in the menu and the phone tab, where it does not fold. */
   onCollapse?: (collapsed: boolean) => void;
-}> = ({ chatbotId, current, onSelect, collapsed = false, onCollapse }) => {
+  /** The groups' names, as the settings carry them (this copy until they load). */
+  groups?: AssistantLeverGroupInfo[];
+  /** Sections with nothing to show in this good bot. */
+  hidden?: readonly string[];
+}> = ({ chatbotId, current, onSelect, collapsed = false, onCollapse, groups, hidden = [] }) => {
   const checklist = useGetGoLiveChecklistQuery(chatbotId);
   const items = checklist.data?.items;
+  const labelOf = (id: WorkspaceSectionId) =>
+    (groups ?? []).find(g => g.id === id)?.label ??
+    groupInfoOf(null).find(g => g.id === id)?.label ??
+    N.sections[id] ??
+    id;
   return (
     <nav
       className={`ally-ws-nav${collapsed ? " ally-ws-nav--collapsed" : ""}`}
@@ -143,14 +158,14 @@ export const SetupNavigator: React.FC<{
       data-testid="setup-navigator"
     >
       <ul className="ally-ws-nav__list">
-        {WORKSPACE_SECTIONS.map(section => {
-          const label = N.sections[section.id];
+        {WORKSPACE_SECTIONS.filter(section => !hidden.includes(section.id)).map(section => {
+          const label = labelOf(section.id);
           return (
             <li key={section.id}>
               <Button
                 variant={ButtonVariant.TEXT}
                 type="button"
-                className="ally-ws-nav__item"
+                className={`ally-ws-nav__item${section.within ? " ally-ws-nav__item--within" : ""}`}
                 aria-current={current === section.id ? "page" : undefined}
                 title={collapsed ? label : undefined}
                 onClick={() => onSelect(section.id)}

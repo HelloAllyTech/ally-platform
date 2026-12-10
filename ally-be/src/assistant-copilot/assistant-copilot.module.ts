@@ -20,6 +20,10 @@ import {
 } from './repository/assistant-copilot.repository';
 import { ChangeEventService } from './service/change-event.service';
 import { ConfigRegistryService } from './service/config-registry.service';
+import { MistakesService } from './mistakes/mistakes.service';
+import { MistakesController } from './controller/mistakes.controller';
+import { CheckReaderService } from './check/check-reader.service';
+import { CheckController } from './controller/check.controller';
 import { AssistantCopilotAccessService } from './service/assistant-copilot-access.service';
 import { AssistantCopilotThreadService } from './service/assistant-copilot-thread.service';
 import { AssistantCopilotKnowledgeService } from './service/assistant-copilot-knowledge.service';
@@ -39,7 +43,9 @@ import { AssistantCopilotFirstWinService } from './service/assistant-copilot-fir
 import { AssistantCopilotActionsService } from './service/assistant-copilot-actions.service';
 import { TemplateUpgradeController } from './upgrade/template-upgrade.controller';
 import { SessionScriptController } from './session/session-script.controller';
+import { TemplateLeverService } from './template-levers/template-lever.service';
 import { TemplateUpgradeService } from './upgrade/template-upgrade.service';
+import { CopilotEvalModule } from './eval/copilot-eval.module';
 
 /**
  * The assistant copilot (assistant book plan, P4): one saved copilot per assistant, the config
@@ -65,6 +71,8 @@ import { TemplateUpgradeService } from './upgrade/template-upgrade.service';
     PromptModule,
     // Assistant book P8: knowledge Undo from the History, and the copilot's knowledge tools (K10).
     KnowledgeBaseModule,
+    // Good Bots phase 2: the copilot's evaluation set and the gate on its prompts.
+    CopilotEvalModule,
   ],
   controllers: [
     AssistantCopilotController,
@@ -75,12 +83,17 @@ import { TemplateUpgradeService } from './upgrade/template-upgrade.service';
     TemplateUpgradeController,
     // SS1 S11: the step editor's live checks, and an owner's sign-off.
     SessionScriptController,
+    // Good Bots phase 3: the mistakes checklist and Leave it.
+    MistakesController,
+    CheckController,
   ],
   providers: [
     AssistantCopilotSessionRepository,
     AssistantCopilotMessageRepository,
     ChangeEventService,
     ConfigRegistryService,
+    MistakesService,
+    CheckReaderService,
     AssistantCopilotAccessService,
     AssistantCopilotThreadService,
     AssistantCopilotKnowledgeService,
@@ -95,6 +108,8 @@ import { TemplateUpgradeService } from './upgrade/template-upgrade.service';
     AssistantCopilotFirstWinService,
     AssistantCopilotActionsService,
     TemplateUpgradeService,
+    // Good Bots: template lever presets, written and read through the registry.
+    TemplateLeverService,
   ],
   exports: [ChangeEventService, ConfigRegistryService],
 })

@@ -85,18 +85,19 @@ import {
   versionOf,
 } from './home-fields';
 import { changeOwnRules, RuleChange, safetyView } from './own-rules';
+import {
+  CHECK_UNAVAILABLE_MESSAGE,
+  SAFETY_CONFLICT_MESSAGE,
+} from './apply-messages';
+
+// Kept here too, for the callers that already read them from this service.
+export { CHECK_UNAVAILABLE_MESSAGE, SAFETY_CONFLICT_MESSAGE };
 
 /** The shortest reason the owner can give for a less strict pack (Q3-fast Part 1). */
 
-/** "Your instructions" refused because they'd weaken a safety rule (deck §25). */
-export const SAFETY_CONFLICT_MESSAGE =
-  "That would weaken a safety rule, so it can't be saved. Safety rules always come first.";
 /** Saved, but text that tries to override the rules can't (deck §25). */
 export const OVERRIDE_WARNING =
   'Saved. Your good bot still follows its safety and base rules first, so text that tries to override them has no effect.';
-/** "Your instructions" couldn't be checked, so they weren't saved (deck §25). */
-export const CHECK_UNAVAILABLE_MESSAGE =
-  "Couldn't check this right now. Try again in a minute.";
 /** How many changes the History shows. */
 const HISTORY_SHOWN = 50;
 
@@ -353,7 +354,7 @@ export class AssistantHomeService {
         before,
         after,
         label: configField(field)?.label ?? field,
-        summary: `${configField(field)?.label ?? field} ${kind === 'activity' ? 'changed' : 'updated'}`,
+        // The History says it in words from the field, its before and after (change-sentence.ts).
       } satisfies AssistantChangeInput);
     } catch (error) {
       // The History misses one line; the save itself already happened.
@@ -791,7 +792,7 @@ export class AssistantHomeService {
       label: 'Detail',
       before: fact.text,
       after: text,
-      summary: 'Corrected a detail',
+      // Said in words with both texts: "Corrected a detail: “…” → “…”" (change-sentence.ts).
       state: ChangeState.LIVE,
       detail: {
         kind: FACT_CORRECTION_KIND,
@@ -903,6 +904,16 @@ export class AssistantHomeService {
     } catch {
       return draft.draftConfig.ownerNotes;
     }
+  }
+
+  /** Good Bots phase 3: every home field's value, read without an access check (the caller made one). */
+  async fieldsOf(
+    chatbot: Chatbot,
+  ): Promise<Record<string, { value: unknown; version: string }>> {
+    return readAll(await this.state(chatbot)) as Record<
+      string,
+      { value: unknown; version: string }
+    >;
   }
 
   private async state(chatbot: Chatbot): Promise<HomeState> {

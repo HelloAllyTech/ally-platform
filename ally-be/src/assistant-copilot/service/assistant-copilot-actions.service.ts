@@ -24,6 +24,29 @@ import type { CheckupOutcomeChoice } from 'src/bot-draft/entity/chatbot-checkup.
 import { ChatbotMembersService } from 'src/chatbot/members/chatbot-members.service';
 import { ChatbotInvitesService } from 'src/chatbot/members/chatbot-invites.service';
 import type { RefusalReason } from '../config/refusals-and-guides';
+import { HomeListsService } from 'src/bot-draft/home/home-lists.service';
+import type { HomeListItem } from 'src/bot-draft/home/home-lists';
+import { AssistantHomeService } from 'src/bot-draft/home/assistant-home.service';
+import { versionOf } from 'src/bot-draft/home/home-fields';
+import {
+  BotDraftService,
+  FACT_MAX_CHARS,
+} from 'src/bot-draft/service/bot-draft.service';
+import { WorkingCopyService } from 'src/bot-draft/working-copy/working-copy.service';
+import { MediaLibraryService } from 'src/chatbot/media/media-library.service';
+import {
+  ChatbotSettingsService,
+  HELPLINE_NO_NUMBER,
+} from 'src/chatbot/service/chatbot-settings.service';
+import {
+  crisisHelplines,
+  helplineLines,
+} from 'src/chatbot/engine/crisis-helplines';
+import { factsOf } from 'src/chatbot/exact-answers/exact-answer';
+import {
+  OWNER_ONLY_LOOSEN_MESSAGE,
+  ownerOnlyLoosen,
+} from '../config/safety-write-rule';
 
 /**
  * OX1 P1a: the copilot's three tools over screens that are not config-registry settings: a list's
@@ -32,7 +55,15 @@ import type { RefusalReason } from '../config/refusals-and-guides';
  * The card keeps exactly what it showed (`PendingAction`); Approve runs it through the same
  * services the screens use, as the person who pressed it, so their own access checks apply.
  */
-export type ActionTool = 'set_list' | 'set_test_questions' | 'manage_team';
+export type ActionTool =
+  | 'set_list'
+  | 'set_test_questions'
+  | 'manage_team'
+  // Good Bots phase 2: the live levers a chat can safely change that are not registry settings.
+  | 'set_quick_replies'
+  | 'fix_learned_fact'
+  | 'set_media_when'
+  | 'set_helplines';
 
 /** What a card runs on Approve. Kept with the card, so Approve runs exactly what it showed. */
 export interface PendingAction {
@@ -46,6 +77,10 @@ export const ACTION_FIELD: Record<ActionTool, string> = {
   set_list: 'list',
   set_test_questions: 'testQuestions',
   manage_team: 'team',
+  set_quick_replies: 'quickReplies',
+  fix_learned_fact: 'learnedFact',
+  set_media_when: 'media',
+  set_helplines: 'helplines',
 };
 
 export type ActionProposal =
@@ -239,6 +274,120 @@ export const MANAGE_TEAM: AgentToolDefinition = {
   },
 };
 
+const REPLY_OPS = ['add', 'edit', 'remove'] as const;
+type ReplyOp = (typeof REPLY_OPS)[number];
+
+// COPY: needs approval (Good Bots phase 2: every live lever reachable)
+export const SET_QUICK_REPLIES: AgentToolDefinition = {
+  name: 'set_quick_replies',
+  description:
+    'Add, reword, switch off or remove one quick reply (a fixed WhatsApp reply sent when a ' +
+    'message matches its words). One reply per call; each becomes a card. A safety reply’s ' +
+    'wording is Ally’s, and Ally’s replies are never removed. Not on a live good bot: there it ' +
+    'is changed under Settings, Quick replies.',
+  input_schema: {
+    type: 'object',
+    properties: {
+      chatbotId: CHATBOT_ID,
+      op: { type: 'string', enum: [...REPLY_OPS] },
+      reply: {
+        type: 'string',
+        description: 'edit, remove: the reply’s name or id.',
+      },
+      name: { type: 'string', description: 'add: a short name.' },
+      words: {
+        type: 'array',
+        items: { type: 'string' },
+        description: 'add, edit: the words a message has to match.',
+      },
+      text: { type: 'string', description: 'add, edit: the reply it sends.' },
+      active: { type: 'boolean', description: 'edit: switch it on or off.' },
+      reason: REASON,
+    },
+    required: ['op'],
+  },
+};
+
+// COPY: needs approval
+export const FIX_LEARNED_FACT: AgentToolDefinition = {
+  name: 'fix_learned_fact',
+  description:
+    'Correct one detail it learned from the documents and websites (What it learned). The ' +
+    'correction replaces the detail and its sentence in the page. Numbers in it must come from ' +
+    'the person. Not on a live good bot: there it is fixed under What it learned.',
+  input_schema: {
+    type: 'object',
+    properties: {
+      chatbotId: CHATBOT_ID,
+      fact: {
+        type: 'string',
+        description: 'The detail’s id, or its words as it says them now.',
+      },
+      text: { type: 'string', description: 'The corrected detail.' },
+      reason: REASON,
+    },
+    required: ['fact', 'text'],
+  },
+};
+
+// COPY: needs approval
+export const SET_MEDIA_WHEN: AgentToolDefinition = {
+  name: 'set_media_when',
+  description:
+    'Change the "send this when" line of one item in What it can send, so it goes out at the ' +
+    'right moment. On a live good bot the change waits for Apply. Adding or removing a file is ' +
+    'done on the screen.',
+  input_schema: {
+    type: 'object',
+    properties: {
+      chatbotId: CHATBOT_ID,
+      item: { type: 'string', description: 'The item’s title or id.' },
+      sendWhen: {
+        type: 'string',
+        description: 'When to send it, in up to 160 characters.',
+      },
+      reason: REASON,
+    },
+    required: ['item', 'sendWhen'],
+  },
+};
+
+// COPY: needs approval
+export const SET_HELPLINES: AgentToolDefinition = {
+  name: 'set_helplines',
+  description:
+    'Set the helpline numbers crisis replies give, as the person typed them. Always a confirm ' +
+    'card; you never write a number yourself. Replacing or removing a confirmed number is an ' +
+    'owner’s. Not on a live good bot: there it is set under Safety (open_screen "safety").',
+  input_schema: {
+    type: 'object',
+    properties: {
+      chatbotId: CHATBOT_ID,
+      numbers: {
+        type: 'string',
+        description:
+          'The numbers, one per line, each with a short label at most. Empty to remove.',
+      },
+      reason: REASON,
+    },
+    required: ['numbers'],
+  },
+};
+
+/** The numbers in some text, digits only (spaces, dashes and brackets dropped). */
+const phoneNumbersIn = (text: string): string[] =>
+  (text.match(/\+?\d[\d \t().-]*\d/g) ?? [])
+    .map((n) => n.replace(/\D/g, ''))
+    .filter((n) => n.length >= 3);
+
+/** A number the person typed, with or without its country code (+91 90000 12345 = 9000012345). */
+const typedBy = (given: readonly string[], n: string): boolean =>
+  given.some(
+    (g) =>
+      g === n ||
+      (Math.min(g.length, n.length) >= 6 && (g.endsWith(n) || n.endsWith(g))),
+  );
+
 const ROLE_WORDS: Record<ChatbotMemberRole, string> = {
   [ChatbotMemberRole.VIEWER]: 'Viewer',
   [ChatbotMemberRole.EDITOR]: 'Editor',
@@ -319,6 +468,13 @@ export class AssistantCopilotActionsService {
     @Optional() private readonly cases?: CheckupCasesService,
     @Optional() private readonly members?: ChatbotMembersService,
     @Optional() private readonly invites?: ChatbotInvitesService,
+    // Good Bots phase 2: quick replies, learned facts, media and helplines. Optional for specs.
+    @Optional() private readonly workingCopy?: WorkingCopyService,
+    @Optional() private readonly homeLists?: HomeListsService,
+    @Optional() private readonly drafts?: BotDraftService,
+    @Optional() private readonly home?: AssistantHomeService,
+    @Optional() private readonly media?: MediaLibraryService,
+    @Optional() private readonly settings?: ChatbotSettingsService,
   ) {}
 
   definitions(): AgentToolDefinition[] {
@@ -326,6 +482,12 @@ export class AssistantCopilotActionsService {
       ...(this.lists && this.owner ? [SET_LIST] : []),
       ...(this.cases ? [SET_TEST_QUESTIONS] : []),
       ...(this.members && this.invites ? [MANAGE_TEAM] : []),
+      ...(this.workingCopy && this.homeLists ? [SET_QUICK_REPLIES] : []),
+      ...(this.workingCopy && this.drafts && this.home
+        ? [FIX_LEARNED_FACT]
+        : []),
+      ...(this.media ? [SET_MEDIA_WHEN] : []),
+      ...(this.workingCopy && this.settings ? [SET_HELPLINES] : []),
     ];
   }
 
@@ -335,12 +497,27 @@ export class AssistantCopilotActionsService {
     input: Record<string, any>,
     chatbotId: string,
     userId: number,
+    /** Everything the person wrote in this thread: helpline numbers must come from it. */
+    personWords?: string,
   ): Promise<ActionProposal> {
     try {
       if (tool === 'set_list')
         return await this.proposeList(input, chatbotId, userId);
       if (tool === 'set_test_questions')
         return await this.proposeCase(input, chatbotId, userId);
+      if (tool === 'set_quick_replies')
+        return await this.proposeReply(input, chatbotId, userId);
+      if (tool === 'fix_learned_fact')
+        return await this.proposeFact(input, chatbotId, userId, personWords);
+      if (tool === 'set_media_when')
+        return await this.proposeMedia(input, chatbotId, userId);
+      if (tool === 'set_helplines')
+        return await this.proposeHelplines(
+          input,
+          chatbotId,
+          userId,
+          personWords,
+        );
       return await this.proposeTeam(input, chatbotId, userId);
     } catch (error) {
       if (error instanceof HttpException) {
@@ -362,8 +539,16 @@ export class AssistantCopilotActionsService {
     chatbotId: string,
     action: PendingAction,
     userId: number,
-  ): Promise<{ summary: string }> {
+  ): Promise<{ summary: string; staged?: boolean }> {
     const a = action.args;
+    if (
+      action.tool === 'set_quick_replies' ||
+      action.tool === 'fix_learned_fact' ||
+      action.tool === 'set_media_when' ||
+      action.tool === 'set_helplines'
+    ) {
+      return this.applyLever(chatbotId, action, userId);
+    }
     if (action.tool === 'set_list') {
       await this.access.assert(chatbotId, ChatbotMemberRole.EDITOR, userId);
       const key = String(a.list);
@@ -872,6 +1057,430 @@ export class AssistantCopilotActionsService {
       who: name,
     });
   }
+
+  // ---- Good Bots phase 2: quick replies, learned facts, media, helplines ------------------------
+
+  /**
+   * A quick reply, a learned-fact correction and a helpline go live as they are saved, and every
+   * change to a live good bot waits for Apply: on a live bot these point to the screen instead.
+   */
+  private async liveScreen(
+    chatbotId: string,
+    where: string,
+  ): Promise<ActionProposal | null> {
+    const ctx = await this.workingCopy!.forChatbot(chatbotId);
+    if (!ctx.live) return null;
+    // COPY: needs approval
+    return wrong(
+      'live_bot',
+      `This good bot is live, and this change would reach people as soon as it is saved, ` +
+        `without waiting for Apply. Point the person to ${where}, where they change it ` +
+        'themselves.',
+    );
+  }
+
+  private async proposeReply(
+    input: Record<string, any>,
+    chatbotId: string,
+    userId: number,
+  ): Promise<ActionProposal> {
+    const access = await this.access
+      .assert(chatbotId, ChatbotMemberRole.EDITOR, userId)
+      .catch(noAccess);
+    if (!access) return refused('no_access');
+    const live = await this.liveScreen(chatbotId, 'Settings, Quick replies');
+    if (live) return live;
+    const op = String(input.op ?? '') as ReplyOp;
+    if (!REPLY_OPS.includes(op)) {
+      return wrong('unknown_op', `Use one of: ${REPLY_OPS.join(', ')}.`);
+    }
+    const { items, version } = await this.homeLists!.read(
+      chatbotId,
+      'quickReplies',
+    );
+    const words =
+      input.words !== undefined ? (strings(input.words) ?? []) : undefined;
+    const text = input.text !== undefined ? str(input.text, 1000) : undefined;
+    const replyLine = (name: string, on: string[], says: string) =>
+      `"${name}": when a message says ${on.join(', ') || '…'}, it replies "${says}"`;
+    const card = (
+      label: string,
+      before: unknown,
+      after: unknown,
+      change: Record<string, unknown>,
+    ): ActionProposal => ({
+      ok: true,
+      card: {
+        field: ACTION_FIELD.set_quick_replies,
+        label,
+        before,
+        after,
+        kind: 'change',
+        action: {
+          tool: 'set_quick_replies',
+          op,
+          args: { ...change, version, summary: label },
+        },
+      },
+    });
+    if (op === 'add') {
+      const name = str(input.name, 80);
+      if (!name || !words?.length || !text) {
+        return wrong(
+          'missing',
+          'Give a name, the words a message has to match, and the reply.',
+        );
+      }
+      return card(
+        `Add the quick reply "${name}"`,
+        null,
+        replyLine(name, words, text),
+        { item: { name, patterns: words, responseText: text } },
+      );
+    }
+    const wanted = str(input.reply, 120);
+    const reply =
+      items.find((r) => r.id === wanted) ??
+      items.find((r) => same(r.name as string, wanted));
+    if (!reply) {
+      return wrong(
+        'unknown_reply',
+        `No quick reply "${wanted}". Replies: ${items
+          .map((r) => String(r.name))
+          .join(', ')}.`,
+      );
+    }
+    const name = String(reply.name);
+    const shown = (r: HomeListItem) =>
+      replyLine(
+        String(r.name),
+        (r.patterns as string[]) ?? [],
+        String(r.responseText ?? ''),
+      );
+    if (op === 'remove') {
+      if (reply.state !== 'own') {
+        // The screen's own refusal (home-lists.service.ts `default_reply`).
+        return wrong(
+          'default_reply',
+          "Ally's replies can't be removed. You can reword them, or switch off the optional ones.",
+        );
+      }
+      return card(`Remove the quick reply "${name}"`, shown(reply), null, {
+        id: reply.id,
+      });
+    }
+    const textChanged =
+      text !== undefined && text !== String(reply.responseText ?? '');
+    const wordsChanged =
+      words !== undefined &&
+      JSON.stringify(words) !== JSON.stringify(reply.patterns ?? []);
+    if (reply.locked && (textChanged || wordsChanged)) {
+      // The screen's own refusal (home-lists.service.ts `locked_reply`).
+      return wrong(
+        'locked_reply',
+        'This is a fixed safety reply. Its wording is set by Ally; you can add regional numbers.',
+      );
+    }
+    if (reply.required && input.active === false) {
+      // COPY: needs approval
+      return wrong(
+        'required_reply',
+        'This reply is required, so it stays on. You can reword it if it is not a safety reply.',
+      );
+    }
+    const item: Record<string, unknown> = {
+      ...(textChanged ? { responseText: text } : {}),
+      ...(wordsChanged ? { patterns: words } : {}),
+      ...(typeof input.active === 'boolean' && input.active !== reply.active
+        ? { active: input.active }
+        : {}),
+    };
+    if (!Object.keys(item).length) {
+      return wrong('unchanged', `"${name}" already says that.`);
+    }
+    const next = { ...reply, ...item };
+    const onOff = (r: HomeListItem) => (r.active === false ? ' (off)' : '');
+    return card(
+      `Change the quick reply "${name}"`,
+      shown(reply) + onOff(reply),
+      shown(next) + onOff(next),
+      { id: reply.id, item },
+    );
+  }
+
+  private async proposeFact(
+    input: Record<string, any>,
+    chatbotId: string,
+    userId: number,
+    personWords?: string,
+  ): Promise<ActionProposal> {
+    const access = await this.access
+      .assert(chatbotId, ChatbotMemberRole.EDITOR, userId)
+      .catch(noAccess);
+    if (!access) return refused('no_access');
+    const live = await this.liveScreen(chatbotId, 'What it learned');
+    if (live) return live;
+    const draft = await this.drafts!.findByChatbot(chatbotId);
+    const facts = draft?.learned?.facts ?? [];
+    const wanted = str(input.fact, FACT_MAX_CHARS);
+    const fact =
+      facts.find((f) => f.id === wanted) ??
+      facts.find((f) => same(f.text, wanted)) ??
+      (wanted.length >= 12
+        ? facts.find((f) =>
+            f.text.toLowerCase().includes(wanted.trim().toLowerCase()),
+          )
+        : undefined);
+    if (!fact) {
+      return wrong(
+        'unknown_fact',
+        facts.length
+          ? `No detail "${wanted}". Some it learned: ${facts
+              .slice(0, 8)
+              .map((f) => `[${f.id}] ${f.text}`)
+              .join(' | ')}.`
+          : 'It has not learned any details yet.',
+      );
+    }
+    const text = String(input.text ?? '').trim();
+    if (!text || text.length > FACT_MAX_CHARS) {
+      // The screen's own refusal (assistant-home.service.ts `correctFact`).
+      return wrong(
+        'invalid_value',
+        `Write the correction in up to ${FACT_MAX_CHARS} characters.`,
+      );
+    }
+    if (same(fact.text, text)) {
+      return wrong('unchanged', 'It already says that.');
+    }
+    // As for an exact answer: a number in the correction comes from the person, never invented.
+    if (personWords !== undefined) {
+      const given = factsOf(`${personWords}\n${fact.text}`).numbers;
+      const missing = [...factsOf(text).numbers].filter((n) => !given.has(n));
+      if (missing.length) {
+        return wrong(
+          'facts_not_given',
+          `The person didn't give ${missing.join(', ')}. Ask them for the right detail in ` +
+            'their own words.',
+        );
+      }
+    }
+    // COPY: needs approval
+    return {
+      ok: true,
+      card: {
+        field: ACTION_FIELD.fix_learned_fact,
+        label: 'Correct a detail it learned',
+        before: fact.text,
+        after: text,
+        kind: 'change',
+        action: {
+          tool: 'fix_learned_fact',
+          op: 'correct',
+          args: { factId: fact.id, text, version: versionOf(fact.text) },
+        },
+      },
+    };
+  }
+
+  private async proposeMedia(
+    input: Record<string, any>,
+    chatbotId: string,
+    userId: number,
+  ): Promise<ActionProposal> {
+    const access = await this.access
+      .assert(chatbotId, ChatbotMemberRole.EDITOR, userId)
+      .catch(noAccess);
+    if (!access) return refused('no_access');
+    const { items } = await this.media!.list(chatbotId);
+    const shown = items.filter((m) => m.status !== 'removed');
+    const wanted = str(input.item, 120);
+    const item =
+      shown.find((m) => m.id === wanted) ??
+      shown.find((m) => same(m.title, wanted));
+    if (!item) {
+      return wrong(
+        'unknown_item',
+        shown.length
+          ? `Nothing called "${wanted}". What it can send: ${shown
+              .map((m) => m.title)
+              .join(', ')}.`
+          : 'It has nothing to send yet. Files are added under What it can send.',
+      );
+    }
+    // The screen's own rules (media-library.service.ts `cleanPatch`).
+    const line = String(input.sendWhen ?? '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (!line) {
+      return wrong(
+        'missing',
+        'Say when to send it, so your good bot knows the right moment.',
+      );
+    }
+    if (line.length > 160) return wrong('too_long', 'Up to 160 characters.');
+    if (line === item.sendWhen) {
+      return wrong('unchanged', 'It already says that.');
+    }
+    return {
+      ok: true,
+      card: {
+        field: ACTION_FIELD.set_media_when,
+        // COPY: needs approval
+        label: `When it sends "${item.title}"`,
+        before: item.sendWhen,
+        after: line,
+        kind: 'change',
+        action: {
+          tool: 'set_media_when',
+          op: 'send_when',
+          args: { mediaId: item.id, sendWhen: line, title: item.title },
+        },
+      },
+    };
+  }
+
+  /**
+   * Helplines are never the copilot's words: every number on the card is one the person typed,
+   * and the card is always a confirm card. Approve saves them the way Settings, Safety confirms
+   * them ("Use this number in crisis replies"), which makes them the owner's (Q4 G7). Replacing
+   * or removing a confirmed number is an owner's, as the catalogue says.
+   */
+  private async proposeHelplines(
+    input: Record<string, any>,
+    chatbotId: string,
+    userId: number,
+    personWords?: string,
+  ): Promise<ActionProposal> {
+    const access = await this.access
+      .assert(chatbotId, ChatbotMemberRole.EDITOR, userId)
+      .catch(noAccess);
+    if (!access) return refused('no_access');
+    const live = await this.liveScreen(
+      chatbotId,
+      'Safety (open_screen "safety")',
+    );
+    if (live) return live;
+    const typed = String(input.numbers ?? '').trim();
+    const numbers = typed ? helplineLines(typed) : '';
+    if (typed && !numbers) {
+      // The screen's own refusal (chatbot-settings.service.ts `helpline_no_number`).
+      return wrong('helpline_no_number', HELPLINE_NO_NUMBER);
+    }
+    const given = phoneNumbersIn(personWords ?? '');
+    const invented = phoneNumbersIn(numbers).filter((n) => !typedBy(given, n));
+    if (invented.length) {
+      return wrong(
+        'numbers_not_given',
+        `The person didn't type ${invented.join(', ')}. Helpline numbers come only from ` +
+          'them: ask for the number.',
+      );
+    }
+    const settings = access.chatbot.settings ?? {};
+    const current = helplineLines(settings.helplineNumbers) || '';
+    if (numbers === current && crisisHelplines(settings) === current) {
+      return wrong('unchanged', 'Crisis replies already give those numbers.');
+    }
+    if (loosensHelplines(settings, numbers) && !isOwner(access.roles)) {
+      return wrong('owner_only_loosen', OWNER_ONLY_LOOSEN_MESSAGE);
+    }
+    return {
+      ok: true,
+      card: {
+        field: ACTION_FIELD.set_helplines,
+        // COPY: needs approval
+        label: numbers
+          ? 'Use these numbers in crisis replies'
+          : 'Remove the helpline numbers from crisis replies',
+        before: current || null,
+        after: numbers || null,
+        kind: 'confirm',
+        action: {
+          tool: 'set_helplines',
+          op: numbers ? 'set' : 'remove',
+          args: { numbers },
+        },
+      },
+    };
+  }
+
+  /** Approve of a phase 2 lever card: the screen's own service, as the person. */
+  private async applyLever(
+    chatbotId: string,
+    action: PendingAction,
+    userId: number,
+  ): Promise<{ summary: string; staged?: boolean }> {
+    const a = action.args;
+    const { chatbot, roles } = await this.access.assert(
+      chatbotId,
+      ChatbotMemberRole.EDITOR,
+      userId,
+    );
+    const liveRefusal = async () => {
+      if (action.tool === 'set_media_when') return;
+      if ((await this.workingCopy!.forChatbot(chatbotId)).live) {
+        // COPY: needs approval
+        throw new HttpException(
+          {
+            errorCode: 'live_bot',
+            message:
+              'This good bot went live since this card was made. Make this change on its own screen.',
+          },
+          409,
+        );
+      }
+    };
+    await liveRefusal();
+    if (action.tool === 'set_quick_replies') {
+      await this.homeLists!.change(chatbotId, 'quickReplies', {
+        op: action.op as ReplyOp,
+        ...(a.id ? { id: String(a.id) } : {}),
+        ...(a.item ? { item: a.item as Record<string, unknown> } : {}),
+        version: String(a.version),
+      });
+      return { summary: String(a.summary ?? 'Changed a quick reply') };
+    }
+    if (action.tool === 'fix_learned_fact') {
+      await this.home!.correctFact(chatbotId, String(a.factId), {
+        text: String(a.text),
+        version: String(a.version),
+      });
+      return { summary: 'Corrected a detail' };
+    }
+    if (action.tool === 'set_media_when') {
+      await this.media!.update(chatbotId, String(a.mediaId), {
+        sendWhen: String(a.sendWhen),
+      });
+      const staged = await this.media!.staged(chatbotId);
+      // COPY: needs approval
+      return {
+        summary: `Changed when it sends "${String(a.title ?? 'an item')}"${
+          staged ? ', waiting to go live' : ''
+        }`,
+        staged,
+      };
+    }
+    // set_helplines: checked again for this person, then saved as Settings, Safety saves it.
+    const settings = chatbot.settings ?? {};
+    const numbers = String(a.numbers ?? '');
+    if (loosensHelplines(settings, numbers) && !isOwner(roles)) {
+      throw ownerOnlyLoosen('helplines');
+    }
+    await this.settings!.updateChatbotSettings(
+      chatbot,
+      {
+        ...(settings as Record<string, unknown>),
+        helplineNumbers: numbers,
+        helplineConfirm: true,
+      } as never,
+      { byOwner: true },
+    );
+    return {
+      summary: numbers
+        ? 'Crisis replies give these numbers'
+        : 'Removed the helpline numbers',
+    };
+  }
 }
 
 const refused = (reason: RefusalReason): ActionProposal => ({
@@ -914,4 +1523,26 @@ function httpMessage(error: HttpException): string {
     : typeof message === 'string'
       ? message
       : error.message;
+}
+
+const isOwner = (roles: readonly ChatbotMemberRole[]): boolean =>
+  can(roles as ChatbotMemberRole[], ChatbotCapability.MANAGE_PEOPLE);
+
+/**
+ * Whether new helpline numbers loosen what crisis replies give: a number the owner confirmed is
+ * removed or replaced (the catalogue's "Removing or replacing a confirmed number"). Adding a
+ * number, or confirming the one a template wrote, tightens.
+ */
+export function loosensHelplines(
+  settings: {
+    helplineNumbers?: string | null;
+    helplineSource?: string | null;
+    helplineConfirmedAt?: string | null;
+  },
+  next: string,
+): boolean {
+  const confirmed = phoneNumbersIn(crisisHelplines(settings as never));
+  if (!confirmed.length) return false;
+  const kept = new Set(phoneNumbersIn(next));
+  return confirmed.some((n) => !kept.has(n));
 }

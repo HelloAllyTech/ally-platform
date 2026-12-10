@@ -159,6 +159,14 @@ describe("ChatbotService and a chatbot's own documents", () => {
     expect([...attached].sort()).toEqual(['own-1']);
   });
 
+  it('never attaches its passages waiting for Apply (Good Bots phase 2)', async () => {
+    await service.setDocuments(BOT, []);
+    const own = query.mock.calls.find(([sql]) =>
+      sql.includes('WHERE owner_chatbot_id = $1'),
+    );
+    expect(own?.[0]).toContain("ARRAY['waiting-for-apply']");
+  });
+
   it('stage 5: a builder cannot attach a new shared library document, but keeps the ones attached', async () => {
     staff = false;
     documents.set('library-new', null);

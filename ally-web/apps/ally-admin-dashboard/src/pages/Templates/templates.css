@@ -147,6 +147,40 @@
   margin: 0;
   padding-left: 18px;
 }
+/* The settings a template only suggests, each with its own "Use this". */
+.ally-templates__offers {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--ally-line);
+}
+.ally-templates__offers p {
+  margin: 0;
+}
+.ally-templates__offers ul {
+  list-style: none;
+  padding-left: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ally-templates__offer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+.ally-templates__offer > span:first-child {
+  flex: 1 1 260px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ally-templates__offer-error {
+  flex-basis: 100%;
+  color: var(--ally-danger);
+}
 .ally-templates__failed {
   display: flex;
   align-items: center;
@@ -166,4 +200,50 @@
   .ally-templates__art {
     height: 56px;
   }
+}
+
+/* "About this template": a quiet button under a card or a setup screen, and its side panel. */
+.ally-templates__cards > li {
+  flex-direction: column;
+  gap: 4px;
+}
+.ally-templates__cards > li > .ally-templates__card {
+  flex: 1;
+}
+.ally-templates__about {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.ally-templates__about-title {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ally-templates__about-body {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  font-family: var(--ally-font-body, "IBM Plex Serif", serif);
+}
+.ally-templates__about-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.ally-templates__about-text {
+  margin: 0;
+  white-space: pre-line;
+  line-height: 1.5;
+}
+.ally-templates__about-list {
+  margin: 0 0 6px;
+  padding-left: 18px;
+  list-style: disc;
+  line-height: 1.5;
 }

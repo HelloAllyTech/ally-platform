@@ -282,6 +282,11 @@ export class ChatbotSettingsService {
               // SS1: set on their own screens (the session editor, Knowledge).
               'session',
               'alwaysRead',
+              // Good Bots phase 2: set in the workspace form or by the copilot, never here.
+              'successMeasure',
+              // Good Bots phase 5: set in the workspace form or by the copilot.
+              'replyStyle',
+              'runMode',
             ] as const
           )
             .filter((k) => rest[k] === undefined && chatbot.settings?.[k])
@@ -290,16 +295,20 @@ export class ChatbotSettingsService {
       : {};
     // MD1: `careTeam` is written only by the care-team routes; a settings save keeps what's stored.
     // SS1 S7: so is `sessionConsent`, written only by the owner's confirm at go-live.
+    // Good Bots phase 5: so is `runModeForced`, set and lifted only by Ally's staff route.
     const {
       careTeam: _sent,
       sessionConsent: _consent,
+      runModeForced: _forced,
       ...sent
     } = rest as typeof rest & {
       careTeam?: unknown;
       sessionConsent?: unknown;
+      runModeForced?: unknown;
     };
     void _sent;
     void _consent;
+    void _forced;
     const settings = cleanOverride({
       ...kept,
       ...sent,
@@ -309,6 +318,9 @@ export class ChatbotSettingsService {
         : {}),
       ...(chatbot.settings?.sessionConsent
         ? { sessionConsent: chatbot.settings.sessionConsent }
+        : {}),
+      ...(chatbot.settings?.runModeForced
+        ? { runModeForced: chatbot.settings.runModeForced }
         : {}),
     });
     await this.chatbotRepository.update(

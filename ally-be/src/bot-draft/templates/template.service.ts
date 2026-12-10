@@ -1,4 +1,4 @@
-import { realName } from '../name-placeholders';
+import { isDefaultName, realName } from '../name-placeholders';
 import { withTemplateVoice } from '../../chatbot/voice/template-voices';
 import { syncDraftPack } from '../safety-pack/sync-draft-pack';
 import {
@@ -55,9 +55,16 @@ import {
 import { BotDraftPublishService } from '../service/bot-draft-publish.service';
 import { BotDraftService } from '../service/bot-draft.service';
 import { TemplateRegistryService } from './template-registry.service';
+import { copyTemplateDocuments } from './template-documents';
+import { KnowledgeBaseService } from '../../knowledge-base/service/knowledge-base.service';
+import { isLiveDraft } from '../working-copy/staged-fields';
 import type { DraftEvent } from '../type/bot-draft.type';
 import { installedThread } from '../../chatbot/sessions/session-checkup';
 import { scriptWithName } from '../../chatbot/templates/session-templates';
+import type {
+  TemplateLeverApplier,
+  TemplateLeverOutcome,
+} from '../../chatbot/templates/template-levers';
 
 /** What happened to the safety pack. */
 export type PackOutcome =
@@ -76,6 +83,10 @@ export interface InstallResult {
   examples: number;
   /** Where people message, when the owner said (Share opens on it). */
   channels: string[] | null;
+  /** Starter documents added as the good bot's own (titles); one it already had is left out. */
+  documents: string[];
+  /** Good Bots: what happened to the template's lever presets (none when it has none). */
+  levers?: TemplateLeverOutcome;
 }
 
 /** Where an assistant came from, for Overview and How it works. */
@@ -151,7 +162,45 @@ export class TemplateService {
     private readonly registry: TemplateRegistryService,
     // MD1: the care-team template is offered only with ASSISTANT_CARE_TEAM_ENABLED on.
     @Optional() private readonly config?: ConfigService,
+    // Starter documents. Always provided by the module; specs that don't copy documents omit it.
+    private readonly knowledge?: KnowledgeBaseService,
   ) {}
+
+  /**
+   * Good Bots: writes a template's lever presets through the config registry. Registered by the
+   * copilot module, which owns the registry and already imports this one (as the go-live gate's
+   * Apply check is); without it, presets are left out and the install is otherwise the same.
+   */
+  private leverApplier?: TemplateLeverApplier;
+
+  registerLeverPresets(applier: TemplateLeverApplier): void {
+    this.leverApplier = applier;
+  }
+
+  /** Applies the presets after everything else is in place. A failure never undoes the install. */
+  private async applyLevers(
+    chatbotId: string,
+    template: UseCaseTemplate,
+    setup: boolean,
+    name: string,
+  ): Promise<TemplateLeverOutcome | undefined> {
+    const userId = Number(ExecutionManager.getUserId() ?? 0);
+    if (!this.leverApplier || !template.levers || !userId) return undefined;
+    try {
+      return await this.leverApplier({
+        chatbotId,
+        template,
+        userId,
+        setup,
+        name,
+      });
+    } catch (error) {
+      this.logger.warn(
+        `Template ${template.id}: its lever presets were not applied to ${chatbotId}: ${(error as Error).message}`,
+      );
+      return undefined;
+    }
+  }
 
   /** MD1: whether the care-team template may be offered and installed (stop 3, the sign-off). */
   private careTeamOn(): boolean {
@@ -201,6 +250,10 @@ export class TemplateService {
       })),
       checkups: t.checkups.length,
       suggested: suggested?.id === t.id,
+      // "About this template", for the builder choosing; null when staff haven't written one.
+      about: t.about ?? null,
+      // The starter documents it adds: titles only, the text is the bot's once installed.
+      documents: (t.documents ?? []).map((d) => ({ title: d.title })),
     });
     return {
       suggested: suggested?.id ?? null,
@@ -219,6 +272,11 @@ export class TemplateService {
         };
       }),
     };
+  }
+
+  /** The templates as owners are served them: built-ins with staff's published versions over them. */
+  served(): Promise<readonly UseCaseTemplate[]> {
+    return this.registry.all();
   }
 
   /** The catalogue for an assistant: what it already has, suggested from its setup's industry. */
@@ -267,7 +325,16 @@ export class TemplateService {
         withNotes(draft.draftConfig.ownerNotes, plan.facts),
       );
     }
-    return result;
+    if (draft) {
+      result.documents = await this.addStarterDocuments(template, draft);
+    }
+    const levers = await this.applyLevers(
+      chatbotId,
+      template,
+      false,
+      realName(draft?.draftConfig.name, 'the organisation'),
+    );
+    return levers ? { ...result, levers } : result;
   }
 
   /**
@@ -350,6 +417,12 @@ export class TemplateService {
     draft: BotDraftEntity,
     templateId: string,
     answers: SetupAnswers,
+    {
+      starterDocuments = true,
+    }: {
+      /** A library template copies its own documents instead of its base's starters. */
+      starterDocuments?: boolean;
+    } = {},
   ): Promise<{ result: InstallResult; draft: BotDraftEntity }> {
     if (!draft.chatbotId)
       throw new NotFoundException('That setup was not found.');
@@ -421,7 +494,73 @@ export class TemplateService {
         careTeamTemplate: careTeam,
       });
     }
-    return { result, draft: fresh };
+    if (starterDocuments) {
+      result.documents = await this.addStarterDocuments(template, fresh);
+    }
+    // Last, so the registry writes on top of the draft as the template left it.
+    const levers = await this.applyLevers(
+      draft.chatbotId,
+      template,
+      true,
+      realName(config.name, 'the organisation'),
+    );
+    if (levers) fresh = (await this.drafts.findById(draft.id)) ?? fresh;
+    return { result: levers ? { ...result, levers } : result, draft: fresh };
+  }
+
+  /**
+   * The template's starter documents (from the registry, so a published version counts), copied as
+   * the good bot's own through the library templates' path and queued for indexing. A title the
+   * bot already has is skipped, and one install at a time per bot copies, so a re-run or a double
+   * click never adds a document twice. On a live bot they wait for Publish changes. A failure is
+   * logged and leaves the install in place: running it again adds what is missing.
+   */
+  private async addStarterDocuments(
+    template: UseCaseTemplate,
+    draft: BotDraftEntity,
+  ): Promise<string[]> {
+    const documents = template.documents ?? [];
+    if (!documents.length || !this.knowledge || !draft.chatbotId) return [];
+    const chatbotId = draft.chatbotId;
+    const knowledge = this.knowledge;
+    try {
+      return await this.dataSource.transaction(async (m) => {
+        await m.query(`SELECT pg_advisory_xact_lock(hashtext($1))`, [
+          `template_documents:${chatbotId}`,
+        ]);
+        const [bot] = (await m.query(
+          `SELECT status FROM chatbots WHERE id = $1`,
+          [chatbotId],
+        )) as { status: string }[];
+        const have = (
+          (await m.query(
+            `SELECT d.title FROM kb_documents d
+              WHERE d.archived_at IS NULL
+                AND (d.owner_chatbot_id = $1
+                     OR d.id IN (SELECT document_id FROM chatbot_documents WHERE chatbot_id = $1))`,
+            [chatbotId],
+          )) as { title: string }[]
+        ).map((r) => r.title);
+        const name = realName(draft.draftConfig?.name, '');
+        const created = await copyTemplateDocuments(
+          { knowledge, drafts: this.drafts },
+          {
+            chatbotId,
+            draft,
+            documents,
+            name: name && !isDefaultName(name) ? name : null,
+            staged: isLiveDraft(draft, bot ?? {}),
+            have,
+          },
+        );
+        return created.map((d) => d.title);
+      });
+    } catch (error) {
+      this.logger.warn(
+        `Starter documents for template ${template.id} on chatbot ${chatbotId} failed: ${error instanceof Error ? error.message : 'unknown'}`,
+      );
+      return [];
+    }
   }
 
   /**
@@ -642,6 +781,7 @@ export class TemplateService {
         checkups: rows.length,
         examples,
         channels: plan.channels,
+        documents: [],
       } satisfies InstallResult;
     });
     this.logger.info(

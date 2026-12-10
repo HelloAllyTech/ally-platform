@@ -5,7 +5,9 @@ import type {
   AssistantCopilotChange,
   AssistantCopilotConfirmation,
   AssistantCopilotFeedItem,
+  AssistantCopilotHeadsUp,
   AssistantCopilotOpenStep,
+  AssistantCopilotQuote,
   AssistantCopilotServerMessage,
   AssistantCopilotTryIt,
 } from "@types";
@@ -20,6 +22,8 @@ export interface AssistantCopilotThreadState {
   isStreaming: boolean;
   /** The id of the assistant bubble the current turn writes into. */
   currentId: string | null;
+  /** The tool the copilot called last in this turn: the status line says what it is doing. */
+  activity?: string | null;
 }
 
 export interface AssistantCopilotState {
@@ -84,6 +88,8 @@ export const mapCopilotRowsToFeed = (
       confirmations: row.confirmations ?? [],
       tryIts: row.tryIts ?? [],
       openSteps: row.openSteps ?? [],
+      headsUps: row.headsUps ?? [],
+      quotes: row.quotes ?? [],
       receipt: row.receipt,
       ...(questions[0]
         ? { question: questions[0], answeredWith: answers.get(questions[0].id) }
@@ -125,6 +131,10 @@ const slice = createSlice({
       thread.messages.push({ id: assistantId, role: "assistant", content: "", isStreaming: true });
       thread.isStreaming = true;
       thread.currentId = assistantId;
+      thread.activity = null;
+    },
+    setActivity(state, action: PayloadAction<{ chatbotId: string; tool: string }>) {
+      threadOf(state, action.payload.chatbotId).activity = action.payload.tool;
     },
     appendText(state, action: PayloadAction<{ chatbotId: string; delta: string }>) {
       const row = current(threadOf(state, action.payload.chatbotId));
@@ -160,6 +170,46 @@ const slice = createSlice({
       const row = current(threadOf(state, action.payload.chatbotId));
       if (row) row.openSteps = [...(row.openSteps ?? []), action.payload.step];
     },
+    // Good Bots phase 3, Check mode: the excerpts the turn in flight read.
+    addQuotes(
+      state,
+      action: PayloadAction<{ chatbotId: string; quotes: AssistantCopilotQuote[] }>,
+    ) {
+      const row = current(threadOf(state, action.payload.chatbotId));
+      if (row) row.quotes = [...(row.quotes ?? []), ...action.payload.quotes];
+    },
+    // Good Bots phase 3: a Heads-up card from the turn in flight.
+    addHeadsUp(
+      state,
+      action: PayloadAction<{ chatbotId: string; headsUp: AssistantCopilotHeadsUp }>,
+    ) {
+      const row = current(threadOf(state, action.payload.chatbotId));
+      if (row) row.headsUps = [...(row.headsUps ?? []), action.payload.headsUp];
+    },
+    // The Heads-ups an approved card brought in, under that card.
+    addHeadsUpsTo(
+      state,
+      action: PayloadAction<{
+        chatbotId: string;
+        confirmationId: string;
+        headsUps: AssistantCopilotHeadsUp[];
+      }>,
+    ) {
+      const thread = threadOf(state, action.payload.chatbotId);
+      const message = thread.messages.find(m =>
+        m.confirmations?.some(c => c.id === action.payload.confirmationId),
+      );
+      if (message) message.headsUps = [...(message.headsUps ?? []), ...action.payload.headsUps];
+    },
+    // Left with a reason: every card for it, in every message, says so.
+    leaveHeadsUp(state, action: PayloadAction<{ chatbotId: string; key: string; reason: string }>) {
+      const thread = threadOf(state, action.payload.chatbotId);
+      for (const message of thread.messages) {
+        for (const card of message.headsUps ?? []) {
+          if (card.key === action.payload.key) card.left = { reason: action.payload.reason };
+        }
+      }
+    },
     setReceipt(state, action: PayloadAction<{ chatbotId: string; receipt: unknown }>) {
       const row = current(threadOf(state, action.payload.chatbotId));
       if (row) row.receipt = action.payload.receipt;
@@ -189,6 +239,7 @@ const slice = createSlice({
       }
       thread.isStreaming = false;
       thread.currentId = null;
+      thread.activity = null;
     },
     settleConfirmation(
       state,

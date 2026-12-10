@@ -89,17 +89,6 @@ const GRIDS: Record<string, string[]> = {
     ".x....x.",
     "..xxaa..",
   ],
-  // An armchair with a heart: a practice, a room to talk in.
-  practice: [
-    "..xxxx..",
-    "..xaax..",
-    "..xxxx..",
-    "x.xxxx.x",
-    "xxxxxxxx",
-    "xxxxxxxx",
-    ".x....x.",
-    ".x....x.",
-  ],
   // A map pin: help near where people live.
   mh_directory: [
     "..xxxx..",
@@ -287,17 +276,6 @@ const GRIDS: Record<string, string[]> = {
     ".x....x.",
     ".xxxxxx.",
   ],
-  // An open book with a bookmark: the handbook.
-  handbook: [
-    "........",
-    "xxxxxxxx",
-    "x..xx.ax",
-    "x..xx.ax",
-    "x..xx..x",
-    "x..xx..x",
-    "xxxxxxxx",
-    "........",
-  ],
   // A heart with a pulse: how the team is doing.
   wellbeing_pulse: [
     ".xx..xx.",
@@ -308,17 +286,6 @@ const GRIDS: Record<string, string[]> = {
     "..xxxx..",
     "...xx...",
     "........",
-  ],
-  // A globe: the languages people speak.
-  languages: [
-    "..xxxx..",
-    ".x.aa.x.",
-    "x..aa..x",
-    "xxxaaxxx",
-    "x..aa..x",
-    "x..aa..x",
-    ".x.aa.x.",
-    "..xxxx..",
   ],
   // A megaphone: news that can't wait.
   updates: [

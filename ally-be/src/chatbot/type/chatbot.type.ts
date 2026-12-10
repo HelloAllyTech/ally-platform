@@ -182,6 +182,19 @@ export type ChatbotSettingsOverride = Partial<
    * (`POST v1/chatbots/:id/session/consent`); a settings save never changes it.
    */
   sessionConsent?: import('../sessions/session-minors').SessionConsent | null;
+  /**
+   * Good Bots phase 2: what counts as a good conversation for it (answered, booked or
+   * session_finished), which the Scorecard leads with. Unset: suggested from what it is for
+   * (`bot-draft/scorecard/success-measure.ts`). Written through the config registry; kept by every
+   * settings save. Per bot only.
+   */
+  successMeasure?: import('../../bot-draft/scorecard/success-measure').SuccessMeasure;
+  /** Good Bots phase 5: how its replies read. Unset parts leave replies as they are. */
+  replyStyle?: import('../reply-style/reply-style').ReplyStyle | null;
+  /** Good Bots phase 5: normal, scripted only or safety only (`run-mode/run-mode.ts`). */
+  runMode?: import('../run-mode/run-mode').RunMode;
+  /** Good Bots phase 5: a mode Ally forced; staff only, kept by every settings save. */
+  runModeForced?: import('../run-mode/run-mode').RunModeForced | null;
 };
 
 export interface ChatbotSettingsView {

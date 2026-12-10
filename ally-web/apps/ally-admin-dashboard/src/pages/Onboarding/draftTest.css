@@ -554,3 +554,30 @@
   margin: 0;
   line-height: 1.5;
 }
+
+/* Good Bots phase 3: Try it's WhatsApp view and Skip ahead. */
+.ally-dt__wa {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ally-dt__wa-text {
+  white-space: pre-wrap;
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: var(--ally-radius-sm);
+  background: var(--ally-surface);
+  border: 1px solid var(--ally-line);
+}
+.ally-dt__wa-taps {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ally-dt__wa-warn {
+  color: var(--ally-danger);
+}
+.ally-dt__skip ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}

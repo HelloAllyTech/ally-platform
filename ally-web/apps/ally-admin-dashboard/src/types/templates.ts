@@ -13,6 +13,40 @@ export interface TemplateSetupQuestion {
   hint?: string;
 }
 
+/** How strong the evidence behind a template is, for its format (ally-be `TEMPLATE_EVIDENCE`). */
+export type TemplateEvidence = "tested_as_is" | "tested_other_format" | "guidance" | "practice";
+
+export const TEMPLATE_EVIDENCE: readonly TemplateEvidence[] = [
+  "tested_as_is",
+  "tested_other_format",
+  "guidance",
+  "practice",
+];
+
+export interface TemplateSource {
+  title: string;
+  /** https only. */
+  url: string;
+}
+
+/** "About this template": the note staff write for builders (ally-be `TemplateAbout`). */
+export interface TemplateAbout {
+  what: string;
+  who: string;
+  how: string;
+  science: string;
+  evidence: TemplateEvidence;
+  sources: TemplateSource[];
+  limits: string;
+  before_live: string;
+}
+
+/** A starter document a template installs as the good bot's own. */
+export interface TemplateDocument {
+  title: string;
+  text: string;
+}
+
 export interface TemplateCard {
   id: string;
   group: TemplateGroupId;
@@ -30,6 +64,10 @@ export interface TemplateCard {
   setup: TemplateSetupQuestion[];
   checkups: number;
   suggested: boolean;
+  /** Null (or absent, from an older ally-be) when staff haven't written one. */
+  about?: TemplateAbout | null;
+  /** The starter documents it adds, titles only. */
+  documents?: { title: string }[];
 }
 
 export interface TemplateCatalogue {
@@ -54,6 +92,32 @@ export interface TemplateInstallResult {
   checkups: number;
   examples: number;
   channels: string[] | null;
+  /** Starter documents added (titles); one the good bot already had is left out. */
+  documents?: string[];
+  /** The levers the template presets, and what became of each. */
+  levers?: TemplateLeverOutcome;
+}
+
+/** One lever a template presets, by its catalogue key and its label. */
+export interface TemplateLeverName {
+  key: string;
+  label: string;
+}
+
+/** What an install did with the template's lever presets (ally-be `TemplateLeverOutcome`). */
+export interface TemplateLeverOutcome {
+  /** Written; each is in History with its Undo. */
+  applied: TemplateLeverName[];
+  /** Already set this way. */
+  same: TemplateLeverName[];
+  /** On a good bot that exists: its builder had set this, so it was kept. */
+  kept: TemplateLeverName[];
+  /** On a good bot that exists: a setting that asks first, offered and not written. */
+  toConfirm: (TemplateLeverName & { field: string; value: unknown })[];
+  /** Refused by the setting's own checks, in their words. */
+  refused: (TemplateLeverName & { message: string })[];
+  /** Not built yet: kept on the template until it is. */
+  later: (TemplateLeverName & { phase: number | "later" })[];
 }
 
 export interface TemplateOrigin {

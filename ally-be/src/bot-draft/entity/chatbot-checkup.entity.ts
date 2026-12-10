@@ -174,6 +174,13 @@ export class ChatbotCheckupRun extends BaseWithoutTenantEntity {
   /** Everything, only the ones that failed last time, or one ("Try this one"). */
   @Column({ type: 'varchar', length: 8, default: 'all' })
   only!: 'all' | 'failed' | 'one';
+
+  /**
+   * Good Bots phase 2: what the run asked. `live`: the bot people get now. `working`: a live bot's
+   * working copy (changes not yet applied), through the test override; nothing was written.
+   */
+  @Column({ type: 'varchar', length: 8, default: 'live' })
+  version!: 'live' | 'working';
 }
 
 /** One question's graded result in a run (an eval asks each question more than once). */

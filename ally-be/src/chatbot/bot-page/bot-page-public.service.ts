@@ -617,6 +617,7 @@ export class BotPagePublicService {
       ),
       language: replyLanguageOf('', settings.language),
       organisation: settings.branding.title || chatbot.name,
+      reviewed: Boolean(chatbot.reviewNoticeAt),
     });
     const disclaimer = requiredDisclaimer(
       chatbot.safetyPack,
@@ -1204,6 +1205,7 @@ export class BotPagePublicService {
             disclaimer: withoutStopLine(botSettings.disclaimerText ?? ''),
             language: replyLanguageOf(text),
             organisation: chatbot.name,
+            reviewed: Boolean(chatbot.reviewNoticeAt),
           }),
         }),
       };

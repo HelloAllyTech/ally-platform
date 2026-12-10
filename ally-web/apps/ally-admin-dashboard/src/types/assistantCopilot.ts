@@ -29,6 +29,18 @@ export interface AssistantCopilotChange {
   operationId?: string;
   /** False when this card has no Undo (an archived source is restored from the Sources list). */
   undoable?: boolean;
+  /** Good Bots phase 2: an approved batch card, one entry per setting (one Undo for all). */
+  parts?: AssistantCopilotBatchPart[];
+}
+
+/** One setting on a batch card (Good Bots phase 2): what it was and what it becomes. */
+export interface AssistantCopilotBatchPart {
+  field: string;
+  label: string;
+  before: unknown;
+  after: unknown;
+  kind?: "change" | "confirm";
+  staged?: boolean;
 }
 
 /** A change the person must confirm (safety, access …). */
@@ -45,6 +57,8 @@ export interface AssistantCopilotConfirmation {
   beforeAfter?: AssistantCopilotBeforeAfter | null;
   /** The transcript row this card is on (for polling the before/after). */
   messageId?: string;
+  /** Good Bots phase 2: a batch card's settings, approved together, all or nothing. */
+  parts?: AssistantCopilotBatchPart[];
 }
 
 export type AssistantCopilotVerdict = "changed_as_asked" | "better" | "same" | "worse";
@@ -80,6 +94,30 @@ export interface AssistantCopilotOpenStep {
   done: boolean;
 }
 
+/** Good Bots phase 3: a common mistake the checklist found, as a Heads-up card. */
+export interface AssistantCopilotHeadsUp {
+  key: string;
+  /** What is wrong (the card's title). */
+  what: string;
+  /** Why it matters, in one line. */
+  why: string;
+  /** The recommended fix. */
+  fix: string;
+  lever: string;
+  /** It stops going live until it is fixed. */
+  blocking: boolean;
+  detail?: string;
+  source: "look_over" | "after_change";
+  /** Set here once it is left with a reason. */
+  left?: { reason: string } | null;
+}
+
+/** `GET v1/chatbots/:id/mistakes`. */
+export interface AssistantMistakesView {
+  mistakes: (AssistantCopilotHeadsUp & { left: { reason: string; at: string } | null })[];
+  blocking: string[];
+}
+
 /** One row of the copilot feed. */
 export interface AssistantCopilotFeedItem extends AgentChatMessage {
   /** Who wrote a person's message (C1). */
@@ -88,6 +126,9 @@ export interface AssistantCopilotFeedItem extends AgentChatMessage {
   confirmations?: AssistantCopilotConfirmation[];
   tryIts?: AssistantCopilotTryIt[];
   openSteps?: AssistantCopilotOpenStep[];
+  headsUps?: AssistantCopilotHeadsUp[];
+  /** Check mode: excerpts the copilot read, by label; `text` null once its chat was deleted. */
+  quotes?: AssistantCopilotQuote[];
   receipt?: unknown;
   deleted?: boolean;
   /** The server row id, once known (for delete). */
@@ -111,6 +152,8 @@ export interface AssistantCopilotServerMessage {
   confirmations: AssistantCopilotConfirmation[];
   tryIts: AssistantCopilotTryIt[];
   openSteps: AssistantCopilotOpenStep[];
+  headsUps?: AssistantCopilotHeadsUp[];
+  quotes?: AssistantCopilotQuote[];
   changes: AssistantCopilotChange[];
   receipt: unknown;
   error: { code: string; message: string } | null;
@@ -148,11 +191,19 @@ export interface AssistantChangeHistoryRow {
   origin: "form" | "copilot" | "upload" | "system";
   actor: "person" | "copilot" | "system";
   who: string | null;
+  /**
+   * Good Bots phase 2: who or what made it, in words ("You", "The copilot, after you approved it",
+   * "Ally"). Absent from a server older than History in plain words.
+   */
+  by?: string;
   field: string | null;
   label: string | null;
   before: unknown;
   after: unknown;
+  /** The change in words; from a server with `by`, it ends with whether it is live or waiting. */
   summary: string;
+  /** The summary already shows the whole before and after, so Details would repeat it. */
+  valuesInTitle?: boolean;
   reason: string | null;
   costNote: string | null;
   state: "live" | "waiting" | "discarded" | "applied";
@@ -189,6 +240,46 @@ export interface AssistantCopilotSendOptions {
   context?: AssistantCopilotContext;
   /** Book plan P5: an interview step, applied by the server before the model runs. */
   interview?: { skip?: string; revisit?: string; resume?: boolean };
+  /** Good Bots phase 3: Learn mode: the copilot explains each card and question as it goes. */
+  learn?: boolean;
+  /** Good Bots phase 3: Check mode: look the bot over and, once live, read its week. */
+  mode?: "check";
+}
+
+/** Good Bots phase 3, Check mode: an excerpt with personal details removed. */
+export interface AssistantCopilotQuote {
+  id: string;
+  /** q1, q2…: how the copilot refers to it. */
+  ref: string;
+  /** Null once the chat it came from was deleted. */
+  text: string | null;
+}
+
+/** Good Bots phase 3: what the copilot may read of a live bot's conversations. */
+export type AssistantCopilotReading = "on" | "off" | "no_notice";
+
+/** `GET v1/chatbots/:id/copilot/check`. */
+export interface AssistantCopilotCheckStatus {
+  live: boolean;
+  reading: AssistantCopilotReading;
+  noticeSince: string | null;
+  canManage: boolean;
+  counts: {
+    days: number;
+    conversations: number;
+    readable: number;
+    safety: number;
+    handovers: number;
+    unanswered: number;
+  };
+}
+
+/** Good Bots phase 3: a card's Why? link, the reviewed "How bots work" words for a setting. */
+export interface AssistantCopilotExplain {
+  title: string;
+  about: string;
+  when?: string;
+  example?: string;
 }
 
 export type AssistantCopilotStreamEvent =
@@ -200,6 +291,8 @@ export type AssistantCopilotStreamEvent =
   | { type: "change"; data: AssistantCopilotChange }
   | { type: "try_it"; data: AssistantCopilotTryIt }
   | { type: "open_step"; data: AssistantCopilotOpenStep }
+  | { type: "heads_up"; data: AssistantCopilotHeadsUp }
+  | { type: "quotes"; data: { quotes: AssistantCopilotQuote[] } }
   | { type: "decision_note"; data: { id: string; text: string; reason: string | null } }
   | { type: "catch_up"; data: AssistantCopilotCatchUp }
   | { type: "receipt"; data: unknown }

@@ -1,3 +1,7 @@
+import {
+  replyStyleLines,
+  replyStyleMaxChars,
+} from '../reply-style/reply-style';
 import { safetySettingsOf } from '../safety/safety-settings';
 import { humanContactOf } from '../safety/safety-terms';
 import { sessionsEnabled } from '../safety/switches';
@@ -104,7 +108,10 @@ export function buildKnowledgeRequest(
     max_passages: settings.retrieval.maxPassages,
     max_context_tokens: settings.retrieval.maxContextTokens,
     similarity_band: settings.retrieval.similarityBand,
-    max_answer_chars: settings.maxAnswerChars,
+    max_answer_chars: replyStyleMaxChars(
+      chatbot.settings?.replyStyle,
+      settings.maxAnswerChars,
+    ),
     translate_query: settings.retrieval.translateQuery,
   };
 }
@@ -156,16 +163,22 @@ function personaRequest(turn: ChatTurn): KnowledgeAnswerRequest['persona'] {
   const packId = packOverride()?.packId ?? turn.chatbot.safetyPack;
   // TF1 round 2 (Saathi B-13): the template's voice, as guidance beside the owner's instructions.
   const voice = turn.chatbot.settings?.voice;
-  const voiceLines = voice?.role
-    ? [
-        `Your voice: ${voice.role}. Never claim or imply you are a person.`,
-        voice.never?.length
-          ? `Never say or do: ${voice.never.join('; ')}.`
-          : '',
-      ]
-        .filter(Boolean)
-        .join('\n')
-    : '';
+  const voiceLines = [
+    voice?.role
+      ? [
+          `Your voice: ${voice.role}. Never claim or imply you are a person.`,
+          voice.never?.length
+            ? `Never say or do: ${voice.never.join('; ')}.`
+            : '',
+        ]
+          .filter(Boolean)
+          .join('\n')
+      : '',
+    // Good Bots phase 5: how its replies read, kept whole like the voice.
+    replyStyleLines(turn.chatbot.settings?.replyStyle),
+  ]
+    .filter(Boolean)
+    .join('\n\n');
   // ally-ai caps `system_prompt` at 4000: the voice lines are kept whole, the owner's text trimmed.
   const own = (persona.systemPrompt?.trim() ?? '').slice(
     0,

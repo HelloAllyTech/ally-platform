@@ -32,6 +32,8 @@ import { HOME } from "../copy";
 import { UX3_COPY } from "../copy/ux3";
 // eslint-disable-next-line import/first
 import { Scorecard } from "../sections/Scorecard";
+// eslint-disable-next-line import/first
+import { SUCCESS_MEASURE_COPY } from "../copy/successMeasure";
 
 const t = HOME.scorecard;
 
@@ -190,5 +192,119 @@ describe("Scorecard", () => {
     render(<Scorecard botId="b1" canEdit go={vi.fn()} notOn />);
     expect(screen.getByText(UX3_COPY.notOnYet.empty)).toBeTruthy();
     expect(screen.queryByText(/Share your link/)).toBeNull();
+  });
+});
+
+/** Good Bots phase 2: the Scorecard leads with the success measure. */
+describe("Scorecard: the success measure", () => {
+  const c = SUCCESS_MEASURE_COPY;
+  const measure = (over: Record<string, unknown> = {}) => ({
+    measure: "answered",
+    label: "Answered",
+    counts: "Conversations where it answered and never said it didn’t know.",
+    unit: "conversations",
+    suggested: false,
+    why: null,
+    available: true,
+    thisWeek: { count: 34, base: 52, rate: 65 },
+    lastWeek: { count: 24, base: 40, rate: 60 },
+    change: 5,
+    thin: false,
+    ...over,
+  });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("comes first, with its name, the number, the change from last week and what counts", () => {
+    h.data.current = { ...VIEW, measure: measure() };
+    render(<Scorecard botId="b1" canEdit go={vi.fn()} />);
+    const card = screen.getByTestId("overview-success-measure");
+    const week = screen.getByTestId("overview-this-week");
+    expect(card.compareDocumentPosition(week) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(card.textContent).toContain("Answered");
+    expect(screen.getByTestId("success-measure-number").textContent).toBe("65%");
+    expect(screen.getByText("34 of 52 conversations this week")).toBeTruthy();
+    expect(screen.getByTestId("success-measure-change").textContent).toBe(
+      "Up 5 points from last week",
+    );
+    expect(card.textContent).toContain(c.whatCounts);
+    expect(card.textContent).toContain("never said it didn’t know");
+    expect(screen.queryByText(c.suggestedTag)).toBeNull();
+  });
+
+  it("gives the count and says why there's no rate under 10 conversations", () => {
+    h.data.current = {
+      ...VIEW,
+      measure: measure({
+        thisWeek: { count: 3, base: 4, rate: null },
+        change: null,
+        thin: true,
+      }),
+    };
+    render(<Scorecard botId="b1" canEdit go={vi.fn()} />);
+    expect(screen.getByTestId("success-measure-number").textContent).toBe("3");
+    expect(screen.getByTestId("success-measure-thin").textContent).toBe(c.thin);
+    // No change in points without two rates: last week's number instead.
+    expect(screen.getByTestId("success-measure-change").textContent).toBe("Last week: 60%");
+  });
+
+  it("shows a suggested measure as suggested, and why", () => {
+    h.data.current = {
+      ...VIEW,
+      measure: measure({ suggested: true, why: "It answers questions." }),
+    };
+    render(<Scorecard botId="b1" canEdit go={vi.fn()} />);
+    expect(screen.getByText(c.suggestedTag)).toBeTruthy();
+    expect(screen.getByTestId("success-measure-suggested").textContent).toContain(
+      "It answers questions.",
+    );
+  });
+
+  it("gives booked as entries, and sessions only from 10 started", () => {
+    h.data.current = {
+      ...VIEW,
+      measure: measure({
+        measure: "booked",
+        label: "Booked",
+        unit: "entries",
+        thisWeek: { count: 12, base: 50, rate: 20 },
+        lastWeek: { count: 8, base: 40, rate: 20 },
+        change: 0,
+      }),
+    };
+    const { unmount } = render(<Scorecard botId="b1" canEdit go={vi.fn()} />);
+    expect(screen.getByTestId("success-measure-number").textContent).toBe("12");
+    expect(
+      screen.getByText("Entries this week, from 50 conversations. 20% of them added one."),
+    ).toBeTruthy();
+    expect(screen.getByText(c.same)).toBeTruthy();
+    unmount();
+
+    h.data.current = {
+      ...VIEW,
+      measure: measure({
+        measure: "session_finished",
+        label: "Session finished",
+        unit: "sessions",
+        thisWeek: { count: null, base: 6, rate: null },
+        lastWeek: { count: null, base: 0, rate: null },
+        change: null,
+        thin: true,
+      }),
+    };
+    render(<Scorecard botId="b1" canEdit go={vi.fn()} />);
+    expect(screen.getByTestId("success-measure-number").textContent).toBe("—");
+    expect(
+      screen.getByText("6 sessions started this week. Numbers show once 10 have started."),
+    ).toBeTruthy();
+    expect(screen.queryByTestId("success-measure-thin")).toBeNull();
+  });
+
+  it("draws nothing for an older server", () => {
+    h.data.current = VIEW;
+    render(<Scorecard botId="b1" canEdit go={vi.fn()} />);
+    expect(screen.queryByTestId("overview-success-measure")).toBeNull();
   });
 });

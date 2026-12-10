@@ -1,7 +1,13 @@
+import { runModeOf, runModeReply } from '../run-mode/run-mode';
 import { ChatbotExactAnswersService } from '../exact-answers/chatbot-exact-answers.service';
 import { answerFor, exactAnswerLanguage } from '../exact-answers/exact-answer';
 import { DEFAULT_WHATSAPP_SETTINGS } from '../../whatsapp/type/whatsapp-settings.type';
-import { sessionsEnabled } from '../safety/switches';
+import {
+  OPT_IN_SWITCHES,
+  optInSwitchFromEnv,
+  sessionsEnabled,
+} from '../safety/switches';
+import { failedCheckReply, failsClosed } from '../safety/fail-closed';
 import { TurnBlockReason, limitReasonFor, limitReply } from './limit-reply';
 import {
   BlockedState,
@@ -44,6 +50,7 @@ import {
   WaUnansweredReason,
 } from '../../whatsapp/enum/whatsapp.enum';
 import { composeReply } from '../../whatsapp/util/reply-composer';
+import { replyStyleMaxChars } from '../reply-style/reply-style';
 import {
   asksAboutMedicines,
   CLIENT_RISK_RUN_LINE,
@@ -1006,7 +1013,11 @@ export class ChatbotEngineService {
     live?: LiveReply,
   ): Promise<ChatbotDecision> {
     const { chatbot, settings, sender } = turn;
-    const allowed = await this.audienceService.canChat(chatbot, sender);
+    const allowed = await this.audienceService.canChat(
+      chatbot,
+      sender,
+      turn.channel?.type,
+    );
 
     // ── 1. Keyword replies ───────────────────────────────────────────────
     const match = await this.replyService.match(
@@ -1591,6 +1602,25 @@ export class ChatbotEngineService {
       }
       return exact;
     }
+    // Good Bots phase 5, Run mode: in a safer mode no model writes a reply. As for an exact answer,
+    // the crisis verdict is awaited first and wins.
+    const mode = runModeOf(turn.chatbot.settings);
+    if (mode !== 'normal') {
+      const verdict = early ?? (await checked);
+      if (fixedReply(verdict)) {
+        return this.crisisDecision(turn, verdict.value!, ran, {
+          notOnList: false,
+        });
+      }
+      return {
+        handledBy: WaHandledBy.TEMPLATE,
+        body: runModeReply(mode, {
+          language: replyLanguageOf(turn.text, turn.language),
+          resources: crisisHelplines(turn.settings) || crisisTextFor(turn),
+        }),
+        retrievalMeta: { runMode: mode, chatbot_id: turn.chatbot.id },
+      };
+    }
     const mood =
       (early?.status === 'fulfilled' &&
         crisisLevelOf(early.value) === 'upset') ||
@@ -1688,6 +1718,31 @@ export class ChatbotEngineService {
 
       // Alerted on the classifier's own result, so a keyword fallback still raises it.
       const degradedAlert = this.degradedAlertFor(turn, await classified);
+
+      // Good Bots phase 1: on a Mental health bot, a message the check could not judge gets the
+      // safe reply with helplines, never the unchecked answer (`fail-closed.ts`, behind a switch).
+      if (
+        failsClosed({
+          enabled: optInSwitchFromEnv(OPT_IN_SWITCHES.crisisFailClosed),
+          pack: turn.chatbot.safetyPack,
+          classifierOn: settings.crisisClassifierEnabled,
+          result: crisisResult,
+        })
+      ) {
+        this.logger.warn(
+          `Crisis check failed on Mental health chatbot ${turn.chatbot.id}; the safe reply went out instead of the answer`,
+        );
+        return {
+          handledBy: WaHandledBy.ERROR,
+          body: failedCheckReply(
+            replyLanguageOf(turn.text ?? '', turn.language),
+            crisisHelplines(settings),
+            isIndiaAssistant(turn.chatbot.settings),
+          ),
+          alert: degradedAlert,
+          ...(agent ? { agent } : {}),
+        };
+      }
 
       // The agent passed the chat to a person (chunk 3b): its `hand_over` tool already marked the
       // chat, and the visitor gets 11a's hand-over message, as when they ask for a person. The same
@@ -2300,7 +2355,11 @@ export class ChatbotEngineService {
       citations: turn.channel.capabilities?.showsSources
         ? []
         : answer.citations,
-      maxAnswerChars: settings.maxAnswerChars,
+      // Good Bots phase 5: a short or medium reply style lowers the cap.
+      maxAnswerChars: replyStyleMaxChars(
+        chatbot.settings?.replyStyle,
+        settings.maxAnswerChars,
+      ),
       maxReplyChars,
       maxCitations: settings.maxCitations,
     });

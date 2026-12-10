@@ -118,6 +118,11 @@ export const useAssistantCopilotStream = (chatbotId: string, onTurnDone?: () => 
         case "token":
           dispatch(actions.appendText({ chatbotId, delta: event.data.delta ?? "" }));
           return;
+        case "tool_call":
+          if (event.data?.name) {
+            dispatch(actions.setActivity({ chatbotId, tool: String(event.data.name) }));
+          }
+          return;
         case "tool_result":
           if (event.data.summary) {
             dispatch(actions.addToolNote({ chatbotId, note: String(event.data.summary) }));
@@ -137,6 +142,12 @@ export const useAssistantCopilotStream = (chatbotId: string, onTurnDone?: () => 
           return;
         case "open_step":
           dispatch(actions.addOpenStep({ chatbotId, step: event.data }));
+          return;
+        case "heads_up":
+          dispatch(actions.addHeadsUp({ chatbotId, headsUp: event.data }));
+          return;
+        case "quotes":
+          dispatch(actions.addQuotes({ chatbotId, quotes: event.data?.quotes ?? [] }));
           return;
         case "receipt":
           dispatch(actions.setReceipt({ chatbotId, receipt: event.data }));
