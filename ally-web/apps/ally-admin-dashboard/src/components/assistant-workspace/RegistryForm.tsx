@@ -9,6 +9,7 @@ import { Button, Skeleton, Switch } from "@components/v2";
 import type { AssistantConfigField, AssistantConfigGroup, AssistantConfigSnapshot } from "@types";
 
 import { WS } from "./copy";
+import { LeverField } from "./LeverField";
 import { Help, RegistryField, SaveOutcome } from "./RegistryField";
 import { AlwaysReadPicker } from "./session/AlwaysReadPicker";
 import { SessionEditor } from "./session/SessionEditor";
@@ -195,6 +196,18 @@ export const RegistryForm: React.FC<{
                   field={field}
                   disabledReason={disabledReason}
                   save={(value, version) => save(field.name, value, version)}
+                />
+              );
+            }
+            // Good Bots phase 1: a lever merged from several settings, edited part by part.
+            if (field.form?.length) {
+              return (
+                <LeverField
+                  key={field.name}
+                  field={field}
+                  disabledReason={disabledReason}
+                  save={(value, version, confirmed) => save(field.name, value, version, confirmed)}
+                  focusRequest={focus?.field === field.name ? focus.n : undefined}
                 />
               );
             }

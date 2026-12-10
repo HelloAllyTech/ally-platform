@@ -92,6 +92,7 @@ import {
   sessionResumedLine,
   sessionStoppedLine,
 } from 'src/chatbot/sessions/session-texts';
+import { accessModeFor } from 'src/chatbot/service/chatbot-audience.service';
 import { withNotSeenLead } from '../wa-a-copy';
 import { MAX_HISTORY_MESSAGES } from 'src/chatbot/engine/knowledge-request';
 import { WaSharedStoreWriter } from '../shared-store/wa-shared-store.writer';
@@ -1863,7 +1864,8 @@ export class WhatsAppInboundService {
   private async recognisedOrganisation(
     chatbot: Pick<Chatbot, 'accessMode' | 'createdBy'>,
   ): Promise<string | null> {
-    if (chatbot.accessMode !== ChatbotAccessMode.RECOGNISED) return null;
+    if (accessModeFor(chatbot, 'whatsapp') !== ChatbotAccessMode.RECOGNISED)
+      return null;
     if (!chatbot.createdBy) return null;
     try {
       const [row] = await this.chatbotRepository.query(

@@ -111,6 +111,8 @@ export interface ChatbotSummary {
   description: string | null;
   status: ChatbotStatus;
   accessMode: ChatbotAccessMode;
+  /** Who can chat on WhatsApp, apart from the other channels (Good Bots phase 1). */
+  whatsappAccess: ChatbotAccessMode;
   answerMode: ChatbotAnswerMode;
   knowledgeSource: ChatbotKnowledgeSource;
   persona: Chatbot['persona'];
@@ -403,6 +405,7 @@ export class ChatbotService {
       description: bot.description ?? null,
       status: bot.status,
       accessMode: bot.accessMode,
+      whatsappAccess: bot.whatsappAccess ?? bot.accessMode,
       answerMode: bot.answerMode,
       knowledgeSource: bot.knowledgeSource,
       persona: bot.persona ?? {},
@@ -617,6 +620,7 @@ export class ChatbotService {
         description: dto.description?.trim() || null,
         status: ChatbotStatus.DRAFT,
         accessMode: dto.accessMode ?? ChatbotAccessMode.LISTED,
+        whatsappAccess: dto.accessMode ?? ChatbotAccessMode.LISTED,
         answerMode: dto.answerMode ?? ChatbotAnswerMode.DOCUMENTS_ONLY,
         knowledgeSource: ChatbotKnowledgeSource.SELECTED,
         persona: { displayName: dto.name.trim(), ...(dto.persona ?? {}) },
@@ -676,7 +680,12 @@ export class ChatbotService {
     if (dto.persona !== undefined)
       patch.persona = { ...chatbot.persona, ...dto.persona };
     if (dto.answerMode !== undefined) patch.answerMode = dto.answerMode;
-    if (dto.accessMode !== undefined) patch.accessMode = dto.accessMode;
+    // Today's screens set one mode for every channel, so WhatsApp's own column follows it. Only
+    // "Who can chat on WhatsApp" (the home field) sets WhatsApp's alone.
+    if (dto.accessMode !== undefined) {
+      patch.accessMode = dto.accessMode;
+      patch.whatsappAccess = dto.accessMode;
+    }
     if (dto.knowledgeSource !== undefined)
       patch.knowledgeSource = dto.knowledgeSource;
     if (dto.model !== undefined) {
@@ -1156,6 +1165,9 @@ export class ChatbotService {
       settings: draft.settings ?? chatbot.settings,
       accessMode: dto.checkAccess
         ? chatbot.accessMode
+        : ChatbotAccessMode.ANYONE,
+      whatsappAccess: dto.checkAccess
+        ? chatbot.whatsappAccess
         : ChatbotAccessMode.ANYONE,
       // Stage 3: a live chatbot's working copy, built on the server (never from the request).
       ...(server?.name !== undefined ? { name: server.name } : {}),

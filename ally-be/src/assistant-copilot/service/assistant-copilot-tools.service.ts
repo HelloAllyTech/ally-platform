@@ -234,7 +234,8 @@ const changeSettingTool = (): AgentToolDefinition => ({
     'Propose a change to one setting. Nothing is written until the person approves its ' +
     'change card; after go-live an approved change that shapes answers then waits for ' +
     'Publish changes. Safety, access and a few others get a stronger confirm card. One ' +
-    'change card for each change. Read the setting first.',
+    'change card for each change. Read the setting first. A setting made of parts (its ' +
+    'hint shows them) takes only the parts you give; the rest stay.',
   input_schema: {
     type: 'object',
     properties: {

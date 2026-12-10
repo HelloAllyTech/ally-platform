@@ -262,8 +262,10 @@ export class TemplateUpgradeService {
 
     const read = async <T>(name: string, fallback: T): Promise<T> =>
       ((await this.registry.read(chatbotId, name)).value as T) ?? fallback;
+    // Good Bots phase 1: the name is a merged lever, { name, nameInChat }; the plan reads the name.
+    const name = await read<{ name?: string }>('name', {});
     const current = {
-      assistantName: await read('name', ''),
+      assistantName: name.name ?? '',
       purpose: await read<string | null>('purpose', null),
       session: await read<unknown>('session', null),
       alwaysRead: await read<string[] | null>('alwaysRead', null),

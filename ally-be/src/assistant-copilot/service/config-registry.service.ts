@@ -21,6 +21,7 @@ import {
   Optional,
 } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
+import { randomUUID } from 'crypto';
 import { DataSource } from 'typeorm';
 import { AssistantHomeService } from 'src/bot-draft/home/assistant-home.service';
 import { versionOf } from 'src/bot-draft/home/home-fields';
@@ -60,8 +61,24 @@ import {
   isCostField,
   isOutsideStaged,
   isStagedField,
+  labelNow,
   needsConfirm,
+  retiredInto,
+  retiredMessage,
 } from '../config/config-fields';
+import {
+  familyOf,
+  isCustomPart,
+  leverCostNote,
+  type LeverFormPart,
+  type LeverMerge,
+  type MergeContext,
+  mergeFor,
+  type PartValues,
+  SET_BY_ALLY,
+  setByAlly,
+} from '../config/lever-merges';
+import type { RetrievalSettings } from '../config/lever-presets';
 import {
   CallerConfirmation,
   ConfirmedBy,
@@ -99,6 +116,11 @@ export interface ConfigFieldView {
   costRaising: boolean;
   affectsAnswers: boolean;
   hint: string | null;
+  /**
+   * Good Bots phase 1: a lever merged from several fields, part by part as the form edits it
+   * (`config/lever-merges.ts`); null for a field with one value.
+   */
+  form: readonly LeverFormPart[] | null;
 }
 
 export interface ConfigSnapshot {
@@ -139,7 +161,25 @@ export interface ConfigWriteOptions {
 /** `write`'s options inside the registry, where Undo and Restore confirm as themselves. */
 type RegistryWriteOptions = Omit<ConfigWriteOptions, 'confirmedBy'> & {
   confirmedBy?: ConfirmedBy | null;
+  /** Undo, Restore: the History may write a retired field's part, as itself. */
+  history?: boolean;
 };
+
+/** One part a lever write, an Undo or a Restore changes: a registry field and its stored value. */
+interface PartWrite {
+  field: ConfigFieldDef;
+  value: unknown;
+  /** The History row this part reverses (Undo). */
+  undoes?: string | null;
+}
+
+/** A lever's family read once: each field's value (held or live), its live value, what is held. */
+interface FamilyState {
+  values: PartValues;
+  live: PartValues;
+  held: Map<string, AssistantChangeEvent>;
+  ctx: MergeContext;
+}
 
 export interface ConfigWriteResult {
   event: AssistantChangeEvent;
@@ -153,6 +193,11 @@ export interface ConfigWriteResult {
   costNote: string | null;
   /** The change shapes answers: offer "Try it". */
   tryIt: boolean;
+  /**
+   * Good Bots phase 1: every History row the change recorded, one per part it changed, in order
+   * (`event` is the lever's own part when it changed, else the first).
+   */
+  events?: AssistantChangeEvent[];
 }
 
 /** A write the person must confirm first (C6). The copilot turns it into a confirm card. */
@@ -250,11 +295,19 @@ export class ConfigRegistryService {
     const waiting = ctx.live
       ? await this.waitingOutside(chatbotId)
       : new Map<string, AssistantChangeEvent>();
-    const fields = availableConfigFields().map((field) => {
+    const fields: ConfigFieldView[] = [];
+    for (const field of availableConfigFields()) {
+      // Good Bots phase 1: a merged lever is read from every field behind it.
+      const merge = mergeFor(field.name);
+      if (merge) {
+        const state = await this.familyState(merge, ctx, homeFields, waiting);
+        fields.push(this.leverView(field, merge, state, ctx.live));
+        continue;
+      }
       const held = waiting.get(field.name);
       const value = held ? held.after : this.readFrom(field, ctx, homeFields);
-      return this.view(field, value, ctx.live, Boolean(held));
-    });
+      fields.push(this.view(field, value, ctx.live, Boolean(held)));
+    }
     return {
       chatbotId,
       live: ctx.live,
@@ -269,8 +322,14 @@ export class ConfigRegistryService {
     chatbotId: string,
     name: string,
   ): Promise<{ field: ConfigFieldDef; value: unknown; version: string }> {
-    const field = this.require(name);
+    const field = this.require(name, true);
     const ctx = await this.workingCopy.forChatbot(chatbotId);
+    const merge = mergeFor(field.name);
+    if (merge) {
+      const state = await this.familyState(merge, ctx);
+      const value = merge.compose(state.values, state.ctx);
+      return { field, value, version: versionOf(value) };
+    }
     const held =
       ctx.live && isOutsideStaged(field)
         ? (await this.waitingOutside(chatbotId)).get(field.name)
@@ -284,6 +343,9 @@ export class ConfigRegistryService {
    * read-only field; a field above the caller's role; a cost setting the Author locked, for an
    * Editor; a stale base version; a loosened safety setting, for anyone but an owner; and, without
    * a person's `confirmedBy`, a field that asks first (`safetyWriteRule`).
+   *
+   * Good Bots phase 1: a merged lever's value is split into the parts it changes, each checked and
+   * written as itself (`writeParts`). A retired field is refused, naming the lever it moved to.
    */
   async write(
     chatbotId: string,
@@ -291,7 +353,38 @@ export class ConfigRegistryService {
     value: unknown,
     options: ConfigWriteOptions,
   ): Promise<ConfigWriteResult> {
+    const field = configField(name);
+    if (field?.retired) {
+      await this.access.assertCan(
+        chatbotId,
+        ChatbotCapability.BUILD,
+        options.userId,
+      );
+      throw new BadRequestException({
+        errorCode: 'retired_field',
+        message: retiredMessage(field),
+        details: { field: name, movedTo: retiredInto(field)?.name ?? null },
+      });
+    }
+    const merge = field && fieldAvailable(field) ? mergeFor(field.name) : null;
+    if (field && merge) {
+      return this.writeLever(chatbotId, field, merge, value, options);
+    }
     return this.writeChecked(chatbotId, name, value, options);
+  }
+
+  /**
+   * Where a change made to one field now goes (Good Bots phase 1): a retired field's part, as a
+   * value of the lever it moved into; any other field as it is. A confirm card asked before the
+   * merge is answered through this, so a yes still changes what it showed.
+   */
+  leverWrite(field: string, value: unknown): { field: string; value: unknown } {
+    const def = configField(field);
+    const into = def ? retiredInto(def) : null;
+    const lever = into ? familyOf(field)?.asLever(field, value) : null;
+    return into && lever != null
+      ? { field: into.name, value: lever }
+      : { field, value };
   }
 
   private async writeChecked(
@@ -300,7 +393,7 @@ export class ConfigRegistryService {
     value: unknown,
     options: RegistryWriteOptions,
   ): Promise<ConfigWriteResult> {
-    const field = this.require(name);
+    const field = this.require(name, Boolean(options.history));
     if (field.readOnly) {
       throw new ForbiddenException({
         errorCode: 'read_only_field',
@@ -460,6 +553,432 @@ export class ConfigRegistryService {
     };
   }
 
+  // ── merged levers (Good Bots phase 1) ──────────────────────────────────
+
+  /** A merged lever's write: its value split into the parts it changes (`LeverMerge.split`). */
+  private writeLever(
+    chatbotId: string,
+    field: ConfigFieldDef,
+    merge: LeverMerge,
+    value: unknown,
+    options: RegistryWriteOptions,
+  ): Promise<ConfigWriteResult> {
+    return this.writeParts(
+      chatbotId,
+      field,
+      (values, ctx) => {
+        if (field.readOnly) {
+          throw new ForbiddenException({
+            errorCode: 'read_only_field',
+            message: field.readOnly,
+            details: { field: field.name },
+          });
+        }
+        return Object.entries(merge.split(value, values, ctx)).map(
+          ([name, part]) => ({ field: configField(name)!, value: part }),
+        );
+      },
+      options,
+    );
+  }
+
+  /**
+   * Write some parts of one lever, all or nothing (Good Bots phase 1). Each part is checked as
+   * itself, exactly as a write of that field alone would be: read-only, role, the Author's cost
+   * lock, Ally's custom setting, and `safetyWriteRule` (the owner rule, then the confirm rule)
+   * against what people get now. Any refusal refuses the whole change before anything is written;
+   * a part its own service refuses puts back the parts already written. Each part is then written
+   * through its own service, or held for Apply when that is how its field waits.
+   *
+   * History: one row per part, on that part's own field, carrying the lever's label and, when there
+   * are several, one `detail.group` id. One row per part because each part keeps its own way to go
+   * live (the working copy, a held setting, at once), its own Discard and its own "newest change"
+   * for Undo, and because a pre-merge row on any of these fields has the same shape: Undo and
+   * Restore of an old row and of a new one are the same per-part write. Undo and Restore of a row
+   * in a group reverse every part of the group together.
+   */
+  private async writeParts(
+    chatbotId: string,
+    lever: ConfigFieldDef,
+    plan: (values: PartValues, ctx: MergeContext) => PartWrite[],
+    options: RegistryWriteOptions,
+  ): Promise<ConfigWriteResult> {
+    const merge = familyOf(lever.name)!;
+    const { roles } = await this.access.assertCan(
+      chatbotId,
+      ChatbotCapability.BUILD,
+      options.userId,
+    );
+    const isAuthor = can(roles, ChatbotCapability.MANAGE_PEOPLE);
+    const ctx = await this.workingCopy.forChatbot(chatbotId);
+    const state = await this.familyState(merge, ctx);
+    const before = merge.compose(state.values, state.ctx);
+    if (options.version && options.version !== versionOf(before)) {
+      throw new ConflictException({
+        errorCode: 'stale_field',
+        message:
+          'This changed while you were editing. Here is what it says now.',
+        details: {
+          field: lever.name,
+          value: before,
+          version: versionOf(before),
+        },
+      });
+    }
+    const parts = plan(state.values, state.ctx);
+    const locked =
+      !isAuthor &&
+      [lever, ...parts.map((p) => p.field)].some(isCostField) &&
+      Boolean((await this.session(chatbotId))?.costLocked);
+    const refuseAccess = (field: ConfigFieldDef) => {
+      if (field.readOnly) {
+        throw new ForbiddenException({
+          errorCode: 'read_only_field',
+          message: field.readOnly,
+          details: { field: lever.name },
+        });
+      }
+      if (field.role === 'author' && !isAuthor) {
+        throw new ForbiddenException({
+          errorCode: 'author_only',
+          message: `Only an Author can change ${lever.label.toLowerCase()}.`,
+          details: { field: lever.name },
+        });
+      }
+      if (isCostField(field) && locked) {
+        throw new ForbiddenException({
+          errorCode: 'cost_locked',
+          message: `An Author has locked ${lever.label.toLowerCase()}. Ask them to change it.`,
+          details: { field: lever.name },
+        });
+      }
+    };
+    if (!parts.length) {
+      // Nothing changes. As a same-value write always has, it is recorded, with no write.
+      refuseAccess(lever);
+      const stored = state.values[lever.name] ?? null;
+      const event = await this.changes.record({
+        chatbotId,
+        area: ChangeArea.SETTING,
+        origin: options.origin,
+        actor: options.actor,
+        userId: options.userId,
+        field: lever.name,
+        label: lever.label,
+        before: stored,
+        after: stored,
+        summary: options.summary ?? `${lever.label} updated`,
+        reason: options.reason ?? null,
+        undoes: options.undoes ?? null,
+        copilotMessageId: options.copilotMessageId ?? null,
+        detail: { lever: lever.name },
+      });
+      return {
+        event,
+        events: [event],
+        field: lever.name,
+        label: lever.label,
+        before,
+        after: before,
+        version: versionOf(before),
+        staged: false,
+        costNote: null,
+        tryIt: false,
+      };
+    }
+
+    const checked = parts.map((part) => {
+      const field = part.field;
+      refuseAccess(field);
+      const live = state.live[field.name] ?? null;
+      const held = state.held.get(field.name);
+      const partBefore = held ? held.after : live;
+      const parsed = withSessionSignOff(
+        field,
+        partBefore,
+        parseValue(field, part.value),
+        options,
+      );
+      // Ally's custom reading level or model: never written or replaced here, not even by Undo.
+      if (
+        isCustomPart(field.name, live, state.ctx) ||
+        isCustomPart(field.name, parsed, state.ctx)
+      ) {
+        throw setByAlly(lever.name);
+      }
+      // OX1 D6, as on a single field: the copilot never writes the crisis reply, and loosening a
+      // setting the settings route keeps for its owners is Authors only.
+      if (field.copilotNever && options.origin === ChangeOrigin.COPILOT) {
+        throw new ForbiddenException({
+          errorCode: 'copilot_never',
+          message: field.copilotNever,
+          details: { field: lever.name },
+        });
+      }
+      const settings = ((ctx.chatbot as Chatbot).settings ?? {}) as Record<
+        string,
+        unknown
+      >;
+      if (
+        field.source === 'settings' &&
+        !isAuthor &&
+        changesAdminOnlySetting((ctx.chatbot as Chatbot).settings, {
+          ...settings,
+          [field.key]: parsed,
+        } as never)
+      ) {
+        throw new ForbiddenException({
+          errorCode: 'author_only_loosen',
+          message: `Only an Author can make ${lever.label.toLowerCase()} less strict.`,
+          details: { field: lever.name },
+        });
+      }
+      const rule = safetyWriteRule({
+        field,
+        live: ctx.live,
+        isOwner: isAuthor,
+        current: live,
+        next: parsed,
+        actor: options.actor,
+        confirmedBy: options.confirmedBy,
+      });
+      return {
+        ...part,
+        live,
+        before: partBefore,
+        parsed,
+        rule,
+        outside: ctx.live && isOutsideStaged(field),
+      };
+    });
+    // The owner rule first, across every part, so no card is shown that could not be confirmed.
+    if (checked.some((c) => c.rule === 'owner_only_loosen')) {
+      throw ownerOnlyLoosen(lever.name);
+    }
+    const predicted = merge.compose(
+      {
+        ...state.values,
+        ...Object.fromEntries(checked.map((c) => [c.field.name, c.parsed])),
+      },
+      state.ctx,
+    );
+    // OX1 propose-first, as on a single field: the copilot's change waits for the person's
+    // approval; a part that needs a stronger confirm makes it a confirm card. The card shows the
+    // whole lever, before and after; its yes writes that value back, which splits into the same
+    // parts.
+    const confirm = checked.some((c) => c.rule === 'confirm_required');
+    const proposedByCopilot =
+      options.origin === ChangeOrigin.COPILOT &&
+      options.actor === ChangeActor.COPILOT;
+    if (confirm || proposedByCopilot) {
+      throw new ConfirmRequired(
+        lever,
+        before,
+        predicted,
+        ctx.live,
+        confirm ? 'confirm' : 'change',
+      );
+    }
+
+    // Write each part that is not held, through its own service. A refusal puts back the rest.
+    const written: typeof checked = [];
+    try {
+      for (const c of checked) {
+        if (c.outside) continue;
+        const fresh = await this.workingCopy.forChatbot(chatbotId);
+        await this.writeTo(
+          c.field,
+          fresh,
+          c.parsed,
+          versionOf(c.live),
+          options,
+          c.live,
+        );
+        written.push(c);
+      }
+    } catch (error) {
+      await this.putBack(chatbotId, written, options);
+      throw error;
+    }
+
+    const costNote = leverCostNote(lever.name, before, predicted);
+    const group = checked.length > 1 ? randomUUID() : null;
+    const events: AssistantChangeEvent[] = [];
+    const fresh = await this.workingCopy.forChatbot(chatbotId);
+    for (const c of checked) {
+      const detail: Record<string, unknown> = {
+        lever: lever.name,
+        ...(group ? { group } : {}),
+        // Who said yes to a confirm-first part, and by clicking what.
+        ...(needsConfirm(c.field, ctx.live) && options.confirmedBy
+          ? { confirmedBy: options.confirmedBy }
+          : {}),
+      };
+      const partOptions = { ...options, undoes: c.undoes ?? options.undoes };
+      if (c.outside) {
+        const held = await this.hold(
+          chatbotId,
+          c.field,
+          c.live,
+          c.parsed,
+          partOptions,
+          { label: lever.label, detail, costNote },
+        );
+        events.push(held.event);
+        continue;
+      }
+      const after = await this.readOne(c.field, fresh);
+      const staged = fresh.live && isStagedField(c.field);
+      events.push(
+        await this.changes.record({
+          chatbotId,
+          area: ChangeArea.SETTING,
+          origin: options.origin,
+          actor: options.actor,
+          userId: options.userId,
+          field: c.field.name,
+          label: lever.label,
+          before: c.before,
+          after,
+          summary:
+            options.summary ??
+            `${lever.label} ${staged ? 'changed, waiting to go live' : 'updated'}`,
+          reason: options.reason ?? null,
+          costNote: c.field.costRaising ? costNote : null,
+          state: staged ? ChangeState.WAITING : ChangeState.LIVE,
+          undoes: partOptions.undoes ?? null,
+          copilotMessageId: options.copilotMessageId ?? null,
+          detail,
+        }),
+      );
+    }
+
+    const done = await this.familyState(
+      merge,
+      await this.workingCopy.forChatbot(chatbotId),
+    );
+    const after = merge.compose(done.values, done.ctx);
+    const own = checked.findIndex((c) => c.field.name === lever.name);
+    return {
+      event: events[own >= 0 ? own : 0],
+      events,
+      field: lever.name,
+      label: lever.label,
+      before,
+      after,
+      version: versionOf(after),
+      staged: events.some((e) => e.state === ChangeState.WAITING),
+      costNote,
+      tryIt: checked.some((c) => c.field.affectsAnswers),
+    };
+  }
+
+  /** After a part's own service refused it: the parts already written get their values back. */
+  private async putBack(
+    chatbotId: string,
+    written: { field: ConfigFieldDef; live: unknown }[],
+    options: RegistryWriteOptions,
+  ): Promise<void> {
+    for (const part of [...written].reverse()) {
+      try {
+        const fresh = await this.workingCopy.forChatbot(chatbotId);
+        const now = await this.readOne(part.field, fresh);
+        await this.writeTo(
+          part.field,
+          fresh,
+          part.live,
+          versionOf(now),
+          options,
+          now,
+        );
+      } catch {
+        // Best effort: the refusal the person sees is the part that failed.
+      }
+    }
+  }
+
+  /** Every field behind a lever, read once (a held waiting value in place of the live one). */
+  private async familyState(
+    merge: LeverMerge,
+    ctx: WorkingCopyContext,
+    homeFields?: Record<string, { value: unknown; version: string }>,
+    waiting?: Map<string, AssistantChangeEvent>,
+  ): Promise<FamilyState> {
+    const defs = merge.fields.map((name) => configField(name)!);
+    const home =
+      homeFields ??
+      (defs.some((def) => def.source === 'home')
+        ? await this.homeFields(ctx.chatbot.id)
+        : {});
+    const held = ctx.live
+      ? (waiting ?? (await this.waitingOutside(ctx.chatbot.id)))
+      : new Map<string, AssistantChangeEvent>();
+    const values: PartValues = {};
+    const live: PartValues = {};
+    for (const def of defs) {
+      live[def.name] = this.readFrom(def, ctx, home);
+      const row = held.get(def.name);
+      values[def.name] = row ? row.after : live[def.name];
+    }
+    return {
+      values,
+      live,
+      held,
+      ctx: {
+        live: ctx.live,
+        platformRetrieval: defs.some((def) => def.name === 'retrieval')
+          ? await this.platformRetrieval()
+          : null,
+      },
+    };
+  }
+
+  /** The platform's retrieval numbers, which the "balanced" reading level stands for. */
+  private async platformRetrieval(): Promise<RetrievalSettings> {
+    return (await this.settings.get()).retrieval;
+  }
+
+  /** The rows a History action on `event` covers: its group's, or itself alone. */
+  private async rowsOf(
+    chatbotId: string,
+    event: AssistantChangeEvent,
+  ): Promise<AssistantChangeEvent[]> {
+    const group = event.detail?.group;
+    if (typeof group !== 'string') return [event];
+    const rows = (await this.changes.inGroup(chatbotId, group)).filter(
+      (row) => row.area === ChangeArea.SETTING && row.field,
+    );
+    return rows.length ? rows : [event];
+  }
+
+  private leverView(
+    field: ConfigFieldDef,
+    merge: LeverMerge,
+    state: FamilyState,
+    live: boolean,
+  ): ConfigFieldView {
+    const value = merge.compose(state.values, state.ctx);
+    const parts = merge.fields.map((name) => configField(name)!);
+    return {
+      name: field.name,
+      label: field.label,
+      copilotNever: parts.find((p) => p.copilotNever)?.copilotNever ?? null,
+      group: field.group,
+      value,
+      version: versionOf(value),
+      staged: live && parts.some((p) => isStagedField(p) || isOutsideStaged(p)),
+      pending: parts.some((p) => state.held.has(p.name)),
+      confirm: parts.some((p) => needsConfirm(p, live)),
+      role: parts.some((p) => p.role === 'author') ? 'author' : 'build',
+      // A custom reading level or model is Ally's (`lever-presets.ts`).
+      readOnly: field.readOnly ?? (value === 'custom' ? SET_BY_ALLY : null),
+      costRaising: parts.some((p) => Boolean(p.costRaising)),
+      affectsAnswers: parts.some((p) => p.affectsAnswers),
+      hint: merge.hint,
+      form: merge.form ?? null,
+    };
+  }
+
   /**
    * Undo the newest change to a field (C7): its before comes back, at once, as a new change that
    * says what it undid. An older change is restored instead (`restore`).
@@ -488,6 +1007,9 @@ export class ConfigRegistryService {
         message: 'That change was already undone.',
       });
     }
+    // Good Bots phase 1: a row on a merged lever's field, old or new, through the lever.
+    const merge = familyOf(event.field);
+    if (merge) return this.undoParts(chatbotId, event, merge, userId);
     const latest = await this.changes.latestFor(chatbotId, event.field);
     if (latest?.id !== event.id) {
       throw new ConflictException({
@@ -514,6 +1036,7 @@ export class ConfigRegistryService {
         confirmedBy: 'undo',
         undoes: event.id,
         summary: `Undid: ${event.summary}`,
+        history: true,
       },
     );
     await this.changes.markUndone(event.id, result.event.id);
@@ -559,6 +1082,71 @@ export class ConfigRegistryService {
       costNote: null,
       tryIt: true,
     };
+  }
+
+  /**
+   * Undo of a row in a merged lever's family (Good Bots phase 1), whether it was recorded before
+   * the merge (one field) or after (one row per part, grouped). Every row of the group must still be
+   * its field's newest change; the waiting ones are discarded and the rest written back together,
+   * each part as itself, so the owner rule and Ally's custom setting still apply.
+   */
+  private async undoParts(
+    chatbotId: string,
+    event: AssistantChangeEvent,
+    merge: LeverMerge,
+    userId: number,
+  ): Promise<ConfigWriteResult> {
+    await this.access.assertCan(chatbotId, ChatbotCapability.BUILD, userId);
+    const rows = await this.rowsOf(chatbotId, event);
+    for (const row of rows) {
+      if (row.undoneBy) {
+        throw new ConflictException({
+          errorCode: 'already_undone',
+          message: 'That change was already undone.',
+        });
+      }
+      const latest = await this.changes.latestFor(chatbotId, row.field!);
+      if (latest?.id !== row.id) {
+        throw new ConflictException({
+          errorCode: 'not_newest',
+          message:
+            'Something changed this since. Use "Restore this version" to bring a value back.',
+          details: { field: row.field },
+        });
+      }
+    }
+    const waiting = rows.filter((row) => row.state === ChangeState.WAITING);
+    const live = rows.filter((row) => row.state !== ChangeState.WAITING);
+    let result: ConfigWriteResult | null = null;
+    if (live.length) {
+      result = await this.writeParts(
+        chatbotId,
+        configField(merge.main)!,
+        () =>
+          live.map((row) => ({
+            field: configField(row.field!)!,
+            value: row.before,
+            undoes: row.id,
+          })),
+        {
+          actor: ChangeActor.PERSON,
+          origin: event.origin,
+          userId,
+          confirmedBy: 'undo',
+          summary: `Undid: ${event.summary}`,
+          history: true,
+        },
+      );
+      for (const [i, row] of live.entries()) {
+        await this.changes.markUndone(row.id, result.events![i].id);
+      }
+    }
+    // A change still waiting to go live: Undo takes it out of the waiting list.
+    for (const row of waiting) {
+      const discarded = await this.discardOne(chatbotId, row, userId);
+      result ??= discarded;
+    }
+    return result!;
   }
 
   /**
@@ -699,6 +1287,29 @@ export class ConfigRegistryService {
       });
     }
     const day = new Date(event.at).toISOString().slice(0, 10);
+    const summary = `Restored ${labelNow(event.field, event.label ?? null) ?? event.field} to its value from ${day}`;
+    // Good Bots phase 1: a row on a merged lever's field brings back every part of its group.
+    const merge = familyOf(event.field);
+    if (merge) {
+      const rows = await this.rowsOf(chatbotId, event);
+      return this.writeParts(
+        chatbotId,
+        configField(merge.main)!,
+        () =>
+          rows.map((row) => ({
+            field: configField(row.field!)!,
+            value: to === 'after' ? row.after : row.before,
+          })),
+        {
+          actor: ChangeActor.PERSON,
+          origin: ChangeOrigin.FORM,
+          userId,
+          confirmedBy: 'restore',
+          summary,
+          history: true,
+        },
+      );
+    }
     return this.writeChecked(
       chatbotId,
       event.field,
@@ -708,7 +1319,8 @@ export class ConfigRegistryService {
         origin: ChangeOrigin.FORM,
         userId,
         confirmedBy: 'restore',
-        summary: `Restored ${event.label ?? event.field} to its value from ${day}`,
+        summary,
+        history: true,
       },
     );
   }
@@ -775,12 +1387,23 @@ export class ConfigRegistryService {
     liveValue: unknown,
     value: unknown,
     options: RegistryWriteOptions,
+    /** A part of a merged lever: the lever's label, its detail and cost note (Good Bots phase 1). */
+    lever?: {
+      label: string;
+      detail: Record<string, unknown>;
+      costNote: string | null;
+    },
   ): Promise<ConfigWriteResult> {
     const earlier = (await this.changes.waiting(chatbotId))
       .filter((row) => row.field === field.name)
       .map((row) => row.id);
     await this.changes.setState(earlier, ChangeState.DISCARDED);
-    const costNote = costNoteFor(field, liveValue, value);
+    const costNote = lever
+      ? field.costRaising
+        ? lever.costNote
+        : null
+      : costNoteFor(field, liveValue, value);
+    const label = lever?.label ?? field.label;
     const event = await this.changes.record({
       chatbotId,
       area: ChangeArea.SETTING,
@@ -788,21 +1411,21 @@ export class ConfigRegistryService {
       actor: options.actor,
       userId: options.userId,
       field: field.name,
-      label: field.label,
+      label,
       before: liveValue,
       after: value,
-      summary: options.summary ?? `${field.label} changed, waiting to go live`,
+      summary: options.summary ?? `${label} changed, waiting to go live`,
       reason: options.reason ?? null,
       costNote,
       state: ChangeState.WAITING,
       undoes: options.undoes ?? null,
       copilotMessageId: options.copilotMessageId ?? null,
-      detail: { held: 'outside_working_copy' },
+      detail: { held: 'outside_working_copy', ...(lever?.detail ?? {}) },
     });
     return {
       event,
       field: field.name,
-      label: field.label,
+      label,
       before: liveValue,
       after: value,
       version: versionOf(value),
@@ -824,6 +1447,21 @@ export class ConfigRegistryService {
   ): Promise<ConfigWriteResult> {
     await this.access.assertCan(chatbotId, ChatbotCapability.BUILD, userId);
     const event = await this.changes.get(chatbotId, eventId);
+    const result = await this.discardOne(chatbotId, event, userId);
+    // Good Bots phase 1: the other parts of the same lever change wait with it, and go with it.
+    for (const row of await this.rowsOf(chatbotId, event)) {
+      if (row.id !== event.id && row.state === ChangeState.WAITING) {
+        await this.discardOne(chatbotId, row, userId);
+      }
+    }
+    return result;
+  }
+
+  private async discardOne(
+    chatbotId: string,
+    event: AssistantChangeEvent,
+    userId: number,
+  ): Promise<ConfigWriteResult> {
     const field = event.field ? configField(event.field) : null;
     if (
       !field ||
@@ -874,7 +1512,7 @@ export class ConfigRegistryService {
       actor: ChangeActor.PERSON,
       userId,
       field: field.name,
-      label: field.label,
+      label: labelNow(field.name, event.label ?? null) ?? field.label,
       before: event.after,
       after: liveValue,
       summary: `Discarded: ${event.summary}`,
@@ -915,8 +1553,19 @@ export class ConfigRegistryService {
       userId,
     );
     const isAuthor = can(roles, ChatbotCapability.MANAGE_PEOPLE);
-    const rows = (await this.changes.waiting(chatbotId)).filter(
-      (row) => !ids?.length || ids.includes(row.id),
+    const waitingRows = await this.changes.waiting(chatbotId);
+    // Good Bots phase 1: applying one part of a lever change applies the rest of it too.
+    const groups = new Set(
+      waitingRows
+        .filter((row) => ids?.includes(row.id))
+        .map((row) => row.detail?.group)
+        .filter((group): group is string => typeof group === 'string'),
+    );
+    const rows = waitingRows.filter(
+      (row) =>
+        !ids?.length ||
+        ids.includes(row.id) ||
+        groups.has(row.detail?.group as string),
     );
     const applied: string[] = [];
     const notApplied: { field: string; errorCode: string }[] = [];
@@ -973,6 +1622,20 @@ export class ConfigRegistryService {
         continue;
       }
       const next = parseValue(field, row.after);
+      // Good Bots phase 1: Ally's custom reading level or model is never written or replaced here.
+      // A change held before the merge stays waiting, with its reason, for the person to Discard.
+      const custom: MergeContext = {
+        live: fresh.live,
+        platformRetrieval:
+          name === 'retrieval' ? await this.platformRetrieval() : null,
+      };
+      if (
+        isCustomPart(name, current, custom) ||
+        isCustomPart(name, next, custom)
+      ) {
+        notApplied.push({ field: name, errorCode: 'set_by_ally' });
+        continue;
+      }
       // The same rules as any write, for the person pressing Apply (Good Bots phase 1).
       const rule = safetyWriteRule({
         field,
@@ -1030,9 +1693,16 @@ export class ConfigRegistryService {
 
   // ── reading ────────────────────────────────────────────────────────────
 
-  private require(name: string): ConfigFieldDef {
+  /** A field the caller may write; `history`: also a retired one (Undo, Restore). */
+  private require(name: string, history = false): ConfigFieldDef {
     const field = configField(name);
-    if (!field || !fieldAvailable(field)) {
+    const offered =
+      field &&
+      (fieldAvailable(field) ||
+        (history &&
+          field.retired &&
+          fieldAvailable({ ...field, retired: undefined })));
+    if (!field || !offered) {
       throw new NotFoundException({
         errorCode: 'unknown_field',
         message: `"${name}" isn't a setting of this good bot.`,
@@ -1062,6 +1732,7 @@ export class ConfigRegistryService {
       costRaising: Boolean(field.costRaising),
       affectsAnswers: field.affectsAnswers,
       hint: field.hint ?? null,
+      form: null,
     };
   }
 
@@ -1105,6 +1776,12 @@ export class ConfigRegistryService {
       case 'home':
         return homeFields[field.key]?.value ?? null;
       case 'chatbot':
+        // Good Bots phase 1: "Who can chat" shows WhatsApp's own mode, which WhatsApp checks
+        // (`accessModeFor`); writing the bot's mode keeps WhatsApp's in step (`ChatbotService.update`),
+        // so an Undo puts back what WhatsApp had.
+        if (field.key === 'accessMode') {
+          return chatbot.whatsappAccess ?? chatbot.accessMode ?? null;
+        }
         return (
           (chatbot as unknown as Record<string, unknown>)[field.key] ?? null
         );

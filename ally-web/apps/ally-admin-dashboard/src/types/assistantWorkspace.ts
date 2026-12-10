@@ -30,6 +30,21 @@ export interface AssistantConfigField {
   costRaising: boolean;
   affectsAnswers: boolean;
   hint: string | null;
+  /**
+   * Good Bots phase 1: a lever merged from several stored settings, part by part as the form
+   * edits it; null (or absent, from an older server) for a setting with one value.
+   */
+  form?: AssistantLeverPart[] | null;
+}
+
+/** One part of a merged lever. `key` names it inside the value; null for the value itself. */
+export interface AssistantLeverPart {
+  key: string | null;
+  label: string;
+  kind: "text" | "long" | "lines" | "choice" | "toggle" | "number";
+  choices?: { value: string | null; label: string }[];
+  min?: number;
+  max?: number;
 }
 
 export interface AssistantConfigSnapshot {

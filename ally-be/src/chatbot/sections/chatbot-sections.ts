@@ -72,15 +72,14 @@ export const CHATBOT_SECTIONS: ChatbotSectionDefinition[] = [
   {
     key: 'safety',
     label: 'Safety',
-    description:
-      'Crisis wording and helplines. The crisis checks can be made stricter here, never weaker.',
+    // Good Bots phase 1 (cuts): no crisis-check or consent switch here. The crisis check is on for
+    // every good bot, and nothing read the consent switch.
+    description: 'Crisis wording and helplines.',
     storage: 'settings',
     fields: [
       'helplineNumbers',
       'crisisPracticalLine',
       'crisisEscalationText',
-      'crisisClassifierEnabled',
-      'consentRequired',
       'disclaimerText',
     ],
     editRole: 'editor',
@@ -93,7 +92,6 @@ export const CHATBOT_SECTIONS: ChatbotSectionDefinition[] = [
     storage: 'settings',
     fields: [
       'declineText',
-      'fallbackText',
       'unrecognisedNumberText',
       'unsupportedMediaText',
       'rateLimitText',

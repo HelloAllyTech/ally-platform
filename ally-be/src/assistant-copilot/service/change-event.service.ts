@@ -18,6 +18,7 @@ import {
 } from '../type/change-event.type';
 import { CHANGE_HISTORY_RETENTION } from '../constants/assistant-copilot.constants';
 import { REGROUP_UNDO_DAYS } from 'src/knowledge-base/book/kb-book-regroup.service';
+import { labelNow } from '../config/config-fields';
 
 const HISTORY_PAGE = 100;
 
@@ -159,6 +160,22 @@ export class ChangeEventService {
       },
       order: { at: 'DESC' },
     });
+  }
+
+  /**
+   * Good Bots phase 1: the rows of one change to a merged lever, one per part it changed
+   * (`detail.group`), oldest first.
+   */
+  async inGroup(
+    chatbotId: string,
+    group: string,
+  ): Promise<AssistantChangeEvent[]> {
+    return this.repo()
+      .createQueryBuilder('e')
+      .where('e."chatbotId" = :chatbotId', { chatbotId })
+      .andWhere(`e.detail ->> 'group' = :group`, { group })
+      .orderBy('e.at', 'ASC')
+      .getMany();
   }
 
   /** Settings changes waiting to go live, newest first. */
@@ -348,7 +365,8 @@ export function toView(
     actor: event.actor,
     who: event.userId ? (names.get(event.userId) ?? null) : null,
     field: event.field ?? null,
-    label: event.label ?? null,
+    // Good Bots phase 1: a row on a retired field reads as part of the lever it moved into.
+    label: labelNow(event.field ?? null, event.label ?? null),
     before: event.before ?? null,
     after: event.after ?? null,
     summary: summaryNow(event),

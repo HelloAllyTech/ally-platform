@@ -1011,7 +1011,11 @@ export class ChatbotEngineService {
     live?: LiveReply,
   ): Promise<ChatbotDecision> {
     const { chatbot, settings, sender } = turn;
-    const allowed = await this.audienceService.canChat(chatbot, sender);
+    const allowed = await this.audienceService.canChat(
+      chatbot,
+      sender,
+      turn.channel?.type,
+    );
 
     // ── 1. Keyword replies ───────────────────────────────────────────────
     const match = await this.replyService.match(

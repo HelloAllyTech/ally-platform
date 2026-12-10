@@ -58,13 +58,15 @@ function allToolNames(): string[] {
 }
 
 describe('the copilot knows the whole builder (SS1)', () => {
-  it('has a guide entry for every config field, and none for a field that is gone', () => {
-    const names = CONFIG_FIELDS.map((f) => f.name);
+  it('has a guide entry for every config field, and none for a field that is gone or retired', () => {
+    // Good Bots phase 1: a retired field is never offered, so the copilot has no guide to it.
+    const offered = CONFIG_FIELDS.filter((f) => !f.retired);
+    const names = offered.map((f) => f.name);
     expect(names.filter((n) => !FIELD_GUIDE[n])).toEqual([]);
     expect(Object.keys(FIELD_GUIDE).filter((n) => !names.includes(n))).toEqual(
       [],
     );
-    for (const field of CONFIG_FIELDS) {
+    for (const field of offered) {
       expect(fieldAbout(field.name)).toBeTruthy();
       // A field that waits for a switch says so in the guide too.
       expect(FIELD_GUIDE[field.name].needs).toBe(field.needs);

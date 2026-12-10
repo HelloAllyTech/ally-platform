@@ -121,6 +121,8 @@ export const WS = {
     // COPY: needs approval
     confirm: (label: string) =>
       `Change ${label.toLowerCase()}? This affects safety or who can use it.`,
+    // COPY: needs approval. Good Bots phase 1: a reading level or model Ally set by hand.
+    custom: "Custom",
     // COPY: needs approval
     confirmYes: "Confirm",
     // COPY: needs approval
@@ -238,7 +240,11 @@ export const WS = {
           ? `${field}: an Author has locked this.`
           : code === "changed_since"
             ? `${field}: changed somewhere else since, so it was left waiting. Discard it, or change it again.`
-            : `${field}: not applied.`,
+            : code === "set_by_ally"
+              ? `${field}: set by Ally, so it was left waiting. Discard it.`
+              : code === "lever_held"
+                ? `${field}: left waiting with the rest of this setting, so it never goes live by halves.`
+                : `${field}: not applied.`,
     // COPY: needs approval
     failed: "Apply didn't finish. Nothing was lost; try again.",
     // COPY: needs approval

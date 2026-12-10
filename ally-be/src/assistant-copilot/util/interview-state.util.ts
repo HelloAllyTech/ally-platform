@@ -172,7 +172,11 @@ export function isFilled(field: string, value: unknown): boolean {
     if (field === 'name' && isDefaultName(text)) return false;
     return true;
   }
-  if (typeof value === 'object') return Object.keys(value).length > 0;
+  // A lever's value (Good Bots phase 1) answers when any of its parts does: an empty name in chat or
+  // decline text beside an unset mode is not an answer.
+  if (typeof value === 'object') {
+    return Object.values(value).some((v) => isFilled(field, v));
+  }
   return true;
 }
 
