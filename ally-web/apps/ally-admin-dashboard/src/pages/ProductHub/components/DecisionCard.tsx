@@ -20,7 +20,8 @@ import { decisionCardCopy as dc } from "../copy";
  * unambiguous feedback]. Variants are data, not designs: callers pass options and moves.
  */
 
-export type DecisionCardKind = "question" | "confirm" | "decision" | "review";
+/** `pass` is an action on another card (Pass to…), not something to answer: grey, no question. */
+export type DecisionCardKind = "question" | "confirm" | "decision" | "review" | "pass";
 
 export interface DecisionOption {
   /** What the option stands for; what `picked` holds. */
@@ -56,6 +57,7 @@ const KIND_TONE: Record<DecisionCardKind, string> = {
   confirm: "bg-[#fcf4d6] text-[#684e00]",
   decision: "bg-[#defbe6] text-[#0e6027]",
   review: "bg-[#d0e2ff] text-[#0043ce]",
+  pass: "bg-[#e0e0e0] text-[#393939]",
 };
 
 export const moveLink =
@@ -278,7 +280,9 @@ export const DecisionCard: React.FC<DecisionCardProps> = ({
       id={id}
       aria-label={label}
       data-testid={testId}
-      className={`flex flex-col border border-solid border-[#e0e0e0] bg-white ${
+      className={`flex flex-col border border-solid border-[#e0e0e0] ${
+        kind === "pass" ? "border-l-[3px] border-l-[#8d8d8d] bg-[#f4f4f4]" : "bg-white"
+      } ${
         compact ? "gap-2 px-3.5 py-3" : "gap-2.5 px-4 py-3.5"
       } ${highlight ? "border-l-[3px] border-l-primary-500" : ""} ${className}`}
     >

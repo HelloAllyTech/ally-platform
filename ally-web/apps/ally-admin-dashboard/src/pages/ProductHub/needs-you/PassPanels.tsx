@@ -89,7 +89,7 @@ export const PassPanel: React.FC<{
     );
   return (
     <DecisionCard
-      kind="question"
+      kind="pass"
       compact
       testId="product-hub-pass"
       context={passingOn ? c.pass.titleOn : dc.pass.context}

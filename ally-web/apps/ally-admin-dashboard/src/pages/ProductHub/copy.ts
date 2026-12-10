@@ -1842,7 +1842,13 @@ export const prdDocCopy = {
 
 /** The shared decision card and the places that use it (boards A, B, C, D, F §4). */
 export const decisionCardCopy = {
-  kind: { question: "Question", confirm: "Confirm", decision: "Decision", review: "Review" },
+  kind: {
+    question: "Question",
+    confirm: "Confirm",
+    decision: "Decision",
+    review: "Review",
+    pass: "Pass to",
+  },
   recommended: "Recommended",
   somethingElse: "Something else, or correct it",
   correctIt: "Correct it in your own words",
@@ -1881,8 +1887,9 @@ export const decisionCardCopy = {
   },
   /** People as options: Pass to… itself (board A, last table row). */
   pass: {
-    context: "Pass this question to someone who knows",
-    question: "Who should answer it?",
+    // An action on the card above, not a question to answer (owner, 12-11: it read like one).
+    context: "They'll find it in Needs you and answer it there.",
+    question: "Pick who gets it",
     reason: (tags: string[], counts: string) =>
       [tags.length ? `Tagged ${tags.join(", ")}` : null, counts].filter(Boolean).join(" · "),
     suggestedReason: "Suggested by what they know.",
