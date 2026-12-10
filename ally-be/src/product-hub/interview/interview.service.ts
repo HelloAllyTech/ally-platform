@@ -1,4 +1,8 @@
 import {
+  PRD_DOCUMENT_HOOK,
+  type PrdDocumentHook,
+} from '../prd-document/prd-document.hook';
+import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
@@ -207,6 +211,10 @@ export class InterviewService {
     @Optional()
     @Inject(HUB_WEB_RESEARCH)
     private readonly web?: HubWebResearchPort,
+    /** Chunk 10p (12-10): a correction on a locked piece rewrites the PRD from the new words. */
+    @Optional()
+    @Inject(PRD_DOCUMENT_HOOK)
+    private readonly prdDocument?: PrdDocumentHook,
   ) {}
 
   // ── Reads ────────────────────────────────────────────────────────────────────
@@ -635,6 +643,7 @@ export class InterviewService {
         "That answer can't be changed here. Refresh to see the latest.",
       );
     }
+    this.prdDocument?.afterCorrection?.(ideaId, userId);
     await this.begin(
       userId,
       idea,

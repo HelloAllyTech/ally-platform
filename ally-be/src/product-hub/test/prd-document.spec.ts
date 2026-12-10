@@ -1,5 +1,8 @@
-import { ForbiddenException } from '@nestjs/common';
-import type { StrategyStatement } from '../interview/interview.rules';
+import { ConflictException, ForbiddenException } from '@nestjs/common';
+import {
+  quotesAnswer,
+  type StrategyStatement,
+} from '../interview/interview.rules';
 import {
   allowedNumbers,
   basisOf,
@@ -26,6 +29,7 @@ import { PrdDocumentService } from '../prd-document/prd-document.service';
 import type {
   NewPass,
   PassResult,
+  PersonVersion,
   PrdDocumentStorePort,
   PrdVersionRow,
 } from '../prd-document/prd-document.store';
@@ -38,6 +42,14 @@ import type {
 const IDEA = '00000000-0000-4000-8000-0000000000aa';
 const OWNER = 7;
 const PO = 9;
+const LEADER = 11;
+const OTHER = 12;
+const NAMES: Record<number, string> = {
+  7: 'Gopikrishnan Sasikumar',
+  9: 'Sandeep',
+  11: 'Asha Rao',
+  12: 'Ravi Kumar',
+};
 const D9 = '2026-12-09T06:00:00.000Z';
 const D10 = '2026-12-10T06:00:00.000Z';
 
@@ -604,8 +616,36 @@ describe('PRD document (chunk 10p)', () => {
         error: null,
         createdAt: new Date(Date.now() + this.rows.length),
         writtenAt: null,
+        author: 'hub',
+        authorUserId: null,
+        authorName: null,
+        changeSummary: null,
       });
       return id;
+    }
+    async addPersonVersion(v: PersonVersion) {
+      const latest = Math.max(0, ...this.rows.map((x) => x.version ?? 0));
+      if (latest !== v.baseVersion) return null;
+      this.rows.push({
+        id: `person-${this.rows.length + 1}`,
+        ideaId: v.ideaId,
+        version: latest + 1,
+        status: 'written',
+        trigger: v.trigger,
+        triggerPieces: [],
+        label: v.label,
+        basis: v.basis,
+        sectionsWritten: v.sectionsWritten,
+        body: v.body,
+        error: null,
+        createdAt: new Date(Date.now() + this.rows.length),
+        writtenAt: new Date(),
+        author: 'person',
+        authorUserId: v.authorUserId,
+        authorName: NAMES[v.authorUserId] ?? null,
+        changeSummary: v.changeSummary,
+      });
+      return latest + 1;
     }
     async written(id: string, r: PassResult) {
       const row = this.rows.find((x) => x.id === id)!;
@@ -664,7 +704,10 @@ describe('PRD document (chunk 10p)', () => {
     },
   });
 
-  const world = (writer: FakeWriter, hubFor: number[] = [OWNER, PO]) => {
+  const world = (
+    writer: FakeWriter,
+    hubFor: number[] = [OWNER, PO, LEADER, OTHER],
+  ) => {
     const store = new MemoryPrdStore();
     const pieces = [
       piece('idea'),
@@ -695,9 +738,18 @@ describe('PRD document (chunk 10p)', () => {
     const opportunities = {
       byCode: async (code: string) =>
         code === 'OPP-0999'
-          ? { code: 'OPP-0999', ideaId: IDEA, title: 'Integrate OpenRouter' }
+          ? {
+              code: 'OPP-0999',
+              ideaId: IDEA,
+              title: 'Integrate OpenRouter',
+              ownerUserId: OWNER,
+              leaderUserId: LEADER,
+            }
           : null,
       answers: async () => [],
+      leaderSettings: async () => ({ productOwnerUserId: PO }),
+      names: async (ids: number[]) =>
+        new Map(ids.map((id) => [id, NAMES[id] ?? null])),
     };
     const toggles = {
       hasToggle: async (userId: number) => hubFor.includes(userId),
@@ -793,6 +845,210 @@ describe('PRD document (chunk 10p)', () => {
       const view = await w.service.read(PO, 'OPP-0999');
       expect(view.status).toBe('empty');
       expect(writer.calls).toHaveLength(0);
+    });
+  });
+
+  // ── 12-10: a person edits a section; the writer never overwrites it ─────────
+
+  describe('editing a section', () => {
+    const later = JSON.stringify({
+      summary: {
+        text: 'Learners in Hindi and Kannada get weaker roleplays than in English.',
+        facts: ['F1'],
+      },
+      goal: { text: { text: 'Better roleplays in Hindi.', facts: ['F1'] } },
+    });
+    const written = async (answers: string[] = [good, later]) => {
+      const w = world(new FakeWriter(answers));
+      await w.service.read(OWNER, 'OPP-0999');
+      await w.settle();
+      return w;
+    };
+    const lockStrategy = async (w: Awaited<ReturnType<typeof written>>) => {
+      w.pieces[1].state = 'locked';
+      w.pieces[1].lockedAt = D10;
+      w.service.afterPieceWrite(IDEA);
+      await new Promise((r) => setTimeout(r, 0));
+      await w.settle();
+    };
+
+    it('saves a new version with its author, time and line on what changed', async () => {
+      const w = await written();
+      const before = await w.service.read(LEADER, 'OPP-0999');
+      expect(before.canEdit).toBe(true);
+      expect(before.version?.sectionMarkdown.summary).toMatch(/^Learners who/);
+      const view = await w.service.editSection(LEADER, 'OPP-0999', 'summary', {
+        markdown: 'Hindi learners get **weaker** roleplays.\n\n- one\n- two',
+        summary: 'Shorter summary',
+        baseVersion: 1,
+      });
+      expect(view.version?.version).toBe(2);
+      expect(view.versions[0]).toMatchObject({
+        version: 2,
+        label: 'Summary edited',
+        author: { kind: 'person', name: 'You' },
+        changeSummary: 'Shorter summary',
+      });
+      expect(view.versions[1].author).toEqual({ kind: 'hub', name: null });
+      expect(view.version?.edits.summary).toMatchObject({
+        name: 'You',
+        markdown: 'Hindi learners get **weaker** roleplays.\n\n- one\n- two',
+      });
+      // Others see who wrote it; the export carries the edit.
+      const owner = await w.service.read(OWNER, 'OPP-0999');
+      expect(owner.versions[0].author.name).toBe('Asha Rao');
+      expect(owner.version?.edits.summary.name).toBe('Asha Rao');
+      expect(owner.markdown).toContain(
+        'Hindi learners get **weaker** roleplays.',
+      );
+      expect(owner.markdown).toContain('_Edited by Asha Rao,');
+      // Version 1 stays as the Hub wrote it.
+      const v1 = await w.service.read(OWNER, 'OPP-0999', 1);
+      expect(v1.version?.edits).toEqual({});
+    });
+
+    it('lets the owner, the leader and the product owner edit, and nobody else', async () => {
+      const w = await written();
+      const other = await w.service.read(OTHER, 'OPP-0999');
+      expect(other.canEdit).toBe(false);
+      await expect(
+        w.service.editSection(OTHER, 'OPP-0999', 'summary', {
+          markdown: 'Mine now.',
+          baseVersion: 1,
+        }),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      await w.service.editSection(PO, 'OPP-0999', 'summary', {
+        markdown: 'The product owner says so.',
+        baseVersion: 1,
+      });
+      await w.service.editSection(OWNER, 'OPP-0999', 'scope', {
+        markdown: '- Only Hindi.',
+        baseVersion: 2,
+      });
+      expect(w.store.rows.filter((r) => r.author === 'person')).toHaveLength(2);
+    });
+
+    it('refuses an edit made from an older version, and an empty one', async () => {
+      const w = await written();
+      await w.service.editSection(OWNER, 'OPP-0999', 'summary', {
+        markdown: 'First.',
+        baseVersion: 1,
+      });
+      await expect(
+        w.service.editSection(LEADER, 'OPP-0999', 'summary', {
+          markdown: 'Second, from version 1.',
+          baseVersion: 1,
+        }),
+      ).rejects.toBeInstanceOf(ConflictException);
+      await expect(
+        w.service.editSection(OWNER, 'OPP-0999', 'summary', {
+          markdown: '   ',
+          baseVersion: 2,
+        }),
+      ).rejects.toThrow('Write the section first.');
+    });
+
+    it("keeps a person's edit when a piece locks later, and sets the Hub's new text aside to review", async () => {
+      const w = await written();
+      await w.service.editSection(OWNER, 'OPP-0999', 'summary', {
+        markdown: 'My summary.',
+        baseVersion: 1,
+      });
+      await lockStrategy(w);
+      const view = await w.service.read(OWNER, 'OPP-0999');
+      expect(view.version?.version).toBe(3);
+      expect(view.versions[0].author.kind).toBe('hub');
+      // The edit stands; the writer's summary waits for review; Goal, not edited, is the Hub's.
+      expect(view.version?.edits.summary.markdown).toBe('My summary.');
+      expect(view.version?.sectionMarkdown.summary).toBe('My summary.');
+      expect(
+        (view.version?.proposals.summary.content as { text: string }).text,
+      ).toMatch(/Kannada/);
+      expect(view.version?.content.goal?.text?.text).toBe(
+        'Better roleplays in Hindi.',
+      );
+      expect(view.markdown).toContain('My summary.');
+      expect(view.markdown).not.toContain('than in English');
+    });
+
+    it("takes the Hub's new text on review: the section follows the interview again", async () => {
+      const w = await written();
+      await w.service.editSection(OWNER, 'OPP-0999', 'summary', {
+        markdown: 'My summary.',
+        baseVersion: 1,
+      });
+      await lockStrategy(w);
+      const view = await w.service.reviewSection(OWNER, 'OPP-0999', 'summary', {
+        choice: 'hub',
+        baseVersion: 3,
+      });
+      expect(view.version?.version).toBe(4);
+      expect(view.versions[0]).toMatchObject({
+        label: "Summary: the Hub's new text taken",
+        author: { kind: 'person', name: 'You' },
+      });
+      expect(view.version?.edits.summary).toBeUndefined();
+      expect(view.version?.proposals.summary).toBeUndefined();
+      expect(view.version?.content.summary?.text).toMatch(/Kannada/);
+    });
+
+    it('keeps the edit on review, and has nothing to review after that', async () => {
+      const w = await written();
+      await w.service.editSection(OWNER, 'OPP-0999', 'summary', {
+        markdown: 'My summary.',
+        baseVersion: 1,
+      });
+      await lockStrategy(w);
+      const view = await w.service.reviewSection(OWNER, 'OPP-0999', 'summary', {
+        choice: 'mine',
+        baseVersion: 3,
+      });
+      expect(view.version?.edits.summary.markdown).toBe('My summary.');
+      expect(view.version?.proposals.summary).toBeUndefined();
+      await expect(
+        w.service.reviewSection(OWNER, 'OPP-0999', 'summary', {
+          choice: 'hub',
+          baseVersion: 4,
+        }),
+      ).rejects.toBeInstanceOf(ConflictException);
+    });
+  });
+
+  // ── 12-10: a correction feeds the writer ────────────────────────────────────
+
+  describe('a corrected answer', () => {
+    it('writes the PRD again when a version exists, and not before', async () => {
+      const writer = new FakeWriter([good, good]);
+      const w = world(writer);
+      w.service.afterCorrection(IDEA, OWNER);
+      await new Promise((r) => setTimeout(r, 0));
+      await w.settle();
+      expect(w.store.rows).toHaveLength(0);
+      await w.service.read(OWNER, 'OPP-0999');
+      await w.settle();
+      w.service.afterCorrection(IDEA, OWNER);
+      await new Promise((r) => setTimeout(r, 0));
+      await w.settle();
+      const view = await w.service.read(OWNER, 'OPP-0999');
+      expect(view.versions.map((v) => v.label)).toEqual([
+        'an answer corrected',
+        expect.any(String),
+      ]);
+      expect(w.store.rows[0].trigger).toBe('first_open');
+      expect(w.store.rows[1].trigger).toBe('corrected');
+      expect(writer.calls).toHaveLength(2);
+    });
+
+    it('knows which evidence was taken from the corrected answer', () => {
+      const answer =
+        'Tamil, Hindi and Kannada roleplays sound weaker than English ones.';
+      expect(quotesAnswer(answer, answer)).toBe(true);
+      expect(
+        quotesAnswer('Hindi and Kannada roleplays sound weaker', answer),
+      ).toBe(true);
+      expect(quotesAnswer('weaker', answer)).toBe(false);
+      expect(quotesAnswer('Costs went up last quarter.', answer)).toBe(false);
+      expect(quotesAnswer(null, answer)).toBe(false);
     });
   });
 });

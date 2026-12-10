@@ -90,3 +90,34 @@ export class ProductHubCommentDto {
   @IsInt({ each: true })
   mentionUserIds?: number[];
 }
+
+/** Chunk 10p (12-10): one section of the PRD, edited by a person as Markdown. */
+export class ProductHubPrdSectionEditDto {
+  @ApiProperty({ description: "The section's body, as Markdown" })
+  @IsString()
+  @MaxLength(8000)
+  markdown!: string;
+
+  @ApiPropertyOptional({ description: 'One line on what changed (optional)' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  summary?: string;
+
+  @ApiProperty({ description: 'The version the edit was made from' })
+  @IsInt()
+  @Min(1)
+  baseVersion!: number;
+}
+
+/** Take the Hub's new text for an edited section, or keep the person's edit. */
+export class ProductHubPrdSectionReviewDto {
+  @ApiProperty({ enum: ['hub', 'mine'] })
+  @IsIn(['hub', 'mine'])
+  choice!: 'hub' | 'mine';
+
+  @ApiProperty({ description: 'The version the choice was made on' })
+  @IsInt()
+  @Min(1)
+  baseVersion!: number;
+}

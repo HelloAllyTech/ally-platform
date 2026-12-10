@@ -1056,3 +1056,23 @@ export function outsideBetsCandidates(input: {
   }
   return out.filter((x) => x.reason);
 }
+
+const answerWords = (t: string) =>
+  t
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
+
+/**
+ * 12-10: whether a piece of evidence was taken from an answer: the quote is the answer, or a part
+ * of it at least a few words long (the judge quotes the part that meets a check). A correction
+ * carries these over to the corrected words, so the PRD stops repeating what was corrected.
+ */
+export function quotesAnswer(quote: string | null, answer: string): boolean {
+  if (!quote) return false;
+  const q = answerWords(quote);
+  const a = answerWords(answer);
+  if (!q || !a) return false;
+  if (q === a) return true;
+  return q.split(' ').length >= 3 && (a.includes(q) || q.includes(a));
+}

@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import type { IdeaState } from '../capture/capture.constants';
 import { recordHubEvent, returnedRows } from '../front-door/hub-events';
+import { quotesAnswer } from './interview.rules';
 import type {
   InterviewPass,
   InterviewRunStatus,
@@ -475,6 +476,11 @@ export class InterviewStore implements InterviewStorePort {
     userId: number,
   ): Promise<boolean> {
     return this.db.transaction(async (m) => {
+      const [before] = (await m.query(
+        `SELECT "answer", "ideaPieceId" FROM "product_hub_interview_questions"
+          WHERE "id" = $2 AND "ideaId" = $1 FOR UPDATE`,
+        [ideaId, questionId],
+      )) as { answer: string | null; ideaPieceId: string }[];
       const list = returnedRows(
         await m.query(
           `UPDATE "product_hub_interview_questions"
@@ -486,6 +492,54 @@ export class InterviewStore implements InterviewStorePort {
         ),
       );
       if (!list.length) return false;
+      // 12-10: the evidence taken from the old words goes with them. Each row is withdrawn
+      // (evidence is never edited) and recorded again with the corrected words, so the check
+      // stays met and the PRD writer reads what the person says now.
+      if (before?.answer) {
+        const rows = (await m.query(
+          `SELECT "id", "ideaPieceId", "criterionKey", "criteriaSetId", "grade", "quote", "counts"
+             FROM "product_hub_criterion_evidence"
+            WHERE "ideaId" = $1 AND "ideaPieceId" = $2 AND "kind" = 'answer'
+              AND "withdrawnAt" IS NULL AND "quote" IS NOT NULL`,
+          [ideaId, before.ideaPieceId],
+        )) as {
+          id: string;
+          ideaPieceId: string;
+          criterionKey: string;
+          criteriaSetId: string;
+          grade: string;
+          quote: string;
+          counts: boolean;
+        }[];
+        const taken = rows.filter((r) => quotesAnswer(r.quote, before.answer!));
+        if (taken.length) {
+          await m.query(
+            `UPDATE "product_hub_criterion_evidence"
+                SET "withdrawnAt" = now(), "withdrawnBy" = $1,
+                    "withdrawnReason" = 'The answer was corrected.'
+              WHERE "id" = ANY($2::uuid[]) AND "withdrawnAt" IS NULL`,
+            [userId, taken.map((r) => r.id)],
+          );
+          for (const r of taken) {
+            await m.query(
+              `INSERT INTO "product_hub_criterion_evidence"
+                 ("ideaId", "ideaPieceId", "criterionKey", "criteriaSetId", "kind", "grade",
+                  "quote", "recordedBy", "recordedByUserId", "counts")
+               VALUES ($1, $2, $3, $4, 'answer', $5, $6, 'person', $7, $8)`,
+              [
+                ideaId,
+                r.ideaPieceId,
+                r.criterionKey,
+                r.criteriaSetId,
+                r.grade,
+                answer,
+                userId,
+                r.counts,
+              ],
+            );
+          }
+        }
+      }
       await recordHubEvent(m, {
         kind: 'question_answered',
         ideaId,

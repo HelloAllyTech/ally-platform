@@ -7,7 +7,9 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
  *    `writing` (at most one an idea at a time, by a partial unique index), then `written` with
  *    the idea's next version number, or `failed`. A written row is one version of the document:
  *    its sections and their sources (`body`), the locked pieces it was written from (`basis`),
- *    what started it, and the pass's model, tokens and cost.
+ *    what started it, and the pass's model, tokens and cost. A person's edit of a section is a
+ *    version too (`author` = 'person', `authorUserId`, `changeSummary`), as Builder keeps a
+ *    snapshot per PRD edit with its author and summary (`builder_prd_versions`).
  *
  * Additive only: a new Hub table. No existing table or row changes. `down` drops it.
  */
@@ -35,6 +37,9 @@ export class CreateProductHubPrdVersions1995065000000 implements MigrationInterf
         "costUsd" numeric(10,6) NOT NULL DEFAULT 0,
         "error" text,
         "startedByUserId" integer,
+        "author" varchar(10) NOT NULL DEFAULT 'hub',
+        "authorUserId" integer,
+        "changeSummary" varchar(200),
         "createdAt" timestamptz NOT NULL DEFAULT now(),
         "writtenAt" timestamptz,
         CONSTRAINT "PK_product_hub_prd_versions" PRIMARY KEY ("id"),
@@ -43,7 +48,11 @@ export class CreateProductHubPrdVersions1995065000000 implements MigrationInterf
         CONSTRAINT "CHK_product_hub_prd_versions_status"
           CHECK ("status" IN ('writing', 'written', 'failed')),
         CONSTRAINT "CHK_product_hub_prd_versions_trigger"
-          CHECK ("trigger" IN ('locked', 'relocked', 'first_open', 'retry'))
+          CHECK ("trigger" IN ('locked', 'relocked', 'first_open', 'retry', 'corrected', 'edited', 'reviewed')),
+        CONSTRAINT "CHK_product_hub_prd_versions_author"
+          CHECK ("author" IN ('hub', 'person')),
+        CONSTRAINT "FK_product_hub_prd_versions_author" FOREIGN KEY ("authorUserId")
+          REFERENCES "users"("id") ON DELETE SET NULL
       )`);
     await queryRunner.query(
       `CREATE INDEX IF NOT EXISTS "idx_product_hub_prd_versions_idea" ON "product_hub_prd_versions" ("ideaId", "createdAt")`,

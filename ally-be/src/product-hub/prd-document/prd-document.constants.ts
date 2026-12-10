@@ -123,8 +123,19 @@ export const PRD_TRIGGERS = [
   'relocked',
   'first_open',
   'retry',
+  // A person corrected an answer on a locked piece: the writer reads it again.
+  'corrected',
+  // A person edited a section, or chose between their edit and the Hub's new text.
+  'edited',
+  'reviewed',
 ] as const;
 export type PrdTrigger = (typeof PRD_TRIGGERS)[number];
 
 /** Why a pass didn't write, in plain words for the page. */
 export const PRD_WRITE_FAILED = "Couldn't write the PRD.";
+
+/** A section a person edits: Markdown, at most this long. */
+export const PRD_EDIT_LIMITS = {
+  MAX_MARKDOWN: 8000,
+  MAX_SUMMARY: 200,
+} as const;

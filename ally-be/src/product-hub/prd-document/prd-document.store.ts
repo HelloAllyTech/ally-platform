@@ -21,6 +21,11 @@ export interface PrdVersionRow {
   error: string | null;
   createdAt: Date;
   writtenAt: Date | null;
+  /** Who wrote the version: the Hub's writer, or a person's edit (with their one line). */
+  author: 'hub' | 'person';
+  authorUserId: number | null;
+  authorName: string | null;
+  changeSummary: string | null;
 }
 
 export interface NewPass {
@@ -43,6 +48,20 @@ export interface PassResult {
   costUsd: number;
 }
 
+/** A person's edit, or their choice between it and the Hub's new text: a version of its own. */
+export interface PersonVersion {
+  ideaId: string;
+  trigger: 'edited' | 'reviewed';
+  /** The version it was made from: refused when a newer one exists by now. */
+  baseVersion: number;
+  label: string;
+  basis: PrdBasis;
+  sectionsWritten: string[];
+  body: PrdDocBody;
+  authorUserId: number;
+  changeSummary: string | null;
+}
+
 /** `product_hub_prd_versions`: the only table chunk 10p writes. */
 export interface PrdDocumentStorePort {
   /** Every pass of the idea, newest first (versions and failures). */
@@ -54,12 +73,15 @@ export interface PrdDocumentStorePort {
   failed(id: string, error: string, usage?: Partial<PassResult>): Promise<void>;
   /** Passes started for the idea in the last 24 hours. */
   passesToday(ideaId: string): Promise<number>;
+  /** A person's version, numbered next; null when `baseVersion` is no longer the latest. */
+  addPersonVersion(v: PersonVersion): Promise<number | null>;
 }
 
 export const PRD_DOCUMENT_STORE = Symbol('PRD_DOCUMENT_STORE');
 
-const COLUMNS = `"id", "ideaId", "version", "status", "trigger", "triggerPieces", "label", "basis",
-  "sectionsWritten", "body", "error", "createdAt", "writtenAt"`;
+const COLUMNS = `v."id", v."ideaId", v."version", v."status", v."trigger", v."triggerPieces",
+  v."label", v."basis", v."sectionsWritten", v."body", v."error", v."createdAt", v."writtenAt",
+  v."author", v."authorUserId", u."name" AS "authorName", v."changeSummary"`;
 
 @Injectable()
 export class PrdDocumentStore implements PrdDocumentStorePort {
@@ -67,13 +89,18 @@ export class PrdDocumentStore implements PrdDocumentStorePort {
 
   async passes(ideaId: string): Promise<PrdVersionRow[]> {
     const rows: PrdVersionRow[] = await this.db.query(
-      `SELECT ${COLUMNS} FROM "product_hub_prd_versions"
-        WHERE "ideaId" = $1 ORDER BY "createdAt" DESC LIMIT 60`,
+      `SELECT ${COLUMNS} FROM "product_hub_prd_versions" v
+         LEFT JOIN "users" u ON u."id" = v."authorUserId"
+        WHERE v."ideaId" = $1 ORDER BY v."createdAt" DESC LIMIT 60`,
       [ideaId],
     );
     return rows.map((r) => ({
       ...r,
       version: r.version == null ? null : Number(r.version),
+      author: r.author === 'person' ? 'person' : 'hub',
+      authorUserId: r.authorUserId == null ? null : Number(r.authorUserId),
+      authorName: (r.authorName ?? '').trim() || null,
+      changeSummary: r.changeSummary ?? null,
     }));
   }
 
@@ -162,5 +189,35 @@ export class PrdDocumentStore implements PrdDocumentStorePort {
       [ideaId],
     );
     return Number(row?.n ?? 0);
+  }
+
+  async addPersonVersion(v: PersonVersion): Promise<number | null> {
+    // Numbered next, and only while the version it was made from is still the latest: two
+    // people saving at once can't both win (the unique number index backs this up).
+    const rows: { version: number }[] = await this.db.query(
+      `INSERT INTO "product_hub_prd_versions"
+         ("ideaId", "version", "status", "trigger", "label", "basis", "sectionsWritten", "body",
+          "dropped", "calls", "author", "authorUserId", "changeSummary", "startedByUserId",
+          "writtenAt")
+       SELECT $1, m."latest" + 1, 'written', $2, $3, $4, $5, $6, '[]', 0, 'person', $7, $8, $7,
+              now()
+         FROM (SELECT COALESCE(MAX("version"), 0) AS "latest"
+                 FROM "product_hub_prd_versions" WHERE "ideaId" = $1) m
+        WHERE m."latest" = $9
+       ON CONFLICT DO NOTHING
+       RETURNING "version"`,
+      [
+        v.ideaId,
+        v.trigger,
+        v.label.slice(0, 160),
+        JSON.stringify(v.basis),
+        v.sectionsWritten,
+        JSON.stringify(v.body),
+        v.authorUserId,
+        v.changeSummary,
+        v.baseVersion,
+      ],
+    );
+    return rows[0]?.version == null ? null : Number(rows[0].version);
   }
 }

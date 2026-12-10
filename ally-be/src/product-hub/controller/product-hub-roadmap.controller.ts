@@ -26,6 +26,8 @@ import {
   ProductHubNotPursuingDto,
   ProductHubOpportunityPatchDto,
   ProductHubOpportunityStageDto,
+  ProductHubPrdSectionEditDto,
+  ProductHubPrdSectionReviewDto,
 } from '../dto/product-hub-roadmap.dto';
 import { OpportunitiesService } from '../opportunities/opportunities.service';
 import { OpportunityLifecycleService } from '../opportunities/opportunity-lifecycle.service';
@@ -113,6 +115,35 @@ export class ProductHubRoadmapController {
   })
   prdDocumentWrite(@Req() req: AuthedRequest, @Param('code') code: string) {
     return this.prdDocument.retry(req.user.id, code);
+  }
+
+  @Patch(':code/prd/document/sections/:key')
+  @ApiOperation({
+    summary:
+      "Edit one PRD section as Markdown (the idea's owner, the leader or the product owner): a new version with its author and a line on what changed",
+  })
+  prdSectionEdit(
+    @Req() req: AuthedRequest,
+    @Param('code') code: string,
+    @Param('key') key: string,
+    @Body() dto: ProductHubPrdSectionEditDto,
+  ) {
+    return this.prdDocument.editSection(req.user.id, code, key, dto);
+  }
+
+  @Post(':code/prd/document/sections/:key/review')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      "For a section a person edited: take the Hub's newer text, or keep the edit (a new version either way)",
+  })
+  prdSectionReview(
+    @Req() req: AuthedRequest,
+    @Param('code') code: string,
+    @Param('key') key: string,
+    @Body() dto: ProductHubPrdSectionReviewDto,
+  ) {
+    return this.prdDocument.reviewSection(req.user.id, code, key, dto);
   }
 
   @Get(':code/prd/markdown')

@@ -115,6 +115,31 @@ export interface PrdDocBody {
   /** Footer: "Written from N checks across M sections". */
   checks: number;
   pieces: number;
+  /**
+   * Sections a person edited (12-10): their Markdown is what the section shows, and a later pass
+   * of the writer never overwrites it. Absent on versions from before editing.
+   */
+  edits?: Partial<Record<PrdDocSectionKey, PrdSectionEdit>>;
+  /**
+   * What the writer wrote for a section a person had edited: kept aside for them to review
+   * ("Edited by X · the Hub has new material · Review"), not shown in its place.
+   */
+  proposals?: Partial<Record<PrdDocSectionKey, PrdHubProposal>>;
+}
+
+/** A person's text for one section. */
+export interface PrdSectionEdit {
+  markdown: string;
+  userId: number;
+  name: string | null;
+  at: string;
+}
+
+/** The writer's newer text for a section a person edited: the section's content, its sources. */
+export interface PrdHubProposal {
+  content: unknown;
+  sources: string[];
+  at: string;
 }
 
 // The inputs, in the shape the stores return them.
@@ -1026,6 +1051,194 @@ export function sectionSources(
 
 // ── Markdown: Copy for Claude Code and Download ────────────────────────────────
 
+/**
+ * One section's body as Markdown, without its heading or sources: what the export prints and
+ * what Edit opens. A person's edit is its own Markdown.
+ */
+export function sectionMarkdown(
+  body: PrdDocBody,
+  key: PrdDocSectionKey,
+  viewerId: number | null,
+): string {
+  const edit = body.edits?.[key];
+  if (edit) return edit.markdown.trim();
+  return hubSectionLines(body, key, viewerId).join('\n').trim();
+}
+
+function hubSectionLines(
+  body: PrdDocBody,
+  key: PrdDocSectionKey,
+  viewerId: number | null,
+): string[] {
+  const { content: c, sources, evidenceToGather } = body;
+  const src = (keys: string[]) =>
+    keys
+      .map((k) => sources[k])
+      .filter(Boolean)
+      .map((s) => labelFor(s, viewerId));
+  const para = (i: DocItem | null | undefined) => (i ? [i.text, ''] : []);
+  const gather = evidenceToGather.map((p) => `Evidence to gather: ${p}`);
+  switch (key) {
+    case 'summary':
+      return para(c.summary);
+    case 'problem':
+      return c.problem
+        ? [
+            ...(c.problem.who
+              ? [`**Who is affected.** ${c.problem.who.text}`, '']
+              : []),
+            ...(c.problem.pain
+              ? [`**The pain.** ${c.problem.pain.text}`, '']
+              : []),
+            ...(c.problem.whyNow
+              ? [`**Why it matters now.** ${c.problem.whyNow.text}`, '']
+              : []),
+          ]
+        : [];
+    case 'goal':
+      return c.goal
+        ? [
+            ...para(c.goal.text),
+            ...(c.goal.decision ? [betDecisionText(c.goal.decision), ''] : []),
+            ...para(c.goal.wontDo),
+          ]
+        : [];
+    case 'scope':
+      return c.scope
+        ? [
+            ...(c.scope.in.length
+              ? [
+                  '**In scope**',
+                  '',
+                  ...c.scope.in.map((i) => `- ${i.text}`),
+                  '',
+                ]
+              : []),
+            ...(c.scope.out.length
+              ? [
+                  '**Out of scope**',
+                  '',
+                  ...c.scope.out.map((i) => `- ${i.text}`),
+                  '',
+                ]
+              : []),
+          ]
+        : [];
+    case 'userStory':
+      return para(c.userStory);
+    case 'acceptance':
+      return c.acceptance?.length
+        ? [...c.acceptance.map((i, n) => `${n + 1}. ${i.text}`), '']
+        : [];
+    case 'success':
+      return c.success
+        ? [
+            ...(c.success.target ? [`> ${c.success.target.text}`, ''] : []),
+            ...(c.success.baseline
+              ? [
+                  `${c.success.baseline.label}:`,
+                  '',
+                  ...c.success.baseline.bars.map(
+                    (b) => `- ${b.label}: ${b.value}`,
+                  ),
+                  '',
+                ]
+              : []),
+          ]
+        : [];
+    case 'evidence':
+      return c.evidence || gather.length
+        ? [
+            ...(c.evidence?.header ? [c.evidence.header, ''] : []),
+            ...(c.evidence?.items ?? []).map((i, n) => {
+              const chip = src(i.sources)[0];
+              return `${n + 1}. ${i.text}${chip ? ` (${chip})` : ''}`;
+            }),
+            ...gather.map((g) => `- ${g}`),
+            '',
+          ]
+        : [];
+    case 'openQuestions':
+      return c.openQuestions?.length || gather.length
+        ? [
+            ...(c.openQuestions ?? []).map((i) => `- ${i.text}`),
+            ...gather.map((g) => `- ${g}`),
+            '',
+          ]
+        : [];
+  }
+  return [];
+}
+
+/**
+ * The writer's newly written sections, merged onto the version before, with a person's edits
+ * kept (12-10, "a person's edit wins"): a section someone edited keeps their text, and what the
+ * writer wrote for it is set aside as a proposal they can review.
+ */
+export function guardEdits(
+  previous: PrdDocBody | null,
+  merged: PrdDocContent,
+  written: PrdDocContent,
+  write: PrdDocSectionKey[],
+  at: string,
+): Pick<PrdDocBody, 'content' | 'edits' | 'proposals'> {
+  const edits = { ...(previous?.edits ?? {}) };
+  const proposals = { ...(previous?.proposals ?? {}) };
+  const content = { ...merged } as unknown as Record<string, unknown>;
+  const before = (previous?.content ?? emptyContent()) as unknown as Record<
+    string,
+    unknown
+  >;
+  for (const k of write) {
+    if (!edits[k]) continue;
+    content[k] = before[k] ?? null;
+    proposals[k] = {
+      content: (written as unknown as Record<string, unknown>)[k] ?? null,
+      sources: sectionSources(written, k),
+      at,
+    };
+  }
+  return {
+    content: content as unknown as PrdDocContent,
+    edits,
+    proposals,
+  };
+}
+
+/** A person's text for a section: shown from now on; any proposal for it is settled. */
+export function withEdit(
+  body: PrdDocBody,
+  key: PrdDocSectionKey,
+  edit: PrdSectionEdit,
+): PrdDocBody {
+  const proposals = { ...(body.proposals ?? {}) };
+  delete proposals[key];
+  return { ...body, edits: { ...(body.edits ?? {}), [key]: edit }, proposals };
+}
+
+/**
+ * The person's choice on the Hub's new text for a section they edited: take it (the section is
+ * the Hub's again, and later passes update it) or keep theirs (the proposal goes).
+ */
+export function withReview(
+  body: PrdDocBody,
+  key: PrdDocSectionKey,
+  choice: 'hub' | 'mine',
+): PrdDocBody | null {
+  const proposal = body.proposals?.[key];
+  if (!proposal) return null;
+  const proposals = { ...(body.proposals ?? {}) };
+  delete proposals[key];
+  if (choice === 'mine') return { ...body, proposals };
+  const edits = { ...(body.edits ?? {}) };
+  delete edits[key];
+  const content = {
+    ...body.content,
+    [key]: proposal.content,
+  } as unknown as PrdDocContent;
+  return { ...body, content, edits, proposals };
+}
+
 export function prdDocumentMarkdown(input: {
   code: string;
   title: string;
@@ -1034,7 +1247,7 @@ export function prdDocumentMarkdown(input: {
   body: PrdDocBody;
   viewerId: number | null;
 }): string {
-  const { content: c, sources, evidenceToGather } = input.body;
+  const { content: c, sources } = input.body;
   const src = (keys: string[]) =>
     keys
       .map((k) => sources[k])
@@ -1046,74 +1259,21 @@ export function prdDocumentMarkdown(input: {
     `PRD, version ${input.version} (${dayLabel(input.writtenAt)}).`,
     '',
   ];
-  const section = (key: PrdDocSectionKey, body: string[]) => {
-    if (!body.length) return;
+  for (const key of PRD_DOC_SECTIONS) {
+    const edit = input.body.edits?.[key];
+    const body = edit
+      ? [edit.markdown.trim(), '']
+      : hubSectionLines(input.body, key, input.viewerId);
+    if (!body.length || !body.join('').trim()) continue;
     lines.push(`## ${PRD_DOC_HEADINGS[key]}`, '', ...body);
+    if (edit)
+      lines.push(
+        `_Edited by ${edit.name ?? 'a person'}, ${dayLabel(edit.at)}._`,
+        '',
+      );
     const s = src(sectionSources(c, key));
     if (s.length) lines.push(`Sources: ${s.join('; ')}`, '');
-  };
-  const para = (i: DocItem | null | undefined) => (i ? [i.text, ''] : []);
-  section('summary', para(c.summary));
-  if (c.problem)
-    section('problem', [
-      ...(c.problem.who
-        ? [`**Who is affected.** ${c.problem.who.text}`, '']
-        : []),
-      ...(c.problem.pain ? [`**The pain.** ${c.problem.pain.text}`, ''] : []),
-      ...(c.problem.whyNow
-        ? [`**Why it matters now.** ${c.problem.whyNow.text}`, '']
-        : []),
-    ]);
-  if (c.goal)
-    section('goal', [
-      ...para(c.goal.text),
-      ...(c.goal.decision ? [betDecisionText(c.goal.decision), ''] : []),
-      ...para(c.goal.wontDo),
-    ]);
-  if (c.scope)
-    section('scope', [
-      ...(c.scope.in.length
-        ? ['**In scope**', '', ...c.scope.in.map((i) => `- ${i.text}`), '']
-        : []),
-      ...(c.scope.out.length
-        ? ['**Out of scope**', '', ...c.scope.out.map((i) => `- ${i.text}`), '']
-        : []),
-    ]);
-  section('userStory', para(c.userStory));
-  if (c.acceptance)
-    section('acceptance', [
-      ...c.acceptance.map((i, n) => `${n + 1}. ${i.text}`),
-      '',
-    ]);
-  if (c.success)
-    section('success', [
-      ...(c.success.target ? [`> ${c.success.target.text}`, ''] : []),
-      ...(c.success.baseline
-        ? [
-            `${c.success.baseline.label}:`,
-            '',
-            ...c.success.baseline.bars.map((b) => `- ${b.label}: ${b.value}`),
-            '',
-          ]
-        : []),
-    ]);
-  const gather = evidenceToGather.map((p) => `Evidence to gather: ${p}`);
-  if (c.evidence || gather.length)
-    section('evidence', [
-      ...(c.evidence?.header ? [c.evidence.header, ''] : []),
-      ...(c.evidence?.items ?? []).map((i, n) => {
-        const chip = src(i.sources)[0];
-        return `${n + 1}. ${i.text}${chip ? ` (${chip})` : ''}`;
-      }),
-      ...gather.map((g) => `- ${g}`),
-      '',
-    ]);
-  if (c.openQuestions || gather.length)
-    section('openQuestions', [
-      ...(c.openQuestions ?? []).map((i) => `- ${i.text}`),
-      ...gather.map((g) => `- ${g}`),
-      '',
-    ]);
+  }
   lines.push(
     `Written from ${input.body.checks} checks across ${input.body.pieces} sections.`,
   );

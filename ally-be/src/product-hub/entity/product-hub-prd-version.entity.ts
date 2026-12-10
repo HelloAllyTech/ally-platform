@@ -83,6 +83,17 @@ export class ProductHubPrdVersion {
   @Column({ type: 'int', nullable: true })
   startedByUserId?: number | null;
 
+  /** Who wrote this version: the Hub's writer, or a person who edited a section. */
+  @Column({ type: 'varchar', length: 10, default: 'hub' })
+  author!: 'hub' | 'person';
+
+  @Column({ type: 'int', nullable: true })
+  authorUserId?: number | null;
+
+  /** A person's one line on what they changed (optional). */
+  @Column({ type: 'varchar', length: 200, nullable: true })
+  changeSummary?: string | null;
+
   @CreateDateColumn({ type: 'timestamptz' })
   createdAt!: Date;
 
