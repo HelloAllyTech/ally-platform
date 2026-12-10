@@ -28,7 +28,10 @@ import {
   SAFETY_DEFAULTS,
   SAFETY_LIMITS,
 } from '../../chatbot/safety/safety-settings';
-import { SESSION_LIMITS } from '../../chatbot/sessions/session-script';
+import {
+  PRACTICE_DIFFICULTIES,
+  SESSION_LIMITS,
+} from '../../chatbot/sessions/session-script';
 import { SESSION_LIBRARY_LIMITS } from '../../chatbot/sessions/session-library';
 import {
   BOT_PAGE_BOUNDS,
@@ -1040,13 +1043,19 @@ const ENTRIES: LeverEntry[] = [
     key: 'practice_step',
     label: 'Practice step',
     group: 'conversations',
+    // Built and switched off (GOOD_BOTS_PRACTICE_STEP_ENABLED): it waits for the output screen.
     status: { kind: 'planned', phase: 5 },
     value: {
       kind: 'parts',
       parts: {
         character: { kind: 'collection', of: 'a character brief' },
-        difficulty: { kind: 'choice', values: ['gentle', 'realistic', 'hard'] },
-        turns: { kind: 'number', min: 3, max: 8, unit: 'turns' },
+        difficulty: { kind: 'choice', values: PRACTICE_DIFFICULTIES },
+        turns: {
+          kind: 'number',
+          min: SESSION_LIMITS.practiceMinTurns,
+          max: SESSION_LIMITS.practiceMaxTurns,
+          unit: 'turns',
+        },
       },
     },
     default: { value: null },
@@ -1062,7 +1071,7 @@ const ENTRIES: LeverEntry[] = [
     worksWith: {
       needs: ['session_steps'],
       conflictsWith: ['answer_mode'],
-      note: 'A practice turn is never answered from documents.',
+      note: 'A practice turn is never answered from documents. It waits for the output screen that checks every line the character says.',
     },
     control: FREE,
     cost: {
@@ -1122,10 +1131,33 @@ const ENTRIES: LeverEntry[] = [
       today:
         'After a guided session on WhatsApp only (finished, not stopped, never after a crisis). Outside the 24-hour window a template goes only to someone opted in for follow-ups.',
     },
+    // The parts the FOLLOW_UPS merge takes: the first check-in part by part, the quiet hours and
+    // night mode, or the whole list as checkIns. A template's preset is checked against these.
     value: {
-      kind: 'collection',
-      of: 'check-ins: when each is sent, its wording, quiet hours and night mode',
-      maxItems: FOLLOW_UPS_LIMITS.checkIns.max,
+      kind: 'parts',
+      parts: {
+        on: { kind: 'boolean' },
+        delayHours: {
+          kind: 'number',
+          ...FOLLOW_UPS_LIMITS.delayHours,
+          unit: 'hours',
+        },
+        text: { kind: 'text', maxChars: FOLLOW_UPS_LIMITS.textChars },
+        textHi: { kind: 'text', maxChars: FOLLOW_UPS_LIMITS.textChars },
+        textHiLatn: { kind: 'text', maxChars: FOLLOW_UPS_LIMITS.textChars },
+        templateName: {
+          kind: 'text',
+          maxChars: FOLLOW_UPS_LIMITS.templateNameChars,
+        },
+        quietStart: { kind: 'text', maxChars: 5 },
+        quietEnd: { kind: 'text', maxChars: 5 },
+        nightMode: { kind: 'boolean' },
+        checkIns: {
+          kind: 'collection',
+          of: 'check-ins: when each is sent and its wording',
+          maxItems: FOLLOW_UPS_LIMITS.checkIns.max,
+        },
+      },
     },
     default: { value: null },
     changes:

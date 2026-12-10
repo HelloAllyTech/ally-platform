@@ -13,7 +13,7 @@ import type {
 import { WaHandledBy } from '../../whatsapp/enum/whatsapp.enum';
 import type { ChatbotDecision, ChatTurn } from '../engine/chatbot-engine.types';
 import { replyLanguageOf, ReplyLanguage } from '../engine/reply-language';
-import { SWITCHES, switchOn } from '../safety/switches';
+import { practiceStepEnabled, SWITCHES, switchOn } from '../safety/switches';
 import { feedbackOf } from '../feedback/feedback-asks';
 import {
   advanceSession,
@@ -31,6 +31,19 @@ import {
   waitingStep,
 } from './session-progress';
 import { planRisk, planRiskReply } from './session-plan-safety';
+import { PracticeModelService } from './practice-model.service';
+import {
+  asksForHint,
+  asksToTryAgain,
+  endsScene,
+  MAX_PRACTICE_ATTEMPTS,
+  PracticeState,
+  practiceFor,
+  startPractice,
+  withLine,
+  withoutPractice,
+  withoutPracticeSteps,
+} from './session-practice';
 import { SessionResultsService } from './session-results.service';
 import {
   leftSessionLine,
@@ -62,6 +75,17 @@ import {
   crisisLikelyLine,
   crisisPersonChoice,
   crisisUnlikelyLine,
+  practiceChoices,
+  practiceCharacterLine,
+  practiceEndSceneLine,
+  practiceFallbackHint,
+  practiceFeedbackFailed,
+  practiceFeedbackText,
+  practiceHintLine,
+  practiceIntroLine,
+  practiceLineFailed,
+  practicePausedLine,
+  practiceRetryLine,
   resultsDisclosureLine,
   sessionFinishedLine,
   startAgainLabel,
@@ -108,6 +132,15 @@ export type PreparedSession =
       /** The session ended: the run answers with no session block, and Start again is offered. */
       mode: 'ended';
       state: StoredSessionState;
+    })
+  | (Base & {
+      /**
+       * Good Bots phase 5: the waiting step is a practice step. Answered by `practiceTurn`, once
+       * the crisis check cleared the message; never by the run, so never from documents.
+       */
+      mode: 'practice';
+      state: StoredSessionState;
+      step: SessionStep;
     })
   | (Base & {
       /** A tap code answers alone (the check-in's yes or no, the crisis follow-up). */
@@ -169,6 +202,8 @@ export class SessionService {
     @Optional() private readonly results?: SessionResultsService,
     // Good Bots phase 5: the session library's suggestion. Optional: without it none is made.
     @Optional() private readonly suggester?: SessionSuggestService,
+    // Good Bots phase 5: the practice step's model calls. Without it a practice line fails kindly.
+    @Optional() private readonly practice?: PracticeModelService,
   ) {}
 
   /** Whether guided sessions are switched on for this platform. */
@@ -184,13 +219,19 @@ export class SessionService {
     return switchOn(this.config, SWITCHES.sessionCheckIn);
   }
 
-  /** The script this turn's assistant runs, or null for every other assistant. Reads nothing. */
+  /**
+   * The script this turn's assistant runs, or null for every other assistant. Reads nothing. With
+   * the practice switch off, a stored practice step is skipped (`withoutPracticeSteps`, as `libraryFor` does).
+   */
   scriptFor(turn: Pick<ChatTurn, 'chatbot'>): SessionScript | null {
     if (!this.enabled()) return null;
     if (turn.chatbot?.purpose !== SESSION_PURPOSE) return null;
-    return storedSessionScript(
+    const script = storedSessionScript(
       (turn.chatbot.settings as { session?: unknown } | null)?.session,
     );
+    return script && !practiceStepEnabled()
+      ? withoutPracticeSteps(script)
+      : script;
   }
 
   /**
@@ -221,7 +262,11 @@ export class SessionService {
   libraryFor(turn: Pick<ChatTurn, 'chatbot'>): LibrarySession[] {
     if (!this.enabled()) return [];
     if (turn.chatbot?.purpose !== SESSION_PURPOSE) return [];
-    return libraryOf(turn.chatbot.settings as never);
+    const library = libraryOf(turn.chatbot.settings as never);
+    // With the practice switch off, a stored practice step is skipped in every session it is in.
+    return practiceStepEnabled()
+      ? library
+      : library.map((s) => ({ ...s, script: withoutPracticeSteps(s.script) }));
   }
 
   /** What this turn is in its session. Null: not a session assistant, and nothing changes. */
@@ -329,6 +374,9 @@ export class SessionService {
     }
 
     const step = state ? waitingStep(script, state) : null;
+    if (state && step?.kind === 'practice') {
+      return { ...base, mode: 'practice', state, step };
+    }
     const fromCode = state && step ? moveFromMessage(step, turn.text) : null;
     return {
       ...base,
@@ -595,7 +643,7 @@ export class SessionService {
       title: script.title,
       language: script.language,
       starting: !state,
-      step: step ? toAgentStep(step) : null,
+      step: step && step.kind !== 'practice' ? toAgentStep(step) : null,
       position: {
         index: step ? waiting.findIndex((s) => s.id === step.id) + 1 : 0,
         total: waiting.length,
@@ -676,42 +724,20 @@ export class SessionService {
     if (!state && this.results?.enabled()) {
       lines.push(resultsDisclosureLine(language));
     }
-    lines.push(...delivered);
-
-    let next: StoredSessionState = { ...(state ?? {}), ...advance.state };
-    let choices: string[] = [];
-    let label = script.title;
-    const ended = isEnded(advance.state) && !isEnded(state);
-    const { library } = prepared;
-    if (ended) {
-      lines.push(
-        library ? libraryFinishedLine(language) : sessionFinishedLine(language),
-      );
-      const offer =
-        Boolean(advance.state.finishedAt) &&
-        script.checkIn?.offer === true &&
-        this.checkInOn() &&
-        turn.channel?.type === 'whatsapp' &&
-        Boolean(turn.contactId);
-      if (offer) {
-        const days = script.checkIn?.days ?? DEFAULT_CHECK_IN_DAYS;
-        lines.push(checkInOfferLine(language, days));
-        next = { ...next, checkIn: 'offered' };
-        choices = [...checkInChoices(language)];
-      } else if (library) {
-        // Good Bots phase 5: the menu in place of Start again (FP-1363: a choice at the end).
-        // When the bot asks "Was this helpful?" after a session, one See sessions button, so its
-        // two buttons still fit beside it as they do beside Start again.
-        choices = feedbackOf(turn.chatbot.settings)?.afterASession
-          ? [seeSessionsLabel(language)]
-          : menuPage(library, 1, language).options;
-        label = menuLabel(language);
-      } else {
-        choices = [startAgainLabel(language)];
-      }
-    } else if (advance.waiting) {
-      choices = choicesOf(advance.waiting);
-    } else if (step && move === 'stay') {
+    const tail = this.tail(
+      turn,
+      script,
+      language,
+      state,
+      advance,
+      delivered,
+      prepared.library,
+    );
+    lines.push(...tail.lines);
+    const next = tail.next;
+    let choices = tail.choices;
+    const label = tail.label;
+    if (!tail.ended && !advance.waiting && step && move === 'stay') {
       choices = choicesOf(step);
     }
 
@@ -744,6 +770,244 @@ export class SessionService {
       },
       crisisInformation: false,
     };
+  }
+
+  /**
+   * What follows the steps an advance delivers: the practice step's how-it-works line when one is
+   * now waiting, or the end of the session (the finished line, then the check-in offer or Start
+   * again). A practice that is over leaves nothing behind in the state.
+   */
+  private tail(
+    turn: ChatTurn,
+    script: SessionScript,
+    language: ReplyLanguage,
+    before: StoredSessionState | null,
+    advance: SessionAdvance,
+    delivered: string[],
+    library?: LibrarySession[],
+  ): {
+    lines: string[];
+    next: StoredSessionState;
+    choices: string[];
+    label: string;
+    ended: boolean;
+  } {
+    const lines = [...delivered];
+    let next: StoredSessionState = withoutPractice({
+      ...(before ?? {}),
+      ...advance.state,
+    });
+    let choices: string[] = [];
+    let label = script.title;
+    const ended = isEnded(advance.state) && !isEnded(before);
+    const waiting = advance.waiting;
+    if (ended) {
+      lines.push(
+        library ? libraryFinishedLine(language) : sessionFinishedLine(language),
+      );
+      const offer =
+        Boolean(advance.state.finishedAt) &&
+        script.checkIn?.offer === true &&
+        this.checkInOn() &&
+        turn.channel?.type === 'whatsapp' &&
+        Boolean(turn.contactId);
+      if (offer) {
+        const days = script.checkIn?.days ?? DEFAULT_CHECK_IN_DAYS;
+        lines.push(checkInOfferLine(language, days));
+        next = { ...next, checkIn: 'offered' };
+        choices = [...checkInChoices(language)];
+      } else if (library) {
+        // Good Bots phase 5: the menu in place of Start again (FP-1363: a choice at the end).
+        // When the bot asks "Was this helpful?" after a session, one See sessions button, so its
+        // two buttons still fit beside it as they do beside Start again.
+        choices = feedbackOf(turn.chatbot.settings)?.afterASession
+          ? [seeSessionsLabel(language)]
+          : menuPage(library, 1, language).options;
+        label = menuLabel(language);
+      } else {
+        choices = [startAgainLabel(language)];
+      }
+    } else if (waiting?.kind === 'practice') {
+      // Its setup line was delivered as written; code says how the practice works.
+      if (advance.deliver.some((s) => s.id === waiting.id)) {
+        lines.push(
+          practiceIntroLine(
+            language,
+            waiting.character!.name,
+            waiting.turns ?? 0,
+          ),
+        );
+      }
+      next = { ...next, practice: practiceFor(before?.practice, waiting) };
+    } else if (waiting) {
+      choices = choicesOf(waiting);
+    }
+    return { lines, next, choices, label, ended };
+  }
+
+  /**
+   * Good Bots phase 5: one message in a practice step. The engine calls it only after the crisis
+   * check cleared the message (a crisis ends the practice with the crisis reply, as anywhere), and
+   * never runs the agent for it, so nothing is answered from documents. `pause`: the check found
+   * the person upset (or couldn't judge an emotional message), so the scene stops here, out of the
+   * role, with no feedback.
+   *
+   * In a scene: HINT is a one-line hint (not a turn); END ends the scene; STOP stops the session
+   * and SKIP leaves the practice, as on any step; anything else is the person's line, and the
+   * character answers, labelled as role-play. After the last turn or END: the end-scene check, the
+   * feedback, then Try again (a new snag, up to three scenes) or Continue.
+   */
+  async practiceTurn(
+    turn: ChatTurn,
+    prepared: Extract<PreparedSession, { mode: 'practice' }>,
+    { pause = false }: { pause?: boolean } = {},
+  ): Promise<ChatbotDecision> {
+    const { script, state, step, language, conversationId } = prepared;
+    const name = step.character!.name;
+    const practice = practiceFor(state.practice, step);
+    const said = (turn.text ?? '').trim();
+    const reply = (
+      body: string,
+      next: StoredSessionState,
+      choices: string[] = [],
+      meta: Record<string, unknown> = {},
+      label = script.title,
+    ): ChatbotDecision => ({
+      handledBy: WaHandledBy.TEMPLATE,
+      body,
+      ...(choices.length
+        ? { sessionChoices: { label, options: choices } }
+        : {}),
+      retrievalMeta: {
+        session: {
+          key: script.key,
+          step: next.stepId,
+          practice: {
+            phase: next.practice?.phase ?? null,
+            attempt: practice.attempt,
+            turn: next.practice?.turn ?? practice.turn,
+            ...meta,
+          },
+          ...(isEnded(next) ? { ended: true } : {}),
+        },
+      },
+    });
+    const saveWith = async (next: PracticeState) => {
+      const stored: StoredSessionState = { ...state, practice: next };
+      await this.save(conversationId, stored);
+      return stored;
+    };
+    const ask = (lines = practice.lines) => ({
+      step,
+      attempt: practice.attempt,
+      lines,
+      language,
+      chatbotId: turn.chatbot.id,
+    });
+    /** The session moves on from the practice step: Continue, SKIP or STOP. */
+    const moveOn = async (move: SessionMove): Promise<ChatbotDecision> => {
+      const now = new Date();
+      const advance = advanceSession(script, state, move, {}, now);
+      const tail = this.tail(
+        turn,
+        script,
+        language,
+        state,
+        advance,
+        advance.deliver.map((s) => s.text),
+        prepared.library,
+      );
+      await this.save(conversationId, tail.next);
+      await this.results?.record(
+        turn.chatbot.id,
+        script.key,
+        advance.events,
+        now,
+      );
+      return reply(
+        composeSessionBody(null, tail.lines),
+        tail.next,
+        tail.choices,
+        { move },
+        tail.label,
+      );
+    };
+    /** The scene is over: the end-scene check and the feedback (unless paused), then the choice. */
+    const endScene = async (
+      lines: string[],
+      scene: PracticeState,
+      { feedback = true }: { feedback?: boolean } = {},
+    ): Promise<ChatbotDecision> => {
+      const body = [...lines];
+      if (feedback) {
+        body.push(practiceEndSceneLine(language, name));
+        const written = await this.practice?.feedback(ask(scene.lines));
+        body.push(
+          written
+            ? practiceFeedbackText(language, written)
+            : practiceFeedbackFailed(language),
+        );
+      }
+      const next = await saveWith({ ...scene, phase: 'feedback', lines: [] });
+      const [again, carryOn] = practiceChoices(language);
+      return reply(
+        composeSessionBody(null, body),
+        next,
+        scene.attempt < MAX_PRACTICE_ATTEMPTS ? [again, carryOn] : [carryOn],
+        { ended: true, feedback },
+      );
+    };
+
+    if (pause) {
+      // Out of the role at once; no feedback is asked for an upset person.
+      return endScene([practicePausedLine(language, name)], practice, {
+        feedback: false,
+      });
+    }
+
+    if (practice.phase === 'feedback') {
+      const [again] = practiceChoices(language);
+      if (
+        asksToTryAgain(said, again) &&
+        practice.attempt < MAX_PRACTICE_ATTEMPTS
+      ) {
+        const next = await saveWith(startPractice(step, practice.attempt + 1));
+        return reply(practiceRetryLine(language, name), next);
+      }
+      const typed = moveFromMessage(step, said);
+      return moveOn(typed?.move === 'stop' ? 'stop' : 'answered');
+    }
+
+    if (asksForHint(said)) {
+      const hint =
+        (await this.practice?.hint(ask())) ?? practiceFallbackHint(language);
+      return reply(practiceHintLine(language, hint), state, [], {
+        hint: true,
+      });
+    }
+    if (endsScene(said)) {
+      // Nothing said yet: there is nothing to give feedback on, so the session goes on.
+      return practice.turn ? endScene([], practice) : moveOn('answered');
+    }
+    const typed = moveFromMessage(step, said);
+    if (typed?.move === 'stop' || typed?.move === 'skip') {
+      return moveOn(typed.move);
+    }
+
+    const heard = withLine(practice, { who: 'person', text: said });
+    const line = await this.practice?.characterLine(ask(heard.lines));
+    if (!line) {
+      // The turn isn't counted, and nothing of it is kept.
+      return reply(practiceLineFailed(language), state, [], { failed: true });
+    }
+    const scene: PracticeState = {
+      ...withLine(heard, { who: 'character', text: line }),
+      turn: practice.turn + 1,
+    };
+    const shown = practiceCharacterLine(language, name, line);
+    if (scene.turn >= (step.turns ?? 0)) return endScene([shown], scene);
+    const next = await saveWith(scene);
+    return reply(shown, next);
   }
 
   /** After a session ended: the run's reply, with Start again unless a crisis stopped it. */
@@ -915,7 +1179,8 @@ function composable(decided: ChatbotDecision): boolean {
 function toAgentStep(step: SessionStep): AgentSessionStep {
   return {
     id: step.id,
-    kind: step.kind,
+    // Never a practice step: `requestBlock` sends none to the run.
+    kind: step.kind as AgentSessionStep['kind'],
     text: step.text,
     ...(choicesOf(step).length ? { choices: choicesOf(step) } : {}),
     ...(step.fields ? { fields: step.fields } : {}),

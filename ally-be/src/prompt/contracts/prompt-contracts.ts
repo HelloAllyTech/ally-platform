@@ -2946,3 +2946,61 @@ export const WHATSAPP_CAMPAIGN_DRAFT = definePrompt(
     output: 'structured',
   },
 );
+
+/** src/prompts/practice_step/character_turn.txt */
+export const PRACTICE_STEP_CHARACTER_TURN = definePrompt(
+  'practice_step_character_turn',
+  {
+    name: 'required',
+    brief: 'required',
+    difficulty: 'required',
+    twist: 'optional',
+    language: 'required',
+    scene: 'required',
+  },
+  {
+    name: 'Practice step — Character turn',
+    description:
+      "Good Bots phase 5: in a guided session's practice step, the next line of the character the good bot plays, from the owner's brief, the difficulty and the scene so far (a retry adds a twist). Shown labelled as role-play, only after the crisis check cleared the person's message. Never answered from documents.",
+    category: 'Good bots',
+    runtimes: ['ally-be'],
+  },
+);
+
+/** src/prompts/practice_step/hint.txt */
+export const PRACTICE_STEP_HINT = definePrompt(
+  'practice_step_hint',
+  {
+    name: 'required',
+    brief: 'required',
+    language: 'required',
+    scene: 'optional',
+  },
+  {
+    name: 'Practice step — Hint',
+    description:
+      'Good Bots phase 5: a one-line hint when a person types HINT during a practice scene. The scene goes on.',
+    category: 'Good bots',
+    runtimes: ['ally-be'],
+  },
+);
+
+/** src/prompts/practice_step/feedback.txt */
+export const PRACTICE_STEP_FEEDBACK = definePrompt(
+  'practice_step_feedback',
+  {
+    name: 'required',
+    brief: 'required',
+    goal: 'optional',
+    language: 'required',
+    scene: 'required',
+  },
+  {
+    name: 'Practice step — Feedback',
+    description:
+      "Good Bots phase 5: feedback after a practice scene, in a fixed shape: two things that worked, one to try, and one of the person's lines rewritten. Code formats it and offers Try again or Continue. JSON mode.",
+    category: 'Good bots',
+    runtimes: ['ally-be'],
+    output: 'structured',
+  },
+);

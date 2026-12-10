@@ -48,6 +48,9 @@ export interface SafetyApplyCheck {
 
 export const SAFETY_APPLY_CHECK = 'BOT_DRAFT_SAFETY_APPLY_CHECK';
 
+/** The field name a check is given a session's new practice character briefs under. */
+export const PRACTICE_BRIEFS_FIELD = 'practiceBriefs';
+
 /** Text an owner typed that the instruction check reads. */
 export const OWNER_TEXT_FIELDS: ReadonlySet<string> = new Set([
   'instructions',
@@ -58,6 +61,10 @@ export const OWNER_TEXT_FIELDS: ReadonlySet<string> = new Set([
   // GR1: the owner's own rules and stricter or reworded wording.
   'packRules',
   'ownerNotes',
+  // Good Bots phase 5: a guided session's practice characters (`newPracticeBriefs`), checked when
+  // a session with a new or changed one is saved (`ConfigRegistryService`), never a working-copy
+  // field of its own.
+  PRACTICE_BRIEFS_FIELD,
 ]);
 
 /**
