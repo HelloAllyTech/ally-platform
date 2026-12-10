@@ -35,7 +35,9 @@ const NOT_COMPONENTS = new Set(["AUTO_ADVANCE_MS", "TOAST_MS", "SPLIT_MIN_WIDTH"
 
 describe("design-system registry", () => {
   it("lists every component exported from components/v2", () => {
-    const listed = new Set(COMPONENTS.map(c => c.name));
+    // Only the v2 entries count: a shared entry with the same name (a Tailwind `Button`) must not
+    // stand in for the v2 one.
+    const listed = new Set(COMPONENTS.filter(c => !c.file).map(c => c.name));
     const missing = exported().filter(n => !NOT_COMPONENTS.has(n) && !listed.has(n));
     expect(
       missing,
