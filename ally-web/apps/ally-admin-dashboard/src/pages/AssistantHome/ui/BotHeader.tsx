@@ -2,6 +2,9 @@ import React from "react";
 
 import { Link } from "react-router-dom";
 
+import { Button } from "@components/button";
+import { ButtonVariant } from "@components/types";
+
 import { fill } from "../copy";
 import { AssistantAvatar, AssistantGreeting } from "./AssistantFace";
 import { STRUCTURE } from "../copy/structure";
@@ -76,7 +79,8 @@ export const BotHeader: React.FC<{
       <ul>
         {sections.map(id => (
           <li key={id}>
-            <button
+            <Button
+              variant={ButtonVariant.TEXT}
               type="button"
               className="ally-bot-header__tab"
               aria-current={id === current ? "page" : undefined}
@@ -109,7 +113,7 @@ export const BotHeader: React.FC<{
                   title={fill(STRUCTURE.inboxTab.live, { n: counts.live })}
                 />
               )}
-            </button>
+            </Button>
           </li>
         ))}
       </ul>
