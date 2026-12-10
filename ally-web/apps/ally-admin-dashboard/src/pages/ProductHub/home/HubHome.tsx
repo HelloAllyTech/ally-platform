@@ -148,6 +148,17 @@ export const HubHome: React.FC = () => {
   const boxRef = useRef<HTMLTextAreaElement>(null);
   const threadRef = useRef<HTMLDivElement>(null);
 
+  // "New idea" in the panel starts a clean Home (owner, 12-10): the earlier conversation is
+  // cleared here; its ideas stay in the Roadmap list and on their own pages.
+  const freshHome = (location.state as { freshHome?: number } | null)?.freshHome;
+  useEffect(() => {
+    if (freshHome) {
+      setTurns([]);
+      setFresh(false);
+      setText("");
+    }
+  }, [freshHome]);
+
   useEffect(() => saveTurns(userId, turns), [userId, turns]);
 
   const latest = turns[turns.length - 1];

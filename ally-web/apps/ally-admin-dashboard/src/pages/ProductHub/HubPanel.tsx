@@ -145,6 +145,8 @@ export const HubPanel: React.FC<{
   const nav = (key: HubTab, label: string, to: string, extra?: React.ReactNode) => (
     <Link
       to={to}
+      // "New idea" always opens a clean Home, not the last conversation (owner, 12-10).
+      state={key === "home" ? { freshHome: Date.now() } : undefined}
       onClick={onNavigate}
       aria-current={lit === key ? "page" : undefined}
       className={`flex h-9 items-center gap-2.5 px-2.5 text-[14px] text-typography-900 no-underline hover:bg-[#e8e8e8] ${
