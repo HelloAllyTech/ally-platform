@@ -1141,9 +1141,7 @@ body {
   border-radius: var(--ally-radius-pill);
   background: transparent;
   color: #fff;
-  font:
-    400 28px/1 system-ui,
-    sans-serif;
+  font: 400 28px/1 var(--ally-font-ui, system-ui, sans-serif);
   cursor: pointer;
 }
 .bp-lightbox__close:focus-visible {

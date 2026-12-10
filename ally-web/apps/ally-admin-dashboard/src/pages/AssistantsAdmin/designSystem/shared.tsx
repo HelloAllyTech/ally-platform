@@ -343,6 +343,22 @@ export const SHARED_COMPONENTS: ComponentEntry[] = [
     null,
     { usedIn: "Home lists: ResponderAgreement, DocumentsList, PeopleLists, QuickReplies, Team" },
   ),
+  X(
+    "ChatbotBuild",
+    "Screen parts",
+    "pages/Onboarding/create/ChatbotBuild.tsx",
+    "The copilot-and-preview screen's builder half, with its own command line.",
+    null,
+    { usedIn: "Home: Edit (the build screen) and Test it (the checkup)" },
+  ),
+  X(
+    "YourAnswers",
+    "Screen parts",
+    "pages/AssistantHome/sections/YourAnswers.tsx",
+    "The setup answers a good bot was made with, shown where each one belongs.",
+    null,
+    { usedIn: "Home: What it knows, Settings" },
+  ),
 
   // Onboarding
   X(

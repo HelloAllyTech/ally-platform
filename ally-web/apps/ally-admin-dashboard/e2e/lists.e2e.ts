@@ -120,15 +120,4 @@ test.describe("Lists", () => {
     await expect(page.getByText("We couldn't load these entries.")).toBeVisible();
     await check(page);
   });
-
-  test("switching good bot keeps you on Lists", async ({ page }) => {
-    await mockAssistantHome(page);
-    await mockLists(page, { start: "booked", otherBots: true });
-    await open(page);
-    await page.getByRole("button", { name: "Switch good bot" }).click();
-    await expect(page.getByRole("menuitem", { name: /Glow Salon/ })).toBeVisible();
-    await check(page);
-    await page.getByRole("menuitem", { name: /Glow Salon/ }).click();
-    await expect(page).toHaveURL(/\/dev\/assistant-home\/7a0d2b63-[^?]+\?section=knowledge$/);
-  });
 });

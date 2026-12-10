@@ -259,7 +259,7 @@ describe("the one switch", () => {
     view({}, { bot: { id: "bot-1", status: "draft" }, go });
     fireEvent.click(screen.getByRole("button", { name: TF1_COPY.overview.finishToGoLive }));
     // UX3 (U8): straight to "Before you turn it on".
-    expect(go).toHaveBeenCalledWith("build", "tune", "before-you-turn-on");
+    expect(go).toHaveBeenCalledWith("build", undefined, "before-you-turn-on");
     expect(h.setStatus).not.toHaveBeenCalled();
   });
 

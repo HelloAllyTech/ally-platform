@@ -1,6 +1,5 @@
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { createPortal } from "react-dom";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
 import {
@@ -10,6 +9,7 @@ import {
   useGetAssistantInterviewQuery,
   useGetBotDraftQuery,
   useGetChatbotDocumentsQuery,
+  useGetTemplateCatalogueQuery,
   usePatchBotDraftMutation,
   useSetBuildModeMutation,
   useStartAssistantInterviewMutation,
@@ -17,7 +17,6 @@ import {
 import type { BotTemplateCard, BuildMode, StartPath } from "@api";
 import { AssistantCopilotPanel } from "@components/assistant-copilot";
 import { BookStart, INTERVIEW_COPY, InterviewScreen } from "@components/assistant-interview";
-import { ASSISTANT_HEADER_SLOT_ID } from "@components/assistant-only/headerSlot";
 import { AssistantWorkspace } from "@components/assistant-workspace";
 import { useKnowledgeBookEnabled } from "@components/knowledge-book";
 import { Button, Orb, SplitBuild } from "@components/v2";
@@ -109,9 +108,9 @@ export const BuildScreen: React.FC<{
   const [startedPath, setStartedPath] = useState<StartPath | null>(null);
   // Good Bots phase 3: Set up with forms leaves the start for the form pane.
   const [formsChosen, setFormsChosen] = useState(false);
-  // A choice made on the landing page before signing in: a template opens its questions, scratch
-  // starts the interview, once.
-  const [params] = useSearchParams();
+  // A choice made on the Create tab or the landing page: a template is applied once, on landing,
+  // with the copilot-and-preview screen already open; scratch starts the interview, once.
+  const [params, setParams] = useSearchParams();
   const handedStart = params.get("start");
   const handedTemplate = handedStart && handedStart !== SCRATCH ? handedStart : null;
   const handedScratch = useRef(handedStart === SCRATCH);
@@ -132,11 +131,6 @@ export const BuildScreen: React.FC<{
   const reportStage = useCallback((next: CreateStage) => {
     setReportedStage(next);
     setVisited(seen => (seen.has(next) ? seen : new Set(seen).add(next)));
-  }, []);
-  // Where the Create screen's breadcrumb is drawn: the shell's top bar, when it has a slot for it.
-  const [crumbSlot, setCrumbSlot] = useState<HTMLElement | null>(null);
-  useLayoutEffect(() => {
-    setCrumbSlot(document.getElementById(ASSISTANT_HEADER_SLOT_ID));
   }, []);
   const [setBuildMode] = useSetBuildModeMutation();
   const [applyTemplate] = useApplyBotTemplateMutation();
@@ -273,6 +267,42 @@ export const BuildScreen: React.FC<{
     });
   const onUseCase = (templateId: string, answers: TemplateAnswers) =>
     void onUseCaseAsync(templateId, answers);
+
+  // A template picked on the Create tab lands here already chosen: it is applied once, with the
+  // copilot-and-preview screen already open, and `afterTemplate` then starts the interview. A
+  // reload finds it applied (or no longer blank) and only drops the address parameter; a failure
+  // keeps the parameter, so the screen offers Try again and a reload tries once more.
+  const appliedStart = useRef(false);
+  const startTemplateId = handedTemplate;
+  const startCatalogue = useGetTemplateCatalogueQuery(undefined, { skip: !startTemplateId });
+  const startName = startTemplateId
+    ? (startCatalogue.data?.groups ?? [])
+        .flatMap(g => g.templates)
+        .find(t => t.id === startTemplateId)?.name
+    : null;
+  const consumeStart = () =>
+    setParams(
+      prev => {
+        const next = new URLSearchParams(prev);
+        next.delete("start");
+        return next;
+      },
+      { replace: true },
+    );
+  const applyStartTemplate = async () => {
+    if (!startTemplateId) return;
+    if (await onUseCaseAsync(startTemplateId, {})) consumeStart();
+  };
+  useEffect(() => {
+    if (!startTemplateId || appliedStart.current) return;
+    if (!wc?.chatbotId || copilotThread.isLoading) return;
+    appliedStart.current = true;
+    if (!wc.blank || wc.template) {
+      consumeStart();
+      return;
+    }
+    void applyStartTemplate();
+  });
 
   /**
    * A3, G5: after a template, the interview opens in "make it yours" mode in the copilot pane,
@@ -417,7 +447,8 @@ export const BuildScreen: React.FC<{
     Boolean(draft.data?.crawl.domain) ||
     copy.pending.some(p => p.field === "sources");
   const suggestions = suggestionsFor(copy.values, hasSources);
-  const start = showsStart(wc) && !startedPath && !formsChosen;
+  // A template already picked on the Create tab skips the start choices altogether.
+  const start = showsStart(wc) && !startedPath && !formsChosen && !startTemplateId;
   const currentMode = mode ?? defaultMode(wc);
 
   const paneView = {
@@ -439,8 +470,8 @@ export const BuildScreen: React.FC<{
 
   const usable = Boolean(wc.chatbotId) && !archived && draft.data?.status !== "abandoned";
 
-  // On the Create screen the way back and the name live in the shell's top bar (inline, above the
-  // build area, when there is no top bar to put them in). The name is edited there.
+  // On the Create screen the way back and the name sit in a row of their own under the page's top
+  // bar, above the build area, not in the bar beside the logo. The name is edited there.
   const chatbotName = asText(copy.values.name) || B.title;
   const breadcrumb = (
     <BuildBreadcrumb
@@ -460,7 +491,6 @@ export const BuildScreen: React.FC<{
       className={`ally-build__left${surface === "create" ? " ally-build__left--create" : ""}`}
       data-testid="build-left"
     >
-      {surface === "create" && !crumbSlot && breadcrumb}
       <header
         className={`ally-build__head${surface === "create" ? " ally-build__head--create" : ""}`}
       >
@@ -625,14 +655,12 @@ export const BuildScreen: React.FC<{
   if (copilotOn && start && wc.chatbotId && interviewQuery.data?.enabled) {
     return (
       <div className="ally-v2 ally-gb ally-build ally-build--book" data-testid="build-screen">
-        {surface === "create" && crumbSlot && createPortal(breadcrumb, crumbSlot)}
-        {surface === "create" && !crumbSlot && breadcrumb}
+        {surface === "create" && <div className="ally-build__crumbrow">{breadcrumb}</div>}
         <BookStart
           busy={startBusy}
           problem={startProblem}
           onScratch={() => void onScratch()}
           onForms={onForms}
-          initialView={handedTemplate ? "template" : undefined}
           renderTemplates={back => (
             <div className="ally-build__left ally-build__left--create">
               <StartPanel
@@ -646,7 +674,6 @@ export const BuildScreen: React.FC<{
                 onDocuments={onDocuments}
                 onInterview={() => void onScratch()}
                 initialView="template"
-                initialTemplateId={handedTemplate}
                 onBack={back}
               />
             </div>
@@ -666,8 +693,7 @@ export const BuildScreen: React.FC<{
   ) {
     return (
       <div className="ally-v2 ally-gb ally-build ally-build--interview" data-testid="build-screen">
-        {surface === "create" && crumbSlot && createPortal(breadcrumb, crumbSlot)}
-        {surface === "create" && !crumbSlot && breadcrumb}
+        {surface === "create" && <div className="ally-build__crumbrow">{breadcrumb}</div>}
         <InterviewScreen
           chatbotId={wc.chatbotId}
           draftId={draftId}
@@ -697,15 +723,38 @@ export const BuildScreen: React.FC<{
         data-testid="build-screen"
         data-live={copy.live ? "1" : "0"}
       >
-        {surface === "create" && crumbSlot && createPortal(breadcrumb, crumbSlot)}
-        {surface === "create" && !crumbSlot && breadcrumb}
+        {surface === "create" && <div className="ally-build__crumbrow">{breadcrumb}</div>}
         {copy.creditsOut && (
           <div className="ally-build__credits" role="note" data-testid="build-credits">
             <strong>{B.credits.title}.</strong> {B.credits.body}
           </div>
         )}
+        {startTemplateId && !wc.template && (startBusy || startProblem) && (
+          <div
+            className="ally-build__starting"
+            role={startProblem ? "alert" : "status"}
+            data-testid="template-starting"
+          >
+            {startProblem ? (
+              <>
+                <span className="ally-error">{startProblem}</span>
+                <Button variant="secondary" onClick={() => void applyStartTemplate()}>
+                  {B.retry}
+                </Button>
+              </>
+            ) : (
+              <span className="ally-small">
+                {startName
+                  ? fill(B.templates.settingUp, { name: startName })
+                  : B.templates.settingUpPlain}
+              </span>
+            )}
+          </div>
+        )}
         <AssistantWorkspace
           chatbotId={wc.chatbotId}
+          // A good bot's home has History as a tab of its own; the Create screen has no such tab.
+          changeCentre={surface === "create"}
           canEdit={canEdit && !archived}
           live={copy.live}
           testPane={testPane}
@@ -753,11 +802,11 @@ export const BuildScreen: React.FC<{
 
   return (
     <div
-      className="ally-v2 ally-gb ally-build"
+      className={`ally-v2 ally-gb ally-build${surface === "create" ? " ally-build--crumb" : ""}`}
       data-testid="build-screen"
       data-live={copy.live ? "1" : "0"}
     >
-      {surface === "create" && crumbSlot && createPortal(breadcrumb, crumbSlot)}
+      {surface === "create" && <div className="ally-build__crumbrow">{breadcrumb}</div>}
       <SplitBuild
         build={<CreateStageProvider value={reportStage}>{left}</CreateStageProvider>}
         test={testPane}

@@ -1,3 +1,5 @@
+import { BUILDER_HOME } from "../BuilderHome/copy";
+
 /**
  * Every string onboarding shows, from `docs/agents-v2/ONBOARDING-COPY.md`, word for word
  * (`copy.test.ts` holds each one to the deck). Kept beside the page rather than in `@constants`,
@@ -479,7 +481,8 @@ export const SPLIT_COPY = {
   /** The Create and Build screen's top bar: the way back, and the good bot's name, edited in place. */
   breadcrumb: {
     label: "Breadcrumb",
-    back: "Good Bots",
+    /** The wordmark beside it already says "Good Bots", so this names where the link goes. */
+    back: BUILDER_HOME.tabs.bots,
     rename: "Rename this good bot",
     saving: "Saving…",
     failed: "Could not save the name. Try again.",

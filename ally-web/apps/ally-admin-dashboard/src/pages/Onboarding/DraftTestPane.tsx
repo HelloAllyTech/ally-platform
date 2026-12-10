@@ -17,7 +17,7 @@ import { PERSONA_SCRIPTS } from "./personaScripts";
 import { SkipAheadMenu, WhatsAppReplyView } from "./WhatsAppTestViews";
 import { ConfirmationCard, ReplyPartsView, TestOnly } from "../../botPage/components/parts";
 import { pickCopy } from "../../botPage/copy";
-import { surfaceProps } from "../../botPage/theme";
+import { builderSurfaceProps } from "../../botPage/theme";
 import { UX3_COPY } from "../AssistantHome/copy/ux3";
 
 import type { FixTools } from "./FixThis";
@@ -749,8 +749,8 @@ export const DraftTestPane: React.FC<{
           design (`.brand-surface`, in the bot's own colour), not the builder's. Anything that is
           the builder's own tooling inside it is put back on the builder's system (`.ally-v2`). */}
       <div
-        className="brand-surface ally-dt__stage"
-        {...surfaceProps({
+        className="brand-surface brand-surface--in-builder ally-dt__stage"
+        {...builderSurfaceProps({
           accentColour: view.draft.branding?.accentColour ?? "",
         } as BotPageBranding)}
         data-testid="draft-test-stage"

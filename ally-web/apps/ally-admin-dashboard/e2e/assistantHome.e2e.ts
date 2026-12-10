@@ -6,12 +6,13 @@ import { mockInbox } from "./inbox.fixture";
 import { mockLists } from "./lists.fixture";
 
 /** The assistant home (chunk 20d) from fixtures: every section's baseline, axe, Try it, saving. */
-// Stage 2: six sections replace the ten. Build and Knowledge have two parts each (`part`).
+// Eight tabs under one sticky header. Knowledge and Share have parts (`part`); the rest do not.
 // Screenshot baselines are named after these ids and must be regenerated (`--update-snapshots`).
 const SECTIONS = [
   "overview",
   "build",
-  "build-checkup",
+  "checkup",
+  "history",
   "conversations",
   "channels",
   "knowledge",
@@ -19,7 +20,7 @@ const SECTIONS = [
   "settings",
 ];
 
-/** "build-checkup" is the Build section's Check-up part. */
+/** "knowledge-lists" is the What it knows tab's Lists part. */
 const split = (id: string): { section: string; part?: string } => {
   const [section, part] = id.split("-");
   return { section, part };
@@ -65,36 +66,22 @@ test("the Overview shows how it's doing, and All numbers stays with Ally staff",
   await expect(page.getByRole("button", { name: "See all numbers" })).toHaveCount(0);
 });
 
-test("change your good bot: a proposal as before and after", async ({ page }) => {
-  await mockAssistantHome(page);
-  await open(page, "overview");
-  const panel = page.getByTestId("change-panel");
-  // Open by default from 1600 px for an editor; a header button (a sheet) below that.
-  if (!(await panel.isVisible())) {
-    await page.getByRole("button", { name: "Ask for a change" }).click();
-  }
-  await panel.getByRole("button", { name: "Make it more formal" }).click();
-  await expect(page.getByTestId("change-proposal")).toBeVisible();
-  await expect(page).toHaveScreenshot("home-change.png", { fullPage: true });
-  await expectNoSeriousA11yIssues(page);
-});
-
+// The header no longer has a Try it button: the panel opens from the next-step card and the
+// checklist, and from an old `?section=test` link, which this uses.
 test("Try it draws the bot page chat in the page's brand", async ({ page }) => {
   await mockAssistantHome(page);
-  await open(page, "build");
-  await page.getByRole("button", { name: "Try it" }).click();
+  await page.goto(`/dev/assistant-home/${BOT_ID}?section=test`);
   const panel = page.getByTestId("try-it");
   await expect(panel.getByText("What are your fees?")).toBeVisible();
   await expect(page).toHaveScreenshot("home-try-it.png");
   await expectNoSeriousA11yIssues(page);
 });
 
-// Stage 3: an editor's Build → Fine-tune is the Create and Build form on the working copy. A field
-// another tab saved first is not applied; the typed text stays, and "Use theirs" shows what it says now.
+// An editor's Edit is the Create and Build screen on the working copy. A field another tab saved
+// first is not applied; the typed text stays, and "Use theirs" shows what it says now.
 test("a field changed in another tab keeps your text and offers theirs", async ({ page }) => {
   const { workingCopy } = await mockAssistantHome(page);
-  // The form is Build's Fine-tune part; How it answers (the default part) holds the setup answers.
-  await open(page, "build-tune");
+  await open(page, "build");
   const name = page.getByLabel("Name shown in the chat", { exact: true });
   // Wait until the form holds the working copy it will be compared against.
   await expect(name).toHaveValue("Asha");
@@ -109,28 +96,6 @@ test("a field changed in another tab keeps your text and offers theirs", async (
   await expect(name).toHaveValue("Ravi");
 });
 
-// Edit opens on How it answers. Set up without a template, it has no setup answers to show: it
-// says so and opens Fine-tune, instead of a blank tab.
-test("without a template, How it answers says why and opens Fine-tune", async ({ page }) => {
-  await mockAssistantHome(page);
-  // Registered after the fixture, so it answers first.
-  await page.route("**/api/v1/chatbots/*/answers", route =>
-    route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({ template: null, answers: [] }),
-    }),
-  );
-  await open(page, "build");
-  await expect(page.getByTestId("your-answers-empty")).toContainText(
-    "wasn't set up from a template",
-  );
-  await page.getByRole("button", { name: "Open Fine-tune" }).click();
-  await expect(page).toHaveURL(/part=tune/);
-  await expect(page.getByTestId("part-tune")).toHaveAttribute("aria-selected", "true");
-  await expectNoSeriousA11yIssues(page);
-});
-
 test("a viewer sees everything and can change nothing", async ({ page }) => {
   await mockAssistantHome(page, { role: "viewer" });
   await open(page, "build");
@@ -138,21 +103,18 @@ test("a viewer sees everything and can change nothing", async ({ page }) => {
   await expect(page.getByText("Changes save as you go")).toHaveCount(0);
 });
 
-// Chunk 20d-2: How it answers is in the ··· menu. CL1 removed Classic view and put this assistant's
-// own Settings beside it. Since A1 both are the owner's, not Ally staff's.
-test("only owners see How it answers and Settings", async ({ page }) => {
+// The engine settings (how it answers, Show typing) were behind the header's More menu. They are
+// a collapsed group at the bottom of Settings, for owners only; a viewer has no such group.
+test("only owners see the engine settings, in Settings", async ({ page }) => {
   await mockAssistantHome(page, { role: "viewer" });
-  await open(page, "overview");
-  await expect(page.getByRole("button", { name: "More" })).toHaveCount(
-    (page.viewportSize()?.width ?? 1440) < 960 ? 1 : 0,
-  );
+  await open(page, "settings");
+  await expect(page.getByTestId("settings-engine")).toHaveCount(0);
   await mockAssistantHome(page);
   await page.reload();
-  await page.getByRole("button", { name: "More" }).click();
-  await expect(page.getByRole("menuitem", { name: "How it answers" })).toBeVisible();
-  await expect(page.getByRole("menuitem", { name: "Classic view" })).toHaveCount(0);
-  await page.getByRole("menuitem", { name: "Settings" }).click();
-  await expect(page.getByTestId("settings-panel")).toBeVisible();
+  const engine = page.getByTestId("settings-engine");
+  await expect(engine).toBeVisible();
+  await engine.getByRole("button", { name: "Show engine settings" }).click();
+  await expect(engine.getByRole("button", { name: "Hide engine settings" })).toBeVisible();
 });
 
 // Suggested questions are one per line in the Build form: a blank line is never a question.
@@ -160,7 +122,7 @@ test("a blank suggested question is never saved, and the rest saves on leaving",
   page,
 }) => {
   const { saves } = await mockAssistantHome(page);
-  await open(page, "build-tune");
+  await open(page, "build");
   const box = page.getByTestId("field-suggestedQuestions");
   await expect(box).toHaveValue("What are your fees?\nWho speaks Marathi?\nHow do I book?");
   await box.focus();

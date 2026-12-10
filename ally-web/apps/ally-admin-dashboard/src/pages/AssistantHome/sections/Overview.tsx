@@ -56,7 +56,7 @@ export const OverviewSection: React.FC<
   const toggle = async () => {
     if (neverLive) {
       // UX3 (U8): straight to "Before you turn it on", not the top of a long form.
-      go("build", "tune", "before-you-turn-on");
+      go("build", undefined, "before-you-turn-on");
       return;
     }
     setStatusError(null);
@@ -156,7 +156,7 @@ export const OverviewSection: React.FC<
         botId={bot.id}
         onShare={canEdit && live ? () => go("channels") : undefined}
         onFinish={
-          canEdit && neverLive ? () => go("build", "tune", "before-you-turn-on") : undefined
+          canEdit && neverLive ? () => go("build", undefined, "before-you-turn-on") : undefined
         }
       />
 

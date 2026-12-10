@@ -199,6 +199,9 @@ const show = () =>
     />,
   );
 
+/** In the menu layout (a narrower window) the Setup menu belongs to Edit by hand: switch first. */
+const byHand = () => fireEvent.click(screen.getByRole("radio", { name: "Edit by hand" }));
+
 describe("AssistantWorkspace (book plan P6, OX1 shell)", () => {
   it("starts with the copilot and the test open, and the form hidden (Good Bots phase 3)", () => {
     show();
@@ -397,6 +400,24 @@ describe("AssistantWorkspace polish (book P8)", () => {
     expect(screen.getByTestId("open-history").getAttribute("aria-pressed")).toBe("true");
   });
 
+  it("has no History or Waiting buttons where the home carries them as a tab", () => {
+    render(
+      <AssistantWorkspace
+        chatbotId="bot"
+        canEdit
+        live
+        changeCentre={false}
+        testPane={<p>test pane</p>}
+        todoCount={0}
+        hasSources
+        askTest={() => true}
+        onConfigChanged={() => undefined}
+      />,
+    );
+    expect(screen.queryByTestId("open-history")).toBeNull();
+    expect(screen.queryByTestId("open-waiting")).toBeNull();
+  });
+
   it("a knowledge change from elsewhere makes the book and its Working indicator read again", () => {
     const { rerender } = show();
     expect(dispatched.actions).toEqual([]);
@@ -424,6 +445,9 @@ describe("AssistantWorkspace shell (OX1 §1)", () => {
     media.byQuery = q => !q.includes("1360");
     show();
     expect(screen.queryByTestId("setup-navigator")).toBeNull();
+    // No menu button on the copilot's screen; it comes with Edit by hand.
+    expect(screen.queryByRole("button", { name: "Open setup menu" })).toBeNull();
+    byHand();
     fireEvent.click(screen.getByRole("button", { name: "Open setup menu" }));
     expect(screen.getByTestId("setup-menu")).toBeTruthy();
     fireEvent.click(screen.getByTestId("nav-channels"));

@@ -17,7 +17,7 @@ export const BUILDER_HOME = {
   tabs: {
     label: "Good Bots",
     create: "Create new bot",
-    bots: "Your bots",
+    bots: "Manage your bots",
     credits: "Credits",
   },
   /** Your bots' sub-tabs: Active is every bot that is not a draft (live or paused). */

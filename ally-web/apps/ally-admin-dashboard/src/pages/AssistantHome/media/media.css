@@ -171,10 +171,7 @@ html.dark [data-testid="media-edit"] {
   bottom: 3px;
   background: rgba(0, 0, 0, 0.72);
   color: #fff;
-  font:
-    10px ui-monospace,
-    Menlo,
-    monospace;
+  font: 10px var(--ally-font-mono);
   padding: 0 4px;
 }
 .mm-item__title {
@@ -195,10 +192,7 @@ html.dark [data-testid="media-edit"] {
   color: var(--ally-muted);
 }
 .mm-item__meta {
-  font:
-    12px ui-monospace,
-    Menlo,
-    monospace;
+  font: 12px var(--ally-font-mono);
   color: var(--ally-faint);
   letter-spacing: 0.02em;
 }
@@ -218,10 +212,7 @@ html.dark [data-testid="media-edit"] {
   text-decoration: line-through;
 }
 .mm-chip {
-  font:
-    11px ui-monospace,
-    Menlo,
-    monospace;
+  font: 11px var(--ally-font-mono);
   letter-spacing: 0.05em;
   text-transform: uppercase;
   padding: 1px 7px;
@@ -441,10 +432,7 @@ html.dark [data-testid="media-edit"] {
   height: 22px;
 }
 .mm-docs__meta {
-  font:
-    12px ui-monospace,
-    Menlo,
-    monospace;
+  font: 12px var(--ally-font-mono);
   color: var(--ally-faint);
 }
 .mm-docs--off {
@@ -521,10 +509,7 @@ textarea.mm-input {
   border-bottom: 2px solid var(--mm-danger);
 }
 .mm-count {
-  font:
-    11px ui-monospace,
-    Menlo,
-    monospace;
+  font: 11px var(--ally-font-mono);
   color: var(--ally-faint);
   text-align: right;
   margin-top: 2px;

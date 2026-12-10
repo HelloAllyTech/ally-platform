@@ -23,10 +23,15 @@ const input = () => screen.getByTestId("build-name-input") as HTMLInputElement;
 describe("BuildBreadcrumb", () => {
   afterEach(cleanup);
 
-  it("reads 'Good Bots / name', the way back first", () => {
+  it("reads 'Manage your bots / name': the way back first, and never the product name twice", () => {
     mount();
     expect(screen.getByRole("navigation", { name: "Breadcrumb" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Good Bots" })).toHaveAttribute("href", "/assistants");
+    expect(screen.getByRole("link", { name: "Manage your bots" })).toHaveAttribute(
+      "href",
+      "/assistants?tab=bots",
+    );
+    // The wordmark in the top bar already says "Good Bots".
+    expect(screen.queryByText("Good Bots")).toBeNull();
     expect(screen.getByTestId("build-name")).toHaveTextContent("Your new Ally Chatbot 2511261");
   });
 

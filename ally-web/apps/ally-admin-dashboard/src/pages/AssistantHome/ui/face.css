@@ -21,16 +21,6 @@
   text-overflow: ellipsis;
   max-width: 640px;
 }
-/* The header stays plain: the organisation's colour shows in the avatar, not as a band. */
-.ally-home__identity {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-width: 0;
-}
-.ally-home__identity-text {
-  min-width: 0;
-}
 @media (max-width: 959px) {
   .ally-face__greeting {
     white-space: normal;
