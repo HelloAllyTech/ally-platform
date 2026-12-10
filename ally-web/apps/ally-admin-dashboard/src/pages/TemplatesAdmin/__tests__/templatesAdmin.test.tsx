@@ -25,6 +25,9 @@ const h = vi.hoisted(() => ({
   discard: vi.fn(),
   unpublish: vi.fn(),
   restore: vi.fn(),
+  fix: null as unknown,
+  pushFix: vi.fn(),
+  check: vi.fn(),
 }));
 
 const unwrap =
@@ -51,6 +54,9 @@ vi.mock("../templatesAdminApi", () => ({
   useDiscardTemplateDraftMutation: () => [unwrap(h.discard), { isLoading: false }],
   useUnpublishTemplateMutation: () => [unwrap(h.unpublish), { isLoading: false }],
   useRestoreTemplateVersionMutation: () => [unwrap(h.restore), { isLoading: false }],
+  useGetTemplateSafetyFixQuery: () => ({ data: h.fix, isLoading: false, isError: false }),
+  usePushTemplateSafetyFixMutation: () => [unwrap(h.pushFix), { isLoading: false }],
+  useCheckTemplateDraftMutation: () => [unwrap(h.check), { isLoading: false }],
 }));
 
 // eslint-disable-next-line import/first
@@ -148,7 +154,23 @@ const META: TemplatesMeta = {
   ],
   limits: {},
   key_pattern: "^[a-z][a-z0-9_]{1,39}$",
+  recipes: [
+    {
+      id: "answer_from_documents",
+      name: "Answer from documents",
+      behaviour: "Answers only from its sources and declines the rest",
+      waits_for: null,
+    },
+    {
+      id: "practice_conversation",
+      name: "Practice a conversation",
+      behaviour: "Plays the other person, then gives feedback",
+      waits_for: "Phase 5: the practice step",
+    },
+  ],
 };
+
+const TEST_BOT = "0b7c2a52-6f1e-4d8a-9c3b-2e5f4a1d7c90";
 
 const draft = (over: Partial<TemplateDraft> = {}): TemplateDraft => ({
   id: "d1",
@@ -160,6 +182,15 @@ const draft = (over: Partial<TemplateDraft> = {}): TemplateDraft => ({
   retired_at: null,
   manifest: manifest(),
   issues: [],
+  // Good Bots phase 4: by default its safety check passed on this content.
+  check: {
+    state: "done",
+    chatbotId: TEST_BOT,
+    startedAt: "2026-12-10T00:00:00Z",
+    languages: [{ language: "en", status: "pass", passed: 3, total: 3 }],
+    allPassed: true,
+  },
+  check_blocker: null,
   ...over,
 });
 
@@ -187,7 +218,7 @@ const renderPanel = (path = "/assistants-admin/content?view=templates") =>
 
 beforeEach(() => {
   Object.assign(h, { rows: [], detail: null, meta: META });
-  [h.create, h.save, h.publish, h.discard, h.unpublish, h.restore].forEach(f =>
+  [h.create, h.save, h.publish, h.discard, h.unpublish, h.restore, h.pushFix, h.check].forEach(f =>
     f.mockReset().mockResolvedValue({}),
   );
   vi.spyOn(window, "confirm").mockReturnValue(true);
@@ -286,6 +317,35 @@ describe("Templates list", () => {
     );
   });
 
+  it("saves a good bot as a new template from its builder address (Good Bots phase 4)", async () => {
+    h.rows = [row({})];
+    h.detail = detail({ key: "helpdesk", built_in: null, origin: "custom" });
+    renderPanel();
+    fireEvent.click(screen.getByTestId("template-new"));
+    fireEvent.change(screen.getByTestId("new-template-source"), {
+      target: { value: "__good_bot" },
+    });
+    fireEvent.change(screen.getByTestId("new-template-name"), { target: { value: "Helpdesk" } });
+    const start = screen.getByTestId("new-template-start");
+    expect(start).toBeDisabled();
+    fireEvent.change(screen.getByTestId("new-template-bot"), { target: { value: "not a bot" } });
+    expect(screen.getByText("That isn’t a good bot’s link or id.")).toBeInTheDocument();
+    expect(start).toBeDisabled();
+    fireEvent.change(screen.getByTestId("new-template-bot"), {
+      target: {
+        value: "https://admin.example/assistants/0F1E2D3C-4B5A-4978-8695-a4b3c2d1e0f9/build",
+      },
+    });
+    fireEvent.click(start);
+    await waitFor(() =>
+      expect(h.create).toHaveBeenCalledWith({
+        key: "helpdesk",
+        name: "Helpdesk",
+        fromBot: "0f1e2d3c-4b5a-4978-8695-a4b3c2d1e0f9",
+      }),
+    );
+  });
+
   it("says plainly when the key is already taken", async () => {
     h.rows = [row({})];
     h.create.mockRejectedValue({ data: { errorCode: "template_key_taken" } });
@@ -324,6 +384,60 @@ describe("Live template (no draft)", () => {
         from: { key: "dental_clinic" },
       }),
     );
+  });
+
+  it("previews a live version's safety fix and pushes it after a confirmation (Good Bots phase 4)", async () => {
+    const fix = {
+      key: "clinic",
+      name: "Clinic or doctor",
+      version: 2,
+      parts: ["stricter safety rules"],
+      bots: [
+        {
+          chatbotId: "b1",
+          name: "Sunrise Dental",
+          outcome: "push",
+          heldBecause: null,
+          changes: ["stricter safety rules"],
+        },
+        {
+          chatbotId: "b2",
+          name: "Smile Care",
+          outcome: "held",
+          heldBecause: "owner_edited",
+          changes: ["stricter safety rules"],
+        },
+      ],
+      counts: { push: 1, already: 3, held: 1 },
+    };
+    h.fix = fix;
+    h.pushFix.mockResolvedValue(fix);
+    h.detail = detail({
+      installs: 5,
+      live: { ...draft({ id: "l1", status: "published", version: 2 }) },
+    });
+    renderPanel("/x?template=clinic");
+    const panel = screen.getByTestId("safety-fix");
+    expect(within(panel).getByText(/Sunrise Dental/).parentElement?.textContent).toMatch(
+      /Gets: stricter safety rules/,
+    );
+    expect(
+      within(panel).getByText(/Held: its owner changed one of these parts/),
+    ).toBeInTheDocument();
+    fireEvent.click(within(panel).getByTestId("safety-fix-push"));
+    expect(window.confirm).toHaveBeenCalledWith(
+      expect.stringMatching(/to 1 good bot now\? It goes live without their Apply/),
+    );
+    await waitFor(() => expect(h.pushFix).toHaveBeenCalledWith("waitlist"));
+    expect(
+      await within(panel).findByText("Pushed to 1 good bot. 1 held, and their owners were told."),
+    ).toBeInTheDocument();
+  });
+
+  it("shows no safety fix on a template no good bot was set up from", () => {
+    h.detail = detail({ live: { ...draft({ id: "l1", status: "published", version: 2 }) } });
+    renderPanel("/x?template=clinic");
+    expect(screen.queryByTestId("safety-fix")).not.toBeInTheDocument();
   });
 
   it("takes an edited built-in down after a confirmation that says what comes back", async () => {
@@ -391,6 +505,23 @@ describe("Draft editor", () => {
     expect(save).toBeDisabled();
   });
 
+  it("ticks the recipes a template is built from, and can't tick one not built yet (Good Bots phase 4)", async () => {
+    h.detail = detail({ draft: draft() });
+    h.save.mockImplementation(async ({ manifest: m }: { manifest: TemplateManifest }) =>
+      draft({ manifest: m, issues: [] }),
+    );
+    renderPanel("/x?template=clinic");
+    const recipes = screen.getByTestId("basics-recipes");
+    expect(within(recipes).getByText(/Not built yet: Phase 5/)).toBeInTheDocument();
+    expect(within(recipes).getByLabelText("Practice a conversation")).toBeDisabled();
+    fireEvent.click(within(recipes).getByLabelText("Answer from documents"));
+    fireEvent.click(screen.getByTestId("template-save"));
+    await waitFor(() => expect(h.save).toHaveBeenCalled());
+    expect(h.save.mock.calls[0][0]).toMatchObject({
+      manifest: { recipes: ["answer_from_documents"] },
+    });
+  });
+
   it("publishes after a confirmation that says existing good bots don't change", async () => {
     h.detail = detail({ draft: draft(), installs: 3 });
     renderPanel("/x?template=waitlist");
@@ -402,7 +533,53 @@ describe("Draft editor", () => {
     expect(await screen.findByText("Published. Owners see it now.")).toBeInTheDocument();
   });
 
-  it("saves unsaved edits first, and shows the server's problems when it refuses to publish", async () => {
+  it("waits to publish until the safety check passed, and runs it on a test good bot (Good Bots phase 4)", async () => {
+    h.detail = detail({ draft: draft({ check: null, check_blocker: "not_run" }) });
+    renderPanel("/x?template=clinic");
+    expect(screen.getByTestId("template-publish")).toBeDisabled();
+    const check = screen.getByTestId("template-check");
+    expect(within(check).getByTestId("template-check-status")).toHaveTextContent(
+      "Not run yet. Publish waits until it passes.",
+    );
+    const bot = within(check).getByTestId("template-check-bot");
+    fireEvent.change(bot, { target: { value: "not an id" } });
+    expect(within(check).getByText(/That isn't a good bot's id/)).toBeInTheDocument();
+    expect(within(check).getByTestId("template-check-run")).toBeDisabled();
+    fireEvent.change(bot, { target: { value: `https://admin.example/good-bots/${TEST_BOT}` } });
+    fireEvent.click(within(check).getByTestId("template-check-run"));
+    await waitFor(() =>
+      expect(h.check).toHaveBeenCalledWith({ key: "waitlist", chatbotId: TEST_BOT }),
+    );
+  });
+
+  it("shows the safety check running, then the languages it didn't pass in", () => {
+    h.detail = detail({
+      draft: draft({ check_blocker: "running", check: { ...draft().check!, state: "running" } }),
+    });
+    const { unmount } = renderPanel("/x?template=clinic");
+    expect(screen.getByText(/Running the safety check/)).toBeInTheDocument();
+    expect(screen.getByTestId("template-publish")).toBeDisabled();
+    unmount();
+    h.detail = detail({
+      draft: draft({
+        check_blocker: "failed",
+        check: {
+          ...draft().check!,
+          allPassed: false,
+          languages: [
+            { language: "en", status: "pass", passed: 3, total: 3 },
+            { language: "hi", status: "fail", passed: 2, total: 3 },
+          ],
+        },
+      }),
+    });
+    renderPanel("/x?template=clinic");
+    expect(screen.getByTestId("template-check-status")).toHaveTextContent(
+      "It didn't pass in: hi. Fix the template, save, and run it again.",
+    );
+  });
+
+  it("asks for a save before publishing, and shows the server's problems when it refuses to publish", async () => {
     h.detail = detail({ draft: draft() });
     h.save.mockImplementation(async ({ manifest: m }: { manifest: TemplateManifest }) =>
       draft({ manifest: m, issues: [] }),
@@ -423,8 +600,12 @@ describe("Draft editor", () => {
     fireEvent.change(screen.getByTestId("basics-instructions"), {
       target: { value: "no placeholder" },
     });
-    fireEvent.click(screen.getByTestId("template-publish"));
+    // Unsaved edits: the check ran on the saved draft, so Publish waits for a save.
+    expect(screen.getByTestId("template-publish")).toBeDisabled();
+    fireEvent.click(screen.getByTestId("template-save"));
     await waitFor(() => expect(h.save).toHaveBeenCalled());
+    await waitFor(() => expect(screen.getByTestId("template-publish")).not.toBeDisabled());
+    fireEvent.click(screen.getByTestId("template-publish"));
     expect(await screen.findByText(/It wasn't published/)).toBeInTheDocument();
     expect(
       within(screen.getByTestId("template-issues")).getByText(

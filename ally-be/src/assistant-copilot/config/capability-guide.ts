@@ -411,6 +411,9 @@ export const TOOL_GUIDE: Record<string, string> = {
     'Check a session script and list its problems, without saving it.',
   check_upgrade:
     'See whether a newer version of its template is waiting, and what it would change.',
+  // Good Bots phase 4: start from a recipe when a builder describes a behaviour.
+  read_recipes:
+    'Read the built recipes (named sets of settings that give one behaviour) before proposing a behaviour.',
   // OX1: the grouped tools propose a card per field; nothing changes until the person approves.
   set_profile:
     'Propose changes to who it is: name, chat name, greeting, purpose, audience.',

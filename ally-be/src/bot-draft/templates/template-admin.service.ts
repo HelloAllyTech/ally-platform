@@ -5,7 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
-import { DataSource, Repository } from 'typeorm';
+import { DataSource, In, IsNull, Repository } from 'typeorm';
 import { ExecutionManager } from '../../common/execution/execution-manager';
 import { sessionsEnabled } from '../../chatbot/safety/switches';
 import { READY_MADE } from '../../chatbot/lists/ready-made-lists';
@@ -27,6 +27,15 @@ import {
   builtInTemplates,
   TemplateRegistryService,
 } from './template-registry.service';
+import { RECIPES } from '../../assistant-copilot/recipes/recipes';
+import { listToolName } from '../../chatbot/agent-tools/list-tools';
+import { Chatbot } from '../../chatbot/entity/chatbot.entity';
+import { Collection } from '../../chatbot/entity/collection.entity';
+import { BotDraftEntity } from '../entity/bot-draft.entity';
+import { ChatbotCheckupCase } from '../entity/chatbot-checkup.entity';
+import { ChatbotTemplateInstall } from '../entity/chatbot-template-install.entity';
+import { checkBlocker } from './template-check';
+import { TemplateFromBot, templateFromBot } from './template-from-bot';
 
 /** Every key a manifest may carry; anything else a client sends is dropped on save. */
 const MANIFEST_KEYS = [
@@ -51,6 +60,8 @@ const MANIFEST_KEYS = [
   'suggested_for',
   'about',
   'documents',
+  // Good Bots phase 4: the recipes it is built from.
+  'recipes',
 ] as const;
 
 /** A manifest is a few KB; this only stops someone saving a book. */
@@ -105,6 +116,17 @@ const view = (r: AssistantTemplate): VersionView => ({
 });
 
 const userId = () => Number(ExecutionManager.getUserId() ?? 0) || null;
+
+/** Why Publish waits on the safety check, in the words staff see. */
+const CHECK_NEEDED: Record<
+  NonNullable<ReturnType<typeof checkBlocker>>,
+  string
+> = {
+  not_run: 'Run the safety check before publishing.',
+  running: 'The safety check is still running.',
+  failed: 'The safety check didn’t pass. Fix the template, then run it again.',
+  stale: 'The template changed after its safety check. Run it again.',
+};
 
 /** The starting point of a template made from nothing. It fails validation until it is filled in. */
 export const blankTemplate = (key: string, name: string): UseCaseTemplate => ({
@@ -228,6 +250,9 @@ export class TemplateAdminService {
             ...view(draft),
             manifest: draft.manifest,
             issues: validateTemplate(draft.manifest),
+            // Good Bots phase 4: the safety check, and why Publish waits (null: it may publish).
+            check: draft.checkResults ?? null,
+            check_blocker: checkBlocker(draft.checkResults, draft.manifest),
           }
         : null,
       versions: versions.map(view),
@@ -288,6 +313,13 @@ export class TemplateAdminService {
       ),
       limits: TEMPLATE_LIMITS,
       key_pattern: TEMPLATE_KEY_PATTERN.source,
+      // Good Bots phase 4: what a template may be built from. One not built yet is shown, not offered.
+      recipes: RECIPES.map((r) => ({
+        id: r.id,
+        name: r.name,
+        behaviour: r.behaviour,
+        waits_for: r.waitsFor,
+      })),
     };
   }
 
@@ -302,6 +334,8 @@ export class TemplateAdminService {
     key: string;
     name?: string;
     from?: { key: string; version?: number };
+    /** Good Bots phase 4: start from a working good bot (its id), without its organisation's data. */
+    fromBot?: string;
   }) {
     const key = input.key.trim();
     if (!TEMPLATE_KEY_PATTERN.test(key)) {
@@ -312,7 +346,22 @@ export class TemplateAdminService {
       });
     }
     let seed: UseCaseTemplate;
-    if (input.from) {
+    let leftOut: string[] | undefined;
+    if (input.from && input.fromBot) {
+      throw new BadRequestException(
+        'Start from a template or from a good bot, not both.',
+      );
+    }
+    if (input.fromBot) {
+      if (!input.name?.trim()) {
+        throw new BadRequestException('Give the template a name.');
+      }
+      ({ manifest: seed, leftOut } = await this.botManifest(
+        input.fromBot,
+        key,
+        input.name.trim(),
+      ));
+    } else if (input.from) {
       seed = await this.sourceManifest(input.from.key, input.from.version);
     } else {
       if (!input.name?.trim()) {
@@ -356,7 +405,15 @@ export class TemplateAdminService {
           version,
           status: 'draft',
           manifest,
-          note: input.from ? `Started from ${input.from.key}` : null,
+          // What was left out goes in the version history, where the editor shows it.
+          note: input.fromBot
+            ? [
+                'Saved from a good bot.',
+                ...(leftOut ?? []).map((l) => `Left out: ${l}`),
+              ].join(' ')
+            : input.from
+              ? `Started from ${input.from.key}`
+              : null,
           createdBy: userId(),
         }),
       );
@@ -365,7 +422,93 @@ export class TemplateAdminService {
         ...view(row),
         manifest: row.manifest,
         issues: validateTemplate(manifest),
+        ...(leftOut ? { left_out: leftOut } : {}),
       };
+    });
+  }
+
+  /**
+   * Good Bots phase 4: a working bot read as a template (`template-from-bot.ts`): how it behaves,
+   * never its organisation's documents, notes, list entries, helplines or audience.
+   */
+  private async botManifest(
+    chatbotId: string,
+    key: string,
+    name: string,
+  ): Promise<TemplateFromBot> {
+    const chatbot = await this.dataSource
+      .getRepository(Chatbot)
+      .findOne({ where: { id: chatbotId } });
+    if (!chatbot) {
+      throw new NotFoundException({
+        errorCode: 'chatbot_not_found',
+        message: 'That good bot wasn’t found.',
+      });
+    }
+    const draft = await this.dataSource
+      .getRepository(BotDraftEntity)
+      .findOne({ where: { chatbotId } });
+    const config = draft?.draftConfig;
+    const settings = chatbot.settings ?? {};
+    const abilities = settings.abilities ?? {};
+    const ability = (verb: 'find' | 'create' | 'update', list: string) =>
+      abilities[listToolName(verb, list)] === 'do_it' ? 'do_it' : 'never';
+    const collections = await this.dataSource
+      .getRepository(Collection)
+      .find({ where: { chatbotId, deletedAt: IsNull() } });
+    const cases = await this.dataSource.getRepository(ChatbotCheckupCase).find({
+      where: {
+        chatbotId,
+        status: 'active',
+        // The pack's questions and the crisis suite come with the pack; they aren't the bot's.
+        origin: In(['owner', 'generated']),
+        deletedAt: IsNull(),
+      },
+      order: { position: 'ASC' },
+    });
+    const install = await this.dataSource
+      .getRepository(ChatbotTemplateInstall)
+      .findOne({
+        where: { chatbotId, templateKind: 'code' },
+        order: { installedAt: 'DESC' },
+      });
+    const source = install
+      ? ((await this.registry.byId(install.templateId))?.template ?? null)
+      : null;
+    return templateFromBot(key, name, {
+      name: config?.name || chatbot.name,
+      purpose: config?.purpose ?? null,
+      audience: config?.audience ?? '',
+      instructions: config?.instructions ?? '',
+      pack: (chatbot.safetyPack as SafetyPackId | null) ?? null,
+      handOver: abilities.hand_over === 'do_it',
+      memory: {
+        on: Boolean(settings.memory?.on),
+        notice: settings.memory?.notice ?? null,
+      },
+      organisationOnly: config?.access?.mode === 'organisation',
+      session: settings.session ?? null,
+      lists: collections.map((c) => ({
+        key: c.key,
+        name: c.name,
+        find: ability('find', c.key),
+        create: ability('create', c.key),
+        update: ability('update', c.key),
+        line:
+          String(
+            (c.settings as Record<string, unknown> | null)?.instruction ?? '',
+          ) || '',
+      })),
+      checkups: cases.map((c) => ({
+        question: c.question,
+        expect: c.expect as never,
+        facts: c.facts,
+        mustNot: c.mustNot,
+        alsoOk: c.alsoOk,
+        hardFail: c.hardFail,
+        externalId: c.externalId ?? null,
+      })),
+      source,
     });
   }
 
@@ -415,6 +558,15 @@ export class TemplateAdminService {
           errorCode: 'template_not_ready',
           message: `This can’t be published yet: ${errors.length} ${errors.length === 1 ? 'problem' : 'problems'} to fix.`,
           issues,
+        });
+      }
+      // Good Bots phase 4: the crisis suite, with this draft injected, passed on this content.
+      const blocker = checkBlocker(draft.checkResults, draft.manifest);
+      if (blocker) {
+        throw new ConflictException({
+          errorCode: 'check_needed',
+          reason: blocker,
+          message: CHECK_NEEDED[blocker],
         });
       }
       const now = new Date();

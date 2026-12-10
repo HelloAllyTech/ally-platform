@@ -183,6 +183,11 @@ export interface UseCaseTemplate {
   session?: SessionScript;
   /** Setup's industries this template is suggested for, first. */
   suggested_for: string[];
+  /**
+   * Good Bots phase 4: the recipes it is built from (`assistant-copilot/recipes`). Left out, they
+   * are read from its settings (`templateRecipes`), as today's built-in templates are.
+   */
+  recipes?: string[];
   /** "About this template", for builders. Staff-made templates carry one; built-ins may not. */
   about?: TemplateAbout;
   /** Starter documents installed as the bot's own, at most three. */

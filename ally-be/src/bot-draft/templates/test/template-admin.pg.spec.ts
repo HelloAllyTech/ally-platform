@@ -1,3 +1,5 @@
+import { TemplateCheckResults1995550000000 } from '../../../database/migrations/1995550000000-TemplateCheckResults';
+import { manifestHash } from '../template-check';
 import { DataSource } from 'typeorm';
 import { TEMPLATES } from '../../../chatbot/templates/templates';
 import {
@@ -26,10 +28,35 @@ describePg('assistant_templates (Postgres)', () => {
     await ds.query(`DROP TABLE IF EXISTS "assistant_templates"`);
     const runner = ds.createQueryRunner();
     await new CreateAssistantTemplates1988100000000().up(runner);
+    await new TemplateCheckResults1995550000000().up(runner);
     await runner.release();
     const repo = ds.getRepository(AssistantTemplate);
     registry = new TemplateRegistryService(repo);
     admin = new TemplateAdminService(repo, ds, registry);
+    // Good Bots phase 4: each draft's safety check has passed on its content by publish time.
+    const unchecked = admin.publish.bind(admin);
+    admin.publish = async (key: string, note?: string | null) => {
+      const draft = await repo.findOne({
+        where: { templateKey: key, status: 'draft' },
+      });
+      if (draft) {
+        await repo.update(
+          { id: draft.id },
+          {
+            checkResults: {
+              state: 'done',
+              chatbotId: 'test-bot',
+              contentHash: manifestHash(draft.manifest),
+              startedAt: new Date().toISOString(),
+              startedBy: null,
+              languages: [],
+              allPassed: true,
+            },
+          },
+        );
+      }
+      return unchecked(key, note);
+    };
   });
   afterAll(async () => closeTestDataSource(ds));
   beforeEach(async () => {

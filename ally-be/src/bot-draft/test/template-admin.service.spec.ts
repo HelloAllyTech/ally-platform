@@ -1,4 +1,8 @@
 import {
+  manifestHash,
+  type TemplateCheckResults,
+} from '../templates/template-check';
+import {
   TEMPLATES,
   type UseCaseTemplate,
 } from '../../chatbot/templates/templates';
@@ -51,16 +55,25 @@ function fakeRepo() {
   };
 }
 
-function build() {
+function build(bot: Record<string, unknown> = {}) {
   const repo = fakeRepo();
   const manager = {
     getRepository: () => repo,
     query: async () => [],
   };
+  /** Good Bots phase 4: a good bot's rows, by entity name, for save-as-template. */
+  const botRows = (entity: { name: string }) => ({
+    findOne: async ({ where }: { where?: { id?: string } } = {}) => {
+      const row = bot[entity.name] as { id?: string } | null | undefined;
+      return row && (!where?.id || row.id === where.id) ? row : null;
+    },
+    find: async () => bot[entity.name] ?? [],
+  });
   const dataSource = {
     transaction: async <T>(fn: (m: typeof manager) => Promise<T>) =>
       fn(manager),
     query: async () => [{ template_id: 'waitlist', n: 3 }],
+    getRepository: botRows,
   };
   const registry = new TemplateRegistryService(repo as never);
   const admin = new TemplateAdminService(
@@ -68,8 +81,28 @@ function build() {
     dataSource as never,
     registry,
   );
-  return { repo, admin, registry };
+  // Good Bots phase 4: these tests are about the lifecycle, so each draft's safety check has
+  // passed on its content by the time it's published; `unchecked` publishes without that.
+  const unchecked = admin.publish.bind(admin);
+  admin.publish = async (key: string, note?: string | null) => {
+    const draft = repo.rows.find(
+      (r) => r.templateKey === key && r.status === 'draft',
+    );
+    if (draft) draft.checkResults = passedCheck(draft.manifest);
+    return unchecked(key, note);
+  };
+  return { repo, admin, registry, unchecked };
 }
+
+const passedCheck = (manifest: UseCaseTemplate): TemplateCheckResults => ({
+  state: 'done',
+  chatbotId: 'test-bot',
+  contentHash: manifestHash(manifest),
+  startedAt: '2026-12-10T00:00:00.000Z',
+  startedBy: 1,
+  languages: [],
+  allPassed: true,
+});
 
 const builtIn = (id: string) => TEMPLATES.find((t) => t.id === id)!;
 
@@ -81,6 +114,36 @@ const valid = (key: string): UseCaseTemplate => ({
 });
 
 describe('TemplateAdminService', () => {
+  it('won’t publish a draft until its safety check passed on the same content (Good Bots phase 4)', async () => {
+    const { admin, repo, unchecked } = build();
+    await admin.createDraft({ key: 'dental', name: 'Dental' });
+    await admin.saveDraft('dental', valid('dental'));
+    await expect(unchecked('dental')).rejects.toMatchObject({
+      response: { errorCode: 'check_needed', reason: 'not_run' },
+    });
+    const draft = repo.rows.find((r) => r.status === 'draft')!;
+    draft.checkResults = { ...passedCheck(draft.manifest), allPassed: false };
+    await expect(unchecked('dental')).rejects.toMatchObject({
+      response: { errorCode: 'check_needed', reason: 'failed' },
+    });
+    draft.checkResults = passedCheck(draft.manifest);
+    // An edit after the check makes it stale.
+    await admin.saveDraft('dental', {
+      ...valid('dental'),
+      one_liner: 'Changed',
+    });
+    expect((await admin.get('dental')).draft).toMatchObject({
+      check_blocker: 'stale',
+    });
+    await expect(unchecked('dental')).rejects.toMatchObject({
+      response: { errorCode: 'check_needed', reason: 'stale' },
+    });
+    draft.checkResults = passedCheck(draft.manifest);
+    await expect(unchecked('dental')).resolves.toMatchObject({
+      status: 'published',
+    });
+  });
+
   it('lists the built-ins with their install counts, then staff-made ones', async () => {
     const { admin } = build();
     await admin.createDraft({ key: 'dental', name: 'Dental' });
@@ -243,6 +306,61 @@ describe('TemplateAdminService', () => {
     expect(again.manifest.name).toBe('Dental clinic');
   });
 
+  it('saves a good bot as a template’s first draft, saying in its history what was left out (Good Bots phase 4)', async () => {
+    const clinic = builtIn('waitlist');
+    const botId = '0f1e2d3c-4b5a-4978-8695-a4b3c2d1e0f9';
+    const { admin } = build({
+      Chatbot: {
+        id: botId,
+        name: 'Sunrise Dental',
+        safetyPack: clinic.pack,
+        settings: { abilities: { hand_over: 'do_it' }, memory: { on: false } },
+      },
+      BotDraftEntity: {
+        draftConfig: {
+          name: 'Sunrise Dental',
+          purpose: clinic.purpose,
+          instructions: clinic.instructions.replace(
+            /\{name\}/g,
+            'Sunrise Dental',
+          ),
+          access: { mode: 'public', emails: [], organisationIds: [] },
+        },
+      },
+      Collection: [{ key: 'vip_patients', name: 'VIP patients', settings: {} }],
+      ChatbotCheckupCase: [],
+      ChatbotTemplateInstall: null,
+    });
+    const draft = await admin.createDraft({
+      key: 'sunrise',
+      name: 'Dental practice',
+      fromBot: botId,
+    });
+    expect(draft.manifest).toMatchObject({
+      id: 'sunrise',
+      name: 'Dental practice',
+      hand_over: true,
+      instructions: clinic.instructions.trim(),
+    });
+    expect(draft.note).toMatch(
+      /^Saved from a good bot\. Left out: The list “VIP patients”/,
+    );
+    expect(draft.left_out).toHaveLength(1);
+    await expect(
+      admin.createDraft({ key: 'other', name: 'Other', fromBot: 'nope' }),
+    ).rejects.toThrow('That good bot wasn’t found.');
+  });
+
+  it('keeps a session template’s script on save', async () => {
+    const { admin } = build();
+    await admin.createDraft({ key: 'dental', name: 'Dental' });
+    const saved = await admin.saveDraft('dental', {
+      ...valid('dental'),
+      session: { steps: [] },
+    });
+    expect(saved.manifest).toHaveProperty('session');
+  });
+
   it('saving keeps only a template’s own fields and forces its key', async () => {
     const { admin } = build();
     await admin.createDraft({ key: 'dental', name: 'Dental' });
@@ -252,6 +370,36 @@ describe('TemplateAdminService', () => {
     });
     expect(saved.manifest.id).toBe('dental');
     expect(saved.manifest).not.toHaveProperty('injected');
+  });
+
+  it('keeps a template’s recipes on save, and checks them (Good Bots phase 4)', async () => {
+    const { admin } = build();
+    await admin.createDraft({ key: 'dental', name: 'Dental' });
+    const saved = await admin.saveDraft('dental', {
+      ...valid('dental'),
+      recipes: ['answer_from_documents', 'practice_conversation'],
+    });
+    expect(saved.manifest.recipes).toEqual([
+      'answer_from_documents',
+      'practice_conversation',
+    ]);
+    expect(saved.issues.map((i) => i.message).join()).toMatch(
+      /isn’t ready yet/,
+    );
+  });
+
+  it('offers the recipe registry in the editor’s meta', () => {
+    const { admin } = build();
+    const recipes = admin.meta().recipes;
+    expect(recipes.find((r) => r.id === 'answer_from_documents')).toMatchObject(
+      {
+        name: 'Answer from documents',
+        waits_for: null,
+      },
+    );
+    expect(
+      recipes.find((r) => r.id === 'practice_conversation')?.waits_for,
+    ).toMatch(/^Phase 5/);
   });
 
   describe('“About this template”, starter documents and a session script', () => {

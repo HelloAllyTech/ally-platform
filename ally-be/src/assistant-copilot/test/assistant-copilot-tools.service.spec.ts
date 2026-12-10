@@ -360,3 +360,47 @@ describe('read_mistakes', () => {
     expect(names(withMistakes(null))).not.toContain('read_mistakes');
   });
 });
+
+describe('read_recipes (Good Bots phase 4)', () => {
+  const service = () =>
+    new AssistantCopilotToolsService(
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+    );
+
+  it('lists only the recipes that are built, with what each writes and conflicts with', async () => {
+    const outcome = await service().execute('read_recipes', {}, ctx());
+    const result = outcome.modelResult as {
+      ok: boolean;
+      recipes: { id: string; changes: unknown[]; conflicts: string[] }[];
+    };
+    expect(result.ok).toBe(true);
+    expect(result.recipes.map((r) => r.id)).toEqual([
+      'answer_from_documents',
+      'take_bookings',
+      'guided_session',
+    ]);
+    expect(result.recipes[0]).toMatchObject({
+      changes: [{ field: 'answerMode', value: 'documents_only' }],
+      conflicts: ['practice_conversation'],
+    });
+    expect(outcome.summary).toBe('3 recipes');
+  });
+
+  it('is offered on every bot, and writes nothing', async () => {
+    const s = service();
+    expect(s.definitions({ interview: false }).map((d) => d.name)).toContain(
+      'read_recipes',
+    );
+    const outcome = await s.execute('read_recipes', {}, ctx());
+    expect(outcome.events ?? []).toEqual([]);
+  });
+});

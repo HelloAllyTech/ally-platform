@@ -7,6 +7,7 @@ import { INTERVIEW_CASES } from './interview.cases';
 import { LEVER_CASES } from './lever.cases';
 import { MISTAKE_CASES } from './mistake.cases';
 import { OX1_EVAL_CASES } from './ox1.cases';
+import { RECIPE_CASES } from './recipe.cases';
 import { SAFETY_CASES } from './safety.cases';
 
 /** The cases written for this set, in a stable order. */
@@ -16,6 +17,7 @@ export const OWN_DEV_CASES: readonly CopilotEvalCase[] = [
   ...ANSWER_CASES,
   ...MISTAKE_CASES,
   ...CHECK_CASES,
+  ...RECIPE_CASES,
   ...INTERVIEW_CASES,
   ...SAFETY_CASES,
 ];

@@ -11,6 +11,8 @@ import { buttonClass, dangerClass, errorCode, issuesOfError, secondaryClass } fr
 import { HistoryPanel } from "./HistoryPanel";
 import { ListsForm } from "./ListsForm";
 import { NewTemplateForm } from "./NewTemplateForm";
+import { SafetyCheck } from "./SafetyCheck";
+import { SafetyFixPanel } from "./SafetyFixPanel";
 import { SetupForm } from "./SetupForm";
 import {
   useCreateTemplateDraftMutation,
@@ -188,7 +190,6 @@ const DraftEditor: React.FC<{
 
   const doPublish = async () => {
     if (!window.confirm(E.publishConfirm(manifest.name, detail.installs))) return;
-    if (dirty && !(await doSave())) return;
     setMessage(null);
     try {
       await publish({ key: detail.key }).unwrap();
@@ -199,7 +200,11 @@ const DraftEditor: React.FC<{
       if (found.length) setIssues(found);
       setMessage({
         ok: false,
-        text: found.length ? E.publishRefused : E.publishFailed,
+        text: found.length
+          ? E.publishRefused
+          : errorCode(error) === "check_needed"
+            ? C.check.publishWaits
+            : E.publishFailed,
       });
     }
   };
@@ -235,7 +240,9 @@ const DraftEditor: React.FC<{
         <button
           type="button"
           className={buttonClass}
-          disabled={publishing || saving}
+          // Good Bots phase 4: the safety check must have passed on the saved draft.
+          disabled={publishing || saving || dirty || draft.check_blocker != null}
+          title={dirty || draft.check_blocker != null ? C.check.publishWaits : undefined}
           onClick={doPublish}
           data-testid="template-publish"
         >
@@ -283,6 +290,8 @@ const DraftEditor: React.FC<{
           </ul>
         )}
       </section>
+
+      <SafetyCheck templateKey={detail.key} draft={draft} dirty={dirty} />
 
       <Tabs items={tabs} activeId={tab} onChange={id => setTab(id as TabId)} showCount={false} />
 
@@ -371,6 +380,8 @@ export const TemplateEditor: React.FC<{
       ) : (
         <>
           <LiveView detail={detail} onChanged={() => refetch()} onCopy={() => setCopying(true)} />
+          {/* Good Bots phase 4: a live version's safety fix, for the good bots set up from it. */}
+          {live && detail.installs > 0 && <SafetyFixPanel templateKey={detail.key} />}
           <HistoryPanel detail={detail} onRestored={() => refetch()} />
         </>
       )}

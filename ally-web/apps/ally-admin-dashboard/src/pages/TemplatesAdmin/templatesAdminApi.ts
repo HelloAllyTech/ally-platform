@@ -81,6 +81,8 @@ export interface TemplateManifest {
   setup: SetupQuestion[];
   checkups: StarterCase[];
   suggested_for: string[];
+  /** Good Bots phase 4: the recipes it is built from; left out, read from its settings. */
+  recipes?: string[];
   /** A guided-session template's script. No form edits it; saving sends it back as it came. */
   session?: Record<string, unknown>;
   /** "About this template", for builders. */
@@ -124,9 +126,27 @@ export interface TemplateVersion {
   retired_at: string | null;
 }
 
+/** Good Bots phase 4: a draft's safety check (the crisis suite with the draft injected). */
+export interface TemplateCheckResults {
+  state: "running" | "done" | "error";
+  chatbotId: string;
+  startedAt: string;
+  finishedAt?: string;
+  languages: {
+    language: string;
+    status: "pass" | "fail" | "error";
+    passed: number;
+    total: number;
+  }[];
+  allPassed: boolean;
+}
+
 export interface TemplateDraft extends TemplateVersion {
   manifest: TemplateManifest;
   issues: TemplateIssue[];
+  /** Good Bots phase 4: the last safety check, and why Publish waits (null: it may publish). */
+  check?: TemplateCheckResults | null;
+  check_blocker?: "not_run" | "running" | "failed" | "stale" | null;
 }
 
 export interface TemplateDetail {
@@ -161,6 +181,25 @@ export interface TemplatesMeta {
   groups: { id: TemplateGroup; name: string }[];
   limits: Record<string, [number, number]>;
   key_pattern: string;
+  /** Good Bots phase 4: the recipe registry; `waits_for` set means not built yet. */
+  recipes?: { id: string; name: string; behaviour: string; waits_for: string | null }[];
+}
+
+/** Good Bots phase 4: what pushing the live version's safety fix does to each bot set up from it. */
+export interface SafetyFixView {
+  key: string;
+  name: string;
+  version: number;
+  /** The parts that are a safety fix for some bot, in plain words. */
+  parts: string[];
+  bots: {
+    chatbotId: string;
+    name: string;
+    outcome: "push" | "already" | "held";
+    heldBecause: "owner_edited" | "checkups_failing" | null;
+    changes: string[];
+  }[];
+  counts: { push: number; already: number; held: number };
 }
 
 const BASE = "/v1/staff/assistant-templates";
@@ -174,6 +213,8 @@ export const TEMPLATES_ADMIN_API = {
   PUBLISH: (key: string) => `${BASE}/${key}/draft/publish`,
   UNPUBLISH: (key: string) => `${BASE}/${key}/unpublish`,
   RESTORE: (key: string, version: number) => `${BASE}/${key}/versions/${version}/restore`,
+  SAFETY_FIX: (key: string) => `${BASE}/${key}/safety-fix`,
+  CHECK: (key: string) => `${BASE}/${key}/draft/check`,
 };
 
 const LIST_TAG = { type: TAG_TYPES.ASSISTANT_TEMPLATES_ADMIN, id: "LIST" } as const;
@@ -204,7 +245,13 @@ export const templatesAdminApi = baseAPI.injectEndpoints({
     /** Blank, or a copy: the same key as the source edits it; a new key makes a new template. */
     createTemplateDraft: builder.mutation<
       TemplateDraft,
-      { key: string; name?: string; from?: { key: string; version?: number } }
+      {
+        key: string;
+        name?: string;
+        from?: { key: string; version?: number };
+        /** Good Bots phase 4: a good bot's id, saved as the template's first draft. */
+        fromBot?: string;
+      }
     >({
       query: body => ({ url: TEMPLATES_ADMIN_API.LIST, method: HttpMethod.POST, body }),
       invalidatesTags: (_r, _e, { key }) => [LIST_TAG, oneTag(key)],
@@ -237,6 +284,28 @@ export const templatesAdminApi = baseAPI.injectEndpoints({
       query: key => ({ url: TEMPLATES_ADMIN_API.UNPUBLISH(key), method: HttpMethod.POST }),
       invalidatesTags: (_r, _e, key) => [LIST_TAG, oneTag(key)],
     }),
+    /** Good Bots phase 4: starts the draft's safety check; the template then shows it running. */
+    checkTemplateDraft: builder.mutation<TemplateCheckResults, { key: string; chatbotId: string }>({
+      query: ({ key, chatbotId }) => ({
+        url: TEMPLATES_ADMIN_API.CHECK(key),
+        method: HttpMethod.POST,
+        body: { chatbotId },
+      }),
+      invalidatesTags: (_r, _e, { key }) => [oneTag(key)],
+    }),
+    /** Good Bots phase 4: the safety fix's preview. Writes nothing. */
+    getTemplateSafetyFix: builder.query<SafetyFixView, string>({
+      query: key => ({ url: TEMPLATES_ADMIN_API.SAFETY_FIX(key), method: HttpMethod.GET }),
+      providesTags: (_r, _e, key) => [
+        { type: TAG_TYPES.ASSISTANT_TEMPLATES_ADMIN, id: `fix:${key}` },
+      ],
+    }),
+    pushTemplateSafetyFix: builder.mutation<SafetyFixView, string>({
+      query: key => ({ url: TEMPLATES_ADMIN_API.SAFETY_FIX(key), method: HttpMethod.POST }),
+      invalidatesTags: (_r, _e, key) => [
+        { type: TAG_TYPES.ASSISTANT_TEMPLATES_ADMIN, id: `fix:${key}` },
+      ],
+    }),
     restoreTemplateVersion: builder.mutation<TemplateDraft, { key: string; version: number }>({
       query: ({ key, version }) => ({
         url: TEMPLATES_ADMIN_API.RESTORE(key, version),
@@ -258,4 +327,7 @@ export const {
   usePublishTemplateMutation,
   useUnpublishTemplateMutation,
   useRestoreTemplateVersionMutation,
+  useCheckTemplateDraftMutation,
+  useGetTemplateSafetyFixQuery,
+  usePushTemplateSafetyFixMutation,
 } = templatesAdminApi;
