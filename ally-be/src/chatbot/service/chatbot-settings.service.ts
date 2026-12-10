@@ -287,6 +287,7 @@ export class ChatbotSettingsService {
               // Good Bots phase 5: set in the workspace form or by the copilot.
               'replyStyle',
               'runMode',
+              'feedback',
             ] as const
           )
             .filter((k) => rest[k] === undefined && chatbot.settings?.[k])

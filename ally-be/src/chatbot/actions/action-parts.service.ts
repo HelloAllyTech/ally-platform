@@ -13,7 +13,13 @@ import { ListDefinitionsService } from '../lists/list-definitions.service';
 import type { ListDefinitionView } from '../lists/list-definitions.service';
 import type { ReplyLanguage } from '../engine/reply-language';
 import type { ChatbotSettingsOverride } from '../type/chatbot.type';
-import { BUTTONS, TAPPED, TEST_ONLY, fillCopy } from './action-copy';
+import {
+  BUTTONS,
+  FEEDBACK_ASK,
+  TAPPED,
+  TEST_ONLY,
+  fillCopy,
+} from './action-copy';
 import {
   ActionTokenService,
   type ActionClaims,
@@ -56,6 +62,12 @@ export interface ReplyParts {
   done?: { buttons: TapButton[]; testOnly?: string };
   /** Up to 3 starter questions after an answer, or the language choice. */
   suggestions?: TapButton[];
+  /**
+   * Good Bots phase 5, Feedback from people: "Helpful" and "Not helpful" under the reply, asked
+   * with "Was this helpful?". In place of the starter questions (three reply buttons can't hold
+   * both).
+   */
+  rate?: TapButton[];
 }
 
 /** How many chips a lookup shows (BT1 §1); WhatsApp's list takes 10. */
@@ -100,6 +112,11 @@ export interface PartsInput {
    * crisis reply that carries buttons. Absent for every other assistant.
    */
   sessionChoices?: { label: string; options: string[]; crisis?: boolean };
+  /**
+   * Good Bots phase 5: ask "Was this helpful?" with two buttons (`asksFeedback`). Only when no
+   * offer, done card, choices, entry or session buttons apply; it replaces the starter questions.
+   */
+  rate?: boolean;
 }
 
 /**
@@ -108,6 +125,7 @@ export interface PartsInput {
  *   Confirm and Change (Confirm and Keep it for a cancel);
  * - a write it made: Cancel and Move for the done card, where the list allows them;
  * - a lookup: chips for its entries, or one entry's card;
+ * - otherwise, when the bot asks for feedback on this reply: Helpful and Not helpful;
  * - otherwise, after an answer: up to 3 starter questions not asked yet.
  * A crisis, blocked or held reply never carries any.
  */
@@ -126,7 +144,20 @@ export class ActionPartsService {
     if (input.sessionChoices?.options.length) {
       // A session's own buttons; a crisis reply carries only the S8 follow-up's.
       if (input.suppressed && !input.sessionChoices.crisis) return {};
-      return this.sessionPart(input, input.sessionChoices);
+      const session = await this.sessionPart(input, input.sessionChoices);
+      // Feedback after a session: a session's end usually offers one button (Start again), so
+      // Helpful and Not helpful go beside it while all three fit WhatsApp's reply buttons.
+      const own = session.choices?.options ?? [];
+      if (input.rate && !input.sessionChoices.crisis && own.length === 1) {
+        const rate = await this.ratePart(input);
+        if (rate && session.choices) {
+          return {
+            choices: { ...session.choices, options: [...own, ...rate] },
+            rate,
+          };
+        }
+      }
+      return session;
     }
     if (input.suppressed) return {};
     try {
@@ -190,6 +221,10 @@ export class ActionPartsService {
         const found = await this.foundPart(input, last);
         if (found) return found;
       }
+      if (input.rate) {
+        const rate = await this.ratePart(input);
+        if (rate) return { rate };
+      }
       if (input.answered) {
         const suggestions = await this.suggestions(input);
         if (suggestions.length) return { suggestions };
@@ -227,6 +262,24 @@ export class ActionPartsService {
       );
       return {};
     }
+  }
+
+  /** Good Bots phase 5: Helpful and Not helpful, or none when either can't be issued. */
+  private async ratePart(input: PartsInput): Promise<TapButton[] | null> {
+    const words = FEEDBACK_ASK[input.language];
+    const up = await this.button(input, words.up, {
+      kind: 'rate',
+      text: words.up,
+      rating: 'up',
+    });
+    const down = up
+      ? await this.button(input, words.down, {
+          kind: 'rate',
+          text: words.down,
+          rating: 'down',
+        })
+      : null;
+    return up && down ? [up, down] : null;
   }
 
   private async toolRuns(runId: string): Promise<ToolRunRow[]> {

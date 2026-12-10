@@ -123,6 +123,46 @@ describe('lever merges: values', () => {
     );
   });
 
+  it('writes feedback from people whole: an unnamed part keeps its value, or is off; null clears it (phase 5)', () => {
+    const feedback = mergeFor('feedback')!;
+    expect(feedback.compose({}, ctx)).toEqual({
+      afterAnAnswer: null,
+      afterASession: null,
+    });
+    // Not set: the part named, and the other off (the catalogue's default).
+    expect(feedback.split({ afterASession: true }, {}, ctx)).toEqual({
+      feedback: { afterAnAnswer: false, afterASession: true },
+    });
+    // Both off is a setting of its own (the chat page's thumbs stop), not "not set".
+    expect(
+      feedback.split({ afterAnAnswer: false, afterASession: false }, {}, ctx),
+    ).toEqual({ feedback: { afterAnAnswer: false, afterASession: false } });
+    // The unset value read back changes nothing.
+    expect(
+      feedback.split({ afterAnAnswer: null, afterASession: null }, {}, ctx),
+    ).toEqual({});
+    const stored = { feedback: { afterAnAnswer: true, afterASession: false } };
+    expect(feedback.compose(stored, ctx)).toEqual(stored.feedback);
+    expect(feedback.split({ afterASession: true }, stored, ctx)).toEqual({
+      feedback: { afterAnAnswer: true, afterASession: true },
+    });
+    expect(feedback.split({ afterAnAnswer: true }, stored, ctx)).toEqual({});
+    expect(feedback.split(null, stored, ctx)).toEqual({ feedback: null });
+    expect(
+      feedback.split({ afterAnAnswer: null, afterASession: null }, stored, ctx),
+    ).toEqual({ feedback: null });
+    expect(() => feedback.split({ afterAll: true }, stored, ctx)).toThrow(
+      /no part called afterAll/,
+    );
+    expect(() => feedback.split({ afterAnAnswer: 1 }, stored, ctx)).toThrow(
+      /afterAnAnswer is true or false/,
+    );
+    expect(feedback.form?.map((part) => part.label)).toEqual([
+      'After an answer',
+      'After a session',
+    ]);
+  });
+
   it('keeps a lever value’s untouched parts as they are', () => {
     const keeps = mergeFor('memory')!;
     const stored = {
