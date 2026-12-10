@@ -565,9 +565,9 @@
   white-space: pre-wrap;
   margin: 0;
   padding: 8px 10px;
-  border-radius: 8px;
-  background: #fff;
-  box-shadow: 0 1px 0 rgb(0 0 0 / 8%);
+  border-radius: var(--ally-radius-sm);
+  background: var(--ally-surface);
+  border: 1px solid var(--ally-line);
 }
 .ally-dt__wa-taps {
   display: flex;
