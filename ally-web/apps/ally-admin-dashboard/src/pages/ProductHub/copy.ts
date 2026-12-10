@@ -2049,3 +2049,13 @@ export const shellCopy = {
     replyPlaceholder: "Reply, or tell the Hub something new",
   },
 };
+
+/** Board I, research you can watch: the live box while a run works (home/ResearchLive.tsx). */
+export const researchLiveCopy = {
+  title: "Researching your idea",
+  starting: "Getting started",
+  then: "Then: drafting the questions only you can answer",
+  drafting: "Drafting the questions only you can answer",
+  longRun:
+    "Still working — you can leave; it carries on and Home will show the questions when you're back.",
+};

@@ -59,11 +59,13 @@ import {
   cardOptions,
   firstDraft as firstQuestionDraft,
   RoundAllAtOnce,
+  ResearchStrip,
   RoundOneByOne,
   WorkedOut,
 } from "./AnswerFirst";
 import { useSendFromComposer } from "./composerSend";
 import { HubComposerBox, appendSpoken } from "./HubComposerBox";
+import { ResearchLive } from "./ResearchLive";
 import { PassPanel } from "../needs-you/PassPanels";
 
 const p = needsYouCopy.idea;
@@ -983,7 +985,8 @@ const Next: React.FC<{
     case "passed":
       return <HubLine>{c.waitingPassed(status.who)}</HubLine>;
     case "working":
-      return <WorkingLine>{c.working}</WorkingLine>;
+      // Board I: the research as it happens, not a fixed sentence.
+      return <ResearchLive data={data} />;
     case "stopped": {
       const reason = data.lastRun?.status === "failed" ? stopReason(data.lastRun.error) : null;
       return (
@@ -1158,6 +1161,12 @@ export const IdeaInterview: React.FC<{
         </>
       )}
       {!underFirstReply && <Lookups data={data} />}
+      {/* Board I: once research is done, its steps fold into "Looked at N sources · See". */}
+      {!underFirstReply && (
+        <div className="empty:hidden [&>*]:border [&>*]:border-solid [&>*]:border-[#e0e0e0]">
+          <ResearchStrip data={data} stepsOnly />
+        </div>
+      )}
       {!underFirstReply && <WorkedOutToggle data={data} />}
       {!underFirstReply && similar?.length ? (
         <SimilarLine ideaId={ideaId} similar={similar} />

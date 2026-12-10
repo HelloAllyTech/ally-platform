@@ -383,7 +383,7 @@ describe("Hub Home", () => {
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
     await screen.findByTestId("understood-card");
     // The chat under the reply says the Hub is working, and the composer waits for its question.
-    expect(screen.getByRole("status").textContent).toMatch(/Looking into what's already known/);
+    expect(screen.getByTestId("research-live").textContent).toMatch(/Researching your idea/);
     expect(
       (screen.getByLabelText("Your reply to the Hub's question") as HTMLTextAreaElement).disabled,
     ).toBe(true);

@@ -478,7 +478,7 @@ describe("IdeaInterview", () => {
   it("says it is working and polls while a pass runs", () => {
     api.view.current = view({ working: true, current: null });
     render(<IdeaInterview ideaId="i1" />);
-    expect(screen.getByRole("status").textContent).toMatch(/Looking into/);
+    expect(screen.getByTestId("research-live").textContent).toMatch(/Researching your idea/);
     expect(api.polling.current).toBe(4000);
     // Prod E2E 12-11: a tab loaded in the background never polled again; the fast poll keeps going.
     expect(api.skipUnfocused.current).toBe(false);
@@ -497,7 +497,7 @@ describe("IdeaInterview", () => {
         lastRun: { pass: "deep", status: "finished", error: null, outcome: null, finishedAt: null },
       });
       rerender(<IdeaInterview ideaId="i1" />);
-      expect(screen.getByRole("status").textContent).toMatch(/Looking into/);
+      expect(screen.getByTestId("research-live").textContent).toMatch(/Researching your idea/);
       expect(screen.queryByRole("button", { name: "Start again" })).toBeNull();
       expect(api.polling.current).toBe(4000);
       act(() => {
