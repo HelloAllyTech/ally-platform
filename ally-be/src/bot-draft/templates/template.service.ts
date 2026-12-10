@@ -31,6 +31,9 @@ import {
 } from '../../chatbot/templates/template-plan';
 import { listDefinition } from '../../chatbot/templates/template-lists';
 import {
+  createTabOf,
+  installedInstructions,
+  isTabSuggested,
   TEMPLATE_GROUPS,
   type UseCaseTemplate,
 } from '../../chatbot/templates/templates';
@@ -205,9 +208,13 @@ export class TemplateService {
         kind: q.kind,
         ...(q.choices ? { choices: q.choices } : {}),
         ...(q.hint ? { hint: q.hint } : {}),
+        ...(q.yes ? { yes: q.yes } : {}),
       })),
       checkups: t.checkups.length,
       suggested: suggested?.id === t.id,
+      // TE1 (§16.4): the Create tab it's offered on, and whether it's that tab's suggestion.
+      create_tab: createTabOf(t),
+      tab_suggested: isTabSuggested(t),
       // "About this template", for the builder choosing; null when staff haven't written one.
       about: t.about ?? null,
       // The starter documents it adds: titles only, the text is the bot's once installed.
@@ -405,8 +412,8 @@ export class TemplateService {
 
     let fresh = (await this.drafts.findById(draft.id)) ?? draft;
     const config = fresh.draftConfig;
-    const instructions = template.instructions.replace(
-      /\{name\}/g,
+    const instructions = installedInstructions(
+      template,
       realName(config.name, 'the organisation'),
     );
     const event: DraftEvent = {

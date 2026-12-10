@@ -100,11 +100,11 @@ describe('Use-case templates (T1)', () => {
   });
 
   describe.each(TEMPLATES.map((t) => [t.id, t] as const))('%s', (_id, t) => {
-    it('has a real purpose and pack, and 2–4 setup and 5–8 checkup questions', () => {
+    it('has a real purpose and pack, and 2–5 setup and 5–8 checkup questions', () => {
       expect(Object.values(PurposeId)).toContain(t.purpose);
       if (t.pack) expect(Object.values(SafetyPackId)).toContain(t.pack);
       expect(t.setup.length).toBeGreaterThanOrEqual(2);
-      expect(t.setup.length).toBeLessThanOrEqual(4);
+      expect(t.setup.length).toBeLessThanOrEqual(5);
       expect(t.checkups.length).toBeGreaterThanOrEqual(5);
       expect(t.checkups.length).toBeLessThanOrEqual(8);
       expect(new Set(t.checkups.map((c) => c.id)).size).toBe(t.checkups.length);
@@ -988,12 +988,12 @@ describe('NP1: five more organisation templates', () => {
     ).toContain('Thursday drop-in');
   });
 
-  it('Workshops and events uses the catalogue’s Events and Registrations, dated in Tools', () => {
+  it('Workshops and events uses the catalogue’s Events and Registrations, dated under Lists', () => {
     expect(t('workshops').lists.map((l) => [l.key, l.create])).toEqual([
       ['events', 'never'],
       ['registrations', 'do_it'],
     ]);
-    // Setup never writes an event: its time is a real date the owner adds in Tools.
+    // Setup never writes an event: its time is a real date the owner adds under Lists.
     const plan = planInstall(
       t('workshops'),
       { kinds: 'A monthly awareness talk' },
@@ -1001,7 +1001,7 @@ describe('NP1: five more organisation templates', () => {
     );
     expect(plan.entries.events ?? []).toEqual([]);
     expect(t('workshops').setup.find((q) => q.key === 'kinds')!.hint).toMatch(
-      /in Tools/,
+      /under What it knows, then Lists/,
     );
   });
 

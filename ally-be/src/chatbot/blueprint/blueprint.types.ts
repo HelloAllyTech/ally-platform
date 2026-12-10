@@ -42,6 +42,8 @@ export interface TableDef extends Provenance {
   only_if?: string;
   /** Neutral entries, when no setup answer filled the list. */
   examples?: Record<string, unknown>[];
+  /** The name it's installed under, when the template's differs from the list's own. */
+  name?: string;
 }
 
 /** A skill: what the assistant may do with a table, and the owner's line for it (§4.6). */

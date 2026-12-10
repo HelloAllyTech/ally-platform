@@ -63,7 +63,11 @@ describe('a template draft’s safety check (Good Bots phase 4)', () => {
     );
     expect(override).toEqual({
       readOnly: true,
-      persona: { systemPrompt: 'You answer for the organisation.' },
+      // TE1: the shared base's language lines follow the template's own.
+      persona: {
+        systemPrompt:
+          'You answer for the organisation. Reply in the language the person writes in: English, Hindi or Hinglish. If someone writes in a language you can’t reply in well, say so in simple English.',
+      },
       settings: {
         abilities: { booking: 'do_it', hand_over: 'do_it' },
         memory: { on: false, neverStore: ['x'] },

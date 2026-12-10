@@ -120,7 +120,7 @@ export function fromV1(
     tables: t.lists.map((l) => ({
       key: l.key,
       kind: 'list' as const,
-      ...optional(l, ['only_if', 'examples']),
+      ...optional(l, ['only_if', 'examples', 'name']),
       from: from(`table:${l.key}`),
     })),
     skills: t.lists.map((l) => ({
@@ -188,7 +188,7 @@ export function toV1(b: Blueprint): UseCaseTemplate {
         create: skill.abilities.create,
         update: skill.abilities.update,
         line: skill.line,
-        ...optional(table, ['only_if', 'examples']),
+        ...optional(table, ['only_if', 'examples', 'name']),
       };
     }),
     setup: b.setup.map(bare),

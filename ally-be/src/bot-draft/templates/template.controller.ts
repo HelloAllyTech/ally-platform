@@ -15,7 +15,14 @@ import {
   ApiSecurity,
   ApiTags,
 } from '@nestjs/swagger';
-import { IsObject, IsOptional, IsString, MaxLength } from 'class-validator';
+import {
+  ArrayMaxSize,
+  IsArray,
+  IsObject,
+  IsOptional,
+  IsString,
+  MaxLength,
+} from 'class-validator';
 import { CallerScopedRoute } from '../../auth/decorators/caller-scoped-route.decorator';
 import { RequireFeatureToggle } from '../../auth/decorators/feature-toggle.decorator';
 import { FeatureToggleKey } from '../../authorization/constants/admin-feature-toggle.constants';
@@ -30,9 +37,22 @@ import { BotDraftService } from '../service/bot-draft.service';
 import { answersOf } from './template-answers';
 import { SetupAnswersService } from './setup-answers.service';
 import { TemplateService } from './template.service';
+import { PlanService } from './plan.service';
 
 const VIEW = { permissions: [PERMISSIONS.VIEW_WHATSAPP_BOT] };
 const EDIT = { permissions: [PERMISSIONS.EDIT_WHATSAPP_BOT] };
+
+export class PutBackDto {
+  @IsArray()
+  @ArrayMaxSize(50)
+  @IsString({ each: true })
+  blocks!: string[];
+
+  /** Undo: the values a put back replaced, as it returned them. */
+  @IsOptional()
+  @IsObject()
+  values?: Record<string, never>;
+}
 
 export class InstallTemplateDto {
   @ApiPropertyOptional({
@@ -69,7 +89,40 @@ export class TemplateController {
     private readonly templates: TemplateService,
     private readonly drafts: BotDraftService,
     private readonly setupAnswers: SetupAnswersService,
+    private readonly plans: PlanService,
   ) {}
+
+  @Get('chatbots/:id/plan')
+  @ChatbotRole(ChatbotMemberRole.VIEWER)
+  @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, VIEW)
+  @ApiOperation({
+    summary:
+      "Here's what I'll do: what the template added, how it behaves, what it aims for",
+  })
+  plan(@Param('id', ParseUUIDPipe) id: string) {
+    return this.plans.plan(id);
+  }
+
+  @Get('chatbots/:id/put-back')
+  @ChatbotRole(ChatbotMemberRole.EDITOR)
+  @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, VIEW)
+  @ApiOperation({
+    summary: 'What differs from the template it was made from, block by block',
+  })
+  putBackOptions(@Param('id', ParseUUIDPipe) id: string) {
+    return this.plans.putBackOptions(id);
+  }
+
+  @Post('chatbots/:id/put-back')
+  @ChatbotRole(ChatbotMemberRole.EDITOR)
+  @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, EDIT)
+  @ApiOperation({
+    summary:
+      'Put chosen blocks back to the template (or, with values, undo a put back). Setup answers are never put back.',
+  })
+  putBack(@Param('id', ParseUUIDPipe) id: string, @Body() dto: PutBackDto) {
+    return this.plans.putBack(id, dto.blocks, dto.values);
+  }
 
   @Get('chatbots/:id/templates')
   @ChatbotRole(ChatbotMemberRole.VIEWER)

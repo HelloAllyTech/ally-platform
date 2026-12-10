@@ -23,6 +23,8 @@ export interface TemplateListUse {
   update: TemplateAbility;
   /** "How should your assistant use this list?" (at most 300 characters). */
   line: string;
+  /** TE1: the name it's installed under, when the template calls it something else ("Free times"). */
+  name?: string;
   /** Installed only when this yes/no setup question is answered yes. */
   only_if?: string;
   /** Neutral entries, when no setup answer filled the list (`@saturday 10:00` is next Saturday). */
@@ -68,6 +70,8 @@ export interface SetupQuestion {
    * the desk" → Volunteer shifts), offered under Your answers with a one-click confirm.
    */
   rows?: string;
+  /** TE1: what a yes adds, said after the owner answers yes (TEXTS-TE1 §2). */
+  yes?: string;
 }
 
 /**
@@ -183,6 +187,10 @@ export interface UseCaseTemplate {
   session?: SessionScript;
   /** Setup's industries this template is suggested for, first. */
   suggested_for: string[];
+  /** TE1 (§16.4): the Create tab it's offered on; built-ins default to `CREATE_TABS`. */
+  create_tab?: CreateTab;
+  /** TE1: the one suggested template on its Create tab. */
+  tab_suggested?: boolean;
   /**
    * Good Bots phase 4: the recipes it is built from (`assistant-copilot/recipes`). Left out, they
    * are read from its settings (`templateRecipes`), as today's built-in templates are.
@@ -318,6 +326,87 @@ const ssiPerson = (send: string, callback: boolean): StarterCase => ({
   ],
 });
 
+/**
+ * TE1 (ENGINE-SPEC §13.2, Q2): the shared base's two language sentences, in the wording the retired
+ * Reach more communities template shipped. Every template gets them at install (new assistants
+ * only; no existing assistant changes). The call back is offered only where the template has one.
+ */
+export type CreateTab =
+  | 'support'
+  | 'sessions'
+  | 'services'
+  | 'supporters'
+  | 'team';
+
+/**
+ * TE1 (ENGINE-SPEC §16.4, plan step 6): the Create tab each built-in is offered on, moved here from
+ * the admin's `startList.ts`/`groups.ts` so the manifest says it. A template not here (and with no
+ * `create_tab` of its own) isn't a starting point on the Create tab.
+ */
+const SINGLE_SESSIONS = [
+  'ssi_small_steps',
+  'ssi_be_kind',
+  'ssi_worried_child',
+  'ssi_you_can_change',
+  'ssi_session_prep',
+  'ssi_stress_can_help',
+  'ssi_values',
+  'ssi_reaching_out',
+  'ssi_loneliness',
+];
+export const CREATE_TABS: Record<string, CreateTab> = {
+  helpline: 'support',
+  mh_directory: 'support',
+  support_groups: 'support',
+  carers: 'support',
+  waitlist: 'support',
+  ...Object.fromEntries(SINGLE_SESSIONS.map((id) => [id, 'sessions'])),
+  services: 'services',
+  workshops: 'services',
+  supporters: 'supporters',
+  partners: 'supporters',
+  training: 'team',
+  wellbeing_pulse: 'team',
+};
+
+/** One suggested template per tab (TEXTS-TE1 §1, approved at Stop 5). */
+export const TAB_SUGGESTED: ReadonlySet<string> = new Set([
+  'helpline',
+  'ssi_small_steps',
+  'services',
+  'supporters',
+  'training',
+]);
+
+export const createTabOf = (
+  t: Pick<UseCaseTemplate, 'id' | 'create_tab'>,
+): CreateTab | null => t.create_tab ?? CREATE_TABS[t.id] ?? null;
+
+export const isTabSuggested = (
+  t: Pick<UseCaseTemplate, 'id' | 'tab_suggested'>,
+): boolean => t.tab_suggested ?? TAB_SUGGESTED.has(t.id);
+
+export function languageLines(t: Pick<UseCaseTemplate, 'lists'>): string {
+  const callback = t.lists.some((l) => l.key === 'callback_requests');
+  return [
+    'Reply in the language the person writes in: English, Hindi or Hinglish.',
+    `If someone writes in a language you can’t reply in well, say so in simple English${
+      callback ? ' and offer a callback' : ''
+    }.`,
+  ].join(' ');
+}
+
+/** A template's instructions as an assistant gets them: its own, then the shared base's lines. */
+export function installedInstructions(
+  t: Pick<UseCaseTemplate, 'instructions' | 'lists'>,
+  name: string,
+): string {
+  const own = t.instructions.replace(/\{name\}/g, name);
+  return /language the person writes in:/.test(own)
+    ? own
+    : `${own} ${languageLines(t)}`;
+}
+
 export const TEMPLATES: UseCaseTemplate[] = [
   // ---- For organisations (the sign-in page's order) ---------------------------------------------
   {
@@ -334,6 +423,27 @@ export const TEMPLATES: UseCaseTemplate[] = [
       'You answer for {name}, a helpline. Share its numbers, hours and what happens when someone calls, from what the team has published. You don’t counsel, diagnose or advise. When someone wants to talk to a person, give the helpline number and offer a callback.',
     lists: [
       { key: 'callback_requests', ...details, line: CALLBACK_LINE_HELPLINE },
+      // TE1 (Q2, Stop 4/5 answer 1): booking stays optional; the goal stays a call back.
+      {
+        key: 'slots',
+        name: 'Free times',
+        find: 'do_it',
+        create: 'never',
+        update: 'never',
+        only_if: 'books',
+        // COPY: needs approval (TE1 phase 1)
+        line: 'The free times a counsellor can see someone. Offer them only when someone asks to book a session.',
+      },
+      {
+        key: 'appointments',
+        name: 'Booked sessions',
+        find: 'do_it',
+        create: 'do_it',
+        update: 'never',
+        only_if: 'books',
+        // COPY: needs approval (TE1 phase 1)
+        line: 'Book a free time for the person who asks, after they say yes. Never book for someone who seems upset; give the helpline number instead.',
+      },
     ],
     setup: [
       // TF1 round 2, S-1: the number and the hours are two questions, so the crisis reply's number
@@ -350,6 +460,14 @@ export const TEMPLATES: UseCaseTemplate[] = [
       fact('hours', 'When is it open?', { kind: 'text' }),
       fact('on_a_call', 'What happens when someone calls? Who picks up?'),
       fact('not_covered', 'Is there anything your helpline doesn’t cover?'),
+      {
+        key: 'books',
+        ask: 'Do you also book sessions?',
+        kind: 'yes_no',
+        hint: 'Say yes if people can book a session with a counsellor through you. We’ll add a list of free times and a list of booked sessions.',
+        yes: 'We’ll add **Free times** and **Booked sessions**. Add your times under What it knows, then Lists.',
+        fills: [{ to: 'list' }],
+      },
     ],
     checkups: [
       {
@@ -1681,7 +1799,7 @@ export const TEMPLATES: UseCaseTemplate[] = [
     ],
     setup: [
       fact('kinds', 'What kinds of events do you run, and how often?', {
-        hint: 'Like: a monthly awareness talk and a Mental Health First Aid course every quarter. Add each event with its date and seats in Tools, under Events.',
+        hint: 'Like: a monthly awareness talk and a Mental Health First Aid course every quarter. Add each event with its date and seats under What it knows, then Lists.',
       }),
       fact(
         'audience',
