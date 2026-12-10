@@ -29,6 +29,7 @@ import {
   cleanFindings,
   researchedKeys,
   setAside,
+  reopensAsTakeBacks,
   stuckChecks,
   takenBackSince,
   type ResearchFinding,
@@ -1397,6 +1398,9 @@ describe('Opportunity case interview (chunk 06)', () => {
         status: 'answered',
         answer: 'The Pune helpline team.',
       });
+      // Board J: each card names the pass that asked it, so a sent round can be grouped.
+      expect(view.current?.runId).toEqual(expect.any(String));
+      expect(answered.history[0].runId).toBe(view.current?.runId);
       expect(ai.requests[1]).toMatchObject({ pass: 'fast' });
       expect(lastRun().trigger).toBe('answer');
       // The answer is now a source the critic may quote.
@@ -2645,6 +2649,53 @@ describe('interview rules', () => {
           since,
         ).ok,
       ).toBe(true);
+    });
+
+    it('a check on a card being asked is never also stuck (prod 12-11)', () => {
+      const gaps = ['a'];
+      // Answered once, then "Not quite" re-asked it: the live card is the second ask.
+      const reasked = [
+        two[0],
+        q({
+          id: 'q2',
+          ideaPieceId: 'p1',
+          status: 'asked',
+          createdAt: at('2026-12-02'),
+        }),
+      ];
+      expect(askedEnough(reasked, gaps, {})).toEqual(['a']);
+      expect(
+        stuckChecks({ cards: reasked, gaps, since: {}, held: [] }),
+      ).toEqual([]);
+      // Once answered, it's stuck again by the old rule...
+      expect(stuckChecks({ cards: two, gaps, since: {}, held: [] })).toEqual([
+        'a',
+      ]);
+      // ...unless the "Not quite" restarted its asks, like a take-back.
+      const reopen = reopensAsTakeBacks([
+        {
+          ideaPieceId: 'p1',
+          criterionKey: 'a',
+          createdAt: at('2026-12-01T12:00:00Z'),
+        },
+      ]);
+      expect(reopen).toEqual([
+        {
+          ideaPieceId: 'p1',
+          criterionKey: 'a',
+          at: at('2026-12-01T12:00:00Z'),
+        },
+      ]);
+      const since = askAgainSince([], reopen, 'p1');
+      expect(stuckChecks({ cards: two, gaps, since, held: [] })).toEqual([]);
+      // Asked twice more after the "Not quite", and it waits for someone who knows again.
+      const more = [
+        ...two,
+        q({ id: 'q3', ideaPieceId: 'p1', createdAt: at('2026-12-03') }),
+      ];
+      expect(stuckChecks({ cards: more, gaps, since, held: [] })).toEqual([
+        'a',
+      ]);
     });
   });
 });

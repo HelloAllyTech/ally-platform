@@ -34,6 +34,7 @@ import {
   checkQuestion,
   cleanFindings,
   askAgainSince,
+  reopensAsTakeBacks,
   findingsOf,
   heldByBetDecision,
   heldByConflict,
@@ -557,7 +558,12 @@ export class InterviewGatewayTools implements OnModuleInit {
        * Per check, the last decline of "outside the bets", or the last time the owner took it
        * back to answer themselves (chunk 10m): earlier asks don't count.
        */
-      since: askAgainSince(decisions, takeBacks, piece.id),
+      since: askAgainSince(
+        decisions,
+        // A "Not quite" restarts the check's asks, like a take-back (prod 12-11).
+        [...takeBacks, ...reopensAsTakeBacks(reopens)],
+        piece.id,
+      ),
       sources: buildSources({
         idea,
         composer,

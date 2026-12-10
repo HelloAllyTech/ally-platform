@@ -81,6 +81,7 @@ import {
 } from './interview.schemas';
 import {
   askAgainSince,
+  reopensAsTakeBacks,
   askedEnough,
   compactStepLog,
   cardsOf,
@@ -303,6 +304,8 @@ export class InterviewService {
       sources: q.sources ?? [],
       noOptionsReason: q.noOptionsReason ?? null,
       answerVia: q.answerVia ?? null,
+      /** Board J (12-11): the pass that asked it, so the page can group a sent round. */
+      runId: q.runId ?? null,
       checks: q.criterionKeys.map((k) => ({
         key: k,
         label: labelOf.get(k) ?? k,
@@ -1458,7 +1461,12 @@ export class InterviewService {
 
   /** Chunk 10m: checks the owner took back (an older in-memory store has none). */
   private async takeBacks(ideaId: string): Promise<TakeBackFacts[]> {
-    return (await this.store.takeBacks?.(ideaId)) ?? [];
+    // A "Not quite" restarts the check's asks too (prod 12-11).
+    const [backs, reopens] = await Promise.all([
+      this.store.takeBacks?.(ideaId) ?? Promise.resolve([]),
+      this.store.reopens?.(ideaId).catch(() => []) ?? Promise.resolve([]),
+    ]);
+    return [...(backs ?? []), ...reopensAsTakeBacks(reopens ?? [])];
   }
 
   /** A piece's checks asked enough that wait for someone who knows (pass or take back). */
