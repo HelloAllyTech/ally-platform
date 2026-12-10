@@ -20,6 +20,10 @@ import {
   type ReplyParts,
 } from '../actions/action-parts.service';
 import { TEST_ONLY } from '../actions/action-copy';
+import {
+  whatsappPreviewFor,
+  type WhatsAppPreview,
+} from '../actions/whatsapp-parts';
 import { LedgerService } from 'src/billing/service/ledger.service';
 import { replyLanguageOf } from '../engine/reply-language';
 import {
@@ -212,6 +216,8 @@ export interface ChatbotTestResult {
   wouldRemember?: string[];
   /** BT1: chips and cards, as on the bot page; each button's token is sent back as `action`. */
   parts?: ReplyParts;
+  /** Good Bots phase 3: what a person would get on WhatsApp for this reply (Try it's WhatsApp view). */
+  whatsapp?: WhatsAppPreview;
   /** BT1: a Confirm tap's done card, marked "Test only, not saved". */
   confirmation?: ChatbotDecision['tapDone'] & { testOnly?: string };
   /** BT1: what the tap stood for, shown as the person's message. */
@@ -1289,6 +1295,7 @@ export class ChatbotService {
         : {}),
     });
     if (parts && Object.keys(parts).length) result.parts = parts;
+    result.whatsapp = whatsappPreviewFor(result.reply, parts ?? null, language);
     // MM1: the file this reply would carry, as the page shows it. Nothing is recorded for Try it.
     const media = await this.mediaDelivery?.forReply({
       chatbotId: id,

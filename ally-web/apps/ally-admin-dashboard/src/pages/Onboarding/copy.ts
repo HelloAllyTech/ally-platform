@@ -638,6 +638,48 @@ export const SPLIT_COPY = {
     whatsappStrip: "WhatsApp chat",
     widgetStrip: "Chat on your website",
   },
+  // Good Bots phase 3: what WhatsApp really sends. COPY: needs approval
+  whatsappView: {
+    listButton: (label: string) => `List: ${label}`,
+    cut: (label: string, shown: string) => `WhatsApp cuts “${label}” to “${shown}”.`,
+    dropped: (n: number) =>
+      n === 1
+        ? "WhatsApp shows only 10 choices: 1 more is never seen."
+        : `WhatsApp shows only 10 choices: ${n} more are never seen.`,
+    numbered: "Sent as numbered text: the person replies with a number.",
+  },
+  // Good Bots phase 3: Skip ahead in test chats. COPY: needs approval
+  skipAhead: {
+    button: "Skip ahead",
+    help: "See what the bot’s WhatsApp rules do at another time. Nothing is sent.",
+    options: {
+      next_day: "To the next day",
+      after_window: "Past the 24-hour window",
+      quiet_hours: "Into quiet hours",
+    },
+    title: {
+      next_day: "The next day",
+      after_window: "More than 24 hours since the person wrote",
+      quiet_hours: (start: string, end: string) => `Quiet hours, ${start} to ${end}`,
+    },
+    notes: {
+      windowOpens: "A message the person sends now opens a new 24-hour window.",
+      remindersOn: "Reminders are on: a booking gets its reminder the day before.",
+      remindersOff: "Reminders are off: bookings get no reminder.",
+      followUpsOn: "Callback follow-ups are on: someone who asked for a call back is followed up.",
+      followUpsOff: "Callback follow-ups are off.",
+      templatesOnly:
+        "WhatsApp now lets the bot start a conversation only with an approved template.",
+      templatesOn: (which: string) => `These still go, as templates: ${which}.`,
+      nothingStarts: "No automatic message is on, so the bot waits until the person writes.",
+      held: (end: string) => `Messages the bot starts wait until ${end}.`,
+      repliesGo:
+        "Replies to the person still go, and so does a confirmation to someone who wrote in the last 30 minutes.",
+      confirmations: "confirmations",
+      reminders: "reminders",
+      followUps: "callback follow-ups",
+    },
+  },
 } as const;
 
 /** "{n} pages" with its values filled in; an unknown name is left as it is. */
