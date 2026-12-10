@@ -91,6 +91,12 @@ import {
 } from '../config/lever-merges';
 import type { RetrievalSettings } from '../config/lever-presets';
 import {
+  leverGroupOf,
+  leverGroupViews,
+  type LeverGroupView,
+} from '../levers/lever-groups';
+import type { LeverGroup } from '../levers/lever.types';
+import {
   CallerConfirmation,
   ConfirmedBy,
   ownerOnlyLoosen,
@@ -131,7 +137,16 @@ function historyWords(
 export interface ConfigFieldView {
   name: string;
   label: string;
+  /**
+   * The registry's own group (personality, answering, …), kept for an admin that predates
+   * `leverGroup`.
+   */
   group: string;
+  /**
+   * Good Bots phase 2: the lever catalogue group the form shows it in, read from the lever that owns
+   * it (`levers/lever-groups.ts`).
+   */
+  leverGroup: LeverGroup;
   value: unknown;
   version: string;
   /** Waits for Apply on a live assistant. */
@@ -163,6 +178,8 @@ export interface ConfigSnapshot {
   costLocked: boolean;
   /** The caller may change Author-only fields. */
   isAuthor: boolean;
+  /** Good Bots phase 2: the eight groups the form shows, in order, each with its question. */
+  groups: LeverGroupView[];
   fields: ConfigFieldView[];
 }
 
@@ -362,6 +379,7 @@ export class ConfigRegistryService {
       live: ctx.live,
       costLocked: Boolean(session?.costLocked),
       isAuthor: can(roles, ChatbotCapability.MANAGE_PEOPLE),
+      groups: leverGroupViews(),
       fields,
     };
   }
@@ -1099,6 +1117,7 @@ export class ConfigRegistryService {
       label: field.label,
       copilotNever: parts.find((p) => p.copilotNever)?.copilotNever ?? null,
       group: field.group,
+      leverGroup: leverGroupOf(field),
       value,
       version: versionOf(value),
       staged: live && parts.some((p) => isStagedField(p) || isOutsideStaged(p)),
@@ -1971,6 +1990,7 @@ export class ConfigRegistryService {
       name: field.name,
       label: field.label,
       group: field.group,
+      leverGroup: leverGroupOf(field),
       value,
       version: versionOf(value),
       staged: live && (isStagedField(field) || isOutsideStaged(field)),

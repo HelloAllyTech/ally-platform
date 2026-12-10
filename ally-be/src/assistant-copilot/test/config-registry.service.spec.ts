@@ -1282,6 +1282,40 @@ describe('ConfigRegistryService: merged levers (Good Bots phase 1)', () => {
     ]);
   });
 
+  it('carries the eight groups in order, and each field’s lever group (phase 2)', async () => {
+    const t = setup();
+    homeStore(t, {});
+    const snap = await t.service.snapshot('bot', 5);
+    expect(snap.groups.map((g) => g.id)).toEqual([
+      'about',
+      'knowledge',
+      'answers',
+      'conversations',
+      'actions',
+      'safety_privacy',
+      'channels',
+      'running',
+    ]);
+    expect(snap.groups[0]).toEqual({
+      id: 'about',
+      label: 'About the bot',
+      question: 'Who is it, and who is it for?',
+    });
+    const groupOf = (name: string) =>
+      snap.fields.find((f) => f.name === name)?.leverGroup;
+    // A merged lever (read through `leverView`) and a plain field.
+    expect(groupOf('name')).toBe('about');
+    expect(groupOf('handover')).toBe('actions');
+    expect(groupOf('memory')).toBe('safety_privacy');
+    expect(groupOf('introduction')).toBe('about');
+    expect(groupOf('prechat')).toBe('conversations');
+    // The registry's own group stays for an admin that predates the eight.
+    expect(snap.fields.find((f) => f.name === 'prechat')?.group).toBe(
+      'channels',
+    );
+    expect(snap.fields.every((f) => Boolean(f.leverGroup))).toBe(true);
+  });
+
   it('refuses a fresh write to a retired field, naming the lever', async () => {
     const t = setup();
     await expect(
