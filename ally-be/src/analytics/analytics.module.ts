@@ -403,6 +403,8 @@ import { TenantModule } from 'src/tenant/tenant.module';
    */
   exports: [
     PlatformAnalyticsService,
+    // Product Hub chunk 10o: the interview researcher cites the Language tab's numbers.
+    LanguageAnalyticsService,
     HighlightsAnalyticsService,
     XpGrowthAnalyticsService,
     GoalsXpAnalyticsService,

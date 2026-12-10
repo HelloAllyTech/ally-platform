@@ -51,8 +51,17 @@ describe("sendFromComposer (the simple rule)", () => {
     await act(async () => {
       out = await result.current.sendFromComposer({ text: "Dark mode", source: "spoken" });
     });
-    expect(out).toEqual({ kind: "captured", result: { decisionId: "d1", reading: "idea" } });
-    expect(api.composer).toHaveBeenCalledWith({ words: "Dark mode", source: "spoken" });
+    expect(out).toEqual({
+      kind: "captured",
+      result: { decisionId: "d1", reading: "idea" },
+      context: expect.any(Object),
+    });
+    // With where it was typed, in case the Hub reads it as a bug (chunk 10l).
+    expect(api.composer).toHaveBeenCalledWith({
+      words: "Dark mode",
+      source: "spoken",
+      context: expect.objectContaining({ screen: expect.any(String) }),
+    });
     expect(api.answer).not.toHaveBeenCalled();
   });
 

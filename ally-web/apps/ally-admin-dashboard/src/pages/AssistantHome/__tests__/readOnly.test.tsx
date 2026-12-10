@@ -79,14 +79,14 @@ describe("AssistantHome readOnly (staff support view)", () => {
   it("is the control group: an owner sees Try it, Change and More", () => {
     show(false);
     expect(screen.getByRole("button", { name: "Try it" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Change your good bot" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Ask for a change" })).toBeTruthy();
     expect(screen.getByTestId("flags")).toHaveTextContent("edit=true manage=true try=true");
   });
 
   it("has no Try it, Change, More menu or switcher, and keeps Open page as a plain link", () => {
     show(true);
     expect(screen.queryByRole("button", { name: "Try it" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Change your good bot" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Ask for a change" })).toBeNull();
     expect(screen.queryByRole("button", { name: "More" })).toBeNull();
     const open = screen.getByRole("link", { name: "Open page" });
     expect(open).toHaveAttribute("href", "https://chat.example/b/sunrise");

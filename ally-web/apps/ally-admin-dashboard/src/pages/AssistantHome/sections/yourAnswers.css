@@ -58,7 +58,7 @@
   justify-items: stretch;
   padding: 12px 14px;
   border: 1px solid var(--ally-line);
-  border-radius: 12px;
+  border-radius: var(--ally-radius-xs, 12px);
   background: var(--ally-surface-2, var(--ally-surface));
 }
 .ally-answers__rows-head {

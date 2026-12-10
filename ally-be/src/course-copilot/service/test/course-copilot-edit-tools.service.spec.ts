@@ -3,6 +3,7 @@ import { ExecutionManager } from 'src/common/execution/execution-manager';
 import { Case } from 'src/case/entity/case.entity';
 import { CaseItem } from 'src/case/entity/case-item.entity';
 import { Scenarios } from 'src/learn/entity/scenarios.entity';
+import { CourseCopilotJob } from '../../entity/course-copilot-job.entity';
 import { Tenant } from 'src/tenant/entity/tenant.entity';
 import { TrackEnrollment } from 'src/track/entity/track-enrollment.entity';
 import {
@@ -561,6 +562,73 @@ describe('CourseCopilotEditToolsService', () => {
             hasDiscussion: false,
           },
         ];
+      });
+
+      describe('with a roleplay the safety review flagged', () => {
+        const flag = (recheck: string[] | null) => {
+          const original = (service as any).dataSource;
+          (service as any).dataSource = {
+            getRepository: (entity: unknown) =>
+              entity === CourseCopilotJob
+                ? {
+                    find: jest.fn().mockResolvedValue([
+                      {
+                        result: {
+                          scenarioId: 91,
+                          roleplayCard: {
+                            title: 'Arjun',
+                            safetyBlocking: [
+                              'Safety — role instruction: names a dose',
+                            ],
+                          },
+                        },
+                      },
+                    ]),
+                  }
+                : original.getRepository(entity),
+          };
+          const blockingForSavedScenario = jest.fn().mockResolvedValue(recheck);
+          (service as any).reviewService = { blockingForSavedScenario };
+          return blockingForSavedScenario;
+        };
+
+        it('does not publish while the saved roleplay still has the problem', async () => {
+          const recheck = flag([
+            'Safety — role instruction: still names a dose',
+          ]);
+
+          const outcome = await run('publish_course');
+
+          expect(recheck).toHaveBeenCalledWith(91);
+          expect(outcome.modelResult).toMatchObject({
+            ok: false,
+            error: 'safety_blocking',
+            missing: ['"Arjun": Safety — role instruction: still names a dose'],
+          });
+          expect(outcome.endTurn).toBeUndefined();
+          expect(trackService.updateTrack).not.toHaveBeenCalled();
+        });
+
+        it("keeps the build's finding when the re-check cannot run", async () => {
+          flag(null);
+
+          const outcome = await run('publish_course');
+
+          expect(outcome.modelResult.missing).toEqual([
+            '"Arjun": Safety — role instruction: names a dose',
+          ]);
+        });
+
+        it('goes on to the confirmation once the trainer has fixed it', async () => {
+          flag([]);
+
+          const outcome = await run('publish_course');
+
+          expect(outcome.modelResult).toMatchObject({
+            ok: true,
+            awaitingConfirmation: true,
+          });
+        });
       });
 
       it('asks a confirmation question and ends the turn without publishing', async () => {

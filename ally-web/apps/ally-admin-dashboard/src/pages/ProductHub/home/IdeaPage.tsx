@@ -1,9 +1,15 @@
 import React, { useState } from "react";
 
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { toast } from "sonner";
 
-import { InlineLoading } from "@ally-ui-mono/ui-shared";
-import { useGetHubIdeaQuery, useGetHubIdeasQuery } from "@api/productHubIdeas";
+import { InlineLoading, Modal } from "@ally-ui-mono/ui-shared";
+import { hubErrorMessage } from "@api/productHub";
+import {
+  useDeleteHubIdeaMutation,
+  useGetHubIdeaQuery,
+  useGetHubIdeasQuery,
+} from "@api/productHubIdeas";
 
 import { IdeaActivity } from "../ActivityLog";
 import { homeCopy, ideaCopy as c, shortDate } from "../copy";
@@ -12,6 +18,7 @@ import { CaseProgress, CaseSoFar } from "./CaseSoFar";
 import { IdeaInterview, InterviewComposer, useInterview } from "./IdeaInterview";
 import { IdeaFacts, IdeaLink, SimilarIdeas } from "./IdeaParts";
 import { IdeaPieces } from "./IdeaPieces";
+import { OpportunityMenu } from "../roadmap/OpportunityHubBorn";
 
 /**
  * One idea (`/product-hub/ideas/:id`), beside My ideas (canvas: Ideas · interview open). At the top,
@@ -22,6 +29,8 @@ import { IdeaPieces } from "./IdeaPieces";
  * conversation is the page. Chunk 10f: the conversation is one chat until the idea is an
  * Opportunity, with a composer fixed at the bottom that answers its waiting question.
  * Only its owner can open it; anyone else gets "We couldn't find that idea."
+ * Chunk 10i: a ⋯ beside Details offers "Delete note" when ally-be says it can go (never an
+ * Opportunity or an old Roadmap import); it asks first, then goes back to Hub Home.
  */
 export const IdeaPage: React.FC = () => {
   const { id = "" } = useParams();
@@ -31,11 +40,19 @@ export const IdeaPage: React.FC = () => {
   const mine = new Set((useGetHubIdeasQuery(null).data ?? []).map(i => i.id));
   const interview = useInterview(id, !id || !data);
   const [details, setDetails] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleteIdea, { isLoading: deleting }] = useDeleteHubIdeaMutation();
+  const navigate = useNavigate();
 
   // Only the page scrolls; the composer, when there is one, stays at the bottom (chunk 10f).
   const frame = (children: React.ReactNode, composer?: React.ReactNode) => (
     <main data-testid="product-hub-idea" className="flex h-full min-h-0 w-full flex-col">
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">{children}</div>
+      <div
+        data-testid="idea-scroll"
+        className="relative flex min-h-0 flex-1 flex-col overflow-y-auto"
+      >
+        {children}
+      </div>
       {composer && (
         <div
           data-testid="idea-composer"
@@ -72,6 +89,16 @@ export const IdeaPage: React.FC = () => {
   }
 
   const { idea, links, similar } = data;
+  const remove = async () => {
+    try {
+      await deleteIdea(idea.id).unwrap();
+      setConfirmDelete(false);
+      navigate(hubPath.home());
+      toast.success(c.remove.done);
+    } catch (e) {
+      toast.error(hubErrorMessage(e, c.remove.failed));
+    }
+  };
   const code = data.opportunity?.code ?? null;
   // "Note · Feature · roleplays": every chat is a note until it is an Opportunity (chunk 10f).
   const meta = [
@@ -136,7 +163,32 @@ export const IdeaPage: React.FC = () => {
             </>
           )}
         </button>
+        {data.canDelete && (
+          <div className="shrink-0" data-testid="idea-menu">
+            {/* The Opportunity page's ⋯ menu, reused: one item here. */}
+            <OpportunityMenu
+              items={[
+                { label: c.remove.menu, onSelect: () => setConfirmDelete(true), danger: true },
+              ]}
+            />
+          </div>
+        )}
       </section>
+      <Modal
+        open={confirmDelete}
+        modalHeading={c.remove.title}
+        primaryButtonText={c.remove.confirm}
+        secondaryButtonText={c.remove.cancel}
+        primaryButtonDisabled={deleting}
+        danger
+        onRequestSubmit={() => void remove()}
+        onRequestClose={() => setConfirmDelete(false)}
+        size="sm"
+      >
+        <p className="m-0 text-[14px] text-typography-900" data-testid="idea-delete-dialog">
+          {c.remove.body}
+        </p>
+      </Modal>
 
       <div className="flex flex-col gap-4 px-4 pb-6 pt-4 md:px-6">
         {details && (

@@ -104,7 +104,7 @@ const FeatureCarousel: React.FC = () => {
  * Drawn on the Carbon tokens (`corner-drawer.css`): flat tiles, Plex Serif, no radii.
  */
 export const AboutPanel: React.FC = () => (
-  <div className="ally-v2 corner-about" data-testid="corner-menu-about">
+  <div className="ally-v2 ally-gb corner-about" data-testid="corner-menu-about">
     <section className="corner-about__hero">
       <p className="corner-about__eyebrow">{t.eyebrow}</p>
       <h3 className="corner-about__title">{t.title}</h3>

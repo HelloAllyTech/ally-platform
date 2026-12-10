@@ -25,6 +25,7 @@ import { Reflector } from '@nestjs/core';
 import { PermissionsService } from 'src/authorization/service/permissions.service';
 import { TenantScopeService } from 'src/authorization/service/tenant-scope.service';
 import { FeatureToggleService } from 'src/authorization/service/feature-toggle.service';
+import { AgentBuilderReviewService } from '../../service/agent-builder-review.service';
 import { TenantFeatureService } from 'src/authorization/service/tenant-feature.service';
 import { UserService } from 'src/user/service/user.service';
 import { AppConfigService } from 'src/config/config.service';
@@ -391,6 +392,10 @@ describe('LearnController', () => {
               termsAndAgreement: false,
             },
           },
+        },
+        {
+          provide: AgentBuilderReviewService,
+          useValue: { review: jest.fn() },
         },
         {
           provide: FeatureToggleService,

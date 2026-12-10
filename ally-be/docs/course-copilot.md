@@ -247,6 +247,18 @@ check and the roleplay and character interviews' stages are on unless set to `fa
   record: kind of character → identity → life → languages and voices → draft. Question limits
   2/3/3/3/1 (10 in all); save_character_draft opens only at the end, and the draft must carry
   every recorded language with its voice. Needs validated turns.
+- **Field check (Roleplay Pilot phase 1)** (`src/learn/util/agent-builder-field-check.util.ts`, always on). Every
+  Agent Builder field call (the roleplay wizard's and this chain's) is checked against its contract:
+  the form's length limit, a minimum size, a finished last sentence for the long text fields, and
+  item counts (3 opening lines, style samples and filler words; the asked number of knowledge
+  sources; 3 states; name, age, gender and profession on the persona). The writer is told its limit
+  up front; the role instruction's limit leaves room for the approved plan's moments and temptations
+  (`roleInstructionBodyBudget`), so its text is no longer cut to fit them. A failing answer gets one
+  repair call told what was wrong, the better answer is kept, and text still over its limit is
+  shortened at a sentence end. What is still wrong comes back as `check.problems` on the response;
+  the chain adds it to the result's `checks`, and the wizard shows it on the field's row and, after
+  the batch, lists everything missing or cut off across the form
+  (`ally-web/apps/ally-admin-dashboard/src/utils/roleplayCompleteness.ts`).
 - **Publish stage** (`src/course-copilot/util/course-pilot-publish.util.ts`). `publish_course` keeps
   its blocking readiness checks and adds what the build left unresolved (items not written or
   skipped, disputed answer keys, reviewer fixes, critic leftovers) to the publish card, as

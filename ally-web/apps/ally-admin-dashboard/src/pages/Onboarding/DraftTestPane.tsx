@@ -763,7 +763,7 @@ export const DraftTestPane: React.FC<{
       >
         <div className="ally-dt__scroll" ref={scroller}>
           {likelyRun > 0 && (
-            <div className="ally-v2 ally-dt__builder">
+            <div className="ally-v2 ally-gb ally-dt__builder">
               <LikelyQuestions
                 key={likelyRun}
                 draftId={draftId}
@@ -792,7 +792,7 @@ export const DraftTestPane: React.FC<{
             !suggestions.length && (
               // Nothing to show yet (a blank chatbot): say what this pane is for, not a blank box.
               <div
-                className="ally-v2 ally-dt__builder ally-dt__empty"
+                className="ally-v2 ally-gb ally-dt__builder ally-dt__empty"
                 data-testid="draft-test-empty"
               >
                 <ChatBot size={32} aria-hidden="true" className="ally-dt__empty-icon" />
@@ -917,7 +917,7 @@ export const DraftTestPane: React.FC<{
                         )}
                       </div>
                     )}
-                  <div className="ally-v2 ally-dt__builder">
+                  <div className="ally-v2 ally-gb ally-dt__builder">
                     {item.starter && (
                       <p className="ally-small" data-testid="draft-test-starter">
                         {BUILD_COPY.starter}
@@ -1043,7 +1043,7 @@ export const DraftTestPane: React.FC<{
             )}
           </ol>
           {failed && (
-            <div className="ally-v2 ally-dt__builder ally-dt__failed" role="alert">
+            <div className="ally-v2 ally-gb ally-dt__builder ally-dt__failed" role="alert">
               <p>{T.failed}</p>
               <Button variant="secondary" onClick={() => void send(failed, "retry")}>
                 {T.tryAgain}
@@ -1053,7 +1053,7 @@ export const DraftTestPane: React.FC<{
           {finished && <p className="ally-small">{T.finished}</p>}
         </div>
         {!finished && (
-          <div className="ally-v2 ally-dt__builder">
+          <div className="ally-v2 ally-gb ally-dt__builder">
             <CrawlProgress view={view} />
           </div>
         )}

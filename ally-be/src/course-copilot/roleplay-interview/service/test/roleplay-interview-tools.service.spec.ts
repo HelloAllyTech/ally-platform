@@ -220,6 +220,72 @@ describe('RoleplayInterviewToolsService', () => {
       expect(ctx.changes.planVersion).toBe(3);
     });
 
+    describe('the plan critic (Roleplay Pilot phase 3)', () => {
+      const withCritic = (critique: jest.Mock) =>
+        new RoleplayInterviewToolsService(
+          { update } as any,
+          library as any,
+          { get: () => null, list: () => [], match: () => [] } as any,
+          fitCheck as any,
+          undefined,
+          { critique } as any,
+        );
+
+      it('sends a plan with blocking findings back to the agent, unseen by the trainer', async () => {
+        const critique = jest.fn().mockResolvedValue([
+          {
+            severity: 'blocking',
+            problem: 'No moment calls for asking about suicide',
+            fix: 'Add a moment where he hints at it',
+          },
+          { severity: 'advisory', problem: 'Title is long', fix: '' },
+        ]);
+        const critiqued = withCritic(critique);
+        const ctx = context({ brief: COMPLETE_BRIEF });
+
+        const first = await critiqued.execute('propose_plan', PLAN_INPUT, ctx);
+        expect(first.modelResult).toEqual(
+          expect.objectContaining({ ok: false, error: 'plan_critique' }),
+        );
+        expect(first.modelResult.findings).toEqual([
+          {
+            problem: 'No moment calls for asking about suicide',
+            fix: 'Add a moment where he hints at it',
+          },
+        ]);
+        expect(first.events).toBeUndefined();
+        expect(update).not.toHaveBeenCalled();
+
+        // The revision in the same turn goes to the trainer without a second critique.
+        const second = await critiqued.execute('propose_plan', PLAN_INPUT, ctx);
+        expect(second.modelResult).toEqual(
+          expect.objectContaining({ ok: true }),
+        );
+        expect(critique).toHaveBeenCalledTimes(1);
+      });
+
+      it('keeps the plan when the critic finds nothing blocking or fails', async () => {
+        for (const critique of [
+          jest
+            .fn()
+            .mockResolvedValue([
+              { severity: 'advisory', problem: 'Minor', fix: '' },
+            ]),
+          jest.fn().mockRejectedValue(new Error('model down')),
+        ]) {
+          const ctx = context({ brief: COMPLETE_BRIEF });
+          const out = await withCritic(critique).execute(
+            'propose_plan',
+            PLAN_INPUT,
+            ctx,
+          );
+          expect(out.modelResult).toEqual(
+            expect.objectContaining({ ok: true }),
+          );
+        }
+      });
+    });
+
     it('lists what is wrong with an invalid plan', async () => {
       const ctx = context({ brief: COMPLETE_BRIEF });
       const out = await service.execute('propose_plan', { title: 'x' }, ctx);
