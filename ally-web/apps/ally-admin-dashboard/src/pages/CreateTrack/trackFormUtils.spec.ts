@@ -835,4 +835,54 @@ describe("cloneSectionWithNewIds", () => {
     expect(copy.items[0].title).toBe("A");
     expect(section.items[0].localId).toBe("i1");
   });
+
+  it("drops serverIds so a duplicate never re-sends the original's ids", () => {
+    const section = {
+      localId: "s1",
+      serverId: "srv-s1",
+      title: "Intro",
+      description: "",
+      items: [{ localId: "i1", serverId: "srv-i1", type: "ARTICLE", title: "A" }],
+    } as any;
+    const copy = cloneSectionWithNewIds(section);
+    expect(copy.serverId).toBeUndefined();
+    expect(copy.items[0].serverId).toBeUndefined();
+    expect(section.items[0].serverId).toBe("srv-i1");
+  });
+
+  it("saves a duplicated component and section with no repeated ids", () => {
+    const form = buildValidForm();
+    const section = {
+      ...form.sections[0],
+      serverId: "srv-s1",
+      items: form.sections[0].items.map((item, i) => ({ ...item, serverId: `srv-i${i}` })),
+    };
+    // Same steps as handleDuplicateItem / handleDuplicateSection in CreateTrack.tsx.
+    const itemCopy = cloneSectionWithNewIds({ ...section, items: [section.items[0]] }).items[0];
+    const items = [section.items[0], itemCopy, section.items[1]];
+    const sectionCopy = cloneSectionWithNewIds(section);
+    const payload = serializeTrackForm({
+      ...form,
+      sections: [{ ...section, items }, sectionCopy],
+    });
+
+    const itemIds = payload.sections.flatMap(s => s.items.map(i => i.id)).filter(Boolean);
+    const sectionIds = payload.sections.map(s => s.id).filter(Boolean);
+    expect(new Set(itemIds).size).toBe(itemIds.length);
+    expect(new Set(sectionIds).size).toBe(sectionIds.length);
+    expect(itemIds).toEqual(["srv-i0", "srv-i1"]);
+  });
+
+  it("keeps serverIds when asked, for restoring a deleted section", () => {
+    const section = {
+      localId: "s1",
+      serverId: "srv-s1",
+      title: "Intro",
+      description: "",
+      items: [{ localId: "i1", serverId: "srv-i1", type: "ARTICLE", title: "A" }],
+    } as any;
+    const copy = cloneSectionWithNewIds(section, { keepServerIds: true });
+    expect(copy.serverId).toBe("srv-s1");
+    expect(copy.items[0].serverId).toBe("srv-i1");
+  });
 });

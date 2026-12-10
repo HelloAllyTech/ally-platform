@@ -766,7 +766,7 @@ describe("Login", () => {
         renderAt(path);
         expect(screen.getByTestId("assistants-login")).toBeInTheDocument();
         expect(
-          screen.getByRole("heading", { level: 1, name: /A good bot on WhatsApp/ }),
+          screen.getByRole("heading", { level: 1, name: /Build a good bot that/ }),
         ).toBeInTheDocument();
         expect(screen.queryByText("Hey,")).toBeNull();
         // Same sign-in form underneath.
@@ -940,16 +940,18 @@ describe("Login", () => {
         expect(screen.getByTestId("flow-search")).toBeInTheDocument();
         expect(screen.getByTestId("flow-scratch")).toBeInTheDocument();
         expect(screen.getByTestId("flow-template-helpline")).toBeInTheDocument();
-        expect(screen.queryByTestId("flow-template-clinic")).toBeNull();
-        expect(screen.getByTestId("flow-more")).toBeInTheDocument();
+        // Up to fifty show at first, so every template is here and there is nothing more to load.
+        expect(screen.getByTestId("flow-template-updates")).toBeInTheDocument();
+        expect(screen.queryByTestId("flow-more")).toBeNull();
         expect(screen.queryByTestId("signin-dialog")).toBeNull();
       });
 
-      it("search finds a template that is past the first page", () => {
+      it("search narrows the templates to the match", () => {
         renderAt("/assistants", false);
-        expect(screen.queryByTestId("flow-template-partners")).toBeNull();
+        expect(screen.getByTestId("flow-template-helpline")).toBeInTheDocument();
         fireEvent.change(screen.getByTestId("flow-search"), { target: { value: "funders" } });
         expect(screen.getByTestId("flow-template-partners")).toBeInTheDocument();
+        expect(screen.queryByTestId("flow-template-helpline")).toBeNull();
       });
 
       it("a card opens sign-in and remembers the pick", () => {

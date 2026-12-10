@@ -115,6 +115,8 @@ const PRESET_BY_TEMPLATE: Record<string, PagePreset> = {
   'lib-helpline-front-door': 'calm',
   'lib-wellbeing-pulse': 'calm',
   'lib-community-information': 'warm',
+  // Retired with the business templates (Dec 2026); kept so a bot set up from it still starts
+  // its page in the Clinic look.
   'lib-clinic-front-desk': 'clinic',
 };
 const BOLD_TEMPLATE = /(cowork|coach|event)/i;

@@ -259,6 +259,10 @@ export class RoleplayInterviewOrchestratorService {
       ...(this.configService.courseCopilot?.roleplayStages
         ? { pilot: { asked: countStageQuestions(history) } }
         : {}),
+      // Switched off: the critic counts as having run, so the first plan goes to the trainer.
+      ...(this.configService.courseCopilot?.roleplayCritic === false
+        ? { critiqued: true }
+        : {}),
     };
     // A pick on a question that fills a brief field is recorded here, by the server, before the
     // model reads it: left to the model, an answer was sometimes never recorded and the trainer

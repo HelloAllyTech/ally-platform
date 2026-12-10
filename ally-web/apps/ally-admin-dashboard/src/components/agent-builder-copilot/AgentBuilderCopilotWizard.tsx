@@ -6,6 +6,7 @@ import { toast } from "sonner";
 
 import { AutoExpandableTextarea } from "@ally-ui-mono/ui-shared";
 import {
+  AgentBuilderAssessment,
   AgentBuilderCharacterSuggestions,
   ROLEPLAY_MODES,
   RoleplayDesign,
@@ -21,6 +22,8 @@ import {
 } from "@api";
 import { en, FORM_FIELD_IDS, NEW_SIMULATION_MAIN_AGENT_PROMPT_CODE } from "@constants";
 import { RoleplayInterviewGeneration } from "@types";
+import { timerForDuration } from "@utils/agentBuilderAssessment";
+import { blockingProblems, reviewProblemLine } from "@utils/agentBuilderReview";
 import {
   ModeRecommendation,
   recommendMode,
@@ -113,6 +116,7 @@ const modeStrings = en.agentBuilderMode;
 const suggestionStrings = en.agentBuilderSuggestions;
 const restoredStrings = en.agentBuilderRestored;
 const characterStrings = en.agentBuilderCharacter;
+const reviewStrings = en.agentBuilderReview;
 const chatStrings = en.agentBuilderChatBox;
 const wizardStrings = en.agentBuilderWizard;
 const interviewStrings = en.roleplayInterview;
@@ -185,6 +189,22 @@ interface AgentBuilderCopilotWizardProps {
   onShowForm?: () => void;
   /** Called as generation starts, so the page can bring the form in to fill live. */
   onGenerationStart?: () => void;
+  /**
+   * The library events the build's Assessment Designer picked for an approved plan. Events are
+   * not form fields (the editor keeps them on the event map), so the editor puts them there.
+   */
+  onAssessmentEvents?: (events: AgentBuilderAssessment["events"]) => void;
+  /**
+   * The Safety reviewer's blocking problems left after the build's repair (Roleplay Pilot
+   * phase 3), one line each; empty once fixed and checked again. The editor disables Publish
+   * while there are any.
+   */
+  onSafetyBlocking?: (problems: string[]) => void;
+  /**
+   * The blocking problems the editor holds (they outlive this tab: the wizard unmounts on a tab
+   * switch). Shown with Check again until a review here replaces them.
+   */
+  safetyBlocking?: string[];
   /** The roleplay being edited, once saved: the interview is kept with it. */
   scenarioId?: number | null;
   /** Where the tab starts: the interview (default) or the six quick steps. */
@@ -298,6 +318,7 @@ const TaskStatusIcon = ({ status }: { status: GenerationTaskStatus }) => {
 
 const taskNote = (task: GenerationTask): string | null => {
   if (task.status === "error") return task.error || "generation failed";
+  if (task.problems?.length) return `needs a look: ${task.problems.join("; ")}`;
   if (task.status === "empty") return "no content generated";
   if (task.status === "aborted") return "cancelled";
   if (task.status === "waiting") return "waits for description and persona";
@@ -309,6 +330,9 @@ export const AgentBuilderCopilotWizard: React.FC<AgentBuilderCopilotWizardProps>
   layout = "split",
   onShowForm,
   onGenerationStart,
+  onAssessmentEvents,
+  onSafetyBlocking,
+  safetyBlocking = [],
   scenarioId,
   defaultFlow = "interview",
 }) => {
@@ -345,7 +369,7 @@ export const AgentBuilderCopilotWizard: React.FC<AgentBuilderCopilotWizardProps>
   const [notes, setNotes] = useState<string[]>([]);
   const [noteDraft, setNoteDraft] = useState("");
   const [goalTitlesUsed, setGoalTitlesUsed] = useState<string[]>([]);
-  const [notesSinceGeneration, setNotesSinceGeneration] = useState(false);
+  const [, setNotesSinceGeneration] = useState(false);
   // Languages and voices: decided from the description, or chosen here (language → voice id,
   // "" = the agent picks one to match the client).
   const [chooseLanguages, setChooseLanguages] = useState(false);
@@ -381,8 +405,27 @@ export const AgentBuilderCopilotWizard: React.FC<AgentBuilderCopilotWizardProps>
   // this account, or none exist yet) the wizard goes on without them rather than stopping here.
   const canSkipGoals = !isLoadingGoals && (goalsFailed || goalOptions.length === 0);
 
-  const { phase, tasks, start, abort, reset, doneCount, appliedCount, checks } =
-    useAgentBuilderGeneration(formMethods);
+  const {
+    phase,
+    tasks,
+    start,
+    abort,
+    reset,
+    doneCount,
+    appliedCount,
+    checks,
+    missing = [],
+    review,
+    blocking = [],
+    reviewing = false,
+    recheck,
+  } = useAgentBuilderGeneration(formMethods);
+  // A review here wins; before one (a fresh mount), the editor's held problems show.
+  const blockingLines = review ? blocking.map(reviewProblemLine) : safetyBlocking;
+  // The editor gates Publish on these: report what each review leaves (none = released).
+  useEffect(() => {
+    if (review) onSafetyBlocking?.(blockingProblems(review).map(reviewProblemLine));
+  }, [review, onSafetyBlocking]);
   const {
     revisions,
     revise,
@@ -801,6 +844,19 @@ export const AgentBuilderCopilotWizard: React.FC<AgentBuilderCopilotWizardProps>
         /* a new character is written from the description instead */
       }
     }
+    // The plan's length sets the timer, a little over it so the last exchange is not cut off;
+    // the voice agent ends the session when it runs out.
+    const timer = timerForDuration(generation.lengthMinutes);
+    if (timer) {
+      formMethods.setValue(FORM_FIELD_IDS.TIMER_MODE, true, {
+        shouldDirty: true,
+        shouldValidate: false,
+      });
+      formMethods.setValue(FORM_FIELD_IDS.MAX_TIME_VALUE, timer, {
+        shouldDirty: true,
+        shouldValidate: false,
+      });
+    }
     const states =
       picked?.states === false ? [] : layOutPlanStates(generation.states, generation.mode);
     if (states.length) {
@@ -849,7 +905,31 @@ export const AgentBuilderCopilotWizard: React.FC<AgentBuilderCopilotWizardProps>
         ...(generation.persona && !libraryCharacter ? { persona: generation.persona } : {}),
         ...(generation.moments?.length ? { moments: generation.moments } : {}),
         ...(generation.temptations?.length ? { temptations: generation.temptations } : {}),
+        ...(generation.passCriteria ? { passCriteria: generation.passCriteria } : {}),
+        ...(generation.learningMoments?.length
+          ? { learningMoments: generation.learningMoments }
+          : {}),
       },
+      ...(generation.competencyId ? { competencyId: generation.competencyId } : {}),
+      ...(onAssessmentEvents ? { onAssessmentEvents } : {}),
+      // What the Consistency reviewer reads the build against: the approved plan's parts.
+      reviewPlan: {
+        title: generation.title,
+        characterSheet: {
+          name: libraryCharacter?.name ?? generation.persona?.name,
+          ...(generation.persona && !libraryCharacter ? generation.persona : {}),
+        },
+        brief: generation.actorDescription,
+        mode: generation.mode,
+        difficulty: generation.difficulty,
+        lengthMinutes: generation.lengthMinutes,
+        learningMoments: generation.learningMoments ?? generation.moments,
+        temptations: generation.temptations,
+        states: generation.states,
+        passCriteria: generation.passCriteria,
+        openingLine: generation.openingLine,
+      },
+      ...(timer ? { timerFromPlan: true } : {}),
     });
   };
 
@@ -1041,11 +1121,13 @@ export const AgentBuilderCopilotWizard: React.FC<AgentBuilderCopilotWizardProps>
                         className={
                           task.status === "error"
                             ? "text-[#FE6F64]"
-                            : task.status === "empty" ||
-                                task.status === "aborted" ||
-                                task.status === "waiting"
-                              ? "text-typography-500"
-                              : "text-typography-800"
+                            : task.problems?.length
+                              ? "text-amber-700"
+                              : task.status === "empty" ||
+                                  task.status === "aborted" ||
+                                  task.status === "waiting"
+                                ? "text-typography-500"
+                                : "text-typography-800"
                         }
                       >
                         {task.label}
@@ -1058,10 +1140,54 @@ export const AgentBuilderCopilotWizard: React.FC<AgentBuilderCopilotWizardProps>
             </div>
 
             {/* Terminal banner. */}
-            {phase === "done" && (
+            {blockingLines.length > 0 && (
+              <div
+                className="rounded-md border border-error-200 bg-error-50 p-3 text-sm text-typography-900"
+                data-testid="safety-blocking"
+              >
+                <p className="font-medium">{reviewStrings.blockingTitle}</p>
+                <ul className="mt-1 list-disc pl-5 text-typography-800">
+                  {blockingLines.map(line => (
+                    <li key={line}>{line}</li>
+                  ))}
+                </ul>
+                <p className="mt-1 text-typography-700">{reviewStrings.blockingHelp}</p>
+                <div className="mt-2">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => {
+                      void recheck?.().catch(() => toast.error(reviewStrings.recheckFailed));
+                    }}
+                    disabled={reviewing}
+                  >
+                    {reviewing ? reviewStrings.checking : reviewStrings.checkAgain}
+                  </Button>
+                </div>
+              </div>
+            )}
+            {phase === "done" && missing.length === 0 && (
               <div className="rounded-md border border-success-200 bg-success-50 p-3 text-sm text-typography-900">
-                Filled {appliedCount} of {tasks.length} fields — review them in Basic Settings on
-                the left, then Save or Publish.
+                Filled {appliedCount} of {tasks.length} fields, and every field the agent writes is
+                complete — review them in Basic Settings on the left, then Save or Publish.
+              </div>
+            )}
+            {phase === "done" && missing.length > 0 && (
+              <div
+                className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-typography-900"
+                data-testid="completeness-check"
+              >
+                <p className="font-medium">
+                  Filled {appliedCount} of {tasks.length} fields. Still missing or incomplete:
+                </p>
+                <ul className="mt-1 list-disc pl-5 text-typography-800">
+                  {missing.map(line => (
+                    <li key={line}>{line}</li>
+                  ))}
+                </ul>
+                <p className="mt-1 text-typography-700">
+                  Fill these in Basic Settings on the left, or ask me to fix them below.
+                </p>
               </div>
             )}
             {phase === "done" && design && (!design.states || checks.length > 0) && (

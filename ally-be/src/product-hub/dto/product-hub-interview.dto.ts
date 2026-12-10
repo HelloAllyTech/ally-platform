@@ -17,3 +17,11 @@ export class ProductHubNotSureDto {
   @MaxLength(INTERVIEW_LIMITS.ANSWER_MAX)
   note?: string;
 }
+
+/** Chunk 10m, "Answer it myself": which check of the card to take back. */
+export class ProductHubTakeBackDto {
+  @ApiProperty({ description: 'The check (criterion key) to take back' })
+  @IsString()
+  @MaxLength(120)
+  criterionKey!: string;
+}

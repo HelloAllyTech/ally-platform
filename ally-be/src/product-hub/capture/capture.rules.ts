@@ -144,3 +144,26 @@ export function rankSimilar(
     .sort((a, b) => b.score - a.score)
     .slice(0, CAPTURE_LIMITS.SIMILAR_MAX);
 }
+
+/** Why an idea can't be deleted (chunk 10i), or null when its owner may delete it for good. */
+export type DeleteBlocker = 'not_owner' | 'opportunity' | 'imported';
+
+/**
+ * Chunk 10i: only the owner deletes, and only an idea that never became an Opportunity (no
+ * Opportunity row, no OPP code) and never came from the old Roadmap (no old code, no import row).
+ * Read twice: for the page's `canDelete`, and again inside the delete's transaction.
+ */
+export function deleteBlocker(
+  idea: {
+    ownerUserId: number;
+    state: string;
+    oldRoadmapCode?: string | null;
+  },
+  facts: { opportunity: boolean; imported: boolean },
+  userId: number,
+): DeleteBlocker | null {
+  if (idea.ownerUserId !== userId) return 'not_owner';
+  if (idea.state === 'opportunity' || facts.opportunity) return 'opportunity';
+  if (idea.oldRoadmapCode || facts.imported) return 'imported';
+  return null;
+}
