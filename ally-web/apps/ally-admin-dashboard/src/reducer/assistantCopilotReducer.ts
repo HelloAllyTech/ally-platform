@@ -22,6 +22,8 @@ export interface AssistantCopilotThreadState {
   isStreaming: boolean;
   /** The id of the assistant bubble the current turn writes into. */
   currentId: string | null;
+  /** The tool the copilot called last in this turn: the status line says what it is doing. */
+  activity?: string | null;
 }
 
 export interface AssistantCopilotState {
@@ -129,6 +131,10 @@ const slice = createSlice({
       thread.messages.push({ id: assistantId, role: "assistant", content: "", isStreaming: true });
       thread.isStreaming = true;
       thread.currentId = assistantId;
+      thread.activity = null;
+    },
+    setActivity(state, action: PayloadAction<{ chatbotId: string; tool: string }>) {
+      threadOf(state, action.payload.chatbotId).activity = action.payload.tool;
     },
     appendText(state, action: PayloadAction<{ chatbotId: string; delta: string }>) {
       const row = current(threadOf(state, action.payload.chatbotId));
@@ -233,6 +239,7 @@ const slice = createSlice({
       }
       thread.isStreaming = false;
       thread.currentId = null;
+      thread.activity = null;
     },
     settleConfirmation(
       state,

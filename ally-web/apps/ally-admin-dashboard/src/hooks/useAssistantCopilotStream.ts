@@ -118,6 +118,11 @@ export const useAssistantCopilotStream = (chatbotId: string, onTurnDone?: () => 
         case "token":
           dispatch(actions.appendText({ chatbotId, delta: event.data.delta ?? "" }));
           return;
+        case "tool_call":
+          if (event.data?.name) {
+            dispatch(actions.setActivity({ chatbotId, tool: String(event.data.name) }));
+          }
+          return;
         case "tool_result":
           if (event.data.summary) {
             dispatch(actions.addToolNote({ chatbotId, note: String(event.data.summary) }));

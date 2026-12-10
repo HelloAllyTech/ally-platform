@@ -32,6 +32,7 @@ import { ChangeCentre } from "./ChangeCentre";
 import { WS } from "./copy";
 import { formGroups, groupInfoOf, toLeverGroup } from "./formGroups";
 import { Essential, WorkingIndicator } from "./FormStrip";
+import { ProgressStrip, STRIP_STEPS, type StripStepId } from "./ProgressStrip";
 import { RegistryForm } from "./RegistryForm";
 import { SECTION_SCREENS, WORKSPACE_SECTIONS, screenIdOf, workspaceSection } from "./sections";
 import { SetupNavigator, firstNeedingYou, useWorkspaceLayout } from "./SetupNavigator";
@@ -350,6 +351,17 @@ export const AssistantWorkspace: React.FC<{
       setFocus({ field: target, n: Date.now() });
     }
   }, []);
+
+  /** A step on the progress strip: its section in the form, or the test pane. */
+  const jumpTo = (id: StripStepId) => {
+    const step = STRIP_STEPS[id];
+    if (step.section === "test") {
+      setPhoneTab("test");
+      document.querySelector(".ally-ws__testcol")?.scrollIntoView?.({ block: "nearest" });
+      return;
+    }
+    openSection(step.section, step.target ?? null);
+  };
 
   // The knowledge book's passage actions open the copilot with the passage attached (K4, P4 C2).
   // Gaps "Ask the copilot instead": a plain message; the copilot proposes, Approve applies.
@@ -672,6 +684,8 @@ export const AssistantWorkspace: React.FC<{
           </V2Button>
         </div>
       </header>
+
+      <ProgressStrip chatbotId={chatbotId} live={live} checklist={checklist.data} onJump={jumpTo} />
 
       {interview?.emergency && (
         <p className="ally-ws__banner" role="status" data-testid="interview-emergency">
