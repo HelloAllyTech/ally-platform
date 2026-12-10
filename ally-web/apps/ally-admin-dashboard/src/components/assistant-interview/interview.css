@@ -169,7 +169,7 @@
 .ally-iv__dots span {
   width: 6px;
   height: 6px;
-  border-radius: 999px;
+  border-radius: var(--ally-radius-pill);
   background: var(--ally-ink-2);
   animation: ally-iv-dot 1.2s infinite ease-in-out;
 }

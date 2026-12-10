@@ -1,8 +1,10 @@
 import React, { useState } from "react";
 
-import { Button, Tag, TextArea } from "@ally-ui-mono/ui-shared";
+import { Button, StatusPill, Textarea } from "@components/v2";
 import { en } from "@constants";
 import { AssistantCopilotHeadsUp } from "@types";
+
+import "./copilot.css";
 
 const S = en.assistantCopilot.headsUp;
 
@@ -58,76 +60,74 @@ export const AssistantCopilotHeadsUpCard: React.FC<AssistantCopilotHeadsUpCardPr
 
   return (
     <section
-      className="rounded border border-warning-300 bg-warning-50 p-3 text-sm"
+      className="ally-copilot__card ally-copilot__card--heads-up"
       aria-label={`${S.label}: ${headsUp.what}`}
       data-testid="copilot-heads-up"
     >
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="font-semibold">{S.label}</span>
-        {headsUp.blocking && (
-          <Tag type="red" size="sm">
-            {S.blocks}
-          </Tag>
-        )}
+      <div className="ally-copilot__pills">
+        <span className="ally-copilot__strong">{S.label}</span>
+        {headsUp.blocking && <StatusPill tone="stopped" label={S.blocks} />}
       </div>
-      <p className="mt-1 font-medium">{headsUp.what}</p>
-      {headsUp.detail && <p className="mt-1">{headsUp.detail}</p>}
-      <p className="mt-1 text-typography-600">{headsUp.why}</p>
-      <p className="mt-2">
-        <span className="font-medium">{S.recommended}:</span> {headsUp.fix}
+      <p className="ally-copilot__strong">{headsUp.what}</p>
+      {headsUp.detail && <p>{headsUp.detail}</p>}
+      <p className="ally-copilot__muted">{headsUp.why}</p>
+      <p>
+        <span className="ally-copilot__strong">{S.recommended}:</span> {headsUp.fix}
       </p>
       {why}
 
       {headsUp.left ? (
-        <p className="mt-2 text-typography-600" data-testid="copilot-heads-up-left">
+        <p className="ally-copilot__muted" data-testid="copilot-heads-up-left">
           {S.left(headsUp.left.reason)}
         </p>
       ) : leaving ? (
-        <div className="mt-2 flex flex-col gap-2">
-          <TextArea
-            id={reasonId}
-            labelText={S.reasonLabel}
-            helperText={S.reasonHelper}
-            placeholder={S.reasonPlaceholder}
-            value={reason}
-            maxCount={REASON_MAX}
-            enableCounter
-            rows={2}
-            onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setReason(e.target.value)}
-          />
+        <div className="ally-copilot__stack">
+          <div className="ally-field">
+            <label className="ally-field__label" htmlFor={reasonId}>
+              {S.reasonLabel}
+            </label>
+            <Textarea
+              id={reasonId}
+              placeholder={S.reasonPlaceholder}
+              value={reason}
+              maxLength={REASON_MAX}
+              rows={2}
+              aria-describedby={`${reasonId}-help`}
+              onChange={e => setReason(e.target.value)}
+            />
+            <p id={`${reasonId}-help`} className="ally-field__hint">
+              {S.reasonHelper}
+            </p>
+            <p className="ally-field__hint ally-copilot__counter" aria-hidden="true">
+              {reason.length}/{REASON_MAX}
+            </p>
+          </div>
           {error && (
-            <p role="alert" className="text-error-600">
+            <p role="alert" className="ally-copilot__error">
               {error}
             </p>
           )}
-          <div className="flex gap-2">
+          <div className="ally-copilot__actions">
             <Button
-              kind="secondary"
-              size="sm"
+              variant="secondary"
               disabled={!reason.trim() || saving}
               onClick={() => void leave()}
             >
               {S.confirmLeave}
             </Button>
-            <Button kind="ghost" size="sm" onClick={() => setLeaving(false)}>
+            <Button variant="ghost" onClick={() => setLeaving(false)}>
               {S.cancel}
             </Button>
           </div>
         </div>
       ) : (
-        <div className="mt-2 flex gap-2">
-          <Button
-            kind="primary"
-            size="sm"
-            disabled={!onFix || readOnly}
-            onClick={() => onFix?.(headsUp)}
-          >
+        <div className="ally-copilot__actions">
+          <Button variant="primary" disabled={!onFix || readOnly} onClick={() => onFix?.(headsUp)}>
             {S.fix}
           </Button>
           {canLeave && (
             <Button
-              kind="ghost"
-              size="sm"
+              variant="ghost"
               disabled={!onLeave || readOnly}
               onClick={() => setLeaving(true)}
             >

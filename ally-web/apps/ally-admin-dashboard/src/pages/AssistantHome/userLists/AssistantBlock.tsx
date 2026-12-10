@@ -1,9 +1,7 @@
 import React, { useId, useRef, useState } from "react";
 
 import { useSetListAbilitiesMutation } from "@api";
-import { Button } from "@components/button";
-import { ButtonVariant } from "@components/types";
-import { Segmented } from "@components/v2";
+import { Button, Segmented, Textarea } from "@components/v2";
 import type { ListAbility, UserList } from "@types";
 
 import { HOME, fill } from "../copy";
@@ -179,9 +177,8 @@ export const AssistantBlock: React.FC<{
             {a.instructionLabel}
           </label>
           <p className="ally-field__hint">{a.instructionHint}</p>
-          <textarea
+          <Textarea
             id={instructionId}
-            className="ally-input"
             rows={2}
             value={instruction}
             aria-describedby={`${instructionId}-count`}
@@ -199,7 +196,7 @@ export const AssistantBlock: React.FC<{
               : a.instructionCount(instruction.trim().length)}
           </p>
           <Button
-            variant={ButtonVariant.TERTIARY}
+            variant="secondary"
             type="submit"
             disabled={
               isLoading || instruction.trim() === savedLine || instruction.trim().length > 300
@@ -223,7 +220,7 @@ export const AssistantBlock: React.FC<{
       {note && (
         <div className="ally-lists__notice ally-abilities__note" role="status">
           <p>{a.firstNote}</p>
-          <Button variant={ButtonVariant.TERTIARY} type="button" onClick={() => setNote(false)}>
+          <Button variant="secondary" type="button" onClick={() => setNote(false)}>
             {a.gotIt}
           </Button>
         </div>

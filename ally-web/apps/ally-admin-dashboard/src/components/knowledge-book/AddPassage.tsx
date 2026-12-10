@@ -2,8 +2,7 @@ import React, { useId, useState } from "react";
 
 import { useAddBookChunkMutation } from "@api";
 import type { BookChapter } from "@api";
-import { Button } from "@components/button";
-import { ButtonVariant } from "@components/types";
+import { Button, Select, Textarea } from "@components/v2";
 
 import { PASSAGE_MAX } from "./bookState";
 import { BOOK } from "./copy";
@@ -27,7 +26,6 @@ export const AddPassage: React.FC<{
   const [error, setError] = useState<string | null>(null);
   const [add, state] = useAddBookChunkMutation();
   const textId = useId();
-  const chapterField = useId();
   const trimmed = text.trim();
   const invalid = !trimmed || text.length > PASSAGE_MAX;
 
@@ -53,8 +51,7 @@ export const AddPassage: React.FC<{
     <div className="ally-kb__add" data-testid="add-passage">
       {!open ? (
         <Button
-          variant={ButtonVariant.TERTIARY}
-          size="sm"
+          variant="secondary"
           type="button"
           onClick={() => {
             setNote(null);
@@ -72,9 +69,8 @@ export const AddPassage: React.FC<{
           }}
         >
           <label htmlFor={textId}>{BOOK.addPassage.label}</label>
-          <textarea
+          <Textarea
             id={textId}
-            className="ally-input"
             rows={5}
             value={text}
             autoFocus
@@ -91,31 +87,23 @@ export const AddPassage: React.FC<{
           </span>
           {chapters && chapters.length > 0 && (
             <>
-              <label htmlFor={chapterField}>{BOOK.addPassage.chapterLabel}</label>
-              <select
-                id={chapterField}
-                className="ally-input ally-input--compact"
+              <Select
+                label={BOOK.addPassage.chapterLabel}
+                compact
                 value={chosen}
-                onChange={event => setChosen(event.target.value)}
-              >
-                <option value="">{BOOK.addPassage.chapterAuto}</option>
-                {chapters.map(chapter => (
-                  <option key={chapter.id} value={chapter.id}>
-                    {chapter.title}
-                  </option>
-                ))}
-              </select>
+                options={[
+                  { value: "", label: BOOK.addPassage.chapterAuto },
+                  ...chapters.map(chapter => ({ value: chapter.id, label: chapter.title })),
+                ]}
+                onChange={setChosen}
+              />
             </>
           )}
           <div className="ally-btn-row">
-            <Button
-              variant={ButtonVariant.PRIMARY}
-              type="submit"
-              disabled={invalid || state.isLoading}
-            >
+            <Button variant="primary" type="submit" disabled={invalid || state.isLoading}>
               {state.isLoading ? BOOK.chunk.saving : BOOK.addPassage.submit}
             </Button>
-            <Button variant={ButtonVariant.TERTIARY} type="button" onClick={() => setOpen(false)}>
+            <Button variant="secondary" type="button" onClick={() => setOpen(false)}>
               {BOOK.chunk.cancel}
             </Button>
           </div>

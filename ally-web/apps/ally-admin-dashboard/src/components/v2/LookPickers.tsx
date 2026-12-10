@@ -1,6 +1,6 @@
 import "./pickers.css";
 
-import React from "react";
+import React, { useId } from "react";
 
 /**
  * CP1: the chat page Look tab's choosers, as design-system tiles (beside `ColourPicker` and
@@ -119,31 +119,48 @@ export interface ChoiceRow {
  */
 export const ChoiceRows: React.FC<{
   label: string;
+  /** Show the label above the rows (a question the rows answer); otherwise it is read, not seen. */
+  showLabel?: boolean;
   rows: ChoiceRow[];
   value?: string | null;
   radio?: boolean;
   disabled?: boolean;
   onChange: (id: string) => void;
-}> = ({ label, rows, value, radio = false, disabled, onChange }) => (
-  <div className="cp1-opts" role={radio ? "radiogroup" : "group"} aria-label={label}>
-    {rows.map(r => (
-      <button
-        key={r.id}
-        type="button"
-        role={radio ? "radio" : undefined}
-        aria-checked={radio ? r.id === value : undefined}
-        className="cp1-opt"
-        disabled={disabled}
-        onClick={() => onChange(r.id)}
+}> = ({ label, showLabel = false, rows, value, radio = false, disabled, onChange }) => {
+  const labelId = useId();
+  return (
+    <div className="ally-field">
+      {showLabel && (
+        <span id={labelId} className="ally-field__label">
+          {label}
+        </span>
+      )}
+      <div
+        className="cp1-opts"
+        role={radio ? "radiogroup" : "group"}
+        aria-label={showLabel ? undefined : label}
+        aria-labelledby={showLabel ? labelId : undefined}
       >
-        <span className="cp1-opt__name">{r.name}</span>
-        {r.sample && (
-          <span className="cp1-opt__sample" style={{ fontFamily: r.sampleFont }}>
-            {r.sample}
-          </span>
-        )}
-        {r.note && <span className="ally-small">{r.note}</span>}
-      </button>
-    ))}
-  </div>
-);
+        {rows.map(r => (
+          <button
+            key={r.id}
+            type="button"
+            role={radio ? "radio" : undefined}
+            aria-checked={radio ? r.id === value : undefined}
+            className="cp1-opt"
+            disabled={disabled}
+            onClick={() => onChange(r.id)}
+          >
+            <span className="cp1-opt__name">{r.name}</span>
+            {r.sample && (
+              <span className="cp1-opt__sample" style={{ fontFamily: r.sampleFont }}>
+                {r.sample}
+              </span>
+            )}
+            {r.note && <span className="ally-small">{r.note}</span>}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+};

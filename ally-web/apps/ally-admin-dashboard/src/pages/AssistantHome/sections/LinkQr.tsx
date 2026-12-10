@@ -1,7 +1,6 @@
 import React, { useRef } from "react";
 
-import { Button } from "@components/button";
-import { ButtonVariant } from "@components/types";
+import { Button } from "@components/v2";
 import type { BotPageView } from "@types";
 
 import { Qr } from "../../Onboarding/Screens";
@@ -54,7 +53,7 @@ export const LinkQr: React.FC<{
           </a>
           <div className="ally-btn-row">
             <Button
-              variant={ButtonVariant.TERTIARY}
+              variant="secondary"
               type="button"
               onClick={() => {
                 void copyToClipboard(page.link);
@@ -63,7 +62,7 @@ export const LinkQr: React.FC<{
             >
               {t.copy}
             </Button>
-            <Button variant={ButtonVariant.TERTIARY} type="button" onClick={downloadQr}>
+            <Button variant="secondary" type="button" onClick={downloadQr}>
               {t.qr}
             </Button>
           </div>

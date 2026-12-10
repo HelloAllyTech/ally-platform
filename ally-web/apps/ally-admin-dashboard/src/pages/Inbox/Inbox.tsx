@@ -9,9 +9,7 @@ import {
   type InboxChannelFilter,
   type InboxView,
 } from "@api";
-import { Button } from "@components/button";
-import { ButtonVariant } from "@components/types";
-import { Orb } from "@components/v2";
+import { Button, Orb, Select } from "@components/v2";
 import { useUser } from "@hooks";
 
 import { ChannelIcon } from "./ChannelIcon";
@@ -174,7 +172,7 @@ export const Inbox: React.FC<{ chatbotId?: string; onForbidden?: () => void }> =
               </button>
               {askNotify && (
                 <Button
-                  variant={ButtonVariant.TEXT}
+                  variant="ghost"
                   type="button"
                   onClick={() => void askForNotifications().then(() => setAskNotify(false))}
                 >
@@ -198,8 +196,7 @@ export const Inbox: React.FC<{ chatbotId?: string; onForbidden?: () => void }> =
               <Button
                 key={c ?? "all"}
                 type="button"
-                variant={ButtonVariant.TEXT}
-                size="sm"
+                variant="bare"
                 className="ally-inbox__tab ally-inbox__channel"
                 data-read-only-keep=""
                 aria-pressed={channel === c}
@@ -234,22 +231,16 @@ export const Inbox: React.FC<{ chatbotId?: string; onForbidden?: () => void }> =
           {!locked && (
             <div className="ally-inbox__selects">
               <>
-                <label className="sr-only" htmlFor="inbox-assistant">
-                  {INBOX.allAssistants}
-                </label>
-                <select
-                  id="inbox-assistant"
-                  className="ally-input"
+                <Select
+                  label={INBOX.allAssistants}
+                  showLabel={false}
                   value={chatbotId ?? ""}
-                  onChange={event => set("assistant", event.target.value || null)}
-                >
-                  <option value="">{INBOX.allAssistants}</option>
-                  {(bots?.chatbots ?? []).map(b => (
-                    <option key={b.id} value={b.id}>
-                      {b.name}
-                    </option>
-                  ))}
-                </select>
+                  options={[
+                    { value: "", label: INBOX.allAssistants },
+                    ...(bots?.chatbots ?? []).map(b => ({ value: b.id, label: b.name })),
+                  ]}
+                  onChange={value => set("assistant", value || null)}
+                />
               </>
             </div>
           )}
@@ -264,8 +255,7 @@ export const Inbox: React.FC<{ chatbotId?: string; onForbidden?: () => void }> =
                     {" · "}
                     <Button
                       type="button"
-                      variant={ButtonVariant.TEXT}
-                      size="sm"
+                      variant="bare"
                       className="ally-link ally-inbox__see-all"
                       onClick={() => set("view", "all")}
                     >

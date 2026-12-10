@@ -6,9 +6,7 @@ import {
   type MessageTemplate,
   type TemplateStatus,
 } from "@api";
-import { Button } from "@components/button";
-import { ButtonVariant } from "@components/types";
-import { StatusPill, type StatusTone } from "@components/v2";
+import { Button, StatusPill, type StatusTone } from "@components/v2";
 
 import { AutomaticMessages } from "./AutomaticMessages";
 import { refusalOf } from "./shared";
@@ -67,7 +65,7 @@ export const TemplatesPart: React.FC<{
         {canEdit && (
           <div className="ally-home__row">
             <Button
-              variant={ButtonVariant.TERTIARY}
+              variant="secondary"
               onClick={() => void runSync()}
               disabled={syncing.isLoading}
               data-testid="wa-sync"
@@ -75,7 +73,7 @@ export const TemplatesPart: React.FC<{
               {syncing.isLoading ? t.syncing : t.sync}
             </Button>
             <Button
-              variant={ButtonVariant.PRIMARY}
+              variant="primary"
               onClick={() => setEditing("new")}
               data-testid="wa-template-new"
             >
@@ -123,7 +121,7 @@ export const TemplatesPart: React.FC<{
                   </td>
                   {canEdit && (
                     <td>
-                      <Button variant={ButtonVariant.TEXT} onClick={() => setEditing(template)}>
+                      <Button variant="ghost" onClick={() => setEditing(template)}>
                         {t.edit}
                       </Button>
                     </td>

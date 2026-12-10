@@ -102,6 +102,22 @@ describe('WA-G2 "I already use Gupshup"', () => {
     expect(go).toHaveBeenCalledWith("gs-key");
   });
 
+  // The v2 DatePicker opens on today's month: page forward until the day shows, then click it.
+  const pickDate = (label: string, ymd: string) => {
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${label}`) }));
+    const [y, m, d] = ymd.split("-").map(Number);
+    const day = new Intl.DateTimeFormat("en-GB", {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    }).format(new Date(y, m - 1, d));
+    for (let i = 0; i < 60 && !screen.queryByRole("button", { name: day }); i++) {
+      fireEvent.click(screen.getByRole("button", { name: "Next month" }));
+    }
+    fireEvent.click(screen.getByRole("button", { name: day }));
+  };
+
   it("a Customer Secret needs its expiry date; checking sends it once and forgets it", async () => {
     check.mockReturnValueOnce(
       ok({
@@ -115,9 +131,7 @@ describe('WA-G2 "I already use Gupshup"', () => {
       target: { value: "fake-customer-secret-001" },
     });
     expect(button.disabled).toBe(true);
-    fireEvent.change(screen.getByLabelText(WA_G2.key.expiresLabel), {
-      target: { value: "2027-02-28" },
-    });
+    pickDate(WA_G2.key.expiresLabel, "2027-02-28");
     expect(button.disabled).toBe(false);
     fireEvent.click(button);
     await flush();

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { CrisisInfo } from "./Access";
+import { Textarea } from "../../components/v2/core/Input";
 import { LazyMediaView } from "../components/LazyMedia";
 import { LazyStartCards } from "../components/LazyStartCards";
 import {
@@ -445,7 +446,7 @@ export function Chat({
           <label htmlFor="bp-message" className="ally-sr-only">
             {copy.chat.inputLabel}
           </label>
-          <textarea
+          <Textarea
             id="bp-message"
             rows={1}
             value={draft}

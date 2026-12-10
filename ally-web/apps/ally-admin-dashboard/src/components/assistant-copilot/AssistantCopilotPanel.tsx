@@ -3,13 +3,6 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useDispatch } from "react-redux";
 
 import {
-  Button,
-  CarbonToggle,
-  InlineLoading,
-  InlineNotification,
-  SkeletonText,
-} from "@ally-ui-mono/ui-shared";
-import {
   useAnswerAssistantCopilotConfirmationMutation,
   useGetAssistantCopilotBeforeAfterQuery,
   useGetAssistantCopilotThreadQuery,
@@ -28,6 +21,7 @@ import {
   announcementFor,
 } from "@components/agent-chat";
 import { IV as INTERVIEW_COPY } from "@components/assistant-interview/copy";
+import { Button, HelpTip, Loading, Notice, Skeleton, Switch } from "@components/v2";
 import { en } from "@constants";
 import { useAssistantCopilotStream } from "@hooks/useAssistantCopilotStream";
 import { assistantCopilotActions as actions } from "@reducer/assistantCopilotReducer";
@@ -51,6 +45,8 @@ import { AssistantCopilotHeadsUpCard } from "./AssistantCopilotHeadsUpCard";
 import { firstLink, linkHost, useAddKnowledge } from "./useAddKnowledge";
 import { WhyLink } from "./WhyLink";
 import { KNOWLEDGE_FILE_ACCEPT } from "../knowledge-book/upload";
+
+import "./copilot.css";
 
 /** Good Bots phase 3: Learn mode is the builder's own choice, kept on this device. */
 const LEARN_MODE_KEY = "ally.goodBots.learnMode";
@@ -110,16 +106,16 @@ const show = (value: unknown): string => {
 
 /** Good Bots phase 2: a batch card's settings as a short list, each with what it becomes. */
 const BatchParts: React.FC<{ parts: AssistantCopilotBatchPart[] }> = ({ parts }) => (
-  <ul className="mt-1 flex flex-col gap-1" data-testid="copilot-batch-parts">
+  <ul className="ally-copilot__tight" data-testid="copilot-batch-parts">
     {parts.map(part => (
-      <li key={part.field} className="break-words whitespace-pre-line">
-        <span className="font-medium">{part.label}</span>
-        <span className="text-typography-600">
+      <li key={part.field} className="ally-copilot__text">
+        <span className="ally-copilot__strong">{part.label}</span>
+        <span className="ally-copilot__muted">
           {" "}
           · {S.change.from}: {show(part.before)}
         </span>
         <br />
-        <span className="text-typography-600">{S.change.to}: </span>
+        <span className="ally-copilot__muted">{S.change.to}: </span>
         {show(part.after)}
       </li>
     ))}
@@ -132,14 +128,14 @@ const ChangeCard: React.FC<{
   busy: boolean;
 }> = ({ change, onUndo, busy }) => (
   <div
-    className="rounded border border-border-subtle-01 p-3 text-sm"
+    className="ally-copilot__card"
     data-testid="copilot-change"
     role="group"
     aria-label={change.summary}
   >
-    <p className="font-medium">
+    <p className="ally-copilot__strong">
       {change.summary}{" "}
-      <span className="text-typography-600">
+      <span className="ally-copilot__muted">
         ·{" "}
         {change.undone
           ? S.change.undone
@@ -152,22 +148,21 @@ const ChangeCard: React.FC<{
     </p>
     {change.parts && <BatchParts parts={change.parts} />}
     {!change.parts && (change.before !== null || change.area !== "knowledge") && (
-      <p className="mt-1 break-words whitespace-pre-line">
-        <span className="text-typography-600">{S.change.from}: </span>
+      <p className="ally-copilot__text">
+        <span className="ally-copilot__muted">{S.change.from}: </span>
         {show(change.before)}
       </p>
     )}
     {!change.parts && (change.after !== null || change.area !== "knowledge") && (
-      <p className="break-words whitespace-pre-line">
-        <span className="text-typography-600">{S.change.to}: </span>
+      <p className="ally-copilot__text">
+        <span className="ally-copilot__muted">{S.change.to}: </span>
         {show(change.after)}
       </p>
     )}
-    {change.costNote && <p className="mt-1">{change.costNote}</p>}
+    {change.costNote && <p>{change.costNote}</p>}
     {!change.undone && change.undoable !== false && (
       <Button
-        kind="ghost"
-        size="sm"
+        variant="ghost"
         disabled={busy}
         onClick={() => onUndo(change)}
         aria-label={`${S.change.undo}: ${change.summary}`}
@@ -189,48 +184,42 @@ const verdictText = (row: AssistantCopilotBeforeAfter["rows"][number]): string |
 export const BeforeAfterView: React.FC<{ view: AssistantCopilotBeforeAfter }> = ({ view }) => {
   if (view.status === "failed") {
     return (
-      <p className="mt-2 text-typography-600" data-testid="copilot-before-after-failed">
+      <p className="ally-copilot__muted" data-testid="copilot-before-after-failed">
         {BA.failed}
       </p>
     );
   }
   if (view.status === "running") {
     return (
-      <p
-        className="mt-2 text-typography-600"
-        role="status"
-        data-testid="copilot-before-after-testing"
-      >
+      <p className="ally-copilot__muted" role="status" data-testid="copilot-before-after-testing">
         {BA.testing(view.rows.length)}
       </p>
     );
   }
   return (
-    <div className="mt-2" data-testid="copilot-before-after">
-      <p className="font-medium">
+    <div className="ally-copilot__before-after" data-testid="copilot-before-after">
+      <p className="ally-copilot__strong">
         {BA.heading}
-        {view.worse > 0 && (
-          <span className="ml-2 text-support-error">· {BA.worse(view.worse)}</span>
-        )}
+        {view.worse > 0 && <span className="ally-copilot__worse">· {BA.worse(view.worse)}</span>}
       </p>
-      <ul className="mt-1 flex flex-col gap-2">
+      <ul className="ally-copilot__roomy">
         {view.rows.map((row, i) => {
           const verdict = verdictText(row);
           return (
-            <li key={`${i}-${row.question}`} className="rounded bg-layer-01 p-2">
-              <p className="font-medium break-words">{row.question}</p>
-              {row.written && <p className="text-typography-600">{BA.written}</p>}
-              <p className="mt-1 break-words whitespace-pre-line">
-                <span className="text-typography-600">{BA.before}: </span>
+            <li key={`${i}-${row.question}`} className="ally-copilot__ba-row">
+              <p className="ally-copilot__strong ally-copilot__text">{row.question}</p>
+              {row.written && <p className="ally-copilot__muted">{BA.written}</p>}
+              <p className="ally-copilot__text">
+                <span className="ally-copilot__muted">{BA.before}: </span>
                 {row.before || BA.noAnswer}
               </p>
-              <p className="break-words whitespace-pre-line">
-                <span className="text-typography-600">{BA.after}: </span>
+              <p className="ally-copilot__text">
+                <span className="ally-copilot__muted">{BA.after}: </span>
                 {row.after ?? BA.noAnswer}
               </p>
               {verdict && (
                 <p
-                  className={`mt-1 font-medium ${row.verdict === "worse" ? "text-support-error" : ""}`}
+                  className={`ally-copilot__verdict${row.verdict === "worse" ? " ally-copilot__verdict--worse" : ""}`}
                   data-testid="copilot-before-after-verdict"
                 >
                   {verdict}
@@ -276,12 +265,12 @@ const ConfirmCard: React.FC<{
   const headingId = `copilot-confirm-${card.id}`;
   return (
     <div
-      className="rounded border border-border-strong-01 p-3 text-sm"
+      className="ally-copilot__card ally-copilot__card--confirm"
       role="group"
       aria-labelledby={headingId}
       data-testid="copilot-confirm"
     >
-      <p id={headingId} className="font-medium">
+      <p id={headingId} className="ally-copilot__strong">
         {card.parts
           ? S.confirm.batchHeading(card.label, card.parts.length)
           : card.field === "knowledge"
@@ -290,8 +279,8 @@ const ConfirmCard: React.FC<{
       </p>
       {card.parts && <BatchParts parts={card.parts} />}
       {!card.parts && (
-        <p className="mt-1 break-words whitespace-pre-line">
-          <span className="text-typography-600">
+        <p className="ally-copilot__text">
+          <span className="ally-copilot__muted">
             {card.field === "knowledge" && card.after === null ? S.change.removes : S.change.from}
             :{" "}
           </span>
@@ -299,18 +288,18 @@ const ConfirmCard: React.FC<{
         </p>
       )}
       {!card.parts && !(card.field === "knowledge" && card.after === null) && (
-        <p className="break-words whitespace-pre-line">
-          <span className="text-typography-600">{S.change.to}: </span>
+        <p className="ally-copilot__text">
+          <span className="ally-copilot__muted">{S.change.to}: </span>
           {show(card.after)}
         </p>
       )}
-      {card.reason && <p className="mt-1 text-typography-600">{card.reason}</p>}
+      {card.reason && <p className="ally-copilot__muted">{card.reason}</p>}
       {!card.parts && card.field !== "knowledge" && (
         <WhyLink chatbotId={chatbotId} field={card.field} />
       )}
       {card.answer ? (
         <>
-          <p className="mt-2 font-medium">
+          <p className="ally-copilot__strong">
             {card.answer === "confirmed" ? S.confirm.confirmed : S.confirm.declined}
           </p>
           {card.answer === "confirmed" && (messageId ?? card.messageId) && (
@@ -323,16 +312,11 @@ const ConfirmCard: React.FC<{
         </>
       ) : (
         !readOnly && (
-          <div className="mt-2 flex gap-2">
-            <Button kind="primary" size="sm" disabled={busy} onClick={() => onAnswer(card, true)}>
+          <div className="ally-copilot__actions">
+            <Button variant="primary" disabled={busy} onClick={() => onAnswer(card, true)}>
               {S.confirm.confirm}
             </Button>
-            <Button
-              kind="secondary"
-              size="sm"
-              disabled={busy}
-              onClick={() => onAnswer(card, false)}
-            >
+            <Button variant="secondary" disabled={busy} onClick={() => onAnswer(card, false)}>
               {S.confirm.decline}
             </Button>
           </div>
@@ -362,17 +346,15 @@ export const AssistantCopilotPanel: React.FC<AssistantCopilotPanelProps> = props
     return fallback ? (
       <>{fallback}</>
     ) : (
-      <div aria-busy="true" aria-label={S.loading}>
-        <SkeletonText paragraph lineCount={3} />
+      <div className="ally-copilot__busy" aria-busy="true" aria-label={S.loading}>
+        <Skeleton />
+        <Skeleton width="85%" />
+        <Skeleton width="60%" />
       </div>
     );
   }
   if (threadQuery.isError || !thread) {
-    return fallback ? (
-      <>{fallback}</>
-    ) : (
-      <InlineNotification kind="error" lowContrast hideCloseButton title={S.loadFailed} />
-    );
+    return fallback ? <>{fallback}</> : <Notice kind="error" title={S.loadFailed} />;
   }
   if (!thread.enabled) return <>{fallback ?? null}</>;
   return <AssistantCopilotThreadView {...props} thread={thread} refetch={threadQuery.refetch} />;
@@ -577,12 +559,11 @@ const AssistantCopilotThreadView: React.FC<
       : null;
 
   const renderExtras = (message: AssistantCopilotFeedItem) => (
-    <div className="flex flex-col gap-2">
+    <div className="ally-copilot__extras">
       {interviewTopic && message.id === openInterviewCard?.id && !readOnly && (
         <div>
           <Button
-            kind="ghost"
-            size="sm"
+            variant="ghost"
             disabled={busy}
             data-testid="copilot-interview-skip"
             onClick={() => {
@@ -623,17 +604,16 @@ const AssistantCopilotThreadView: React.FC<
         />
       ))}
       {(message.tryIts ?? []).map(tryIt => (
-        <div key={tryIt.id} className="text-sm" data-testid="copilot-try-it">
+        <div key={tryIt.id} data-testid="copilot-try-it">
           <Button
-            kind="tertiary"
-            size="sm"
+            variant="secondary"
             disabled={!onTryIt || readOnly}
             onClick={() => onTryIt?.(tryIt.question)}
             aria-describedby={`try-note-${tryIt.id}`}
           >
             {S.tryIt.button}: {tryIt.question}
           </Button>
-          <p id={`try-note-${tryIt.id}`} className="text-typography-600">
+          <p id={`try-note-${tryIt.id}`} className="ally-copilot__muted">
             {S.tryIt.note}
           </p>
         </div>
@@ -651,8 +631,7 @@ const AssistantCopilotThreadView: React.FC<
       {(message.openSteps ?? []).map((step: AssistantCopilotOpenStep) => (
         <Button
           key={step.item}
-          kind="ghost"
-          size="sm"
+          variant="ghost"
           disabled={!onOpenStep}
           onClick={() => onOpenStep?.(step.item)}
         >
@@ -666,32 +645,26 @@ const AssistantCopilotThreadView: React.FC<
   );
 
   return (
-    <section
-      className="flex h-full flex-col gap-3"
-      aria-label={S.title}
-      data-testid="assistant-copilot"
-    >
-      <div className="flex items-center justify-between">
-        <h2 className="text-base font-semibold">{S.title}</h2>
-        <CarbonToggle
-          id={`copilot-learn-${chatbotId}`}
-          size="sm"
-          labelText={S.learn.label}
-          hideLabel={false}
-          toggled={learn}
-          onToggle={(on: boolean) => {
-            setLearn(on);
-            try {
-              window.localStorage.setItem(LEARN_MODE_KEY, on ? "on" : "off");
-            } catch {
-              // Private mode: it stays on for this visit only.
-            }
-          }}
-          title={S.learn.help}
-        />
+    <section className="ally-copilot" aria-label={S.title} data-testid="assistant-copilot">
+      <div className="ally-copilot__head">
+        <h2 className="ally-copilot__title">{S.title}</h2>
+        <div className="ally-copilot__learn">
+          <Switch
+            label={S.learn.label}
+            checked={learn}
+            onChange={on => {
+              setLearn(on);
+              try {
+                window.localStorage.setItem(LEARN_MODE_KEY, on ? "on" : "off");
+              } catch {
+                // Private mode: it stays on for this visit only.
+              }
+            }}
+          />
+          <HelpTip label={S.learn.help} />
+        </div>
         <Button
-          kind="ghost"
-          size="sm"
+          variant="ghost"
           disabled={catchUpState.isFetching}
           onClick={() =>
             void loadCatchUp(chatbotId)
@@ -704,8 +677,7 @@ const AssistantCopilotThreadView: React.FC<
         </Button>
         {!readOnly && (
           <Button
-            kind="ghost"
-            size="sm"
+            variant="ghost"
             disabled={busy}
             data-testid="copilot-check"
             onClick={() => void stream.send(S.check.message, { context, learn, mode: "check" })}
@@ -723,13 +695,9 @@ const AssistantCopilotThreadView: React.FC<
       />
 
       {catchUp && (
-        <div
-          className="rounded border border-border-subtle-01 p-3 text-sm"
-          role="region"
-          aria-label={S.catchUp.heading}
-        >
-          <p className="font-medium">{S.catchUp.heading}</p>
-          <ul className="list-disc pl-4">
+        <div className="ally-copilot__card" role="region" aria-label={S.catchUp.heading}>
+          <p className="ally-copilot__strong">{S.catchUp.heading}</p>
+          <ul className="ally-copilot__bullets">
             {catchUp.lines.map((line, index) => (
               <li key={`${line.text}-${index}`}>{line.text}</li>
             ))}
@@ -737,31 +705,24 @@ const AssistantCopilotThreadView: React.FC<
         </div>
       )}
 
-      {notice && (
-        <InlineNotification
-          kind="warning"
-          lowContrast
-          title={notice}
-          onCloseButtonClick={() => setNotice(null)}
-        />
-      )}
+      {notice && <Notice kind="warning" title={notice} onClose={() => setNotice(null)} />}
 
       <div
-        className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto"
+        className="ally-copilot__log"
         role="log"
         aria-label={S.region}
         // The announcer below speaks each finished reply once; the log itself stays quiet, so a
         // streamed reply is never read token by token.
         aria-live="off"
       >
-        {messages.length === 0 && <p className="text-typography-600">{S.empty}</p>}
+        {messages.length === 0 && <p className="ally-copilot__muted">{S.empty}</p>}
         {messages.map((message, index) => (
-          <div key={message.id} className="flex flex-col gap-1">
+          <div key={message.id} className="ally-copilot__turn">
             {message.role === "user" && (
-              <p className="text-xs text-typography-600">{message.author ?? S.you}</p>
+              <p className="ally-copilot__who">{message.author ?? S.you}</p>
             )}
             {message.deleted ? (
-              <p className="text-sm italic text-typography-600">{S.deleted}</p>
+              <p className="ally-copilot__deleted">{S.deleted}</p>
             ) : (
               <ChatMessage
                 message={
@@ -787,21 +748,16 @@ const AssistantCopilotThreadView: React.FC<
       <AgentAnnouncer announcement={announcement} skipInitial={false} />
 
       {readOnly ? (
-        <p className="text-sm text-typography-600">{S.readOnly}</p>
+        <p className="ally-copilot__muted">{S.readOnly}</p>
       ) : (
         <>
           {isStreaming && (
-            <div className="px-1 text-sm text-typography-600" data-testid="copilot-status">
-              <InlineLoading description={activityLabel(stream.activity)} />
+            <div className="ally-copilot__status" data-testid="copilot-status">
+              <Loading label={activityLabel(stream.activity)} />
             </div>
           )}
           {knowledge.error && (
-            <InlineNotification
-              kind="error"
-              lowContrast
-              title={knowledge.error}
-              onCloseButtonClick={knowledge.clearError}
-            />
+            <Notice kind="error" title={knowledge.error} onClose={knowledge.clearError} />
           )}
           <ChatComposer
             onSend={send}

@@ -7,8 +7,7 @@ import {
   usePublishBotDraftMutation,
   useSetChatbotStatusMutation,
 } from "@api";
-import { Button } from "@components/button";
-import { ButtonVariant } from "@components/types";
+import { Button } from "@components/v2";
 import { ChatbotStatus } from "@types";
 
 import { codeOf, messageOf } from "../../Onboarding/create/logic";
@@ -86,7 +85,7 @@ export const TurnOnButton: React.FC<{ botId: string }> = ({ botId }) => {
         </span>
       )}
       <Button
-        variant={ButtonVariant.PRIMARY}
+        variant="primary"
         type="button"
         disabled={t.busy}
         onClick={() => void (t.ask ? (t.ask.belowGate ? t.go(true, true) : t.go(true)) : t.go())}
@@ -112,7 +111,7 @@ export const TurnOnNow: React.FC<{
     return (
       <div role="status" data-testid="turn-on-now">
         <p className="ally-turn-on__line">{T.on}</p>
-        <Button variant={ButtonVariant.PRIMARY} type="button" onClick={onAddPeople}>
+        <Button variant="primary" type="button" onClick={onAddPeople}>
           {T.addPeople}
         </Button>
       </div>
@@ -128,7 +127,7 @@ export const TurnOnNow: React.FC<{
               <li key={row.item}>{row.message}</li>
             ))}
           </ul>
-          <Button variant={ButtonVariant.PRIMARY} type="button" onClick={onFix}>
+          <Button variant="primary" type="button" onClick={onFix}>
             {T.fix}
           </Button>
         </>
@@ -136,7 +135,7 @@ export const TurnOnNow: React.FC<{
         <div role="alert">
           <p className="ally-turn-on__line">{t.ask.message}</p>
           <Button
-            variant={ButtonVariant.PRIMARY}
+            variant="primary"
             type="button"
             disabled={t.busy}
             onClick={() => void (t.ask?.belowGate ? t.go(true, true) : t.go(true))}
@@ -148,7 +147,7 @@ export const TurnOnNow: React.FC<{
         <>
           {t.ready && <p className="ally-turn-on__line">{T.ready}</p>}
           <Button
-            variant={ButtonVariant.PRIMARY}
+            variant="primary"
             type="button"
             disabled={t.busy || !t.ready}
             onClick={() => void t.go()}
@@ -193,12 +192,7 @@ export const ResumeNow: React.FC<{ botId: string; label: string }> = ({ botId, l
           {problem}
         </p>
       )}
-      <Button
-        variant={ButtonVariant.PRIMARY}
-        type="button"
-        disabled={isLoading}
-        onClick={() => void resume()}
-      >
+      <Button variant="primary" type="button" disabled={isLoading} onClick={() => void resume()}>
         {isLoading ? T.turning : label}
       </Button>
     </div>

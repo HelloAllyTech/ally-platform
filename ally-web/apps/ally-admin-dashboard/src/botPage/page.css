@@ -166,7 +166,7 @@ body {
 .bp-pill {
   min-height: 40px;
   padding: 0 16px;
-  border-radius: 999px;
+  border-radius: var(--ally-radius-pill);
   border: 1px solid var(--brand-line);
   background: var(--brand-surface);
   color: var(--brand-ink);
@@ -203,7 +203,7 @@ body {
 .bp-progress-row .ally-progress {
   flex: 1;
   height: 4px;
-  border-radius: 999px;
+  border-radius: var(--ally-radius-pill);
 }
 .bp-progress-row .ally-progress__bar {
   background: var(--brand-accent);
@@ -293,7 +293,7 @@ body {
   display: inline-block;
   width: 72px;
   height: 6px;
-  border-radius: 999px;
+  border-radius: var(--ally-radius-pill);
   background: var(--brand-line);
   overflow: hidden;
   flex-shrink: 0;
@@ -301,7 +301,7 @@ body {
 .bp-share__fill {
   display: block;
   height: 100%;
-  border-radius: 999px;
+  border-radius: var(--ally-radius-pill);
   background: var(--brand-accent);
 }
 /* Amber under 20% left, as decided (TEXTS-CR4). */
@@ -398,7 +398,7 @@ body {
 .bp-dots span {
   width: 7px;
   height: 7px;
-  border-radius: 999px;
+  border-radius: var(--ally-radius-pill);
   background: var(--brand-muted);
   animation: bp-dot 1.2s ease-in-out infinite;
 }
@@ -573,7 +573,7 @@ body {
   width: 44px;
   height: 44px;
   flex: none;
-  border-radius: 999px;
+  border-radius: var(--ally-radius-pill);
   border: 0;
   background: var(--brand-accent);
   color: var(--brand-on-accent);
@@ -645,7 +645,7 @@ body {
 .bp-feedback__thumb {
   min-width: 36px;
   min-height: 36px;
-  border-radius: 999px;
+  border-radius: var(--ally-radius-pill);
   border: 1px solid var(--brand-line);
   background: var(--brand-surface);
   cursor: pointer;
@@ -746,7 +746,7 @@ body {
   width: 40px;
   height: 40px;
   flex: none;
-  border-radius: 999px;
+  border-radius: var(--ally-radius-pill);
   border: 1px solid var(--brand-line);
   background: var(--brand-surface);
   color: var(--brand-ink);
@@ -777,7 +777,7 @@ body {
   flex: none;
   width: 12px;
   height: 12px;
-  border-radius: 999px;
+  border-radius: var(--ally-radius-pill);
   border: 2px solid var(--brand-line);
   border-top-color: var(--brand-accent);
   animation: bp-step-turn 0.9s linear infinite;
@@ -1138,7 +1138,7 @@ body {
   width: 44px;
   height: 44px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--ally-radius-pill);
   background: transparent;
   color: #fff;
   font:
@@ -1159,4 +1159,10 @@ body {
   .bp-lightbox {
     animation: none;
   }
+}
+
+/* The bot-check widget's slot: it reserves the widget's height so the page doesn't jump. */
+.bp-turnstile {
+  min-height: 65px;
+  margin-top: 24px;
 }

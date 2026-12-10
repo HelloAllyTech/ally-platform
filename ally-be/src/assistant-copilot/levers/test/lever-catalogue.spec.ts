@@ -430,15 +430,12 @@ describe('the lever catalogue', () => {
       // Good Bots phase 5 built it.
       expect(phaseOf('reply_style')).toBe('live');
       expect(phaseOf('run_mode')).toBe('live');
+      expect(phaseOf('risk_ladder')).toBe('live');
       expect(phaseOf('age_check')).toBe('live');
       expect(phaseOf('feedback_from_people')).toBe('live');
       expect(phaseOf('follow_ups')).toBe('live');
       expect(phaseOf('commands')).toBe(1);
-      for (const key of [
-        'session_library',
-        'practice_step',
-        'risk_ladder',
-      ] as const) {
+      for (const key of ['session_library', 'practice_step'] as const) {
         expect([key, phaseOf(key)]).toEqual([key, 5]);
       }
       expect(phaseOf('reminders')).toBe('later');

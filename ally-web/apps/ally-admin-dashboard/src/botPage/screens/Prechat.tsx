@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 // By path: the bot page imports only self-contained modules (see eslint.config.mjs).
+import { Input, Textarea } from "../../components/v2/core/Input";
 import { isTypingTarget, optionKey } from "../../components/v2/core/keys";
 import { AUTO_ADVANCE_MS } from "../../components/v2/core/Option";
 import {
@@ -154,7 +155,7 @@ export function Prechat({
             <div className="bp-stack" style={{ gap: 10 }}>
               {(field.options ?? []).map((option, i) => (
                 <label key={option} htmlFor={`${inputId}-${i}`} className="bp-choice ally-press">
-                  <input
+                  <Input
                     id={`${inputId}-${i}`}
                     aria-labelledby={`${inputId}-${i}-text`}
                     type="radio"
@@ -191,7 +192,7 @@ export function Prechat({
               </p>
             )}
             <label className="bp-check">
-              <input
+              <Input
                 type="checkbox"
                 checked={value === "true"}
                 onChange={e => set(e.target.checked ? "true" : "")}
@@ -203,7 +204,7 @@ export function Prechat({
           <>
             <ScreenHeading id={`${inputId}-label`}>{field.label}</ScreenHeading>
             {!field.required && <p className="bp-small">{copy.prechat.optional}</p>}
-            <input
+            <Input
               id={inputId}
               type={
                 field.type === "email"
@@ -225,7 +226,6 @@ export function Prechat({
               maxLength={500}
               aria-labelledby={`${inputId}-label`}
               aria-invalid={missing || undefined}
-              className="ally-input"
             />
           </>
         )}
@@ -253,7 +253,7 @@ export function Prechat({
           <label htmlFor="bp-prechat-message" className="bp-small">
             {words.messageLabel}
           </label>
-          <textarea
+          <Textarea
             id="bp-prechat-message"
             value={message}
             onChange={e => setMessage(e.target.value)}

@@ -1,7 +1,6 @@
 import React, { useId, useState } from "react";
 
-import { Button } from "@components/button";
-import { ButtonVariant } from "@components/types";
+import { Button, Input } from "@components/v2";
 import type { WidgetSettings } from "@types";
 
 import { fill } from "../../Onboarding/copy";
@@ -61,12 +60,7 @@ export const WebsiteGroup: React.FC<{
     <Group title={t.title} hint={t.body} testId="share-website">
       <div className="ally-home__snippet">
         <code id={`${id}-snippet`}>{snippet}</code>
-        <Button
-          variant={ButtonVariant.TERTIARY}
-          type="button"
-          onClick={copy}
-          aria-describedby={`${id}-snippet`}
-        >
+        <Button variant="secondary" type="button" onClick={copy} aria-describedby={`${id}-snippet`}>
           {copied ? t.copied : t.copy}
         </Button>
       </div>
@@ -80,7 +74,7 @@ export const WebsiteGroup: React.FC<{
         <div className="ally-home__days">
           {(["right", "left"] as const).map(side => (
             <label key={side} className="ally-home__check">
-              <input
+              <Input
                 type="radio"
                 name={`${id}-position`}
                 checked={value.position === side}
@@ -94,8 +88,7 @@ export const WebsiteGroup: React.FC<{
 
       <label className="ally-field">
         <span className="ally-field__label">{t.label}</span>
-        <input
-          className="ally-input"
+        <Input
           value={value.label}
           maxLength={24}
           disabled={disabled}
@@ -106,7 +99,7 @@ export const WebsiteGroup: React.FC<{
 
       <div className="ally-home__times">
         <label className="ally-home__check">
-          <input
+          <Input
             type="checkbox"
             checked={value.autoOpenSeconds !== null}
             disabled={disabled}
@@ -117,9 +110,8 @@ export const WebsiteGroup: React.FC<{
           {fill(t.openAfter, { n: seconds })}
         </label>
         {value.autoOpenSeconds !== null && (
-          <input
+          <Input
             type="number"
-            className="ally-input"
             aria-label={t.seconds}
             min={3}
             max={120}
@@ -132,7 +124,7 @@ export const WebsiteGroup: React.FC<{
       </div>
 
       <label className="ally-home__check">
-        <input
+        <Input
           type="checkbox"
           checked={value.showOnPhones}
           disabled={disabled}

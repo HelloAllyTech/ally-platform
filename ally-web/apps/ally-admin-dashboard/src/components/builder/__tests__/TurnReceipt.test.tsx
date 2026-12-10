@@ -130,9 +130,11 @@ describe("TurnReceipt", () => {
     it("sets file paths in monospace", () => {
       render(<TurnReceipt receipt={busy} />);
 
-      expect(screen.getByText("ally-be/src/builder/x.ts").closest("ul")).toHaveClass("font-mono");
+      expect(screen.getByText("ally-be/src/builder/x.ts").closest("ul")).toHaveClass(
+        "ally-chat__receipt-list--mono",
+      );
       expect(screen.getByText("Requirements: added R4; revised R2").closest("ul")).not.toHaveClass(
-        "font-mono",
+        "ally-chat__receipt-list--mono",
       );
     });
 

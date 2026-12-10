@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 
 import { useChoosePagesMutation, useGetFoundPagesQuery, useUndoPagesMutation } from "@api";
-import { Button, Chip, PrimaryButton, Toast } from "@components/v2";
+import { Button, Chip, Input, PrimaryButton, Toast } from "@components/v2";
 
 import { COPY, fill } from "./copy";
 import { SHORTCUTS, choiceFrom, leftOutBy, pagesIn } from "./pageChoice";
@@ -78,7 +78,7 @@ export const ChoosePages: React.FC<{ draftId: string; onClose: () => void }> = (
               <legend className="ally-label">
                 {group.section ? (
                   <label>
-                    <input type="checkbox" checked={allIn} onChange={() => toggle(urls, allIn)} />{" "}
+                    <Input type="checkbox" checked={allIn} onChange={() => toggle(urls, allIn)} />{" "}
                     {fill(t.all, { section: group.section })}
                   </label>
                 ) : (
@@ -89,7 +89,7 @@ export const ChoosePages: React.FC<{ draftId: string; onClose: () => void }> = (
                 {group.pages.map(page => (
                   <li key={page.url}>
                     <label>
-                      <input
+                      <Input
                         type="checkbox"
                         checked={!group.section || !leftOut.has(page.url)}
                         disabled={!group.section}

@@ -7,10 +7,7 @@ import {
   useLazyGetListEntriesQuery,
   useRestoreListEntryMutation,
 } from "@api";
-import { Button } from "@components/button";
-import { Input } from "@components/input";
-import { ButtonVariant } from "@components/types";
-import { Select, Skeleton, StatusPill } from "@components/v2";
+import { Button, Input, Select, Skeleton, StatusPill } from "@components/v2";
 import type { Chatbot, ListEntry, ListField, ListFilter, ListRefusal, UserList } from "@types";
 
 import { TEMPLATE_COPY } from "../../Templates/copy";
@@ -128,7 +125,6 @@ export const EntriesTable: React.FC<{
           </label>
           <Input
             id={`search-${list.key}`}
-            className="ally-input"
             type="search"
             placeholder={fill(t().table.search, { list: list.name })}
             value={typed}
@@ -139,7 +135,7 @@ export const EntriesTable: React.FC<{
       {choices.length > 0 &&
         (phone ? (
           <Button
-            variant={ButtonVariant.TERTIARY}
+            variant="secondary"
             type="button"
             onClick={() => setFiltersOpen(true)}
             aria-haspopup="dialog"
@@ -161,16 +157,12 @@ export const EntriesTable: React.FC<{
         ))}
       <div className="ally-lists__toolbar-actions">
         {canEdit && dated && (
-          <Button variant={ButtonVariant.TERTIARY} type="button" onClick={() => setRepeating(true)}>
+          <Button variant="secondary" type="button" onClick={() => setRepeating(true)}>
             {t().repeat.open}
           </Button>
         )}
         {canEdit && (
-          <Button
-            variant={ButtonVariant.PRIMARY}
-            type="button"
-            onClick={() => setEditing({ kind: "add" })}
-          >
+          <Button variant="primary" type="button" onClick={() => setEditing({ kind: "add" })}>
             {t().table.add}
           </Button>
         )}
@@ -185,7 +177,7 @@ export const EntriesTable: React.FC<{
     body = (
       <div className="ally-lists__problem" role="alert">
         <p>{t().table.loadFailed}</p>
-        <Button variant={ButtonVariant.TERTIARY} type="button" onClick={() => void first.refetch()}>
+        <Button variant="secondary" type="button" onClick={() => void first.refetch()}>
           {t().table.retry}
         </Button>
       </div>
@@ -194,7 +186,7 @@ export const EntriesTable: React.FC<{
     body = (
       <div className="ally-lists__nothing" role="status">
         <p>{search ? fill(t().table.noMatch, { query: search }) : t().table.noMatchFilters}</p>
-        <Button variant={ButtonVariant.TERTIARY} type="button" onClick={clear}>
+        <Button variant="secondary" type="button" onClick={clear}>
           {t().table.clear}
         </Button>
       </div>
@@ -206,19 +198,11 @@ export const EntriesTable: React.FC<{
         <p className="ally-small">{dated ? t().table.emptyDated : t().table.emptyBody}</p>
         {canEdit && (
           <div className="ally-btn-row">
-            <Button
-              variant={ButtonVariant.PRIMARY}
-              type="button"
-              onClick={() => setEditing({ kind: "add" })}
-            >
+            <Button variant="primary" type="button" onClick={() => setEditing({ kind: "add" })}>
               {t().table.add}
             </Button>
             {dated && (
-              <Button
-                variant={ButtonVariant.TERTIARY}
-                type="button"
-                onClick={() => setRepeating(true)}
-              >
+              <Button variant="secondary" type="button" onClick={() => setRepeating(true)}>
                 {t().repeat.open}
               </Button>
             )}
@@ -257,9 +241,9 @@ export const EntriesTable: React.FC<{
                 return (
                   <th key={field.key} scope="col" aria-sort={active}>
                     <Button
-                      variant={ButtonVariant.TEXT}
+                      variant="bare"
                       type="button"
-                      className="ally-lists__sort !h-auto"
+                      className="ally-lists__sort"
                       aria-label={fill(t().table.sortBy, { detail: lower(field.label) })}
                       onClick={() =>
                         setSort(s =>
@@ -298,8 +282,7 @@ export const EntriesTable: React.FC<{
                 ))}
                 <td className="ally-lists__row-actions">
                   <Button
-                    variant={ButtonVariant.TEXT}
-                    size="sm"
+                    variant="ghost"
                     type="button"
                     aria-label={fill(t().table.edit, { title: titleOf(list, entry) })}
                     onClick={() => setEditing({ kind: "edit", entry })}
@@ -308,7 +291,7 @@ export const EntriesTable: React.FC<{
                   </Button>
                   {canEdit && (
                     <Button
-                      variant={ButtonVariant.ICON}
+                      variant="icon"
                       type="button"
                       className="ally-lists__delete"
                       aria-label={fill(t().table.delete, { title: titleOf(list, entry) })}
@@ -341,7 +324,7 @@ export const EntriesTable: React.FC<{
           </span>
           {cursor && (
             <Button
-              variant={ButtonVariant.TERTIARY}
+              variant="secondary"
               type="button"
               onClick={() => void showMore()}
               disabled={moreState.isFetching}
@@ -391,11 +374,7 @@ export const EntriesTable: React.FC<{
           <div className="ally-lists__sheet">
             <div className="ally-home__panel-head">
               <h2 className="ally-heading ally-home__panel-title">{t().repeat.title}</h2>
-              <Button
-                variant={ButtonVariant.TERTIARY}
-                type="button"
-                onClick={() => setRepeating(false)}
-              >
+              <Button variant="secondary" type="button" onClick={() => setRepeating(false)}>
                 {t().form.close}
               </Button>
             </div>
@@ -415,11 +394,7 @@ export const EntriesTable: React.FC<{
           <div className="ally-lists__sheet">
             <div className="ally-home__panel-head">
               <h2 className="ally-heading ally-home__panel-title">{t().table.filters}</h2>
-              <Button
-                variant={ButtonVariant.TERTIARY}
-                type="button"
-                onClick={() => setFiltersOpen(false)}
-              >
+              <Button variant="secondary" type="button" onClick={() => setFiltersOpen(false)}>
                 {t().form.close}
               </Button>
             </div>
@@ -432,7 +407,7 @@ export const EntriesTable: React.FC<{
                 onChange={value => setFilters(f => ({ ...f, [field.key]: value }))}
               />
             ))}
-            <Button variant={ButtonVariant.TERTIARY} type="button" onClick={() => setFilters({})}>
+            <Button variant="secondary" type="button" onClick={() => setFilters({})}>
               {t().table.clearFilters}
             </Button>
           </div>
@@ -495,12 +470,7 @@ const EntryCard: React.FC<{
   const rest = fields.filter(f => f.key !== titleKey).slice(0, 3);
   return (
     <li>
-      <Button
-        variant={ButtonVariant.TEXT}
-        type="button"
-        className="ally-lists__card ally-press !h-auto"
-        onClick={onOpen}
-      >
+      <Button variant="bare" type="button" className="ally-lists__card ally-press" onClick={onOpen}>
         <span className="ally-lists__card-title">{titleOf(list, entry)}</span>
         {entry.created_by?.kind === "agent" && (
           <span className="ally-lists__by-assistant">{t().table.byAssistant}</span>
@@ -560,7 +530,7 @@ const RemoveEntry: React.FC<{
         <div className="ally-btn-row">
           {!refusal && (
             <Button
-              variant={ButtonVariant.DESTRUCTIVE}
+              variant="danger"
               type="button"
               disabled={isLoading}
               onClick={async () => {
@@ -579,7 +549,7 @@ const RemoveEntry: React.FC<{
               {t().remove.confirm}
             </Button>
           )}
-          <Button variant={ButtonVariant.TERTIARY} type="button" onClick={onClose}>
+          <Button variant="secondary" type="button" onClick={onClose}>
             {t().remove.keep}
           </Button>
         </div>
