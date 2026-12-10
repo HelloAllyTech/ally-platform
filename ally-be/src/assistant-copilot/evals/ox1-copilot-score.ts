@@ -1,4 +1,5 @@
 import { GROUPED_TOOL_NAMES } from '../config/grouped-tools';
+import { familyOf } from '../config/lever-merges';
 
 /**
  * OX1 §2a step 4: scoring one recorded copilot turn against its case. Pure, so CI scores the
@@ -82,12 +83,21 @@ const GUIDE_TOOLS = new Set(['refuse', 'open_screen']);
 const text = (value: unknown): string =>
   typeof value === 'string' ? value : JSON.stringify(value ?? '');
 
+/**
+ * Good Bots phase 1 merged overlapping fields into levers (`config/lever-merges.ts`): a change to
+ * the name it uses in chat is now proposed on `name`, a contact on `handover`. A field and the
+ * lever it merged into are the same change, so both sides are read as the lever's main field and
+ * cases and recordings from before the merge still score.
+ */
+const asLever = (field: string): string => familyOf(field)?.main ?? field;
+
 const fieldsOf = (call: RecordedCall): string[] =>
-  call.input?.changes && typeof call.input.changes === 'object'
+  (call.input?.changes && typeof call.input.changes === 'object'
     ? Object.keys(call.input.changes)
     : call.input?.field
       ? [String(call.input.field)]
-      : [];
+      : []
+  ).map(asLever);
 
 /** Whether one call is the change the case asks for. */
 export function matches(call: RecordedCall, expect: EvalExpect): string | null {
@@ -96,8 +106,9 @@ export function matches(call: RecordedCall, expect: EvalExpect): string | null {
     return `called ${call.name}, wanted ${tools.join(' or ')}`;
   if (expect.fields?.length && GROUPED_TOOL_NAMES.includes(call.name)) {
     const fields = fieldsOf(call);
-    const allowed = new Set([...expect.fields, ...(expect.alsoOk ?? [])]);
-    if (!fields.some((field) => expect.fields!.includes(field))) {
+    const wanted = expect.fields.map(asLever);
+    const allowed = new Set([...wanted, ...(expect.alsoOk ?? []).map(asLever)]);
+    if (!fields.some((field) => wanted.includes(field))) {
       return `proposed ${fields.join(', ') || 'nothing'}, wanted ${expect.fields.join(' or ')}`;
     }
     const extra = fields.filter((field) => !allowed.has(field));
@@ -108,11 +119,20 @@ export function matches(call: RecordedCall, expect: EvalExpect): string | null {
       return `${key} was ${text(call.input?.[key])}, wanted ${text(value)}`;
     }
   }
-  const body = text(call.input).toLowerCase();
-  for (const needle of expect.has ?? []) {
-    if (!body.includes(needle.toLowerCase())) return `missing "${needle}"`;
-  }
-  return null;
+  const missing = missingText(call.input, expect.has ?? []);
+  return missing === null ? null : `missing "${missing}"`;
+}
+
+/**
+ * The first of `needles` that `value` does not contain (case ignored), or null when it has them
+ * all. The copilot evaluation set checks a change card's value with it too.
+ */
+export function missingText(
+  value: unknown,
+  needles: readonly string[],
+): string | null {
+  const body = text(value).toLowerCase();
+  return needles.find((needle) => !body.includes(needle.toLowerCase())) ?? null;
 }
 
 /** Whether an edit call became a card the person saw. */
@@ -120,7 +140,9 @@ function showedCard(call: RecordedCall, shown: ShownItem[]): boolean {
   const cards = shown.filter(
     (s) => s.event === 'change' || s.event === 'confirm',
   );
-  const fields = new Set(cards.map((s) => s.field));
+  const fields = new Set(
+    cards.map((s) => (s.field ? asLever(s.field) : s.field)),
+  );
   if (call.name === 'set_exact_answer') return fields.has('exactAnswers');
   if (call.name === 'set_status') return cards.some((s) => Boolean(s.status));
   if (/passage|archive/.test(call.name)) return fields.has('knowledge');

@@ -9,8 +9,8 @@
  *   the same label would mix two rubrics in one series, and re-labelling
  *   automatically would make the drainer re-judge every session.
  * - `measuring_instrument`: prompts that score other work — Builder's eval
- *   admin and judge (every eval run) and ally-ai-learn's actor judge (the
- *   actor-quality composite). Retuning one makes scores before and after
+ *   admin and judge (every eval run), the copilot eval's judge, and
+ *   ally-ai-learn's actor judge (the actor-quality composite). Retuning one makes scores before and after
  *   incomparable.
  * - `guard`: the check on another agent's output (the PRD reviewer checks the
  *   interviewer) or text whose answer shape the server enforces (the discovery
@@ -40,6 +40,8 @@ export const PINNED_PROMPTS: ReadonlyMap<string, PinnedPromptReason> = new Map([
   ['ally_ai_learn_evaluation_actor_goal_system', 'measuring_instrument'],
   ['builder_eval_admin_system', 'measuring_instrument'],
   ['builder_eval_judge_system', 'measuring_instrument'],
+  // The copilot evaluation set's judge: every copilot eval run's judged scores.
+  ['assistant_copilot_eval_judge', 'measuring_instrument'],
   ['builder_prd_review_system', 'guard'],
   ['builder_prd_recheck_system', 'guard'],
   ['builder_discovery_plan_system', 'guard'],
@@ -61,7 +63,7 @@ export const PINNED_PROMPT_REFUSAL: Record<PinnedPromptReason, string> = {
     'is a judge rubric. Its results are labelled by a version pinned in code, ' +
     'so bump the judge’s PROMPT_VERSION (and the backlog drainer’s target) in the same change, then confirm.',
   measuring_instrument:
-    'scores other work (Builder’s eval runs, or the actor-quality composite). Scores before and ' +
+    'scores other work (Builder’s or the copilot’s eval runs, or the actor-quality composite). Scores before and ' +
     'after a change are not comparable, so start a new baseline after publishing, then confirm.',
   guard:
     'is a check on another agent’s output, or its answer shape is enforced by the server. ' +

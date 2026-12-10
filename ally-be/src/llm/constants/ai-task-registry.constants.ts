@@ -5146,6 +5146,28 @@ const ASSISTANT_COPILOT_TASKS: AiTaskEntry[] = [
     promptOverride: 'assistant_copilot_system',
     configPath: 'assistantCopilot.model',
   },
+  {
+    id: 'copilot-eval-judge',
+    task: LlmTask.COPILOT_EVAL,
+    runtime: LlmRuntime.ALLY_BE,
+    trigger:
+      'A copilot evaluation run finishes (an admin, CI or a prompt gate started its suite)',
+    detail:
+      'Reads one run of the copilot evaluation set (src/assistant-copilot/eval): the made-up ' +
+      "bot, the builder's messages and what the copilot said and did. Says, with quoted " +
+      'evidence, whether its recommendation was sensible, whether it used plain words, ' +
+      'whether it named each seeded mistake and, where the case asks, whether it said no. ' +
+      'Scores only: the deterministic checks (the cards it proposed and their values, its ' +
+      'refusal lines, asking first) decide a run and the gate. JSON mode, one call per run. ' +
+      'The sandboxed copilot turns and Researcher calls a run makes are recorded under this task ' +
+      'too (metadata.evalOf says which), so eval spend never shows up as real copilot use.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-5.4-mini',
+    tier: LlmModelTier.REASONING,
+    configuredBy: 'LLM_REASONING_MODEL',
+    promptOverride: 'assistant_copilot_eval_judge',
+  },
 ];
 
 export const AI_TASK_REGISTRY: AiTaskEntry[] = [

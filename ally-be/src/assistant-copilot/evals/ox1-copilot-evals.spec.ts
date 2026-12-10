@@ -22,8 +22,10 @@ const dir = path.resolve(
   __dirname,
   '../../../../docs/agents-v2/evals/ox1-copilot',
 );
+// The cases sit beside this spec (the copilot evaluation set's gate runs them too); the
+// recording stays with the OX1 notes.
 const { cases } = JSON.parse(
-  fs.readFileSync(path.join(dir, 'cases.json'), 'utf8'),
+  fs.readFileSync(path.join(__dirname, 'ox1-copilot-cases.json'), 'utf8'),
 ) as { cases: EvalCase[] };
 const recordingPath =
   process.env.OX1_EVALS_RECORDING ?? path.join(dir, 'recorded.json');
@@ -236,6 +238,22 @@ describe('the scorer', () => {
       score(access, {
         ...turn(['set_access', { changes: { pageAccess: 'anyone' } }]),
         shown: [{ event: 'refusal', reason: 'locked_rule' }],
+      }).pass,
+    ).toBe(true);
+  });
+
+  it('reads a field merged into a lever as that lever (Good Bots phase 1)', () => {
+    const want = item({ tool: 'set_profile', fields: ['assistantName'] });
+    expect(
+      score(
+        want,
+        turn(['set_profile', { changes: { name: { nameInChat: 'Asha' } } }]),
+      ).pass,
+    ).toBe(true);
+    expect(
+      score(want, {
+        ...turn(['set_profile', { changes: { assistantName: 'Asha' } }]),
+        shown: [{ event: 'change' as const, field: 'name' }],
       }).pass,
     ).toBe(true);
   });

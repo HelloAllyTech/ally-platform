@@ -78,3 +78,6 @@ scan_report.*
 
 # chunk 12 shared-store backfill progress
 .backfill-chatbot-shared-store.cursor.json
+
+# The copilot eval holdout is never committed (docs/copilot-eval.md): the repo is public.
+*.holdout.json
