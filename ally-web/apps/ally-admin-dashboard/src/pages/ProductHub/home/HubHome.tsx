@@ -272,7 +272,13 @@ export const HubHome: React.FC = () => {
       void keepReading(previous.result.decisionId)
         .unwrap()
         .catch(() => undefined);
-    setTurns(prev => [...prev, { words, source: from, result, context }]);
+    // A new idea starts its own conversation (owner, 12-10): earlier ideas are not kept on Home
+    // as "Earlier today · Open" rows; they are in the Roadmap list.
+    setTurns(prev =>
+      result.capture
+        ? [{ words, source: from, result, context }]
+        : [...prev, { words, source: from, result, context }],
+    );
     setText("");
     setSource("typed");
     setFresh(false);
