@@ -1,9 +1,7 @@
 import React from "react";
 
 import type { InboxAttachment, InboxDeliveryStatus, InboxMessage } from "@api";
-import { Button } from "@components/button";
-import { Input } from "@components/input";
-import { ButtonVariant } from "@components/types";
+import { Button, Input } from "@components/v2";
 
 import { fill, INBOX_WA, TEAM_FILE_LIMITS_MB } from "./copy";
 
@@ -140,8 +138,7 @@ export const ReplyExtras: React.FC<{
       <p className="ally-small" data-testid="inbox-attached">
         {file.name}{" "}
         <Button
-          variant={ButtonVariant.TEXT}
-          size="sm"
+          variant="bare"
           type="button"
           className="ally-link ally-link--inline"
           onClick={() => onFile(null)}
@@ -171,8 +168,7 @@ export const ReplyExtras: React.FC<{
     {!file &&
       (buttons === null ? (
         <Button
-          variant={ButtonVariant.TEXT}
-          size="sm"
+          variant="bare"
           type="button"
           className="ally-link ally-small"
           disabled={disabled}
@@ -187,7 +183,6 @@ export const ReplyExtras: React.FC<{
           {buttons.map((value, i) => (
             <Input
               key={i}
-              className="ally-input"
               maxLength={20}
               aria-label={fill(INBOX_WA.buttonLabel, { n: String(i + 1) })}
               value={value}
@@ -198,8 +193,7 @@ export const ReplyExtras: React.FC<{
             />
           ))}
           <Button
-            variant={ButtonVariant.TEXT}
-            size="sm"
+            variant="bare"
             type="button"
             className="ally-link ally-small"
             onClick={() => onButtons(null)}

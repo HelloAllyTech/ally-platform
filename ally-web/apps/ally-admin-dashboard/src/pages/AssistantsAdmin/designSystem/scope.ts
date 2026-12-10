@@ -8,6 +8,7 @@
  */
 export const GOOD_BOTS_SURFACES: readonly string[] = [
   "components/v2/",
+  "components/agent-chat/",
   "components/assistant-copilot/",
   "components/assistant-only/",
   "components/assistant-workspace/",

@@ -8,8 +8,7 @@ import {
   usePreviewAssistantInviteMutation,
 } from "@api";
 import type { AcceptedInvite, InvitePreview } from "@api";
-import { Button } from "@components/button";
-import { ButtonVariant } from "@components/types";
+import { Button, Input } from "@components/v2";
 import { LOCAL_STORAGE_KEYS, ROUTES } from "@constants";
 
 import "../../components/v2/core/styles.css";
@@ -128,13 +127,13 @@ export const AssistantInvite: React.FC = () => {
           {fill(t.accepted, { name: accepted.chatbotName })}
         </p>
         {wasSignedIn ? (
-          <Button type="button" onClick={() => openIt(accepted)}>
+          <Button variant="primary" type="button" onClick={() => openIt(accepted)}>
             {fill(t.openIt, { name: accepted.chatbotName })}
           </Button>
         ) : (
           <>
             <p className="ally-body">{fill(t.signInNext, { email: accepted.email })}</p>
-            <Button type="button" onClick={() => goSignIn(accepted)}>
+            <Button variant="primary" type="button" onClick={() => goSignIn(accepted)}>
               {t.signIn}
             </Button>
           </>
@@ -156,10 +155,15 @@ export const AssistantInvite: React.FC = () => {
           <>
             <p className="ally-small">{t.signedInAs}</p>
             <div className="ally-btn-row">
-              <Button type="button" disabled={acceptingSignedIn} onClick={() => void acceptAsMe()}>
+              <Button
+                variant="primary"
+                type="button"
+                disabled={acceptingSignedIn}
+                onClick={() => void acceptAsMe()}
+              >
                 {acceptingSignedIn ? t.accepting : t.accept}
               </Button>
-              <Button variant={ButtonVariant.TEXT} type="button" onClick={() => setUseEmail(true)}>
+              <Button variant="ghost" type="button" onClick={() => setUseEmail(true)}>
                 {t.useCode}
               </Button>
             </div>
@@ -174,9 +178,8 @@ export const AssistantInvite: React.FC = () => {
             <label htmlFor="invite-email" className="ally-small">
               {t.emailHint}
             </label>
-            <input
+            <Input
               id="invite-email"
-              className="ally-input"
               type="email"
               autoComplete="email"
               aria-label={t.emailLabel}
@@ -186,7 +189,7 @@ export const AssistantInvite: React.FC = () => {
               onChange={event => setEmail(event.target.value)}
             />
             <div className="ally-btn-row">
-              <Button type="submit" disabled={!email.trim() || acceptingEmail}>
+              <Button variant="primary" type="submit" disabled={!email.trim() || acceptingEmail}>
                 {acceptingEmail ? t.accepting : t.accept}
               </Button>
             </div>

@@ -67,8 +67,8 @@
   border-bottom-color: var(--ally-ink);
 }
 .ally-list-page__tab:focus-visible {
-  outline: none;
-  box-shadow: inset 0 0 0 2px var(--ally-accent);
+  outline: 2px solid var(--ally-accent);
+  outline-offset: -2px;
   border-radius: var(--ally-radius-sm);
 }
 .ally-list-page__body {
@@ -99,9 +99,9 @@
   transform: translateY(-2px);
 }
 .ally-list-page__card:focus-visible {
-  outline: none;
+  outline: 2px solid var(--ally-accent);
+  outline-offset: 2px;
   border-color: var(--ally-accent);
-  box-shadow: 0 0 0 4px var(--ally-accent-soft);
 }
 /* A card plus, for its owners, the `···` menu in its top-right corner. */
 .ally-list-page__card-wrap {
