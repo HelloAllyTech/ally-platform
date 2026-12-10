@@ -42,7 +42,7 @@ const pickDate = async (scope: Page | Locator, label: string, iso: string) => {
     await scope.getByRole("button", { name: gap > 0 ? "Next month" : "Previous month" }).click();
   }
   await scope
-    .getByRole("button", { name: new RegExp(`^\\w+ ${day} ${MONTHS[month - 1]} ${year}$`) })
+    .getByRole("button", { name: new RegExp(`(^|\\s)${day} ${MONTHS[month - 1]} ${year}$`) })
     .click();
 };
 
