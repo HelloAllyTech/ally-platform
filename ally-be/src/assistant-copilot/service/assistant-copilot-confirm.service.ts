@@ -155,7 +155,9 @@ export class AssistantCopilotConfirmService {
           actor: ChangeActor.PERSON,
           origin: ChangeOrigin.COPILOT,
           userId,
-          confirmed: true,
+          // The person's click on the card is the confirm (C6); the registry still applies the
+          // owner rule for loosening safety.
+          confirmedBy: 'confirm_card',
           reason: card.reason,
           copilotMessageId: card.messageId,
           version: null,

@@ -1,5 +1,8 @@
-import { ChatbotStatus } from '../../chatbot/enum/chatbot.enum';
-import { BotDraftStatus } from '../enum/bot-draft.enum';
+import {
+  ChatbotMemberRole,
+  ChatbotStatus,
+} from '../../chatbot/enum/chatbot.enum';
+import { BotDraftActor, BotDraftStatus } from '../enum/bot-draft.enum';
 import {
   fieldVersion,
   mergeWithLive,
@@ -42,6 +45,8 @@ function harness(
     working?: Record<string, unknown>;
     /** CP1: the published look the page view returns. */
     look?: Record<string, unknown>;
+    /** The caller's roles on the bot (none: not an owner). */
+    roles?: ChatbotMemberRole[];
     /** OX1 §3: the live exact answers. */
     exactAnswers?: unknown[];
   } = {},
@@ -97,7 +102,9 @@ function harness(
   const credits = {
     creditsAvailable: jest.fn(async () => opts.credits ?? true),
   };
-  const access = { assert: jest.fn(async () => ({ chatbot })) };
+  const access = {
+    assert: jest.fn(async () => ({ chatbot, roles: opts.roles })),
+  };
   let liveExact = opts.exactAnswers ?? [];
   const exactAnswers = {
     live: jest.fn(async () => liveExact),
@@ -563,6 +570,170 @@ describe('CP1: the chat page look waits for Publish changes', () => {
     const ctx = await h.ctx();
     const pending = await h.service.pending(ctx);
     expect(pending.changes.find((c) => c.field === 'pageLook')).toBeUndefined();
+  });
+});
+
+describe('Good Bots phase 1: the owner rule on a hand edit and on Apply', () => {
+  const at = '2026-12-09T00:00:00.000Z';
+  const noRules = { overrides: {}, added: [] };
+  const ruleOff = {
+    overrides: {
+      'minors.tone': {
+        state: 'off',
+        reason: 'Not needed for us',
+        at,
+        by: 1,
+      },
+    },
+    added: [],
+  };
+  const ruleStricter = {
+    overrides: {
+      'minors.tone': {
+        state: 'tightened',
+        tightenId: null,
+        text: 'x',
+        at,
+        by: 1,
+      },
+    },
+    added: [],
+  };
+  const { OWNER, EDITOR } = ChatbotMemberRole;
+  // A pack with a rule an owner may switch off ("adjustable"); the draft's own lock allows it.
+  const pack = { safetyPackId: 'minors' };
+
+  /** `PATCH bot-drafts/:id/fields/:field`, as the route calls it. */
+  const handEdit = async (
+    h: ReturnType<typeof harness>,
+    field: string,
+    value: unknown,
+    version: string,
+  ) =>
+    h.service.editField(
+      await h.ctx(),
+      field,
+      value,
+      version,
+      BotDraftActor.OWNER,
+      { ownerRule: true },
+    );
+
+  describe('a hand edit of the safety rules', () => {
+    it('refuses an editor who switches a rule off, and saves their stricter rule', async () => {
+      const h = harness({
+        roles: [EDITOR],
+        working: { ...pack, packRules: noRules },
+      });
+      await expect(
+        handEdit(h, 'packRules', ruleOff, fieldVersion(noRules)),
+      ).rejects.toMatchObject({
+        status: 403,
+        response: { errorCode: 'owner_only_loosen' },
+      });
+      expect(h.store.row().draftConfig.packRules).toEqual(noRules);
+
+      await handEdit(h, 'packRules', ruleStricter, fieldVersion(noRules));
+      expect(h.store.row().draftConfig.packRules).toEqual(ruleStricter);
+    });
+
+    it('lets an owner switch a rule off', async () => {
+      const h = harness({
+        roles: [OWNER],
+        working: { ...pack, packRules: noRules },
+      });
+      await handEdit(h, 'packRules', ruleOff, fieldVersion(noRules));
+      expect(h.store.row().draftConfig.packRules).toEqual(ruleOff);
+    });
+
+    it('refuses an editor who puts back the standard rule after an owner made it stricter', async () => {
+      const h = harness({
+        roles: [EDITOR],
+        working: { ...pack, packRules: ruleStricter },
+      });
+      await expect(
+        handEdit(h, 'packRules', noRules, fieldVersion(ruleStricter)),
+      ).rejects.toMatchObject({ response: { errorCode: 'owner_only_loosen' } });
+    });
+
+    it.each([
+      'audienceAge',
+      'retentionDays',
+      'alertPolicy',
+      'crisisResumeRule',
+      'waitBeforeNoOneAvailableMinutes',
+    ])(
+      'has no hand edit for %s: it is not a working-copy field',
+      async (key) => {
+        const h = harness({ roles: [EDITOR] });
+        await expect(
+          handEdit(h, key, 365, fieldVersion(null)),
+        ).rejects.toMatchObject({ response: { errorCode: 'unknown_field' } });
+      },
+    );
+  });
+
+  describe('Apply', () => {
+    it('holds back an editor’s loosening in notApplied, and applies the rest', async () => {
+      const h = harness({
+        roles: [EDITOR],
+        working: { name: 'Sunrise', packRules: ruleOff },
+      });
+      const result = await h.service.apply(await h.ctx());
+      expect(result.applied).toEqual(['name']);
+      expect(result.notApplied).toEqual([
+        { field: 'packRules', errorCode: 'owner_only_loosen' },
+      ]);
+      expect(h.chatbots.update).not.toHaveBeenCalled();
+      // It stays waiting for an owner.
+      expect(result.pending.map((c) => c.field)).toEqual(['packRules']);
+    });
+
+    it('applies nothing when the loosening is all that was chosen', async () => {
+      const h = harness({
+        roles: [EDITOR],
+        working: { name: 'Sunrise', packRules: ruleOff },
+      });
+      const result = await h.service.apply(await h.ctx(), ['packRules']);
+      expect(result).toMatchObject({
+        applied: [],
+        notApplied: [{ field: 'packRules', errorCode: 'owner_only_loosen' }],
+      });
+      expect(h.safety.check).not.toHaveBeenCalled();
+      expect(h.writes).toEqual([]);
+      expect(h.chatbots.update).not.toHaveBeenCalled();
+    });
+
+    it('applies an owner’s loosening, and an editor’s tightening', async () => {
+      const owner = harness({
+        roles: [OWNER],
+        working: { packRules: ruleOff },
+      });
+      const byOwner = await owner.service.apply(await owner.ctx());
+      expect(byOwner).toMatchObject({ applied: ['packRules'], notApplied: [] });
+      expect(owner.chatbots.update).toHaveBeenCalledWith(
+        { id: 'bot-1' },
+        { rules: expect.objectContaining({ packRules: ruleOff }) },
+      );
+
+      const editor = harness({
+        roles: [EDITOR],
+        working: { packRules: ruleStricter },
+      });
+      const byEditor = await editor.service.apply(await editor.ctx());
+      expect(byEditor).toMatchObject({
+        applied: ['packRules'],
+        notApplied: [],
+      });
+    });
+
+    it('treats a context with no roles as no owner', async () => {
+      const h = harness({ working: { packRules: ruleOff } });
+      const result = await h.service.apply(await h.ctx());
+      expect(result.notApplied).toEqual([
+        { field: 'packRules', errorCode: 'owner_only_loosen' },
+      ]);
+    });
   });
 });
 

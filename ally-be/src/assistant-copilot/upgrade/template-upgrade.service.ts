@@ -135,7 +135,8 @@ export class TemplateUpgradeService {
             actor: ChangeActor.PERSON,
             origin: ChangeOrigin.FORM,
             userId,
-            confirmed: true,
+            // No confirm: no part an upgrade writes asks first, and one that did would be
+            // refused here (and reported) rather than written without the person's click.
             summary: `${change.label}: upgraded to the guided-session version of ${source.name}`,
           },
         );

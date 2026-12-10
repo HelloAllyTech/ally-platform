@@ -197,6 +197,36 @@ describe('BotDraftPublishService', () => {
     expect(h.fakes.pageAccess.add).not.toHaveBeenCalled();
   });
 
+  it('never stages onto a bot that has gone live: its changes wait for Apply', async () => {
+    for (const make of [
+      (h: ReturnType<typeof harness>) => {
+        const row = h.store.row();
+        return { row, status: ChatbotStatus.LIVE };
+      },
+      (h: ReturnType<typeof harness>) => {
+        const row = h.store.row();
+        return { row, status: ChatbotStatus.PAUSED };
+      },
+      (h: ReturnType<typeof harness>) => {
+        const row = h.store.row();
+        row.liveAt = new Date();
+        return { row, status: ChatbotStatus.DRAFT };
+      },
+    ]) {
+      const h = harness();
+      const { row, status } = make(h);
+      const { chatbot } = (await h.fakes.access.assert()) as {
+        chatbot: { status: ChatbotStatus };
+      };
+      chatbot.status = status;
+      await h.service.stage(row);
+      expect(h.fakes.chatbots.update).not.toHaveBeenCalled();
+      expect(h.fakes.settings.updateChatbotSettings).not.toHaveBeenCalled();
+      expect(h.fakes.knowledge.createForChatbot).not.toHaveBeenCalled();
+      expect(h.fakes.knowledge.updateForChatbot).not.toHaveBeenCalled();
+    }
+  });
+
   it("publishes the purpose, and an older draft's design as its purpose", async () => {
     const h = harness();
     const row = h.store.row();
@@ -342,8 +372,9 @@ describe('BotDraftPublishService', () => {
       abilities: { hand_over: 'do_it' },
     };
     const h = harness({ settings });
-    await h.publish({ access: 'invite', emails: [] });
+    // Staging comes before go-live: once published, stage() leaves the bot alone.
     await h.service.stage(h.store.row());
+    await h.publish({ access: 'invite', emails: [] });
     for (const [, sent] of h.fakes.settings.updateChatbotSettings.mock
       .calls as unknown as [unknown, Record<string, unknown>][]) {
       expect(sent.abilities).toEqual({ hand_over: 'do_it' });

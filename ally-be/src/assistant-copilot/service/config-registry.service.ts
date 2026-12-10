@@ -63,6 +63,12 @@ import {
   needsConfirm,
 } from '../config/config-fields';
 import {
+  CallerConfirmation,
+  ConfirmedBy,
+  ownerOnlyLoosen,
+  safetyWriteRule,
+} from '../config/safety-write-rule';
+import {
   ChangeEventService,
   knowledgeUndoable,
   REGROUP_KNOWLEDGE_KIND,
@@ -104,6 +110,12 @@ export interface ConfigSnapshot {
   fields: ConfigFieldView[];
 }
 
+export {
+  type CallerConfirmation,
+  loosensSafety,
+  safetyWriteRule,
+} from '../config/safety-write-rule';
+
 export interface ConfigWriteOptions {
   actor: ChangeActor;
   origin: ChangeOrigin;
@@ -112,14 +124,22 @@ export interface ConfigWriteOptions {
   version?: string | null;
   reason?: string | null;
   copilotMessageId?: string | null;
-  /** The person clicked a confirm card (or Undo): a confirm-only field may be written. */
-  confirmed?: boolean;
+  /**
+   * The person's click that confirms a confirm-first field. Without it (or with the copilot as the
+   * actor) such a write throws `ConfirmRequired`.
+   */
+  confirmedBy?: CallerConfirmation | null;
   /** For an undo or restore: the event this one reverses. */
   undoes?: string | null;
   summary?: string;
   /** SS1: an owner signing off the guided session (only `session`; see `scriptWithSignOff`). */
   signOff?: { by: string; at: string };
 }
+
+/** `write`'s options inside the registry, where Undo and Restore confirm as themselves. */
+type RegistryWriteOptions = Omit<ConfigWriteOptions, 'confirmedBy'> & {
+  confirmedBy?: ConfirmedBy | null;
+};
 
 export interface ConfigWriteResult {
   event: AssistantChangeEvent;
@@ -262,13 +282,23 @@ export class ConfigRegistryService {
   /**
    * Write one field through its own service and record the change. Refuses: an unknown or
    * read-only field; a field above the caller's role; a cost setting the Author locked, for an
-   * Editor; a stale base version; and, without `confirmed`, a field that asks first.
+   * Editor; a stale base version; a loosened safety setting, for anyone but an owner; and, without
+   * a person's `confirmedBy`, a field that asks first (`safetyWriteRule`).
    */
   async write(
     chatbotId: string,
     name: string,
     value: unknown,
     options: ConfigWriteOptions,
+  ): Promise<ConfigWriteResult> {
+    return this.writeChecked(chatbotId, name, value, options);
+  }
+
+  private async writeChecked(
+    chatbotId: string,
+    name: string,
+    value: unknown,
+    options: RegistryWriteOptions,
   ): Promise<ConfigWriteResult> {
     const field = this.require(name);
     if (field.readOnly) {
@@ -353,24 +383,38 @@ export class ConfigRegistryService {
         details: { field: name },
       });
     }
+    // Good Bots phase 1, against what people get now: a held change is judged again, the same
+    // way, at Apply. OX1's Author rule above answers first for the settings route's own
+    // fields; this owner rule covers the rest (the pack's rules among them).
+    const rule = safetyWriteRule({
+      field,
+      live: ctx.live,
+      isOwner: isAuthor,
+      current: liveValue,
+      next: parsed,
+      actor: options.actor,
+      confirmedBy: options.confirmedBy,
+    });
+    if (rule === 'owner_only_loosen') throw ownerOnlyLoosen(field.name);
     // OX1 propose-first: nothing the copilot proposes is written, not even to the working copy,
-    // until the person approves its change card. Safety, access and the like keep their stronger
-    // confirm card (`kind: 'confirm'`).
+    // until the person approves its change card (a write by the person, confirmed by the card).
+    // Safety, access and the like keep their stronger confirm card (`kind: 'confirm'`).
     const proposedByCopilot =
       options.origin === ChangeOrigin.COPILOT &&
       options.actor === ChangeActor.COPILOT;
-    if (
-      (needsConfirm(field, ctx.live) || proposedByCopilot) &&
-      !options.confirmed
-    ) {
+    if (rule === 'confirm_required' || proposedByCopilot) {
       throw new ConfirmRequired(
         field,
         before,
         parsed,
         ctx.live,
-        needsConfirm(field, ctx.live) ? 'confirm' : 'change',
+        rule === 'confirm_required' ? 'confirm' : 'change',
       );
     }
+    const confirmedBy =
+      needsConfirm(field, ctx.live) && options.confirmedBy
+        ? options.confirmedBy
+        : null;
 
     if (outside) {
       return this.hold(chatbotId, field, liveValue, parsed, options);
@@ -400,6 +444,8 @@ export class ConfigRegistryService {
       state: staged ? ChangeState.WAITING : ChangeState.LIVE,
       undoes: options.undoes ?? null,
       copilotMessageId: options.copilotMessageId ?? null,
+      // Who said yes to a confirm-first field, and by clicking what.
+      ...(confirmedBy ? { detail: { confirmedBy } } : {}),
     });
     return {
       event,
@@ -455,14 +501,21 @@ export class ConfigRegistryService {
       // A change still waiting to go live: Undo takes it out of the waiting list.
       return this.discard(chatbotId, eventId, userId);
     }
-    const result = await this.write(chatbotId, event.field, event.before, {
-      actor: ChangeActor.PERSON,
-      origin: event.origin,
-      userId,
-      confirmed: true,
-      undoes: event.id,
-      summary: `Undid: ${event.summary}`,
-    });
+    // The person's Undo click confirms a confirm-first field (the row shows the value it puts
+    // back), but it is still their write: one that loosens safety is an owner's.
+    const result = await this.writeChecked(
+      chatbotId,
+      event.field,
+      event.before,
+      {
+        actor: ChangeActor.PERSON,
+        origin: event.origin,
+        userId,
+        confirmedBy: 'undo',
+        undoes: event.id,
+        summary: `Undid: ${event.summary}`,
+      },
+    );
     await this.changes.markUndone(event.id, result.event.id);
     return result;
   }
@@ -628,7 +681,10 @@ export class ConfigRegistryService {
     return result;
   }
 
-  /** "Restore this version": the value an older change set comes back, as a new change. */
+  /**
+   * "Restore this version": the value an older change set comes back, as a new change. The
+   * person's click confirms a confirm-first field; a restore that loosens safety is an owner's.
+   */
   async restore(
     chatbotId: string,
     eventId: string,
@@ -643,7 +699,7 @@ export class ConfigRegistryService {
       });
     }
     const day = new Date(event.at).toISOString().slice(0, 10);
-    return this.write(
+    return this.writeChecked(
       chatbotId,
       event.field,
       to === 'after' ? event.after : event.before,
@@ -651,7 +707,7 @@ export class ConfigRegistryService {
         actor: ChangeActor.PERSON,
         origin: ChangeOrigin.FORM,
         userId,
-        confirmed: true,
+        confirmedBy: 'restore',
         summary: `Restored ${event.label ?? event.field} to its value from ${day}`,
       },
     );
@@ -718,7 +774,7 @@ export class ConfigRegistryService {
     field: ConfigFieldDef,
     liveValue: unknown,
     value: unknown,
-    options: ConfigWriteOptions,
+    options: RegistryWriteOptions,
   ): Promise<ConfigWriteResult> {
     const earlier = (await this.changes.waiting(chatbotId))
       .filter((row) => row.field === field.name)
@@ -876,7 +932,12 @@ export class ConfigRegistryService {
       ),
     ];
     if (workingFields.length && ctx.live) {
-      const result = await this.workingCopy.apply(ctx, workingFields);
+      // The working copy's Apply runs the owner rule on each change for the person pressing it
+      // (Good Bots phase 1): a loosening stays waiting for an owner, in `notApplied`.
+      const result = await this.workingCopy.apply(
+        { ...ctx, roles },
+        workingFields,
+      );
       applied.push(...result.applied);
       notApplied.push(...result.notApplied);
       warnings = result.warnings;
@@ -894,6 +955,10 @@ export class ConfigRegistryService {
       : false;
     for (const [name, row] of held) {
       const field = configField(name)!;
+      if (field.role === 'author' && !isAuthor) {
+        notApplied.push({ field: name, errorCode: 'author_only' });
+        continue;
+      }
       if (isCostField(field) && locked && !isAuthor) {
         notApplied.push({ field: name, errorCode: 'cost_locked' });
         continue;
@@ -907,17 +972,27 @@ export class ConfigRegistryService {
         notApplied.push({ field: name, errorCode: 'changed_since' });
         continue;
       }
+      const next = parseValue(field, row.after);
+      // The same rules as any write, for the person pressing Apply (Good Bots phase 1).
+      const rule = safetyWriteRule({
+        field,
+        live: fresh.live,
+        isOwner: isAuthor,
+        current,
+        next,
+        actor: ChangeActor.PERSON,
+        confirmedBy: 'apply',
+      });
+      if (rule) {
+        notApplied.push({ field: name, errorCode: rule });
+        continue;
+      }
       await this.writeTo(
         field,
         fresh,
-        parseValue(field, row.after),
+        next,
         versionOf(current),
-        {
-          actor: ChangeActor.PERSON,
-          origin: ChangeOrigin.FORM,
-          userId,
-          confirmed: true,
-        },
+        { actor: ChangeActor.PERSON, origin: ChangeOrigin.FORM, userId },
         current,
       );
       const same = (await this.changes.waiting(chatbotId))
@@ -1055,7 +1130,7 @@ export class ConfigRegistryService {
     ctx: WorkingCopyContext,
     value: unknown,
     version: string,
-    options: ConfigWriteOptions,
+    options: RegistryWriteOptions,
     before: unknown,
   ): Promise<void> {
     const chatbotId = ctx.chatbot.id;
@@ -1119,7 +1194,7 @@ function withSessionSignOff(
   field: ConfigFieldDef,
   before: unknown,
   parsed: unknown,
-  options: ConfigWriteOptions,
+  options: RegistryWriteOptions,
 ): unknown {
   if (field.name !== 'session' || !parsed) return parsed;
   return scriptWithSignOff(before, parsed as SessionScript, {

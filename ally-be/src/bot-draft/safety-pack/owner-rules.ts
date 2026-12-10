@@ -71,6 +71,41 @@ export type OwnerRuleChange =
     }
   | { op: 'remove'; ruleId: string };
 
+/**
+ * The changes that loosen a rule, which only an owner may make (GR1): switching a rule off,
+ * rewording it, or putting back the standard rule after making it stricter. Adding a rule, making
+ * one stricter, switching one back on and removing a rule of their own are open to editors.
+ */
+export const LOOSENING_RULE_OPS: ReadonlySet<OwnerRuleChange['op']> = new Set<
+  OwnerRuleChange['op']
+>(['off', 'reword', 'standard']);
+
+/** The change that turns one rule's override `from` into `to`, or null when it is unchanged. */
+function ruleOpBetween(
+  from: RuleOverride | undefined,
+  to: RuleOverride | undefined,
+): OwnerRuleChange['op'] | null {
+  if (JSON.stringify(from ?? null) === JSON.stringify(to ?? null)) return null;
+  if (!to) return from?.state === 'off' ? 'on' : 'standard';
+  if (to.state === 'off') return 'off';
+  if (to.state === 'reworded') return 'reword';
+  return 'tighten';
+}
+
+/**
+ * Whether going from the `live` rules to `next` loosens any rule, judged as the one change per rule
+ * that would make it (`LOOSENING_RULE_OPS`). Good Bots phase 1: Apply re-checks a waiting change to
+ * the rules with this, so a loosening reaches people only on an owner's click.
+ */
+export function loosensPackRules(live: unknown, next: unknown): boolean {
+  const a = packRulesOf(live).overrides;
+  const b = packRulesOf(next).overrides;
+  return Object.keys({ ...a, ...b }).some((id) => {
+    const op = ruleOpBetween(a[id], b[id]);
+    return op !== null && LOOSENING_RULE_OPS.has(op);
+  });
+}
+
 /** Why a change was refused; the code is what the API returns. */
 export class OwnerRuleRefused extends Error {
   constructor(

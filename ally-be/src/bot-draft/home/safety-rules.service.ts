@@ -7,6 +7,7 @@ import { ChatbotMemberRole } from '../../chatbot/enum/chatbot.enum';
 import { ChatbotService } from '../../chatbot/service/chatbot.service';
 import { ExecutionManager } from '../../common/execution/execution-manager';
 import {
+  LOOSENING_RULE_OPS,
   OwnerRuleRefused,
   changeOwnerRules,
   ownerText,
@@ -48,12 +49,6 @@ const MESSAGES: Record<OwnerRuleRefused['code'], string> = {
   too_many_rules: 'You can add up to 20 rules of your own.',
   not_tightened: "Couldn't save that change. Try again.",
 };
-
-const LOOSENING: ReadonlySet<OwnerRuleChange['op']> = new Set([
-  'off',
-  'reword',
-  'standard',
-]);
 
 export type RuleStatus = 'on' | 'tightened' | 'reworded' | 'off';
 
@@ -134,7 +129,7 @@ export class SafetyRulesService {
     change: OwnerRuleChange,
     version: string,
   ): Promise<SafetyRulesView> {
-    const role = LOOSENING.has(change.op)
+    const role = LOOSENING_RULE_OPS.has(change.op)
       ? ChatbotMemberRole.OWNER
       : ChatbotMemberRole.EDITOR;
     const ctx = await this.workingCopy.forChatbot(chatbotId, role);

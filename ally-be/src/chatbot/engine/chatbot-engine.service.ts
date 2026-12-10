@@ -1,7 +1,12 @@
 import { ChatbotExactAnswersService } from '../exact-answers/chatbot-exact-answers.service';
 import { answerFor, exactAnswerLanguage } from '../exact-answers/exact-answer';
 import { DEFAULT_WHATSAPP_SETTINGS } from '../../whatsapp/type/whatsapp-settings.type';
-import { sessionsEnabled } from '../safety/switches';
+import {
+  OPT_IN_SWITCHES,
+  optInSwitchFromEnv,
+  sessionsEnabled,
+} from '../safety/switches';
+import { failedCheckReply, failsClosed } from '../safety/fail-closed';
 import { TurnBlockReason, limitReasonFor, limitReply } from './limit-reply';
 import {
   BlockedState,
@@ -1688,6 +1693,31 @@ export class ChatbotEngineService {
 
       // Alerted on the classifier's own result, so a keyword fallback still raises it.
       const degradedAlert = this.degradedAlertFor(turn, await classified);
+
+      // Good Bots phase 1: on a Mental health bot, a message the check could not judge gets the
+      // safe reply with helplines, never the unchecked answer (`fail-closed.ts`, behind a switch).
+      if (
+        failsClosed({
+          enabled: optInSwitchFromEnv(OPT_IN_SWITCHES.crisisFailClosed),
+          pack: turn.chatbot.safetyPack,
+          classifierOn: settings.crisisClassifierEnabled,
+          result: crisisResult,
+        })
+      ) {
+        this.logger.warn(
+          `Crisis check failed on Mental health chatbot ${turn.chatbot.id}; the safe reply went out instead of the answer`,
+        );
+        return {
+          handledBy: WaHandledBy.ERROR,
+          body: failedCheckReply(
+            replyLanguageOf(turn.text ?? '', turn.language),
+            crisisHelplines(settings),
+            isIndiaAssistant(turn.chatbot.settings),
+          ),
+          alert: degradedAlert,
+          ...(agent ? { agent } : {}),
+        };
+      }
 
       // The agent passed the chat to a person (chunk 3b): its `hand_over` tool already marked the
       // chat, and the visitor gets 11a's hand-over message, as when they ask for a person. The same

@@ -3,12 +3,14 @@ import { allRulesFor } from '../pack-rules';
 import {
   EMPTY_PACK_RULES,
   MAX_ADDED_RULES,
+  LOOSENING_RULE_OPS,
   OWNER_LINES_LEAD,
   OwnerRuleRefused,
   type OwnerRuleChange,
   type PackRulesState,
   changeOwnerRules,
   effectiveOwnerRules,
+  loosensPackRules,
   ownerText,
   packRulesOf,
 } from '../owner-rules';
@@ -465,4 +467,78 @@ describe('the safety block with owner rules (approved 4 Dec, change 2)', () => {
       }
     },
   );
+});
+
+describe('loosensPackRules (Good Bots phase 1: Apply re-checks the owner rule)', () => {
+  const at = '2026-12-09T00:00:00.000Z';
+  const off = { state: 'off', reason: 'Not needed for us', at, by: 1 };
+  const tightened = {
+    state: 'tightened',
+    tightenId: null,
+    text: 'x',
+    at,
+    by: 1,
+  };
+  const reworded = { state: 'reworded', text: 'y', at, by: 1 };
+  const rules = (
+    overrides: Record<string, unknown> = {},
+    added: unknown[] = [],
+  ) => ({
+    overrides,
+    added,
+  });
+
+  it('is the same judgement as the ops only an owner may make', () => {
+    expect([...LOOSENING_RULE_OPS].sort()).toEqual([
+      'off',
+      'reword',
+      'standard',
+    ]);
+  });
+
+  it.each([
+    ['switching a rule off', rules(), rules({ r1: off })],
+    ['rewording a rule', rules(), rules({ r1: reworded })],
+    [
+      'rewording it again',
+      rules({ r1: reworded }),
+      rules({ r1: { ...reworded, text: 'z' } }),
+    ],
+    [
+      'putting back the standard rule after making it stricter',
+      rules({ r1: tightened }),
+      rules(),
+    ],
+    [
+      'putting back the standard rule after rewording it',
+      rules({ r1: reworded }),
+      rules(),
+    ],
+    [
+      'switching off a rule made stricter',
+      rules({ r1: tightened }),
+      rules({ r1: off }),
+    ],
+  ])('loosens: %s', (_name, live, next) => {
+    expect(loosensPackRules(live, next)).toBe(true);
+  });
+
+  it.each([
+    ['no change', rules({ r1: off }), rules({ r1: off })],
+    ['making a rule stricter', rules(), rules({ r1: tightened })],
+    ['switching a rule back on', rules({ r1: off }), rules()],
+    [
+      'making a switched-off rule stricter',
+      rules({ r1: off }),
+      rules({ r1: tightened }),
+    ],
+    [
+      'adding or removing a rule of their own',
+      rules({}, [{ id: 'own-1', kind: 'never', when: 'talk about x' }]),
+      rules(),
+    ],
+    ['nothing stored', null, undefined],
+  ])('does not loosen: %s', (_name, live, next) => {
+    expect(loosensPackRules(live, next)).toBe(false);
+  });
 });

@@ -8,7 +8,12 @@ import { BotDraftActor } from '../../bot-draft/enum/bot-draft.enum';
 import {
   ConfigRegistryService,
   ConfirmRequired,
+  loosensSafety,
+  safetyWriteRule,
 } from '../service/config-registry.service';
+import { AssistantCopilotConfirmService } from '../service/assistant-copilot-confirm.service';
+import { AssistantCopilotToolsService } from '../service/assistant-copilot-tools.service';
+import { configField } from '../config/config-fields';
 import {
   ChangeActor,
   ChangeArea,
@@ -125,6 +130,7 @@ function setup(
   );
   return {
     service,
+    access,
     draftConfig,
     chatbot,
     workingCopy,
@@ -137,11 +143,29 @@ function setup(
 }
 
 // The write mechanics below, once a change is approved (OX1 propose-first: see the next test).
+/**
+ * A copilot change the person approved on its card: the person's write, confirmed by the card
+ * (OX1's propose-first and Good Bots' confirm rule agree on this shape).
+ */
 const copilot = {
+  actor: ChangeActor.PERSON,
+  origin: ChangeOrigin.COPILOT,
+  userId: 5,
+  confirmedBy: 'confirm_card' as const,
+};
+
+/** What the copilot proposes before anyone approves it. */
+const proposal = {
   actor: ChangeActor.COPILOT,
   origin: ChangeOrigin.COPILOT,
   userId: 5,
-  confirmed: true,
+};
+
+/** A person's own write (the form, a confirm card's click). */
+const person = {
+  actor: ChangeActor.PERSON,
+  origin: ChangeOrigin.FORM,
+  userId: 5,
 };
 
 describe('ConfigRegistryService', () => {
@@ -175,8 +199,7 @@ describe('ConfigRegistryService', () => {
     const t = setup();
     await expect(
       t.service.write('bot', 'tone', 'formal', {
-        ...copilot,
-        confirmed: false,
+        ...proposal,
       }),
     ).rejects.toMatchObject({
       kind: 'change',
@@ -191,21 +214,21 @@ describe('ConfigRegistryService', () => {
     const t = setup();
     await expect(
       t.service.write('bot', 'accessMode', 'listed', {
-        ...copilot,
-        confirmed: false,
+        ...proposal,
       }),
     ).rejects.toMatchObject({ kind: 'confirm' });
   });
 
-  it('writes a working-copy field through the working copy, as the copilot, and records it', async () => {
+  it('writes a working-copy field through the working copy once its card is approved, and records it', async () => {
     const t = setup();
     const result = await t.service.write('bot', 'tone', 'formal', copilot);
+    // The approval is the person's write, as the confirm service makes it.
     expect(t.workingCopy.editField).toHaveBeenCalledWith(
       expect.anything(),
       'tone',
       'formal',
       versionOf('warm'),
-      BotDraftActor.COPILOT,
+      BotDraftActor.OWNER,
     );
     expect(result).toMatchObject({
       before: 'warm',
@@ -215,7 +238,7 @@ describe('ConfigRegistryService', () => {
     });
     expect(t.events[0]).toMatchObject({
       area: ChangeArea.SETTING,
-      actor: ChangeActor.COPILOT,
+      actor: ChangeActor.PERSON,
       field: 'tone',
       state: ChangeState.LIVE,
     });
@@ -228,18 +251,17 @@ describe('ConfigRegistryService', () => {
     expect(t.events[0].state).toBe(ChangeState.WAITING);
   });
 
-  it('asks first for safety and access, and writes only once confirmed', async () => {
+  it('asks first for safety and access, and writes only once a person confirms', async () => {
     const t = setup();
     await expect(
       t.service.write('bot', 'accessMode', 'listed', {
-        ...copilot,
-        confirmed: false,
+        ...proposal,
       }),
     ).rejects.toBeInstanceOf(ConfirmRequired);
     expect(t.chatbots.update).not.toHaveBeenCalled();
     await t.service.write('bot', 'accessMode', 'listed', {
-      ...copilot,
-      confirmed: true,
+      ...person,
+      confirmedBy: 'confirm_card',
     });
     expect(t.chatbots.update).toHaveBeenCalledWith('bot', {
       accessMode: 'listed',
@@ -504,8 +526,8 @@ describe('ConfigRegistryService', () => {
     });
     await expect(
       editor.service.write('bot', 'safetyPack', 'youth', {
-        ...copilot,
-        confirmed: true,
+        ...person,
+        confirmedBy: 'confirm_card',
       }),
     ).rejects.toThrow(/Only an Author/);
     await expect(
@@ -518,7 +540,7 @@ describe('ConfigRegistryService', () => {
       actor: ChangeActor.PERSON,
       origin: ChangeOrigin.FORM,
       userId: 5,
-      confirmed: true,
+      confirmedBy: 'form' as const,
     };
     const loosen: Array<[string, unknown, Record<string, unknown>]> = [
       ['audienceAge', 'adults', { audienceAge: 'includes_minors' }],
@@ -539,7 +561,7 @@ describe('ConfigRegistryService', () => {
     it.each(loosen)(
       'refuses an Editor loosening %s, on the form and behind a confirmed copilot card',
       async (field, value, stored) => {
-        for (const options of [form, { ...copilot, confirmed: true }]) {
+        for (const options of [form, copilot]) {
           const editor = setup({ roles: [ChatbotMemberRole.EDITOR] });
           editor.chatbot.settings = { ...stored };
           await expect(
@@ -586,7 +608,7 @@ describe('ConfigRegistryService', () => {
       const t = setup();
       for (const options of [
         copilot,
-        { ...copilot, confirmed: true },
+        copilot,
         { ...form, origin: ChangeOrigin.COPILOT },
       ]) {
         await expect(
@@ -645,6 +667,302 @@ describe('ConfigRegistryService', () => {
     await expect(
       t.service.write('bot', 'answerMode', 'whatever', copilot),
     ).rejects.toThrow(/How it answers/);
+  });
+});
+
+// ── Good Bots phase 1, safety fix 3: one owner rule and one confirm rule for every write path ──
+
+const { OWNER, EDITOR } = ChatbotMemberRole;
+
+/** The person the registry sees from here on. */
+function as(t: ReturnType<typeof setup>, ...roles: ChatbotMemberRole[]) {
+  t.access.assertCan.mockImplementation(async () => ({
+    chatbot: t.chatbot,
+    roles,
+  }));
+}
+
+const refusedFor = (errorCode: string) => ({ response: { errorCode } });
+
+/** The copilot's tool belt over the real registry (the rest of it is not used here). */
+function copilotTools(t: ReturnType<typeof setup>) {
+  const patched: any[] = [];
+  const tools = new AssistantCopilotToolsService(
+    t.service,
+    { history: jest.fn(async () => []) } as never,
+    {} as never,
+    {} as never,
+    {
+      findOne: jest.fn(async () => ({ metadata: {} })),
+      patchMetadata: jest.fn(async (_id, patch) => patched.push(patch)),
+    } as never,
+    {} as never,
+    {} as never,
+    { record: jest.fn() } as never,
+    { complete: jest.fn() } as never,
+    { getPromptByCode: jest.fn() } as never,
+  );
+  const ask = (field: string, value: unknown) =>
+    tools.execute('change_setting', { field, value, reason: 'asked in chat' }, {
+      chatbotId: 'bot',
+      sessionId: 's1',
+      userId: 5,
+      creatorUserId: 1,
+      messageId: 'm1',
+      sideCalls: 0,
+    } as never);
+  return { ask, patched };
+}
+
+/** A confirm card waiting for the person's click, answered through the real registry. */
+function confirmCard(
+  t: ReturnType<typeof setup>,
+  card: { field: string; after: unknown },
+) {
+  const metadata = {
+    confirmations: {
+      c1: { ...card, before: null, reason: 'asked in chat', messageId: 'm1' },
+    },
+  };
+  return new AssistantCopilotConfirmService(
+    { assertMember: jest.fn() } as never,
+    {
+      ensure: jest.fn(async () => ({ id: 's1', metadata })),
+      patchMetadata: jest.fn(),
+    } as never,
+    { findOne: jest.fn(async () => null) } as never,
+    t.service,
+  );
+}
+
+describe('ConfigRegistryService: who may loosen safety, and who confirms', () => {
+  describe('the rule itself', () => {
+    const field = (name: string) => configField(name)!;
+
+    it.each([
+      ['retentionDays', null, 120],
+      ['retentionDays', 30, 90],
+      ['waitBeforeNoOneAvailableMinutes', 10, 20],
+      ['audienceAge', 'includes_minors', 'adults'],
+      ['crisisResumeRule', 'never', 'after_idle'],
+      ['alertPolicy', { mode: 'immediate' }, { mode: 'digest' }],
+    ])('%s from %j to %j loosens safety', (name, current, next) => {
+      expect(loosensSafety(field(name), current, next)).toBe(true);
+    });
+
+    it.each([
+      ['retentionDays', 120, 30],
+      ['waitBeforeNoOneAvailableMinutes', 20, 10],
+      ['audienceAge', 'adults', 'includes_minors'],
+      ['crisisResumeRule', 'after_idle', 'never'],
+      ['alertPolicy', { mode: 'digest' }, { mode: 'immediate' }],
+      // Not a loosening the owner rule judges: confirm-first only.
+      ['accessMode', 'listed', 'anyone'],
+      ['tone', 'warm', 'playful'],
+    ])('%s from %j to %j does not', (name, current, next) => {
+      expect(loosensSafety(field(name), current, next)).toBe(false);
+    });
+
+    it('never lets the copilot confirm, whatever it passes', () => {
+      expect(
+        safetyWriteRule({
+          field: field('accessMode'),
+          live: false,
+          isOwner: true,
+          current: 'anyone',
+          next: 'listed',
+          actor: ChangeActor.COPILOT,
+          confirmedBy: 'confirm_card',
+        }),
+      ).toBe('confirm_required');
+    });
+
+    it('refuses a non-owner’s loosening before asking for a confirm', () => {
+      const input = {
+        field: field('retentionDays'),
+        live: false,
+        current: 90,
+        next: 180,
+        actor: ChangeActor.PERSON,
+      };
+      expect(safetyWriteRule({ ...input, isOwner: false })).toBe(
+        'owner_only_loosen',
+      );
+      expect(safetyWriteRule({ ...input, isOwner: true })).toBe(
+        'confirm_required',
+      );
+      expect(
+        safetyWriteRule({ ...input, isOwner: true, confirmedBy: 'form' }),
+      ).toBeNull();
+    });
+  });
+
+  describe("the copilot's write tool", () => {
+    it('refuses a loosening for an editor in plain words, with no card', async () => {
+      const t = setup({ roles: [EDITOR] });
+      const tools = copilotTools(t);
+      const outcome = await tools.ask('retentionDays', 180);
+      expect(outcome.modelResult).toEqual({
+        ok: false,
+        // OX1's Author rule answers first for the settings route's own fields.
+        error: 'author_only_loosen',
+        message: expect.stringMatching(/Only an Author/),
+      });
+      expect(tools.patched).toEqual([]);
+      expect(t.settings.updateChatbotSettings).not.toHaveBeenCalled();
+    });
+
+    it('puts a confirm card in front of an owner who loosens, and of an editor who tightens', async () => {
+      for (const [roles, value] of [
+        [[OWNER], 180],
+        [[EDITOR], 30],
+      ] as const) {
+        const t = setup({ roles: [...roles] });
+        const tools = copilotTools(t);
+        const outcome = await tools.ask('retentionDays', value);
+        expect(outcome.modelResult).toMatchObject({ needsConfirm: true });
+        expect(t.settings.updateChatbotSettings).not.toHaveBeenCalled();
+      }
+    });
+  });
+
+  describe('a confirm card', () => {
+    it('writes an owner’s loosening on their click, and says who confirmed', async () => {
+      const t = setup();
+      const cards = confirmCard(t, {
+        field: 'alertPolicy',
+        after: { mode: 'digest' },
+      });
+      const answer = await cards.answer('bot', 'c1', true, 5);
+      expect(answer.accepted).toBe(true);
+      expect(t.chatbot.settings.alertPolicy).toEqual({ mode: 'digest' });
+      expect(t.events[0]).toMatchObject({
+        actor: ChangeActor.PERSON,
+        origin: ChangeOrigin.COPILOT,
+        detail: { confirmedBy: 'confirm_card' },
+      });
+    });
+
+    it('refuses an editor’s click on a loosening, and writes their tightening', async () => {
+      const t = setup({ roles: [EDITOR] });
+      await expect(
+        confirmCard(t, {
+          field: 'alertPolicy',
+          after: { mode: 'digest' },
+        }).answer('bot', 'c1', true, 6),
+      ).rejects.toMatchObject(refusedFor('author_only_loosen'));
+      expect(t.settings.updateChatbotSettings).not.toHaveBeenCalled();
+
+      t.chatbot.settings = { alertPolicy: { mode: 'digest' } };
+      await confirmCard(t, {
+        field: 'alertPolicy',
+        after: { mode: 'immediate' },
+      }).answer('bot', 'c1', true, 6);
+      expect(t.chatbot.settings.alertPolicy).toEqual({ mode: 'immediate' });
+    });
+  });
+
+  describe('Undo', () => {
+    it('refuses an editor whose Undo would loosen safety, and lets an owner', async () => {
+      const t = setup();
+      const tightened = await t.service.write('bot', 'retentionDays', 30, {
+        ...person,
+        confirmedBy: 'form',
+      });
+      as(t, EDITOR);
+      await expect(
+        t.service.undo('bot', tightened.event.id, 6),
+      ).rejects.toMatchObject(refusedFor('author_only_loosen'));
+      expect(t.chatbot.settings.retentionDays).toBe(30);
+      expect(t.events[0].undoneBy).toBeUndefined();
+
+      as(t, OWNER);
+      const undone = await t.service.undo('bot', tightened.event.id, 5);
+      expect(t.chatbot.settings.retentionDays).toBeNull();
+      expect(undone.event).toMatchObject({
+        undoes: tightened.event.id,
+        detail: { confirmedBy: 'undo' },
+      });
+    });
+
+    it('lets an editor undo an owner’s loosening: the click is the confirm', async () => {
+      const t = setup();
+      const loosened = await t.service.write(
+        'bot',
+        'crisisResumeRule',
+        'after_idle',
+        { ...person, confirmedBy: 'form' },
+      );
+      as(t, EDITOR);
+      const undone = await t.service.undo('bot', loosened.event.id, 6);
+      expect(t.chatbot.settings.crisisResumeRule).toBeNull();
+      expect(undone.event.detail).toEqual({ confirmedBy: 'undo' });
+    });
+  });
+
+  describe('Restore', () => {
+    it('refuses an editor’s restore of a looser value, and lets them restore a tighter one', async () => {
+      const t = setup();
+      const strict = await t.service.write('bot', 'retentionDays', 30, {
+        ...person,
+        confirmedBy: 'form',
+      });
+      const loose = await t.service.write('bot', 'retentionDays', 180, {
+        ...person,
+        confirmedBy: 'form',
+      });
+      await t.service.write('bot', 'retentionDays', 60, {
+        ...person,
+        confirmedBy: 'form',
+      });
+      as(t, EDITOR);
+      await expect(
+        t.service.restore('bot', loose.event.id, 6),
+      ).rejects.toMatchObject(refusedFor('author_only_loosen'));
+      expect(t.chatbot.settings.retentionDays).toBe(60);
+
+      const restored = await t.service.restore('bot', strict.event.id, 6);
+      expect(t.chatbot.settings.retentionDays).toBe(30);
+      expect(restored.event.detail).toEqual({ confirmedBy: 'restore' });
+
+      as(t, OWNER);
+      await t.service.restore('bot', loose.event.id, 5);
+      expect(t.chatbot.settings.retentionDays).toBe(180);
+    });
+  });
+
+  describe('Apply', () => {
+    // The working copy's Apply runs the owner rule on its own fields (tested with the working
+    // copy); the registry hands it the roles of the person who pressed Apply here.
+    it('hands the presser’s roles to the working copy’s Apply and reports what it held back', async () => {
+      const t = setup({ live: true, roles: [EDITOR] });
+      for (const [id, field] of [
+        ['w1', 'packRules'],
+        ['w2', 'tone'],
+      ] as const) {
+        t.events.push({
+          id,
+          at: new Date(),
+          area: ChangeArea.SETTING,
+          field,
+          state: ChangeState.WAITING,
+        });
+      }
+      t.workingCopy.apply.mockResolvedValueOnce({
+        applied: ['tone'],
+        notApplied: [{ field: 'packRules', errorCode: 'owner_only_loosen' }],
+        warnings: [],
+      } as never);
+      const result = await t.service.applyWaiting('bot', 6);
+      expect(t.workingCopy.apply).toHaveBeenCalledWith(
+        expect.objectContaining({ roles: [EDITOR] }),
+        ['tone', 'packRules'],
+      );
+      expect(result).toMatchObject({
+        applied: ['tone'],
+        notApplied: [{ field: 'packRules', errorCode: 'owner_only_loosen' }],
+      });
+    });
   });
 });
 

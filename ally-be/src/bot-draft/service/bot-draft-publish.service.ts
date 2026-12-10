@@ -329,6 +329,12 @@ export class BotDraftPublishService {
    * The draft's assistant on its chatbot, as publish writes it (persona, safety pack and rules,
    * settings, Owner notes), without going live or touching the page: the checkup (chunk 20a-2)
    * asks the assistant its questions before it's published. A DRAFT chatbot stays a draft.
+   *
+   * Only a bot that has never gone live is staged (the same test as `WorkingCopyService.isLive`,
+   * written out here to keep the two services free of each other). Good Bots phase 1, read in
+   * code: a check-up staged the draft whatever the bot's status, so on a live bot it published
+   * the working copy's unapplied changes, past Apply and the owner rule. A live bot's check-up
+   * asks the bot people get now; its working copy is tried through the test override instead.
    */
   async stage(draft: BotDraftEntity): Promise<void> {
     if (!draft.chatbotId) return;
@@ -336,6 +342,13 @@ export class BotDraftPublishService {
       draft.chatbotId,
       ChatbotMemberRole.EDITOR,
     );
+    if (
+      draft.liveAt ||
+      draft.status === BotDraftStatus.PUBLISHED ||
+      chatbot.status !== ChatbotStatus.DRAFT
+    ) {
+      return;
+    }
     const config = publishableConfig(draft.draftConfig, chatbot.name);
     const pack = packFor(config.safetyPackId);
     const updated = await this.updateChatbot(
