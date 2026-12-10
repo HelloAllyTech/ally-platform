@@ -381,6 +381,11 @@ export const CONFIG_FIELDS: ConfigFieldDef[] = [
     hint: 'answered | booked | session_finished',
     reachesNoOne: true,
   }),
+  // Good Bots phase 5: "Was this helpful?" after an answer and after a session, on every channel
+  // (`chatbot/feedback/feedback-asks.ts`). Unset: the chat page asks after answers, WhatsApp never.
+  setting('feedback', 'Feedback from people', 'settings', {
+    affectsAnswers: true,
+  }),
 
   // CR4: per-person dollar limits are gone (the budget is shared equally among invited people);
   // the pool and per-visitor cap are set on Budget and sharing by the creator only (D4).

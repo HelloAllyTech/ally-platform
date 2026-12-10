@@ -281,6 +281,36 @@ export const TAP_REPLY: Record<
   },
 };
 
+/**
+ * Good Bots phase 5, Feedback from people on WhatsApp: the question above two reply buttons, the
+ * buttons (Meta's limit: 20 characters each) and the line after a tap. The same words as the chat
+ * page's thumbs (`botPage/copy`), so both channels ask alike.
+ */
+// COPY: needs approval (Good Bots phase 5)
+export const FEEDBACK_ASK: Record<
+  ReplyLanguage,
+  { question: string; up: string; down: string; thanks: string }
+> = {
+  en: {
+    question: 'Was this helpful?',
+    up: 'Helpful',
+    down: 'Not helpful',
+    thanks: 'Thanks, this helps the team improve it.',
+  },
+  hi: {
+    question: 'क्या यह मददगार था?',
+    up: 'मददगार',
+    down: 'मददगार नहीं',
+    thanks: 'धन्यवाद, इससे टीम को इसे बेहतर बनाने में मदद मिलती है।',
+  },
+  'hi-latn': {
+    question: 'Kya yeh madadgaar tha?',
+    up: 'Madadgaar',
+    down: 'Madadgaar nahi',
+    thanks: 'Dhanyavaad, isse team ko ise behtar banane mein madad milti hai.',
+  },
+};
+
 /** Try it's mark on a card (BT1): nothing a test chat taps is saved. */
 // COPY: needs approval (BT1)
 export const TEST_ONLY: Record<ReplyLanguage, string> = {

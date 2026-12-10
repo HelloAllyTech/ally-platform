@@ -1136,6 +1136,120 @@ describe('BotPagePublicService', () => {
     });
   });
 
+  describe('Feedback from people: whether a reply asks (Good Bots phase 5)', () => {
+    const withFeedback = (
+      feedback: { afterAnAnswer: boolean; afterASession: boolean } | null,
+    ) => {
+      const h = harness(BotPageAccess.PUBLIC);
+      Object.assign(h.available, {
+        chatbot: { ...chatbot, settings: feedback ? { feedback } : {} },
+      });
+      h.setVisitor({});
+      return h;
+    };
+    const send = async (h: ReturnType<typeof harness>) =>
+      h.service.respond(
+        await h.service.admit('sunrise', ' how much? ', h.req, h.res),
+      );
+    const ENDED = {
+      ...DECISION,
+      retrievalMeta: { session: { key: 'calm', step: 'end', ended: true } },
+    };
+
+    it('not set: thumbs under an answer, as before', async () => {
+      expect((await send(withFeedback(null))).rateable).toBe(true);
+    });
+
+    it('set: an answer asks only with after an answer on', async () => {
+      const on = withFeedback({ afterAnAnswer: true, afterASession: false });
+      expect((await send(on)).rateable).toBe(true);
+      const off = withFeedback({ afterAnAnswer: false, afterASession: true });
+      expect((await send(off)).rateable).toBe(false);
+    });
+
+    it('set: a session’s end asks with after a session on, even when it was no answer', async () => {
+      const h = withFeedback({ afterAnAnswer: false, afterASession: true });
+      h.engine.respond.mockResolvedValueOnce({
+        ...ENDED,
+        handledBy: WaHandledBy.TEMPLATE,
+      });
+      expect((await send(h)).rateable).toBe(true);
+      const off = withFeedback({ afterAnAnswer: true, afterASession: false });
+      off.engine.respond.mockResolvedValueOnce(ENDED);
+      expect((await send(off)).rateable).toBe(false);
+    });
+
+    it('never on a crisis reply, whatever is set', async () => {
+      const h = withFeedback({ afterAnAnswer: true, afterASession: true });
+      h.engine.respond.mockResolvedValueOnce({
+        ...DECISION,
+        handledBy: WaHandledBy.CRISIS,
+      });
+      expect((await send(h)).rateable).toBe(false);
+    });
+
+    it('a resumed chat follows the setting, reading a session’s end from the stored reply', async () => {
+      const rows = [
+        {
+          id: 'm1',
+          role: 'assistant',
+          text: 'Sessions cost 1500.',
+          citations: null,
+          handledBy: 'rag',
+          createdAt: new Date('2026-11-07T10:00:05Z'),
+        },
+        {
+          id: 'm2',
+          role: 'assistant',
+          text: 'That is the end of today’s session.',
+          citations: null,
+          handledBy: 'template',
+          retrievalMeta: ENDED.retrievalMeta,
+          createdAt: new Date('2026-11-07T10:00:06Z'),
+        },
+      ];
+      const rateable = async (h: ReturnType<typeof harness>) => {
+        h.conversations.recentMessages.mockResolvedValue(rows);
+        const { messages } = await h.service.conversation('sunrise', h.req);
+        return messages.map((m) => m.rateable);
+      };
+      expect(await rateable(withFeedback(null))).toEqual([true, false]);
+      expect(
+        await rateable(
+          withFeedback({ afterAnAnswer: false, afterASession: true }),
+        ),
+      ).toEqual([false, true]);
+    });
+
+    it('the reply that ended a session can be rated; a crisis end never', async () => {
+      const ended = (handledBy: string) => [
+        {
+          id: 'msg-2',
+          conversation_id: 'conv-1',
+          direction: 'outbound',
+          handled_by: handledBy,
+          retrieval_meta: { session: { key: 'calm', ended: true } },
+        },
+      ];
+      const h = withFeedback({ afterAnAnswer: false, afterASession: true });
+      h.db.query
+        .mockResolvedValueOnce(ended('template'))
+        .mockResolvedValueOnce([]);
+      await expect(
+        h.service.feedback('sunrise', 'msg-2', { rating: 'up' }, h.req),
+      ).resolves.toEqual({ rating: 'up' });
+      expect(h.db.query.mock.calls[0][0]).toContain('m.retrieval_meta');
+
+      const crisis = withFeedback({ afterAnAnswer: true, afterASession: true });
+      crisis.db.query.mockResolvedValueOnce(ended('crisis'));
+      expect(
+        await errorCodeOf(
+          crisis.service.feedback('sunrise', 'msg-2', { rating: 'up' }, h.req),
+        ),
+      ).toBe('BOT_PAGE_NOT_RATEABLE');
+    });
+  });
+
   describe('Talk to a person (chunk 11a)', () => {
     it('tells the visitor the team has been asked, and marks the chat', async () => {
       const h = harness(BotPageAccess.PUBLIC);

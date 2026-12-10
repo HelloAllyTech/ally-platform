@@ -195,6 +195,11 @@ export type ChatbotSettingsOverride = Partial<
   runMode?: import('../run-mode/run-mode').RunMode;
   /** Good Bots phase 5: a mode Ally forced; staff only, kept by every settings save. */
   runModeForced?: import('../run-mode/run-mode').RunModeForced | null;
+  /**
+   * Good Bots phase 5: "Was this helpful?" after an answer and after a session, on every channel.
+   * Unset: the chat page asks after answers and WhatsApp never asks (`feedback/feedback-asks.ts`).
+   */
+  feedback?: import('../feedback/feedback-asks').FeedbackSetting | null;
 };
 
 export interface ChatbotSettingsView {

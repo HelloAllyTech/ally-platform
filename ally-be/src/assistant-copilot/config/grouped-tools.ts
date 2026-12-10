@@ -48,12 +48,14 @@ export const GROUPED_TOOLS: readonly GroupedTool[] = [
     purpose:
       'How it answers: tone, extra instructions, languages, the main language, what it says ' +
       'when it cannot answer, what it does with no answer, answer mode, topics, how its ' +
-      'replies read (reply style), and the AI model and how much it reads (these two raise ' +
-      'cost and get a confirm card).',
+      'replies read (reply style), whether it asks "Was this helpful?" (feedback), and the ' +
+      'AI model and how much it reads (these two raise cost and get a confirm card).',
     fields: [
       'tone',
       'instructions',
       'replyStyle',
+      // Good Bots phase 5: "Was this helpful?" under its replies.
+      'feedback',
       'languages',
       'language',
       'declineText',
