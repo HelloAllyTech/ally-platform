@@ -25,6 +25,19 @@ export const PERSON_JOINED_NOTICE: Record<ReplyLanguage, string> = {
     '{organisation} se ek vyakti is chat mein shamil hue hain. Woh aur AI yeh baatcheet padh sakte hain.',
 };
 
+/**
+ * Good Bots phase 3 (Check mode): the line that lets the copilot read this bot's conversations,
+ * with personal details removed, to improve it. New bots carry it; on an older bot its owner adds
+ * it, and the copilot reads only conversations that began after that (`chatbots.review_notice_at`).
+ */
+// COPY: needs approval
+export const REVIEW_NOTICE: Record<ReplyLanguage, string> = {
+  en: 'Conversations may be reviewed, with personal details removed, to improve this bot.',
+  hi: 'इस बॉट को बेहतर बनाने के लिए बातचीत की समीक्षा की जा सकती है, निजी जानकारी हटाकर।',
+  'hi-latn':
+    'Is bot ko behtar banane ke liye baatcheet ki samiksha ki ja sakti hai, niji jaankari hata kar.',
+};
+
 // COPY: needs approval
 export const NOTICE_MEANING_REFUSED =
   'The notice must still say that an AI and people at your organisation may read the chat.';
@@ -70,11 +83,16 @@ export function startNotice(options: {
   disclaimer?: string | null;
   language: ReplyLanguage;
   organisation?: string | null;
+  /** Good Bots phase 3: the bot carries the review line (`chatbots.review_notice_at` is set). */
+  reviewed?: boolean;
 }): string {
   const own = (options.disclaimer ?? '').trim();
-  if (own && noticeKeepsMeaning(own)) return own;
+  const review = options.reviewed
+    ? `\n${REVIEW_NOTICE[options.language] ?? REVIEW_NOTICE.en}`
+    : '';
+  if (own && noticeKeepsMeaning(own)) return `${own}${review}`;
   const fixed = aiNotice(options.language, options.organisation);
-  return own ? `${fixed}\n${own}` : fixed;
+  return `${own ? `${fixed}\n${own}` : fixed}${review}`;
 }
 
 /** TF1 P3: the WhatsApp opt-out sentence, which means nothing on the web page. */

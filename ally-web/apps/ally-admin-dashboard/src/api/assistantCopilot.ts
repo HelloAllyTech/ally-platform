@@ -4,6 +4,7 @@ import {
   AssistantCopilotBeforeAfter,
   AssistantCopilotCatchUp,
   AssistantCopilotChange,
+  AssistantCopilotCheckStatus,
   AssistantCopilotExplain,
   AssistantCopilotHeadsUp,
   AssistantCopilotThread,
@@ -66,6 +67,39 @@ export const assistantCopilotAPI = baseAPI.injectEndpoints({
     }),
 
     // Good Bots phase 3: the mistakes checklist, and Leave it with a reason History keeps.
+    // Good Bots phase 3, Check mode: the week's counts and what the copilot may read.
+    getAssistantCopilotCheck: builder.query<AssistantCopilotCheckStatus, string>({
+      query: chatbotId => ({
+        url: ApiEndpoints.ASSISTANT_COPILOT.CHECK(chatbotId),
+        method: HttpMethod.GET,
+      }),
+      providesTags: (_r, _e, chatbotId) => [
+        { type: TAG_TYPES.ASSISTANT_COPILOT_CHECK, id: chatbotId },
+      ],
+    }),
+    setAssistantCopilotReading: builder.mutation<
+      AssistantCopilotCheckStatus,
+      { chatbotId: string; on: boolean }
+    >({
+      query: ({ chatbotId, on }) => ({
+        url: ApiEndpoints.ASSISTANT_COPILOT.CHECK_READING(chatbotId),
+        method: HttpMethod.PATCH,
+        body: { on },
+      }),
+      invalidatesTags: (_r, _e, { chatbotId }) => [
+        { type: TAG_TYPES.ASSISTANT_COPILOT_CHECK, id: chatbotId },
+      ],
+    }),
+    addAssistantCopilotReviewNotice: builder.mutation<AssistantCopilotCheckStatus, string>({
+      query: chatbotId => ({
+        url: ApiEndpoints.ASSISTANT_COPILOT.CHECK_REVIEW_NOTICE(chatbotId),
+        method: HttpMethod.POST,
+      }),
+      invalidatesTags: (_r, _e, chatbotId) => [
+        { type: TAG_TYPES.ASSISTANT_COPILOT_CHECK, id: chatbotId },
+      ],
+    }),
+
     getAssistantMistakes: builder.query<AssistantMistakesView, string>({
       query: chatbotId => ({
         url: ApiEndpoints.ASSISTANT_COPILOT.MISTAKES(chatbotId),
@@ -173,6 +207,9 @@ export const assistantCopilotAPI = baseAPI.injectEndpoints({
 export const {
   useGetAssistantCopilotThreadQuery,
   useGetAssistantMistakesQuery,
+  useGetAssistantCopilotCheckQuery,
+  useSetAssistantCopilotReadingMutation,
+  useAddAssistantCopilotReviewNoticeMutation,
   useLazyGetAssistantCopilotExplainQuery,
   useLeaveAssistantMistakeMutation,
   useAnswerAssistantCopilotConfirmationMutation,

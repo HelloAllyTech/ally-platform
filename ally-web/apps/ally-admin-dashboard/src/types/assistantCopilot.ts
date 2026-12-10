@@ -127,6 +127,8 @@ export interface AssistantCopilotFeedItem extends AgentChatMessage {
   tryIts?: AssistantCopilotTryIt[];
   openSteps?: AssistantCopilotOpenStep[];
   headsUps?: AssistantCopilotHeadsUp[];
+  /** Check mode: excerpts the copilot read, by label; `text` null once its chat was deleted. */
+  quotes?: AssistantCopilotQuote[];
   receipt?: unknown;
   deleted?: boolean;
   /** The server row id, once known (for delete). */
@@ -151,6 +153,7 @@ export interface AssistantCopilotServerMessage {
   tryIts: AssistantCopilotTryIt[];
   openSteps: AssistantCopilotOpenStep[];
   headsUps?: AssistantCopilotHeadsUp[];
+  quotes?: AssistantCopilotQuote[];
   changes: AssistantCopilotChange[];
   receipt: unknown;
   error: { code: string; message: string } | null;
@@ -239,6 +242,36 @@ export interface AssistantCopilotSendOptions {
   interview?: { skip?: string; revisit?: string; resume?: boolean };
   /** Good Bots phase 3: Learn mode: the copilot explains each card and question as it goes. */
   learn?: boolean;
+  /** Good Bots phase 3: Check mode: look the bot over and, once live, read its week. */
+  mode?: "check";
+}
+
+/** Good Bots phase 3, Check mode: an excerpt with personal details removed. */
+export interface AssistantCopilotQuote {
+  id: string;
+  /** q1, q2…: how the copilot refers to it. */
+  ref: string;
+  /** Null once the chat it came from was deleted. */
+  text: string | null;
+}
+
+/** Good Bots phase 3: what the copilot may read of a live bot's conversations. */
+export type AssistantCopilotReading = "on" | "off" | "no_notice";
+
+/** `GET v1/chatbots/:id/copilot/check`. */
+export interface AssistantCopilotCheckStatus {
+  live: boolean;
+  reading: AssistantCopilotReading;
+  noticeSince: string | null;
+  canManage: boolean;
+  counts: {
+    days: number;
+    conversations: number;
+    readable: number;
+    safety: number;
+    handovers: number;
+    unanswered: number;
+  };
 }
 
 /** Good Bots phase 3: a card's Why? link, the reviewed "How bots work" words for a setting. */
@@ -259,6 +292,7 @@ export type AssistantCopilotStreamEvent =
   | { type: "try_it"; data: AssistantCopilotTryIt }
   | { type: "open_step"; data: AssistantCopilotOpenStep }
   | { type: "heads_up"; data: AssistantCopilotHeadsUp }
+  | { type: "quotes"; data: { quotes: AssistantCopilotQuote[] } }
   | { type: "decision_note"; data: { id: string; text: string; reason: string | null } }
   | { type: "catch_up"; data: AssistantCopilotCatchUp }
   | { type: "receipt"; data: unknown }

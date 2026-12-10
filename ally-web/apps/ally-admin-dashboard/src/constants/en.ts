@@ -6532,6 +6532,33 @@ export const en = {
       help: "The copilot explains each step as it goes. Replies get a little longer.",
     },
     helpDecideMessage: (prompt: string) => `Help me decide: ${prompt}`,
+    // Good Bots phase 3, Check mode. COPY: needs approval
+    check: {
+      button: "Check my bot",
+      message: "Check my bot: look it over and tell me what to improve.",
+      weekMessage: "Check how the bot did this week and recommend changes.",
+      title: "This week",
+      counts: (conversations: number, unanswered: number) =>
+        `${conversations === 1 ? "1 conversation" : `${conversations} conversations`} · ${
+          unanswered === 1 ? "1 unanswered question" : `${unanswered} unanswered questions`
+        }`,
+      lookInto: "Look into it",
+      dismiss: "Not now",
+      readingOn: "The copilot reads conversations with personal details removed.",
+      readingOff: "The copilot reads only counts and unanswered questions.",
+      noNotice:
+        "The copilot can’t read conversations yet: the start notice doesn’t say they may be reviewed.",
+      readingToggle: "Copilot reads conversations",
+      readingHelp:
+        "With personal details removed, and only conversations that began after the start notice said so. Off, it reads only counts and unanswered questions.",
+      addNotice: "Add the review line to the start notice",
+      addNoticeHelp:
+        "Adds: “Conversations may be reviewed, with personal details removed, to improve this bot.” The copilot reads only conversations that start after this.",
+      ownerOnly: "Only an owner can change what the copilot reads.",
+      failed: "Couldn’t change that. Try again.",
+      quotesLabel: "Excerpts, personal details removed",
+      quoteGone: "This excerpt was deleted with its chat.",
+    },
     // Good Bots phase 3: a common mistake, as a Heads-up card [FP-1301].
     // COPY: needs approval
     headsUp: {

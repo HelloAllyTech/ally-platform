@@ -1250,6 +1250,7 @@ export class ChatbotService {
             ),
             language: replyLanguageOf(dto.message ?? ''),
             organisation: bot.name,
+            reviewed: Boolean(bot.reviewNoticeAt),
           }),
         })
       : decision.body;

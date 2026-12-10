@@ -141,6 +141,9 @@ export const useAssistantCopilotStream = (chatbotId: string, onTurnDone?: () => 
         case "heads_up":
           dispatch(actions.addHeadsUp({ chatbotId, headsUp: event.data }));
           return;
+        case "quotes":
+          dispatch(actions.addQuotes({ chatbotId, quotes: event.data?.quotes ?? [] }));
+          return;
         case "receipt":
           dispatch(actions.setReceipt({ chatbotId, receipt: event.data }));
           return;

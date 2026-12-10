@@ -4,6 +4,7 @@ import {
   ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
+import type { CheckRead } from '../../check/check';
 import { randomUUID } from 'crypto';
 import { versionOf } from 'src/bot-draft/home/home-fields';
 import { changesAdminOnlySetting } from 'src/chatbot/service/chatbot-settings.service';
@@ -969,6 +970,31 @@ export class CopilotEvalStores {
    * for review or one the regex scan holds (the name check needs a model, so it isn't run here);
    * check-ups have run only when its go-live list says so; WhatsApp is connected when its access is set.
    */
+  /** Good Bots phase 3, Check mode: the made-up week (`bot.chats`); none on a bot without it. */
+  readonly check = {
+    read: async (): Promise<CheckRead> => {
+      const chats = this.bot.chats;
+      const excerpts = chats?.reading === 'on' ? (chats.excerpts ?? []) : [];
+      return {
+        reading: chats?.reading ?? 'on',
+        counts: {
+          days: 7,
+          conversations: chats?.conversations ?? 0,
+          readable: excerpts.length ? (chats?.conversations ?? 0) : 0,
+          safety: 0,
+          handovers: 0,
+          unanswered: (chats?.unanswered ?? []).length,
+        },
+        gaps: chats?.unanswered ?? [],
+        quotes: excerpts.map((text, i) => ({
+          id: `00000000-0000-4000-8000-${String(i + 1).padStart(12, '0')}`,
+          ref: `q${i + 1}`,
+          text,
+        })),
+      };
+    },
+  };
+
   readonly mistakes = {
     facts: (): MistakeFacts => {
       const goLive = this.bot.goLive ?? [];

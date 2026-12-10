@@ -39,6 +39,7 @@ import {
   AssistantCopilotThread,
 } from "@types";
 
+import { AssistantCopilotCheckCard, AssistantCopilotQuotes } from "./AssistantCopilotCheckCard";
 import { AssistantCopilotHeadsUpCard } from "./AssistantCopilotHeadsUpCard";
 import { WhyLink } from "./WhyLink";
 
@@ -596,6 +597,7 @@ const AssistantCopilotThreadView: React.FC<
           </Button>
         </div>
       )}
+      <AssistantCopilotQuotes quotes={message.quotes ?? []} />
       {(message.changes ?? []).map(change => (
         <ChangeCard key={change.eventId} change={change} onUndo={onUndo} busy={busy || readOnly} />
       ))}
@@ -690,7 +692,25 @@ const AssistantCopilotThreadView: React.FC<
         >
           {S.catchUp.button}
         </Button>
+        {!readOnly && (
+          <Button
+            kind="ghost"
+            size="sm"
+            disabled={busy}
+            data-testid="copilot-check"
+            onClick={() => void stream.send(S.check.message, { context, learn, mode: "check" })}
+          >
+            {S.check.button}
+          </Button>
+        )}
       </div>
+
+      <AssistantCopilotCheckCard
+        chatbotId={chatbotId}
+        busy={busy}
+        readOnly={readOnly}
+        onLookInto={() => void stream.send(S.check.weekMessage, { context, learn, mode: "check" })}
+      />
 
       {catchUp && (
         <div

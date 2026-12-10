@@ -2728,6 +2728,20 @@ export const ASSISTANT_COPILOT_EXACT_ANSWER_DRAFT = definePrompt(
   },
 );
 
+/** src/prompts/assistant_copilot/check_redact.txt */
+export const ASSISTANT_COPILOT_CHECK_REDACT = definePrompt(
+  'assistant_copilot_check_redact',
+  { excerpts: 'required', organisation: 'optional' },
+  {
+    name: 'Good bot copilot — Remove personal details (Check mode)',
+    description:
+      "Good Bots phase 3: replaces names, places, dates and other personal details in excerpts of a live bot's conversations with placeholders before the copilot reads them, after the code mask has removed contact details. An excerpt it can't make safe is dropped. A failure shows no excerpts at all. JSON mode.",
+    category: 'Good bot copilot',
+    runtimes: ['ally-be'],
+    output: 'structured',
+  },
+);
+
 /** src/prompts/exact_answers/match.txt */
 export const EXACT_ANSWERS_MATCH = definePrompt(
   'exact_answers_match',

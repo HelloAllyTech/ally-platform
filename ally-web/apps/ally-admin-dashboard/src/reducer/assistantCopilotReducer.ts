@@ -7,6 +7,7 @@ import type {
   AssistantCopilotFeedItem,
   AssistantCopilotHeadsUp,
   AssistantCopilotOpenStep,
+  AssistantCopilotQuote,
   AssistantCopilotServerMessage,
   AssistantCopilotTryIt,
 } from "@types";
@@ -86,6 +87,7 @@ export const mapCopilotRowsToFeed = (
       tryIts: row.tryIts ?? [],
       openSteps: row.openSteps ?? [],
       headsUps: row.headsUps ?? [],
+      quotes: row.quotes ?? [],
       receipt: row.receipt,
       ...(questions[0]
         ? { question: questions[0], answeredWith: answers.get(questions[0].id) }
@@ -161,6 +163,14 @@ const slice = createSlice({
     ) {
       const row = current(threadOf(state, action.payload.chatbotId));
       if (row) row.openSteps = [...(row.openSteps ?? []), action.payload.step];
+    },
+    // Good Bots phase 3, Check mode: the excerpts the turn in flight read.
+    addQuotes(
+      state,
+      action: PayloadAction<{ chatbotId: string; quotes: AssistantCopilotQuote[] }>,
+    ) {
+      const row = current(threadOf(state, action.payload.chatbotId));
+      if (row) row.quotes = [...(row.quotes ?? []), ...action.payload.quotes];
     },
     // Good Bots phase 3: a Heads-up card from the turn in flight.
     addHeadsUp(

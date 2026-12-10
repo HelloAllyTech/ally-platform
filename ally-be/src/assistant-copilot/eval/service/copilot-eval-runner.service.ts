@@ -173,7 +173,13 @@ export class CopilotEvalRunnerService {
         }
         turn += 1;
         stores.turn = turn;
-        const record = await this.playTurn(sandbox!, turn, step, started);
+        const record = await this.playTurn(
+          sandbox!,
+          turn,
+          step,
+          started,
+          c.mode,
+        );
         transcript.push(record.turn);
         if (record.infrastructure) {
           infrastructure = record.infrastructure;
@@ -251,6 +257,7 @@ export class CopilotEvalRunnerService {
     turn: number,
     message: string,
     started: number,
+    mode?: 'check',
   ): Promise<{ turn: CopilotEvalTurnRecord; infrastructure: string | null }> {
     const { stores, orchestrator } = sandbox;
     let infrastructure: string | null = null;
@@ -269,7 +276,7 @@ export class CopilotEvalRunnerService {
     let receipt = '';
     for await (const frame of orchestrator.streamTurn(
       stores.chatbotId,
-      { message },
+      { message, ...(mode ? { mode } : {}) },
       stores.userId,
     )) {
       const data = frame.data ?? {};
