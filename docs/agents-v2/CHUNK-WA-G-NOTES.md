@@ -166,7 +166,7 @@ All are in `.env.example` and the env validation. Per-number tokens and secrets 
 
 **API** (`v1/chatbots/:id/whatsapp/setup`): `GET` (viewer), `POST` start, `PATCH progress`, `POST gupshup/connect-link`, `POST own-app`, `POST ask-ally`, `DELETE` (editor on the route, narrowed to owners in the service, as connecting a number already is). `gupshup/connect-link`, not `signup`: the custom-login guard refuses any route with "signup" in it.
 
-**Design:** the dashboard's shared `Button` and `Input` (the ratchet in `src/__tests__/adminSharedComponents.test.ts` allows no new raw `<button>` or `<input>`), with the setup's CSS keeping the mock's choice cards, chips and 48px tap height; the admin skin's tokens; the setup brings its own dark values (Carbon Gray 100, as the app shell's dark mode), since the v2 skin has none. Reduced motion turns off the screen slide and the waiting pulse.
+**Design:** the v2 `Button` and `Input` (the Good Bots design-system guard allows no new raw `<input>` and ratchets raw `<button>`; the older shared-component ratchet this note first named is retired), with the setup's CSS keeping the mock's choice cards, chips and 48px tap height; the admin skin's tokens; the setup brings its own dark values (Carbon Gray 100, as the app shell's dark mode), since the v2 skin has none. Reduced motion turns off the screen slide and the waiting pulse.
 
 **One change from the mock:** "It's connected" has Back as well (the brief puts Back on every screen), so the checklist with the name still waiting can be reached again.
 
