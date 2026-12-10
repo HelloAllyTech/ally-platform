@@ -1,6 +1,5 @@
 import { Injectable, OnModuleInit, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { DataSource, EntityManager } from 'typeorm';
 import { scheduledTaskRegistry } from '../../scheduler/registry/scheduled-task.registry';
 import { OPT_IN_SWITCHES, optInSwitchOn } from '../safety/switches';
 
@@ -11,7 +10,7 @@ import { OPT_IN_SWITCHES, optInSwitchOn } from '../safety/switches';
  *
  * Each tick takes due firings oldest first and checks a 40 s budget before each; the rest wait for
  * the next tick. A firing is keyed (`sentence_firings`), so a source never hands back one already
- * done and nothing runs twice. One firing's queries run with a 10 s statement timeout. Sends go
+ * done and nothing runs twice. Phase 3 adds a statement timeout for each firing. Sends go
  * through WA-B's `wa_outbound_sends`; the clock never calls a provider.
  *
  * Phase 1 ships the tick, the lock and the budget only: no `when` is evaluated by the clock until
@@ -20,7 +19,6 @@ import { OPT_IN_SWITCHES, optInSwitchOn } from '../safety/switches';
 
 export const ENGINE_TICK = 'engine-1min';
 export const TICK_BUDGET_MS = 40_000;
-export const STATEMENT_TIMEOUT_MS = 10_000;
 
 export interface DueFiring {
   sentenceId: string;
@@ -57,17 +55,6 @@ export async function runTick(
     ran++;
   }
   return { ran, stoppedEarly: false };
-}
-
-/** Runs `work` in a transaction whose statements stop after 10 s. */
-export function withStatementTimeout<T>(
-  dataSource: DataSource,
-  work: (m: EntityManager) => Promise<T>,
-): Promise<T> {
-  return dataSource.transaction(async (m) => {
-    await m.query(`SET LOCAL statement_timeout = ${STATEMENT_TIMEOUT_MS}`);
-    return work(m);
-  });
 }
 
 /** Phase 1: the clock has no `when`s yet (they arrive in phase 3). */

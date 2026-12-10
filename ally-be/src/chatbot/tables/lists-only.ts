@@ -3,7 +3,6 @@
  * kind `list`. Keys starting with `_` are kept for Ally (`_people`), refused for owners, and never
  * loaded by key through the owner or agent paths.
  */
-export const LIST_KIND = 'list' as const;
 export const PEOPLE_KEY = '_people';
 export const isReservedListKey = (key: string): boolean => key.startsWith('_');
 
