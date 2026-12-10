@@ -1,5 +1,7 @@
 import { useEffect, useId, useState } from "react";
 
+import "./markdown.css";
+
 interface MermaidBlockProps {
   chart: string;
 }
@@ -39,19 +41,19 @@ export const MermaidBlock = ({ chart }: MermaidBlockProps) => {
 
   if (failed) {
     return (
-      <pre className="bg-neutral-100 rounded p-3 text-xs font-mono overflow-x-auto mb-2">
+      <pre className="ally-md__pre">
         <code>{chart}</code>
       </pre>
     );
   }
 
   if (!svg) {
-    return <div className="text-xs text-typography-500 mb-2">Rendering chart…</div>;
+    return <div className="ally-md__note">Rendering chart…</div>;
   }
 
   return (
     <div
-      className="overflow-x-auto mb-2 flex justify-center"
+      className="ally-md__chart"
       // SVG produced by mermaid with securityLevel "strict".
       dangerouslySetInnerHTML={{ __html: svg }}
     />

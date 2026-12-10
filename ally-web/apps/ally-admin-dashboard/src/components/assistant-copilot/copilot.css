@@ -1,0 +1,250 @@
+/*
+ * The Good Bots "Ask for a change" panel. Tokens only (`--ally-*`): the panel sits inside
+ * `.ally-v2.ally-gb`, so it wears the same ivory, clay and Newsreader as the screen around it.
+ */
+.ally-copilot {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: 100%;
+  font-size: 14px;
+}
+.ally-copilot__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ally-copilot__title {
+  margin: 0;
+  font: 600 16px/24px var(--ally-font-ui);
+}
+.ally-copilot__learn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.ally-copilot__log {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  overflow-y: auto;
+}
+.ally-copilot__turn {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ally-copilot__extras {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ally-copilot__who {
+  margin: 0;
+  font-size: 12px;
+  color: var(--ally-muted);
+}
+.ally-copilot__muted {
+  margin: 0;
+  color: var(--ally-muted);
+}
+.ally-copilot__deleted {
+  margin: 0;
+  color: var(--ally-muted);
+  font-style: italic;
+}
+.ally-copilot__status {
+  padding: 0 4px;
+  color: var(--ally-muted);
+}
+.ally-copilot__busy {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Cards: a change, a confirmation, the weekly check, a catch-up. Flat, hairline, square. */
+.ally-copilot__card {
+  padding: 12px;
+  border: 1px solid var(--ally-line);
+  background: var(--ally-surface);
+  font-size: 14px;
+}
+.ally-copilot__card--confirm {
+  border-color: var(--ally-line-strong);
+}
+.ally-copilot__card--heads-up {
+  border-color: var(--ally-warn);
+  background: var(--ally-warn-bg);
+}
+.ally-copilot__card p {
+  margin: 0;
+}
+.ally-copilot__card p + p,
+.ally-copilot__card .ally-copilot__row {
+  margin-top: 4px;
+}
+.ally-copilot__strong {
+  font-weight: 600;
+}
+.ally-copilot__small {
+  margin: 0;
+  font-size: 12px;
+  color: var(--ally-muted);
+}
+.ally-copilot__text {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.ally-copilot__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.ally-copilot__stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+.ally-copilot__tight {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ally-copilot__roomy {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ally-copilot__bullets {
+  margin: 0;
+  padding-left: 20px;
+}
+.ally-copilot__before-after {
+  margin-top: 8px;
+}
+.ally-copilot__ba-row {
+  padding: 8px;
+  background: var(--ally-surface-2);
+}
+.ally-copilot__ba-row p {
+  margin: 0;
+}
+.ally-copilot__ba-row p + p {
+  margin-top: 4px;
+}
+.ally-copilot__worse {
+  margin-left: 8px;
+  color: var(--ally-danger);
+}
+.ally-copilot__verdict {
+  font-weight: 600;
+}
+.ally-copilot__verdict--worse {
+  color: var(--ally-danger);
+}
+.ally-copilot__error {
+  color: var(--ally-danger);
+}
+.ally-copilot__pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.ally-copilot__counter {
+  text-align: right;
+}
+.ally-copilot__quotes {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 8px;
+}
+.ally-copilot__quote {
+  margin: 0;
+  padding-left: 8px;
+  border-left: 2px solid var(--ally-line-strong);
+  font-size: 12px;
+  white-space: pre-line;
+}
+.ally-copilot__quote-gone {
+  color: var(--ally-muted);
+  font-style: italic;
+}
+
+/* Why? link and its words. */
+.ally-copilot__why {
+  margin-top: 4px;
+}
+.ally-copilot__why-body {
+  margin-top: 4px;
+  padding: 8px;
+  background: var(--ally-surface-2);
+}
+.ally-copilot__why-body p {
+  margin: 0;
+}
+.ally-copilot__why-body p + p {
+  margin-top: 4px;
+}
+
+/* The "Used" row under a test reply: chips that open a small note. */
+.ally-copilot__used {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 4px;
+  font-size: 12px;
+}
+.ally-copilot__used-label {
+  padding: 2px 0;
+  font-weight: 600;
+  color: var(--ally-muted);
+}
+.ally-copilot__used-chip {
+  position: relative;
+}
+.ally-copilot__used-chip > summary {
+  padding: 2px 8px;
+  border: 1px solid var(--ally-line-strong);
+  border-radius: var(--ally-radius-pill);
+  background: var(--ally-surface);
+  cursor: pointer;
+  list-style: none;
+}
+.ally-copilot__used-chip > summary:focus-visible {
+  outline: 2px solid var(--ally-accent);
+  outline-offset: 2px;
+}
+.ally-copilot__used-note {
+  position: absolute;
+  left: 0;
+  z-index: 10;
+  width: 256px;
+  margin-top: 4px;
+  padding: 8px;
+  border: 1px solid var(--ally-line-strong);
+  background: var(--ally-surface-2);
+}
+.ally-copilot__used-note p {
+  margin: 0;
+}
+.ally-copilot__used-link {
+  display: inline-block;
+  margin-top: 4px;
+  color: var(--ally-ink-2);
+  text-decoration: underline;
+}

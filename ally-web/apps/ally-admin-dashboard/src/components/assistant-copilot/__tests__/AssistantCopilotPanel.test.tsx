@@ -124,6 +124,15 @@ describe("AssistantCopilotPanel", () => {
     expect(screen.queryByTestId("assistant-copilot")).toBeNull();
   });
 
+  it("has a Learn mode switch that reads as on or off and keeps its choice", () => {
+    h.thread = thread({ enabled: true });
+    renderPanel();
+    const learn = screen.getByRole("switch", { name: S.learn.label });
+    const before = learn.getAttribute("aria-checked");
+    fireEvent.click(learn);
+    expect(learn).toHaveAttribute("aria-checked", before === "true" ? "false" : "true");
+  });
+
   it("shows the saved thread in a log region with each change's before, after and Undo", async () => {
     const onConfigChanged = vi.fn();
     h.thread = thread({

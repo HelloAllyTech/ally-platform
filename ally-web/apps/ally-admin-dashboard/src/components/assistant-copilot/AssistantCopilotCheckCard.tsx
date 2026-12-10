@@ -1,13 +1,15 @@
 import React, { useState } from "react";
 
-import { Button, CarbonToggle, InlineNotification } from "@ally-ui-mono/ui-shared";
 import {
   useAddAssistantCopilotReviewNoticeMutation,
   useGetAssistantCopilotCheckQuery,
   useSetAssistantCopilotReadingMutation,
 } from "@api";
+import { Button, HelpTip, Notice, Switch } from "@components/v2";
 import { en } from "@constants";
 import { AssistantCopilotQuote } from "@types";
+
+import "./copilot.css";
 
 const S = en.assistantCopilot.check;
 
@@ -66,35 +68,30 @@ export const AssistantCopilotCheckCard: React.FC<AssistantCopilotCheckCardProps>
   const changing = readingState.isLoading || noticeState.isLoading;
 
   return (
-    <section
-      className="rounded border border-border-subtle-01 p-3 text-sm"
-      aria-label={S.title}
-      data-testid="copilot-check-card"
-    >
-      <p className="font-medium">{S.title}</p>
-      <p className="mt-1">{S.counts(data.counts.conversations, data.counts.unanswered)}</p>
-      <p className="mt-1 text-typography-600">{reading}</p>
+    <section className="ally-copilot__card" aria-label={S.title} data-testid="copilot-check-card">
+      <p className="ally-copilot__strong">{S.title}</p>
+      <p>{S.counts(data.counts.conversations, data.counts.unanswered)}</p>
+      <p className="ally-copilot__muted">{reading}</p>
       {data.canManage && !readOnly && (
-        <div className="mt-2 flex flex-col gap-2">
-          <CarbonToggle
-            id={`copilot-reading-${chatbotId}`}
-            size="sm"
-            labelText={S.readingToggle}
-            toggled={data.reading !== "off"}
-            disabled={changing}
-            title={S.readingHelp}
-            onToggle={(on: boolean) => {
-              setError(null);
-              void setReading({ chatbotId, on })
-                .unwrap()
-                .catch(() => setError(S.failed));
-            }}
-          />
+        <div className="ally-copilot__stack">
+          <div className="ally-copilot__learn">
+            <Switch
+              label={S.readingToggle}
+              checked={data.reading !== "off"}
+              disabled={changing}
+              onChange={on => {
+                setError(null);
+                void setReading({ chatbotId, on })
+                  .unwrap()
+                  .catch(() => setError(S.failed));
+              }}
+            />
+            <HelpTip label={S.readingHelp} />
+          </div>
           {data.reading === "no_notice" && (
             <div>
               <Button
-                kind="tertiary"
-                size="sm"
+                variant="secondary"
                 disabled={changing}
                 title={S.addNoticeHelp}
                 onClick={() => {
@@ -106,20 +103,19 @@ export const AssistantCopilotCheckCard: React.FC<AssistantCopilotCheckCardProps>
               >
                 {S.addNotice}
               </Button>
-              <p className="mt-1 text-xs text-typography-500">{S.addNoticeHelp}</p>
+              <p className="ally-copilot__small">{S.addNoticeHelp}</p>
             </div>
           )}
         </div>
       )}
       {!data.canManage && data.reading !== "on" && (
-        <p className="mt-1 text-xs text-typography-500">{S.ownerOnly}</p>
+        <p className="ally-copilot__small">{S.ownerOnly}</p>
       )}
-      {error && <InlineNotification kind="error" lowContrast hideCloseButton title={error} />}
+      {error && <Notice kind="error" title={error} />}
       {!readOnly && (
-        <div className="mt-2 flex gap-2">
+        <div className="ally-copilot__actions">
           <Button
-            kind="primary"
-            size="sm"
+            variant="primary"
             disabled={busy}
             onClick={() => {
               markSeen(chatbotId);
@@ -129,7 +125,7 @@ export const AssistantCopilotCheckCard: React.FC<AssistantCopilotCheckCardProps>
           >
             {S.lookInto}
           </Button>
-          <Button kind="ghost" size="sm" onClick={dismiss}>
+          <Button variant="ghost" onClick={dismiss}>
             {S.dismiss}
           </Button>
         </div>
@@ -147,16 +143,12 @@ export const AssistantCopilotQuotes: React.FC<{ quotes: AssistantCopilotQuote[] 
 }) => {
   if (!quotes.length) return null;
   return (
-    <div className="mt-2 flex flex-col gap-1" aria-label={S.quotesLabel} role="group">
-      <p className="text-xs text-typography-500">{S.quotesLabel}</p>
+    <div className="ally-copilot__quotes" aria-label={S.quotesLabel} role="group">
+      <p className="ally-copilot__small">{S.quotesLabel}</p>
       {quotes.map(q => (
-        <blockquote
-          key={q.id}
-          className="border-l-2 border-border-strong-01 pl-2 text-xs whitespace-pre-line"
-          data-testid="copilot-quote"
-        >
-          <span className="font-medium">{q.ref}</span>{" "}
-          {q.text ?? <span className="italic text-typography-500">{S.quoteGone}</span>}
+        <blockquote key={q.id} className="ally-copilot__quote" data-testid="copilot-quote">
+          <span className="ally-copilot__strong">{q.ref}</span>{" "}
+          {q.text ?? <span className="ally-copilot__quote-gone">{S.quoteGone}</span>}
         </blockquote>
       ))}
     </div>

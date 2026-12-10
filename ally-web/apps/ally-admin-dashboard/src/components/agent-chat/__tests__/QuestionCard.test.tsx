@@ -54,14 +54,14 @@ describe("agent-chat QuestionCard", () => {
     expect(container.querySelector("details")).not.toHaveAttribute("open");
     expect(screen.getByText("It decides how much background to explain.")).toBeInTheDocument();
     const description = screen.getByText("First month on a helpline");
-    expect(description).toHaveClass("line-clamp-1");
+    expect(description).toHaveClass("ally-chat__option-desc--clamp");
     expect(description).toHaveAttribute("title", "First month on a helpline");
   });
 
   it("is not compact unless asked (Builder and the character interview)", () => {
     render(<QuestionCard question={single()} onAnswer={vi.fn()} />);
     expect(screen.queryByText(strings.whyAsked)).toBeNull();
-    expect(screen.getByText("First month on a helpline")).not.toHaveClass("line-clamp-1");
+    expect(screen.getByText("First month on a helpline")).not.toHaveClass("ally-chat__option-desc--clamp");
   });
 
   it("answers a single-select in one click with the option's id", () => {
@@ -240,15 +240,15 @@ describe("agent-chat QuestionCard", () => {
 
     it("marks the card until it is answered", () => {
       render(<QuestionCard question={single()} onAnswer={vi.fn()} emphasised />);
-      expect(tileOf("Who is this course for?").className).toContain("border-l-primary-500");
+      expect(tileOf("Who is this course for?").className).toContain("ally-chat__card--emphasised");
 
       fireEvent.click(screen.getByText("New volunteers"));
-      expect(tileOf("Who is this course for?").className).not.toContain("border-l-primary-500");
+      expect(tileOf("Who is this course for?").className).not.toContain("ally-chat__card--emphasised");
     });
 
     it("leaves an inline card unmarked", () => {
       render(<QuestionCard question={single()} onAnswer={vi.fn()} />);
-      expect(tileOf("Who is this course for?").className).not.toContain("border-l-primary-500");
+      expect(tileOf("Who is this course for?").className).not.toContain("ally-chat__card--emphasised");
     });
   });
 
