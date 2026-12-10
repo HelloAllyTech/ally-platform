@@ -905,6 +905,9 @@ export const interviewCopy = {
   locked: (name: string) => `${name} is complete: every required check has evidence.`,
   /** A section locked while another is still to come. */
   lockedNext: (name: string, next: string) => `${name} is complete. Next: ${next}`,
+  /** The last needed piece locked; the page is fetching the Opportunity it made. */
+  becoming: "Making it an Opportunity…",
+  becomingFailed: "Couldn't open the Opportunity yet. Reload in a moment.",
   /** The closing card once the idea is an Opportunity. */
   allLocked: "Every needed part is locked",
   nowOpportunity: "Your idea is now an Opportunity:",
@@ -968,6 +971,7 @@ export const interviewCopy = {
     passed: (name: string) => `Nothing to answer: the open question is with ${name}.`,
     locked: "Nothing to answer: this part is complete.",
     opportunity: "Nothing to answer: this idea is now an Opportunity.",
+    becoming: "Nothing to answer: this idea is becoming an Opportunity.",
     stopped: "Nothing to answer right now. Start again above to look for what's still missing.",
     notUnderWay: "Nothing to answer: this idea isn't being looked into yet.",
   },

@@ -1,3 +1,7 @@
+import { useCallback } from "react";
+
+import { useDispatch } from "react-redux";
+
 import { ApiEndpoints, HttpMethod, TAG_TYPES } from "@constants";
 
 import { baseAPI } from "./baseApi";
@@ -149,11 +153,35 @@ const all = [tag];
 const onSuccess = (_r: unknown, error: unknown) => (error ? [] : all);
 const q = ApiEndpoints.PRODUCT_HUB.IDEA_INTERVIEW_QUESTION;
 
+/**
+ * Whether a fresh read of the interview shows a pass that just finished, or the idea changing
+ * state (In interview → Opportunity, or back). Either can change the idea itself: its Opportunity,
+ * its pieces, My ideas. Only the interview is polled while a pass runs, so its answer is the one
+ * place that sees this; nothing else would re-read the idea, and the page kept showing it without
+ * its Opportunity until a reload.
+ */
+export const interviewSettled = (
+  prev: Pick<HubInterview, "working" | "ideaState"> | undefined,
+  next: Pick<HubInterview, "working" | "ideaState">,
+) => !!prev && ((prev.working && !next.working) || prev.ideaState !== next.ideaState);
+
 export const productHubInterviewApi = baseAPI.injectEndpoints({
   endpoints: builder => ({
     getHubInterview: builder.query<HubInterview, string>({
       query: id => ({ url: ApiEndpoints.PRODUCT_HUB.IDEA_INTERVIEW(id), method: HttpMethod.GET }),
       providesTags: all,
+      async onQueryStarted(id, { dispatch, getState, queryFulfilled }) {
+        const prev = productHubInterviewApi.endpoints.getHubInterview.select(id)(
+          getState() as never,
+        ).data;
+        try {
+          const { data } = await queryFulfilled;
+          // Re-read the idea (and its Opportunity) once, as the pass settles.
+          if (interviewSettled(prev, data)) dispatch(baseAPI.util.invalidateTags(all));
+        } catch {
+          // The query's own error state shows the failure.
+        }
+      },
     }),
     startHubInterview: builder.mutation<HubInterview, string>({
       query: id => ({
@@ -217,3 +245,14 @@ export const {
   useSkipHubQuestionMutation,
   useTakeBackHubQuestionMutation,
 } = productHubInterviewApi;
+
+/**
+ * Re-read the idea and everything that hangs off it (its interview, its Opportunity), for the
+ * short wait while a finished interview turns it into an Opportunity.
+ */
+export const useRefreshHubIdea = () => {
+  const dispatch = useDispatch();
+  return useCallback(() => {
+    dispatch(baseAPI.util.invalidateTags(all));
+  }, [dispatch]);
+};

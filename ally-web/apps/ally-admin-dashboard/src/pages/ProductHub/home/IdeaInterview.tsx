@@ -27,6 +27,7 @@ import {
   useNotSureHubQuestionMutation,
   useSkipHubQuestionMutation,
   useStartHubInterviewMutation,
+  useRefreshHubIdea,
   useTakeBackHubQuestionMutation,
 } from "@api/productHubInterview";
 import {
@@ -59,6 +60,12 @@ const ownBubble =
 
 /** While a pass runs, check back every few seconds; the card appears when it's ready. */
 export const POLL_MS = 4000;
+
+/**
+ * After the last needed piece locks, how many times the page re-reads the idea (every POLL_MS)
+ * waiting for its Opportunity before it says so plainly, instead of waiting silently.
+ */
+export const BECOMING_TRIES = 4;
 
 /** "2 h ago" → "2 h": how long something has waited. */
 const waited = (iso: string | null) => needsYouCopy.ago(iso).replace(/ ago$/, "");
@@ -587,6 +594,8 @@ const OpportunityClosing: React.FC<{ code: string }> = ({ code }) => {
  */
 type InterviewStatus =
   | { kind: "opportunity"; code: string }
+  /** Every needed piece is locked, but the page doesn't have its Opportunity yet. */
+  | { kind: "becoming"; piece: string }
   | { kind: "locked"; piece: string; next?: string }
   | { kind: "question"; card: NonNullable<HubInterview["current"]> }
   /** `mine`: the reader is the one it waits on (a decision in Needs you, an answer in Strategy). */
@@ -596,6 +605,10 @@ type InterviewStatus =
   | { kind: "stopped"; why: string }
   | { kind: "notUnderWay" };
 
+/**
+ * `opportunityCode`: the idea's Opportunity, as the idea page read it (null: none yet). Left out
+ * (Home) when the caller doesn't read it, so the chat never waits on it there.
+ */
 const interviewStatus = (
   data: HubInterview,
   opportunityCode?: string | null,
@@ -613,6 +626,21 @@ const interviewStatus = (
     toCome.length === 0
   )
     return { kind: "opportunity", code: opportunityCode };
+  // A pass still running keeps its status line, even once a poll sees the piece lock: what it
+  // ends with (an Opportunity, the next piece) isn't known until it finishes.
+  if (data.working && !data.current) return { kind: "working" };
+  // The last needed piece locked, and the idea is (or is about to be) an Opportunity the page
+  // hasn't read yet: say so, and wait for it.
+  const needed = (data.pieces ?? []).filter(x => x.needed === true);
+  if (
+    opportunityCode !== undefined &&
+    !opportunityCode &&
+    !data.current &&
+    data.piece?.state === "locked" &&
+    toCome.length === 0 &&
+    (data.ideaState === "opportunity" || needed.length > 0)
+  )
+    return { kind: "becoming", piece: data.piece.name };
   if (data.piece?.state === "locked")
     return {
       kind: "locked",
@@ -675,6 +703,8 @@ const noReplyReason = (status: InterviewStatus): string | null => {
       return c.noReply.locked;
     case "opportunity":
       return c.noReply.opportunity;
+    case "becoming":
+      return c.noReply.becoming;
     case "stopped":
       return c.noReply.stopped;
     default:
@@ -760,6 +790,57 @@ export const stopReason = (error: string | null | undefined): string | null => {
     : c.stoppedError;
 };
 
+/** The Hub's status line with its spinner: a pass running, or the Opportunity on its way. */
+const WorkingLine: React.FC<{ children: React.ReactNode; testId?: string }> = ({
+  children,
+  testId,
+}) => (
+  <div
+    role="status"
+    data-testid={testId}
+    className={`${agentBubble} flex items-center gap-2 text-sm`}
+  >
+    <span className="w-6 shrink-0 overflow-hidden">
+      <InlineLoading />
+    </span>
+    <span className="text-typography-700">{children}</span>
+  </div>
+);
+
+/**
+ * The last needed piece locked; the idea's Opportunity is on its way. Re-reads the idea a few
+ * times (the Opportunity is normally there on the first), then says plainly that it couldn't open
+ * it yet, rather than leaving the chat looking stuck.
+ */
+const BecomingOpportunity: React.FC<{ piece: string }> = ({ piece }) => {
+  const refresh = useRefreshHubIdea();
+  const [tries, setTries] = useState(0);
+  const gaveUp = tries >= BECOMING_TRIES;
+  React.useEffect(() => {
+    if (gaveUp) return undefined;
+    const t = window.setTimeout(
+      () => {
+        refresh();
+        setTries(n => n + 1);
+      },
+      tries === 0 ? 0 : POLL_MS,
+    );
+    return () => window.clearTimeout(t);
+  }, [tries, gaveUp, refresh]);
+  return (
+    <>
+      <p className="m-0 bg-[#defbe6] px-4 py-3 text-sm text-[#0e6027]">{c.locked(piece)}</p>
+      {gaveUp ? (
+        <HubLine>
+          <span data-testid="idea-becoming-failed">{c.becomingFailed}</span>
+        </HubLine>
+      ) : (
+        <WorkingLine testId="idea-becoming">{c.becoming}</WorkingLine>
+      )}
+    </>
+  );
+};
+
 /** What the chat ends with: the question, a pass running, who it waits for, or why it stopped. */
 const Next: React.FC<{ data: HubInterview; opportunityCode?: string | null }> = ({
   data,
@@ -771,6 +852,8 @@ const Next: React.FC<{ data: HubInterview; opportunityCode?: string | null }> = 
   switch (status.kind) {
     case "opportunity":
       return <OpportunityClosing code={status.code} />;
+    case "becoming":
+      return <BecomingOpportunity piece={status.piece} />;
     case "locked":
       return (
         <p className="m-0 bg-[#defbe6] px-4 py-3 text-sm text-[#0e6027]">
@@ -799,14 +882,7 @@ const Next: React.FC<{ data: HubInterview; opportunityCode?: string | null }> = 
     case "passed":
       return <HubLine>{c.waitingPassed(status.who)}</HubLine>;
     case "working":
-      return (
-        <div role="status" className={`${agentBubble} flex items-center gap-2 text-sm`}>
-          <span className="w-6 shrink-0 overflow-hidden">
-            <InlineLoading />
-          </span>
-          <span className="text-typography-700">{c.working}</span>
-        </div>
-      );
+      return <WorkingLine>{c.working}</WorkingLine>;
     case "stopped": {
       const reason = data.lastRun?.status === "failed" ? stopReason(data.lastRun.error) : null;
       return (

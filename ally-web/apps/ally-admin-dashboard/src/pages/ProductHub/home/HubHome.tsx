@@ -110,7 +110,7 @@ export const HubHome: React.FC = () => {
   const latest = turns[turns.length - 1];
   const earlier = turns.slice(0, -1);
   const latestIdea = latest?.result.capture?.idea;
-  const reply = useInterviewReply(latestIdea?.id ?? "", null, !latestIdea);
+  const reply = useInterviewReply(latestIdea?.id ?? "", undefined, !latestIdea);
   const replying = !fresh && !!reply.status && LIVE.includes(reply.status.kind);
   const answered = reply.data?.history.length ?? 0;
 
