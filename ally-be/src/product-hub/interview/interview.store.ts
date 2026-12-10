@@ -25,6 +25,8 @@ export interface InterviewIdea {
   state: IdeaState;
   title: string;
   words: string;
+  /** Chunk 10q: when the person wrote it ("Your words, <date>"). */
+  createdAt?: Date;
 }
 
 export interface QuestionRow extends QuestionFacts {
@@ -163,6 +165,11 @@ export interface InterviewStorePort {
   seenSources(runId: string): Promise<SeenHit[]>;
   /** Chunk 10q: when the piece was last graded, from the runs' `graded` marks; null if never. */
   lastGradedAt?(ideaId: string, pieceId: string): Promise<Date | null>;
+  /** Chunk 10q: what the owner typed to the Hub about the idea, outside any card. */
+  composerWords?(
+    ideaId: string,
+    ownerUserId?: number,
+  ): Promise<{ id: string; words: string; createdAt: Date }[]>;
   /** Null when the insert lost a race (the batch rules live in the gateway, chunk 10q). */
   insertQuestion(row: NewQuestion): Promise<string | null>;
   /** Only an `asked` card can be answered; false otherwise. */
@@ -250,7 +257,7 @@ export class InterviewStore implements InterviewStorePort {
 
   async idea(ideaId: string): Promise<InterviewIdea | null> {
     const [row] = await this.db.query(
-      `SELECT "id", "ownerUserId", "state", "title", "words" FROM "product_hub_ideas"
+      `SELECT "id", "ownerUserId", "state", "title", "words", "createdAt" FROM "product_hub_ideas"
         WHERE "id" = $1 AND "archivedAt" IS NULL`,
       [ideaId],
     );
@@ -419,6 +426,18 @@ export class InterviewStore implements InterviewStorePort {
     await this.db.query(
       `UPDATE "product_hub_interview_runs" SET "toolCalls" = "toolCalls" || $2::jsonb WHERE "id" = $1`,
       [runId, JSON.stringify([call])],
+    );
+  }
+
+  async composerWords(
+    ideaId: string,
+    ownerUserId?: number,
+  ): Promise<{ id: string; words: string; createdAt: Date }[]> {
+    return this.db.query(
+      `SELECT "id", "words", "createdAt" FROM "product_hub_composer_turns"
+        WHERE "ideaId" = $1 AND "questionId" IS NULL AND ($2::int IS NULL OR "askerUserId" = $2)
+        ORDER BY "createdAt" LIMIT 20`,
+      [ideaId, ownerUserId ?? null],
     );
   }
 

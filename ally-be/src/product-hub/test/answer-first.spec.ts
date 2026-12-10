@@ -5,6 +5,9 @@ import {
   checksRail,
   chipForEvidence,
   cleanOptions,
+  impliedByWords,
+  TOOK_FROM_YOU,
+  dropStrategyForOutside,
   interviewMetrics,
   linkedAnswers,
   OUTSIDE_BETS_OPTION,
@@ -75,6 +78,85 @@ describe('answer first, ask least (chunk 10q rules)', () => {
       });
     });
 
+    it("turns what the person's earlier words imply into a confirm card, never a question", () => {
+      const implied = impliedByWords([
+        {
+          key: 'outcome',
+          verdict: 'partly_met',
+          evidence: [
+            {
+              kind: 'answer',
+              grade: 'partly_met',
+              quote:
+                'all skills related to product hub are visible from product hub',
+              sourceLabel: 'Your words, 10 Dec: the idea "Skills"',
+              withdrawn: null,
+            },
+          ],
+        },
+        // A colleague's answer is theirs, not the person's words.
+        {
+          key: 'scope_boundary',
+          verdict: 'partly_met',
+          evidence: [
+            {
+              kind: 'answer',
+              grade: 'partly_met',
+              quote: 'Only admins',
+              sourceLabel: 'Asha\'s answer to "Who?"',
+              withdrawn: null,
+            },
+          ],
+        },
+      ]);
+      expect(implied).toEqual([
+        {
+          key: 'outcome',
+          quote:
+            'all skills related to product hub are visible from product hub',
+          source: 'Your words, 10 Dec',
+        },
+      ]);
+      const plan = settlePlan({
+        criteria: [
+          c('outcome', 'partly_met'),
+          c('scope_boundary', 'partly_met'),
+        ],
+        // Research proposes something else: the person's words win.
+        research: [f('outcome', 0.9)],
+        held: [],
+        linked: [],
+        implied,
+      });
+      expect(plan[0]).toMatchObject({
+        decision: 'confirm',
+        source: 'Your words, 10 Dec',
+        statement: `${TOOK_FROM_YOU} "all skills related to product hub are visible from product hub"`,
+      });
+      expect(plan[1].decision).toBe('ask');
+    });
+
+    it('never confirms a check twice: a yes that did not meet it becomes a question', () => {
+      const plan = settlePlan({
+        criteria: [c('acceptance_criteria', 'partly_met')],
+        research: [f('acceptance_criteria', 0.9)],
+        held: [],
+        linked: [],
+        implied: [
+          {
+            key: 'acceptance_criteria',
+            quote: 'views in each tab',
+            source: 'Your words, 10 Dec',
+          },
+        ],
+        confirmedOnce: ['acceptance_criteria'],
+      });
+      expect(plan[0]).toMatchObject({
+        key: 'acceptance_criteria',
+        decision: 'ask',
+      });
+    });
+
     it('reads a finding from before 10q (no confidence) at the legacy level', () => {
       const plan = settlePlan({
         criteria: [c('a')],
@@ -111,7 +193,74 @@ describe('answer first, ask least (chunk 10q rules)', () => {
           },
           research,
         }),
+        // (mixed: an answer alone; code's own rule keeps a source check short of met.)
       ).toEqual(['src', 'ans']);
+    });
+
+    it("names_bet never settles on a researcher's own sentence claiming a bet", () => {
+      // 12-10 e2e: "Outside the current bets" plus a 0.7 Strategy-page finding that said the
+      // idea "supports the bet …" settled names_bet. Researcher prose isn't a source.
+      const research = [f('names_bet', 0.7)];
+      const verdict = (source: string) => ({
+        criterion: 'names_bet',
+        verdict: 'met',
+        evidence: [{ source: 'answer:q1' }, { source }],
+      });
+      const rules = { names_bet: 'answer_and_source' };
+      expect(
+        belowSettleBar({
+          verdicts: [verdict('research:r:names_bet:0.7')],
+          rules,
+          research,
+        }),
+      ).toEqual(['names_bet']);
+      // The strategy's own statement is a source.
+      expect(
+        belowSettleBar({
+          verdicts: [verdict('strategy:el-1')],
+          rules,
+          research,
+        }),
+      ).toEqual([]);
+    });
+
+    it('"Outside the current bets" is never borne out by a bet statement: the product owner decides', () => {
+      const verdicts = [
+        {
+          criterion: 'names_bet',
+          evidence: [
+            { source: 'answer:q1', quote: 'Outside the current bets' },
+            {
+              source: 'strategy:el-1',
+              quote: 'We commit to guided first-week support.',
+            },
+          ],
+        },
+        {
+          criterion: 'other',
+          evidence: [
+            { source: 'answer:q2', quote: 'Guided first week' },
+            {
+              source: 'strategy:el-1',
+              quote: 'We commit to guided first-week support.',
+            },
+          ],
+        },
+      ];
+      expect(dropStrategyForOutside(verdicts)).toEqual(['names_bet']);
+      expect(verdicts[0].evidence.map((e) => e.source)).toEqual(['answer:q1']);
+      expect(verdicts[1].evidence).toHaveLength(2);
+    });
+
+    it('gives a source-only check no card: a yes cannot meet it', () => {
+      const plan = settlePlan({
+        criteria: [c('wont_do_check', 'partly_met', 'source')],
+        research: [f('wont_do_check', 0.7)],
+        held: [],
+        linked: [],
+      });
+      expect(plan[0]).toMatchObject({ decision: 'source', confidence: null });
+      expect(plan[0].statement).toBeUndefined();
     });
 
     it('lets research a checkable source backs settle an answer check with no card', () => {
@@ -407,6 +556,37 @@ describe('answer first, ask least (chunk 10q rules)', () => {
       expect(sys.ok && sys.card.options.some((o) => o.recommended)).toBe(false);
     });
 
+    it('refuses a drafter\'s own "I took this from what you said": only the plan quotes the person', () => {
+      const note = `${TOOK_FROM_YOU} "Outside the current bets"`;
+      const card = (plan: Parameters<typeof shapeCard>[0]['plan']) =>
+        shapeCard({
+          raw: { confirms: true, researchNote: note },
+          checked: {
+            criterionKeys: ['who_it_affects'],
+            confirms: true,
+            format: 'confirm',
+            researchNote: note,
+          },
+          plan,
+          catalog: { roles: [], orgTypes: [], bets: [] },
+          ideaWords: SKILLS_IDEA,
+        });
+      expect(card([])).toEqual({ ok: false, refused: 'confirm_needs_finding' });
+      const planned = card([
+        {
+          key: 'who_it_affects',
+          decision: 'confirm',
+          reason: 'implied by your earlier words',
+          confidence: null,
+          statement: note,
+          source: 'Your words, 10 Dec',
+        },
+      ]);
+      expect(planned.ok && planned.card.sources).toEqual([
+        'Your words, 10 Dec',
+      ]);
+    });
+
     it('never confirms a bet that does not fit: the card lists the bets instead', () => {
       const shaped = shapeCard({
         raw: {
@@ -429,6 +609,38 @@ describe('answer first, ask least (chunk 10q rules)', () => {
       expect(
         shaped.ok && shaped.card.options.find((o) => o.recommended)?.label,
       ).toBe(OUTSIDE_BETS_OPTION);
+    });
+
+    it('never asks the same bets card twice: after "Outside", it offers the goals', () => {
+      // 12-10 e2e: rounds 3 and 4 asked the identical strategic_fit card.
+      const shaped = shapeCard({
+        raw: { text: 'Which goal does it serve?' },
+        checked: {
+          criterionKeys: ['strategic_fit'],
+          format: 'pick_one',
+          researchNote: null,
+        },
+        plan: [],
+        catalog: {
+          roles: [],
+          orgTypes: [],
+          bets: LOCAL_BETS,
+          goals: ['Engagement & Usability', 'Reliability & Trust'],
+        },
+        ideaWords: SKILLS_IDEA,
+        outsideChosen: true,
+      });
+      const labels = shaped.ok ? shaped.card.options.map((o) => o.label) : [];
+      expect(labels).toEqual(
+        expect.arrayContaining([
+          'Engagement & Usability',
+          'Reliability & Trust',
+        ]),
+      );
+      expect(labels).not.toContain(OUTSIDE_BETS_OPTION);
+      expect(
+        shaped.ok && shaped.card.options.filter((o) => o.recommended),
+      ).toHaveLength(1);
     });
 
     it('shapes a confirm card from the plan, refuses a bare question, keeps a reasoned open one', () => {

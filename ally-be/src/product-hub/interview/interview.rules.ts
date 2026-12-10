@@ -65,8 +65,28 @@ export interface QuestionFacts {
  * from the allowlisted source tools. The same builder serves the context tool and the grading
  * tool, so the ids the critic quotes are the ids code checks.
  */
+/**
+ * Chunk 10q (owner, 12-10): every message the person writes is read against every open check,
+ * on every piece. Their words are quotable as "Your words, <date>": the capture, each answer
+ * (own words, picks, corrections) and what they typed in the composer about this idea.
+ */
+export const YOUR_WORDS = 'Your words';
+export const yourWords = (at: Date | string | null | undefined): string => {
+  const d = at ? new Date(at) : null;
+  return d && !Number.isNaN(d.getTime())
+    ? `${YOUR_WORDS}, ${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })}`
+    : YOUR_WORDS;
+};
+
 export function buildSources(input: {
-  idea: { id: string; title: string; words: string };
+  idea: {
+    id: string;
+    title: string;
+    words: string;
+    createdAt?: Date | string | null;
+  };
+  /** Chunk 10q: what the owner typed to the Hub about this idea, outside a card. */
+  composer?: { id: string; words: string; createdAt: Date | string }[];
   linked: { id: string; title: string; words: string }[];
   questions: QuestionFacts[];
   research: ResearchFinding[];
@@ -81,12 +101,20 @@ export function buildSources(input: {
     {
       id: `idea:${input.idea.id}`,
       kind: 'answer',
-      label: `The idea, in its owner's words: ${input.idea.title}`.slice(
-        0,
-        200,
-      ),
+      label: (input.idea.createdAt
+        ? `${yourWords(input.idea.createdAt)}: the idea "${input.idea.title}"`
+        : `The idea, in its owner's words: ${input.idea.title}`
+      ).slice(0, 200),
       text: input.idea.words,
     },
+    ...(input.composer ?? [])
+      .filter((t) => t.words.trim())
+      .map((t) => ({
+        id: `words:${t.id}`,
+        kind: 'answer' as const,
+        label: `${yourWords(t.createdAt)}: what you wrote to the Hub`,
+        text: t.words,
+      })),
   ];
   for (const l of input.linked) {
     out.push({
@@ -110,7 +138,9 @@ export function buildSources(input: {
       label: `${plan ? 'Evidence plan: ' : ''}${
         other
           ? `${q.answeredByName || 'A colleague'}'s answer to "${q.text}"`
-          : `Owner's answer to "${q.text}"`
+          : q.answeredAt
+            ? `${yourWords(q.answeredAt)}: your answer to "${q.text}"`
+            : `Owner's answer to "${q.text}"`
       }`.slice(0, 200),
       text: q.answer,
       ...(plan ? { sourceRef: `${EVIDENCE_PLAN_REF}:${q.id}` } : {}),
@@ -1061,6 +1091,9 @@ export function betNamedIn(
  * product owner or accepted, not one a strategy conflict holds, and after a decline only once the
  * owner has answered a card on it again.
  */
+/** The card option's label (answer-first.rules' OUTSIDE_BETS_OPTION; no import cycle). */
+const OUTSIDE_BETS_ANSWER = 'Outside the current bets';
+
 export function outsideBetsCandidates(input: {
   piece: BetPieceFacts;
   decisions: BetDecisionFacts[];
@@ -1074,8 +1107,19 @@ export function outsideBetsCandidates(input: {
     if (!c.required || c.evidenceRule !== 'answer_and_source') continue;
     if (c.verdict !== 'partly_met') continue;
     if (input.conflictHeld.includes(c.key)) continue;
+    // Chunk 10q: "Outside the current bets" picked from a card is the owner saying so, even when
+    // the grader finds it short of a reason (12-10 e2e: graded partly, so the piece stranded).
+    // Whether it is worth doing anyway is the product owner's call.
     const live = (c.evidence ?? []).filter(
-      (e) => !e.withdrawn && e.counts && e.grade === 'met',
+      (e) =>
+        !e.withdrawn &&
+        e.counts &&
+        (e.grade === 'met' ||
+          (e.kind === 'answer' &&
+            e.grade === 'partly_met' &&
+            String(e.quote ?? '')
+              .trim()
+              .startsWith(OUTSIDE_BETS_ANSWER))),
     );
     const answers = live.filter((e) => e.kind === 'answer' && e.id);
     if (!answers.length || live.some((e) => e.kind === 'source')) continue;

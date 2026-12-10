@@ -460,6 +460,11 @@ describe('Opportunity case interview (chunk 06)', () => {
 
   beforeEach(async () => {
     w = new World();
+    // Chunk 10q: a `source` check gets no card, so these card tests ask how_we_know as a
+    // check a card may serve (an answer, borne out by a source).
+    w.criteria = w.criteria.map((c) =>
+      c.key === 'how_we_know' ? { ...c, evidenceRule: 'answer_and_source' } : c,
+    );
     w.ideas.set(IDEA, {
       id: IDEA,
       ownerUserId: ME,
@@ -783,6 +788,62 @@ describe('Opportunity case interview (chunk 06)', () => {
     const grade = (runId: string, verdicts: unknown[]) =>
       call('hub_submit_grades', { model: 'fake-critic', verdicts }, runId);
 
+    it('one answer settles two checks, quoted as "Your words, <date>" (chunk 10q)', async () => {
+      const svc = make();
+      await svc.start(ME, IDEA);
+      const runId = lastRun().id;
+      await call(
+        'hub_ask_question',
+        {
+          criterionKeys: ['who_it_affects'],
+          text: 'Who is it for?',
+          why: 'Names the people.',
+          format: 'open',
+          noOptionsReason: 'Only the owner knows.',
+        },
+        runId,
+      );
+      const card = store.questionRows[store.questionRows.length - 1];
+      await svc.answer(
+        ME,
+        IDEA,
+        card.id,
+        'Night-shift counsellors, and it is nice to have for supervisors',
+      );
+      const next = lastRun().id;
+      const ctx = (await call('hub_interview_context', {}, next)) as {
+        sources: { id: string; label: string }[];
+      };
+      const mine = ctx.sources.find((s) => s.id === `answer:${card.id}`);
+      expect(mine?.label).toMatch(
+        /^Your words, \d{1,2} \w{3}: your answer to "Who is it for\?"/,
+      );
+      // The grader reads that one answer against every open check: it settles two.
+      const out = await grade(next, [
+        {
+          criterion: 'who_it_affects',
+          verdict: 'met',
+          evidence: [
+            { source: `answer:${card.id}`, quote: 'Night-shift counsellors' },
+          ],
+          reason: 'Names them.',
+        },
+        {
+          criterion: 'nice_to_have',
+          verdict: 'met',
+          evidence: [
+            {
+              source: `answer:${card.id}`,
+              quote: 'nice to have for supervisors',
+            },
+          ],
+          reason: 'Said in passing.',
+        },
+      ]);
+      expect(out).toMatchObject({ recorded: 2, ignored: 0 });
+      expect(out.gaps).toEqual(['how_we_know']);
+    });
+
     it('records verified quotes, ignores invented ones, and code locks the case', async () => {
       await make().start(ME, IDEA);
       const runId = lastRun().id;
@@ -841,6 +902,7 @@ describe('Opportunity case interview (chunk 06)', () => {
               source: `research:${runId}:0`,
               quote: 'retyped from the voice note',
             },
+            { source: `idea:${IDEA}`, quote: 'Counsellors in Pune' },
           ],
           reason: 'A source shows the retyping.',
         },
@@ -2130,6 +2192,9 @@ describe('Opportunity case interview (chunk 06)', () => {
     });
 
     it('research alone settles a source check only at the settle bar', async () => {
+      w.criteria = w.criteria.map((c) =>
+        c.key === 'how_we_know' ? { ...c, evidenceRule: 'source' } : c,
+      );
       await make().start(ME, IDEA);
       const run = lastRun();
       await call('code_knowledge', { query: 'x' }, run.id);

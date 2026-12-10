@@ -425,7 +425,9 @@ EVIDENCE_RULES = {
         " do not ask the owner to repeat themselves. The caution about opinions applies"
         " to whether users need something, not to what the owner means (who it is for,"
         " what hurts, the goal, what changes, what is in scope). A checkable source"
-        ' (kind="source") that states it plainly for this idea also meets it.'
+        ' (kind="source") that states it plainly for this idea also meets it. Any'
+        " of the person's words count, whichever card they answered; when they only"
+        " imply it, grade it partly_met and quote the words that imply it."
     ),
     "answer_and_source": (
         'quote both a person\'s answer (kind="answer") and a checkable source'

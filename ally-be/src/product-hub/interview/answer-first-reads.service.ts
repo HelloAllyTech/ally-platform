@@ -146,9 +146,13 @@ export class HubAnswerFirstReads {
 
   /** The option catalog the card rules use (roles and org types in use first, decided bets first). */
   async optionCatalog(): Promise<OptionCatalog> {
-    const [cat, statements] = await Promise.all([
+    const [cat, statements, strategyGoals, productGoals] = await Promise.all([
       this.catalog(),
       this.statements(),
+      this.strategyGoals?.findAllOrdered().catch(() => []) ??
+        Promise.resolve([]),
+      this.productGoals?.findAllOrdered().catch(() => []) ??
+        Promise.resolve([]),
     ]);
     return {
       roles: cat.roles.filter((r) => r.people > 0).map((r) => r.name),
@@ -156,6 +160,9 @@ export class HubAnswerFirstReads {
       bets: statements
         .filter((s) => s.sectionKey === 'bets' && s.status !== 'unknown')
         .map((s) => ({ text: s.statement, decided: s.status === 'decided' })),
+      goals: [
+        ...new Set([...strategyGoals, ...productGoals].map((g) => g.name)),
+      ].filter(Boolean),
     };
   }
 

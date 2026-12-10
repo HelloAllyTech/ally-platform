@@ -91,10 +91,25 @@ old live prompt gets `needs_options` refusals and retries (up to 8 tries a round
   "Outside the current bets" is recommended with the nearest bet named in the reason.
 - Front door: the classifier's 60-token cap cut Gemini 3 off mid-thought (null label, so
   "question"). Now 1024, fenced JSON is read, and an unreadable reply goes to the backup model.
-- Open: Strategy fit's `wont_do_check` (a `source` check) got a confirm card twice; an owner's yes
-  can't meet a `source` rule. Locally the strategy's only non-goal is "not decided yet".
-- Open: names_bet settled from "Outside the current bets" plus a researcher's sentence claiming a
-  bet; the quote check passes because the finding was recorded as a source.
+- Every message is read against every open check (owner, 12-10). The grader's sources carry the
+  person's words as "Your words, <date>": the capture, every answer (picks, own words, "Correct
+  it"), and composer turns about the idea (`composerWords`). Plainly said: met, no card. Implied
+  (the grader's partly-met quote from their words, not the answer to that check's own card): the
+  plan proposes a confirm card, "I took this from what you said: '…'" (`impliedByWords`).
+- A `source` check never gets a card (plan decision `source`; `hub_ask_question` refuses
+  `source_only`): a yes can't meet it. The grader settles it from the strategy's statements,
+  including "no won't-do decided yet".
+- Researcher prose isn't a source: on an `answer_and_source` or `source` check, a finding under
+  the settle bar doesn't count as the source (`belowSettleBar`). An "Outside the current bets"
+  answer is never borne out by a strategy statement (`dropStrategyForOutside`): the product owner
+  decides, as before.
+- Once "Outside the current bets" is answered (on the check or its linked twin), the same bets card
+  is never asked again; the card offers the strategy and product goals.
+- That answer goes to the product owner even when the grader grades it partly met; once they
+  accept, it counts with their decision (`criterionVerdict`). With no product owner set in Settings the
+  check can't settle: set one before turning the Hub on.
+- Only code's plan writes "I took this from what you said": a drafter's own confirm with that
+  wording is refused (12-10 e2e: it re-quoted an answer already on file, every round).
 
 ## Local end-to-end run (12-10, real Gemini, the owner's Skills Store idea)
 
@@ -133,6 +148,22 @@ Two bugs found and fixed by the run:
 card; round 2 asked only the two checks still open, and no settled check was asked again.
 A third pass failed once with "answer cut off" (questions cap 4000 with Gemini 3 thinking); the
 questions and grader caps are now 8000. Strategy fit then took 2 cards (`wont_do_check` twice).
+
+## Full flow to an Opportunity (12-10, fresh copy, real Gemini)
+
+Opportunity case → Strategy fit → PRD on one fresh copy of the Skills Store idea, answering every
+card with its recommended option or a yes.
+
+| Piece | Cards | Notes |
+|---|---|---|
+| Opportunity case | 6 (3 + 3) | 3 confirms quote the person's earlier words; pain_or_gain settled from the idea |
+| Strategy fit | 1 | `wont_do_check`: no card, settled from the strategy's "not decided" statement; names_bet: "Outside" went to the product owner (accepted). The 1 card was a drafter-written "I took this…" re-quote, now refused |
+| PRD | 3 | user_story, non_goals, success_measure settled from earlier words with no card; acceptance_criteria confirmed twice (now: a second confirm becomes a question) |
+| Total | 10 | plus 1 product-owner decision (Needs you, not a card) |
+
+Was 13 cards for the Opportunity case alone; now 10 for all three pieces. Local setup needed a
+product owner in Settings (none was set) and the per-person daily interview budget ($3) was spent
+by earlier test runs.
 
 ## How to test
 

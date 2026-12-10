@@ -248,7 +248,24 @@ export function criterionVerdict(
   if (!active.length) {
     return { key: criterion.key, verdict: 'missing', shortfall: null };
   }
-  const met = active.filter((e) => e.grade === 'met' && e.counts);
+  // Chunk 10q: once the product owner accepted "Outside the current bets", the owner's answer
+  // saying so counts with that decision, even where the grader found it short of a reason.
+  const accepted = active.some(
+    (e) =>
+      e.kind === 'source' &&
+      e.grade === 'met' &&
+      String(e.sourceRef ?? '').startsWith('bet_decision:'),
+  );
+  const met = active.filter(
+    (e) =>
+      e.counts &&
+      (e.grade === 'met' ||
+        (accepted &&
+          e.kind === 'answer' &&
+          String(e.quote ?? '')
+            .trim()
+            .startsWith('Outside the current bets'))),
+  );
   const counting: VerifiedEvidence[] = met.map((e) => ({
     sourceId: sourceIdOf(e),
     kind: e.kind,

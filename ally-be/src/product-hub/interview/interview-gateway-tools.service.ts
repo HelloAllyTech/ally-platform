@@ -66,6 +66,10 @@ import {
   linkedAnswers,
   planLog,
   settlePlan,
+  impliedByWords,
+  linkForTwin,
+  dropStrategyForOutside,
+  OUTSIDE_BETS_OPTION,
   shapeCard,
   type OptionCatalog,
 } from './answer-first.rules';
@@ -461,7 +465,13 @@ export class InterviewGatewayTools implements OnModuleInit {
    */
   private async material(
     run: RunRow,
-    idea: { id: string; title: string; words: string; ownerUserId?: number },
+    idea: {
+      id: string;
+      title: string;
+      words: string;
+      ownerUserId?: number;
+      createdAt?: Date | string | null;
+    },
     piece: PieceView['pieces'][number],
     agent: InterviewAgent,
   ) {
@@ -475,6 +485,11 @@ export class InterviewGatewayTools implements OnModuleInit {
         this.store.takeBacks?.(idea.id) ?? Promise.resolve([]),
       ]);
     const reopens = (await this.store.reopens?.(idea.id).catch(() => [])) ?? [];
+    // Chunk 10q: what the owner typed to the Hub about this idea, read against every check.
+    const composer =
+      (await this.store
+        .composerWords?.(idea.id, idea.ownerUserId)
+        .catch(() => [])) ?? [];
     const strategy =
       agent === 'strategy'
         ? ((await this.strategy.statements().catch(() => null))?.statements ??
@@ -503,6 +518,7 @@ export class InterviewGatewayTools implements OnModuleInit {
       since: askAgainSince(decisions, takeBacks, piece.id),
       sources: buildSources({
         idea,
+        composer,
         linked,
         questions,
         research,
@@ -547,6 +563,30 @@ export class InterviewGatewayTools implements OnModuleInit {
       research: m.research.filter((r) => !reopened.includes(r.criterionKey)),
       held: m.held,
       linked: linked.filter((l) => !reopened.includes(l.key)),
+      // Words written elsewhere that imply a check; not the answer to that check's own card,
+      // which the grader already found short (that check is asked again, differently).
+      implied: impliedByWords(piece.criteria).filter(
+        (i) =>
+          !reopened.includes(i.key) &&
+          !m.allQuestions.some(
+            (q) =>
+              q.criterionKeys.includes(i.key) &&
+              !!q.answer &&
+              q.answer.includes(i.quote),
+          ),
+      ),
+      // Chunk 10q: a confirm on this piece already answered for the check (since any reopen).
+      confirmedOnce: piece.criteria
+        .map((c) => c.key)
+        .filter((key) =>
+          m.questions.some(
+            (q) =>
+              q.status === 'answered' &&
+              q.format === HUB_CONFIRM_FORMAT &&
+              q.criterionKeys.includes(key) &&
+              !reopened.includes(key),
+          ),
+        ),
     });
     if (log) {
       this.logger.info(
@@ -858,6 +898,11 @@ export class InterviewGatewayTools implements OnModuleInit {
     });
     const reopenedSince = (key: string) =>
       m.reopened.find((r) => r.criterionKey === key)?.createdAt ?? null;
+    for (const key of dropStrategyForOutside(verdicts)) {
+      this.logger.info(
+        `[PRODUCT_HUB_INTERVIEW] outside the bets run=${run.id} check=${key}: strategy source dropped; the product owner decides`,
+      );
+    }
     for (const v of verdicts) {
       if (v.verdict !== 'met') continue;
       const since = reopenedSince(v.criterion);
@@ -999,6 +1044,15 @@ export class InterviewGatewayTools implements OnModuleInit {
       piece.id,
     );
     const askable = wantKeys.filter((k) => gaps.includes(k));
+    // Chunk 10q: a check only a checkable source meets never gets a card (a yes can't meet it).
+    const sourceOnly = piece.criteria
+      .filter((c) => c.evidenceRule === 'source')
+      .map((c) => c.key);
+    if (wantKeys.some((k) => sourceOnly.includes(k))) {
+      throw new AgentGatewayRefusal('source_only', {
+        detail: `Only a checkable source meets ${wantKeys.filter((k) => sourceOnly.includes(k)).join(', ')}: record research or flag a conflict instead.`,
+      });
+    }
     if (askable.length && askable.every((k) => awaiting.includes(k))) {
       throw new AgentGatewayRefusal('awaiting_grade', {
         detail: `Answered since the last grade: ${askable.join(', ')}.`,
@@ -1032,6 +1086,19 @@ export class InterviewGatewayTools implements OnModuleInit {
       plan: af.plan,
       catalog: af.catalog,
       ideaWords: `${idea.title} ${idea.words}`,
+      // On this check, or on the check it is linked to (strategic_fit ↔ names_bet).
+      outsideChosen: m.allQuestions.some(
+        (q) =>
+          q.status === 'answered' &&
+          String(q.answer ?? '').startsWith(OUTSIDE_BETS_OPTION) &&
+          q.criterionKeys.some(
+            (k) =>
+              wantKeys.includes(k) ||
+              wantKeys.some(
+                (w) => linkForTwin(piece.piece.key, w)?.primary.key === k,
+              ),
+          ),
+      ),
     });
     if (!shaped.ok) {
       throw new AgentGatewayRefusal(

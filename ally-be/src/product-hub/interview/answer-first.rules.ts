@@ -165,7 +165,68 @@ export function linkedAnswers(input: {
 
 // ── The settle plan ───────────────────────────────────────────────────────────
 
-export type SettleDecision = 'settled' | 'held' | 'confirm' | 'ask';
+export type SettleDecision = 'settled' | 'held' | 'confirm' | 'ask' | 'source';
+
+/** Chunk 10q: what a person's earlier words imply for a check (the grader's partly-met quote). */
+export interface ImpliedAnswer {
+  key: string;
+  quote: string;
+  /** "Your words, 10 Dec" */
+  source: string;
+}
+
+/** The lead a confirm card built from the person's own words carries. */
+export const TOOK_FROM_YOU = 'I took this from what you said:';
+
+/**
+ * Chunk 10q: per open check, the person's own words the grader found bear on it without
+ * settling it (partly met, quoting an answer-kind source: the idea, an answer, the composer).
+ * Those become a confirm card quoting them, never a fresh question.
+ */
+export function impliedByWords(
+  criteria: {
+    key: string;
+    verdict: string;
+    evidence?: {
+      kind?: string | null;
+      grade?: string | null;
+      quote?: string | null;
+      sourceLabel?: string | null;
+      withdrawn?: unknown;
+    }[];
+  }[],
+): ImpliedAnswer[] {
+  const out: ImpliedAnswer[] = [];
+  for (const c of criteria) {
+    if (c.verdict === 'met') continue;
+    const e = (c.evidence ?? []).find(
+      (x) =>
+        !x.withdrawn &&
+        x.kind === 'answer' &&
+        x.grade === 'partly_met' &&
+        !!x.quote?.trim() &&
+        isOwnWords(x.sourceLabel),
+    );
+    if (e) {
+      out.push({
+        key: c.key,
+        quote: e.quote!.trim(),
+        source: chipForEvidence({ kind: 'answer', sourceLabel: e.sourceLabel }),
+      });
+    }
+  }
+  return out;
+}
+
+/** Whether a source label is the owner's own words (not a colleague's answer or a plan). */
+export const isOwnWords = (label: string | null | undefined): boolean => {
+  const l = String(label ?? '');
+  return (
+    l.startsWith('Your words') ||
+    l.startsWith("The idea, in its owner's words") ||
+    l.startsWith("Owner's answer")
+  );
+};
 
 export interface SettleStep {
   key: string;
@@ -217,6 +278,10 @@ export function settlePlan(input: {
   linked: LinkedAnswer[];
   /** How a met check was met ("Your idea", "Analytics" …), when the caller knows. */
   metBy?: (key: string) => string | null;
+  /** Chunk 10q: what the person's earlier words imply for an open check. */
+  implied?: ImpliedAnswer[];
+  /** Chunk 10q: open checks whose confirm card was already answered (a yes that didn't meet it). */
+  confirmedOnce?: string[];
 }): SettleStep[] {
   const out: SettleStep[] = [];
   for (const c of input.criteria) {
@@ -236,6 +301,43 @@ export function settlePlan(input: {
         decision: 'held',
         reason: 'someone else decides it',
         confidence: null,
+      });
+      continue;
+    }
+    // Chunk 10q: a check only a checkable source can meet gets no card: a person's yes can't
+    // meet it. Research and the grader settle it (or a conflict goes to the strategy owner).
+    if (c.evidenceRule === 'source') {
+      out.push({
+        key: c.key,
+        decision: 'source',
+        reason: 'only a checkable source meets it; no card',
+        confidence: null,
+      });
+      continue;
+    }
+    // A yes already given that didn't meet the check: another confirm can't either (12-10 e2e:
+    // acceptance_criteria confirmed twice, never met). Ask for what's missing instead.
+    if (input.confirmedOnce?.includes(c.key)) {
+      out.push({
+        key: c.key,
+        decision: 'ask',
+        reason: 'a confirm was answered and did not meet it',
+        confidence: null,
+      });
+      continue;
+    }
+    const said = input.implied?.find((i) => i.key === c.key);
+    if (said) {
+      out.push({
+        key: c.key,
+        decision: 'confirm',
+        reason: 'implied by your earlier words',
+        confidence: null,
+        statement: `${TOOK_FROM_YOU} "${said.quote}"`.slice(
+          0,
+          ANSWER_FIRST.STATEMENT_MAX,
+        ),
+        source: said.source,
       });
       continue;
     }
@@ -296,6 +398,43 @@ export const planLog = (plan: SettleStep[]): string =>
  * alone is research settling it, so the same bar holds). Returns the criteria to downgrade. A
  * verdict quoting a person's answer, the idea's words or a non-research source is left alone.
  */
+/**
+ * Chunk 10q: an answer of "Outside the current bets" is never borne out by a strategy statement
+ * (12-10 e2e: the grader paired it with an unrelated decided bet, so names_bet settled and the
+ * product owner never saw it). Drops strategy sources from such a verdict, so code sends it to the
+ * product owner as before. Returns the checks it changed.
+ */
+export function dropStrategyForOutside(
+  verdicts: {
+    criterion: string;
+    evidence: { source: string; quote?: string }[];
+  }[],
+): string[] {
+  const out: string[] = [];
+  for (const v of verdicts) {
+    const outside = v.evidence.some(
+      (e) =>
+        OWN_WORDS_IDS.some((p) => e.source.startsWith(p)) &&
+        String(e.quote ?? '')
+          .trim()
+          .startsWith(OUTSIDE_BETS_OPTION),
+    );
+    if (!outside) continue;
+    const kept = v.evidence.filter((e) => !e.source.startsWith('strategy:'));
+    if (kept.length !== v.evidence.length) {
+      v.evidence = kept;
+      out.push(v.criterion);
+    }
+  }
+  return out;
+}
+
+/** Rules a checkable source must meet (a person's words alone never do). */
+// (two_sources keeps its own rule: an evidence plan may meet it.)
+const NEEDS_SOURCE = ['source', 'answer_and_source'];
+/** Grader source ids that are a person's words, not a source (`buildSources`). */
+const OWN_WORDS_IDS = ['idea:', 'answer:', 'words:'];
+
 export function belowSettleBar(input: {
   verdicts: {
     criterion: string;
@@ -310,12 +449,31 @@ export function belowSettleBar(input: {
     if (v.verdict !== 'met') continue;
     if (!(v.criterion in input.rules)) continue;
     const ids = v.evidence.map((e) => e.source);
-    if (!ids.length || !ids.every((id) => id.startsWith('research:'))) continue;
-    const confs = ids.map((id) => {
+    if (!ids.length) continue;
+    const confOf = (id: string) => {
       const f = input.research.find((r) => `research:${r.id}` === id);
       return f ? confidenceOf(f) : 0;
-    });
-    if (Math.max(...confs) < ANSWER_FIRST.SETTLE_CONFIDENCE) {
+    };
+    // Chunk 10q: researcher prose isn't a source. A finding under the settle bar is the
+    // researcher's own sentence (not in the source's words, or only likely), so a check that
+    // needs a checkable source needs one besides it: a strategy statement, a linked idea or a
+    // finding at the bar.
+    if (NEEDS_SOURCE.includes(input.rules[v.criterion])) {
+      const real = ids.filter(
+        (id) =>
+          !OWN_WORDS_IDS.some((p) => id.startsWith(p)) &&
+          (!id.startsWith('research:') ||
+            confOf(id) >= ANSWER_FIRST.SETTLE_CONFIDENCE),
+      );
+      // (With no research quoted at all, code's own rule decides: an answer alone stays short,
+      // and "outside the bets" goes to the product owner.)
+      if (!real.length && ids.some((id) => id.startsWith('research:'))) {
+        out.push(v.criterion);
+      }
+      continue;
+    }
+    if (!ids.every((id) => id.startsWith('research:'))) continue;
+    if (Math.max(...ids.map(confOf)) < ANSWER_FIRST.SETTLE_CONFIDENCE) {
       out.push(v.criterion);
     }
   }
@@ -430,6 +588,8 @@ export interface OptionCatalog {
   orgTypes: string[];
   /** The strategy's bets (decided first). */
   bets: { text: string; decided: boolean }[];
+  /** Chunk 10q: the strategy and product goals (names), for a fit outside the bets. */
+  goals?: string[];
 }
 
 /** "Outside the current bets" (names_bet then needs the product owner's OK, as today). */
@@ -553,6 +713,23 @@ export function systemOptions(
       multi: true,
     };
   }
+  if (kind === 'bets' && !catalog.bets.length && catalog.goals?.length) {
+    // Chunk 10q: outside the bets already chosen; which goal it serves is what's left to say.
+    return {
+      options: recommendOne(
+        rankByWords(
+          catalog.goals.map((g) => ({
+            label: g.slice(0, ANSWER_FIRST.OPTION_LABEL_MAX),
+            description: 'A goal in the strategy',
+            sources: ['Strategy page'],
+          })),
+          ideaWords,
+        ).slice(0, ANSWER_FIRST.OPTIONS_MAX),
+        ideaWords,
+      ),
+      multi: false,
+    };
+  }
   if (kind === 'bets') {
     const bets = [...catalog.bets]
       .map((b) => ({ ...b, fit: betFit(b.text, ideaWords) }))
@@ -643,8 +820,15 @@ export function shapeCard(input: {
   plan: SettleStep[];
   catalog: OptionCatalog;
   ideaWords: string;
+  /** Chunk 10q: the owner already answered "Outside the current bets" on this card's check. */
+  outsideChosen?: boolean;
 }): ShapeResult {
   const { raw, checked } = input;
+  // Never the same bets card twice: once outside is chosen, the card offers the goals instead.
+  const catalog: OptionCatalog = input.outsideChosen
+    ? { ...input.catalog, bets: [] }
+    : input.catalog;
+  input = { ...input, catalog };
   if (checked.format === HUB_EVIDENCE_PLAN_FORMAT) {
     return {
       ok: true,
@@ -687,13 +871,21 @@ export function shapeCard(input: {
     const step = input.plan.find(
       (s) => s.decision === 'confirm' && checked.criterionKeys.includes(s.key),
     );
-    const statement =
-      checked.researchNote ||
-      str(raw.statement, ANSWER_FIRST.STATEMENT_MAX) ||
-      step?.statement ||
-      '';
+    // A confirm from the person's own words keeps code's wording and its "Your words" chip.
+    const fromWords = !!step?.statement?.startsWith(TOOK_FROM_YOU);
+    const statement = fromWords
+      ? step!.statement!
+      : checked.researchNote ||
+        str(raw.statement, ANSWER_FIRST.STATEMENT_MAX) ||
+        step?.statement ||
+        '';
     if (!statement) return { ok: false, refused: 'confirm_needs_finding' };
-    const sources = chips(raw.sources);
+    // Only code's plan quotes the person's earlier words: a drafter's own "I took this from what
+    // you said" (12-10 e2e: names_bet, quoting an answer already on file) is refused.
+    if (!fromWords && statement.startsWith(TOOK_FROM_YOU)) {
+      return { ok: false, refused: 'confirm_needs_finding' };
+    }
+    const sources = fromWords ? [] : chips(raw.sources);
     return {
       ok: true,
       card: {
@@ -860,6 +1052,7 @@ export function chipForEvidence(e: {
   linkedNote?: unknown;
 }): string {
   const label = String(e.sourceLabel ?? '');
+  if (label.startsWith('Your words')) return label.split(':')[0];
   if (label.startsWith("The idea, in its owner's words")) return 'Your idea';
   if (e.kind === 'answer') {
     if (label.startsWith('Evidence plan')) return 'Evidence plan';
@@ -875,7 +1068,9 @@ export function chipForEvidence(e: {
 export const isResearchChip = (chip: string): boolean =>
   !['Your idea', 'Your answer', 'Evidence plan', 'Linked idea'].includes(
     chip,
-  ) && !chip.endsWith("'s answer");
+  ) &&
+  !chip.endsWith("'s answer") &&
+  !chip.startsWith('Your words');
 
 // ── The checks rail and "what I worked out" ───────────────────────────────────
 

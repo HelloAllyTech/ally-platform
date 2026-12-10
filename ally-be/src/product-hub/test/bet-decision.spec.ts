@@ -375,6 +375,53 @@ describe('"Outside the strategy bets" is decided by the product owner', () => {
     expect((await verdictOf('names_bet')).criterion.verdict).toBe('partly_met');
   });
 
+  it('chunk 10q: "Outside the current bets" picked from a card goes to the product owner even when graded short', () => {
+    const facts: BetPieceFacts = {
+      id: 'ip-1',
+      agent: 'strategy',
+      state: 'open',
+      criteria: [
+        {
+          key: 'names_bet',
+          required: true,
+          evidenceRule: 'answer_and_source',
+          verdict: 'partly_met',
+          evidence: [
+            {
+              id: 'e1',
+              kind: 'answer',
+              grade: 'partly_met',
+              counts: true,
+              quote: 'Outside the current bets',
+              withdrawn: null,
+            },
+          ],
+        },
+      ],
+    };
+    const none = { decisions: [], conflictHeld: [], questions: [] };
+    expect(
+      outsideBetsCandidates({ piece: facts, ...none }).map(
+        (c) => c.criterionKey,
+      ),
+    ).toEqual(['names_bet']);
+    // Any other partly-met answer is not a decision for the product owner.
+    expect(
+      outsideBetsCandidates({
+        piece: {
+          ...facts,
+          criteria: [
+            {
+              ...facts.criteria[0],
+              evidence: [{ ...facts.criteria[0].evidence![0], quote: 'Maybe' }],
+            },
+          ],
+        },
+        ...none,
+      }),
+    ).toEqual([]);
+  });
+
   it('is not raised for a check that already has a met source, or on another piece', async () => {
     // A named bet that matches a strategy source: the rule is met the usual way.
     const facts: BetPieceFacts = {
