@@ -1102,6 +1102,8 @@ export const ApiEndpoints = {
     BEFORE_AFTER: (chatbotId: string, messageId: string, confirmationId: string) =>
       `/v1/chatbots/${chatbotId}/copilot/messages/${messageId}/confirmations/${confirmationId}/before-after`,
     CATCH_UP: (chatbotId: string) => `/v1/chatbots/${chatbotId}/copilot/catch-up`,
+    // Good Bots phase 3: a card's Why? link.
+    EXPLAIN: (chatbotId: string) => `/v1/chatbots/${chatbotId}/copilot/explain`,
     // Good Bots phase 3: the mistakes checklist and Leave it.
     MISTAKES: (chatbotId: string) => `/v1/chatbots/${chatbotId}/mistakes`,
     LEAVE_MISTAKE: (chatbotId: string, key: string) =>

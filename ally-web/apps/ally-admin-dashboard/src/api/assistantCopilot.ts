@@ -4,6 +4,7 @@ import {
   AssistantCopilotBeforeAfter,
   AssistantCopilotCatchUp,
   AssistantCopilotChange,
+  AssistantCopilotExplain,
   AssistantCopilotHeadsUp,
   AssistantCopilotThread,
   AssistantMistakesView,
@@ -46,6 +47,22 @@ export const assistantCopilotAPI = baseAPI.injectEndpoints({
       invalidatesTags: (_r, _e, { chatbotId }) => [
         { type: TAG_TYPES.ASSISTANT_CHANGE_HISTORY, id: chatbotId },
       ],
+    }),
+
+    // Good Bots phase 3: a card's Why? link (the reviewed explainer; code, no model).
+    getAssistantCopilotExplain: builder.query<
+      { explain: AssistantCopilotExplain | null },
+      { chatbotId: string; field?: string; lever?: string; topic?: string }
+    >({
+      query: ({ chatbotId, field, lever, topic }) => ({
+        url: ApiEndpoints.ASSISTANT_COPILOT.EXPLAIN(chatbotId),
+        method: HttpMethod.GET,
+        params: {
+          ...(field ? { field } : {}),
+          ...(lever ? { lever } : {}),
+          ...(topic ? { topic } : {}),
+        },
+      }),
     }),
 
     // Good Bots phase 3: the mistakes checklist, and Leave it with a reason History keeps.
@@ -156,6 +173,7 @@ export const assistantCopilotAPI = baseAPI.injectEndpoints({
 export const {
   useGetAssistantCopilotThreadQuery,
   useGetAssistantMistakesQuery,
+  useLazyGetAssistantCopilotExplainQuery,
   useLeaveAssistantMistakeMutation,
   useAnswerAssistantCopilotConfirmationMutation,
   useGetAssistantCopilotBeforeAfterQuery,

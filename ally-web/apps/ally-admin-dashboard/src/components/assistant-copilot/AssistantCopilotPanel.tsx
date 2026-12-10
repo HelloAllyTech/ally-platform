@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 
 import { useDispatch } from "react-redux";
 
-import { Button, InlineNotification, SkeletonText } from "@ally-ui-mono/ui-shared";
+import { Button, CarbonToggle, InlineNotification, SkeletonText } from "@ally-ui-mono/ui-shared";
 import {
   useAnswerAssistantCopilotConfirmationMutation,
   useGetAssistantCopilotBeforeAfterQuery,
@@ -40,6 +40,17 @@ import {
 } from "@types";
 
 import { AssistantCopilotHeadsUpCard } from "./AssistantCopilotHeadsUpCard";
+import { WhyLink } from "./WhyLink";
+
+/** Good Bots phase 3: Learn mode is the builder's own choice, kept on this device. */
+const LEARN_MODE_KEY = "ally.goodBots.learnMode";
+const readLearnMode = (): boolean => {
+  try {
+    return window.localStorage.getItem(LEARN_MODE_KEY) === "on";
+  } catch {
+    return false;
+  }
+};
 
 const S = en.assistantCopilot;
 
@@ -284,6 +295,9 @@ const ConfirmCard: React.FC<{
         </p>
       )}
       {card.reason && <p className="mt-1 text-typography-600">{card.reason}</p>}
+      {!card.parts && card.field !== "knowledge" && (
+        <WhyLink chatbotId={chatbotId} field={card.field} />
+      )}
       {card.answer ? (
         <>
           <p className="mt-2 font-medium">
@@ -373,6 +387,7 @@ const AssistantCopilotThreadView: React.FC<
   const [undoOperation, undoOperationState] = useUndoAssistantKnowledgeOperationMutation();
   const [loadCatchUp, catchUpState] = useLazyGetAssistantCopilotCatchUpQuery();
   const [leaveMistake] = useLeaveAssistantMistakeMutation();
+  const [learn, setLearn] = useState<boolean>(readLearnMode);
   const [catchUp, setCatchUp] = useState<AssistantCopilotCatchUp | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   // Accessibility spike Q3: one live region for the conversation, each reply or question once.
@@ -434,8 +449,8 @@ const AssistantCopilotThreadView: React.FC<
   }, [latest?.key]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const send = useCallback(
-    (text: string) => void stream.send(text, { context }),
-    [stream, context],
+    (text: string) => void stream.send(text, { context, learn }),
+    [stream, context, learn],
   );
 
   // A handed-over request goes out once, when nothing else is streaming. A read-only member never
@@ -465,6 +480,7 @@ const AssistantCopilotThreadView: React.FC<
         questionId: payload.questionId,
         answer: payload.answer,
         context,
+        learn,
       }),
     [stream, context],
   );
@@ -617,6 +633,7 @@ const AssistantCopilotThreadView: React.FC<
           readOnly={readOnly}
           onFix={h => send(S.headsUp.fixMessage(h.what, h.fix))}
           onLeave={leaveHeadsUp}
+          why={<WhyLink chatbotId={chatbotId} lever={headsUp.lever} />}
         />
       ))}
       {(message.openSteps ?? []).map((step: AssistantCopilotOpenStep) => (
@@ -644,6 +661,22 @@ const AssistantCopilotThreadView: React.FC<
     >
       <div className="flex items-center justify-between">
         <h2 className="text-base font-semibold">{S.title}</h2>
+        <CarbonToggle
+          id={`copilot-learn-${chatbotId}`}
+          size="sm"
+          labelText={S.learn.label}
+          hideLabel={false}
+          toggled={learn}
+          onToggle={(on: boolean) => {
+            setLearn(on);
+            try {
+              window.localStorage.setItem(LEARN_MODE_KEY, on ? "on" : "off");
+            } catch {
+              // Private mode: it stays on for this visit only.
+            }
+          }}
+          title={S.learn.help}
+        />
         <Button
           kind="ghost"
           size="sm"
@@ -706,6 +739,8 @@ const AssistantCopilotThreadView: React.FC<
                 onRetry={() => void stream.retry()}
                 disabled={busy || readOnly}
                 compactQuestions
+                onHelpDecide={q => send(S.helpDecideMessage(q.prompt))}
+                offerRecommendation
               />
             )}
             {renderExtras(message)}

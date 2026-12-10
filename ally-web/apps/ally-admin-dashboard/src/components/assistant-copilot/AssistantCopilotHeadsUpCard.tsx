@@ -18,6 +18,8 @@ export interface AssistantCopilotHeadsUpCardProps {
   /** Leave it, with the reason History keeps. Rejects with the server's error. */
   onLeave?: (headsUp: AssistantCopilotHeadsUp, reason: string) => Promise<void>;
   readOnly?: boolean;
+  /** Good Bots phase 3: the card's Why? link. */
+  why?: React.ReactNode;
 }
 
 /**
@@ -30,6 +32,7 @@ export const AssistantCopilotHeadsUpCard: React.FC<AssistantCopilotHeadsUpCardPr
   onFix,
   onLeave,
   readOnly,
+  why,
 }) => {
   const [leaving, setLeaving] = useState(false);
   const [reason, setReason] = useState("");
@@ -73,6 +76,7 @@ export const AssistantCopilotHeadsUpCard: React.FC<AssistantCopilotHeadsUpCardPr
       <p className="mt-2">
         <span className="font-medium">{S.recommended}:</span> {headsUp.fix}
       </p>
+      {why}
 
       {headsUp.left ? (
         <p className="mt-2 text-typography-600" data-testid="copilot-heads-up-left">

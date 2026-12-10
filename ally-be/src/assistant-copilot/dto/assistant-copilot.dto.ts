@@ -105,6 +105,12 @@ export class CopilotMessageDto {
   @ValidateNested()
   @Type(() => CopilotInterviewTurnDto)
   interview?: CopilotInterviewTurnDto;
+
+  /** Good Bots phase 3: Learn mode: the copilot explains each card and question as it goes. */
+  @ApiPropertyOptional({ description: 'Learn mode: explain as you go' })
+  @IsOptional()
+  @IsBoolean()
+  learn?: boolean;
 }
 
 export class AnswerConfirmationDto {

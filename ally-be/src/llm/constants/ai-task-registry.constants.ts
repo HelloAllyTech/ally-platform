@@ -5003,6 +5003,11 @@ const ASSISTANT_COPILOT_TASKS: AiTaskEntry[] = [
       '(assistant-copilot/mistakes) in code, and a turn that changed something checks it again for ' +
       'Heads-up cards; neither calls a model. The three wording mistakes (a purpose too broad, a ' +
       'greeting that over-promises, instructions against a setting) are read by this same turn. ' +
+      'The cached block also carries the teaching rules (config/explain.ts: a rationale on every ' +
+      'question, Help me decide, Use your recommendations); Learn mode, the builder\'s switch, adds ' +
+      'one short uncached block after it, so the turn is the same call with slightly longer ' +
+      'replies. A card\'s Why? link reads the reviewed explainer from code (GET copilot/explain), ' +
+      'with no model call. ' +
       'Refused before any call when the owner-run or credits gate says no; at $0 the copilot ' +
       'answers with a fixed message naming what still works (orchestrator ZERO_CREDITS_MESSAGE), ' +
       'with no model call.',
