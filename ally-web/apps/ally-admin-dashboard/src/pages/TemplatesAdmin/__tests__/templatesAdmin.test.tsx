@@ -25,6 +25,8 @@ const h = vi.hoisted(() => ({
   discard: vi.fn(),
   unpublish: vi.fn(),
   restore: vi.fn(),
+  fix: null as unknown,
+  pushFix: vi.fn(),
 }));
 
 const unwrap =
@@ -51,6 +53,8 @@ vi.mock("../templatesAdminApi", () => ({
   useDiscardTemplateDraftMutation: () => [unwrap(h.discard), { isLoading: false }],
   useUnpublishTemplateMutation: () => [unwrap(h.unpublish), { isLoading: false }],
   useRestoreTemplateVersionMutation: () => [unwrap(h.restore), { isLoading: false }],
+  useGetTemplateSafetyFixQuery: () => ({ data: h.fix, isLoading: false, isError: false }),
+  usePushTemplateSafetyFixMutation: () => [unwrap(h.pushFix), { isLoading: false }],
 }));
 
 // eslint-disable-next-line import/first
@@ -201,7 +205,7 @@ const renderPanel = (path = "/assistants-admin/content?view=templates") =>
 
 beforeEach(() => {
   Object.assign(h, { rows: [], detail: null, meta: META });
-  [h.create, h.save, h.publish, h.discard, h.unpublish, h.restore].forEach(f =>
+  [h.create, h.save, h.publish, h.discard, h.unpublish, h.restore, h.pushFix].forEach(f =>
     f.mockReset().mockResolvedValue({}),
   );
   vi.spyOn(window, "confirm").mockReturnValue(true);
@@ -365,6 +369,60 @@ describe("Live template (no draft)", () => {
         from: { key: "dental_clinic" },
       }),
     );
+  });
+
+  it("previews a live version's safety fix and pushes it after a confirmation (Good Bots phase 4)", async () => {
+    const fix = {
+      key: "clinic",
+      name: "Clinic or doctor",
+      version: 2,
+      parts: ["stricter safety rules"],
+      bots: [
+        {
+          chatbotId: "b1",
+          name: "Sunrise Dental",
+          outcome: "push",
+          heldBecause: null,
+          changes: ["stricter safety rules"],
+        },
+        {
+          chatbotId: "b2",
+          name: "Smile Care",
+          outcome: "held",
+          heldBecause: "owner_edited",
+          changes: ["stricter safety rules"],
+        },
+      ],
+      counts: { push: 1, already: 3, held: 1 },
+    };
+    h.fix = fix;
+    h.pushFix.mockResolvedValue(fix);
+    h.detail = detail({
+      installs: 5,
+      live: { ...draft({ id: "l1", status: "published", version: 2 }) },
+    });
+    renderPanel("/x?template=clinic");
+    const panel = screen.getByTestId("safety-fix");
+    expect(within(panel).getByText(/Sunrise Dental/).parentElement?.textContent).toMatch(
+      /Gets: stricter safety rules/,
+    );
+    expect(
+      within(panel).getByText(/Held: its owner changed one of these parts/),
+    ).toBeInTheDocument();
+    fireEvent.click(within(panel).getByTestId("safety-fix-push"));
+    expect(window.confirm).toHaveBeenCalledWith(
+      expect.stringMatching(/to 1 good bot now\? It goes live without their Apply/),
+    );
+    await waitFor(() => expect(h.pushFix).toHaveBeenCalledWith("clinic"));
+    expect(
+      await within(panel).findByText("Pushed to 1 good bot. 1 held, and their owners were told."),
+    ).toBeInTheDocument();
+  });
+
+  it("shows no safety fix on a template no good bot was set up from", () => {
+    h.detail = detail({ live: { ...draft({ id: "l1", status: "published", version: 2 }) } });
+    renderPanel("/x?template=clinic");
+    expect(screen.queryByTestId("safety-fix")).not.toBeInTheDocument();
   });
 
   it("takes an edited built-in down after a confirmation that says what comes back", async () => {

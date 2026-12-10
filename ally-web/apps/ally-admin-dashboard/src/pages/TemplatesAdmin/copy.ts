@@ -61,6 +61,27 @@ export const TEMPLATES_ADMIN_COPY = {
     } as Record<string, string>,
   },
 
+  // COPY: needs approval (Good Bots phase 4: upgrades by recipe)
+  safetyFix: {
+    title: "Safety fix for good bots already set up",
+    tip: "A safety fix is a change in this live version that only makes a good bot safer: stricter safety rules, hand-over to a person turned on, memory turned off, or a new safety check-up question. Pushing it changes only those parts, on the live good bot and its open draft, and tells each owner in their History. Other changes are never pushed.",
+    none: "Every good bot set up from this template already has this version’s safety settings.",
+    summary: (push: number, held: number) =>
+      `${push} good ${push === 1 ? "bot gets" : "bots get"} it · ${held} held`,
+    held: {
+      owner_edited: "Held: its owner changed one of these parts",
+      checkups_failing: "Held: its check-ups are failing",
+    } as Record<string, string>,
+    gets: (changes: string) => `Gets: ${changes}`,
+    push: "Push the safety fix",
+    confirm: (push: number) =>
+      `Push this safety fix to ${push} good ${push === 1 ? "bot" : "bots"} now? It goes live without their Apply, and each owner is told in their History. Held good bots aren’t changed.`,
+    pushed: (push: number, held: number) =>
+      `Pushed to ${push} good ${push === 1 ? "bot" : "bots"}. ${held} held, and their owners were told.`,
+    failed: "The safety fix couldn’t be pushed. Try again.",
+    loadFailed: "The safety fix couldn’t be worked out. Reload to try again.",
+  },
+
   editor: {
     back: "All templates",
     builtIn: "Built in",

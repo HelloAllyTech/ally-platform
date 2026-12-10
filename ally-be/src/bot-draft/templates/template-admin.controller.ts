@@ -32,6 +32,7 @@ import { PERMISSIONS } from '../../authorization/constants/permissions.constants
 import { AssistantScope } from '../../chatbot/access/chatbot-role.decorator';
 import { TEMPLATE_KEY_PATTERN } from '../../chatbot/templates/template-validation';
 import { TemplateAdminService } from './template-admin.service';
+import { TemplateSafetyFixService } from './template-safety-fix.service';
 
 const KEY = TEMPLATE_KEY_PATTERN;
 
@@ -121,7 +122,10 @@ const Staff = () =>
 @ApiSecurity('access-token')
 @Controller('v1/staff/assistant-templates')
 export class TemplateAdminController {
-  constructor(private readonly admin: TemplateAdminService) {}
+  constructor(
+    private readonly admin: TemplateAdminService,
+    private readonly safetyFixes: TemplateSafetyFixService,
+  ) {}
 
   @Get()
   @Staff()
@@ -153,6 +157,28 @@ export class TemplateAdminController {
   })
   create(@Body() dto: CreateTemplateDraftDto) {
     return this.admin.createDraft(dto);
+  }
+
+  @Get(':key/safety-fix')
+  @Staff()
+  @ApiOperation({
+    summary:
+      'Good Bots phase 4: what pushing the live version’s safety fix would do to each bot set up from it',
+    description:
+      'A safety fix is a stricter pack, hand-over on, memory off or a new crisis/must-pass check-up question. A bot is held when its owner changed one of those parts, or its must-pass check-ups are failing.',
+  })
+  safetyFix(@Param('key') key: string) {
+    return this.safetyFixes.preview(key);
+  }
+
+  @Post(':key/safety-fix')
+  @Staff()
+  @ApiOperation({
+    summary:
+      'Good Bots phase 4: push the live version’s safety fix to every bot set up from it that isn’t held',
+  })
+  pushSafetyFix(@Param('key') key: string) {
+    return this.safetyFixes.push(key);
   }
 
   @Get(':key')

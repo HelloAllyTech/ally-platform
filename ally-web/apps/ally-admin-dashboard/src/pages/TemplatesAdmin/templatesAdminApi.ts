@@ -155,6 +155,23 @@ export interface TemplatesMeta {
   recipes?: { id: string; name: string; behaviour: string; waits_for: string | null }[];
 }
 
+/** Good Bots phase 4: what pushing the live version's safety fix does to each bot set up from it. */
+export interface SafetyFixView {
+  key: string;
+  name: string;
+  version: number;
+  /** The parts that are a safety fix for some bot, in plain words. */
+  parts: string[];
+  bots: {
+    chatbotId: string;
+    name: string;
+    outcome: "push" | "already" | "held";
+    heldBecause: "owner_edited" | "checkups_failing" | null;
+    changes: string[];
+  }[];
+  counts: { push: number; already: number; held: number };
+}
+
 const BASE = "/v1/staff/assistant-templates";
 
 export const TEMPLATES_ADMIN_API = {
@@ -166,6 +183,7 @@ export const TEMPLATES_ADMIN_API = {
   PUBLISH: (key: string) => `${BASE}/${key}/draft/publish`,
   UNPUBLISH: (key: string) => `${BASE}/${key}/unpublish`,
   RESTORE: (key: string, version: number) => `${BASE}/${key}/versions/${version}/restore`,
+  SAFETY_FIX: (key: string) => `${BASE}/${key}/safety-fix`,
 };
 
 const LIST_TAG = { type: TAG_TYPES.ASSISTANT_TEMPLATES_ADMIN, id: "LIST" } as const;
@@ -235,6 +253,19 @@ export const templatesAdminApi = baseAPI.injectEndpoints({
       query: key => ({ url: TEMPLATES_ADMIN_API.UNPUBLISH(key), method: HttpMethod.POST }),
       invalidatesTags: (_r, _e, key) => [LIST_TAG, oneTag(key)],
     }),
+    /** Good Bots phase 4: the safety fix's preview. Writes nothing. */
+    getTemplateSafetyFix: builder.query<SafetyFixView, string>({
+      query: key => ({ url: TEMPLATES_ADMIN_API.SAFETY_FIX(key), method: HttpMethod.GET }),
+      providesTags: (_r, _e, key) => [
+        { type: TAG_TYPES.ASSISTANT_TEMPLATES_ADMIN, id: `fix:${key}` },
+      ],
+    }),
+    pushTemplateSafetyFix: builder.mutation<SafetyFixView, string>({
+      query: key => ({ url: TEMPLATES_ADMIN_API.SAFETY_FIX(key), method: HttpMethod.POST }),
+      invalidatesTags: (_r, _e, key) => [
+        { type: TAG_TYPES.ASSISTANT_TEMPLATES_ADMIN, id: `fix:${key}` },
+      ],
+    }),
     restoreTemplateVersion: builder.mutation<TemplateDraft, { key: string; version: number }>({
       query: ({ key, version }) => ({
         url: TEMPLATES_ADMIN_API.RESTORE(key, version),
@@ -256,4 +287,6 @@ export const {
   usePublishTemplateMutation,
   useUnpublishTemplateMutation,
   useRestoreTemplateVersionMutation,
+  useGetTemplateSafetyFixQuery,
+  usePushTemplateSafetyFixMutation,
 } = templatesAdminApi;

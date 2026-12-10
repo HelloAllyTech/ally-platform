@@ -9,6 +9,7 @@ import { buttonClass, dangerClass, errorCode, issuesOfError, secondaryClass } fr
 import { HistoryPanel } from "./HistoryPanel";
 import { ListsForm } from "./ListsForm";
 import { NewTemplateForm } from "./NewTemplateForm";
+import { SafetyFixPanel } from "./SafetyFixPanel";
 import { SetupForm } from "./SetupForm";
 import {
   useCreateTemplateDraftMutation,
@@ -370,6 +371,8 @@ export const TemplateEditor: React.FC<{
       ) : (
         <>
           <LiveView detail={detail} onChanged={() => refetch()} onCopy={() => setCopying(true)} />
+          {/* Good Bots phase 4: a live version's safety fix, for the good bots set up from it. */}
+          {live && detail.installs > 0 && <SafetyFixPanel templateKey={detail.key} />}
           <HistoryPanel detail={detail} onRestored={() => refetch()} />
         </>
       )}
