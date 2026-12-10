@@ -1,3 +1,4 @@
+import { replyStyleProblem } from '../../chatbot/reply-style/reply-style';
 import { FACT_CORRECTION_KIND } from './change-event.service';
 import {
   ExactAnswersInvalid,
@@ -2504,6 +2505,12 @@ export function parseValue(field: ConfigFieldDef, value: unknown): unknown {
       return value;
     }
     // Good Bots phase 2: rated_helpful waits for feedback from people (phase 5).
+    // Good Bots phase 5: how its replies read.
+    case 'replyStyle': {
+      const problem = replyStyleProblem(value);
+      if (problem) throw refuse(problem);
+      return value;
+    }
     case 'successMeasure': {
       const problem = measureValueProblem(value);
       if (problem) throw refuse(problem);

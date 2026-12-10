@@ -360,6 +360,10 @@ export const CONFIG_FIELDS: ConfigFieldDef[] = [
   // Good Bots phase 2: what counts as a good conversation, which the Scorecard leads with
   // (`bot-draft/scorecard/success-measure.ts`). The snapshot narrows the hint and the form's choices
   // to what this bot is offered and carries the suggestion; null goes back to the suggestion.
+  // Good Bots phase 5: how its replies read (`chatbot/reply-style/reply-style.ts`).
+  setting('replyStyle', 'Reply style', 'answering', {
+    affectsAnswers: true,
+  }),
   setting('successMeasure', 'Success measure', 'settings', {
     hint: 'answered | booked | session_finished',
     reachesNoOne: true,

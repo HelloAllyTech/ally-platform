@@ -785,7 +785,11 @@ const ENTRIES: LeverEntry[] = [
     key: 'reply_style',
     label: 'Reply style',
     group: 'answers',
-    status: { kind: 'planned', phase: 5 },
+    status: {
+      kind: 'live',
+      reach: { by: 'field' },
+      fields: ['replyStyle'],
+    },
     value: {
       kind: 'parts',
       parts: {

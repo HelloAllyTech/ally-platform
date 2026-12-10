@@ -101,6 +101,28 @@ describe('lever merges agree with the lever catalogue (Good Bots phase 1)', () =
 });
 
 describe('lever merges: values', () => {
+  it('writes reply style part by part; null clears a part, and nothing set stores nothing (phase 5)', () => {
+    const style = mergeFor('replyStyle')!;
+    const stored = { replyStyle: { length: 'short', emoji: false } };
+    expect(style.compose(stored, ctx)).toEqual({
+      length: 'short',
+      layout: null,
+      emoji: false,
+      readingLevel: null,
+      splitOnWhatsApp: null,
+    });
+    expect(style.split({ readingLevel: 'simple' }, stored, ctx)).toEqual({
+      replyStyle: { length: 'short', emoji: false, readingLevel: 'simple' },
+    });
+    expect(style.split({ length: null, emoji: null }, stored, ctx)).toEqual({
+      replyStyle: null,
+    });
+    expect(style.split({ length: 'short' }, stored, ctx)).toEqual({});
+    expect(() => style.split({ length: 'tiny' }, stored, ctx)).toThrow(
+      /length is one of/,
+    );
+  });
+
   it('keeps a lever value’s untouched parts as they are', () => {
     const keeps = mergeFor('memory')!;
     const stored = {

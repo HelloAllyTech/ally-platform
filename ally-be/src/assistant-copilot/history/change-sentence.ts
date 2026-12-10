@@ -16,10 +16,14 @@ import {
 import { configField } from '../config/config-fields';
 import {
   ACCESS_LABELS,
+  AS_TODAY,
+  LAYOUT_LABELS,
+  LENGTH_LABELS,
   MODEL_LABELS,
   NO_ANSWER_LABELS,
   PAGE_ACCESS_LABELS,
   READING_LABELS,
+  READING_LEVEL_LABELS,
   toneLabel,
 } from '../config/lever-merges';
 import {
@@ -786,6 +790,40 @@ const FIELDS: Readonly<Record<string, { label?: string; speech: Speech }>> = {
     },
   },
   audienceAge: { speech: { kind: 'choice', labels: AGES } },
+  // Good Bots phase 5.
+  replyStyle: {
+    speech: {
+      kind: 'parts',
+      parts: {
+        length: {
+          label: 'Length',
+          speech: {
+            kind: 'choice',
+            labels: { ...LENGTH_LABELS, null: AS_TODAY.label },
+          },
+        },
+        layout: {
+          label: 'Lists or sentences',
+          speech: {
+            kind: 'choice',
+            labels: { ...LAYOUT_LABELS, null: AS_TODAY.label },
+          },
+        },
+        readingLevel: {
+          label: 'Reading level',
+          speech: {
+            kind: 'choice',
+            labels: { ...READING_LEVEL_LABELS, null: AS_TODAY.label },
+          },
+        },
+        emoji: { label: 'Uses emoji', speech: { kind: 'toggle' } },
+        splitOnWhatsApp: {
+          label: 'Splits long WhatsApp replies',
+          speech: { kind: 'toggle' },
+        },
+      },
+    },
+  },
   successMeasure: {
     speech: {
       kind: 'choice',

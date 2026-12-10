@@ -189,6 +189,8 @@ export type ChatbotSettingsOverride = Partial<
    * settings save. Per bot only.
    */
   successMeasure?: import('../../bot-draft/scorecard/success-measure').SuccessMeasure;
+  /** Good Bots phase 5: how its replies read. Unset parts leave replies as they are. */
+  replyStyle?: import('../reply-style/reply-style').ReplyStyle | null;
 };
 
 export interface ChatbotSettingsView {

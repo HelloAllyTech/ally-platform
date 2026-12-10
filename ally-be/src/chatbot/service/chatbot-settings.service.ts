@@ -284,6 +284,8 @@ export class ChatbotSettingsService {
               'alwaysRead',
               // Good Bots phase 2: set in the workspace form or by the copilot, never here.
               'successMeasure',
+              // Good Bots phase 5: set in the workspace form or by the copilot.
+              'replyStyle',
             ] as const
           )
             .filter((k) => rest[k] === undefined && chatbot.settings?.[k])

@@ -1,3 +1,7 @@
+import {
+  splitReply,
+  splitsOnWhatsApp,
+} from '../../chatbot/reply-style/reply-style';
 import { MediaDeliveryService } from '../../chatbot/media/media-delivery.service';
 import type { SendableMedia } from '../../chatbot/media/media-library.service';
 import { MEDIA_NOT_SENT } from '../../chatbot/media/media-copy';
@@ -195,6 +199,9 @@ function isRetryableSendFailure(error: unknown): boolean {
 export const TYPING_REFRESH_MS = 20_000;
 /** WA-A §4: no bubble is kept up longer than this, whatever happens to the turn. */
 export const TYPING_MAX_MS = 60_000;
+
+/** Good Bots phase 5: the pause between a split reply's messages, so they arrive in order. */
+export const SPLIT_REPLY_PAUSE_MS = 1000;
 
 @Injectable()
 export class WhatsAppInboundService {
@@ -833,6 +840,17 @@ export class WhatsAppInboundService {
           : {}),
       });
       const shaped = whatsappReplyFor(body, parts, language);
+      // Good Bots phase 5: with its reply style set to, a long reply it wrote goes as a few short
+      // messages. Never one with taps, a crisis reply, or a fixed message.
+      const messages =
+        !shaped.interactive &&
+        !shaped.numbered &&
+        splitsOnWhatsApp(chatbot.settings?.replyStyle) &&
+        [WaHandledBy.RAG, WaHandledBy.CLARIFIED, WaHandledBy.DECLINED].includes(
+          decision.handledBy,
+        )
+          ? splitReply(shaped.text)
+          : null;
       const copied = await this.reply(
         identified,
         conversation,
@@ -848,6 +866,7 @@ export class WhatsAppInboundService {
           agent: decision.agent,
           interactive: shaped.interactive,
           numbered: shaped.numbered,
+          messages,
         },
       );
       void this.afterReply(chatbot, conversation.id, decision, copied.copied);
@@ -1564,6 +1583,31 @@ export class WhatsAppInboundService {
     return sent;
   }
 
+  /**
+   * Good Bots phase 5: a split reply's messages, one after another with a short pause, starting
+   * from the first that hasn't gone. The stored row keeps the whole reply and the last message's id.
+   */
+  private async sendInTurn(
+    contact: WaContact,
+    messages: string[],
+    delivered: { count: number },
+    creds: WaNumberCredentials,
+  ): Promise<{ providerMessageId: string }> {
+    let last: { providerMessageId: string } | null = null;
+    while (delivered.count < messages.length) {
+      if (delivered.count > 0) {
+        await new Promise((done) => setTimeout(done, SPLIT_REPLY_PAUSE_MS));
+      }
+      last = await this.provider.sendText(
+        waAddressOf(contact),
+        messages[delivered.count],
+        creds,
+      );
+      delivered.count += 1;
+    }
+    return last as { providerMessageId: string };
+  }
+
   private async reply(
     contact: WaContact,
     conversation: WaConversation,
@@ -1582,6 +1626,8 @@ export class WhatsAppInboundService {
       interactive?: WhatsAppInteractive | null;
       /** BT1: the same taps as numbered text, when the interactive send can't go. */
       numbered?: { text: string; tokens: string[] } | null;
+      /** Good Bots phase 5: the body as a few short messages, sent in turn (`splitReply`). */
+      messages?: string[] | null;
     } = {},
   ): Promise<{ copied: Promise<boolean> | undefined }> {
     this.stopTyping(inReplyToId);
@@ -1610,6 +1656,8 @@ export class WhatsAppInboundService {
 
     let sent = false;
     let lastReason = 'unknown error';
+    // How many of a split reply's messages went, so a retry sends only the rest.
+    const delivered = { count: 0 };
 
     // RETRY the send, then ALERT if it still fails. Otherwise a worker who asked a question —
     // possibly a CRISIS question, since the crisis paths reply through this same method — would
@@ -1656,6 +1704,13 @@ export class WhatsAppInboundService {
               creds,
             ));
           }
+        } else if (extra.messages && extra.messages.length > 1) {
+          ({ providerMessageId } = await this.sendInTurn(
+            contact,
+            extra.messages,
+            delivered,
+            creds,
+          ));
         } else {
           ({ providerMessageId } = await this.sendNumberedOrText(
             contact,
