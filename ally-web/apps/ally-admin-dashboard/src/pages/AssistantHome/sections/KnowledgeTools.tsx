@@ -12,7 +12,7 @@ import {
   useGetKnowledgeReviewQuery,
   useReadSourceAgainMutation,
 } from "@api";
-import { Button } from "@components/v2";
+import { Button, Select } from "@components/v2";
 import { ChatbotMemberRole } from "@types";
 
 import { SAFETY_PRIVACY_COPY } from "../copy/safetyPrivacy";
@@ -194,22 +194,19 @@ const CopyFrom: React.FC<{ botId: string; canEdit: boolean }> = ({ botId, canEdi
   );
   return (
     <Group title={K.copyTitle} hint={K.copyHint} testId="knowledge-copy">
-      <label className="ally-field">
-        <span className="ally-sr-only">{K.copyPick}</span>
-        <select
-          className="ally-input"
+      <div className="ally-field">
+        <Select
+          label={K.copyPick}
+          showLabel={false}
           value={otherId}
           disabled={!canEdit}
-          onChange={e => setOtherId(e.target.value)}
-        >
-          <option value="">{K.copyPick}</option>
-          {others.map(b => (
-            <option key={b.id} value={b.id}>
-              {b.name}
-            </option>
-          ))}
-        </select>
-      </label>
+          options={[
+            { value: "", label: K.copyPick },
+            ...others.map(b => ({ value: b.id, label: b.name })),
+          ]}
+          onChange={setOtherId}
+        />
+      </div>
       <div>
         <Button
           variant="secondary"

@@ -1,6 +1,6 @@
 import React, { useId, useState } from "react";
 
-import { Button, Input, Textarea } from "@components/v2";
+import { Button, Input, Select, Textarea } from "@components/v2";
 import { ChatbotAccessMode } from "@types";
 import type { BotPageAccess, HomeListEntry } from "@types";
 
@@ -257,15 +257,17 @@ export const WhatsAppAudience: React.FC<{
                   addLabel={t.add}
                   disabled={list.saving}
                   extra={
-                    <select
-                      className="ally-input ally-input--compact"
-                      aria-label={t.whatsapp.who}
+                    <Select
+                      label={t.whatsapp.who}
+                      showLabel={false}
+                      compact
                       value={kind}
-                      onChange={event => setKind(event.target.value as "phone" | "email")}
-                    >
-                      <option value="phone">{t.whatsapp.kindPhone}</option>
-                      <option value="email">{t.whatsapp.kindEmail}</option>
-                    </select>
+                      options={[
+                        { value: "phone", label: t.whatsapp.kindPhone },
+                        { value: "email", label: t.whatsapp.kindEmail },
+                      ]}
+                      onChange={value => setKind(value as "phone" | "email")}
+                    />
                   }
                   onAdd={value =>
                     list.change({ op: "add", item: { kind, value } }, undoAdd(list.items))

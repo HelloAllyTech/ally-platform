@@ -11,7 +11,7 @@ import {
   useTransferChatbotMutation,
 } from "@api";
 import type { TeamMember } from "@api";
-import { Button, Input } from "@components/v2";
+import { Button, Input, Select } from "@components/v2";
 import { ChatbotMemberRole } from "@types";
 
 import "../ui/team.css";
@@ -182,7 +182,6 @@ const InviteBlock: React.FC<{ botId: string }> = ({ botId }) => {
 };
 
 const TransferBlock: React.FC<{ botId: string; others: TeamMember[] }> = ({ botId, others }) => {
-  const selectId = useId();
   const [transfer, { isLoading }] = useTransferChatbotMutation();
   const [target, setTarget] = useState<string>("");
   const [confirming, setConfirming] = useState(false);
@@ -210,25 +209,20 @@ const TransferBlock: React.FC<{ botId: string; others: TeamMember[] }> = ({ botI
       <p className="ally-small">{others.length ? PEOPLE.transferHint : PEOPLE.transferNobody}</p>
       {others.length > 0 && (
         <div className="ally-add-row">
-          <label htmlFor={selectId} className="ally-sr-only">
-            {PEOPLE.transferChoose}
-          </label>
-          <select
-            id={selectId}
-            className="ally-input ally-input--compact"
+          <Select
+            label={PEOPLE.transferChoose}
+            showLabel={false}
+            compact
             value={target}
-            onChange={event => {
-              setTarget(event.target.value);
+            options={[
+              { value: "", label: PEOPLE.transferChoose },
+              ...others.map(member => ({ value: String(member.userId), label: nameOf(member) })),
+            ]}
+            onChange={value => {
+              setTarget(value);
               setConfirming(false);
             }}
-          >
-            <option value="">{PEOPLE.transferChoose}</option>
-            {others.map(member => (
-              <option key={member.userId} value={member.userId}>
-                {nameOf(member)}
-              </option>
-            ))}
-          </select>
+          />
           {confirming && chosen ? (
             <InlineConfirm
               question={fill(PEOPLE.transferQuestion, { name: nameOf(chosen) })}

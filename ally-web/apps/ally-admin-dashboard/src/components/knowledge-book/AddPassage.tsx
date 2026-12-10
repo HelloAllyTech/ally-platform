@@ -2,7 +2,7 @@ import React, { useId, useState } from "react";
 
 import { useAddBookChunkMutation } from "@api";
 import type { BookChapter } from "@api";
-import { Button, Textarea } from "@components/v2";
+import { Button, Select, Textarea } from "@components/v2";
 
 import { PASSAGE_MAX } from "./bookState";
 import { BOOK } from "./copy";
@@ -26,7 +26,6 @@ export const AddPassage: React.FC<{
   const [error, setError] = useState<string | null>(null);
   const [add, state] = useAddBookChunkMutation();
   const textId = useId();
-  const chapterField = useId();
   const trimmed = text.trim();
   const invalid = !trimmed || text.length > PASSAGE_MAX;
 
@@ -88,20 +87,16 @@ export const AddPassage: React.FC<{
           </span>
           {chapters && chapters.length > 0 && (
             <>
-              <label htmlFor={chapterField}>{BOOK.addPassage.chapterLabel}</label>
-              <select
-                id={chapterField}
-                className="ally-input ally-input--compact"
+              <Select
+                label={BOOK.addPassage.chapterLabel}
+                compact
                 value={chosen}
-                onChange={event => setChosen(event.target.value)}
-              >
-                <option value="">{BOOK.addPassage.chapterAuto}</option>
-                {chapters.map(chapter => (
-                  <option key={chapter.id} value={chapter.id}>
-                    {chapter.title}
-                  </option>
-                ))}
-              </select>
+                options={[
+                  { value: "", label: BOOK.addPassage.chapterAuto },
+                  ...chapters.map(chapter => ({ value: chapter.id, label: chapter.title })),
+                ]}
+                onChange={setChosen}
+              />
             </>
           )}
           <div className="ally-btn-row">

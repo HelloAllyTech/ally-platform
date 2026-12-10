@@ -97,11 +97,17 @@ describe("SearchPanel", () => {
     expect(book.search.refetch).toHaveBeenCalled();
   });
 
+  // The v2 Select is a listbox button: open it, then click the option.
+  const pick = (label: RegExp, option: string | RegExp) => {
+    fireEvent.click(screen.getByRole("button", { name: label }));
+    fireEvent.click(screen.getByRole("option", { name: option }));
+  };
+
   it("sends the chapter, source and status filters", () => {
     renderSearch();
-    fireEvent.change(screen.getByLabelText("Chapter"), { target: { value: "ch-1" } });
-    fireEvent.change(screen.getByLabelText("Source"), { target: { value: "doc-1" } });
-    fireEvent.change(screen.getByLabelText("Status"), { target: { value: "waiting" } });
+    pick(/^Chapter/, "Volunteering");
+    pick(/^Source/, /Volunteer guide/);
+    pick(/^Status/, "Waiting");
     search("shifts");
     expect(book.searchArgs.at(-1)).toEqual({
       id: BOT,

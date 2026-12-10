@@ -1,6 +1,6 @@
 import React, { useId } from "react";
 
-import { Input } from "@components/v2";
+import { Input, TimePicker } from "@components/v2";
 import type { HandoverSettings as Settings } from "@types";
 
 import { HOME } from "../copy";
@@ -95,22 +95,16 @@ export const HandoverSettingsGroup: React.FC<{
               ))}
             </div>
             <div className="ally-home__times">
-              <label>
-                {t.from}{" "}
-                <Input
-                  type="time"
-                  value={hours.from}
-                  onChange={event => set({ hours: { ...hours, from: event.target.value } }, true)}
-                />
-              </label>
-              <label>
-                {t.to}{" "}
-                <Input
-                  type="time"
-                  value={hours.to}
-                  onChange={event => set({ hours: { ...hours, to: event.target.value } }, true)}
-                />
-              </label>
+              <TimePicker
+                label={t.from}
+                value={hours.from}
+                onChange={from => set({ hours: { ...hours, from } }, true)}
+              />
+              <TimePicker
+                label={t.to}
+                value={hours.to}
+                onChange={to => set({ hours: { ...hours, to } }, true)}
+              />
             </div>
           </>
         )}

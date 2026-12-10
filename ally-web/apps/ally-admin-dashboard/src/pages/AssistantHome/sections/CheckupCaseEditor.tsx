@@ -1,6 +1,6 @@
 import React, { useId, useState } from "react";
 
-import { Button, Input } from "@components/v2";
+import { Button, Input, Select } from "@components/v2";
 
 import { HOME, fill } from "../copy";
 
@@ -197,18 +197,18 @@ export const CheckupCaseEditor: React.FC<{
         </span>
       </div>
       <div className="ally-field">
-        <label htmlFor={`${id}-lang`}>{t.editor.language}</label>
-        <select
-          id={`${id}-lang`}
-          className="ally-input ally-input--compact"
+        <Select
+          label={t.editor.language}
+          compact
           value={value.language}
           disabled={safety}
-          onChange={event => set({ language: event.target.value })}
-        >
-          <option value="">{t.editor.languageAny}</option>
-          <option value="en">{HOME.personality.languageOptions.en}</option>
-          <option value="hi">{HOME.personality.languageOptions.hi}</option>
-        </select>
+          options={[
+            { value: "", label: t.editor.languageAny },
+            { value: "en", label: HOME.personality.languageOptions.en },
+            { value: "hi", label: HOME.personality.languageOptions.hi },
+          ]}
+          onChange={language => set({ language })}
+        />
       </div>
       {error && (
         <p className="ally-error" role="alert">

@@ -168,7 +168,8 @@ describe("remove, leave and make someone else the author", () => {
     expect(screen.getByTestId("team-transfer")).toHaveTextContent(
       "They'll be able to change everything, including removing you.",
     );
-    fireEvent.change(screen.getByLabelText("Who becomes the author"), { target: { value: "8" } });
+    fireEvent.click(screen.getByRole("button", { name: /^Who becomes the author/ }));
+    fireEvent.click(screen.getByRole("option", { name: "Meera" }));
     fireEvent.click(screen.getByRole("button", { name: "Make someone else the author" }));
     await act(async () =>
       fireEvent.click(screen.getByRole("button", { name: "Make them the author" })),

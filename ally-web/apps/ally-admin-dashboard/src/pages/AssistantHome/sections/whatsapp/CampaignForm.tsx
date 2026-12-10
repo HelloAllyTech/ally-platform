@@ -11,10 +11,12 @@ import {
   type CampaignAudience,
   type CampaignVariable,
 } from "@api";
-import { Button, Input, Select } from "@components/v2";
+import { Button, DatePicker, Input, Select } from "@components/v2";
 
 import { refusalOf } from "./shared";
+import { HOME } from "../../copy";
 import { WA_C } from "../../copy/waC";
+import { formatDate, todayIn } from "../../userLists/format";
 
 const t = WA_C.form;
 
@@ -165,19 +167,21 @@ export const CampaignForm: React.FC<{
           />
         )}
         {audience.listEntries && (
-          <label className="ally-field">
-            <span>{t.startsOn}</span>
-            <Input
-              type="date"
+          <div className="ally-field">
+            <DatePicker
+              label={t.startsOn}
               value={audience.listEntries.startsOn ?? ""}
-              onChange={e =>
+              onChange={value =>
                 setAudience(a => ({
                   ...a,
-                  listEntries: { ...a.listEntries!, startsOn: e.target.value || undefined },
+                  listEntries: { ...a.listEntries!, startsOn: value || undefined },
                 }))
               }
+              labels={HOME.userLists.picker}
+              format={formatDate}
+              today={todayIn(Intl.DateTimeFormat().resolvedOptions().timeZone)}
             />
-          </label>
+          </div>
         )}
         <label className="ally-field">
           <span>{t.lastChat}</span>

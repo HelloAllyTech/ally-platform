@@ -9,12 +9,13 @@ import {
   type CampaignPreview as Preview,
 } from "@api";
 import { SegmentedToggle } from "@components/toggle-switch/SegmentedToggle";
-import { Button, Input } from "@components/v2";
+import { Button, DatePicker, TimePicker } from "@components/v2";
 
 import { refusalOf, shortDate } from "./shared";
-import { fill } from "../../copy";
+import { HOME, fill } from "../../copy";
 import { WA_B } from "../../copy/waB";
 import { WA_C } from "../../copy/waC";
+import { formatDate, todayIn } from "../../userLists/format";
 
 const t = WA_C.preview;
 
@@ -52,6 +53,8 @@ export const CampaignPreview: React.FC<{
   const [testNote, setTestNote] = useState<string | null>(null);
   const [when, setWhen] = useState<"now" | "later">("now");
   const [at, setAt] = useState("");
+  const [atDay, atTime = ""] = at.split("T");
+  const zone = target?.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -195,20 +198,27 @@ export const CampaignPreview: React.FC<{
           onChange={setWhen}
         />
         {when === "later" && (
-          <label className="ally-field">
-            <span>{t.at}</span>
-            <Input
-              type="datetime-local"
-              value={at}
-              onChange={e => setAt(e.target.value)}
-              data-testid="wa-campaign-at"
+          <fieldset className="ally-field" data-testid="wa-campaign-at">
+            <legend className="ally-field__label">{t.at}</legend>
+            <DatePicker
+              label={HOME.userLists.picker.date}
+              value={atDay}
+              onChange={day => setAt(`${day}T${atTime || "10:00"}`)}
+              labels={HOME.userLists.picker}
+              format={formatDate}
+              today={todayIn(zone)}
+            />
+            <TimePicker
+              label={HOME.userLists.picker.time}
+              value={atTime}
+              onChange={time => setAt(`${atDay || todayIn(zone)}T${time}`)}
             />
             {target?.timeZone && (
               <span className="ally-field__hint">
                 {fill(t.zoneNote, { zone: target.timeZone })}
               </span>
             )}
-          </label>
+          </fieldset>
         )}
       </fieldset>
 

@@ -14,7 +14,7 @@ import type {
   ChatbotBudgetStatus,
   VisitorCapPeriod,
 } from "@api";
-import { Button, Input } from "@components/v2";
+import { Button, Input, Select } from "@components/v2";
 
 import { BUDGET_COPY as C } from "../../Credits/copy";
 import { money, parseDollars } from "../../Credits/format";
@@ -294,7 +294,6 @@ const SharingForm: React.FC<{
 
   const poolId = `sharing-pool-${botId}`;
   const capId = `sharing-cap-${botId}`;
-  const periodId = `sharing-period-${botId}`;
   return (
     <form onSubmit={submit} noValidate data-testid="budget-sharing">
       <label className="ally-field__label" htmlFor={poolId}>
@@ -344,20 +343,17 @@ const SharingForm: React.FC<{
           onChange={e => setCap(e.target.value)}
           data-testid="sharing-cap"
         />
-        <label className="ally-sr-only" htmlFor={periodId}>
-          {S.capPeriod}
-        </label>
-        <select
-          id={periodId}
-          className="ally-input"
-          style={{ width: "auto" }}
+        <Select
+          label={S.capPeriod}
+          showLabel={false}
           value={period}
-          onChange={e => setPeriod(e.target.value as VisitorCapPeriod)}
-          data-testid="sharing-cap-period"
-        >
-          <option value="day">{S.periods.day}</option>
-          <option value="month">{S.periods.month}</option>
-        </select>
+          options={[
+            { value: "day", label: S.periods.day },
+            { value: "month", label: S.periods.month },
+          ]}
+          onChange={value => setPeriod(value as VisitorCapPeriod)}
+          testId="sharing-cap-period"
+        />
       </div>
       <p className="ally-field__hint" id={`${capId}-hint`}>
         {S.capHint}

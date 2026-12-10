@@ -1,6 +1,6 @@
 import React, { useId, useState } from "react";
 
-import { Button, Input, Textarea } from "@components/v2";
+import { Button, Input, Select, Textarea } from "@components/v2";
 
 import { SAFETY_DEFAULTS, SAFETY_LIMITS } from "./useSafetySettings";
 import { SAFETY_PRIVACY_COPY as C } from "../copy/safetyPrivacy";
@@ -173,26 +173,16 @@ const ChoiceField: React.FC<{
   disabled: boolean;
   save: Save;
 }> = ({ label, value, options, field, disabled, save }) => {
-  const id = useId();
   const [problem, setProblem] = useState<string | null>(null);
   return (
     <div className="ally-field">
-      <label className="ally-field__label" htmlFor={id}>
-        {label}
-      </label>
-      <select
-        id={id}
-        className="ally-input"
+      <Select
+        label={label}
         value={value}
         disabled={disabled}
-        onChange={e => void save({ [field]: e.target.value }).then(setProblem)}
-      >
-        {Object.entries(options).map(([key, text]) => (
-          <option key={key} value={key}>
-            {text}
-          </option>
-        ))}
-      </select>
+        options={Object.entries(options).map(([key, text]) => ({ value: key, label: text }))}
+        onChange={next => void save({ [field]: next }).then(setProblem)}
+      />
       <Problem text={problem} />
     </div>
   );

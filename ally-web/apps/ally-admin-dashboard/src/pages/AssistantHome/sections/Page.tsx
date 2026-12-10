@@ -1,6 +1,6 @@
 import React, { useId } from "react";
 
-import { Button, Input, Textarea } from "@components/v2";
+import { Button, Input, Select, Textarea } from "@components/v2";
 import { ChatbotStatus } from "@types";
 import type { BotPageLimits, PrechatField } from "@types";
 
@@ -46,16 +46,14 @@ const Question: React.FC<{
         />
       </div>
       <div className="ally-home__row">
-        <label className="ally-sr-only" htmlFor={`${id}-type`}>
-          {t.types[field.type]}
-        </label>
-        <select
-          id={`${id}-type`}
-          className="ally-input ally-home__select"
+        <Select
+          label={t.types[field.type]}
+          showLabel={false}
           value={field.type}
           disabled={disabled}
-          onChange={event => {
-            const type = event.target.value as PrechatField["type"];
+          options={TYPES.map(type => ({ value: type, label: t.types[type] }))}
+          onChange={value => {
+            const type = value as PrechatField["type"];
             onChange(
               {
                 id: field.id,
@@ -68,13 +66,7 @@ const Question: React.FC<{
               type !== "choice" && type !== "consent",
             );
           }}
-        >
-          {TYPES.map(type => (
-            <option key={type} value={type}>
-              {t.types[type]}
-            </option>
-          ))}
-        </select>
+        />
         {field.type !== "consent" && (
           <label className="ally-home__check">
             <Input
