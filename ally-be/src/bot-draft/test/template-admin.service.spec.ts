@@ -51,16 +51,25 @@ function fakeRepo() {
   };
 }
 
-function build() {
+function build(bot: Record<string, unknown> = {}) {
   const repo = fakeRepo();
   const manager = {
     getRepository: () => repo,
     query: async () => [],
   };
+  /** Good Bots phase 4: a good bot's rows, by entity name, for save-as-template. */
+  const botRows = (entity: { name: string }) => ({
+    findOne: async ({ where }: { where?: { id?: string } } = {}) => {
+      const row = bot[entity.name] as { id?: string } | null | undefined;
+      return row && (!where?.id || row.id === where.id) ? row : null;
+    },
+    find: async () => bot[entity.name] ?? [],
+  });
   const dataSource = {
     transaction: async <T>(fn: (m: typeof manager) => Promise<T>) =>
       fn(manager),
     query: async () => [{ template_id: 'clinic', n: 3 }],
+    getRepository: botRows,
   };
   const registry = new TemplateRegistryService(repo as never);
   const admin = new TemplateAdminService(
@@ -241,6 +250,61 @@ describe('TemplateAdminService', () => {
     });
     expect(again).toMatchObject({ version: 2, status: 'draft' });
     expect(again.manifest.name).toBe('Dental clinic');
+  });
+
+  it('saves a good bot as a template’s first draft, saying in its history what was left out (Good Bots phase 4)', async () => {
+    const clinic = builtIn('clinic');
+    const botId = '0f1e2d3c-4b5a-4978-8695-a4b3c2d1e0f9';
+    const { admin } = build({
+      Chatbot: {
+        id: botId,
+        name: 'Sunrise Dental',
+        safetyPack: clinic.pack,
+        settings: { abilities: { hand_over: 'do_it' }, memory: { on: false } },
+      },
+      BotDraftEntity: {
+        draftConfig: {
+          name: 'Sunrise Dental',
+          purpose: clinic.purpose,
+          instructions: clinic.instructions.replace(
+            /\{name\}/g,
+            'Sunrise Dental',
+          ),
+          access: { mode: 'public', emails: [], organisationIds: [] },
+        },
+      },
+      Collection: [{ key: 'vip_patients', name: 'VIP patients', settings: {} }],
+      ChatbotCheckupCase: [],
+      ChatbotTemplateInstall: null,
+    });
+    const draft = await admin.createDraft({
+      key: 'sunrise',
+      name: 'Dental practice',
+      fromBot: botId,
+    });
+    expect(draft.manifest).toMatchObject({
+      id: 'sunrise',
+      name: 'Dental practice',
+      hand_over: true,
+      instructions: clinic.instructions.trim(),
+    });
+    expect(draft.note).toMatch(
+      /^Saved from a good bot\. Left out: The list “VIP patients”/,
+    );
+    expect(draft.left_out).toHaveLength(1);
+    await expect(
+      admin.createDraft({ key: 'other', name: 'Other', fromBot: 'nope' }),
+    ).rejects.toThrow('That good bot wasn’t found.');
+  });
+
+  it('keeps a session template’s script on save', async () => {
+    const { admin } = build();
+    await admin.createDraft({ key: 'dental', name: 'Dental' });
+    const saved = await admin.saveDraft('dental', {
+      ...valid('dental'),
+      session: { steps: [] },
+    });
+    expect(saved.manifest).toHaveProperty('session');
   });
 
   it('saving keeps only a template’s own fields and forces its key', async () => {

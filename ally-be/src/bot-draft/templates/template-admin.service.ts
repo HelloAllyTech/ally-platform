@@ -390,7 +390,10 @@ export class TemplateAdminService {
           manifest,
           // What was left out goes in the version history, where the editor shows it.
           note: input.fromBot
-            ? ['Saved from a good bot.', ...(leftOut ?? []).map((l) => `Left out: ${l}`)].join(' ')
+            ? [
+                'Saved from a good bot.',
+                ...(leftOut ?? []).map((l) => `Left out: ${l}`),
+              ].join(' ')
             : input.from
               ? `Started from ${input.from.key}`
               : null,
