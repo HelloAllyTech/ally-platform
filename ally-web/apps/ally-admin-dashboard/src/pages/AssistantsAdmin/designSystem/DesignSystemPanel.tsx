@@ -3,8 +3,10 @@ import React, { useEffect, useRef, useState } from "react";
 import "@components/v2";
 
 import { DESIGN_SYSTEM_COPY as C } from "./copy";
-import { COMPONENTS, type ComponentEntry } from "./registry";
+import { COMPONENTS } from "./registry";
 import { COLOUR_TOKENS, GOOD_BOTS_LOOK, SHAPE_TOKENS, TYPE_TOKENS, type TokenDef } from "./tokens";
+
+import type { ComponentEntry } from "./types";
 
 import "./designSystem.css";
 
