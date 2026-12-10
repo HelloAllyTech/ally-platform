@@ -171,11 +171,7 @@ const DateSample: React.FC = () => {
 };
 const FieldSample: React.FC = () => (
   <div className="ds-stack">
-    <input
-      className="ally-input"
-      placeholder="ally-input: text field"
-      aria-label="Sample text field"
-    />
+    <Input placeholder="Input: text field" aria-label="Sample text field" />
     <div className="ally-card">ally-card: a plain surface</div>
   </div>
 );

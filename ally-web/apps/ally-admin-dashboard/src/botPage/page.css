@@ -1160,3 +1160,9 @@ body {
     animation: none;
   }
 }
+
+/* The bot-check widget's slot: it reserves the widget's height so the page doesn't jump. */
+.bp-turnstile {
+  min-height: 65px;
+  margin-top: 24px;
+}

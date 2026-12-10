@@ -18,14 +18,18 @@ This page is about *where they live* and *how nobody drifts from them*.
 |---|---|---|
 | **Tokens** | `ally-web/apps/ally-admin-dashboard/src/components/v2/core/tokens.css` | `--ally-*` variables: colour, radius, shadow, font. The look is `.ally-v2.ally-gb` (ivory, clay, Newsreader). `.brand-surface` maps the same names onto an owner's brand for the visitor bot page. (`.ally-v2` alone is Carbon, for Ally staff admin; not part of this system.) |
 | **Core classes** | `components/v2/core/core.css` | `.ally-display`, `.ally-body`, `.ally-input`, `.ally-card`, `.ally-btn` and friends, written only in tokens. |
-| **Components** | `components/v2/` (`@components/v2`) | `Button`, `Chip`, `Select`, `Switch`, `StatusPill`, `OptionList`, pickers, cards… |
+| **Components** | `components/v2/` (`@components/v2`) | `Button`, `Input`, `Textarea`, `Select`, `DatePicker`, `TimePicker`, `Chip`, `Switch`, `ChoiceRows` (radios), `HelpTip`, `Loading`, `StatusPill`, cards… |
 
 ## The rules
 
 1. **No raw values in a screen.** No hex or `rgb()`, no pixel `border-radius`, no literal `box-shadow`,
    no `font-family` stack, no inline colour styles. Use a `--ally-*` token.
-2. **No look-alike controls.** Buttons, fields, chips, pills, switches and pickers come from
-   `@components/v2`. Never a native `<select>`, date or time input (Carbon/v2 components only).
+2. **No look-alike controls, and no second system.** Buttons, fields, chips, pills, switches,
+   radios, pickers and help tooltips come from `@components/v2`. A Good Bots file never imports
+   Carbon (`@ally-ui-mono/ui-shared`) or the Tailwind `Button`/`Input`, never draws a Tailwind utility
+   class (`flex`, `px-4`, `bg-…`), and never uses a native `<input>`, `<select>` or `<textarea>`
+   (`Input`, `Textarea`, `Select`, `DatePicker` and `TimePicker` are those). A tab, row or menu item
+   the screen draws itself is still a `<Button variant="bare">`.
 3. **Missing something? Add it to the system first.** Create it in `components/v2`, add its entry in
    `pages/AssistantsAdmin/designSystem/registry.tsx` with a live sample, then use it. Never fork a
    copy into a screen and restyle it. A component that two or more Good Bots files render, wherever it
@@ -47,14 +51,20 @@ reason is the review.
   fails. Existing debt stays until someone touches the file, and the number only goes down. After
   paying some off: `UPDATE_DS_BASELINE=1 npx vitest run --root apps/ally-admin-dashboard designSystemGuard`
   and commit the lower baseline. Never raise it to make a failing PR pass.
+- The same file holds the **hard bans**, read from the syntax tree (a mention in a comment or a
+  string is not a use): no import of Carbon or the Tailwind controls, no Tailwind utility class in a
+  `className`, no native `<input>`/`<select>`/`<textarea>` outside `components/v2`. There is no
+  baseline for these; the fix is always the v2 component or a class in the screen's CSS. Native
+  `<button>`s are a ratchet: counted per file in `nativeButtonBaseline.json`, and the count can only
+  go down (same `UPDATE_DS_BASELINE=1` command).
 - `designSystem/__tests__/registry.test.tsx` fails when a component is exported from `components/v2`
   without an entry on the Design system tab, and renders every live sample.
 - `designSystem/__tests__/coverage.test.ts` reads the surfaces in `scope.ts`, finds every component a
   file imports from another module and renders, and fails when one that two or more files render has
   no entry in `designSystem/shared.tsx` (matched on its name and the module it is imported from). It
   also fails on an entry whose component has gone. One used by a single file is part of that screen
-  and is not listed. The Carbon and Tailwind controls screens still use sit there too, marked "prefer
-  the v2 component": the tab shows what the product runs on, not only what it should.
+  and is not listed. Nothing from Carbon or Tailwind is listed: Good Bots no longer uses any, and the tab
+  shows exactly what the product runs on.
 
 ## Which screens wear it
 
@@ -66,12 +76,18 @@ is a bug.
 
 ## Current debt
 
+About 80 native `<button>`s remain (tabs, rows, pills and menu items on screens and the visitor
+page). They are styled with token classes, counted in `nativeButtonBaseline.json`, and meant to
+become `<Button variant="bare">` as the screens are touched; some lean on the inline-block default a
+native button has, so each one needs a look at the layout, not a find-and-replace.
+
 The baseline records the literals that predate the guard (most in `pages/AssistantHome/home.css`,
 `look/look.css`, `knowledge-book`, and the admin hub CSS). Reducing them is the way to get the
 "change once, changes everywhere" promise to hold for those screens. Work them down file by file.
 
 ## Known limits
 
-The guard reads lines, so a value built in JS (`"#" + hex`) is not caught. It does not check that a
+The literal guard reads lines, so a value built in JS (`"#" + hex`) is not caught. A Tailwind class
+built from pieces in JS is not caught either. It does not check that a
 screen *uses* a component where one exists; review does. Components without a live sample on the tab
 (composite cards that need real data) say where to see them.
