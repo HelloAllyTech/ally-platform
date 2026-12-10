@@ -563,6 +563,11 @@ export interface CrisisCheckResponse {
    * Read it with `possibleRiskOf`, never on its own.
    */
   possible_risk?: boolean;
+  /**
+   * Set by ally-be, never by ally-ai: a possible risk this bot reads as at risk, because its risk
+   * ladder doesn't ask first (`readPossibleRisk`). Recorded on the crisis reply's `retrievalMeta`.
+   */
+  read_as_at_risk?: boolean;
   provider?: string;
   model?: string;
 }
