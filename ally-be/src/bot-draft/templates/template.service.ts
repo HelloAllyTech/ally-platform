@@ -16,6 +16,8 @@ import {
 } from '../../chatbot/safety/switches';
 import { randomUUID } from 'crypto';
 import { DataSource, EntityManager } from 'typeorm';
+import { SentencesService } from '../../chatbot/sentences/sentences.service';
+import { templateSentences } from '../../chatbot/templates/template-sentences';
 import { ExecutionManager } from '../../common/execution/execution-manager';
 import { Chatbot } from '../../chatbot/entity/chatbot.entity';
 import { ChatbotMemberRole } from '../../chatbot/enum/chatbot.enum';
@@ -161,6 +163,8 @@ export class TemplateService {
     @Optional() private readonly config?: ConfigService,
     // Starter documents. Always provided by the module; specs that don't copy documents omit it.
     private readonly knowledge?: KnowledgeBaseService,
+    // TE1 step 7: the template's rules. Specs that don't install rules omit it.
+    @Optional() private readonly sentences?: SentencesService,
   ) {}
 
   /** MD1: whether the care-team template may be offered and installed (stop 3, the sign-off). */
@@ -735,10 +739,41 @@ export class TemplateService {
         documents: [],
       } satisfies InstallResult;
     });
+    await this.installSentences(chatbotId, template.id, version);
     this.logger.info(
       `Template ${template.id} installed on chatbot ${chatbotId}: ${result.added.length} lists added, ${result.skipped.length} kept, pack ${result.pack.outcome}`,
     );
     return { result, plan };
+  }
+
+  /**
+   * TE1 step 7: the template's rules, through the same save checks as the owner's screen. A rule
+   * the bot already has (same key) is left as the owner set it; one a check refuses is skipped.
+   */
+  private async installSentences(
+    chatbotId: string,
+    templateId: string,
+    version: number | null,
+  ): Promise<void> {
+    const wanted = templateSentences(templateId);
+    if (!this.sentences || !wanted.length) return;
+    const have = new Set(
+      (await this.sentences.list(chatbotId)).map((s) => s.key),
+    );
+    for (const { key, def } of wanted) {
+      if (have.has(key)) continue;
+      const { saved, lints } = await this.sentences.save(chatbotId, {
+        key,
+        def,
+        accept: true,
+        origin: { template: templateId, version, block: `sentence:${key}` },
+      });
+      if (!saved) {
+        this.logger.warn(
+          `Template ${templateId} rule ${key} not saved on ${chatbotId}: ${lints.map((l) => l.code).join(', ')}`,
+        );
+      }
+    }
   }
 
   private packOutcome(
