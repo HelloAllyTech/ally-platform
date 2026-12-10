@@ -24,6 +24,8 @@ vi.mock("@api", async importOriginal => ({
   useGetAssistantChecklistQuery: () => ({ data: undefined }),
   useGetTemplateCatalogueQuery: () => ({ data: undefined, isLoading: false, isError: false }),
   useGetTemplateOriginQuery: () => ({ data: undefined }),
+  // TE1: "Here's what I'll do" has its own tests (plan.test.tsx).
+  useGetAssistantPlanQuery: () => ({ data: undefined }),
   // SS1 S10: no upgrade waiting.
   useGetTemplateUpgradeQuery: () => ({ data: undefined }),
   useApplyTemplateUpgradeMutation: () => [vi.fn(), { isLoading: false }],

@@ -5,6 +5,7 @@ import { useDispatch, useSelector } from "react-redux";
 import {
   invalidateKnowledgeBook,
   useGetAssistantConfigQuery,
+  useGetAssistantRulesQuery,
   useGetAssistantInterviewQuery,
   useGetAssistantWaitingChangesQuery,
   useGetBookSourcesQuery,
@@ -352,6 +353,8 @@ export const AssistantWorkspace: React.FC<{
   }, [dispatch, chatbotId]);
 
   const config = useGetAssistantConfigQuery(chatbotId);
+  // TE1: the owner's rules sit in Conversations (absent, 404, while Ally's switch is off).
+  const rulesShown = Boolean(useGetAssistantRulesQuery(chatbotId).data);
   const waiting = useGetAssistantWaitingChangesQuery(chatbotId, { skip: !live });
   const feed = useChangeFeed(chatbotId);
   const [undo] = useUndoAssistantChangeMutation();
@@ -513,6 +516,7 @@ export const AssistantWorkspace: React.FC<{
                   knowledge: true,
                   running: snapshot.isAuthor && canEdit,
                   safety_privacy: Boolean(goLive) && !snapshot.live,
+                  conversations: rulesShown,
                 },
           ).length,
       ).map(s => s.id)
@@ -546,6 +550,7 @@ export const AssistantWorkspace: React.FC<{
           knowledge={section === "knowledge" ? knowledgeSlot : undefined}
           goLive={section === "safety_privacy" ? goLive : undefined}
           focus={focus}
+          openGroup={id => openSection(id)}
         />
       ) : (
         <p className="ally-ws__hint">{WS.nav.empty}</p>

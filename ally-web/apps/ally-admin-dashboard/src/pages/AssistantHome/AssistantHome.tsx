@@ -420,7 +420,13 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
         return <ConversationsSection {...props} />;
       case "overview":
       default:
-        return <OverviewSection {...props} openAllNumbers={params.get("tab") === "usage"} />;
+        return (
+          <OverviewSection
+            {...props}
+            openAllNumbers={params.get("tab") === "usage"}
+            openChange={canEdit ? () => setPanel("change") : undefined}
+          />
+        );
     }
   };
 

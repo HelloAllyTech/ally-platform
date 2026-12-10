@@ -26,6 +26,7 @@ import { LIVE_ACCESS_COPY as la, OVERVIEW_COPY as o } from "../copy/overview";
 import { TF1_COPY } from "../copy/tf1";
 import { UX3_COPY, awayMessage } from "../copy/ux3";
 import { Group, SectionHead } from "../fields";
+import { PlanCard } from "../plan/PlanCard";
 import { itemLine } from "../ui/ChecklistRail";
 
 import type { SectionProps } from "./props";
@@ -42,8 +43,10 @@ export const OverviewSection: React.FC<
   SectionProps & {
     /** An old link to the classic usage tab (`?tab=usage`) opens with All numbers open. */
     openAllNumbers?: boolean;
+    /** TE1: "Change something" opens the panel the home uses for changes. */
+    openChange?: () => void;
   }
-> = ({ bot, home, openAllNumbers = false, canEdit, go }) => {
+> = ({ bot, home, openAllNumbers = false, canEdit, go, openChange }) => {
   const [setStatus, statusState] = useSetChatbotStatusMutation();
   const { permissions } = useUser();
   // The full numbers (reply time, languages, document use) are for Ally staff only.
@@ -149,6 +152,16 @@ export const OverviewSection: React.FC<
           }
         />
       </Group>
+
+      {/* TE1 phase 1: "Here's what I'll do", read back from the bot. */}
+      <PlanCard
+        botId={bot.id}
+        draft={neverLive}
+        createdAt={bot.createdAt}
+        canEdit={canEdit}
+        live={live}
+        onChange={canEdit ? openChange : undefined}
+      />
 
       {/* SS1 S10: only when the server offers one, so other assistants are unchanged. */}
       {canEdit && <TemplateUpgrade botId={bot.id} live={live} />}

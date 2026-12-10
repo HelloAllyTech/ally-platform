@@ -4,7 +4,7 @@
  */
 export const TEMPLATES_ADMIN_COPY = {
   intro:
-    "The use-case templates owners start from, in setup and under Tools. Edit a built-in, copy one, or build a new one. Nothing reaches owners until you publish, and publishing never changes a good bot that was already set up from a template.",
+    "The use-case templates owners start from, in setup and under What it knows, then Lists. Edit a built-in, copy one, or build a new one. Nothing reaches owners until you publish, and publishing never changes a good bot that was already set up from a template.",
   loading: "Loading templates…",
   loadFailed: "The templates didn't load. Try again.",
   tryAgain: "Try again",
