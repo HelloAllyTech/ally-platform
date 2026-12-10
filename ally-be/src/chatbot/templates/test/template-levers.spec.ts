@@ -124,10 +124,8 @@ describe('template lever presets', () => {
         reply_style: { length: 'short', floor: true },
       },
     };
-    expect(warnings(t).map((i) => i.path)).toEqual([
-      'levers.age_check',
-      'levers.reply_style',
-    ]);
+    // Reply style is live (phase 5, #566): only age check is still planned.
+    expect(warnings(t).map((i) => i.path)).toEqual(['levers.age_check']);
     expect(errors(t)).toEqual([
       expect.objectContaining({
         path: 'levers.reply_style',
@@ -181,6 +179,16 @@ describe('template lever presets', () => {
     expect(
       validateTemplate(t).find((i) => i.path === 'levers.how_it_sounds'),
     ).toEqual(expect.objectContaining({ severity: 'error' }));
+  });
+
+  it('lets a template leave Run mode at normal and nothing else', () => {
+    const t = (run_mode: string) => ({ ...helpline(), levers: { run_mode } });
+    expect(errors(t('normal'))).toEqual([]);
+    for (const mode of ['scripted_only', 'safety_only']) {
+      expect(errors(t(mode))).toEqual([
+        expect.objectContaining({ path: 'levers.run_mode' }),
+      ]);
+    }
   });
 
   describe('the install plan', () => {

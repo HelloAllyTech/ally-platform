@@ -292,6 +292,14 @@ export function templateLeverIssues(
       'Rated helpful works once feedback from people is built; until then the suggested measure is used.',
     );
   }
+  // Scripted only and Safety only are switches for a running good bot (Ally can force one); a
+  // template that set one would start every new bot unable to answer.
+  if ('run_mode' in levers && levers.run_mode !== 'normal') {
+    err(
+      'levers.run_mode',
+      'A template leaves Run mode at normal. Scripted only and Safety only are for a good bot that is running.',
+    );
+  }
   const age = levers.age_check;
   if (
     isRecord(age) &&
