@@ -10,6 +10,7 @@ import {
   storedAgeCheck,
 } from '../../chatbot/age-check/age-check';
 import { feedbackProblem } from '../../chatbot/feedback/feedback-asks';
+import { followUpsProblem } from '../../chatbot/follow-ups/follow-ups';
 import { FACT_CORRECTION_KIND } from './change-event.service';
 import {
   ExactAnswersInvalid,
@@ -2595,6 +2596,12 @@ export function parseValue(field: ConfigFieldDef, value: unknown): unknown {
       const problem = feedbackProblem(value);
       if (problem) throw refuse(problem);
       return value;
+    }
+    // Good Bots phase 5: check-ins after a session; null turns follow-ups off.
+    case 'followUps': {
+      const problem = followUpsProblem(value);
+      if (problem) throw refuse(problem);
+      return value ?? null;
     }
     case 'successMeasure': {
       const problem = measureValueProblem(value);

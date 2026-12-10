@@ -432,11 +432,11 @@ describe('the lever catalogue', () => {
       expect(phaseOf('run_mode')).toBe('live');
       expect(phaseOf('age_check')).toBe('live');
       expect(phaseOf('feedback_from_people')).toBe('live');
+      expect(phaseOf('follow_ups')).toBe('live');
       expect(phaseOf('commands')).toBe(1);
       for (const key of [
         'session_library',
         'practice_step',
-        'follow_ups',
         'risk_ladder',
       ] as const) {
         expect([key, phaseOf(key)]).toEqual([key, 5]);
