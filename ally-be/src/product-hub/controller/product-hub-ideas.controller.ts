@@ -34,6 +34,7 @@ import {
   ProductHubDictationDto,
   ProductHubIdeaEditDto,
   ProductHubLinkDto,
+  ProductHubStartFromChatDto,
 } from '../dto/product-hub-ideas.dto';
 
 type AuthedRequest = { user: { id: number } };
@@ -173,6 +174,52 @@ export class ProductHubIdeasController {
     // Chunk 06: the Opportunity case interview starts (quietly does nothing when it can't).
     await this.interviews.startIfReady(req.user.id, id);
     return idea;
+  }
+
+  @Post(':id/start-from-chat')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      "Chunk 10f: the first reply in a Not started note's chat. Adds the words, picks a likely type when there is none, and starts the interview",
+  })
+  async startFromChat(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: ProductHubStartFromChatDto,
+    @Req() req: AuthedRequest,
+  ) {
+    const out = await this.captures.startFromChat(req.user.id, id, body.words);
+    await this.pieces.pinIfReady(req.user.id, id);
+    await this.interviews.startIfReady(req.user.id, id);
+    return out;
+  }
+
+  @Post(':id/close')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Close one of my Not started ideas (kept for reference)',
+  })
+  close(@Param('id', ParseUUIDPipe) id: string, @Req() req: AuthedRequest) {
+    return this.captures.close(req.user.id, id);
+  }
+
+  @Delete(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    summary:
+      'Chunk 10i: delete one of my ideas for good, with its chat, answers and pieces. Never an Opportunity or an old Roadmap import',
+  })
+  async remove(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: AuthedRequest,
+  ) {
+    await this.captures.remove(req.user.id, id);
+  }
+
+  @Post(':id/reopen')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Undo a close: back to Not started' })
+  reopen(@Param('id', ParseUUIDPipe) id: string, @Req() req: AuthedRequest) {
+    return this.captures.reopen(req.user.id, id);
   }
 
   @Post(':id/links')

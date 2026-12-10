@@ -1,19 +1,46 @@
-import React, { useCallback, useState } from "react";
+import React, { Suspense, lazy, useCallback, useState } from "react";
 
 import { Navigate, Route, Routes } from "react-router-dom";
 
+import { InlineLoading } from "@ally-ui-mono/ui-shared";
 import { useGetHubNeedsYouCountQuery } from "@api/productHubNeedsYou";
 
+import { BugPage, BugReportPage, BugsHome } from "./bugs/BugsPages";
 import { HubHome } from "./home/HubHome";
 import { IdeaPage } from "./home/IdeaPage";
 import { HubHeader } from "./HubHeader";
 import { HubDrawer, HubPanel } from "./HubPanel";
 import { HUB_SEGMENTS, hubPath } from "./hubRoutes";
+import {
+  EditInterviewNotePage,
+  InterviewNotePage,
+  InterviewsHome,
+  NewInterviewNotePage,
+} from "./interviews/InterviewsPages";
 import { NeedsYouPage } from "./needs-you/NeedsYouPage";
 import { DocumentPage } from "./roadmap/DocumentPage";
 import { OpportunityPage } from "./roadmap/OpportunityPage";
 import { RoadmapPage } from "./roadmap/RoadmapPage";
 import { HubSettings } from "./settings/HubSettings";
+import { UpdatePage, UpdatesHome } from "./updates/UpdatesPages";
+
+// The Product Manual (chunk 10j): markdown, the chat and the map come with it, so it loads on demand
+// (the old route is lazy for the same reason).
+const HubManualPage = lazy(() =>
+  import("./manual/HubManualPage").then(module => ({ default: module.HubManualPage })),
+);
+
+const manualPage = (
+  <Suspense
+    fallback={
+      <div className="p-6">
+        <InlineLoading />
+      </div>
+    }
+  >
+    <HubManualPage />
+  </Suspense>
+);
 
 /**
  * The Product Hub (`/product-hub/*`), behind the per-user `product_hub` toggle: RouteLayout's
@@ -42,8 +69,23 @@ export const ProductHub: React.FC = () => {
             <Route index element={<HubHome />} />
             <Route path={`${HUB_SEGMENTS.ideas}/:id`} element={<IdeaPage />} />
             <Route path={HUB_SEGMENTS.needsYou} element={<NeedsYouPage />} />
+            <Route path={HUB_SEGMENTS.interviews} element={<InterviewsHome />} />
+            <Route path={`${HUB_SEGMENTS.interviews}/new`} element={<NewInterviewNotePage />} />
+            <Route path={`${HUB_SEGMENTS.interviews}/:id`} element={<InterviewNotePage />} />
+            <Route
+              path={`${HUB_SEGMENTS.interviews}/:id/edit`}
+              element={<EditInterviewNotePage />}
+            />
+            <Route path={HUB_SEGMENTS.bugs} element={<BugsHome />} />
+            <Route path={`${HUB_SEGMENTS.bugs}/report/:reportId`} element={<BugReportPage />} />
+            <Route path={`${HUB_SEGMENTS.bugs}/:id`} element={<BugPage />} />
+            {/* One route for the front page and every page, so the chat stays as you move. */}
+            <Route path={`${HUB_SEGMENTS.manual}/*`} element={manualPage} />
+            <Route path={HUB_SEGMENTS.updates} element={<UpdatesHome />} />
+            <Route path={`${HUB_SEGMENTS.updates}/:id`} element={<UpdatePage />} />
             <Route path={HUB_SEGMENTS.roadmap} element={<RoadmapPage />} />
             <Route path={`${HUB_SEGMENTS.roadmap}/:code`} element={<OpportunityPage />} />
+            <Route path={`${HUB_SEGMENTS.roadmap}/:code/prd`} element={<DocumentPage />} />
             <Route
               path={`${HUB_SEGMENTS.roadmap}/:code/documents/:pieceKey`}
               element={<DocumentPage />}

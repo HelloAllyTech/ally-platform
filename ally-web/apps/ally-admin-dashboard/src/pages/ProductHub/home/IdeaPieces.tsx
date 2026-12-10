@@ -113,11 +113,14 @@ const EvidenceItem: React.FC<{
             target="_blank"
             rel="noreferrer"
             className="truncate text-xs text-primary-500"
+            title={source}
           >
             {source}
           </a>
         ) : (
-          <span className="truncate text-xs text-typography-700">{source}</span>
+          <span className="truncate text-xs text-typography-700" title={source}>
+            {source}
+          </span>
         ))}
       {!e.counts && !e.withdrawn && <span className="text-xs text-[#684e00]">{c.notCounted}</span>}
       {e.withdrawn && (
@@ -212,7 +215,8 @@ const AddEvidence: React.FC<{
       }).unwrap();
       reset();
       const after = next.pieces.find(p => p.id === piece.id);
-      if (!wasLocked && after?.state === "locked") toast.success(c.lockedToast(piece.piece.name));
+      if (!wasLocked && after?.state === "locked")
+        toast.success(c.lockedToast(piece.section ?? piece.piece.name));
     } catch (error) {
       toast.error(hubErrorMessage(error, c.saveFailed));
     }
@@ -364,6 +368,16 @@ const Criterion: React.FC<{
       </div>
       <p className="m-0 text-sm text-typography-700">{criterion.check}</p>
       {criterion.shortfall && <p className="m-0 text-xs text-[#684e00]">{criterion.shortfall}</p>}
+      {criterion.settledBy && (
+        <p
+          className={`m-0 text-xs ${criterion.settledBy.by === "plan" ? "text-[#684e00]" : "text-typography-700"}`}
+          data-testid="hub-criterion-settled"
+        >
+          {criterion.settledBy.by === "plan"
+            ? c.evidenceToGather(criterion.settledBy.plan)
+            : c.backedBy(criterion.settledBy.sources)}
+        </p>
+      )}
       {active.length ? (
         <ul className="m-0 flex list-none flex-col gap-2 p-0">
           {active.map(e => (
@@ -418,7 +432,7 @@ const ReopenForm: React.FC<{ ideaId: string; piece: HubIdeaPiece; onDone: () => 
         criterionKeys: keys,
         reason: reason.trim(),
       }).unwrap();
-      toast.success(c.reopened(piece.piece.name));
+      toast.success(c.reopened(piece.section ?? piece.piece.name));
       onDone();
     } catch (error) {
       toast.error(hubErrorMessage(error, c.reopenFailed));
@@ -427,7 +441,7 @@ const ReopenForm: React.FC<{ ideaId: string; piece: HubIdeaPiece; onDone: () => 
   return (
     <form
       onSubmit={submit}
-      aria-label={c.reopenTitle(piece.piece.name)}
+      aria-label={c.reopenTitle(piece.section ?? piece.piece.name)}
       className="flex flex-col gap-3 border border-[#c6c6c6] bg-white p-3"
     >
       <fieldset className="m-0 flex flex-col gap-1.5 border-0 p-0 text-sm">
@@ -477,7 +491,7 @@ const Proposal: React.FC<{ ideaId: string; piece: HubIdeaPiece; p: HubPieceEvent
   const answer = async (accept: boolean) => {
     try {
       await decide({ ideaId, pieceId: piece.id, proposalId: p.id, accept }).unwrap();
-      if (accept) toast.success(c.reopened(piece.piece.name));
+      if (accept) toast.success(c.reopened(piece.section ?? piece.piece.name));
     } catch (error) {
       toast.error(hubErrorMessage(error, c.decideFailed));
     }
@@ -548,7 +562,13 @@ const PieceCard: React.FC<{ ideaId: string; piece: HubIdeaPiece; data: HubIdeaPi
     try {
       const next = await move({ ideaId, pieceId: piece.id }).unwrap();
       const after = next.pieces.find(p => p.id === piece.id);
-      toast.success(c.moved(piece.piece.name, after?.criteriaVersion ?? 0, after?.state ?? "open"));
+      toast.success(
+        c.moved(
+          piece.section ?? piece.piece.name,
+          after?.criteriaVersion ?? 0,
+          after?.state ?? "open",
+        ),
+      );
     } catch (error) {
       toast.error(hubErrorMessage(error, homeCopy.actionFailed));
     }
@@ -568,10 +588,10 @@ const PieceCard: React.FC<{ ideaId: string; piece: HubIdeaPiece; data: HubIdeaPi
         aria-expanded={expanded}
         aria-controls={bodyId}
         onClick={() => setExpanded(x => !x)}
-        className="flex w-full min-w-0 items-center gap-3 border-0 bg-transparent px-4 py-3 text-left hover:bg-[#f4f4f4]"
+        className="flex w-full min-w-0 items-start gap-3 border-0 bg-transparent px-4 py-3 text-left hover:bg-[#f4f4f4]"
       >
-        <span className="min-w-0 flex-1 truncate text-sm font-medium text-typography-900">
-          {piece.piece.name}
+        <span className="min-w-0 flex-1 break-words text-sm font-medium text-typography-900">
+          {piece.section ?? piece.section ?? piece.piece.name}
         </span>
         <span className="hidden shrink-0 text-xs text-typography-700 sm:inline">
           {piece.needed === false ? c.notNeeded : c.requirement[piece.requirement]}
@@ -727,9 +747,12 @@ export const IdeaPieces: React.FC<{ ideaId: string }> = ({ ideaId }) => {
         </p>
         <p className="m-0 px-4 pb-3 text-xs text-typography-700">{c.intro}</p>
         <ul className="m-0 list-none p-0">
-          {data.pieces.map(p => (
-            <PieceCard key={p.id} ideaId={ideaId} piece={p} data={data} />
-          ))}
+          {data.pieces
+            // A piece nothing can write yet (Design doc, Engineering doc) isn't shown.
+            .filter(p => !data.interviewAgents || data.interviewAgents.includes(p.piece.agent))
+            .map(p => (
+              <PieceCard key={p.id} ideaId={ideaId} piece={p} data={data} />
+            ))}
         </ul>
       </div>
     );

@@ -6,6 +6,7 @@ import {
   OnModuleInit,
   Optional,
 } from '@nestjs/common';
+import { ExecutionManager } from '../../common/execution/execution-manager';
 import { scheduledTaskRegistry } from '../../scheduler/registry/scheduled-task.registry';
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
 import { DataSource, EntityManager, Repository } from 'typeorm';
@@ -488,13 +489,11 @@ export class MediaLibraryService implements OnModuleInit {
         left: formatBytes(Math.max(0, MEDIA_CAP_BYTES - used)),
       });
     }
-    const tenant = (await this.dataSource.query(
-      `SELECT tenant_id FROM chatbots WHERE id = $1`,
-      [chatbotId],
-    )) as { tenant_id: string | null }[];
+    // `chatbots` has no tenant column: the tenant comes from the request, as for bot images.
+    const tenantId = ExecutionManager.getTenantId() ?? null;
     const row = this.media.create({
       chatbotId,
-      tenantId: tenant[0]?.tenant_id ?? null,
+      tenantId,
       kind: prepared.kind,
       title: meta.title,
       sendWhen: '',

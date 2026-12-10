@@ -74,7 +74,13 @@ export const RegistryForm: React.FC<{
   goLive?: React.ReactNode;
   /** Put focus on a field: from a change chip, or a field the copilot named. */
   focus?: { field: string; n: number } | null;
-}> = ({ chatbotId, canEdit, knowledge, goLive, focus }) => {
+  /** OX1 §1: only these groups (one navigator section); the jump links hide for a single group. */
+  groups?: AssistantConfigGroup[];
+  /** Only these registry fields. */
+  fields?: string[];
+  /** Never these registry fields. */
+  omit?: string[];
+}> = ({ chatbotId, canEdit, knowledge, goLive, focus, groups: only, fields: pick, omit }) => {
   const config = useGetAssistantConfigQuery(chatbotId);
   const [saveField] = useSaveAssistantConfigFieldMutation();
   const [setCostLock, costLockState] = useSetAssistantCostLockMutation();
@@ -115,21 +121,27 @@ export const RegistryForm: React.FC<{
     );
   }
 
-  const groups = FORM_GROUPS.map(group => ({
+  const shown = (f: AssistantConfigField) =>
+    (!pick || pick.includes(f.name)) && !(omit ?? []).includes(f.name);
+  const groups = FORM_GROUPS.filter(group => !only || only.includes(group)).map(group => ({
     group,
-    fields: snapshot.fields.filter(f => f.group === group),
+    fields: snapshot.fields.filter(f => f.group === group && shown(f)),
   }));
+  // One navigator section: the centre's head already names it.
+  const single = Boolean(only) && groups.length === 1;
   const sectionIds = [...groups.map(g => g.group), ...(goLive && !snapshot.live ? ["goLive"] : [])];
 
   return (
     <div className="ally-ws__form" role="form" aria-label={F.label} data-testid="registry-form">
-      <nav className="ally-ws__jump" aria-label={F.jump}>
-        {sectionIds.map(id => (
-          <a key={id} className="ally-ws__jump-link" href={`#ws-section-${id}`}>
-            {F.sections[id]}
-          </a>
-        ))}
-      </nav>
+      {!only && sectionIds.length > 1 && (
+        <nav className="ally-ws__jump" aria-label={F.jump}>
+          {sectionIds.map(id => (
+            <a key={id} className="ally-ws__jump-link" href={`#ws-section-${id}`}>
+              {F.sections[id]}
+            </a>
+          ))}
+        </nav>
+      )}
 
       {groups.map(({ group, fields }) => (
         <section
@@ -138,7 +150,10 @@ export const RegistryForm: React.FC<{
           className="ally-ws__section"
           aria-labelledby={`ws-heading-${group}`}
         >
-          <h3 className="ally-ws__section-title" id={`ws-heading-${group}`}>
+          <h3
+            className={`ally-ws__section-title${single ? " ally-sr-only" : ""}`}
+            id={`ws-heading-${group}`}
+          >
             {F.sections[group]}
           </h3>
           {group === "settings" && snapshot.isAuthor && canEdit && (

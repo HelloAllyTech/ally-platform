@@ -1,3 +1,4 @@
+import { DEFAULT_BOT_PAGE_LIMITS } from '../../type/bot-page.type';
 import {
   appCorsDelegate,
   publicBotKey,
@@ -178,7 +179,7 @@ describe('stage 7: the short random address', () => {
     expect(
       (pages.rows[0].settings as { limits: Row }).limits
         .messagesPerVisitorPerDay,
-    ).toBe(300);
+    ).toBe(DEFAULT_BOT_PAGE_LIMITS.messagesPerVisitorPerDay);
   });
 
   it('keeps stored retired look words inert, ignoring new ones sent internally', async () => {

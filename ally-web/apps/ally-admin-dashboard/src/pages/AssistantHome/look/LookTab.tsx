@@ -1,11 +1,17 @@
 import React, { useEffect, useId, useState } from "react";
 
-import { useGetBotImagesQuery, useGetBotPageQuery, useUploadBotImageMutation } from "@api";
+import {
+  useGetBotImagesQuery,
+  useGetBotPageQuery,
+  useGetMediaLibraryQuery,
+  useUploadBotImageMutation,
+} from "@api";
 import { Button } from "@components/button";
 import { ButtonVariant } from "@components/types";
 import { ChoiceRows, ImageSlot, PresetPicker, Segmented, SwatchPicker } from "@components/v2";
 
 import { LookPreview, type PreviewDevice, type PreviewScreen } from "./LookPreview";
+import { StartCardsEditor, previewStartCards } from "./StartCardsEditor";
 import { useLookEditor } from "./useLookEditor";
 import { useWelcomeMediaItems } from "./useWelcomeMediaItems";
 import { loadFont } from "../../../botPage/look/fonts";
@@ -14,6 +20,7 @@ import { textOnColour } from "../../../botPage/look/style";
 import { COPY } from "../../Onboarding/copy";
 import { HOME, fill } from "../copy";
 import { CP1_COPY } from "../copy/cp1";
+import { START_CARDS_COPY } from "../copy/startCards";
 import { Group, LinesField, TextField } from "../fields";
 import { useHomeField, type HomeField } from "../useHomeField";
 
@@ -79,6 +86,8 @@ export const LookTab: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
   const { data: imageList } = useGetBotImagesQuery(bot.id);
   const [upload] = useUploadBotImageMutation();
   const media = useWelcomeMediaItems(bot.id);
+  const { data: library } = useGetMediaLibraryQuery(bot.id);
+  const files = library?.items ?? [];
   const name = useHomeField(bot.id, "assistantName", home.fields.assistantName, HOME.saving.failed);
   const questions = useHomeField(
     bot.id,
@@ -167,6 +176,8 @@ export const LookTab: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
       coverSrc={src(look.coverImage)}
       avatarSrc={src(look.avatar)}
       welcomeMedia={chosenMedia}
+      startCards={previewStartCards(look.startCards, page?.startCardOptions ?? [], files)}
+      startPerson={look.startCards?.person !== false}
       helpline={Boolean(page?.helplineCrisis)}
       access={page?.access ?? "invite"}
       screen={screen}
@@ -225,7 +236,7 @@ export const LookTab: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
   };
 
   return (
-    <div className="ally-v2 cp1-look" data-testid="look-tab">
+    <div className="ally-v2 ally-gb cp1-look" data-testid="look-tab">
       <div className="cp1-look__controls">
         <h2 className="ally-heading cp1-look__title">{C.title}</h2>
         <p className="ally-small">{C.lede}</p>
@@ -402,6 +413,20 @@ export const LookTab: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
             max={4}
             maxLength={120}
             disabled={disabled}
+          />
+        </Group>
+
+        <Group
+          title={START_CARDS_COPY.title}
+          hint={START_CARDS_COPY.hint}
+          testId="look-start-cards"
+        >
+          <StartCardsEditor
+            value={look.startCards}
+            options={page?.startCardOptions ?? []}
+            files={files}
+            disabled={disabled}
+            onChange={startCards => set({ startCards })}
           />
         </Group>
 

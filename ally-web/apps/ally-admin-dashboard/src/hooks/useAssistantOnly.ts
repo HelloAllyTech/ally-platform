@@ -13,7 +13,7 @@ import { canReadPrefs } from "./canReadPrefs";
  * Someone whose only way in is an assistant's team (chunk 6b, item 31): nothing in the admin
  * navigation but, at most, Assistants. They see their assistant and nothing else: no Sidebar, no
  * other page. `ready` is false until their permissions and switches are known, so an admin never
- * sees the Sidebar disappear while those load.
+ * sees the Sidebar disappear while those load or can't be read.
  */
 export function useAssistantOnly(): {
   ready: boolean;
@@ -26,7 +26,12 @@ export function useAssistantOnly(): {
     skip: !canReadPrefs(permissions.data as string[] | undefined),
   });
   const characterLibrary = useGetCharacterLibraryEnabledQuery();
+  // An answer, not just "not loading": while a query refetches after a failure RTK reports
+  // neither loading nor error and has no data, and an empty permission list read as
+  // assistant-only, so a reload during an outage sent everyone to Assistants (Hub audit #3).
   const ready =
+    permissions.data !== undefined &&
+    features.data !== undefined &&
     !permissions.isLoading &&
     !features.isLoading &&
     !permissions.isError &&

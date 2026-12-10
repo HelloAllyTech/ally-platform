@@ -52,6 +52,30 @@ export class ProductHubGeneralDto {
   @IsOptional()
   @IsInt()
   reminderWorkingDays?: number;
+
+  @ApiPropertyOptional({
+    description:
+      'Chunk 10f: every composer message goes through the composer agent (off by default)',
+  })
+  @IsOptional()
+  @IsBoolean()
+  composerAgent?: boolean;
+
+  @ApiPropertyOptional({
+    description:
+      'Chunk 10l: Home\'s front door may file a "something\'s broken" message as a bug (off by default)',
+  })
+  @IsOptional()
+  @IsBoolean()
+  composerReportsBugs?: boolean;
+
+  @ApiPropertyOptional({
+    description:
+      "Chunk 10o: an interview's deep pass may search the web, at most 3 searches a run (on by default)",
+  })
+  @IsOptional()
+  @IsBoolean()
+  researchWebSearch?: boolean;
 }
 
 export class ProductHubHolderDto {

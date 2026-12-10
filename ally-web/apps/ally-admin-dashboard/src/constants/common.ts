@@ -23,6 +23,7 @@ export const ApiEndpoints = {
     GENERATE_OTP: "/v2/auth/generate-otp",
     VERIFY_OTP: "/v2/auth/verify-otp",
     MAGIC_LINK_VERIFY: "/v1/auth/magic-link/verify",
+    ACCOUNT_REQUESTS: "/v1/account-requests",
     REFRESH: "/v1/auth/refresh",
     PROFILE_IMAGE_URL: "/v1/users/profile-image-url",
     PROFILE_IMAGE: "/v1/users/profile-image",
@@ -1097,6 +1098,9 @@ export const ApiEndpoints = {
       `/v1/chatbots/${chatbotId}/copilot/messages/${messageId}`,
     CONFIRMATION: (chatbotId: string, confirmationId: string) =>
       `/v1/chatbots/${chatbotId}/copilot/confirmations/${confirmationId}`,
+    // OX1 §2: the self-test after Approve, polled until it's done.
+    BEFORE_AFTER: (chatbotId: string, messageId: string, confirmationId: string) =>
+      `/v1/chatbots/${chatbotId}/copilot/messages/${messageId}/confirmations/${confirmationId}/before-after`,
     CATCH_UP: (chatbotId: string) => `/v1/chatbots/${chatbotId}/copilot/catch-up`,
     SINCE_LAST_VISIT: (chatbotId: string) => `/v1/chatbots/${chatbotId}/copilot/since-last-visit`,
     HISTORY: (chatbotId: string) => `/v1/chatbots/${chatbotId}/change-history`,
@@ -1307,6 +1311,8 @@ export const ApiEndpoints = {
   /** Credits (stage 6): the builder's own, each chatbot's budget, and Ally admin → Credits. */
   CREDITS: {
     ME: "/v1/me/credits",
+    /** The Credits tab's "Request credits": one email to Ally. */
+    REQUEST: "/v1/me/credits/requests",
     BUDGET: (chatbotId: string) => `/v1/me/credits/chatbots/${chatbotId}/budget`,
     TOP_UP: (chatbotId: string) => `/v1/me/credits/chatbots/${chatbotId}/budget/top-up`,
     /** CR4: the pool and per-visitor cap (creator only). */
@@ -1640,8 +1646,10 @@ export const ApiEndpoints = {
     IDEAS_OPTIONS: "/v1/product-hub/ideas/options",
     IDEAS_DICTATION: "/v1/product-hub/ideas/dictation",
     IDEA: (id: string) => `/v1/product-hub/ideas/${encodeURIComponent(id)}`,
-    IDEA_ACTION: (id: string, action: "keep-as-note" | "make-idea" | "start-interview") =>
-      `/v1/product-hub/ideas/${encodeURIComponent(id)}/${action}`,
+    IDEA_ACTION: (
+      id: string,
+      action: "keep-as-note" | "make-idea" | "start-interview" | "reopen" | "start-from-chat",
+    ) => `/v1/product-hub/ideas/${encodeURIComponent(id)}/${action}`,
     IDEA_LINKS: (id: string) => `/v1/product-hub/ideas/${encodeURIComponent(id)}/links`,
     IDEA_LINK: (id: string, linkedId: string) =>
       `/v1/product-hub/ideas/${encodeURIComponent(id)}/links/${encodeURIComponent(linkedId)}`,
@@ -1655,7 +1663,7 @@ export const ApiEndpoints = {
     IDEA_INTERVIEW_QUESTION: (
       id: string,
       questionId: string,
-      action: "answer" | "not-sure" | "skip",
+      action: "answer" | "not-sure" | "skip" | "take-back",
     ) =>
       `/v1/product-hub/ideas/${encodeURIComponent(id)}/interview/questions/${encodeURIComponent(questionId)}/${action}`,
     // Passing questions and Needs you (chunk 07).
@@ -1673,10 +1681,41 @@ export const ApiEndpoints = {
     OPPORTUNITY: (code: string) => `/v1/product-hub/roadmap/${encodeURIComponent(code)}`,
     OPPORTUNITY_DOCUMENT: (code: string, pieceKey: string) =>
       `/v1/product-hub/roadmap/${encodeURIComponent(code)}/documents/${encodeURIComponent(pieceKey)}`,
+    /** The whole PRD: its sections with checks and evidence, and its Markdown. */
+    OPPORTUNITY_PRD: (code: string) => `/v1/product-hub/roadmap/${encodeURIComponent(code)}/prd`,
+    /** Add a section the idea's type leaves optional, and start its interview. */
+    IDEA_ADD_SECTION: (id: string, ideaPieceId: string) =>
+      `/v1/product-hub/ideas/${encodeURIComponent(id)}/interview/sections/${encodeURIComponent(ideaPieceId)}`,
     OPPORTUNITY_LEADER_OPTIONS: (code: string) =>
       `/v1/product-hub/roadmap/${encodeURIComponent(code)}/leader/options`,
     OPPORTUNITY_LEADER: (code: string) =>
       `/v1/product-hub/roadmap/${encodeURIComponent(code)}/leader`,
+    // Chunk 10c: the front door (composer, search, activity log).
+    COMPOSER: "/v1/product-hub/composer",
+    COMPOSER_SWITCH: (id: string) =>
+      `/v1/product-hub/composer/decisions/${encodeURIComponent(id)}/switch`,
+    COMPOSER_KEEP: (id: string) =>
+      `/v1/product-hub/composer/decisions/${encodeURIComponent(id)}/keep`,
+    COMPOSER_UNDO: (id: string) =>
+      `/v1/product-hub/composer/actions/${encodeURIComponent(id)}/undo`,
+    // Chunk 10l: Undo on a bug Home filed.
+    COMPOSER_UNDO_BUG: (id: string) =>
+      `/v1/product-hub/composer/decisions/${encodeURIComponent(id)}/undo-bug`,
+    // Chunk 10f: one composer message in its chat (the composer agent, or the simple rule).
+    COMPOSER_TURNS: "/v1/product-hub/composer/turns",
+    COMPOSER_AGENT: "/v1/product-hub/composer/agent",
+    COMPOSER_TURN_UNDO: (id: string, index: number) =>
+      `/v1/product-hub/composer/turns/${encodeURIComponent(id)}/actions/${index}/undo`,
+    IDEA_COMPOSER_TURNS: (id: string) =>
+      `/v1/product-hub/ideas/${encodeURIComponent(id)}/composer-turns`,
+    SEARCH: "/v1/product-hub/search",
+    IDEA_ACTIVITY: (id: string) => `/v1/product-hub/ideas/${encodeURIComponent(id)}/activity`,
+    OPPORTUNITY_ACTIVITY: (code: string) =>
+      `/v1/product-hub/roadmap/${encodeURIComponent(code)}/activity`,
+    // Chunk 10d: a Hub-born Opportunity's details, stage, leader and comments.
+    ROADMAP_GOALS: "/v1/product-hub/roadmap/goals",
+    OPPORTUNITY_ACTION: (code: string, action: string) =>
+      `/v1/product-hub/roadmap/${encodeURIComponent(code)}/${action}`,
   },
   HANDBOOK: {
     OVERVIEW: (slug: string) => `/v1/handbooks/${encodeURIComponent(slug)}/overview`,

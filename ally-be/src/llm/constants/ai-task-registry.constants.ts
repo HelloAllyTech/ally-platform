@@ -2217,6 +2217,68 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     promptOverride: 'product_hub_understand_capture',
   },
   {
+    id: 'product-hub-composer-intent',
+    task: LlmTask.PRODUCT_HUB_COMPOSER_INTENT,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.FAST,
+    trigger:
+      'The Product Hub toggle holder sends a message from the one box on Hub Home (typed or spoken)',
+    detail:
+      'The HubClassifier interface, kind composer_intent: one small structured call reads the message ' +
+      'as idea, question or request with a confidence; below 0.6, or on any failure, code reads it as ' +
+      'a question. On a failed call it retries once on gpt-4.1-mini. Every decision (input hash, label, ' +
+      'confidence, model) and what the person did next is logged in product_hub_classifier_decisions. ' +
+      'Capped at 300 calls a person per IST day.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-4o-mini',
+    configuredBy: 'Fixed in code (CLASSIFIER_MODEL), backup gpt-4.1-mini',
+    promptOverride: 'product_hub_composer_intent',
+  },
+  {
+    id: 'product-hub-composer-agent',
+    task: LlmTask.PRODUCT_HUB_COMPOSER_AGENT,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.FAST,
+    trigger:
+      'The Product Hub toggle holder sends a message from a composer (Hub Home or an idea page) while the Hub setting "composer agent" is on',
+    detail:
+      'One structured call reads the message in its chat (the open question, the conversation, the ' +
+      "owner's other ideas, what was looked up, who can answer) and returns a list of actions " +
+      '(answer, new idea, question back, correction, pass, not sure, skip, same as another idea, undo ' +
+      'the previous one; at most three) and a short reply. Code checks every target against what it ' +
+      "sent and carries each action out through the Hub's services as the person; on a failed or " +
+      'unreadable call it falls back to the simple rule (a waiting question means answer, otherwise ' +
+      'capture). Every turn is logged in product_hub_composer_turns. Capped at 300 calls a person per ' +
+      'IST day; past it, the simple rule applies.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-4o-mini',
+    configuredBy:
+      'LLM_FAST_MODEL tier, resolved by LlmCompletionService (the prompt row wins)',
+    promptOverride: 'product_hub_composer_agent',
+  },
+  {
+    id: 'product-hub-agent',
+    task: LlmTask.PRODUCT_HUB_AGENT,
+    runtime: LlmRuntime.ALLY_AI,
+    tier: LlmModelTier.FAST,
+    trigger:
+      'A Hub Home message read as a question or a request (or switched to one by the person)',
+    detail:
+      'The Hub agent (app/core/product_hub/hub_agent.py, LangGraph on the shared researcher): a ' +
+      'tool loop (at most 6 model calls) over read tools on the agent gateway (search, idea, ' +
+      'Opportunity, activity, waiting on me, old Roadmap copy), filtered by what the asker can see; ' +
+      'a request run may also call one allowlisted action, as the asker. Ends in submit_answer; code ' +
+      'keeps only citations a tool returned. Capped at $0.08 a run, $2 a person a day and $40 a month.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-4o-mini',
+    configuredBy:
+      'LLM_FAST_MODEL tier, resolved by ally-be (the prompt row wins) and sent with the run',
+    promptOverride: 'product_hub_agent_answer',
+  },
+  {
     id: 'product-hub-dictation',
     task: LlmTask.PRODUCT_HUB_DICTATION,
     runtime: LlmRuntime.ALLY_BE,
@@ -2262,8 +2324,10 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
       'A deep pass (an interview starting or retried) and the question pre-check on later passes',
     detail:
       'The shared researcher: a read-only tool loop (at most 8 calls) over the code catalogue, code ' +
-      'search and the developer wiki through the agent gateway, ending in submit_findings. No ' +
-      'learner, end-person or Roadmap data is reachable (the Idea agent allowlist). Inside the ' +
+      'search and the developer wiki through the agent gateway, and (chunk 10o) analytics ' +
+      'aggregates (test organisations excluded), the Product Manual, interview summaries, bug ' +
+      'report counts and titles, the old Roadmap and UX signals, ending in submit_findings. No ' +
+      'learner or end-person data is reachable (the Idea agent allowlist). Inside the ' +
       "interview run's cap.",
     kind: AiTaskKind.COMPLETION,
     provider: 'openai',
@@ -2301,8 +2365,8 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
       'A Strategy fit deep pass and the question pre-check on later passes',
     detail:
       "The shared researcher with the Strategy fit tools: the Strategy Agent's current model through " +
-      'the agent gateway (read-only: statements and their state), the code catalogue, code search and the ' +
-      'wiki, ending in submit_findings with findings and any decided statements the idea goes against. ' +
+      'the agent gateway (read-only: statements and their state), the code catalogue, code search, the ' +
+      'wiki and (chunk 10o) the analytics, Manual, interview, bug, Roadmap and UX sources, ending in submit_findings with findings and any decided statements the idea goes against. ' +
       "Inside the interview run's cap.",
     kind: AiTaskKind.COMPLETION,
     provider: 'openai',
@@ -2338,14 +2402,35 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     trigger: 'A PRD deep pass and the question pre-check on later passes',
     detail:
       'The shared researcher for the PRD: a read-only tool loop (at most 8 calls) over the code ' +
-      'catalogue, code search and the developer wiki through the agent gateway. Inside the interview ' +
-      "run's cap.",
+      'catalogue, code search and the developer wiki through the agent gateway, and (chunk 10o) ' +
+      'analytics aggregates, the Product Manual, interview summaries, bug report counts and titles, ' +
+      "the old Roadmap and UX signals. Inside the interview run's cap.",
     kind: AiTaskKind.COMPLETION,
     provider: 'openai',
     defaultModel: 'gpt-4o-mini',
     configuredBy:
       'LLM_FAST_MODEL, resolved by ally-be (the prompt row wins) and sent with the run',
     promptOverride: 'product_hub_prd_researcher',
+  },
+  {
+    id: 'product-hub-interview-web-researcher',
+    task: LlmTask.PRODUCT_HUB_INTERVIEW,
+    runtime: LlmRuntime.ALLY_AI,
+    tier: LlmModelTier.FAST,
+    trigger:
+      'A Hub interview\'s deep pass, when the Hub setting "Research may search the web" is on (the default) and an Anthropic key is configured',
+    detail:
+      "The shared researcher's web variant (chunk 10o): Anthropic's server-side web search, at most 3 " +
+      "searches a run ($0.01 each, charged to the run's cap), on the interviewing agent's own " +
+      'researcher prompt, ending in submit_findings. For outside facts only (vendors, prices, ' +
+      "standards). ally-ai's code records the pages the search returned; a finding counts only when " +
+      "it cites one of them (web:<url>). Labelled under the agent's product_hub_* usage task.",
+    kind: AiTaskKind.COMPLETION,
+    provider: 'anthropic',
+    defaultModel: 'claude-haiku-5-5',
+    configuredBy:
+      "The Strategy Agent's web researcher pick (StrategyLlmService.webResearchTarget, the cheaper Haiku)",
+    promptOverride: 'product_hub_interview_researcher',
   },
   {
     id: 'product-hub-grade-piece',
@@ -4952,6 +5037,69 @@ const ASSISTANT_COPILOT_TASKS: AiTaskEntry[] = [
     defaultModel: 'gpt-4o-mini',
     configuredBy: 'LLM_FAST_MODEL',
     promptOverride: 'assistant_copilot_history_summary',
+  },
+  {
+    id: 'assistant-copilot-change-check',
+    task: LlmTask.ASSISTANT_COPILOT_CHANGE_CHECK,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.FAST,
+    trigger: 'An Author or Editor approves a copilot change card (OX1)',
+    detail:
+      'Picks 2 to 4 saved or checkup questions the change could affect and writes one new one; ' +
+      'code then answers each on the working copy before and after. JSON mode.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-4o-mini',
+    configuredBy: 'LLM_FAST_MODEL',
+    promptOverride: 'assistant_copilot_change_check',
+  },
+  {
+    id: 'assistant-copilot-compare',
+    task: LlmTask.ASSISTANT_COPILOT_COMPARE,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.FAST,
+    trigger: 'After an approved change, once per test question (OX1)',
+    detail:
+      'Judges one before/after pair: changed as asked, better, same or worse (unsure is worse). ' +
+      'JSON mode; a failure shows the pair without a verdict.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-4o-mini',
+    configuredBy: 'LLM_FAST_MODEL',
+    promptOverride: 'assistant_copilot_compare',
+  },
+  {
+    id: 'assistant-copilot-exact-answer-draft',
+    task: LlmTask.ASSISTANT_COPILOT_EXACT_ANSWER_DRAFT,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.FAST,
+    trigger:
+      'An Author or Editor asks for other wordings or "Write the other two for me" on an exact answer (OX1)',
+    detail:
+      'Drafts other ways to ask and the Hindi/Hinglish answer, keeping every number, time and ' +
+      'name. Drafts stay in the form until saved by a person. JSON mode.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-4o-mini',
+    configuredBy: 'LLM_FAST_MODEL',
+    promptOverride: 'assistant_copilot_exact_answer_draft',
+  },
+  {
+    id: 'exact-answers-match',
+    task: LlmTask.EXACT_ANSWERS_MATCH,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.FAST,
+    trigger:
+      "A visitor's message is close to one of a good bot's exact answers but not the same words (OX1)",
+    detail:
+      'Yes/no: does the message ask the same thing? Only after the crisis check and the facts ' +
+      'check (days, dates, numbers, names) agree; a failure or timeout is "no", so the answer ' +
+      'comes from the good bot as before. JSON mode.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-4o-mini',
+    configuredBy: 'LLM_FAST_MODEL',
+    promptOverride: 'exact_answers_match',
   },
   {
     id: 'assistant-copilot-catch-up',

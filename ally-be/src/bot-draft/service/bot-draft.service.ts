@@ -1,4 +1,8 @@
 import {
+  ExactAnswersInvalid,
+  parseExactAnswers,
+} from '../../chatbot/exact-answers/exact-answer';
+import {
   PageLookInvalid,
   parsePageLook,
 } from '../../chatbot/bot-page/page-look-value';
@@ -117,6 +121,8 @@ const DRAFT_PATHS: Record<BotDraftActor, readonly string[]> = {
     '/languages',
     '/topics',
     '/ownerNotes',
+    // OX1 §3: exact answers.
+    '/exactAnswers',
     '/suggestedQuestions',
     '/prechat',
     '/declineText',
@@ -144,6 +150,8 @@ const DRAFT_PATHS: Record<BotDraftActor, readonly string[]> = {
     '/languages',
     '/topics',
     '/ownerNotes',
+    // OX1 §3: exact answers.
+    '/exactAnswers',
     '/suggestedQuestions',
     '/prechat',
     '/declineText',
@@ -1174,6 +1182,18 @@ export class BotDraftService {
           `"${first.property}" isn't valid.`,
         { property: first.property },
       );
+    }
+    if (draft.exactAnswers !== undefined && draft.exactAnswers !== null) {
+      try {
+        parseExactAnswers(draft.exactAnswers);
+      } catch (error) {
+        if (error instanceof ExactAnswersInvalid) {
+          throw new DraftPatchRefused('invalid_draft', error.message, {
+            property: 'exactAnswers',
+          });
+        }
+        throw error;
+      }
     }
     if (draft.pageLook !== undefined && draft.pageLook !== null) {
       try {

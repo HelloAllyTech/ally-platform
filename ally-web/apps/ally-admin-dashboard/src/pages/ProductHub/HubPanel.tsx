@@ -1,16 +1,30 @@
-import React, { useEffect, useRef } from "react";
+import React, { Suspense, lazy, useEffect, useRef } from "react";
 
 import { Link, useLocation } from "react-router-dom";
 
+import { InlineLoading } from "@ally-ui-mono/ui-shared";
+
+import { BugsList } from "./bugs/BugsList";
+import { useBugsWaitingCount, useHubBugs } from "./bugs/useHubBugs";
 import { hubCopy } from "./copy";
-import { MyLists } from "./home/MyLists";
 import { type HubTab, hubPath, hubTabFor } from "./hubRoutes";
+import { InterviewsList, useCanSeeInterviews } from "./interviews/InterviewsList";
+import { WithRoadmapRole, useManualAccess } from "./manual/access";
 import { NeedsQueue } from "./needs-you/NeedsQueue";
-import { RoadmapViews } from "./roadmap/RoadmapViews";
+import { RoadmapList } from "./roadmap/RoadmapList";
+import { UpdatesList } from "./updates/UpdatesList";
+import { useCanSeeUpdates } from "./updates/useHubUpdates";
 
 const p = hubCopy.panel;
 
-const icon = {
+// The Manual's tree (chunk 10j) brings the old Manual's components: loaded only on Manual pages.
+const ManualPane = lazy(() =>
+  import("./manual/ManualPane").then(module => ({ default: module.ManualPane })),
+);
+
+type IconKey = "newIdea" | "needsYou" | "interviews" | "bugs" | "updates" | "manual" | "settings";
+
+const icon: Record<IconKey, React.ReactNode> = {
   newIdea: (
     <svg
       width="18"
@@ -37,7 +51,8 @@ const icon = {
       <path d="M4 5h16v11H8l-4 4z" />
     </svg>
   ),
-  roadmap: (
+  // A person with lines of notes beside them (board HubInterviewNote).
+  interviews: (
     <svg
       width="18"
       height="18"
@@ -47,7 +62,52 @@ const icon = {
       strokeWidth="1.6"
       aria-hidden
     >
-      <path d="M4 6h10M4 12h16M4 18h7" />
+      <circle cx="9" cy="8" r="3.2" />
+      <path d="M3.5 19c.8-3 3-4.6 5.5-4.6s4.7 1.6 5.5 4.6M15.5 6.5h5M15.5 10h5M17.5 13.5h3" />
+    </svg>
+  ),
+  // A bug, drawn in the panel's stroke style (board HubBugs).
+  bugs: (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      aria-hidden
+    >
+      <rect x="7" y="7" width="10" height="13" rx="5" />
+      <path d="M9 7.5a3 3 0 0 1 6 0M12 11v9M3 13h4M17 13h4M4 7l3 2M20 7l-3 2M4 20l3-2.5M20 20l-3-2.5" />
+    </svg>
+  ),
+  // A page with a spark at its corner: what shipped (board HubUpdates).
+  updates: (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      aria-hidden
+    >
+      <path d="M5 4h9l5 5v11H5z" />
+      <path d="M8.5 12.5h7M8.5 16h5M18.5 2.5v3M17 4h3" />
+    </svg>
+  ),
+  // An open book (board HubManual).
+  manual: (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      aria-hidden
+    >
+      <path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5zM12 6.5v13" />
     </svg>
   ),
   settings: (
@@ -67,11 +127,10 @@ const icon = {
 };
 
 /**
- * The Hub's left panel, the same on every Hub page (canvas: IdeasPane, 300px). Three buttons at the
- * top (New idea, Needs you with its count, Roadmap), the current one lit; then what belongs to
- * where you are: My ideas on Ideas, an idea and Settings; the Needs you list on Needs you; the
- * Roadmap's search and views on the Roadmap, an Opportunity and a document. Settings is pinned at
- * the bottom. On a phone the same panel opens as a drawer from the header's menu button.
+ * The Hub's left panel, the same on every Hub page (boards HubOppInList, HubListAll; 300px). Two
+ * buttons at the top (New idea, Needs you with its count), the current one lit; then "Roadmap",
+ * its view-and-search field and the one list of ideas and Opportunities (the Needs you queue on
+ * Needs you). Settings is pinned at the bottom. On a phone the same panel opens as a drawer from the header's menu button.
  */
 export const HubPanel: React.FC<{
   needsYouCount: number;
@@ -92,16 +151,42 @@ export const HubPanel: React.FC<{
         lit === key ? "bg-[#e8e8e8] font-medium" : "font-normal"
       }`}
     >
-      {icon[key === "home" ? "newIdea" : key]}
+      {icon[key === "home" ? "newIdea" : (key as IconKey)]}
       <span className="flex-1">{label}</span>
       {extra}
     </Link>
   );
 
-  let middle: React.ReactNode;
+  const interviews = useCanSeeInterviews();
+  // The Product Manual (chunk 10j): the old route's toggle and permission here, its Roadmap role in
+  // WithRoadmapRole below.
+  const manual = useManualAccess().see;
+  // Product updates (chunk 10k): the old page's gates, EDIT_BLOG and the product_updates toggle.
+  const updates = useCanSeeUpdates().allowed;
+  // Bugs (chunk 10l), for whoever could open the old Roadmap's Bugs tab. The count is the bugs
+  // waiting on a decision, so only people who may decide (BUG_HUNTER_V2_VERDICTS) are counted for.
+  const bugs = useHubBugs().allowed;
+  const bugsWaiting = useBugsWaitingCount();
+
+  // Needs you keeps its queue of cards, Interviews its notes, Manual its contents, Updates its list;
+  // everywhere else, the one Roadmap list.
+  let middle = <RoadmapList onNavigate={onNavigate} />;
   if (tab === "needsYou") middle = <NeedsQueue onNavigate={onNavigate} />;
-  else if (tab === "roadmap") middle = <RoadmapViews onNavigate={onNavigate} />;
-  else middle = <MyLists onNavigate={onNavigate} />;
+  else if (tab === "interviews" && interviews) middle = <InterviewsList onNavigate={onNavigate} />;
+  else if (tab === "manual" && manual) {
+    middle = (
+      <Suspense
+        fallback={
+          <div className="flex-1 px-[18px] py-3">
+            <InlineLoading />
+          </div>
+        }
+      >
+        <ManualPane onNavigate={onNavigate} />
+      </Suspense>
+    );
+  } else if (tab === "updates" && updates) middle = <UpdatesList onNavigate={onNavigate} />;
+  else if (tab === "bugs" && bugs) middle = <BugsList onNavigate={onNavigate} />;
 
   return (
     <aside
@@ -124,7 +209,28 @@ export const HubPanel: React.FC<{
             </span>
           ) : undefined,
         )}
-        {nav("roadmap", p.roadmap, hubPath.roadmap())}
+        {/* User interviews (chunk 10e), for whoever could open them in the old Roadmap. */}
+        {interviews && nav("interviews", p.interviews, hubPath.interviews())}
+        {bugs &&
+          nav(
+            "bugs",
+            p.bugs,
+            hubPath.bugs(),
+            bugsWaiting > 0 ? (
+              <span
+                aria-label={p.bugsWaiting(bugsWaiting)}
+                data-testid="hub-bugs-waiting"
+                className="rounded-[10px] bg-[#e0e0e0] px-[7px] py-px text-xs font-semibold text-typography-900"
+              >
+                {bugsWaiting}
+              </span>
+            ) : undefined,
+          )}
+        {/* Product updates (chunk 10k): after Bugs and before Manual. */}
+        {updates && nav("updates", p.updates, hubPath.updates())}
+        {/* The Product Manual (chunk 10j), last: New idea, Needs you, Interviews, Bugs, Updates,
+            Manual. Same gates as `/roadmap/manual`. */}
+        {manual && <WithRoadmapRole>{nav("manual", p.manual, hubPath.manual())}</WithRoadmapRole>}
       </nav>
       {middle}
       <Link

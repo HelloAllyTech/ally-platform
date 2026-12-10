@@ -88,10 +88,21 @@ export interface HubHeldBetDecision {
   createdAt: string;
 }
 
+/** An Opportunity whose leader I choose now, by the Roadmap list's own rule (`youChoose`). */
+export interface HubLeaderDecision {
+  code: string;
+  ideaId: string;
+  title: string;
+  text: string;
+  since: string;
+}
+
 export interface HubNeedsYou {
   items: HubNeedsYouItem[];
   /** Older ally-be: absent. */
   betDecisions?: HubHeldBetDecision[];
+  /** Older ally-be: absent (decisions then come from `choose_leader` updates). */
+  leaderDecisions?: HubLeaderDecision[];
   secondsPerCard: number;
   updates: HubUpdate[];
   unread: number;

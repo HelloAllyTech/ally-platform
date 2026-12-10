@@ -14,6 +14,7 @@ const api = vi.hoisted(() => {
   };
   return {
     settings: { current: null as unknown },
+    people: [{ userId: 1, name: "Asha Rao" }] as { userId: number; name: string | null }[],
     saveCriteria: mutation(),
     saveMatrix: mutation(),
     other: mutation(),
@@ -34,7 +35,7 @@ vi.mock("@api/productHub", () => ({
     isError: false,
     refetch: api.refetch,
   }),
-  useGetHubPeopleOptionsQuery: () => ({ data: [{ userId: 1, name: "Asha Rao" }] }),
+  useGetHubPeopleOptionsQuery: () => ({ data: api.people }),
   useSaveHubCriteriaMutation: api.saveCriteria.hook,
   useSaveHubMatrixMutation: api.saveMatrix.hook,
   useUpdateHubGeneralMutation: api.other.hook,
@@ -66,30 +67,109 @@ const open = (section: string, canEdit = true) => {
 };
 
 beforeEach(() => {
+  api.people = [{ userId: 1, name: "Asha Rao" }];
   api.saveCriteria.fn.mockReset();
   api.saveMatrix.fn.mockReset();
   api.other.fn.mockReset();
 });
 
 describe("Hub Settings: tabs as the canvas draws them", () => {
-  it("shows Agents and Budget after Types, disabled and marked Coming soon", () => {
+  it("offers only the sections that exist: no Agents or Budget yet", () => {
     open("people");
     const nav = screen.getByRole("navigation");
-    expect(nav.textContent).toBe(
-      "People & decisionsPieces & criteriaTypesAgents Coming soonBudget Coming soonOld Roadmap",
-    );
+    expect(nav.textContent).toBe("People & decisionsPieces & criteriaTypesOld Roadmap import");
     expect(within(nav).getAllByRole("link")).toHaveLength(4);
-    expect(within(nav).getAllByTestId("coming-soon")).toHaveLength(2);
   });
 
-  it("draws the People table's Open questions and Leading columns, with no made-up counts", () => {
+  it("leaves out the People table's columns it has no counts for", () => {
     open("people");
-    expect(screen.getByRole("columnheader", { name: "Open questions" })).toBeTruthy();
-    expect(screen.getByRole("columnheader", { name: "Leading" })).toBeTruthy();
-    const rows = screen
-      .getAllByRole("row")
-      .filter(r => r.querySelector("[aria-disabled] [data-testid=coming-soon]"));
-    expect(rows.length).toBeGreaterThan(0);
+    expect(screen.queryByRole("columnheader", { name: "Open questions" })).toBeNull();
+    expect(screen.queryByRole("columnheader", { name: "Leading" })).toBeNull();
+    expect(screen.queryByText(/Coming soon/)).toBeNull();
+  });
+});
+
+describe("Hub Settings: decisions nobody can make (audit #9)", () => {
+  const withNoOwner = (ownerAssignsLeaders = false) => {
+    const base = hubSettingsFixture();
+    api.settings.current = {
+      ...base,
+      general: { ...base.general, productOwner: null, ownerAssignsLeaders },
+      decisions: [
+        ...base.decisions,
+        {
+          key: "edit_settings",
+          allowedRoles: ["product_owner"],
+          holder: { kind: "role", role: "product_owner", person: null },
+          backup: null,
+          effectiveHolder: { kind: "role", role: "product_owner", person: null },
+          updatedAt: null,
+          updatedBy: null,
+        },
+      ],
+    };
+    return render(
+      <MemoryRouter initialEntries={["/product-hub/settings/people"]}>
+        <Routes>
+          <Route path="/product-hub/settings/*" element={<HubSettings />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+  };
+
+  it("flags a decision held by the product owner, with no backup, while there is none", () => {
+    withNoOwner();
+    expect(screen.getByTestId("hub-decision-nobody-edit_settings").textContent).toBe(
+      "No one decides this yet: pick a product owner or a backup.",
+    );
+    // The idea owner always exists: that row is fine.
+    expect(screen.queryByTestId("hub-decision-nobody-assign_leader")).toBeNull();
+    expect(screen.getByTestId("hub-owner-needed").textContent).toMatch(/1 decision below waits/);
+  });
+
+  it("flags nothing with a product owner", () => {
+    open("people");
+    expect(screen.queryByTestId(/hub-decision-nobody-/)).toBeNull();
+    expect(screen.queryByTestId("hub-owner-needed")).toBeNull();
+  });
+
+  it("says which control decides the leader: the switch wins while it is on", () => {
+    withNoOwner();
+    expect(screen.getByText(/below decides/)).toBeTruthy();
+  });
+});
+
+describe("Hub Settings: two people with one name", () => {
+  it("tells same-name people apart in Product owner, Decided by and Backup", () => {
+    api.people = [
+      { userId: 1, name: "Asha Rao" },
+      { userId: 7, name: "Sandeep Malhotra" },
+      { userId: 208, name: "Sandeep Malhotra" },
+    ];
+    open("people");
+    const texts = (el: HTMLElement) =>
+      within(el)
+        .getAllByRole("option")
+        .map(o => o.textContent);
+    const owner = document.getElementById("hub-product-owner") as HTMLElement;
+    expect(texts(owner)).toEqual(
+      expect.arrayContaining(["Asha Rao", "Sandeep Malhotra · #7", "Sandeep Malhotra · #208"]),
+    );
+    expect(texts(owner)).not.toContain("Sandeep Malhotra");
+    const holders = document.querySelectorAll<HTMLElement>("select[id^='hub-decision-']");
+    expect(holders.length).toBeGreaterThan(0);
+    holders.forEach(sel => {
+      expect(texts(sel)).toEqual(
+        expect.arrayContaining(["Sandeep Malhotra · #7", "Sandeep Malhotra · #208"]),
+      );
+    });
+  });
+});
+
+describe("Hub Settings: one name per piece (audit #13)", () => {
+  it("names a piece as the rest of the Hub does, with its Settings name beside it", () => {
+    open("criteria");
+    expect(screen.getAllByText("Problem & evidence (Opportunity case)").length).toBeGreaterThan(0);
   });
 });
 
@@ -117,7 +197,8 @@ describe("Hub Settings: read-only mode", () => {
 
   it("disables the Decisions controls rather than hiding what is set", () => {
     open("people", false);
-    expect(screen.getByRole("switch")).toBeDisabled();
+    // Chunk 10f adds "The Hub reads each message" beside "Product owner picks leaders".
+    for (const sw of screen.getAllByRole("switch")) expect(sw).toBeDisabled();
     expect(screen.getByRole("combobox", { hidden: true, name: "Product owner" })).toBeDisabled();
   });
 
@@ -258,5 +339,43 @@ describe("Hub Settings: Types matrix editor", () => {
     expect(grid["type-bug"]["piece-prd"]).toBe("not_used");
     expect(cellsFromGrid(grid)).toHaveLength(3);
     expect(typesWithoutRequired(settings, grid)).toEqual([]);
+  });
+});
+
+describe("Hub Settings: Home reports bugs (chunk 10l)", () => {
+  it("is off by default, says what off means, and saves only that field when switched on", async () => {
+    open("people");
+    const toggle = document.getElementById("hub-composer-reports-bugs") as HTMLButtonElement;
+    expect(toggle.getAttribute("aria-checked")).toBe("false");
+    expect(
+      screen.getByText(/Off: every message is read as an idea, a question or a request/),
+    ).toBeTruthy();
+    api.other.fn.mockReturnValue(resolved({}));
+    fireEvent.click(toggle);
+    await waitFor(() => expect(api.other.fn).toHaveBeenCalledWith({ composerReportsBugs: true }));
+  });
+
+  it("is read-only to people who can't edit Settings", () => {
+    open("people", false);
+    const toggle = document.getElementById("hub-composer-reports-bugs") as HTMLButtonElement;
+    expect(toggle.disabled).toBe(true);
+  });
+});
+
+describe("Hub Settings: Research may search the web (chunk 10o)", () => {
+  it("is on unless turned off, says what on costs, and saves only that field when switched off", async () => {
+    open("people");
+    const toggle = document.getElementById("hub-research-web-search") as HTMLButtonElement;
+    expect(toggle.getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByText(/At most 3 searches an interview pass/)).toBeTruthy();
+    api.other.fn.mockReturnValue(resolved({}));
+    fireEvent.click(toggle);
+    await waitFor(() => expect(api.other.fn).toHaveBeenCalledWith({ researchWebSearch: false }));
+  });
+
+  it("is read-only to people who can't edit Settings", () => {
+    open("people", false);
+    const toggle = document.getElementById("hub-research-web-search") as HTMLButtonElement;
+    expect(toggle.disabled).toBe(true);
   });
 });

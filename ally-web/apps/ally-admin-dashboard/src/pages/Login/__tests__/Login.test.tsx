@@ -1,5 +1,5 @@
 import { configureStore } from "@reduxjs/toolkit";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { BrowserRouter, MemoryRouter } from "react-router-dom";
 import { describe, it, expect, vi, beforeEach } from "vitest";
@@ -62,6 +62,8 @@ const mockUseVerifyOTPMutation = vi.fn(() => [
     error: null,
   },
 ]);
+const mockRequestAccount = vi.fn();
+const mockUseRequestAccountMutation = vi.fn(() => [mockRequestAccount, { isLoading: false }]);
 const mockGoogleSignInMutation = vi.fn(() => [
   mockGoogleSignInMutation,
   {
@@ -81,6 +83,7 @@ vi.mock("@api", () => ({
   useGenerateOTPMutation: () => mockUseGenerateOTPMutation(),
   useVerifyOTPMutation: () => mockUseVerifyOTPMutation(),
   useGoogleSignInMutation: () => mockGoogleSignInMutation(),
+  useRequestAccountMutation: () => mockUseRequestAccountMutation(),
   useGetTermsQuery: () => ({ data: { html: "<p>Terms body</p>" }, isFetching: false }),
   useGetPrivacyQuery: () => ({ data: { html: "<p>Privacy body</p>" }, isFetching: false }),
   baseAPI: {
@@ -189,8 +192,6 @@ vi.mock("@constants", () => ({
         headlineEmphasis: "chatbots.",
         sendCode: "Send code",
         googleSignIn: "Sign in using Google",
-        wordmarkName: "Ally",
-        wordmarkProduct: "Good Bots",
         noAccount: {
           message: "We don’t have an account for this email.",
           contactEmail: "",
@@ -259,6 +260,9 @@ vi.mock("framer-motion", () => ({
 
 // Mock @ally-ui-mono/ui-shared
 vi.mock("@ally-ui-mono/ui-shared", () => ({
+  AllyLogo: (props: any) => <svg role="img" aria-label="Ally" {...props} />,
+  // The landing page's sort: a stand-in (TemplateGallery's own tests drive the real dropdown).
+  CarbonDropdown: ({ id }: any) => <div data-testid={`dropdown-${id}`} />,
   CustomImage: ({ src, alt, ...props }: any) => (
     <img data-testid="custom-image" src={src} alt={alt} {...props} />
   ),
@@ -761,17 +765,20 @@ describe("Login", () => {
       path => {
         renderAt(path);
         expect(screen.getByTestId("assistants-login")).toBeInTheDocument();
-        expect(screen.getByText("How do you want to start?")).toBeInTheDocument();
+        expect(
+          screen.getByRole("heading", { level: 1, name: /Build a good bot that/ }),
+        ).toBeInTheDocument();
         expect(screen.queryByText("Hey,")).toBeNull();
         // Same sign-in form underneath.
         expect(screen.getByTestId("text-field-input")).toBeInTheDocument();
       },
     );
 
-    it("shows the Ally Good Bots wordmark ahead of the headline", () => {
+    it("shows the Ally Good Bots wordmark ahead of the headline: Ally's logo, then Good Bots", () => {
       renderAt("/assistants");
       const wordmark = screen.getByTestId("assistants-login-wordmark");
-      expect(wordmark).toHaveTextContent(/Ally\s*Good Bots/);
+      expect(within(wordmark).getByRole("img", { name: "Ally" })).toBeInTheDocument();
+      expect(wordmark).toHaveTextContent("Good Bots");
       const headline = screen.getAllByRole("heading", { level: 1 })[0];
       expect(
         wordmark.compareDocumentPosition(headline) & Node.DOCUMENT_POSITION_FOLLOWING,
@@ -856,25 +863,95 @@ describe("Login", () => {
       expect(screen.queryByTestId("legal-drawer")).toBeNull();
     });
 
+    describe("requesting an account", () => {
+      beforeEach(() => sessionStorage.clear());
+
+      const openRequest = () => fireEvent.click(screen.getByTestId("request-account-link"));
+
+      it("offers it under the sign-in buttons: sign-in is invite-only", () => {
+        renderAt("/assistants");
+        const link = screen.getByTestId("request-account-link");
+        expect(link).toHaveTextContent("Request an account");
+        expect(screen.getByTestId("signin-dialog")).toHaveTextContent("No account yet?");
+      });
+
+      it("turns the pop-up into the request form, and takes sign-in away", () => {
+        renderAt("/assistants");
+        openRequest();
+        expect(screen.getByRole("dialog", { name: "Request an account" })).toBeInTheDocument();
+        expect(screen.getByTestId("request-account-form")).toBeInTheDocument();
+        expect(screen.queryByTestId("request-account-link")).toBeNull();
+        expect(screen.queryByTestId("google-sign-in-button")).toBeNull();
+      });
+
+      it("carries over an email already typed into sign-in", () => {
+        renderAt("/assistants");
+        fireEvent.change(screen.getByTestId("text-field-input"), {
+          target: { value: "asha@example.org" },
+        });
+        openRequest();
+        const values = screen
+          .getAllByTestId("text-field-input")
+          .map(input => (input as HTMLInputElement).value);
+        expect(values).toContain("asha@example.org");
+      });
+
+      it("goes back to sign-in, in the same pop-up", () => {
+        renderAt("/assistants");
+        openRequest();
+        fireEvent.click(screen.getByTestId("request-account-cancel"));
+        expect(screen.getByRole("dialog", { name: "Log in" })).toBeInTheDocument();
+        expect(screen.getByTestId("request-account-link")).toBeInTheDocument();
+        expect(screen.queryByTestId("request-account-form")).toBeNull();
+      });
+
+      it("opens on sign-in again after it was closed on the form, and keeps a card's title", () => {
+        renderAt("/assistants", false);
+        fireEvent.click(screen.getByTestId("flow-template-helpline"));
+        openRequest();
+        fireEvent.keyDown(document, { key: "Escape" });
+        expect(screen.queryByTestId("signin-dialog")).toBeNull();
+
+        fireEvent.click(screen.getByTestId("flow-template-helpline"));
+        expect(screen.getByRole("dialog", { name: "Sign in to start" })).toBeInTheDocument();
+        expect(screen.queryByTestId("request-account-form")).toBeNull();
+      });
+
+      it("is not on the standard login", () => {
+        renderAt("/assistants-x", false);
+        expect(screen.queryByTestId("request-account-link")).toBeNull();
+      });
+    });
+
     describe("the landing page", () => {
       beforeEach(() => sessionStorage.clear());
 
-      it("looks like step 1 inside the app: Start from scratch, then nonprofit templates, with search", () => {
+      it("says what it is, then Start from scratch and nonprofit templates, with search", () => {
         renderAt("/assistants", false);
+        expect(screen.getByTestId("landing-hero")).toBeInTheDocument();
+        expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/WhatsApp/);
+        const features = within(screen.getByTestId("landing-features")).getAllByTestId(
+          "landing-feature",
+        );
+        expect(features).toHaveLength(8);
+        expect(features[0]).toHaveTextContent("Answers on WhatsApp");
+        expect(screen.getByText("Safety you can’t switch off")).toBeInTheDocument();
         expect(screen.getByTestId("landing-start")).toBeInTheDocument();
         expect(screen.getByTestId("flow-search")).toBeInTheDocument();
         expect(screen.getByTestId("flow-scratch")).toBeInTheDocument();
         expect(screen.getByTestId("flow-template-helpline")).toBeInTheDocument();
-        expect(screen.queryByTestId("flow-template-clinic")).toBeNull();
-        expect(screen.getByTestId("flow-more")).toBeInTheDocument();
+        // Up to fifty show at first, so every template is here and there is nothing more to load.
+        expect(screen.getByTestId("flow-template-updates")).toBeInTheDocument();
+        expect(screen.queryByTestId("flow-more")).toBeNull();
         expect(screen.queryByTestId("signin-dialog")).toBeNull();
       });
 
-      it("search finds a template that is past the first page", () => {
+      it("search narrows the templates to the match", () => {
         renderAt("/assistants", false);
-        expect(screen.queryByTestId("flow-template-partners")).toBeNull();
+        expect(screen.getByTestId("flow-template-helpline")).toBeInTheDocument();
         fireEvent.change(screen.getByTestId("flow-search"), { target: { value: "funders" } });
         expect(screen.getByTestId("flow-template-partners")).toBeInTheDocument();
+        expect(screen.queryByTestId("flow-template-helpline")).toBeNull();
       });
 
       it("a card opens sign-in and remembers the pick", () => {

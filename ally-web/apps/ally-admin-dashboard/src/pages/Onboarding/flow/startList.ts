@@ -1,5 +1,6 @@
 import type { TemplateCard, TemplateCatalogue } from "@types";
 
+import { groupIcon, hasOwnIcon } from "./CardIcon";
 import { GROUPS, SESSIONS_GROUP } from "./groups";
 
 /** One tile on screen 1. */
@@ -82,10 +83,14 @@ export const groupOf = (templateId: string, catalogueGroup?: string): string =>
     ? SESSIONS_GROUP.id
     : (GROUPS.find(g => (g.templates as readonly string[]).includes(templateId))?.id ?? "more");
 
-/** The icon a tile wears: its group's, or the plain template one. */
+/**
+ * The icon a tile wears: its own, else its group's, else the plain template one. A template the
+ * catalogue puts in Self-help sessions (SS1 S12) that has no icon of its own wears the sessions one.
+ */
 export const iconOf = (templateId: string, catalogueGroup?: string): string => {
+  if (hasOwnIcon(templateId)) return templateId;
   const group = groupOf(templateId, catalogueGroup);
-  return group === "more" ? "template" : group;
+  return group === "more" ? "template" : groupIcon(group);
 };
 
 /** Search: every word typed is somewhere in the name or the line. */

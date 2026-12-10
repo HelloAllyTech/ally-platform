@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import type { IdeaState } from '../capture/capture.constants';
+import { recordHubEvent, type HubEventKind } from '../front-door/hub-events';
 import type { QuestionStatus } from '../interview/interview.constants';
 import type { HubNotificationKind, MoveKind } from './needs-you.constants';
 import type { MoveFacts } from './needs-you.rules';
@@ -40,6 +41,9 @@ export interface NotificationRow {
   /** The Opportunity an Opportunity update names, and its code; null on other updates. */
   opportunityId: string | null;
   opportunityCode: string | null;
+  /** Its leader now, once chosen: an old "Choose its leader." reads "Led by …" instead. */
+  leaderUserId?: number | null;
+  leaderName?: string | null;
   text: string;
   readAt: Date | null;
   createdAt: Date;
@@ -130,6 +134,23 @@ const CARD_SELECT = `SELECT q."id", q."ideaId", q."ideaPieceId", q."criterionKey
   JOIN "product_hub_ideas" i ON i."id" = q."ideaId" AND i."archivedAt" IS NULL
   LEFT JOIN "users" o ON o."id" = i."ownerUserId"`;
 
+/**
+ * Audit #6: a card on a piece that has locked waits on nobody. The after-write hook withdraws it;
+ * until it runs (or for a card left over from before), Needs you, its count and reminders skip it.
+ */
+const ON_OPEN_PIECE = `AND NOT EXISTS (
+    SELECT 1 FROM "product_hub_idea_pieces" lp WHERE lp."id" = q."ideaPieceId" AND lp."state" = 'locked')`;
+
+/** Chunk 10c: which question moves the inbox records, and as what. */
+const MOVE_EVENT: Partial<Record<MoveKind, HubEventKind>> = {
+  pass: 'question_passed',
+  pass_on: 'question_passed',
+  send_back: 'question_sent_back',
+  answered: 'question_answered',
+  not_sure: 'question_answered',
+  skipped: 'question_answered',
+};
+
 const affected = (rows: unknown): number => {
   const list = Array.isArray((rows as unknown[])?.[0])
     ? (rows as unknown[][])[0]
@@ -152,6 +173,7 @@ export class NeedsYouStore implements NeedsYouStorePort {
     return this.db.query(
       `${CARD_SELECT}
         WHERE q."status" = 'passed' AND q."holderUserId" = $1 AND i."ownerUserId" <> $1
+          ${ON_OPEN_PIECE}
         ORDER BY q."heldSince" ASC NULLS LAST, q."createdAt" ASC`,
       [userId],
     );
@@ -162,7 +184,8 @@ export class NeedsYouStore implements NeedsYouStorePort {
       `SELECT COUNT(*)::int AS n
          FROM "product_hub_interview_questions" q
          JOIN "product_hub_ideas" i ON i."id" = q."ideaId" AND i."archivedAt" IS NULL
-        WHERE q."status" = 'passed' AND q."holderUserId" = $1 AND i."ownerUserId" <> $1`,
+        WHERE q."status" = 'passed' AND q."holderUserId" = $1 AND i."ownerUserId" <> $1
+          ${ON_OPEN_PIECE}`,
       [userId],
     );
     return Number(row?.n ?? 0);
@@ -230,7 +253,30 @@ export class NeedsYouStore implements NeedsYouStorePort {
   }
 
   async insertMove(row: Parameters<NeedsYouStorePort['insertMove']>[0]) {
-    await this.db.query(
+    const kind = MOVE_EVENT[row.kind];
+    if (!kind) return this.insertMoveOnly(this.db, row);
+    // Chunk 10c: the move and its inbox row, in one transaction.
+    await this.db.transaction(async (m) => {
+      await this.insertMoveOnly(m, row);
+      await recordHubEvent(m, {
+        kind,
+        ideaId: row.ideaId,
+        actorKind: row.fromUserId ? 'person' : 'code',
+        actorUserId: row.fromUserId,
+        payload: {
+          questionId: row.questionId,
+          move: row.kind,
+          toUserId: row.toUserId,
+        },
+      });
+    });
+  }
+
+  private async insertMoveOnly(
+    q: { query: DataSource['query'] },
+    row: Parameters<NeedsYouStorePort['insertMove']>[0],
+  ) {
+    await q.query(
       `INSERT INTO "product_hub_question_moves"
          ("questionId", "ideaId", "kind", "fromUserId", "toUserId", "note")
        VALUES ($1, $2, $3, $4, $5, $6)`,
@@ -266,10 +312,15 @@ export class NeedsYouStore implements NeedsYouStorePort {
     return this.db.query(
       `SELECT n."id", n."kind", n."ideaId", n."questionId", n."actorUserId", u."name" AS "actorName",
               n."opportunityId", o."code" AS "opportunityCode",
+              o."leaderUserId", lu."name" AS "leaderName",
               n."text", n."readAt", n."createdAt"
          FROM "product_hub_notifications" n
          LEFT JOIN "users" u ON u."id" = n."actorUserId"
-         LEFT JOIN "product_hub_opportunities" o ON o."id" = n."opportunityId"
+         LEFT JOIN "product_hub_opportunities" o
+           ON o."id" = n."opportunityId"
+           -- Updates written before the column: an idea has at most one Opportunity.
+           OR (n."opportunityId" IS NULL AND n."kind" = 'opportunity' AND o."ideaId" = n."ideaId")
+         LEFT JOIN "users" lu ON lu."id" = o."leaderUserId"
         WHERE n."userId" = $1
         ORDER BY n."createdAt" DESC
         LIMIT $2`,
@@ -347,6 +398,7 @@ export class NeedsYouStore implements NeedsYouStorePort {
       `${CARD_SELECT}
         WHERE q."status" = 'passed' AND q."remindedAt" IS NULL
           AND q."holderUserId" = ANY($1::int[]) AND i."ownerUserId" <> q."holderUserId"
+          ${ON_OPEN_PIECE}
         ORDER BY q."heldSince" ASC`,
       [holderIds],
     );

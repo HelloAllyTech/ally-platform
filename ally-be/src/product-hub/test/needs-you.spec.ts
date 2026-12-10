@@ -22,7 +22,7 @@ import {
   type MoveFacts,
 } from '../needs-you/needs-you.rules';
 import { NeedsYouRemindersService } from '../needs-you/needs-you-reminders.service';
-import { NeedsYouService } from '../needs-you/needs-you.service';
+import { NeedsYouService, withLeader } from '../needs-you/needs-you.service';
 import type {
   HeldCard,
   MoveRow,
@@ -464,6 +464,57 @@ describe('Passing questions and Needs you (chunk 07)', () => {
       });
     });
 
+    describe('a leader choice that waits on me (audit #1)', () => {
+      const feedItem = (
+        code: string,
+        youChoose: boolean,
+        becameAt: string,
+      ) => ({
+        code,
+        ideaId: `idea-${code}`,
+        title: `Title ${code}`,
+        youChoose,
+        becameAt: new Date(becameAt),
+      });
+      const withFeed = (items: ReturnType<typeof feedItem>[]) =>
+        new NeedsYouService(
+          store,
+          { questions: async () => [] } as never,
+          { continueFor: async () => undefined } as never,
+          {} as never,
+          {
+            hasToggle: jest.fn(async (u: number) => toggleOn.has(u)),
+          } as never,
+          {} as never,
+          undefined,
+          { feed: jest.fn(async () => ({ items })) } as never,
+        );
+
+      it('is listed and counted by the same rule as the Roadmap list, with no update written', async () => {
+        const s = withFeed([
+          feedItem('OPP-0002', true, '2026-12-09T10:00:00Z'),
+          feedItem('OPP-0003', false, '2026-12-08T10:00:00Z'),
+          feedItem('OPP-0001', true, '2026-12-08T09:00:00Z'),
+        ]);
+        const list = await s.list(ME);
+        expect(list.updates).toEqual([]);
+        expect(list.leaderDecisions.map((d) => d.code)).toEqual([
+          'OPP-0001',
+          'OPP-0002',
+        ]);
+        expect(list.leaderDecisions[0].text).toBe(
+          'OPP-0001 "Title OPP-0001" needs a leader. You choose it.',
+        );
+        expect(await s.count(ME)).toEqual({ count: 2 });
+      });
+
+      it('adds nothing once nothing waits on me', async () => {
+        const s = withFeed([feedItem('OPP-0003', false, '2026-12-08')]);
+        expect((await s.list(ME)).leaderDecisions).toEqual([]);
+        expect(await s.count(ME)).toEqual({ count: 0 });
+      });
+    });
+
     it('refuses everyone without the toggle, even on a direct call', async () => {
       toggleOn.delete(OTHER);
       await expect(service.list(OTHER)).rejects.toBeInstanceOf(
@@ -771,6 +822,69 @@ describe('Passing questions and Needs you (chunk 07)', () => {
       expect(sent.filter((m) => m.to === 'p7@example.test')).toHaveLength(1);
     });
 
+    it('reminds the product owner once about an open bet decision and lists it in their email', async () => {
+      const bet = {
+        id: 'bet-1',
+        ideaId: 'idea-1',
+        ideaPieceId: 'ip-s',
+        runId: null,
+        criterionKey: 'names_bet',
+        status: 'open',
+        deciderUserId: ME,
+        reason: 'Funders ask for it every quarter.',
+        answerEvidenceIds: [],
+        decidedByUserId: null,
+        note: null,
+        decidedAt: null,
+        remindedAt: null as Date | null,
+        createdAt: new Date('2026-12-04T05:00:00Z'),
+        ideaTitle: 'Quiz scores',
+        ideaState: 'in_interview',
+        ownerUserId: OTHER,
+        ownerName: 'P8',
+      };
+      const bets = {
+        unreminded: async (ids: number[]) =>
+          !bet.remindedAt && ids.includes(ME) ? [bet] : [],
+        markReminded: async () => {
+          if (bet.remindedAt) return false;
+          bet.remindedAt = new Date();
+          return true;
+        },
+        heldBy: async (u: number) => (u === ME ? [bet] : []),
+      };
+      const job = new NeedsYouRemindersService(
+        store,
+        {
+          send: async (m: { to: string; subject: string; body: string }) => {
+            sent.push(m);
+            return true;
+          },
+          needsYouUrl: () => 'https://admin.example/product-hub/needs-you',
+        },
+        {
+          listEnabledHolderIds: jest.fn(async () => holders),
+          hasToggle: jest.fn(async (u: number) => holders.includes(u)),
+        } as never,
+        undefined,
+        bets as never,
+      );
+      // Before 09:00 IST on Monday: not due yet (held Friday 10:30 IST).
+      await job.tick(new Date('2026-12-07T02:00:00Z'));
+      expect(store.notes.filter((n) => n.userId === ME)).toEqual([]);
+      await job.tick(new Date('2026-12-08T06:00:00Z'));
+      await job.tick(new Date('2026-12-09T06:00:00Z'));
+      const mine = store.notes.filter((n) => n.userId === ME);
+      expect(mine.map((n) => n.kind)).toEqual(['reminder']);
+      expect(mine[0].text).toContain('"Quiz scores"');
+      const email = sent.find((m) => m.to === 'p7@example.test')!;
+      expect(email.subject).toBe(
+        '1 decision is waiting on you in the Product Hub',
+      );
+      expect(email.body).toContain('"Quiz scores" (P8\'s idea)');
+      expect(email.body).toContain('Funders ask for it every quarter.');
+    });
+
     it('never emails someone whose toggle is off, even with a card waiting', async () => {
       holders = [ME];
       await make().tick(new Date('2026-12-08T04:00:00Z'));
@@ -995,3 +1109,32 @@ class MemoryNeedsYouStore implements NeedsYouStorePort {
     for (const id of ids) this.emailed.add(id);
   }
 }
+
+describe('withLeader: an old "Choose its leader." once a leader is chosen', () => {
+  const text =
+    'Your idea "Quiz export" is an Opportunity: OPP-0142. Choose its leader.';
+  it('says who leads it', () => {
+    expect(
+      withLeader(
+        { kind: 'opportunity', text, leaderUserId: 8, leaderName: 'James' },
+        1,
+      ),
+    ).toBe(
+      'Your idea "Quiz export" is an Opportunity: OPP-0142. Led by James.',
+    );
+    expect(
+      withLeader(
+        { kind: 'opportunity', text, leaderUserId: 1, leaderName: 'Me' },
+        1,
+      ),
+    ).toBe('Your idea "Quiz export" is an Opportunity: OPP-0142. Led by you.');
+  });
+  it('leaves it alone while there is no leader, and other updates always', () => {
+    expect(
+      withLeader({ kind: 'opportunity', text, leaderUserId: null }, 1),
+    ).toBe(text);
+    expect(withLeader({ kind: 'answered', text, leaderUserId: 8 }, 1)).toBe(
+      text,
+    );
+  });
+});

@@ -260,18 +260,12 @@ export class TemplateService {
       version,
     });
     // The setup answers the assistant answers from: in its owner's notes, as setup writes them.
+    // OX1 D4: on a live assistant they wait for Publish changes.
     if (draft && plan.facts.length) {
-      const config = {
-        ...draft.draftConfig,
-        ownerNotes: withNotes(draft.draftConfig.ownerNotes, plan.facts),
-      };
-      const saved = await this.drafts.update(draft, { draftConfig: config });
-      const documentId = await this.publish.ownerNotes(saved, config);
-      if (documentId !== (saved.source?.ownerNotesDocumentId ?? null)) {
-        await this.drafts.update(saved, {
-          source: { ...saved.source, ownerNotesDocumentId: documentId },
-        });
-      }
+      await this.publish.saveOwnerNotes(
+        draft,
+        withNotes(draft.draftConfig.ownerNotes, plan.facts),
+      );
     }
     return result;
   }
@@ -287,7 +281,7 @@ export class TemplateService {
     chatbotId: string,
     key: string,
     text: string,
-  ): Promise<{ key: string }> {
+  ): Promise<{ key: string; staged: boolean }> {
     await this.access.assert(chatbotId, ChatbotMemberRole.EDITOR);
     const repo = this.dataSource.getRepository(ChatbotTemplateInstall);
     const install = await repo.findOne({
@@ -340,20 +334,15 @@ export class TemplateService {
     install.setupAnswers = after as Record<string, unknown>;
     await repo.save(install);
     const draft = await this.draftOf(chatbotId);
+    // OX1 D4: once live, the answer waits for Publish changes.
+    let staged = false;
     if (draft && added.length) {
-      const config = {
-        ...draft.draftConfig,
-        ownerNotes: withNotes(draft.draftConfig.ownerNotes, added),
-      };
-      const saved = await this.drafts.update(draft, { draftConfig: config });
-      const documentId = await this.publish.ownerNotes(saved, config);
-      if (documentId !== (saved.source?.ownerNotesDocumentId ?? null)) {
-        await this.drafts.update(saved, {
-          source: { ...saved.source, ownerNotesDocumentId: documentId },
-        });
-      }
+      ({ staged } = await this.publish.saveOwnerNotes(
+        draft,
+        withNotes(draft.draftConfig.ownerNotes, added),
+      ));
     }
-    return { key };
+    return { key, staged };
   }
 
   /** Setup: the draft takes the template's purpose, pack, instructions and languages too. */

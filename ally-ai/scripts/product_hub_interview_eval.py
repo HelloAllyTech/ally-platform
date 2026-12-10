@@ -12,6 +12,9 @@ Measures, per fixture and overall:
 - research-answerable questions asked: a non-confirm card on a check research answered;
 - Strategy fit: a conflict raised exactly when the idea goes against a decided statement
   (`expectConflict`), never on a hypothesis; the scripted strategy owner answers it;
+- Strategy fit (prod 12-09 misses): a check's met evidence quotes the source the fixture
+  names (`expectSources`: a bet the owner named, the won't-do statement), and a check
+  takes no more cards than `maxCardsPerCheck` allows;
 - cost of a whole interview, per piece.
 
 A fixture's `agent` (idea, strategy, prd; default idea) picks the piece's prompts,
@@ -250,6 +253,20 @@ async def run_fixture(fx, criteria, args, spent):
         }
         raised = [c for c in gw.conflicts if c["elementId"] in decided]
         rec["conflictCorrect"] = bool(raised) == fx["expectConflict"]
+    # The source a check's met evidence must quote (prod 12-09: named bet, non-goal).
+    if fx.get("expectSources"):
+        rec["sourcesCorrect"] = all(
+            any(
+                e["grade"] == "met" and e["source"] == want
+                for e in gw.evidence.get(key) or []
+            )
+            for key, want in fx["expectSources"].items()
+        )
+    if fx.get("maxCardsPerCheck"):
+        rec["cardsWithinCap"] = all(
+            sum(1 for c in rec["cards"] if key in c["keys"]) <= cap
+            for key, cap in fx["maxCardsPerCheck"].items()
+        )
     rec["planted"] = fx.get("plantedFault")
     if fx.get("plantedFault"):
         rec["plantedVerdict"] = gw.verdict(fx["plantedFault"])
@@ -310,6 +327,10 @@ async def main():
         "conflictGraded": sum("conflictCorrect" in r for r in recs),
         "conflictCorrect": sum(bool(r.get("conflictCorrect")) for r in recs),
         "byAgent": by_agent,
+        "sourcesGraded": sum("sourcesCorrect" in r for r in recs),
+        "sourcesCorrect": sum(bool(r.get("sourcesCorrect")) for r in recs),
+        "cardCapGraded": sum("cardsWithinCap" in r for r in recs),
+        "cardCapCorrect": sum(bool(r.get("cardsWithinCap")) for r in recs),
         "falseLocks": sum(r["falseLock"] for r in recs),
         "cards": len(cards),
         "cardsWithIssues": sum(bool(c["issues"]) for c in cards),

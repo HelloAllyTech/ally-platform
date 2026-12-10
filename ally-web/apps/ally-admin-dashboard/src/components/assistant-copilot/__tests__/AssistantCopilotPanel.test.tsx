@@ -12,6 +12,7 @@ const h = vi.hoisted(() => ({
   undoOperation: vi.fn(),
   confirm: vi.fn(),
   catchUp: vi.fn(),
+  beforeAfter: vi.fn(),
   // An RTK mutation / lazy query hook whose trigger resolves `fn(arg)`.
   unwrapping: (fn: (arg: unknown) => unknown) => () => [
     (arg: unknown) => ({ unwrap: () => Promise.resolve(fn(arg)) }),
@@ -36,6 +37,7 @@ vi.mock("@api", async importOriginal => ({
   useUndoAssistantKnowledgeOperationMutation: h.unwrapping(arg => h.undoOperation(arg)),
   useAnswerAssistantCopilotConfirmationMutation: h.unwrapping(arg => h.confirm(arg)),
   useLazyGetAssistantCopilotCatchUpQuery: h.unwrapping(arg => h.catchUp(arg)),
+  useGetAssistantCopilotBeforeAfterQuery: (arg: unknown, opts: unknown) => h.beforeAfter(arg, opts),
 }));
 
 // eslint-disable-next-line import/first
@@ -90,6 +92,8 @@ describe("AssistantCopilotPanel", () => {
     h.undo.mockReset();
     h.confirm.mockReset();
     h.catchUp.mockReset();
+    h.beforeAfter.mockReset();
+    h.beforeAfter.mockReturnValue({ data: undefined });
   });
 
   it("keeps the browser-only Copilot while the saved copilot is switched off", () => {
@@ -255,5 +259,100 @@ describe("AssistantCopilotPanel", () => {
     expect(confirm).toHaveTextContent("Delete 2 passages?");
     expect(confirm).toHaveTextContent("Removes");
     expect(confirm).toHaveTextContent("Duplicate fee list");
+  });
+
+  describe("before and after (OX1 §2)", () => {
+    const confirmedCard = (beforeAfter?: unknown) =>
+      thread({
+        messages: [
+          message({
+            confirmations: [
+              {
+                id: "k1",
+                field: "tone",
+                label: "Tone",
+                before: "formal",
+                after: "warm",
+                reason: null,
+                live: false,
+                answer: "confirmed",
+                ...(beforeAfter ? { beforeAfter } : {}),
+              },
+            ],
+          }),
+        ],
+      });
+    const view = (over: Record<string, unknown> = {}) => ({
+      id: "ba1",
+      chatbotId: "b1",
+      status: "done",
+      worse: 1,
+      at: "2026-12-09T00:00:00Z",
+      rows: [
+        {
+          question: "When are you open?",
+          written: false,
+          before: "9 to 5.",
+          after: "We're open 9 to 5, come by!",
+          verdict: "better",
+          reason: null,
+        },
+        {
+          question: "Do you deliver?",
+          written: true,
+          before: "Yes.",
+          after: "Hey!",
+          verdict: "worse",
+          reason: "it dropped the answer",
+        },
+      ],
+      ...over,
+    });
+
+    it("polls the self-test while it runs and says what it is testing", () => {
+      h.thread = confirmedCard();
+      h.beforeAfter.mockReturnValue({ data: { beforeAfter: view({ status: "running" }) } });
+      renderPanel();
+      expect(h.beforeAfter).toHaveBeenCalledWith(
+        { chatbotId: "b1", messageId: "r1", confirmationId: "k1" },
+        { pollingInterval: 3000 },
+      );
+      expect(screen.getByTestId("copilot-before-after-testing")).toHaveTextContent(
+        S.beforeAfter.testing(2),
+      );
+    });
+
+    it("shows each question's before, after and verdict when done", async () => {
+      h.thread = confirmedCard();
+      h.beforeAfter.mockReturnValue({ data: { beforeAfter: view() } });
+      renderPanel();
+      const table = screen.getByTestId("copilot-before-after");
+      expect(table).toHaveTextContent(S.beforeAfter.heading);
+      expect(table).toHaveTextContent(S.beforeAfter.worse(1));
+      expect(table).toHaveTextContent("We're open 9 to 5, come by!");
+      const verdicts = screen.getAllByTestId("copilot-before-after-verdict");
+      expect(verdicts.map(v => v.textContent)).toEqual(["Better", "Worse: it dropped the answer"]);
+      // Done: it stops polling.
+      await waitFor(() =>
+        expect(h.beforeAfter).toHaveBeenLastCalledWith(expect.anything(), { pollingInterval: 0 }),
+      );
+    });
+
+    it("says the change is saved when the test couldn't run", () => {
+      h.thread = confirmedCard();
+      h.beforeAfter.mockReturnValue({
+        data: { beforeAfter: view({ status: "failed", rows: [] }) },
+      });
+      renderPanel();
+      expect(screen.getByText(S.beforeAfter.failed)).toBeInTheDocument();
+    });
+
+    it("shows nothing for a change with no self-test", () => {
+      h.thread = confirmedCard();
+      h.beforeAfter.mockReturnValue({ data: { beforeAfter: null } });
+      renderPanel();
+      expect(screen.queryByTestId("copilot-before-after")).not.toBeInTheDocument();
+      expect(screen.getByText(S.confirm.confirmed)).toBeInTheDocument();
+    });
   });
 });

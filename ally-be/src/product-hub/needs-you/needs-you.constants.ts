@@ -12,6 +12,12 @@ export const MOVE_KINDS = [
   'not_sure',
   'skipped',
   'withdrawn',
+  /**
+   * Chunk 10m: the idea's owner took a check asked enough back to answer it themselves ("Answer
+   * it myself"). Recorded on its last card; `note` holds the check's key. Asks before it don't
+   * count, so the interview asks it again. Migration 1995020000000 adds it to the CHECK.
+   */
+  'take_back',
 ] as const;
 export type MoveKind = (typeof MOVE_KINDS)[number];
 
@@ -25,6 +31,8 @@ export const HUB_NOTIFICATION_KINDS = [
   'opportunity',
   'leading',
   'choose_leader',
+  // Chunk 10d: someone @mentioned you in a comment on a Hub-born Opportunity.
+  'mentioned',
 ] as const;
 export type HubNotificationKind = (typeof HUB_NOTIFICATION_KINDS)[number];
 

@@ -4,6 +4,7 @@ import { hubPath, type HubSection } from "@components/admin-hub/AdminHub";
 import { FeatureToggleKey, Permissions } from "@constants";
 
 import { ASSISTANTS_ADMIN_COPY as COPY } from "./copy";
+import { DESIGN_SYSTEM_COPY as DS } from "./designSystem/copy";
 
 /** What the signed-in staff member holds. Each section needs exactly one of these. */
 export interface AdminAccess {
@@ -19,7 +20,8 @@ export type SectionId =
   | "safety"
   | "content"
   | "support"
-  | "launch";
+  | "launch"
+  | "design";
 
 export type AdminSection = HubSection<SectionId, AdminAccess>;
 
@@ -54,6 +56,16 @@ const Checklist = lazy(() => import("./LaunchPanels").then(m => ({ default: m.Ch
 const DataCleanup = lazy(() => import("./LaunchPanels").then(m => ({ default: m.DataPanel })));
 const OnboardingMetrics = lazy(() =>
   import("./panels/OnboardingMetrics").then(m => ({ default: m.OnboardingMetricsPanel })),
+);
+
+const DesignRules = lazy(() =>
+  import("./designSystem/DesignSystemPanel").then(m => ({ default: m.PrinciplesPanel })),
+);
+const DesignTokens = lazy(() =>
+  import("./designSystem/DesignSystemPanel").then(m => ({ default: m.TokensPanel })),
+);
+const DesignComponents = lazy(() =>
+  import("./designSystem/DesignSystemPanel").then(m => ({ default: m.ComponentsPanel })),
 );
 
 const S = COPY.sections;
@@ -131,6 +143,17 @@ export const buildSections = (): AdminSection[] => [
       { id: "data", ...S.launch.views.data, Panel: DataCleanup },
       // UX3 Part 2: how the new onboarding goes.
       { id: "onboarding", ...S.launch.views.onboarding, Panel: OnboardingMetrics },
+    ],
+  },
+  {
+    id: "design",
+    label: DS.label,
+    purpose: DS.purpose,
+    allowed: a => a.system,
+    views: [
+      { id: "components", ...DS.views.components, Panel: DesignComponents },
+      { id: "tokens", ...DS.views.tokens, Panel: DesignTokens },
+      { id: "rules", ...DS.views.principles, Panel: DesignRules },
     ],
   },
 ];

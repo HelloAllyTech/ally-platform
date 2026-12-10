@@ -38,6 +38,13 @@ export class AssistantCopilotMessage extends BaseWithoutTenantEntity {
   @Column({ type: 'jsonb', nullable: true })
   metadata?: Record<string, any> | null;
 
+  /**
+   * OX1 D7: whose thread this row is in. Each person sees their own thread; NULL rows (written
+   * before D7 without a writer) are in every thread.
+   */
+  @Column({ type: 'int', nullable: true })
+  threadUserId?: number | null;
+
   /** Who sent a user row, or whose message started an assistant row. */
   @Column({ type: 'int', nullable: true })
   createdBy?: number | null;

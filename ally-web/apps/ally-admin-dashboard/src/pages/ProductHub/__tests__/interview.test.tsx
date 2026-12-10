@@ -1,6 +1,7 @@
 import React from "react";
 
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const api = vi.hoisted(() => {
@@ -15,13 +16,19 @@ const api = vi.hoisted(() => {
     answer: mutation(),
     notSure: mutation(),
     skip: mutation(),
+    takeBack: mutation(),
+    people: { current: [] as unknown[] },
     heldAnswer: mutation(),
     heldNotSure: mutation(),
     pass: mutation(),
     action: mutation(),
     pieces: { current: undefined as unknown },
+    opportunity: { current: undefined as unknown },
   };
 });
+vi.mock("@api/productHubRoadmap", () => ({
+  useGetHubOpportunityQuery: () => ({ data: api.opportunity.current }),
+}));
 
 vi.mock("@api/productHub", () => ({
   hubErrorMessage: (e: { data?: { message?: string } }, fallback: string) =>
@@ -36,6 +43,7 @@ vi.mock("@api/productHubInterview", () => ({
   useAnswerHubQuestionMutation: api.answer.hook,
   useNotSureHubQuestionMutation: api.notSure.hook,
   useSkipHubQuestionMutation: api.skip.hook,
+  useTakeBackHubQuestionMutation: api.takeBack.hook,
 }));
 vi.mock("@api/productHubNeedsYou", () => ({
   useAnswerHeldQuestionMutation: api.heldAnswer.hook,
@@ -43,20 +51,46 @@ vi.mock("@api/productHubNeedsYou", () => ({
   usePassHubQuestionMutation: api.pass.hook,
   useSendBackHubQuestionMutation: () => [vi.fn(), { isLoading: false }],
   useGetHubPassPeopleQuery: () => ({
-    data: {
-      people: [{ userId: 7, name: "Priya", tags: ["Clinical"], suggested: true, counts: "none" }],
-    },
+    data: { people: api.people.current },
     isLoading: false,
   }),
 }));
-vi.mock("@api/productHubIdeas", () => ({ useHubIdeaActionMutation: api.action.hook }));
+vi.mock("@api/productHubIdeas", () => ({
+  useHubIdeaActionMutation: api.action.hook,
+  useHubDictateMutation: () => [vi.fn(), { isLoading: false }],
+  useStartHubIdeaFromChatMutation: () => [vi.fn(), { isLoading: false }],
+  useLinkHubIdeaMutation: () => [vi.fn(), { isLoading: false }],
+}));
+// Chunk 10f: sendFromComposer also reaches the front door when no question waits.
+const agent = vi.hoisted(() => ({
+  on: false,
+  turn: vi.fn(),
+  undo: vi.fn(),
+  turns: [] as unknown[],
+}));
+vi.mock("@api/productHubFrontDoor", () => ({
+  useSendHubComposerMutation: () => [vi.fn(), { isLoading: false }],
+  // Chunk 10f: the composer agent (the Hub setting).
+  useGetHubComposerAgentQuery: () => ({ data: { on: agent.on } }),
+  useSendHubComposerTurnMutation: () => [agent.turn, { isLoading: false }],
+  useGetHubComposerTurnsQuery: (_id: string, o?: { skip?: boolean }) => ({
+    data: o?.skip ? undefined : { turns: agent.turns },
+  }),
+  useUndoHubComposerActionMutation: () => [agent.undo, { isLoading: false }],
+}));
+vi.mock("@pages/Roadmap/components/DictationButton", () => ({ DictationButton: () => null }));
 vi.mock("@api/productHubPieces", () => ({
   useGetHubIdeaPiecesQuery: () => ({ data: api.pieces.current }),
 }));
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock("sonner", () => ({ toast }));
+// Who is reading the page (the signed-in user's id; null when nobody is signed in).
+const signedIn = vi.hoisted(() => ({ userId: null as number | null }));
+vi.mock("../useHubSignedIn", () => ({
+  useHubSignedIn: () => ({ name: "Gopi", initials: "G", userId: signedIn.userId }),
+}));
 
-const { IdeaInterview } = await import("../home/IdeaInterview");
+const { IdeaInterview, InterviewComposer } = await import("../home/IdeaInterview");
 const { CaseProgress, CaseSoFar } = await import("../home/CaseSoFar");
 
 const ok = () => ({ unwrap: () => Promise.resolve({}) });
@@ -91,6 +125,12 @@ const view = (over: Record<string, unknown> = {}) => ({
 
 beforeEach(() => {
   vi.clearAllMocks();
+  agent.on = false;
+  agent.turns = [];
+  signedIn.userId = null;
+  api.people.current = [
+    { userId: 7, name: "Priya", tags: ["Clinical"], suggested: true, counts: "none" },
+  ];
   for (const m of [
     api.start,
     api.answer,
@@ -99,22 +139,21 @@ beforeEach(() => {
     api.heldAnswer,
     api.heldNotSure,
     api.pass,
+    api.takeBack,
     api.action,
   ])
     m.fn.mockReturnValue(ok());
 });
 
 describe("IdeaInterview", () => {
-  it("asks nothing until started, and says how to begin without a Start button", async () => {
+  it("asks nothing until started, and says in the chat that a reply starts it (no buttons)", () => {
     api.view.current = view({ waitingFor: "start", ideaState: "not_started", current: null });
     render(<IdeaInterview ideaId="i1" />);
     expect(screen.queryByTestId("product-hub-question")).toBeNull();
-    expect(screen.getByText(/Not started: nothing is being asked/)).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /Start the interview/ })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Look into it now" }));
-    await waitFor(() =>
-      expect(api.action.fn).toHaveBeenCalledWith({ id: "i1", action: "start-interview" }),
+    expect(screen.getByTestId("idea-not-started").textContent).toMatch(
+      /Nobody has looked into this yet/,
     );
+    expect(screen.queryByRole("button")).toBeNull();
   });
 
   it("reads as one conversation: the idea, what was looked up, then each question in order", () => {
@@ -174,18 +213,27 @@ describe("IdeaInterview", () => {
     expect(text).not.toMatch(/a guess/);
   });
 
-  it("shows one card with why, and sends the owner's words", async () => {
+  it("shows the question as the latest message, with why, and the composer answers it", async () => {
     api.view.current = view();
-    render(<IdeaInterview ideaId="i1" />);
-    expect(screen.getByText(/When did a counsellor/)).toBeTruthy();
-    expect(screen.getByText(/doesn't yet say who/)).toBeTruthy();
-    expect(screen.getByText("who it affects")).toBeTruthy();
-    const answer = screen.getByRole("button", { name: "Answer" }) as HTMLButtonElement;
-    expect(answer.disabled).toBe(true);
-    fireEvent.change(screen.getByLabelText("Answer in your own words"), {
-      target: { value: " Last week " },
-    });
-    fireEvent.click(answer);
+    render(
+      <MemoryRouter>
+        <IdeaInterview ideaId="i1" />
+        <InterviewComposer ideaId="i1" />
+      </MemoryRouter>,
+    );
+    const question = screen.getByTestId("product-hub-question");
+    expect(within(question).getByText(/When did a counsellor/)).toBeTruthy();
+    expect(within(question).getByText(/doesn't yet say who/)).toBeTruthy();
+    expect(within(question).getByText("who it affects")).toBeTruthy();
+    // Chunk 10f: no separate answer box in the message; the owner's words go in the composer.
+    expect(within(question).queryByRole("textbox")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Something else…" })).toBeNull();
+    const box = screen.getByLabelText("Your reply to the Hub's question") as HTMLTextAreaElement;
+    expect(box.placeholder).toBe("Reply in your own words…");
+    const send = screen.getByRole("button", { name: "Send" }) as HTMLButtonElement;
+    expect(send.disabled).toBe(true);
+    fireEvent.change(box, { target: { value: " Last week " } });
+    fireEvent.click(send);
     await waitFor(() =>
       expect(api.answer.fn).toHaveBeenCalledWith({
         ideaId: "i1",
@@ -193,9 +241,176 @@ describe("IdeaInterview", () => {
         answer: "Last week",
       }),
     );
+    await waitFor(() => expect(box.value).toBe(""));
   });
 
-  it("a quick pick is a whole answer; Something else… opens the owner's own words", async () => {
+  it("keeps the words in the composer when the answer fails", async () => {
+    api.view.current = view();
+    api.answer.fn.mockReturnValue({ unwrap: () => Promise.reject({ data: { message: "Nope" } }) });
+    render(<InterviewComposer ideaId="i1" />);
+    const box = screen.getByLabelText("Your reply to the Hub's question") as HTMLTextAreaElement;
+    fireEvent.change(box, { target: { value: "Last week" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Nope"));
+    expect(box.value).toBe("Last week");
+  });
+
+  it.each([
+    [{ working: true, current: null }, /looking into it/],
+    [
+      {
+        current: null,
+        passed: [
+          {
+            ...card({ id: "q9", status: "passed" }),
+            holder: { userId: 7, name: "Priya" },
+            heldSince: null,
+            sentBack: false,
+          },
+        ],
+      },
+      /the open question is with Priya/,
+    ],
+    [
+      { piece: { id: "p1", name: "Opportunity case", state: "locked", checks: 8, met: 8 } },
+      /this part is complete/,
+    ],
+  ])("turns the composer off with a reason when nothing waits (%#)", (over, reason) => {
+    api.view.current = view(over);
+    render(<InterviewComposer ideaId="i1" />);
+    const box = screen.getByLabelText("Your reply to the Hub's question") as HTMLTextAreaElement;
+    expect(box.disabled).toBe(true);
+    expect(screen.getByText(reason)).toBeTruthy();
+  });
+
+  describe("the composer agent (chunk 10f, Hub setting on)", () => {
+    const turn = (over: Record<string, unknown> = {}) => ({
+      id: "t1",
+      ideaId: "i1",
+      words: "Trainers. Also, we need dark mode.",
+      mode: "agent",
+      reply: "Saved your answer, and started 'Dark mode' as its own idea.",
+      actions: [
+        {
+          kind: "answer",
+          status: "done",
+          ideaId: null,
+          title: null,
+          undoable: false,
+          undone: false,
+        },
+        {
+          kind: "new_idea",
+          status: "done",
+          ideaId: "i2",
+          title: "Dark mode",
+          undoable: true,
+          undone: false,
+        },
+      ],
+      createdAt: "2026-12-09T10:00:00Z",
+      ...over,
+    });
+
+    it("sends every message to the agent, and keeps the box open with nothing waiting", async () => {
+      agent.on = true;
+      agent.turn.mockReturnValue(ok({ turn: turn(), captures: [] }));
+      api.view.current = view({ working: true, current: null });
+      render(<InterviewComposer ideaId="i1" />);
+      const box = screen.getByLabelText("Your reply to the Hub's question") as HTMLTextAreaElement;
+      expect(box.disabled).toBe(false);
+      expect(screen.getByText(/Nothing is waiting on you/)).toBeTruthy();
+      fireEvent.change(box, { target: { value: "no, it's for supervisors" } });
+      fireEvent.click(screen.getByRole("button", { name: "Send" }));
+      await waitFor(() =>
+        expect(agent.turn).toHaveBeenCalledWith({
+          words: "no, it's for supervisors",
+          source: "typed",
+          ideaId: "i1",
+          questionId: undefined,
+        }),
+      );
+      expect(api.answer.fn).not.toHaveBeenCalled();
+      await waitFor(() => expect(box.value).toBe(""));
+    });
+
+    it("shows the one line it said, a link to the idea it started, and a quiet Undo", async () => {
+      agent.on = true;
+      agent.turns = [turn()];
+      agent.undo.mockReturnValue(ok({ turn: turn() }));
+      api.view.current = view();
+      render(
+        <MemoryRouter>
+          <IdeaInterview ideaId="i1" />
+        </MemoryRouter>,
+      );
+      const line = screen.getByTestId("product-hub-agent-reply");
+      expect(within(line).getByText(/started 'Dark mode' as its own idea/)).toBeTruthy();
+      expect(within(line).getByRole("link", { name: "Open 'Dark mode'" })).toBeTruthy();
+      fireEvent.click(within(line).getByRole("button", { name: "Undo" }));
+      await waitFor(() => expect(agent.undo).toHaveBeenCalledWith({ turnId: "t1", index: 1 }));
+    });
+
+    it("a plain answer adds no line: the answer shows under its question", () => {
+      agent.on = true;
+      agent.turns = [
+        turn({
+          reply: "",
+          actions: [
+            {
+              kind: "answer",
+              status: "done",
+              ideaId: null,
+              title: null,
+              undoable: false,
+              undone: false,
+            },
+          ],
+        }),
+      ];
+      api.view.current = view();
+      render(
+        <MemoryRouter>
+          <IdeaInterview ideaId="i1" />
+        </MemoryRouter>,
+      );
+      expect(screen.queryByTestId("product-hub-agent-reply")).toBeNull();
+    });
+
+    it("with the setting off, nothing from the agent shows and the rule applies", () => {
+      agent.turns = [turn()];
+      api.view.current = view({ working: true, current: null });
+      render(
+        <MemoryRouter>
+          <IdeaInterview ideaId="i1" />
+          <InterviewComposer ideaId="i1" />
+        </MemoryRouter>,
+      );
+      expect(screen.queryByTestId("product-hub-agent-reply")).toBeNull();
+      expect(
+        (screen.getByLabelText("Your reply to the Hub's question") as HTMLTextAreaElement).disabled,
+      ).toBe(true);
+    });
+  });
+
+  it("says who it waits for, in the chat, when the open question is passed", () => {
+    api.view.current = view({
+      current: null,
+      passed: [
+        {
+          ...card({ id: "q9", status: "passed" }),
+          holder: { userId: 7, name: "Priya" },
+          heldSince: null,
+          sentBack: false,
+        },
+      ],
+    });
+    render(<IdeaInterview ideaId="i1" />);
+    expect(screen.getByText(/Waiting for Priya to answer/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Start again" })).toBeNull();
+  });
+
+  it("a quick pick inside the message is a whole answer", async () => {
     api.view.current = view({
       current: card({
         format: "pick_one",
@@ -203,9 +418,9 @@ describe("IdeaInterview", () => {
       }),
     });
     render(<IdeaInterview ideaId="i1" />);
-    expect(screen.getByText("Then it's a habit")).toBeTruthy();
-    expect(screen.queryByLabelText("Answer in your own words")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: /Daily/ }));
+    const question = screen.getByTestId("product-hub-question");
+    expect(within(question).getByText("Then it's a habit")).toBeTruthy();
+    fireEvent.click(within(question).getByRole("button", { name: /Daily/ }));
     await waitFor(() =>
       expect(api.answer.fn).toHaveBeenCalledWith({
         ideaId: "i1",
@@ -213,8 +428,6 @@ describe("IdeaInterview", () => {
         answer: "Daily",
       }),
     );
-    fireEvent.click(screen.getByRole("button", { name: "Something else…" }));
-    expect(screen.getByLabelText("Answer in your own words")).toBeTruthy();
   });
 
   it("shows what research found on a confirm card", () => {
@@ -258,6 +471,41 @@ describe("IdeaInterview", () => {
     expect(screen.getByText(/stopped before/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Start again" }));
     await waitFor(() => expect(api.start.fn).toHaveBeenCalledWith("i1"));
+  });
+
+  it("gives a failed pass a reason from its recorded error (audit #15)", () => {
+    api.view.current = view({
+      current: null,
+      lastRun: {
+        pass: "deep",
+        status: "failed",
+        error: "request to ally-ai failed: getaddrinfo ENOTFOUND",
+        outcome: null,
+        finishedAt: null,
+      },
+    });
+    render(<IdeaInterview ideaId="i1" />);
+    expect(screen.getByTestId("stop-reason").textContent).toMatch(/research service didn't answer/);
+  });
+
+  it("never asks for a type an idea already has (audit #5)", () => {
+    const idea = (type: unknown) =>
+      ({ id: "i1", title: "Quarterly report", type, area: null, state: "in_interview" }) as never;
+    api.view.current = view({ waitingFor: "type", current: null, ideaState: "in_interview" });
+    // No type: a reply works it out (chunk 10f).
+    const { unmount } = render(<IdeaInterview ideaId="i1" idea={idea(null)} />);
+    expect(screen.getByTestId("idea-not-started").textContent).toMatch(/what kind of idea/);
+    unmount();
+    // A type but no pieces: say what's actually missing.
+    render(
+      <IdeaInterview
+        ideaId="i1"
+        idea={idea({ id: "t1", key: "improvement", name: "Improvement" })}
+      />,
+    );
+    const line = screen.getByTestId("idea-not-started").textContent;
+    expect(line).toMatch(/set as Improvement, but its pieces aren't set up yet/);
+    expect(line).not.toMatch(/what kind of idea/);
   });
 
   it("asks nothing once the case is locked", () => {
@@ -339,6 +587,104 @@ describe("IdeaInterview", () => {
       expect(screen.getByText("Priya answered")).toBeTruthy();
       expect(screen.getByText("Weekly")).toBeTruthy();
     });
+
+    describe("Answer it myself (chunk 10m)", () => {
+      const stuckView = () =>
+        view({
+          current: null,
+          stuck: [
+            {
+              key: "two_sources",
+              label: "Backed by evidence, or a plan to gather it",
+              questionId: "q9",
+              text: "Where else have you seen this?",
+            },
+          ],
+        });
+
+      it("takes a stuck check back next to Pass to…, and says its question comes in the chat", async () => {
+        api.view.current = stuckView();
+        render(<IdeaInterview ideaId="i1" />);
+        const stuck = screen.getByTestId("product-hub-stuck");
+        expect(stuck.textContent).toMatch(/or answer it yourself/);
+        expect(within(stuck).getByRole("button", { name: "Pass to…" })).toBeTruthy();
+        fireEvent.click(within(stuck).getByRole("button", { name: "Answer it myself" }));
+        await waitFor(() =>
+          expect(api.takeBack.fn).toHaveBeenCalledWith({
+            ideaId: "i1",
+            questionId: "q9",
+            criterionKey: "two_sources",
+          }),
+        );
+        await waitFor(() =>
+          expect(toast.success).toHaveBeenCalledWith(
+            "It's back with you. Its next question will come up in the chat.",
+          ),
+        );
+      });
+
+      it("offers it in Pass to… when nobody else can see the Hub", async () => {
+        api.people.current = [];
+        api.view.current = stuckView();
+        render(<IdeaInterview ideaId="i1" />);
+        fireEvent.click(screen.getByRole("button", { name: "Pass to…" }));
+        const panel = screen.getByTestId("product-hub-pass");
+        expect(panel.textContent).toMatch(/Nobody else can see the Product Hub yet/);
+        fireEvent.click(within(panel).getByRole("button", { name: "Answer it myself" }));
+        await waitFor(() =>
+          expect(api.takeBack.fn).toHaveBeenCalledWith({
+            ideaId: "i1",
+            questionId: "q9",
+            criterionKey: "two_sources",
+          }),
+        );
+      });
+
+      it("stacks the check, its question and the actions on narrow screens (a row from sm up)", () => {
+        api.view.current = stuckView();
+        render(<IdeaInterview ideaId="i1" />);
+        const row = screen.getByTestId("product-hub-stuck-row");
+        // jsdom has no layout: check the classes. A column by default, a row only from `sm`.
+        expect(row.className).toMatch(/(^| )flex-col( |$)/);
+        expect(row.className).toMatch(/sm:flex-row/);
+        expect(row.className).not.toMatch(/(^| )flex-wrap( |$)/);
+        expect([...row.children].map(el => el.textContent)).toEqual([
+          "Backed by evidence, or a plan to gather it",
+          "Where else have you seen this?",
+          "Pass to…Answer it myself",
+        ]);
+        // The question no longer grows to fill a squeezed row on a narrow screen.
+        expect(row.children[1].className).not.toMatch(/(^| )flex-1( |$)/);
+      });
+
+      it("keeps Pass to… as it was when someone else can take it", () => {
+        api.view.current = stuckView();
+        render(<IdeaInterview ideaId="i1" />);
+        fireEvent.click(screen.getByRole("button", { name: "Pass to…" }));
+        const panel = screen.getByTestId("product-hub-pass");
+        expect(within(panel).getByText("Priya")).toBeTruthy();
+        expect(within(panel).queryByRole("button", { name: "Answer it myself" })).toBeNull();
+      });
+
+      it("says why when the check can't be taken back", async () => {
+        api.takeBack.fn.mockReturnValue({
+          unwrap: () =>
+            Promise.reject({
+              data: {
+                message: "That check isn't waiting on anyone now. Refresh to see the latest.",
+              },
+            }),
+        });
+        api.view.current = stuckView();
+        render(<IdeaInterview ideaId="i1" />);
+        fireEvent.click(screen.getByRole("button", { name: "Answer it myself" }));
+        await waitFor(() =>
+          expect(toast.error).toHaveBeenCalledWith(
+            "That check isn't waiting on anyone now. Refresh to see the latest.",
+          ),
+        );
+      });
+    });
   });
 });
 
@@ -356,10 +702,23 @@ describe("The case so far", () => {
     evidence,
   });
 
+  it('says it is loading, never "not started", while the interview loads (audit #16)', () => {
+    const { unmount } = render(<CaseSoFar ideaId="i1" data={undefined} loading />);
+    expect(screen.getByTestId("case-so-far-empty").textContent).toMatch(/Loading its checks/);
+    expect(screen.getByTestId("case-so-far-empty").textContent).not.toMatch(
+      /once the interview starts/,
+    );
+    unmount();
+    render(<CaseSoFar ideaId="i1" data={undefined} />);
+    expect(screen.getByTestId("case-so-far-empty").textContent).toMatch(
+      /once the interview starts/,
+    );
+  });
+
   it("shows the quiet progress line: n of m settled, and about how many more", () => {
     render(<CaseProgress data={view() as never} />);
     expect(screen.getByTestId("case-progress").textContent).toBe(
-      "The case: 2 of 8 settled · about 6 more questions",
+      "Problem & evidence: 2 of 8 settled · about 6 more questions",
     );
   });
 
@@ -509,6 +868,79 @@ describe("Strategy fit and the PRD (chunk 09)", () => {
     expect(screen.queryByRole("button", { name: "Start again" })).toBeNull();
   });
 
+  describe("when it waits on the reader themself", () => {
+    const decision = (over: Record<string, unknown> = {}) => ({
+      id: "b1",
+      piece: "Strategy fit",
+      check: "Names a strategy bet",
+      criterionKey: "names_bet",
+      status: "open",
+      decider: "Gopi",
+      deciderUserId: 5,
+      decidedBy: null,
+      reason: "worth it for funders",
+      note: null,
+      createdAt: "2026-12-08T03:00:00Z",
+      decidedAt: null,
+      ...over,
+    });
+    const showBoth = () =>
+      render(
+        <MemoryRouter>
+          <IdeaInterview ideaId="i1" />
+          <InterviewComposer ideaId="i1" />
+        </MemoryRouter>,
+      );
+
+    it("sends the reader to Needs you for their own decision, never 'nothing is needed from you'", () => {
+      signedIn.userId = 5;
+      api.view.current = strategyView({ current: null, betDecisions: [decision()] });
+      showBoth();
+      const line = screen.getByTestId("waits-on-you");
+      expect(line.textContent).toBe("This waits on your decision in Needs you.");
+      expect(within(line).getByRole("link", { name: "Needs you" }).getAttribute("href")).toBe(
+        "/product-hub/needs-you",
+      );
+      expect(screen.queryByText(/Nothing is needed from you/)).toBeNull();
+      expect(screen.queryByText(/waiting for Gopi/i)).toBeNull();
+      expect(
+        screen.getByText("Nothing to answer here: your decision waits in Needs you."),
+      ).toBeTruthy();
+    });
+
+    it("sends the reader to Strategy for their own conflict", () => {
+      signedIn.userId = 5;
+      api.view.current = strategyView({
+        current: null,
+        conflicts: [conflict({ strategyOwnerUserId: 5 })],
+      });
+      showBoth();
+      const line = screen.getByTestId("waits-on-you");
+      expect(line.textContent).toBe("This waits on your answer in Strategy.");
+      expect(within(line).getByRole("link", { name: "Strategy" }).getAttribute("href")).toBe(
+        "/roadmap/strategy",
+      );
+      expect(screen.queryByText(/Nothing is needed from you/)).toBeNull();
+      expect(
+        screen.getByText("Nothing to answer here: your answer waits in Strategy."),
+      ).toBeTruthy();
+    });
+
+    it("keeps naming someone else as before", () => {
+      signedIn.userId = 5;
+      api.view.current = strategyView({
+        current: null,
+        betDecisions: [decision({ decider: "Sandeep", deciderUserId: 1 })],
+      });
+      showBoth();
+      expect(screen.queryByTestId("waits-on-you")).toBeNull();
+      expect(
+        screen.getByText("Waiting for Sandeep. Nothing is needed from you until they answer."),
+      ).toBeTruthy();
+      expect(screen.getByText("Nothing to answer: waiting for Sandeep.")).toBeTruthy();
+    });
+  });
+
   it("shows the strategy owner's decision when it comes back", () => {
     api.view.current = strategyView({
       conflicts: [conflict({ status: "answered", answer: "Make an exception for this idea" })],
@@ -570,7 +1002,104 @@ describe("Strategy fit and the PRD (chunk 09)", () => {
   it("an older ally-be without pieces reads as before", () => {
     render(<CaseProgress data={view() as never} />);
     expect(screen.getByTestId("case-progress").textContent).toBe(
-      "The case: 2 of 8 settled · about 6 more questions",
+      "Problem & evidence: 2 of 8 settled · about 6 more questions",
     );
+  });
+});
+
+describe("the end of the thread", () => {
+  const piece = (id: string, name: string, state: string, needed = true) => ({
+    id,
+    key: id,
+    name,
+    state,
+    needed,
+    checks: 4,
+    met: state === "locked" ? 4 : 1,
+    status: state === "locked" ? "locked" : "next",
+  });
+  const leader = (over: Record<string, unknown> = {}) => ({
+    leader: {
+      current: null,
+      chosenBy: null,
+      chosenAt: null,
+      decider: { userId: 1, name: "Asha Rao", reason: "idea_owner" },
+      canChoose: true,
+      asBackup: false,
+      ...over,
+    },
+  });
+  const opportunityView = () =>
+    view({
+      ideaState: "opportunity",
+      current: null,
+      piece: { id: "p1", name: "Problem & evidence", state: "locked", checks: 4, met: 4 },
+      pieces: [
+        piece("p1", "Problem & evidence", "locked"),
+        piece("p3", "Requirements & scope", "open", false),
+      ],
+    });
+  const show = () =>
+    render(
+      <MemoryRouter>
+        <IdeaInterview ideaId="i1" opportunityCode="OPP-0995" />
+      </MemoryRouter>,
+    );
+
+  it("says what is next when one section locks and another is still to come", () => {
+    api.view.current = view({
+      current: null,
+      piece: { id: "p2", name: "Strategy fit", state: "locked", checks: 4, met: 4 },
+      pieces: [
+        piece("p1", "Problem & evidence", "locked"),
+        piece("p2", "Strategy fit", "locked"),
+        piece("p3", "Requirements & scope", "open"),
+      ],
+    });
+    show();
+    expect(screen.getByText("Strategy fit is complete. Next: Requirements & scope")).toBeTruthy();
+    expect(screen.queryByTestId("idea-opportunity-closing")).toBeNull();
+  });
+
+  it("ends with the Opportunity: who chooses its leader, and one way through", () => {
+    api.view.current = opportunityView();
+    api.opportunity.current = leader();
+    show();
+    const card = screen.getByTestId("idea-opportunity-closing");
+    expect(within(card).getByText("OPP-0995")).toBeTruthy();
+    expect(within(card).getByText("Next: you choose its leader.")).toBeTruthy();
+    expect(within(card).getByRole("link", { name: "Open OPP-0995" }).getAttribute("href")).toBe(
+      "/product-hub/roadmap/OPP-0995",
+    );
+    // The plain green line is gone.
+    expect(screen.queryByText(/is complete/)).toBeNull();
+  });
+
+  it("names who chooses when it isn't me, and who leads once chosen", () => {
+    api.view.current = opportunityView();
+    api.opportunity.current = leader({
+      canChoose: false,
+      decider: { userId: 2, name: "Dev Shah", reason: "product_owner" },
+    });
+    const { unmount } = show();
+    expect(screen.getByText("Next: Dev Shah chooses its leader.")).toBeTruthy();
+    unmount();
+    api.opportunity.current = leader({ current: { userId: 4, name: "Meera Iyer" } });
+    show();
+    expect(screen.getByText("Led by Meera Iyer.")).toBeTruthy();
+  });
+
+  it("keeps the interview going for a section someone added to the Opportunity", () => {
+    api.view.current = view({
+      ideaState: "opportunity",
+      piece: { id: "p3", name: "Requirements & scope", state: "open", checks: 4, met: 1 },
+      pieces: [
+        piece("p1", "Problem & evidence", "locked"),
+        piece("p3", "Requirements & scope", "open"),
+      ],
+    });
+    show();
+    expect(screen.queryByTestId("idea-opportunity-closing")).toBeNull();
+    expect(screen.getByText("When did a counsellor last lose time on notes?")).toBeTruthy();
   });
 });

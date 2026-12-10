@@ -20,6 +20,7 @@ import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-togg
 import {
   ProductHubAnswerDto,
   ProductHubNotSureDto,
+  ProductHubTakeBackDto,
 } from '../dto/product-hub-interview.dto';
 import { InterviewService } from '../interview/interview.service';
 
@@ -55,6 +56,20 @@ export class ProductHubInterviewController {
   })
   start(@Param('id', ParseUUIDPipe) id: string, @Req() req: AuthedRequest) {
     return this.interviews.start(req.user.id, id, 'start');
+  }
+
+  @Post('sections/:pieceId')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      'Add a section the type leaves optional (owner, leader or product owner), then start its interview',
+  })
+  addSection(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('pieceId', ParseUUIDPipe) pieceId: string,
+    @Req() req: AuthedRequest,
+  ) {
+    return this.interviews.addSection(req.user.id, id, pieceId);
   }
 
   @Post('questions/:questionId/answer')
@@ -93,5 +108,25 @@ export class ProductHubInterviewController {
     @Req() req: AuthedRequest,
   ) {
     return this.interviews.skip(req.user.id, id, questionId);
+  }
+
+  @Post('questions/:questionId/take-back')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      'Answer it myself: take back a check asked twice that still waits, so the interview asks it again',
+  })
+  takeBack(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('questionId', ParseUUIDPipe) questionId: string,
+    @Body() dto: ProductHubTakeBackDto,
+    @Req() req: AuthedRequest,
+  ) {
+    return this.interviews.takeBack(
+      req.user.id,
+      id,
+      questionId,
+      dto.criterionKey,
+    );
   }
 }

@@ -23,6 +23,7 @@ vi.mock("@api/productHubInterview", () => ({
   useAnswerHubQuestionMutation: () => [vi.fn(), { isLoading: false }],
   useNotSureHubQuestionMutation: () => [vi.fn(), { isLoading: false }],
   useSkipHubQuestionMutation: () => [vi.fn(), { isLoading: false }],
+  useTakeBackHubQuestionMutation: () => [vi.fn(), { isLoading: false }],
 }));
 vi.mock("@api/productHubNeedsYou", () => ({
   useAnswerHeldQuestionMutation: () => [vi.fn(), { isLoading: false }],
@@ -40,6 +41,14 @@ vi.mock("@api/productHubPieces", () => ({
     refetch: api.refetch,
     isUninitialized: false,
   }),
+}));
+// Chunk 10f: the composer agent (the Hub setting), off.
+vi.mock("@api/productHubFrontDoor", () => ({
+  useSendHubComposerMutation: () => [vi.fn(), { isLoading: false }],
+  useGetHubComposerAgentQuery: () => ({ data: { on: false } }),
+  useSendHubComposerTurnMutation: () => [vi.fn(), { isLoading: false }],
+  useGetHubComposerTurnsQuery: () => ({ data: undefined }),
+  useUndoHubComposerActionMutation: () => [vi.fn(), { isLoading: false }],
 }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
@@ -111,7 +120,7 @@ describe("the next piece on the progress line", () => {
       />,
     );
     expect(screen.getByTestId("case-progress").textContent).toBe(
-      "The case: 2 of 4 settled · about 2 more questions",
+      "Problem & evidence: 2 of 4 settled · about 2 more questions",
     );
   });
 
@@ -130,7 +139,7 @@ describe("the next piece on the progress line", () => {
       />,
     );
     expect(screen.getByTestId("case-progress").textContent).toBe(
-      "The case: 2 of 4 settled · about 2 more questions, then PRD",
+      "Problem & evidence: 2 of 4 settled · about 2 more questions, then PRD",
     );
   });
 
@@ -174,7 +183,9 @@ describe("the next piece on the progress line", () => {
         }
       />,
     );
-    expect(screen.getByTestId("case-progress").textContent).toBe("The case: 4 of 4 settled");
+    expect(screen.getByTestId("case-progress").textContent).toBe(
+      "Problem & evidence: 4 of 4 settled",
+    );
   });
 });
 
@@ -208,6 +219,97 @@ describe("the case so far", () => {
       />,
     );
     expect(api.refetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("a check settled by code shows that source's quote, not the earlier answer", () => {
+    const ev = (over: Record<string, unknown>) => ({
+      kind: "answer",
+      grade: "met",
+      quote: "It supports the partner-retention goal",
+      recordedBy: "person",
+      recordedByName: null,
+      sourceLabel: null,
+      sourceRef: null,
+      counts: true,
+      withdrawn: null,
+      ...over,
+    });
+    api.pieces.current = {
+      ideaId: "i1",
+      pieces: [
+        {
+          id: "p1",
+          state: "locked",
+          criteria: [
+            {
+              ...crit("names_bet", "Names a bet", "met"),
+              evidence: [
+                ev({}),
+                ev({
+                  kind: "source",
+                  recordedBy: "code_check",
+                  quote: "Outside the bets: funders ask for it (accepted by Pat)",
+                  sourceLabel: "Pat's decision",
+                }),
+              ],
+            },
+          ],
+        },
+      ],
+    };
+    render(<CaseSoFar ideaId="i1" data={view() as never} />);
+    const row = within(screen.getByTestId("case-so-far")).getAllByRole("listitem")[0];
+    expect(row.textContent).toContain("Outside the bets: funders ask for it");
+    expect(row.textContent).not.toContain("partner-retention");
+  });
+
+  it("a met check rests on its met source, not an earlier partly met one", () => {
+    // Prod 12-09: "Checked against what Ally won't do" showed met, citing an unrelated
+    // hypothesis bet the judge had graded partly met before it found the non-goal.
+    const ev = (over: Record<string, unknown>) => ({
+      kind: "source",
+      grade: "met",
+      quote: "",
+      recordedBy: "judge",
+      recordedByName: null,
+      sourceLabel: null,
+      sourceRef: null,
+      counts: true,
+      withdrawn: null,
+      ...over,
+    });
+    api.pieces.current = {
+      ideaId: "i1",
+      pieces: [
+        {
+          id: "p1",
+          state: "locked",
+          criteria: [
+            {
+              ...crit("wont_do_check", "Checked against what Ally won't do", "met"),
+              evidenceRule: "source",
+              evidence: [
+                ev({
+                  grade: "partly_met",
+                  quote: "Pause or deprioritise new Course Copilot roadmap items",
+                  sourceLabel: "Strategy · Bets and coherent actions (hypothesis)",
+                }),
+                ev({ kind: "answer", quote: "No. None of the non-goals applies." }),
+                ev({
+                  quote: "Ally will explicitly not pursue serving consumer users",
+                  sourceLabel: "Strategy · What we won't do (decided)",
+                }),
+              ],
+            },
+          ],
+        },
+      ],
+    };
+    render(<CaseSoFar ideaId="i1" data={view() as never} />);
+    const row = within(screen.getByTestId("case-so-far")).getAllByRole("listitem")[0];
+    expect(row.textContent).toContain("explicitly not pursue serving consumer users");
+    expect(row.textContent).toContain("What we won't do");
+    expect(row.textContent).not.toContain("Course Copilot");
   });
 
   it("marks a check the product owner is deciding as with them, and says the owner waits", () => {

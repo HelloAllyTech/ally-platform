@@ -38,6 +38,14 @@ import {
 } from './interview/interview-ai.client';
 import { InterviewGatewayTools } from './interview/interview-gateway-tools.service';
 import { InterviewService } from './interview/interview.service';
+import {
+  HUB_BUG_REPORT_COUNTS,
+  HUB_WEB_RESEARCH,
+  HubResearchSources,
+  HubWebResearch,
+  SqlBugReportCounts,
+} from './interview/research-sources.service';
+import { AnalyticsModule } from 'src/analytics/analytics.module';
 import { INTERVIEW_STORE, InterviewStore } from './interview/interview.store';
 import { STRATEGY_LINK, StrategyLink } from './interview/strategy-link.service';
 import { BetDecisionService } from './interview/bet-decision.service';
@@ -53,6 +61,12 @@ import { NEEDS_YOU_STORE, NeedsYouStore } from './needs-you/needs-you.store';
 import { ProductHubAccessService } from './service/product-hub-access.service';
 import { ProductHubSettingsService } from './service/product-hub-settings.service';
 import { OpportunitiesService } from './opportunities/opportunities.service';
+import { OpportunityLifecycleService } from './opportunities/opportunity-lifecycle.service';
+import {
+  OLD_ROADMAP_LINK,
+  OldRoadmapLink,
+} from './opportunities/old-roadmap-link';
+import { ProductRoadmapModule } from 'src/product-roadmap/product-roadmap.module';
 import {
   OPPORTUNITY_STORE,
   OpportunityStore,
@@ -69,6 +83,24 @@ import {
   OldRoadmapImportStore,
 } from './old-roadmap/old-roadmap-import.store';
 import { OldRoadmapImportService } from './old-roadmap/old-roadmap-import.service';
+import { ProductHubFrontDoorController } from './controller/product-hub-front-door.controller';
+import { ComposerAgentService } from './front-door/composer-agent.service';
+import {
+  COMPOSER_AGENT_STORE,
+  ComposerAgentStore,
+} from './front-door/composer-agent.store';
+import { FrontDoorService } from './front-door/front-door.service';
+import {
+  FRONT_DOOR_STORE,
+  FrontDoorStore,
+} from './front-door/front-door.store';
+import {
+  HUB_AGENT_AI,
+  HubAgentAiClient,
+} from './front-door/hub-agent-ai.client';
+import { HubAgentTools } from './front-door/hub-agent-tools.service';
+import { HUB_BUG_REPORTS, HubBugReports } from './front-door/hub-bug-reports';
+import { HUB_CLASSIFIER, LlmHubClassifier } from './front-door/hub-classifier';
 
 /**
  * The Product Hub (docs/product-hub/plan.md): the Roadmap's successor, behind the Dark
@@ -85,6 +117,8 @@ import { OldRoadmapImportService } from './old-roadmap/old-roadmap-import.servic
  * `_opportunity_events`), the Roadmap feed, documents and choosing a leader.
  * Chunk 10a: the one-way, re-runnable copy of the old Roadmap into Hub ideas and Opportunities
  * (`product_hub_old_roadmap_imports`, `_refreshes`).
+ * Chunk 10c: the front door: one composer (the Hub classifier), the Hub agent's tools, search,
+ * the event inbox (`product_hub_events`) and activity log.
  * FeatureToggleService comes from the global authorization module.
  */
 @Module({
@@ -101,6 +135,10 @@ import { OldRoadmapImportService } from './old-roadmap/old-roadmap-import.servic
     AwsModule,
     // Chunk 09: Strategy fit reads the Strategy Agent's model and files conflicts on its feed.
     StrategyAgentModule,
+    // Chunk 10o: the interview researcher reads the admin Analytics page's aggregates.
+    AnalyticsModule,
+    // Chunk 10d: an imported Opportunity reads its old Roadmap item through the old read model.
+    ProductRoadmapModule,
   ],
   controllers: [
     ProductHubSettingsController,
@@ -110,6 +148,7 @@ import { OldRoadmapImportService } from './old-roadmap/old-roadmap-import.servic
     ProductHubInterviewController,
     ProductHubNeedsYouController,
     ProductHubRoadmapController,
+    ProductHubFrontDoorController,
   ],
   providers: [
     ProductHubAccessService,
@@ -135,6 +174,10 @@ import { OldRoadmapImportService } from './old-roadmap/old-roadmap-import.servic
     { provide: INTERVIEW_AI, useClass: InterviewAiClient },
     InterviewService,
     InterviewGatewayTools,
+    // Chunk 10o: the researcher's checkable sources and the web search switch.
+    HubResearchSources,
+    { provide: HUB_BUG_REPORT_COUNTS, useClass: SqlBugReportCounts },
+    { provide: HUB_WEB_RESEARCH, useClass: HubWebResearch },
     // Chunk 07: passing questions, Needs you, reminders and the daily email (toggle holders only).
     { provide: NEEDS_YOU_STORE, useClass: NeedsYouStore },
     { provide: HUB_MAILER, useClass: SesHubMailer },
@@ -146,6 +189,8 @@ import { OldRoadmapImportService } from './old-roadmap/old-roadmap-import.servic
     // Chunk 08: Opportunities. The generator runs inside chunk 05's piece writes (one writer per
     // idea); the service serves the Roadmap feed, documents and the leader choice.
     { provide: OPPORTUNITY_STORE, useClass: OpportunityStore },
+    { provide: OLD_ROADMAP_LINK, useClass: OldRoadmapLink },
+    OpportunityLifecycleService,
     // Only pieces an agent interviews today hold the Opportunity back (Design and Engineering docs
     // wait for chunk 11's agents).
     { provide: INTERVIEWED_AGENTS, useValue: INTERVIEW_AGENTS },
@@ -155,6 +200,17 @@ import { OldRoadmapImportService } from './old-roadmap/old-roadmap-import.servic
     // Chunk 10a: the one-way copy of the old Roadmap into the Hub, and its refreshes.
     { provide: IMPORT_STORE, useClass: OldRoadmapImportStore },
     OldRoadmapImportService,
+    // Chunk 10c: the front door. The classifier and the Hub agent (ally-ai) sit behind interfaces;
+    // the agent's tools register on the shared gateway as `product_hub_agent`.
+    { provide: FRONT_DOOR_STORE, useClass: FrontDoorStore },
+    { provide: HUB_CLASSIFIER, useClass: LlmHubClassifier },
+    // Chunk 10l: Home files "something's broken" through the sidebar's bug-reports service.
+    { provide: HUB_BUG_REPORTS, useClass: HubBugReports },
+    { provide: HUB_AGENT_AI, useClass: HubAgentAiClient },
+    FrontDoorService,
+    { provide: COMPOSER_AGENT_STORE, useClass: ComposerAgentStore },
+    ComposerAgentService,
+    HubAgentTools,
   ],
   exports: [ProductHubSettingsService, ProductHubAccessService],
 })

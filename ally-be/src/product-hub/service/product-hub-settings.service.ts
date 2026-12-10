@@ -142,6 +142,9 @@ export class ProductHubSettingsService {
         productOwner: person(settings.productOwnerUserId),
         ownerAssignsLeaders: settings.ownerAssignsLeaders,
         reminderWorkingDays: settings.reminderWorkingDays,
+        composerAgent: !!settings.composerAgent,
+        composerReportsBugs: !!settings.composerReportsBugs,
+        researchWebSearch: settings.researchWebSearch !== false,
         updatedAt: settings.updatedAt,
         updatedBy: person(settings.updatedBy),
       },
@@ -371,6 +374,9 @@ export class ProductHubSettingsService {
       productOwnerUserId?: number | null;
       ownerAssignsLeaders?: boolean;
       reminderWorkingDays?: number;
+      composerAgent?: boolean;
+      composerReportsBugs?: boolean;
+      researchWebSearch?: boolean;
     },
     actor: number,
   ) {
@@ -388,6 +394,15 @@ export class ProductHubSettingsService {
       }
       if (patch.reminderWorkingDays !== undefined) {
         row.reminderWorkingDays = cleanReminderDays(patch.reminderWorkingDays);
+      }
+      if (patch.composerAgent !== undefined) {
+        row.composerAgent = !!patch.composerAgent;
+      }
+      if (patch.composerReportsBugs !== undefined) {
+        row.composerReportsBugs = !!patch.composerReportsBugs;
+      }
+      if (patch.researchWebSearch !== undefined) {
+        row.researchWebSearch = !!patch.researchWebSearch;
       }
       const after = this.generalSnapshot(row);
       if (JSON.stringify(before) === JSON.stringify(after)) return;
@@ -1178,6 +1193,9 @@ export class ProductHubSettingsService {
       productOwnerUserId: row.productOwnerUserId ?? null,
       ownerAssignsLeaders: row.ownerAssignsLeaders,
       reminderWorkingDays: row.reminderWorkingDays,
+      composerAgent: !!row.composerAgent,
+      composerReportsBugs: !!row.composerReportsBugs,
+      researchWebSearch: row.researchWebSearch !== false,
     };
   }
 

@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { recordHubEvent } from '../front-door/hub-events';
 import { DataSource, EntityManager } from 'typeorm';
 import type {
   ProductHubAgent,
@@ -20,6 +21,7 @@ import {
   type ProposalStatus,
 } from './pieces.constants';
 import type { MatrixCell, PinRow } from './pieces.rules';
+import { INTERVIEW_AGENTS } from '../interview/interview.constants';
 import type { IdeaState } from '../capture/capture.constants';
 import {
   SqlOpportunityTx,
@@ -402,6 +404,25 @@ export class SqlPieceTx implements PieceTx {
         row.counts,
       ],
     );
+    // Chunk 10c: a check met, in the piece transaction.
+    if (row.grade === 'met' && row.counts) {
+      await recordHubEvent(this.m, {
+        kind: 'check_met',
+        ideaId: this.ideaId,
+        actorKind:
+          row.recordedBy === 'person'
+            ? 'person'
+            : row.recordedBy === 'code_check'
+              ? 'code'
+              : 'agent',
+        actorUserId: row.recordedByUserId,
+        payload: {
+          ideaPieceId: row.ideaPieceId,
+          criterionKey: row.criterionKey,
+          evidenceId: created.id,
+        },
+      });
+    }
     return created.id as string;
   }
 
@@ -435,6 +456,21 @@ export class SqlPieceTx implements PieceTx {
         row.status,
       ],
     );
+    // Chunk 10c: a lock or reopen, in the piece transaction.
+    if (row.kind === 'locked' || row.kind === 'reopened') {
+      await recordHubEvent(this.m, {
+        kind: row.kind === 'locked' ? 'piece_locked' : 'piece_reopened',
+        ideaId: this.ideaId,
+        actorKind:
+          row.actor === 'person'
+            ? 'person'
+            : row.actor === 'code_check'
+              ? 'code'
+              : 'agent',
+        actorUserId: row.actorUserId,
+        payload: { ideaPieceId: row.ideaPieceId, pieceEventId: created.id },
+      });
+    }
     return created.id as string;
   }
 
@@ -478,15 +514,18 @@ export class PieceStore implements PieceStorePort {
       needed: number;
       pinned: number;
     }[] = await this.dataSource.query(
+      // Only pieces the idea's type needs and an agent interviews, as the idea page's progress
+      // line and the Opportunity rule count them: an Engineering doc no agent writes yet isn't one.
       `SELECT ip."ideaId",
-              COUNT(*) FILTER (WHERE ip."state" = 'locked' AND ip."needed" IS DISTINCT FROM false)::int AS "locked",
-              COUNT(*) FILTER (WHERE ip."needed" IS DISTINCT FROM false)::int AS "needed",
+              COUNT(*) FILTER (WHERE ip."state" = 'locked' AND ip."needed" = true AND p."agent" = ANY($3))::int AS "locked",
+              COUNT(*) FILTER (WHERE ip."needed" = true AND p."agent" = ANY($3))::int AS "needed",
               COUNT(*)::int AS "pinned"
          FROM "product_hub_idea_pieces" ip
+         JOIN "product_hub_pieces" p ON p."id" = ip."pieceId"
          JOIN "product_hub_ideas" i ON i."id" = ip."ideaId"
         WHERE i."ownerUserId" = $1 AND i."archivedAt" IS NULL
         GROUP BY ip."ideaId" LIMIT $2`,
-      [userId, PIECE_LIMITS.SUMMARY_MAX],
+      [userId, PIECE_LIMITS.SUMMARY_MAX, [...INTERVIEW_AGENTS]],
     );
     return rows;
   }

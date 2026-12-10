@@ -1,6 +1,6 @@
-import React from "react";
+import React, { Suspense, lazy } from "react";
 
-import { NavLink, Navigate, Route, Routes } from "react-router-dom";
+import { NavLink, Navigate, Route, Routes, useLocation } from "react-router-dom";
 
 import { Button, InlineLoading } from "@ally-ui-mono/ui-shared";
 import { useGetHubSettingsQuery } from "@api/productHub";
@@ -10,11 +10,16 @@ import { hubPath } from "../hubRoutes";
 import { OldRoadmap } from "./OldRoadmap";
 import { PeopleSettings } from "./PeopleSettings";
 import { PiecesSettings } from "./PiecesSettings";
-import { ComingSoonTag } from "../ComingSoon";
-import { HUB_SETTINGS_SECTIONS, HUB_SETTINGS_SOON } from "./sections";
+import { HUB_SETTINGS_SECTIONS } from "./sections";
 import { TypesSettings } from "./TypesSettings";
+import { useManualAccess } from "../manual/access";
 
 const s = hubCopy.settings;
+
+// Settings › Manual (chunk 10j) carries the old Manual's settings sections: loaded only when opened.
+const ManualSettings = lazy(() =>
+  import("./ManualSettings").then(module => ({ default: module.ManualSettings })),
+);
 
 /** One line, above every section, for someone who can read Settings but not change them. */
 export const ReadOnlyNotice: React.FC = () => (
@@ -35,9 +40,24 @@ export const ReadOnlyNotice: React.FC = () => (
 export const HubSettings: React.FC = () => {
   const { data, isLoading, isError, refetch } = useGetHubSettingsQuery();
   const readOnly = !data?.canEdit;
+  const { pathname } = useLocation();
+  // The Manual's settings, for whoever could open the old Manual's settings drawer (chunk 10j).
+  const manual = useManualAccess().manage;
+  const sections: readonly { key: string; label: string }[] = manual
+    ? [...HUB_SETTINGS_SECTIONS, { key: "manual", label: s.sections.manual }]
+    : HUB_SETTINGS_SECTIONS;
 
   let body: React.ReactNode;
-  if (isLoading) {
+  if (pathname.startsWith(hubPath.settings("manual"))) {
+    // Not the Hub's own Settings: its own reads and its own gate, whatever Hub Settings say.
+    body = manual ? (
+      <Suspense fallback={<InlineLoading description={s.loading} />}>
+        <ManualSettings />
+      </Suspense>
+    ) : (
+      <Navigate to={hubPath.settings("people")} replace />
+    );
+  } else if (isLoading) {
     body = <InlineLoading description={s.loading} />;
   } else if (isError || !data) {
     body = (
@@ -74,19 +94,8 @@ export const HubSettings: React.FC = () => {
         aria-label={s.nav}
         className="flex shrink-0 overflow-x-auto whitespace-nowrap border-0 border-b border-solid border-border-light bg-white px-3"
       >
-        {HUB_SETTINGS_SECTIONS.map(section => (
+        {sections.map(section => (
           <React.Fragment key={section.key}>
-            {section.key === "old-roadmap" &&
-              HUB_SETTINGS_SOON.map(soon => (
-                <span
-                  key={soon.key}
-                  aria-disabled
-                  title={s.soonTab}
-                  className="flex shrink-0 cursor-not-allowed items-center gap-1.5 p-3 text-[14px] text-[#8d8d8d]"
-                >
-                  {soon.label} <ComingSoonTag />
-                </span>
-              ))}
             <NavLink
               to={hubPath.settings(section.key)}
               className={({ isActive }) =>

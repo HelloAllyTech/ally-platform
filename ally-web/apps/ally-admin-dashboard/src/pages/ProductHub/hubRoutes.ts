@@ -13,6 +13,10 @@ export const HUB_SEGMENTS = {
   roadmap: "roadmap",
   settings: "settings",
   ideas: "ideas",
+  interviews: "interviews",
+  bugs: "bugs",
+  manual: "manual",
+  updates: "updates",
 } as const;
 
 export const hubPath = {
@@ -22,11 +26,39 @@ export const hubPath = {
   /** An Opportunity's full page (chunk 08). */
   opportunity: (code: string): string =>
     `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.roadmap}/${encodeURIComponent(code)}`,
-  /** One of an Opportunity's documents. */
+  /** An Opportunity's PRD on its own page (to share or deep-link); `section` scrolls to one. */
+  opportunityPrd: (code: string, section?: string): string =>
+    `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.roadmap}/${encodeURIComponent(code)}/prd${
+      section ? `#prd-${encodeURIComponent(section)}` : ""
+    }`,
+  /** One of an Opportunity's documents (older links: it opens the PRD at that section). */
   opportunityDocument: (code: string, pieceKey: string): string =>
     `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.roadmap}/${encodeURIComponent(code)}/documents/${encodeURIComponent(pieceKey)}`,
   idea: (id: string): string =>
     `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.ideas}/${encodeURIComponent(id)}`,
+  /** User interviews (chunk 10e): the notes list, one note, a new note, editing one. */
+  interviews: (): string => `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.interviews}`,
+  interviewNote: (id: string): string =>
+    `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.interviews}/${encodeURIComponent(id)}`,
+  newInterviewNote: (): string => `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.interviews}/new`,
+  editInterviewNote: (id: string): string =>
+    `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.interviews}/${encodeURIComponent(id)}/edit`,
+  /** Bugs (chunk 10l): Bug Hunter's bugs, one page each, and a filed report's way in. */
+  bugs: (): string => `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.bugs}`,
+  bug: (id: string): string =>
+    `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.bugs}/${encodeURIComponent(id)}`,
+  /** A report filed from Home or the sidebar, by its report id: opens its bug once Bug Hunter has it. */
+  bugReport: (reportId: string): string =>
+    `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.bugs}/report/${encodeURIComponent(reportId)}`,
+  /** The Product Manual (chunk 10j): its front page, one page, the map. */
+  manual: (): string => `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.manual}`,
+  manualPage: (slug: string): string =>
+    `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.manual}/${encodeURIComponent(slug)}`,
+  manualMap: (): string => `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.manual}?view=map`,
+  /** Product updates (chunk 10k): the list, one update. */
+  updates: (): string => `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.updates}`,
+  update: (id: string): string =>
+    `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.updates}/${encodeURIComponent(id)}`,
   settings: (section?: string): string =>
     section
       ? `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.settings}/${section}`
@@ -34,12 +66,24 @@ export const hubPath = {
 };
 
 /** Which header tab a Hub address is on. Settings is not a tab: the gear lights up instead. */
-export type HubTab = "home" | "needsYou" | "roadmap" | "settings";
+export type HubTab =
+  | "home"
+  | "needsYou"
+  | "interviews"
+  | "bugs"
+  | "updates"
+  | "manual"
+  | "roadmap"
+  | "settings";
 
 export const hubTabFor = (pathname: string): HubTab => {
   const rest = pathname.slice(ROUTES.PRODUCT_HUB.length).replace(/^\/+/, "");
   const first = rest.split("/")[0];
   if (first === HUB_SEGMENTS.needsYou) return "needsYou";
+  if (first === HUB_SEGMENTS.interviews) return "interviews";
+  if (first === HUB_SEGMENTS.bugs) return "bugs";
+  if (first === HUB_SEGMENTS.manual) return "manual";
+  if (first === HUB_SEGMENTS.updates) return "updates";
   if (first === HUB_SEGMENTS.roadmap) return "roadmap";
   if (first === HUB_SEGMENTS.settings) return "settings";
   return "home";

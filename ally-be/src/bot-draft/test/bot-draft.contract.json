@@ -11,7 +11,13 @@
   "suggestedQuestions": ["How much is a session?"],
   "prechat": [
     { "id": "q1", "label": "Your name", "type": "text", "required": true },
-    { "id": "q2", "label": "How did you hear about us?", "type": "choice", "required": false, "options": ["Friend", "Online"] }
+    {
+      "id": "q2",
+      "label": "How did you hear about us?",
+      "type": "choice",
+      "required": false,
+      "options": ["Friend", "Online"]
+    }
   ],
   "declineText": "I don't know that one. Please call us on 98200 12345.",
   "safetyPackId": "mental_health",

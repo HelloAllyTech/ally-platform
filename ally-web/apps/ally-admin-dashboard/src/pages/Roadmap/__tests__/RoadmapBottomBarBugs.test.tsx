@@ -1,0 +1,49 @@
+import "@constants";
+import React from "react";
+
+import { render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { FeatureToggleKey, en } from "@constants";
+
+/**
+ * The phone's bottom bar (chunk 10l): Bugs moved into the Product Hub for its holders, so their
+ * bar drops the link; everyone else keeps it exactly as before.
+ */
+const s = vi.hoisted(() => ({ features: [] as string[] }));
+
+vi.mock("../hooks/useRoadmapAccess", () => ({
+  useRoadmapAccess: () => ({ permissions: [], features: s.features }),
+}));
+vi.mock("../hooks/useRoadmapNeedsYou", () => ({ useRoadmapNeedsYou: () => ({ count: 0 }) }));
+vi.mock("../RoadmapGate", () => ({ useRoadmapRole: () => ({ role: "viewer" }) }));
+vi.mock("@components/idea-capture/IdeaCapture", () => ({ IdeaCaptureLauncher: () => null }));
+vi.mock("../components/RoadmapAreaNav", () => ({ MoreSheetContent: () => null }));
+
+const { RoadmapBottomBar } = await import("../components/RoadmapBottomBar");
+
+const bugs = () => screen.queryByRole("link", { name: en.roadmapV2.mobile.bugs });
+const renderBar = () =>
+  render(
+    <MemoryRouter>
+      <RoadmapBottomBar hidden={false} />
+    </MemoryRouter>,
+  );
+
+beforeEach(() => {
+  s.features = [FeatureToggleKey.PRODUCT_ROADMAP];
+});
+
+describe("the phone bar's Bugs", () => {
+  it("is there without the Product Hub toggle", () => {
+    renderBar();
+    expect(bugs()).toBeTruthy();
+  });
+
+  it("is gone for Product Hub holders", () => {
+    s.features = [FeatureToggleKey.PRODUCT_ROADMAP, FeatureToggleKey.PRODUCT_HUB];
+    renderBar();
+    expect(bugs()).toBeNull();
+  });
+});

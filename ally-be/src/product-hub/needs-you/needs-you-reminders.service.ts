@@ -3,6 +3,11 @@ import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-togg
 import { FeatureToggleService } from 'src/authorization/service/feature-toggle.service';
 import { LoggerService } from 'src/logger/logger.service';
 import { InterviewService } from '../interview/interview.service';
+import {
+  BET_DECISION_STORE,
+  type BetDecisionStorePort,
+  type HeldBetDecision,
+} from '../interview/bet-decision.store';
 import { scheduledTaskRegistry } from 'src/scheduler/registry/scheduled-task.registry';
 import {
   DAILY_EMAIL_HOUR_IST,
@@ -52,6 +57,9 @@ export class NeedsYouRemindersService implements OnModuleInit {
     @Inject(HUB_MAILER) private readonly mailer: HubMailerPort,
     private readonly toggles: FeatureToggleService,
     @Optional() private readonly interview?: InterviewService,
+    @Optional()
+    @Inject(BET_DECISION_STORE)
+    private readonly bets?: BetDecisionStorePort,
   ) {}
 
   onModuleInit(): void {
@@ -73,7 +81,22 @@ export class NeedsYouRemindersService implements OnModuleInit {
           `[PRODUCT_HUB_NEEDS_YOU] conflicts not synced: ${(e as Error)?.message}`,
         ),
     );
-    const reminded = await this.remind(holders, now);
+    await (
+      this.interview?.settleAllOpportunities?.() ?? Promise.resolve(0)
+    ).catch((e) =>
+      this.logger.warn(
+        `[PRODUCT_HUB_NEEDS_YOU] opportunities not settled: ${(e as Error)?.message}`,
+      ),
+    );
+    // A run cut by a release (or an error) leaves an idea with no next question: restart it.
+    await (this.interview?.restartFailedRuns?.() ?? Promise.resolve(0)).catch(
+      (e) =>
+        this.logger.warn(
+          `[PRODUCT_HUB_NEEDS_YOU] failed runs not restarted: ${(e as Error)?.message}`,
+        ),
+    );
+    const reminded =
+      (await this.remind(holders, now)) + (await this.remindBets(holders, now));
     const emailed = await this.email(holders, now);
     if (reminded || emailed) {
       this.logger.info(
@@ -133,6 +156,43 @@ export class NeedsYouRemindersService implements OnModuleInit {
     return n;
   }
 
+  /** The same one reminder for an open "outside the strategy bets" decision. */
+  private async remindBets(holders: number[], now: Date): Promise<number> {
+    if (!this.bets) return 0;
+    const open = await this.bets.unreminded(holders);
+    if (!open.length) return 0;
+    const workingDays = await this.store.reminderWorkingDays();
+    const minutes = envNumber('PRODUCT_HUB_REMINDER_AFTER_MINUTES');
+    let n = 0;
+    for (const d of open) {
+      if (d.deciderUserId == null) continue;
+      if (
+        !reminderDue({
+          heldSince: new Date(d.createdAt),
+          remindedAt: d.remindedAt ?? null,
+          now,
+          workingDays,
+          overrideMinutes: minutes,
+        })
+      )
+        continue;
+      if (!(await this.bets.markReminded(d.id, d.deciderUserId))) continue;
+      await this.store.notify({
+        userId: d.deciderUserId,
+        kind: 'reminder',
+        ideaId: d.ideaId,
+        questionId: null,
+        actorUserId: null,
+        text: `Still waiting on you: decide whether "${d.ideaTitle}" is worth doing outside the strategy bets`.slice(
+          0,
+          PASS_LIMITS.TEXT_MAX,
+        ),
+      });
+      n += 1;
+    }
+    return n;
+  }
+
   private async email(holders: number[], now: Date): Promise<number> {
     const hour =
       envNumber('PRODUCT_HUB_DAILY_EMAIL_HOUR_IST') ?? DAILY_EMAIL_HOUR_IST;
@@ -144,16 +204,19 @@ export class NeedsYouRemindersService implements OnModuleInit {
       const to = contacts.get(userId)?.email;
       if (!to) continue;
       const cards = await this.store.held(userId);
+      const bets = this.bets
+        ? await this.bets.heldBy(userId).catch(() => [] as HeldBetDecision[])
+        : [];
       const updates = await this.store.unemailedUpdates(
         userId,
         EMAILED_UPDATE_KINDS,
       );
-      if (!cards.length && !updates.length) continue;
+      if (!cards.length && !bets.length && !updates.length) continue;
       if (
         !(await this.store.claimDailyEmail(
           userId,
           day,
-          cards.length + updates.length,
+          cards.length + bets.length + updates.length,
         ))
       )
         continue;
@@ -161,7 +224,7 @@ export class NeedsYouRemindersService implements OnModuleInit {
       const sent = await this.mailer
         .send({
           to,
-          subject: subjectFor(cards.length, updates.length),
+          subject: subjectFor(cards.length, updates.length, bets.length),
           body: bodyFor(
             contacts.get(userId)?.name ?? null,
             cards,
@@ -169,6 +232,7 @@ export class NeedsYouRemindersService implements OnModuleInit {
             now,
             this.mailer.needsYouUrl(),
             updates,
+            bets,
           ),
         })
         .catch(() => false);
@@ -180,14 +244,29 @@ export class NeedsYouRemindersService implements OnModuleInit {
   }
 }
 
-export const subjectFor = (n: number, updates = 0): string =>
-  n === 0
-    ? updates === 1
-      ? 'An update from the Product Hub'
-      : `${updates} updates from the Product Hub`
-    : n === 1
-      ? '1 question is waiting on you in the Product Hub'
-      : `${n} questions are waiting on you in the Product Hub`;
+export const subjectFor = (n: number, updates = 0, bets = 0): string =>
+  n === 0 && bets > 0
+    ? bets === 1
+      ? '1 decision is waiting on you in the Product Hub'
+      : `${bets} decisions are waiting on you in the Product Hub`
+    : n === 0
+      ? updates === 1
+        ? 'An update from the Product Hub'
+        : `${updates} updates from the Product Hub`
+      : n + bets === 1
+        ? '1 question is waiting on you in the Product Hub'
+        : bets > 0
+          ? `${n + bets} questions and decisions are waiting on you in the Product Hub`
+          : `${n} questions are waiting on you in the Product Hub`;
+
+const waitedFor = (since: Date, now: Date): string => {
+  const days = daysWaiting(since, now);
+  return days === 0
+    ? 'since today'
+    : days === 1
+      ? 'waiting 1 day'
+      : `waiting ${days} days`;
+};
 
 /** Plain text: what waits, longest first, about 30 seconds each, and the link. */
 export function bodyFor(
@@ -197,6 +276,7 @@ export function bodyFor(
   now: Date,
   url: string,
   updates: NotificationRow[] = [],
+  bets: HeldBetDecision[] = [],
 ): string {
   const sorted = [...cards].sort(
     (a, b) =>
@@ -204,17 +284,25 @@ export function bodyFor(
       new Date(b.heldSince ?? b.createdAt).getTime(),
   );
   const lines = sorted.map((c) => {
-    const days = daysWaiting(new Date(c.heldSince ?? c.createdAt), now);
-    const waited =
-      days === 0
-        ? 'since today'
-        : days === 1
-          ? 'waiting 1 day'
-          : `waiting ${days} days`;
+    const waited = waitedFor(new Date(c.heldSince ?? c.createdAt), now);
     const owner = owners.get(c.ownerUserId) ?? c.ownerName ?? 'a colleague';
     return `- "${c.text}"\n  ${owner}'s idea "${c.ideaTitle}" · ${waited}`;
   });
   const n = cards.length;
+  // "Outside the strategy bets" decisions the product owner makes, oldest first.
+  const decisions = bets.length
+    ? [
+        bets.length === 1
+          ? 'One decision is yours: is this idea worth doing outside the strategy bets?'
+          : `${bets.length} decisions are yours: are these ideas worth doing outside the strategy bets?`,
+        '',
+        ...bets.map(
+          (d) =>
+            `- "${d.ideaTitle}" (${d.ownerName ?? 'a colleague'}'s idea) · ${waitedFor(new Date(d.createdAt), now)}\n  Their reason: "${d.reason.slice(0, 300)}"`,
+        ),
+        '',
+      ]
+    : [];
   // Chunk 08: Opportunity updates, each once, after the questions.
   const news = updates.length
     ? [
@@ -236,6 +324,7 @@ export function bodyFor(
           ...lines,
           '',
         ]),
+    ...decisions,
     ...news,
     `Open Needs you: ${url}`,
     '',

@@ -1,11 +1,19 @@
 import React, { useMemo, useRef, useState } from "react";
 
 import { useGetAssistantHomeQuery, useGetBotImagesQuery, useTestChatbotMutation } from "@api";
+import { UsedChips, improveRequestFor } from "@components/assistant-copilot";
 import { Button } from "@components/button";
 import { ButtonVariant } from "@components/types";
 import { PhonePreview } from "@components/v2";
+import { en } from "@constants";
 import { ChatbotTestStreamUnavailable, useChatbotTestStream } from "@hooks/useChatbotTestStream";
-import type { BotPageView, Chatbot, TestChatbotResponse } from "@types";
+import type {
+  AssistantCopilotRequest,
+  BotPageView,
+  Chatbot,
+  ReplyUsed,
+  TestChatbotResponse,
+} from "@types";
 
 import { HOME, fill } from "./copy";
 import { PROOF_COPY } from "./copy/proof";
@@ -17,6 +25,8 @@ import { surfaceProps } from "../../botPage/theme";
 import { readableAccent } from "../../utils/colourPicks";
 
 import type { PublicBotPage, PublicStep, StatusCode } from "../../botPage/types";
+
+const COPILOT_USED = en.assistantCopilot.used;
 
 const STEP_KINDS = ["search", "find", "create", "update", "cancel", "hand_over", "writing"];
 const WHEN = /\b\d{1,2}[:.]\d{2}\b|\b(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*\b/i;
@@ -130,6 +140,10 @@ interface Why {
   declined: boolean;
   /** A topic to avoid, shown only when the reply declined and the question touches it. */
   topic: string | null;
+  /** OX1 §5: the reply, and what it used (the "Used" chips). */
+  reply: string;
+  used: ReplyUsed[] | undefined;
+  crisis: boolean;
 }
 
 /** The topic a declined question touches: its words (or their stems) appear in the question. */
@@ -158,14 +172,34 @@ const whyOf = (question: string, result: TestChatbotResponse, topics: string[]):
     ms: typeof result.latencyMs === "number" ? result.latencyMs : null,
     declined,
     topic: declined ? avoidedTopic(question, topics) : null,
+    reply: result.reply,
+    used: result.used,
+    crisis: String(result.handledBy) === "crisis",
   };
 };
 
-/** "Why this answer?" under the phone, one per reply, newest first (chunk 20d-2). */
-const WhyList: React.FC<{ whys: Why[] }> = ({ whys }) => (
+/**
+ * "Why this answer?" under the phone, one per reply, newest first (chunk 20d-2), with the "Used"
+ * chips (OX1 §5) and "Improve this answer" (X10: not on a crisis reply).
+ */
+const WhyList: React.FC<{
+  whys: Why[];
+  onImprove?: (request: AssistantCopilotRequest) => void;
+}> = ({ whys, onImprove }) => (
   <ol className="ally-why" data-testid="why-this-answer">
     {[...whys].reverse().map(why => (
       <li key={why.id}>
+        <UsedChips used={why.used} />
+        {onImprove && !why.crisis && (
+          <Button
+            variant={ButtonVariant.TEXT}
+            size="sm"
+            type="button"
+            onClick={() => onImprove(improveRequestFor(why.reply))}
+          >
+            {COPILOT_USED.improve}
+          </Button>
+        )}
         <details className="ally-home__details">
           <summary>
             {HOME.why.toggle} <span className="ally-small">“{why.question}”</span>
@@ -229,7 +263,9 @@ export const TryIt: React.FC<{
   onClose: () => void;
   /** A question to start with, put in the box (Lists' guided setup, chunk 5b). */
   question?: string;
-}> = ({ bot, page, onClose, question }) => {
+  /** OX1 X10: "Improve this answer" opens the copilot with the reply attached. */
+  onImprove?: (request: AssistantCopilotRequest) => void;
+}> = ({ bot, page, onClose, question, onImprove }) => {
   const preview = usePreviewPage(bot, page);
   const copy = useMemo(() => pickCopy(preview?.language ?? "en", "en"), [preview?.language]);
   const stream = useChatbotTestStream();
@@ -397,7 +433,7 @@ export const TryIt: React.FC<{
           </Button>
         </div>
       )}
-      {whys.length > 0 && <WhyList whys={whys} />}
+      {whys.length > 0 && <WhyList whys={whys} onImprove={onImprove} />}
     </div>
   );
 };

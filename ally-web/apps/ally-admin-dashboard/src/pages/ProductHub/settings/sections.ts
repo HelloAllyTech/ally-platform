@@ -11,12 +11,3 @@ export const HUB_SETTINGS_SECTIONS = [
   { key: "types", label: hubCopy.settings.sections.types },
   { key: "old-roadmap", label: hubCopy.settings.sections.oldRoadmap },
 ] as const;
-
-/**
- * Tabs the canvas draws that have no page yet: shown where the board puts them (after Types),
- * disabled and marked Coming soon.
- */
-export const HUB_SETTINGS_SOON = [
-  { key: "agents", label: hubCopy.settings.sections.agents },
-  { key: "budget", label: hubCopy.settings.sections.budget },
-] as const;

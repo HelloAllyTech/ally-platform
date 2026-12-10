@@ -1,87 +1,367 @@
 import React from "react";
 
 /**
- * Screen 1: a small line illustration for each starting point, in the Claude design language:
- * a soft accent disc, ink strokes with round ends, one accent detail. Decorative (`aria-hidden`).
+ * Screen 1 and the landing page: a small dot-matrix mark for each starting point. Each is an
+ * 8×8 grid of squares — `x` is an ink dot, `a` an accent dot, `.` a dot that is switched off (drawn
+ * faintly, so the grid reads as a display). Every template has its own; a template from the
+ * catalogue without one wears its group's (`iconOf`). Decorative (`aria-hidden`).
+ *
+ * To add one: draw eight rows of eight characters under the template's id.
  */
-const PATHS: Record<string, React.ReactNode> = {
+const GRIDS: Record<string, string[]> = {
+  // ── Groups: the fallback for a template without its own icon. ──
   // A speech bubble with a heart: someone to talk to.
-  support: (
-    <>
-      <path d="M10 14.5a4.5 4.5 0 0 1 4.5-4.5h19a4.5 4.5 0 0 1 4.5 4.5v12a4.5 4.5 0 0 1-4.5 4.5H22l-7 6v-6h-0.5A4.5 4.5 0 0 1 10 26.5z" />
-      <path
-        className="ally-flow__icon-accent"
-        d="M24 26.5s-6-3.6-6-7.6a3.4 3.4 0 0 1 6-2.1 3.4 3.4 0 0 1 6 2.1c0 4-6 7.6-6 7.6z"
-      />
-    </>
-  ),
+  support: [
+    ".xxxxxx.",
+    "x......x",
+    "x.a..a.x",
+    "x.aaaa.x",
+    "x..aa..x",
+    ".xxxxxx.",
+    "..xx....",
+    "...x....",
+  ],
   // A house with a lit door: a place, a bed, a service.
-  services: (
-    <>
-      <path d="M8 22.5 24 9l16 13.5" />
-      <path d="M12 20v18.5h24V20" />
-      <path className="ally-flow__icon-accent" d="M20.5 38.5V28a3.5 3.5 0 0 1 7 0v10.5" />
-    </>
-  ),
-  // A heart held by a hand: giving time and money.
-  supporters: (
-    <>
-      <path
-        className="ally-flow__icon-accent"
-        d="M24 24s-9-5.4-9-11.4a5 5 0 0 1 9-3 5 5 0 0 1 9 3C33 18.6 24 24 24 24z"
-      />
-      <path d="M7 33.5h6.5v7H7z" />
-      <path d="M13.5 35.5 20 33.5h9a2.8 2.8 0 0 1 0 5.6h-8.5" />
-      <path d="M29 37.5 39.5 31a2.6 2.6 0 0 1 3 4.2L30 41.5l-10 1-6.5-2" />
-    </>
-  ),
+  services_group: [
+    "...xx...",
+    "..xxxx..",
+    ".xxxxxx.",
+    "xxxxxxxx",
+    ".x....x.",
+    ".x.aa.x.",
+    ".x.aa.x.",
+    ".xxxxxx.",
+  ],
   // Three people: your own team.
-  team: (
-    <>
-      <circle cx="24" cy="17" r="5.5" />
-      <path d="M13.5 38c0-5.8 4.7-10.5 10.5-10.5S34.5 32.2 34.5 38" />
-      <circle className="ally-flow__icon-accent" cx="10.5" cy="22.5" r="3.5" />
-      <circle className="ally-flow__icon-accent" cx="37.5" cy="22.5" r="3.5" />
-    </>
-  ),
-  // SS1 S12: steps up to a small flag, a guided session with an end.
-  sessions: (
-    <>
-      <path d="M9 37h10v-8h10v-8h10" />
-      <path className="ally-flow__icon-accent" d="M34 21V10l6 3-6 3" />
-    </>
-  ),
+  team: [
+    "........",
+    "...xx...",
+    "...xx...",
+    ".a.xx.a.",
+    "aaxxxxaa",
+    "aaxxxxaa",
+    "aaxxxxaa",
+    "........",
+  ],
+  // Steps up to a small flag: a guided session with an end.
+  sessions: [
+    "......xa",
+    "......xa",
+    "......x.",
+    "....xxx.",
+    "....xxx.",
+    "..xxxxx.",
+    "..xxxxx.",
+    "xxxxxxx.",
+  ],
   // A page with lines: a template without a group icon of its own.
-  template: (
-    <>
-      <path d="M6 3.5h8l4 4V19a1.5 1.5 0 0 1-1.5 1.5h-10A1.5 1.5 0 0 1 5 19V5A1.5 1.5 0 0 1 6 3.5z" />
-      <path d="M13.5 3.5V8H18" />
-      <path d="M8.5 12.5h7M8.5 15.5h5" />
-    </>
-  ),
-  // A blank page with a spark: you decide everything.
-  scratch: (
-    <>
-      <path d="M13 8h16l8 8v24H13z" />
-      <path d="M29 8v8h8" />
-      <path className="ally-flow__icon-accent" d="M24 22v10M19 27h10" />
-    </>
-  ),
+  template: [
+    ".xxxxxx.",
+    ".x....x.",
+    ".xaaaax.",
+    ".x....x.",
+    ".xaaaax.",
+    ".x....x.",
+    ".xaa..x.",
+    ".xxxxxx.",
+  ],
+  // A blank page with a plus: you decide everything.
+  scratch: [
+    ".xxxxxx.",
+    ".x....x.",
+    ".x.aa.x.",
+    ".xaaaax.",
+    ".xaaaax.",
+    ".x.aa.x.",
+    ".x....x.",
+    ".xxxxxx.",
+  ],
+
+  // ── Templates: one each. ──
+  // A phone with a signal: a line people can call at any hour.
+  helpline: [
+    "..xxxx..",
+    ".x....x.",
+    "x......x",
+    "xx....xx",
+    "xx....xx",
+    "xx....xx",
+    ".x....x.",
+    "..xxaa..",
+  ],
+  // An armchair with a heart: a practice, a room to talk in.
+  practice: [
+    "..xxxx..",
+    "..xaax..",
+    "..xxxx..",
+    "x.xxxx.x",
+    "xxxxxxxx",
+    "xxxxxxxx",
+    ".x....x.",
+    ".x....x.",
+  ],
+  // A map pin: help near where people live.
+  mh_directory: [
+    "..xxxx..",
+    ".xxxxxx.",
+    ".xxaaxx.",
+    ".xxaaxx.",
+    "..xxxx..",
+    "...xx...",
+    "...x....",
+    ".xxxxxx.",
+  ],
+  // People in a circle: a group that meets.
+  support_groups: [
+    "...xx...",
+    "...xx...",
+    "........",
+    "xx.aa.xx",
+    "xx.aa.xx",
+    "........",
+    "...xx...",
+    "...xx...",
+  ],
+  // A grown-up and a child, with a heart: families and carers.
+  carers: [
+    ".xx..a.a",
+    ".xx..aaa",
+    "xxxx..a.",
+    "xxxx....",
+    "xxxx.xx.",
+    "xxxxxxx.",
+    "xxxx.xx.",
+    "xxxx.xx.",
+  ],
+  // A calendar with one day marked: a first appointment, and the wait.
+  waitlist: [
+    ".x....x.",
+    "xxxxxxxx",
+    "x......x",
+    "x.x.x..x",
+    "x......x",
+    "x.x.aa.x",
+    "x...aa.x",
+    "xxxxxxxx",
+  ],
+  // Stairs and a sun: small steps up.
+  ssi_small_steps: [
+    ".aa.....",
+    ".aa.....",
+    "........",
+    "......xx",
+    "....xxxx",
+    "..xxxxxx",
+    "xxxxxxxx",
+    "xxxxxxxx",
+  ],
+  // A hand mirror with a heart: kind words for yourself.
+  ssi_be_kind: [
+    ".xxxxxx.",
+    "x......x",
+    "x.a..a.x",
+    "x.aaaa.x",
+    "x..aa..x",
+    ".xxxxxx.",
+    "...xx...",
+    "..xxxx..",
+  ],
+  // A child with a cloud above: a worry.
+  ssi_worried_child: [
+    "..aaaa..",
+    ".aaaaaa.",
+    "........",
+    "...xx...",
+    "...xx...",
+    "..xxxx..",
+    ".xxxxxx.",
+    ".xxxxxx.",
+  ],
+  // A seedling: people grow and change.
+  ssi_you_can_change: [
+    ".....xx.",
+    ".aa.xxxx",
+    "aaaxxxx.",
+    ".aaxxx..",
+    "...x....",
+    "...x....",
+    "...x....",
+    ".xxxxxx.",
+  ],
+  // A clipboard with ticks: ready for the session.
+  ssi_session_prep: [
+    "..xxxx..",
+    ".x....x.",
+    ".xa.xxx.",
+    ".x....x.",
+    ".xa.xxx.",
+    ".x....x.",
+    ".xa.xxx.",
+    ".xxxxxx.",
+  ],
+  // A mountain with a flag at the top: rising to a challenge.
+  ssi_stress_can_help: [
+    "...xaa..",
+    "...xa...",
+    "...x....",
+    "..xxx...",
+    ".xxxxx..",
+    ".xxxxxx.",
+    "xxxxxxxx",
+    "xxxxxxxx",
+  ],
+  // A compass: what matters points the way.
+  ssi_values: [
+    "..xxxx..",
+    ".x....x.",
+    "x....a.x",
+    "x...aa.x",
+    "x..aa..x",
+    "x.aa...x",
+    ".x....x.",
+    "..xxxx..",
+  ],
+  // A paper plane: sending the first message.
+  ssi_reaching_out: [
+    "........",
+    "xx......",
+    "xxxx....",
+    "xxxxxx..",
+    "aaaaaaaa",
+    "xxxxxx..",
+    "xxxx....",
+    "xx......",
+  ],
+  // A signpost: where to go, and who can apply.
+  services: [
+    "....x...",
+    "....xxx.",
+    "....xxxx",
+    "....xxx.",
+    "....x...",
+    "..aaax..",
+    ".aaaax..",
+    "..aaax..",
+  ],
+  // A ticket with a star: what's on, and a place at it.
+  workshops: [
+    "........",
+    "........",
+    "xxxxxxxx",
+    "xxxaxx.x",
+    "xxaaaxxx",
+    "xxxaxx.x",
+    "xxxxxxxx",
+    "........",
+  ],
+  // A heart held by a hand: giving time and money.
+  supporters: [
+    ".aa..aa.",
+    "aaaaaaaa",
+    "aaaaaaaa",
+    ".aaaaaa.",
+    "..aaaa..",
+    "x.xxxxx.",
+    "xxxxxxxx",
+    ".xxxxx..",
+  ],
+  // Two squares that overlap: working together.
+  partners: [
+    "........",
+    ".xxx....",
+    "x...aaa.",
+    "x..ax..a",
+    "x..ax..a",
+    ".xxx...a",
+    "....aaa.",
+    "........",
+  ],
+  // A badge on a lanyard: a new teammate.
+  training: [
+    ".x....x.",
+    "..x..x..",
+    ".xxxxxx.",
+    ".x....x.",
+    ".x.aa.x.",
+    ".x.aa.x.",
+    ".x....x.",
+    ".xxxxxx.",
+  ],
+  // An open book with a bookmark: the handbook.
+  handbook: [
+    "........",
+    "xxxxxxxx",
+    "x..xx.ax",
+    "x..xx.ax",
+    "x..xx..x",
+    "x..xx..x",
+    "xxxxxxxx",
+    "........",
+  ],
+  // A heart with a pulse: how the team is doing.
+  wellbeing_pulse: [
+    ".xx..xx.",
+    "xxxxxxxx",
+    "xxxxxxxx",
+    "xxaxxaxx",
+    ".xxxxxx.",
+    "..xxxx..",
+    "...xx...",
+    "........",
+  ],
+  // A globe: the languages people speak.
+  languages: [
+    "..xxxx..",
+    ".x.aa.x.",
+    "x..aa..x",
+    "xxxaaxxx",
+    "x..aa..x",
+    "x..aa..x",
+    ".x.aa.x.",
+    "..xxxx..",
+  ],
+  // A megaphone: news that can't wait.
+  updates: [
+    "......x.",
+    "....xxx.",
+    ".xxxxxxa",
+    "xxxxxx.a",
+    "xxxxxx.a",
+    ".xxxxxxa",
+    "..xx.x..",
+    "..xx....",
+  ],
 };
+
+/** True when a template has its own icon rather than its group's. */
+export const hasOwnIcon = (id: string): boolean => id in GRIDS;
+
+/** A group's icon key (the services group's differs from the Services template's). */
+export const groupIcon = (group: string): string =>
+  group === "services" ? "services_group" : group;
 
 export const CardIcon: React.FC<{ id: string }> = ({ id }) => (
   <span className="ally-flow__icon" aria-hidden="true">
-    <svg viewBox="0 0 48 48" width="48" height="48" focusable="false">
-      <circle cx="24" cy="24" r="23" className="ally-flow__icon-disc" />
-      <g
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.75"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        {PATHS[id] ?? PATHS.scratch}
-      </g>
+    <svg viewBox="0 0 8 8" width="48" height="48" focusable="false" shapeRendering="crispEdges">
+      {(GRIDS[id] ?? GRIDS.scratch).flatMap((row, y) =>
+        [...row].map((c, x) => (
+          <rect
+            key={`${x}-${y}`}
+            x={x + 0.07}
+            y={y + 0.07}
+            width="0.86"
+            height="0.86"
+            rx="0.12"
+            className={
+              c === "a"
+                ? "ally-flow__icon-accent"
+                : c === "x"
+                  ? "ally-flow__icon-ink"
+                  : "ally-flow__icon-off"
+            }
+          />
+        )),
+      )}
     </svg>
   </span>
 );

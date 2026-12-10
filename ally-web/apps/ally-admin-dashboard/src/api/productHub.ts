@@ -127,6 +127,12 @@ export interface HubSettings {
     productOwner: HubPersonRef | null;
     ownerAssignsLeaders: boolean;
     reminderWorkingDays: number;
+    /** Chunk 10f: every composer message goes through the composer agent (off by default). */
+    composerAgent?: boolean;
+    /** Chunk 10l: Home files "something's broken" as a bug (off by default). */
+    composerReportsBugs?: boolean;
+    /** Chunk 10o: an interview's deep pass may search the web (on by default). */
+    researchWebSearch?: boolean;
     updatedAt: string | null;
     updatedBy: HubPersonRef | null;
   };
@@ -183,6 +189,10 @@ export const productHubApi = baseAPI.injectEndpoints({
         productOwnerUserId?: number | null;
         ownerAssignsLeaders?: boolean;
         reminderWorkingDays?: number;
+        composerAgent?: boolean;
+        /** Chunk 10l: Home files "something's broken" as a bug (off by default). */
+        composerReportsBugs?: boolean;
+        researchWebSearch?: boolean;
       }
     >({
       query: body => ({

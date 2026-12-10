@@ -24,8 +24,8 @@ import {
   useUpdateHubTagMutation,
 } from "@api/productHub";
 
-import { ComingSoonTag } from "../ComingSoon";
 import { decisionLabel, hubCopy, personName, roleLabel } from "../copy";
+import { pickerLabeller } from "../pickerLabels";
 import { keyFromName, runHubSave } from "./feedback";
 
 const p = hubCopy.people;
@@ -44,6 +44,13 @@ export const holderFromValue = (value: string): HubHolderInput | null => {
   return null;
 };
 
+/** Whether a holder names someone today: a role of product owner names nobody without one. */
+export const resolvesToSomeone = (
+  h: HubHolder | null | undefined,
+  productOwner: HubPersonRef | null | undefined,
+): boolean =>
+  !!h && (h.kind === "person" ? !!h.person : h.role !== "product_owner" || !!productOwner);
+
 const holderText = (h: HubHolder | null | undefined): string =>
   !h ? "" : h.kind === "role" && h.role ? roleLabel[h.role] : personName(h.person);
 
@@ -60,10 +67,12 @@ const HolderSelect: React.FC<{
   decision: HubDecision;
   value: string;
   people: HubPersonRef[];
+  /** The list's names, told apart where two share one (`pickerLabeller`). */
+  labelOf: (person: HubPersonRef) => string;
   allowNone?: boolean;
   disabled: boolean;
   onChange: (value: string) => void;
-}> = ({ id, label, decision, value, people, allowNone, disabled, onChange }) => (
+}> = ({ id, label, decision, value, people, labelOf, allowNone, disabled, onChange }) => (
   <Select
     id={id}
     labelText={label}
@@ -78,7 +87,7 @@ const HolderSelect: React.FC<{
       <SelectItem key={role} value={`role:${role}`} text={roleLabel[role]} />
     ))}
     {people.map(person => (
-      <SelectItem key={person.userId} value={`person:${person.userId}`} text={personName(person)} />
+      <SelectItem key={person.userId} value={`person:${person.userId}`} text={labelOf(person)} />
     ))}
   </Select>
 );
@@ -97,6 +106,7 @@ const DecisionsSection: React.FC<{
     general.productOwner,
     ...decisions.flatMap(d => [d.holder?.person, d.backup?.person]),
   ]);
+  const labelOf = pickerLabeller(pickable);
 
   const saveDecision = (
     d: HubDecision,
@@ -107,8 +117,14 @@ const DecisionsSection: React.FC<{
     void runHubSave(() => setDecision({ key: d.key, holder, backup }));
   };
   const currentInput = (h: HubHolder | null) => (h ? holderFromValue(holderValue(h)) : null);
+  // Audit #9: a decision nobody can make is a dead end; say so on the row, and on the product
+  // owner when that is why.
+  const decidesNobody = (d: HubDecision) =>
+    !resolvesToSomeone(d.effectiveHolder ?? d.holder, general.productOwner) &&
+    !resolvesToSomeone(d.backup, general.productOwner);
+  const waitingOnOwner = general.productOwner ? 0 : decisions.filter(decidesNobody).length;
 
-  const row = (title: string, hint: string, control: React.ReactNode) => (
+  const row = (title: string, hint: React.ReactNode, control: React.ReactNode) => (
     <div className="flex flex-wrap items-center gap-4 border-t border-border-light px-5 py-4">
       <div className="min-w-0 flex-[999_1_360px]">
         <div className="text-[15px] font-medium">{title}</div>
@@ -143,8 +159,65 @@ const DecisionsSection: React.FC<{
         />,
       )}
       {row(
+        p.readsMessages,
+        general.composerAgent ? p.readsMessagesOn : p.readsMessagesOff,
+        <CarbonToggle
+          id="hub-composer-agent"
+          labelText={p.readsMessages}
+          className="[&_.cds--toggle\_\_label-text]:sr-only"
+          labelA={p.off}
+          labelB={p.on}
+          toggled={!!general.composerAgent}
+          disabled={readOnly || busy}
+          onToggle={(on: boolean) => void runHubSave(() => updateGeneral({ composerAgent: on }))}
+        />,
+      )}
+      {/* Chunk 10l: "something's broken" on Home goes to Bug Hunter as a bug report. */}
+      {row(
+        p.reportsBugs,
+        general.composerReportsBugs ? p.reportsBugsOn : p.reportsBugsOff,
+        <CarbonToggle
+          id="hub-composer-reports-bugs"
+          labelText={p.reportsBugs}
+          className="[&_.cds--toggle\_\_label-text]:sr-only"
+          labelA={p.off}
+          labelB={p.on}
+          toggled={!!general.composerReportsBugs}
+          disabled={readOnly || busy}
+          onToggle={(on: boolean) =>
+            void runHubSave(() => updateGeneral({ composerReportsBugs: on }))
+          }
+        />,
+      )}
+      {/* Chunk 10o: an interview's deep pass may search the web (on unless turned off). */}
+      {row(
+        p.researchWeb,
+        general.researchWebSearch !== false ? p.researchWebOn : p.researchWebOff,
+        <CarbonToggle
+          id="hub-research-web-search"
+          labelText={p.researchWeb}
+          className="[&_.cds--toggle\_\_label-text]:sr-only"
+          labelA={p.off}
+          labelB={p.on}
+          toggled={general.researchWebSearch !== false}
+          disabled={readOnly || busy}
+          onToggle={(on: boolean) =>
+            void runHubSave(() => updateGeneral({ researchWebSearch: on }))
+          }
+        />,
+      )}
+      {row(
         p.productOwner,
-        p.productOwnerHint,
+        waitingOnOwner ? (
+          <>
+            {p.productOwnerHint}{" "}
+            <span className="text-[#a2191f]" data-testid="hub-owner-needed">
+              {p.ownerNeeded(waitingOnOwner)}
+            </span>
+          </>
+        ) : (
+          p.productOwnerHint
+        ),
         <Select
           id="hub-product-owner"
           labelText={p.productOwner}
@@ -161,11 +234,7 @@ const DecisionsSection: React.FC<{
         >
           <SelectItem value="" text={p.nobody} />
           {pickable.map(person => (
-            <SelectItem
-              key={person.userId}
-              value={String(person.userId)}
-              text={personName(person)}
-            />
+            <SelectItem key={person.userId} value={String(person.userId)} text={labelOf(person)} />
           ))}
         </Select>,
       )}
@@ -210,12 +279,24 @@ const DecisionsSection: React.FC<{
                       decision={d}
                       value={holderValue(d.holder)}
                       people={pickable}
+                      labelOf={labelOf}
                       disabled={readOnly || busy}
                       onChange={v => saveDecision(d, holderFromValue(v), currentInput(d.backup))}
                     />
                     {overridden && (
                       <div className="mt-1 text-xs text-typography-700">
-                        {p.decidedNow(holderText(d.effectiveHolder))}
+                        {d.key === "assign_leader" && general.ownerAssignsLeaders
+                          ? p.leaderSwitchOn(holderText(d.effectiveHolder))
+                          : p.decidedNow(holderText(d.effectiveHolder))}
+                      </div>
+                    )}
+                    {decidesNobody(d) && (
+                      <div
+                        className="mt-1 text-xs text-[#a2191f]"
+                        role="note"
+                        data-testid={`hub-decision-nobody-${d.key}`}
+                      >
+                        {p.noOneDecides}
                       </div>
                     )}
                   </td>
@@ -226,6 +307,7 @@ const DecisionsSection: React.FC<{
                       decision={d}
                       value={holderValue(d.backup)}
                       people={pickable}
+                      labelOf={labelOf}
                       allowNone
                       disabled={readOnly || busy}
                       onChange={v =>
@@ -268,7 +350,9 @@ export const peopleRows = (tags: HubExpertiseTag[]): PersonRow[] => {
         byId.set(person.userId, row);
       }),
     );
-  return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name));
+  const rows = [...byId.values()];
+  const labelOf = pickerLabeller(rows, r => r.name);
+  return rows.map(r => ({ ...r, name: labelOf(r) })).sort((a, b) => a.name.localeCompare(b.name));
 };
 
 /** A tag's new people list after one person's change: keep their place, add them last, or drop them. */
@@ -301,6 +385,7 @@ const PersonDialog: React.FC<{
   people: HubPersonRef[];
   onClose: () => void;
 }> = ({ open, person, tags, people, onClose }) => {
+  const labelOf = pickerLabeller(people);
   const [setPeople, state] = useSetHubTagPeopleMutation();
   const [userId, setUserId] = useState<number | null>(person?.userId ?? null);
   const [draft, setDraft] = useState<Record<string, { holds: boolean; areas: string }>>(() =>
@@ -352,7 +437,7 @@ const PersonDialog: React.FC<{
           >
             <SelectItem value="" text={p.choosePerson} />
             {people.map(x => (
-              <SelectItem key={x.userId} value={String(x.userId)} text={personName(x)} />
+              <SelectItem key={x.userId} value={String(x.userId)} text={labelOf(x)} />
             ))}
           </Select>
         )}
@@ -495,10 +580,6 @@ const ExpertiseSection: React.FC<{
               <th className="px-5 py-2.5 font-semibold">{p.columns.person}</th>
               <th className="px-3 py-2.5 font-semibold">{p.columns.expertise}</th>
               <th className="px-3 py-2.5 font-semibold">{p.columns.areas}</th>
-              <th className="whitespace-nowrap px-3 py-2.5 font-semibold">
-                {p.columns.openQuestions}
-              </th>
-              <th className="whitespace-nowrap px-3 py-2.5 font-semibold">{p.columns.leading}</th>
               {!readOnly && (
                 <th className="px-3 py-2.5 pr-5">
                   <span className="sr-only">{p.edit}</span>
@@ -509,7 +590,7 @@ const ExpertiseSection: React.FC<{
           <tbody>
             {shown.length === 0 && (
               <tr className="border-t border-border-light">
-                <td colSpan={6} className="px-5 py-4 text-typography-700">
+                <td colSpan={4} className="px-5 py-4 text-typography-700">
                   {filterTag ? p.noPeopleForTag(filterTag.name) : p.noPeople}
                 </td>
               </tr>
@@ -527,18 +608,17 @@ const ExpertiseSection: React.FC<{
                       </span>
                     )}
                   </td>
-                  <td className="max-w-[280px] overflow-hidden text-ellipsis whitespace-nowrap px-3 py-3">
+                  <td
+                    className="max-w-[280px] overflow-hidden text-ellipsis whitespace-nowrap px-3 py-3"
+                    title={row.tags.map(t => t.tag.name).join(", ")}
+                  >
                     {row.tags.map(t => t.tag.name).join(", ")}
                   </td>
-                  <td className="max-w-[220px] overflow-hidden text-ellipsis whitespace-nowrap px-3 py-3 text-typography-700">
+                  <td
+                    className="max-w-[220px] overflow-hidden text-ellipsis whitespace-nowrap px-3 py-3 text-typography-700"
+                    title={areas.length ? areas.join(", ") : p.everyArea}
+                  >
                     {areas.length ? areas.join(", ") : p.everyArea}
-                  </td>
-                  {/* No per-person counts from ally-be yet: the tag sits where each number goes. */}
-                  <td className="px-3 py-3" aria-disabled>
-                    <ComingSoonTag />
-                  </td>
-                  <td className="px-3 py-3" aria-disabled>
-                    <ComingSoonTag />
                   </td>
                   {!readOnly && (
                     <td className="whitespace-nowrap px-3 py-2 pr-5 text-right">

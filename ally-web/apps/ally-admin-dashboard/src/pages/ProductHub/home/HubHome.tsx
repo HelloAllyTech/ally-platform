@@ -1,214 +1,448 @@
-import React, { useCallback, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 
+import { Link, useLocation } from "react-router-dom";
 import { toast } from "sonner";
 
 import { hubErrorMessage } from "@api/productHub";
 import {
-  type HubCaptureResult,
-  type HubCaptureSource,
-  type HubIdea,
-  useCaptureHubIdeaMutation,
-  useHubDictateMutation,
-} from "@api/productHubIdeas";
-import { DictationButton } from "@pages/Roadmap/components/DictationButton";
+  type HubComposerContext,
+  type HubComposerResult,
+  useKeepHubReadingMutation,
+  useSendHubComposerMutation,
+  useSwitchHubReadingMutation,
+  useUndoHubBugMutation,
+} from "@api/productHubFrontDoor";
+import type { HubCaptureSource, HubIdea } from "@api/productHubIdeas";
+import { collectBugReportContext } from "@pages/Roadmap/components/bugReportContext";
 
-import { ComingSoonTag } from "../ComingSoon";
-import { homeCopy as c, hubCopy } from "../copy";
+import { homeBugCopy } from "../bugs/copy";
+import { homeCopy as c, interviewCopy } from "../copy";
+import { hubPath } from "../hubRoutes";
 import { useHubSignedIn } from "../useHubSignedIn";
+import { AgentReply } from "./AgentReply";
+import { BugKeptAsNote, BugReply } from "./BugReply";
+import { useSendFromComposer } from "./composerSend";
 import { FirstReply } from "./FirstReply";
+import { HubComposerBox, appendSpoken } from "./HubComposerBox";
+import { IdeaInterview, useInterviewReply } from "./IdeaInterview";
 import { IdeaLink, useStartIdea } from "./IdeaParts";
 import { SinceAway } from "./SinceAway";
 
 interface Turn {
   words: string;
-  result: HubCaptureResult;
+  source: HubCaptureSource;
+  result: HubComposerResult;
+  /** Where it was typed (chunk 10l): shown under a bug the Hub filed, as attached on its own. */
+  context?: HubComposerContext;
 }
 
+const EXAMPLE_MS = 4000;
+
 /**
- * Hub Home, the right pane of the Ideas workspace (canvas: Ideas · capture). Type or speak; the
- * words are saved as an idea at once and its interview starts, so the Hub's reply comes back
- * researched, with the one question it couldn't look up (chunk 06). Earlier captures in this visit
- * fold to one line each above the latest; every capture is in My ideas beside it. Beside the
- * conversation, what moved without you and what waits on you. Blank input is ignored [FP-3138], and
- * a failed send keeps the words in the box.
+ * Home's thread outlives a visit to another page (chunk 10f): it is kept in this tab's
+ * sessionStorage, and each idea's interview is read fresh from the server when Home is back. Kept
+ * per tab, not rebuilt from "the latest idea in interview", so Home never brings back an old idea
+ * the person has moved on from, and questions and requests (which have no thread on the server)
+ * come back too.
+ */
+const THREAD_KEY = "product-hub-home-thread";
+const KEEP_TURNS = 20;
+
+const loadTurns = (userId: number | null): Turn[] => {
+  try {
+    const raw = window.sessionStorage.getItem(THREAD_KEY);
+    const saved = raw ? (JSON.parse(raw) as { userId: number | null; turns: Turn[] }) : null;
+    if (!saved || !Array.isArray(saved.turns)) return [];
+    if (saved.userId !== null && userId !== null && saved.userId !== userId) return [];
+    return saved.turns;
+  } catch {
+    return [];
+  }
+};
+
+const saveTurns = (userId: number | null, turns: Turn[]) => {
+  try {
+    window.sessionStorage.setItem(
+      THREAD_KEY,
+      JSON.stringify({ userId, turns: turns.slice(-KEEP_TURNS) }),
+    );
+  } catch {
+    // Storage off (private window): Home still works, it just forgets on the next visit.
+  }
+};
+
+/** While the latest idea's interview is live, the composer replies to it. */
+const LIVE = ["question", "working", "waiting", "passed"];
+
+/**
+ * Hub Home, the right pane of the Ideas workspace (canvas: Home · right column fills to the
+ * bottom). Home is a conversation: the greeting at the top, the thread anchored to the bottom
+ * (earlier captures this visit fold to one line each, the latest reply last) and the composer at
+ * the foot of the column; only the thread scrolls. Type or speak; the Hub reads each message as an
+ * idea (saved, its interview starts: chunk 06), a question (the Hub agent answers with sources) or
+ * a request (done as you, with Undo), chunk 10c; every reading is one click to correct. Every
+ * capture is in My ideas beside it. The right column runs the full height: what only you can
+ * answer, then what moved without you. On a phone the column folds above the conversation and the
+ * composer stays at the bottom. Blank input is ignored [FP-3138], and a failed send keeps the
+ * words in the box.
  */
 export const HubHome: React.FC = () => {
-  const { name } = useHubSignedIn();
+  const { name, userId } = useHubSignedIn();
   const [text, setText] = useState("");
   const [source, setSource] = useState<HubCaptureSource>("typed");
-  const [turns, setTurns] = useState<Turn[]>([]);
-  const [capture, { isLoading }] = useCaptureHubIdeaMutation();
-  const [hubDictate] = useHubDictateMutation();
+  const [turns, setTurns] = useState<Turn[]>(() => loadTurns(userId));
+  // "Start a new idea instead": the next message is new, not a reply. Reset by each new turn.
+  const [fresh, setFresh] = useState(false);
+  const [sendComposer, { isLoading: sending }] = useSendHubComposerMutation();
+  const { sendFromComposer, sending: composing, agentOn } = useSendFromComposer();
+  const [switchReading, { isLoading: switching }] = useSwitchHubReadingMutation();
+  const [keepReading] = useKeepHubReadingMutation();
+  const [undoBug, { isLoading: undoingBug }] = useUndoHubBugMutation();
+  const location = useLocation();
+  const isLoading = sending || switching || composing || undoingBug;
+  const [example, setExample] = useState(0);
   const { start } = useStartIdea();
   const boxRef = useRef<HTMLTextAreaElement>(null);
+  const threadRef = useRef<HTMLDivElement>(null);
 
-  const transport = useCallback((form: FormData) => hubDictate(form).unwrap(), [hubDictate]);
+  useEffect(() => saveTurns(userId, turns), [userId, turns]);
 
-  const onSpoken = useCallback((words: string) => {
-    setText(prev => (prev && !/\s$/.test(prev) ? `${prev} ${words}` : `${prev}${words}`));
+  const latest = turns[turns.length - 1];
+  const earlier = turns.slice(0, -1);
+  const latestIdea = latest?.result.capture?.idea;
+  const reply = useInterviewReply(latestIdea?.id ?? "", null, !latestIdea);
+  const replying = !fresh && !!reply.status && LIVE.includes(reply.status.kind);
+  const answered = reply.data?.history.length ?? 0;
+
+  // A new exchange, or a new message in the interview, lands at the bottom: keep it in view.
+  useEffect(() => {
+    const el = threadRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [turns.length, answered, reply.card?.id]);
+
+  // The grey examples rotate while the box is empty (an idea, a question, a request).
+  useEffect(() => {
+    if (text) return undefined;
+    const id = window.setInterval(() => setExample(i => (i + 1) % c.examples.length), EXAMPLE_MS);
+    return () => window.clearInterval(id);
+  }, [text]);
+
+  const onSpoken = (words: string) => {
+    setText(prev => appendSpoken(prev, words));
     setSource("spoken");
     boxRef.current?.focus();
-  }, []);
+  };
 
   const replaceIdea = (id: string) => (idea: HubIdea) =>
     setTurns(prev =>
       prev.map(turn =>
-        turn.result.idea.id === id ? { ...turn, result: { ...turn.result, idea } } : turn,
+        turn.result.capture?.idea.id === id
+          ? { ...turn, result: { ...turn.result, capture: { ...turn.result.capture, idea } } }
+          : turn,
       ),
     );
 
-  const send = async (event?: React.FormEvent) => {
-    event?.preventDefault();
+  /** Answering is the interview: research starts now, so the reply comes back researched. */
+  const startIfNew = async (result: HubComposerResult) => {
+    // "It's an idea, not a bug" keeps the words as a note: nobody is interviewed about it.
+    if (result.fromBug) return;
+    const idea = result.capture?.idea;
+    if (idea?.state === "not_started") {
+      const started = await start(idea);
+      if (started) replaceIdea(idea.id)(started);
+    }
+  };
+
+  /** One click: "This was a question" or "Save as an idea". The turn is replaced in place. */
+  const switchTo = async (turn: Turn, to: "idea" | "question") => {
+    try {
+      const result = await switchReading({
+        decisionId: turn.result.decisionId,
+        to,
+        words: turn.words,
+        ideaId: turn.result.capture?.idea.id,
+        source: turn.source,
+      }).unwrap();
+      setTurns(prev =>
+        prev.map(t =>
+          t.result.decisionId === turn.result.decisionId
+            ? // A bug kept as a note still names its report.
+              { ...t, result: { ...result, bug: result.bug ?? t.result.bug } }
+            : t,
+        ),
+      );
+      await startIfNew(result);
+    } catch (error) {
+      toast.error(hubErrorMessage(error, c.switchFailed));
+    }
+  };
+
+  /**
+   * Undo on a bug the Hub filed: logged, and the words go back in the box. The report itself stays
+   * with Bug Hunter, because no route can withdraw a bug report yet; the toast says so.
+   */
+  const undoBugTurn = async (turn: Turn) => {
+    try {
+      await undoBug(turn.result.decisionId).unwrap();
+      setTurns(prev => prev.filter(t => t.result.decisionId !== turn.result.decisionId));
+      setText(turn.words);
+      setSource(turn.source);
+      toast.success(homeBugCopy.undone);
+      boxRef.current?.focus();
+    } catch (error) {
+      toast.error(hubErrorMessage(error, homeBugCopy.failed));
+    }
+  };
+
+  /** A front-door reply lands as the newest turn; the one before keeps its reading. */
+  const addTurn = async (
+    words: string,
+    from: HubCaptureSource,
+    result: HubComposerResult,
+    context?: HubComposerContext,
+  ) => {
+    const previous = turns[turns.length - 1];
+    // Moving on without undoing keeps the last reading (logged for the classifier's evals).
+    if (previous)
+      void keepReading(previous.result.decisionId)
+        .unwrap()
+        .catch(() => undefined);
+    setTurns(prev => [...prev, { words, source: from, result, context }]);
+    setText("");
+    setSource("typed");
+    setFresh(false);
+    await startIfNew(result);
+  };
+
+  /** "Start a new idea instead": an explicit override, straight to the front door. */
+  const sendNew = async () => {
     const words = text.trim();
     if (!words || isLoading) return;
     try {
-      const result = await capture({ words, source }).unwrap();
-      setTurns(prev => [...prev, { words, result }]);
-      setText("");
-      setSource("typed");
-      // Answering is the interview: research starts now, so the reply comes back researched.
-      if (result.idea.state === "not_started") {
-        const started = await start(result.idea);
-        if (started) replaceIdea(result.idea.id)(started);
-      }
+      const context = collectBugReportContext(location);
+      await addTurn(
+        words,
+        source,
+        await sendComposer({ words, source, context }).unwrap(),
+        context,
+      );
     } catch (error) {
       toast.error(hubErrorMessage(error, c.sendFailed));
     }
   };
 
-  const latest = turns[turns.length - 1];
-  const earlier = turns.slice(0, -1);
+  /**
+   * Every message from the box goes through `sendFromComposer`: while the Hub's question waits it
+   * answers it (it never becomes another idea); otherwise it goes to the front door.
+   */
+  const send = async () => {
+    const words = text.trim();
+    if (!words || isLoading) return;
+    const card = replying ? reply.card : null;
+    // With the agent on, anything can be said in the chat (a correction, a question back).
+    if (replying && !card && !agentOn) return;
+    const out = await sendFromComposer({
+      ideaId: replying ? latestIdea?.id : undefined,
+      questionId: card?.id,
+      text: words,
+      source,
+    });
+    if (out.kind === "captured") await addTurn(words, source, out.result, out.context);
+    // The agent's reply (and any idea it started, with Undo) shows in the chat below.
+    else if (out.kind === "answered" || out.kind === "agent") {
+      setText("");
+      setSource("typed");
+    }
+  };
+
+  /** A new idea is always a deliberate choice: send what's typed as new, or make the next one new. */
+  const startNew = () => {
+    if (text.trim()) void sendNew();
+    else {
+      setFresh(true);
+      boxRef.current?.focus();
+    }
+  };
+
+  const composer = (
+    <>
+      <HubComposerBox
+        id="hub-capture"
+        boxRef={boxRef}
+        label={replying ? interviewCopy.replyLabel : c.inputLabel}
+        value={text}
+        onChange={value => {
+          setText(value);
+          if (!value.trim()) setSource("typed");
+        }}
+        onSpoken={onSpoken}
+        onSend={() => void send()}
+        placeholder={replying ? c.replyPlaceholder : c.examples[example]}
+        disabled={replying && !reply.card && !agentOn}
+        busy={isLoading}
+        sendLabel={c.send}
+        busyNote={replying ? interviewCopy.replying : c.sending}
+      />
+      {(replying || (fresh && reply.card)) && (
+        <div className="-mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-typography-700">
+          <span className="min-w-0 flex-1">
+            {fresh
+              ? c.newIdeaHint
+              : agentOn && !reply.card
+                ? interviewCopy.agentHint
+                : (reply.reason ?? c.replyHint)}
+          </span>
+          {fresh ? (
+            <button
+              type="button"
+              onClick={() => setFresh(false)}
+              className="border-0 bg-transparent p-0 text-sm text-primary-500 underline-offset-2 hover:underline"
+            >
+              {c.replyInstead}
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={isLoading}
+              onClick={startNew}
+              className="min-h-8 border border-primary-500 bg-white px-3 text-sm text-primary-500 hover:bg-[#edf5ff] disabled:opacity-50"
+            >
+              {c.newIdeaInstead}
+            </button>
+          )}
+        </div>
+      )}
+    </>
+  );
 
   return (
     <main
       data-testid="product-hub-home"
-      className="flex min-h-full w-full flex-col gap-6 px-4 py-5 md:px-6 xl:flex-row"
+      className="mx-auto flex h-full w-full max-w-[1400px] flex-col gap-4 px-4 py-4 md:px-6 md:py-5 lg:flex-row lg:gap-6"
     >
-      {/* Canvas: greeting at the top, the conversation settling above the composer, which sits at
-          the bottom of the column however little there is to show. */}
-      <section aria-label={c.hub} className="flex min-w-0 flex-1 flex-col gap-3.5">
-        <div>
+      <section
+        aria-label={c.hub}
+        className="flex min-h-[60vh] min-w-0 flex-1 flex-col gap-3.5 lg:min-h-0"
+      >
+        <div className="shrink-0">
           <h1 className="m-0 text-2xl font-light text-typography-900">{c.greeting(name)}</h1>
           <p className="m-0 mt-0.5 text-sm text-typography-700">{c.prompt}</p>
         </div>
-        <div aria-hidden className="min-h-6 flex-1" />
 
-        {earlier.length > 0 && (
-          <ul className="m-0 flex list-none flex-col gap-2 p-0">
-            {earlier.map(turn => (
-              <li key={turn.result.idea.id}>
-                <IdeaLink
-                  idea={turn.result.idea}
-                  className="flex items-center gap-3 border border-border-light bg-white px-4 py-2.5 text-sm text-typography-900 no-underline hover:bg-[#f4f4f4]"
-                >
-                  <span className="text-xs text-typography-700">{c.earlierToday}</span>
-                  <strong className="min-w-0 flex-1 truncate font-semibold">
-                    {turn.result.idea.title}
-                  </strong>
-                  <span className="text-primary-500">{c.open}</span>
-                </IdeaLink>
-              </li>
-            ))}
-          </ul>
-        )}
-
-        {latest && (
-          <div className="flex flex-col gap-3" aria-live="polite">
-            <div className="max-w-[85%] self-end whitespace-pre-wrap bg-primary-500 px-4 py-3 text-[15px] leading-normal text-white">
-              <span className="sr-only">{c.you}: </span>
-              {latest.words}
-            </div>
-            <FirstReply
-              key={latest.result.idea.id}
-              result={latest.result}
-              onIdea={replaceIdea(latest.result.idea.id)}
-            />
-          </div>
-        )}
-
-        <form
-          onSubmit={send}
-          className="flex items-end gap-1 border border-border-light border-b-primary-500 bg-white p-2 [border-bottom-width:2px]"
+        <div
+          ref={threadRef}
+          data-testid="hub-thread"
+          className="flex min-h-0 flex-1 flex-col overflow-y-auto"
         >
-          <label htmlFor="hub-capture" className="sr-only">
-            {c.inputLabel}
-          </label>
-          <textarea
-            id="hub-capture"
-            ref={boxRef}
-            rows={2}
-            value={text}
-            disabled={isLoading}
-            placeholder={c.placeholder}
-            onChange={event => {
-              setText(event.target.value);
-              if (!event.target.value.trim()) setSource("typed");
-            }}
-            onKeyDown={event => {
-              if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
-                event.preventDefault();
-                void send();
-              }
-            }}
-            className="min-h-11 min-w-0 flex-1 resize-y border-0 bg-transparent p-2 text-[15px] text-typography-900 outline-none"
-          />
-          {/* Attaching a file: no upload for ideas yet. In place, disabled. Not on the phone board. */}
-          <span className="relative hidden shrink-0 flex-col items-center md:flex" title={c.attach}>
-            <button
-              type="button"
-              disabled
-              aria-label={`${c.attach} (${hubCopy.comingSoon})`}
-              className="flex h-11 w-11 cursor-not-allowed items-center justify-center border-0 bg-transparent text-[#8d8d8d]"
-            >
-              <svg
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.6"
-                aria-hidden
-              >
-                <path d="M21 11.5l-8.5 8.5a5 5 0 0 1-7-7l9-9a3.3 3.3 0 0 1 4.7 4.7l-9 9a1.7 1.7 0 0 1-2.4-2.4l8.3-8.3" />
-              </svg>
-            </button>
-            <ComingSoonTag className="pointer-events-none absolute -top-4 whitespace-nowrap" />
-          </span>
-          <DictationButton
-            onText={onSpoken}
-            transport={transport}
-            disabled={isLoading}
-            large={false}
-            boxLabel={c.inputLabel}
-          />
-          <button
-            type="submit"
-            aria-label={c.send}
-            disabled={isLoading || !text.trim()}
-            className="flex h-11 w-11 shrink-0 items-center justify-center border-0 bg-primary-500 text-white disabled:opacity-50"
-          >
-            <svg
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              aria-hidden
-            >
-              <path d="M5 12h14M13 6l6 6-6 6" />
-            </svg>
-          </button>
-        </form>
-        {isLoading && (
-          <p role="status" className="m-0 -mt-2 text-sm text-typography-700">
-            {c.sending}
-          </p>
-        )}
+          {/* `mt-auto` anchors the thread to the bottom, next to the composer. */}
+          <div className="mt-auto flex flex-col gap-3.5">
+            {earlier.length > 0 && (
+              <ul className="m-0 flex list-none flex-col gap-2 p-0">
+                {earlier.map(turn => (
+                  <li key={turn.result.decisionId}>
+                    {turn.result.capture ? (
+                      <IdeaLink
+                        idea={turn.result.capture.idea}
+                        className="flex items-start gap-3 border border-border-light bg-white px-4 py-2 text-sm text-typography-900 no-underline hover:bg-[#f4f4f4]"
+                      >
+                        <span className="whitespace-nowrap text-xs text-typography-700">
+                          {c.earlierToday}
+                        </span>
+                        <strong
+                          className="line-clamp-3 min-w-0 flex-1 break-words font-semibold"
+                          title={turn.result.capture.idea.title}
+                        >
+                          {turn.result.capture.idea.title}
+                        </strong>
+                        <span className="text-primary-500">{c.open}</span>
+                      </IdeaLink>
+                    ) : (
+                      <div className="flex items-start gap-3 border border-border-light bg-white px-4 py-2 text-sm text-typography-900">
+                        <span className="whitespace-nowrap text-xs text-typography-700">
+                          {c.earlierToday}
+                        </span>
+                        <span
+                          className="line-clamp-3 min-w-0 flex-1 break-words"
+                          title={turn.words}
+                        >
+                          {turn.words}
+                        </span>
+                      </div>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            {latest && (
+              <div className="flex flex-col gap-3" aria-live="polite">
+                <div className="max-w-[80%] self-end whitespace-pre-wrap bg-primary-500 px-4 py-3 text-[15px] leading-normal text-white">
+                  <span className="sr-only">{c.you}: </span>
+                  {latest.words}
+                </div>
+                {latest.result.fromBug && latest.result.capture ? (
+                  <BugKeptAsNote
+                    idea={latest.result.capture.idea}
+                    code={latest.result.bug?.code ?? null}
+                  />
+                ) : latest.result.bug ? (
+                  <BugReply
+                    key={latest.result.decisionId}
+                    bug={latest.result.bug}
+                    context={latest.context}
+                    busy={isLoading}
+                    onIsIdea={() => void switchTo(latest, "idea")}
+                    onUndo={() => void undoBugTurn(latest)}
+                  />
+                ) : latest.result.capture ? (
+                  <>
+                    <FirstReply
+                      key={latest.result.capture.idea.id}
+                      result={latest.result.capture}
+                      onIdea={replaceIdea(latest.result.capture.idea.id)}
+                    />
+                    {answered === 0 && (
+                      <button
+                        type="button"
+                        disabled={isLoading}
+                        onClick={() => void switchTo(latest, "question")}
+                        className="self-start border-0 bg-transparent p-0 text-sm text-primary-500 underline disabled:opacity-50"
+                      >
+                        {c.wasQuestion}
+                      </button>
+                    )}
+                    {/* The interview goes on here, as one chat, until the idea is an Opportunity. */}
+                    <IdeaInterview
+                      key={`chat-${latest.result.capture.idea.id}`}
+                      ideaId={latest.result.capture.idea.id}
+                      underFirstReply
+                    />
+                    <Link
+                      to={hubPath.idea(latest.result.capture.idea.id)}
+                      className="self-start text-sm text-primary-500 no-underline hover:underline"
+                    >
+                      {c.continueOnPage}
+                    </Link>
+                  </>
+                ) : latest.result.request ? (
+                  <AgentReply key={latest.result.decisionId} reply={latest.result.request} />
+                ) : latest.result.answer ? (
+                  <AgentReply
+                    key={latest.result.decisionId}
+                    reply={latest.result.answer}
+                    saving={isLoading}
+                    onSaveAsIdea={() => void switchTo(latest, "idea")}
+                  />
+                ) : null}
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="flex shrink-0 flex-col gap-3">{composer}</div>
       </section>
 
-      {/* On a phone, what moved comes first (canvas: Home · phone). */}
-      <SinceAway className="order-first xl:order-none xl:w-[300px] xl:shrink-0 xl:self-start 2xl:w-[360px]" />
+      <SinceAway className="order-first shrink-0 lg:order-none lg:w-[320px] 2xl:w-[360px]" />
     </main>
   );
 };

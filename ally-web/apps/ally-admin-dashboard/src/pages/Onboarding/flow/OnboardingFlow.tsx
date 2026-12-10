@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
-import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 
 import {
   useCreateBlankBotDraftMutation,
@@ -34,8 +34,6 @@ import { useWorkingCopy } from "../create/useWorkingCopy";
 import type { Flow } from "./useFlow";
 
 import "./flow.css";
-
-const STEPS = FLOW_COPY.steps;
 
 /** A placeholder name is not shown as the assistant's name. */
 const PLACEHOLDER =
@@ -232,16 +230,13 @@ const PREVIEW = {
   empty: "Your good bot",
 } as const;
 
-/** The thin top bar and progress line: where you are, and that it's saved. */
+/**
+ * The thin top bar and progress line: the Good Bots wordmark, and that it's saved. The step ("Step 2 of 7") is
+ * the screen's own eyebrow, so the bar doesn't repeat it.
+ */
 const Frame: React.FC<{ screen: number; saved?: boolean }> = ({ screen, saved = false }) => (
   <>
     <header className="ally-flow__top">
-      <Link to={ROUTES.WHATSAPP_BOT} className="ally-flow__brand">
-        {FLOW_COPY.brand}
-      </Link>
-      <span className="ally-flow__step">
-        {fill(FLOW_COPY.step, { n: screen })} · {STEPS[screen - 1]}
-      </span>
       {/* Nothing is saved before the first answer makes the draft. */}
       {saved && <span className="ally-flow__saved">{FLOW_COPY.saved}</span>}
     </header>

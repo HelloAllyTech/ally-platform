@@ -45,7 +45,7 @@ import { SettingsSection } from "./sections/Settings";
 import { TryIt } from "./TryIt";
 import { AssistantAvatar, AssistantGreeting } from "./ui/AssistantFace";
 import { AssistantSwitcher } from "./ui/AssistantSwitcher";
-import { CHECKLIST_TARGET, ChecklistRail, NextStepCard, targetOf } from "./ui/ChecklistRail";
+import { CHECKLIST_TARGET, ChecklistPill, NextStepCard, targetOf } from "./ui/ChecklistRail";
 import { LiveState } from "./ui/LiveState";
 import { MoreMenu } from "./ui/Menu";
 import { Sheet } from "./ui/Sheet";
@@ -136,7 +136,9 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
           ? fromUrl.part
           : "personality") as PartId)
       : section === "knowledge"
-        ? ((fromUrl.part === "lists" ? "lists" : "knows") as PartId)
+        ? ((fromUrl.part === "lists" || fromUrl.part === "media"
+            ? fromUrl.part
+            : "knows") as PartId)
         : section === "channels"
           ? ((fromUrl.part === "templates" ||
             fromUrl.part === "contacts" ||
@@ -367,6 +369,15 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
         setPanel(null);
         setTryQuestion(undefined);
       }}
+      // OX1 U8: "Improve this answer" opens the copilot with the reply; it proposes, Approve applies.
+      onImprove={
+        copilotOn
+          ? request => {
+              setCopilotRequest(request);
+              setPanel("change");
+            }
+          : undefined
+      }
     />
   ) : panel === "engine" ? (
     <EnginePanel bot={bot} onClose={() => setPanel(null)} onTry={() => setPanel("try")} />
@@ -388,7 +399,7 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
         return (
           <KnowledgeSection
             {...props}
-            part={part === "lists" ? "lists" : "knows"}
+            part={part === "lists" || part === "media" ? part : "knows"}
             onPart={next => go("knowledge", next)}
             openKey={fromUrl.tool}
           />
@@ -455,6 +466,9 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
                   </div>
                   {!readOnly && <AssistantSwitcher bot={bot} section={section} phone={phone} />}
                   <StatusPill bot={bot} />
+                  {showChecklist && checklist && (
+                    <ChecklistPill checklist={checklist} onOpen={openItem} />
+                  )}
                   <span className="ally-small ally-home__saving" aria-live="polite">
                     {saveState === "saving"
                       ? HOME.saving.saving
@@ -626,16 +640,10 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
               </nav>
 
               <div
-                className={`ally-home__body${panel ? " ally-home__body--panel" : ""}${
-                  showChecklist ? "" : " ally-home__body--no-left"
+                className={`ally-home__body ally-home__body--no-left${
+                  panel ? " ally-home__body--panel" : ""
                 }`}
               >
-                {showChecklist && (
-                  <div className="ally-home__left">
-                    <ChecklistRail checklist={checklist} onOpen={openItem} compact={phone} />
-                  </div>
-                )}
-
                 <main className="ally-home__main" ref={mainRef} data-testid={`section-${section}`}>
                   {section === "overview" && checklist && canEdit && (
                     <NextStepCard

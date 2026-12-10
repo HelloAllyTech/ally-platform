@@ -1,7 +1,5 @@
 import React, { useEffect, useRef } from "react";
 
-import { absoluteAppUrl } from "@utils/absoluteAppUrl";
-
 import { Button, ProgressBar } from "./core";
 
 export interface StepFrameLabels {
@@ -32,7 +30,6 @@ export const StepFrame: React.FC<{
   width?: keyof typeof WIDTHS;
   canGoBack?: boolean;
   onBack?: () => void;
-  onLeave?: () => void;
   /** Shows a close (×) button at the top right that leaves the flow. */
   onClose?: () => void;
   saved?: boolean;
@@ -47,7 +44,6 @@ export const StepFrame: React.FC<{
   width = "question",
   canGoBack = false,
   onBack,
-  onLeave,
   onClose,
   saved = true,
   below,
@@ -74,20 +70,6 @@ export const StepFrame: React.FC<{
       <div className="ally-frame__top">
         <div className="ally-frame__bar">
           <div className="ally-frame__brand">
-            <a
-              className="ally-frame__logo"
-              href={absoluteAppUrl("/assistants")}
-              onClick={event => {
-                if (!onLeave) return;
-                event.preventDefault();
-                onLeave();
-              }}
-            >
-              <span className="ally-frame__tile" aria-hidden="true">
-                A
-              </span>
-              Ally
-            </a>
             {breadcrumb && <span className="ally-frame__crumb">/ {breadcrumb}</span>}
           </div>
           <div className="ally-frame__right">

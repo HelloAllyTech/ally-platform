@@ -33,7 +33,7 @@ export const ChangeLogPanel: React.FC = () => {
   }
 
   return (
-    <div className="ally-v2 corner-changelog" data-testid="corner-menu-changelog">
+    <div className="ally-v2 ally-gb corner-changelog" data-testid="corner-menu-changelog">
       <p className="corner-changelog__intro">{t.intro}</p>
       {isLoading && <p className="ally-small">{t.loading}</p>}
       {isError && (

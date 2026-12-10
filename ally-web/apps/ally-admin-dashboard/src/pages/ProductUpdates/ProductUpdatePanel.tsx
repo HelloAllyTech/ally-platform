@@ -155,32 +155,19 @@ const ReadOnlyRow: React.FC<{ label: string; children: React.ReactNode }> = ({
   </div>
 );
 
-interface ProductUpdatePanelProps {
-  /** The row that was clicked; null closes the panel. */
-  update: ProductUpdate | null;
-  onClose: () => void;
-}
-
-export const ProductUpdatePanel: React.FC<ProductUpdatePanelProps> = ({ update, onClose }) => {
+/**
+ * The edit form's state for one update: its values, what changed (only those fields are sent, and
+ * the server locks exactly what is sent), why it can't be saved yet, and a reset. Shared by the
+ * side panel here and the Product Hub's Updates page.
+ */
+export const useProductUpdateForm = (update: ProductUpdate | null) => {
   const t = en.productUpdates;
-  const isOpen = update !== null;
   const original = useMemo(() => (update ? toFormValues(update) : null), [update]);
   const [values, setValues] = useState<FormValues | null>(original);
 
   useEffect(() => {
     setValues(original);
   }, [original]);
-
-  // The list row has no `sources`; the single-update endpoint does.
-  const {
-    data: detail,
-    isLoading: isLoadingDetail,
-    isError: isDetailError,
-  } = useGetProductUpdateQuery(update?.id ?? "", { skip: !update });
-  const [saveUpdate, { isLoading: isSaving }] = useUpdateProductUpdateMutation();
-
-  const surfaceOptions = getSurfaceOptions();
-  const shown = update ? (detail ?? update) : null;
 
   const set = <K extends keyof FormValues>(key: K, value: FormValues[K]) =>
     setValues(prev => (prev ? { ...prev, [key]: value } : prev));
@@ -218,6 +205,242 @@ export const ProductUpdatePanel: React.FC<ProductUpdatePanelProps> = ({ update, 
     return undefined;
   }, [values, t]);
 
+  const reset = () => setValues(original);
+
+  return { values, set, changes, dirty, invalidReason, reset };
+};
+
+type ProductUpdateFormState = ReturnType<typeof useProductUpdateForm>;
+
+/**
+ * The editable fields: Title, Public summary, Team notes, Kind, Audience, Area, Surfaces and "Hide
+ * from the public changelog", with their counters and limits.
+ */
+export const ProductUpdateFields: React.FC<{
+  values: FormValues;
+  set: ProductUpdateFormState["set"];
+}> = ({ values, set }) => {
+  const t = en.productUpdates;
+  const surfaceOptions = getSurfaceOptions();
+  const toggleSurface = (surface: ProductUpdateSurface, checked: boolean) => {
+    set(
+      "surfaces",
+      checked ? [...values.surfaces, surface] : values.surfaces.filter(s => s !== surface),
+    );
+  };
+  return (
+    <>
+      <CountedField
+        label={t.panel.titleLabel}
+        htmlFor="product-update-title"
+        used={values.title.length}
+        max={t.limits.title}
+      >
+        <TextInput
+          id="product-update-title"
+          labelText={t.panel.titleLabel}
+          hideLabel
+          value={values.title}
+          invalid={values.title.length > t.limits.title}
+          onChange={e => set("title", e.target.value)}
+        />
+      </CountedField>
+
+      <CountedField
+        label={t.panel.summaryLabel}
+        htmlFor="product-update-summary"
+        used={values.summary.length}
+        max={t.limits.summary}
+      >
+        <TextArea
+          id="product-update-summary"
+          labelText={t.panel.summaryLabel}
+          hideLabel
+          rows={4}
+          value={values.summary}
+          invalid={values.summary.length > t.limits.summary}
+          onChange={e => set("summary", e.target.value)}
+        />
+      </CountedField>
+
+      <CountedField
+        label={t.panel.teamNotesLabel}
+        htmlFor="product-update-team-notes"
+        used={values.teamNotes.length}
+        max={t.limits.teamNotes}
+        help={t.panel.teamNotesHelp}
+      >
+        <TextArea
+          id="product-update-team-notes"
+          labelText={t.panel.teamNotesLabel}
+          hideLabel
+          rows={6}
+          value={values.teamNotes}
+          invalid={values.teamNotes.length > t.limits.teamNotes}
+          onChange={e => set("teamNotes", e.target.value)}
+        />
+      </CountedField>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="product-update-kind" className="text-sm text-typography-900">
+            {t.panel.kindLabel}
+          </label>
+          <Select
+            id="product-update-kind"
+            labelText={t.panel.kindLabel}
+            hideLabel
+            value={values.kind}
+            onChange={e => set("kind", e.target.value as ProductUpdateKind)}
+          >
+            {getKindOptions().map(o => (
+              <SelectItem key={o.value} value={o.value} text={o.label} />
+            ))}
+          </Select>
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <div className="flex items-center gap-1.5">
+            <label htmlFor="product-update-audience" className="text-sm text-typography-900">
+              {t.panel.audienceLabel}
+            </label>
+            <HelpTooltip label={t.panel.audienceHelp} />
+          </div>
+          <Select
+            id="product-update-audience"
+            labelText={t.panel.audienceLabel}
+            hideLabel
+            value={values.audience}
+            onChange={e => set("audience", e.target.value as ProductUpdateAudience)}
+          >
+            {getAudienceOptions().map(o => (
+              <SelectItem key={o.value} value={o.value} text={o.label} />
+            ))}
+          </Select>
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor="product-update-area" className="text-sm text-typography-900">
+          {t.panel.areaLabel}
+        </label>
+        <Select
+          id="product-update-area"
+          labelText={t.panel.areaLabel}
+          hideLabel
+          value={values.area}
+          onChange={e => set("area", e.target.value)}
+        >
+          {/* The automation may have filed it under an area outside the fixed list. */}
+          {!t.areas.includes(values.area) && <SelectItem value={values.area} text={values.area} />}
+          {t.areas.map(area => (
+            <SelectItem key={area} value={area} text={area} />
+          ))}
+        </Select>
+      </div>
+
+      <fieldset className="flex flex-col gap-1">
+        <legend className="text-sm text-typography-900 mb-1">{t.panel.surfacesLabel}</legend>
+        {surfaceOptions.map(o => (
+          <Checkbox
+            key={o.value}
+            id={`product-update-surface-${o.value}`}
+            labelText={o.label}
+            checked={values.surfaces.includes(o.value)}
+            onChange={(_event: unknown, { checked }: { checked: boolean }) =>
+              toggleSurface(o.value, checked)
+            }
+          />
+        ))}
+        {values.surfaces.length === 0 && (
+          <span className="text-xs text-destructive-500">{t.panel.surfacesRequired}</span>
+        )}
+      </fieldset>
+
+      <div className="flex items-center gap-1.5">
+        <Checkbox
+          id="product-update-hidden"
+          labelText={t.panel.hiddenLabel}
+          checked={values.hidden}
+          onChange={(_event: unknown, { checked }: { checked: boolean }) => set("hidden", checked)}
+        />
+        <HelpTooltip label={t.panel.hiddenHelp} />
+      </div>
+    </>
+  );
+};
+
+/** "From the automation": what the job decided and when, read-only. */
+export const AutomationFacts: React.FC<{ update: ProductUpdate }> = ({ update: shown }) => {
+  const t = en.productUpdates;
+  const lowConfidence = shown.confidence < LOW_CONFIDENCE_THRESHOLD;
+  return (
+    <>
+      <ReadOnlyRow label={t.panel.confidence}>
+        {Math.round(shown.confidence * 100)}%
+        {lowConfidence && (
+          <span className="ml-2 text-destructive-500" role="status">
+            {t.panel.lowConfidence}
+          </span>
+        )}
+      </ReadOnlyRow>
+      <ReadOnlyRow label={t.panel.reason}>{shown.decisionReason || t.panel.none}</ReadOnlyRow>
+      <ReadOnlyRow label={t.panel.model}>{shown.model || t.panel.none}</ReadOnlyRow>
+      <ReadOnlyRow label={t.panel.firstMerged}>{formatDateTime(shown.firstMergedAt)}</ReadOnlyRow>
+      <ReadOnlyRow label={t.panel.lastMerged}>{formatDateTime(shown.lastMergedAt)}</ReadOnlyRow>
+      <ReadOnlyRow label={t.panel.liveOn}>
+        {shown.liveAt ? formatDateTime(shown.liveAt) : t.panel.notYet}
+      </ReadOnlyRow>
+      <ReadOnlyRow label={t.panel.publishedOn}>
+        {shown.publishedAt ? formatDateTime(shown.publishedAt) : t.panel.notYet}
+      </ReadOnlyRow>
+      {shown.editedFields.length > 0 && (
+        <ReadOnlyRow label={t.panel.editedFields}>{shown.editedFields.join(", ")}</ReadOnlyRow>
+      )}
+    </>
+  );
+};
+
+/** The merges behind an update, each "✓ live on …" or "waiting on …". */
+export const MergesList: React.FC<{
+  sources: ProductUpdateSource[] | undefined;
+  isLoading: boolean;
+  isError: boolean;
+}> = ({ sources, isLoading, isError }) => {
+  const t = en.productUpdates;
+  if (isLoading) return <p className="text-sm text-typography-700 mt-2">{t.panel.loadingMerges}</p>;
+  if (isError) return <p className="text-sm text-destructive-500 mt-2">{t.panel.mergesFailed}</p>;
+  if (!sources?.length)
+    return <p className="text-sm text-typography-700 mt-2">{t.panel.noMerges}</p>;
+  return (
+    <ul className="mt-1">
+      {sources.map(source => (
+        <SourceRow key={source.id} source={source} />
+      ))}
+    </ul>
+  );
+};
+
+interface ProductUpdatePanelProps {
+  /** The row that was clicked; null closes the panel. */
+  update: ProductUpdate | null;
+  onClose: () => void;
+}
+
+export const ProductUpdatePanel: React.FC<ProductUpdatePanelProps> = ({ update, onClose }) => {
+  const t = en.productUpdates;
+  const isOpen = update !== null;
+  const { values, set, changes, dirty, invalidReason } = useProductUpdateForm(update);
+
+  // The list row has no `sources`; the single-update endpoint does.
+  const {
+    data: detail,
+    isLoading: isLoadingDetail,
+    isError: isDetailError,
+  } = useGetProductUpdateQuery(update?.id ?? "", { skip: !update });
+  const [saveUpdate, { isLoading: isSaving }] = useUpdateProductUpdateMutation();
+
+  const shown = update ? (detail ?? update) : null;
+
   const handleSave = async () => {
     if (!update || !dirty || invalidReason) return;
     const result = await saveUpdate({ id: update.id, data: changes });
@@ -228,16 +451,6 @@ export const ProductUpdatePanel: React.FC<ProductUpdatePanelProps> = ({ update, 
     toast.success(t.toasts.saved);
     onClose();
   };
-
-  const toggleSurface = (surface: ProductUpdateSurface, checked: boolean) => {
-    if (!values) return;
-    set(
-      "surfaces",
-      checked ? [...values.surfaces, surface] : values.surfaces.filter(s => s !== surface),
-    );
-  };
-
-  const lowConfidence = shown ? shown.confidence < LOW_CONFIDENCE_THRESHOLD : false;
 
   return (
     <EntitySidePanel
@@ -252,194 +465,22 @@ export const ProductUpdatePanel: React.FC<ProductUpdatePanelProps> = ({ update, 
     >
       {values && shown && (
         <>
-          <CountedField
-            label={t.panel.titleLabel}
-            htmlFor="product-update-title"
-            used={values.title.length}
-            max={t.limits.title}
-          >
-            <TextInput
-              id="product-update-title"
-              labelText={t.panel.titleLabel}
-              hideLabel
-              value={values.title}
-              invalid={values.title.length > t.limits.title}
-              onChange={e => set("title", e.target.value)}
-            />
-          </CountedField>
-
-          <CountedField
-            label={t.panel.summaryLabel}
-            htmlFor="product-update-summary"
-            used={values.summary.length}
-            max={t.limits.summary}
-          >
-            <TextArea
-              id="product-update-summary"
-              labelText={t.panel.summaryLabel}
-              hideLabel
-              rows={4}
-              value={values.summary}
-              invalid={values.summary.length > t.limits.summary}
-              onChange={e => set("summary", e.target.value)}
-            />
-          </CountedField>
-
-          <CountedField
-            label={t.panel.teamNotesLabel}
-            htmlFor="product-update-team-notes"
-            used={values.teamNotes.length}
-            max={t.limits.teamNotes}
-            help={t.panel.teamNotesHelp}
-          >
-            <TextArea
-              id="product-update-team-notes"
-              labelText={t.panel.teamNotesLabel}
-              hideLabel
-              rows={6}
-              value={values.teamNotes}
-              invalid={values.teamNotes.length > t.limits.teamNotes}
-              onChange={e => set("teamNotes", e.target.value)}
-            />
-          </CountedField>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="product-update-kind" className="text-sm text-typography-900">
-                {t.panel.kindLabel}
-              </label>
-              <Select
-                id="product-update-kind"
-                labelText={t.panel.kindLabel}
-                hideLabel
-                value={values.kind}
-                onChange={e => set("kind", e.target.value as ProductUpdateKind)}
-              >
-                {getKindOptions().map(o => (
-                  <SelectItem key={o.value} value={o.value} text={o.label} />
-                ))}
-              </Select>
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <div className="flex items-center gap-1.5">
-                <label htmlFor="product-update-audience" className="text-sm text-typography-900">
-                  {t.panel.audienceLabel}
-                </label>
-                <HelpTooltip label={t.panel.audienceHelp} />
-              </div>
-              <Select
-                id="product-update-audience"
-                labelText={t.panel.audienceLabel}
-                hideLabel
-                value={values.audience}
-                onChange={e => set("audience", e.target.value as ProductUpdateAudience)}
-              >
-                {getAudienceOptions().map(o => (
-                  <SelectItem key={o.value} value={o.value} text={o.label} />
-                ))}
-              </Select>
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="product-update-area" className="text-sm text-typography-900">
-              {t.panel.areaLabel}
-            </label>
-            <Select
-              id="product-update-area"
-              labelText={t.panel.areaLabel}
-              hideLabel
-              value={values.area}
-              onChange={e => set("area", e.target.value)}
-            >
-              {/* The automation may have filed it under an area outside the fixed list. */}
-              {!t.areas.includes(values.area) && (
-                <SelectItem value={values.area} text={values.area} />
-              )}
-              {t.areas.map(area => (
-                <SelectItem key={area} value={area} text={area} />
-              ))}
-            </Select>
-          </div>
-
-          <fieldset className="flex flex-col gap-1">
-            <legend className="text-sm text-typography-900 mb-1">{t.panel.surfacesLabel}</legend>
-            {surfaceOptions.map(o => (
-              <Checkbox
-                key={o.value}
-                id={`product-update-surface-${o.value}`}
-                labelText={o.label}
-                checked={values.surfaces.includes(o.value)}
-                onChange={(_event: unknown, { checked }: { checked: boolean }) =>
-                  toggleSurface(o.value, checked)
-                }
-              />
-            ))}
-            {values.surfaces.length === 0 && (
-              <span className="text-xs text-destructive-500">{t.panel.surfacesRequired}</span>
-            )}
-          </fieldset>
-
-          <div className="flex items-center gap-1.5">
-            <Checkbox
-              id="product-update-hidden"
-              labelText={t.panel.hiddenLabel}
-              checked={values.hidden}
-              onChange={(_event: unknown, { checked }: { checked: boolean }) =>
-                set("hidden", checked)
-              }
-            />
-            <HelpTooltip label={t.panel.hiddenHelp} />
-          </div>
+          <ProductUpdateFields values={values} set={set} />
 
           <div className="border-t border-border-light pt-4 flex flex-col gap-2">
             <h3 className="text-sm font-medium text-typography-900">{t.panel.fromAutomation}</h3>
-            <ReadOnlyRow label={t.panel.confidence}>
-              {Math.round(shown.confidence * 100)}%
-              {lowConfidence && (
-                <span className="ml-2 text-destructive-500" role="status">
-                  {t.panel.lowConfidence}
-                </span>
-              )}
-            </ReadOnlyRow>
-            <ReadOnlyRow label={t.panel.reason}>{shown.decisionReason || t.panel.none}</ReadOnlyRow>
-            <ReadOnlyRow label={t.panel.model}>{shown.model || t.panel.none}</ReadOnlyRow>
-            <ReadOnlyRow label={t.panel.firstMerged}>
-              {formatDateTime(shown.firstMergedAt)}
-            </ReadOnlyRow>
-            <ReadOnlyRow label={t.panel.lastMerged}>
-              {formatDateTime(shown.lastMergedAt)}
-            </ReadOnlyRow>
-            <ReadOnlyRow label={t.panel.liveOn}>
-              {shown.liveAt ? formatDateTime(shown.liveAt) : t.panel.notYet}
-            </ReadOnlyRow>
-            <ReadOnlyRow label={t.panel.publishedOn}>
-              {shown.publishedAt ? formatDateTime(shown.publishedAt) : t.panel.notYet}
-            </ReadOnlyRow>
-            {shown.editedFields.length > 0 && (
-              <ReadOnlyRow label={t.panel.editedFields}>
-                {shown.editedFields.join(", ")}
-              </ReadOnlyRow>
-            )}
+            <AutomationFacts update={shown} />
           </div>
 
           <div className="border-t border-border-light pt-4">
             <h3 className="text-sm font-medium text-typography-900">
               {t.panel.merges} ({shown.sourceCount})
             </h3>
-            {isLoadingDetail ? (
-              <p className="text-sm text-typography-700 mt-2">{t.panel.loadingMerges}</p>
-            ) : isDetailError ? (
-              <p className="text-sm text-destructive-500 mt-2">{t.panel.mergesFailed}</p>
-            ) : detail?.sources && detail.sources.length > 0 ? (
-              <ul className="mt-1">
-                {detail.sources.map(source => (
-                  <SourceRow key={source.id} source={source} />
-                ))}
-              </ul>
-            ) : (
-              <p className="text-sm text-typography-700 mt-2">{t.panel.noMerges}</p>
-            )}
+            <MergesList
+              sources={detail?.sources}
+              isLoading={isLoadingDetail}
+              isError={isDetailError}
+            />
           </div>
         </>
       )}

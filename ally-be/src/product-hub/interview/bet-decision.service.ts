@@ -5,6 +5,7 @@ import {
   Inject,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
 import { FeatureToggleService } from 'src/authorization/service/feature-toggle.service';
@@ -19,12 +20,17 @@ import {
   BET_DECISION_CHECK,
   BET_DECISION_LIMITS,
   BET_DECISION_SOURCE_REF,
+  BET_NAMED_CHECK,
 } from './interview.constants';
 import {
+  betNamedIn,
   heldByConflict,
   outsideBetsCandidates,
+  strategyLabel,
   type BetPieceFacts,
+  type StrategyStatement,
 } from './interview.rules';
+import { STRATEGY_LINK, type StrategyLinkPort } from './strategy-link.service';
 import { InterviewService, type PieceView } from './interview.service';
 import {
   BET_DECISION_STORE,
@@ -80,6 +86,10 @@ export class BetDecisionService {
     // forwardRef: interview.service imports the gateway tools, which import this service.
     @Inject(forwardRef(() => InterviewService))
     private readonly interviews: InterviewService,
+    /** The strategy's bets, so an answer that names one isn't sent as "outside the bets". */
+    @Optional()
+    @Inject(STRATEGY_LINK)
+    private readonly strategy?: StrategyLinkPort,
   ) {}
 
   forIdea(ideaId: string): Promise<BetDecisionRow[]> {
@@ -96,7 +106,12 @@ export class BetDecisionService {
     runId: string | null,
   ): Promise<number> {
     const idea = await this.interviewStore.idea(ideaId);
-    if (!idea || idea.state !== 'in_interview') return 0;
+    // An Opportunity's interview runs only for a section someone added.
+    if (
+      !idea ||
+      (idea.state !== 'in_interview' && idea.state !== 'opportunity')
+    )
+      return 0;
     const view = (await this.pieces.view(
       idea.ownerUserId,
       ideaId,
@@ -127,10 +142,12 @@ export class BetDecisionService {
       questions,
     });
     if (!candidates.length) return 0;
+    const outside = await this.withoutNamedBets(ideaId, piece.id, candidates);
+    if (!outside.length) return 0;
     const decider = await this.pieces.productOwnerUserId(ideaId);
     if (decider == null || !(await this.hasHub(decider))) return 0;
     let raised = 0;
-    for (const c of candidates) {
+    for (const c of outside) {
       const id = await this.store.insert({
         ideaId,
         ideaPieceId: piece.id,
@@ -195,7 +212,7 @@ export class BetDecisionService {
     const piece = await this.pieceOf(d);
     const criterion = piece?.criteria.find((c) => c.key === d.criterionKey);
     if (
-      d.ideaState !== 'in_interview' ||
+      (d.ideaState !== 'in_interview' && d.ideaState !== 'opportunity') ||
       !piece ||
       piece.state !== 'open' ||
       !criterion ||
@@ -265,6 +282,39 @@ export class BetDecisionService {
   }
 
   // ── Inside ───────────────────────────────────────────────────────────────────
+
+  /**
+   * Candidates whose answer names a bet in the strategy are not "outside the bets": code records
+   * that bet's statement as the check's source (with the owner's answer it meets
+   * `answer_and_source`), and only the rest go to the product owner.
+   */
+  private async withoutNamedBets<
+    T extends { criterionKey: string; reason: string; answers?: string[] },
+  >(ideaId: string, ideaPieceId: string, candidates: T[]): Promise<T[]> {
+    if (!this.strategy) return candidates;
+    const statements: StrategyStatement[] =
+      (await this.strategy.statements().catch(() => null))?.statements ?? [];
+    if (!statements.length) return candidates;
+    const rest: T[] = [];
+    for (const c of candidates) {
+      const bet = betNamedIn(c.answers ?? [c.reason], statements);
+      if (!bet) {
+        rest.push(c);
+        continue;
+      }
+      await this.pieces.recordOutsideBetsAccepted(ideaId, ideaPieceId, {
+        check: BET_NAMED_CHECK,
+        criterionKey: c.criterionKey,
+        quote: bet.statement,
+        sourceRef: `strategy_element:${bet.id}`,
+        sourceLabel: strategyLabel(bet),
+      });
+      this.logger.info(
+        `[PRODUCT_HUB_BET_DECISION] answer names bet idea=${ideaId} piece=${ideaPieceId} check=${c.criterionKey} element=${bet.id}`,
+      );
+    }
+    return rest;
+  }
 
   private async pieceOf(d: HeldBetDecision): Promise<ViewPiece | undefined> {
     const view = (await this.pieces.view(

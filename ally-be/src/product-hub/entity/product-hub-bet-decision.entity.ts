@@ -57,6 +57,10 @@ export class ProductHubBetDecision {
   @Column({ type: 'timestamptz', nullable: true })
   decidedAt?: Date | null;
 
+  /** When its one Needs you reminder went to the decider (chunk 07's rule; null: not yet). */
+  @Column({ type: 'timestamptz', nullable: true })
+  remindedAt?: Date | null;
+
   @CreateDateColumn({ type: 'timestamptz' })
   createdAt!: Date;
 

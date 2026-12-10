@@ -23,6 +23,14 @@ const api = vi.hoisted(() => {
     dictate: mutation(),
     answer: mutation(),
     interview: { current: undefined as unknown },
+    // Chunk 10c: the composer. Unless a test sets `reply`, it reads every message as an idea
+    // and saves it through `capture` (so the chunk 04-07 cases keep their assertions).
+    reply: { current: undefined as unknown },
+    switchReading: mutation(),
+    keep: mutation(),
+    undo: mutation(),
+    undoBug: mutation(),
+    sent: [] as unknown[],
     needsYou: { current: undefined as unknown },
   };
 });
@@ -61,6 +69,30 @@ vi.mock("@api/productHubIdeas", () => ({
   useUnlinkHubIdeaMutation: api.unlink.hook,
   useHubDictateMutation: api.dictate.hook,
 }));
+vi.mock("@api/productHubFrontDoor", () => ({
+  // Chunk 10f: the composer agent (the Hub setting), off unless a test turns it on.
+  useGetHubComposerAgentQuery: () => ({ data: { on: false } }),
+  useSendHubComposerTurnMutation: () => [vi.fn(), { isLoading: false }],
+  useGetHubComposerTurnsQuery: () => ({ data: undefined }),
+  useUndoHubComposerActionMutation: () => [vi.fn(), { isLoading: false }],
+  useSendHubComposerMutation: () =>
+    [
+      (args: unknown) =>
+        api.sent.push(args) && api.reply.current
+          ? { unwrap: () => Promise.resolve(api.reply.current) }
+          : {
+              unwrap: () =>
+                (api.capture.fn(args) as { unwrap: () => Promise<unknown> })
+                  .unwrap()
+                  .then(capture => ({ decisionId: "d-1", reading: "idea", capture })),
+            },
+      { isLoading: false },
+    ] as const,
+  useSwitchHubReadingMutation: api.switchReading.hook,
+  useKeepHubReadingMutation: api.keep.hook,
+  useUndoHubActionMutation: api.undo.hook,
+  useUndoHubBugMutation: api.undoBug.hook,
+}));
 // The first reply reads the interview the capture started (chunk 06), and who knows this (07).
 vi.mock("@api/productHubInterview", () => ({
   useGetHubInterviewQuery: () => ({ data: api.interview.current, isLoading: false }),
@@ -68,6 +100,7 @@ vi.mock("@api/productHubInterview", () => ({
   useAnswerHubQuestionMutation: api.answer.hook,
   useNotSureHubQuestionMutation: () => [vi.fn(), { isLoading: false }],
   useSkipHubQuestionMutation: () => [vi.fn(), { isLoading: false }],
+  useTakeBackHubQuestionMutation: () => [vi.fn(), { isLoading: false }],
 }));
 // Home's side column reads chunk 07's updates and what waits on me.
 vi.mock("@api/productHubNeedsYou", () => ({
@@ -112,7 +145,6 @@ const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock("sonner", () => ({ toast }));
 
 const { HubHome } = await import("../home/HubHome");
-const { MyLists } = await import("../home/MyLists");
 const { sinceCopy } = await import("../copy");
 
 const resolved = (value: unknown) => ({ unwrap: () => Promise.resolve(value) });
@@ -140,27 +172,30 @@ const understood = {
   area: true,
 };
 
-// Home as the Hub shows it: My ideas (the left panel's middle) beside the capture box.
+// Home's own page; the left panel's list has its own suite (list.test.tsx).
 const renderHome = () =>
   render(
     <MemoryRouter initialEntries={["/product-hub"]}>
-      <MyLists />
       <Routes>
         <Route path="/product-hub" element={<HubHome />} />
       </Routes>
     </MemoryRouter>,
   );
 
-const box = () => screen.getByLabelText("Your idea or pain point") as HTMLTextAreaElement;
+const box = () => screen.getByLabelText("Your idea, question or request") as HTMLTextAreaElement;
 
 beforeEach(() => {
   vi.clearAllMocks();
+  window.sessionStorage.clear();
   api.ideas = [];
   api.listCalls = [];
   api.listFailed.current = false;
   api.summaries = [];
   api.interview.current = undefined;
   api.needsYou.current = undefined;
+  api.reply.current = undefined;
+  api.sent = [];
+  api.keep.fn.mockReturnValue(resolved({ ok: true }));
   api.action.fn.mockReturnValue(resolved(idea({ state: "in_interview" })));
   api.answer.fn.mockReturnValue(resolved({}));
 });
@@ -181,13 +216,21 @@ const interviewView = (over: Record<string, unknown> = {}) => ({
 });
 
 describe("Hub Home", () => {
-  it("shows an empty My ideas that says what will be there, and no My notes (HP10)", () => {
+  it("is a conversation: greeting, then the thread, then the composer at the bottom", () => {
+    api.ideas = [idea({ id: "i-2", title: "Being asked about", state: "in_interview" })];
     renderHome();
-    expect(
-      within(screen.getByTestId("my-ideas")).getByText(/Ideas you capture will be listed here/),
-    ).toBeTruthy();
-    expect(screen.queryByTestId("my-notes")).toBeNull();
-    expect(screen.queryByText(/note/i)).toBeNull();
+    const home = screen.getByTestId("product-hub-home");
+    const greeting = within(home).getByRole("heading", { level: 1 });
+    const thread = within(home).getByTestId("hub-thread");
+    const follows = (a: Node, b: Node) =>
+      Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(follows(greeting, thread)).toBe(true);
+    expect(follows(thread, box())).toBe(true);
+    // My ideas already lists your ideas, so Home doesn't repeat them; no attach it can't use.
+    expect(within(home).queryByTestId("recent-ideas")).toBeNull();
+    expect(within(home).queryByText("Being asked about")).toBeNull();
+    expect(within(home).queryByRole("button", { name: /Attach/ })).toBeNull();
+    expect(home.textContent).not.toMatch(/Coming soon/);
   });
 
   it("ignores a blank message", () => {
@@ -224,6 +267,7 @@ describe("Hub Home", () => {
     expect(api.capture.fn).toHaveBeenCalledWith({
       words: "Trainers keep asking about quiz scores",
       source: "typed",
+      context: expect.any(Object),
     });
     // Answering is the interview: no Start button; research starts with the send.
     await waitFor(() =>
@@ -290,13 +334,17 @@ describe("Hub Home", () => {
     expect(within(card).getByText(/41 export attempts/)).toBeTruthy();
     expect(within(card).getByText("Priya")).toBeTruthy();
     expect(within(card).queryByText("Kriti")).toBeNull();
-    expect(within(card).getByText("One thing I can't look up · 1 of about 6")).toBeTruthy();
-    expect(within(card).getByRole("button", { name: "Pass to Priya" })).toBeTruthy();
-    expect(within(card).getByText(/Not now\? It waits in My ideas and asks nothing/)).toBeTruthy();
-    // No Skip in the first reply: left alone, the question waits.
-    expect(within(card).queryByRole("button", { name: "Skip" })).toBeNull();
+    // Chunk 10f: the question is the latest message in the chat under the reply, not a card in it.
+    expect(within(card).queryByTestId("product-hub-question")).toBeNull();
+    const question = screen.getByTestId("product-hub-question");
+    expect(within(question).getByText(/what did they do\?/)).toBeTruthy();
+    expect(within(question).getByText(/Why I'm asking/)).toBeTruthy();
+    for (const action of ["Pass to…", "Not sure", "Skip"])
+      expect(within(question).getByRole("button", { name: action })).toBeTruthy();
 
-    fireEvent.click(within(card).getByRole("button", { name: /Screenshotted the results page/ }));
+    fireEvent.click(
+      within(question).getByRole("button", { name: /Screenshotted the results page/ }),
+    );
     await waitFor(() =>
       expect(api.answer.fn).toHaveBeenCalledWith({
         ideaId: "i-1",
@@ -312,8 +360,13 @@ describe("Hub Home", () => {
     renderHome();
     fireEvent.change(box(), { target: { value: "quiz scores" } });
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
-    const card = await screen.findByTestId("understood-card");
-    expect(within(card).getByRole("status").textContent).toMatch(/Looking into it/);
+    await screen.findByTestId("understood-card");
+    // The chat under the reply says the Hub is working, and the composer waits for its question.
+    expect(screen.getByRole("status").textContent).toMatch(/Looking into what's already known/);
+    expect(
+      (screen.getByLabelText("Your reply to the Hub's question") as HTMLTextAreaElement).disabled,
+    ).toBe(true);
+    expect(screen.getByText(/You can reply once it asks the next question/)).toBeTruthy();
   });
 
   it("shows what moved without me, and what only I can answer", () => {
@@ -346,7 +399,7 @@ describe("Hub Home", () => {
     };
     renderHome();
     const side = screen.getByTestId("since-away");
-    expect(within(side).getByText(/^Since .+, without you$/)).toBeTruthy();
+    expect(within(side).getByRole("group", { name: /^Since / })).toBeTruthy();
     expect(
       within(side)
         .getByRole("link", { name: /Shubham answered your question/ })
@@ -358,6 +411,55 @@ describe("Hub Home", () => {
         .getByRole("link", { name: /1 thing only you can answer/ })
         .getAttribute("href"),
     ).toBe("/product-hub/needs-you");
+    // No page lists all activity yet, so nothing links to one.
+    expect(within(side).queryByText(/All activity/)).toBeNull();
+  });
+
+  it("groups what moved by when, with read updates under older groups", () => {
+    const ago = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
+    const u = (id: string, kind: string, days: number, unread: boolean, over = {}) => ({
+      id,
+      kind,
+      ideaId: "i-1",
+      questionId: null,
+      actorName: null,
+      text: `update ${id}`,
+      unread,
+      createdAt: ago(days),
+      ...over,
+    });
+    api.needsYou.current = {
+      items: [],
+      secondsPerCard: 30,
+      unread: 1,
+      updates: [
+        u("new", "answered", 0.5, true),
+        u("week", "opportunity", 3, false, { opportunityCode: "OPP-0137" }),
+        u("last", "leading", 10, false),
+        u("old", "withdrawn", 30, false),
+        u("todo", "choose_leader", 1, true),
+      ],
+    };
+    renderHome();
+    const side = screen.getByTestId("since-away");
+    const groups = within(side)
+      .getAllByRole("group")
+      .map(g => [
+        g.getAttribute("aria-label"),
+        within(g)
+          .getAllByRole("link")
+          .map(a => a.textContent),
+      ]);
+    expect(groups).toEqual([
+      [expect.stringMatching(/^Since /), ["update new"]],
+      [sinceCopy.thisWeek, ["update week"]],
+      [sinceCopy.lastWeek, ["update last"]],
+      [sinceCopy.older, ["update old"]],
+    ]);
+    expect(within(side).getByRole("link", { name: "update week" }).getAttribute("href")).toBe(
+      "/product-hub/roadmap/OPP-0137",
+    );
+    expect(within(side).getByText(sinceCopy.fresh(1))).toBeTruthy();
   });
 
   it("keeps the side column, with a quiet line each, when nothing moved and nothing waits", () => {
@@ -415,6 +517,8 @@ describe("Hub Home", () => {
     expect(within(card).getByText(/I saved it, but couldn't read it just now/)).toBeTruthy();
     expect((within(card).getByLabelText("Type") as HTMLSelectElement).value).toBe("");
     expect(within(card).getByText("No area yet")).toBeTruthy();
+    // Nothing was found: no empty "What I found" heading (audit #15).
+    expect(screen.queryByText("What I found")).toBeNull();
 
     api.edit.fn.mockReturnValue(
       resolved(idea({ type: { id: "t-bug", key: "bug", name: "Bug" }, area: null })),
@@ -455,6 +559,7 @@ describe("Hub Home", () => {
       expect(api.capture.fn).toHaveBeenCalledWith({
         words: "quiz scores for funders",
         source: "spoken",
+        context: expect.any(Object),
       }),
     );
   });
@@ -472,65 +577,300 @@ describe("Hub Home", () => {
     expect(toast.error).toHaveBeenCalledWith("A title can't be empty.");
     expect(api.edit.fn).not.toHaveBeenCalled();
   });
+  describe("the front door (chunk 10c)", () => {
+    const send = async (words: string) => {
+      fireEvent.change(box(), { target: { value: words } });
+      fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    };
+    const reply = (over: Record<string, unknown> = {}) => ({
+      runId: "r-1",
+      status: "finished",
+      text: "Yes: OPP-0142 covers offline notes.",
+      citations: [
+        {
+          kind: "opportunity",
+          id: "OPP-0142",
+          label: "OPP-0142 Offline notes",
+          path: "/product-hub/roadmap/OPP-0142",
+        },
+        { kind: "idea", id: "x", label: "Elsewhere", path: "https://evil.example/x" },
+      ],
+      actions: [],
+      ...over,
+    });
 
-  it("lists every idea with its state, and filters My ideas by state", () => {
-    api.ideas = [
-      idea({ state: "in_interview" }),
-      idea({ id: "i-2", title: "Second", type: null, area: null }),
-      idea({ id: "i-3", title: "Old declined work", state: "closed" }),
-    ];
-    renderHome();
-    const ideas = screen.getByTestId("my-ideas");
-    expect(
-      within(ideas)
-        .getByRole("link", { name: "Open Quiz scores for funder reports" })
-        .getAttribute("href"),
-    ).toBe("/product-hub/ideas/i-1");
-    expect(
-      within(ideas)
-        .getAllByTestId("idea-state-chip")
-        .map(c => c.textContent),
-    ).toEqual(["In interview", "Not started", "Closed"]);
-    expect(api.listCalls.at(-1)).toBeNull();
+    it("answers a question with its sources as Hub links, and offers Save as an idea", async () => {
+      api.reply.current = { decisionId: "d-9", reading: "question", answer: reply() };
+      api.switchReading.fn.mockReturnValue(
+        resolved({
+          decisionId: "d-9",
+          reading: "idea",
+          capture: { idea: idea({ state: "in_interview" }), understood, similar: [] },
+        }),
+      );
+      renderHome();
+      await send("do we already have something for offline notes?");
+      const answer = await screen.findByTestId("hub-agent-reply");
+      expect(within(answer).getByText(/OPP-0142 covers offline notes/)).toBeTruthy();
+      const link = within(answer).getByRole("link", { name: "OPP-0142 Offline notes" });
+      expect(link.getAttribute("href")).toBe("/product-hub/roadmap/OPP-0142");
+      // A path outside the Hub is never linked.
+      expect(within(answer).queryByText("Elsewhere")).toBeNull();
+      expect(api.capture.fn).not.toHaveBeenCalled();
 
-    const filter = within(ideas).getByLabelText("Show ideas by state") as HTMLSelectElement;
-    expect(filter.value).toBe("");
-    expect([...filter.options].map(o => o.textContent)).toEqual([
-      "All · 3",
-      "Not started · 1",
-      "In interview · 1",
-      "Opportunity · 0",
-      "Closed · 1",
-    ]);
-    fireEvent.change(filter, { target: { value: "not_started" } });
-    expect(api.listCalls.at(-1)).toBe("not_started");
-    expect(within(ideas).getByText("Second")).toBeTruthy();
-    expect(within(ideas).queryByText("Old declined work")).toBeNull();
-    expect(within(ideas).getByText(/Not started ideas ask nothing/)).toBeTruthy();
-    expect(filter.value).toBe("not_started");
+      fireEvent.click(within(answer).getByRole("button", { name: "Save as an idea" }));
+      await waitFor(() =>
+        expect(api.switchReading.fn).toHaveBeenCalledWith({
+          decisionId: "d-9",
+          to: "idea",
+          words: "do we already have something for offline notes?",
+          ideaId: undefined,
+          source: "typed",
+        }),
+      );
+    });
 
-    fireEvent.change(filter, { target: { value: "opportunity" } });
-    expect(within(ideas).getByText("No ideas have become Opportunities yet.")).toBeTruthy();
+    it("reads an idea with one click to say it was a question", async () => {
+      api.capture.fn.mockReturnValue(resolved({ idea: idea(), understood, similar: [] }));
+      api.switchReading.fn.mockReturnValue(
+        resolved({ decisionId: "d-1", reading: "question", answer: reply() }),
+      );
+      renderHome();
+      await send("Trainers keep asking how to get quiz scores out");
+      fireEvent.click(await screen.findByRole("button", { name: "This was a question" }));
+      await waitFor(() =>
+        expect(api.switchReading.fn).toHaveBeenCalledWith(
+          expect.objectContaining({ decisionId: "d-1", to: "question", ideaId: "i-1" }),
+        ),
+      );
+      expect(await screen.findByTestId("hub-agent-reply")).toBeTruthy();
+    });
+
+    it("says what a request did and undoes it in one click", async () => {
+      api.reply.current = {
+        decisionId: "d-5",
+        reading: "request",
+        request: reply({
+          text: "Done.",
+          citations: [],
+          actions: [
+            {
+              id: "a-1",
+              action: "hub_close_idea",
+              summary: "Closed “Dark mode”",
+              undoable: true,
+              undone: false,
+            },
+          ],
+        }),
+      };
+      api.undo.fn.mockReturnValue(resolved({ undone: true }));
+      renderHome();
+      await send("close my dark mode idea");
+      const answer = await screen.findByTestId("hub-agent-reply");
+      expect(within(answer).queryByRole("button", { name: "Save as an idea" })).toBeNull();
+      fireEvent.click(within(answer).getByRole("button", { name: "Undo" }));
+      await waitFor(() => expect(api.undo.fn).toHaveBeenCalledWith("a-1"));
+      expect(await within(answer).findByText("Undone")).toBeTruthy();
+    });
+
+    it("keeps the last reading when the next message is sent", async () => {
+      api.reply.current = { decisionId: "d-7", reading: "question", answer: reply() };
+      renderHome();
+      await send("what's waiting on me?");
+      await screen.findByTestId("hub-agent-reply");
+      await send("and for OPP-0142?");
+      await waitFor(() => expect(api.keep.fn).toHaveBeenCalledWith("d-7"));
+    });
   });
 
-  it("says when a list couldn't load", () => {
-    api.listFailed.current = true;
-    renderHome();
-    expect(
-      within(screen.getByTestId("my-ideas")).getByText("Couldn't load this list."),
-    ).toBeTruthy();
+  describe("the interview stays a chat (chunk 10f)", () => {
+    const waiting = () =>
+      interviewView({
+        current: {
+          id: "q1",
+          text: "Who specifically will benefit from this?",
+          why: "The case doesn't yet say who.",
+          researchNote: null,
+          format: "open",
+          options: [],
+          checks: [{ key: "who", label: "Who it affects" }],
+          status: "asked",
+          answer: null,
+          createdAt: "2026-12-08T10:00:00Z",
+          answeredAt: null,
+        },
+      });
+    const reply = () =>
+      screen.getByLabelText("Your reply to the Hub's question") as HTMLTextAreaElement;
+
+    const captureOne = async () => {
+      api.interview.current = waiting();
+      api.capture.fn.mockReturnValue(resolved({ idea: idea(), understood, similar: [] }));
+      fireEvent.change(box(), { target: { value: "Integrate openrouter" } });
+      fireEvent.click(screen.getByRole("button", { name: "Send" }));
+      await screen.findByTestId("product-hub-question");
+    };
+
+    it("answers the waiting question from the composer instead of saving a new idea", async () => {
+      renderHome();
+      await captureOne();
+      expect(api.capture.fn).toHaveBeenCalledTimes(1);
+      expect(reply().placeholder).toBe("Reply to the Hub…");
+      fireEvent.change(reply(), { target: { value: "Counsellors in Hindi and Tamil" } });
+      fireEvent.click(screen.getByRole("button", { name: "Send" }));
+      await waitFor(() =>
+        expect(api.answer.fn).toHaveBeenCalledWith({
+          ideaId: "i-1",
+          questionId: "q1",
+          answer: "Counsellors in Hindi and Tamil",
+        }),
+      );
+      expect(api.capture.fn).toHaveBeenCalledTimes(1);
+      await waitFor(() => expect(reply().value).toBe(""));
+    });
+
+    it("Start a new idea instead sends what's typed as something new", async () => {
+      renderHome();
+      await captureOne();
+      fireEvent.change(reply(), { target: { value: "Dark mode for the learner app" } });
+      fireEvent.click(screen.getByRole("button", { name: "Start a new idea instead" }));
+      await waitFor(() => expect(api.capture.fn).toHaveBeenCalledTimes(2));
+      expect(api.capture.fn).toHaveBeenLastCalledWith({
+        words: "Dark mode for the learner app",
+        source: "typed",
+        context: expect.any(Object),
+      });
+      expect(api.answer.fn).not.toHaveBeenCalled();
+    });
+
+    it("with an empty box, Start a new idea instead makes the next message new", async () => {
+      renderHome();
+      await captureOne();
+      fireEvent.click(screen.getByRole("button", { name: "Start a new idea instead" }));
+      expect(screen.getByText(/Your next message starts something new/)).toBeTruthy();
+      fireEvent.change(box(), { target: { value: "Offline mode" } });
+      fireEvent.click(screen.getByRole("button", { name: "Send" }));
+      await waitFor(() => expect(api.capture.fn).toHaveBeenCalledTimes(2));
+      expect(api.answer.fn).not.toHaveBeenCalled();
+    });
+
+    it("keeps the conversation after going to another page and back", async () => {
+      const first = renderHome();
+      await captureOne();
+      first.unmount();
+      renderHome();
+      expect(screen.getByText("Integrate openrouter")).toBeTruthy();
+      expect(screen.getByTestId("understood-card")).toBeTruthy();
+      expect(screen.getByText("Who specifically will benefit from this?")).toBeTruthy();
+      expect(reply().placeholder).toBe("Reply to the Hub…");
+      expect(screen.getByRole("link", { name: "Continue on the idea's page" })).toBeTruthy();
+    });
+
+    it("goes on past the first question, in the same chat", async () => {
+      renderHome();
+      await captureOne();
+      api.interview.current = waiting();
+      (api.interview.current as { history: unknown[] }).history = [
+        {
+          id: "q0",
+          text: "What's the main thing you want more providers for?",
+          why: "",
+          researchNote: null,
+          format: "open",
+          options: [],
+          checks: [],
+          status: "answered",
+          answer: "Mainly cost",
+          createdAt: "2026-12-08T09:00:00Z",
+          answeredAt: "2026-12-08T09:01:00Z",
+        },
+      ];
+      fireEvent.change(reply(), { target: { value: "x" } });
+      expect(await screen.findByText("Mainly cost")).toBeTruthy();
+      expect(screen.getByText("Who specifically will benefit from this?")).toBeTruthy();
+    });
   });
 
-  it("shows 'n of m locked' in place of the status once an idea's pieces are set up (chunk 05)", () => {
-    api.ideas = [
-      idea({ id: "i-1", title: "With pieces", state: "in_interview" }),
-      idea({ id: "i-2", title: "Without pieces" }),
-    ];
-    api.summaries = [{ ideaId: "i-1", locked: 1, needed: 3, pinned: 5 }];
-    renderHome();
-    const list = screen.getByTestId("my-ideas");
-    expect(within(list).getByTestId("idea-pieces-chip").textContent).toBe("1 of 3 locked");
-    expect(within(list).getAllByTestId("idea-pieces-chip")).toHaveLength(1);
-    expect(within(list).getByTestId("idea-state-chip").textContent).toBe("Not started");
+  describe("something broken (chunk 10l)", () => {
+    const send = async (words: string) => {
+      fireEvent.change(box(), { target: { value: words } });
+      fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    };
+    const bugReply = {
+      decisionId: "d-b",
+      reading: "broken",
+      bug: { id: "opp-9", code: "OPP-0311", queued: true, path: "/product-hub/bugs/report/opp-9" },
+    };
+
+    it("sends the screen, browser, OS and time with every front-door message", async () => {
+      api.reply.current = bugReply;
+      renderHome();
+      await send("the export button does nothing");
+      await screen.findByTestId("hub-bug-reply");
+      const sent = api.sent[0] as { context: Record<string, string> };
+      expect(sent.context.screen).toBe(`${window.location.pathname}${window.location.search}`);
+      expect(sent.context.clientTimestamp).toMatch(/^\d{4}-/);
+    });
+
+    it("says in one line that it reported a bug, with what it attached, and opens the bug", async () => {
+      api.reply.current = bugReply;
+      renderHome();
+      await send("the export button does nothing");
+      const reply = await screen.findByTestId("hub-bug-reply");
+      expect(reply.textContent).toContain(
+        "That sounds like something broken, so I reported it as a bug: OPP-0311. Bug Hunter is looking into it.",
+      );
+      expect(within(reply).getByTestId("hub-bug-context").textContent).toContain(
+        `page ${window.location.pathname}`,
+      );
+      expect(within(reply).getByRole("link", { name: "Open the bug" }).getAttribute("href")).toBe(
+        "/product-hub/bugs/report/opp-9",
+      );
+      // No screenshot: the bug-reports service takes words and context only.
+      expect(within(reply).queryByText(/screenshot/i)).toBeNull();
+      // Never an idea, and no interview.
+      expect(api.capture.fn).not.toHaveBeenCalled();
+      expect(api.action.fn).not.toHaveBeenCalled();
+    });
+
+    it("It's an idea, not a bug: keeps the words as a note, starts no interview, and says the report stays", async () => {
+      api.reply.current = bugReply;
+      api.switchReading.fn.mockReturnValue(
+        resolved({
+          decisionId: "d-b",
+          reading: "idea",
+          capture: { idea: idea({ title: "Export with filters" }), understood, similar: [] },
+          fromBug: { reportKept: true },
+        }),
+      );
+      renderHome();
+      await send("the export button does nothing");
+      const reply = await screen.findByTestId("hub-bug-reply");
+      fireEvent.click(within(reply).getByRole("button", { name: "It's an idea, not a bug" }));
+      await waitFor(() =>
+        expect(api.switchReading.fn).toHaveBeenCalledWith(
+          expect.objectContaining({ decisionId: "d-b", to: "idea" }),
+        ),
+      );
+      const note = await screen.findByTestId("hub-bug-note");
+      expect(note.textContent).toContain("Saved as a note in your ideas: Export with filters.");
+      expect(note.textContent).toContain("The bug report OPP-0311 stays with Bug Hunter");
+      // The note is Not started: nobody is interviewed about it.
+      expect(api.action.fn).not.toHaveBeenCalled();
+    });
+
+    it("Undo logs it, puts the words back in the box, and says the report stays", async () => {
+      api.reply.current = bugReply;
+      api.undoBug.fn.mockReturnValue(resolved({ decisionId: "d-b", reportKept: true }));
+      renderHome();
+      await send("the export button does nothing");
+      const reply = await screen.findByTestId("hub-bug-reply");
+      fireEvent.click(within(reply).getByRole("button", { name: "Undo" }));
+      await waitFor(() => expect(api.undoBug.fn).toHaveBeenCalledWith("d-b"));
+      await waitFor(() => expect(box().value).toBe("the export button does nothing"));
+      expect(screen.queryByTestId("hub-bug-reply")).toBeNull();
+      expect(toast.success).toHaveBeenCalledWith(expect.stringContaining("stays with Bug Hunter"));
+    });
   });
 });

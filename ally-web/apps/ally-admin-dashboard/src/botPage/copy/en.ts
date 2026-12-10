@@ -77,6 +77,38 @@ export const en = {
     typing: "Typing…",
     /** A person stepping in (copy §23, chunk 11a). */
     talkToPerson: "Talk to a person",
+    /** What a new chat offers to do, as cards. COPY: needs approval. */
+    start: {
+      heading: "I can help you with",
+      orAsk: "Or ask",
+      book: { title: "Book {item}", sub: "Pick a day and time", send: "I'd like to book {item}." },
+      callback: {
+        title: "Ask us to call you",
+        sub: "Leave your number and we'll call you back",
+        send: "Please call me back.",
+      },
+      request: { title: "{list}", sub: "Ask for it here", send: "I'd like help with {list}." },
+      browse: { title: "{list}", sub: "See what we offer", send: "Tell me about your {list}." },
+      image: { title: "See photos", sub: "We'll show you", send: "Can you show me some photos?" },
+      video: {
+        title: "Watch a video",
+        sub: "We'll play it here",
+        send: "Can you show me a video?",
+      },
+      audio: {
+        title: "Listen to a recording",
+        sub: "We'll play it here",
+        send: "Can you play me a recording?",
+      },
+      document: {
+        title: "Get a document",
+        sub: "We'll send the file",
+        send: "Which documents can you send me?",
+      },
+      /** A single file: its own title. */
+      one: { sub: "We'll send it here", send: 'Can you send me "{title}"?' },
+      person: { title: "Talk to a person", sub: "Someone from {business} will reply" },
+    },
     joined: "{sender} has joined the chat.",
     backToAssistant: "You're chatting with the bot again.",
     /** "Was this helpful?" under an answer (copy §21, chunk Q2a). */

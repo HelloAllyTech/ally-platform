@@ -34,6 +34,7 @@ import {
   type ReplyParts,
 } from '../actions/action-parts.service';
 import { isIndiaAssistant } from '../agent-tools/list-tools';
+import { StartCardsService, type PageStartCards } from './start-cards.service';
 import { replyLanguageOf } from '../engine/reply-language';
 import { UsageChannel, UsageKind } from 'src/billing/enum/billing.enum';
 import {
@@ -528,6 +529,8 @@ export class BotPagePublicService {
     @Optional() private readonly ledger?: LedgerService,
     // MM1: a reply's library file. Optional for older wiring.
     @Optional() private readonly mediaDelivery?: MediaDeliveryService,
+    // The start cards of a new chat. Optional for older wiring.
+    @Optional() private readonly startCardsService?: StartCardsService,
   ) {}
 
   async page(slug: string): Promise<AvailableBotPage> {
@@ -565,7 +568,7 @@ export class BotPagePublicService {
         accentColour: paint,
         accent: settings.brand?.accent ?? paint,
         accentContrast: paint,
-        welcome: settings.branding.welcome ?? '',
+        welcome: welcomeOf(settings.branding.welcome, available.chatbot),
         look: lookFor(settings, paint, available.brandImages),
       },
       suggestedQuestions: settings.suggestedQuestions,
@@ -641,10 +644,13 @@ export class BotPagePublicService {
     res: Response,
   ): Promise<PublicSession> {
     const available = await this.page(slug);
-    await this.ipLimit(req, 'session', BOT_PAGE_IP_LIMITS.session.perHour);
     const { page, chatbot } = available;
     const embed = this.embedOf(available, req, dto.embed);
     let visitor = await this.visitors.read(req, chatbot.id);
+    // Only a new start or a code request counts: a returning visitor reopening the page doesn't.
+    if (!visitor || dto.email) {
+      await this.ipLimit(req, 'session', BOT_PAGE_IP_LIMITS.session.perHour);
+    }
     if (visitor) visitor = { ...visitor, embed };
 
     if (page.access === BotPageAccess.PUBLIC) {
@@ -1898,6 +1904,18 @@ export class BotPagePublicService {
     }
   }
 
+  /**
+   * What a new chat offers to do (the start cards): the owner's choice, or the automatic cards
+   * from the lists and files this page's runs can use. A failure offers none.
+   */
+  async startCards(available: AvailableBotPage): Promise<PageStartCards> {
+    if (!this.startCardsService) return { cards: [], person: true };
+    return this.startCardsService.forPage(
+      available.chatbot,
+      available.settings.brand?.startCards ?? null,
+    );
+  }
+
   // ── WA-C §4: signing in by WhatsApp ───────────────────────────────────
 
   /** What the page offers on WhatsApp: signing in (invite pages listing phones), and a chat link. */
@@ -2136,6 +2154,17 @@ export function pageLanguageOf<L extends string>(
     return 'hi';
   }
   return language;
+}
+
+/**
+ * The page's welcome line: the owner's own, or else the assistant's greeting, so a new chat never
+ * opens on an empty screen. Both are the owner's words; nothing is invented here.
+ */
+function welcomeOf(
+  welcome: string | null | undefined,
+  chatbot: { persona?: { greeting?: string | null } | null },
+): string {
+  return welcome?.trim() || chatbot.persona?.greeting?.trim() || '';
 }
 
 /** BT1: whether to offer the language choice: English and Hindi (or Hinglish) both enabled. */

@@ -1,6 +1,11 @@
 import type { BotPageSettings } from '../type/bot-page.type';
 import type { UpdateBotPageBrandDto } from '../dto/bot-image.dto';
 import {
+  parseStartCardsChoice,
+  StartCardsInvalid,
+  type StartCardsChoice,
+} from './start-cards';
+import {
   BubbleColour,
   COLOUR_REFUSED,
   DEFAULT_PRESET,
@@ -35,6 +40,8 @@ export interface PageLook {
   bubbleColour: BubbleColour;
   bubblePosition: 'left' | 'right';
   bubbleLabel: string;
+  /** The owner's choice of start cards; null for the automatic ones. */
+  startCards: StartCardsChoice | null;
 }
 
 /**
@@ -71,7 +78,17 @@ export function lookOf(settings: BotPageSettings): PageLook {
       cp1 && isBubbleColour(brand.bubbleColour) ? brand.bubbleColour : 'brand',
     bubblePosition: settings.widget.position === 'left' ? 'left' : 'right',
     bubbleLabel: settings.widget.label,
+    startCards: storedStartCards(brand.startCards),
   };
+}
+
+/** A stored choice, or null (automatic) when it's absent or no longer valid. */
+function storedStartCards(value: unknown): StartCardsChoice | null {
+  try {
+    return parseStartCardsChoice(value);
+  } catch {
+    return null;
+  }
 }
 
 /** A whole look as a brand change (Publish changes writes every field). */
@@ -108,6 +125,15 @@ export function parsePageLook(value: unknown): PageLook {
   if (v.bubblePosition !== 'left' && v.bubblePosition !== 'right')
     fail('bubblePosition');
   if (typeof v.bubbleLabel !== 'string') fail('bubbleLabel');
+  let startCards: StartCardsChoice | null = null;
+  try {
+    startCards = parseStartCardsChoice(v.startCards);
+  } catch (error) {
+    if (error instanceof StartCardsInvalid) {
+      throw new PageLookInvalid('startCards', error.message);
+    }
+    throw error;
+  }
   return {
     preset: v.preset as PagePreset,
     accent: v.accent ? String(v.accent).toUpperCase() : null,
@@ -121,6 +147,7 @@ export function parsePageLook(value: unknown): PageLook {
     bubbleColour: v.bubbleColour as BubbleColour,
     bubblePosition: v.bubblePosition as 'left' | 'right',
     bubbleLabel: String(v.bubbleLabel),
+    startCards,
   };
 }
 

@@ -93,6 +93,41 @@ export class MemoryInterviewStore implements InterviewStorePort {
   async reapStale() {
     return 0;
   }
+  async reapAllStale(before: Date) {
+    let n = 0;
+    for (const r of this.runRows)
+      if (r.status === 'running' && r.createdAt < before) {
+        Object.assign(r, {
+          status: 'failed',
+          error: 'Stopped without finishing.',
+        });
+        n += 1;
+      }
+    return n;
+  }
+  async failedLastRunIdeas() {
+    return [...this.ideas.values()]
+      .filter(
+        (i) =>
+          (i.state === 'in_interview' || i.state === 'opportunity') &&
+          this.runRows.filter((r) => r.ideaId === i.id).slice(-1)[0]?.status ===
+            'failed' &&
+          !this.questionRows.some(
+            (q) => q.ideaId === i.id && q.status === 'asked',
+          ),
+      )
+      .map((i) => {
+        const runs = this.runRows.filter((r) => r.ideaId === i.id);
+        let failedInRow = 0;
+        for (
+          let k = runs.length - 1;
+          k >= 0 && runs[k].status === 'failed';
+          k--
+        )
+          failedInRow += 1;
+        return { ideaId: i.id, ownerUserId: i.ownerUserId, failedInRow };
+      });
+  }
   async appendResearch(id: string, findings: ResearchFinding[]) {
     this.runRows.find((r) => r.id === id)!.research.push(...findings);
   }
@@ -136,6 +171,23 @@ export class MemoryInterviewStore implements InterviewStorePort {
     Object.assign(q, { status, answer, answeredAt: new Date() });
     return true;
   }
+  async correctAnswer(
+    ideaId: string,
+    qid: string,
+    answer: string,
+    userId: number,
+  ) {
+    const q = this.questionRows.find(
+      (x) =>
+        x.id === qid &&
+        x.ideaId === ideaId &&
+        x.status === 'answered' &&
+        (x.answeredByUserId == null || x.answeredByUserId === userId),
+    );
+    if (!q) return false;
+    Object.assign(q, { answer, answeredAt: new Date() });
+    return true;
+  }
   async withdrawAsked(ideaId: string, ideaPieceId?: string) {
     for (const q of this.questionRows) {
       if (
@@ -161,6 +213,17 @@ export class MemoryInterviewStore implements InterviewStorePort {
   }
   async spentSince() {
     return 0;
+  }
+  async idleInterviewIdeas() {
+    return [...this.ideas.values()]
+      .filter(
+        (i) =>
+          i.state === 'in_interview' &&
+          !this.runRows.some(
+            (r) => r.ideaId === i.id && r.status === 'running',
+          ),
+      )
+      .map((i) => ({ ideaId: i.id, ownerUserId: i.ownerUserId }));
   }
 }
 
@@ -191,6 +254,29 @@ export class MemoryBetStore implements BetDecisionStorePort {
       .filter((r) => r.status === 'open' && r.deciderUserId === userId)
       .map((r) => this.held(r))
       .filter((r) => r.ideaState === 'in_interview');
+  }
+  async unreminded(holderIds: number[]) {
+    return this.rows
+      .filter(
+        (r) =>
+          r.status === 'open' &&
+          !r.remindedAt &&
+          r.deciderUserId != null &&
+          holderIds.includes(r.deciderUserId),
+      )
+      .map((r) => this.held(r));
+  }
+  async markReminded(id: string, deciderUserId: number) {
+    const r = this.rows.find(
+      (x) =>
+        x.id === id &&
+        x.status === 'open' &&
+        x.deciderUserId === deciderUserId &&
+        !x.remindedAt,
+    );
+    if (!r) return false;
+    r.remindedAt = new Date();
+    return true;
   }
   async insert(row: NewBetDecision) {
     if (

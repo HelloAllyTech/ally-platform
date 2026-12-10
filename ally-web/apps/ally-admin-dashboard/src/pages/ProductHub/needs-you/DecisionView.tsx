@@ -14,6 +14,7 @@ import {
 
 import { needsYouCopy as c, roadmapCopy as rc, shortDate } from "../copy";
 import { hubPath } from "../hubRoutes";
+import { pickerLabeller } from "../pickerLabels";
 import { decisionCode } from "./NeedsQueue";
 
 const LockIcon: React.FC<{ locked: boolean }> = ({ locked }) => (
@@ -51,6 +52,7 @@ const ChooseLeader: React.FC<{ opportunity: HubOpportunity }> = ({ opportunity: 
   const person = people.find(p => p.userId === pickedId) ?? null;
   const shown = everyone || suggested.length === 0 ? people : suggested;
   const name = person?.name ?? rc.leader.someoneElse;
+  const labelOf = pickerLabeller(people, p => p.name ?? c.someone);
 
   if (isLoading) return <p className="m-0 text-[13px] text-typography-700">{rc.leader.loading}</p>;
   if (people.length === 0)
@@ -74,7 +76,7 @@ const ChooseLeader: React.FC<{ opportunity: HubOpportunity }> = ({ opportunity: 
                 checked={on}
                 onChange={() => setPicked(p.userId)}
               />
-              <span className="text-[15px] text-typography-900">{p.name ?? c.someone}</span>
+              <span className="text-[15px] text-typography-900">{labelOf(p)}</span>
               {p.why && <span className="text-[13px] text-typography-700">{p.why}</span>}
             </label>
           );
@@ -192,11 +194,11 @@ export const DecisionView: React.FC<{ update: HubUpdate }> = ({ update }) => {
             {o.documents.map(d => (
               <Link
                 key={d.pieceKey}
-                to={hubPath.opportunityDocument(o.code, d.pieceKey)}
+                to={hubPath.opportunityPrd(o.code, d.pieceKey)}
                 className="flex items-center gap-2 border-0 border-t border-solid border-border-light px-4 py-2 text-typography-900 no-underline hover:bg-[#f4f4f4]"
               >
                 <LockIcon locked={d.state === "locked"} />
-                <span className="flex-1 text-[14px]">{d.name}</span>
+                <span className="min-w-0 flex-1 break-words text-[14px]">{d.name}</span>
                 <span className="whitespace-nowrap text-xs text-typography-700">
                   {c.decision.row(
                     d.met,

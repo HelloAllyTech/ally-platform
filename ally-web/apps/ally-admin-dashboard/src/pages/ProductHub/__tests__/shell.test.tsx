@@ -10,8 +10,26 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  */
 const api = vi.hoisted(() => ({ count: { current: 0 } }));
 
+// Chunk 10c: the top-bar search and the activity log read the front door.
+vi.mock("@api/productHubFrontDoor", () => ({
+  useSearchHubQuery: () => ({
+    data: { query: "", results: [] },
+    isFetching: false,
+    isError: false,
+  }),
+  useGetHubIdeaActivityQuery: () => ({ data: { items: [] }, isLoading: false, isError: false }),
+  useGetHubOpportunityActivityQuery: () => ({
+    data: { items: [] },
+    isLoading: false,
+    isError: false,
+  }),
+}));
 vi.mock("@api/productHubIdeas", () => ({
-  useGetHubIdeaQuery: () => ({ data: undefined }),
+  // Like RTK: once skipped, `data` still holds the last idea; only `currentData` is cleared.
+  useGetHubIdeaQuery: (_id: string, o: { skip?: boolean }) => {
+    const last = { idea: { title: "Last idea I opened" } };
+    return { data: last, currentData: o?.skip ? undefined : last };
+  },
 }));
 vi.mock("@api/productHubNeedsYou", () => ({
   useGetHubNeedsYouCountQuery: () => ({ data: { count: api.count.current } }),
@@ -24,10 +42,12 @@ vi.mock("@constants", async importOriginal => ({
   ROUTES: { PRODUCT_HUB: "/product-hub" },
 }));
 // The panel's middles and the pages have their own suites; here they only say who they are.
-vi.mock("../home/MyLists", () => ({ MyLists: () => <div data-testid="mid-ideas" /> }));
 vi.mock("../needs-you/NeedsQueue", () => ({ NeedsQueue: () => <div data-testid="mid-needs" /> }));
-vi.mock("../roadmap/RoadmapViews", () => ({
-  RoadmapViews: () => <div data-testid="mid-roadmap" />,
+vi.mock("../roadmap/RoadmapList", () => ({ RoadmapList: () => <div data-testid="mid-list" /> }));
+// Bugs in the panel (chunk 10l) has its own suite (bugs.test.tsx).
+vi.mock("../bugs/useHubBugs", () => ({
+  useHubBugs: () => ({ allowed: false }),
+  useBugsWaitingCount: () => 0,
 }));
 vi.mock("../home/HubHome", () => ({ HubHome: () => <p>home page</p> }));
 vi.mock("../home/IdeaPage", () => ({ IdeaPage: () => <p>idea page</p> }));
@@ -55,26 +75,34 @@ beforeEach(() => {
 });
 
 describe("Product Hub shell", () => {
-  it("has no tabs in the top bar, and its search box is disabled and marked Coming soon", () => {
+  it("has no tabs in the top bar, and offers no search box it can't use", () => {
     renderAt("/product-hub");
     const header = screen.getByTestId("product-hub-header");
     expect(header.textContent).toContain("Product Hub");
     expect(within(header).queryByRole("link")).toBeNull();
     // The phone bar names the page instead (shown below md).
-    expect(within(header).getByTestId("hub-phone-title").textContent).toBe("Ideas");
-    const search = within(header).getByRole("searchbox", { name: "Search the Hub" });
-    expect(search).toBeDisabled();
-    expect(within(header).getByTestId("coming-soon")).toBeTruthy();
+    expect(within(header).getByTestId("hub-phone-title").textContent).toBe("New idea");
+    expect(within(header).queryByRole("searchbox")).toBeNull();
+    expect(header.textContent).not.toMatch(/Coming soon/);
+  });
+
+  it("names the page in the phone bar, never the last idea I opened (audit #10)", () => {
+    const { unmount } = renderAt("/product-hub/ideas/i-1");
+    expect(screen.getByTestId("hub-phone-title").textContent).toBe("Last idea I opened");
+    unmount();
+    renderAt("/product-hub/needs-you");
+    expect(screen.getByTestId("hub-phone-title").textContent).toBe("Needs you");
   });
 
   it.each([
-    ["/product-hub", "mid-ideas", "New idea"],
-    ["/product-hub/ideas/i-1", "mid-ideas", null],
+    ["/product-hub", "mid-list", "New idea"],
+    ["/product-hub/ideas/i-1", "mid-list", null],
     ["/product-hub/needs-you", "mid-needs", "Needs you"],
-    ["/product-hub/roadmap", "mid-roadmap", "Roadmap"],
-    ["/product-hub/roadmap/OPP-0001", "mid-roadmap", "Roadmap"],
-    ["/product-hub/roadmap/OPP-0001/documents/prd", "mid-roadmap", "Roadmap"],
-    ["/product-hub/settings", "mid-ideas", "Settings"],
+    // The Roadmap is the list itself now: no button for it, nothing lit.
+    ["/product-hub/roadmap", "mid-list", null],
+    ["/product-hub/roadmap/OPP-0001", "mid-list", null],
+    ["/product-hub/roadmap/OPP-0001/documents/prd", "mid-list", null],
+    ["/product-hub/settings", "mid-list", "Settings"],
   ])("on %s the panel shows %s and lights %s", (path, middle, lit) => {
     renderAt(path);
     const p = panel();

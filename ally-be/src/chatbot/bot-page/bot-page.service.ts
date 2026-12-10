@@ -1,3 +1,9 @@
+import {
+  parseStartCardsChoice,
+  StartCardsInvalid,
+  type StartCard,
+} from './start-cards';
+import { StartCardsService } from './start-cards.service';
 import { packHasCheck } from '../../bot-draft/safety-pack/pack-rules';
 import { careTeamCheck } from '../care-team/care-team';
 import { assertCareTeamPageAccess } from '../care-team/care-team-access';
@@ -97,6 +103,8 @@ export interface BotPageView {
   look: PageLook;
   /** CP1: whether the page shows a helpline's full crisis block (else the compact line). */
   helplineCrisis: boolean;
+  /** The automatic start cards: what the Look tab offers to choose from. */
+  startCardOptions: StartCard[];
 }
 
 /** A page a visitor may reach: on, its bot live, and public only while the platform allows it. */
@@ -150,6 +158,8 @@ export class BotPageService {
     @Optional()
     @Inject(WELCOME_MEDIA_SOURCE)
     private readonly welcomeMedia?: WelcomeMediaSource,
+    // The start cards a new chat offers (the Look tab's choices).
+    @Optional() private readonly startCards?: StartCardsService,
   ) {}
 
   /** The page's address (stage 7): `<chatUrl>/<publicId>`, never the owner-chosen slug. */
@@ -244,6 +254,9 @@ export class BotPageService {
       live: BotPageService.liveness({ status, access }, chatbot, botSettings),
       look: lookOf(settings),
       helplineCrisis: packHasCheck(chatbot.safetyPack, 'page.helpline'),
+      startCardOptions: await (
+        this.startCards?.options(chatbot) ?? Promise.resolve([])
+      ).catch(() => []),
     };
   }
 
@@ -411,6 +424,16 @@ export class BotPageService {
     if (dto.welcomeMediaId !== undefined)
       next.welcomeMediaId = dto.welcomeMediaId;
     if (dto.bubbleColour !== undefined) next.bubbleColour = dto.bubbleColour;
+    if (dto.startCards !== undefined) {
+      try {
+        next.startCards = parseStartCardsChoice(dto.startCards);
+      } catch (error) {
+        if (error instanceof StartCardsInvalid) {
+          throw new BadRequestException(error.message);
+        }
+        throw error;
+      }
+    }
 
     if (dto.accent !== undefined) {
       const shown = (

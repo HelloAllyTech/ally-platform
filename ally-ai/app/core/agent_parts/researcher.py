@@ -78,6 +78,53 @@ class ResearchOutcome:
     calls: List[Dict[str, Any]] = field(default_factory=list)
     cost_usd: float = 0.0
     error: Optional[str] = None
+    #: Web variant only: the pages the provider's search returned (url, title, and
+    #: the text the answer cited from them), read from the search's own result
+    #: blocks, never from the model's words. Empty otherwise.
+    web_results: List[Dict[str, str]] = field(default_factory=list)
+
+
+def _blocks(message: Any) -> List[Dict[str, Any]]:
+    content = getattr(message, "content", None)
+    return (
+        [b for b in content if isinstance(b, dict)] if isinstance(content, list) else []
+    )
+
+
+def web_results_of(messages: List[Any], limit: int = 30) -> List[Dict[str, str]]:
+    """The pages a server-side web search returned, in order, one entry per URL.
+
+    Anthropic answers with `web_search_tool_result` blocks (url and title per page; the
+    page text is encrypted) and cites what it used in text blocks' `citations`
+    (`web_search_result_location`: url, title, cited_text). Both are the provider's
+    own record, so a caller can check a finding's URL against them.
+    """
+    found: Dict[str, Dict[str, str]] = {}
+
+    def add(url: Any, title: Any, text: Any = "") -> None:
+        if not isinstance(url, str) or not url.startswith(("http://", "https://")):
+            return
+        row = found.setdefault(url, {"url": url, "title": "", "text": ""})
+        if isinstance(title, str) and title and not row["title"]:
+            row["title"] = title[:200]
+        if isinstance(text, str) and text and text not in row["text"]:
+            row["text"] = (row["text"] + " " + text).strip()[:2000]
+
+    for m in messages or []:
+        for b in _blocks(m):
+            if b.get("type") == "web_search_tool_result" and isinstance(
+                b.get("content"), list
+            ):
+                for r in b["content"]:
+                    if isinstance(r, dict) and r.get("type") == "web_search_result":
+                        add(r.get("url"), r.get("title"))
+            for c in b.get("citations") or []:
+                if (
+                    isinstance(c, dict)
+                    and c.get("type") == "web_search_result_location"
+                ):
+                    add(c.get("url"), c.get("title"), c.get("cited_text"))
+    return list(found.values())[:limit]
 
 
 def brief_message(brief: ResearchBrief, submit_name: str) -> str:
@@ -119,6 +166,7 @@ async def research(
     max_steps: int = 8,
     web_searches: int = 0,
     web_search_usd: float = 0.01,
+    require_tool: bool = False,
 ) -> ResearchOutcome:
     """Run one research loop. With `web_searches > 0` it is the web variant."""
     if not brief.questions:
@@ -193,6 +241,7 @@ async def research(
         names,
         force_tool=submit.name,
         force_from_call=max_steps,
+        require_tool=require_tool,
     )
     middleware: List[Any] = [guard_mw]
     if len(built) > 1:
@@ -209,10 +258,12 @@ async def research(
     )
     outcome = ResearchOutcome("ok")
     try:
-        await agent.ainvoke(
+        result = await agent.ainvoke(
             {"messages": [HumanMessage(content=brief_message(brief, submit.name))]},
             config={"recursion_limit": 4 * max_steps + 8},
         )
+        if web and isinstance(result, dict):
+            outcome.web_results = web_results_of(result.get("messages") or [])
     except BudgetSpent:
         outcome.status = "budget"
         outcome.error = "The run reached its budget cap."

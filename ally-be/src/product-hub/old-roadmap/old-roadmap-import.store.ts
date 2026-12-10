@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { recordHubEvent, returnedRows } from '../front-door/hub-events';
 import { DataSource, EntityManager } from 'typeorm';
 import type { IdeaState } from '../capture/capture.constants';
 import { IDEA_LOCK_NAMESPACE } from '../pieces/pieces.constants';
@@ -176,6 +177,17 @@ class SqlImportTx implements ImportTx {
       ],
     );
     await this.lock(created.id);
+    // Chunk 10c: the inbox row, in the item's transaction.
+    await recordHubEvent(this.m, {
+      kind: 'idea_created',
+      ideaId: created.id,
+      actorKind: 'code',
+      payload: {
+        source: 'old_roadmap',
+        code: row.oldRoadmapCode,
+        state: row.state,
+      },
+    });
     return created.id as string;
   }
 
@@ -192,11 +204,25 @@ class SqlImportTx implements ImportTx {
     }
     if (!sets.length) return;
     args.push(ideaId);
+    const [before] = patch.state
+      ? await this.m.query(
+          `SELECT "state" FROM "product_hub_ideas" WHERE "id" = $1`,
+          [ideaId],
+        )
+      : [null];
     await this.m.query(
       `UPDATE "product_hub_ideas" SET ${sets.join(', ')}, "updatedAt" = now()
         WHERE "id" = $${args.length}`,
       args,
     );
+    if (before && patch.state && before.state !== patch.state) {
+      await recordHubEvent(this.m, {
+        kind: 'idea_state_changed',
+        ideaId,
+        actorKind: 'code',
+        payload: { from: before.state, to: patch.state, source: 'old_roadmap' },
+      });
+    }
   }
 
   pieces(ideaId: string): PieceTx {
@@ -438,12 +464,25 @@ export class OldRoadmapImportStore implements ImportStorePort {
   }
 
   async finish(id: string, status: ImportStatus): Promise<void> {
-    await this.q(
-      `UPDATE "product_hub_old_roadmap_refreshes"
-          SET "status" = $2, "finishedAt" = now(), "updatedAt" = now()
-        WHERE "id" = $1 AND "status" IN ('running', 'stopped')`,
-      [id, status],
-    );
+    // Chunk 10c: the refresh's inbox row, in the same transaction as its finish.
+    await this.dataSource.transaction(async (m) => {
+      const rows = returnedRows<{ trigger: string; startedBy: number | null }>(
+        await m.query(
+          `UPDATE "product_hub_old_roadmap_refreshes"
+              SET "status" = $2, "finishedAt" = now(), "updatedAt" = now()
+            WHERE "id" = $1 AND "status" IN ('running', 'stopped')
+            RETURNING "trigger", "startedBy"`,
+          [id, status],
+        ),
+      );
+      if (!rows.length) return;
+      await recordHubEvent(m, {
+        kind: 'old_roadmap_refresh',
+        actorKind: rows[0].startedBy ? 'person' : 'code',
+        actorUserId: rows[0].startedBy,
+        payload: { refreshId: id, status, trigger: rows[0].trigger },
+      });
+    });
   }
 
   async stop(id: string): Promise<boolean> {

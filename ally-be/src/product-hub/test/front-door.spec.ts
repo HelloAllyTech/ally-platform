@@ -1,0 +1,959 @@
+import {
+  BadRequestException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
+import { AgentGatewayRefusal } from 'src/agent-gateway/agent-gateway.types';
+import {
+  canSeeIdea,
+  keepSeenCitations,
+  oppCodeIn,
+  rankSearch,
+  readClassifier,
+} from '../front-door/front-door.rules';
+import { activityLine } from '../front-door/activity.rules';
+import { HUB_EVENT_KINDS, cleanPayload } from '../front-door/hub-events';
+import { FrontDoorService } from '../front-door/front-door.service';
+import { HubAgentTools } from '../front-door/hub-agent-tools.service';
+import type {
+  AgentActionRow,
+  AgentRunRow,
+  FrontDoorStorePort,
+  SightIdeaRow,
+} from '../front-door/front-door.store';
+import type { IdeaState } from '../capture/capture.constants';
+
+// ── Rules ──────────────────────────────────────────────────────────────────────
+
+describe('front door rules', () => {
+  const idea = (o: Partial<Parameters<typeof canSeeIdea>[1]> = {}) => ({
+    ownerUserId: 1,
+    state: 'not_started' as IdeaState,
+    askerOnCard: false,
+    ...o,
+  });
+
+  it('a private idea is seen by its author, the product owner and a card holder only', () => {
+    expect(canSeeIdea({ userId: 1, isProductOwner: false }, idea())).toBe(true);
+    expect(canSeeIdea({ userId: 2, isProductOwner: false }, idea())).toBe(
+      false,
+    );
+    expect(canSeeIdea({ userId: 2, isProductOwner: true }, idea())).toBe(true);
+    expect(
+      canSeeIdea(
+        { userId: 2, isProductOwner: false },
+        idea({ askerOnCard: true }),
+      ),
+    ).toBe(true);
+    for (const state of ['in_interview', 'closed'] as IdeaState[]) {
+      expect(
+        canSeeIdea({ userId: 2, isProductOwner: false }, idea({ state })),
+      ).toBe(false);
+    }
+    expect(
+      canSeeIdea(
+        { userId: 2, isProductOwner: false },
+        idea({ state: 'opportunity' }),
+      ),
+    ).toBe(true);
+  });
+
+  it('reads the classifier: fixed labels, a confidence, the safe side below the bar', () => {
+    expect(readClassifier('{"label":"idea","confidence":0.9}')).toEqual({
+      label: 'idea',
+      modelLabel: 'idea',
+      confidence: 0.9,
+    });
+    expect(readClassifier('{"label":"request","confidence":0.4}').label).toBe(
+      'question',
+    );
+    expect(readClassifier('{"label":"poem","confidence":0.99}').label).toBe(
+      'question',
+    );
+    expect(readClassifier('{"label":"idea","confidence":7}').label).toBe(
+      'question',
+    );
+    expect(readClassifier('not json').label).toBe('question');
+    expect(readClassifier(null).label).toBe('question');
+  });
+
+  it('finds OPP codes however they are written', () => {
+    expect(oppCodeIn('why is OPP-0142 stuck?')).toBe('OPP-0142');
+    expect(oppCodeIn('opp 7')).toBe('OPP-0007');
+    expect(oppCodeIn('opportunities')).toBeNull();
+  });
+
+  it('ranks an exact code first, then title words', () => {
+    const r = rankSearch('funder reports OPP-0002', [
+      {
+        kind: 'idea',
+        id: 'a',
+        title: 'Funder reports by hand',
+        text: '',
+        code: null,
+      },
+      {
+        kind: 'opportunity',
+        id: 'OPP-0002',
+        title: 'Quiz export',
+        text: '',
+        code: 'OPP-0002',
+      },
+      {
+        kind: 'idea',
+        id: 'c',
+        title: 'Unrelated thing',
+        text: 'nothing here',
+        code: null,
+      },
+    ]);
+    expect(r.map((x) => x.id)).toEqual(['OPP-0002', 'a']);
+  });
+
+  it('keeps only citations a tool returned in this run', () => {
+    const seen = new Map([
+      ['idea:1', { kind: 'idea' as const, id: '1', label: 'A', path: '/p/1' }],
+    ]);
+    expect(
+      keepSeenCitations(['idea:1', 'idea:2', { ref: 'idea:1' }], seen),
+    ).toEqual([{ kind: 'idea', id: '1', label: 'A', path: '/p/1' }]);
+    expect(keepSeenCitations('idea:1', seen)).toEqual([]);
+  });
+
+  it('every inbox kind has a readable line, and payloads keep short labels only', () => {
+    for (const k of HUB_EVENT_KINDS)
+      expect(activityLine(k, {})).not.toBe('Something happened');
+    expect(cleanPayload({ a: 'x'.repeat(500), b: undefined, c: 3 })).toEqual({
+      a: 'x'.repeat(80),
+      c: 3,
+    });
+  });
+});
+
+// ── The service and the agent's tools, with planted private ideas ──────────────
+
+const OWNER = 1; // writes a private idea
+const OTHER = 2; // must never see it
+const PO = 9; // the product owner
+const HOLDER = 3; // holds a card on OWNER's idea
+
+const IDEA_PRIVATE = '00000000-0000-4000-8000-000000000001';
+const IDEA_OTHER_OWN = '00000000-0000-4000-8000-000000000002';
+const IDEA_OPP = '00000000-0000-4000-8000-000000000003';
+const IDEA_HELD = '00000000-0000-4000-8000-000000000004';
+
+class World implements FrontDoorStorePort {
+  ideas: (SightIdeaRow & { holders: number[] })[] = [];
+  decisions: Record<string, unknown>[] = [];
+  runs: AgentRunRow[] = [];
+  acts: AgentActionRow[] = [];
+  archived = new Set<string>();
+  /** Idea id → the old Roadmap bug report it was copied from (chunk 10a imports of type 'bug'). */
+  bugReports = new Map<string, string>();
+  n = 0;
+
+  constructor() {
+    const base = (o: Partial<SightIdeaRow>) => ({
+      title: '',
+      words: '',
+      state: 'not_started' as IdeaState,
+      ownerUserId: OWNER,
+      ownerName: 'Owner',
+      area: null,
+      typeName: null,
+      oldRoadmapCode: null,
+      opportunityCode: null,
+      askerOnCard: false,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      holders: [] as number[],
+      id: '',
+      ...o,
+    });
+    this.ideas = [
+      base({
+        id: IDEA_PRIVATE,
+        title: 'Funder reports retyped by hand',
+        words: 'Trainers retype funder reports every month (secret plan)',
+      }),
+      base({
+        id: IDEA_OTHER_OWN,
+        title: 'Funder reports for my team',
+        ownerUserId: OTHER,
+        ownerName: 'Other',
+      }),
+      base({
+        id: IDEA_OPP,
+        title: 'Funder reports export',
+        state: 'opportunity',
+        opportunityCode: 'OPP-0142',
+      }),
+      {
+        ...base({
+          id: IDEA_HELD,
+          title: 'Funder reports reminder',
+          state: 'in_interview',
+        }),
+        holders: [HOLDER],
+      },
+    ];
+  }
+
+  async productOwnerUserId() {
+    return PO;
+  }
+  async idea(id: string, asker: number) {
+    const i = this.ideas.find((x) => x.id === id && !this.archived.has(x.id));
+    return i ? { ...i, askerOnCard: i.holders.includes(asker) } : null;
+  }
+  async ideaByOldCode() {
+    return null;
+  }
+  async opportunityIdea(code: string) {
+    const i = this.ideas.find((x) => x.opportunityCode === code);
+    return i ? { id: `opp-${i.id}`, ideaId: i.id } : null;
+  }
+  /** Deliberately leaky: returns every idea, so the code's own re-check is what's tested. */
+  async searchCandidates() {
+    return this.ideas.map((i) => ({
+      kind: i.opportunityCode ? ('opportunity' as const) : ('idea' as const),
+      id: i.opportunityCode ?? i.id,
+      ideaId: i.id,
+      title: i.title,
+      text: i.words,
+      code: i.opportunityCode ?? i.oldRoadmapCode,
+      bugReportId: this.bugReports.get(i.id) ?? null,
+    }));
+  }
+  async activity() {
+    return [];
+  }
+  async waitingOn() {
+    return [];
+  }
+  async classifyCallsSince() {
+    return 0;
+  }
+  async insertDecision(row: Record<string, unknown>) {
+    const id = `dec-${++this.n}`;
+    this.decisions.push({ id, outcome: null, ...row });
+    return id;
+  }
+  async decision(id: string) {
+    return (this.decisions.find((d) => d.id === id) as never) ?? null;
+  }
+  async setOutcome(id: string, outcome: string, switchedTo: string | null) {
+    const d = this.decisions.find((x) => x.id === id);
+    if (!d || d.outcome) return false;
+    Object.assign(d, { outcome, switchedTo });
+    return true;
+  }
+  spent = 0;
+  async spentSince() {
+    return this.spent;
+  }
+  async reapStaleRuns() {}
+  async insertRun(
+    row: Omit<
+      AgentRunRow,
+      'id' | 'status' | 'costUsd' | 'answer' | 'toolCalls' | 'createdAt'
+    >,
+  ) {
+    const id = `run-${++this.n}`;
+    this.runs.push({
+      id,
+      status: 'running',
+      costUsd: 0,
+      answer: null,
+      toolCalls: [],
+      createdAt: new Date(),
+      ...row,
+    });
+    return id;
+  }
+  async run(id: string) {
+    return this.runs.find((r) => r.id === id) ?? null;
+  }
+  async finishRun(id: string, patch: { status: AgentRunRow['status'] }) {
+    const r = this.runs.find((x) => x.id === id)!;
+    if (r.status === 'running') Object.assign(r, patch);
+  }
+  async appendToolCall(runId: string, call: Record<string, unknown>) {
+    this.runs.find((r) => r.id === runId)!.toolCalls.push(call);
+  }
+  async insertAction(
+    row: Omit<AgentActionRow, 'id' | 'undoneAt' | 'createdAt'>,
+  ) {
+    const id = `act-${++this.n}`;
+    this.acts.push({ id, undoneAt: null, createdAt: new Date(), ...row });
+    return id;
+  }
+  async actions(runId: string) {
+    return this.acts.filter((a) => a.runId === runId);
+  }
+  async action(id: string) {
+    return this.acts.find((a) => a.id === id) ?? null;
+  }
+  async markUndone(id: string) {
+    const a = this.acts.find((x) => x.id === id);
+    if (!a || a.undoneAt || !a.undoable) return false;
+    a.undoneAt = new Date();
+    return true;
+  }
+  async archiveCapture(id: string, owner: number) {
+    const i = this.ideas.find((x) => x.id === id);
+    if (!i || i.ownerUserId !== owner || i.state !== 'not_started')
+      return false;
+    this.archived.add(id);
+    return true;
+  }
+}
+
+function setup(
+  opts: {
+    label?: string;
+    confidence?: number;
+    toggle?: (u: number) => boolean;
+    /** Chunk 10l: the Hub setting `composerReportsBugs` (off unless set). */
+    bugsOn?: boolean;
+  } = {},
+) {
+  const world = new World();
+  const bugs = {
+    on: jest.fn(async () => !!opts.bugsOn),
+    file: jest.fn(async () => ({
+      id: 'report-1',
+      code: 'OPP-1004',
+      queued: true,
+    })),
+  };
+  const holders = new Set([OWNER, OTHER, PO, HOLDER]);
+  const toggles = {
+    hasToggle: jest.fn(async (u: number) =>
+      (opts.toggle ?? ((x) => holders.has(x)))(u),
+    ),
+  };
+  const classifier = {
+    classify: jest.fn(async () => ({
+      label: (opts.label ?? 'idea') as never,
+      modelLabel: (opts.label ?? 'idea') as never,
+      confidence: opts.confidence ?? 0.9,
+      model: 'gpt-4o-mini',
+      error: null,
+    })),
+  };
+  const captures = {
+    capture: jest.fn(async (u: number, i: { words: string }) => ({
+      idea: { id: 'new-idea', words: i.words },
+    })),
+    close: jest.fn(async (u: number, id: string) => {
+      const i = world.ideas.find((x) => x.id === id);
+      if (!i || i.ownerUserId !== u) throw new NotFoundException();
+      if (i.state !== 'not_started')
+        throw new BadRequestException('Only Not started');
+      i.state = 'closed';
+    }),
+    reopen: jest.fn(async (u: number, id: string) => {
+      const i = world.ideas.find((x) => x.id === id)!;
+      i.state = 'not_started';
+    }),
+    link: jest.fn(async () => undefined),
+    unlink: jest.fn(async () => undefined),
+    startInterview: jest.fn(async (u: number, id: string) => {
+      const i = world.ideas.find((x) => x.id === id);
+      if (!i || i.ownerUserId !== u) throw new NotFoundException();
+    }),
+    keepAsNote: jest.fn(async (u: number, id: string) => {
+      const i = world.ideas.find((x) => x.id === id);
+      if (i && i.ownerUserId === u && i.state === 'in_interview')
+        i.state = 'not_started';
+    }),
+  };
+  const needsYou = {
+    people: jest.fn(async () => ({ people: [] })),
+    pass: jest.fn(async (u: number) => {
+      if (u !== OWNER)
+        throw new ForbiddenException('Only the owner or holder can pass this');
+    }),
+  };
+  // eslint-disable-next-line prefer-const -- assigned below, after the service it needs
+  let tools!: HubAgentTools;
+  // The fake ally-ai: replays a script of tool calls through the real tools, then answers.
+  let script: { tool: string; input: Record<string, unknown> }[] = [];
+  let answerRefs: string[] = [];
+  const outcomes: Record<string, unknown>[] = [];
+  const ai = {
+    run: jest.fn(async (body: { run_id: string }) => {
+      for (const step of script) {
+        const tool = tools.tools().find((t) => t.name === step.tool)!;
+        try {
+          outcomes.push(
+            await tool.run(step.input, {
+              agent: 'product_hub_agent',
+              runId: body.run_id,
+              tool: step.tool,
+            }),
+          );
+        } catch (e) {
+          outcomes.push({ refused: (e as AgentGatewayRefusal).reason });
+        }
+      }
+      return {
+        status: 'finished' as const,
+        answer: { text: 'Here is what I found.', refs: answerRefs },
+        steps: [],
+        estimated_cost_usd: 0.003,
+      };
+    }),
+  };
+  const service = new FrontDoorService(
+    world,
+    classifier,
+    ai,
+    captures as never,
+    toggles as never,
+    { gatewayUrl: () => 'http://gw', sign: () => 'tok' } as never,
+    { getPromptByCode: async () => 'You are the Hub agent.' } as never,
+    {
+      resolve: async () => ({ model: 'gpt-4o-mini', tierModel: 'gpt-4o-mini' }),
+    } as never,
+    bugs,
+  );
+  tools = new HubAgentTools(
+    { register: jest.fn() } as never,
+    world,
+    service,
+    captures as never,
+    {
+      view: jest.fn(async () => ({ pieces: [] })),
+      pinIfReady: jest.fn(),
+    } as never,
+    { startIfReady: jest.fn() } as never,
+    needsYou as never,
+    {
+      detail: jest.fn(async (_u: number, code: string) => ({
+        code,
+        title: 'Funder reports export',
+        status: 'needs_leader',
+        case: 'The case.',
+        leader: { current: null, decider: { name: 'Owner' } },
+        documents: [
+          {
+            pieceKey: 'opportunity_case',
+            name: 'Opportunity case',
+            state: 'locked',
+            met: 7,
+            total: 7,
+          },
+        ],
+      })),
+    } as never,
+    toggles as never,
+  );
+  return {
+    world,
+    bugs,
+    service,
+    tools,
+    classifier,
+    captures,
+    needsYou,
+    ai,
+    outcomes,
+    script: (s: typeof script, refs: string[] = []) => {
+      script = s;
+      answerRefs = refs;
+    },
+  };
+}
+
+describe('the composer', () => {
+  it('an idea is captured as before, and the decision is logged with a hash, not the words', async () => {
+    const t = setup({ label: 'idea' });
+    const out = await t.service.composer(OWNER, {
+      words: 'Trainers retype quiz scores',
+    });
+    expect(out.reading).toBe('idea');
+    expect(t.captures.capture).toHaveBeenCalledWith(OWNER, {
+      words: 'Trainers retype quiz scores',
+      source: undefined,
+    });
+    expect(t.world.decisions[0]).toMatchObject({
+      kind: 'composer_intent',
+      label: 'idea',
+      confidence: 0.9,
+      model: 'gpt-4o-mini',
+    });
+    expect(JSON.stringify(t.world.decisions[0])).not.toContain('quiz');
+  });
+
+  it('a question is answered by the agent, with only citations it read', async () => {
+    const t = setup({ label: 'question' });
+    t.script(
+      [{ tool: 'hub_search', input: { query: 'funder reports' } }],
+      ['opportunity:OPP-0142', 'idea:made-up'],
+    );
+    const out = (await t.service.composer(OTHER, {
+      words: 'Do we already have something for funder reports?',
+    })) as {
+      answer: { citations: { id: string; path: string }[] };
+    };
+    expect(out.answer.citations).toEqual([
+      expect.objectContaining({
+        id: 'OPP-0142',
+        path: '/product-hub/roadmap/OPP-0142',
+      }),
+    ]);
+  });
+
+  it('switching "This was a question" archives the capture and answers; "Save as an idea" captures', async () => {
+    const t = setup({ label: 'idea' });
+    const first = await t.service.composer(OWNER, {
+      words: 'what is waiting on me',
+    });
+    t.world.ideas.push({
+      ...t.world.ideas[0],
+      id: '00000000-0000-4000-8000-0000000000aa',
+      holders: [],
+    });
+    const switched = await t.service.switchReading(OWNER, first.decisionId, {
+      to: 'question',
+      words: 'what is waiting on me',
+      ideaId: '00000000-0000-4000-8000-0000000000aa',
+    });
+    expect(switched.reading).toBe('question');
+    expect(t.world.archived.has('00000000-0000-4000-8000-0000000000aa')).toBe(
+      true,
+    );
+    expect(t.world.decisions[0]).toMatchObject({
+      outcome: 'switch',
+      switchedTo: 'question',
+    });
+    await expect(
+      t.service.switchReading(OWNER, first.decisionId, {
+        to: 'idea',
+        words: 'what is waiting on me',
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('"This was a question" puts back the interview Home already started, then archives', async () => {
+    const t = setup({ label: 'idea' });
+    const first = await t.service.composer(OWNER, {
+      words: 'what is waiting on me',
+    });
+    const started = {
+      ...t.world.ideas[0],
+      id: '00000000-0000-4000-8000-0000000000bb',
+      words: 'what is waiting on me',
+      state: 'in_interview' as const,
+      holders: [] as number[],
+    };
+    // Another of my ideas in interview, with other words: never touched.
+    const other = {
+      ...started,
+      id: '00000000-0000-4000-8000-0000000000cc',
+      words: 'something else entirely',
+    };
+    t.world.ideas.push(started, other);
+    await t.service.switchReading(OWNER, first.decisionId, {
+      to: 'question',
+      words: 'what is waiting on me',
+      ideaId: started.id,
+    });
+    expect(t.captures.keepAsNote).toHaveBeenCalledWith(OWNER, started.id);
+    expect(t.world.archived.has(started.id)).toBe(true);
+
+    const second = await t.service.composer(OWNER, {
+      words: 'what is waiting on me',
+    });
+    await t.service.switchReading(OWNER, second.decisionId, {
+      to: 'question',
+      words: 'what is waiting on me',
+      ideaId: other.id,
+    });
+    expect(other.state).toBe('in_interview');
+    expect(t.world.archived.has(other.id)).toBe(false);
+  });
+
+  it("can't switch someone else's reading, or a different message", async () => {
+    const t = setup({ label: 'question' });
+    const first = await t.service.composer(OWNER, { words: 'hello there' });
+    await expect(
+      t.service.switchReading(OTHER, first.decisionId, {
+        to: 'idea',
+        words: 'hello there',
+      }),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    await expect(
+      t.service.switchReading(OWNER, first.decisionId, {
+        to: 'idea',
+        words: 'other words',
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('a request is carried out as the asker, and Undo reverses it', async () => {
+    const t = setup({ label: 'request' });
+    t.script([{ tool: 'hub_close_idea', input: { ideaId: IDEA_PRIVATE } }]);
+    const out = (await t.service.composer(OWNER, {
+      words: 'close my funder reports idea',
+    })) as {
+      request: {
+        actions: { id: string; undoable: boolean; summary: string }[];
+      };
+    };
+    expect(out.request.actions).toEqual([
+      expect.objectContaining({
+        undoable: true,
+        summary: 'Closed "Funder reports retyped by hand".',
+      }),
+    ]);
+    expect(t.world.ideas[0].state).toBe('closed');
+    await t.service.undoAction(OWNER, out.request.actions[0].id);
+    expect(t.world.ideas[0].state).toBe('not_started');
+    expect(t.world.decisions[0]).toMatchObject({ outcome: 'undo' });
+    await expect(
+      t.service.undoAction(OTHER, out.request.actions[0].id),
+    ).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('stops at the spending cap and says so', async () => {
+    const t = setup({ label: 'question' });
+    t.world.spent = 100;
+    const out = (await t.service.composer(OWNER, {
+      words: 'why is OPP-0142 stuck?',
+    })) as { answer: { status: string } };
+    expect(out.answer.status).toBe('capped');
+    expect(t.ai.run).not.toHaveBeenCalled();
+  });
+
+  it('refuses everyone without PRODUCT_HUB: composer, search, activity, undo, switch', async () => {
+    const t = setup({ toggle: () => false });
+    await expect(
+      t.service.composer(OTHER, { words: 'x y' }),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(t.service.search(OTHER, 'funder')).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+    await expect(
+      t.service.ideaActivity(OTHER, IDEA_OPP),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(t.service.undoAction(OTHER, 'act-1')).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+    await expect(
+      t.service.switchReading(OTHER, 'dec-1', { to: 'idea', words: 'x' }),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(t.classifier.classify).not.toHaveBeenCalled();
+  });
+});
+
+describe('planted private ideas never leak', () => {
+  const titles = (r: { results: { title: string }[] }) =>
+    r.results.map((x) => x.title).sort();
+
+  it('search shows another person only what they may see, even when the SQL candidates leak', async () => {
+    const t = setup();
+    expect(titles(await t.service.search(OTHER, 'funder reports'))).toEqual([
+      'Funder reports export',
+      'Funder reports for my team',
+    ]);
+    expect(titles(await t.service.search(HOLDER, 'funder reports'))).toEqual([
+      'Funder reports export',
+      'Funder reports reminder',
+    ]);
+    expect(titles(await t.service.search(PO, 'funder reports'))).toHaveLength(
+      4,
+    );
+    expect(
+      titles(await t.service.search(OWNER, 'funder reports')),
+    ).toHaveLength(3);
+  });
+
+  it('search marks an old Roadmap bug report with its report id, and leaves ideas alone', async () => {
+    const t = setup();
+    const BUG_IDEA = '00000000-0000-4000-8000-0000000000b9';
+    const REPORT = '00000000-0000-4000-8000-0000000000aa';
+    t.world.ideas.push({
+      ...t.world.ideas[2],
+      id: BUG_IDEA,
+      title: 'An app user’s report (OPP-0993)',
+      words: 'An app user’s report from the old Roadmap.',
+      state: 'not_started',
+      opportunityCode: null,
+      oldRoadmapCode: 'OPP-0993',
+    });
+    t.world.bugReports.set(BUG_IDEA, REPORT);
+    const { results } = (await t.service.search(OWNER, 'OPP-0993')) as {
+      results: { ideaId: string; bugReportId: string | null }[];
+    };
+    expect(results.find((r) => r.ideaId === BUG_IDEA)?.bugReportId).toBe(
+      REPORT,
+    );
+    const ideas = (await t.service.search(OWNER, 'funder reports')) as {
+      results: { ideaId: string; bugReportId: string | null }[];
+    };
+    const others = ideas.results.filter((r) => r.ideaId !== BUG_IDEA);
+    expect(others.length).toBeGreaterThan(0);
+    expect(others.every((r) => r.bugReportId === null)).toBe(true);
+  });
+
+  it("an answer run can't read, cite or act on another person's private idea", async () => {
+    const t = setup({ label: 'question' });
+    t.script(
+      [
+        { tool: 'hub_search', input: { query: 'funder reports secret plan' } },
+        { tool: 'hub_read_idea', input: { ideaId: IDEA_PRIVATE } },
+        { tool: 'hub_read_activity', input: { ideaId: IDEA_PRIVATE } },
+        { tool: 'hub_read_opportunity', input: { code: 'OPP-0142' } },
+      ],
+      [`idea:${IDEA_PRIVATE}`, 'opportunity:OPP-0142'],
+    );
+    const out = (await t.service.composer(OTHER, {
+      words: 'what is the secret plan?',
+    })) as {
+      answer: { citations: { id: string }[] };
+    };
+    expect(t.outcomes[1]).toEqual({ refused: 'not_found' });
+    expect(t.outcomes[2]).toEqual({ refused: 'not_found' });
+    expect(JSON.stringify(t.outcomes)).not.toContain('secret plan');
+    expect(JSON.stringify(t.outcomes)).not.toContain('retyped by hand');
+    expect(out.answer.citations.map((c) => c.id)).toEqual(['OPP-0142']);
+  });
+
+  it('activity on a private idea is not found for anyone else', async () => {
+    const t = setup();
+    await expect(
+      t.service.ideaActivity(OTHER, IDEA_PRIVATE),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    await expect(t.service.ideaActivity(PO, IDEA_PRIVATE)).resolves.toEqual({
+      items: [],
+    });
+  });
+});
+
+describe('requests are refused when the asker lacks the permission', () => {
+  const cases: [
+    string,
+    number,
+    { tool: string; input: Record<string, unknown> },
+  ][] = [
+    [
+      "close someone else's private idea",
+      OTHER,
+      { tool: 'hub_close_idea', input: { ideaId: IDEA_PRIVATE } },
+    ],
+    [
+      "close someone else's visible Opportunity",
+      OTHER,
+      { tool: 'hub_close_idea', input: { ideaId: IDEA_OPP } },
+    ],
+    [
+      'close an idea that is in interview',
+      HOLDER,
+      { tool: 'hub_close_idea', input: { ideaId: IDEA_HELD } },
+    ],
+    [
+      "start the interview on someone else's idea",
+      OTHER,
+      { tool: 'hub_start_interview', input: { ideaId: IDEA_PRIVATE } },
+    ],
+    [
+      'link to a private idea they cannot see',
+      OTHER,
+      {
+        tool: 'hub_link_ideas',
+        input: { ideaId: IDEA_OTHER_OWN, linkedId: IDEA_PRIVATE },
+      },
+    ],
+    [
+      "pass a card they don't hold",
+      OTHER,
+      {
+        tool: 'hub_pass_question',
+        input: { questionId: IDEA_HELD, toUserId: PO },
+      },
+    ],
+    [
+      'act on a made-up id',
+      OWNER,
+      { tool: 'hub_close_idea', input: { ideaId: 'not-a-uuid' } },
+    ],
+  ];
+
+  it.each(cases)('%s', async (_name, asker, step) => {
+    const t = setup({ label: 'request' });
+    t.script([step]);
+    const out = (await t.service.composer(asker, {
+      words: 'please do it',
+    })) as { request: { actions: unknown[] } };
+    expect(t.outcomes[0]).toHaveProperty('refused');
+    expect(out.request.actions).toEqual([]);
+    expect(t.world.acts).toEqual([]);
+  });
+
+  it('an answer run has no action in its token (only a request run does)', async () => {
+    const t = setup({ label: 'question' });
+    await t.service.composer(OWNER, { words: 'close it' });
+    const body = t.ai.run.mock.calls[0][0] as unknown as {
+      tools: { name: string }[];
+    };
+    expect(body.tools.map((x) => x.name)).not.toContain('hub_close_idea');
+  });
+});
+
+// ── Chunk 10l: "something's broken" from Home ─────────────────────────────────
+
+describe('the composer: a bug from Home (chunk 10l)', () => {
+  const words =
+    'Certificates still show the old course name after I renamed it';
+  const context = {
+    screen: '/product-hub',
+    device: 'Chrome 131',
+    os: 'macOS',
+    clientTimestamp: '2026-12-09T08:50:00.000Z',
+  };
+
+  it('is off by default: the classifier is offered the three labels, and nothing is filed', async () => {
+    const t = setup({ label: 'idea' });
+    await t.service.composer(OWNER, { words, context });
+    expect(t.classifier.classify).toHaveBeenCalledWith(
+      'composer_intent',
+      words,
+      { labels: ['idea', 'question', 'request'] },
+    );
+    expect(t.bugs.file).not.toHaveBeenCalled();
+    expect(t.captures.capture).toHaveBeenCalled();
+  });
+
+  it('with the setting off, a "broken" answer files nothing and creates no idea', async () => {
+    const t = setup({ label: 'broken' });
+    const out = await t.service.composer(OWNER, { words, context });
+    expect(t.bugs.file).not.toHaveBeenCalled();
+    expect(t.captures.capture).not.toHaveBeenCalled();
+    expect(out).not.toHaveProperty('bug');
+  });
+
+  it('with the setting on, files through the bug-reports service with the context, and never captures an idea', async () => {
+    const t = setup({ label: 'broken', bugsOn: true });
+    const out = await t.service.composer(
+      OWNER,
+      { words, context },
+      new Date(),
+      'tenant-1',
+    );
+    expect(t.classifier.classify).toHaveBeenCalledWith(
+      'composer_intent',
+      words,
+      { labels: ['idea', 'question', 'request', 'broken'] },
+    );
+    expect(t.bugs.file).toHaveBeenCalledWith({
+      userId: OWNER,
+      tenantId: 'tenant-1',
+      words,
+      context,
+    });
+    expect(t.captures.capture).not.toHaveBeenCalled();
+    expect(t.ai.run).not.toHaveBeenCalled();
+    expect(out).toMatchObject({
+      reading: 'broken',
+      bug: {
+        id: 'report-1',
+        code: 'OPP-1004',
+        queued: true,
+        path: '/product-hub/bugs/report/report-1',
+      },
+    });
+    expect(t.world.decisions[0]).toMatchObject({ label: 'broken' });
+  });
+
+  it('a failed read of the setting is off (the safe side)', async () => {
+    const t = setup({ label: 'broken', bugsOn: true });
+    t.bugs.on.mockRejectedValueOnce(new Error('db down'));
+    await t.service.composer(OWNER, { words });
+    expect(t.bugs.file).not.toHaveBeenCalled();
+  });
+
+  it('without PRODUCT_HUB it is refused, and nothing is filed', async () => {
+    const t = setup({ label: 'broken', bugsOn: true, toggle: () => false });
+    await expect(
+      t.service.composer(OWNER, { words, context }),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(t.bugs.file).not.toHaveBeenCalled();
+    expect(t.classifier.classify).not.toHaveBeenCalled();
+  });
+
+  it('"It\'s an idea, not a bug": the report stays, and the words are kept as a note (Not started, no interview)', async () => {
+    const t = setup({ label: 'broken', bugsOn: true });
+    const out = await t.service.composer(OWNER, { words, context });
+    const switched = await t.service.switchReading(OWNER, out.decisionId, {
+      to: 'idea',
+      words,
+    });
+    expect(switched).toMatchObject({
+      reading: 'idea',
+      fromBug: { reportKept: true },
+      capture: { idea: { id: 'new-idea' } },
+    });
+    expect(t.captures.capture).toHaveBeenCalledTimes(1);
+    expect(t.captures.startInterview).not.toHaveBeenCalled();
+    // No withdraw: the bug-reports service was called once, to file, and nothing else.
+    expect(t.bugs.file).toHaveBeenCalledTimes(1);
+    expect(t.world.decisions[0]).toMatchObject({
+      outcome: 'switch',
+      switchedTo: 'idea',
+    });
+  });
+
+  it('a bug can only be switched to an idea, and only once', async () => {
+    const t = setup({ label: 'broken', bugsOn: true });
+    const out = await t.service.composer(OWNER, { words });
+    await expect(
+      t.service.switchReading(OWNER, out.decisionId, { to: 'question', words }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    await expect(
+      t.service.switchReading(OWNER, out.decisionId, { to: 'broken', words }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    await t.service.switchReading(OWNER, out.decisionId, { to: 'idea', words });
+    await expect(
+      t.service.switchReading(OWNER, out.decisionId, { to: 'idea', words }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('Undo logs the undo and keeps the report; refused for other readings and other people', async () => {
+    const t = setup({ label: 'broken', bugsOn: true });
+    const out = await t.service.composer(OWNER, { words });
+    await expect(
+      t.service.undoBugReading(OTHER, out.decisionId),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(await t.service.undoBugReading(OWNER, out.decisionId)).toEqual({
+      decisionId: out.decisionId,
+      reportKept: true,
+    });
+    expect(t.world.decisions[0]).toMatchObject({ outcome: 'undo' });
+    await expect(
+      t.service.undoBugReading(OWNER, out.decisionId),
+    ).rejects.toBeInstanceOf(BadRequestException);
+
+    const idea = setup({ label: 'idea', bugsOn: true });
+    const captured = await idea.service.composer(OWNER, { words: 'Dark mode' });
+    await expect(
+      idea.service.undoBugReading(OWNER, captured.decisionId),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('reads "broken" only when it was offered', () => {
+    expect(readClassifier('{"label":"broken","confidence":0.9}').label).toBe(
+      'question',
+    );
+    expect(
+      readClassifier('{"label":"broken","confidence":0.9}', [
+        'idea',
+        'question',
+        'request',
+        'broken',
+      ]).label,
+    ).toBe('broken');
+  });
+});

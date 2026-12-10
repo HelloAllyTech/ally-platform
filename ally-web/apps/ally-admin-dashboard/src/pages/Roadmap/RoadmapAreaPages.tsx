@@ -1,13 +1,17 @@
 import React from "react";
 
-import { Permissions, en } from "@constants";
+import { Navigate } from "react-router-dom";
+
+import { FeatureToggleKey, Permissions, ROUTES, en } from "@constants";
 import { useUser } from "@hooks";
+import { hasFeature } from "@utils";
 
 import { BugsTab } from "./areas/BugsTab";
 import { InterviewsTab } from "./areas/InterviewsTab";
 import { RoadmapAreaHeader } from "./components/RoadmapAreaHeader";
 import { RoadmapBottomBar } from "./components/RoadmapBottomBar";
 import { useRoadmapBreakpoint } from "./hooks/useRoadmapBreakpoint";
+import { RoadmapFrame } from "./RoadmapFrame";
 import { canManageRoadmap } from "./utils/access";
 
 /** Roadmap → Bugs (§4.1): Bug Hunter's table, read-only and unchanged. */
@@ -43,5 +47,38 @@ export const UserInterviewsPage: React.FC = () => {
         currentUserId={user?.id}
       />
     </div>
+  );
+};
+
+/**
+ * `/user-interviews`: a Product Hub holder is sent to the Hub's Interviews, which shows the same
+ * notes (chunk 10e). Everyone else gets the page exactly as before.
+ */
+export const UserInterviewsRoute: React.FC = () => {
+  const { features } = useUser();
+  if (hasFeature(features ?? [], FeatureToggleKey.PRODUCT_HUB)) {
+    return <Navigate to={`${ROUTES.PRODUCT_HUB}/interviews`} replace />;
+  }
+  return (
+    <RoadmapFrame>
+      <UserInterviewsPage />
+    </RoadmapFrame>
+  );
+};
+
+/**
+ * `/roadmap/bugs`: a Product Hub holder is sent to the Hub's Bugs, which lists the same bugs
+ * (chunk 10l). Everyone else gets the old tab exactly as before. The route's own gate
+ * (VIEW_PRODUCT_ROADMAP + PRODUCT_ROADMAP) runs first, so only people who pass it are redirected.
+ */
+export const RoadmapBugsRoute: React.FC = () => {
+  const { features } = useUser();
+  if (hasFeature(features ?? [], FeatureToggleKey.PRODUCT_HUB)) {
+    return <Navigate to={`${ROUTES.PRODUCT_HUB}/bugs`} replace />;
+  }
+  return (
+    <RoadmapFrame>
+      <RoadmapBugsPage />
+    </RoadmapFrame>
   );
 };

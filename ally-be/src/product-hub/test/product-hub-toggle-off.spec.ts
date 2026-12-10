@@ -16,6 +16,7 @@ import { FeatureToggleService } from 'src/authorization/service/feature-toggle.s
 import { UserRole } from 'src/common/constants/user.constants';
 import { RoadmapDraftController } from 'src/product-roadmap/draft/roadmap-draft.controller';
 import { ProductHubIdeasController } from '../controller/product-hub-ideas.controller';
+import { ProductHubFrontDoorController } from '../controller/product-hub-front-door.controller';
 import { ProductHubInterviewController } from '../controller/product-hub-interview.controller';
 import { ProductHubNeedsYouController } from '../controller/product-hub-needs-you.controller';
 import { ProductHubPiecesController } from '../controller/product-hub-pieces.controller';
@@ -90,6 +91,8 @@ describe('Product Hub with the toggle off', () => {
     ...routesOf(ProductHubNeedsYouController),
     // The Roadmap feed, Opportunities, documents and the leader (chunk 08).
     ...routesOf(ProductHubRoadmapController),
+    // The front door: composer, corrections, undo, search, activity (chunk 10c).
+    ...routesOf(ProductHubFrontDoorController),
   ];
 
   it.each([
@@ -228,7 +231,14 @@ describe('Product Hub with the toggle off', () => {
   });
 
   it('interview routes open with PRODUCT_HUB alone, and refuse without it (chunk 06)', async () => {
-    for (const route of ['view', 'start', 'answer', 'notSure', 'skip']) {
+    for (const route of [
+      'view',
+      'start',
+      'addSection',
+      'answer',
+      'notSure',
+      'skip',
+    ]) {
       await expect(
         guardFor(
           { [FeatureToggleKey.PRODUCT_HUB]: false },
@@ -308,6 +318,22 @@ describe('Product Hub with the toggle off', () => {
         'feed',
         'leaderOptions',
         'markdown',
+        'prd',
+        'prdMarkdown',
+        // Chunk 10d: a Hub-born Opportunity's lifecycle, details, leader and comments.
+        'goals',
+        'patch',
+        'setStage',
+        'markReleased',
+        'notPursuing',
+        'reopen',
+        'archive',
+        'unarchive',
+        'handOver',
+        'removeLeader',
+        'comments',
+        'comment',
+        'people',
       ].sort(),
     );
     for (const route of routes) {
@@ -339,7 +365,7 @@ describe('Product Hub with the toggle off', () => {
     }
   });
 
-  it("never writes the old Roadmap's tables; only reads the OPP- sequence (chunk 08)", () => {
+  it("never writes the old Roadmap's tables; reads only the OPP- sequence, an imported item's row and the goals (chunks 08, 10d)", () => {
     const dir = path.join(__dirname, '..', 'opportunities');
     for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.ts'))) {
       const src = fs.readFileSync(path.join(dir, f), 'utf8');
@@ -347,10 +373,14 @@ describe('Product Hub with the toggle off', () => {
         f,
         /(INSERT INTO|UPDATE|DELETE FROM)\s+"roadmap_/i.test(src),
       ]).toEqual([f, false]);
-      expect([f, /"roadmap_(?!opportunity_code_seq)/.test(src)]).toEqual([
+      // Chunk 10d: an imported Opportunity reads its old row (the one source of truth), and a
+      // Hub-born one picks a goal from the old Roadmap's list. Reads only, in SELECTs.
+      expect([
         f,
-        false,
-      ]);
+        /"roadmap_(?!opportunity_code_seq|opportunities"|product_goals")/.test(
+          src,
+        ),
+      ]).toEqual([f, false]);
     }
   });
 
@@ -383,6 +413,123 @@ describe('Product Hub with the toggle off', () => {
       path.join('needs-you', 'needs-you.mailer.ts'),
       path.join('old-roadmap', 'old-roadmap-import.service.ts'),
     ]);
+  });
+
+  it('front door routes (composer, undo, search, activity; the composer agent, chunk 10f; undo a bug filed from Home, chunk 10l) open with PRODUCT_HUB alone, and refuse without it (chunk 10c)', async () => {
+    const routes = routesOf(ProductHubFrontDoorController).map(([, r]) => r);
+    expect(routes.sort()).toEqual(
+      [
+        'composer',
+        'composerAgentOn',
+        'composerTurn',
+        'composerTurns',
+        'undoComposerTurn',
+        'undoBug',
+        'ideaActivity',
+        'keep',
+        'opportunityActivity',
+        'search',
+        'switchReading',
+        'undo',
+      ].sort(),
+    );
+    for (const route of [...routes, 'close', 'reopen']) {
+      const controller = routes.includes(route)
+        ? ProductHubFrontDoorController
+        : ProductHubIdeasController;
+      for (const role of [
+        UserRole.SUPER_DUPER_ADMIN,
+        UserRole.PLATFORM_ADMIN,
+      ]) {
+        await expect(
+          guardFor(
+            {
+              [FeatureToggleKey.PRODUCT_HUB]: false,
+              [FeatureToggleKey.PRODUCT_ROADMAP]: true,
+            },
+            role,
+          ).canActivate(context(controller, route)),
+        ).rejects.toBeInstanceOf(ForbiddenException);
+      }
+      await expect(
+        guardFor(
+          { [FeatureToggleKey.PRODUCT_HUB]: true },
+          UserRole.PLATFORM_ADMIN,
+        ).canActivate(context(controller, route)),
+      ).resolves.toBe(true);
+    }
+  });
+
+  it('the event inbox is a record: only the activity log and search read it, never a rule (chunk 10c)', () => {
+    const root = path.join(__dirname, '..', '..');
+    const hits: string[] = [];
+    const walk = (dir: string) => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) walk(full);
+        else if (
+          entry.name.endsWith('.ts') &&
+          !entry.name.endsWith('.spec.ts')
+        ) {
+          const src = fs.readFileSync(full, 'utf8');
+          if (
+            /FROM\s+"product_hub_events"|JOIN\s+"product_hub_events"/.test(src)
+          )
+            hits.push(path.relative(root, full));
+        }
+      }
+    };
+    walk(root);
+    expect(hits.sort()).toEqual([
+      path.join('product-hub', 'front-door', 'front-door.store.ts'),
+    ]);
+    // …and in that store, only the activity reader selects it.
+    const store = fs.readFileSync(
+      path.join(root, 'product-hub', 'front-door', 'front-door.store.ts'),
+      'utf8',
+    );
+    expect(store.match(/FROM "product_hub_events"/g)).toHaveLength(1);
+  });
+
+  it('the inbox is written for every event kind it lists, by the store that makes the write (chunk 10c)', () => {
+    const { HUB_EVENT_KINDS } = jest.requireActual('../front-door/hub-events');
+    const root = path.join(__dirname, '..');
+    const srcs: string[] = [];
+    const walk = (dir: string) => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory() && entry.name !== 'test') walk(full);
+        else if (/store\.ts$|-tx\.ts$/.test(entry.name))
+          srcs.push(fs.readFileSync(full, 'utf8'));
+      }
+    };
+    walk(root);
+    const all = srcs.join('\n');
+    for (const kind of HUB_EVENT_KINDS as string[]) {
+      expect([kind, all.includes(`'${kind}'`)]).toEqual([kind, true]);
+    }
+  });
+
+  it("the Hub agent can only do what its allowlist names, and its tools act as the run's asker (chunk 10c)", () => {
+    const { HUB_AGENT_ACTIONS, HUB_AGENT_READ_TOOLS, HUB_AGENT_CANNOT } =
+      jest.requireActual('../front-door/front-door.constants');
+    const src = fs.readFileSync(
+      path.join(__dirname, '..', 'front-door', 'hub-agent-tools.service.ts'),
+      'utf8',
+    );
+    const named = [...src.matchAll(/(?:read|act)\('([a-z_]+)'/g)].map(
+      (m) => m[1],
+    );
+    expect(named.sort()).toEqual(
+      [...HUB_AGENT_READ_TOOLS, ...HUB_AGENT_ACTIONS].sort(),
+    );
+    expect(src).toContain(`name: '${HUB_AGENT_CANNOT}'`);
+    // Never lock, reopen, generate, choose a leader or reach Builder.
+    expect(
+      /recordJudgeResult|reopen\(|chooseLeader|OpportunityGenerator|dispatch/.test(
+        src,
+      ),
+    ).toBe(false);
   });
 
   it('the product owner\'s "outside the bets" decision routes open with PRODUCT_HUB alone', async () => {

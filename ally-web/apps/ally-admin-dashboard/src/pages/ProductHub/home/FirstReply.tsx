@@ -1,15 +1,10 @@
 import React, { useState } from "react";
 
-import { Link } from "react-router-dom";
-
-import { InlineLoading } from "@ally-ui-mono/ui-shared";
 import type { HubCaptureResult, HubIdea } from "@api/productHubIdeas";
 import { useGetHubPassPeopleQuery } from "@api/productHubNeedsYou";
 
-import { ComingSoonTag } from "../ComingSoon";
-import { homeCopy as c, interviewCopy } from "../copy";
-import { hubPath } from "../hubRoutes";
-import { QuestionCard, checksLeft, useInterview } from "./IdeaInterview";
+import { homeCopy as c } from "../copy";
+import { useInterview } from "./IdeaInterview";
 import { IdeaFacts, SimilarIdeas, useStartIdea } from "./IdeaParts";
 
 const linkButton =
@@ -26,8 +21,8 @@ const usePeopleWhoKnow = (questionId: string | undefined) => {
  * started the moment it was sent, so the reply fills in as the research pass finishes [FP-3136]:
  * what was understood (type and area, changeable), what was found (research findings with their
  * sources, and earlier ideas like it, linked as evidence with Undo), who knows this, then the one
- * question it couldn't look up. Answering it is the interview: there's no Start button. Left alone,
- * the question waits and nothing else is asked.
+ * question it couldn't look up. Answering it is the interview: there's no Start button. Chunk 10f:
+ * the questions are the chat under this card (`IdeaInterview`), answered from Home's composer.
  */
 export const FirstReply: React.FC<{
   result: HubCaptureResult;
@@ -37,14 +32,10 @@ export const FirstReply: React.FC<{
   const [changing, setChanging] = useState(false);
   const { start } = useStartIdea();
   const { data } = useInterview(idea.id);
-  // Home asks only the first question; the conversation goes on on the idea's page.
-  const answered = (data?.history ?? []).filter(q => q.status === "answered").length;
-  const current = answered === 0 ? (data?.current ?? null) : null;
-  const people = usePeopleWhoKnow(current?.id);
+  const people = usePeopleWhoKnow(data?.current?.id);
   const found = (data?.research ?? []).filter(r => r.outcome === "answered");
   const meta = [idea.type?.name, idea.area].filter(Boolean).join(" · ");
   const needsType = data?.waitingFor === "type" || (!idea.type && !data?.piece);
-  const stopped = !current && !data?.working && data?.lastRun && data.lastRun.status !== "running";
 
   // A type picked after the capture: set the pieces up and start looking (the same call).
   const onFacts = (next: HubIdea) => {
@@ -76,14 +67,8 @@ export const FirstReply: React.FC<{
         {(changing || needsType) && <IdeaFacts idea={idea} onChange={onFacts} />}
         {needsType && <p className="m-0 text-sm text-typography-700">{c.needsType}</p>}
 
-        {data?.working && !current && !answered && (
-          <div role="status" className="flex items-center gap-2 text-sm text-typography-700">
-            <InlineLoading />
-            <span>{c.looking}</span>
-          </div>
-        )}
-
-        {(found.length > 0 || similar.length > 0 || (!data?.working && !needsType)) && (
+        {/* Never an empty "What I found" (audit #15). */}
+        {(found.length > 0 || similar.length > 0) && (
           <div className="flex flex-col gap-2">
             <div className="text-xs font-semibold text-typography-700">{c.found}</div>
             {found.length > 0 && (
@@ -96,14 +81,6 @@ export const FirstReply: React.FC<{
               </ul>
             )}
             <SimilarIdeas ideaId={idea.id} similar={similar} />
-            {/* The board's analytics and support-inbox findings: those sources aren't connected. */}
-            <p
-              aria-disabled
-              className="m-0 flex items-center gap-1.5 text-[13px] text-[#8d8d8d]"
-              data-testid="found-coming-soon"
-            >
-              {c.foundSoon} <ComingSoonTag />
-            </p>
           </div>
         )}
         {people.length > 0 && (
@@ -119,40 +96,6 @@ export const FirstReply: React.FC<{
           </p>
         )}
       </div>
-
-      {current && (
-        <div className="border-t border-border-light bg-[#f4f4f4] p-4">
-          <QuestionCard
-            ideaId={idea.id}
-            card={current}
-            compact
-            passLabel={people[0]?.name ? c.passToName(people[0].name) : undefined}
-            eyebrow={
-              <div className="text-xs font-semibold text-[#0043ce]">
-                {c.oneThing(answered + 1, answered + checksLeft(data))}
-              </div>
-            }
-            footer={<p className="m-0 text-xs text-typography-700">{c.notNow}</p>}
-          />
-        </div>
-      )}
-
-      {!current && (answered > 0 || stopped) && (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border-light px-4 py-3 text-sm">
-          {answered > 0 && <span className="text-typography-700">{c.answeredSoFar(answered)}</span>}
-          {stopped && !answered && (
-            <span className="text-typography-700">
-              {data?.piece?.state === "locked" ? interviewCopy.locked(data.piece.name) : c.stopped}
-            </span>
-          )}
-          <Link
-            to={hubPath.idea(idea.id)}
-            className="text-primary-500 no-underline hover:underline"
-          >
-            {c.carryOn}
-          </Link>
-        </div>
-      )}
     </article>
   );
 };

@@ -42,4 +42,52 @@ export class ProductHubOpportunity extends BaseWithoutTenantEntity {
   /** When a reopened piece last moved it back (status `revisiting`). */
   @Column({ type: 'timestamptz', nullable: true })
   revisitedAt?: Date | null;
+
+  // ── Chunk 10d: a Hub-born Opportunity's lifecycle and details. An imported one keeps these on
+  // its old `roadmap_opportunities` row (the one source of truth), so they stay empty for it.
+
+  /** A stage set by hand: `to_build`, `building` or `released`; null is worked out. */
+  @Column({ type: 'varchar', length: 20, nullable: true })
+  stageOverride?: string | null;
+
+  @Column({ type: 'int', nullable: true })
+  stageOverrideBy?: number | null;
+
+  @Column({ type: 'timestamptz', nullable: true })
+  stageOverrideAt?: Date | null;
+
+  /** A person marked it released (never automatic). */
+  @Column({ type: 'timestamptz', nullable: true })
+  releasedAt?: Date | null;
+
+  @Column({ type: 'int', nullable: true })
+  releasedBy?: number | null;
+
+  /** Put aside as Not pursuing, with the reason (required). Reopen clears all three. */
+  @Column({ type: 'varchar', length: 500, nullable: true })
+  notPursuingReason?: string | null;
+
+  @Column({ type: 'timestamptz', nullable: true })
+  notPursuingAt?: Date | null;
+
+  @Column({ type: 'int', nullable: true })
+  notPursuingBy?: number | null;
+
+  @Column({ type: 'timestamptz', nullable: true })
+  archivedAt?: Date | null;
+
+  @Column({ type: 'int', nullable: true })
+  archivedBy?: number | null;
+
+  /** 'YYYY-MM', or null when unscheduled. */
+  @Column({ type: 'varchar', length: 7, nullable: true })
+  plannedMonth?: string | null;
+
+  /** The old Roadmap's sizes, S to XXL, stored lowercase. */
+  @Column({ type: 'varchar', length: 4, nullable: true })
+  size?: string | null;
+
+  /** A product goal from the old Roadmap's goals list. */
+  @Column({ type: 'uuid', nullable: true })
+  goalId?: string | null;
 }

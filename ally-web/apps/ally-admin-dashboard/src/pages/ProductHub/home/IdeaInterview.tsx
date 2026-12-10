@@ -1,10 +1,22 @@
 import React, { useId, useState } from "react";
 
+import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
 import { InlineLoading } from "@ally-ui-mono/ui-shared";
 import { hubErrorMessage } from "@api/productHub";
-import type { HubIdea } from "@api/productHubIdeas";
+import {
+  type HubComposerTurn,
+  useGetHubComposerTurnsQuery,
+  useUndoHubComposerActionMutation,
+} from "@api/productHubFrontDoor";
+import {
+  type HubIdea,
+  type HubSimilar,
+  useHubIdeaActionMutation,
+  useLinkHubIdeaMutation,
+  useStartHubIdeaFromChatMutation,
+} from "@api/productHubIdeas";
 import {
   type HubInterview,
   type HubPassedCard,
@@ -15,17 +27,24 @@ import {
   useNotSureHubQuestionMutation,
   useSkipHubQuestionMutation,
   useStartHubInterviewMutation,
+  useTakeBackHubQuestionMutation,
 } from "@api/productHubInterview";
 import {
   useAnswerHeldQuestionMutation,
   useNotSureHeldQuestionMutation,
 } from "@api/productHubNeedsYou";
+import { useGetHubOpportunityQuery } from "@api/productHubRoadmap";
+import { ROUTES } from "@constants";
 
-import { interviewCopy as c, needsYouCopy } from "../copy";
-import { useStartIdea } from "./IdeaParts";
+import { homeCopy, interviewCopy as c, needsYouCopy, shortDate } from "../copy";
+import { hubPath } from "../hubRoutes";
+import { useHubSignedIn } from "../useHubSignedIn";
+import { useSendFromComposer } from "./composerSend";
+import { HubComposerBox, appendSpoken } from "./HubComposerBox";
 import { PassPanel } from "../needs-you/PassPanels";
 
 const p = needsYouCopy.idea;
+const homeSend = homeCopy.send;
 
 const linkButton =
   "border-0 bg-transparent p-0 text-sm text-primary-500 underline-offset-2 hover:underline disabled:opacity-50";
@@ -64,27 +83,20 @@ export const checksLeft = (data: HubInterview | undefined) =>
   data?.piece ? Math.max(0, data.piece.checks - data.piece.met) : 0;
 
 /**
- * One question card (chunk 06, canvas: the current question). The quick picks are whole answers:
- * one click sends it, and its consequence says why it matters. "Something else…" opens a box for
- * the owner's own words. Not sure takes an optional note, Skip asks the next one, and Pass to…
- * sends it to someone who knows (chunk 07). In the first reply (`compact`) Skip isn't offered: not
- * answering leaves the question waiting, and nothing else is asked.
+ * The waiting question as the latest message in the chat (chunk 06, chunk 10f: the interview is one
+ * chat). The quick picks are whole answers: one click sends it, and its consequence says why it
+ * matters. The owner's own words go in the composer under the chat. Not sure takes an optional
+ * note, Skip asks the next one, and Pass to… sends it to someone who knows (chunk 07). "Why I'm
+ * asking" is the smaller line under the question.
  */
-export const QuestionCard: React.FC<{
+const QuestionMessage: React.FC<{
   ideaId: string;
   card: HubQuestionCard & { passFirst?: boolean };
-  compact?: boolean;
   /** "Pass to Priya" when someone is suggested; "Pass to…" otherwise. */
   passLabel?: string;
-  /** Drawn above the question (the first reply's "One thing I can't look up"). */
-  eyebrow?: React.ReactNode;
-  /** Drawn under the actions (the first reply's "Not now?" line). */
-  footer?: React.ReactNode;
-}> = ({ ideaId, card, compact = false, passLabel = p.passTo, eyebrow, footer }) => {
+}> = ({ ideaId, card, passLabel = p.passTo }) => {
   const id = useId();
   const [passing, setPassing] = useState(false);
-  const [own, setOwn] = useState(!compact && card.options.length === 0);
-  const [text, setText] = useState("");
   const [unsure, setUnsure] = useState(false);
   const [note, setNote] = useState("");
   const [answer, answering] = useAnswerHubQuestionMutation();
@@ -94,38 +106,28 @@ export const QuestionCard: React.FC<{
   const fail = (e: unknown) => toast.error(hubErrorMessage(e, c.failed));
   const questionId = card.id;
   const send = (words: string) =>
-    answer({ ideaId, questionId, answer: words })
-      .unwrap()
-      .then(() => toast.success(c.sent))
-      .catch(fail);
+    answer({ ideaId, questionId, answer: words }).unwrap().catch(fail);
   const settles = card.checks.map(k => k.label.toLowerCase()).join(", ");
 
   return (
     <article
       aria-label={c.title}
       data-testid="product-hub-question"
-      className={`flex flex-col gap-3 ${
-        compact
-          ? ""
-          : "border border-border-light border-l-4 border-l-primary-500 bg-white p-4 md:p-5"
-      }`}
+      className="flex max-w-[85%] flex-col gap-2.5 self-start border border-border-light bg-white px-4 py-3"
     >
-      {eyebrow}
-      <h2 className="m-0 text-[17px] font-semibold leading-snug text-typography-900">
+      <p className="m-0 whitespace-pre-wrap text-[15px] leading-normal text-typography-900">
         {card.text}
-      </h2>
-      {!compact && (
-        <p className="m-0 text-sm text-typography-700">
-          {c.whyAsking}{" "}
-          {settles ? (
-            <>
-              {c.toSettle} <strong className="font-semibold text-typography-900">{settles}</strong>
-              .{" "}
-            </>
-          ) : null}
-          {card.why}
-        </p>
-      )}
+      </p>
+      <p className="m-0 text-[13px] text-typography-700">
+        {c.whyAsking}{" "}
+        {settles ? (
+          <>
+            {c.toSettle} <strong className="font-semibold text-typography-900">{settles}</strong>
+            .{" "}
+          </>
+        ) : null}
+        {card.why}
+      </p>
       {card.passFirst && (
         <div className="flex flex-wrap items-center gap-3 border-l-4 border-[#f1c21b] bg-[#fff8e1] px-3 py-2 text-sm">
           <span className="text-typography-900">{p.passFirst}</span>
@@ -143,50 +145,22 @@ export const QuestionCard: React.FC<{
         </div>
       )}
       {card.options.length > 0 && (
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <div className="flex flex-wrap gap-2">
           {card.options.map(o => (
             <button
               key={o.label}
               type="button"
               disabled={busy}
               onClick={() => void send(o.label)}
-              className="flex min-h-11 flex-col items-start gap-0.5 border border-border-light bg-white px-3.5 py-2.5 text-left hover:border-primary-500 hover:bg-[#edf5ff] disabled:opacity-50"
+              className="flex min-h-9 flex-col items-start gap-0.5 border border-primary-500 bg-white px-3 py-1.5 text-left hover:bg-[#edf5ff] disabled:opacity-50"
             >
-              <span className="text-sm text-typography-900">{o.label}</span>
+              <span className="text-sm text-primary-500">{o.label}</span>
               {o.consequence && (
                 <span className="text-xs text-typography-700">{o.consequence}</span>
               )}
             </button>
           ))}
         </div>
-      )}
-      {own && !unsure && (
-        <form
-          className="flex flex-col gap-2"
-          onSubmit={e => {
-            e.preventDefault();
-            if (text.trim()) void send(text.trim());
-          }}
-        >
-          <label htmlFor={`${id}-a`} className="sr-only">
-            {c.answerLabel}
-          </label>
-          <textarea
-            id={`${id}-a`}
-            value={text}
-            autoFocus={card.options.length > 0}
-            onChange={e => setText(e.target.value)}
-            placeholder={c.answerPlaceholder}
-            rows={2}
-            maxLength={4000}
-            className="w-full border border-border-light border-b-primary-500 bg-white p-2 text-sm [border-bottom-width:2px]"
-          />
-          <div>
-            <button type="submit" className={primaryButton} disabled={busy || !text.trim()}>
-              {c.answer}
-            </button>
-          </div>
-        </form>
       )}
       {unsure ? (
         <div className="flex flex-col gap-2">
@@ -221,11 +195,6 @@ export const QuestionCard: React.FC<{
         </div>
       ) : (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          {!own && (
-            <button type="button" className={linkButton} onClick={() => setOwn(true)}>
-              {c.somethingElse}
-            </button>
-          )}
           {!card.passFirst && !passing && (
             <button type="button" className={linkButton} onClick={() => setPassing(true)}>
               {passLabel}
@@ -239,25 +208,17 @@ export const QuestionCard: React.FC<{
           >
             {c.notSure}
           </button>
-          {!compact && (
-            <>
-              <button
-                type="button"
-                className={linkButton}
-                disabled={busy}
-                onClick={() => skip({ ideaId, questionId }).unwrap().catch(fail)}
-              >
-                {c.skip}
-              </button>
-              <span className="ml-auto hidden text-xs text-typography-700 sm:inline">
-                {c.skipHint}
-              </span>
-            </>
-          )}
+          <button
+            type="button"
+            className={linkButton}
+            disabled={busy}
+            onClick={() => skip({ ideaId, questionId }).unwrap().catch(fail)}
+          >
+            {c.skip}
+          </button>
         </div>
       )}
       {passing && <PassPanel questionId={questionId} onCancel={() => setPassing(false)} />}
-      {footer}
     </article>
   );
 };
@@ -311,7 +272,7 @@ const OutWithSomeone: React.FC<{ card: HubPassedCard }> = ({ card }) => (
  */
 const ConflictLine: React.FC<{ conflict: HubStrategyConflict }> = ({ conflict: k }) => {
   const owner = k.strategyOwner ?? c.strategyOwner;
-  const statement = k.statement.length > 120 ? `${k.statement.slice(0, 117)}…` : k.statement;
+  const statement = k.statement;
   if (k.status === "answered")
     return (
       <div
@@ -416,8 +377,72 @@ const SentBack: React.FC<{ card: HubPassedCard }> = ({ card }) => {
   );
 };
 
-/** Checks asked twice that still wait for someone who knows: each can be passed (chunk 07). */
-const Stuck: React.FC<{ checks: NonNullable<HubInterview["stuck"]> }> = ({ checks }) => {
+type StuckCheck = NonNullable<HubInterview["stuck"]>[number];
+
+/**
+ * One check asked twice: pass it to someone who knows (chunk 07), or take it back and answer it
+ * yourself (chunk 10m), which the Pass panel also offers when nobody else can see the Hub. Taking
+ * it back makes the interview ask it again; the owner answers in the chat as usual.
+ */
+const StuckRow: React.FC<{
+  ideaId: string;
+  check: StuckCheck;
+  passing: boolean;
+  onPassing: (on: boolean) => void;
+}> = ({ ideaId, check, passing, onPassing }) => {
+  const [takeBack, taking] = useTakeBackHubQuestionMutation();
+  const answerMyself = (
+    <button
+      type="button"
+      className={linkButton}
+      disabled={taking.isLoading}
+      onClick={() =>
+        takeBack({ ideaId, questionId: check.questionId, criterionKey: check.key })
+          .unwrap()
+          .then(() => {
+            onPassing(false);
+            toast.success(p.takenBack);
+          })
+          .catch(e => toast.error(hubErrorMessage(e, c.failed)))
+      }
+    >
+      {p.answerMyself}
+    </button>
+  );
+  return (
+    <li className="flex flex-col gap-2">
+      {/* Narrow screens stack the check, its question, then the actions; wide ones put them in a row. */}
+      <div
+        data-testid="product-hub-stuck-row"
+        className="flex flex-col gap-1 sm:flex-row sm:flex-wrap sm:items-baseline sm:gap-3"
+      >
+        <span className="font-semibold text-typography-900">{check.label}</span>
+        <span className="min-w-0 text-typography-700 sm:flex-1">{check.text}</span>
+        {!passing && (
+          <span className="flex flex-wrap items-baseline gap-3">
+            <button type="button" className={linkButton} onClick={() => onPassing(true)}>
+              {p.passTo}
+            </button>
+            {answerMyself}
+          </span>
+        )}
+      </div>
+      {passing && (
+        <PassPanel
+          questionId={check.questionId}
+          onCancel={() => onPassing(false)}
+          whenNobody={answerMyself}
+        />
+      )}
+    </li>
+  );
+};
+
+/** Checks asked twice that still wait for someone who knows (chunk 07; take back, 10m). */
+const Stuck: React.FC<{ ideaId: string; checks: NonNullable<HubInterview["stuck"]> }> = ({
+  ideaId,
+  checks,
+}) => {
   const [open, setOpen] = useState<string | null>(null);
   if (!checks.length) return null;
   return (
@@ -426,19 +451,30 @@ const Stuck: React.FC<{ checks: NonNullable<HubInterview["stuck"]> }> = ({ check
       <p className="m-0 text-sm text-typography-700">{p.stuckWhat}</p>
       <ul className="m-0 flex list-none flex-col gap-2 p-0 text-sm">
         {checks.map(k => (
-          <li key={k.key} className="flex flex-col gap-2">
-            <div className="flex flex-wrap items-baseline gap-3">
-              <span className="font-semibold text-typography-900">{k.label}</span>
-              <span className="min-w-0 flex-1 text-typography-700">{k.text}</span>
-              {open !== k.key && (
-                <button type="button" className={linkButton} onClick={() => setOpen(k.key)}>
-                  {p.passTo}
-                </button>
-              )}
-            </div>
-            {open === k.key && (
-              <PassPanel questionId={k.questionId} onCancel={() => setOpen(null)} />
-            )}
+          <StuckRow
+            key={k.key}
+            ideaId={ideaId}
+            check={k}
+            passing={open === k.key}
+            onPassing={on => setOpen(on ? k.key : null)}
+          />
+        ))}
+      </ul>
+    </div>
+  );
+};
+
+/** What research found without asking, each with its source, as one Hub message (chunk 10f). */
+const Lookups: React.FC<{ data: HubInterview }> = ({ data }) => {
+  const found = data.research.filter(r => r.outcome === "answered");
+  if (!found.length) return null;
+  return (
+    <div data-testid="product-hub-lookups" className={agentBubble}>
+      <div className="mb-1 text-xs text-typography-700">{c.lookedUpFirst}</div>
+      <ul className="m-0 flex list-none flex-col gap-1 p-0">
+        {found.map((r, i) => (
+          <li key={i}>
+            {r.text} <span className="text-xs text-typography-700">· {r.sourceLabel}</span>
           </li>
         ))}
       </ul>
@@ -446,49 +482,133 @@ const Stuck: React.FC<{ checks: NonNullable<HubInterview["stuck"]> }> = ({ check
   );
 };
 
-/** What research found without asking, each with its source. */
-const Lookups: React.FC<{ data: HubInterview }> = ({ data }) => {
-  const found = data.research.filter(r => r.outcome === "answered");
-  if (!found.length) return null;
+/**
+ * The quiet similar line (chunk 10f): the closest earlier idea not yet linked, with Link them and
+ * Not related. Linking makes it evidence; Not related hides it here.
+ */
+const SimilarLine: React.FC<{ ideaId: string; similar: HubSimilar[] }> = ({ ideaId, similar }) => {
+  const [link, { isLoading }] = useLinkHubIdeaMutation();
+  const [hidden, setHidden] = useState<string | null>(null);
+  const [linked, setLinked] = useState<string | null>(null);
+  const s = similar.find(x => x.id === linked) ?? similar.find(x => !x.linked && x.id !== hidden);
+  if (!s) return null;
+  const who = s.mine ? c.similarYou : (s.ownerName ?? homeCopy.someone);
   return (
-    <ul data-testid="product-hub-lookups" className="m-0 flex list-none flex-col gap-1.5 p-0">
-      {found.map((r, i) => (
-        <li
-          key={i}
-          className="flex max-w-[85%] items-start gap-2 self-start text-sm text-typography-700"
-        >
-          <svg
-            width="16"
-            height="16"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            aria-hidden
-            className="mt-0.5 shrink-0"
+    <div
+      data-testid="product-hub-similar-line"
+      className="max-w-[85%] self-start px-0.5 py-1.5 text-[13px] text-typography-700"
+    >
+      {c.similarLine(who, shortDate(s.createdAt) ?? "")} “{s.title}”.{" "}
+      {linked ? (
+        <span className="text-[#0e6027]">{c.linkedThem}</span>
+      ) : (
+        <>
+          <button
+            type="button"
+            className={linkButton}
+            disabled={isLoading}
+            onClick={() =>
+              link({ id: ideaId, linkedId: s.id })
+                .unwrap()
+                .then(() => setLinked(s.id))
+                .catch(e => toast.error(hubErrorMessage(e, c.linkFailed)))
+            }
           >
-            <circle cx="11" cy="11" r="7" />
-            <path d="M20 20l-3.5-3.5" />
-          </svg>
-          <span>
-            {c.lookedUp} {r.text} <span className="text-xs">· {r.sourceLabel}</span>
-          </span>
-        </li>
-      ))}
-    </ul>
+            {c.linkThem}
+          </button>
+          {" · "}
+          <button
+            type="button"
+            className={`${linkButton} text-typography-700`}
+            onClick={() => setHidden(s.id)}
+          >
+            {c.notRelated}
+          </button>
+        </>
+      )}
+    </div>
   );
 };
 
-/** What happens after the conversation's last turn: the card, a pass running, or why it stopped. */
-const Next: React.FC<{ data: HubInterview }> = ({ data }) => {
-  const [start, starting] = useStartHubInterviewMutation();
-  if (data.piece?.state === "locked")
-    return (
-      <p className="m-0 bg-[#defbe6] px-4 py-3 text-sm text-[#0e6027]">
-        {c.locked(data.piece.name)}
+/**
+ * The end of the thread once the idea is an Opportunity: where it is on the Roadmap, who acts next
+ * (the viewer choosing its leader, someone else choosing, or who leads it) and one way through.
+ */
+const OpportunityClosing: React.FC<{ code: string }> = ({ code }) => {
+  const { data: o } = useGetHubOpportunityQuery(code);
+  const l = o?.leader;
+  const who = !l
+    ? null
+    : l.current
+      ? c.ledBy(l.current.name ?? "Someone")
+      : l.canChoose && !l.asBackup
+        ? c.youChooseLeader
+        : l.decider.name
+          ? c.theyChooseLeader(l.decider.name)
+          : c.someoneChoosesLeader;
+  return (
+    <section
+      data-testid="idea-opportunity-closing"
+      aria-label={c.allLocked}
+      className="flex flex-col gap-2 border border-l-4 border-solid border-[#a7f0ba] border-l-[#24a148] bg-white px-[18px] py-4"
+    >
+      <p className="m-0 text-xs font-semibold text-[#0e6027]">{c.allLocked}</p>
+      <p className="m-0 text-[18px] font-medium text-typography-900">
+        {c.nowOpportunity} <strong className="font-semibold">{code}</strong>
       </p>
-    );
-  if (data.current) return <QuestionCard ideaId={data.ideaId} card={data.current} />;
+      {who && <p className="m-0 text-sm text-typography-700">{who}</p>}
+      <div className="mt-1 flex flex-wrap items-center gap-3">
+        <Link
+          to={hubPath.opportunity(code)}
+          className="flex min-h-10 items-center bg-primary-500 px-4 text-sm text-white no-underline hover:bg-primary-600"
+        >
+          {c.openOpportunity(code)}
+        </Link>
+        <span className="text-[13px] text-typography-700">{c.rowNowOpens}</span>
+      </div>
+    </section>
+  );
+};
+
+/**
+ * Where the interview stands after its last turn (chunk 10f): the one thing the chat ends with, and
+ * what the composer under it may do. Only `question` takes a reply.
+ */
+type InterviewStatus =
+  | { kind: "opportunity"; code: string }
+  | { kind: "locked"; piece: string; next?: string }
+  | { kind: "question"; card: NonNullable<HubInterview["current"]> }
+  /** `mine`: the reader is the one it waits on (a decision in Needs you, an answer in Strategy). */
+  | { kind: "waiting"; who: string; mine?: "decision" | "strategy" }
+  | { kind: "working" }
+  | { kind: "passed"; who: string }
+  | { kind: "stopped"; why: string }
+  | { kind: "notUnderWay" };
+
+const interviewStatus = (
+  data: HubInterview,
+  opportunityCode?: string | null,
+  me: number | null = null,
+): InterviewStatus => {
+  const isMe = (id: number | null | undefined) => me !== null && id != null && id === me;
+  if (data.waitingFor) return { kind: "notUnderWay" };
+  // A needed section still to lock (an Opportunity has one only when someone added it).
+  const toCome = (data.pieces ?? []).filter(x => x.needed === true && x.state !== "locked");
+  if (
+    data.ideaState === "opportunity" &&
+    opportunityCode &&
+    !data.current &&
+    !data.working &&
+    toCome.length === 0
+  )
+    return { kind: "opportunity", code: opportunityCode };
+  if (data.piece?.state === "locked")
+    return {
+      kind: "locked",
+      piece: data.piece.name,
+      next: toCome.find(x => x.id !== data.piece?.id)?.name,
+    };
+  if (data.current) return { kind: "question", card: data.current };
   // Every open check of this piece is out with the strategy owner: nothing to start again.
   const waitingOn = (data.conflicts ?? []).find(
     k =>
@@ -497,85 +617,284 @@ const Next: React.FC<{ data: HubInterview }> = ({ data }) => {
       k.status !== "not_filed",
   );
   if (!data.working && waitingOn)
-    return (
-      <p className="m-0 text-sm text-typography-700">
-        {c.waitingOnStrategy(waitingOn.strategyOwner ?? c.strategyOwner)}
-      </p>
-    );
+    return {
+      kind: "waiting",
+      who: waitingOn.strategyOwner ?? c.strategyOwner,
+      ...(isMe(waitingOn.strategyOwnerUserId) ? { mine: "strategy" as const } : {}),
+    };
   // The product owner is deciding whether it's worth doing outside the strategy bets.
   const deciding = (data.betDecisions ?? []).find(
     k => k.piece === data.piece?.name && k.status === "open",
   );
   if (!data.working && deciding)
-    return (
-      <p className="m-0 text-sm text-typography-700">
-        {c.waitingOnStrategy(deciding.decider ?? c.productOwner)}
-      </p>
-    );
-  if (data.working)
-    return (
-      <div role="status" className="flex items-center gap-2 text-sm text-typography-700">
-        <InlineLoading />
-        <span>{c.working}</span>
-      </div>
-    );
-  const stopped =
-    data.lastRun?.status === "failed"
-      ? c.stoppedFailed
-      : data.lastRun?.status === "budget_spent"
-        ? c.stoppedBudget
-        : c.nothingYet;
+    return {
+      kind: "waiting",
+      who: deciding.decider ?? c.productOwner,
+      ...(isMe(deciding.deciderUserId) ? { mine: "decision" as const } : {}),
+    };
+  if (data.working) return { kind: "working" };
+  // What's left is out with someone (chunk 07): it waits for them, not for a new pass.
+  const out = (data.passed ?? []).find(k => !k.sentBack);
+  if (out) return { kind: "passed", who: out.holder.name ?? "someone" };
+  return {
+    kind: "stopped",
+    why:
+      data.lastRun?.status === "failed"
+        ? c.stoppedFailed
+        : data.lastRun?.status === "budget_spent"
+          ? c.stoppedBudget
+          : c.nothingYet,
+  };
+};
+
+/** Why the composer is off, when nothing waits for the owner's reply. */
+const noReplyReason = (status: InterviewStatus): string | null => {
+  switch (status.kind) {
+    case "question":
+      return null;
+    case "working":
+      return c.noReply.working;
+    case "waiting":
+      if (status.mine === "decision") return c.noReply.waitingOnYouDecision;
+      if (status.mine === "strategy") return c.noReply.waitingOnYouStrategy;
+      return c.noReply.waiting(status.who);
+    case "passed":
+      return c.noReply.passed(status.who);
+    case "locked":
+      return c.noReply.locked;
+    case "opportunity":
+      return c.noReply.opportunity;
+    case "stopped":
+      return c.noReply.stopped;
+    default:
+      return c.noReply.notUnderWay;
+  }
+};
+
+/** Kinds the chat already shows as an exchange (the answer under its question). */
+const SHOWN_AS_EXCHANGE = new Set(["answer", "not_sure", "skip"]);
+
+/**
+ * One composer message the agent read (chunk 10f): the person's words when the chat doesn't
+ * already show them as an answer, then the Hub's reply, with a quiet Undo for a started idea or a
+ * link. A plain answer has no reply and shows nothing here.
+ */
+const AgentTurn: React.FC<{ turn: HubComposerTurn }> = ({ turn }) => {
+  const [undo, { isLoading }] = useUndoHubComposerActionMutation();
+  const shownAsExchange = turn.actions.some(a => SHOWN_AS_EXCHANGE.has(a.kind));
+  const undoable = turn.actions.map((a, index) => ({ ...a, index })).filter(a => a.undoable);
+  if (shownAsExchange && !turn.reply && !undoable.length) return null;
+  const doUndo = (index: number) =>
+    undo({ turnId: turn.id, index })
+      .unwrap()
+      .catch(() => toast.error(homeCopy.undoFailed));
   return (
-    <div className="flex flex-wrap items-center gap-3">
-      <p className="m-0 text-sm text-typography-900">{stopped}</p>
-      <button
-        type="button"
-        className={secondaryButton}
-        disabled={starting.isLoading}
-        onClick={() =>
-          start(data.ideaId)
-            .unwrap()
-            .catch(e => toast.error(hubErrorMessage(e, c.failed)))
-        }
-      >
-        {c.startAgain}
-      </button>
-    </div>
+    <>
+      {!shownAsExchange && (
+        <div className={ownBubble}>
+          <span className="sr-only">{c.you}: </span>
+          {turn.words}
+        </div>
+      )}
+      {(turn.reply || undoable.length > 0) && (
+        <div className={`${agentBubble} text-sm`} data-testid="product-hub-agent-reply">
+          {turn.reply}
+          {undoable
+            .filter(a => a.ideaId && a.title && !a.undone)
+            .map(a => (
+              <Link
+                key={`open-${a.index}`}
+                to={hubPath.idea(a.ideaId!)}
+                className="ml-2 text-sm text-primary-500 no-underline hover:underline"
+              >
+                {c.openIdea(a.title!)}
+              </Link>
+            ))}
+          {undoable.map(a =>
+            a.undone ? (
+              <span key={a.index} className="ml-2 text-typography-700">
+                {homeCopy.undone}
+              </span>
+            ) : (
+              <button
+                key={a.index}
+                type="button"
+                disabled={isLoading}
+                onClick={() => void doUndo(a.index)}
+                className={`ml-2 cursor-pointer ${linkButton}`}
+              >
+                {homeCopy.undo}
+                {a.title && undoable.length > 1 && <span className="sr-only">: {a.title}</span>}
+              </button>
+            ),
+          )}
+        </div>
+      )}
+    </>
   );
 };
 
-/** An idea that asks nothing yet (Not started, or no type): say so, and how to begin. */
+/** A line from the Hub in the chat: what it is doing, or who it waits for. */
+const HubLine: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <div className={`${agentBubble} text-sm text-typography-700`}>{children}</div>
+);
+
+/** A failed pass's recorded error, as one line a person can act on (audit #15). */
+export const stopReason = (error: string | null | undefined): string | null => {
+  if (!error) return null;
+  return /ally-ai|ENOTFOUND|ECONNREFUSED|ECONNRESET|ETIMEDOUT|timed? ?out|fetch failed|socket hang up|50[234]/i.test(
+    error,
+  )
+    ? c.stoppedUnreachable
+    : c.stoppedError;
+};
+
+/** What the chat ends with: the question, a pass running, who it waits for, or why it stopped. */
+const Next: React.FC<{ data: HubInterview; opportunityCode?: string | null }> = ({
+  data,
+  opportunityCode,
+}) => {
+  const [start, starting] = useStartHubInterviewMutation();
+  const { userId: me } = useHubSignedIn();
+  const status = interviewStatus(data, opportunityCode, me);
+  switch (status.kind) {
+    case "opportunity":
+      return <OpportunityClosing code={status.code} />;
+    case "locked":
+      return (
+        <p className="m-0 bg-[#defbe6] px-4 py-3 text-sm text-[#0e6027]">
+          {status.next ? c.lockedNext(status.piece, status.next) : c.locked(status.piece)}
+        </p>
+      );
+    case "question":
+      return <QuestionMessage ideaId={data.ideaId} card={status.card} />;
+    case "waiting":
+      if (status.mine)
+        return (
+          <HubLine>
+            <span data-testid="waits-on-you">
+              {status.mine === "decision" ? c.waitingOnYouDecision : c.waitingOnYouStrategy}{" "}
+              <Link
+                to={status.mine === "decision" ? hubPath.needsYou() : ROUTES.ROADMAP_STRATEGY}
+                className="text-primary-500 underline-offset-2 hover:underline"
+              >
+                {status.mine === "decision" ? c.needsYouLink : c.strategyLink}
+              </Link>
+              .
+            </span>
+          </HubLine>
+        );
+      return <HubLine>{c.waitingOnStrategy(status.who)}</HubLine>;
+    case "passed":
+      return <HubLine>{c.waitingPassed(status.who)}</HubLine>;
+    case "working":
+      return (
+        <div role="status" className={`${agentBubble} flex items-center gap-2 text-sm`}>
+          <span className="w-6 shrink-0 overflow-hidden">
+            <InlineLoading />
+          </span>
+          <span className="text-typography-700">{c.working}</span>
+        </div>
+      );
+    case "stopped": {
+      const reason = data.lastRun?.status === "failed" ? stopReason(data.lastRun.error) : null;
+      return (
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="m-0 text-sm text-typography-900">{status.why}</p>
+          {reason && (
+            <p className="m-0 basis-full text-sm text-typography-700" data-testid="stop-reason">
+              {reason}
+            </p>
+          )}
+          <button
+            type="button"
+            className={secondaryButton}
+            disabled={starting.isLoading}
+            onClick={() =>
+              start(data.ideaId)
+                .unwrap()
+                .catch(e => toast.error(hubErrorMessage(e, c.failed)))
+            }
+          >
+            {c.startAgain}
+          </button>
+        </div>
+      );
+    }
+    default:
+      return null;
+  }
+};
+
+/**
+ * The type the first reply picked, per idea, for this page visit (chunk 10f): the chat says it once
+ * the interview has started. The type itself is saved on the idea.
+ */
+const pickedTypes = new Map<string, string>();
+
+/**
+ * An idea that asks nothing yet, as a message from the Hub (chunk 10f): Not started (old Roadmap
+ * imports included) says nobody has looked into it and how a reply starts it; an interview with no
+ * type says a reply works it out; a closed idea says so. No buttons: the composer starts it.
+ */
 const NotUnderWay: React.FC<{ data: HubInterview; idea?: HubIdea }> = ({ data, idea }) => {
-  const { start, starting } = useStartIdea();
-  if (data.waitingFor === "type")
-    return <p className="m-0 text-sm text-typography-700">{c.needsType}</p>;
-  if (data.ideaState !== "not_started") return null;
-  return (
-    <div className="flex flex-col gap-1.5 border-t border-border-light pt-3">
-      <p className="m-0 text-sm text-typography-700">{c.notStarted}</p>
-      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <button
-          type="button"
-          className={linkButton}
-          disabled={starting}
-          onClick={() => void start({ id: idea?.id ?? data.ideaId })}
-        >
-          {c.lookIntoIt}
-        </button>
-        <span className="text-xs text-typography-700">{c.lookIntoItHint}</span>
+  if (idea?.state === "closed")
+    return <HubLine>{idea.fromOldRoadmap ? c.closedOldRoadmap : c.youClosed}</HubLine>;
+  if (data.ideaState === "not_started")
+    return (
+      <div data-testid="idea-not-started" className={agentBubble}>
+        {c.nobodyYet(!!idea?.fromOldRoadmap)}{" "}
+        {idea?.type ? (
+          <>
+            {c.treatAs} <strong className="font-semibold">{idea.type.name}</strong>
+            {idea.area ? c.forArea(idea.area) : ""}.
+          </>
+        ) : (
+          c.workOutType
+        )}{" "}
+        {c.replyOrGo}
       </div>
-    </div>
-  );
+    );
+  if (data.waitingFor === "type")
+    return (
+      <div data-testid="idea-not-started" className={agentBubble}>
+        {/* Audit #5: with a type already, what's missing is its pieces, not a type. */}
+        {idea?.type ? c.typeWithoutPieces(idea.type.name) : c.needsTypeSays}
+      </div>
+    );
+  return null;
 };
 
 /**
  * The idea page's interview as one conversation (canvas: Ideas · interview open): the words the
  * owner sent, what was looked up without asking, then each question and its answer in order, the
  * cards out with someone where they were asked, and the one waiting card last. Sent-back cards and
- * checks asked twice keep chunk 07's ways to answer or pass them.
+ * checks asked twice keep chunk 07's ways to answer or pass them. Chunk 10f: the same chat on Home
+ * and the idea page, until the idea is an Opportunity; `InterviewComposer` (or Home's composer)
+ * answers its waiting question.
  */
-export const IdeaInterview: React.FC<{ ideaId: string; idea?: HubIdea }> = ({ ideaId, idea }) => {
+export const IdeaInterview: React.FC<{
+  ideaId: string;
+  idea?: HubIdea;
+  /** Its Opportunity's code, while it is one: the thread ends with a card that links to it. */
+  opportunityCode?: string | null;
+  /**
+   * Home: under the first reply, which already lists what was looked up and asks for a type, so
+   * the chat shows only the questions and what happens next.
+   */
+  underFirstReply?: boolean;
+  /** The idea page: similar earlier ideas, for the quiet line after what was looked up. */
+  similar?: HubSimilar[];
+}> = ({ ideaId, idea, opportunityCode, underFirstReply = false, similar }) => {
   const { data, isLoading } = useInterview(ideaId);
+  const { agentOn } = useSendFromComposer();
+  const { data: agentTurns } = useGetHubComposerTurnsQuery(ideaId, { skip: !agentOn });
+  // A chat opens at its latest message: bring the waiting question (or what replaced it) into view.
+  const endRef = React.useRef<HTMLDivElement>(null);
+  const latestKey = `${data?.current?.id ?? ""}|${data?.working ?? ""}|${data?.history.length ?? 0}|${agentTurns?.turns.length ?? 0}`;
+  React.useEffect(() => {
+    endRef.current?.scrollIntoView?.({ block: "nearest" });
+  }, [latestKey]);
   if (isLoading) return <InlineLoading />;
   // An older ally-be has no interview route (404): the page shows the idea without it.
   if (!data) return null;
@@ -595,6 +914,12 @@ export const IdeaInterview: React.FC<{ ideaId: string; idea?: HubIdea }> = ({ id
       piece: card.piece ?? null,
       key: card.id,
       el: <OutWithSomeone key={card.id} card={card} />,
+    })),
+    ...(agentOn ? (agentTurns?.turns ?? []) : []).map(t => ({
+      at: t.createdAt,
+      piece: null,
+      key: `turn-${t.id}`,
+      el: <AgentTurn key={`turn-${t.id}`} turn={t} />,
     })),
     ...(data.conflicts ?? []).map(k => ({
       at: k.createdAt,
@@ -626,7 +951,13 @@ export const IdeaInterview: React.FC<{ ideaId: string; idea?: HubIdea }> = ({ id
       {idea && (
         <>
           <div className="self-center text-xs text-typography-700">
-            {c.sentIdea(idea.createdAt)}
+            {idea.fromOldRoadmap
+              ? c.fromOldRoadmapLine(
+                  idea.fromOldRoadmap.code,
+                  shortDate(idea.createdAt) ?? "",
+                  null,
+                )
+              : c.sentIdea(idea.createdAt)}
           </div>
           <div className={ownBubble}>
             <span className="sr-only">{c.you}: </span>
@@ -634,19 +965,150 @@ export const IdeaInterview: React.FC<{ ideaId: string; idea?: HubIdea }> = ({ id
           </div>
         </>
       )}
-      <Lookups data={data} />
+      {!underFirstReply && <Lookups data={data} />}
+      {!underFirstReply && similar?.length ? (
+        <SimilarLine ideaId={ideaId} similar={similar} />
+      ) : null}
+      {pickedTypes.has(ideaId) && <HubLine>{c.pickedType(pickedTypes.get(ideaId)!)}</HubLine>}
       {turns.map(t => t.el)}
       {back.map(k => (
         <SentBack key={k.id} card={k} />
       ))}
       {underWay ? (
         <>
-          <Stuck checks={locked ? [] : (data.stuck ?? [])} />
-          <Next data={data} />
+          <Stuck ideaId={ideaId} checks={locked ? [] : (data.stuck ?? [])} />
+          <Next data={data} opportunityCode={opportunityCode} />
         </>
-      ) : (
+      ) : underFirstReply ? null : (
         <NotUnderWay data={data} idea={idea} />
       )}
+      <div ref={endRef} aria-hidden />
     </section>
+  );
+};
+
+/**
+ * What the composer under an interview chat may do (chunk 10f): the waiting question it replies
+ * to, or why nothing can be sent right now. Sending goes through `useSendFromComposer`.
+ */
+export const useInterviewReply = (
+  ideaId: string,
+  opportunityCode?: string | null,
+  skip = false,
+) => {
+  const read = useInterview(ideaId, skip);
+  const { userId: me } = useHubSignedIn();
+  const data = skip ? undefined : read.data;
+  const status = data ? interviewStatus(data, opportunityCode, me) : null;
+  const card = status?.kind === "question" ? status.card : null;
+  return { data, status, card, reason: status ? noReplyReason(status) : null };
+};
+
+/**
+ * The idea page's composer, fixed under the chat (chunk 10f: every note opens as its chat).
+ * - A question waits: sending answers it (with the composer agent on, it may be anything).
+ * - Not started, or waiting only for a type: the first reply starts it ("Reply to start…").
+ * - Waiting on someone or the Hub working: with the agent on it stays open ("Nothing is waiting
+ *   on you…"); with it off it is off and says why.
+ * - Closed: read-only, with the closing line and Reopen (not for old Roadmap closes).
+ * - An Opportunity: a line saying work goes on there.
+ * A failed send keeps the words in the box.
+ */
+export const InterviewComposer: React.FC<{
+  ideaId: string;
+  opportunityCode?: string | null;
+  idea?: HubIdea;
+}> = ({ ideaId, opportunityCode, idea }) => {
+  const id = useId();
+  const [text, setText] = useState("");
+  const reply = useInterviewReply(ideaId, opportunityCode, idea?.state === "closed");
+  const { sendFromComposer, sending, agentOn } = useSendFromComposer();
+  const [startFromChat, starting] = useStartHubIdeaFromChatMutation();
+  const [act, reopening] = useHubIdeaActionMutation();
+
+  if (idea?.state === "closed")
+    return (
+      <div
+        data-testid="idea-closed-bar"
+        className="flex flex-wrap items-center gap-3 text-sm text-typography-700"
+      >
+        <span className="flex-1">
+          {idea.fromOldRoadmap ? c.closedBarOld : c.closedBar(shortDate(idea.updatedAt) ?? "")}
+        </span>
+        {!idea.fromOldRoadmap && (
+          <button
+            type="button"
+            className="min-h-9 border border-solid border-primary-500 bg-transparent px-4 text-sm text-primary-500 hover:bg-[#edf5ff] disabled:opacity-50"
+            disabled={reopening.isLoading}
+            onClick={() =>
+              act({ id: idea.id, action: "reopen" })
+                .unwrap()
+                .catch(e => toast.error(hubErrorMessage(e, c.reopenFailed)))
+            }
+          >
+            {c.reopen}
+          </button>
+        )}
+      </div>
+    );
+  if (!reply.data) return null;
+  if (reply.status?.kind === "opportunity")
+    return (
+      <p data-testid="idea-opportunity-bar" className="m-0 text-sm text-typography-700">
+        {c.opportunityBar(reply.status.code)}
+      </p>
+    );
+
+  // Not started, or no type yet: the first reply starts it.
+  const toStart = reply.data.ideaState === "not_started" || reply.data.waitingFor === "type";
+  // With the agent on, any message can be sent: it may be a new idea, a correction or a question.
+  const open = toStart || !!reply.card || agentOn;
+  const busy = sending || starting.isLoading;
+  const send = async () => {
+    if (!text.trim() || busy || !open) return;
+    if (toStart) {
+      try {
+        const out = await startFromChat({ id: ideaId, words: text.trim() }).unwrap();
+        if (out.pickedType) pickedTypes.set(ideaId, out.pickedType);
+        setText("");
+      } catch (e) {
+        toast.error(hubErrorMessage(e, c.startFailed));
+      }
+      return;
+    }
+    const out = await sendFromComposer({ ideaId, questionId: reply.card?.id, text });
+    if (out.kind !== "failed") setText("");
+  };
+  const placeholder = toStart
+    ? c.startPlaceholder
+    : !agentOn
+      ? c.replyPlaceholder
+      : reply.card
+        ? c.askedPlaceholder
+        : c.idlePlaceholder;
+  const note = toStart
+    ? undefined
+    : reply.card
+      ? agentOn
+        ? undefined
+        : c.replyHint
+      : agentOn
+        ? c.nothingWaiting
+        : (reply.reason ?? c.replyHint);
+  return (
+    <HubComposerBox
+      id={`${id}-reply`}
+      label={c.replyLabel}
+      value={text}
+      onChange={setText}
+      onSpoken={words => setText(prev => appendSpoken(prev, words))}
+      onSend={() => void send()}
+      placeholder={placeholder}
+      disabled={!open}
+      busy={busy}
+      sendLabel={homeSend}
+      busyNote={c.replying}
+      note={note}
+    />
   );
 };

@@ -2,7 +2,12 @@ import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { CAPTURE_LIMITS } from './capture.constants';
 import type { CaptureSource, IdeaState } from './capture.constants';
-import type { TypeOption } from './capture.rules';
+import {
+  deleteBlocker,
+  type DeleteBlocker,
+  type TypeOption,
+} from './capture.rules';
+import { recordHubEvent } from '../front-door/hub-events';
 
 export interface IdeaRow {
   id: string;
@@ -19,6 +24,8 @@ export interface IdeaRow {
   oldRoadmapCode?: string | null;
   createdAt: Date;
   updatedAt: Date;
+  /** The list read only: its latest activity, a question asked or answered included (chunk 10d). */
+  activityAt?: Date;
 }
 
 export interface SimilarRow {
@@ -41,12 +48,20 @@ export interface LinkRow {
 }
 
 export type IdeaPatch = Partial<
-  Pick<IdeaRow, 'state' | 'title' | 'typeId' | 'area' | 'readyForInterviewAt'>
+  Pick<
+    IdeaRow,
+    'state' | 'title' | 'typeId' | 'area' | 'readyForInterviewAt' | 'words'
+  >
 >;
 
-/** Every read and write capture makes. Writes go only to `product_hub_ideas` and `_idea_links`. */
+/**
+ * Every read and write capture makes. Writes go only to `product_hub_ideas` and `_idea_links`,
+ * except chunk 10i's delete, which removes an idea's own Hub rows with it.
+ */
 export interface CaptureStorePort {
   currentTypes(): Promise<TypeOption[]>;
+  /** The idea's Opportunity code, when it is one (the idea page's closing card links to it). */
+  opportunityCodeOf?(ideaId: string): Promise<string | null>;
   areas(): Promise<string[]>;
   understandCallsSince(userId: number, since: Date): Promise<number>;
   insert(row: {
@@ -55,9 +70,11 @@ export interface CaptureStorePort {
     title: string;
     ownerUserId: number;
   }): Promise<IdeaRow>;
+  /** `actorUserId`: who changed the state (chunk 10c's inbox); absent means code did. */
   update(
     id: string,
     patch: IdeaPatch & { understanding?: unknown },
+    actorUserId?: number,
   ): Promise<void>;
   find(id: string): Promise<IdeaRow | null>;
   /** The caller's ideas, newest first; one state, or every state when null. */
@@ -71,7 +88,23 @@ export interface CaptureStorePort {
     createdBy: number;
   }): Promise<void>;
   removeLink(ideaId: string, linkedId: string): Promise<void>;
+  /** Chunk 10i: whether the idea has an Opportunity row or an old Roadmap import row. */
+  deleteFacts(ideaId: string): Promise<DeleteFacts>;
+  /**
+   * Chunk 10i: deletes the idea and every Hub row hanging off it in one transaction, after
+   * re-checking `deleteBlocker` on the locked row. Never touches an old Roadmap table.
+   */
+  deleteIdea(ideaId: string, userId: number): Promise<DeleteOutcome>;
 }
+
+export interface DeleteFacts {
+  opportunity: boolean;
+  imported: boolean;
+}
+
+export type DeleteOutcome =
+  | { deleted: true; title: string }
+  | { deleted: false; reason: DeleteBlocker | 'not_found' };
 
 export const CAPTURE_STORE = Symbol('CAPTURE_STORE');
 
@@ -123,19 +156,30 @@ export class CaptureStore implements CaptureStorePort {
     title: string;
     ownerUserId: number;
   }): Promise<IdeaRow> {
-    const [created] = await this.dataSource.query(
-      // `kind` and `status` are pre-HP10 columns, still NOT NULL-checked: filled, never read.
-      `INSERT INTO "product_hub_ideas"
-         ("kind", "status", "state", "words", "source", "title", "ownerUserId")
-       VALUES ('idea', 'new', 'not_started', $1, $2, $3, $4) RETURNING ${IDEA_COLUMNS}`,
-      [row.words, row.source, row.title, row.ownerUserId],
-    );
-    return created as IdeaRow;
+    return this.dataSource.transaction(async (m) => {
+      const [created] = await m.query(
+        // `kind` and `status` are pre-HP10 columns, still NOT NULL-checked: filled, never read.
+        `INSERT INTO "product_hub_ideas"
+           ("kind", "status", "state", "words", "source", "title", "ownerUserId")
+         VALUES ('idea', 'new', 'not_started', $1, $2, $3, $4) RETURNING ${IDEA_COLUMNS}`,
+        [row.words, row.source, row.title, row.ownerUserId],
+      );
+      // Chunk 10c: the inbox row, in the same transaction.
+      await recordHubEvent(m, {
+        kind: 'idea_created',
+        ideaId: created.id,
+        actorKind: 'person',
+        actorUserId: row.ownerUserId,
+        payload: { source: row.source },
+      });
+      return created as IdeaRow;
+    });
   }
 
   async update(
     id: string,
     patch: IdeaPatch & { understanding?: unknown },
+    actorUserId?: number,
   ): Promise<void> {
     const sets: string[] = [];
     const values: unknown[] = [];
@@ -146,11 +190,29 @@ export class CaptureStore implements CaptureStorePort {
     }
     if (!sets.length) return;
     values.push(id);
-    await this.dataSource.query(
-      `UPDATE "product_hub_ideas" SET ${sets.join(', ')}, "updatedAt" = now()
-        WHERE "id" = $${values.length}`,
-      values,
-    );
+    const sql = `UPDATE "product_hub_ideas" SET ${sets.join(', ')}, "updatedAt" = now()
+        WHERE "id" = $${values.length}`;
+    if (!patch.state) {
+      await this.dataSource.query(sql, values);
+      return;
+    }
+    // Chunk 10c: a state change and its inbox row, in one transaction.
+    await this.dataSource.transaction(async (m) => {
+      const [before] = await m.query(
+        `SELECT "state" FROM "product_hub_ideas" WHERE "id" = $1 FOR UPDATE`,
+        [id],
+      );
+      await m.query(sql, values);
+      if (before && before.state !== patch.state) {
+        await recordHubEvent(m, {
+          kind: 'idea_state_changed',
+          ideaId: id,
+          actorKind: actorUserId ? 'person' : 'code',
+          actorUserId: actorUserId ?? null,
+          payload: { from: before.state, to: patch.state },
+        });
+      }
+    });
   }
 
   async find(id: string): Promise<IdeaRow | null> {
@@ -164,7 +226,10 @@ export class CaptureStore implements CaptureStorePort {
 
   async listOwn(userId: number, state: IdeaState | null): Promise<IdeaRow[]> {
     return this.dataSource.query(
-      `SELECT ${IDEA_COLUMNS} FROM "product_hub_ideas"
+      `SELECT ${IDEA_COLUMNS},
+              GREATEST("createdAt", "updatedAt", (SELECT MAX(GREATEST(q."createdAt", COALESCE(q."answeredAt", q."createdAt")))
+                 FROM "product_hub_interview_questions" q WHERE q."ideaId" = "product_hub_ideas"."id")) AS "activityAt"
+         FROM "product_hub_ideas"
         WHERE "ownerUserId" = $1 AND ($2::text IS NULL OR "state" = $2)
           AND "archivedAt" IS NULL
         ORDER BY "createdAt" DESC LIMIT $3`,
@@ -182,6 +247,14 @@ export class CaptureStore implements CaptureStorePort {
         ORDER BY i."createdAt" DESC LIMIT $2`,
       [excludeId, CAPTURE_LIMITS.SIMILAR_SCAN],
     );
+  }
+
+  async opportunityCodeOf(ideaId: string): Promise<string | null> {
+    const [row] = await this.dataSource.query(
+      `SELECT "code" FROM "product_hub_opportunities" WHERE "ideaId" = $1`,
+      [ideaId],
+    );
+    return (row?.code as string | undefined) ?? null;
   }
 
   async links(ideaId: string): Promise<LinkRow[]> {
@@ -215,4 +288,69 @@ export class CaptureStore implements CaptureStorePort {
       [ideaId, linkedId],
     );
   }
+
+  async deleteFacts(ideaId: string): Promise<DeleteFacts> {
+    return factsOf(this.dataSource, ideaId);
+  }
+
+  /**
+   * Every Hub row that hangs off an idea goes with it through the FKs' ON DELETE CASCADE
+   * (`DELETE_CASCADE_TABLES`; capture-delete.spec.ts reads the migrations to keep that list
+   * true). The one FK that doesn't cascade is evidence on ANOTHER idea that points here
+   * (`linkedIdeaId`, ON DELETE SET NULL): a row whose only content is that pointer would break
+   * its CHECK once nulled, so it is deleted first; one with a quote or source keeps them.
+   */
+  async deleteIdea(ideaId: string, userId: number): Promise<DeleteOutcome> {
+    return this.dataSource.transaction(async (m) => {
+      const [idea] = await m.query(
+        `SELECT "id", "title", "state", "ownerUserId", "oldRoadmapCode"
+           FROM "product_hub_ideas" WHERE "id" = $1 AND "archivedAt" IS NULL FOR UPDATE`,
+        [ideaId],
+      );
+      if (!idea) return { deleted: false, reason: 'not_found' } as const;
+      const blocker = deleteBlocker(idea, await factsOf(m, ideaId), userId);
+      if (blocker) return { deleted: false, reason: blocker } as const;
+      await m.query(
+        `DELETE FROM "product_hub_criterion_evidence"
+          WHERE "linkedIdeaId" = $1 AND "ideaId" <> $1
+            AND "quote" IS NULL AND "sourceRef" IS NULL`,
+        [ideaId],
+      );
+      await m.query(`DELETE FROM "product_hub_ideas" WHERE "id" = $1`, [
+        ideaId,
+      ]);
+      return { deleted: true, title: idea.title as string } as const;
+    });
+  }
+}
+
+/** Chunk 10i: every table whose rows go with a deleted idea, by FK cascade from it or its rows. */
+export const DELETE_CASCADE_TABLES = [
+  'product_hub_idea_links',
+  'product_hub_idea_pieces',
+  'product_hub_criterion_evidence',
+  'product_hub_piece_events',
+  'product_hub_interview_runs',
+  'product_hub_interview_questions',
+  'product_hub_question_moves',
+  'product_hub_notifications',
+  'product_hub_strategy_conflicts',
+  'product_hub_bet_decisions',
+  'product_hub_events',
+  'product_hub_composer_turns',
+] as const;
+
+async function factsOf(
+  q: { query(sql: string, params?: unknown[]): Promise<unknown> },
+  ideaId: string,
+): Promise<DeleteFacts> {
+  const rows = (await q.query(
+    `SELECT EXISTS (SELECT 1 FROM "product_hub_opportunities" WHERE "ideaId" = $1) AS "opportunity",
+            EXISTS (SELECT 1 FROM "product_hub_old_roadmap_imports" WHERE "ideaId" = $1) AS "imported"`,
+    [ideaId],
+  )) as { opportunity: boolean; imported: boolean }[];
+  return {
+    opportunity: Boolean(rows[0]?.opportunity),
+    imported: Boolean(rows[0]?.imported),
+  };
 }
