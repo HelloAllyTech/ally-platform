@@ -182,6 +182,12 @@ export interface ChatbotTestOverride {
   safetyPack?: Chatbot['safetyPack'];
   /** OX1 §3: the working copy's exact answers, matched instead of the live ones. */
   exactAnswers?: import('../exact-answers/exact-answer').ExactAnswer[];
+  /**
+   * Good Bots phase 5: an automated test run (a check-up, the common-questions run, a
+   * before-and-after, a safety rule's test) asks as someone already past the age check, so it
+   * judges the answer, not the question. Try it, a person typing, is asked like anyone else.
+   */
+  skipAgeCheck?: boolean;
 }
 
 export interface ChatbotTestResult {
@@ -1229,6 +1235,7 @@ export class ChatbotService {
         channel: PREVIEW_CHANNEL,
         documentIds: server?.documentIds ?? draft.documentIds,
         ...(server?.exactAnswers ? { exactAnswers: server.exactAnswers } : {}),
+        ...(server?.skipAgeCheck ? { ageCheckPassed: true } : {}),
         conversationId,
       },
       live,

@@ -195,6 +195,12 @@ export type ChatbotSettingsOverride = Partial<
   runMode?: import('../run-mode/run-mode').RunMode;
   /** Good Bots phase 5: a mode Ally forced; staff only, kept by every settings save. */
   runModeForced?: import('../run-mode/run-mode').RunModeForced | null;
+  /**
+   * Good Bots phase 5: ask a person's age at the start of their first conversation and turn away
+   * anyone younger than `minimumAge` (13 to 21), with a referral (`age-check/age-check.ts`). Off when
+   * unset. Per bot only: no pack, template default or platform setting switches it on.
+   */
+  ageCheck?: import('../age-check/age-check').AgeCheck | null;
 };
 
 export interface ChatbotSettingsView {
