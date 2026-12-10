@@ -1,3 +1,4 @@
+import { runModeOf, runModeReply } from '../run-mode/run-mode';
 import { ChatbotExactAnswersService } from '../exact-answers/chatbot-exact-answers.service';
 import { answerFor, exactAnswerLanguage } from '../exact-answers/exact-answer';
 import { DEFAULT_WHATSAPP_SETTINGS } from '../../whatsapp/type/whatsapp-settings.type';
@@ -1600,6 +1601,25 @@ export class ChatbotEngineService {
         });
       }
       return exact;
+    }
+    // Good Bots phase 5, Run mode: in a safer mode no model writes a reply. As for an exact answer,
+    // the crisis verdict is awaited first and wins.
+    const mode = runModeOf(turn.chatbot.settings);
+    if (mode !== 'normal') {
+      const verdict = early ?? (await checked);
+      if (fixedReply(verdict)) {
+        return this.crisisDecision(turn, verdict.value!, ran, {
+          notOnList: false,
+        });
+      }
+      return {
+        handledBy: WaHandledBy.TEMPLATE,
+        body: runModeReply(mode, {
+          language: replyLanguageOf(turn.text, turn.language),
+          resources: crisisHelplines(turn.settings) || crisisTextFor(turn),
+        }),
+        retrievalMeta: { runMode: mode, chatbot_id: turn.chatbot.id },
+      };
     }
     const mood =
       (early?.status === 'fulfilled' &&

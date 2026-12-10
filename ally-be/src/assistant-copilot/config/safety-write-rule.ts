@@ -95,5 +95,13 @@ export function safetyWriteRule(input: {
   if (needsConfirm(input.field, input.live) && !confirmed) {
     return 'confirm_required';
   }
+  // Good Bots phase 5: making it less safe (Run mode back towards normal) asks first, every time.
+  if (
+    input.field.confirmToLoosen &&
+    !confirmed &&
+    loosensSafety(input.field, input.current, input.next)
+  ) {
+    return 'confirm_required';
+  }
   return null;
 }

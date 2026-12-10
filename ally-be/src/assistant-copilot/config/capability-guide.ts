@@ -212,6 +212,12 @@ export const FIELD_GUIDE: Record<string, FieldGuide> = {
       'When it doesn’t know: what it does (does: say so and offer a person, only say so, or only offer a person; null replies with its words) and what it says (says: its tone is followed, not its exact words).',
     when: 'Offer a person when a team answers the Inbox; include a way to reach the team in what it says.',
   },
+  runMode: {
+    about:
+      'Run mode: normal; scripted_only, where no AI writes a reply (fixed replies, exact answers and a guided session’s taps still answer, anything else gets a fixed line); or safety_only, where every message gets the crisis resources only. The crisis check runs in every mode. A safer mode applies at once, even on a live good bot; going back towards normal needs the person’s confirm. A mode Ally set can only be lifted by Ally.',
+    when: 'Offer it when the author says the bot is saying something harmful, wants the AI stopped, or there is an emergency: suggest safety_only or scripted_only first, then find and fix the cause. Never suggest going back to normal until the cause is fixed and the check-ups pass.',
+    example: '"safety_only"',
+  },
   audienceAge: {
     about:
       'Whether its people are adults, include under-18s, or it isn’t stated.',

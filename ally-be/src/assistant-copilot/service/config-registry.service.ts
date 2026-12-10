@@ -1,3 +1,8 @@
+import {
+  forcedRunMode,
+  isRunMode,
+  saferMode,
+} from '../../chatbot/run-mode/run-mode';
 import { replyStyleProblem } from '../../chatbot/reply-style/reply-style';
 import { FACT_CORRECTION_KIND } from './change-event.service';
 import {
@@ -88,6 +93,7 @@ import {
   type MergeContext,
   mergeFor,
   type PartValues,
+  RUN_MODE_LABELS,
   SET_BY_ALLY,
   setByAlly,
 } from '../config/lever-merges';
@@ -771,6 +777,8 @@ export class ConfigRegistryService {
         });
       }
     }
+    // Good Bots phase 5: a run mode Ally forced can't be made less safe here, only by Ally.
+    assertNotBelowForcedMode(field, ctx.chatbot as Chatbot, parsed);
     // OX1 D6: the copilot never writes the crisis reply, even when a person confirms its card.
     if (field.copilotNever && options.origin === ChangeOrigin.COPILOT) {
       throw new ForbiddenException({
@@ -1056,6 +1064,7 @@ export class ConfigRegistryService {
           details: { field: lever.name },
         });
       }
+      assertNotBelowForcedMode(field, ctx.chatbot as Chatbot, parsed);
       const settings = ((ctx.chatbot as Chatbot).settings ?? {}) as Record<
         string,
         unknown
@@ -2505,6 +2514,12 @@ export function parseValue(field: ConfigFieldDef, value: unknown): unknown {
       return value;
     }
     // Good Bots phase 2: rated_helpful waits for feedback from people (phase 5).
+    // Good Bots phase 5: normal, scripted only or safety only.
+    case 'runMode':
+      if (!isRunMode(value)) {
+        throw refuse('Run mode is normal, scripted_only or safety_only.');
+      }
+      return value;
     // Good Bots phase 5: how its replies read.
     case 'replyStyle': {
       const problem = replyStyleProblem(value);
@@ -2572,5 +2587,22 @@ function batchRefusal(error: unknown, field: string): unknown {
     errorCode: 'batch_part_refused',
     message: batchRefusedMessage(label, reason),
     details: { field, refusal: code, reason },
+  });
+}
+
+/** Good Bots phase 5: a run mode Ally forced can't be made less safe through the registry. */
+function assertNotBelowForcedMode(
+  field: ConfigFieldDef,
+  chatbot: Chatbot,
+  next: unknown,
+): void {
+  if (field.name !== 'runMode' || !isRunMode(next)) return;
+  const forced = forcedRunMode(chatbot.settings);
+  if (!forced || saferMode(next, forced.mode) === next) return;
+  throw new ForbiddenException({
+    errorCode: 'set_by_ally',
+    // COPY: needs approval
+    message: `Ally has set this good bot to ${RUN_MODE_LABELS[forced.mode].split(':')[0].toLowerCase()}. Only Ally can change that.`,
+    details: { field: field.name, forced: forced.mode },
   });
 }
