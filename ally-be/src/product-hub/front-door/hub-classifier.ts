@@ -7,6 +7,7 @@ import {
 } from 'src/prompt/contracts';
 import { PromptSharedService } from 'src/prompt/service/prompt-shared.service';
 import {
+  BASE_COMPOSER_LABELS,
   CLASSIFIER_BACKUP_MODEL,
   CLASSIFIER_MODEL,
   FRONT_DOOR_LIMITS,
@@ -33,8 +34,20 @@ export interface Classification {
  * only reads a message, and code takes the safe side below the bar.
  */
 export interface HubClassifier {
-  classify(kind: ClassifierKind, input: string): Promise<Classification>;
+  /**
+   * `labels` is the set the model may answer with (chunk 10l: `broken` joins only while the Hub's
+   * bug setting is on). Left out, chunk 10c's three.
+   */
+  classify(
+    kind: ClassifierKind,
+    input: string,
+    options?: { labels?: readonly ComposerLabel[] },
+  ): Promise<Classification>;
 }
+
+/** The answer format's label list as the prompt's `{{labels}}` shows it: `"idea" | "question"`. */
+export const labelsForPrompt = (labels: readonly ComposerLabel[]): string =>
+  labels.map((l) => `"${l}"`).join(' | ');
 
 export const HUB_CLASSIFIER = Symbol('HUB_CLASSIFIER');
 
@@ -46,7 +59,12 @@ export class LlmHubClassifier implements HubClassifier {
     private readonly completion: LlmCompletionService,
   ) {}
 
-  async classify(kind: ClassifierKind, input: string): Promise<Classification> {
+  async classify(
+    kind: ClassifierKind,
+    input: string,
+    options: { labels?: readonly ComposerLabel[] } = {},
+  ): Promise<Classification> {
+    const labels = options.labels ?? BASE_COMPOSER_LABELS;
     if (kind !== 'composer_intent') {
       return {
         label: 'question',
@@ -61,6 +79,7 @@ export class LlmHubClassifier implements HubClassifier {
       '';
     const system = renderPrompt(PRODUCT_HUB_COMPOSER_INTENT, template, {
       words: input.slice(0, FRONT_DOOR_LIMITS.CLASSIFY_INPUT_CHARS),
+      labels: labelsForPrompt(labels),
     });
     let lastError: string | null = null;
     for (const model of [CLASSIFIER_MODEL, CLASSIFIER_BACKUP_MODEL]) {
@@ -76,7 +95,7 @@ export class LlmHubClassifier implements HubClassifier {
           jsonMode: true,
           timeoutMs: FRONT_DOOR_LIMITS.CLASSIFY_TIMEOUT_MS,
         });
-        const reading = readClassifier(result.text);
+        const reading = readClassifier(result.text, labels);
         return { ...reading, model: result.model, error: null };
       } catch (e) {
         lastError = (e as Error)?.message?.slice(0, 200) ?? 'failed';

@@ -3,7 +3,7 @@ import React, { useId, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
-import { InlineLoading } from "@ally-ui-mono/ui-shared";
+import { Button, InlineLoading } from "@ally-ui-mono/ui-shared";
 import { hubErrorMessage } from "@api/productHub";
 import {
   type HubComposerTurn,
@@ -27,15 +27,18 @@ import {
   useNotSureHubQuestionMutation,
   useSkipHubQuestionMutation,
   useStartHubInterviewMutation,
+  useTakeBackHubQuestionMutation,
 } from "@api/productHubInterview";
 import {
   useAnswerHeldQuestionMutation,
   useNotSureHeldQuestionMutation,
 } from "@api/productHubNeedsYou";
 import { useGetHubOpportunityQuery } from "@api/productHubRoadmap";
+import { ROUTES } from "@constants";
 
 import { homeCopy, interviewCopy as c, needsYouCopy, shortDate } from "../copy";
 import { hubPath } from "../hubRoutes";
+import { useHubSignedIn } from "../useHubSignedIn";
 import { useSendFromComposer } from "./composerSend";
 import { HubComposerBox, appendSpoken } from "./HubComposerBox";
 import { PassPanel } from "../needs-you/PassPanels";
@@ -374,33 +377,101 @@ const SentBack: React.FC<{ card: HubPassedCard }> = ({ card }) => {
   );
 };
 
-/** Checks asked twice that still wait for someone who knows: each can be passed (chunk 07). */
-const Stuck: React.FC<{ checks: NonNullable<HubInterview["stuck"]> }> = ({ checks }) => {
+type StuckCheck = NonNullable<HubInterview["stuck"]>[number];
+
+/**
+ * One check asked twice: pass it to someone who knows (chunk 07), or take it back and answer it
+ * yourself (chunk 10m), which the Pass panel also offers when nobody else can see the Hub. Taking
+ * it back makes the interview ask it again; the owner answers in the chat as usual.
+ */
+const StuckRow: React.FC<{
+  ideaId: string;
+  check: StuckCheck;
+  passing: boolean;
+  onPassing: (on: boolean) => void;
+}> = ({ ideaId, check, passing, onPassing }) => {
+  const [takeBack, taking] = useTakeBackHubQuestionMutation();
+  const answerMyself = (
+    <Button
+      kind="primary"
+      size="sm"
+      disabled={taking.isLoading}
+      onClick={() =>
+        takeBack({ ideaId, questionId: check.questionId, criterionKey: check.key })
+          .unwrap()
+          .then(() => {
+            onPassing(false);
+            toast.success(p.takenBack);
+          })
+          .catch(e => toast.error(hubErrorMessage(e, c.failed)))
+      }
+    >
+      {p.answerMyself}
+    </Button>
+  );
+  return (
+    <li className="flex flex-col gap-3 border-0 border-t border-solid border-border-light px-4 py-3 first:border-t-0">
+      {/* Narrow screens stack the check and its question above the actions; from `sm` the actions
+          sit to the right of them. */}
+      <div
+        data-testid="product-hub-stuck-row"
+        className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4"
+      >
+        <div className="flex min-w-0 flex-col gap-1 sm:flex-1">
+          <span className="text-sm font-semibold text-typography-900">{check.label}</span>
+          <span className="text-sm text-typography-700">{check.text}</span>
+        </div>
+        {!passing && (
+          <div className="flex shrink-0 flex-wrap gap-2">
+            {answerMyself}
+            <Button kind="secondary" size="sm" onClick={() => onPassing(true)}>
+              {p.passTo}
+            </Button>
+          </div>
+        )}
+      </div>
+      {passing && (
+        <PassPanel
+          questionId={check.questionId}
+          onCancel={() => onPassing(false)}
+          whenNobody={answerMyself}
+        />
+      )}
+    </li>
+  );
+};
+
+/** Checks asked twice that still wait for someone who knows (chunk 07; take back, 10m). */
+const Stuck: React.FC<{ ideaId: string; checks: NonNullable<HubInterview["stuck"]> }> = ({
+  ideaId,
+  checks,
+}) => {
   const [open, setOpen] = useState<string | null>(null);
   if (!checks.length) return null;
   return (
-    <div data-testid="product-hub-stuck" className="flex flex-col gap-2 bg-white p-3">
-      <h3 className="m-0 text-xs font-semibold text-typography-700">{p.stuck}</h3>
-      <p className="m-0 text-sm text-typography-700">{p.stuckWhat}</p>
-      <ul className="m-0 flex list-none flex-col gap-2 p-0 text-sm">
+    <section
+      data-testid="product-hub-stuck"
+      aria-labelledby="product-hub-stuck-title"
+      className="flex flex-col border border-solid border-border-light bg-white"
+    >
+      <header className="flex flex-col gap-1 border-0 border-b border-solid border-border-light px-4 py-3">
+        <h3 id="product-hub-stuck-title" className="m-0 text-sm font-semibold text-typography-900">
+          {p.stuck}
+        </h3>
+        <p className="m-0 text-sm text-typography-700">{p.stuckWhat}</p>
+      </header>
+      <ul className="m-0 flex list-none flex-col p-0">
         {checks.map(k => (
-          <li key={k.key} className="flex flex-col gap-2">
-            <div className="flex flex-wrap items-baseline gap-3">
-              <span className="font-semibold text-typography-900">{k.label}</span>
-              <span className="min-w-0 flex-1 text-typography-700">{k.text}</span>
-              {open !== k.key && (
-                <button type="button" className={linkButton} onClick={() => setOpen(k.key)}>
-                  {p.passTo}
-                </button>
-              )}
-            </div>
-            {open === k.key && (
-              <PassPanel questionId={k.questionId} onCancel={() => setOpen(null)} />
-            )}
-          </li>
+          <StuckRow
+            key={k.key}
+            ideaId={ideaId}
+            check={k}
+            passing={open === k.key}
+            onPassing={on => setOpen(on ? k.key : null)}
+          />
         ))}
       </ul>
-    </div>
+    </section>
   );
 };
 
@@ -518,13 +589,19 @@ type InterviewStatus =
   | { kind: "opportunity"; code: string }
   | { kind: "locked"; piece: string; next?: string }
   | { kind: "question"; card: NonNullable<HubInterview["current"]> }
-  | { kind: "waiting"; who: string }
+  /** `mine`: the reader is the one it waits on (a decision in Needs you, an answer in Strategy). */
+  | { kind: "waiting"; who: string; mine?: "decision" | "strategy" }
   | { kind: "working" }
   | { kind: "passed"; who: string }
   | { kind: "stopped"; why: string }
   | { kind: "notUnderWay" };
 
-const interviewStatus = (data: HubInterview, opportunityCode?: string | null): InterviewStatus => {
+const interviewStatus = (
+  data: HubInterview,
+  opportunityCode?: string | null,
+  me: number | null = null,
+): InterviewStatus => {
+  const isMe = (id: number | null | undefined) => me !== null && id != null && id === me;
   if (data.waitingFor) return { kind: "notUnderWay" };
   // A needed section still to lock (an Opportunity has one only when someone added it).
   const toCome = (data.pieces ?? []).filter(x => x.needed === true && x.state !== "locked");
@@ -551,13 +628,21 @@ const interviewStatus = (data: HubInterview, opportunityCode?: string | null): I
       k.status !== "not_filed",
   );
   if (!data.working && waitingOn)
-    return { kind: "waiting", who: waitingOn.strategyOwner ?? c.strategyOwner };
+    return {
+      kind: "waiting",
+      who: waitingOn.strategyOwner ?? c.strategyOwner,
+      ...(isMe(waitingOn.strategyOwnerUserId) ? { mine: "strategy" as const } : {}),
+    };
   // The product owner is deciding whether it's worth doing outside the strategy bets.
   const deciding = (data.betDecisions ?? []).find(
     k => k.piece === data.piece?.name && k.status === "open",
   );
   if (!data.working && deciding)
-    return { kind: "waiting", who: deciding.decider ?? c.productOwner };
+    return {
+      kind: "waiting",
+      who: deciding.decider ?? c.productOwner,
+      ...(isMe(deciding.deciderUserId) ? { mine: "decision" as const } : {}),
+    };
   if (data.working) return { kind: "working" };
   // What's left is out with someone (chunk 07): it waits for them, not for a new pass.
   const out = (data.passed ?? []).find(k => !k.sentBack);
@@ -581,6 +666,8 @@ const noReplyReason = (status: InterviewStatus): string | null => {
     case "working":
       return c.noReply.working;
     case "waiting":
+      if (status.mine === "decision") return c.noReply.waitingOnYouDecision;
+      if (status.mine === "strategy") return c.noReply.waitingOnYouStrategy;
       return c.noReply.waiting(status.who);
     case "passed":
       return c.noReply.passed(status.who);
@@ -679,7 +766,8 @@ const Next: React.FC<{ data: HubInterview; opportunityCode?: string | null }> = 
   opportunityCode,
 }) => {
   const [start, starting] = useStartHubInterviewMutation();
-  const status = interviewStatus(data, opportunityCode);
+  const { userId: me } = useHubSignedIn();
+  const status = interviewStatus(data, opportunityCode, me);
   switch (status.kind) {
     case "opportunity":
       return <OpportunityClosing code={status.code} />;
@@ -692,6 +780,21 @@ const Next: React.FC<{ data: HubInterview; opportunityCode?: string | null }> = 
     case "question":
       return <QuestionMessage ideaId={data.ideaId} card={status.card} />;
     case "waiting":
+      if (status.mine)
+        return (
+          <HubLine>
+            <span data-testid="waits-on-you">
+              {status.mine === "decision" ? c.waitingOnYouDecision : c.waitingOnYouStrategy}{" "}
+              <Link
+                to={status.mine === "decision" ? hubPath.needsYou() : ROUTES.ROADMAP_STRATEGY}
+                className="text-primary-500 underline-offset-2 hover:underline"
+              >
+                {status.mine === "decision" ? c.needsYouLink : c.strategyLink}
+              </Link>
+              .
+            </span>
+          </HubLine>
+        );
       return <HubLine>{c.waitingOnStrategy(status.who)}</HubLine>;
     case "passed":
       return <HubLine>{c.waitingPassed(status.who)}</HubLine>;
@@ -884,7 +987,7 @@ export const IdeaInterview: React.FC<{
       ))}
       {underWay ? (
         <>
-          <Stuck checks={locked ? [] : (data.stuck ?? [])} />
+          <Stuck ideaId={ideaId} checks={locked ? [] : (data.stuck ?? [])} />
           <Next data={data} opportunityCode={opportunityCode} />
         </>
       ) : underFirstReply ? null : (
@@ -905,8 +1008,9 @@ export const useInterviewReply = (
   skip = false,
 ) => {
   const read = useInterview(ideaId, skip);
+  const { userId: me } = useHubSignedIn();
   const data = skip ? undefined : read.data;
-  const status = data ? interviewStatus(data, opportunityCode) : null;
+  const status = data ? interviewStatus(data, opportunityCode, me) : null;
   const card = status?.kind === "question" ? status.card : null;
   return { data, status, card, reason: status ? noReplyReason(status) : null };
 };

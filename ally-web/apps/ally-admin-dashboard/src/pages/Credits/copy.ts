@@ -12,7 +12,7 @@ export const CREDITS_COPY = {
   loadFailed: "Couldn't load your credits. Refresh to try again.",
   // COPY: needs approval (FX2 D2, TEXTS-FX2 T5): someone who doesn't pay, opening this page.
   notAPayer: "Credits are for the person who pays for these good bots.",
-  noAccount: "You don't have any credits yet. Contact Ally to get started.",
+  noAccount: "You don't have any credits yet.",
   totals: {
     granted: "Granted",
     used: "Used",
@@ -36,10 +36,19 @@ export const CREDITS_COPY = {
   more: {
     title: "Need more credits?",
     body: "Contact Ally for more credits. Tell us how many you need and which good bot they are for.",
-    action: "Contact Ally for more credits",
+    action: "Request credits",
     /** Shown when the button is pressed: we give no address, they have their own contact. */
     reply:
       "Please reach out to your contact at Ally. Tell them how many credits you need and which good bot they are for.",
+  },
+  request: {
+    label: "How many credits, and for which good bot?",
+    placeholder: "For example: 500 credits, for our helpline bot",
+    send: "Send request",
+    cancel: "Cancel",
+    sending: "Sending…",
+    sent: "Thanks. Ally has your request and will be in touch.",
+    failed: "We could not send your request. Please try again.",
   },
   paused: {
     title: "Some work is waiting for credits",

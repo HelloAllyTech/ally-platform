@@ -239,9 +239,14 @@ export class FrontDoorStore implements FrontDoorStorePort {
       oppId: string | null;
       code: string | null;
       locked: string | null;
+      bugReportId: string | null;
     }[] = await this.db.query(
       `SELECT i."id" AS "ideaId", i."title", left(i."words", 1500) AS "words",
               i."oldRoadmapCode", o."id" AS "oppId", o."code",
+              (SELECT r."id" FROM "product_hub_old_roadmap_imports" m
+                 JOIN "roadmap_opportunities" r ON r."id" = m."oldItemId"
+                WHERE m."ideaId" = i."id" AND r."type" = 'bug'
+                LIMIT 1) AS "bugReportId",
               (SELECT left(string_agg(e."quote", ' '), 2000)
                  FROM "product_hub_criterion_evidence" e
                  JOIN "product_hub_idea_pieces" ip ON ip."id" = e."ideaPieceId"
@@ -273,6 +278,7 @@ export class FrontDoorStore implements FrontDoorStorePort {
       title: r.title,
       text: `${r.words} ${r.locked ?? ''}`,
       code: r.code ?? r.oldRoadmapCode ?? null,
+      bugReportId: r.bugReportId ?? null,
     }));
   }
 

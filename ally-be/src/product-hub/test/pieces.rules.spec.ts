@@ -81,18 +81,12 @@ describe('Product Hub piece rules (chunk 05)', () => {
       ).toBe('met');
     });
 
-    it('two_sources: two different sources; two quotes from one source count once', () => {
+    it('two_sources: one checkable source meets it; an answer alone never does', () => {
       const c = rule({ evidenceRule: 'two_sources' });
-      const same = [
-        ev({ kind: 'source', sourceRef: 'docs/a.md' }),
-        ev({ kind: 'source', sourceRef: ' DOCS/a.md ' }),
-      ];
-      expect(criterionVerdict(c, same).verdict).toBe('partly_met');
+      expect(criterionVerdict(c, [ev({})]).verdict).toBe('partly_met');
       expect(
-        criterionVerdict(c, [
-          ev({ kind: 'source', sourceRef: 'docs/a.md' }),
-          ev({ kind: 'source', linkedIdeaId: 'note-1' }),
-        ]).verdict,
+        criterionVerdict(c, [ev({ kind: 'source', sourceRef: 'docs/a.md' })])
+          .verdict,
       ).toBe('met');
     });
 

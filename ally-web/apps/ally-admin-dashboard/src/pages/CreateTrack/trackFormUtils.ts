@@ -93,16 +93,23 @@ export type QuestionPath =
 /* Factories                                                                  */
 /* -------------------------------------------------------------------------- */
 
-/** Deep copy of a section with every `localId` regenerated, so the copy is fully independent. */
-export const cloneSectionWithNewIds = (section: TrackSectionFormValue): TrackSectionFormValue => {
+/**
+ * Deep copy of a section with every `localId` regenerated, so the copy is fully independent.
+ * `serverId`s are dropped too, so a duplicate saves as new rows instead of re-sending the
+ * original's ids (the server rejects those as "Duplicate item id"). Pass `keepServerIds` only
+ * to put back a deleted section (Undo), where the copy replaces the original.
+ */
+export const cloneSectionWithNewIds = (
+  section: TrackSectionFormValue,
+  { keepServerIds = false }: { keepServerIds?: boolean } = {},
+): TrackSectionFormValue => {
   const fresh = (value: unknown): unknown => {
     if (Array.isArray(value)) return value.map(fresh);
     if (value && typeof value === "object") {
       return Object.fromEntries(
-        Object.entries(value as Record<string, unknown>).map(([k, v]) => [
-          k,
-          k === "localId" ? newId() : fresh(v),
-        ]),
+        Object.entries(value as Record<string, unknown>)
+          .filter(([k]) => keepServerIds || k !== "serverId")
+          .map(([k, v]) => [k, k === "localId" ? newId() : fresh(v)]),
       );
     }
     return value;

@@ -181,6 +181,7 @@ export const ApiEndpoints = {
     AGENT_BUILDER_CHARACTER_SUGGESTIONS: "/v1/learn/agent-builder/character-suggestions",
     AGENT_BUILDER_REVISE_PLAN: "/v1/learn/agent-builder/revise-plan",
     AGENT_BUILDER_TRANSLATE: "/v1/learn/agent-builder/translate",
+    AGENT_BUILDER_REVIEW: "/v1/learn/agent-builder/review",
     ROLEPLAY_INTERVIEW_SESSIONS: "/v1/learn/roleplay-interview/sessions",
     ROLEPLAY_INTERVIEW_SESSION: (id: string) => `/v1/learn/roleplay-interview/sessions/${id}`,
     ROLEPLAY_INTERVIEW_STREAM: (id: string) =>
@@ -1314,6 +1315,8 @@ export const ApiEndpoints = {
   /** Credits (stage 6): the builder's own, each chatbot's budget, and Ally admin → Credits. */
   CREDITS: {
     ME: "/v1/me/credits",
+    /** The Credits tab's "Request credits": one email to Ally. */
+    REQUEST: "/v1/me/credits/requests",
     BUDGET: (chatbotId: string) => `/v1/me/credits/chatbots/${chatbotId}/budget`,
     TOP_UP: (chatbotId: string) => `/v1/me/credits/chatbots/${chatbotId}/budget/top-up`,
     /** CR4: the pool and per-visitor cap (creator only). */
@@ -1664,7 +1667,7 @@ export const ApiEndpoints = {
     IDEA_INTERVIEW_QUESTION: (
       id: string,
       questionId: string,
-      action: "answer" | "not-sure" | "skip",
+      action: "answer" | "not-sure" | "skip" | "take-back",
     ) =>
       `/v1/product-hub/ideas/${encodeURIComponent(id)}/interview/questions/${encodeURIComponent(questionId)}/${action}`,
     // Passing questions and Needs you (chunk 07).
@@ -1699,6 +1702,9 @@ export const ApiEndpoints = {
       `/v1/product-hub/composer/decisions/${encodeURIComponent(id)}/keep`,
     COMPOSER_UNDO: (id: string) =>
       `/v1/product-hub/composer/actions/${encodeURIComponent(id)}/undo`,
+    // Chunk 10l: Undo on a bug Home filed.
+    COMPOSER_UNDO_BUG: (id: string) =>
+      `/v1/product-hub/composer/decisions/${encodeURIComponent(id)}/undo-bug`,
     // Chunk 10f: one composer message in its chat (the composer agent, or the simple rule).
     COMPOSER_TURNS: "/v1/product-hub/composer/turns",
     COMPOSER_AGENT: "/v1/product-hub/composer/agent",

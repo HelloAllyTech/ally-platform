@@ -69,48 +69,48 @@ describePg('assistant_templates (Postgres)', () => {
 
   it('runs a built-in through edit → publish → edit → publish → take down', async () => {
     const first = await admin.createDraft({
-      key: 'clinic',
-      from: { key: 'clinic' },
+      key: 'waitlist',
+      from: { key: 'waitlist' },
     });
-    await admin.saveDraft('clinic', {
+    await admin.saveDraft('waitlist', {
       ...first.manifest,
-      name: 'Clinic, edited',
+      name: 'Waiting list, edited',
     });
-    await admin.publish('clinic', 'First edit');
-    expect((await registry.byId('clinic'))!.template.name).toBe(
-      'Clinic, edited',
+    await admin.publish('waitlist', 'First edit');
+    expect((await registry.byId('waitlist'))!.template.name).toBe(
+      'Waiting list, edited',
     );
 
     const second = await admin.createDraft({
-      key: 'clinic',
-      from: { key: 'clinic' },
+      key: 'waitlist',
+      from: { key: 'waitlist' },
     });
     expect(second.version).toBe(2);
-    expect(second.manifest.name).toBe('Clinic, edited'); // copies what owners see
-    await admin.saveDraft('clinic', {
+    expect(second.manifest.name).toBe('Waiting list, edited'); // copies what owners see
+    await admin.saveDraft('waitlist', {
       ...second.manifest,
-      name: 'Clinic, again',
+      name: 'Waiting list, again',
     });
-    await admin.publish('clinic');
+    await admin.publish('waitlist');
 
-    const detail = await admin.get('clinic');
+    const detail = await admin.get('waitlist');
     expect(detail.versions.map((v) => `${v.version}:${v.status}`)).toEqual([
       '2:published',
       '1:retired',
     ]);
     expect(detail.versions[1].note).toBe('First edit');
 
-    await admin.unpublish('clinic');
+    await admin.unpublish('waitlist');
     registry.invalidate();
-    expect((await registry.byId('clinic'))!.template.name).toBe(
-      TEMPLATES.find((t) => t.id === 'clinic')!.name,
+    expect((await registry.byId('waitlist'))!.template.name).toBe(
+      TEMPLATES.find((t) => t.id === 'waitlist')!.name,
     );
   });
 
   it('two people starting a draft at once get one draft and one clear refusal', async () => {
     const results = await Promise.allSettled([
-      admin.createDraft({ key: 'clinic', from: { key: 'clinic' } }),
-      admin.createDraft({ key: 'clinic', from: { key: 'clinic' } }),
+      admin.createDraft({ key: 'waitlist', from: { key: 'waitlist' } }),
+      admin.createDraft({ key: 'waitlist', from: { key: 'waitlist' } }),
     ]);
     expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
     const refused = results.find((r) => r.status === 'rejected') as
@@ -120,14 +120,14 @@ describePg('assistant_templates (Postgres)', () => {
   });
 
   it('two people publishing at once leave exactly one live version', async () => {
-    await admin.createDraft({ key: 'clinic', from: { key: 'clinic' } });
+    await admin.createDraft({ key: 'waitlist', from: { key: 'waitlist' } });
     const results = await Promise.allSettled([
-      admin.publish('clinic'),
-      admin.publish('clinic'),
+      admin.publish('waitlist'),
+      admin.publish('waitlist'),
     ]);
     expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
     const live = await ds.query(
-      `SELECT count(*)::int AS n FROM assistant_templates WHERE template_key = 'clinic' AND status = 'published'`,
+      `SELECT count(*)::int AS n FROM assistant_templates WHERE template_key = 'waitlist' AND status = 'published'`,
     );
     expect(live[0].n).toBe(1);
   });
@@ -136,7 +136,7 @@ describePg('assistant_templates (Postgres)', () => {
     await admin.createDraft({
       key: 'dental_clinic',
       name: 'Dental clinic',
-      from: { key: 'clinic' },
+      from: { key: 'waitlist' },
     });
     await admin.publish('dental_clinic');
     expect((await registry.all()).map((t) => t.id)).toContain('dental_clinic');

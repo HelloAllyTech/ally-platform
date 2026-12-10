@@ -54,10 +54,38 @@ import {
   STATE_AWARE_MAIN_PROMPTS,
 } from '../util/roleplay-design.util';
 import {
+  AgentBuilderAssessment,
+  AssessmentDesign,
+  AssessmentLibrary,
+  assessmentMomentCount,
+  assessmentPromptInputs,
+  checkAssessmentDesign,
+  parseAssessmentDesign,
+} from '../util/agent-builder-assessment.util';
+import { CompetencyBehaviorType } from '../enum/competency-behavior.enum';
+import { voicesMatchingGender } from '../util/voice-casting.util';
+import {
   approvedOpeningLine,
+  roleInstructionBodyBudget,
+  shortenAtSentence,
+  shortenHtmlAtBlock,
   withPlanMoments,
 } from '../util/approved-plan.util';
+import {
+  AGENT_BUILDER_FIELD_NAMES,
+  AgentBuilderFieldCheck,
+  AgentBuilderFieldCheckContext,
+  agentBuilderFieldLimit,
+  agentBuilderLimitNote,
+  agentBuilderRepairNote,
+  betterAgentBuilderAnswer,
+  checkAgentBuilderField,
+  cleanCondensedText,
+  condenseRequest,
+  isOverLimitProblem,
+} from '../util/agent-builder-field-check.util';
 import { acquireGlobalScenarioTenantLock } from '../util/global-scenario-tenant-lock.util';
+import { reviewRepairNote } from '../util/agent-builder-review.util';
 
 import { LlmModelService } from 'src/llm/service/llm-model.service';
 import { ScenariosRepository } from '../repository/scenario.repository';
@@ -4179,7 +4207,414 @@ export class ScenarioService {
    */
   async generateAgentBuilderField(
     dto: GenerateAgentBuilderFieldDto,
+    options?: {
+      usageMetadata?: Record<string, any>;
+      /** The caller may change a shared competency's library (the Competencies toggle). */
+      mayChangeSharedCompetency?: boolean;
+    },
+  ): Promise<GenerateAgentBuilderFieldResponseDto> {
+    const field = dto.field;
+    if (field === AgentBuilderField.ASSESSMENT) {
+      return this.designAgentBuilderAssessment(dto, options);
+    }
+    // Roleplay Pilot phase 1: every field is checked against its contract (length, size, a
+    // finished last sentence, counts). A failing answer gets one repair call told what was
+    // wrong; what is still wrong is returned as `check.problems`, never dropped silently.
+    const ctx = this.agentBuilderCheckContext(dto);
+    // The approved opening line is the only opening dialogue by design: nothing to check.
+    const checked = !(
+      field === AgentBuilderField.OPENING_STATEMENTS &&
+      dto.approvedPlan?.openingLine?.trim()
+    );
+    // The plan's moments are listed after the role instruction in code (withApprovedPlanSection):
+    // written into the text as well, they come out twice and squeeze the text past its limit.
+    const planMoments =
+      field === AgentBuilderField.ROLE_INSTRUCTION &&
+      (dto.approvedPlan?.moments?.length ||
+        dto.approvedPlan?.temptations?.length)
+        ? "The approved plan's moments and temptations are added after your text as a list. " +
+          'Do not list, number or quote them yourself; write who the character is, how they ' +
+          'talk and behave, and what they hold back.'
+        : '';
+    // The actor plays the client and never learns what the learner is assessed on.
+    const clientSideOnly =
+      field === AgentBuilderField.ROLE_INSTRUCTION
+        ? "Write only the client's side: do not name the competency or say what the helper " +
+          'should practise or be assessed on.'
+        : '';
+    const limitNote = [
+      agentBuilderLimitNote(field, ctx),
+      planMoments,
+      clientSideOnly,
+    ]
+      .filter(Boolean)
+      .join(' ');
+    // Roleplay Pilot phase 3: a field the build reviewers named is written again with their notes.
+    const reviewNote = reviewRepairNote(dto.reviewNotes ?? []);
+    const first = await this.generateAgentBuilderFieldOnce(
+      dto,
+      options,
+      [limitNote, reviewNote].filter(Boolean).join('\n'),
+    );
+    if (!checked) return first;
+    const firstProblems = checkAgentBuilderField(field, first.value, ctx);
+    if (!firstProblems.length) {
+      return {
+        field,
+        value: this.withApprovedPlanSection(field, first.value, dto) as any,
+        check: { complete: true, problems: [], repaired: false },
+      };
+    }
+    // Too long and nothing else wrong: writing it again overshoots again, so the text itself is
+    // tightened instead (below). Anything else wrong gets one repair call.
+    const onlyTooLong = firstProblems.every(isOverLimitProblem);
+    this.logger.warn(
+      `[AGENT_BUILDER_CHECK] ${field} failed its check (${firstProblems.join('; ')}); ` +
+        (onlyTooLong ? 'condensing' : 'repairing once'),
+    );
+    const second = onlyTooLong
+      ? undefined
+      : await this.generateAgentBuilderFieldOnce(
+          dto,
+          options,
+          [
+            limitNote,
+            agentBuilderRepairNote(field, firstProblems, ctx, first.value),
+          ]
+            .filter(Boolean)
+            .join('\n'),
+        ).catch((error) => {
+          this.logger.warn(
+            `[AGENT_BUILDER_CHECK] ${field} repair call failed: ${(error as Error)?.message}`,
+          );
+          return undefined;
+        });
+    let best = betterAgentBuilderAnswer(
+      { value: first.value, problems: firstProblems },
+      second
+        ? {
+            value: second.value,
+            problems: checkAgentBuilderField(field, second.value, ctx),
+          }
+        : undefined,
+    );
+    // At most two condense calls, each on the shortest answer so far.
+    for (
+      let attempt = 0;
+      attempt < 2 && best.problems.some(isOverLimitProblem);
+      attempt++
+    ) {
+      const condensed = await this.condenseAgentBuilderText(
+        field,
+        best.value,
+        ctx,
+        dto,
+        options,
+      );
+      if (condensed === undefined) break;
+      const problems = checkAgentBuilderField(field, condensed, ctx);
+      const shorter =
+        typeof best.value === 'string' && condensed.length < best.value.length;
+      // Fewer problems wins; with the same problems, the shorter text (closer to fitting).
+      if (
+        problems.length < best.problems.length ||
+        (problems.length === best.problems.length && shorter)
+      ) {
+        best = { value: condensed, problems };
+      }
+    }
+    const fitted = this.fitAgentBuilderText(field, best, ctx);
+    const check: AgentBuilderFieldCheck = {
+      complete: fitted.problems.length === 0,
+      problems: fitted.problems,
+      repaired: true,
+    };
+    return {
+      field,
+      value: this.withApprovedPlanSection(field, fitted.value, dto) as any,
+      check,
+    };
+  }
+
+  /**
+   * The role instruction with the approved plan's moments and temptations listed at its end.
+   * Added after the check, so the writer's text is measured against its own budget (the limit
+   * less this section) and never cut to make room for it, nor the section cut off with it.
+   */
+  private withApprovedPlanSection(
+    field: AgentBuilderField,
+    value: unknown,
+    dto: GenerateAgentBuilderFieldDto,
+  ): unknown {
+    const plan = dto.approvedPlan;
+    if (
+      field !== AgentBuilderField.ROLE_INSTRUCTION ||
+      !plan ||
+      typeof value !== 'string'
+    ) {
+      return value;
+    }
+    return withPlanMoments(value, plan.moments, plan.temptations);
+  }
+
+  /**
+   * One call that tightens a text still over its limit, given the text itself: the writer keeps
+   * overshooting a length when it writes from the brief, and cuts far more reliably than it
+   * plans. Undefined when the call fails or returns nothing.
+   */
+  private async condenseAgentBuilderText(
+    field: AgentBuilderField,
+    value: unknown,
+    ctx: AgentBuilderFieldCheckContext,
+    dto: GenerateAgentBuilderFieldDto,
     options?: { usageMetadata?: Record<string, any> },
+  ): Promise<string | undefined> {
+    const limit = agentBuilderFieldLimit(field, ctx);
+    if (limit === undefined || typeof value !== 'string') return undefined;
+    const text = value.trim();
+    const ask = condenseRequest(text, limit);
+    const variables = {
+      fieldName: AGENT_BUILDER_FIELD_NAMES[field] ?? field,
+      text,
+      words: String(ask.words),
+      targetWords: String(ask.targetWords),
+      cutPercent: String(ask.cutPercent),
+    };
+    const promptCode = toPromptCode('agent_builder', 'condense');
+    try {
+      const raw = options?.usageMetadata
+        ? await this.autofillService.generateContentFromPrompt(
+            promptCode,
+            variables,
+            false,
+            undefined,
+            undefined,
+            undefined,
+            LlmTask.AGENT_BUILDER_CONDENSE,
+            {
+              usageMetadata: {
+                ...options.usageMetadata,
+                field,
+                step: 'condense',
+              },
+            },
+          )
+        : await this.autofillService.generateContentFromPrompt(
+            promptCode,
+            variables,
+            false,
+            undefined,
+            undefined,
+            undefined,
+            LlmTask.AGENT_BUILDER_CONDENSE,
+          );
+      const condensed = cleanCondensedText(raw);
+      return condensed || undefined;
+    } catch (error) {
+      this.logger.warn(
+        `[AGENT_BUILDER_CHECK] ${field} condense call failed: ${(error as Error)?.message}`,
+      );
+      return undefined;
+    }
+  }
+
+  /**
+   * Roleplay Pilot phase 2, the Assessment Designer: the approved plan's pass criteria and moments
+   * become scored behaviours (library names reused, missing ones created) and the event library's
+   * matching events are picked. Checked in code like every field: one repair call when a kind of
+   * behaviour is missing or behaviours are not tied to moments, then named problems.
+   */
+  private async designAgentBuilderAssessment(
+    dto: GenerateAgentBuilderFieldDto,
+    options?: {
+      usageMetadata?: Record<string, any>;
+      mayChangeSharedCompetency?: boolean;
+    },
+  ): Promise<GenerateAgentBuilderFieldResponseDto> {
+    const field = AgentBuilderField.ASSESSMENT;
+    const plan = dto.approvedPlan ?? {};
+    const empty: AssessmentLibrary = { helpful: [], unhelpful: [] };
+    const library: AssessmentLibrary = dto.competencyId
+      ? await this.competencyService
+          .getCompetencyBehaviours(dto.competencyId)
+          .catch(() => empty)
+      : empty;
+    const events = await this.sessionEventSharedService
+      .listForAssessmentDesign()
+      .catch(() => []);
+    const inputs = assessmentPromptInputs(plan, library, events);
+    const promptCode = toPromptCode('agent_builder', field);
+    const design = async (note?: string): Promise<AssessmentDesign> => {
+      const variables = {
+        actorDescription: note
+          ? `${dto.actorDescription}\n\n${note}`
+          : dto.actorDescription,
+        competency: dto.competency ?? '',
+        ...inputs,
+      };
+      const raw = options?.usageMetadata
+        ? await this.autofillService.generateContentFromPrompt(
+            promptCode,
+            variables,
+            true,
+            dto.model,
+            dto.temperature,
+            dto.provider,
+            LlmTask.AUTOFILL_AGENT_FIELD,
+            { usageMetadata: { ...options.usageMetadata, field } },
+          )
+        : await this.autofillService.generateContentFromPrompt(
+            promptCode,
+            variables,
+            true,
+            dto.model,
+            dto.temperature,
+            dto.provider,
+          );
+      return parseAssessmentDesign(raw, library, events);
+    };
+
+    const moments = assessmentMomentCount(plan);
+    let best = await design();
+    let problems = checkAssessmentDesign(best, moments);
+    let repaired = false;
+    if (problems.length) {
+      this.logger.warn(
+        `[AGENT_BUILDER_CHECK] assessment failed its check (${problems.join('; ')}); repairing once`,
+      );
+      repaired = true;
+      const second = await design(
+        `Your previous answer was rejected: ${problems.join('; ')}. Write it again, complete: ` +
+          'at least one should-do and one should-not-do, each tied to a moment.',
+      ).catch((error) => {
+        this.logger.warn(
+          `[AGENT_BUILDER_CHECK] assessment repair call failed: ${(error as Error)?.message}`,
+        );
+        return undefined;
+      });
+      if (second) {
+        const secondProblems = checkAssessmentDesign(second, moments);
+        if (secondProblems.length < problems.length) {
+          best = second;
+          problems = secondProblems;
+        }
+      }
+    }
+
+    // Names the library lacks become library behaviours (they need ids to be scored). They are
+    // added to the competency too when the caller may change it: a custom competency always, a
+    // shared one only with the Competencies toggle, as the Competencies tab requires.
+    const newNames = best.behaviours
+      .filter((b) => !b.libraryId)
+      .map((b) => b.name);
+    const ids = newNames.length
+      ? await this.competencyService.ensureBehavioursByName(newNames)
+      : new Map<string, string>();
+    const behaviours = best.behaviours.flatMap((b) => {
+      const id = b.libraryId ?? ids.get(b.name.toLowerCase());
+      return id
+        ? [
+            {
+              id,
+              name: b.name,
+              category: b.category,
+              score: b.score,
+              moment: b.moment,
+              created: !b.libraryId,
+            },
+          ]
+        : [];
+    });
+    let linkedToCompetency = false;
+    const created = behaviours.filter((b) => b.created);
+    if (dto.competencyId && created.length) {
+      const competency = await this.competencyService
+        .getCompetency(dto.competencyId)
+        .catch(() => null);
+      if (
+        competency &&
+        (competency.isCustom || options?.mayChangeSharedCompetency)
+      ) {
+        await this.competencyService.addBehavioursToCompetency(
+          dto.competencyId,
+          created.map((b) => ({
+            behaviorId: b.id,
+            type:
+              b.category === 'SHOULD_DO'
+                ? CompetencyBehaviorType.HELPFUL
+                : CompetencyBehaviorType.UNHELPFUL,
+          })),
+        );
+        linkedToCompetency = true;
+      }
+    }
+    const value: AgentBuilderAssessment = {
+      behaviours,
+      events: best.events,
+      linkedToCompetency,
+    };
+    return {
+      field,
+      value,
+      check: { complete: problems.length === 0, problems, repaired },
+    };
+  }
+
+  /**
+   * What a field is held to. The role instruction's budget leaves room for the approved plan's
+   * moments and temptations, which are added after it, so the writer's text is never cut for them.
+   */
+  private agentBuilderCheckContext(
+    dto: GenerateAgentBuilderFieldDto,
+  ): AgentBuilderFieldCheckContext {
+    if (dto.field === AgentBuilderField.ROLE_INSTRUCTION) {
+      const plan = dto.approvedPlan;
+      return plan
+        ? {
+            maxChars: roleInstructionBodyBudget(plan.moments, plan.temptations),
+          }
+        : {};
+    }
+    if (dto.field === AgentBuilderField.KNOWLEDGE_SOURCES) {
+      return { numKnowledgeSources: dto.numKnowledgeSources ?? 3 };
+    }
+    return {};
+  }
+
+  /**
+   * Last resort for text still over its limit after the repair: shortened at a sentence end
+   * here (not cut mid-word by the form), and the problem is kept so the trainer sees it.
+   */
+  private fitAgentBuilderText(
+    field: AgentBuilderField,
+    answer: { value: unknown; problems: string[] },
+    ctx: AgentBuilderFieldCheckContext,
+  ): { value: unknown; problems: string[] } {
+    const limit = agentBuilderFieldLimit(field, ctx);
+    if (
+      limit === undefined ||
+      typeof answer.value !== 'string' ||
+      answer.value.length <= limit
+    ) {
+      return answer;
+    }
+    return {
+      value:
+        field === AgentBuilderField.CHALLENGE_DESCRIPTION
+          ? shortenHtmlAtBlock(answer.value, limit)
+          : shortenAtSentence(answer.value, limit),
+      problems: [
+        ...answer.problems.filter((p) => !p.includes('-character limit')),
+        `shortened to fit ${limit} characters; check that nothing important was lost`,
+      ],
+    };
+  }
+
+  /** One call for one field. `note` is added to the brief (its limit, or a repair request). */
+  private async generateAgentBuilderFieldOnce(
+    dto: GenerateAgentBuilderFieldDto,
+    options?: { usageMetadata?: Record<string, any> },
+    note?: string,
   ): Promise<GenerateAgentBuilderFieldResponseDto> {
     const { field, actorDescription, competency, agentTestCases, model } = dto;
 
@@ -4192,10 +4627,11 @@ export class ScenarioService {
     const established = ignoresEstablishedContext(field)
       ? ''
       : this.formatEstablishedContext(dto.establishedContext);
+    const brief = established
+      ? `${actorDescription ?? ''}\n\n${established}`
+      : (actorDescription ?? '');
     const variables: Record<string, string> = {
-      actorDescription: established
-        ? `${actorDescription ?? ''}\n\n${established}`
-        : (actorDescription ?? ''),
+      actorDescription: note?.trim() ? `${brief}\n\n${note.trim()}` : brief,
       competency: competency ?? '',
       agentTestCases: agentTestCases ?? '',
       numKnowledgeSources: String(numKnowledgeSources),
@@ -4237,7 +4673,10 @@ export class ScenarioService {
         )
         .join('\n');
     } else if (field === AgentBuilderField.LANGUAGE_VOICES) {
-      catalog = this.voiceCastingCatalog(catalog, dto.languageIds);
+      catalog = voicesMatchingGender(
+        this.voiceCastingCatalog(catalog, dto.languageIds),
+        dto.personaGender,
+      );
       variables.voiceCandidates = this.formatVoiceCandidates(catalog);
       variables.personaGender = dto.personaGender?.trim() ?? '';
       variables.personaAge =
@@ -4356,12 +4795,7 @@ export class ScenarioService {
         ...fixed,
       };
     }
-    if (
-      field === AgentBuilderField.ROLE_INSTRUCTION &&
-      typeof value === 'string'
-    ) {
-      return withPlanMoments(value, plan.moments, plan.temptations);
-    }
+    // The role instruction's moments section is added after its check (withApprovedPlanSection).
     return value;
   }
 
