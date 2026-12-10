@@ -4,6 +4,11 @@ import {
   saferMode,
 } from '../../chatbot/run-mode/run-mode';
 import { replyStyleProblem } from '../../chatbot/reply-style/reply-style';
+import {
+  normaliseRiskLadder,
+  riskLadderProblem,
+  riskLadderRefusal,
+} from '../../chatbot/risk-ladder/risk-ladder';
 import { FACT_CORRECTION_KIND } from './change-event.service';
 import {
   ExactAnswersInvalid,
@@ -779,6 +784,8 @@ export class ConfigRegistryService {
     }
     // Good Bots phase 5: a run mode Ally forced can't be made less safe here, only by Ally.
     assertNotBelowForcedMode(field, ctx.chatbot as Chatbot, parsed);
+    // Good Bots phase 5: no risk ladder step below its safety pack's.
+    assertRiskLadderFloor(field, ctx.chatbot as Chatbot, parsed);
     // OX1 D6: the copilot never writes the crisis reply, even when a person confirms its card.
     if (field.copilotNever && options.origin === ChangeOrigin.COPILOT) {
       throw new ForbiddenException({
@@ -1065,6 +1072,7 @@ export class ConfigRegistryService {
         });
       }
       assertNotBelowForcedMode(field, ctx.chatbot as Chatbot, parsed);
+      assertRiskLadderFloor(field, ctx.chatbot as Chatbot, parsed);
       const settings = ((ctx.chatbot as Chatbot).settings ?? {}) as Record<
         string,
         unknown
@@ -2520,6 +2528,12 @@ export function parseValue(field: ConfigFieldDef, value: unknown): unknown {
         throw refuse('Run mode is normal, scripted_only or safety_only.');
       }
       return value;
+    // Good Bots phase 5: what each level of risk does; null puts every level back to its default.
+    case 'riskLadder': {
+      const problem = riskLadderProblem(value);
+      if (problem) throw refuse(problem);
+      return normaliseRiskLadder(value);
+    }
     // Good Bots phase 5: how its replies read.
     case 'replyStyle': {
       const problem = replyStyleProblem(value);
@@ -2588,6 +2602,21 @@ function batchRefusal(error: unknown, field: string): unknown {
     message: batchRefusedMessage(label, reason),
     details: { field, refusal: code, reason },
   });
+}
+
+/**
+ * Good Bots phase 5: no risk ladder step below its safety pack's floor, on every path (the form, the
+ * copilot and its confirm, Undo and Restore), as the settings route refuses it. Only a level the
+ * ladder lists counts: a level it leaves out takes the floor.
+ */
+function assertRiskLadderFloor(
+  field: ConfigFieldDef,
+  chatbot: Chatbot,
+  next: unknown,
+): void {
+  if (field.name !== 'riskLadder') return;
+  const refusal = riskLadderRefusal(chatbot.safetyPack, next);
+  if (refusal) throw new BadRequestException(refusal);
 }
 
 /** Good Bots phase 5: a run mode Ally forced can't be made less safe through the registry. */

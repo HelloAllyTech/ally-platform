@@ -195,6 +195,11 @@ export type ChatbotSettingsOverride = Partial<
   runMode?: import('../run-mode/run-mode').RunMode;
   /** Good Bots phase 5: a mode Ally forced; staff only, kept by every settings save. */
   runModeForced?: import('../run-mode/run-mode').RunModeForced | null;
+  /**
+   * Good Bots phase 5: what each level of risk does, up to four rungs (`risk-ladder/risk-ladder.ts`).
+   * A level not listed keeps today's step; a pack floor raises it. Kept by every settings save.
+   */
+  riskLadder?: import('../risk-ladder/risk-ladder').RiskRung[] | null;
 };
 
 export interface ChatbotSettingsView {

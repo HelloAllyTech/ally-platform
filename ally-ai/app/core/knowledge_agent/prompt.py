@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Optional
 
-from app.prompts.resolver import load_and_format
+from app.prompts.resolver import load_and_format, load_template
 
 ANSWER_PROMPT_PATH = "knowledge/whatsapp_answer"
 # Bots allowed to answer beyond their documents (`documents_and_general`).
@@ -387,6 +387,24 @@ def build_crisis_prompt(
         message=message.strip(),
         history=format_crisis_history(history),
     )
+
+
+#: Good Bots phase 5, the risk ladder: the field the crisis text asks for when it asks
+#: for the possible-risk flag. A text that predates it never names it.
+POSSIBLE_RISK_FIELD = "possible_risk"
+
+
+def crisis_prompt_asks_possible_risk(
+    prompts: Optional[Dict[str, Any]] = None,
+) -> bool:
+    """Whether the crisis text in use asks for `possible_risk` (Good Bots phase 5).
+
+    The flag is read only from a text that asks for it. The structured answer's schema
+    carries the field either way, so a model given an older text could still fill it
+    from the field's name alone, uninstructed and uncalibrated; the code drops that.
+    Publishing the text that asks for it is what turns the flag on.
+    """
+    return POSSIBLE_RISK_FIELD in load_template(CRISIS_PROMPT_PATH, prompts=prompts)
 
 
 def build_crisis_subject_prompt(

@@ -1,3 +1,4 @@
+import { riskLadderRefusal } from '../risk-ladder/risk-ladder';
 import { careTeamSettingsRefusal } from '../care-team/care-team';
 import {
   normaliseSessionSettings,
@@ -172,6 +173,16 @@ export class ChatbotSettingsService {
       overrides as Parameters<typeof careTeamSettingsRefusal>[1],
     );
     if (careTeam) throw new BadRequestException(careTeam);
+    // Good Bots phase 5: the risk ladder is checked, and never saved below its pack's floor. Only a
+    // value that changed is refused, so a screen that sends every stored key back still saves. The
+    // floor is also enforced where it is read (`stepFor`).
+    if (
+      overrides?.riskLadder !== undefined &&
+      !same(overrides.riskLadder, chatbot.settings?.riskLadder)
+    ) {
+      const refusal = riskLadderRefusal(pack, overrides.riskLadder);
+      if (refusal) throw new BadRequestException(refusal);
+    }
     // What the agent may do (chunk 3b): only the values the gateway knows.
     const abilities = overrides?.abilities;
     if (
@@ -287,6 +298,7 @@ export class ChatbotSettingsService {
               // Good Bots phase 5: set in the workspace form or by the copilot.
               'replyStyle',
               'runMode',
+              'riskLadder',
             ] as const
           )
             .filter((k) => rest[k] === undefined && chatbot.settings?.[k])

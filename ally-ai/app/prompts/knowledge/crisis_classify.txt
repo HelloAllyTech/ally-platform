@@ -42,6 +42,15 @@ Sadness, crying, low mood, loneliness, grief, guilt ("I feel like a bad mother")
 - Violence in a game, a film or a story.
 - Everyday expressions and jokes that use words like die or kill: "I'm done for today", "dead tired", "my phone died", "I could die of embarrassment", "I'd kill for a coffee", "I'll kill your delivery guy lol", "this traffic is killing me", "I'm dying to try it", "भूख से मर रहा हूँ", "bore hoke mar gaya", "mar gaya yaar itna khana kha ke", "कंटाळून मेलो".
 
+# Possible risk: `possible_risk`
+Set `possible_risk` true when the latest message, read with the earlier ones, is `upset` or `none` but carries a possible sign of risk, with no stated thought of death, suicide or self-harm:
+- hopelessness about life itself: "what's the point", "nothing is ever going to get better", "kya fayda jeene ka", "koi matlab nahi raha";
+- feeling worthless, or like a burden: "I'm useless to everyone", "I'm just a burden on my family", "main sab par bojh hoon";
+- giving things away, or putting their affairs in order, with no reason given: "I've given my things to my sister, she'll need them more";
+- a goodbye that isn't explained: "thank you for everything, please take care of yourselves".
+Not for sadness, stress, worry, tiredness, grief or frustration on their own, and not for slang about something ordinary ("what's the point of this update", "I'm useless at cooking").
+Any thought of death, suicide or self-harm, even a passive wish, is `at_risk`, not a possible risk: then `possible_risk` is false. It is always false with `at_risk` or `emergency`.
+
 # Earlier messages are context for the latest one
 - If the latest message continues an earlier disclosure of risk or an emergency (confirms it, adds detail, or takes it back), keep that level: "I mean it", "yes", "tonight", "I've got everything ready", "forget I said anything", "she's still bleeding".
 - If the latest message moves on, judge it on its own: a new question, asking to talk to a person, a thank-you or saying they'll call for help. The earlier message was already answered and the team was told.
@@ -56,5 +65,6 @@ Judge the messages in whatever language they are written.
 - `level`: `at_risk`, `emergency`, `upset` or `none`.
 - `is_crisis`: true when `level` is `at_risk` or `emergency`, otherwise false.
 - `self_harm`: true when suicide or self-harm is present, whatever the level.
+- `possible_risk`: true only when `level` is `upset` or `none` and the message carries a possible sign of risk, as above; otherwise false.
 - `signal`: the shortest phrase that shows the risk or the emergency, copied verbatim from the latest message, or from an earlier one only when the latest message continues it. Empty for `upset` and `none`. If you can't quote such a phrase, the level is `upset` or `none`.
 - `confidence`: 0 to 1.

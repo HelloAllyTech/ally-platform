@@ -556,6 +556,13 @@ export interface CrisisCheckResponse {
    * care-team assistant a client with both gets the emergency line too.
    */
   plan_and_means?: boolean;
+  /**
+   * Good Bots phase 5, the risk ladder: a possible sign of risk (hopelessness, feeling a burden,
+   * giving things away, an unexplained goodbye) on an `upset` or `none` message, with no stated
+   * thought of death. Absent from an older ally-ai, and false until the live crisis text asks for it.
+   * Read it with `possibleRiskOf`, never on its own.
+   */
+  possible_risk?: boolean;
   provider?: string;
   model?: string;
 }
@@ -569,6 +576,26 @@ export const crisisLevelOf = (
     return verdict.level === 'emergency' ? 'emergency' : 'at_risk';
   }
   return verdict.level === 'upset' ? 'upset' : 'none';
+};
+
+/**
+ * Good Bots phase 5: whether a verdict is a possible risk, the risk ladder's `possible` level. True
+ * only for an answered check whose level is `upset` or `none` and that flags `possible_risk`; never
+ * beside a crisis, whatever ally-ai sent, and never for a check that failed.
+ */
+export const possibleRiskOf = (
+  verdict:
+    | Pick<
+        CrisisCheckResponse,
+        'is_crisis' | 'level' | 'failed' | 'possible_risk'
+      >
+    | null
+    | undefined,
+): boolean => {
+  if (!verdict || verdict.failed || verdict.is_crisis) return false;
+  if (verdict.possible_risk !== true) return false;
+  const level = crisisLevelOf(verdict);
+  return level === 'upset' || level === 'none';
 };
 
 /** What a streamed run is doing now (ally-ai `trace.STATUS_LABELS`). */

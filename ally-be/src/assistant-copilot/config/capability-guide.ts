@@ -218,6 +218,12 @@ export const FIELD_GUIDE: Record<string, FieldGuide> = {
     when: 'Offer it when the author says the bot is saying something harmful, wants the AI stopped, or there is an emergency: suggest safety_only or scripted_only first, then find and fix the cause. Never suggest going back to normal until the cause is fixed and the check-ups pass.',
     example: '"safety_only"',
   },
+  riskLadder: {
+    about:
+      'Risk ladder: what it does at each level of risk the crisis check finds. A possible sign of risk (hopelessness, feeling a burden, giving things away): answer_warmly, as now, or ask_first, which asks the person directly whether they are having thoughts of hurting themselves, with Yes / No / Not sure buttons (Yes or Not sure gets the crisis reply; No, the warm answer). At risk and an emergency: show_resources, the crisis reply as now, or hand_over, which adds the hand-over to the team (only where the good bot hands over; otherwise as now). A worry about a child: answer_with_line, as now, or hand_over. A level left out keeps its default; a safety pack can set a floor (Mental health asks first) and nothing goes below it. A stronger step applies at once, even on a live good bot; a milder one needs the person’s confirm.',
+    when: 'Offer ask_first for support and wellbeing good bots, and hand_over where a team answers the Inbox and the author wants a person to follow up every at-risk chat. Never suggest a milder step than the one it has.',
+    example: '{ "possible": "ask_first", "at_risk": "hand_over" }',
+  },
   audienceAge: {
     about:
       'Whether its people are adults, include under-18s, or it isn’t stated.',

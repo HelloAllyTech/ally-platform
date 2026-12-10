@@ -1,4 +1,5 @@
 import { loosensRunMode } from '../run-mode/run-mode';
+import { loosensRiskLadder } from '../risk-ladder/risk-ladder';
 
 /**
  * The per-chatbot safety settings (assistants build, stage 1b): who the audience is, how long chats
@@ -249,6 +250,11 @@ export function loosensSafetySetting(
     loosensRunMode(
       stored as { runMode?: unknown } | null,
       next as { runMode?: unknown } | null,
+    ) ||
+    // Good Bots phase 5: any level of the risk ladder moved to a milder step.
+    loosensRiskLadder(
+      stored as { riskLadder?: unknown } | null,
+      next as { riskLadder?: unknown } | null,
     )
   );
 }
