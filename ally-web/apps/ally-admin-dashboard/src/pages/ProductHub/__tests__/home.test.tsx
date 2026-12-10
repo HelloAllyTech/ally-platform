@@ -100,6 +100,7 @@ vi.mock("@api/productHubInterview", () => ({
   useAnswerHubQuestionMutation: api.answer.hook,
   useNotSureHubQuestionMutation: () => [vi.fn(), { isLoading: false }],
   useSkipHubQuestionMutation: () => [vi.fn(), { isLoading: false }],
+  useTakeBackHubQuestionMutation: () => [vi.fn(), { isLoading: false }],
 }));
 // Home's side column reads chunk 07's updates and what waits on me.
 vi.mock("@api/productHubNeedsYou", () => ({

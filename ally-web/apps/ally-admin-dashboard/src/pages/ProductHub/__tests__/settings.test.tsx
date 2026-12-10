@@ -14,6 +14,7 @@ const api = vi.hoisted(() => {
   };
   return {
     settings: { current: null as unknown },
+    people: [{ userId: 1, name: "Asha Rao" }] as { userId: number; name: string | null }[],
     saveCriteria: mutation(),
     saveMatrix: mutation(),
     other: mutation(),
@@ -34,7 +35,7 @@ vi.mock("@api/productHub", () => ({
     isError: false,
     refetch: api.refetch,
   }),
-  useGetHubPeopleOptionsQuery: () => ({ data: [{ userId: 1, name: "Asha Rao" }] }),
+  useGetHubPeopleOptionsQuery: () => ({ data: api.people }),
   useSaveHubCriteriaMutation: api.saveCriteria.hook,
   useSaveHubMatrixMutation: api.saveMatrix.hook,
   useUpdateHubGeneralMutation: api.other.hook,
@@ -66,6 +67,7 @@ const open = (section: string, canEdit = true) => {
 };
 
 beforeEach(() => {
+  api.people = [{ userId: 1, name: "Asha Rao" }];
   api.saveCriteria.fn.mockReset();
   api.saveMatrix.fn.mockReset();
   api.other.fn.mockReset();
@@ -134,6 +136,33 @@ describe("Hub Settings: decisions nobody can make (audit #9)", () => {
   it("says which control decides the leader: the switch wins while it is on", () => {
     withNoOwner();
     expect(screen.getByText(/below decides/)).toBeTruthy();
+  });
+});
+
+describe("Hub Settings: two people with one name", () => {
+  it("tells same-name people apart in Product owner, Decided by and Backup", () => {
+    api.people = [
+      { userId: 1, name: "Asha Rao" },
+      { userId: 7, name: "Sandeep Malhotra" },
+      { userId: 208, name: "Sandeep Malhotra" },
+    ];
+    open("people");
+    const texts = (el: HTMLElement) =>
+      within(el)
+        .getAllByRole("option")
+        .map(o => o.textContent);
+    const owner = document.getElementById("hub-product-owner") as HTMLElement;
+    expect(texts(owner)).toEqual(
+      expect.arrayContaining(["Asha Rao", "Sandeep Malhotra · #7", "Sandeep Malhotra · #208"]),
+    );
+    expect(texts(owner)).not.toContain("Sandeep Malhotra");
+    const holders = document.querySelectorAll<HTMLElement>("select[id^='hub-decision-']");
+    expect(holders.length).toBeGreaterThan(0);
+    holders.forEach(sel => {
+      expect(texts(sel)).toEqual(
+        expect.arrayContaining(["Sandeep Malhotra · #7", "Sandeep Malhotra · #208"]),
+      );
+    });
   });
 });
 
@@ -329,6 +358,24 @@ describe("Hub Settings: Home reports bugs (chunk 10l)", () => {
   it("is read-only to people who can't edit Settings", () => {
     open("people", false);
     const toggle = document.getElementById("hub-composer-reports-bugs") as HTMLButtonElement;
+    expect(toggle.disabled).toBe(true);
+  });
+});
+
+describe("Hub Settings: Research may search the web (chunk 10o)", () => {
+  it("is on unless turned off, says what on costs, and saves only that field when switched off", async () => {
+    open("people");
+    const toggle = document.getElementById("hub-research-web-search") as HTMLButtonElement;
+    expect(toggle.getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByText(/At most 3 searches an interview pass/)).toBeTruthy();
+    api.other.fn.mockReturnValue(resolved({}));
+    fireEvent.click(toggle);
+    await waitFor(() => expect(api.other.fn).toHaveBeenCalledWith({ researchWebSearch: false }));
+  });
+
+  it("is read-only to people who can't edit Settings", () => {
+    open("people", false);
+    const toggle = document.getElementById("hub-research-web-search") as HTMLButtonElement;
     expect(toggle.disabled).toBe(true);
   });
 });

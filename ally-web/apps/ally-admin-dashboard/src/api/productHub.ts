@@ -131,6 +131,8 @@ export interface HubSettings {
     composerAgent?: boolean;
     /** Chunk 10l: Home files "something's broken" as a bug (off by default). */
     composerReportsBugs?: boolean;
+    /** Chunk 10o: an interview's deep pass may search the web (on by default). */
+    researchWebSearch?: boolean;
     updatedAt: string | null;
     updatedBy: HubPersonRef | null;
   };
@@ -190,6 +192,7 @@ export const productHubApi = baseAPI.injectEndpoints({
         composerAgent?: boolean;
         /** Chunk 10l: Home files "something's broken" as a bug (off by default). */
         composerReportsBugs?: boolean;
+        researchWebSearch?: boolean;
       }
     >({
       query: body => ({

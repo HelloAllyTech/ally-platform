@@ -1,5 +1,6 @@
 import { normaliseDraftFormat } from 'src/strategy-agent/engine/strategy-formats';
 import type { JudgeSource } from '../pieces/piece-grading.judge';
+import { refClass } from './research-sources';
 import {
   HUB_OPEN_FORMAT,
   INTERVIEW_AGENT_SPECS,
@@ -8,8 +9,12 @@ import {
   type InterviewAgent,
   type QuestionStatus,
   CONFLICT_WAITING,
+  EVIDENCE_PLAN_QUESTION,
+  EVIDENCE_PLAN_WHY,
+  HUB_EVIDENCE_PLAN_FORMAT,
   type BetDecisionStatus,
 } from './interview.constants';
+import { EVIDENCE_PLAN_REF } from '../old-roadmap/old-roadmap.rules';
 
 /**
  * Pure rules of the Opportunity case interview (chunk 06). No I/O: the service and the gateway
@@ -44,6 +49,8 @@ export interface QuestionFacts {
   holderUserId?: number | null;
   /** Chunk 09: the piece the card serves (every card has one; optional for older tests). */
   ideaPieceId?: string;
+  /** The card's format: an evidence-plan card's answer is recorded as an evidence plan. */
+  format?: string;
 }
 
 /**
@@ -90,16 +97,17 @@ export function buildSources(input: {
       q.answeredByUserId != null &&
       input.ownerUserId != null &&
       q.answeredByUserId !== input.ownerUserId;
+    const plan = q.format === HUB_EVIDENCE_PLAN_FORMAT;
     out.push({
       id: `answer:${q.id}`,
       kind: 'answer',
-      label: other
-        ? `${q.answeredByName || 'A colleague'}'s answer to "${q.text}"`.slice(
-            0,
-            200,
-          )
-        : `Owner's answer to "${q.text}"`.slice(0, 200),
+      label: `${plan ? 'Evidence plan: ' : ''}${
+        other
+          ? `${q.answeredByName || 'A colleague'}'s answer to "${q.text}"`
+          : `Owner's answer to "${q.text}"`
+      }`.slice(0, 200),
       text: q.answer,
+      ...(plan ? { sourceRef: `${EVIDENCE_PLAN_REF}:${q.id}` } : {}),
       ...(other ? { answeredByUserId: q.answeredByUserId } : {}),
     });
   }
@@ -144,6 +152,8 @@ export function buildSources(input: {
 export interface StrategyStatement {
   id: string;
   section: string;
+  /** The Strategy Agent's section key (`bets`, `non_goals`, …); absent in older fakes. */
+  sectionKey?: string;
   status: 'unknown' | 'hypothesis' | 'decided';
   statement: string;
 }
@@ -295,6 +305,7 @@ export function checkQuestion(
   earlier: QuestionFacts[],
   researched: string[] = [],
   since: Record<string, Date> = {},
+  planKeys: string[] = [],
 ): QuestionCheck {
   const research = (input.researchCheck ?? {}) as Record<string, unknown>;
   const confirms = input.confirms === true;
@@ -313,12 +324,38 @@ export function checkQuestion(
     };
   }
   const enough = askedEnough(earlier, open, since);
-  const serving = open.filter((k) => !enough.includes(k));
+  let serving = open.filter((k) => !enough.includes(k));
   if (!serving.length) {
     return {
       ok: false,
       refused: 'asked_enough',
       detail: `Already asked ${INTERVIEW_LIMITS.ASKS_PER_CHECK} times: ${open.join(', ')}.`,
+    };
+  }
+  // No source for a two-sources check: ask once for the evidence plan, in code's own words, never
+  // again for sources (owner, 12-09). A card that also serves other checks serves only those.
+  const plans = serving.filter((k) => planKeys.includes(k));
+  if (plans.length && plans.length < serving.length) {
+    serving = serving.filter((k) => !plans.includes(k));
+  } else if (plans.length && !confirms) {
+    const asked = earlier.find(
+      (q) =>
+        q.format === HUB_EVIDENCE_PLAN_FORMAT &&
+        q.criterionKeys.some((k) => plans.includes(k)),
+    );
+    if (asked) {
+      return { ok: false, refused: 'asked_before', detail: asked.text };
+    }
+    return {
+      ok: true,
+      question: {
+        criterionKeys: plans,
+        text: EVIDENCE_PLAN_QUESTION,
+        why: EVIDENCE_PLAN_WHY,
+        researchNote: null,
+        format: HUB_EVIDENCE_PLAN_FORMAT,
+        options: [],
+      },
     };
   }
   if (confirms && !serving.every((k) => researched.includes(k))) {
@@ -394,6 +431,30 @@ export function checkQuestion(
   };
 }
 
+/**
+ * The checks the interview asks an evidence plan for instead of sources (owner, 12-09): open
+ * `two_sources` checks research found no source for and no source is recorded on.
+ */
+export function evidencePlanKeys(
+  criteria: {
+    key: string;
+    evidenceRule: string;
+    verdict?: string;
+    evidence?: { kind?: string; withdrawn?: unknown }[];
+  }[],
+  research: ResearchFinding[],
+): string[] {
+  return criteria
+    .filter(
+      (c) =>
+        c.evidenceRule === 'two_sources' &&
+        c.verdict !== 'met' &&
+        !research.some((r) => r.criterionKey === c.key) &&
+        !(c.evidence ?? []).some((e) => e.kind === 'source' && !e.withdrawn),
+    )
+    .map((c) => c.key);
+}
+
 /** Research findings as recorded: each names an open-or-not criterion of the piece and a source. */
 export function cleanFindings(
   runId: string,
@@ -419,14 +480,23 @@ export function cleanFindings(
     const cited = [sourceLabel, str(o.sourceRef, 500)]
       .map(normSource)
       .filter((x) => x.length >= 3);
-    const hits = seen.filter((h) => {
-      const n = normSource(h.source);
+    const matches = (source: string | undefined) => {
+      const n = normSource(source ?? '');
       return n.length >= 3 && cited.some((c) => c.includes(n) || n.includes(c));
-    });
+    };
+    const hits = seen.filter((h) => matches(h.source) || matches(h.ref));
     if (!hits.length) {
       dropped += 1;
       continue;
     }
+    // Chunk 10o: a hit with its own class-prefixed ref names the source; the model's ref doesn't.
+    // The hit the finding names exactly wins over one a loose match caught.
+    const exact = (v: string | undefined) =>
+      !!v && cited.includes(normSource(v));
+    const ref = (
+      hits.find((h) => h.ref && (exact(h.ref) || exact(h.source))) ??
+      hits.find((h) => h.ref)
+    )?.ref;
     // "Answered" only when what the lookup returned says it; otherwise it is context (partly).
     const backed = hits.some(
       (h) => grounded(text, h.text) >= INTERVIEW_LIMITS.FINDING_GROUNDED,
@@ -436,7 +506,7 @@ export function cleanFindings(
       criterionKey,
       text,
       sourceLabel,
-      sourceRef: str(o.sourceRef, 500) || null,
+      sourceRef: ref ?? (str(o.sourceRef, 500) || null),
       outcome: o.outcome === 'answered' && backed ? 'answered' : 'partly',
     });
   }
@@ -477,6 +547,11 @@ const TEXT_KEYS = [
 export interface SeenHit {
   source: string;
   text: string;
+  /**
+   * Chunk 10o: the hit's own class-prefixed `sourceRef` (`analytics:…`, `web:https://…`), when
+   * the lookup gave one. A finding that cites the hit carries this ref, set by code.
+   */
+  ref?: string;
 }
 
 const flatText = (v: unknown): string =>
@@ -505,11 +580,16 @@ export function sourceHits(
       (k) => typeof o[k] === 'string' && (o[k] as string).trim(),
     );
     if (key) {
+      const ref =
+        typeof o.sourceRef === 'string' && refClass(o.sourceRef)
+          ? o.sourceRef.trim().slice(0, 500)
+          : undefined;
       out.push({
         source: (o[key] as string).trim().slice(0, 300),
         text: TEXT_KEYS.map((k) => flatText(o[k]))
           .join(' ')
           .slice(0, 2000),
+        ...(ref ? { ref } : {}),
       });
     }
     for (const [k, v] of Object.entries(o)) {
@@ -681,6 +761,67 @@ export function declinedSince(
   return out;
 }
 
+/**
+ * Chunk 10m: a check asked enough that the idea's owner took back ("Answer it myself") to answer
+ * themselves, when nobody else could take it. Recorded as a `take_back` move on its last card.
+ */
+export interface TakeBackFacts {
+  ideaPieceId: string;
+  criterionKey: string;
+  at: Date | string;
+}
+
+/** Per check of this piece, the last time its owner took it back: asks before it don't count. */
+export function takenBackSince(
+  takeBacks: TakeBackFacts[],
+  ideaPieceId: string,
+): Record<string, Date> {
+  const out: Record<string, Date> = {};
+  for (const t of takeBacks) {
+    if (t.ideaPieceId !== ideaPieceId || !t.criterionKey) continue;
+    const at = new Date(t.at);
+    if (Number.isNaN(at.getTime())) continue;
+    if (!out[t.criterionKey] || out[t.criterionKey] < at)
+      out[t.criterionKey] = at;
+  }
+  return out;
+}
+
+/**
+ * Per check of this piece, from when its asks count again (askedEnough): the later of the last
+ * "outside the bets" decline and the last time the owner took it back.
+ */
+export function askAgainSince(
+  decisions: BetDecisionFacts[],
+  takeBacks: TakeBackFacts[],
+  ideaPieceId: string,
+): Record<string, Date> {
+  const out = declinedSince(decisions, ideaPieceId);
+  for (const [k, at] of Object.entries(
+    takenBackSince(takeBacks, ideaPieceId),
+  )) {
+    if (!out[k] || out[k] < at) out[k] = at;
+  }
+  return out;
+}
+
+/**
+ * A piece's checks asked enough that wait for someone who knows (chunk 07's "Asked twice, still
+ * open"): open, asked ASKS_PER_CHECK times since `since`, not out with someone on a passed card,
+ * and not held by a conflict or a bet decision. The owner may pass each, or take it back.
+ */
+export function stuckChecks(input: {
+  cards: QuestionFacts[];
+  gaps: string[];
+  since: Record<string, Date>;
+  held: string[];
+}): string[] {
+  const out = passedOut(input.cards);
+  return askedEnough(input.cards, input.gaps, input.since).filter(
+    (k) => !out.includes(k) && !input.held.includes(k),
+  );
+}
+
 /** A piece as the "outside the bets" rule reads it (chunk 05's view). */
 export interface BetPieceFacts {
   id: string;
@@ -709,6 +850,53 @@ export interface BetCandidate {
   reason: string;
   /** The met answer evidence a decline withdraws. */
   answerEvidenceIds: string[];
+  /** Every met answer's quote, newest first: what `betNamedIn` reads. */
+  answers?: string[];
+}
+
+/** The Strategy Agent's section whose statements are the strategy's bets. */
+export const STRATEGY_BETS_SECTION = 'bets';
+/** Share of a bet's words an answer must carry to name it, and the fewest such words. */
+export const BET_NAMED_SHARE = 0.6;
+export const BET_NAMED_MIN_WORDS = 4;
+
+const betWords = (t: string): string[] => [
+  ...new Set(
+    t
+      .toLowerCase()
+      .replace(/[^a-z0-9 ]+/g, ' ')
+      .split(' ')
+      .filter((w) => w.length > 3)
+      .map((w) => (w.endsWith('s') ? w.slice(0, -1) : w)),
+  ),
+];
+
+/**
+ * The bet an owner's answer names, if any (code, not the judge): a statement in the strategy's
+ * Bets section, decided or a hypothesis, whose words the answer carries (BET_NAMED_SHARE of them,
+ * at least BET_NAMED_MIN_WORDS). Prod 12-09: the owner wrote "it serves the decided bet that NGOs
+ * bear the ongoing running costs of the software after pilot funding", the judge quoted only the
+ * answer, and the Hub asked the product owner to accept it as outside the bets. When an answer
+ * names a bet, that statement is the check's source, and nobody needs to decide.
+ */
+export function betNamedIn(
+  answers: string[],
+  statements: StrategyStatement[],
+): StrategyStatement | null {
+  let best: { st: StrategyStatement; share: number } | null = null;
+  const said = new Set(answers.flatMap(betWords));
+  if (!said.size) return null;
+  for (const st of statements) {
+    if (st.sectionKey !== STRATEGY_BETS_SECTION) continue;
+    if (st.status !== 'decided' && st.status !== 'hypothesis') continue;
+    const bet = betWords(st.statement);
+    const hit = bet.filter((w) => said.has(w)).length;
+    if (hit < BET_NAMED_MIN_WORDS) continue;
+    const share = hit / bet.length;
+    if (share < BET_NAMED_SHARE) continue;
+    if (!best || share > best.share) best = { st, share };
+  }
+  return best?.st ?? null;
 }
 
 /**
@@ -753,15 +941,16 @@ export function outsideBetsCandidates(input: {
       );
       if (!answeredSince) continue;
     }
-    const latest = [...answers].sort(
+    const newest = [...answers].sort(
       (a, b) =>
         new Date(b.createdAt ?? 0).getTime() -
         new Date(a.createdAt ?? 0).getTime(),
-    )[0];
+    );
     out.push({
       criterionKey: c.key,
-      reason: (latest.quote ?? '').trim(),
+      reason: (newest[0].quote ?? '').trim(),
       answerEvidenceIds: answers.map((e) => e.id!),
+      answers: newest.map((e) => (e.quote ?? '').trim()).filter(Boolean),
     });
   }
   return out.filter((x) => x.reason);

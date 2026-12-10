@@ -12,8 +12,12 @@ strategy owner. The interview never argues a conflict.
         questions ─(otherwise)→ ask → report
 
 - `research` (deep pass only): the shared researcher over the open checks, with the
-  allowlisted source tools (code catalogue, code search, wiki). Findings are recorded
-  through `hub_record_research`, each with its source (rule 5).
+  allowlisted source tools (code catalogue, code search, wiki; chunk 10o adds analytics
+  aggregates, the Product Manual, interviews, bug reports, the old Roadmap and UX
+  signals). Findings are recorded through `hub_record_research`, each with its source
+  (rule 5). Then, when ally-be sent a `web_researcher` role, a capped web search for
+  outside facts; the pages it returned are recorded first (`hub_record_web_results`)
+  so a web finding counts only when it cites one.
 - `grade`: the shared critic, on a provider other than the question drafter's, grades
   the open checks against Hub sources (the idea's words, linked ideas, the owner's
   answers, research findings). Its verdicts go to `hub_submit_grades`, where ally-be
@@ -67,6 +71,8 @@ from app.core.strategy_agent.guard import RunGuard
 
 QUESTIONS = "questions"
 RESEARCHER = "researcher"
+#: Chunk 10o: the deep pass's web search loop (sent only when the Hub setting allows).
+WEB_RESEARCHER = "web_researcher"
 CRITIC = "critic"
 #: How many ranked candidates `ask` tries before giving up.
 MAX_ASK_TRIES = 4
@@ -183,6 +189,7 @@ def drafter_message(c: Dict[str, Any]) -> str:
     gaps = [g for g in c.get("gaps") or [] if g not in enough]
     researched = set(c.get("researched") or [])
     aside = c.get("setAside") or {}
+    plan = set(c.get("evidencePlan") or [])
     piece = (c.get("piece") or {}).get("name")
     lines = [
         *([f"Piece: {piece}", ""] if piece else []),
@@ -204,6 +211,12 @@ def drafter_message(c: Dict[str, Any]) -> str:
             )
         if x["key"] in aside:
             note.append("the owner said Not sure or Skip: ask it last, another way")
+        if x["key"] in plan:
+            note.append(
+                "research found no source: one card asks for the evidence plan"
+                " (\"There's no evidence for this yet. What experiment would show"
+                ' it?"); never ask for sources again'
+            )
         lines.append(
             f"- {x['key']}: {x.get('label')}. Check: {x.get('check')}. "
             f"Now: {x.get('verdict')}"
@@ -287,14 +300,58 @@ def drafter_role(role: Any, keys: List[str]) -> Any:
     return role.model_copy(update={"answer_schema": schema})
 
 
+#: What each evidence rule asks of the judge's quotes, in words (ally-be's `ruleMet`).
+#: Prod 12-09: given only the rule's code name, the judge quoted an owner's answer that
+#: named a decided bet but not the bet itself (so the Hub asked to accept the idea
+#: "outside the bets"), and met a "won't do" check only after a second "no conflict"
+#: card.
+#: `answer` keeps its code name: the Opportunity case's checks read as before.
+#: `two_sources` ("Backed by evidence, or a plan to gather it"; owner, 12-10; ally-be
+#: `twoSourcesWay`): one checkable source of an Ally-internal kind, or an evidence plan.
+EVIDENCE_RULES = {
+    "two_sources": (
+        'quote at least one checkable source (kind="source") of Ally\'s own:'
+        " analytics, user interviews, bug reports, the Product Manual, the Roadmap,"
+        " code, the wiki, a linked idea or the strategy. A person's answer may be"
+        " quoted beside it as its own evidence item. A person's answer alone, a web"
+        " source alone, or the two together never meet it: a web source is outside"
+        " facts, not evidence that Ally's users need it. When no evidence exists yet,"
+        ' a person\'s answer labelled "Evidence plan" meets it on its own only if it'
+        " names what will be tried, with whom, the result expected, and the result"
+        " that would change their mind; quote it as one evidence item, and grade it"
+        " partly_met when any of the four is missing."
+    ),
+    "source": (
+        'quote a checkable source (kind="source"); a person\'s answer alone never meets'
+        " it, though it may point you to the source. When the check is that the idea"
+        " does not go against a set of statements (such as what the strategy says the"
+        " company won't do): if the idea goes against any of them, or might, it is"
+        " never met; only when it plainly goes against none, quote the statement(s)"
+        " you checked it against and say in reason why none applies."
+    ),
+    "answer_and_source": (
+        'quote both a person\'s answer (kind="answer") and a checkable source'
+        ' (kind="source") that bears it out, as two evidence items. When the answer'
+        " names a strategy statement, quote that statement from its own source too."
+    ),
+}
+
+
+def _rule_words(rule: Any) -> str:
+    said = EVIDENCE_RULES.get(str(rule))
+    return f"To meet it, {said}" if said else f"(evidence: {rule})"
+
+
 def grader_inputs(c: Dict[str, Any], keys: List[str]) -> Dict[str, str]:
     rubric = "\n".join(
         f"- {x['key']}: {x.get('label')}. Met when: {x.get('check')} "
-        f"(evidence: {x.get('evidenceRule')})"
+        f"{_rule_words(x.get('evidenceRule'))}"
         for x in _criteria(c, keys)
     )
     sources = "\n\n".join(
-        f'<source id="{s["id"]}" label="{s.get("label", "")}">\n'
+        f'<source id="{s["id"]}"'
+        + (f' kind="{s["kind"]}"' if s.get("kind") else "")
+        + f' label="{s.get("label", "")}">\n'
         f"{str(s.get('text', ''))[:SOURCE_CHARS]}\n</source>"
         for s in c.get("sources") or []
     )
@@ -403,26 +460,98 @@ async def research_node(state: InterviewState, runtime: Runtime[InterviewContext
         ctx, out.submission, f"{ctx.request.run_id}:research"
     )
     status = {"ok": "done", "budget": "budget"}.get(out.status, out.status)
+    steps = [
+        _step(
+            "research",
+            status,
+            started,
+            cost_usd=round(out.cost_usd, 4),
+            log=[
+                {
+                    "status": out.status,
+                    "activity": out.activity[:12],
+                    "recorded": len(stored["recorded"]),
+                    "conflicts": stored["conflicts"],
+                }
+            ],
+            error=out.error,
+        )
+    ]
+    findings = len(stored["recorded"])
+    if out.status == "budget":
+        return {"steps": steps, "findings": findings, "status": "budget_spent"}
+    web = await _web_research(ctx, c, keys)
+    if web is not None:
+        steps.append(web["step"])
+        findings += web["recorded"]
+        if web["budget"]:
+            return {"steps": steps, "findings": findings, "status": "budget_spent"}
+    return {"steps": steps, "findings": findings}
+
+
+async def _web_research(
+    ctx: InterviewContext, c: Dict[str, Any], keys: List[str]
+) -> Optional[Dict[str, Any]]:
+    """Chunk 10o: the deep pass's web search, for outside facts only.
+
+    Runs when ally-be sent a `web_researcher` role (the Hub setting is on and an
+    Anthropic key exists), with at most `settings.web_searches` searches. The pages
+    the provider returned go to `hub_record_web_results` first (read from the
+    search's own blocks, never the model's words); ally-be then keeps only findings
+    that cite one of them, with a `web:<url>` ref.
+    """
+    role = ctx.role(WEB_RESEARCHER)
+    searches = int(ctx.setting("web_searches", 0) or 0)
+    if role is None or searches <= 0:
+        return None
+    started = time.monotonic()
+    brief = research_brief(c, keys)
+    note = str(ctx.setting("web_note", "") or "")
+    out = await research(
+        guard=ctx.guard,
+        role_name=WEB_RESEARCHER,
+        role=role,
+        brief=ResearchBrief(
+            brief.questions,
+            context=(note + "\n\n" + brief.context).strip() if note else brief.context,
+        ),
+        tools=[],
+        call_tool=None,
+        submit=_submit_spec(ctx),
+        max_steps=4,
+        web_searches=searches,
+        web_search_usd=float(ctx.setting("web_search_usd", 0.01) or 0.01),
+    )
+    run_id = ctx.request.run_id
+    if out.web_results:
+        await ctx.gateway.call(
+            "hub_record_web_results",
+            {"results": out.web_results},
+            call_id=f"{run_id}:web:seen",
+        )
+    stored = (
+        await _record_findings(ctx, out.submission, f"{run_id}:research:web")
+        if out.web_results
+        else {"recorded": [], "answered": 0, "conflicts": 0}
+    )
+    status = {"ok": "done", "budget": "budget"}.get(out.status, out.status)
     return {
-        "steps": [
-            _step(
-                "research",
-                status,
-                started,
-                cost_usd=round(out.cost_usd, 4),
-                log=[
-                    {
-                        "status": out.status,
-                        "activity": out.activity[:12],
-                        "recorded": len(stored["recorded"]),
-                        "conflicts": stored["conflicts"],
-                    }
-                ],
-                error=out.error,
-            )
-        ],
-        "findings": len(stored["recorded"]),
-        **({"status": "budget_spent"} if out.status == "budget" else {}),
+        "step": _step(
+            "web_research",
+            status,
+            started,
+            cost_usd=round(out.cost_usd, 4),
+            log=[
+                {
+                    "status": out.status,
+                    "pages": len(out.web_results),
+                    "recorded": len(stored["recorded"]),
+                }
+            ],
+            error=out.error,
+        ),
+        "recorded": len(stored["recorded"]),
+        "budget": out.status == "budget",
     }
 
 

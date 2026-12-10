@@ -144,6 +144,7 @@ export class ProductHubSettingsService {
         reminderWorkingDays: settings.reminderWorkingDays,
         composerAgent: !!settings.composerAgent,
         composerReportsBugs: !!settings.composerReportsBugs,
+        researchWebSearch: settings.researchWebSearch !== false,
         updatedAt: settings.updatedAt,
         updatedBy: person(settings.updatedBy),
       },
@@ -375,6 +376,7 @@ export class ProductHubSettingsService {
       reminderWorkingDays?: number;
       composerAgent?: boolean;
       composerReportsBugs?: boolean;
+      researchWebSearch?: boolean;
     },
     actor: number,
   ) {
@@ -398,6 +400,9 @@ export class ProductHubSettingsService {
       }
       if (patch.composerReportsBugs !== undefined) {
         row.composerReportsBugs = !!patch.composerReportsBugs;
+      }
+      if (patch.researchWebSearch !== undefined) {
+        row.researchWebSearch = !!patch.researchWebSearch;
       }
       const after = this.generalSnapshot(row);
       if (JSON.stringify(before) === JSON.stringify(after)) return;
@@ -1190,6 +1195,7 @@ export class ProductHubSettingsService {
       reminderWorkingDays: row.reminderWorkingDays,
       composerAgent: !!row.composerAgent,
       composerReportsBugs: !!row.composerReportsBugs,
+      researchWebSearch: row.researchWebSearch !== false,
     };
   }
 

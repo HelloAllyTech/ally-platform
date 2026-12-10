@@ -1844,7 +1844,13 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
       'spoken languages costs three sets of those. Two further calls are ' +
       'sequenced rather than parallel: `spoken_languages` decides which ' +
       'languages to fan out over, and `language_voices` then casts a voice ' +
-      'per language from the voice catalog. Also invoked server-side by ' +
+      'per language from the voice catalog (narrowed in code to voices of ' +
+      "the character's gender). With an approved roleplay plan, `assessment` " +
+      '(the Assessment Designer) turns its pass criteria and moments into ' +
+      'scored behaviours and picks library events, with one repair call. ' +
+      'A text field still over its length limit is tightened by the ' +
+      '`agent-builder-condense` row. ' +
+      'Also invoked server-side by ' +
       'Course Copilot (AgentBuilderChainService) for each new roleplay a ' +
       'course needs — the same chain, tagged with courseCopilotSessionId.',
     kind: AiTaskKind.COMPLETION,
@@ -2149,7 +2155,7 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
       'Gemini renders from an aspect ratio rather than pixel dimensions and has no quality setting.',
     kind: AiTaskKind.IMAGE,
     provider: 'openai',
-    defaultModel: 'gpt-image-1.5',
+    defaultModel: 'gpt-image-2',
     configuredBy: 'OPENAI_IMAGE_MODEL / GEMINI_IMAGE_MODEL',
     configPath: 'openai.imageModel',
   },
@@ -2168,7 +2174,7 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
       'the roleplay cover library.',
     kind: AiTaskKind.IMAGE,
     provider: 'openai',
-    defaultModel: 'gpt-image-1.5',
+    defaultModel: 'gpt-image-2',
     configuredBy: 'OPENAI_IMAGE_MODEL / GEMINI_IMAGE_MODEL',
     configPath: 'openai.imageModel',
   },
@@ -2318,8 +2324,10 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
       'A deep pass (an interview starting or retried) and the question pre-check on later passes',
     detail:
       'The shared researcher: a read-only tool loop (at most 8 calls) over the code catalogue, code ' +
-      'search and the developer wiki through the agent gateway, ending in submit_findings. No ' +
-      'learner, end-person or Roadmap data is reachable (the Idea agent allowlist). Inside the ' +
+      'search and the developer wiki through the agent gateway, and (chunk 10o) analytics ' +
+      'aggregates (test organisations excluded), the Product Manual, interview summaries, bug ' +
+      'report counts and titles, the old Roadmap and UX signals, ending in submit_findings. No ' +
+      'learner or end-person data is reachable (the Idea agent allowlist). Inside the ' +
       "interview run's cap.",
     kind: AiTaskKind.COMPLETION,
     provider: 'openai',
@@ -2357,8 +2365,8 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
       'A Strategy fit deep pass and the question pre-check on later passes',
     detail:
       "The shared researcher with the Strategy fit tools: the Strategy Agent's current model through " +
-      'the agent gateway (read-only: statements and their state), the code catalogue, code search and the ' +
-      'wiki, ending in submit_findings with findings and any decided statements the idea goes against. ' +
+      'the agent gateway (read-only: statements and their state), the code catalogue, code search, the ' +
+      'wiki and (chunk 10o) the analytics, Manual, interview, bug, Roadmap and UX sources, ending in submit_findings with findings and any decided statements the idea goes against. ' +
       "Inside the interview run's cap.",
     kind: AiTaskKind.COMPLETION,
     provider: 'openai',
@@ -2394,14 +2402,35 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     trigger: 'A PRD deep pass and the question pre-check on later passes',
     detail:
       'The shared researcher for the PRD: a read-only tool loop (at most 8 calls) over the code ' +
-      'catalogue, code search and the developer wiki through the agent gateway. Inside the interview ' +
-      "run's cap.",
+      'catalogue, code search and the developer wiki through the agent gateway, and (chunk 10o) ' +
+      'analytics aggregates, the Product Manual, interview summaries, bug report counts and titles, ' +
+      "the old Roadmap and UX signals. Inside the interview run's cap.",
     kind: AiTaskKind.COMPLETION,
     provider: 'openai',
     defaultModel: 'gpt-4o-mini',
     configuredBy:
       'LLM_FAST_MODEL, resolved by ally-be (the prompt row wins) and sent with the run',
     promptOverride: 'product_hub_prd_researcher',
+  },
+  {
+    id: 'product-hub-interview-web-researcher',
+    task: LlmTask.PRODUCT_HUB_INTERVIEW,
+    runtime: LlmRuntime.ALLY_AI,
+    tier: LlmModelTier.FAST,
+    trigger:
+      'A Hub interview\'s deep pass, when the Hub setting "Research may search the web" is on (the default) and an Anthropic key is configured',
+    detail:
+      "The shared researcher's web variant (chunk 10o): Anthropic's server-side web search, at most 3 " +
+      "searches a run ($0.01 each, charged to the run's cap), on the interviewing agent's own " +
+      'researcher prompt, ending in submit_findings. For outside facts only (vendors, prices, ' +
+      "standards). ally-ai's code records the pages the search returned; a finding counts only when " +
+      "it cites one of them (web:<url>). Labelled under the agent's product_hub_* usage task.",
+    kind: AiTaskKind.COMPLETION,
+    provider: 'anthropic',
+    defaultModel: 'claude-haiku-5-5',
+    configuredBy:
+      "The Strategy Agent's web researcher pick (StrategyLlmService.webResearchTarget, the cheaper Haiku)",
+    promptOverride: 'product_hub_interview_researcher',
   },
   {
     id: 'product-hub-grade-piece',
@@ -2455,7 +2484,7 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
       'job rows in generated_images; cost estimated per image in costUsd.',
     kind: AiTaskKind.IMAGE,
     provider: 'openai',
-    defaultModel: 'gpt-image-1.5',
+    defaultModel: 'gpt-image-2',
     configuredBy:
       'IMAGE_STUDIO_TEXT_PROVIDER / IMAGE_STUDIO_TEXT_MODEL / IMAGE_STUDIO_REFERENCE_PROVIDER / IMAGE_STUDIO_REFERENCE_MODEL',
     configPath: 'openai.imageModel',
@@ -4295,6 +4324,97 @@ const COURSE_COPILOT_TASKS: AiTaskEntry[] = [
     promptOverride: 'course_copilot_roleplay_fit_check',
   },
   {
+    id: 'course-copilot-roleplay-plan-critic',
+    task: LlmTask.COURSE_COPILOT_ROLEPLAY_PLAN_CRITIC,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.REASONING,
+    trigger:
+      'The Roleplay Agent proposes a plan (propose_plan), before the trainer sees it',
+    detail:
+      'One critic pass per turn over the proposed plan against the brief (pass criteria ' +
+      'each called for, moments that build, temptations, character fit, states, opening ' +
+      'line, moments for the length). Blocking findings go back to the agent, which revises ' +
+      'and proposes again in the same turn without a second critique. A failed call never ' +
+      'blocks the plan. At most 6 findings. JSON mode.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-5.4-mini',
+    configuredBy: 'LLM_REASONING_MODEL',
+    promptOverride: 'course_copilot_roleplay_plan_critic',
+  },
+  {
+    id: 'agent-builder-condense',
+    task: LlmTask.AGENT_BUILDER_CONDENSE,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.FAST,
+    trigger:
+      'An Agent Builder text field (title, challenge description, role instruction, backstory) is still over its length limit',
+    detail:
+      'Up to two calls per over-long field, each given the text itself and asked to cut a ' +
+      'share of its words, instead of writing the field again (which overshot again). Fast ' +
+      'tier on purpose: a reasoning model spent its whole output budget counting words and ' +
+      'returned nothing. Cutting at a sentence stays the last resort.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-4o-mini',
+    configuredBy: 'LLM_FAST_MODEL',
+    promptOverride: 'agent_builder_condense',
+  },
+  {
+    id: 'agent-builder-consistency-review',
+    task: LlmTask.AGENT_BUILDER_CONSISTENCY_REVIEW,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.REASONING,
+    trigger:
+      'The Agent Builder finishes building a roleplay from an approved plan (and on Check again)',
+    detail:
+      'Reads the built fields against the approved plan: every moment can happen, one ' +
+      'character throughout, opening and states fit. Problems by field; the wizard rewrites ' +
+      'each named field once and reviews again. Runs beside the safety review, so a build ' +
+      'costs two review calls, or four with a repair. Never blocks. JSON mode.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-5.4-mini',
+    configuredBy: 'LLM_REASONING_MODEL',
+    promptOverride: 'agent_builder_consistency_review',
+  },
+  {
+    id: 'roleplay-scoring-session-judge',
+    task: LlmTask.ROLEPLAY_SCORING_SESSION_JUDGE,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.REASONING,
+    trigger:
+      'A learner roleplay session has ended and settled (scoring v2 drain, ROLEPLAY_SCORING_V2=shadow), or a Scenario Report run is re-scored',
+    detail:
+      "Reads the whole conversation once with the roleplay's rubric and decides each behaviour " +
+      'once (good practice shown, poor practice done, steps left undone), citing lines. Code ' +
+      'turns the verdicts into the v2 score. Shadow mode: stored in roleplay_score_judgments ' +
+      'beside scenario_sessions.score, which it never changes. One call per session. JSON mode.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-5.4-mini',
+    configuredBy: 'LLM_REASONING_MODEL',
+    promptOverride: 'roleplay_scoring_session_judge',
+  },
+  {
+    id: 'agent-builder-safety-review',
+    task: LlmTask.AGENT_BUILDER_SAFETY_REVIEW,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.REASONING,
+    trigger:
+      'The Agent Builder finishes building a roleplay (and on Check again)',
+    detail:
+      'Reads the built fields and scoring for harm: method detail, sexual or hateful ' +
+      'content, scoring that rewards unsafe practice; picks the library trigger warnings ' +
+      'that apply (set in code). Blocking problems left after one rewrite disable Publish ' +
+      'in the wizard until fixed and checked again. JSON mode.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-5.4-mini',
+    configuredBy: 'LLM_REASONING_MODEL',
+    promptOverride: 'agent_builder_safety_review',
+  },
+  {
     id: 'agent-builder-revise-plan',
     task: LlmTask.AGENT_BUILDER_REVISE_PLAN,
     runtime: LlmRuntime.ALLY_BE,
@@ -4334,7 +4454,7 @@ const COURSE_COPILOT_TASKS: AiTaskEntry[] = [
       'row, so the session budget counts each at COURSE_COPILOT_IMAGE_COST_USD.',
     kind: AiTaskKind.IMAGE,
     provider: 'openai',
-    defaultModel: 'gpt-image-1.5',
+    defaultModel: 'gpt-image-2',
     configuredBy: 'OPENAI_IMAGE_MODEL / GEMINI_IMAGE_MODEL',
     configPath: 'openai.imageModel',
   },

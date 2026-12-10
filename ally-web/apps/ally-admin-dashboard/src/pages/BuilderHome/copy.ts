@@ -13,11 +13,27 @@ export const BUILDER_HOME = {
     buttonNarrow: "Make a bot · on a computer",
     openLink: "Back to your good bots",
   },
+  /** The page's three tabs. */
   tabs: {
+    label: "Good Bots",
+    create: "Create new bot",
+    bots: "Your bots",
+    credits: "Credits",
+  },
+  /** Your bots' sub-tabs: Active is every bot that is not a draft (live or paused). */
+  views: {
     label: "Show good bots",
     all: "All",
-    active: "On shift",
+    active: "Active",
+    drafts: "Drafts",
     archived: "Archived",
+  },
+  creditsLoading: "Loading credits…",
+  search: "Search your good bots",
+  noMatch: "No good bots match “{query}” here. Try other words, or look in another tab.",
+  empty: {
+    active: "No active good bots yet.",
+    drafts: "No drafts. A good bot you are still setting up shows here.",
   },
   open: {
     emptyTitle: "You don't have any good bots yet.",

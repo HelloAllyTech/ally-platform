@@ -70,13 +70,19 @@ export interface HubComposerResult {
 }
 
 export interface HubSearchResult {
-  kind: "idea" | "opportunity";
+  /** `old_roadmap`: a Hub idea copied from the old Roadmap (it opens as an idea). */
+  kind: "idea" | "opportunity" | "old_roadmap";
   id: string;
   ideaId: string;
   title: string;
   code: string | null;
   state: HubIdeaState;
   path: string;
+  /**
+   * The old Roadmap report's id when the result is a bug report copied from it (an app user's or
+   * staff report): tagged Bug and opened on the Hub's bug page. Missing from older servers.
+   */
+  bugReportId?: string | null;
 }
 
 export interface HubActivityItem {

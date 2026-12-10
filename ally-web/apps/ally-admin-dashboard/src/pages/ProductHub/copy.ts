@@ -131,6 +131,10 @@ export const hubCopy = {
     reportsBugsOff: "Off: every message is read as an idea, a question or a request, as before.",
     reportsBugsOn:
       "On: a message about something broken is filed as a bug report straight to Bug Hunter, with the screen, browser and time. No idea is made and nobody is interviewed.",
+    researchWeb: "Research may search the web",
+    researchWebOff: "Off: interviews look things up only in Ally's own sources.",
+    researchWebOn:
+      "On: an interview's research may also search the web for outside facts, such as what a vendor offers or a standard says. At most 3 searches an interview pass, about $0.03.",
     theProductOwner: "the product owner",
     on: "On",
     off: "Off",
@@ -266,7 +270,7 @@ export const evidenceLabel: Record<HubEvidenceRule, string> = {
   answer: "An answer",
   source: "A source",
   answer_and_source: "An answer and a source",
-  two_sources: "2 independent sources",
+  two_sources: "Evidence, or a plan to gather it",
 };
 
 /** The four cell values, in the words the brief asks for. */
@@ -810,8 +814,11 @@ export const piecesCopy = {
     answer: "Needs an answer",
     source: "Needs a source",
     answer_and_source: "Needs an answer and a source",
-    two_sources: "Needs two sources",
+    two_sources: "Needs evidence, or a plan to gather it",
   } as Record<string, string>,
+  /** How an evidence check was settled: by evidence, or by a plan (owner, 12-09, 12-10). */
+  backedBy: (sources: string[]) => `Backed by: ${sources.join("; ")}`,
+  evidenceToGather: (plan: string) => `Evidence to gather: ${plan}`,
   noEvidence: "No evidence yet.",
   answerKind: "Answer",
   sourceKind: "Source",
@@ -927,6 +934,11 @@ export const interviewCopy = {
   productOwner: "the product owner",
   waitingOnStrategy: (owner: string) =>
     `Waiting for ${owner}. Nothing is needed from you until they answer.`,
+  /** The decision it waits on is the reader's own: where to make it. */
+  waitingOnYouDecision: "This waits on your decision in",
+  waitingOnYouStrategy: "This waits on your answer in",
+  needsYouLink: "Needs you",
+  strategyLink: "Strategy",
   more: (n: number) => (n === 1 ? "about 1 more question" : `about ${n} more questions`),
   nothingYet: "No question right now. Start again to look for what's still missing.",
   stoppedFailed: "The last pass stopped before it could ask anything.",
@@ -951,6 +963,8 @@ export const interviewCopy = {
   noReply: {
     working: "The Hub is looking into it. You can reply once it asks the next question.",
     waiting: (name: string) => `Nothing to answer: waiting for ${name}.`,
+    waitingOnYouDecision: "Nothing to answer here: your decision waits in Needs you.",
+    waitingOnYouStrategy: "Nothing to answer here: your answer waits in Strategy.",
     passed: (name: string) => `Nothing to answer: the open question is with ${name}.`,
     locked: "Nothing to answer: this part is complete.",
     opportunity: "Nothing to answer: this idea is now an Opportunity.",
@@ -1181,7 +1195,10 @@ export const needsYouCopy = {
     passAgain: "Pass to someone else",
     answerHere: "Answer it",
     stuck: "Asked twice, still open",
-    stuckWhat: "These checks wait for someone who knows. Pass each to them.",
+    stuckWhat: "These checks wait for someone who knows. Pass each to them, or answer it yourself.",
+    /** Chunk 10m: the owner takes a stuck check back; the interview asks it again. */
+    answerMyself: "Answer it myself",
+    takenBack: "It's back with you. Its next question will come up in the chat.",
     answeredBy: (name: string) => `Answered by ${name}`,
   },
 };
@@ -1395,6 +1412,8 @@ export const roadmapCopy = {
       `Written from answers and sources in the interview. ${met} of ${total} checks met, against version ${version} of this piece's checks.`,
     optional: "optional",
     nothing: "Nothing recorded yet.",
+    backedBy: (sources: string[]) => `Backed by: ${sources.join("; ")}`,
+    evidenceToGather: (plan: string) => `Evidence to gather: ${plan}`,
     lockedOn: (date: string | null) => (date ? `Locked ${date}` : "Locked"),
     stillOpen: "Still open",
     metaShort: (met: number, total: number, version: number) =>
@@ -1606,4 +1625,7 @@ export const searchCopy = {
   failed: "Couldn't search just now.",
   opportunity: "Opportunity",
   idea: "Idea",
+  bug: "Bug",
+  /** A bug report's row for someone who can't open Bugs: it is listed, with no link. */
+  bugNotOpen: "You can't open Bugs in the Hub.",
 };

@@ -53,6 +53,7 @@ vi.mock("@api/productHubInterview", () => ({
   useAnswerHubQuestionMutation: () => [api.answer, { isLoading: false }],
   useNotSureHubQuestionMutation: () => [vi.fn(), { isLoading: false }],
   useSkipHubQuestionMutation: () => [vi.fn(), { isLoading: false }],
+  useTakeBackHubQuestionMutation: () => [vi.fn(), { isLoading: false }],
 }));
 vi.mock("@api/productHubNeedsYou", () => ({
   useAnswerHeldQuestionMutation: () => [vi.fn(), { isLoading: false }],

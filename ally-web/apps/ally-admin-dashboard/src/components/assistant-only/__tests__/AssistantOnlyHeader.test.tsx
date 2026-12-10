@@ -1,10 +1,10 @@
 import React from "react";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // `@constants` first: the admin app's barrel does module-load-time work.
-import "@constants";
+import { en } from "@constants";
 
 import { AssistantOnlyHeader } from "../AssistantOnlyHeader";
 import { ASSISTANT_HEADER_SLOT_ID } from "../headerSlot";
@@ -14,9 +14,6 @@ vi.mock("@api", async importOriginal => ({
   ...(await importOriginal<typeof import("@api")>()),
   useGetMyCreditsQuery: () => ({ data: plan.data }),
   useGetFeatureTogglesQuery: () => ({ data: plan.features }),
-}));
-vi.mock("../../../pages/Credits/MyCredits", () => ({
-  MyCreditsPanel: () => <div data-testid="credits-panel-stub">Credits content</div>,
 }));
 vi.mock("../ChangeLogPanel", () => ({
   ChangeLogPanel: () => <div data-testid="changelog-panel-stub">Change log content</div>,
@@ -40,10 +37,8 @@ const renderAt = (path: string) =>
   );
 
 const openMenu = () => fireEvent.click(screen.getByTestId("corner-menu-button"));
-const openPlanTab = async () => {
-  fireEvent.click(screen.getByRole("tab", { name: "Credits" }));
-  await screen.findByTestId("credits-panel-stub");
-};
+/** The carousel shows the sign-in page's own list, so the count follows it. */
+const FEATURE_COUNT = en.assistantsShell.login.capabilities.items.length;
 
 describe("AssistantOnlyHeader", () => {
   beforeEach(() => {
@@ -61,45 +56,30 @@ describe("AssistantOnlyHeader", () => {
     expect(screen.queryByRole("link", { name: "Credits" })).not.toBeInTheDocument();
   });
 
-  it("gives a creator three tabs: About, Credits (the one money tab, CR4 B1) and Change log", () => {
+  it("gives a creator two tabs, About and Change log: Credits is on the home page now", () => {
     renderAt("/assistants");
     openMenu();
     expect(screen.getAllByRole("tab").map(tab => tab.textContent)).toEqual([
       "About",
-      "Credits",
       "Change log",
     ]);
-    expect(screen.queryByRole("tab", { name: /plan/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: "Credits" })).not.toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "About" })).toHaveAttribute("aria-selected", "true");
-    expect(screen.queryByTestId("assistant-only-plan-line")).not.toBeInTheDocument();
     expect(screen.getByTestId("corner-menu-profile")).toHaveTextContent(
       "Signed in as asha@clinic.example",
     );
-    expect(screen.queryByTestId("credits-panel-stub")).not.toBeInTheDocument();
   });
 
-  it("draws the credits content in the drawer on the Credits tab, with no link out", async () => {
+  it("steps between the tabs with the arrow keys", () => {
     renderAt("/assistants");
     openMenu();
-    await openPlanTab();
-    expect(screen.getByRole("dialog")).toContainElement(screen.getByTestId("credits-panel-stub"));
-    expect(screen.getByRole("tab", { name: "Credits" })).toHaveAttribute("aria-selected", "true");
-    expect(screen.queryByRole("link", { name: "Credits" })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("tab", { name: "About" }));
-    expect(screen.queryByTestId("credits-panel-stub")).not.toBeInTheDocument();
-  });
-
-  it("steps between the tabs with the arrow keys", async () => {
-    renderAt("/assistants");
-    openMenu();
-    await openPlanTab();
     fireEvent.keyDown(screen.getByRole("tablist"), { key: "ArrowRight" });
     expect(screen.getByRole("tab", { name: "Change log" })).toHaveAttribute(
       "aria-selected",
       "true",
     );
     fireEvent.keyDown(screen.getByRole("tablist"), { key: "ArrowLeft" });
-    expect(screen.getByRole("tab", { name: "Credits" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: "About" })).toHaveAttribute("aria-selected", "true");
   });
 
   it("draws the Change log in the drawer as the last tab, and ArrowRight wraps back to About", async () => {
@@ -122,7 +102,7 @@ describe("AssistantOnlyHeader", () => {
     const about = screen.getByTestId("corner-menu-about");
     expect(about).toHaveTextContent("A good bot your community can trust, built without code.");
     expect(within(about).getByText("How it works")).toBeInTheDocument();
-    expect(within(about).getAllByTestId("corner-about-feature")).toHaveLength(9);
+    expect(within(about).getAllByTestId("corner-about-feature")).toHaveLength(FEATURE_COUNT);
     expect(
       within(about)
         .getAllByRole("listitem")
@@ -142,18 +122,21 @@ describe("AssistantOnlyHeader", () => {
     openMenu();
     const carousel = screen.getByRole("group", { name: "Features" });
     expect(carousel).toHaveAttribute("aria-roledescription", "carousel");
-    expect(screen.getByTestId("corner-about-count")).toHaveTextContent("1 of 9");
+    expect(screen.getByTestId("corner-about-count")).toHaveTextContent(`1 of ${FEATURE_COUNT}`);
     expect(screen.getByTestId("corner-about-prev")).toBeDisabled();
     fireEvent.click(screen.getByTestId("corner-about-next"));
-    expect(screen.getByTestId("corner-about-count")).toHaveTextContent("2 of 9");
+    expect(screen.getByTestId("corner-about-count")).toHaveTextContent(`2 of ${FEATURE_COUNT}`);
     expect(screen.getByTestId("corner-about-prev")).toBeEnabled();
     const slides = within(carousel).getAllByTestId("corner-about-feature");
     expect(slides[0]).toHaveAttribute("aria-hidden", "true");
     expect(slides[1]).not.toHaveAttribute("aria-hidden");
     fireEvent.keyDown(carousel, { key: "ArrowLeft" });
-    expect(screen.getByTestId("corner-about-count")).toHaveTextContent("1 of 9");
-    for (let i = 0; i < 12; i += 1) fireEvent.keyDown(carousel, { key: "ArrowRight" });
-    expect(screen.getByTestId("corner-about-count")).toHaveTextContent("9 of 9");
+    expect(screen.getByTestId("corner-about-count")).toHaveTextContent(`1 of ${FEATURE_COUNT}`);
+    for (let i = 0; i < FEATURE_COUNT + 3; i += 1)
+      fireEvent.keyDown(carousel, { key: "ArrowRight" });
+    expect(screen.getByTestId("corner-about-count")).toHaveTextContent(
+      `${FEATURE_COUNT} of ${FEATURE_COUNT}`,
+    );
     expect(screen.getByTestId("corner-about-next")).toBeDisabled();
   });
 
@@ -176,13 +159,13 @@ describe("AssistantOnlyHeader", () => {
     expect(drawer).toContainElement(screen.getByRole("tablist"));
   });
 
-  it("keeps Log out in the drawer header beside the email, on every tab", async () => {
+  it("keeps Log out in the drawer header beside the email, on every tab", () => {
     renderAt("/assistants");
     openMenu();
     const header = screen.getByTestId("corner-menu-profile").parentElement as HTMLElement;
     expect(header).toContainElement(screen.getByTestId("assistant-only-logout"));
     expect(header).toContainElement(screen.getByTestId("corner-menu-close"));
-    await openPlanTab();
+    fireEvent.click(screen.getByRole("tab", { name: "Change log" }));
     expect(screen.getByTestId("assistant-only-logout")).toBeInTheDocument();
   });
 
@@ -209,15 +192,12 @@ describe("AssistantOnlyHeader", () => {
     expect(screen.getByTestId("assistant-only-logout")).toBeInTheDocument();
   });
 
-  it("gives a builder with the Assistants switch the Credits tab even before credits answer", async () => {
+  it("gives a builder with the Assistants switch the tabs even before credits answer", () => {
     plan.data = undefined;
     plan.features = ["whatsapp_bot"];
     renderAt("/assistants");
     openMenu();
-    await openPlanTab();
-    await waitFor(() => expect(screen.getByRole("tab", { name: "Credits" })).toBeVisible());
-    fireEvent.click(screen.getByRole("tab", { name: "About" }));
-    expect(screen.queryByTestId("assistant-only-plan-line")).not.toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Change log" })).toBeVisible();
   });
 
   it("on Credits, offers the way back to their good bots", () => {

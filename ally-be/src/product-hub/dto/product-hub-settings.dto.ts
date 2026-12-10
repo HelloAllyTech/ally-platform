@@ -68,6 +68,14 @@ export class ProductHubGeneralDto {
   @IsOptional()
   @IsBoolean()
   composerReportsBugs?: boolean;
+
+  @ApiPropertyOptional({
+    description:
+      "Chunk 10o: an interview's deep pass may search the web, at most 3 searches a run (on by default)",
+  })
+  @IsOptional()
+  @IsBoolean()
+  researchWebSearch?: boolean;
 }
 
 export class ProductHubHolderDto {

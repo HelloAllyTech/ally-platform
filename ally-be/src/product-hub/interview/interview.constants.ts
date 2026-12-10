@@ -48,19 +48,55 @@ export type QuestionStatus = (typeof QUESTION_STATUSES)[number];
  */
 export const HUB_OPEN_FORMAT = 'open';
 
+/**
+ * The evidence-plan card (owner, 12-09): when research finds no source for a `two_sources` check
+ * (the PRD's "Backed by evidence, or a plan to gather it"), the interview asks once for the
+ * experiment that will produce the evidence instead of asking again and again for sources. Its
+ * answer is recorded as an evidence plan (`evidence_plan:<card id>`) and can settle the check.
+ * Shown as an open card.
+ */
+export const HUB_EVIDENCE_PLAN_FORMAT = 'evidence_plan';
+export const EVIDENCE_PLAN_QUESTION =
+  "There's no evidence for this yet. What experiment would show it?";
+export const EVIDENCE_PLAN_WHY =
+  "Research found no sources for this check. Say what you'll try, with whom, the result you expect, and the result that would change your mind.";
+
 /** The gateway agent: the Idea agent. Its tools are allowlisted below and nowhere else (rule 2). */
 export const HUB_GATEWAY_AGENT = 'product_hub_idea';
 
 /** The Opportunity case, the first piece interviewed (chunk 06). */
 export const INTERVIEW_PIECE_KEY = 'opportunity_case';
 
+/**
+ * Chunk 10o: the researcher's checkable sources beyond the code (`research-sources.service.ts`):
+ * analytics aggregates, the Product Manual, user interviews, bug reports, the old Roadmap and UX
+ * signals. Read-only; no LLM call behind any of them.
+ */
+export const HUB_SOURCE_TOOLS = [
+  'analytics_usage',
+  'analytics_language_quality',
+  'analytics_ai_spend',
+  'manual_search',
+  'manual_read',
+  'user_interviews',
+  'bug_reports',
+  'roadmap_search',
+  'ux_friction',
+] as const;
+export type HubSourceTool = (typeof HUB_SOURCE_TOOLS)[number];
+
+/** Chunk 10o: ally-ai's code records the pages a web search returned (never the model). */
+export const HUB_WEB_RESULTS_TOOL = 'hub_record_web_results';
+
 export const HUB_READ_TOOLS = [
   'hub_interview_context',
   'code_knowledge',
   'search_code',
   'wiki_search',
+  ...HUB_SOURCE_TOOLS,
 ] as const;
 export const HUB_WRITE_TOOLS = [
+  HUB_WEB_RESULTS_TOOL,
   'hub_record_research',
   'hub_submit_grades',
   'hub_propose_reopen',
@@ -72,11 +108,14 @@ export const HUB_RESEARCH_TOOLS = [
   'code_knowledge',
   'search_code',
   'wiki_search',
+  ...HUB_SOURCE_TOOLS,
 ] as const;
 
 export const INTERVIEW_TASK_IDS = {
   QUESTIONS: 'product-hub-interview-questions',
   RESEARCHER: 'product-hub-interview-researcher',
+  /** Chunk 10o: the deep pass's web search loop (Anthropic's server-side search). */
+  WEB_RESEARCHER: 'product-hub-interview-web-researcher',
   CRITIC: 'product-hub-grade-piece',
 } as const;
 
@@ -230,6 +269,11 @@ export const BET_DECISION_STATUSES = [
 export type BetDecisionStatus = (typeof BET_DECISION_STATUSES)[number];
 /** `recordedByCheck` on the source evidence an accept records. */
 export const BET_DECISION_CHECK = 'product_owner_accepted_outside_bets';
+/**
+ * `recordedByCheck` on the source code records when the owner's answer names a bet in the strategy
+ * (`betNamedIn`): the bet's statement, so no "outside the bets" decision is raised.
+ */
+export const BET_NAMED_CHECK = 'owner_answer_names_strategy_bet';
 /** `sourceRef` prefix of that evidence: the decision it came from. */
 export const BET_DECISION_SOURCE_REF = 'bet_decision';
 export const BET_DECISION_LIMITS = {

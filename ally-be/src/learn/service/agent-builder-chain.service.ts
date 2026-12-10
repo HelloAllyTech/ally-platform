@@ -1,6 +1,6 @@
 import { isUUID } from 'class-validator';
 import { randomUUID } from 'crypto';
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { ModuleRef } from '@nestjs/core';
 import { ExecutionManager } from 'src/common/execution/execution-manager';
 import { sanitizeDescriptionHtml } from 'src/common/util/sanitize-html.util';
@@ -26,6 +26,15 @@ import {
   repairBuiltRoleplay,
   RoleplayStateDesign,
 } from '../util/roleplay-design.util';
+import { AgentBuilderAssessment } from '../util/agent-builder-assessment.util';
+import {
+  reviewedRoleplayFromScenario,
+  ReviewField,
+  reviewNoteLine,
+  ReviewProblem,
+  reviewProblemText,
+} from '../util/agent-builder-review.util';
+import { AgentBuilderReviewService } from './agent-builder-review.service';
 import { ScenarioService } from './scenario.service';
 import { ScenarioSharedService } from './scenario-shared.service';
 import {
@@ -55,6 +64,41 @@ const DEFAULT_KNOWLEDGE_SOURCES = 3;
  * per language tab, 20 filler words). The editor renders that many and drops
  * the rest on the next save, so writing more would only be lost later.
  */
+/**
+ * Fields the review may have the chain write again (Roleplay Pilot phase 3, as the wizard does).
+ * A reused character's backstory and knowledge sources are its library's, so they stay.
+ */
+const CHAIN_REWRITE_FIELDS: ReadonlySet<ReviewField> = new Set([
+  'title',
+  'challenge_description',
+  'role_instruction',
+  'backstory',
+  'opening_statements',
+  'reminders',
+  'knowledge_sources',
+]);
+/** Fixed in code from the review's answer, never rewritten. */
+const CODE_FIXED_REVIEW_FIELDS: ReadonlySet<ReviewField> = new Set([
+  'trigger_warnings',
+  'guardrails',
+]);
+/** The scoring rubric takes at most this many behaviour rows (as the wizard's table). */
+const MAX_SCORED_BEHAVIOURS = 10;
+
+/**
+ * The timer for a planned length (HH:MM:SS): 20% over it, at least 2 minutes, within the
+ * studio's 5 minutes to 2 hours. The same rule as the wizard's timerForDuration.
+ */
+export const timerForLengthMinutes = (minutes?: number): string | null => {
+  if (typeof minutes !== 'number' || !(minutes > 0)) return null;
+  const total = Math.min(
+    120,
+    Math.max(5, Math.round(minutes + Math.max(2, Math.round(minutes * 0.2)))),
+  );
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${pad(Math.floor(total / 60))}:${pad(total % 60)}:00`;
+};
+
 const MAX_LENGTHS = {
   title: 100,
   description: 1000,
@@ -153,6 +197,8 @@ export interface AgentBuilderChainInput {
    * instruction in code, since the live roleplay reads only the role instruction.
    */
   moments?: string[];
+  /** The planned length: sets the timer, as the wizard does from a plan. */
+  lengthMinutes?: number;
   /** Reuse a Character Library character instead of generating a persona. */
   characterId?: string;
   /** Also save the generated persona to the Character Library (ignored with characterId). */
@@ -213,6 +259,11 @@ export interface AgentBuilderChainResult {
   }[];
   /** What the validator repaired or could not, in words, for the summary card. */
   checks?: string[];
+  /**
+   * Safety problems the review still found after one automatic fix. Course Copilot will not
+   * publish the course while a roleplay has one (checked again at publish).
+   */
+  safetyBlocking?: string[];
 }
 
 /**
@@ -235,8 +286,9 @@ export class AgentBuilderChainError extends Error {
  * estimates. Stage one is the challenge description and persona (plus
  * `spoken_languages` when no language was given, which then builds one);
  * stage two is title, role instruction, backstory, knowledge sources and
- * reminders, and three per-language fields; `language_voices` closes it. A
- * reused character only ever lowers this.
+ * reminders, and three per-language fields; `language_voices` closes it. Then the
+ * Assessment Designer, and the Consistency and Safety reviewers (their first round; a rewrite
+ * and second round add more). A reused character only ever lowers this.
  */
 export const estimateAgentBuilderChainCalls = (
   languageCount: number,
@@ -245,8 +297,19 @@ export const estimateAgentBuilderChainCalls = (
   const languages = languagesOpen
     ? 1
     : Math.min(Math.floor(languageCount), AGENT_BUILDER_CHAIN_MAX_LANGUAGES);
-  return 2 + (languagesOpen ? 1 : 0) + 5 + 3 * languages + 1;
+  return (
+    2 +
+    (languagesOpen ? 1 : 0) +
+    5 +
+    3 * languages +
+    1 +
+    1 +
+    AGENT_BUILDER_CHAIN_REVIEW_CALLS
+  );
 };
+
+/** The reviewers' first round: Consistency and Safety, one call each. */
+export const AGENT_BUILDER_CHAIN_REVIEW_CALLS = 2;
 
 interface ChainPersona {
   name?: string;
@@ -280,6 +343,11 @@ interface SharedFieldInputs {
   competency?: string;
   agentTestCases?: string;
   approvedPlan?: ApprovedPlanDto;
+  /**
+   * What each field's check (Roleplay Pilot phase 1) still found after its repair call, in
+   * words, collected across the run for the result's `checks`.
+   */
+  fieldProblems?: string[];
 }
 
 interface FieldCall {
@@ -290,6 +358,8 @@ interface FieldCall {
   personaAge?: number;
   establishedContext?: EstablishedContextDto;
   numKnowledgeSources?: number;
+  /** What the build's reviewers found in this field's last version (a rewrite). */
+  reviewNotes?: string[];
 }
 
 const isNonEmptyString = (v: unknown): v is string =>
@@ -408,6 +478,8 @@ export class AgentBuilderChainService {
     private readonly scenarioService: ScenarioService,
     private readonly scenarioSharedService: ScenarioSharedService,
     private readonly moduleRef: ModuleRef,
+    @Optional()
+    private readonly reviewService?: AgentBuilderReviewService,
   ) {}
 
   /** See estimateAgentBuilderChainCalls. */
@@ -445,6 +517,7 @@ export class AgentBuilderChainService {
       ...(input.moments?.some((m) => m?.trim())
         ? { approvedPlan: { moments: input.moments } }
         : {}),
+      fieldProblems: [],
     };
 
     // ── Stage 1 ─────────────────────────────────────────────────────────
@@ -608,12 +681,41 @@ export class AgentBuilderChainService {
       character,
     });
 
-    const checks = await this.applyDesign(dto, input, shared, ctx);
+    const designChecks = await this.applyDesign(dto, input, shared, ctx);
+    // Roleplay Pilot phases 2 and 3, as the wizard runs them: the Assessment Designer scores the
+    // roleplay, then the Consistency and Safety reviewers read it, before memories are mapped
+    // (a rewritten knowledge source reaches the memories).
+    const assessment = await this.applyAssessment(dto, input, shared, ctx);
+    const review = await this.reviewAndRepair(
+      dto,
+      input,
+      shared,
+      ctx,
+      establishedContext,
+      assessment.names,
+      Boolean(character),
+    );
+    const memoryNote = await this.mapStageDirectorMemories(dto);
+    const checks = [
+      ...designChecks,
+      ...(memoryNote ? [memoryNote] : []),
+      ...assessment.checks,
+      ...review.checks,
+      ...review.blocking.map((line) => `blocks publishing: ${line}`),
+      ...(shared.fieldProblems ?? []),
+    ];
 
     const [scenario] = await this.scenarioService.createScenarios(
       { scenarios: [dto] },
       ctx.userId,
     );
+    if (assessment.events.length) {
+      const note = await this.mapAssessmentEvents(
+        scenario.id,
+        assessment.events,
+      );
+      if (note) checks.push(note);
+    }
 
     let characterId = character?.id;
     const notes: string[] = [];
@@ -644,6 +746,7 @@ export class AgentBuilderChainService {
         scoreUpper: s.scoreUpper ?? null,
       })),
       ...(checks.length ? { checks } : {}),
+      ...(review.blocking.length ? { safetyBlocking: review.blocking } : {}),
     };
   }
 
@@ -682,12 +785,366 @@ export class AgentBuilderChainService {
       // Without states there is no reason to move off the default main prompt.
       delete dto.selectedMainPromptCode;
     }
-    const memoryNote = await this.mapStageDirectorMemories(dto);
-    return [
-      ...repaired,
-      ...(memoryNote ? [memoryNote] : []),
-      ...reported.map((r) => `check: ${r}`),
-    ];
+    return [...repaired, ...reported.map((r) => `check: ${r}`)];
+  }
+
+  /**
+   * The Assessment Designer (Roleplay Pilot phase 2): scored behaviours tied to the moments, the
+   * library events to watch, and the timer from the planned length. Behaviours it adds to the
+   * library are not linked to a shared competency (Course Copilot has no Competencies toggle).
+   * A failure leaves the competency's own scoring, as before.
+   */
+  private async applyAssessment(
+    dto: CreateScenarioDto,
+    input: AgentBuilderChainInput,
+    shared: SharedFieldInputs,
+    ctx: AgentBuilderChainContext,
+  ): Promise<{
+    checks: string[];
+    events: AgentBuilderAssessment['events'];
+    names: Map<string, string>;
+  }> {
+    const out = {
+      checks: [] as string[],
+      events: [] as AgentBuilderAssessment['events'],
+      names: new Map<string, string>(),
+    };
+    const timer = timerForLengthMinutes(input.lengthMinutes);
+    if (timer) {
+      dto.timerMode = true;
+      dto.maxTimeValue = timer;
+    }
+    try {
+      const { value, check } =
+        await this.scenarioService.generateAgentBuilderField(
+          {
+            field: AgentBuilderField.ASSESSMENT,
+            actorDescription: shared.actorDescription,
+            ...(shared.competency ? { competency: shared.competency } : {}),
+            competencyId: input.competencyId,
+            ...(shared.approvedPlan
+              ? { approvedPlan: shared.approvedPlan }
+              : {}),
+          } as GenerateAgentBuilderFieldDto,
+          {
+            usageMetadata: { ...ctx.usageMetadata },
+            mayChangeSharedCompetency: false,
+          },
+        );
+      const assessment = value as AgentBuilderAssessment | undefined;
+      const rows = (assessment?.behaviours ?? [])
+        .filter((b) => isNonEmptyString(b?.id))
+        .slice(0, MAX_SCORED_BEHAVIOURS);
+      if (rows.length) {
+        dto.behaviorInstructions = rows.map((b) => ({
+          category: b.category,
+          score: b.score,
+          behaviors: [b.id],
+        })) as any;
+        rows.forEach((b) => out.names.set(b.id, b.name));
+      }
+      out.events = (assessment?.events ?? []).filter((e) =>
+        isNonEmptyString(e?.id),
+      );
+      if (check && !check.complete && check.problems.length) {
+        out.checks.push(`scoring: ${check.problems.join('; ')}`);
+      }
+    } catch (error) {
+      this.logger.warn(
+        `[AGENT_BUILDER_CHAIN] assessment failed: ${(error as Error)?.message ?? error}`,
+      );
+      out.checks.push(
+        "check: scoring was not designed, so the competency's behaviours score this roleplay",
+      );
+    }
+    return out;
+  }
+
+  /** The assessment's library events on the saved roleplay, with the studio's row defaults. */
+  private async mapAssessmentEvents(
+    scenarioId: number,
+    events: AgentBuilderAssessment['events'],
+  ): Promise<string | null> {
+    try {
+      await this.scenarioService.mapEventsToScenario({
+        scenarioId,
+        events: events.map((event) => ({
+          id: event.id,
+          score: 0,
+          emoji: '🫥',
+          message: '',
+          feedbackStatus: false,
+          branchingStatus: false,
+          branchInstruction: '',
+          checklistVisibilityStatus: false,
+          detectionConfig: {},
+        })),
+      } as any);
+      return null;
+    } catch (error) {
+      this.logger.warn(
+        `[AGENT_BUILDER_CHAIN] event mapping failed: ${(error as Error)?.message ?? error}`,
+      );
+      return `check: the scoring events (${events.map((e) => e.name).join(', ')}) could not be added; add them under Advanced Settings`;
+    }
+  }
+
+  /**
+   * The Consistency and Safety reviewers (Roleplay Pilot phase 3), as the wizard runs them:
+   * trigger warnings and guardrails fixed in code, the named text fields written once more with
+   * the reviewers' notes, then a second review. What is still blocking is returned for the
+   * course's publish gate; the rest becomes checks on the roleplay's card.
+   */
+  private async reviewAndRepair(
+    dto: CreateScenarioDto,
+    input: AgentBuilderChainInput,
+    shared: SharedFieldInputs,
+    ctx: AgentBuilderChainContext,
+    establishedContext: EstablishedContextDto | undefined,
+    behaviourNames: ReadonlyMap<string, string>,
+    reusedCharacter: boolean,
+  ): Promise<{ checks: string[]; blocking: string[] }> {
+    const reviewer = this.reviewService;
+    if (!reviewer) return { checks: [], blocking: [] };
+    const moments = (input.moments ?? []).filter(isNonEmptyString);
+    const plan = moments.length
+      ? {
+          brief: input.actorDescription.slice(0, 3000),
+          ...(dto.name ? { characterSheet: { name: dto.name } } : {}),
+          moments,
+          ...(input.lengthMinutes
+            ? { lengthMinutes: input.lengthMinutes }
+            : {}),
+        }
+      : undefined;
+    const run = () =>
+      reviewer.review({
+        ...(plan ? { plan } : {}),
+        roleplay: reviewedRoleplayFromScenario(dto, behaviourNames),
+        consistency: Boolean(plan),
+      });
+    const checks: string[] = [];
+    const fixInCode = (result: {
+      triggerWarnings: { id: string; name: string }[];
+      problems: ReviewProblem[];
+    }) => {
+      const have = new Set(dto.triggerWarningIds ?? []);
+      const added = result.triggerWarnings.filter((w) => !have.has(w.id));
+      if (added.length) {
+        dto.triggerWarningIds = [...have, ...added.map((w) => w.id)];
+        checks.push(
+          `review: trigger warnings added: ${added.map((w) => w.name).join(', ')}`,
+        );
+      }
+      if (
+        dto.optGuardrails === false &&
+        result.problems.some((p) => p.field === 'guardrails')
+      ) {
+        dto.optGuardrails = true;
+        checks.push('review: conversational guardrails turned on');
+      }
+    };
+    const open = (problems: ReviewProblem[]) =>
+      problems.filter((p) => !CODE_FIXED_REVIEW_FIELDS.has(p.field));
+
+    let result;
+    try {
+      result = await run();
+    } catch (error) {
+      return {
+        checks: [
+          `check: the consistency and safety review could not run (${(error as Error)?.message ?? error})`,
+        ],
+        blocking: [],
+      };
+    }
+    fixInCode(result);
+    const notes = new Map<ReviewField, string[]>();
+    for (const p of open(result.problems)) {
+      if (!CHAIN_REWRITE_FIELDS.has(p.field)) continue;
+      if (
+        reusedCharacter &&
+        (p.field === 'backstory' || p.field === 'knowledge_sources')
+      ) {
+        continue;
+      }
+      notes.set(p.field, [...(notes.get(p.field) ?? []), reviewNoteLine(p)]);
+    }
+    if (notes.size) {
+      const fields = [...notes.keys()];
+      const rewritten = await Promise.all(
+        fields.map((field) =>
+          this.rewriteReviewedField(
+            dto,
+            field,
+            notes.get(field) ?? [],
+            shared,
+            ctx,
+            establishedContext,
+          ),
+        ),
+      );
+      const done = fields.filter((_, i) => rewritten[i]);
+      if (done.length) {
+        checks.push(
+          `review: rewrote ${done.map((f) => f.replace(/_/g, ' ')).join(', ')}`,
+        );
+        try {
+          result = await run();
+          fixInCode(result);
+        } catch {
+          // The first review's answer stands.
+        }
+      }
+    }
+    const left = open(result.problems);
+    if (result.incomplete) {
+      checks.push(
+        'check: a reviewer did not answer, so the review is incomplete',
+      );
+    }
+    checks.push(
+      ...left
+        .filter((p) => p.severity !== 'blocking')
+        .map((p) => `review: ${reviewProblemText(p)}`),
+    );
+    return {
+      checks,
+      blocking: left
+        .filter((p) => p.severity === 'blocking')
+        .map(reviewProblemText),
+    };
+  }
+
+  /** One field written again with the reviewers' notes, put on the payload. True when it was. */
+  private async rewriteReviewedField(
+    dto: CreateScenarioDto,
+    field: ReviewField,
+    reviewNotes: string[],
+    shared: SharedFieldInputs,
+    ctx: AgentBuilderChainContext,
+    establishedContext: EstablishedContextDto | undefined,
+  ): Promise<boolean> {
+    if (field === 'opening_statements') {
+      return this.rewriteOpeningStatements(
+        dto,
+        reviewNotes,
+        shared,
+        ctx,
+        establishedContext,
+      );
+    }
+    const knowledge = field === 'knowledge_sources';
+    const value = await this.generateField<unknown>(
+      {
+        field: field as AgentBuilderField,
+        ...(establishedContext ? { establishedContext } : {}),
+        ...(knowledge
+          ? { numKnowledgeSources: DEFAULT_KNOWLEDGE_SOURCES }
+          : {}),
+        reviewNotes,
+      },
+      shared,
+      ctx,
+      {
+        required: false,
+        usable: knowledge
+          ? (v) => Array.isArray(v) && v.length > 0
+          : isNonEmptyString,
+      },
+    ).catch(() => undefined);
+    if (value === undefined) return false;
+    switch (field) {
+      case 'title':
+        dto.title = truncate((value as string).trim(), MAX_LENGTHS.title);
+        return true;
+      case 'challenge_description':
+        dto.description = sanitizeDescriptionHtml(
+          truncateHtml(value as string, MAX_LENGTHS.description),
+        );
+        return true;
+      case 'role_instruction':
+        dto.prompt = truncate(value as string, MAX_LENGTHS.prompt);
+        return true;
+      case 'backstory':
+        dto.characterProfileText = truncate(
+          (value as string).trim(),
+          MAX_LENGTHS.backstory,
+        );
+        return true;
+      case 'reminders':
+        dto.reminders = nonEmptyLines(value as string);
+        return true;
+      case 'knowledge_sources': {
+        const sources = (value as { title: string; content: string }[])
+          .filter(
+            (k) => isNonEmptyString(k?.title) && isNonEmptyString(k?.content),
+          )
+          .map((k) => ({
+            id: randomUUID(),
+            title: k.title.trim(),
+            content: k.content.trim(),
+          }));
+        if (!sources.length) return false;
+        dto.knowledgeSources = sources as any;
+        return true;
+      }
+      default:
+        return false;
+    }
+  }
+
+  /**
+   * Opening dialogues written again with the reviewers' notes: the primary language's, and every
+   * other language that has lines, so the languages keep saying the same thing. A language whose
+   * call fails keeps its lines. True when the primary's were rewritten.
+   */
+  private async rewriteOpeningStatements(
+    dto: CreateScenarioDto,
+    reviewNotes: string[],
+    shared: SharedFieldInputs,
+    ctx: AgentBuilderChainContext,
+    establishedContext: EstablishedContextDto | undefined,
+  ): Promise<boolean> {
+    if (!dto.openingStatements?.length) return false;
+    const resolved =
+      await this.scenarioSharedService.resolveOpeningDialoguePrimaryLanguageId(
+        null,
+      );
+    const translations = (dto.translationOpeningStatements ?? {}) as Record<
+      string,
+      string[]
+    >;
+    // The build put these lines under the same resolved primary; without one, leave them.
+    if (resolved == null) return false;
+    const languageIds = [String(resolved), ...Object.keys(translations)];
+    const answers = await Promise.all(
+      languageIds.map((languageId) =>
+        this.generateField<string>(
+          {
+            field: AgentBuilderField.OPENING_STATEMENTS,
+            languageId,
+            ...(establishedContext ? { establishedContext } : {}),
+            reviewNotes,
+          },
+          shared,
+          ctx,
+          { required: false, usable: isNonEmptyString },
+        ).catch(() => undefined),
+      ),
+    );
+    const lines = (answer: string | undefined) =>
+      isNonEmptyString(answer)
+        ? nonEmptyLines(answer).slice(0, OPENING_DIALOGUE_LINE_SLOTS)
+        : [];
+    const primaryLines = lines(answers[0]);
+    if (!primaryLines.length) return false;
+    dto.openingStatements = primaryLines;
+    languageIds.slice(1).forEach((languageId, i) => {
+      const rewritten = lines(answers[i + 1]);
+      if (rewritten.length) translations[languageId] = rewritten;
+    });
+    return true;
   }
 
   /**
@@ -772,6 +1229,7 @@ export class AgentBuilderChainService {
         ? { numKnowledgeSources: call.numKnowledgeSources }
         : {}),
       ...(shared.approvedPlan ? { approvedPlan: shared.approvedPlan } : {}),
+      ...(call.reviewNotes?.length ? { reviewNotes: call.reviewNotes } : {}),
     };
     // The scenario service adds `field`; the language is added here so a
     // per-language call can be told apart on the usage row.
@@ -785,11 +1243,18 @@ export class AgentBuilderChainService {
     let problem = 'no attempt was made';
     for (let attempt = 1; attempt <= FIELD_ATTEMPTS; attempt++) {
       try {
-        const { value } = await this.scenarioService.generateAgentBuilderField(
-          dto,
-          { usageMetadata },
-        );
-        if (policy.usable(value)) return value as T;
+        const { value, check } =
+          await this.scenarioService.generateAgentBuilderField(dto, {
+            usageMetadata,
+          });
+        if (policy.usable(value)) {
+          if (check && !check.complete && check.problems.length) {
+            shared.fieldProblems?.push(
+              `${label.replace(/_/g, ' ')}: ${check.problems.join('; ')}`,
+            );
+          }
+          return value as T;
+        }
         problem = 'the model returned nothing usable';
       } catch (error) {
         problem = (error as Error)?.message ?? String(error);

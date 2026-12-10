@@ -1,13 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
-import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 
 import {
   useCreateBlankBotDraftMutation,
   useGetTemplateCatalogueQuery,
   useSaveOnboardingMutation,
 } from "@api";
-import { GoodBotsWordmark } from "@components/brand";
 import { Button } from "@components/button";
 import { Input } from "@components/input";
 import { ButtonVariant } from "@components/types";
@@ -238,9 +237,6 @@ const PREVIEW = {
 const Frame: React.FC<{ screen: number; saved?: boolean }> = ({ screen, saved = false }) => (
   <>
     <header className="ally-flow__top">
-      <Link to={ROUTES.WHATSAPP_BOT} className="ally-flow__brand">
-        <GoodBotsWordmark size="sm" />
-      </Link>
       {/* Nothing is saved before the first answer makes the draft. */}
       {saved && <span className="ally-flow__saved">{FLOW_COPY.saved}</span>}
     </header>

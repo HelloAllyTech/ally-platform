@@ -98,7 +98,7 @@ export class StrategyLink implements StrategyLinkPort {
 
   async statements() {
     const rows: StrategyStatement[] = await this.db.query(
-      `SELECT e."id", s."title" AS "section", e."status", e."statement"
+      `SELECT e."id", s."title" AS "section", e."sectionKey", e."status", e."statement"
          FROM "strategy_elements" e
          JOIN "strategy_sections" s ON s."key" = e."sectionKey" AND s."status" = 'active'
         WHERE e."retiredAt" IS NULL

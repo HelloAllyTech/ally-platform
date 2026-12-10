@@ -21,7 +21,11 @@ model. As in ally-be:
 - a conflict needs a decided statement, a known check and a reason; two a run, never the
   same statement twice; it holds its check (not asked, never met) until the strategy
   owner answers (Not sure or Skip keep it held), and the answer becomes a source;
-- `two_sources` needs met evidence from two different sources.
+- `two_sources` ("Backed by evidence, or a plan to gather it"; owner, 12-10; ally-be
+  `twoSourcesWay`) is met by at least one source of an Ally-internal class (the
+  `sourceRef` prefix, else the source id's), alone or with an answer; an answer alone or
+  `web` sources never meet it. Or by an evidence plan: the answer to the evidence-plan
+  card, which is asked (in code's words) instead of sources when research found none.
 
 A fixture's "researchable" facts are what the code tools return; its "owner" answers
 are what a scripted owner would say. Nothing here calls a model.
@@ -37,6 +41,26 @@ FINDING_GROUNDED = 0.5
 ASKS_PER_CHECK = 2
 CONFLICTS_PER_RUN = 2
 PIECE_NAMES = {"idea": "Opportunity case", "strategy": "Strategy fit", "prd": "PRD"}
+CLASS_PREFIXES = ("analytics", "web", "interviews", "bugs", "manual", "roadmap")
+WEAK_CLASSES = ("web",)
+EVIDENCE_PLAN_FORMAT = "evidence_plan"
+EVIDENCE_PLAN_QUESTION = (
+    "There's no evidence for this yet. What experiment would show it?"
+)
+EVIDENCE_PLAN_WHY = (
+    "Research found no sources for this check. Say what you'll try, with whom, the"
+    " result you expect, and the result that would change your mind."
+)
+
+
+def source_class(e: Dict[str, Any]) -> str:
+    """A gathered source's class: its `sourceRef` prefix, else its id's prefix."""
+    ref = str(e.get("sourceRef") or "").strip().lower()
+    prefix = ref.split(":")[0]
+    if ":" in ref and prefix in CLASS_PREFIXES:
+        return prefix
+    head = str(e.get("source") or "").split(":")[0]
+    return "strategy" if head == "strategy_answer" else head
 
 
 def _norm(text: str) -> str:
@@ -88,7 +112,7 @@ class FakeHubGateway:
         kinds = {e["kind"] for e in met}
         rule = c.get("evidenceRule", "answer")
         if rule == "two_sources":
-            ok = len({e.get("source") for e in met}) >= 2
+            ok = self.two_sources_way(met) is not None
         elif rule == "answer":
             ok = "answer" in kinds
         elif rule == "source":
@@ -98,6 +122,34 @@ class FakeHubGateway:
         if ok:
             return "met"
         return "partly_met" if ev else "missing"
+
+    def two_sources_way(self, met: List[Dict[str, Any]]) -> Optional[str]:
+        if any(
+            source_class(e) not in WEAK_CLASSES for e in met if e["kind"] == "source"
+        ):
+            return "evidence"
+        plans = {
+            f"answer:{q['id']}"
+            for q in self.questions
+            if q.get("format") == EVIDENCE_PLAN_FORMAT
+        }
+        if any(e.get("source") in plans for e in met if e["kind"] == "answer"):
+            return "plan"
+        return None
+
+    def evidence_plan_keys(self) -> List[str]:
+        """Open two-sources checks research found nothing for and no source is on."""
+        found = {r["criterionKey"] for r in self.research}
+        return [
+            c["key"]
+            for c in self.criteria
+            if c.get("evidenceRule") == "two_sources"
+            and c["key"] in self.gaps()
+            and c["key"] not in found
+            and not any(
+                e["kind"] == "source" for e in self.evidence.get(c["key"]) or []
+            )
+        ]
 
     def gaps(self) -> List[str]:
         return [
@@ -122,12 +174,15 @@ class FakeHubGateway:
         ]
         for q in self.questions:
             if q["status"] == "answered" and q.get("answer"):
+                plan = q.get("format") == EVIDENCE_PLAN_FORMAT
                 out.append(
                     {
                         "id": f"answer:{q['id']}",
                         "kind": "answer",
-                        "label": f"Owner's answer to \"{q['text']}\"",
+                        "label": ("Evidence plan: " if plan else "")
+                        + f"Owner's answer to \"{q['text']}\"",
                         "text": q["answer"],
+                        **({"sourceRef": f"evidence_plan:{q['id']}"} if plan else {}),
                     }
                 )
         for r in self.research:
@@ -137,6 +192,7 @@ class FakeHubGateway:
                     "kind": "source",
                     "label": r["sourceLabel"],
                     "text": r["text"],
+                    "sourceRef": r.get("sourceRef") or r["sourceLabel"],
                 }
             )
         if self.agent == "strategy":
@@ -238,6 +294,7 @@ class FakeHubGateway:
             ],
             "gaps": gaps,
             "researched": [k for k in gaps if k in self.researched()],
+            "evidencePlan": self.evidence_plan_keys(),
             "setAside": aside,
             "askedEnough": self.asked_enough(),
             "linkedIdeas": [],
@@ -250,7 +307,8 @@ class FakeHubGateway:
                 for r in self.research
             ],
             "sources": [
-                {k: s[k] for k in ("id", "label", "text")} for s in self.sources()
+                {k: s[k] for k in ("id", "kind", "label", "text")}
+                for s in self.sources()
             ],
         }
 
@@ -355,6 +413,7 @@ class FakeHubGateway:
                         "grade": grade,
                         "kind": by_id[e["source"]]["kind"],
                         "quote": e["quote"],
+                        "sourceRef": by_id[e["source"]].get("sourceRef"),
                     }
                 )
             tally["recorded"] += 1
@@ -395,6 +454,31 @@ class FakeHubGateway:
         serving = [k for k in open_ if k not in self.asked_enough()]
         if not serving:
             return {"refused": "asked_enough"}
+        plans = [k for k in serving if k in self.evidence_plan_keys()]
+        if plans and len(plans) < len(serving):
+            serving = [k for k in serving if k not in plans]
+        elif plans and not confirms:
+            if any(
+                q.get("format") == EVIDENCE_PLAN_FORMAT
+                and set(q["criterionKeys"]) & set(plans)
+                for q in self.questions
+            ):
+                return {"refused": "asked_before"}
+            qid = f"q{len(self.questions) + 1}"
+            self.questions.append(
+                {
+                    "id": qid,
+                    "criterionKeys": plans,
+                    "text": EVIDENCE_PLAN_QUESTION,
+                    "why": EVIDENCE_PLAN_WHY,
+                    "researchNote": None,
+                    "confirms": False,
+                    "format": EVIDENCE_PLAN_FORMAT,
+                    "status": "asked",
+                    "answer": None,
+                }
+            )
+            return {"ok": True, "questionId": qid}
         if confirms and not all(k in self.researched() for k in serving):
             return {"refused": "confirm_not_researched"}
         if not confirms and all(k in self.researched() for k in serving):

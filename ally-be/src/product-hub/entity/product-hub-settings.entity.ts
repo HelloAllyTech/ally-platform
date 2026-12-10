@@ -37,6 +37,13 @@ export class ProductHubSettings extends BaseWithoutTenantEntity {
   @Column({ type: 'boolean', default: false })
   composerReportsBugs!: boolean;
 
+  /**
+   * Chunk 10o: on (the default), an interview's deep pass may search the web for outside facts,
+   * at most three searches a run, each billed to the run. Off, research reads Ally's own sources.
+   */
+  @Column({ type: 'boolean', default: true })
+  researchWebSearch!: boolean;
+
   @Column({ type: 'int', nullable: true })
   updatedBy?: number | null;
 }

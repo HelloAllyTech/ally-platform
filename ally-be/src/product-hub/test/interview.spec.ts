@@ -22,11 +22,15 @@ import type {
   InterviewRunResult,
 } from '../interview/interview-ai.client';
 import {
+  askAgainSince,
+  askedEnough,
   buildSources,
   checkQuestion,
   cleanFindings,
   researchedKeys,
   setAside,
+  stuckChecks,
+  takenBackSince,
   type ResearchFinding,
 } from '../interview/interview.rules';
 import type {
@@ -293,6 +297,32 @@ class MemoryInterviewStore implements InterviewStorePort {
       .filter((r) => r.startedByUserId === userId)
       .reduce((t, r) => t + (r.status === 'running' ? r.capUsd : r.costUsd), 0);
   }
+  /** Chunk 10m: `take_back` moves, as the store joins them to their card's piece. */
+  takeBackRows: {
+    ideaId: string;
+    questionId: string;
+    criterionKey: string;
+    userId: number;
+    at: Date;
+  }[] = [];
+  async takeBacks(ideaId: string) {
+    return this.takeBackRows
+      .filter((t) => t.ideaId === ideaId)
+      .map((t) => ({
+        ideaPieceId: this.questionRows.find((q) => q.id === t.questionId)!
+          .ideaPieceId,
+        criterionKey: t.criterionKey,
+        at: t.at,
+      }));
+  }
+  async insertTakeBack(row: {
+    ideaId: string;
+    questionId: string;
+    criterionKey: string;
+    userId: number;
+  }) {
+    this.takeBackRows.push({ ...row, at: new Date() });
+  }
 }
 
 /** The Strategy Agent, faked: a model of statements, its owner, and the cards on its feed. */
@@ -456,9 +486,11 @@ describe('Opportunity case interview (chunk 06)', () => {
         .filter((t) => t.kind === 'write')
         .map((t) => t.name);
       expect(writes.every((n) => n.startsWith('hub_'))).toBe(true);
-      // Nothing reopens, and nothing reads learner, end-person, Roadmap or helpline data.
+      // Nothing reopens, and nothing reads learner, end-person or helpline data. Chunk 10o (the
+      // owner's call) adds aggregate analytics, the Manual, interview summaries, bug report
+      // counts and titles, the old Roadmap and UX signals: research-sources.spec.ts.
       expect(agent.tools.map((t) => t.name).join(' ')).not.toMatch(
-        /reopen_piece|withdraw|transcript|helpline|chat|crm|roadmap|issue|analytics/,
+        /reopen_piece|withdraw|transcript|helpline|chat|crm|issue/,
       );
     });
 
@@ -509,6 +541,209 @@ describe('Opportunity case interview (chunk 06)', () => {
         lastRun().id,
       );
       expect(out).toEqual({ refused: 'piece_not_locked' });
+    });
+  });
+
+  describe('chunk 10o: checkable sources beyond the code', () => {
+    const sources = {
+      run: jest.fn(async (name: string) => ({
+        ok: true,
+        class: 'analytics',
+        window: { from: '2026-09-10', to: '2026-12-09', label: 'last 90 days' },
+        items: [
+          {
+            title: 'Analytics: Hindi roleplay language quality, last 90 days',
+            text: 'Hindi: 13.4 severity-weighted language-judge errors per 100 judged AI turns, between 2026-09-10 and 2026-12-09.',
+            sourceRef: `analytics:language-quality/hindi /analytics?tab=language&range=90d 2026-09-10..2026-12-09 (${name})`,
+          },
+        ],
+      })),
+    };
+    const withSources = () => {
+      tools = new InterviewGatewayTools(
+        { register: (a: AgentGatewayAgent) => (agent = a) } as never,
+        store,
+        pieces,
+        {
+          knowledge: jest.fn(async () => ({ ok: true, hits: [] })),
+          searchCode: jest.fn(async () => ({ ok: true, results: [] })),
+          wikiSearch: jest.fn(async () => ({ ok: true, results: [] })),
+        } as never,
+        { hasToggle: jest.fn(async (u: number) => toggleOn.has(u)) } as never,
+        link,
+        undefined,
+        sources as never,
+      );
+      tools.onModuleInit();
+    };
+    const finding = (over: Record<string, unknown>) => ({
+      criterionKey: 'how_we_know',
+      text: 'Hindi roleplays have 13.4 language-judge errors per 100 judged AI turns.',
+      outcome: 'answered',
+      ...over,
+    });
+
+    it('a finding citing an analytics item carries its analytics: ref, set by code', async () => {
+      withSources();
+      await make().start(ME, IDEA);
+      const runId = lastRun().id;
+      const out = await call(
+        'analytics_language_quality',
+        { range: '90d' },
+        runId,
+      );
+      expect((out.items as unknown[]).length).toBe(1);
+      const rec = await call(
+        'hub_record_research',
+        {
+          findings: [
+            finding({
+              sourceLabel:
+                'Analytics: Hindi roleplay language quality, last 90 days',
+              // The model's own ref is replaced by the item's.
+              sourceRef: 'made-up',
+            }),
+          ],
+        },
+        runId,
+      );
+      expect((rec.recorded as string[]).length).toBe(1);
+      const saved = lastRun().research[lastRun().research.length - 1];
+      expect(saved.sourceRef).toMatch(
+        /^analytics:language-quality\/hindi \/analytics\?tab=language&range=90d 2026-09-10\.\.2026-12-09/,
+      );
+      expect(saved.outcome).toBe('answered');
+    });
+
+    it('records web pages only from the web results tool, as web:<url> sources', async () => {
+      withSources();
+      await make().start(ME, IDEA);
+      const runId = lastRun().id;
+      const seen = await call(
+        'hub_record_web_results',
+        {
+          results: [
+            {
+              url: 'https://vendor.example/pricing',
+              title: 'Vendor pricing',
+              text: 'Speech to text costs $0.006 a minute.',
+            },
+            { url: 'javascript:alert(1)', title: 'bad' },
+          ],
+        },
+        runId,
+      );
+      expect(seen).toEqual({ ok: true, recorded: 1 });
+      const rec = await call(
+        'hub_record_research',
+        {
+          findings: [
+            finding({
+              text: 'The vendor charges $0.006 a minute for speech to text.',
+              sourceLabel: 'Vendor pricing',
+              sourceRef: 'https://vendor.example/pricing',
+            }),
+            // A page no search returned is not a source (rule 5).
+            finding({
+              sourceLabel: 'Other page',
+              sourceRef: 'https://elsewhere.example/',
+            }),
+          ],
+        },
+        runId,
+      );
+      expect((rec.recorded as string[]).length).toBe(1);
+      expect(rec.dropped).toBe(1);
+      expect(lastRun().research[lastRun().research.length - 1].sourceRef).toBe(
+        'web:https://vendor.example/pricing',
+      );
+    });
+
+    it('a source tool refuses when the sources service is not wired', async () => {
+      await make().start(ME, IDEA);
+      expect(await call('analytics_usage', {}, lastRun().id)).toEqual({
+        refused: 'source_unavailable',
+      });
+    });
+
+    it('sends the source tools, and a capped web researcher only on a deep pass with the setting on', async () => {
+      const web = {
+        target: jest.fn(async () => ({ model: 'claude-haiku-5-5' })),
+      };
+      const svc = new InterviewService(
+        store,
+        ai,
+        pieces,
+        { hasToggle: jest.fn(async (u: number) => toggleOn.has(u)) } as never,
+        {
+          gatewayUrl: () => 'http://be',
+          sign: jest.fn(() => 'token'),
+        } as never,
+        {
+          resolve: jest.fn(async () => ({
+            model: 'gpt-4o-mini',
+            provider: 'openai',
+            tierModel: 'gpt-4o-mini',
+          })),
+        } as never,
+        {
+          getPromptByCode: jest.fn(async (c: string) => `prompt ${c}`),
+        } as never,
+        link,
+        undefined,
+        web,
+      );
+      await svc.start(ME, IDEA);
+      const req = ai.requests[ai.requests.length - 1];
+      expect(req.pass).toBe('deep');
+      expect(req.research_tools.map((t) => t.name)).toEqual(
+        expect.arrayContaining([
+          'analytics_usage',
+          'analytics_language_quality',
+          'analytics_ai_spend',
+          'manual_search',
+          'user_interviews',
+          'bug_reports',
+          'roadmap_search',
+          'ux_friction',
+        ]),
+      );
+      expect(req.roles.web_researcher?.model).toBe('claude-haiku-5-5');
+      expect(req.roles.web_researcher?.task_id).toBe(
+        'product-hub-interview-web-researcher',
+      );
+      expect(req.settings.web_searches).toBe(3);
+      expect(String(req.settings.web_note)).toMatch(/never evidence/);
+    });
+
+    it('sends no web researcher when the setting is off or no key exists', async () => {
+      const svc = new InterviewService(
+        store,
+        ai,
+        pieces,
+        { hasToggle: jest.fn(async (u: number) => toggleOn.has(u)) } as never,
+        {
+          gatewayUrl: () => 'http://be',
+          sign: jest.fn(() => 'token'),
+        } as never,
+        {
+          resolve: jest.fn(async () => ({
+            model: 'gpt-4o-mini',
+            provider: 'openai',
+            tierModel: 'gpt-4o-mini',
+          })),
+        } as never,
+        {
+          getPromptByCode: jest.fn(async (c: string) => `prompt ${c}`),
+        } as never,
+        link,
+        undefined,
+        { target: jest.fn(async () => null) },
+      );
+      await svc.start(ME, IDEA);
+      const req = ai.requests[ai.requests.length - 1];
+      expect(req.roles.web_researcher).toBeUndefined();
+      expect(req.settings.web_searches).toBeUndefined();
     });
   });
 
@@ -733,6 +968,122 @@ describe('Opportunity case interview (chunk 06)', () => {
         runId,
       );
       expect(next.ok).toBe(true);
+    });
+  });
+
+  describe('taking back a check asked twice (chunk 10m)', () => {
+    /** Two cards on who_it_affects, both answered, and the judge still finds it unmet. */
+    const askTwice = async () => {
+      const svc = make();
+      await svc.start(ME, IDEA);
+      await flush();
+      const ask = (text: string) =>
+        call(
+          'hub_ask_question',
+          { criterionKeys: ['who_it_affects'], text, why: 'w' },
+          lastRun().id,
+        );
+      expect((await ask('Which counsellors lose time?')).ok).toBe(true);
+      await svc.answer(ME, IDEA, store.questionRows[0].id, 'Pune and Delhi');
+      await flush();
+      expect((await ask('Which teams have you seen retyping notes?')).ok).toBe(
+        true,
+      );
+      await svc.answer(ME, IDEA, store.questionRows[1].id, 'The night shift');
+      await flush();
+      // Asked before the take-back (the store's clock is finer than these tests').
+      for (const row of store.questionRows)
+        row.createdAt = new Date(Date.now() - 60_000);
+      return { svc, ask };
+    };
+
+    it('lists it as stuck, then takes it back so the interview asks it again', async () => {
+      const { svc, ask } = await askTwice();
+      const before = await svc.view(ME, IDEA);
+      expect(before.stuck).toEqual([
+        expect.objectContaining({
+          key: 'who_it_affects',
+          questionId: store.questionRows[1].id,
+        }),
+      ]);
+      expect(
+        (await call('hub_interview_context', {}, lastRun().id)).askedEnough,
+      ).toContain('who_it_affects');
+
+      const runsBefore = store.runRows.length;
+      const after = await svc.takeBack(
+        ME,
+        IDEA,
+        store.questionRows[1].id,
+        'who_it_affects',
+      );
+      expect(store.takeBackRows).toEqual([
+        expect.objectContaining({
+          questionId: store.questionRows[1].id,
+          criterionKey: 'who_it_affects',
+          userId: ME,
+        }),
+      ]);
+      expect(after.stuck).toEqual([]);
+      // Its next question comes now, with research first, as Start again.
+      expect(store.runRows).toHaveLength(runsBefore + 1);
+      expect(lastRun()).toMatchObject({
+        pass: 'deep',
+        trigger: 'start',
+        ideaPieceId: casePiece().id,
+      });
+      const ctx = await call('hub_interview_context', {}, lastRun().id);
+      expect(ctx.askedEnough).not.toContain('who_it_affects');
+
+      // The owner answers it as any question; the limit is unchanged: two more asks, then stuck.
+      expect((await ask('Who exactly retypes the notes?')).ok).toBe(true);
+      const third = store.questionRows[2];
+      expect((await svc.view(ME, IDEA)).current).toMatchObject({
+        id: third.id,
+        passFirst: false,
+      });
+      await svc.answer(ME, IDEA, third.id, 'Counsellors on the Pune helpline');
+      await flush();
+      expect((await ask('Which shift loses the most time?')).ok).toBe(true);
+      expect((await svc.view(ME, IDEA)).current?.passFirst).toBe(true);
+      await svc.answer(ME, IDEA, store.questionRows[3].id, 'Nights');
+      await flush();
+      expect((await ask('Anyone else?')).refused).toBe('asked_enough');
+      expect((await svc.view(ME, IDEA)).stuck).toEqual([
+        expect.objectContaining({
+          key: 'who_it_affects',
+          questionId: store.questionRows[3].id,
+        }),
+      ]);
+    });
+
+    it("refuses a check that isn't stuck, someone else's idea, and the toggle off", async () => {
+      const { svc } = await askTwice();
+      const card = store.questionRows[1].id;
+      // A check the card doesn't serve, or one not asked enough.
+      await expect(
+        svc.takeBack(ME, IDEA, card, 'how_we_know'),
+      ).rejects.toBeInstanceOf(ConflictException);
+      await expect(
+        svc.takeBack(ME, IDEA, 'q-none', 'who_it_affects'),
+      ).rejects.toBeInstanceOf(ConflictException);
+      // Out with someone on a passed card: it isn't stuck, so it can't be taken back.
+      store.questionRows[1].status = 'passed';
+      await expect(
+        svc.takeBack(ME, IDEA, card, 'who_it_affects'),
+      ).rejects.toBeInstanceOf(ConflictException);
+      store.questionRows[1].status = 'answered';
+      toggleOn.add(OTHER);
+      await expect(
+        svc.takeBack(OTHER, IDEA, card, 'who_it_affects'),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      toggleOn.clear();
+      const runs = store.runRows.length;
+      await expect(
+        svc.takeBack(ME, IDEA, card, 'who_it_affects'),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(store.takeBackRows).toEqual([]);
+      expect(store.runRows).toHaveLength(runs);
     });
   });
 
@@ -1138,6 +1489,10 @@ describe('Opportunity case interview (chunk 06)', () => {
         strategyQuestionId: link.cards[0].id,
         strategyOwnerUserId: OTHER,
       });
+      // The page says who it waits on, by id too (so it can tell when that's the reader).
+      expect((await make().view(ME, IDEA)).conflicts).toEqual([
+        expect.objectContaining({ status: 'open', strategyOwnerUserId: OTHER }),
+      ]);
 
       // Held: not asked of the idea's owner, and the critic can't meet it.
       const ctx = await call('hub_interview_context', {}, runId);
@@ -1561,5 +1916,107 @@ describe('interview rules', () => {
     expect(
       setAside([q({ status: 'not_sure' }), q({ criterionKeys: ['b'] })], now),
     ).toEqual({ a: 2 });
+  });
+
+  describe('taking a check back (chunk 10m)', () => {
+    const at = (d: string) => new Date(d);
+    const two = [
+      q({ id: 'q1', ideaPieceId: 'p1', createdAt: at('2026-12-01') }),
+      q({ id: 'q2', ideaPieceId: 'p1', createdAt: at('2026-12-02') }),
+    ];
+
+    it("keeps each check's latest take-back on its own piece", () => {
+      expect(
+        takenBackSince(
+          [
+            { ideaPieceId: 'p1', criterionKey: 'a', at: '2026-12-03' },
+            { ideaPieceId: 'p1', criterionKey: 'a', at: '2026-12-05' },
+            { ideaPieceId: 'p1', criterionKey: 'a', at: '2026-12-04' },
+            { ideaPieceId: 'p2', criterionKey: 'b', at: '2026-12-06' },
+            { ideaPieceId: 'p1', criterionKey: '', at: '2026-12-06' },
+          ],
+          'p1',
+        ),
+      ).toEqual({ a: at('2026-12-05') });
+    });
+
+    it('restarts the count from the later of a decline and a take-back', () => {
+      const decline = {
+        id: 'd',
+        ideaPieceId: 'p1',
+        criterionKey: 'a',
+        status: 'declined' as const,
+        decidedAt: at('2026-12-04'),
+      };
+      const back = { ideaPieceId: 'p1', criterionKey: 'a', at: '2026-12-03' };
+      expect(askAgainSince([decline], [back], 'p1')).toEqual({
+        a: at('2026-12-04'),
+      });
+      expect(
+        askAgainSince(
+          [decline],
+          [
+            { ...back, criterionKey: 'b' },
+            { ...back, at: '2026-12-06' },
+          ],
+          'p1',
+        ),
+      ).toEqual({ a: at('2026-12-06'), b: at('2026-12-03') });
+      expect(askAgainSince([], [], 'p1')).toEqual({});
+    });
+
+    it('a check asked twice is stuck until taken back; the limit is unchanged after', () => {
+      const gaps = ['a'];
+      expect(stuckChecks({ cards: two, gaps, since: {}, held: [] })).toEqual([
+        'a',
+      ]);
+      // Held by a conflict or out with someone: not stuck (it waits on them).
+      expect(stuckChecks({ cards: two, gaps, since: {}, held: ['a'] })).toEqual(
+        [],
+      );
+      expect(
+        stuckChecks({
+          cards: [...two, q({ id: 'q3', status: 'passed' })],
+          gaps,
+          since: {},
+          held: [],
+        }),
+      ).toEqual([]);
+      // Met meanwhile: not a gap, not stuck.
+      expect(
+        stuckChecks({ cards: two, gaps: [], since: {}, held: [] }),
+      ).toEqual([]);
+      const since = { a: at('2026-12-03') };
+      expect(stuckChecks({ cards: two, gaps, since, held: [] })).toEqual([]);
+      expect(askedEnough(two, gaps, since)).toEqual([]);
+      // Two more asks after the take-back, and it waits again.
+      const more = [
+        ...two,
+        q({ id: 'q3', createdAt: at('2026-12-04') }),
+        q({ id: 'q4', createdAt: at('2026-12-05') }),
+      ];
+      expect(askedEnough(more.slice(0, 3), gaps, since)).toEqual([]);
+      expect(stuckChecks({ cards: more, gaps, since, held: [] })).toEqual([
+        'a',
+      ]);
+      expect(
+        checkQuestion(
+          { criterionKeys: ['a'], text: 'A fifth angle on it?', why: 'w' },
+          gaps,
+          more,
+          [],
+          since,
+        ),
+      ).toMatchObject({ ok: false, refused: 'asked_enough' });
+      expect(
+        checkQuestion(
+          { criterionKeys: ['a'], text: 'A third angle on it?', why: 'w' },
+          gaps,
+          two,
+          [],
+          since,
+        ).ok,
+      ).toBe(true);
+    });
   });
 });

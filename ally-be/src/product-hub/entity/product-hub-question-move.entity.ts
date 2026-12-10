@@ -33,7 +33,7 @@ export class ProductHubQuestionMove {
   @Column({ type: 'int', nullable: true })
   toUserId?: number | null;
 
-  /** The passer's note, or the reason it was sent back. */
+  /** The passer's note, the reason it was sent back, or (take_back) the check taken back. */
   @Column({ type: 'varchar', length: 1000, nullable: true })
   note?: string | null;
 

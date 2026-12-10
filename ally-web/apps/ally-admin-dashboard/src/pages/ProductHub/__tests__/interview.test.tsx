@@ -16,6 +16,8 @@ const api = vi.hoisted(() => {
     answer: mutation(),
     notSure: mutation(),
     skip: mutation(),
+    takeBack: mutation(),
+    people: { current: [] as unknown[] },
     heldAnswer: mutation(),
     heldNotSure: mutation(),
     pass: mutation(),
@@ -41,6 +43,7 @@ vi.mock("@api/productHubInterview", () => ({
   useAnswerHubQuestionMutation: api.answer.hook,
   useNotSureHubQuestionMutation: api.notSure.hook,
   useSkipHubQuestionMutation: api.skip.hook,
+  useTakeBackHubQuestionMutation: api.takeBack.hook,
 }));
 vi.mock("@api/productHubNeedsYou", () => ({
   useAnswerHeldQuestionMutation: api.heldAnswer.hook,
@@ -48,9 +51,7 @@ vi.mock("@api/productHubNeedsYou", () => ({
   usePassHubQuestionMutation: api.pass.hook,
   useSendBackHubQuestionMutation: () => [vi.fn(), { isLoading: false }],
   useGetHubPassPeopleQuery: () => ({
-    data: {
-      people: [{ userId: 7, name: "Priya", tags: ["Clinical"], suggested: true, counts: "none" }],
-    },
+    data: { people: api.people.current },
     isLoading: false,
   }),
 }));
@@ -83,6 +84,11 @@ vi.mock("@api/productHubPieces", () => ({
 }));
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock("sonner", () => ({ toast }));
+// Who is reading the page (the signed-in user's id; null when nobody is signed in).
+const signedIn = vi.hoisted(() => ({ userId: null as number | null }));
+vi.mock("../useHubSignedIn", () => ({
+  useHubSignedIn: () => ({ name: "Gopi", initials: "G", userId: signedIn.userId }),
+}));
 
 const { IdeaInterview, InterviewComposer } = await import("../home/IdeaInterview");
 const { CaseProgress, CaseSoFar } = await import("../home/CaseSoFar");
@@ -121,6 +127,10 @@ beforeEach(() => {
   vi.clearAllMocks();
   agent.on = false;
   agent.turns = [];
+  signedIn.userId = null;
+  api.people.current = [
+    { userId: 7, name: "Priya", tags: ["Clinical"], suggested: true, counts: "none" },
+  ];
   for (const m of [
     api.start,
     api.answer,
@@ -129,6 +139,7 @@ beforeEach(() => {
     api.heldAnswer,
     api.heldNotSure,
     api.pass,
+    api.takeBack,
     api.action,
   ])
     m.fn.mockReturnValue(ok());
@@ -576,6 +587,104 @@ describe("IdeaInterview", () => {
       expect(screen.getByText("Priya answered")).toBeTruthy();
       expect(screen.getByText("Weekly")).toBeTruthy();
     });
+
+    describe("Answer it myself (chunk 10m)", () => {
+      const stuckView = () =>
+        view({
+          current: null,
+          stuck: [
+            {
+              key: "two_sources",
+              label: "Backed by evidence, or a plan to gather it",
+              questionId: "q9",
+              text: "Where else have you seen this?",
+            },
+          ],
+        });
+
+      it("takes a stuck check back next to Pass to…, and says its question comes in the chat", async () => {
+        api.view.current = stuckView();
+        render(<IdeaInterview ideaId="i1" />);
+        const stuck = screen.getByTestId("product-hub-stuck");
+        expect(stuck.textContent).toMatch(/or answer it yourself/);
+        expect(within(stuck).getByRole("button", { name: "Pass to…" })).toBeTruthy();
+        fireEvent.click(within(stuck).getByRole("button", { name: "Answer it myself" }));
+        await waitFor(() =>
+          expect(api.takeBack.fn).toHaveBeenCalledWith({
+            ideaId: "i1",
+            questionId: "q9",
+            criterionKey: "two_sources",
+          }),
+        );
+        await waitFor(() =>
+          expect(toast.success).toHaveBeenCalledWith(
+            "It's back with you. Its next question will come up in the chat.",
+          ),
+        );
+      });
+
+      it("offers it in Pass to… when nobody else can see the Hub", async () => {
+        api.people.current = [];
+        api.view.current = stuckView();
+        render(<IdeaInterview ideaId="i1" />);
+        fireEvent.click(screen.getByRole("button", { name: "Pass to…" }));
+        const panel = screen.getByTestId("product-hub-pass");
+        expect(panel.textContent).toMatch(/Nobody else can see the Product Hub yet/);
+        fireEvent.click(within(panel).getByRole("button", { name: "Answer it myself" }));
+        await waitFor(() =>
+          expect(api.takeBack.fn).toHaveBeenCalledWith({
+            ideaId: "i1",
+            questionId: "q9",
+            criterionKey: "two_sources",
+          }),
+        );
+      });
+
+      it("stacks the check, its question and the actions on narrow screens (a row from sm up)", () => {
+        api.view.current = stuckView();
+        render(<IdeaInterview ideaId="i1" />);
+        const row = screen.getByTestId("product-hub-stuck-row");
+        // jsdom has no layout: check the classes. A column by default, a row only from `sm`.
+        expect(row.className).toMatch(/(^| )flex-col( |$)/);
+        expect(row.className).toMatch(/sm:flex-row/);
+        expect(row.className).not.toMatch(/(^| )flex-wrap( |$)/);
+        expect([...row.children].map(el => el.textContent)).toEqual([
+          "Backed by evidence, or a plan to gather it",
+          "Where else have you seen this?",
+          "Pass to…Answer it myself",
+        ]);
+        // The question no longer grows to fill a squeezed row on a narrow screen.
+        expect(row.children[1].className).not.toMatch(/(^| )flex-1( |$)/);
+      });
+
+      it("keeps Pass to… as it was when someone else can take it", () => {
+        api.view.current = stuckView();
+        render(<IdeaInterview ideaId="i1" />);
+        fireEvent.click(screen.getByRole("button", { name: "Pass to…" }));
+        const panel = screen.getByTestId("product-hub-pass");
+        expect(within(panel).getByText("Priya")).toBeTruthy();
+        expect(within(panel).queryByRole("button", { name: "Answer it myself" })).toBeNull();
+      });
+
+      it("says why when the check can't be taken back", async () => {
+        api.takeBack.fn.mockReturnValue({
+          unwrap: () =>
+            Promise.reject({
+              data: {
+                message: "That check isn't waiting on anyone now. Refresh to see the latest.",
+              },
+            }),
+        });
+        api.view.current = stuckView();
+        render(<IdeaInterview ideaId="i1" />);
+        fireEvent.click(screen.getByRole("button", { name: "Answer it myself" }));
+        await waitFor(() =>
+          expect(toast.error).toHaveBeenCalledWith(
+            "That check isn't waiting on anyone now. Refresh to see the latest.",
+          ),
+        );
+      });
+    });
   });
 });
 
@@ -757,6 +866,79 @@ describe("Strategy fit and the PRD (chunk 09)", () => {
     // Nothing is asked of the owner meanwhile, and there is nothing to start again.
     expect(screen.getByText(/Waiting for Gopi\. Nothing is needed from you/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Start again" })).toBeNull();
+  });
+
+  describe("when it waits on the reader themself", () => {
+    const decision = (over: Record<string, unknown> = {}) => ({
+      id: "b1",
+      piece: "Strategy fit",
+      check: "Names a strategy bet",
+      criterionKey: "names_bet",
+      status: "open",
+      decider: "Gopi",
+      deciderUserId: 5,
+      decidedBy: null,
+      reason: "worth it for funders",
+      note: null,
+      createdAt: "2026-12-08T03:00:00Z",
+      decidedAt: null,
+      ...over,
+    });
+    const showBoth = () =>
+      render(
+        <MemoryRouter>
+          <IdeaInterview ideaId="i1" />
+          <InterviewComposer ideaId="i1" />
+        </MemoryRouter>,
+      );
+
+    it("sends the reader to Needs you for their own decision, never 'nothing is needed from you'", () => {
+      signedIn.userId = 5;
+      api.view.current = strategyView({ current: null, betDecisions: [decision()] });
+      showBoth();
+      const line = screen.getByTestId("waits-on-you");
+      expect(line.textContent).toBe("This waits on your decision in Needs you.");
+      expect(within(line).getByRole("link", { name: "Needs you" }).getAttribute("href")).toBe(
+        "/product-hub/needs-you",
+      );
+      expect(screen.queryByText(/Nothing is needed from you/)).toBeNull();
+      expect(screen.queryByText(/waiting for Gopi/i)).toBeNull();
+      expect(
+        screen.getByText("Nothing to answer here: your decision waits in Needs you."),
+      ).toBeTruthy();
+    });
+
+    it("sends the reader to Strategy for their own conflict", () => {
+      signedIn.userId = 5;
+      api.view.current = strategyView({
+        current: null,
+        conflicts: [conflict({ strategyOwnerUserId: 5 })],
+      });
+      showBoth();
+      const line = screen.getByTestId("waits-on-you");
+      expect(line.textContent).toBe("This waits on your answer in Strategy.");
+      expect(within(line).getByRole("link", { name: "Strategy" }).getAttribute("href")).toBe(
+        "/roadmap/strategy",
+      );
+      expect(screen.queryByText(/Nothing is needed from you/)).toBeNull();
+      expect(
+        screen.getByText("Nothing to answer here: your answer waits in Strategy."),
+      ).toBeTruthy();
+    });
+
+    it("keeps naming someone else as before", () => {
+      signedIn.userId = 5;
+      api.view.current = strategyView({
+        current: null,
+        betDecisions: [decision({ decider: "Sandeep", deciderUserId: 1 })],
+      });
+      showBoth();
+      expect(screen.queryByTestId("waits-on-you")).toBeNull();
+      expect(
+        screen.getByText("Waiting for Sandeep. Nothing is needed from you until they answer."),
+      ).toBeTruthy();
+      expect(screen.getByText("Nothing to answer: waiting for Sandeep.")).toBeTruthy();
+    });
   });
 
   it("shows the strategy owner's decision when it comes back", () => {

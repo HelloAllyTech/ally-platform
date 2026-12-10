@@ -366,6 +366,8 @@ export class FrontDoorService {
         title: idea.title,
         code: r.code,
         state: idea.state,
+        /** Set when the result is an old Roadmap bug report: the admin tags it Bug, not Idea. */
+        bugReportId: r.bugReportId ?? null,
         path:
           r.kind === 'opportunity' && r.code
             ? hubPaths.opportunity(r.code)

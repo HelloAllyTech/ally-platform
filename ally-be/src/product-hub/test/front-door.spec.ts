@@ -148,6 +148,8 @@ class World implements FrontDoorStorePort {
   runs: AgentRunRow[] = [];
   acts: AgentActionRow[] = [];
   archived = new Set<string>();
+  /** Idea id → the old Roadmap bug report it was copied from (chunk 10a imports of type 'bug'). */
+  bugReports = new Map<string, string>();
   n = 0;
 
   constructor() {
@@ -219,7 +221,8 @@ class World implements FrontDoorStorePort {
       ideaId: i.id,
       title: i.title,
       text: i.words,
-      code: i.opportunityCode,
+      code: i.opportunityCode ?? i.oldRoadmapCode,
+      bugReportId: this.bugReports.get(i.id) ?? null,
     }));
   }
   async activity() {
@@ -666,6 +669,34 @@ describe('planted private ideas never leak', () => {
     expect(
       titles(await t.service.search(OWNER, 'funder reports')),
     ).toHaveLength(3);
+  });
+
+  it('search marks an old Roadmap bug report with its report id, and leaves ideas alone', async () => {
+    const t = setup();
+    const BUG_IDEA = '00000000-0000-4000-8000-0000000000b9';
+    const REPORT = '00000000-0000-4000-8000-0000000000aa';
+    t.world.ideas.push({
+      ...t.world.ideas[2],
+      id: BUG_IDEA,
+      title: 'An app user’s report (OPP-0993)',
+      words: 'An app user’s report from the old Roadmap.',
+      state: 'not_started',
+      opportunityCode: null,
+      oldRoadmapCode: 'OPP-0993',
+    });
+    t.world.bugReports.set(BUG_IDEA, REPORT);
+    const { results } = (await t.service.search(OWNER, 'OPP-0993')) as {
+      results: { ideaId: string; bugReportId: string | null }[];
+    };
+    expect(results.find((r) => r.ideaId === BUG_IDEA)?.bugReportId).toBe(
+      REPORT,
+    );
+    const ideas = (await t.service.search(OWNER, 'funder reports')) as {
+      results: { ideaId: string; bugReportId: string | null }[];
+    };
+    const others = ideas.results.filter((r) => r.ideaId !== BUG_IDEA);
+    expect(others.length).toBeGreaterThan(0);
+    expect(others.every((r) => r.bugReportId === null)).toBe(true);
   });
 
   it("an answer run can't read, cite or act on another person's private idea", async () => {

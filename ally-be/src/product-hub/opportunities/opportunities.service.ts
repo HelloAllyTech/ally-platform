@@ -550,6 +550,12 @@ export class OpportunitiesService {
           lockedAt: p.lockedAt,
           met: outcomes.filter((o) => o.verdict === 'met').length,
           total: rules.length,
+          /** Experiments a check was settled on: its evidence is still to come (owner, 12-09). */
+          evidenceToGather: outcomes.flatMap((o) =>
+            o.verdict === 'met' && o.settledBy?.by === 'plan'
+              ? [o.settledBy.plan]
+              : [],
+          ),
         };
       })
       .filter((s) => s.needed || s.addable);
@@ -567,6 +573,7 @@ export class OpportunitiesService {
     const own = evidence.filter((e) => e.ideaPieceId === piece.id);
     const outcomes = pieceOutcomes(rows.map(toRule), own);
     const verdict = new Map(outcomes.map((o) => [o.key, o.verdict]));
+    const settled = new Map(outcomes.map((o) => [o.key, o.settledBy ?? null]));
     return {
       code: facts.code,
       title: facts.title,
@@ -583,6 +590,7 @@ export class OpportunitiesService {
         check: c.check,
         required: c.required,
         verdict: verdict.get(c.key) ?? 'missing',
+        settledBy: settled.get(c.key) ?? null,
         evidence: own
           .filter((e) => e.criterionKey === c.key && !e.withdrawnAt)
           .map((e) => ({
