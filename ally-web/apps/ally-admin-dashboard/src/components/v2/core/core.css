@@ -115,6 +115,14 @@
   background: var(--ally-accent);
   color: var(--ally-on-accent);
 }
+/* Good Bots look: one height for every button. The primary is no taller than the rest. */
+.ally-v2.ally-gb .ally-btn--primary {
+  min-height: 44px;
+}
+/* A visitor preview nested in a Good Bots screen keeps the visitor's own button height. */
+.ally-v2.ally-gb .brand-surface .ally-btn--primary {
+  min-height: 50px;
+}
 .ally-btn--secondary {
   background: var(--ally-surface);
   color: var(--ally-ink);
@@ -168,7 +176,7 @@
   min-width: 24px;
   height: 24px;
   padding: 0 6px;
-  border-radius: 5px;
+  border-radius: var(--ally-radius-xs, 5px);
   background: var(--ally-sunken);
   font: 500 12px/1 var(--ally-font-label);
   color: var(--ally-ink-2);

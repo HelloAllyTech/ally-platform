@@ -532,6 +532,8 @@ export const en = {
     takeOfflineTitleItalic: "offline?",
     takeOfflineDescription:
       "Saving it as a draft takes it offline for learners until you publish it again. To keep it live, use Publish instead.",
+    agentBuilderEventsFailed:
+      "The agent picked events for this roleplay but couldn't add them. Add them in Advanced Settings.",
     saveAsDraft: "Save as draft",
     keepEditing: "Keep editing",
     versions: {
@@ -1846,19 +1848,19 @@ export const en = {
         stepsHeading: "How it works",
         steps: [
           {
-            title: "Set up",
+            title: "Start",
             blurb:
-              "Start from a template or from scratch, and add the pages and documents it should answer from.",
+              "Pick a template (a helpline, a directory, a support group, a guided session) or start from scratch, then add your pages and documents.",
           },
           {
-            title: "Test",
+            title: "Build and test",
             blurb:
-              "Try it live as you build, and run a checkup of test questions before you share.",
+              "Build by talking to the copilot, or edit each setting. Try every change live, then run a checkup of test questions before you share.",
           },
           {
             title: "Share and learn",
             blurb:
-              "Connect WhatsApp or your website, then read conversations and step in when someone needs a person.",
+              "Connect WhatsApp with the guided setup, or use your website or your own page. Read conversations and step in when someone needs a person.",
           },
         ],
         featuresHeading: "What you can build and control",
@@ -1906,6 +1908,11 @@ export const en = {
             blurb: "Set its tone, add your own instructions and write quick replies.",
           },
           {
+            id: "copilot",
+            title: "Build by talking",
+            blurb: "Tell the copilot what to change, see the change, then apply or discard it.",
+          },
+          {
             id: "rules",
             title: "Set the rules",
             blurb:
@@ -1925,6 +1932,22 @@ export const en = {
             id: "brand",
             title: "Make it yours",
             blurb: "Your logo and colours on a public page and a chat bubble on your website.",
+          },
+          {
+            id: "sessions",
+            title: "Guided sessions",
+            blurb: "Short self-help sessions that end in the person's own plan.",
+          },
+          {
+            id: "media",
+            title: "Send pictures and files",
+            blurb:
+              "Upload photos, videos, recordings and PDFs, and it attaches one to a reply when it fits.",
+          },
+          {
+            id: "look",
+            title: "Pick a look for your chat page",
+            blurb: "Choose a preset, then adjust a few controls and publish when you're ready.",
           },
           {
             id: "test",
@@ -2016,23 +2039,6 @@ export const en = {
               question: "What do I do if a client tells me something worrying?",
               answer:
                 "Following the safeguarding policy: make sure the person is safe, note what they said in their own words, and report it to the safeguarding lead the same day. Want the full checklist?",
-            },
-          },
-        },
-        {
-          ...organisationUseCase("languages"),
-          detail: {
-            intro:
-              "Information is only useful if people can read it. Your good bot can answer in many languages, on channels like WhatsApp that your community already uses, so language is not a barrier to getting help.",
-            points: [
-              "Answers in the language the person writes in",
-              "Works on WhatsApp, your website and your page",
-              "One set of answers to maintain, not one per language",
-            ],
-            example: {
-              question: "क्या आप हिंदी में स्वास्थ्य शिविर के बारे में बता सकते हैं?",
-              answer:
-                "ज़रूर! स्वास्थ्य शिविर शनिवार को सुबह 9 बजे से गाँव के सामुदायिक केंद्र में लगेगा।",
             },
           },
         },
@@ -16840,6 +16846,17 @@ export const en = {
   },
 
   // Agent Builder wizard: casting from the Character Library (same search and fit check as Course Copilot).
+  /** Roleplay Pilot phase 3: the build's Consistency and Safety reviewers. */
+  agentBuilderReview: {
+    blockingTitle: "Publishing is blocked until these are fixed:",
+    blockingHelp:
+      "The safety review found these after one automatic fix. Edit the fields on the left, then check again. You can still save a draft.",
+    checkAgain: "Check again",
+    checking: "Checking…",
+    recheckFailed: "The review could not run. Try again in a moment.",
+    publishBlocked:
+      "A safety problem from the review blocks publishing. Fix it in the Agent Builder tab and check again.",
+  },
   agentBuilderCharacter: {
     question: "Choose the client",
     searching: "Looking for a matching character in the Character Library…",

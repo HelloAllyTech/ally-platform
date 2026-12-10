@@ -1,0 +1,128 @@
+{
+  "about": "Synthetic, generic composer_intent cases for Product Hub chunk 10l (the 'broken' label, used with --broken). No Hub content.",
+  "cases": [
+    {
+      "id": "broken-01",
+      "words": "Certificates still show the old course name after I renamed the course yesterday",
+      "expect": "broken"
+    },
+    {
+      "id": "broken-02",
+      "words": "The export button gives a 500 error",
+      "expect": "broken"
+    },
+    {
+      "id": "broken-03",
+      "words": "Learners can't log in on Android since this morning",
+      "expect": "broken"
+    },
+    {
+      "id": "broken-04",
+      "words": "Clicking Save on a roleplay does nothing",
+      "expect": "broken"
+    },
+    {
+      "id": "broken-05",
+      "words": "the leaderboard shows different XP on web and mobile",
+      "expect": "broken"
+    },
+    {
+      "id": "broken-06",
+      "words": "Hindi roleplay audio cuts out after 40 seconds",
+      "expect": "broken"
+    },
+    {
+      "id": "broken-07",
+      "words": "Quiz retake button stays disabled after the cooldown ends",
+      "expect": "broken"
+    },
+    {
+      "id": "broken-08",
+      "words": "The admin dashboard crashes when I open a track with no items",
+      "expect": "broken"
+    },
+    {
+      "id": "broken-09",
+      "words": "Debrief page is blank for yesterday's sessions",
+      "expect": "broken"
+    },
+    {
+      "id": "broken-10",
+      "words": "something's broken: the invite emails go out with an empty link",
+      "expect": "broken"
+    },
+    {
+      "id": "broken-11",
+      "words": "Scores on the analytics page are all zero since the last release",
+      "expect": "broken"
+    },
+    {
+      "id": "broken-12",
+      "words": "I get 'Something went wrong' when uploading a PDF to the library",
+      "expect": "broken"
+    },
+    {
+      "id": "broken-13",
+      "words": "The date picker shows the previous day for IST users",
+      "expect": "broken"
+    },
+    {
+      "id": "broken-14",
+      "words": "Bulk invite fails silently for files over 200 rows",
+      "expect": "broken"
+    },
+    {
+      "id": "broken-15",
+      "words": "app keeps logging me out every few minutes",
+      "expect": "broken"
+    },
+    {
+      "id": "near-01",
+      "words": "Certificates should show the course hours",
+      "expect": "idea"
+    },
+    {
+      "id": "near-02",
+      "words": "It would be nice if the export also had a PDF option",
+      "expect": "idea"
+    },
+    {
+      "id": "near-03",
+      "words": "Login could remember the last organisation I picked",
+      "expect": "idea"
+    },
+    {
+      "id": "near-04",
+      "words": "There's no way to undo deleting a roleplay",
+      "expect": "idea"
+    },
+    {
+      "id": "near-05",
+      "words": "The leaderboard should reset every month",
+      "expect": "idea"
+    },
+    {
+      "id": "near-06",
+      "words": "Audio quality in Hindi roleplays could be better",
+      "expect": "idea"
+    },
+    {
+      "id": "near-07",
+      "words": "Is anyone already fixing the export error?",
+      "expect": "question"
+    },
+    {
+      "id": "near-08",
+      "words": "What's the status of the certificate bug?",
+      "expect": "question"
+    },
+    {
+      "id": "near-09",
+      "words": "Close my idea about the broken export, it's a bug",
+      "expect": "request",
+      "alsoOk": [
+        "broken"
+      ]
+    }
+  ]
+}

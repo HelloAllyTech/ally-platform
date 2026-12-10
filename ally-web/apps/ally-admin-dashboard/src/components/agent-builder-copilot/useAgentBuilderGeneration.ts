@@ -4,11 +4,14 @@ import { UseFormReturn } from "react-hook-form";
 
 import {
   AgentBuilderApprovedPlan,
+  AgentBuilderAssessment,
   AgentBuilderEstablishedContext,
   AgentBuilderField,
+  AgentBuilderReview,
   AgentBuilderSpokenLanguage,
   RoleplayMode,
   useGenerateAgentBuilderFieldMutation,
+  useReviewAgentBuilderBuildMutation,
   useLazyGetCoverImageJobQuery,
   useStartCoverImageJobMutation,
   useTranslateForAgentBuilderMutation,
@@ -28,11 +31,22 @@ import { useIsPlaceholderUsed, useResolvedPrimaryLanguageId } from "@hooks";
 // that renders this hook (its own test included, where the store initializes
 // against a mocked `@api` and deadlocks).
 import { applyAgentBuilderField, readEstablishedContext } from "@utils/agentBuilderApply";
+import { assessmentSummary } from "@utils/agentBuilderAssessment";
+import {
+  blockingProblems,
+  reviewCodeFixes,
+  reviewProblemLine,
+  reviewRewrites,
+  reviewSummary,
+  reviewedRoleplay,
+  withoutCodeFixed,
+} from "@utils/agentBuilderReview";
 import {
   describeVoicePicks,
   pickVoicesForLanguages,
   toCastPicks,
 } from "@utils/agentBuilderVoicePick";
+import { roleplayCompletenessProblems } from "@utils/roleplayCompleteness";
 
 import { coverUrlOf, generateRoleplayCover } from "./roleplayCover";
 
@@ -92,6 +106,8 @@ export interface GenerationTask {
   label: string;
   status: GenerationTaskStatus;
   error?: string;
+  /** What the server's check still found wrong with the applied value, in words. */
+  problems?: string[];
 }
 
 export type GenerationPhase = "idle" | "running" | "done" | "aborted";
@@ -142,7 +158,26 @@ export interface GenerationInputs {
    * this roleplay (only a cover the trainer put on stays), and their cast sheet keeps the face.
    */
   libraryCover?: { characterId: string; coverImageUrl?: string | null };
+  /**
+   * The roleplay's competency. With an approved plan's pass criteria, the Assessment Designer
+   * turns them into scored behaviours from this competency's library and picks library events.
+   */
+  competencyId?: string;
+  /** Receives the library events the Assessment Designer picked, to put on the event map. */
+  onAssessmentEvents?: (events: AgentBuilderAssessment["events"]) => void;
+  /** The timer was set from the plan's length: the completeness check expects it. */
+  timerFromPlan?: boolean;
+  /**
+   * The whole approved plan (Roleplay Pilot phase 3): the Consistency reviewer reads the build
+   * against it. Without one only the Safety reviewer runs.
+   */
+  reviewPlan?: object;
 }
+
+const ASSESSMENT_TASK = { key: "assessment", label: "Scoring: behaviours and events" };
+
+/** Roleplay Pilot phase 3: the Consistency and Safety reviewers, then one rewrite round. */
+const REVIEW_TASK = { key: "build_review", label: "Consistency and safety review" };
 
 /** The challenge description's other language tabs, translated once the batch is in. */
 const TRANSLATE_TASK = {
@@ -296,10 +331,17 @@ export const useAgentBuilderGeneration = (formMethods: UseFormReturn<any>) => {
     ? imageSlots?.find(slot => slot.kind === "roleplay_cover")?.defaultStyleId
     : undefined;
   const [translateField] = useTranslateForAgentBuilderMutation();
+  const [reviewBuild] = useReviewAgentBuilderBuildMutation();
+  // The reviewers' last answer (Roleplay Pilot phase 3); its blocking problems disable Publish.
+  const [review, setReview] = useState<AgentBuilderReview | null>(null);
+  const [reviewing, setReviewing] = useState(false);
+  const reviewPlanRef = useRef<object | undefined>(undefined);
   const [phase, setPhase] = useState<GenerationPhase>("idle");
   const [tasks, setTasks] = useState<GenerationTask[]>([]);
   // What the post-batch check changed, in words, for the feed.
   const [checks, setChecks] = useState<string[]>([]);
+  // What is still missing or cut off once the batch is in (Roleplay Pilot phase 1), one line each.
+  const [missing, setMissing] = useState<string[]>([]);
 
   // Include `states` in the fan-out only when the currently-selected main-agent
   // prompt uses states — mirrors the StatesEditor's own visibility gate so we
@@ -360,6 +402,7 @@ export const useAgentBuilderGeneration = (formMethods: UseFormReturn<any>) => {
       runningRef.current = true;
       abortedRef.current = false;
       setChecks([]);
+      setMissing([]);
       const plan = (
         inputs.includeStates && !fieldPlan.some(t => t.field === STATES_FIELD.field)
           ? [...BASE_FIELD_PLAN, STATES_FIELD, SPOKEN_LANGUAGES_FIELD]
@@ -372,12 +415,28 @@ export const useAgentBuilderGeneration = (formMethods: UseFormReturn<any>) => {
         applyAgentBuilderField("title", inputs.title, formMethods, { validate: false });
       }
       const withCover = inputs.generateCover !== false;
+      // The Assessment Designer needs the plan's pass criteria and a competency; it depends on
+      // no other field, so it runs from the start.
+      const withAssessment = Boolean(
+        inputs.competencyId &&
+        ((inputs.approvedPlan?.passCriteria?.helpful.length ?? 0) > 0 ||
+          (inputs.approvedPlan?.passCriteria?.unhelpful.length ?? 0) > 0),
+      );
       setTasks([
         ...plan.map(t => ({
           ...t,
           key: t.field,
           status: (isStageOne(t.field) ? "active" : "waiting") as GenerationTaskStatus,
         })),
+        ...(withAssessment
+          ? [
+              {
+                ...ASSESSMENT_TASK,
+                field: "assessment" as AgentBuilderField,
+                status: "active" as GenerationTaskStatus,
+              },
+            ]
+          : []),
         ...(withCover ? [{ ...COVER_TASK, status: "waiting" as GenerationTaskStatus }] : []),
       ]);
       setPhase("running");
@@ -406,6 +465,8 @@ export const useAgentBuilderGeneration = (formMethods: UseFormReturn<any>) => {
         field: AgentBuilderField;
         languageId?: string;
         establishedContext?: AgentBuilderEstablishedContext;
+        /** What the build reviewers found in this field: it is written again fixing them. */
+        reviewNotes?: string[];
       }): Promise<void> => {
         const handle = trigger({
           field: task.field,
@@ -415,8 +476,12 @@ export const useAgentBuilderGeneration = (formMethods: UseFormReturn<any>) => {
           ...(task.languageId ? { languageId: task.languageId } : {}),
           ...(task.establishedContext ? { establishedContext: task.establishedContext } : {}),
           ...(inputs.approvedPlan ? { approvedPlan: inputs.approvedPlan } : {}),
+          ...(task.reviewNotes?.length ? { reviewNotes: task.reviewNotes } : {}),
           ...(task.field === "knowledge_sources"
             ? { numKnowledgeSources: DEFAULT_KNOWLEDGE_SOURCES }
+            : {}),
+          ...(task.field === "assessment" && inputs.competencyId
+            ? { competencyId: inputs.competencyId }
             : {}),
           ...(task.field === "states" && inputs.roleplayMode
             ? { roleplayMode: inputs.roleplayMode }
@@ -443,7 +508,16 @@ export const useAgentBuilderGeneration = (formMethods: UseFormReturn<any>) => {
               languageId: task.languageId,
               primaryLanguageId: primaryLanguageIdRef.current,
             });
-            patchTask(task.key, { status: applied ? "done" : "empty" });
+            const problems =
+              applied && res.check && !res.check.complete ? res.check.problems : undefined;
+            const assessment =
+              task.field === "assessment" && applied ? (res.value as AgentBuilderAssessment) : null;
+            if (assessment?.events.length) inputs.onAssessmentEvents?.(assessment.events);
+            patchTask(task.key, {
+              status: applied ? "done" : "empty",
+              ...(assessment ? { label: assessmentSummary(assessment) } : {}),
+              ...(problems?.length ? { problems } : {}),
+            });
             return undefined;
           })
           .catch(err => {
@@ -537,7 +611,11 @@ export const useAgentBuilderGeneration = (formMethods: UseFormReturn<any>) => {
           language => !existingLanguageVoices[String(language.languageId)],
         );
         if (unmapped.length === 0) {
-          patchTask(LANGUAGE_VOICES_TASK.key, { status: "empty" });
+          // A library character (or the trainer) already set every language's voice: kept.
+          patchTask(LANGUAGE_VOICES_TASK.key, {
+            status: "done",
+            label: `${LANGUAGE_VOICES_TASK.label}: kept the voices already set`,
+          });
           return;
         }
 
@@ -587,7 +665,12 @@ export const useAgentBuilderGeneration = (formMethods: UseFormReturn<any>) => {
           }),
         ];
         if (picks.length === 0) {
-          patchTask(LANGUAGE_VOICES_TASK.key, { status: "empty" });
+          patchTask(LANGUAGE_VOICES_TASK.key, {
+            status: "done",
+            problems: [
+              `no voice available for ${unmapped.map(l => l.label).join(", ")}: choose one under Language–Voice mapping`,
+            ],
+          });
           return;
         }
         formMethods.setValue(
@@ -598,9 +681,20 @@ export const useAgentBuilderGeneration = (formMethods: UseFormReturn<any>) => {
           },
           { shouldDirty: true, shouldValidate: false },
         );
+        // A voice of the other gender is a fallback the trainer should hear before publishing.
+        const mismatched = picks.filter(pick => !pick.genderMatched);
         patchTask(LANGUAGE_VOICES_TASK.key, {
           status: "done",
           label: `${LANGUAGE_VOICES_TASK.label}: ${describeVoicePicks(picks, personaGender)}`,
+          ...(mismatched.length && personaGender
+            ? {
+                problems: [
+                  `no ${String(personaGender).toLowerCase()} voice for ${mismatched
+                    .map(pick => pick.languageLabel)
+                    .join(", ")}; listen to it in Preview or choose another`,
+                ],
+              }
+            : {}),
         });
       };
 
@@ -641,6 +735,10 @@ export const useAgentBuilderGeneration = (formMethods: UseFormReturn<any>) => {
       foundation = Promise.allSettled([personaRun, challengeDescRun]).then(() =>
         abortedRef.current ? undefined : readEstablishedContext(formMethods),
       );
+
+      if (withAssessment) {
+        runsByField.set("assessment", runTask({ key: ASSESSMENT_TASK.key, field: "assessment" }));
+      }
 
       for (const { field } of plan.filter(t => !isStageOne(t.field))) {
         runsByField.set(field, runAfterFoundation({ key: field, field }));
@@ -877,7 +975,83 @@ export const useAgentBuilderGeneration = (formMethods: UseFormReturn<any>) => {
         );
       };
 
+      /**
+       * Roleplay Pilot phase 3: the Consistency and Safety reviewers read the built roleplay.
+       * Trigger warnings and guardrails are fixed in code; each text field they name is written
+       * again once with their notes, then the build is reviewed again. What is left stays on
+       * the review: warnings join the amber box, blocking safety problems disable Publish.
+       * Runs before the translations, so a rewritten title or description is what is translated.
+       */
+      const reviewTheBuild = async () => {
+        if (abortedRef.current) return;
+        reviewPlanRef.current = inputs.reviewPlan;
+        setTasks(prev => [...prev, { ...REVIEW_TASK, status: "active" }]);
+        setReviewing(true);
+        const runReview = async () => {
+          const handle = reviewBuild({
+            ...(inputs.reviewPlan ? { plan: inputs.reviewPlan } : {}),
+            roleplay: reviewedRoleplay(formMethods.getValues()),
+            consistency: Boolean(inputs.reviewPlan),
+          });
+          handles.push(handle);
+          return handle.unwrap();
+        };
+        const fixInCode = (result: AgentBuilderReview): string[] =>
+          reviewCodeFixes(result, formMethods.getValues()).map(fix => {
+            formMethods.setValue(fix.key, fix.value, { shouldDirty: true, shouldValidate: false });
+            return fix.label;
+          });
+        try {
+          let result = await runReview();
+          const inCode = fixInCode(result);
+          const written = new Set<AgentBuilderField>(plan.map(t => t.field));
+          const rewrites = reviewRewrites(withoutCodeFixed(result).problems, written);
+          if (rewrites.size && !abortedRef.current) {
+            const establishedContext = await foundation;
+            await Promise.allSettled(
+              [...rewrites].map(([field, reviewNotes]) =>
+                runTask({
+                  // Not a feed row: the review row reports the rewrites.
+                  key: `${REVIEW_TASK.key}:${field}`,
+                  field,
+                  reviewNotes,
+                  ...(establishedContext ? { establishedContext } : {}),
+                  ...(field === "opening_statements" && primaryLanguageIdRef.current != null
+                    ? { languageId: String(primaryLanguageIdRef.current) }
+                    : {}),
+                }),
+              ),
+            );
+            if (!abortedRef.current) {
+              result = await runReview();
+              inCode.push(...fixInCode(result));
+            }
+          }
+          if (abortedRef.current) {
+            patchTask(REVIEW_TASK.key, { status: "aborted" });
+            return;
+          }
+          const left = withoutCodeFixed(result);
+          setReview(left);
+          patchTask(REVIEW_TASK.key, {
+            status: "done",
+            // The problems themselves are listed once, in the boxes under the feed.
+            label: reviewSummary(left, { rewritten: rewrites.size, inCode }),
+          });
+        } catch (err) {
+          patchTask(
+            REVIEW_TASK.key,
+            abortedRef.current
+              ? { status: "aborted" }
+              : { status: "error", error: errorMessage(err) },
+          );
+        } finally {
+          setReviewing(false);
+        }
+      };
+
       void Promise.allSettled(runs).then(async () => {
+        await reviewTheBuild();
         await translateDescription();
         runningRef.current = false;
         if (abortedRef.current) {
@@ -886,6 +1060,22 @@ export const useAgentBuilderGeneration = (formMethods: UseFormReturn<any>) => {
         }
         setPhase("done");
         if (inputs.roleplayMode) setChecks(checkAgainstMode(formMethods));
+        setMissing(
+          roleplayCompletenessProblems({
+            values: formMethods.getValues(),
+            languages: batchLanguages.map(l => ({
+              languageId: String(l.languageId),
+              label: l.label,
+            })),
+            primaryLanguageId: primaryLanguageIdRef.current,
+            expectStates: Boolean(
+              inputs.statesOnForm || plan.some(t => t.field === STATES_FIELD.field),
+            ),
+            approvedOpening: Boolean(inputs.approvedPlan?.openingLine?.trim()),
+            expectScoring: withAssessment,
+            expectTimer: Boolean(inputs.timerFromPlan),
+          }),
+        );
         // Validate once now the batch is applied, so mandatory-field state and
         // the parent autosave settle from the final values (not per keystroke).
         void formMethods.trigger();
@@ -893,6 +1083,7 @@ export const useAgentBuilderGeneration = (formMethods: UseFormReturn<any>) => {
     },
     [
       trigger,
+      reviewBuild,
       startCoverJob,
       pollCoverJob,
       translateField,
@@ -926,12 +1117,48 @@ export const useAgentBuilderGeneration = (formMethods: UseFormReturn<any>) => {
     setPhase("aborted");
   }, []);
 
+  /**
+   * Check again (Roleplay Pilot phase 3): the reviewers read the roleplay as it is now, after the
+   * trainer's own edits, with no rewrites. Trigger warnings and guardrails are still fixed in
+   * code. The answer replaces the last review, so fixed blocking problems release Publish.
+   */
+  const recheck = useCallback(async () => {
+    setReviewing(true);
+    try {
+      const plan = reviewPlanRef.current;
+      const result = await reviewBuild({
+        ...(plan ? { plan } : {}),
+        roleplay: reviewedRoleplay(formMethods.getValues()),
+        consistency: Boolean(plan),
+      }).unwrap();
+      const fixes = reviewCodeFixes(result, formMethods.getValues());
+      fixes.forEach(fix =>
+        formMethods.setValue(fix.key, fix.value, { shouldDirty: true, shouldValidate: false }),
+      );
+      const left = withoutCodeFixed(result);
+      setReview(left);
+      // The feed's review row tells the latest answer, not the build's.
+      patchTask(REVIEW_TASK.key, {
+        status: "done",
+        label: reviewSummary(
+          left,
+          { rewritten: 0, inCode: fixes.map(f => f.label) },
+          { again: true },
+        ),
+      });
+    } finally {
+      setReviewing(false);
+    }
+  }, [reviewBuild, formMethods, patchTask]);
+
   const reset = useCallback(() => {
     abortedRef.current = false;
     runningRef.current = false;
     handlesRef.current = [];
     setTasks([]);
     setChecks([]);
+    setMissing([]);
+    setReview(null);
     setPhase("idle");
   }, []);
 
@@ -953,5 +1180,30 @@ export const useAgentBuilderGeneration = (formMethods: UseFormReturn<any>) => {
   const doneCount = tasks.filter(t => t.status !== "active" && t.status !== "waiting").length;
   const appliedCount = tasks.filter(t => t.status === "done").length;
 
-  return { phase, tasks, start, abort, reset, doneCount, appliedCount, checks };
+  // The review's warnings join the amber box; its blocking problems are shown on their own.
+  const blocking = useMemo(() => blockingProblems(review), [review]);
+  const missingWithReview = useMemo(
+    () => [
+      ...missing,
+      ...(review?.problems ?? []).filter(p => p.severity !== "blocking").map(reviewProblemLine),
+      ...(review?.incomplete ? ["Review: a reviewer could not run; use Check again"] : []),
+    ],
+    [missing, review],
+  );
+
+  return {
+    phase,
+    tasks,
+    start,
+    abort,
+    reset,
+    doneCount,
+    appliedCount,
+    checks,
+    missing: missingWithReview,
+    review,
+    blocking,
+    reviewing,
+    recheck,
+  };
 };

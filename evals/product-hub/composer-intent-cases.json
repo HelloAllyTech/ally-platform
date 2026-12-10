@@ -14,7 +14,10 @@
     {
       "id": "idea-03",
       "words": "Counsellors lose their draft notes when the app closes",
-      "expect": "idea"
+      "expect": "idea",
+      "alsoOkWithBroken": [
+        "broken"
+      ]
     },
     {
       "id": "idea-04",
@@ -89,7 +92,10 @@
     {
       "id": "idea-18",
       "words": "Search in the content library doesn't find partial words",
-      "expect": "idea"
+      "expect": "idea",
+      "alsoOkWithBroken": [
+        "broken"
+      ]
     },
     {
       "id": "idea-19",
@@ -99,7 +105,10 @@
     {
       "id": "idea-20",
       "words": "Session recordings take too long to appear",
-      "expect": "idea"
+      "expect": "idea",
+      "alsoOkWithBroken": [
+        "broken"
+      ]
     },
     {
       "id": "idea-21",

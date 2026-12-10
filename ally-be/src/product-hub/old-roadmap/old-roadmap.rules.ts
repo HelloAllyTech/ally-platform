@@ -439,6 +439,138 @@ export interface VerifiedEvidence {
   kind: SourceKind;
   label: string;
   quote: string;
+  /**
+   * What class of source it is (`sourceClassOf`), for `two_sources` (a web source alone doesn't
+   * meet it). Absent: worked out from `sourceId`.
+   */
+  sourceClass?: string;
+}
+
+// ── Source classes (`two_sources`) ─────────────────────────────────────────────
+
+/**
+ * Prefixes a Hub research finding's `sourceRef` starts with when its class is known: what the
+ * product does (`analytics:`), the outside world (`web:`), user interviews, bug reports, the
+ * Product Manual, the Roadmap.
+ */
+export const SOURCE_CLASS_PREFIXES = [
+  'analytics',
+  'web',
+  'interviews',
+  'bugs',
+  'manual',
+  'roadmap',
+] as const;
+
+/**
+ * Classes that are valid but weak: outside facts, never evidence on their own that Ally's users
+ * need something. Web sources alone, with or without a person's answer, don't meet `two_sources`.
+ */
+export const WEAK_SOURCE_CLASSES: readonly string[] = ['web'];
+
+const STRATEGY_REF = /^(strategy_element|strategy_answer|bet_decision):/;
+const WIKI_REF = /(^|[/.])wiki([/.:]|$)|tech\.helloally\.ai/;
+const CODE_REF =
+  /github\.com|^(ally-[a-z0-9-]+|src|app|apps|libs|tests?|scripts|infra)\/|^[\w.-]+(\/[\w.-]+)+\.[a-z0-9]{1,6}(#.*|:\d+.*)?$/;
+
+/**
+ * An old Roadmap item's sources: interview notes, code (PRs, releases), plan checks, outcome
+ * reviews. A brief's cited evidence names no class code can trust, so each counts as its own; the
+ * rest is the people's own case on the Roadmap.
+ */
+function oldRoadmapClass(sourceId: string): string {
+  const family = sourceId.split(/[.:]/)[0];
+  if (family === 'interview_note') return 'interviews';
+  if (family === 'linked_prs' || family === 'releases') return 'code';
+  if (family === 'plan_check' || family === 'outcome_review') return family;
+  if (sourceId.startsWith('brief.evidence:')) return sourceId;
+  return 'roadmap';
+}
+
+/**
+ * The class of a gathered source: it tells a web source (weak) from an Ally-internal one. In order:
+ * - a linked Hub idea or note: `linked`;
+ * - a `sourceRef` with a class prefix (`analytics:`, `web:`, `interviews:`, `bugs:`, `manual:`,
+ *   `roadmap:`): that class;
+ * - the Strategy Agent's statements, its owner's decisions and bet decisions: `strategy`;
+ * - evidence copied from the old Roadmap (`old-roadmap:<code>:<id>`): by the old source's id;
+ * - research from before the prefixes: `wiki` for a wiki page, `code` for a code path or link;
+ * - anything else (a link or document a person typed): its own reference. It counts as a
+ *   checkable source, not a web one.
+ */
+export function sourceClassOf(source: {
+  sourceId?: string | null;
+  sourceRef?: string | null;
+  linkedIdeaId?: string | null;
+}): string {
+  const id = (source.sourceId ?? '').trim();
+  const ref = (source.sourceRef ?? '').trim().toLowerCase();
+  if (source.linkedIdeaId || id.startsWith('linked:')) return 'linked';
+  const prefix = ref.split(':')[0];
+  if (
+    ref.includes(':') &&
+    (SOURCE_CLASS_PREFIXES as readonly string[]).includes(prefix)
+  ) {
+    return prefix;
+  }
+  if (
+    STRATEGY_REF.test(ref) ||
+    id.startsWith('strategy:') ||
+    id.startsWith('strategy_answer:')
+  ) {
+    return 'strategy';
+  }
+  const old = /^old-roadmap:[^:]+:(.+)$/.exec(ref);
+  if (old) return oldRoadmapClass(old[1]);
+  if (ref) {
+    if (WIKI_REF.test(ref)) return 'wiki';
+    if (CODE_REF.test(ref)) return 'code';
+    return `ref:${ref.replace(/\s+/g, ' ')}`;
+  }
+  if (id.startsWith('research:')) return 'research';
+  // An old Roadmap item's own sources (`brief.evidence:1`, `linked_prs`, …).
+  return id ? oldRoadmapClass(id) : 'unknown';
+}
+
+/**
+ * `sourceRef` of a person's answer to the evidence-plan card (`evidence_plan:<card id>`): the
+ * experiment that will produce the evidence. Its class is `evidence_plan`.
+ */
+export const EVIDENCE_PLAN_REF = 'evidence_plan';
+export const EVIDENCE_PLAN_CLASS = 'evidence_plan';
+
+export const isEvidencePlanRef = (ref: string | null | undefined): boolean =>
+  !!ref && ref.trim().toLowerCase().startsWith(`${EVIDENCE_PLAN_REF}:`);
+
+/**
+ * How `two_sources` ("Backed by evidence, or a plan to gather it") is settled, or null when it
+ * isn't (owner, 12-10: any checkable source or an evidence plan; no 2-source count):
+ * - `evidence`: at least one gathered source of an Ally-internal class (analytics, interviews,
+ *   bugs, Manual, Roadmap, code, wiki, a linked idea, strategy), alone or with a person's answer;
+ * - `plan`: no evidence yet, but a person's answer to the evidence-plan card names the experiment
+ *   that will produce it (owner, 12-09: some ideas need a real experiment for their evidence, so
+ *   a lack of evidence never blocks one). Evidence wins when both are there.
+ * A person's answer alone, web sources alone, or the two together never meet it.
+ */
+export function twoSourcesWay(
+  evidence: VerifiedEvidence[],
+): 'evidence' | 'plan' | null {
+  const internal = evidence.some(
+    (e) =>
+      e.kind === 'source' &&
+      !WEAK_SOURCE_CLASSES.includes(
+        e.sourceClass ?? sourceClassOf({ sourceId: e.sourceId }),
+      ),
+  );
+  if (internal) return 'evidence';
+  if (
+    evidence.some(
+      (e) => e.kind === 'answer' && e.sourceClass === EVIDENCE_PLAN_CLASS,
+    )
+  ) {
+    return 'plan';
+  }
+  return null;
 }
 
 /** Whether verified evidence meets a criterion's rule (chunk 01's four rules). */
@@ -458,7 +590,7 @@ export function ruleMet(
     case 'answer_and_source':
       return answers >= 1 && sources >= 1;
     case 'two_sources':
-      return sources >= 2;
+      return twoSourcesWay(evidence) !== null;
     default:
       return false;
   }
@@ -500,7 +632,8 @@ const RULE_SHORTFALL: Record<ProductHubEvidenceRule, string> = {
   answer: 'Needs an answer from the people who own it.',
   source: 'Needs a source that can be checked.',
   answer_and_source: 'Needs both an answer and a source that can be checked.',
-  two_sources: 'Needs two independent sources that can be checked.',
+  two_sources:
+    "Needs a source that can be checked (a person's answer or a web page alone isn't enough), or a plan for the experiment that will show it.",
 };
 
 // ── Grading output ─────────────────────────────────────────────────────────────
