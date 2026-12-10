@@ -3,6 +3,10 @@ import {
   PurposeId,
   SafetyPackId,
 } from '../../bot-draft/enum/bot-draft.enum';
+import {
+  AGE_CHECK_DEFAULT,
+  AGE_CHECK_LIMITS,
+} from '../../chatbot/age-check/age-check';
 import { MAX_WIDGET_DOMAINS } from '../../chatbot/bot-page/widget-host';
 import { CARE_TEAM_MAX_RETENTION_DAYS } from '../../chatbot/care-team/care-team';
 import { BotPageAccess, BotPageStatus } from '../../chatbot/enum/bot-page.enum';
@@ -1646,15 +1650,20 @@ const ENTRIES: LeverEntry[] = [
     key: 'age_check',
     label: 'Age check',
     group: 'safety_privacy',
-    status: { kind: 'planned', phase: 5 },
+    status: { kind: 'live', reach: { by: 'field' }, fields: ['ageCheck'] },
     value: {
       kind: 'parts',
       parts: {
         on: { kind: 'boolean' },
-        minimumAge: { kind: 'number', min: 13, max: 21, unit: 'years' },
+        minimumAge: {
+          kind: 'number',
+          min: AGE_CHECK_LIMITS.minimumAge.min,
+          max: AGE_CHECK_LIMITS.minimumAge.max,
+          unit: 'years',
+        },
       },
     },
-    default: { value: { on: false } },
+    default: { value: AGE_CHECK_DEFAULT },
     floors: [
       {
         setBy: 'template',
@@ -1665,10 +1674,10 @@ const ENTRIES: LeverEntry[] = [
       'Asks a person’s age at the start and turns away anyone too young, with a referral; the crisis check still runs first.',
     worksAs: 'code',
     whenToUse: ['adults only', 'under 18', 'too young', 'check their age'],
+    // Its own step in every channel, before the opening questions' chat page form is needed.
     worksWith: {
-      needs: ['opening_questions'],
       conflictsWith: ['audience_age'],
-      note: 'Should agree with the age it serves.',
+      note: 'Must agree with the age it serves: below 18 when it serves under-18s, 18 or more when it serves adults only.',
     },
     control: safety('Turning it off or lowering the age.'),
     cost: NO_COST,

@@ -1,5 +1,6 @@
 import { loosensRunMode } from '../run-mode/run-mode';
 import { loosensRiskLadder } from '../risk-ladder/risk-ladder';
+import { ageCheckProblem, loosensAgeCheck } from '../age-check/age-check';
 
 /**
  * The per-chatbot safety settings (assistants build, stage 1b): who the audience is, how long chats
@@ -164,6 +165,10 @@ export function validateSafetySettings(
     !(AUDIENCE_AGES as readonly unknown[]).includes(next.audienceAge)
   )
     return `audienceAge is one of: ${AUDIENCE_AGES.join(', ')}`;
+  // Good Bots phase 5: the age check's own shape (`age-check/age-check.ts`). Its fit with the
+  // audience is checked on the whole stored settings, where both are known.
+  const ageCheck = ageCheckProblem((next as { ageCheck?: unknown }).ageCheck);
+  if (ageCheck) return ageCheck;
   if (
     has('noAnswerMode') &&
     !(NO_ANSWER_MODES as readonly unknown[]).includes(next.noAnswerMode)
@@ -232,7 +237,8 @@ const AGE_RANK: Record<AudienceAge, number> = {
 /**
  * Whether a write loosens a safety setting, which only an owner may do: stating an adults-only
  * audience, keeping chats longer, waiting longer before "no one is available", letting a flagged
- * chat resume, or digesting alerts. Tightening is open to editors.
+ * chat resume, digesting alerts, a less safe run mode, or turning the age check off or lowering its
+ * minimum age. Tightening is open to editors.
  */
 export function loosensSafetySetting(
   stored: Stored | null | undefined,
@@ -255,6 +261,11 @@ export function loosensSafetySetting(
     loosensRiskLadder(
       stored as { riskLadder?: unknown } | null,
       next as { riskLadder?: unknown } | null,
+    ) ||
+    // Good Bots phase 5: the age check turned off, or its minimum age lowered.
+    loosensAgeCheck(
+      stored as { ageCheck?: unknown } | null,
+      next as { ageCheck?: unknown } | null,
     )
   );
 }

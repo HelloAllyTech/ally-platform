@@ -16,6 +16,11 @@ import {
   STEPS_FOR,
 } from '../../chatbot/risk-ladder/risk-ladder';
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
+import {
+  AGE_CHECK_LIMITS,
+  ageCheckProblem,
+  storedAgeCheck,
+} from '../../chatbot/age-check/age-check';
 import { BOT_DRAFT_TONES } from '../../bot-draft/enum/bot-draft.enum';
 import { versionOf } from '../../bot-draft/home/home-fields';
 import { BotPageAccess } from '../../chatbot/enum/bot-page.enum';
@@ -952,7 +957,53 @@ const RISK_LADDER: LeverMerge = {
       : null,
 };
 
-// ── 14. Feedback from people (Good Bots phase 5) ─────────────────────────────────────────────
+// ── 14. Age check (Good Bots phase 5) ────────────────────────────────────────────────────────
+
+interface AgeCheckValue {
+  on: boolean;
+  minimumAge: number | null;
+}
+
+const AGE_CHECK: LeverMerge = {
+  main: 'ageCheck',
+  fields: ['ageCheck'],
+  hint: `{ on: true | false, minimumAge: a whole number from ${AGE_CHECK_LIMITS.minimumAge.min} to ${AGE_CHECK_LIMITS.minimumAge.max} }: asks a person's age at the start of their first conversation and turns away anyone younger, with a referral; minimumAge is needed when on. A part left out stays as it is`,
+  form: [
+    { key: 'on', label: 'Ask their age', kind: 'toggle' },
+    {
+      key: 'minimumAge',
+      label: 'Minimum age',
+      kind: 'number',
+      min: AGE_CHECK_LIMITS.minimumAge.min,
+      max: AGE_CHECK_LIMITS.minimumAge.max,
+    },
+  ],
+  // One stored setting, off until its owner turns it on.
+  compose: (v): AgeCheckValue => storedAgeCheck(v.ageCheck),
+  split: (value, v) => {
+    const raw = record(
+      'ageCheck',
+      value,
+      'The age check needs { on, minimumAge }.',
+    );
+    const now = storedAgeCheck(v.ageCheck);
+    const next = {
+      on: has(raw, 'on') ? raw.on : now.on,
+      minimumAge: has(raw, 'minimumAge') ? raw.minimumAge : now.minimumAge,
+    };
+    const stored =
+      next.minimumAge === null || next.minimumAge === undefined
+        ? { on: next.on }
+        : next;
+    const problem = ageCheckProblem(stored);
+    if (problem) invalid('ageCheck', problem);
+    return same(storedAgeCheck(stored), now) ? {} : { ageCheck: stored };
+  },
+  asLever: (field, value) =>
+    field === 'ageCheck' ? storedAgeCheck(value) : null,
+};
+
+// ── 15. Feedback from people (Good Bots phase 5) ─────────────────────────────────────────────
 
 type FeedbackPart = (typeof FEEDBACK_PARTS)[number];
 
@@ -1023,6 +1074,7 @@ export const LEVER_MERGES: readonly LeverMerge[] = [
   REPLY_STYLE,
   RUN_MODE,
   RISK_LADDER,
+  AGE_CHECK,
   FEEDBACK,
 ];
 

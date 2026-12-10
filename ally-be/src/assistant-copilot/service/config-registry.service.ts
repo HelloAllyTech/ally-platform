@@ -9,6 +9,11 @@ import {
   riskLadderProblem,
   riskLadderRefusal,
 } from '../../chatbot/risk-ladder/risk-ladder';
+import {
+  ageCheckConflict,
+  ageCheckProblem,
+  storedAgeCheck,
+} from '../../chatbot/age-check/age-check';
 import { feedbackProblem } from '../../chatbot/feedback/feedback-asks';
 import { FACT_CORRECTION_KIND } from './change-event.service';
 import {
@@ -787,6 +792,13 @@ export class ConfigRegistryService {
     assertNotBelowForcedMode(field, ctx.chatbot as Chatbot, parsed);
     // Good Bots phase 5: no risk ladder step below its safety pack's.
     assertRiskLadderFloor(field, ctx.chatbot as Chatbot, parsed);
+    // Good Bots phase 5: who it serves can't contradict its age check.
+    await this.assertAgeCheckFits(
+      chatbotId,
+      field,
+      ctx.chatbot as Chatbot,
+      parsed,
+    );
     // OX1 D6: the copilot never writes the crisis reply, even when a person confirms its card.
     if (field.copilotNever && options.origin === ChangeOrigin.COPILOT) {
       throw new ForbiddenException({
@@ -1113,6 +1125,15 @@ export class ConfigRegistryService {
     // The owner rule first, across every part, so no card is shown that could not be confirmed.
     if (checked.some((c) => c.rule === 'owner_only_loosen')) {
       throw ownerOnlyLoosen(lever.name);
+    }
+    // Good Bots phase 5: an age check can't contradict who it serves; refused before any card.
+    for (const c of checked) {
+      await this.assertAgeCheckFits(
+        chatbotId,
+        c.field,
+        ctx.chatbot as Chatbot,
+        c.parsed,
+      );
     }
     const predicted = merge.compose(
       {
@@ -1832,6 +1853,40 @@ export class ConfigRegistryService {
   // ── waiting to go live (P6) ────────────────────────────────────────────
 
   /** The newest waiting change per field, for settings held outside the working copy. */
+  /**
+   * Good Bots phase 5: refuse, in plain words, an age check and an audience that contradict each
+   * other (`ageCheckConflict`): a bot that serves under-18s can't turn away everyone under 18, and an
+   * adults-only bot can't let them in. Judged against the other one as it will be: a waiting change
+   * to it, or else the live value.
+   */
+  private async assertAgeCheckFits(
+    chatbotId: string,
+    field: ConfigFieldDef,
+    chatbot: Chatbot,
+    parsed: unknown,
+  ): Promise<void> {
+    if (field.name !== 'ageCheck' && field.name !== 'audienceAge') return;
+    const waiting = await this.waitingOutside(chatbotId);
+    const stored = (chatbot.settings ?? {}) as Record<string, unknown>;
+    const asItWillBe = (name: string) =>
+      name === field.name
+        ? parsed
+        : waiting.has(name)
+          ? waiting.get(name)!.after
+          : stored[name];
+    const problem = ageCheckConflict(
+      asItWillBe('ageCheck'),
+      asItWillBe('audienceAge'),
+    );
+    if (problem) {
+      throw new BadRequestException({
+        errorCode: 'age_check_conflict',
+        message: problem,
+        details: { field: field.name },
+      });
+    }
+  }
+
   private async waitingOutside(
     chatbotId: string,
   ): Promise<Map<string, AssistantChangeEvent>> {
@@ -2540,6 +2595,14 @@ export function parseValue(field: ConfigFieldDef, value: unknown): unknown {
       const problem = replyStyleProblem(value);
       if (problem) throw refuse(problem);
       return value;
+    }
+    // Good Bots phase 5: ask their age and turn away anyone younger (`age-check/age-check.ts`).
+    case 'ageCheck': {
+      if (value === null) return null;
+      const problem = ageCheckProblem(value);
+      if (problem) throw refuse(problem);
+      const { on, minimumAge } = storedAgeCheck(value);
+      return minimumAge === null ? { on } : { on, minimumAge };
     }
     // Good Bots phase 5: "Was this helpful?" after an answer and after a session; null clears it.
     case 'feedback': {

@@ -122,10 +122,12 @@ describe('template lever presets', () => {
       levers: {
         age_check: { on: true, minimumAge: 18, floor: true },
         reply_style: { length: 'short', floor: true },
+        reminders: [],
       },
     };
-    // Reply style is live (phase 5, #566): only age check is still planned.
-    expect(warnings(t).map((i) => i.path)).toEqual(['levers.age_check']);
+    // Reply style (#566) and the age check (phase 5) are live; reminders are still planned. The age
+    // check's catalogue entry has a template floor, so its floor mark is allowed.
+    expect(warnings(t).map((i) => i.path)).toEqual(['levers.reminders']);
     expect(errors(t)).toEqual([
       expect.objectContaining({
         path: 'levers.reply_style',
@@ -174,6 +176,27 @@ describe('template lever presets', () => {
     expect(errors(t).map((i) => i.path)).toEqual(['levers.age_check']);
   });
 
+  // Good Bots phase 5 (peer decision): on a bot whose people include under-18s, only its owner
+  // turns an age check on, so a template that serves them leaves it off at any age.
+  it('leaves the age check off on a template that serves under-18s, and agrees with adults only', () => {
+    const t = (audience_age: string, age_check: unknown) => ({
+      ...helpline(),
+      levers: { audience_age, age_check },
+    });
+    expect(
+      errors(t('includes_minors', { on: true, minimumAge: 13 }))[0].message,
+    ).toContain('leaves the age check off');
+    expect(errors(t('includes_minors', { on: false }))).toEqual([]);
+    expect(
+      errors(t('adults', { on: true, minimumAge: 16 }))[0].message,
+    ).toContain('18 or more');
+    expect(errors(t('adults', { on: true, minimumAge: 18 }))).toEqual([]);
+    expect(errors(t('unstated', { on: true, minimumAge: 16 }))).toEqual([]);
+    expect(errors(t('unstated', { on: true }))[0].message).toContain(
+      'say the minimum age',
+    );
+  });
+
   it('validateTemplate reports lever issues under their lever', () => {
     const t = { ...helpline(), levers: { how_it_sounds: 'grumpy' } };
     expect(
@@ -199,6 +222,7 @@ describe('template lever presets', () => {
         who_can_chat: { whatsapp: 'anyone', chatPage: 'public' },
         age_check: { on: true, minimumAge: 18, floor: true },
         what_it_keeps: { remembersPeople: false, keepChatsDays: 30 },
+        reminders: [],
       },
     } as UseCaseTemplate;
 
@@ -206,9 +230,12 @@ describe('template lever presets', () => {
       const { writes } = templateLeverPlan(t, 'Sahara Trust');
       expect(writes.map((w) => [w.key, w.field, w.asksFirst])).toEqual([
         ['greeting', 'introduction', false],
+        ['age_check', 'ageCheck', true],
         ['what_it_keeps', 'memory', true],
         ['who_can_chat', 'accessMode', true],
       ]);
+      // The floor mark is the template's own, never the stored value's.
+      expect(writes[1].value).toEqual({ on: true, minimumAge: 18 });
       expect(writes[0].value).toBe('Hello from Sahara Trust.');
     });
 
@@ -224,6 +251,7 @@ describe('template lever presets', () => {
             keepChatsDays: 30,
           },
           how_much_it_reads: 'focused',
+          age_check: { on: true, minimumAge: 16, floor: true },
           when_it_doesnt_know: {
             does: 'say_unknown_offer_person',
             says: 'I don’t know that one. Shall I ask a person at {name}?',
@@ -233,6 +261,7 @@ describe('template lever presets', () => {
       const { writes } = templateLeverPlan(library, 'Sahara Trust');
       const merged = writes.filter((w) => mergeFor(w.field));
       expect(merged.map((w) => w.key).sort()).toEqual([
+        'age_check',
         'how_much_it_reads',
         'what_it_keeps',
         'when_it_doesnt_know',
@@ -246,7 +275,7 @@ describe('template lever presets', () => {
 
     it('keeps planned presets for later', () => {
       expect(templateLeverPlan(t, 'X').later).toEqual([
-        { key: 'age_check', label: 'Age check', phase: 5 },
+        { key: 'reminders', label: 'Reminders', phase: 'later' },
       ]);
     });
 

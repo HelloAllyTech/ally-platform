@@ -229,6 +229,12 @@ export const FIELD_GUIDE: Record<string, FieldGuide> = {
       'Whether its people are adults, include under-18s, or it isn’t stated.',
     when: 'Include minors for anything young people use: stricter rules apply, and a session good bot then never takes contact details.',
   },
+  ageCheck: {
+    about:
+      'Age check: when on, it asks a person’s age at the start of their first conversation and turns away anyone younger than minimumAge (a whole number from 13 to 21) with a kind line and its own helplines. The crisis check always comes first. WhatsApp asks once per number, the chat page once per browser; Try it shows it. Turning it on or raising the age applies at once, even on a live good bot; turning it off or lowering the age needs the owner’s confirm. On a good bot that serves under-18s the minimum age must be below 18, and on an adults-only one 18 or more.',
+    when: 'Only when the author asks for it, or says the good bot must not talk to people below an age; never switch it on yourself, and ask for the minimum age rather than guessing one.',
+    example: '{ "on": true, "minimumAge": 16 }',
+  },
   alertPolicy: {
     about: 'Who is alerted about a person at risk, and how fast.',
     when: 'Health and support good bots alert someone at once; the author confirms.',

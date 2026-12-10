@@ -853,6 +853,19 @@ const FIELDS: Readonly<Record<string, { label?: string; speech: Speech }>> = {
     },
   },
   audienceAge: { speech: { kind: 'choice', labels: AGES } },
+  // Good Bots phase 5: "Age check: Asks their age: off → on; Minimum age: 16 years".
+  ageCheck: {
+    speech: {
+      kind: 'parts',
+      parts: {
+        on: { label: 'Asks their age', speech: { kind: 'toggle' } },
+        minimumAge: {
+          label: 'Minimum age',
+          speech: { kind: 'number', unit: 'years' },
+        },
+      },
+    },
+  },
   // Good Bots phase 5.
   runMode: {
     speech: {

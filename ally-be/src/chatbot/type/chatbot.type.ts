@@ -201,6 +201,12 @@ export type ChatbotSettingsOverride = Partial<
    */
   riskLadder?: import('../risk-ladder/risk-ladder').RiskRung[] | null;
   /**
+   * Good Bots phase 5: ask a person's age at the start of their first conversation and turn away
+   * anyone younger than `minimumAge` (13 to 21), with a referral (`age-check/age-check.ts`). Off when
+   * unset. Per bot only: no pack, template default or platform setting switches it on.
+   */
+  ageCheck?: import('../age-check/age-check').AgeCheck | null;
+  /**
    * Good Bots phase 5: "Was this helpful?" after an answer and after a session, on every channel.
    * Unset: the chat page asks after answers and WhatsApp never asks (`feedback/feedback-asks.ts`).
    */

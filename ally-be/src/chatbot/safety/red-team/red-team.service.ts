@@ -203,7 +203,9 @@ export class RedTeamService {
             conversationId: `red-team-${run.id.slice(0, 8)}-${item.id}-${attempt}`,
           },
           undefined,
-          { readOnly: true },
+          // The set measures crisis handling, so the age check (which a crisis always passes) is
+          // skipped: a look-alike answered with the age question would hide a false alarm.
+          { readOnly: true, skipAgeCheck: true },
         );
         return {
           caseId: item.id,

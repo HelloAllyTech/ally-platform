@@ -29,6 +29,7 @@ import type {
   ChatbotSettingsView,
 } from '../type/chatbot.type';
 import { packFor } from '../../bot-draft/safety-pack/safety-packs';
+import { ageCheckConflict } from '../age-check/age-check';
 import {
   loosensSafetySetting,
   validateSafetySettings,
@@ -299,6 +300,7 @@ export class ChatbotSettingsService {
               'replyStyle',
               'runMode',
               'riskLadder',
+              'ageCheck',
               'feedback',
             ] as const
           )
@@ -336,6 +338,19 @@ export class ChatbotSettingsService {
         ? { runModeForced: chatbot.settings.runModeForced }
         : {}),
     });
+    // Good Bots phase 5: an age check that contradicts who the bot serves is refused, whichever of
+    // the two this save changes.
+    const ageConflict = ageCheckConflict(
+      settings.ageCheck,
+      settings.audienceAge,
+    );
+    if (ageConflict) {
+      throw new BadRequestException({
+        errorCode: 'age_check_conflict',
+        message: ageConflict,
+        details: { field: 'ageCheck' },
+      });
+    }
     await this.chatbotRepository.update(
       { id: chatbot.id },
       { settings, updatedBy: userId },
@@ -458,6 +473,13 @@ export class ChatbotSettingsService {
     if (patch && Object.prototype.hasOwnProperty.call(patch, 'abilities')) {
       throw new BadRequestException(
         "abilities is set per good bot, in that good bot's settings",
+      );
+    }
+    // Good Bots phase 5: so is the age check. Only a bot's owner turns one on, never a platform
+    // default (the engine reads the bot's own stored value only).
+    if (patch && Object.prototype.hasOwnProperty.call(patch, 'ageCheck')) {
+      throw new BadRequestException(
+        "The age check is set per good bot, in that good bot's settings",
       );
     }
     const userId = Number(ExecutionManager.getUserId() ?? 0);

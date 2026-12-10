@@ -508,8 +508,9 @@ export class ConversationService {
     await this.dropMemory([contactId], conversationIds);
     // Their entries in the bot's lists (chunk 6b).
     await this.dropListEntries([contactId]);
+    // Good Bots phase 5: the age they gave goes too; asked again, they are a new person.
     await this.dataSource.query(
-      `UPDATE chatbot_contacts SET display_name = NULL, "updatedAt" = now() WHERE id = $1`,
+      `UPDATE chatbot_contacts SET display_name = NULL, age_check = NULL, "updatedAt" = now() WHERE id = $1`,
       [contactId],
     );
     await this.eraseIdentities([contactId], null, placeholders);
@@ -577,8 +578,8 @@ export class ConversationService {
     );
     if (stale.length) {
       await this.dataSource.query(
-        `UPDATE chatbot_contacts SET display_name = NULL, "updatedAt" = now()
-          WHERE id = ANY($1::uuid[]) AND display_name IS NOT NULL`,
+        `UPDATE chatbot_contacts SET display_name = NULL, age_check = NULL, "updatedAt" = now()
+          WHERE id = ANY($1::uuid[]) AND (display_name IS NOT NULL OR age_check IS NOT NULL)`,
         [stale.map((row) => row.contact_id)],
       );
     }

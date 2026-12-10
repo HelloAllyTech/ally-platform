@@ -10,6 +10,7 @@ import {
 import { PurposeId } from '../../bot-draft/enum/bot-draft.enum';
 import { packFor } from '../../bot-draft/safety-pack/safety-packs';
 import { noticeKeepsMeaning } from '../safety/chat-notice';
+import { ageCheckProblem } from '../age-check/age-check';
 import type { UseCaseTemplate } from './templates';
 
 /**
@@ -300,18 +301,32 @@ export function templateLeverIssues(
       'A template leaves Run mode at normal. Scripted only and Safety only are for a good bot that is running.',
     );
   }
+  // Good Bots phase 5: an age check that is on must say its minimum age and agree with who the
+  // template serves. One that serves under-18s leaves it off: on a bot whose people include
+  // under-18s, only its owner turns an age check on (`templateLeverService.apply` keeps to it too).
   const age = levers.age_check;
-  if (
-    isRecord(age) &&
-    age.on === true &&
-    typeof age.minimumAge === 'number' &&
-    age.minimumAge >= 18 &&
-    levers.audience_age === 'includes_minors'
-  ) {
-    err(
-      'levers.age_check',
-      'An 18+ age check contradicts an audience that includes under-18s.',
+  if (isRecord(age) && age.on === true) {
+    const value = Object.fromEntries(
+      Object.entries(age).filter(([part]) => part !== FLOOR_MARK),
     );
+    const problem = ageCheckProblem(value);
+    // COPY: needs approval (both messages below)
+    if (problem) {
+      err('levers.age_check', problem);
+    } else if (levers.audience_age === 'includes_minors') {
+      err(
+        'levers.age_check',
+        'A template that serves under-18s leaves the age check off: only a good bot’s owner can turn one on for people under 18.',
+      );
+    } else if (
+      levers.audience_age === 'adults' &&
+      (value.minimumAge as number) < 18
+    ) {
+      err(
+        'levers.age_check',
+        'An adults-only template’s age check turns away everyone under 18: set the minimum age to 18 or more.',
+      );
+    }
   }
   return issues;
 }
