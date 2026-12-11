@@ -24,7 +24,7 @@ import {
 import { NeedsYouPage } from "./needs-you/NeedsYouPage";
 import { DocumentPage } from "./roadmap/DocumentPage";
 import { OpportunityPage } from "./roadmap/OpportunityPage";
-import { RoadmapPage } from "./roadmap/RoadmapPage";
+import { RoadmapBoard } from "./roadmap/RoadmapBoard";
 import { HubSettings } from "./settings/HubSettings";
 import { usePanelOpen, usePanelWidth } from "./shellPrefs";
 import { ToolColumn } from "./ToolColumn";
@@ -147,8 +147,9 @@ export const ProductHub: React.FC = () => {
               <Route path={`${HUB_SEGMENTS.updates}/:id`} element={<UpdatePage />} />
             </Route>
             {/* Until the Roadmap board (revamp R4) replaces it, the Roadmap keeps its list. */}
+            {/* The Roadmap board (revamp R4a) has the page to itself; an Opportunity keeps its list. */}
+            <Route path={HUB_SEGMENTS.roadmap} element={<RoadmapBoard />} />
             <Route element={<ToolColumn tool="roadmap" />}>
-              <Route path={HUB_SEGMENTS.roadmap} element={<RoadmapPage />} />
               <Route path={`${HUB_SEGMENTS.roadmap}/:code`} element={<OpportunityPage />} />
               <Route path={`${HUB_SEGMENTS.roadmap}/:code/prd`} element={<DocumentPage />} />
               <Route

@@ -49,6 +49,7 @@ vi.mock("@api/productHubFrontDoor", () => ({
 }));
 vi.mock("../useHubSignedIn", () => ({
   useHubSignedIn: () => ({ name: "", initials: "?", userId: api.me.current }),
+  initialsOf: (n: string) => n.slice(0, 2).toUpperCase(),
 }));
 
 vi.mock("@api/productHub", () => ({
@@ -125,7 +126,7 @@ vi.mock("react-redux", async orig => ({
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock("sonner", () => ({ toast }));
 
-const { RoadmapPage } = await import("../roadmap/RoadmapPage");
+const { RoadmapBoard } = await import("../roadmap/RoadmapBoard");
 const { OpportunityPage } = await import("../roadmap/OpportunityPage");
 const { DocumentPage } = await import("../roadmap/DocumentPage");
 
@@ -418,7 +419,7 @@ const renderAt = (path: string) =>
   render(
     <MemoryRouter initialEntries={[path]}>
       <Routes>
-        <Route path="/product-hub/roadmap" element={<RoadmapPage />} />
+        <Route path="/product-hub/roadmap" element={<RoadmapBoard />} />
         <Route path="/product-hub/roadmap/:code" element={<OpportunityPage />} />
         <Route path="/product-hub/roadmap/:code/prd" element={<DocumentPage />} />
         <Route path="/product-hub/roadmap/:code/documents/:pieceKey" element={<DocumentPage />} />
@@ -462,25 +463,67 @@ beforeEach(() => {
 });
 
 describe("Roadmap feed", () => {
-  it("keeps the empty page, with no Opportunities yet", () => {
+  it("says there are no Opportunities yet", () => {
     api.roadmap.current = { items: [], counts: { all: 0, needsLeader: 0, revisiting: 0 } };
     renderAt("/product-hub/roadmap");
-    expect(screen.getByTestId("product-hub-roadmap")).toBeTruthy();
-    expect(screen.queryByTestId("product-hub-roadmap-feed")).toBeNull();
+    expect(screen.getByTestId("hub-roadmap-empty").textContent).toMatch(/No Opportunities yet/);
   });
 
-  it("an old Roadmap address opens the Opportunity it named, or the newest", () => {
+  const board = () => {
+    api.me.current = 9;
     api.roadmap.current = {
-      items: [row(), row({ code: "OPP-0141", title: "Export reports" })],
-      counts: { all: 2, needsLeader: 2, revisiting: 0 },
+      items: [
+        row({ leader: { userId: 9, name: "Ravi Kumar" } }),
+        row({ code: "OPP-0141", title: "Export reports", stage: "building" }),
+        row({ code: "OPP-0140", title: "Old one", stage: "archived" }),
+        ...[1, 2, 3].map(n => row({ code: `OPP-010${n}`, title: `More ${n}` })),
+      ],
+      counts: { all: 6, needsLeader: 5, revisiting: 0 },
     };
-    const { unmount } = renderAt("/product-hub/roadmap");
-    expect(screen.getByTestId("opportunity-page")).toBeTruthy();
-    unmount();
-    renderAt("/product-hub/roadmap?open=OPP-0141");
-    expect(screen.getByTestId("opportunity-page")).toBeTruthy();
-    // The list on the left shows Opportunities, without overwriting the list the person chose.
-    expect(window.localStorage.getItem("productHub.list.anon")).toBeNull();
+  };
+
+  it("shows each Opportunity on the board in its stage's column (revamp R4a)", () => {
+    board();
+    renderAt("/product-hub/roadmap");
+    const toBuild = screen.getByTestId("hub-board-to_build");
+    expect(toBuild.textContent).toMatch(/Opportunity4/);
+    // Three cards, then "+ 1 more" opens the rest.
+    expect(within(toBuild).getAllByTestId("hub-board-card")).toHaveLength(3);
+    fireEvent.click(within(toBuild).getByRole("button", { name: "+ 1 more" }));
+    expect(within(toBuild).getAllByTestId("hub-board-card")).toHaveLength(4);
+    expect(within(toBuild).getAllByTestId("hub-board-card")[0].textContent).toMatch(/You/);
+    expect(screen.getByTestId("hub-board-building").textContent).toMatch(/Export reports/);
+    // Closed stays hidden until asked for.
+    expect(screen.queryByText("Old one")).toBeNull();
+    expect(screen.queryByTestId("hub-board-closed")).toBeNull();
+    fireEvent.click(screen.getByLabelText("Show closed"));
+    expect(screen.getByTestId("hub-board-closed").textContent).toMatch(/Old one/);
+  });
+
+  it("filters by leader, and lists them as a table", () => {
+    board();
+    renderAt("/product-hub/roadmap?view=list");
+    expect(screen.getAllByTestId("hub-roadmap-row")).toHaveLength(5);
+    expect(screen.getByText("5 of 6 · Closed hidden")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Leader"), { target: { value: "me" } });
+    const rows = screen.getAllByTestId("hub-roadmap-row");
+    expect(rows).toHaveLength(1);
+    expect(rows[0].textContent).toMatch(/Faster session notes.*OPP-0142.*Opportunity.*You/);
+  });
+
+  it("an Opportunity opens in the panel, with its PRD, chat and full page a click away", () => {
+    board();
+    renderAt("/product-hub/roadmap?open=OPP-0142");
+    const panel = screen.getByTestId("hub-roadmap-panel");
+    expect(panel.textContent).toMatch(/OPP-0142 · Feature/);
+    expect(within(panel).getByRole("link", { name: "Read the PRD" }).getAttribute("href")).toBe(
+      "/product-hub/roadmap/OPP-0142/prd",
+    );
+    expect(within(panel).getByRole("link", { name: "Open" }).getAttribute("href")).toBe(
+      "/product-hub/roadmap/OPP-0142",
+    );
+    fireEvent.click(within(panel).getByRole("button", { name: "Close" }));
+    expect(screen.queryByTestId("hub-roadmap-panel")).toBeNull();
   });
 
   it("says so when the Roadmap fails to load", () => {
