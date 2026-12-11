@@ -1331,7 +1331,7 @@ Every line here is also in `TEXTS-UX2.md`, with what it replaces. **Good bot** e
 
 **The good bot's home (UX2):**
 - Sections: Home · Edit · Inbox · Share · What it knows · Settings. Home's subtitle: What to do next, and how your good bot is doing.
-- Status: On shift / Paused / Still learning (Good Bots wording, approved 7 Dec)
+- Status: Live / Paused / Still learning (Good Bots wording, approved 7 Dec; "Live" replaced "On shift", approved 11 Dec)
 
 
 **Tell Ally in your words (UX2, §5):**

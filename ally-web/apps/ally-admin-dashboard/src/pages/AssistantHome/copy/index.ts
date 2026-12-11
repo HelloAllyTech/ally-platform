@@ -23,7 +23,8 @@ export const HOME = {
     banner:
       "Removed on {date}. You can still read what it knew and its conversations, but it can't be changed or chatted with.",
   },
-  status: { live: "On shift", paused: "Paused", draft: "Still learning" },
+  // COPY: approved (TE1 UI, 11 Dec): "Live", was "On shift".
+  status: { live: "Live", paused: "Paused", draft: "Still learning" },
   sections: {
     overview: "Home",
     knows: "What it knows",

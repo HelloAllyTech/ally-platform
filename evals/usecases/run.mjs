@@ -520,7 +520,7 @@ const FRESH_INVITES = { n: 0 };
 
 /**
  * TE1: invite pages get INVITED_PEOPLE invited test addresses (one per staff member, as a real
- * team page would), added through the owner's own access route. One address shared by every case
+ * team page would), added to the bot's "who can use it" list as an owner adds them. One address shared by every case
  * hit the page's per-person limit (60 messages an hour) part-way through a set.
  */
 const INVITED_PEOPLE = Number(arg('invited-people', '12'));
@@ -534,7 +534,10 @@ async function inviteVisitors(s, a) {
     if (!emails.includes(e)) extra.push(e);
   }
   try {
-    await owner('POST', `/chatbots/${s.chatbot_id}/page/access`, {
+    // The bot's one "who can use it" list (`/audience`), the list owners fill under Share and Home
+    // reads; an invite-only page admits its emails too. The page's own `/page/access` list also lets
+    // them in, but Home then said "Nobody can chat yet".
+    await owner('POST', `/chatbots/${s.chatbot_id}/audience`, {
       entries: extra.map((value) => ({ kind: 'email', value })),
     });
     s.emails = [...emails, ...extra];

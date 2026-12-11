@@ -367,8 +367,20 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
 
   // TE1 UI: the header's one row of actions: Try it, Copilot (the change panel while the copilot
   // switch is off) and ··· with History. "Ask for a change" is the Copilot now.
+  // TE1 UI (11 Dec): Edit, before Try it, opens the first setup section (About the bot). The tabs
+  // already hold Edit when the shell is off.
   const actions = canEdit ? (
     <>
+      {shellOn && (
+        <Button
+          variant="secondary"
+          type="button"
+          onClick={() => openScreen("about")}
+          data-testid="header-edit"
+        >
+          {WORKSPACE_COPY.shell.edit}
+        </Button>
+      )}
       <Button
         variant={panel === "try" ? "primary" : "secondary"}
         type="button"
@@ -519,7 +531,7 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
                 status={
                   <>
                     {/* TE1 UI audit (W2): in the shell, "Still learning" and the ring's "8 left
-                        to do" say the same thing; the ring stays. On shift and Paused still show. */}
+                        to do" say the same thing; the ring stays. Live and Paused still show. */}
                     {!(
                       shellOn &&
                       showChecklist &&
@@ -599,6 +611,7 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
                     live={bot.status === ChatbotStatus.LIVE}
                     goLiveShown={bot.status !== ChatbotStatus.LIVE}
                     section={section}
+                    part={part}
                     screen={screen}
                     pages={pages}
                     counts={{
@@ -609,7 +622,7 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
                     }}
                     phone={shellPhone}
                     onScreen={openScreen}
-                    onPage={id => go(id)}
+                    onPage={(id, next) => go(id, next)}
                   />
                 )}
                 <main className="ally-home__main" ref={mainRef} data-testid={`section-${section}`}>

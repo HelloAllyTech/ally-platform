@@ -669,8 +669,9 @@ const AssistantCopilotThreadView: React.FC<
 
   return (
     <section className="ally-copilot" aria-label={S.title} data-testid="assistant-copilot">
+      {/* TE1 UI (11 Dec): no "Copilot" heading here; the panel's own title (and the section's
+          name for screen readers) already say it. */}
       <div className="ally-copilot__head">
-        <h2 className="ally-copilot__title">{S.title}</h2>
         <div className="ally-copilot__learn">
           <Switch
             label={S.learn.label}
@@ -743,7 +744,32 @@ const AssistantCopilotThreadView: React.FC<
         // streamed reply is never read token by token.
         aria-live="off"
       >
-        {messages.length === 0 && <p className="ally-copilot__muted">{S.empty}</p>}
+        {messages.length === 0 && (
+          <>
+            <p className="ally-copilot__muted">{S.empty}</p>
+            {/* TE1 UI (11 Dec): four example asks, each sent as the person's own message. */}
+            {!readOnly && (
+              <div
+                role="group"
+                className="ally-chat__actions ally-copilot__examples"
+                aria-label={S.examples.label}
+                data-testid="copilot-examples"
+              >
+                {S.examples.items.map(text => (
+                  <Button
+                    key={text}
+                    variant="secondary"
+                    className="ally-chat__btn"
+                    disabled={busy}
+                    onClick={() => send(text)}
+                  >
+                    {text}
+                  </Button>
+                ))}
+              </div>
+            )}
+          </>
+        )}
         {messages.map((message, index) => (
           <div key={message.id} className="ally-copilot__turn">
             {message.role === "user" && (

@@ -235,8 +235,11 @@ describe("BuilderHome", () => {
   it("lists the chatbots as cards with status and activity", () => {
     renderHome(BOTS);
     expect(screen.getByText("Policy helper")).toBeTruthy();
-    // UX3 (U13): On / Not on yet / Paused everywhere.
-    expect(screen.getAllByText("On shift").length).toBeGreaterThan(0);
+    // UX3 (U13): one set of status words everywhere; TE1 UI (11 Dec): a live bot says "Live".
+    const badges = document.querySelectorAll(".ally-list-page__status--live");
+    expect(badges.length).toBeGreaterThan(0);
+    expect(badges[0].textContent).toBe("Live");
+    expect(screen.queryByText("On shift")).toBeNull();
     expect(screen.getAllByText("5 messages, last 30 days").length).toBeGreaterThan(0);
   });
 
@@ -390,7 +393,7 @@ describe("BuilderHome", () => {
     });
   });
 
-  describe("Your bots: Active / Drafts / Archived views", () => {
+  describe("Your bots: Live / Drafts / Archived views", () => {
     const old = () => bot({ id: "bot-9", name: "Old helper", archivedAt: "2026-11-10T09:00:00Z" });
     const draft = () => bot({ id: "bot-7", name: "Half built", status: ChatbotStatus.DRAFT });
     const selected = () =>
@@ -399,18 +402,18 @@ describe("BuilderHome", () => {
         .find(tab => tab.getAttribute("aria-selected") === "true")
         ?.textContent?.replace(/\d+$/, "");
 
-    it("has the four views, opens on All, and Active shows the live bots but not drafts", () => {
+    it("has the four views, opens on All, and Live shows the live bots but not drafts", () => {
       mockList = { chatbots: [bot(), draft()], canCreate: true };
       renderHome(BOTS);
       expect(
         within(screen.getByRole("tablist", { name: "Show good bots" }))
           .getAllByRole("tab")
           .map(tab => tab.textContent),
-      ).toEqual(["All2", "Active1", "Drafts1", "Archived0"]); // each with its count
+      ).toEqual(["All2", "Live1", "Drafts1", "Archived0"]); // each with its count
       expect(selected()).toBe("All");
       expect(screen.getByText("Half built")).toBeTruthy();
-      fireEvent.click(screen.getByRole("tab", { name: /^Active/ }));
-      expect(selected()).toBe("Active");
+      fireEvent.click(screen.getByRole("tab", { name: /^Live/ }));
+      expect(selected()).toBe("Live");
       expect(screen.getByText("Policy helper")).toBeTruthy();
       expect(screen.queryByText("Half built")).toBeNull();
     });
@@ -461,8 +464,8 @@ describe("BuilderHome", () => {
     it("moves between the views with the arrow keys", () => {
       renderHome(BOTS);
       fireEvent.keyDown(screen.getByRole("tab", { name: /^All/ }), { key: "ArrowRight" });
-      expect(selected()).toBe("Active");
-      fireEvent.keyDown(screen.getByRole("tab", { name: /^Active/ }), { key: "ArrowLeft" });
+      expect(selected()).toBe("Live");
+      fireEvent.keyDown(screen.getByRole("tab", { name: /^Live/ }), { key: "ArrowLeft" });
       expect(selected()).toBe("All");
     });
 

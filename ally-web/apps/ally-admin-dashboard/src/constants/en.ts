@@ -6431,6 +6431,18 @@ export const en = {
     placeholder: "Ask the copilot, or tell it what to change…",
     empty:
       "Ask about any setting, or say what you want changed. The copilot keeps this conversation for your whole team.",
+    // TE1 UI (11 Dec): example asks under the empty line; each sends its own words.
+    examples: {
+      // COPY: approved (TE1 UI, 11 Dec)
+      label: "Example asks",
+      // COPY: approved (TE1 UI, 11 Dec)
+      items: [
+        "What should I do next?",
+        "Change the greeting",
+        "Add our opening hours",
+        "Why did it answer that?",
+      ],
+    },
     readOnly: "You are reading this thread for a support case. You can't send messages.",
     loading: "Loading the conversation…",
     loadFailed: "The conversation didn't load. Try again.",

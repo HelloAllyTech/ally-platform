@@ -11,7 +11,7 @@ import { ChatbotMemberRole as R, ChatbotStatus, type Chatbot } from "@types";
 
 /**
  * TE1 UI: with the copilot on, an editor's good bot page is one shell: one header (Try it,
- * Copilot, ···), one menu on the left (Setup's sections, Go live, then More), one section and one
+ * Copilot, ···), one menu on the left (Edit your bot's sections, Go live, then More), one section and one
  * side panel. Nothing that was reachable from the tabs becomes unreachable.
  */
 const mockBot: Partial<Chatbot> = {
@@ -128,7 +128,7 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("AssistantHome as one shell (TE1 UI)", () => {
-  it("has one menu instead of the tabs: Setup's sections, Go live, then More", () => {
+  it("has one menu instead of the tabs: Edit your bot's sections, Go live, then More", () => {
     show("?section=build");
     // The tab row is gone: hidden, with no tabs in it.
     expect(screen.getByTestId("home-nav")).toHaveAttribute("hidden");
@@ -201,11 +201,64 @@ describe("AssistantHome as one shell (TE1 UI)", () => {
     expect(screen.getByTestId("home-menu-picker")).toBeInTheDocument();
   });
 
+  it("heads the setup group Edit your bot (TE1 UI, 11 Dec)", () => {
+    show("?section=overview");
+    const menu = screen.getByTestId("home-menu");
+    expect(within(menu).getByText("Edit your bot")).toBeInTheDocument();
+    expect(within(menu).queryByText("Setup")).toBeNull();
+  });
+
+  it("the header's Edit, before Try it, opens About the bot", () => {
+    show("?section=conversations");
+    const edit = screen.getByTestId("header-edit");
+    expect(edit).toHaveTextContent("Edit");
+    // Edit comes first, then Try it.
+    expect(
+      edit.compareDocumentPosition(screen.getByTestId("header-try")) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    fireEvent.click(edit);
+    expect(screen.getByTestId("where")).toHaveTextContent("section=build&screen=about");
+    expect(screen.getByTestId("workspace-stand-in")).toHaveTextContent("screen=about");
+  });
+
+  it("What it can send, right after What it knows, opens the media part and marks itself", () => {
+    show("?section=overview");
+    const menu = screen.getByTestId("home-menu");
+    const items = within(menu)
+      .getAllByRole("button")
+      .map(b => b.getAttribute("data-testid"));
+    expect(items.indexOf("menu-knowledge-media")).toBe(items.indexOf("menu-knowledge") + 1);
+    const media = within(menu).getByTestId("menu-knowledge-media");
+    expect(media).toHaveTextContent("What it can send");
+    fireEvent.click(media);
+    expect(screen.getByTestId("where")).toHaveTextContent("section=knowledge&part=media");
+    expect(screen.getByTestId("assistant-home")).toHaveAttribute("data-part", "media");
+    expect(within(menu).getByTestId("menu-knowledge-media")).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(within(menu).getByTestId("menu-knowledge")).not.toHaveAttribute("aria-current");
+    // What it knows itself marks What it knows, not What it can send.
+    fireEvent.click(within(menu).getByTestId("menu-knowledge"));
+    expect(within(menu).getByTestId("menu-knowledge")).toHaveAttribute("aria-current", "page");
+    expect(within(menu).getByTestId("menu-knowledge-media")).not.toHaveAttribute("aria-current");
+  });
+
+  it("on a phone the picker offers What it can send too", () => {
+    width.px = 390;
+    show("?section=knowledge&part=media");
+    const picker = screen.getByTestId("home-menu-picker");
+    expect(within(picker).getByText("What it can send")).toBeInTheDocument();
+  });
+
   it("with the copilot switch off, the tabs stay and there is no menu", () => {
     copilot.enabled = false;
     show("?section=build");
     expect(screen.getByTestId("home-nav")).not.toHaveAttribute("hidden");
     expect(screen.queryByTestId("home-menu")).toBeNull();
     expect(screen.getByTestId("workspace-stand-in")).toHaveTextContent("no shell");
+    // The tabs already hold Edit: no second one in the header.
+    expect(screen.queryByTestId("header-edit")).toBeNull();
   });
 });

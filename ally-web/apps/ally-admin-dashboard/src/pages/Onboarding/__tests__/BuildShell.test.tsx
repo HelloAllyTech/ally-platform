@@ -102,6 +102,9 @@ describe("The Create screen as one shell (TE1 UI)", () => {
   it("lists the setup sections on the left, and a section opens in the middle", () => {
     renderShell();
     expect(screen.getByTestId("home-menu")).toBeTruthy();
+    // TE1 UI (11 Dec): the menu is headed Edit your bot; no Edit button here, it is already editing.
+    expect(screen.getByText("Edit your bot")).toBeTruthy();
+    expect(screen.queryByTestId("header-edit")).toBeNull();
     expect(screen.queryByText("Hide setup")).toBeNull();
     expect(said()).toContain("screen=about");
     fireEvent.click(screen.getByTestId("nav-goLive"));

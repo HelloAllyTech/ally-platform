@@ -1040,17 +1040,9 @@
   min-height: 0;
   padding-top: 8px;
 }
-/* The panel's head already names the Copilot; its own title stays for screen readers only. */
+/* The panel's head names the Copilot; the copilot has no title of its own (TE1 UI, 11 Dec). */
 .ally-ws__side .ally-copilot {
   padding: 12px 16px 12px 20px;
-}
-.ally-ws__side .ally-copilot__title {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
 }
 .ally-ws__side .ally-copilot__head {
   justify-content: flex-start;

@@ -16,17 +16,20 @@ import { SectionCounts } from "./BotHeader";
 import { STRUCTURE } from "../copy/structure";
 
 import type { TabCounts } from "./BotHeader";
-import type { SectionId } from "../sections";
+import type { PartId, SectionId } from "../sections";
 
 import "./homeMenu.css";
 
 const GO_LIVE = "goLive";
+const MEDIA: PartId = "media";
 
 /**
  * TE1 UI: a good bot page's one menu. Setting it up (the workspace's sections, each with its done,
  * needs-you or locked mark, then Go live) and, under More, the page's other sections (Home, Test it,
  * Inbox, Share, What it knows, History, Settings) with their counts. It replaces the tabs, the
  * progress strip and the workspace's own navigator. On a phone it is one "Section" picker.
+ * TE1 UI (11 Dec): What it knows is followed by What it can send, its media part, so the media
+ * library has a way in of its own.
  */
 export const HomeMenu: React.FC<{
   chatbotId: string;
@@ -36,13 +39,15 @@ export const HomeMenu: React.FC<{
   /** Before you go live is shown (the good bot isn't live yet). */
   goLiveShown: boolean;
   section: SectionId;
+  /** The open section's part (`?part=`): What it can send marks its own item. */
+  part?: PartId | null;
   screen: WorkspaceScreenId;
   /** The page's other sections, in order (Edit is the setup group above them). */
   pages: readonly SectionId[];
   counts: TabCounts;
   phone: boolean;
   onScreen: (id: string, target?: string | null) => void;
-  onPage: (id: SectionId) => void;
+  onPage: (id: SectionId, part?: PartId) => void;
 }> = ({
   chatbotId,
   name,
@@ -50,6 +55,7 @@ export const HomeMenu: React.FC<{
   live,
   goLiveShown,
   section,
+  part = null,
   screen,
   pages,
   counts,
@@ -66,6 +72,20 @@ export const HomeMenu: React.FC<{
   const openGoLive = () => onScreen(firstNeedingYou(checklist?.items) ?? "safety_privacy", GO_LIVE);
   const goLiveLabel = WS.progress.steps.goLive;
   const goLiveState = live ? "done" : checklist && !checklist.ok ? "needsYou" : null;
+  // More's items: each page, and What it can send right after What it knows.
+  const onMedia = section === "knowledge" && part === MEDIA;
+  const items: { id: SectionId; part?: PartId; label: string; current: boolean }[] = pages.flatMap(
+    id => {
+      const page = {
+        id,
+        label: STRUCTURE.sections[id],
+        current: id === section && !(id === "knowledge" && onMedia),
+      };
+      return id === "knowledge"
+        ? [page, { id, part: MEDIA, label: STRUCTURE.parts.media, current: onMedia }]
+        : [page];
+    },
+  );
 
   if (phone) {
     const setup = WORKSPACE_SECTIONS.filter(s => !hidden.includes(s.id)).map(s => ({
@@ -75,21 +95,23 @@ export const HomeMenu: React.FC<{
     const options = [
       ...setup,
       { value: `ws:${GO_LIVE}`, label: goLiveLabel },
-      ...pages.map(id => ({
-        value: `page:${id}`,
-        label: STRUCTURE.sections[id],
+      ...items.map(item => ({
+        value: item.part ? `page:${item.id}:${item.part}` : `page:${item.id}`,
+        label: item.label,
       })),
     ];
     return (
       <div className="ally-home-menu ally-home-menu--phone" data-testid="home-menu">
         <Select
           label={STRUCTURE.shell.picker}
-          value={inSetup ? `ws:${screen}` : `page:${section}`}
+          value={
+            inSetup ? `ws:${screen}` : onMedia ? `page:${section}:${MEDIA}` : `page:${section}`
+          }
           options={options}
           testId="home-menu-picker"
           onChange={value => {
-            const [kind, id] = value.split(":");
-            if (kind === "page") onPage(id as SectionId);
+            const [kind, id, next] = value.split(":");
+            if (kind === "page") onPage(id as SectionId, next ? (next as PartId) : undefined);
             else if (id === GO_LIVE) openGoLive();
             else onScreen(id);
           }}
@@ -137,18 +159,18 @@ export const HomeMenu: React.FC<{
         <>
           <p className="ally-home-menu__heading">{STRUCTURE.shell.more}</p>
           <ul className="ally-home-menu__pages">
-            {pages.map(id => (
-              <li key={id}>
+            {items.map(item => (
+              <li key={item.part ? `${item.id}-${item.part}` : item.id}>
                 <Button
                   variant="bare"
                   type="button"
                   className="ally-home-menu__page"
-                  aria-current={id === section ? "page" : undefined}
-                  onClick={() => onPage(id)}
-                  data-testid={`menu-${id}`}
+                  aria-current={item.current ? "page" : undefined}
+                  onClick={() => onPage(item.id, item.part)}
+                  data-testid={item.part ? `menu-${item.id}-${item.part}` : `menu-${item.id}`}
                 >
-                  <span className="ally-home-menu__page-label">{STRUCTURE.sections[id]}</span>
-                  <SectionCounts id={id} counts={counts} />
+                  <span className="ally-home-menu__page-label">{item.label}</span>
+                  {!item.part && <SectionCounts id={item.id} counts={counts} />}
                 </Button>
               </li>
             ))}

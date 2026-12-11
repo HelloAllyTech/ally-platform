@@ -330,11 +330,14 @@ export const WS = {
   shell: {
     // The same words as the checklist's "Try it" (pages/AssistantHome/copy/checklist.ts).
     tryIt: "Try it",
+    // TE1 UI: the bot page header's Edit, before Try it; it opens About the bot.
+    // COPY: approved (TE1 UI, 11 Dec)
+    edit: "Edit",
   },
   /** OX1 §1: the setup navigator and the centre switch (TEXTS-OX1 N7, N9, N11–N13, C1, H1–H7). */
   nav: {
-    // COPY: needs approval
-    label: "Setup",
+    // COPY: approved (TE1 UI, 11 Dec)
+    label: "Edit your bot",
     // The screens that aren't one of the eight groups (the groups' names come with the settings).
     sections: {
       // TEXTS-OX1 N7

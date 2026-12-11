@@ -16,9 +16,9 @@
   gap: 8px;
   flex-wrap: wrap;
 }
-.ally-copilot__title {
-  margin: 0;
-  font: 600 16px/24px var(--ally-font-ui);
+/* TE1 UI (11 Dec): the example asks under the empty conversation's line. */
+.ally-copilot__examples {
+  margin-top: 8px;
 }
 .ally-copilot__learn {
   display: inline-flex;

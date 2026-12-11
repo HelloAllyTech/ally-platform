@@ -20,11 +20,12 @@ export const BUILDER_HOME = {
     bots: "Manage your bots",
     credits: "Credits",
   },
-  /** Your bots' sub-tabs: Active is every bot that is not a draft (live or paused). */
+  /** Your bots' sub-tabs: Live is every bot that is not a draft (live or paused). */
   views: {
     label: "Show good bots",
     all: "All",
-    active: "Active",
+    // COPY: approved (TE1 UI, 11 Dec): "Live", was "Active".
+    active: "Live",
     drafts: "Drafts",
     archived: "Archived",
   },
@@ -32,7 +33,8 @@ export const BUILDER_HOME = {
   search: "Search your good bots",
   noMatch: "No good bots match “{query}” here. Try other words, or look in another tab.",
   empty: {
-    active: "No active good bots yet.",
+    // COPY: approved (TE1 UI, 11 Dec): follows the Live filter (was "No active good bots yet.").
+    active: "No live good bots yet.",
     drafts: "No drafts. A good bot you are still setting up shows here.",
   },
   open: {
