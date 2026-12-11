@@ -86,6 +86,8 @@ A weekly job (`SkillExperimentChallengerJobService`) aggregates this feedback an
 
 Its draft goes through the designer's `validateDraft`: the placeholder lock against the original text, and the length bounds against the champion. A draft that fails is retried once, with the errors appended to the user message (as the designer's `previousAttemptErrors` are), never to the Skills Store text, so the prompt's variables stay `championPrompt`, `feedback` and `rubric`. If the retry fails too, nothing is saved, the current challenger keeps running, and a `variant_rejected` event records the errors on the experiment. The next chance is the following week's run.
 
+Each experiment runs on its own: if anything throws for one, it gets an `error` event with the message and the job moves on to the next experiment. That event does not set the experiment's `lastError`, which belongs to the engine's 5-minute tick and is cleared by its next run. The model call comes before anything is saved, so when it throws, the experiment keeps its current challenger. A thrown call is not retried; the experiment tries again the following week.
+
 ## Data
 
 `skill_experiment_observations` stores each judged execution's **raw input and output** — for the

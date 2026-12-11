@@ -297,4 +297,123 @@ describe('SkillExperimentChallengerJobService', () => {
       );
     });
   });
+
+  describe('when one experiment throws', () => {
+    const experimentFor = (id: string) => ({
+      id,
+      promptCode: 'ally_ai_scenario_scenario_evaluation',
+      status: SkillExperimentStatus.TESTING,
+      championVariantId: 'v1',
+      challengerVariantId: `${id}-current`,
+      run: 1,
+      rubric: [],
+      variantsDrafted: 1,
+      challengerTrafficPercent: 10,
+    });
+
+    beforeEach(() => {
+      experimentRepo.find.mockResolvedValue([
+        experimentFor('exp-a'),
+        experimentFor('exp-b'),
+      ]);
+      feedbackRepo
+        .createQueryBuilder()
+        .getMany.mockResolvedValue([
+          { rating: 'negative', comment: 'Too vague', createdAt: new Date() },
+        ]);
+      variantRepo.findOneBy.mockResolvedValue({
+        id: 'v1',
+        content: CHAMPION,
+        label: 'V1',
+      });
+      variantRepo.findOne.mockResolvedValue({
+        id: 'v-orig',
+        content: ORIGINAL,
+        isOriginal: true,
+      });
+      // The first experiment's model call throws; the second's succeeds.
+      llm.complete
+        .mockReset()
+        .mockRejectedValueOnce(new Error('Model provider unavailable'))
+        .mockResolvedValueOnce(reply(VALID));
+    });
+
+    function expectOnlySecondExperimentChanged() {
+      expect(variantRepo.save).toHaveBeenCalledTimes(1);
+      expect(variantRepo.save).toHaveBeenCalledWith(
+        expect.objectContaining({ experimentId: 'exp-b', content: VALID }),
+      );
+      expect(state.retireVariant).toHaveBeenCalledTimes(1);
+      expect(state.retireVariant).toHaveBeenCalledWith(
+        'exp-b-current',
+        expect.any(String),
+      );
+      expect(experimentRepo.update).toHaveBeenCalledTimes(1);
+      expect(experimentRepo.update).toHaveBeenCalledWith(
+        'exp-b',
+        expect.objectContaining({ challengerVariantId: 'new-v' }),
+      );
+      expect(state.logEvent).toHaveBeenCalledWith(
+        'exp-b',
+        SkillExperimentEventType.VARIANT_LAUNCHED,
+        expect.any(String),
+        expect.anything(),
+      );
+    }
+
+    it('still processes the next experiment and saves no variant for the one that threw', async () => {
+      await expect(service.run()).resolves.toBeUndefined();
+
+      // A thrown call is not retried: one call each.
+      expect(llm.complete).toHaveBeenCalledTimes(2);
+      expect(llm.complete.mock.calls[0][0].usageMetadata).toMatchObject({
+        experimentId: 'exp-a',
+      });
+      expect(llm.complete.mock.calls[1][0].usageMetadata).toMatchObject({
+        experimentId: 'exp-b',
+      });
+      expectOnlySecondExperimentChanged();
+    });
+
+    it('records the error in the failed experiment’s history', async () => {
+      await service.run();
+
+      expect(state.logEvent).toHaveBeenCalledWith(
+        'exp-a',
+        SkillExperimentEventType.ERROR,
+        expect.stringContaining('Model provider unavailable'),
+        {
+          metadata: {
+            job: 'challenger',
+            error: 'Model provider unavailable',
+          },
+        },
+      );
+      expect(state.logEvent).not.toHaveBeenCalledWith(
+        'exp-a',
+        SkillExperimentEventType.VARIANT_LAUNCHED,
+        expect.anything(),
+        expect.anything(),
+      );
+      // lastError belongs to the engine's tick, which clears it minutes later.
+      expect(experimentRepo.update).not.toHaveBeenCalledWith(
+        'exp-a',
+        expect.anything(),
+      );
+    });
+
+    it('still processes the next experiment when the error cannot be recorded', async () => {
+      state.logEvent.mockImplementation(
+        async (_id: string, type: SkillExperimentEventType) => {
+          if (type === SkillExperimentEventType.ERROR) {
+            throw new Error('events table unavailable');
+          }
+        },
+      );
+
+      await expect(service.run()).resolves.toBeUndefined();
+
+      expectOnlySecondExperimentChanged();
+    });
+  });
 });

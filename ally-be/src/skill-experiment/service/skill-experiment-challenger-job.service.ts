@@ -90,9 +90,53 @@ export class SkillExperimentChallengerJobService {
       },
     });
 
+    let processed = 0;
+    let failed = 0;
     for (const experiment of experiments) {
       if (!debriefSkillCodes.includes(experiment.promptCode)) continue;
-      await this.processExperiment(experiment);
+      processed += 1;
+      // One experiment's failure must not cost the rest their weekly draft.
+      try {
+        await this.processExperiment(experiment);
+      } catch (error) {
+        failed += 1;
+        await this.recordFailure(experiment, error);
+      }
+    }
+
+    const summary = `Finished weekly debrief feedback analysis job: ${processed} experiment(s), ${failed} failed`;
+    if (failed) this.logger.warn(summary);
+    else this.logger.info(summary);
+  }
+
+  /**
+   * Logs a failed experiment and records an `error` event in its history, as
+   * the engine's tick does, so it shows on the experiment and not only in the
+   * logs. Unlike the tick it leaves `lastError` alone: the engine clears that
+   * field on its next tick, minutes later, and it would read as the engine's
+   * own failure. Never throws, so the loop always moves on.
+   */
+  private async recordFailure(
+    experiment: SkillExperiment,
+    error: unknown,
+  ): Promise<void> {
+    const message = error instanceof Error ? error.message : String(error);
+    this.logger.error(
+      `[SKILL_EXPERIMENT] Challenger job failed for experiment ${experiment.id} (${experiment.promptCode}): ${message}`,
+      error,
+    );
+    try {
+      await this.state.logEvent(
+        experiment.id,
+        SkillExperimentEventType.ERROR,
+        `The weekly feedback-based draft hit an error and will retry next week: ${message.slice(0, 300)}`,
+        { metadata: { job: 'challenger', error: message.slice(0, 2000) } },
+      );
+    } catch (recordError) {
+      this.logger.error(
+        `[SKILL_EXPERIMENT] Could not record the challenger job failure for experiment ${experiment.id}`,
+        recordError,
+      );
     }
   }
 
