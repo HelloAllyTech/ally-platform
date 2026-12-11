@@ -51,6 +51,33 @@ describe("LiveState", () => {
     );
   });
 
+  it("says why each change wasn't published (RX1 F3)", async () => {
+    h.wc = { draftId: "d1", live: true };
+    h.pending = { changes: [{ field: "introduction" }] };
+    h.apply.mockImplementation(async () => ({
+      applied: [],
+      notApplied: [{ field: "introduction", errorCode: "changed_since" }],
+    }));
+    render(<LiveState botId="b1" canEdit />);
+    fireEvent.click(screen.getByRole("button", { name: "Publish changes" }));
+    expect(
+      await screen.findByText(
+        "introduction: changed somewhere else since, so it was left waiting. Discard it, or change it again.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("shows the server's own reason when publishing is refused (RX1 F3)", async () => {
+    h.wc = { draftId: "d1", live: true };
+    h.pending = { changes: [{ field: "introduction" }] };
+    h.apply.mockImplementation(async () => {
+      throw { data: { message: "Someone else is publishing right now." } };
+    });
+    render(<LiveState botId="b1" canEdit />);
+    fireEvent.click(screen.getByRole("button", { name: "Publish changes" }));
+    expect(await screen.findByText("Someone else is publishing right now.")).toBeInTheDocument();
+  });
+
   it("says nothing for a good bot that isn't on, and offers no button to a viewer", () => {
     h.wc = { draftId: "d1", live: false };
     const { container } = render(<LiveState botId="b1" canEdit />);

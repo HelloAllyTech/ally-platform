@@ -14,6 +14,11 @@ import { KbCorpus } from "@types";
 import type { HomeDocument } from "@types";
 
 import {
+  uploadErrorText,
+  uploadKnowledgeFile,
+  uploadStep,
+} from "../../../components/knowledge-book/upload";
+import {
   ACCEPT_ATTRIBUTES,
   DOCUMENT_UPLOAD_FORMATS,
   FILE_SIZE_LIMITS,
@@ -21,9 +26,9 @@ import {
 import { Permissions } from "../../../constants/permissions";
 import { HOME, fill } from "../copy";
 import { Collapsed } from "../fields";
+import { LoadFailed } from "./AccessLists";
 import { ListError, ListRow, ListRows, ListSkeleton, RemoveButton } from "../ui/List";
 import { useHomeList } from "../useHomeList";
-import { LoadFailed } from "./AccessLists";
 
 const t = HOME.lists.documents;
 const k = HOME.knows;
@@ -114,25 +119,31 @@ export const DocumentsList: React.FC<{ botId: string; canEdit: boolean }> = ({
     const contentType = DOCUMENT_UPLOAD_FORMATS[sourceType].mime;
     setUploading(file.name);
     try {
-      const { presignedUrl, fileUrl } = await createUploadUrl({
-        id: botId,
-        fileName: file.name,
-        fileSize: file.size,
-        contentType,
-      }).unwrap();
-      await axios.put(presignedUrl, file, { headers: { "Content-Type": contentType } });
-      await createDocument({
-        id: botId,
-        title: file.name.replace(/\.[^.]+$/, ""),
-        sourceType,
-        fileUrl,
-        fileName: file.name,
-        contentType,
-        sizeBytes: file.size,
-      }).unwrap();
+      const fileUrl = await uploadKnowledgeFile(file, contentType, {
+        createUrl: () =>
+          createUploadUrl({
+            id: botId,
+            fileName: file.name,
+            fileSize: file.size,
+            contentType,
+          }).unwrap(),
+        put: (url, body, type) => axios.put(url, body, { headers: { "Content-Type": type } }),
+      });
+      await uploadStep("save", () =>
+        createDocument({
+          id: botId,
+          title: file.name.replace(/\.[^.]+$/, ""),
+          sourceType,
+          fileUrl,
+          fileName: file.name,
+          contentType,
+          sizeBytes: file.size,
+        }).unwrap(),
+      );
       list.refetch();
-    } catch {
-      setUploadError(t.failed);
+    } catch (failure) {
+      // RX1 F2: which step failed and why.
+      setUploadError(uploadErrorText(failure, t.failed));
     } finally {
       setUploading(null);
       if (input.current) input.current.value = "";

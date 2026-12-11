@@ -9,11 +9,13 @@ import {
 import { Button, Input, Textarea } from "@components/v2";
 
 import { BOOK } from "./copy";
-import { errorMessage } from "./hooks";
 import {
   KNOWLEDGE_FILE_ACCEPT as ACCEPT,
   type KnowledgeFileFormat as FileSource,
   knowledgeFormatOf as formatOf,
+  uploadErrorText,
+  uploadKnowledgeFile,
+  uploadStep,
   websiteTitle,
 } from "./upload";
 import {
@@ -98,26 +100,31 @@ export const AddSource: React.FC<{ botId: string; onDone: () => void; onCancel: 
       } else if (file) {
         const format = formatOf(file) as FileSource;
         const contentType = DOCUMENT_UPLOAD_FORMATS[format].mime;
-        const { presignedUrl, fileUrl } = await createUploadUrl({
-          id: botId,
-          fileName: file.name,
-          fileSize: file.size,
-          contentType,
-        }).unwrap();
-        await axios.put(presignedUrl, file, { headers: { "Content-Type": contentType } });
-        await createDocument({
-          id: botId,
-          title: title.trim() || file.name.replace(/\.[^.]+$/, ""),
-          sourceType: format,
-          fileUrl,
-          fileName: file.name,
-          contentType,
-          sizeBytes: file.size,
-        }).unwrap();
+        const fileUrl = await uploadKnowledgeFile(file, contentType, {
+          createUrl: () =>
+            createUploadUrl({
+              id: botId,
+              fileName: file.name,
+              fileSize: file.size,
+              contentType,
+            }).unwrap(),
+          put: (url, body, type) => axios.put(url, body, { headers: { "Content-Type": type } }),
+        });
+        await uploadStep("save", () =>
+          createDocument({
+            id: botId,
+            title: title.trim() || file.name.replace(/\.[^.]+$/, ""),
+            sourceType: format,
+            fileUrl,
+            fileName: file.name,
+            contentType,
+            sizeBytes: file.size,
+          }).unwrap(),
+        );
       }
       onDone();
     } catch (failure) {
-      setError(errorMessage(failure) ?? BOOK.add.failed);
+      setError(uploadErrorText(failure, BOOK.add.failed));
     } finally {
       setBusy(false);
     }

@@ -217,7 +217,7 @@ export class CheckReaderService {
 
   private async bot(chatbotId: string): Promise<BotRow> {
     const rows = (await this.dataSource.query(
-      `SELECT id, name, status, "createdBy",
+      `SELECT id, name, status, created_by AS "createdBy",
               copilot_reads_chats AS "copilotReadsChats",
               review_notice_at AS "reviewNoticeAt"
          FROM chatbots WHERE id = $1`,
@@ -228,20 +228,22 @@ export class CheckReaderService {
   }
 
   private async counts(bot: BotRow): Promise<CheckCounts> {
+    // RX1 F1: `o` is the week's conversations; `c` is the question's own conversation, the alias
+    // BOOKING_STEP reads (it used to resolve to the outer, ungrouped row and the query failed).
     const rows = (await this.dataSource.query(
       `SELECT count(*)::int AS conversations,
               count(*) FILTER (WHERE $3::timestamp IS NOT NULL AND $4::boolean
-                                 AND c.started_at >= $3 AND c.safety_at IS NULL)::int AS readable,
-              count(*) FILTER (WHERE c.safety_at IS NOT NULL)::int AS safety,
-              count(*) FILTER (WHERE c.needs_person_since IS NOT NULL
-                                  OR c.handled_by_user_id IS NOT NULL)::int AS handovers,
+                                 AND o.started_at >= $3 AND o.safety_at IS NULL)::int AS readable,
+              count(*) FILTER (WHERE o.safety_at IS NOT NULL)::int AS safety,
+              count(*) FILTER (WHERE o.needs_person_since IS NOT NULL
+                                  OR o.handled_by_user_id IS NOT NULL)::int AS handovers,
               (SELECT count(*)::int FROM wa_unanswered_questions q
-                 JOIN chatbot_conversations c2 ON c2.id = q.conversation_id
-                WHERE c2.chatbot_id = $1 AND q.status = 'open'
+                 JOIN chatbot_conversations c ON c.id = q.conversation_id
+                WHERE c.chatbot_id = $1 AND q.status = 'open'
                   AND q."createdAt" >= now() - interval '30 days'
                   AND ${BOOKING_STEP} = false) AS unanswered
-         FROM chatbot_conversations c
-        WHERE c.chatbot_id = $1 AND c.started_at >= now() - make_interval(days => $2)`,
+         FROM chatbot_conversations o
+        WHERE o.chatbot_id = $1 AND o.started_at >= now() - make_interval(days => $2)`,
       [bot.id, CHECK_DAYS, bot.reviewNoticeAt, bot.copilotReadsChats],
     )) as Omit<CheckCounts, 'days'>[];
     const r = rows[0];

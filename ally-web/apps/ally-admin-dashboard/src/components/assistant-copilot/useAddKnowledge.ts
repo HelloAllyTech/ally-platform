@@ -9,7 +9,13 @@ import {
 import { en } from "@constants";
 
 import { DOCUMENT_UPLOAD_FORMATS, FILE_SIZE_LIMITS } from "../../constants/file";
-import { knowledgeFormatOf, websiteTitle } from "../knowledge-book/upload";
+import {
+  knowledgeFormatOf,
+  uploadErrorText,
+  uploadKnowledgeFile,
+  uploadStep,
+  websiteTitle,
+} from "../knowledge-book/upload";
 
 /** The first web address in a draft, if any (what "Add … to the knowledge" offers). */
 export const firstLink = (text: string): string | null =>
@@ -40,8 +46,9 @@ export const useAddKnowledge = (chatbotId: string) => {
     setBusy(true);
     try {
       return await work();
-    } catch {
-      setError(en.assistantCopilot.attach.failed);
+    } catch (failure) {
+      // RX1 F2: which step failed and why, or the server's own words.
+      setError(uploadErrorText(failure, en.assistantCopilot.attach.failed));
       return null;
     } finally {
       setBusy(false);
@@ -76,23 +83,28 @@ export const useAddKnowledge = (chatbotId: string) => {
       }
       return run(async () => {
         const contentType = DOCUMENT_UPLOAD_FORMATS[format].mime;
-        const { presignedUrl, fileUrl } = await createUploadUrl({
-          id: chatbotId,
-          fileName: file.name,
-          fileSize: file.size,
-          contentType,
-        }).unwrap();
-        await axios.put(presignedUrl, file, { headers: { "Content-Type": contentType } });
+        const fileUrl = await uploadKnowledgeFile(file, contentType, {
+          createUrl: () =>
+            createUploadUrl({
+              id: chatbotId,
+              fileName: file.name,
+              fileSize: file.size,
+              contentType,
+            }).unwrap(),
+          put: (url, body, type) => axios.put(url, body, { headers: { "Content-Type": type } }),
+        });
         const title = file.name.replace(/\.[^.]+$/, "");
-        await createDocument({
-          id: chatbotId,
-          title,
-          sourceType: format,
-          fileUrl,
-          fileName: file.name,
-          contentType,
-          sizeBytes: file.size,
-        }).unwrap();
+        await uploadStep("save", () =>
+          createDocument({
+            id: chatbotId,
+            title,
+            sourceType: format,
+            fileUrl,
+            fileName: file.name,
+            contentType,
+            sizeBytes: file.size,
+          }).unwrap(),
+        );
         return title;
       });
     },
