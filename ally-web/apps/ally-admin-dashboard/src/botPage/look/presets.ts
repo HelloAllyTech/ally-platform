@@ -229,4 +229,3 @@ export const FIXED_FONT = "'Newsreader', 'Noto Serif Devanagari', 'Noto Sans Dev
 
 export const isPreset = (v: unknown): v is PresetId =>
   (PRESET_IDS as readonly unknown[]).includes(v);
-export const isFont = (v: unknown): v is FontId => (FONT_IDS as readonly unknown[]).includes(v);
