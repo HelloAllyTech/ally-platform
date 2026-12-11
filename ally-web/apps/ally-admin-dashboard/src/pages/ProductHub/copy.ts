@@ -743,6 +743,25 @@ export const homeCopy = {
    * Board G (10 Dec): a fresh Home opens on what waits on you, as the shared cards, at most three,
    * oldest first; the rest are one link away.
    */
+  /** The act-first Home (revamp R2, canvas board 1). */
+  act: {
+    today: (n: number) =>
+      n === 0
+        ? "Nothing needs you today."
+        : n === 1
+          ? "1 thing needs you today."
+          : `${n} things need you today.`,
+    listTitle: "Needs you",
+    quickestFirst: "Quickest first",
+    seeAll: (n: number) => `See all ${n}`,
+    open: "Open",
+    kind: { question: "Question", decision: "Decision", bug: "Bugs" },
+    quick: (label: string) => `${label} · Recommended`,
+    quickHint: (label: string) => `Answer “${label}”. You can undo it for a few seconds.`,
+    bugs: (n: number) =>
+      n === 1 ? "1 bug waits on your decision" : `${n} bugs wait on your decision`,
+    placeholder: "Share an idea, report a bug, or ask the Hub",
+  },
   waitingCards: {
     prompt: "Here's what waits on you. Answer here, or tell the Hub something new below.",
     label: "Waiting on you",
