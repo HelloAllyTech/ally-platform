@@ -1,7 +1,6 @@
 import React, { useCallback, useMemo, useRef, useState } from "react";
 
 import { useGetAssistantWaitingChangesQuery, useGetGoLiveChecklistQuery } from "@api";
-import { INTERVIEW_COPY } from "@components/assistant-interview";
 import {
   ProgressLine,
   SHELL_PHONE_QUERY,
@@ -24,6 +23,8 @@ import { BuildBreadcrumb } from "./BuildBreadcrumb";
 import { HomeMenu } from "../../AssistantHome/ui/HomeMenu";
 import { useMedia } from "../../AssistantHome/userLists/useMedia";
 
+/** Room for the Copilot and the preview side by side (below it: the one side panel). */
+const SPLIT_QUERY = "(min-width: 900px)";
 const NO_COUNTS = { unanswered: 0, waiting: 0, unread: 0, live: 0 };
 const NO_PAGES: never[] = [];
 
@@ -44,12 +45,10 @@ export const BuildShell: React.FC<{
   live: boolean;
   /** The panel open on arrival on a wide screen (a phone opens with none). */
   initialPanel: ShellPanel;
-  /** Set while the interview can be carried on: hands the copilot its "carry on" message. */
-  onResume: (() => void) | null;
   /** Notes above the section (credits out, a template being set up). */
   notices?: React.ReactNode;
   children: React.ReactNode;
-}> = ({ chatbotId, name, onRename, canEdit, live, initialPanel, onResume, notices, children }) => {
+}> = ({ chatbotId, name, onRename, canEdit, live, initialPanel, notices, children }) => {
   const docked = useMedia(SHELL_WIDE_QUERY);
   const phone = useMedia(SHELL_PHONE_QUERY);
   const [screen, setScreen] = useState<WorkspaceScreenId>("about");
@@ -59,6 +58,11 @@ export const BuildShell: React.FC<{
     window.matchMedia?.(SHELL_PHONE_QUERY).matches ? null : initialPanel,
   );
   const [changes, setChanges] = useState<ShellChanges | null>(null);
+  // Copilot-first split: with room, the Copilot and the preview are both open and the form is a
+  // toggle between them, closed on arrival. Without room it is the one side panel as before.
+  const split = useMedia(SPLIT_QUERY) && !phone;
+  const [form, setForm] = useState(false);
+  const [copilotShown, setCopilotShown] = useState(true);
   const root = useRef<HTMLDivElement>(null);
   const checklist = useGetGoLiveChecklistQuery(chatbotId).data;
   const waiting = useGetAssistantWaitingChangesQuery(chatbotId, { skip: !live }).data?.length ?? 0;
@@ -67,12 +71,35 @@ export const BuildShell: React.FC<{
     setScreen(screenIdOf(id) ?? "about");
     setTarget(next ?? null);
     setChanges(null);
+    // Asking for a section (a menu item, a step, a link from the Copilot) opens the form.
+    setForm(true);
     requestAnimationFrame(() =>
       root.current
         ?.querySelector<HTMLElement>("[data-testid='workspace-section']")
         ?.scrollTo?.({ top: 0 }),
     );
   }, []);
+
+  const menu = useMemo(
+    () => (
+      <HomeMenu
+        chatbotId={chatbotId}
+        name={name}
+        canEdit={canEdit}
+        live={live}
+        // The Create screen always shows Before you go live (in Safety and privacy) until live.
+        goLiveShown
+        section="build"
+        screen={screen}
+        pages={NO_PAGES}
+        counts={NO_COUNTS}
+        phone={phone}
+        onScreen={openScreen}
+        onPage={() => undefined}
+      />
+    ),
+    [chatbotId, name, canEdit, live, screen, phone, openScreen],
+  );
 
   const shell = useMemo<WorkspaceShell>(
     () => ({
@@ -86,16 +113,24 @@ export const BuildShell: React.FC<{
       openHistory: () => setChanges("history"),
       changes: { open: changes, set: setChanges },
       resumeInHeader: true,
+      split,
+      form,
+      setForm,
+      copilot: copilotShown,
+      setCopilot: setCopilotShown,
+      menu: split ? menu : undefined,
     }),
-    [screen, target, openScreen, panel, docked, phone, changes],
+    [screen, target, openScreen, panel, docked, phone, changes, split, form, copilotShown, menu],
   );
 
   const toggle = (next: ShellPanel) => setPanel(current => (current === next ? null : next));
-  // A step on the progress line: its section, or Try it for testing.
+  // A step on the progress line: its section, or the preview for testing (always on screen when
+  // split; otherwise Try it).
   const jump = (id: StripStepId) => {
     const step = STRIP_STEPS[id];
-    if (step.section === "test") setPanel("try");
-    else openScreen(step.section, step.target ?? null);
+    if (step.section === "test") {
+      if (!split) setPanel("try");
+    } else openScreen(step.section, step.target ?? null);
   };
 
   return (
@@ -104,23 +139,12 @@ export const BuildShell: React.FC<{
       className={`ally-build-shell${phone ? " ally-build-shell--phone" : ""}`}
       data-testid="build-shell"
       data-panel={panel ?? "none"}
+      data-split={split ? (form ? "form" : "chat") : undefined}
     >
       <header className="ally-build-shell__bar" data-testid="build-shell-header">
         <BuildBreadcrumb name={name} onRename={onRename} />
         <ProgressLine chatbotId={chatbotId} live={live} checklist={checklist} onJump={jump} />
         <div className="ally-build-shell__actions">
-          {onResume && (
-            <Button
-              variant="ghost"
-              onClick={() => {
-                setPanel("copilot");
-                onResume();
-              }}
-              data-testid="resume-interview"
-            >
-              {INTERVIEW_COPY.resume}
-            </Button>
-          )}
           {live && (
             <Button
               variant="ghost"
@@ -131,48 +155,68 @@ export const BuildShell: React.FC<{
               {WS.head.waiting(waiting)}
             </Button>
           )}
+          {split ? (
+            <>
+              <Button
+                variant="secondary"
+                aria-expanded={copilotShown}
+                onClick={() => setCopilotShown(open => !open)}
+                data-testid="header-copilot"
+              >
+                {copilotShown ? WS.shell.toggle.hideCopilot : WS.shell.toggle.showCopilot}
+              </Button>
+              <Button
+                variant="secondary"
+                aria-expanded={form}
+                onClick={() => setForm(open => !open)}
+                data-testid="header-form"
+              >
+                {form ? WS.shell.toggle.hideSettings : WS.shell.toggle.showSettings}
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button
+                variant={panel === "try" ? "primary" : "secondary"}
+                aria-pressed={panel === "try"}
+                onClick={() => toggle("try")}
+                data-testid="header-try"
+              >
+                {WS.shell.tryIt}
+              </Button>
+              <Button
+                variant={panel === "copilot" ? "primary" : "secondary"}
+                aria-pressed={panel === "copilot"}
+                onClick={() => toggle("copilot")}
+                data-testid="header-copilot"
+              >
+                {WS.panes.copilot}
+              </Button>
+            </>
+          )}
           <Button
-            variant={panel === "try" ? "primary" : "secondary"}
-            aria-pressed={panel === "try"}
-            onClick={() => toggle("try")}
-            data-testid="header-try"
-          >
-            {WS.shell.tryIt}
-          </Button>
-          <Button
-            variant={panel === "copilot" ? "primary" : "secondary"}
-            aria-pressed={panel === "copilot"}
-            onClick={() => toggle("copilot")}
-            data-testid="header-copilot"
-          >
-            {WS.panes.copilot}
-          </Button>
-          <Button
-            variant="ghost"
+            variant="icon"
             aria-pressed={changes === "history"}
+            aria-label={WS.head.history}
+            title={WS.head.history}
             onClick={() => setChanges(c => (c === "history" ? null : "history"))}
             data-testid="open-history"
           >
-            {WS.head.history}
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+              <path
+                d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1M3.5 4.5v4h4M12 7.5V12l3 2"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.7"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
           </Button>
         </div>
       </header>
       <div className="ally-build-shell__body">
-        <HomeMenu
-          chatbotId={chatbotId}
-          name={name}
-          canEdit={canEdit}
-          live={live}
-          // The Create screen always shows Before you go live (in Safety and privacy) until live.
-          goLiveShown
-          section="build"
-          screen={screen}
-          pages={NO_PAGES}
-          counts={NO_COUNTS}
-          phone={phone}
-          onScreen={openScreen}
-          onPage={() => undefined}
-        />
+        {!split && menu}
         <div className="ally-build-shell__main">
           {notices}
           <WorkspaceShellContext.Provider value={shell}>{children}</WorkspaceShellContext.Provider>

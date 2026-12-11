@@ -1,6 +1,6 @@
-import React, { Suspense, lazy, useCallback, useEffect, useState } from "react";
+import React, { Suspense, lazy, useCallback, useState } from "react";
 
-import { Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { Navigate, Route, Routes } from "react-router-dom";
 
 import { InlineLoading } from "@ally-ui-mono/ui-shared";
 import { useGetHubNeedsYouCountQuery } from "@api/productHubNeedsYou";
@@ -27,6 +27,7 @@ import { OpportunityPage } from "./roadmap/OpportunityPage";
 import { RoadmapPage } from "./roadmap/RoadmapPage";
 import { HubSettings } from "./settings/HubSettings";
 import { usePanelOpen, usePanelWidth } from "./shellPrefs";
+import { ToolColumn } from "./ToolColumn";
 import { UpdatePage, UpdatesHome } from "./updates/UpdatesPages";
 import { useHubSignedIn } from "./useHubSignedIn";
 
@@ -93,10 +94,6 @@ export const ProductHub: React.FC = () => {
   const [open, setOpen] = usePanelOpen(userId);
   // Board H §2: the open panel's width is the person's own (260–480px); the rail stays 56px.
   const [width, setWidth] = usePanelWidth(userId);
-  // Opened from the rail's Roadmap icon: the list, until the page changes or the panel closes.
-  const [roadmapFocus, setRoadmapFocus] = useState(false);
-  const { pathname } = useLocation();
-  useEffect(() => setRoadmapFocus(false), [pathname]);
   return (
     // `hub-sans`: the Hub's body text is IBM Plex Sans; its titles are Serif like the rest of the
     // admin (board K, "Serif titles only": `font-serif` on the page title and the greeting).
@@ -112,23 +109,9 @@ export const ProductHub: React.FC = () => {
           data-testid="hub-panel-column"
         >
           {open ? (
-            <HubPanel
-              needsYouCount={count}
-              roadmapFocus={roadmapFocus}
-              onCollapse={() => {
-                setOpen(false);
-                setRoadmapFocus(false);
-              }}
-            />
+            <HubPanel needsYouCount={count} onCollapse={() => setOpen(false)} />
           ) : (
-            <HubRail
-              needsYouCount={count}
-              onOpen={() => setOpen(true)}
-              onRoadmap={() => {
-                setRoadmapFocus(true);
-                setOpen(true);
-              }}
-            />
+            <HubRail needsYouCount={count} onOpen={() => setOpen(true)} />
           )}
           {open && <HubPanelEdge width={width} onWidth={setWidth} />}
         </div>
@@ -137,28 +120,42 @@ export const ProductHub: React.FC = () => {
             <Route index element={<HubHome />} />
             <Route path={`${HUB_SEGMENTS.ideas}/:id`} element={<IdeaPage />} />
             <Route path={HUB_SEGMENTS.needsYou} element={<NeedsYouPage />} />
-            <Route path={HUB_SEGMENTS.interviews} element={<InterviewsHome />} />
-            <Route path={`${HUB_SEGMENTS.interviews}/new`} element={<NewInterviewNotePage />} />
-            <Route path={`${HUB_SEGMENTS.interviews}/:id`} element={<InterviewNotePage />} />
-            <Route
-              path={`${HUB_SEGMENTS.interviews}/:id/edit`}
-              element={<EditInterviewNotePage />}
-            />
-            <Route path={HUB_SEGMENTS.bugs} element={<BugsHome />} />
-            <Route path={`${HUB_SEGMENTS.bugs}/report/:reportId`} element={<BugReportPage />} />
-            <Route path={`${HUB_SEGMENTS.bugs}/:id`} element={<BugPage />} />
+            {/* Revamp R1: the panel is the same everywhere, so each tool's list sits beside it. */}
+            <Route element={<ToolColumn tool="interviews" />}>
+              <Route path={HUB_SEGMENTS.interviews} element={<InterviewsHome />} />
+              <Route path={`${HUB_SEGMENTS.interviews}/new`} element={<NewInterviewNotePage />} />
+              <Route path={`${HUB_SEGMENTS.interviews}/:id`} element={<InterviewNotePage />} />
+              <Route
+                path={`${HUB_SEGMENTS.interviews}/:id/edit`}
+                element={<EditInterviewNotePage />}
+              />
+            </Route>
+            <Route element={<ToolColumn tool="bugs" />}>
+              <Route path={HUB_SEGMENTS.bugs} element={<BugsHome />} />
+              <Route path={`${HUB_SEGMENTS.bugs}/report/:reportId`} element={<BugReportPage />} />
+              <Route path={`${HUB_SEGMENTS.bugs}/:id`} element={<BugPage />} />
+            </Route>
             {/* One route for the front page and every page, so the chat stays as you move. */}
-            <Route path={`${HUB_SEGMENTS.manual}/*`} element={manualPage} />
-            <Route path={HUB_SEGMENTS.strategy} element={strategyPage} />
-            <Route path={HUB_SEGMENTS.updates} element={<UpdatesHome />} />
-            <Route path={`${HUB_SEGMENTS.updates}/:id`} element={<UpdatePage />} />
-            <Route path={HUB_SEGMENTS.roadmap} element={<RoadmapPage />} />
-            <Route path={`${HUB_SEGMENTS.roadmap}/:code`} element={<OpportunityPage />} />
-            <Route path={`${HUB_SEGMENTS.roadmap}/:code/prd`} element={<DocumentPage />} />
-            <Route
-              path={`${HUB_SEGMENTS.roadmap}/:code/documents/:pieceKey`}
-              element={<DocumentPage />}
-            />
+            <Route element={<ToolColumn tool="manual" />}>
+              <Route path={`${HUB_SEGMENTS.manual}/*`} element={manualPage} />
+            </Route>
+            <Route element={<ToolColumn tool="strategy" />}>
+              <Route path={HUB_SEGMENTS.strategy} element={strategyPage} />
+            </Route>
+            <Route element={<ToolColumn tool="updates" />}>
+              <Route path={HUB_SEGMENTS.updates} element={<UpdatesHome />} />
+              <Route path={`${HUB_SEGMENTS.updates}/:id`} element={<UpdatePage />} />
+            </Route>
+            {/* Until the Roadmap board (revamp R4) replaces it, the Roadmap keeps its list. */}
+            <Route element={<ToolColumn tool="roadmap" />}>
+              <Route path={HUB_SEGMENTS.roadmap} element={<RoadmapPage />} />
+              <Route path={`${HUB_SEGMENTS.roadmap}/:code`} element={<OpportunityPage />} />
+              <Route path={`${HUB_SEGMENTS.roadmap}/:code/prd`} element={<DocumentPage />} />
+              <Route
+                path={`${HUB_SEGMENTS.roadmap}/:code/documents/:pieceKey`}
+                element={<DocumentPage />}
+              />
+            </Route>
             <Route path={`${HUB_SEGMENTS.settings}/*`} element={<HubSettings />} />
             <Route path="*" element={<Navigate to={hubPath.home()} replace />} />
           </Routes>

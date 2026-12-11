@@ -44,7 +44,12 @@ const byAge = (order: "newest" | "oldest") => (x: WaitingCard, y: WaitingCard) =
  * card folds to "✓ Answered: … · Undo" and its send waits `UNDO_MS` [FP-1425]; a send that fails
  * brings the card back [BL-0062]. The folded lines last as long as the component that holds this.
  */
-export const useWaitingCards = (data: HubNeedsYou, order: "newest" | "oldest") => {
+export const useWaitingCards = (
+  data: HubNeedsYou,
+  order: "newest" | "oldest",
+  /** Called as a card is answered (before its send), e.g. to move on to the next one. */
+  onAnswered?: (id: string) => void,
+) => {
   const [answer] = useAnswerHeldQuestionMutation();
   const { schedule, undo, waiting } = useUndoableSend();
   const [answered, setAnswered] = useState<Record<string, Answered>>({});
@@ -52,6 +57,7 @@ export const useWaitingCards = (data: HubNeedsYou, order: "newest" | "oldest") =
   const bets = data.betDecisions ?? [];
 
   const fold = (id: string, a: Answered, run: () => Promise<boolean>) => {
+    onAnswered?.(id);
     setAnswered(m => ({ ...m, [id]: a }));
     schedule(id, async () => {
       const ok = await run();

@@ -36,6 +36,9 @@ class RoleSpec(BaseModel):
     model: str
     backup_model: Optional[str] = None
     max_tokens: int = 6000
+    #: Gemini 3+ only: how hard the model thinks ("minimal", "low", "medium", "high").
+    #: None keeps the model's default. Thinking counts against `max_tokens`.
+    thinking_level: Optional[str] = None
 
 
 class FastPassInputs(BaseModel):

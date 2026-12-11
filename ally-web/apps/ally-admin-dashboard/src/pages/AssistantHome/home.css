@@ -1812,3 +1812,14 @@ button.ally-home__part:focus-visible {
 .ally-home__try .bp-header__status {
   overflow-wrap: anywhere;
 }
+
+/* One screen (split): the menu moves into the workspace's form column, so the body is one column. */
+.ally-home__body--split {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* The split screen fills the window under the header: no page padding below it, no page scroll. */
+.ally-home:has(.ally-home__body--split) {
+  padding-bottom: 0;
+  overflow-x: hidden;
+}

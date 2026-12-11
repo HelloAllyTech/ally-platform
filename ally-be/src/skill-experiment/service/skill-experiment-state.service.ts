@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { In, Repository } from 'typeorm';
+import { EntityManager, In, Repository } from 'typeorm';
 import { PromptSharedService } from 'src/prompt/service/prompt-shared.service';
 import { SkillExperiment } from '../entity/skill-experiment.entity';
 import { SkillExperimentVariant } from '../entity/skill-experiment-variant.entity';
@@ -85,20 +85,31 @@ export class SkillExperimentStateService {
   /**
    * Apply `patch` only if the experiment is still in one of `from` and on
    * `run`. Returns whether it applied.
+   *
+   * Pass `challenger` to also require the challenger slot to still hold that
+   * variant, or `null` to require it empty. The weekly feedback job fills the
+   * slot outside the engine's lock, so a write planned from an older read must
+   * not overwrite what the job put there.
    */
   async guardedUpdate(
     experiment: Pick<SkillExperiment, 'id' | 'run'>,
     from: SkillExperimentStatus[],
     patch: Partial<SkillExperiment>,
+    challenger?: string | null,
   ): Promise<boolean> {
-    const result = await this.experiments
+    const query = this.experiments
       .createQueryBuilder()
       .update(SkillExperiment)
       .set(patch as Record<string, unknown>)
       .where('id = :id', { id: experiment.id })
       .andWhere('status IN (:...from)', { from })
-      .andWhere('run = :run', { run: experiment.run })
-      .execute();
+      .andWhere('run = :run', { run: experiment.run });
+    if (challenger === null) {
+      query.andWhere('"challengerVariantId" IS NULL');
+    } else if (challenger !== undefined) {
+      query.andWhere('"challengerVariantId" = :challenger', { challenger });
+    }
+    const result = await query.execute();
     return (result.affected ?? 0) > 0;
   }
 
@@ -204,8 +215,16 @@ export class SkillExperimentStateService {
     return true;
   }
 
-  async retireVariant(variantId: string, reason: string): Promise<void> {
-    await this.variants.update(variantId, {
+  /** Pass `manager` to retire inside a caller's transaction. */
+  async retireVariant(
+    variantId: string,
+    reason: string,
+    manager?: EntityManager,
+  ): Promise<void> {
+    const variants = manager
+      ? manager.getRepository(SkillExperimentVariant)
+      : this.variants;
+    await variants.update(variantId, {
       status: SkillVariantStatus.RETIRED,
       statusReason: reason,
       retiredAt: new Date(),

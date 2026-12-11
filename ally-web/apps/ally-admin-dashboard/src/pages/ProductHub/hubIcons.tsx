@@ -20,6 +20,7 @@ const Line: React.FC<{ size?: number; width?: number; children: React.ReactNode 
 );
 
 export type HubIconKey =
+  | "home"
   | "newIdea"
   | "needsYou"
   | "interviews"
@@ -34,6 +35,12 @@ export type HubIconKey =
   | "bell";
 
 export const hubIcon: Record<HubIconKey, React.ReactNode> = {
+  // A house: Home (canvas "Revamp · act first").
+  home: (
+    <Line>
+      <path d="M4 11l8-7 8 7v9H4z" />
+    </Line>
+  ),
   newIdea: (
     <Line width={1.8}>
       <path d="M12 5v14M5 12h14" />
@@ -79,10 +86,12 @@ export const hubIcon: Record<HubIconKey, React.ReactNode> = {
       <circle cx="12" cy="12" r="0.6" />
     </Line>
   ),
-  // A list: the Roadmap (board E · rail).
+  // Three columns: the Roadmap board (canvas "Revamp · act first").
   roadmap: (
     <Line>
-      <path d="M4 6h3M4 12h3M4 18h3M10 6h10M10 12h10M10 18h10" />
+      <rect x="3" y="4" width="5" height="16" />
+      <rect x="10" y="4" width="5" height="10" />
+      <rect x="17" y="4" width="4" height="13" />
     </Line>
   ),
   settings: (

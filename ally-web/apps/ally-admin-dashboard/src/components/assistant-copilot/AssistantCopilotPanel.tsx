@@ -21,7 +21,7 @@ import {
   announcementFor,
 } from "@components/agent-chat";
 import { IV as INTERVIEW_COPY } from "@components/assistant-interview/copy";
-import { Button, HelpTip, Loading, Notice, Skeleton, Switch } from "@components/v2";
+import { Button, Loading, Notice, Skeleton } from "@components/v2";
 import { ROUTES, en } from "@constants";
 import { useAssistantCopilotStream } from "@hooks/useAssistantCopilotStream";
 import { assistantCopilotActions as actions } from "@reducer/assistantCopilotReducer";
@@ -49,15 +49,11 @@ import { KNOWLEDGE_FILE_ACCEPT } from "../knowledge-book/upload";
 
 import "./copilot.css";
 
-/** Good Bots phase 3: Learn mode is the builder's own choice, kept on this device. */
-const LEARN_MODE_KEY = "ally.goodBots.learnMode";
-const readLearnMode = (): boolean => {
-  try {
-    return window.localStorage.getItem(LEARN_MODE_KEY) === "on";
-  } catch {
-    return false;
-  }
-};
+/**
+ * Learn is a capability every builder has, not a setting: the copilot always explains as it goes
+ * (briefly), so every request says so.
+ */
+const learn = true;
 
 const S = en.assistantCopilot;
 /** What a purpose is called, as Go live names it. */
@@ -97,6 +93,8 @@ export interface AssistantCopilotPanelProps {
    * (the reply says what else does).
    */
   onCreditsOut?: () => void;
+  /** The Copilot's first words (a template's welcome): drawn at the top of the conversation. */
+  welcome?: React.ReactNode;
 }
 
 const show = (value: unknown): string => {
@@ -395,6 +393,7 @@ const AssistantCopilotThreadView: React.FC<
   thread,
   refetch,
   onCreditsOut,
+  welcome,
 }) => {
   const dispatch = useDispatch();
   const [answerConfirmation, confirmState] = useAnswerAssistantCopilotConfirmationMutation();
@@ -402,7 +401,6 @@ const AssistantCopilotThreadView: React.FC<
   const [undoOperation, undoOperationState] = useUndoAssistantKnowledgeOperationMutation();
   const [loadCatchUp, catchUpState] = useLazyGetAssistantCopilotCatchUpQuery();
   const [leaveMistake] = useLeaveAssistantMistakeMutation();
-  const [learn, setLearn] = useState<boolean>(readLearnMode);
   const [catchUp, setCatchUp] = useState<AssistantCopilotCatchUp | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   // Accessibility spike Q3: one live region for the conversation, each reply or question once.
@@ -465,7 +463,7 @@ const AssistantCopilotThreadView: React.FC<
 
   const send = useCallback(
     (text: string) => void stream.send(text, { context, learn }),
-    [stream, context, learn],
+    [stream, context],
   );
   const knowledge = useAddKnowledge(chatbotId);
 
@@ -574,6 +572,20 @@ const AssistantCopilotThreadView: React.FC<
   // B7: the interview resumed in this pane. Under its newest open question, the same
   // "I don't know yet" / "Skip for now" as the full-screen card (book plan P5).
   const openInterviewCard = [...messages].reverse().find(m => m.role === "assistant" && m.question);
+  // The newest question is still waiting for an answer: the box's hint says it can wait.
+  const openQuestion = Boolean(
+    openInterviewCard && !openInterviewCard.answeredWith && !openInterviewCard.answeredAnswer,
+  );
+  // The Copilot asked in plain words (no answer box): the message box below is where to answer.
+  const lastMessage = messages[messages.length - 1];
+  const askedInWords = Boolean(
+    lastMessage &&
+    lastMessage.role === "assistant" &&
+    !lastMessage.question &&
+    !lastMessage.isStreaming &&
+    typeof lastMessage.content === "string" &&
+    lastMessage.content.trim().endsWith("?"),
+  );
   const interviewTopic =
     openInterviewCard?.question?.interview &&
     !openInterviewCard.answeredWith &&
@@ -672,22 +684,7 @@ const AssistantCopilotThreadView: React.FC<
       {/* TE1 UI (11 Dec): no "Copilot" heading here; the panel's own title (and the section's
           name for screen readers) already say it. */}
       <div className="ally-copilot__head">
-        <div className="ally-copilot__learn">
-          <Switch
-            label={S.learn.label}
-            checked={learn}
-            onChange={on => {
-              setLearn(on);
-              try {
-                window.localStorage.setItem(LEARN_MODE_KEY, on ? "on" : "off");
-              } catch {
-                // Private mode: it stays on for this visit only.
-              }
-            }}
-          />
-          <HelpTip label={S.learn.help} />
-        </div>
-        {/* TE1 UI audit (W6): one toolbar row, Learn mode on the left, these two on the right. */}
+        {/* TE1 UI audit (W6): one toolbar row, these two on the right. */}
         <div className="ally-copilot__tools">
           <Button
             variant="ghost"
@@ -744,7 +741,8 @@ const AssistantCopilotThreadView: React.FC<
         // streamed reply is never read token by token.
         aria-live="off"
       >
-        {messages.length === 0 && (
+        {welcome}
+        {messages.length === 0 && !welcome && (
           <>
             <p className="ally-copilot__muted">{S.empty}</p>
             {/* TE1 UI (11 Dec): four example asks, each sent as the person's own message. */}
@@ -825,7 +823,13 @@ const AssistantCopilotThreadView: React.FC<
             onSend={send}
             onStop={stream.stop}
             isStreaming={isStreaming}
-            placeholder={S.placeholder}
+            placeholder={
+              askedInWords
+                ? S.placeholderAnswer
+                : openQuestion
+                  ? S.placeholderWithQuestion
+                  : S.placeholder
+            }
             attach={{
               linkIn: draft => {
                 const url = firstLink(draft);

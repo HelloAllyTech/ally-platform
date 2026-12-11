@@ -5,9 +5,8 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
- * Board H (11 Dec): the open panel's nav is a 3 × 2 grid, filled down the left column and then the
- * right, closing up for whatever someone can't see; and on desktop the panel's right edge sets its
- * width, 260–480px, kept per person.
+ * The open panel's nav (canvas "Revamp · act first": Home, Roadmap, Needs you's tabs), and board H
+ * §2 (11 Dec): on desktop the panel's right edge sets its width, 260–480px, kept per person.
  */
 const s = vi.hoisted(() => ({
   userId: null as number | null,
@@ -19,6 +18,8 @@ const s = vi.hoisted(() => ({
   strategy: false,
 }));
 
+// Recent chats (revamp R1) reads ideas and the Roadmap: its own suite covers it.
+vi.mock("../RecentChats", () => ({ RecentChats: () => null }));
 vi.mock("../useHubSignedIn", () => ({
   useHubSignedIn: () => ({ name: "", initials: "", userId: s.userId }),
 }));
@@ -122,92 +123,48 @@ const hubAt = (path = "/product-hub") =>
     </MemoryRouter>,
   );
 
-const grid = () => screen.getByTestId("hub-nav-grid");
+const panel = () => screen.getByTestId("hub-panel");
 const names = () =>
-  within(grid())
+  within(panel())
     .getAllByRole("link")
-    .map(a => a.getAttribute("title"));
-const rows = () => grid().style.gridTemplateRows;
+    .map(a => a.getAttribute("title") ?? a.textContent);
 
-describe("the panel's nav grid (board H §1)", () => {
-  it("fills down the left column, then the right, so Tab follows the columns", () => {
+describe("the panel's nav (revamp R1)", () => {
+  it("is Home, Roadmap, then Needs you's tabs with their counts, then Settings", () => {
     panelAt("/product-hub/needs-you");
-    expect(grid().className).toMatch(/(^| )grid-flow-col( |$)/);
-    expect(grid().className).toMatch(/(^| )grid-cols-2( |$)/);
-    expect(rows()).toBe("repeat(3, 36px)");
-    expect(names()).toEqual(["New idea", "Needs you", "Interviews", "Bugs", "Updates", "Manual"]);
-    // The counts and the bell stay in their cells; the lit cell is the page you're on.
-    const needs = within(grid()).getByTestId("hub-nav-needsYou");
-    expect(needs.getAttribute("aria-current")).toBe("page");
-    expect(within(needs).getByLabelText("4 waiting on you").textContent).toBe("4");
-    expect(within(grid()).getByTestId("hub-nav-bugs").textContent).toBe("Bugs3");
-    expect(within(grid()).queryByTestId("bell-grid")).toBeNull();
+    expect(names()).toEqual(["Home", "Roadmap", "Questions", "Bugs", "Settings"]);
+    // Needs you's total is questions plus bugs; the lit tab is the page you're on.
+    expect(screen.getByTestId("hub-needs-heading").textContent).toBe("Needs you7");
+    const questions = screen.getByTestId("hub-nav-needsYou");
+    expect(questions.getAttribute("aria-current")).toBe("page");
+    expect(within(questions).getByLabelText("4 waiting on you").textContent).toBe("4");
+    expect(screen.getByTestId("hub-nav-bugs").textContent).toBe("Bugs3");
   });
 
-  it("puts Strategy last, after Manual, and lists its views in the middle on its page (11 Dec)", () => {
+  it("keeps Interviews, Updates, Manual and Strategy out of the panel (they are in Tools)", () => {
     s.strategy = true;
     panelAt("/product-hub/strategy");
-    expect(rows()).toBe("repeat(4, 36px)");
-    expect(names()).toEqual([
-      "New idea",
-      "Needs you",
-      "Interviews",
-      "Bugs",
-      "Updates",
-      "Manual",
-      "Strategy",
-    ]);
-    expect(within(grid()).getByTestId("hub-nav-strategy").getAttribute("aria-current")).toBe(
-      "page",
-    );
-    expect(screen.getByTestId("mid-strategy")).toBeTruthy();
-    expect(screen.queryByTestId("mid-list")).toBeNull();
+    expect(names()).toEqual(["Home", "Roadmap", "Questions", "Bugs", "Settings"]);
+    expect(screen.queryByTestId("mid-strategy")).toBeNull();
   });
 
-  it("has no Strategy cell for someone who couldn't open the old Strategy page", () => {
+  it("has no Bugs tab without the old Bugs tab's gate, and its total is the questions", () => {
+    s.bugs = false;
     panelAt("/product-hub");
-    expect(names()).not.toContain("Strategy");
+    expect(names()).toEqual(["Home", "Roadmap", "Questions", "Settings"]);
+    expect(screen.getByTestId("hub-needs-heading").textContent).toBe("Needs you4");
+  });
+
+  it("lights Home on Home, and Roadmap on its pages", () => {
+    panelAt("/product-hub");
+    expect(screen.getByTestId("hub-nav-home").getAttribute("aria-current")).toBe("page");
   });
 
   it("truncates a long label and keeps its full name in title", () => {
     panelAt("/product-hub");
-    const label = within(grid()).getByTestId("hub-nav-interviews").querySelector(".truncate");
-    expect(label?.textContent).toBe("Interviews");
-    expect(within(grid()).getByTestId("hub-nav-interviews").getAttribute("title")).toBe(
-      "Interviews",
-    );
-  });
-
-  it.each([
-    [
-      "no Interviews",
-      { interviews: false },
-      ["New idea", "Needs you", "Bugs", "Updates", "Manual"],
-      3,
-    ],
-    [
-      "no Bugs or Updates",
-      { bugs: false, updates: false },
-      ["New idea", "Needs you", "Interviews", "Manual"],
-      2,
-    ],
-    [
-      "no Roadmap role for the Manual",
-      { roadmapRole: false },
-      ["New idea", "Needs you", "Interviews", "Bugs", "Updates"],
-      3,
-    ],
-    [
-      "only the two everyone has",
-      { interviews: false, bugs: false, updates: false, manual: false },
-      ["New idea", "Needs you"],
-      1,
-    ],
-  ])("closes up with %s", (_why, gates, expected, rowCount) => {
-    Object.assign(s, gates);
-    panelAt("/product-hub");
-    expect(names()).toEqual(expected);
-    expect(rows()).toBe(`repeat(${rowCount}, 36px)`);
+    const link = screen.getByTestId("hub-nav-roadmap");
+    expect(link.querySelector(".truncate")?.textContent).toBe("Roadmap");
+    expect(link.getAttribute("title")).toBe("Roadmap");
   });
 });
 

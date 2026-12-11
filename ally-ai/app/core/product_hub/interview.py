@@ -351,9 +351,18 @@ def redraft_note(keys: List[str]) -> str:
     )
 
 
+#: The question drafter thinks at this level on Gemini 3+ (12-11 prod: at the default
+#: it spent ~7,500 of its 8,000 output tokens thinking and was cut off before writing a
+#: card).
+DRAFTER_THINKING_LEVEL = "low"
+
+
 def drafter_role(role: Any, keys: List[str]) -> Any:
     """The drafter's role with its answer shape narrowed to this run's open checks:
-    `criterionKeys` and `topic` may only name them (when the shape has those fields)."""
+    `criterionKeys` and `topic` may only name them (when the shape has those fields),
+    thinking at `DRAFTER_THINKING_LEVEL` unless ally-be named a level."""
+    if hasattr(role, "model_copy") and not getattr(role, "thinking_level", None):
+        role = role.model_copy(update={"thinking_level": DRAFTER_THINKING_LEVEL})
     try:
         item = role.answer_schema["properties"]["candidates"]["items"]
         props = item["properties"]

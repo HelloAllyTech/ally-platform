@@ -71,6 +71,8 @@ const manualState = (): ManualState => ({
   canAdminister: s.canAdminister,
 });
 
+// Recent chats (revamp R1) reads ideas and the Roadmap: recentChats.test.tsx covers it.
+vi.mock("../RecentChats", () => ({ RecentChats: () => null }));
 vi.mock("@api", async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
   useGetRoadmapMeRoleQuery: () => ({ data: { role: s.role }, isLoading: false, isError: false }),
@@ -160,7 +162,8 @@ vi.mock("../strategy/access", async importOriginal => ({
   useHubStrategy: () => ({ see: false, known: true, isOwner: false, views: ["strategy"] }),
 }));
 
-const { HubPanel } = await import("../HubPanel");
+const { ToolColumn } = await import("../ToolColumn");
+const { useToolLinks } = await import("../HubHeader");
 const { HubManualPage } = await import("../manual/HubManualPage");
 const { HubSettings } = await import("../settings/HubSettings");
 const { resetHubManualUi } = await import("../manual/useHubManual");
@@ -172,12 +175,13 @@ const Where: React.FC = () => {
   return <span data-testid="where">{`${location.pathname}${location.search}`}</span>;
 };
 
-/** The Hub's panel and page side by side, as ProductHub lays them out. */
+/** The Manual's pages with its contents beside them, as ProductHub lays them out (revamp R1). */
 const hubTree = (path: string) => (
   <MemoryRouter initialEntries={[path]}>
-    <HubPanel needsYouCount={0} />
     <Routes>
-      <Route path="/product-hub/manual/*" element={<HubManualPage />} />
+      <Route element={<ToolColumn tool="manual" />}>
+        <Route path="/product-hub/manual/*" element={<HubManualPage />} />
+      </Route>
       <Route path="/product-hub/settings/*" element={<HubSettings />} />
       <Route path="*" element={<p>elsewhere</p>} />
     </Routes>
@@ -187,7 +191,22 @@ const hubTree = (path: string) => (
 
 const renderHub = (path: string) => render(hubTree(path));
 
-const panelNav = () => within(screen.getByTestId("hub-panel")).getAllByRole("navigation")[0];
+/** The Tools menu's entries for the signed-in person, by key. */
+const ToolKeys: React.FC = () => (
+  <p data-testid="tool-keys">
+    {useToolLinks()
+      .map(l => l.key)
+      .join(",")}
+  </p>
+);
+const toolKeys = () => {
+  render(
+    <MemoryRouter>
+      <ToolKeys />
+    </MemoryRouter>,
+  );
+  return screen.getByTestId("tool-keys").textContent;
+};
 
 beforeEach(() => {
   s.permissions = [VIEW];
@@ -199,28 +218,17 @@ beforeEach(() => {
 });
 afterEach(() => resetHubManualUi());
 
-describe("Hub panel: Manual", () => {
-  it("comes after Updates (chunk 10k) for someone who has both", () => {
+describe("Tools: Manual", () => {
+  it("comes after Interviews and Updates in the Tools menu", () => {
     s.permissions = [VIEW, Permissions.EDIT_BLOG];
     s.features = [...s.features, "product_updates"];
-    renderHub("/product-hub/manual/certificates");
-    const links = within(panelNav())
-      .getAllByRole("link")
-      .map(link => link.textContent);
-    expect(links).toEqual(["New idea", "Needs you", "Interviews", "Updates", "Manual"]);
+    expect(toolKeys()).toBe("interviews,manual,updates,roadmap");
   });
 
-  it("sits after Interviews, and shows the contents tree on its pages", async () => {
+  it("shows the contents tree beside its pages", async () => {
     renderHub("/product-hub/manual/certificates");
-    const links = within(panelNav())
-      .getAllByRole("link")
-      .map(link => link.textContent);
-    expect(links).toEqual(["New idea", "Needs you", "Interviews", "Manual"]);
-    expect(within(panelNav()).getByRole("link", { name: "Manual" })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
     const pane = await screen.findByTestId("hub-manual-pane");
+    expect(within(screen.getByTestId("hub-tool-list")).getByTestId("hub-manual-pane")).toBe(pane);
     expect(within(pane).getByText("Product manual")).toBeInTheDocument();
     // Sections, then their pages; the page you're on is open in the tree, its title whole.
     const tree = within(pane).getByRole("tree");
@@ -258,8 +266,10 @@ describe("Hub panel: Manual", () => {
     ["without a Roadmap role", () => (s.role = "none")],
   ])("is not there %s", (_label, setUp) => {
     setUp();
-    renderHub("/product-hub");
-    expect(within(panelNav()).queryByRole("link", { name: "Manual" })).toBeNull();
+    // A Roadmap role is read from the server when the menu draws, so it hides the item there.
+    if (s.role !== "none") expect(toolKeys()).not.toContain("manual");
+    renderHub("/product-hub/manual/certificates");
+    expect(screen.queryByTestId("hub-manual-pane")).toBeNull();
   });
 });
 

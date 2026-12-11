@@ -2,7 +2,7 @@ import "@constants";
 import React from "react";
 
 import { configureStore } from "@reduxjs/toolkit";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -41,6 +41,8 @@ const answer = (args: Record<string, any>) => {
   return { updates: rows.slice(offset, offset + (args.limit ?? 25)), count: rows.length };
 };
 
+// Recent chats (revamp R1) reads ideas and the Roadmap: recentChats.test.tsx covers it.
+vi.mock("../RecentChats", () => ({ RecentChats: () => null }));
 vi.mock("@api", async importOriginal => ({
   ...(await importOriginal<object>()),
   useGetProductUpdatesQuery: (args: Record<string, unknown>, opts?: { skip?: boolean }) => {
@@ -99,7 +101,9 @@ vi.mock("../strategy/access", async importOriginal => ({
   useHubStrategy: () => ({ see: false, known: true, isOwner: false, views: ["strategy"] }),
 }));
 
-const { HubPanel } = await import("../HubPanel");
+const { ToolColumn } = await import("../ToolColumn");
+const { useToolLinks } = await import("../HubHeader");
+const { UpdatesList } = await import("../updates/UpdatesList");
 const { UpdatePage, UpdatesHome, opportunityCodes } = await import("../updates/UpdatesPages");
 const { resetUpdatesList } = await import("../updates/useHubUpdates");
 
@@ -119,21 +123,34 @@ const withStore = (node: React.ReactNode, path: string) => {
   );
 };
 
+/** Updates' pages with their list beside them (revamp R1: the list left the Hub's panel). */
 const renderHub = (path: string) =>
   withStore(
-    <div className="flex">
-      <HubPanel needsYouCount={0} />
-      <Routes>
+    <Routes>
+      <Route element={<ToolColumn tool="updates" />}>
         <Route path="/product-hub/updates" element={<UpdatesHome />} />
         <Route path="/product-hub/updates/:id" element={<UpdatePage />} />
-        <Route path="*" element={<p>elsewhere</p>} />
-      </Routes>
-    </div>,
+      </Route>
+      <Route path="*" element={<p>elsewhere</p>} />
+    </Routes>,
     path,
   );
 
-/** The panel alone: the home page's phone list (hidden on desktop) would be a second copy. */
-const renderPanel = (path: string) => withStore(<HubPanel needsYouCount={0} />, path);
+/** The list alone: the home page's phone list (hidden on desktop) would be a second copy. */
+const renderPanel = (path: string) => withStore(<UpdatesList />, path);
+
+/** The Tools menu's entries for the signed-in person, by key. */
+const ToolKeys: React.FC = () => (
+  <p data-testid="tool-keys">
+    {useToolLinks()
+      .map(l => l.key)
+      .join(",")}
+  </p>
+);
+const toolKeys = () => {
+  withStore(<ToolKeys />, "/product-hub");
+  return screen.getByTestId("tool-keys").textContent;
+};
 
 const update = (id: string, extra: Row = {}): Row => ({
   id,
@@ -220,19 +237,14 @@ beforeEach(() => {
 
 const rowTitles = () => screen.getAllByTestId("hub-update-title").map(r => r.textContent);
 
-describe("Hub panel: Updates", () => {
-  it("sits after Interviews, and lights on its pages with the updates in the middle", () => {
+describe("Tools: Updates", () => {
+  it("is in the Tools menu after Interviews, with its list beside its pages", () => {
+    expect(toolKeys()).toBe("interviews,updates");
+    cleanup();
     renderHub("/product-hub/updates/b");
-    const links = within(screen.getByRole("navigation")).getAllByRole("link");
-    expect(links.map(l => l.textContent)).toEqual([
-      "New idea",
-      "Needs you",
-      "Interviews",
-      "Updates",
-    ]);
-    expect(links[3].getAttribute("aria-current")).toBe("page");
-    expect(screen.getByTestId("hub-updates-list")).toBeTruthy();
-    expect(screen.queryByTestId("mid-list")).toBeNull();
+    expect(
+      within(screen.getByTestId("hub-tool-list")).getByTestId("hub-updates-list"),
+    ).toBeTruthy();
   });
 
   it.each([
@@ -241,8 +253,9 @@ describe("Hub panel: Updates", () => {
   ])("is absent %s, and its pages say so", (_name, perms, feats) => {
     permissions = perms as string[];
     features = feats as string[];
+    expect(toolKeys()).not.toContain("updates");
+    cleanup();
     renderHub("/product-hub/updates");
-    expect(screen.queryByRole("link", { name: "Updates" })).toBeNull();
     expect(screen.queryByTestId("hub-updates-list")).toBeNull();
     // Someone with no permissions at all is still loading theirs: a spinner, not the message.
     if ((perms as string[]).length) expect(screen.getByText(/aren't open to you/)).toBeTruthy();

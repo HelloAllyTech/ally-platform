@@ -45,7 +45,8 @@ const data = {
 
 const renderIt = () =>
   render(
-    <MemoryRouter>
+    // Revamp R3: a decision is answered on its own, under the "1 of N" bar.
+    <MemoryRouter initialEntries={["/product-hub/needs-you?d=b1"]}>
       <NeedsOverview data={data as never} />
     </MemoryRouter>,
   );
@@ -67,7 +68,7 @@ describe("Outside the strategy bets", () => {
     ).toBeTruthy();
     expect(card.textContent).toMatch(/Funders ask for it every quarter/);
     expect(within(card).queryByText("Recommended")).toBeNull();
-    expect(screen.getByText("1 waiting on you · answer here, nothing to open")).toBeTruthy();
+    expect(screen.getByTestId("needs-bar").textContent).toContain("Decision 1 of 1");
     // Nothing picked, so Confirm waits for a choice.
     expect(
       (within(card).getByRole("button", { name: "Confirm" }) as HTMLButtonElement).disabled,
@@ -93,7 +94,8 @@ describe("Outside the strategy bets", () => {
     fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     expect(screen.queryByTestId("decision-answered")).toBeNull();
-    expect(screen.getByTestId("bet-decision")).toBeTruthy();
+    // Back in the list, where it waits again.
+    expect(screen.getByTestId("needs-row").textContent).toMatch(/Accept outside the bets\?/);
     unmount();
     expect(api.decide).not.toHaveBeenCalled();
   });

@@ -120,11 +120,24 @@ function harness(options: {
     refreshStats: jest.fn(
       async () => new Map(Object.entries(options.stats ?? {})),
     ),
-    guardedUpdate: jest.fn(async (_e: any, from: string[], patch: any) => {
-      if (!from.includes(experiment.status)) return false;
-      Object.assign(experiment, patch);
-      return true;
-    }),
+    guardedUpdate: jest.fn(
+      async (
+        _e: any,
+        from: string[],
+        patch: any,
+        challenger?: string | null,
+      ) => {
+        if (!from.includes(experiment.status)) return false;
+        if (
+          challenger !== undefined &&
+          (experiment.challengerVariantId ?? null) !== challenger
+        ) {
+          return false;
+        }
+        Object.assign(experiment, patch);
+        return true;
+      },
+    ),
     logEvent: jest.fn(async (_id: string, type: any, message: string) => {
       events.push({ type, message });
     }),
@@ -380,6 +393,154 @@ describe('SkillExperimentEngineService', () => {
       });
       await run(h);
       expect(h.variants).toHaveLength(1);
+    });
+  });
+
+  describe('when the weekly feedback job launches a challenger meanwhile', () => {
+    /** What the job's swap leaves behind: its own challenger in the slot. */
+    const feedbackJobLaunches = (
+      h: ReturnType<typeof harness>,
+      retiring?: string,
+    ) => {
+      if (retiring) {
+        Object.assign(
+          h.variants.find((v) => v.id === retiring),
+          {
+            status: SkillVariantStatus.RETIRED,
+          },
+        );
+      }
+      h.variants.push({
+        id: 'v-fb',
+        experimentId: 'exp-1',
+        run: 1,
+        ordinal: 2,
+        label: 'V2-FB',
+        isOriginal: false,
+        content: 'Grade {{answer}} kindly against {{guidance}}.',
+        status: SkillVariantStatus.CHALLENGER,
+      });
+      h.experiment.challengerVariantId = 'v-fb';
+    };
+
+    it('does not overwrite it with a draft launched into a slot it thought empty', async () => {
+      const h = harness({ stats: { 'v-0': arm(30, 60) } });
+      // The job commits after the engine re-read the empty slot and saved its draft.
+      const save = h.state.variants.save.getMockImplementation();
+      h.state.variants.save.mockImplementationOnce(async (v: any) => {
+        const saved = await save(v);
+        feedbackJobLaunches(h);
+        return saved;
+      });
+
+      await run(h);
+
+      expect(h.state.guardedUpdate).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 'exp-1' }),
+        [SkillExperimentStatus.TESTING],
+        expect.objectContaining({ challengerVariantId: 'v-1' }),
+        null,
+      );
+      expect(h.experiment.challengerVariantId).toBe('v-fb');
+      expect(h.experiment.variantsDrafted).toBe(0);
+      const draft = h.variants.find((v) => v.id === 'v-1');
+      expect(draft).toMatchObject({
+        label: 'V1',
+        status: SkillVariantStatus.RETIRED,
+        statusReason: 'Another challenger launched before this draft could.',
+        launchedAt: null,
+      });
+      expect(h.variants.find((v) => v.id === 'v-fb').status).toBe(
+        SkillVariantStatus.CHALLENGER,
+      );
+      expect(h.events).toEqual([
+        {
+          type: SkillExperimentEventType.VARIANT_REJECTED,
+          message:
+            'V1 was discarded and never served: another challenger launched while it was being drafted.',
+        },
+      ]);
+      expect(h.router.invalidate).not.toHaveBeenCalled();
+    });
+
+    it('records nothing extra when the draft lost to a state change instead', async () => {
+      const h = harness({ stats: { 'v-0': arm(30, 60) } });
+      const save = h.state.variants.save.getMockImplementation();
+      h.state.variants.save.mockImplementationOnce(async (v: any) => {
+        const saved = await save(v);
+        h.experiment.status = SkillExperimentStatus.OFF;
+        return saved;
+      });
+
+      await run(h);
+
+      expect(h.variants.find((v) => v.id === 'v-1').statusReason).toBe(
+        'The experiment changed state before this draft could launch.',
+      );
+      expect(h.events).toEqual([]);
+    });
+
+    it('does not promote the challenger it judged once the job has replaced it', async () => {
+      const h = harness({
+        withChallenger: true,
+        stats: { 'v-0': arm(40, 60), 'v-1': arm(30, 70) },
+      });
+      // The swap lands while the tick is judging, after it read the experiment.
+      h.state.refreshStats.mockImplementationOnce(async () => {
+        feedbackJobLaunches(h, 'v-1');
+        return new Map(
+          Object.entries({ 'v-0': arm(40, 60), 'v-1': arm(30, 70) }),
+        );
+      });
+
+      await run(h);
+
+      expect(h.state.guardedUpdate).toHaveBeenCalledWith(
+        expect.anything(),
+        [SkillExperimentStatus.TESTING],
+        expect.objectContaining({ championVariantId: 'v-1' }),
+        'v-1',
+      );
+      expect(h.experiment.championVariantId).toBe('v-0');
+      expect(h.experiment.challengerVariantId).toBe('v-fb');
+      expect(h.variants.find((v) => v.id === 'v-0').status).toBe(
+        SkillVariantStatus.CHAMPION,
+      );
+      expect(h.variants.find((v) => v.id === 'v-1').status).toBe(
+        SkillVariantStatus.RETIRED,
+      );
+      expect(h.events).toEqual([]);
+      expect(h.designer.draft).not.toHaveBeenCalled();
+      expect(h.router.invalidate).not.toHaveBeenCalled();
+    });
+
+    it('does not clear its challenger when retiring the one it judged a loser', async () => {
+      const h = harness({
+        withChallenger: true,
+        stats: { 'v-0': arm(40, 70), 'v-1': arm(30, 60) },
+      });
+      h.state.refreshStats.mockImplementationOnce(async () => {
+        feedbackJobLaunches(h, 'v-1');
+        return new Map(
+          Object.entries({ 'v-0': arm(40, 70), 'v-1': arm(30, 60) }),
+        );
+      });
+
+      await run(h);
+
+      expect(h.state.guardedUpdate).toHaveBeenCalledWith(
+        expect.anything(),
+        [SkillExperimentStatus.TESTING],
+        expect.objectContaining({ challengerVariantId: null }),
+        'v-1',
+      );
+      expect(h.experiment.challengerVariantId).toBe('v-fb');
+      expect(h.experiment.consecutiveLosses).toBe(0);
+      expect(h.variants.find((v) => v.id === 'v-fb').status).toBe(
+        SkillVariantStatus.CHALLENGER,
+      );
+      expect(h.events).toEqual([]);
+      expect(h.designer.draft).not.toHaveBeenCalled();
     });
   });
 

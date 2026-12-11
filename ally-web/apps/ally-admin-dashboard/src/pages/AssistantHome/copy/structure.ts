@@ -17,7 +17,7 @@ export const STRUCTURE = {
     channels: "Share",
     knowledge: "What it knows",
     history: "History",
-    settings: "Settings",
+    settings: "Other settings",
   },
   subtitles: {
     history: "Every change to your good bot, who made it, and a way to undo it.",

@@ -19,6 +19,19 @@ export const hubCopy = {
   /** The left panel on every Hub page (canvas: IdeasPane). */
   panel: {
     label: "Product Hub",
+    /** The revamp's panel (canvas "Revamp · act first", boards 1–2). */
+    home: "Home",
+    questions: "Questions",
+    recentChats: "Recent chats",
+    /** A chat's stage tag in Recent chats. */
+    chatStage: {
+      not_started: "Not started",
+      in_interview: "In interview",
+      opportunity: "Opportunity",
+      building: "Building",
+      released: "Released",
+      closed: "Closed",
+    },
     newIdea: "New idea",
     needsYou: "Needs you",
     interviews: "Interviews",
@@ -63,6 +76,34 @@ export const hubCopy = {
   tools: {
     oldRoadmap: "Old Roadmap",
     strategy: "Strategy",
+    interviews: "Interviews",
+    manual: "Manual",
+    updates: "Updates",
+    /** One line under each tool in the Tools menu (canvas "Revamp · act first", board 2). */
+    about: {
+      strategy: "Vision, bets and won’t-do. Opportunities are checked against it.",
+      interviews: "Upload and read user-interview notes.",
+      manual: "What the product does today, page by page.",
+      updates: "What shipped, as release notes.",
+      roadmap: "The Roadmap from before the Hub.",
+    },
+    leaves: "Opens outside the Hub",
+  },
+  /** Each page's title in the page top, and the trail's section (canvas "Revamp · act first"). */
+  page: {
+    home: "Home",
+    roadmap: "Roadmap",
+    roadmapAbout: "Where every idea and Opportunity is now.",
+    questionsAbout: "Questions the Hub couldn't settle by research, oldest first.",
+    ideas: "Ideas",
+    needsYou: "Needs you",
+    questions: "Questions",
+    bugs: "Bugs",
+    interviews: "Interviews",
+    manual: "Manual",
+    updates: "Updates",
+    strategy: "Strategy",
+    settings: "Settings",
   },
   empty: {
     needsYou: {
@@ -703,6 +744,26 @@ export const homeCopy = {
    * Board G (10 Dec): a fresh Home opens on what waits on you, as the shared cards, at most three,
    * oldest first; the rest are one link away.
    */
+  /** The act-first Home (revamp R2, canvas board 1). */
+  act: {
+    today: (n: number) =>
+      n === 0
+        ? "Nothing needs you today."
+        : n === 1
+          ? "1 thing needs you today."
+          : `${n} things need you today.`,
+    listTitle: "Needs you",
+    quickestFirst: "Quickest first",
+    seeAll: (n: number) => `See all ${n}`,
+    open: "Open",
+    kind: { question: "Question", decision: "Decision", bug: "Bugs" },
+    quick: (label: string) => `${label} · Recommended`,
+    quickHint: (label: string) => `Answer “${label}”. You can undo it for a few seconds.`,
+    leaderHint: "They choose how it's built and own the result. You can undo it for a few seconds.",
+    bugs: (n: number) =>
+      n === 1 ? "1 bug waits on your decision" : `${n} bugs wait on your decision`,
+    placeholder: "Share an idea, report a bug, or ask the Hub",
+  },
   waitingCards: {
     prompt: "Here's what waits on you. Answer here, or tell the Hub something new below.",
     label: "Waiting on you",
@@ -1270,6 +1331,25 @@ export const needsYouCopy = {
   opensHere: " opens here.",
   evidence: "Evidence",
   answersSoFar: "Answers so far",
+  /** Revamp R3 (canvas board 3): the list and the one-at-a-time view. */
+  line: {
+    open: (n: number) => `Open · ${n}`,
+    start: "Start with the first →",
+    answer: "Answer →",
+    passedBy: (name: string, note: string | null) =>
+      note ? `Passed to you by ${name}: ${note}` : `Passed to you by ${name}`,
+    forPiece: (piece: string) => `for ${piece}`,
+    leaderWhy: "They choose how it's built and own the result.",
+    note: "Each one opens on its own, with the next one a click away.",
+    bar: "Needs you",
+    step: (kind: "question" | "decision", i: number, n: number) =>
+      `${kind === "question" ? "Question" : "Decision"} ${i} of ${n}`,
+    back: "← Back to the list",
+    backLabel: "Back to the list",
+    skip: "Skip to next →",
+    upNext: "Up next in Needs you",
+    allDone: "That was the last one. Nothing else needs you.",
+  },
   overview: {
     waiting: (n: number) => `${n} waiting on you · newest first`,
     passedToYou: "Questions passed to you",

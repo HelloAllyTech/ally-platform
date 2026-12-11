@@ -21,7 +21,8 @@ export interface HubNeedsYouItem {
     why: string;
     researchNote: string | null;
     format: string;
-    options: { label: string; consequence?: string }[];
+    /** Chunk 10q: exactly one is recommended (`answer-first.rules.ts`). */
+    options: { label: string; consequence?: string; recommended?: boolean }[];
   };
   checks: { key: string; label: string }[];
   from: { userId: number | null; name: string | null; note: string | null };

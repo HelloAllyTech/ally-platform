@@ -29,7 +29,7 @@ async function open(page: Page, url: string, options: BuilderOptions = {}) {
   return state;
 }
 
-test("a new bot starts in the copilot, and Set up with forms opens the form with Try it beside it", async ({
+test("a new bot starts in the copilot, and Show settings opens the form beside the preview", async ({
   page,
 }) => {
   const state = await open(page, "/assistants/new", { blank: true });
@@ -44,55 +44,49 @@ test("a new bot starts in the copilot, and Set up with forms opens the form with
 
   await page.getByTestId("book-start-forms").click();
   await expect(page.getByTestId("assistant-workspace")).toBeVisible();
-  // The form is the section; the one side panel opens on Try it.
+  // One screen: the preview and the Copilot are open; the settings are one click away.
+  await expect(page.getByTestId("workspace-preview").getByTestId("draft-test-pane")).toBeVisible();
+  await expect(page.getByTestId("workspace-copilot")).toBeVisible();
+  await expect(page.getByTestId("workspace-form")).toBeHidden();
+  await page.getByTestId("header-form").click();
+  await expect(page.getByTestId("header-form")).toHaveAttribute("aria-expanded", "true");
   await expect(page.getByTestId("workspace-section")).toBeVisible();
-  await expect(page.getByTestId("header-try")).toHaveAttribute("aria-pressed", "true");
-  const side = page.getByTestId("workspace-side");
-  await expect(side.getByTestId("draft-test-pane")).toBeVisible();
-  // The copilot is one click away, in the same panel.
-  await page.getByTestId("header-copilot").click();
-  await expect(page.getByTestId("header-copilot")).toHaveAttribute("aria-pressed", "true");
-  await expect(side.getByTestId("assistant-copilot")).toBeVisible();
-  await expect(side.getByTestId("draft-test-pane")).toBeHidden();
+  await expect(page.getByTestId("workspace-preview")).toBeVisible();
   expect(state.modes).toContain("form");
 });
 
-test("the header opens Try it or the Copilot in one side panel, and the section always stays", async ({
+test("the header shows or hides the Copilot and the settings, and the preview always stays", async ({
   page,
 }) => {
   await open(page, "/assistants/new/d1");
   await expect(page.getByTestId("assistant-workspace")).toBeVisible();
 
   const copilot = page.getByTestId("header-copilot");
-  const tryIt = page.getByTestId("header-try");
-  const section = page.getByTestId("workspace-section");
-  const side = page.getByTestId("workspace-side");
-  const copilotPanel = side.getByTestId("assistant-copilot");
-  const tryPanel = side.getByTestId("draft-test-pane");
+  const form = page.getByTestId("header-form");
+  const preview = page.getByTestId("workspace-preview");
+  const copilotPane = page.getByTestId("workspace-copilot");
+  const formPane = page.getByTestId("workspace-form");
 
-  // A new bot is set up in the copilot: it is open beside the section on arrival.
-  await expect(copilot).toHaveAttribute("aria-pressed", "true");
-  await expect(section).toBeVisible();
-  await expect(copilotPanel).toBeVisible();
+  // On arrival: the Copilot and the preview; the settings are hidden.
+  await expect(copilot).toHaveAttribute("aria-expanded", "true");
+  await expect(form).toHaveAttribute("aria-expanded", "false");
+  await expect(preview).toBeVisible();
+  await expect(copilotPane).toBeVisible();
+  await expect(formPane).toBeHidden();
 
-  // Try it takes the panel's place: never both.
-  await tryIt.click();
-  await expect(tryIt).toHaveAttribute("aria-pressed", "true");
-  await expect(copilot).toHaveAttribute("aria-pressed", "false");
-  await expect(tryPanel).toBeVisible();
-  await expect(copilotPanel).toBeHidden();
-
-  // Pressed again, it closes the panel; the section stays.
-  await tryIt.click();
-  await expect(tryIt).toHaveAttribute("aria-pressed", "false");
-  await expect(side).toBeHidden();
-  await expect(section).toBeVisible();
-
-  // The copilot comes back with its conversation kept (it stays mounted while closed).
+  // Hide the Copilot: the preview stays.
   await copilot.click();
-  await expect(copilot).toHaveAttribute("aria-pressed", "true");
-  await expect(copilotPanel).toBeVisible();
-  await expect(section).toBeVisible();
+  await expect(copilot).toHaveAttribute("aria-expanded", "false");
+  await expect(copilotPane).toBeHidden();
+  await expect(preview).toBeVisible();
+
+  // Show the settings, then the Copilot beside them: all three at once.
+  await form.click();
+  await expect(formPane).toBeVisible();
+  await copilot.click();
+  await expect(copilotPane).toBeVisible();
+  await expect(formPane).toBeVisible();
+  await expect(preview).toBeVisible();
 });
 
 test("a change the copilot proposes is confirmed, shown applied, and proved", async ({ page }) => {
@@ -128,8 +122,7 @@ test("a change the copilot proposes is confirmed, shown applied, and proved", as
     "Are you open on Sunday?",
   );
   await expect(copilot.getByTestId("copilot-before-after-verdict")).toHaveText("Changed as asked");
-  // ... and the test column says what changed.
-  await expect(page.getByTestId("preview-note")).toContainText(TONE_CHANGE.summary);
+  // ... and the change is told here, in the Copilot, not above the preview.
 });
 
 test("Undo in History sends the undo and marks the change undone", async ({ page }) => {
@@ -181,7 +174,9 @@ test("Turn it on goes live and shows the confirmation", async ({ page }) => {
   const state = await open(page, "/assistants/new/d1");
   await expect(page.getByTestId("assistant-workspace")).toBeVisible();
 
-  // The go-live checklist sits in Safety and privacy, opened from the setup menu.
+  // The go-live checklist sits in Safety and privacy: open the settings, then the sections list.
+  await page.getByTestId("header-form").click();
+  await page.getByTestId("form-sections").click();
   await page
     .getByTestId("home-menu")
     .getByRole("button", { name: /Safety and privacy/i })

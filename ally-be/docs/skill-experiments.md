@@ -38,6 +38,15 @@ advisory lock (`SkillExperimentEngineService.kick`) — a tick makes many LLM ca
 runs its tasks one after another. `SKILL_EXPERIMENTS_SCHEDULE=off` freezes every loop: experiments
 keep serving their current split, but nothing is judged or drafted.
 
+That lock does not cover the weekly feedback job ([below](#user-feedback-debrief-improvements)),
+which can put its own challenger in the slot at any moment. So each engine write to the slot names
+what it expects there: a launch goes only into an empty slot, and a promotion or retirement applies
+only while the slot still holds the challenger the tick judged. The check is part of the `UPDATE`
+itself (`SkillExperimentStateService.guardedUpdate`), not a read before it. When it fails, the job's
+challenger keeps running. A draft that lost the slot is retired without serving, with a
+`variant_rejected` event. A verdict on a challenger the job already replaced is dropped, and the new
+challenger collects its own sample.
+
 ## Guardrails
 
 - **The runtime contract is locked.** Every placeholder token in the original — `{name}`,
@@ -85,6 +94,10 @@ The debrief posts twice: the rating the moment a thumb is tapped, then the optio
 A weekly job (`SkillExperimentChallengerJobService`) aggregates this feedback and generates a new challenger prompt using the `skill_experiment_challenger_generator` system skill. This allows the debrief quality to improve recursively based on real user sentiment, handled automatically by the same engine that manages standard AI-judged experiments.
 
 Its draft goes through the designer's `validateDraft`: the placeholder lock against the original text, and the length bounds against the champion. A draft that fails is retried once, with the errors appended to the user message (as the designer's `previousAttemptErrors` are), never to the Skills Store text, so the prompt's variables stay `championPrompt`, `feedback` and `rubric`. If the retry fails too, nothing is saved, the current challenger keeps running, and a `variant_rejected` event records the errors on the experiment. The next chance is the following week's run.
+
+Each experiment runs on its own: if anything throws for one, it gets an `error` event with the message and the job moves on to the next experiment. That event does not set the experiment's `lastError`, which belongs to the engine's 5-minute tick and is cleared by its next run. The model call comes before anything is saved, so when it throws, the experiment keeps its current challenger. A thrown call is not retried; the experiment tries again the following week.
+
+The swap itself is one transaction: retire the current challenger, save the new one, point the experiment at it. If any step fails, all three roll back, so an experiment never points at a retired challenger. The draft was written against the experiment as the job read it before the model call, and the engine may have moved it since. So the transaction first re-reads the experiment under a row lock. If its run, status or best version changed, the draft is discarded and a `variant_rejected` event says why. Without that check, a challenger the engine had just promoted would be retired while it was the best version. A challenger that changed is fine: the feedback draft replaces whichever one is current. Events and the router cache refresh happen only after the commit.
 
 ## Data
 

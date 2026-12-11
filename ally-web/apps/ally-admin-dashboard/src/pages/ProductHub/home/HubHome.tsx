@@ -31,13 +31,14 @@ import { BugKeptAsNote, BugReply } from "./BugReply";
 import { ChecksChip } from "./ChecksChip";
 import { useSendFromComposer } from "./composerSend";
 import { FirstReply } from "./FirstReply";
-import { HomeWaiting, waitingCount } from "./HomeWaiting";
+import { HomeNeeds, waitingCount } from "./HomeNeeds";
 import { HubComposerBox, appendSpoken } from "./HubComposerBox";
 import { IdeaInterview, useInterviewReply } from "./IdeaInterview";
 import { IdeaLink, useStartIdea } from "./IdeaParts";
 import { roundsOf } from "./InterviewHistory";
 import { WaitingLine } from "./SinceAway";
 import { useHintOnce } from "./useHintOnce";
+import { useBugsWaitingCount, useHubBugs } from "../bugs/useHubBugs";
 
 interface Turn {
   words: string;
@@ -185,15 +186,13 @@ export const HubHome: React.FC = () => {
   const threadRef = useRef<HTMLDivElement>(null);
 
   /**
-   * Board G (10 Dec): a fresh Home (no turns) opens on what waits on you, as the shared cards. Any
-   * send starts the conversation and the cards leave the middle; the slim waiting line above the
-   * composer takes over. They come back on the next fresh Home (New idea, or opening the Hub with
-   * an empty thread); nothing about them is kept in sessionStorage.
+   * Revamp R2 (canvas board 1): a fresh Home (no turns) is act-first: "N things need you today.",
+   * the composer, then what needs you as a short list, quickest first (`HomeNeeds`). Any send
+   * starts the conversation: the list leaves and the slim waiting line above the composer takes
+   * over. It comes back on the next fresh Home (Home in the panel, or opening the Hub with an empty
+   * thread); nothing about it is kept in sessionStorage.
    */
   const [chatting, setChatting] = useState(false);
-  // Once shown, the cards (and their answered lines) stay while you stay, even when the last one
-  // is answered and nothing waits any more.
-  const [cardsShown, setCardsShown] = useState(false);
   // "New idea" in the panel starts a clean Home (owner, 12-10): the earlier conversation is
   // cleared here; its ideas stay in the Roadmap list and on their own pages.
   const freshHome = (location.state as { freshHome?: number } | null)?.freshHome;
@@ -203,19 +202,15 @@ export const HubHome: React.FC = () => {
       setFresh(false);
       setText("");
       setChatting(false);
-      setCardsShown(false);
     }
   }, [freshHome]);
 
   const needs = useGetHubNeedsYouQuery(undefined, hubWatch(false));
   const freshThread = !chatting && turns.length === 0;
-  const waitingN = waitingCount(needs.data);
-  const showCards = freshThread && !!needs.data && (waitingN > 0 || cardsShown);
-  useEffect(() => {
-    if (showCards && !cardsShown) setCardsShown(true);
-  }, [showCards, cardsShown]);
-  // The slim line only while the cards aren't showing (and not while a fresh Home still reads).
-  const showLine = !showCards && !(freshThread && needs.isLoading);
+  // The page's line counts every bug waiting on my decision too, as the panel's Needs you does.
+  const bugsAllowed = useHubBugs().allowed;
+  const bugsWaiting = useBugsWaitingCount();
+  const needN = waitingCount(needs.data) + (bugsAllowed ? bugsWaiting : 0);
 
   useEffect(() => saveTurns(userId, turns), [userId, turns]);
 
@@ -423,7 +418,9 @@ export const HubHome: React.FC = () => {
             ? hint && !hint.show && !reply.reason
               ? shellCopy.hints.replyPlaceholder
               : c.replyPlaceholder
-            : c.examples[example]
+            : freshThread
+              ? c.act.placeholder
+              : c.examples[example]
         }
         disabled={replying && !reply.card && !agentOn}
         busy={isLoading}
@@ -466,6 +463,26 @@ export const HubHome: React.FC = () => {
     </>
   );
 
+  if (freshThread)
+    return (
+      <main
+        data-testid="product-hub-home"
+        className="h-full overflow-y-auto bg-background-secondary"
+      >
+        <div className="mx-auto flex w-full max-w-[820px] flex-col gap-4 px-4 pb-10 pt-8 md:pt-16">
+          {/* Serif, like the page's other titles (board K); a plain greeting while it reads. */}
+          <h2
+            data-testid="home-today"
+            className="m-0 text-center font-serif text-2xl font-normal text-typography-900 md:text-3xl"
+          >
+            {needs.data ? c.act.today(needN) : c.greeting(name)}
+          </h2>
+          <div className="flex flex-col gap-3">{composer}</div>
+          {needs.data && <HomeNeeds key={freshHome ?? 0} data={needs.data} />}
+        </div>
+      </main>
+    );
+
   return (
     <main
       data-testid="product-hub-home"
@@ -485,9 +502,7 @@ export const HubHome: React.FC = () => {
               <ChecksChip rail={reply.data.checks} />
             ) : null}
           </div>
-          <p className="m-0 mt-0.5 text-sm text-typography-700">
-            {showCards ? c.waitingCards.prompt : c.prompt}
-          </p>
+          <p className="m-0 mt-0.5 text-sm text-typography-700">{c.prompt}</p>
         </div>
 
         <div
@@ -495,8 +510,6 @@ export const HubHome: React.FC = () => {
           data-testid="hub-thread"
           className="relative flex min-h-0 flex-1 flex-col overflow-y-auto"
         >
-          {/* Board G: a fresh Home's middle is what waits on you, from the top; it scrolls. */}
-          {showCards && needs.data && <HomeWaiting key={freshHome ?? 0} data={needs.data} />}
           {/* `mt-auto` anchors the thread to the bottom, next to the composer. */}
           <div className="mt-auto flex flex-col gap-3.5">
             {earlier.length > 0 && (
@@ -593,7 +606,7 @@ export const HubHome: React.FC = () => {
         </div>
 
         <div className="flex shrink-0 flex-col gap-2">
-          {showLine && <WaitingLine />}
+          <WaitingLine />
           <div className="flex flex-col gap-3">{composer}</div>
         </div>
       </section>

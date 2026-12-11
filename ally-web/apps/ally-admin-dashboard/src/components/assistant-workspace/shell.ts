@@ -1,4 +1,4 @@
-import { createContext, useContext } from "react";
+import { createContext, useContext, type ReactNode } from "react";
 
 import type { WorkspaceScreenId } from "./sections";
 
@@ -54,9 +54,37 @@ export interface WorkspaceShell {
   };
   /** The page's header carries "Resume interview", so the workspace leaves it out. */
   resumeInHeader?: boolean;
+  /**
+   * Copilot-first split (the Create screen, where there is room): the Copilot takes most of the
+   * width on the left, Try it sits on the right as the preview, and the form (menu + section)
+   * sits between them only while `form` is on. Neither panel is ever closed, so `panel` is
+   * ignored. Without room, the shell falls back to the one side panel above.
+   */
+  split?: boolean;
+  /** Split: whether the form is open in the middle. */
+  form?: boolean;
+  setForm?: (open: boolean) => void;
+  /** Split mode: the Copilot panel is showing (the preview always is). */
+  copilot?: boolean;
+  setCopilot?: (open: boolean) => void;
+  /** Split: the setup menu, which the workspace draws at the form's left edge. */
+  menu?: ReactNode;
 }
 
 export const WorkspaceShellContext = createContext<WorkspaceShell | null>(null);
 
 /** The page shell around the workspace, or null where the workspace keeps its own panes. */
 export const useWorkspaceShell = (): WorkspaceShell | null => useContext(WorkspaceShellContext);
+
+/**
+ * Split mode, for the page that owns the menu and the other pages (a good bot's page): the setup
+ * menu to draw at the form's left edge, and, when the menu has a page open that is not the
+ * workspace (Home, Inbox, Share…), that page, drawn in the form's place so the Copilot and the
+ * preview stay put. A plain object that changes every render; only the split reads it.
+ */
+export interface WorkspaceSlots {
+  menu?: ReactNode;
+  formOverride?: ReactNode;
+}
+export const WorkspaceSlotsContext = createContext<WorkspaceSlots | null>(null);
+export const useWorkspaceSlots = (): WorkspaceSlots | null => useContext(WorkspaceSlotsContext);
