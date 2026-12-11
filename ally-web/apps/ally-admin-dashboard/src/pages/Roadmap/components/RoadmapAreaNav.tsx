@@ -7,7 +7,7 @@ import { NavLink, useNavigate } from "react-router-dom";
 import { OverflowMenu, OverflowMenuItem } from "@ally-ui-mono/ui-shared";
 import { FeatureToggleKey, ROUTES, en } from "@constants";
 import type { RoadmapRole } from "@types";
-import { hasFeature } from "@utils";
+import { hasFeature, hubTakesOverOldRoadmap } from "@utils";
 
 import { requestShortcuts } from "../RoadmapFrame";
 import { MyBugReportsModal } from "./MyBugReportsModal";
@@ -66,7 +66,7 @@ export const RoadmapMoreMenu: React.FC<{
   const { features } = useRoadmapAccess();
   const canSeePmAgent = hasFeature(features, FeatureToggleKey.PM_AGENT);
   // A Product Hub holder finds User Interviews in the Hub (chunk 10e); nobody else sees a change.
-  const interviewsInHub = hasFeature(features, FeatureToggleKey.PRODUCT_HUB);
+  const interviewsInHub = hubTakesOverOldRoadmap(features);
   const label = en.roadmapV2Tools.tabs.moreTitle;
   const [isMyReportsOpen, setIsMyReportsOpen] = useState(false);
   return (
@@ -128,12 +128,11 @@ export const MoreSheetContent: React.FC<{ role: RoadmapRole; onNavigate: () => v
       ? [{ key: "suggested", to: ROUTES.ROADMAP_SUGGESTED, label: en.pmAgent.tabLabel }]
       : []),
     // In the Hub instead for a Product Hub holder (chunk 10e).
-    ...(hasFeature(features, FeatureToggleKey.PRODUCT_HUB)
+    ...(hubTakesOverOldRoadmap(features)
       ? []
       : [{ key: "interviews", to: ROUTES.USER_INTERVIEWS, label: en.nav.items.userInterviews }]),
     // The Product Manual is in the Hub instead for a Product Hub holder (chunk 10j).
-    ...(hasFeature(features, FeatureToggleKey.PRODUCT_MANUAL) &&
-    !hasFeature(features, FeatureToggleKey.PRODUCT_HUB)
+    ...(hasFeature(features, FeatureToggleKey.PRODUCT_MANUAL) && !hubTakesOverOldRoadmap(features)
       ? [{ key: "manual", to: ROUTES.ROADMAP_MANUAL, label: en.productManual.tab }]
       : []),
     { key: "strategy", to: ROUTES.ROADMAP_STRATEGY, label: strategyCopy.tabLabel },

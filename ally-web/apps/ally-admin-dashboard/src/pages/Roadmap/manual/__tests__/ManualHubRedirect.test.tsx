@@ -3,9 +3,19 @@ import React from "react";
 
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ROUTES } from "@constants";
+
+import { oldRoadmapTakeover } from "@utils";
+
+// These cover the cut-over, when the old Roadmap hands these pages to the Hub (hubTakeover.ts).
+beforeAll(() => {
+  oldRoadmapTakeover.on = true;
+});
+afterAll(() => {
+  oldRoadmapTakeover.on = false;
+});
 
 /**
  * `/roadmap/manual[/:slug]` (chunk 10j): a Product Hub holder lands on the Hub's Manual, on the same

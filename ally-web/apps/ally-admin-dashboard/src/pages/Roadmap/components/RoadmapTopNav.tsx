@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 
 import { FeatureToggleKey, Permissions, ROUTES, en } from "@constants";
-import { hasFeature, hasPermissions } from "@utils";
+import { hasFeature, hasPermissions, hubTakesOverOldRoadmap } from "@utils";
 
 import { NewIdeaButton } from "./NewIdeaButton";
 import { RoadmapMoreMenu, RoleTabKey, tabLabel } from "./RoadmapAreaNav";
@@ -142,17 +142,16 @@ export const RoadmapTopNav: React.FC<{
   const canSeeUpdates =
     hasPermissions(permissions, [Permissions.EDIT_BLOG]) &&
     hasFeature(features, FeatureToggleKey.PRODUCT_UPDATES) &&
-    !hasFeature(features, FeatureToggleKey.PRODUCT_HUB);
+    !hubTakesOverOldRoadmap(features);
   // The Product Manual, for whoever holds its toggle (default on for every admin tier). A Product
   // Hub holder finds it in the Hub instead (chunk 10j); nobody else sees a change.
   const canSeeManual =
-    hasFeature(features, FeatureToggleKey.PRODUCT_MANUAL) &&
-    !hasFeature(features, FeatureToggleKey.PRODUCT_HUB);
+    hasFeature(features, FeatureToggleKey.PRODUCT_MANUAL) && !hubTakesOverOldRoadmap(features);
   // Strategy is for every Roadmap reader; its count is the owner's alone (the strategy_agent
   // toggle), and the badge itself confirms the owner with GET /v1/strategy-agent/me.
   const strategyOwner = hasFeature(features, FeatureToggleKey.STRATEGY_AGENT);
   // Bugs moved into the Product Hub for its holders (chunk 10l); everyone else keeps the tab.
-  const bugsInHub = hasFeature(features, FeatureToggleKey.PRODUCT_HUB);
+  const bugsInHub = hubTakesOverOldRoadmap(features);
   const copy = en.roadmapV2;
   const active = tabFor(pathname);
   // My drafts has its own "Start new draft" button on the page, so the header's bulb steps aside.

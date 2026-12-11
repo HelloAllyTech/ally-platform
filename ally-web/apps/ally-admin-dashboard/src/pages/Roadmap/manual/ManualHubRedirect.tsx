@@ -2,9 +2,9 @@ import React from "react";
 
 import { Navigate, useParams } from "react-router-dom";
 
-import { FeatureToggleKey, ROUTES } from "@constants";
+import { ROUTES } from "@constants";
 import { useUser } from "@hooks";
-import { hasFeature } from "@utils";
+import { hubTakesOverOldRoadmap } from "@utils";
 
 /**
  * `/roadmap/manual[/:slug]`: a Product Hub holder is sent to the Hub's Manual, the same page if
@@ -14,7 +14,7 @@ import { hasFeature } from "@utils";
 export const ManualHubRedirect: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { features } = useUser();
   const { slug } = useParams<{ slug?: string }>();
-  if (hasFeature(features ?? [], FeatureToggleKey.PRODUCT_HUB)) {
+  if (hubTakesOverOldRoadmap(features)) {
     const to = `${ROUTES.PRODUCT_HUB}/manual${slug ? `/${encodeURIComponent(slug)}` : ""}`;
     return <Navigate to={to} replace />;
   }

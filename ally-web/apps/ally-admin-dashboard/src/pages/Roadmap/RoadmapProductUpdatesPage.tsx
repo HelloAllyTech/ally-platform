@@ -2,9 +2,9 @@ import React from "react";
 
 import { Navigate } from "react-router-dom";
 
-import { FeatureToggleKey, ROUTES } from "@constants";
+import { ROUTES } from "@constants";
 import { useUser } from "@hooks";
-import { hasFeature } from "@utils";
+import { hubTakesOverOldRoadmap } from "@utils";
 
 import { RoadmapFrame } from "./RoadmapFrame";
 import { RoadmapGate } from "./RoadmapGate";
@@ -27,7 +27,7 @@ const RoadmapProductUpdatesPage: React.FC = () => (
  */
 export const ProductUpdatesRoute: React.FC = () => {
   const { features } = useUser();
-  if (hasFeature(features ?? [], FeatureToggleKey.PRODUCT_HUB)) {
+  if (hubTakesOverOldRoadmap(features)) {
     return <Navigate to={`${ROUTES.PRODUCT_HUB}/updates`} replace />;
   }
   return (
