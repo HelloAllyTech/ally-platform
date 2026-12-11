@@ -464,6 +464,26 @@ describe('Product Hub with the toggle off', () => {
     }
   });
 
+  it('chunk 10s: making an idea an Opportunity from its chat refuses without PRODUCT_HUB, admins included', async () => {
+    for (const role of [UserRole.SUPER_DUPER_ADMIN, UserRole.PLATFORM_ADMIN]) {
+      await expect(
+        guardFor(
+          {
+            [FeatureToggleKey.PRODUCT_HUB]: false,
+            [FeatureToggleKey.PRODUCT_ROADMAP]: true,
+          },
+          role,
+        ).canActivate(context(ProductHubIdeasController, 'acceptOpportunity')),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+    }
+    await expect(
+      guardFor(
+        { [FeatureToggleKey.PRODUCT_HUB]: true },
+        UserRole.PLATFORM_ADMIN,
+      ).canActivate(context(ProductHubIdeasController, 'acceptOpportunity')),
+    ).resolves.toBe(true);
+  });
+
   it('the event inbox is a record: only the activity log and search read it, never a rule (chunk 10c)', () => {
     const root = path.join(__dirname, '..', '..');
     const hits: string[] = [];

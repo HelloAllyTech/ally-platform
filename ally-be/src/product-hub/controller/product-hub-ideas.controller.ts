@@ -176,6 +176,19 @@ export class ProductHubIdeasController {
     return idea;
   }
 
+  @Post(':id/opportunity')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      "Chunk 10s: the idea's owner accepts, in its chat, making it an Opportunity once every needed piece is locked (403 for anyone else, 409 when it isn't ready; already one: its code)",
+  })
+  acceptOpportunity(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: AuthedRequest,
+  ) {
+    return this.pieces.acceptOpportunity(req.user.id, id);
+  }
+
   @Post(':id/start-from-chat')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
