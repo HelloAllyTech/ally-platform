@@ -229,7 +229,7 @@ The same 746 dev cases were run through each variant, then through the proposed 
 - **Two calls in parallel**, keeping the more cautious family (stability 97.9% → 99.1% held out, no extra wait). The call sends `reasoning_effort: none`. The regex is fixed, so effort and temperature are no longer silently dropped for gpt-6 models, with a test per model family.
 - The `self_harm = … or level == "at_risk"` overwrite is removed.
 
-**2. One policy table in code:** `ally-be/src/chatbot/safety/risk-policy.ts`.
+**2. One policy table in code:** `ally-be/src/chatbot/safety/risk/risk-policy.ts`.
 
 | Before this message | The description says | Reply family | Flag the chat | Alert the team |
 |---|---|---|---|---|
@@ -325,7 +325,7 @@ It is never given on:
 
 #### A5. So it stays solved
 
-- **The risk set lives in the repo:** `ally-be/src/chatbot/safety/risk-set/risk-set.json`, with dev and test marked.
+- **The risk set lives in the repo:** `docs/agents-v2/rx1/riskset/risk-set.json`, with dev and test marked (the policy table runs over its recording, `ally-be/src/chatbot/safety/risk-set/risk-set-recorded.json`).
 - **In CI (recorded):** the descriptions from the last approved run are stored per prompt hash. A Jest spec runs every case through the policy table and the engine, and fails on any regression. It costs nothing, needs no network and takes seconds.
 - **Merge check (live):** a new workflow, `risk-set-heldout.yml`, has a path filter on:
   - the crisis prompt files;

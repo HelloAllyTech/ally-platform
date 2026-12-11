@@ -97,6 +97,7 @@ Alternatives considered:
 - **Lower-case everything:** fixes the matching but not the model guessing.
 
 Recommended fix at the source:
+<!-- docs-path-lint: planned -->
 - One module, `ally-be/src/chatbot/languages/language-registry.ts`, holding `{ code: 'hi-Latn', names: ['Hinglish','Hindi in Roman letters', …], label, curated: 'hi-latn' }` for every supported language (Marathi included).
 - `LANGUAGES.split` resolves each item through it, by code or by name and case-insensitively. An unknown item gets a plain refusal naming the supported languages.
 - `template-plan`'s `LANGUAGE_TAGS` and the curated-key helpers read from the registry.
