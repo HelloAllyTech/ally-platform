@@ -12,6 +12,7 @@ import { hubIcon } from "./hubIcons";
 import { type HubTab, hubPath, hubTabFor } from "./hubRoutes";
 import { hubToolLinks } from "./HubTools";
 import { HubUpdatesBell } from "./HubUpdatesBell";
+import { useMissedUpdates } from "./home/SinceAway";
 import { InterviewsList, useCanSeeInterviews } from "./interviews/InterviewsList";
 import { WithRoadmapRole, useManualAccess } from "./manual/access";
 import { NeedsQueue } from "./needs-you/NeedsQueue";
@@ -94,6 +95,7 @@ export const HubPanel: React.FC<{
   // waiting on a decision, so only people who may decide (BUG_HUNTER_V2_VERDICTS) are counted for.
   const bugs = useHubBugs().allowed;
   const bugsWaiting = useBugsWaitingCount();
+  const missedUpdates = useMissedUpdates().missed.length;
 
   // Needs you keeps its queue of cards, Interviews its notes, Manual its contents, Updates its list;
   // everywhere else, the one Roadmap list. The rail's Roadmap icon opens straight to the list
@@ -156,17 +158,23 @@ export const HubPanel: React.FC<{
         ) : undefined,
       ),
     );
-  // Product updates (chunk 10k), with the updates bell in its cell (board F §2). The cell, not the
-  // link, carries the fill, so the bell sits inside it. Not positioned: the bell's list opens under
-  // the whole grid from its left, never off the screen's left from this right-hand cell.
+  // Product updates (chunk 10k). What you missed shows as a count bubble next to the label.
   if (updates)
     cells.push(
-      <div key="updates" className={`flex min-w-0 items-center pr-0.5 ${cellLook("updates")}`}>
-        <div className="min-w-0 flex-1">
-          {nav("updates", p.updates, hubPath.updates(), undefined, "")}
-        </div>
-        <HubUpdatesBell place="grid" onNavigate={onNavigate} />
-      </div>,
+      nav(
+        "updates",
+        p.updates,
+        hubPath.updates(),
+        missedUpdates > 0 ? (
+          <span
+            aria-label={shellCopy.bell.label(missedUpdates)}
+            data-testid="hub-updates-count"
+            className="shrink-0 rounded-[10px] bg-primary-500 px-[7px] py-px text-xs font-semibold text-white"
+          >
+            {missedUpdates}
+          </span>
+        ) : undefined,
+      ),
     );
   const grid = (items: React.ReactNode[]) => (
     <nav

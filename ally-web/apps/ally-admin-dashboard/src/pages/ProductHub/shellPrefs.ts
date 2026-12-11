@@ -49,12 +49,12 @@ export const usePanelOpen = (userId: number | null): [boolean, (open: boolean) =
 };
 
 /**
- * The open panel's width (board H §2): the person drags its right edge between 260 and 480px, and
- * it is kept like the open state, per person. 300px until they change it; a stored value out of
+ * The open panel's width (board H §2): the person drags its right edge between 380 and 560px, and
+ * it is kept like the open state, per person. 380px until they change it; a stored value out of
  * range (or not a number) is clamped or ignored.
  */
 export const PANEL_WIDTH_PREF = "panel-width";
-export const PANEL_WIDTH = { min: 260, max: 480, initial: 300, step: 20 } as const;
+export const PANEL_WIDTH = { min: 380, max: 560, initial: 380, step: 20 } as const;
 
 export const clampPanelWidth = (width: number) =>
   Math.round(Math.min(PANEL_WIDTH.max, Math.max(PANEL_WIDTH.min, width)));
