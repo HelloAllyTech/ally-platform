@@ -1861,6 +1861,8 @@ export const ROUTES = {
   CHATBOT_DETAIL: "/assistants/:botId",
   /** Onboarding (chunk 20a). Static, so it outranks `:botId`. */
   CHATBOT_NEW: "/assistants/new",
+  /** Good Bots → Demos (one account only). Static, so it outranks `:botId`. */
+  GOOD_BOTS_DEMOS: "/assistants/demos",
   /** Old inbox links (emails): redirected to the assistants home. */
   INBOX: "/inbox",
   /** Staff only: the defaults every chatbot inherits, shared quick replies, library, numbers. */
@@ -2081,6 +2083,8 @@ export const TAG_TYPES = {
   WHATSAPP_BOT_TEMPLATES: "whatsAppBotTemplates",
   /** Staff-managed use-case templates (Assistants admin → Templates). */
   ASSISTANT_TEMPLATES_ADMIN: "assistantTemplatesAdmin",
+  /** Good Bots → Demos: every template with its demo bot. */
+  GOOD_BOTS_DEMOS: "goodBotsDemos",
   WHATSAPP_BOT_SETTINGS: "whatsAppBotSettings",
   WHATSAPP_BOT_CONVERSATIONS: "whatsAppBotConversations",
   WHATSAPP_BOT_UNANSWERED: "whatsAppBotUnanswered",

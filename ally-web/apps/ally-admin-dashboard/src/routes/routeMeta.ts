@@ -290,6 +290,7 @@ const buildTable = (): RouteMetaEntry[] => {
       section: "product",
       fullBleed: true,
     },
+    { path: ROUTES.GOOD_BOTS_DEMOS, title: "Demos", section: "product", fullBleed: true },
     // Ally staff's one home for the Assistants product (`/assistants-admin/<section>`).
     { path: ROUTES.ASSISTANTS_ADMIN, title: i.assistantsAdmin, section: "product" },
     { path: `${ROUTES.ASSISTANTS_ADMIN}/:section`, title: i.assistantsAdmin, section: "product" },

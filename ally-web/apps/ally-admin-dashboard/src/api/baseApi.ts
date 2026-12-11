@@ -177,6 +177,7 @@ export const baseAPI = createApi({
   baseQuery: baseQueryWithReauth,
   tagTypes: [
     TAG_TYPES.NOTIFICATIONS,
+    TAG_TYPES.GOOD_BOTS_DEMOS,
     TAG_TYPES.ROADMAP_PAIR_NEXT,
     TAG_TYPES.ASSISTANT_COPILOT_THREAD,
     TAG_TYPES.ASSISTANT_MISTAKES,
