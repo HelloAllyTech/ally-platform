@@ -29,6 +29,33 @@ import { contentHash } from '../util/placeholder-lock.util';
 import { validateDraft } from './skill-experiment-designer.service';
 import { LoggerService } from 'src/logger/logger.service';
 
+const CHALLENGER_REQUEST =
+  'Generate the revised prompt based on the provided feedback and rubric.';
+
+type ChallengerDraft =
+  | { ok: true; revisedPrompt: string; parsed: any; model: string }
+  | { ok: false; errors: string[] };
+
+/**
+ * The user turn. A retry adds the previous draft's errors. They go here rather
+ * than into the Skills Store text because this string never passes through
+ * renderTemplate, so a placeholder named in an error, such as a dropped
+ * double-brace token, reaches the model as written instead of rendering empty.
+ */
+function challengerUserMessage(previousErrors: string[]): string {
+  if (!previousErrors.length) return CHALLENGER_REQUEST;
+  return [
+    CHALLENGER_REQUEST,
+    '',
+    'Your previous draft was rejected and will not be used:',
+    ...previousErrors.map((error) => `- ${error}`),
+    '',
+    'Write the revised prompt again and fix every problem listed. Keep every ' +
+      'runtime placeholder exactly as it appears in the champion prompt: do ' +
+      'not rename, remove or add any.',
+  ].join('\n');
+}
+
 @Injectable()
 export class SkillExperimentChallengerJobService {
   private readonly logger = LoggerService.getInstance(
@@ -133,59 +160,34 @@ ${comments.map((c) => `- ${c}`).join('\n')}
       );
     }
 
-    const result = await this.llm.complete({
-      taskId: SKILL_EXPERIMENT_AI_TASK_IDS.CHALLENGER_GENERATOR,
-      task: LlmTask.SKILL_EXPERIMENT_CHALLENGER_JOB,
-      promptCode: SKILL_EXPERIMENT_PROMPT_CODES.CHALLENGER_GENERATOR,
-      system: renderTemplate(system, {
+    const draft = await this.draftChallenger(
+      experiment,
+      renderTemplate(system, {
         championPrompt: champion.content,
         feedback: aggregatedFeedback,
         rubric: JSON.stringify(experiment.rubric, null, 2),
       }),
-      prompt:
-        'Generate the revised prompt based on the provided feedback and rubric.',
-      jsonMode: true,
-      maxTokens: SKILL_EXPERIMENT_ENGINE.DESIGNER_MAX_TOKENS,
-      usageMetadata: {
-        feature: 'skill-experiment',
-        label: 'challenger-generator',
-        experimentId: experiment.id,
-      },
-    });
-
-    const parsed = parseFirstJsonObject(stripMarkdownFences(result.text));
-    const revisedPrompt =
-      typeof parsed?.revisedPrompt === 'string'
-        ? stripMarkdownFences(parsed.revisedPrompt).trim()
-        : '';
-
-    if (!revisedPrompt) {
-      this.logger.warn(
-        `Failed to generate revised prompt for experiment ${experiment.id}`,
-      );
-      return;
-    }
-
-    // 5. Validate and save as new challenger
-    const errors = validateDraft(
-      {
-        originalText: original.content,
-        currentBest: {
-          text: champion.content,
-          label: champion.label,
-          meanScore: champion.meanScore ?? null,
-          criterionMeans: champion.criterionMeans ?? null,
-        },
-      },
-      revisedPrompt,
+      original,
+      champion,
     );
 
-    if (errors.length > 0) {
+    // 5. A draft that failed every attempt is never served. Record it so the
+    // wasted run shows in the experiment's history, not only in the logs.
+    if (!draft.ok) {
+      const attempts = SKILL_EXPERIMENT_ENGINE.CHALLENGER_MAX_ATTEMPTS;
       this.logger.warn(
-        `Generated prompt for experiment ${experiment.id} failed validation: ${errors.join(', ')}`,
+        `Generated prompt for experiment ${experiment.id} failed validation after ${attempts} attempts: ${draft.errors.join(', ')}`,
+      );
+      await this.state.logEvent(
+        experiment.id,
+        SkillExperimentEventType.VARIANT_REJECTED,
+        `The feedback-based draft was rejected and never served: ${draft.errors.join(' ')}`,
+        { metadata: { errors: draft.errors, attempts } },
       );
       return;
     }
+
+    const { revisedPrompt, parsed, model } = draft;
 
     // Retire current challenger if exists
     if (experiment.challengerVariantId) {
@@ -210,7 +212,7 @@ ${comments.map((c) => `- ${c}`).join('\n')}
         status: SkillVariantStatus.CHALLENGER,
         changeSummary: (parsed?.changeSummary || '').slice(0, 1000),
         hypothesis: (parsed?.hypothesis || '').slice(0, 1000),
-        designerModel: result.model,
+        designerModel: model,
         launchedAt: new Date(),
       }),
     );
@@ -226,6 +228,66 @@ ${comments.map((c) => `- ${c}`).join('\n')}
       `${label} (from feedback) is live for ${experiment.challengerTrafficPercent}% of traffic.`,
       { variantId: variant.id, metadata: { parent: champion.label } },
     );
+  }
+
+  /**
+   * Drafts the challenger, retrying once when the draft fails validation. The
+   * retry carries the rejected draft's errors in the user turn, as the
+   * designer's `previousAttemptErrors` do, so a model that dropped a
+   * placeholder is told which one. The system text is the same on both
+   * attempts, so the Skills Store prompt's variables are unchanged.
+   */
+  private async draftChallenger(
+    experiment: SkillExperiment,
+    system: string,
+    original: SkillExperimentVariant,
+    champion: SkillExperimentVariant,
+  ): Promise<ChallengerDraft> {
+    let errors: string[] = [];
+    for (
+      let attempt = 1;
+      attempt <= SKILL_EXPERIMENT_ENGINE.CHALLENGER_MAX_ATTEMPTS;
+      attempt += 1
+    ) {
+      const result = await this.llm.complete({
+        taskId: SKILL_EXPERIMENT_AI_TASK_IDS.CHALLENGER_GENERATOR,
+        task: LlmTask.SKILL_EXPERIMENT_CHALLENGER_JOB,
+        promptCode: SKILL_EXPERIMENT_PROMPT_CODES.CHALLENGER_GENERATOR,
+        system,
+        prompt: challengerUserMessage(errors),
+        jsonMode: true,
+        maxTokens: SKILL_EXPERIMENT_ENGINE.DESIGNER_MAX_TOKENS,
+        usageMetadata: {
+          feature: 'skill-experiment',
+          label: 'challenger-generator',
+          experimentId: experiment.id,
+          attempt,
+        },
+      });
+
+      const parsed = parseFirstJsonObject(stripMarkdownFences(result.text));
+      const revisedPrompt =
+        typeof parsed?.revisedPrompt === 'string'
+          ? stripMarkdownFences(parsed.revisedPrompt).trim()
+          : '';
+
+      errors = validateDraft(
+        {
+          originalText: original.content,
+          currentBest: {
+            text: champion.content,
+            label: champion.label,
+            meanScore: champion.meanScore ?? null,
+            criterionMeans: champion.criterionMeans ?? null,
+          },
+        },
+        revisedPrompt,
+      );
+      if (!errors.length) {
+        return { ok: true, revisedPrompt, parsed, model: result.model };
+      }
+    }
+    return { ok: false, errors };
   }
 
   private async nextOrdinal(experiment: SkillExperiment): Promise<number> {

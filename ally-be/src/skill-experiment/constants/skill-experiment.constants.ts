@@ -163,6 +163,11 @@ export const SKILL_EXPERIMENT_ENGINE = {
   DESIGNER_TIMEOUT_MS: 240_000,
   /** Drafts per design round before the round counts as a failure. */
   DESIGNER_MAX_ATTEMPTS: 3,
+  /**
+   * Drafts per weekly feedback run: the first, plus one retry carrying its
+   * validation errors. A run that fails both is skipped until next week.
+   */
+  CHALLENGER_MAX_ATTEMPTS: 2,
   /** Failed design rounds in a row before the loop pauses. */
   MAX_DESIGN_FAILURES: 3,
   /** Revised text must stay within this ratio of the champion's length. */

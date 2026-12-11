@@ -2032,7 +2032,11 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     trigger:
       'Scheduled: aggregated debrief feedback is analyzed to generate a challenger prompt',
     detail:
-      'Weekly job that fuels the autonomous improvement loop for debriefs.',
+      'Weekly job that fuels the autonomous improvement loop for debriefs. ' +
+      'One call per TESTING debrief experiment with feedback in the last 7 ' +
+      'days, plus one retry carrying the validation errors when the draft ' +
+      'drops or invents a placeholder or misses the length bounds, so at ' +
+      'most two calls per experiment per week.',
     kind: AiTaskKind.COMPLETION,
     provider: 'openai',
     defaultModel: 'gpt-5.4-mini',

@@ -84,6 +84,8 @@ The debrief posts twice: the rating the moment a thumb is tapped, then the optio
 
 A weekly job (`SkillExperimentChallengerJobService`) aggregates this feedback and generates a new challenger prompt using the `skill_experiment_challenger_generator` system skill. This allows the debrief quality to improve recursively based on real user sentiment, handled automatically by the same engine that manages standard AI-judged experiments.
 
+Its draft goes through the designer's `validateDraft`: the placeholder lock against the original text, and the length bounds against the champion. A draft that fails is retried once, with the errors appended to the user message (as the designer's `previousAttemptErrors` are), never to the Skills Store text, so the prompt's variables stay `championPrompt`, `feedback` and `rubric`. If the retry fails too, nothing is saved, the current challenger keeps running, and a `variant_rejected` event records the errors on the experiment. The next chance is the following week's run.
+
 ## Data
 
 `skill_experiment_observations` stores each judged execution's **raw input and output** — for the
