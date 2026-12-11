@@ -168,6 +168,13 @@
   color: var(--brand-ink);
   font: 400 16px/1.4 var(--ally-font-ui);
 }
+/* The pill around it shows focus; the field inside must not draw a second ring. */
+.ally-dt__composer-input:focus,
+.ally-dt__composer-input:focus-visible {
+  border: 0;
+  outline: none;
+  box-shadow: none;
+}
 .ally-dt__composer-input::placeholder {
   color: var(--brand-muted);
 }

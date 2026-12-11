@@ -117,6 +117,15 @@ beforeEach(() => {
     vi.fn((query: string) => {
       const min = /min-width:\s*(\d+)/.exec(query);
       const max = /max-width:\s*(\d+)/.exec(query);
+      // These tests are of the menu | section | one-panel shell; the copilot-first split (from
+      // 900px) is its own screen, so it is switched off here.
+      if (min && Number(min[1]) === 900) {
+        return {
+          matches: false,
+          addEventListener: () => undefined,
+          removeEventListener: () => undefined,
+        };
+      }
       return {
         matches: min ? width.px >= Number(min[1]) : max ? width.px <= Number(max[1]) : false,
         addEventListener: () => undefined,

@@ -6428,7 +6428,30 @@ export const en = {
   assistantCopilot: {
     title: "Copilot",
     region: "Copilot conversation",
-    placeholder: "Ask the copilot, or tell it what to change…",
+    // The box is always there. Its hint names what can be done from here: while a question is
+    // open it says the question can wait; otherwise it says what to ask or change.
+    // COPY: proposed (copilot-first builder, 11 Dec)
+    placeholder: "Tell me what to change, ask what’s missing, or paste a link to learn from…",
+    // The first thing the Copilot says when a bot starts from a template.
+    // COPY: proposed (copilot-first builder, 11 Dec)
+    welcome: {
+      starting: (name: string) => `You’re starting from the ${name} template.`,
+      who: (who: string) => `It’s for ${who.replace(/\.$/, "")}.`,
+      setUp: (parts: string) => `It’s already set up with ${parts}.`,
+      safe: "Nothing is live yet, and every part of it can be changed.",
+      ask: "You can try it on the right as it is, or make it yours. Ready to customise it?",
+      customise: "Customise it",
+      tryFirst: "Try it first",
+      lists: (n: number) => (n === 1 ? "1 list of information" : `${n} lists of information`),
+      documents: (n: number) => (n === 1 ? "1 starter document" : `${n} starter documents`),
+      checkups: (n: number) => (n === 1 ? "1 test question" : `${n} test questions`),
+      pack: (name: string) => `the ${name} safety pack`,
+    },
+    // The Copilot's last message asked something in words: this box is where the answer goes.
+    // COPY: proposed (copilot-first builder, 11 Dec)
+    placeholderAnswer: "Type your answer here…",
+    placeholderWithQuestion:
+      "Answer above, or say something else: change a setting, ask why, add a document…",
     empty:
       "Ask about any setting, or say what you want changed. The copilot keeps this conversation for your whole team.",
     // TE1 UI (11 Dec): example asks under the empty line; each sends its own words.
@@ -6542,17 +6565,13 @@ export const en = {
       note: "Sends this question to the test pane. Uses a little credit.",
     },
     openStep: "Open",
-    // Good Bots phase 3: a card's Why? link and Learn mode. COPY: needs approval
+    // Good Bots phase 3: a card's Why? link. COPY: needs approval
     why: {
       show: "Why?",
       hide: "Hide why",
       loading: "Loading…",
       none: "There’s nothing more to read on this one yet.",
       failed: "Couldn’t load this. Try again.",
-    },
-    learn: {
-      label: "Learn mode",
-      help: "The copilot explains each step as it goes. Replies get a little longer.",
     },
     helpDecideMessage: (prompt: string) => `Help me decide: ${prompt}`,
     // Good Bots phase 3, Check mode. COPY: needs approval

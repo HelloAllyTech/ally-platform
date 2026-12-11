@@ -314,7 +314,6 @@ export const DraftTestPane: React.FC<{
   // TE1 UI: in a good bot's side panel, How it looks, Try as and Skip ahead sit behind one small
   // Options row, and the panel's own head already says "Try it".
   const inShell = Boolean(useWorkspaceShell());
-  const [optionsOpen, setOptionsOpen] = useState(false);
   const [playing, setPlaying] = useState<string | null>(null);
   const persona = useRef(0);
   const [likelyRun, setLikelyRun] = useState(0);
@@ -665,36 +664,10 @@ export const DraftTestPane: React.FC<{
           <HelpTip label={T_VERSION.help} side="bottom" />
         </div>
       )}
-      {inShell && (
-        <div className="ally-dt__options-row">
-          <Button
-            variant="ghost"
-            aria-expanded={optionsOpen}
-            aria-controls="ally-dt-options"
-            onClick={() => setOptionsOpen(o => !o)}
-            data-testid="draft-test-options"
-          >
-            <span>{T.options}</span>
-            <span className="ally-dt__options-now">
-              {CHANNELS.find(c => c.id === channel)?.label}
-            </span>
-            <span aria-hidden="true">{optionsOpen ? "▴" : "▾"}</span>
-          </Button>
-          {!finished && (
-            <Button
-              variant="secondary"
-              disabled={likelyBusy || Boolean(pending) || Boolean(playing) || Boolean(aiOff)}
-              onClick={checkLikely}
-            >
-              {T_LIKELY.button}
-            </Button>
-          )}
-        </div>
-      )}
       <div
         className={`ally-dt__tools${inShell ? " ally-dt__tools--options" : ""}`}
         id="ally-dt-options"
-        hidden={inShell && !optionsOpen}
+        hidden={inShell}
       >
         <Segmented<Channel>
           label={T_CHANNEL.label}

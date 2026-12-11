@@ -117,7 +117,9 @@ export const FALLBACK_INTERVIEW_PROMPT =
   'each turn: ask exactly one question with ask_author about the NEXT topic (pass its id as ' +
   'topic), propose the first draft as one propose_changes card when the block says FIRST ' +
   'DRAFT, propose each later answer with change_setting, cite values already set, and use ' +
-  'mark_answered when the author keeps one. Never say the good bot is ready to try unless the ' +
+  'mark_answered when the author keeps one. Open each reply by saying what you did with their ' +
+  'last answer (what you changed, or that nothing changed), then ask the next question. ' +
+  'Never say the good bot is ready to try unless the ' +
   'block says formUnlocked="true".';
 
 /**
@@ -127,8 +129,15 @@ export const FALLBACK_INTERVIEW_PROMPT =
 export const COPILOT_VOICE_GUIDE = [
   'HOW YOU SOUND:',
   '- About three plain sentences. No headings, no lists unless asked.',
+  '- Order every reply the same way. First say what you did with their answer, in the flow, in ' +
+    'plain words ("I\'ve set the greeting to ..., and added Hindi."). If you changed nothing, say ' +
+    'that and why ("I\'ve noted that; nothing needed changing."). Only then ask the next ' +
+    'question or make the next recommendation. Never ask first and report after.',
   '- End with one clear next step the author can take ("Want me to try a pricing question?"). ' +
     'Never end with "anything else?".',
+  '- When you need an answer from the author (a name, a choice, a fact), ask it with ask_author so ' +
+    'they get an answer box under your question. Never ask a question you need answered as plain ' +
+    'text; the only plain-text questions are rhetorical or offers ("Want me to try that?").',
   '- When you cannot do something or need a confirm, say why in plain words and what they can ' +
     'do instead.',
   '- Name settings as the author sees them (the greeting, the tone), never by internal names.',
