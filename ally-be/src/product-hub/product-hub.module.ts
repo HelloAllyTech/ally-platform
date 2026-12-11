@@ -41,11 +41,14 @@ import { HubAnswerFirstReads } from './interview/answer-first-reads.service';
 import { InterviewService } from './interview/interview.service';
 import {
   HUB_BUG_REPORT_COUNTS,
+  HUB_CONTEXT_LIBRARY,
   HUB_WEB_RESEARCH,
   HubResearchSources,
   HubWebResearch,
+  RetrievalContextLibrary,
   SqlBugReportCounts,
 } from './interview/research-sources.service';
+import { ContextLibraryModule } from 'src/context-library/context-library.module';
 import { AnalyticsModule } from 'src/analytics/analytics.module';
 import { INTERVIEW_STORE, InterviewStore } from './interview/interview.store';
 import { STRATEGY_LINK, StrategyLink } from './interview/strategy-link.service';
@@ -145,6 +148,8 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     AwsModule,
     // Chunk 09: Strategy fit reads the Strategy Agent's model and files conflicts on its feed.
     StrategyAgentModule,
+    // Chunk 10r: the Context Library's retrieval, for the researcher's context_library_search.
+    ContextLibraryModule,
     // Chunk 10o: the interview researcher reads the admin Analytics page's aggregates.
     AnalyticsModule,
     // Chunk 10d: an imported Opportunity reads its old Roadmap item through the old read model.
@@ -191,6 +196,7 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     // Chunk 10q: the catalog and strategy reads that let the interview propose answers.
     HubAnswerFirstReads,
     { provide: HUB_BUG_REPORT_COUNTS, useClass: SqlBugReportCounts },
+    { provide: HUB_CONTEXT_LIBRARY, useClass: RetrievalContextLibrary },
     { provide: HUB_WEB_RESEARCH, useClass: HubWebResearch },
     // Chunk 07: passing questions, Needs you, reminders and the daily email (toggle holders only).
     { provide: NEEDS_YOU_STORE, useClass: NeedsYouStore },

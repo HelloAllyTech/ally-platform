@@ -27,6 +27,8 @@ export const SOURCE_CLASS = {
   BUGS: 'bugs',
   MANUAL: 'manual',
   ROADMAP: 'roadmap',
+  /** Chunk 10r: Context Library items, general guidance (weak for `two_sources`, like web). */
+  CONTEXT: 'context',
 } as const satisfies Record<string, SourceClass>;
 
 /** The class prefix a `sourceRef` carries (`analytics:…` → analytics), or null when none. */
@@ -481,6 +483,81 @@ export function webItems(
       sourceRef: `${SOURCE_CLASS.WEB}:${url}`,
     });
     if (out.length >= max) break;
+  }
+  return out;
+}
+
+// ── Context Library (chunk 10r) ────────────────────────────────────────────────
+
+/** Items one Context Library search returns to the researcher. */
+export const CONTEXT_RESULTS_LIMIT = 8;
+/** Context Library searches one run may make (a deep pass has 8 research steps in all). */
+export const CONTEXT_SEARCHES_PER_RUN = 4;
+/** Queries one search may carry. */
+export const CONTEXT_QUERIES_PER_SEARCH = 4;
+
+/** An item the Context Library's retrieval returned (`ContextRetrievalService.search`). */
+export interface ContextHit {
+  code: string;
+  statement: string;
+  /** The collection profile's compact card: code, facets, band, statement, when it applies. */
+  card: string;
+  band: string;
+}
+
+export interface ContextSourceItem extends SourceItem {
+  code: string;
+  band: string;
+}
+
+/** A Context Library code (`FP-0142`, `LD-0004`); anything else is left out. */
+export const CONTEXT_CODE = /^[A-Z]{2,4}-\d{1,6}$/;
+
+/** What the researcher reads with every Context Library answer. */
+export const CONTEXT_NOTE =
+  'General product, UX, engineering and learning-design guidance, and Builder and Bug Hunter lessons: ' +
+  'use it for how to do something (approach, scope, how to measure success, risks) and to back a ' +
+  "proposed answer. It is never evidence that Ally's users need something, so it never settles " +
+  'the evidence check on its own.';
+
+/**
+ * Context Library hits as sources: `context:<CODE>`, set here (never by the model), titled with
+ * the code so a finding that names the code or the title matches it (`cleanFindings`). A code
+ * survives the data fence: it has too few digits for the phone pattern.
+ */
+export function contextItems(
+  hits: ContextHit[],
+  max = CONTEXT_RESULTS_LIMIT,
+): ContextSourceItem[] {
+  const out: ContextSourceItem[] = [];
+  const seen = new Set<string>();
+  for (const h of hits) {
+    const code = s(h?.code, 20).toUpperCase();
+    if (!CONTEXT_CODE.test(code) || seen.has(code)) continue;
+    seen.add(code);
+    const statement = s(h.statement, 300);
+    out.push({
+      title: `Context Library ${code}: ${statement}`.slice(0, 200),
+      text: s(h.card, 1200) || statement,
+      sourceRef: `${SOURCE_CLASS.CONTEXT}:${code}`,
+      code,
+      band: s(h.band, 20),
+    });
+    if (out.length >= max) break;
+  }
+  return out;
+}
+
+/** The researcher's queries: `queries` (a list or one string) or `query`, trimmed, deduped, capped. */
+export function contextQueries(input: Record<string, unknown>): string[] {
+  const raw = Array.isArray(input.queries)
+    ? input.queries
+    : [input.queries, input.query];
+  const out: string[] = [];
+  for (const q of raw) {
+    const t = typeof q === 'string' ? q.trim().slice(0, 200) : '';
+    if (t && !out.includes(t)) out.push(t);
+    if (out.length >= CONTEXT_QUERIES_PER_SEARCH) break;
   }
   return out;
 }

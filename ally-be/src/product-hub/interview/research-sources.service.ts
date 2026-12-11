@@ -6,8 +6,16 @@ import { LanguageMixAnalyticsService } from 'src/analytics/service/language-mix-
 import { PlatformAnalyticsService } from 'src/analytics/service/platform-analytics.service';
 import { StrategyLlmService } from 'src/strategy-agent/service/strategy-llm.service';
 import { StrategyToolsService } from 'src/strategy-agent/tools/strategy-tools.service';
+import { ContextRetrievalService } from 'src/context-library/service/context-retrieval.service';
+import { ClUseCase } from 'src/context-library/enum/context-library.enum';
 import {
+  CONTEXT_NOTE,
+  CONTEXT_RESULTS_LIMIT,
+  CONTEXT_SEARCHES_PER_RUN,
+  SOURCE_CLASS,
   bugItems,
+  contextItems,
+  contextQueries,
   interviewItems,
   languageQualityItems,
   manualHitItems,
@@ -20,6 +28,7 @@ import {
   uxItems,
   windowOf,
   type BugReportCounts,
+  type ContextHit,
   type ResearchRange,
   type SourceItem,
 } from './research-sources';
@@ -117,6 +126,44 @@ export class SqlBugReportCounts implements BugReportCountsPort {
 }
 
 /**
+ * Chunk 10r: the Context Library, searched as the `product_hub` use case: Ally's own platform
+ * guidance collections only (first principles, learning design, Builder and Bug Hunter lessons,
+ * product outcomes by default; never an organisation's collections, which are locked away from
+ * this use case on their profiles). A fast search: retrieval and fusion only, no re-rank call, so
+ * nothing is spent outside `llm_usage`'s Hub labels but the query embedding ally-ai makes
+ * (`corpus-embedding`, the shared OpenAI embedding every library search uses). Split out so tests can fake it.
+ */
+export const HUB_CONTEXT_LIBRARY = Symbol('HUB_CONTEXT_LIBRARY');
+export interface ContextLibraryPort {
+  search(queries: string[], runId: string): Promise<ContextHit[]>;
+}
+
+@Injectable()
+export class RetrievalContextLibrary implements ContextLibraryPort {
+  constructor(private readonly retrieval: ContextRetrievalService) {}
+
+  async search(queries: string[], runId: string): Promise<ContextHit[]> {
+    const response = await this.retrieval.search({
+      useCase: ClUseCase.PRODUCT_HUB,
+      queries,
+      limit: CONTEXT_RESULTS_LIMIT,
+      sessionId: `product_hub:${runId}`,
+      queryOrigin: 'agent_tool',
+      fast: true,
+    });
+    return response.results.map((r) => ({
+      code: r.chunk.code,
+      statement: r.chunk.statement,
+      card: r.card,
+      band: r.band,
+    }));
+  }
+}
+
+/** Runs remembered for the per-run search cap; a run makes few calls and ends within minutes. */
+const CONTEXT_RUNS_KEPT = 500;
+
+/**
  * Chunk 10o: the interview researcher's sources beyond the code, each through the service that
  * already defines it, so a number the Hub cites is the number the admin Analytics page shows:
  *
@@ -143,7 +190,14 @@ export class HubResearchSources {
     @Optional()
     @Inject(HUB_BUG_REPORT_COUNTS)
     private readonly bugs?: BugReportCountsPort,
+    /** Chunk 10r (absent in older specs: the tool answers that it can't be reached). */
+    @Optional()
+    @Inject(HUB_CONTEXT_LIBRARY)
+    private readonly library?: ContextLibraryPort,
   ) {}
+
+  /** Chunk 10r: Context Library searches made per run (in process; bounded). */
+  private readonly contextSearches = new Map<string, number>();
 
   async run(
     name: HubSourceTool,
@@ -225,7 +279,73 @@ export class HubResearchSources {
         return this.shared('roadmap', uxItems, 'ux_friction', { query }, runId);
       case 'bug_reports':
         return this.bugReports(query, runId);
+      case 'context_library_search':
+        return this.contextLibrary(input, runId);
     }
+  }
+
+  /**
+   * Chunk 10r: general guidance the researcher may cite for how to do something. Each item's
+   * `sourceRef` is `context:<CODE>`, which `two_sources` reads as a weak class (like `web:`).
+   * At most CONTEXT_SEARCHES_PER_RUN searches a run, CONTEXT_RESULTS_LIMIT items each.
+   */
+  private async contextLibrary(
+    input: Record<string, unknown>,
+    runId: string,
+  ): Promise<Record<string, unknown>> {
+    const cls = SOURCE_CLASS.CONTEXT;
+    const queries = contextQueries(input);
+    if (!queries.length) {
+      return {
+        ok: false,
+        class: cls,
+        error: 'Pass "queries": 1 to 4 short situational searches.',
+      };
+    }
+    const used = this.contextSearches.get(runId) ?? 0;
+    if (used >= CONTEXT_SEARCHES_PER_RUN) {
+      return {
+        ok: true,
+        class: cls,
+        items: [],
+        note: `The Context Library was searched ${used} times this run; use what it returned.`,
+      };
+    }
+    if (!this.contextSearches.has(runId)) {
+      if (this.contextSearches.size >= CONTEXT_RUNS_KEPT) {
+        const oldest = this.contextSearches.keys().next().value;
+        if (oldest !== undefined) this.contextSearches.delete(oldest);
+      }
+    }
+    this.contextSearches.set(runId, used + 1);
+    if (!this.library) {
+      return {
+        ok: false,
+        class: cls,
+        error: 'The Context Library cannot be searched here.',
+      };
+    }
+    let hits: ContextHit[];
+    try {
+      hits = await this.library.search(queries, runId);
+    } catch {
+      // A failed search says nothing about what the library holds.
+      return {
+        ok: false,
+        class: cls,
+        error:
+          'The Context Library could not be searched just now. This says nothing about what it holds.',
+      };
+    }
+    const items = contextItems(hits);
+    return {
+      ok: true,
+      class: cls,
+      note: items.length
+        ? CONTEXT_NOTE
+        : 'No confident match. Try one different angle at most; this says nothing about what the library holds.',
+      items,
+    };
   }
 
   private async cached(

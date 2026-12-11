@@ -260,6 +260,18 @@ const STEP_WORDS: Record<string, StepWords> = {
     what: 'UX friction',
     found: (o) => countOr(items(o).length, 'finding', 'findings'),
   },
+  context_library_search: {
+    doing: 'Searching the Context Library',
+    done: 'Searched the Context Library',
+    what: 'the Context Library',
+    found: (o) => {
+      const refs = refsOf(o, 'context:');
+      if (!refs.length) return NOTHING;
+      const codes = codesOf(refs, 'context:');
+      const n = plural(refs.length, 'guidance item', 'guidance items');
+      return codes.length ? `${n} (${codes.join(', ')})` : n;
+    },
+  },
   [HUB_WEB_RESULTS_TOOL]: {
     doing: 'Searching the web',
     done: 'Searched the web',

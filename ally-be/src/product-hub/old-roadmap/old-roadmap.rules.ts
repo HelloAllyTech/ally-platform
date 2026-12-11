@@ -451,7 +451,8 @@ export interface VerifiedEvidence {
 /**
  * Prefixes a Hub research finding's `sourceRef` starts with when its class is known: what the
  * product does (`analytics:`), the outside world (`web:`), user interviews, bug reports, the
- * Product Manual, the Roadmap.
+ * Product Manual, the Roadmap, and (chunk 10r) the Context Library's general guidance
+ * (`context:<CODE>`).
  */
 export const SOURCE_CLASS_PREFIXES = [
   'analytics',
@@ -460,13 +461,27 @@ export const SOURCE_CLASS_PREFIXES = [
   'bugs',
   'manual',
   'roadmap',
+  'context',
 ] as const;
 
 /**
  * Classes that are valid but weak: outside facts, never evidence on their own that Ally's users
  * need something. Web sources alone, with or without a person's answer, don't meet `two_sources`.
+ * Chunk 10r: nor do Context Library items (`context:`), which are general best practice: they
+ * may shape how something is done, never show that Ally's users need it.
  */
-export const WEAK_SOURCE_CLASSES: readonly string[] = ['web'];
+export const WEAK_SOURCE_CLASSES: readonly string[] = ['web', 'context'];
+
+/**
+ * Chunk 10r: a Context Library source reads "Context Library · FP-0142" wherever "Backed by"
+ * lists it, whatever label the researcher gave it.
+ */
+export function contextLabel(ref: string | null | undefined): string | null {
+  const m = /^context:\s*([A-Za-z]{2,4}-\d{1,6})\s*$/i.exec(
+    String(ref ?? '').trim(),
+  );
+  return m ? `Context Library · ${m[1].toUpperCase()}` : null;
+}
 
 const STRATEGY_REF = /^(strategy_element|strategy_answer|bet_decision):/;
 const WIKI_REF = /(^|[/.])wiki([/.:]|$)|tech\.helloally\.ai/;
@@ -491,7 +506,7 @@ function oldRoadmapClass(sourceId: string): string {
  * The class of a gathered source: it tells a web source (weak) from an Ally-internal one. In order:
  * - a linked Hub idea or note: `linked`;
  * - a `sourceRef` with a class prefix (`analytics:`, `web:`, `interviews:`, `bugs:`, `manual:`,
- *   `roadmap:`): that class;
+ *   `roadmap:`, `context:`): that class;
  * - the Strategy Agent's statements, its owner's decisions and bet decisions: `strategy`;
  * - evidence copied from the old Roadmap (`old-roadmap:<code>:<id>`): by the old source's id;
  * - research from before the prefixes: `wiki` for a wiki page, `code` for a code path or link;
@@ -550,7 +565,7 @@ export const isEvidencePlanRef = (ref: string | null | undefined): boolean =>
  * - `plan`: no evidence yet, but a person's answer to the evidence-plan card names the experiment
  *   that will produce it (owner, 12-09: some ideas need a real experiment for their evidence, so
  *   a lack of evidence never blocks one). Evidence wins when both are there.
- * A person's answer alone, web sources alone, or the two together never meet it.
+ * A person's answer alone, web or Context Library sources alone, or the two together never meet it.
  */
 export function twoSourcesWay(
   evidence: VerifiedEvidence[],

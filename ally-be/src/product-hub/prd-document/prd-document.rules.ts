@@ -13,7 +13,10 @@ import {
   betNamedIn,
   type StrategyStatement,
 } from '../interview/interview.rules';
-import { isEvidencePlanRef } from '../old-roadmap/old-roadmap.rules';
+import {
+  contextLabel,
+  isEvidencePlanRef,
+} from '../old-roadmap/old-roadmap.rules';
 import { HUB_TIME_ZONE, hubDayLabel } from '../hub-day';
 import {
   normalisedSentence,
@@ -222,7 +225,7 @@ const firstName = (name: string | null | undefined): string => {
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
 /** A raw reference (`analytics:…`, `bet_decision:…`), a fact id the writer was given, an OPP code. */
 const RAW_ID =
-  /\b(?:analytics|web|interviews|bugs|manual|roadmap|strategy_element|strategy_answer|bet_decision|evidence_plan|answer|research|strategy|linked):\S|\bF\d{1,3}\b|\bS\d{1,3}\b|\bOPP-\d+\b/;
+  /\b(?:analytics|web|interviews|bugs|manual|roadmap|context|strategy_element|strategy_answer|bet_decision|evidence_plan|answer|research|strategy|linked):\S|\bF\d{1,3}\b|\bS\d{1,3}\b|\bOPP-\d+\b/;
 
 export const hasRawId = (text: string): boolean =>
   UUID.test(text) || RAW_ID.test(text);
@@ -232,7 +235,7 @@ export function readable(label: string | null | undefined, max = 70): string {
   const t = String(label ?? '')
     .replace(new RegExp(UUID.source, 'gi'), '')
     .replace(
-      /\b(?:analytics|web|interviews|bugs|manual|roadmap|strategy_element|strategy_answer|bet_decision|evidence_plan):\S*/gi,
+      /\b(?:analytics|web|interviews|bugs|manual|roadmap|context|strategy_element|strategy_answer|bet_decision|evidence_plan):\S*/gi,
       '',
     )
     .replace(/https?:\/\/\S+/g, '')
@@ -278,6 +281,9 @@ export function parseAnalyticsRef(ref: string): {
   );
   return { metric: metric || 'Analytics', href, days };
 }
+
+/** The admin Context Library, where an item opens by its code (`?chunk=FP-0142`). */
+export const CONTEXT_LIBRARY_HREF = '/context-library';
 
 /** The strategy page, where a statement can be read. */
 export const STRATEGY_HREF = '/roadmap/strategy';
@@ -371,6 +377,17 @@ export function sourceOf(
       kind: 'analytics',
       label: `Analytics · ${a.metric}${a.days ? `, ${a.days} days` : ''}`,
       href: a.href,
+    };
+  }
+  if (lower.startsWith('context:')) {
+    // Chunk 10r: a Context Library item, opened in the admin Context Library by its code.
+    const label = contextLabel(ref);
+    const code = label ? label.split(' · ')[1] : '';
+    return {
+      key: `context:${code || ref}`,
+      kind: 'finding',
+      label: label ?? 'Context Library',
+      href: code ? `${CONTEXT_LIBRARY_HREF}?chunk=${code}` : null,
     };
   }
   if (lower.startsWith('web:')) {

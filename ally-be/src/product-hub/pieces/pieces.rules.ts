@@ -6,6 +6,7 @@ import type {
   ProductHubRequirement,
 } from '../constants/product-hub.constants';
 import {
+  contextLabel,
   EVIDENCE_PLAN_CLASS,
   isEvidencePlanRef,
   ruleMet,
@@ -269,7 +270,7 @@ export function criterionVerdict(
   const counting: VerifiedEvidence[] = met.map((e) => ({
     sourceId: sourceIdOf(e),
     kind: e.kind,
-    label: e.sourceLabel ?? '',
+    label: contextLabel(e.sourceRef) ?? e.sourceLabel ?? '',
     quote: e.quote ?? '',
     sourceClass:
       e.kind === 'source'

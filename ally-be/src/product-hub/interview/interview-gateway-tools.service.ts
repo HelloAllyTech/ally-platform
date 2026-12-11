@@ -148,7 +148,7 @@ const QUERY_SCHEMA = (description: string, required: boolean) =>
 /**
  * Chunk 10o: the checkable sources beyond the code. Every answer is `items`, each with a `title`,
  * its `text` and a `sourceRef` whose prefix is the source's class (analytics:, manual:,
- * interviews:, bugs:, roadmap:). Aggregates and titles only, test organisations excluded, and
+ * interviews:, bugs:, roadmap:; chunk 10r: context: for the Context Library's general guidance). Aggregates and titles only, test organisations excluded, and
  * every analytics answer states its window. No LLM call behind any of them.
  */
 export const HUB_SOURCE_TOOL_DEFS = [
@@ -220,6 +220,22 @@ export const HUB_SOURCE_TOOL_DEFS = [
     description:
       'What product telemetry says people struggle with: UX friction findings and suggestions, with the scan window.',
     input_schema: QUERY_SCHEMA('Optional area.', false),
+  },
+  {
+    name: 'context_library_search',
+    description:
+      "Search Ally's Context Library: product, UX, engineering and learning-design guidance, plus Builder and Bug Hunter lessons. Use it to settle how something should be done (the approach, the scope, how to measure success, the risks) and to back an answer you propose. Pass several short situational searches (\"measuring adoption of a new admin screen\"), not the idea's title. Each item is general practice with a code (FP-0142) and a band (strong, good). It is never evidence that Ally's users need something: it cannot settle the evidence check on its own. Cite an item's title and sourceRef. An empty result says nothing about what the library holds.",
+    input_schema: {
+      type: 'object',
+      properties: {
+        queries: {
+          type: 'array',
+          items: { type: 'string' },
+          description: '1 to 4 short situational searches.',
+        },
+      },
+      required: ['queries'],
+    },
   },
 ] as const;
 

@@ -70,7 +70,8 @@ export const INTERVIEW_PIECE_KEY = 'opportunity_case';
 /**
  * Chunk 10o: the researcher's checkable sources beyond the code (`research-sources.service.ts`):
  * analytics aggregates, the Product Manual, user interviews, bug reports, the old Roadmap and UX
- * signals. Read-only; no LLM call behind any of them.
+ * signals. Read-only; no LLM call behind any of them. Chunk 10r: the Context Library's general
+ * guidance (`context_library_search`; a query embedding in ally-ai, no completion call).
  */
 export const HUB_SOURCE_TOOLS = [
   'analytics_usage',
@@ -82,6 +83,7 @@ export const HUB_SOURCE_TOOLS = [
   'bug_reports',
   'roadmap_search',
   'ux_friction',
+  'context_library_search',
 ] as const;
 export type HubSourceTool = (typeof HUB_SOURCE_TOOLS)[number];
 
