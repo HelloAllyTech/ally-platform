@@ -1094,6 +1094,9 @@ export const interviewCopy = {
   productOwner: "the product owner",
   waitingOnStrategy: (owner: string) =>
     `Waiting for ${owner}. Nothing is needed from you until they answer.`,
+  /** It waits on another piece's decision while this one still has checks open (12-11). */
+  waitingElsewhere: (owner: string, piece: string) =>
+    `${piece} is waiting for ${owner}. Start again to work on what's still open here meanwhile.`,
   /** The decision it waits on is the reader's own: where to make it. */
   waitingOnYouDecision: "This waits on your decision in",
   waitingOnYouStrategy: "This waits on your answer in",
@@ -1859,10 +1862,25 @@ export const prdDocCopy = {
     success: ["How we'll know", "How we'll know"],
     evidence: ["Evidence", "Evidence"],
     openQuestions: ["Open questions", "Questions"],
+    // Chunk 10t.
+    users: ["Users and context", "Users"],
+    existing: ["What already exists", "What exists"],
+    requirements: ["Requirements", "Requirements"],
+    assumptions: ["Assumptions", "Assumptions"],
   } as Record<string, [string, string]>,
   who: "Who is affected",
   pain: "The pain",
   whyNow: "Why it matters now",
+  /** Chunk 10t: Users and context, What already exists, Requirements, Assumptions. */
+  situation: "Their situation",
+  searched: "What the Hub searched",
+  foundNothing:
+    "Research found nothing about this in the places below. That is not proof nothing is there: check before building.",
+  notSearched:
+    "The Hub hasn't searched the code, the wiki, the catalogue or the Product Manual for this yet.",
+  requirementN: (n: number) => `Requirement ${n}`,
+  criteria: "Acceptance criteria",
+  howToCheck: "How to check:",
   inScope: "In scope",
   outOfScope: "Out of scope",
   sources: "Sources",

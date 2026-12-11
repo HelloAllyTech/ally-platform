@@ -711,7 +711,16 @@ type InterviewStatus =
   | { kind: "locked"; piece: string; next?: string }
   | { kind: "question"; card: NonNullable<HubInterview["current"]> }
   /** `mine`: the reader is the one it waits on (a decision in Needs you, an answer in Strategy). */
-  | { kind: "waiting"; who: string; mine?: "decision" | "strategy" }
+  | {
+      kind: "waiting";
+      who: string;
+      mine?: "decision" | "strategy";
+      /**
+       * It waits on another piece's decision while this piece is still open: the line says
+       * which, and Start again works on what's open here meanwhile (12-11).
+       */
+      elsewhere?: string;
+    }
   | { kind: "working" }
   | { kind: "passed"; who: string }
   | { kind: "stopped"; why: string }
@@ -775,6 +784,8 @@ const interviewStatus = (
   // Every open check of this piece is out with the strategy owner: nothing to start again.
   // This piece's first; else another piece's (12-11: a Strategy-fit decision held the idea
   // while the page was on the PRD, and it read "No question right now").
+  const elsewhereOf = (piece: string) =>
+    !!data.piece && piece !== data.piece.name && data.piece.state === "open";
   const conflictOut = (data.conflicts ?? []).filter(
     k => CONFLICT_WAITING.includes(k.status) && k.status !== "not_filed",
   );
@@ -784,6 +795,7 @@ const interviewStatus = (
       kind: "waiting",
       who: waitingOn.strategyOwner ?? c.strategyOwner,
       ...(isMe(waitingOn.strategyOwnerUserId) ? { mine: "strategy" as const } : {}),
+      ...(elsewhereOf(waitingOn.piece) ? { elsewhere: waitingOn.piece } : {}),
     };
   // The product owner is deciding whether it's worth doing outside the strategy bets.
   const openDecisions = (data.betDecisions ?? []).filter(k => k.status === "open");
@@ -793,6 +805,7 @@ const interviewStatus = (
       kind: "waiting",
       who: deciding.decider ?? c.productOwner,
       ...(isMe(deciding.deciderUserId) ? { mine: "decision" as const } : {}),
+      ...(elsewhereOf(deciding.piece) ? { elsewhere: deciding.piece } : {}),
     };
   if (data.working) return { kind: "working" };
   // What's left is out with someone (chunk 07): it waits for them, not for a new pass.
@@ -1046,6 +1059,20 @@ const Next: React.FC<{
   const [start, starting] = useStartHubInterviewMutation();
   const { userId: me } = useHubSignedIn();
   const status = interviewStatus(data, opportunityCode, me, settling);
+  const startAgain = (
+    <button
+      type="button"
+      className={secondaryButton}
+      disabled={starting.isLoading}
+      onClick={() =>
+        start(data.ideaId)
+          .unwrap()
+          .catch(e => toast.error(hubErrorMessage(e, c.failed)))
+      }
+    >
+      {c.startAgain}
+    </button>
+  );
   switch (status.kind) {
     case "opportunity":
       return <OpportunityClosing code={status.code} />;
@@ -1082,6 +1109,15 @@ const Next: React.FC<{
             </span>
           </HubLine>
         );
+      if (status.elsewhere)
+        return (
+          <div className="flex flex-wrap items-center gap-3" data-testid="waits-elsewhere">
+            <p className="m-0 text-sm text-typography-900">
+              {c.waitingElsewhere(status.who, status.elsewhere)}
+            </p>
+            {startAgain}
+          </div>
+        );
       return <HubLine>{c.waitingOnStrategy(status.who)}</HubLine>;
     case "passed":
       return <HubLine>{c.waitingPassed(status.who)}</HubLine>;
@@ -1098,18 +1134,7 @@ const Next: React.FC<{
               {reason}
             </p>
           )}
-          <button
-            type="button"
-            className={secondaryButton}
-            disabled={starting.isLoading}
-            onClick={() =>
-              start(data.ideaId)
-                .unwrap()
-                .catch(e => toast.error(hubErrorMessage(e, c.failed)))
-            }
-          >
-            {c.startAgain}
-          </button>
+          {startAgain}
         </div>
       );
     }

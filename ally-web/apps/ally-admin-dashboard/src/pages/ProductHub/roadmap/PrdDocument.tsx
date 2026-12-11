@@ -167,8 +167,57 @@ const has = (k: HubPrdSectionKey, v: Version): boolean => {
       return !!x.evidence?.items.length || v.evidenceToGather.length > 0;
     case "openQuestions":
       return !!x.openQuestions?.length || v.evidenceToGather.length > 0;
+    case "users":
+      return !!(x.users?.who || x.users?.context);
+    case "existing":
+      // Written in the new layout even when research found nothing: it says what it searched.
+      return !!x.existing;
+    case "requirements":
+      return !!x.requirements?.length;
+    case "assumptions":
+      return !!x.assumptions?.length;
   }
   return false;
+};
+
+/** A label beside its paragraph, as Problem lays out who, the pain and why now. */
+const Rows: React.FC<{ rows: [string, HubPrdItem | null | undefined][] }> = ({ rows }) => (
+  <div className="flex flex-col gap-1.5 md:grid md:grid-cols-[132px_minmax(0,1fr)] md:items-baseline md:gap-x-4 md:gap-y-2">
+    {rows
+      .filter(([, it]) => it?.text)
+      .map(([label, it]) => (
+        <React.Fragment key={label}>
+          <h3 className={`${h3} mt-1 md:mt-0`}>{label}</h3>
+          <Para item={it} />
+        </React.Fragment>
+      ))}
+  </div>
+);
+
+/** Chunk 10t: what research found the product already has, then what it searched. */
+const Existing: React.FC<{ e: NonNullable<Version["content"]["existing"]> }> = ({ e }) => {
+  const found = !!e.text?.text || e.items.length > 0;
+  return (
+    <>
+      <Para item={e.text} />
+      {e.items.length > 0 && <List items={e.items} />}
+      {!found && (
+        <p className="m-0 text-base text-typography-700" data-testid="prd-existing-none">
+          {e.searched.length ? d.foundNothing : d.notSearched}
+        </p>
+      )}
+      {e.searched.length > 0 && (
+        <div className="flex flex-col gap-1" data-testid="prd-existing-searched">
+          <h3 className={h3}>{d.searched}</h3>
+          <ul className="m-0 flex list-disc flex-col gap-0.5 pl-[18px] text-sm text-typography-700">
+            {e.searched.map((s, i) => (
+              <li key={i}>{s}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </>
+  );
 };
 
 const ToGather: React.FC<{ v: Version }> = ({ v }) =>
@@ -191,25 +240,61 @@ const Body: React.FC<{ k: HubPrdSectionKey; v: Version }> = ({ k, v }) => {
   switch (k) {
     case "summary":
       return <Para item={x.summary} />;
-    case "problem": {
-      const rows: [string, HubPrdItem | null | undefined][] = [
-        [d.who, x.problem?.who],
-        [d.pain, x.problem?.pain],
-        [d.whyNow, x.problem?.whyNow],
-      ];
+    case "problem":
       return (
-        <div className="flex flex-col gap-1.5 md:grid md:grid-cols-[132px_minmax(0,1fr)] md:items-baseline md:gap-x-4 md:gap-y-2">
-          {rows
-            .filter(([, it]) => it?.text)
-            .map(([label, it]) => (
-              <React.Fragment key={label}>
-                <h3 className={`${h3} mt-1 md:mt-0`}>{label}</h3>
-                <Para item={it} />
-              </React.Fragment>
-            ))}
-        </div>
+        <Rows
+          rows={[
+            [d.who, x.problem?.who],
+            [d.pain, x.problem?.pain],
+            [d.whyNow, x.problem?.whyNow],
+          ]}
+        />
       );
-    }
+    case "users":
+      return (
+        <Rows
+          rows={[
+            [d.who, x.users?.who],
+            [d.situation, x.users?.context],
+          ]}
+        />
+      );
+    case "existing":
+      return x.existing ? <Existing e={x.existing} /> : null;
+    case "requirements":
+      return (
+        <ol className="m-0 flex list-none flex-col gap-3 p-0" data-testid="prd-requirements">
+          {(x.requirements ?? []).map((r, i) => (
+            <li key={i} className="flex flex-col gap-1.5" data-testid="prd-requirement">
+              <h3 className={h3}>
+                {i + 1}. {r.title ?? d.requirementN(i + 1)}
+              </h3>
+              <Para item={r.text} />
+              {r.acceptance.length > 0 && (
+                <div className="flex flex-col gap-1 pl-3" data-testid="prd-requirement-criteria">
+                  <span className="text-sm text-typography-700">{d.criteria}</span>
+                  <List items={r.acceptance} />
+                </div>
+              )}
+            </li>
+          ))}
+        </ol>
+      );
+    case "assumptions":
+      return (
+        <ul className="m-0 flex list-disc flex-col gap-1.5 pl-[18px] font-serif text-md leading-[1.6]">
+          {(x.assumptions ?? []).map((a, i) => (
+            <li key={i} data-testid="prd-assumption">
+              {a.text.text}
+              {a.check?.text && (
+                <span className="block font-sans text-sm text-typography-700">
+                  {d.howToCheck} {a.check.text}
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      );
     case "goal": {
       const dec = x.goal?.decision;
       return (

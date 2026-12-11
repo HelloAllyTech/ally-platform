@@ -227,7 +227,25 @@ export type HubPrdSectionKey =
   | "acceptance"
   | "success"
   | "evidence"
-  | "openQuestions";
+  | "openQuestions"
+  // Chunk 10t: only in a version written in the new layout.
+  | "users"
+  | "existing"
+  | "requirements"
+  | "assumptions";
+
+/** Chunk 10t: one requirement, with the acceptance criteria that belong to it. */
+export interface HubPrdRequirement {
+  title: string | null;
+  text: HubPrdItem | null;
+  acceptance: HubPrdItem[];
+}
+
+/** Chunk 10t: what is taken as true without a checkable source, and how to check it. */
+export interface HubPrdAssumption {
+  text: HubPrdItem;
+  check: HubPrdItem | null;
+}
 
 export interface HubPrdContent {
   summary: HubPrdItem | null;
@@ -250,6 +268,12 @@ export interface HubPrdContent {
   } | null;
   evidence: { header: string | null; items: HubPrdItem[] } | null;
   openQuestions: HubPrdItem[] | null;
+  // Chunk 10t: absent on versions written before it.
+  users?: { who: HubPrdItem | null; context: HubPrdItem | null } | null;
+  /** What research found, and (code's lines) what it searched. */
+  existing?: { text: HubPrdItem | null; items: HubPrdItem[]; searched: string[] } | null;
+  requirements?: HubPrdRequirement[] | null;
+  assumptions?: HubPrdAssumption[] | null;
 }
 
 /** The PRD as a written document (chunk 10p): one version, the Version menu, the pass state. */

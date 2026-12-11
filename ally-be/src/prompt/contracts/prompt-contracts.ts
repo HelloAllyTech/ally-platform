@@ -1238,7 +1238,7 @@ export const PRODUCT_HUB_PRD_WRITER = definePrompt(
   {
     name: 'Product Hub: write the PRD',
     description:
-      "When a PRD piece locks (or locks again), joins that piece's met evidence and the idea's answers into the PRD's written sections. Facts stay word for word; code drops any sentence with a number that isn't in the facts, an id or a fragment, and stores one version per pass. Gemini only.",
+      "When a PRD piece locks (or locks again), joins that piece's met evidence, the idea's answers and its research findings on what already exists into the PRD's written sections: Summary, Problem, Users and context, What already exists, Goal, Scope, User story, Requirements (each with its acceptance criteria), Assumptions, success, Evidence and Open questions. Facts stay word for word; code drops any sentence with a number that isn't in the facts, an id or a fragment, any \"nothing exists\" sentence in What already exists, and any assumption that cites no fact taken as true; it stores one version per pass. An answer in the old shape (one acceptance list) is still read. Gemini only.",
     category: 'Product Hub',
     runtimes: ['ally-be'],
     output: 'structured',

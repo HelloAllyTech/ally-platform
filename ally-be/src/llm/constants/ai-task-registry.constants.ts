@@ -2252,7 +2252,10 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     detail:
       "One JSON call writes the PRD sections that piece's met evidence settles, plus the Summary, from the locked pieces' facts " +
       '(deduplicated, oldest first so corrections win). Code keeps only whole sentences whose every number is in the facts and ' +
-      'that carry no id; a pass with something dropped retries once with the reasons. One version is stored per pass in ' +
+      'that carry no id; a pass with something dropped retries once with the reasons. Chunk 10t: it also writes Users and ' +
+      "context, What already exists (from the idea's research findings in the code, catalogue, wiki and Product Manual; code " +
+      'adds what was searched and drops any "nothing exists" sentence), Requirements each with its own acceptance criteria, ' +
+      'and Assumptions (kept only when they cite a fact taken as true without a checkable source). One version is stored per pass in ' +
       'product_hub_prd_versions. Gemini only (no fallback to another provider); a Skills Store model is used only when it is a ' +
       'Gemini one. Capped at $0.05 a pass (both calls) and 12 passes an idea a day; only for ideas whose owner holds PRODUCT_HUB.',
     kind: AiTaskKind.COMPLETION,

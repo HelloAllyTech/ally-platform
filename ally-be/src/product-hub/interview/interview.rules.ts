@@ -1202,3 +1202,32 @@ export function quotesAnswer(quote: string | null, answer: string): boolean {
   if (q === a) return true;
   return q.split(' ').length >= 3 && (a.includes(q) || q.includes(a));
 }
+
+/**
+ * 12-11: the checks a finished run's settle plan meant to ask, when the run asked nothing and
+ * locked nothing (its question drafter failed, or every draft was refused). Code then writes the
+ * card itself. Empty when the run asked, locked, or never planned an ask.
+ */
+export function silentAsks(
+  res: {
+    outcome?: Record<string, unknown> | null;
+    steps?: Record<string, unknown>[];
+  } | null,
+): string[] {
+  if (!res) return [];
+  if (res.outcome?.asked || res.outcome?.locked) return [];
+  const settle = (res.steps ?? []).find((s) => s.name === 'settle');
+  const log: unknown[] = Array.isArray(settle?.log) ? settle.log : [];
+  return [
+    ...new Set(
+      log.flatMap((e) => {
+        const o = (e ?? {}) as Record<string, unknown>;
+        return o.decision === 'ask' && typeof o.key === 'string' ? [o.key] : [];
+      }),
+    ),
+  ];
+}
+
+/** The card code writes when a run asked nothing (12-11), in plain words. */
+export const silentQuestion = (label: string): string =>
+  `What's your answer for "${label}"?`;

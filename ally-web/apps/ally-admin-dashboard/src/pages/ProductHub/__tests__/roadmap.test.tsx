@@ -898,6 +898,179 @@ describe("The PRD document (chunk 10p)", () => {
   });
 });
 
+/** Chunk 10t: a version written in the new layout, in its reading order. */
+const newLayoutPrd = (existing: Record<string, unknown> | null) => {
+  const base = writtenPrd();
+  const v = base.version;
+  const order: [string, string][] = [
+    ["summary", "Summary"],
+    ["problem", "Problem"],
+    ["users", "Users and context"],
+    ["existing", "What already exists"],
+    ["goal", "Goal and strategy fit"],
+    ["scope", "Scope"],
+    ["userStory", "User story"],
+    ["requirements", "Requirements"],
+    ["assumptions", "Assumptions"],
+    ["success", "How we'll know it worked"],
+    ["evidence", "Evidence"],
+    ["openQuestions", "Open questions"],
+  ];
+  return writtenPrd({
+    version: {
+      ...v,
+      content: {
+        ...v.content,
+        problem: { who: null, pain: v.content.problem.pain, whyNow: null },
+        acceptance: null,
+        users: {
+          who: { text: "Counsellors who write notes after a session.", sources: ["a1"] },
+          context: { text: "They write notes at the end of a long shift.", sources: ["a1"] },
+        },
+        existing,
+        requirements: [
+          {
+            title: "Draft notes from the transcript",
+            text: { text: "The Hub drafts a note when a session ends.", sources: ["a1"] },
+            acceptance: [
+              { text: "A draft appears after the session.", sources: ["a1"] },
+              { text: "The counsellor can edit the draft before saving.", sources: ["a1"] },
+            ],
+          },
+          {
+            title: "Keep the draft private",
+            text: null,
+            acceptance: [{ text: "Only the counsellor sees the draft.", sources: ["a1"] }],
+          },
+        ],
+        assumptions: [
+          {
+            text: { text: "Counsellors read the draft before saving it.", sources: ["a1"] },
+            check: { text: "Watch five counsellors save a note.", sources: [] },
+          },
+        ],
+      },
+      sectionSources: {
+        ...v.sectionSources,
+        users: ["a1"],
+        existing: [],
+        requirements: ["a1"],
+        assumptions: ["a1"],
+      },
+      sectionMarkdown: {
+        ...v.sectionMarkdown,
+        users: "**Who is affected.** Counsellors who write notes after a session.",
+        existing: "",
+        requirements: "**1. Draft notes from the transcript**",
+        assumptions: "- Counsellors read the draft before saving it.",
+      },
+    },
+    sections: order.map(([key, heading]) => ({ key, heading, waitingOn: null })),
+  });
+};
+
+describe("The PRD's new sections (chunk 10t)", () => {
+  it("reads Users, What already exists, Requirements with their criteria, and Assumptions in order", () => {
+    api.prdDoc.current = newLayoutPrd({
+      text: { text: "The session page already records a transcript.", sources: ["a1"] },
+      items: [],
+      searched: ["Searched the code: 3 files", "Searched the wiki: nothing found"],
+    });
+    renderAt("/product-hub/roadmap/OPP-0142");
+    const ids = [...screen.getByTestId("prd-document").querySelectorAll("section")].map(s =>
+      s.getAttribute("data-testid"),
+    );
+    expect(ids).toEqual([
+      "prd-section-summary",
+      "prd-section-problem",
+      "prd-section-users",
+      "prd-section-existing",
+      "prd-section-goal",
+      "prd-section-scope",
+      "prd-section-userStory",
+      "prd-section-requirements",
+      "prd-section-assumptions",
+      "prd-section-success",
+      "prd-section-evidence",
+      "prd-section-openQuestions",
+    ]);
+    const users = screen.getByTestId("prd-section-users");
+    expect(within(users).getByText("Users and context")).toBeTruthy();
+    expect(within(users).getByText("Their situation")).toBeTruthy();
+    expect(within(users).getByText(/end of a long shift/)).toBeTruthy();
+    // No idea-wide list: each criterion sits under its requirement.
+    expect(screen.queryByTestId("prd-section-acceptance")).toBeNull();
+    const reqs = screen.getAllByTestId("prd-requirement");
+    expect(reqs).toHaveLength(2);
+    expect(within(reqs[0]).getByText("1. Draft notes from the transcript")).toBeTruthy();
+    expect(
+      within(within(reqs[0]).getByTestId("prd-requirement-criteria")).getAllByRole("listitem")
+        .length,
+    ).toBe(2);
+    expect(within(reqs[1]).getByText("Only the counsellor sees the draft.")).toBeTruthy();
+    const assumption = screen.getByTestId("prd-assumption");
+    expect(assumption.textContent).toContain("Counsellors read the draft before saving it.");
+    expect(assumption.textContent).toContain("How to check: Watch five counsellors save a note.");
+    const existing = screen.getByTestId("prd-section-existing");
+    expect(within(existing).getByText(/already records a transcript/)).toBeTruthy();
+    expect(
+      within(screen.getByTestId("prd-existing-searched")).getByText("Searched the code: 3 files"),
+    ).toBeTruthy();
+    expect(screen.queryByTestId("prd-existing-none")).toBeNull();
+    // Section links name the new sections.
+    const nav = screen.getByRole("navigation", { name: "PRD sections" });
+    expect(within(nav).getAllByText("What already exists").length).toBeGreaterThan(0);
+    // Each new section can be edited as Markdown, like the rest.
+    expect(screen.getByTestId("prd-edit-requirements")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("prd-edit-requirements"));
+    expect((screen.getByLabelText("Requirements, as Markdown") as HTMLTextAreaElement).value).toBe(
+      "**1. Draft notes from the transcript**",
+    );
+  });
+
+  it("says what was searched when research found nothing, never that nothing exists", () => {
+    api.prdDoc.current = newLayoutPrd({
+      text: null,
+      items: [],
+      searched: ["Searched the code: nothing found"],
+    });
+    renderAt("/product-hub/roadmap/OPP-0142");
+    const existing = screen.getByTestId("prd-section-existing");
+    expect(within(existing).getByTestId("prd-existing-none").textContent).toBe(
+      "Research found nothing about this in the places below. That is not proof nothing is there: check before building.",
+    );
+    expect(within(existing).getByText("Searched the code: nothing found")).toBeTruthy();
+    expect(existing.textContent).not.toMatch(/nothing exists/i);
+  });
+
+  it("an old version reads exactly as before: its own sections, one acceptance list", () => {
+    renderAt("/product-hub/roadmap/OPP-0142");
+    const ids = [...screen.getByTestId("prd-document").querySelectorAll("section")].map(s =>
+      s.getAttribute("data-testid"),
+    );
+    expect(ids).toEqual([
+      "prd-section-summary",
+      "prd-section-problem",
+      "prd-section-goal",
+      "prd-section-scope",
+      "prd-section-userStory",
+      "prd-section-acceptance",
+      "prd-section-success",
+      "prd-section-evidence",
+      "prd-section-openQuestions",
+    ]);
+    expect(
+      within(screen.getByTestId("prd-section-acceptance")).getByText(
+        "A draft appears after the session.",
+      ),
+    ).toBeTruthy();
+    expect(
+      within(screen.getByTestId("prd-section-problem")).getByText("Who is affected"),
+    ).toBeTruthy();
+    expect(screen.queryByTestId("prd-requirement")).toBeNull();
+  });
+});
+
 describe("The check-by-check view (chunk 10p)", () => {
   it("shows a quote once, skips fragments, and uses readable sources", () => {
     const answer = (text: string, over: Record<string, unknown> = {}) => ({

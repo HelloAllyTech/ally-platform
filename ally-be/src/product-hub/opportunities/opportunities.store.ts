@@ -150,6 +150,10 @@ export interface AnswerRow {
   /** The piece's agent: the decision log names it by its PRD section. */
   pieceAgent?: string;
   at: Date;
+  /** Chunk 10t: how it was answered, and the card's source chips (the PRD's Assumptions). */
+  answerVia?: string | null;
+  cardSources?: string[] | null;
+  options?: { label: string; sources?: string[] }[] | null;
 }
 
 export interface OpportunityEventRow {
@@ -475,7 +479,8 @@ export class OpportunityStore implements OpportunityStorePort {
   async answers(ideaId: string): Promise<AnswerRow[]> {
     return this.db.query(
       `SELECT q."id" AS "questionId", q."text", q."answer", q."answeredByUserId" AS "userId",
-              u."name", p."name" AS "pieceName", p."agent" AS "pieceAgent", COALESCE(q."answeredAt", q."createdAt") AS "at"
+              u."name", p."name" AS "pieceName", p."agent" AS "pieceAgent", COALESCE(q."answeredAt", q."createdAt") AS "at",
+              q."answerVia", q."sources" AS "cardSources", q."options"
          FROM "product_hub_interview_questions" q
          JOIN "product_hub_idea_pieces" ip ON ip."id" = q."ideaPieceId"
          JOIN "product_hub_pieces" p ON p."id" = ip."pieceId"

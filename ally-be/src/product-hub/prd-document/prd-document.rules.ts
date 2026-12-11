@@ -8,7 +8,15 @@
  *   sentences only;
  * - the bet decision's plain line, the empty states, and the Markdown export.
  */
-import { INTERVIEW_AGENTS } from '../interview/interview.constants';
+import {
+  ANSWER_FIRST,
+  isResearchChip,
+  ONE_TAP,
+} from '../interview/answer-first.rules';
+import {
+  HUB_CATALOG_TOOL,
+  INTERVIEW_AGENTS,
+} from '../interview/interview.constants';
 import {
   betNamedIn,
   type StrategyStatement,
@@ -23,10 +31,13 @@ import {
   prdSectionLabel,
 } from '../opportunities/opportunities.rules';
 import {
+  PRD_ALL_SECTIONS,
   PRD_DOC_HEADINGS,
   PRD_DOC_SECTIONS,
+  PRD_DOC_SECTIONS_V2,
   PRD_SECTION_OF_CHECK,
   PRD_SECTIONS_BY_AGENT,
+  PRD_V2_ONLY_SECTIONS,
   PRD_WRITER_LIMITS,
   type PrdDocSectionKey,
   type PrdTrigger,
@@ -107,6 +118,35 @@ export interface PrdDocContent {
   } | null;
   evidence: { header: string | null; items: DocItem[] } | null;
   openQuestions: DocItem[] | null;
+  // Chunk 10t: absent on versions written before it.
+  /** Who is affected and the situation they are in. */
+  users?: { who: DocItem | null; context: DocItem | null } | null;
+  /**
+   * What the platform already does in this area: what research found (`text`, `items`) and, set
+   * by code from the research trail, what it searched (`searched`). Never "nothing exists".
+   */
+  existing?: {
+    text: DocItem | null;
+    items: DocItem[];
+    searched: string[];
+  } | null;
+  /** Each requirement with its own acceptance criteria. */
+  requirements?: PrdRequirement[] | null;
+  /** What the plan takes as true without a checkable source, and how it would be checked. */
+  assumptions?: PrdAssumption[] | null;
+}
+
+/** Chunk 10t: one requirement, with the acceptance criteria that belong to it. */
+export interface PrdRequirement {
+  title: string | null;
+  text: DocItem | null;
+  acceptance: DocItem[];
+}
+
+/** Chunk 10t: one assumption: what is taken as true, and how it would be checked. */
+export interface PrdAssumption {
+  text: DocItem;
+  check: DocItem | null;
 }
 
 export const emptyContent = (): PrdDocContent => ({
@@ -119,6 +159,10 @@ export const emptyContent = (): PrdDocContent => ({
   success: null,
   evidence: null,
   openQuestions: null,
+  users: null,
+  existing: null,
+  requirements: null,
+  assumptions: null,
 });
 
 /** What one stored version holds besides its sections. */
@@ -140,6 +184,12 @@ export interface PrdDocBody {
    * ("Edited by X · the Hub has new material · Review"), not shown in its place.
    */
   proposals?: Partial<Record<PrdDocSectionKey, PrdHubProposal>>;
+  /**
+   * Chunk 10t: 2 once a pass on the new writer answer wrote this version (or one before it):
+   * the document then reads in the new section order. Absent on older versions, which render as
+   * they always did.
+   */
+  layout?: 2;
 }
 
 /** A person's text for one section. */
@@ -200,6 +250,32 @@ export interface DocAnswer {
   name: string | null;
   pieceAgent?: string;
   at: Date | string;
+  /** Chunk 10q, read by 10t: how it was answered (option, confirm, own_words, mixed). */
+  answerVia?: string | null;
+  /** The card's source chips ("Analytics", "Your idea"…). */
+  cardSources?: string[] | null;
+  /** The card's proposed answers, with each one's source chips. */
+  options?: { label: string; sources?: string[] }[] | null;
+}
+
+/** Chunk 10t: one research finding, from an interview run on the idea. */
+export interface DocFinding {
+  criterionKey: string;
+  text: string;
+  sourceLabel: string;
+  sourceRef: string | null;
+  confidence?: number;
+  ideaPieceId?: string;
+  /** When its run started. */
+  at: Date | string;
+}
+
+/** Chunk 10t: one line of a run's research trail (`researchSteps`, written by code). */
+export interface DocStep {
+  tool: string;
+  status: string;
+  label: string;
+  detail: string | null;
 }
 
 // ── Dates and names ────────────────────────────────────────────────────────────
@@ -537,6 +613,12 @@ export interface WriterFact {
   at: string;
   /** A correction: it replaces whatever earlier facts say where they disagree. */
   correction: boolean;
+  /**
+   * Chunk 10t: taken as true without a checkable source: an answer given with one tap on a card
+   * no research backed (`unsourced`), or research that was not sure (`unsure`). Only these can
+   * back an assumption. Absent on a fact that has a source.
+   */
+  assumed?: 'unsourced' | 'unsure' | null;
 }
 
 export interface WriterInput {
@@ -551,6 +633,86 @@ export interface WriterInput {
   evidenceToGather: string[];
   checks: number;
   pieces: number;
+  /**
+   * Chunk 10t: what research searched for what already exists, one plain line per source
+   * ("Searched the code: 3 files"), from the runs' research trail. Code's words, never a model's.
+   */
+  searched?: string[];
+}
+
+// ── Chunk 10t: what already exists, and what is taken as true ──────────────────
+
+/**
+ * The research tools that look at what Ally already has: the code, the catalogue of capabilities
+ * and repo maps, the wiki, the Product Manual and the catalog of roles and org types.
+ */
+export const EXISTING_TOOLS: readonly string[] = [
+  'code_knowledge',
+  'search_code',
+  'wiki_search',
+  'manual_search',
+  'manual_read',
+  HUB_CATALOG_TOOL,
+];
+
+/** Refs that are about people's needs, the strategy or a person, not what the product does. */
+const NOT_EXISTING_REF =
+  /^(?:analytics|web|interviews|bugs|roadmap|context|strategy_element|strategy_answer|strategy|bet_decision|evidence_plan|answer|research|linked|old-roadmap):/i;
+
+/**
+ * Whether a finding is about what the product already does: one from the code, the catalogue,
+ * the wiki (their refs carry no class) or the Product Manual (`manual:`). Analytics, interviews,
+ * bug reports, the old Roadmap, the web, the Context Library and the strategy are not.
+ */
+export function isExistingFinding(f: {
+  sourceRef: string | null;
+  sourceLabel: string;
+}): boolean {
+  const ref = String(f.sourceRef ?? '').trim();
+  if (/^manual:/i.test(ref)) return true;
+  if (NOT_EXISTING_REF.test(ref)) return false;
+  // A web link, or a bare id (a strategy statement's), is not a place in the product.
+  if (/^https?:\/\//i.test(ref)) return false;
+  if (new RegExp(`^${UUID.source}$`, 'i').test(ref)) return false;
+  return !!String(f.sourceLabel ?? '').trim();
+}
+
+/**
+ * What research searched for what already exists: each finished (or unreachable) lookup of
+ * `EXISTING_TOOLS` as its trail line says it, newest first, once each.
+ */
+export function searchedLines(steps: DocStep[]): string[] {
+  const out: string[] = [];
+  for (const s of steps) {
+    if (!EXISTING_TOOLS.includes(s.tool)) continue;
+    if (s.status !== 'done' && s.status !== 'failed') continue;
+    const line =
+      s.status === 'done' && s.detail?.trim()
+        ? `${s.label}: ${s.detail.trim()}`
+        : s.label;
+    if (!line.trim() || out.includes(line)) continue;
+    out.push(line);
+    if (out.length >= PRD_WRITER_LIMITS.MAX_SEARCHED_LINES) break;
+  }
+  return out;
+}
+
+/**
+ * An answer taken as true without a checkable source: given with one tap (a proposed option or a
+ * confirm) on a card whose chips name no research source. An answer in a person's own words is
+ * their decision, not an assumption.
+ */
+export function answerAssumed(a: DocAnswer): boolean {
+  if (!a.answerVia || !(ONE_TAP as readonly string[]).includes(a.answerVia))
+    return false;
+  const picked = (a.options ?? []).filter(
+    (o) => !!o?.label?.trim() && a.answer.includes(o.label.trim()),
+  );
+  const chips = [
+    ...(a.cardSources ?? []),
+    ...picked.flatMap((o) => o.sources ?? []),
+  ];
+  return !chips.some((c) => typeof c === 'string' && isResearchChip(c));
 }
 
 const CORRECTION =
@@ -589,6 +751,11 @@ export function writerInput(input: {
   write: PrdDocSectionKey[];
   /** Hub-fixes 12-10: the author of the idea's own words. */
   owner?: SourceOwner | null;
+  /**
+   * Chunk 10t: the idea's research (findings and the trail of lookups), for What already exists
+   * and Assumptions. Absent: neither has research to go on.
+   */
+  research?: { findings: DocFinding[]; steps: DocStep[] } | null;
 }): WriterInput {
   const locked = lockedNeeded(input.pieces).sort(
     (a, b) => a.piecePosition - b.piecePosition,
@@ -663,6 +830,68 @@ export function writerInput(input: {
       sources: [src.key],
       at: iso(a.at) ?? '',
       correction: CORRECTION.test(a.answer),
+      ...(answerAssumed(a) ? { assumed: 'unsourced' as const } : {}),
+    });
+  }
+
+  // Chunk 10t: what research found the product already does, on the locked pieces that write
+  // What already exists (the Opportunity case and the PRD), the newest kept.
+  const existingPieces = new Map(
+    locked
+      .filter((p) =>
+        (PRD_SECTIONS_BY_AGENT[p.pieceAgent] ?? []).includes('existing'),
+      )
+      .map((p) => [p.id, p]),
+  );
+  const existing = (input.research?.findings ?? [])
+    .filter(
+      (f) =>
+        !!f?.text?.trim() &&
+        (f.ideaPieceId
+          ? existingPieces.has(f.ideaPieceId)
+          : [...existingPieces.values()].some(
+              (p) => p.pieceAgent === 'idea',
+            )) &&
+        isExistingFinding(f),
+    )
+    .sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime())
+    .slice(0, PRD_WRITER_LIMITS.MAX_EXISTING_FINDINGS);
+  for (const f of existing) {
+    const src = sourceOf(
+      {
+        id: '',
+        ideaPieceId: f.ideaPieceId ?? '',
+        criterionKey: f.criterionKey,
+        kind: 'source',
+        grade: 'met',
+        quote: f.text,
+        sourceRef: f.sourceRef,
+        sourceLabel: f.sourceLabel,
+        linkedIdeaId: null,
+        recordedBy: 'judge',
+        recordedByUserId: null,
+        recordedByName: null,
+        counts: true,
+        withdrawnAt: null,
+        createdAt: f.at,
+      },
+      input.owner,
+    );
+    sources[src.key] ??= src;
+    const conf =
+      typeof f.confidence === 'number'
+        ? f.confidence
+        : ANSWER_FIRST.LEGACY_CONFIDENCE;
+    candidates.push({
+      text: f.text.replace(/\s+/g, ' ').trim(),
+      context: ['What research found the product already has'],
+      sections: ['existing'],
+      sources: [src.key],
+      at: iso(f.at) ?? '',
+      correction: false,
+      ...(conf < ANSWER_FIRST.SETTLE_CONFIDENCE
+        ? { assumed: 'unsure' as const }
+        : {}),
     });
   }
 
@@ -679,6 +908,7 @@ export function writerInput(input: {
     for (const x of from.sources)
       if (!into.sources.includes(x)) into.sources.push(x);
     into.correction = into.correction || from.correction;
+    into.assumed = into.assumed ?? from.assumed ?? null;
   };
   for (const c of candidates) {
     const n = normalisedSentence(c.text);
@@ -725,6 +955,7 @@ export function writerInput(input: {
     evidenceToGather: plans,
     checks,
     pieces: locked.length,
+    searched: searchedLines(input.research?.steps ?? []),
   };
 }
 
@@ -739,6 +970,11 @@ export function factLines(input: WriterInput): string {
         .join('; ');
       const tags = [
         f.correction ? 'CORRECTION' : null,
+        f.assumed === 'unsourced'
+          ? 'TAKEN AS TRUE: no checkable source'
+          : f.assumed === 'unsure'
+            ? 'TAKEN AS TRUE: research was not sure'
+            : null,
         f.sections.length ? `for: ${f.sections.join(', ')}` : null,
         f.context.join(' | '),
         src ? `source: ${src}` : null,
@@ -788,7 +1024,25 @@ export function sectionsToWrite(
   const keys = new Set<PrdDocSectionKey>(['summary']);
   for (const p of from)
     for (const k of PRD_SECTIONS_BY_AGENT[p.pieceAgent] ?? []) keys.add(k);
-  return PRD_DOC_SECTIONS.filter((k) => keys.has(k));
+  return PRD_ALL_SECTIONS.filter((k) => keys.has(k));
+}
+
+/**
+ * The sections a version shows, in reading order (chunk 10t). A version in the new layout reads
+ * Summary, Problem, Users and context, What already exists, Goal, Scope, User story,
+ * Requirements, Assumptions, How we'll know, Evidence, Open questions; an idea-wide Acceptance
+ * criteria list shows there only while it holds one. Every other version keeps its old sections.
+ */
+export function docSectionsOf(
+  body: Pick<PrdDocBody, 'layout' | 'content' | 'edits'> | null | undefined,
+): readonly PrdDocSectionKey[] {
+  if (body?.layout !== 2) return PRD_DOC_SECTIONS;
+  return PRD_DOC_SECTIONS_V2.filter(
+    (k) =>
+      k !== 'acceptance' ||
+      !!body.content?.acceptance?.length ||
+      !!body.edits?.acceptance,
+  );
 }
 
 /** "3 · 10 Dec, all sections locked" in the Version menu. */
@@ -808,7 +1062,10 @@ export function triggerLabel(input: {
  * Each section's empty state, when nothing settled writes it: "Not settled yet. <Piece> is still
  * being asked." for a needed piece still open, or that the piece isn't part of this idea.
  */
-export function sectionStates(pieces: DocPiece[]): {
+export function sectionStates(
+  pieces: DocPiece[],
+  keys: readonly PrdDocSectionKey[] = PRD_DOC_SECTIONS,
+): {
   key: PrdDocSectionKey;
   heading: string;
   waitingOn: { label: string; added: boolean } | null;
@@ -816,7 +1073,7 @@ export function sectionStates(pieces: DocPiece[]): {
   const interviewed = pieces.filter((p) =>
     (INTERVIEW_AGENTS as readonly string[]).includes(p.pieceAgent),
   );
-  return PRD_DOC_SECTIONS.map((key) => {
+  return keys.map((key) => {
     const from = interviewed
       .filter((p) => (PRD_SECTIONS_BY_AGENT[p.pieceAgent] ?? []).includes(key))
       .sort((a, b) => a.piecePosition - b.piecePosition);
@@ -944,11 +1201,54 @@ const asObj = (v: unknown): Record<string, unknown> =>
 export const SUPERSEDED =
   /\b(supersede[ds]?|superseding|earlier claim|previous claim|original claim|was corrected|has been corrected|correction (?:to|of) the|no longer (?:claimed|true|holds))\b/i;
 
+/**
+ * A claim that nothing exists (chunk 10t). Builder once specified a feature that had shipped,
+ * because finding nothing read as proof nothing was there: What already exists says what was
+ * searched instead, so code drops such a sentence there.
+ */
+export const NOTHING_EXISTS =
+  /\b(?:does not|doesn't|do not|don't|did not|didn't)\s+(?:yet\s+|currently\s+)?exist\b|\b(?:nothing|none)\b[^.]{0,60}?\b(?:exists|is built|has been built|is there|was there|was found)\b|\bno\b[^.,;]{0,50}?\b(?:exists|is built|has been built|is available)\b|\bno\s+(?:existing\s+)?(?:feature|screen|capability|functionality|support|code|page)\b[^.]*\b(?:today|currently|yet)\b|\bnot\s+(?:yet\s+)?(?:built|supported|implemented)\b/i;
+
+/** A short label (a requirement's title): no id, no unknown number, not too long. */
+function checkLabel(
+  raw: unknown,
+  allowed: Set<string>,
+  where: string,
+  problems: string[],
+): string | null {
+  if (typeof raw !== 'string') return null;
+  const t = raw
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/[.:;,\s]+$/, '');
+  if (!t) return null;
+  if (hasRawId(t)) {
+    problems.push(`${where}: an id or a reference was written into the title`);
+    return null;
+  }
+  const unknown = unknownNumbers(t, allowed);
+  if (unknown.length) {
+    problems.push(`${where}: ${unknown.join(', ')} is not in the facts`);
+    return null;
+  }
+  if (t.length > PRD_WRITER_LIMITS.MAX_TITLE_CHARS) {
+    problems.push(`${where}: the title is longer than a short label`);
+    return null;
+  }
+  return t;
+}
+
 /** The writer's answer, read and checked: content to keep, and what was dropped and why. */
 export function readWriterOutput(
   raw: string,
   input: WriterInput,
-): { content: PrdDocContent; betShortName: string | null; problems: string[] } {
+): {
+  content: PrdDocContent;
+  betShortName: string | null;
+  problems: string[];
+  /** Chunk 10t: 2 when the answer is in the new shape (any of the sections only it has). */
+  layout: 2 | null;
+} {
   let parsed: Record<string, unknown>;
   try {
     const cleaned = raw
@@ -961,8 +1261,15 @@ export function readWriterOutput(
       content: emptyContent(),
       betShortName: null,
       problems: ['the answer was not JSON'],
+      layout: null,
     };
   }
+  // Chunk 10t: the new prompt answers with the new sections; the old one never names them.
+  const layout = PRD_V2_ONLY_SECTIONS.some((k) =>
+    Object.prototype.hasOwnProperty.call(parsed, k),
+  )
+    ? 2
+    : null;
   const allowed = allowedNumbers(input);
   const problems: string[] = [];
   const item = (v: unknown, where: string): DocItem | null => {
@@ -1060,10 +1367,103 @@ export function readWriterOutput(
     });
     content.openQuestions = q.length ? q : null;
   }
+
+  // ── Chunk 10t: the new sections, read only from an answer in the new shape ──
+  if (layout === 2) {
+    const ids = (v: unknown): string[] => {
+      const o = asObj(v);
+      return (Array.isArray(o.facts) ? o.facts : []).map((x) =>
+        String(x).trim(),
+      );
+    };
+    if (writes.has('users')) {
+      const u = asObj(parsed.users);
+      const out = {
+        who: item(u.who, 'users.who'),
+        context: item(u.context, 'users.context'),
+      };
+      content.users = out.who || out.context ? out : null;
+    }
+    if (writes.has('existing')) {
+      const e = asObj(parsed.existing);
+      // "Nothing exists" is never said: the section says what was searched instead.
+      const plain = (v: unknown, where: string): unknown => {
+        const o = asObj(v);
+        const text = typeof v === 'string' ? v : o.text;
+        if (typeof text !== 'string') return v;
+        const kept = sentencesOf(text).filter((s) => {
+          if (!NOTHING_EXISTS.test(s)) return true;
+          problems.push(
+            `${where}: says nothing exists; say what was found, or leave it out`,
+          );
+          return false;
+        });
+        return { ...o, text: kept.join(' ') };
+      };
+      const items = (Array.isArray(e.items) ? e.items : []).map((x, i) =>
+        plain(x, `existing ${i + 1}`),
+      );
+      // Always there in the new layout: what research searched is code's, even when it found
+      // nothing to say.
+      content.existing = {
+        text: item(plain(e.text, 'existing.text'), 'existing.text'),
+        items: list(items, 'existing'),
+        searched: [...(input.searched ?? [])],
+      };
+    }
+    if (writes.has('requirements')) {
+      const reqs: PrdRequirement[] = [];
+      const raw = Array.isArray(parsed.requirements) ? parsed.requirements : [];
+      for (const [i, r] of raw
+        .slice(0, PRD_WRITER_LIMITS.MAX_REQUIREMENTS)
+        .entries()) {
+        const o = asObj(r);
+        const where = `requirements ${i + 1}`;
+        const title = checkLabel(o.title, allowed, `${where}.title`, problems);
+        const text = item(o.text, where);
+        const acceptance = list(
+          (Array.isArray(o.acceptance) ? o.acceptance : []).slice(
+            0,
+            PRD_WRITER_LIMITS.MAX_CRITERIA_PER_REQUIREMENT,
+          ),
+          `${where}.acceptance`,
+        );
+        if (title || text || acceptance.length)
+          reqs.push({ title, text, acceptance });
+      }
+      content.requirements = reqs.length ? reqs : null;
+      // Each criterion sits under its requirement: no idea-wide list beside them.
+      if (reqs.length) content.acceptance = null;
+    }
+    if (writes.has('assumptions')) {
+      const assumed = new Set(
+        input.facts.filter((f) => !!f.assumed).map((f) => f.id),
+      );
+      const out: PrdAssumption[] = [];
+      const raw = Array.isArray(parsed.assumptions) ? parsed.assumptions : [];
+      for (const [i, a] of raw
+        .slice(0, PRD_WRITER_LIMITS.MAX_LIST_ITEMS)
+        .entries()) {
+        const o = asObj(a);
+        const where = `assumptions ${i + 1}`;
+        // Only what is taken as true without a checkable source is an assumption.
+        if (!ids(o.text).some((id) => assumed.has(id))) {
+          problems.push(
+            `${where}: cites no fact marked TAKEN AS TRUE; a fact with a source is not an assumption`,
+          );
+          continue;
+        }
+        const text = item(o.text, where);
+        if (!text) continue;
+        out.push({ text, check: item(o.check, `${where}.check`) });
+      }
+      content.assumptions = out.length ? out : null;
+    }
+  }
   const betShortName = input.betStatement
     ? shortBetName(parsed.betShortName, input.betStatement)
     : null;
-  return { content, betShortName, problems };
+  return { content, betShortName, problems, layout };
 }
 
 /**
@@ -1120,6 +1520,17 @@ export function sectionSources(
     if (g.baseline) items.push({ text: '', sources: g.baseline.sources });
   } else if (key === 'evidence') {
     items.push(...(s as NonNullable<PrdDocContent['evidence']>).items);
+  } else if (key === 'users') {
+    const u = s as NonNullable<PrdDocContent['users']>;
+    items.push(u.who, u.context);
+  } else if (key === 'existing') {
+    const e = s as NonNullable<PrdDocContent['existing']>;
+    items.push(e.text, ...(e.items ?? []));
+  } else if (key === 'requirements') {
+    for (const r of s as PrdRequirement[])
+      items.push(r.text, ...(r.acceptance ?? []));
+  } else if (key === 'assumptions') {
+    for (const a of s as PrdAssumption[]) items.push(a.text, a.check);
   }
   const out: string[] = [];
   for (const i of items)
@@ -1246,8 +1657,82 @@ function hubSectionLines(
             '',
           ]
         : [];
+    case 'users':
+      return c.users
+        ? [
+            ...(c.users.who
+              ? [`**Who is affected.** ${c.users.who.text}`, '']
+              : []),
+            ...(c.users.context
+              ? [`**Their situation.** ${c.users.context.text}`, '']
+              : []),
+          ]
+        : [];
+    case 'existing':
+      return c.existing ? existingLines(c.existing) : [];
+    case 'requirements':
+      return c.requirements?.length
+        ? c.requirements.flatMap((r, n) => [
+            `**${n + 1}. ${r.title ?? `Requirement ${n + 1}`}**`,
+            '',
+            ...para(r.text),
+            ...(r.acceptance.length
+              ? [
+                  'Acceptance criteria:',
+                  '',
+                  ...r.acceptance.map((a) => `- ${a.text}`),
+                  '',
+                ]
+              : []),
+          ])
+        : [];
+    case 'assumptions':
+      return c.assumptions?.length
+        ? [
+            ...c.assumptions.map(
+              (a) =>
+                `- ${a.text.text}${a.check ? ` How to check: ${a.check.text}` : ''}`,
+            ),
+            '',
+          ]
+        : [];
   }
   return [];
+}
+
+/** Markdown words for What already exists (chunk 10t). */
+export const EXISTING_WORDS = {
+  searched: 'What the Hub searched',
+  foundNothing:
+    'Research found nothing about this in the places below. That is not proof nothing is there: check before building.',
+  notSearched:
+    'The Hub has not searched the code, the wiki, the catalogue or the Product Manual for this yet.',
+} as const;
+
+/** What already exists, as Markdown: what was found, then what was searched. */
+function existingLines(e: NonNullable<PrdDocContent['existing']>): string[] {
+  const found = !!e.text || !!e.items?.length;
+  const searched = e.searched ?? [];
+  return [
+    ...(e.text ? [e.text.text, ''] : []),
+    ...(e.items?.length ? [...e.items.map((i) => `- ${i.text}`), ''] : []),
+    ...(!found
+      ? [
+          searched.length
+            ? EXISTING_WORDS.foundNothing
+            : EXISTING_WORDS.notSearched,
+          '',
+        ]
+      : []),
+    ...(searched.length
+      ? [
+          `**${EXISTING_WORDS.searched}**`,
+          '',
+          ...searched.map((s) => `- ${s}`),
+          '',
+        ]
+      : []),
+  ];
 }
 
 /**
@@ -1340,7 +1825,7 @@ export function prdDocumentMarkdown(input: {
     `PRD, version ${input.version} (${dayLabel(input.writtenAt)}).`,
     '',
   ];
-  for (const key of PRD_DOC_SECTIONS) {
+  for (const key of docSectionsOf(input.body)) {
     const edit = input.body.edits?.[key];
     const body = edit
       ? [edit.markdown.trim(), '']
