@@ -95,6 +95,7 @@ export const CONTENT_CATALOGUE_PROFILE: CollectionProfile = {
     ClUseCase.CHARACTER_INTERVIEW,
     ClUseCase.ALLY_GUIDE,
     ClUseCase.DEBRIEF,
+    ClUseCase.PRODUCT_HUB,
   ],
   statementMaxChars: CATALOGUE_STATEMENT_MAX_CHARS,
   facets: {

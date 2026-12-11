@@ -60,7 +60,7 @@ export const DEBRIEF_GUIDANCE_PROFILE: CollectionProfile = {
   ],
   // Targeted at organisations by platform admins; never written by an organisation's own admins.
   allowsOrgChunks: false,
-  neverGrantTo: [ClUseCase.MCP_DEV],
+  neverGrantTo: [ClUseCase.MCP_DEV, ClUseCase.PRODUCT_HUB],
   statementMaxChars: 200,
   facets: {
     kind: {

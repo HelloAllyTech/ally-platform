@@ -65,7 +65,7 @@ export const ALLY_GUIDE_LIBRARY_PROFILE: CollectionProfile = {
   ],
   allowsOrgChunks: true,
   // Learner-facing, and organisations' own protocols: never in engineers' editors.
-  neverGrantTo: [ClUseCase.MCP_DEV],
+  neverGrantTo: [ClUseCase.MCP_DEV, ClUseCase.PRODUCT_HUB],
   statementMaxChars: ALLY_GUIDE_STATEMENT_MAX_CHARS,
   facets: {
     kind: {

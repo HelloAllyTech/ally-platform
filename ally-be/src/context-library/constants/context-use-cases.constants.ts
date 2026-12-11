@@ -148,6 +148,23 @@ export const CONTEXT_USE_CASES: Record<ClUseCase, UseCaseSpec> = {
     ],
     defaultLimit: 8,
   },
+  // Product Hub chunk 10r: the interview researcher reads the engineers' set of Ally's own
+  // platform guidance to settle how to do something. Organisation and learner-facing collections
+  // are locked away on their profiles (`neverGrantTo`).
+  [ClUseCase.PRODUCT_HUB]: {
+    id: ClUseCase.PRODUCT_HUB,
+    label: 'Product Hub research',
+    audience: ClAudienceRule.PLATFORM,
+    querySensitive: false,
+    defaultCollections: [
+      ClCollectionId.FIRST_PRINCIPLES,
+      ClCollectionId.LEARNING_DESIGN,
+      ClCollectionId.BUILDER_LESSONS,
+      ClCollectionId.BUG_HUNTER_NOTES,
+      ClCollectionId.PRODUCT_OUTCOMES,
+    ],
+    defaultLimit: 8,
+  },
   [ClUseCase.ADMIN_PREVIEW]: {
     id: ClUseCase.ADMIN_PREVIEW,
     label: 'Library search',

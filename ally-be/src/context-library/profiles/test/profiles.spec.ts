@@ -428,15 +428,20 @@ describe('Learning Design and the Content Catalogue (phase 7)', () => {
     ]);
   });
 
-  it('grants Learning Design to Course Copilot and engineers only', () => {
+  it('grants Learning Design to Course Copilot, engineers and Product Hub research only', () => {
     const readers = Object.values(ClUseCase).filter(
       (useCase) =>
         !LEARNING_DESIGN_PROFILE.neverGrantTo.includes(useCase) &&
         useCase !== ClUseCase.ADMIN_PREVIEW &&
         useCase !== ClUseCase.EVAL,
     );
+    // Product Hub chunk 10r: the Hub's researcher reads the engineers' set (Ally's own guidance).
     expect(readers.sort()).toEqual(
-      [ClUseCase.COURSE_COPILOT, ClUseCase.MCP_DEV].sort(),
+      [
+        ClUseCase.COURSE_COPILOT,
+        ClUseCase.MCP_DEV,
+        ClUseCase.PRODUCT_HUB,
+      ].sort(),
     );
     for (const useCase of readers) {
       expect(CONTEXT_USE_CASES[useCase].defaultCollections).toContain(
@@ -514,6 +519,42 @@ describe('Learning Design and the Content Catalogue (phase 7)', () => {
     });
     expect(item).toBe(
       '[CC-0012 · roleplay] Grief at work — a colleague asks for help\n  Active listening · MEDIUM · en',
+    );
+  });
+});
+
+describe('Product Hub research use case (Product Hub chunk 10r)', () => {
+  it("reads the engineers' set of Ally's own guidance, and no organisation or learner collection", () => {
+    const spec = CONTEXT_USE_CASES[ClUseCase.PRODUCT_HUB];
+    expect(spec.defaultCollections).toEqual(
+      CONTEXT_USE_CASES[ClUseCase.MCP_DEV].defaultCollections,
+    );
+    expect(spec.querySensitive).toBe(false);
+    for (const profile of Object.values(COLLECTION_PROFILES)) {
+      const locked = profile.neverGrantTo.includes(ClUseCase.PRODUCT_HUB);
+      // Every collection that can hold an organisation's own items is locked away.
+      if (profile.allowsOrgChunks) expect(locked).toBe(true);
+      expect(locked).toBe(
+        [
+          ClCollectionId.ALLY_GUIDE_LIBRARY,
+          ClCollectionId.CONTENT_CATALOGUE,
+          ClCollectionId.DEBRIEF_GUIDANCE,
+          ClCollectionId.CHARACTER_INSIGHTS,
+        ].includes(profile.id as ClCollectionId),
+      );
+    }
+  });
+
+  it("leaves the engineers' grants and locks as they were", () => {
+    expect(CONTEXT_USE_CASES[ClUseCase.MCP_DEV].defaultCollections).toEqual([
+      ClCollectionId.FIRST_PRINCIPLES,
+      ClCollectionId.LEARNING_DESIGN,
+      ClCollectionId.BUILDER_LESSONS,
+      ClCollectionId.BUG_HUNTER_NOTES,
+      ClCollectionId.PRODUCT_OUTCOMES,
+    ]);
+    expect(CHARACTER_INSIGHTS_PROFILE.neverGrantTo).toEqual(
+      expect.arrayContaining([ClUseCase.MCP_DEV, ClUseCase.STRATEGY_AGENT]),
     );
   });
 });

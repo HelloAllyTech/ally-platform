@@ -137,6 +137,8 @@ export enum ClUseCase {
   ALLY_GUIDE = 'ally_guide',
   DEBRIEF = 'debrief',
   MCP_DEV = 'mcp_dev',
+  /** The Product Hub's interview researcher (chunk 10r): Ally's own platform guidance only. */
+  PRODUCT_HUB = 'product_hub',
   ADMIN_PREVIEW = 'admin_preview',
   EVAL = 'eval',
 }

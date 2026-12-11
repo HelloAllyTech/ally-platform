@@ -78,7 +78,11 @@ export const CHARACTER_INSIGHTS_PROFILE: CollectionProfile = {
   allowedOrigins: [ClChunkOrigin.DISTILLED, ClChunkOrigin.AUTHORED],
   allowsOrgChunks: false,
   // Material describing people stays out of engineers' editors.
-  neverGrantTo: [ClUseCase.MCP_DEV, ClUseCase.STRATEGY_AGENT],
+  neverGrantTo: [
+    ClUseCase.MCP_DEV,
+    ClUseCase.STRATEGY_AGENT,
+    ClUseCase.PRODUCT_HUB,
+  ],
   statementMaxChars: 200,
   facets: {
     aspect: {

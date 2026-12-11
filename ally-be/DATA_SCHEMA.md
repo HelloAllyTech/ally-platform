@@ -1095,7 +1095,11 @@ Since phase 5 (migration `1981000400000`), two collections agents write to: **Bu
 `BN-`, noun "note"; facets `tags` / `repos`; read by `bug_hunter` and `mcp_dev`). Migration
 `1981900300000` adds a third: **Product Outcomes** (`product_outcomes`, `PO-`, noun "outcome"; facets
 `verdict` / `repos` / `tags`; written by the roadmap's outcome reviewer as `agent: 'planning'`; read by
-every `builder_*` use case, `roadmap_copilot` and `mcp_dev`). Agents write
+every `builder_*` use case, `roadmap_copilot` and `mcp_dev`). The **`product_hub`** use case (Product
+Hub chunk 10r, no migration: its grants are the use case's defaults) is the Hub interview
+researcher's `context_library_search`: by default the same five collections as `mcp_dev` (First
+Principles, Learning Design, Builder Lessons, Bug Hunter Notes, Product Outcomes), and locked out of
+the Ally Guide Library, Debrief Guidance, Character Insights and the Content Catalogue. Agents write
 through `ContextAgentChunkService.writeAgentChunk`, which lands every chunk as `candidate` (never
 indexed or retrieved, `agent` set); the hourly agent curator (`ContextAgentCuratorService`) folds
 candidates into the active set with AGREE (the candidate is `superseded`, its agreement added to
@@ -1138,7 +1142,7 @@ with different audiences, so neither can hide an idea from someone who could rea
 Since phase 7 (migration `1981001000000`), Course Copilot's two: **Learning Design**
 (`learning_design`, `LD-`, noun "principle"; distilled and written; facets `domain` (outcomes ·
 sequencing · practice · assessment · feedback · difficulty · motivation · accessibility ·
-facilitation), `courseStage`, `itemTypes`; read by `course_copilot` and `mcp_dev` only — every other
+facilitation), `courseStage`, `itemTypes`; read by `course_copilot`, `mcp_dev` and `product_hub` only — every other
 agent is locked out in code) and the **Content Catalogue** (`content_catalogue`, `CC-`, noun "item";
 origin `synced` only; read by `course_copilot` only, `mcp_dev` locked out). The catalogue holds one
 chunk per **active** Studio row — `scenarios` (status `ACTIVE`, not deleted), `cases` (likewise),
