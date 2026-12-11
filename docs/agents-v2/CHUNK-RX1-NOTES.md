@@ -40,3 +40,22 @@ The approval also set 11 conditions. Each is quoted below, followed by how it is
 | Date | Before | Conflicts | Crisis files changed on master |
 |---|---|---|---|
 | 11 Dec | Family A | none | none |
+
+## Part 2 status (11 Dec)
+
+**Family A stopped at the held-out gate.** Two or more signs and stated risk pass, and no wrong
+self-harm replies were given. One sign, someone else, child and violence are below target on the
+held-out sets, and fresh complaints were raised 8.5% of the time. The numbers, every miss and the
+choices are in [`rx1/results/part2/GATE-A.md`](rx1/results/part2/GATE-A.md). No PR is open, and
+families G onwards have not started.
+
+Deviations so far, to go into `PR-RX1-A.md`:
+
+- **The check-in isn't flagged** until the person answers or 30 minutes pass. Then the crisis job
+  flags it and alerts the team. `CHECKIN_SILENT_ALERT_MINUTES` is marked for clinical review.
+- **The `risk_state` index** is partial on `step = checkin_sent`, not on the time. A
+  `text::timestamptz` cast can't be indexed.
+- **When the check fails** on an emotional message, the answer started beside the check still
+  runs, as it does today. It is dropped, and the check-in is sent.
+- **The tuned prompt lives in the git file** `crisis_describe.txt`, so CI and a fresh clone run the
+  measured text.

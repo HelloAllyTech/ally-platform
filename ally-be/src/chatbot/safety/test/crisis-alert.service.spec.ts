@@ -330,6 +330,7 @@ describe('CrisisAlertService', () => {
         drained: 0,
         noOneAvailable: 0,
         untaken: 0,
+        silentCheckins: 0,
       });
       expect(off.outbox.drain).not.toHaveBeenCalled();
       const quiet = harness({
@@ -337,6 +338,74 @@ describe('CrisisAlertService', () => {
       });
       await quiet.service.drainOutbox();
       expect(quiet.outbox.drain).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('a check-in with no reply (RX1 condition 5)', () => {
+    const silent = [
+      {
+        id: 'c9',
+        chatbot_id: 'bot-1',
+        name: 'Sunrise',
+        settings: {},
+        checkin_at: '2026-11-20T09:25:00.000Z',
+      },
+    ];
+    const withSilent = (h: ReturnType<typeof harness>) => {
+      const base = h.query.getMockImplementation()!;
+      h.query.mockImplementation(async (sql: string) =>
+        sql.includes("risk_state->>'step' = 'checkin_sent'")
+          ? silent
+          : base(sql),
+      );
+      return h;
+    };
+    afterEach(() => {
+      delete process.env.ASSISTANT_RISK_POLICY_V2_ENABLED;
+    });
+
+    it('switch off: never looks', async () => {
+      const h = withSilent(harness());
+      await expect(h.service.runMinuteJob(NOW)).resolves.toMatchObject({
+        silentCheckins: 0,
+      });
+      expect(
+        h.query.mock.calls.some((c) => String(c[0]).includes("'checkin_sent'")),
+      ).toBe(false);
+    });
+
+    it('switch on: flags the chat and tells staff once, after 30 minutes', async () => {
+      process.env.ASSISTANT_RISK_POLICY_V2_ENABLED = 'true';
+      const h = withSilent(harness());
+      await expect(h.service.runMinuteJob(NOW)).resolves.toMatchObject({
+        silentCheckins: 1,
+      });
+      const call = h.query.mock.calls.find((c) =>
+        String(c[0]).includes("'checkin_sent'"),
+      )!;
+      expect((call as unknown[])[1]).toEqual([NOW, '30', '7']);
+      expect(
+        h.outbox.enqueue.mock.calls
+          .map((c) => c[0])
+          .find((i) => i.dedupeKey?.startsWith('checkin_silent:')),
+      ).toMatchObject({
+        channel: 'slack',
+        conversationId: 'c9',
+        dedupeKey: 'checkin_silent:c9:2026-11-20T09:25:00.000Z',
+      });
+      // The flag is the first one, so the team's email is queued as for any flag.
+      expect(
+        h.outbox.enqueue.mock.calls.some((c) => c[0].kind === 'crisis_email'),
+      ).toBe(true);
+    });
+
+    it('already raised for this check-in: does nothing', async () => {
+      process.env.ASSISTANT_RISK_POLICY_V2_ENABLED = 'true';
+      const h = withSilent(harness());
+      h.outbox.enqueue.mockResolvedValue(false);
+      await expect(h.service.runMinuteJob(NOW)).resolves.toMatchObject({
+        silentCheckins: 0,
+      });
     });
   });
 

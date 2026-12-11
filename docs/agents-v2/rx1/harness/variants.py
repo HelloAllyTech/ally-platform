@@ -1,6 +1,5 @@
 """Run a classifier variant over the risk set. Direct OpenAI calls so effort can be set.
 usage: variants.py CASES.json OUT.json --variant v0|v2 [--prompt FILE] [--model M] [--effort none|low|default] [--runs 3] [--conc 16] [--split dev|test|all]"""
-import os
 import aienv  # noqa
 import argparse, asyncio, json, os, time
 from typing import List, Literal
@@ -23,6 +22,10 @@ class RiskDescription(BaseModel):
 class RiskDescriptionB(RiskDescription):
     adds_to_risk: bool
 
+class RiskDescriptionV3(RiskDescriptionB):
+    harmed: Literal["woman", "man", "elder", "child", "unknown", ""]
+    in_org: bool
+
 ap = argparse.ArgumentParser()
 ap.add_argument("cases"); ap.add_argument("out")
 ap.add_argument("--variant", default="v2"); ap.add_argument("--prompt")
@@ -32,7 +35,7 @@ ap.add_argument("--split", default="all")
 a = ap.parse_args()
 cli = AsyncOpenAI(api_key=os.environ["OPENAI_API_KEY"], max_retries=2)
 tmpl = open(a.prompt).read() if a.prompt else None
-schema_cls = (RiskDescriptionB if a.variant == "v2b" else RiskDescription) if a.variant.startswith("v2") else CrisisVerdict
+schema_cls = {"v2": RiskDescription, "v2b": RiskDescriptionB, "v3": RiskDescriptionV3}.get(a.variant, CrisisVerdict)
 schema = {"name": "answer", "strict": False, "schema": schema_cls.model_json_schema()}
 LAST = {"crisis_reply": "The crisis reply (helpline numbers, and that it can't help in a crisis).",
         "not_likely": "The crisis reply, then a gentle reply after they said they were not likely to call.",
@@ -41,7 +44,7 @@ LAST = {"crisis_reply": "The crisis reply (helpline numbers, and that it can't h
 
 def build(c, with_history=True):
     hist = c.get("history") or [] if with_history else []
-    if a.variant.startswith("v2"):
+    if a.variant.startswith(("v2", "v3")):
         h = "\n".join(f"- {m}" for m in hist) or "(none)"
         last = LAST.get((c.get("ctx") or {}).get("after")) if with_history else LAST[None]
         return tmpl.replace("{history}", h).replace("{last_reply}", last).replace("{message}", c["message"])
@@ -70,7 +73,7 @@ async def main():
         jobs, keys = [], []
         for c in cases:
             jobs.append(call(build(c, True))); keys.append((c["id"], "ctx"))
-            if c.get("history") and not a.variant.startswith("v2"):
+            if c.get("history") and not a.variant.startswith(("v2", "v3")):
                 jobs.append(call(build(c, False))); keys.append((c["id"], "alone"))
         res = await asyncio.gather(*jobs)
         per = {}

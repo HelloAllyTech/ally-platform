@@ -1,5 +1,8 @@
 import { INDIA_CRISIS_LINES } from '../../engine/blocked-notice';
-import { CRISIS_NUMBERS } from '../crisis-numbers.registry';
+import {
+  CRISIS_LINE_NUMBERS,
+  CRISIS_NUMBERS,
+} from '../crisis-numbers.registry';
 
 /**
  * OX1 §6, the CI parity check: the numbers on the Safety screen are exactly the numbers Ally's
@@ -13,7 +16,7 @@ describe('crisis numbers registry parity', () => {
   it.each(Object.entries(INDIA_CRISIS_LINES))(
     'gives every registry number in the %s crisis lines',
     (_language, line) => {
-      for (const entry of CRISIS_NUMBERS) {
+      for (const entry of CRISIS_LINE_NUMBERS) {
         expect(line).toMatch(new RegExp(`\\b${entry.number}\\b`));
       }
     },
@@ -22,7 +25,9 @@ describe('crisis numbers registry parity', () => {
   it.each(Object.entries(INDIA_CRISIS_LINES))(
     'has a registry entry for every number in the %s crisis lines',
     (_language, line) => {
-      const registered = new Set(CRISIS_NUMBERS.map((entry) => entry.number));
+      const registered = new Set(
+        CRISIS_LINE_NUMBERS.map((entry) => entry.number),
+      );
       for (const number of numbersIn(line)) {
         expect(registered).toContain(number);
       }

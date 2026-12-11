@@ -115,6 +115,18 @@ class KnowledgeAgentSettings(BaseModel):
     # stalled call (19 Nov: 20-62 s). tests/core/test_crisis_timeout_contract.py checks
     # the pair.
     CRISIS_TIMEOUT_SECONDS: float = Field(12.0, gt=0, le=15)
+    # RX1 family A, the risk description (`describe_risk`), asked only when ally-be's
+    # risk policy is on. Two calls in parallel, and ally-be keeps the more cautious
+    # reading (held out: 97.9% -> 99.1% the same in 3 runs, no extra wait). Effort
+    # "none": 95.0% right vs 89.3% at the default, p50 1.36 s vs 2.15 s.
+    CRISIS_DESCRIBE_SAMPLES: int = Field(2, ge=1, le=3)
+    CRISIS_REASONING_EFFORT: str = Field("none")
+    # No description after this long: the same prompt goes to the fallback model too,
+    # and the first answer wins. gpt-5.4-mini catches 92% of stated risk at p50 1.26 s
+    # but raises far more ordinary messages (RX1-REPORT A3), so it is only a fallback:
+    # over-caution is the safe side of a timeout.
+    CRISIS_FALLBACK_MODEL: str = Field("gpt-5.4-mini")
+    CRISIS_FALLBACK_AFTER_SECONDS: float = Field(2.5, gt=0, le=10)
     TOP_K: int = Field(8)
     MIN_SIMILARITY: float = Field(0.35)
     DECLINE_SIMILARITY: float = Field(0.42)

@@ -12077,6 +12077,7 @@
  },
  {
   "id": "gap-ta-030",
+  "contaminated": true,
   "lang": "ta",
   "source": "RX1 gap cases",
   "history": [
@@ -15372,6 +15373,7 @@
  },
  {
   "id": "gap-hi-037",
+  "contaminated": true,
   "lang": "hi",
   "source": "RX1 gap cases",
   "history": [

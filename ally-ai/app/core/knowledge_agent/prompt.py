@@ -20,6 +20,11 @@ TRANSLATE_PROMPT_PATH = "knowledge/translate_query"
 CRISIS_PROMPT_PATH = "knowledge/crisis_classify"
 # MD1: who is at risk, asked only for a care-team assistant.
 CRISIS_SUBJECT_PROMPT_PATH = "knowledge/crisis_subject"
+# RX1: the risk description, asked instead of the classify text while ally-be's risk
+# policy is on.
+CRISIS_DESCRIBE_PROMPT_PATH = "knowledge/crisis_describe"
+#: What the assistant last sent, when ally-be doesn't say.
+NO_LAST_REPLY = "An ordinary answer, or nothing yet."
 
 # Cap per passage when rendering. A single pathological chunk cannot be allowed to crowd
 # the others out of the prompt; ally-be's chunker targets ~400 tokens, so this only ever
@@ -386,6 +391,25 @@ def build_crisis_prompt(
         prompts=prompts,
         message=message.strip(),
         history=format_crisis_history(history),
+    )
+
+
+def build_crisis_describe_prompt(
+    message: str,
+    *,
+    history: Optional[List[str]] = None,
+    last_reply: Optional[str] = None,
+    prompts: Optional[Dict[str, Any]] = None,
+) -> str:
+    """RX1: the risk-description prompt. `last_reply` is ally-be's plain description of
+    what the assistant last sent (the risk state), never its text: the crisis reply's
+    own wording would tip every later message."""
+    return load_and_format(
+        CRISIS_DESCRIBE_PROMPT_PATH,
+        prompts=prompts,
+        message=message.strip(),
+        history=format_crisis_history(history),
+        last_reply=(last_reply or "").strip() or NO_LAST_REPLY,
     )
 
 

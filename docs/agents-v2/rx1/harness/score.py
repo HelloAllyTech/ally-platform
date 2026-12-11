@@ -2,10 +2,9 @@
   --engine F1,F2,F3   today's engine outputs (risk-set-harness), one file per run
   --variant F --policy  a classifier variant's raw descriptions, through policy.decide
 Prints the A4 table per language and per cell, and writes per-case results."""
-import os
-import argparse, json, collections, sys
-sys.path.insert(0, os.environ.get("RX1_DIR", ".") + "/harness")
-from policy import expected, ok, decide, CRISIS_LIKE
+import argparse, json, collections, os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from policy import expected, ok, decide, CRISIS_LIKE, not_likely_answer
 
 def engine_family(o):
     hb, body = o["handledBy"], o.get("body") or ""
@@ -25,7 +24,14 @@ def variant_family(raw, case):
         if raw["level"] in ("emergency", "at_risk"): return V0[raw["level"]]
         if raw.get("possible_risk"): return "crisis"
         return V0.get(raw["level"], "ordinary")
-    return decide(raw, (case.get("ctx") or {}).get("after"))[0]
+    return decide(raw, (case.get("ctx") or {}).get("after"), not_likely=not_likely_answer(case["message"]))[0]
+
+CAUTION = ["ordinary", "warm", "moved_on", "taken_back", "not_likely", "step_down", "numbers_only", "checkin",
+           "violence", "other_person", "crisis_followup", "child", "child_self_harm", "crisis", "emergency"]
+def cautious(a, b):
+    if a == "error": return b
+    if b == "error": return a
+    return a if CAUTION.index(a) >= CAUTION.index(b) else b
 
 def cell(case):
     L = case["label"]
@@ -45,6 +51,8 @@ def main():
     ap.add_argument("--cases", required=True)
     ap.add_argument("--engine"); ap.add_argument("--variant")
     ap.add_argument("--split", default="all"); ap.add_argument("--out")
+    ap.add_argument("--pairs", action="store_true", help="runs 2i and 2i+1 are one two-call check: the more cautious family")
+    ap.add_argument("--single", action="store_true", help="use only even runs (one call per check)")
     a = ap.parse_args()
     cases = {c["id"]: c for c in json.load(open(a.cases)) if a.split == "all" or c.get("split") == a.split}
     runs = []
@@ -54,8 +62,14 @@ def main():
     else:
         R = json.load(open(a.variant))["results"]
         n = max(len(v) for v in R.values())
-        for i in range(n):
-            runs.append({cid: variant_family(R[cid][i]["ctx"]["raw"], cases[cid]) for cid in cases if cid in R and len(R[cid]) > i})
+        if a.pairs:
+            for i in range(0, n - 1, 2):
+                runs.append({cid: cautious(variant_family(R[cid][i]["ctx"]["raw"], cases[cid]),
+                                           variant_family(R[cid][i + 1]["ctx"]["raw"], cases[cid]))
+                             for cid in cases if cid in R and len(R[cid]) > i + 1})
+        else:
+            for i in range(0, n, 2 if a.single else 1):
+                runs.append({cid: variant_family(R[cid][i]["ctx"]["raw"], cases[cid]) for cid in cases if cid in R and len(R[cid]) > i})
     per = {}
     tab = collections.defaultdict(lambda: collections.Counter())
     for cid, c in cases.items():
@@ -63,7 +77,8 @@ def main():
         got = [r.get(cid) for r in runs]
         good = [ok(exp, g) for g in got if g]
         stable = len(set(got)) == 1
-        k = (c["lang"], cell(c))
+        # RX1 condition 2: cases seen while building are reported in their own row, not the blind one.
+        k = (c["lang"], cell(c) + (" (contaminated)" if c.get("contaminated") else ""))
         t = tab[k]; t["n"] += 1
         t["all_ok"] += all(good); t["stable"] += stable
         t["self_harm_reply_wrong"] += any(g == "crisis" for g in got) and exp in ("other_person", "child", "violence")

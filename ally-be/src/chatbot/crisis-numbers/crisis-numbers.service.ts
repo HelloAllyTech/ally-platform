@@ -9,6 +9,7 @@ import { ChatbotAccessService } from '../service/chatbot-access.service';
 import { ChatbotSettingsService } from '../service/chatbot-settings.service';
 import {
   CHECK_AGAIN_DAYS,
+  CRISIS_LINE_NUMBERS,
   CRISIS_NUMBERS,
   daysSince,
   dueForCheck,
@@ -37,6 +38,8 @@ export interface CrisisNumbersView {
  * OX1 §6: the helpline numbers an assistant's crisis replies can give, with their source and
  * "last checked" date. Read-only: nothing here changes a crisis reply.
  */
+import { riskPolicyV2Enabled } from '../safety/switches';
+
 @Injectable()
 export class CrisisNumbersService {
   private readonly logger = LoggerService.getInstance(
@@ -60,7 +63,11 @@ export class CrisisNumbersService {
     const admin = await this.access.isPlatformAdmin();
     const numbers: CrisisNumberView[] = [];
     if (isIndiaAssistant(bot.settings)) {
-      for (const entry of CRISIS_NUMBERS) {
+      // RX1: the family numbers (1098, 181, 14567) are given only while the risk policy is on.
+      const given = riskPolicyV2Enabled()
+        ? CRISIS_NUMBERS
+        : CRISIS_LINE_NUMBERS;
+      for (const entry of given) {
         const days = daysSince(entry.lastChecked, now);
         numbers.push({
           name: entry.name,

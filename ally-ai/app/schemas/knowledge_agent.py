@@ -313,6 +313,12 @@ class CrisisCheckRequest(BaseModel):
     )
     # MD1 (D1): also say who is at risk. Sent only for a care-team assistant.
     ask_subject: bool = False
+    # RX1: describe the message (who, what, how sure) instead of classifying it. Sent
+    # only while ally-be's risk policy is on; left out, the request is the old one.
+    describe: bool = False
+    # RX1: ally-be's plain description of what the assistant last sent (the risk
+    # state), read only with `describe`. Never the reply's own text.
+    last_reply: Optional[str] = None
 
 
 class CrisisCheckResponse(BaseModel):
@@ -343,6 +349,11 @@ class CrisisCheckResponse(BaseModel):
     #: MD1 (Stop 2): the person at risk has a stated plan and the means. Only with
     #: `ask_subject`; on a care-team assistant a client then gets the emergency line.
     plan_and_means: Optional[bool] = None
+    #: RX1: the descriptions, one per parallel call, only with `describe`. ally-be's
+    #: policy table decides the reply from them; left out otherwise.
+    descriptions: Optional[List[Dict[str, Any]]] = None
+    #: RX1: the primary model gave no description in time and the fallback answered.
+    fallback_model: Optional[bool] = None
     signal: str = ""
     confidence: float = 0.0
     failed: bool = False

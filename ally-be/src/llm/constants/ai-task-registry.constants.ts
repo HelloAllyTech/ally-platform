@@ -1394,6 +1394,23 @@ const ALLY_AI_TASKS: AiTaskEntry[] = [
     configuredBy: 'KNOWLEDGE_AGENT__CRISIS_MODEL',
   },
   {
+    id: 'whatsapp-crisis-describe',
+    task: null,
+    runtime: LlmRuntime.ALLY_AI,
+    trigger:
+      '...and, with the risk policy on, the same message is described for the safety check',
+    detail:
+      'RX1: replaces the crisis classify call while ASSISTANT_RISK_POLICY_V2_ENABLED is on. Two ' +
+      'calls in parallel, effort "none"; says who is at risk, what is happening, how sure and ' +
+      "which signs, and ally-be's policy table picks the reply. With no answer after 2.5 s, the " +
+      'same prompt goes to the fallback model (KNOWLEDGE_AGENT__CRISIS_FALLBACK_MODEL).',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-6-luna',
+    configuredBy: 'KNOWLEDGE_AGENT__CRISIS_MODEL',
+    promptOverride: 'ally_ai_knowledge_crisis_describe',
+  },
+  {
     id: 'whatsapp-crisis-subject',
     task: null,
     runtime: LlmRuntime.ALLY_AI,

@@ -470,12 +470,22 @@ def _count(value: Any) -> Optional[int]:
     return None
 
 
+#: OpenAI's reasoning family: the o-series and gpt-5 onwards. RX1 (11 Dec 2026):
+#: this was `^(o\d|gpt-5)`, so gpt-6-luna (the crisis model) was read as an ordinary
+#: model and every `reasoning_effort` sent for it was silently dropped. Effort "none"
+#: is what makes the crisis check stable and fast (RX1-REPORT A3: 95.0% vs 89.3%
+#: right, p50 1.36 s vs 2.15 s).
+REASONING_MODEL = re.compile(r"^(o\d|gpt-[5-9])")
+#: The models that take effort "none" and refuse "minimal": gpt-5.1 onwards.
+NEWER_REASONING_MODEL = re.compile(r"^(gpt-5\.\d|gpt-[6-9])")
+
+
 def effort_for_model(model: str, effort: str) -> str:
     """The lowest effort, spelled as the model accepts it. gpt-5.1 and later take "none"
     and refuse "minimal" with a 400 (MANUAL-TEST-10DEC #1: every greeting and upset turn
     on gpt-5.4-mini failed); gpt-5 and the o-series take "minimal" and refuse "none"."""
     name = model.strip().lower()
-    newer = bool(re.match(r"^gpt-5\.\d", name))
+    newer = bool(NEWER_REASONING_MODEL.match(name))
     if effort == "minimal" and newer:
         return "none"
     if effort == "none" and not newer:
@@ -873,7 +883,7 @@ async def _generate_openai(
         kwargs["max_completion_tokens"] = max_tokens
     # The reasoning family accepts only the default temperature, and passing one
     # is a 400 rather than something it ignores.
-    reasoning = bool(re.match(r"^(o\d|gpt-5)", model.strip().lower()))
+    reasoning = bool(REASONING_MODEL.match(model.strip().lower()))
     if temperature and not reasoning:
         kwargs["temperature"] = temperature
     # Only the reasoning family takes it; anything else would reject the field.

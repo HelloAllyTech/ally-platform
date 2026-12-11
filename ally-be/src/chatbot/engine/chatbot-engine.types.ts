@@ -1,3 +1,4 @@
+import type { RiskTurn } from '../safety/risk/risk-turn';
 import type { ExactAnswer } from '../exact-answers/exact-answer';
 import type { CardHeadline } from '../agent-tools/entry-words';
 import type {
@@ -81,6 +82,11 @@ export interface LiveReply {
 
 /** One message to answer. */
 export interface ChatTurn {
+  /**
+   * RX1: the risk policy's view of this turn (state, then decision), shared by every copy of the
+   * turn. Set only while ASSISTANT_RISK_POLICY_V2_ENABLED is on.
+   */
+  risk?: RiskTurn;
   /**
    * FX2 M2: the channel already knows this sender is not (or no longer) on the list (the chat page,
    * for a signed-in person who was taken off it). The engine's access gate refuses them as it

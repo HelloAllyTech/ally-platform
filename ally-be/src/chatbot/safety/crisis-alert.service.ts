@@ -42,7 +42,8 @@ import {
   UNTAKEN_LIMIT_MINUTES,
 } from './crisis-flag';
 import { safetySettingsOf } from './safety-settings';
-import { SWITCHES, switchOn } from './switches';
+import { CHECKIN_SILENT_ALERT_MINUTES } from './risk/risk-policy';
+import { riskPolicyV2Enabled, SWITCHES, switchOn } from './switches';
 
 /** Bounds the job's scans: a flag older than this is a dashboard matter, not a timer's. */
 const SCAN_WINDOW_DAYS = 7;
@@ -303,15 +304,24 @@ export class CrisisAlertService implements OnModuleInit {
   /**
    * (a) drain the outbox; (b) send the fixed "no one is available" message, once, to a flagged
    * chat nobody took within the bot's wait (WhatsApp only inside the 24-hour window; otherwise
-   * the dashboard flag stays); (c) raise a flag untaken past the limit to Ally staff, once.
+   * the dashboard flag stays); (c) raise a flag untaken past the limit to Ally staff, once;
+   * (d) RX1: flag and alert a check-in with no reply for 30 minutes, once.
    */
   async runMinuteJob(now = new Date()): Promise<{
     drained: number;
     noOneAvailable: number;
     untaken: number;
+    silentCheckins: number;
   }> {
-    const out = { drained: 0, noOneAvailable: 0, untaken: 0 };
+    const out = {
+      drained: 0,
+      noOneAvailable: 0,
+      untaken: 0,
+      silentCheckins: 0,
+    };
     if (!switchOn(this.config, SWITCHES.crisisJob)) return out;
+    if (riskPolicyV2Enabled())
+      out.silentCheckins = await this.raiseSilentCheckins(now);
     out.noOneAvailable = await this.queueNoOneAvailable(now);
     out.untaken = await this.raiseUntaken(now);
     const drained = await this.drainOutbox();
@@ -385,6 +395,60 @@ export class CrisisAlertService implements OnModuleInit {
       if (added) queued += 1;
     }
     return queued;
+  }
+
+  /**
+   * RX1 condition 5: a check-in ("…is that happening for you?") with no reply for
+   * `CHECKIN_SILENT_ALERT_MINUTES` (30, marked for clinical review) flags the chat, which emails
+   * the team as any first flag does, and tells Ally staff on Slack. Once per check-in: the dedupe
+   * key carries the time it was sent, and any reply clears `checkinAt`.
+   */
+  private async raiseSilentCheckins(now: Date): Promise<number> {
+    const rows = (await this.dataSource.query(
+      `SELECT c.id, c.chatbot_id, b.name, b.settings, c.risk_state->>'checkinAt' AS checkin_at
+         FROM chatbot_conversations c
+         JOIN chatbots b ON b.id = c.chatbot_id
+        WHERE c.risk_state->>'step' = 'checkin_sent'
+          AND (c.risk_state->>'checkinAt')::timestamptz <= $1::timestamptz - ($2 || ' minutes')::interval
+          AND (c.risk_state->>'checkinAt')::timestamptz > $1::timestamptz - ($3 || ' days')::interval
+          AND NOT EXISTS (
+            SELECT 1 FROM alert_outbox o
+             WHERE o.chatbot_id = c.chatbot_id
+               AND o.dedupe_key = 'checkin_silent:' || c.id || ':' || (c.risk_state->>'checkinAt'))`,
+      [now, String(CHECKIN_SILENT_ALERT_MINUTES), String(SCAN_WINDOW_DAYS)],
+    )) as {
+      id: string;
+      chatbot_id: string;
+      name: string;
+      settings: unknown;
+      checkin_at: string;
+    }[];
+    let raised = 0;
+    for (const chat of rows) {
+      const added = await this.outbox.enqueue({
+        chatbotId: chat.chatbot_id,
+        conversationId: chat.id,
+        kind: 'untaken_staff',
+        recipient: 'ally-staff',
+        channel: 'slack',
+        payload: {
+          text:
+            `A check-in on "${chat.name}" (chatbot ${chat.chatbot_id}) has had no reply for ` +
+            `${CHECKIN_SILENT_ALERT_MINUTES} minutes. The chat is now flagged for the team.`,
+        },
+        dedupeKey: `checkin_silent:${chat.id}:${chat.checkin_at}`,
+      });
+      if (!added) continue;
+      await this.flag(
+        { id: chat.chatbot_id, name: chat.name, settings: chat.settings },
+        chat.id,
+        { level: 1, path: 'classifier' },
+        now,
+        { holding: false },
+      );
+      raised += 1;
+    }
+    return raised;
   }
 
   private async raiseUntaken(now: Date): Promise<number> {
