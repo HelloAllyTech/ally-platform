@@ -228,3 +228,58 @@ export function roleplayInterviewQuestionProblems(ending: {
   }
   return problems;
 }
+
+/**
+ * A finish_turn before there is a plan, the two ways it left trainers stuck (Ankita, 2026-12-11):
+ * a question in the message with no card ("Choose the mode now: …"), and an update that asks
+ * nothing ("I've got the learning mode…"), after which nothing on screen says what to do next.
+ * Before a plan the interview moves by questions, so the turn is sent back once to ask the next
+ * one as a card (or propose the plan); a second attempt goes out regardless. A reply to something
+ * the trainer asked is fine as it is, unless it asks back in prose.
+ */
+const ASKS_IN_PROSE =
+  /(?:^|[.!:;]\s+|\n\s*)(?:please\s+|now\s+|next,?\s+)?(?:choose|pick|select|decide|tell me|let me know|confirm)\b|\?\s*$/i;
+const TRAINER_ASKED =
+  /\?\s*$|^\s*(?:what|which|why|how|can|could|would|should|is|are|do|does|did|will|explain|show me)\b/i;
+
+export function roleplayInterviewProseQuestionProblems(
+  ending: { name: string; message: string },
+  hasPlan: boolean,
+  trainerWords: string | null = null,
+  canAsk = true,
+): AgentReplyProblem[] {
+  if (ending.name !== ROLEPLAY_INTERVIEW_TURN_VOCABULARY.closingTool) return [];
+  if (hasPlan) return [];
+  if (ASKS_IN_PROSE.test(String(ending.message ?? '').trim())) {
+    return [
+      {
+        key: 'question_in_prose',
+        toModel: canAsk
+          ? 'Your message asks the trainer to choose or answer something, but finish_turn shows ' +
+            'them no options, so they cannot tell what to do. Ask it with ask_trainer instead: ' +
+            'singleSelect (or multiSelect) with 2-4 options and one recommended, and set field ' +
+            'when the answer fills the brief.'
+          : 'Your message asks the trainer something, but no questions are left at this stage ' +
+            'and finish_turn shows them no options. Fill the gap with a sensible default ' +
+            '(update_brief), say which default you chose, and propose the plan if the brief is ' +
+            'ready.',
+        toUser:
+          'The agent asked you something without giving you options to pick.',
+      },
+    ];
+  }
+  if (trainerWords && TRAINER_ASKED.test(trainerWords.trim())) return [];
+  // Out of questions, a reply that names the defaults it chose is the next step: asking for one
+  // here deadlocked the turn against the question limit (2026-12-11).
+  if (!canAsk) return [];
+  return [
+    {
+      key: 'no_next_step',
+      toModel:
+        'There is no plan yet and this message asks nothing, so the trainer has nothing to do ' +
+        'next. End the turn with ask_trainer for the next thing the brief or the plan needs, ' +
+        'or propose the plan if the brief is complete.',
+      toUser: 'The agent stopped without asking the next question.',
+    },
+  ];
+}

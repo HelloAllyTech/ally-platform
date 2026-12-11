@@ -25,6 +25,7 @@ import {
   AgentUsage,
 } from 'src/llm-agent/type/agent-llm.type';
 import {
+  AgentReplyProblem,
   AgentTurnReceipt,
   createValidatedTurnState,
   ValidatedTurnAgent,
@@ -45,6 +46,7 @@ import {
   RoleplayInterviewToolsService,
 } from './roleplay-interview-tools.service';
 import {
+  competencyCardShown,
   countStageQuestions,
   renderRoleplayPilotStage,
 } from '../util/roleplay-pilot-stages.util';
@@ -74,9 +76,35 @@ import {
   ROLEPLAY_INTERVIEW_RECEIPT_VOCABULARY,
   ROLEPLAY_INTERVIEW_TURN_RULES,
   ROLEPLAY_INTERVIEW_TURN_VOCABULARY,
+  roleplayInterviewProseQuestionProblems,
   roleplayInterviewQuestionProblems,
 } from '../util/roleplay-interview-turn.util';
 import { stillNeeded } from '../util/roleplay-interview-brief.util';
+
+/**
+ * What the trainer sees when the agent's question could not be asked even after it was sent
+ * back: a next step they can take, by why it was refused, never the question without its card.
+ */
+const REFUSED_QUESTION_REPLIES: Record<string, string> = {
+  question_limit:
+    'I have enough to draft the plan. Say "propose the plan", or tell me anything you would ' +
+    'like changed first.',
+  unknown_competency:
+    'Which competency should this roleplay practise? Tell me in your own words and I will ' +
+    'match it to the library — you can name more than one.',
+};
+const REFUSED_QUESTION_REPLY =
+  'Before that, I still need a detail for the brief — the Brief tab shows what is missing. ' +
+  'Tell me in your own words, or say "go with your recommendation".';
+
+export function refusedQuestionReply(keys: string[]): string | null {
+  const refused = keys.find((key) => key.startsWith('ask_refused:'));
+  if (!refused) return null;
+  return (
+    REFUSED_QUESTION_REPLIES[refused.slice('ask_refused:'.length)] ??
+    REFUSED_QUESTION_REPLY
+  );
+}
 
 const TRUNCATION_NUDGE =
   'Your previous message hit the output limit and was cut off. Nothing from it was saved. ' +
@@ -257,7 +285,12 @@ export class RoleplayInterviewOrchestratorService {
       userId,
       changes: { briefFields: new Set(), planVersion: null },
       ...(this.configService.courseCopilot?.roleplayStages
-        ? { pilot: { asked: countStageQuestions(history) } }
+        ? {
+            pilot: {
+              asked: countStageQuestions(history),
+              competencyCardShown: competencyCardShown(history),
+            },
+          }
         : {}),
       // Switched off: the critic counts as having run, so the first plan goes to the trainer.
       ...(this.configService.courseCopilot?.roleplayCritic === false
@@ -321,8 +354,20 @@ export class RoleplayInterviewOrchestratorService {
           context.changes.briefFields.size > 0 ||
           context.changes.planVersion !== null,
         claimsChange: claimsRoleplayInterviewChange,
-        extraProblems: async (ending) =>
-          roleplayInterviewQuestionProblems(ending),
+        extraProblems: async (ending) => [
+          ...roleplayInterviewQuestionProblems(ending),
+          ...(await this.refusedQuestionProblems(ending, context)),
+          ...roleplayInterviewProseQuestionProblems(
+            ending,
+            Boolean(context.session.plan) ||
+              context.changes.planVersion !== null,
+            typedWords || null,
+            (roleplayPilotPosition(context)?.questionsLeft ?? 1) > 0,
+          ),
+        ],
+        // A question still refused after it was sent back once goes out as a next step the
+        // trainer can act on, never as a bare question with no card to answer it.
+        rewriteReply: (_message, keys) => refusedQuestionReply(keys),
         execute: (name, input) =>
           this.toolsService.execute(name, input, context),
         describeAttempt: describeRoleplayInterviewAttempt,
@@ -408,6 +453,31 @@ export class RoleplayInterviewOrchestratorService {
         sessionStatus: context.session.status,
       },
     };
+  }
+
+  /**
+   * The question the turn ends with, checked the way ask_trainer will check it: a refused question
+   * (a later stage's field, a stage out of questions) used to go out as its bare message, with no
+   * card, and the trainer could not tell what to do (Ankita, 2026-12-11). Sent back to the agent
+   * with the refusal instead.
+   */
+  private async refusedQuestionProblems(
+    ending: { name: string; input: Record<string, any> },
+    context: RoleplayInterviewToolContext,
+  ): Promise<AgentReplyProblem[]> {
+    if (ending.name !== ROLEPLAY_INTERVIEW_TURN_VOCABULARY.askingTool)
+      return [];
+    const { refusal } = await this.toolsService
+      .questionRefusal(ending.input ?? {}, context)
+      .catch(() => ({ refusal: null }));
+    if (!refusal) return [];
+    return [
+      {
+        key: `ask_refused:${refusal.error}`,
+        toModel: `This question cannot be asked yet: ${refusal.message}`,
+        toUser: 'The agent tried to ask something out of order.',
+      },
+    ];
   }
 
   private buildReceipt(

@@ -263,9 +263,8 @@ describe('CharacterInterviewOrchestratorService — validated turns', () => {
     expect(reasons).toContain('something changed, but nothing did');
     expect(tokens(frames)).toEqual(['Asha is ready for your review.']);
     const receipt = frames.find((f) => f.event === 'receipt').data;
-    expect(receipt.failed).toEqual([
-      'Save the character draft (Asha) — The character draft is invalid. age must be between 1 and 150',
-    ]);
+    // The second save repaired the first, so the receipt reports the outcome, not the retry.
+    expect(receipt.failed).toEqual([]);
     expect(receipt.changed).toEqual(['Character draft saved: Asha']);
   });
 

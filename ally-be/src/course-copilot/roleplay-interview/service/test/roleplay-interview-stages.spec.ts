@@ -1,4 +1,6 @@
 import {
+  COMPETENCY_CARD_NEEDED,
+  competencyCardShown,
   countStageQuestions,
   fieldStageRefusal,
   planRefusal,
@@ -80,12 +82,74 @@ describe('resolveRoleplayPilotStage', () => {
   });
 });
 
+// Ankita, 2026-12-11: the agent settled the competency itself, so the trainer never saw the card
+// and could not pick more than one.
+describe('the competency card is always shown', () => {
+  const skillDone = {
+    learners: COMPLETE_BRIEF.learners,
+    goal: COMPLETE_BRIEF.goal,
+    competencyIds: COMPLETE_BRIEF.competencyIds,
+    competencyNames: COMPLETE_BRIEF.competencyNames,
+  };
+
+  it('holds the skill stage open until the trainer has seen the card', () => {
+    const held = at(skillDone, { competencyCardShown: false });
+    expect(held.stage.id).toBe('skill');
+    expect(held.missing).toEqual([COMPETENCY_CARD_NEEDED]);
+    expect(fieldStageRefusal(held, 'mode')).toMatch(/Not asked/);
+    expect(fieldStageRefusal(held, 'competencyIds')).toBeNull();
+    expect(at(skillDone, { competencyCardShown: true }).stage.id).toBe(
+      'client',
+    );
+    // Not enforced when unknown (stages off, older callers).
+    expect(at(skillDone).stage.id).toBe('client');
+  });
+
+  it('never holds a stage that has no questions left', () => {
+    expect(
+      at(skillDone, { competencyCardShown: false, asked: { skill: 2 } }).stage
+        .id,
+    ).toBe('client');
+    expect(
+      at(skillDone, {
+        competencyCardShown: false,
+        asked: { learners: 2, client: 2, practice: 4 },
+      }).stage.id,
+    ).not.toBe('skill');
+  });
+
+  it('reads from history whether the card was shown', () => {
+    expect(
+      competencyCardShown([
+        { metadata: { questions: [{ field: 'mode' }] } },
+        { metadata: null },
+      ]),
+    ).toBe(false);
+    expect(
+      competencyCardShown([
+        { metadata: { questions: [{ field: 'competencyIds' }] } },
+      ]),
+    ).toBe(true);
+  });
+});
+
 describe('roleplayQuestionRefusal and the stage block', () => {
   it('refuses only when the stage is out of questions, and says to use defaults', () => {
     expect(roleplayQuestionRefusal(at({}))).toBeNull();
     const refusal = roleplayQuestionRefusal(at({}, { asked: { learners: 2 } }));
     expect(refusal).toMatch(/2-question limit for "Learners and goal"/);
     expect(refusal).toMatch(/defaults/);
+    expect(refusal).not.toMatch(/propose_plan/);
+    // Out of questions where the plan can be proposed: the way forward is the plan.
+    const practice = at(COMPLETE_BRIEF, {
+      asked: { learners: 2, skill: 2, client: 2, practice: 4 },
+    });
+    expect(roleplayQuestionRefusal(practice)).toMatch(
+      /propose the plan with propose_plan/,
+    );
+    expect(renderRoleplayPilotStage(practice)).toContain(
+      'No questions left: fill any gap with a sensible default (update_brief) and name it in your reply, then propose the plan.',
+    );
   });
 
   it('tells the agent the stage, what is missing and that the plan is not open yet', () => {
@@ -264,6 +328,14 @@ describe('practice gate and stage-matched cards', () => {
       ok: false,
       error: 'question_out_of_stage',
     });
+    // The turn checks a question the same way before the trainer sees it, without counting it:
+    // a refused question used to go out as bare text with no card (Ankita, 2026-12-11).
+    const checked = await service.questionRefusal(
+      { prompt: 'Which language?', kind: 'singleSelect', field: 'languageIds' },
+      ctx,
+    );
+    expect(checked.refusal?.error).toBe('question_out_of_stage');
+    expect(ctx.pilot.asked).toEqual({});
     ctx.session.brief = { ...COMPLETE_BRIEF, languages: undefined };
     const plan = await service.execute('propose_plan', {}, ctx);
     expect(plan.modelResult).toMatchObject({

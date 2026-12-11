@@ -27,7 +27,11 @@ import {
 import { StructuredRoleplayBrief } from '../../type/roleplay-brief.type';
 import { RoleplayInterviewSession } from '../../entity/roleplay-interview-session.entity';
 import { RoleplayInterviewSessionRepository } from '../repository/roleplay-interview.repository';
-import { NEW_CHARACTER_VALUE } from '../constants/roleplay-interview.constants';
+import {
+  BROWSE_COMPETENCY_VALUE,
+  CREATE_COMPETENCY_VALUE,
+  NEW_CHARACTER_VALUE,
+} from '../constants/roleplay-interview.constants';
 import { ROLEPLAY_TYPES } from '../constants/roleplay-types.data';
 import {
   durationBand,
@@ -76,7 +80,10 @@ export interface RoleplayInterviewToolContext {
    * Course Pilot stages (ROLEPLAY_PILOT_STAGES), when on: questions asked so far per stage,
    * counted from the transcript and kept up to date as this turn asks more.
    */
-  pilot?: { asked: Partial<Record<RoleplayPilotStageId, number>> };
+  pilot?: {
+    asked: Partial<Record<RoleplayPilotStageId, number>>;
+    competencyCardShown?: boolean;
+  };
   /**
    * The plan critic has read a plan this turn (Roleplay Pilot phase 3): the agent revises once
    * from its blocking findings, and the next proposal in the turn goes to the trainer as it is.
@@ -94,6 +101,7 @@ export function roleplayPilotPosition(
     clientChosen: characterChoiceProblem(brief) === null,
     hasPlan: Boolean(context.session.plan),
     asked: context.pilot.asked,
+    competencyCardShown: context.pilot.competencyCardShown,
   });
 }
 
@@ -482,6 +490,136 @@ export class RoleplayInterviewToolsService {
     ];
   }
 
+  /**
+   * Whether ask_trainer would refuse this question, and why: a pass-mark question, a stage out of
+   * questions, or a field that belongs to a later stage. Read-only (nothing is counted), so the
+   * turn can check a question before the trainer sees its message: a refused question used to go
+   * out as its bare text, with no card to click (Ankita, 2026-12-11).
+   */
+  async questionRefusal(
+    input: Record<string, any>,
+    context: RoleplayInterviewToolContext,
+  ): Promise<{
+    input: Record<string, any>;
+    refusal: { error: string; message: string; summary: string } | null;
+  }> {
+    const resolved = await this.withLibraryField(input, context);
+    const passMark = passMarkRefusal(resolved);
+    if (passMark) {
+      return {
+        input: resolved,
+        refusal: {
+          error: 'no_pass_mark',
+          message: passMark,
+          summary: 'Question refused: roleplays have no pass mark',
+        },
+      };
+    }
+    const position = roleplayPilotPosition(context);
+    const limit = position ? roleplayQuestionRefusal(position) : null;
+    if (limit) {
+      return {
+        input: resolved,
+        refusal: {
+          error: 'question_limit',
+          message: limit,
+          summary: `Question refused: ${position!.stage.title} is out of questions`,
+        },
+      };
+    }
+    const early = position
+      ? fieldStageRefusal(position, resolved?.field)
+      : null;
+    if (early) {
+      return {
+        input: resolved,
+        refusal: {
+          error: 'question_out_of_stage',
+          message: early,
+          summary: `Question refused: ${String(resolved?.field)} belongs to a later stage`,
+        },
+      };
+    }
+    const competencies = await this.withLibraryCompetencies(resolved, context);
+    if (competencies.refusal) {
+      return {
+        input: competencies.input,
+        refusal: {
+          error: 'unknown_competency',
+          message: competencies.refusal,
+          summary:
+            'Question refused: it offered competencies the library does not have',
+        },
+      };
+    }
+    return { input: competencies.input, refusal: null };
+  }
+
+  /**
+   * A competency card offers library competencies only, each recorded by its id. The agent once
+   * offered names it made up ("Empathy and rapport building"): the trainer ticked three, none
+   * could be recorded, and the agent asked them to pick one again (Ankita, 2026-12-11). An option
+   * whose value is not a usable id is matched to a library competency by its label; one that
+   * matches nothing sends the question back with the real list.
+   */
+  private async withLibraryCompetencies(
+    input: Record<string, any>,
+    context: RoleplayInterviewToolContext,
+  ): Promise<{ input: Record<string, any>; refusal: string | null }> {
+    if (input?.field !== 'competencyIds' || !Array.isArray(input.options)) {
+      return { input, refusal: null };
+    }
+    const fixed = new Set([BROWSE_COMPETENCY_VALUE, CREATE_COMPETENCY_VALUE]);
+    const offered = input.options.filter(
+      (o: any) =>
+        !fixed.has(String(o?.value ?? '')) && !fixed.has(String(o?.id ?? '')),
+    );
+    const candidate = (o: any) => String(o?.value ?? o?.id ?? '').trim();
+    const known = await this.library
+      .usableCompetencyNames(
+        offered.map(candidate).filter((v: string) => isUUID(v)),
+        context.userId,
+      )
+      .catch(() => null);
+    if (!known) return { input, refusal: null };
+    if (offered.every((o: any) => known.has(candidate(o)))) {
+      return { input, refusal: null };
+    }
+    const library = await this.library
+      .listCompetencies(undefined, 100, context.userId)
+      .catch(() => null);
+    if (!library?.length) return { input, refusal: null };
+    const key = (text: unknown) =>
+      String(text ?? '')
+        .toLowerCase()
+        .replace(/&/g, ' and ')
+        .replace(/[^a-z0-9]+/g, ' ')
+        .trim();
+    const byName = new Map(library.map((c) => [key(c.name), c]));
+    const unknown: string[] = [];
+    const options = input.options.map((o: any) => {
+      if (!offered.includes(o) || known.has(candidate(o))) return o;
+      const match = byName.get(key(o?.label)) ?? byName.get(key(o?.value));
+      if (!match) {
+        unknown.push(String(o?.label ?? o?.value ?? o?.id));
+        return o;
+      }
+      return { ...o, value: match.id, label: match.name };
+    });
+    if (unknown.length) {
+      return {
+        input,
+        refusal:
+          `Not asked: ${unknown.map((name) => `"${name}"`).join(', ')} ` +
+          `${unknown.length === 1 ? 'is not a competency' : 'are not competencies'} in the library. ` +
+          'Offer only these, each with its id as the option value (the trainer can tick several): ' +
+          library.map((c) => `${c.name} (${c.id})`).join('; ') +
+          '.',
+      };
+    }
+    return { input: { ...input, options }, refusal: null };
+  }
+
   async execute(
     name: string,
     input: Record<string, any>,
@@ -489,46 +627,22 @@ export class RoleplayInterviewToolsService {
   ): Promise<RoleplayInterviewToolOutcome> {
     switch (name) {
       case 'ask_trainer': {
-        input = await this.withLibraryField(input, context);
-        const passMark = passMarkRefusal(input);
-        if (passMark) {
+        const checked = await this.questionRefusal(input, context);
+        input = checked.input;
+        if (checked.refusal) {
           return {
             modelResult: {
               ok: false,
-              error: 'no_pass_mark',
-              message: passMark,
+              error: checked.refusal.error,
+              message: checked.refusal.message,
             },
-            summary: 'Question refused: roleplays have no pass mark',
-          };
-        }
-        const position = roleplayPilotPosition(context);
-        const refusal = position ? roleplayQuestionRefusal(position) : null;
-        if (refusal) {
-          return {
-            modelResult: {
-              ok: false,
-              error: 'question_limit',
-              message: refusal,
-            },
-            summary: `Question refused: ${position!.stage.title} is out of questions`,
-          };
-        }
-        const early = position
-          ? fieldStageRefusal(position, input?.field)
-          : null;
-        if (early) {
-          return {
-            modelResult: {
-              ok: false,
-              error: 'question_out_of_stage',
-              message: early,
-            },
-            summary: `Question refused: ${String(input?.field)} belongs to a later stage`,
+            summary: checked.refusal.summary,
           };
         }
         const question = withFixedChoices(
           withCompetencyChoices(withCharacterChoices(buildQuestion(input))),
         );
+        const position = roleplayPilotPosition(context);
         if (position && context.pilot) {
           question.stage = position.stage.id;
           context.pilot.asked[position.stage.id] =

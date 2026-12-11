@@ -99,6 +99,8 @@ export interface RoleplayInterviewGeneration {
   competencyId: string;
   competencyIds: string[];
   competencyName: string;
+  /** Every competency's name, in competencyIds order. Absent from a backend older than this. */
+  competencyNames?: string[];
   mode: RoleplayMode;
   difficulty?: string;
   characterId?: string;
