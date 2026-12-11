@@ -43,7 +43,9 @@ Manual page for the Hub at cut-over (chunk 10).
 
 ## How it works
 
-1. **Generation.** After every piece write, under the idea's advisory lock: if the idea is In interview,
+1. **Generation.** (Since chunk 10s, 2026-12-11, a new Opportunity is made only when the idea's owner
+   accepts in its chat, `POST ideas/:id/opportunity`; a ready idea waits In interview. Returning
+   after a reopen is still automatic. See `docs/product-hub/chunks/chunk-10s.md`.) After every piece write, under the idea's advisory lock: if the idea is In interview,
    its owner holds `PRODUCT_HUB` and every needed piece is locked, it becomes an Opportunity. New → next
    `OPP-` code; one it was before → the same code, status back to active ("returned"). Cards still
    `asked` or `passed` are withdrawn (a `withdrawn` move for passed ones) and each holder with the

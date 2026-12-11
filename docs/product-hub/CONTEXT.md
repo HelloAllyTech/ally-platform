@@ -8,7 +8,8 @@ Read this file, then `plan.md`, then the current chunk brief, before any Product
 notes in `notes/` for the API, the Hub shell, the Old Roadmap dry run, capture, piece state and
 locking, the Opportunity case interview (chunk 06: the Idea agent, question cards, the grading judge
 on the shared critic, the eval harness), passing questions (chunk 07: Needs you, who may answer,
-reminders and the daily email), and Opportunities (chunk 08: generated on lock with an `OPP-` code,
+reminders and the daily email), and Opportunities (chunk 08: generated with an `OPP-` code, since
+chunk 10s only when the idea's owner accepts in its chat once every needed piece locks,
 the Roadmap feed, documents, choosing a leader), and Strategy fit and PRD interviews (chunk 09: pieces
 take turns, conflicts with a decided strategy statement go to the strategy owner). **Ideas only (plan.md HP10, 2026-12-08):** there are no
 notes; every idea has a state (Not started, In interview, Opportunity, Closed), and what were notes are
@@ -18,7 +19,8 @@ Not started ideas.
 
 A **Product Hub** in the admin dashboard that replaces the Roadmap. People write ideas. Agents
 interview them, and the people they pass questions to, until each of the idea's pieces locks
-against agreed criteria. Then the idea becomes an Opportunity on the Roadmap feed. The aim is for
+against agreed criteria. Then its owner accepts in the chat and the idea becomes an Opportunity on
+the Roadmap feed (chunk 10s). The aim is for
 the team to understand what they build better, not to build faster. `plan.md` has the shape, the
 decisions and the chunk order.
 

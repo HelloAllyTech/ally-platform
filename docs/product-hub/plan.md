@@ -3,7 +3,8 @@
 The Product Hub replaces the admin Roadmap. People write **ideas**. Interviews run by agents fill
 in an idea's **pieces** (Opportunity case, Strategy fit, PRD, Design doc, Engineering doc). Each
 piece **locks** by itself once its criteria are met. When every piece the idea's type needs is
-locked, the Hub generates an **Opportunity**, which joins the Roadmap feed and gets a leader. Any
+locked and the idea's owner accepts in its chat (chunk 10s), the Hub generates an **Opportunity**,
+which joins the Roadmap feed and gets a leader. Any
 single question can be passed to someone with the right expertise, and they see the whole card so
 far.
 
@@ -73,12 +74,13 @@ engineering terms. Where a brief and the PRD disagree, ask the owner.
 | 10p | The PRD as a written document | A Gemini writer pass writes the PRD from the locked interviewed pieces when one locks, locks again or an answer is corrected (first open writes an Opportunity with none); numbers verbatim and checked by code, readable sources, one row per version (`product_hub_prd_versions`). Document view per the boards; the check view dedupes quotes and drops raw ids. Owner, 12-10: the idea's owner, the leader and the product owner edit a section as Markdown, a version per save with author and what changed; a later pass never overwrites an edit ("the Hub has new material · Review"). A correction now carries its evidence to the new words. See `chunks/chunk-10p.md` | 10n | |
 | 10q | Answer first, ask least | Every pass researches first; a settle plan per check (settled, held, confirm at 0.55, ask), research alone settles a source check at 0.8; every card proposes 2–5 options with one Recommended (reason, sources) or says why it can't; confirm cards; linked checks asked once (goal/bet, signal/measure, scope/non-goals); rounds of up to 3 questions + 3 confirms, "Send N answers"; "Not quite"; strategy and catalog read tools; Google models only; measure per idea. One migration drops the one-waiting-card index (`chunks/chunk-10q.md`) | 10o | |
 | 10r | Research reads the Context Library | The interview researcher searches Ally's Context Library (product, UX, engineering and learning-design guidance, Builder and Bug Hunter lessons) through `context_library_search`, as the `product_hub` use case (Ally's own collections only), to settle how something is done and back proposed answers. Refs are `context:<CODE>`, set by code; `context` is a weak class like `web`, so it never meets `two_sources` alone or with a person's answer; sources read "Context Library · FP-0142". No migration; the three live researcher prompts need the same paragraph (`chunks/chunk-10r.md`) | 10o, 10q | |
+| 10s | The owner accepts the Opportunity | Owner, 12-11: an idea becomes an Opportunity only when its owner accepts in the chat. When every needed piece locks, the chat ends with "Make it an Opportunity?", one Accept and what happens; anyone else sees it waits for the owner; the composer stays open. `POST ideas/:id/opportunity` (owner only, 409 when not ready, idempotent) runs the generator under the idea's lock; the tick and "nothing left to ask" no longer make one; a moved-back Opportunity still returns by itself. No migration (`chunks/chunk-10s.md`) | 08, 10f | |
 | 11 | Design and engineering | Engineering doc from Builder's design run, its questions going to Engineering; Design agent interview; deep code questions through the code question run | 09, port 16 | |
 | 12 | Routes and tracking | Leader picks Builder, Bug Hunter or building it themselves; Builder builds against the locked pieces; GitHub watcher links PRs by OPP code. Also brings Builder's controls into the Hub, reusing the old Roadmap's screens: Settings › Builder (Builds switch and auto-release first, then Builders, release policy, Builder agent settings) and a Builder panel entry (cost per run, scoreboard, history, rules, knowledge, evals) | 11 | |
 | 13 | The proactive Hub | The Hub agent's second job, on 10c: wake-up classification, heartbeat, notebook, suggestions in Needs you with reaction memory; Agent-created ideas from Report an issue, PM agent, Bug Hunter, UX signals, analytics and Strategy drift, owned by the product owner; grouping Not started ideas that share a pain (HP10); digest | 10c, 12 | |
 | 14 | Measure and learn | Hypothesis from locked pieces, measurement plan, after-release review, close-the-loop notes | 12 | 13 |
 
-Chunks 01–10, 10c, 10d, 10e, 10f, 10j, 10k, 10l, 10m, 10n, 10o, 10q, 10r and 13 have briefs in `chunks/`. Each later brief is written at the end of the chunk before
+Chunks 01–10, 10c, 10d, 10e, 10f, 10j, 10k, 10l, 10m, 10n, 10o, 10q, 10r, 10s and 13 have briefs in `chunks/`. Each later brief is written at the end of the chunk before
 it, from this table and the PRD.
 
 ## 5. Done means
