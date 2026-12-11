@@ -755,7 +755,7 @@ export const en = {
     revertPromptFailed: "Failed to restore prompt to default",
     restoreDefault: "Restore default",
     revertToDefaultConfirm:
-      "This puts the prompt's stored default live as a new version, with the current model settings: the production text it had when the Skills Store took over, or its first text if it was created since. The current version stays in the history, so you can roll back.",
+      "This puts the prompt's stored default live as a new version, with the current model settings: the production text it had when the Skills Store took over or, if it was created since, the newest text that was both live and saved as its default in the code. The current version stays in the history, so you can roll back.",
     newSimulation: "New simulation",
     newTrack: "New track",
     createYourFirst: "Create your first",

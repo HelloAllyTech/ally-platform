@@ -206,11 +206,18 @@ The Skills Store is the source of truth for prompt text: every runtime serves a 
 
 - it **creates** the prompt the first time it deploys (live as version 1);
 - it is the **fallback** a service uses if the store can't be reached;
-- it seeds the prompt's stored default only when the prompt is created; an existing prompt's stored default is its production text from the Skills Store cutover, and that is what **Revert** puts back live;
+- it becomes the prompt's **stored default**, which **Revert** ("Restore default") puts back live,
+  for a prompt sync created from Git (its version 1 has source `sync`): at creation, and again
+  whenever a deploy's sync finds the `.txt` equal to the live text. A `.txt` ahead of the live text
+  waits, so Revert never puts up text that has not run. A prompt from before the Skills Store
+  cutover keeps its production text from the cutover as its stored default, whatever the `.txt`
+  says;
 - it is the open-source default for anyone running Ally without our store.
 
-After the first deploy, **editing the `.txt` changes nothing in production** — sync never
-touches an existing prompt's live text. Change a prompt by saving and publishing a new version
+After the first deploy, **editing the `.txt` never changes a prompt's live text** — sync never
+touches it. So when a fix is published straight to the Skills Store, copy the live text into the
+`.txt` too (a `prompt-default-refresh` PR): once that deploys, Revert restores the fix instead of
+the text the fix replaced. Change a prompt by saving and publishing a new version
 in the Skills Store, or with the `prompts` CLI (`scripts/prompts/prompts.mjs`, see
 [prompts-api.md](./prompts-api.md)). CI (`scripts/prompts/check-prompts.mjs`) fails a PR that
 edits an existing default without changing its contract, unless it carries the

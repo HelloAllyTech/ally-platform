@@ -539,6 +539,12 @@ describe('PromptsService.syncPrompts — contract default model', () => {
     const promptVersionRepository = {
       create: jest.fn((values) => values),
       save: jest.fn(async (values) => values),
+      // Versions 1 and live: by default a prompt from before the Skills Store.
+      find: jest.fn(
+        async (): Promise<Array<Record<string, unknown>>> => [
+          { id: 'v1', version: 1, source: 'migration', prompt: 'x' },
+        ],
+      ),
     };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -628,13 +634,15 @@ describe('PromptsService.syncPrompts — contract default model', () => {
     );
   });
 
-  it("never touches an existing prompt's live text, stored default or admin-chosen name", async () => {
+  it("never touches an existing prompt's live text or admin-chosen name, nor the stored default of a prompt from before the Skills Store", async () => {
     const { service, promptsRepository, promptVersionRepository } =
       await build();
     promptsRepository.findOne.mockResolvedValue({
       id: 'p1',
       promptCode: item.promptCode,
       name: 'Renamed in the Skills Store',
+      defaultPrompt: 'The production text at the cutover.',
+      currentVersion: 1,
       availableVariables: [{ name: 'a' }],
     });
 
@@ -645,6 +653,106 @@ describe('PromptsService.syncPrompts — contract default model', () => {
     expect(payload).not.toHaveProperty('defaultPrompt');
     expect(payload).not.toHaveProperty('name');
     expect(payload).not.toHaveProperty('availableVariables');
+  });
+
+  describe('the stored default that Revert restores', () => {
+    // Created from Git at v1, then a fix published as v2 and copied into Git.
+    const syncCreated = {
+      id: 'p1',
+      promptCode: item.promptCode,
+      defaultPrompt: 'The text Git had when sync created this prompt.',
+      currentVersion: 2,
+    };
+    const versions = (
+      firstSource: string | null,
+      liveText: string = item.prompt,
+    ) => [
+      {
+        id: 'v1',
+        version: 1,
+        source: firstSource,
+        prompt: syncCreated.defaultPrompt,
+      },
+      { id: 'v2', version: 2, source: 'dashboard', prompt: `${liveText}\n` },
+    ];
+
+    it('becomes the live text once Git holds it, for a prompt sync created, without a new version', async () => {
+      const { service, promptsRepository, promptVersionRepository } =
+        await build();
+      promptsRepository.findOne.mockResolvedValue(syncCreated);
+      promptVersionRepository.find.mockResolvedValue(versions('sync'));
+
+      const result = await service.syncPrompts({ prompts: [item] } as any);
+
+      expect(result).toEqual({ added: 0, updated: 1 });
+      const payload = promptsRepository.update.mock.calls[0]?.[1] ?? {};
+      expect(payload.defaultPrompt).toBe(item.prompt);
+      // What runs is unchanged until someone publishes or reverts.
+      expect(promptVersionRepository.save).not.toHaveBeenCalled();
+    });
+
+    it('waits while the Git default is ahead of the live text, so Revert never puts up text that has not run', async () => {
+      const { service, promptsRepository, promptVersionRepository } =
+        await build();
+      promptsRepository.findOne.mockResolvedValue(syncCreated);
+      promptVersionRepository.find.mockResolvedValue(
+        versions('sync', 'An older live text.'),
+      );
+
+      await service.syncPrompts({ prompts: [item] } as any);
+
+      const payload = promptsRepository.update.mock.calls[0]?.[1] ?? {};
+      expect(payload).not.toHaveProperty('defaultPrompt');
+    });
+
+    it.each([
+      ['an admin', 'dashboard'],
+      ['a duplicate', 'duplicate'],
+      ['the cutover migration', 'migration'],
+      ['the store before versions had a source', null],
+    ])(
+      'keeps the stored default of a prompt whose first version came from %s',
+      async (_label, source) => {
+        const { service, promptsRepository, promptVersionRepository } =
+          await build();
+        promptsRepository.findOne.mockResolvedValue(syncCreated);
+        promptVersionRepository.find.mockResolvedValue(versions(source));
+
+        await service.syncPrompts({ prompts: [item] } as any);
+
+        const payload = promptsRepository.update.mock.calls[0]?.[1] ?? {};
+        expect(payload).not.toHaveProperty('defaultPrompt');
+      },
+    );
+
+    it('costs no query when the stored default already equals Git, trailing newline aside', async () => {
+      const { service, promptsRepository, promptVersionRepository } =
+        await build();
+      promptsRepository.findOne.mockResolvedValue({
+        ...syncCreated,
+        defaultPrompt: `${item.prompt}\n`,
+      });
+
+      await service.syncPrompts({ prompts: [item] } as any);
+
+      expect(promptVersionRepository.find).not.toHaveBeenCalled();
+      const payload = promptsRepository.update.mock.calls[0]?.[1] ?? {};
+      expect(payload).not.toHaveProperty('defaultPrompt');
+    });
+
+    it('never blanks a stored default from an empty Git default', async () => {
+      const { service, promptsRepository, promptVersionRepository } =
+        await build();
+      promptsRepository.findOne.mockResolvedValue(syncCreated);
+      promptVersionRepository.find.mockResolvedValue(versions('sync', ''));
+
+      await service.syncPrompts({
+        prompts: [{ ...item, prompt: '  ' }],
+      } as any);
+
+      const payload = promptsRepository.update.mock.calls[0]?.[1] ?? {};
+      expect(payload).not.toHaveProperty('defaultPrompt');
+    });
   });
 
   it('skips a failing item and keeps syncing the rest', async () => {

@@ -20,9 +20,11 @@ code supplies, declared in code: `src/prompt/contracts/` here,
    **published** (promoted).
 3. **Sync never changes an existing prompt's text.** It refreshes only what
    Git owns: the contract, description, category and file metadata. The live
-   version, the version history and the stored default (`defaultPrompt`, the
-   production baseline that Restore default puts live) belong to the store.
-   Editing or shortening a default file changes nothing in production. How to
+   version and the version history belong to the store, and so does the
+   stored default (`defaultPrompt`, what Restore default puts live), with one
+   exception: for a prompt sync created, a default file equal to the live text
+   becomes the stored default. Editing or shortening a default file changes
+   nothing that production runs. How to
    change text, variables and answer shapes, and in what order:
    [Changing an existing prompt](./adding-a-prompt.md#changing-an-existing-prompt).
 
@@ -80,7 +82,7 @@ Base path: **`/api/v1/prompts`** (admin session) and **`/api/v1/skills-store`**
 | POST | `/prompts/:id/versions/:version/translations` | Bearer (EDIT_PROMPT) | (Re)translate a version, retrying failed languages. |
 | DELETE | `/prompts/:id/versions/:version` | Bearer (EDIT_PROMPT) | Discard a draft (never live) and its translations. `409 SKILLS_STORE_NOT_A_CANDIDATE` for a version that has been live: it stays in the history. |
 | GET | `/prompts/:id/translations?version=N` | Bearer (VIEW_PROMPT) | A version's translations (default: live). |
-| POST | `/prompts/:id/revert` | Bearer (EDIT_PROMPT) | Put the prompt's stored default live as a new version (its production text at the Skills Store cutover, or its first text if created since), translations included. Body `{confirmPinnedChange?}` for judge rubrics. A refused revert leaves no draft behind. |
+| POST | `/prompts/:id/revert` | Bearer (EDIT_PROMPT) | Put the prompt's stored default live as a new version (its production text at the Skills Store cutover, or, if created since, the newest text that was both live and its default in Git), translations included. Body `{confirmPinnedChange?}` for judge rubrics. A refused revert leaves no draft behind. |
 | GET | `/prompts/:id/usage` | Bearer (VIEW_PROMPT) | Scenarios referencing this prompt. |
 | GET | `/skills-store/export?codes=&candidates=true` | Skills Store key (pull) | Live (and newest/draft) versions with ready translations: what `prompts pull` reads. |
 | GET | `/skills-store/prompts/:code` | Skills Store key (pull) | One prompt's versions. |
