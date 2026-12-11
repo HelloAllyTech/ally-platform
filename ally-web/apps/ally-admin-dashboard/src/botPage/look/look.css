@@ -296,7 +296,7 @@
   border-radius: 0 !important;
   box-shadow: none !important;
 }
-.bp-root .bp-header {
+.bp-root[data-head] .bp-header {
   background: var(--brand-bg);
   border-bottom: 1px solid var(--brand-line-strong);
 }
@@ -320,4 +320,8 @@
 .bp-root .bp-signed-in {
   background: transparent;
   border-bottom: 1px solid var(--brand-line);
+}
+/* The clay accent is for light grounds; on dark the initials take the page's ink, which reads. */
+.bp-root[data-theme="dark"] .bp-initials {
+  color: var(--brand-ink);
 }
