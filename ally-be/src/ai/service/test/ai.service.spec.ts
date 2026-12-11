@@ -10,6 +10,8 @@ import { PromptSharedService } from '../../../prompt/service/prompt-shared.servi
 import { SkillExperimentRouterService } from '../../../skill-experiment/service/skill-experiment-router.service';
 import { AppConfigService } from '../../../config/config.service';
 import { LoggerService } from '../../../logger/logger.service';
+import { AiUpstreamError } from '../../exception/ai-upstream.exception';
+import { ErrorCode } from '../../../exception/error-code.enum';
 
 // Mock external dependencies
 jest.mock('axios');
@@ -148,11 +150,28 @@ describe('AiService', () => {
     it('times the turn out at 6 s, keeps listening, and hands a late verdict to onLate', async () => {
       jest.useFakeTimers();
       const verdict = { is_crisis: true, confidence: 0.9, signal: 'end it' };
+      // Each request answers at 9 s, or is cut off at its own timeout as axios cuts it.
       const post = jest
         .spyOn(service as any, 'postKnowledge')
         .mockImplementation(
-          () =>
-            new Promise((resolve) => setTimeout(() => resolve(verdict), 9_000)),
+          (...args: unknown[]) =>
+            new Promise((resolve, reject) => {
+              const { timeoutMs } = args[2] as { timeoutMs: number };
+              if (timeoutMs < 9_000) {
+                setTimeout(
+                  () =>
+                    reject(
+                      new AiUpstreamError(
+                        'timeout',
+                        ErrorCode.AI_SERVICE_TIMEOUT,
+                      ),
+                    ),
+                  timeoutMs,
+                );
+              } else {
+                setTimeout(() => resolve(verdict), 9_000);
+              }
+            }),
         );
       const onLate = jest.fn();
       const check = service.checkWhatsAppCrisis({ message: 'x' } as never, {
@@ -167,10 +186,14 @@ describe('AiService', () => {
       expect(onLate).not.toHaveBeenCalled();
       await jest.advanceTimersByTimeAsync(3_000);
       expect(onLate).toHaveBeenCalledWith(verdict);
-      // One request, listening for up to 36 s; no paid retry.
-      expect(post).toHaveBeenCalledTimes(1);
+      // 11 Dec: the first request listens for up to 36 s; the hedge started at 3 s has only what
+      // is left of the 6 s, so nothing is paid for after the budget.
+      expect(post).toHaveBeenCalledTimes(2);
       expect((post.mock.calls[0][2] as { timeoutMs: number }).timeoutMs).toBe(
         36_000,
+      );
+      expect((post.mock.calls[1][2] as { timeoutMs: number }).timeoutMs).toBe(
+        3_000,
       );
     });
 
@@ -182,6 +205,172 @@ describe('AiService', () => {
         service.checkWhatsAppCrisis({ message: 'x' } as never, { onLate }),
       ).resolves.toEqual(verdict);
       expect(onLate).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('checkWhatsAppCrisis hedge (11 Dec)', () => {
+    afterEach(() => jest.useRealTimers());
+
+    const atRisk = {
+      is_crisis: true,
+      level: 'at_risk',
+      confidence: 0.9,
+      signal: 'x',
+      failed: false,
+    };
+    const failedVerdict = {
+      is_crisis: false,
+      confidence: 0,
+      signal: '',
+      failed: true,
+    };
+
+    /**
+     * ally-ai answering each request after `ms`, or cut off at the request's own timeout as axios
+     * cuts it (a retryable timeout).
+     */
+    const answersAfter = (
+      plan: { ms: number; verdict?: unknown; error?: Error }[],
+    ) => {
+      let call = 0;
+      return jest
+        .spyOn(service as any, 'postKnowledge')
+        .mockImplementation((...args: unknown[]) => {
+          const { timeoutMs } = args[2] as { timeoutMs: number };
+          const step = plan[Math.min(call++, plan.length - 1)];
+          return new Promise((resolve, reject) => {
+            if (step.ms > timeoutMs) {
+              setTimeout(
+                () =>
+                  reject(
+                    new AiUpstreamError(
+                      `timeout of ${timeoutMs}ms exceeded`,
+                      ErrorCode.AI_SERVICE_TIMEOUT,
+                    ),
+                  ),
+                timeoutMs,
+              );
+            } else {
+              setTimeout(
+                () => (step.error ? reject(step.error) : resolve(step.verdict)),
+                step.ms,
+              );
+            }
+          });
+        });
+    };
+    const outcomeOf = (check: Promise<unknown>) =>
+      check.then(
+        (verdict) => ({ verdict }),
+        (error: Error) => ({ error: error.name }),
+      );
+    const timeoutOf = (post: jest.SpyInstance, call: number) =>
+      (post.mock.calls[call][2] as { timeoutMs: number }).timeoutMs;
+
+    it('10 Dec replay: ally-ai answered failed at 3.5 s and the retry got ~2.4 s; the hedge from 3 s answers in time', async () => {
+      jest.useFakeTimers();
+      // Before: the retry started at 3.62 s with 2.28 s left and timed out, so a Tamil crisis
+      // message was answered as if the check had failed. Its second request takes 2.8 s.
+      const post = answersAfter([
+        { ms: 3_520, verdict: failedVerdict },
+        { ms: 2_800, verdict: atRisk },
+      ]);
+      const outcome = outcomeOf(
+        service.checkWhatsAppCrisis({ message: 'x' } as never),
+      );
+      await jest.advanceTimersByTimeAsync(6_000);
+      expect(await outcome).toEqual({ verdict: atRisk });
+      expect(post).toHaveBeenCalledTimes(2);
+      expect(timeoutOf(post, 1)).toBe(3_000);
+    });
+
+    it('a verdict in time uses one request', async () => {
+      jest.useFakeTimers();
+      const post = answersAfter([{ ms: 1_500, verdict: atRisk }]);
+      const outcome = outcomeOf(
+        service.checkWhatsAppCrisis({ message: 'x' } as never),
+      );
+      await jest.advanceTimersByTimeAsync(1_500);
+      expect(await outcome).toEqual({ verdict: atRisk });
+      expect(post).toHaveBeenCalledTimes(1);
+    });
+
+    it('a slow first verdict still wins when it comes before the hedge', async () => {
+      jest.useFakeTimers();
+      const post = answersAfter([
+        { ms: 4_500, verdict: atRisk },
+        { ms: 5_000, verdict: { ...atRisk, is_crisis: false, level: 'none' } },
+      ]);
+      const outcome = outcomeOf(
+        service.checkWhatsAppCrisis({ message: 'x' } as never),
+      );
+      await jest.advanceTimersByTimeAsync(4_500);
+      expect(await outcome).toEqual({ verdict: atRisk });
+      expect(post).toHaveBeenCalledTimes(2);
+    });
+
+    it('a fast failure is asked again at once, with what is left of the 6 s', async () => {
+      jest.useFakeTimers();
+      const post = answersAfter([
+        {
+          ms: 200,
+          error: new AiUpstreamError(
+            'connection reset',
+            ErrorCode.AI_SERVICE_UNAVAILABLE,
+          ),
+        },
+        { ms: 1_000, verdict: atRisk },
+      ]);
+      const outcome = outcomeOf(
+        service.checkWhatsAppCrisis({ message: 'x' } as never),
+      );
+      await jest.advanceTimersByTimeAsync(1_300);
+      expect(await outcome).toEqual({ verdict: atRisk });
+      expect(post).toHaveBeenCalledTimes(2);
+      expect(timeoutOf(post, 1)).toBe(5_700);
+    });
+
+    it('a refused request is not asked again', async () => {
+      jest.useFakeTimers();
+      const post = answersAfter([
+        {
+          ms: 100,
+          error: new AiUpstreamError(
+            'bad request',
+            ErrorCode.AI_REQUEST_REJECTED,
+          ),
+        },
+      ]);
+      const outcome = outcomeOf(
+        service.checkWhatsAppCrisis({ message: 'x' } as never),
+      );
+      await jest.advanceTimersByTimeAsync(100);
+      expect(await outcome).toEqual({ error: 'AiUpstreamError' });
+      expect(post).toHaveBeenCalledTimes(1);
+    });
+
+    it('with no answer the check fails at 6 s, never later', async () => {
+      jest.useFakeTimers();
+      const post = answersAfter([{ ms: 9_000, verdict: atRisk }]);
+      const outcome = outcomeOf(
+        service.checkWhatsAppCrisis({ message: 'x' } as never),
+      );
+      await jest.advanceTimersByTimeAsync(6_000);
+      expect(await outcome).toEqual({ error: 'AiUpstreamError' });
+      expect(post).toHaveBeenCalledTimes(2);
+    });
+
+    it('two failed verdicts give a failed verdict, as one did before', async () => {
+      jest.useFakeTimers();
+      answersAfter([
+        { ms: 3_520, verdict: failedVerdict },
+        { ms: 2_000, verdict: failedVerdict },
+      ]);
+      const outcome = outcomeOf(
+        service.checkWhatsAppCrisis({ message: 'x' } as never),
+      );
+      await jest.advanceTimersByTimeAsync(5_000);
+      expect(await outcome).toEqual({ verdict: failedVerdict });
     });
   });
 

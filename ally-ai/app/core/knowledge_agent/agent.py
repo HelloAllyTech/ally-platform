@@ -305,9 +305,10 @@ class KnowledgeAgentService:
                 "failed": True,
             }
 
-        # Chunk H1: inside ally-be's 4 s attempt, with no SDK retries, so a slow
-        # provider gives `failed` in time for ally-be's one quick retry rather than
-        # holding the reply (in two windows on 19 Nov these calls took 20-62 s).
+        # No SDK retries: ally-be owns the retry and the 6 s budget (a second request
+        # beside a slow first one). The timeout outlasts ally-be's attempt, so ally-be's
+        # clock decides and a late verdict can still flag the chat, while a stalled call
+        # still ends (in two windows on 19 Nov these calls took 20-62 s).
         retries = SDK_RETRIES.set(0)
         try:
             parsed, meta = await generate_structured(

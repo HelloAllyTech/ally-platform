@@ -36,9 +36,14 @@ export const AGENT_RUN_LIMITS = {
 } as const;
 
 /**
- * The crisis classifier's limits (chunk H1 Part C): one 4 s attempt and one quick retry, all inside
- * 6 s, so a finished reply never waits longer than that for the verdict. ally-ai's own call has a
- * shorter timeout and no SDK retries, so it answers `failed` inside an attempt rather than after.
+ * The crisis classifier's limits (chunk H1 Part C): every request for one message ends inside 6 s,
+ * so a finished reply never waits longer than that for the verdict.
+ *
+ * ally-ai's own model call (`KNOWLEDGE_AGENT__CRISIS_TIMEOUT_SECONDS`) must be LONGER than
+ * `attemptMs`, so this clock decides and a slow verdict can still reach the late listener. It was
+ * shorter (3.5 s, sized for the old 4 s attempt) until 11 Dec: under load ally-ai answered `failed`
+ * at 3.5 s, the retry got the ~2.4 s left, and a slow message failed both, which is how Tamil and
+ * Marathi crisis messages missed on 10 Dec. A contract test on each side checks the two.
  */
 export const CRISIS_CHECK_LIMITS = {
   // 24 Nov: one attempt may use the whole 6 s. At 4 s a slow verdict under load was cut off and
@@ -48,6 +53,13 @@ export const CRISIS_CHECK_LIMITS = {
   budgetMs: 6_000,
   /** Less than this left: no retry, the keyword rules decide. */
   minRetryMs: 1_000,
+  /**
+   * 11 Dec: no verdict after this long, and a second request starts beside the first (a hedge);
+   * the first verdict that answers wins. The classifier's p95 is about 2.3 s, and 2.9 s at its
+   * p90 under load (10 Dec), so it fires for the slowest few checks. A sequential retry after a
+   * slow failure was left too little of the 6 s to answer.
+   */
+  hedgeAfterMs: 3_000,
   /**
    * WA-A §0a: how long past `attemptMs` a check keeps listening when the caller wants a late
    * verdict. The turn never waits for it; an at-risk verdict that arrives in this time still

@@ -34,6 +34,12 @@ import { AppConfigService } from '../../config/config.service';
 import { LoggerService } from '../../logger/logger.service';
 import { NotificationErrorType } from '../../notification/type/notification.error.type';
 import { CrisisClassifierHealth } from '../util/crisis-classifier-health';
+import {
+  answered,
+  firstAnsweredOf,
+  settleCrisisCheck,
+  unwrapCrisisCheck,
+} from '../util/crisis-check-race';
 import { ENDPOINTS } from '../constants/endpoints.constants';
 import type {
   BuilderChangeRequest,
@@ -834,19 +840,13 @@ export class AiService {
    * question, which is what the overwhelming majority of messages are. A positive verdict discards
    * the answer that came back alongside it.
    *
-   * 15s rather than the answer call's 25s: this is one small-model classification, and the pair runs
-   * inside the same SQS visibility window. A classifier that hangs must not be what pushes the whole
-   * message past it — and a timeout here is survivable, because ally-be's keyword rules already ran.
+   * 6 s in all (`CRISIS_CHECK_LIMITS`), far less than the answer call's 25 s: this is one
+   * small-model classification, and the pair runs inside the same SQS visibility window. A
+   * classifier that hangs must not be what pushes the whole message past it. A timeout here is
+   * survivable only where the keyword rules cover the language, and they cover English and a little
+   * Hindi, so a slow verdict gets a second request (a hedge) inside the 6 s rather than none.
    *
    * redactBody=true: the payload is the worker's message.
-   *
-   * RETRY BUDGET — 25s. Runs CONCURRENTLY with `answerKnowledgeQuestion`, so the
-   * two share one wall clock and the pair must still finish inside the same
-   * window; a smaller budget than the answer call's keeps the classifier from
-   * ever being the reason the message is redelivered. Worth retrying at all
-   * because this is the second layer of the crisis safety net, and a retried
-   * connection reset is the difference between the net being there and the
-   * keyword rules standing alone.
    */
   async checkWhatsAppCrisis(
     request: CrisisCheckRequest,
@@ -884,11 +884,14 @@ export class AiService {
     { onLate }: { onLate?: (verdict: CrisisCheckResponse) => void } = {},
   ): Promise<CrisisCheckResponse> {
     // Chunk H1: one attempt of up to 6 s (24 Nov; it was 4 s, which cut slow verdicts off under
-    // load), and a quick retry only inside what is left of 6 s, so a finished reply never waits
-    // more than 6 s for the verdict. A verdict ally-ai marks failed is retried too.
-    const { attemptMs, retryDelayMs, budgetMs, minRetryMs } =
+    // load), and a second request only inside what is left of 6 s, so a finished reply never waits
+    // more than 6 s for the verdict. 11 Dec: the second request starts beside a slow first one
+    // (`hedgeAfterMs`) instead of after it fails, and the first verdict that answers wins. A fast
+    // failure (ally-ai refused, or answered `failed`) still gets it at once.
+    const { attemptMs, retryDelayMs, budgetMs, minRetryMs, hedgeAfterMs } =
       CRISIS_CHECK_LIMITS;
     const startedAt = Date.now();
+    const leftMs = () => budgetMs - (Date.now() - startedAt);
     const attempt = (timeoutMs: number) =>
       this.postKnowledge<CrisisCheckResponse, CrisisCheckRequest>(
         ENDPOINTS.KNOWLEDGE_AGENT_CRISIS_CHECK,
@@ -897,7 +900,8 @@ export class AiService {
       );
     // WA-A §0a: with `onLate`, the first request keeps listening past the budget. The turn still
     // gets a timeout at `attemptMs`, as before, and a verdict that answers later reaches `onLate`
-    // (the engine flags and alerts on an at-risk one), with no second paid call.
+    // (the engine flags and alerts on an at-risk one), with no paid call after the budget. Only
+    // the first request listens late; a hedge ends inside the budget.
     const firstAttempt = (): Promise<CrisisCheckResponse> => {
       if (!onLate) return attempt(attemptMs);
       const long = attempt(attemptMs + CRISIS_CHECK_LIMITS.lateListenMs);
@@ -935,22 +939,35 @@ export class AiService {
         );
       });
     };
-    let first: { verdict: CrisisCheckResponse } | { error: unknown };
-    try {
-      const verdict = await firstAttempt();
-      if (!verdict?.failed) return verdict;
-      first = { verdict };
-    } catch (error) {
-      if (!isRetryableAiFailure(error)) throw error;
-      first = { error };
+    const first = settleCrisisCheck(firstAttempt());
+    let hedgeTimer: NodeJS.Timeout | undefined;
+    const hedge = new Promise<'hedge'>((resolve) => {
+      hedgeTimer = setTimeout(() => resolve('hedge'), hedgeAfterMs);
+      hedgeTimer.unref?.();
+    });
+    const early = await Promise.race([first, hedge]);
+    clearTimeout(hedgeTimer);
+
+    if (early !== 'hedge') {
+      // The first request ended before the hedge was due: a verdict, or a fast failure.
+      if (answered(early)) return early.verdict;
+      if ('error' in early && !isRetryableAiFailure(early.error)) {
+        throw early.error;
+      }
+      const left = leftMs() - retryDelayMs;
+      if (left < minRetryMs) return unwrapCrisisCheck(early);
+      await new Promise((resolve) => setTimeout(resolve, retryDelayMs));
+      return unwrapCrisisCheck(
+        await settleCrisisCheck(attempt(Math.min(attemptMs, left))),
+      );
     }
-    const left = budgetMs - (Date.now() - startedAt) - retryDelayMs;
-    if (left < minRetryMs) {
-      if ('verdict' in first) return first.verdict;
-      throw first.error;
-    }
-    await new Promise((resolve) => setTimeout(resolve, retryDelayMs));
-    return attempt(Math.min(attemptMs, left));
+
+    // No verdict yet: a second request beside the first, so one slow request is not the message's
+    // only chance. Both end inside the budget; the first verdict that answers wins.
+    const left = leftMs();
+    if (left < minRetryMs) return unwrapCrisisCheck(await first);
+    const second = settleCrisisCheck(attempt(Math.min(attemptMs, left)));
+    return unwrapCrisisCheck(await firstAnsweredOf([first, second]));
   }
 
   /**

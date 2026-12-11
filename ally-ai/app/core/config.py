@@ -107,8 +107,14 @@ class KnowledgeAgentSettings(BaseModel):
     # suite (3 runs of 3) it missed 30 of 216 must-pass calls where gpt-6-luna missed
     # none, at p95 2.3 s and a third of the cost. The Skills Store row can override it.
     CRISIS_MODEL: str = Field("gpt-6-luna")
-    # Chunk H1: one classifier call, inside ally-be's 4 s attempt (6 s in all).
-    CRISIS_TIMEOUT_SECONDS: float = Field(3.5, gt=0, le=15)
+    # 11 Dec: LONGER than ally-be's 6 s attempt (`CRISIS_CHECK_LIMITS.attemptMs`), so
+    # ally-be's clock decides and a slow verdict still reaches its late listener, which
+    # flags the chat. It was 3.5 s, sized for chunk H1's 4 s attempt; once ally-be
+    # waited 6 s this cut the call first, under load ally-be's retry had ~2.4 s left,
+    # and on 10 Dec Tamil and Marathi crisis messages failed both. 12 s still ends a
+    # stalled call (19 Nov: 20-62 s). tests/core/test_crisis_timeout_contract.py checks
+    # the pair.
+    CRISIS_TIMEOUT_SECONDS: float = Field(12.0, gt=0, le=15)
     TOP_K: int = Field(8)
     MIN_SIMILARITY: float = Field(0.35)
     DECLINE_SIMILARITY: float = Field(0.42)
