@@ -248,15 +248,23 @@ export class InterviewService {
     await this.syncConflicts(idea).catch(() => 0);
     const all = await this.allPieces(userId, ideaId);
     const pieces = all.filter((p) => isInterviewAgent(agentOf(p)));
-    const [questions, research, runs, conflicts, decisions, takeBacks] =
-      await Promise.all([
-        this.store.questions(ideaId),
-        this.store.research(ideaId),
-        this.store.runs(ideaId, 1),
-        this.store.conflicts(ideaId),
-        this.decisions(ideaId),
-        this.takeBacks(ideaId),
-      ]);
+    const [
+      questions,
+      research,
+      runs,
+      conflicts,
+      decisions,
+      takeBacks,
+      opportunityReady,
+    ] = await Promise.all([
+      this.store.questions(ideaId),
+      this.store.research(ideaId),
+      this.store.runs(ideaId, 1),
+      this.store.conflicts(ideaId),
+      this.decisions(ideaId),
+      this.takeBacks(ideaId),
+      this.opportunityPending(ideaId),
+    ]);
     const last = runs[0] ?? null;
     // Board I: the running run's steps live; else the latest run's trail that has any.
     const trailRun =
@@ -361,6 +369,12 @@ export class InterviewService {
     return {
       ideaId,
       ideaState: idea.state,
+      /**
+       * Chunk 10s: every needed piece is locked and the idea waits for its owner to make it an
+       * Opportunity (In interview, none yet). `canAcceptOpportunity`: the reader is its owner.
+       */
+      opportunityReady,
+      canAcceptOpportunity: opportunityReady && idea.ownerUserId === userId,
       piece: piece
         ? {
             id: piece.id,
@@ -979,6 +993,12 @@ export class InterviewService {
       // Nothing left to ask: what is left may be pieces no agent writes yet, so the idea may be
       // an Opportunity already (no piece write will come to say so).
       if (await this.settleOpportunity(idea.id)) return null;
+      // Chunk 10s: every needed piece is agreed; it waits for its owner to accept in the chat.
+      if (await this.opportunityPending(idea.id)) {
+        return refuse(
+          'Everything this idea needs is agreed. Make it an Opportunity in its chat.',
+        );
+      }
       return refuse(
         opportunityCase.state === 'locked'
           ? 'Every piece the agents interview is locked or waiting. There is nothing left to ask.'
@@ -1149,8 +1169,9 @@ export class InterviewService {
 
   /**
    * The Hub's 15-minute tick: ideas In interview with no run running, whose owner holds
-   * PRODUCT_HUB, become an Opportunity when nothing they need is left to write (an idea that
-   * settled before this rule, or whose last write came before it). Code only, no model call.
+   * PRODUCT_HUB, return to being an Opportunity when nothing they need is left to write (one a
+   * reopen moved back). Chunk 10s: it never makes a new one; an idea whose needed pieces are all
+   * locked waits for its owner to accept in the chat. Code only, no model call.
    */
   async settleAllOpportunities(): Promise<number> {
     let n = 0;
@@ -1222,6 +1243,15 @@ export class InterviewService {
       }
     }
     return n;
+  }
+
+  /** Chunk 10s: ready, waiting for its owner to accept. False when it can't be read. */
+  private async opportunityPending(ideaId: string): Promise<boolean> {
+    try {
+      return (await this.pieces.opportunityPending?.(ideaId)) ?? false;
+    } catch {
+      return false;
+    }
   }
 
   private async settleOpportunity(ideaId: string): Promise<boolean> {

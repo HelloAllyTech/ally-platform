@@ -744,9 +744,15 @@ describe('Opportunities, the Roadmap feed and documents (chunk 08)', () => {
         sourceRef: 'https://example.org/tickets',
       });
     };
-    const generate = async () => {
+    /** Every needed piece locked: ready, waiting for its owner (chunk 10s). */
+    const ready = async () => {
       await lockCase();
       await pieces.setNeeded(ME, IDEA, design().id, false);
+    };
+    /** Chunk 10s: ready, then its owner accepts in the chat. */
+    const generate = async () => {
+      await ready();
+      return pieces.acceptOpportunity(ME, IDEA);
     };
 
     it('waits while a needed piece is open or a need is still unknown', async () => {
@@ -756,20 +762,33 @@ describe('Opportunities, the Roadmap feed and documents (chunk 08)', () => {
       expect(w.ideas.get(IDEA)!.state).toBe('in_interview');
     });
 
-    it('makes the idea an Opportunity with the next OPP- code in the same write, and tells its owner to choose a leader', async () => {
-      await generate();
+    it('chunk 10s: waits, ready, until its owner accepts; then makes it an Opportunity with the next OPP- code and says they choose its leader', async () => {
+      await ready();
+      // Every needed piece is locked, but nothing is made without the owner's word.
+      expect(w.opps).toEqual([]);
+      expect(w.ideas.get(IDEA)!.state).toBe('in_interview');
+      expect(w.notifications).toEqual([]);
+      expect(await pieces.opportunityPending(IDEA)).toBe(true);
+      // The tick, and "nothing left to ask", don't make one either.
+      expect(await pieces.settleOpportunity(IDEA)).toBe(false);
+      expect(w.opps).toEqual([]);
+
+      expect(await pieces.acceptOpportunity(ME, IDEA)).toEqual({
+        code: 'OPP-0142',
+        created: true,
+        ownerChoosesLeader: true,
+      });
+      expect(await pieces.opportunityPending(IDEA)).toBe(false);
       expect(w.ideas.get(IDEA)!.state).toBe('opportunity');
       expect(w.opps.map((o) => [o.code, o.status, o.leaderUserId])).toEqual([
         ['OPP-0142', 'active', null],
       ]);
-      expect(w.oppEvents.map((e) => e.kind)).toEqual(['generated']);
-      expect(w.notifications.map((n) => [n.userId, n.kind, n.text])).toEqual([
-        [
-          ME,
-          'opportunity',
-          'Your idea "Quiz scores for funder reports" is an Opportunity: OPP-0142. Choose its leader.',
-        ],
+      // Who accepted is the event's actor.
+      expect(w.oppEvents.map((e) => [e.kind, e.actorUserId])).toEqual([
+        ['generated', ME],
       ]);
+      // The owner just accepted it in the chat: no update about it.
+      expect(w.notifications).toEqual([]);
       // Another write changes nothing: it is generated once.
       await pieces.recordEvidence(ME, IDEA, casePiece().id, {
         criterionKey: 'nice_to_have',
@@ -794,6 +813,7 @@ describe('Opportunities, the Roadmap feed and documents (chunk 08)', () => {
         { id: 'q-done', ideaId: IDEA, status: 'answered', holderUserId: null },
       );
       await pieces.setNeeded(ME, IDEA, design().id, false);
+      await pieces.acceptOpportunity(ME, IDEA);
       expect(w.cards.map((c) => [c.id, c.status, c.holderUserId])).toEqual([
         ['q-asked', 'withdrawn', null],
         ['q-other', 'withdrawn', null],
@@ -853,15 +873,13 @@ describe('Opportunities, the Roadmap feed and documents (chunk 08)', () => {
         ...defaultLeaderSettings(),
         ownerAssignsLeaders: true,
       };
-      await generate();
+      expect((await generate()).ownerChoosesLeader).toBe(false);
+      // Chunk 10s: the owner accepted it themselves, so only the product owner is told.
       expect(w.notifications.map((n) => [n.userId, n.kind])).toEqual([
-        [ME, 'opportunity'],
         [PO, 'choose_leader'],
       ]);
-      expect(w.notifications[0].text).not.toContain('Choose its leader');
-      // Both updates carry the Opportunity they name, so Needs you links by id, not by idea.
+      // The update carries the Opportunity it names, so Needs you links by id, not by idea.
       expect(w.notifications.map((n) => n.opportunityId)).toEqual([
-        w.opps[0].id,
         w.opps[0].id,
       ]);
     });
@@ -922,6 +940,7 @@ describe('Opportunities, the Roadmap feed and documents (chunk 08)', () => {
         p2.find((p) => p.pieceId === 'p-design')!.id,
         false,
       );
+      await pieces.acceptOpportunity(ME, 'idea-2');
       expect(w.opps.map((o) => o.code)).toEqual(['OPP-0142', 'OPP-0143']);
       expect((await service.feed(ME)).items.map((i) => i.code)).toEqual([
         'OPP-0143',
@@ -929,9 +948,84 @@ describe('Opportunities, the Roadmap feed and documents (chunk 08)', () => {
       ]);
     });
 
+    describe('chunk 10s: the owner accepts in the chat', () => {
+      it('lets only the idea owner accept (403), and changes nothing for anyone else', async () => {
+        await ready();
+        await expect(
+          pieces.acceptOpportunity(OTHER, IDEA),
+        ).rejects.toBeInstanceOf(ForbiddenException);
+        expect(w.opps).toEqual([]);
+        expect(w.ideas.get(IDEA)!.state).toBe('in_interview');
+      });
+
+      it('refuses with a 409 when a needed piece is not locked (it reopened, or never locked)', async () => {
+        await lockCase();
+        // The Design doc's need is still unknown: not ready.
+        await expect(pieces.acceptOpportunity(ME, IDEA)).rejects.toBeInstanceOf(
+          ConflictException,
+        );
+        await pieces.setNeeded(ME, IDEA, design().id, false);
+        await pieces.reopen(ME, IDEA, casePiece().id, {
+          criterionKeys: ['how_we_know'],
+          reason: 'The tickets were about another export.',
+        });
+        expect(await pieces.opportunityPending(IDEA)).toBe(false);
+        const refused = pieces.acceptOpportunity(ME, IDEA);
+        await expect(refused).rejects.toBeInstanceOf(ConflictException);
+        await expect(refused).rejects.toThrow(/changed since you looked/);
+        expect(w.opps).toEqual([]);
+        expect(w.seq).toBe(141);
+      });
+
+      it('is idempotent: accepting again answers with the same code and makes nothing new', async () => {
+        await generate();
+        expect(await pieces.acceptOpportunity(ME, IDEA)).toEqual({
+          code: 'OPP-0142',
+          created: false,
+          ownerChoosesLeader: true,
+        });
+        expect(w.opps).toHaveLength(1);
+        expect(w.seq).toBe(142);
+        expect(w.oppEvents.map((e) => e.kind)).toEqual(['generated']);
+      });
+
+      it('refuses a Not started or Closed idea, and one that is not there', async () => {
+        await ready();
+        w.ideas.get(IDEA)!.state = 'closed';
+        await expect(pieces.acceptOpportunity(ME, IDEA)).rejects.toBeInstanceOf(
+          ConflictException,
+        );
+        await expect(
+          pieces.acceptOpportunity(ME, 'idea-missing'),
+        ).rejects.toBeInstanceOf(NotFoundException);
+        expect(w.opps).toEqual([]);
+      });
+
+      it('returns a moved-back Opportunity by itself, with no accept, and tells its owner', async () => {
+        await generate();
+        await pieces.reopen(ME, IDEA, casePiece().id, {
+          criterionKeys: ['how_we_know'],
+          reason: 'Recheck.',
+        });
+        // While it is being revisited it isn't offered again: it comes back by itself.
+        await pieces.recordEvidence(ME, IDEA, casePiece().id, {
+          criterionKey: 'how_we_know',
+          kind: 'source',
+          sourceRef: 'https://example.org/usage',
+        });
+        expect(w.ideas.get(IDEA)!.state).toBe('opportunity');
+        expect(w.oppEvents.map((e) => [e.kind, e.actorUserId])).toEqual([
+          ['generated', ME],
+          ['moved_back', null],
+          ['returned', null],
+        ]);
+        expect(w.notifications.map((n) => n.kind)).toEqual(['opportunity']);
+      });
+    });
+
     it('generates nothing for an owner without the toggle', async () => {
       holders = [OTHER];
-      await generate();
+      await expect(generate()).rejects.toBeInstanceOf(ForbiddenException);
       expect(w.opps).toEqual([]);
       expect(w.ideas.get(IDEA)!.state).toBe('in_interview');
       expect(w.notifications).toEqual([]);
@@ -1521,7 +1615,7 @@ describe('Opportunities, the Roadmap feed and documents (chunk 08)', () => {
         } as never,
         { cardOutcome: async () => null } as unknown as StrategyLinkPort,
       );
-      // Lock the case: the idea becomes an Opportunity.
+      // Lock the case and accept (chunk 10s): the idea becomes an Opportunity.
       await pieces.pin(ME, IDEA);
       await pieces.recordEvidence(ME, IDEA, piece('p-case').id, {
         criterionKey: 'who_it_affects',
@@ -1533,6 +1627,7 @@ describe('Opportunities, the Roadmap feed and documents (chunk 08)', () => {
         kind: 'source',
         sourceRef: 'https://example.org/tickets',
       });
+      await pieces.acceptOpportunity(ME, IDEA);
       istore.ideas.set(IDEA, {
         id: IDEA,
         ownerUserId: ME,

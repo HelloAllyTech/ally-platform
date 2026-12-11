@@ -18,13 +18,54 @@ import {
   type OpportunityStorePort,
 } from './opportunities.store';
 
-/** What chunk 05's piece writes call, inside the idea's transaction, after every write. */
-export interface OpportunityHook {
+/** How a write reaches the Opportunity rule. */
+export interface AfterWriteOptions {
   /**
    * `generateOnly`: a check with no piece write behind it (nothing left to ask, or the tick) may
-   * generate or return an Opportunity, never move one back.
+   * return an Opportunity, never move one back.
    */
-  afterWrite(tx: PieceTx, opts?: { generateOnly?: boolean }): Promise<void>;
+  generateOnly?: boolean;
+  /**
+   * Chunk 10s: the person who accepted making the idea an Opportunity in its chat. A new
+   * Opportunity (`generate`) is made only with it; without it, a ready idea waits In interview.
+   * `return` and `move_back` never need it.
+   */
+  acceptedBy?: number;
+}
+
+/** What a write did to the idea's Opportunity (null: nothing). */
+export interface OpportunityOutcome {
+  move: 'generate' | 'return';
+  code: string;
+  opportunityId: string;
+  /** No leader yet, and the idea's owner is the one who chooses it. */
+  ownerChoosesLeader: boolean;
+}
+
+/** Chunk 10s: an owner's accept in the chat, as the generator decided it. */
+export type AcceptOutcome =
+  | { kind: 'accepted'; outcome: OpportunityOutcome }
+  /** Already an Opportunity: its code (accept is idempotent). */
+  | { kind: 'already'; code: string; ownerChoosesLeader: boolean }
+  | { kind: 'not_owner' }
+  | { kind: 'not_ready' }
+  /** The idea's owner doesn't hold PRODUCT_HUB (rule 8). */
+  | { kind: 'off' }
+  | { kind: 'missing' };
+
+/** What chunk 05's piece writes call, inside the idea's transaction, after every write. */
+export interface OpportunityHook {
+  afterWrite(
+    tx: PieceTx,
+    opts?: AfterWriteOptions,
+  ): Promise<OpportunityOutcome | null | void>;
+  /**
+   * Chunk 10s: the idea is In interview, has no Opportunity row, and every needed piece is
+   * locked: it waits for its owner to accept. Read-only. Absent on older hooks: never ready.
+   */
+  pending?(tx: PieceTx): Promise<boolean>;
+  /** Chunk 10s: the owner accepts in the chat; runs inside the idea's transaction and lock. */
+  accept?(tx: PieceTx, userId: number): Promise<AcceptOutcome>;
 }
 
 export const OPPORTUNITY_HOOK = Symbol('OPPORTUNITY_HOOK');
@@ -88,9 +129,12 @@ export function deciderFrom(
 /**
  * Generating an Opportunity, in code (chunk 08, rule 3). After every write to an idea's pieces,
  * in the same transaction and under the idea's lock:
- * - when every needed piece is locked, an idea In interview becomes an Opportunity with the next
- *   `OPP-` code (or its old code, if it was one before), its cards still out are withdrawn and
- *   their holders told, its owner is told, and whoever chooses its leader is told;
+ * - when every needed piece is locked and the idea's owner has accepted in its chat (chunk 10s,
+ *   `acceptedBy`), an idea In interview becomes an Opportunity with the next `OPP-` code, its
+ *   cards still out are withdrawn and their holders told, and whoever chooses its leader is told
+ *   (the owner who just accepted isn't sent an update about it). Until they accept, it waits;
+ * - an idea that was an Opportunity before (a reopen moved it back) returns by itself, with its
+ *   old code, when every needed piece locks again;
  * - when a reopened piece leaves one open, the Opportunity is being revisited and the idea goes
  *   back In interview.
  * Nothing happens for an idea whose owner doesn't hold PRODUCT_HUB, and nobody without it is told
@@ -112,32 +156,70 @@ export class OpportunityGenerator implements OpportunityHook {
     private readonly interviewed?: readonly string[],
   ) {}
 
+  async pending(tx: PieceTx): Promise<boolean> {
+    const idea = await tx.idea();
+    if (!idea || idea.state !== 'in_interview') return false;
+    if (await tx.opportunity().find()) return false;
+    return opportunityReady(await tx.pieces(), this.interviewed);
+  }
+
+  async accept(tx: PieceTx, userId: number): Promise<AcceptOutcome> {
+    const idea = await tx.idea();
+    if (!idea) return { kind: 'missing' };
+    if (idea.ownerUserId !== userId) return { kind: 'not_owner' };
+    if (!(await this.hasHub(idea.ownerUserId))) return { kind: 'off' };
+    const otx = tx.opportunity();
+    if (idea.state === 'opportunity') {
+      const existing = await otx.find();
+      if (existing) {
+        const decider = deciderFrom(
+          await this.store.leaderSettings(),
+          this.settings.effectiveHolder.bind(this.settings),
+          idea.ownerUserId,
+          existing.becameAt ? new Date(existing.becameAt) : new Date(),
+        );
+        return {
+          kind: 'already',
+          code: existing.code,
+          ownerChoosesLeader:
+            !existing.leaderUserId && decider.userId === idea.ownerUserId,
+        };
+      }
+    }
+    if (idea.state !== 'in_interview') return { kind: 'not_ready' };
+    const outcome = await this.afterWrite(tx, { acceptedBy: userId });
+    return outcome ? { kind: 'accepted', outcome } : { kind: 'not_ready' };
+  }
+
   async afterWrite(
     tx: PieceTx,
-    opts: { generateOnly?: boolean } = {},
-  ): Promise<void> {
+    opts: AfterWriteOptions = {},
+  ): Promise<OpportunityOutcome | null> {
     const idea = await tx.idea();
-    if (!idea) return;
-    if (idea.state !== 'in_interview' && idea.state !== 'opportunity') return;
+    if (!idea) return null;
+    if (idea.state !== 'in_interview' && idea.state !== 'opportunity')
+      return null;
     const pieces = await tx.pieces();
     const otx = tx.opportunity();
     await this.withdrawSettled(otx, idea.id, pieces);
-    if (opts.generateOnly && idea.state !== 'in_interview') return;
+    if (opts.generateOnly && idea.state !== 'in_interview') return null;
     const existing = await otx.find();
     const move = opportunityMove({
       ideaState: idea.state,
       ready: opportunityReady(pieces, this.interviewed),
       hasOpportunity: !!existing,
     });
-    if (!move) return;
-    if (!(await this.hasHub(idea.ownerUserId))) return;
+    if (!move) return null;
+    // Chunk 10s: a new Opportunity only on its owner's accept. A ready idea waits, quietly.
+    if (move === 'generate' && opts.acceptedBy == null) return null;
+    if (!(await this.hasHub(idea.ownerUserId))) return null;
     const now = new Date();
 
     if (move === 'move_back') {
       if (!existing) {
         // An idea marked Opportunity without a row (should not happen): put it back quietly.
         await otx.setIdeaState('in_interview');
-        return;
+        return null;
       }
       await otx.update(existing.id, {
         status: 'revisiting',
@@ -152,7 +234,7 @@ export class OpportunityGenerator implements OpportunityHook {
       this.logger.info(
         `[PRODUCT_HUB_OPPORTUNITY] moved_back idea=${idea.id} code=${existing.code}`,
       );
-      return;
+      return null;
     }
 
     let code: string;
@@ -166,8 +248,9 @@ export class OpportunityGenerator implements OpportunityHook {
       code = await otx.nextCode();
       const row = await otx.insert(code, now);
       opportunityId = row.id;
-      await otx.event(row.id, 'generated', null, {
+      await otx.event(row.id, 'generated', opts.acceptedBy ?? null, {
         pieces: pieces.filter((p) => p.needed).map((p) => p.pieceKey),
+        accepted: true,
       });
     }
     await otx.setIdeaState('opportunity');
@@ -193,20 +276,23 @@ export class OpportunityGenerator implements OpportunityHook {
     );
     const ownerChooses = decider.userId === idea.ownerUserId;
     const needsLeader = !existing?.leaderUserId;
-    await otx.notify({
-      userId: idea.ownerUserId,
-      kind: 'opportunity',
-      ideaId: idea.id,
-      questionId: null,
-      actorUserId: null,
-      opportunityId,
-      text:
-        move === 'return'
-          ? `Your idea "${title}" is an Opportunity again (${code}).`
-          : `Your idea "${title}" is an Opportunity: ${code}.${
-              needsLeader && ownerChooses ? ' Choose its leader.' : ''
-            }`,
-    });
+    // Chunk 10s: the owner who just accepted it in the chat sees it there; no update for that.
+    if (opts.acceptedBy !== idea.ownerUserId) {
+      await otx.notify({
+        userId: idea.ownerUserId,
+        kind: 'opportunity',
+        ideaId: idea.id,
+        questionId: null,
+        actorUserId: null,
+        opportunityId,
+        text:
+          move === 'return'
+            ? `Your idea "${title}" is an Opportunity again (${code}).`
+            : `Your idea "${title}" is an Opportunity: ${code}.${
+                needsLeader && ownerChooses ? ' Choose its leader.' : ''
+              }`,
+      });
+    }
     if (
       needsLeader &&
       decider.userId &&
@@ -224,8 +310,16 @@ export class OpportunityGenerator implements OpportunityHook {
       });
     }
     this.logger.info(
-      `[PRODUCT_HUB_OPPORTUNITY] ${move} idea=${idea.id} code=${code} opportunity=${opportunityId}`,
+      `[PRODUCT_HUB_OPPORTUNITY] ${move} idea=${idea.id} code=${code} opportunity=${opportunityId}${
+        opts.acceptedBy != null ? ` acceptedBy=${opts.acceptedBy}` : ''
+      }`,
     );
+    return {
+      move,
+      code,
+      opportunityId,
+      ownerChoosesLeader: needsLeader && ownerChooses,
+    };
   }
 
   /**

@@ -1,3 +1,4 @@
+import { ConflictException, ForbiddenException } from '@nestjs/common';
 import { PieceStateService } from '../pieces/piece-state.service';
 import { ProductHubSettingsService } from '../service/product-hub-settings.service';
 import { opportunityReady } from '../opportunities/opportunities.rules';
@@ -144,10 +145,14 @@ describe('the next piece this idea needs', () => {
       });
     });
 
-    it('the Opportunity is generated when the case locks, as the module binds it', async () => {
+    it('chunk 10s: the idea is ready when the case locks, as the module binds it, and becomes an Opportunity when its owner accepts', async () => {
       make(INTERVIEW_AGENTS);
       await lockCase();
       expect(casePiece().state).toBe('locked');
+      expect(w.ideas.get(IDEA)!.state).toBe('in_interview');
+      expect(w.opps).toEqual([]);
+      expect(await pieces.opportunityPending(IDEA)).toBe(true);
+      await pieces.acceptOpportunity(ME, IDEA);
       expect(w.ideas.get(IDEA)!.state).toBe('opportunity');
       expect(w.opps).toHaveLength(1);
       expect(w.oppEvents.map((e) => e.kind)).toEqual(['generated']);
@@ -157,6 +162,10 @@ describe('the next piece this idea needs', () => {
       make();
       await lockCase();
       expect(w.ideas.get(IDEA)!.state).toBe('in_interview');
+      expect(await pieces.opportunityPending(IDEA)).toBe(false);
+      await expect(pieces.acceptOpportunity(ME, IDEA)).rejects.toBeInstanceOf(
+        ConflictException,
+      );
       expect(w.opps).toEqual([]);
     });
 
@@ -174,6 +183,9 @@ describe('the next piece this idea needs', () => {
         ),
       );
       await lockCase();
+      await expect(pieces.acceptOpportunity(ME, IDEA)).rejects.toBeInstanceOf(
+        ForbiddenException,
+      );
       expect(w.opps).toEqual([]);
       expect(w.ideas.get(IDEA)!.state).toBe('in_interview');
     });
@@ -255,33 +267,72 @@ describe('the next piece this idea needs', () => {
       });
     });
 
-    it('settling generates the Opportunity once', async () => {
+    it('chunk 10s: settling never makes a new Opportunity; the idea waits, ready, for its owner', async () => {
       const pieces = generatorPieces();
-      expect(await pieces.settleOpportunity(IDEA)).toBe(true);
-      expect(w.ideas.get(IDEA)!.state).toBe('opportunity');
+      expect(await pieces.settleOpportunity(IDEA)).toBe(false);
+      expect(await pieces.settleOpportunity(IDEA)).toBe(false);
+      expect(w.ideas.get(IDEA)!.state).toBe('in_interview');
+      expect(w.opps).toEqual([]);
+      expect(w.notifications).toEqual([]);
+      expect(await pieces.opportunityPending(IDEA)).toBe(true);
+      // Accepted, it is one, once.
+      await pieces.acceptOpportunity(ME, IDEA);
       expect(await pieces.settleOpportunity(IDEA)).toBe(true);
       expect(w.opps).toHaveLength(1);
       expect(w.oppEvents.map((e) => e.kind)).toEqual(['generated']);
     });
 
-    it('an interview run with no next piece generates it instead of refusing', async () => {
+    it('chunk 10s: an interview run with no next piece waits quietly: no run, no Opportunity', async () => {
       const service = interview(generatorPieces());
       await service.continueFor(ME, IDEA, 'answer');
-      expect(w.ideas.get(IDEA)!.state).toBe('opportunity');
+      expect(w.ideas.get(IDEA)!.state).toBe('in_interview');
+      expect(w.opps).toEqual([]);
       expect(store.runRows).toEqual([]);
     });
 
-    it('Start with nothing left to ask generates it too', async () => {
+    it('chunk 10s: Start with nothing left to ask says to make it an Opportunity in the chat', async () => {
       const service = interview(generatorPieces());
-      await service.start(ME, IDEA).catch(() => undefined);
-      expect(w.ideas.get(IDEA)!.state).toBe('opportunity');
-      expect(w.opps).toHaveLength(1);
+      await expect(service.start(ME, IDEA)).rejects.toThrow(
+        /Make it an Opportunity in its chat/,
+      );
+      expect(w.ideas.get(IDEA)!.state).toBe('in_interview');
+      expect(w.opps).toEqual([]);
+      expect(store.runRows).toEqual([]);
     });
 
-    it('the tick settles idle ideas whose owner holds the toggle', async () => {
+    it('chunk 10s: the interview view says it is ready, and that its owner may accept', async () => {
+      const view = await interview(generatorPieces()).view(ME, IDEA);
+      expect(view.opportunityReady).toBe(true);
+      expect(view.canAcceptOpportunity).toBe(true);
+    });
+
+    it('chunk 10s: the tick makes no new Opportunity, and does not restart a ready idea whose last run failed', async () => {
+      store.runRows.push({
+        ideaId: IDEA,
+        status: 'failed',
+        createdAt: new Date(),
+      } as never);
       const service = interview(generatorPieces());
+      expect(await service.settleAllOpportunities()).toBe(0);
+      expect(await service.restartFailedRuns()).toBe(0);
+      expect(store.runRows).toHaveLength(1);
+      expect(w.ideas.get(IDEA)!.state).toBe('in_interview');
+      expect(w.opps).toEqual([]);
+    });
+
+    it('the tick still returns an Opportunity a reopen moved back, once its pieces lock again', async () => {
+      const pieces = generatorPieces();
+      await pieces.acceptOpportunity(ME, IDEA);
+      // Moved back (as a reopen does), then the case locks again with no write through the rule.
+      w.ideas.get(IDEA)!.state = 'in_interview';
+      w.opps[0].status = 'revisiting';
+      const service = interview(pieces);
       expect(await service.settleAllOpportunities()).toBe(1);
       expect(w.ideas.get(IDEA)!.state).toBe('opportunity');
+      expect(w.opps.map((o) => [o.code, o.status])).toEqual([
+        [w.opps[0].code, 'active'],
+      ]);
+      expect(w.oppEvents.map((e) => e.kind)).toEqual(['generated', 'returned']);
     });
 
     it('the tick skips an idea with a run running', async () => {
@@ -304,7 +355,7 @@ describe('the next piece this idea needs', () => {
 
     it('never moves an Opportunity back', async () => {
       const pieces = generatorPieces();
-      await pieces.settleOpportunity(IDEA);
+      await pieces.acceptOpportunity(ME, IDEA);
       // A needed piece an agent interviews reopens without a write going through the rule.
       w.ideaPieces.find((x) => x.pieceId === 'p-case')!.state = 'open';
       expect(await pieces.settleOpportunity(IDEA)).toBe(true);

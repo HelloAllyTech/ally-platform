@@ -762,12 +762,13 @@ export class PieceStateService {
     });
   }
 
-  /** The Hub product owner (Settings, `productOwnerUserId`), or null. */
   /**
-   * The Opportunity rule with no piece write behind it: an idea In interview whose needed pieces
-   * are all settled (the rest no agent interviews yet) becomes an Opportunity. Used when there is
-   * nothing left to ask, and on the Hub's tick. Never moves an Opportunity back; the generator
-   * does nothing for an owner without PRODUCT_HUB. True when the idea is an Opportunity after.
+   * The Opportunity rule with no piece write behind it, used when there is nothing left to ask and
+   * on the Hub's tick: an idea that was an Opportunity before (a reopen moved it back) returns once
+   * its needed pieces are all settled (the rest no agent interviews yet). Chunk 10s: it never makes
+   * a new one; a ready idea waits for its owner to accept in the chat. Never moves an Opportunity
+   * back; the generator does nothing for an owner without PRODUCT_HUB. True when the idea is an
+   * Opportunity after.
    */
   async settleOpportunity(ideaId: string): Promise<boolean> {
     const hook = this.opportunities;
@@ -778,6 +779,68 @@ export class PieceStateService {
     });
   }
 
+  /**
+   * Chunk 10s: every needed piece is locked and the idea waits for its owner to make it an
+   * Opportunity (In interview, no Opportunity row). False when the hook can't tell.
+   */
+  async opportunityPending(ideaId: string): Promise<boolean> {
+    const hook = this.opportunities;
+    if (!hook?.pending) return false;
+    return this.store.read(ideaId, (tx) => hook.pending!(tx));
+  }
+
+  /**
+   * Chunk 10s: the idea's owner accepts, in its chat, making it an Opportunity. Under the idea's
+   * lock, in one transaction, through the generator: the code, cards withdrawn, the updates and the
+   * leader choice all as when it was automatic. Only the owner (403); a piece that reopened
+   * meanwhile is a 409; an idea that is already an Opportunity answers with its code.
+   */
+  async acceptOpportunity(
+    userId: number,
+    ideaId: string,
+  ): Promise<{
+    code: string;
+    created: boolean;
+    ownerChoosesLeader: boolean;
+  }> {
+    const hook = this.opportunities;
+    if (!hook?.accept) {
+      throw new ConflictException(
+        'Making it an Opportunity is not available yet.',
+      );
+    }
+    const out = await this.store.write(ideaId, (tx) =>
+      hook.accept!(tx, userId),
+    );
+    switch (out.kind) {
+      case 'accepted':
+        return {
+          code: out.outcome.code,
+          created: true,
+          ownerChoosesLeader: out.outcome.ownerChoosesLeader,
+        };
+      case 'already':
+        return {
+          code: out.code,
+          created: false,
+          ownerChoosesLeader: out.ownerChoosesLeader,
+        };
+      case 'not_owner':
+        throw new ForbiddenException(
+          "Only the idea's owner can make it an Opportunity.",
+        );
+      case 'off':
+        throw new ForbiddenException('The Product Hub is not on for you.');
+      case 'missing':
+        throw new NotFoundException(NOT_FOUND);
+      default:
+        throw new ConflictException(
+          'Something this idea needs changed since you looked, so it is not ready to be an Opportunity yet.',
+        );
+    }
+  }
+
+  /** The Hub product owner (Settings, `productOwnerUserId`), or null. */
   async productOwnerUserId(ideaId: string): Promise<number | null> {
     return this.store.read(ideaId, (tx) => tx.productOwnerUserId());
   }
