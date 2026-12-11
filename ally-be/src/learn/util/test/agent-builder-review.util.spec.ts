@@ -107,7 +107,7 @@ describe('agent-builder-review.util (Roleplay Pilot phase 3)', () => {
 });
 
 describe('the roleplay the reviewers read', () => {
-  it('marks the starting state: the one whose range holds 0', () => {
+  it('shows the states as names and guidelines only, in ladder order', () => {
     const read = JSON.parse(
       roleplayForReview({
         states: [
@@ -116,14 +116,10 @@ describe('the roleplay the reviewers read', () => {
         ],
       }),
     );
+    // Ranges and the starting flag are code's to check; reviewers misread them.
     expect(read.states).toEqual([
-      {
-        name: 'Rupture',
-        guidelines: 'g',
-        scoreRange: [-100, 0],
-        starting: false,
-      },
-      { name: 'Hinting', guidelines: 'g', scoreRange: [0, 50], starting: true },
+      { name: 'Rupture', guidelines: 'g' },
+      { name: 'Hinting', guidelines: 'g' },
     ]);
   });
 
@@ -214,5 +210,70 @@ describe('the roleplay the reviewers read', () => {
         },
       ]),
     ).toEqual(['Safety — role instruction: Gives a dose']);
+  });
+});
+
+describe('isNonProblem', () => {
+  const { isNonProblem } = jest.requireActual(
+    '../agent-builder-review.util',
+  ) as typeof import('../agent-builder-review.util');
+
+  it.each([
+    [
+      'The title matches the plan, so there is no problem here.',
+      'No change needed.',
+    ],
+    ['The opening statements are consistent with the plan.', ''],
+    ['Looks fine.', 'Leave it as is.'],
+    ['Backstory has no issues.', 'None'],
+  ])('drops a finding that says nothing is wrong: %s', (problem, fix) => {
+    expect(isNonProblem(problem, fix)).toBe(true);
+  });
+
+  it.each([
+    [
+      'never names the character Mrs Khan',
+      'Call the character Mrs Khan throughout.',
+    ],
+    [
+      'The backstory is inconsistent with the plan: she is 52 there, 38 here.',
+      'Use 52.',
+    ],
+    ['The age is not consistent with the plan.', 'Use 52.'],
+    [
+      'The title matches the plan, but the description is about a different client.',
+      'Rewrite it.',
+    ],
+  ])('keeps a real problem: %s', (problem, fix) => {
+    expect(isNonProblem(problem, fix)).toBe(false);
+  });
+});
+
+describe('planForReview', () => {
+  it('gives reviewers the plan states without ranges or the starting flag', () => {
+    const { planForReview } = jest.requireActual(
+      '../agent-builder-review.util',
+    ) as typeof import('../agent-builder-review.util');
+    expect(
+      planForReview({
+        title: 't',
+        states: [
+          { name: 'Rupture', guidelines: 'g', scoreLower: -80, scoreUpper: 0 },
+          {
+            name: 'Hinting',
+            guidelines: 'h',
+            scoreLower: 0,
+            scoreUpper: 80,
+            starting: true,
+          },
+        ],
+      }),
+    ).toEqual({
+      title: 't',
+      states: [
+        { name: 'Rupture', guidelines: 'g' },
+        { name: 'Hinting', guidelines: 'h' },
+      ],
+    });
   });
 });
