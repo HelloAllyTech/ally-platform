@@ -20,6 +20,8 @@ const Line: React.FC<{ size?: number; width?: number; children: React.ReactNode 
 );
 
 export type HubIconKey =
+  | "edits"
+  | "replies"
   | "home"
   | "newIdea"
   | "needsYou"
@@ -49,6 +51,19 @@ export const hubIcon: Record<HubIconKey, React.ReactNode> = {
   needsYou: (
     <Line>
       <path d="M4 5h16v11H8l-4 4z" />
+    </Line>
+  ),
+  // A pencil over a line: an edit to review (revamp R7).
+  edits: (
+    <Line>
+      <path d="M4 20h16M6 16.5 15.5 7l2.5 2.5L8.5 19H6z" />
+    </Line>
+  ),
+  // A speech bubble with a reply arrow: replies and mentions (revamp R7).
+  replies: (
+    <Line>
+      <path d="M4 5h16v11H8l-4 4z" />
+      <path d="M13 8.5 10 11l3 2.5M10 11h5" />
     </Line>
   ),
   // A person with lines of notes beside them (board HubInterviewNote).

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 
 import { useLocation } from "react-router-dom";
 
@@ -8,7 +8,7 @@ import { en } from "@constants";
 import { PageBreadcrumbs } from "@routes/PageBreadcrumbs";
 import type { Crumb } from "@routes/routeMeta";
 
-import { hubCopy, searchCopy } from "./copy";
+import { hubCopy, searchCopy, workCopy } from "./copy";
 import { hubPath } from "./hubRoutes";
 import { HubSearch } from "./HubSearch";
 import { ToolsMenu, hubToolLinks, useToolLinks } from "./HubTools";
@@ -40,7 +40,7 @@ export interface HubPageHead {
  * under the top, so the top names its OPP code.
  */
 export const useHubPageHead = (): HubPageHead => {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const ideaId = /\/product-hub\/ideas\/([^/?#]+)/.exec(pathname)?.[1] ?? "";
   // `currentData`: once skipped (another page) the query still holds the last idea (audit #10).
   const { currentData: idea } = useGetHubIdeaQuery(ideaId, { skip: !ideaId });
@@ -63,8 +63,13 @@ export const useHubPageHead = (): HubPageHead => {
         : page(pg.roadmap, [], pg.roadmapAbout);
     case "ideas":
       return page(idea?.idea.title ?? c.idea, [{ label: pg.ideas, to: hubPath.home() }]);
-    case "needs-you":
+    case "needs-you": {
+      // Revamp R7: `?show=` opens Edits to review or Replies & mentions.
+      const show = new URLSearchParams(search).get("show");
+      if (show === "edits") return page(workCopy.editsTitle, [needs], workCopy.editsAbout);
+      if (show === "replies") return page(workCopy.repliesTitle, [needs], workCopy.repliesAbout);
       return page(pg.questions, [needs], pg.questionsAbout);
+    }
     case "bugs":
       return page(pg.bugs, [needs]);
     case "interviews":
@@ -105,7 +110,12 @@ export const HubHeader: React.FC<{ needsYouCount?: number; onMenu?: () => void }
   const head = useHubPageHead();
   const { pathname } = useLocation();
   const [phoneSearch, setPhoneSearch] = useState(false);
-  useEffect(() => setPhoneSearch(false), [pathname]);
+  // A new page closes the phone search: adjusted while rendering, not in an effect.
+  const [searchPath, setSearchPath] = useState(pathname);
+  if (searchPath !== pathname) {
+    setSearchPath(pathname);
+    setPhoneSearch(false);
+  }
 
   return (
     <header data-testid="product-hub-header" className="shrink-0 bg-white">

@@ -1,6 +1,8 @@
 import React, { useEffect, useRef } from "react";
 
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+
+import type { HubNeedsYouCount } from "@api/productHubNeedsYou";
 
 import { useBugsWaitingCount, useHubBugs } from "./bugs/useHubBugs";
 import { hubCopy, shellCopy } from "./copy";
@@ -8,6 +10,7 @@ import { type HubIconKey, hubIcon } from "./hubIcons";
 import { type HubTab, hubPath, hubTabFor } from "./hubRoutes";
 import { useToolLinks, withToolGate } from "./HubTools";
 import { HubUpdatesBell } from "./HubUpdatesBell";
+import { NEEDS_SHOW_PARAM, type NeedsShow } from "./needs-you/NeedsWork";
 import { RecentChats } from "./RecentChats";
 
 const p = hubCopy.panel;
@@ -46,11 +49,15 @@ const Count: React.FC<{ n: number; red?: boolean; label: string; testId?: string
  */
 export const HubPanel: React.FC<{
   needsYouCount: number;
+  /** Revamp R7: the count split by row; older ally-be sends the total only. */
+  needs?: HubNeedsYouCount;
   onNavigate?: () => void;
   onCollapse?: () => void;
   className?: string;
-}> = ({ needsYouCount, onNavigate, onCollapse, className = "" }) => {
-  const { pathname } = useLocation();
+}> = ({ needsYouCount, needs, onNavigate, onCollapse, className = "" }) => {
+  const { pathname, search } = useLocation();
+  const navigate = useNavigate();
+  const show = new URLSearchParams(search).get(NEEDS_SHOW_PARAM);
   const tab = hubTabFor(pathname);
   // Home is lit on Home itself only; an open idea lights its chat in Recent chats instead.
   const lit: HubTab | null = tab === "home" && pathname !== hubPath.home() ? null : tab;
@@ -60,6 +67,13 @@ export const HubPanel: React.FC<{
   const bugs = useHubBugs().allowed;
   const bugsWaiting = useBugsWaitingCount();
   const total = needsYouCount + (bugs ? bugsWaiting : 0);
+  // Revamp R7: Questions, Edits to review and Replies & mentions are Needs you's rows; `?show=`
+  // picks the list, so only one of them is lit.
+  const on = (key: HubTab, sub?: NeedsShow) =>
+    lit === key &&
+    (key !== "needsYou" ||
+      (sub ?? null) === (show === "edits" || show === "replies" ? show : null));
+  const split = needs?.edits !== undefined;
 
   const nav = (
     key: HubTab,
@@ -67,17 +81,24 @@ export const HubPanel: React.FC<{
     to: string,
     icon: HubIconKey,
     extra?: React.ReactNode,
+    sub?: NeedsShow,
   ) => (
     <Link
       to={to}
-      // Home always opens a clean Home, not the last conversation (owner, 12-10).
-      state={key === "home" ? { freshHome: Date.now() } : undefined}
-      onClick={onNavigate}
+      onClick={e => {
+        // Home always opens a clean Home, not the last conversation (owner, 12-10): a new
+        // `freshHome` on each click, stamped when clicked rather than while drawing.
+        if (key === "home" && !e.metaKey && !e.ctrlKey && !e.shiftKey) {
+          e.preventDefault();
+          navigate(to, { state: { freshHome: Date.now() } });
+        }
+        onNavigate?.();
+      }}
       title={label}
-      aria-current={lit === key ? "page" : undefined}
-      data-testid={`hub-nav-${key}`}
+      aria-current={on(key, sub) ? "page" : undefined}
+      data-testid={`hub-nav-${sub ?? key}`}
       className={`flex h-9 min-w-0 items-center gap-2.5 border-0 border-l-[3px] border-solid px-3.5 text-sm text-typography-900 no-underline ${
-        lit === key
+        on(key, sub)
           ? "border-primary-500 bg-primary-50 font-medium"
           : "border-transparent font-normal hover:bg-gray-100"
       }`}
@@ -128,8 +149,30 @@ export const HubPanel: React.FC<{
           p.questions,
           hubPath.needsYou(),
           "needsYou",
-          <Count n={needsYouCount} red label={hubCopy.header.needsYouCount(needsYouCount)} />,
+          <Count
+            n={split ? (needs?.questions ?? 0) : needsYouCount}
+            red
+            label={hubCopy.header.needsYouCount(split ? (needs?.questions ?? 0) : needsYouCount)}
+          />,
         )}
+        {split &&
+          nav(
+            "needsYou",
+            p.edits,
+            `${hubPath.needsYou()}?${NEEDS_SHOW_PARAM}=edits`,
+            "edits",
+            <Count n={needs?.edits ?? 0} label={p.edits} />,
+            "edits",
+          )}
+        {split &&
+          nav(
+            "needsYou",
+            p.replies,
+            `${hubPath.needsYou()}?${NEEDS_SHOW_PARAM}=replies`,
+            "replies",
+            <Count n={needs?.replies ?? 0} label={p.replies} />,
+            "replies",
+          )}
         {bugs &&
           nav(
             "bugs",

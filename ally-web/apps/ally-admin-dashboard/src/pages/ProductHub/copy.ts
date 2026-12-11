@@ -22,6 +22,9 @@ export const hubCopy = {
     /** The revamp's panel (canvas "Revamp · act first", boards 1–2). */
     home: "Home",
     questions: "Questions",
+    /** Revamp R7: Needs you's other rows. */
+    edits: "Edits to review",
+    replies: "Replies & mentions",
     recentChats: "Recent chats",
     /** A chat's stage tag in Recent chats. */
     chatStage: {
@@ -756,7 +759,7 @@ export const homeCopy = {
     quickestFirst: "Quickest first",
     seeAll: (n: number) => `See all ${n}`,
     open: "Open",
-    kind: { question: "Question", decision: "Decision", bug: "Bugs" },
+    kind: { question: "Question", decision: "Decision", bug: "Bugs", edit: "Edit", reply: "Reply" },
     quick: (label: string) => `${label} · Recommended`,
     quickHint: (label: string) => `Answer “${label}”. You can undo it for a few seconds.`,
     leaderHint: "They choose how it's built and own the result. You can undo it for a few seconds.",
@@ -1275,6 +1278,33 @@ export const interviewCopy = {
   asking: "Asking now",
   withSomeone: (name: string) => `With ${name}`,
   byYou: "you",
+};
+
+/** Needs you's Edits to review and Replies & mentions (revamp R7). */
+export const workCopy = {
+  editsTitle: "Edits to review",
+  editsAbout:
+    "Someone edited a PRD section and the Hub has newer text for it. Take the Hub's text or keep the edit.",
+  repliesTitle: "Replies & mentions",
+  repliesAbout: "Comments and answers in drafts you're part of, waiting on your reply.",
+  noEdits: "No edits wait on you.",
+  noReplies: "Nothing waits on your reply.",
+  editTitle: (heading: string) => `The Hub has newer text for ${heading}`,
+  editWhy: (by: string | null) => (by ? `edited by ${by}` : null),
+  accept: "Accept edit",
+  keep: "Keep the edit",
+  reviewInPrd: "Review in the PRD",
+  accepted: "The Hub's text is in the PRD.",
+  kept: "Kept the edit.",
+  reply: "Reply",
+  replyLabel: "Your reply",
+  replied: "Replied.",
+  cancel: "Cancel",
+  open: "Open",
+  on: (quote: string) => `on “${quote.length > 60 ? `${quote.slice(0, 60)}…` : quote}”`,
+  mention: "Mentioned you",
+  someone: "Someone",
+  failed: "That didn't go through. Try again.",
 };
 
 /** Passing questions and Needs you (chunk 07). */

@@ -4,30 +4,41 @@ import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
 import { hubErrorMessage } from "@api/productHub";
-import { type HubNeedsYou, useAnswerHeldQuestionMutation } from "@api/productHubNeedsYou";
+import {
+  type HubEditToReview,
+  type HubNeedsYou,
+  useAnswerHeldQuestionMutation,
+} from "@api/productHubNeedsYou";
 import {
   type HubLeaderOption,
+  type HubPrdSectionKey,
   useChooseHubLeaderMutation,
   useGetHubLeaderOptionsQuery,
+  useReviewHubPrdSectionMutation,
 } from "@api/productHubRoadmap";
 
 import { useBugsWaitingCount, useHubBugs } from "../bugs/useHubBugs";
 import { AnsweredLine, useUndoableSend } from "../components/DecisionCard";
-import { decisionCardCopy, homeCopy, needsYouCopy, roadmapCopy } from "../copy";
+import { decisionCardCopy, homeCopy, needsYouCopy, roadmapCopy, workCopy } from "../copy";
 import { hubPath } from "../hubRoutes";
 import { queueHref } from "../needs-you/NeedsOverview";
 import { decisionTitle, splitNeeds } from "../needs-you/NeedsQueue";
+import { NEEDS_SHOW_PARAM } from "../needs-you/NeedsWork";
 
 const c = homeCopy.act;
 
 /** Questions and decisions waiting on me (never updates), as Home's list counts them. */
 export const waitingCount = (data: HubNeedsYou | undefined): number =>
   data
-    ? data.items.length + (data.betDecisions?.length ?? 0) + splitNeeds(data).decisions.length
+    ? data.items.length +
+      (data.betDecisions?.length ?? 0) +
+      splitNeeds(data).decisions.length +
+      (data.edits?.length ?? 0) +
+      (data.replies?.length ?? 0)
     : 0;
 
 /** A row's kind, as its tag says it (canvas board 1). */
-export type HomeNeedKind = "question" | "decision" | "bug";
+export type HomeNeedKind = "question" | "decision" | "bug" | "edit" | "reply";
 
 /** One thing that needs me, as a row of Home's list. */
 export interface HomeNeed {
@@ -40,6 +51,8 @@ export interface HomeNeed {
   quick: string | null;
   /** A leader choice's OPP code: one click makes its suggested person the leader. */
   leader: string | null;
+  /** Revamp R7: an edit to review, which one click accepts. */
+  edit?: HubEditToReview;
   to: string;
 }
 
@@ -48,6 +61,8 @@ const TAG_TONE: Record<HomeNeedKind, string> = {
   question: "bg-warning-50 text-warning-600",
   decision: "bg-primary-50 text-primary-600",
   bug: "bg-destructive-50 text-destructive-600",
+  edit: "bg-success-50 text-success-600",
+  reply: "bg-gray-100 text-typography-900",
 };
 
 /**
@@ -93,10 +108,36 @@ export const homeNeeds = (data: HubNeedsYou, bugsWaiting: number): HomeNeed[] =>
         to: queueHref({ id: u.id, type: "decision" }),
       }),
     ),
+    // Revamp R7 (canvas board 1): edits to review and replies waiting on me.
+    ...(data.edits ?? []).map(
+      (e): HomeNeed => ({
+        id: `edit:${e.code}:${e.section}`,
+        kind: "edit",
+        title: workCopy.editTitle(e.heading),
+        meta: [e.code, workCopy.editWhy(e.editedBy)].filter(Boolean).join(" · "),
+        at: e.proposedAt,
+        quick: null,
+        leader: null,
+        edit: e,
+        to: `${hubPath.needsYou()}?${NEEDS_SHOW_PARAM}=edits`,
+      }),
+    ),
+    ...(data.replies ?? []).map(
+      (r): HomeNeed => ({
+        id: `reply:${r.noteId}`,
+        kind: "reply",
+        title: `${r.from ?? workCopy.someone}: “${r.text}”`,
+        meta: r.ideaTitle,
+        at: r.at,
+        quick: null,
+        leader: null,
+        to: `${hubPath.needsYou()}?${NEEDS_SHOW_PARAM}=replies`,
+      }),
+    ),
   ];
   const sorted = rows.sort(
     (x, y) =>
-      Number(!(x.quick || x.leader)) - Number(!(y.quick || y.leader)) ||
+      Number(!(x.quick || x.leader || x.edit)) - Number(!(y.quick || y.leader || y.edit)) ||
       (x.at ?? "￿").localeCompare(y.at ?? "￿"),
   );
   if (bugsWaiting > 0)
@@ -168,6 +209,25 @@ export const HomeNeeds: React.FC<{ data: HubNeedsYou }> = ({ data }) => {
         .then(() => toast.success(roadmapCopy.leader.done(name)))
         .catch(e => {
           toast.error(hubErrorMessage(e, roadmapCopy.leader.failed));
+          drop(row.id);
+        }),
+    );
+  };
+
+  const [review] = useReviewHubPrdSectionMutation();
+  const quickEdit = (row: HomeNeed, e: HubEditToReview) => {
+    setAnswered(m => ({ ...m, [row.id]: workCopy.accept }));
+    schedule(row.id, () =>
+      review({
+        code: e.code,
+        key: e.section as HubPrdSectionKey,
+        choice: "hub",
+        baseVersion: e.baseVersion,
+      })
+        .unwrap()
+        .then(() => toast.success(workCopy.accepted))
+        .catch(err => {
+          toast.error(hubErrorMessage(err, workCopy.failed));
           drop(row.id);
         }),
     );
@@ -255,8 +315,17 @@ export const HomeNeeds: React.FC<{ data: HubNeedsYou }> = ({ data }) => {
               {row.leader && (
                 <LeaderQuick code={row.leader} onPick={p => quickLeader(row, row.leader!, p)} />
               )}
+              {row.edit && (
+                <button
+                  type="button"
+                  onClick={() => quickEdit(row, row.edit!)}
+                  className={quickButton}
+                >
+                  {workCopy.accept}
+                </button>
+              )}
               <Link to={row.to} className="shrink-0 text-sm text-primary-500">
-                {c.open}
+                {row.kind === "reply" ? workCopy.reply : c.open}
               </Link>
             </li>
           ),

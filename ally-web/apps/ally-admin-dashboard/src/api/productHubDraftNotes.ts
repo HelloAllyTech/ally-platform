@@ -61,7 +61,9 @@ export const productHubDraftNotesApi = baseAPI.injectEndpoints({
         method: HttpMethod.POST,
         body: { body },
       }),
-      invalidatesTags: (_r, error, { ideaId }) => (error ? [] : note(ideaId)),
+      // Replying or resolving clears the thread from Needs you (revamp R7), so the Hub reads again.
+      invalidatesTags: (_r, error, { ideaId }) =>
+        error ? [] : [...note(ideaId), TAG_TYPES.PRODUCT_HUB_IDEAS],
     }),
     resolveHubDraftNote: builder.mutation<
       { resolved: boolean },
@@ -71,7 +73,9 @@ export const productHubDraftNotesApi = baseAPI.injectEndpoints({
         url: ApiEndpoints.PRODUCT_HUB.IDEA_NOTE_RESOLVE(ideaId, noteId),
         method: HttpMethod.POST,
       }),
-      invalidatesTags: (_r, error, { ideaId }) => (error ? [] : note(ideaId)),
+      // Replying or resolving clears the thread from Needs you (revamp R7), so the Hub reads again.
+      invalidatesTags: (_r, error, { ideaId }) =>
+        error ? [] : [...note(ideaId), TAG_TYPES.PRODUCT_HUB_IDEAS],
     }),
   }),
 });
