@@ -307,9 +307,6 @@ const V2_COMPONENTS: ComponentEntry[] = [
   E("ChoiceRows", "Choices", "Rows with a title and detail; single or multi.", ChoiceSample),
   E("SwatchPicker", "Choices", "Named colour swatches.", SwatchSample),
   E("ColourPicker", "Choices", "Swatches plus a custom colour.", ColourSample),
-  E("PresetPicker", "Choices", "Look presets as light/dark cards.", null, {
-    usedIn: "Look tab (Good Bots home → Look)",
-  }),
   E("Input", "Fields", "Single-line text field (text, number, search, url...).", InputSample),
   E("Textarea", "Fields", "Multi-line text field.", TextareaSample),
   E("Select", "Fields", "Listbox select. Never a native <select>.", SelectSample, {

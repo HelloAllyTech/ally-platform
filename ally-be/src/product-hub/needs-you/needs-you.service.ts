@@ -20,6 +20,7 @@ import {
   INTERVIEW_STORE,
   type InterviewStorePort,
 } from '../interview/interview.store';
+import { ReviewWork } from './review-work';
 import { OpportunitiesService } from '../opportunities/opportunities.service';
 import { PieceStateService } from '../pieces/piece-state.service';
 import { ProductHubSettingsService } from '../service/product-hub-settings.service';
@@ -115,6 +116,11 @@ interface PieceView {
  * While the Hub is Dark only people who hold PRODUCT_HUB can be passed a card, see Needs you or
  * get a Hub update (CONTEXT rule 9): nothing reaches anyone else.
  */
+/** One Roadmap feed row (revamp R8 reads Stuck from it). */
+type FeedItem = Awaited<
+  ReturnType<OpportunitiesService['feed']>
+>['items'][number];
+
 @Injectable()
 export class NeedsYouService {
   private readonly logger = LoggerService.getInstance(NeedsYouService.name);
@@ -131,6 +137,8 @@ export class NeedsYouService {
     @Optional() private readonly bets?: BetDecisionService,
     /** The Roadmap feed: the leader choices that wait on me (absent in older specs). */
     @Optional() private readonly opportunities?: OpportunitiesService,
+    /** Revamp R7: edits to review and replies waiting (absent in older specs). */
+    @Optional() private readonly review?: ReviewWork,
   ) {}
 
   // ── Reads ────────────────────────────────────────────────────────────────────
@@ -138,6 +146,8 @@ export class NeedsYouService {
   /** What waits on me (oldest first), each folded to what its question needs, and my updates. */
   async list(userId: number) {
     await this.assertHub(userId);
+    const feed = await this.feed(userId);
+    const leaders = this.leaderDecisions(feed);
     const cards = await this.store.held(userId);
     const moves = await this.store.moves(cards.map((c) => c.id));
     const items = [];
@@ -160,7 +170,15 @@ export class NeedsYouService {
        * (`youChoose`), not by which update was written: the idea owner who chooses gets an
        * `opportunity` update, never a `choose_leader` one, and an update can scroll away.
        */
-      leaderDecisions: await this.leaderDecisions(userId),
+      leaderDecisions: leaders,
+      /** Revamp R7: PRD sections where the Hub's newer text waits on someone's edit. */
+      edits: await this.edits(userId),
+      /** Revamp R7: draft margin threads whose latest word is someone else's. */
+      replies: this.review ? await this.review.replies(userId) : [],
+      /** Revamp R8: my ideas with nothing left to ask, waiting for me to make them Opportunities. */
+      ready: await this.ready(userId),
+      /** Revamp R8: Opportunities I lead (or own, leaderless) sitting in To build too long. */
+      stuck: this.stuck(userId, feed),
       secondsPerCard: PASS_LIMITS.SECONDS_PER_CARD,
       updates: updates.map((u) => ({
         id: u.id,
@@ -182,16 +200,83 @@ export class NeedsYouService {
   async count(userId: number) {
     await this.assertHub(userId);
     const decisions = this.bets ? await this.bets.countHeldBy(userId) : 0;
-    const leaders = (await this.leaderDecisions(userId)).length;
+    const feed = await this.feed(userId);
+    const leaders = this.leaderDecisions(feed).length;
+    const edits = (await this.edits(userId)).length;
+    const replies = this.review
+      ? (await this.review.replies(userId)).length
+      : 0;
+    const ready = (await this.ready(userId)).length;
+    const stuck = this.stuck(userId, feed).length;
+    const questions =
+      (await this.store.heldCount(userId)) + decisions + leaders;
     return {
-      count: (await this.store.heldCount(userId)) + decisions + leaders,
+      count: questions + edits + replies + ready + stuck,
+      // Revamp R7/R8: the panel's rows (only where this ally-be reads them).
+      ...(this.review ? { questions, edits, replies, ready, stuck } : {}),
     };
   }
 
+  private async edits(userId: number) {
+    return this.review ? this.review.edits(userId) : [];
+  }
+
   /** Each Opportunity whose leader I choose now: the feed's `youChoose`, oldest first. */
-  private async leaderDecisions(userId: number) {
-    if (!this.opportunities) return [];
-    const { items } = await this.opportunities.feed(userId);
+  /** The Roadmap feed, read once per call (leader choices and Stuck both come from it). */
+  private async feed(userId: number): Promise<FeedItem[]> {
+    return this.opportunities
+      ? (await this.opportunities.feed(userId)).items
+      : [];
+  }
+
+  /**
+   * Revamp R8, "Ready for next step": my ideas In interview whose needed pieces are all agreed,
+   * waiting for me to make them Opportunities (the draft's own "Make it an Opportunity" rule).
+   */
+  private async ready(userId: number) {
+    if (!this.review) return [];
+    const ideas = await this.review.interviewing(userId);
+    const out = [];
+    for (const i of ideas) {
+      const pending = await this.pieces
+        .opportunityPending(i.ideaId)
+        .catch(() => false);
+      if (pending)
+        out.push({ ideaId: i.ideaId, title: i.title, since: i.updatedAt });
+    }
+    return out;
+  }
+
+  /**
+   * Revamp R8, "Stuck": a Hub-born Opportunity still To build after `STUCK_DAYS`, asked of its
+   * leader, or of its owner while it has none. Imported ones keep the old Roadmap's history.
+   */
+  private stuck(userId: number, feed: FeedItem[], now = new Date()) {
+    if (!this.review) return [];
+    const limit = PASS_LIMITS.STUCK_DAYS * 86_400_000;
+    return feed
+      .filter(
+        (o) =>
+          !o.imported &&
+          o.stage === 'to_build' &&
+          o.stageSince &&
+          now.getTime() - new Date(o.stageSince).getTime() >= limit &&
+          (o.leader ? o.leader.userId === userId : o.owner.userId === userId),
+      )
+      .map((o) => ({
+        code: o.code,
+        ideaId: o.ideaId,
+        title: o.title,
+        since: o.stageSince as Date | string,
+        days: Math.floor(
+          (now.getTime() - new Date(o.stageSince as Date | string).getTime()) /
+            86_400_000,
+        ),
+      }))
+      .sort((a, b) => b.days - a.days);
+  }
+
+  private leaderDecisions(items: FeedItem[]) {
     return items
       .filter((o) => o.youChoose)
       .map((o) => ({

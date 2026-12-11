@@ -10,6 +10,7 @@ import type { HubNeedsYou } from "@api/productHubNeedsYou";
 const s = vi.hoisted(() => ({
   answer: vi.fn(),
   choose: vi.fn(),
+  review: vi.fn(),
   bugs: { allowed: false, waiting: 0 },
 }));
 
@@ -31,6 +32,13 @@ vi.mock("@api/productHubRoadmap", () => ({
   useChooseHubLeaderMutation: () => [
     (args: unknown) => ({ unwrap: () => Promise.resolve(s.choose(args)) }),
   ],
+  useHubOpportunityActionMutation: () => [vi.fn()],
+  useReviewHubPrdSectionMutation: () => [
+    (args: unknown) => ({ unwrap: () => Promise.resolve(s.review(args)) }),
+  ],
+}));
+vi.mock("@api/productHubInterview", () => ({
+  useAcceptHubOpportunityMutation: () => [vi.fn()],
 }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("../bugs/useHubBugs", () => ({
@@ -184,6 +192,55 @@ describe("HomeNeeds", () => {
       vi.advanceTimersByTime(UNDO_MS + 10);
     });
     expect(s.choose).toHaveBeenCalledWith({ code: "OPP-0002", leaderUserId: 7 });
+  });
+
+  it("lists edits to review, accepted in one click, and replies waiting (revamp R7)", async () => {
+    vi.useFakeTimers();
+    draw(
+      needs({
+        edits: [
+          {
+            code: "OPP-0995",
+            title: "Funder reports",
+            ideaId: "i1",
+            section: "users",
+            heading: "Users and context",
+            baseVersion: 4,
+            editedBy: "Kriti",
+            proposedAt: "2026-12-01T00:00:00Z",
+          },
+        ],
+        replies: [
+          {
+            ideaId: "i2",
+            ideaTitle: "Trainers",
+            noteId: "n1",
+            kind: "comment",
+            quote: null,
+            from: "Sandeep",
+            text: "Check the filters.",
+            at: "2026-12-02T00:00:00Z",
+          },
+        ],
+      }),
+    );
+    const [edit, reply] = screen.getAllByTestId("home-need");
+    expect(edit.textContent).toContain("The Hub has newer text for Users and context");
+    expect(edit.textContent).toContain("OPP-0995 · edited by Kriti");
+    expect(reply.textContent).toContain("Sandeep: “Check the filters.”");
+    expect(within(reply).getByRole("link", { name: "Reply" }).getAttribute("href")).toBe(
+      "/product-hub/needs-you?show=replies",
+    );
+    fireEvent.click(within(edit).getByRole("button", { name: "Accept edit" }));
+    await act(async () => {
+      vi.advanceTimersByTime(UNDO_MS + 10);
+    });
+    expect(s.review).toHaveBeenCalledWith({
+      code: "OPP-0995",
+      key: "users",
+      choice: "hub",
+      baseVersion: 4,
+    });
   });
 
   it("adds the bugs waiting on a decision for someone who may decide", () => {

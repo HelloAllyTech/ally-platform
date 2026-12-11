@@ -31,6 +31,7 @@ import { ProductHubBetDecision } from './product-hub-bet-decision.entity';
 import { ProductHubOldRoadmapImport } from './product-hub-old-roadmap-import.entity';
 import { ProductHubOldRoadmapRefresh } from './product-hub-old-roadmap-refresh.entity';
 import { ProductHubPrdVersion } from './product-hub-prd-version.entity';
+import { ProductHubDraftNote } from './product-hub-draft-note.entity';
 
 export {
   ProductHubAssessmentItem,
@@ -66,6 +67,7 @@ export {
   ProductHubOpportunityComment,
   ProductHubPrdVersion,
   ProductHubCheckReopen,
+  ProductHubDraftNote,
 };
 
 export const PRODUCT_HUB_ENTITIES = [
@@ -102,4 +104,5 @@ export const PRODUCT_HUB_ENTITIES = [
   ProductHubOpportunityComment,
   ProductHubPrdVersion,
   ProductHubCheckReopen,
+  ProductHubDraftNote,
 ];

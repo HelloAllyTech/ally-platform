@@ -4,30 +4,45 @@ import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
 import { hubErrorMessage } from "@api/productHub";
-import { type HubNeedsYou, useAnswerHeldQuestionMutation } from "@api/productHubNeedsYou";
+import { useAcceptHubOpportunityMutation } from "@api/productHubInterview";
+import {
+  type HubEditToReview,
+  type HubNeedsYou,
+  useAnswerHeldQuestionMutation,
+} from "@api/productHubNeedsYou";
 import {
   type HubLeaderOption,
+  type HubPrdSectionKey,
   useChooseHubLeaderMutation,
   useGetHubLeaderOptionsQuery,
+  useHubOpportunityActionMutation,
+  useReviewHubPrdSectionMutation,
 } from "@api/productHubRoadmap";
 
 import { useBugsWaitingCount, useHubBugs } from "../bugs/useHubBugs";
 import { AnsweredLine, useUndoableSend } from "../components/DecisionCard";
-import { decisionCardCopy, homeCopy, needsYouCopy, roadmapCopy } from "../copy";
+import { decisionCardCopy, homeCopy, needsYouCopy, roadmapCopy, workCopy } from "../copy";
 import { hubPath } from "../hubRoutes";
 import { queueHref } from "../needs-you/NeedsOverview";
 import { decisionTitle, splitNeeds } from "../needs-you/NeedsQueue";
+import { NEEDS_SHOW_PARAM } from "../needs-you/NeedsWork";
 
 const c = homeCopy.act;
 
 /** Questions and decisions waiting on me (never updates), as Home's list counts them. */
 export const waitingCount = (data: HubNeedsYou | undefined): number =>
   data
-    ? data.items.length + (data.betDecisions?.length ?? 0) + splitNeeds(data).decisions.length
+    ? data.items.length +
+      (data.betDecisions?.length ?? 0) +
+      splitNeeds(data).decisions.length +
+      (data.edits?.length ?? 0) +
+      (data.replies?.length ?? 0) +
+      (data.ready?.length ?? 0) +
+      (data.stuck?.length ?? 0)
     : 0;
 
 /** A row's kind, as its tag says it (canvas board 1). */
-export type HomeNeedKind = "question" | "decision" | "bug";
+export type HomeNeedKind = "question" | "decision" | "bug" | "edit" | "reply" | "ready" | "stuck";
 
 /** One thing that needs me, as a row of Home's list. */
 export interface HomeNeed {
@@ -40,6 +55,12 @@ export interface HomeNeed {
   quick: string | null;
   /** A leader choice's OPP code: one click makes its suggested person the leader. */
   leader: string | null;
+  /** Revamp R7: an edit to review, which one click accepts. */
+  edit?: HubEditToReview;
+  /** Revamp R8: an idea one click makes an Opportunity. */
+  readyIdea?: string;
+  /** Revamp R8: a stuck Opportunity one click accepts for building, and its tag's days. */
+  stuck?: { code: string; days: number };
   to: string;
 }
 
@@ -48,12 +69,18 @@ const TAG_TONE: Record<HomeNeedKind, string> = {
   question: "bg-warning-50 text-warning-600",
   decision: "bg-primary-50 text-primary-600",
   bug: "bg-destructive-50 text-destructive-600",
+  edit: "bg-success-50 text-success-600",
+  ready: "bg-success-50 text-success-600",
+  stuck: "bg-destructive-50 text-destructive-600",
+  reply: "bg-gray-100 text-typography-900",
 };
 
 /**
  * What needs me, quickest first: rows I can settle in one click (a recommended answer) before rows
  * that need opening; oldest first within each. No date goes last.
  */
+const oneClick = (r: HomeNeed) => !!(r.quick || r.leader || r.edit || r.readyIdea || r.stuck);
+
 export const homeNeeds = (data: HubNeedsYou, bugsWaiting: number): HomeNeed[] => {
   const rows: HomeNeed[] = [
     ...data.items.map(
@@ -93,11 +120,63 @@ export const homeNeeds = (data: HubNeedsYou, bugsWaiting: number): HomeNeed[] =>
         to: queueHref({ id: u.id, type: "decision" }),
       }),
     ),
+    // Revamp R8 (canvas board 1): my ideas ready for their next step, and stuck Opportunities.
+    ...(data.ready ?? []).map(
+      (r): HomeNeed => ({
+        id: `ready:${r.ideaId}`,
+        kind: "ready",
+        title: workCopy.readyLine,
+        meta: r.title,
+        at: r.since,
+        quick: null,
+        leader: null,
+        readyIdea: r.ideaId,
+        to: hubPath.idea(r.ideaId),
+      }),
+    ),
+    ...(data.stuck ?? []).map(
+      (o): HomeNeed => ({
+        id: `stuck:${o.code}`,
+        kind: "stuck",
+        title: workCopy.stuckLine(o.days),
+        meta: `${o.code} · ${o.title}`,
+        at: o.since,
+        quick: null,
+        leader: null,
+        stuck: { code: o.code, days: o.days },
+        to: hubPath.opportunity(o.code),
+      }),
+    ),
+    // Revamp R7 (canvas board 1): edits to review and replies waiting on me.
+    ...(data.edits ?? []).map(
+      (e): HomeNeed => ({
+        id: `edit:${e.code}:${e.section}`,
+        kind: "edit",
+        title: workCopy.editTitle(e.heading),
+        meta: [e.code, workCopy.editWhy(e.editedBy)].filter(Boolean).join(" · "),
+        at: e.proposedAt,
+        quick: null,
+        leader: null,
+        edit: e,
+        to: `${hubPath.needsYou()}?${NEEDS_SHOW_PARAM}=edits`,
+      }),
+    ),
+    ...(data.replies ?? []).map(
+      (r): HomeNeed => ({
+        id: `reply:${r.noteId}`,
+        kind: "reply",
+        title: `${r.from ?? workCopy.someone}: “${r.text}”`,
+        meta: r.ideaTitle,
+        at: r.at,
+        quick: null,
+        leader: null,
+        to: `${hubPath.needsYou()}?${NEEDS_SHOW_PARAM}=replies`,
+      }),
+    ),
   ];
   const sorted = rows.sort(
     (x, y) =>
-      Number(!(x.quick || x.leader)) - Number(!(y.quick || y.leader)) ||
-      (x.at ?? "￿").localeCompare(y.at ?? "￿"),
+      Number(!oneClick(x)) - Number(!oneClick(y)) || (x.at ?? "￿").localeCompare(y.at ?? "￿"),
   );
   if (bugsWaiting > 0)
     sorted.push({
@@ -173,6 +252,53 @@ export const HomeNeeds: React.FC<{ data: HubNeedsYou }> = ({ data }) => {
     );
   };
 
+  const [review] = useReviewHubPrdSectionMutation();
+  const quickEdit = (row: HomeNeed, e: HubEditToReview) => {
+    setAnswered(m => ({ ...m, [row.id]: workCopy.accept }));
+    schedule(row.id, () =>
+      review({
+        code: e.code,
+        key: e.section as HubPrdSectionKey,
+        choice: "hub",
+        baseVersion: e.baseVersion,
+      })
+        .unwrap()
+        .then(() => toast.success(workCopy.accepted))
+        .catch(err => {
+          toast.error(hubErrorMessage(err, workCopy.failed));
+          drop(row.id);
+        }),
+    );
+  };
+
+  const [make] = useAcceptHubOpportunityMutation();
+  const quickReady = (row: HomeNeed, ideaId: string) => {
+    setAnswered(m => ({ ...m, [row.id]: workCopy.make }));
+    schedule(row.id, () =>
+      make(ideaId)
+        .unwrap()
+        .then(o => toast.success(workCopy.made(o.code)))
+        .catch(err => {
+          toast.error(hubErrorMessage(err, workCopy.makeFailed));
+          drop(row.id);
+        }),
+    );
+  };
+
+  const [act] = useHubOpportunityActionMutation();
+  const quickStuck = (row: HomeNeed, code: string) => {
+    setAnswered(m => ({ ...m, [row.id]: workCopy.acceptForBuilding }));
+    schedule(row.id, () =>
+      act({ code, action: "stage", body: { stage: "accepted" } })
+        .unwrap()
+        .then(() => toast.success(workCopy.acceptedForBuilding))
+        .catch(err => {
+          toast.error(hubErrorMessage(err, workCopy.acceptFailed));
+          drop(row.id);
+        }),
+    );
+  };
+
   const quickAnswer = (row: HomeNeed, label: string) => {
     setAnswered(m => ({ ...m, [row.id]: label }));
     schedule(row.id, () =>
@@ -229,7 +355,7 @@ export const HomeNeeds: React.FC<{ data: HubNeedsYou }> = ({ data }) => {
             >
               <span className="w-[104px] shrink-0">
                 <span className={`whitespace-nowrap px-2 py-0.5 text-xs ${TAG_TONE[row.kind]}`}>
-                  {c.kind[row.kind]}
+                  {row.stuck ? c.stuckDays(row.stuck.days) : c.kind[row.kind]}
                 </span>
               </span>
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -255,8 +381,35 @@ export const HomeNeeds: React.FC<{ data: HubNeedsYou }> = ({ data }) => {
               {row.leader && (
                 <LeaderQuick code={row.leader} onPick={p => quickLeader(row, row.leader!, p)} />
               )}
+              {row.edit && (
+                <button
+                  type="button"
+                  onClick={() => quickEdit(row, row.edit!)}
+                  className={quickButton}
+                >
+                  {workCopy.accept}
+                </button>
+              )}
+              {row.readyIdea && (
+                <button
+                  type="button"
+                  onClick={() => quickReady(row, row.readyIdea!)}
+                  className={quickButton}
+                >
+                  {workCopy.make}
+                </button>
+              )}
+              {row.stuck && (
+                <button
+                  type="button"
+                  onClick={() => quickStuck(row, row.stuck!.code)}
+                  className={quickButton}
+                >
+                  {workCopy.acceptForBuilding}
+                </button>
+              )}
               <Link to={row.to} className="shrink-0 text-sm text-primary-500">
-                {c.open}
+                {row.kind === "reply" ? workCopy.reply : c.open}
               </Link>
             </li>
           ),

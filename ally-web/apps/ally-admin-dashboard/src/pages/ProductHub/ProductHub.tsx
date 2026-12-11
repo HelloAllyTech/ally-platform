@@ -109,7 +109,7 @@ export const ProductHub: React.FC = () => {
           data-testid="hub-panel-column"
         >
           {open ? (
-            <HubPanel needsYouCount={count} onCollapse={() => setOpen(false)} />
+            <HubPanel needsYouCount={count} needs={needsYou} onCollapse={() => setOpen(false)} />
           ) : (
             <HubRail needsYouCount={count} onOpen={() => setOpen(true)} />
           )}

@@ -50,14 +50,24 @@ const branding = (
 });
 
 describe("the look resolver", () => {
-  it("reads a server from before CP1 as Minimal, light, with its own colour", () => {
+  it("draws every page in the one Good Bots look, light, with its own colour", () => {
     expect(resolveLook(branding(undefined))).toMatchObject({
-      preset: "minimal",
+      preset: "warm",
       font: "classic",
       mode: "light",
       accent: "#2A6DB0",
       onAccent: "#FFFFFF",
     });
+  });
+
+  it("ignores a preset or font an older page stored: one design system for every bot", () => {
+    const old = resolveLook(branding({ preset: "bold", font: "rounded" }));
+    expect(old).toMatchObject({ preset: "warm", font: "classic", accent: "#2A6DB0" });
+  });
+
+  it("gives a colour that is only an old preset's default the Good Bots colour", () => {
+    const r = resolveLook(branding({ accent: "#264D8E" }));
+    expect(r.accent).toBe("#A5522F");
   });
 
   it("follows the device only when asked", () => {

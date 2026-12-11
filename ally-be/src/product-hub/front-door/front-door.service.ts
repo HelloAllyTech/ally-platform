@@ -476,6 +476,21 @@ export class FrontDoorService {
 
   // ── Running the Hub agent ───────────────────────────────────────────────────
 
+  /**
+   * Revamp R6: "Ask the Hub" about text in a draft PRD. The answer mode (read tools only), with the
+   * same caps as the composer; the words say which idea and text it is about.
+   */
+  async askAbout(userId: number, words: string, now: Date = new Date()) {
+    await this.assertHub(userId);
+    return this.runAgent(
+      userId,
+      'answer',
+      cleanWords(words) ?? words,
+      null,
+      now,
+    );
+  }
+
   private async runAgent(
     userId: number,
     mode: AgentMode,

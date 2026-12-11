@@ -421,6 +421,8 @@ export const DELETE_CASCADE_TABLES = [
   // Chunk 10p: the PRD document's versions.
   'product_hub_prd_versions',
   'product_hub_check_reopens',
+  // Revamp R6: notes in the draft PRD's margin.
+  'product_hub_draft_notes',
 ] as const;
 
 async function factsOf(

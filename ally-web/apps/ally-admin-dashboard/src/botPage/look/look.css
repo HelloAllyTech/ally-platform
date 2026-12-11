@@ -286,3 +286,42 @@
   flex-basis: 100%;
   text-align: center;
 }
+
+/*
+ * The Good Bots design system on every visitor page (tokens.css `.ally-gb`): square corners, no
+ * shadows, hairline borders, one serif. Colour and logo are the builder's; this is not. Circles that
+ * are meaningful shapes (the orb, the avatar, the audio play button) stay circles.
+ */
+.bp-root *:not([class*="orb"]):not(.bp-avatar):not(.bp-welcome-audio__play) {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+.bp-root[data-head] .bp-header {
+  background: var(--brand-bg);
+  border-bottom: 1px solid var(--brand-line-strong);
+}
+.bp-root .bp-logo-tile {
+  background: var(--brand-surface);
+  border: 1px solid var(--brand-line-strong);
+}
+.bp-root .bp-card,
+.bp-root .bp-notice,
+.bp-root .bp-composer__box {
+  border: 1px solid var(--brand-line-strong);
+}
+.bp-root .bp-notice {
+  background: var(--brand-tint);
+  font-family: var(--ally-font-ui);
+}
+.bp-root .bp-heading,
+.bp-root .ally-display {
+  letter-spacing: -0.01em;
+}
+.bp-root .bp-signed-in {
+  background: transparent;
+  border-bottom: 1px solid var(--brand-line);
+}
+/* The clay accent is for light grounds; on dark the initials take the page's ink, which reads. */
+.bp-root[data-theme="dark"] .bp-initials {
+  color: var(--brand-ink);
+}
