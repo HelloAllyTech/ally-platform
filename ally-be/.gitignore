@@ -2,6 +2,10 @@
 /dist
 /node_modules
 
+# Core dumps from a crashed container (written to /app, which is this directory)
+/core
+/core.[0-9]*
+
 # Logs
 /logs
 *.log
