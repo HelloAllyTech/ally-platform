@@ -63,6 +63,7 @@ import {
 } from './old-roadmap-link';
 import {
   bornStage,
+  stageSince,
   HUB_STAGES,
   needsLeader,
   type HubStage,
@@ -118,9 +119,11 @@ export class OpportunitiesService {
 
   async feed(userId: number) {
     await this.assertHub(userId);
-    const [rows, leaderSettings] = await Promise.all([
+    const [rows, leaderSettings, ideas] = await Promise.all([
       this.store.feed(OPPORTUNITY_LIMITS.FEED_MAX),
       this.store.leaderSettings(),
+      this.store.boardIdeas?.(OPPORTUNITY_LIMITS.FEED_MAX) ??
+        Promise.resolve({ inInterview: [], notStarted: 0 }),
     ]);
     // Chunk 10d: an imported Opportunity reads its old Roadmap row (the one source of truth).
     const old = await this.oldLink.views(
@@ -182,6 +185,13 @@ export class OpportunitiesService {
         updatedAt: r.updatedAt,
         /** The Roadmap list's order (chunk 10d): newest activity first. */
         activityAt: r.activityAt ?? r.updatedAt,
+        /**
+         * Revamp R4b, the board: since when it has been in its stage (null for an imported one,
+         * whose stage history is the old Roadmap's), when it was released, and its goal.
+         */
+        stageSince: o ? null : stageSince(r),
+        releasedAt: o ? null : (r.releasedAt ?? null),
+        goalId: o ? null : (r.goalId ?? null),
       };
     });
     const byStage = Object.fromEntries(
@@ -189,6 +199,16 @@ export class OpportunitiesService {
     ) as Record<HubStage, number>;
     return {
       items,
+      /** Revamp R4b: the board's idea columns, team-wide (In interview, and how many Not started). */
+      ideas: {
+        inInterview: ideas.inInterview.map((i) => ({
+          id: i.id,
+          title: i.title,
+          owner: { userId: Number(i.ownerUserId), name: i.ownerName },
+          since: i.since,
+        })),
+        notStarted: ideas.notStarted,
+      },
       counts: {
         all: items.length,
         needsLeader: items.filter((i) => i.status === 'needs_leader').length,

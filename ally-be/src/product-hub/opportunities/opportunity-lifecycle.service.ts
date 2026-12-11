@@ -127,10 +127,15 @@ export class OpportunityLifecycleService {
 
   // ── Stage ────────────────────────────────────────────────────────────────────
 
-  /** Moves it between To build and Building by hand (Released is Mark released). */
+  /**
+   * Moves it between To build, Accepted for building and Building by hand (Released is Mark
+   * released). "Accept for building" on the Roadmap board is this with `accepted` (revamp R4b).
+   */
   async setStage(userId: number, code: string, stage: unknown) {
-    if (stage !== 'to_build' && stage !== 'building') {
-      throw new BadRequestException('Choose To build or Building.');
+    if (stage !== 'to_build' && stage !== 'accepted' && stage !== 'building') {
+      throw new BadRequestException(
+        'Choose To build, Accepted for building or Building.',
+      );
     }
     const facts = await this.mayChange(userId, code);
     this.assertOpen(facts);

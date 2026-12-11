@@ -58,9 +58,9 @@ export class ProductHubOpportunityPatchDto {
 }
 
 export class ProductHubOpportunityStageDto {
-  @ApiProperty({ enum: ['to_build', 'building'] })
-  @IsIn(['to_build', 'building'])
-  stage!: 'to_build' | 'building';
+  @ApiProperty({ enum: ['to_build', 'accepted', 'building'] })
+  @IsIn(['to_build', 'accepted', 'building'])
+  stage!: 'to_build' | 'accepted' | 'building';
 }
 
 export class ProductHubNotPursuingDto {
