@@ -38,6 +38,15 @@ advisory lock (`SkillExperimentEngineService.kick`) — a tick makes many LLM ca
 runs its tasks one after another. `SKILL_EXPERIMENTS_SCHEDULE=off` freezes every loop: experiments
 keep serving their current split, but nothing is judged or drafted.
 
+That lock does not cover the weekly feedback job ([below](#user-feedback-debrief-improvements)),
+which can put its own challenger in the slot at any moment. So each engine write to the slot names
+what it expects there: a launch goes only into an empty slot, and a promotion or retirement applies
+only while the slot still holds the challenger the tick judged. The check is part of the `UPDATE`
+itself (`SkillExperimentStateService.guardedUpdate`), not a read before it. When it fails, the job's
+challenger keeps running. A draft that lost the slot is retired without serving, with a
+`variant_rejected` event. A verdict on a challenger the job already replaced is dropped, and the new
+challenger collects its own sample.
+
 ## Guardrails
 
 - **The runtime contract is locked.** Every placeholder token in the original — `{name}`,
