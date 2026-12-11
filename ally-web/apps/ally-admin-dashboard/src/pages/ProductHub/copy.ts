@@ -1804,6 +1804,45 @@ export const parityCopy = {
   },
 };
 
+/** Revamp R4a (canvas "Roadmap", "Roadmap · list", "Roadmap · card"): the board, the list, the panel. */
+export const boardCopy = {
+  viewLabel: "Show as",
+  view: { board: "Board", list: "List" },
+  leader: "Leader",
+  anyone: "Anyone",
+  you: "You",
+  noLeader: "No leader yet",
+  someone: "Someone",
+  showClosed: "Show closed",
+  empty: "No Opportunities yet. An idea becomes one once its interview is done.",
+  column: {
+    to_build: { name: "Opportunity", about: "PRD settled, not yet being built" },
+    building: { name: "Building", about: "Being built now" },
+    released: { name: "Released", about: "Live" },
+    closed: { name: "Closed", about: "Not pursuing, or archived" },
+  },
+  more: (n: number) => `+ ${n} more`,
+  fewer: "Show fewer",
+  cols: { title: "Title", code: "Code", stage: "Stage", leader: "Leader" },
+  listCount: (shown: number, all: number, closedShown: boolean) =>
+    `${shown} of ${all}${closedShown ? "" : " · Closed hidden"}`,
+  close: "Close",
+  stageLabel: "Stage",
+  answers: (n: number) => `${n} ${n === 1 ? "answer" : "answers"}`,
+  panel: {
+    leader: "Leader",
+    raisedBy: "Raised by",
+    goal: "Fits the goal",
+    next: "Next step",
+    choosesLeader: (who: string) => `${who} chooses its leader`,
+    case: "The case",
+    shapedBy: "Shaped by",
+    readPrd: "Read the PRD",
+    openChat: "Open chat",
+    openPage: "Open",
+  },
+};
+
 export const listCopy = {
   heading: "Roadmap",
   field: "Roadmap list and search",

@@ -3,6 +3,8 @@ import { AnswerRowsService } from './home/answer-rows.service';
 import { Module } from '@nestjs/common';
 import { ChatbotTemplateInstall } from './entity/chatbot-template-install.entity';
 import { TemplateController } from './templates/template.controller';
+import { DemosController } from './demos/demos.controller';
+import { DemosService } from './demos/demos.service';
 import { PlanService } from './templates/plan.service';
 import { TemplateAdminController } from './templates/template-admin.controller';
 import { TemplateAdminService } from './templates/template-admin.service';
@@ -115,6 +117,7 @@ import { BotDraftService } from './service/bot-draft.service';
     ScorecardController,
     GapsController,
     TemplateController,
+    DemosController,
     // Assistants admin → Templates (Ally staff).
     TemplateAdminController,
   ],
@@ -144,6 +147,7 @@ import { BotDraftService } from './service/bot-draft.service';
     SafetyPackReleaseService,
     // Use-case templates (T1).
     TemplateService,
+    DemosService,
     PlanService,
     TemplateRegistryService,
     SetupAnswersService,

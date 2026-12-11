@@ -9,6 +9,8 @@ import { AssistantOnlyHeader } from "../AssistantOnlyHeader";
 
 vi.mock("@api", async importOriginal => ({
   ...(await importOriginal<typeof import("@api")>()),
+  // The Demos icon is for one account: these tests have none.
+  useGetDemosAccessQuery: () => ({ data: { allowed: false } }),
   useGetMyCreditsQuery: () => ({ data: { accountId: null, budgets: [] } }),
   useGetFeatureTogglesQuery: () => ({ data: [] }),
 }));

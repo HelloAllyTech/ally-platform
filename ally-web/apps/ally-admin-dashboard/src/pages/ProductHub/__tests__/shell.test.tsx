@@ -68,7 +68,7 @@ vi.mock("../bugs/useHubBugs", () => ({
 vi.mock("../home/HubHome", () => ({ HubHome: () => <p>home page</p> }));
 vi.mock("../home/IdeaPage", () => ({ IdeaPage: () => <p>idea page</p> }));
 vi.mock("../needs-you/NeedsYouPage", () => ({ NeedsYouPage: () => <p>needs page</p> }));
-vi.mock("../roadmap/RoadmapPage", () => ({ RoadmapPage: () => <p>roadmap page</p> }));
+vi.mock("../roadmap/RoadmapBoard", () => ({ RoadmapBoard: () => <p>roadmap page</p> }));
 vi.mock("../roadmap/OpportunityPage", () => ({ OpportunityPage: () => <p>opp page</p> }));
 vi.mock("../roadmap/DocumentPage", () => ({ DocumentPage: () => <p>doc page</p> }));
 vi.mock("../settings/HubSettings", () => ({ HubSettings: () => <p>settings page</p> }));
@@ -223,8 +223,10 @@ describe("Product Hub shell", () => {
     expect(within(p).getByTestId("hub-recent-chats")).toBeTruthy();
     expect(within(p).queryByTestId("mid-list")).toBeNull();
     expect(within(p).queryByTestId("mid-needs")).toBeNull();
-    if (path.startsWith("/product-hub/roadmap"))
+    // The board (revamp R4a) has the page to itself; an Opportunity keeps its list beside it.
+    if (path.startsWith("/product-hub/roadmap/"))
       expect(within(screen.getByTestId("hub-tool-list")).getByTestId("mid-list")).toBeTruthy();
+    if (path === "/product-hub/roadmap") expect(screen.queryByTestId("hub-tool-list")).toBeNull();
     const current = within(p)
       .queryAllByRole("link")
       .filter(a => a.getAttribute("aria-current") === "page")

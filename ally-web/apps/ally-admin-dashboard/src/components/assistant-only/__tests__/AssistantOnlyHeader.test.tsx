@@ -12,6 +12,8 @@ import { ASSISTANT_HEADER_SLOT_ID } from "../headerSlot";
 const plan = vi.hoisted(() => ({ data: undefined as unknown, features: [] as string[] }));
 vi.mock("@api", async importOriginal => ({
   ...(await importOriginal<typeof import("@api")>()),
+  // The Demos icon is for one account: these tests have none.
+  useGetDemosAccessQuery: () => ({ data: { allowed: false } }),
   useGetMyCreditsQuery: () => ({ data: plan.data }),
   useGetFeatureTogglesQuery: () => ({ data: plan.features }),
   // Terms and Privacy come from the same queries as /terms, /privacy and the login's drawer.
