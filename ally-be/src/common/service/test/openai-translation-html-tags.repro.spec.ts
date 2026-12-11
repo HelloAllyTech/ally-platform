@@ -48,13 +48,11 @@ describe('OpenAITranslationsService keyed HTML translation', () => {
       .spyOn(promptTemplateUtil, 'loadPromptTemplate')
       .mockResolvedValue('Translate to {{languageName}}: {{inputJson}}');
 
-    completionMock = jest
-      .fn()
-      .mockResolvedValue(
-        JSON.stringify({
-          f1: '<p><span>வணக்கம்</span></p>',
-        }),
-      );
+    completionMock = jest.fn().mockResolvedValue(
+      JSON.stringify({
+        f1: '<p><span>வணக்கம்</span></p>',
+      }),
+    );
 
     const service = createService({});
 

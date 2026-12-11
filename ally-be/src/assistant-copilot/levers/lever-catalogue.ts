@@ -1043,9 +1043,15 @@ const ENTRIES: LeverEntry[] = [
     key: 'practice_step',
     label: 'Practice step',
     group: 'conversations',
-    // Built and switched off: it runs only with GOOD_BOTS_PRACTICE_STEP_ENABLED and the output
-    // screen (GOOD_BOTS_OUTPUT_SCREEN_ENABLED, built and also off) both on.
-    status: { kind: 'planned', phase: 5 },
+    // Runs only with GOOD_BOTS_PRACTICE_STEP_ENABLED and the output screen
+    // (GOOD_BOTS_OUTPUT_SCREEN_ENABLED) both on (`needsSwitch`); off, a save refuses it.
+    status: {
+      kind: 'live',
+      reach: { by: 'tool', tool: 'check_session' },
+      fields: [],
+      today:
+        'A step of kind "practice" in the session script (the session field, or a session in the library), checked with check_session.',
+    },
     value: {
       kind: 'parts',
       parts: {
@@ -1082,6 +1088,7 @@ const ENTRIES: LeverEntry[] = [
     howToSee: [{ by: 'checkup', kind: 'answer' }],
     channels: both('Typed turns; HINT asks for a hint.'),
     affectsReplies: true,
+    needsSwitch: 'practiceStep',
   },
   {
     key: 'opening_questions',
