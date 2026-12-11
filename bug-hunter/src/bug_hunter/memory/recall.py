@@ -11,9 +11,9 @@ budget (the builder drops recall first). Closing decisions are checked in code:
   1. diagnosis correct, fix worked or not judged yet, lines unchanged: close as
      duplicate;
   2. diagnosis correct, lines changed: investigate, "possible regression of bug-…";
-  3. diagnosis correct, fix wrong or needed_edits: skip investigate, reuse the
-     confirmed diagnosis, go to reproduce/fix with the past fix, its verdict
-     reason and the approved conventions;
+  3. diagnosis correct, fix wrong, needed_edits or none (no fix yet): skip
+     investigate, reuse the confirmed diagnosis, go to reproduce/fix with the past
+     fix, its verdict reason and the approved conventions;
   4. no verdict: a hint only, never closes;
   5. diagnosis wrong or not_a_bug: not shown as a bug (its wrong theory or false
      alarm record carries the lesson).
@@ -70,7 +70,10 @@ def bug_row(bug: Record, read: Reader) -> str:
         return "hint"
     if not unchanged(getattr(bug, "fingerprints", []), read):
         return "regression"
-    if getattr(bug, "fix_verdict", None) in ("wrong", "needed_edits"):
+    # "none": the diagnosis was confirmed but no fix ever landed, so the bug is
+    # still open: reuse the diagnosis and fix it, never close it as a duplicate
+    # (user, 2026-12-11: bugs 3, 7, 9, 62 closed as duplicates of themselves)
+    if getattr(bug, "fix_verdict", None) in ("wrong", "needed_edits", "none"):
         return "reuse"
     return "duplicate"
 

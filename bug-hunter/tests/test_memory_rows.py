@@ -53,6 +53,15 @@ def test_row1_confirmed_fix_worked_code_unchanged_closes_as_duplicate(
         assert f"CONFIRMED BUG {bid} (a human confirmed it" in prompt
 
 
+def test_row3_a_confirmed_diagnosis_without_a_fix_is_reused_not_closed(
+    config, repo, tmp_path
+) -> None:
+    memory, bid = past_bug(repo, "correct", "none", "right cause, no patch")
+    _, out, prompt = triage(config, repo, tmp_path, memory, "duplicate", bid)
+    assert out["status"] == "triaged" and out.get("reused_from") == bid
+    assert "FIX NOT RIGHT YET" in prompt
+
+
 # row 2 -----------------------------------------------------------------------------
 
 

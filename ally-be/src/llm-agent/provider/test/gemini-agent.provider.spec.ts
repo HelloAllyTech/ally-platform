@@ -1,4 +1,7 @@
-import { GeminiAgentProvider } from '../gemini-agent.provider';
+import {
+  GeminiAgentProvider,
+  SKIP_THOUGHT_SIGNATURE,
+} from '../gemini-agent.provider';
 import {
   AgentStreamEvent,
   AgentStreamRequest,
@@ -177,7 +180,12 @@ describe('GeminiAgentProvider', () => {
       { role: 'user', parts: [{ text: 'Build her.' }] },
       {
         role: 'model',
-        parts: [{ functionCall: { name: 'get_voices', args: {} } }],
+        parts: [
+          {
+            functionCall: { name: 'get_voices', args: {} },
+            thoughtSignature: SKIP_THOUGHT_SIGNATURE,
+          },
+        ],
       },
       {
         role: 'user',
@@ -288,7 +296,12 @@ describe('GeminiAgentProvider', () => {
     expect(captured[0].contents).toEqual([
       {
         role: 'model',
-        parts: [{ functionCall: { name: 'ask_admin', args: {} } }],
+        parts: [
+          {
+            functionCall: { name: 'ask_admin', args: {} },
+            thoughtSignature: SKIP_THOUGHT_SIGNATURE,
+          },
+        ],
       },
       {
         role: 'user',
@@ -396,6 +409,63 @@ describe('GeminiAgentProvider', () => {
       expect(captured[0].config.thinkingConfig).toEqual({ thinkingBudget: 0 });
       expect(captured[1].config.thinkingConfig).toBeUndefined();
       expect(captured[2].config.thinkingConfig).toBeUndefined();
+    });
+  });
+
+  describe('thought signatures', () => {
+    it('keeps the signature Gemini returns on a call and sends it back with that call', async () => {
+      const first = new GeminiAgentProvider(
+        'key',
+        fakeClient([
+          chunk(
+            [
+              {
+                functionCall: { name: 'search', args: { q: 'x' } },
+                thoughtSignature: 'SIG-1',
+              },
+              { functionCall: { name: 'read', args: {} } },
+            ],
+            'STOP',
+          ),
+        ]),
+      );
+      const { final } = await drain(first, request());
+      const calls = final.content.filter((b) => b.type === 'tool_use');
+      expect(calls[0]).toMatchObject({
+        name: 'search',
+        thoughtSignature: 'SIG-1',
+      });
+      expect(calls[1]).not.toHaveProperty('thoughtSignature');
+
+      const captured: any[] = [];
+      const second = new GeminiAgentProvider(
+        'key',
+        fakeClient([chunk([{ text: 'done' }], 'STOP')], captured),
+      );
+      await drain(
+        second,
+        request({
+          messages: [
+            { role: 'user', content: 'Go' },
+            { role: 'assistant', content: final.content },
+            {
+              role: 'user',
+              content: calls.map((c: any) => ({
+                type: 'tool_result' as const,
+                tool_use_id: c.id,
+                content: '{}',
+              })),
+            },
+          ],
+        }),
+      );
+      expect(captured[0].contents[1].parts).toEqual([
+        {
+          functionCall: { name: 'search', args: { q: 'x' } },
+          thoughtSignature: 'SIG-1',
+        },
+        { functionCall: { name: 'read', args: {} } },
+      ]);
     });
   });
 });

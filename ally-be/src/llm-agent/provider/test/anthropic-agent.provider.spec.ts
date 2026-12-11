@@ -1,4 +1,7 @@
-import { AnthropicAgentProvider } from '../anthropic-agent.provider';
+import {
+  AnthropicAgentProvider,
+  withoutGeminiSignatures,
+} from '../anthropic-agent.provider';
 import {
   AgentStreamEvent,
   AgentStreamRequest,
@@ -77,5 +80,35 @@ describe('AnthropicAgentProvider', () => {
 
       expect(sent).not.toHaveProperty('temperature');
     });
+  });
+});
+
+describe('withoutGeminiSignatures', () => {
+  it("drops Gemini's thought signature from tool calls and leaves everything else as it was", () => {
+    const plain = { role: 'user' as const, content: 'hi' };
+    const untouched = {
+      role: 'assistant' as const,
+      content: [{ type: 'text' as const, text: 'ok' }],
+    };
+    const signed = {
+      role: 'assistant' as const,
+      content: [
+        { type: 'text' as const, text: 'looking' },
+        {
+          type: 'tool_use' as const,
+          id: 't1',
+          name: 'search',
+          input: { q: 'x' },
+          thoughtSignature: 'SIG',
+        },
+      ],
+    };
+    const out = withoutGeminiSignatures([plain, untouched, signed]);
+    expect(out[0]).toBe(plain);
+    expect(out[1]).toBe(untouched);
+    expect(out[2].content).toEqual([
+      { type: 'text', text: 'looking' },
+      { type: 'tool_use', id: 't1', name: 'search', input: { q: 'x' } },
+    ]);
   });
 });
