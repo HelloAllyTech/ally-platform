@@ -1318,3 +1318,16 @@ describe('the Good Bots template library’s eight shared lists (2026-12)', () =
     expect(unique.where.not_in).toEqual(['withdrawn']);
   });
 });
+
+describe('RX1 I3: an empty list is never the whole answer', () => {
+  it('no template line tells the bot to stop at an empty detail without searching', () => {
+    const lines = TEMPLATES.flatMap((t) =>
+      t.lists.map((l) => `${t.id}/${l.key}: ${l.line ?? ''}`),
+    );
+    const stops = lines.filter(
+      (line) =>
+        /is empty, say you don’t have it/.test(line) && !/search/.test(line),
+    );
+    expect(stops).toEqual([]);
+  });
+});

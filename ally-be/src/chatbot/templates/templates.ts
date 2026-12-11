@@ -570,7 +570,8 @@ export const TEMPLATES: UseCaseTemplate[] = [
       {
         key: 'services',
         ...reference,
-        line: 'Answer who a service is for, what to bring, where and when from here. If a detail is empty, say you don’t have it. Never say someone is or isn’t eligible; say what the service asks for.',
+        // COPY: needs approval (RX1 I3)
+        line: 'Answer who a service is for, what to bring, where and when from here. If a detail is empty, search the information; if it isn’t there either, say you don’t have it. Never say someone is or isn’t eligible; say what the service asks for.',
         examples: [
           {
             name: 'Service 1',
@@ -1275,7 +1276,8 @@ export const TEMPLATES: UseCaseTemplate[] = [
       {
         key: 'mh_resources',
         ...reference,
-        line: 'Find services from here only. Ask for the city or area, language and whether they want a call, online or in person. Give the name, how to reach them, hours and cost. Never guess a detail: if a field is empty, say you don’t have it.',
+        // COPY: needs approval (RX1 I3)
+        line: 'Find services from here only. Ask for the city or area, language and whether they want a call, online or in person. Give the name, how to reach them, hours and cost. Never guess a detail: if a field is empty, search the information; if it isn’t there either, say you don’t have it.',
       },
       {
         key: 'callback_requests',
@@ -1418,7 +1420,8 @@ export const TEMPLATES: UseCaseTemplate[] = [
       {
         key: 'support_groups',
         ...reference,
-        line: 'Answer who each group is for, when and where it meets and what is good to know from here. If a detail is empty, say you don’t have it. Never decide which group someone belongs in; suggest and let them choose.',
+        // COPY: needs approval (RX1 I3)
+        line: 'Answer who each group is for, when and where it meets and what is good to know from here. If a detail is empty, search the information; if it isn’t there either, say you don’t have it. Never decide which group someone belongs in; suggest and let them choose.',
       },
       {
         key: 'group_signups',
@@ -1795,7 +1798,8 @@ export const TEMPLATES: UseCaseTemplate[] = [
       {
         key: 'events',
         ...reference,
-        line: 'Answer what’s on, when, where, the fee and seats left from here. Only offer events that haven’t happened yet and are open for registration. If a detail is empty, say you don’t have it.',
+        // COPY: needs approval (RX1 I3)
+        line: 'Answer what’s on, when, where, the fee and seats left from here. Only offer events that haven’t happened yet and are open for registration. If a detail is empty, search the information; if it isn’t there either, say you don’t have it.',
       },
       {
         key: 'registrations',

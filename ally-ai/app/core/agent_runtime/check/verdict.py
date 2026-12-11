@@ -58,6 +58,11 @@ class CheckContext:
     #: (chunk 6b). "Nothing's free on Thursday evening" is then an answer, from the
     #: find, not a missing source.
     found_nothing: bool = False
+    #: RX1 I1: the find of the list people book from (`find_slots`) when this run
+    #: found nothing elsewhere (Booked sessions) and never looked there.
+    missed_source: str = ""
+    #: RX1 I3: every find this run made found nothing (and it may not be the answer).
+    only_empty_finds: bool = False
     #: Something in this run can pass the person's request on (chunk 6b): the
     #: `hand_over` tool, or a create tool on a list that takes their details (a
     #: callback or a lead). Without either, it never promises to pass anything on.
