@@ -1859,10 +1859,25 @@ export const prdDocCopy = {
     success: ["How we'll know", "How we'll know"],
     evidence: ["Evidence", "Evidence"],
     openQuestions: ["Open questions", "Questions"],
+    // Chunk 10t.
+    users: ["Users and context", "Users"],
+    existing: ["What already exists", "What exists"],
+    requirements: ["Requirements", "Requirements"],
+    assumptions: ["Assumptions", "Assumptions"],
   } as Record<string, [string, string]>,
   who: "Who is affected",
   pain: "The pain",
   whyNow: "Why it matters now",
+  /** Chunk 10t: Users and context, What already exists, Requirements, Assumptions. */
+  situation: "Their situation",
+  searched: "What the Hub searched",
+  foundNothing:
+    "Research found nothing about this in the places below. That is not proof nothing is there: check before building.",
+  notSearched:
+    "The Hub hasn't searched the code, the wiki, the catalogue or the Product Manual for this yet.",
+  requirementN: (n: number) => `Requirement ${n}`,
+  criteria: "Acceptance criteria",
+  howToCheck: "How to check:",
   inScope: "In scope",
   outOfScope: "Out of scope",
   sources: "Sources",
