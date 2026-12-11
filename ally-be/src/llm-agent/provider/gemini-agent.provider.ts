@@ -14,6 +14,12 @@ import { flattenSystem } from '../util/agent-system.util';
 import { toGeminiParameters } from '../util/gemini-schema.util';
 import { IAgentLlmProvider } from './agent-llm-provider.interface';
 
+/**
+ * Google's documented stand-in for a function call's thought signature when the real one isn't
+ * available (history from another provider, or from before signatures were kept).
+ */
+export const SKIP_THOUGHT_SIGNATURE = 'skip_thought_signature_validator';
+
 const STOP_REASONS: Record<string, AgentStopReason> = {
   STOP: 'end_turn',
   MAX_TOKENS: 'max_tokens',
@@ -114,7 +120,11 @@ export class GeminiAgentProvider implements IAgentLlmProvider {
     let text = '';
     let finishReason: string | undefined;
     let usage: any;
-    const calls: { name: string; input: Record<string, any> }[] = [];
+    const calls: {
+      name: string;
+      input: Record<string, any>;
+      thoughtSignature?: string;
+    }[] = [];
 
     for await (const chunk of stream as AsyncIterable<any>) {
       if (chunk?.usageMetadata) {
@@ -135,6 +145,9 @@ export class GeminiAgentProvider implements IAgentLlmProvider {
           calls.push({
             name: part.functionCall.name,
             input: (part.functionCall.args ?? {}) as Record<string, any>,
+            ...(part.thoughtSignature
+              ? { thoughtSignature: part.thoughtSignature as string }
+              : {}),
           });
         }
       }
@@ -151,6 +164,9 @@ export class GeminiAgentProvider implements IAgentLlmProvider {
         id: syntheticId(call.name, index, response),
         name: call.name,
         input: call.input,
+        ...(call.thoughtSignature
+          ? { thoughtSignature: call.thoughtSignature }
+          : {}),
       });
     });
 
@@ -241,12 +257,21 @@ export class GeminiAgentProvider implements IAgentLlmProvider {
       }
 
       const parts: any[] = [];
+      let signedCall = false;
       for (const block of message.content) {
         if (block.type === 'text' && block.text) {
           parts.push({ text: block.text });
         } else if (block.type === 'tool_use') {
+          // Gemini wants the signature it returned on a call sent back with it. A call without
+          // one (minted by another provider, or stored before signatures were kept) gets Google's
+          // documented placeholder on the turn's first call, which Gemini accepts instead.
+          const signature =
+            block.thoughtSignature ??
+            (signedCall ? undefined : SKIP_THOUGHT_SIGNATURE);
+          signedCall = true;
           parts.push({
             functionCall: { name: block.name, args: block.input ?? {} },
+            ...(signature ? { thoughtSignature: signature } : {}),
           });
         } else if (block.type === 'tool_result') {
           parts.push({

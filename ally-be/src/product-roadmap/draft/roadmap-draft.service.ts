@@ -1626,6 +1626,12 @@ export class RoadmapDraftService {
       (await this.roles
         .roleOf(draft.createdBy as number)
         .catch(() => 'none')) === 'owner';
+    const skipAllowed =
+      isOwner &&
+      !!text.trim() &&
+      goalPicked &&
+      !readiness.ready &&
+      !record.idea?.splitInto?.length;
     return {
       code: record.code as string,
       sessionId: draft.id,
@@ -1648,19 +1654,16 @@ export class RoadmapDraftService {
         failures,
         message:
           failures > 0
-            ? isOwner
-              ? "The idea agent isn't answering right now. Your words are saved. You can submit this idea without the agent check."
-              : "The idea agent isn't answering right now. Your words are saved. Try again later, or ask an Owner to submit it without the agent check."
+            ? !isOwner
+              ? "The idea agent isn't answering right now. Your words are saved. Try again later, or ask an Owner to submit it without the agent check."
+              : skipAllowed || readiness.ready
+                ? "The idea agent isn't answering right now. Your words are saved. You can submit this idea without the agent check."
+                : !goalPicked
+                  ? "The idea agent isn't answering right now. Your words are saved. Pick a product goal, then you can submit this idea without the agent check."
+                  : "The idea agent isn't answering right now. Your words are saved. Try again later."
             : null,
       },
-      submitWithoutAgentCheck: {
-        allowed:
-          isOwner &&
-          !!text.trim() &&
-          goalPicked &&
-          !readiness.ready &&
-          !record.idea?.splitInto?.length,
-      },
+      submitWithoutAgentCheck: { allowed: skipAllowed },
       selfChecked: checks.some((c) => c.source === 'self'),
       // "Fill it in yourself" was removed (lifecycle 2026-11-18): never offered.
       selfCheckOffered: false,
