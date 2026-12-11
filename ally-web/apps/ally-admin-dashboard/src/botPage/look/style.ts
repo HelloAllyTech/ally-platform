@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 
-import { FIXED, FIXED_FONT, FONTS, PRESETS, isPreset } from "./presets";
+import { FIXED, FIXED_FONT, GOOD_BOTS_SERIF, PRESETS, isPreset } from "./presets";
 import { contrastRatio, isHexColour } from "../../utils/brandColour";
 
 import type { BotPageBranding } from "../types";
@@ -32,7 +32,6 @@ export const GOOD_BOTS_FONT: FontId = "classic";
  * one clay accent, Newsreader throughout, square corners. Builders change the accent, logo and cover.
  */
 export const GOOD_BOTS_ACCENT = "#A5522F";
-const GOOD_BOTS_SERIF = `'Newsreader', 'Noto Serif Devanagari', Georgia, serif`;
 const GOOD_BOTS_LIGHT = {
   bg: "#FAF9F5",
   surface: "#FFFFFF",

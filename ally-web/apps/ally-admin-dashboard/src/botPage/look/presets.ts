@@ -177,21 +177,9 @@ export const PRESETS: Record<PresetId, Preset> = {
   },
 };
 
-/** Each font's heading and text stacks. Other Indian scripts fall back to their Noto Sans face. */
-const INDIC =
+/** The Good Bots serif stack; other Indian scripts fall back to their Noto Sans face. */
+export const INDIC =
   "'Noto Sans Bengali', 'Noto Sans Gujarati', 'Noto Sans Gurmukhi', 'Noto Sans Tamil', 'Noto Sans Telugu', 'Noto Sans Kannada', 'Noto Sans Malayalam', 'Noto Sans Oriya'";
-const SANS_DEVA = `'Noto Sans Devanagari', ${INDIC}, system-ui, sans-serif`;
-
-export const FONTS: Record<FontId, { head: string; body: string }> = {
-  clean: { head: `'Geist', ${SANS_DEVA}`, body: `'Geist', ${SANS_DEVA}` },
-  plain: { head: `'Noto Sans', ${SANS_DEVA}`, body: `'Noto Sans', ${SANS_DEVA}` },
-  classic: {
-    head: `'Noto Serif', 'Noto Serif Devanagari', ${INDIC}, Georgia, serif`,
-    body: `'Noto Sans', ${SANS_DEVA}`,
-  },
-  friendly: { head: `'Baloo 2', ${SANS_DEVA}`, body: `'Baloo 2', ${SANS_DEVA}` },
-  rounded: { head: `'Mukta', ${SANS_DEVA}`, body: `'Mukta', ${SANS_DEVA}` },
-};
 
 /** Crisis information and the AI notice: fixed, whatever the preset, colour or font. */
 export const FIXED: Record<
@@ -225,7 +213,8 @@ export const FIXED: Record<
     nLine: "#3A3A42",
   },
 };
-export const FIXED_FONT = "'Newsreader', 'Noto Serif Devanagari', 'Noto Sans Devanagari', Georgia, serif";
+export const GOOD_BOTS_SERIF = `'Newsreader', 'Noto Serif Devanagari', ${INDIC}, Georgia, serif`;
+export const FIXED_FONT = `'Newsreader', 'Noto Serif Devanagari', 'Noto Sans Devanagari', ${INDIC}, Georgia, serif`;
 
 export const isPreset = (v: unknown): v is PresetId =>
   (PRESET_IDS as readonly unknown[]).includes(v);

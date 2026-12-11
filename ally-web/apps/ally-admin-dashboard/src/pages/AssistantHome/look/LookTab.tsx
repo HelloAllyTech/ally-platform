@@ -12,8 +12,7 @@ import { LookPreview, type PreviewDevice, type PreviewScreen } from "./LookPrevi
 import { StartCardsEditor, previewStartCards } from "./StartCardsEditor";
 import { useLookEditor } from "./useLookEditor";
 import { useWelcomeMediaItems } from "./useWelcomeMediaItems";
-import { loadFont } from "../../../botPage/look/fonts";
-import { FONT_IDS, PRESETS } from "../../../botPage/look/presets";
+import { PRESETS } from "../../../botPage/look/presets";
 import { textOnColour } from "../../../botPage/look/style";
 import { COPY } from "../../Onboarding/copy";
 import { HOME, fill } from "../copy";
@@ -117,11 +116,6 @@ export const LookTab: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
     if (hex !== accentNow) set({ accent: hex });
     return null;
   });
-
-  // The font samples draw in their own fonts.
-  useEffect(() => {
-    for (const f of FONT_IDS) loadFont(f);
-  }, []);
 
   if (!look) return null;
   const disabled = !canEdit;
