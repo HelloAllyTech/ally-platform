@@ -80,9 +80,9 @@ export const HubUpdatesBell: React.FC<{
         aria-controls={open ? id : undefined}
         title={place === "rail" ? undefined : b.tip}
         onClick={() => setOpen(v => !v)}
-        className={`relative flex cursor-pointer items-center justify-center border-0 text-typography-900 hover:bg-[#e8e8e8] ${
+        className={`relative flex cursor-pointer items-center justify-center border-0 text-typography-900 hover:bg-gray-100 ${
           place === "rail" ? "size-11" : place === "grid" ? "size-8" : "size-9"
-        } ${open ? "bg-[#e8e8e8]" : "bg-transparent"}`}
+        } ${open ? "bg-gray-100" : "bg-transparent"}`}
       >
         {hubIcon.bell}
         {n > 0 && (
@@ -98,7 +98,7 @@ export const HubUpdatesBell: React.FC<{
       {place === "rail" && !open && (
         <span
           aria-hidden
-          className="pointer-events-none absolute left-[50px] top-2 z-30 hidden whitespace-nowrap bg-[#393939] px-2 py-1 text-xs text-white group-focus-within:block group-hover:block"
+          className="pointer-events-none absolute left-[50px] top-2 z-30 hidden whitespace-nowrap bg-gray-700 px-2 py-1 text-xs text-white group-focus-within:block group-hover:block"
         >
           {b.tip}
         </span>
@@ -109,7 +109,7 @@ export const HubUpdatesBell: React.FC<{
           role="dialog"
           aria-label={b.title(n)}
           data-testid="hub-bell-list"
-          className={`absolute z-40 flex w-[340px] max-w-[calc(100vw-2rem)] flex-col border border-solid border-[#c6c6c6] bg-white shadow-[0_4px_12px_rgba(0,0,0,0.18)] ${
+          className={`absolute z-40 flex w-[340px] max-w-[calc(100vw-2rem)] flex-col border border-solid border-border-medium bg-white shadow-[0_4px_12px_rgba(0,0,0,0.18)] ${
             place === "rail"
               ? "bottom-0 left-[50px]"
               : place === "grid"
@@ -130,7 +130,7 @@ export const HubUpdatesBell: React.FC<{
                     if (!ok) toast.error(b.markFailed);
                   })
                 }
-                className="cursor-pointer border-0 bg-transparent p-0 text-[13px] text-primary-500 hover:underline disabled:opacity-50"
+                className="cursor-pointer border-0 bg-transparent p-0 text-sm text-primary-500 hover:underline disabled:opacity-50"
               >
                 {b.markAll}
               </button>
@@ -138,7 +138,7 @@ export const HubUpdatesBell: React.FC<{
           </div>
           <div className="max-h-[50vh] overflow-y-auto">
             {n === 0 ? (
-              <p className="m-0 border-0 border-t border-solid border-border-light px-3 py-2.5 text-[13px] text-typography-700">
+              <p className="m-0 border-0 border-t border-solid border-border-light px-3 py-2.5 text-sm text-typography-700">
                 {b.none}
               </p>
             ) : (
@@ -164,7 +164,7 @@ export const HubUpdatesBell: React.FC<{
                       aria-label={b.markOne}
                       title={b.markOne}
                       onClick={() => markOne(u.id)}
-                      className="size-8 shrink-0 cursor-pointer border border-solid border-[#c6c6c6] bg-white text-sm font-semibold text-[#24a148] hover:bg-[#f4f4f4]"
+                      className="size-8 shrink-0 cursor-pointer border border-solid border-border-medium bg-white text-sm font-semibold text-success-400 hover:bg-background-secondary"
                     >
                       ✓
                     </button>
@@ -240,7 +240,7 @@ export const HubUpdateToast: React.FC = () => {
           setShown(null);
           navigate(updateTarget(u));
         }}
-        className="cursor-pointer border-0 bg-transparent p-0 text-[13px] text-primary-500 hover:underline"
+        className="cursor-pointer border-0 bg-transparent p-0 text-sm text-primary-500 hover:underline"
       >
         {t.view}
       </button>

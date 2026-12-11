@@ -46,7 +46,7 @@ export const AgentReply: React.FC<{
   return (
     <div
       data-testid="hub-agent-reply"
-      className="flex max-w-[85%] flex-col gap-3 border border-border-light bg-white px-4 py-3 text-[15px] leading-normal text-typography-900"
+      className="flex max-w-[85%] flex-col gap-3 border border-border-light bg-white px-4 py-3 text-md leading-normal text-typography-900"
     >
       <p className="m-0 whitespace-pre-wrap">{text}</p>
 

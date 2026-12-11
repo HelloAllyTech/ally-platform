@@ -61,7 +61,10 @@ export const CaseProgress: React.FC<{ data: HubInterview | undefined }> = ({ dat
     >
       <span aria-hidden className="flex gap-1">
         {Array.from({ length: checks }, (_, i) => (
-          <span key={i} className={`h-1.5 w-5 ${i < met ? "bg-[#24a148]" : "bg-[#e0e0e0]"}`} />
+          <span
+            key={i}
+            className={`h-1.5 w-5 ${i < met ? "bg-success-400" : "bg-background-tertiary"}`}
+          />
         ))}
       </span>
       <span>
@@ -77,10 +80,10 @@ type Mark = "met" | "partly_met" | "asking" | "open";
 
 const markSign: Record<Mark, string> = { met: "✓", partly_met: "◐", asking: "●", open: "○" };
 const markTone: Record<Mark, string> = {
-  met: "text-[#24a148]",
-  partly_met: "text-[#8e6a00]",
+  met: "text-success-400",
+  partly_met: "text-warning-500",
   asking: "text-primary-500",
-  open: "text-[#a8a8a8]",
+  open: "text-gray-400",
 };
 
 /**

@@ -103,8 +103,8 @@ const NewPieceDialog: React.FC<{
           ))}
         </Select>
         <div className="flex flex-col gap-2">
-          <span className="text-[14px]">{c.firstCheck} *</span>
-          {first ? <span className="text-[14px]">{first.label}</span> : null}
+          <span className="text-base">{c.firstCheck} *</span>
+          {first ? <span className="text-base">{first.label}</span> : null}
           <Button
             kind="tertiary"
             size="sm"
@@ -151,16 +151,16 @@ const PieceDetail: React.FC<{
         <h3 className="m-0 flex-auto text-lg font-medium">
           {pieceShownName(piece)}
           {piece.archived && (
-            <span className="ml-2 text-[14px] font-normal text-typography-700">· {c.archived}</span>
+            <span className="ml-2 text-base font-normal text-typography-700">· {c.archived}</span>
           )}
         </h3>
         {line && (
-          <span className="text-[13px] text-typography-700" data-testid="hub-piece-version">
+          <span className="text-sm text-typography-700" data-testid="hub-piece-version">
             {line}
           </span>
         )}
       </div>
-      <div className="flex flex-wrap items-end gap-6 text-[14px]">
+      <div className="flex flex-wrap items-end gap-6 text-base">
         <Select
           id="hub-piece-agent"
           labelText={c.interviewedBy}
@@ -189,9 +189,9 @@ const PieceDetail: React.FC<{
                     aria-pressed={on}
                     disabled={busy}
                     onClick={() => toggleTag(tag.id)}
-                    className={`shrink-0 px-2.5 py-1 text-[13px] disabled:cursor-default ${
+                    className={`shrink-0 px-2.5 py-1 text-sm disabled:cursor-default ${
                       on
-                        ? "bg-[#d0e2ff] text-[#002d9c]"
+                        ? "bg-primary-100 text-primary-700"
                         : "border border-border-medium bg-gray-50 text-typography-700"
                     }`}
                   >
@@ -221,8 +221,8 @@ const PieceDetail: React.FC<{
       />
 
       <div className="border-t border-border-light pt-4">
-        <div className="mb-2 text-[14px] font-medium">{c.requiredFor}</div>
-        <div className="flex flex-wrap gap-2 text-[13px]">
+        <div className="mb-2 text-base font-medium">{c.requiredFor}</div>
+        <div className="flex flex-wrap gap-2 text-sm">
           {settings.types
             .filter(t => !t.archived)
             .map(t => ({
@@ -235,7 +235,7 @@ const PieceDetail: React.FC<{
                 key={u.typeId}
                 className={
                   u.requirement === "required"
-                    ? "bg-[#defbe6] px-2.5 py-1 text-[#0e6027]"
+                    ? "bg-success-50 px-2.5 py-1 text-success-600"
                     : "border border-border-medium bg-gray-50 px-2.5 py-[3px] text-typography-700"
                 }
               >
@@ -243,7 +243,7 @@ const PieceDetail: React.FC<{
               </span>
             ))}
         </div>
-        <Link to={hubPath.settings("types")} className="mt-2 inline-block text-[13px]">
+        <Link to={hubPath.settings("types")} className="mt-2 inline-block text-sm">
           {c.editInTypes}
         </Link>
       </div>
@@ -305,7 +305,7 @@ export const PiecesSettings: React.FC<{ settings: HubSettings; readOnly: boolean
           </Button>
         )}
       </div>
-      <p className="m-0 text-[14px] text-typography-700">{c.intro}</p>
+      <p className="m-0 text-base text-typography-700">{c.intro}</p>
       <div className="flex flex-wrap border border-border-light bg-white">
         <ul
           aria-label={c.pieces}
@@ -319,9 +319,9 @@ export const PiecesSettings: React.FC<{ settings: HubSettings; readOnly: boolean
                   type="button"
                   aria-current={on ? "true" : undefined}
                   onClick={() => select(piece.key)}
-                  className={`flex w-full justify-between gap-3 px-4 py-3.5 text-left text-[14px] ${
+                  className={`flex w-full justify-between gap-3 px-4 py-3.5 text-left text-base ${
                     i ? "border-t border-border-light" : ""
-                  } ${on ? "bg-[#edf5ff] font-medium shadow-[inset_3px_0_0_#0f62fe]" : "hover:bg-gray-50"} ${
+                  } ${on ? "bg-primary-50 font-medium shadow-[inset_3px_0_0_theme(colors.primary.500)]" : "hover:bg-gray-50"} ${
                     piece.archived ? "text-typography-700" : ""
                   }`}
                 >

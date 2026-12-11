@@ -158,7 +158,7 @@ export const IdeaPage: React.FC = () => {
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
             <h1
-              className="m-0 min-w-0 break-words text-[18px] font-semibold leading-snug text-typography-900 md:text-2xl"
+              className="m-0 min-w-0 break-words text-xl font-semibold leading-snug text-typography-900 md:text-2xl"
               data-testid="idea-title"
             >
               {idea.title}
@@ -185,7 +185,7 @@ export const IdeaPage: React.FC = () => {
           type="button"
           aria-expanded={details}
           onClick={() => setDetails(v => !v)}
-          className="min-h-9 shrink-0 border border-border-light bg-white px-3.5 text-sm text-typography-900 hover:bg-[#f4f4f4]"
+          className="min-h-9 shrink-0 border border-border-light bg-white px-3.5 text-sm text-typography-900 hover:bg-background-secondary"
         >
           {details ? (
             c.hideDetails
@@ -218,7 +218,7 @@ export const IdeaPage: React.FC = () => {
         onRequestClose={() => setConfirmDelete(false)}
         size="sm"
       >
-        <p className="m-0 text-[14px] text-typography-900" data-testid="idea-delete-dialog">
+        <p className="m-0 text-base text-typography-900" data-testid="idea-delete-dialog">
           {c.remove.body}
         </p>
       </Modal>
@@ -239,7 +239,7 @@ export const IdeaPage: React.FC = () => {
               </div>
               <div className="flex flex-col gap-2">
                 <h2 className="m-0 text-base font-semibold text-typography-900">{c.theirWords}</h2>
-                <blockquote className="m-0 whitespace-pre-wrap border-l-4 border-primary-500 bg-white px-4 py-3 text-[15px] leading-relaxed text-typography-900">
+                <blockquote className="m-0 whitespace-pre-wrap border-l-4 border-primary-500 bg-white px-4 py-3 text-md leading-relaxed text-typography-900">
                   {idea.words}
                 </blockquote>
                 {idea.source === "spoken" && (

@@ -127,11 +127,11 @@ export const WaitingLine: React.FC = () => {
     <Link
       to={hubPath.needsYou()}
       data-testid="hub-waiting-line"
-      className="flex items-center gap-2.5 border border-border-light border-l-[3px] border-l-[#da1e28] bg-white px-3 py-2 text-sm text-typography-900 no-underline hover:bg-[#f4f4f4]"
+      className="flex items-center gap-2.5 border border-border-light border-l-[3px] border-l-destructive-500 bg-white px-3 py-2 text-sm text-typography-900 no-underline hover:bg-background-secondary"
     >
       <span
         aria-hidden
-        className="rounded-[10px] bg-[#da1e28] px-[7px] py-px text-xs font-semibold text-white"
+        className="rounded-[10px] bg-destructive-500 px-[7px] py-px text-xs font-semibold text-white"
       >
         {n}
       </span>

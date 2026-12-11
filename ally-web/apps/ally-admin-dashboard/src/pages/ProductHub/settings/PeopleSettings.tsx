@@ -163,8 +163,8 @@ const DecisionsSection: React.FC<{
   const row = (title: string, hint: React.ReactNode, control: React.ReactNode) => (
     <div className="flex flex-wrap items-center gap-4 border-t border-border-light px-5 py-4">
       <div className="min-w-0 flex-[999_1_360px]">
-        <div className="text-[15px] font-medium">{title}</div>
-        <div className="mt-0.5 text-[13px] text-typography-700">{hint}</div>
+        <div className="text-md font-medium">{title}</div>
+        <div className="mt-0.5 text-sm text-typography-700">{hint}</div>
       </div>
       <div className="shrink-0">{control}</div>
     </div>
@@ -174,7 +174,7 @@ const DecisionsSection: React.FC<{
     <section aria-label={p.decisionsTitle} className="border border-border-light bg-white">
       <div className="px-5 py-4">
         <h2 className="m-0 text-xl font-medium">{p.decisionsTitle}</h2>
-        <p className="m-0 mt-1 text-[14px] text-typography-700">{p.decisionsIntro}</p>
+        <p className="m-0 mt-1 text-base text-typography-700">{p.decisionsIntro}</p>
       </div>
       {row(
         p.ownerPicksLeaders,
@@ -257,7 +257,7 @@ const DecisionsSection: React.FC<{
         waitingOnOwner ? (
           <>
             {p.productOwnerHint}{" "}
-            <span className="text-[#a2191f]" data-testid="hub-owner-needed">
+            <span className="text-destructive-600" data-testid="hub-owner-needed">
               {p.ownerNeeded(waitingOnOwner)}
             </span>
           </>
@@ -305,7 +305,7 @@ const DecisionsSection: React.FC<{
         </Select>,
       )}
       <div className="overflow-x-auto border-t border-border-light">
-        <table className="w-full min-w-[640px] border-collapse text-[14px]">
+        <table className="w-full min-w-[640px] border-collapse text-base">
           <thead>
             <tr className="bg-gray-200 text-left">
               <th className="px-5 py-2.5 font-semibold">{p.decisionColumns.decision}</th>
@@ -340,7 +340,7 @@ const DecisionsSection: React.FC<{
                     )}
                     {decidesNobody(d) && (
                       <div
-                        className="mt-1 text-xs text-[#a2191f]"
+                        className="mt-1 text-xs text-destructive-600"
                         role="note"
                         data-testid={`hub-decision-nobody-${d.key}`}
                       >
@@ -490,7 +490,7 @@ const PersonDialog: React.FC<{
           </Select>
         )}
         <fieldset className="flex flex-col gap-3">
-          <legend className="mb-2 text-[14px] font-medium">{p.columns.expertise}</legend>
+          <legend className="mb-2 text-base font-medium">{p.columns.expertise}</legend>
           {tags.map(tag => (
             <div key={tag.id} className="flex flex-col gap-1">
               <Checkbox
@@ -583,7 +583,7 @@ const ExpertiseSection: React.FC<{
       type="button"
       aria-pressed={filter === key}
       onClick={() => setFilter(key)}
-      className={`shrink-0 px-3 py-1.5 text-[13px] ${
+      className={`shrink-0 px-3 py-1.5 text-sm ${
         filter === key
           ? "bg-gray-900 text-white"
           : "border border-border-medium bg-gray-50 text-typography-900 hover:bg-gray-100"
@@ -598,7 +598,7 @@ const ExpertiseSection: React.FC<{
       <div className="flex flex-wrap items-center gap-3 px-5 py-4">
         <div className="min-w-0 flex-auto">
           <h2 className="m-0 text-xl font-medium">{p.expertiseTitle}</h2>
-          <p className="m-0 mt-1 text-[14px] text-typography-700">{p.expertiseIntro}</p>
+          <p className="m-0 mt-1 text-base text-typography-700">{p.expertiseIntro}</p>
         </div>
         {!readOnly && (
           <div className="flex flex-wrap gap-2">
@@ -622,7 +622,7 @@ const ExpertiseSection: React.FC<{
         {active.map(tag => chip(tag.id, tag.name, tag.people.length))}
       </div>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[680px] border-collapse text-[14px]">
+        <table className="w-full min-w-[680px] border-collapse text-base">
           <thead>
             <tr className="bg-gray-200 text-left">
               <th className="px-5 py-2.5 font-semibold">{p.columns.person}</th>

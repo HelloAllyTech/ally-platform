@@ -31,9 +31,9 @@ const longDate = (iso: string | Date) =>
 
 const btn = {
   primary:
-    "cursor-pointer whitespace-nowrap border border-solid border-primary-500 bg-primary-500 px-3 py-1.5 text-[13px] text-white disabled:cursor-not-allowed disabled:opacity-50",
+    "cursor-pointer whitespace-nowrap border border-solid border-primary-500 bg-primary-500 px-3 py-1.5 text-sm text-white disabled:cursor-not-allowed disabled:opacity-50",
   ghost:
-    "cursor-pointer whitespace-nowrap border border-solid border-primary-500 bg-transparent px-3 py-1.5 text-[13px] text-primary-500 no-underline",
+    "cursor-pointer whitespace-nowrap border border-solid border-primary-500 bg-transparent px-3 py-1.5 text-sm text-primary-500 no-underline",
 };
 
 /**
@@ -122,12 +122,12 @@ const NoteBody: React.FC<{ text: string }> = ({ text }) => {
     .map(t => t.trim())
     .filter(Boolean);
   return (
-    <div className="flex flex-col gap-2.5 px-[18px] pb-4 text-[15px] leading-relaxed">
+    <div className="flex flex-col gap-2.5 px-[18px] pb-4 text-md leading-relaxed">
       {parts.map((p, i) =>
         /^[“"][\s\S]*[”"]$/.test(p) ? (
           <blockquote
             key={i}
-            className="m-0 whitespace-pre-wrap break-words border-0 border-l-[3px] border-solid border-[#a6c8ff] bg-[#f6f9ff] px-3 py-1.5 font-serif"
+            className="m-0 whitespace-pre-wrap break-words border-0 border-l-[3px] border-solid border-primary-200 bg-primary-50 px-3 py-1.5 font-serif"
           >
             {p}
           </blockquote>
@@ -166,7 +166,7 @@ const MoreMenu: React.FC<{ onDelete: () => void }> = ({ onDelete }) => {
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen(v => !v)}
-        className="flex size-8 cursor-pointer items-center justify-center border border-solid border-[#c6c6c6] bg-transparent text-base"
+        className="flex size-8 cursor-pointer items-center justify-center border border-solid border-border-medium bg-transparent text-base"
       >
         ⋯
       </button>
@@ -184,7 +184,7 @@ const MoreMenu: React.FC<{ onDelete: () => void }> = ({ onDelete }) => {
                 setOpen(false);
                 onDelete();
               }}
-              className="block w-full cursor-pointer border-0 bg-transparent px-4 py-2.5 text-left text-sm text-[#da1e28] hover:bg-gray-100"
+              className="block w-full cursor-pointer border-0 bg-transparent px-4 py-2.5 text-left text-sm text-destructive-500 hover:bg-gray-100"
             >
               {c.delete}
             </button>
@@ -229,10 +229,10 @@ export const InterviewNotePage: React.FC = () => {
   return (
     <div className="px-4 py-5 md:px-6" data-testid="hub-interview-note">
       <div className="flex items-center gap-2.5">
-        <Link to={hubPath.interviews()} className="text-[13px] text-primary-500 md:hidden">
+        <Link to={hubPath.interviews()} className="text-sm text-primary-500 md:hidden">
           {c.back}
         </Link>
-        <span className="hidden text-[13px] text-typography-700 md:inline">
+        <span className="hidden text-sm text-typography-700 md:inline">
           {c.noteMeta(shortDate(note.createdAt) ?? "", authorOf(note))}
         </span>
         <span className="flex-1" />
@@ -245,13 +245,13 @@ export const InterviewNotePage: React.FC = () => {
           </>
         )}
       </div>
-      <div className="mt-2 text-[13px] text-typography-700 md:hidden">
+      <div className="mt-2 text-sm text-typography-700 md:hidden">
         {c.noteMeta(shortDate(note.createdAt) ?? "", authorOf(note))}
       </div>
-      <h1 className="mb-1 mt-1.5 break-words text-[26px] font-normal text-typography-900">
+      <h1 className="mb-1 mt-1.5 break-words text-2xl font-normal text-typography-900">
         {note.title}
       </h1>
-      <div className="mb-[18px] text-[13px] text-typography-700">{c.whoHint}</div>
+      <div className="mb-[18px] text-sm text-typography-700">{c.whoHint}</div>
       <div className="flex max-w-[860px] flex-col gap-4">
         {note.interviewee && (
           // Older notes from the old Roadmap may name who was interviewed; shown as they are.
@@ -270,7 +270,7 @@ export const InterviewNotePage: React.FC = () => {
             <summary className="cursor-pointer px-[18px] py-3.5 text-xs font-semibold uppercase tracking-[.3px] text-typography-700">
               {c.transcript}
             </summary>
-            <p className="m-0 whitespace-pre-wrap break-words px-[18px] pb-4 font-mono text-[13px]">
+            <p className="m-0 whitespace-pre-wrap break-words px-[18px] pb-4 font-mono text-sm">
               {note.transcript}
             </p>
           </details>
@@ -298,7 +298,7 @@ export const InterviewNotePage: React.FC = () => {
 };
 
 const fieldClass =
-  "w-full border-0 border-b border-solid border-[#8d8d8d] bg-[#f4f4f4] px-3 py-[9px] text-sm text-typography-900 outline-none focus:shadow-[inset_0_0_0_2px_#0f62fe]";
+  "w-full border-0 border-b border-solid border-border-dark bg-background-secondary px-3 py-[9px] text-sm text-typography-900 outline-none focus:shadow-[inset_0_0_0_2px_theme(colors.primary.500)]";
 
 /**
  * A new note, or editing one (board HubInterviewNew): Who (a role and organisation, never a name),
@@ -346,9 +346,9 @@ const NoteForm: React.FC<{ note: RoadmapInterviewNote | null }> = ({ note }) => 
         <h1 className="m-0 text-2xl font-normal text-typography-900">
           {note ? f.editTitle : f.newTitle}
         </h1>
-        <label className="flex flex-col gap-1.5 text-[13px] text-typography-700">
+        <label className="flex flex-col gap-1.5 text-sm text-typography-700">
           <span>
-            {f.who} <span className="text-[#6f6f6f]">{f.required}</span>
+            {f.who} <span className="text-typography-500">{f.required}</span>
           </span>
           <input
             value={who}
@@ -359,19 +359,19 @@ const NoteForm: React.FC<{ note: RoadmapInterviewNote | null }> = ({ note }) => 
             className={fieldClass}
           />
         </label>
-        <div className="flex flex-col gap-1.5 text-[13px] text-typography-700">
+        <div className="flex flex-col gap-1.5 text-sm text-typography-700">
           <span id="hub-interview-when">{f.when}</span>
           <div
             aria-labelledby="hub-interview-when"
-            className="min-h-9 border-0 border-b border-solid border-[#c6c6c6] bg-[#f4f4f4] px-3 py-[9px] text-sm text-typography-900"
+            className="min-h-9 border-0 border-b border-solid border-border-medium bg-background-secondary px-3 py-[9px] text-sm text-typography-900"
           >
             {longDate(note?.createdAt ?? new Date())}
           </div>
-          <span className="text-xs text-[#6f6f6f]">{note ? f.whenEdit : f.whenNew}</span>
+          <span className="text-xs text-typography-500">{note ? f.whenEdit : f.whenNew}</span>
         </div>
-        <label className="flex flex-col gap-1.5 text-[13px] text-typography-700">
+        <label className="flex flex-col gap-1.5 text-sm text-typography-700">
           <span>
-            {f.notes} <span className="text-[#6f6f6f]">{f.required}</span>
+            {f.notes} <span className="text-typography-500">{f.required}</span>
           </span>
           <textarea
             value={text}
@@ -382,7 +382,7 @@ const NoteForm: React.FC<{ note: RoadmapInterviewNote | null }> = ({ note }) => 
             className={`${fieldClass} min-h-[240px] resize-y md:min-h-[360px]`}
           />
           {text.trim().length > NOTES_MAX && (
-            <span className="text-xs text-[#da1e28]">{f.tooLong(NOTES_MAX)}</span>
+            <span className="text-xs text-destructive-500">{f.tooLong(NOTES_MAX)}</span>
           )}
         </label>
         <div className="flex items-center gap-2.5">
@@ -394,7 +394,7 @@ const NoteForm: React.FC<{ note: RoadmapInterviewNote | null }> = ({ note }) => 
           </Link>
         </div>
       </div>
-      <aside className="order-first border border-solid border-border-light bg-white px-4 py-3.5 text-[13px] leading-relaxed text-[#393939] md:order-none md:w-[300px] md:self-start md:shrink-0">
+      <aside className="order-first border border-solid border-border-light bg-white px-4 py-3.5 text-sm leading-relaxed text-gray-700 md:order-none md:w-[300px] md:self-start md:shrink-0">
         <div className="mb-1.5 font-semibold text-typography-900">{f.safeTitle}</div>
         {f.safeBody}
       </aside>

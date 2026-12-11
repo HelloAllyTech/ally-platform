@@ -126,14 +126,14 @@ export const LeaderDecisionCard: React.FC<{
   if (onCancel) moves.push({ label: dc.cancel, onSelect: onCancel });
 
   const status = isLoading ? (
-    <div role="status" className="flex items-center gap-2 text-[13px] text-typography-700">
+    <div role="status" className="flex items-center gap-2 text-sm text-typography-700">
       <InlineLoading />
       <span>{rc.leader.loading}</span>
     </div>
   ) : isError && !data ? (
     <HubLoadFailed label={liveCopy.peopleFailed} onRetry={refetch} />
   ) : people.length === 0 ? (
-    <p className="m-0 text-[13px] text-typography-700">{rc.leader.nobody}</p>
+    <p className="m-0 text-sm text-typography-700">{rc.leader.nobody}</p>
   ) : null;
 
   return (

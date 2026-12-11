@@ -14,9 +14,9 @@ export interface SaveNoticeState {
 }
 
 const tone: Record<SaveNoticeState["kind"], string> = {
-  success: "border-[#24a148] bg-[#defbe6]",
-  info: "border-[#0f62fe] bg-[#edf5ff]",
-  error: "border-[#da1e28] bg-[#fff1f1]",
+  success: "border-success-400 bg-success-50",
+  info: "border-primary-500 bg-primary-50",
+  error: "border-destructive-500 bg-destructive-50",
 };
 
 /**
@@ -32,7 +32,7 @@ export const SaveNotice: React.FC<{
   <div
     role={notice.kind === "error" ? "alert" : "status"}
     data-testid={testId}
-    className={`flex flex-wrap items-center gap-3 border-l-[3px] px-4 py-3 text-[14px] text-typography-900 ${tone[notice.kind]}`}
+    className={`flex flex-wrap items-center gap-3 border-l-[3px] px-4 py-3 text-base text-typography-900 ${tone[notice.kind]}`}
   >
     <span className="min-w-0 flex-[1_1_240px]">{notice.text}</span>
     {notice.conflict && onReloadLatest && (

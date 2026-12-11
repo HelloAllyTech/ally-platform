@@ -37,15 +37,15 @@ import { AddSection, Lock, download, prdSections } from "./Prd";
  * check-by-check view.
  */
 
-const serif = "m-0 font-serif text-[15px] leading-[1.55] text-[#161616] md:leading-[1.6]";
-const h2 = "m-0 text-[16px] font-semibold text-[#161616] md:text-[17px]";
-const h3 = "m-0 text-[13px] font-semibold text-[#525252]";
+const serif = "m-0 font-serif text-md leading-[1.55] text-typography-900 md:leading-[1.6]";
+const h2 = "m-0 text-lg font-semibold text-typography-900 md:text-lg";
+const h3 = "m-0 text-sm font-semibold text-typography-700";
 const sectionCls =
-  "flex scroll-mt-4 flex-col gap-1.5 border-0 border-t border-solid border-[#e0e0e0] px-4 py-3 md:gap-2.5 md:px-5 md:py-4";
+  "flex scroll-mt-4 flex-col gap-1.5 border-0 border-t border-solid border-border-light px-4 py-3 md:gap-2.5 md:px-5 md:py-4";
 const blueOutline =
-  "shrink-0 cursor-pointer whitespace-nowrap border border-solid border-[#0f62fe] bg-transparent px-2.5 py-[5px] text-[13px] text-[#0f62fe] hover:bg-[#edf5ff]";
+  "shrink-0 cursor-pointer whitespace-nowrap border border-solid border-primary-500 bg-transparent px-2.5 py-[5px] text-sm text-primary-500 hover:bg-primary-50";
 const chipCls =
-  "whitespace-nowrap border border-solid border-[#e0e0e0] bg-[#f4f4f4] px-1.5 py-px text-[12px] text-[#0043ce] no-underline hover:underline";
+  "whitespace-nowrap border border-solid border-border-light bg-background-secondary px-1.5 py-px text-xs text-primary-600 no-underline hover:underline";
 
 type Version = NonNullable<HubPrdDocument["version"]>;
 
@@ -57,7 +57,7 @@ const Chip: React.FC<{ id: string; v: Version }> = ({ id, v }) => {
   if (!s) return null;
   if (!s.href)
     return (
-      <span className={`${chipCls} text-[#393939] hover:no-underline`} data-testid="prd-chip">
+      <span className={`${chipCls} text-gray-700 hover:no-underline`} data-testid="prd-chip">
         {s.label}
       </span>
     );
@@ -85,7 +85,7 @@ const Sources: React.FC<{ ids: string[]; v: Version }> = ({ ids, v }) => {
   });
   if (!shown.length) return null;
   return (
-    <div className="flex flex-wrap items-center gap-1.5 text-[12px] text-[#6f6f6f]">
+    <div className="flex flex-wrap items-center gap-1.5 text-xs text-typography-500">
       {d.sources}
       {shown.map(id => (
         <Chip key={id} id={id} v={v} />
@@ -103,7 +103,7 @@ const List: React.FC<{ items: HubPrdItem[]; ordered?: boolean }> = ({ items, ord
   const Tag = ordered ? "ol" : "ul";
   return (
     <Tag
-      className={`m-0 flex flex-col gap-1 font-serif text-[15px] leading-[1.6] ${ordered ? "list-decimal pl-[22px]" : "list-disc pl-[18px]"}`}
+      className={`m-0 flex flex-col gap-1 font-serif text-md leading-[1.6] ${ordered ? "list-decimal pl-[22px]" : "list-disc pl-[18px]"}`}
     >
       {items.map((it, i) => (
         <li key={i}>{it.text}</li>
@@ -118,7 +118,8 @@ const Check = () => (
     height="16"
     viewBox="0 0 24 24"
     fill="none"
-    stroke="#24a148"
+    stroke="currentColor"
+    className="text-success-400"
     strokeWidth="2"
     aria-hidden
   >
@@ -131,14 +132,14 @@ const Waiting: React.FC<{
   section: HubPrdDocument["sections"][number];
   interviewHref: string | null;
 }> = ({ section, interviewHref }) => (
-  <p className="m-0 text-[14px] text-[#525252]" data-testid="prd-section-waiting">
+  <p className="m-0 text-base text-typography-700" data-testid="prd-section-waiting">
     {section.waitingOn
       ? section.waitingOn.added
         ? d.notSettled(section.waitingOn.label)
         : d.notAdded(section.waitingOn.label)
       : d.nothingFor}{" "}
     {interviewHref && section.waitingOn?.added === true && (
-      <Link to={interviewHref} className="text-[#0f62fe] no-underline hover:underline">
+      <Link to={interviewHref} className="text-primary-500 no-underline hover:underline">
         {d.toInterview}
       </Link>
     )}
@@ -176,7 +177,7 @@ const ToGather: React.FC<{ v: Version }> = ({ v }) =>
       {v.evidenceToGather.map((plan, i) => (
         <li
           key={i}
-          className="bg-[#fcf4d6] px-3 py-1.5 text-[14px] text-[#684e00]"
+          className="bg-warning-50 px-3 py-1.5 text-base text-warning-600"
           data-testid="prd-evidence-to-gather"
         >
           {d.evidenceToGather(plan)}
@@ -216,7 +217,7 @@ const Body: React.FC<{ k: HubPrdSectionKey; v: Version }> = ({ k, v }) => {
           <Para item={x.goal?.text} />
           {dec && (
             <div
-              className="flex items-center gap-2 bg-[#f4f4f4] px-3 py-2 text-[14px]"
+              className="flex items-center gap-2 bg-background-secondary px-3 py-2 text-base"
               data-testid="prd-bet-line"
             >
               <Check />
@@ -232,13 +233,13 @@ const Body: React.FC<{ k: HubPrdSectionKey; v: Version }> = ({ k, v }) => {
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {!!x.scope?.in.length && (
             <div>
-              <h3 className={`${h3} mb-1 !text-[#0e6027]`}>{d.inScope}</h3>
+              <h3 className={`${h3} mb-1 !text-success-600`}>{d.inScope}</h3>
               <List items={x.scope.in} />
             </div>
           )}
           {!!x.scope?.out.length && (
             <div>
-              <h3 className={`${h3} mb-1 !text-[#a2191f]`}>{d.outOfScope}</h3>
+              <h3 className={`${h3} mb-1 !text-destructive-600`}>{d.outOfScope}</h3>
               <List items={x.scope.out} />
             </div>
           )}
@@ -254,22 +255,19 @@ const Body: React.FC<{ k: HubPrdSectionKey; v: Version }> = ({ k, v }) => {
       return (
         <>
           {x.success?.target?.text && (
-            <p className={`${serif} bg-[#edf5ff] px-3.5 py-2.5`}>{x.success.target.text}</p>
+            <p className={`${serif} bg-primary-50 px-3.5 py-2.5`}>{x.success.target.text}</p>
           )}
           {b && (
             <div className="flex flex-col gap-1.5" data-testid="prd-baseline">
-              <div className="text-[13px] text-[#525252]">{d.whereItStarts(b.label)}</div>
-              <div className="grid grid-cols-[70px_minmax(0,1fr)_44px] items-center gap-x-2.5 gap-y-1 text-[13px]">
+              <div className="text-sm text-typography-700">{d.whereItStarts(b.label)}</div>
+              <div className="grid grid-cols-[70px_minmax(0,1fr)_44px] items-center gap-x-2.5 gap-y-1 text-sm">
                 {b.bars.map((r, i) => (
                   <React.Fragment key={`${r.label}-${i}`}>
                     <span className="truncate">{r.label}</span>
-                    <div className="h-2.5 bg-[#e0e0e0]">
+                    <div className="h-2.5 bg-background-tertiary">
                       <div
-                        className="h-2.5"
-                        style={{
-                          width: `${Math.max(0, (r.value / max) * 100)}%`,
-                          background: i === 0 ? "#8d8d8d" : "#0f62fe",
-                        }}
+                        className={`h-2.5 ${i === 0 ? "bg-neutral-400" : "bg-primary-500"}`}
+                        style={{ width: `${Math.max(0, (r.value / max) * 100)}%` }}
                       />
                     </div>
                     <span className="text-right tabular-nums">{r.value}</span>
@@ -289,9 +287,9 @@ const Body: React.FC<{ k: HubPrdSectionKey; v: Version }> = ({ k, v }) => {
               {x.evidence.items.map((it, i) => (
                 <li
                   key={i}
-                  className="grid grid-cols-[22px_minmax(0,1fr)] items-baseline gap-2.5 border-0 border-t border-solid border-[#f0f0f0] py-[7px] text-[14px] leading-[1.45] md:grid-cols-[22px_minmax(0,1fr)_auto]"
+                  className="grid grid-cols-[22px_minmax(0,1fr)] items-baseline gap-2.5 border-0 border-t border-solid border-border-light py-[7px] text-base leading-[1.45] md:grid-cols-[22px_minmax(0,1fr)_auto]"
                 >
-                  <span className="tabular-nums text-[#6f6f6f]">{i + 1}</span>
+                  <span className="tabular-nums text-typography-500">{i + 1}</span>
                   <span>{it.text}</span>
                   <span className="col-start-2 flex flex-wrap gap-1 md:col-start-auto">
                     {it.sources.slice(0, 2).map(id => (
@@ -331,12 +329,12 @@ const VersionMenu: React.FC<{
   v: Version;
   onPick: (n: number) => void;
 }> = ({ doc, v, onPick }) => (
-  <label className="hidden min-w-0 items-center gap-1.5 text-[13px] text-[#525252] md:inline-flex">
+  <label className="hidden min-w-0 items-center gap-1.5 text-sm text-typography-700 md:inline-flex">
     {d.version}
     <select
       value={v.version}
       onChange={e => onPick(Number(e.target.value))}
-      className="min-w-0 max-w-[240px] cursor-pointer truncate border-0 border-b border-solid border-[#8d8d8d] bg-[#f4f4f4] px-1.5 py-[3px] text-[13px] text-[#161616]"
+      className="min-w-0 max-w-[240px] cursor-pointer truncate border-0 border-b border-solid border-border-dark bg-background-secondary px-1.5 py-[3px] text-sm text-typography-900"
       data-testid="prd-version-menu"
     >
       {doc.versions.map(o => (
@@ -358,13 +356,13 @@ const md: Components = {
     <ol className={`${serif} flex list-decimal flex-col gap-1 pl-5`}>{children}</ol>
   ),
   blockquote: ({ children }) => (
-    <blockquote className="m-0 bg-[#edf5ff] px-3.5 py-2.5 [&>p]:m-0">{children}</blockquote>
+    <blockquote className="m-0 bg-primary-50 px-3.5 py-2.5 [&>p]:m-0">{children}</blockquote>
   ),
   h1: ({ children }) => <h3 className={h3}>{children}</h3>,
   h2: ({ children }) => <h3 className={h3}>{children}</h3>,
   h3: ({ children }) => <h3 className={h3}>{children}</h3>,
   a: ({ href, children }) => (
-    <a href={href} target="_blank" rel="noreferrer" className="text-[#0f62fe]">
+    <a href={href} target="_blank" rel="noreferrer" className="text-primary-500">
       {children}
     </a>
   ),
@@ -379,7 +377,7 @@ const EditedBody: React.FC<{ markdown: string }> = ({ markdown }) => (
 );
 
 const quiet =
-  "cursor-pointer border-0 bg-transparent p-0 text-[13px] text-[#0f62fe] hover:underline disabled:cursor-default disabled:opacity-50";
+  "cursor-pointer border-0 bg-transparent p-0 text-sm text-primary-500 hover:underline disabled:cursor-default disabled:opacity-50";
 
 /** Edit, in place: the section's Markdown, a line on what changed, Save and Cancel. */
 const SectionEditor: React.FC<{
@@ -427,23 +425,23 @@ const SectionEditor: React.FC<{
         rows={Math.min(18, Math.max(5, text.split("\n").length + 1))}
         maxLength={8000}
         autoFocus
-        className="w-full resize-y border-0 border-b border-solid border-[#8d8d8d] bg-[#f4f4f4] px-3 py-2.5 font-mono text-[13px] leading-[1.55] text-[#161616] outline-none focus:outline focus:outline-2 focus:outline-[#0f62fe]"
+        className="w-full resize-y border-0 border-b border-solid border-border-dark bg-background-secondary px-3 py-2.5 font-mono text-sm leading-[1.55] text-typography-900 outline-none focus:outline focus:outline-2 focus:outline-primary-500"
       />
-      <label className="flex flex-col gap-1 text-[12px] text-[#525252]">
+      <label className="flex flex-col gap-1 text-xs text-typography-700">
         {d.whatChanged}
         <input
           value={summary}
           onChange={e => setSummary(e.target.value)}
           maxLength={200}
           placeholder={d.whatChangedHint}
-          className="h-8 border-0 border-b border-solid border-[#8d8d8d] bg-[#f4f4f4] px-3 text-[14px] text-[#161616] outline-none focus:outline focus:outline-2 focus:outline-[#0f62fe]"
+          className="h-8 border-0 border-b border-solid border-border-dark bg-background-secondary px-3 text-base text-typography-900 outline-none focus:outline focus:outline-2 focus:outline-primary-500"
         />
       </label>
       <div className="flex gap-2">
         <button
           type="submit"
           disabled={isLoading}
-          className="h-8 cursor-pointer border-0 bg-[#0f62fe] px-4 text-[14px] text-white hover:bg-[#0353e9] disabled:opacity-50"
+          className="h-8 cursor-pointer border-0 bg-primary-500 px-4 text-base text-white hover:bg-primary-600 disabled:opacity-50"
         >
           {isLoading ? d.saving : d.save}
         </button>
@@ -451,7 +449,7 @@ const SectionEditor: React.FC<{
           type="button"
           onClick={onClose}
           disabled={isLoading}
-          className="h-8 cursor-pointer border border-solid border-[#c6c6c6] bg-transparent px-4 text-[14px] text-[#161616]"
+          className="h-8 cursor-pointer border border-solid border-border-medium bg-transparent px-4 text-base text-typography-900"
         >
           {d.cancel}
         </button>
@@ -498,10 +496,10 @@ const EditedNote: React.FC<{
     : null;
   const hubText = open && hubView && (
     <div
-      className="flex flex-col gap-2.5 border-0 border-l-[3px] border-solid border-[#f1c21b] bg-[#fafafa] px-3.5 py-3"
+      className="flex flex-col gap-2.5 border-0 border-l-[3px] border-solid border-warning-200 bg-background-secondary px-3.5 py-3"
       data-testid="prd-review"
     >
-      <p className="m-0 text-[13px] text-[#525252]">{d.reviewIntro}</p>
+      <p className="m-0 text-sm text-typography-700">{d.reviewIntro}</p>
       <Body k={k} v={hubView} />
       <Sources ids={proposal!.sources} v={v} />
     </div>
@@ -517,7 +515,7 @@ const EditedNote: React.FC<{
           context={
             <>
               {dc.prd.context(dc.prd.edit(edit.name), shortDate(edit.at))} ·{" "}
-              <span className="text-[#8e6a00]">{d.hubHasNew}</span>
+              <span className="text-warning-500">{d.hubHasNew}</span>
             </>
           }
           question={dc.prd.question}
@@ -553,16 +551,16 @@ const EditedNote: React.FC<{
 
   return (
     <div className="flex flex-col gap-2" data-testid="prd-edited-note">
-      <p className="m-0 text-[12px] text-[#525252]">
+      <p className="m-0 text-xs text-typography-700">
         {d.editedBy(edit.name, shortDate(edit.at))}
         {proposal && (
           <>
             {" · "}
-            <span className="text-[#8e6a00]">{d.hubHasNew}</span>
+            <span className="text-warning-500">{d.hubHasNew}</span>
             {" · "}
             <button
               type="button"
-              className={`${quiet} text-[12px]`}
+              className={`${quiet} text-xs`}
               aria-expanded={open}
               onClick={() => setOpen(o => !o)}
             >
@@ -582,10 +580,10 @@ const Refresh = () => (
     height="14"
     viewBox="0 0 24 24"
     fill="none"
-    stroke="#8e6a00"
+    stroke="currentColor"
     strokeWidth="2"
     aria-hidden
-    className="mt-0.5 shrink-0"
+    className="mt-0.5 shrink-0 text-warning-500"
   >
     <path d="M4 12a8 8 0 0 1 14-5.3M20 4v4h-4M20 12a8 8 0 0 1-14 5.3M4 20v-4h4" />
   </svg>
@@ -605,15 +603,15 @@ export const PrdDocumentView: React.FC<{
   // Only the latest version is edited; an older one is read as it was.
   const editable = doc.canEdit && !!v && v.version === doc.latest;
   const header = (
-    <div className="flex items-center gap-2 border-0 border-b border-solid border-[#e0e0e0] px-4 py-2.5 md:gap-2.5 md:px-5 md:py-3">
+    <div className="flex items-center gap-2 border-0 border-b border-solid border-border-light px-4 py-2.5 md:gap-2.5 md:px-5 md:py-3">
       <span className="hidden md:inline-flex">
         <Lock locked={doc.status === "ready" && !doc.beingUpdated.length} />
       </span>
-      <span className="text-[14px] font-semibold md:text-[15px]">{d.title}</span>
+      <span className="text-base font-semibold md:text-md">{d.title}</span>
       {v && (
         <>
           <VersionMenu doc={doc} v={v} onPick={onPick} />
-          <span className="text-[12px] text-[#525252] md:hidden">
+          <span className="text-xs text-typography-700 md:hidden">
             {d.versionShort(v.version, shortDate(v.writtenAt))}
           </span>
           <span className="flex-1" />
@@ -627,7 +625,7 @@ export const PrdDocumentView: React.FC<{
           <button
             type="button"
             aria-label={c.doc.copyForClaude}
-            className="flex h-8 w-9 cursor-pointer items-center justify-center border border-solid border-[#c6c6c6] bg-transparent text-[#161616] md:hidden"
+            className="flex h-8 w-9 cursor-pointer items-center justify-center border border-solid border-border-medium bg-transparent text-typography-900 md:hidden"
             onClick={() => void copyDoc(doc.code, title, doc.markdown ?? "")}
           >
             <svg
@@ -659,30 +657,30 @@ export const PrdDocumentView: React.FC<{
     return (
       <article
         aria-label={d.title}
-        className="border border-solid border-[#e0e0e0] bg-white"
+        className="border border-solid border-border-light bg-white"
         data-testid="prd-document"
       >
         {header}
         <div className="px-4 py-4 md:px-5" data-testid={`prd-state-${doc.status}`}>
           {doc.status === "writing" && <HubLoadingLine label={d.writing} />}
           {doc.status === "failed" && (
-            <p role="alert" className="m-0 text-[14px] text-[#161616]">
+            <p role="alert" className="m-0 text-base text-typography-900">
               {d.failed} ·{" "}
               <button
                 type="button"
                 disabled={retrying}
                 onClick={onRetry}
-                className="cursor-pointer border-0 bg-transparent p-0 text-[14px] text-[#0f62fe] hover:underline disabled:opacity-50"
+                className="cursor-pointer border-0 bg-transparent p-0 text-base text-primary-500 hover:underline disabled:opacity-50"
               >
                 {retrying ? liveCopy.saving : liveCopy.retry}
               </button>
             </p>
           )}
           {doc.status === "empty" && (
-            <p className="m-0 text-[14px] text-[#525252]">
+            <p className="m-0 text-base text-typography-700">
               {d.nothingLocked}{" "}
               {interviewHref && (
-                <Link to={interviewHref} className="text-[#0f62fe] no-underline hover:underline">
+                <Link to={interviewHref} className="text-primary-500 no-underline hover:underline">
                   {d.toInterview}
                 </Link>
               )}
@@ -697,13 +695,13 @@ export const PrdDocumentView: React.FC<{
   return (
     <article
       aria-label={d.title}
-      className="-mx-4 border-0 border-y border-solid border-[#e0e0e0] bg-white md:mx-0 md:border-x"
+      className="-mx-4 border-0 border-y border-solid border-border-light bg-white md:mx-0 md:border-x"
       data-testid="prd-document"
     >
       {header}
       {(doc.beingUpdated.length > 0 || doc.writing) && (
         <div
-          className="flex items-start gap-2 bg-[#fcf4d6] px-4 py-2 text-[13px] leading-[1.4] md:px-5"
+          className="flex items-start gap-2 bg-warning-50 px-4 py-2 text-sm leading-[1.4] md:px-5"
           data-testid="prd-being-updated"
         >
           <Refresh />
@@ -716,7 +714,7 @@ export const PrdDocumentView: React.FC<{
       )}
       <nav
         aria-label={d.sectionsNav}
-        className="flex gap-3.5 overflow-x-auto whitespace-nowrap border-0 border-b border-solid border-[#e0e0e0] px-4 py-2 text-[13px] md:px-5"
+        className="flex gap-3.5 overflow-x-auto whitespace-nowrap border-0 border-b border-solid border-border-light px-4 py-2 text-sm md:px-5"
       >
         {doc.sections.map(s => (
           <a
@@ -728,7 +726,7 @@ export const PrdDocumentView: React.FC<{
                 .getElementById(anchor(doc.code, s.key))
                 ?.scrollIntoView({ behavior: "smooth" });
             }}
-            className={`text-[#0f62fe] no-underline hover:underline ${
+            className={`text-primary-500 no-underline hover:underline ${
               s.key === "success" || s.key === "openQuestions" ? "hidden md:inline" : ""
             }`}
           >
@@ -757,7 +755,7 @@ export const PrdDocumentView: React.FC<{
           <div className="flex flex-wrap items-baseline gap-2.5">
             <h2 className={h2}>{s.heading}</h2>
             {s.key === "evidence" && !edit && v.content.evidence?.header && (
-              <span className="text-[13px] text-[#525252]">{v.content.evidence.header}</span>
+              <span className="text-sm text-typography-700">{v.content.evidence.header}</span>
             )}
             {editButton}
           </div>
@@ -801,7 +799,7 @@ export const PrdDocumentView: React.FC<{
 };
 
 const Footer: React.FC<{ doc: HubPrdDocument }> = ({ doc }) => (
-  <div className="flex flex-wrap items-center gap-2.5 border-0 border-t border-solid border-[#e0e0e0] bg-[#fafafa] px-4 py-3 text-[13px] text-[#525252] md:px-5">
+  <div className="flex flex-wrap items-center gap-2.5 border-0 border-t border-solid border-border-light bg-background-secondary px-4 py-3 text-sm text-typography-700 md:px-5">
     {doc.version && (
       <span data-testid="prd-footer">
         {d.footer(
@@ -815,7 +813,7 @@ const Footer: React.FC<{ doc: HubPrdDocument }> = ({ doc }) => (
     <span className="flex-1" />
     <Link
       to={hubPath.opportunityPrd(doc.code)}
-      className="text-[#0f62fe] no-underline hover:underline"
+      className="text-primary-500 no-underline hover:underline"
     >
       {d.howDecided}
     </Link>
@@ -875,19 +873,20 @@ export const PrdSectionsCard: React.FC<{ o: HubOpportunity }> = ({ o }) => {
   if (!all.length) return null;
   return (
     <section
-      className="flex flex-col gap-2 border border-solid border-[#e0e0e0] bg-white px-4 pb-3.5 pt-3"
+      className="flex flex-col gap-2 border border-solid border-border-light bg-white px-4 pb-3.5 pt-3"
       data-testid="prd-sections-card"
     >
-      <div className="text-[14px] font-semibold">{d.sideTitle}</div>
+      <div className="text-base font-semibold">{d.sideTitle}</div>
       {needed.map(s => (
-        <div key={s.pieceKey} className="flex items-center gap-2 text-[13px]">
+        <div key={s.pieceKey} className="flex items-center gap-2 text-sm">
           {s.state === "locked" ? (
             <svg
               width="14"
               height="14"
               viewBox="0 0 24 24"
               fill="none"
-              stroke="#24a148"
+              stroke="currentColor"
+              className="text-success-400"
               strokeWidth="2"
               aria-label={c.view.locked}
               role="img"
@@ -898,7 +897,7 @@ export const PrdSectionsCard: React.FC<{ o: HubOpportunity }> = ({ o }) => {
             <Lock locked={false} size={14} />
           )}
           <span className="min-w-0 flex-1 break-words">{s.label}</span>
-          <span className="whitespace-nowrap text-[12px] text-[#6f6f6f]">
+          <span className="whitespace-nowrap text-xs text-typography-500">
             {s.state === "locked"
               ? d.lockedOn(shortDate(s.lockedAt))
               : s.ideaPieceId && s.ideaPieceId === interviewing
@@ -908,8 +907,8 @@ export const PrdSectionsCard: React.FC<{ o: HubOpportunity }> = ({ o }) => {
         </div>
       ))}
       {addable.map(s => (
-        <div key={s.pieceKey} className="flex items-center gap-2 text-[13px] text-[#525252]">
-          <span aria-hidden className="inline-block w-3.5 text-center text-[#8d8d8d]">
+        <div key={s.pieceKey} className="flex items-center gap-2 text-sm text-typography-700">
+          <span aria-hidden className="inline-block w-3.5 text-center text-neutral-400">
             +
           </span>
           <span className="min-w-0 flex-1 break-words">

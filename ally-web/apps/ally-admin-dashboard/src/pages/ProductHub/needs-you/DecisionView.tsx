@@ -17,11 +17,11 @@ const LockIcon: React.FC<{ locked: boolean }> = ({ locked }) => (
     height="14"
     viewBox="0 0 24 24"
     fill="none"
-    stroke={locked ? "#198038" : "#8d8d8d"}
+    stroke="currentColor"
     strokeWidth="1.8"
     role="img"
     aria-label={locked ? c.decision.lockedLabel : c.decision.openLabel}
-    className="shrink-0"
+    className={`shrink-0 ${locked ? "text-success-500" : "text-neutral-400"}`}
   >
     <rect x="5" y="11" width="14" height="10" />
     <path d={locked ? "M8 11V7a4 4 0 0 1 8 0v4" : "M8 11V7a4 4 0 0 1 7.5-2"} />
@@ -42,7 +42,7 @@ const LeaderContext: React.FC<{ code: string }> = ({ code }) => {
     <div className="flex flex-col gap-2 border-0 border-t border-solid border-border-light pt-2">
       <div>
         <h3 className="m-0 mb-1 text-xs font-semibold text-typography-700">{dc.leader.summary}</h3>
-        <p className="m-0 text-[13px] leading-[1.55] text-typography-900">
+        <p className="m-0 text-sm leading-[1.55] text-typography-900">
           {o.case || c.decision.noCase}
         </p>
       </div>
@@ -61,7 +61,7 @@ const LeaderContext: React.FC<{ code: string }> = ({ code }) => {
               className="flex items-center gap-2 py-1 text-typography-900 no-underline hover:underline"
             >
               <LockIcon locked={d.state === "locked"} />
-              <span className="min-w-0 flex-1 break-words text-[13px]">{d.name}</span>
+              <span className="min-w-0 flex-1 break-words text-sm">{d.name}</span>
               <span className="whitespace-nowrap text-xs text-typography-700">
                 {c.decision.row(
                   d.met,
@@ -93,7 +93,7 @@ export const DecisionView: React.FC<{
     return (
       <p
         id={needsCardId(update.id)}
-        className="m-0 border border-solid border-border-light bg-white p-4 text-[14px] text-typography-900"
+        className="m-0 border border-solid border-border-light bg-white p-4 text-base text-typography-900"
       >
         {update.text}
       </p>

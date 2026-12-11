@@ -21,16 +21,16 @@ import { useBugsView } from "./useHubBugs";
 
 /** Severity and status chips, in the board's colours. */
 const SEVERITY_CHIP: Record<string, string> = {
-  high: "bg-[#fff1f1] text-[#a2191f]",
-  medium: "bg-[#d9fbfb] text-[#005d5d]",
-  low: "bg-[#e0e0e0] text-[#393939]",
+  high: "bg-destructive-50 text-destructive-600",
+  medium: "bg-teal-50 text-teal-700",
+  low: "bg-background-tertiary text-gray-700",
 };
 const BUCKET_CHIP: Record<string, string> = {
-  needs_you: "bg-[#d0e2ff] text-[#0043ce]",
-  failed: "bg-[#fff1f1] text-[#a2191f]",
-  in_progress: "bg-[#d0e2ff] text-[#0043ce]",
-  backlog: "bg-[#e0e0e0] text-[#393939]",
-  done: "bg-[#defbe6] text-[#0e6027]",
+  needs_you: "bg-primary-100 text-primary-600",
+  failed: "bg-destructive-50 text-destructive-600",
+  in_progress: "bg-primary-100 text-primary-600",
+  backlog: "bg-background-tertiary text-gray-700",
+  done: "bg-success-50 text-success-600",
 };
 
 export const Chip: React.FC<{ className: string; children: React.ReactNode; label?: string }> = ({
@@ -70,7 +70,7 @@ const metaLine = (finding: FindingRow["finding"]) => {
 
 const chevron = (
   <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden>
-    <path d="M2 4l4 4 4-4" fill="#525252" />
+    <path d="M2 4l4 4 4-4" fill="currentColor" className="text-typography-700" />
   </svg>
 );
 
@@ -145,7 +145,9 @@ export const BugsList: React.FC<{ onNavigate?: () => void; phone?: boolean }> = 
                 aria-current={open ? "page" : undefined}
                 data-testid="hub-bug-row"
                 className={`block border-0 border-l-[3px] border-solid py-2.5 pl-[13px] pr-3.5 text-typography-900 no-underline ${
-                  open ? "border-primary-500 bg-[#edf5ff]" : "border-transparent hover:bg-[#f4f4f4]"
+                  open
+                    ? "border-primary-500 bg-primary-50"
+                    : "border-transparent hover:bg-background-secondary"
                 }`}
               >
                 <span className="flex items-start gap-2">
@@ -158,7 +160,7 @@ export const BugsList: React.FC<{ onNavigate?: () => void; phone?: boolean }> = 
                   {waiting && (
                     <span
                       aria-label={c.waitingOnYou}
-                      className="mt-1.5 size-2 shrink-0 rounded-full bg-[#da1e28]"
+                      className="mt-1.5 size-2 shrink-0 rounded-full bg-destructive-500"
                     />
                   )}
                 </span>
@@ -167,7 +169,7 @@ export const BugsList: React.FC<{ onNavigate?: () => void; phone?: boolean }> = 
                   {statusChip(finding)}
                   {duplicateCount ? (
                     <Chip
-                      className="bg-[#e0e0e0] text-[#393939]"
+                      className="bg-background-tertiary text-gray-700"
                       label={c.duplicatesLabel(duplicateCount)}
                     >
                       {c.duplicates(duplicateCount)}
@@ -218,7 +220,7 @@ export const BugsList: React.FC<{ onNavigate?: () => void; phone?: boolean }> = 
     <label key={key} className="flex cursor-pointer items-center gap-2 py-1 text-sm">
       <input type="checkbox" checked={checked} onChange={onChange} />
       <span className="flex-1">{label}</span>
-      {count !== undefined && <span className="text-xs text-[#6f6f6f]">{count}</span>}
+      {count !== undefined && <span className="text-xs text-typography-500">{count}</span>}
     </label>
   );
 
@@ -242,7 +244,7 @@ export const BugsList: React.FC<{ onNavigate?: () => void; phone?: boolean }> = 
           type="button"
           onClick={() => setReporting(true)}
           data-testid="hub-report-bug"
-          className={`cursor-pointer border border-solid border-primary-500 bg-white px-2.5 py-1 text-[13px] text-primary-500 hover:bg-[#edf5ff] ${
+          className={`cursor-pointer border border-solid border-primary-500 bg-white px-2.5 py-1 text-sm text-primary-500 hover:bg-primary-50 ${
             phone ? "flex-1 py-2" : ""
           }`}
         >
@@ -264,12 +266,12 @@ export const BugsList: React.FC<{ onNavigate?: () => void; phone?: boolean }> = 
             value={pane.search}
             placeholder={c.buckets[v.bucket]}
             onChange={e => setPane({ search: e.target.value })}
-            className={`h-9 w-full border border-solid border-[#c6c6c6] bg-[#f4f4f4] pl-2.5 pr-14 text-sm font-medium text-typography-900 placeholder:text-typography-900 ${
+            className={`h-9 w-full border border-solid border-border-medium bg-background-secondary pl-2.5 pr-14 text-sm font-medium text-typography-900 placeholder:text-typography-900 ${
               phone ? "h-10" : ""
             }`}
           />
           <span
-            className="pointer-events-none absolute right-8 top-1/2 -translate-y-1/2 text-xs text-[#6f6f6f]"
+            className="pointer-events-none absolute right-8 top-1/2 -translate-y-1/2 text-xs text-typography-500"
             data-testid="hub-bugs-count"
           >
             {v.loaded ? v.counts[v.bucket] : ""}
@@ -307,12 +309,12 @@ export const BugsList: React.FC<{ onNavigate?: () => void; phone?: boolean }> = 
                       picker.setOpen(false);
                     }
                   }}
-                  className={`flex cursor-pointer items-center px-3 py-2 text-sm hover:bg-[#f4f4f4] ${
+                  className={`flex cursor-pointer items-center px-3 py-2 text-sm hover:bg-background-secondary ${
                     b === v.bucket ? "font-semibold" : ""
                   }`}
                 >
                   <span className="flex-1">{c.buckets[b]}</span>
-                  <span className="text-xs text-[#6f6f6f]">{v.counts[b]}</span>
+                  <span className="text-xs text-typography-500">{v.counts[b]}</span>
                 </li>
               ))}
             </ul>
@@ -325,7 +327,7 @@ export const BugsList: React.FC<{ onNavigate?: () => void; phone?: boolean }> = 
             aria-expanded={filter.open}
             data-testid="hub-bugs-filter"
             onClick={() => filter.setOpen(o => !o)}
-            className={`relative flex size-9 cursor-pointer items-center justify-center border border-solid border-[#c6c6c6] bg-white ${
+            className={`relative flex size-9 cursor-pointer items-center justify-center border border-solid border-border-medium bg-white ${
               phone ? "size-10" : ""
             }`}
           >
@@ -343,7 +345,7 @@ export const BugsList: React.FC<{ onNavigate?: () => void; phone?: boolean }> = 
             {facetCount > 0 && (
               <span
                 data-testid="hub-bugs-filter-count"
-                className="absolute -right-1.5 -top-1.5 rounded-[9px] bg-primary-500 px-[5px] text-[11px] leading-4 text-white"
+                className="absolute -right-1.5 -top-1.5 rounded-[9px] bg-primary-500 px-[5px] text-xs leading-4 text-white"
               >
                 {facetCount}
               </span>
@@ -361,7 +363,7 @@ export const BugsList: React.FC<{ onNavigate?: () => void; phone?: boolean }> = 
                   type="button"
                   onClick={clear}
                   disabled={!filtering}
-                  className="cursor-pointer border-0 bg-transparent p-0 text-sm text-primary-500 disabled:cursor-default disabled:text-[#8d8d8d]"
+                  className="cursor-pointer border-0 bg-transparent p-0 text-sm text-primary-500 disabled:cursor-default disabled:text-neutral-400"
                 >
                   {c.clear}
                 </button>
@@ -439,7 +441,7 @@ export const BugsList: React.FC<{ onNavigate?: () => void; phone?: boolean }> = 
                       onChange={() => setPane({ filters: { ...pane.filters, age: a } })}
                     />
                     <span className="flex-1">{c.ages[a]}</span>
-                    <span className="text-xs text-[#6f6f6f]">{v.facets.ages[a]}</span>
+                    <span className="text-xs text-typography-500">{v.facets.ages[a]}</span>
                   </label>
                 ))}
               </fieldset>
@@ -465,7 +467,7 @@ export const BugsList: React.FC<{ onNavigate?: () => void; phone?: boolean }> = 
           {c.windowed(v.findings.length)}
         </p>
       )}
-      <p className="m-0 shrink-0 border-0 border-t border-solid border-border-light px-[18px] py-3 text-[13px] text-typography-700">
+      <p className="m-0 shrink-0 border-0 border-t border-solid border-border-light px-[18px] py-3 text-sm text-typography-700">
         {c.footer}
       </p>
       {reporting &&

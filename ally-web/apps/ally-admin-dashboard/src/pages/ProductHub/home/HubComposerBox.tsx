@@ -71,7 +71,7 @@ export const HubComposerBox: React.FC<{
           onSend();
         }}
         className={`flex items-end gap-1 border border-border-light border-b-primary-500 p-2 [border-bottom-width:2px] ${
-          disabled ? "bg-[#f4f4f4]" : "bg-white"
+          disabled ? "bg-background-secondary" : "bg-white"
         }`}
       >
         <label htmlFor={id} className="sr-only">
@@ -91,7 +91,7 @@ export const HubComposerBox: React.FC<{
               onSend();
             }
           }}
-          className="min-h-11 min-w-0 flex-1 resize-none border-0 bg-transparent p-2 text-[15px] text-typography-900 outline-none disabled:cursor-not-allowed"
+          className="min-h-11 min-w-0 flex-1 resize-none border-0 bg-transparent p-2 text-md text-typography-900 outline-none disabled:cursor-not-allowed"
         />
         <DictationButton
           onText={onFinal}

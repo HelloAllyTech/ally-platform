@@ -68,7 +68,7 @@ export const PassPanel: React.FC<{
       <div
         role="status"
         data-testid="product-hub-pass"
-        className="flex items-center gap-2 border border-solid border-[#e0e0e0] bg-white px-3.5 py-3 text-sm text-typography-700"
+        className="flex items-center gap-2 border border-solid border-border-light bg-white px-3.5 py-3 text-sm text-typography-700"
       >
         <InlineLoading />
         <span>{c.pass.loading}</span>
@@ -78,7 +78,7 @@ export const PassPanel: React.FC<{
     return (
       <div
         data-testid="product-hub-pass"
-        className="flex flex-col gap-2 border border-solid border-[#e0e0e0] bg-white px-3.5 py-3"
+        className="flex flex-col gap-2 border border-solid border-border-light bg-white px-3.5 py-3"
       >
         <p className="m-0 text-sm text-typography-700">{c.pass.nobody}</p>
         {whenNobody}

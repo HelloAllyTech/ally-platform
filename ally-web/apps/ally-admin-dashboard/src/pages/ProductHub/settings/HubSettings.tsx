@@ -26,7 +26,7 @@ export const ReadOnlyNotice: React.FC = () => (
   <p
     role="note"
     data-testid="hub-settings-read-only"
-    className="m-0 border-l-[3px] border-[#0f62fe] bg-white px-4 py-3 text-[14px] text-typography-900"
+    className="m-0 border-l-[3px] border-primary-500 bg-white px-4 py-3 text-base text-typography-900"
   >
     {s.readOnly}
   </p>
@@ -68,7 +68,7 @@ export const HubSettings: React.FC = () => {
         role="alert"
         className="flex flex-col items-start gap-3 border border-border-light bg-white p-6"
       >
-        <p className="m-0 text-[14px]">{s.loadFailed}</p>
+        <p className="m-0 text-base">{s.loadFailed}</p>
         <Button kind="tertiary" size="sm" onClick={() => refetch()}>
           {s.retry}
         </Button>
@@ -102,9 +102,9 @@ export const HubSettings: React.FC = () => {
             <NavLink
               to={hubPath.settings(section.key)}
               className={({ isActive }) =>
-                `relative shrink-0 p-3 text-[14px] no-underline ${
+                `relative shrink-0 p-3 text-base no-underline ${
                   isActive
-                    ? "font-medium text-typography-900 shadow-[inset_0_-2px_0_#0f62fe]"
+                    ? "font-medium text-typography-900 shadow-[inset_0_-2px_0_theme(colors.primary.500)]"
                     : "text-typography-700 hover:text-typography-900"
                 }`
               }

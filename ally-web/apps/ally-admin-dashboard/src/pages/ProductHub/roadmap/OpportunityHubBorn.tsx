@@ -111,7 +111,7 @@ export const HubBornStageCard: React.FC<{ o: HubOpportunity }> = ({ o }) => {
         )}
       </div>
       <StageStrip stage={stage} />
-      <p className="m-0 text-[13px] leading-normal text-typography-700" data-testid="stage-why">
+      <p className="m-0 text-sm leading-normal text-typography-700" data-testid="stage-why">
         {whyLine(o)}
       </p>
       {picking && (
@@ -186,7 +186,7 @@ export const HandOverDialog: React.FC<{
       size="sm"
     >
       <div className="flex flex-col gap-3" data-testid="hand-over-dialog">
-        <p className="m-0 text-[14px] text-typography-700">{p.handOver.intro}</p>
+        <p className="m-0 text-base text-typography-700">{p.handOver.intro}</p>
         <HubQueryState
           query={peopleRead}
           loading={liveCopy.peopleLoading}
@@ -194,12 +194,12 @@ export const HandOverDialog: React.FC<{
         >
           {null}
         </HubQueryState>
-        <label className="flex flex-col gap-1 text-[13px] text-typography-700">
+        <label className="flex flex-col gap-1 text-sm text-typography-700">
           {p.handOver.pick}
           <select
             value={picked ?? ""}
             onChange={e => setPicked(Number(e.target.value) || null)}
-            className="min-h-9 border border-solid border-[#c6c6c6] bg-white px-2 text-[14px] text-typography-900"
+            className="min-h-9 border border-solid border-border-medium bg-white px-2 text-base text-typography-900"
           >
             <option value="">—</option>
             {people.map(x => (
@@ -257,7 +257,7 @@ export const HubBornDetailsCard: React.FC<{ o: HubOpportunity }> = ({ o }) => {
       >
         <h2 className={cardHead}>{p.details.leader}</h2>
         {settled(stage) && !leader ? (
-          <span className="text-[14px] text-typography-900">{p.details.notNeeded}</span>
+          <span className="text-base text-typography-900">{p.details.notNeeded}</span>
         ) : (
           <LeaderChoice opportunity={o} />
         )}
@@ -316,7 +316,7 @@ export const HubBornDetailsCard: React.FC<{ o: HubOpportunity }> = ({ o }) => {
           disabled={patchState.isLoading}
           onChange={v => save({ size: v || null })}
         />
-        <div className="flex items-center justify-between gap-3 py-1.5 text-[14px]">
+        <div className="flex items-center justify-between gap-3 py-1.5 text-base">
           <span className="text-typography-700">{p.details.raisedBy}</span>
           <span className="text-typography-900">
             {personName(raiser ?? null)}{" "}
@@ -334,7 +334,7 @@ export const HubBornDetailsCard: React.FC<{ o: HubOpportunity }> = ({ o }) => {
  */
 export const HubBornBuildCard: React.FC<{ o: HubOpportunity }> = () => (
   <p
-    className="m-0 px-1 text-[13px] leading-normal text-typography-700"
+    className="m-0 px-1 text-sm leading-normal text-typography-700"
     data-testid="opportunity-build-later"
   >
     {dc.opportunity.buildLater}
@@ -370,27 +370,27 @@ export const NotPursuingDialog: React.FC<{
       size="sm"
     >
       <div className="flex flex-col gap-3" data-testid="not-pursuing-dialog">
-        <p className="m-0 text-[14px] text-typography-700">{p.notPursuing.intro}</p>
+        <p className="m-0 text-base text-typography-700">{p.notPursuing.intro}</p>
         <div className="flex flex-wrap gap-2">
           {p.notPursuing.templates.map(t => (
             <button
               key={t}
               type="button"
-              className="cursor-pointer rounded-full border border-solid border-[#c6c6c6] bg-white px-3 py-1 text-xs text-typography-900 hover:bg-[#f4f4f4]"
+              className="cursor-pointer rounded-full border border-solid border-border-medium bg-white px-3 py-1 text-xs text-typography-900 hover:bg-background-secondary"
               onClick={() => setReason(t)}
             >
               {t}
             </button>
           ))}
         </div>
-        <label className="flex flex-col gap-1 text-[13px] text-typography-700">
+        <label className="flex flex-col gap-1 text-sm text-typography-700">
           {p.notPursuing.reason}
           <textarea
             value={reason}
             maxLength={300}
             rows={3}
             onChange={e => setReason(e.target.value)}
-            className="border border-solid border-[#c6c6c6] p-2 text-[14px] text-typography-900"
+            className="border border-solid border-border-medium p-2 text-base text-typography-900"
           />
         </label>
       </div>
@@ -422,7 +422,7 @@ export const OpportunityMenu: React.FC<{
   return (
     <div className="relative flex items-center gap-2" ref={ref}>
       {busy && (
-        <span role="status" className="text-[13px] text-typography-700">
+        <span role="status" className="text-sm text-typography-700">
           {busy}
         </span>
       )}
@@ -432,7 +432,7 @@ export const OpportunityMenu: React.FC<{
         aria-label={p.menu.label}
         aria-haspopup="menu"
         aria-expanded={open}
-        className="min-h-8 min-w-8 cursor-pointer border border-solid border-border-light bg-white px-2 text-[16px] leading-none text-typography-900 hover:bg-[#f4f4f4]"
+        className="min-h-8 min-w-8 cursor-pointer border border-solid border-border-light bg-white px-2 text-lg leading-none text-typography-900 hover:bg-background-secondary"
         onClick={() => setOpen(v => !v)}
         data-testid="opportunity-menu"
       >
@@ -445,14 +445,14 @@ export const OpportunityMenu: React.FC<{
         >
           {items.map((it, i) =>
             it === "divider" ? (
-              <li key={`d${i}`} role="separator" className="my-1 h-px bg-[#e0e0e0]" />
+              <li key={`d${i}`} role="separator" className="my-1 h-px bg-background-tertiary" />
             ) : (
               <li key={it.label} role="none">
                 <button
                   type="button"
                   role="menuitem"
-                  className={`block w-full cursor-pointer border-0 bg-transparent px-3 py-2 text-left text-[14px] hover:bg-[#f4f4f4] ${
-                    it.danger ? "text-[#a2191f]" : "text-typography-900"
+                  className={`block w-full cursor-pointer border-0 bg-transparent px-3 py-2 text-left text-base hover:bg-background-secondary ${
+                    it.danger ? "text-destructive-600" : "text-typography-900"
                   }`}
                   onClick={() => {
                     setOpen(false);
@@ -579,7 +579,7 @@ export const HubBornComments: React.FC<{ o: HubOpportunity }> = ({ o }) => {
           {null}
         </HubQueryState>
       ) : comments.length === 0 ? (
-        <p className="m-0 text-[14px] text-typography-700">{p.comments.none}</p>
+        <p className="m-0 text-base text-typography-700">{p.comments.none}</p>
       ) : (
         <ul className="m-0 flex list-none flex-col gap-2 p-0">
           {comments.map(cm => (
@@ -588,7 +588,7 @@ export const HubBornComments: React.FC<{ o: HubOpportunity }> = ({ o }) => {
                 {cm.name ?? "Someone"}
               </span>{" "}
               <span className="text-xs text-typography-700">{shortDate(cm.createdAt)}</span>
-              <p className="m-0 whitespace-pre-wrap text-[14px] text-typography-900">{cm.body}</p>
+              <p className="m-0 whitespace-pre-wrap text-base text-typography-900">{cm.body}</p>
             </li>
           ))}
         </ul>
@@ -604,7 +604,7 @@ export const HubBornComments: React.FC<{ o: HubOpportunity }> = ({ o }) => {
           onKeyDown={e => {
             if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) void send();
           }}
-          className="border border-solid border-[#c6c6c6] p-2 text-[14px] text-typography-900"
+          className="border border-solid border-border-medium p-2 text-base text-typography-900"
         />
         <button
           type="button"
@@ -634,7 +634,7 @@ export const TitleEdit: React.FC<{
       <button
         type="button"
         aria-label={p.menu.editTitle}
-        className="cursor-pointer border-0 bg-transparent p-1 text-[16px] text-typography-700 hover:text-primary-500"
+        className="cursor-pointer border-0 bg-transparent p-1 text-lg text-typography-700 hover:text-primary-500"
         onClick={() => setEditing(true)}
         data-testid="opportunity-title-edit"
       >
@@ -662,7 +662,7 @@ export const TitleEdit: React.FC<{
           if (e.key === "Enter") void save();
           if (e.key === "Escape") setEditing(false);
         }}
-        className="min-h-9 flex-1 border border-solid border-primary-500 px-2 text-[20px] text-typography-900"
+        className="min-h-9 flex-1 border border-solid border-primary-500 px-2 text-xl text-typography-900"
       />
       <button
         type="button"

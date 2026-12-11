@@ -130,7 +130,7 @@ describe("deleting an idea (chunk 10i)", () => {
     expect(screen.getByRole("button", { name: /Details/ })).toBeTruthy();
     openMenu();
     const item = screen.getByRole("menuitem", { name: "Delete idea" });
-    expect(item.className).toContain("text-[#a2191f]");
+    expect(item.className).toContain("text-destructive-600");
   });
 
   it.each([false, undefined])("shows no ⋯ when canDelete is %s", value => {

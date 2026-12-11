@@ -32,7 +32,7 @@ export const ManualPane: React.FC<{ onNavigate?: () => void }> = ({ onNavigate }
     );
   } else if (tree.isError) {
     body = (
-      <div role="alert" className="flex flex-col items-start gap-2 px-[18px] py-3 text-[14px]">
+      <div role="alert" className="flex flex-col items-start gap-2 px-[18px] py-3 text-base">
         <p className="m-0">{c.failed}</p>
         <Button kind="tertiary" size="sm" onClick={() => tree.refetch()}>
           {c.retry}
@@ -51,14 +51,14 @@ export const ManualPane: React.FC<{ onNavigate?: () => void }> = ({ onNavigate }
         showFilters={filtersOpen}
         wrapTitles
         footer={
-          <p className="m-0 flex flex-wrap items-center gap-1.5 text-[13px] text-[#525252]">
+          <p className="m-0 flex flex-wrap items-center gap-1.5 text-sm text-typography-700">
             <button
               type="button"
               onClick={() => {
                 setHubManualUi({ changes: { open: true, slug: null } });
                 onNavigate?.();
               }}
-              className="cursor-pointer border-0 bg-transparent p-0 text-[13px] text-[#0f62fe] hover:underline"
+              className="cursor-pointer border-0 bg-transparent p-0 text-sm text-primary-500 hover:underline"
             >
               {c.recentChanges}
             </button>
@@ -66,7 +66,7 @@ export const ManualPane: React.FC<{ onNavigate?: () => void }> = ({ onNavigate }
             <Link
               to={hubPath.manualMap()}
               onClick={onNavigate}
-              className="text-[13px] text-[#0f62fe] no-underline hover:underline"
+              className="text-sm text-primary-500 no-underline hover:underline"
             >
               {c.map}
             </Link>
@@ -82,17 +82,19 @@ export const ManualPane: React.FC<{ onNavigate?: () => void }> = ({ onNavigate }
       data-testid="hub-manual-pane"
       className="ally-v2 flex min-h-0 flex-1 flex-col"
     >
-      <h2 className="m-0 px-[18px] pb-2 pt-3 text-xs font-semibold text-[#525252]">{c.heading}</h2>
+      <h2 className="m-0 px-[18px] pb-2 pt-3 text-xs font-semibold text-typography-700">
+        {c.heading}
+      </h2>
       <div className="flex gap-1.5 border-0 border-b border-solid border-border-light px-4 pb-2.5">
         <button
           type="button"
           aria-haspopup="dialog"
           onClick={() => setHubManualUi({ paletteOpen: true })}
-          className="flex h-9 min-w-0 flex-1 cursor-pointer items-center gap-2 border border-solid border-[#c6c6c6] bg-[#f4f4f4] px-2.5 text-left text-[14px] text-[#8d8d8d]"
+          className="flex h-9 min-w-0 flex-1 cursor-pointer items-center gap-2 border border-solid border-border-medium bg-background-secondary px-2.5 text-left text-base text-neutral-400"
         >
           <Search size={16} aria-hidden />
           <span className="min-w-0 flex-1">{c.search}</span>
-          <kbd className="font-sans text-xs text-[#8d8d8d]">{c.searchShortcut}</kbd>
+          <kbd className="font-sans text-xs text-neutral-400">{c.searchShortcut}</kbd>
         </button>
         <button
           type="button"
@@ -100,8 +102,8 @@ export const ManualPane: React.FC<{ onNavigate?: () => void }> = ({ onNavigate }
           title={c.filtersHint}
           aria-pressed={filtersOpen}
           onClick={() => setHubManualUi({ filtersOpen: !filtersOpen })}
-          className={`flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center border border-solid border-[#c6c6c6] ${
-            filtersOpen ? "bg-[#e8e8e8]" : "bg-white"
+          className={`flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center border border-solid border-border-medium ${
+            filtersOpen ? "bg-gray-100" : "bg-white"
           } text-typography-900`}
         >
           <Filter size={16} aria-hidden />

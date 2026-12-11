@@ -30,7 +30,7 @@ export const HubStrategyGoals: React.FC = () => {
       <section className="flex flex-col gap-3 border border-solid border-border-light bg-white p-5">
         <div>
           <h3 className="m-0 font-serif text-xl font-normal text-typography-900">{g.product}</h3>
-          <p className="m-0 mt-1 text-[13px] text-typography-700">{g.productHelp}</p>
+          <p className="m-0 mt-1 text-sm text-typography-700">{g.productHelp}</p>
         </div>
         <ProductGoalsManager goals={goals ?? []} isLoading={isLoading} />
       </section>
@@ -38,7 +38,7 @@ export const HubStrategyGoals: React.FC = () => {
       <section className="flex flex-col gap-3 border border-solid border-border-light bg-white p-5">
         <StrategyRankingManager showWeights={false} />
       </section>
-      <p className="m-0 text-[13px] text-typography-700 lg:col-span-2">
+      <p className="m-0 text-sm text-typography-700 lg:col-span-2">
         {g.weights}{" "}
         <Link to={ROUTES.ROADMAP_SETTINGS} className="text-primary-500">
           {g.weightsLink}
@@ -77,7 +77,7 @@ export const HubStrategyPage: React.FC = () => {
       <div className="p-6">
         <p
           role="note"
-          className="m-0 border-l-[3px] border-[#0f62fe] bg-white px-4 py-3 text-[14px] text-typography-900"
+          className="m-0 border-l-[3px] border-primary-500 bg-white px-4 py-3 text-base text-typography-900"
         >
           {c.notOpen}
         </p>

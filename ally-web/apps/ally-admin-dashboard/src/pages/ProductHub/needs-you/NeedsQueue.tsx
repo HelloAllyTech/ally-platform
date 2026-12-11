@@ -187,7 +187,7 @@ export const needsRows = (data: HubNeedsYou | undefined, read: ReadonlySet<strin
 
 const chevron = (
   <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden className="shrink-0">
-    <path d="M2 4l4 4 4-4" fill="#525252" />
+    <path d="M2 4l4 4 4-4" fill="currentColor" className="text-typography-700" />
   </svg>
 );
 
@@ -201,7 +201,7 @@ export const MarkReadButton: React.FC<{ onClick: () => void; size?: "sm" | "md" 
     aria-label={dc.needs.markRead}
     title={dc.needs.markRead}
     onClick={onClick}
-    className={`flex shrink-0 cursor-pointer items-center justify-center border border-solid border-[#c6c6c6] bg-white text-sm font-semibold text-[#24a148] hover:bg-[#f4f4f4] ${
+    className={`flex shrink-0 cursor-pointer items-center justify-center border border-solid border-border-medium bg-white text-sm font-semibold text-success-400 hover:bg-background-secondary ${
       size === "sm" ? "size-7" : "size-8"
     }`}
   >
@@ -313,8 +313,8 @@ export const NeedsQueue: React.FC<{ onNavigate?: () => void }> = ({ onNavigate }
           <div
             className={`flex h-9 cursor-text items-center border border-solid px-2.5 ${
               open
-                ? "border-primary-500 bg-white shadow-[inset_0_0_0_1px_#0f62fe]"
-                : "border-[#c6c6c6] bg-[#f4f4f4]"
+                ? "border-primary-500 bg-white ring-1 ring-inset ring-primary-500"
+                : "border-border-medium bg-background-secondary"
             }`}
             onMouseDown={e => {
               if (e.target !== inputRef.current) {
@@ -345,11 +345,13 @@ export const NeedsQueue: React.FC<{ onNavigate?: () => void }> = ({ onNavigate }
               }}
               onKeyDown={onKey}
               className={`h-full min-w-0 flex-1 border-0 bg-transparent p-0 text-sm text-typography-900 outline-none ${
-                open ? "placeholder:text-[#8d8d8d]" : "font-medium placeholder:text-typography-900"
+                open
+                  ? "placeholder:text-neutral-400"
+                  : "font-medium placeholder:text-typography-900"
               }`}
             />
             {!open && loaded && (
-              <span className="mr-2 text-xs text-[#6f6f6f]" data-testid="needs-count">
+              <span className="mr-2 text-xs text-typography-500" data-testid="needs-count">
                 {shown.length}
               </span>
             )}
@@ -373,11 +375,11 @@ export const NeedsQueue: React.FC<{ onNavigate?: () => void }> = ({ onNavigate }
                   onClick={() => pick(k)}
                   onMouseEnter={() => setActive(menu.indexOf(k))}
                   className={`flex cursor-pointer px-3 py-[9px] text-sm ${
-                    menu[active] === k ? "bg-[#e8e8e8]" : ""
+                    menu[active] === k ? "bg-gray-100" : ""
                   } ${k === kind ? "font-medium" : ""}`}
                 >
                   <span className="flex-1">{dc.needs.kinds[k]}</span>
-                  <span className="text-xs text-[#6f6f6f]">{loaded ? n(k) : ""}</span>
+                  <span className="text-xs text-typography-500">{loaded ? n(k) : ""}</span>
                 </div>
               ))}
               <div className="mt-1 border-0 border-t border-solid border-border-light px-3 pb-0.5 pt-2 text-xs text-typography-700">
@@ -389,7 +391,7 @@ export const NeedsQueue: React.FC<{ onNavigate?: () => void }> = ({ onNavigate }
       </div>
       <ul className="relative m-0 min-h-0 flex-1 list-none overflow-y-auto p-0 py-1">
         {shown.length === 0 && (
-          <li className="px-[18px] py-3 text-[13px] text-typography-700">
+          <li className="px-[18px] py-3 text-sm text-typography-700">
             <HubQueryState query={query} failed={liveCopy.needsYouFailed}>
               {q && !named.length ? dc.needs.noMatch(text.trim()) : p.needsNone[kind]}
             </HubQueryState>
@@ -402,8 +404,8 @@ export const NeedsQueue: React.FC<{ onNavigate?: () => void }> = ({ onNavigate }
               key={`${r.kind}-${r.id}`}
               className={`flex items-start gap-2 border-0 border-l-[3px] border-solid py-[9px] pl-[13px] pr-3 ${
                 lit
-                  ? "border-primary-500 bg-[#edf5ff]"
-                  : "border-transparent bg-white hover:bg-[#f4f4f4]"
+                  ? "border-primary-500 bg-primary-50"
+                  : "border-transparent bg-white hover:bg-background-secondary"
               }`}
             >
               <Link
@@ -414,11 +416,11 @@ export const NeedsQueue: React.FC<{ onNavigate?: () => void }> = ({ onNavigate }
               >
                 {/* Chunk 10d: kind above, the text wraps to three lines (then "…", full on
                     hover), and the idea or Opportunity below, wrapping too. */}
-                <span className="block text-xs text-[#6f6f6f]" data-testid="needs-row-kind">
+                <span className="block text-xs text-typography-500" data-testid="needs-row-kind">
                   {p.needsKind[r.kind]}
                 </span>
                 <span
-                  className={`line-clamp-3 break-words text-[14px] leading-5 ${r.bold ? "font-semibold" : "font-normal"}`}
+                  className={`line-clamp-3 break-words text-base leading-5 ${r.bold ? "font-semibold" : "font-normal"}`}
                   title={r.title}
                   data-testid="needs-row-title"
                 >
@@ -431,7 +433,7 @@ export const NeedsQueue: React.FC<{ onNavigate?: () => void }> = ({ onNavigate }
               {r.update ? (
                 <MarkReadButton onClick={() => markRead(r.id)} />
               ) : (
-                <span className="whitespace-nowrap text-xs text-[#6f6f6f]">{age(r.at)}</span>
+                <span className="whitespace-nowrap text-xs text-typography-500">{age(r.at)}</span>
               )}
             </li>
           );

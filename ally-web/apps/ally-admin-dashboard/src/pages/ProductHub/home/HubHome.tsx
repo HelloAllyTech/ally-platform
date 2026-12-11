@@ -107,7 +107,7 @@ const EarlierIdea: React.FC<{
   return (
     <IdeaLink
       idea={idea}
-      className="flex items-start gap-3 border border-border-light bg-white px-4 py-2 text-sm text-typography-900 no-underline hover:bg-[#f4f4f4]"
+      className="flex items-start gap-3 border border-border-light bg-white px-4 py-2 text-sm text-typography-900 no-underline hover:bg-background-secondary"
     >
       <span className="whitespace-nowrap text-xs text-typography-700">{c.earlierToday}</span>
       <strong className="line-clamp-3 min-w-0 flex-1 break-words font-semibold" title={idea.title}>
@@ -456,7 +456,7 @@ export const HubHome: React.FC = () => {
               type="button"
               disabled={isLoading}
               onClick={startNew}
-              className="min-h-8 border border-primary-500 bg-white px-3 text-sm text-primary-500 hover:bg-[#edf5ff] disabled:opacity-50"
+              className="min-h-8 border border-primary-500 bg-white px-3 text-sm text-primary-500 hover:bg-primary-50 disabled:opacity-50"
             >
               {c.newIdeaInstead}
             </button>
@@ -478,7 +478,7 @@ export const HubHome: React.FC = () => {
         <div className="shrink-0">
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
             {/* Board K: the greeting is a title, so Serif (body text stays Plex Sans). */}
-            <h1 className="m-0 font-serif text-[20px] font-normal text-typography-900 md:text-2xl">
+            <h1 className="m-0 font-serif text-xl font-normal text-typography-900 md:text-2xl">
               {c.greeting(name)}
             </h1>
             {latestIdea && reply.data?.checks?.total ? (
@@ -529,7 +529,7 @@ export const HubHome: React.FC = () => {
 
             {latest && (
               <div className="flex flex-col gap-3" aria-live="polite">
-                <div className="max-w-[80%] self-end whitespace-pre-wrap bg-primary-500 px-4 py-3 text-[15px] leading-normal text-white">
+                <div className="max-w-[80%] self-end whitespace-pre-wrap bg-primary-500 px-4 py-3 text-md leading-normal text-white">
                   <span className="sr-only">{c.you}: </span>
                   {latest.words}
                 </div>

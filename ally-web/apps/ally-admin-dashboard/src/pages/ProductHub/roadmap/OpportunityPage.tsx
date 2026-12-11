@@ -73,7 +73,7 @@ const HowDecided: React.FC<{ o: HubOpportunity; href: string | null }> = ({ o, h
       {href && (
         <Link
           to={href}
-          className="pb-2 text-[13px] text-primary-500 no-underline hover:underline"
+          className="pb-2 text-sm text-primary-500 no-underline hover:underline"
           data-testid="opportunity-how-decided"
         >
           {dc.opportunity.openInterview}
@@ -81,13 +81,10 @@ const HowDecided: React.FC<{ o: HubOpportunity; href: string | null }> = ({ o, h
       )}
       <h3 className="m-0 pb-1 text-xs font-semibold text-typography-700">{c.decisions.log}</h3>
       {shown.length === 0 && (
-        <p className={`m-0 ${row} text-[14px] text-typography-700`}>{c.decisions.none}</p>
+        <p className={`m-0 ${row} text-base text-typography-700`}>{c.decisions.none}</p>
       )}
       {shown.map((d, i) => (
-        <div
-          key={`${d.at}-${i}`}
-          className={`${row} text-[14px] leading-normal text-typography-900`}
-        >
+        <div key={`${d.at}-${i}`} className={`${row} text-base leading-normal text-typography-900`}>
           <strong className="font-medium">{d.name ?? homeCopy.someone}</strong> · {d.answer}{" "}
           <span className="text-typography-700">
             · {[d.piece, shortDate(d.at)].filter(Boolean).join(" · ")}
@@ -98,7 +95,7 @@ const HowDecided: React.FC<{ o: HubOpportunity; href: string | null }> = ({ o, h
         <button
           type="button"
           onClick={() => setAll(v => !v)}
-          className={`block w-full cursor-pointer bg-transparent text-left text-[13px] text-primary-500 ${row}`}
+          className={`block w-full cursor-pointer bg-transparent text-left text-sm text-primary-500 ${row}`}
         >
           {all ? c.decisions.fewer : c.decisions.all(o.answersCount)}
         </button>
@@ -142,10 +139,10 @@ export const OpportunityView: React.FC<{ code: string }> = ({ code }) => {
       data-testid="opportunity-page"
     >
       {!o && !isError && isFetching && (
-        <p className="m-0 text-[14px] text-typography-700">{c.loadingOpportunity}</p>
+        <p className="m-0 text-base text-typography-700">{c.loadingOpportunity}</p>
       )}
       {isError && (
-        <div className="flex items-center gap-3 text-[14px]" role="alert">
+        <div className="flex items-center gap-3 text-base" role="alert">
           <span data-testid="opportunity-error">
             {missing ? c.notFoundCode(code) : c.loadFailed}
           </span>
@@ -201,7 +198,7 @@ const OpportunityBody: React.FC<{
   return (
     <>
       <div className="flex flex-wrap items-center gap-3">
-        <span className="text-[13px] text-typography-700">{metaLine(o)}</span>
+        <span className="text-sm text-typography-700">{metaLine(o)}</span>
         <StageTag stage={stage} />
         <span className="ml-auto flex items-center gap-3">
           {item ? (
@@ -217,7 +214,7 @@ const OpportunityBody: React.FC<{
       </div>
       <div className="-mt-2 flex items-start gap-2">
         <h1
-          className={`m-0 min-w-0 break-words font-normal text-typography-900 ${asDocument ? "text-[20px] leading-[1.3] md:text-[26px] md:leading-8" : "text-[24px] leading-8"}`}
+          className={`m-0 min-w-0 break-words font-normal text-typography-900 ${asDocument ? "text-xl leading-[1.3] md:text-2xl md:leading-8" : "text-2xl leading-8"}`}
           data-testid="opportunity-title"
         >
           {title}
@@ -225,7 +222,7 @@ const OpportunityBody: React.FC<{
         {canEditTitle && <TitleEdit title={title} max={imported ? 200 : 120} onSave={saveTitle} />}
       </div>
       {oldUnreadable && (
-        <p className="m-0 bg-[#f4f4f4] px-3 py-2 text-[13px] text-typography-700">
+        <p className="m-0 bg-background-secondary px-3 py-2 text-sm text-typography-700">
           {p.imported.readOnly}
         </p>
       )}
@@ -238,7 +235,7 @@ const OpportunityBody: React.FC<{
               <section className={`${card} p-5`}>
                 <h2 className={`${cardHead} mb-2`}>{c.summary}</h2>
                 <p
-                  className="m-0 font-serif text-[16px] leading-[1.6] text-typography-900"
+                  className="m-0 font-serif text-lg leading-[1.6] text-typography-900"
                   data-testid="opportunity-case"
                 >
                   {o.case || item?.summary?.problem || c.noCase}
@@ -271,10 +268,7 @@ const OpportunityBody: React.FC<{
               <ImportedBuildCard item={item} />
             </>
           ) : oldLoading ? (
-            <p
-              className="m-0 text-[14px] text-typography-700"
-              data-testid="opportunity-old-loading"
-            >
+            <p className="m-0 text-base text-typography-700" data-testid="opportunity-old-loading">
               {c.loadingOpportunity}
             </p>
           ) : imported ? (
@@ -282,7 +276,7 @@ const OpportunityBody: React.FC<{
               <section className={`${card} flex flex-col gap-3 px-5 py-4`}>
                 <h2 className={cardHead}>{p.stage.title}</h2>
                 <StageStrip stage={stage} />
-                <p className="m-0 text-[14px] text-typography-900" data-testid="opportunity-leader">
+                <p className="m-0 text-base text-typography-900" data-testid="opportunity-leader">
                   {o.leader.current ? p.details.ledBy(o.leader.current.name) : p.details.notNeeded}
                 </p>
               </section>

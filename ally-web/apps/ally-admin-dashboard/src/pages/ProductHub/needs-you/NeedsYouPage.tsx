@@ -60,7 +60,7 @@ export const NeedsYouPage: React.FC = () => {
                 <p
                   role="status"
                   data-testid="product-hub-decision-gone"
-                  className="m-0 border border-solid border-border-light bg-[#f4f4f4] px-4 py-3 text-sm text-typography-900"
+                  className="m-0 border border-solid border-border-light bg-background-secondary px-4 py-3 text-sm text-typography-900"
                 >
                   {c.decision.gone}
                 </p>
@@ -73,7 +73,7 @@ export const NeedsYouPage: React.FC = () => {
               <p
                 role="status"
                 data-testid="product-hub-decision-gone"
-                className="m-0 border border-solid border-border-light bg-[#f4f4f4] px-4 py-3 text-sm text-typography-900"
+                className="m-0 border border-solid border-border-light bg-background-secondary px-4 py-3 text-sm text-typography-900"
               >
                 {c.decision.gone}
               </p>
@@ -91,7 +91,7 @@ const AllClear: React.FC = () => (
     data-testid="product-hub-all-clear"
     className="flex flex-col gap-2 border border-border-light bg-white p-6"
   >
-    <h1 className="m-0 text-[20px] font-medium leading-7 text-typography-900">{c.allClear}</h1>
+    <h1 className="m-0 text-xl font-medium leading-7 text-typography-900">{c.allClear}</h1>
     <p className="m-0 text-sm text-typography-700">{c.allClearWhat}</p>
   </section>
 );

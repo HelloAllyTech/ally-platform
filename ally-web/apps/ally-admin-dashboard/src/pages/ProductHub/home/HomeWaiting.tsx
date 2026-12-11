@@ -45,7 +45,7 @@ export const HomeWaiting: React.FC<{ data: HubNeedsYou }> = ({ data }) => {
       {more > 0 && (
         <div
           data-testid="home-waiting-more"
-          className="flex items-baseline justify-between px-0.5 py-0.5 text-[13px]"
+          className="flex items-baseline justify-between px-0.5 py-0.5 text-sm"
         >
           <span className="text-typography-700">{c.more(more)}</span>
           <Link to={hubPath.needsYou()} className="text-primary-500">

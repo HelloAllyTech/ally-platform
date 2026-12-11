@@ -48,15 +48,15 @@ export const StrategyPane: React.FC<{ onNavigate?: () => void; phone?: boolean }
                 data-testid={`hub-strategy-view-${view}`}
                 className={`flex items-center gap-2 border-0 border-l-[3px] border-solid px-[15px] py-2 text-sm text-typography-900 no-underline ${
                   lit
-                    ? "border-l-[#0f62fe] bg-[#edf5ff]"
-                    : "border-l-transparent hover:bg-[#f4f4f4]"
+                    ? "border-l-primary-500 bg-primary-50"
+                    : "border-l-transparent hover:bg-background-secondary"
                 }`}
               >
                 <span className="flex-1">{c.views[view]}</span>
                 {view === "questions" && waiting > 0 && (
                   <span
                     aria-label={c.questionsWaiting(waiting)}
-                    className="shrink-0 rounded-[10px] bg-[#da1e28] px-[7px] py-px text-xs font-semibold text-white"
+                    className="shrink-0 rounded-[10px] bg-destructive-500 px-[7px] py-px text-xs font-semibold text-white"
                   >
                     {waiting}
                   </span>

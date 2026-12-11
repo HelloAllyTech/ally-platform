@@ -107,13 +107,13 @@ const StatusSteps: React.FC<{ finding: BugFindingDetail }> = ({ finding }) => {
                 ? "font-semibold text-typography-900"
                 : i < at
                   ? "text-typography-900"
-                  : "text-[#8d8d8d]"
+                  : "text-neutral-400"
             }
           >
             {step}
           </span>
           {i < c.steps.length - 1 && (
-            <span aria-hidden className="text-[#8d8d8d]">
+            <span aria-hidden className="text-neutral-400">
               →
             </span>
           )}
@@ -205,7 +205,7 @@ export const BugPage: React.FC = () => {
     <div className="flex min-h-full flex-col" data-testid="hub-bug-page">
       <header className="flex flex-wrap items-start gap-4 border-0 border-b border-solid border-border-light bg-white px-6 pb-3 pt-4">
         <div className="min-w-0 flex-1">
-          <div className="text-[13px] text-typography-700" data-testid="hub-bug-kind">
+          <div className="text-sm text-typography-700" data-testid="hub-bug-kind">
             {topLine}
           </div>
           {/* The title wraps: never cut off. */}
@@ -215,7 +215,7 @@ export const BugPage: React.FC = () => {
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
             {severityChip(finding.severity)}
             {statusChip(finding)}
-            <span className="text-[13px] text-typography-700" data-testid="hub-bug-by">
+            <span className="text-sm text-typography-700" data-testid="hub-bug-by">
               {byLine}
             </span>
           </div>
@@ -228,7 +228,7 @@ export const BugPage: React.FC = () => {
             title={reported ? c.inWords(firstName(reporterName)) : c.whatFound}
             testId="hub-bug-words"
           >
-            <p className="m-0 whitespace-pre-wrap break-words text-[15px] leading-normal">
+            <p className="m-0 whitespace-pre-wrap break-words text-md leading-normal">
               {reported ? text.words : finding.description}
             </p>
           </Section>
@@ -246,7 +246,7 @@ export const BugPage: React.FC = () => {
               {plan ?? c.noPlan}
             </p>
             {sure && (
-              <p className="m-0 mt-2 text-[13px] text-typography-700">
+              <p className="m-0 mt-2 text-sm text-typography-700">
                 {c.howSure(c.sure[sure], finding.repo)}
               </p>
             )}

@@ -82,12 +82,12 @@ export const checkLabel = (card: Pick<HubQuestionCard, "checks">) =>
     .join(", ");
 
 const MARK: Record<string, { mark: string; tone: string }> = {
-  agreed: { mark: "✓", tone: "text-[#24a148]" },
+  agreed: { mark: "✓", tone: "text-success-400" },
   changed: { mark: "↺", tone: "text-primary-500" },
   own: { mark: "✎", tone: "text-primary-500" },
-  passed: { mark: "→", tone: "text-[#8a3ffc]" },
-  notSure: { mark: "?", tone: "text-[#8d8d8d]" },
-  skipped: { mark: "–", tone: "text-[#8d8d8d]" },
+  passed: { mark: "→", tone: "text-purple-600" },
+  notSure: { mark: "?", tone: "text-neutral-400" },
+  skipped: { mark: "–", tone: "text-neutral-400" },
 };
 
 const Row: React.FC<{
@@ -101,7 +101,7 @@ const Row: React.FC<{
     data-testid={testId}
     data-outcome={kind}
     title={title}
-    className="flex items-baseline gap-2.5 border-0 border-t border-solid border-[#f0f0f0] py-[7px] text-sm leading-normal"
+    className="flex items-baseline gap-2.5 border-0 border-t border-solid border-border-light py-[7px] text-sm leading-normal"
   >
     <span
       aria-hidden="true"
@@ -110,7 +110,7 @@ const Row: React.FC<{
       {MARK[kind]?.mark}
     </span>
     <span className="min-w-0 break-words">
-      <span className="block text-xs text-[#6f6f6f]">{label}</span>
+      <span className="block text-xs text-typography-500">{label}</span>
       {children}
     </span>
   </li>
@@ -128,7 +128,7 @@ export const HistoryRow: React.FC<{ card: HubQuestionCard }> = ({ card }) => {
       return (
         <Row kind="agreed" label={label} title={card.text}>
           <em>{o.proposal}</em>{" "}
-          <span className="whitespace-nowrap text-[#0e6027]">{h.youAgreed}</span>
+          <span className="whitespace-nowrap text-success-600">{h.youAgreed}</span>
           {by}
         </Row>
       );
@@ -138,9 +138,7 @@ export const HistoryRow: React.FC<{ card: HubQuestionCard }> = ({ card }) => {
           {o.proposal && (
             <>
               <span className="text-typography-700">{h.proposed}</span>{" "}
-              <em className="text-typography-700 line-through decoration-[#a8a8a8]">
-                {o.proposal}
-              </em>{" "}
+              <em className="text-typography-700 line-through decoration-gray-400">{o.proposal}</em>{" "}
               {"→ "}
             </>
           )}
@@ -158,13 +156,13 @@ export const HistoryRow: React.FC<{ card: HubQuestionCard }> = ({ card }) => {
     case "notSure":
       return (
         <Row kind="notSure" label={label} title={card.text}>
-          <span className="text-[#6f6f6f]">{h.notSure}</span>
+          <span className="text-typography-500">{h.notSure}</span>
         </Row>
       );
     case "skipped":
       return (
         <Row kind="skipped" label={label} title={card.text}>
-          <span className="text-[#6f6f6f]">{h.skipped}</span>
+          <span className="text-typography-500">{h.skipped}</span>
         </Row>
       );
     default:
@@ -280,19 +278,17 @@ export const SentRoundBlock: React.FC<{
     <section
       aria-label={h.round(round.n)}
       data-testid="history-round"
-      className="flex flex-col border border-solid border-[#e0e0e0] bg-white px-3.5 py-2.5"
+      className="flex flex-col border border-solid border-border-light bg-white px-3.5 py-2.5"
     >
       <div className="flex items-baseline gap-2.5">
-        <strong className="text-[13px] font-semibold text-typography-900">
-          {h.round(round.n)}
-        </strong>
-        <span className="text-[13px] text-typography-700">{h.answered(count)}</span>
+        <strong className="text-sm font-semibold text-typography-900">{h.round(round.n)}</strong>
+        <span className="text-sm text-typography-700">{h.answered(count)}</span>
         <span className="flex-1" />
         <button
           type="button"
           aria-expanded={open}
           onClick={() => setOpen(v => !v)}
-          className="cursor-pointer border-0 bg-transparent p-0 text-[13px] text-primary-500 underline-offset-2 hover:underline"
+          className="cursor-pointer border-0 bg-transparent p-0 text-sm text-primary-500 underline-offset-2 hover:underline"
         >
           {open ? h.hide : h.see}
         </button>
@@ -318,7 +314,7 @@ export const SentRoundBlock: React.FC<{
 export const HubNote: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <div
     data-testid="history-hub-line"
-    className="flex items-baseline gap-2 pb-0.5 pt-1.5 text-[13px] text-[#393939]"
+    className="flex items-baseline gap-2 pb-0.5 pt-1.5 text-sm text-gray-700"
   >
     <span className="font-semibold text-primary-500">{h.hub}</span>
     <span>{children}</span>
@@ -334,7 +330,7 @@ export const AskedLine: React.FC<{ turn: HubComposerTurn }> = ({ turn }) => {
   const [open, setOpen] = useState(false);
   return (
     <div data-testid="asked-line" className="flex flex-col gap-1.5">
-      <div className="flex items-baseline gap-2 px-0.5 text-[13px] text-typography-700">
+      <div className="flex items-baseline gap-2 px-0.5 text-sm text-typography-700">
         <span aria-hidden="true">?</span>
         <span className="min-w-0 flex-1 break-words">
           {h.youAsked} {turn.words}
@@ -344,7 +340,7 @@ export const AskedLine: React.FC<{ turn: HubComposerTurn }> = ({ turn }) => {
             type="button"
             aria-expanded={open}
             onClick={() => setOpen(v => !v)}
-            className="cursor-pointer border-0 bg-transparent p-0 text-[13px] text-primary-500 underline-offset-2 hover:underline"
+            className="cursor-pointer border-0 bg-transparent p-0 text-sm text-primary-500 underline-offset-2 hover:underline"
           >
             {open ? h.hideReply : h.seeReply}
           </button>
@@ -358,9 +354,9 @@ export const AskedLine: React.FC<{ turn: HubComposerTurn }> = ({ turn }) => {
 const HubReplyBlock: React.FC<{ text: string }> = ({ text }) => (
   <div
     data-testid="mid-reply"
-    className="flex items-baseline gap-2 whitespace-pre-wrap border border-solid border-[#e0e0e0] bg-white px-3 py-2 text-sm leading-normal text-typography-900"
+    className="flex items-baseline gap-2 whitespace-pre-wrap border border-solid border-border-light bg-white px-3 py-2 text-sm leading-normal text-typography-900"
   >
-    <span className="text-[13px] font-semibold text-primary-500">{h.hub}</span>
+    <span className="text-sm font-semibold text-primary-500">{h.hub}</span>
     <span className="min-w-0 break-words">{text}</span>
   </div>
 );
@@ -380,11 +376,11 @@ export const AskedMidRound: React.FC<{
   <section
     data-testid="asked-mid-round"
     aria-live="polite"
-    className="flex flex-col gap-1.5 border-0 border-t border-dashed border-[#c6c6c6] pt-2.5"
+    className="flex flex-col gap-1.5 border-0 border-t border-dashed border-border-medium pt-2.5"
   >
     {turns.map(t => (
       <React.Fragment key={t.id}>
-        <div className="max-w-[75%] self-end whitespace-pre-wrap break-words bg-[#e0e0e0] px-3 py-[7px] text-sm leading-[1.45] text-typography-900">
+        <div className="max-w-[75%] self-end whitespace-pre-wrap break-words bg-background-tertiary px-3 py-[7px] text-sm leading-[1.45] text-typography-900">
           <span className="sr-only">{h.you}: </span>
           {t.words}
         </div>

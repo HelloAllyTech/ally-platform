@@ -22,10 +22,10 @@ const clock = (sec: number) => {
 
 const Mark: React.FC<{ status: HubResearchLine["status"] | "next" }> = ({ status }) => (
   <span aria-hidden="true" className="w-3.5 shrink-0 text-center">
-    {status === "done" && <span className="font-semibold text-[#24a148]">✓</span>}
-    {status === "failed" && <span className="font-semibold text-[#8e6a00]">!</span>}
+    {status === "done" && <span className="font-semibold text-success-400">✓</span>}
+    {status === "failed" && <span className="font-semibold text-warning-500">!</span>}
     {status === "running" && <span className="text-primary-500 motion-safe:animate-pulse">●</span>}
-    {status === "next" && <span className="text-[#8d8d8d]">○</span>}
+    {status === "next" && <span className="text-neutral-400">○</span>}
   </span>
 );
 
@@ -42,7 +42,7 @@ const rowClass = "flex items-baseline gap-2.5 py-1 text-sm leading-[1.45]";
 /** One step: "✓ Searched the Roadmap — 1 similar idea (OPP-0038)". */
 const Line: React.FC<{ line: HubResearchLine }> = ({ line }) => (
   <li
-    className={`${rowClass} ${line.status === "failed" ? "text-[#684e00]" : "text-typography-900"}`}
+    className={`${rowClass} ${line.status === "failed" ? "text-warning-600" : "text-typography-900"}`}
     data-testid={`research-line-${line.status}`}
   >
     <Mark status={line.status} />
@@ -51,7 +51,7 @@ const Line: React.FC<{ line: HubResearchLine }> = ({ line }) => (
       {line.status === "running" ? (
         <Dots />
       ) : line.detail ? (
-        <span className="text-[#525252]"> — {line.detail}</span>
+        <span className="text-typography-700"> — {line.detail}</span>
       ) : null}
     </span>
   </li>
@@ -122,15 +122,15 @@ export const ResearchLive: React.FC<{ data: HubInterview }> = ({ data }) => {
     <section
       aria-label={r.title}
       data-testid="research-live"
-      className="flex min-w-0 flex-col gap-1.5 border border-solid border-[#e0e0e0] bg-white px-4 py-3.5"
+      className="flex min-w-0 flex-col gap-1.5 border border-solid border-border-light bg-white px-4 py-3.5"
     >
       <div className="flex items-baseline gap-2.5">
-        <strong className="text-[15px] font-semibold text-typography-900">{r.title}</strong>
+        <strong className="text-md font-semibold text-typography-900">{r.title}</strong>
         {elapsed !== null && (
           <span
             aria-hidden="true"
             data-testid="research-timer"
-            className="text-[13px] text-[#6f6f6f] [font-variant-numeric:tabular-nums]"
+            className="text-sm text-typography-500 [font-variant-numeric:tabular-nums]"
           >
             {clock(elapsed)}
           </span>
@@ -150,7 +150,7 @@ export const ResearchLive: React.FC<{ data: HubInterview }> = ({ data }) => {
           <Line key={l.id} line={l} />
         ))}
         <li
-          className={`${rowClass} ${drafting ? "text-typography-900" : "text-[#6f6f6f]"}`}
+          className={`${rowClass} ${drafting ? "text-typography-900" : "text-typography-500"}`}
           data-testid="research-then"
         >
           <Mark status={drafting ? "running" : "next"} />
@@ -163,7 +163,7 @@ export const ResearchLive: React.FC<{ data: HubInterview }> = ({ data }) => {
       {elapsed !== null && elapsed >= RESEARCH_LONG_RUN_SEC && (
         <div
           data-testid="research-long"
-          className="bg-[#f4f4f4] px-2.5 py-2 text-[13px] leading-normal text-[#525252]"
+          className="bg-background-secondary px-2.5 py-2 text-sm leading-normal text-typography-700"
         >
           {r.longRun}
         </div>

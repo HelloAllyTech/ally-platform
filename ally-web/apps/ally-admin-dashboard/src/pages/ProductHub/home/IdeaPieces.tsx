@@ -31,14 +31,15 @@ const linkButton =
 const primaryButton =
   "min-h-9 border-0 bg-primary-500 px-4 text-sm text-white hover:bg-primary-600 disabled:opacity-50";
 const secondaryButton =
-  "min-h-9 border border-primary-500 bg-white px-4 text-sm text-primary-500 hover:bg-[#edf5ff] disabled:opacity-50";
-const field = "w-full border border-[#8d8d8d] bg-[#f4f4f4] px-3 py-2 text-sm text-typography-900";
+  "min-h-9 border border-primary-500 bg-white px-4 text-sm text-primary-500 hover:bg-primary-50 disabled:opacity-50";
+const field =
+  "w-full border border-border-dark bg-background-secondary px-3 py-2 text-sm text-typography-900";
 const labelCls = "flex flex-col gap-1 text-xs text-typography-700";
 
 const verdictTone: Record<string, string> = {
-  met: "bg-[#defbe6] text-[#0e6027]",
-  partly_met: "bg-[#fcf4d6] text-[#684e00]",
-  missing: "bg-[#f4f4f4] text-typography-700",
+  met: "bg-success-50 text-success-600",
+  partly_met: "bg-warning-50 text-warning-600",
+  missing: "bg-background-secondary text-typography-700",
 };
 
 const Chip: React.FC<{ tone: string; children: React.ReactNode; testId?: string }> = ({
@@ -53,9 +54,9 @@ const Chip: React.FC<{ tone: string; children: React.ReactNode; testId?: string 
 
 export const PieceStateChip: React.FC<{ state: HubIdeaPiece["state"] }> = ({ state }) =>
   state === "locked" ? (
-    <Chip tone="bg-[#defbe6] text-[#0e6027]">🔒 {c.locked}</Chip>
+    <Chip tone="bg-success-50 text-success-600">🔒 {c.locked}</Chip>
   ) : (
-    <Chip tone="bg-[#edf5ff] text-[#0043ce]">{c.open}</Chip>
+    <Chip tone="bg-primary-50 text-primary-600">{c.open}</Chip>
   );
 
 const who = (e: HubEvidence) =>
@@ -98,7 +99,7 @@ const EvidenceItem: React.FC<{
     <li
       data-testid="hub-evidence"
       className={`flex flex-col gap-1 border-l-2 py-1 pl-3 text-sm ${
-        e.withdrawn ? "border-[#c6c6c6] text-typography-700" : "border-primary-500"
+        e.withdrawn ? "border-border-medium text-typography-700" : "border-primary-500"
       }`}
     >
       <div className="flex flex-wrap items-center gap-2 text-xs text-typography-700">
@@ -127,7 +128,9 @@ const EvidenceItem: React.FC<{
             {source}
           </span>
         ))}
-      {!e.counts && !e.withdrawn && <span className="text-xs text-[#684e00]">{c.notCounted}</span>}
+      {!e.counts && !e.withdrawn && (
+        <span className="text-xs text-warning-600">{c.notCounted}</span>
+      )}
       {e.withdrawn && (
         <span className="text-xs">
           {c.withdrawn(e.withdrawn.byName ?? c.someone, e.withdrawn.reason ?? "")}
@@ -238,7 +241,7 @@ const AddEvidence: React.FC<{
     <form
       onSubmit={submit}
       aria-label={`${c.addEvidence}: ${criterion.label}`}
-      className="flex flex-col gap-3 border border-border-light bg-[#fafafa] p-3"
+      className="flex flex-col gap-3 border border-border-light bg-background-secondary p-3"
     >
       {piece.state === "locked" && (
         <p className="m-0 text-xs text-typography-700">{c.stillLockedNote}</p>
@@ -372,10 +375,10 @@ const Criterion: React.FC<{
         </span>
       </div>
       <p className="m-0 text-sm text-typography-700">{criterion.check}</p>
-      {criterion.shortfall && <p className="m-0 text-xs text-[#684e00]">{criterion.shortfall}</p>}
+      {criterion.shortfall && <p className="m-0 text-xs text-warning-600">{criterion.shortfall}</p>}
       {criterion.settledBy && (
         <p
-          className={`m-0 text-xs ${criterion.settledBy.by === "plan" ? "text-[#684e00]" : "text-typography-700"}`}
+          className={`m-0 text-xs ${criterion.settledBy.by === "plan" ? "text-warning-600" : "text-typography-700"}`}
           data-testid="hub-criterion-settled"
         >
           {criterion.settledBy.by === "plan"
@@ -447,7 +450,7 @@ const ReopenForm: React.FC<{ ideaId: string; piece: HubIdeaPiece; onDone: () => 
     <form
       onSubmit={submit}
       aria-label={c.reopenTitle(piece.section ?? piece.piece.name)}
-      className="flex flex-col gap-3 border border-[#c6c6c6] bg-white p-3"
+      className="flex flex-col gap-3 border border-border-medium bg-white p-3"
     >
       <fieldset className="m-0 flex flex-col gap-1.5 border-0 p-0 text-sm">
         <legend className="mb-1 text-xs text-typography-700">{c.reopenWhich}</legend>
@@ -598,7 +601,7 @@ const PieceCard: React.FC<{ ideaId: string; piece: HubIdeaPiece; data: HubIdeaPi
         aria-expanded={expanded}
         aria-controls={bodyId}
         onClick={() => setExpanded(x => !x)}
-        className="flex w-full min-w-0 items-start gap-3 border-0 bg-transparent px-4 py-3 text-left hover:bg-[#f4f4f4]"
+        className="flex w-full min-w-0 items-start gap-3 border-0 bg-transparent px-4 py-3 text-left hover:bg-background-secondary"
       >
         <span className="min-w-0 flex-1 break-words text-sm font-medium text-typography-900">
           {piece.section ?? piece.section ?? piece.piece.name}
@@ -634,7 +637,7 @@ const PieceCard: React.FC<{ ideaId: string; piece: HubIdeaPiece; data: HubIdeaPi
             </div>
           )}
           {piece.newerVersion && (
-            <div className="flex flex-col gap-2 border border-border-light bg-[#edf5ff] p-3 text-sm">
+            <div className="flex flex-col gap-2 border border-border-light bg-primary-50 p-3 text-sm">
               <span>{c.newerVersion(piece.newerVersion)}</span>
               <span className="text-xs text-typography-700">{c.moveHint}</span>
               <button

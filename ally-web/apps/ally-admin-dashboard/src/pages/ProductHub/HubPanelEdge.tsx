@@ -99,13 +99,13 @@ export const HubPanelEdge: React.FC<{
         <>
           <span
             aria-hidden
-            className="pointer-events-none absolute left-[-11px] top-[46%] hidden size-6 items-center justify-center rounded-full border border-solid border-[#8d8d8d] bg-white text-base font-semibold leading-none text-typography-900 group-hover:flex group-focus-visible:flex"
+            className="pointer-events-none absolute left-[-11px] top-[46%] hidden size-6 items-center justify-center rounded-full border border-solid border-border-dark bg-white text-base font-semibold leading-none text-typography-900 group-hover:flex group-focus-visible:flex"
           >
             ↔
           </span>
           <span
             aria-hidden
-            className="pointer-events-none absolute left-[17px] top-[calc(46%-2px)] hidden whitespace-nowrap bg-[#393939] px-2 py-1 text-xs font-normal text-white group-hover:block group-focus-visible:block"
+            className="pointer-events-none absolute left-[17px] top-[calc(46%-2px)] hidden whitespace-nowrap bg-gray-700 px-2 py-1 text-xs font-normal text-white group-hover:block group-focus-visible:block"
           >
             {c.tip}
           </span>

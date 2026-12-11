@@ -16,7 +16,7 @@ const bugLink = (bug: HubComposerBug): string =>
     : hubPath.bugReport(bug.id);
 
 const action =
-  "min-h-8 border border-solid border-primary-500 bg-white px-3 text-sm text-primary-500 no-underline hover:bg-[#edf5ff] disabled:cursor-not-allowed disabled:opacity-50 inline-flex items-center";
+  "min-h-8 border border-solid border-primary-500 bg-white px-3 text-sm text-primary-500 no-underline hover:bg-primary-50 disabled:cursor-not-allowed disabled:opacity-50 inline-flex items-center";
 
 /**
  * Home's reply when a message was read as something broken (chunk 10l, board HubReportBug): one
@@ -34,7 +34,7 @@ export const BugReply: React.FC<{
     data-testid="hub-bug-reply"
     className="flex max-w-[640px] flex-col gap-2.5 self-start border border-solid border-border-light bg-white px-4 py-3"
   >
-    <p className="m-0 text-[15px] leading-normal text-typography-900">
+    <p className="m-0 text-md leading-normal text-typography-900">
       {c.reported(bug.code)}
       {!bug.queued && <> {c.savedNotQueued}</>}
     </p>
@@ -64,7 +64,7 @@ export const BugReply: React.FC<{
 export const BugKeptAsNote: React.FC<{ idea: HubIdea; code: string | null }> = ({ idea, code }) => (
   <div
     data-testid="hub-bug-note"
-    className="flex max-w-[640px] flex-col gap-2 self-start border border-solid border-border-light bg-white px-4 py-3 text-[15px] leading-normal"
+    className="flex max-w-[640px] flex-col gap-2 self-start border border-solid border-border-light bg-white px-4 py-3 text-md leading-normal"
   >
     <p className="m-0 break-words">{c.keptAsNote(idea.title)}</p>
     <p className="m-0 text-sm text-typography-700">{c.reportStays(code)}</p>

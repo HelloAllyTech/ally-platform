@@ -80,7 +80,7 @@ export const OpportunityActivity: React.FC<{ code: string; className?: string }>
         type="button"
         aria-expanded={open}
         onClick={() => setOpen(v => !v)}
-        className="cursor-pointer border-0 bg-transparent p-0 text-[14px] text-primary-500"
+        className="cursor-pointer border-0 bg-transparent p-0 text-base text-primary-500"
       >
         {open ? c.hide : c.title}
       </button>

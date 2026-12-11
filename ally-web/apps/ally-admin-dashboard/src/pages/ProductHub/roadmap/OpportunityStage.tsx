@@ -6,7 +6,7 @@ import { parityCopy as p, stageLabel } from "../copy";
 import { SaveState, useHeldValue } from "../hubLive";
 
 export const card = "border border-solid border-border-light bg-white";
-export const cardHead = "m-0 text-[14px] font-semibold uppercase text-typography-700";
+export const cardHead = "m-0 text-base font-semibold uppercase text-typography-700";
 
 /** The old Roadmap's stage, as the Hub shows it: Rough idea to Planned are all still To build. */
 export const hubStageOfIdea = (stage: string | undefined | null): HubStage => {
@@ -16,12 +16,12 @@ export const hubStageOfIdea = (stage: string | undefined | null): HubStage => {
 };
 
 const tagTone: Record<HubStage, string> = {
-  to_build: "bg-[#f4f4f4] text-[#393939]",
-  building: "bg-[#edf5ff] text-[#0043ce]",
+  to_build: "bg-background-secondary text-gray-700",
+  building: "bg-primary-50 text-primary-600",
   // Grey, as in the list: a released Opportunity needs nothing more (chunk 10d).
-  released: "bg-[#e0e0e0] text-[#393939]",
-  not_pursuing: "bg-[#f4f4f4] text-[#525252]",
-  archived: "bg-[#f4f4f4] text-[#525252]",
+  released: "bg-background-tertiary text-gray-700",
+  not_pursuing: "bg-background-secondary text-typography-700",
+  archived: "bg-background-secondary text-typography-700",
 };
 
 /** The stage tag beside the code in the header ("Building", blue). */
@@ -58,12 +58,12 @@ export const StageStrip: React.FC<{ stage: HubStage }> = ({ stage }) => {
             aria-current={current ? "step" : undefined}
             className={`flex-1 border-0 border-t-4 border-solid pt-1.5 text-xs ${
               off
-                ? "border-[#e0e0e0] text-[#8d8d8d]"
+                ? "border-border-light text-neutral-400"
                 : current
                   ? "border-primary-500 font-semibold text-typography-900"
                   : done
-                    ? "border-[#78a9ff] text-typography-700"
-                    : "border-[#e0e0e0] text-typography-700"
+                    ? "border-primary-300 text-typography-700"
+                    : "border-border-light text-typography-700"
             }`}
           >
             {p.stage.steps[i]}
@@ -109,7 +109,7 @@ export const DetailSelect: React.FC<{
 }> = ({ id, label, value, options, disabled, readOnly, onChange }) => {
   const held = useHeldValue(value);
   return (
-    <div className="flex items-center justify-between gap-3 py-1.5 text-[14px]">
+    <div className="flex items-center justify-between gap-3 py-1.5 text-base">
       <label htmlFor={id} className="text-typography-700">
         {label}
       </label>
@@ -128,7 +128,7 @@ export const DetailSelect: React.FC<{
               const next = e.target.value;
               void held.hold(next, async () => onChange(next));
             }}
-            className="min-h-8 max-w-[200px] border border-solid border-[#c6c6c6] bg-white px-2 text-[14px] text-typography-900"
+            className="min-h-8 max-w-[200px] border border-solid border-border-medium bg-white px-2 text-base text-typography-900"
           >
             {options.map(o => (
               <option key={o.value} value={o.value}>

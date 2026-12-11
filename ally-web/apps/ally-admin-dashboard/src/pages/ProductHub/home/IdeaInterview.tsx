@@ -89,9 +89,9 @@ const linkButton =
 const secondaryButton =
   "min-h-9 border border-border-light bg-white px-4 text-sm text-typography-900 hover:bg-gray-50 disabled:opacity-50";
 const agentBubble =
-  "max-w-[85%] self-start whitespace-pre-wrap border border-border-light bg-white px-4 py-3 text-[15px] leading-normal text-typography-900";
+  "max-w-[85%] self-start whitespace-pre-wrap border border-border-light bg-white px-4 py-3 text-md leading-normal text-typography-900";
 const ownBubble =
-  "max-w-[85%] self-end whitespace-pre-wrap bg-primary-500 px-4 py-3 text-[15px] leading-normal text-white";
+  "max-w-[85%] self-end whitespace-pre-wrap bg-primary-500 px-4 py-3 text-md leading-normal text-white";
 
 /** While a pass runs, check back every few seconds; the card appears when it's ready. */
 export const POLL_MS = 4000;
@@ -201,12 +201,12 @@ const QuestionMessage: React.FC<{
         before={
           <>
             {card.passFirst && (
-              <div className="flex flex-wrap items-center gap-3 border-l-4 border-[#f1c21b] bg-[#fff8e1] px-3 py-2 text-sm">
+              <div className="flex flex-wrap items-center gap-3 border-l-4 border-warning-200 bg-warning-50 px-3 py-2 text-sm">
                 <span className="text-typography-900">{p.passFirst}</span>
               </div>
             )}
             {card.researchNote && card.format !== "confirm" && (
-              <div className="border-l-4 border-primary-500 bg-[#f4f4f4] px-3 py-2 text-sm">
+              <div className="border-l-4 border-primary-500 bg-background-secondary px-3 py-2 text-sm">
                 <span className="font-semibold text-typography-900">{c.found}: </span>
                 <span className="text-typography-900">{card.researchNote}</span>
               </div>
@@ -271,7 +271,7 @@ const Exchange: React.FC<{ card: HubQuestionCard; compact?: boolean }> = ({
       <div
         data-testid="answered-line"
         title={card.text}
-        className="border-0 border-t border-solid border-[#e0e0e0] px-4 py-2 text-[13px] text-typography-700"
+        className="border-0 border-t border-solid border-border-light px-4 py-2 text-sm text-typography-700"
       >
         {card.status === "answered" ? (
           <>
@@ -319,7 +319,7 @@ const Exchange: React.FC<{ card: HubQuestionCard; compact?: boolean }> = ({
 const OutWithSomeone: React.FC<{ card: HubPassedCard }> = ({ card }) => (
   <div
     data-testid="product-hub-passed"
-    className="flex max-w-[85%] flex-wrap items-baseline gap-x-3 self-start border border-dashed border-[#a8a8a8] bg-white px-4 py-2.5 text-sm"
+    className="flex max-w-[85%] flex-wrap items-baseline gap-x-3 self-start border border-dashed border-gray-400 bg-white px-4 py-2.5 text-sm"
   >
     <span className="text-typography-900">{card.text}</span>
     <span className="text-typography-700">
@@ -358,7 +358,7 @@ const ConflictLine: React.FC<{ conflict: HubStrategyConflict }> = ({ conflict: k
   return (
     <div
       data-testid="product-hub-conflict"
-      className="flex max-w-[85%] items-baseline gap-2 self-start border border-dashed border-[#a8a8a8] bg-white px-4 py-2.5 text-sm text-typography-700"
+      className="flex max-w-[85%] items-baseline gap-2 self-start border border-dashed border-gray-400 bg-white px-4 py-2.5 text-sm text-typography-700"
     >
       {line}
     </div>
@@ -551,11 +551,11 @@ const SimilarLine: React.FC<{ ideaId: string; similar: HubSimilar[] }> = ({ idea
   return (
     <div
       data-testid="product-hub-similar-line"
-      className="max-w-[85%] self-start px-0.5 py-1.5 text-[13px] text-typography-700"
+      className="max-w-[85%] self-start px-0.5 py-1.5 text-sm text-typography-700"
     >
       {c.similarLine(who, shortDate(s.createdAt) ?? "")} “{s.title}”.{" "}
       {linked ? (
-        <span className="text-[#0e6027]">{c.linkedThem}</span>
+        <span className="text-success-600">{c.linkedThem}</span>
       ) : (
         <>
           <button
@@ -605,10 +605,10 @@ const OpportunityClosing: React.FC<{ code: string }> = ({ code }) => {
     <section
       data-testid="idea-opportunity-closing"
       aria-label={c.allLocked}
-      className="flex flex-col gap-2 border border-l-4 border-solid border-[#a7f0ba] border-l-[#24a148] bg-white px-[18px] py-4"
+      className="flex flex-col gap-2 border border-l-4 border-solid border-success-100 border-l-success-400 bg-white px-[18px] py-4"
     >
-      <p className="m-0 text-xs font-semibold text-[#0e6027]">{c.allLocked}</p>
-      <p className="m-0 text-[18px] font-medium text-typography-900">
+      <p className="m-0 text-xs font-semibold text-success-600">{c.allLocked}</p>
+      <p className="m-0 text-xl font-medium text-typography-900">
         {c.nowOpportunity} <strong className="font-semibold">{code}</strong>
       </p>
       {who && <p className="m-0 text-sm text-typography-700">{who}</p>}
@@ -628,7 +628,7 @@ const OpportunityClosing: React.FC<{ code: string }> = ({ code }) => {
         >
           {c.openOpportunity(code)}
         </Link>
-        <span className="text-[13px] text-typography-700">{c.rowNowOpens}</span>
+        <span className="text-sm text-typography-700">{c.rowNowOpens}</span>
       </div>
     </section>
   );
@@ -689,7 +689,7 @@ const ReadyToAccept: React.FC<{ ideaId: string; mine: boolean }> = ({ ideaId, mi
         >
           {accepting.isLoading ? c.ready.accepting : c.ready.accept}
         </button>
-        <p className="m-0 text-[13px] text-typography-700">{c.ready.whatHappens}</p>
+        <p className="m-0 text-sm text-typography-700">{c.ready.whatHappens}</p>
       </div>
     </section>
   );
@@ -966,7 +966,7 @@ const BecomingOpportunity: React.FC<{ piece: string }> = ({ piece }) => {
   }, [tries, gaveUp, refresh]);
   return (
     <>
-      <p className="m-0 bg-[#defbe6] px-4 py-3 text-sm text-[#0e6027]">{c.locked(piece)}</p>
+      <p className="m-0 bg-success-50 px-4 py-3 text-sm text-success-600">{c.locked(piece)}</p>
       {gaveUp ? (
         <HubLine>
           <span data-testid="idea-becoming-failed">{c.becomingFailed}</span>
@@ -993,7 +993,7 @@ const Round: React.FC<{ data: HubInterview; oneByOne: boolean }> = ({ data, oneB
     return oneByOne ? (
       <RoundOneByOne ideaId={data.ideaId} batch={batch} />
     ) : (
-      <div className="flex flex-col border border-solid border-[#e0e0e0]">
+      <div className="flex flex-col border border-solid border-border-light">
         <RoundOneByOne ideaId={data.ideaId} batch={batch} />
         {batch.length > 1 && (
           <button
@@ -1022,7 +1022,7 @@ const WorkedOutToggle: React.FC<{ data: HubInterview }> = ({ data }) => {
   const rail = data.checks;
   if (!rail?.settled) return null;
   return (
-    <div className="flex flex-col border border-solid border-[#e0e0e0] bg-white">
+    <div className="flex flex-col border border-solid border-border-light bg-white">
       <button
         type="button"
         aria-expanded={open}
@@ -1056,7 +1056,7 @@ const Next: React.FC<{
       return <ReadyToAccept ideaId={data.ideaId} mine={status.mine} />;
     case "locked":
       return (
-        <p className="m-0 bg-[#defbe6] px-4 py-3 text-sm text-[#0e6027]">
+        <p className="m-0 bg-success-50 px-4 py-3 text-sm text-success-600">
           {status.next ? c.lockedNext(status.piece, status.next) : c.locked(status.piece)}
         </p>
       );
@@ -1343,7 +1343,7 @@ export const IdeaInterview: React.FC<{
       {!underFirstReply && <Lookups data={data} />}
       {/* Board I: once research is done, its steps fold into "Looked at N sources · See". */}
       {!underFirstReply && (
-        <div className="empty:hidden [&>*]:border [&>*]:border-solid [&>*]:border-[#e0e0e0]">
+        <div className="empty:hidden [&>*]:border [&>*]:border-solid [&>*]:border-border-light">
           <ResearchStrip data={data} stepsOnly />
         </div>
       )}
@@ -1360,7 +1360,7 @@ export const IdeaInterview: React.FC<{
         <>
           <Stuck ideaId={ideaId} checks={locked ? [] : (data.stuck ?? [])} />
           {rounds.asking && rounds.sent.length > 0 && (
-            <div data-testid="round-asking" className="text-xs font-semibold text-[#6f6f6f]">
+            <div data-testid="round-asking" className="text-xs font-semibold text-typography-500">
               {hc.askingNow(rounds.asking.n)}
             </div>
           )}
@@ -1371,7 +1371,7 @@ export const IdeaInterview: React.FC<{
                 .filter(k => k.runId === rounds.asking!.runId && k.status !== "withdrawn")
                 .sort(byAsked);
               return done.length ? (
-                <ul className="m-0 list-none border border-solid border-[#e0e0e0] bg-white px-3.5 py-1 [&>li:first-child]:border-t-0">
+                <ul className="m-0 list-none border border-solid border-border-light bg-white px-3.5 py-1 [&>li:first-child]:border-t-0">
                   {done.map(k => (
                     <HistoryRow key={k.id} card={k} />
                   ))}
@@ -1462,7 +1462,7 @@ export const InterviewComposer: React.FC<{
         {!idea.fromOldRoadmap && (
           <button
             type="button"
-            className="min-h-9 border border-solid border-primary-500 bg-transparent px-4 text-sm text-primary-500 hover:bg-[#edf5ff] disabled:opacity-50"
+            className="min-h-9 border border-solid border-primary-500 bg-transparent px-4 text-sm text-primary-500 hover:bg-primary-50 disabled:opacity-50"
             disabled={reopening.isLoading}
             onClick={() =>
               act({ id: idea.id, action: "reopen" })

@@ -64,7 +64,7 @@ export const ToolsMenu: React.FC<{ links: ReturnType<typeof hubToolLinks> }> = (
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
         onClick={() => setOpen(v => !v)}
-        className="inline-flex h-9 items-center gap-1 border border-solid border-[#c6c6c6] bg-white px-3 text-sm text-typography-900 hover:bg-[#f4f4f4] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0f62fe]"
+        className="inline-flex h-9 items-center gap-1 border border-solid border-border-medium bg-white px-3 text-sm text-typography-900 hover:bg-background-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500"
       >
         {c.tools}
         <ChevronDown size={16} aria-hidden />

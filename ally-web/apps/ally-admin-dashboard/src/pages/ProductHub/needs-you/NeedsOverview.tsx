@@ -56,7 +56,7 @@ export const NeedsOverview: React.FC<{ data: HubNeedsYou; stale?: React.ReactNod
     <div data-testid="needs-overview" className="flex max-w-[860px] flex-col gap-3.5">
       <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
         <h1 className="m-0 text-2xl font-light leading-8 text-typography-900">{c.title}</h1>
-        <span className="text-[14px] text-typography-700">{dc.needs.sub(open.length)}</span>
+        <span className="text-base text-typography-700">{dc.needs.sub(open.length)}</span>
       </div>
       {stale}
       <div className="flex flex-col gap-3">
@@ -69,7 +69,7 @@ export const NeedsOverview: React.FC<{ data: HubNeedsYou; stale?: React.ReactNod
       </div>
       <section
         aria-label={c.updates}
-        className="border border-solid border-[#e0e0e0] bg-white"
+        className="border border-solid border-border-light bg-white"
         data-testid="needs-updates"
       >
         <div className="flex items-center gap-2.5 px-4 py-2.5">
@@ -80,7 +80,7 @@ export const NeedsOverview: React.FC<{ data: HubNeedsYou; stale?: React.ReactNod
             <button
               type="button"
               disabled={readingAll.isLoading}
-              className="cursor-pointer border-0 bg-transparent p-0 text-[13px] text-primary-500 underline-offset-2 hover:underline disabled:opacity-50"
+              className="cursor-pointer border-0 bg-transparent p-0 text-sm text-primary-500 underline-offset-2 hover:underline disabled:opacity-50"
               onClick={() => {
                 shownUpdates.forEach(u => markRead(u.id));
                 void readAll()
@@ -93,7 +93,7 @@ export const NeedsOverview: React.FC<{ data: HubNeedsYou; stale?: React.ReactNod
           )}
         </div>
         {shownUpdates.length === 0 ? (
-          <p className="m-0 border-0 border-t border-solid border-[#e0e0e0] px-4 py-2.5 text-[14px] text-typography-700">
+          <p className="m-0 border-0 border-t border-solid border-border-light px-4 py-2.5 text-base text-typography-700">
             {c.noUpdates}
           </p>
         ) : (
@@ -111,11 +111,11 @@ export const NeedsOverview: React.FC<{ data: HubNeedsYou; stale?: React.ReactNod
             return (
               <div
                 key={u.id}
-                className="flex items-center gap-3 border-0 border-t border-solid border-[#e0e0e0] px-4 py-2.5 text-[14px]"
+                className="flex items-center gap-3 border-0 border-t border-solid border-border-light px-4 py-2.5 text-base"
               >
                 <span
                   aria-hidden
-                  className={`size-2 shrink-0 rounded-full ${u.unread ? "bg-primary-500" : "bg-[#c6c6c6]"}`}
+                  className={`size-2 shrink-0 rounded-full ${u.unread ? "bg-primary-500" : "bg-gray-300"}`}
                 />
                 <span className="min-w-0 flex-1 text-typography-900">
                   {to ? (
@@ -126,7 +126,9 @@ export const NeedsOverview: React.FC<{ data: HubNeedsYou; stale?: React.ReactNod
                     words
                   )}
                 </span>
-                <span className="whitespace-nowrap text-xs text-[#6f6f6f]">{age(u.createdAt)}</span>
+                <span className="whitespace-nowrap text-xs text-typography-500">
+                  {age(u.createdAt)}
+                </span>
                 <MarkReadButton size="md" onClick={() => markRead(u.id)} />
               </div>
             );

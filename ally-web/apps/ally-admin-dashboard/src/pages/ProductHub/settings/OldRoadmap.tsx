@@ -43,16 +43,16 @@ const POLL_MS = 4000;
 const PAGE_SIZE = 100;
 
 const landingTone: Record<OldRoadmapLanding, string> = {
-  idea: "bg-[#edf5ff] text-[#0043ce]",
-  opportunity: "bg-[#e8daff] text-[#6929c4]",
-  not_started: "border border-[#c6c6c6] bg-white text-[#525252]",
-  closed: "border border-[#c6c6c6] bg-[#f4f4f4] text-[#525252]",
+  idea: "bg-primary-50 text-primary-600",
+  opportunity: "bg-purple-200 text-purple-700",
+  not_started: "border border-border-medium bg-white text-typography-700",
+  closed: "border border-border-medium bg-background-secondary text-typography-700",
 };
 const landingBar: Record<OldRoadmapLanding, string> = {
-  idea: "border-t-[#0f62fe]",
-  opportunity: "border-t-[#8a3ffc]",
-  not_started: "border-t-[#c6c6c6]",
-  closed: "border-t-[#8d8d8d]",
+  idea: "border-t-primary-500",
+  opportunity: "border-t-purple-600",
+  not_started: "border-t-border-medium",
+  closed: "border-t-border-dark",
 };
 
 const Tag: React.FC<{ className: string; children: React.ReactNode }> = ({
@@ -97,7 +97,7 @@ export const pieceStatus = (piece: OldRoadmapPiece): { text: string; tone: strin
   const met = piece.criteria.filter(x => x.verdict === "met").length;
   const touched = piece.criteria.some(x => x.verdict === "met" || x.verdict === "partly_met");
   if (!touched) return { text: c.piece.notStarted, tone: landingTone.closed };
-  if (met === total) return { text: c.piece.allMet, tone: "bg-[#defbe6] text-[#0e6027]" };
+  if (met === total) return { text: c.piece.allMet, tone: "bg-success-50 text-success-600" };
   return { text: c.piece.metOf(met, total), tone: landingTone.idea };
 };
 
@@ -107,7 +107,7 @@ const VerdictMark: React.FC<{ verdict: string | null }> = ({ verdict }) => {
       <span
         aria-label={c.verdict.met}
         role="img"
-        className="w-4 shrink-0 font-semibold text-[#198038]"
+        className="w-4 shrink-0 font-semibold text-success-500"
       >
         ✓
       </span>
@@ -117,13 +117,13 @@ const VerdictMark: React.FC<{ verdict: string | null }> = ({ verdict }) => {
       <span
         aria-label={c.verdict.partly_met}
         role="img"
-        className="w-4 shrink-0 font-semibold text-[#8e6a00]"
+        className="w-4 shrink-0 font-semibold text-warning-500"
       >
         ◐
       </span>
     );
   return (
-    <span aria-label={c.verdict.missing} role="img" className="w-4 shrink-0 text-[#8d8d8d]">
+    <span aria-label={c.verdict.missing} role="img" className="w-4 shrink-0 text-neutral-400">
       ○
     </span>
   );
@@ -138,7 +138,7 @@ const PieceSection: React.FC<{ piece: OldRoadmapPiece }> = ({ piece }) => {
       data-testid={`old-roadmap-piece-${piece.key}`}
     >
       <div className="flex flex-wrap items-center gap-2.5">
-        <span className="min-w-0 flex-auto text-[15px] font-medium">{piece.name}</span>
+        <span className="min-w-0 flex-auto text-md font-medium">{piece.name}</span>
         <span className="text-xs text-typography-700">
           {c.piece.requirement[piece.requirement] ?? ""}
         </span>
@@ -156,7 +156,7 @@ const PieceSection: React.FC<{ piece: OldRoadmapPiece }> = ({ piece }) => {
             <li key={criterion.key} className="flex gap-2.5 border-t border-border-light py-2.5">
               <VerdictMark verdict={criterion.verdict} />
               <div className="min-w-0 flex-auto">
-                <div className="text-[14px]">{criterion.label}</div>
+                <div className="text-base">{criterion.label}</div>
                 {/* Up to three lines in the list; the full text is a hover away. */}
                 <div
                   className="line-clamp-3 break-words text-xs text-typography-700"
@@ -164,7 +164,7 @@ const PieceSection: React.FC<{ piece: OldRoadmapPiece }> = ({ piece }) => {
                 >
                   {detail}
                 </div>
-                {criterion.note && <div className="text-xs text-[#8e6a00]">{criterion.note}</div>}
+                {criterion.note && <div className="text-xs text-warning-500">{criterion.note}</div>}
               </div>
             </li>
           );
@@ -203,7 +203,7 @@ const ItemDetail: React.FC<{ runId: string; itemId: string }> = ({ runId, itemId
   if (isError || !item) {
     return (
       <div role="alert" className="flex flex-col items-start gap-3">
-        <p className="m-0 text-[14px]">{c.itemLoadFailed}</p>
+        <p className="m-0 text-base">{c.itemLoadFailed}</p>
         <Button kind="tertiary" size="sm" onClick={() => refetch()}>
           {c.retry}
         </Button>
@@ -240,11 +240,11 @@ const ItemDetail: React.FC<{ runId: string; itemId: string }> = ({ runId, itemId
       data-testid="old-roadmap-detail"
     >
       <div>
-        <div className="text-[13px] text-typography-700">{heading}</div>
+        <div className="text-sm text-typography-700">{heading}</div>
         <h3 className="m-0 mt-1 text-xl font-medium">{item.title}</h3>
       </div>
 
-      <div className="flex flex-wrap items-center gap-3 bg-[#f4f4f4] px-3 py-2.5 text-[14px]">
+      <div className="flex flex-wrap items-center gap-3 bg-background-secondary px-3 py-2.5 text-base">
         <div className="min-w-0 flex-[1_1_240px]">
           <div>{c.landsSentence[item.effectiveLanding](owner)}</div>
           <div className="text-xs text-typography-700">
@@ -258,7 +258,7 @@ const ItemDetail: React.FC<{ runId: string; itemId: string }> = ({ runId, itemId
             value={item.overrideLanding ?? ""}
             disabled={saving}
             onChange={e => save({ landsAs: (e.target.value || null) as OldRoadmapLanding | null })}
-            className="min-h-9 border border-[#c6c6c6] bg-white px-3 text-[14px]"
+            className="min-h-9 border border-border-medium bg-white px-3 text-base"
           >
             <option value="">{c.landsAsAuto(c.landing[item.landing])}</option>
             {OLD_ROADMAP_LANDINGS.filter(l => l !== item.landing).map(l => (
@@ -277,26 +277,26 @@ const ItemDetail: React.FC<{ runId: string; itemId: string }> = ({ runId, itemId
       )}
 
       {item.skipReason && !item.graded ? (
-        <p className="m-0 text-[14px] text-typography-700">{c.skipped[item.skipReason]}</p>
+        <p className="m-0 text-base text-typography-700">{c.skipped[item.skipReason]}</p>
       ) : (
         item.pieces.map(piece => <PieceSection key={piece.key} piece={piece} />)
       )}
 
       {questions && (
-        <div className="border-l-[3px] border-[#0f62fe] px-3 py-1 text-[13px] leading-normal text-typography-700">
+        <div className="border-l-[3px] border-primary-500 px-3 py-1 text-sm leading-normal text-typography-700">
           {questions}
         </div>
       )}
 
       <div className="flex flex-wrap items-center gap-4">
         {item.looksRight ? (
-          <span className="flex items-center gap-2 text-[14px] text-[#198038]">
+          <span className="flex items-center gap-2 text-base text-success-500">
             {c.looksRightDone}
             <button
               type="button"
               disabled={saving}
               onClick={() => save({ looksRight: false })}
-              className="min-h-10 text-[14px] text-[#0f62fe]"
+              className="min-h-10 text-base text-primary-500"
             >
               {c.undoLooksRight}
             </button>
@@ -306,19 +306,19 @@ const ItemDetail: React.FC<{ runId: string; itemId: string }> = ({ runId, itemId
             type="button"
             disabled={saving}
             onClick={() => save({ looksRight: true })}
-            className="min-h-10 text-[14px] text-[#0f62fe]"
+            className="min-h-10 text-base text-primary-500"
           >
             {c.looksRight}
           </button>
         )}
         {item.leftOut ? (
-          <span className="flex items-center gap-2 text-[14px] text-typography-700">
+          <span className="flex items-center gap-2 text-base text-typography-700">
             {c.leftOut}
             <button
               type="button"
               disabled={saving}
               onClick={() => save({ leftOut: false })}
-              className="min-h-10 text-[14px] text-[#0f62fe]"
+              className="min-h-10 text-base text-primary-500"
             >
               {c.putBack}
             </button>
@@ -328,7 +328,7 @@ const ItemDetail: React.FC<{ runId: string; itemId: string }> = ({ runId, itemId
             type="button"
             disabled={saving}
             onClick={() => save({ leftOut: true })}
-            className="min-h-10 text-[14px] text-typography-700"
+            className="min-h-10 text-base text-typography-700"
           >
             {c.leaveOut}
           </button>
@@ -364,7 +364,7 @@ const RunHeader: React.FC<{ run: OldRoadmapRunSummary }> = ({ run }) => {
     <div
       role="status"
       data-testid="old-roadmap-run"
-      className="flex flex-wrap items-center gap-3 border border-border-light bg-white px-4 py-3 text-[14px]"
+      className="flex flex-wrap items-center gap-3 border border-border-light bg-white px-4 py-3 text-base"
     >
       <div className="min-w-0 flex-[1_1_320px]">
         <div className="font-medium">
@@ -443,7 +443,7 @@ const RunView: React.FC<{ runId: string; bring?: React.ReactNode }> = ({ runId, 
         role="alert"
         className="flex flex-col items-start gap-3 border border-border-light bg-white p-6"
       >
-        <p className="m-0 text-[14px]">{c.loadFailed}</p>
+        <p className="m-0 text-base">{c.loadFailed}</p>
         <Button kind="tertiary" size="sm" onClick={() => refetch()}>
           {c.retry}
         </Button>
@@ -470,17 +470,17 @@ const RunView: React.FC<{ runId: string; bring?: React.ReactNode }> = ({ runId, 
       <RunHeader run={run} />
 
       <div className="flex flex-wrap gap-3" data-testid="old-roadmap-counts">
-        <div className="flex-[1_1_140px] border border-t-[3px] border-border-light border-t-[#161616] bg-white px-4 py-3">
-          <div className="text-[28px] font-light">{run.itemCount}</div>
-          <div className="text-[13px] text-typography-700">{c.counts.checked}</div>
+        <div className="flex-[1_1_140px] border border-t-[3px] border-border-light border-t-gray-900 bg-white px-4 py-3">
+          <div className="text-3xl font-light">{run.itemCount}</div>
+          <div className="text-sm text-typography-700">{c.counts.checked}</div>
         </div>
         {OLD_ROADMAP_LANDINGS.map(l => (
           <div
             key={l}
             className={`flex-[1_1_140px] border border-t-[3px] border-border-light bg-white px-4 py-3 ${landingBar[l]}`}
           >
-            <div className="text-[28px] font-light">{count(l)}</div>
-            <div className="text-[13px] text-typography-700">{c.counts[l]}</div>
+            <div className="text-3xl font-light">{count(l)}</div>
+            <div className="text-sm text-typography-700">{c.counts[l]}</div>
             {(run.byLanding[l]?.leftOut ?? 0) > 0 && (
               <div className="text-xs text-typography-700">
                 {c.counts.leftOut(run.byLanding[l].leftOut)}
@@ -508,8 +508,10 @@ const RunView: React.FC<{ runId: string; bring?: React.ReactNode }> = ({ runId, 
                     setFilter(f.key);
                     setOffset(0);
                   }}
-                  className={`px-2.5 py-1.5 text-[13px] ${
-                    active ? "bg-[#161616] text-white" : "border border-[#c6c6c6] bg-[#f4f4f4]"
+                  className={`px-2.5 py-1.5 text-sm ${
+                    active
+                      ? "bg-gray-900 text-white"
+                      : "border border-border-medium bg-background-secondary"
                   }`}
                 >
                   {f.label}
@@ -527,12 +529,14 @@ const RunView: React.FC<{ runId: string; bring?: React.ReactNode }> = ({ runId, 
                     aria-current={current ? "true" : undefined}
                     onClick={() => setSelected(item.id)}
                     className={`flex w-full flex-col gap-1 border-t border-border-light px-4 py-3 text-left ${
-                      current ? "bg-[#edf5ff] shadow-[inset_3px_0_0_#0f62fe]" : "hover:bg-gray-100"
+                      current
+                        ? "bg-primary-50 shadow-[inset_3px_0_0_theme(colors.primary.500)]"
+                        : "hover:bg-gray-100"
                     }`}
                   >
                     <span className="flex w-full items-start gap-2">
                       <span
-                        className={`line-clamp-3 min-w-0 flex-auto break-words text-[14px] ${current ? "font-medium" : ""}`}
+                        className={`line-clamp-3 min-w-0 flex-auto break-words text-base ${current ? "font-medium" : ""}`}
                         title={item.title}
                       >
                         {item.title}
@@ -552,12 +556,12 @@ const RunView: React.FC<{ runId: string; bring?: React.ReactNode }> = ({ runId, 
             })}
           </ul>
           {page && page.items.length === 0 && (
-            <p className="m-0 border-t border-border-light px-4 py-3 text-[14px] text-typography-700">
+            <p className="m-0 border-t border-border-light px-4 py-3 text-base text-typography-700">
               {c.listEmpty}
             </p>
           )}
           {total > PAGE_SIZE && (
-            <div className="flex items-center gap-3 border-t border-border-light px-4 py-3 text-[13px]">
+            <div className="flex items-center gap-3 border-t border-border-light px-4 py-3 text-sm">
               <span className="flex-auto">
                 {c.showing(offset + 1, Math.min(offset + PAGE_SIZE, total), total)}
               </span>
@@ -565,7 +569,7 @@ const RunView: React.FC<{ runId: string; bring?: React.ReactNode }> = ({ runId, 
                 type="button"
                 disabled={offset === 0}
                 onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))}
-                className="text-[#0f62fe] disabled:text-[#8d8d8d]"
+                className="text-primary-500 disabled:text-neutral-400"
               >
                 {c.previous}
               </button>
@@ -573,7 +577,7 @@ const RunView: React.FC<{ runId: string; bring?: React.ReactNode }> = ({ runId, 
                 type="button"
                 disabled={offset + PAGE_SIZE >= total}
                 onClick={() => setOffset(offset + PAGE_SIZE)}
-                className="text-[#0f62fe] disabled:text-[#8d8d8d]"
+                className="text-primary-500 disabled:text-neutral-400"
               >
                 {c.next}
               </button>
@@ -583,14 +587,14 @@ const RunView: React.FC<{ runId: string; bring?: React.ReactNode }> = ({ runId, 
         {itemId ? (
           <ItemDetail key={itemId} runId={runId} itemId={itemId} />
         ) : (
-          <p className="m-0 flex-[999_1_420px] p-5 text-[14px] text-typography-700">{c.pick}</p>
+          <p className="m-0 flex-[999_1_420px] p-5 text-base text-typography-700">{c.pick}</p>
         )}
       </div>
 
       <div className="flex flex-wrap items-center gap-4 border border-border-light bg-white px-5 py-4">
         <div className="min-w-0 flex-[999_1_360px]">
-          <div className="text-[15px] font-medium">{c.bringOver(toBring)}</div>
-          <div className="text-[13px] text-typography-700">
+          <div className="text-md font-medium">{c.bringOver(toBring)}</div>
+          <div className="text-sm text-typography-700">
             {c.bringOverHint(usd(run.costUsd), run.itemCount)}
           </div>
         </div>
@@ -652,10 +656,10 @@ const ImportPanel: React.FC<{
     >
       <div className="flex flex-wrap items-center gap-3">
         <div className="min-w-0 flex-[999_1_360px]">
-          <h3 className="m-0 text-[15px] font-medium">
+          <h3 className="m-0 text-md font-medium">
             {state.imported ? k.inHub(state.imported) : k.notYet}
           </h3>
-          <p className="m-0 text-[13px] text-typography-700">
+          <p className="m-0 text-sm text-typography-700">
             {running
               ? k.running(processed(latest), latest?.itemCount ?? 0)
               : when
@@ -675,7 +679,7 @@ const ImportPanel: React.FC<{
       </div>
       {counts && (
         <dl
-          className="m-0 flex flex-wrap gap-x-6 gap-y-1 text-[14px]"
+          className="m-0 flex flex-wrap gap-x-6 gap-y-1 text-base"
           data-testid="old-roadmap-import-counts"
         >
           {(["added", "updated", "closed", "regraded"] as const).map(key => (
@@ -754,7 +758,7 @@ export const OldRoadmap: React.FC<{ canEdit: boolean; cap?: number }> = ({ canEd
   let body: React.ReactNode;
   if (!canEdit) {
     body = (
-      <p className="m-0 text-[14px] text-typography-700" data-testid="old-roadmap-editors-only">
+      <p className="m-0 text-base text-typography-700" data-testid="old-roadmap-editors-only">
         {c.editorsOnly}
       </p>
     );
@@ -766,7 +770,7 @@ export const OldRoadmap: React.FC<{ canEdit: boolean; cap?: number }> = ({ canEd
         role="alert"
         className="flex flex-col items-start gap-3 border border-border-light bg-white p-6"
       >
-        <p className="m-0 text-[14px]">{c.loadFailed}</p>
+        <p className="m-0 text-base">{c.loadFailed}</p>
         <Button kind="tertiary" size="sm" onClick={() => refetch()}>
           {c.retry}
         </Button>
@@ -776,7 +780,7 @@ export const OldRoadmap: React.FC<{ canEdit: boolean; cap?: number }> = ({ canEd
     body = (
       <section className="flex flex-col items-start gap-3 border border-border-light bg-white p-6">
         <h3 className="m-0 text-base font-medium">{c.empty.title}</h3>
-        <p className="m-0 max-w-[60ch] text-[14px] text-typography-700">{c.empty.body(cap)}</p>
+        <p className="m-0 max-w-[60ch] text-base text-typography-700">{c.empty.body(cap)}</p>
         <Button kind="primary" size="md" onClick={onStart} disabled={starting}>
           {starting ? c.starting : c.start}
         </Button>
@@ -802,14 +806,14 @@ export const OldRoadmap: React.FC<{ canEdit: boolean; cap?: number }> = ({ canEd
     <section aria-label={c.title} className="flex min-w-0 flex-col gap-4" data-testid="old-roadmap">
       <div className="flex flex-wrap items-center gap-3">
         <h2 className="m-0 flex-auto text-xl font-medium">{c.title}</h2>
-        <Tag className="bg-[#fcf4d6] text-[#684e00]">{c.dryRun}</Tag>
+        <Tag className="bg-warning-50 text-warning-600">{c.dryRun}</Tag>
         {canOpenOld && (
-          <Link to={ROUTES.ROADMAP} className="text-[14px] text-primary-500">
+          <Link to={ROUTES.ROADMAP} className="text-base text-primary-500">
             {c.openOld}
           </Link>
         )}
       </div>
-      <p className="m-0 text-[14px] leading-normal text-typography-700">{c.intro}</p>
+      <p className="m-0 text-base leading-normal text-typography-700">{c.intro}</p>
       {canEdit && showImport && importState && (
         <ImportPanel state={importState} onStart={onImport} starting={importing} />
       )}

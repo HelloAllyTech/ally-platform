@@ -15,13 +15,13 @@ const p = hubCopy.panel;
 const r = shellCopy.rail;
 
 const cell =
-  "relative flex size-11 shrink-0 cursor-pointer items-center justify-center border-0 text-typography-900 no-underline hover:bg-[#e8e8e8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500";
+  "relative flex size-11 shrink-0 cursor-pointer items-center justify-center border-0 text-typography-900 no-underline hover:bg-gray-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500";
 
 /** Its name on hover and keyboard focus, drawn as the boards draw it; the label is for readers. */
 const Tip: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <span
     aria-hidden
-    className="pointer-events-none absolute left-[50px] top-2 z-30 hidden whitespace-nowrap bg-[#393939] px-2 py-1 text-xs font-normal text-white group-focus-within:block group-hover:block"
+    className="pointer-events-none absolute left-[50px] top-2 z-30 hidden whitespace-nowrap bg-gray-700 px-2 py-1 text-xs font-normal text-white group-focus-within:block group-hover:block"
   >
     {children}
   </span>
@@ -31,8 +31,8 @@ const Tip: React.FC<{ children: React.ReactNode }> = ({ children }) => (
 const Count: React.FC<{ n: number; red?: boolean }> = ({ n, red }) => (
   <span
     aria-hidden
-    className={`absolute right-0.5 top-0.5 rounded-[9px] px-[5px] text-[11px] font-semibold leading-4 ${
-      red ? "bg-[#da1e28] text-white" : "bg-[#e0e0e0] text-typography-900"
+    className={`absolute right-0.5 top-0.5 rounded-[9px] px-[5px] text-xs font-semibold leading-4 ${
+      red ? "bg-destructive-500 text-white" : "bg-background-tertiary text-typography-900"
     }`}
   >
     {n}
@@ -75,7 +75,7 @@ export const HubRail: React.FC<{
         aria-label={opts.aria ?? label}
         aria-current={lit === key ? "page" : undefined}
         data-testid={`hub-rail-${key}`}
-        className={`${cell} ${lit === key ? "bg-[#e8e8e8]" : "bg-transparent"}`}
+        className={`${cell} ${lit === key ? "bg-gray-100" : "bg-transparent"}`}
       >
         {hubIcon[icon]}
         {opts.extra}
@@ -103,7 +103,7 @@ export const HubRail: React.FC<{
         </button>
         <Tip>{r.openMenu}</Tip>
       </div>
-      <div aria-hidden className="mb-1.5 mt-0.5 h-px w-10 shrink-0 bg-[#e0e0e0]" />
+      <div aria-hidden className="mb-1.5 mt-0.5 h-px w-10 shrink-0 bg-background-tertiary" />
       {item("home", "newIdea", p.newIdea, hubPath.home())}
       {item("needsYou", "needsYou", p.needsYou, hubPath.needsYou(), {
         aria:
@@ -122,14 +122,14 @@ export const HubRail: React.FC<{
       {manual && (
         <WithRoadmapRole>{item("manual", "manual", p.manual, hubPath.manual())}</WithRoadmapRole>
       )}
-      <div aria-hidden className="mx-2 my-1.5 h-px w-10 shrink-0 bg-[#e0e0e0]" />
+      <div aria-hidden className="mx-2 my-1.5 h-px w-10 shrink-0 bg-background-tertiary" />
       <div className="group relative">
         <button
           type="button"
           aria-label={r.roadmap}
           onClick={onRoadmap}
           data-testid="hub-rail-roadmap"
-          className={`${cell} ${tab === "roadmap" ? "bg-[#e8e8e8]" : "bg-transparent"}`}
+          className={`${cell} ${tab === "roadmap" ? "bg-gray-100" : "bg-transparent"}`}
         >
           {hubIcon.roadmap}
         </button>

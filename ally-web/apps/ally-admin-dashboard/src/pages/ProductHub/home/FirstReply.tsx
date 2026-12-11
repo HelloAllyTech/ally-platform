@@ -69,7 +69,7 @@ export const FirstReply: React.FC<{
           {/* Chunk 10q: the title is the way to the idea's page. */}
           <Link
             to={hubPath.idea(idea.id)}
-            className="text-[15px] font-semibold text-typography-900 underline decoration-[#c6c6c6] underline-offset-[3px] hover:decoration-current"
+            className="text-md font-semibold text-typography-900 underline decoration-gray-300 underline-offset-[3px] hover:decoration-current"
           >
             <span data-testid="idea-title">{idea.title}</span>
             <span aria-hidden="true"> ›</span>
@@ -96,12 +96,12 @@ export const FirstReply: React.FC<{
               {menu && (
                 <span
                   role="menu"
-                  className="absolute left-0 top-full z-10 mt-1 flex min-w-[180px] flex-col border border-solid border-[#e0e0e0] bg-white py-1 shadow-md"
+                  className="absolute left-0 top-full z-10 mt-1 flex min-w-[180px] flex-col border border-solid border-border-light bg-white py-1 shadow-md"
                 >
                   <button
                     type="button"
                     role="menuitem"
-                    className="border-0 bg-transparent px-3 py-2 text-left text-sm text-typography-900 hover:bg-[#f4f4f4]"
+                    className="border-0 bg-transparent px-3 py-2 text-left text-sm text-typography-900 hover:bg-background-secondary"
                     onClick={() => {
                       setMenu(false);
                       setChanging(true);
@@ -113,7 +113,7 @@ export const FirstReply: React.FC<{
                     <button
                       type="button"
                       role="menuitem"
-                      className="border-0 bg-transparent px-3 py-2 text-left text-sm text-typography-900 hover:bg-[#f4f4f4]"
+                      className="border-0 bg-transparent px-3 py-2 text-left text-sm text-typography-900 hover:bg-background-secondary"
                       onClick={() => {
                         setMenu(false);
                         onWasQuestion();

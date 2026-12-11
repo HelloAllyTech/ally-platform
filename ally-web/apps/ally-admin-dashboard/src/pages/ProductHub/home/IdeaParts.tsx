@@ -18,7 +18,7 @@ import { homeCopy as c, oldRoadmapCopy, shortDate } from "../copy";
 import { hubPath } from "../hubRoutes";
 
 const chip =
-  "inline-flex min-h-8 max-w-full items-center gap-1 border border-[#c6c6c6] bg-[#f4f4f4] px-2.5 text-[13px] text-typography-900";
+  "inline-flex min-h-8 max-w-full items-center gap-1 border border-border-medium bg-background-secondary px-2.5 text-sm text-typography-900";
 const linkButton =
   "border-0 bg-transparent p-0 text-sm text-primary-500 underline-offset-2 hover:underline disabled:opacity-50";
 
@@ -89,7 +89,7 @@ export const IdeaFacts: React.FC<{ idea: HubIdea; onChange?: (idea: HubIdea) => 
               onKeyDown={event => {
                 if (event.key === "Escape") setEditing(null);
               }}
-              className="min-h-10 min-w-0 border-0 border-b border-[#8d8d8d] bg-[#f4f4f4] px-3 text-sm text-typography-900 outline-none focus:border-primary-500"
+              className="min-h-10 min-w-0 border-0 border-b border-border-dark bg-background-secondary px-3 text-sm text-typography-900 outline-none focus:border-primary-500"
             />
           </label>
           <datalist id={areasId}>
@@ -115,7 +115,7 @@ export const IdeaFacts: React.FC<{ idea: HubIdea; onChange?: (idea: HubIdea) => 
       ) : (
         <div className="flex min-w-0 items-start justify-between gap-3">
           <p
-            className="m-0 min-w-0 break-words text-[15px] font-semibold leading-snug text-typography-900"
+            className="m-0 min-w-0 break-words text-md font-semibold leading-snug text-typography-900"
             data-testid="idea-title"
           >
             {idea.title}
@@ -139,7 +139,7 @@ export const IdeaFacts: React.FC<{ idea: HubIdea; onChange?: (idea: HubIdea) => 
             value={idea.type?.id ?? ""}
             disabled={isLoading}
             onChange={event => void save({ typeId: event.target.value || null })}
-            className="max-w-[16ch] cursor-pointer truncate border-0 bg-transparent text-[13px] text-typography-900 outline-none"
+            className="max-w-[16ch] cursor-pointer truncate border-0 bg-transparent text-sm text-typography-900 outline-none"
             title={idea.type?.name ?? c.pickType}
           >
             <option value="">{c.pickType}</option>
@@ -214,7 +214,7 @@ export const SimilarIdeas: React.FC<{ ideaId: string; similar: HubSimilar[] }> =
             {c.similarSame(who, shortDate(s.createdAt) ?? "")} <em>“{s.title}”</em>{" "}
             {isLinked ? (
               <>
-                <span className="text-[#0e6027]">{c.linkedUndo}</span>{" "}
+                <span className="text-success-600">{c.linkedUndo}</span>{" "}
                 <button
                   type="button"
                   className={linkButton}
@@ -270,10 +270,10 @@ export const useStartIdea = () => {
 };
 
 const stateTone: Record<string, string> = {
-  not_started: "bg-[#f4f4f4] text-[#525252]",
-  in_interview: "bg-[#edf5ff] text-[#0043ce]",
-  opportunity: "bg-[#defbe6] text-[#0e6027]",
-  closed: "bg-[#f4f4f4] text-[#6f6f6f]",
+  not_started: "bg-background-secondary text-typography-700",
+  in_interview: "bg-primary-50 text-primary-600",
+  opportunity: "bg-success-50 text-success-600",
+  closed: "bg-background-secondary text-typography-500",
 };
 
 /** An idea's state (Not started, In interview, Opportunity, Closed) on My ideas and its page. */

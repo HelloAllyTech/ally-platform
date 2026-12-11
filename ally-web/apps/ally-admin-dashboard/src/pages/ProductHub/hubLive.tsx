@@ -124,7 +124,7 @@ export const HubLoadingLine: React.FC<{ label?: string; className?: string }> = 
   label = c.loading,
   className = "",
 }) => (
-  <div role="status" className={`flex items-center gap-2 text-[13px] ${className}`}>
+  <div role="status" className={`flex items-center gap-2 text-sm ${className}`}>
     <span className="w-6 shrink-0 overflow-hidden">
       <InlineLoading />
     </span>
@@ -138,12 +138,12 @@ export const HubLoadFailed: React.FC<{
   onRetry: () => unknown;
   className?: string;
 }> = ({ label = c.failed, onRetry, className = "" }) => (
-  <p role="alert" className={`m-0 text-[13px] text-typography-900 ${className}`}>
+  <p role="alert" className={`m-0 text-sm text-typography-900 ${className}`}>
     {label}{" "}
     <button
       type="button"
       onClick={() => void onRetry()}
-      className="cursor-pointer border-0 bg-transparent p-0 text-[13px] text-primary-500 underline-offset-2 hover:underline"
+      className="cursor-pointer border-0 bg-transparent p-0 text-sm text-primary-500 underline-offset-2 hover:underline"
     >
       {c.retry}
     </button>

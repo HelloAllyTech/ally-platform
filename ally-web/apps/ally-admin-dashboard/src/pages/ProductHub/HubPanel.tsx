@@ -59,8 +59,8 @@ export const HubPanel: React.FC<{
   // 6px between icon, label and count (the board's 8px cut "Needs you" by 2px at 300px).
   const cellLook = (key: HubTab) =>
     lit === key
-      ? "bg-[#e8e8e8] font-medium"
-      : "font-normal hover:bg-[#f4f4f4] hover:outline hover:outline-1 hover:outline-[#c6c6c6]";
+      ? "bg-gray-100 font-medium"
+      : "font-normal hover:bg-background-secondary hover:outline hover:outline-1 hover:outline-gray-300";
   const nav = (
     key: HubTab,
     label: string,
@@ -77,7 +77,7 @@ export const HubPanel: React.FC<{
       title={label}
       aria-current={lit === key ? "page" : undefined}
       data-testid={`hub-nav-${key}`}
-      className={`relative flex h-9 min-w-0 items-center gap-1.5 px-2.5 text-[14px] text-typography-900 no-underline ${look}`}
+      className={`relative flex h-9 min-w-0 items-center gap-1.5 px-2.5 text-base text-typography-900 no-underline ${look}`}
     >
       <span className="flex shrink-0">
         {hubIcon[key === "home" ? "newIdea" : (key as Exclude<HubTab, "home">)]}
@@ -137,7 +137,7 @@ export const HubPanel: React.FC<{
       needsYouCount > 0 ? (
         <span
           aria-label={hubCopy.header.needsYouCount(needsYouCount)}
-          className="shrink-0 rounded-[10px] bg-[#da1e28] px-[7px] py-px text-xs font-semibold text-white"
+          className="shrink-0 rounded-[10px] bg-destructive-500 px-[7px] py-px text-xs font-semibold text-white"
         >
           {needsYouCount}
         </span>
@@ -156,7 +156,7 @@ export const HubPanel: React.FC<{
           <span
             aria-label={p.bugsWaiting(bugsWaiting)}
             data-testid="hub-bugs-waiting"
-            className="shrink-0 rounded-[10px] bg-[#e0e0e0] px-[7px] py-px text-xs font-semibold text-typography-900"
+            className="shrink-0 rounded-[10px] bg-background-tertiary px-[7px] py-px text-xs font-semibold text-typography-900"
           >
             {bugsWaiting}
           </span>
@@ -225,7 +225,7 @@ export const HubPanel: React.FC<{
               title={shellCopy.rail.collapse}
               onClick={onCollapse}
               data-testid="hub-panel-collapse"
-              className="flex size-9 cursor-pointer items-center justify-center border-0 bg-transparent text-typography-700 hover:bg-[#e8e8e8]"
+              className="flex size-9 cursor-pointer items-center justify-center border-0 bg-transparent text-typography-700 hover:bg-gray-100"
             >
               {hubIcon.collapse}
             </button>
@@ -237,8 +237,8 @@ export const HubPanel: React.FC<{
         to={hubPath.settings()}
         onClick={onNavigate}
         aria-current={lit === "settings" ? "page" : undefined}
-        className={`flex h-11 shrink-0 items-center gap-2.5 border-0 border-t border-solid border-border-light px-[18px] text-sm text-typography-900 no-underline hover:bg-[#e8e8e8] ${
-          lit === "settings" ? "bg-[#e8e8e8] font-medium" : "font-normal"
+        className={`flex h-11 shrink-0 items-center gap-2.5 border-0 border-t border-solid border-border-light px-[18px] text-sm text-typography-900 no-underline hover:bg-gray-100 ${
+          lit === "settings" ? "bg-gray-100 font-medium" : "font-normal"
         }`}
       >
         {hubIcon.settings}
@@ -275,7 +275,7 @@ export const HubDrawer: React.FC<{ needsYouCount: number; onClose: () => void }>
         type="button"
         aria-label={p.closeMenu}
         onClick={onClose}
-        className="absolute inset-0 border-0 bg-[rgba(22,22,22,0.5)]"
+        className="absolute inset-0 border-0 bg-black/50"
       />
       <div
         role="dialog"

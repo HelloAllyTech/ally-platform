@@ -38,12 +38,12 @@ import {
 import { monthLabel } from "./OpportunityStage";
 
 const tone: Record<StageTone, string> = {
-  grey: "bg-[#e0e0e0] text-[#393939]",
-  blue: "bg-[#d0e2ff] text-[#0043ce]",
-  red: "bg-[#fff1f1] text-[#a2191f]",
-  green: "bg-[#defbe6] text-[#0e6027]",
-  teal: "bg-[#d9fbfb] text-[#005d5d]",
-  yellow: "bg-[#fcf4d6] text-[#684e00]",
+  grey: "bg-background-tertiary text-gray-700",
+  blue: "bg-primary-100 text-primary-600",
+  red: "bg-destructive-50 text-destructive-600",
+  green: "bg-success-50 text-success-600",
+  teal: "bg-teal-50 text-teal-700",
+  yellow: "bg-warning-50 text-warning-600",
 };
 
 // The chosen kind and filters, shared by every copy of the panel (desktop and the phone drawer).
@@ -80,9 +80,9 @@ const Row: React.FC<{
   flash: boolean;
   onNavigate?: () => void;
 }> = ({ row, open, flash, onNavigate }) => {
-  let bg = "border-transparent bg-white hover:bg-[#f4f4f4]";
-  if (open) bg = "border-primary-500 bg-[#edf5ff]";
-  else if (flash) bg = "border-transparent bg-[#defbe6]";
+  let bg = "border-transparent bg-white hover:bg-background-secondary";
+  if (open) bg = "border-primary-500 bg-primary-50";
+  else if (flash) bg = "border-transparent bg-success-50";
   return (
     <li>
       <Link
@@ -106,7 +106,7 @@ const Row: React.FC<{
             <span
               role="img"
               aria-label={c.waitingDot}
-              className="mt-1.5 size-2 shrink-0 rounded-full bg-[#da1e28]"
+              className="mt-1.5 size-2 shrink-0 rounded-full bg-destructive-500"
             />
           )}
         </span>
@@ -126,7 +126,7 @@ const Row: React.FC<{
 
 const chevron = (
   <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden className="shrink-0">
-    <path d="M2 4l4 4 4-4" fill="#525252" />
+    <path d="M2 4l4 4 4-4" fill="currentColor" className="text-typography-700" />
   </svg>
 );
 
@@ -137,12 +137,12 @@ const Check: React.FC<{
   checked: boolean;
   onChange: (on: boolean) => void;
 }> = ({ label, hint, checked, onChange }) => (
-  <label className="flex cursor-pointer items-start gap-2 px-3 py-1.5 text-sm hover:bg-[#f4f4f4]">
+  <label className="flex cursor-pointer items-start gap-2 px-3 py-1.5 text-sm hover:bg-background-secondary">
     <input
       type="checkbox"
       checked={checked}
       onChange={e => onChange(e.target.checked)}
-      className="mt-0.5 size-4 shrink-0 accent-[#0f62fe]"
+      className="mt-0.5 size-4 shrink-0 accent-primary-500"
     />
     <span className="min-w-0 break-words">
       {label}
@@ -153,7 +153,7 @@ const Check: React.FC<{
 
 const Group: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
   <fieldset className="m-0 border-0 border-t border-solid border-border-light p-0 py-1.5">
-    <legend className="float-left w-full px-3 pb-1 pt-1 text-[11px] font-semibold uppercase tracking-[.3px] text-[#6f6f6f]">
+    <legend className="float-left w-full px-3 pb-1 pt-1 text-xs font-semibold uppercase tracking-[.3px] text-typography-500">
       {title}
     </legend>
     <div className="clear-both">{children}</div>
@@ -172,7 +172,7 @@ const Fold: React.FC<{ title: string; on: number; children: React.ReactNode }> =
         {title}
         {on > 0 && <span className="ml-1.5 text-xs text-primary-500">{on}</span>}
       </span>
-      <span aria-hidden className="text-xs text-[#525252] group-open:rotate-180">
+      <span aria-hidden className="text-xs text-typography-700 group-open:rotate-180">
         ▾
       </span>
     </summary>
@@ -470,8 +470,8 @@ export const RoadmapList: React.FC<{ onNavigate?: () => void }> = ({ onNavigate 
           <div
             className={`flex h-9 cursor-text items-center border border-solid px-2.5 ${
               open
-                ? "border-primary-500 bg-white shadow-[inset_0_0_0_1px_#0f62fe]"
-                : "border-[#c6c6c6] bg-[#f4f4f4]"
+                ? "border-primary-500 bg-white ring-1 ring-inset ring-primary-500"
+                : "border-border-medium bg-background-secondary"
             }`}
             onMouseDown={e => {
               if (e.target !== inputRef.current) {
@@ -503,14 +503,16 @@ export const RoadmapList: React.FC<{ onNavigate?: () => void }> = ({ onNavigate 
               }}
               onKeyDown={onKey}
               className={`h-full min-w-0 flex-1 border-0 bg-transparent p-0 text-sm text-typography-900 outline-none ${
-                open ? "placeholder:text-[#8d8d8d]" : "font-medium placeholder:text-typography-900"
+                open
+                  ? "placeholder:text-neutral-400"
+                  : "font-medium placeholder:text-typography-900"
               }`}
             />
             {!open && query && (
-              <span className="mr-2 shrink-0 text-xs text-[#6f6f6f]">in {c.kinds[kind]}</span>
+              <span className="mr-2 shrink-0 text-xs text-typography-500">in {c.kinds[kind]}</span>
             )}
             {!open && shownCount !== null && (
-              <span className="mr-2 text-xs text-[#6f6f6f]" data-testid="hub-list-count">
+              <span className="mr-2 text-xs text-typography-500" data-testid="hub-list-count">
                 {shownCount}
               </span>
             )}
@@ -534,11 +536,11 @@ export const RoadmapList: React.FC<{ onNavigate?: () => void }> = ({ onNavigate 
                   onClick={() => pick(k)}
                   onMouseEnter={() => setActive(menuKinds.indexOf(k))}
                   className={`flex cursor-pointer px-3 py-[9px] text-sm ${
-                    menuKinds[active] === k ? "bg-[#e8e8e8]" : ""
+                    menuKinds[active] === k ? "bg-gray-100" : ""
                   } ${k === kind ? "font-medium" : ""}`}
                 >
                   <span className="flex-1">{c.kinds[k]}</span>
-                  <span className="text-xs text-[#6f6f6f]">{count(k) ?? ""}</span>
+                  <span className="text-xs text-typography-500">{count(k) ?? ""}</span>
                 </div>
               ))}
               <div className="mt-1 border-0 border-t border-solid border-border-light px-3 pb-0.5 pt-2 text-xs text-typography-700">
@@ -570,14 +572,14 @@ export const RoadmapList: React.FC<{ onNavigate?: () => void }> = ({ onNavigate 
               setFiltersOpen(v => !v);
             }}
             className={`relative flex size-9 cursor-pointer items-center justify-center border border-solid ${
-              filtersOpen ? "bg-[#e8e8e8]" : "bg-[#f4f4f4] hover:bg-[#e8e8e8]"
-            } border-[#c6c6c6] text-typography-900`}
+              filtersOpen ? "bg-gray-100" : "bg-background-secondary hover:bg-gray-100"
+            } border-border-medium text-typography-900`}
           >
             <Filter size={16} aria-hidden />
             {on > 0 && (
               <span
                 data-testid="hub-list-filter-count"
-                className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary-500 px-1 text-[10px] font-semibold leading-none text-white"
+                className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary-500 px-1 text-xs font-semibold leading-none text-white"
               >
                 {on}
               </span>
@@ -599,7 +601,7 @@ export const RoadmapList: React.FC<{ onNavigate?: () => void }> = ({ onNavigate 
                   type="button"
                   disabled={!on}
                   onClick={() => setFilters(NO_FILTERS)}
-                  className="cursor-pointer border-0 bg-transparent p-0 text-sm text-primary-500 disabled:cursor-default disabled:text-[#c6c6c6]"
+                  className="cursor-pointer border-0 bg-transparent p-0 text-sm text-primary-500 disabled:cursor-default disabled:text-gray-300"
                 >
                   {c.filters.clear}
                 </button>

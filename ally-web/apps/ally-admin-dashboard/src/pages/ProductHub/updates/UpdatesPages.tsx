@@ -84,7 +84,7 @@ const UpdatesStrip: React.FC = () => {
           <button
             type="button"
             onClick={() => setEmailOpen(true)}
-            className="cursor-pointer border-0 bg-transparent p-0 text-sm text-primary-500 hover:text-[#0043ce] hover:underline"
+            className="cursor-pointer border-0 bg-transparent p-0 text-sm text-primary-500 hover:text-primary-600 hover:underline"
           >
             {c.dailyEmail}
           </button>
@@ -140,7 +140,7 @@ const OpportunityLink: React.FC<{ code: string }> = ({ code }) => {
   const { currentData } = useGetHubOpportunityQuery(code);
   return (
     <li>
-      <Link to={hubPath.opportunity(code)} className="text-primary-500 hover:text-[#0043ce]">
+      <Link to={hubPath.opportunity(code)} className="text-primary-500 hover:text-primary-600">
         {currentData?.title ? `${code} · ${currentData.title}` : code}
       </Link>
     </li>
@@ -223,7 +223,7 @@ export const UpdatePage: React.FC = () => {
             <div className="flex flex-col gap-2">
               <AutomationFacts update={update} />
             </div>
-            <p className="m-0 mt-2 text-[13px] text-typography-700">{c.lockNote}</p>
+            <p className="m-0 mt-2 text-sm text-typography-700">{c.lockNote}</p>
           </Card>
           {codes.length > 0 && (
             <Card title={c.sections.linked} testId="hub-update-linked">

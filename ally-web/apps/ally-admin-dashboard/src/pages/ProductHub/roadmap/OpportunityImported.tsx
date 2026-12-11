@@ -75,7 +75,7 @@ export const ImportedStageCard: React.FC<{ item: RoadmapItemDetail }> = ({ item 
       <StageMenu row={item} />
     </div>
     <StageStrip stage={hubStageOfIdea(item.ideaStage)} />
-    <p className="m-0 text-[13px] leading-normal text-typography-700" data-testid="stage-why">
+    <p className="m-0 text-sm leading-normal text-typography-700" data-testid="stage-why">
       {statusLine(item)}
     </p>
     {item.can?.markReleased && <MarkReleasedButton item={item} />}
@@ -127,7 +127,7 @@ export const ImportedDetailsCard: React.FC<{
         data-testid="opportunity-leader-card"
       >
         <h2 className={cardHead}>{p.details.leader}</h2>
-        <span className="flex flex-wrap items-center gap-2 text-[14px] text-typography-900">
+        <span className="flex flex-wrap items-center gap-2 text-base text-typography-900">
           <span data-testid="opportunity-leader">
             {leaderName
               ? p.details.ledBy(leaderName)
@@ -183,7 +183,7 @@ export const ImportedDetailsCard: React.FC<{
           disabled={patchState.isLoading}
           onChange={v => save({ size: (v || null) as never })}
         />
-        <div className="flex items-center justify-between gap-3 py-1.5 text-[14px]">
+        <div className="flex items-center justify-between gap-3 py-1.5 text-base">
           <span className="text-typography-700">{p.details.raisedBy}</span>
           <span className="text-typography-900">
             {item.author?.name ?? raiser?.name ?? "Someone"}{" "}
@@ -202,17 +202,17 @@ export const ImportedBuildCard: React.FC<{ item: RoadmapItemDetail }> = ({ item 
     <>
       <BuildMenu item={item} fullWidth />
       {item.prs?.length ? (
-        <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-[13px]">
+        <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-sm">
           {item.prs.map(pr => (
             <li key={`${pr.repo}#${pr.number}`} className="flex items-center gap-2">
               <span
                 aria-hidden
                 className={`inline-block size-2 rounded-full ${
                   pr.state === "merged"
-                    ? "bg-[#8a3ffc]"
+                    ? "bg-purple-600"
                     : pr.state === "open"
-                      ? "bg-[#24a148]"
-                      : "bg-[#8d8d8d]"
+                      ? "bg-success-400"
+                      : "bg-neutral-400"
                 }`}
               />
               <a href={pr.url} target="_blank" rel="noreferrer" className="text-primary-500">
@@ -225,10 +225,10 @@ export const ImportedBuildCard: React.FC<{ item: RoadmapItemDetail }> = ({ item 
           ))}
         </ul>
       ) : (
-        <p className="m-0 text-[13px] text-typography-700">{p.build.noPrs}</p>
+        <p className="m-0 text-sm text-typography-700">{p.build.noPrs}</p>
       )}
       {item.releases?.length ? (
-        <ul className="m-0 flex list-none flex-col gap-1 p-0 text-[13px] text-typography-900">
+        <ul className="m-0 flex list-none flex-col gap-1 p-0 text-sm text-typography-900">
           {item.releases.map(r => (
             <li key={`${r.service}-${r.tag ?? r.prNumber}`}>
               {p.build.release(r.service, r.tag ?? null, r.state, shortDate(r.releasedAt))}
@@ -238,7 +238,7 @@ export const ImportedBuildCard: React.FC<{ item: RoadmapItemDetail }> = ({ item 
       ) : null}
       {workLive && (
         <p
-          className="m-0 border-0 border-l-4 border-solid border-[#f1c21b] bg-[#fcf4d6] px-3 py-2 text-[13px] text-typography-900"
+          className="m-0 border-0 border-l-4 border-solid border-warning-200 bg-warning-50 px-3 py-2 text-sm text-typography-900"
           data-testid="work-live"
         >
           {p.build.liveNotMarked}
@@ -360,12 +360,12 @@ export const ImportedComments: React.FC<{ item: RoadmapItemDetail }> = ({ item }
         item.can?.comment ? (
           <OpenConversationButton code={item.code} />
         ) : (
-          <p className="m-0 text-[14px] text-typography-700">{p.comments.none}</p>
+          <p className="m-0 text-base text-typography-700">{p.comments.none}</p>
         )
       ) : (
         <>
           {session.comments.length === 0 ? (
-            <p className="m-0 text-[14px] text-typography-700">{p.comments.none}</p>
+            <p className="m-0 text-base text-typography-700">{p.comments.none}</p>
           ) : (
             <ul className="m-0 flex list-none flex-col gap-1 p-0">
               {session.comments.map(post => (

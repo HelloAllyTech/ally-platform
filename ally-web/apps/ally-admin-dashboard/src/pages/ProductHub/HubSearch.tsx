@@ -121,7 +121,7 @@ export const HubSearch: React.FC<{ phone?: boolean }> = ({ phone = false }) => {
         onFocus={() => setOpen(true)}
         onBlur={() => window.setTimeout(() => setOpen(false), 150)}
         onKeyDown={onKeyDown}
-        className="h-9 w-full border-0 border-b border-solid border-[#8d8d8d] bg-[#f4f4f4] px-3 text-[14px] text-typography-900 outline-none placeholder:text-[#6f6f6f] focus:outline focus:outline-2 focus:-outline-offset-2 focus:outline-[#0f62fe]"
+        className="h-9 w-full border-0 border-b border-solid border-border-dark bg-background-secondary px-3 text-base text-typography-900 outline-none placeholder:text-typography-500 focus:outline focus:outline-2 focus:-outline-offset-2 focus:outline-primary-500"
       />
       {showList && (
         <ul
@@ -150,7 +150,7 @@ export const HubSearch: React.FC<{ phone?: boolean }> = ({ phone = false }) => {
                   onMouseEnter={() => setActive(i)}
                   className={`flex items-center gap-2 px-3 py-2 text-sm ${
                     to ? "cursor-pointer" : "cursor-default text-typography-700"
-                  } ${i === active ? "bg-[#e8e8e8]" : ""}`}
+                  } ${i === active ? "bg-gray-100" : ""}`}
                 >
                   <span className="min-w-0 flex-1 truncate">
                     {r.code ? `${r.code} ` : ""}

@@ -11,7 +11,7 @@ import { linkButton } from "./OpportunityParts";
 import { Lock, PrdActions, PrdBody } from "./Prd";
 
 const asideCard = "border border-solid border-border-light bg-white p-4";
-const asideHead = "m-0 mb-2 text-[14px] font-semibold uppercase text-typography-700";
+const asideHead = "m-0 mb-2 text-base font-semibold uppercase text-typography-700";
 
 /**
  * An Opportunity's PRD on its own page (`/roadmap/:code/prd`), for deep links and sharing: every
@@ -50,25 +50,25 @@ export const DocumentPage: React.FC = () => {
         <div className="flex flex-col gap-2.5 px-6 pb-4 pt-3">
           <Link
             to={hubPath.opportunity(code)}
-            className="self-start text-[13px] text-primary-500 no-underline"
+            className="self-start text-sm text-primary-500 no-underline"
           >
             {prdDocCopy.checkView.back}
           </Link>
           <div className="flex flex-wrap items-center gap-3">
             <div className="flex min-w-0 flex-1 flex-col gap-1">
-              <span className="text-[13px] text-typography-700">
+              <span className="text-sm text-typography-700">
                 {o ? `${o.code} · ${o.title}` : code}
               </span>
-              <h1 className="m-0 break-words text-[26px] font-normal leading-8 text-typography-900">
+              <h1 className="m-0 break-words text-2xl font-normal leading-8 text-typography-900">
                 {prdDocCopy.checkView.title}
               </h1>
-              <p className="m-0 text-[13px] text-typography-700">{prdDocCopy.checkView.intro}</p>
+              <p className="m-0 text-sm text-typography-700">{prdDocCopy.checkView.intro}</p>
             </div>
             {prd && <PrdActions prd={prd} full />}
             {reopenHref && (
               <Link
                 to={reopenHref}
-                className="flex min-h-10 items-center px-2 text-[14px] text-typography-700 no-underline"
+                className="flex min-h-10 items-center px-2 text-base text-typography-700 no-underline"
               >
                 {c.doc.reopen}
               </Link>
@@ -76,11 +76,9 @@ export const DocumentPage: React.FC = () => {
           </div>
         </div>
       </div>
-      {isLoading && (
-        <p className="m-0 px-6 py-4 text-[14px] text-typography-700">{c.prd.loading}</p>
-      )}
+      {isLoading && <p className="m-0 px-6 py-4 text-base text-typography-700">{c.prd.loading}</p>}
       {isError && (
-        <div className="flex items-center gap-3 px-6 py-4 text-[14px]" role="alert">
+        <div className="flex items-center gap-3 px-6 py-4 text-base" role="alert">
           <span>{c.prd.failed}</span>
           <button type="button" className={linkButton} onClick={() => refetch()}>
             {c.retry}
@@ -91,7 +89,7 @@ export const DocumentPage: React.FC = () => {
         <div className="flex flex-wrap items-start gap-6 px-6 pb-8 pt-4">
           <nav
             aria-label={c.doc.onThisPage}
-            className="flex max-w-[220px] flex-[1_1_180px] flex-col text-[14px]"
+            className="flex max-w-[220px] flex-[1_1_180px] flex-col text-base"
           >
             <span className="px-3 pb-2 text-xs font-semibold uppercase text-typography-700">
               {c.doc.onThisPage}
@@ -102,7 +100,7 @@ export const DocumentPage: React.FC = () => {
                 href={`#prd-${s.pieceKey}`}
                 className={`flex items-center gap-2 px-3 py-1.5 no-underline ${
                   target === `prd-${s.pieceKey}`
-                    ? "font-medium text-typography-900 shadow-[inset_2px_0_0_#0f62fe]"
+                    ? "font-medium text-typography-900 shadow-[inset_2px_0_0_theme(colors.primary.500)]"
                     : "text-typography-700"
                 }`}
               >
@@ -111,7 +109,7 @@ export const DocumentPage: React.FC = () => {
               </a>
             ))}
           </nav>
-          <article className="flex min-w-0 max-w-[760px] flex-[999_1_560px] flex-col gap-9 border border-solid border-border-light bg-white px-10 py-8 font-serif text-[16px] leading-[1.7] text-[#262626]">
+          <article className="flex min-w-0 max-w-[760px] flex-[999_1_560px] flex-col gap-9 border border-solid border-border-light bg-white px-10 py-8 font-serif text-lg leading-[1.7] text-gray-800">
             <PrdBody prd={prd} headingLevel="h2" />
           </article>
           <aside className="flex min-w-0 flex-[1_1_280px] flex-col gap-4">
@@ -121,7 +119,7 @@ export const DocumentPage: React.FC = () => {
                 {prd.sections.map(s => (
                   <li
                     key={s.pieceKey}
-                    className="flex items-center gap-2.5 border-0 border-t border-solid border-border-light py-2.5 text-[14px]"
+                    className="flex items-center gap-2.5 border-0 border-t border-solid border-border-light py-2.5 text-base"
                   >
                     <Lock locked={s.state === "locked"} size={14} />
                     <a
@@ -141,7 +139,7 @@ export const DocumentPage: React.FC = () => {
                 ))}
               </ul>
             </section>
-            <section className={`${asideCard} text-[13px] leading-normal text-typography-700`}>
+            <section className={`${asideCard} text-sm leading-normal text-typography-700`}>
               {c.doc.reopenNote}
             </section>
           </aside>

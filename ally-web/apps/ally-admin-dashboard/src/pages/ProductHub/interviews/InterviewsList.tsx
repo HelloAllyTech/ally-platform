@@ -30,7 +30,7 @@ const chevron = (
     aria-hidden
     className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2"
   >
-    <path d="M2 4l4 4 4-4" fill="#525252" />
+    <path d="M2 4l4 4 4-4" fill="currentColor" className="text-typography-700" />
   </svg>
 );
 
@@ -71,7 +71,9 @@ export const InterviewsList: React.FC<{ onNavigate?: () => void; phone?: boolean
                 aria-current={open ? "page" : undefined}
                 data-testid="hub-interview-row"
                 className={`block border-0 border-l-[3px] border-solid py-2.5 pl-[13px] pr-3.5 text-typography-900 no-underline ${
-                  open ? "border-primary-500 bg-[#edf5ff]" : "border-transparent hover:bg-[#f4f4f4]"
+                  open
+                    ? "border-primary-500 bg-primary-50"
+                    : "border-transparent hover:bg-background-secondary"
                 }`}
               >
                 <span className="block truncate text-sm font-medium" title={n.title}>
@@ -122,7 +124,7 @@ export const InterviewsList: React.FC<{ onNavigate?: () => void; phone?: boolean
             <Link
               to={hubPath.newInterviewNote()}
               onClick={onNavigate}
-              className="text-[13px] text-primary-500 no-underline hover:text-[#0043ce]"
+              className="text-sm text-primary-500 no-underline hover:text-primary-600"
             >
               {c.newNote}
             </Link>
@@ -143,7 +145,7 @@ export const InterviewsList: React.FC<{ onNavigate?: () => void; phone?: boolean
             data-testid="hub-interviews-view"
             value={view}
             onChange={e => setView(e.target.value as NotesView)}
-            className={`w-full cursor-pointer appearance-none border border-solid border-[#c6c6c6] bg-[#f4f4f4] pl-2.5 pr-14 text-sm font-medium text-typography-900 ${
+            className={`w-full cursor-pointer appearance-none border border-solid border-border-medium bg-background-secondary pl-2.5 pr-14 text-sm font-medium text-typography-900 ${
               phone ? "h-10" : "h-9"
             }`}
           >
@@ -155,7 +157,7 @@ export const InterviewsList: React.FC<{ onNavigate?: () => void; phone?: boolean
           </select>
           {loaded && (
             <span
-              className="pointer-events-none absolute right-7 top-1/2 -translate-y-1/2 text-xs text-[#6f6f6f]"
+              className="pointer-events-none absolute right-7 top-1/2 -translate-y-1/2 text-xs text-typography-500"
               data-testid="hub-interviews-count"
             >
               {rows.length}
@@ -168,7 +170,7 @@ export const InterviewsList: React.FC<{ onNavigate?: () => void; phone?: boolean
       {phone && canWrite && (
         <Link
           to={hubPath.newInterviewNote()}
-          className="mx-3.5 mb-4 mt-2.5 block shrink-0 bg-primary-500 p-3 text-center text-[15px] text-white no-underline"
+          className="mx-3.5 mb-4 mt-2.5 block shrink-0 bg-primary-500 p-3 text-center text-md text-white no-underline"
         >
           {c.newNote}
         </Link>

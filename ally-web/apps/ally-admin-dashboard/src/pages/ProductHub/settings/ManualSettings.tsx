@@ -22,12 +22,12 @@ export const ManualSettings: React.FC = () => {
   let body: React.ReactNode;
   if (isLoading) body = <InlineLoading description={c.loading} />;
   else if (isError && !state)
-    body = <HubLoadFailed label={liveCopy.failed} onRetry={refetch} className="text-[14px]" />;
+    body = <HubLoadFailed label={liveCopy.failed} onRetry={refetch} className="text-base" />;
   else if (!state?.canAdminister) {
     body = (
       <p
         role="note"
-        className="m-0 border-l-[3px] border-[#0f62fe] bg-white px-4 py-3 text-[14px] text-typography-900"
+        className="m-0 border-l-[3px] border-primary-500 bg-white px-4 py-3 text-base text-typography-900"
       >
         {c.notManager}
       </p>
@@ -47,11 +47,11 @@ export const ManualSettings: React.FC = () => {
       <div>
         <h2
           id="hub-manual-settings-title"
-          className="m-0 text-[20px] font-semibold text-typography-900"
+          className="m-0 text-xl font-semibold text-typography-900"
         >
           {c.title}
         </h2>
-        <p className="m-0 mt-1 text-[14px] text-[#525252]">{c.intro}</p>
+        <p className="m-0 mt-1 text-base text-typography-700">{c.intro}</p>
       </div>
       {body}
     </section>

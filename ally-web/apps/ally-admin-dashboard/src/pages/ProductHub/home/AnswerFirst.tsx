@@ -40,21 +40,23 @@ export { SourceChip } from "../components/DecisionCard";
  */
 
 const linkButton =
-  "border-0 bg-transparent p-0 text-[13px] text-primary-500 underline-offset-2 hover:underline disabled:opacity-50";
+  "border-0 bg-transparent p-0 text-sm text-primary-500 underline-offset-2 hover:underline disabled:opacity-50";
 const quietLink =
-  "border-0 bg-transparent p-0 text-[13px] text-typography-700 underline-offset-2 hover:underline disabled:opacity-50";
+  "border-0 bg-transparent p-0 text-sm text-typography-700 underline-offset-2 hover:underline disabled:opacity-50";
 const primaryButton =
   "border-0 bg-primary-500 px-4 py-[9px] text-sm text-white hover:bg-primary-600 disabled:opacity-50";
 const secondaryButton =
-  "border border-solid border-[#c6c6c6] bg-white px-3.5 py-2 text-sm text-typography-900 hover:bg-[#f4f4f4] disabled:opacity-50";
+  "border border-solid border-border-medium bg-white px-3.5 py-2 text-sm text-typography-900 hover:bg-background-secondary disabled:opacity-50";
 
 /** "8 of 12 settled · 1 to confirm · 3 need you". */
 export const CountLine: React.FC<{ rail: HubChecksRail; className?: string }> = ({
   rail,
-  className = "text-[13px] text-[#393939]",
+  className = "text-sm text-gray-700",
 }) => (
   <span className={className} data-testid="checks-count">
-    <strong className="font-semibold text-[#24a148]">{a.settled(rail.settled, rail.total)}</strong>
+    <strong className="font-semibold text-success-400">
+      {a.settled(rail.settled, rail.total)}
+    </strong>
     {rail.toConfirm > 0 && <> · {a.toConfirm(rail.toConfirm)}</>}
     {rail.needYou > 0 && (
       <>
@@ -93,17 +95,17 @@ export const ResearchStrip: React.FC<{
   return (
     <div
       data-testid="research-strip"
-      className="flex flex-col gap-2 border-0 border-t border-solid border-[#e0e0e0] bg-[#fafafa] px-4 py-2"
+      className="flex flex-col gap-2 border-0 border-t border-solid border-border-light bg-background-secondary px-4 py-2"
     >
-      <div className="flex items-baseline gap-2 text-[13px] text-[#393939]">
-        <span aria-hidden="true" className="text-[#24a148]">
+      <div className="flex items-baseline gap-2 text-sm text-gray-700">
+        <span aria-hidden="true" className="text-success-400">
           ✓
         </span>
         <span data-testid="research-count">{dc.research.lookedAt(count)}</span>
         <span aria-hidden="true">·</span>
         <button
           type="button"
-          className={`${linkButton} text-[13px]`}
+          className={`${linkButton} text-sm`}
           aria-expanded={open}
           onClick={() => setOpen(v => !v)}
         >
@@ -113,17 +115,17 @@ export const ResearchStrip: React.FC<{
       {open && trail && <ResearchLines lines={trail} />}
       {open && !trail && (
         <>
-          <div className="flex flex-wrap gap-x-3.5 gap-y-1 text-[13px] text-[#393939]">
+          <div className="flex flex-wrap gap-x-3.5 gap-y-1 text-sm text-gray-700">
             {sources.map(l => (
               <span key={l} className="whitespace-nowrap">
-                <span aria-hidden="true" className="text-[#24a148]">
+                <span aria-hidden="true" className="text-success-400">
                   ✓
                 </span>{" "}
                 {l}
               </span>
             ))}
           </div>
-          <ul className="m-0 flex list-none flex-col gap-1 p-0 text-[13px] text-typography-900">
+          <ul className="m-0 flex list-none flex-col gap-1 p-0 text-sm text-typography-900">
             {data.research.map((r, i) => (
               <li key={i}>
                 {r.text} <span className="text-xs text-typography-700">· {r.sourceLabel}</span>
@@ -217,9 +219,9 @@ const NotQuiteCard: React.FC<{ ideaId: string; row: HubCheckRow; onClose: () => 
 const WorkedRow: React.FC<{ ideaId: string; row: HubCheckRow }> = ({ ideaId, row }) => {
   const [open, setOpen] = useState(false);
   return (
-    <li className="flex flex-col border-0 border-t border-solid border-[#f0f0f0]">
+    <li className="flex flex-col border-0 border-t border-solid border-border-light">
       <div className="flex items-start gap-2.5 py-[7px]">
-        <span aria-hidden="true" className="w-3.5 shrink-0 font-semibold text-[#24a148]">
+        <span aria-hidden="true" className="w-3.5 shrink-0 font-semibold text-success-400">
           ✓
         </span>
         <span className="min-w-0 flex-1 text-sm leading-[1.45] text-typography-900">
@@ -289,11 +291,11 @@ export const WorkedOut: React.FC<{ ideaId: string; rail: HubChecksRail }> = ({ i
 // ---------------------------------------------------------------------------------------------
 
 const RAIL_ICON: Record<HubCheckRow["status"], React.ReactNode> = {
-  settled: <span className="text-[#24a148]">✓</span>,
+  settled: <span className="text-success-400">✓</span>,
   needs_you: <span className="text-primary-500">●</span>,
-  confirm: <span className="text-[#8e6a00]">◐</span>,
-  partly: <span className="text-[#8e6a00]">◐</span>,
-  open: <span className="text-[#8d8d8d]">○</span>,
+  confirm: <span className="text-warning-500">◐</span>,
+  partly: <span className="text-warning-500">◐</span>,
+  open: <span className="text-neutral-400">○</span>,
 };
 
 /** "Checks · N of M settled", each check once, grouped by the piece that needs it. */
@@ -306,12 +308,12 @@ export const ChecksRail: React.FC<{ rail: HubChecksRail; className?: string }> =
     <aside
       aria-label={a.checks}
       data-testid="checks-rail"
-      className={`self-start border border-solid border-[#e0e0e0] bg-white px-[18px] py-3.5 ${className}`}
+      className={`self-start border border-solid border-border-light bg-white px-[18px] py-3.5 ${className}`}
     >
       <div className="text-base font-semibold text-typography-900">
         {a.checks} · {a.settled(rail.settled, rail.total)}
       </div>
-      <div className="mb-1 mt-0.5 text-[13px] text-typography-700">{a.askedOnce}</div>
+      <div className="mb-1 mt-0.5 text-sm text-typography-700">{a.askedOnce}</div>
       {pieces.map(piece => (
         <React.Fragment key={piece}>
           <div className="mb-0.5 mt-2.5 text-xs font-semibold text-typography-700">{piece}</div>
@@ -320,7 +322,7 @@ export const ChecksRail: React.FC<{ rail: HubChecksRail; className?: string }> =
             .map(r => (
               <div
                 key={`${r.pieceId}:${r.key}`}
-                className="flex gap-2 py-[3px] text-[13px] leading-[1.4] text-typography-900"
+                className="flex gap-2 py-[3px] text-sm leading-[1.4] text-typography-900"
               >
                 <span aria-hidden="true" className="w-3.5 shrink-0">
                   {RAIL_ICON[r.status]}
@@ -562,7 +564,7 @@ export const RoundOneByOne: React.FC<{ ideaId: string; batch: HubQuestionCard[] 
       data-round-card=""
       data-ready={answerOf(card, draft) ? "true" : "false"}
       tabIndex={-1}
-      className="flex flex-col gap-2.5 border-0 border-t border-solid border-[#e0e0e0] bg-[#f6f9ff] px-4 py-3.5 outline-none"
+      className="flex flex-col gap-2.5 border-0 border-t border-solid border-border-light bg-primary-50 px-4 py-3.5 outline-none"
     >
       <RoundCard
         ideaId={ideaId}
@@ -625,7 +627,7 @@ export const RoundAllAtOnce: React.FC<{
           {a.roundTitle(questions, batch.length - questions)}
         </h2>
         {rail && <CountLine rail={rail} />}
-        <p className="m-0 text-[13px] text-typography-700">{a.roundHint(batch.length)}</p>
+        <p className="m-0 text-sm text-typography-700">{a.roundHint(batch.length)}</p>
       </div>
       {batch.map((card, i) => (
         // Board J: "Continue the interview" focuses the first card not ready, else Send.
@@ -646,7 +648,7 @@ export const RoundAllAtOnce: React.FC<{
           />
         </div>
       ))}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border border-solid border-[#e0e0e0] bg-white px-4 py-3 text-[13px]">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border border-solid border-border-light bg-white px-4 py-3 text-sm">
         <span className="text-typography-900">
           <strong className="font-semibold">{a.ready(ready.length, batch.length)}</strong>
           {allRecommended && <span className="text-typography-700"> · {a.allRecommended}</span>}

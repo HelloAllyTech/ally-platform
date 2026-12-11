@@ -21,9 +21,9 @@ import { hubPath } from "../hubRoutes";
 import { linkButton } from "./OpportunityParts";
 
 export const outline =
-  "min-h-10 cursor-pointer border border-solid border-[#c6c6c6] bg-white px-3.5 text-[14px] text-typography-900";
+  "min-h-10 cursor-pointer border border-solid border-border-medium bg-white px-3.5 text-base text-typography-900";
 export const outlineBlue =
-  "min-h-10 cursor-pointer border border-solid border-primary-500 bg-white px-3.5 text-[14px] text-primary-500";
+  "min-h-10 cursor-pointer border border-solid border-primary-500 bg-white px-3.5 text-base text-primary-500";
 
 export const Lock: React.FC<{ locked: boolean; size?: number }> = ({ locked, size = 16 }) => (
   <svg
@@ -31,11 +31,11 @@ export const Lock: React.FC<{ locked: boolean; size?: number }> = ({ locked, siz
     height={size}
     viewBox="0 0 24 24"
     fill="none"
-    stroke={locked ? "#198038" : "#8d8d8d"}
+    stroke="currentColor"
     strokeWidth="1.8"
     role="img"
     aria-label={locked ? c.view.locked : c.view.open}
-    className="shrink-0"
+    className={`shrink-0 ${locked ? "text-success-500" : "text-neutral-400"}`}
   >
     <rect x="5" y="11" width="14" height="10" />
     <path d={locked ? "M8 11V7a4 4 0 0 1 8 0v4" : "M8 11V7a4 4 0 0 1 7.5-2"} />
@@ -96,7 +96,7 @@ export const PrdActions: React.FC<{ prd: HubPrd; full?: boolean }> = ({ prd, ful
     {!full && (
       <Link
         to={hubPath.opportunityPrd(prd.code)}
-        className="flex min-h-10 items-center px-2 text-[14px] text-primary-500 no-underline hover:underline"
+        className="flex min-h-10 items-center px-2 text-base text-primary-500 no-underline hover:underline"
       >
         {c.prd.openFull}
       </Link>
@@ -175,7 +175,7 @@ export const PrdBody: React.FC<{
           data-testid={`prd-section-${s.pieceKey}`}
         >
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 font-sans">
-            <H className="m-0 text-[18px] font-medium text-typography-900">{s.label}</H>
+            <H className="m-0 text-xl font-medium text-typography-900">{s.label}</H>
             <span className="text-xs text-typography-700">
               {s.state === "locked" ? c.doc.lockedOn(shortDate(s.lockedAt)) : c.doc.stillOpen} ·{" "}
               {c.prd.row(s.met, s.total, null).split(" · ")[0]}
@@ -204,7 +204,7 @@ export const PrdBody: React.FC<{
                 : all.slice(0, 1).map(x => ({ e: x.e, entry: { skip: false, sameAs: null } }));
             return (
               <div key={k.key} className="flex flex-col gap-1.5">
-                <p className="m-0 font-sans text-[14px] font-medium text-typography-900">
+                <p className="m-0 font-sans text-base font-medium text-typography-900">
                   {k.label}
                   {!k.required && (
                     <span className="font-normal text-typography-700"> · {c.doc.optional}</span>
@@ -212,7 +212,7 @@ export const PrdBody: React.FC<{
                 </p>
                 {k.settledBy && (
                   <p
-                    className={`m-0 font-sans text-[13px] ${k.settledBy.by === "plan" ? "text-[#684e00]" : "text-typography-700"}`}
+                    className={`m-0 font-sans text-sm ${k.settledBy.by === "plan" ? "text-warning-600" : "text-typography-700"}`}
                     data-testid={`prd-settled-${k.key}`}
                   >
                     {k.settledBy.by === "plan"
@@ -229,7 +229,7 @@ export const PrdBody: React.FC<{
                       return (
                         <p
                           key={i}
-                          className="m-0 font-sans text-[13px] text-typography-700"
+                          className="m-0 font-sans text-sm text-typography-700"
                           data-testid="prd-same-as"
                         >
                           {prdDocCopy.checkView.sameAs(entry.sameAs)}
@@ -238,12 +238,12 @@ export const PrdBody: React.FC<{
                     return (
                       <div key={i} className="flex flex-col gap-1" data-testid="prd-check-evidence">
                         {e.text && <p className="m-0">{e.text}</p>}
-                        <span className="flex flex-wrap gap-2 font-sans text-xs text-[#6f6f6f]">
+                        <span className="flex flex-wrap gap-2 font-sans text-xs text-typography-500">
                           {chip &&
                             (chip.href?.startsWith("/") ? (
                               <Link
                                 to={chip.href}
-                                className="bg-[#f4f4f4] px-1.5 py-0.5 text-[#0043ce] no-underline hover:underline"
+                                className="bg-background-secondary px-1.5 py-0.5 text-primary-600 no-underline hover:underline"
                               >
                                 {chip.label}
                               </Link>
@@ -252,12 +252,14 @@ export const PrdBody: React.FC<{
                                 href={chip.href}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="bg-[#f4f4f4] px-1.5 py-0.5 text-[#0043ce] no-underline hover:underline"
+                                className="bg-background-secondary px-1.5 py-0.5 text-primary-600 no-underline hover:underline"
                               >
                                 {chip.label}
                               </a>
                             ) : (
-                              <span className="bg-[#f4f4f4] px-1.5 py-0.5">{chip.label}</span>
+                              <span className="bg-background-secondary px-1.5 py-0.5">
+                                {chip.label}
+                              </span>
                             ))}
                           {[e.by, shortDate(e.at)].filter(Boolean).join(" · ")}
                         </span>
@@ -345,14 +347,14 @@ export const PrdRow: React.FC<{
         aria-expanded={open}
         aria-controls={`prd-${o.code}`}
         onClick={() => setOpen(v => !v)}
-        className="flex w-full cursor-pointer items-center gap-3 border-0 bg-transparent px-5 py-4 text-left hover:bg-[#f4f4f4]"
+        className="flex w-full cursor-pointer items-center gap-3 border-0 bg-transparent px-5 py-4 text-left hover:bg-background-secondary"
       >
         <Lock locked={needed.length > 0 && locked === needed.length} />
-        <span className="text-[16px] font-medium text-typography-900">{c.prd.title}</span>
-        <span className="flex-1 text-[13px] text-typography-700">
+        <span className="text-lg font-medium text-typography-900">{c.prd.title}</span>
+        <span className="flex-1 text-sm text-typography-700">
           {c.prd.sections(locked, needed.length)}
         </span>
-        <span className="text-[13px] text-primary-500">{open ? c.prd.hide : c.prd.show}</span>
+        <span className="text-sm text-primary-500">{open ? c.prd.hide : c.prd.show}</span>
         <svg
           width="16"
           height="16"
@@ -373,10 +375,10 @@ export const PrdRow: React.FC<{
             className="flex flex-wrap items-center gap-x-3 gap-y-1 border-0 border-t border-solid border-border-light px-5 py-2.5"
           >
             <Lock locked={s.state === "locked"} size={14} />
-            <span className="min-w-0 flex-1 break-words text-[14px] text-typography-900">
+            <span className="min-w-0 flex-1 break-words text-base text-typography-900">
               {s.label}
             </span>
-            <span className="whitespace-nowrap text-[13px] text-typography-700">
+            <span className="whitespace-nowrap text-sm text-typography-700">
               {s.state !== "locked" && s.ideaPieceId && s.ideaPieceId === interviewing
                 ? liveCopy.interviewing
                 : c.prd.row(s.met, s.total, s.state === "locked" ? shortDate(s.lockedAt) : null)}
@@ -384,7 +386,7 @@ export const PrdRow: React.FC<{
             {(s.evidenceToGather ?? []).map((plan, i) => (
               <span
                 key={i}
-                className="basis-full pl-[26px] text-[13px] text-[#684e00]"
+                className="basis-full pl-[26px] text-sm text-warning-600"
                 data-testid="prd-evidence-to-gather"
               >
                 {c.doc.evidenceToGather(plan)}
@@ -397,10 +399,10 @@ export const PrdRow: React.FC<{
             key={s.pieceKey}
             className="flex items-center gap-3 border-0 border-t border-dashed border-border-light px-5 py-2.5"
           >
-            <span aria-hidden className="inline-block w-3.5 text-center text-[#8d8d8d]">
+            <span aria-hidden className="inline-block w-3.5 text-center text-neutral-400">
               +
             </span>
-            <span className="min-w-0 flex-1 break-words text-[14px] text-typography-700">
+            <span className="min-w-0 flex-1 break-words text-base text-typography-700">
               {s.label} <span className="whitespace-nowrap text-xs">· {c.prd.optional}</span>
             </span>
             {ideaId && <AddSection ideaId={ideaId} section={s} />}
@@ -410,14 +412,14 @@ export const PrdRow: React.FC<{
       {open && (
         <div
           id={`prd-${o.code}`}
-          className="flex flex-col gap-6 border-0 border-t border-solid border-border-light px-5 py-5 font-serif text-[15px] leading-[1.65] text-[#262626]"
+          className="flex flex-col gap-6 border-0 border-t border-solid border-border-light px-5 py-5 font-serif text-md leading-[1.65] text-gray-800"
           data-testid="prd-expanded"
         >
           {isLoading && (
-            <p className="m-0 font-sans text-[14px] text-typography-700">{c.prd.loading}</p>
+            <p className="m-0 font-sans text-base text-typography-700">{c.prd.loading}</p>
           )}
           {isError && (
-            <div className="flex items-center gap-3 font-sans text-[14px]" role="alert">
+            <div className="flex items-center gap-3 font-sans text-base" role="alert">
               <span>{c.prd.failed}</span>
               <button type="button" className={linkButton} onClick={() => refetch()}>
                 {c.retry}

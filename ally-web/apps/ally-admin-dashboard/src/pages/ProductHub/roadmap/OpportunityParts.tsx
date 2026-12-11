@@ -15,10 +15,10 @@ export const secondaryButton =
   "min-h-9 border border-solid border-primary-500 bg-white px-4 text-sm text-primary-500 hover:bg-primary-50 disabled:opacity-50";
 
 const chipTone: Record<HubOpportunityStatus, string> = {
-  needs_leader: "bg-[#fff1f1] text-[#a2191f]",
-  led: "bg-[#edf5ff] text-[#0043ce]",
-  revisiting: "bg-[#fcf4d6] text-[#684e00]",
-  settled: "bg-[#f4f4f4] text-[#525252]",
+  needs_leader: "bg-destructive-50 text-destructive-600",
+  led: "bg-primary-50 text-primary-600",
+  revisiting: "bg-warning-50 text-warning-600",
+  settled: "bg-background-secondary text-typography-700",
 };
 
 export const StatusChip: React.FC<{ status: HubOpportunityStatus }> = ({ status }) => (
@@ -85,9 +85,12 @@ export const LeaderChoice: React.FC<{ opportunity: HubOpportunity }> = ({ opport
   }
   if (!l.canChoose) {
     return (
-      <section className={`${line} border-[#ffd7d9] bg-[#fff1f1]`} data-testid="opportunity-leader">
-        <span className="text-sm font-semibold text-[#a2191f]">{c.leader.needs}</span>
-        <span className="text-[13px] text-typography-700">{c.leader.waiting(l.decider.name)}</span>
+      <section
+        className={`${line} border-destructive-100 bg-destructive-50`}
+        data-testid="opportunity-leader"
+      >
+        <span className="text-sm font-semibold text-destructive-600">{c.leader.needs}</span>
+        <span className="text-sm text-typography-700">{c.leader.waiting(l.decider.name)}</span>
       </section>
     );
   }
@@ -113,27 +116,24 @@ export const FoldedCard: React.FC<{
   const [open, setOpen] = useState(defaultOpen);
   return (
     <section
-      className="flex flex-col border border-solid border-[#e0e0e0] bg-white"
+      className="flex flex-col border border-solid border-border-light bg-white"
       data-testid={testId}
     >
       <button
         type="button"
         aria-expanded={open}
         onClick={() => setOpen(v => !v)}
-        className="flex w-full cursor-pointer items-start gap-2 border-0 bg-transparent px-5 py-3 text-left hover:bg-[#f4f4f4]"
+        className="flex w-full cursor-pointer items-start gap-2 border-0 bg-transparent px-5 py-3 text-left hover:bg-background-secondary"
       >
         <span className="min-w-0 flex-1">
-          <span className="block text-[14px] font-semibold text-typography-900">{title}</span>
+          <span className="block text-base font-semibold text-typography-900">{title}</span>
           {summary ? (
-            <span
-              className="block text-[13px] text-typography-700"
-              data-testid={`${testId}-summary`}
-            >
+            <span className="block text-sm text-typography-700" data-testid={`${testId}-summary`}>
               {summary}
             </span>
           ) : null}
         </span>
-        <span aria-hidden className="text-[13px] text-typography-700">
+        <span aria-hidden className="text-sm text-typography-700">
           {open ? "▴" : "▾"}
         </span>
       </button>

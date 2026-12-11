@@ -89,7 +89,7 @@ export const HubHeader: React.FC<{ needsYouCount?: number; onMenu?: () => void }
             title={searchCopy.label}
             onClick={() => setPhoneSearch(v => !v)}
             data-testid="hub-phone-search-button"
-            className="flex size-9 shrink-0 cursor-pointer items-center justify-center border border-solid border-[#c6c6c6] bg-white text-typography-900 md:hidden"
+            className="flex size-9 shrink-0 cursor-pointer items-center justify-center border border-solid border-border-medium bg-white text-typography-900 md:hidden"
           >
             <svg
               width="16"
@@ -110,7 +110,7 @@ export const HubHeader: React.FC<{ needsYouCount?: number; onMenu?: () => void }
               aria-label={needsYouCount > 0 ? `${p.openMenu}. ${p.somethingWaits}` : p.openMenu}
               onClick={onMenu}
               data-testid="hub-menu-button"
-              className="relative inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 border border-solid border-[#c6c6c6] bg-white px-2.5 text-[13px] text-typography-900 md:hidden"
+              className="relative inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 border border-solid border-border-medium bg-white px-2.5 text-sm text-typography-900 md:hidden"
             >
               <svg
                 width="14"
@@ -127,7 +127,7 @@ export const HubHeader: React.FC<{ needsYouCount?: number; onMenu?: () => void }
               {needsYouCount > 0 && (
                 <span
                   aria-hidden
-                  className="absolute -right-1 -top-1 size-2 rounded-full bg-[#da1e28] ring-2 ring-white"
+                  className="absolute -right-1 -top-1 size-2 rounded-full bg-destructive-500 ring-2 ring-white"
                 />
               )}
             </button>

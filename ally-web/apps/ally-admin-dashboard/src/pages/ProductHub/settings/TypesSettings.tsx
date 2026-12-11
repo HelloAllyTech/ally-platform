@@ -107,7 +107,7 @@ export const TypesSettings: React.FC<{ settings: HubSettings; readOnly: boolean 
       <div className="flex flex-wrap items-center gap-3">
         <h2 className="m-0 flex-auto text-xl font-medium">{t.title}</h2>
         {matrix && (
-          <span className="text-[13px] text-typography-700" data-testid="hub-matrix-version">
+          <span className="text-sm text-typography-700" data-testid="hub-matrix-version">
             {hubCopy.settings.edited(
               matrix.version,
               matrix.editedBy ? personName(matrix.editedBy) : null,
@@ -116,12 +116,12 @@ export const TypesSettings: React.FC<{ settings: HubSettings; readOnly: boolean 
           </span>
         )}
       </div>
-      <p className="m-0 text-[14px] text-typography-700">{t.intro}</p>
+      <p className="m-0 text-base text-typography-700">{t.intro}</p>
       {types.length === 0 ? (
-        <p className="m-0 border border-border-light bg-white p-5 text-[14px]">{t.empty}</p>
+        <p className="m-0 border border-border-light bg-white p-5 text-base">{t.empty}</p>
       ) : (
         <div className="overflow-x-auto border border-border-light bg-white">
-          <table className="w-full border-collapse text-[14px]" data-testid="hub-matrix">
+          <table className="w-full border-collapse text-base" data-testid="hub-matrix">
             <thead>
               <tr className="bg-gray-200 text-left">
                 <th className="sticky left-0 bg-gray-200 px-4 py-2.5 font-semibold">{t.type}</th>
@@ -187,12 +187,12 @@ export const TypesSettings: React.FC<{ settings: HubSettings; readOnly: boolean 
         <div
           role="region"
           aria-label={t.unsaved}
-          className="flex flex-col gap-3 border border-[#0f62fe] bg-[#edf5ff] p-4"
+          className="flex flex-col gap-3 border border-primary-500 bg-primary-50 p-4"
         >
-          <p className="m-0 text-[14px] font-medium">{t.unsaved}</p>
-          <p className="m-0 text-[14px]">{hubCopy.criteria.keepVersionNote}</p>
+          <p className="m-0 text-base font-medium">{t.unsaved}</p>
+          <p className="m-0 text-base">{hubCopy.criteria.keepVersionNote}</p>
           {missing.map(name => (
-            <p key={name} className="m-0 text-[14px] text-danger">
+            <p key={name} className="m-0 text-base text-danger">
               {t.needsRequired(name)}
             </p>
           ))}

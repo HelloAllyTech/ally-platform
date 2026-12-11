@@ -53,22 +53,22 @@ export const firstDraft = (options: DecisionOption[], multi = false): DecisionDr
 };
 
 const KIND_TONE: Record<DecisionCardKind, string> = {
-  question: "bg-[#e8daff] text-[#6929c4]",
-  confirm: "bg-[#fcf4d6] text-[#684e00]",
-  decision: "bg-[#defbe6] text-[#0e6027]",
-  review: "bg-[#d0e2ff] text-[#0043ce]",
-  pass: "bg-[#e0e0e0] text-[#393939]",
+  question: "bg-purple-200 text-purple-700",
+  confirm: "bg-warning-50 text-warning-600",
+  decision: "bg-success-50 text-success-600",
+  review: "bg-primary-100 text-primary-600",
+  pass: "bg-background-tertiary text-gray-700",
 };
 
 export const moveLink =
-  "cursor-pointer border-0 bg-transparent p-0 text-[13px] text-primary-500 underline-offset-2 hover:underline disabled:cursor-default disabled:opacity-50";
+  "cursor-pointer border-0 bg-transparent p-0 text-sm text-primary-500 underline-offset-2 hover:underline disabled:cursor-default disabled:opacity-50";
 export const moveQuiet =
-  "cursor-pointer border-0 bg-transparent p-0 text-[13px] text-typography-700 underline-offset-2 hover:underline disabled:cursor-default disabled:opacity-50";
+  "cursor-pointer border-0 bg-transparent p-0 text-sm text-typography-700 underline-offset-2 hover:underline disabled:cursor-default disabled:opacity-50";
 export const cardPrimary =
   "cursor-pointer border-0 bg-primary-500 px-4 py-[9px] text-sm text-white hover:bg-primary-600 disabled:cursor-default disabled:opacity-50";
 
 export const SourceChip: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <span className="inline-flex items-center whitespace-nowrap border border-solid border-[#e0e0e0] bg-[#f4f4f4] px-1.5 text-xs leading-[18px] text-[#393939]">
+  <span className="inline-flex items-center whitespace-nowrap border border-solid border-border-light bg-background-secondary px-1.5 text-xs leading-[18px] text-gray-700">
     {children}
   </span>
 );
@@ -99,18 +99,24 @@ export const OptionRow: React.FC<{
     onClick={onToggle}
     className={`flex w-full cursor-pointer items-start gap-2.5 border border-solid text-left text-typography-900 disabled:cursor-default ${
       compact ? "px-2.5 py-2" : "px-3 py-2.5"
-    } ${checked ? "border-primary-500 bg-[#edf5ff]" : "border-[#c6c6c6] bg-white hover:bg-[#f4f4f4]"}`}
+    } ${checked ? "border-primary-500 bg-primary-50" : "border-border-medium bg-white hover:bg-background-secondary"}`}
   >
     {multi ? (
       <span
         aria-hidden="true"
         className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center ${
-          checked ? "bg-primary-500" : "border border-solid border-[#8d8d8d] bg-white"
+          checked ? "bg-primary-500" : "border border-solid border-border-dark bg-white"
         }`}
       >
         {checked && (
           <svg width="12" height="12" viewBox="0 0 12 12">
-            <path d="M2.5 6.2l2.3 2.3 4.7-5" fill="none" stroke="#fff" strokeWidth="1.8" />
+            <path
+              d="M2.5 6.2l2.3 2.3 4.7-5"
+              fill="none"
+              stroke="currentColor"
+              className="text-white"
+              strokeWidth="1.8"
+            />
           </svg>
         )}
       </span>
@@ -118,7 +124,7 @@ export const OptionRow: React.FC<{
       <span
         aria-hidden="true"
         className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-solid ${
-          checked ? "border-primary-500" : "border-[#8d8d8d]"
+          checked ? "border-primary-500" : "border-border-dark"
         } bg-white`}
       >
         {checked && <span className="h-2 w-2 rounded-full bg-primary-500" />}
@@ -130,7 +136,7 @@ export const OptionRow: React.FC<{
         <span className="block text-xs leading-[1.4] text-typography-700">{o.description}</span>
       )}
       {o.recommended && (
-        <span className="mt-1.5 block text-xs leading-[1.45] text-[#393939]">
+        <span className="mt-1.5 block text-xs leading-[1.45] text-gray-700">
           <span className="whitespace-nowrap bg-primary-500 px-1.5 text-xs leading-[18px] text-white">
             {dc.recommended}
           </span>
@@ -152,9 +158,9 @@ export const AnsweredLine: React.FC<{
   <div
     data-testid="decision-answered"
     title={title}
-    className="flex flex-wrap items-baseline gap-2.5 border border-solid border-[#e0e0e0] bg-white px-4 py-2.5 text-sm"
+    className="flex flex-wrap items-baseline gap-2.5 border border-solid border-border-light bg-white px-4 py-2.5 text-sm"
   >
-    <span aria-hidden="true" className="font-semibold text-[#24a148]">
+    <span aria-hidden="true" className="font-semibold text-success-400">
       ✓
     </span>
     <span className="text-typography-700">{label}</span>
@@ -277,8 +283,8 @@ export const DecisionCard: React.FC<DecisionCardProps> = ({
       id={id}
       aria-label={label}
       data-testid={testId}
-      className={`flex flex-col border border-solid border-[#e0e0e0] ${
-        kind === "pass" ? "border-l-[3px] border-l-[#8d8d8d] bg-[#f4f4f4]" : "bg-white"
+      className={`flex flex-col border border-solid border-border-light ${
+        kind === "pass" ? "border-l-[3px] border-l-border-dark bg-background-secondary" : "bg-white"
       } ${
         compact ? "gap-2 px-3.5 py-3" : "gap-2.5 px-4 py-3.5"
       } ${highlight ? "border-l-[3px] border-l-primary-500" : ""} ${className}`}
@@ -291,16 +297,16 @@ export const DecisionCard: React.FC<DecisionCardProps> = ({
           {kindOf(kind)}
         </span>
         {context && (
-          <span className="min-w-0 flex-1 break-words text-[13px] text-typography-700">
-            {context}
-          </span>
+          <span className="min-w-0 flex-1 break-words text-sm text-typography-700">{context}</span>
         )}
-        {age && <span className="ml-auto whitespace-nowrap text-xs text-[#6f6f6f]">{age}</span>}
+        {age && (
+          <span className="ml-auto whitespace-nowrap text-xs text-typography-500">{age}</span>
+        )}
       </div>
       {question && (
         <div
           className={`break-words font-medium leading-[1.4] text-typography-900 ${
-            compact ? "text-[15px]" : "text-base"
+            compact ? "text-md" : "text-base"
           }`}
           data-testid="decision-question"
         >
@@ -308,7 +314,7 @@ export const DecisionCard: React.FC<DecisionCardProps> = ({
         </div>
       )}
       {quote && (
-        <div className="break-words border-0 border-l-[3px] border-solid border-[#8a3ffc] bg-[#f4f4f4] px-2.5 py-1.5 text-[13px] text-[#393939]">
+        <div className="break-words border-0 border-l-[3px] border-solid border-purple-600 bg-background-secondary px-2.5 py-1.5 text-sm text-gray-700">
           {quote}
         </div>
       )}
@@ -347,11 +353,11 @@ export const DecisionCard: React.FC<DecisionCardProps> = ({
               disabled={busy}
               placeholder={box}
               onChange={e => setDraft({ ...draft, own: e.target.value })}
-              className="w-full border border-dashed border-[#8d8d8d] bg-white p-2 font-[inherit] text-sm leading-normal"
+              className="w-full border border-dashed border-border-dark bg-white p-2 font-[inherit] text-sm leading-normal"
             />
           </>
         ) : (
-          <div className="flex items-center gap-1.5 border border-dashed border-[#8d8d8d] bg-white py-0.5 pl-2.5 pr-0.5">
+          <div className="flex items-center gap-1.5 border border-dashed border-border-dark bg-white py-0.5 pl-2.5 pr-0.5">
             <label htmlFor={`${uid}-box`} className="sr-only">
               {box}
             </label>
@@ -399,7 +405,7 @@ export const DecisionCard: React.FC<DecisionCardProps> = ({
           {trailing && (
             <>
               <span className="flex-1" />
-              <span className="text-[13px] text-typography-700">{trailing}</span>
+              <span className="text-sm text-typography-700">{trailing}</span>
             </>
           )}
         </div>

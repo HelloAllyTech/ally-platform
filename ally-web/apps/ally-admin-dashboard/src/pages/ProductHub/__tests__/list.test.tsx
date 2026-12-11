@@ -139,8 +139,8 @@ describe("The Roadmap list", () => {
     expect(rows[1].textContent).toContain("Feature · From the old Roadmap");
     // A new chat's note is blue; one from the old Roadmap is grey.
     const tag = (i: number) => within(rows[i]).getByTestId("hub-list-stage").className;
-    expect(tag(0)).toContain("bg-[#d0e2ff]");
-    expect(tag(1)).toContain("bg-[#e0e0e0]");
+    expect(tag(0)).toContain("bg-primary-100");
+    expect(tag(1)).toContain("bg-background-tertiary");
     expect(rows[0].getAttribute("href")).toBe("/product-hub/ideas/i-2");
     // Mine is on by default: the badge says one filter.
     expect(badge()).toBe("1");
@@ -373,7 +373,7 @@ describe("The Roadmap list", () => {
     expect(title.getAttribute("title")).toBe(long);
     const tag = screen.getByTestId("hub-list-stage");
     expect(tag.textContent).toBe("OPP-0004 · Released");
-    expect(tag.className).toContain("bg-[#e0e0e0]");
+    expect(tag.className).toContain("bg-background-tertiary");
     expect(tag.parentElement!.className).toContain("flex-wrap");
   });
 

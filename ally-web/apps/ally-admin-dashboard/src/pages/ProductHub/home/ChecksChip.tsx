@@ -48,7 +48,7 @@ export const ChecksChip: React.FC<{ rail: HubChecksRail; className?: string }> =
         aria-label={shellCopy.checks.chipLabel(rail.settled, rail.total)}
         onClick={() => setOpen(v => !v)}
         data-testid="checks-chip"
-        className="cursor-pointer whitespace-nowrap border-0 bg-[#defbe6] px-2 py-[3px] text-[13px] font-normal leading-normal text-[#0e6027] hover:bg-[#a7f0ba]"
+        className="cursor-pointer whitespace-nowrap border-0 bg-success-50 px-2 py-[3px] text-sm font-normal leading-normal text-success-600 hover:bg-success-100"
       >
         {answerFirstCopy.settled(rail.settled, rail.total)}{" "}
         <span aria-hidden>{open ? "▴" : "▾"}</span>
@@ -58,7 +58,7 @@ export const ChecksChip: React.FC<{ rail: HubChecksRail; className?: string }> =
           id={id}
           className="absolute left-0 top-full z-30 mt-1 max-h-[60vh] w-[320px] max-w-[calc(100vw-2rem)] overflow-y-auto shadow-[0_2px_6px_rgba(0,0,0,0.12)]"
         >
-          <ChecksRail rail={rail} className="w-full border-[#c6c6c6]" />
+          <ChecksRail rail={rail} className="w-full border-border-medium" />
         </div>
       )}
     </div>

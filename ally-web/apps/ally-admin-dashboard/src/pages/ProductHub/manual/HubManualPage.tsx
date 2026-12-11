@@ -52,7 +52,7 @@ const NotOpen: React.FC = () => (
   <div className="p-6">
     <p
       role="note"
-      className="m-0 border-l-[3px] border-[#0f62fe] bg-white px-4 py-3 text-[14px] text-typography-900"
+      className="m-0 border-l-[3px] border-primary-500 bg-white px-4 py-3 text-base text-typography-900"
     >
       {c.notOpen}
     </p>
@@ -66,7 +66,7 @@ export const ManualStatusLine: React.FC<{ page: ManualPageDetail }> = ({ page })
   return (
     <p
       data-testid="hub-manual-status"
-      className="m-0 mt-1 flex flex-wrap items-center gap-x-1.5 text-[13px] text-[#525252]"
+      className="m-0 mt-1 flex flex-wrap items-center gap-x-1.5 text-sm text-typography-700"
     >
       {updated && <span title={page.updatedAt}>{p().updated(updated)}</span>}
       <span aria-hidden>·</span>
@@ -76,7 +76,7 @@ export const ManualStatusLine: React.FC<{ page: ManualPageDetail }> = ({ page })
       {page.releaseState === "next" && (
         <>
           <span aria-hidden>·</span>
-          <span className="text-[#8e6a00]">{c.shipsNext}</span>
+          <span className="text-warning-500">{c.shipsNext}</span>
         </>
       )}
     </p>
@@ -89,11 +89,11 @@ const PageAside: React.FC<{ page: ManualPageDetail; titles: Map<string, string> 
   titles,
 }) => {
   const headings = useMemo(() => extractHeadings(page.body, titles), [page.body, titles]);
-  const label = "m-0 text-xs font-semibold uppercase text-[#525252]";
+  const label = "m-0 text-xs font-semibold uppercase text-typography-700";
   return (
     <aside
       data-testid="hub-manual-aside"
-      className="hidden w-[260px] shrink-0 flex-col gap-4 self-start text-[14px] leading-[1.8] lg:flex"
+      className="hidden w-[260px] shrink-0 flex-col gap-4 self-start text-base leading-[1.8] lg:flex"
     >
       {headings.length > 0 && (
         <nav aria-label={c.onThisPage}>
@@ -121,14 +121,14 @@ const PageAside: React.FC<{ page: ManualPageDetail; titles: Map<string, string> 
       <nav aria-label={c.backlinks}>
         <p className={label}>{c.backlinks}</p>
         {page.backlinks.length === 0 ? (
-          <p className="m-0 text-[13px] text-[#6f6f6f]">{c.noBacklinks}</p>
+          <p className="m-0 text-sm text-typography-500">{c.noBacklinks}</p>
         ) : (
           <ul className="m-0 list-none p-0">
             {page.backlinks.map(link => (
               <li key={link.slug}>
                 <Link
                   to={hubPath.manualPage(link.slug)}
-                  className="text-[#0f62fe] no-underline hover:underline"
+                  className="text-primary-500 no-underline hover:underline"
                 >
                   {link.title}
                 </Link>
@@ -206,7 +206,7 @@ const AskBar: React.FC<{
               submit();
             }
           }}
-          className="max-h-40 min-h-11 flex-1 resize-none border-0 border-b border-solid border-[#8d8d8d] bg-[#f4f4f4] px-3.5 py-3 text-[15px] text-typography-900 outline-none focus:border-[#0f62fe]"
+          className="max-h-40 min-h-11 flex-1 resize-none border-0 border-b border-solid border-border-dark bg-background-secondary px-3.5 py-3 text-md text-typography-900 outline-none focus:border-primary-500"
           style={{ fieldSizing: "content" } as React.CSSProperties}
         />
         <Button kind="primary" size="md" type="submit" disabled={!draft.trim()}>
@@ -217,7 +217,7 @@ const AskBar: React.FC<{
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="mt-1.5 cursor-pointer border-0 bg-transparent p-0 text-[13px] text-[#0f62fe] hover:underline"
+          className="mt-1.5 cursor-pointer border-0 bg-transparent p-0 text-sm text-primary-500 hover:underline"
         >
           {c.ask.reopen}
         </button>
@@ -294,13 +294,13 @@ const PageBody: React.FC<{
         <div className="min-w-0 flex-1">
           {page.breadcrumb.length > 0 && (
             <nav aria-label={p().breadcrumb}>
-              <ol className="m-0 flex list-none flex-wrap items-center gap-1 p-0 text-[13px] text-[#525252]">
+              <ol className="m-0 flex list-none flex-wrap items-center gap-1 p-0 text-sm text-typography-700">
                 {page.breadcrumb.map((crumb, index) => (
                   <li key={crumb.slug} className="flex items-center gap-1">
                     {index > 0 && <span aria-hidden>›</span>}
                     <Link
                       to={hubPath.manualPage(crumb.slug)}
-                      className="text-[#525252] no-underline hover:underline"
+                      className="text-typography-700 no-underline hover:underline"
                     >
                       {crumb.title}
                     </Link>
@@ -316,7 +316,7 @@ const PageBody: React.FC<{
           {/* Titles wrap; nothing here is cut off with an ellipsis. */}
           <h1
             id="hub-manual-title"
-            className="m-0 mt-1 break-words text-[24px] font-semibold leading-tight text-typography-900"
+            className="m-0 mt-1 break-words text-2xl font-semibold leading-tight text-typography-900"
           >
             {page.title}
           </h1>
@@ -358,13 +358,13 @@ const PageBody: React.FC<{
           className="min-w-0 flex-1 border border-solid border-border-light bg-white px-6 py-[18px]"
         >
           {page.summary && (
-            <p className="m-0 mb-4 text-[16px] leading-relaxed text-[#525252]">{page.summary}</p>
+            <p className="m-0 mb-4 text-lg leading-relaxed text-typography-700">{page.summary}</p>
           )}
           {next && (
             <p
               role="note"
               data-testid="hub-manual-ships-next"
-              className="m-0 mb-4 bg-[#fcf4d6] px-2 py-1 text-[13px] text-[#8e6a00]"
+              className="m-0 mb-4 bg-warning-50 px-2 py-1 text-sm text-warning-500"
             >
               {c.shipsNextPassage}
             </p>
@@ -373,7 +373,7 @@ const PageBody: React.FC<{
           <div
             ref={bodyRef}
             data-ships-next={next || undefined}
-            className={`manual-prose !max-w-none ${next ? "bg-[#fffbeb] px-1.5" : ""}`}
+            className={`manual-prose !max-w-none ${next ? "bg-warning-50 px-1.5" : ""}`}
           >
             <MarkdownBody body={page.body} />
           </div>
@@ -385,7 +385,7 @@ const PageBody: React.FC<{
           />
           {page.children.length > 0 && (
             <section className="mt-6 border-0 border-t border-solid border-border-light pt-4">
-              <h2 className="m-0 mb-2 text-[13px] font-semibold text-[#525252]">
+              <h2 className="m-0 mb-2 text-sm font-semibold text-typography-700">
                 {c.inThisSection}
               </h2>
               <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
@@ -393,12 +393,12 @@ const PageBody: React.FC<{
                   <li key={child.slug}>
                     <Link
                       to={hubPath.manualPage(child.slug)}
-                      className="text-[15px] text-[#0f62fe] no-underline hover:underline"
+                      className="text-md text-primary-500 no-underline hover:underline"
                     >
                       {child.title}
                     </Link>
                     {child.summary && (
-                      <span className="block text-[13px] text-[#525252]">{child.summary}</span>
+                      <span className="block text-sm text-typography-700">{child.summary}</span>
                     )}
                   </li>
                 ))}
@@ -526,11 +526,11 @@ const HubManualReader: React.FC = () => {
         <header className="border-0 border-b border-solid border-border-light bg-white px-6 pb-3 pt-4">
           <Link
             to={hubPath.manual()}
-            className="text-[13px] text-[#525252] no-underline hover:underline"
+            className="text-sm text-typography-700 no-underline hover:underline"
           >
             {c.backToReading}
           </Link>
-          <h1 className="m-0 mt-1 text-[24px] font-semibold text-typography-900">{c.mapTitle}</h1>
+          <h1 className="m-0 mt-1 text-2xl font-semibold text-typography-900">{c.mapTitle}</h1>
         </header>
         <div className="px-6 py-[18px]">
           <MapPanel currentSlug={null} onOpen={next => navigate(hubPath.manualPage(next))} />
@@ -559,7 +559,7 @@ const HubManualReader: React.FC = () => {
     <ManualDataContext.Provider value={data}>
       <div
         data-testid="hub-manual"
-        className="ally-v2 manual-root flex h-full min-h-0 flex-col !bg-[#f4f4f4]"
+        className="ally-v2 manual-root flex h-full min-h-0 flex-col !bg-background-secondary"
       >
         <StateBanner state={manualState} />
         {/* On a phone the panel (and its search field) is in the drawer: search sits here too. */}
