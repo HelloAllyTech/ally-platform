@@ -13,11 +13,15 @@ Write only these sections: {{sections}}
 
 What each section holds:
 - summary: one paragraph: who is affected, the pain, what we build, and the bet it serves.
-- problem: "who" (who is affected), "pain" (the pain or the gain), "whyNow" (why it matters now). Put supporting numbers here.
+- problem: "pain" (the pain or the gain), "whyNow" (why it matters now). Put supporting numbers here. Who is affected goes in users, not here.
+- users: "who" (who is affected: the roles or groups, as the facts name them), "context" (the situation they are in when the problem happens: where, when, with what).
+- existing: what the product already does in this area, from facts marked "for: existing" (what research found in the code, the wiki, the catalogue or the Product Manual). "text": one or two sentences on what is there today that this must build on or leave alone; "items": one finding per item, each naming what exists. Never write that something does not exist, is not built or that nothing was found: when no fact says what exists, use null and []. Code adds what was searched.
 - goal: "text" (the goal, and how it serves the strategy), "wontDo" (how it stays clear of what the company won't do), when the facts say so.
 - scope: "in" and "out", each a list of whole sentences.
 - userStory: one sentence, "As a …, I want …, so that …", when a fact gives it.
-- acceptance: a numbered list of testable criteria, one sentence each.
+- requirements: what must be built, from the scope and the acceptance criteria facts. Each: "title" (a short label of two to eight words, no full stop), "text" (one or two sentences on what it must do), "acceptance" (the testable criteria that belong to this requirement, one sentence each, copied from the facts). Put every acceptance criterion under the one requirement it tests; never repeat one under two. Don't invent a requirement no fact supports.
+- acceptance: leave it out ([]). Acceptance criteria go under their requirement.
+- assumptions: what the plan takes as true without a checkable source. Only from facts marked TAKEN AS TRUE. Each: "text" (what is assumed, one sentence) and "check" (how it would be checked, one sentence: what to look at or measure, and where). Never list a fact with a source as an assumption.
 - success: "target" (how we'll know it worked), and "baseline" when the facts give starting figures for two or more groups: {"label": "<what is measured, over what window>", "bars": [{"label": "<group>", "value": <number from the facts>}], "facts": [...]}.
 - evidence: "header" (one sentence naming the independent sources), "items": one finding per item, each a whole sentence with its numbers.
 - openQuestions: gaps the facts leave now (a group with no data, a target metric the baseline doesn't measure). Never a claim a later fact or a CORRECTION replaced.
@@ -32,4 +36,4 @@ Facts:
 {{facts}}
 
 Answer in JSON only, every text item as {"text": "...", "facts": ["F1", ...]}:
-{"summary": {...}, "problem": {"who": {...}, "pain": {...}, "whyNow": {...}}, "goal": {"text": {...}, "wontDo": {...}}, "scope": {"in": [...], "out": [...]}, "userStory": {...}, "acceptance": [...], "success": {"target": {...}, "baseline": {...}}, "evidence": {"header": "...", "items": [...]}, "openQuestions": [...], "betShortName": ""}
+{"summary": {...}, "problem": {"pain": {...}, "whyNow": {...}}, "users": {"who": {...}, "context": {...}}, "existing": {"text": {...}, "items": [...]}, "goal": {"text": {...}, "wontDo": {...}}, "scope": {"in": [...], "out": [...]}, "userStory": {...}, "requirements": [{"title": "...", "text": {...}, "acceptance": [...]}], "assumptions": [{"text": {...}, "check": {...}}], "success": {"target": {...}, "baseline": {...}}, "evidence": {"header": "...", "items": [...]}, "openQuestions": [...], "betShortName": ""}
