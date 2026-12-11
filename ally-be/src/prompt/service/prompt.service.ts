@@ -687,11 +687,16 @@ export class PromptsService {
     }
 
     // Git owns the file metadata and the contract. The live version, model
-    // settings, studio visibility and the stored default belong to the store.
+    // settings and studio visibility belong to the store, and so does the
+    // stored default of a prompt from before the Skills Store.
     //
-    // `defaultPrompt` is not touched: an existing prompt's default is its
-    // production baseline (what Revert restores), and the file in Git is only
-    // a minimal base that seeds a new prompt. `name` is left alone too: a
+    // `defaultPrompt` is what Revert restores. A prompt from before the cutover
+    // keeps its production baseline there, and its file in Git is only a
+    // minimal base. A prompt created from its Git default (version 1 came from
+    // sync) takes the Git default as its stored default once Git holds its
+    // live text, so a fix published in the store and then copied into Git
+    // survives a Revert. The stored default never becomes text that has not
+    // run, and the live text is never touched. `name` is left alone too: a
     // rename in the Skills Store is an admin's choice, and overwriting it could
     // collide with another row's name.
     const updatePayload: Partial<Prompt> = {
@@ -702,6 +707,12 @@ export class PromptsService {
       runtimes: item.runtimes,
       isObsolete: false, // resurrected if it was obsolete
     };
+    if (await this.gitHoldsNewDefault(existing, item.prompt)) {
+      updatePayload.defaultPrompt = item.prompt;
+      this.logger.info(
+        `[PROMPT_SYNC] stored default of promptCode=${promptCode} is now its live text, which Git now holds`,
+      );
+    }
     if (item.contract !== undefined) {
       updatePayload.contract = item.contract ?? null;
     }
@@ -722,6 +733,40 @@ export class PromptsService {
     }
     await this.promptsRepository.update(existing.id, updatePayload);
     return 'updated';
+  }
+
+  /**
+   * Whether sync should make this existing prompt's Git default its stored
+   * default (what Revert restores). Only when all three hold:
+   * - sync created the prompt from Git (version 1 has source `sync`), so its
+   *   stored default came from Git in the first place. A prompt from before
+   *   the Skills Store, an admin's prompt and a duplicate keep theirs;
+   * - the Git default differs from the stored default;
+   * - the Git default is the live text, so the stored default only ever moves
+   *   to text that is running. A Git default ahead of the store waits.
+   * Surrounding whitespace is ignored, as everywhere a body is compared. An
+   * unchanged default costs no query.
+   */
+  private async gitHoldsNewDefault(
+    existing: Prompt,
+    gitDefault: string | undefined,
+  ): Promise<boolean> {
+    const next = gitDefault?.trim();
+    if (!next || (existing.defaultPrompt ?? '').trim() === next) return false;
+    if (!existing.currentVersion) return false;
+    const versions = await this.promptVersionRepository.find({
+      where: {
+        promptId: existing.id,
+        version: In([1, existing.currentVersion]),
+      },
+      select: { id: true, version: true, source: true, prompt: true },
+    });
+    const first = versions.find((v) => v.version === 1);
+    const live = versions.find((v) => v.version === existing.currentVersion);
+    return (
+      first?.source === PromptVersionSource.SYNC &&
+      (live?.prompt ?? '').trim() === next
+    );
   }
 
   async deleteObsoletePrompt(id: string): Promise<void> {
@@ -849,7 +894,8 @@ export class PromptsService {
 
   /**
    * Revert a prompt to its stored default: the production text it had when the
-   * Skills Store took over (or, for a prompt created since, its first text). A
+   * Skills Store took over (or, for a prompt created since, the newest text
+   * that was both live and its default in Git: see `gitHoldsNewDefault`). A
    * new version carrying it, put live with the live model settings,
    * translations included.
    * Goes through the same write path as every other change.
@@ -876,7 +922,7 @@ export class PromptsService {
         model: prompt.model ?? null,
         temperature: prompt.temperature ?? null,
         source: PromptVersionSource.REVERT,
-        note: 'Restored the stored default: the production text at the Skills Store cutover (or the first text, for a prompt created since).',
+        note: 'Restored the stored default: the production text at the Skills Store cutover (or, for a prompt created since, the newest text that was both live and its default in Git).',
         createdBy: Number(ExecutionManager.getUserId()) || 0,
       },
       options,

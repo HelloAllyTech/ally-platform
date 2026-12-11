@@ -337,7 +337,7 @@ export class PromptsController {
 
   @ApiOperation({
     summary:
-      'Revert to the default text in Git: a new version put live, translations included',
+      'Restore the stored default: a new version put live, translations included. The stored default is the production text at the Skills Store cutover or, for a prompt created since, the newest text that was both live and its default in Git.',
   })
   @RequireFeatureToggle(FeatureToggleKey.PROMPTS, {
     permissions: [PERMISSIONS.EDIT_PROMPT],
