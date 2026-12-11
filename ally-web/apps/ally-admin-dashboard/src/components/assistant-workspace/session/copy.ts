@@ -19,6 +19,8 @@ export const SESSION_COPY = {
     ask: "Ask a question",
     rating: "Ask for a rating, 1 to 5",
     plan: "Make a small plan",
+    // COPY: needs approval
+    practice: "Practise a conversation (role-play)",
     safety: "Where to get help (ends the session)",
   },
   kindHints: {
@@ -26,6 +28,9 @@ export const SESSION_COPY = {
     ask: "The person answers in their own words, or taps one of your buttons.",
     rating: "Five buttons. Mark one rating “before” and one “after” to see the change in results.",
     plan: "The person names a small next step. A plan that could harm is asked again kindly.",
+    // COPY: needs approval
+    practice:
+      "A short role-play, labelled as one: the good bot plays the other person for a few turns, then gives feedback and offers a retry with a new twist. Every line it says as the character is checked before it is sent.",
     safety: "Who to contact for more help. Exactly one, last.",
   },
   text: "What the person reads",
@@ -59,6 +64,42 @@ export const SESSION_COPY = {
   signOffHint: "Owners only. Any change to the steps clears it.",
   signOffSaveFirst: "Save your edits before marking it reviewed.",
   failed: "That didn't save. Try again in a moment.",
+  // COPY: needs approval (Good Bots phase 5, the practice step: every string in it). The setup
+  // names the situation and the goal [LD-0052]; twists make a retry a new problem [LD-0043]; the
+  // fields a practice step can't be saved without say so in their labels [FP-3278].
+  practice: {
+    setup: "The setup: the situation, and what the person wants to get done",
+    setupHint:
+      "One or two lines the person reads first, such as: Your manager has asked you to stay late again. You want to say no, kindly.",
+    name: "Who the good bot plays (required)",
+    nameHint: "What the person calls them, such as Ravi, your manager. Up to {n} characters.",
+    brief: "Who they are and how they react (required)",
+    briefHint:
+      "In your own words, up to {n} characters. It is checked for safety when you save, and the good bot never plays anyone cruel.",
+    difficulty: "How hard they make it",
+    difficulties: {
+      gentle: "Gentle: open and patient",
+      realistic: "Realistic: some pushback",
+      hard: "Hard: resists, but never cruel",
+    },
+    turns: "Turns the person gets",
+    turnsOption: "{n} turns",
+    turnsHint:
+      "Each message the person sends is one turn. They can type HINT for a hint, END to finish early, or SKIP to leave the practice.",
+    snags: "Twists for a retry, one per line (optional)",
+    snagsHint:
+      "Each Try again brings the next twist, such as: He says the deadline can't move. Leave it empty and the good bot brings its own. Up to {n}.",
+    off: "Practice steps are switched off for now, so people skip this step and the session can't be saved with it. Remove it, or change its kind, to save.",
+    preview: {
+      label: "Role-play",
+      summary: "{turns} turns with {name}. {difficulty}.",
+      someone: "the other person",
+      line: "[Role-play] {name}: …",
+      feedback: "Then feedback: what worked, one thing to try, and one of their lines rewritten.",
+      tryAgain: "Try again",
+      continue: "Continue",
+    },
+  },
   alwaysRead: {
     hint: "Up to 3 documents read with every answer, for what it must always know, such as what the session is and where to get help.",
     none: "This good bot has no documents yet.",

@@ -7,6 +7,8 @@ import {
   changedFrom,
   forSaving,
   freshId,
+  hasPractice,
+  kindsFor,
   moveStep,
   problemPlace,
   removeStep,
@@ -61,5 +63,52 @@ describe("session script drafts (SS1 S11)", () => {
     expect(saving.steps[1].choices).toEqual(["Yes", "No"]);
     expect(changedFrom(signed, { ...signed, signedOff: null })).toBe(false);
     expect(changedFrom(signed, null)).toBe(true);
+  });
+});
+
+describe("practice steps (Good Bots phase 5)", () => {
+  it("offers the practice kind only while practice steps are available, or to a step that is one", () => {
+    expect(kindsFor(false)).not.toContain("practice");
+    expect(kindsFor(true)).toContain("practice");
+    expect(kindsFor(false, "practice")).toContain("practice");
+  });
+
+  it("adds a practice step before the safety step: an empty character, realistic, four turns", () => {
+    const script = addStep(blankScript(), "practice");
+    expect(script.steps.map(s => s.kind)).toEqual(["say", "ask", "practice", "safety"]);
+    expect(script.steps[2]).toEqual({
+      id: "practice",
+      kind: "practice",
+      text: "",
+      character: { name: "", brief: "" },
+      difficulty: "realistic",
+      turns: 4,
+    });
+    expect(hasPractice(script)).toBe(true);
+    expect(hasPractice(blankScript())).toBe(false);
+  });
+
+  it("gives a step the practice parts when it becomes one, and takes them away when it stops", () => {
+    let script = changeStep(blankScript(), 1, { kind: "practice" });
+    expect(script.steps[1]).toMatchObject({ difficulty: "realistic", turns: 4 });
+    script = changeStep(script, 1, { character: { name: "Ravi", brief: "Busy." }, turns: 6 });
+    expect(script.steps[1]).toMatchObject({ character: { name: "Ravi" }, turns: 6 });
+    script = changeStep(script, 1, { kind: "ask" });
+    expect(script.steps[1]).toEqual({ id: "question", kind: "ask", text: "" });
+  });
+
+  it("saves a character's twists without blank lines, and no twists at all when none are left", () => {
+    const withSnags = changeStep(addStep(blankScript(), "practice"), 2, {
+      character: { name: "Ravi", brief: "Busy.", snags: [" New deadline ", "", "  "] },
+    });
+    expect(forSaving(withSnags).steps[2].character).toEqual({
+      name: "Ravi",
+      brief: "Busy.",
+      snags: ["New deadline"],
+    });
+    const blank = changeStep(withSnags, 2, {
+      character: { name: "Ravi", brief: "Busy.", snags: [""] },
+    });
+    expect(forSaving(blank).steps[2].character).toEqual({ name: "Ravi", brief: "Busy." });
   });
 });

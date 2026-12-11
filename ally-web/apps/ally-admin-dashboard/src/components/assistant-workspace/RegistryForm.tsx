@@ -10,6 +10,7 @@ import { Button, Skeleton, Switch } from "@components/v2";
 import type { AssistantConfigField, AssistantConfigSnapshot } from "@types";
 
 import { WS } from "./copy";
+import { FollowUpsPreview } from "./followUps/FollowUpsPreview";
 import { formGroups } from "./formGroups";
 import { LeverField } from "./LeverField";
 import { Help, RegistryField, SaveOutcome } from "./RegistryField";
@@ -35,6 +36,14 @@ export const outcomeOfError = (error: unknown): SaveOutcome => {
   if (code === "confirm_required") return { status: "confirm" };
   if (code === "cost_locked") return { status: "refused", message: F.costLocked };
   if (code === "author_only") return { status: "refused", message: F.authorOnly };
+  // Good Bots phase 5: a practice character the safety check refused (422), or couldn't check (503).
+  if (
+    e.data?.message &&
+    (code === "safety_conflict" || code === "check_unavailable") &&
+    (e.status === 422 || e.status === 503)
+  ) {
+    return { status: "refused", message: e.data.message };
+  }
   if (e.data?.message && (e.status === 400 || e.status === 403 || e.status === 409)) {
     return { status: "refused", message: e.data.message };
   }
@@ -227,6 +236,7 @@ export const RegistryForm: React.FC<{
                   disabledReason={disabledReason}
                   save={(value, version) => save(field.name, value, version)}
                   isOwner={snapshot.isAuthor}
+                  practice={snapshot.practiceSteps === true}
                 />
               );
             }
@@ -243,7 +253,7 @@ export const RegistryForm: React.FC<{
             }
             // Good Bots phase 1: a lever merged from several settings, edited part by part.
             if (field.form?.length) {
-              return (
+              const lever = (
                 <LeverField
                   key={field.name}
                   field={field}
@@ -252,6 +262,16 @@ export const RegistryForm: React.FC<{
                   focusRequest={focus?.field === field.name ? focus.n : undefined}
                 />
               );
+              // Good Bots phase 5: what the follow-ups send, and when, beside the setting.
+              if (field.name === "followUps") {
+                return (
+                  <div key={field.name} className="ally-ws__beside">
+                    {lever}
+                    <FollowUpsPreview chatbotId={chatbotId} value={field.value} />
+                  </div>
+                );
+              }
+              return lever;
             }
             return (
               <RegistryField

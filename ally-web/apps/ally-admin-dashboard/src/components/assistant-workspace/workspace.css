@@ -741,14 +741,17 @@
     transition: none;
   }
 }
-/* SS1 S11: the guided session's step editor, with its preview beside it on a wide form. */
-.ally-ws__session {
+/* SS1 S11: the guided session's step editor, with its preview beside it on a wide form.
+   Good Bots phase 5: the follow-ups setting and its preview, the same way. */
+.ally-ws__session,
+.ally-ws__beside {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 16px;
 }
 @media (min-width: 1100px) {
-  .ally-ws__session {
+  .ally-ws__session,
+  .ally-ws__beside {
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   }
 }
@@ -808,6 +811,63 @@
   flex-wrap: wrap;
   gap: 4px;
   margin-top: 6px;
+}
+/* Good Bots phase 5: a practice step's own parts, and how it shows in the preview. */
+.ally-ws__practice {
+  padding-top: 6px;
+  border-top: 1px dashed var(--ally-line);
+}
+.ally-ws__practice-pair {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+.ally-ws__practice-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--ally-line);
+}
+/* Good Bots phase 5: the follow-ups preview's check-ins and rules. */
+.ally-ws__follow-ups {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+/* Two classes: the build screen's own list rule (`.ally-build li`) would otherwise win. */
+.ally-ws__follow-ups .ally-ws__follow-up {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  font-size: inherit;
+  color: inherit;
+}
+.ally-ws__follow-up p {
+  margin: 0;
+}
+/* A check-in that would not be sent: outlined, not faded, so its words stay readable. */
+.ally-ws__bubble.is-skipped {
+  background: transparent;
+  border: 1px dashed var(--ally-line);
+}
+.ally-ws__follow-up-rules {
+  margin: 0;
+  padding-left: 18px;
+}
+.ally-ws__follow-up-rules .ally-ws__follow-up-rule {
+  display: list-item;
+  list-style: disc;
+  font-size: inherit;
+  line-height: inherit;
+  color: inherit;
 }
 
 /* Good Bots phase 3: the progress strip across the top. */

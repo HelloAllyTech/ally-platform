@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AssistantConfigField, AssistantConfigSnapshot } from "@types";
 
 import { formGroups, leverGroupOf, toLeverGroup } from "../formGroups";
-import { RegistryForm } from "../RegistryForm";
+import { RegistryForm, outcomeOfError } from "../RegistryForm";
 
 const snap = vi.hoisted(() => ({ data: null as unknown }));
 
@@ -15,6 +15,9 @@ vi.mock("@api", () => ({
   useGetAssistantConfigQuery: () => ({ data: snap.data, isLoading: false, refetch: vi.fn() }),
   useSaveAssistantConfigFieldMutation: () => [vi.fn()],
   useSetAssistantCostLockMutation: () => [vi.fn(), { isLoading: false }],
+  useCheckSessionScriptMutation: () => [vi.fn()],
+  useSignOffSessionMutation: () => [vi.fn(), { isLoading: false }],
+  useGetOutboundSettingsQuery: () => ({ data: undefined }),
   // TE1: Ally's switch is off (the rules, prompt and check routes are 404).
   useGetAssistantRulesQuery: () => ({ data: undefined, isError: true, error: { status: 404 } }),
   useGetAssistantPromptQuery: () => ({ data: undefined, isError: true, error: { status: 404 } }),
@@ -162,5 +165,70 @@ describe("formGroups", () => {
         g => g.fields.length,
       ),
     ).toEqual([0]);
+  });
+});
+
+describe("RegistryForm: Good Bots phase 5 pieces", () => {
+  const followUps: AssistantConfigField = {
+    ...field("followUps", "Follow-ups", "channels", "channels"),
+    form: [{ key: "on", label: "Check in after a session", kind: "toggle" }],
+    value: {
+      on: true,
+      checkIns: [{ id: "next_day", after: "session", delayHours: 24, text: { en: "Hi there." } }],
+      nightMode: true,
+    },
+  };
+  const session = (value: unknown): AssistantConfigField => ({
+    ...field("session", "Guided session", "answering", "conversations"),
+    value,
+  });
+  const script = {
+    version: 1,
+    key: "s",
+    title: "S",
+    language: "en",
+    steps: [
+      { id: "welcome", kind: "say", text: "Hi" },
+      { id: "help", kind: "safety", text: "Call us" },
+    ],
+  };
+
+  it("shows the follow-ups preview beside the follow-ups setting", () => {
+    snap.data = snapshot({ fields: [followUps] });
+    render(<RegistryForm chatbotId="bot" canEdit />);
+    const box = screen.getByTestId("ws-field-followUps").parentElement as HTMLElement;
+    expect(box.className).toBe("ally-ws__beside");
+    expect(within(box).getByTestId("follow-ups-preview").textContent).toContain("Hi there.");
+  });
+
+  it("offers practice steps in the session editor only when the server says they're available", () => {
+    snap.data = snapshot({ fields: [session(script)] });
+    const { unmount } = render(<RegistryForm chatbotId="bot" canEdit />);
+    expect(screen.queryByText(/Practise a conversation/)).toBeNull();
+    unmount();
+    snap.data = snapshot({ fields: [session(script)], practiceSteps: true });
+    render(<RegistryForm chatbotId="bot" canEdit />);
+    expect(screen.getByText("+ Practise a conversation (role-play)")).toBeTruthy();
+  });
+
+  it("shows why a save was refused when a practice character fails, or can't get, the safety check", () => {
+    expect(
+      outcomeOfError({
+        status: 422,
+        data: {
+          errorCode: "safety_conflict",
+          message: "The character brief asks for something unsafe.",
+        },
+      }),
+    ).toEqual({ status: "refused", message: "The character brief asks for something unsafe." });
+    expect(
+      outcomeOfError({
+        status: 503,
+        data: { errorCode: "check_unavailable", message: "Couldn't check this right now." },
+      }),
+    ).toEqual({ status: "refused", message: "Couldn't check this right now." });
+    expect(outcomeOfError({ status: 503, data: { message: "Down" } })).toEqual({
+      status: "failed",
+    });
   });
 });

@@ -5,15 +5,17 @@ import { Button, Input, Select, Textarea } from "@components/v2";
 import type { AssistantConfigField } from "@types";
 
 import { SESSION_COPY as S } from "./copy";
+import { PracticeFields } from "./PracticeFields";
 import {
   PLAN_FIELDS,
-  STEP_KINDS,
+  PRACTICE_TURNS,
   addStep,
   asScript,
   blankScript,
   changeStep,
   changedFrom,
   forSaving,
+  kindsFor,
   moveStep,
   problemPlace,
   removeStep,
@@ -39,6 +41,10 @@ type Status = "idle" | "saving" | "saved" | "stale" | { error: string };
  * and options; the server's own checks, live as you type; a preview of what a person sees; Save
  * through the same registry as every setting (versions, History, Apply on a live assistant); and
  * an owner's "Mark as reviewed", which the server clears when the steps change.
+ *
+ * Good Bots phase 5: a practice step (a short labelled role-play) is offered only while the server
+ * says practice steps are available (`practice`, the config snapshot's `practiceSteps`). A stored
+ * one shows read-only while they are off, with why, so it can be removed.
  */
 export const SessionEditor: React.FC<{
   chatbotId: string;
@@ -47,7 +53,9 @@ export const SessionEditor: React.FC<{
   save: (value: unknown, version: string) => Promise<SaveOutcome>;
   /** An owner: may mark the session reviewed. */
   isOwner: boolean;
-}> = ({ chatbotId, field, disabledReason, save, isOwner }) => {
+  /** Good Bots phase 5: practice steps may be added (both of their server switches are on). */
+  practice?: boolean;
+}> = ({ chatbotId, field, disabledReason, save, isOwner, practice = false }) => {
   // What is saved now: from the server, and from this editor's own saves before a refetch.
   const [saved, setSaved] = useState<SessionScript | null>(() => asScript(field.value));
   const [draft, setDraft] = useState<SessionScript | null>(saved);
@@ -179,6 +187,7 @@ export const SessionEditor: React.FC<{
                 index={index}
                 last={index === draft.steps.length - 1}
                 disabled={disabled}
+                practice={practice}
                 problems={problemsAt(index)}
                 onChange={change => edit(changeStep(draft, index, change))}
                 onMove={by => edit(moveStep(draft, index, by))}
@@ -188,11 +197,13 @@ export const SessionEditor: React.FC<{
           </ol>
           {!disabled && (
             <div className="ally-btn-row" role="group" aria-label={S.add}>
-              {STEP_KINDS.filter(kind => kind !== "safety").map(kind => (
-                <Button key={kind} variant="ghost" onClick={() => edit(addStep(draft, kind))}>
-                  {`+ ${S.kinds[kind]}`}
-                </Button>
-              ))}
+              {kindsFor(practice)
+                .filter(kind => kind !== "safety")
+                .map(kind => (
+                  <Button key={kind} variant="ghost" onClick={() => edit(addStep(draft, kind))}>
+                    {`+ ${S.kinds[kind]}`}
+                  </Button>
+                ))}
             </div>
           )}
 
@@ -331,13 +342,16 @@ const StepEditor: React.FC<{
   index: number;
   last: boolean;
   disabled: boolean;
+  /** Practice steps may be added and edited. */
+  practice: boolean;
   problems: SessionProblem[];
   onChange: (change: Partial<SessionStep>) => void;
   onMove: (by: -1 | 1) => void;
   onRemove: () => void;
-}> = ({ step, index, last, disabled, problems, onChange, onMove, onRemove }) => {
+}> = ({ step, index, last, disabled, practice, problems, onChange, onMove, onRemove }) => {
   const id = useId();
   const n = index + 1;
+  const isPractice = step.kind === "practice";
   return (
     <li
       className={`ally-ws__step${problems.length ? " is-invalid" : ""}`}
@@ -352,23 +366,42 @@ const StepEditor: React.FC<{
           compact
           value={step.kind}
           disabled={disabled}
-          options={STEP_KINDS.map(kind => ({ value: kind, label: S.kinds[kind] }))}
+          options={kindsFor(practice, step.kind).map(kind => ({
+            value: kind,
+            label: S.kinds[kind],
+          }))}
           onChange={kind => onChange({ kind: kind as StepKind })}
         />
         <Help text={S.kindHints[step.kind]} />
       </div>
       <label className="ally-small" htmlFor={`${id}-text`}>
-        {S.text}
+        {isPractice ? S.practice.setup : S.text}
       </label>
       <Textarea
         id={`${id}-text`}
         className="ally-ws__area"
-        rows={3}
+        rows={isPractice ? 2 : 3}
         value={step.text}
-        disabled={disabled}
+        disabled={disabled || (isPractice && !practice)}
         aria-invalid={problems.length > 0}
+        aria-describedby={isPractice ? `${id}-setup-hint` : undefined}
         onChange={event => onChange({ text: event.target.value })}
       />
+      {isPractice && (
+        <p id={`${id}-setup-hint`} className="ally-small ally-ws__hint">
+          {S.practice.setupHint}
+        </p>
+      )}
+      {isPractice && (
+        <PracticeFields
+          step={step}
+          n={n}
+          off={!practice}
+          disabled={disabled}
+          problems={problems}
+          onChange={onChange}
+        />
+      )}
       {step.kind === "ask" && (
         <>
           <label className="ally-small" htmlFor={`${id}-choices`}>
@@ -485,7 +518,36 @@ export const SessionPreview: React.FC<{ script: SessionScript }> = ({ script }) 
             ))}
           </div>
         )}
+        {step.kind === "practice" && <PracticePreview step={step} />}
       </div>
     ))}
   </aside>
 );
+
+/**
+ * A practice step as a person meets it: labelled as a role-play, with whom and for how long, how the
+ * character's lines are marked, then the feedback and its two buttons (`session-texts.ts` in ally-be
+ * has the words a person actually gets, in their language).
+ */
+const PracticePreview: React.FC<{ step: SessionStep }> = ({ step }) => {
+  const P = S.practice.preview;
+  const name = step.character?.name.trim() || P.someone;
+  return (
+    <div className="ally-ws__practice-preview" data-testid="practice-preview">
+      <span className="ally-badge">{P.label}</span>
+      <p className="ally-small">
+        {fill(P.summary, {
+          turns: step.turns ?? PRACTICE_TURNS,
+          name,
+          difficulty: S.practice.difficulties[step.difficulty ?? "realistic"],
+        })}
+      </p>
+      <p className="ally-small ally-ws__hint">{fill(P.line, { name })}</p>
+      <p className="ally-small">{P.feedback}</p>
+      <div className="ally-ws__bubble-buttons">
+        <span className="ally-badge">{P.tryAgain}</span>
+        <span className="ally-badge">{P.continue}</span>
+      </div>
+    </div>
+  );
+};

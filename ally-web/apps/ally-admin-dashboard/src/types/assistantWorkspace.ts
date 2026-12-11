@@ -84,6 +84,11 @@ export interface AssistantConfigSnapshot {
   /** Good Bots phase 2: the eight groups in order; absent from an older server. */
   groups?: AssistantLeverGroupInfo[];
   fields: AssistantConfigField[];
+  /**
+   * Good Bots phase 5: a guided session may have a practice step (both of its server switches are
+   * on); absent from an older server, which means no.
+   */
+  practiceSteps?: boolean;
 }
 
 /** A row of "Waiting to go live". */
