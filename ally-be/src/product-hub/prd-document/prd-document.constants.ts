@@ -33,10 +33,45 @@ export const PRD_WRITER_LIMITS = {
   MAX_TEXT_CHARS: 1500,
   MAX_LIST_ITEMS: 12,
   MAX_BARS: 8,
+  /** Chunk 10t: requirements a version keeps, and acceptance criteria under each. */
+  MAX_REQUIREMENTS: 10,
+  MAX_CRITERIA_PER_REQUIREMENT: 8,
+  /** A requirement's title: a short label, not a sentence. */
+  MAX_TITLE_CHARS: 90,
+  /** Lines of "What the Hub searched" under What already exists. */
+  MAX_SEARCHED_LINES: 10,
+  /** Research findings on what already exists the writer gets, the newest kept. */
+  MAX_EXISTING_FINDINGS: 20,
 } as const;
 
-/** The document's sections, in reading order. */
-export const PRD_DOC_SECTIONS = [
+/**
+ * Every section a PRD version can have. Chunk 10t added Users and context, What already exists,
+ * Requirements (each with its own acceptance criteria) and Assumptions: what the old Roadmap's
+ * PRD (`BuilderPrdDocument`) held. `acceptance` (one list for the whole idea) is how versions
+ * written before 10t, or on the old writer prompt, hold their criteria.
+ */
+export const PRD_ALL_SECTIONS = [
+  'summary',
+  'problem',
+  'users',
+  'existing',
+  'goal',
+  'scope',
+  'userStory',
+  'requirements',
+  'acceptance',
+  'assumptions',
+  'success',
+  'evidence',
+  'openQuestions',
+] as const;
+export type PrdDocSectionKey = (typeof PRD_ALL_SECTIONS)[number];
+
+/**
+ * The sections of a version written before chunk 10t, or on the old writer prompt, in reading
+ * order. Stored versions have no `layout` and render exactly as they did.
+ */
+export const PRD_DOC_SECTIONS: readonly PrdDocSectionKey[] = [
   'summary',
   'problem',
   'goal',
@@ -46,17 +81,48 @@ export const PRD_DOC_SECTIONS = [
   'success',
   'evidence',
   'openQuestions',
-] as const;
-export type PrdDocSectionKey = (typeof PRD_DOC_SECTIONS)[number];
+];
+
+/**
+ * Chunk 10t: a version in the new layout (`body.layout === 2`), in reading order. `acceptance`
+ * shows there only while the version still holds an idea-wide list (or a person edited it).
+ */
+export const PRD_DOC_SECTIONS_V2: readonly PrdDocSectionKey[] = [
+  'summary',
+  'problem',
+  'users',
+  'existing',
+  'goal',
+  'scope',
+  'userStory',
+  'requirements',
+  'acceptance',
+  'assumptions',
+  'success',
+  'evidence',
+  'openQuestions',
+];
+
+/** Sections only the new writer answer has: any of them in an answer marks it layout 2. */
+export const PRD_V2_ONLY_SECTIONS: readonly PrdDocSectionKey[] = [
+  'users',
+  'existing',
+  'requirements',
+  'assumptions',
+];
 
 /** The headings people read (the board "Opportunity PRD · document view"). */
 export const PRD_DOC_HEADINGS: Record<PrdDocSectionKey, string> = {
   summary: 'Summary',
   problem: 'Problem',
+  users: 'Users and context',
+  existing: 'What already exists',
   goal: 'Goal and strategy fit',
   scope: 'Scope',
   userStory: 'User story',
+  requirements: 'Requirements',
   acceptance: 'Acceptance criteria',
+  assumptions: 'Assumptions',
   success: "How we'll know it worked",
   evidence: 'Evidence',
   openQuestions: 'Open questions',
@@ -64,7 +130,9 @@ export const PRD_DOC_HEADINGS: Record<PrdDocSectionKey, string> = {
 
 /**
  * The sections each interviewing agent's piece writes. Summary is recomposed on every pass;
- * Evidence and Open questions take findings from any piece.
+ * Evidence, Open questions and Assumptions take what any piece settled. The PRD piece still lists
+ * `acceptance`, so a pass on the old writer prompt writes its list as before; the new prompt
+ * writes `requirements` instead (chunk 10t).
  */
 export const PRD_SECTIONS_BY_AGENT: Readonly<
   Record<string, readonly PrdDocSectionKey[]>
@@ -72,19 +140,26 @@ export const PRD_SECTIONS_BY_AGENT: Readonly<
   idea: [
     'summary',
     'problem',
+    'users',
+    'existing',
     'goal',
     'scope',
+    'assumptions',
     'success',
     'evidence',
     'openQuestions',
   ],
-  strategy: ['summary', 'goal', 'evidence', 'openQuestions'],
+  strategy: ['summary', 'goal', 'assumptions', 'evidence', 'openQuestions'],
   prd: [
     'summary',
     'problem',
+    'users',
+    'existing',
     'scope',
     'userStory',
+    'requirements',
     'acceptance',
+    'assumptions',
     'success',
     'evidence',
     'openQuestions',
@@ -93,11 +168,13 @@ export const PRD_SECTIONS_BY_AGENT: Readonly<
 
 /**
  * Where a check's met evidence belongs, by the seeded criterion keys. A key Settings added later
- * goes to the writer with its label only, and it places it.
+ * goes to the writer with its label only, and it places it. Chunk 10t: who it affects feeds Users
+ * and context; the acceptance criteria check feeds Requirements (the old prompt reads both facts
+ * by their check's label, so it still writes them under Problem and Acceptance criteria).
  */
 export const PRD_SECTION_OF_CHECK: Readonly<Record<string, PrdDocSectionKey>> =
   {
-    who_it_affects: 'problem',
+    who_it_affects: 'users',
     pain_or_gain: 'problem',
     clear_why: 'problem',
     outcome: 'problem',
@@ -108,7 +185,7 @@ export const PRD_SECTION_OF_CHECK: Readonly<Record<string, PrdDocSectionKey>> =
     scope_boundary: 'scope',
     non_goals: 'scope',
     user_story: 'userStory',
-    acceptance_criteria: 'acceptance',
+    acceptance_criteria: 'requirements',
     success_signal: 'success',
     success_measure: 'success',
     independent_evidence: 'evidence',

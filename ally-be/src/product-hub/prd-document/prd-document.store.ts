@@ -5,7 +5,12 @@ import {
   type PrdTrigger,
   type PrdVersionStatus,
 } from './prd-document.constants';
-import type { PrdBasis, PrdDocBody } from './prd-document.rules';
+import type {
+  DocFinding,
+  DocStep,
+  PrdBasis,
+  PrdDocBody,
+} from './prd-document.rules';
 
 export interface PrdVersionRow {
   id: string;
@@ -75,6 +80,16 @@ export interface PrdDocumentStorePort {
   passesToday(ideaId: string): Promise<number>;
   /** A person's version, numbered next; null when `baseVersion` is no longer the latest. */
   addPersonVersion(v: PersonVersion): Promise<number | null>;
+  /**
+   * Chunk 10t: the idea's research, read only: every run's findings (with when the run started)
+   * and its trail of lookups, newest run first. Optional so older fakes keep working.
+   */
+  research?(ideaId: string): Promise<PrdResearch>;
+}
+
+export interface PrdResearch {
+  findings: DocFinding[];
+  steps: DocStep[];
 }
 
 export const PRD_DOCUMENT_STORE = Symbol('PRD_DOCUMENT_STORE');
@@ -219,5 +234,50 @@ export class PrdDocumentStore implements PrdDocumentStorePort {
       ],
     );
     return rows[0]?.version == null ? null : Number(rows[0].version);
+  }
+
+  async research(ideaId: string): Promise<PrdResearch> {
+    const rows: {
+      research: unknown;
+      researchSteps: unknown;
+      createdAt: Date;
+    }[] = await this.db.query(
+      `SELECT "research", "researchSteps", "createdAt" FROM "product_hub_interview_runs"
+        WHERE "ideaId" = $1 ORDER BY "createdAt" DESC LIMIT 60`,
+      [ideaId],
+    );
+    const findings: DocFinding[] = [];
+    const steps: DocStep[] = [];
+    for (const r of rows) {
+      for (const f of Array.isArray(r.research) ? r.research : []) {
+        const o = (f ?? {}) as Record<string, unknown>;
+        if (typeof o.text !== 'string' || typeof o.criterionKey !== 'string')
+          continue;
+        findings.push({
+          criterionKey: o.criterionKey,
+          text: o.text,
+          sourceLabel: typeof o.sourceLabel === 'string' ? o.sourceLabel : '',
+          sourceRef: typeof o.sourceRef === 'string' ? o.sourceRef : null,
+          ...(typeof o.confidence === 'number'
+            ? { confidence: o.confidence }
+            : {}),
+          ...(typeof o.ideaPieceId === 'string'
+            ? { ideaPieceId: o.ideaPieceId }
+            : {}),
+          at: r.createdAt,
+        });
+      }
+      for (const s of Array.isArray(r.researchSteps) ? r.researchSteps : []) {
+        const o = (s ?? {}) as Record<string, unknown>;
+        if (typeof o.tool !== 'string' || typeof o.label !== 'string') continue;
+        steps.push({
+          tool: o.tool,
+          status: typeof o.status === 'string' ? o.status : 'running',
+          label: o.label,
+          detail: typeof o.detail === 'string' ? o.detail : null,
+        });
+      }
+    }
+    return { findings, steps };
   }
 }

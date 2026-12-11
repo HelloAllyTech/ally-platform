@@ -27,7 +27,7 @@ import {
 import { PIECE_STORE, type PieceStorePort } from '../pieces/pieces.store';
 import {
   PRD_DOC_HEADINGS,
-  PRD_DOC_SECTIONS,
+  PRD_ALL_SECTIONS,
   PRD_EDIT_LIMITS,
   PRD_WRITE_FAILED,
   PRD_WRITER_LIMITS,
@@ -37,6 +37,7 @@ import {
 import {
   basisOf,
   changedSince,
+  docSectionsOf,
   factLines,
   guardEdits,
   labelFor,
@@ -227,9 +228,14 @@ export class PrdDocumentService implements PrdDocumentHook {
       trigger === 'first_open' ||
       trigger === 'corrected';
     const write = sectionsToWrite(changed, first, locked);
-    const [answers, statements] = await Promise.all([
+    const [answers, statements, research] = await Promise.all([
       this.opportunities.answers(facts.ideaId) as Promise<DocAnswer[]>,
       this.statements(),
+      // Chunk 10t: What already exists and Assumptions read the idea's research. A failed read
+      // writes the rest without it.
+      this.store.research
+        ? this.store.research(facts.ideaId).catch(() => null)
+        : Promise.resolve(null),
     ]);
     const input = writerInput({
       title: facts.title,
@@ -240,6 +246,7 @@ export class PrdDocumentService implements PrdDocumentHook {
       statements,
       write,
       owner: { userId: facts.ownerUserId, name: facts.ownerName },
+      research,
     });
     const usage = {
       model: null as string | null,
@@ -320,6 +327,10 @@ export class PrdDocumentService implements PrdDocumentHook {
       evidenceToGather: input.evidenceToGather,
       checks: input.checks,
       pieces: input.pieces,
+      // Chunk 10t: once the new writer answer wrote a version, the PRD reads in the new layout.
+      ...(best.layout === 2 || base?.body?.layout === 2
+        ? { layout: 2 as const }
+        : {}),
     };
     const needed = facts.pieces.filter(
       (p) =>
@@ -489,10 +500,7 @@ export class PrdDocumentService implements PrdDocumentHook {
       throw new ForbiddenException(
         "Only the idea's owner, the Opportunity's leader or the product owner can edit the PRD.",
       );
-    const section = (PRD_DOC_SECTIONS as readonly string[]).includes(key)
-      ? (key as PrdDocSectionKey)
-      : null;
-    if (!section)
+    if (!(PRD_ALL_SECTIONS as readonly string[]).includes(key))
       throw new BadRequestException('That section is not in the PRD.');
     const latest = (await this.store.passes(opp.ideaId)).find(
       (p) => p.status === 'written' && p.version != null && p.body,
@@ -501,6 +509,14 @@ export class PrdDocumentService implements PrdDocumentHook {
       throw new ConflictException(
         'The PRD has no version to edit yet. Wait for it to be written.',
       );
+    // Chunk 10t: only a section the latest version shows (an older version has no new sections).
+    const section = (docSectionsOf(latest.body) as readonly string[]).includes(
+      key,
+    )
+      ? (key as PrdDocSectionKey)
+      : null;
+    if (!section)
+      throw new BadRequestException('That section is not in the PRD.');
     return { opp, section, latest };
   }
 
@@ -575,7 +591,7 @@ export class PrdDocumentService implements PrdDocumentHook {
           ]),
         )
       : {};
-    const states = sectionStates(facts.pieces);
+    const states = sectionStates(facts.pieces, docSectionsOf(body));
     const status: 'ready' | 'writing' | 'failed' | 'empty' = shown
       ? 'ready'
       : writing
@@ -620,7 +636,7 @@ export class PrdDocumentService implements PrdDocumentHook {
             checks: body!.checks,
             pieces: body!.pieces,
             sectionSources: Object.fromEntries(
-              PRD_DOC_SECTIONS.map((k) => [
+              PRD_ALL_SECTIONS.map((k) => [
                 k,
                 sectionSources(body!.content, k),
               ]),
@@ -628,7 +644,7 @@ export class PrdDocumentService implements PrdDocumentHook {
             sources,
             /** Each section's body as Markdown: what Edit opens. */
             sectionMarkdown: Object.fromEntries(
-              PRD_DOC_SECTIONS.map((k) => [
+              PRD_ALL_SECTIONS.map((k) => [
                 k,
                 sectionMarkdown(body!, k, userId, owner),
               ]),

@@ -5,18 +5,27 @@ import {
   quotesAnswer,
   type StrategyStatement,
 } from '../interview/interview.rules';
+import { PRD_SECTION_OF_CHECK } from '../prd-document/prd-document.constants';
 import {
   allowedNumbers,
+  answerAssumed,
   basisOf,
   betDecisionText,
   changedSince,
   checkViewEvidence,
+  docSectionsOf,
+  emptyContent,
+  factLines,
   hasRawId,
+  isExistingFinding,
   isFragmentOf,
   labelFor,
+  NOTHING_EXISTS,
   numbersIn,
   prdDocumentMarkdown,
   readWriterOutput,
+  searchedLines,
+  sectionMarkdown,
   sectionStates,
   sectionsToWrite,
   shortBetName,
@@ -25,7 +34,11 @@ import {
   type DocAnswer,
   type DocCriterion,
   type DocEvidence,
+  type DocFinding,
   type DocPiece,
+  type DocStep,
+  type PrdDocBody,
+  type WriterInput,
 } from '../prd-document/prd-document.rules';
 import { PrdDocumentService } from '../prd-document/prd-document.service';
 import type {
@@ -585,9 +598,11 @@ describe('PRD document (chunk 10p)', () => {
     });
 
     it("writes the locked piece's sections and the Summary", () => {
+      // Chunk 10t: a strategy fit taken without a source is an assumption too.
       expect(sectionsToWrite([piece('strategy')], false, [])).toEqual([
         'summary',
         'goal',
+        'assumptions',
         'evidence',
         'openQuestions',
       ]);
@@ -668,6 +683,8 @@ describe('PRD document (chunk 10p)', () => {
 
   class MemoryPrdStore implements PrdDocumentStorePort {
     rows: PrdVersionRow[] = [];
+    /** Chunk 10t: set by a test that gives the idea research. */
+    research?: PrdDocumentStorePort['research'];
     async passes(ideaId: string) {
       return this.rows
         .filter((r) => r.ideaId === ideaId)
@@ -1126,6 +1143,680 @@ describe('PRD document (chunk 10p)', () => {
       expect(quotesAnswer('weaker', answer)).toBe(false);
       expect(quotesAnswer('Costs went up last quarter.', answer)).toBe(false);
       expect(quotesAnswer(null, answer)).toBe(false);
+    });
+  });
+
+  // ── Chunk 10t: Users and context, What already exists, Requirements, Assumptions ──
+
+  describe('the sections the old Roadmap PRD had (chunk 10t)', () => {
+    const finding = (over: Partial<DocFinding>): DocFinding => ({
+      criterionKey: 'scope_boundary',
+      text: 'The roleplay screen already lets an admin pick a voice per language.',
+      sourceLabel: 'ally-web/apps/ally-admin-dashboard/src/pages/Roleplay.tsx',
+      sourceRef: null,
+      confidence: 0.85,
+      ideaPieceId: 'piece-idea',
+      at: D9,
+      ...over,
+    });
+    const step = (over: Partial<DocStep>): DocStep => ({
+      tool: 'search_code',
+      status: 'done',
+      label: 'Searched the code',
+      detail: '3 files',
+      ...over,
+    });
+
+    const researched = () =>
+      writerInput({
+        title: 'Pick a model per roleplay',
+        pieces: [
+          piece('idea'),
+          piece('strategy'),
+          piece('prd', { state: 'open', lockedAt: null }),
+        ],
+        criteria,
+        evidence: [ev({})],
+        answers: [
+          // A confirm on a card no research backed: taken as true.
+          {
+            questionId: 'q1',
+            text: 'Do NGOs pay for the models they pick?',
+            answer: 'Yes, the NGO pays for the model it picks.',
+            userId: OWNER,
+            name: 'Gopikrishnan Sasikumar',
+            pieceAgent: 'idea',
+            at: D9,
+            answerVia: 'confirm',
+            cardSources: ['Your idea'],
+          },
+          // An option backed by analytics is not an assumption.
+          {
+            questionId: 'q2',
+            text: 'Which language is used most?',
+            answer: 'Hindi',
+            userId: OWNER,
+            name: 'Gopikrishnan Sasikumar',
+            pieceAgent: 'idea',
+            at: D9,
+            answerVia: 'option',
+            cardSources: [],
+            options: [{ label: 'Hindi', sources: ['Analytics'] }],
+          },
+          // A person's own words are their decision, not an assumption.
+          {
+            questionId: 'q3',
+            text: 'What is out of scope?',
+            answer: 'Billing NGOs for model use is out of scope.',
+            userId: OWNER,
+            name: 'Gopikrishnan Sasikumar',
+            pieceAgent: 'idea',
+            at: D9,
+            answerVia: 'own_words',
+          },
+        ],
+        statements: [BET],
+        write: ['summary', 'existing', 'assumptions'],
+        research: {
+          findings: [
+            finding({}),
+            finding({
+              text: 'The Product Manual page "Voices" says each language has its own voice.',
+              sourceLabel: 'Voices',
+              sourceRef: 'manual:voices',
+              confidence: 0.6,
+            }),
+            // Needs, the web, guidance and the strategy are not what the product does.
+            finding({
+              text: '148 roleplays were in Hindi.',
+              sourceRef: ANALYTICS_REF,
+              sourceLabel: 'Roleplays by language',
+            }),
+            finding({
+              text: 'A blog says models differ.',
+              sourceRef: 'web:https://example.com/models',
+            }),
+            finding({
+              text: 'Keep the scope small.',
+              sourceRef: 'context:FP-0142',
+            }),
+            finding({
+              text: 'NGOs bear running costs.',
+              sourceRef: '9b2c0d2e-0000-4000-8000-000000000002',
+              sourceLabel: 'Bets',
+            }),
+            // A finding for a piece still open waits until it locks.
+            finding({
+              text: 'The PRD screen has a model picker.',
+              ideaPieceId: 'piece-prd',
+            }),
+          ],
+          steps: [
+            step({}),
+            step({}),
+            step({
+              tool: 'wiki_search',
+              label: 'Searched the wiki',
+              detail: 'nothing found',
+            }),
+            step({
+              tool: 'manual_search',
+              status: 'failed',
+              label: "Couldn't reach the Product Manual",
+              detail: 'carried on without it',
+            }),
+            step({
+              tool: 'analytics_usage',
+              label: 'Checked usage',
+              detail: 'last 90 days',
+            }),
+            step({
+              tool: 'code_knowledge',
+              status: 'running',
+              label: 'Looking up what Ally already has',
+              detail: null,
+            }),
+          ],
+        },
+      });
+
+    it('gives the writer what research found the product already has, and nothing about needs', () => {
+      const input = researched();
+      const existing = input.facts.filter((f) =>
+        f.sections.includes('existing'),
+      );
+      expect(existing.map((f) => f.text).sort()).toEqual([
+        'The Product Manual page "Voices" says each language has its own voice.',
+        'The roleplay screen already lets an admin pick a voice per language.',
+      ]);
+      const labels = existing.flatMap((f) =>
+        f.sources.map((k) => input.sources[k].label),
+      );
+      expect(labels).toContain('Product Manual · Voices');
+      expect(labels.join(' ')).not.toMatch(/manual:|analytics:/);
+      expect(
+        isExistingFinding({ sourceRef: 'web:https://x.org', sourceLabel: 'x' }),
+      ).toBe(false);
+      expect(
+        isExistingFinding({
+          sourceRef: 'manual:voices',
+          sourceLabel: 'Voices',
+        }),
+      ).toBe(true);
+    });
+
+    it('says what research searched, from its trail, once each and never a need', () => {
+      expect(researched().searched).toEqual([
+        'Searched the code: 3 files',
+        'Searched the wiki: nothing found',
+        "Couldn't reach the Product Manual",
+      ]);
+      expect(searchedLines([])).toEqual([]);
+    });
+
+    it('marks what is taken as true without a checkable source', () => {
+      const input = researched();
+      const byText = (t: string) => input.facts.find((f) => f.text === t);
+      expect(byText('Yes, the NGO pays for the model it picks.')?.assumed).toBe(
+        'unsourced',
+      );
+      expect(byText('Hindi')?.assumed ?? null).toBeNull();
+      expect(
+        byText('Billing NGOs for model use is out of scope.')?.assumed ?? null,
+      ).toBeNull();
+      // Research below the settle bar is not sure.
+      expect(
+        byText(
+          'The Product Manual page "Voices" says each language has its own voice.',
+        )?.assumed,
+      ).toBe('unsure');
+      expect(factLines(input)).toMatch(/TAKEN AS TRUE: no checkable source/);
+      expect(
+        answerAssumed({
+          questionId: 'q',
+          text: 'x',
+          answer: 'Yes',
+          userId: OWNER,
+          name: null,
+          at: D9,
+          answerVia: 'confirm',
+          cardSources: ['Analytics'],
+        }),
+      ).toBe(false);
+    });
+
+    // A hand-made input: F1 has a source, F2 is taken as true, F3 has a number.
+    const input: WriterInput = {
+      title: 'Pick a model per roleplay',
+      write: [
+        'summary',
+        'problem',
+        'users',
+        'existing',
+        'scope',
+        'requirements',
+        'acceptance',
+        'assumptions',
+      ],
+      facts: [
+        {
+          id: 'F1',
+          text: 'The roleplay screen already lets an admin pick a voice per language.',
+          context: ['What research found the product already has'],
+          sections: ['existing'],
+          sources: ['finding:Roleplay.tsx'],
+          at: D9,
+          correction: false,
+        },
+        {
+          id: 'F2',
+          text: 'Yes, the NGO pays for the model it picks.',
+          context: ['Answer to: Do NGOs pay?'],
+          sections: [],
+          sources: ['answer:7:2026-12-09'],
+          at: D9,
+          correction: false,
+          assumed: 'unsourced',
+        },
+        {
+          id: 'F3',
+          text: 'An admin can pick one of 3 models for a roleplay, and the choice saves within 2 seconds.',
+          context: ['Requirements & scope · Acceptance criteria are testable'],
+          sections: ['requirements'],
+          sources: ['answer:7:2026-12-09'],
+          at: D9,
+          correction: false,
+        },
+      ],
+      sources: {
+        'finding:Roleplay.tsx': {
+          key: 'finding:Roleplay.tsx',
+          kind: 'finding',
+          label: 'Roleplay.tsx',
+          href: null,
+        },
+        'answer:7:2026-12-09': {
+          key: 'answer:7:2026-12-09',
+          kind: 'answer',
+          label: "Gopikrishnan's answer, 9 Dec",
+          href: null,
+          userId: OWNER,
+          at: D9,
+        },
+      },
+      decision: null,
+      betStatement: null,
+      evidenceToGather: [],
+      checks: 3,
+      pieces: 1,
+      searched: [
+        'Searched the code: 3 files',
+        'Searched the wiki: nothing found',
+      ],
+    };
+
+    const newShape = {
+      summary: { text: 'Admins pick a model per roleplay.', facts: ['F3'] },
+      problem: {
+        pain: {
+          text: 'Admins cannot choose a model today for each roleplay.',
+          facts: ['F1'],
+        },
+      },
+      users: {
+        who: { text: 'Admins who set up roleplays for NGOs.', facts: ['F3'] },
+        context: {
+          text: 'They set a roleplay up before learners practise it.',
+          facts: ['F3'],
+        },
+      },
+      existing: {
+        text: {
+          text: 'The roleplay screen already lets an admin pick a voice per language. Nothing like a model picker exists.',
+          facts: ['F1'],
+        },
+        items: [],
+      },
+      requirements: [
+        {
+          title: 'Model picker on the roleplay',
+          text: {
+            text: 'An admin picks the model a roleplay runs on.',
+            facts: ['F3'],
+          },
+          acceptance: [
+            {
+              text: 'An admin can pick one of 3 models for a roleplay, and the choice saves within 2 seconds.',
+              facts: ['F3'],
+            },
+            {
+              text: 'The picker shows 5 models when the list is long.',
+              facts: ['F3'],
+            },
+          ],
+        },
+      ],
+      acceptance: [{ text: 'An idea-wide criterion.', facts: ['F3'] }],
+      assumptions: [
+        {
+          text: { text: 'The NGO pays for the model it picks.', facts: ['F2'] },
+          check: { text: 'Ask two NGOs who pays for model use.', facts: [] },
+        },
+        {
+          text: {
+            text: 'The roleplay screen lets an admin pick a voice.',
+            facts: ['F1'],
+          },
+          check: null,
+        },
+      ],
+    };
+
+    it('reads the new shape: each criterion under its requirement, numbers still checked', () => {
+      const out = readWriterOutput(JSON.stringify(newShape), input);
+      expect(out.layout).toBe(2);
+      const [req] = out.content.requirements!;
+      expect(req.title).toBe('Model picker on the roleplay');
+      expect(req.acceptance.map((a) => a.text)).toEqual([
+        'An admin can pick one of 3 models for a roleplay, and the choice saves within 2 seconds.',
+      ]);
+      expect(req.acceptance[0].sources).toEqual(['answer:7:2026-12-09']);
+      // "5" is in no fact: that criterion is dropped, and said.
+      expect(out.problems).toContain(
+        'requirements 1.acceptance 2: 5 is not in the facts',
+      );
+      // No idea-wide list beside the requirements.
+      expect(out.content.acceptance).toBeNull();
+      expect(out.content.users?.who?.text).toBe(
+        'Admins who set up roleplays for NGOs.',
+      );
+    });
+
+    it('lists only what is taken as true as an assumption, with how to check it', () => {
+      const out = readWriterOutput(JSON.stringify(newShape), input);
+      expect(out.content.assumptions).toEqual([
+        {
+          text: {
+            text: 'The NGO pays for the model it picks.',
+            sources: ['answer:7:2026-12-09'],
+          },
+          check: { text: 'Ask two NGOs who pays for model use.', sources: [] },
+        },
+      ]);
+      expect(out.problems.join('\n')).toMatch(
+        /assumptions 2: cites no fact marked TAKEN AS TRUE/,
+      );
+    });
+
+    it('What already exists says what was found and searched, never that nothing exists', () => {
+      const out = readWriterOutput(JSON.stringify(newShape), input);
+      expect(out.content.existing).toEqual({
+        text: {
+          text: 'The roleplay screen already lets an admin pick a voice per language.',
+          sources: ['finding:Roleplay.tsx'],
+        },
+        items: [],
+        searched: [
+          'Searched the code: 3 files',
+          'Searched the wiki: nothing found',
+        ],
+      });
+      expect(out.problems.join('\n')).toMatch(
+        /existing.text: says nothing exists/,
+      );
+      // Research found nothing: the section still says what it searched, and not "nothing exists".
+      const none = readWriterOutput(
+        JSON.stringify({
+          existing: { text: null, items: [] },
+          requirements: [],
+        }),
+        input,
+      );
+      expect(none.content.existing).toEqual({
+        text: null,
+        items: [],
+        searched: [
+          'Searched the code: 3 files',
+          'Searched the wiki: nothing found',
+        ],
+      });
+      const body = {
+        content: { ...none.content, summary: null },
+        sources: {},
+        evidenceToGather: [],
+        checks: 1,
+        pieces: 1,
+        layout: 2 as const,
+      };
+      const md = sectionMarkdown(body, 'existing', OWNER);
+      expect(md).toContain(
+        'Research found nothing about this in the places below.',
+      );
+      expect(md).toContain('That is not proof nothing is there');
+      expect(md).toContain('- Searched the code: 3 files');
+      expect(md).not.toMatch(/nothing exists/i);
+      expect(NOTHING_EXISTS.test('No model picker exists today.')).toBe(true);
+      expect(
+        NOTHING_EXISTS.test('The voice picker exists on the roleplay screen.'),
+      ).toBe(false);
+    });
+
+    it('reads the old shape as before: one acceptance list, no new sections, the old layout', () => {
+      const old = readWriterOutput(
+        JSON.stringify({
+          summary: { text: 'Admins pick a model per roleplay.', facts: ['F3'] },
+          problem: {
+            who: { text: 'Admins who set up roleplays.', facts: ['F3'] },
+          },
+          acceptance: [
+            {
+              text: 'An admin can pick one of 3 models for a roleplay, and the choice saves within 2 seconds.',
+              facts: ['F3'],
+            },
+          ],
+        }),
+        input,
+      );
+      expect(old.layout).toBeNull();
+      expect(old.content.acceptance).toHaveLength(1);
+      expect(old.content.problem?.who?.text).toBe(
+        'Admins who set up roleplays.',
+      );
+      expect(old.content.users).toBeNull();
+      expect(old.content.existing).toBeNull();
+      expect(old.content.requirements).toBeNull();
+      expect(old.content.assumptions).toBeNull();
+      expect(old.problems).toEqual([]);
+    });
+
+    it('orders the sections by the version: old versions keep theirs', () => {
+      const content = readWriterOutput(JSON.stringify(newShape), input).content;
+      expect(docSectionsOf({ content: emptyContent() })).toEqual([
+        'summary',
+        'problem',
+        'goal',
+        'scope',
+        'userStory',
+        'acceptance',
+        'success',
+        'evidence',
+        'openQuestions',
+      ]);
+      expect(docSectionsOf({ content, layout: 2 })).toEqual([
+        'summary',
+        'problem',
+        'users',
+        'existing',
+        'goal',
+        'scope',
+        'userStory',
+        'requirements',
+        'assumptions',
+        'success',
+        'evidence',
+        'openQuestions',
+      ]);
+      // An idea-wide list a version still holds keeps showing, after the requirements.
+      expect(
+        docSectionsOf({
+          content: { ...content, acceptance: [{ text: 'x', sources: [] }] },
+          layout: 2,
+        }),
+      ).toContain('acceptance');
+    });
+
+    it('exports the new sections in reading order, each requirement with its criteria', () => {
+      const content = readWriterOutput(JSON.stringify(newShape), input).content;
+      const md = prdDocumentMarkdown({
+        code: 'OPP-0999',
+        title: 'Pick a model per roleplay',
+        version: 4,
+        writtenAt: D10,
+        viewerId: OWNER,
+        body: {
+          content,
+          sources: input.sources,
+          evidenceToGather: [],
+          checks: 3,
+          pieces: 1,
+          layout: 2,
+        },
+      });
+      const order = [
+        '## Summary',
+        '## Problem',
+        '## Users and context',
+        '## What already exists',
+        '## Requirements',
+        '## Assumptions',
+      ].map((h) => md.indexOf(h));
+      expect(order.every((i) => i >= 0)).toBe(true);
+      expect([...order].sort((a, b) => a - b)).toEqual(order);
+      expect(md).not.toContain('## Acceptance criteria');
+      expect(md).toContain('**1. Model picker on the roleplay**');
+      expect(md).toContain(
+        'Acceptance criteria:\n\n- An admin can pick one of 3 models for a roleplay, and the choice saves within 2 seconds.',
+      );
+      expect(md).toContain(
+        '- The NGO pays for the model it picks. How to check: Ask two NGOs who pays for model use.',
+      );
+      expect(md).toContain('**What the Hub searched**');
+      expect(md).toContain(
+        '**Who is affected.** Admins who set up roleplays for NGOs.',
+      );
+    });
+
+    it('the service writes a new-shape version in the new layout, from the research it reads', async () => {
+      const writer = new FakeWriter([JSON.stringify(newShape)]);
+      const w = world(writer);
+      w.store.research = async () => ({
+        findings: [finding({})],
+        steps: [step({})],
+      });
+      await w.service.read(OWNER, 'OPP-0999');
+      await w.settle();
+      const view = await w.service.read(OWNER, 'OPP-0999');
+      expect(view.sections.map((s) => s.key)).toEqual([
+        'summary',
+        'problem',
+        'users',
+        'existing',
+        'goal',
+        'scope',
+        'userStory',
+        'requirements',
+        'assumptions',
+        'success',
+        'evidence',
+        'openQuestions',
+      ]);
+      expect(view.version?.content.existing?.searched).toEqual([
+        'Searched the code: 3 files',
+      ]);
+      expect(writer.calls[0].facts).toMatch(/for: existing/);
+      expect(writer.calls[0].sections).toMatch(/users, existing/);
+      expect(view.markdown).toContain('## What already exists');
+      // A section of the new layout can be edited as Markdown, and the layout carries.
+      const edited = await w.service.editSection(
+        OWNER,
+        'OPP-0999',
+        'requirements',
+        {
+          markdown: '**1. Model picker**\n\n- It saves.',
+          baseVersion: 1,
+        },
+      );
+      expect(edited.version?.edits.requirements?.markdown).toContain(
+        'Model picker',
+      );
+      expect(edited.sections.map((s) => s.key)).toContain('assumptions');
+      expect(edited.markdown).toContain('**1. Model picker**');
+    });
+
+    it('an old-shape answer, and a version stored before 10t, read exactly as before', async () => {
+      const writer = new FakeWriter([good]);
+      const w = world(writer);
+      await w.service.read(OWNER, 'OPP-0999');
+      await w.settle();
+      const view = await w.service.read(OWNER, 'OPP-0999');
+      expect(view.sections.map((s) => s.key)).toEqual([
+        'summary',
+        'problem',
+        'goal',
+        'scope',
+        'userStory',
+        'acceptance',
+        'success',
+        'evidence',
+        'openQuestions',
+      ]);
+      expect(w.store.rows[0].body?.layout).toBeUndefined();
+      expect(view.version?.content.problem?.who?.text).toMatch(
+        /Hindi and Kannada/,
+      );
+      // A section the old version doesn't have can't be edited into it.
+      await expect(
+        w.service.editSection(OWNER, 'OPP-0999', 'users', {
+          markdown: 'Admins.',
+          baseVersion: 1,
+        }),
+      ).rejects.toThrow('That section is not in the PRD.');
+      // A stored body from 10p, as it is in prod: same sections, same Markdown as 10p wrote.
+      const stored: PrdDocBody = {
+        content: {
+          summary: {
+            text: 'Learners in Hindi get weaker roleplays.',
+            sources: [],
+          },
+          problem: null,
+          goal: null,
+          scope: null,
+          userStory: null,
+          acceptance: [{ text: 'An admin can pick a model.', sources: [] }],
+          success: null,
+          evidence: null,
+          openQuestions: null,
+        },
+        sources: {},
+        evidenceToGather: [],
+        checks: 2,
+        pieces: 1,
+      };
+      expect(
+        prdDocumentMarkdown({
+          code: 'OPP-0999',
+          title: 'Integrate OpenRouter',
+          version: 1,
+          writtenAt: D10,
+          viewerId: OWNER,
+          body: stored,
+        }),
+      ).toBe(
+        '# OPP-0999 · Integrate OpenRouter\n\nPRD, version 1 (10 Dec).\n\n## Summary\n\nLearners in Hindi get weaker roleplays.\n\n## Acceptance criteria\n\n1. An admin can pick a model.\n\nWritten from 2 checks across 1 sections.\n',
+      );
+    });
+
+    it('feeds the acceptance criteria check to Requirements, and who it affects to Users', () => {
+      expect(PRD_SECTION_OF_CHECK.acceptance_criteria).toBe('requirements');
+      expect(PRD_SECTION_OF_CHECK.who_it_affects).toBe('users');
+      expect(sectionsToWrite([piece('prd')], false, [])).toEqual([
+        'summary',
+        'problem',
+        'users',
+        'existing',
+        'scope',
+        'userStory',
+        'requirements',
+        'acceptance',
+        'assumptions',
+        'success',
+        'evidence',
+        'openQuestions',
+      ]);
+    });
+
+    it('the writer prompt asks for the new sections and never for "nothing exists"', () => {
+      const prompt = readFileSync(
+        join(__dirname, '../../prompts/product_hub/prd_writer.txt'),
+        'utf8',
+      );
+      for (const k of [
+        '"users"',
+        '"existing"',
+        '"requirements"',
+        '"assumptions"',
+      ])
+        expect(prompt).toContain(k);
+      expect(prompt).toMatch(/Only from facts marked TAKEN AS TRUE/);
+      expect(prompt).toMatch(/Never write that something does not exist/);
+      for (const f of ['interview_researcher.txt', 'prd_researcher.txt']) {
+        const r = readFileSync(
+          join(__dirname, `../../prompts/product_hub/${f}`),
+          'utf8',
+        );
+        expect(r).toMatch(/Record what Ally already has in this area/);
+        expect(r).toMatch(/Finding nothing is not proof that nothing is there/);
+      }
     });
   });
 });
