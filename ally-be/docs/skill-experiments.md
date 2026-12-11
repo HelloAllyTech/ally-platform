@@ -88,6 +88,8 @@ Its draft goes through the designer's `validateDraft`: the placeholder lock agai
 
 Each experiment runs on its own: if anything throws for one, it gets an `error` event with the message and the job moves on to the next experiment. That event does not set the experiment's `lastError`, which belongs to the engine's 5-minute tick and is cleared by its next run. The model call comes before anything is saved, so when it throws, the experiment keeps its current challenger. A thrown call is not retried; the experiment tries again the following week.
 
+The swap itself is one transaction: retire the current challenger, save the new one, point the experiment at it. If any step fails, all three roll back, so an experiment never points at a retired challenger. The draft was written against the experiment as the job read it before the model call, and the engine may have moved it since. So the transaction first re-reads the experiment under a row lock. If its run, status or best version changed, the draft is discarded and a `variant_rejected` event says why. Without that check, a challenger the engine had just promoted would be retired while it was the best version. A challenger that changed is fine: the feedback draft replaces whichever one is current. Events and the router cache refresh happen only after the commit.
+
 ## Data
 
 `skill_experiment_observations` stores each judged execution's **raw input and output** — for the

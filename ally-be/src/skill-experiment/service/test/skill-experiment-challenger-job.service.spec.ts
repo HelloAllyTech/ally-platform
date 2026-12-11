@@ -7,6 +7,8 @@ import { SkillExperimentVariant } from '../../entity/skill-experiment-variant.en
 import { LlmCompletionService } from 'src/llm-agent/service/llm-completion.service';
 import { PromptSharedService } from 'src/prompt/service/prompt-shared.service';
 import { SkillExperimentStateService } from '../skill-experiment-state.service';
+import { SkillExperimentRouterService } from '../skill-experiment-router.service';
+import { DataSource } from 'typeorm';
 import {
   SkillExperimentEventType,
   SkillExperimentStatus,
@@ -42,6 +44,9 @@ describe('SkillExperimentChallengerJobService', () => {
   let llm: any;
   let promptService: any;
   let state: any;
+  let dataSource: any;
+  let manager: any;
+  let router: any;
 
   beforeEach(async () => {
     const feedbackQueryBuilder = {
@@ -57,6 +62,13 @@ describe('SkillExperimentChallengerJobService', () => {
     };
     experimentRepo = {
       find: jest.fn(),
+      // The swap re-reads the row under a lock. By default nothing moved it,
+      // so it reads back as run() listed it.
+      findOne: jest.fn(async ({ where }: any) => {
+        const listed: any[] =
+          (await experimentRepo.find.mock.results[0]?.value) ?? [];
+        return listed.find((e) => e.id === where.id) ?? null;
+      }),
       update: jest.fn(),
     };
     variantRepo = {
@@ -88,6 +100,20 @@ describe('SkillExperimentChallengerJobService', () => {
       retireVariant: jest.fn(),
       logEvent: jest.fn(),
     };
+    // The transaction's manager hands out the full repositories; the ones
+    // injected into the service below can only read. A write made outside
+    // the transaction therefore throws instead of passing unnoticed.
+    manager = {
+      getRepository: jest.fn((entity: unknown) =>
+        entity === SkillExperiment ? experimentRepo : variantRepo,
+      ),
+    };
+    dataSource = {
+      transaction: jest.fn(async (work: (m: any) => Promise<unknown>) =>
+        work(manager),
+      ),
+    };
+    router = { invalidate: jest.fn() };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -98,15 +124,20 @@ describe('SkillExperimentChallengerJobService', () => {
         },
         {
           provide: getRepositoryToken(SkillExperiment),
-          useValue: experimentRepo,
+          useValue: { find: experimentRepo.find },
         },
         {
           provide: getRepositoryToken(SkillExperimentVariant),
-          useValue: variantRepo,
+          useValue: {
+            findOneBy: variantRepo.findOneBy,
+            findOne: variantRepo.findOne,
+          },
         },
         { provide: LlmCompletionService, useValue: llm },
         { provide: PromptSharedService, useValue: promptService },
         { provide: SkillExperimentStateService, useValue: state },
+        { provide: DataSource, useValue: dataSource },
+        { provide: SkillExperimentRouterService, useValue: router },
       ],
     }).compile();
 
@@ -275,6 +306,7 @@ describe('SkillExperimentChallengerJobService', () => {
       expect(state.retireVariant).toHaveBeenCalledWith(
         'v-current',
         expect.any(String),
+        manager,
       );
       expect(variantRepo.save).toHaveBeenCalledTimes(1);
       expect(variantRepo.save).toHaveBeenCalledWith(
@@ -347,6 +379,7 @@ describe('SkillExperimentChallengerJobService', () => {
       expect(state.retireVariant).toHaveBeenCalledWith(
         'exp-b-current',
         expect.any(String),
+        manager,
       );
       expect(experimentRepo.update).toHaveBeenCalledTimes(1);
       expect(experimentRepo.update).toHaveBeenCalledWith(
@@ -414,6 +447,192 @@ describe('SkillExperimentChallengerJobService', () => {
       await expect(service.run()).resolves.toBeUndefined();
 
       expectOnlySecondExperimentChanged();
+    });
+  });
+
+  describe('swapping in the new challenger', () => {
+    const experiment = {
+      id: 'exp-3',
+      promptCode: 'ally_ai_scenario_scenario_evaluation',
+      status: SkillExperimentStatus.TESTING,
+      championVariantId: 'v1',
+      challengerVariantId: 'v-current',
+      run: 2,
+      rubric: [],
+      variantsDrafted: 4,
+      challengerTrafficPercent: 20,
+    };
+
+    beforeEach(() => {
+      experimentRepo.find.mockResolvedValue([experiment]);
+      feedbackRepo
+        .createQueryBuilder()
+        .getMany.mockResolvedValue([
+          { rating: 'negative', comment: 'Too vague', createdAt: new Date() },
+        ]);
+      variantRepo.findOneBy.mockResolvedValue({
+        id: 'v1',
+        content: CHAMPION,
+        label: 'V1',
+      });
+      variantRepo.findOne.mockResolvedValue({
+        id: 'v-orig',
+        content: ORIGINAL,
+        isOriginal: true,
+      });
+      llm.complete.mockResolvedValue(reply(VALID));
+    });
+
+    function expectNothingWritten() {
+      expect(state.retireVariant).not.toHaveBeenCalled();
+      expect(variantRepo.save).not.toHaveBeenCalled();
+      expect(experimentRepo.update).not.toHaveBeenCalled();
+      expect(router.invalidate).not.toHaveBeenCalled();
+      expect(state.logEvent).not.toHaveBeenCalledWith(
+        expect.anything(),
+        SkillExperimentEventType.VARIANT_LAUNCHED,
+        expect.anything(),
+        expect.anything(),
+      );
+    }
+
+    it('retires, saves and repoints in one transaction under a row lock, then announces it', async () => {
+      await service.run();
+
+      expect(dataSource.transaction).toHaveBeenCalledTimes(1);
+      expect(experimentRepo.findOne).toHaveBeenCalledWith({
+        where: { id: 'exp-3' },
+        lock: { mode: 'pessimistic_write' },
+      });
+      expect(state.retireVariant).toHaveBeenCalledWith(
+        'v-current',
+        'Replaced by a new challenger generated from user feedback.',
+        manager,
+      );
+      expect(variantRepo.save).toHaveBeenCalledWith(
+        expect.objectContaining({
+          experimentId: 'exp-3',
+          run: 2,
+          content: VALID,
+          parentVariantId: 'v1',
+          status: SkillVariantStatus.CHALLENGER,
+        }),
+      );
+      expect(experimentRepo.update).toHaveBeenCalledWith('exp-3', {
+        challengerVariantId: 'new-v',
+        variantsDrafted: 5,
+      });
+      expect(state.logEvent).toHaveBeenCalledWith(
+        'exp-3',
+        SkillExperimentEventType.VARIANT_LAUNCHED,
+        'V2-FB (from feedback) is live for 20% of traffic.',
+        { variantId: 'new-v', metadata: { parent: 'V1' } },
+      );
+      expect(router.invalidate).toHaveBeenCalledTimes(1);
+    });
+
+    it('fails the whole transaction when the save throws, so the retire rolls back', async () => {
+      variantRepo.save.mockRejectedValueOnce(new Error('insert failed'));
+
+      await expect(service.run()).resolves.toBeUndefined();
+
+      // The retire ran on the transaction's manager, and the transaction
+      // itself rejected, so Postgres undoes the retire.
+      expect(state.retireVariant).toHaveBeenCalledWith(
+        'v-current',
+        expect.any(String),
+        manager,
+      );
+      await expect(
+        dataSource.transaction.mock.results[0].value,
+      ).rejects.toThrow('insert failed');
+      expect(experimentRepo.update).not.toHaveBeenCalled();
+      expect(router.invalidate).not.toHaveBeenCalled();
+      expect(state.logEvent).not.toHaveBeenCalledWith(
+        expect.anything(),
+        SkillExperimentEventType.VARIANT_LAUNCHED,
+        expect.anything(),
+        expect.anything(),
+      );
+      expect(state.logEvent).toHaveBeenCalledWith(
+        'exp-3',
+        SkillExperimentEventType.ERROR,
+        expect.stringContaining('insert failed'),
+        expect.anything(),
+      );
+    });
+
+    it('uses the challenger and counts read under the lock, not the stale ones', async () => {
+      experimentRepo.findOne.mockResolvedValueOnce({
+        ...experiment,
+        challengerVariantId: 'v-engine',
+        variantsDrafted: 6,
+      });
+
+      await service.run();
+
+      expect(state.retireVariant).toHaveBeenCalledTimes(1);
+      expect(state.retireVariant).toHaveBeenCalledWith(
+        'v-engine',
+        expect.any(String),
+        manager,
+      );
+      expect(experimentRepo.update).toHaveBeenCalledWith('exp-3', {
+        challengerVariantId: 'new-v',
+        variantsDrafted: 7,
+      });
+    });
+
+    it.each([
+      [
+        'the engine promoted the challenger',
+        { championVariantId: 'v-current', challengerVariantId: null },
+        'the best version changed',
+      ],
+      [
+        'the experiment was paused',
+        { status: SkillExperimentStatus.PAUSED },
+        'the experiment was paused',
+      ],
+      [
+        'the experiment was switched off',
+        { status: SkillExperimentStatus.OFF },
+        'the experiment was switched off',
+      ],
+      [
+        'a new run started',
+        { run: 3, status: SkillExperimentStatus.BASELINE },
+        'a new run started',
+      ],
+    ])(
+      'discards the draft when %s during the model call',
+      async (_case, change, reason) => {
+        experimentRepo.findOne.mockResolvedValueOnce({
+          ...experiment,
+          ...change,
+        });
+
+        await service.run();
+
+        expect(llm.complete).toHaveBeenCalledTimes(1);
+        expectNothingWritten();
+        expect(state.logEvent).toHaveBeenCalledTimes(1);
+        expect(state.logEvent).toHaveBeenCalledWith(
+          'exp-3',
+          SkillExperimentEventType.VARIANT_REJECTED,
+          expect.stringContaining(reason),
+          { metadata: { reason: 'experiment_changed', detail: reason } },
+        );
+      },
+    );
+
+    it('discards the draft without an event when the experiment was deleted', async () => {
+      experimentRepo.findOne.mockResolvedValueOnce(null);
+
+      await service.run();
+
+      expectNothingWritten();
+      expect(state.logEvent).not.toHaveBeenCalled();
     });
   });
 });
