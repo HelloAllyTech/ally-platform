@@ -1864,6 +1864,35 @@ export const boardCopy = {
   },
 };
 
+/** Revamp R5 (canvas "Draft", "Draft · Make it an Opportunity"): an idea as its draft PRD. */
+export const draftCopy = {
+  title: "Draft PRD",
+  settled: (n: number, of: number) => `${n} of ${of} settled`,
+  questions: (n: number) => `${n} ${n === 1 ? "question" : "questions"} ↓`,
+  openChat: "Open in chat",
+  openDraft: "Draft PRD",
+  make: "Make it an Opportunity",
+  making: "Making it an Opportunity…",
+  makeWaits: "Every section has to be settled first.",
+  notYet: "Not yet",
+  makeWhat: "It gets an OPP code and moves to Opportunity on the Roadmap. The PRD stays editable.",
+  hubChecked: "Hub checked",
+  allSettled: (n: number) => `All ${n} PRD ${n === 1 ? "section" : "sections"} settled`,
+  made: (code: string) => `It's an Opportunity now: ${code}.`,
+  makeFailed: "Couldn't make it an Opportunity. Try again.",
+  changed: "A section changed meanwhile. Have a look, then try again.",
+  state: {
+    settled: "Settled",
+    confirm: "Proposed · confirm or edit",
+    needs_you: "Needs you",
+    open: "Open",
+  },
+  toConfirm: "Proposed · confirm or edit",
+  stillOpen: (label: string) => `Still open: ${label.charAt(0).toLowerCase()}${label.slice(1)}.`,
+  research: "What the Hub looked at",
+  researched: (n: number) => `✓ Hub · looked at ${n} ${n === 1 ? "source" : "sources"}`,
+};
+
 export const listCopy = {
   heading: "Roadmap",
   field: "Roadmap list and search",
