@@ -993,6 +993,20 @@ describe("Strategy fit and the PRD (chunk 09)", () => {
       ).toBeTruthy();
     });
 
+    it("names a decision on another piece when the page is on the PRD, never 'No question right now'", () => {
+      // 12-11 e2e: Strategy fit waited on the product owner while the page showed the PRD.
+      signedIn.userId = 7;
+      api.view.current = strategyView({
+        current: null,
+        piece: { id: "p3", key: "prd", name: "PRD", state: "open", checks: 5, met: 4 },
+        betDecisions: [decision()],
+      });
+      showBoth();
+      expect(screen.getByText(/Waiting for Gopi\. Nothing is needed from you/)).toBeTruthy();
+      expect(screen.queryByText(/No question right now/)).toBeNull();
+      expect(screen.queryByRole("button", { name: "Start again" })).toBeNull();
+    });
+
     it("sends the reader to Strategy for their own conflict", () => {
       signedIn.userId = 5;
       api.view.current = strategyView({

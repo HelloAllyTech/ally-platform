@@ -328,7 +328,8 @@ const str = (v: unknown, max: number): string =>
  *    word (the seeded Opportunity case asks for an `answer` on every check), so the card shows what
  *    research found and asks only whether it holds. It must carry the finding (`researchNote`);
  *  - it serves no open gap → refused (asks only what the lock still needs);
- *  - a confirm card on a check research did not answer → refused (no invented findings);
+ *  - a confirm card on a check research did not answer → asked as a plain open question (no
+ *    invented finding, no options);
  *  - a check already asked ASKS_PER_CHECK times is left for a person to pass on (chunk 07), not
  *    asked again in other words → refused when that leaves the card serving nothing;
  *  - more than one question on the card → refused (one thing at a time);
@@ -401,14 +402,13 @@ export function checkQuestion(
       },
     };
   }
-  if (confirms && !serving.every((k) => researched.includes(k))) {
-    return {
-      ok: false,
-      refused: 'confirm_not_researched',
-      detail: `Research answered only: ${researched.join(', ') || 'none'}.`,
-    };
-  }
-  if (!confirms && serving.every((k) => researched.includes(k))) {
+  // A confirm card on a check research did not answer would show an invented finding. It is
+  // asked as a plain question instead, in the person's own words, without the finding or the
+  // options: refusing it left the check unasked with nothing else to ask (12-11 e2e: non_goals
+  // confirmed once, not met, then every re-ask drafted as a confirm and refused).
+  const demoted = confirms && !serving.every((k) => researched.includes(k));
+  const asConfirm = confirms && !demoted;
+  if (!asConfirm && serving.every((k) => researched.includes(k))) {
     return {
       ok: false,
       refused: 'research_answered',
@@ -416,9 +416,10 @@ export function checkQuestion(
         'Research answered these checks: ask the owner only to confirm what it found.',
     };
   }
-  const researchNote =
-    str(input.researchNote, INTERVIEW_LIMITS.RESEARCH_NOTE_MAX) || null;
-  if (confirms && !researchNote) {
+  const researchNote = demoted
+    ? null
+    : str(input.researchNote, INTERVIEW_LIMITS.RESEARCH_NOTE_MAX) || null;
+  if (asConfirm && !researchNote) {
     return { ok: false, refused: 'confirm_needs_finding' };
   }
   const text = str(input.text, INTERVIEW_LIMITS.TEXT_MAX);
@@ -436,7 +437,9 @@ export function checkQuestion(
   if (repeat) {
     return { ok: false, refused: 'asked_before', detail: repeat.text };
   }
-  let format = str(input.format, 20) || HUB_OPEN_FORMAT;
+  let format = demoted
+    ? HUB_OPEN_FORMAT
+    : str(input.format, 20) || HUB_OPEN_FORMAT;
   let options: { label: string; consequence?: string }[] = [];
   if (format !== HUB_OPEN_FORMAT) {
     const norm = normaliseDraftFormat({
@@ -464,7 +467,7 @@ export function checkQuestion(
     ok: true,
     question: {
       criterionKeys: serving,
-      ...(confirms ? { confirms: true } : {}),
+      ...(asConfirm ? { confirms: true } : {}),
       text,
       why,
       researchNote,

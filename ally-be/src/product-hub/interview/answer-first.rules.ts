@@ -1147,21 +1147,36 @@ export function checksRail(input: {
       const twinLink = linkForTwin(p.key, c.key);
       if (twinLink && hasPiece(twinLink.primary.piece)) continue;
       const primaryLink = linkForPrimary(p.key, c.key);
+      // The row stands for its folded twin too (12-11: scope settled on the Opportunity case
+      // while the PRD's non-goals stayed unmet read "12 of 12 settled" with nothing to answer).
+      // It is settled only when both are met; else it shows the one still open.
+      const twinPiece = primaryLink
+        ? shown.find((x) => x.key === primaryLink.twin.piece)
+        : undefined;
+      const twin = twinPiece?.criteria.find(
+        (x) => x.key === primaryLink!.twin.key && x.required,
+      );
+      const openOne =
+        c.verdict === 'met' && twin && twin.verdict !== 'met'
+          ? { piece: twinPiece!, criterion: twin }
+          : { piece: p, criterion: c };
       const card = input.waiting.find(
-        (q) => q.ideaPieceId === p.id && q.criterionKeys.includes(c.key),
+        (q) =>
+          q.ideaPieceId === openOne.piece.id &&
+          q.criterionKeys.includes(openOne.criterion.key),
       );
       const met = (c.evidence ?? []).filter(
         (e) =>
           !e.withdrawn && e.counts !== false && e.grade === 'met' && e.quote,
       );
       const status: RailStatus =
-        c.verdict === 'met'
+        openOne.criterion.verdict === 'met'
           ? 'settled'
           : card
             ? card.format === HUB_CONFIRM_FORMAT
               ? 'confirm'
               : 'needs_you'
-            : c.verdict === 'partly_met'
+            : openOne.criterion.verdict === 'partly_met'
               ? 'partly'
               : 'open';
       rows.push({

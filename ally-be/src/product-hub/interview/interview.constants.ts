@@ -301,3 +301,10 @@ export const BET_DECISION_LIMITS = {
   REASON_MAX: 2000,
   NOTE_MAX: 500,
 } as const;
+
+/**
+ * Why a card asks for the person's own words when a confirm draft had no finding behind it
+ * (12-11): shown on the card in place of proposed answers.
+ */
+export const DEMOTED_CONFIRM_REASON =
+  'Nothing I found answers this, so it needs your own words.';

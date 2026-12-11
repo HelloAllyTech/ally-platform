@@ -15,6 +15,7 @@ import { fenceScrubDeep } from 'src/strategy-agent/util/strategy-fence.util';
 import type { ModelVerdict } from '../old-roadmap/old-roadmap.rules';
 import { PieceStateService } from '../pieces/piece-state.service';
 import {
+  DEMOTED_CONFIRM_REASON,
   HUB_GATEWAY_AGENT,
   HUB_STRATEGY_CONFLICT_TOOL,
   HUB_SOURCE_TOOLS,
@@ -1144,8 +1145,19 @@ export class InterviewGatewayTools implements OnModuleInit {
     }
     // Chunk 10q: every card proposes answers (options with one recommended, or a statement to
     // confirm); free text only with the reason nothing could be proposed.
+    // A confirm draft checkQuestion asked as a plain question: its Yes/No are not answers to
+    // the check, so the card proposes the system's options for it or asks for the person's words.
+    const demoted = input.confirms === true && !checked.question.confirms;
     const shaped = shapeCard({
-      raw: input,
+      raw: demoted
+        ? {
+            ...input,
+            confirms: false,
+            options: undefined,
+            statement: undefined,
+            noOptionsReason: DEMOTED_CONFIRM_REASON,
+          }
+        : input,
       checked: checked.question,
       plan: af.plan,
       catalog: af.catalog,

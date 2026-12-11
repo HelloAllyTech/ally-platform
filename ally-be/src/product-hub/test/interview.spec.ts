@@ -2459,21 +2459,34 @@ describe('interview rules', () => {
         [],
       ),
     ).toEqual({ ok: false, refused: 'two_questions' });
-    // A confirm card needs research that answered the check: no invented findings.
+    // A confirm card on a check research didn't answer is asked as a plain open question: no
+    // invented finding, no options, and the check is still asked (12-11 dead end).
+    const demoted = checkQuestion(
+      {
+        criterionKeys: ['a'],
+        text: 't?',
+        why: 'w',
+        confirms: true,
+        researchNote: 'We found…',
+        format: 'confirm',
+        options: [{ label: 'Yes' }, { label: 'No' }],
+      },
+      ['a'],
+      [],
+      [],
+    );
+    expect(demoted).toMatchObject({
+      ok: true,
+      question: {
+        criterionKeys: ['a'],
+        researchNote: null,
+        format: 'open',
+        options: [],
+      },
+    });
     expect(
-      checkQuestion(
-        {
-          criterionKeys: ['a'],
-          text: 't?',
-          why: 'w',
-          confirms: true,
-          researchNote: 'We found…',
-        },
-        ['a'],
-        [],
-        [],
-      ),
-    ).toMatchObject({ ok: false, refused: 'confirm_not_researched' });
+      (demoted as { question: { confirms?: boolean } }).question.confirms,
+    ).toBeUndefined();
     // Two cards on a check are enough; a withdrawn one doesn't count.
     const two = [
       q({ id: 'q1' }),

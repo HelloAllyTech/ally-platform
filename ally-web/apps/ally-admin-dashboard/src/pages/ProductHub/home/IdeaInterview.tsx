@@ -773,12 +773,12 @@ const interviewStatus = (
     };
   if (data.current) return { kind: "question", card: data.current };
   // Every open check of this piece is out with the strategy owner: nothing to start again.
-  const waitingOn = (data.conflicts ?? []).find(
-    k =>
-      k.piece === data.piece?.name &&
-      CONFLICT_WAITING.includes(k.status) &&
-      k.status !== "not_filed",
+  // This piece's first; else another piece's (12-11: a Strategy-fit decision held the idea
+  // while the page was on the PRD, and it read "No question right now").
+  const conflictOut = (data.conflicts ?? []).filter(
+    k => CONFLICT_WAITING.includes(k.status) && k.status !== "not_filed",
   );
+  const waitingOn = conflictOut.find(k => k.piece === data.piece?.name) ?? conflictOut[0];
   if (!data.working && waitingOn)
     return {
       kind: "waiting",
@@ -786,9 +786,8 @@ const interviewStatus = (
       ...(isMe(waitingOn.strategyOwnerUserId) ? { mine: "strategy" as const } : {}),
     };
   // The product owner is deciding whether it's worth doing outside the strategy bets.
-  const deciding = (data.betDecisions ?? []).find(
-    k => k.piece === data.piece?.name && k.status === "open",
-  );
+  const openDecisions = (data.betDecisions ?? []).filter(k => k.status === "open");
+  const deciding = openDecisions.find(k => k.piece === data.piece?.name) ?? openDecisions[0];
   if (!data.working && deciding)
     return {
       kind: "waiting",

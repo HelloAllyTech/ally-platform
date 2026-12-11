@@ -392,6 +392,47 @@ describe('answer first, ask least (chunk 10q rules)', () => {
         toConfirm: 1,
         needYou: 1,
       });
+      // A primary met while its twin is not (12-11: scope settled, the PRD's non-goals not) is
+      // not settled: it shows the twin's state, its waiting card included.
+      const split = checksRail({
+        pieces: [
+          piece('pc', 'opportunity_case', 'Opportunity', [
+            crit('scope_boundary', 'met'),
+          ]),
+          piece('pp', 'prd', 'PRD', [
+            crit('non_goals'),
+            crit('user_story', 'met'),
+          ]),
+        ],
+        waiting: [],
+      });
+      expect(split.rows.map((r) => [r.key, r.status])).toEqual([
+        ['scope_boundary', 'open'],
+        ['user_story', 'settled'],
+      ]);
+      expect(split).toMatchObject({ settled: 1, total: 2 });
+      const asked = checksRail({
+        pieces: [
+          piece('pc', 'opportunity_case', 'Opportunity', [
+            crit('scope_boundary', 'met'),
+          ]),
+          piece('pp', 'prd', 'PRD', [crit('non_goals')]),
+        ],
+        waiting: [
+          { criterionKeys: ['non_goals'], ideaPieceId: 'pp', format: 'open' },
+        ],
+      });
+      expect(asked.rows[0].status).toBe('needs_you');
+      const both = checksRail({
+        pieces: [
+          piece('pc', 'opportunity_case', 'Opportunity', [
+            crit('scope_boundary', 'met'),
+          ]),
+          piece('pp', 'prd', 'PRD', [crit('non_goals', 'met')]),
+        ],
+        waiting: [],
+      });
+      expect(both.rows[0].status).toBe('settled');
     });
   });
 
