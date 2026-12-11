@@ -87,15 +87,6 @@ export const CRISIS_LINE_NUMBERS: readonly CrisisNumberEntry[] =
     (entry) => (entry.use ?? 'crisis_lines') === 'crisis_lines',
   );
 
-/** RX1: the registry number a reply family gives, by its use. Throws when it is missing. */
-export function registryNumber(
-  use: NonNullable<CrisisNumberEntry['use']>,
-): string {
-  const entry = CRISIS_NUMBERS.find((e) => e.use === use);
-  if (!entry) throw new Error(`No registry number for ${use}`);
-  return entry.number;
-}
-
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Whole days since a YYYY-MM-DD date (0 on the day itself). */

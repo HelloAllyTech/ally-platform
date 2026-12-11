@@ -1,6 +1,6 @@
 # RX1 evidence (Part 1)
 
-The report is `../RX1-REPORT.md`. This folder holds what it rests on.
+The report is `docs/agents-v2/RX1-REPORT.md`. This folder holds what it rests on.
 
 - `family-*.md`: the trace reports per family (B; C and E; D, F, G and K; H, I and J).
 - `riskset/`:

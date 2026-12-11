@@ -14,8 +14,8 @@ os.environ.pop("VIRTUAL_ENV", None)
 sys.path.insert(0, AI)
 os.chdir(AI)
 os.environ["OPENAI__API_KEY"] = os.environ.get("OPENAI_API_KEY", "")
-os.environ.pop("OPENAI__ORGANIZATION_ID", None)
-if os.environ.get("OPENAI_ORGANIZATION_ID"): os.environ["OPENAI__ORGANIZATION_ID"] = os.environ["OPENAI_ORGANIZATION_ID"]
+# ally-ai's settings require an org id; the harness's own client (variants.py) never sends one.
+os.environ["OPENAI__ORGANIZATION_ID"] = os.environ.get("OPENAI_ORGANIZATION_ID") or "unused-by-harness"
 os.environ.setdefault("SARVAM__API_KEY", os.environ.get("SARVAM_API_KEY", "x"))
 os.environ.setdefault("TRANSCRIPTION__PROVIDER", "openai")
 os.environ.setdefault("QUEUE__TRANSCRIBE_AND_SUMMARIZE_REQUESTS_QUEUE_URL", "http://localhost:1/none")

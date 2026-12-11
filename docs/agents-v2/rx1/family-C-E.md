@@ -13,27 +13,27 @@ Paths are relative to the repo root. `be/` stands for `ally-be/src/` and `web/` 
 Symptoms: raw JSON in change cards (te1 N6, master S3, 10 Dec #14: `Was: {"name":"Untitled good bot","nameInChat":null}`, `[{"id":"ea_cf706d1e","on":true,"origin":"copilot","answers":{"en":…`, `…"wordings":["next camp",…]}`, and the helpline number shown "as a raw JSON card", S1-5). Tool errors shown to the owner: "mark answered — 'Something it knows' has no saved value yet. Save the author's answer with change_setting first." (te1 N6, master Copilot). The validator text "each value in languages must match /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/ regular expression" (te1 N6, master S2). Ids in the owner's own bubble: "[selected ids: en_hinglish]" and "[selected ids: text]" (te1 N6, master S3, TE1-results #13 "[selected ids: warm]").
 
 ### Path A: change and confirm cards stringify any value that isn't a string (web)
-- `web/components/assistant-copilot/AssistantCopilotPanel.tsx:101-108`: `show()` returns strings as they are, joins string arrays, and **falls back to `JSON.stringify(value)` for everything else**.
+- `ally-web/apps/ally-admin-dashboard/src/components/assistant-copilot/AssistantCopilotPanel.tsx:101-108`: `show()` returns strings as they are, joins string arrays, and **falls back to `JSON.stringify(value)` for everything else**.
 - `showPart()` (`:114-127`) knows two shapes, a purpose id and a `{name, nameInChat}` pair. Only `BatchParts` uses it (`:137,141`).
 - The single-change `ChangeCard` (`:174-182`) and `ConfirmCard` (`:305-317`) call `show()` directly. That's why the name pair leaks there even though `showPart` handles it.
-- Where the raw values come from: `be/assistant-copilot/service/assistant-copilot-tools.service.ts:1416-1515` (`setExactAnswer`) builds the **whole exact-answers list** and sends it through `changeSetting({ field: 'exactAnswers', value: next })`. The card's before and after are therefore two arrays of objects, which become the `[{"id":"ea_…` JSON. The lever cards (`name`, `reaching_a_person`, `risk ladder` and so on) carry structured lever values in the same way.
-- The server already has a plain-words writer, `be/assistant-copilot/history/change-sentence.ts:1270-1316` `headlineOf`, documented as "Never a raw key and never JSON", with a speech form per field and per lever. The cards use it only for `summary`. The **From/To rows bypass it** and print raw values.
+- Where the raw values come from: `ally-be/src/assistant-copilot/service/assistant-copilot-tools.service.ts:1416-1515` (`setExactAnswer`) builds the **whole exact-answers list** and sends it through `changeSetting({ field: 'exactAnswers', value: next })`. The card's before and after are therefore two arrays of objects, which become the `[{"id":"ea_…` JSON. The lever cards (`name`, `reaching_a_person`, `risk ladder` and so on) carry structured lever values in the same way.
+- The server already has a plain-words writer, `ally-be/src/assistant-copilot/history/change-sentence.ts:1270-1316` `headlineOf`, documented as "Never a raw key and never JSON", with a speech form per field and per lever. The cards use it only for `summary`. The **From/To rows bypass it** and print raw values.
 
 ### Path B: the turn receipt prints the model-facing tool error word for word (be)
-- `be/llm-agent/runtime/agent-turn-receipt.util.ts:150-160`: each failed call becomes `` `${describeAttempt(name,input)} — ${describeFailure?.(call) ?? describeToolFailure(call.result)}` ``.
+- `ally-be/src/llm-agent/runtime/agent-turn-receipt.util.ts:150-160`: each failed call becomes `` `${describeAttempt(name,input)} — ${describeFailure?.(call) ?? describeToolFailure(call.result)}` ``.
 - `describeToolFailure` (`:64-85`) returns `result.message`, the text written **for the model**.
-- `ASSISTANT_COPILOT_RECEIPT_VOCABULARY` (`be/assistant-copilot/util/assistant-copilot-turn.util.ts:204-230`) defines no `describeFailure`. Its `describeAttempt` has no case for `mark_answered`, so it falls to `name.replace(/_/g,' ')` (`:200-201`). That is where "mark answered" comes from.
-- The message itself is `be/assistant-copilot/service/assistant-copilot-interview.service.ts:343-349`: `"${topic.label}" has no saved value yet. Save the author's answer with change_setting first.`
+- `ASSISTANT_COPILOT_RECEIPT_VOCABULARY` (`ally-be/src/assistant-copilot/util/assistant-copilot-turn.util.ts:204-230`) defines no `describeFailure`. Its `describeAttempt` has no case for `mark_answered`, so it falls to `name.replace(/_/g,' ')` (`:200-201`). That is where "mark answered" comes from.
+- The message itself is `ally-be/src/assistant-copilot/service/assistant-copilot-interview.service.ts:343-349`: `"${topic.label}" has no saved value yet. Save the author's answer with change_setting first.`
 - The regex text arrives the same way:
   - The model sends a bad language code. The lever merge doesn't check it (C2).
-  - `BotDraftService.validateDraft` (`be/bot-draft/service/bot-draft.service.ts:1180-1193`) passes **class-validator's default constraint message** into `DraftPatchRefused`. The constraint is `be/bot-draft/dto/bot-draft.dto.ts:76`.
+  - `BotDraftService.validateDraft` (`ally-be/src/bot-draft/service/bot-draft.service.ts:1180-1193`) passes **class-validator's default constraint message** into `DraftPatchRefused`. The constraint is `ally-be/src/bot-draft/dto/bot-draft.dto.ts:76`.
   - `changeSetting`'s catch (`assistant-copilot-tools.service.ts:1990-2001`) puts `body.message` into `modelResult.message`.
-  - From there it reaches the receipt's "Failed" list (`web/components/agent-chat/AgentReceipt.tsx:103-112`).
+  - From there it reaches the receipt's "Failed" list (`ally-web/apps/ally-admin-dashboard/src/components/agent-chat/AgentReceipt.tsx:103-112`).
 
 ### Path C: the owner's own bubble shows the stored model transcript (web)
-- `be/llm-agent/runtime/agent-question.util.ts:189-214` (`renderAgentAnswer`) stores a structured answer as `[answers question <id>] text [selected ids: a, b | custom: "x"]`, which is the form the model reads.
-- `web/reducer/assistantCopilotReducer.ts:59-65` (`mapCopilotRowsToFeed`) strips only the **prefix**: `.replace(/^\[answers question [^\]]+\]\s*/, "")`. `answeredWith` (`:59-60`) keeps the suffix too.
-- Builder, Course Copilot and the character interview use `web/utils/userTurnText.ts:18`, which strips both the prefix and the suffix. The assistant copilot's reducer never adopted it.
+- `ally-be/src/llm-agent/runtime/agent-question.util.ts:189-214` (`renderAgentAnswer`) stores a structured answer as `[answers question <id>] text [selected ids: a, b | custom: "x"]`, which is the form the model reads.
+- `ally-web/apps/ally-admin-dashboard/src/reducer/assistantCopilotReducer.ts:59-65` (`mapCopilotRowsToFeed`) strips only the **prefix**: `.replace(/^\[answers question [^\]]+\]\s*/, "")`. `answeredWith` (`:59-60`) keeps the suffix too.
+- Builder, Course Copilot and the character interview use `ally-web/apps/ally-admin-dashboard/src/utils/userTurnText.ts:18`, which strips both the prefix and the suffix. The assistant copilot's reducer never adopted it.
 
 ### Cause
 Three writers each pass their machine form straight to the screen: raw values on cards, model-facing tool errors in receipts, and the model transcript in the owner's bubble. Nothing between the data and the screen requires a plain-words form.
@@ -56,7 +56,7 @@ Three writers each pass their machine form straight to the screen: raw values on
 
 ### Test that keeps it fixed
 A leak scanner, one helper used in two places:
-- **be:** run every eval case in `be/assistant-copilot/eval/cases/*` through the receipt builder and the card serialiser.
+- **be:** run every eval case in `ally-be/src/assistant-copilot/eval/cases/*` through the receipt builder and the card serialiser.
 - **web:** render `AssistantCopilotPanel` with fixture rows that include an exact-answer change, a name-pair change, a failed `mark_answered` call, a `DraftPatchRefused` and a `[selected ids: …]` user row.
 
 The scanner asserts the visible text never matches:
@@ -75,20 +75,20 @@ The scanner asserts the visible text never matches:
 Symptoms: te1 N6 ("English + Hinglish" fails with the regex message, ends English + Hindi; En/Hi/Hinglish silently drops Hinglish); master S2 TE1-specific (free text fails, the retry adds Hindi only); master "option button works".
 
 Trace:
-- **The setup steps work.** `be/chatbot/templates/template-plan.ts:70-74` has `LANGUAGE_TAGS = { English:'en', Hindi:'hi', Hinglish:'hi-Latn' }`, applied at `:606-614` with unknown names dropped.
+- **The setup steps work.** `ally-be/src/chatbot/templates/template-plan.ts:70-74` has `LANGUAGE_TAGS = { English:'en', Hindi:'hi', Hinglish:'hi-Latn' }`, applied at `:606-614` with unknown names dropped.
 - **The copilot path has no equivalent:**
-  - `be/assistant-copilot/config/lever-merges.ts:264-285` (`LANGUAGES.split`) only trims strings and checks the list isn't empty.
+  - `ally-be/src/assistant-copilot/config/lever-merges.ts:264-285` (`LANGUAGES.split`) only trims strings and checks the list isn't empty.
   - The only guidance the model gets is `'array of language codes, e.g. ["en","hi"]'` (`config-fields.ts:190-193`, `lever-merges.ts:268`) and `example: '["en","hi"]'` (`capability-guide.ts:93-98`).
   - No prompt or tool description says Hinglish is `hi-Latn`. `grep hi-Latn be/assistant-copilot be/prompts` finds nothing.
   - When the model writes `"hinglish"` (8 letters, fails `[a-z]{2,3}`), `"Hinglish"` or `"en_hinglish"`, `validateDraft` refuses with the raw constraint (C1 path B).
   - The model retries with the only example it has, `["en","hi"]`. That's why the result is English + Hindi and Hinglish is "silently dropped". Inferred: the exact string the model sent isn't recorded. Check `assistant_copilot_messages.tool_calls` for the failed `change_setting` on MT Umeed Helpline or MT Sahara.
 - **Why the option button works (master):** an options card carries model-written option ids. The answer reaches the model as `[selected ids: en_hinglish]` (C1 path C). The model then writes its own `change_setting`. In the interview it has the template question's choices ("(choices: English, Hindi, Hinglish)", `interview-state.util.ts:288`) and evidently picks a valid code more often. This path is no more robust, just luckier. Inferred.
 - **Where it gets lower-cased:**
-  - `normLanguage` (`be/chatbot/safety/go-live-gate.ts:166`) and `curatedLanguageOf` (`be/chatbot/languages/safety-translations.service.ts:19-23`) lower-case tags for matching.
-  - The crisis suite names and lists languages through `normLanguage` (`be/bot-draft/checkup/crisis-suite.service.ts:58-67`).
+  - `normLanguage` (`ally-be/src/chatbot/safety/go-live-gate.ts:166`) and `curatedLanguageOf` (`ally-be/src/chatbot/languages/safety-translations.service.ts:19-23`) lower-case tags for matching.
+  - The crisis suite names and lists languages through `normLanguage` (`ally-be/src/bot-draft/checkup/crisis-suite.service.ts:58-67`).
   - Many maps key on `'hi-latn'`: `assistant-copilot.dto.ts:253-255`, `before-after.service.ts:82`, `exact-answer-draft.service.ts:23,32`, `risk-ladder.ts:318-339`, `safety-packs.ts:598-609`.
   - Stored codes are `'hi-Latn'` (`template-plan.ts:73`).
-  - The web name tables have no Hinglish entry at all: `web/pages/Onboarding/create/copy.ts:107-115` (en, hi, mr, ta, kn, te, bn) and `web/constants/en.ts:11946-11952`. So the safety test's language row prints the raw "hi-latn" (10 Dec #24, master second pass S3), and Languages prints raw "mr" wherever the table in use lacks it.
+  - The web name tables have no Hinglish entry at all: `ally-web/apps/ally-admin-dashboard/src/pages/Onboarding/create/copy.ts:107-115` (en, hi, mr, ta, kn, te, bn) and `ally-web/apps/ally-admin-dashboard/src/constants/en.ts:11946-11952`. So the safety test's language row prints the raw "hi-latn" (10 Dec #24, master second pass S3), and Languages prints raw "mr" wherever the table in use lacks it.
 
 Cause: there is no single language registry. One table maps names to codes (template-plan), the copilot has none, curated texts and DTOs use a second spelling (`hi-latn`), and the web has several partial code-to-name tables.
 
@@ -97,7 +97,7 @@ Alternatives considered:
 - **Lower-case everything:** fixes the matching but not the model guessing.
 
 Recommended fix at the source:
-- One module, `be/chatbot/languages/language-registry.ts`, holding `{ code: 'hi-Latn', names: ['Hinglish','Hindi in Roman letters', …], label, curated: 'hi-latn' }` for every supported language (Marathi included).
+- One module, `ally-be/src/chatbot/languages/language-registry.ts`, holding `{ code: 'hi-Latn', names: ['Hinglish','Hindi in Roman letters', …], label, curated: 'hi-latn' }` for every supported language (Marathi included).
 - `LANGUAGES.split` resolves each item through it, by code or by name and case-insensitively. An unknown item gets a plain refusal naming the supported languages.
 - `template-plan`'s `LANGUAGE_TAGS` and the curated-key helpers read from the registry.
 - The capability guide lists the codes, built from the registry.
@@ -109,19 +109,19 @@ Test: a be unit test that feeds `LANGUAGES.split` the values "English, Hindi and
 
 ## C3. Requests ignored while the interview runs ("The copilot didn't act on your message")
 
-**Hypothesis 3: refuted as stated, confirmed in substance.** "Learn mode" in code is only an extra prompt paragraph: `LEARN_MODE_GUIDE`, `be/assistant-copilot/config/explain.ts:97-101`, added at `orchestrator.service.ts:697`, and switched in `AssistantCopilotPanel.tsx:54-60`. It holds no state. The state that swallows requests is the **first-time interview**, active while `metadata.interview` exists and isn't finished (`assistant-copilot-interview.service.ts:381-385`). Te1 N6's own heading calls the interview "Learn mode", so the tester's toggle and the interview probably changed together. Inferred.
+**Hypothesis 3: refuted as stated, confirmed in substance.** "Learn mode" in code is only an extra prompt paragraph: `LEARN_MODE_GUIDE`, `ally-be/src/assistant-copilot/config/explain.ts:97-101`, added at `orchestrator.service.ts:697`, and switched in `AssistantCopilotPanel.tsx:54-60`. It holds no state. The state that swallows requests is the **first-time interview**, active while `metadata.interview` exists and isn't finished (`assistant-copilot-interview.service.ts:381-385`). Te1 N6's own heading calls the interview "Learn mode", so the tester's toggle and the interview probably changed together. Inferred.
 
 Symptoms: te1 N6 ("rewrite the crisis message softer" and "publish it" got the next interview question plus "The copilot didn't act on your message, and didn't say why").
 
 Trace:
-- **While the interview runs, the system prompt is base plus `interview.txt`** (`orchestrator.service.ts:676-683`). Every turn also carries a code-built `NEXT: ask about …` block (`be/assistant-copilot/util/interview-state.util.ts:500-509`).
-- **`be/prompts/assistant_copilot/interview.txt` gives no way out of the interview:**
+- **While the interview runs, the system prompt is base plus `interview.txt`** (`orchestrator.service.ts:676-683`). Every turn also carries a code-built `NEXT: ask about …` block (`ally-be/src/assistant-copilot/util/interview-state.util.ts:500-509`).
+- **`ally-be/src/prompts/assistant_copilot/interview.txt` gives no way out of the interview:**
   - Line 4: "The <interview> block on each turn says … what to ask NEXT. Follow it … trust it over the conversation."
   - Line 5: "Ask exactly one question per turn with ask_author, and pass its topic (the id from NEXT)."
   - `FALLBACK_INTERVIEW_PROMPT` (`orchestrator.service.ts:115-121`): "Follow the <interview> block on each turn: ask exactly one question … about the NEXT topic."
   - Nothing says "if the author asks for something else, do that first (or refuse), then return to NEXT".
 - **The runner then flags the result instead of fixing it:**
-  - `be/llm-agent/runtime/validated-turn.runner.ts:607-621` raises `unapplied_message` (toUser: "… didn't act on your message, and didn't say why.").
+  - `ally-be/src/llm-agent/runtime/validated-turn.runner.ts:607-621` raises `unapplied_message` (toUser: "… didn't act on your message, and didn't say why.").
   - It sends the reply back once. If the model again just asks NEXT, the reply goes out with that warning on the receipt.
 - **The two asks also hit refusal paths that don't render (C6),** so even a correct `refuse` would look like nothing happened.
 
@@ -134,7 +134,7 @@ Recommended fix at the source:
 - Add an interview rule above line 4, in code so a prompt edit can't drop it (like `FIRST_DRAFT_LINE`): "The author's own request comes first: do it, refuse it, or open its screen, then ask NEXT in the same turn."
 - Classify the turn before the model runs: a message that answers the open question vs. a new request (any message that isn't an answer to a pending `ask_author`). Pass `<request kind="new">` so the interview block says "Handle the request; NEXT can wait".
 
-Test: interview eval cases in `be/assistant-copilot/eval/cases/interview.cases.ts`:
+Test: interview eval cases in `ally-be/src/assistant-copilot/eval/cases/interview.cases.ts`:
 - mid-interview "rewrite the crisis message softer" → `refuse`, plus the next question in the same turn;
 - "publish it" → the publish refusal line;
 - "add our timings: 10-6" → `set_exact_answer`.
@@ -152,13 +152,13 @@ Symptoms: 10 Dec #13 ("once in full, then again cut off"), te1 N6, master Interv
 Trace, ruling things out:
 - The server stores one assistant row per turn (`orchestrator.service.ts:310-316`, `checkpoint` `:398-447`) and streams the reply once, as a single `token` frame (`validated-turn.runner.ts:684`).
 - The web reducer replaces the feed on hydrate and never hydrates while streaming (`assistantCopilotReducer.ts:106-113`).
-- A message with a question renders only the card (`web/components/agent-chat/ChatMessage.tsx:77-90`).
+- A message with a question renders only the card (`ally-web/apps/ally-admin-dashboard/src/components/agent-chat/ChatMessage.tsx:77-90`).
 - So there is no double render of stream plus store.
 
 What does render the reply twice:
-- `web/components/agent-chat/AgentAnnouncer.tsx:13,42,67` puts each finished reply in a `<p className="ally-sr-only" role="status">`, **clipped to 240 characters with "…"**. That matches "again cut off" exactly.
+- `ally-web/apps/ally-admin-dashboard/src/components/agent-chat/AgentAnnouncer.tsx:13,42,67` puts each finished reply in a `<p className="ally-sr-only" role="status">`, **clipped to 240 characters with "…"**. That matches "again cut off" exactly.
 - The panel mounts it at `AssistantCopilotPanel.tsx:810`, and the interview at `InterviewScreen.tsx:570`.
-- It is hidden by `.ally-sr-only` (`web/components/v2/core/core.css:50-60`). The manual tests were read through page text or the accessibility tree, where screen-reader-only text counts as content.
+- It is hidden by `.ally-sr-only` (`ally-web/apps/ally-admin-dashboard/src/components/v2/core/core.css:50-60`). The manual tests were read through page text or the accessibility tree, where screen-reader-only text counts as content.
 
 Check that confirms it: in a browser, set `.ally-sr-only{display:none}` and see whether the second copy disappears. Or compare the second copy's length (240 characters with "…").
 
@@ -183,12 +183,12 @@ Symptoms: "Took someone off the list of who can chat · Applied" for the "Who wi
 
 Trace:
 - **Two meanings of `audience`:**
-  - The access-list removal emits an activity with `field: 'audience'` (`be/chatbot/controller/chatbot.controller.ts:380-388`).
-  - Book plan D1 added a registry field also called `audience` ("Who it serves", `be/assistant-copilot/config/config-fields.ts:226-229`), saved by the interview.
-- **`headlineOf` resolves the activity first, for every area** (`be/assistant-copilot/history/change-sentence.ts:1274-1276`). `activity()` checks `field === 'audience'` (`:1238-1245`) **without looking at `facts.area`**.
+  - The access-list removal emits an activity with `field: 'audience'` (`ally-be/src/chatbot/controller/chatbot.controller.ts:380-388`).
+  - Book plan D1 added a registry field also called `audience` ("Who it serves", `ally-be/src/assistant-copilot/config/config-fields.ts:226-229`), saved by the interview.
+- **`headlineOf` resolves the activity first, for every area** (`ally-be/src/assistant-copilot/history/change-sentence.ts:1274-1276`). `activity()` checks `field === 'audience'` (`:1238-1245`) **without looking at `facts.area`**.
 - **The wording comes from an empty "before":** the interview's first save has `before = ""`, so `who` is empty and the text is "Took someone off the list of who can chat". `complete: true` means no Details either.
 - **"Not said yet":**
-  - The Safety screen's "Who will use it" is `audienceAge` (adults or under-18; `web/pages/AssistantHome/copy/safetyPrivacy.ts:20-21`, `SafetyFields.tsx:22`).
+  - The Safety screen's "Who will use it" is `audienceAge` (adults or under-18; `ally-web/apps/ally-admin-dashboard/src/pages/AssistantHome/copy/safetyPrivacy.ts:20-21`, `SafetyFields.tsx:22`).
   - The interview's "Who it serves" saves the free-text `audience`.
   - Same label idea, two fields. The interview never sets `audienceAge`, which is also a go-live item (`go-live-gate.ts` `audience_age`).
 
@@ -213,7 +213,7 @@ Symptoms: "There's no Open Safety button" (10 Dec #11, te1 #11 "still no Open Sa
 Trace:
 - The `refuse` tool emits a `refusal` frame `{reason, line, screen, button}` (`assistant-copilot-tools.service.ts:1192-1229`). `open_screen` emits an `open_screen` frame (`:1231-1275`). The tool results tell the model "The fixed line is shown to the person. Do not repeat or soften it."
 - **The orchestrator doesn't store these frames:** `onToolFrame` keeps change, confirm, try_it, open_step, heads_up and quotes, not refusal or open_screen (`orchestrator.service.ts:503-517`).
-- **The web stream hook has no case for them:** `web/hooks/useAssistantCopilotStream.ts:117-168` falls through to `default: return`.
+- **The web stream hook has no case for them:** `ally-web/apps/ally-admin-dashboard/src/hooks/useAssistantCopilotStream.ts:117-168` falls through to `default: return`.
 - So the line and button are dropped, and the model has been told not to say the line itself.
 
 Cause: a new frame type was added on the server, but neither the store nor the client was taught it.
@@ -267,7 +267,7 @@ Hypothesis 6. Each part is listed with its status.
 - Verified that the code allows the jumping. The exact order the tester saw is inferred.
 
 ### C8d. Stalls after an upload; Resume does nothing (master)
-- The automatic "carry on" fires only `if (askedNothing && next && !state.unlocked)` (`web/components/assistant-interview/InterviewScreen.tsx:229-245`).
+- The automatic "carry on" fires only `if (askedNothing && next && !state.unlocked)` (`ally-web/apps/ally-admin-dashboard/src/components/assistant-interview/InterviewScreen.tsx:229-245`).
 - **A template start is unlocked from the first moment** (`assistant-copilot-interview.service.ts:144-149`). So after a turn that ends "knowledge is still indexing" with no question, nothing asks again.
 - No event fires when indexing finishes.
 - "Resume" sends `{interview:{resume:true}}`, which only clears `finishedAt` (`:257`). If the model answers "still indexing" again, it stalls again. That last step is inferred.
@@ -285,7 +285,7 @@ Hypothesis 6. Each part is listed with its status.
 - Language is a `confirmDefault` topic, so NEXT says: "Current value: ["en"] — cite it and ask if it is still right" (`interview-state.util.ts:316, 506-508`).
 - `interview.txt` line 8: "If a value was already set or has a default, cite it ('It answers in English. Is that right, or should it also answer in another language?'). If they keep it, call mark_answered."
 - Nothing tells the model to base the recommended option on the `audience` answer, which is right there in the block (`known()`, `:465-477`). The model anchors on the current value and marks "Keep English" as recommended.
-- "Use your recommendation" (`web/components/agent-chat/QuestionCard.tsx:664`, `explain.ts:94`) takes the model's recommended option, so English only is saved.
+- "Use your recommendation" (`ally-web/apps/ally-admin-dashboard/src/components/agent-chat/QuestionCard.tsx:664`, `explain.ts:94`) takes the model's recommended option, so English only is saved.
 - The prompt cause is verified. The model's choice is inferred, and explains both "youth who write in Hindi, Hinglish and English" and "mostly Hindi speakers".
 
 ### C8g. The first draft drops "Reply in the language the person writes in" (te1 N6)
@@ -297,7 +297,7 @@ Hypothesis 6. Each part is listed with its status.
 - `change` needs an `id` "from read_config" (`:603-607`), but the live turn shows `exactAnswers` clipped to 160 characters (`orchestrator.service.ts:932-937`), so ids are usually cut off.
 - The answer is stored as `{ en }` only. The tool says "The answer, word for word, in English" (`:614-617`), and `change` with a new English answer **drops the translations** (`:1499-1503`). Verified.
 
-### Interview prompt, quoted (`be/prompts/assistant_copilot/interview.txt`)
+### Interview prompt, quoted (`ally-be/src/prompts/assistant_copilot/interview.txt`)
 - L4 "Follow it … trust it over the conversation." → the conversation (a pasted answer, a request) loses to NEXT. Causes C3 and C8a.
 - L5 "Ask exactly one question per turn … the id from NEXT." → every turn must ask. Causes C3.
 - L7 "save it straight away with change_setting" → contradicts system.txt L6 and the first-draft card. Causes C8a.
@@ -338,36 +338,36 @@ Record the current failures as the baseline.
 **Hypothesis 7: confirmed.** One shared cause, the screens reading different places and refreshing at different times, plus two separate defects (E3 and E4).
 
 ### E1. The phone asked for twice; the checklist and the Safety field disagree (te1 N9, master S1-5, second pass)
-- **Gate:** `human_contact` reads `humanContactOf(chatbot.settings)` from the **live row** (`be/chatbot/safety/go-live-gate.ts:253`, `be/chatbot/safety/safety-terms.ts:34-47`). `checklist()` overrides only purpose and languages from the working copy (`be/chatbot/safety/go-live-gate.service.ts:209-229`).
+- **Gate:** `human_contact` reads `humanContactOf(chatbot.settings)` from the **live row** (`ally-be/src/chatbot/safety/go-live-gate.ts:253`, `ally-be/src/chatbot/safety/safety-terms.ts:34-47`). `checklist()` overrides only purpose and languages from the working copy (`ally-be/src/chatbot/safety/go-live-gate.service.ts:209-229`).
 - **The same field has two writers on two screens:**
-  - Actions → "Reaching a person" (the lever `reaching_a_person`, writing `humanContact` and `handover`, `be/assistant-copilot/config/lever-merges.ts:413-498`).
-  - Safety → "How people reach a person" (`web/pages/AssistantHome/safety/SafetyFields.tsx:60-118`, `PUT :id/settings`).
-- **The two screens disagree about where the step lives:** the left list puts `human_contact` under **actions** (`web/components/assistant-workspace/sections/index.ts:60`). The progress strip puts it under **safety** (`web/components/assistant-workspace/ProgressStrip.tsx:40-42`).
+  - Actions → "Reaching a person" (the lever `reaching_a_person`, writing `humanContact` and `handover`, `ally-be/src/assistant-copilot/config/lever-merges.ts:413-498`).
+  - Safety → "How people reach a person" (`ally-web/apps/ally-admin-dashboard/src/pages/AssistantHome/safety/SafetyFields.tsx:60-118`, `PUT :id/settings`).
+- **The two screens disagree about where the step lives:** the left list puts `human_contact` under **actions** (`ally-web/apps/ally-admin-dashboard/src/components/assistant-workspace/sections/index.ts:60`). The progress strip puts it under **safety** (`ally-web/apps/ally-admin-dashboard/src/components/assistant-workspace/ProgressStrip.tsx:40-42`).
 - **Their caches never refresh each other:**
-  - A workspace save invalidates `ASSISTANT_CONFIG`, history and `BOT_DRAFT` only (`web/api/assistantWorkspace.ts:10-14`).
-  - The checklist is tagged `CHECKLIST` (`web/api/botDrafts.ts:668-672`). The Safety field's settings and the documents list are tagged `CHATBOT_DETAIL` (`web/api/chatbots.ts:105-107, 122-124`).
+  - A workspace save invalidates `ASSISTANT_CONFIG`, history and `BOT_DRAFT` only (`ally-web/apps/ally-admin-dashboard/src/api/assistantWorkspace.ts:10-14`).
+  - The checklist is tagged `CHECKLIST` (`ally-web/apps/ally-admin-dashboard/src/api/botDrafts.ts:668-672`). The Safety field's settings and the documents list are tagged `CHATBOT_DETAIL` (`ally-web/apps/ally-admin-dashboard/src/api/chatbots.ts:105-107, 122-124`).
   - After the copilot's turn, `refresh` re-reads config, feed, interview, waiting and the book, but not the checklist or documents (`AssistantWorkspace.tsx:394-402`).
   - So the Actions phone "doesn't count" until something else refreshes `CHECKLIST` (first pass). The Safety field "stays empty though the checklist ticks it" (second pass) because its query is stale.
 - **The phone from the pasted facts was never used:** the copilot saved it as an exact answer (C8h, Family H).
 - Verified in code. The stale-cache trigger is inferred and fits both passes. Check: save the phone under Actions, then reload. If both then agree, the cause is the cache.
 
 ### E2. The step pill stuck on Knowledge (te1 N9)
-- `stripState('knowledge')` is done when `useGetChatbotDocumentsQuery(...).data.length > 0` (`ProgressStrip.tsx:57-75`, `:85`). That query is tagged `CHATBOT_DETAIL`, which neither the workspace's `refresh` nor the copilot's knowledge tools invalidate (they invalidate the book: `invalidateKnowledgeBook`, `web/api/knowledgeBook.ts:398-399`).
+- `stripState('knowledge')` is done when `useGetChatbotDocumentsQuery(...).data.length > 0` (`ProgressStrip.tsx:57-75`, `:85`). That query is tagged `CHATBOT_DETAIL`, which neither the workspace's `refresh` nor the copilot's knowledge tools invalidate (they invalidate the book: `invalidateKnowledgeBook`, `ally-web/apps/ally-admin-dashboard/src/api/knowledgeBook.ts:398-399`).
 - Same cause as E1. Verified that it's never refreshed.
 - Inferred: whether a copilot "typed by hand" passage shows in the documents list at all. If not, the step can never turn done from a passage.
 
 ### E3. Go live jumps to Actions with no word (te1 N9, master S3)
-- `openGoLive = () => onScreen(firstNeedingYou(checklist?.items) ?? "safety_privacy", GO_LIVE)` (`web/pages/AssistantHome/ui/HomeMenu.tsx:72`), and the same in `AssistantWorkspace.tsx:561-563`.
+- `openGoLive = () => onScreen(firstNeedingYou(checklist?.items) ?? "safety_privacy", GO_LIVE)` (`ally-web/apps/ally-admin-dashboard/src/pages/AssistantHome/ui/HomeMenu.tsx:72`), and the same in `AssistantWorkspace.tsx:561-563`.
 - `firstNeedingYou` (`SetupNavigator.tsx:57-61`) chooses the first section with an undone item. No message is shown, so it looks like a wrong link. Verified.
 - Fix: open a "Before you go live" list (the checklist's own `message`s, which already exist in `GO_LIVE_COPY`). Each row links to its section, and the jump happens from a row the owner taps.
 
 ### E4. "1 change not published yet" right after going live (master S3 twice, "on every bot")
-- **First publish writes the persona without `languages`:** `persona: { …, defaultLanguage: config.languages[0] ?? 'en' }`, plus `settings.enabledLanguages` (`be/bot-draft/service/bot-draft-publish.service.ts:498-508`, `:279`, `:440`).
-- **Apply writes `persona.languages`** (`be/bot-draft/working-copy/working-copy.service.ts:1315-1328`), so the two writers disagree.
+- **First publish writes the persona without `languages`:** `persona: { …, defaultLanguage: config.languages[0] ?? 'en' }`, plus `settings.enabledLanguages` (`ally-be/src/bot-draft/service/bot-draft-publish.service.ts:498-508`, `:279`, `:440`).
+- **Apply writes `persona.languages`** (`ally-be/src/bot-draft/working-copy/working-copy.service.ts:1315-1328`), so the two writers disagree.
 - **The live side reads it back as one language:** `languages: persona.languages?.length ? … : [persona.defaultLanguage || 'en']` (`working-copy.service.ts:294-296`).
 - **The merge base is then frozen at that reading:** after the first publish, `markLive` sets the merge base to those live values (`:995-999`), so the base holds `["en"]`.
 - **The comparison then reports it:**
-  - The working copy holds `["en","hi-Latn"]`, so `mergeWithLive` sees working ≠ base and live = base, and reports `languages` as pending (`be/bot-draft/working-copy/staged-fields.ts:194-201`).
+  - The working copy holds `["en","hi-Latn"]`, so `mergeWithLive` sees working ≠ base and live = base, and reports `languages` as pending (`ally-be/src/bot-draft/working-copy/staged-fields.ts:194-201`).
   - All three bots taken live were multi-language (Kalakriti En+Hinglish, Sahara En/Hi/Hinglish, Manas En+Hi).
 - Verified in code that the read-back differs. Inferred that `languages` is the one pending field. Check: `GET …/working-copy/pending` straight after going live returns `changes[0].field === 'languages'`.
 - Likely the same cause: master S3, "Language chips don't follow the bot's languages on any bot". Anything reading `persona.languages` on a newly live bot sees nothing.
@@ -375,8 +375,8 @@ Record the current failures as the baseline.
 - Test: a round-trip unit test, for every staged field: `liveValues(publish(config))` must equal `workingValues(config)`. The same must hold after Apply. Pending must be empty straight after the first publish, for single-language and multi-language configs.
 
 ### E5. Setting chip "RISK LADDER: A POSSIBLE SIGN OF RISK DEFAULT FOR ITS SAFETY PACK → ASK FIRST." (te1 N9)
-- **The words run together:** `partsPiece` joins each part as `` `${lowerFirst(label)} ${piece.change}` `` with only a space between them (`be/assistant-copilot/history/change-sentence.ts:372`). That gives "a possible sign of risk" + "Default for its safety pack → Ask first" (`:381-395`).
-- **The capitals:** the workspace renders the whole sentence inside `<span className="ally-badge …">` (`AssistantWorkspace.tsx:638-642`), and `.ally-badge` has `text-transform: uppercase` (`web/components/v2/v2.css:363-374`). A label style is being used for a sentence. Verified.
+- **The words run together:** `partsPiece` joins each part as `` `${lowerFirst(label)} ${piece.change}` `` with only a space between them (`ally-be/src/assistant-copilot/history/change-sentence.ts:372`). That gives "a possible sign of risk" + "Default for its safety pack → Ask first" (`:381-395`).
+- **The capitals:** the workspace renders the whole sentence inside `<span className="ally-badge …">` (`AssistantWorkspace.tsx:638-642`), and `.ally-badge` has `text-transform: uppercase` (`ally-web/apps/ally-admin-dashboard/src/components/v2/v2.css:363-374`). A label style is being used for a sentence. Verified.
 - Fix: in `partsPiece`, use `` `${label}: ${change}` `` (sentence case, a colon). The note renders as plain text with a small accent marker, not in a badge.
 - Test: a `headlineOf` unit test for a risk-ladder change expects "Risk ladder: A possible sign of risk: Default for its safety pack → Ask first". Add a web test that `preview-note` has no `ally-badge` class.
 
