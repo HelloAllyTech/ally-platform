@@ -15,6 +15,8 @@ const api = vi.hoisted(() => ({
 }));
 
 // Chunk 10c: the top-bar search and the activity log read the front door.
+// Recent chats (revamp R1) reads ideas and the Roadmap: recentChats.test.tsx covers it.
+vi.mock("../RecentChats", () => ({ RecentChats: () => <div data-testid="hub-recent-chats" /> }));
 vi.mock("@api/productHubFrontDoor", () => ({
   useSearchHubQuery: () => ({
     data: { query: "", results: [] },
@@ -132,7 +134,8 @@ describe("Product Hub shell", () => {
     // The shell's own breadcrumb component, in the sidebar's words.
     expect(within(header).getByRole("navigation", { name: "Breadcrumb" })).toBeTruthy();
     expect(trail()).toEqual(["Product", "Product Hub"]);
-    const title = within(header).getByRole("heading", { level: 1, name: "Product Hub" });
+    // Revamp R1: the title names the page (Home here), not the Hub.
+    const title = within(header).getByRole("heading", { level: 1, name: "Home" });
     // The admin hubs' h1 (28px, weight 400), in Serif inside the Hub's Plex Sans.
     expect(title.className).toMatch(/(^| )hub__title( |$)/);
     expect(title.className).toMatch(/(^| )font-serif( |$)/);
@@ -145,9 +148,33 @@ describe("Product Hub shell", () => {
     expect(within(header).getByTestId("hub-search")).toBeTruthy();
   });
 
-  it("extends the trail on an idea and an Opportunity, never with the last idea I opened (audit #10)", () => {
+  it.each([
+    ["/product-hub", [], "Home"],
+    ["/product-hub/roadmap", [], "Roadmap"],
+    ["/product-hub/roadmap/OPP-0001", ["Roadmap"], "OPP-0001"],
+    ["/product-hub/needs-you", ["Needs you"], "Questions"],
+    ["/product-hub/bugs", ["Needs you"], "Bugs"],
+    ["/product-hub/settings", [], "Settings"],
+  ])("on %s the trail adds %j and the title is %s (revamp R1)", (path, more, title) => {
+    renderAt(path);
+    expect(trail()).toEqual(["Product", "Product Hub", ...more]);
+    expect(screen.getByTestId("hub-page-title").textContent).toBe(title);
+  });
+
+  it("says where the Roadmap is under its title, and nowhere else", () => {
+    const { unmount } = renderAt("/product-hub/roadmap");
+    expect(screen.getByTestId("product-hub-header").textContent).toContain(
+      "Where every idea and Opportunity is now.",
+    );
+    unmount();
+    renderAt("/product-hub");
+    expect(screen.getByTestId("product-hub-header").querySelector("p")).toBeNull();
+  });
+
+  it("titles an idea by its own title, never by the last idea I opened (audit #10)", () => {
     const { unmount } = renderAt("/product-hub/ideas/i-1");
-    expect(trail()).toEqual(["Product", "Product Hub", "Last idea I opened"]);
+    expect(trail()).toEqual(["Product", "Product Hub", "Ideas"]);
+    expect(screen.getByTestId("hub-page-title").textContent).toBe("Last idea I opened");
     // The Hub's crumb goes back to the Hub's home.
     expect(
       within(screen.getByTestId("admin-breadcrumbs"))
@@ -156,10 +183,11 @@ describe("Product Hub shell", () => {
     ).toBe("/product-hub");
     unmount();
     const opp = renderAt("/product-hub/roadmap/OPP-0001/documents/prd");
-    expect(trail()).toEqual(["Product", "Product Hub", "OPP-0001"]);
+    expect(trail()).toEqual(["Product", "Product Hub", "Roadmap"]);
+    expect(screen.getByTestId("hub-page-title").textContent).toBe("OPP-0001");
     opp.unmount();
     renderAt("/product-hub/needs-you");
-    expect(trail()).toEqual(["Product", "Product Hub"]);
+    expect(screen.getByTestId("product-hub-header").textContent).not.toContain("Last idea");
   });
 
   it("cuts a long idea title short in the trail", async () => {
@@ -177,20 +205,26 @@ describe("Product Hub shell", () => {
     expect(hub.className).not.toMatch(/f4f4f4/);
   });
 
+  // Revamp R1: the panel is the same on every page (Recent chats in the middle); only the lit
+  // item changes. The Roadmap's list sits beside its pages until the board (R4) replaces it.
   it.each([
-    ["/product-hub", "mid-list", "New idea"],
-    ["/product-hub/ideas/i-1", "mid-list", null],
-    ["/product-hub/needs-you", "mid-needs", "Needs you"],
-    // The Roadmap is the list itself now: no button for it, nothing lit.
-    ["/product-hub/roadmap", "mid-list", null],
-    ["/product-hub/roadmap/OPP-0001", "mid-list", null],
-    ["/product-hub/roadmap/OPP-0001/documents/prd", "mid-list", null],
-    ["/product-hub/settings", "mid-list", "Settings"],
-  ])("on %s the panel shows %s and lights %s", (path, middle, lit) => {
+    ["/product-hub", "Home"],
+    ["/product-hub/ideas/i-1", null],
+    // Questions carries its count, a quiet 0 here.
+    ["/product-hub/needs-you", "Questions0"],
+    ["/product-hub/roadmap", "Roadmap"],
+    ["/product-hub/roadmap/OPP-0001", "Roadmap"],
+    ["/product-hub/roadmap/OPP-0001/documents/prd", "Roadmap"],
+    ["/product-hub/settings", "Settings"],
+  ])("on %s the panel lights %s", (path, lit) => {
     openPanel();
     renderAt(path);
     const p = panel();
-    expect(within(p).getByTestId(middle)).toBeTruthy();
+    expect(within(p).getByTestId("hub-recent-chats")).toBeTruthy();
+    expect(within(p).queryByTestId("mid-list")).toBeNull();
+    expect(within(p).queryByTestId("mid-needs")).toBeNull();
+    if (path.startsWith("/product-hub/roadmap"))
+      expect(within(screen.getByTestId("hub-tool-list")).getByTestId("mid-list")).toBeTruthy();
     const current = within(p)
       .queryAllByRole("link")
       .filter(a => a.getAttribute("aria-current") === "page")
@@ -210,13 +244,13 @@ describe("Product Hub shell", () => {
   });
 
   describe("the collapsible panel (board E)", () => {
-    it("starts open on a first visit, with the grid first and no name of its own (board K)", () => {
+    it("starts open on a first visit, with Home first and no name of its own (board K)", () => {
       renderAt("/product-hub");
       expect(screen.queryByTestId("hub-rail")).toBeNull();
       const p = panel();
-      expect(within(p).getByTestId("mid-list")).toBeTruthy();
+      expect(within(p).getByTestId("hub-recent-chats")).toBeTruthy();
       expect(p.textContent).not.toContain("Product Hub");
-      expect(p.firstElementChild?.contains(within(p).getByTestId("hub-nav-grid"))).toBe(true);
+      expect(within(p).getAllByRole("link")[0].textContent).toBe("Home");
       // ‹ keeps its place at the panel's top-right.
       expect(within(p).getByTestId("hub-panel-collapse")).toBeTruthy();
       expect(window.localStorage.getItem(PANEL_KEY)).toBeNull();
@@ -229,7 +263,7 @@ describe("Product Hub shell", () => {
       expect(screen.queryByTestId("hub-panel")).toBeNull();
     });
 
-    it("shows the rail when collapsed: icons with names, Needs you's count, no list", () => {
+    it("shows the rail when collapsed: the panel's icons with names, the questions count, no list", () => {
       collapsedBefore();
       api.count.current = 4;
       renderAt("/product-hub");
@@ -237,16 +271,19 @@ describe("Product Hub shell", () => {
       expect(screen.queryByTestId("hub-panel")).toBeNull();
       expect(screen.getByTestId("hub-panel-column").className).toMatch(/(^| )w-14( |$)/);
       expect(within(rail).getByRole("button", { name: "Open the menu" })).toBeTruthy();
-      expect(
-        within(rail).getByRole("link", { name: "New idea" }).getAttribute("aria-current"),
-      ).toBe("page");
-      const needs = within(rail).getByRole("link", { name: "Needs you, 4 waiting on you" });
+      expect(within(rail).getByRole("link", { name: "Home" }).getAttribute("aria-current")).toBe(
+        "page",
+      );
+      const needs = within(rail).getByRole("link", { name: "Questions, 4 waiting on you" });
       expect(needs.getAttribute("href")).toBe("/product-hub/needs-you");
       expect(needs.textContent).toBe("4");
-      expect(within(rail).getByRole("button", { name: "Roadmap" })).toBeTruthy();
+      expect(within(rail).getByRole("link", { name: "Roadmap" }).getAttribute("href")).toBe(
+        "/product-hub/roadmap",
+      );
       expect(within(rail).getByRole("link", { name: "Settings" })).toBeTruthy();
       // The names show on hover too (aria-hidden: the label already says it).
-      expect(rail.textContent).toContain("Roadmap · opens the list");
+      expect(rail.textContent).toContain("Roadmap");
+      expect(screen.queryByTestId("mid-list")).toBeNull();
     });
 
     it("opens with ☰, pushing the page aside, and remembers it per person until collapsed", () => {
@@ -254,7 +291,7 @@ describe("Product Hub shell", () => {
       const { unmount } = renderAt("/product-hub");
       fireEvent.click(screen.getByTestId("hub-rail-open"));
       expect(screen.queryByTestId("hub-rail")).toBeNull();
-      expect(within(panel()).getByTestId("mid-list")).toBeTruthy();
+      expect(within(panel()).getByTestId("hub-recent-chats")).toBeTruthy();
       expect(screen.getByTestId("hub-panel-column").style.width).toBe("300px");
       expect(window.localStorage.getItem(PANEL_KEY)).toBe("true");
       unmount();
@@ -279,16 +316,12 @@ describe("Product Hub shell", () => {
       expect(screen.getByTestId("hub-panel")).toBeTruthy();
     });
 
-    it("opens the panel straight to the Roadmap list from the Roadmap icon, even on Needs you", () => {
+    it("goes to the Roadmap from the rail's Roadmap icon", () => {
       collapsedBefore();
       renderAt("/product-hub/needs-you");
-      fireEvent.click(screen.getByRole("button", { name: "Roadmap" }));
-      expect(within(panel()).getByTestId("mid-list")).toBeTruthy();
-      expect(within(panel()).queryByTestId("mid-needs")).toBeNull();
-      // Collapsed and opened again with ☰: Needs you's own middle is back.
-      fireEvent.click(screen.getByRole("button", { name: "Collapse the menu" }));
-      fireEvent.click(screen.getByTestId("hub-rail-open"));
-      expect(within(panel()).getByTestId("mid-needs")).toBeTruthy();
+      fireEvent.click(screen.getByRole("link", { name: "Roadmap" }));
+      expect(screen.getByText("roadmap page")).toBeTruthy();
+      expect(screen.getByTestId("hub-rail")).toBeTruthy();
     });
   });
 
@@ -299,7 +332,7 @@ describe("Product Hub shell", () => {
     };
 
     // Owner, 12-10: back in the header's Tools menu; in the panel they took the lists' space.
-    it("are in the header's Tools menu, marked as leaving, and not in the panel", () => {
+    it("are in the header's Tools menu, each with a line on what it is, and not in the panel", () => {
       api.access.current = roadmapAccess;
       openPanel();
       renderAt("/product-hub");
@@ -310,9 +343,11 @@ describe("Product Hub shell", () => {
         within(menu)
           .getAllByRole("menuitem")
           .map(a => a.textContent),
-        // Strategy left Tools on 11 Dec: it is in the Hub's own panel.
-      ).toEqual(["Old Roadmap↗"]);
-      expect(menu.textContent).toContain("These open outside the Hub.");
+        // Strategy, Manual and Updates are gated off in this suite (their own suites cover them).
+      ).toEqual([
+        "InterviewsUpload and read user-interview notes.",
+        "Old Roadmap↗ (Opens outside the Hub)The Roadmap from before the Hub.",
+      ]);
       expect(within(panel()).queryByText("Old Roadmap")).toBeNull();
     });
 

@@ -1,7 +1,7 @@
 import "@constants";
 import React from "react";
 
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -24,6 +24,8 @@ const s = vi.hoisted(() => ({
 
 const ok = (value: unknown) => ({ unwrap: () => Promise.resolve(value) });
 
+// Recent chats (revamp R1) reads ideas and the Roadmap: recentChats.test.tsx covers it.
+vi.mock("../RecentChats", () => ({ RecentChats: () => null }));
 vi.mock("@api", async importOriginal => ({
   ...(await importOriginal<object>()),
   useGetRoadmapInterviewNotesQuery: (args: unknown, opts?: { skip?: boolean }) => {
@@ -56,7 +58,8 @@ vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 const { InterviewNotePage, InterviewsHome, NewInterviewNotePage, EditInterviewNotePage } =
   await import("../interviews/InterviewsPages");
-const { HubPanel } = await import("../HubPanel");
+const { ToolColumn } = await import("../ToolColumn");
+const { useToolLinks } = await import("../HubHeader");
 
 vi.mock("../needs-you/NeedsQueue", () => ({ NeedsQueue: () => <div data-testid="mid-needs" /> }));
 // The updates bell and toast (board F §2) have their own suite (shellDeclutter.test.tsx).
@@ -124,27 +127,43 @@ beforeEach(() => {
   s.listArgs = [];
 });
 
-describe("Hub panel: Interviews", () => {
-  const panelAt = (path: string) =>
+describe("Tools: Interviews", () => {
+  const ToolKeys: React.FC = () => (
+    <p data-testid="tool-keys">
+      {useToolLinks()
+        .map(l => l.key)
+        .join(",")}
+    </p>
+  );
+  const toolKeys = () => {
     render(
-      <MemoryRouter initialEntries={[path]}>
-        <HubPanel needsYouCount={0} />
+      <MemoryRouter>
+        <ToolKeys />
       </MemoryRouter>,
     );
+    return screen.getByTestId("tool-keys").textContent;
+  };
 
-  it("sits right below Needs you, and lights on its pages with the notes in the middle", () => {
-    panelAt("/product-hub/interviews/a");
-    const links = within(screen.getByRole("navigation")).getAllByRole("link");
-    expect(links.map(l => l.textContent)).toEqual(["New idea", "Needs you", "Interviews"]);
-    expect(links[2].getAttribute("aria-current")).toBe("page");
-    expect(screen.getByTestId("hub-interviews-list")).toBeTruthy();
-    expect(screen.queryByTestId("mid-list")).toBeNull();
+  it("is in the Tools menu, with the notes beside its pages", () => {
+    expect(toolKeys()).toBe("interviews,roadmap");
+    cleanup();
+    render(
+      <MemoryRouter initialEntries={["/product-hub/interviews/a"]}>
+        <Routes>
+          <Route element={<ToolColumn tool="interviews" />}>
+            <Route path="/product-hub/interviews/:id" element={<p>note page</p>} />
+          </Route>
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(
+      within(screen.getByTestId("hub-tool-list")).getByTestId("hub-interviews-list"),
+    ).toBeTruthy();
   });
 
   it("is absent for someone who couldn't open User Interviews in the old Roadmap", () => {
     s.permissions = [];
-    panelAt("/product-hub");
-    expect(screen.queryByRole("link", { name: "Interviews" })).toBeNull();
+    expect(toolKeys()).not.toContain("interviews");
   });
 });
 

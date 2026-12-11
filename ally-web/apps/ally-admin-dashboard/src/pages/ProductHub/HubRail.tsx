@@ -7,9 +7,6 @@ import { hubCopy, shellCopy } from "./copy";
 import { type HubIconKey, hubIcon } from "./hubIcons";
 import { type HubTab, hubPath, hubTabFor } from "./hubRoutes";
 import { HubUpdatesBell } from "./HubUpdatesBell";
-import { useCanSeeInterviews } from "./interviews/InterviewsList";
-import { WithRoadmapRole, useManualAccess } from "./manual/access";
-import { useCanSeeUpdates } from "./updates/useHubUpdates";
 
 const p = hubCopy.panel;
 const r = shellCopy.rail;
@@ -40,23 +37,19 @@ const Count: React.FC<{ n: number; red?: boolean }> = ({ n, red }) => (
 );
 
 /**
- * The left panel collapsed (board E, 10 Dec): a 56px rail of icons, the default on desktop. ☰
- * opens the full panel; the Roadmap icon opens it straight to the Roadmap list; the other icons go
+ * The left panel collapsed (board E, 10 Dec): a 56px rail of icons. ☰ opens the full panel; the
+ * icons are the panel's own (canvas "Revamp · act first": Home, Roadmap, Questions, Bugs) and go
  * to their pages. Each icon has its name as its label and on hover [FP-1738: navigation stays in
  * the same top-left place]. The old Roadmap's tools are not here: they are rare and leave the Hub.
  */
 export const HubRail: React.FC<{
   needsYouCount: number;
   onOpen: () => void;
-  onRoadmap: () => void;
-}> = ({ needsYouCount, onOpen, onRoadmap }) => {
+}> = ({ needsYouCount, onOpen }) => {
   const { pathname } = useLocation();
   const tab = hubTabFor(pathname);
   // As in the open panel: "New idea" is lit on Home's capture box only.
   const lit: HubTab | null = tab === "home" && pathname !== hubPath.home() ? null : tab;
-  const interviews = useCanSeeInterviews();
-  const manual = useManualAccess().see;
-  const updates = useCanSeeUpdates().allowed;
   const bugs = useHubBugs().allowed;
   const bugsWaiting = useBugsWaitingCount();
 
@@ -104,37 +97,21 @@ export const HubRail: React.FC<{
         <Tip>{r.openMenu}</Tip>
       </div>
       <div aria-hidden className="mb-1.5 mt-0.5 h-px w-10 shrink-0 bg-background-tertiary" />
-      {item("home", "newIdea", p.newIdea, hubPath.home())}
-      {item("needsYou", "needsYou", p.needsYou, hubPath.needsYou(), {
+      {item("home", "home", p.home, hubPath.home())}
+      {item("roadmap", "roadmap", p.roadmap, hubPath.roadmap())}
+      <div aria-hidden className="mx-2 my-1.5 h-px w-10 shrink-0 bg-background-tertiary" />
+      {item("needsYou", "needsYou", p.questions, hubPath.needsYou(), {
         aria:
           needsYouCount > 0
-            ? `${p.needsYou}, ${hubCopy.header.needsYouCount(needsYouCount)}`
-            : p.needsYou,
+            ? `${p.questions}, ${hubCopy.header.needsYouCount(needsYouCount)}`
+            : p.questions,
         extra: needsYouCount > 0 ? <Count n={needsYouCount} red /> : undefined,
       })}
-      {interviews && item("interviews", "interviews", p.interviews, hubPath.interviews())}
       {bugs &&
         item("bugs", "bugs", p.bugs, hubPath.bugs(), {
           aria: bugsWaiting > 0 ? `${p.bugs}, ${p.bugsWaiting(bugsWaiting)}` : p.bugs,
           extra: bugsWaiting > 0 ? <Count n={bugsWaiting} /> : undefined,
         })}
-      {updates && item("updates", "updates", p.updates, hubPath.updates())}
-      {manual && (
-        <WithRoadmapRole>{item("manual", "manual", p.manual, hubPath.manual())}</WithRoadmapRole>
-      )}
-      <div aria-hidden className="mx-2 my-1.5 h-px w-10 shrink-0 bg-background-tertiary" />
-      <div className="group relative">
-        <button
-          type="button"
-          aria-label={r.roadmap}
-          onClick={onRoadmap}
-          data-testid="hub-rail-roadmap"
-          className={`${cell} ${tab === "roadmap" ? "bg-gray-100" : "bg-transparent"}`}
-        >
-          {hubIcon.roadmap}
-        </button>
-        <Tip>{r.roadmapTip}</Tip>
-      </div>
       <div className="mt-auto" />
       <HubUpdatesBell place="rail" />
       {item("settings", "settings", p.settings, hubPath.settings())}

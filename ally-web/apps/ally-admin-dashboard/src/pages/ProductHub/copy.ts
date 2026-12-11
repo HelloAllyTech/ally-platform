@@ -19,6 +19,19 @@ export const hubCopy = {
   /** The left panel on every Hub page (canvas: IdeasPane). */
   panel: {
     label: "Product Hub",
+    /** The revamp's panel (canvas "Revamp · act first", boards 1–2). */
+    home: "Home",
+    questions: "Questions",
+    recentChats: "Recent chats",
+    /** A chat's stage tag in Recent chats. */
+    chatStage: {
+      not_started: "Not started",
+      in_interview: "In interview",
+      opportunity: "Opportunity",
+      building: "Building",
+      released: "Released",
+      closed: "Closed",
+    },
     newIdea: "New idea",
     needsYou: "Needs you",
     interviews: "Interviews",
@@ -63,6 +76,33 @@ export const hubCopy = {
   tools: {
     oldRoadmap: "Old Roadmap",
     strategy: "Strategy",
+    interviews: "Interviews",
+    manual: "Manual",
+    updates: "Updates",
+    /** One line under each tool in the Tools menu (canvas "Revamp · act first", board 2). */
+    about: {
+      strategy: "Vision, bets and won’t-do. Opportunities are checked against it.",
+      interviews: "Upload and read user-interview notes.",
+      manual: "What the product does today, page by page.",
+      updates: "What shipped, as release notes.",
+      roadmap: "The Roadmap from before the Hub.",
+    },
+    leaves: "Opens outside the Hub",
+  },
+  /** Each page's title in the page top, and the trail's section (canvas "Revamp · act first"). */
+  page: {
+    home: "Home",
+    roadmap: "Roadmap",
+    roadmapAbout: "Where every idea and Opportunity is now.",
+    ideas: "Ideas",
+    needsYou: "Needs you",
+    questions: "Questions",
+    bugs: "Bugs",
+    interviews: "Interviews",
+    manual: "Manual",
+    updates: "Updates",
+    strategy: "Strategy",
+    settings: "Settings",
   },
   empty: {
     needsYou: {

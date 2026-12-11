@@ -1,7 +1,7 @@
 import "@constants";
 import React from "react";
 
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -87,6 +87,8 @@ vi.mock("../home/SinceAway", async importOriginal => ({
   useMissedUpdates: () => ({ missed: [] }),
 }));
 vi.mock("../roadmap/RoadmapList", () => ({ RoadmapList: () => <div data-testid="mid-list" /> }));
+// Recent chats has its own tests (shell.test.tsx).
+vi.mock("../RecentChats", () => ({ RecentChats: () => null }));
 vi.mock("../interviews/InterviewsList", () => ({
   InterviewsList: () => <div data-testid="mid-interviews" />,
   useCanSeeInterviews: () => true,
@@ -100,6 +102,7 @@ vi.mock("../strategy/access", async importOriginal => ({
 const { BugPage, BugReportPage, BugsHome } = await import("../bugs/BugsPages");
 const { BugsList } = await import("../bugs/BugsList");
 const { HubPanel } = await import("../HubPanel");
+const { ToolColumn } = await import("../ToolColumn");
 const { resetBugsPane } = await import("../bugs/useHubBugs");
 const { splitReport, statusStep, bugsInHub } = await import("../bugs/bugModel");
 const { hubToolLinks } = await import("../HubHeader");
@@ -200,15 +203,26 @@ describe("Hub panel: Bugs", () => {
       </MemoryRouter>,
     );
 
-  it("sits after Interviews, and lights on its pages with the bugs in the middle", () => {
+  it("is a Needs you tab after Questions, lit on its pages, with the bugs beside them", () => {
     panelAt("/product-hub/bugs/v2-1");
     const links = within(screen.getAllByRole("navigation")[0])
       .getAllByRole("link")
-      .map(l => l.textContent);
-    expect(links).toEqual(["New idea", "Needs you", "Interviews", "Bugs"]);
+      .map(l => l.textContent?.replace(/\d+$/, ""));
+    expect(links).toEqual(["Home", "Roadmap", "Questions", "Bugs"]);
     expect(screen.getByRole("link", { name: /^Bugs/ }).getAttribute("aria-current")).toBe("page");
-    expect(screen.getByTestId("hub-bugs-list")).toBeTruthy();
-    expect(screen.queryByTestId("mid-list")).toBeNull();
+    // The panel is the same everywhere: the bugs list sits beside the page (revamp R1).
+    expect(within(screen.getByTestId("hub-panel")).queryByTestId("hub-bugs-list")).toBeNull();
+    cleanup();
+    render(
+      <MemoryRouter initialEntries={["/product-hub/bugs/v2-1"]}>
+        <Routes>
+          <Route element={<ToolColumn tool="bugs" />}>
+            <Route path="/product-hub/bugs/:id" element={<p>bug page</p>} />
+          </Route>
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(within(screen.getByTestId("hub-tool-list")).getByTestId("hub-bugs-list")).toBeTruthy();
   });
 
   it("is not there without the old Bugs tab's gate (permission and Roadmap toggle)", () => {

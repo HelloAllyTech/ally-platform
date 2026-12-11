@@ -14,6 +14,8 @@ import { IdeaPage } from "../home/IdeaPage";
 const LONG =
   "Need for easier access to quiz scores for funders, so programme managers can send each funder the cohort results they ask for at renewal without exporting spreadsheets by hand";
 
+// Recent chats (revamp R1) reads ideas and the Roadmap: recentChats.test.tsx covers it.
+vi.mock("../RecentChats", () => ({ RecentChats: () => null }));
 vi.mock("@api/productHubIdeas", () => ({
   useGetHubIdeasQuery: () => ({ data: [] }),
   useDeleteHubIdeaMutation: () => [vi.fn(), { isLoading: false }],
@@ -60,7 +62,9 @@ const expectReadableInFull = (el: HTMLElement) => {
 };
 
 describe("readable titles (chunk 10d)", () => {
-  it("wraps an idea's page heading in full, with no ellipsis", () => {
+  // Revamp R1: from md up the Hub header names the idea on one line (ellipsis, full title on
+  // hover, canvas "Revamp · act first"); on a phone the page's own heading wraps it in full.
+  it("wraps an idea's page heading in full on a phone, with no ellipsis", () => {
     render(
       <MemoryRouter initialEntries={["/product-hub/ideas/i-1"]}>
         <Routes>
@@ -68,8 +72,9 @@ describe("readable titles (chunk 10d)", () => {
         </Routes>
       </MemoryRouter>,
     );
-    const h1 = screen.getByRole("heading", { level: 1 });
-    expect(h1.textContent).toBe(LONG);
-    expectReadableInFull(h1);
+    const heading = screen.getByTestId("idea-title");
+    expect(heading.textContent).toBe(LONG);
+    expect(heading.className).toContain("md:hidden");
+    expectReadableInFull(heading);
   });
 });
