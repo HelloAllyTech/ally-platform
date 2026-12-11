@@ -110,18 +110,18 @@ export const FollowUpsPreview: React.FC<{ chatbotId: string; value: unknown }> =
 
           <p className="ally-label">{C.rules}</p>
           <ul className="ally-small ally-ws__follow-up-rules">
-            <li>{C.rule.after}</li>
-            <li>{C.rule.skip}</li>
-            <li>
+            <li className="ally-ws__follow-up-rule">{C.rule.after}</li>
+            <li className="ally-ws__follow-up-rule">{C.rule.skip}</li>
+            <li className="ally-ws__follow-up-rule">
               {fill(view.quietHours ? C.rule.quiet : C.rule.quietBot, {
                 start: windows[0].start,
                 end: windows[0].end,
               })}
             </li>
-            {view.nightMode && <li>{C.rule.night}</li>}
-            <li>{C.rule.zone}</li>
+            {view.nightMode && <li className="ally-ws__follow-up-rule">{C.rule.night}</li>}
+            <li className="ally-ws__follow-up-rule">{C.rule.zone}</li>
             {view.checkIns.length < MAX_CHECK_INS && (
-              <li>{fill(C.rule.more, { n: MAX_CHECK_INS })}</li>
+              <li className="ally-ws__follow-up-rule">{fill(C.rule.more, { n: MAX_CHECK_INS })}</li>
             )}
           </ul>
         </>

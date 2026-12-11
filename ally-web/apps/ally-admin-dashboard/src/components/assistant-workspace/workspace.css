@@ -841,20 +841,33 @@
   flex-direction: column;
   gap: 12px;
 }
-.ally-ws__follow-up {
+/* Two classes: the build screen's own list rule (`.ally-build li`) would otherwise win. */
+.ally-ws__follow-ups .ally-ws__follow-up {
   display: flex;
   flex-direction: column;
+  align-items: stretch;
   gap: 4px;
+  font-size: inherit;
+  color: inherit;
 }
 .ally-ws__follow-up p {
   margin: 0;
 }
+/* A check-in that would not be sent: outlined, not faded, so its words stay readable. */
 .ally-ws__bubble.is-skipped {
-  opacity: 0.6;
+  background: transparent;
+  border: 1px dashed var(--ally-line);
 }
 .ally-ws__follow-up-rules {
   margin: 0;
   padding-left: 18px;
+}
+.ally-ws__follow-up-rules .ally-ws__follow-up-rule {
+  display: list-item;
+  list-style: disc;
+  font-size: inherit;
+  line-height: inherit;
+  color: inherit;
 }
 
 /* Good Bots phase 3: the progress strip across the top. */
