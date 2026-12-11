@@ -8,7 +8,6 @@ import { BugsList } from "./bugs/BugsList";
 import { useHubBugs } from "./bugs/useHubBugs";
 import { InterviewsList, useCanSeeInterviews } from "./interviews/InterviewsList";
 import { WithRoadmapRole, useManualAccess } from "./manual/access";
-import { RoadmapList } from "./roadmap/RoadmapList";
 import { useHubStrategy } from "./strategy/access";
 import { StrategyPane } from "./strategy/StrategyPane";
 import { UpdatesList } from "./updates/UpdatesList";
@@ -25,7 +24,7 @@ const loading = (
   </div>
 );
 
-export type Tool = "interviews" | "manual" | "updates" | "bugs" | "roadmap" | "strategy";
+export type Tool = "interviews" | "manual" | "updates" | "bugs" | "strategy";
 
 /**
  * A tool's own list beside its pages (canvas "Revamp · act first": the left panel is the same
@@ -42,8 +41,6 @@ export const ToolColumn: React.FC<{ tool: Tool }> = ({ tool }) => {
   if (tool === "interviews" && interviews) list = <InterviewsList />;
   else if (tool === "updates" && updates) list = <UpdatesList />;
   else if (tool === "bugs" && bugs) list = <BugsList />;
-  // Until the Roadmap board (revamp R4) replaces it, the Roadmap keeps its list beside it.
-  else if (tool === "roadmap") list = <RoadmapList />;
   else if (tool === "strategy" && strategy) list = <StrategyPane />;
   else if (tool === "manual" && manual) {
     list = (

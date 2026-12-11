@@ -23,8 +23,8 @@ import { useBugsWaitingCount, useHubBugs } from "../bugs/useHubBugs";
 import { AnsweredLine, useUndoableSend } from "../components/DecisionCard";
 import { decisionCardCopy, homeCopy, needsYouCopy, roadmapCopy, workCopy } from "../copy";
 import { hubPath } from "../hubRoutes";
+import { decisionTitle, splitNeeds } from "../needs-you/needsModel";
 import { queueHref } from "../needs-you/NeedsOverview";
-import { decisionTitle, splitNeeds } from "../needs-you/NeedsQueue";
 import { NEEDS_SHOW_PARAM } from "../needs-you/NeedsWork";
 
 const c = homeCopy.act;

@@ -14,7 +14,7 @@ import {
   firstDraft,
   useUndoableSend,
 } from "../components/DecisionCard";
-import { splitNeeds } from "../needs-you/NeedsQueue";
+import { splitNeeds } from "../needs-you/needsModel";
 
 /** Board A: one card for every question, confirm, decision and review in the Hub. */
 const options: DecisionOption[] = [

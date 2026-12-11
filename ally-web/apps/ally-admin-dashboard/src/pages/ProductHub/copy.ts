@@ -50,18 +50,6 @@ export const hubCopy = {
     openMenu: "Open the menu",
     closeMenu: "Close the menu",
     somethingWaits: "Something is waiting on you",
-    passedThis: (name: string) => `${name} passed this to you`,
-    needsSummary: (n: number) => (n === 1 ? "1 only you can answer" : `${n} only you can answer`),
-    needsTabs: { all: "All", questions: "Questions", decisions: "Decisions", updates: "Updates" },
-    /** The kind line above a queue row's text (chunk 10d: rows wrap, the kind sits on top). */
-    needsKind: { questions: "Question", decisions: "Decision", updates: "Update" },
-    needsNone: {
-      all: "Nothing is waiting on you.",
-      questions: "No questions are waiting on you.",
-      decisions: "No decisions are waiting on you.",
-      updates: "No updates yet.",
-    },
-    roadmapSearch: "Search the Roadmap",
   },
   header: {
     /** Phone: the title row's button that opens the Hub's panel as a drawer (board K §4). */
@@ -1437,7 +1425,6 @@ export const needsYouCopy = {
     failed: "Couldn't record your decision. Try again.",
   },
   decision: {
-    title: (code: string) => `Pick a leader for ${code}`,
     locked: (ago: string) => `every piece locked ${ago}`,
     open: "Open the Opportunity",
     choose: "Choose a leader",
@@ -1977,55 +1964,6 @@ export const draftCopy = {
 };
 
 export const listCopy = {
-  heading: "Roadmap",
-  field: "Roadmap list and search",
-  placeholder: "Type to search",
-  hint: "Typing searches titles in the list you pick.",
-  /** Chunk 10d: two kinds. Every chat is an idea until it becomes an Opportunity (plan HP10: ideas
-   * only). The `notes` key stays so saved list choices keep working. */
-  kinds: { notes: "Ideas", opps: "Opportunities" } as Record<string, string>,
-  waitingDot: "Waiting on you",
-  note: "Idea",
-  noteClosed: "Idea · Closed",
-  someone: "Someone",
-  needsLeader: (code: string) => `${code} · Needs a leader`,
-  ledByYou: (code: string) => `${code} · Led by you`,
-  ledBy: (code: string, name: string | null) => `${code} · Led by ${name ?? "someone"}`,
-  revisiting: (code: string) => `${code} · Being revisited`,
-  stageTag: (code: string, stage: string) => `${code} · ${stageLabel[stage] ?? stage}`,
-  raisedBy: (name: string | null) => `raised by ${name ?? "someone"}`,
-  noKindMatch: "No list matches. Press Enter to search the current list.",
-  empty: {
-    notes: "No ideas yet. Every chat on Home starts as one.",
-    opps: "No Opportunities yet.",
-  } as Record<string, string>,
-  emptyFiltered: "Nothing matches these filters.",
-  clearFilters: "Clear filters",
-  filters: {
-    button: "Filters",
-    title: { notes: "Filter ideas", opps: "Filter opportunities" } as Record<string, string>,
-    also: "Also",
-    on: (n: number) => `Filters, ${n} on`,
-    clear: "Clear",
-    mine: "Mine",
-    mineHint: "Raised or led by me",
-    waiting: "Waiting on me",
-    type: "Type",
-    area: "Area",
-    status: "Status",
-    open: "Not started or being asked about",
-    closed: "Closed",
-    stage: "Stage",
-    leader: "Leader",
-    needsLeader: "Needs a leader",
-    ledByMe: "Led by me",
-    month: "Planned month",
-    size: "Size",
-  },
-  noMatch: (q: string) => `Nothing in this list matches "${q}".`,
-  failed: "Couldn't load the list.",
-  retry: "Retry",
-  howDecided: "How it was decided ›",
   fromInterview: "From the interview ›",
 };
 
@@ -2314,18 +2252,6 @@ export const decisionCardCopy = {
     updatesTitle: (n: number) => `Updates · ${n}`,
     markAllRead: "Mark all read",
     markRead: "Mark as read",
-    heading: (n: number) => (n === 0 ? "Needs you" : `Needs you · ${n} only you can answer`),
-    kinds: {
-      // Counts updates too, so it isn't "waiting" (the heading counts only what waits on you).
-      all: "Everything",
-      questions: "Questions",
-      decisions: "Decisions",
-      updates: "Updates",
-    },
-    field: "Show what's waiting",
-    placeholder: "Type to search, or pick a list",
-    hint: "A review counts as a decision. Typing searches what's waiting.",
-    noMatch: (q: string) => `Nothing waiting matches “${q}”.`,
     betTitle: "Accept outside the bets?",
   },
   /** The Opportunity's right column (board F §4). */

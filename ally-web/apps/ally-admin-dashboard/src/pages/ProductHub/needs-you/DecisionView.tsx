@@ -9,7 +9,7 @@ import { LeaderDecisionCard } from "../components/DecisionCardLeader";
 import { decisionCardCopy as dc, liveCopy, needsYouCopy as c, shortDate } from "../copy";
 import { HubLoadFailed, HubLoadingLine } from "../hubLive";
 import { hubPath } from "../hubRoutes";
-import { decisionCode, decisionTitle, needsCardId } from "./NeedsQueue";
+import { decisionCode, decisionTitle, needsCardId } from "./needsModel";
 
 const LockIcon: React.FC<{ locked: boolean }> = ({ locked }) => (
   <svg

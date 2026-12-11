@@ -7,8 +7,8 @@ import { useGetHubNeedsYouQuery } from "@api/productHubNeedsYou";
 
 import { needsYouCopy as c } from "../copy";
 import { hubWatch } from "../hubLive";
+import { NEEDS_DECISION_PARAM, splitNeeds } from "./needsModel";
 import { NeedsOverview } from "./NeedsOverview";
-import { NEEDS_DECISION_PARAM, splitNeeds } from "./NeedsQueue";
 import { isNeedsShow, NEEDS_SHOW_PARAM, NeedsWork } from "./NeedsWork";
 import { linkButton } from "./PassPanels";
 

@@ -66,8 +66,6 @@ vi.mock("@constants", async importOriginal => ({
   ...(await importOriginal<object>()),
   ROUTES: { PRODUCT_HUB: "/product-hub" },
 }));
-vi.mock("../needs-you/NeedsQueue", () => ({ NeedsQueue: () => <div data-testid="mid-needs" /> }));
-vi.mock("../roadmap/RoadmapList", () => ({ RoadmapList: () => <div data-testid="mid-list" /> }));
 vi.mock("../home/HubHome", () => ({ HubHome: () => <p>home page</p> }));
 vi.mock("../strategy/access", async importOriginal => ({
   ...(await importOriginal<typeof import("../strategy/access")>()),
