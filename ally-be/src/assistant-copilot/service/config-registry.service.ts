@@ -64,7 +64,11 @@ import {
   SafetyApplyCheck,
   SafetyApplyChange,
 } from 'src/bot-draft/working-copy/safety-apply-check';
-import { OPT_IN_SWITCHES, optInSwitchOn } from 'src/chatbot/safety/switches';
+import {
+  OPT_IN_SWITCHES,
+  optInSwitchOn,
+  practiceStepEnabled,
+} from 'src/chatbot/safety/switches';
 import {
   ChatbotAccessMode,
   ChatbotAnswerMode,
@@ -222,6 +226,12 @@ export interface ConfigSnapshot {
   /** Good Bots phase 2: the eight groups the form shows, in order, each with its question. */
   groups: LeverGroupView[];
   fields: ConfigFieldView[];
+  /**
+   * Good Bots phase 5: whether a guided session may have a practice step on this platform
+   * (`practiceStepEnabled`: its own switch and the output screen's). Read-only: the step editor
+   * offers the practice kind only while it is true; saves check it again on their own.
+   */
+  practiceSteps: boolean;
 }
 
 export {
@@ -455,6 +465,7 @@ export class ConfigRegistryService {
       isAuthor: can(roles, ChatbotCapability.MANAGE_PEOPLE),
       groups: leverGroupViews(),
       fields,
+      practiceSteps: practiceStepEnabled(),
     };
   }
 

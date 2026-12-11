@@ -1,0 +1,131 @@
+import React, { useState } from "react";
+
+import { useGetOutboundSettingsQuery } from "@api";
+import { Segmented, TimePicker } from "@components/v2";
+
+import { FOLLOW_UPS_COPY as C } from "./copy";
+import {
+  type FollowUpLanguage,
+  followUpsView,
+  howItGoes,
+  languagesOf,
+  quietWindowsOf,
+  textFor,
+  whenItGoes,
+} from "./followUpsTiming";
+
+const fill = (text: string, values: Record<string, string | number>) =>
+  text.replace(/\{(\w+)\}/g, (_m, key: string) => String(values[key] ?? ""));
+
+/** The most check-ins a good bot may have (`FOLLOW_UPS_LIMITS.checkIns.max` in ally-be). */
+const MAX_CHECK_INS = 3;
+/** The example session's end: an evening, when a lot of sessions end. */
+export const EXAMPLE_END = "20:00";
+
+const hours = (n: number) => (n === 1 ? C.hours.one : fill(C.hours.other, { n }));
+
+const sentOn = (day: number, at: string) =>
+  fill(day === 0 ? C.sendsAt[0] : day === 1 ? C.sendsAt[1] : C.sendsAt.other, { day, at });
+
+/**
+ * Good Bots phase 5: what the follow-ups setting sends and when, read-only, beside the setting. It
+ * reads the setting's saved value (so it follows every save, the copilot's too) and the good bot's
+ * WhatsApp quiet hours, which a check-in waits out unless it has its own. Each check-in shows in a
+ * chosen language with the text a person writing in it would get, and when it goes for a session
+ * that ends at an example time, after quiet hours and night mode.
+ */
+export const FollowUpsPreview: React.FC<{ chatbotId: string; value: unknown }> = ({
+  chatbotId,
+  value,
+}) => {
+  const view = followUpsView(value);
+  // The good bot's other WhatsApp messages' quiet hours: used when the follow-ups set none. While
+  // they load, or if they can't be read, the usual 21:00 to 08:00 stands in (as on the server).
+  const outbound = useGetOutboundSettingsQuery(chatbotId, { skip: !view.on || !!view.quietHours });
+  const botQuiet = outbound.data?.quietHours ?? null;
+  const windows = quietWindowsOf(view, botQuiet);
+  const written = languagesOf(view.checkIns);
+  const [picked, setPicked] = useState<FollowUpLanguage>("en");
+  const language = written.includes(picked) || !written.length ? picked : written[0];
+  const [endsAt, setEndsAt] = useState(EXAMPLE_END);
+
+  return (
+    <aside
+      className="ally-ws__session-preview"
+      aria-label={C.label}
+      data-testid="follow-ups-preview"
+    >
+      <p className="ally-label">{C.label}</p>
+      <p className="ally-small ally-ws__hint">{C.hint}</p>
+
+      {!view.on ? (
+        <p className="ally-small">{C.off}</p>
+      ) : (
+        <>
+          {written.length > 1 && (
+            <Segmented
+              label={C.languages}
+              value={language}
+              options={written.map(l => ({ id: l, label: C.languageNames[l] }))}
+              onChange={setPicked}
+            />
+          )}
+          <TimePicker label={C.example} value={endsAt} step={60} onChange={setEndsAt} />
+
+          <ol className="ally-ws__follow-ups">
+            {view.checkIns.map((checkIn, index) => {
+              const shown = textFor(checkIn, language);
+              const when = whenItGoes(endsAt, checkIn.delayHours, windows);
+              const how = howItGoes(checkIn, when.hoursAfter);
+              return (
+                <li
+                  key={checkIn.id}
+                  className="ally-ws__follow-up"
+                  data-testid={`follow-up-${index}`}
+                >
+                  <p className="ally-small ally-home__strong">
+                    {fill(C.checkIn, { n: index + 1, delay: hours(checkIn.delayHours) })}
+                  </p>
+                  <div className={`ally-ws__bubble${how === "skipped" ? " is-skipped" : ""}`}>
+                    <p className="ally-small">{shown.text || C.noText}</p>
+                  </div>
+                  {shown.language && shown.language !== language && (
+                    <p className="ally-small ally-ws__hint">
+                      {fill(C.fallback, {
+                        wanted: C.languageNames[language],
+                        used: C.languageNames[shown.language],
+                      })}
+                    </p>
+                  )}
+                  <p className="ally-small" data-testid={`follow-up-${index}-when`}>
+                    {sentOn(when.day, when.at)} {when.moved ? C.moved : ""}
+                  </p>
+                  <p className="ally-small ally-ws__hint" data-testid={`follow-up-${index}-how`}>
+                    {fill(C.how[how], { name: checkIn.templateName ?? "" })}
+                  </p>
+                </li>
+              );
+            })}
+          </ol>
+
+          <p className="ally-label">{C.rules}</p>
+          <ul className="ally-small ally-ws__follow-up-rules">
+            <li>{C.rule.after}</li>
+            <li>{C.rule.skip}</li>
+            <li>
+              {fill(view.quietHours ? C.rule.quiet : C.rule.quietBot, {
+                start: windows[0].start,
+                end: windows[0].end,
+              })}
+            </li>
+            {view.nightMode && <li>{C.rule.night}</li>}
+            <li>{C.rule.zone}</li>
+            {view.checkIns.length < MAX_CHECK_INS && (
+              <li>{fill(C.rule.more, { n: MAX_CHECK_INS })}</li>
+            )}
+          </ul>
+        </>
+      )}
+    </aside>
+  );
+};

@@ -413,6 +413,7 @@ export class CopilotEvalStores {
             ? this.leverView(field, merge)
             : this.view(field, this.values[field.name]);
         }),
+        practiceSteps: false,
       };
     },
     read: async (chatbotId: string, name: string) => {

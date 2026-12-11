@@ -2369,3 +2369,43 @@ describe('Feedback from people, through the registry (Good Bots phase 5)', () =>
     expect(t.chatbot.settings.feedback).toBeUndefined();
   });
 });
+
+describe('ConfigRegistryService: practice steps on this platform (Good Bots phase 5)', () => {
+  const KEYS = [
+    'GOOD_BOTS_PRACTICE_STEP_ENABLED',
+    'GOOD_BOTS_OUTPUT_SCREEN_ENABLED',
+  ] as const;
+  const saved = Object.fromEntries(KEYS.map((k) => [k, process.env[k]]));
+  afterEach(() => {
+    for (const k of KEYS) {
+      if (saved[k] === undefined) delete process.env[k];
+      else process.env[k] = saved[k];
+    }
+  });
+
+  const practiceSteps = async (
+    env: Partial<Record<(typeof KEYS)[number], string>>,
+  ) => {
+    for (const k of KEYS) delete process.env[k];
+    Object.assign(process.env, env);
+    const t = setup();
+    homeStore(t, {});
+    return (await t.service.snapshot('bot', 5)).practiceSteps;
+  };
+
+  it('says practice steps are off unless both their switch and the output screen are on', async () => {
+    expect(await practiceSteps({})).toBe(false);
+    expect(
+      await practiceSteps({ GOOD_BOTS_PRACTICE_STEP_ENABLED: 'true' }),
+    ).toBe(false);
+    expect(
+      await practiceSteps({ GOOD_BOTS_OUTPUT_SCREEN_ENABLED: 'true' }),
+    ).toBe(false);
+    expect(
+      await practiceSteps({
+        GOOD_BOTS_PRACTICE_STEP_ENABLED: 'true',
+        GOOD_BOTS_OUTPUT_SCREEN_ENABLED: 'true',
+      }),
+    ).toBe(true);
+  });
+});

@@ -1,6 +1,6 @@
 import React from "react";
 
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // `@constants` first: the admin app's barrel does module-load-time work.
@@ -36,6 +36,12 @@ import { SESSION_COPY as S } from "../session/copy";
 // eslint-disable-next-line import/first
 import { CHECK_DELAY_MS, SessionEditor } from "../session/SessionEditor";
 
+/** A copy string with its {n} (or every named value) filled in. */
+const fill = (text: string, values: number | Record<string, string | number>) =>
+  text.replace(/\{(\w+)\}/g, (_m, key: string) =>
+    String(typeof values === "number" ? values : (values[key] ?? "")),
+  );
+
 const SCRIPT = {
   version: 1,
   key: "small_steps",
@@ -65,7 +71,7 @@ const field = (name: string, value: unknown, version = "v1"): AssistantConfigFie
 
 const editor = (
   value: unknown,
-  { save = vi.fn(), isOwner = true, disabledReason = null as string | null } = {},
+  { save = vi.fn(), isOwner = true, disabledReason = null as string | null, practice = false } = {},
 ) =>
   render(
     <SessionEditor
@@ -74,6 +80,7 @@ const editor = (
       disabledReason={disabledReason}
       save={save}
       isOwner={isOwner}
+      practice={practice}
     />,
   );
 
@@ -168,6 +175,138 @@ describe("SessionEditor (SS1 S11)", () => {
     expect(screen.queryByText(S.signOff)).toBeNull();
     editor(SCRIPT, { isOwner: false });
     expect(screen.queryByText(S.signOff)).toBeNull();
+  });
+});
+
+const P = S.practice;
+const ADD_PRACTICE = `+ ${S.kinds.practice}`;
+
+/** A session with a practice step, as stored. */
+const PRACTICE_SCRIPT = {
+  ...SCRIPT,
+  steps: [
+    SCRIPT.steps[0],
+    {
+      id: "say_no",
+      kind: "practice",
+      text: "Your manager asks you to stay late again. You want to say no, kindly.",
+      character: {
+        name: "Ravi, your manager",
+        brief: "Busy and a little pushy.",
+        snags: ["The deadline moved up."],
+      },
+      difficulty: "hard",
+      turns: 5,
+    },
+    SCRIPT.steps[2],
+  ],
+};
+
+describe("SessionEditor: practice steps (Good Bots phase 5)", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    h.check.mockReset().mockResolvedValue({ problems: [] });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("never offers a practice step while practice steps are off", () => {
+    editor(SCRIPT);
+    expect(screen.queryByText(ADD_PRACTICE)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: `${fill(S.kindOf, 1)}: ${S.kinds.say}` }));
+    expect(screen.queryByRole("option", { name: S.kinds.practice })).toBeNull();
+  });
+
+  it("adds one, with its character, difficulty, turns and twists, and saves them", async () => {
+    const save = vi.fn(
+      async (value: unknown): Promise<SaveOutcome> => ({ status: "saved", version: "v2", value }),
+    );
+    editor(SCRIPT, { practice: true, save });
+    fireEvent.click(screen.getByText(ADD_PRACTICE));
+    const step = within(screen.getByTestId("session-step-2"));
+    fireEvent.change(step.getByLabelText(P.setup), {
+      target: { value: "Your friend wants to borrow money again." },
+    });
+    fireEvent.change(step.getByLabelText(P.name), { target: { value: "Meera, your friend" } });
+    fireEvent.change(step.getByLabelText(P.brief), {
+      target: { value: "Kind, but keeps asking." },
+    });
+    fireEvent.change(step.getByLabelText(P.snags), {
+      target: { value: "She says it's urgent.\n\n" },
+    });
+    fireEvent.click(step.getByRole("button", { name: `${P.turns} ${fill(P.turnsOption, 4)}` }));
+    fireEvent.click(screen.getByRole("option", { name: fill(P.turnsOption, 6) }));
+    await act(async () => {
+      vi.advanceTimersByTime(CHECK_DELAY_MS);
+    });
+    await waitFor(() => expect(h.check).toHaveBeenCalled());
+    fireEvent.click(screen.getByText(S.save));
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    const [value] = save.mock.calls[0] as unknown as [{ steps: Record<string, unknown>[] }];
+    expect(value.steps.map(s => s.kind)).toEqual(["say", "ask", "practice", "safety"]);
+    expect(value.steps[2]).toEqual({
+      id: "practice",
+      kind: "practice",
+      text: "Your friend wants to borrow money again.",
+      character: {
+        name: "Meera, your friend",
+        brief: "Kind, but keeps asking.",
+        snags: ["She says it's urgent."],
+      },
+      difficulty: "realistic",
+      turns: 6,
+    });
+  });
+
+  it("shows the server's problems on the part they name", async () => {
+    h.check.mockResolvedValue({
+      problems: [
+        {
+          path: "steps[1].character.brief",
+          message: "Describe the character in up to 600 characters.",
+        },
+      ],
+    });
+    editor(PRACTICE_SCRIPT, { practice: true });
+    const step = within(screen.getByTestId("session-step-1"));
+    fireEvent.change(step.getByLabelText(P.brief), { target: { value: "" } });
+    await act(async () => {
+      vi.advanceTimersByTime(CHECK_DELAY_MS);
+    });
+    expect(await step.findByText("Describe the character in up to 600 characters.")).toBeTruthy();
+    expect(step.getByLabelText(P.brief).getAttribute("aria-invalid")).toBe("true");
+    expect(step.getByLabelText(P.name).getAttribute("aria-invalid")).toBeNull();
+  });
+
+  it("shows what a person meets: a labelled role-play, with whom, how long, and the feedback", () => {
+    editor(PRACTICE_SCRIPT, { practice: true });
+    const preview = within(screen.getByTestId("practice-preview"));
+    expect(preview.getByText(P.preview.label)).toBeTruthy();
+    expect(
+      preview.getByText(
+        fill(P.preview.summary, {
+          turns: 5,
+          name: "Ravi, your manager",
+          difficulty: P.difficulties.hard,
+        }),
+      ),
+    ).toBeTruthy();
+    expect(preview.getByText(P.preview.tryAgain)).toBeTruthy();
+    expect(preview.getByText(P.preview.continue)).toBeTruthy();
+  });
+
+  it("keeps a stored practice step readable but locked while practice steps are off, and lets it go", () => {
+    editor(PRACTICE_SCRIPT);
+    const step = within(screen.getByTestId("session-step-1"));
+    expect(step.getByText(P.off)).toBeTruthy();
+    expect((step.getByLabelText(P.name) as HTMLInputElement).value).toBe("Ravi, your manager");
+    expect((step.getByLabelText(P.name) as HTMLInputElement).disabled).toBe(true);
+    expect((step.getByLabelText(P.brief) as HTMLTextAreaElement).disabled).toBe(true);
+    expect((step.getByLabelText(P.setup) as HTMLTextAreaElement).disabled).toBe(true);
+    fireEvent.click(step.getByText(fill(S.remove, 2)));
+    expect(screen.queryByText(P.off)).toBeNull();
+    expect(screen.getAllByTestId(/^session-step-/)).toHaveLength(2);
   });
 });
 
