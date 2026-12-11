@@ -15,6 +15,7 @@ import { LoggerService } from 'src/logger/logger.service';
 import { PromptSharedService } from 'src/prompt/service/prompt-shared.service';
 import { LlmCompletionService } from 'src/llm-agent/service/llm-completion.service';
 import { LlmTask } from 'src/learn/enum/llm-task.enum';
+import { opensElement } from 'src/learn/util/autofill-shared.util';
 import { SettingsService } from 'src/settings/service/settings.service';
 import { toPromptCode } from 'src/prompt/util/prompt-code.util';
 import { loadPromptTemplate } from 'src/common/util/prompt-template.util';
@@ -351,7 +352,8 @@ export class VoiceNoteService {
    * runtime values in a single left-to-right pass, so injected content (which
    * may itself contain braces or angle brackets, e.g. the fields JSON) is never
    * re-scanned. Unknown `{{placeholders}}` collapse to empty; unknown `<tokens>`
-   * (which occur naturally in prose) are left untouched.
+   * (which occur naturally in prose) are left untouched, and so is a `<name>`
+   * that opens a `<name>…</name>` element: that is a delimiter, not a slot.
    */
   private renderTemplate(
     template: string,
@@ -359,7 +361,18 @@ export class VoiceNoteService {
   ): string {
     return template.replace(
       /\{\{\s*(\w+)\s*\}\}|<(\w+)>/g,
-      (match, braceKey?: string, angleKey?: string) => {
+      (
+        match: string,
+        braceKey: string | undefined,
+        angleKey: string | undefined,
+        offset: number,
+      ) => {
+        if (
+          angleKey !== undefined &&
+          opensElement(template, angleKey, offset + match.length)
+        ) {
+          return match;
+        }
         const key = braceKey ?? angleKey;
         if (key && key in variables) return variables[key] ?? '';
         return braceKey !== undefined ? '' : match;

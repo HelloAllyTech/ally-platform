@@ -460,6 +460,14 @@ describe('OpenAITranslationsService', () => {
       expect(out).toBe('No placeholders here.');
     });
 
+    it('renderTemplate fills <var> but keeps a <var>…</var> delimiter', () => {
+      const service = createService({});
+      const fn = (service as any).renderTemplate.bind(service);
+      const tpl = 'To <languageName>:\n<text>\n{{text}}\n</text>';
+      const out = fn(tpl, { languageName: 'Hindi', text: 'Hello' });
+      expect(out).toBe('To Hindi:\n<text>\nHello\n</text>');
+    });
+
     it('buildUserPrompt fills languageName and inputJson', () => {
       const service = createService({});
       const tpl = 'USR {{languageName}} {{inputJson}}';

@@ -1,4 +1,11 @@
-import { stripMarkdownFences } from '../autofill-shared.util';
+import { readFileSync } from 'fs';
+import { join } from 'path';
+
+import {
+  opensElement,
+  renderTemplate,
+  stripMarkdownFences,
+} from '../autofill-shared.util';
 
 describe('stripMarkdownFences', () => {
   it('returns plain text unchanged', () => {
@@ -50,5 +57,84 @@ describe('stripMarkdownFences', () => {
   it('does not strip inline backticks inside content', () => {
     const input = 'use `npm install` to add deps';
     expect(stripMarkdownFences(input)).toBe(input);
+  });
+});
+
+describe('renderTemplate', () => {
+  it('fills {{name}} and a bare <name> placeholder', () => {
+    expect(
+      renderTemplate('Hi {{ name }}, meet <name>.', { name: 'Asha' }),
+    ).toBe('Hi Asha, meet Asha.');
+  });
+
+  it('empties an unknown {{name}} and keeps an unknown <name>', () => {
+    expect(renderTemplate('a{{missing}}b <other> c', {})).toBe('ab <other> c');
+  });
+
+  it('keeps a <name> tag that opens a <name>…</name> element', () => {
+    const template =
+      'Message:\n<message>\n{{message}}\n</message>\n<text>\n{{reply}}\n</text>';
+    expect(
+      renderTemplate(template, {
+        message: 'are you real?',
+        reply: 'No, a bot.',
+      }),
+    ).toBe(
+      'Message:\n<message>\nare you real?\n</message>\n<text>\nNo, a bot.\n</text>',
+    );
+  });
+
+  it('renders the output screen default with each delimiter once', () => {
+    const template = readFileSync(
+      join(__dirname, '../../../prompts/output_screen/screen.txt'),
+      'utf8',
+    );
+    const out = renderTemplate(template, {
+      context: 'CTX_X',
+      message: 'MSG_X',
+      reply: 'REPLY_X',
+    });
+    expect(out.split('MSG_X')).toHaveLength(2);
+    expect(out.split('REPLY_X')).toHaveLength(2);
+    expect(out).toMatch(/<person_message>\nMSG_X\n<\/person_message>/);
+    expect(out).toMatch(/<text>\nREPLY_X\n<\/text>/);
+  });
+
+  it('still fills a lone <name> placed before a <name>…</name> element', () => {
+    expect(
+      renderTemplate('Say <reply>. Answer as <reply>{{reply}}</reply>.', {
+        reply: 'ok',
+      }),
+    ).toBe('Say ok. Answer as <reply>ok</reply>.');
+  });
+
+  it('still fills <name> inside an inserted value, as before', () => {
+    expect(
+      renderTemplate('{{scene}}', {
+        scene: 'Greet <learner>.',
+        learner: 'Ravi',
+      }),
+    ).toBe('Greet Ravi.');
+  });
+
+  it('does not treat a variable value as a closing tag for the template', () => {
+    expect(
+      renderTemplate('<feedback>\n{{rubric}}', {
+        feedback: 'F',
+        rubric: '</feedback>',
+      }),
+    ).toBe('F\n</feedback>');
+  });
+});
+
+describe('opensElement', () => {
+  it('is true when the next same-named tag closes it', () => {
+    const t = '<a>x</a>';
+    expect(opensElement(t, 'a', 3)).toBe(true);
+  });
+
+  it('is false for a lone tag or one followed by another opening tag', () => {
+    expect(opensElement('<a> then <a>x</a>', 'a', 3)).toBe(false);
+    expect(opensElement('<a> and nothing', 'a', 3)).toBe(false);
   });
 });

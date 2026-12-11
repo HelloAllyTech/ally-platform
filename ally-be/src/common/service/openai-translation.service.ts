@@ -61,6 +61,7 @@ import { PromptSharedService } from 'src/prompt/service/prompt-shared.service';
 import { OPENAI_TRACK_CONTENT_TRANSLATION_PROMPT_CODE } from 'src/common/constants/openai-translations.constants';
 import { toPromptCode } from 'src/prompt/util/prompt-code.util';
 import { loadPromptTemplate } from 'src/common/util/prompt-template.util';
+import { renderTemplate } from 'src/learn/util/autofill-shared.util';
 import {
   OPENAI_TRACK_CONTENT_TRANSLATION,
   renderPrompt,
@@ -136,12 +137,8 @@ export class OpenAITranslationsService {
     template: string,
     variables: Record<string, string>,
   ): string {
-    // Support both {{var}} (legacy) and <var> (unified format)
-    return template
-      .replace(/\{\{\s*(\w+)\s*\}\}/g, (_, key) => variables[key] ?? '')
-      .replace(/<(\w+)>/g, (match, key) =>
-        key in variables ? String(variables[key] ?? '') : match,
-      );
+    // Both {{var}} (legacy) and <var> (unified format); see the shared helper.
+    return renderTemplate(template, variables);
   }
 
   /* ------------------------------------------------------------------
