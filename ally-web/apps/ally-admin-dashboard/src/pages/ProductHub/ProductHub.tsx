@@ -36,6 +36,24 @@ const HubManualPage = lazy(() =>
   import("./manual/HubManualPage").then(module => ({ default: module.HubManualPage })),
 );
 
+// Strategy (11 Dec): the old Strategy page's views (question cards, the document, markdown) load on
+// demand, as the old route's do.
+const HubStrategyPage = lazy(() =>
+  import("./strategy/HubStrategyPage").then(module => ({ default: module.HubStrategyPage })),
+);
+
+const strategyPage = (
+  <Suspense
+    fallback={
+      <div className="p-6">
+        <InlineLoading />
+      </div>
+    }
+  >
+    <HubStrategyPage />
+  </Suspense>
+);
+
 const manualPage = (
   <Suspense
     fallback={
@@ -131,6 +149,7 @@ export const ProductHub: React.FC = () => {
             <Route path={`${HUB_SEGMENTS.bugs}/:id`} element={<BugPage />} />
             {/* One route for the front page and every page, so the chat stays as you move. */}
             <Route path={`${HUB_SEGMENTS.manual}/*`} element={manualPage} />
+            <Route path={HUB_SEGMENTS.strategy} element={strategyPage} />
             <Route path={HUB_SEGMENTS.updates} element={<UpdatesHome />} />
             <Route path={`${HUB_SEGMENTS.updates}/:id`} element={<UpdatePage />} />
             <Route path={HUB_SEGMENTS.roadmap} element={<RoadmapPage />} />

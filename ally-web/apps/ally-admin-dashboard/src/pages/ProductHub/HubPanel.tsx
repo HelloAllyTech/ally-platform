@@ -17,6 +17,8 @@ import { InterviewsList, useCanSeeInterviews } from "./interviews/InterviewsList
 import { WithRoadmapRole, useManualAccess } from "./manual/access";
 import { NeedsQueue } from "./needs-you/NeedsQueue";
 import { RoadmapList } from "./roadmap/RoadmapList";
+import { useHubStrategy } from "./strategy/access";
+import { StrategyPane } from "./strategy/StrategyPane";
 import { UpdatesList } from "./updates/UpdatesList";
 import { useCanSeeUpdates } from "./updates/useHubUpdates";
 
@@ -96,6 +98,8 @@ export const HubPanel: React.FC<{
   const bugs = useHubBugs().allowed;
   const bugsWaiting = useBugsWaitingCount();
   const missedUpdates = useMissedUpdates().missed.length;
+  // Strategy (11 Dec): the old Strategy page's gates, including a Roadmap role.
+  const strategy = useHubStrategy().see;
 
   // Needs you keeps its queue of cards, Interviews its notes, Manual its contents, Updates its list;
   // everywhere else, the one Roadmap list. The rail's Roadmap icon opens straight to the list
@@ -119,6 +123,7 @@ export const HubPanel: React.FC<{
     );
   } else if (middleFor === "updates" && updates) middle = <UpdatesList onNavigate={onNavigate} />;
   else if (middleFor === "bugs" && bugs) middle = <BugsList onNavigate={onNavigate} />;
+  else if (middleFor === "strategy" && strategy) middle = <StrategyPane onNavigate={onNavigate} />;
 
   // Board H §1: the nav as a 3 × 2 grid, filled down the left column, then the right, so Tab
   // follows the columns: New idea, Needs you, Interviews | Bugs, Updates, Manual. Someone who
@@ -176,6 +181,8 @@ export const HubPanel: React.FC<{
         ) : undefined,
       ),
     );
+  // Strategy comes last, after Manual (owner, 11 Dec): Needs you keeps its place.
+  const strategyCell = strategy ? [nav("strategy", p.strategy, hubPath.strategy())] : [];
   const grid = (items: React.ReactNode[]) => (
     <nav
       aria-label={p.label}
@@ -202,11 +209,11 @@ export const HubPanel: React.FC<{
           {manual ? (
             // The Manual also needs a Roadmap role (the old route's RoadmapGate); without one the
             // grid closes up as if it weren't there.
-            <WithRoadmapRole fallback={grid(cells)}>
-              {grid([...cells, nav("manual", p.manual, hubPath.manual())])}
+            <WithRoadmapRole fallback={grid([...cells, ...strategyCell])}>
+              {grid([...cells, nav("manual", p.manual, hubPath.manual()), ...strategyCell])}
             </WithRoadmapRole>
           ) : (
-            grid(cells)
+            grid([...cells, ...strategyCell])
           )}
         </div>
         {onCollapse && (

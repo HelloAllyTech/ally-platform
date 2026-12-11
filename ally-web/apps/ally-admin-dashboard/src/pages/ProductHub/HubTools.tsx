@@ -12,7 +12,7 @@ const c = hubCopy.header;
 
 /**
  * The old Roadmap's tools the person can open today, for the Tools menu during the transition.
- * User Interviews, Bugs and the Product Manual are not among them: they are in the Hub's own
+ * User Interviews, Bugs, the Product Manual and Strategy are not among them: they are in the Hub's own
  * panel (chunks 10e, 10l, 10j).
  */
 export const hubToolLinks = (
@@ -24,10 +24,8 @@ export const hubToolLinks = (
     hasFeature(features, FeatureToggleKey.PRODUCT_ROADMAP);
   if (!roadmap) return [];
   const t = hubCopy.tools;
-  return [
-    { key: "roadmap", label: t.oldRoadmap, to: ROUTES.ROADMAP },
-    { key: "strategy", label: t.strategy, to: ROUTES.ROADMAP_STRATEGY },
-  ];
+  // Strategy is in the Hub's own panel since 11 Dec; the old Roadmap still has it under its tabs.
+  return [{ key: "roadmap", label: t.oldRoadmap, to: ROUTES.ROADMAP }];
 };
 
 /** A small menu button: Escape and a click outside close it, and focus goes back to the button. */

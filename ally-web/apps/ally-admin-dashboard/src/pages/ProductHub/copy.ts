@@ -25,6 +25,7 @@ export const hubCopy = {
     bugs: "Bugs",
     bugsWaiting: (n: number) => (n === 1 ? "1 bug waiting on you" : `${n} bugs waiting on you`),
     manual: "Manual",
+    strategy: "Strategy",
     updates: "Updates",
     roadmap: "Roadmap",
     settings: "Settings",

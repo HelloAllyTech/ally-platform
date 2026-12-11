@@ -154,6 +154,11 @@ vi.mock("../interviews/InterviewsList", () => ({
   useCanSeeInterviews: () => s.features.includes("product_roadmap"),
 }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+vi.mock("../strategy/access", async importOriginal => ({
+  ...(await importOriginal<typeof import("../strategy/access")>()),
+  // Strategy's own gates are tested in strategy.test.tsx; here the panel has no Strategy cell.
+  useHubStrategy: () => ({ see: false, known: true, isOwner: false, views: ["strategy"] }),
+}));
 
 const { HubPanel } = await import("../HubPanel");
 const { HubManualPage } = await import("../manual/HubManualPage");

@@ -1003,7 +1003,7 @@ describe("Strategy fit and the PRD (chunk 09)", () => {
       const line = screen.getByTestId("waits-on-you");
       expect(line.textContent).toBe("This waits on your answer in Strategy.");
       expect(within(line).getByRole("link", { name: "Strategy" }).getAttribute("href")).toBe(
-        "/roadmap/strategy",
+        "/product-hub/strategy",
       );
       expect(screen.queryByText(/Nothing is needed from you/)).toBeNull();
       expect(

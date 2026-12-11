@@ -91,6 +91,11 @@ vi.mock("../interviews/InterviewsList", () => ({
   InterviewsList: () => <div data-testid="mid-interviews" />,
   useCanSeeInterviews: () => true,
 }));
+vi.mock("../strategy/access", async importOriginal => ({
+  ...(await importOriginal<typeof import("../strategy/access")>()),
+  // Strategy's own gates are tested in strategy.test.tsx; here the panel has no Strategy cell.
+  useHubStrategy: () => ({ see: false, known: true, isOwner: false, views: ["strategy"] }),
+}));
 
 const { BugPage, BugReportPage, BugsHome } = await import("../bugs/BugsPages");
 const { BugsList } = await import("../bugs/BugsList");

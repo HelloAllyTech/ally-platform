@@ -79,9 +79,17 @@ const FACTORS: {
  * A PANEL, NOT A MODAL: the drawer owns the heading, the width and the single Close, so the h2
  * and the "Done" button that used to bracket this content are gone.
  */
-export const StrategyRankingManager: React.FC = () => {
+/**
+ * `showWeights` false: the strategy goals alone, as the Product Hub's Strategy › Goals shows them.
+ * The weights only sort the old Roadmap's board, so they stay on its Settings page (owner, 11 Dec).
+ */
+export const StrategyRankingManager: React.FC<{ showWeights?: boolean }> = ({
+  showWeights = true,
+}) => {
   const { data, isLoading } = useGetRoadmapStrategyGoalsQuery();
-  const { data: weights, isLoading: isWeightsLoading } = useGetRoadmapRankWeightsQuery();
+  const { data: weights, isLoading: isWeightsLoading } = useGetRoadmapRankWeightsQuery(undefined, {
+    skip: !showWeights,
+  });
 
   const [createGoal, { isLoading: isCreating }] = useCreateRoadmapStrategyGoalMutation();
   const [renameGoal] = useRenameRoadmapStrategyGoalMutation();
@@ -215,10 +223,12 @@ export const StrategyRankingManager: React.FC = () => {
 
   return (
     <div className="flex flex-col gap-6">
-      <p className="text-typography-secondary text-sm">
-        The outcomes the board is ranked against, and how much each factor counts. These are not the
-        same as product goals, which are the category an opportunity is filed under.
-      </p>
+      {showWeights && (
+        <p className="text-typography-secondary text-sm">
+          The outcomes the board is ranked against, and how much each factor counts. These are not
+          the same as product goals, which are the category an opportunity is filed under.
+        </p>
+      )}
 
       {/* ── strategy goals ─────────────────────────────────────────────── */}
       <section className="flex flex-col gap-3">
@@ -368,59 +378,61 @@ export const StrategyRankingManager: React.FC = () => {
       </section>
 
       {/* ── weights ────────────────────────────────────────────────────── */}
-      <section className="flex flex-col gap-3">
-        <div>
-          <h3 className="text-typography-primary text-base">Ranking weights</h3>
-          <p className="text-typography-secondary mt-1 text-sm">
-            Relative, not percentages — 3/3/1/3/3 means votes, admins backing, strategy and picks
-            each count three times as much as effort. Changing these re-sorts the board immediately
-            and never re-runs the AI.
-          </p>
-        </div>
+      {showWeights && (
+        <section className="flex flex-col gap-3">
+          <div>
+            <h3 className="text-typography-primary text-base">Ranking weights</h3>
+            <p className="text-typography-secondary mt-1 text-sm">
+              Relative, not percentages — 3/3/1/3/3 means votes, admins backing, strategy and picks
+              each count three times as much as effort. Changing these re-sorts the board
+              immediately and never re-runs the AI.
+            </p>
+          </div>
 
-        {isWeightsLoading || !weights ? (
-          <SkeletonText paragraph lineCount={4} />
-        ) : (
-          <ul className="flex flex-col gap-3">
-            {factors.map(factor => {
-              const value = weights[factor.key] ?? 0;
-              // The share each factor actually contributes, which is the number an admin is
-              // really setting — "3" means nothing without the other three.
-              const share = weightTotal > 0 ? Math.round((value / weightTotal) * 100) : 0;
+          {isWeightsLoading || !weights ? (
+            <SkeletonText paragraph lineCount={4} />
+          ) : (
+            <ul className="flex flex-col gap-3">
+              {factors.map(factor => {
+                const value = weights[factor.key] ?? 0;
+                // The share each factor actually contributes, which is the number an admin is
+                // really setting — "3" means nothing without the other three.
+                const share = weightTotal > 0 ? Math.round((value / weightTotal) * 100) : 0;
 
-              return (
-                <li key={factor.key} className="flex items-start gap-3">
-                  <div className="min-w-0 grow">
-                    <p className="text-typography-primary text-sm">{factor.label}</p>
-                    <p className="text-typography-secondary mt-0.5 text-xs">{factor.hint}</p>
-                  </div>
-                  <div className="w-20 shrink-0">
-                    <TextInput
-                      id={`weight-${factor.key}`}
-                      labelText={factor.label}
-                      hideLabel
-                      type="number"
-                      inputMode="numeric"
-                      min={0}
-                      max={10}
-                      value={weightDrafts[factor.key] ?? String(value)}
-                      invalid={!!invalidWeightKeys[factor.key]}
-                      invalidText="Enter a whole number between 0 and 10."
-                      onChange={event =>
-                        setWeightDrafts(prev => ({ ...prev, [factor.key]: event.target.value }))
-                      }
-                      onBlur={event => commitWeight(factor.key, event.target.value)}
-                    />
-                  </div>
-                  <span className="text-typography-secondary w-10 shrink-0 pt-2 text-right text-xs">
-                    {share}%
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </section>
+                return (
+                  <li key={factor.key} className="flex items-start gap-3">
+                    <div className="min-w-0 grow">
+                      <p className="text-typography-primary text-sm">{factor.label}</p>
+                      <p className="text-typography-secondary mt-0.5 text-xs">{factor.hint}</p>
+                    </div>
+                    <div className="w-20 shrink-0">
+                      <TextInput
+                        id={`weight-${factor.key}`}
+                        labelText={factor.label}
+                        hideLabel
+                        type="number"
+                        inputMode="numeric"
+                        min={0}
+                        max={10}
+                        value={weightDrafts[factor.key] ?? String(value)}
+                        invalid={!!invalidWeightKeys[factor.key]}
+                        invalidText="Enter a whole number between 0 and 10."
+                        onChange={event =>
+                          setWeightDrafts(prev => ({ ...prev, [factor.key]: event.target.value }))
+                        }
+                        onBlur={event => commitWeight(factor.key, event.target.value)}
+                      />
+                    </div>
+                    <span className="text-typography-secondary w-10 shrink-0 pt-2 text-right text-xs">
+                      {share}%
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+      )}
     </div>
   );
 };

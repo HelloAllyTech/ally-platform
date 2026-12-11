@@ -35,7 +35,6 @@ import {
   useNotSureHeldQuestionMutation,
 } from "@api/productHubNeedsYou";
 import { useGetHubOpportunityQuery } from "@api/productHubRoadmap";
-import { ROUTES } from "@constants";
 
 import { cardPrimary, DecisionCard, type DecisionDraft } from "../components/DecisionCard";
 import { LeaderDecisionCard } from "../components/DecisionCardLeader";
@@ -992,7 +991,7 @@ const Next: React.FC<{
             <span data-testid="waits-on-you">
               {status.mine === "decision" ? c.waitingOnYouDecision : c.waitingOnYouStrategy}{" "}
               <Link
-                to={status.mine === "decision" ? hubPath.needsYou() : ROUTES.ROADMAP_STRATEGY}
+                to={status.mine === "decision" ? hubPath.needsYou() : hubPath.strategy()}
                 className="text-primary-500 underline-offset-2 hover:underline"
               >
                 {status.mine === "decision" ? c.needsYouLink : c.strategyLink}
