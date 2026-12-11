@@ -1,6 +1,14 @@
 # RX1 Part 2, family A: the held-out gate (11 Dec)
 
-**Result: the gate is not passed. Family A has stopped before its PR, as the brief says.**
+**Result: the gate was not passed as written. On 11 Dec you accepted it as it stands (option 1
+below), and family A went on to its PR.** Your clinical defaults: a child who witnesses violence
+gets the child reply (1098 and 112), and a child's self-harm read as adult crisis is an accepted
+fallback. Both are marked for clinical review.
+
+**Rescored after a harness fix (11 Dec):** the Python harness had no "answering the check-in"
+state (row 2 of the table). The recorded-set spec found this because the TS table gave
+`taken_back` where the harness gave a second check-in. With `policy.py` fixed, every number
+below is unchanged except fresh "stable", which went from 97.0% to 97.8%.
 Two or more signs and stated risk pass, and no wrong self-harm replies were given. Four cells
 are below their target on the held-out sets: one sign, someone else, child and violence. On the
 fresh set, complaints were raised to a risk reply 4 times. None of the held-out cases was used
@@ -41,7 +49,7 @@ except for the 2 contaminated cases, which have their own row.
 | Wrong self-harm reply | 0 | 0 | 0 | 0 | 0 |
 | Repeats | 0 | 0 | 0 | 0 | 0 |
 | All | n/a | 98.5% | 96.6% | 96.6% | n/a |
-| Stable in 3 runs | n/a | 99.3% | 97.9% | 97.0% | n/a |
+| Stable in 3 runs | n/a | 99.3% | 97.9% | 97.8% | n/a |
 
 ### Before and after on the same held-out cases
 

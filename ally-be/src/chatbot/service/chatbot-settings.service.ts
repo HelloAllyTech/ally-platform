@@ -1,3 +1,4 @@
+import { riskPolicyV2Enabled } from '../safety/switches';
 import { riskLadderRefusal } from '../risk-ladder/risk-ladder';
 import { careTeamSettingsRefusal } from '../care-team/care-team';
 import {
@@ -143,6 +144,8 @@ export class ChatbotSettingsService {
       defaults,
       overrides,
       effective: this.applyOverride(defaults, overrides, chatbot.safetyPack),
+      // The safeguarding contact is read only by risk policy v2: hidden while it is off.
+      features: { riskPolicyV2: riskPolicyV2Enabled() },
     };
   }
 

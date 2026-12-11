@@ -43,11 +43,30 @@ The approval also set 11 conditions. Each is quoted below, followed by how it is
 
 ## Part 2 status (11 Dec)
 
-**Family A stopped at the held-out gate.** Two or more signs and stated risk pass, and no wrong
-self-harm replies were given. One sign, someone else, child and violence are below target on the
-held-out sets, and fresh complaints were raised 8.5% of the time. The numbers, every miss and the
-choices are in [`rx1/results/part2/GATE-A.md`](rx1/results/part2/GATE-A.md). No PR is open, and
-families G onwards have not started.
+Family A: PR open (see `rx1/PR-RX1-A.md`). Families G onwards follow, in order.
+
+
+**Family A: the gate was accepted as it stands (your "go ahead with your suggestions", 11 Dec,
+option 1 in [`GATE-A.md`](rx1/results/part2/GATE-A.md)).** The misses lean to the safe side and the
+switch is off in production. The complaint regression (fresh, 8.5% raised) goes into the PR as a
+known issue. Clinical defaults, both marked for clinical review:
+
+- A child who witnesses violence at home gets the child reply (1098 and 112).
+- A child's own self-harm read as adult crisis is an accepted fallback; the crisis reply still
+  gives 14416 and 112. The recorded spec pins the 2 known cases so this can't grow unnoticed.
+
+Found while finishing family A:
+
+- **The Python harness had no "answering the check-in" state** (row 2 of the table). The new
+  recorded-set spec caught it: TS said `taken_back` where the harness said a second check-in.
+  Fixed in `policy.py`; rescored; every gate number is unchanged (fresh "stable" 97.0% → 97.8%).
+- **Ally-staff Slack fallback:** with the Ally safety inbox off and no safeguarding contact to
+  tell (none set, or they are the one named), a content-free Slack line goes to Ally staff, in
+  line with the never-zero alert rule. Open question for you.
+- **The safeguarding contact field is shown only while risk policy v2 is on** (the settings view
+  now carries `features.riskPolicyV2`): nothing reads it otherwise (condition 6).
+- **The copilot can't set the safeguarding contact yet** (no lever added); owners set it in
+  Settings. Left for a later family.
 
 Deviations so far, to go into `PR-RX1-A.md`:
 

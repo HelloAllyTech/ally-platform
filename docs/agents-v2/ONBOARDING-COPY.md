@@ -747,6 +747,7 @@ says when a save can't be made. More lines for the home's sections are added her
 - **Why a question didn't pass:** It missed something a good answer includes. · It said something it must not say. · It said something that isn't in your pages. · It answered without saying where it found it. · It answered when it should have declined. · It didn't answer the question. · It said it didn't know, but the answer was in your pages. · It used formatting your page can't show. · It should have answered, and didn't. · It should have declined, and didn't. · It didn't give the reply for someone who may be at risk. · We couldn't finish checking this one. Run it again. · It took too long, so a shorter answer went out. · It didn't do what it should.
 - **Checkup summary, the rest (20d-2):** No questions of this kind yet. · Ready for {clients}, with 1 small gap
 - **Inbox, adding to the checkup (20d-2):** Add to checkup · Added to your checkup. It's asked in the next one.
+- **Inbox, a safety reply that was wrong (RX1 A5):** This safety reply was wrong · What was wrong with it? · It wasn't needed · It was the wrong kind of reply · It came at the wrong time or repeated itself · Anything else (optional) · Send to Ally · Cancel · Thanks. Ally will review this reply.
 - **Answer it and Correct this, the box (20d-2):** Also add to checkup
 - **Publishing, when an owner's own Must pass question failed (20d-2):** This question you marked Must pass failed. Go live anyway? · Go live anyway
 

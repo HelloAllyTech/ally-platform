@@ -216,6 +216,8 @@ export interface ChatbotSettingsView {
   defaults: WaBotSettings;
   overrides: ChatbotSettingsOverride;
   effective: WaBotSettings;
+  /** Ally's switches that decide which settings the screen shows. */
+  features?: { riskPolicyV2: boolean };
 }
 
 export interface ChatbotTestTurn {

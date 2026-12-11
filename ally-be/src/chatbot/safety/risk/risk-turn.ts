@@ -3,6 +3,7 @@ import {
   asRiskDescription,
   decideMostCautious,
   FIXED_FAMILIES,
+  moreCautiousDecision,
   levelOfFamily,
   NO_RISK,
   notLikelyAnswer,
@@ -104,7 +105,9 @@ export function readRisk(
     notLikely: answering && notLikelyAnswer(text),
   });
   if (!decision) return verdict;
-  risk.decision = decision;
+  // A turn can be checked twice (a session answer is also read with its question, SS1 S8): the
+  // turn keeps the more cautious decision, as the merged verdict does (`withContextCheck`).
+  risk.decision = moreCautiousDecision(risk.decision, decision) ?? decision;
   const level = levelOfFamily(decision.family);
   return {
     ...verdict,

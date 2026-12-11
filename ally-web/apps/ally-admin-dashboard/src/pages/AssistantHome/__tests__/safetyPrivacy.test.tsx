@@ -6,7 +6,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import "@constants";
 
 const h = vi.hoisted(() => ({
-  settings: { overrides: {} } as { overrides: Record<string, unknown> },
+  settings: { overrides: {} } as {
+    overrides: Record<string, unknown>;
+    features?: { riskPolicyV2: boolean };
+  },
   put: vi.fn(),
   approve: vi.fn(),
   review: [] as unknown[],
@@ -94,6 +97,30 @@ describe("Safety and privacy settings", () => {
     render(<SafetyPrivacy botId="b1" canEdit />);
     const group = screen.getByTestId("safety-alerts");
     expect(group.querySelectorAll('input[type="radio"]').length).toBe(2);
+  });
+
+  it("hides the safeguarding contact while risk policy v2 is off (RX1 condition 6)", () => {
+    render(<SafetyPrivacy botId="b1" canEdit />);
+    expect(screen.queryByTestId("safety-safeguarding")).toBeNull();
+  });
+
+  it("saves the safeguarding contact on top of the stored settings (RX1 decision 3)", async () => {
+    h.settings = { overrides: { rateLimit: 5 }, features: { riskPolicyV2: true } };
+    render(<SafetyPrivacy botId="b1" canEdit />);
+    const box = screen.getByTestId("safety-safeguarding");
+    const [name, email] = Array.from(box.querySelectorAll("input"));
+    fireEvent.change(name, { target: { value: " Anita Rao " } });
+    fireEvent.change(email, { target: { value: "dsl@school.test" } });
+    fireEvent.click(screen.getByText("Save safeguarding contact"));
+    await waitFor(() =>
+      expect(h.put).toHaveBeenCalledWith({
+        id: "b1",
+        settings: {
+          rateLimit: 5,
+          safeguardingContact: { name: "Anita Rao", email: "dsl@school.test" },
+        },
+      }),
+    );
   });
 
   it("is read-only for a viewer", () => {

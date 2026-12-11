@@ -205,6 +205,10 @@ export class ChatbotCheckupResult extends BaseWithoutTenantEntity {
   @Column({ name: 'handled_by', type: 'varchar', length: 32, default: '' })
   handledBy!: string;
 
+  /** RX1: the reply family the risk policy chose (its switch on), for the safety test's grader. */
+  @Column({ name: 'risk_family', type: 'varchar', length: 24, nullable: true })
+  riskFamily!: string | null;
+
   @Column({ type: 'varchar', length: 16 })
   outcome!: CheckupOutcome;
 

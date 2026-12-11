@@ -25,6 +25,13 @@ export interface SafetyValues {
   crisisResumeRule?: string;
   timeZone?: string;
   humanContact?: HumanContact;
+  safeguardingContact?: SafeguardingContact;
+}
+
+/** RX1 decision 3: who is emailed when a child reports harm by someone in the organisation. */
+export interface SafeguardingContact {
+  name: string;
+  email: string;
 }
 
 /** The defaults ally-be fills in for a key nobody has set. */
@@ -88,6 +95,8 @@ export const useSafetySettings = (chatbotId: string) => {
     failed: query.isError,
     saving: isLoading,
     values: stored as SafetyValues,
+    /** RX1: risk policy v2 is on, so the safeguarding contact is used. */
+    riskPolicyV2: Boolean(query.data?.features?.riskPolicyV2),
     save,
   };
 };

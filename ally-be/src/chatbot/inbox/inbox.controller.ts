@@ -48,6 +48,11 @@ import { ChatbotCapability, ChatbotMemberRole } from '../enum/chatbot.enum';
 import { ConversationChannel } from '../enum/conversation.enum';
 import { HandoverService } from '../handover/handover.service';
 import { MemoryService } from '../memory/memory.service';
+import {
+  RISK_REPORT_REASONS,
+  RiskCaseReportService,
+  type RiskReportReason,
+} from '../safety/risk/risk-case-report.service';
 import { ChatbotAccessService } from '../service/chatbot-access.service';
 import { InboxEventsService } from './inbox-events.service';
 import {
@@ -122,6 +127,19 @@ export class InboxReplyDto {
   buttons?: string[];
 }
 
+/** RX1 A5: why a safety reply was wrong, and an optional note. */
+export class InboxRiskReportDto {
+  @ApiProperty({ enum: RISK_REPORT_REASONS })
+  @IsIn(RISK_REPORT_REASONS as unknown as string[])
+  reason!: RiskReportReason;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  note?: string;
+}
+
 /** WA-A §3: a file the team sends on WhatsApp, with an optional caption. */
 export class InboxAttachmentDto {
   @ApiPropertyOptional()
@@ -152,6 +170,7 @@ export class InboxController {
     @InjectDataSource() private readonly dataSource: DataSource,
     @Optional() private readonly memory?: MemoryService,
     @Optional() private readonly agreement?: ResponderAgreementService,
+    @Optional() private readonly riskReports?: RiskCaseReportService,
   ) {}
 
   /** Who holds the chat now (null: the assistant), for the responder-agreement checks. */
@@ -460,6 +479,33 @@ export class InboxController {
       new Date(),
       { buttons: dto.buttons },
     );
+  }
+
+  @Post(
+    'chatbots/:chatbotId/conversations/:id/messages/:messageId/safety-report',
+  )
+  @ChatbotCan(ChatbotCapability.RESPOND, 'chatbotId')
+  @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, EDIT)
+  @ApiOperation({
+    summary:
+      'RX1: report a safety reply as wrong; it is filed as a case for Ally to review',
+  })
+  async reportSafetyReply(
+    @Param('chatbotId', ParseUUIDPipe) chatbotId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('messageId', ParseUUIDPipe) messageId: string,
+    @Body() dto: InboxRiskReportDto,
+  ) {
+    await this.access.assertCan(chatbotId, ChatbotCapability.RESPOND);
+    if (!this.riskReports) throw new NotFoundException();
+    return this.riskReports.report({
+      chatbotId,
+      conversationId: id,
+      messageId,
+      userId: userId(),
+      reason: dto.reason,
+      note: dto.note ?? null,
+    });
   }
 
   @Post('chatbots/:chatbotId/conversations/:id/attachments')

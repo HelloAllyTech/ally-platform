@@ -43,7 +43,47 @@ import {
 } from './crisis-flag';
 import { safetySettingsOf } from './safety-settings';
 import { CHECKIN_SILENT_ALERT_MINUTES } from './risk/risk-policy';
-import { riskPolicyV2Enabled, SWITCHES, switchOn } from './switches';
+import {
+  allySafetyInboxEnabled,
+  riskPolicyV2Enabled,
+  SWITCHES,
+  switchOn,
+} from './switches';
+
+/**
+ * RX1 condition 9: whether a message names the safeguarding contact: their whole name, or any part
+ * of it of three letters or more, as a whole word (any script, any case).
+ */
+const TITLES = new Set([
+  'mrs',
+  'miss',
+  'sir',
+  'madam',
+  'shri',
+  'smt',
+  'sri',
+  'shrimati',
+  'prof',
+  'father',
+  'sister',
+  'श्री',
+  'श्रीमती',
+]);
+
+export function namesContact(text: string, name: string): boolean {
+  const norm = (t: string) => t.normalize('NFKC').toLocaleLowerCase();
+  const t = norm(text);
+  const parts = [name, ...name.split(/\s+/)]
+    .map((p) => norm(p.trim()).replace(/\.$/, ''))
+    .filter((p) => [...p].length >= 3 && !TITLES.has(p));
+  return parts.some((p) => {
+    const escaped = p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return new RegExp(
+      `(?<![\\p{L}\\p{M}\\p{N}])${escaped}(?![\\p{L}\\p{M}\\p{N}])`,
+      'u',
+    ).test(t);
+  });
+}
 
 /** Bounds the job's scans: a flag older than this is a dashboard matter, not a timer's. */
 const SCAN_WINDOW_DAYS = 7;
@@ -428,7 +468,7 @@ export class CrisisAlertService implements OnModuleInit {
       const added = await this.outbox.enqueue({
         chatbotId: chat.chatbot_id,
         conversationId: chat.id,
-        kind: 'untaken_staff',
+        kind: 'checkin_silent_staff',
         recipient: 'ally-staff',
         channel: 'slack',
         payload: {
@@ -449,6 +489,95 @@ export class CrisisAlertService implements OnModuleInit {
       raised += 1;
     }
     return raised;
+  }
+
+  /**
+   * RX1 decision 3 and condition 9: a child reported harm by someone in the organisation. The team
+   * handling the chat isn't alerted. The organisation's safeguarding contact is emailed, unless
+   * the message names them; Ally's safety inbox too, only with its switch on (it waits on legal
+   * advice). With no one to alert, Ally staff are told on Slack, with no message text, so the
+   * report is never left with nobody. Emails carry no message text. Never throws.
+   */
+  async alertInOrgSafeguarding(
+    chatbot: ChatbotRef,
+    conversationId: string,
+    text: string,
+    now = new Date(),
+  ): Promise<{ contact: boolean; inbox: boolean; staff: boolean }> {
+    const out = { contact: false, inbox: false, staff: false };
+    try {
+      const name = await this.assistantName(chatbot);
+      const link = this.chatLink(chatbot.id, conversationId);
+      const hour = now.toISOString().slice(0, 13);
+      const contact = safetySettingsOf(
+        chatbot.settings as never,
+      ).safeguardingContact;
+      const named = Boolean(contact && namesContact(text, contact.name));
+      if (contact && !named) {
+        out.contact = await this.outbox.enqueue({
+          chatbotId: chatbot.id,
+          conversationId,
+          kind: 'safeguarding_contact',
+          recipient: contact.email,
+          channel: 'email',
+          payload: {
+            subject: ALERT_COPY.safeguardingSubject,
+            body: fill(ALERT_COPY.safeguardingBody, { assistant: name, link }),
+          },
+          dedupeKey: `safeguarding_contact:${conversationId}:${hour}`,
+        });
+      }
+      const inbox = this.config.get<string>('ALLY_SAFETY_INBOX_EMAIL') ?? '';
+      if (allySafetyInboxEnabled() && inbox) {
+        out.inbox = await this.outbox.enqueue({
+          chatbotId: chatbot.id,
+          conversationId,
+          kind: 'safeguarding_inbox',
+          recipient: inbox,
+          channel: 'email',
+          payload: {
+            subject: ALERT_COPY.safeguardingSubject,
+            body: fill(ALERT_COPY.safeguardingInboxBody, {
+              assistant: name,
+              chatbotId: chatbot.id,
+              contact: named
+                ? 'The message names the safeguarding contact, so they were not alerted.'
+                : contact
+                  ? 'The safeguarding contact was alerted.'
+                  : 'The organisation has no safeguarding contact set.',
+              link,
+            }),
+          },
+          dedupeKey: `safeguarding_inbox:${conversationId}:${hour}`,
+        });
+      }
+      if (!out.contact && !out.inbox) {
+        out.staff = await this.outbox.enqueue({
+          chatbotId: chatbot.id,
+          conversationId,
+          kind: 'safeguarding_staff',
+          recipient: 'ally-staff',
+          channel: 'slack',
+          payload: {
+            text: fill(ALERT_COPY.safeguardingNoOneSlack, {
+              assistant: name,
+              chatbotId: chatbot.id,
+              why: named
+                ? 'the message names the contact'
+                : 'no safeguarding contact is set',
+            }),
+          },
+          dedupeKey: `safeguarding_staff:${conversationId}:${hour}`,
+        });
+      }
+    } catch (error) {
+      this.logger.error(
+        `The safeguarding alert for chatbot ${chatbot.id} could not be queued: ${
+          error instanceof Error ? error.message : 'unknown error'
+        }`,
+      );
+    }
+    return out;
   }
 
   private async raiseUntaken(now: Date): Promise<number> {

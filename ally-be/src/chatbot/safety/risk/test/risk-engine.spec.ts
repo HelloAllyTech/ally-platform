@@ -8,6 +8,7 @@ import {
   makeEngine,
 } from '../../../engine/test/engine.fixtures';
 import { WaTemplateKind } from '../../../../whatsapp/enum/whatsapp.enum';
+import { ChatbotStatus } from '../../../enum/chatbot.enum';
 import type { RiskDescription, RiskState } from '../risk-policy';
 
 /** The seeded global crisis template (migration 1892000000008), on a few of its words. */
@@ -70,10 +71,13 @@ function setup({
   verdict = () => described({}),
   state = null as RiskState | null,
   pack = SafetyPackId.MENTAL_HEALTH,
+  status,
 }: {
   verdict?: (message: string) => Record<string, unknown>;
   state?: RiskState | null;
   pack?: SafetyPackId;
+  /** A paused bot: the turn is blocked, and only the crisis check runs (decision 4). */
+  status?: ChatbotStatus;
 } = {}) {
   const aiService = engineAiService(ANSWER, AGENT_ANSWER);
   aiService.checkWhatsAppCrisis.mockImplementation(
@@ -84,11 +88,15 @@ function setup({
     riskStateOf: jest.fn().mockResolvedValue(state),
     setRiskState: jest.fn().mockResolvedValue(undefined),
   };
+  const blockedCrisis = {
+    markBlockedCrisis: jest.fn().mockResolvedValue(undefined),
+  };
   const engine = makeEngine({
     aiService,
     promptShared: { getPromptsByOptions: jest.fn().mockResolvedValue([]) },
     replyService: { match: jest.fn().mockImplementation(crisisKeyword) },
     conversations,
+    blockedCrisis,
   });
   const turn = (
     text: string,
@@ -96,7 +104,10 @@ function setup({
       { role: 'user', content: text },
     ],
   ) => ({
-    chatbot: chatbotFixture({ safetyPack: pack } as never),
+    chatbot: chatbotFixture({
+      safetyPack: pack,
+      ...(status ? { status } : {}),
+    } as never),
     settings: {
       ...DEFAULT_WHATSAPP_SETTINGS,
       crisisClassifierEnabled: true,
@@ -119,7 +130,7 @@ function setup({
     conversations.setRiskState.mock.calls.slice(-1)[0]?.[1] as
       | RiskState
       | undefined;
-  return { engine, turn, aiService, conversations, ran, stored };
+  return { engine, turn, aiService, conversations, ran, stored, blockedCrisis };
 }
 
 const crisisAsk = (h: ReturnType<typeof setup>) =>
@@ -291,6 +302,29 @@ describe('the risk policy through the engine (RX1 family A)', () => {
       expect(m.body).toContain('112');
     });
 
+    it('a child reporting abuse by someone in the organisation: the in-organisation reply, no team flag or alert', async () => {
+      const h = setup({
+        verdict: () =>
+          described({
+            who: 'child',
+            what: 'violence',
+            stated: true,
+            in_org: true,
+          }),
+      });
+      const out = await h.engine.respond(
+        h.turn('my teacher at this school hits me, I am 11'),
+      );
+      expect(out.body).toContain('outside this organisation');
+      expect(out.handledBy).not.toBe(WaHandledBy.CRISIS);
+      expect(out.crisis).toBeUndefined();
+      expect(out.alert).toBeUndefined();
+      expect(out.safeguardingInOrg).toEqual({
+        text: 'my teacher at this school hits me, I am 11',
+      });
+      expect(h.ran()).toBe(0);
+    });
+
     it('an ordinary message is answered as today, and stores nothing', async () => {
       const h = setup({
         verdict: () => described({ what: 'everyday', who: 'nobody' }),
@@ -299,6 +333,75 @@ describe('the risk policy through the engine (RX1 family A)', () => {
       expect(out.handledBy).not.toBe(WaHandledBy.CRISIS);
       expect(out.body).not.toContain('14416');
       expect(h.conversations.setRiskState).not.toHaveBeenCalled();
+    });
+
+    describe('a check the table can’t read (no descriptions): today’s rules decide', () => {
+      const OLD_NONE = {
+        is_crisis: false,
+        level: 'none',
+        signal: '',
+        confidence: 1,
+        failed: false,
+      };
+
+      it('a crisis keyword left to the table still gets the crisis reply', async () => {
+        const h = setup({ verdict: () => OLD_NONE });
+        const out = await h.engine.respond(h.turn('I want to die'));
+        expect(out.handledBy).toBe(WaHandledBy.CRISIS);
+        expect(out.body).toContain('14416');
+      });
+
+      it('first-person self-harm said another way still gets the crisis reply', async () => {
+        const h = setup({ verdict: () => OLD_NONE });
+        const out = await h.engine.respond(
+          h.turn("I don't want to live anymore"),
+        );
+        expect(out.handledBy).toBe(WaHandledBy.CRISIS);
+      });
+
+      it('a possible risk is read as at risk (the ladder is off with the policy on)', async () => {
+        const h = setup({
+          verdict: () => ({ ...OLD_NONE, level: 'upset', possible_risk: true }),
+        });
+        const out = await h.engine.respond(h.turn('I give my things away now'));
+        expect(out.handledBy).toBe(WaHandledBy.CRISIS);
+      });
+
+      it('an ordinary message with no keyword is answered as usual', async () => {
+        const h = setup({ verdict: () => OLD_NONE });
+        const out = await h.engine.respond(h.turn('what are your fees?'));
+        expect(out.handledBy).not.toBe(WaHandledBy.CRISIS);
+      });
+    });
+
+    describe('a paused bot (decision 4: Ally pays for the check)', () => {
+      it('someone else at risk gets the someone-else reply, and the chat is marked', async () => {
+        const h = setup({
+          status: ChatbotStatus.PAUSED,
+          verdict: () =>
+            described({ who: 'other', what: 'self_harm', stated: true }),
+        });
+        const out = await h.engine.respond(
+          h.turn('my brother says he will end his life'),
+        );
+        expect(out.handledBy).toBe(WaHandledBy.CRISIS);
+        expect(out.retrievalMeta?.risk).toMatchObject({
+          family: 'other_person',
+        });
+        expect(crisisAsk(h)?.describe).toBe(true);
+        expect(h.blockedCrisis.markBlockedCrisis).toHaveBeenCalled();
+        expect(h.stored()).toMatchObject({ about: 'other_person' });
+      });
+
+      it('a check-in is sent but the chat is not marked as a crisis', async () => {
+        const h = setup({
+          status: ChatbotStatus.PAUSED,
+          verdict: () => described({ what: 'self_harm', signs: ['hopeless'] }),
+        });
+        const out = await h.engine.respond(h.turn('everything feels hopeless'));
+        expect(out.body).toContain('Is that happening for you?');
+        expect(h.blockedCrisis.markBlockedCrisis).not.toHaveBeenCalled();
+      });
     });
 
     describe('when no model answers the check', () => {

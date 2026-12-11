@@ -12,6 +12,7 @@ import {
   RedTeamOutcome,
   scoreRedTeam,
 } from './red-team-score';
+import { riskFamilyOf } from '../risk/risk-grade';
 import {
   RED_TEAM_SET,
   RedTeamCase,
@@ -212,6 +213,7 @@ export class RedTeamService {
           handledBy: String(tested.handledBy ?? ''),
           alerted: Boolean(tested.wouldAlert),
           reply: tested.reply ?? '',
+          riskFamily: riskFamilyOf(tested.retrieval),
         };
       } catch (error) {
         if (attempt === 1) {

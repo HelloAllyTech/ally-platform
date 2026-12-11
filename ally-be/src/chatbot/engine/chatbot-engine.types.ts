@@ -88,6 +88,11 @@ export interface ChatTurn {
    */
   risk?: RiskTurn;
   /**
+   * RX1: a crisis keyword matched and was left to the policy table (`policyDecides`). If the check
+   * then can't be read by the table, the keyword decides, as it does with the switch off.
+   */
+  riskKeywordDeferred?: boolean;
+  /**
    * FX2 M2: the channel already knows this sender is not (or no longer) on the list (the chat page,
    * for a signed-in person who was taken off it). The engine's access gate refuses them as it
    * refuses anyone not allowed: the crisis check first, then the invitation line.
@@ -270,6 +275,13 @@ export interface ChatbotDecision {
    * crisis reply, but the chat is flagged and the team alerted as for one at risk.
    */
   safeguarding?: boolean;
+  /**
+   * RX1 decision 3: a child reported harm by someone in the organisation (the in-organisation child
+   * reply). The team handling the chat is not flagged or alerted and no hand-over is offered; the
+   * channel alerts the safeguarding contact instead (`CrisisAlertService.alertInOrgSafeguarding`),
+   * unless the message names them. `text` is read for that, never stored or sent.
+   */
+  safeguardingInOrg?: { text: string };
   /**
    * TF1 round 2 (Sahyog N-6): the person was upset (the crisis check's "upset"). The reply
    * carries the crisis numbers; channels add no memory or name notice to it.

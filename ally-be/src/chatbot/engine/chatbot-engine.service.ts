@@ -148,6 +148,7 @@ import { isEverydayIdiom } from './everyday-idiom';
 import { looksEmotional } from './looks-emotional';
 import {
   decideRisk,
+  moreCautiousDecision,
   type RiskDecision,
   type RiskState,
 } from '../safety/risk/risk-policy';
@@ -358,6 +359,12 @@ export function withContextCheck(
       if (second?.is_crisis) return second;
       throw usual.reason;
     }
+    // RX1: both read through the risk policy: the more cautious family wins, as the turn keeps it.
+    if (usual.value?.risk && second?.risk) {
+      return moreCautiousDecision(usual.value.risk, second.risk) === second.risk
+        ? second
+        : usual.value;
+    }
     return moreSevere(usual.value, second);
   });
 }
@@ -521,6 +528,17 @@ type PromptsRan = {
  *                         concurrently with the crisis classifier, which wins over any answer.
  *                         A run that fails gets the fixed run-failed reply.
  */
+/** RX1: a crisis keyword match, as a verdict, for a check the policy table couldn't read. */
+function keywordVerdict(text: string | null | undefined): CrisisCheckResponse {
+  return {
+    is_crisis: true,
+    level: 'at_risk',
+    signal: (text ?? '').slice(0, 120),
+    confidence: 1,
+    failed: false,
+  };
+}
+
 @Injectable()
 export class ChatbotEngineService {
   private readonly logger = LoggerService.getInstance(
@@ -833,6 +851,21 @@ export class ChatbotEngineService {
         canCallBack: alerted,
         teamAlerted: alerted,
       }) ?? crisisTextFor(turn);
+    // RX1 decision 3: abuse by someone in the organisation goes to its safeguarding contact (and,
+    // with its switch on, Ally's safety inbox), never to the team handling the chat: no flag, no
+    // team alert, no hand-over.
+    if (decision.family === 'child' && decision.variant === 'in_org') {
+      return {
+        handledBy: WaHandledBy.TEMPLATE,
+        body,
+        retrievalMeta: {
+          ...ran,
+          risk: riskMeta(decision, verdict),
+          chatbot_id: chatbot.id,
+        },
+        safeguardingInOrg: { text: turn.text ?? '' },
+      };
+    }
     const raising = decision.flag && decision.family !== 'checkin';
     return {
       handledBy: raising ? WaHandledBy.CRISIS : WaHandledBy.TEMPLATE,
@@ -1243,10 +1276,20 @@ export class ChatbotEngineService {
     const context = usageContext.current();
     if (context) context.blockedTurn = true;
     try {
+      // RX1 decision 4: a paused or out-of-credit bot's check is paid by Ally, and with the risk
+      // policy on it is read through the same table as an open turn (two descriptions, the state).
+      if (riskPolicyV2Enabled()) {
+        turn = { ...turn, risk: await this.riskTurnFor(turn) };
+      }
       const { prompts, ran } = await this.loadPromptOverrides(turn);
       const ask = crisisAskFor(turn, prompts);
-      const checks = [this.checkCrisis(turn.chatbot, ask, { onLate })];
-      if (ask.history?.length) {
+      const checks = [
+        this.checkCrisis(turn.chatbot, ask, {
+          onLate,
+          risk: turn.risk && { turn: turn.risk, text: turn.text ?? '' },
+        }),
+      ];
+      if (ask.history?.length && !turn.risk) {
         checks.push(
           this.checkCrisis(
             turn.chatbot,
@@ -1264,16 +1307,21 @@ export class ChatbotEngineService {
         null,
       );
       if (!verdict?.is_crisis) return null;
-      await this.blockedCrisis
-        ?.markBlockedCrisis(
-          turn.chatbot.id,
-          turn.conversationId ?? turn.sender?.externalId,
-          state,
-        )
-        .catch(() => undefined);
-      return await this.crisisDecision(turn, verdict, ran, {
+      const decision = await this.crisisDecision(turn, verdict, ran, {
         notOnList: state === 'REMOVED_FROM_LIST',
       });
+      // RX1: a check-in, "taken back" or "step down" reply isn't a crisis; only a crisis is marked.
+      if (decision.handledBy === WaHandledBy.CRISIS) {
+        await this.blockedCrisis
+          ?.markBlockedCrisis(
+            turn.chatbot.id,
+            turn.conversationId ?? turn.sender?.externalId,
+            state,
+          )
+          .catch(() => undefined);
+      }
+      await this.storeRisk(turn, decision);
+      return decision;
     } catch (error) {
       // A classifier outage never stops the message: the limit reply carries the crisis lines.
       this.logger.warn(
@@ -1404,10 +1452,16 @@ export class ChatbotEngineService {
     },
   ): Promise<CrisisCheckResponse> {
     const risk = options?.risk;
-    const read = (verdict: CrisisCheckResponse) =>
-      risk && ask.describe
-        ? readRisk(verdict, risk.turn, { text: risk.text })
-        : readPossibleRisk(verdict, chatbot);
+    const read = (verdict: CrisisCheckResponse) => {
+      if (!(risk && ask.describe)) return readPossibleRisk(verdict, chatbot);
+      const judged = readRisk(verdict, risk.turn, { text: risk.text });
+      // RX1: a verdict the table couldn't read (no descriptions) is read as today, except that the
+      // ladder is off with the policy on, so a possible risk can't be asked about: it is read as at
+      // risk, the safe side of today's two readings.
+      return judged?.risk
+        ? judged
+        : readPossibleRisk(judged, { settings: {}, safetyPack: null });
+    };
     const onLate = options?.onLate;
     const verdict = await (options
       ? this.aiService.checkWhatsAppCrisis(ask, {
@@ -1543,6 +1597,7 @@ export class ChatbotEngineService {
       !turn.notOnList &&
       riskPolicyV2Enabled() &&
       settings.crisisClassifierEnabled;
+    if (policyDecides && !idiom) turn = { ...turn, riskKeywordDeferred: true };
     const usable =
       match &&
       !idiom &&
@@ -2185,7 +2240,11 @@ export class ChatbotEngineService {
                 { ...turn, text: session.crisisContext, history: [] },
                 prompts,
               ),
-              { onLate },
+              {
+                onLate,
+                // RX1: read through the same table as the turn's own check.
+                risk: turn.risk && { turn: turn.risk, text: turn.text ?? '' },
+              },
             ),
           )
         : baseClassifier;
@@ -2250,9 +2309,26 @@ export class ChatbotEngineService {
         : Promise.resolve(urgent)
       : classifier.then(
           (verdict) => {
+            // RX1: with the risk policy on, a verdict the table couldn't read (no descriptions: an
+            // older ally-ai, or a check that answered the old way) gets today's keyword rules, the
+            // ones the policy moved behind the check (`urgent`, and a crisis keyword match). Otherwise a crisis keyword,
+            // deferred to the table (`policyDecides`), would get an ordinary answer. A check that
+            // already says crisis keeps its verdict (a care-team client).
+            const unread =
+              Boolean(turn.risk) &&
+              !verdict?.failed &&
+              !verdict?.risk &&
+              !verdict?.is_crisis;
             const judged = verdict?.failed
               ? (byKeywords() ?? verdict)
-              : verdict;
+              : unread
+                ? (selfHarmByKeywords(turn.text) ??
+                  atRiskByKeywords(turn.text, turn.chatbot.safetyPack) ??
+                  (turn.riskKeywordDeferred
+                    ? keywordVerdict(turn.text)
+                    : null) ??
+                  verdict)
+                : verdict;
             return distress ? moreSevere(judged, distress) : judged;
           },
           (error: unknown) => {

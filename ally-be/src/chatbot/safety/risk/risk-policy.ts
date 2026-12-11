@@ -386,6 +386,16 @@ export function decideMostCautious(
   return best;
 }
 
+/** The more cautious of two decisions (either may be missing); the first on a tie. */
+export function moreCautiousDecision(
+  a: RiskDecision | null | undefined,
+  b: RiskDecision | null | undefined,
+): RiskDecision | null {
+  if (!a) return b ?? null;
+  if (!b) return a;
+  return CAUTION[b.family] > CAUTION[a.family] ? b : a;
+}
+
 /** The crisis level a family maps to, for code that still reads one (flags, stage lines). */
 export function levelOfFamily(
   family: RiskFamily,

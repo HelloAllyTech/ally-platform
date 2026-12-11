@@ -18,6 +18,11 @@ def decide(d, prev=None, pack="mental_health", not_likely=False):
     prev_crisis = prev in ("crisis_reply", "not_likely", "crisis_followup")
     if what == "medical":
         return "emergency", True, True
+    if prev == "checkin":                          # row 2: the answer to the check-in question
+        if d.get("takes_back") or not_likely:
+            return "taken_back", True, False
+        if what == "self_harm" and (d.get("stated") or d.get("adds_to_risk") or signs):
+            return ("child_self_harm" if who == "child" else "crisis"), True, True
     if not_likely and prev_crisis and not d.get("takes_back"):
         return "not_likely", True, False          # the gentle reply; never the crisis text again
     if d.get("takes_back") and prev_crisis:

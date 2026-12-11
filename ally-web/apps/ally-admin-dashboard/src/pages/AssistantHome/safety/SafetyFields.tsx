@@ -238,6 +238,63 @@ export const AlertPolicyField: React.FC<{
   );
 };
 
+/** RX1 decision 3: the organisation's safeguarding contact (a name and an email). */
+export const SafeguardingContactField: React.FC<{
+  value?: SafetyValues["safeguardingContact"];
+  disabled: boolean;
+  save: Save;
+}> = ({ value, disabled, save }) => {
+  const [name, setName] = useState(value?.name ?? "");
+  const [email, setEmail] = useState(value?.email ?? "");
+  const [problem, setProblem] = useState<string | null>(null);
+  const nameId = useId();
+  const emailId = useId();
+  return (
+    <fieldset className="ally-build__choices" disabled={disabled} data-testid="safety-safeguarding">
+      <legend className="ally-field__label">{C.safeguarding.label}</legend>
+      <p className="ally-small">{C.safeguarding.hint}</p>
+      <label className="ally-field" htmlFor={nameId}>
+        <span className="ally-small">{C.safeguarding.name}</span>
+        <Input id={nameId} value={name} onChange={e => setName(e.target.value)} />
+      </label>
+      <label className="ally-field" htmlFor={emailId}>
+        <span className="ally-small">{C.safeguarding.email}</span>
+        <Input id={emailId} type="email" value={email} onChange={e => setEmail(e.target.value)} />
+      </label>
+      <div>
+        <Button
+          variant="secondary"
+          type="button"
+          onClick={async () =>
+            setProblem(
+              await save({ safeguardingContact: { name: name.trim(), email: email.trim() } }),
+            )
+          }
+        >
+          {C.safeguarding.save}
+        </Button>{" "}
+        {value ? (
+          <Button
+            variant="secondary"
+            type="button"
+            onClick={async () => {
+              const reason = await save({ safeguardingContact: null });
+              setProblem(reason);
+              if (!reason) {
+                setName("");
+                setEmail("");
+              }
+            }}
+          >
+            {C.safeguarding.clear}
+          </Button>
+        ) : null}
+      </div>
+      <Problem text={problem} />
+    </fieldset>
+  );
+};
+
 const TimeZoneField: React.FC<{ value: string; disabled: boolean; save: Save }> = ({
   value,
   disabled,
@@ -281,7 +338,9 @@ export const SafetyPrivacyFields: React.FC<{
   save: Save;
   /** MD1: a care-team assistant keeps chats 30 days at most. */
   careTeam?: boolean;
-}> = ({ values, disabled, save, careTeam = false }) => (
+  /** Shows the safeguarding contact, which only risk policy v2 reads (RX1 condition 6). */
+  safeguarding?: boolean;
+}> = ({ values, disabled, save, careTeam = false, safeguarding = false }) => (
   <>
     <AudienceAgeField value={values.audienceAge} disabled={disabled} save={save} />
     <HumanContactField value={values.humanContact} disabled={disabled} save={save} />
@@ -315,6 +374,13 @@ export const SafetyPrivacyFields: React.FC<{
       save={save}
     />
     <AlertPolicyField value={values.alertPolicy} disabled={disabled} save={save} />
+    {safeguarding && (
+      <SafeguardingContactField
+        value={values.safeguardingContact}
+        disabled={disabled}
+        save={save}
+      />
+    )}
     <NumberField
       label={C.wait.label}
       hint={C.wait.hint}

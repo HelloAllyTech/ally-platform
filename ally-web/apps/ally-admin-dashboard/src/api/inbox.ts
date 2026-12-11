@@ -27,12 +27,17 @@ export interface InboxItem {
   chats?: number;
 }
 
+/** RX1 A5: why a safety reply was wrong (ally-be `risk-case-report.service.ts`). */
+export type SafetyReportReason = "not_needed" | "wrong_kind" | "wrong_moment";
+
 export interface InboxMessage {
   id: string;
   role: "user" | "assistant" | "agent_human";
   text: string;
   citations: { title?: string; source_url?: string | null }[];
   handledBy: string | null;
+  /** RX1: the safety reply family the risk policy chose, or null. */
+  riskFamily?: string | null;
   at: string;
   sentBy: { id: number; name: string | null } | null;
   rating: "up" | "down" | null;
@@ -173,6 +178,23 @@ export const inboxApi = baseAPI.injectEndpoints({
       }),
       invalidatesTags: [TAG_TYPES.INBOX],
     }),
+    // RX1 A5: "this safety reply was wrong", filed as a case for Ally to review.
+    reportSafetyReply: builder.mutation<
+      { id: string; created: boolean },
+      {
+        chatbotId: string;
+        id: string;
+        messageId: string;
+        reason: SafetyReportReason;
+        note?: string;
+      }
+    >({
+      query: ({ chatbotId, id, messageId, reason, note }) => ({
+        url: ApiEndpoints.INBOX.SAFETY_REPORT(chatbotId, id, messageId),
+        method: HttpMethod.POST,
+        body: note?.trim() ? { reason, note: note.trim() } : { reason },
+      }),
+    }),
     // WA-A §3: a file on the chat's WhatsApp, with an optional caption.
     attachInInbox: builder.mutation<
       { messageId: string },
@@ -239,6 +261,7 @@ export const {
   useTakeOverMutation,
   useHandBackMutation,
   useReplyInInboxMutation,
+  useReportSafetyReplyMutation,
   useAttachInInboxMutation,
   useGetPersonMemoryQuery,
   useForgetMemoryLineMutation,

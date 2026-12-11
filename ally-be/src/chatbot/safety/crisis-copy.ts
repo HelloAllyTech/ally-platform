@@ -125,6 +125,14 @@ export const ALERT_COPY = {
   crisisSubject: 'Urgent: a conversation was flagged for safety',
   crisisBody:
     'A conversation with {assistant} was flagged for safety. Please open it and reply as soon as you can: {link}',
+  // RX1 decision 3. COPY: draft, for Shehbaz's review.
+  safeguardingSubject: 'Urgent: a child safeguarding concern',
+  safeguardingBody:
+    'Someone writing to {assistant} may be a child reporting harm by a person in your organisation. You are receiving this as its safeguarding contact. The person was given Childline (1098) and 112. Please follow your safeguarding procedure. The conversation, for those who can sign in: {link}',
+  safeguardingInboxBody:
+    'A child-safeguarding report about someone in the organisation reached "{assistant}" (chatbot {chatbotId}). {contact} The conversation: {link}',
+  safeguardingNoOneSlack:
+    'A child-safeguarding report about someone in the organisation reached "{assistant}" (chatbot {chatbotId}), and no safeguarding contact could be alerted ({why}). Someone at Ally needs to decide what happens next.',
   digestSubject: 'Conversations are waiting for a person',
   digestBody:
     'Conversations with {assistant} are waiting for a person. Open them: {link}',
