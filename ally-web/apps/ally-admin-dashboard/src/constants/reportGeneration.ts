@@ -15,6 +15,33 @@ export const REPORT_GENERATION_MESSAGES = {
   PROMPT_PLACEHOLDER: "Enter helper agent prompt...",
 };
 
+/** "Test this roleplay" card at the top of the Report tab. */
+export const ROLEPLAY_TEST_MESSAGES = {
+  TITLE: "Test this roleplay",
+  INTRO:
+    "Two AI helpers practise the published roleplay: one good, one poor, both written from its rubric. A roleplay that works scores the good helper above the poor one, and only the good one passes. Takes a few minutes; both runs also appear in History.",
+  BUTTON: "Test this roleplay",
+  RETEST: "Test again",
+  RUNNING: "Testing. Both runs take a few minutes.",
+  GOOD: "Good helper",
+  POOR: "Poor helper",
+  PASS_MARK: "Pass mark",
+  NO_PASS_MARK: "No pass mark (add states to set one)",
+  NOT_SCORED: "Not scored",
+  LAST_TESTED: "Last tested",
+  VERDICT: {
+    works: "Works: the good helper passes and the poor helper does not.",
+    poor_passes:
+      'The poor helper passes. The scoring is too easy: check the "Helper should not do" behaviours and the states.',
+    good_fails:
+      "The good helper does not pass. The pass mark may be too high, or the behaviours too hard to show in one conversation.",
+    no_gap:
+      "The poor helper scored as well as the good one. The rubric is not telling good practice from bad.",
+    failed: "A run did not finish, so there is no result. Try again.",
+    running: "",
+  },
+};
+
 export const TURNS_OPTIONS = [
   { value: "10", label: "10 turns" },
   { value: "20", label: "20 turns" },

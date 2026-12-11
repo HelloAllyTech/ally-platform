@@ -105,3 +105,28 @@ export type GetReportTranscriptResponse = {
   messages: TranscriptMessage[];
   total?: number;
 };
+
+/** One run of "Test this roleplay" (an ordinary Scenario Report). */
+export type RoleplayTestRun = {
+  reportId: string;
+  status: string;
+  score: number | null;
+};
+
+export type RoleplayTestVerdict =
+  | "running"
+  | "failed"
+  | "works"
+  | "poor_passes"
+  | "good_fails"
+  | "no_gap";
+
+/** The newest "Test this roleplay" pair: an AI good helper and an AI poor helper. */
+export type RoleplayTestView = {
+  testId: string;
+  startedAt: string;
+  passScore: number | null;
+  good: RoleplayTestRun;
+  poor: RoleplayTestRun;
+  verdict: RoleplayTestVerdict;
+};
