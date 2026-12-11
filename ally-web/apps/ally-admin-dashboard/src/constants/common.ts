@@ -1680,6 +1680,12 @@ export const ApiEndpoints = {
       `/v1/product-hub/ideas/${encodeURIComponent(id)}/pieces/${encodeURIComponent(pieceId)}`,
     // The Idea agent's interview (chunk 06).
     IDEA_INTERVIEW: (id: string) => `/v1/product-hub/ideas/${encodeURIComponent(id)}/interview`,
+    /** Revamp R6: an idea's draft PRD margin notes (Ask the Hub, comments). */
+    IDEA_NOTES: (id: string) => `/v1/product-hub/ideas/${encodeURIComponent(id)}/notes`,
+    IDEA_NOTE_REPLIES: (id: string, noteId: string) =>
+      `/v1/product-hub/ideas/${encodeURIComponent(id)}/notes/${encodeURIComponent(noteId)}/replies`,
+    IDEA_NOTE_RESOLVE: (id: string, noteId: string) =>
+      `/v1/product-hub/ideas/${encodeURIComponent(id)}/notes/${encodeURIComponent(noteId)}/resolve`,
     IDEA_INTERVIEW_QUESTION: (
       id: string,
       questionId: string,

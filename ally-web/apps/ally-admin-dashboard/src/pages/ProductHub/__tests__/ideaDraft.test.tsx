@@ -4,7 +4,14 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const s = vi.hoisted(() => ({ accept: vi.fn() }));
+const s = vi.hoisted(() => ({
+  accept: vi.fn(),
+  add: vi.fn(),
+  reply: vi.fn(),
+  resolve: vi.fn(),
+  notes: [] as unknown[],
+  owner: null as null | { userId: number; name: string },
+}));
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("@api/productHub", () => ({
@@ -16,6 +23,19 @@ vi.mock("@api/productHubInterview", () => ({
     (id: string) => ({ unwrap: () => Promise.resolve(s.accept(id)) }),
     { isLoading: false },
   ],
+}));
+const mutation = (fn: (x: unknown) => unknown) => () => [
+  (x: unknown) => ({ unwrap: () => Promise.resolve(fn(x)) }),
+  { isLoading: false },
+];
+vi.mock("@api/productHubDraftNotes", () => ({
+  productHubDraftNotesApi: {
+    endpoints: { getHubDraftNotes: { useQueryState: () => ({ data: { notes: s.notes } }) } },
+  },
+  useGetHubDraftNotesQuery: () => ({ data: { notes: s.notes, owner: s.owner } }),
+  useAddHubDraftNoteMutation: mutation(x => s.add(x)),
+  useReplyHubDraftNoteMutation: mutation(x => s.reply(x)),
+  useResolveHubDraftNoteMutation: mutation(x => s.resolve(x)),
 }));
 // The round card is the interview's own (covered in answerFirst.test.tsx).
 vi.mock("../home/AnswerFirst", () => ({
@@ -136,7 +156,27 @@ const draw = (data = interview()) =>
     </MemoryRouter>,
   );
 
-beforeEach(() => s.accept.mockReset());
+beforeEach(() => {
+  for (const f of [s.accept, s.add, s.reply, s.resolve]) f.mockReset();
+  s.notes = [];
+  s.owner = null;
+});
+
+const note = (over: Record<string, unknown> = {}) => ({
+  id: "n1",
+  kind: "comment",
+  pieceId: "p1",
+  quote: "weekly cohorts",
+  body: "Kriti’s team added cohort filters.",
+  by: { userId: 7, name: "Sandeep" },
+  at: "2026-12-11T10:00:00Z",
+  mine: false,
+  hub: null,
+  resolvedAt: null,
+  canResolve: false,
+  replies: [],
+  ...over,
+});
 
 describe("the draft PRD (revamp R5)", () => {
   it("has a section per needed piece, each with where it stands", () => {
@@ -194,5 +234,86 @@ describe("the draft PRD (revamp R5)", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Make it an Opportunity" }));
     await waitFor(() => expect(screen.getByText("opportunity page")).toBeTruthy());
     expect(s.accept).toHaveBeenCalledWith("i1");
+  });
+});
+
+describe("the draft's margin (revamp R6)", () => {
+  it("marks each open note's text in the draft and shows its thread, the Hub's answer too", () => {
+    s.notes = [
+      note(),
+      note({
+        id: "n2",
+        kind: "hub",
+        quote: "one by one",
+        body: "Do they use WhatsApp?",
+        mine: true,
+        by: { userId: 1, name: "Gopi" },
+        hub: {
+          status: "answered",
+          answer: "Mostly WhatsApp.",
+          citations: [{ label: "Interviews" }],
+        },
+        canResolve: true,
+      }),
+      note({ id: "n3", quote: "Filter by", resolvedAt: "2026-12-11T11:00:00Z", body: "Done" }),
+    ];
+    draw();
+    const marks = [...document.querySelectorAll("mark")].map(m => m.textContent);
+    expect(marks).toEqual(["weekly cohorts", "one by one"]);
+    const threads = screen.getAllByTestId("draft-note");
+    expect(threads).toHaveLength(2);
+    expect(threads[0].textContent).toMatch(/Sandeep · Kriti’s team added cohort filters\./);
+    expect(threads[0].textContent).toMatch(/Comment for people · the Hub doesn’t reply/);
+    expect(within(threads[0]).queryByRole("button", { name: "Resolve" })).toBeNull();
+    expect(threads[1].textContent).toMatch(
+      /You · Do they use WhatsApp\?.*Mostly WhatsApp\.Interviews/,
+    );
+    fireEvent.click(within(threads[1]).getByRole("button", { name: "Resolve" }));
+    expect(s.resolve).toHaveBeenCalledWith({ ideaId: "i1", noteId: "n2" });
+    // Resolved threads fold under one line.
+    fireEvent.click(screen.getByRole("button", { name: "1 resolved" }));
+    expect(screen.getAllByTestId("draft-note")).toHaveLength(3);
+  });
+
+  it("select text, Ask the Hub: the question goes with the text and its section", async () => {
+    s.add.mockReturnValue({ id: "n9" });
+    draw(interview({ batch: [] }));
+    const p = screen.getByText("Trainers running weekly cohorts.");
+    const range = document.createRange();
+    range.setStart(p.firstChild!, 17);
+    range.setEnd(p.firstChild!, 31);
+    Object.assign(range, { getBoundingClientRect: () => ({ top: 100, left: 40 }) });
+    window.getSelection()!.removeAllRanges();
+    window.getSelection()!.addRange(range);
+    fireEvent.mouseUp(p);
+    fireEvent.click(within(screen.getByTestId("draft-selection")).getByText("Ask the Hub"));
+    const box = screen.getByRole("textbox", { name: "Ask the Hub about this" });
+    expect(screen.getByTestId("draft-note-composer").textContent).toMatch(/“weekly cohorts”/);
+    fireEvent.change(box, { target: { value: "Which cohorts?" } });
+    fireEvent.click(screen.getByRole("button", { name: "Ask" }));
+    await waitFor(() =>
+      expect(s.add).toHaveBeenCalledWith({
+        ideaId: "i1",
+        kind: "hub",
+        body: "Which cohorts?",
+        quote: "weekly cohorts",
+        pieceId: "p1",
+      }),
+    );
+    await waitFor(() => expect(screen.queryByTestId("draft-note-composer")).toBeNull());
+  });
+
+  it("someone else's draft: read it, see what the owner was asked; no answering, chat or Make", () => {
+    s.owner = { userId: 1, name: "Gopi" };
+    draw(interview({ mine: false }));
+    expect(screen.queryByTestId("round")).toBeNull();
+    expect(screen.getByTestId("idea-draft-asked").textContent).toBe(
+      "Asked the owner: What counts as not started?",
+    );
+    expect(screen.queryByTestId("idea-draft-make")).toBeNull();
+    expect(screen.queryByRole("link", { name: "Open in chat" })).toBeNull();
+    expect(screen.getByTestId("idea-draft-owner").textContent).toBe(
+      "Gopi’s draft · you can comment or ask the Hub",
+    );
   });
 });

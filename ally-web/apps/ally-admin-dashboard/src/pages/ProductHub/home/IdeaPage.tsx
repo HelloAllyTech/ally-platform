@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 
-import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 
 import { InlineLoading, Modal } from "@ally-ui-mono/ui-shared";
@@ -151,11 +151,20 @@ export const IdeaPage: React.FC = () => {
   ]
     .filter(Boolean)
     .join(" · ");
-  const draft = hasDraft(interview.data);
+  // Revamp R6: someone else's idea is read as its draft PRD only (no chat, no actions); once it is
+  // an Opportunity, its page is where to read it.
+  const reader = data.mine === false;
+  if (reader && code) return <Navigate to={hubPath.opportunity(code)} replace />;
+  const draft = hasDraft(interview.data) || (reader && !!interview.data);
   // Don't flash the chat while an in-interview idea's draft is still loading.
-  if (!chatAsked && idea.state === "in_interview" && interview.isLoading && !interview.data)
+  if (
+    (!chatAsked || reader) &&
+    idea.state === "in_interview" &&
+    interview.isLoading &&
+    !interview.data
+  )
     return frame(pad(<InlineLoading />));
-  if (draft && !chatAsked && interview.data)
+  if (draft && (!chatAsked || reader) && interview.data)
     return frame(
       <>
         <h2

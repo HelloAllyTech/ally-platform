@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
@@ -15,6 +15,7 @@ import {
 import { draftCopy as c } from "../copy";
 import { hubPath } from "../hubRoutes";
 import { RoundOneByOne } from "./AnswerFirst";
+import { DraftMargin, type DraftSelection, useDraftNotes } from "./DraftMargin";
 
 /**
  * An idea in interview as its draft PRD (revamp R5, canvas "Draft" and "Draft · Make it an
@@ -74,8 +75,51 @@ const tone: Record<SectionState, string> = {
 
 const SECTION_ID = (id: string) => `draft-${id}`;
 
+/** Where the selection toolbar sits, over the section the text was selected in. */
+interface Picked {
+  quote: string;
+  pieceId: string;
+  top: number;
+  left: number;
+}
+
 export const IdeaDraft: React.FC<{ data: HubInterview }> = ({ data }) => {
   const [making, setMaking] = useState(false);
+  const [picked, setPicked] = useState<Picked | null>(null);
+  const [selection, setSelection] = useState<DraftSelection | null>(null);
+  const { notes, owner } = useDraftNotes(data.ideaId);
+  const article = useRef<HTMLElement>(null);
+  // An older ally-be sends no `mine`: only the owner could read it then.
+  const mine = data.mine !== false;
+  const marks = notes
+    .filter(n => !n.resolvedAt && n.quote)
+    .map(n => ({ quote: n.quote!, kind: n.kind }));
+
+  // Select any text in a section: a small toolbar offers Ask the Hub and Comment (canvas "Draft").
+  const onPick = () => {
+    const sel = window.getSelection?.();
+    const text = sel?.toString().replace(/\s+/g, " ").trim() ?? "";
+    const range = sel && sel.rangeCount ? sel.getRangeAt(0) : null;
+    const host = range?.commonAncestorContainer;
+    const el = (host instanceof Element ? host : host?.parentElement)?.closest<HTMLElement>(
+      "[data-piece-id]",
+    );
+    if (!text || text.length < 2 || !el || !range || !article.current) return setPicked(null);
+    const box = range.getBoundingClientRect();
+    const frame = article.current.getBoundingClientRect();
+    setPicked({
+      quote: text.slice(0, 1000),
+      pieceId: el.dataset.pieceId ?? "",
+      top: Math.max(0, box.top - frame.top - 44),
+      left: Math.min(Math.max(0, box.left - frame.left), frame.width - 200),
+    });
+  };
+  const choose = (kind: "hub" | "comment") => {
+    if (!picked) return;
+    setSelection({ kind, quote: picked.quote, pieceId: picked.pieceId || null });
+    setPicked(null);
+    window.getSelection?.()?.removeAllRanges();
+  };
   const sections = draftSections(data);
   const rail = data.checks;
   const questions = data.batch ?? [];
@@ -115,33 +159,71 @@ export const IdeaDraft: React.FC<{ data: HubInterview }> = ({ data }) => {
             {c.questions(questions.length)}
           </a>
         )}
-        <Link to="?view=chat" className="text-primary-500 underline">
-          {c.openChat}
-        </Link>
+        {mine && (
+          <Link to="?view=chat" className="text-primary-500 underline">
+            {c.openChat}
+          </Link>
+        )}
         <span className="flex-1" />
-        <button
-          type="button"
-          data-testid="idea-draft-make"
-          disabled={!ready}
-          title={ready ? undefined : c.makeWaits}
-          onClick={() => setMaking(true)}
-          className="cursor-pointer border-0 bg-primary-500 px-4 py-2 text-sm text-white hover:bg-primary-600 disabled:cursor-not-allowed disabled:bg-gray-300 disabled:text-typography-700"
-        >
-          {c.make}
-        </button>
+        {!mine && (
+          <span data-testid="idea-draft-owner" className="text-xs text-typography-700">
+            {c.ownersDraft(owner?.name ?? null)}
+          </span>
+        )}
+        {mine && (
+          <button
+            type="button"
+            data-testid="idea-draft-make"
+            disabled={!ready}
+            title={ready ? undefined : c.makeWaits}
+            onClick={() => setMaking(true)}
+            className="cursor-pointer border-0 bg-primary-500 px-4 py-2 text-sm text-white hover:bg-primary-600 disabled:cursor-not-allowed disabled:bg-gray-300 disabled:text-typography-700"
+          >
+            {c.make}
+          </button>
+        )}
       </div>
 
       <div className="flex flex-1 gap-5 px-4 py-4 md:px-6">
         <article
+          ref={article}
           aria-label={c.title}
-          className="flex min-w-0 max-w-[860px] flex-1 flex-col border border-solid border-border-light bg-white"
+          onMouseUp={onPick}
+          onKeyUp={e => e.shiftKey && onPick()}
+          className="relative flex min-w-0 max-w-[860px] flex-1 flex-col border border-solid border-border-light bg-white"
         >
+          {picked && (
+            <div
+              role="toolbar"
+              aria-label={c.margin.selection}
+              data-testid="draft-selection"
+              onMouseUp={e => e.stopPropagation()}
+              style={{ top: picked.top, left: picked.left }}
+              className="absolute z-20 flex gap-0.5 bg-gray-900 p-1 shadow-lg"
+            >
+              <button
+                type="button"
+                onClick={() => choose("hub")}
+                className="h-8 cursor-pointer border-0 bg-gray-700 px-2.5 text-xs text-white hover:bg-gray-600"
+              >
+                {c.margin.askHub}
+              </button>
+              <button
+                type="button"
+                onClick={() => choose("comment")}
+                className="h-8 cursor-pointer border-0 bg-transparent px-2.5 text-xs text-white hover:bg-gray-700"
+              >
+                {c.margin.comment}
+              </button>
+            </div>
+          )}
           {sections.map(s => (
             <section
               key={s.id}
               id={SECTION_ID(s.id)}
               aria-label={s.name}
               data-testid="idea-draft-section"
+              data-piece-id={s.id}
               className="scroll-mt-14 border-0 border-b border-solid border-border-light px-5 py-4 last:border-b-0"
             >
               <header className="flex items-center gap-3">
@@ -153,31 +235,50 @@ export const IdeaDraft: React.FC<{ data: HubInterview }> = ({ data }) => {
                   {c.state[s.state]}
                 </span>
               </header>
-              <SectionBody rows={s.rows} />
-              {s.questions.length > 0 && (
-                <div className="mt-3 border border-solid border-warning-300">
-                  <RoundOneByOne ideaId={data.ideaId} batch={s.questions} />
-                </div>
-              )}
+              <SectionBody rows={s.rows} marks={marks} />
+              {s.questions.length > 0 &&
+                (mine ? (
+                  <div className="mt-3 border border-solid border-warning-300">
+                    <RoundOneByOne ideaId={data.ideaId} batch={s.questions} />
+                  </div>
+                ) : (
+                  <p
+                    data-testid="idea-draft-asked"
+                    className="m-0 mt-2 text-sm text-typography-700"
+                  >
+                    {c.askedOwner(s.questions[0].text)}
+                  </p>
+                ))}
             </section>
           ))}
         </article>
-        {looked.length > 0 && (
-          <aside
-            aria-label={c.research}
-            className="hidden w-[260px] shrink-0 self-start border border-solid border-border-light bg-white px-3.5 py-3 text-sm lg:block"
-          >
-            <p className="m-0 font-semibold text-success-700">{c.researched(looked.length)}</p>
-            <ul className="m-0 mt-1.5 flex list-none flex-col gap-1 p-0 text-xs text-typography-700">
-              {looked.map(l => (
-                <li key={l.id}>
-                  {l.label}
-                  {l.detail ? ` · ${l.detail}` : ""}
-                </li>
-              ))}
-            </ul>
-          </aside>
-        )}
+        <DraftMargin
+          ideaId={data.ideaId}
+          notes={notes}
+          order={sections.map(x => x.id)}
+          selection={selection}
+          onDone={() => setSelection(null)}
+          research={
+            looked.length > 0 ? (
+              <div
+                aria-label={c.research}
+                className="flex flex-col gap-1.5 border border-solid border-border-light bg-white px-3.5 py-3"
+              >
+                <span className="text-xs font-semibold text-success-700">
+                  {c.researched(looked.length)}
+                </span>
+                <ul className="m-0 flex list-none flex-col gap-1 p-0 text-xs text-typography-700">
+                  {looked.map(l => (
+                    <li key={l.id}>
+                      {l.label}
+                      {l.detail ? ` · ${l.detail}` : ""}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null
+          }
+        />
       </div>
 
       {making && (
@@ -192,14 +293,48 @@ export const IdeaDraft: React.FC<{ data: HubInterview }> = ({ data }) => {
 };
 
 /** What a section says so far: each settled or proposed line with its sources, then what's open. */
-const SectionBody: React.FC<{ rows: HubCheckRow[] }> = ({ rows }) => {
+/** The text with every open note's quote in it marked (blue: asked the Hub; yellow: a comment). */
+export const marked = (
+  text: string,
+  marks: { quote: string; kind: "hub" | "comment" }[],
+): React.ReactNode => {
+  const hits = marks
+    .map(m => ({ ...m, at: text.indexOf(m.quote) }))
+    .filter(m => m.at >= 0)
+    .sort((a, b) => a.at - b.at);
+  if (!hits.length) return text;
+  const out: React.ReactNode[] = [];
+  let from = 0;
+  for (const h of hits) {
+    if (h.at < from) continue;
+    out.push(text.slice(from, h.at));
+    out.push(
+      <mark
+        key={h.at}
+        className={`text-typography-900 ${h.kind === "hub" ? "bg-primary-100" : "bg-warning-100"}`}
+      >
+        {h.quote}
+      </mark>,
+    );
+    from = h.at + h.quote.length;
+  }
+  out.push(text.slice(from));
+  return out;
+};
+
+const SectionBody: React.FC<{
+  rows: HubCheckRow[];
+  marks: { quote: string; kind: "hub" | "comment" }[];
+}> = ({ rows, marks }) => {
   const said = rows.filter(r => r.quote);
   const open = rows.filter(r => !r.quote);
   return (
     <div className="mt-1.5 flex flex-col gap-2">
       {said.map(r => (
         <div key={r.key}>
-          <p className="m-0 font-serif text-base leading-relaxed text-typography-900">{r.quote}</p>
+          <p className="m-0 font-serif text-sm leading-relaxed text-typography-900">
+            {marked(r.quote ?? "", marks)}
+          </p>
           {(r.chips.length > 0 || r.status === "confirm") && (
             <p className="m-0 mt-0.5 text-xs text-typography-700">
               {[...r.chips, r.status === "confirm" ? c.toConfirm : null]

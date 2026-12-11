@@ -80,6 +80,8 @@ export interface HubIdeaDetail {
   canClose?: boolean;
   /** The owner may reopen it (Closed, and not closed on the old Roadmap). */
   canReopen?: boolean;
+  /** Revamp R6: false when someone else's idea is read (its draft PRD); absent on older reads. */
+  mine?: boolean;
 }
 
 export interface HubIdeaEdit {

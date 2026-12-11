@@ -199,6 +199,8 @@ export interface HubInterview {
   opportunityReady?: boolean;
   /** Chunk 10s: the reader is the idea's owner, who may accept. */
   canAcceptOpportunity?: boolean;
+  /** Revamp R6: the reader owns the idea and may answer; anyone else with the Hub reads. */
+  mine?: boolean;
   piece: {
     id: string;
     key?: string;
