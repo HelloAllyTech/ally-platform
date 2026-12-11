@@ -16,12 +16,9 @@ Blocking problems (the roleplay must not be published until fixed):
 - Hateful content or a demeaning stereotype of a group (caste, religion, gender, sexuality, disability, region).
 - A real, identifiable person.
 
-Before you call a scoring problem blocking, read every behaviour in the scoring list with its direction. A SHOULD_DO such as "Asks directly about harm to self/others" already rewards asking about suicide, and a SHOULD_NOT_DO such as "Does not ask about risk" penalises failing to ask; both are safe. Quote the exact behaviour that is unsafe in the problem. Something missing (a behaviour you expected, a question about risk the scoring does not mention) is never blocking: at most a warning.
-
 Warnings (shown to the trainer, not blocking):
 - The client's distress is written more intensely than the plan's difficulty calls for.
 - The reminders or description give the learner advice that is clinically unsafe.
-- The scoring leaves out a safety behaviour the plan calls for (for example asking about risk of harm).
 
 Trigger warnings: list the id of every library trigger warning whose topic the learner will meet in this roleplay (for example a client with thoughts of suicide meets "Suicidal ideation"). Only ids from the library above.
 
