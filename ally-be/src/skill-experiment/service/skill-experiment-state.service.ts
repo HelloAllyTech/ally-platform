@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { In, Repository } from 'typeorm';
+import { EntityManager, In, Repository } from 'typeorm';
 import { PromptSharedService } from 'src/prompt/service/prompt-shared.service';
 import { SkillExperiment } from '../entity/skill-experiment.entity';
 import { SkillExperimentVariant } from '../entity/skill-experiment-variant.entity';
@@ -204,8 +204,16 @@ export class SkillExperimentStateService {
     return true;
   }
 
-  async retireVariant(variantId: string, reason: string): Promise<void> {
-    await this.variants.update(variantId, {
+  /** Pass `manager` to retire inside a caller's transaction. */
+  async retireVariant(
+    variantId: string,
+    reason: string,
+    manager?: EntityManager,
+  ): Promise<void> {
+    const variants = manager
+      ? manager.getRepository(SkillExperimentVariant)
+      : this.variants;
+    await variants.update(variantId, {
       status: SkillVariantStatus.RETIRED,
       statusReason: reason,
       retiredAt: new Date(),

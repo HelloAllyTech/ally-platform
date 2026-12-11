@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { DataSource, Repository } from 'typeorm';
 import { DebriefFeedback } from '../../debrief-feedback/entity/debrief-feedback.entity';
 import { SkillExperiment } from '../entity/skill-experiment.entity';
 import { SkillExperimentVariant } from '../entity/skill-experiment-variant.entity';
@@ -18,6 +18,7 @@ import {
 import { LlmCompletionService } from 'src/llm-agent/service/llm-completion.service';
 import { PromptSharedService } from 'src/prompt/service/prompt-shared.service';
 import { SkillExperimentStateService } from './skill-experiment-state.service';
+import { SkillExperimentRouterService } from './skill-experiment-router.service';
 import { LlmTask } from 'src/learn/enum/llm-task.enum';
 import {
   parseFirstJsonObject,
@@ -56,6 +57,31 @@ function challengerUserMessage(previousErrors: string[]): string {
   ].join('\n');
 }
 
+/**
+ * How the experiment moved since `run()` read it, worded to finish "The
+ * draft was discarded: …", or null when the draft still fits. Any challenger
+ * change is fine: the feedback draft replaces whichever one is current.
+ */
+function howItMoved(
+  read: SkillExperiment,
+  current: SkillExperiment,
+): string | null {
+  if (current.run !== read.run) return 'a new run started';
+  if (current.status === SkillExperimentStatus.PAUSED) {
+    return 'the experiment was paused';
+  }
+  if (current.status === SkillExperimentStatus.OFF) {
+    return 'the experiment was switched off';
+  }
+  if (current.status !== SkillExperimentStatus.TESTING) {
+    return `the experiment moved to ${current.status}`;
+  }
+  if (current.championVariantId !== read.championVariantId) {
+    return 'the best version changed';
+  }
+  return null;
+}
+
 @Injectable()
 export class SkillExperimentChallengerJobService {
   private readonly logger = LoggerService.getInstance(
@@ -72,6 +98,8 @@ export class SkillExperimentChallengerJobService {
     private readonly llm: LlmCompletionService,
     private readonly promptSharedService: PromptSharedService,
     private readonly state: SkillExperimentStateService,
+    private readonly dataSource: DataSource,
+    private readonly router: SkillExperimentRouterService,
   ) {}
 
   async run(): Promise<void> {
@@ -231,47 +259,113 @@ ${comments.map((c) => `- ${c}`).join('\n')}
       return;
     }
 
-    const { revisedPrompt, parsed, model } = draft;
-
-    // Retire current challenger if exists
-    if (experiment.challengerVariantId) {
-      await this.state.retireVariant(
-        experiment.challengerVariantId,
-        'Replaced by a new challenger generated from user feedback.',
+    // 6. Swap it in. Events and the router cache wait for the commit, so
+    // neither describes a swap that rolled back.
+    const launch = await this.launchChallenger(experiment, champion, draft);
+    if (!launch.ok) {
+      this.logger.warn(
+        `Discarded the feedback-based draft for experiment ${experiment.id}: ${launch.reason}`,
       );
+      if (launch.recordable) {
+        await this.state.logEvent(
+          experiment.id,
+          SkillExperimentEventType.VARIANT_REJECTED,
+          `The feedback-based draft was discarded and never served: ${launch.reason} while it was being written. The next chance is the following week's run.`,
+          { metadata: { reason: 'experiment_changed', detail: launch.reason } },
+        );
+      }
+      return;
     }
 
-    const ordinal = await this.nextOrdinal(experiment);
-    const label = `V${ordinal}-FB`; // Mark it as feedback-based
-
-    const variant = await this.variantRepo.save(
-      this.variantRepo.create({
-        experimentId: experiment.id,
-        run: experiment.run,
-        ordinal,
-        label,
-        content: revisedPrompt,
-        contentHash: contentHash(revisedPrompt),
-        parentVariantId: champion.id,
-        status: SkillVariantStatus.CHALLENGER,
-        changeSummary: (parsed?.changeSummary || '').slice(0, 1000),
-        hypothesis: (parsed?.hypothesis || '').slice(0, 1000),
-        designerModel: model,
-        launchedAt: new Date(),
-      }),
-    );
-
-    await this.experimentRepo.update(experiment.id, {
-      challengerVariantId: variant.id,
-      variantsDrafted: experiment.variantsDrafted + 1,
-    });
-
+    const { variant, label, current } = launch;
     await this.state.logEvent(
       experiment.id,
       SkillExperimentEventType.VARIANT_LAUNCHED,
-      `${label} (from feedback) is live for ${experiment.challengerTrafficPercent}% of traffic.`,
+      `${label} (from feedback) is live for ${current.challengerTrafficPercent}% of traffic.`,
       { variantId: variant.id, metadata: { parent: champion.label } },
     );
+    this.router.invalidate();
+  }
+
+  /**
+   * Retires the current challenger, saves the new one and points the
+   * experiment at it, in one transaction: a failure part-way rolls all three
+   * back, so the experiment never points at a retired challenger.
+   *
+   * The draft was written against the experiment as `run()` read it, before a
+   * model call. The engine ticks every 5 minutes under its own lock and may
+   * have promoted, retired or reset since, so the row is re-read under a row
+   * lock first and the draft is discarded if it has moved. Without that, a
+   * challenger the engine had just promoted would be retired as champion.
+   */
+  private async launchChallenger(
+    experiment: SkillExperiment,
+    champion: SkillExperimentVariant,
+    draft: { revisedPrompt: string; parsed: any; model: string },
+  ): Promise<
+    | {
+        ok: true;
+        variant: SkillExperimentVariant;
+        label: string;
+        current: SkillExperiment;
+      }
+    | { ok: false; reason: string; recordable: boolean }
+  > {
+    const { revisedPrompt, parsed, model } = draft;
+    return this.dataSource.transaction(async (manager) => {
+      const experiments = manager.getRepository(SkillExperiment);
+      const variants = manager.getRepository(SkillExperimentVariant);
+
+      // The engine's guarded updates on this row wait until the swap commits.
+      const current = await experiments.findOne({
+        where: { id: experiment.id },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!current) {
+        return {
+          ok: false,
+          reason: 'the experiment was deleted',
+          recordable: false,
+        };
+      }
+      const moved = howItMoved(experiment, current);
+      if (moved) return { ok: false, reason: moved, recordable: true };
+
+      if (current.challengerVariantId) {
+        await this.state.retireVariant(
+          current.challengerVariantId,
+          'Replaced by a new challenger generated from user feedback.',
+          manager,
+        );
+      }
+
+      const ordinal = await this.nextOrdinal(variants, current);
+      const label = `V${ordinal}-FB`; // Mark it as feedback-based
+
+      const variant = await variants.save(
+        variants.create({
+          experimentId: current.id,
+          run: current.run,
+          ordinal,
+          label,
+          content: revisedPrompt,
+          contentHash: contentHash(revisedPrompt),
+          parentVariantId: champion.id,
+          status: SkillVariantStatus.CHALLENGER,
+          changeSummary: (parsed?.changeSummary || '').slice(0, 1000),
+          hypothesis: (parsed?.hypothesis || '').slice(0, 1000),
+          designerModel: model,
+          launchedAt: new Date(),
+        }),
+      );
+
+      await experiments.update(current.id, {
+        challengerVariantId: variant.id,
+        variantsDrafted: current.variantsDrafted + 1,
+      });
+
+      return { ok: true, variant, label, current };
+    });
   }
 
   /**
@@ -334,8 +428,11 @@ ${comments.map((c) => `- ${c}`).join('\n')}
     return { ok: false, errors };
   }
 
-  private async nextOrdinal(experiment: SkillExperiment): Promise<number> {
-    const row: { max: number | null } | undefined = await this.variantRepo
+  private async nextOrdinal(
+    variants: Repository<SkillExperimentVariant>,
+    experiment: Pick<SkillExperiment, 'id' | 'run'>,
+  ): Promise<number> {
+    const row: { max: number | null } | undefined = await variants
       .createQueryBuilder('v')
       .select('MAX(v.ordinal)', 'max')
       .where('v.experimentId = :id', { id: experiment.id })
