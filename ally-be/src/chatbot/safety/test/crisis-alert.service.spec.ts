@@ -366,6 +366,7 @@ describe('CrisisAlertService', () => {
     });
 
     it('switch off: never looks', async () => {
+      delete process.env.ASSISTANT_RISK_POLICY_V2_ENABLED;
       const h = withSilent(harness());
       await expect(h.service.runMinuteJob(NOW)).resolves.toMatchObject({
         silentCheckins: 0,

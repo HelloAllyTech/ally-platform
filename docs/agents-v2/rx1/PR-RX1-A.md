@@ -164,10 +164,11 @@ Ministry of Social Justice and Empowerment, checked 11 Dec. It isn't 24×7, so 1
   checks with and without history. The describe prompt reads the history itself. The gate was
   measured this way.
 
-## With the switch forced on: v1 tests that now differ (35 in 10 files, all expected)
+## v1 tests that pin today's behaviour (35 in 10 files)
 
-These tests pin v1 behaviour that v2 changes on purpose. They pass with the switch off, which is
-how CI runs them.
+These tests pin v1 behaviour that v2 changes on purpose. Each file now turns the switch off for
+its own tests, so the whole suite passes with the switch off **and** with it forced on (6256 both
+ways). Where v2 differs from these tests:
 
 | File | Tests | Why they differ |
 |---|---|---|
@@ -208,7 +209,7 @@ cd ../docs/agents-v2/rx1/harness && python3 gate.py --recorded \
 | Check | Result |
 |---|---|
 | ally-be Jest, switch off (`src/chatbot src/ai src/bot-draft`) | 6256 passed, 280 skipped |
-| ally-be Jest, switch forced on | 6217 passed, 35 failed (the expected list above) |
+| ally-be Jest, switch forced on | 6256 passed (the v1 suites pin the switch off) |
 | ally-be recorded risk set | 1190/1190 |
 | ally-be tsc and eslint | Clean |
 | ally-web vitest (Inbox, AssistantHome, Onboarding), tsc, eslint | 2068 passed; clean |

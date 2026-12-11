@@ -142,6 +142,10 @@ describe('the risk policy through the engine (RX1 family A)', () => {
   });
 
   describe('switch off: today’s engine, unchanged', () => {
+    beforeEach(() => {
+      delete process.env[SWITCH];
+    });
+
     it('asks no description, reads and stores no state', async () => {
       const h = setup({
         verdict: () => ({
