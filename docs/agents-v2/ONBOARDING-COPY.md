@@ -1343,3 +1343,12 @@ Every line here is also in `TEXTS-UX2.md`, with what it replaces. **Good bot** e
   - That would turn off a safety rule, so I can't change it.
 - "What did you learn?": I learned {n} facts from {n} web pages and {n} documents. A few of them: … You can check and correct every one in What it learned. / I haven't learned anything yet. Add your website or a document and I'll read it.
 - A fact typed in: Shall I add this to What it knows, so it can answer with it? · Add to What it knows · No thanks · Added: {fact} · Left out.
+
+## 33. RX1 privacy: signing out (needs approval)
+
+**Share → On a shared phone** (an owner's switch; on by default for a Mental health pack good bot):
+- On a shared phone
+- Sign people out when they close the page
+- The next person to open the page won't see their chat. The chat stays in your Inbox. People who signed in with their email can also sign out from the page.
+
+**The chat page**, beside "Signed in as {email}": Sign out

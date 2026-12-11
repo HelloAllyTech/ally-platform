@@ -60,6 +60,8 @@ export const en = {
     sources: "Sources",
     you: "You",
     signedInAs: "Signed in as {email}",
+    /** RX1 G2. COPY: needs approval. */
+    signOut: "Sign out",
     /** CR4 C5-C7 (approved): an invited person's own share, under the header. Never dollars. */
     share: {
       left: "{pct}% of your share left",

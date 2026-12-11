@@ -62,6 +62,8 @@ export const hi: BotPageCopy = {
     sources: "स्रोत",
     you: "आप",
     signedInAs: "{email} के रूप में साइन इन",
+    // needs review: RX1 G2, not yet checked by a Hindi speaker.
+    signOut: "साइन आउट करें",
     /** CR4 C5-C7 (approved). */
     share: {
       left: "आपके हिस्से का {pct}% बाकी है",

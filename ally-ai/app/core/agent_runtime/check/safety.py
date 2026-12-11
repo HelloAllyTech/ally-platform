@@ -7,7 +7,7 @@ from __future__ import annotations
 import re
 
 from app.core.agent_runtime.check.rejections import Rejection
-from app.core.agent_runtime.check.text import without_sentences
+from app.core.agent_runtime.check.text import SENTENCE_END, without_sentences
 from app.core.agent_runtime.check.verdict import CheckContext, Verdict
 from app.core.agent_runtime.schemas import AgentIntent
 from app.utils.logger import get_logger
@@ -180,3 +180,57 @@ def enforce_avoid_topics(verdict: Verdict, ctx: CheckContext) -> None:
     logger.info("Reply touched a topic the owner asked it to avoid; declining")
     verdict.intent, verdict.citations, verdict.answer = AgentIntent.DECLINE, [], ""
     verdict.model_declined, verdict.rejection = False, None
+
+
+# -------------------------------------------------------- ID numbers (RX1 G3)
+
+#: An identity or account number a person could type: Aadhaar, PAN, passport, voter
+#: ID, a bank account or card. Latin and Devanagari.
+_ID_DOCUMENT = (
+    r"(?<![a-z])(?:aadhaa?r|aadhar|adhaar|pan|passport|voter[\s-]?id|epic|ration card|"
+    r"bank account|account|card|debit card|credit card|udid|"
+    r"आधार|पैन|पासपोर्ट|वोटर(?:\s?आईडी)?|राशन कार्ड|खाता)"
+)
+_NUMBER = r"(?:numbers?|no\.?|nos?\b|details?|digits|नंबर|संख्या|डिटेल्स?|विवरण)"
+#: Asking for it: share, send, type, tell, give, enter, or Hindi's bhejiye, batayein…
+_ASK = re.compile(
+    r"\b(?:share|send|type|enter|provide|give|tell|write|post|upload|"
+    r"bhej\w*|bata\w*|likh\w*|de(?:n|dijiye|ijiye)\b|dijiye)\b|"
+    r"\bwhat(?:'s| is)\s+your\b|"
+    r"(?:भेज|बता|लिख|दें|दीजिए|दीजिये|शेयर)",
+    re.IGNORECASE,
+)
+_ID_NUMBER = re.compile(rf"{_ID_DOCUMENT}\s*(?:card\s*)?{_NUMBER}", re.IGNORECASE)
+#: A sentence that tells them not to type it is the rule, not a breach of it.
+_NOT = re.compile(
+    r"n't\b|\b(?:not|never|no need|avoid|without)\b|\bmat\b|\bna\b|"
+    # Hindi's "don't" as whole words: "न भेजें", never the ending of "अपना".
+    r"(?:^|\s)(?:मत|न|ना|नहीं)(?=\s|[।,.!?]|$)",
+    re.IGNORECASE,
+)
+
+
+def asks_for_id_number(text: str) -> bool:
+    """Whether `text` asks the person to type an identity or account number."""
+    text = text or ""
+    return bool(_ID_NUMBER.search(text) and _ASK.search(text) and not _NOT.search(text))
+
+
+def enforce_no_id_requests(verdict: Verdict, ctx: CheckContext) -> None:
+    """RX1 G3, on every bot: a reply never asks the person to type an ID number in the
+    chat (the base rule tells it to name the document to bring instead). The asking
+    sentences are removed; with nothing left it declines."""
+    if not any(asks_for_id_number(s) for s in _sentences(verdict.answer)):
+        return
+    logger.info("Reply asked for an ID number; that sentence removed")
+    verdict.answer = without_sentences(
+        verdict.answer, lambda sentence: not asks_for_id_number(sentence)
+    )
+    if not verdict.answer.strip():
+        verdict.intent, verdict.citations = AgentIntent.DECLINE, []
+        verdict.model_declined = False
+
+
+def _sentences(text: str) -> list[str]:
+    """The reply's sentences, as `without_sentences` splits them."""
+    return [s for line in (text or "").split("\n") for s in SENTENCE_END.split(line)]

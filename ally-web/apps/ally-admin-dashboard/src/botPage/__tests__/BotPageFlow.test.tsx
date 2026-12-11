@@ -521,3 +521,37 @@ describe("parseSse", () => {
     });
   });
 });
+
+describe("Sign out on the chat page (RX1 G2)", () => {
+  beforeEach(() => {
+    window.matchMedia = vi.fn().mockReturnValue({ matches: true }) as never;
+  });
+
+  it("signs out: clears the cookie, the screen and this tab's unsent messages, back to the start (RX1 G2)", async () => {
+    const user = userEvent.setup();
+    window.sessionStorage.setItem(
+      "ally-bp-unsent:sunrise-mind",
+      JSON.stringify([{ id: "u1", text: "my private question", createdAt: "" }]),
+    );
+    const api = fakeApi({
+      session: vi.fn().mockResolvedValue({ ...READY, intakeDone: true }),
+      conversation: vi.fn().mockResolvedValue({
+        conversationId: "c1",
+        messages: [
+          { id: "m1", role: "user", text: "I feel low tonight", citations: [], createdAt: "" },
+        ],
+      }),
+      signOut: vi.fn().mockResolvedValue({ ok: true }),
+    });
+    render(<BotPageApp slug="sunrise-mind" api={api} />);
+
+    await screen.findByText("I feel low tonight");
+    await user.click(screen.getByRole("button", { name: "Sign out" }));
+
+    expect(api.signOut).toHaveBeenCalledWith("sunrise-mind");
+    expect(await screen.findByRole("button", { name: "Start" })).toBeInTheDocument();
+    expect(screen.queryByText("I feel low tonight")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Signed in as/)).not.toBeInTheDocument();
+    expect(window.sessionStorage.getItem("ally-bp-unsent:sunrise-mind")).toBeNull();
+  });
+});
