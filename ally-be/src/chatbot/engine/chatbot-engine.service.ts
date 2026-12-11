@@ -148,7 +148,12 @@ import { looksEmotional } from './looks-emotional';
 import { ActionsService } from '../actions/actions.service';
 import { PreparedSession, SessionService } from '../sessions/session.service';
 import { businessFacts } from './business-facts';
-import { agentAnswersInstead, isGreetingReply } from './keyword-skip';
+import { withoutOwnerNotes } from './owner-notes-guard';
+import {
+  agentAnswersInstead,
+  isGreetingReply,
+  sessionTakesConsentWord,
+} from './keyword-skip';
 import {
   buildKnowledgeRequest,
   historyBefore,
@@ -175,6 +180,7 @@ import {
 } from './caring-decline';
 import { crisisHelplines } from './crisis-helplines';
 import { replyLanguageOf } from './reply-language';
+import { SteeringService } from '../sentences/steering.service';
 import {
   isChildSafeguarding,
   selfHarmHere,
@@ -519,6 +525,8 @@ export class ChatbotEngineService {
     // Good Bots phase 5: the output screen. Optional for the specs; without it, with the screen
     // switched on, a Mental health bot's AI-written replies fail closed (the fallback goes).
     @Optional() private readonly outputScreen?: OutputScreenService,
+    // TE1: the owner's rules in a conversation. Optional for the specs; off unless switched on.
+    @Optional() private readonly steering?: SteeringService,
   ) {}
 
   /**
@@ -607,6 +615,15 @@ export class ChatbotEngineService {
           }
         : decision;
     });
+  }
+
+  /** Whether this turn's assistant runs guided sessions. Never throws: a failure reads as no. */
+  private runsSessions(turn: ChatTurn): boolean {
+    try {
+      return Boolean(this.sessions?.libraryFor?.(turn).length);
+    } catch {
+      return false;
+    }
   }
 
   /**
@@ -1313,7 +1330,13 @@ export class ChatbotEngineService {
       match.bypassRag &&
       (allowed || match.template.kind !== WaTemplateKind.FAQ) &&
       // The agent answers greetings, help and FAQ-style messages itself.
-      !agentAnswersInstead(match.template, turn);
+      !agentAnswersInstead(match.template, turn) &&
+      // TE1 findings (5a): a session's "stop" off WhatsApp stops the session, not the opt-out.
+      // Read only for a consent match, so no other keyword reply (a crisis above all) depends on it.
+      !(
+        match.template.kind === WaTemplateKind.CONSENT &&
+        sessionTakesConsentWord(match.template, turn, this.runsSessions(turn))
+      );
     if (match && usable) {
       const isCrisis = match.template.kind === WaTemplateKind.CRISIS;
       // A bot with its own welcome message greets with THAT, not the generic shared greeting —
@@ -1389,7 +1412,17 @@ export class ChatbotEngineService {
     }
 
     // ── 4. Answer ────────────────────────────────────────────────────────
-    return this.answerLogged(turn, live);
+    // TE1: the owner's rules (when → then), only with ASSISTANT_SENTENCES_ENABLED on; off, or with
+    // no rules, `steered` is null and this is exactly today's path. A rule never replaces a reply
+    // before the crisis classifier has decided: `after` leaves every crisis, safeguarding and
+    // upset reply as it is.
+    const steered = (await this.steering?.before(turn)) ?? null;
+    if (!steered) return this.answerLogged(turn, live);
+    const decision = await this.answerLogged(
+      { ...turn, steeringBlock: steered.block },
+      live,
+    );
+    return this.steering!.after(turn, decision, steered);
   }
 
   /**
@@ -3040,7 +3073,11 @@ export class ChatbotEngineService {
     const turnType = answer.turn_type;
     const body = composeReply({
       intent: answer.intent,
-      answer: answer.answer,
+      // TE1 findings (5a): the owner's setup notes guide the run but are never read out.
+      answer: withoutOwnerNotes(answer.answer ?? '', [
+        chatbot.purposeNote,
+        chatbot.persona?.audience,
+      ]),
       declineText: settings.declineText,
       // A channel that lists sources itself gets the answer without the text footer; the
       // decision still carries every citation.

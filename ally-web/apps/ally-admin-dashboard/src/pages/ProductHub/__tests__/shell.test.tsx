@@ -70,6 +70,11 @@ vi.mock("../roadmap/RoadmapPage", () => ({ RoadmapPage: () => <p>roadmap page</p
 vi.mock("../roadmap/OpportunityPage", () => ({ OpportunityPage: () => <p>opp page</p> }));
 vi.mock("../roadmap/DocumentPage", () => ({ DocumentPage: () => <p>doc page</p> }));
 vi.mock("../settings/HubSettings", () => ({ HubSettings: () => <p>settings page</p> }));
+vi.mock("../strategy/access", async importOriginal => ({
+  ...(await importOriginal<typeof import("../strategy/access")>()),
+  // Strategy's own gates are tested in strategy.test.tsx; here the panel has no Strategy cell.
+  useHubStrategy: () => ({ see: false, known: true, isOwner: false, views: ["strategy"] }),
+}));
 
 const { ProductHub } = await import("../ProductHub");
 
@@ -305,7 +310,8 @@ describe("Product Hub shell", () => {
         within(menu)
           .getAllByRole("menuitem")
           .map(a => a.textContent),
-      ).toEqual(["Old Roadmap↗", "Strategy↗"]);
+        // Strategy left Tools on 11 Dec: it is in the Hub's own panel.
+      ).toEqual(["Old Roadmap↗"]);
       expect(menu.textContent).toContain("These open outside the Hub.");
       expect(within(panel()).queryByText("Old Roadmap")).toBeNull();
     });
@@ -332,7 +338,7 @@ describe("Product Hub shell", () => {
       expect(inDrawer.getByRole("link", { name: /Old Roadmap/ }).getAttribute("href")).toBe(
         "/roadmap",
       );
-      expect(inDrawer.getByRole("link", { name: /Strategy/ })).toBeTruthy();
+      expect(inDrawer.queryByRole("link", { name: /Strategy/ })).toBeNull();
     });
   });
 

@@ -89,5 +89,6 @@ export * from "./assistantCopilot";
 export * from "./assistantInterview";
 export * from "./knowledgeBook";
 export * from "./assistantWorkspace";
+export * from "./assistantPlan";
 export * from "./handbook";
 export * from "./productHub";

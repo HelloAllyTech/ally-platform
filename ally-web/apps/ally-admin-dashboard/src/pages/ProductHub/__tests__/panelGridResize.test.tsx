@@ -16,6 +16,7 @@ const s = vi.hoisted(() => ({
   updates: true,
   manual: true,
   roadmapRole: true,
+  strategy: false,
 }));
 
 vi.mock("../useHubSignedIn", () => ({
@@ -35,7 +36,7 @@ vi.mock("../updates/useHubUpdates", () => ({
 }));
 vi.mock("../updates/UpdatesList", () => ({ UpdatesList: () => <div data-testid="mid-updates" /> }));
 vi.mock("../manual/access", () => ({
-  useManualAccess: () => ({ see: s.manual, manage: false }),
+  useManualAccess: () => ({ see: s.manual, manage: false, known: true }),
   WithRoadmapRole: ({
     children,
     fallback = null,
@@ -67,6 +68,13 @@ vi.mock("@constants", async importOriginal => ({
 vi.mock("../needs-you/NeedsQueue", () => ({ NeedsQueue: () => <div data-testid="mid-needs" /> }));
 vi.mock("../roadmap/RoadmapList", () => ({ RoadmapList: () => <div data-testid="mid-list" /> }));
 vi.mock("../home/HubHome", () => ({ HubHome: () => <p>home page</p> }));
+vi.mock("../strategy/access", async importOriginal => ({
+  ...(await importOriginal<typeof import("../strategy/access")>()),
+  useHubStrategy: () => ({ see: s.strategy, known: true, isOwner: false, views: ["strategy"] }),
+}));
+vi.mock("../strategy/StrategyPane", () => ({
+  StrategyPane: () => <div data-testid="mid-strategy" />,
+}));
 
 const { ProductHub } = await import("../ProductHub");
 const { HubDrawer, HubPanel } = await import("../HubPanel");
@@ -87,6 +95,7 @@ beforeAll(() => {
 
 beforeEach(() => {
   Object.assign(s, {
+    strategy: false,
     userId: null,
     interviews: true,
     bugs: true,
@@ -133,6 +142,31 @@ describe("the panel's nav grid (board H §1)", () => {
     expect(within(needs).getByLabelText("4 waiting on you").textContent).toBe("4");
     expect(within(grid()).getByTestId("hub-nav-bugs").textContent).toBe("Bugs3");
     expect(within(grid()).queryByTestId("bell-grid")).toBeNull();
+  });
+
+  it("puts Strategy last, after Manual, and lists its views in the middle on its page (11 Dec)", () => {
+    s.strategy = true;
+    panelAt("/product-hub/strategy");
+    expect(rows()).toBe("repeat(4, 36px)");
+    expect(names()).toEqual([
+      "New idea",
+      "Needs you",
+      "Interviews",
+      "Bugs",
+      "Updates",
+      "Manual",
+      "Strategy",
+    ]);
+    expect(within(grid()).getByTestId("hub-nav-strategy").getAttribute("aria-current")).toBe(
+      "page",
+    );
+    expect(screen.getByTestId("mid-strategy")).toBeTruthy();
+    expect(screen.queryByTestId("mid-list")).toBeNull();
+  });
+
+  it("has no Strategy cell for someone who couldn't open the old Strategy page", () => {
+    panelAt("/product-hub");
+    expect(names()).not.toContain("Strategy");
   });
 
   it("truncates a long label and keeps its full name in title", () => {

@@ -223,8 +223,12 @@ describe('the lever catalogue', () => {
 
     it('waits for the same platform switch as the fields behind it', () => {
       for (const lever of levers) {
+        const behind = fieldsBehind(lever.key);
+        // A lever with no field of its own (a practice step is a kind of session step) may wait
+        // for a switch of its own.
+        if (!behind.length && lever.needsSwitch) continue;
         const switches = new Set(
-          fieldsBehind(lever.key).map((name) => configField(name)?.needs),
+          behind.map((name) => configField(name)?.needs),
         );
         switches.delete(undefined);
         expect([lever.key, [...switches]]).toEqual([
@@ -435,10 +439,12 @@ describe('the lever catalogue', () => {
       expect(phaseOf('feedback_from_people')).toBe('live');
       expect(phaseOf('session_library')).toBe('live');
       expect(phaseOf('follow_ups')).toBe('live');
+      // Live behind its switch (and the output screen's): `needsSwitch: 'practiceStep'`.
+      expect(phaseOf('practice_step')).toBe('live');
+      expect(leverEntry('practice_step')).toMatchObject({
+        needsSwitch: 'practiceStep',
+      });
       expect(phaseOf('commands')).toBe(1);
-      for (const key of ['practice_step'] as const) {
-        expect([key, phaseOf(key)]).toEqual([key, 5]);
-      }
       expect(phaseOf('reminders')).toBe('later');
       expect(phaseOf('voice_replies')).toBe('later');
     });

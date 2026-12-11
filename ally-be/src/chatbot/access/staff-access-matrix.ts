@@ -157,6 +157,10 @@ export const STAFF_ACCESS_MATRIX: Readonly<Record<string, StaffMatrixEntry>> = {
     what: 'Campaign recipients',
   },
   'ListController.listLists': { policy: S, what: 'Lists' },
+  // TE1: the owner's rules and the assembled instructions are setup, not conversations.
+  'RulesController.list': { policy: S, what: 'Rules' },
+  'TemplateController.plan': { policy: S, what: "Here's what I'll do" },
+  'RulesController.prompt': { policy: S, what: 'The prompt' },
   'ListController.readyMadeCatalogue': { policy: S, what: 'Lists' },
   'ListController.getList': { policy: S, what: 'A list' },
   'ListController.searchContacts': { policy: C, what: 'Contacts' },

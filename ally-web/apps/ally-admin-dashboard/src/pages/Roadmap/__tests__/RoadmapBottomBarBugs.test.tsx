@@ -3,9 +3,19 @@ import React from "react";
 
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { FeatureToggleKey, en } from "@constants";
+
+import { oldRoadmapTakeover } from "@utils";
+
+// These cover the cut-over, when the old Roadmap hands these pages to the Hub (hubTakeover.ts).
+beforeAll(() => {
+  oldRoadmapTakeover.on = true;
+});
+afterAll(() => {
+  oldRoadmapTakeover.on = false;
+});
 
 /**
  * The phone's bottom bar (chunk 10l): Bugs moved into the Product Hub for its holders, so their

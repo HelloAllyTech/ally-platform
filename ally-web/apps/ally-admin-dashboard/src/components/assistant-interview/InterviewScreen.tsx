@@ -1,7 +1,10 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+
+import { useDispatch } from "react-redux";
 
 import {
   useAddBookChunkMutation,
+  useAnswerAssistantCopilotConfirmationMutation,
   useExitAssistantInterviewMutation,
   useFinishAssistantInterviewMutation,
   useGetAssistantCopilotThreadQuery,
@@ -12,13 +15,24 @@ import {
   AgentAnswerPayload,
   ChatComposer,
   QuestionCard,
+  questionCardIds,
 } from "@components/agent-chat";
-import { Button, Input, Textarea } from "@components/v2";
+import { ConfirmCard } from "@components/assistant-copilot/AssistantCopilotPanel";
+import { Button, Chip, Input, ProgressBar, Textarea } from "@components/v2";
+import { en } from "@constants";
 import { useAssistantCopilotStream } from "@hooks/useAssistantCopilotStream";
-import type { AssistantCopilotFeedItem, InterviewState, InterviewTurnInput } from "@types";
+import { assistantCopilotActions as copilotActions } from "@reducer/assistantCopilotReducer";
+import type {
+  AgentQuestionEvent,
+  AssistantCopilotConfirmation,
+  AssistantCopilotFeedItem,
+  InterviewState,
+  InterviewTurnInput,
+} from "@types";
 
 import { IV } from "./copy";
 import { FirstWinCard } from "./FirstWinCard";
+import { openCards } from "./openCards";
 import { BUILD_COPY } from "../../pages/Onboarding/create/copy";
 import { SOURCE_ACCEPT, filesOk } from "../../pages/Onboarding/create/useSources";
 
@@ -69,11 +83,13 @@ export interface InterviewScreenProps {
 /**
  * The first-time interview, full screen (book plan P5, stories A2, A4, B1–B6, B10, X3, X4).
  *
- * One question at a time on the shared question card, run by the saved copilot. Above it, where
- * the interview stands ("Essentials 3 of 5 · then: Going deeper") and the slim strip of what the
- * answers have set, each with "Change" (back to that question). Under it, "I don't know yet" or
- * "Skip for now", "Suggest a few" or "You decide", and a composer for anything else. At the
- * knowledge essential, the three ways to add something, then the first win (B10).
+ * One calm column, one question at a time, run by the saved copilot. Above it, one line for where
+ * the interview stands ("Step 2 of 5 · Who it serves"), a thin progress bar, and the essentials
+ * as small steps in the order they are asked: each answered one is ticked and goes back to its
+ * question. The question is a heading with one answer box and one row under it: Next, then the
+ * quiet "Suggest a few" or "You decide" and "I don't know yet" or "Skip for now". The copilot's
+ * own box opens in place only on request. At the knowledge essential, the three ways to add
+ * something, then the first win (B10).
  *
  * The form and preview stay locked until the five essentials are in (the list is ally-be's
  * `config/interview.config.ts`). If the copilot fails again after one retry, or credits are out,
@@ -99,6 +115,27 @@ export const InterviewScreen: React.FC<InterviewScreenProps> = ({
     refresh();
   });
   const { hydrate, messages, isStreaming } = stream;
+  const dispatch = useDispatch();
+  const [answerCard, answering] = useAnswerAssistantCopilotConfirmationMutation();
+  const [cardProblem, setCardProblem] = useState<string | null>(null);
+  const cards = useMemo(() => openCards(messages), [messages]);
+  const onCard = async (card: AssistantCopilotConfirmation, accept: boolean) => {
+    setCardProblem(null);
+    try {
+      const result = await answerCard({ chatbotId, confirmationId: card.id, accept }).unwrap();
+      dispatch(
+        copilotActions.settleConfirmation({
+          chatbotId,
+          confirmationId: card.id,
+          answer: accept ? "confirmed" : "declined",
+          change: result.change,
+        }),
+      );
+      refresh();
+    } catch {
+      setCardProblem(IV.cardFailed);
+    }
+  };
   const [exit] = useExitAssistantInterviewMutation();
   const [finish, finishing] = useFinishAssistantInterviewMutation();
   const [failures, setFailures] = useState(0);
@@ -108,6 +145,8 @@ export const InterviewScreen: React.FC<InterviewScreenProps> = ({
   // B4: the "ready to try" moment is shown once; "Keep going" carries on here.
   const [readySeen, setReadySeen] = useState(false);
   const [announcement, setAnnouncement] = useState<AgentAnnouncement | null>(null);
+  // "Ask the copilot instead": the free-text box opens in place, one way to answer at a time.
+  const [copilotOpen, setCopilotOpen] = useState(false);
 
   useEffect(() => {
     if (thread.data?.messages) hydrate(thread.data.messages);
@@ -212,7 +251,6 @@ export const InterviewScreen: React.FC<InterviewScreenProps> = ({
   const atKnowledge = topic === "knowledge" || next?.id === "knowledge";
   const knowledgeDone = state.essentials.find(e => e.id === "knowledge")?.done ?? false;
   const hasSource = Boolean(state.essentials.find(e => e.id === "knowledge" && e.done && !e.later));
-  const left = state.essentialsTotal - state.essentialsDone;
   const busy = isStreaming || finishing.isLoading;
 
   const skip = () => {
@@ -242,8 +280,73 @@ export const InterviewScreen: React.FC<InterviewScreenProps> = ({
   };
 
   const stageLine = next
-    ? IV.stage(state.stageLabel, next.position, next.total, next.stage === "essentials")
+    ? next.stage === "essentials"
+      ? IV.step(next.position, next.total, next.label)
+      : IV.deeperStep(state.stageLabel, next.label)
     : state.stageLabel;
+
+  const skipLabel = next?.dontKnow === "later" ? IV.addLater : isEssential ? IV.dontKnow : IV.skip;
+  // The quiet ways to answer, on the same row as Next.
+  const quietActions = pending?.question && topic && (
+    <>
+      {!pendingIsChoice && next?.dontKnow !== "later" && (
+        <Button
+          variant="ghost"
+          disabled={busy}
+          onClick={() => void send(IV.suggest, { settles: pending?.question?.id })}
+        >
+          {IV.suggest}
+        </Button>
+      )}
+      {pendingIsChoice && (
+        <Button
+          variant="ghost"
+          disabled={busy}
+          onClick={() => void send(IV.youDecide, { settles: pending?.question?.id })}
+        >
+          {IV.youDecide}
+        </Button>
+      )}
+      <Button
+        variant="ghost"
+        disabled={busy}
+        onClick={skip}
+        aria-describedby={!isEssential ? "iv-skip-hint" : undefined}
+        data-testid="interview-skip"
+      >
+        {skipLabel}
+      </Button>
+      {!isEssential && (
+        <span id="iv-skip-hint" className="ally-sr-only">
+          {IV.skipHint}
+        </span>
+      )}
+      {state.canFinish && (
+        <Button variant="ghost" disabled={busy} onClick={() => void onFinish()}>
+          {IV.finish}
+        </Button>
+      )}
+    </>
+  );
+
+  const knowledgeAdder = atKnowledge && !knowledgeDone && (
+    <KnowledgeAdder
+      chatbotId={chatbotId}
+      bookEnabled={bookEnabled}
+      addFiles={addFiles}
+      addAddress={addAddress}
+      onAdded={() => {
+        refresh();
+        void send(IV.knowledge.heading, { interview: { resume: true } });
+      }}
+    />
+  );
+
+  // The plain answer box (typed answers and single choices); the rarer multi-pick kinds keep the
+  // shared card, which knows how to gather a set.
+  const plainAnswer =
+    pending?.question &&
+    (pending.question.kind === "freeText" || pending.question.kind === "singleSelect");
 
   return (
     <section
@@ -255,18 +358,24 @@ export const InterviewScreen: React.FC<InterviewScreenProps> = ({
         <p className="ally-iv__stage" data-testid="interview-stage">
           {stageLine}
         </p>
+        <ProgressBar
+          value={state.essentialsDone}
+          max={Math.max(1, state.essentialsTotal)}
+          label={IV.progressLabel(state.essentialsDone, state.essentialsTotal)}
+        />
+        <InterviewSteps
+          state={state}
+          currentId={next?.stage === "essentials" ? next.id : null}
+          disabled={busy}
+          onChange={id => void send(IV.change(labelOf(state, id)), { interview: { revisit: id } })}
+        />
         {!state.unlocked && (
           <p className="ally-small ally-iv__locked" data-testid="interview-locked">
-            {IV.locked(left)}
+            {IV.afterEssentials}
           </p>
         )}
+        {state.todo.length > 0 && <p className="ally-small">{IV.todo(state.todo.length)}</p>}
       </header>
-
-      <InterviewStrip
-        state={state}
-        disabled={busy}
-        onChange={id => void send(IV.change(labelOf(state, id)), { interview: { revisit: id } })}
-      />
 
       {state.unlocked && !state.emergency && !summary && !readySeen && (
         <div className="ally-card ally-iv__ready" data-testid="interview-ready">
@@ -274,7 +383,7 @@ export const InterviewScreen: React.FC<InterviewScreenProps> = ({
             <span className="ally-iv__ready-wide">{IV.ready}</span>
             <span className="ally-iv__ready-phone">{IV.readyPhone}</span>
           </p>
-          <div className="ally-card ally-iv__row">
+          <div className="ally-iv__row">
             <Button variant="primary" onClick={() => onLeave("test")} data-testid="interview-try">
               {IV.tryNow}
             </Button>
@@ -300,154 +409,161 @@ export const InterviewScreen: React.FC<InterviewScreenProps> = ({
       {summary && (
         <div className="ally-card ally-iv__ready" data-testid="interview-summary">
           <p role="status">{summary}</p>
-          <Button variant="primary" onClick={() => onLeave("copilot")}>
-            {IV.openForm}
-          </Button>
+          <div>
+            <Button variant="primary" onClick={() => onLeave("copilot")}>
+              {IV.openForm}
+            </Button>
+          </div>
         </div>
       )}
 
       {(creditsOut || aiDown) && (
         <div className="ally-card ally-iv__exit" data-testid="interview-exit">
           <p role="alert">{creditsOut ? IV.creditsOut : IV.aiDown}</p>
-          <Button
-            variant="primary"
-            onClick={() => void openFormEarly(creditsOut ? "credits" : "ai_unavailable")}
-          >
-            {IV.openForm}
-          </Button>
+          <div>
+            <Button
+              variant="primary"
+              onClick={() => void openFormEarly(creditsOut ? "credits" : "ai_unavailable")}
+            >
+              {IV.openForm}
+            </Button>
+          </div>
         </div>
       )}
 
-      <div className="ally-card ally-iv__body">
-        <div className="ally-card ally-iv__main">
-          {/* What the copilot said with this question (what it saved, why it asks), or its
-              last reply when it asked nothing. */}
-          {saidWith && (
-            <p className="ally-iv__reply" data-testid="interview-reply">
-              {saidWith}
-            </p>
-          )}
-          {reply?.error && !creditsOut && !aiDown && (
-            <div className="ally-card ally-iv__row" role="alert">
-              <span className="ally-small">{reply.error}</span>
-              <Button variant="ghost" onClick={() => void stream.retry()}>
+      <div className="ally-iv__main">
+        {/* What the copilot said with this question (what it saved, why it asks), or its last
+            reply when it asked nothing. */}
+        {saidWith && (
+          <p className="ally-iv__reply" data-testid="interview-reply">
+            {saidWith}
+          </p>
+        )}
+        {reply?.error && !creditsOut && !aiDown && (
+          <div className="ally-iv__problem" role="alert">
+            <p className="ally-error">{reply.error}</p>
+            <div>
+              <Button variant="secondary" onClick={() => void stream.retry()}>
                 {IV.tryAgain}
               </Button>
             </div>
-          )}
+          </div>
+        )}
 
-          {isStreaming && !pending && (
-            <p className="ally-iv__typing" aria-live="off">
-              <span className="ally-iv__dots" aria-hidden="true">
-                <span />
-                <span />
-                <span />
-              </span>
-              <span className="sr-only">{IV.thinkingSr}</span>
-              {slow && <span className="ally-small">{IV.thinkingSlow}</span>}
-            </p>
-          )}
+        {isStreaming && !pending && (
+          <p className="ally-iv__typing" aria-live="off">
+            <span className="ally-iv__dots" aria-hidden="true">
+              <span />
+              <span />
+              <span />
+            </span>
+            <span className="ally-sr-only">{IV.thinkingSr}</span>
+            {slow && <span className="ally-small">{IV.thinkingSlow}</span>}
+          </p>
+        )}
 
-          {!pending && !isStreaming && thread.isLoading && (
-            <p className="ally-small">{IV.loading}</p>
-          )}
+        {!pending && !isStreaming && thread.isLoading && <p className="ally-small">{IV.loading}</p>}
 
-          {pending?.question && (
-            <div className="ally-card ally-iv__card">
-              <QuestionCard
+        {cards.map(({ card, messageId }) => (
+          <div key={card.id} className="ally-iv__draft" data-testid="interview-draft-card">
+            <ConfirmCard
+              card={card}
+              onAnswer={(c, accept) => void onCard(c, accept)}
+              busy={answering.isLoading || isStreaming}
+              readOnly={false}
+              chatbotId={chatbotId}
+              messageId={messageId}
+            />
+          </div>
+        ))}
+        {cardProblem && (
+          <p className="ally-error" role="alert">
+            {cardProblem}
+          </p>
+        )}
+
+        {pending?.question && (
+          <div className="ally-card ally-iv__card" data-testid="interview-card">
+            {plainAnswer ? (
+              <AnswerBox
                 key={pending.question.id}
                 question={pending.question}
+                disabled={busy}
+                hideAnswer={copilotOpen}
                 onAnswer={payload => send(payload.message, { payload })}
-                disabled={busy}
-                focusOnMount
-                strings={{ addCustom: IV.somethingElse }}
+                actions={quietActions}
+                actionsLabel={stageLine}
               />
-            </div>
-          )}
+            ) : (
+              <>
+                <div className="ally-iv__shared">
+                  <QuestionCard
+                    key={pending.question.id}
+                    question={pending.question}
+                    onAnswer={payload => send(payload.message, { payload })}
+                    disabled={busy}
+                    focusOnMount
+                    strings={{ addCustom: IV.somethingElse }}
+                  />
+                </div>
+                {!copilotOpen && (
+                  <div className="ally-iv__row" role="group" aria-label={stageLine}>
+                    {quietActions}
+                  </div>
+                )}
+              </>
+            )}
+            {knowledgeAdder}
+          </div>
+        )}
 
-          {pending?.question && topic && (
-            <div className="ally-card ally-iv__row" role="group" aria-label={stageLine}>
-              {!pendingIsChoice && next?.dontKnow !== "later" && (
-                <Button
-                  variant="ghost"
-                  disabled={busy}
-                  onClick={() => void send(IV.suggest, { settles: pending?.question?.id })}
-                >
-                  {IV.suggest}
-                </Button>
-              )}
-              {pendingIsChoice && (
-                <Button
-                  variant="ghost"
-                  disabled={busy}
-                  onClick={() => void send(IV.youDecide, { settles: pending?.question?.id })}
-                >
-                  {IV.youDecide}
-                </Button>
-              )}
-              <Button
-                variant="ghost"
-                disabled={busy}
-                onClick={skip}
-                aria-describedby={!isEssential ? "iv-skip-hint" : undefined}
-                data-testid="interview-skip"
-              >
-                {next?.dontKnow === "later" ? IV.addLater : isEssential ? IV.dontKnow : IV.skip}
-              </Button>
-              {!isEssential && (
-                <span id="iv-skip-hint" className="sr-only">
-                  {IV.skipHint}
-                </span>
-              )}
-              {state.canFinish && (
-                <Button variant="ghost" disabled={busy} onClick={() => void onFinish()}>
-                  {IV.finish}
-                </Button>
-              )}
-            </div>
-          )}
+        {!pending?.question && knowledgeAdder && (
+          <div className="ally-card ally-iv__card">{knowledgeAdder}</div>
+        )}
 
-          {!pending && !isStreaming && next && messages.length > 0 && !lastError && (
+        {!pending && !isStreaming && next && messages.length > 0 && !lastError && (
+          <div>
             <Button
-              variant="secondary"
+              variant="primary"
               onClick={() => void send(IV.carryOn, { interview: { resume: true } })}
             >
               {IV.continueButton}
             </Button>
-          )}
+          </div>
+        )}
 
-          {atKnowledge && !knowledgeDone && (
-            <KnowledgeAdder
-              chatbotId={chatbotId}
-              bookEnabled={bookEnabled}
-              addFiles={addFiles}
-              addAddress={addAddress}
-              onAdded={() => {
-                refresh();
-                void send(IV.knowledge.heading, { interview: { resume: true } });
-              }}
-            />
-          )}
-
-          <div className="ally-card ally-iv__composer">
+        {/* One way to answer at a time: the copilot box opens in place, on request. */}
+        <div className="ally-iv__copilot">
+          <Button
+            variant="bare"
+            className="ally-link ally-iv__copilot-toggle"
+            aria-expanded={copilotOpen}
+            onClick={() => setCopilotOpen(open => !open)}
+            data-testid="interview-ask-copilot"
+          >
+            {copilotOpen && plainAnswer ? IV.answerHere : IV.askCopilot}
+          </Button>
+          {copilotOpen && (
             <ChatComposer
-              onSend={text => void send(text)}
+              onSend={text => {
+                setCopilotOpen(false);
+                void send(text);
+              }}
               onStop={stream.stop}
               isStreaming={isStreaming}
               placeholder={IV.composerLabel}
+              borderless
             />
-          </div>
+          )}
         </div>
 
         {hasSource && !firstWinOff && (
-          <aside className="ally-iv__side">
-            <FirstWinCard
-              chatbotId={chatbotId}
-              draftId={draftId}
-              onWrong={message => void send(message)}
-              onSkip={() => setFirstWinOff(true)}
-            />
-          </aside>
+          <FirstWinCard
+            chatbotId={chatbotId}
+            draftId={draftId}
+            onWrong={message => void send(message)}
+            onSkip={() => setFirstWinOff(true)}
+          />
         )}
       </div>
 
@@ -461,44 +577,189 @@ const labelOf = (state: InterviewState, id: string) =>
     ?.label ?? id;
 
 /**
- * The slim strip while the form is locked (P6's strip, in the interview): each essential, done or
- * not, as a word and a mark (never colour alone), and "Change" on each answer (B1, B2).
+ * The five essentials as small steps, in the order they are asked (B1, B2): each answered one is
+ * ticked (a mark and a word, never colour alone) and goes back to that question when pressed; the
+ * one being asked now is marked as the current step.
  */
-const InterviewStrip: React.FC<{
+const InterviewSteps: React.FC<{
   state: InterviewState;
+  currentId: string | null;
   disabled: boolean;
   onChange: (id: string) => void;
-}> = ({ state, disabled, onChange }) => {
+}> = ({ state, currentId, disabled, onChange }) => {
   const filled = useMemo(() => new Set(state.filled.map(f => f.id)), [state.filled]);
   return (
-    <nav className="ally-iv__strip" aria-label={IV.filledRegion} data-testid="interview-strip">
-      {state.filled.length === 0 ? (
-        <p className="ally-small">{IV.filledEmpty}</p>
-      ) : (
-        <p className="ally-small ally-iv__strip-label">{IV.filledLabel}</p>
-      )}
-      <ul className="ally-iv__strip-list">
-        {state.essentials.map(e => (
-          <li key={e.id} className="ally-small">
-            <span aria-hidden="true">{e.done ? "✓ " : "○ "}</span>
-            {e.label}
-            <span className="sr-only">{e.done ? " ✓" : ""}</span>
-            {filled.has(e.id) && (
-              <button
-                type="button"
-                className="ally-link ally-iv__change"
-                disabled={disabled}
-                aria-label={IV.change(e.label)}
-                onClick={() => onChange(e.id)}
-              >
-                {IV.changeShort}
-              </button>
-            )}
-          </li>
-        ))}
-      </ul>
-      {state.todo.length > 0 && <p className="ally-small">{IV.todo(state.todo.length)}</p>}
+    <nav className="ally-iv__steps" aria-label={IV.filledRegion} data-testid="interview-strip">
+      <ol className="ally-iv__steps-list">
+        {state.essentials.map(e => {
+          const current = e.id === currentId;
+          const cls = `ally-iv__step${e.done ? " ally-iv__step--done" : ""}${
+            current ? " ally-iv__step--current" : ""
+          }`;
+          return (
+            <li key={e.id}>
+              {e.done && filled.has(e.id) && !current ? (
+                <Button
+                  variant="bare"
+                  className={cls}
+                  disabled={disabled}
+                  aria-label={IV.change(e.label)}
+                  onClick={() => onChange(e.id)}
+                >
+                  <span aria-hidden="true">✓</span>
+                  {e.label}
+                </Button>
+              ) : (
+                <span className={cls} aria-current={current ? "step" : undefined}>
+                  {e.done && <span aria-hidden="true">✓</span>}
+                  {e.label}
+                  {e.done && <span className="ally-sr-only"> ✓</span>}
+                </span>
+              )}
+            </li>
+          );
+        })}
+      </ol>
     </nav>
+  );
+};
+
+/**
+ * One question, answered in one box: the question as a heading (it takes focus when it arrives),
+ * a box that grows with the answer, and one row under it, Next and the quiet ways to answer. A
+ * choice's options (and the copilot's "Suggest a few") are chips that fill the box; Next sends
+ * the pick as the option it is, or the edited words as the author's own.
+ */
+const AnswerBox: React.FC<{
+  question: AgentQuestionEvent;
+  disabled: boolean;
+  /** The copilot box is open instead: the heading stays, the answer box steps aside. */
+  hideAnswer: boolean;
+  onAnswer: (payload: AgentAnswerPayload) => Promise<boolean>;
+  actions: React.ReactNode;
+  actionsLabel: string;
+}> = ({ question, disabled, hideAnswer, onAnswer, actions, actionsLabel }) => {
+  const Q = en.agentChat.question;
+  const ids = questionCardIds(question.id);
+  const boxId = `iv-answer-${ids.prompt}`;
+  const hintId = `${boxId}-hint`;
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const boxRef = useRef<HTMLTextAreaElement>(null);
+  const [text, setText] = useState("");
+  const [sending, setSending] = useState(false);
+  const [refused, setRefused] = useState(false);
+  const options = useMemo(() => {
+    const list = Array.isArray(question.options) ? question.options : [];
+    return [...list].sort(
+      (a, b) => Number(Boolean(b.recommended)) - Number(Boolean(a.recommended)),
+    );
+  }, [question.options]);
+
+  // Q5: the question takes focus as it arrives, so it is read first.
+  useEffect(() => {
+    headingRef.current?.focus();
+  }, []);
+
+  // The box grows with what is typed (up to the CSS max-height).
+  useLayoutEffect(() => {
+    const box = boxRef.current;
+    if (!box) return;
+    box.style.height = "auto";
+    box.style.height = `${box.scrollHeight}px`;
+  }, [text, hideAnswer]);
+
+  const picked = options.find(o => o.label.trim() === text.trim()) ?? null;
+
+  const submit = () => {
+    const trimmed = text.trim();
+    if (!trimmed || disabled || sending) return;
+    const payload: AgentAnswerPayload = picked
+      ? {
+          message: picked.label,
+          questionId: question.id,
+          answer: { selectedOptionIds: [picked.id] },
+        }
+      : question.kind === "singleSelect" && question.allowCustom
+        ? { message: trimmed, questionId: question.id, answer: { customValues: [trimmed] } }
+        : { message: trimmed, questionId: question.id };
+    setSending(true);
+    setRefused(false);
+    void onAnswer(payload).then(delivered => {
+      setSending(false);
+      if (delivered === false) {
+        setRefused(true);
+        boxRef.current?.focus();
+      }
+    });
+  };
+
+  return (
+    <div className="ally-iv__answer-box">
+      <h2 id={ids.prompt} ref={headingRef} tabIndex={-1} className="ally-iv__question">
+        {question.prompt}
+      </h2>
+      {question.rationale && <p className="ally-small">{question.rationale}</p>}
+      {!hideAnswer && (
+        <>
+          {options.length > 0 && (
+            <div className="ally-chips ally-iv__chips" role="group" aria-labelledby={ids.prompt}>
+              {options.map(option => (
+                <Chip
+                  key={option.id}
+                  selected={picked?.id === option.id}
+                  disabled={disabled || sending}
+                  onToggle={() => {
+                    setText(picked?.id === option.id ? "" : option.label);
+                    boxRef.current?.focus();
+                  }}
+                >
+                  {option.label}
+                  {option.recommended ? ` · ${Q.recommended}` : ""}
+                </Chip>
+              ))}
+            </div>
+          )}
+          {picked?.description && <p className="ally-small">{picked.description}</p>}
+          <Textarea
+            ref={boxRef}
+            id={boxId}
+            className="ally-iv__box"
+            aria-labelledby={ids.prompt}
+            aria-describedby={hintId}
+            rows={2}
+            value={text}
+            placeholder={Q.freeTextPlaceholder}
+            disabled={sending}
+            onChange={event => setText(event.target.value)}
+            onKeyDown={event => {
+              if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+                event.preventDefault();
+                submit();
+              }
+            }}
+          />
+          <p id={hintId} className="ally-iv__hint">
+            {Q.enterHint}
+          </p>
+          {refused && (
+            <p className="ally-error" role="alert">
+              {Q.notSent}
+            </p>
+          )}
+          <div className="ally-iv__row" role="group" aria-label={actionsLabel}>
+            <Button
+              variant="primary"
+              disabled={disabled || sending || !text.trim()}
+              onClick={submit}
+              data-testid="interview-next"
+            >
+              {IV.next}
+            </Button>
+            {actions}
+          </div>
+        </>
+      )}
+    </div>
   );
 };
 
@@ -537,9 +798,9 @@ const KnowledgeAdder: React.FC<{
   };
 
   return (
-    <div className="ally-card ally-iv__knowledge" data-testid="interview-knowledge">
+    <div className="ally-iv__knowledge" data-testid="interview-knowledge">
       <h3 className="ally-iv__knowledge-title">{K.heading}</h3>
-      <div className="ally-card ally-iv__row">
+      <div className="ally-iv__row">
         <Button variant="secondary" disabled={busy} onClick={() => fileRef.current?.click()}>
           {K.file}
         </Button>
@@ -619,7 +880,7 @@ const KnowledgeAdder: React.FC<{
         </p>
       )}
       {problem && (
-        <p className="ally-small ally-error" role="alert">
+        <p className="ally-error" role="alert">
           {problem}
         </p>
       )}

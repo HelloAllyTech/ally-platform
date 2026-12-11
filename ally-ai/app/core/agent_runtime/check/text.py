@@ -344,6 +344,17 @@ _EARLY = [
     ),
     # "(Sourced from our service record.)".
     re.compile(r"\s*\(\s*sourced\s+from\b[^()\n]{0,60}\)", re.IGNORECASE),
+    # 10 Dec findings (#2): a source line copied from a reply's "Sources:" footer,
+    # written inline: "… a year. Sources: — Staff handbook, p. 1" to the line's end.
+    re.compile(r"[ \t]*(?<![\w-])sources?\s*:\s*[—–][^\n]*", re.IGNORECASE),
+    # … and a page left as a sentence of its own: "… a year.page 1.", "… in
+    # confidence. Page 1." Never "see page 4 of the guide": only a page standing
+    # alone between sentence ends.
+    re.compile(
+        r"(?<=[.!?])[ \t]*(?:page|p\.)[ \t]*\d{1,4}[ \t]*\.?"
+        r"(?=[ \t]*(?:\n|$|(?-i:[A-Z])))",
+        re.IGNORECASE,
+    ),
     # "… 8am–8pm. Citations: 14, 18, 1, 3, 4, 5" at the end of a line.
     re.compile(
         r"[ \t]*(?<![\w-])(?:citations?|cite|passages?|sources?|refs?|references?)"

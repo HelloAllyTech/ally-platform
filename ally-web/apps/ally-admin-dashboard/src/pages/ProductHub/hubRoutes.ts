@@ -17,6 +17,7 @@ export const HUB_SEGMENTS = {
   bugs: "bugs",
   manual: "manual",
   updates: "updates",
+  strategy: "strategy",
 } as const;
 
 export const hubPath = {
@@ -59,6 +60,9 @@ export const hubPath = {
   updates: (): string => `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.updates}`,
   update: (id: string): string =>
     `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.updates}/${encodeURIComponent(id)}`,
+  /** Strategy (11 Dec): the strategy agent's page; `view` is one of its views (`?view=`). */
+  strategy: (view?: string): string =>
+    `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.strategy}${view ? `?view=${encodeURIComponent(view)}` : ""}`,
   settings: (section?: string): string =>
     section
       ? `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.settings}/${section}`
@@ -73,6 +77,7 @@ export type HubTab =
   | "bugs"
   | "updates"
   | "manual"
+  | "strategy"
   | "roadmap"
   | "settings";
 
@@ -84,6 +89,7 @@ export const hubTabFor = (pathname: string): HubTab => {
   if (first === HUB_SEGMENTS.bugs) return "bugs";
   if (first === HUB_SEGMENTS.manual) return "manual";
   if (first === HUB_SEGMENTS.updates) return "updates";
+  if (first === HUB_SEGMENTS.strategy) return "strategy";
   if (first === HUB_SEGMENTS.roadmap) return "roadmap";
   if (first === HUB_SEGMENTS.settings) return "settings";
   return "home";

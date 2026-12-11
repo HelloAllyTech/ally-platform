@@ -39,7 +39,19 @@ export interface ChunkOptions {
    * any question that names them and outrank the passage that actually answers it.
    */
   headingsWithPassage?: boolean;
+  /**
+   * Every line is one fact (the owner's notes: "What does the course cost? Rs 1500."), so every
+   * line is its own passage, whatever the document's length. Without it a short document is cut
+   * into facts anyway (see `factSpans`), and a long one is packed as before.
+   */
+  linePerFact?: boolean;
 }
+
+/**
+ * A fact this short (a title line, "Notes") is not a passage of its own: it joins the fact after
+ * it, or the one before when it is last.
+ */
+const MIN_FACT_TOKENS = 8;
 
 /** A candidate split point with its span, produced by the splitting hierarchy. */
 interface Piece {
@@ -88,15 +100,35 @@ export function chunkDocument(
       )
     : sectionSpans(text, extracted.sections);
   const chunks: Chunk[] = [];
+  // A document that fits in one chunk is cut into its facts instead (10 Dec findings, #2): a
+  // whole handbook page or the owner's notes as one passage sits under the decline gate for a
+  // short question about any one thing in it (0.40 against 0.56-0.76 for the line itself).
+  const byFact =
+    options.linePerFact === true || countTokens(text) <= profile.targetTokens;
 
   for (const span of spans) {
     const body = text.slice(span.start, span.end);
     if (!body.trim()) continue;
 
-    for (const piece of packPieces(
-      splitIntoPieces(body, span.start, profile),
-      profile,
-    )) {
+    const facts = byFact
+      ? factSpans(body, span.start, options.linePerFact === true)
+      : [];
+    const cut = facts.flatMap((fact) =>
+      countTokens(text.slice(fact.start, fact.end)) <= profile.maxTokens
+        ? [fact]
+        : packPieces(
+            splitIntoPieces(
+              text.slice(fact.start, fact.end),
+              fact.start,
+              profile,
+            ),
+            profile,
+          ),
+    );
+
+    for (const piece of byFact
+      ? cut
+      : packPieces(splitIntoPieces(body, span.start, profile), profile)) {
       const trimmed = trimSpan(text, piece.start, piece.end);
       if (!trimmed) continue;
 
@@ -279,6 +311,67 @@ function splitIntoPieces(
   }
 
   return pieces.filter((p) => p.text.trim().length > 0);
+}
+
+/** A line that ends a sentence (or a bracket or quote after one). */
+const ENDS_SENTENCE = /[.!?;)\]"'”’]\s*$/;
+
+/**
+ * A section's facts, as absolute spans: each paragraph, and within it each run of lines up to one
+ * that ends a sentence (a PDF wraps a sentence over several lines; a line ending in "." is where
+ * one ends, and a list's lead-in "Bring:" stays with its items). With `everyLine`, every line is a
+ * fact. A fact under MIN_FACT_TOKENS joins the one after it (or the one before, when it is last),
+ * so a title line travels with what it names.
+ */
+function factSpans(
+  body: string,
+  offset: number,
+  everyLine: boolean,
+): { start: number; end: number }[] {
+  const facts: { start: number; end: number; tokens: number }[] = [];
+  const push = (start: number, end: number) => {
+    const piece = body.slice(start, end);
+    if (piece.trim()) {
+      facts.push({
+        start: start + offset,
+        end: end + offset,
+        tokens: countTokens(piece),
+      });
+    }
+  };
+  for (const para of splitWithOffsets(body, /\n{2,}/g)) {
+    let open: number | null = null;
+    let last = para.start;
+    for (const line of splitWithOffsets(para.text, /\n/g)) {
+      if (!line.text.trim()) continue;
+      const start = para.start + line.start;
+      last = para.start + line.end;
+      if (open === null) open = start;
+      if (everyLine || ENDS_SENTENCE.test(line.text)) {
+        push(open, last);
+        open = null;
+      }
+    }
+    if (open !== null) push(open, last);
+  }
+
+  const out: { start: number; end: number }[] = [];
+  let tinyStart: number | null = null;
+  let tinyEnd = 0;
+  for (const fact of facts) {
+    if (fact.tokens < MIN_FACT_TOKENS) {
+      tinyStart ??= fact.start;
+      tinyEnd = fact.end;
+      continue;
+    }
+    out.push({ start: tinyStart ?? fact.start, end: fact.end });
+    tinyStart = null;
+  }
+  if (tinyStart !== null) {
+    const before = out.pop();
+    out.push({ start: before?.start ?? tinyStart, end: tinyEnd });
+  }
+  return out;
 }
 
 function splitWithOffsets(

@@ -560,6 +560,12 @@ describe('BotPagePublicService', () => {
           h.service.admit('sunrise', 'x'.repeat(1001), h.req, h.res),
         ),
       ).toBe(ErrorCode.BOT_PAGE_MESSAGE_TOO_LONG);
+      // TE1 findings (#17): over the 2000 ceiling, the same refusal (the body has no cap of its own).
+      expect(
+        await errorCodeOf(
+          h.service.admit('sunrise', 'x'.repeat(2500), h.req, h.res),
+        ),
+      ).toBe(ErrorCode.BOT_PAGE_MESSAGE_TOO_LONG);
     });
 
     it('limits messages per visitor per hour', async () => {

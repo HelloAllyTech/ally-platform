@@ -813,6 +813,19 @@ export const AgentBuilderCopilotWizard: React.FC<AgentBuilderCopilotWizardProps>
       { id: generation.competencyId, name: generation.competencyName },
       { shouldDirty: true, shouldValidate: false },
     );
+    // Every competency the trainer ticked on the interview's card, not only the first: the
+    // form's multi-competency field is what Save sends as competencyIds.
+    const competencyIds = generation.competencyIds?.length
+      ? generation.competencyIds
+      : [generation.competencyId];
+    formMethods.setValue(
+      FORM_FIELD_IDS.COMPETENCIES,
+      competencyIds.map((id, i) => ({
+        id,
+        name: generation.competencyNames?.[i] || (i === 0 ? generation.competencyName : "") || "",
+      })),
+      { shouldDirty: true, shouldValidate: false },
+    );
     if (generation.triggerWarningIds?.length) {
       formMethods.setValue(FORM_FIELD_IDS.TRIGGER_WARNING_IDS, generation.triggerWarningIds, {
         shouldDirty: true,

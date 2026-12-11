@@ -35,6 +35,14 @@ export const WS = {
       live: "live",
     },
     jump: (step: string) => `Go to ${step}`,
+    // TE1 UI: the steps as one line in the Create screen's header. COPY: needs approval (TE1 UI)
+    compact: {
+      step: (step: string) => `Step: ${step}`,
+      count: (done: number, total: number) => `${done} of ${total} done`,
+      ready: "Ready to go live",
+      live: "It's live",
+      details: (list: string) => `Progress: ${list}`,
+    },
   },
   panes: {
     // stories F1: "the form, the copilot and the test"
@@ -318,10 +326,18 @@ export const WS = {
     // COPY: needs approval
     tabs: "Copilot and history",
   },
+  /** TE1 UI: a good bot's page as one shell; the side panel's names. */
+  shell: {
+    // The same words as the checklist's "Try it" (pages/AssistantHome/copy/checklist.ts).
+    tryIt: "Try it",
+    // TE1 UI: the bot page header's Edit, before Try it; it opens About the bot.
+    // COPY: approved (TE1 UI, 11 Dec)
+    edit: "Edit",
+  },
   /** OX1 §1: the setup navigator and the centre switch (TEXTS-OX1 N7, N9, N11–N13, C1, H1–H7). */
   nav: {
-    // COPY: needs approval
-    label: "Setup",
+    // COPY: approved (TE1 UI, 11 Dec)
+    label: "Edit your bot",
     // The screens that aren't one of the eight groups (the groups' names come with the settings).
     sections: {
       // TEXTS-OX1 N7

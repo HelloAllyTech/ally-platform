@@ -1952,6 +1952,7 @@ export class AssistantCopilotToolsService {
           userId: ctx.userId,
           reason: input.reason ? String(input.reason).slice(0, 300) : null,
           copilotMessageId: ctx.messageId,
+          ...(ctx.interview ? { authorAnswered: true } : {}),
         },
       );
       const change = {

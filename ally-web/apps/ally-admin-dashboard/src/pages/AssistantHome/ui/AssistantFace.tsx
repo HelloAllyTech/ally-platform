@@ -19,7 +19,9 @@ export const AssistantAvatar: React.FC<{
   colour?: string | null;
   logo?: string | null;
   size?: number;
-}> = ({ name, colour, logo, size = 44 }) => {
+  /** "accent": the page's own accent (the Good Bots palette) in place of the organisation's colour. */
+  tone?: "accent";
+}> = ({ name, colour, logo, size = 44, tone }) => {
   const initial = (name.trim().match(/[\p{L}\p{N}]/u)?.[0] ?? "?").toUpperCase();
   return logo ? (
     <img
@@ -32,13 +34,13 @@ export const AssistantAvatar: React.FC<{
     />
   ) : (
     <span
-      className="ally-face__avatar"
+      className={`ally-face__avatar${tone === "accent" ? " ally-face__avatar--accent" : ""}`}
       aria-hidden="true"
       style={{
         width: size,
         height: size,
         fontSize: Math.round(size * 0.45),
-        background: hex(colour) ?? FALLBACK,
+        background: tone === "accent" ? undefined : (hex(colour) ?? FALLBACK),
       }}
     >
       {initial}

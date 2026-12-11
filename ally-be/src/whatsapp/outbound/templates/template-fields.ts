@@ -110,7 +110,7 @@ export class TemplateFieldsService {
       `SELECT l.key AS list, l.name, f.key, f.label, f.type, f.privacy
          FROM collections l
          JOIN collection_fields f ON f.collection_id = l.id AND f.archived_at IS NULL
-        WHERE l.chatbot_id = $1 AND l.deleted_at IS NULL
+        WHERE l.chatbot_id = $1 AND l.deleted_at IS NULL AND l.kind = 'list'
         ORDER BY l.name, f.position, f.key`,
       [chatbotId],
     );

@@ -18,6 +18,7 @@ const SERVED = availableConfigFields({
   sessionCrisis: true,
   sessionResults: true,
   sessionCheckIn: true,
+  practiceStep: true,
 });
 
 describe('the form’s eight groups', () => {

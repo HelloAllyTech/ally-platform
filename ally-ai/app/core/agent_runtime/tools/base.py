@@ -116,6 +116,9 @@ class ToolContext:
     #: List writes only (Q3-fast Part 0b): the person's latest message as they wrote
     #: it, to check they said yes to a booking rather than picked between offers.
     latest: str = ""
+    #: The run's prompts (with the bot's model overrides): search_knowledge's
+    #: translate step reads the live translate prompt from them.
+    prompts: Optional[Dict[str, Any]] = None
 
 
 @dataclass(frozen=True)

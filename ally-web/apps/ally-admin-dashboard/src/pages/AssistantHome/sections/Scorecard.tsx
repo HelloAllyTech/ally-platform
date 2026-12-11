@@ -168,7 +168,12 @@ export const Scorecard: React.FC<{
   go: (id: SectionId, part?: PartId) => void;
   /** FX1 U20: not on yet, so nobody can chat: the empty week says to turn it on, not to share. */
   notOn?: boolean;
-}> = ({ botId, canEdit, go, notOn = false }) => {
+  /**
+   * TE1 UI audit (W4): How it's doing, above, already says nobody has chatted (not on yet), so the
+   * empty week doesn't say it a second time.
+   */
+  emptySaidAbove?: boolean;
+}> = ({ botId, canEdit, go, notOn = false, emptySaidAbove = false }) => {
   const { data } = useGetScorecardQuery(botId);
   const [correct, correcting] = useCorrectFeedbackMutation();
   const [fine, finishing] = useMarkFeedbackFineMutation();
@@ -206,7 +211,9 @@ export const Scorecard: React.FC<{
 
       <Group title={t.thisWeek} testId="overview-this-week">
         {data.thisWeek.conversations === 0 ? (
-          <p className="ally-empty">{notOn ? UX3_COPY.notOnYet.empty : t.empty}</p>
+          notOn && emptySaidAbove ? null : (
+            <p className="ally-empty">{notOn ? UX3_COPY.notOnYet.empty : t.empty}</p>
+          )
         ) : data.thisWeek.conversations < 5 ? null : (
           <Headline
             view={data}

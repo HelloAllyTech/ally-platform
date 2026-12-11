@@ -1,6 +1,6 @@
 import React from "react";
 
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 
@@ -81,13 +81,35 @@ describe("AssistantHome readOnly (staff support view)", () => {
     expect(screen.getByTestId("flags")).toHaveTextContent("edit=true manage=true try=true");
   });
 
-  // The header's action cluster is gone for everyone: what it did lives in the tabs.
-  it.each([false, true])("has no header buttons or menu (readOnly=%s)", readOnly => {
-    show(readOnly);
-    for (const name of ["Try it", "Ask for a change", "More", "Open page"]) {
+  // TE1 UI: an editor's header carries exactly Try it, Copilot and ···; "Ask for a change" is the
+  // Copilot now. Staff looking in get none of them.
+  it("gives an editor Try it, Copilot and ··· in the header, and nothing else", () => {
+    show(false);
+    const header = screen.getByTestId("bot-header");
+    expect(within(header).getByRole("button", { name: "Try it" })).toBeInTheDocument();
+    expect(within(header).getByRole("button", { name: "Copilot" })).toBeInTheDocument();
+    expect(within(header).getByRole("button", { name: /^More for / })).toBeInTheDocument();
+    for (const name of ["Ask for a change", "Open page"]) {
       expect(screen.queryByRole("button", { name })).toBeNull();
     }
     expect(screen.queryByRole("link", { name: "Open page" })).toBeNull();
+  });
+
+  it("with the copilot switch off, Copilot opens the change panel and Try it the try panel", () => {
+    show(false);
+    fireEvent.click(screen.getByRole("button", { name: "Copilot" }));
+    expect(screen.getByText("change-panel")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Try it" }));
+    expect(screen.getByText("try-panel")).toBeInTheDocument();
+    expect(screen.queryByText("change-panel")).toBeNull();
+  });
+
+  it("has no header buttons or menu for staff looking in", () => {
+    show(true);
+    for (const name of ["Try it", "Copilot", "Ask for a change", "Open page"]) {
+      expect(screen.queryByRole("button", { name })).toBeNull();
+    }
+    expect(screen.queryByRole("button", { name: /^More for / })).toBeNull();
   });
 
   it("hands every section edit=false, manage=false and no Try it", () => {

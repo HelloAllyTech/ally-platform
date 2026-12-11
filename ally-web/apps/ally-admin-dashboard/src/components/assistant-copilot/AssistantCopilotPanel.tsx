@@ -22,7 +22,7 @@ import {
 } from "@components/agent-chat";
 import { IV as INTERVIEW_COPY } from "@components/assistant-interview/copy";
 import { Button, HelpTip, Loading, Notice, Skeleton, Switch } from "@components/v2";
-import { en } from "@constants";
+import { ROUTES, en } from "@constants";
 import { useAssistantCopilotStream } from "@hooks/useAssistantCopilotStream";
 import { assistantCopilotActions as actions } from "@reducer/assistantCopilotReducer";
 import {
@@ -44,6 +44,7 @@ import { AssistantCopilotCheckCard, AssistantCopilotQuotes } from "./AssistantCo
 import { AssistantCopilotHeadsUpCard } from "./AssistantCopilotHeadsUpCard";
 import { firstLink, linkHost, useAddKnowledge } from "./useAddKnowledge";
 import { WhyLink } from "./WhyLink";
+import { SAFETY_PRIVACY_COPY } from "../../pages/AssistantHome/copy/safetyPrivacy";
 import { KNOWLEDGE_FILE_ACCEPT } from "../knowledge-book/upload";
 
 import "./copilot.css";
@@ -59,6 +60,8 @@ const readLearnMode = (): boolean => {
 };
 
 const S = en.assistantCopilot;
+/** What a purpose is called, as Go live names it. */
+const PURPOSE_WORDS: Record<string, string> = SAFETY_PRIVACY_COPY.goLive.purposes;
 
 /** The owner-text check's own words when it refused an approved change, or couldn't run. */
 const checkRefusalOf = (error: unknown): string | null => {
@@ -104,6 +107,25 @@ const show = (value: unknown): string => {
   return JSON.stringify(value);
 };
 
+/**
+ * A batch card part in words: a purpose as its name ("Take enquiries", not "enquiries"), a name
+ * pair as the name, anything else as `show` has it. Never raw JSON for these.
+ */
+export const showPart = (field: string, value: unknown): string => {
+  if (field === "purpose" && typeof value === "string") {
+    return PURPOSE_WORDS[value] ?? value;
+  }
+  if (value && typeof value === "object" && !Array.isArray(value) && "name" in value) {
+    const { name, nameInChat } = value as { name?: unknown; nameInChat?: unknown };
+    if (typeof name === "string") {
+      return typeof nameInChat === "string" && nameInChat && nameInChat !== name
+        ? `${name} (${S.change.inChat}: ${nameInChat})`
+        : name;
+    }
+  }
+  return show(value);
+};
+
 /** Good Bots phase 2: a batch card's settings as a short list, each with what it becomes. */
 const BatchParts: React.FC<{ parts: AssistantCopilotBatchPart[] }> = ({ parts }) => (
   <ul className="ally-copilot__tight" data-testid="copilot-batch-parts">
@@ -112,11 +134,11 @@ const BatchParts: React.FC<{ parts: AssistantCopilotBatchPart[] }> = ({ parts })
         <span className="ally-copilot__strong">{part.label}</span>
         <span className="ally-copilot__muted">
           {" "}
-          · {S.change.from}: {show(part.before)}
+          · {S.change.from}: {showPart(part.field, part.before)}
         </span>
         <br />
         <span className="ally-copilot__muted">{S.change.to}: </span>
-        {show(part.after)}
+        {showPart(part.field, part.after)}
       </li>
     ))}
   </ul>
@@ -254,7 +276,8 @@ const BeforeAfter: React.FC<{
   return view ? <BeforeAfterView view={view} /> : null;
 };
 
-const ConfirmCard: React.FC<{
+/** A change or confirm card with its Approve and No (also shown in the create interview). */
+export const ConfirmCard: React.FC<{
   card: AssistantCopilotConfirmation;
   onAnswer: (card: AssistantCopilotConfirmation, accept: boolean) => void;
   busy: boolean;
@@ -646,8 +669,9 @@ const AssistantCopilotThreadView: React.FC<
 
   return (
     <section className="ally-copilot" aria-label={S.title} data-testid="assistant-copilot">
+      {/* TE1 UI (11 Dec): no "Copilot" heading here; the panel's own title (and the section's
+          name for screen readers) already say it. */}
       <div className="ally-copilot__head">
-        <h2 className="ally-copilot__title">{S.title}</h2>
         <div className="ally-copilot__learn">
           <Switch
             label={S.learn.label}
@@ -663,28 +687,33 @@ const AssistantCopilotThreadView: React.FC<
           />
           <HelpTip label={S.learn.help} />
         </div>
-        <Button
-          variant="ghost"
-          disabled={catchUpState.isFetching}
-          onClick={() =>
-            void loadCatchUp(chatbotId)
-              .unwrap()
-              .then(setCatchUp)
-              .catch(() => setNotice(S.catchUp.failed))
-          }
-        >
-          {S.catchUp.button}
-        </Button>
-        {!readOnly && (
+        {/* TE1 UI audit (W6): one toolbar row, Learn mode on the left, these two on the right. */}
+        <div className="ally-copilot__tools">
           <Button
             variant="ghost"
-            disabled={busy}
-            data-testid="copilot-check"
-            onClick={() => void stream.send(S.check.message, { context, learn, mode: "check" })}
+            className="ally-copilot__tool"
+            disabled={catchUpState.isFetching}
+            onClick={() =>
+              void loadCatchUp(chatbotId)
+                .unwrap()
+                .then(setCatchUp)
+                .catch(() => setNotice(S.catchUp.failed))
+            }
           >
-            {S.check.button}
+            {S.catchUp.button}
           </Button>
-        )}
+          {!readOnly && (
+            <Button
+              variant="ghost"
+              className="ally-copilot__tool"
+              disabled={busy}
+              data-testid="copilot-check"
+              onClick={() => void stream.send(S.check.message, { context, learn, mode: "check" })}
+            >
+              {S.check.button}
+            </Button>
+          )}
+        </div>
       </div>
 
       <AssistantCopilotCheckCard
@@ -715,7 +744,32 @@ const AssistantCopilotThreadView: React.FC<
         // streamed reply is never read token by token.
         aria-live="off"
       >
-        {messages.length === 0 && <p className="ally-copilot__muted">{S.empty}</p>}
+        {messages.length === 0 && (
+          <>
+            <p className="ally-copilot__muted">{S.empty}</p>
+            {/* TE1 UI (11 Dec): four example asks, each sent as the person's own message. */}
+            {!readOnly && (
+              <div
+                role="group"
+                className="ally-chat__actions ally-copilot__examples"
+                aria-label={S.examples.label}
+                data-testid="copilot-examples"
+              >
+                {S.examples.items.map(text => (
+                  <Button
+                    key={text}
+                    variant="secondary"
+                    className="ally-chat__btn"
+                    disabled={busy}
+                    onClick={() => send(text)}
+                  >
+                    {text}
+                  </Button>
+                ))}
+              </div>
+            )}
+          </>
+        )}
         {messages.map((message, index) => (
           <div key={message.id} className="ally-copilot__turn">
             {message.role === "user" && (
@@ -723,6 +777,14 @@ const AssistantCopilotThreadView: React.FC<
             )}
             {message.deleted ? (
               <p className="ally-copilot__deleted">{S.deleted}</p>
+            ) : message.errorCode === "credits_required" ? (
+              // TE1 UI: out of credits is one short line and the way to more, never a clipped error.
+              <p className="ally-copilot__credits" role="note" data-testid="copilot-credits-out">
+                <span>{S.creditsOut.line}</span>{" "}
+                <a className="ally-link" href={`${ROUTES.WHATSAPP_BOT}?tab=credits`}>
+                  {S.creditsOut.action}
+                </a>
+              </p>
             ) : (
               <ChatMessage
                 message={

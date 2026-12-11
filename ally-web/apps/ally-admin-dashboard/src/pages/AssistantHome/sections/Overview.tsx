@@ -25,6 +25,7 @@ import { LIVE_ACCESS_COPY as la, OVERVIEW_COPY as o } from "../copy/overview";
 import { TF1_COPY } from "../copy/tf1";
 import { UX3_COPY, awayMessage } from "../copy/ux3";
 import { Group, SectionHead } from "../fields";
+import { PlanCard } from "../plan/PlanCard";
 import { itemLine } from "../ui/ChecklistRail";
 
 import type { SectionProps } from "./props";
@@ -41,8 +42,10 @@ export const OverviewSection: React.FC<
   SectionProps & {
     /** An old link to the classic usage tab (`?tab=usage`) opens with All numbers open. */
     openAllNumbers?: boolean;
+    /** TE1: "Change something" opens the panel the home uses for changes. */
+    openChange?: () => void;
   }
-> = ({ bot, home, openAllNumbers = false, canEdit, go }) => {
+> = ({ bot, home, openAllNumbers = false, canEdit, go, openChange }) => {
   const [setStatus, statusState] = useSetChatbotStatusMutation();
   const { permissions } = useUser();
   // The full numbers (reply time, languages, document use) are for Ally staff only.
@@ -87,6 +90,9 @@ export const OverviewSection: React.FC<
   // Never published and an editor: the NEXT card above is the one place that says what to do and
   // carries the go-live button, so the status row would only repeat it.
   const guidedByNext = neverLive && canEdit && Boolean(checklist?.next);
+  // TE1 UI audit (W4): an editor sees the NEXT card above; when it names the same item, this line
+  // would only repeat it.
+  const problemIsNext = canEdit && Boolean(problem) && checklist?.next === problem?.id;
 
   return (
     <>
@@ -129,7 +135,7 @@ export const OverviewSection: React.FC<
             </Button>
           )}
         </div>
-        {problem && (
+        {problem && !problemIsNext && (
           <p className="ally-small ally-home__problem" data-testid="overview-problem">
             {fill(UX3_COPY.problem, {
               problem: `${CHECKLIST_COPY.items[problem.id]}: ${itemLine(problem) ?? ""}`,
@@ -148,6 +154,16 @@ export const OverviewSection: React.FC<
           }
         />
       </Group>
+
+      {/* TE1 phase 1: "Here's what I'll do", read back from the bot. */}
+      <PlanCard
+        botId={bot.id}
+        draft={neverLive}
+        createdAt={bot.createdAt}
+        canEdit={canEdit}
+        live={live}
+        onChange={canEdit ? openChange : undefined}
+      />
 
       {/* SS1 S10: only when the server offers one, so other assistants are unchanged. */}
       {canEdit && <TemplateUpgrade botId={bot.id} live={live} />}
@@ -168,7 +184,14 @@ export const OverviewSection: React.FC<
         />
       )}
 
-      <Scorecard botId={bot.id} canEdit={canEdit} go={go} notOn={!live} />
+      <Scorecard
+        botId={bot.id}
+        canEdit={canEdit}
+        go={go}
+        notOn={!live}
+        // TE1 UI audit (W4): How it's doing already says "Nobody has chatted yet…" with its button.
+        emptySaidAbove={canEdit && neverLive}
+      />
 
       {/* Latency, languages and document use: Ally staff only. */}
       {isStaff && (

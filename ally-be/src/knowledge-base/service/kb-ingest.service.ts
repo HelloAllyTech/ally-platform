@@ -50,6 +50,14 @@ export const BOOK_CHUNKS_SWEEP = 'paused-book-chunks';
 /** Steps a document resumes from after a worker restart, rather than starting again. */
 const RESUMABLE_STEPS = [KbIngestStep.CHAPTERING, KbIngestStep.INDEXING];
 
+/** The owner's notes document's tag: one fact a line, so one passage a line. */
+export const OWNER_NOTES_TAG = 'owner-notes';
+
+/** The owner's notes (setup answers, "Notes it knows"): each line its own passage. */
+export function isOwnerNotes(document: Pick<KbDocument, 'tags'>): boolean {
+  return (document.tags ?? []).includes(OWNER_NOTES_TAG);
+}
+
 /**
  * Runs one document from raw source to searchable passages.
  *
@@ -441,7 +449,10 @@ export class KbIngestService {
     const chunks = chunkDocument(
       extracted,
       KB_CHUNK_PROFILES[document.corpus],
-      { headingsWithPassage: await this.isBookDocument(document) },
+      {
+        headingsWithPassage: await this.isBookDocument(document),
+        linePerFact: isOwnerNotes(document),
+      },
     );
 
     if (!chunks.length) {
@@ -780,7 +791,7 @@ export class KbIngestService {
           const chunks = chunkDocument(
             extracted,
             KB_CHUNK_PROFILES[document.corpus],
-            { headingsWithPassage: true },
+            { headingsWithPassage: true, linePerFact: isOwnerNotes(document) },
           );
           if (!chunks.length) {
             throw new Error('The stored text produced no passages.');

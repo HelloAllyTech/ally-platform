@@ -15,6 +15,8 @@ vi.mock("@api", async importOriginal => ({
   useGetAssistantHomeQuery: () => ({ data: { fields: {} } }),
   useGetBotImagesQuery: () => ({ data: [] }),
   useTestChatbotMutation: () => [() => ({ unwrap: () => Promise.resolve(h.result) })],
+  useTestBotDraftMutation: () => [() => ({ unwrap: () => Promise.resolve(h.result) })],
+  useGetChatbotWorkingCopyQuery: () => ({ data: undefined }),
 }));
 vi.mock("@hooks/useChatbotTestStream", () => {
   class ChatbotTestStreamUnavailable extends Error {}

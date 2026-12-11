@@ -28,6 +28,7 @@ const s = vi.hoisted(() => ({
   detailError: null as unknown,
   refetchFinding: vi.fn(),
   findingPoll: undefined as number | undefined,
+  count: null as number | null,
 }));
 
 const ok = (value: unknown) => ({ unwrap: () => Promise.resolve(value) });
@@ -37,7 +38,7 @@ vi.mock("@api/bugHunter", () => ({
     if (opts?.skip) return { data: undefined, isError: false, refetch: vi.fn() };
     s.listArgs.push(args);
     return {
-      data: { items: s.findings, count: s.findings.length },
+      data: { items: s.findings, count: s.count ?? s.findings.length },
       isError: false,
       refetch: vi.fn(),
     };
@@ -89,6 +90,11 @@ vi.mock("../roadmap/RoadmapList", () => ({ RoadmapList: () => <div data-testid="
 vi.mock("../interviews/InterviewsList", () => ({
   InterviewsList: () => <div data-testid="mid-interviews" />,
   useCanSeeInterviews: () => true,
+}));
+vi.mock("../strategy/access", async importOriginal => ({
+  ...(await importOriginal<typeof import("../strategy/access")>()),
+  // Strategy's own gates are tested in strategy.test.tsx; here the panel has no Strategy cell.
+  useHubStrategy: () => ({ see: false, known: true, isOwner: false, views: ["strategy"] }),
 }));
 
 const { BugPage, BugReportPage, BugsHome } = await import("../bugs/BugsPages");
@@ -143,6 +149,7 @@ const VIEW = Permissions.VIEW_PRODUCT_ROADMAP;
 
 beforeEach(() => {
   resetBugsPane();
+  s.count = null;
   s.detailError = null;
   s.permissions = [VIEW];
   s.features = ["product_roadmap", "product_hub"];
@@ -255,6 +262,30 @@ describe("Bugs list", () => {
     expect(screen.getAllByTestId("hub-bug-row").map(r => r.textContent)).toEqual([
       expect.stringContaining("Bug v2-2"),
     ]);
+  });
+
+  it("opens on the first section with bugs in it when nothing needs you (prod, 11 Dec)", () => {
+    s.findings = [
+      finding("done-1", { status: BugFindingStatus.MERGED }),
+      finding("done-2", { status: BugFindingStatus.MERGED }),
+    ];
+    listAt();
+    expect(screen.getByTestId("hub-bugs-picker").getAttribute("placeholder")).toBe("Done");
+    expect(screen.getAllByTestId("hub-bug-row")).toHaveLength(2);
+  });
+
+  it("says the list is the newest only under rows, and gives no mixed-store total", () => {
+    s.findings = [finding("done-1", { status: BugFindingStatus.MERGED })];
+    s.count = 183;
+    listAt();
+    expect(
+      screen.getByText("Showing the newest bug. Older ones are on Bug Hunter's page."),
+    ).toBeTruthy();
+    expect(screen.queryByText(/of 183/)).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Pick which bugs" }));
+    fireEvent.click(screen.getByRole("option", { name: /Backlog/ }));
+    expect(screen.queryByText(/Showing the newest/)).toBeNull();
   });
 
   it("wraps titles (never an ellipsis) and shows severity, status and the meta line", () => {

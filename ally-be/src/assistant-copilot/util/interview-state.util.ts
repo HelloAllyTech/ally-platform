@@ -1,5 +1,4 @@
-import { isPlaceholder } from 'src/bot-draft/name-placeholders';
-import { AUTO_NAME_PATTERN } from 'src/bot-draft/blank/auto-name';
+import { isDefaultName, isPlaceholder } from 'src/bot-draft/name-placeholders';
 import {
   EMERGENCY_UNLOCK_REASONS,
   INTERVIEW_LIMITS,
@@ -156,11 +155,6 @@ export function readInterviewMeta(raw: unknown): InterviewMeta | null {
     finishedAt: typeof value.finishedAt === 'string' ? value.finishedAt : null,
   };
 }
-
-/** A default name ("Your assistant", "Your new Ally Chatbot 2511251") is not a name. */
-const isDefaultName = (value: string): boolean =>
-  /^your (?:good bot|assistant)$/i.test(value.trim()) ||
-  AUTO_NAME_PATTERN.test(value.trim());
 
 /** Whether a saved value answers a field: not empty, not a placeholder, not a default name. */
 export function isFilled(field: string, value: unknown): boolean {

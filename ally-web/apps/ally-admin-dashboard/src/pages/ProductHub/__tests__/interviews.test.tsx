@@ -71,6 +71,11 @@ vi.mock("../bugs/useHubBugs", () => ({
   useHubBugs: () => ({ allowed: false }),
   useBugsWaitingCount: () => 0,
 }));
+vi.mock("../strategy/access", async importOriginal => ({
+  ...(await importOriginal<typeof import("../strategy/access")>()),
+  // Strategy's own gates are tested in strategy.test.tsx; here the panel has no Strategy cell.
+  useHubStrategy: () => ({ see: false, known: true, isOwner: false, views: ["strategy"] }),
+}));
 
 const Where: React.FC = () => <span data-testid="where">{useLocation().pathname}</span>;
 

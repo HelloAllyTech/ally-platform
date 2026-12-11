@@ -310,3 +310,13 @@ describe('questionProblem and claimsInterviewReady (the turn checks)', () => {
     ).toBe(false);
   });
 });
+
+describe('the name step and the draft a new bot starts with', () => {
+  it('"Untitled good bot" is not a name, so the step isn\'t ticked', () => {
+    expect(isFilled('name', 'Untitled good bot')).toBe(false);
+    expect(isFilled('name', 'Untitled assistant')).toBe(false);
+    expect(isFilled('name', 'Your good bot')).toBe(false);
+    expect(isFilled('name', 'Your new Ally Chatbot 1012261')).toBe(false);
+    expect(isFilled('name', 'Umeed Helpline')).toBe(true);
+  });
+});

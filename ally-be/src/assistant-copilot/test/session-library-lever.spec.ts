@@ -131,6 +131,7 @@ describe('the Session library lever (Good Bots phase 5)', () => {
         sessionCrisis: false,
         sessionResults: false,
         sessionCheckIn: false,
+        practiceStep: false,
       }).map((f) => f.name),
     ).not.toContain('sessionLibrary');
   });

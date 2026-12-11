@@ -1,0 +1,84 @@
+/*
+ * TE1 UI: a good bot page's one menu (ui/HomeMenu.tsx). Setup's items wear the workspace
+ * navigator's look; More's pages the same row, so the menu reads as one list in two groups.
+ */
+.ally-home-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.ally-home-menu > * {
+  flex: none;
+}
+.ally-home-menu__heading {
+  margin: 12px 10px 4px;
+  color: var(--ally-muted);
+  font: 600 12px/1.3 var(--ally-font-ui);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.ally-home-menu__heading:first-child {
+  margin-top: 0;
+}
+.ally-ws.ally-home-menu__setup {
+  height: auto;
+  min-height: auto;
+  background: transparent;
+}
+.ally-home-menu__setup .ally-ws-nav {
+  height: auto;
+  padding: 0;
+  gap: 2px;
+}
+/*
+ * TE1 UI audit (W3): one look for every row, no icons. Setup's items had them, Go live and More's
+ * pages did not; the ✓ and needs-you dot stay (they carry words for screen readers). Exact answers
+ * keeps a small indent: it is part of What it knows.
+ */
+.ally-home-menu__setup .ally-ws-nav__icon {
+  display: none;
+}
+.ally-ws .ally-home-menu__setup .ally-ws-nav__item--within {
+  padding-left: 22px;
+}
+.ally-ws .ally-home-menu__golive {
+  margin-top: 2px;
+}
+.ally-home-menu__pages {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ally-home-menu .ally-home-menu__page {
+  display: flex;
+  width: 100%;
+  height: auto;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: var(--ally-radius-sm);
+  color: var(--ally-ink-2);
+  font: 500 14px/1.3 var(--ally-font-ui);
+  text-align: left;
+}
+.ally-home-menu .ally-home-menu__page:hover {
+  background: var(--ally-sunken);
+  color: var(--ally-ink);
+}
+.ally-home-menu .ally-home-menu__page[aria-current="page"] {
+  background: var(--ally-surface);
+  color: var(--ally-ink);
+  box-shadow: var(--ally-shadow-hover);
+}
+.ally-home-menu__page-label {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.ally-home-menu--phone {
+  padding: 4px 0 8px;
+}

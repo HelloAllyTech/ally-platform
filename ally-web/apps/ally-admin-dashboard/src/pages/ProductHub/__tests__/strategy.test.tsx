@@ -1,0 +1,187 @@
+import React from "react";
+
+import { render, screen, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { Permissions, ROUTES } from "@constants";
+
+/**
+ * Strategy in the Product Hub (board HubStrategy, 11 Dec): the old Strategy page's views inside the
+ * Hub, listed in the panel instead of tabs, with the old page's gates. Goals (product and strategy
+ * goals) is for the Roadmap's owner, who edits them on the old Settings page today; the ranking
+ * weights stay there.
+ */
+const s = vi.hoisted(() => ({
+  permissions: [] as string[],
+  features: ["product_roadmap", "product_hub"] as string[],
+  role: "owner" as string | null,
+  isOwner: true,
+  badge: 2,
+  weightsSkip: [] as unknown[],
+  socket: [] as boolean[],
+}));
+
+vi.mock("@pages/Roadmap/hooks/useRoadmapAccess", () => ({
+  useRoadmapAccess: () => ({ permissions: s.permissions, features: s.features }),
+}));
+vi.mock("@api", async importOriginal => ({
+  ...(await importOriginal<object>()),
+  useGetRoadmapMeRoleQuery: (_: unknown, o?: { skip?: boolean }) =>
+    o?.skip || s.role === null
+      ? { data: undefined, isLoading: false, isError: false }
+      : { data: { role: s.role }, isLoading: false, isError: false },
+  useGetStrategyAgentMeQuery: (_: unknown, o?: { skip?: boolean }) => ({
+    data: o?.skip ? undefined : { isOwner: s.isOwner },
+    isLoading: false,
+  }),
+  useGetStrategyAgentStateQuery: (_: unknown, o?: { skip?: boolean }) => ({
+    data: o?.skip ? undefined : { badge: { count: s.badge } },
+    isLoading: false,
+    isError: false,
+  }),
+  useGetRoadmapProductGoalsQuery: () => ({ data: [], isLoading: false }),
+  useGetRoadmapStrategyGoalsQuery: () => ({ data: [], isLoading: false }),
+  useGetRoadmapRankWeightsQuery: (_: unknown, o?: { skip?: boolean }) => {
+    s.weightsSkip.push(o?.skip);
+    return { data: undefined, isLoading: false };
+  },
+  useCreateRoadmapStrategyGoalMutation: () => [vi.fn(), { isLoading: false }],
+  useRenameRoadmapStrategyGoalMutation: () => [vi.fn()],
+  useDeleteRoadmapStrategyGoalMutation: () => [vi.fn()],
+  useUpdateRoadmapRankWeightsMutation: () => [vi.fn()],
+  useAssessMissingRoadmapGoalImpactMutation: () => [vi.fn(), { isLoading: false }],
+}));
+vi.mock("../../../hooks/useStrategyAgentSocket", () => ({
+  useStrategyAgentSocket: (on: boolean) => s.socket.push(on),
+}));
+vi.mock("@pages/Roadmap/strategy/components/QuestionsView", () => ({
+  QuestionsView: () => <div data-testid="view-questions" />,
+}));
+vi.mock("@pages/Roadmap/strategy/components/StrategyView", () => ({
+  StrategyView: ({ isOwner }: { isOwner: boolean }) => (
+    <div data-testid="view-strategy">{isOwner ? "owner" : "reader"}</div>
+  ),
+}));
+vi.mock("@pages/Roadmap/strategy/components/targets/TargetsView", () => ({
+  TargetsView: () => <div data-testid="view-targets" />,
+}));
+vi.mock("@pages/Roadmap/strategy/components/SettingsView", () => ({
+  SettingsView: () => <div data-testid="view-settings" />,
+}));
+vi.mock("@pages/Roadmap/settings/ProductGoalsManager", () => ({
+  ProductGoalsManager: () => <div data-testid="product-goals" />,
+}));
+
+const { strategyViewsFor } = await import("../strategy/access");
+const { StrategyPane } = await import("../strategy/StrategyPane");
+const { HubStrategyPage } = await import("../strategy/HubStrategyPage");
+
+const at = (path: string, node: React.ReactNode) =>
+  render(<MemoryRouter initialEntries={[path]}>{node}</MemoryRouter>);
+
+beforeEach(() => {
+  Object.assign(s, {
+    permissions: [Permissions.VIEW_PRODUCT_ROADMAP],
+    features: ["product_roadmap", "product_hub"],
+    role: "owner",
+    isOwner: true,
+    badge: 2,
+    weightsSkip: [],
+    socket: [],
+  });
+});
+
+describe("which views someone gets", () => {
+  it("gives the strategy's owner the old page's four, Goals to the Roadmap's owner, the strategy to everyone", () => {
+    expect(strategyViewsFor(true, true)).toEqual([
+      "questions",
+      "strategy",
+      "targets",
+      "goals",
+      "settings",
+    ]);
+    expect(strategyViewsFor(true, false)).toEqual(["questions", "strategy", "targets", "settings"]);
+    expect(strategyViewsFor(false, true)).toEqual(["strategy", "goals"]);
+    expect(strategyViewsFor(false, false)).toEqual(["strategy"]);
+  });
+});
+
+describe("Strategy's views in the panel", () => {
+  it("lists the owner's views with the questions waiting, and lights the one open", () => {
+    at(`${ROUTES.PRODUCT_HUB}/strategy?view=goals`, <StrategyPane />);
+    const pane = screen.getByTestId("hub-strategy-pane");
+    expect(
+      within(pane)
+        .getAllByRole("link")
+        .map(a => a.textContent),
+    ).toEqual(["Questions2", "The strategy", "Targets", "Goals", "Settings"]);
+    expect(screen.getByLabelText("2 questions waiting on you").textContent).toBe("2");
+    expect(screen.getByTestId("hub-strategy-view-goals").getAttribute("aria-current")).toBe("page");
+    // The first view is the page's own address, without ?view=.
+    expect(screen.getByTestId("hub-strategy-view-questions").getAttribute("href")).toBe(
+      `${ROUTES.PRODUCT_HUB}/strategy`,
+    );
+  });
+
+  it("gives a reader the strategy alone, read-only, and no count", () => {
+    s.isOwner = false;
+    s.role = "viewer";
+    at(`${ROUTES.PRODUCT_HUB}/strategy`, <StrategyPane />);
+    const pane = screen.getByTestId("hub-strategy-pane");
+    expect(
+      within(pane)
+        .getAllByRole("link")
+        .map(a => a.textContent),
+    ).toEqual(["The strategy"]);
+    expect(pane.textContent).toContain("Only its owner answers the agent's questions");
+  });
+});
+
+describe("the Strategy page in the Hub", () => {
+  it("opens the owner on Questions, as the old page does, and listens for live updates", () => {
+    at(`${ROUTES.PRODUCT_HUB}/strategy`, <HubStrategyPage />);
+    expect(screen.getByTestId("view-questions")).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 2, name: "Questions" })).toBeTruthy();
+    expect(s.socket).toContain(true);
+  });
+
+  it("opens a reader on the strategy, read-only, even when asked for another view", () => {
+    s.isOwner = false;
+    s.role = "viewer";
+    at(`${ROUTES.PRODUCT_HUB}/strategy?view=settings`, <HubStrategyPage />);
+    expect(screen.getByTestId("view-strategy").textContent).toBe("reader");
+    expect(screen.queryByTestId("view-settings")).toBeNull();
+  });
+
+  it("shows Goals without the ranking weights, which stay in the old Roadmap", () => {
+    at(`${ROUTES.PRODUCT_HUB}/strategy?view=goals`, <HubStrategyPage />);
+    const goals = screen.getByTestId("hub-strategy-goals");
+    expect(within(goals).getByTestId("product-goals")).toBeTruthy();
+    expect(within(goals).getByText("Product strategy goals")).toBeTruthy();
+    expect(within(goals).queryByText("Ranking weights")).toBeNull();
+    expect(s.weightsSkip).toEqual(expect.arrayContaining([true]));
+    expect(s.weightsSkip).not.toContain(false);
+    expect(
+      within(goals)
+        .getByRole("link", { name: /old Roadmap's Settings/ })
+        .getAttribute("href"),
+    ).toBe("/roadmap/settings");
+  });
+
+  it("is not open without a Roadmap role, the old route's gate", () => {
+    s.role = "none";
+    at(`${ROUTES.PRODUCT_HUB}/strategy`, <HubStrategyPage />);
+    expect(screen.getByRole("note").textContent).toBe(
+      "Strategy isn't open to you. Ask the product owner if you need it.",
+    );
+    expect(screen.queryByTestId("view-questions")).toBeNull();
+  });
+
+  it("is not open without the Roadmap's toggle, and asks nothing of the strategy agent", () => {
+    s.features = ["product_hub"];
+    at(`${ROUTES.PRODUCT_HUB}/strategy`, <HubStrategyPage />);
+    expect(screen.getByRole("note")).toBeTruthy();
+    expect(s.socket).not.toContain(true);
+  });
+});

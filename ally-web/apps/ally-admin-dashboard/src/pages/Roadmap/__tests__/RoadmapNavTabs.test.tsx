@@ -5,7 +5,7 @@ import { configureStore } from "@reduxjs/toolkit";
 import { render, screen, within } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { MemoryRouter } from "react-router-dom";
-import { describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { FeatureToggleKey, Permissions, ROUTES, en } from "@constants";
 
@@ -22,6 +22,16 @@ vi.mock("@api", async importOriginal => ({
 import { QueueTabRow } from "../components/QueueLeadTabs";
 import { MoreSheetContent } from "../components/RoadmapAreaNav";
 import { RoadmapTopNav, tabFor } from "../components/RoadmapTopNav";
+
+import { oldRoadmapTakeover } from "@utils";
+
+// These cover the cut-over, when the old Roadmap hands these pages to the Hub (hubTakeover.ts).
+beforeAll(() => {
+  oldRoadmapTakeover.on = true;
+});
+afterAll(() => {
+  oldRoadmapTakeover.on = false;
+});
 
 const withStore = (
   features: string[],

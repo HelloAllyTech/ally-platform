@@ -261,6 +261,28 @@ export const asksToRestart = (text: string | null | undefined): boolean =>
   RESTART.test(text ?? '');
 
 /**
+ * TE1 findings: "start again" part-way through a session. Narrower than `asksToRestart`: a bare
+ * "again" or "phir se" may answer the waiting step, so only words that name a restart count.
+ */
+const RESTART_MIDWAY =
+  /^\s*(start again|start over|restart|begin again|restart (?:the |this )?session|start (?:the |this )?session again|फिर से शुरू करें|फिर से शुरू करो|phir se shuru(?: karo| karein| karte hain)?|dobara shuru(?: karo| karein)?)\s*[.!]*\s*$/i;
+export const asksToRestartMidway = (text: string | null | undefined): boolean =>
+  RESTART_MIDWAY.test(text ?? '');
+
+/** A stop word ("stop", "band karo"), as `moveFromMessage` reads one. */
+export const asksToStop = (text: string | null | undefined): boolean =>
+  STOP.test((text ?? '').trim());
+
+/**
+ * TE1 findings: "continue", "what next?", "what next in the session?" part-way through a session
+ * (after a question of their own, say): the waiting step again, from code, with its buttons.
+ */
+const RESUME =
+  /^\s*(?:(?:ok(?:ay)?|so|and|haan|accha)\s*,?\s*)?(?:continue|carry on|resume|go on|let'?s (?:continue|carry on|go on)|what(?:'s| is)? next|what now|where were we|back to (?:the|my) session|aage (?:chalo|chaliye|badho|badhte hain)|jaari rakho|jaari rakhein|आगे चलो|आगे बढ़ो|जारी रखो|जारी रखें)(?:\s+(?:with|in|of)?\s*(?:the|this|my)?\s*session)?\s*[?.!]*\s*$/i;
+export const asksToResume = (text: string | null | undefined): boolean =>
+  RESUME.test(text ?? '');
+
+/**
  * What code can read from the message alone, before any model: a stop or skip, a rating's number,
  * or a tap on one of the step's own buttons. Null: the model decides.
  */

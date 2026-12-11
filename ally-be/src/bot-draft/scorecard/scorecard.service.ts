@@ -38,6 +38,7 @@ import {
   type UnansweredInput,
 } from './overview-suppression';
 import { SuccessMeasureService } from './success-measure.service';
+import { maskedOrNull, maskForStaff } from '../../chatbot/privacy/staff-quotes';
 
 export const OVERVIEW_RANGES = [7, 30, 90] as const;
 export type OverviewRange = (typeof OVERVIEW_RANGES)[number];
@@ -458,9 +459,22 @@ export class ScorecardService implements OnModuleInit {
     ]);
     // Ally staff without the owner's grant get the counts, never the customers' words.
     const quote = await this.access.mayReadCustomerText(chatbotId);
-    const unanswered = quote ? unansweredAll : [];
-    const bookingProblems = quote ? bookingAll : [];
-    const unhappy = quote ? unhappyAll : [];
+    // TE1 findings (#5): every quote is shown with ID numbers, phone numbers, emails and dates of
+    // birth masked (`maskForStaff`, the care-team pack's masking).
+    const unanswered = quote
+      ? unansweredAll.map((q) => ({ ...q, question: maskForStaff(q.question) }))
+      : [];
+    const bookingProblems = quote
+      ? bookingAll.map((q) => ({ ...q, question: maskForStaff(q.question) }))
+      : [];
+    const unhappy = quote
+      ? unhappyAll.map((f) => ({
+          ...f,
+          question: maskedOrNull(f.question),
+          reply: maskForStaff(f.reply),
+          note: maskedOrNull(f.note),
+        }))
+      : [];
     return {
       ...(quote
         ? {}
@@ -593,7 +607,12 @@ export class ScorecardService implements OnModuleInit {
       },
       byChannel: suppressBreakdown(channels),
       byLanguage: suppressBreakdown(languages),
-      topUnanswered: topUnanswered(asked, { quote }),
+      // TE1 findings (#5): a quoted question (5+ people) is shown with identifiers masked too.
+      topUnanswered: topUnanswered(asked, { quote }).map((item) =>
+        item.kind === 'question'
+          ? { ...item, text: maskForStaff(item.text) }
+          : item,
+      ),
     };
   }
 

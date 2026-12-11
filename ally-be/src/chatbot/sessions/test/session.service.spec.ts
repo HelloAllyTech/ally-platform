@@ -330,4 +330,198 @@ describe('SessionService (SS1)', () => {
     expect(decision.body).toContain('स्वागत है।');
     expect(decision.body).not.toContain('Welcome.');
   });
+
+  describe('TE1 findings: stop, start again and carry on, part-way through', () => {
+    const at = (db: ReturnType<typeof fakeDb>, stepId: string) =>
+      db.sessions.set(CONVERSATION, {
+        key: 'sample',
+        stepId,
+        startedAt: new Date().toISOString(),
+      });
+
+    it('"stop" part-way through ends the session with its safety step, never an opt-out', async () => {
+      const { db, service } = build();
+      at(db, 'hard');
+      const prepared = await service.prepare(turn('stop'));
+      if (prepared?.mode !== 'running') throw new Error('not running');
+      expect(prepared.fromCode).toEqual({ move: 'stop' });
+      const { decision } = await service.compose(
+        turn('stop'),
+        prepared,
+        answered('Of course.'),
+        null,
+      );
+      expect(decision.body).toContain('call Tele-MANAS on 14416');
+      expect(decision.body).not.toMatch(/Reply START|any more messages/);
+      expect(db.sessions.get(CONVERSATION)).toMatchObject({
+        stopReason: 'person',
+      });
+    });
+
+    it('"stop" before any session started answers in code and starts nothing', async () => {
+      const { db, service } = build();
+      const prepared = await service.prepare(turn('stop'));
+      if (prepared?.mode !== 'menu') throw new Error('not a code reply');
+      expect(prepared.decision.body).toMatch(/nothing to stop/);
+      expect(prepared.decision.body).not.toMatch(/Reply START/);
+      expect(db.sessions.get(CONVERSATION)).toBeUndefined();
+    });
+
+    it('"start again" part-way through restarts at the welcome and the first step', async () => {
+      const { db, service } = build();
+      at(db, 'plan');
+      const prepared = await service.prepare(turn('start again'));
+      if (prepared?.mode !== 'running') throw new Error('not running');
+      expect(prepared.state).toBeNull();
+      expect(prepared.request.starting).toBe(true);
+      const { decision } = await service.compose(
+        turn('start again'),
+        prepared,
+        answered('Sure, from the top.'),
+        null,
+      );
+      expect(decision.body).toContain('Welcome. This takes about 8 minutes.');
+      expect(decision.body).toContain('How hopeful do you feel right now');
+      expect(decision.sessionChoices?.options).toEqual([
+        '1',
+        '2',
+        '3',
+        '4',
+        '5',
+      ]);
+      expect(db.sessions.get(CONVERSATION)).toMatchObject({ stepId: 'before' });
+      // The run it left is counted as stopped, then a new one as started.
+      expect(db.results.map((r) => r[3])).toEqual([
+        'stopped',
+        'started',
+        'reached',
+      ]);
+    });
+
+    it('a step whose own button is "Continue" is answered by it, not repeated', async () => {
+      const { db, service } = build();
+      at(db, 'hard');
+      const script = sampleScript({
+        steps: sampleScript().steps.map((step) =>
+          step.id === 'hard'
+            ? { ...step, choices: ['Continue', 'Stop here'] }
+            : step,
+        ),
+      });
+      const prepared = await service.prepare(
+        turn('Continue', {
+          chatbot: {
+            id: 'bot-1',
+            purpose: 'session',
+            safetyPack: 'mental_health',
+            settings: { session: script },
+          } as never,
+        }),
+      );
+      if (prepared?.mode !== 'running') throw new Error('not running');
+      expect(prepared.fromCode).toEqual({ move: 'answered' });
+    });
+
+    it('a bare "again" part-way through is not a restart', async () => {
+      const { db, service } = build();
+      at(db, 'hard');
+      const prepared = await service.prepare(turn('again'));
+      if (prepared?.mode !== 'running') throw new Error('not running');
+      expect(prepared.state).not.toBeNull();
+    });
+
+    it.each([
+      'what next in the session?',
+      'continue',
+      "what's next?",
+      'aage chalo',
+    ])('"%s" gets the waiting step again, with its buttons', async (said) => {
+      const { db, service } = build();
+      at(db, 'hard');
+      const prepared = await service.prepare(turn(said));
+      if (prepared?.mode !== 'tap') throw new Error('not a code reply');
+      expect(prepared.decision.body).toContain('What has felt hard lately?');
+      expect(prepared.decision.sessionChoices?.options).toEqual([
+        'Work',
+        'Family',
+        'Something else',
+      ]);
+      expect(db.sessions.get(CONVERSATION)).toMatchObject({ stepId: 'hard' });
+    });
+  });
+
+  describe('TE1 findings: "A helpline" gives the helplines the owner entered', () => {
+    const withHelpline = () =>
+      sampleScript({
+        steps: sampleScript().steps.map((step) =>
+          step.id === 'hard'
+            ? { ...step, choices: ['A friend', 'A helpline'] }
+            : step,
+        ),
+      });
+    const at = (
+      service: SessionService,
+      db: ReturnType<typeof fakeDb>,
+      said: string,
+      helplineNumbers?: string,
+    ) => {
+      db.sessions.set(CONVERSATION, {
+        key: 'sample',
+        stepId: 'hard',
+        startedAt: new Date().toISOString(),
+      });
+      const t = turn(said, {
+        chatbot: {
+          id: 'bot-1',
+          name: 'Hope',
+          purpose: 'session',
+          safetyPack: 'mental_health',
+          settings: { session: withHelpline() },
+        } as never,
+        settings: { helplineNumbers } as never,
+      });
+      return { t, prepared: service.prepare(t) };
+    };
+
+    it('lists them after the acknowledgement, before the next step', async () => {
+      const { db, service } = build();
+      const { t, prepared } = at(
+        service,
+        db,
+        'A helpline',
+        'Umeed volunteers 9876543210, Tele-MANAS 14416',
+      );
+      const { decision } = await service.compose(
+        t,
+        (await prepared) as never,
+        answered('Good choice.'),
+        null,
+      );
+      expect(decision.body.split('\n\n')).toEqual([
+        'Good choice.',
+        'Helplines you can contact: Umeed volunteers 9876543210, Tele-MANAS 14416',
+        'What is one small thing you could do this week, and when?',
+      ]);
+    });
+
+    it('adds nothing for another choice, or with no helpline entered', async () => {
+      const { db, service } = build();
+      const other = at(service, db, 'A friend', 'Tele-MANAS 14416');
+      const first = await service.compose(
+        other.t,
+        (await other.prepared) as never,
+        answered('Okay.'),
+        null,
+      );
+      expect(first.decision.body).not.toMatch(/Helplines you can contact/);
+      const none = at(service, db, 'A helpline');
+      const second = await service.compose(
+        none.t,
+        (await none.prepared) as never,
+        answered('Okay.'),
+        null,
+      );
+      expect(second.decision.body).not.toMatch(/Helplines you can contact/);
+    });
+  });
 });

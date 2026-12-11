@@ -98,7 +98,9 @@ export const useBugsView = () => {
     bucket: "all",
   };
   const counts = countTabs(data.findings, base);
-  const bucket = pane.bucket ?? defaultBucket(counts);
+  // Open on the first section with something in it: on prod (11 Dec) nothing needed anyone and
+  // nothing was in progress, so the unscoped default opened an empty tab over 83 finished bugs.
+  const bucket = pane.bucket ?? defaultBucket(counts, { scoped: true });
   const view = buildFindingsView({
     findings: data.findings,
     total: data.total,

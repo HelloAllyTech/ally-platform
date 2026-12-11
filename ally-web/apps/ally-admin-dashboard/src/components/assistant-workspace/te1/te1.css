@@ -1,0 +1,70 @@
+/* TE1 phase 1: Your own rules and See the prompt. Tokens only. */
+
+/* Your own rules */
+.ally-rules {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ally-rules__item {
+  padding: 12px;
+  border: 1px solid var(--ally-line);
+  border-radius: var(--ally-radius-sm);
+  background: var(--ally-surface);
+}
+.ally-rules__scope {
+  margin: 0 0 4px;
+  font: 600 11px/1.4 var(--ally-font-label);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ally-muted);
+}
+.ally-rules__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+/* See the prompt */
+.ally-prompt {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+.ally-prompt__part {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--ally-radius-xs);
+  border: 1px solid var(--ally-line);
+  white-space: pre-wrap;
+}
+.ally-prompt__part--locked {
+  background: var(--ally-surface-2);
+  color: var(--ally-muted);
+}
+.ally-prompt__part--mine {
+  background: var(--ally-surface);
+  border-color: var(--ally-accent);
+}
+.ally-prompt__who {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 0 4px;
+  font: 600 11px/1.4 var(--ally-font-label);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.ally-instructions__notes {
+  margin-top: 4px;
+}
+.ally-rules__note {
+  margin: 0;
+  padding: 8px 12px;
+  background: var(--ally-warn-bg);
+  color: var(--ally-ink);
+  border-radius: var(--ally-radius-sm);
+}

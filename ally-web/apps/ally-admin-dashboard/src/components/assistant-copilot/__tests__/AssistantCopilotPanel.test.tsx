@@ -1,5 +1,5 @@
 import { configureStore } from "@reduxjs/toolkit";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -115,6 +115,27 @@ describe("AssistantCopilotPanel", () => {
     });
     renderPanel({ onCreditsOut });
     await waitFor(() => expect(onCreditsOut).toHaveBeenCalledTimes(1));
+  });
+
+  it("says out of credits in one short line with the way to more (TE1 UI)", () => {
+    h.thread = thread({
+      messages: [
+        message({
+          id: "a2",
+          seq: 2,
+          content: null,
+          error: { code: "credits_required", message: "You are out of credits. A long reason." },
+        }),
+      ],
+    });
+    renderPanel();
+    const line = screen.getByTestId("copilot-credits-out");
+    expect(line).toHaveTextContent("You're out of credits.");
+    expect(within(line).getByRole("link", { name: "Add credits" })).toHaveAttribute(
+      "href",
+      "/assistants?tab=credits",
+    );
+    expect(screen.queryByText(/A long reason/)).toBeNull();
   });
 
   it("keeps the browser-only Copilot while the saved copilot is switched off", () => {

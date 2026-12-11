@@ -2,6 +2,7 @@ import React, { useCallback } from "react";
 
 import {
   useGetAssistantConfigQuery,
+  useGetAssistantRulesQuery,
   useSaveAssistantConfigFieldMutation,
   useSetAssistantCostLockMutation,
 } from "@api";
@@ -15,6 +16,8 @@ import { LeverField } from "./LeverField";
 import { Help, RegistryField, SaveOutcome } from "./RegistryField";
 import { AlwaysReadPicker } from "./session/AlwaysReadPicker";
 import { SessionEditor } from "./session/SessionEditor";
+import { InstructionsExtras, useInstructionCheck } from "./te1/Instructions";
+import { OwnRules, OwnRulesCount } from "./te1/OwnRules";
 
 const F = WS.form;
 
@@ -86,8 +89,24 @@ export const RegistryForm: React.FC<{
   fields?: string[];
   /** Never these registry fields. */
   omit?: string[];
-}> = ({ chatbotId, canEdit, knowledge, goLive, focus, groups: only, fields: pick, omit }) => {
+  /** Opens another navigator section (Answers' "See and change them" → Conversations). */
+  openGroup?: (id: string) => void;
+}> = ({
+  chatbotId,
+  canEdit,
+  knowledge,
+  goLive,
+  focus,
+  groups: only,
+  fields: pick,
+  omit,
+  openGroup,
+}) => {
   const config = useGetAssistantConfigQuery(chatbotId);
+  // TE1: the instruction check at save, and the owner's rules (both absent while Ally's switch is off).
+  const instructions = useInstructionCheck(chatbotId);
+  const rules = useGetAssistantRulesQuery(chatbotId);
+  const rulesShown = Boolean(rules.data);
   const [saveField] = useSaveAssistantConfigFieldMutation();
   const [setCostLock, costLockState] = useSetAssistantCostLockMutation();
 
@@ -131,7 +150,7 @@ export const RegistryForm: React.FC<{
   const groups = formGroups(
     snapshot,
     { groups: only, fields: pick, omit },
-    { knowledge: Boolean(knowledge), running: costLock },
+    { knowledge: Boolean(knowledge), running: costLock, conversations: rulesShown },
   );
   const goLiveShown = Boolean(goLive) && !snapshot.live;
   // One navigator section: the centre's head already names it and asks its question.
@@ -186,8 +205,27 @@ export const RegistryForm: React.FC<{
               {knowledge}
             </div>
           )}
+          {group === "conversations" && rulesShown && (
+            <OwnRules chatbotId={chatbotId} canEdit={canEdit} />
+          )}
           {fields.map(field => {
             const disabledReason = disabledReasonOf(field, snapshot, canEdit);
+            // TE1: the bot's instructions are checked at save, with what they can and can't do.
+            if (field.name === "instructions") {
+              return (
+                <div key={field.name}>
+                  <RegistryField
+                    field={field}
+                    disabledReason={disabledReason}
+                    save={(value, version, confirmed) =>
+                      instructions.guard(value, () => save(field.name, value, version, confirmed))
+                    }
+                    focusRequest={focus?.field === field.name ? focus.n : undefined}
+                  />
+                  <InstructionsExtras chatbotId={chatbotId} notes={instructions.notes} />
+                </div>
+              );
+            }
             // SS1 S11: the guided session and its always-read documents get their own controls.
             if (field.name === "session") {
               return (
@@ -245,6 +283,18 @@ export const RegistryForm: React.FC<{
               />
             );
           })}
+          {group === "answers" && rulesShown && (
+            <OwnRulesCount
+              chatbotId={chatbotId}
+              open={
+                openGroup
+                  ? () => openGroup("conversations")
+                  : () => {
+                      window.location.hash = "ws-section-conversations";
+                    }
+              }
+            />
+          )}
         </section>
       ))}
 

@@ -474,7 +474,7 @@ export class TemplateAdminService {
       abilities[listToolName(verb, list)] === 'do_it' ? 'do_it' : 'never';
     const collections = await this.dataSource
       .getRepository(Collection)
-      .find({ where: { chatbotId, deletedAt: IsNull() } });
+      .find({ where: { chatbotId, deletedAt: IsNull(), kind: 'list' } });
     const cases = await this.dataSource.getRepository(ChatbotCheckupCase).find({
       where: {
         chatbotId,

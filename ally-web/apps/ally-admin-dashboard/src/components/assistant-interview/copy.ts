@@ -25,6 +25,21 @@ export const IV = {
     // COPY: needs approval
     backToChoices: "Back to the two choices",
   },
+  // COPY: needs approval (TE1 UI) — the one progress line: "Step 2 of 5 · Who it serves"
+  step: (position: number, total: number, label: string) =>
+    `Step ${position} of ${total} · ${label}`,
+  // COPY: needs approval (TE1 UI) — the progress line after the essentials
+  deeperStep: (stage: string, label: string) => `${stage} · ${label}`,
+  // COPY: needs approval (TE1 UI) — said once, under the steps, while the form is locked
+  afterEssentials: "Then you'll see your bot and can try it.",
+  // COPY: needs approval (TE1 UI) — the progress bar's accessible name
+  progressLabel: (done: number, total: number) => `${done} of ${total} essentials done`,
+  // COPY: needs approval (TE1 UI) — the answer's main button
+  next: "Next",
+  // COPY: needs approval (TE1 UI) — opens the copilot box in place of the answer box
+  askCopilot: "Ask the copilot instead",
+  // COPY: needs approval (TE1 UI) — closes it again
+  answerHere: "Answer here instead",
   // SC §2
   stage: (stage: string, position: number, total: number, isEssentials: boolean) =>
     isEssentials ? `${stage} ${position} of ${total} · then: Going deeper` : `${stage}`,
@@ -87,6 +102,8 @@ export const IV = {
   loading: "Getting your first question…",
   // COPY: needs approval (a reply with no question in it: the next step)
   continueButton: "Continue",
+  // COPY: needs approval (TE1 UI: Approve or No on the first draft card didn't go through)
+  cardFailed: "That didn't go through. Try again.",
   knowledge: {
     // COPY: needs approval (the knowledge essential's three ways, story K2)
     heading: "Add something it knows",

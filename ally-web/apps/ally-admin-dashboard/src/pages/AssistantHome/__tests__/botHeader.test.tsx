@@ -77,6 +77,21 @@ describe("BotHeader: one compact header", () => {
     expect(screen.queryByTestId("waiting-count")).toBeNull();
   });
 
+  it("with its actions (the shell), leaves the greeting out and wears the page's accent", () => {
+    show({ greeting: "Hi, I'm Sunrise", actions: <span>Try it</span> });
+    expect(screen.queryByTestId("assistant-greeting")).toBeNull();
+    const face = screen.getByTestId("bot-header").querySelector(".ally-face__avatar");
+    expect(face?.classList.contains("ally-face__avatar--accent")).toBe(true);
+    expect((face as HTMLElement).style.background).toBe("");
+  });
+
+  it("without actions, keeps the greeting and the organisation's colour", () => {
+    show({ greeting: "Hi, I'm Sunrise" });
+    expect(screen.getByTestId("assistant-greeting")).toBeTruthy();
+    const face = screen.getByTestId("bot-header").querySelector(".ally-face__avatar");
+    expect(face?.classList.contains("ally-face__avatar--accent")).toBe(false);
+  });
+
   it("shows the waiting count instead of the unread one", () => {
     show({
       sections: ["conversations"],

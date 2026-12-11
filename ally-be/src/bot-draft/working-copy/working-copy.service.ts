@@ -1123,6 +1123,8 @@ export class WorkingCopyService {
         continue;
       }
       if (change.field === 'pageLook') {
+        // TE1 findings (#10): an unset look is never published, so it never blocks Publish.
+        if (change.working == null) continue;
         try {
           parsePageLook(change.working);
         } catch (error) {
@@ -1350,6 +1352,8 @@ export class WorkingCopyService {
       return;
     }
     if (field === 'pageLook') {
+      // TE1 findings (#10): an unset look leaves the live look as it is.
+      if (change.working == null) return;
       // CP1: the same checks as saving the look directly (readable colour, images, media).
       await this.pages.saveLook(chatbot, parsePageLook(change.working));
       return;

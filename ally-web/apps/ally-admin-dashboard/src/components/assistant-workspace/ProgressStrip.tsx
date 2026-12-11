@@ -119,3 +119,46 @@ export const ProgressStrip: React.FC<{
     </nav>
   );
 };
+
+/**
+ * TE1 UI: the progress strip's steps as one compact line for a page header ("Step: Knowledge ·
+ * 2 of 6 done"), instead of a second full-width strip. It reads the same facts; pressing it opens
+ * the next step, and its tooltip lists every step with its state.
+ */
+export const ProgressLine: React.FC<{
+  chatbotId: string;
+  live: boolean;
+  checklist: GoLiveChecklist | null | undefined;
+  steps?: readonly StripStepId[];
+  onJump: (id: StripStepId) => void;
+}> = ({ chatbotId, live, checklist, steps = DEFAULT_STRIP, onJump }) => {
+  const sources = useGetChatbotDocumentsQuery(chatbotId).data?.length ?? 0;
+  const states = steps.map(id => stripState(id, { checklist, sources, live }));
+  const S = WS.progress;
+  const done = states.filter(s => s === "done" || s === "live").length;
+  const nextAt = states.findIndex(s => s !== "done" && s !== "live");
+  const next = nextAt >= 0 ? steps[nextAt] : null;
+  const blocks = states.some(s => s === "blocks");
+  const text = live ? S.compact.live : next ? S.compact.step(S.steps[next]) : S.compact.ready;
+  const details = steps.map((id, i) => `${S.steps[id]}: ${S.state[states[i]]}`).join(", ");
+  return (
+    <Button
+      variant="ghost"
+      className="ally-ws-progress"
+      title={S.compact.details(details)}
+      onClick={() => onJump(next ?? "goLive")}
+      data-testid="progress-line"
+      data-next={next ?? undefined}
+    >
+      {blocks && (
+        <span className="ally-ws-progress__dot">
+          <span className="ally-sr-only">{`${S.state.blocks}: `}</span>
+        </span>
+      )}
+      <span className="ally-ws-progress__step">{text}</span>
+      {!live && (
+        <span className="ally-ws-progress__count">{S.compact.count(done, steps.length)}</span>
+      )}
+    </Button>
+  );
+};

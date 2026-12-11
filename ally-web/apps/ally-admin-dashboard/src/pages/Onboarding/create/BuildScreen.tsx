@@ -17,13 +17,18 @@ import {
 import type { BotTemplateCard, BuildMode, StartPath } from "@api";
 import { AssistantCopilotPanel } from "@components/assistant-copilot";
 import { BookStart, INTERVIEW_COPY, InterviewScreen } from "@components/assistant-interview";
-import { AssistantWorkspace } from "@components/assistant-workspace";
+import {
+  AssistantWorkspace,
+  canResumeInterview,
+  resumeInterviewRequest,
+} from "@components/assistant-workspace";
 import { useKnowledgeBookEnabled } from "@components/knowledge-book";
 import { Button, Orb, SplitBuild } from "@components/v2";
 import { ROUTES } from "@constants";
 import type { AssistantCopilotRequest, TemplateAnswers, TemplateCard } from "@types";
 
 import { BuildBreadcrumb } from "./BuildBreadcrumb";
+import { BuildShell } from "./BuildShell";
 import { Copilot } from "./Copilot";
 import { BUILD_COPY } from "./copy";
 import { CREATE_STAGES, CreateProgress, CreateStageProvider } from "./CreateProgress";
@@ -717,13 +722,9 @@ export const BuildScreen: React.FC<{
 
   if (copilotThread.data?.enabled && !start && wc.chatbotId) {
     const showGoLive = surface === "create" || !copy.live || wentLive;
-    return (
-      <div
-        className="ally-v2 ally-gb ally-build ally-build--workspace"
-        data-testid="build-screen"
-        data-live={copy.live ? "1" : "0"}
-      >
-        {surface === "create" && <div className="ally-build__crumbrow">{breadcrumb}</div>}
+    const startOnForm = formsChosen || wc.buildMode === "form";
+    const notices = (
+      <>
         {copy.creditsOut && (
           <div className="ally-build__credits" role="note" data-testid="build-credits">
             <strong>{B.credits.title}.</strong> {B.credits.body}
@@ -751,51 +752,91 @@ export const BuildScreen: React.FC<{
             )}
           </div>
         )}
-        <AssistantWorkspace
-          chatbotId={wc.chatbotId}
-          // A good bot's home has History as a tab of its own; the Create screen has no such tab.
-          changeCentre={surface === "create"}
-          canEdit={canEdit && !archived}
-          live={copy.live}
-          testPane={testPane}
-          // Without the knowledge book, today's sources list. With it on for this assistant the
-          // workspace shows the book (P3) here instead, and drops this list.
-          knowledge={
-            <SourcesSection
+      </>
+    );
+    const workspace = (
+      <AssistantWorkspace
+        chatbotId={wc.chatbotId}
+        // A good bot's home has History as a tab of its own; the Create screen has no such tab.
+        changeCentre={surface === "create"}
+        canEdit={canEdit && !archived}
+        live={copy.live}
+        testPane={testPane}
+        // Without the knowledge book, today's sources list. With it on for this assistant the
+        // workspace shows the book (P3) here instead, and drops this list.
+        knowledge={
+          <SourcesSection
+            draftId={draftId}
+            chatbotId={wc.chatbotId}
+            pending={copy.pending}
+            creditsOut={copy.creditsOut}
+            disabled={!canEdit}
+            addAddress={sources.addAddress}
+            addFiles={sources.addFiles}
+            onCreditsOut={copy.markCreditsOut}
+          />
+        }
+        goLive={
+          showGoLive ? (
+            <GoLiveSection
               draftId={draftId}
               chatbotId={wc.chatbotId}
-              pending={copy.pending}
-              creditsOut={copy.creditsOut}
+              live={copy.live}
               disabled={!canEdit}
-              addAddress={sources.addAddress}
-              addFiles={sources.addFiles}
+              onLive={() => {
+                setWentLive(true);
+                void copy.refresh();
+              }}
               onCreditsOut={copy.markCreditsOut}
+              field={name => ({ name, copy, disabled: !canEdit })}
+              accessMode={draft.data?.draft?.access?.mode}
             />
-          }
-          goLive={
-            showGoLive ? (
-              <GoLiveSection
-                draftId={draftId}
-                chatbotId={wc.chatbotId}
-                live={copy.live}
-                disabled={!canEdit}
-                onLive={() => {
-                  setWentLive(true);
-                  void copy.refresh();
-                }}
-                onCreditsOut={copy.markCreditsOut}
-                field={name => ({ name, copy, disabled: !canEdit })}
-                accessMode={draft.data?.draft?.access?.mode}
-              />
-            ) : undefined
-          }
-          todoCount={suggestions.length}
-          hasSources={hasSources}
-          askTest={question => bridge.ask(question)}
-          onConfigChanged={refreshAll}
-          initialRequest={makeItYours}
-          startOnForm={formsChosen || wc.buildMode === "form"}
-        />
+          ) : undefined
+        }
+        todoCount={suggestions.length}
+        hasSources={hasSources}
+        askTest={question => bridge.ask(question)}
+        onConfigChanged={refreshAll}
+        initialRequest={makeItYours}
+        startOnForm={startOnForm}
+      />
+    );
+    // TE1 UI: the Create screen is one shell, as a good bot's page is: one header, the setup menu,
+    // the section and one side panel (the Copilot or Try it). A home's Edit is inside the home's.
+    if (surface === "create") {
+      return (
+        <div
+          className="ally-v2 ally-gb ally-build ally-build--workspace ally-build--shell"
+          data-testid="build-screen"
+          data-live={copy.live ? "1" : "0"}
+        >
+          <BuildShell
+            chatbotId={wc.chatbotId}
+            name={chatbotName}
+            onRename={async next => (await copy.commit("name", next)).status === "saved"}
+            canEdit={canEdit && !archived}
+            live={copy.live}
+            initialPanel={startOnForm ? "try" : "copilot"}
+            onResume={
+              canResumeInterview(interviewQuery.data?.state, canEdit && !archived)
+                ? () => setMakeItYours(resumeInterviewRequest())
+                : null
+            }
+            notices={notices}
+          >
+            {workspace}
+          </BuildShell>
+        </div>
+      );
+    }
+    return (
+      <div
+        className="ally-v2 ally-gb ally-build ally-build--workspace"
+        data-testid="build-screen"
+        data-live={copy.live ? "1" : "0"}
+      >
+        {notices}
+        {workspace}
       </div>
     );
   }

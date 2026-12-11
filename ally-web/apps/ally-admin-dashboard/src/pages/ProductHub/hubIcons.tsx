@@ -26,6 +26,7 @@ export type HubIconKey =
   | "bugs"
   | "updates"
   | "manual"
+  | "strategy"
   | "roadmap"
   | "settings"
   | "menu"
@@ -68,6 +69,14 @@ export const hubIcon: Record<HubIconKey, React.ReactNode> = {
   manual: (
     <Line>
       <path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5zM12 6.5v13" />
+    </Line>
+  ),
+  // A target: Strategy (board HubStrategy, 11 Dec).
+  strategy: (
+    <Line>
+      <circle cx="12" cy="12" r="8" />
+      <circle cx="12" cy="12" r="4" />
+      <circle cx="12" cy="12" r="0.6" />
     </Line>
   ),
   // A list: the Roadmap (board E · rail).

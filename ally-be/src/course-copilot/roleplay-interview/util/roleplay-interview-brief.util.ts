@@ -553,6 +553,9 @@ export function composeGeneration(
     competencyId: competencyIds[0],
     competencyIds,
     competencyName: brief.competencyNames?.[0] ?? '',
+    competencyNames: competencyIds.map(
+      (_, i) => brief.competencyNames?.[i] ?? '',
+    ),
     mode: brief.mode!,
     ...(brief.difficulty ? { difficulty: brief.difficulty } : {}),
     ...(brief.client?.characterId
@@ -799,7 +802,8 @@ const COMPETENCY_CARD_FIXED_OPTIONS = [
 /**
  * The competency question, whatever the agent wrote: its competencies (the closest one
  * recommended: the agent's pick, or its first), then browsing the library and creating one, last
- * and once.
+ * and once. Always a multi-select: a roleplay can practise more than one competency (trainers
+ * asked to tick two), and the brief takes up to `maxCompetencies`.
  */
 export function withCompetencyChoices(
   question: RoleplayInterviewQuestion,
@@ -820,7 +824,13 @@ export function withCompetencyChoices(
   if (picks.length && !picks.some((o) => o.recommended)) {
     picks[0] = { ...picks[0], recommended: true };
   }
-  return { ...question, options: [...picks, ...COMPETENCY_CARD_FIXED_OPTIONS] };
+  return {
+    ...question,
+    kind: 'multiSelect',
+    minSelections: 1,
+    maxSelections: ROLEPLAY_INTERVIEW_BRIEF_LIMITS.maxCompetencies,
+    options: [...picks, ...COMPETENCY_CARD_FIXED_OPTIONS],
+  };
 }
 
 /** A learning moment's opening, at most: the role instruction lists all of them whole. */

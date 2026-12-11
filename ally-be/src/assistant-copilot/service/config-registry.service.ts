@@ -264,6 +264,12 @@ export interface ConfigWriteOptions {
   via?: 'template_upgrade';
   /** SS1: an owner signing off the guided session (only `session`; see `scriptWithSignOff`). */
   signOff?: { by: string; at: string };
+  /**
+   * The onboarding interview: the copilot is writing down the author's own answer to the question
+   * it just asked, so it isn't a proposal and needs no change card (OX1 kept `change_setting` for
+   * the interview, whose screen has no cards). A field that needs a confirm still asks for one.
+   */
+  authorAnswered?: boolean;
 }
 
 /** `write`'s options inside the registry, where Undo and Restore confirm as themselves. */
@@ -911,7 +917,8 @@ export class ConfigRegistryService {
     // Safety, access and the like keep their stronger confirm card (`kind: 'confirm'`).
     const proposedByCopilot =
       options.origin === ChangeOrigin.COPILOT &&
-      options.actor === ChangeActor.COPILOT;
+      options.actor === ChangeActor.COPILOT &&
+      !options.authorAnswered;
     if (rule === 'confirm_required' || proposedByCopilot) {
       throw new ConfirmRequired(
         field,
@@ -1217,7 +1224,8 @@ export class ConfigRegistryService {
     const confirm = checked.some((c) => c.rule === 'confirm_required');
     const proposedByCopilot =
       options.origin === ChangeOrigin.COPILOT &&
-      options.actor === ChangeActor.COPILOT;
+      options.actor === ChangeActor.COPILOT &&
+      !options.authorAnswered;
     if (confirm || proposedByCopilot) {
       throw new ConfirmRequired(
         lever,

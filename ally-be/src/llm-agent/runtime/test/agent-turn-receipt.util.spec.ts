@@ -79,6 +79,30 @@ describe('agent turn receipts', () => {
     expect(receipt.failed).toEqual(['Search "q" — the corpus was unreachable']);
   });
 
+  // 2026-12-11: a plan sent back and then saved showed "Failed" under a turn that worked.
+  it('leaves out a failure a later call of the same tool repaired, and keeps one it did not', () => {
+    const plan = { title: 'T', states: [1] };
+    const receipt = buildAgentTurnReceipt({
+      calls: [
+        {
+          name: 'propose_plan',
+          input: plan,
+          result: { ok: false, message: 'moments needs 2-3 entries' },
+        },
+        { name: 'propose_plan', input: plan, result: { ok: true } },
+        {
+          name: 'update_brief',
+          input: { competencyIds: ['x'] },
+          result: { ok: false, message: 'unknown competencyIds x' },
+        },
+        { name: 'update_brief', input: { notes: ['n'] }, result: { ok: true } },
+      ],
+      vocabulary,
+      changed: [],
+    });
+    expect(receipt.failed).toEqual(['update_brief — unknown competencyIds x']);
+  });
+
   it('joins a repeated id by occurrence and leaves out a call that never ran', () => {
     const receipt = buildAgentTurnReceipt({
       calls: joinCallsToResults(

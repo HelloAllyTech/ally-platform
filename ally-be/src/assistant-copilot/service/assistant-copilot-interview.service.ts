@@ -1,3 +1,4 @@
+import { exactAnswersOf } from 'src/bot-draft/working-copy/staged-fields';
 import { BadRequestException, Injectable, Optional } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { buildAgentQuestion } from 'src/llm-agent/runtime/agent-question.util';
@@ -104,7 +105,9 @@ export class AssistantCopilotInterviewService {
     ]);
     const state = computeInterviewState({
       values,
-      hasSources,
+      // Something it knows: a source, or answers the owner gave word for word (pasted facts the
+      // copilot saved as exact answers are knowledge too; asking again would loop).
+      hasSources: hasSources || exactAnswersOf(values.exactAnswers).length > 0,
       meta,
       templateQuestions,
     });

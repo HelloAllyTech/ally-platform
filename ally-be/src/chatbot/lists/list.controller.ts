@@ -1,5 +1,7 @@
+import { ownerField } from '../tables/lists-only';
 import {
   BadRequestException,
+  Optional,
   Body,
   Controller,
   Delete,
@@ -52,6 +54,7 @@ import { ListAbilities, ListOwnerService } from './list-owner.service';
 import { ListRecordsService } from './list-records.service';
 import type { ListActor, ListFilter, ListQuery } from './list-types';
 import { ChatbotRole } from '../access/chatbot-role.decorator';
+import { RulesOwnerService } from '../sentences/rules-owner.service';
 
 const VIEW = { permissions: [PERMISSIONS.VIEW_WHATSAPP_BOT] };
 const EDIT = { permissions: [PERMISSIONS.EDIT_WHATSAPP_BOT] };
@@ -91,6 +94,7 @@ export class ListController {
     private readonly records: ListRecordsService,
     private readonly csv: ListCsvService,
     private readonly owner: ListOwnerService,
+    @Optional() private readonly rules?: RulesOwnerService,
   ) {}
 
   // ---- lists ----------------------------------------------------------------------------------
@@ -178,7 +182,20 @@ export class ListController {
     @Param('key') key: string,
     @Body() dto: ListAbilitiesDto,
   ) {
-    await this.access.assert(id, EDITOR);
+    const { chatbot } = await this.access.assert(id, EDITOR);
+    // TE1 step 4 (switch on only): a list's line is an instruction, checked like the bot's own.
+    if (this.rules?.enabled() && dto.instruction?.trim()) {
+      const checked = await this.rules.checkInstruction(
+        chatbot,
+        dto.instruction,
+      );
+      if (checked.refused) {
+        throw new BadRequestException({
+          code: 'instruction_refused',
+          message: `This can't be saved: ${checked.refused}`,
+        });
+      }
+    }
     const change: Partial<ListAbilities> = {};
     if (dto.find) change.find = dto.find;
     if (dto.create) change.create = dto.create;
@@ -215,7 +232,10 @@ export class ListController {
     const { chatbot } = await this.access.assert(id, EDITOR);
     return this.owner.decorate(
       chatbot,
-      await this.definitions.createList(id, dto),
+      await this.definitions.createList(id, {
+        ...dto,
+        fields: dto.fields?.map(ownerField),
+      }),
     );
   }
 
@@ -306,7 +326,7 @@ export class ListController {
     const { chatbot } = await this.access.assert(id, EDITOR);
     return this.owner.decorate(
       chatbot,
-      await this.definitions.addField(id, key, dto),
+      await this.definitions.addField(id, key, ownerField(dto)),
     );
   }
 

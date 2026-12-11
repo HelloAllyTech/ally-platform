@@ -1370,7 +1370,7 @@ export class ChatbotService {
         if (runs.length) {
           const lists: { key: string; name: string }[] =
             await this.chatbotRepository.manager.query(
-              `SELECT key, name FROM collections WHERE chatbot_id = $1`,
+              `SELECT key, name FROM collections WHERE chatbot_id = $1 AND kind = 'list'`,
               [chatbotId],
             );
           for (const list of Array.isArray(lists) ? lists : [])

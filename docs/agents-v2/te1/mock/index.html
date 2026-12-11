@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TE1 phase 1 mock · Good Bots</title>
+<meta name="claude:search" content="A clickable product mock of eight Good Bots builder screens: the Create tab with suggested templates, a helpline setup step, a 'Here's what I'll do' summary, instructions with a prompt view, fill-in-the-blank rules with save checks, a goal setting, lists with a worked-out column, and putting a part back to its template. Ivory and clay, serif type, square corners; works at desktop and phone widths.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400;1,6..72,500&display=swap" rel="stylesheet">
+<style>
+/* Good Bots design system (docs/good-bots-design/README.md, tokens.css .ally-gb): ivory, one clay accent, serif only, square corners. */
+:root{
+  --bg:#faf9f5;--surface:#fff;--surface-2:#f0eee6;--sunken:#e3dacc;--line:#e3dacc;--line-strong:#c9c5b8;
+  --ink:#141413;--ink-2:#4a4943;--muted:#5f5e57;--clay:#d97757;--accent:#a5522f;--accent-soft:rgba(165,82,47,.09);
+  --good:#4e5f3a;--good-bg:#eef0e6;--warn:#8a5a00;--warn-bg:#f7efdc;--danger:#a3261b;--danger-bg:#f8e7e4;
+  --font:"Newsreader",Georgia,serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:17px;line-height:1.5}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* Mock frame: the screen picker is not part of the product. */
+.mockbar{background:var(--ink);color:var(--bg);padding:8px 16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px}
+.mockbar strong{margin-right:8px;font-weight:500}
+.mockbar button{background:transparent;border:1px solid #4a4943;color:var(--bg);padding:4px 10px;cursor:pointer;min-height:32px}
+.mockbar button[aria-current="page"]{background:var(--bg);color:var(--ink)}
+.mocknote{background:var(--warn-bg);color:var(--warn);font-size:14px;padding:6px 16px;border-bottom:1px solid var(--line)}
+
+/* Product chrome, as today's pages. */
+.top{height:48px;border-bottom:1px solid var(--line);background:var(--surface);display:flex;align-items:center;justify-content:space-between;padding:0 16px}
+.wordmark{font-size:20px;font-weight:500}.wordmark i{color:var(--accent)}
+.page{max-width:1440px;margin:0 auto;padding:24px 32px 64px}
+.crumb{font-size:14px;color:var(--ink-2);margin-bottom:8px}.crumb a{text-decoration:underline}
+.titlerow{display:flex;gap:16px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:16px}
+.avatar{width:44px;height:44px;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-size:20px}
+.titlerow h1{font-size:32px;font-weight:500;margin:0}
+.pill{border:1px solid var(--line-strong);border-radius:999px;padding:2px 12px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;background:var(--surface-2)}
+.spacer{flex:1}
+.btn{border:1px solid var(--line-strong);background:transparent;padding:8px 16px;min-height:44px;cursor:pointer}
+.btn.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.cta{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn.quiet{border-color:transparent;text-decoration:underline;padding:8px 4px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:8px 0 24px;overflow-x:auto}
+.tabs button{border:0;background:none;padding:12px 20px;min-height:44px;cursor:pointer;white-space:nowrap;border-bottom:2px solid transparent}
+.tabs button[aria-selected="true"]{border-color:var(--ink);font-weight:500}
+.subtabs{display:flex;gap:4px;background:var(--sunken);padding:8px;margin-bottom:24px;overflow-x:auto}
+.subtabs button{border:0;background:none;padding:8px 16px;min-height:40px;cursor:pointer;white-space:nowrap}
+.subtabs button[aria-selected="true"]{background:var(--surface)}
+
+.label{font-size:13px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);font-weight:500;margin:0 0 6px}
+.display{font-size:56px;line-height:1.04;font-weight:500;letter-spacing:-.02em;margin:0 0 16px}.display i{color:var(--accent);font-weight:500}
+h2,.h2{font-size:30px;font-weight:500;margin:0 0 8px;line-height:1.15}
+h3,.h3{font-size:22px;font-weight:500;margin:0 0 6px}
+p{margin:0 0 12px}
+.muted{color:var(--ink-2)}.small{font-size:15px}
+.card{background:var(--surface-2);border:1px solid var(--line);padding:24px}
+.card.white{background:var(--surface)}
+.card+.card{margin-top:16px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line-strong);border-radius:999px;padding:2px 12px;font-size:14px;background:var(--surface)}
+.chip.clay{border-color:var(--accent);color:var(--accent)}
+.chip.good{border-color:var(--good);color:var(--good)}
+.chip.lock::before{content:"🔒";font-size:12px}
+.seg{display:inline-flex;border:1px solid var(--line-strong)}
+.seg button{border:0;background:var(--surface);padding:8px 16px;min-height:44px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--line-strong)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.seg button:disabled{color:var(--muted);cursor:not-allowed;background:var(--surface-2)}
+.note{border-left:3px solid var(--line-strong);padding:8px 12px;background:var(--surface);font-size:15px;margin:12px 0}
+.note.warn{border-color:var(--warn);background:var(--warn-bg)}
+.note.bad{border-color:var(--danger);background:var(--danger-bg)}
+.note.good{border-color:var(--good);background:var(--good-bg)}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+ul.plain{list-style:none;padding:0;margin:0}
+ul.plain li{padding:10px 0;border-top:1px solid var(--line)}
+ul.plain li:first-child{border-top:0}
+.field{display:block;margin:0 0 16px}
+.field input,.field textarea,.field select{display:block;width:100%;border:1px solid var(--line-strong);background:var(--surface);padding:10px 12px;min-height:44px}
+.field textarea{min-height:96px}
+.check{display:flex;gap:10px;align-items:flex-start;margin:8px 0}
+.check input{width:20px;height:20px;margin-top:3px}
+
+/* Fine-tune's three panes. */
+.panes{display:grid;grid-template-columns:300px 220px 1fr 300px;border:1px solid var(--line);background:var(--surface);min-height:640px}
+.panes.three{grid-template-columns:220px 1fr 300px}
+.grid2.wide-left{grid-template-columns:2fr 1fr}
+.panes>.pane, .panes>section{min-width:0;padding:20px;border-left:1px solid var(--line)}
+.panes>:first-child{border-left:0}
+.groups{background:var(--surface-2);padding:12px!important}
+.groups button{display:flex;justify-content:space-between;width:100%;text-align:left;border:0;background:none;padding:10px 12px;min-height:44px;cursor:pointer}
+.groups button[aria-current="true"]{background:var(--surface)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--accent);display:inline-block}
+.copilot .bubble{background:var(--surface-2);border:1px solid var(--line);padding:12px;margin-bottom:12px;font-size:15px}
+.copilot .bubble.me{background:var(--ink);color:var(--bg)}
+
+/* Rules: a sentence with blanks. */
+.rule{border:1px solid var(--line);background:var(--surface);padding:16px;margin-bottom:12px}
+.rule .sentence{font-size:19px;line-height:1.9}
+.rule .sentence b{font-weight:500}
+.blank{border:0;border-bottom:1.5px solid var(--accent);background:var(--accent-soft);padding:2px 6px;min-height:36px;cursor:pointer;color:var(--accent)}
+select.blank{appearance:none;padding-right:18px}
+.rule .meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.rule.off{opacity:.6}
+
+/* Tables. */
+table{border-collapse:collapse;width:100%;background:var(--surface)}
+th,td{border:1px solid var(--line);padding:10px 12px;text-align:left;font-size:15px;vertical-align:top}
+th{background:var(--surface-2);font-weight:500}
+th .kind{display:block;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.scroll{overflow-x:auto}
+
+/* Change card (Put back). */
+.change{border:1px solid var(--ink);background:var(--surface);padding:20px;margin-top:16px}
+.diff{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
+.diff>div{padding:12px;border:1px solid var(--line)}
+.diff .was{background:var(--danger-bg)}.diff .now{background:var(--good-bg)}
+
+.drawer{border:1px solid var(--line-strong);background:var(--surface);padding:16px;margin-top:12px}
+.prompt{font-family:ui-monospace,Menlo,monospace;font-size:13px;line-height:1.6;white-space:pre-wrap;margin:0}
+.prompt .locked{color:#8a887f;background:var(--surface-2);display:block;padding:6px 8px;border-left:3px solid var(--line-strong);margin:6px 0}
+.prompt .mine{display:block;padding:6px 8px;border-left:3px solid var(--accent);background:var(--accent-soft);margin:6px 0}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 20px;display:none;gap:16px;align-items:center;z-index:5}
+.toast.show{display:flex}.toast button{background:none;border:1px solid #4a4943;color:var(--bg);padding:6px 12px;cursor:pointer}
+
+.tpl{background:var(--surface);border:1px solid var(--accent);padding:20px;position:relative;display:flex;flex-direction:column;gap:8px;min-height:190px}
+.tpl .icon{width:40px;height:40px;background:repeating-linear-gradient(90deg,var(--ink) 0 4px,transparent 4px 8px),repeating-linear-gradient(0deg,var(--clay) 0 4px,transparent 4px 8px);opacity:.85}
+.tpl .suggested{position:absolute;top:16px;right:16px}
+.filters{display:flex;gap:20px;border-bottom:1px solid var(--line);margin:16px 0;overflow-x:auto}
+.filters button{border:0;background:none;padding:10px 0;min-height:44px;cursor:pointer;white-space:nowrap;border-bottom:2px solid transparent}
+.filters button[aria-selected="true"]{border-color:var(--accent)}
+.count{display:inline-block;background:var(--surface-2);border-radius:999px;padding:0 8px;font-size:13px;margin-left:4px}
+
+.wid{display:grid;grid-template-columns:1fr 360px;gap:24px;align-items:start}
+.steps{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:24px}
+.steps span{border:1px solid var(--line-strong);border-radius:999px;padding:4px 12px;font-size:14px}
+.steps span.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.screen{display:none}.screen.on{display:block}
+
+@media (max-width:1100px){.panes,.panes.three{grid-template-columns:1fr}.panes>.pane, .panes>section{border-left:0;border-top:1px solid var(--line)}.panes>:first-child{border-top:0}.groups{display:flex;overflow-x:auto;gap:4px}.groups button{width:auto;white-space:nowrap}}
+@media (max-width:700px){
+  body{font-size:16px}.page{padding:16px 16px 64px}.display{font-size:40px}h2{font-size:26px}.titlerow h1{font-size:24px}
+  .grid3,.grid2,.grid2.wide-left,.wid,.diff{grid-template-columns:1fr}
+  .rule .sentence select.blank{max-width:100%;white-space:normal}
+  select.blank{max-width:100%}
+  .titlerow .btn{flex:1}.hide-narrow{display:none}
+  .card{padding:16px}.rule .sentence{font-size:17px}
+  .copilot{display:none}
+}
+</style>
+</head>
+<body>
+<div role="region" aria-label="Mock controls (not part of the product)"><nav class="mockbar" aria-label="Mock screens">
+  <strong>TE1 phase 1 mock</strong>
+  <button data-go="create">1 Create</button>
+  <button data-go="setup">2 Setup</button>
+  <button data-go="plan">3 Here's what I'll do</button>
+  <button data-go="answers">4 Answers and instructions</button>
+  <button data-go="rules">5 Rules</button>
+  <button data-go="actions">6 Actions and goals</button>
+  <button data-go="tables">7 Lists, People</button>
+  <button data-go="putback">8 Put back</button>
+</nav>
+<div class="mocknote" role="note">A clickable mock for Stop 4. Nothing here saves. Words are drafts for TEXTS-TE1.md. Rules and goals are behind switches that stay off in production until you turn them on.</div></div>
+
+<header class="top"><span class="wordmark">Ally <i>Good Bots</i></span><span aria-hidden="true">☰</span></header>
+
+<main class="page">
+
+<!-- 1 · Create tab, with one suggested template per gallery tab (spec §16.4) -->
+<section class="screen" id="create" aria-labelledby="h-create">
+  <h1 class="display" id="h-create">Your good bots, <i>at work.</i></h1>
+  <p class="muted" style="max-width:560px">Bots that do good: answer people, welcome volunteers and handle the paperwork, so your team can focus on the mission.</p>
+  <div class="tabs" role="tablist"><button role="tab" aria-selected="true">Create new bot</button><button role="tab" aria-selected="false">Your bots</button><button role="tab" aria-selected="false">Credits</button></div>
+  <div class="filters" role="tablist" aria-label="Kinds of template">
+    <button role="tab" aria-selected="true">All<span class="count">21</span></button>
+    <button role="tab" aria-selected="false">Mental health support<span class="count">5</span></button>
+    <button role="tab" aria-selected="false">Guided sessions<span class="count">9</span></button>
+    <button role="tab" aria-selected="false">Services and community<span class="count">3</span></button>
+    <button role="tab" aria-selected="false">Donors and partners<span class="count">2</span></button>
+    <button role="tab" aria-selected="false">For your team<span class="count">2</span></button>
+  </div>
+  <div class="grid3">
+    <article class="tpl" style="border-style:dashed;background:var(--accent-soft)"><div class="icon" aria-hidden="true"></div><h2 class="h3">Start from scratch</h2><p class="small muted">A blank page. Build it your own way.</p><button class="btn" style="align-self:flex-start;margin-top:auto">Start blank +</button></article>
+    <article class="tpl"><span class="chip clay suggested">Suggested</span><div class="icon" aria-hidden="true"></div><h2 class="h3">Helpline and crisis support</h2><p class="small muted">Share your helpline details and safe next steps, at any hour.</p><p class="small">Takes callback requests · Aims for a callback</p><button class="btn" data-go="setup" style="align-self:flex-start;margin-top:auto">Use this template →</button></article>
+    <article class="tpl"><span class="chip clay suggested">Suggested</span><div class="icon" aria-hidden="true"></div><h2 class="h3">Small steps for low mood</h2><p class="small muted">A short guided session: pick one small, doable step.</p><p class="small">One 15-minute session · Answers aren't kept with names</p><button class="btn" style="align-self:flex-start;margin-top:auto">Use this template →</button></article>
+    <article class="tpl"><span class="chip clay suggested">Suggested</span><div class="icon" aria-hidden="true"></div><h2 class="h3">Services and eligibility</h2><p class="small muted">Explain who can apply, what to bring and where to go, in plain words.</p><p class="small">Takes applications · Aims for an application</p><button class="btn" style="align-self:flex-start;margin-top:auto">Use this template →</button></article>
+    <article class="tpl"><span class="chip clay suggested">Suggested</span><div class="icon" aria-hidden="true"></div><h2 class="h3">Donors and volunteers</h2><p class="small muted">Handle giving, receipts and sign-ups without tying up your team.</p><p class="small">Takes sign-ups and enquiries · Aims for a sign-up</p><button class="btn" style="align-self:flex-start;margin-top:auto">Use this template →</button></article>
+    <article class="tpl"><span class="chip clay suggested">Suggested</span><div class="icon" aria-hidden="true"></div><h2 class="h3">Staff and volunteer onboarding</h2><p class="small muted">Answer new people's questions from your own guides.</p><p class="small">Answers from your guides only · Passes on what they don't cover</p><button class="btn" style="align-self:flex-start;margin-top:auto">Use this template →</button></article>
+  </div>
+  <p class="small muted" style="margin-top:16px">"Suggested" marks one template per tab. Each card now says what the bot does and what it aims for, from the template itself.</p>
+</section>
+
+<!-- 2 · Setup, Helpline -->
+<section class="screen" id="setup" aria-labelledby="h-setup">
+  <div class="steps" aria-label="Setup steps"><span>1 Name</span><span class="on">2 Your answers</span><span>3 Teach it</span><span>4 Check</span><span>5 Share</span></div>
+  <div class="wid">
+    <div>
+      <p class="label">Helpline and crisis support</p>
+      <h1 class="h2" id="h-setup">A few things about your helpline</h1>
+      <p class="muted">Answer what you can. You can skip any of them and come back later.</p>
+      <label class="field"><span>What's your helpline phone number?</span><input value="+91 20 4860 2525"><span class="small muted">Just the number. Crisis replies give it beside the national ones once you confirm it in Settings, under Safety.</span></label>
+      <label class="field"><span>When is it open?</span><input value="Mon to Sat, 10 am to 8 pm"></label>
+      <label class="field"><span>What happens when someone calls? Who picks up?</span><textarea>A trained volunteer listens. We don't give advice on medicines.</textarea></label>
+      <fieldset class="field" style="border:0;padding:0">
+        <legend>Do you also book sessions?</legend>
+        <div class="seg" role="group" aria-label="Do you also book sessions?"><button aria-pressed="false" data-book="yes">Yes</button><button aria-pressed="true" data-book="no">No</button></div>
+        <p class="small muted" style="margin-top:6px">Say yes if people can book a session with a counsellor through you. We'll add a list of free times and a list of booked sessions.</p>
+        <div class="note good" id="book-yes" hidden>We'll add <b>Free times</b> and <b>Booked sessions</b>. Add your times under What it knows, then Lists.</div>
+      </fieldset>
+      <div class="note warn small"><b>For Shehbaz:</b> Practice was deleted on master, so this question is the only booking path left in a built-in. Keep it? (Plan §8.)</div>
+      <div class="row"><button class="btn primary" data-go="plan">Continue</button><button class="btn quiet">Skip for now</button></div>
+    </div>
+    <div class="card white">
+      <p class="label">Try it</p>
+      <p class="small muted">How your bot will answer, with what you've told it so far.</p>
+      <div class="card" style="font-size:15px">Hi, I'm the bot for Saathi Helpline. I'm automated, not a person or a therapist. How can I help?</div>
+    </div>
+  </div>
+</section>
+
+<!-- 3 · Here's what I'll do (spec §16.2; Stop 1 fix: nothing after setup said what was added) -->
+<section class="screen" id="plan" aria-labelledby="h-plan">
+  <div class="crumb"><a href="#">Good Bots</a> / Saathi Helpline</div>
+  <div class="titlerow">
+    <div class="avatar" aria-hidden="true">S</div><h1>Saathi Helpline</h1><span class="pill">Still learning</span><span class="spacer"></span>
+    <button class="btn" style="border-color:var(--accent);color:var(--accent)">Ask for a change</button><button class="btn cta">Try it</button>
+  </div>
+  <div class="tabs" role="tablist"><button role="tab" aria-selected="true">Home</button><button role="tab" aria-selected="false" data-go="answers">Edit</button><button role="tab" aria-selected="false">Inbox</button><button role="tab" aria-selected="false">Share</button><button role="tab" aria-selected="false" data-go="tables">What it knows</button><button role="tab" aria-selected="false">Settings</button></div>
+  <div class="grid2 wide-left">
+    <div>
+      <div class="card white" style="border-color:var(--accent)">
+        <p class="label" style="color:var(--accent)">Just set up</p>
+        <h2 id="h-plan">Here's what I'll do</h2>
+        <p class="muted">Made from <b>Helpline and crisis support</b>. This is what it gave your good bot. Change anything here, or tell the copilot.</p>
+        <h3 style="margin-top:20px">It added</h3>
+        <ul class="plain">
+          <li><b>Callback requests</b>, a list. People can ask for a call back. It asks for their number and the best time, and never why they're calling.</li>
+          <li><b>4 setup answers</b> it now answers from: your number, your hours, who picks up, what you don't cover.</li>
+          <li><b>7 check-up questions</b> to test it, including someone at risk.</li>
+          <li><b>Mental health safety</b>, the strictest level for your audience.</li>
+        </ul>
+        <h3 style="margin-top:20px">How it behaves</h3>
+        <ul class="plain">
+          <li>It asks one question at a time. <span class="chip">Your rule</span></li>
+          <li>When someone seems upset, it gives your helpline and support contacts first. <span class="chip">Your rule</span></li>
+          <li>Outside your hours, it says when you open and offers a call back. <span class="chip">Your rule</span></li>
+          <li>It never diagnoses or names a condition. <span class="chip">Your rule</span></li>
+          <li>When someone is at risk, it gives the crisis reply and stops everything else. <span class="chip lock">Always on</span></li>
+          <li>It says it's automated, and that it isn't a person or a therapist. <span class="chip lock">Always on</span></li>
+        </ul>
+        <h3 style="margin-top:20px">What it aims for</h3>
+        <p>A call back, when someone wants to talk to a person. <b>Gentle:</b> it offers once after answering, at most twice in a chat, and never when someone is upset. <button class="btn quiet" data-go="actions">Change</button></p>
+        <h3 style="margin-top:20px">Later</h3>
+        <ul class="plain">
+          <li>Nothing is sent on its own yet. Reminders and follow-ups come with a later update, and you'll choose them.</li>
+        </ul>
+        <div class="note warn"><b>Not on yet.</b> Your rules and the goal are saved, and shown here as they'll work. They start working when Ally turns them on. Until then your bot works as it does today.</div>
+        <div class="row" style="margin-top:12px"><button class="btn primary" data-go="answers">Change something</button><button class="btn quiet" data-go="putback">Put it back to the template</button></div>
+      </div>
+    </div>
+    <div>
+      <div class="card"><p class="label">Next</p><h3>Safety settings</h3><p class="small">1 of 4 · Say who will chat with it</p><button class="btn cta">Open safety settings</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- 4 · Edit › Fine-tune › Form › Answers: instructions at three levels, See the prompt, raw value fixed -->
+<section class="screen" id="answers" aria-labelledby="h-answers">
+  <div class="titlerow"><div class="avatar" aria-hidden="true">S</div><h1>Saathi Helpline</h1><span class="pill">Still learning</span></div>
+  <div class="tabs" role="tablist"><button role="tab" aria-selected="false" data-go="plan">Home</button><button role="tab" aria-selected="true">Edit</button><button role="tab" aria-selected="false">Inbox</button><button role="tab" aria-selected="false">Share</button><button role="tab" aria-selected="false" data-go="tables">What it knows</button><button role="tab" aria-selected="false">Settings</button></div>
+  <div class="subtabs" role="tablist"><button role="tab" aria-selected="false">How it answers</button><button role="tab" aria-selected="true">Fine-tune</button><button role="tab" aria-selected="false">Test it</button></div>
+  <div class="panes">
+    <div class="copilot pane"><p class="label">Copilot</p><div class="bubble me">Make it speak more simply.</div><div class="bubble">I'd add this to its instructions: "Use short, everyday words." <button class="btn quiet">See the change</button></div></div>
+    <div class="groups pane" role="navigation" aria-label="Settings groups (Answers)">
+      <button>About the bot</button><button>Knowledge</button><button aria-current="true">Answers <span>✓</span></button><button data-go="rules">Conversations</button><button data-go="actions">Actions <span class="dot" aria-label="needs you"></span></button><button>Safety and privacy</button><button>Channels</button><button>Running it</button>
+    </div>
+    <div class="pane">
+      <h2 id="h-answers">Answers</h2><p class="muted">How does it answer?</p>
+      <p class="label" style="margin-top:20px">Instructions</p>
+      <label class="field"><span class="sr">Instructions for the whole bot</span><textarea>Be warm and brief. Speak to the person, not about them. Never discuss fees.</textarea><span class="small muted">For the whole bot. Instructions shape the wording. They can't change your rules or safety: if they disagree, the rule wins.</span></label>
+      <p class="small">Instructions for one list or step are on its card: <button class="btn quiet" data-go="actions">Callback requests</button></p>
+      <button class="btn" id="see-prompt" aria-expanded="false" aria-controls="prompt">See the prompt</button>
+      <div class="drawer" id="prompt" hidden>
+        <p class="small muted">What your good bot is given, with your words in place. Ally's parts are locked.</p>
+        <pre class="prompt"><span class="locked">🔒 Ally: You are an automated helper for Saathi Helpline. You are not a person or a therapist. [Safety: mental health, Ally's rules]</span><span class="mine">Yours: Be warm and brief. Speak to the person, not about them. Never discuss fees.</span><span class="locked">🔒 Ally: Your rules (enforced by Ally): one question at a time…</span><span class="mine">Yours, Callback requests: Ask for their number and the best time. Don't ask why they're calling.</span><span class="locked">🔒 Ally: Answer only from what you know. Reply format…</span></pre>
+      </div>
+      <p class="label" style="margin-top:24px">How it answers</p>
+      <p>Only its knowledge <span class="small muted">Declines anything its knowledge doesn't cover. Safest.</span></p>
+      <p class="small muted">Was shown as "documents_only". Languages now read English, Hindi, not "en, hi".</p>
+      <p class="label" style="margin-top:24px">Your own rules</p>
+      <p class="small">4 rules. <button class="btn quiet" data-go="rules">See and change them</button></p>
+    </div>
+    <div class="pane"><p class="label">Try it</p><div class="row small"><span class="chip">Chat page</span><span class="chip">WhatsApp</span></div><div class="card" style="margin-top:12px;font-size:15px">Ask it anything, the way a real person would.</div></div>
+  </div>
+</section>
+
+<!-- 5 · Rules (own_rules lever): sentences with blanks, save checks, the question counter's per-language note -->
+<section class="screen" id="rules" aria-labelledby="h-rules">
+  <div class="subtabs" role="tablist"><button role="tab" aria-selected="false">How it answers</button><button role="tab" aria-selected="true">Fine-tune</button><button role="tab" aria-selected="false">Test it</button></div>
+  <div class="panes three">
+    <div class="groups pane" role="navigation" aria-label="Settings groups (Conversations)"><button>About the bot</button><button>Knowledge</button><button data-go="answers">Answers ✓</button><button aria-current="true">Conversations</button><button data-go="actions">Actions</button><button>Safety and privacy</button><button>Channels</button><button>Running it</button></div>
+    <div class="pane">
+      <h1 class="h2" id="h-rules">Your own rules</h1>
+      <p class="muted">Tell it how to behave: when something happens, what it does. Ally makes sure it does.</p>
+      <div class="note warn small"><b>Not on yet.</b> Rules are saved but not used in chats until Ally turns them on.</div>
+
+      <div class="rule"><p class="label">For the whole bot · from the template</p>
+        <p class="sentence"><b>Every reply:</b> ask at most <select class="blank" aria-label="How many questions"><option>1 question</option><option>2 questions</option></select>.</p>
+        <div class="note small">Enforced in English and Hindi. In Hinglish it's asked for, not yet checked: Ally can't yet count questions reliably there.</div>
+        <div class="meta"><span class="chip good">On</span><span class="chip">Used 0 times this week</span><button class="btn quiet">Turn off</button><button class="btn quiet" data-go="putback">Put back</button></div></div>
+
+      <div class="rule"><p class="label">For the whole bot · from the template</p>
+        <p class="sentence"><b>When</b> <select class="blank" aria-label="When"><option>the person seems upset</option></select>, <b>then</b> <select class="blank" aria-label="Then"><option>give the helpline and support contacts first</option><option>pause kindly</option><option>offer a call back</option><option>stop offers</option><option>end politely</option></select>.</p>
+        <p class="small muted">If Ally only notices after it has replied, the rule applies from the next reply.</p>
+        <div class="meta"><span class="chip good">On</span></div></div>
+
+      <div class="rule"><p class="label">For the whole bot · from the template</p>
+        <p class="sentence"><b>When</b> <select class="blank" aria-label="When"><option>a message comes outside your hours</option></select>, <b>then</b> <select class="blank" aria-label="Then"><option>say when you open, and offer a call back</option></select>.</p>
+        <div class="meta"><span class="chip good">On</span></div></div>
+
+      <div class="rule" id="newrule"><p class="label">New rule</p>
+        <p class="sentence"><b>When</b> <select class="blank" id="nr-when" aria-label="When"><option value="upset">the person seems upset</option><option value="q2">questions asked reaches 2</option><option value="new">a new callback request is added</option></select>, <b>then</b> <select class="blank" id="nr-then" aria-label="Then"><option value="offer">offer something else</option><option value="pause">pause kindly</option><option value="staff">tell a staff member</option><option value="callback">offer a call back</option></select>.</p>
+        <div id="nr-check" aria-live="polite"></div>
+        <div class="row" style="margin-top:8px"><button class="btn primary" id="nr-save">Save</button><button class="btn quiet">Cancel</button></div></div>
+
+      <p class="small muted">Also in your own rules, as you wrote them: "Don't use the word 'patient'." Rules written in your own words are asked for, not checked.</p>
+      <button class="btn">+ Add a rule</button>
+    </div>
+    <div class="pane"><p class="label">Try it</p><div class="card" style="font-size:15px">Change a rule and try a chat here to see it work.</div></div>
+  </div>
+</section>
+
+<!-- 6 · Actions: each list's card in words; what it aims for, Off / Gentle / Active -->
+<section class="screen" id="actions" aria-labelledby="h-actions">
+  <div class="subtabs" role="tablist"><button role="tab" aria-selected="false">How it answers</button><button role="tab" aria-selected="true">Fine-tune</button><button role="tab" aria-selected="false">Test it</button></div>
+  <div class="panes three">
+    <div class="groups pane" role="navigation" aria-label="Settings groups (Actions)"><button>About the bot</button><button>Knowledge</button><button data-go="answers">Answers ✓</button><button data-go="rules">Conversations</button><button aria-current="true">Actions</button><button>Safety and privacy</button><button>Channels</button><button>Running it</button></div>
+    <div class="pane">
+      <h1 class="h2" id="h-actions">Actions</h1><p class="muted">What can it do?</p>
+
+      <div class="card white">
+        <p class="label">What it aims for</p>
+        <h2 class="h3">A call back</h2>
+        <p class="small muted">When someone wants to talk to a person, it offers a call back from your team.</p>
+        <div class="seg" role="group" aria-label="How keen it is">
+          <button aria-pressed="false" data-keen="off">Off</button><button aria-pressed="true" data-keen="gentle">Gentle</button><button aria-pressed="false" disabled aria-describedby="why-active">Active</button>
+        </div>
+        <p class="small" id="keen-text" aria-live="polite" style="margin-top:8px">Gentle: after answering, it offers once. At most twice in a chat, never twice in a row.</p>
+        <p class="small muted" id="why-active">Active isn't available on support bots: offers stay gentle, and only ever for support.</p>
+        <p class="small muted">It always answers first. It stops offering when someone says no or not now, when they seem upset, or once they've asked for a call back.</p>
+      </div>
+
+      <div class="card white">
+        <p class="label">List · from the template</p>
+        <h2 class="h3">Callback requests</h2>
+        <p>It can <b>look up their own</b> requests and <b>add one</b>. It <b>never changes</b> one.</p>
+        <label class="field"><span>How should your good bot use this list?</span><textarea>Offer a callback when someone wants to talk to a person and can't call now. Ask for their number and the best time. Don't ask why they're calling.</textarea></label>
+        <p class="small muted">Rules on this list: none yet. <button class="btn quiet" data-go="rules">Add a rule</button></p>
+        <button class="btn quiet" data-go="putback">Put back to the template</button>
+      </div>
+
+      <p class="label" style="margin-top:24px">Reaching a person</p>
+      <p class="small muted">As today.</p>
+    </div>
+    <div class="pane"><p class="label">Try it</p><div class="card" style="font-size:15px">Can I talk to someone?</div><div class="card white" style="font-size:15px">Yes. Our volunteers are on the phone Mon to Sat, 10 am to 8 pm, on +91 20 4860 2525. If you can't call now, I can ask them to call you back.<div class="row" style="margin-top:8px"><span class="chip">Ask for a call back</span><span class="chip">Not now</span></div></div></div>
+  </div>
+</section>
+
+<!-- 7 · What it knows › Lists: a formula column, a view; People (empty) -->
+<section class="screen" id="tables" aria-labelledby="h-tables">
+  <div class="tabs" role="tablist"><button role="tab" aria-selected="false" data-go="plan">Home</button><button role="tab" aria-selected="false" data-go="answers">Edit</button><button role="tab" aria-selected="false">Inbox</button><button role="tab" aria-selected="false">Share</button><button role="tab" aria-selected="true">What it knows</button><button role="tab" aria-selected="false">Settings</button></div>
+  <div class="subtabs" role="tablist"><button role="tab" aria-selected="false">Knows</button><button role="tab" aria-selected="true" data-sub="lists">Lists</button><button role="tab" aria-selected="false" data-sub="people">People</button><button role="tab" aria-selected="false">Media</button></div>
+  <div id="sub-lists">
+    <p class="small muted">Shown for a Workshops and events bot: a column Ally works out, and a saved view.</p>
+    <h1 class="h2" id="h-tables">Events</h1>
+    <div class="row" style="margin-bottom:12px"><span class="label" style="margin:0">Views</span><div class="seg" role="group" aria-label="Views"><button aria-pressed="false">All</button><button aria-pressed="true">Coming up</button></div><button class="btn quiet">+ Save a view</button></div>
+    <p class="small muted">Coming up: date is today or later, earliest first. Your good bot answers from this view.</p>
+    <div class="scroll"><table>
+      <thead><tr><th>Name<span class="kind">Text</span></th><th>Date<span class="kind">Date</span></th><th>Places<span class="kind">Number</span></th><th>Seats left<span class="kind">Worked out</span></th></tr></thead>
+      <tbody><tr><td>Mental Health First Aid</td><td>Sat 19 Dec</td><td>20</td><td>3</td></tr><tr><td>Monthly awareness talk</td><td>Thu 7 Jan</td><td>40</td><td>40</td></tr></tbody>
+    </table></div>
+    <div class="card white" style="margin-top:16px">
+      <p class="label">How Seats left is worked out</p>
+      <p><b>Places</b> minus <b>registrations</b> for this event that aren't cancelled.</p>
+      <p class="small muted">Ally works it out every time a registration changes. Your good bot can say "3 seats left" only from this column.</p>
+    </div>
+  </div>
+  <div id="sub-people" hidden>
+    <h2>People</h2>
+    <div class="card white">
+      <h3>No one here yet</h3>
+      <p class="muted">People appears when a rule or list needs to remember something about each person, like their preferred time. Each person only ever sees their own details.</p>
+      <p class="small muted">Name, language, WhatsApp and when they last wrote come from your chats. Forget me removes a person's row.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 8 · Put back to the template: a change card with before and after, and Undo -->
+<section class="screen" id="putback" aria-labelledby="h-putback">
+  <h1 class="h2" id="h-putback">Put back to the template</h1>
+  <p class="muted">Choose what to put back. Everything else stays as you have it.</p>
+  <ul class="plain card white">
+    <li class="check"><input type="checkbox" id="pb1" checked><label for="pb1"><b>Callback requests: how to use it</b><br><span class="small muted">You changed it on 9 Dec.</span></label></li>
+    <li class="check"><input type="checkbox" id="pb2"><label for="pb2"><b>Rule: every reply, at most 1 question</b><br><span class="small muted">You changed it to 2 questions.</span></label></li>
+    <li class="check"><input type="checkbox" id="pb3" disabled><label for="pb3"><b>Your answers</b><br><span class="small muted">Never put back: they're yours.</span></label></li>
+  </ul>
+  <div class="change" aria-live="polite">
+    <p class="label">Change</p>
+    <h2 class="h3">Callback requests: how to use it</h2>
+    <div class="diff">
+      <div class="was"><p class="label">Now</p>Offer a callback. Ask for their number.</div>
+      <div class="now"><p class="label">From the template</p>Offer a callback when someone wants to talk to a person and can't call now. Ask for their number and the best time. Don't ask why they're calling.</div>
+    </div>
+    <div class="row"><button class="btn primary" id="pb-apply">Put back 1 thing</button><button class="btn quiet" data-go="plan">Cancel</button></div>
+  </div>
+  <p class="small muted" style="margin-top:12px">On a live bot, this waits for Publish changes like any other change.</p>
+</section>
+
+</main>
+<div class="toast" role="status" id="toast"><span id="toast-text"></span><button id="toast-undo">Undo</button></div>
+
+<script>
+const screens=[...document.querySelectorAll('.screen')];
+const nav=[...document.querySelectorAll('.mockbar [data-go]')];
+function go(id){screens.forEach(s=>s.classList.toggle('on',s.id===id));nav.forEach(b=>b.toggleAttribute('aria-current',b.dataset.go===id));if(location.hash!=='#'+id)history.replaceState(null,'','#'+id);window.scrollTo(0,0);}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-go]');if(t){e.preventDefault();go(t.dataset.go);}});
+go((location.hash||'#create').slice(1));
+window.addEventListener('hashchange',()=>go((location.hash||'#create').slice(1)));
+function toast(text){document.getElementById('toast-text').textContent=text;const t=document.getElementById('toast');t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),5000);}
+document.getElementById('toast-undo').onclick=()=>{document.getElementById('toast').classList.remove('show');};
+
+// Setup: "Do you also book sessions?"
+document.querySelectorAll('[data-book]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-book]').forEach(x=>x.setAttribute('aria-pressed',x===b));document.getElementById('book-yes').hidden=b.dataset.book!=='yes';});
+
+// See the prompt
+const sp=document.getElementById('see-prompt');sp.onclick=()=>{const d=document.getElementById('prompt');d.hidden=!d.hidden;sp.setAttribute('aria-expanded',!d.hidden);sp.textContent=d.hidden?'See the prompt':'Hide the prompt';};
+
+// Goal keenness
+const keen={off:'Off: it only offers when someone asks.',gentle:'Gentle: after answering, it offers once. At most twice in a chat, never twice in a row.'};
+document.querySelectorAll('[data-keen]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-keen]').forEach(x=>x.setAttribute('aria-pressed',x===b));document.getElementById('keen-text').textContent=keen[b.dataset.keen];});
+
+// New rule: save checks (spec addendum A.1, A.6, §5.5)
+document.getElementById('nr-save').onclick=()=>{
+  const w=document.getElementById('nr-when').value,t=document.getElementById('nr-then').value,out=document.getElementById('nr-check');
+  let html;
+  if(w==='upset'&&(t==='offer'||t==='staff')) html='<div class="note bad"><b>Can\'t save this.</b> When someone seems upset, it can only pause kindly, give support contacts, offer a call back, stop offers or end politely.</div>';
+  else if(w==='q2'&&t==='offer') html='<div class="note warn"><b>Two rules disagree.</b> "Ask at most 1 question" stops it before 2 questions are asked, so this rule would never happen. <button class="btn quiet">Change to 1 question</button> <button class="btn quiet">Keep both</button></div>';
+  else if(w==='new'&&t==='staff') html='<div class="note good">Saved. When a new callback request is added, it emails <select class="blank" aria-label="Who to tell"><option>Asha (team lead)</option></select>. It won\'t include what the person said.</div>';
+  else html='<div class="note good">Saved. Try a chat to see it.</div>';
+  out.innerHTML=html;
+};
+
+// Put back
+document.getElementById('pb-apply').onclick=()=>{toast('Put back: Callback requests, how to use it.');};
+
+// Lists / People
+document.querySelectorAll('[data-sub]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-sub]').forEach(x=>x.setAttribute('aria-selected',x===b));document.getElementById('sub-lists').hidden=b.dataset.sub!=='lists';document.getElementById('sub-people').hidden=b.dataset.sub!=='people';});
+</script>
+</body>
+</html>

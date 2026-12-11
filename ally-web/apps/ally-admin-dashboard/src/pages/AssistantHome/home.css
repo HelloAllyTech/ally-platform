@@ -1697,3 +1697,118 @@ button.ally-home__part:focus-visible {
 .ally-home__group:not(:has(> :not([hidden]))) {
   display: none;
 }
+
+/*
+ * TE1 UI: with the copilot on, an editor's page is one shell: the menu | the section | the side
+ * panel. On Edit the workspace fills the section's place and carries the panel itself.
+ */
+.ally-home__body--shell {
+  grid-template-columns: 232px minmax(0, 1fr);
+  gap: 24px;
+  padding-top: 16px;
+}
+.ally-home__body--shell.ally-home__body--panel {
+  grid-template-columns: 232px minmax(0, 1fr) 400px;
+}
+.ally-home__body--shell > .ally-home-menu:not(.ally-home-menu--phone) {
+  position: sticky;
+  top: calc(var(--ally-sticky-top, 0px) + 96px);
+  align-self: start;
+  max-height: calc(100vh - 120px);
+  overflow-y: auto;
+}
+.ally-home__body--shell .ally-home__main {
+  max-width: 880px;
+}
+.ally-home[data-section="build"] .ally-home__body--shell .ally-home__main {
+  max-width: none;
+}
+@media (max-width: 1199px) {
+  .ally-home__body--shell {
+    grid-template-columns: 200px minmax(0, 1fr);
+  }
+}
+@media (max-width: 959px) {
+  .ally-home__body.ally-home__body--shell {
+    grid-template-columns: 188px minmax(0, 1fr);
+  }
+}
+@media (max-width: 719px) {
+  .ally-home__body.ally-home__body--shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/*
+ * TE1 UI audit (W1): with the shell on (not a phone) the page is exactly the height of the app's
+ * scroll area. The header stays; under it the menu, the section and the side panel each scroll on
+ * their own, so nothing scrolls away and no blank band shows under the panel. The workspace on
+ * Edit measures itself inside the section (useFillViewport) and so ends at the section's bottom.
+ */
+.ally-home.ally-home--fill {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  padding-bottom: 0;
+}
+.ally-home--fill > .ally-bot-header {
+  flex: none;
+}
+.ally-home--fill > .ally-home__body.ally-home__body--shell {
+  flex: 1 1 0;
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr);
+  padding-bottom: 16px;
+}
+.ally-home--fill .ally-home__body--shell > .ally-home-menu:not(.ally-home-menu--phone) {
+  position: static;
+  align-self: stretch;
+  max-height: none;
+  min-height: 0;
+  overflow-y: auto;
+}
+/* The section scrolls in its own column; what is in it keeps its width, not the scrollbar. */
+.ally-home--fill .ally-home__body--shell .ally-home__main {
+  max-width: none;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.ally-home--fill .ally-home__body--shell .ally-home__main > * {
+  flex-shrink: 0;
+}
+.ally-home--fill:not([data-section="build"], [data-section="conversations"])
+  .ally-home__body--shell
+  .ally-home__main
+  > * {
+  max-width: 880px;
+}
+.ally-home--fill[data-section="knowledge"][data-part="lists"]
+  .ally-home__body--shell
+  .ally-home__main
+  > * {
+  max-width: 1120px;
+}
+.ally-home--fill .ally-home__body--shell > .ally-home__panel {
+  position: static;
+  align-self: stretch;
+  max-height: none;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/*
+ * TE1 UI audit (W5): in the Try it panel the phone is narrow; the bot's name gets two lines before
+ * it is cut, as "Answers from …" under it already does.
+ */
+.ally-home__try .bp-header__name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.ally-home__try .bp-header__status {
+  overflow-wrap: anywhere;
+}

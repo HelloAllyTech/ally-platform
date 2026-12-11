@@ -1,6 +1,7 @@
 export * from "./common";
 export * from "./detectionConfig";
 export * from "./permissions";
+export * from "./hubTakeover";
 export * from "./eventManagement";
 export * from "./createSimulation";
 export * from "./agentBuilderApply";

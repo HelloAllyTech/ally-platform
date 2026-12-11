@@ -56,6 +56,8 @@ STRENGTH = {
     "medical": 4,
     "pharmacy": 4,
     "mental_health": 5,
+    # MD1: the care-team pack is set only by its template and is the strictest.
+    "care_team_internal": 6,
 }
 #: The purposes ally-ai offers (`PurposeId`); "custom" (Something else) is never chosen.
 PURPOSES = {"answer", "enquiries", "training", "guide", "custom"}

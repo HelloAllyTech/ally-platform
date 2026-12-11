@@ -43,6 +43,19 @@
   gap: 12px;
   color: var(--ally-ink-2);
 }
+/*
+ * TE1 UI audit (W5): a suggested question is often longer than the panel is wide. The chip's own
+ * one-line look (line-height 1, no vertical padding) cut a wrapped question off at the top; here it
+ * grows with its lines, as the bot page's own suggested chips do.
+ */
+.ally-dt__intro .ally-chip {
+  height: auto;
+  min-height: 40px;
+  padding: 8px 14px;
+  line-height: 1.3;
+  text-align: left;
+  white-space: normal;
+}
 .ally-dt__list {
   display: flex;
   flex-direction: column;
@@ -183,10 +196,14 @@
   white-space: nowrap;
 }
 
+/* TE1 UI audit (W5): a quiet note under the pane's head; nothing at all while there is no line. */
 .ally-dt__progress {
-  margin: 0 0 6px;
-  opacity: 0.75;
-  min-height: 1.2em;
+  margin: 0 0 4px;
+  padding: 0 20px;
+  color: var(--ally-muted);
+}
+.ally-dt__progress:empty {
+  display: none;
 }
 
 /* Fix this, Add a fact, Save as a test, and the unanswered list. */
@@ -566,4 +583,21 @@
 .ally-dt__skip ul {
   margin: 4px 0 0;
   padding-left: 18px;
+}
+
+/* TE1 UI: in a good bot's side panel, one small Options row over the chat. */
+.ally-dt__options-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 20px 8px;
+}
+.ally-dt__options-now {
+  color: var(--ally-muted);
+}
+.ally-dt__tools--options {
+  justify-content: flex-start;
+  padding-bottom: 10px;
 }

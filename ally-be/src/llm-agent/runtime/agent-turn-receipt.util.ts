@@ -104,6 +104,25 @@ export interface AgentReceiptVocabulary {
   describeFailure?: (call: AgentReceiptCall) => string | null;
 }
 
+/**
+ * Whether a later call repaired this failed one: the same tool, succeeding, with every field the
+ * failed call tried. A later success on other fields leaves the failure standing.
+ */
+function repairedLater(
+  failed: AgentReceiptCall,
+  later: AgentReceiptCall[],
+): boolean {
+  const fields = Object.keys(failed.input ?? {});
+  return later.some(
+    (call) =>
+      call.name === failed.name &&
+      call.result &&
+      !call.result.notRun &&
+      call.result.ok !== false &&
+      fields.every((field) => field in (call.input ?? {})),
+  );
+}
+
 const unique = (lines: string[]): string[] => [
   ...new Set(lines.filter(Boolean)),
 ];
@@ -125,20 +144,23 @@ export function buildAgentTurnReceipt(input: {
   const searched: string[] = [];
   const failed: string[] = [];
 
-  for (const call of input.calls) {
-    if (!call.name || vocabulary.isEnding(call.name)) continue;
+  input.calls.forEach((call, index) => {
+    if (!call.name || vocabulary.isEnding(call.name)) return;
     // A call with no result never ran to completion (an interrupted turn),
     // and one the runner refused never ran at all: neither is done or failed.
-    if (!call.result || call.result.notRun) continue;
+    if (!call.result || call.result.notRun) return;
     if (call.result.ok === false) {
+      // Retried and done: a later success of the same tool covering the same fields (a plan sent
+      // back, then saved) is the outcome; listing the first try read as the turn having failed.
+      if (repairedLater(call, input.calls.slice(index + 1))) return;
       failed.push(
         `${vocabulary.describeAttempt(call.name, call.input)} — ${
           vocabulary.describeFailure?.(call) ?? describeToolFailure(call.result)
         }`,
       );
-      continue;
+      return;
     }
-    if (!vocabulary.isResearch(call.name)) continue;
+    if (!vocabulary.isResearch(call.name)) return;
     const named = vocabulary.describeRead?.(call);
     if (named) {
       read.push(...named);
@@ -148,7 +170,7 @@ export function buildAgentTurnReceipt(input: {
         `${vocabulary.describeAttempt(call.name, call.input)} — ${found}`,
       );
     }
-  }
+  });
 
   const unchangedBecause = clipText(input.unchangedBecause ?? '', 300);
   return {

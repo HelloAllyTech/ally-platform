@@ -121,6 +121,11 @@ export function withoutCitationDebris(text: string): string {
   );
 }
 
+/** A reply without the plain-text "Sources:" footer `composeReply` adds. */
+export function withoutSourcesFooter(text: string): string {
+  return text.replace(/\n\nSources:\n[\s\S]*$/, '').trimEnd();
+}
+
 function renderCitations(
   citations: KnowledgeCitation[],
   maxCitations: number,
