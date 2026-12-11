@@ -190,6 +190,7 @@ export const ApiEndpoints = {
       `/v1/learn/roleplay-interview/sessions/${id}/approve`,
     ROLEPLAY_INTERVIEW_ABANDON: (id: string) =>
       `/v1/learn/roleplay-interview/sessions/${id}/abandon`,
+    ROLEPLAY_INTERVIEW_STAGES: (id: string) => `/v1/learn/roleplay-interview/sessions/${id}/stages`,
     ROLEPLAY_INTERVIEW_CHARACTER: (id: string) =>
       `/v1/learn/roleplay-interview/sessions/${id}/character`,
     COMPETENCIES: "/v1/learn/competencies",
