@@ -73,7 +73,7 @@ export const ProductHub: React.FC = () => {
   const closeMenu = useCallback(() => setMenu(false), []);
   const { userId } = useHubSignedIn();
   const [open, setOpen] = usePanelOpen(userId);
-  // Board H §2: the open panel's width is the person's own (380–560px); the rail stays 56px.
+  // Board H §2: the open panel's width is the person's own (260–480px); the rail stays 56px.
   const [width, setWidth] = usePanelWidth(userId);
   // Opened from the rail's Roadmap icon: the list, until the page changes or the panel closes.
   const [roadmapFocus, setRoadmapFocus] = useState(false);

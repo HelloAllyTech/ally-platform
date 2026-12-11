@@ -7,7 +7,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 /**
  * Board H (11 Dec): the open panel's nav is a 3 × 2 grid, filled down the left column and then the
  * right, closing up for whatever someone can't see; and on desktop the panel's right edge sets its
- * width, 380–560px, kept per person.
+ * width, 260–480px, kept per person.
  */
 const s = vi.hoisted(() => ({
   userId: null as number | null,
@@ -183,75 +183,75 @@ describe("the panel's resizable width (board H §2)", () => {
   const openPanel = (userId: number | null) =>
     window.localStorage.setItem(`product-hub-panel-open:${userId ?? "anon"}`, "true");
 
-  it("opens at 380px with a focusable vertical separator and its tooltip", () => {
+  it("opens at 300px with a focusable vertical separator and its tooltip", () => {
     openPanel(null);
     hubAt();
-    expect(column().style.width).toBe("380px");
+    expect(column().style.width).toBe("300px");
     expect(edge().getAttribute("aria-orientation")).toBe("vertical");
-    expect(edge().getAttribute("aria-valuemin")).toBe("380");
-    expect(edge().getAttribute("aria-valuemax")).toBe("560");
-    expect(edge().getAttribute("aria-valuenow")).toBe("380");
+    expect(edge().getAttribute("aria-valuemin")).toBe("260");
+    expect(edge().getAttribute("aria-valuemax")).toBe("480");
+    expect(edge().getAttribute("aria-valuenow")).toBe("300");
     expect(edge().tabIndex).toBe(0);
     expect(edge().className).toMatch(/cursor-col-resize/);
     expect(edge().textContent).toContain("Drag to resize · double-click to reset");
   });
 
-  it("drags with the pointer, clamped to 380–560, and saves when the drag ends", () => {
+  it("drags with the pointer, clamped to 260–480, and saves when the drag ends", () => {
     openPanel(null);
     hubAt();
-    fireEvent.pointerDown(edge(), { button: 0, clientX: 380, pointerId: 1 });
-    fireEvent.pointerMove(edge(), { clientX: 440, pointerId: 1 });
-    expect(column().style.width).toBe("440px");
+    fireEvent.pointerDown(edge(), { button: 0, clientX: 300, pointerId: 1 });
+    fireEvent.pointerMove(edge(), { clientX: 400, pointerId: 1 });
+    expect(column().style.width).toBe("400px");
     // Shown while dragging; no text selection meanwhile.
     expect(document.body.style.userSelect).toBe("none");
     fireEvent.pointerMove(edge(), { clientX: 900, pointerId: 1 });
-    expect(column().style.width).toBe("560px");
+    expect(column().style.width).toBe("480px");
     fireEvent.pointerUp(edge(), { clientX: 900, pointerId: 1 });
-    expect(window.localStorage.getItem("product-hub-panel-width:anon")).toBe("560");
+    expect(window.localStorage.getItem("product-hub-panel-width:anon")).toBe("480");
     expect(document.body.style.userSelect).toBe("");
 
-    fireEvent.pointerDown(edge(), { button: 0, clientX: 560, pointerId: 2 });
+    fireEvent.pointerDown(edge(), { button: 0, clientX: 480, pointerId: 2 });
     fireEvent.pointerMove(edge(), { clientX: 0, pointerId: 2 });
     fireEvent.pointerUp(edge(), { clientX: 0, pointerId: 2 });
-    expect(column().style.width).toBe("380px");
-    expect(edge().getAttribute("aria-valuenow")).toBe("380");
-    expect(window.localStorage.getItem("product-hub-panel-width:anon")).toBe("380");
+    expect(column().style.width).toBe("260px");
+    expect(edge().getAttribute("aria-valuenow")).toBe("260");
+    expect(window.localStorage.getItem("product-hub-panel-width:anon")).toBe("260");
   });
 
-  it("goes back to 380px on a double-click", () => {
+  it("goes back to 300px on a double-click", () => {
     openPanel(null);
     window.localStorage.setItem("product-hub-panel-width:anon", "420");
     hubAt();
     expect(column().style.width).toBe("420px");
     fireEvent.doubleClick(edge());
-    expect(column().style.width).toBe("380px");
-    expect(window.localStorage.getItem("product-hub-panel-width:anon")).toBe("380");
+    expect(column().style.width).toBe("300px");
+    expect(window.localStorage.getItem("product-hub-panel-width:anon")).toBe("300");
   });
 
   it("moves 20px with ← and →, within the range, and Home resets", () => {
     openPanel(null);
-    window.localStorage.setItem("product-hub-panel-width:anon", "540");
+    window.localStorage.setItem("product-hub-panel-width:anon", "460");
     hubAt();
     fireEvent.keyDown(edge(), { key: "ArrowRight" });
-    expect(column().style.width).toBe("560px");
+    expect(column().style.width).toBe("480px");
     fireEvent.keyDown(edge(), { key: "ArrowRight" });
-    expect(column().style.width).toBe("560px");
+    expect(column().style.width).toBe("480px");
     fireEvent.keyDown(edge(), { key: "ArrowLeft" });
-    expect(edge().getAttribute("aria-valuenow")).toBe("540");
-    expect(window.localStorage.getItem("product-hub-panel-width:anon")).toBe("540");
+    expect(edge().getAttribute("aria-valuenow")).toBe("460");
+    expect(window.localStorage.getItem("product-hub-panel-width:anon")).toBe("460");
     fireEvent.keyDown(edge(), { key: "Home" });
-    expect(column().style.width).toBe("380px");
-    for (let i = 0; i < 12; i += 1) fireEvent.keyDown(edge(), { key: "ArrowLeft" });
-    expect(column().style.width).toBe("380px");
+    expect(column().style.width).toBe("300px");
+    for (let i = 0; i < 5; i += 1) fireEvent.keyDown(edge(), { key: "ArrowLeft" });
+    expect(column().style.width).toBe("260px");
   });
 
   it("keeps each person's own width", () => {
     s.userId = 7;
     openPanel(7);
-    window.localStorage.setItem("product-hub-panel-width:7", "400");
+    window.localStorage.setItem("product-hub-panel-width:7", "380");
     window.localStorage.setItem("product-hub-panel-width:8", "440");
     const mine = hubAt();
-    expect(column().style.width).toBe("400px");
+    expect(column().style.width).toBe("380px");
     mine.unmount();
 
     s.userId = 8;
@@ -260,31 +260,31 @@ describe("the panel's resizable width (board H §2)", () => {
     expect(column().style.width).toBe("440px");
     fireEvent.keyDown(edge(), { key: "ArrowLeft" });
     expect(window.localStorage.getItem("product-hub-panel-width:8")).toBe("420");
-    expect(window.localStorage.getItem("product-hub-panel-width:7")).toBe("400");
+    expect(window.localStorage.getItem("product-hub-panel-width:7")).toBe("380");
   });
 
   it("clamps a stored width out of range, and ignores one that isn't a number", () => {
     openPanel(null);
     window.localStorage.setItem("product-hub-panel-width:anon", "900");
     const wide = hubAt();
-    expect(column().style.width).toBe("560px");
+    expect(column().style.width).toBe("480px");
     wide.unmount();
     window.localStorage.setItem("product-hub-panel-width:anon", '"wide"');
     hubAt();
-    expect(column().style.width).toBe("380px");
+    expect(column().style.width).toBe("300px");
   });
 
   it("has no edge on the collapsed rail, and ☰ opens at the saved width", () => {
     // Board K: the panel starts open, so the rail is for someone who collapsed it before.
     window.localStorage.setItem("product-hub-panel-open:anon", "false");
-    window.localStorage.setItem("product-hub-panel-width:anon", "420");
+    window.localStorage.setItem("product-hub-panel-width:anon", "360");
     hubAt();
     expect(screen.getByTestId("hub-rail")).toBeTruthy();
     expect(screen.queryByRole("separator")).toBeNull();
     expect(column().style.width).toBe("");
     expect(column().className).toMatch(/(^| )w-14( |$)/);
     fireEvent.click(screen.getByTestId("hub-rail-open"));
-    expect(column().style.width).toBe("420px");
+    expect(column().style.width).toBe("360px");
     expect(edge()).toBeTruthy();
   });
 

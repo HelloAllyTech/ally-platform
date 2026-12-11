@@ -6,8 +6,8 @@ import { PANEL_WIDTH } from "./shellPrefs";
 const c = shellCopy.resize;
 
 /**
- * The open panel's right edge (board H §2): drag it to set the panel's width between 380 and
- * 560px, double-click it to go back to 380px. It is a focusable separator: ← and → change the width
+ * The open panel's right edge (board H §2): drag it to set the panel's width between 260 and
+ * 480px, double-click it to go back to 300px. It is a focusable separator: ← and → change the width
  * by 20px, Home resets it. Only the outer 6px answer the pointer (1px over the panel's border, the
  * rest over the page), so it never fights the list's scrollbar. Desktop only: the phone drawer and
  * the collapsed rail have no edge.
