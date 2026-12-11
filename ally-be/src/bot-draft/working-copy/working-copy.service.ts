@@ -934,7 +934,7 @@ export class WorkingCopyService {
   async addWaitingPassage(
     ctx: WorkingCopyContext,
     userId: number,
-    input: { text: string; chapterId?: string | null },
+    input: { text: string; chapterId?: string | null; byFact?: boolean },
     options: BookChangeOptions = {},
   ) {
     if (!ctx.live || !this.book) {

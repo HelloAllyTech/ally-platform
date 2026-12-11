@@ -1,7 +1,12 @@
 import { BadRequestException } from '@nestjs/common';
 import * as path from 'path';
 import { LoggerService } from 'src/logger/logger.service';
-import { ExtractedDocument, ExtractedPage } from './extracted-document.type';
+import {
+  ExtractedDocument,
+  ExtractedPage,
+  ExtractedSection,
+} from './extracted-document.type';
+import { layoutPage, PdfHeading } from './pdf-layout';
 
 const logger = LoggerService.getInstance('PdfExtractor');
 
@@ -96,14 +101,24 @@ export async function extractPdf(
 
   const parts: string[] = [];
   const pages: ExtractedPage[] = [];
+  // RX1 B1: headings found on the pages, at their offsets in the whole text.
+  const headings: PdfHeading[] = [];
+  const cuts: { title: string; start: number }[] = [];
   let offset = 0;
 
   for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
     let pageText = '';
+    let pageHeadings: PdfHeading[] = [];
+    let pageCuts: { title: string; start: number }[] = [];
     try {
       const page = await pdf.getPage(pageNumber);
       const content = await page.getTextContent();
-      pageText = joinTextItems(content.items as TextItem[]);
+      // RX1 B1: paragraphs, headings and table rows from the layout; the plain join when the
+      // items carry no positions.
+      const laidOut = layoutPage(content.items as TextItem[]);
+      pageText = laidOut?.text ?? joinTextItems(content.items as TextItem[]);
+      pageHeadings = laidOut?.headings ?? [];
+      pageCuts = laidOut?.cuts ?? [];
       // Release the page's operator list and font data before moving on, so peak memory is one
       // page rather than the whole document. A 300-page scan otherwise holds everything.
       page.cleanup();
@@ -116,8 +131,19 @@ export async function extractPdf(
       );
     }
 
+    const lead = pageText.length - pageText.trimStart().length;
     const normalised = pageText.trim();
     if (!normalised) continue;
+    for (const heading of pageHeadings) {
+      headings.push({
+        title: heading.title,
+        start: offset + heading.start - lead,
+        end: offset + heading.end - lead,
+      });
+    }
+    for (const cut of pageCuts) {
+      cuts.push({ title: cut.title, start: offset + cut.start - lead });
+    }
 
     const block = `${normalised}\n\n`;
     parts.push(block);
@@ -138,7 +164,32 @@ export async function extractPdf(
     );
   }
 
-  return { text, pages, sections: [] };
+  return { text, pages, sections: sectionsOf(headings, cuts, text.length) };
+}
+
+/**
+ * RX1 B1: each heading opens a section that runs to the next heading (or the end), so the chunker
+ * cuts at headings and every passage carries its own. A table row, and the text after a table,
+ * open one too, under the heading above them. Before, a PDF had no sections at all.
+ */
+function sectionsOf(
+  headings: PdfHeading[],
+  cuts: { title: string; start: number }[],
+  length: number,
+): ExtractedSection[] {
+  const starts = [
+    ...headings
+      .filter((h) => h.start >= 0 && h.end <= length && h.end > h.start)
+      .map((h) => ({ path: h.title, start: h.start })),
+    ...cuts
+      .filter((c) => c.start >= 0 && c.start < length)
+      .map((c) => ({ path: c.title || 'Table', start: c.start })),
+  ].sort((a, b) => a.start - b.start);
+  return starts.map((s, i) => ({
+    path: s.path,
+    start: s.start,
+    end: i + 1 < starts.length ? starts[i + 1].start : length,
+  }));
 }
 
 const NUL = /\u0000/g;
@@ -146,6 +197,11 @@ const NUL = /\u0000/g;
 export interface TextItem {
   str?: string;
   hasEOL?: boolean;
+  /** pdfjs's transform: [scaleX, skewX, skewY, scaleY, x, y]. RX1 B1 reads x and y. */
+  transform?: number[];
+  /** The run's font size and width, in points. */
+  height?: number;
+  width?: number;
 }
 
 /**

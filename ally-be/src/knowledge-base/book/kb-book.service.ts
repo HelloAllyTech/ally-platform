@@ -28,6 +28,7 @@ import { KbIngestProducer } from '../producer/kb-ingest.producer';
 import { KbIngestService } from '../service/kb-ingest.service';
 import { KnowledgeBaseService } from '../service/knowledge-base.service';
 import { KbChangeLogService } from './kb-change-log.service';
+import { passageFacts } from '../util/passage-facts';
 import { KbBookRegroupService } from './kb-book-regroup.service';
 import { ChangeOrigin } from 'src/assistant-copilot/enum/assistant-copilot.enum';
 import {
@@ -58,6 +59,14 @@ export interface SemanticHit {
   text: string;
   similarity: number;
   tokenCount: number;
+}
+
+/** RX1 B2: the passages one add made: its facts (`chunkIds`) or its one passage (`chunkId`). */
+export function addedIds(subject: Record<string, unknown>): string[] {
+  const ids = Array.isArray(subject.chunkIds)
+    ? subject.chunkIds.filter((id): id is string => typeof id === 'string')
+    : [];
+  return ids.length ? ids : [String(subject.chunkId ?? '')];
 }
 
 /** The tag of an assistant's "typed by hand" source (D2). */
@@ -274,19 +283,28 @@ export class KbBookService {
   async addChunk(
     chatbotId: string,
     userId: number,
-    input: { text: string; chapterId?: string | null },
+    input: { text: string; chapterId?: string | null; byFact?: boolean },
     options: BookChangeOptions = {},
   ) {
     const { createdBy } = await this.assertWritable(chatbotId);
     const text = this.cleanText(input.text);
     const chapterId = await this.ownChapterOrNull(chatbotId, input.chapterId);
-    const chunk = await this.dataSource.transaction(async (manager) => {
+    const chunks = await this.dataSource.transaction(async (manager) => {
       const manual = await this.typedByHand(chatbotId, userId, manager);
-      return this.insertHandChunk(manager, manual, userId, text, chapterId);
+      return this.insertHandChunks(
+        manager,
+        manual,
+        userId,
+        text,
+        chapterId,
+        input.byFact,
+      );
     });
+    const [chunk] = chunks;
+    const chunkIds = chunks.map((c) => c.id);
     const outcome = await this.indexNow(
       chatbotId,
-      [chunk.id],
+      chunkIds,
       createdBy ?? userId,
     );
     const operationId = await this.changeLog.record({
@@ -298,12 +316,13 @@ export class KbBookService {
         (options.origin === ChangeOrigin.COPILOT
           ? 'Added a passage'
           : 'Added a passage by hand'),
-      subject: { chunkId: chunk.id, chapterId },
+      subject: { chunkId: chunk.id, ...this.factIds(chunkIds), chapterId },
       after: { text },
       ...this.logOptions(options),
     });
     return {
       chunk: { ...this.entityView(chunk), indexing: outcome },
+      chunkIds,
       waitingForCredits: outcome === 'waiting',
       operationId,
     };
@@ -320,30 +339,33 @@ export class KbBookService {
   async addWaitingChunk(
     chatbotId: string,
     userId: number,
-    input: { text: string; chapterId?: string | null },
+    input: { text: string; chapterId?: string | null; byFact?: boolean },
     options: BookChangeOptions = {},
   ) {
     const { createdBy } = await this.assertWritable(chatbotId);
     const text = this.cleanText(input.text);
     const chapterId = await this.ownChapterOrNull(chatbotId, input.chapterId);
-    const { chunk, documentId } = await this.dataSource.transaction(
+    const { chunks, documentId } = await this.dataSource.transaction(
       async (manager) => {
         const waiting = await this.waitingSource(chatbotId, userId, manager);
         return {
-          chunk: await this.insertHandChunk(
+          chunks: await this.insertHandChunks(
             manager,
             waiting,
             userId,
             text,
             chapterId,
+            input.byFact,
           ),
           documentId: waiting.id,
         };
       },
     );
+    const [chunk] = chunks;
+    const chunkIds = chunks.map((c) => c.id);
     const outcome = await this.indexNow(
       chatbotId,
-      [chunk.id],
+      chunkIds,
       createdBy ?? userId,
     );
     const operationId = await this.changeLog.record({
@@ -352,13 +374,14 @@ export class KbBookService {
       kind: 'chunk_added',
       // COPY: needs approval. The History says ", now live" once applied (`summaryNow`).
       summary: options.summary ?? 'Added a passage, waiting to go live',
-      subject: { chunkId: chunk.id, chapterId },
+      subject: { chunkId: chunk.id, ...this.factIds(chunkIds), chapterId },
       after: { text },
       waiting: true,
       ...this.logOptions(options),
     });
     return {
       chunk: { ...this.entityView(chunk), indexing: outcome },
+      chunkIds,
       documentId,
       waitingForCredits: outcome === 'waiting',
       operationId,
@@ -771,9 +794,12 @@ export class KbBookService {
       const summary = `Undid: ${entry.summary}`;
       switch (entry.kind) {
         case 'chunk_added': {
-          const live = await this.isLive(String(subject.chunkId ?? ''));
-          if (!live) throw changedSince();
-          if (await this.isWaiting(String(subject.chunkId))) {
+          // RX1 B2: a copilot passage cut into its facts is one add; Undo removes every fact.
+          const ids = addedIds(subject);
+          for (const id of ids) {
+            if (!(await this.isLive(id))) throw changedSince();
+          }
+          if (await this.isWaiting(ids[0])) {
             // Good Bots phase 2: a passage waiting for Apply is discarded, not deleted.
             throw new ConflictException({
               errorCode: 'waiting',
@@ -782,10 +808,12 @@ export class KbBookService {
                 'This passage is waiting to go live. Discard it in Waiting to go live instead.',
             });
           }
-          await this.deleteChunk(chatbotId, userId, String(subject.chunkId), {
-            ...opts,
-            summary,
-          });
+          for (const id of ids) {
+            await this.deleteChunk(chatbotId, userId, id, {
+              ...opts,
+              summary,
+            });
+          }
           break;
         }
         case 'chunk_edited': {
@@ -1371,6 +1399,32 @@ export class KbBookService {
   }
 
   /** One hand-typed chunk at the end of a hand-typed source, not yet indexed. */
+  /**
+   * RX1 B2: a passage as one row, or (`byFact`, the copilot's adds) one row per fact, in order.
+   * A passage of one fact is one row either way.
+   */
+  private async insertHandChunks(
+    manager: EntityManager,
+    doc: Pick<KbDocument, 'id' | 'chunkVersion'>,
+    userId: number,
+    text: string,
+    chapterId: string | null,
+    byFact = false,
+  ): Promise<KbDocumentChunk[]> {
+    const rows: KbDocumentChunk[] = [];
+    for (const fact of byFact ? passageFacts(text) : [text]) {
+      rows.push(
+        await this.insertHandChunk(manager, doc, userId, fact, chapterId),
+      );
+    }
+    return rows;
+  }
+
+  /** RX1 B2: an add's other facts, kept on its History row so Undo and Discard reach them all. */
+  private factIds(chunkIds: string[]): { chunkIds?: string[] } {
+    return chunkIds.length > 1 ? { chunkIds } : {};
+  }
+
   private async insertHandChunk(
     manager: EntityManager,
     doc: Pick<KbDocument, 'id' | 'chunkVersion'>,

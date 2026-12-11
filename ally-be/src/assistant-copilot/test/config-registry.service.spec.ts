@@ -1078,7 +1078,8 @@ describe('ConfigRegistryService: who may loosen safety, and who confirms', () =>
       expect(book.addChunk).toHaveBeenCalledWith(
         'bot',
         5,
-        { text: 'Parking is free.' },
+        // RX1 B2: cut into its facts.
+        { text: 'Parking is free.', byFact: true },
         { origin: ChangeOrigin.COPILOT },
       );
       expect(t.workingCopy.addWaitingPassage).not.toHaveBeenCalled();
@@ -1102,7 +1103,7 @@ describe('ConfigRegistryService: who may loosen safety, and who confirms', () =>
       expect(t.workingCopy.addWaitingPassage).toHaveBeenCalledWith(
         expect.objectContaining({ live: true }),
         5,
-        { text: 'Parking is free.', chapterId: 'ch1' },
+        { text: 'Parking is free.', chapterId: 'ch1', byFact: true },
         { origin: ChangeOrigin.COPILOT },
       );
       expect(result).toEqual({
@@ -1135,6 +1136,20 @@ describe('ConfigRegistryService: who may loosen safety, and who confirms', () =>
         after: null,
       });
       expect(t.chatbots.update).not.toHaveBeenCalled();
+    });
+
+    it('RX1 B2: Discard of a passage cut into facts discards every fact', async () => {
+      const t = setup({ live: true, book: { addChunk: addChunk() } });
+      t.events.push({
+        ...waitingRow,
+        detail: { kind: 'chunk_added', chunkId: 'c1', chunkIds: ['c1', 'c2'] },
+      });
+      await t.service.discard('bot', 'k1', 5);
+      expect(
+        t.workingCopy.discardWaitingPassage.mock.calls.map(
+          (call: unknown[]) => call[2],
+        ),
+      ).toEqual(['c1', 'c2']);
     });
 
     it('Undo on a waiting passage discards it rather than deleting from the live book', async () => {

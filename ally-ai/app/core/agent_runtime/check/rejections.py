@@ -32,6 +32,8 @@ class Rejection(StrEnum):
     ELIGIBILITY_VERDICT = "eligibility_verdict"
     #: UX2 (§8): asked in Devanagari, answered in Hindi typed in Latin letters.
     WRONG_SCRIPT = "wrong_script"
+    #: RX1 B7: asked in Latin letters (English or Hinglish), answered with Devanagari.
+    LATIN_SCRIPT = "latin_script"
 
 
 def rejection_feedback(
@@ -114,6 +116,11 @@ REJECTIONS: Dict[Rejection, str] = {
     Rejection.WRONG_SCRIPT: (
         "They wrote in Hindi in Devanagari script, and it answered in Hindi typed in "
         "Latin letters. Write the same answer in Devanagari script, as they did."
+    ),
+    Rejection.LATIN_SCRIPT: (
+        "They wrote in Latin letters, and it used Devanagari script. Write the same "
+        "answer in Latin letters only, in the language they wrote in: English, or "
+        "Hindi typed in Latin letters."
     ),
     Rejection.CONDITION_DROPPED: (
         "It stated a rule without the condition the information gives it (an "

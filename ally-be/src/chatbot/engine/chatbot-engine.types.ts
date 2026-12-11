@@ -48,7 +48,7 @@ export interface ChannelCapabilities {
   streaming?: boolean;
   /**
    * The channel shows a reply's sources itself, from `citations` (the bot page, chunk 12b), so the
-   * reply text leaves out the plain-text "Sources:" footer WhatsApp needs. Off everywhere else.
+   * reply text leaves out the plain-text "Sources:" footer WhatsApp needs. The preview too (RX1 B8).
    */
   showsSources?: boolean;
   /**
@@ -64,10 +64,13 @@ export interface ChatChannel {
   capabilities?: ChannelCapabilities;
 }
 
-/** The test console: the one channel that streams today. */
+/**
+ * The test console (Try it, the drawer, Edit's Test column). RX1 B8: it shows a reply as the bot
+ * page does, with the sources as chips, so the text leaves out WhatsApp's "Sources:" footer.
+ */
 export const PREVIEW_CHANNEL: ChatChannel = {
   type: 'test',
-  capabilities: { streaming: true, media: true },
+  capabilities: { streaming: true, showsSources: true, media: true },
 };
 
 /**

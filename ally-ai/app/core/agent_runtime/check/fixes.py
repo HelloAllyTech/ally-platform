@@ -5,7 +5,7 @@ grounding.
 from __future__ import annotations
 
 import re
-from typing import Callable, Tuple
+from typing import Any, Callable, Dict, Sequence, Tuple
 
 from app.core.agent_runtime.check.conditions import dropped_condition
 from app.core.agent_runtime.check.eligibility import (
@@ -894,14 +894,40 @@ def _letters_in_devanagari(text: str) -> float:
     return sum(1 for ch in letters if "\u0900" <= ch <= "\u097f") / len(letters)
 
 
+_DEVANAGARI_WORD = re.compile(r"[\u0900-\u097F]+")
+_LATIN_LETTERS = re.compile(r"[A-Za-z]{2,}")
+
+
+def _devanagari_not_in_passages(
+    answer: str, passages: Sequence[Dict[str, Any]]
+) -> bool:
+    """Whether the answer has a Devanagari word no passage gives (a name or place a
+    passage writes in Devanagari may be quoted as it is)."""
+    sources = " ".join(str(p.get("text") or "") for p in passages)
+    return any(word not in sources for word in _DEVANAGARI_WORD.findall(answer))
+
+
 def _send_back_wrong_script(verdict: Verdict, ctx: CheckContext) -> None:
     """UX2 (§8, the 27 Nov review): a person who asked in Devanagari got romanised
     Hinglish back. Devanagari in, Devanagari out: a reply in Hindi typed in Latin
     letters is sent back once to be written in Devanagari, and goes out as it is if
-    there's no time for that. A reply in English (Hindi not offered) is left alone."""
+    there's no time for that. A reply in English (Hindi not offered) is left alone.
+
+    RX1 B7: the other way too. Latin letters in, no Devanagari out: "Fees नहीं
+    lagti" or a Devanagari reply to a Hinglish or English question is sent back once
+    to be written in Latin letters. Never on an upset turn, which gets its reply
+    without a rewrite."""
     if verdict.intent != AgentIntent.ANSWER or not verdict.answer.strip():
         return
     if _letters_in_devanagari(ctx.question) < 0.5:
+        if (
+            not ctx.upset
+            and not _DEVANAGARI.search(ctx.question or "")
+            and _LATIN_LETTERS.search(ctx.question or "")
+            and _devanagari_not_in_passages(verdict.answer, ctx.passages)
+            and verdict.rejection is None
+        ):
+            verdict.rejection, verdict.keeps_text = Rejection.LATIN_SCRIPT, True
         return
     if _DEVANAGARI.search(verdict.answer):
         return

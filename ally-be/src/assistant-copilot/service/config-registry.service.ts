@@ -141,6 +141,7 @@ import {
   REGROUP_KNOWLEDGE_KIND,
 } from './change-event.service';
 import {
+  addedIds,
   KbBookService,
   type BookChangeOptions,
 } from 'src/knowledge-base/book/kb-book.service';
@@ -2171,9 +2172,12 @@ export class ConfigRegistryService {
       });
     }
     const ctx = await this.workingCopy.forChatbot(chatbotId);
+    // RX1 B2: the copilot's passage is cut into its facts (one row each, one change), so each is
+    // found on its own instead of the whole paste as one vector.
+    const facts = { ...input, byFact: true };
     const result = ctx.live
-      ? await this.workingCopy.addWaitingPassage(ctx, userId, input, options)
-      : await this.book.addChunk(chatbotId, userId, input, options);
+      ? await this.workingCopy.addWaitingPassage(ctx, userId, facts, options)
+      : await this.book.addChunk(chatbotId, userId, facts, options);
     return {
       operationId: result.operationId,
       waitingForCredits: result.waitingForCredits,
@@ -2204,7 +2208,10 @@ export class ConfigRegistryService {
       });
     }
     const ctx = await this.workingCopy.forChatbot(chatbotId);
-    await this.workingCopy.discardWaitingPassage(ctx, userId, chunkId);
+    // RX1 B2: a passage cut into facts is discarded whole.
+    for (const id of addedIds({ chunkId, chunkIds: event.detail?.chunkIds })) {
+      await this.workingCopy.discardWaitingPassage(ctx, userId, id);
+    }
     await this.changes.setState([event.id], ChangeState.DISCARDED);
     const record = await this.changes.record({
       chatbotId,
